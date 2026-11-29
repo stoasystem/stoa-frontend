@@ -54,10 +54,10 @@ export function demoParentNow(): User {
   return { ...demoParent, preferredLanguage: language, preferredLocale: language, effectiveLocale: language }
 }
 
-/** The switch for the demo student, as the backend keeps it: off until a parent turns it on. */
-let voiceSwitch: { allowed: boolean; changedAt: string | null } | null = null
+/** The switch for the demo student, as the backend keeps it: off until the student or a parent turns it on. */
+let voiceSwitch: { allowed: boolean; changedAt: string | null; by: 'parent' | 'student' | null } | null = null
 function voiceSwitchNow() {
-  voiceSwitch ??= { allowed: setting('voice') === 'on', changedAt: null }
+  voiceSwitch ??= { allowed: setting('voice') === 'on', changedAt: null, by: null }
   return voiceSwitch
 }
 
@@ -66,11 +66,19 @@ export function demoStudentVoiceQuestions() {
   return { allowed: voiceSwitchNow().allowed }
 }
 
+/** `PUT /students/me/voice-questions` (stoa-backend#722): the student's own change. */
+export function setDemoStudentVoiceQuestions(body: unknown) {
+  const allowed = typeof body === 'object' && body !== null ? (body as { allowed?: unknown }).allowed : undefined
+  if (typeof allowed !== 'boolean') return 'invalid'
+  voiceSwitch = { allowed, changedAt: new Date().toISOString(), by: 'student' }
+  return demoStudentVoiceQuestions()
+}
+
 /** `GET /parents/me/children/:id/voice-questions`; `null` (404) for a child not the parent's. */
 export function demoChildVoiceQuestions(childId: string) {
   if (childId !== DEMO_STUDENT_ID) return null
   const now = voiceSwitchNow()
-  return { studentId: childId, allowed: now.allowed, changedAt: now.changedAt, changedByMe: now.changedAt ? true : null }
+  return { studentId: childId, allowed: now.allowed, changedAt: now.changedAt, changedByMe: now.changedAt ? now.by === 'parent' : null }
 }
 
 /** `PUT /parents/me/children/:id/voice-questions`. */
@@ -78,7 +86,7 @@ export function setDemoChildVoiceQuestions(childId: string, body: unknown) {
   if (childId !== DEMO_STUDENT_ID) return null
   const allowed = typeof body === 'object' && body !== null ? (body as { allowed?: unknown }).allowed : undefined
   if (typeof allowed !== 'boolean') return 'invalid'
-  voiceSwitch = { allowed, changedAt: new Date().toISOString() }
+  voiceSwitch = { allowed, changedAt: new Date().toISOString(), by: 'parent' }
   return demoChildVoiceQuestions(childId)
 }
 

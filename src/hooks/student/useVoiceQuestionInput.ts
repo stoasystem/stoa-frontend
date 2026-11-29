@@ -10,10 +10,10 @@ export const voiceQuestionsQueryKey = ['student', 'voice-questions'] as const
 
 /**
  * The voice input for Ask's composers (#697), or `undefined` where the
- * microphone should only say how to dictate (#515): a student no linked
- * parent allowed (or with no linked parent), a browser that cannot record a
- * WAV with Web Audio (#726), or while the setting is unknown --
- * still loading or failed to load. Only a student is asked.
+ * microphone should only say how to dictate (#515): a student whose switch
+ * is off (theirs and a linked parent's to change, stoa-backend#722), a browser
+ * that cannot record a WAV with Web Audio (#726), or while the setting is
+ * unknown -- still loading or failed to load. Only a student is asked.
  */
 export function useVoiceQuestionInput(): VoiceInput | undefined {
   const queryClient = useQueryClient()
@@ -32,7 +32,7 @@ export function useVoiceQuestionInput(): VoiceInput | undefined {
     if (!allowed || !canRecord) return undefined
     return {
       transcribe: transcribeVoiceQuestion,
-      // A parent turned it off while the page was open: read the setting again.
+      // It was turned off (by a parent, or in another tab) while the page was open: read the setting again.
       onNotAllowed: () => {
         queryClient.setQueryData(voiceQuestionsQueryKey, { allowed: false })
         void queryClient.invalidateQueries({ queryKey: voiceQuestionsQueryKey, exact: true })

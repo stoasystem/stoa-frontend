@@ -171,6 +171,16 @@
       "accepted_formal": "La suppression de votre compte a été acceptée. Vous êtes maintenant déconnecté·e.",
       "failed": "Ton compte n’a pas pu être supprimé. Réessaie plus tard.",
       "failed_formal": "Votre compte n’a pas pu être supprimé. Réessayez plus tard."
+    },
+    "voiceQuestions": {
+      "body": "Tu dis ta question dans STOA au lieu de l’écrire",
+      "heading": "Questions à voix haute",
+      "loading": "Chargement du réglage …",
+      "note": "Ton enregistrement est transformé en texte en Irlande et n’est pas conservé. Un parent lié peut aussi modifier ce réglage ; la dernière modification s’applique.",
+      "privacyLink": "En savoir plus dans la déclaration de confidentialité",
+      "saveFailed": "Cette modification n’a pas été enregistrée. Réessaie.",
+      "title": "Dire tes questions dans le micro",
+      "unavailable": "Ce réglage est indisponible pour le moment."
     }
   },
   "navigation": {

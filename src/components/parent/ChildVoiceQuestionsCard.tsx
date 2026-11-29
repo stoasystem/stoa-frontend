@@ -5,12 +5,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useChildVoiceQuestionsQuery, useSetChildVoiceQuestionsMutation } from '@/hooks/parent/useChildVoiceQuestions'
 
 /*
- * The parent's consent to voice questions (#697, stoa-backend#469): one switch
- * per child, off by default. Beside it, what happens to a recording once it is
- * on, in the same words as the privacy notice (ADR-010): turned into text in
- * Ireland by Voxtral, with nothing of the child sent along, kept nowhere. Any
- * linked parent may change it and the last change wins, so the card says who
- * changed it last.
+ * The parent's side of the voice question switch (#697, stoa-backend#469): one
+ * switch per child, off by default. Beside it, what happens to a recording
+ * once it is on, in the same words as the privacy notice (ADR-010): turned
+ * into text in Ireland by Voxtral, with nothing of the child sent along, kept
+ * nowhere. The child may change it too, in their own settings
+ * (stoa-backend#722), and so may any linked parent; the last change wins, so
+ * the card says whether this parent changed it last. The backend does not say
+ * which of the others did, so neither does the card.
  *
  * The switch shows what the server holds: while a change is on its way it is
  * held, and a change that fails leaves it where it was, with the reason.

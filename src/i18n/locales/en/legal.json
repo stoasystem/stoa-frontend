@@ -18,7 +18,7 @@
       },
       "voiceQuestions": {
         "title": "Asking by voice",
-        "body": "If a parent has allowed it for their child, the child can also speak a question into the microphone directly in STOA. Without this permission the feature is off. The recording goes to STOA and is turned into text in Ireland, in an AWS data centre (region eu-west-1), by the speech model Voxtral. Only the recording and the instruction to write it down word for word, without translating, go to the model; details about the child such as their name or account, and the conversation so far, are not sent with it. The recording is processed in memory only: it is not stored, not logged and not used to train AI models. The child sees the text in the input field and sends the question themselves."
+        "body": "A child can also speak a question into the microphone directly in STOA. The feature is off to begin with. The child can turn it on and off in their own settings, and a linked parent can do the same for their child. The most recent change applies, and STOA records who made it and when. The recording goes to STOA and is turned into text in Ireland, in an AWS data centre (region eu-west-1), by the speech model Voxtral. Only the recording and the instruction to write it down word for word, without translating, go to the model; details about the child such as their name or account, and the conversation so far, are not sent with it. The recording is processed in memory only: it is not stored, not logged and not used to train AI models. The child sees the text in the input field and sends the question themselves."
       },
       "visibility": {
         "title": "Parent and teacher visibility",
