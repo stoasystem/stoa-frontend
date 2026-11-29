@@ -171,6 +171,16 @@
       "accepted_formal": "Die Löschung Ihres Kontos ist angenommen. Sie sind jetzt abgemeldet.",
       "failed": "Dein Konto konnte nicht gelöscht werden. Versuch es später noch einmal.",
       "failed_formal": "Ihr Konto konnte nicht gelöscht werden. Versuchen Sie es später noch einmal."
+    },
+    "voiceQuestions": {
+      "body": "Statt zu tippen, sprichst du deine Frage in STOA ins Mikrofon",
+      "heading": "Fragen mit der Stimme",
+      "loading": "Einstellung wird geladen …",
+      "note": "Deine Aufnahme wird in Irland in Text umgewandelt und nicht gespeichert. Ein verknüpfter Elternteil kann diese Einstellung ebenfalls ändern; es gilt die letzte Änderung.",
+      "privacyLink": "Mehr dazu in der Datenschutzerklärung",
+      "saveFailed": "Diese Änderung wurde nicht gespeichert. Versuch es noch einmal.",
+      "title": "Fragen ins Mikrofon sprechen",
+      "unavailable": "Diese Einstellung ist gerade nicht verfügbar."
     }
   },
   "navigation": {

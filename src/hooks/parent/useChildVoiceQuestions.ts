@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getChildVoiceQuestions, setChildVoiceQuestions } from '@/services/parent/parentApi'
 import { parentQueryKeys } from '@/services/parent/parentQueryKeys'
 
-/** Whether this child may ask by voice (#697): off until a linked parent turns it on. */
+/** Whether this child may ask by voice (#697): off until the child or a linked parent turns it on. */
 export function useChildVoiceQuestionsQuery(childId: string | undefined) {
   return useQuery({
     queryKey: parentQueryKeys.childVoiceQuestions(childId ?? ''),

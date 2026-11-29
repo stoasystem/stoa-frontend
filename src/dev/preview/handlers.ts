@@ -56,6 +56,7 @@ import {
   demoTranscription,
   previewAsParent,
   setDemoChildVoiceQuestions,
+  setDemoStudentVoiceQuestions,
 } from '@/dev/preview/voice'
 import { DEMO_TEACHER_NAME } from '@/dev/demo/data'
 import { DEMO_BRIDGE_STAR, DEMO_KNOWLEDGE_POINT } from '@/dev/demo/data'
@@ -252,6 +253,10 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
   // it is refused, a code with it is refused; anything else goes through.
   // Voice questions (#697, see `voice.ts`): the student's switch and transcription, the parent's switch.
   ['GET', '/students/me/voice-questions', () => demoStudentVoiceQuestions()],
+  ['PUT', '/students/me/voice-questions', ({ body }) => {
+    const saved = setDemoStudentVoiceQuestions(body)
+    return saved === 'invalid' ? refuse(422, 'validation_error', 'allowed must be true or false') : saved
+  }],
   ['POST', '/students/me/voice-questions/transcriptions', async ({ body }) => {
     const said = await demoTranscription(body)
     return Array.isArray(said) ? refuse(said[0], said[1], 'Refused by the demo backend.') : said

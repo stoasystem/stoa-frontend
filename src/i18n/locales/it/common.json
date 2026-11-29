@@ -171,6 +171,16 @@
       "accepted_formal": "L’eliminazione del tuo account è stata accettata e la sessione è stata chiusa.",
       "failed": "Non è stato possibile eliminare il tuo account. Riprova più tardi.",
       "failed_formal": "Non è stato possibile eliminare il tuo account. Riprova più tardi."
+    },
+    "voiceQuestions": {
+      "body": "Dici la tua domanda in STOA invece di scriverla",
+      "heading": "Domande a voce",
+      "loading": "Caricamento dell’impostazione …",
+      "note": "La tua registrazione viene trasformata in testo in Irlanda e non viene conservata. Anche un genitore collegato può modificare questa impostazione; vale l’ultima modifica.",
+      "privacyLink": "Maggiori informazioni nell’informativa sulla privacy",
+      "saveFailed": "La modifica non è stata salvata. Riprova.",
+      "title": "Dire le domande nel microfono",
+      "unavailable": "Questa impostazione non è disponibile al momento."
     }
   },
   "navigation": {

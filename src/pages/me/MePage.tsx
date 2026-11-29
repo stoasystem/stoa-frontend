@@ -20,6 +20,7 @@ import { AnswerStyleGroup } from '@/features/account/AnswerStyleGroup'
 import { DeleteAccountGroup } from '@/features/account/DeleteAccountGroup'
 import { GradeGroup } from '@/features/account/GradeGroup'
 import { NotificationPreferencesGroup } from '@/features/account/NotificationPreferencesGroup'
+import { VoiceQuestionsGroup } from '@/features/account/VoiceQuestionsGroup'
 import { PasswordChangeFields, passwordChangeStatusKey } from '@/features/account/PasswordChangeFields'
 import { usePasswordChange } from '@/features/account/usePasswordChange'
 import { languageNameKeys, useChangeLanguage } from '@/hooks/i18n/useChangeLanguage'
@@ -151,6 +152,9 @@ export function MePage({ titleKey = 'studentRoutes.me.title' }: { titleKey?: str
         <LanguageGroup />
 
         {user.role === 'student' && <NotificationPreferencesGroup />}
+
+        {/* The student's own switch for voice questions (stoa-backend#722). */}
+        {user.role === 'student' && <VoiceQuestionsGroup />}
 
         <PasswordGroup />
 

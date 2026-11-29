@@ -1,11 +1,17 @@
 import { ApiError, httpClient } from '@/services/api/httpClient'
 import { VOICE_FAILURE_CODES, VoiceFailure, type VoiceFailureKind } from '@/lib/voiceRecording'
 
-/** Whether this student may ask by voice: off with no linked parent, or until one allows it (#697). */
+/** Whether this student may ask by voice: off until they or a linked parent turn it on (#697, stoa-backend#722). */
 export type StudentVoiceQuestions = { allowed: boolean }
 
 export async function getMyVoiceQuestions() {
   const response = await httpClient.get<StudentVoiceQuestions>('/students/me/voice-questions')
+  return response.data
+}
+
+/** The student turns it on or off for themselves (stoa-backend#722); what the server answers stands. */
+export async function setMyVoiceQuestions(allowed: boolean) {
+  const response = await httpClient.put<StudentVoiceQuestions>('/students/me/voice-questions', { allowed })
   return response.data
 }
 

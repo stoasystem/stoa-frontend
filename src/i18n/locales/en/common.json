@@ -171,6 +171,16 @@
       "accepted_formal": "Your account deletion has been accepted. You are now signed out.",
       "failed": "Your account could not be deleted. Try again later.",
       "failed_formal": "Your account could not be deleted. Try again later."
+    },
+    "voiceQuestions": {
+      "body": "Say your question in STOA instead of typing it",
+      "heading": "Asking by voice",
+      "loading": "Loading the setting …",
+      "note": "Your recording is turned into text in Ireland and is not kept. A linked parent can change this setting too; the most recent change applies.",
+      "privacyLink": "More in the privacy notice",
+      "saveFailed": "That change was not saved. Try again.",
+      "title": "Speak questions into the microphone",
+      "unavailable": "This setting is unavailable right now."
     }
   },
   "navigation": {

@@ -2,9 +2,11 @@
  * #697: a voice question in the Ask field. The microphone records (press,
  * then press again), the recording goes to the backend as the request body,
  * and what was said lands in the field at the cursor -- never sent. Only for
- * a student a linked parent allowed (stoa-backend#469); otherwise, and when
+ * a student whose switch is on (stoa-backend#469); otherwise, and when
  * the browser refuses the microphone or cannot record, the microphone says
- * how to dictate, as before (#515).
+ * how to dictate, as before (#515). The switch is the student's own, on /me,
+ * and a linked parent's on the child's page: one value, the last change wins
+ * (stoa-backend#722).
  *
  * The recording is a 16 kHz mono WAV the page writes itself with Web Audio
  * (#726: the speech model takes only mp3 and wav). Web Audio is a stand-in
@@ -23,6 +25,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Composer } from '@/components/base/Composer'
 import type { VoiceInput } from '@/components/base/useVoiceRecording'
 import { ChildVoiceQuestionsCard } from '@/components/parent/ChildVoiceQuestionsCard'
+import { VoiceQuestionsGroup } from '@/features/account/VoiceQuestionsGroup'
 import { useVoiceQuestionInput } from '@/hooks/student/useVoiceQuestionInput'
 import i18n from '@/i18n'
 import {
@@ -490,7 +493,7 @@ describe('when it does not become text', () => {
     expect(FakeAudioContext.instances).toHaveLength(2)
   })
 
-  it('not allowed (a parent switched it off): tells the host, and offers dictation', async () => {
+  it('not allowed (switched off meanwhile): tells the host, and offers dictation', async () => {
     const onNotAllowed = vi.fn()
     const transcribe = vi.fn(async () => {
       throw new VoiceFailure('notAllowed')
@@ -559,7 +562,7 @@ function renderStudentAsk(allowed: boolean | 'fails') {
 }
 
 describe("the student's switch (GET /students/me/voice-questions)", () => {
-  it('off (no parent allowed it, or no linked parent): the microphone only says how to dictate', async () => {
+  it('off (nobody turned it on): the microphone only says how to dictate', async () => {
     const get = renderStudentAsk(false)
     await waitFor(() => expect(get).toHaveBeenCalledWith('/students/me/voice-questions'))
     await userEvent.click(screen.getByRole('button', { name: dictationName() }))
@@ -584,6 +587,94 @@ describe("the student's switch (GET /students/me/voice-questions)", () => {
     const get = renderStudentAsk(true)
     expect(screen.getByRole('button', { name: dictationName() })).toHaveAttribute('data-composer-mic', 'dictation')
     expect(get).not.toHaveBeenCalled()
+  })
+})
+
+/* ---- the student's own switch, on /me (stoa-backend#722) ------------------ */
+
+describe("the student's own switch on /me", () => {
+  const name = () => i18n.t('me.voiceQuestions.title', { ns: 'common' })
+
+  function renderGroup(allowed: boolean | 'fails') {
+    useAuthStore.setState({ user: { id: 's1', role: 'student' }, isAuthenticated: true } as never)
+    const get = vi.spyOn(httpClient, 'get').mockImplementation(async (url: string) => {
+      if (url !== '/students/me/voice-questions') throw new Error(`unexpected ${url}`)
+      if (allowed === 'fails') throw new ApiError('down', { status: 503 })
+      return { data: { allowed } }
+    })
+    const put = vi.spyOn(httpClient, 'put').mockImplementation(async (_url: string, body: unknown) => ({
+      data: { allowed: (body as { allowed: boolean }).allowed },
+    }))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <I18nextProvider i18n={i18n}>
+          <MemoryRouter>
+            <VoiceQuestionsGroup />
+            <StudentAsk />
+          </MemoryRouter>
+        </I18nextProvider>
+      </QueryClientProvider>,
+    )
+    return { get, put }
+  }
+
+  it('reads the switch, off, and says a linked parent can change it too', async () => {
+    const { get } = renderGroup(false)
+    const toggle = await screen.findByRole('switch', { name: name() })
+    expect(get).toHaveBeenCalledWith('/students/me/voice-questions')
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+    const group = document.querySelector('[data-me-voice-questions]')!
+    expect(group).toHaveTextContent(i18n.t('me.voiceQuestions.note', { ns: 'common' }))
+    expect(screen.getByRole('link', { name: i18n.t('me.voiceQuestions.privacyLink', { ns: 'common' }) })).toHaveAttribute('href', '/privacy')
+  })
+
+  it('turns it on with PUT {allowed: true}, and the microphone records without a reload', async () => {
+    const { put } = renderGroup(false)
+    const toggle = await screen.findByRole('switch', { name: name() })
+    expect(screen.getByRole('button', { name: dictationName() })).toHaveAttribute('data-composer-mic', 'dictation')
+    await userEvent.click(toggle)
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'))
+    expect(put).toHaveBeenCalledWith('/students/me/voice-questions', { allowed: true })
+    expect(await screen.findByRole('button', { name: startName() })).toHaveAttribute('data-composer-mic', 'voice')
+  })
+
+  it('turns it off again, and the microphone goes back to the dictation help', async () => {
+    const { put } = renderGroup(true)
+    const toggle = await screen.findByRole('switch', { name: name() })
+    expect(toggle).toHaveAttribute('aria-checked', 'true')
+    await userEvent.click(toggle)
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'false'))
+    expect(put).toHaveBeenCalledWith('/students/me/voice-questions', { allowed: false })
+    expect(await screen.findByRole('button', { name: dictationName() })).toHaveAttribute('data-composer-mic', 'dictation')
+  })
+
+  it('a failed change leaves the switch where it was and says so', async () => {
+    renderGroup(false)
+    vi.spyOn(httpClient, 'put').mockRejectedValue(new ApiError('down', { status: 503 }))
+    const toggle = await screen.findByRole('switch', { name: name() })
+    await userEvent.click(toggle)
+    await screen.findByText(i18n.t('me.voiceQuestions.saveFailed', { ns: 'common' }))
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+  })
+
+  it('a failed read shows no switch, only that the setting is unavailable', async () => {
+    renderGroup('fails')
+    await screen.findByText(i18n.t('me.voiceQuestions.unavailable', { ns: 'common' }))
+    expect(screen.queryByRole('switch')).toBeNull()
+  })
+
+  it('has its words in every language, German with ss', () => {
+    const KEYS = ['heading', 'title', 'body', 'note', 'privacyLink', 'loading', 'unavailable', 'saveFailed']
+    const en = i18n.getFixedT('en', 'common')
+    for (const locale of ['de', 'fr', 'it'] as const) {
+      const t = i18n.getFixedT(locale, 'common')
+      for (const key of KEYS.map((k) => `me.voiceQuestions.${k}`)) {
+        expect(t(key), `${locale} ${key}`).not.toBe(key)
+        expect(t(key), `${locale} ${key}`).not.toBe(en(key))
+      }
+    }
+    expect(JSON.stringify(i18n.getResourceBundle('de', 'common').me.voiceQuestions)).not.toContain('ß')
   })
 })
 
@@ -632,9 +723,13 @@ describe("the parent's switch for one child", () => {
     const { put } = renderCard({ allowed: true, changedAt: '2026-11-10T08:00:00Z', changedByMe: false })
     const toggle = await screen.findByRole('switch', { name: i18n.t('voiceQuestions.label', { ns: 'parent' }) })
     expect(toggle).toHaveAttribute('aria-checked', 'true')
-    expect(document.querySelector('[data-child-voice-questions-changed]')).toHaveTextContent(
-      i18n.t('voiceQuestions.changedByOther', { ns: 'parent', date: '' }).replace(/\.$/, '').trim(),
-    )
+    // Not by this parent: the child or another parent, the backend does not say which (stoa-backend#722).
+    const changed = document.querySelector('[data-child-voice-questions-changed]')!
+    const [before, after] = i18n.t('voiceQuestions.changedByOther', { ns: 'parent', date: '\u0000' }).split('\u0000')
+    expect(changed).toHaveTextContent(before.trim())
+    expect(changed).toHaveTextContent(after.trim())
+    expect(changed).toHaveTextContent(/10/)
+    expect(document.querySelector('[data-child-voice-questions]')).toHaveTextContent(i18n.t('voiceQuestions.off', { ns: 'parent' }))
     await userEvent.click(toggle)
     await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'false'))
     expect(put).toHaveBeenCalledWith('/parents/me/children/child-1/voice-questions', { allowed: false })
@@ -685,22 +780,22 @@ describe('the privacy notice on voice questions (ADR-010)', () => {
   // What it promises, sentence by sentence; the parent's card says the same.
   const PROMISES = {
     de: [
-      'Ohne diese Erlaubnis ist die Funktion ausgeschaltet.',
+      'Das Kind kann sie in seinen Einstellungen selbst ein- und ausschalten; ein verknüpfter Elternteil kann das für sein Kind ebenfalls.',
       'Die Aufnahme geht an STOA und wird in Irland, in einem Rechenzentrum von AWS (Region eu-west-1), vom Sprachmodell Voxtral in Text umgewandelt.',
       'Die Aufnahme wird nur im Arbeitsspeicher verarbeitet: Sie wird nicht gespeichert, nicht protokolliert und nicht zum Trainieren von KI-Modellen verwendet.',
     ],
     en: [
-      'Without this permission the feature is off.',
+      'The child can turn it on and off in their own settings, and a linked parent can do the same for their child.',
       'The recording goes to STOA and is turned into text in Ireland, in an AWS data centre (region eu-west-1), by the speech model Voxtral.',
       'The recording is processed in memory only: it is not stored, not logged and not used to train AI models.',
     ],
     fr: [
-      'Sans cette autorisation, la fonction est désactivée.',
+      "L'enfant peut l'activer et la désactiver lui-même dans ses réglages ; un parent lié peut également le faire pour son enfant.",
       "L'enregistrement est envoyé à STOA et transformé en texte en Irlande, dans un centre de données d'AWS (région eu-west-1), par le modèle vocal Voxtral.",
       "L'enregistrement est traité uniquement en mémoire : il n'est ni conservé, ni journalisé, ni utilisé pour entraîner des modèles d'IA.",
     ],
     it: [
-      'Senza questo consenso la funzione è disattivata.',
+      'Lo studente può attivarla e disattivarla da solo nelle proprie impostazioni; anche un genitore collegato può farlo per il proprio figlio.',
       'La registrazione viene inviata a STOA e trasformata in testo in Irlanda, in un centro dati di AWS (regione eu-west-1), dal modello vocale Voxtral.',
       'La registrazione viene elaborata solo in memoria: non viene conservata, non viene registrata nei log e non viene usata per addestrare modelli di IA.',
     ],
