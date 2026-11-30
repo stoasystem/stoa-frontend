@@ -154,7 +154,7 @@ const OUTLINE_OFF_SITES: Record<string, { why: ('moved' | 'programmatic')[]; mar
 describe('no stop without an indicator (#102)', () => {
   const found = new Map<string, string[]>(
     sourceFiles(SRC)
-      .map((file) => [path.relative(SRC, file), outlinesOff(readFileSync(file, 'utf8'))] as const)
+      .map((file) => [path.relative(SRC, file).split(path.sep).join('/'), outlinesOff(readFileSync(file, 'utf8'))] as const)
       .filter(([, hits]) => hits.length > 0),
   )
 

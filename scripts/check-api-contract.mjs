@@ -12,7 +12,7 @@
 //   node scripts/check-api-contract.mjs --inventory ../stoa-backend/docs/security/route-authorization-inventory.json
 
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import {
   MIN_CHECKED_CALLS,
   collectCalls,
@@ -50,7 +50,8 @@ try {
 }
 
 const sources = walk(SERVICE_ROOT).map((file) => ({
-  file: relative('.', file),
+  // The lists in api-contract.mjs name files with forward slashes (#782).
+  file: relative('.', file).split(sep).join('/'),
   source: readFileSync(file, 'utf8'),
 }))
 const { calls, unparsed } = collectCalls(sources)
