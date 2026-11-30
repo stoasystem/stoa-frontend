@@ -42,6 +42,13 @@ vi.mock('@/services/practice/practiceApi', async (importOriginal) => ({
   getKnowledgeMap: vi.fn(),
 }))
 
+// The real profile request never answers here (#781): a test that mounts the route without
+// `openAt`'s server fails every time, not only when the request is slow to fail.
+vi.mock('@/services/student/studentApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/student/studentApi')>()),
+  getStudentProfile: () => new Promise<never>(() => {}),
+}))
+
 const OWNER = 'u-1'
 /** The newcomer's recommended star: the first of Geometry's main line. */
 const START = 'geometrie-ebene-figuren-und-vielecke'
@@ -109,7 +116,13 @@ function Where() {
 }
 const where = () => screen.getByTestId('where').textContent
 
-async function openAt(path: string, sky: KnowledgeMapResponse = knowledgeBaseSky(), server?: FakeAskServer) {
+/**
+ * The map route at `path`, over `sky`. The profile is read from an in-memory server, always (#781):
+ * the first landing waits for the profile to be read (`useAboutYou`, `useLanguageFirst`), and with no
+ * server here it was the real request, to a host that does not exist, that had to fail first. That
+ * took as long as the machine's name lookup did: once over 3 s in the gate, with the landing still held.
+ */
+async function openAt(path: string, sky: KnowledgeMapResponse = knowledgeBaseSky(), server: FakeAskServer = createFakeAskServer()) {
   vi.mocked(getKnowledgeMap).mockResolvedValue(sky)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
   const routes = (
@@ -127,7 +140,9 @@ async function openAt(path: string, sky: KnowledgeMapResponse = knowledgeBaseSky
   )
   const view = render(
     <I18nextProvider i18n={i18n}>
-      <QueryClientProvider client={client}>{server ? <AskServerProvider value={server}>{routes}</AskServerProvider> : routes}</QueryClientProvider>
+      <QueryClientProvider client={client}>
+        <AskServerProvider value={server}>{routes}</AskServerProvider>
+      </QueryClientProvider>
     </I18nextProvider>,
   )
   await waitFor(() => expect(view.container.querySelector('[data-starmap-stage], [data-cluster-route]')).not.toBeNull())
