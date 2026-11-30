@@ -28,7 +28,7 @@ npm install
 npm run dev          # scripts/vite.mjs 包了一层，不要直接 vite
 npm run lint         # eslint . --max-warnings=0，零容忍
 npm run typecheck    # tsc -b
-npm test             # vitest run
+npm test             # vitest run，经 scripts/vitest.mjs 这层包装，Windows 的 cmd 下也能跑
 npm run test:smoke   # playwright，打真部署，需要 STOA_SMOKE_PASSWORD
 npm run test:e2e:dist  # playwright，打本地 dist、mock 后端按 OpenAPI 校验；先 build，见 tests/e2e-dist/README.md
 npm run build        # tsc -b && vite build

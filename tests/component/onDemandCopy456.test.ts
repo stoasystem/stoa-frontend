@@ -125,7 +125,7 @@ describe("the routes' on-demand copy", () => {
     expect(onDemandCopyOf('TeacherDashboardPage')).toEqual([])
     // The learning profile reads it in its header too, an imported component.
     const profile = staticClosure(pageModules.get('StudentLearningProfilePage') as string)
-    expect([...profile].map((file) => path.relative(SRC, file))).toContain('components/learning/LearningProfileHeader.tsx')
+    expect([...profile].map((file) => path.relative(SRC, file).split(path.sep).join('/'))).toContain('components/learning/LearningProfileHeader.tsx')
   })
 
   it.each(pageRoutes.filter((route) => route.access.kind === 'roles').map((route) => [route.path, route] as const))(

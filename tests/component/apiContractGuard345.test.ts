@@ -6,7 +6,7 @@
  * could belong to the next call (#374).
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, sep } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   KNOWN_GAPS,
@@ -155,7 +155,7 @@ describe('the services as they are', () => {
       return statSync(full).isDirectory() ? walk(full) : /\.tsx?$/.test(full) ? [full] : []
     })
   const { calls, unparsed } = collectCalls(
-    walk('src/services').map((file) => ({ file, source: readFileSync(file, 'utf8') })),
+    walk('src/services').map((file) => ({ file: file.split(sep).join('/'), source: readFileSync(file, 'utf8') })),
   )
   const seen = calls.map((call) => `${call.method} ${call.path}`)
 

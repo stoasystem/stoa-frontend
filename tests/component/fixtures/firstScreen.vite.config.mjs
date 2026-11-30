@@ -26,11 +26,12 @@
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
-import { mergeConfig } from 'vite'
+import { mergeConfig, normalizePath } from 'vite'
 import config from '../../../vite.config.ts'
 
 const ROOT = path.resolve(import.meta.dirname, '../../..')
-const ENTRY = path.join(ROOT, 'src/main.tsx')
+// As Rollup names it: with forward slashes on Windows too (#782).
+const ENTRY = normalizePath(path.join(ROOT, 'src/main.tsx'))
 
 // Below the outermost node_modules/, so a copy nested under a package is named
 // with it: `@radix-ui/react-tabs/node_modules/@radix-ui/react-slot/...`.

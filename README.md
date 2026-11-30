@@ -18,6 +18,9 @@ npm run dev     # http://localhost:5173
 ```
 
 `npm run dev` 走的是 `scripts/vite.mjs` 这层包装，不要直接调 `vite`。
+
+每个检出（包括 git worktree）都在自己目录里装依赖（`npm ci`），不要把 `node_modules` 用目录联接或符号链接指到另一个克隆：
+那样的检出里，KaTeX 加载相关的十个测试文件会固定失败，正常安装的检出里不失败（#782）。
 环境变量看 `.env.example`。
 
 构建：
