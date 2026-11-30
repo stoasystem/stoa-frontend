@@ -28,6 +28,15 @@ import { record } from './run'
 // is marked done by this. What the answers do change for the account is in
 // the pull request that added this file.
 //
+// Only with `STOA_SMOKE_FIGURE_ANSWERS=1` (the owner's decision of 2026-11-30):
+// each run adds an entry to student@'s wrong answers, two cards to their
+// review queue, an activity to the linked parent's dashboard and weekly
+// report, and a wrong answer to the exercise's statistics, and nothing can
+// take one student's answers back. So a full smoke run skips this item; it is
+// run by name after figure exercises are published or their controls change:
+//
+//   STOA_SMOKE_FIGURE_ANSWERS=1 npm run test:smoke -- --grep "@item15"
+//
 // The answers are the manifests' in stoasystem/stoa-backend, copied here
 // because the smoke cannot read that repository when it runs:
 //   tests/fixtures/zap_figure_batch3_596.json   first lesson, first exercise:
@@ -36,6 +45,8 @@ import { record } from './run'
 //     solutions[0].points K(3|7), L(8|2), M(6|9); the grid names them K, L, M
 // A lesson's id is the manifest's publicLessonId and an exercise's its
 // exerciseId, as published. If an exercise is revised, change it here too.
+
+const ENABLED = process.env.STOA_SMOKE_FIGURE_ANSWERS === '1'
 
 const CHOOSE_SEVERAL = {
   unitId: 'geometrie-strecken-geraden-senkrechte-und-parallelen',
@@ -71,6 +82,8 @@ const ASK_BESIDE_THE_STAGE: ExpectedApiFailure[] = [
 ]
 
 test.describe('item 15: figure exercises on the practice stage (#780)', { tag: ['@item15'] }, () => {
+  test.skip(!ENABLED, 'STOA_SMOKE_FIGURE_ANSWERS is not 1: item 15 leaves answers on student@ and runs only when asked for')
+
   test('item 15: a choose-several figure is judged wrong, then right, from its hotspots (#743)', {
     tag: ['@item15', '@browser'],
   }, async ({ page }, testInfo) => {

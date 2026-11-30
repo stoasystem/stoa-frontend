@@ -41,6 +41,7 @@ import { readStateFile, record } from './run'
  *   02 teacher    items 11-14, the teacher side of 2026-11-20, read only
  *   03 figures    item 15: student@ answers one choose-several figure and one
  *                 grid drawing on the practice stage (#780); no model
+ *                 only with STOA_SMOKE_FIGURE_ANSWERS=1: it leaves answers
  *   03 teacher    items 11-13 (help, assign, draft; no model), 14 (one question)
  *                 only with STOA_SMOKE_TEACHER_WRITES=1, until confirmed    1 generation
  *   03 writes     item 5 (no model), 4 (PDF), 2 (E03), 3 (E01 x2)         3 generations
