@@ -37,6 +37,7 @@ import { useTranslation } from 'react-i18next'
 import type { StarOnScreen } from '@/features/starmap/engine/starMapEngine'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { MAP_TOUR_STEPS, MAP_TOUR_TIMING, mapTourReducer, startMapTour, type MapTourStep } from '@/features/starmap/onboarding/mapTourSteps'
+import { CLUSTER_STARS_SHARE } from '@/features/starmap/onboarding/ClusterHint'
 import { markShown, shownBefore } from '@/features/starmap/onboarding/shownOnce'
 import { isWide } from '@/features/starmap/view/layers'
 import { TOUCH_QUERY, useMediaQuery } from '@/hooks/layout/useMediaQuery'
@@ -126,6 +127,8 @@ type Spots = {
    * when there is no button to measure (the cue falls back to the centre).
    */
   wheel: Point | null
+  /** The step's caption, its top left; null until it is placed. */
+  caption: Point | null
 }
 
 export type MapTourProps = {
@@ -175,12 +178,75 @@ export function wheelSpot(button: Box, pill: Box | null, up: boolean): Point {
   return { x, y: covers ? pill.top - WHEEL_CUE.clear - below : middle }
 }
 
+/**
+ * Where a step's caption may go, CSS px: kept this far from the stage's
+ * sides, below the top line (where you are, the subject switcher), and above
+ * the bottom band (the help star, Skip, the zoom pair) and the docked Ask bar.
+ */
+export const CAPTION_ROOM = { side: 8, top: 64, band: 72, gap: 10 } as const
+
+export type CaptionPlace = {
+  step: ShownMapTourStep
+  touch: boolean
+  width: number
+  height: number
+  /** The docked Ask bar's height, from `--page-bottom-inset`. */
+  bottomInset: number
+  /** The caption as drawn. */
+  size: { w: number; h: number }
+  /** The landing cluster: its centre, the radius of its ring, and its name as drawn. */
+  cluster: { x: number; y: number; r: number; name?: { y0: number; y1: number } } | null
+  /** The mouse's zoom cue beside the zoom buttons (`wheelSpot`), if it is there. */
+  wheel: Point | null
+  hover: [Point, Point] | null
+}
+
+/**
+ * Where a step's caption goes, its top left: by the cue it names, inside the
+ * stage, clear of the top line, the bottom band and the Ask bar.
+ *
+ *   - cluster: under the landing cluster's ring (and its name, if that is
+ *     drawn below), else above it;
+ *   - zoom / overview with a mouse: just above the mouse's cue by the zoom
+ *     buttons, its right edge on the cue's;
+ *   - zoom / overview on touch: under the pinch, at the centre;
+ *   - explore: above the two hovered stars, else under them.
+ */
+export function captionSpot({ step, touch, width, height, bottomInset, size, cluster, wheel, hover }: CaptionPlace): Point {
+  const { side, top, band, gap } = CAPTION_ROOM
+  const lowest = height - bottomInset - band - size.h
+  const clampX = (left: number) => Math.max(side, Math.min(width - side - size.w, left))
+  const clampY = (y: number) => Math.max(top, Math.min(lowest, y))
+  const centre = { x: width / 2, y: height / 2 }
+  if (step === 'cluster' && cluster) {
+    const nameBelow = cluster.name && cluster.name.y0 > cluster.y ? cluster.name.y1 + 6 : -Infinity
+    const nameAbove = cluster.name && cluster.name.y1 < cluster.y ? cluster.name.y0 - 6 - size.h : Infinity
+    const below = Math.max(cluster.y + cluster.r + gap, nameBelow)
+    const above = Math.min(cluster.y - cluster.r - gap - size.h, nameAbove)
+    const y = below <= lowest ? below : above >= top ? above : clampY(below)
+    return { x: clampX(cluster.x - size.w / 2), y }
+  }
+  if ((step === 'zoom' || step === 'overview') && !touch && wheel) {
+    const reach = step === 'zoom' ? WHEEL_CUE.reach : WHEEL_CUE.half
+    return { x: clampX(wheel.x - size.w), y: Math.max(top, wheel.y - reach - gap - size.h) }
+  }
+  if (step === 'explore' && hover) {
+    const mid = (hover[0].x + hover[1].x) / 2
+    const over = Math.min(hover[0].y, hover[1].y) - 24 - size.h
+    const under = Math.max(hover[0].y, hover[1].y) + 24
+    return { x: clampX(mid - size.w / 2), y: over >= top ? over : clampY(under) }
+  }
+  // The pinch (its arrows reach 66 px from the centre), or the ripples: under them.
+  return { x: clampX(centre.x - size.w / 2), y: clampY(centre.y + 76) }
+}
+
 export function MapTour({ step, clusterId, stars, locate, watch, wholeView, onView, onSkip }: MapTourProps) {
   const { t } = useTranslation('starmap')
   const touch = useMediaQuery(TOUCH_QUERY)
   const reduced = usePrefersReducedMotion()
   const box = useRef<HTMLDivElement>(null)
-  const [spots, setSpots] = useState<Spots>({ width: 0, height: 0, cluster: null, hover: null, wheel: null })
+  const captionRef = useRef<HTMLParagraphElement>(null)
+  const [spots, setSpots] = useState<Spots>({ width: 0, height: 0, cluster: null, hover: null, wheel: null, caption: null })
 
   useEffect(() => onView(wholeView), [wholeView, onView])
 
@@ -218,17 +284,30 @@ export function MapTour({ step, clusterId, stars, locate, watch, wholeView, onVi
         wheel = wheelSpot(local(button), pill && pill.width > 0 ? local(pill) : null, step === 'zoom')
       }
     }
+    const label = captionRef.current
+    const caption = captionSpot({
+      step,
+      touch,
+      width,
+      height,
+      bottomInset: parseFloat(getComputedStyle(element).getPropertyValue('--page-bottom-inset')) || 0,
+      size: { w: label?.offsetWidth ?? 0, h: label?.offsetHeight ?? 0 },
+      cluster: at && cluster ? { ...cluster, r: (at.size / 2) * CLUSTER_STARS_SHARE, name: at.name } : null,
+      wheel,
+      hover,
+    })
     setSpots((old) =>
       old.width === width &&
       old.height === height &&
       same(old.cluster, cluster) &&
       same(old.hover?.[0], hover?.[0]) &&
       same(old.hover?.[1], hover?.[1]) &&
-      same(old.wheel, wheel)
+      same(old.wheel, wheel) &&
+      same(old.caption, caption)
         ? old
-        : { width, height, cluster, hover, wheel },
+        : { width, height, cluster, hover, wheel, caption },
     )
-  }, [locate, clusterId, stars, step])
+  }, [locate, clusterId, stars, step, touch])
 
   useEffect(() => {
     place()
@@ -264,6 +343,19 @@ export function MapTour({ step, clusterId, stars, locate, watch, wholeView, onVi
           reduced ? 'duration-200 ease-linear' : 'duration-[var(--motion-panel)] ease-[var(--ease-out)]',
         )}
       >
+        {/* What to do and what it means, in a few words, beside the drawing. Seen only: the sentence below is what a
+            screen reader hears, so the caption is not said twice. */}
+        <p
+          ref={captionRef}
+          data-map-tour-caption={step}
+          className={cn(
+            'absolute top-0 left-0 m-0 w-max max-w-[min(300px,calc(100%-16px))] rounded-[14px] border border-solid border-[color:var(--sky-glass-border)] px-3 py-1.5 leading-snug text-[color:var(--on-sky-text)]',
+            wide ? 'text-[13px]' : 'text-[12px]',
+          )}
+          style={{ ...GLASS, ...(spots.caption ? at(spots.caption) : { visibility: 'hidden' }) }}
+        >
+          {t(`mapTour.caption.${step}${touch ? 'Touch' : ''}`)}
+        </p>
         {step === 'cluster' && spots.cluster && (
           <div className="absolute top-0 left-0" style={at(spots.cluster)}>
             <span data-map-tour-ripple className="map-tour-ripple" />

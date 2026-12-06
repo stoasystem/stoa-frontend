@@ -286,8 +286,9 @@ describe("B. a newcomer's first landing (#769)", () => {
     expect(landing(container)!.getAttribute('data-cluster-landing')).toBe('geometry')
     expect(landing(container)!.textContent).toContain('Start in this cluster')
     // Only where to begin: the map tour before it showed the gold ring and the zoom by doing (#787).
-    expect(landing(container)!.textContent).toContain('Your first star, Plane shapes and polygons, is here. Tap the cluster to open its learning route.')
-    expect(landing(container)!.textContent).not.toMatch(/gold ring|Zoom in/)
+    expect(landing(container)!.textContent).toContain('Your first star, Plane shapes and polygons, is here. Tap the gold ring to open its learning route.')
+    // The zoom is the map tour's to show and name, not the bubble's (#787).
+    expect(landing(container)!.textContent).not.toMatch(/Zoom in|zoom out/)
     // One bubble: neither the clusters' hint nor a scene.
     expect(container.querySelector('[data-cluster-hint]')).toBeNull()
     expect(container.querySelector('[data-cluster-scene]')).toBeNull()

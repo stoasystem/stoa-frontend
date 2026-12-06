@@ -227,7 +227,7 @@
     "landingBody": "Deine Route durch {{cluster}} geht von links nach rechts. Tipp auf der Karte auf «{{action}}», dann geht’s los.",
     "startTitle": "Fang in diesem Sternhaufen an",
     "startTitleGrade": "Für deine Klassenstufe: Fang in diesem Sternhaufen an",
-    "startBody": "Dein erster Stern, {{name}}, ist hier. Tipp auf den Sternhaufen, dann siehst du seine Lernroute.",
+    "startBody": "Dein erster Stern, {{name}}, ist hier. Tipp auf den goldenen Ring, dann siehst du seine Lernroute.",
     "tourLabel": "So liest du die Lernroute",
     "tourStep": "{{step}} von {{count}}",
     "tourMainTitle": "Folge der Hauptroute",
@@ -245,6 +245,16 @@
   },
   "mapTour": {
     "skip": "Überspringen",
+    "caption": {
+      "cluster": "Goldener Ring: Klick öffnet die Lernroute",
+      "clusterTouch": "Goldener Ring: Tippen öffnet die Lernroute",
+      "zoom": "Scroll hoch oder drück + zum Hineinzoomen",
+      "zoomTouch": "Zieh zwei Finger auseinander zum Hineinzoomen",
+      "explore": "Freies Erkunden: Klick auf einen Stern",
+      "exploreTouch": "Freies Erkunden: Tipp auf einen Stern",
+      "overview": "Scroll runter oder drück − für die ganze Karte",
+      "overviewTouch": "Schieb zwei Finger zusammen für die ganze Karte"
+    },
     "say": {
       "cluster": "Ein goldener Ring um einen Sternhaufen heisst: Klick darauf, dann öffnet sich seine Lernroute.",
       "clusterTouch": "Ein goldener Ring um einen Sternhaufen heisst: Tipp darauf, dann öffnet sich seine Lernroute.",

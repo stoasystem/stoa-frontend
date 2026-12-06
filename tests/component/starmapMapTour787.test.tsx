@@ -30,7 +30,7 @@ import { SURFACES } from '@/dev/preview/surfaces'
 import { AskServerProvider } from '@/features/ask/server/askServer'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import type { StarMap } from '@/features/starmap/model/starMap'
-import { MapTour, useMapTour, WHEEL_CUE, wheelSpot, type ShownMapTourStep } from '@/features/starmap/onboarding/MapTour'
+import { CAPTION_ROOM, captionSpot, MapTour, useMapTour, WHEEL_CUE, wheelSpot, type CaptionPlace, type ShownMapTourStep } from '@/features/starmap/onboarding/MapTour'
 import { MAP_TOUR_TIMING, mapTourReducer, startMapTour, type MapTourEvent, type MapTourState } from '@/features/starmap/onboarding/mapTourSteps'
 import { markShown, shownBefore } from '@/features/starmap/onboarding/shownOnce'
 import { KnowledgeMapSourceProvider } from '@/features/starmap/readModelSource'
@@ -287,8 +287,11 @@ describe('C. the drawing', () => {
     expect((cue.querySelector('[data-map-tour-ghost]')!.parentElement as HTMLElement).style.transform).toBe('translate(400px, 300px)')
     expect(cue.querySelector('[data-map-tour-ripple]')).not.toBeNull()
     expect(cue.hasAttribute('data-map-tour-motion')).toBe(true)
-    // No words on the map: only the spoken sentence, for a screen reader.
-    expect(cue.textContent).toBe('')
+    // A few words name it beside the drawing; seen only, so a screen reader hears the spoken sentence once.
+    const caption = cue.querySelector<HTMLElement>('[data-map-tour-caption="cluster"]')!
+    expect(caption.textContent).toBe(en.mapTour.caption.cluster)
+    expect(caption.closest('[aria-hidden="true"]')).not.toBeNull()
+    expect(cue.textContent).toBe(en.mapTour.caption.cluster)
     expect(screen.getByRole('status').textContent).toBe(en.mapTour.say.cluster)
     expect(screen.getByRole('status').className).toContain('sr-only')
   })
@@ -439,15 +442,81 @@ describe('C. the drawing', () => {
     expect(cue.className).toContain('duration-200')
   })
 
+  it('one caption per step, the mouse’s or the finger’s words, faded in with the step', () => {
+    for (const touch of [false, true]) {
+      for (const step of ['cluster', 'zoom', 'explore', 'overview'] as const) {
+        emulate({ touch })
+        const { container, unmount } = draw(step)
+        const captions = container.querySelectorAll<HTMLElement>('[data-map-tour-caption]')
+        expect(captions.length, step).toBe(1)
+        expect(captions[0].textContent, `${step} ${touch}`).toBe(en.mapTour.caption[touch ? (`${step}Touch` as const) : step])
+        // In the step's own layer, which fades in with it; never a control.
+        expect(captions[0].closest('[data-map-tour-cue]')!.className).toContain('starting:opacity-0')
+        expect(captions[0].closest('[data-starmap-overlay]')).toBeNull()
+        unmount()
+      }
+    }
+    emulate({ touch: true })
+    expect(en.mapTour.caption.zoomTouch).toMatch(/fingers/)
+    expect(en.mapTour.caption.zoom).toMatch(/Scroll up|\+/)
+  })
+
+  describe('where a caption goes', () => {
+    const base: CaptionPlace = { step: 'cluster', touch: false, width: 1054, height: 776, bottomInset: 0, size: { w: 260, h: 30 }, cluster: null, wheel: null, hover: null }
+    const lowest = (place: CaptionPlace) => place.height - place.bottomInset - CAPTION_ROOM.band - place.size.h
+
+    it('step 1: under the landing cluster’s ring, under its name if that is drawn below; above it near the bottom', () => {
+      const cluster = { x: 400, y: 300, r: 60 }
+      expect(captionSpot({ ...base, cluster })).toEqual({ x: 270, y: 300 + 60 + CAPTION_ROOM.gap })
+      expect(captionSpot({ ...base, cluster: { ...cluster, name: { y0: 370, y1: 388 } } }).y).toBe(394)
+      const low = { x: 400, y: 640, r: 60 }
+      expect(captionSpot({ ...base, cluster: low }).y).toBe(640 - 60 - CAPTION_ROOM.gap - 30)
+      // Kept inside the stage at its sides.
+      expect(captionSpot({ ...base, cluster: { x: 30, y: 300, r: 20 } }).x).toBe(CAPTION_ROOM.side)
+      expect(captionSpot({ ...base, cluster: { x: 1040, y: 300, r: 20 } }).x).toBe(1054 - CAPTION_ROOM.side - 260)
+    })
+
+    it('steps 2 and 4 with a mouse: just above the cue by the zoom buttons, its right edge on the cue’s', () => {
+      const wheel = { x: 984, y: 714 }
+      const zoom = captionSpot({ ...base, step: 'zoom', wheel })
+      expect(zoom).toEqual({ x: 984 - 260, y: 714 - WHEEL_CUE.reach - CAPTION_ROOM.gap - 30 })
+      const overview = captionSpot({ ...base, step: 'overview', wheel: { x: 984, y: 748 } })
+      expect(overview.y).toBe(748 - WHEEL_CUE.half - CAPTION_ROOM.gap - 30)
+      // Clear of the zoom pair: it ends left of the cue, which ends left of the buttons.
+      expect(overview.x + 260).toBeLessThanOrEqual(984)
+    })
+
+    it('steps 2 and 4 on touch, and free exploration with no stars to hover: under the middle, above the bottom band and the Ask bar', () => {
+      const phone: CaptionPlace = { ...base, step: 'zoom', touch: true, width: 375, height: 640, bottomInset: 120, size: { w: 220, h: 30 } }
+      const spot = captionSpot(phone)
+      expect(spot.x).toBe((375 - 220) / 2)
+      expect(spot.y).toBe(Math.min(320 + 76, lowest(phone)))
+      expect(spot.y + 30).toBeLessThanOrEqual(640 - 120 - CAPTION_ROOM.band)
+      expect(captionSpot({ ...base, step: 'explore' })).toEqual({ x: (1054 - 260) / 2, y: 388 + 76 })
+    })
+
+    it('step 3: above the two hovered stars, or under them near the top', () => {
+      const hover: [{ x: number; y: number }, { x: number; y: number }] = [{ x: 500, y: 400 }, { x: 580, y: 420 }]
+      expect(captionSpot({ ...base, step: 'explore', hover })).toEqual({ x: 540 - 130, y: 400 - 24 - 30 })
+      expect(captionSpot({ ...base, step: 'explore', hover: [{ x: 500, y: 90 }, { x: 580, y: 100 }] }).y).toBe(124)
+    })
+  })
+
   it('says each step in all four languages, German with "du" and no ß', () => {
     for (const locale of [de, en, fr, itLocale]) {
       expect(locale.mapTour.skip.length).toBeGreaterThan(0)
       for (const step of ['cluster', 'zoom', 'explore', 'overview'] as const) {
         expect(locale.mapTour.say[step].length).toBeGreaterThan(10)
         expect(locale.mapTour.say[`${step}Touch`].length).toBeGreaterThan(10)
+        // A caption of a few words: at most nine.
+        for (const caption of [locale.mapTour.caption[step], locale.mapTour.caption[`${step}Touch`]]) {
+          expect(caption.length, caption).toBeGreaterThan(5)
+          // Words, not a French colon standing on its own.
+          expect(caption.split(/\s+/).filter((word) => /[\p{L}\d+−]/u.test(word)).length, caption).toBeLessThanOrEqual(9)
+        }
       }
     }
-    for (const text of [de.mapTour.skip, ...Object.values(de.mapTour.say)]) {
+    for (const text of [de.mapTour.skip, ...Object.values(de.mapTour.say), ...Object.values(de.mapTour.caption)]) {
       expect(text).not.toMatch(/ß/)
       expect(text).not.toMatch(/\bSie\b|\bIhre?\b/)
     }

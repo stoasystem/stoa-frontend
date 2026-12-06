@@ -234,7 +234,7 @@
     "landingBody": "Ton parcours dans {{cluster}} va de gauche à droite. Touche « {{action}} » sur la carte pour démarrer.",
     "startTitle": "Commence dans cet amas",
     "startTitleGrade": "Pour ton année scolaire, commence dans cet amas",
-    "startBody": "Ta première étoile, {{name}}, est ici. Touche l’amas pour voir son parcours.",
+    "startBody": "Ta première étoile, {{name}}, est ici. Touche l’anneau doré pour voir son parcours.",
     "tourLabel": "Comment lire le parcours",
     "tourStep": "{{step}} sur {{count}}",
     "tourMainTitle": "Suis le parcours principal",
@@ -252,6 +252,16 @@
   },
   "mapTour": {
     "skip": "Passer",
+    "caption": {
+      "cluster": "Anneau doré : clique sur un amas pour son parcours",
+      "clusterTouch": "Anneau doré : touche un amas pour son parcours",
+      "zoom": "Molette vers le haut ou + pour zoomer",
+      "zoomTouch": "Écarte deux doigts pour zoomer",
+      "explore": "Exploration libre : clique sur une étoile",
+      "exploreTouch": "Exploration libre : touche une étoile",
+      "overview": "Molette vers le bas ou − : vue d’ensemble",
+      "overviewTouch": "Rapproche deux doigts pour toute la carte"
+    },
     "say": {
       "cluster": "Un anneau doré autour d’un amas veut dire : clique dessus pour ouvrir son parcours.",
       "clusterTouch": "Un anneau doré autour d’un amas veut dire : touche-le pour ouvrir son parcours.",
