@@ -143,7 +143,9 @@ export function AskHost({
   const examplesLabel = useId()
   const page = useRef<HTMLDivElement>(null)
   const examplesArea = useRef<HTMLDivElement>(null)
-  useClearOfControls(examplesArea, page, offering)
+  // The microphone's bubble over the docked field (#789): the examples wait under it.
+  const [micBubble, setMicBubble] = useState(false)
+  useClearOfControls(examplesArea, page, offering && !micBubble)
   useEffect(() => {
     if (open) endExamples()
   }, [open, endExamples])
@@ -210,8 +212,16 @@ export function AskHost({
     },
     [dockedField],
   )
+  // The microphone's bubble stands over the field where the latest
+  // conversations and the examples do (#789): one at a time. The microphone
+  // pressed puts the conversations away; while its bubble is up, a press on
+  // the field does not bring them, and the examples wait under it.
+  const onMicBubble = useCallback((shown: boolean) => {
+    setMicBubble(shown)
+    if (shown) setRecentOpen(false)
+  }, [])
   // Gone with Ask open, or with the period paused (the field is shut then).
-  const recentShown = recentOpen && !open && !paused
+  const recentShown = recentOpen && !open && !paused && !micBubble
 
   // An input method (Chinese, Japanese, a dead key for an accent) is still
   // composing while its first characters arrive; opening Ask then would move
@@ -309,7 +319,7 @@ export function AskHost({
                 data-ask-guide={offering || undefined}
                 onKeyDown={onDockedKeyDown}
               >
-                {offering && (
+                {offering && !micBubble && (
                   // Out of the flow, so the dock's box stays the composer's; the
                   // band itself lets taps through to the map, its examples take them.
                   <div
@@ -384,7 +394,7 @@ export function AskHost({
                   onCompositionEnd={onDockedCompositionEnd}
                   onSubmit={(value) => controller.openWithDraft(value)}
                   onFieldClick={() => {
-                    if (!offering) setRecentOpen(true)
+                    if (!offering && !micBubble) setRecentOpen(true)
                   }}
                   onFieldKeyDown={(event) => {
                     if (recentShown) recentFieldKeys(event, recentId, () => setRecentOpen(false))
@@ -395,6 +405,7 @@ export function AskHost({
                   onPhone={offered.phone ? () => handOver({ kind: 'phone' }) : undefined}
                   dictation
                   voice={voice}
+                  onBubbleChange={onMicBubble}
                   label={t('ask.composerLabel')}
                   placeholder={
                     offering

@@ -23,7 +23,8 @@ export const ASK_RECENT_COUNT = 3
  * arrows, Tab and Shift+Tab move through it; Escape puts it away and the
  * keyboard back in the field. Over the composer, its width, as the "Find my
  * own star" examples stand (#586); it is gone again as soon as the student
- * types, chooses, or presses anywhere else.
+ * types, chooses, or presses anywhere else, and gives way to the
+ * microphone's bubble, which stands in the same place (#789).
  */
 export function AskRecent({
   id,
