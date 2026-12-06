@@ -15,11 +15,15 @@ export type ClassroomSeat = { role: 'student'; conversationId: string } | { role
  * - `refused`: this request is not, or no longer, one this person may enter
  *   (403 / 404 / 409): ended, withdrawn, or someone else's.
  * - `failed`: anything else.
+ *
+ * Each failure carries `retry`, to ask for the seat again (`retrying` while
+ * it is asked); only `unavailable` and `failed` offer it, since asking again
+ * does not change a refusal.
  */
 export type ClassroomPassState =
   | { kind: 'loading' }
   | { kind: 'ready'; pass: ClassroomPass }
-  | { kind: 'unavailable' | 'refused' | 'failed' }
+  | { kind: 'unavailable' | 'refused' | 'failed'; retry: () => void; retrying: boolean }
 
 function keyOf(seat: ClassroomSeat) {
   return seat.role === 'student' ? classroomQueryKeys.student(seat.conversationId) : classroomQueryKeys.teacher(seat.requestId)
@@ -86,6 +90,6 @@ export function useClassroomPass(seat: ClassroomSeat | null): ClassroomPassState
     enabled: seat !== null,
   })
   if (query.data) return { kind: 'ready', pass: query.data }
-  if (query.isError) return { kind: stateOf(query.error) }
+  if (query.isError) return { kind: stateOf(query.error), retry: () => void query.refetch(), retrying: query.isFetching }
   return { kind: 'loading' }
 }

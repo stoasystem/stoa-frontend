@@ -325,15 +325,18 @@
       "coming": "{{name}} ist unterwegs",
       "joined": "{{name}} ist da",
       "teaching": "Du hilfst {{name}}",
-      "ended": "Diese Hilfeanfrage ist beendet"
+      "ended": "Diese Hilfeanfrage ist beendet",
+      "unknown": "Deine Hilfeanfrage konnte nicht abgerufen werden",
+      "missing": "Zu diesem Gespräch gibt es keine Hilfeanfrage"
     },
     "voice": {
       "connecting": "Sprachverbindung wird aufgebaut…",
       "alone": "Sprache an · warte auf die andere Seite",
       "inRoom": "{{name}} ist im Gespräch",
       "speaking": "{{name}} spricht",
-      "micDenied": "Mikrofon blockiert: in der Adressleiste erlauben und neu laden. Zuhören geht trotzdem.",
-      "failed": "Sprachverbindung fehlgeschlagen. Whiteboard und Chat funktionieren weiter."
+      "micDenied": "Mikrofon blockiert: im Browser erlauben und neu verbinden. Zuhören geht trotzdem.",
+      "failed": "Sprachverbindung fehlgeschlagen. Whiteboard und Chat funktionieren weiter.",
+      "retry": "Neu verbinden"
     },
     "mic": {
       "mute": "Mikrofon ausschalten",
@@ -353,6 +356,11 @@
     },
     "leave": "Klassenzimmer verlassen",
     "entering": "Klassenzimmer wird geöffnet…",
+    "retry": "Nochmals versuchen",
+    "retrying": "Wird erneut versucht…",
+    "tabs": {
+      "label": "Ansicht im Klassenzimmer"
+    },
     "unavailable": {
       "title": "Das Klassenzimmer ist gerade nicht verfügbar",
       "body": "Du kannst im Gespräch wie gewohnt weitermachen.",

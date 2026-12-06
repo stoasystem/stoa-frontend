@@ -14,6 +14,8 @@ export type ClassroomVoice = {
   status: VoiceStatus
   micOn: boolean
   toggleMic: () => void
+  /** Leave whatever is left of the room and join it again: after `failed`, or a microphone allowed since. */
+  retry: () => void
   /** Whoever else is in the room, by the name their token carries. */
   remoteName: string | null
   remoteSpeaking: boolean
@@ -36,6 +38,8 @@ export function useClassroomVoice(voice: ClassroomPass['voice'] | undefined): Cl
   const [remoteName, setRemoteName] = useState<string | null>(null)
   const [remoteSpeaking, setRemoteSpeaking] = useState(false)
   const link = useRef<VoiceLink | null>(null)
+  // Bumped by `retry`: the room is joined again with the same pass.
+  const [attempt, setAttempt] = useState(0)
   const roomUrl = voice?.roomUrl
   const token = voice?.token
 
@@ -84,7 +88,7 @@ export function useClassroomVoice(voice: ClassroomPass['voice'] | undefined): Cl
       setRemoteSpeaking(false)
       if (joined) void joined.leave()
     }
-  }, [connect, roomUrl, token])
+  }, [connect, roomUrl, token, attempt])
 
   const toggleMic = useCallback(() => {
     if (status !== 'connected') return
@@ -92,5 +96,7 @@ export function useClassroomVoice(voice: ClassroomPass['voice'] | undefined): Cl
     setMicOn(!micOn)
   }, [micOn, status])
 
-  return { status, micOn, toggleMic, remoteName, remoteSpeaking }
+  const retry = useCallback(() => setAttempt((count) => count + 1), [])
+
+  return { status, micOn, toggleMic, retry, remoteName, remoteSpeaking }
 }
