@@ -188,6 +188,16 @@
  * and moves only under `[data-map-tour-motion]`, which the component leaves
  * off for reduced motion (and the media query below holds it still too).
  */
+/*
+ * Each drawing hangs off a zero-size point (its wrapper only translates), so
+ * preflight's `max-width: 100%` would squash every icon to nothing: the tour's
+ * icons keep the size they are given.
+ */
+[data-map-tour] svg {
+  max-width: none;
+  flex-shrink: 0;
+}
+
 .map-tour-ghost {
   position: absolute;
   left: 0;
@@ -245,6 +255,37 @@
 
 .map-tour-finger-b {
   --tour-dir: 1;
+}
+
+.map-tour-pinch-arrow {
+  position: absolute;
+  left: -8px;
+  top: -8px;
+  color: var(--lit);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+
+.map-tour-pinch-arrow-a {
+  transform: translate(-58px, -58px);
+}
+
+.map-tour-pinch-arrow-b {
+  transform: translate(58px, 58px);
+}
+
+.map-tour-wheel-way {
+  position: absolute;
+  left: -9px;
+  color: var(--lit);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+
+.map-tour-wheel-way-up {
+  top: -40px;
+}
+
+.map-tour-wheel-way-down {
+  top: 22px;
 }
 
 .map-tour-pinch-sign {

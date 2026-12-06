@@ -28,7 +28,7 @@
  * Skip, always on screen, ends it, as does Escape. Reduced motion: the same
  * gesture drawings, still, faded in; the steps move on as before.
  */
-import { Minus, Mouse, MousePointer2, Plus, Pointer } from 'lucide-react'
+import { ArrowDownRight, ArrowUpLeft, ChevronDown, ChevronUp, Minus, Mouse, MousePointer2, Plus, Pointer } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { StarOnScreen } from '@/features/starmap/engine/starMapEngine'
@@ -299,24 +299,33 @@ function Ghost({ touch }: { touch: boolean }) {
   )
 }
 
-/** Two fingertips pinching out (zoom in) or in (zoom out), with a "+" or "−". */
+/**
+ * Two fingertips pinching out (zoom in) or in (zoom out), with a "+" or "−",
+ * and an arrow beyond each finger saying which way it goes: held still
+ * (reduced motion), the drawing still reads as the gesture.
+ */
 function Pinch({ out }: { out: boolean }) {
   const Sign = out ? Plus : Minus
+  const [ArrowA, ArrowB] = out ? [ArrowUpLeft, ArrowDownRight] : [ArrowDownRight, ArrowUpLeft]
   return (
     <span data-map-tour-pinch={out ? 'out' : 'in'} className={cn('map-tour-pinch', out ? 'map-tour-pinch-out' : 'map-tour-pinch-in')}>
       <span className="map-tour-finger map-tour-finger-a" />
       <span className="map-tour-finger map-tour-finger-b" />
+      <ArrowA size={16} strokeWidth={2.2} data-map-tour-arrow="a" className="map-tour-pinch-arrow map-tour-pinch-arrow-a" />
+      <ArrowB size={16} strokeWidth={2.2} data-map-tour-arrow="b" className="map-tour-pinch-arrow map-tour-pinch-arrow-b" />
       <Sign size={18} strokeWidth={2} className="map-tour-pinch-sign" />
     </span>
   )
 }
 
-/** A mouse whose wheel rolls up (zoom in) or down (zoom out), with a "+" or "−". */
+/** A mouse whose wheel rolls up (zoom in) or down (zoom out), with a "+" or "−" and a chevron the way it rolls. */
 function Wheel({ up }: { up: boolean }) {
   const Sign = up ? Plus : Minus
+  const Way = up ? ChevronUp : ChevronDown
   return (
     <span data-map-tour-wheel={up ? 'up' : 'down'} className="map-tour-wheel">
       <Mouse size={34} strokeWidth={1.4} />
+      <Way size={18} strokeWidth={2.2} data-map-tour-arrow={up ? 'up' : 'down'} className={cn('map-tour-wheel-way', up ? 'map-tour-wheel-way-up' : 'map-tour-wheel-way-down')} />
       <span className={cn('map-tour-wheel-roll', up ? 'map-tour-wheel-up' : 'map-tour-wheel-down')} />
       <Sign size={18} strokeWidth={2} className="map-tour-wheel-sign" />
     </span>

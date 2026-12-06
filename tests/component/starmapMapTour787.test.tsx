@@ -16,6 +16,8 @@
  *      whole walk by the zoom buttons, after which the zoom hint's lines count
  *      as learnt; never for a returning student or on a sky without clusters.
  */
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
@@ -327,6 +329,35 @@ describe('C. the drawing', () => {
     // Four dots say how far along it is, without words.
     expect(container.querySelectorAll('[data-map-tour-dot]').length).toBe(4)
     expect(container.querySelector('[data-map-tour-dot]')!.closest('[aria-hidden="true"]')).not.toBeNull()
+  })
+
+  it('every icon keeps its size: the drawings hang off zero-size points, where preflight would squash them to nothing', () => {
+    // jsdom lays nothing out, so the guard is the rule itself and that every icon falls under it.
+    const css = readFileSync(path.join(process.cwd(), 'src/features/starmap/starmap.css'), 'utf8')
+    expect(css).toMatch(/\[data-map-tour\] svg \{[^}]*max-width: none;/)
+    for (const [step, touch] of [['cluster', false], ['cluster', true], ['zoom', false], ['zoom', true], ['explore', false], ['overview', false], ['overview', true]] as const) {
+      emulate({ touch })
+      const { container, unmount } = draw(step)
+      const icons = [...container.querySelectorAll('svg')]
+      expect(icons.length, `${step}${touch ? ' touch' : ''}`).toBeGreaterThan(0)
+      for (const icon of icons) {
+        expect(icon.closest('[data-map-tour]'), step).not.toBeNull()
+        // A size of its own, never one taken from the wrapper.
+        expect(Number(icon.getAttribute('width')), step).toBeGreaterThan(0)
+      }
+      unmount()
+    }
+  })
+
+  it('held still (reduced motion), each zoom cue still says which way: arrows beyond the fingers, a chevron by the wheel', () => {
+    emulate({ touch: true, reduced: true })
+    const pinchOut = draw('zoom')
+    expect(pinchOut.container.querySelectorAll('[data-map-tour-arrow]').length).toBe(2)
+    expect(pinchOut.container.querySelector('[data-map-tour-cue]')!.hasAttribute('data-map-tour-motion')).toBe(false)
+    pinchOut.unmount()
+    emulate({ reduced: true })
+    const wheel = draw('overview', { wholeView: false })
+    expect(wheel.container.querySelector('[data-map-tour-arrow="down"]')).not.toBeNull()
   })
 
   it('reduced motion: the same drawings, held still', () => {
