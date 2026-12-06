@@ -98,7 +98,8 @@
       "startFailed": "Die Unterhaltung konnte nicht gestartet werden. Versuch es noch einmal.",
       "answerFailed": "Die Erklärung konnte gerade nicht erstellt werden. Versuch es noch einmal oder frag eine Lehrperson.",
       "dailyLimit": "Deine Nachrichten für heute sind aufgebraucht. Komm morgen wieder, oder frag eine Lehrperson, wenn du jetzt Hilfe brauchst.",
-      "weeklyAllowance": "Dein KI-Kontingent für diese Woche ist aufgebraucht. Es ist nächsten Montag (Zürcher Zeit) wieder da. Frag eine Lehrperson, wenn du jetzt Hilfe brauchst."
+      "weeklyAllowance": "Dein KI-Kontingent für diese Woche ist aufgebraucht. Es ist nächsten Montag (Zürcher Zeit) wieder da. Frag eine Lehrperson, wenn du jetzt Hilfe brauchst.",
+      "unreadablePlaceholder": "Lade die Unterhaltung neu, um weiterzufragen"
     },
     "answer": {
       "steps": "Schritte",
