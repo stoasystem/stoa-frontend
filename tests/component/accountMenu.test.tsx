@@ -226,6 +226,43 @@ describe('the account menu', () => {
     expect(i18n.changeLanguage).toHaveBeenCalledWith('de')
     expect(updateLocale).toHaveBeenCalledWith('de')
   })
+
+  // On a phone the languages open over the menu, at its width; there is no
+  // arrow key to close them with, and before #791 no way back but closing.
+  it('on a phone, leads back from the languages to the menu, still open', async () => {
+    useAuthStore.setState({
+      user: { id: 'u-1', name: 'Lina Meier', email: 'lina@example.com', role: 'parent' } as CurrentUser,
+      accessToken: 'token',
+      isAuthenticated: true,
+    })
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <AccountMenu touch />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'accountMenu.open' }))
+    const menu = screen.getByRole('menu', { name: 'accountMenu.open' })
+    const languages = within(menu).getByRole('menuitem', { name: /language\.label/ })
+    await userEvent.click(languages)
+    await screen.findByRole('menuitemradio', { name: 'language.german' })
+
+    await userEvent.click(screen.getByRole('menuitem', { name: 'actions.back' }))
+
+    await waitFor(() => expect(screen.queryByRole('menuitemradio', { name: 'language.german' })).toBeNull())
+    expect(screen.getByRole('menu', { name: 'accountMenu.open' })).toBeInTheDocument()
+    expect(languages).toHaveFocus()
+    expect(i18n.changeLanguage).not.toHaveBeenCalled()
+  })
+
+  it('has no back item beside the menu at desktop widths, where the languages open beside it', async () => {
+    const menu = await openWithMouse('parent')
+    await userEvent.click(within(menu).getByRole('menuitem', { name: /language\.label/ }))
+    await screen.findByRole('menuitemradio', { name: 'language.german' })
+
+    expect(screen.queryByRole('menuitem', { name: 'actions.back' })).toBeNull()
+  })
 })
 
 // A link that leads into another role's area would only end on the guard's

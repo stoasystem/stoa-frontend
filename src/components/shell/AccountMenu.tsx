@@ -1,6 +1,6 @@
 import * as Menu from '@radix-ui/react-dropdown-menu'
-import { Check, ChevronRight, CircleHelp, ClipboardList, CreditCard, Globe, KeyRound, LogOut, UserRound, type LucideIcon } from 'lucide-react'
-import { createContext, useContext, useRef, type ReactNode } from 'react'
+import { Check, ChevronLeft, ChevronRight, CircleHelp, ClipboardList, CreditCard, Globe, KeyRound, LogOut, UserRound, type LucideIcon } from 'lucide-react'
+import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import { navAreaForRole } from '@/app/router/routeManifest'
@@ -97,6 +97,8 @@ export function AccountMenu({
   const { signOut, isSigningOut } = useSignOut()
   const { current, changeLanguage } = useChangeLanguage()
   const openedPage = useRef(false)
+  const [languagesOpen, setLanguagesOpen] = useState(false)
+  const languageTrigger = useRef<HTMLDivElement>(null)
 
   if (!user) return null
 
@@ -119,7 +121,7 @@ export function AccountMenu({
     : { sideOffset: 6, width: undefined }
 
   return (
-    <Menu.Root>
+    <Menu.Root onOpenChange={(open) => !open && setLanguagesOpen(false)}>
       <Menu.Trigger asChild>
         <button
           type="button"
@@ -169,8 +171,8 @@ export function AccountMenu({
             </LinkItem>
           )}
 
-          <Menu.Sub>
-            <Menu.SubTrigger className={ITEM} style={itemStyle}>
+          <Menu.Sub open={languagesOpen} onOpenChange={setLanguagesOpen}>
+            <Menu.SubTrigger ref={languageTrigger} className={ITEM} style={itemStyle}>
               <ItemBody icon={Globe}>{t('language.label')}</ItemBody>
               <span className="text-[13px] text-caption">{t(languageNameKeys[current])}</span>
               <ChevronRight aria-hidden="true" size={14} strokeWidth={2} className="shrink-0 text-tertiary" />
@@ -182,6 +184,27 @@ export function AccountMenu({
                 className={PANEL}
                 style={{ minWidth: 180, width: subPlacement.width, borderRadius: 12 }}
               >
+                {/* On a phone the languages lie over the menu, which has no
+                    arrow key to go back with: this is the way back (#791). */}
+                {touch && (
+                  <>
+                    <Menu.Item
+                      className={ITEM}
+                      style={itemStyle}
+                      data-account-menu-back
+                      onSelect={(event) => {
+                        // Back to the menu, which stays open.
+                        event.preventDefault()
+                        setLanguagesOpen(false)
+                        languageTrigger.current?.focus()
+                      }}
+                    >
+                      <ChevronLeft aria-hidden="true" size={ACCOUNT_MENU.glyph} strokeWidth={ICON.stroke} className="shrink-0 text-caption" />
+                      <span className="flex-1">{t('actions.back')}</span>
+                    </Menu.Item>
+                    <Menu.Separator className="mx-0 my-1.5 h-px bg-hairline" />
+                  </>
+                )}
                 <Menu.RadioGroup value={current}>
                   {supportedLanguages.map((code) => (
                     <Menu.RadioItem
