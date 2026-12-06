@@ -7,14 +7,17 @@
  *                  glides to the landing cluster, whose gold ring breathes on
  *                  the canvas, and taps it: a ripple. It only shows; nothing
  *                  opens.
- *   2. zoom     -- two fingertips pinching out over the map (touch), or a
+ *   2. zoom     -- two fingertips pinching out over the map's middle (touch),
+ *                  or, just left of the zoom-in button and level with it, a
  *                  mouse with its wheel rolling up and a "+" (mouse); the
  *                  zoom-in button pulses (`data-map-tour` on the page, `starmap.css`).
  *   3. explore  -- zoomed in: ripples spread from the centre and the ghost
  *                  pointer hovers two nearby stars, a hover ring at each. No
  *                  ring round a cluster here: zoomed in is free exploration.
- *   4. overview -- the pinch in reverse, or the wheel rolling down and a "−";
- *                  the zoom-out button pulses.
+ *   4. overview -- the pinch in reverse, or the wheel rolling down and a "−"
+ *                  beside the zoom-out button; that button pulses. The mouse's
+ *                  cue is placed from the buttons as drawn, measured again on a
+ *                  resize, and never over the Skip pill (above it if need be).
  *
  * Shown once per account (`shownOnce.ts`, `mapTour`): remembered when it is
  * walked to the end, skipped, or left (the landing over another way: the
@@ -117,6 +120,12 @@ type Spots = {
   cluster: Point | null
   /** Two stars near the centre, for the explore step's hovers. */
   hover: [Point, Point] | null
+  /**
+   * The mouse's zoom cue: its right end and middle, just left of the zoom
+   * button the step asks for ("+" or "−"), measured from that button; null
+   * when there is no button to measure (the cue falls back to the centre).
+   */
+  wheel: Point | null
 }
 
 export type MapTourProps = {
@@ -137,12 +146,41 @@ export type MapTourProps = {
 /** Room kept round the stage's edge, CSS px: a hover there would be cut off. */
 const EDGE = 48
 
+/**
+ * The mouse's zoom cue beside the zoom buttons (`Wheel`), CSS px: the gap to
+ * the button, its width (mouse, gap, sign), how far it reaches from the
+ * mouse's middle on the side of its chevron and on the other, and the room
+ * kept round the Skip pill.
+ */
+export const WHEEL_CUE = { gap: 14, width: 76, reach: 50, half: 25, clear: 8 } as const
+
+type Box = { left: number; top: number; right: number; bottom: number }
+
+/**
+ * Where the mouse's zoom cue goes: its right end `gap` left of the button,
+ * level with the button's middle; if that would cover the Skip pill, just
+ * above the pill instead. All in the tour's own coordinates.
+ */
+export function wheelSpot(button: Box, pill: Box | null, up: boolean): Point {
+  const x = button.left - WHEEL_CUE.gap
+  const middle = (button.top + button.bottom) / 2
+  const above = up ? WHEEL_CUE.reach : WHEEL_CUE.half
+  const below = up ? WHEEL_CUE.half : WHEEL_CUE.reach
+  if (!pill) return { x, y: middle }
+  const covers =
+    x > pill.left - WHEEL_CUE.clear &&
+    x - WHEEL_CUE.width < pill.right + WHEEL_CUE.clear &&
+    middle + below > pill.top - WHEEL_CUE.clear &&
+    middle - above < pill.bottom + WHEEL_CUE.clear
+  return { x, y: covers ? pill.top - WHEEL_CUE.clear - below : middle }
+}
+
 export function MapTour({ step, clusterId, stars, locate, watch, wholeView, onView, onSkip }: MapTourProps) {
   const { t } = useTranslation('starmap')
   const touch = useMediaQuery(TOUCH_QUERY)
   const reduced = usePrefersReducedMotion()
   const box = useRef<HTMLDivElement>(null)
-  const [spots, setSpots] = useState<Spots>({ width: 0, height: 0, cluster: null, hover: null })
+  const [spots, setSpots] = useState<Spots>({ width: 0, height: 0, cluster: null, hover: null, wheel: null })
 
   useEffect(() => onView(wholeView), [wholeView, onView])
 
@@ -168,10 +206,27 @@ export function MapTour({ step, clusterId, stars, locate, watch, wholeView, onVi
       const second = first ? near.find((spot) => Math.hypot(spot.x - first.x, spot.y - first.y) > 40) : undefined
       if (first && second) hover = [{ x: first.x, y: first.y }, { x: second.x, y: second.y }]
     }
+    let wheel: Point | null = null
+    if (step === 'zoom' || step === 'overview') {
+      // The zoom pair is the map's, beside this layer: measured where it is drawn, as is the Skip pill.
+      const stage = element.closest('[data-starmap-stage]') ?? element.parentElement
+      const button = stage?.querySelector(`[data-zoom-button="${step === 'zoom' ? 'in' : 'out'}"]`)?.getBoundingClientRect()
+      if (button && button.width > 0) {
+        const origin = element.getBoundingClientRect()
+        const local = (rect: DOMRect): Box => ({ left: rect.left - origin.left, top: rect.top - origin.top, right: rect.right - origin.left, bottom: rect.bottom - origin.top })
+        const pill = element.querySelector('[data-map-tour-pill]')?.getBoundingClientRect()
+        wheel = wheelSpot(local(button), pill && pill.width > 0 ? local(pill) : null, step === 'zoom')
+      }
+    }
     setSpots((old) =>
-      old.width === width && old.height === height && same(old.cluster, cluster) && same(old.hover?.[0], hover?.[0]) && same(old.hover?.[1], hover?.[1])
+      old.width === width &&
+      old.height === height &&
+      same(old.cluster, cluster) &&
+      same(old.hover?.[0], hover?.[0]) &&
+      same(old.hover?.[1], hover?.[1]) &&
+      same(old.wheel, wheel)
         ? old
-        : { width, height, cluster, hover },
+        : { width, height, cluster, hover, wheel },
     )
   }, [locate, clusterId, stars, step])
 
@@ -179,6 +234,17 @@ export function MapTour({ step, clusterId, stars, locate, watch, wholeView, onVi
     place()
     return watch?.(place)
   }, [place, watch])
+  // The zoom buttons and the pill move with the stage's size: measured again on a resize.
+  useEffect(() => {
+    const element = box.current
+    window.addEventListener('resize', place)
+    const observer = element && typeof ResizeObserver === 'function' ? new ResizeObserver(() => place()) : null
+    if (element) observer?.observe(element)
+    return () => {
+      window.removeEventListener('resize', place)
+      observer?.disconnect()
+    }
+  }, [place])
 
   const wide = isWide({ width: spots.width, height: spots.height })
   const centre = { x: spots.width / 2, y: spots.height / 2 }
@@ -206,9 +272,14 @@ export function MapTour({ step, clusterId, stars, locate, watch, wholeView, onVi
             </span>
           </div>
         )}
+        {/* Touch: the pinch over the map's middle. Mouse: the wheel beside the zoom button it means. */}
         {(step === 'zoom' || step === 'overview') && spots.width > 0 && (
-          <div className="absolute top-0 left-0" style={at(centre)}>
-            {touch ? <Pinch out={step === 'zoom'} /> : <Wheel up={step === 'zoom'} />}
+          <div
+            className="absolute top-0 left-0"
+            data-map-tour-anchor={!touch && spots.wheel ? 'zoom-button' : 'centre'}
+            style={at(!touch && spots.wheel ? spots.wheel : centre)}
+          >
+            {touch ? <Pinch out={step === 'zoom'} /> : <Wheel up={step === 'zoom'} beside={spots.wheel !== null} />}
           </div>
         )}
         {step === 'explore' && spots.width > 0 && (
@@ -241,17 +312,18 @@ export function MapTour({ step, clusterId, stars, locate, watch, wholeView, onVi
         )}
       </div>
 
-      {/* Skip, always on screen, where the zoom hint's line goes (#756): it is held while the tour runs. */}
+      {/* Skip, always on screen, along the bottom. Wide: in the middle, clear of the zoom buttons and the
+          mouse's cue beside them. Phone: where the zoom hint's line goes (#756, held while the tour runs). */}
       <div
         data-starmap-overlay
         className={cn(
-          'pointer-events-none absolute flex',
+          'pointer-events-none absolute flex justify-center',
           wide
-            ? 'right-[76px] bottom-[calc(1.5rem+4px+var(--page-bottom-inset,0px))] justify-end'
-            : 'right-[66px] bottom-[calc(1rem+4px+var(--page-bottom-inset,0px))] left-[56px] justify-center',
+            ? 'inset-x-0 bottom-[calc(1.5rem+4px+var(--page-bottom-inset,0px))]'
+            : 'right-[66px] bottom-[calc(1rem+4px+var(--page-bottom-inset,0px))] left-[56px]',
         )}
       >
-        <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-solid border-[color:var(--sky-glass-border)] py-1 pr-1 pl-3" style={GLASS}>
+        <div data-map-tour-pill className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-solid border-[color:var(--sky-glass-border)] py-1 pr-1 pl-3" style={GLASS}>
           <span aria-hidden="true" className="flex gap-1">
             {MAP_TOUR_STEPS.map((name) => (
               <span
@@ -318,16 +390,23 @@ function Pinch({ out }: { out: boolean }) {
   )
 }
 
-/** A mouse whose wheel rolls up (zoom in) or down (zoom out), with a "+" or "−" and a chevron the way it rolls. */
-function Wheel({ up }: { up: boolean }) {
+/**
+ * A mouse whose wheel rolls up (zoom in) or down (zoom out), a chevron the way
+ * it rolls and a "+" or "−". `beside`: drawn to the left of the point it is
+ * given (the zoom button it means), its mouse's middle level with it; else
+ * centred on it.
+ */
+function Wheel({ up, beside = false }: { up: boolean; beside?: boolean }) {
   const Sign = up ? Plus : Minus
   const Way = up ? ChevronUp : ChevronDown
   return (
-    <span data-map-tour-wheel={up ? 'up' : 'down'} className="map-tour-wheel">
-      <Mouse size={34} strokeWidth={1.4} />
-      <Way size={18} strokeWidth={2.2} data-map-tour-arrow={up ? 'up' : 'down'} className={cn('map-tour-wheel-way', up ? 'map-tour-wheel-way-up' : 'map-tour-wheel-way-down')} />
-      <span className={cn('map-tour-wheel-roll', up ? 'map-tour-wheel-up' : 'map-tour-wheel-down')} />
-      <Sign size={18} strokeWidth={2} className="map-tour-wheel-sign" />
+    <span data-map-tour-wheel={up ? 'up' : 'down'} className={cn('map-tour-wheel', beside ? 'map-tour-wheel-beside' : 'map-tour-wheel-centred')}>
+      <span className="map-tour-mouse">
+        <Mouse size={46} strokeWidth={1.4} />
+        <span className={cn('map-tour-wheel-roll', up ? 'map-tour-wheel-up' : 'map-tour-wheel-down')} />
+        <Way size={22} strokeWidth={2.4} data-map-tour-arrow={up ? 'up' : 'down'} className={cn('map-tour-wheel-way', up ? 'map-tour-wheel-way-up' : 'map-tour-wheel-way-down')} />
+      </span>
+      <Sign size={22} strokeWidth={2.4} className="map-tour-wheel-sign" />
     </span>
   )
 }

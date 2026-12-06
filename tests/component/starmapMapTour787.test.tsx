@@ -30,7 +30,7 @@ import { SURFACES } from '@/dev/preview/surfaces'
 import { AskServerProvider } from '@/features/ask/server/askServer'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import type { StarMap } from '@/features/starmap/model/starMap'
-import { MapTour, useMapTour, type ShownMapTourStep } from '@/features/starmap/onboarding/MapTour'
+import { MapTour, useMapTour, WHEEL_CUE, wheelSpot, type ShownMapTourStep } from '@/features/starmap/onboarding/MapTour'
 import { MAP_TOUR_TIMING, mapTourReducer, startMapTour, type MapTourEvent, type MapTourState } from '@/features/starmap/onboarding/mapTourSteps'
 import { markShown, shownBefore } from '@/features/starmap/onboarding/shownOnce'
 import { KnowledgeMapSourceProvider } from '@/features/starmap/readModelSource'
@@ -305,6 +305,76 @@ describe('C. the drawing', () => {
     expect(finger.container.querySelector('[data-map-tour-pinch="in"]')).not.toBeNull()
     expect(finger.container.querySelector('[data-map-tour="overview"]')).not.toBeNull()
     expect(screen.getByRole('status').textContent).toBe(en.mapTour.say.overviewTouch)
+  })
+
+  /** The tour laid out on a stage with the map's zoom pair: each rectangle by what the element is. */
+  function drawOnStage(step: ShownMapTourStep, layout: { stage: [number, number]; zoomIn: Rect; zoomOut: Rect; pill: Rect }) {
+    const [width, height] = layout.stage
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width)
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(height)
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const zoom = this.getAttribute('data-zoom-button')
+      const box: Rect =
+        zoom === 'in' ? layout.zoomIn : zoom === 'out' ? layout.zoomOut : this.hasAttribute('data-map-tour-pill') ? layout.pill : this.hasAttribute('data-map-tour') ? [0, 0, width, height] : [0, 0, 0, 0]
+      const [left, top, right, bottom] = box
+      return { left, top, right, bottom, x: left, y: top, width: right - left, height: bottom - top, toJSON: () => ({}) } as DOMRect
+    })
+    return render(
+      <I18nextProvider i18n={i18n}>
+        <div data-starmap-stage>
+          <MapTour step={step} clusterId="geometry" stars={[]} locate={locate} wholeView={step === 'zoom'} onView={vi.fn()} onSkip={vi.fn()} />
+          <button type="button" data-zoom-button="in" aria-label="Zoom in" />
+          <button type="button" data-zoom-button="out" aria-label="Zoom out" />
+        </div>
+      </I18nextProvider>,
+    )
+  }
+  type Rect = [number, number, number, number]
+  /** Wide, 1054 px: the zoom pair bottom right, Skip in the middle of the bottom. */
+  const WIDE = { stage: [1054, 776] as [number, number], zoomIn: [998, 698, 1030, 730] as Rect, zoomOut: [998, 732, 1030, 764] as Rect, pill: [467, 728, 587, 760] as Rect }
+  const cueAt = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-map-tour-anchor]')!
+
+  it('with a mouse, the wheel stands just left of the zoom button it means, level with it, never at the centre', () => {
+    emulate()
+    const zoom = drawOnStage('zoom', WIDE)
+    expect(cueAt(zoom.container).dataset.mapTourAnchor).toBe('zoom-button')
+    expect(cueAt(zoom.container).style.transform).toBe(`translate(${998 - WHEEL_CUE.gap}px, 714px)`)
+    expect(zoom.container.querySelector('[data-map-tour-wheel="up"]')!.className).toContain('map-tour-wheel-beside')
+    // Large enough to read: a 46 px mouse, the chevron and the sign at 22 px.
+    expect(zoom.container.querySelector('.lucide-mouse')!.getAttribute('width')).toBe('46')
+    zoom.unmount()
+    const overview = drawOnStage('overview', WIDE)
+    expect(cueAt(overview.container).style.transform).toBe(`translate(${998 - WHEEL_CUE.gap}px, 748px)`)
+    expect(overview.container.querySelector('[data-map-tour-wheel="down"]')).not.toBeNull()
+  })
+
+  it('on touch the pinch stays over the map’s middle', () => {
+    emulate({ touch: true })
+    const { container } = drawOnStage('zoom', WIDE)
+    expect(cueAt(container).dataset.mapTourAnchor).toBe('centre')
+    expect(cueAt(container).style.transform).toBe('translate(527px, 388px)')
+    expect(container.querySelector('[data-map-tour-pinch="out"]')).not.toBeNull()
+  })
+
+  it('wide, Skip sits in the middle of the bottom; on a narrow stage the cue rises above it rather than cover it', () => {
+    emulate()
+    const wide = drawOnStage('overview', WIDE)
+    expect(wide.container.querySelector('[data-map-tour-pill]')!.parentElement!.className).toContain('justify-center')
+    expect(wide.container.querySelector('[data-map-tour-pill]')!.parentElement!.className).toContain('inset-x-0')
+    wide.unmount()
+    // A 375 phone with a mouse: the pill runs between the help star and the zoom pair.
+    const phone = drawOnStage('overview', { stage: [375, 812], zoomIn: [319, 642, 359, 678], zoomOut: [319, 680, 359, 716], pill: [56, 680, 309, 712] })
+    expect(cueAt(phone.container).style.transform).toBe(`translate(305px, ${680 - WHEEL_CUE.clear - WHEEL_CUE.reach}px)`)
+  })
+
+  it('where the cue goes, as a rule: beside the button, or above the pill it would cover', () => {
+    const button = { left: 998, top: 732, right: 1030, bottom: 764 }
+    expect(wheelSpot(button, null, false)).toEqual({ x: 984, y: 748 })
+    // A pill well to the left: no change.
+    expect(wheelSpot(button, { left: 467, top: 728, right: 587, bottom: 760 }, false)).toEqual({ x: 984, y: 748 })
+    // A pill reaching under the cue: just above it, the chevron included.
+    expect(wheelSpot(button, { left: 700, top: 736, right: 960, bottom: 768 }, false)).toEqual({ x: 984, y: 736 - WHEEL_CUE.clear - WHEEL_CUE.reach })
+    expect(wheelSpot(button, { left: 700, top: 736, right: 960, bottom: 768 }, true)).toEqual({ x: 984, y: 736 - WHEEL_CUE.clear - WHEEL_CUE.half })
   })
 
   it('the explore step: ripples from the centre and a ghost hovering the two stars nearest it, a ring at each', () => {

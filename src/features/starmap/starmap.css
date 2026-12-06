@@ -231,12 +231,48 @@
   opacity: 0.6;
 }
 
-.map-tour-pinch,
-.map-tour-wheel {
+.map-tour-pinch {
   position: absolute;
   left: 0;
   top: 0;
   color: var(--on-sky-text);
+}
+
+/*
+ * The mouse's zoom cue: mouse, gap, sign in a row (76 px: `WHEEL_CUE` in
+ * MapTour.tsx), the chevron above or below the mouse. Beside the zoom buttons
+ * it hangs to the left of its point, the mouse's middle level with it;
+ * without them, centred on its point.
+ */
+.map-tour-wheel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--on-sky-text);
+  white-space: nowrap;
+}
+
+.map-tour-wheel-beside {
+  transform: translate(-100%, -50%);
+}
+
+.map-tour-wheel-centred {
+  transform: translate(-50%, -50%);
+}
+
+.map-tour-mouse {
+  position: relative;
+  display: block;
+  width: 46px;
+  height: 46px;
+}
+
+.map-tour-mouse > svg:first-child {
+  display: block;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
 }
 
 .map-tour-finger {
@@ -275,17 +311,17 @@
 
 .map-tour-wheel-way {
   position: absolute;
-  left: -9px;
+  left: 12px;
   color: var(--lit);
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
 }
 
 .map-tour-wheel-way-up {
-  top: -40px;
+  top: -24px;
 }
 
 .map-tour-wheel-way-down {
-  top: 22px;
+  top: 48px;
 }
 
 .map-tour-pinch-sign {
@@ -295,27 +331,21 @@
   color: var(--lit);
 }
 
-.map-tour-wheel > svg:first-child {
-  display: block;
-  margin: -17px 0 0 -17px;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
-}
-
+/* On the mouse's wheel (the icon's wheel line, 46 px). */
 .map-tour-wheel-roll {
   position: absolute;
-  left: -2px;
-  top: -10px;
+  left: 21px;
+  top: 12px;
   width: 4px;
-  height: 5px;
+  height: 7px;
   border-radius: 2px;
   background: var(--lit);
 }
 
 .map-tour-wheel-sign {
-  position: absolute;
-  left: 20px;
-  top: -24px;
+  display: block;
   color: var(--lit);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
 }
 
 .map-tour-wave {
