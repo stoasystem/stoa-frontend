@@ -110,6 +110,12 @@ await page.locator('[data-first-question]').waitFor({ timeout: 15000 })
 await step('question', '3 · Which subject is school on? (plan B)', 2600)
 await page.locator('[data-first-question] [data-subject="math"]').click()
 
+// 4. The map tour (#787): a ghost pointer taps the cluster to start in, then the zoom cue. Skipped
+// here after the demonstration, so the walk goes on to the landing.
+await page.locator('[data-map-tour="cluster"]').waitFor({ timeout: 15000 })
+await step('map-tour', '4 · Map tour: the gold ring opens a cluster’s learning route', 3200)
+await page.locator('[data-map-tour-skip]').click()
+
 // 4. Plan A: the first landing on the whole view, Murmi beside the cluster to start in (#769).
 await page.locator('[data-cluster-landing] [data-shown]').waitFor({ timeout: 15000 })
 await step('landing', '4 · First landing: the whole view, Murmi beside the cluster to start in', 3200)

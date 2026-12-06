@@ -13,7 +13,8 @@
  *   D. reduced motion: no breathing, no fade;
  *   E. a newcomer's first landing (#769) rings its own cluster: the route
  *      rings stand back; the preview's `hoverCluster` holds a ring on;
- *   F. the one-time onboarding bubbles say the rule, in all four languages.
+ *   F. the one-time onboarding says the rule, in all four languages: the
+ *      returning student's hint in words, the newcomer's map tour by doing.
  */
 import { act, fireEvent, render } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
@@ -365,16 +366,25 @@ describe('F. the onboarding says the rule once, in four languages', () => {
   const locales = { de, en, fr, it: itLocale }
   const ring = { de: /goldener? Ring/, en: /gold ring/, fr: /anneau doré/, it: /anello dorato/ }
   const zoom = { de: /Zoom hinein.*heraus/, en: /Zoom in.*zoom out/, fr: /Zoome.*dézoome/, it: /Ingrandisci.*rimpicciolisci/ }
+  const zoomIn = { de: /Zoom jetzt hinein/, en: /zoom in/, fr: /zoome/, it: /ingrandisci/ }
+  const zoomOut = { de: /Zoom jetzt wieder heraus/, en: /zoom back out/, fr: /dézoome/, it: /rimpicciolisci/ }
 
   for (const [lang, locale] of Object.entries(locales) as [keyof typeof locales, typeof en][]) {
-    it(`${lang}: the returning student's hint and the newcomer's landing both say ring = route, zoom = explore`, () => {
-      for (const key of ['hintBody', 'hintBodyChanged', 'startBody'] as const) {
+    it(`${lang}: the returning student's hint says ring = route, zoom = explore; a newcomer is shown it by the map tour`, () => {
+      for (const key of ['hintBody', 'hintBodyChanged'] as const) {
         const text = locale.clusterGuide[key]
         expect(text, `${lang}.${key}`).toMatch(ring[lang])
         expect(text, `${lang}.${key}`).toMatch(zoom[lang])
         // Short: the old line plus at most two short sentences.
         expect(text.split(/[.!?](\s|$)/).filter((part) => part.trim().length > 1).length, `${lang}.${key}`).toBeLessThanOrEqual(4)
       }
+      // A newcomer walks the map tour first (#787), which shows the rule by doing: the landing's bubble
+      // says only where to begin, and the tour's spoken sentences carry the rule for a screen reader.
+      expect(locale.clusterGuide.startBody, `${lang}.startBody`).not.toMatch(ring[lang])
+      expect(locale.clusterGuide.startBody, `${lang}.startBody`).not.toMatch(zoom[lang])
+      for (const key of ['cluster', 'clusterTouch'] as const) expect(locale.mapTour.say[key], `${lang}.mapTour.say.${key}`).toMatch(ring[lang])
+      for (const key of ['zoom', 'zoomTouch'] as const) expect(locale.mapTour.say[key], `${lang}.mapTour.say.${key}`).toMatch(zoomIn[lang])
+      for (const key of ['overview', 'overviewTouch'] as const) expect(locale.mapTour.say[key], `${lang}.mapTour.say.${key}`).toMatch(zoomOut[lang])
       expect(locale.routeRings.open.length).toBeGreaterThan(0)
       expect(locale.routeRings.label.length).toBeGreaterThan(0)
     })
@@ -383,7 +393,7 @@ describe('F. the onboarding says the rule once, in four languages', () => {
   it('German says "du" and writes no ß', () => {
     expect(de.routeRings.open).toBe('Lernroute öffnen')
     expect(de.routeRings.label).toBe('Lernroute')
-    for (const text of [de.clusterGuide.hintBody, de.clusterGuide.hintBodyChanged, de.clusterGuide.startBody, de.routeRings.open, de.routeRings.label]) {
+    for (const text of [de.clusterGuide.hintBody, de.clusterGuide.hintBodyChanged, de.clusterGuide.startBody, de.routeRings.open, de.routeRings.label, de.mapTour.skip, ...Object.values(de.mapTour.say)]) {
       expect(text).not.toMatch(/ß/)
       expect(text).not.toMatch(/\bSie\b|\bIhre?\b/)
     }

@@ -15,7 +15,10 @@
  * A newcomer is not shown it (#769): their first landing stands by the same
  * cluster and says the same thing (`ClusterLandingBubble`), and once that
  * landing is over -- its cluster opened, or "Look around first" -- the hint
- * is remembered as shown, so there are never two bubbles in a row.
+ * is remembered as shown, so there are never two bubbles in a row. Before
+ * that bubble a newcomer walks the map tour (`MapTour.tsx`, #787), which
+ * shows the gold ring and the zoom by doing; so the bubble itself only says
+ * where to begin.
  */
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'

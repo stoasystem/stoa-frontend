@@ -451,9 +451,15 @@ describe('D. never with another bubble', () => {
     await waitFor(() => expect(hintLine()).not.toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
   })
 
-  it('waits for a newcomer’s landing on a sky of clusters (#769), and comes once it goes, with no hint between', async () => {
+  it('waits for a newcomer’s map tour (#787) and landing on a sky of clusters (#769), and comes once they go, with no hint between', async () => {
     const view = mountClusters({ newcomer: true })
+    // The map tour first: the line is held while it runs, and Skip does not count as having learnt it.
+    await waitFor(() => expect(view.container.querySelector('[data-map-tour]')).not.toBeNull())
+    expect(hintLine()).toBeNull()
+    expect(view.container.querySelector('[data-cluster-landing]')).toBeNull()
+    fireEvent.click(view.container.querySelector('[data-map-tour-skip]')!)
     await waitFor(() => expect(view.container.querySelector('[data-cluster-landing]')).not.toBeNull())
+    expect(view.container.querySelector('[data-map-tour]')).toBeNull()
     expect(hintLine()).toBeNull()
     fireEvent.click([...document.querySelectorAll<HTMLButtonElement>('[data-cluster-landing] button')].find((button) => button.textContent === en.firstLanding.later)!)
     await waitFor(() => expect(view.container.querySelector('[data-cluster-landing]')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })

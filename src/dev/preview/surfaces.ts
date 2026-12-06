@@ -167,19 +167,21 @@ export const SURFACES: readonly Surface[] = [
     readyWhen: '[data-about-you] [data-shown]',
   },
   // The first landing (plan A): a student who has not started anything lands on the whole
-  // view of the sky of clusters, Murmi beside the cluster that holds the recommended star
-  // (#769). A tap on that cluster opens its route scene on the star, its card open and Murmi
-  // there. "About you" put off, so it lands where the course starts.
+  // view of the sky of clusters. The map tour comes first (#787): a ghost pointer taps the
+  // cluster to start in, then zoom in, explore, zoom back out -- or Skip; then Murmi beside
+  // the cluster that holds the recommended star (#769). A tap on that cluster opens its route
+  // scene on the star, its card open and Murmi there. "About you" put off, so it lands where
+  // the course starts.
   {
     id: 'map-newcomer',
-    label: 'Star map · newcomer, first landing beside the cluster to start in',
+    label: 'Star map · newcomer, map tour, then the first landing beside the cluster to start in',
     path: (points) => withPoints('/', points),
     signedIn: true,
     stars: true,
     demo: 'newcomer',
     aboutYou: 'later',
     guide: 'fresh',
-    readyWhen: '[data-cluster-landing] [data-shown]',
+    readyWhen: '[data-map-tour]',
   },
   // The whole first sign-in (docs/research/user-onboarding-design.md): the invitation link,
   // signing in, which subject school is on, and the first landing on "Integers", where the

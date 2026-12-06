@@ -29,6 +29,7 @@ import { FindStarBubble } from '@/features/starmap/findStar/FindStarBubble'
 import { useFindStar } from '@/features/starmap/findStar/useFindStar'
 import { ClusterHintBubble, ClusterLandingBubble, otherClusters, useClusterHint } from '@/features/starmap/onboarding/ClusterHint'
 import { FirstLandingBubble } from '@/features/starmap/onboarding/FirstLandingBubble'
+import { MapTour, useMapTour } from '@/features/starmap/onboarding/MapTour'
 import { findOwnExamples } from '@/features/starmap/onboarding/findOwnStar'
 import { FirstSubjectQuestion } from '@/features/starmap/onboarding/FirstSubjectQuestion'
 import { AboutYou } from '@/features/starmap/onboarding/AboutYou'
@@ -198,6 +199,11 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
     hintOpened.current = hintUp ? hint.opened : () => {}
     hintDone.current = hint.dismiss
   }, [hintUp, hint.opened, hint.dismiss])
+  // A newcomer's hands-on map tour (#787): once per account, before the landing's bubble, which waits for it
+  // (the landing's gold ring stays). Walked to the end, the zoom hint's lines have nothing left to say.
+  const tour = useMapTour(ownerId, { eligible: Boolean(first.cluster && !findStar.path) && !sceneUp && !provisional, onFinished: zoomHint.learnt })
+  const tourUp = tour.step !== null
+  const tourStars = useMemo(() => map.stars.filter((star) => subjectOfNebula(map, star.nebulaId) === map.subject.subjectId).map((star) => star.unitId), [map])
   const landingOthers = useMemo(() => otherClusters(map, first.cluster?.clusterId ?? null), [map, first.cluster?.clusterId])
   const reminderBubble = !firstLandingUp && !findStarUp && !hintUp ? reminder.star : null
   // Not with a star chosen either: its card or sheet has that side of the map.
@@ -231,7 +237,11 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
             />
           )}
           {first.asking && <FirstSubjectQuestion subjects={first.asking} onChoose={first.choose} />}
-          {first.cluster && !findStar.path && (
+          {/* A newcomer's map tour (#787) comes first, hands-on; the landing's bubble follows it. */}
+          {tour.step && first.cluster && (
+            <MapTour step={tour.step} clusterId={first.cluster.clusterId} stars={tourStars} locate={locate} watch={watch} wholeView={wholeView} onView={tour.view} onSkip={tour.skip} />
+          )}
+          {first.cluster && !findStar.path && !tourUp && (
             <ClusterLandingBubble key={first.cluster.clusterId} clusterId={first.cluster.clusterId} star={first.cluster.star} others={landingOthers} locate={locate} watch={watch} onDismiss={dismissLanding} away={!wholeView} />
           )}
           {first.star && !findStar.path && (

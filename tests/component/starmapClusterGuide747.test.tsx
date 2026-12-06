@@ -275,6 +275,9 @@ describe('A. the panorama hint', () => {
 
 describe("B. a newcomer's first landing (#769)", () => {
   const landing = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-cluster-landing]')
+  // The map tour comes before the landing's bubble (#787) and is walked here already: these are
+  // about the bubble that follows it. The order itself is `starmapMapTour787.test.tsx`'s.
+  beforeEach(() => markShown('mapTour', OWNER))
 
   it('lands on the whole view, Murmi beside the cluster of the recommended star, saying a tap opens its route; no clusters’ hint', async () => {
     const { container } = await openAt('/map/math', newcomerSky())
@@ -282,10 +285,9 @@ describe("B. a newcomer's first landing (#769)", () => {
     expect(where()).toBe('/map/math')
     expect(landing(container)!.getAttribute('data-cluster-landing')).toBe('geometry')
     expect(landing(container)!.textContent).toContain('Start in this cluster')
-    // And, once, the map's rule (#787): the gold ring opens the route, zooming explores.
-    expect(landing(container)!.textContent).toContain(
-      'Your first star, Plane shapes and polygons, is here. The gold ring means: tap this cluster to open its learning route. Zoom in to explore the stars freely, zoom out to come back.',
-    )
+    // Only where to begin: the map tour before it showed the gold ring and the zoom by doing (#787).
+    expect(landing(container)!.textContent).toContain('Your first star, Plane shapes and polygons, is here. Tap the cluster to open its learning route.')
+    expect(landing(container)!.textContent).not.toMatch(/gold ring|Zoom in/)
     // One bubble: neither the clusters' hint nor a scene.
     expect(container.querySelector('[data-cluster-hint]')).toBeNull()
     expect(container.querySelector('[data-cluster-scene]')).toBeNull()

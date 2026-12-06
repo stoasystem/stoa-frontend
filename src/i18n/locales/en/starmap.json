@@ -227,7 +227,7 @@
     "landingBody": "Your route through {{cluster}} runs from left to right. Tap “{{action}}” on the card to begin.",
     "startTitle": "Start in this cluster",
     "startTitleGrade": "For your year group, start in this cluster",
-    "startBody": "Your first star, {{name}}, is here. The gold ring means: tap this cluster to open its learning route. Zoom in to explore the stars freely, zoom out to come back.",
+    "startBody": "Your first star, {{name}}, is here. Tap the cluster to open its learning route.",
     "tourLabel": "How to read the learning route",
     "tourStep": "{{step}} of {{count}}",
     "tourMainTitle": "Follow the main route",
@@ -242,5 +242,18 @@
   "routeRings": {
     "open": "Open learning route",
     "label": "Learning route"
+  },
+  "mapTour": {
+    "skip": "Skip",
+    "say": {
+      "cluster": "A gold ring round a cluster means: click it to open its learning route.",
+      "clusterTouch": "A gold ring round a cluster means: tap it to open its learning route.",
+      "zoom": "Now zoom in: scroll up over the map, or use the Zoom in button.",
+      "zoomTouch": "Now zoom in: spread two fingers on the map, or use the Zoom in button.",
+      "explore": "You are exploring freely now: any star can be picked.",
+      "exploreTouch": "You are exploring freely now: any star can be picked.",
+      "overview": "Now zoom back out to the whole view: scroll down, or use the Zoom out button.",
+      "overviewTouch": "Now zoom back out to the whole view: pinch two fingers together, or use the Zoom out button."
+    }
   }
 }

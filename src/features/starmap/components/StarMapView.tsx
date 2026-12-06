@@ -1240,6 +1240,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
               <button
                 key={direction}
                 type="button"
+                // The newcomer's map tour (#787) rings the one its step asks for (`starmap.css`).
+                data-zoom-button={direction}
                 aria-label={t(`zoom.${direction}`)}
                 title={t(`zoom.${direction}`)}
                 disabled={direction === 'in' ? visible.zoom.atMax : visible.zoom.atMin}
