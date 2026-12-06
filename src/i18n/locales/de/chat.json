@@ -284,7 +284,9 @@
       "failed": "Das Foto ist nicht angekommen. Erstell einen neuen Code und versuch es noch einmal.",
       "expired": "Dieser Code ist abgelaufen. Erstell einen neuen.",
       "newCode": "Neuer Code",
-      "tryAgain": "Noch einmal versuchen"
+      "tryAgain": "Noch einmal versuchen",
+      "noRoom": "Für dieses Foto ist kein Platz mehr: Eine Frage nimmt höchstens {{count}} Dateien. Entferne unten eine, dann füg das Foto hinzu.",
+      "lost": "Gerade lässt sich nicht nachsehen, ob dein Handy das Foto geschickt hat. Prüf deine Internetverbindung und versuch es noch einmal."
     },
     "teacherImages": {
       "label": "Bilder der Lehrperson",

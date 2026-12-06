@@ -284,7 +284,9 @@
       "failed": "The photo did not arrive. Make a new code and try again.",
       "expired": "This code has expired. Make a new one.",
       "newCode": "New code",
-      "tryAgain": "Try again"
+      "tryAgain": "Try again",
+      "noRoom": "There is no room for this photo: a question takes up to {{count}} files. Remove one below, then add the photo.",
+      "lost": "We can’t check right now whether your phone has sent the photo. Check your internet connection, then try again."
     },
     "teacherImages": {
       "label": "Pictures from the teacher",
