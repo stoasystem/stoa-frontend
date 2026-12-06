@@ -794,7 +794,10 @@ describe('full screen (#676)', () => {
 
     await userEvent.click(toggle(sheet, 'Full screen'))
 
-    expect(sheet.querySelector<HTMLElement>('[data-ask-composer-area]')!.style.padding).toBe('0px 12px 34px')
+    const area = sheet.querySelector<HTMLElement>('[data-ask-composer-area]')!
+    expect([area.style.paddingTop, area.style.paddingLeft, area.style.paddingRight]).toEqual(['0px', '12px', '12px'])
+    // The device's own safe area, with 16 where there is none: not an iPhone's 34 on every phone (#789).
+    expect(area.style.paddingBottom).toBe('max(16px, env(safe-area-inset-bottom, 0px))')
   })
 
   it('takes the phone sheet to 100% and back to 72%', async () => {

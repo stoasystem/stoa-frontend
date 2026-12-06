@@ -444,7 +444,10 @@ export function AskPanel({
         ref={composerArea}
         data-ask-composer-area
         className="shrink-0"
-        style={phone ? { padding: '0 12px 34px' } : columnPadding(column, 0, 14, 16)}
+        // On a phone, clear of the home indicator where the device has one
+        // (its safe area), and 16 from the bottom where it has none, as on a
+        // wide screen; the 34 it was held at was an iPhone's indicator on every phone (#789).
+        style={phone ? { paddingTop: 0, paddingLeft: 12, paddingRight: 12, paddingBottom: PHONE_COMPOSER_BOTTOM } : columnPadding(column, 0, 14, 16)}
       >
         {isStreaming && (
           <div className="flex justify-end pb-1">
@@ -529,6 +532,9 @@ function columnPadding(
 
 /** A quick reply carries no files (#682): those chosen wait for the student's own question. */
 const NO_FILES = { references: [], attachments: [], sent: () => {} }
+
+/** Under the phone's composer: the device's safe area, or 16 where it has none (#789). */
+const PHONE_COMPOSER_BOTTOM = 'max(16px, env(safe-area-inset-bottom, 0px))'
 
 /** The line under which the composer is paused once the usage period has ended (#615). */
 const USAGE_PERIOD_NOTICE_ID = 'ask-usage-period-paused'
