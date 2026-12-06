@@ -86,7 +86,17 @@ export function ClusterScene({ map, clusterId }: { map: StarMap; clusterId: stri
         focusUnitId={focusUnitId}
         ownerId={ownerId}
         landing={landing}
-        onFindOwn={landing ? () => offerExamples(ownerId, findOwnExamples(t, subjectId)) : undefined}
+        // "Find my own star" (#586) is "I'd rather ask about what we do at school": the
+        // examples stand over Ask's docked composer, which this scene covers, so the
+        // scene goes back to the map, where the composer is (#788).
+        onFindOwn={
+          landing
+            ? () => {
+                offerExamples(ownerId, findOwnExamples(t, subjectId))
+                back()
+              }
+            : undefined
+        }
         onBack={back}
         // Another cluster's star: its scene in place of this one, the sky still the step back.
         onGo={(id, unitId) => navigate(clusterPath(subjectId, id, unitId), { replace: true, state: location.state })}

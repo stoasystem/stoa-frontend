@@ -15,7 +15,7 @@
  *   and storage that throws breaks none of it.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -30,6 +30,7 @@ import { StarMapRoute } from '@/features/starmap/StarMapRoute'
 import { KnowledgeMapSourceProvider, projectStarMap } from '@/features/starmap/readModelSource'
 import i18n from '@/i18n'
 import { getKnowledgeMap } from '@/services/practice/practiceApi'
+import { askFor, useAskStore } from '@/store/askStore'
 import { useAuthStore } from '@/store/authStore'
 import type { KnowledgeMapResponse } from '@/types/practice'
 import type { StudentProfile } from '@/types/student'
@@ -322,6 +323,19 @@ describe("B. a newcomer's first landing (#769)", () => {
     const elsewhere = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(elsewhere.container)).not.toBeNull())
     expect(elsewhere.container.querySelector('[data-cluster-hint]')).toBeNull()
+  })
+
+  it('"Find my own star" in the scene goes back to the map, where Ask’s docked composer offers the examples (#788)', async () => {
+    const user = userEvent.setup()
+    const { container } = await openAt('/map/math', newcomerSky())
+    await waitFor(() => expect(landing(container)).not.toBeNull())
+    fireEvent.click(container.querySelector('[data-nebula-link="geometry"]')!)
+    await waitFor(() => expect(container.querySelector('[data-scene-landing]')).not.toBeNull())
+    await user.click(within(container.querySelector<HTMLElement>('[data-scene-landing]')!).getByRole('button', { name: 'Find my own star' }))
+    // The scene covered the docked composer: it goes, so the examples over the composer are seen.
+    await waitFor(() => expect(where()).toBe('/map/math'))
+    await waitFor(() => expect(container.querySelector('[data-cluster-scene]')).toBeNull())
+    expect(askFor(useAskStore.getState(), OWNER).examples?.length).toBeGreaterThan(0)
   })
 
   it('another cluster tapped opens as any cluster does, and ends the landing', async () => {
