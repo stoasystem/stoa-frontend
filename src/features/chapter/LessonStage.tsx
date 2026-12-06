@@ -325,7 +325,10 @@ function LessonCards({
                 </h3>
                 {/* The backend's line breaks are the card's paragraphs; a long
                   * formula scrolls inside the card, not the page. */}
-                <div className={cn('m-0 overflow-x-auto text-[15px] leading-[1.5] whitespace-pre-line [overflow-wrap:anywhere]', bodyOnSky)}>
+                {/* Sideways only: `overflow-x: auto` alone turns the other
+                  * axis to auto too, and a fraction's last pixels gave every
+                  * card a vertical scrollbar (#788). The padding keeps them. */}
+                <div className={cn('m-0 overflow-x-auto overflow-y-hidden py-1 text-[15px] leading-[1.5] whitespace-pre-line [overflow-wrap:anywhere]', bodyOnSky)}>
                   <MathRenderer>{withoutBreaksAroundDisplayMath(section.body)}</MathRenderer>
                 </div>
               </article>
