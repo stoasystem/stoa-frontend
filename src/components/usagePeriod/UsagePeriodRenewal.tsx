@@ -23,6 +23,9 @@ export function UsagePeriodRenewalLine({
     <span data-usage-period-renewal={paidBy === 'parent' ? 'parent' : 'contact'} className={className}>
       {paidBy === 'parent' ? (
         t('usagePeriod.renewal.parent')
+      ) : !renewalContactEmail.trim() ? (
+        // No address configured: a plain sentence, not an empty mailto: link (#790).
+        t('usagePeriod.renewal.contactNoEmail')
       ) : (
         <Trans
           t={t}

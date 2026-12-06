@@ -262,7 +262,7 @@ describe('a parent\'s Overview and Reports', () => {
     renderAs('parent', '/parent', <ParentDashboardPage />)
 
     const row = screen.getByRole('link', { name: /Account and family/ })
-    expect(within(row).getByRole('alert')).toHaveTextContent('Account operations are unavailable.')
+    expect(within(row).getByRole('alert')).toHaveTextContent('The account status could not be loaded.')
     expect(row.querySelector('[data-tone]')).toBeNull()
   })
 

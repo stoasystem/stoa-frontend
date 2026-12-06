@@ -377,7 +377,7 @@
       "title": "Getting started with STOA"
     },
     "parentAccountOperations": {
-      "title": "Family account status"
+      "title": "Account and family"
     },
     "privacy": {
       "title": "Privacy policy"
@@ -558,7 +558,8 @@
     "paused": "Your usage period has ended: asking questions and asking a teacher are paused. Your history and practice work as usual.",
     "renewal": {
       "parent": "Ask a parent to renew it.",
-      "contact": "To renew it, contact STOA: <email>{{email}}</email>"
+      "contact": "To renew it, contact STOA: <email>{{email}}</email>",
+      "contactNoEmail": "To renew it, contact STOA."
     }
   },
   "usagePeriodBanner": {
