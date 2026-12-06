@@ -13,6 +13,7 @@
  *   D. reduced motion: no breathing, no fade;
  *   E. a newcomer's first landing (#769) rings its own cluster: the route
  *      rings stand back; the preview's `hoverCluster` holds a ring on;
+ *   F. the one-time onboarding bubbles say the rule, in all four languages.
  */
 import { act, fireEvent, render } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
@@ -23,6 +24,10 @@ import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { orderedNebulae } from '@/features/starmap/model/starMap'
 import { labelTop, ROUTE_CURSOR, setPreviewHeldCluster } from '@/features/starmap/routeRings/routeRule'
 import i18n from '@/i18n'
+import de from '@/i18n/locales/de/starmap.json'
+import en from '@/i18n/locales/en/starmap.json'
+import fr from '@/i18n/locales/fr/starmap.json'
+import itLocale from '@/i18n/locales/it/starmap.json'
 import { fakeClock, recordingRenderer, skyMap, THEME, type FakeClock, type RecordingRenderer } from './starmapHarness'
 
 const originalMatchMedia = window.matchMedia
@@ -311,3 +316,32 @@ describe("E. a newcomer's first landing, and the preview's held ring", () => {
   })
 })
 
+describe('F. the onboarding says the rule once, in four languages', () => {
+  const locales = { de, en, fr, it: itLocale }
+  const ring = { de: /goldener? Ring/, en: /gold ring/, fr: /anneau doré/, it: /anello dorato/ }
+  const zoom = { de: /Zoom hinein.*heraus/, en: /Zoom in.*zoom out/, fr: /Zoome.*dézoome/, it: /Ingrandisci.*rimpicciolisci/ }
+
+  for (const [lang, locale] of Object.entries(locales) as [keyof typeof locales, typeof en][]) {
+    it(`${lang}: the returning student's hint and the newcomer's landing both say ring = route, zoom = explore`, () => {
+      for (const key of ['hintBody', 'hintBodyChanged', 'startBody'] as const) {
+        const text = locale.clusterGuide[key]
+        expect(text, `${lang}.${key}`).toMatch(ring[lang])
+        expect(text, `${lang}.${key}`).toMatch(zoom[lang])
+        // Short: the old line plus at most two short sentences.
+        expect(text.split(/[.!?](\s|$)/).filter((part) => part.trim().length > 1).length, `${lang}.${key}`).toBeLessThanOrEqual(4)
+      }
+      expect(locale.routeRings.open.length).toBeGreaterThan(0)
+      expect(locale.routeRings.label.length).toBeGreaterThan(0)
+    })
+  }
+
+  it('German says "du" and writes no ß', () => {
+    expect(de.routeRings.open).toBe('Lernroute öffnen')
+    expect(de.routeRings.label).toBe('Lernroute')
+    for (const text of [de.clusterGuide.hintBody, de.clusterGuide.hintBodyChanged, de.clusterGuide.startBody, de.routeRings.open, de.routeRings.label]) {
+      expect(text).not.toMatch(/ß/)
+      expect(text).not.toMatch(/\bSie\b|\bIhre?\b/)
+    }
+    expect(de.clusterGuide.startBody).toContain('{{name}}')
+  })
+})

@@ -282,7 +282,10 @@ describe("B. a newcomer's first landing (#769)", () => {
     expect(where()).toBe('/map/math')
     expect(landing(container)!.getAttribute('data-cluster-landing')).toBe('geometry')
     expect(landing(container)!.textContent).toContain('Start in this cluster')
-    expect(landing(container)!.textContent).toContain('Your first star, Plane shapes and polygons, is here. Tap the cluster to open its learning route.')
+    // And, once, the map's rule (#787): the gold ring opens the route, zooming explores.
+    expect(landing(container)!.textContent).toContain(
+      'Your first star, Plane shapes and polygons, is here. The gold ring means: tap this cluster to open its learning route. Zoom in to explore the stars freely, zoom out to come back.',
+    )
     // One bubble: neither the clusters' hint nor a scene.
     expect(container.querySelector('[data-cluster-hint]')).toBeNull()
     expect(container.querySelector('[data-cluster-scene]')).toBeNull()
