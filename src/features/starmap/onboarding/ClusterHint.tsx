@@ -87,6 +87,8 @@ export type ClusterHintBubbleProps = {
   locate: (id: string) => StarOnScreen | null
   watch?: (listener: () => void) => () => void
   onDismiss: () => void
+  /** Zoomed in past the whole view (#787): stepped aside, not waved away. */
+  away?: boolean
   /** For tests: the frame clock. */
   scheduler?: FrameScheduler
 }
@@ -103,7 +105,7 @@ function useNearCluster(clusterId: string, others: readonly string[] | undefined
   )
 }
 
-export function ClusterHintBubble({ clusterId, others, changed, locate, watch, onDismiss, scheduler }: ClusterHintBubbleProps) {
+export function ClusterHintBubble({ clusterId, others, changed, locate, watch, onDismiss, away, scheduler }: ClusterHintBubbleProps) {
   const { t } = useTranslation('starmap')
   const near = useNearCluster(clusterId, others, locate)
   return (
@@ -117,6 +119,7 @@ export function ClusterHintBubble({ clusterId, others, changed, locate, watch, o
       locate={near}
       watch={watch}
       onDismiss={onDismiss}
+      away={away}
       scheduler={scheduler}
       ways={({ leave }) => (
         <Button variant="onSky" size="small" onClick={leave}>
@@ -139,6 +142,8 @@ export type ClusterLandingBubbleProps = {
   watch?: (listener: () => void) => () => void
   /** "Look around first", or Escape. */
   onDismiss: () => void
+  /** Zoomed in past the whole view (#787): stepped aside, not waved away. */
+  away?: boolean
   /** For tests: the frame clock. */
   scheduler?: FrameScheduler
 }
@@ -149,7 +154,7 @@ export type ClusterLandingBubbleProps = {
  * on it opens its learning route. One bubble, in place of the clusters' hint;
  * "Look around first" (or Escape) waves it away, as on any first landing.
  */
-export function ClusterLandingBubble({ clusterId, star, others, locate, watch, onDismiss, scheduler }: ClusterLandingBubbleProps) {
+export function ClusterLandingBubble({ clusterId, star, others, locate, watch, onDismiss, away, scheduler }: ClusterLandingBubbleProps) {
   const { t } = useTranslation('starmap')
   const near = useNearCluster(clusterId, others, locate)
   return (
@@ -163,6 +168,7 @@ export function ClusterLandingBubble({ clusterId, star, others, locate, watch, o
       locate={near}
       watch={watch}
       onDismiss={onDismiss}
+      away={away}
       scheduler={scheduler}
       ways={({ leave }) => (
         <Button variant="onSkyPlain" size="small" onClick={leave}>

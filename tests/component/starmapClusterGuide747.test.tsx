@@ -296,12 +296,19 @@ describe("B. a newcomer's first landing (#769)", () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
       x: 0, y: 0, left: 0, top: 0, width: 1280, height: 776, right: 1280, bottom: 776, toJSON: () => ({}),
     } as DOMRect)
+    // The bubble measures the stage it stands in (jsdom lays nothing out).
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1280)
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(776)
     const { container } = await openAt('/map/math', newcomerSky())
-    await waitFor(() => expect(landing(container)).not.toBeNull())
+    // Placed and shown on arrival -- not only mounted (a bubble mounted but never placed stays hidden).
+    const shown = () => container.querySelector('[data-cluster-landing]:not([data-away]) aside[style*="visible"] [data-shown]')
+    await waitFor(() => expect(shown()).not.toBeNull(), { timeout: 4000 })
     const zoomIn = screen.getByRole('button', { name: 'Zoom in' })
     fireEvent.click(zoomIn)
     fireEvent.click(zoomIn)
-    await waitFor(() => expect(landing(container)).toBeNull(), { timeout: 4000 })
+    await waitFor(() => expect(landing(container)!.hasAttribute('data-away')).toBe(true), { timeout: 4000 })
+    expect(shown()).toBeNull()
+    expect(landing(container)!.getAttribute('aria-hidden')).toBe('true')
     // Not "Look around first": the landing is still on, and the clusters' hint still waits behind it.
     expect(shownBefore('clusterHint', OWNER)).toBe(false)
     expect(container.querySelector('[data-cluster-hint]')).toBeNull()
@@ -309,11 +316,11 @@ describe("B. a newcomer's first landing (#769)", () => {
 
     const zoomOut = screen.getByRole('button', { name: 'Zoom out' })
     // Step by step, as a student presses it (presses in one tick fold into one step).
-    for (let i = 0; i < 12 && !landing(container); i += 1) {
+    for (let i = 0; i < 12 && landing(container)!.hasAttribute('data-away'); i += 1) {
       fireEvent.click(zoomOut)
       await act(() => new Promise((resolve) => setTimeout(resolve, 150)))
     }
-    await waitFor(() => expect(landing(container)).not.toBeNull(), { timeout: 4000 })
+    await waitFor(() => expect(shown()).not.toBeNull(), { timeout: 4000 })
     expect(landing(container)!.textContent).toContain('Start in this cluster')
   })
 
