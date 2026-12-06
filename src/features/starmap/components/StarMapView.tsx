@@ -184,7 +184,10 @@ export function controlBands(wide: boolean, bottomInset = 0, demo = false, topLi
     : { top: 112 + noticeHeight, bottom: 68 + bottomInset }
 }
 
-/** The room under a wide stage's top line, CSS px: the map and the onboarding cards (`onboarding/cardBand.ts`) start this far under it. */
+/** The zoom pair's height, CSS px: two 32 px buttons 2 px apart, 3 px of padding and a 1 px border each side. */
+const ZOOM_PAIR_HEIGHT = 2 * 32 + 2 + 2 * 3 + 2 * 1
+
+/** The room under a wide stage's top line, CSS px:the map and the onboarding cards (`onboarding/cardBand.ts`) start this far under it. */
 export const TOP_LINE_GAP = 12
 
 /**
@@ -819,6 +822,17 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const subjects = map.subjects
   const activeSubject = subjects.findIndex((subject) => subject.subjectId === subjectId)
   const helpShown = target.layer !== 'star' && stars.length > 0
+  /*
+   * A star chosen on a phone: its sheet has the bottom, so the zoom pair goes
+   * up, right under the band the subject switcher and the where-you-are line
+   * keep (`controlBands`, the demo notice included), never over the switcher
+   * (#789). Should the sheet be pulled up over that spot (a short stage), the
+   * pair steps aside rather than float over the sheet.
+   */
+  const phoneStarZoom = !wide && target.layer === 'star'
+  const phoneStarZoomTop = controlBands(false, 0, demo).top
+  const sheetTopPx = stageSize.height - stageSize.bottomInset - SHEET.marginPx - sheetRest
+  const zoomShown = !phoneStarZoom || stageSize.height === 0 || sheetTopPx >= phoneStarZoomTop + ZOOM_PAIR_HEIGHT + 8
   // Gone with the help star (a chosen star): it comes back closed.
   if (!helpShown && helpOpen) setHelpOpen(false)
 
@@ -877,6 +891,30 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           )}
         </>
       )}
+    </div>
+  )
+
+  // The streak, and the score when there is one: on a wide stage one row in
+  // its glass box top right; on a phone (#789) a smaller box, a line each.
+  const tally = (
+    <div
+      data-starmap-tally
+      className={cn(
+        'pointer-events-auto rounded-[12px] border border-solid border-white/8 bg-white/10 backdrop-blur-[20px]',
+        wide
+          ? 'flex items-center gap-5 justify-self-end px-3.5 py-2 text-[13px]'
+          : 'flex shrink-0 flex-col items-end px-2.5 py-1 text-[12px] leading-tight',
+      )}
+    >
+      <span className="whitespace-nowrap text-[color:var(--on-sky-text-body)]">{t('summary.streak', { count: map.summary.streakDays })}</span>
+      {/* A score only when there is one to show. The read model has no
+        * source for it yet (stoa-backend#59), and "0 Punkte" reads as
+        * a score the student earned rather than one nobody keeps. */}
+      {map.summary.score > 0 ? (
+        <span className="whitespace-nowrap text-[color:var(--on-sky-text-body)]">
+          {t('summary.score', { count: map.summary.score, formatted: numberFormat.format(map.summary.score) })}
+        </span>
+      ) : null}
     </div>
   )
 
@@ -949,25 +987,23 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           <div ref={topLineRef} data-starmap-overlay className="pointer-events-none absolute inset-x-6 top-[calc(1.25rem+var(--starmap-notice-height,0px))] grid grid-cols-[1fr_auto_1fr] items-start gap-4">
             <div className="pointer-events-auto min-w-0">{whereYouAre}</div>
             <div className="pointer-events-auto">{switcher}</div>
-            <div
-              data-starmap-tally
-              className="pointer-events-auto flex items-center gap-5 justify-self-end rounded-[12px] border border-solid border-white/8 bg-white/10 px-3.5 py-2 text-[13px] backdrop-blur-[20px]"
-            >
-              <span className="text-[color:var(--on-sky-text-body)]">{t('summary.streak', { count: map.summary.streakDays })}</span>
-              {/* A score only when there is one to show. The read model has no
-                * source for it yet (stoa-backend#59), and "0 Punkte" reads as
-                * a score the student earned rather than one nobody keeps. */}
-              {map.summary.score > 0 ? (
-                <span className="text-[color:var(--on-sky-text-body)]">
-                  {t('summary.score', { count: map.summary.score, formatted: numberFormat.format(map.summary.score) })}
-                </span>
-              ) : null}
-            </div>
+            {tally}
           </div>
         ) : (
           <div data-starmap-overlay className="absolute inset-x-4 top-[calc(0.5rem+var(--starmap-notice-height,0px))] flex flex-col items-start gap-1">
             {switcher}
-            {whereYouAre}
+            {/* The phone's tally (#789): on the whole map only, beside the
+              * subject's name and lit count, its two lines as high as theirs.
+              * In a nebula or on a star that line is the way back and the
+              * nebula's name, with no room beside it. */}
+            {target.layer === 'map' ? (
+              <div className="flex w-full items-start justify-between gap-3">
+                {whereYouAre}
+                {tally}
+              </div>
+            ) : (
+              whereYouAre
+            )}
           </div>
         )}
 
@@ -1186,15 +1222,17 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         {stars.length > 0 && <ZoomHintText line={zoomHintLine(visible.zoom, target.layer, Boolean(onOpenCluster), guide)} wide={wide} />}
 
         {/* Zoom in and out (canvas board: a glass pair, bottom right). */}
-        {stars.length > 0 && (
+        {stars.length > 0 && zoomShown && (
           <div
             data-starmap-overlay
+            data-starmap-zoom
             role="group"
             aria-label={t('zoom.group')}
             className={cn(
               'absolute flex flex-col gap-0.5 rounded-[11px] border border-solid border-white/10 bg-white/10 p-[3px] backdrop-blur-[20px]',
-              wide ? 'bottom-[calc(1.5rem+var(--page-bottom-inset,0px))] right-6' : target.layer === 'star' ? 'right-4 top-2' : 'bottom-[calc(1rem+var(--page-bottom-inset,0px))] right-4',
+              wide ? 'bottom-[calc(1.5rem+var(--page-bottom-inset,0px))] right-6' : phoneStarZoom ? 'right-4' : 'bottom-[calc(1rem+var(--page-bottom-inset,0px))] right-4',
             )}
+            style={phoneStarZoom ? { top: phoneStarZoomTop } : undefined}
           >
             {(['in', 'out'] as const).map((direction) => (
               <button

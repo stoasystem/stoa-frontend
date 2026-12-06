@@ -100,7 +100,7 @@ function useDragScroll() {
   return { ref, dragging, handlers: { onPointerDown, onPointerMove, onPointerUp: end, onPointerCancel: end } }
 }
 
-/** Murmi's landing bubble on the route (#747): its width, its gap from the star's glyph and name, and how far left of the star it starts. */
+/** Murmi's landing bubble on the route (#747): its width (at most; a phone's screen less 16 px, #789), its gap from the star's glyph and name, and how far left of the star it starts. */
 const LANDING_WIDTH_PX = 320
 /** Its gap from the star's glyph, or from its name when the name is on that side. */
 const LANDING_GAP_PX = 10
@@ -173,6 +173,8 @@ export function ClusterRouteView({
   // The landing bubble and the star's card under it (a phone): a small gap between them, never edge to edge.
   const landingRef = useRef<HTMLDivElement>(null)
   const [landingLift, setLandingLift] = useState(0)
+  // The route's visible width, for the landing bubble: never wider than the screen it is on (#789).
+  const [landingViewW, setLandingViewW] = useState(0)
   const landingLiftRef = useRef(0)
 
   const geometry = useMemo(() => routeGeometry(route, g, (unitId) => starById.get(unitId)?.name ?? ''), [route, g, starById])
@@ -247,6 +249,8 @@ export function ClusterRouteView({
           lift = Math.max(0, Math.min(room, bottom + LANDING_CARD_GAP_PX - c.top))
         }
       }
+      const viewW = scroller.current?.clientWidth ?? 0
+      setLandingViewW((current) => (current === viewW ? current : viewW))
       if (Math.abs(lift - landingLiftRef.current) > 0.5) {
         landingLiftRef.current = lift
         setLandingLift(lift)
@@ -255,7 +259,7 @@ export function ClusterRouteView({
     measure()
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
-  }, [landingUp, selected, focusUnitId, compact, width, height])
+  }, [landingUp, selected, focusUnitId, compact, width, height, landingViewW, scroller])
 
   const close = () => {
     const was = selected
@@ -620,12 +624,17 @@ export function ClusterRouteView({
             const nameHere = labelSide.get(focusUnitId) === (below ? 'below' : 'above')
             const top = (nameHere && name ? name.y1 : p.y + half) + LANDING_GAP_PX
             const bottom = height - (nameHere && name ? name.y0 : p.y - half) + LANDING_GAP_PX
-            const left = Math.max(8, Math.min(p.x - LANDING_POINT_PX, width - LANDING_WIDTH_PX - 8))
+            // As wide as the screen allows (#789), and within the part of the route the scene opened
+            // on: the scroller centres the star (`scrollLeft` above).
+            const viewW = landingViewW || width
+            const bubbleW = Math.min(LANDING_WIDTH_PX, viewW - 16)
+            const viewLeft = Math.max(0, Math.min(p.x - viewW / 2, width - viewW))
+            const left = Math.max(8, viewLeft + 8, Math.min(p.x - LANDING_POINT_PX, viewLeft + viewW - bubbleW - 8, width - bubbleW - 8))
             return (
               <div
                 ref={landingRef}
                 className="absolute z-20"
-                style={{ left, width: LANDING_WIDTH_PX, ...(below ? { top } : { bottom }), transform: landingLift ? `translateY(-${landingLift}px)` : undefined }}
+                style={{ left, width: bubbleW, ...(below ? { top } : { bottom }), transform: landingLift ? `translateY(-${landingLift}px)` : undefined }}
               >
                 <SceneLandingBubble
                   name={starById.get(focusUnitId)?.name ?? ''}
