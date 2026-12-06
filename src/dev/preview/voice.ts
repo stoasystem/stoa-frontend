@@ -46,6 +46,8 @@ export const demoParent: User = {
   accountActivationStatus: 'active',
   mustChangePassword: false,
   verificationStatus: 'approved',
+  // The number an administrator links a child by; the account page shows it (#790).
+  accountNumber: 'P-DEMO-0001',
 }
 
 /** The demo parent as `/auth/me` reads them: in the page's language, so a German review stays German. */
