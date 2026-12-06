@@ -552,7 +552,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-map-tour-motion] *,
+  .map-tour-tap,
+  .map-tour-ripple,
+  .map-tour-finger,
+  .map-tour-wheel-roll,
+  .map-tour-wave,
+  .map-tour-hover-ring,
+  .map-tour-wander,
   [data-starmap-stage]:has([data-map-tour]) [data-zoom-button] {
     animation: none !important;
   }
