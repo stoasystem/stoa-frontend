@@ -243,6 +243,7 @@
   },
   "nextStep": "Prochaine étape recommandée",
   "notifications": {
+    "actionFailed": "La notification n’a pas pu être mise à jour. Vérifier la connexion, puis réessayer.",
     "archiveItem": "Archiver « {{title}} »",
     "connection": {
       "checking": "Recherche de nouveautés",

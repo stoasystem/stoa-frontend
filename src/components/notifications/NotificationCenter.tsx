@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { type CSSProperties, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Archive, Bell, ChevronRight, CircleAlert, Radio, WifiOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
@@ -17,6 +17,7 @@ import {
   type RealtimeNotificationStatus,
   useRealtimeNotifications,
 } from '@/hooks/notifications/useRealtimeNotifications'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import type { NotificationEvent } from '@/types/notification'
 
@@ -72,6 +73,12 @@ export function NotificationCenter({
   const markRead = useMarkNotificationReadMutation()
   const archive = useArchiveNotificationMutation()
   const items = query.data?.items ?? []
+  // A read or an archive the backend refused: said in the panel, not dropped (#791).
+  const [actionFailed, setActionFailed] = useState(false)
+  // On a phone the panel hangs under the whole top bar: its safe area, its
+  // row and the parent's or teacher's second row of tabs. A fixed 56 px from
+  // the top covered that second row, and sat under a notch (#791).
+  const [phoneTop, setPhoneTop] = useState<number | null>(null)
   // Counted from the list while it is short of a page, read on its own once
   // it is full: a full page is the newest 50, and older unread ones went
   // uncounted (#373, #387). The count read on its own stops at the backend's
@@ -85,7 +92,8 @@ export function NotificationCenter({
   // Every item can be chosen (#46): it is marked read, and one with a target
   // opens it and closes the panel.
   function choose(event: NotificationEvent) {
-    if (event.status === 'created') markRead.mutate(event.eventId)
+    setActionFailed(false)
+    if (event.status === 'created') markRead.mutate(event.eventId, { onError: () => setActionFailed(true) })
     const target = targetOf(event)
     if (!target) return
     setOpen(false)
@@ -94,9 +102,11 @@ export function NotificationCenter({
 
   function archiveItem(event: NotificationEvent) {
     archiving.current = { eventId: event.eventId, order: items.map((item) => item.eventId) }
+    setActionFailed(false)
     archive.mutate(event.eventId, {
       onError: () => {
         archiving.current = null
+        setActionFailed(true)
       },
     })
   }
@@ -118,6 +128,19 @@ export function NotificationCenter({
     const next = neighbour ? itemButtons.current.get(neighbour) : panel.current
     next?.focus()
   }, [items])
+
+  // Measured while open, and again when the screen turns or resizes: the bar's
+  // height is the safe area plus one or two rows.
+  useLayoutEffect(() => {
+    if (!open) return
+    function measure() {
+      const bar = shell.current?.closest('[data-top-bar]')
+      setPhoneTop(bar ? Math.round(bar.getBoundingClientRect().bottom) + 8 : null)
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [open])
 
   // A panel anchored to the bell closes the way every other one does: a click
   // outside it, or Escape. Focus goes back to the bell (#273), not to <body>;
@@ -163,7 +186,11 @@ export function NotificationCenter({
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-controls={open ? panelId : undefined}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          // A failure belongs to the panel it was said in.
+          setActionFailed(false)
+          setOpen((value) => !value)
+        }}
         // Over a sky page the glyph takes the bar's sky values; the panel below does not.
         data-bar-control={onSky || undefined}
         badge={
@@ -184,7 +211,9 @@ export function NotificationCenter({
           role="dialog"
           aria-label={t('notifications.title')}
           data-notification-panel
-          className="fixed inset-x-4 top-14 z-50 rounded-lg border border-border/80 bg-card p-3 shadow-[var(--platform-shadow-soft)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-[22rem]"
+          // Below the bar as measured; before that, below a one-row bar and its safe area.
+          style={phoneTop === null ? undefined : ({ '--notification-panel-top': `${phoneTop}px` } as CSSProperties)}
+          className="fixed inset-x-4 top-[var(--notification-panel-top,calc(env(safe-area-inset-top)+3.5rem))] z-50 rounded-lg border border-border/80 bg-card p-3 shadow-[var(--platform-shadow-soft)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-[22rem]"
         >
           <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
             <div className="min-w-40 flex-1">
@@ -204,6 +233,12 @@ export function NotificationCenter({
               <Badge variant="secondary">{t('notifications.unread', unreadCopy)}</Badge>
             </div>
           </div>
+          {actionFailed && (
+            <p role="alert" data-notification-action-failed className="mt-3 flex items-center gap-2 text-sm text-destructive">
+              <CircleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {t('notifications.actionFailed')}
+            </p>
+          )}
           <div className="mt-3 max-h-80 space-y-2 overflow-y-auto">
             {query.isLoading && (
               <p className="text-sm text-muted-foreground">{t('notifications.loading')}</p>
@@ -223,6 +258,9 @@ export function NotificationCenter({
               // A help-request offer that closed says how (#670); one in a
               // state this app does not know says nothing, but opens nothing.
               const offer = helpOfferState(event)
+              // A read item with nowhere to go does nothing when chosen, and
+              // does not look as if it would (#791).
+              const actionable = Boolean(target) || event.status === 'created'
               return (
                 <div
                   key={event.eventId}
@@ -236,8 +274,12 @@ export function NotificationCenter({
                     }}
                     type="button"
                     data-notification-target={target ?? undefined}
+                    data-actionable={actionable || undefined}
                     onClick={() => choose(event)}
-                    className="flex min-w-0 flex-1 cursor-pointer items-start gap-2 rounded-[6px] border-0 bg-transparent p-2 text-left text-ink hover:bg-ground"
+                    className={cn(
+                      'flex min-w-0 flex-1 items-start gap-2 rounded-[6px] border-0 bg-transparent p-2 text-left text-ink',
+                      actionable ? 'cursor-pointer hover:bg-ground' : 'cursor-default',
+                    )}
                   >
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="text-sm font-medium">{text.title}</span>

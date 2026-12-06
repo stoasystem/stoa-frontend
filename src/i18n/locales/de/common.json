@@ -243,6 +243,7 @@
   },
   "nextStep": "Empfohlener nächster Schritt",
   "notifications": {
+    "actionFailed": "Die Mitteilung konnte nicht aktualisiert werden. Bitte Verbindung prüfen und noch einmal versuchen.",
     "archiveItem": "«{{title}}» archivieren",
     "connection": {
       "checking": "Sucht nach Neuem",

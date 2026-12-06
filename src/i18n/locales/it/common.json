@@ -243,6 +243,7 @@
   },
   "nextStep": "Prossimo passo consigliato",
   "notifications": {
+    "actionFailed": "Non è stato possibile aggiornare la notifica. Controlla la connessione e riprova.",
     "archiveItem": "Archivia «{{title}}»",
     "connection": {
       "checking": "Controllo aggiornamenti",
