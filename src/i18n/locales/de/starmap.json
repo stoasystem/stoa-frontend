@@ -238,5 +238,9 @@
     "tourEntranceBody": "Die kommen aus anderen Sternhaufen: Das brauchst du hier.",
     "next": "Weiter",
     "replay": "So liest du diese Karte"
+  },
+  "routeRings": {
+    "open": "Lernroute öffnen",
+    "label": "Lernroute"
   }
 }

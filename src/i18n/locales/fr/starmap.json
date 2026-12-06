@@ -245,5 +245,9 @@
     "tourEntranceBody": "Elles viennent d’autres amas : tu en auras besoin ici.",
     "next": "Suivant",
     "replay": "Comment lire cette carte"
+  },
+  "routeRings": {
+    "open": "Ouvrir le parcours",
+    "label": "Parcours"
   }
 }

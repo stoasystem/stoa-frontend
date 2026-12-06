@@ -238,5 +238,9 @@
     "tourEntranceBody": "These come from other clusters: things you’ll need here.",
     "next": "Next",
     "replay": "How to read this map"
+  },
+  "routeRings": {
+    "open": "Open learning route",
+    "label": "Learning route"
   }
 }

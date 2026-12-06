@@ -245,5 +245,9 @@
     "tourEntranceBody": "Vengono da altri ammassi: ti serviranno qui.",
     "next": "Avanti",
     "replay": "Come leggere questa mappa"
+  },
+  "routeRings": {
+    "open": "Apri il percorso",
+    "label": "Percorso"
   }
 }

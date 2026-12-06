@@ -153,3 +153,30 @@
     animation: starmap-first-landing-fade-out var(--motion-reduced) linear both;
   }
 }
+
+/*
+ * The route ring under the mouse breathes gently (#787, `RouteRings.tsx`): a
+ * click there opens the cluster's learning route. Reduced motion holds it
+ * still (the component also leaves the attribute off then).
+ */
+@keyframes starmap-route-ring-breathe {
+  0%,
+  100% {
+    stroke-width: 2.5px;
+    opacity: 0.9;
+  }
+  50% {
+    stroke-width: 3.5px;
+    opacity: 1;
+  }
+}
+
+[data-route-ring-breathe] {
+  animation: starmap-route-ring-breathe 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-route-ring-breathe] {
+    animation: none;
+  }
+}

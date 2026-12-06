@@ -51,6 +51,7 @@ import { LEARNING_STATES, nebulaCounts, orderedNebulae, orderedStars, subjectOfN
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { ZoomHintText, zoomHintLine, type ZoomGuide } from '@/features/starmap/onboarding/ZoomHint'
 import { createRenderer } from '@/features/starmap/render/createRenderer'
+import { RouteRings } from '@/features/starmap/routeRings/RouteRings'
 import { GALAXY_NAME_INK } from '@/features/starmap/render/galaxyNames'
 import { STAR_INK } from '@/features/starmap/render/glyph'
 import { LINK_INK } from '@/features/starmap/render/links'
@@ -295,6 +296,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const reducedMotion = usePrefersReducedMotion()
   const stageRef = useRef<HTMLDivElement>(null)
   const watchers = useRef(new Set<() => void>())
+  // Told after every frame drawn: the route rings follow their clusters through a pinch or the wheel (#787).
+  const frameWatchers = useRef(new Set<() => void>())
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engineRef = useRef<StarMapEngine | null>(null)
   const [visible, setVisible] = useState<{ stars: VisibleStar[]; glyph: number; nebulae: NebulaDiscOnScreen[]; focus: StarOnScreen | null; zoom: ZoomState }>({
@@ -388,6 +391,10 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       onFirstFrame: () => firstFrameRef.current?.(),
       onCentreGalaxy: (id) => centreRef.current?.(id),
       onOpenCluster: openCluster,
+      opensClusters: () => Boolean(openClusterRef.current),
+      onFrame: () => {
+        for (const listener of frameWatchers.current) listener()
+      },
     })
     engineRef.current = engine
 
@@ -696,6 +703,14 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       watchers.current.delete(listener)
     }
   }, [])
+  // The route rings (#787): the engine as it is now, and its frames.
+  const getEngine = useCallback(() => engineRef.current, [])
+  const watchFrames = useCallback((listener: () => void) => {
+    frameWatchers.current.add(listener)
+    return () => {
+      frameWatchers.current.delete(listener)
+    }
+  }, [])
   // A star, else a nebula by its id: the panorama hint stands beside a star cluster (#747).
   const locateStar = useCallback((id: string) => engineRef.current?.starOnScreen(id) ?? engineRef.current?.nebulaOnScreen(id) ?? null, [])
   const focusNebula = useCallback((index: number) => engineRef.current?.setFocusNebula(index), [])
@@ -933,6 +948,20 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         onKeyDown={onKeyDown}
       >
         <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 block h-full w-full" />
+        {/* The gold ring as the rule (#787): on the whole view a ringed cluster opens its learning route. Under Murmi and the controls. */}
+        {stars.length > 0 && (
+          <RouteRings
+            engine={getEngine}
+            watchFrames={watchFrames}
+            clusters={nebulae.map((nebula) => nebula.topicId)}
+            clustersOpen={Boolean(onOpenCluster)}
+            landing={Boolean(markCluster)}
+            layer={target.layer}
+            stageWidth={stageSize.width}
+            stageHeight={stageSize.height}
+            bottomBand={controlBands(wide, stageSize.bottomInset, demo, topLine).bottom}
+          />
+        )}
         {overlay?.(locateStar, watchMap)}
 
         {demo && (

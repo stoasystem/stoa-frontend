@@ -13,7 +13,8 @@
  * anything, to see the first landing; `languageFirst=1` an account that never
  * stored a language, to see the language first (#627); `guide=fresh` the
  * star clusters' hint and the route scene's tour not seen yet (#747), nor the
- * zoom hint's lines (#756; without it all count as seen); `fresh=1` forgets what the demo backend kept in this tab
+ * zoom hint's lines (#756; without it all count as seen); `hoverCluster=<id>`
+ * holds one cluster's route ring on as if hovered (#787); `fresh=1` forgets what the demo backend kept in this tab
  * (completed lessons, the lighting and its acknowledgement, #51, and Ask's
  * messages); `role=teacher`, `classroom=` and `mic=` set up the virtual
  * classroom (#696, see `classroom.ts`); `voice=on`, `voiceFails=`, `mic=` and
@@ -99,6 +100,12 @@ async function start() {
       if (guideFresh) localStorage.removeItem(onceKey(hint, DEMO_STUDENT_ID))
       else localStorage.setItem(onceKey(hint, DEMO_STUDENT_ID), '1')
     }
+  }
+  {
+    // The star map's route rings (#787): `hoverCluster=<cluster id>` holds one cluster's ring on, as if
+    // the mouse were over it, for a screenshot.
+    const { setPreviewHeldCluster } = await import('@/features/starmap/routeRings/routeRule')
+    setPreviewHeldCluster(params.get('hoverCluster'))
   }
   if (surface?.demo === 'demo-point-finished') finishDemoKnowledgePoint()
   if (surface?.demo === 'review-due') makeReviewDue()
