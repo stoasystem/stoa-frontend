@@ -40,7 +40,7 @@ function renderAt(path: string, url: string, page: ReactNode) {
 }
 
 /** Answers `path` slowly, counting each request. */
-function slow(path: string, body: unknown) {
+function slow(path: string, body: Record<string, unknown>) {
   mswServer.use(
     http.post(`${API}${path}`, async () => {
       hits[path] = (hits[path] ?? 0) + 1

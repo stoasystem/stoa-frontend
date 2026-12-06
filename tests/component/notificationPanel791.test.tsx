@@ -51,7 +51,7 @@ beforeEach(async () => {
     if (url !== '/notifications') throw new Error(`unexpected GET ${url}`)
     return { data: { items: store, count: store.length } }
   })
-  vi.spyOn(httpClient, 'post').mockImplementation(async (url: string) => {
+  vi.spyOn(httpClient, 'post').mockImplementation(async () => {
     if (refuse) throw new ApiError('Service unavailable', { status: 503 })
     return { data: {} }
   })
