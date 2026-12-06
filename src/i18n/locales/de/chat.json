@@ -210,14 +210,18 @@
           "continue": "Weiter",
           "withoutMic": "Ohne Mikrofon eintreten",
           "cancel": "Jetzt nicht"
-        }
+        },
+        "offline": "Deine Anfrage bleibt offen. Sobald eine Lehrperson wieder da ist und sie annimmt, kannst du hier ins Online-Klassenzimmer eintreten.",
+        "assignedTitle": "Deine Anfrage ist bei {{name}}",
+        "assigned": "Sobald {{name}} sie annimmt, kannst du hier ins Online-Klassenzimmer eintreten."
       },
       "remainingByMode": {
         "line": "Diese Woche: {{list}}",
         "left_one": "{{mode}} noch {{count}}",
         "left_other": "{{mode}} noch {{count}}",
         "upgrade": "{{mode}} mit der Option Online-Klassenzimmer"
-      }
+      },
+      "offlineTitle": "Gerade ist keine Lehrperson online"
     },
     "practice": {
       "subtitle": "Kennt die Aufgabe, an der du bist",

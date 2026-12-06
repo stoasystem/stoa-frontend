@@ -213,7 +213,10 @@
           "continue": "Continuer",
           "withoutMic": "Entrer sans micro",
           "cancel": "Pas maintenant"
-        }
+        },
+        "offline": "Ta demande reste ouverte. Dès qu’un enseignant sera de retour et l’acceptera, tu pourras entrer ici dans la classe en ligne.",
+        "assignedTitle": "Ta demande a été transmise à {{name}}",
+        "assigned": "Dès que {{name}} l’aura acceptée, tu pourras entrer ici dans la classe en ligne."
       },
       "remainingByMode": {
         "line": "Cette semaine : {{list}}",
@@ -221,7 +224,8 @@
         "left_other": "{{mode}} : encore {{count}}",
         "upgrade": "{{mode}} : avec l’option Classe en ligne",
         "left_many": "{{mode}} : encore {{count}}"
-      }
+      },
+      "offlineTitle": "Aucun enseignant n’est en ligne pour le moment"
     },
     "practice": {
       "subtitle": "Connaît la question sur laquelle tu es",

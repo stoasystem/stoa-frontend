@@ -210,14 +210,18 @@
           "continue": "Continue",
           "withoutMic": "Enter without microphone",
           "cancel": "Not now"
-        }
+        },
+        "offline": "Your request stays open. Once a teacher is back and accepts it, you can enter the online classroom here.",
+        "assignedTitle": "Your request went to {{name}}",
+        "assigned": "Once {{name}} accepts it, you can enter the online classroom here."
       },
       "remainingByMode": {
         "line": "This week: {{list}}",
         "left_one": "{{mode}} {{count}} left",
         "left_other": "{{mode}} {{count}} left",
         "upgrade": "{{mode}} with the Online classroom option"
-      }
+      },
+      "offlineTitle": "No teacher is online right now"
     },
     "practice": {
       "subtitle": "Knows the question you are on",
