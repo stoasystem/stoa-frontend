@@ -230,3 +230,51 @@ describe('the copy', () => {
     expect(JSON.stringify(de)).not.toContain('ß')
   })
 })
+
+describe('while a press is out, and afterwards (#791)', () => {
+  it('says the undo is under way on its button until it is answered', async () => {
+    let answer!: () => void
+    mswServer.use(
+      http.post(`${API}/notifications/email-unsubscribe`, () => HttpResponse.json({ kind: 'weekly_report', subscribed: false })),
+      http.post(`${API}/notifications/email-resubscribe`, async () => {
+        await new Promise<void>((resolve) => (answer = resolve))
+        return HttpResponse.json({ kind: 'weekly_report', subscribed: true })
+      }),
+    )
+    renderAt(`/unsubscribe?token=${TOKEN}`)
+
+    await userEvent.click(await screen.findByRole('button', { name: de.undo }))
+    const busy = await screen.findByRole('button', { name: de.undoing })
+    expect(busy).toBeDisabled()
+    expect(busy).toHaveAttribute('aria-busy', 'true')
+
+    answer()
+    expect(await screen.findByRole('button', { name: de.again })).toBeEnabled()
+  })
+
+  it('offers a way to sign in to the other email settings', async () => {
+    backend()
+    renderAt(`/unsubscribe?token=${TOKEN}`)
+
+    await screen.findByText(de.unsubscribed.title)
+    expect(screen.getByRole('link', { name: de.signIn })).toHaveAttribute('href', '/login')
+  })
+
+  it('offers a way back into the app to a signed-in tab', async () => {
+    sessionStorage.setItem(TOKEN_KEY, 'token-p')
+    const parent = { id: 'u-p', name: 'Pia', email: 'pia@example.com', role: 'parent' } as CurrentUser
+    useAuthStore.setState({ user: parent, accessToken: 'token-p', isAuthenticated: true })
+    backend()
+    renderAt(`/unsubscribe?token=${TOKEN}`)
+
+    await screen.findByText(de.unsubscribed.title)
+    expect(screen.getByRole('link', { name: de.openApp }).getAttribute('href')).toMatch(/^\/parent/)
+  })
+
+  it.each(LANGUAGES)('has the words for it in %s', async (lng) => {
+    const copy = (await import(`@/i18n/locales/${lng}/common.json`)).default.emailUnsubscribe
+    for (const text of [copy.undoing, copy.openApp, copy.signIn]) {
+      expect(typeof text === 'string' && text.length > 0, `${lng}: ${text}`).toBe(true)
+    }
+  })
+})

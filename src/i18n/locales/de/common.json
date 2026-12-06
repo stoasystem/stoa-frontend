@@ -592,7 +592,10 @@
     "again": "Wieder abmelden",
     "invalid": "Dieser Link ist ungültig. Am besten den Link aus der neusten E-Mail verwenden oder die E-Mail-Einstellungen nach der Anmeldung in der App ändern.",
     "failed": "Das hat nicht geklappt. Bitte die Verbindung prüfen und noch einmal versuchen.",
-    "retry": "Noch einmal versuchen"
+    "retry": "Noch einmal versuchen",
+    "undoing": "Wird rückgängig gemacht …",
+    "openApp": "Zurück zu STOA",
+    "signIn": "Anmelden, um alle E-Mail-Einstellungen zu ändern"
   },
   "grades": {
     "grade_1_primary": "1. Primarklasse",

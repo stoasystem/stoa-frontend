@@ -596,7 +596,10 @@
     "again": "Se désabonner à nouveau",
     "invalid": "Ce lien n’est pas valide. Le lien du dernier e-mail reçu fonctionne, et les réglages e-mail se modifient aussi dans l’app, après connexion.",
     "failed": "Cela n’a pas fonctionné. Vérifier la connexion, puis réessayer.",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "undoing": "Annulation en cours …",
+    "openApp": "Retour à STOA",
+    "signIn": "Se connecter pour modifier tous les réglages e-mail"
   },
   "grades": {
     "grade_1_primary": "3e année primaire (3P)",
