@@ -20,7 +20,12 @@ vi.mock('@/layouts/DashboardLayout', () => ({
   DashboardLayout: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
-const state: { items: LearningAssignment[]; catalog: CurriculumCatalog | undefined } = { items: [], catalog: undefined }
+const state: { items: LearningAssignment[]; catalog: CurriculumCatalog | undefined; catalogRead: 'pending' | 'error' | 'success' } = {
+  items: [],
+  catalog: undefined,
+  catalogRead: 'success',
+}
+const refetchCatalog = vi.fn()
 
 vi.mock('@/hooks/learning/useLearningOperationsQueries', () => ({
   useMyAssignmentsQuery: () => ({
@@ -31,7 +36,12 @@ vi.mock('@/hooks/learning/useLearningOperationsQueries', () => ({
   }),
 }))
 vi.mock('@/hooks/practice/useCurriculumCatalogQuery', () => ({
-  useCurriculumCatalogQuery: () => ({ data: state.catalog }),
+  useCurriculumCatalogQuery: () => ({
+    data: state.catalog,
+    isPending: state.catalogRead === 'pending',
+    isError: state.catalogRead === 'error',
+    refetch: refetchCatalog,
+  }),
 }))
 vi.mock('@/services/analytics/analyticsClient', () => ({ trackEvent: vi.fn() }))
 
@@ -112,6 +122,8 @@ beforeEach(async () => {
   await i18n.changeLanguage('en')
   state.items = []
   state.catalog = CATALOG
+  state.catalogRead = 'success'
+  refetchCatalog.mockReset()
 })
 
 describe('a student assignment links to where its work lives (#400)', () => {
@@ -166,14 +178,32 @@ describe('a student assignment links to where its work lives (#400)', () => {
     expect(screen.queryByRole('link')).toBeNull()
   })
 
-  it('has no link while the catalog is not there, and the cards still show', () => {
+  it('says it is looking while the catalog is being read, and the cards still show (#788)', () => {
     state.catalog = undefined
+    state.catalogRead = 'pending'
     state.items = [exercise(), draft()]
     renderPage()
 
     expect(screen.getByText('Fractions, exercise 7')).toBeInTheDocument()
     expect(screen.getByText('Reviewed practice exercise')).toBeInTheDocument()
     expect(screen.queryByRole('link')).toBeNull()
+    const looking = screen.getAllByRole('button', { name: 'Finding where this is…' })
+    expect(looking).toHaveLength(2)
+    for (const button of looking) expect(button).toBeDisabled()
+  })
+
+  it('says the way could not be loaded when the catalog read failed, and reads it again (#788)', async () => {
+    state.catalog = undefined
+    state.catalogRead = 'error'
+    state.items = [exercise()]
+    renderPage()
+
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.getByText('The way to this practice could not be loaded.')).toBeInTheDocument()
+    const retry = screen.getByRole('button', { name: 'Try again' })
+    expect(retry).toHaveAccessibleDescription('Fractions, exercise 7')
+    await userEvent.click(retry)
+    expect(refetchCatalog).toHaveBeenCalledTimes(1)
   })
 
   it.each([

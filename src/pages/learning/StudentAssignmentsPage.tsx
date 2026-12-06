@@ -5,7 +5,7 @@ import { LoadingState } from '@/components/common/LoadingState'
 import { PageContainer } from '@/components/common/PageContainer'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Card, CardContent } from '@/components/ui/card'
-import { AssignmentExplanationCard, assignmentLink } from '@/features/assignments/AssignmentExplanationCard'
+import { AssignmentExplanationCard, assignmentLink, type AssignmentLinkPending } from '@/features/assignments/AssignmentExplanationCard'
 import { useMyAssignmentsQuery } from '@/hooks/learning/useLearningOperationsQueries'
 import { useCurriculumCatalogQuery } from '@/hooks/practice/useCurriculumCatalogQuery'
 import { toUserFacingError } from '@/lib/userFacingText'
@@ -16,7 +16,18 @@ export function StudentAssignmentsPage() {
   const assignmentsQuery = useMyAssignmentsQuery()
   const assignments = assignmentsQuery.data?.items ?? []
   // The chapter's own catalog read: opening one finds it already loaded.
-  const catalog = useCurriculumCatalogQuery().data
+  const catalogQuery = useCurriculumCatalogQuery()
+  const catalog = catalogQuery.data
+  // Until the catalog is here a card cannot say where its work is: it says it
+  // is looking, or that it could not, rather than showing no way in (#788).
+  const { refetch: refetchCatalog } = catalogQuery
+  const linkPending: AssignmentLinkPending | undefined = catalog
+    ? undefined
+    : catalogQuery.isError
+      ? { kind: 'failed', retry: () => void refetchCatalog() }
+      : catalogQuery.isPending
+        ? { kind: 'loading' }
+        : undefined
 
   return (
     <DashboardLayout>
@@ -47,6 +58,7 @@ export function StudentAssignmentsPage() {
               key={assignment.assignmentId}
               assignment={assignment}
               link={assignmentLink(assignment, catalog)}
+              linkPending={linkPending}
             />
           ))}
         </div>
