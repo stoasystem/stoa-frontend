@@ -400,6 +400,8 @@ export class StarMapEngine {
   private markedCluster: string | null = null
   /** Its ring's strength this frame: the pulse, or 1 held still. */
   private markAlpha = 1
+  /** How much of the landing's ring is shown: 1 on the whole view, 0 once zoomed in past it (#787). */
+  private markShown = 1
   private focusNebula = -1
   private hoveredNebula = -1
   /** The star under the mouse, where single stars can be picked (#138 B2: its name shows), or -1. */
@@ -1786,6 +1788,16 @@ export class StarMapEngine {
       this.markAlpha = LANDING_MARK.pulseFrom + (1 - LANDING_MARK.pulseFrom) * swell
       keepGoing = true
     }
+    // A gold ring round a cluster means "a tap opens its route" (#787), so the landing's ring is
+    // the whole view's only: it fades as the zoom leaves it and comes back with it (at once under reduced motion).
+    const markWanted = this.zoom.wholeView ? 1 : 0
+    if (!this.policy.breathing || this.paused) this.markShown = markWanted
+    else if (this.markShown !== markWanted) {
+      const step = dt / LANDING_MARK.fadeMs
+      this.markShown = markWanted > this.markShown ? Math.min(1, this.markShown + step) : Math.max(0, this.markShown - step)
+      if (this.markShown !== markWanted) keepGoing = true
+    }
+    this.markAlpha *= this.markShown
 
     this.renderer.draw(this.frameState(t, crossfade, chosen, breath, now))
     // A name still fading in or out wants the next frame too.
@@ -1952,8 +1964,9 @@ export class StarMapEngine {
       wholeMap: target.layer === 'map',
       focusStar,
       hoveredNebula: this.hoveredNebula,
-      hoverRing: this.hoverRing,
-      markCluster: this.markedCluster ? (this.nebulaIndex.get(this.markedCluster) ?? -1) : -1,
+      // On a sky of clusters the pointer's ring, too, is the whole view's only (#787): further in, no gold ring round a cluster.
+      hoverRing: wholeView || !this.opensClusters() ? this.hoverRing : -1,
+      markCluster: this.markedCluster && this.markShown > 0 ? (this.nebulaIndex.get(this.markedCluster) ?? -1) : -1,
       markAlpha: this.markAlpha,
       highlightNebula: target.layer === 'star' ? -1 : this.focusNebula,
       dim: 1 - (1 - STAR_FOCUS_DIM) * focus,

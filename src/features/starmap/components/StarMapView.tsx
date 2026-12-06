@@ -140,8 +140,11 @@ export type StarMapViewProps = {
   guide?: ZoomGuide | null
   /** A nebula entered by its own link (the keyboard's way in, a router link rather than `onNavigate`): for the zoom hint (#756). */
   onEnterNebula?: (nebulaId: string) => void
-  /** Drawn above the canvas, below the controls: the lighting layer (#51), told where a star -- or, by its id, a nebula -- is drawn. */
-  overlay?: (locate: (unitId: string) => StarOnScreen | null, watch: (listener: () => void) => () => void) => ReactNode
+  /**
+   * Drawn above the canvas, below the controls: the lighting layer (#51), told where a star -- or, by its id, a nebula -- is drawn,
+   * and whether the map is at its whole view (#787: what stands by a cluster's gold ring goes with it as the zoom leaves).
+   */
+  overlay?: (locate: (unitId: string) => StarOnScreen | null, watch: (listener: () => void) => () => void, wholeView: boolean) => ReactNode
 }
 
 /**
@@ -298,6 +301,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const watchers = useRef(new Set<() => void>())
   // Told after every frame drawn: the route rings follow their clusters through a pinch or the wheel (#787).
   const frameWatchers = useRef(new Set<() => void>())
+  // Whether the map is at its whole view, as of the last frame (#787): for the overlay's bubbles by a cluster.
+  const [wholeView, setWholeView] = useState(true)
+  const wholeViewNow = useRef(true)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engineRef = useRef<StarMapEngine | null>(null)
   const [visible, setVisible] = useState<{ stars: VisibleStar[]; glyph: number; nebulae: NebulaDiscOnScreen[]; focus: StarOnScreen | null; zoom: ZoomState }>({
@@ -393,6 +399,11 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       onOpenCluster: openCluster,
       opensClusters: () => Boolean(openClusterRef.current),
       onFrame: () => {
+        const whole = engine.zoom.wholeView
+        if (whole !== wholeViewNow.current) {
+          wholeViewNow.current = whole
+          setWholeView(whole)
+        }
         for (const listener of frameWatchers.current) listener()
       },
     })
@@ -962,7 +973,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             bottomBand={controlBands(wide, stageSize.bottomInset, demo, topLine).bottom}
           />
         )}
-        {overlay?.(locateStar, watchMap)}
+        {overlay?.(locateStar, watchMap, wholeView)}
 
         {demo && (
           // A line of text on the sky, no rule under it: bar, notice and subject row are one sky (#649).

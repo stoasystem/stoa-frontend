@@ -212,10 +212,12 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
 
   const sky = (
     <StarMapView demo={demo} map={stage.map} target={firstReveal.target ?? findStar.target ?? (reminderBubble ? reminder.target : null) ?? first.target} path={findStar.path} marked={reminderBubble?.unitId ?? null} markCluster={first.cluster && !findStar.path ? first.cluster.clusterId : null} onNavigate={onNavigate} land={stage.land} onFirstFrame={onFirstFrame} onCentreGalaxy={onCentreGalaxy} onOpenCluster={onOpenCluster} guide={zoomGuide} onEnterNebula={zoomWentIn} foveate={search.has('foveation') ? foveationFrom(search) : false}
-      overlay={(locate, watch) => (
+      overlay={(locate, watch, wholeView) => (
         <>
           <LightingOverlay map={map} locate={locate} watch={watch} onReveal={firstReveal.onReveal} onBusy={setLightingBusy} />
-          {hint.clusterId && <ClusterHintBubble key={hint.clusterId} clusterId={hint.clusterId} others={hint.others} changed={hint.changed} locate={locate} watch={watch} onDismiss={hint.dismiss} />}
+          {/* The clusters' hint and a newcomer's landing speak of the gold ring, which is the whole view's only (#787):
+              zoomed in they step aside -- not waved away, nor remembered -- and come back with the whole view. */}
+          {hint.clusterId && wholeView && <ClusterHintBubble key={hint.clusterId} clusterId={hint.clusterId} others={hint.others} changed={hint.changed} locate={locate} watch={watch} onDismiss={hint.dismiss} />}
           {language.open && <LanguageFirst chosen={language.chosen} saving={language.saving} onPick={language.pick} onConfirm={language.confirm} />}
           {aboutYouUp && (
             <AboutYou
@@ -229,7 +231,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
             />
           )}
           {first.asking && <FirstSubjectQuestion subjects={first.asking} onChoose={first.choose} />}
-          {first.cluster && !findStar.path && (
+          {first.cluster && !findStar.path && wholeView && (
             <ClusterLandingBubble key={first.cluster.clusterId} clusterId={first.cluster.clusterId} star={first.cluster.star} others={landingOthers} locate={locate} watch={watch} onDismiss={dismissLanding} />
           )}
           {first.star && !findStar.path && (

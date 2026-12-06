@@ -316,6 +316,51 @@ describe("E. a newcomer's first landing, and the preview's held ring", () => {
   })
 })
 
+describe('G. no gold ring round a cluster once zoomed in, of any kind', () => {
+  it("fades the first landing's ring (#769) out as the zoom leaves the whole view, and brings it back", () => {
+    const { clock, renderer, container } = show({ markCluster: clusterIds[0]! })
+    expect(renderer.last().markCluster).toBe(0)
+    zoomIn(container, clock)
+    act(() => clock.advance(1000))
+    expect(renderer.last().markCluster).toBe(-1)
+    zoomOut(container, clock)
+    act(() => clock.advance(1000))
+    expect(renderer.last().markCluster).toBe(0)
+    expect(renderer.last().markAlpha).toBeGreaterThan(0)
+  })
+
+  it('under reduced motion the landing ring goes and comes at once', () => {
+    media({ reduced: true })
+    const { clock, renderer, container } = show({ markCluster: clusterIds[0]! })
+    zoomIn(container, clock)
+    expect(renderer.last().markCluster).toBe(-1)
+    zoomOut(container, clock)
+    expect(renderer.last().markCluster).toBe(0)
+    expect(renderer.last().markAlpha).toBe(1)
+  })
+
+  it("draws the canvas's own hover ring only on the whole view of a sky of clusters", () => {
+    const { clock, renderer, stage, container } = show()
+    const spot = overCluster(stage, renderer, clock)!
+    expect(renderer.last().hoverRing).toBeGreaterThanOrEqual(0)
+    // One step in: past the whole view, stars not pickable yet. A click there still flies in, but no ring says "route".
+    act(() => {
+      fireEvent.click(container.querySelector<HTMLButtonElement>('button[aria-label="Hineinzoomen"]')!)
+      clock.advance(1500)
+    })
+    expect(container.querySelector<HTMLElement>('[data-route-rings]')!.dataset.routeRings).toBe('none')
+    for (const [dx, dy] of [[0, 0], [4, 0], [0, 4], [-4, 0]]) {
+      act(() => {
+        fireEvent.pointerMove(stage, { pointerId: 1, clientX: spot.x + dx, clientY: spot.y + dy, buttons: 0, pointerType: 'mouse' })
+        clock.advance(20)
+      })
+      expect(renderer.last().hoverRing).toBe(-1)
+      expect(stage.style.cursor).not.toBe(ROUTE_CURSOR)
+    }
+    expect(container.querySelectorAll('[data-route-ring][data-shown]')).toHaveLength(0)
+  })
+})
+
 describe('F. the onboarding says the rule once, in four languages', () => {
   const locales = { de, en, fr, it: itLocale }
   const ring = { de: /goldener? Ring/, en: /gold ring/, fr: /anneau doré/, it: /anello dorato/ }

@@ -292,6 +292,31 @@ describe("B. a newcomer's first landing (#769)", () => {
     expect(container.querySelector('[data-first-landing]')).toBeNull()
   })
 
+  it('zoomed in, the landing steps aside with its gold ring and comes back at the whole view, not waved away (#787)', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      x: 0, y: 0, left: 0, top: 0, width: 1280, height: 776, right: 1280, bottom: 776, toJSON: () => ({}),
+    } as DOMRect)
+    const { container } = await openAt('/map/math', newcomerSky())
+    await waitFor(() => expect(landing(container)).not.toBeNull())
+    const zoomIn = screen.getByRole('button', { name: 'Zoom in' })
+    fireEvent.click(zoomIn)
+    fireEvent.click(zoomIn)
+    await waitFor(() => expect(landing(container)).toBeNull(), { timeout: 4000 })
+    // Not "Look around first": the landing is still on, and the clusters' hint still waits behind it.
+    expect(shownBefore('clusterHint', OWNER)).toBe(false)
+    expect(container.querySelector('[data-cluster-hint]')).toBeNull()
+    expect(where()).toBe('/map/math')
+
+    const zoomOut = screen.getByRole('button', { name: 'Zoom out' })
+    // Step by step, as a student presses it (presses in one tick fold into one step).
+    for (let i = 0; i < 12 && !landing(container); i += 1) {
+      fireEvent.click(zoomOut)
+      await act(() => new Promise((resolve) => setTimeout(resolve, 150)))
+    }
+    await waitFor(() => expect(landing(container)).not.toBeNull(), { timeout: 4000 })
+    expect(landing(container)!.textContent).toContain('Start in this cluster')
+  })
+
   it('a tap on that cluster opens its scene on the recommended star, its card open, Murmi there; no tour on that visit', async () => {
     const { container } = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(container)).not.toBeNull())
