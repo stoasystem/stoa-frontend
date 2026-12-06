@@ -19,7 +19,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import i18n from '@/i18n'
 import { PhoneUploadPage } from '@/pages/upload/PhoneUploadPage'
 import { ApiError, apiErrorFromBody, httpClient } from '@/services/api/httpClient'
@@ -262,5 +262,57 @@ describe('the page a QR opens on the phone', () => {
 
     expect(await screen.findByText('This link has no code. Scan the QR code on your computer again.')).toBeInTheDocument()
     expect(picker()).toBeNull()
+  })
+})
+
+/** jsdom has no object URLs; the page draws the chosen photo from one. */
+function objectUrls(url: string) {
+  Object.assign(URL, { createObjectURL: vi.fn(() => url), revokeObjectURL: vi.fn() })
+  onTestFinished(() => {
+    delete (URL as { createObjectURL?: unknown }).createObjectURL
+    delete (URL as { revokeObjectURL?: unknown }).revokeObjectURL
+  })
+}
+
+describe('the page around the upload (#791)', () => {
+  it('has no link to leave by: the code is gone from the address, and Back would not bring it', async () => {
+    openPage()
+
+    await waitFor(() => expect(window.location.hash).toBe(''))
+    expect(document.querySelector('[data-phone-upload-shell]')).not.toBeNull()
+    expect(document.querySelectorAll('a')).toHaveLength(0)
+  })
+
+  it('shows the photo and a spinner while it is sent, and the photo once it is there', async () => {
+    objectUrls('blob:the-photo')
+    let prepared!: () => void
+    prepareMock.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          prepared = () => resolve(new File([new Uint8Array(4096)], 'IMG_0001.jpg', { type: 'image/jpeg' }))
+        }),
+    )
+    openPage()
+
+    await user().upload(picker(), photo())
+
+    expect(await screen.findByText('Sending your photo…')).toBeInTheDocument()
+    expect(document.querySelector('[data-phone-sending]')).not.toBeNull()
+    expect(document.querySelector('img[data-phone-preview]')).toHaveAttribute('src', 'blob:the-photo')
+
+    prepared()
+    await screen.findByText(/Done! Go back to your computer/)
+    expect(document.querySelector('[data-phone-sending]')).toBeNull()
+    expect(document.querySelector('img[data-phone-preview]')).toHaveAttribute('src', 'blob:the-photo')
+  })
+
+  it('shows no photo that was refused before it went', async () => {
+    objectUrls('blob:the-file')
+    openPage()
+
+    await user().upload(picker(), new File(['%PDF'], 'notes.pdf', { type: 'application/pdf' }))
+
+    await screen.findByText('Only photos can be sent from here. Choose a photo.')
+    expect(document.querySelector('img[data-phone-preview]')).toBeNull()
   })
 })
