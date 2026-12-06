@@ -28,9 +28,8 @@ import { RotateCcw } from 'lucide-react'
 import { Button } from '@/components/base'
 import { EmptyState } from '@/components/common/EmptyState'
 import { answerFilled } from '@/components/practice/practiceLessonReducer'
-import { AnswerInput, BankText, bodyOnSky, drawnOnGrid, FeedbackCard, figureChoices, glass, type AnswerValue } from '@/features/chapter/answerControls'
+import { AnswerInput, BankText, bodyOnSky, drawnOnGrid, FeedbackCard, figureChoices, glass, StandardDrawing, type AnswerValue } from '@/features/chapter/answerControls'
 import { ExerciseFigure } from '@/features/chapter/ExerciseFigure'
-import { GridDrawingFigure } from '@/features/chapter/GridDrawingInput'
 import { submitChallengeAnswer } from '@/services/practice/practiceApi'
 import { practiceQueryKeys } from '@/services/practice/practiceQueryKeys'
 import { useDueReviewQuery } from '@/hooks/practice/useReviewQueries'
@@ -235,11 +234,7 @@ function ReviewQuestion({ card, onAnswer }: { card: ReviewCard; onAnswer: () => 
                       drawing the exercise keeps as right (#744). Held back from a
                       wrong answer, as the explanation is. */}
                   {card.grid && result.standardDrawing && (
-                    <div data-review-standard-drawing className="mt-2 flex flex-col gap-1.5">
-                      <p className="m-0 text-[13px] font-semibold">{tStage('stage.grid.standard')}</p>
-                      <GridDrawingFigure grid={card.grid} drawing={result.standardDrawing} label={tStage('stage.grid.standard')} />
-                      <p className={cn('m-0 text-[13px]', bodyOnSky)}>{tStage('stage.grid.standardNote')}</p>
-                    </div>
+                    <StandardDrawing data-review-standard-drawing grid={card.grid} drawing={result.standardDrawing} />
                   )}
                   <p className={cn('m-0 text-[13px]', bodyOnSky)}>{t('review.comesBackLater')}</p>
                 </FeedbackCard>

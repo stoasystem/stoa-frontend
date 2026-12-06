@@ -216,6 +216,7 @@ function open(at: string) {
         <MemoryRouter initialEntries={[at]}>
           <Routes>
             <Route path="/star-quiz/:unitId" element={<StarQuizPage />} />
+            <Route path="/star-quiz" element={<StarQuizPage />} />
             <Route path="/chapter/:unitId" element={<ChapterPage />} />
             <Route path="/map/*" element={<p>the star map</p>} />
           </Routes>
@@ -450,6 +451,65 @@ describe('taking the star quiz', () => {
     expect(await screen.findByText('Correct')).toBeInTheDocument()
     expect(seen.answers.map((sent) => sent.exerciseId)).toEqual(['sq-e1', 'sq-e1'])
     expect(hearts()).toHaveAttribute('data-quiz-hearts', '2')
+  })
+})
+
+describe('which question it is, while a verdict is on screen (#788)', () => {
+  const strip = () => screen.getByText(/^Star quiz · Question \d+ of \d+$/).textContent
+
+  it('keeps the number and Next on the answer just judged, and says Finish only on the last question', async () => {
+    rules.size = 3
+    open('/star-quiz/u-5')
+    expect(await onScreen()).toBe('sq-e1')
+    await answer(right('sq-e1'))
+    expect(strip()).toBe('Star quiz · Question 1 of 3')
+    await user.click(screen.getByRole('button', { name: 'Next question' }))
+
+    // The second of three, judged: still the second, and on to the third, not Finish.
+    expect(await onScreen()).toBe('sq-e2')
+    expect(strip()).toBe('Star quiz · Question 2 of 3')
+    await answer(right('sq-e2'))
+    expect(strip()).toBe('Star quiz · Question 2 of 3')
+    expect(screen.getByRole('button', { name: 'Next question' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Finish the quiz' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Next question' }))
+
+    expect(await onScreen()).toBe('sq-e3')
+    expect(strip()).toBe('Star quiz · Question 3 of 3')
+    await answer(right('sq-e3'))
+    expect(screen.getByRole('button', { name: 'Finish the quiz' })).toBeInTheDocument()
+  })
+})
+
+describe('a star quiz with nothing to ask (#788)', () => {
+  it('says there is no star quiz without a star, and asks the backend nothing', async () => {
+    open('/star-quiz')
+    expect(await screen.findByText('This knowledge point has no star quiz.')).toBeInTheDocument()
+    expect(screen.queryByText('Putting the star quiz together…')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Back to the star map' })).toBeInTheDocument()
+    expect(seen.starts).toEqual([])
+  })
+
+  it('is never a blank stage when the paper comes back with no question on it', async () => {
+    mswServer.use(
+      http.post(`${API}/practice/knowledge-map/stars/:unitId/quiz`, () =>
+        HttpResponse.json({
+          quizId: 'sq-empty',
+          unitId: 'u-5',
+          status: 'inProgress',
+          total: 6,
+          answered: 0,
+          mistakes: 0,
+          mistakesAllowed: 1,
+          expiresAt: '2099-01-01T00:00:00+00:00',
+          exercise: null,
+          retryAt: null,
+        }),
+      ),
+    )
+    open('/star-quiz/u-5')
+    expect(await screen.findByText('The star quiz could not be started. Check your connection and try again.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Start the star quiz again' })).toBeInTheDocument()
   })
 })
 
