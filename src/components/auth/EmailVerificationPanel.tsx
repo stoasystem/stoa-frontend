@@ -29,6 +29,12 @@ type EmailVerificationPanelProps = {
    * keeps the light card. Only the look differs.
    */
   surface?: 'light' | 'sky'
+  /**
+   * What "Sign in" does once the address is confirmed. Without it, it is a
+   * link to /login; the sign-in form itself passes one, because a link to the
+   * page it is already on did nothing there (#791).
+   */
+  onSignIn?: () => void
 }
 
 // The light card's classes are the ones it always had; the sky's read the sky tokens.
@@ -95,6 +101,7 @@ export function EmailVerificationPanel({
   source,
   initialStatus,
   surface = 'light',
+  onSignIn,
 }: EmailVerificationPanelProps) {
   const look = looks[surface]
   const sky = surface === 'sky'
@@ -235,7 +242,16 @@ export function EmailVerificationPanel({
         </div>
       )}
 
-      {confirmed && (sky ? (
+      {confirmed && onSignIn && (sky ? (
+        <SkyButton variant="onSky" className="mt-5" onClick={onSignIn}>
+          {t('auth:verification.signInCta')}
+        </SkyButton>
+      ) : (
+        <Button type="button" className="premium-button-lift mt-5 rounded-full" onClick={onSignIn}>
+          {t('auth:verification.signInCta')}
+        </Button>
+      ))}
+      {confirmed && !onSignIn && (sky ? (
         <SkyButton asChild variant="onSky" className="mt-5">
           <Link to="/login">{t('auth:verification.signInCta')}</Link>
         </SkyButton>
