@@ -233,15 +233,32 @@
     "startTitle": "Commence dans cet amas",
     "startTitleGrade": "Pour ton année scolaire, commence dans cet amas",
     "startBody": "Ta première étoile, {{name}}, est ici. Touche l’anneau doré pour voir son parcours.",
-    "tourLabel": "Comment lire le parcours",
     "tourStep": "{{step}} sur {{count}}",
-    "tourMainTitle": "Suis le parcours principal",
-    "tourMainBody": "Apprends le long du parcours principal, de gauche à droite : c’est l’ordre que je te conseille.",
-    "tourChapterTitle": "Chapitres",
-    "tourChapterBody": "Touche un chapitre pour voir quelles étoiles il te reste à apprendre.",
-    "tourEntranceTitle": "D’autres amas",
-    "tourEntranceBody": "Elles viennent d’autres amas : tu en auras besoin ici.",
+    "tourAnnounce": "Étape {{step}} sur {{count}} : {{title}}. {{body}}",
+    "tour": {
+      "main": {
+        "title": "Suis le parcours principal",
+        "body": "Balaie ou fais glisser sur le côté. De gauche à droite, c’est l’ordre que je te conseille."
+      },
+      "branch": {
+        "title": "Chemins secondaires",
+        "body": "Les lignes fines mènent à d’autres étoiles de ce domaine."
+      },
+      "chapter": {
+        "title": "Chapitres",
+        "body": "Touche un chapitre pour éclairer les étoiles qu’il te reste à apprendre."
+      },
+      "entrance": {
+        "title": "D’autres amas",
+        "body": "Ces étoiles sont dans d’autres amas. Touche pour les voir et y aller."
+      },
+      "start": {
+        "title": "Par où commencer",
+        "body": "Touche cette étoile, puis « {{action}} » sur sa carte."
+      }
+    },
     "next": "Suivant",
+    "skip": "Passer",
     "replay": "Comment lire cette carte"
   },
   "routeRings": {

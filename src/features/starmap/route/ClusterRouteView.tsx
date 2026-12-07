@@ -129,9 +129,9 @@ export function ClusterRouteView({
   /** Go to a star, in this cluster or another. */
   onGo: (clusterId: string, unitId: string) => void
   onPractise: (unitId: string) => void
-  /** Whose first visit the tour is remembered for (#747). */
+  /** Whose first visit the tour is remembered for (#747, #787). */
   ownerId?: string
-  /** A newcomer's first landing on `focusUnitId`: Murmi says start here, and the tour waits for the next visit. */
+  /** A newcomer's first landing on `focusUnitId`: Murmi says start here first; the tour follows once that bubble goes. */
   landing?: boolean
   /** On that landing: "Find my own star" (#586). */
   onFindOwn?: () => void
@@ -152,7 +152,9 @@ export function ClusterRouteView({
   const headerH = (compact ? 50 : 58) + nameExtra
   const starById = useMemo(() => new Map(map.stars.map((s) => [s.unitId, s])), [map.stars])
   const nextId = cluster.next?.unitId ?? null
-  const [selected, setSelected] = useState<string | null>(focusUnitId)
+  // The first visit's tour (#787) opens on the route itself, no card over it: its last step points at the star to start at.
+  const [tourFirst] = useState(() => !landing && !shownBefore('routeTour', ownerId))
+  const [selected, setSelected] = useState<string | null>(tourFirst ? null : focusUnitId)
   const [pointed, setPointed] = useState<string | null>(null)
   const [focused, setFocused] = useState<string | null>(null)
   // A chapter lit up: under the pointer, with focus, or tapped (a touch screen has no hover).
@@ -163,13 +165,32 @@ export function ClusterRouteView({
   const cardRef = useRef<HTMLDivElement>(null)
   const { ref: scroller, dragging, handlers } = useDragScroll()
   const sectionRef = useRef<HTMLElement>(null)
-  // Murmi on a newcomer's landing; else, on the first visit, the tour (#747).
+  // Murmi on a newcomer's landing first; on the first visit to any cluster's route, the tour (#747, #787) -- after
+  // the landing, never beside it: one Murmi at a time.
   const [landingUp, setLandingUp] = useState(landing && focusUnitId !== null)
-  const [touring, setTouring] = useState(() => !landing && !shownBefore('routeTour', ownerId))
-  useEffect(() => {
-    if (touring) markShown('routeTour', ownerId)
-  }, [touring, ownerId])
-  const steps = useMemo(() => tourSteps(t, route.nodes.some((n) => n.kind === 'entrance')), [t, route.nodes])
+  const [touring, setTouring] = useState(tourFirst)
+  // "Find my own star" on the landing goes to Ask: the tour waits for the next visit.
+  const foundOwn = useRef(false)
+  const startTour = () => {
+    setLandingUp(false)
+    setSelected(null)
+    setTouring(true)
+  }
+  const endLanding = () => {
+    setLandingUp(false)
+    if (!foundOwn.current && !shownBefore('routeTour', ownerId)) startTour()
+  }
+  const steps = useMemo(
+    () =>
+      tourSteps({
+        main: route.mainline.length > 0,
+        branch: route.nodes.some((n) => n.kind === 'star' && !n.main && starById.has(n.unitId)),
+        chapter: chapters.length > 0,
+        entrance: route.nodes.some((n) => n.kind === 'entrance'),
+        start: (focusUnitId ?? nextId) !== null,
+      }),
+    [route, starById, chapters, focusUnitId, nextId],
+  )
   // The landing bubble and the star's card under it (a phone): a small gap between them, never edge to edge.
   const landingRef = useRef<HTMLDivElement>(null)
   const [landingLift, setLandingLift] = useState(0)
@@ -306,7 +327,7 @@ export function ClusterRouteView({
 
   return (
     <section ref={sectionRef} data-surface="sky" data-cluster-route={cluster.clusterId} aria-labelledby="cluster-route-title" className="cluster-page relative flex h-full min-h-0 flex-col pb-4">
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pb-3 pt-5 sm:px-8">
+      <header data-route-control className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pb-3 pt-5 sm:px-8">
         <Button variant="onSkyPlain" size="small" onClick={onBack} data-cluster-back className="-ml-2">
           <ChevronLeft size={18} aria-hidden="true" />
           {t('nav.backToMap')}
@@ -336,10 +357,7 @@ export function ClusterRouteView({
             <button
               type="button"
               data-route-tour-replay
-              onClick={() => {
-                setLandingUp(false)
-                setTouring(true)
-              }}
+              onClick={startTour}
               className="cluster-focus inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-1 py-0.5 text-[12.5px] underline underline-offset-2"
               style={{ color: 'var(--on-sky-text-body)' }}
             >
@@ -632,8 +650,14 @@ export function ClusterRouteView({
                   forGrade={starById.get(focusUnitId)?.recommendation?.reason === 'grade'}
                   cluster={cluster.name}
                   point={{ x: p.x - left, side: below ? 'top' : 'bottom' }}
-                  onFindOwn={onFindOwn}
-                  onDismiss={() => setLandingUp(false)}
+                  onFindOwn={
+                    onFindOwn &&
+                    (() => {
+                      foundOwn.current = true
+                      onFindOwn()
+                    })
+                  }
+                  onDismiss={endLanding}
                 />
               </div>
             )
@@ -690,7 +714,20 @@ export function ClusterRouteView({
           </div>
         </div>
       )}
-      {touring && <RouteTour steps={steps} root={sectionRef} scroller={scroller} onClose={() => setTouring(false)} />}
+      {touring && steps.length > 0 && (
+        <RouteTour
+          steps={steps}
+          root={sectionRef}
+          scroller={scroller}
+          start={focusUnitId ?? nextId}
+          // Remembered once the student has seen it, and again when it ends.
+          onShown={() => markShown('routeTour', ownerId)}
+          onEnd={() => {
+            markShown('routeTour', ownerId)
+            setTouring(false)
+          }}
+        />
+      )}
     </section>
   )
 }

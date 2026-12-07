@@ -226,15 +226,32 @@
     "startTitle": "Fang in diesem Sternhaufen an",
     "startTitleGrade": "Für deine Klassenstufe: Fang in diesem Sternhaufen an",
     "startBody": "Dein erster Stern, {{name}}, ist hier. Tipp auf den goldenen Ring, dann siehst du seine Lernroute.",
-    "tourLabel": "So liest du die Lernroute",
     "tourStep": "{{step}} von {{count}}",
-    "tourMainTitle": "Folge der Hauptroute",
-    "tourMainBody": "Lern entlang der Hauptroute von links nach rechts: Das ist die Reihenfolge, die ich dir empfehle.",
-    "tourChapterTitle": "Kapitel",
-    "tourChapterBody": "Tipp auf ein Kapitel, dann siehst du, welche Sterne darin noch vor dir liegen.",
-    "tourEntranceTitle": "Aus anderen Sternhaufen",
-    "tourEntranceBody": "Die kommen aus anderen Sternhaufen: Das brauchst du hier.",
+    "tourAnnounce": "Schritt {{step}} von {{count}}: {{title}}. {{body}}",
+    "tour": {
+      "main": {
+        "title": "Folge dem Hauptweg",
+        "body": "Wische oder ziehe zur Seite. Von links nach rechts ist die Reihenfolge, die ich dir empfehle."
+      },
+      "branch": {
+        "title": "Seitenwege",
+        "body": "Dünne Linien führen vom Hauptweg zu weiteren Sternen in diesem Bereich."
+      },
+      "chapter": {
+        "title": "Kapitel",
+        "body": "Tipp auf ein Kapitel, dann leuchten seine Sterne auf, die noch vor dir liegen."
+      },
+      "entrance": {
+        "title": "Aus anderen Sternhaufen",
+        "body": "Diese Sterne liegen in anderen Sternhaufen. Tipp darauf, dann kannst du hinspringen."
+      },
+      "start": {
+        "title": "Hier fängst du an",
+        "body": "Tipp auf diesen Stern und dann auf der Karte auf «{{action}}»."
+      }
+    },
     "next": "Weiter",
+    "skip": "Überspringen",
     "replay": "So liest du diese Karte"
   },
   "routeRings": {

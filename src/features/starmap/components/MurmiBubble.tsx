@@ -159,18 +159,21 @@ export function dockedPlace(
   return { x: GUTTER_PX, y, width, side: coversStar ? ('docked-top' as const) : ('docked-bottom' as const) }
 }
 
+/** The map's own controls over the canvas, which a bubble keeps clear of. */
+const CONTROLS = '[data-starmap-overlay]'
+
 /**
  * The map's own controls over the canvas (the switcher, the way back, zoom,
  * help) and Ask's docked row (its composer and the button that calls it back,
  * #645), in the layer's CSS px: the bubble keeps clear of them, or on a
  * phone it lands under the switcher.
  */
-function controlsOver(root: HTMLElement, own: HTMLElement): Rect[] {
+function controlsOver(root: HTMLElement, own: HTMLElement, selector: string = CONTROLS): Rect[] {
   const stage = root.parentElement
   if (!stage) return []
   const origin = root.getBoundingClientRect()
   const rects: Rect[] = []
-  const controls = [...stage.querySelectorAll<HTMLElement>('[data-starmap-overlay]'), ...document.querySelectorAll<HTMLElement>('[data-ask-docked]')]
+  const controls = [...stage.querySelectorAll<HTMLElement>(selector), ...document.querySelectorAll<HTMLElement>('[data-ask-docked]')]
   for (const control of controls) {
     if (control === own || own.contains(control) || control.contains(own)) continue
     const box = control.getBoundingClientRect()
@@ -206,6 +209,8 @@ export type MurmiBubbleProps = {
   note?: string
   /** Said once when Murmi arrives; the title when absent. */
   announce?: string
+  /** A small picture under the line, before the ways on: a gesture to make (#787). */
+  figure?: ReactNode
   /** The ways on, under the line. */
   ways: (ways: MurmiBubbleWays) => ReactNode
   /** Docked across the map, the ways on stack instead of sitting in a row. */
@@ -220,6 +225,14 @@ export type MurmiBubbleProps = {
   locate: (unitId: string) => StarOnScreen | null
   /** Calls `listener` when the map comes to rest; returns the way to stop. */
   watch?: (listener: () => void) => () => void
+  /**
+   * What else in the stage is a control the bubble keeps clear of, or docks
+   * between, as a selector: outside the star map (a cluster's route, #787),
+   * its header and its card. The map's overlays and Ask's docked row always are.
+   */
+  controls?: string
+  /** Murmi has arrived: the bubble is on screen. */
+  onPlaced?: () => void
   onDismiss: () => void
   /**
    * Stepped aside for now (#787: zoomed in past the whole view, where a bubble
@@ -240,6 +253,7 @@ export function MurmiBubble({
   body,
   note,
   announce,
+  figure,
   ways,
   stackDocked = false,
   closeLabel,
@@ -247,6 +261,8 @@ export function MurmiBubble({
   widthClass = 'w-[min(320px,calc(100%-32px))]',
   locate,
   watch,
+  controls,
+  onPlaced,
   onDismiss,
   away = false,
   scheduler = animationFrameScheduler,
@@ -286,7 +302,7 @@ export function MurmiBubble({
       arrived ||= inside && still >= SETTLE_FRAMES
       box.style.visibility = inside && arrived ? 'visible' : 'hidden'
       if (spot && inside && arrived) {
-        const controls = controlsOver(root, box)
+        const overs = controlsOver(root, box, controls ? `${CONTROLS}, ${controls}` : CONTROLS)
         // Other stars on screen, glyph and name; the first named is kept clear before the rest.
         const boxOf = (other: string) => {
           const at = other === unitId ? null : locate(other)
@@ -305,11 +321,11 @@ export function MurmiBubble({
         let at: { x: number; y: number; side: string }
         if (isDocked) {
           // Its height follows its width, so the next frame settles what this one measures.
-          const dock = dockedPlace(spot, size, { width, height }, controls, strict, others)
+          const dock = dockedPlace(spot, size, { width, height }, overs, strict, others)
           box.style.width = `${dock.width}px`
           at = dock
         } else {
-          const beside = placeAvoiding(spot, size, { width, height }, controls, strict, others, side)
+          const beside = placeAvoiding(spot, size, { width, height }, overs, strict, others, side)
           side = beside.side
           at = beside
         }
@@ -337,7 +353,16 @@ export function MurmiBubble({
       window.removeEventListener('resize', follow)
       unwatch?.()
     }
-  }, [unitId, avoidKey, locate, watch, scheduler])
+  }, [unitId, avoidKey, locate, watch, controls, scheduler])
+
+  // Arrived: the caller hears it once.
+  const placedRef = useRef(onPlaced)
+  useEffect(() => {
+    placedRef.current = onPlaced
+  }, [onPlaced])
+  useEffect(() => {
+    if (placed) placedRef.current?.()
+  }, [placed])
 
   // Into a chapter by the jump, from where a star is drawn (#50 point 5), as the star's card does.
   const jumpFrom = (from: string, to: string) => (event: MouseEvent<HTMLAnchorElement>) => {
@@ -460,6 +485,7 @@ export function MurmiBubble({
           </div>
           {body && <p className="m-0 text-[13px] leading-5 text-[color:var(--on-sky-text-body)]">{body}</p>}
           {/* Set apart from the body, a step quieter: the caption ink keeps 4.53:1 on the glass even over white. */}
+          {figure}
           {note && <p data-bubble-note className="m-0 pt-1 text-[12px] leading-4 text-[color:var(--on-sky-text-caption)]">{note}</p>}
           <div
             data-bubble-ways={stackDocked && docked ? 'stacked' : 'row'}

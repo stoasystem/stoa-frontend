@@ -7,21 +7,21 @@
  *     start here, and that the card's "Start practising" begins, and keeps
  *     the landing's "Find my own star" (#586). Beside the card on a wide
  *     screen, above it on a phone.
- *   - `RouteTour`: the first visit to a scene (once per account,
- *     `shownOnce.ts`; not on the newcomer's landing visit, which has Murmi
- *     already) walks through how to read it in up to three steps -- the main
- *     line, a chapter header, an entrance from another cluster when there
- *     is one -- each picked out by a ring. "Next" goes on, "Got it" on the
- *     last step, ✕ and Escape close it. Focus moves to each step's card and,
- *     closed, back to where it was. Not modal: the route behind stays
- *     usable. Under reduced motion nothing slides or fades. The scene's
- *     header replays it ("How to read this map").
+ *   - `RouteTour`: the first time a student enters any cluster's route
+ *     (once per account, `shownOnce.ts`), Murmi walks through how to read
+ *     it (#787): the main line, a side path, a chapter, an entrance from
+ *     another cluster, the star to start at -- a step left out where the
+ *     route has no such element. After a newcomer's landing bubble, not over
+ *     it: one Murmi at a time. The scene's header replays it ("How to read
+ *     this map").
  */
-import { X } from 'lucide-react'
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { Hand, MoveHorizontal, Pointer, X } from 'lucide-react'
+import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
 import { Murmi } from '@/components/brand/Murmi'
+import { MurmiBubble } from '@/features/starmap/components/MurmiBubble'
+import type { StarOnScreen } from '@/features/starmap/engine/starMapEngine'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 
 /** The pointer stays on the bubble's rounded edge. */
@@ -118,190 +118,328 @@ function CloseButton({ label, onClick }: { label: string; onClick: () => void })
   )
 }
 
-/** One step of the tour: what it picks out (a selector inside the scene), and what Murmi says. */
-export type TourStep = { id: 'main' | 'chapter' | 'entrance'; selector: string; title: string; body: string }
+/** The tour's steps, in order (#787): the main line, a side path, a chapter, an entrance from another cluster, where to start. */
+export const TOUR_STEPS = ['main', 'branch', 'chapter', 'entrance', 'start'] as const
+export type TourStepId = (typeof TOUR_STEPS)[number]
 
-/** The tour's steps for a scene: the main line, a chapter header, and an entrance when the route has one. */
-export function tourSteps(t: (key: string) => string, hasEntrance: boolean): TourStep[] {
-  const steps: TourStep[] = [
-    { id: 'main', selector: '[data-main]', title: t('clusterGuide.tourMainTitle'), body: t('clusterGuide.tourMainBody') },
-    { id: 'chapter', selector: '[data-chapter-header]', title: t('clusterGuide.tourChapterTitle'), body: t('clusterGuide.tourChapterBody') },
-  ]
-  if (hasEntrance) steps.push({ id: 'entrance', selector: '[data-route-entrance]', title: t('clusterGuide.tourEntranceTitle'), body: t('clusterGuide.tourEntranceBody') })
-  return steps
+/** What a route has to point at: a step whose element this route has not is left out. */
+export type TourHas = Record<TourStepId, boolean>
+
+/** The tour's steps for a route: every step whose element it has, in order. */
+export function tourSteps(has: TourHas): TourStepId[] {
+  return TOUR_STEPS.filter((id) => has[id])
 }
 
 type Box = { left: number; top: number; width: number; height: number }
 
 /** Room round the picked-out element, CSS px. */
 const RING_PAD = 6
-/** Narrower than this, the step's card docks along the scene's bottom. */
-const DOCK_BELOW_PX = 560
+/** How far inside the route's view a step's element is brought, CSS px. */
+const VIEW_MARGIN = 24
+/** The tallest a step's element counts for, CSS px: Murmi's gap from it follows its height. */
+const SPOT_MAX = 160
 
-/**
- * What a step picks out, in `root`'s px: the elements it selects that are in
- * view in `scroller` (the main line: every main-line star in view), cut to
- * the scroller's visible part; null if none is in view.
- */
-function pickedOut(root: HTMLElement, scroller: HTMLElement | null, selector: string, all: boolean): Box | null {
-  const view = (scroller ?? root).getBoundingClientRect()
-  const origin = root.getBoundingClientRect()
-  const inView = [...root.querySelectorAll<Element>(selector)]
-    .map((el) => el.getBoundingClientRect())
-    .filter((r) => r.width > 0 && r.right > view.left && r.left < view.right)
-  const rects = all ? inView : inView.slice(0, 1)
-  if (rects.length === 0) return null
-  const left = Math.max(view.left, Math.min(...rects.map((r) => r.left))) - RING_PAD
-  const right = Math.min(view.right, Math.max(...rects.map((r) => r.right))) + RING_PAD
-  const top = Math.min(...rects.map((r) => r.top)) - RING_PAD
-  const bottom = Math.max(...rects.map((r) => r.bottom)) + RING_PAD
-  return { left: left - origin.left, top: top - origin.top, width: right - left, height: bottom - top }
+/** The route's view: the scroller's box, else the scene's. */
+function viewOf(root: HTMLElement, scroller: HTMLElement | null): DOMRect {
+  return (scroller ?? root).getBoundingClientRect()
 }
 
+/** The element nearest the middle of the route's view, among `els`. */
+function nearestMiddle(els: readonly HTMLElement[], view: DOMRect): HTMLElement | undefined {
+  const middle = view.left + view.width / 2
+  let best: HTMLElement | undefined
+  let distance = Infinity
+  for (const el of els) {
+    const r = el.getBoundingClientRect()
+    const d = Math.abs(r.left + r.width / 2 - middle)
+    if (d < distance) {
+      best = el
+      distance = d
+    }
+  }
+  return best
+}
+
+/**
+ * The elements a step points at, found when the step begins: the main line
+ * (all its stars), the side star nearest the middle, the chapter holding the
+ * star to start at (else the nearest), the nearest entrance, the star to start at.
+ */
+export function tourTargets(id: TourStepId, root: HTMLElement, scroller: HTMLElement | null, start: string | null): HTMLElement[] {
+  const all = (selector: string) => [...root.querySelectorAll<HTMLElement>(selector)]
+  const view = viewOf(root, scroller)
+  const startStar = start ? all('[data-unit]').find((el) => el.dataset.unit === start) : undefined
+  const one = (el: HTMLElement | undefined) => (el ? [el] : [])
+  switch (id) {
+    case 'main':
+      return all('[data-main]')
+    case 'branch':
+      return one(nearestMiddle(all('[data-unit]:not([data-main])'), view))
+    case 'chapter': {
+      const headers = all('[data-chapter-header]')
+      const chapter = startStar?.dataset.chapter
+      return one(headers.find((el) => chapter !== undefined && el.dataset.chapterHeader === chapter) ?? nearestMiddle(headers, view))
+    }
+    case 'entrance':
+      return one(nearestMiddle(all('[data-route-entrance]'), view))
+    case 'start':
+      return one(startStar ?? all('[data-next]')[0])
+  }
+}
+
+/**
+ * What a step points at, in `root`'s px: those of `els` in the route's view
+ * (the main line: every star of it there), cut to the view; null if none is.
+ */
+export function targetBox(root: HTMLElement, scroller: HTMLElement | null, els: readonly HTMLElement[]): Box | null {
+  const view = viewOf(root, scroller)
+  const origin = root.getBoundingClientRect()
+  const rects = els
+    .filter((el) => el.isConnected)
+    .map((el) => el.getBoundingClientRect())
+    .filter((r) => r.right >= view.left && r.left <= view.right)
+  if (rects.length === 0) return null
+  const left = Math.max(view.left, Math.min(...rects.map((r) => r.left)))
+  const right = Math.min(view.right, Math.max(...rects.map((r) => r.right)))
+  const top = Math.min(...rects.map((r) => r.top))
+  const bottom = Math.max(...rects.map((r) => r.bottom))
+  return { left: left - origin.left, top: top - origin.top, width: Math.max(0, right - left), height: bottom - top }
+}
+
+/** Brings `el` into the route's view, unless it is there already. */
+function bringIntoView(roll: HTMLElement, el: HTMLElement, reducedMotion: boolean) {
+  const r = el.getBoundingClientRect()
+  const v = roll.getBoundingClientRect()
+  if (r.left >= v.left + VIEW_MARGIN && r.right <= v.right - VIEW_MARGIN) return
+  const to = Math.max(0, roll.scrollLeft + (r.left - v.left) - Math.max(VIEW_MARGIN, (v.width - r.width) / 2))
+  if (typeof roll.scrollTo === 'function') roll.scrollTo({ left: to, behavior: reducedMotion ? 'auto' : 'smooth' })
+  else roll.scrollLeft = to
+}
+
+/** The gesture a step shows: a swipe along the main line, a tap on what it points at. */
+const GESTURE: Partial<Record<TourStepId, 'swipe' | 'tap'>> = { main: 'swipe', chapter: 'tap', entrance: 'tap', start: 'tap' }
+
+/** A small hand making the step's gesture; under reduced motion it stands still. */
+function Gesture({ kind, reducedMotion }: { kind: 'swipe' | 'tap'; reducedMotion: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-tour-gesture={kind}
+      data-still={reducedMotion ? '' : undefined}
+      className="route-tour-gesture flex h-7 items-center gap-1 px-3 text-[color:var(--on-sky-text-body)]"
+    >
+      {kind === 'swipe' ? (
+        <>
+          {reducedMotion && <MoveHorizontal size={16} strokeWidth={1.8} />}
+          <Hand size={18} strokeWidth={1.8} className={reducedMotion ? undefined : 'route-tour-swipe'} />
+        </>
+      ) : (
+        <span className="relative inline-flex">
+          {!reducedMotion && <span className="route-tour-tap-ring" />}
+          <Pointer size={18} strokeWidth={1.8} />
+        </span>
+      )}
+    </span>
+  )
+}
+
+/**
+ * The first visit to a cluster's route (#787): Murmi walks through how to
+ * read it, a step at a time, each pointing at a real element on the route
+ * (the main line, a side path, a chapter, an entrance from another cluster,
+ * the star to start at). One bubble, `MurmiBubble`, as on the star map: a
+ * short bold title, one line, step dots, "Next" and "Skip" ("Got it" on the
+ * last). Escape and ✕ skip it. Not modal: the route behind stays usable,
+ * focus stays where it is unless the student pressed "Next", which hands it
+ * on to the next step's. Each step is said once. The element is ringed and
+ * brought into the route's view; the bubble keeps clear of it, of the
+ * scene's header (the way back) and card, and of Ask's docked row; on a
+ * phone it docks across the scene between them.
+ */
 export function RouteTour({
   steps,
   root,
   scroller,
-  onClose,
+  start,
+  onShown,
+  onEnd,
 }: {
-  steps: readonly TourStep[]
+  steps: readonly TourStepId[]
   /** The scene: the tour is laid over it, in its px. */
   root: RefObject<HTMLElement | null>
   /** The route's scroller: a step's element is brought into it, and picked out where it shows. */
   scroller: RefObject<HTMLElement | null>
-  onClose: () => void
+  /** The star to start at: the one asked for, else the one to go on with. */
+  start: string | null
+  /** The first step is on screen. */
+  onShown: () => void
+  /** Finished or skipped. */
+  onEnd: () => void
 }) {
   const { t } = useTranslation('starmap')
   const reducedMotion = usePrefersReducedMotion()
-  const titleId = useId()
   const [index, setIndex] = useState(0)
   const [box, setBox] = useState<Box | null>(null)
-  const [size, setSize] = useState({ width: 0, height: 0 })
-  const cardRef = useRef<HTMLDivElement>(null)
-  const headingRef = useRef<HTMLHeadingElement>(null)
-  // Where focus was when the tour began: it goes back there.
-  const [before] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null))
   const step = steps[Math.min(index, steps.length - 1)]
   const last = index >= steps.length - 1
+  const targets = useRef<HTMLElement[]>([])
+  const primary = useRef<HTMLButtonElement>(null)
+  // "Next" pressed: focus goes on to the next step's own button once it is there.
+  const handOn = useRef(false)
 
-  const close = useCallback(() => {
-    onClose()
-    const back = before && before.isConnected && before !== document.body ? before : root.current?.querySelector<HTMLElement>('#cluster-route-title')
-    back?.focus({ preventScroll: true })
-  }, [before, onClose, root])
-
-  // Each step: its element brought into the route's view, then picked out; followed as the route scrolls or the screen turns.
-  useLayoutEffect(() => {
-    const el = root.current?.querySelector<HTMLElement>(step.selector)
+  // Each step: its element found, brought into the route's view, and ringed; followed as the route scrolls or the screen turns.
+  // After the scene's own refs are set: the tour mounts with the scene, on a first visit.
+  useEffect(() => {
+    const host = root.current
     const roll = scroller.current
-    if (el && roll) {
-      const r = el.getBoundingClientRect()
-      const v = roll.getBoundingClientRect()
-      if (r.left < v.left + 24 || r.right > v.right - 24) {
-        const to = roll.scrollLeft + (r.left - v.left) - Math.max(24, (v.width - r.width) / 4)
-        if (typeof roll.scrollTo === 'function') roll.scrollTo({ left: Math.max(0, to), behavior: reducedMotion ? 'auto' : 'smooth' })
-        else roll.scrollLeft = Math.max(0, to)
-      }
-    }
+    if (!host) return
+    const els = tourTargets(step, host, roll, start)
+    targets.current = els
+    // The main line is in view wherever the route opens; any other step's element is brought there.
+    const bring = step === 'main' ? (targetBox(host, roll, els) ? undefined : els[0]) : els[0]
+    if (roll && bring) bringIntoView(roll, bring, reducedMotion)
     let frame = 0
     const measure = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
-        const host = root.current
-        if (!host) return
-        setBox(pickedOut(host, scroller.current, step.selector, step.id === 'main'))
-        setSize({ width: host.clientWidth, height: host.clientHeight })
+        if (root.current) setBox(targetBox(root.current, scroller.current, targets.current))
       })
     }
     measure()
-    const rolled = scroller.current
-    rolled?.addEventListener('scroll', measure, { passive: true })
+    roll?.addEventListener('scroll', measure, { passive: true })
     window.addEventListener('resize', measure)
     return () => {
       cancelAnimationFrame(frame)
-      rolled?.removeEventListener('scroll', measure)
+      roll?.removeEventListener('scroll', measure)
       window.removeEventListener('resize', measure)
     }
-  }, [step, root, scroller, reducedMotion])
+  }, [step, root, scroller, start, reducedMotion])
 
-  // Focus follows the steps, so a screen reader reads each one.
-  useEffect(() => {
-    headingRef.current?.focus({ preventScroll: true })
-  }, [index])
-
-  // Escape closes the tour, and only the tour: a card open behind it stays.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return
-      event.preventDefault()
-      event.stopImmediatePropagation()
-      close()
+  // Where Murmi stands: by the step's element, as by a star on the map, never over it. A new step is a new bubble.
+  const locate = useCallback((): StarOnScreen | null => {
+    const host = root.current
+    if (!host) return null
+    const at = targetBox(host, scroller.current, targets.current)
+    if (!at) return null
+    return {
+      x: at.left + at.width / 2,
+      y: at.top + at.height / 2,
+      size: Math.min(at.height, SPOT_MAX),
+      name: { x0: at.left - RING_PAD, y0: at.top - RING_PAD, x1: at.left + at.width + RING_PAD, y1: at.top + at.height + RING_PAD },
     }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [close])
+  }, [root, scroller])
+  const watch = useCallback(
+    (listener: () => void) => {
+      const roll = scroller.current
+      roll?.addEventListener('scroll', listener, { passive: true })
+      return () => roll?.removeEventListener('scroll', listener)
+    },
+    [scroller],
+  )
 
-  const docked = size.width > 0 && size.width < DOCK_BELOW_PX
-  const cardWidth = Math.min(340, Math.max(0, size.width - 32))
-  const place = (() => {
-    if (docked || !box) return null
-    const below = box.top + box.height + 12
-    const top = below + 200 < size.height ? below : Math.max(12, box.top - 12 - 200)
-    const left = Math.min(Math.max(16, box.left), Math.max(16, size.width - cardWidth - 16))
-    return { left, top }
-  })()
+  const shownOnce = useRef(false)
+  const placed = useCallback(() => {
+    if (!shownOnce.current) {
+      shownOnce.current = true
+      onShown()
+    }
+    if (handOn.current) {
+      handOn.current = false
+      primary.current?.focus({ preventScroll: true })
+    }
+  }, [onShown])
+
+  const end = useCallback(() => {
+    // Focus was in the bubble, or nowhere: to the star to start at after the last step, else the scene's title.
+    const host = root.current
+    const active = document.activeElement
+    const bubble = host?.querySelector('[data-route-tour]')
+    if (!active || active === document.body || (bubble && bubble.contains(active))) {
+      const star = start ? [...(host?.querySelectorAll<HTMLElement>('[data-unit]') ?? [])].find((el) => el.dataset.unit === start) : undefined
+      ;(step === 'start' && star ? star : host?.querySelector<HTMLElement>('#cluster-route-title'))?.focus({ preventScroll: true })
+    }
+    onEnd()
+  }, [root, start, step, onEnd])
+
+  const title = t(`clusterGuide.tour.${step}.title`)
+  const body = t(`clusterGuide.tour.${step}.body`, { action: t('clusters.practise') })
+  const gesture = GESTURE[step]
 
   return (
-    <div data-route-tour={step.id} className="pointer-events-none absolute inset-0 z-30">
+    <>
       {box && (
         <div
           aria-hidden="true"
-          data-tour-ring
-          className="absolute rounded-[14px] border-2 border-solid"
+          data-tour-ring={step}
+          className="pointer-events-none absolute rounded-[14px] border-2 border-solid"
           style={{
-            left: box.left,
-            top: box.top,
-            width: box.width,
-            height: box.height,
+            left: box.left - RING_PAD,
+            top: box.top - RING_PAD,
+            width: box.width + 2 * RING_PAD,
+            height: box.height + 2 * RING_PAD,
             borderColor: 'var(--starmap-recommended, rgba(242, 197, 114, 0.95))',
             boxShadow: '0 0 0 4px rgba(242, 197, 114, 0.18)',
             transition: reducedMotion ? 'none' : 'left 200ms ease, top 200ms ease, width 200ms ease, height 200ms ease',
           }}
         />
       )}
-      <div
-        ref={cardRef}
-        role="dialog"
-        aria-modal="false"
-        aria-label={t('clusterGuide.tourLabel')}
-        aria-describedby={titleId}
-        data-tour-card
-        className={docked || !place ? 'pointer-events-auto absolute inset-x-3 bottom-3 space-y-2 rounded-[var(--corner-card)] border border-solid border-[color:var(--sky-glass-border)] px-4 py-3 text-on-sky' : 'pointer-events-auto absolute space-y-2 rounded-[var(--corner-card)] border border-solid border-[color:var(--sky-glass-border)] px-4 py-3 text-on-sky'}
-        style={{ ...GLASS, ...(place ? { left: place.left, top: place.top, width: cardWidth } : {}) }}
-      >
-        <div className="flex items-center gap-2">
-          <Murmi mood="pointing" size={32} facing="right" />
-          <h2 ref={headingRef} id={titleId} tabIndex={-1} className="m-0 min-w-0 flex-1 text-[15px] font-semibold text-[color:var(--on-sky-text)] outline-none">
-            {step.title}
-          </h2>
-          <CloseButton label={t('clusterGuide.close')} onClick={close} />
-        </div>
-        <p className="m-0 text-[13px] leading-5 text-[color:var(--on-sky-text-body)]">{step.body}</p>
-        <div className="flex items-center gap-2 pt-0.5">
-          <span className="mr-auto text-[12px] text-[color:var(--on-sky-text-caption)]">
-            {t('clusterGuide.tourStep', { step: index + 1, count: steps.length })}
-          </span>
-          {last ? (
-            <Button variant="onSky" size="small" onClick={close} data-tour-done>
-              {t('clusterGuide.gotIt')}
-            </Button>
-          ) : (
-            <Button variant="onSky" size="small" onClick={() => setIndex((i) => i + 1)} data-tour-next>
-              {t('clusterGuide.next')}
-            </Button>
-          )}
-        </div>
-      </div>
-    </div>
+      <MurmiBubble
+        key={step}
+        unitId={step}
+        marker="data-route-tour"
+        title={title}
+        body={body}
+        announce={t('clusterGuide.tourAnnounce', { step: index + 1, count: steps.length, title, body })}
+        figure={gesture ? <Gesture kind={gesture} reducedMotion={reducedMotion} /> : undefined}
+        closeLabel={t('clusterGuide.close')}
+        locate={locate}
+        watch={watch}
+        controls="[data-route-control], [data-route-card]"
+        onPlaced={placed}
+        onDismiss={end}
+        ways={({ leave }) => (
+          <>
+            <span
+              role="img"
+              data-tour-dots
+              aria-label={t('clusterGuide.tourStep', { step: index + 1, count: steps.length })}
+              className="mr-auto flex items-center gap-1.5"
+            >
+              {steps.map((id, i) => (
+                <span
+                  key={id}
+                  data-current={i === index ? '' : undefined}
+                  className="block size-1.5 rounded-full"
+                  style={{ background: i === index ? 'var(--on-sky-text)' : 'var(--on-sky-text-caption)', opacity: i === index ? 1 : 0.5 }}
+                />
+              ))}
+            </span>
+            {!last && (
+              <Button variant="onSkyPlain" size="small" onClick={leave} data-tour-skip>
+                {t('clusterGuide.skip')}
+              </Button>
+            )}
+            {last ? (
+              <Button ref={primary} variant="onSky" size="small" onClick={leave} data-tour-done>
+                {t('clusterGuide.gotIt')}
+              </Button>
+            ) : (
+              <Button
+                ref={primary}
+                variant="onSky"
+                size="small"
+                data-tour-next
+                onClick={() => {
+                  handOn.current = true
+                  setIndex((i) => Math.min(i + 1, steps.length - 1))
+                }}
+              >
+                {t('clusterGuide.next')}
+              </Button>
+            )}
+          </>
+        )}
+      />
+    </>
   )
 }

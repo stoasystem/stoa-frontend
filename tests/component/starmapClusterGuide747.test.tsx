@@ -12,8 +12,9 @@
  *      chosen subject, Murmi beside the recommended star's cluster in place
  *      of the hint; a tap on it opens its scene on that star, Murmi there;
  *      back is the whole view, with neither the landing nor the hint again;
- *   C. the scene's tour on a first visit: main line, chapter, entrance;
- *      Escape, "Got it", replay; not on the newcomer's landing visit;
+ *   C. the scene's tour on a first visit (#787 has it whole): main line to
+ *      where to start; Escape, "Got it", replay; not beside the newcomer's
+ *      landing bubble;
  *   and storage that throws breaks none of it.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -336,7 +337,7 @@ describe("B. a newcomer's first landing (#769)", () => {
     expect(landing(container)!.textContent).toContain('Start in this cluster')
   })
 
-  it('a tap on that cluster opens its scene on the recommended star, its card open, Murmi there; no tour on that visit', async () => {
+  it('a tap on that cluster opens its scene on the recommended star, its card open, Murmi there; no tour beside it', async () => {
     const { container } = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(container)).not.toBeNull())
     fireEvent.click(container.querySelector('[data-nebula-link="geometry"]')!)
@@ -451,43 +452,47 @@ describe("B. a newcomer's first landing (#769)", () => {
 
 describe("C. the scene's tour", () => {
   beforeEach(() => markShown('clusterHint', OWNER))
+  const tour = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-route-tour]')
+  /** Murmi has arrived (jsdom lays nothing out: every box is at 0,0, and the bubble arrives there). */
+  const arrived = (container: HTMLElement) => container.querySelector('[data-route-tour] [data-shown]')
 
-  it('walks the main line, a chapter and an entrance on a first visit; "Got it" ends it, for good', async () => {
+  it('walks from the main line to where to start on a first visit; "Got it" ends it, for good', async () => {
     const user = userEvent.setup()
     const { container, unmount } = await openAt('/map/math/cluster/algebra')
-    const tour = () => container.querySelector<HTMLElement>('[data-route-tour]')
-    await waitFor(() => expect(tour()?.dataset.routeTour).toBe('main'))
-    expect(screen.getByText('Follow the main route')).toHaveFocus()
-    expect(screen.getByText('1 of 3')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Next' }))
-    expect(tour()?.dataset.routeTour).toBe('chapter')
-    expect(screen.getByText('Chapters')).toHaveFocus()
-    await user.click(screen.getByRole('button', { name: 'Next' }))
-    expect(tour()?.dataset.routeTour).toBe('entrance')
+    await waitFor(() => expect(arrived(container)).not.toBeNull())
+    expect(tour(container)?.dataset.routeTour).toBe('main')
+    expect(screen.getByRole('heading', { level: 2, name: 'Follow the main route' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: '1 of 5' })).toBeInTheDocument()
+    for (const id of ['branch', 'chapter', 'entrance', 'start']) {
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      await waitFor(() => expect(tour(container)?.dataset.routeTour).toBe(id))
+      await waitFor(() => expect(arrived(container)).not.toBeNull())
+    }
     await user.click(screen.getByRole('button', { name: 'Got it' }))
-    expect(tour()).toBeNull()
+    await waitFor(() => expect(tour(container)).toBeNull())
     expect(shownBefore('routeTour', OWNER)).toBe(true)
     unmount()
     const again = await openAt('/map/math/cluster/data')
+    await act(async () => {})
     expect(again.container.querySelector('[data-route-tour]')).toBeNull()
   })
 
-  it('closes on Escape, focus back where it was, and the header replays it from the start', async () => {
+  it('closes on Escape, focus back on the title, and the header replays it from the start', async () => {
     const user = userEvent.setup()
     const { container } = await openAt('/map/math/cluster/algebra')
-    await waitFor(() => expect(container.querySelector('[data-route-tour]')).not.toBeNull())
+    await waitFor(() => expect(arrived(container)).not.toBeNull())
     await user.keyboard('{Escape}')
-    expect(container.querySelector('[data-route-tour]')).toBeNull()
+    await waitFor(() => expect(tour(container)).toBeNull())
     expect(screen.getByRole('heading', { level: 1, name: 'Equations and algebra' })).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'How to read this map' }))
-    expect(container.querySelector<HTMLElement>('[data-route-tour]')?.dataset.routeTour).toBe('main')
+    expect(tour(container)?.dataset.routeTour).toBe('main')
   })
 
-  it('leaves out the entrance step on a route with none', async () => {
+  it('counts the entrance step only on a route with one', async () => {
     const { container } = await openAt('/map/math/cluster/numbers')
-    await waitFor(() => expect(container.querySelector('[data-route-tour]')).not.toBeNull())
+    await waitFor(() => expect(arrived(container)).not.toBeNull())
     const hasEntrance = container.querySelector('[data-route-entrance]') !== null
-    expect(screen.getByText(hasEntrance ? '1 of 3' : '1 of 2')).toBeInTheDocument()
+    expect(container.querySelectorAll('[data-tour-dots] > span')).toHaveLength(hasEntrance ? 5 : 4)
   })
 
   it('works with storage that throws: shown, and closed', async () => {
@@ -499,8 +504,8 @@ describe("C. the scene's tour", () => {
     })
     const user = userEvent.setup()
     const { container } = await openAt('/map/math/cluster/algebra')
-    await waitFor(() => expect(container.querySelector('[data-route-tour]')).not.toBeNull())
+    await waitFor(() => expect(arrived(container)).not.toBeNull())
     await user.keyboard('{Escape}')
-    expect(container.querySelector('[data-route-tour]')).toBeNull()
+    await waitFor(() => expect(tour(container)).toBeNull())
   })
 })
