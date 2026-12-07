@@ -45,6 +45,8 @@ const GUTTER_PX = 16
 const TAP_SLOP_PX = 5
 /** Murmi's middle from the bubble's left edge, CSS px: the card's padding (`px-4`) and half its 32px. */
 const MURMI_MIDDLE_PX = 32
+/** How far a bubble beside its spot stands off it, CSS px. */
+const BESIDE_PX = 30
 
 /**
  * Which way Murmi points from the bubble at `bubbleX` (its left edge) to the
@@ -93,7 +95,8 @@ export function placeAvoiding(
   rest: readonly Rect[] = [],
   was?: LabelSide,
 ) {
-  const gap = spot.size / 2 + 30
+  // Off a round glyph by its size; off a box (a route's card, #787) by its own edges, each way.
+  const gap = spot.reach ? { x: spot.reach.x + BESIDE_PX, y: spot.reach.y + BESIDE_PX } : spot.size / 2 + BESIDE_PX
   const own = ownBoxes(spot)
   const edges = [...(spot.keepClear ?? []), ...controls]
   const place = (keep: readonly Rect[]) => placeBesideStar(spot, size, gap, layer, keep, was)
@@ -247,6 +250,11 @@ export type MurmiBubbleProps = {
    * and comes in again, the moment this turns false.
    */
   away?: boolean
+  /**
+   * The layer's stacking, a Tailwind z-index: over a scene whose own panels are
+   * raised (a route's card, #787), so a bubble beside them is never under them.
+   */
+  layerClass?: string
   /** For tests: the frame clock. */
   scheduler?: FrameScheduler
 }
@@ -272,6 +280,7 @@ export function MurmiBubble({
   onPlaced,
   onDismiss,
   away = false,
+  layerClass,
   scheduler = animationFrameScheduler,
 }: MurmiBubbleProps) {
   const navigate = useNavigate()
@@ -452,7 +461,7 @@ export function MurmiBubble({
       data-away={away || undefined}
       aria-hidden={away || undefined}
       inert={away}
-      className={cn('pointer-events-none absolute inset-0', reducedMotion ? 'transition-none' : 'transition-opacity duration-200 ease-[var(--ease-out)]', away && 'opacity-0')}
+      className={cn('pointer-events-none absolute inset-0', layerClass, reducedMotion ? 'transition-none' : 'transition-opacity duration-200 ease-[var(--ease-out)]', away && 'opacity-0')}
     >
       {/* Said once when Murmi arrives; the bubble itself is not a live region. */}
       <p role="status" className="sr-only">

@@ -122,6 +122,12 @@ export type StarOnScreen = {
   keepClear?: readonly { x0: number; y0: number; x1: number; y1: number }[]
   /** A cluster's own name as drawn in the same frame, CSS px (#769): a bubble beside it never covers it. */
   name?: { x0: number; y0: number; x1: number; y1: number }
+  /**
+   * How far the spot reaches from its middle, sideways and up and down, CSS px,
+   * when it is a box rather than a round glyph (#787: a route's card, wider and
+   * taller than `size`): a bubble beside it stands off its edges, not off `size`.
+   */
+  reach?: { x: number; y: number }
 }
 
 /**

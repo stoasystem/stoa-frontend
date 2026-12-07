@@ -128,10 +128,24 @@ type Box = { left: number; top: number; width: number; height: number }
 const RING_PAD = 6
 /** How far inside the route's view a step's element is brought, CSS px. */
 const VIEW_MARGIN = 24
-/** The tallest a step's element counts for, CSS px: Murmi's gap from it follows its height. */
+/** The tallest a step's element counts for as a glyph, CSS px (docked on a phone); beside it, Murmi stands off its whole box. */
 const SPOT_MAX = 160
 /** How far the student moves the route sideways before the main line's step counts as done, CSS px. */
 export const SCROLL_DONE_PX = 40
+
+/** What a step's bubble and ring follow the size of: its elements, and the star's card, which it keeps clear of. */
+function sized(host: HTMLElement, els: readonly HTMLElement[]): HTMLElement[] {
+  const card = host.querySelector<HTMLElement>('[data-route-card]')
+  return card && !els.includes(card) ? [...els, card] : [...els]
+}
+
+/** Calls `listener` whenever one of `els` changes size; returns the way to stop. */
+function observeSizes(els: readonly HTMLElement[], listener: () => void): () => void {
+  if (typeof ResizeObserver === 'undefined' || els.length === 0) return () => {}
+  const observer = new ResizeObserver(() => listener())
+  for (const el of els) observer.observe(el)
+  return () => observer.disconnect()
+}
 
 /** The route's view: the scroller's box, else the scene's. */
 function viewOf(root: HTMLElement, scroller: HTMLElement | null): DOMRect {
@@ -340,7 +354,9 @@ export function RouteGuideStep({
     measure()
     roll?.addEventListener('scroll', measure, { passive: true })
     window.addEventListener('resize', measure)
+    const unobserve = observeSizes(sized(host, els), measure)
     return () => {
+      unobserve()
       cancelAnimationFrame(frame)
       roll?.removeEventListener('scroll', measure)
       window.removeEventListener('resize', measure)
@@ -374,20 +390,40 @@ export function RouteGuideStep({
     if (!host) return null
     const at = targetBox(host, scroller.current, targets.current)
     if (!at) return null
+    const x = at.left + at.width / 2
+    const y = at.top + at.height / 2
+    // Murmi stands off the ring's edges, each way: a card is wider and taller than SPOT_MAX. Off something in
+    // the card (its "Practise"), he stands off the whole card, which he never covers and which would cover him.
+    const card = host.querySelector<HTMLElement>('[data-route-card]')
+    const holder = card && targets.current.some((el) => card !== el && card.contains(el)) ? card.getBoundingClientRect() : null
+    const origin = host.getBoundingClientRect()
+    const reach = holder
+      ? {
+          x: Math.max(x - (holder.left - origin.left), holder.right - origin.left - x),
+          y: Math.max(y - (holder.top - origin.top), holder.bottom - origin.top - y),
+        }
+      : { x: at.width / 2, y: at.height / 2 }
     return {
-      x: at.left + at.width / 2,
-      y: at.top + at.height / 2,
+      x,
+      y,
       size: Math.min(at.height, SPOT_MAX),
+      reach: { x: reach.x + RING_PAD, y: reach.y + RING_PAD },
       name: { x0: at.left - RING_PAD, y0: at.top - RING_PAD, x1: at.left + at.width + RING_PAD, y1: at.top + at.height + RING_PAD },
     }
   }, [root, scroller])
+  // Followed as the route scrolls, and as the step's element or the card changes size (the card grows as it fills in).
   const watch = useCallback(
     (listener: () => void) => {
       const roll = scroller.current
       roll?.addEventListener('scroll', listener, { passive: true })
-      return () => roll?.removeEventListener('scroll', listener)
+      const host = root.current
+      const unobserve = host ? observeSizes(sized(host, routeTargets(stepId, host, scroller.current, start)), listener) : undefined
+      return () => {
+        roll?.removeEventListener('scroll', listener)
+        unobserve?.()
+      }
     },
-    [scroller],
+    [root, scroller, stepId, start],
   )
 
   const skip = useCallback(() => {
@@ -434,6 +470,8 @@ export function RouteGuideStep({
         locate={locate}
         watch={watch}
         controls="[data-route-control], [data-route-card]"
+        // Over the card (z-20), as the ring is: beside it, never under it.
+        layerClass="z-30"
         onPlaced={placed}
         onDismiss={skip}
         ways={({ leave }) => <GuideWays index={index} count={count} canBack={canBack} primary={primary} onBack={onBack} onNext={onNext} onSkip={leave} />}
