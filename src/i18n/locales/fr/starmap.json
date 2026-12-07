@@ -233,71 +233,121 @@
     "startTitle": "Commence dans cet amas",
     "startTitleGrade": "Pour ton année scolaire, commence dans cet amas",
     "startBody": "Ta première étoile, {{name}}, est ici. Touche l’anneau doré pour voir son parcours.",
-    "tourStep": "{{step}} sur {{count}}",
-    "tourAnnounce": "Étape {{step}} sur {{count}} : {{title}}. {{body}}",
-    "tour": {
-      "main": {
-        "title": "Suis le parcours principal",
-        "body": "Balaie ou fais glisser sur le côté. De gauche à droite, c’est l’ordre que je te conseille."
-      },
-      "branch": {
-        "title": "Chemins secondaires",
-        "body": "Les lignes fines mènent à d’autres étoiles de ce domaine."
-      },
-      "chapter": {
-        "title": "Chapitres",
-        "body": "Touche un chapitre pour éclairer les étoiles qu’il te reste à apprendre."
-      },
-      "entrance": {
-        "title": "D’autres amas",
-        "body": "Ces étoiles sont dans d’autres amas. Touche pour les voir et y aller."
-      },
-      "start": {
-        "title": "Par où commencer",
-        "body": "Touche cette étoile, puis « {{action}} » sur sa carte."
-      }
-    },
-    "next": "Suivant",
-    "skip": "Passer",
     "replay": "Comment lire cette carte"
   },
   "routeRings": {
     "open": "Ouvrir le parcours",
     "label": "Parcours"
   },
-  "mapTour": {
+  "guide": {
+    "next": "Suivant",
+    "back": "Retour",
     "skip": "Passer",
-    "bubble": {
-      "cluster": {
-        "title": "Anneau doré = parcours",
-        "body": "Clique sur un amas pour ouvrir son parcours.",
-        "bodyTouch": "Touche un amas pour ouvrir son parcours."
-      },
-      "zoom": {
-        "title": "Zoome",
-        "body": "Fais défiler vers le haut ou appuie sur +.",
-        "bodyTouch": "Écarte deux doigts."
-      },
-      "explore": {
-        "title": "Exploration libre",
-        "body": "Clique sur l’étoile de ton choix.",
-        "bodyTouch": "Touche l’étoile de ton choix."
-      },
-      "overview": {
-        "title": "Retour à toute la carte",
-        "body": "Fais défiler vers le bas ou appuie sur −.",
-        "bodyTouch": "Rapproche deux doigts."
-      }
+    "step": "{{step}} sur {{count}}",
+    "announce": "Étape {{step}} sur {{count}} : {{title}}. {{body}}",
+    "ask": {
+      "title": "On continue avec la partie suivante ?",
+      "body": "Ensuite : {{stage}}.",
+      "yes": "Oui",
+      "no": "Pas maintenant"
     },
-    "say": {
-      "cluster": "Un anneau doré autour d’un amas veut dire : clique dessus pour ouvrir son parcours.",
-      "clusterTouch": "Un anneau doré autour d’un amas veut dire : touche-le pour ouvrir son parcours.",
-      "zoom": "Maintenant, zoome : fais défiler vers le haut sur la carte, ou utilise le bouton Zoomer.",
-      "zoomTouch": "Maintenant, zoome : écarte deux doigts sur la carte, ou utilise le bouton Zoomer.",
-      "explore": "Tu explores librement : tu peux choisir n’importe quelle étoile.",
-      "exploreTouch": "Tu explores librement : tu peux choisir n’importe quelle étoile.",
-      "overview": "Maintenant, dézoome jusqu’à la vue d’ensemble : fais défiler vers le bas, ou utilise le bouton Dézoomer.",
-      "overviewTouch": "Maintenant, dézoome jusqu’à la vue d’ensemble : rapproche deux doigts, ou utilise le bouton Dézoomer."
+    "later": {
+      "title": "Quand tu veux",
+      "body": "Tu peux continuer à tout moment depuis l’étoile en bas à gauche.",
+      "moreTitle": "C’est tout pour l’instant",
+      "more": "D’autres parties arrivent bientôt. Tu les trouveras dans l’étoile en bas à gauche.",
+      "ok": "OK"
+    },
+    "menu": {
+      "title": "La visite de Murmi",
+      "continue": "Reprendre là où j’en étais",
+      "start": "Commencer",
+      "replay": "Revoir",
+      "coming": "Bientôt",
+      "done": "terminé"
+    },
+    "stages": {
+      "map": "Carte du ciel et parcours",
+      "practise": "S’exercer dans un parcours",
+      "ask": "Poser une question",
+      "classroom": "Enseignant et salle de classe",
+      "advanced": "Tableau blanc et révisions"
+    },
+    "steps": {
+      "map": {
+        "ring": {
+          "title": "Anneau doré = parcours",
+          "body": "Clique sur l’amas entouré pour ouvrir son parcours.",
+          "bodyTouch": "Touche l’amas entouré pour ouvrir son parcours."
+        },
+        "zoom": {
+          "title": "Zoome",
+          "body": "Fais défiler vers le haut ou appuie sur +.",
+          "bodyTouch": "Écarte deux doigts."
+        },
+        "explore": {
+          "title": "Exploration libre",
+          "body": "Clique sur l’étoile de ton choix.",
+          "bodyTouch": "Touche l’étoile de ton choix."
+        },
+        "overview": {
+          "title": "Retour à toute la carte",
+          "body": "Fais défiler vers le bas ou appuie sur −.",
+          "bodyTouch": "Rapproche deux doigts."
+        },
+        "enter": {
+          "title": "Ouvre le parcours",
+          "body": "Clique sur l’anneau doré.",
+          "bodyTouch": "Touche l’anneau doré."
+        },
+        "main": {
+          "title": "Suis le parcours principal",
+          "body": "Balaie ou fais glisser sur le côté. De gauche à droite, c’est l’ordre que je te conseille."
+        },
+        "branch": {
+          "title": "Chemins secondaires",
+          "body": "De fines lignes mènent à d’autres étoiles. Touche une étoile secondaire pour l’ouvrir."
+        },
+        "chapter": {
+          "title": "Chapitres",
+          "body": "Touche un chapitre pour éclairer les étoiles qu’il te reste à apprendre."
+        },
+        "entrance": {
+          "title": "D’autres amas",
+          "body": "Ces étoiles sont dans d’autres amas. Touche pour les voir et y aller."
+        },
+        "leave": {
+          "title": "Retour à la carte du ciel",
+          "body": "Ce bouton te ramène à tous tes amas."
+        }
+      },
+      "practise": {
+        "open": {
+          "title": "Ouvre un parcours",
+          "body": "Clique sur l’anneau doré.",
+          "bodyTouch": "Touche l’anneau doré."
+        },
+        "star": {
+          "title": "Choisis une étoile",
+          "body": "Touche cette étoile pour voir sa carte."
+        },
+        "card": {
+          "title": "La carte de l’étoile",
+          "body": "Elle montre son chapitre et ce qu’il te faut avant."
+        },
+        "practise": {
+          "title": "S’exercer",
+          "body": "Touche « {{action}} » quand tu veux commencer."
+        },
+        "progress": {
+          "title": "Ta progression",
+          "body": "Les étoiles allumées sont celles que tu connais. Ici, tu vois combien sont allumées."
+        },
+        "leave": {
+          "title": "Retour à la carte du ciel",
+          "body": "Ce bouton te ramène à tous tes amas."
+        }
+      }
     }
   }
 }

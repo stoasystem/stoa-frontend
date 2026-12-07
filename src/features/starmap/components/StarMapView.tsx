@@ -145,6 +145,8 @@ export type StarMapViewProps = {
    * and whether the map is at its whole view (#787: what stands by a cluster's gold ring goes with it as the zoom leaves).
    */
   overlay?: (locate: (unitId: string) => StarOnScreen | null, watch: (listener: () => void) => () => void, wholeView: boolean) => ReactNode
+  /** Murmi's guide (#787): its menu, first in the help star's dialog; `close` closes the dialog. */
+  guideMenu?: (close: () => void) => ReactNode
 }
 
 /**
@@ -290,7 +292,7 @@ function LegendHow({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
 const OVERLAY_LINK =
   'inline-flex min-h-11 items-center text-on-sky hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
-export function StarMapView({ map, demo = false, target, path, marked, markCluster, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay }: StarMapViewProps) {
+export function StarMapView({ map, demo = false, target, path, marked, markCluster, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, guideMenu }: StarMapViewProps) {
   const { t, i18n } = useTranslation('starmap')
   // The map's own links keep the query (`?points=`, the dev switches), as its
   // navigation does: a switch must hand the engine the same sky (#123).
@@ -1215,6 +1217,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                     </button>
                   </Dialog.Close>
                 </div>
+                {guideMenu?.(() => setHelpOpen(false))}
                 <h3 className="m-0 text-[13px] font-semibold text-on-sky">{t('legend.label')}</h3>
                 <LegendBody t={t} />
               </Dialog.Content>

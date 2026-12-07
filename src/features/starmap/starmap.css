@@ -622,7 +622,14 @@
   animation: map-tour-button 1.6s ease-in-out infinite;
 }
 
+/* Murmi's guide between stages (#787): the star in the bottom-left corner, where the guide is, pulses gold. */
+[data-starmap-stage]:has([data-guide-talk]) [data-starmap-help-button] {
+  box-shadow: 0 0 0 2px var(--lit);
+  animation: map-tour-button 1.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  [data-starmap-stage]:has([data-guide-talk]) [data-starmap-help-button],
   .map-tour-tap,
   .map-tour-ripple,
   .map-tour-finger,

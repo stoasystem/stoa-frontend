@@ -367,11 +367,9 @@ describe('F. the onboarding says the rule once, in four languages', () => {
   const ring = { de: /goldener? Ring/, en: /gold ring/, fr: /anneau doré/, it: /anello dorato/ }
   const zoom = { de: /Zoom hinein.*heraus/, en: /Zoom in.*zoom out/, fr: /Zoome.*dézoome/, it: /Ingrandisci.*rimpicciolisci/ }
   const ringNamed = { de: /goldenen Ring/, en: /gold ring/, fr: /anneau doré/, it: /anello dorato/ }
-  const zoomIn = { de: /Zoom jetzt hinein/, en: /zoom in/, fr: /zoome/, it: /ingrandisci/ }
-  const zoomOut = { de: /Zoom jetzt wieder heraus/, en: /zoom back out/, fr: /dézoome/, it: /rimpicciolisci/ }
 
   for (const [lang, locale] of Object.entries(locales) as [keyof typeof locales, typeof en][]) {
-    it(`${lang}: the returning student's hint says ring = route, zoom = explore; a newcomer is shown it by the map tour`, () => {
+    it(`${lang}: the returning student's hint says ring = route, zoom = explore; a newcomer is shown it by the guide`, () => {
       for (const key of ['hintBody'] as const) {
         const text = locale.clusterGuide[key]
         expect(text, `${lang}.${key}`).toMatch(ring[lang])
@@ -379,17 +377,14 @@ describe('F. the onboarding says the rule once, in four languages', () => {
         // Short: the old line plus at most two short sentences.
         expect(text.split(/[.!?](\s|$)/).filter((part) => part.trim().length > 1).length, `${lang}.${key}`).toBeLessThanOrEqual(4)
       }
-      // A newcomer walks the map tour first (#787), which shows the rule by doing and Murmi names it, step
-      // by step: the landing's bubble says where to begin and names the ring once more, briefly -- two
-      // sentences, no zoom -- and the tour's spoken sentences carry the rule for a screen reader.
+      // A newcomer walks the guide's first stage first (#787), which shows the rule by doing and Murmi names it,
+      // step by step: the landing's bubble says where to begin and names the ring once more, briefly -- two
+      // sentences, no zoom.
       const startBody = locale.clusterGuide.startBody
       expect(startBody, `${lang}.startBody`).toMatch(ringNamed[lang])
       expect(startBody, `${lang}.startBody`).not.toMatch(zoom[lang])
       expect(startBody.split(/[.!?](\s|$)/).filter((part) => part.trim().length > 1).length, `${lang}.startBody`).toBeLessThanOrEqual(2)
-      expect(locale.mapTour.bubble.cluster.title, `${lang}.mapTour.bubble.cluster.title`).toMatch(new RegExp(ring[lang].source, 'i'))
-      for (const key of ['cluster', 'clusterTouch'] as const) expect(locale.mapTour.say[key], `${lang}.mapTour.say.${key}`).toMatch(ring[lang])
-      for (const key of ['zoom', 'zoomTouch'] as const) expect(locale.mapTour.say[key], `${lang}.mapTour.say.${key}`).toMatch(zoomIn[lang])
-      for (const key of ['overview', 'overviewTouch'] as const) expect(locale.mapTour.say[key], `${lang}.mapTour.say.${key}`).toMatch(zoomOut[lang])
+      expect(locale.guide.steps.map.ring.title, `${lang}.guide.steps.map.ring.title`).toMatch(new RegExp(ring[lang].source, 'i'))
       expect(locale.routeRings.open.length).toBeGreaterThan(0)
       expect(locale.routeRings.label.length).toBeGreaterThan(0)
     })
@@ -398,7 +393,7 @@ describe('F. the onboarding says the rule once, in four languages', () => {
   it('German says "du" and writes no ß', () => {
     expect(de.routeRings.open).toBe('Lernroute öffnen')
     expect(de.routeRings.label).toBe('Lernroute')
-    for (const text of [de.clusterGuide.hintBody, de.clusterGuide.startBody, de.routeRings.open, de.routeRings.label, de.mapTour.skip, ...Object.values(de.mapTour.say), ...Object.values(de.mapTour.bubble).flatMap((step) => Object.values(step))]) {
+    for (const text of [de.clusterGuide.hintBody, de.clusterGuide.startBody, de.routeRings.open, de.routeRings.label, de.guide.skip, ...Object.values(de.guide.steps.map).flatMap((step) => Object.values(step))]) {
       expect(text).not.toMatch(/ß/)
       expect(text).not.toMatch(/\bSie\b|\bIhre?\b/)
     }

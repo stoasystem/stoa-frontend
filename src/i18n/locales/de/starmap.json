@@ -226,71 +226,121 @@
     "startTitle": "Fang in diesem Sternhaufen an",
     "startTitleGrade": "Für deine Klassenstufe: Fang in diesem Sternhaufen an",
     "startBody": "Dein erster Stern, {{name}}, ist hier. Tipp auf den goldenen Ring, dann siehst du seine Lernroute.",
-    "tourStep": "{{step}} von {{count}}",
-    "tourAnnounce": "Schritt {{step}} von {{count}}: {{title}}. {{body}}",
-    "tour": {
-      "main": {
-        "title": "Folge dem Hauptweg",
-        "body": "Wische oder ziehe zur Seite. Von links nach rechts ist die Reihenfolge, die ich dir empfehle."
-      },
-      "branch": {
-        "title": "Seitenwege",
-        "body": "Dünne Linien führen vom Hauptweg zu weiteren Sternen in diesem Bereich."
-      },
-      "chapter": {
-        "title": "Kapitel",
-        "body": "Tipp auf ein Kapitel, dann leuchten seine Sterne auf, die noch vor dir liegen."
-      },
-      "entrance": {
-        "title": "Aus anderen Sternhaufen",
-        "body": "Diese Sterne liegen in anderen Sternhaufen. Tipp darauf, dann kannst du hinspringen."
-      },
-      "start": {
-        "title": "Hier fängst du an",
-        "body": "Tipp auf diesen Stern und dann auf der Karte auf «{{action}}»."
-      }
-    },
-    "next": "Weiter",
-    "skip": "Überspringen",
     "replay": "So liest du diese Karte"
   },
   "routeRings": {
     "open": "Lernroute öffnen",
     "label": "Lernroute"
   },
-  "mapTour": {
+  "guide": {
+    "next": "Weiter",
+    "back": "Zurück",
     "skip": "Überspringen",
-    "bubble": {
-      "cluster": {
-        "title": "Goldener Ring = Lernroute",
-        "body": "Klick auf einen Sternhaufen, dann öffnet sich seine Route.",
-        "bodyTouch": "Tipp auf einen Sternhaufen, dann öffnet sich seine Route."
-      },
-      "zoom": {
-        "title": "Hineinzoomen",
-        "body": "Scroll nach oben oder drück +.",
-        "bodyTouch": "Zieh zwei Finger auseinander."
-      },
-      "explore": {
-        "title": "Freies Erkunden",
-        "body": "Klick auf einen Stern, der dich interessiert.",
-        "bodyTouch": "Tipp auf einen Stern, der dich interessiert."
-      },
-      "overview": {
-        "title": "Zurück zur ganzen Karte",
-        "body": "Scroll nach unten oder drück −.",
-        "bodyTouch": "Schieb zwei Finger zusammen."
-      }
+    "step": "{{step}} von {{count}}",
+    "announce": "Schritt {{step}} von {{count}}: {{title}}. {{body}}",
+    "ask": {
+      "title": "Weiter mit dem nächsten Teil?",
+      "body": "Als Nächstes: {{stage}}.",
+      "yes": "Ja",
+      "no": "Jetzt nicht"
     },
-    "say": {
-      "cluster": "Ein goldener Ring um einen Sternhaufen heisst: Klick darauf, dann öffnet sich seine Lernroute.",
-      "clusterTouch": "Ein goldener Ring um einen Sternhaufen heisst: Tipp darauf, dann öffnet sich seine Lernroute.",
-      "zoom": "Zoom jetzt hinein: Scroll über der Karte nach oben oder nimm den Knopf «Hineinzoomen».",
-      "zoomTouch": "Zoom jetzt hinein: Zieh zwei Finger auf der Karte auseinander oder nimm den Knopf «Hineinzoomen».",
-      "explore": "Jetzt erkundest du frei: Du kannst jeden Stern wählen.",
-      "exploreTouch": "Jetzt erkundest du frei: Du kannst jeden Stern wählen.",
-      "overview": "Zoom jetzt wieder heraus zur ganzen Ansicht: Scroll nach unten oder nimm den Knopf «Herauszoomen».",
-      "overviewTouch": "Zoom jetzt wieder heraus zur ganzen Ansicht: Schieb zwei Finger zusammen oder nimm den Knopf «Herauszoomen»."
+    "later": {
+      "title": "Jederzeit weiter",
+      "body": "Du kannst jederzeit beim Stern unten links weitermachen.",
+      "moreTitle": "Das war alles für jetzt",
+      "more": "Weitere Teile kommen bald. Du findest sie beim Stern unten links.",
+      "ok": "OK"
+    },
+    "menu": {
+      "title": "Murmis Rundgang",
+      "continue": "Dort weitermachen, wo ich aufgehört habe",
+      "start": "Starten",
+      "replay": "Nochmals",
+      "coming": "Kommt bald",
+      "done": "erledigt"
+    },
+    "stages": {
+      "map": "Sternkarte und Lernroute",
+      "practise": "Üben in einer Route",
+      "ask": "Eine Frage stellen",
+      "classroom": "Lehrperson und Klassenzimmer",
+      "advanced": "Whiteboard und Wiederholen"
+    },
+    "steps": {
+      "map": {
+        "ring": {
+          "title": "Goldener Ring = Lernroute",
+          "body": "Klick auf den Sternhaufen mit dem Ring, dann öffnet sich seine Route.",
+          "bodyTouch": "Tipp auf den Sternhaufen mit dem Ring, dann öffnet sich seine Route."
+        },
+        "zoom": {
+          "title": "Hineinzoomen",
+          "body": "Scroll nach oben oder drück +.",
+          "bodyTouch": "Zieh zwei Finger auseinander."
+        },
+        "explore": {
+          "title": "Freies Erkunden",
+          "body": "Klick auf einen Stern, der dich interessiert.",
+          "bodyTouch": "Tipp auf einen Stern, der dich interessiert."
+        },
+        "overview": {
+          "title": "Zurück zur ganzen Karte",
+          "body": "Scroll nach unten oder drück −.",
+          "bodyTouch": "Schieb zwei Finger zusammen."
+        },
+        "enter": {
+          "title": "Öffne die Lernroute",
+          "body": "Klick auf den goldenen Ring.",
+          "bodyTouch": "Tipp auf den goldenen Ring."
+        },
+        "main": {
+          "title": "Folge dem Hauptweg",
+          "body": "Wische oder ziehe zur Seite. Von links nach rechts ist die Reihenfolge, die ich dir empfehle."
+        },
+        "branch": {
+          "title": "Seitenwege",
+          "body": "Dünne Linien führen zu weiteren Sternen. Tipp auf einen Stern am Seitenweg, dann öffnet er sich."
+        },
+        "chapter": {
+          "title": "Kapitel",
+          "body": "Tipp auf ein Kapitel, dann leuchten seine Sterne auf, die noch vor dir liegen."
+        },
+        "entrance": {
+          "title": "Aus anderen Sternhaufen",
+          "body": "Diese Sterne liegen in anderen Sternhaufen. Tipp darauf, dann kannst du hinspringen."
+        },
+        "leave": {
+          "title": "Zurück zur Sternkarte",
+          "body": "Mit diesem Knopf kommst du zurück zu all deinen Sternhaufen."
+        }
+      },
+      "practise": {
+        "open": {
+          "title": "Öffne eine Lernroute",
+          "body": "Klick auf den goldenen Ring.",
+          "bodyTouch": "Tipp auf den goldenen Ring."
+        },
+        "star": {
+          "title": "Wähl einen Stern",
+          "body": "Tipp auf diesen Stern, dann siehst du seine Karte."
+        },
+        "card": {
+          "title": "Die Karte des Sterns",
+          "body": "Da siehst du sein Kapitel und was du vorher brauchst."
+        },
+        "practise": {
+          "title": "Üben",
+          "body": "Tipp auf «{{action}}», wenn du bereit bist."
+        },
+        "progress": {
+          "title": "Dein Fortschritt",
+          "body": "Leuchtende Sterne kannst du schon. Hier siehst du, wie viele leuchten."
+        },
+        "leave": {
+          "title": "Zurück zur Sternkarte",
+          "body": "Mit diesem Knopf kommst du zurück zu all deinen Sternhaufen."
+        }
+      }
     }
   }
 }

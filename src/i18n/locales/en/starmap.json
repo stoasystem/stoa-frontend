@@ -226,71 +226,121 @@
     "startTitle": "Start in this cluster",
     "startTitleGrade": "For your year group, start in this cluster",
     "startBody": "Your first star, {{name}}, is here. Tap the gold ring to open its learning route.",
-    "tourStep": "{{step}} of {{count}}",
-    "tourAnnounce": "Step {{step}} of {{count}}: {{title}}. {{body}}",
-    "tour": {
-      "main": {
-        "title": "Follow the main route",
-        "body": "Swipe or drag sideways. Left to right is the order I recommend."
-      },
-      "branch": {
-        "title": "Side paths",
-        "body": "Thin lines lead off the main route to more stars in this area."
-      },
-      "chapter": {
-        "title": "Chapters",
-        "body": "Tap a chapter to light up the stars still to learn in it."
-      },
-      "entrance": {
-        "title": "From other clusters",
-        "body": "These stars are in other clusters. Tap to see them and go there."
-      },
-      "start": {
-        "title": "Where to start",
-        "body": "Tap this star, then “{{action}}” on its card."
-      }
-    },
-    "next": "Next",
-    "skip": "Skip",
     "replay": "How to read this map"
   },
   "routeRings": {
     "open": "Open learning route",
     "label": "Learning route"
   },
-  "mapTour": {
+  "guide": {
+    "next": "Next",
+    "back": "Back",
     "skip": "Skip",
-    "bubble": {
-      "cluster": {
-        "title": "Gold ring = learning route",
-        "body": "Click a cluster to open its route.",
-        "bodyTouch": "Tap a cluster to open its route."
-      },
-      "zoom": {
-        "title": "Zoom in",
-        "body": "Scroll up or press +.",
-        "bodyTouch": "Spread two fingers apart."
-      },
-      "explore": {
-        "title": "Free exploration",
-        "body": "Click any star you like.",
-        "bodyTouch": "Tap any star you like."
-      },
-      "overview": {
-        "title": "Back to the whole map",
-        "body": "Scroll down or press −.",
-        "bodyTouch": "Pinch two fingers together."
-      }
+    "step": "{{step}} of {{count}}",
+    "announce": "Step {{step}} of {{count}}: {{title}}. {{body}}",
+    "ask": {
+      "title": "Continue with the next part?",
+      "body": "Next: {{stage}}.",
+      "yes": "Yes",
+      "no": "Not now"
     },
-    "say": {
-      "cluster": "A gold ring round a cluster means: click it to open its learning route.",
-      "clusterTouch": "A gold ring round a cluster means: tap it to open its learning route.",
-      "zoom": "Now zoom in: scroll up over the map, or use the Zoom in button.",
-      "zoomTouch": "Now zoom in: spread two fingers on the map, or use the Zoom in button.",
-      "explore": "You are exploring freely now: any star can be picked.",
-      "exploreTouch": "You are exploring freely now: any star can be picked.",
-      "overview": "Now zoom back out to the whole view: scroll down, or use the Zoom out button.",
-      "overviewTouch": "Now zoom back out to the whole view: pinch two fingers together, or use the Zoom out button."
+    "later": {
+      "title": "Come back any time",
+      "body": "You can continue any time from the star in the bottom-left corner.",
+      "moreTitle": "That was everything for now",
+      "more": "More parts are coming soon. You will find them in the star in the bottom-left corner.",
+      "ok": "OK"
+    },
+    "menu": {
+      "title": "Murmi’s guide",
+      "continue": "Continue where I left off",
+      "start": "Start",
+      "replay": "Replay",
+      "coming": "Coming soon",
+      "done": "done"
+    },
+    "stages": {
+      "map": "Star map and learning route",
+      "practise": "Practising in a route",
+      "ask": "Asking a question",
+      "classroom": "A teacher and the classroom",
+      "advanced": "Whiteboard and reviews"
+    },
+    "steps": {
+      "map": {
+        "ring": {
+          "title": "Gold ring = learning route",
+          "body": "Click the ringed cluster to open its route.",
+          "bodyTouch": "Tap the ringed cluster to open its route."
+        },
+        "zoom": {
+          "title": "Zoom in",
+          "body": "Scroll up or press +.",
+          "bodyTouch": "Spread two fingers apart."
+        },
+        "explore": {
+          "title": "Free exploration",
+          "body": "Click any star you like.",
+          "bodyTouch": "Tap any star you like."
+        },
+        "overview": {
+          "title": "Back to the whole map",
+          "body": "Scroll down or press −.",
+          "bodyTouch": "Pinch two fingers together."
+        },
+        "enter": {
+          "title": "Open the learning route",
+          "body": "Click the gold ring.",
+          "bodyTouch": "Tap the gold ring."
+        },
+        "main": {
+          "title": "Follow the main route",
+          "body": "Swipe or drag sideways. Left to right is the order I recommend."
+        },
+        "branch": {
+          "title": "Side paths",
+          "body": "Thin lines lead to more stars. Tap a side star to open it."
+        },
+        "chapter": {
+          "title": "Chapters",
+          "body": "Tap a chapter to light up the stars still to learn in it."
+        },
+        "entrance": {
+          "title": "From other clusters",
+          "body": "These stars are in other clusters. Tap to see them and go there."
+        },
+        "leave": {
+          "title": "Back to the star map",
+          "body": "This button takes you back to all your clusters."
+        }
+      },
+      "practise": {
+        "open": {
+          "title": "Open a learning route",
+          "body": "Click the gold ring.",
+          "bodyTouch": "Tap the gold ring."
+        },
+        "star": {
+          "title": "Pick a star",
+          "body": "Tap this star to see its card."
+        },
+        "card": {
+          "title": "The star’s card",
+          "body": "It shows the star’s chapter and what you need first."
+        },
+        "practise": {
+          "title": "Practise",
+          "body": "Tap “{{action}}” when you are ready."
+        },
+        "progress": {
+          "title": "Your progress",
+          "body": "Lit stars are the ones you know. Here you see how many are lit."
+        },
+        "leave": {
+          "title": "Back to the star map",
+          "body": "This button takes you back to all your clusters."
+        }
+      }
     }
   }
 }

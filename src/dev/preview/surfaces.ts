@@ -43,13 +43,16 @@ export type Surface = {
   /** An account that never stored a language: the language first (#627) asks it before "About you". */
   languageFirst?: true
   /**
-   * `fresh`: the star clusters' panorama hint and the route scene's tour (#747), the zoom
-   * hint's two lines (#756) and the map tour (#787), not seen yet by the demo account, so they
-   * show. `toured`: the same, but the map tour already walked, so the plain clusters' hint shows
-   * (an account that had the tour and not the hint). Without it all count as seen, and the other
-   * surfaces show the map and the scenes as they are.
+   * `fresh`: the star clusters' panorama hint (#747) and the zoom hint's two lines (#756) not
+   * seen yet by the demo account, and Murmi's guide (#787) never started, so its first stage
+   * starts by itself. `toured`: the same, but the guide started, so the plain clusters' hint
+   * shows. Without it all count as seen, and the other surfaces show the map as it is.
    */
   guide?: 'fresh' | 'toured'
+  /** A stage of Murmi's guide (#787) started once the map is up: `<stage>` or `<stage>.<step>`. */
+  guideStage?: string
+  /** Murmi between the guide's stages (#787): the question, or where to come back. */
+  guideTalk?: 'ask' | 'later'
   /**
    * The demo backend from its opening state on every load, whatever an earlier surface left in
    * this tab (a newcomer's sky and profile with no year group, lessons done): as `fresh=1`.
@@ -169,21 +172,21 @@ export const SURFACES: readonly Surface[] = [
     readyWhen: '[data-about-you] [data-shown]',
   },
   // The first landing (plan A): a student who has not started anything lands on the whole
-  // view of the sky of clusters. The map tour comes first (#787): a ghost pointer taps the
-  // cluster to start in, then zoom in, explore, zoom back out -- or Skip; then Murmi beside
+  // view of the sky of clusters. Murmi's guide comes first (#787): a ghost pointer taps the
+  // cluster to start in, then zoom in, explore, zoom back out, into the route -- or Skip; then Murmi beside
   // the cluster that holds the recommended star (#769). A tap on that cluster opens its route
   // scene on the star, its card open and Murmi there. "About you" put off, so it lands where
   // the course starts.
   {
     id: 'map-newcomer',
-    label: 'Star map · newcomer, map tour, then the first landing beside the cluster to start in',
+    label: 'Star map · newcomer, the guide, then the first landing beside the cluster to start in',
     path: (points) => withPoints('/', points),
     signedIn: true,
     stars: true,
     demo: 'newcomer',
     aboutYou: 'later',
     guide: 'fresh',
-    readyWhen: '[data-map-tour]',
+    readyWhen: '[data-guide-bubble] [data-shown]',
   },
   // The whole first sign-in (docs/research/user-onboarding-design.md): the invitation link,
   // signing in, which subject school is on, and the first landing on "Integers", where the
@@ -251,26 +254,26 @@ export const SURFACES: readonly Surface[] = [
     stars: false,
     readyWhen: '[data-route-card]',
   },
-  // Guiding a returning student into the star clusters (#747, #787): every student is new to the
-  // sky of clusters, so on its whole view the map tour plays for them too, by the cluster of the
+  // Murmi's guide (#787), stage 1 as a returning student meets it: every student is new to the sky
+  // of clusters, so on its whole view the guide's first stage starts by itself, by the cluster of the
   // recommended star and in the clusters' hint's place; however it ends, the hint is over with it.
   {
-    id: 'map-returning-tour',
-    label: 'Star map · whole view, the map tour (returning student)',
+    id: 'guide-map',
+    label: 'Guide · stage 1, star map and learning route (starts by itself, returning student)',
     path: (points) => withPoints(`/map/${subjectId}`, points),
     signedIn: true,
     stars: true,
-    // A returning student, whatever the tab saw before, with "About you" put off: nothing goes before the tour.
+    // A returning student, whatever the tab saw before, with "About you" put off: nothing goes before the guide.
     fresh: true,
     aboutYou: 'later',
     guide: 'fresh',
-    readyWhen: '[data-map-tour]',
+    readyWhen: '[data-guide-bubble] [data-shown]',
   },
-  // The plain hint, the fallback for an account that has walked the map tour but not seen the
+  // The plain hint, the fallback for an account whose guide has started but that has not seen the
   // hint: Murmi beside the cluster of the recommended star says what a cluster is; once per account.
   {
     id: 'map-cluster-hint',
-    label: 'Star map · whole view, the star clusters hint (returning student, map tour already walked)',
+    label: 'Star map · whole view, the star clusters hint (returning student, guide already started)',
     path: (points) => withPoints(`/map/${subjectId}`, points),
     signedIn: true,
     stars: true,
@@ -280,32 +283,78 @@ export const SURFACES: readonly Surface[] = [
     guide: 'toured',
     readyWhen: '[data-cluster-hint] [data-shown]',
   },
-  // The first entry into a cluster's route (#747, #787): Murmi's tour -- the main line, a side path,
-  // a chapter, an entrance from another cluster, where to start -- each step on the route itself.
+  // Stage 1 of the guide on a cluster's route (#787): the main line, a side path, a chapter, an
+  // entrance from another cluster, the way back -- each step on the route itself.
   {
-    id: 'map-cluster-tour',
-    label: 'Star map · route scene of Geometry, the first-visit tour',
+    id: 'guide-route',
+    label: 'Guide · stage 1 on the route scene of Geometry',
     path: () => `/map/${subjectId}/cluster/${clusterId}`,
     signedIn: true,
     stars: false,
     fresh: true,
     aboutYou: 'later',
-    guide: 'fresh',
-    readyWhen: '[data-route-tour] [data-shown]',
+    guideStage: 'map.main',
+    readyWhen: '[data-guide-bubble] [data-shown]',
   },
-  // The same on "Numbers and operations" (#787), the route the report came from. To come to it as
-  // a student does, from the whole view: `map-cluster-hint` (a returning student) or `map-newcomer`
-  // (the landing's bubble first, then the tour), and a tap on a cluster.
+  // The same on "Numbers and operations" (#787), the route the report came from.
   {
-    id: 'route-first',
-    label: 'Star map · route scene of Numbers and operations, the first-visit tour',
+    id: 'guide-route-numbers',
+    label: 'Guide · stage 1 on the route scene of Numbers and operations',
     path: () => `/map/${subjectId}/cluster/numbers`,
     signedIn: true,
     stars: false,
     fresh: true,
     aboutYou: 'later',
-    guide: 'fresh',
-    readyWhen: '[data-route-tour] [data-shown]',
+    guideStage: 'map.main',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  // Stage 2 of the guide, practising in a route (#787), from its start on the star map.
+  {
+    id: 'guide-practise',
+    label: 'Guide · stage 2, practising in a route (from the star map)',
+    path: (points) => withPoints(`/map/${subjectId}`, points),
+    signedIn: true,
+    stars: true,
+    fresh: true,
+    aboutYou: 'later',
+    guideStage: 'practise',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  // Stage 2 on the route: pick a star, its card, "Practise", the lit stars, the way back.
+  {
+    id: 'guide-practise-route',
+    label: 'Guide · stage 2 on the route scene of Geometry',
+    path: () => `/map/${subjectId}/cluster/${clusterId}`,
+    signedIn: true,
+    stars: false,
+    fresh: true,
+    aboutYou: 'later',
+    guideStage: 'practise.star',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  // Between stages (#787): Murmi by the star in the bottom-left corner asks to go on ...
+  {
+    id: 'guide-ask',
+    label: 'Guide · between stages, "Continue with the next part?"',
+    path: (points) => withPoints(`/map/${subjectId}`, points),
+    signedIn: true,
+    stars: true,
+    fresh: true,
+    aboutYou: 'later',
+    guideTalk: 'ask',
+    readyWhen: '[data-guide-talk-bubble] [data-shown]',
+  },
+  // ... and, after "Not now" or a Skip, says once where to come back.
+  {
+    id: 'guide-later',
+    label: 'Guide · "You can continue any time from the star"',
+    path: (points) => withPoints(`/map/${subjectId}`, points),
+    signedIn: true,
+    stars: true,
+    fresh: true,
+    aboutYou: 'later',
+    guideTalk: 'later',
+    readyWhen: '[data-guide-talk-bubble] [data-shown]',
   },
   { id: 'chapter', label: 'Chapter', path: () => `/chapter/${unitId}`, signedIn: true, stars: false },
   { id: 'lesson', label: 'Practice stage', path: () => `/chapter/${unitId}/${nextLesson.lessonId}`, signedIn: true, stars: false },

@@ -12,8 +12,12 @@
  * check labels; `newcomer=1` gives the sky of a student who has not started
  * anything, to see the first landing; `languageFirst=1` an account that never
  * stored a language, to see the language first (#627); `guide=fresh` the
- * star clusters' hint and the route scene's tour not seen yet (#747), nor the
- * zoom hint's lines (#756), nor a newcomer's map tour (#787; without it all count as seen); `hoverCluster=<id>`
+ * star clusters' hint not seen yet (#747), nor the zoom hint's lines (#756),
+ * and Murmi's guide never started (#787; without it all count as seen, and the
+ * guide as started); `guide=toured` the same, but the guide started, so the
+ * plain clusters' hint shows; `guideStage=<stage>[.<step>]` starts a stage of
+ * the guide (at that step) once the map is up, `guideTalk=ask|later` shows
+ * Murmi between stages (#787); `hoverCluster=<id>`
  * holds one cluster's route ring on as if hovered (#787); `fresh=1` forgets what the demo backend kept in this tab
  * (completed lessons, the lighting and its acknowledgement, #51, and Ask's
  * messages); `role=teacher`, `classroom=` and `mic=` set up the virtual
@@ -43,15 +47,21 @@ const longNames = params.get('longNames') === '1'
 const newcomer = params.get('newcomer') === '1' || surface?.demo === 'newcomer'
 const aboutYouLater = params.get('aboutYou') === 'later' || surface?.aboutYou === 'later'
 const languageFirst = params.get('languageFirst') === '1' || surface?.languageFirst === true
-// `fresh`: every guide unseen; `toured`: the same, but the map tour already walked (#787).
+// `fresh`: every guide unseen; `toured`: the same, but Murmi's guide already started (#787).
 const guideAsked = params.get('guide') ?? surface?.guide
 const guide = guideAsked === 'fresh' || guideAsked === 'toured' ? guideAsked : null
 const guideFresh = guide !== null
+// A stage of Murmi's guide started (at a step), or Murmi between stages, once the map is up (#787).
+const guideStage = params.get('guideStage') ?? surface?.guideStage ?? null
+const guideTalkAsked = params.get('guideTalk') ?? surface?.guideTalk
+const guideTalk = guideTalkAsked === 'ask' || guideTalkAsked === 'later' ? guideTalkAsked : null
 // The demo backend from its opening state: `fresh=1`, or a surface that needs it (#747).
 const fresh = params.get('fresh') === '1' || surface?.fresh === true
 // Kept in the address: once the page moves, `path` replaces the surface, and a reload stays a newcomer's.
-if ((newcomer && !params.has('newcomer')) || (aboutYouLater && !params.has('aboutYou')) || (languageFirst && !params.has('languageFirst')) || (guideFresh && !params.has('guide'))) {
+if ((newcomer && !params.has('newcomer')) || (aboutYouLater && !params.has('aboutYou')) || (languageFirst && !params.has('languageFirst')) || (guideFresh && !params.has('guide')) || (guideStage && !params.has('guideStage')) || (guideTalk && !params.has('guideTalk'))) {
   const url = new URL(window.location.href)
+  if (guideStage) url.searchParams.set('guideStage', guideStage)
+  if (guideTalk) url.searchParams.set('guideTalk', guideTalk)
   if (newcomer) url.searchParams.set('newcomer', '1')
   if (guide) url.searchParams.set('guide', guide)
   if (aboutYouLater) url.searchParams.set('aboutYou', 'later')
@@ -96,13 +106,38 @@ async function start() {
   // done at once, as finishing them on the page would leave the demo backend.
   ;(window as Window & { __stoaPreviewDemo?: unknown }).__stoaPreviewDemo = { finishDemoKnowledgePoint }
   {
-    // The star clusters' hint and the route scene's tour (#747), the zoom hint's two lines (#756) and
-    // the map tour (#787): seen, unless the surface asks for them (`toured`: all but the map tour).
-    const [{ onceKey }, { DEMO_STUDENT_ID }] = await Promise.all([import('@/features/starmap/onboarding/shownOnce'), import('@/dev/demo/data/student')])
-    for (const hint of ['clusterHint', 'routeTour', 'zoomHintFar', 'zoomHintNear', 'mapTour'] as const) {
-      if (guideFresh && !(guide === 'toured' && hint === 'mapTour')) localStorage.removeItem(onceKey(hint, DEMO_STUDENT_ID))
+    // The star clusters' hint (#747) and the zoom hint's two lines (#756): seen, unless the surface asks for
+    // them. Murmi's guide (#787): started, unless `fresh` (`toured`: started, the hint not seen).
+    const [{ onceKey }, { DEMO_STUDENT_ID }, { guideKey }] = await Promise.all([
+      import('@/features/starmap/onboarding/shownOnce'),
+      import('@/dev/demo/data/student'),
+      import('@/features/guide/guideProgress'),
+    ])
+    for (const hint of ['clusterHint', 'zoomHintFar', 'zoomHintNear'] as const) {
+      if (guideFresh) localStorage.removeItem(onceKey(hint, DEMO_STUDENT_ID))
       else localStorage.setItem(onceKey(hint, DEMO_STUDENT_ID), '1')
     }
+    if (guide === 'fresh') localStorage.removeItem(guideKey(DEMO_STUDENT_ID))
+    else localStorage.setItem(guideKey(DEMO_STUDENT_ID), JSON.stringify({ done: [], started: true, resume: null }))
+  }
+  if (guideStage || guideTalk) {
+    // Once the map has read the account's guide: the stage asked for, or Murmi between stages.
+    const [{ useGuideStore }, { stageOf, GUIDE_STAGE_IDS }] = await Promise.all([import('@/store/guideStore'), import('@/features/guide/guideModel')])
+    const stop = useGuideStore.subscribe((state, before) => {
+      if (state.ownerId === null || state.ownerId === before.ownerId) return
+      stop()
+      queueMicrotask(() => {
+        if (guideTalk) {
+          useGuideStore.setState({ run: guideTalk === 'ask' ? { phase: 'ask', stage: 'map', next: 'practise' } : { phase: 'later', stage: 'map', reason: 'no' } })
+          return
+        }
+        const [stage, step] = (guideStage ?? '').split('.')
+        const id = GUIDE_STAGE_IDS.find((known) => known === stage)
+        if (!id) return
+        const index = Math.max(0, stageOf(id).steps.findIndex((known) => known.id === step))
+        useGuideStore.getState().dispatch({ type: 'start', stage: id, index })
+      })
+    })
   }
   {
     // The star map's route rings (#787): `hoverCluster=<cluster id>` holds one cluster's ring on, as if

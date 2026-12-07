@@ -233,71 +233,121 @@
     "startTitle": "Inizia da questo ammasso",
     "startTitleGrade": "Per il tuo anno scolastico, inizia da questo ammasso",
     "startBody": "La tua prima stella, {{name}}, è qui. Tocca l’anello dorato per vedere il suo percorso.",
-    "tourStep": "{{step}} di {{count}}",
-    "tourAnnounce": "Passo {{step}} di {{count}}: {{title}}. {{body}}",
-    "tour": {
-      "main": {
-        "title": "Segui il percorso principale",
-        "body": "Scorri o trascina di lato. Da sinistra a destra è l’ordine che ti consiglio."
-      },
-      "branch": {
-        "title": "Sentieri laterali",
-        "body": "Le linee sottili portano ad altre stelle di questo ambito."
-      },
-      "chapter": {
-        "title": "Capitoli",
-        "body": "Tocca un capitolo per illuminare le stelle che ti restano da imparare."
-      },
-      "entrance": {
-        "title": "Da altri ammassi",
-        "body": "Queste stelle sono in altri ammassi. Toccale per vederle e andarci."
-      },
-      "start": {
-        "title": "Da dove iniziare",
-        "body": "Tocca questa stella, poi «{{action}}» sulla sua scheda."
-      }
-    },
-    "next": "Avanti",
-    "skip": "Salta",
     "replay": "Come leggere questa mappa"
   },
   "routeRings": {
     "open": "Apri il percorso",
     "label": "Percorso"
   },
-  "mapTour": {
+  "guide": {
+    "next": "Avanti",
+    "back": "Indietro",
     "skip": "Salta",
-    "bubble": {
-      "cluster": {
-        "title": "Anello dorato = percorso",
-        "body": "Fai clic su un ammasso per aprire il suo percorso.",
-        "bodyTouch": "Tocca un ammasso per aprire il suo percorso."
-      },
-      "zoom": {
-        "title": "Ingrandisci",
-        "body": "Scorri verso l’alto o premi +.",
-        "bodyTouch": "Allarga due dita."
-      },
-      "explore": {
-        "title": "Esplorazione libera",
-        "body": "Fai clic sulla stella che vuoi.",
-        "bodyTouch": "Tocca la stella che vuoi."
-      },
-      "overview": {
-        "title": "Torna a tutta la mappa",
-        "body": "Scorri verso il basso o premi −.",
-        "bodyTouch": "Avvicina due dita."
-      }
+    "step": "{{step}} di {{count}}",
+    "announce": "Passo {{step}} di {{count}}: {{title}}. {{body}}",
+    "ask": {
+      "title": "Continuiamo con la parte successiva?",
+      "body": "Poi: {{stage}}.",
+      "yes": "Sì",
+      "no": "Non ora"
     },
-    "say": {
-      "cluster": "Un anello dorato attorno a un ammasso significa: fai clic per aprire il suo percorso.",
-      "clusterTouch": "Un anello dorato attorno a un ammasso significa: toccalo per aprire il suo percorso.",
-      "zoom": "Ora ingrandisci: scorri verso l’alto sulla mappa, oppure usa il pulsante Ingrandisci.",
-      "zoomTouch": "Ora ingrandisci: allarga due dita sulla mappa, oppure usa il pulsante Ingrandisci.",
-      "explore": "Ora esplori liberamente: puoi scegliere qualsiasi stella.",
-      "exploreTouch": "Ora esplori liberamente: puoi scegliere qualsiasi stella.",
-      "overview": "Ora rimpicciolisci fino alla vista d’insieme: scorri verso il basso, oppure usa il pulsante Riduci.",
-      "overviewTouch": "Ora rimpicciolisci fino alla vista d’insieme: avvicina due dita, oppure usa il pulsante Riduci."
+    "later": {
+      "title": "Quando vuoi",
+      "body": "Puoi continuare in qualsiasi momento dalla stella in basso a sinistra.",
+      "moreTitle": "Per ora è tutto",
+      "more": "Altre parti arriveranno presto. Le trovi nella stella in basso a sinistra.",
+      "ok": "OK"
+    },
+    "menu": {
+      "title": "La guida di Murmi",
+      "continue": "Riprendi da dove avevi lasciato",
+      "start": "Inizia",
+      "replay": "Rivedi",
+      "coming": "In arrivo",
+      "done": "fatto"
+    },
+    "stages": {
+      "map": "Mappa stellare e percorso",
+      "practise": "Esercitarsi in un percorso",
+      "ask": "Fare una domanda",
+      "classroom": "Docente e aula",
+      "advanced": "Lavagna e ripasso"
+    },
+    "steps": {
+      "map": {
+        "ring": {
+          "title": "Anello dorato = percorso",
+          "body": "Fai clic sull’ammasso con l’anello per aprire il suo percorso.",
+          "bodyTouch": "Tocca l’ammasso con l’anello per aprire il suo percorso."
+        },
+        "zoom": {
+          "title": "Ingrandisci",
+          "body": "Scorri verso l’alto o premi +.",
+          "bodyTouch": "Allarga due dita."
+        },
+        "explore": {
+          "title": "Esplorazione libera",
+          "body": "Fai clic sulla stella che vuoi.",
+          "bodyTouch": "Tocca la stella che vuoi."
+        },
+        "overview": {
+          "title": "Torna a tutta la mappa",
+          "body": "Scorri verso il basso o premi −.",
+          "bodyTouch": "Avvicina due dita."
+        },
+        "enter": {
+          "title": "Apri il percorso",
+          "body": "Fai clic sull’anello dorato.",
+          "bodyTouch": "Tocca l’anello dorato."
+        },
+        "main": {
+          "title": "Segui il percorso principale",
+          "body": "Scorri o trascina di lato. Da sinistra a destra è l’ordine che ti consiglio."
+        },
+        "branch": {
+          "title": "Sentieri laterali",
+          "body": "Linee sottili portano ad altre stelle. Tocca una stella laterale per aprirla."
+        },
+        "chapter": {
+          "title": "Capitoli",
+          "body": "Tocca un capitolo per illuminare le stelle che ti restano da imparare."
+        },
+        "entrance": {
+          "title": "Da altri ammassi",
+          "body": "Queste stelle sono in altri ammassi. Toccale per vederle e andarci."
+        },
+        "leave": {
+          "title": "Torna alla mappa stellare",
+          "body": "Questo pulsante ti riporta a tutti i tuoi ammassi."
+        }
+      },
+      "practise": {
+        "open": {
+          "title": "Apri un percorso",
+          "body": "Fai clic sull’anello dorato.",
+          "bodyTouch": "Tocca l’anello dorato."
+        },
+        "star": {
+          "title": "Scegli una stella",
+          "body": "Tocca questa stella per vedere la sua scheda."
+        },
+        "card": {
+          "title": "La scheda della stella",
+          "body": "Mostra il suo capitolo e cosa ti serve prima."
+        },
+        "practise": {
+          "title": "Esercitati",
+          "body": "Tocca «{{action}}» quando vuoi cominciare."
+        },
+        "progress": {
+          "title": "I tuoi progressi",
+          "body": "Le stelle accese sono quelle che conosci già. Qui vedi quante sono accese."
+        },
+        "leave": {
+          "title": "Torna alla mappa stellare",
+          "body": "Questo pulsante ti riporta a tutti i tuoi ammassi."
+        }
+      }
     }
   }
 }

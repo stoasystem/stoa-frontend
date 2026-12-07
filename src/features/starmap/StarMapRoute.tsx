@@ -19,13 +19,15 @@
  * so back from the scene is back to that view.
  *
  * Every student sees the sky of clusters for the first time once, so every
- * one of them is walked through it by Murmi's hands-on map tour (#787,
- * `MapTour.tsx`) on its whole view: a newcomer before their landing's bubble,
- * a returning student in place of the clusters' hint, which is remembered as
- * shown once the tour is over. The plain hint is left for an account that
- * has had the tour but not the hint.
+ * one of them is walked through it by Murmi's guide (#787,
+ * `features/guide`): its first stage starts by itself on the whole view, once
+ * per account -- a newcomer's before their landing's bubble, a returning
+ * student's in place of the clusters' hint, which is remembered as shown
+ * once that stage is over -- and runs on into a cluster's route and back. The
+ * star in the bottom-left corner holds the guide's menu. The plain hint is
+ * left for an account whose guide has started but that has not had the hint.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -34,9 +36,12 @@ import { LightingOverlay } from '@/features/starmap/lighting/LightingOverlay'
 import { useLightingStage } from '@/features/starmap/lighting/useLightingStage'
 import { FindStarBubble } from '@/features/starmap/findStar/FindStarBubble'
 import { useFindStar } from '@/features/starmap/findStar/useFindStar'
-import { ClusterHintBubble, ClusterLandingBubble, otherClusters, useClusterHint } from '@/features/starmap/onboarding/ClusterHint'
+import { ClusterHintBubble, ClusterLandingBubble, hintCluster, otherClusters, useClusterHint } from '@/features/starmap/onboarding/ClusterHint'
 import { FirstLandingBubble } from '@/features/starmap/onboarding/FirstLandingBubble'
-import { MapTour, useMapTour } from '@/features/starmap/onboarding/MapTour'
+import { currentStep, stageOf } from '@/features/guide/guideModel'
+import { GuideMenu } from '@/features/guide/GuideMenu'
+import { GuideTalk } from '@/features/guide/GuideTalk'
+import { MapGuideStep } from '@/features/guide/MapGuideStep'
 import { findOwnExamples } from '@/features/starmap/onboarding/findOwnStar'
 import { FirstSubjectQuestion } from '@/features/starmap/onboarding/FirstSubjectQuestion'
 import { AboutYou } from '@/features/starmap/onboarding/AboutYou'
@@ -58,6 +63,7 @@ import { defaultSubject, useStarMapSource } from '@/features/starmap/starMapSour
 import { useAskStore } from '@/store/askStore'
 import { useAuthStore } from '@/store/authStore'
 import { useStarMapStore } from '@/store/starMapStore'
+import { useGuideStore } from '@/store/guideStore'
 
 export function StarMapRoute({ relations = false, longNames = false }: { relations?: boolean; longNames?: boolean } = {}) {
   const { t } = useTranslation('starmap')
@@ -136,13 +142,27 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   // The zoom hint (#756): each of its lines goes once the student has done what it says.
   const zoomHint = useZoomHint(ownerId)
   const zoomChose = zoomHint.chose
+  // Murmi's guide (#787): this account's progress, read afresh whenever the map mounts; a run never carries over.
+  const guideOwner = useGuideStore((state) => state.ownerId)
+  const loadGuide = useGuideStore((state) => state.load)
+  const unloadGuide = useGuideStore((state) => state.unload)
+  const guideRun = useGuideStore((state) => state.run)
+  const guideProgress = useGuideStore((state) => state.progress)
+  const guideDo = useGuideStore((state) => state.dispatch)
+  useLayoutEffect(() => {
+    loadGuide(ownerId)
+    return unloadGuide
+  }, [loadGuide, unloadGuide, ownerId])
+  const guideReady = guideOwner === ownerId
+  const run = guideReady ? guideRun : null
   // A nebula or star lives under its own galaxy's route: one sky, so it may be another subject's.
   const onNavigate = useCallback(
     (next: LayerTarget) => {
       zoomChose(next, routeTarget)
+      if (next.layer === 'star') guideDo({ type: 'act', action: 'pickStar' })
       navigate({ pathname: pathForTarget(next.layer === 'map' ? map.subject.subjectId : subjectOfNebula(map, next.nebulaId), next), search: location.search })
     },
-    [navigate, map, location.search, zoomChose, routeTarget],
+    [navigate, map, location.search, zoomChose, routeTarget, guideDo],
   )
   // A star cluster chosen on the whole view (#747): its route scene, over the map; the sky stays the step back.
   // The clusters' hint has done its job then.
@@ -156,6 +176,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
     (id: string) => {
       hintOpened.current()
       zoomWentIn()
+      guideDo({ type: 'act', action: 'openRoute' })
       if (landingCluster) {
         hintDone.current()
         // The recommended star's cluster opens on that star, its card open, Murmi there.
@@ -164,7 +185,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
       const state: ClusterSceneState = { fromSky: true }
       navigate({ pathname: clusterPath(subjectOfNebula(map, id), id), search: location.search }, { state })
     },
-    [navigate, map, location.search, zoomWentIn, landingCluster, openLandingCluster],
+    [navigate, map, location.search, zoomWentIn, landingCluster, openLandingCluster, guideDo],
   )
   const firstDismiss = first.dismiss
   const dismissLanding = useCallback(() => {
@@ -207,39 +228,88 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
     hintOpened.current = hintUp ? hint.opened : () => {}
     hintDone.current = hint.dismiss
   }, [hintUp, hint.opened, hint.dismiss])
-  // The hands-on map tour (#787): once per account, for every student on the whole view of a sky of clusters.
-  // A newcomer's comes before the landing's bubble, which waits for it (the landing's gold ring stays); a
-  // returning student's stands in for the clusters' hint, by its cluster (ringed gold while it runs), and
-  // however it ends the hint is remembered too, so it never follows. Walked to the end, the zoom hint's
-  // lines have nothing left to say.
+  // Murmi's guide (#787). Its first stage starts by itself once per account, for every student on the whole view of
+  // a sky of clusters: a newcomer's before the landing's bubble, which waits for it (the landing's gold ring stays);
+  // a returning student's in place of the clusters' hint, by its cluster, and however that stage ends the hint is
+  // remembered too, so it never follows. Walked to the end, the zoom hint's lines have nothing left to say.
   const newcomerTour = Boolean(first.cluster && !findStar.path) && !sceneUp && !provisional
-  const tourCluster = first.cluster?.clusterId ?? hint.clusterId
-  const hintDismiss = hint.dismiss
-  const onTourEnded = useCallback(() => {
-    if (!landingCluster) hintDismiss()
-  }, [landingCluster, hintDismiss])
-  // Only a student who has started anything takes the hint's way in: a newcomer's tour waits for their landing,
+  // Only a student who has started anything takes the hint's way in: a newcomer's guide waits for their landing,
   // even through a frame where the hint is free and the landing not decided yet (after "About you", #591).
-  const returningTour = !first.cluster && hintUp && !isNewcomer(map)
-  const tour = useMapTour(ownerId, { eligible: newcomerTour || returningTour, onFinished: zoomHint.learnt, onEnded: onTourEnded })
-  const tourUp = tour.step !== null
-  // The plain hint only for an account that has had the tour: until then the tour speaks for it.
-  const hintBubble = tour.seen ? hint.clusterId : null
+  const returningTour = !first.cluster && hint.clusterId !== null && !isNewcomer(map)
+  const guideEligible = guideReady && (newcomerTour || returningTour) && !guideProgress.started
+  useEffect(() => {
+    if (guideEligible) guideDo({ type: 'start', stage: 'map', auto: true })
+  }, [guideEligible, guideDo])
+  // Where the student is: a stage's step on the other screen gives way to one on this screen.
+  const guideStepping = run?.phase === 'step'
+  useEffect(() => {
+    if (guideStepping) guideDo({ type: 'at', surface: sceneUp ? 'route' : 'map' })
+  }, [guideStepping, run, sceneUp, guideDo])
+  const guideStep = currentStep(run)
+  const guideUp = run !== null
+  const mapStep = run?.phase === 'step' && guideStep?.surface === 'map' && !sceneUp ? { run, step: guideStep } : null
+  const guideTalk = run && run.phase !== 'step' && !sceneUp ? run : null
+  const tourCluster = useMemo(() => first.cluster?.clusterId ?? hintCluster(map), [first.cluster?.clusterId, map])
+  // The first stage over, however: the hint is remembered (a newcomer's landing does it for theirs); walked to its end, the zoom hint's too.
+  const hintDismiss = hint.dismiss
+  const zoomLearnt = zoomHint.learnt
+  const mapStageOn = run?.phase === 'step' && run.stage === 'map'
+  const mapStageDone = guideProgress.done.includes('map')
+  const mapStageWas = useRef(false)
+  useEffect(() => {
+    if (mapStageOn) {
+      mapStageWas.current = true
+      return
+    }
+    if (!mapStageWas.current) return
+    mapStageWas.current = false
+    if (!landingCluster) hintDismiss()
+    if (mapStageDone) zoomLearnt()
+  }, [mapStageOn, mapStageDone, landingCluster, hintDismiss, zoomLearnt])
+  // The plain hint only for an account whose guide has started, and never while Murmi guides.
+  const hintBubble = guideProgress.started && !guideUp ? hint.clusterId : null
   const tourStars = useMemo(() => map.stars.filter((star) => subjectOfNebula(map, star.nebulaId) === map.subject.subjectId).map((star) => star.unitId), [map])
+  const onGuideZoom = useCallback((whole: boolean) => guideDo({ type: 'act', action: whole ? 'zoomOut' : 'zoomIn' }), [guideDo])
+  const onGuideNext = useCallback(() => {
+    // The way into a route is the student's tap: Next does it for them, on the cluster it shows.
+    if (guideStep?.nextPerforms === 'openRoute' && tourCluster) onOpenCluster(tourCluster)
+    else guideDo({ type: 'next' })
+  }, [guideStep, tourCluster, onOpenCluster, guideDo])
+  const onGuideBack = useCallback(() => guideDo({ type: 'back' }), [guideDo])
+  const onGuideSkip = useCallback(() => guideDo({ type: 'skip' }), [guideDo])
+  const onGuideAnswer = useCallback((yes: boolean) => guideDo({ type: 'answer', yes }), [guideDo])
+  const onGuideClose = useCallback(() => guideDo({ type: 'close' }), [guideDo])
+  const guideMenu = useCallback(
+    (close: () => void) => (
+      <GuideMenu
+        progress={guideProgress}
+        onStart={(stage) => {
+          close()
+          guideDo({ type: 'start', stage })
+        }}
+        onContinue={() => {
+          close()
+          guideDo({ type: 'continue' })
+        }}
+      />
+    ),
+    [guideProgress, guideDo],
+  )
   const landingOthers = useMemo(() => otherClusters(map, first.cluster?.clusterId ?? null), [map, first.cluster?.clusterId])
-  const reminderBubble = !firstLandingUp && !findStarUp && !hintUp && !tourUp ? reminder.star : null
+  const reminderBubble = !firstLandingUp && !findStarUp && !hintUp && !guideUp ? reminder.star : null
   // Not with a star chosen either: its card or sheet has that side of the map.
-  const reminderCorner = !firstLandingUp && !findStarUp && !hintUp && !tourUp && !reminder.star && routeTarget.layer !== 'star' ? reminder.mood : null
+  const reminderCorner = !firstLandingUp && !findStarUp && !hintUp && !guideUp && !reminder.star && routeTarget.layer !== 'star' ? reminder.mood : null
   // The zoom hint's line (#756) waits for every first-run screen, Murmi bubble and lighting moment above.
   // Nor on a sky not confirmed yet (#757): nothing guiding shows on the last sky kept.
-  const zoomGuide = provisional || sceneUp || firstLandingUp || findStarUp || hintUp || tourUp || reminderBubble || lightingBusy || firstReveal.target ? null : zoomHint.guide
+  const zoomGuide = provisional || sceneUp || firstLandingUp || findStarUp || hintUp || guideUp || reminderBubble || lightingBusy || firstReveal.target ? null : zoomHint.guide
 
   if (status === 'pending') return <StarMapLoading />
   if (status === 'error') return <StarMapError onRetry={retry} />
   if (map.subjects.length === 0) return <EmptyStarMap onShown={onFirstFrame} />
 
   const sky = (
-    <StarMapView demo={demo} map={stage.map} target={firstReveal.target ?? findStar.target ?? (reminderBubble ? reminder.target : null) ?? first.target} path={findStar.path} marked={reminderBubble?.unitId ?? null} markCluster={first.cluster && !findStar.path ? first.cluster.clusterId : tourUp ? tourCluster : null} onNavigate={onNavigate} land={stage.land} onFirstFrame={onFirstFrame} onCentreGalaxy={onCentreGalaxy} onOpenCluster={onOpenCluster} guide={zoomGuide} onEnterNebula={zoomWentIn} foveate={search.has('foveation') ? foveationFrom(search) : false}
+    <StarMapView demo={demo} map={stage.map} target={firstReveal.target ?? findStar.target ?? (reminderBubble ? reminder.target : null) ?? first.target} path={findStar.path} marked={reminderBubble?.unitId ?? null} markCluster={first.cluster && !findStar.path ? first.cluster.clusterId : mapStep ? tourCluster : null} onNavigate={onNavigate} land={stage.land} onFirstFrame={onFirstFrame} onCentreGalaxy={onCentreGalaxy} onOpenCluster={onOpenCluster} guide={zoomGuide} onEnterNebula={zoomWentIn} foveate={search.has('foveation') ? foveationFrom(search) : false}
+      guideMenu={guideMenu}
       overlay={(locate, watch, wholeView) => (
         <>
           <LightingOverlay map={map} locate={locate} watch={watch} onReveal={firstReveal.onReveal} onBusy={setLightingBusy} />
@@ -259,11 +329,27 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
             />
           )}
           {first.asking && <FirstSubjectQuestion subjects={first.asking} onChoose={first.choose} />}
-          {/* The map tour (#787) comes first, hands-on: a newcomer's landing bubble follows it; a returning student's hint is over with it. */}
-          {tour.step && tourCluster && (
-            <MapTour step={tour.step} clusterId={tourCluster} stars={tourStars} locate={locate} watch={watch} wholeView={wholeView} onView={tour.view} onSkip={tour.skip} />
+          {/* Murmi's guide (#787) comes first, hands-on: a newcomer's landing bubble follows it; a returning student's hint is over with it. */}
+          {mapStep && tourCluster && (
+            <MapGuideStep
+              stageId={mapStep.run.stage}
+              stepId={mapStep.step.id}
+              index={mapStep.run.index}
+              count={stageOf(mapStep.run.stage).steps.length}
+              canBack={stageOf(mapStep.run.stage).steps[mapStep.run.index - 1]?.surface === 'map'}
+              clusterId={tourCluster}
+              stars={tourStars}
+              locate={locate}
+              watch={watch}
+              wholeView={wholeView}
+              onZoom={onGuideZoom}
+              onNext={onGuideNext}
+              onBack={onGuideBack}
+              onSkip={onGuideSkip}
+            />
           )}
-          {first.cluster && !findStar.path && !tourUp && (
+          {guideTalk && <GuideTalk key={guideTalk.phase} run={guideTalk} watch={watch} onAnswer={onGuideAnswer} onClose={onGuideClose} />}
+          {first.cluster && !findStar.path && !guideUp && (
             <ClusterLandingBubble key={first.cluster.clusterId} clusterId={first.cluster.clusterId} star={first.cluster.star} others={landingOthers} locate={locate} watch={watch} onDismiss={dismissLanding} away={!wholeView} />
           )}
           {first.star && !findStar.path && (

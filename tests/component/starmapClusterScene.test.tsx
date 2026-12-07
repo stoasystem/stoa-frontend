@@ -154,9 +154,9 @@ describe('the cluster route scene, on the map route', () => {
       accessToken: 'token',
       isAuthenticated: true,
     })
-    // The clusters' hint and the scene's tour (#747) have their own tests (starmapClusterGuide747).
+    // The clusters' hint (#747) and Murmi's guide (#787) have their own tests (starmapClusterGuide747, guideMap787).
     localStorage.setItem('stoa.starmap.clusterHint.u-1', '1')
-    localStorage.setItem('stoa.starmap.routeTour.u-1', '1')
+    localStorage.setItem('stoa.guide.u-1', JSON.stringify({ done: [], started: true, resume: null }))
   })
 
   async function openAt(path: string) {
