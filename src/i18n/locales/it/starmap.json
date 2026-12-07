@@ -278,6 +278,17 @@
       "classroom": "Docente e aula",
       "advanced": "Lavagna e ripasso"
     },
+    "away": {
+      "zoomed": {
+        "title": "L’anello è su tutta la mappa",
+        "body": "Rimpicciolisci per rivedere l’anello dorato, o premi Avanti.",
+        "bodyTouch": "Avvicina due dita per rivedere l’anello dorato, o tocca Avanti."
+      },
+      "elsewhere": {
+        "title": "Torna all’anello dorato",
+        "body": "È in un’altra parte della mappa. Premi Avanti e ti ci porto."
+      }
+    },
     "steps": {
       "map": {
         "ring": {

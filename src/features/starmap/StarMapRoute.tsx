@@ -31,14 +31,14 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { StarMapView } from '@/features/starmap/components/StarMapView'
+import { StarMapView, type StarMapControl } from '@/features/starmap/components/StarMapView'
 import { LightingOverlay } from '@/features/starmap/lighting/LightingOverlay'
 import { useLightingStage } from '@/features/starmap/lighting/useLightingStage'
 import { FindStarBubble } from '@/features/starmap/findStar/FindStarBubble'
 import { useFindStar } from '@/features/starmap/findStar/useFindStar'
 import { ClusterHintBubble, ClusterLandingBubble, hintCluster, otherClusters, useClusterHint } from '@/features/starmap/onboarding/ClusterHint'
 import { FirstLandingBubble } from '@/features/starmap/onboarding/FirstLandingBubble'
-import { currentStep, stageOf } from '@/features/guide/guideModel'
+import { currentStep, stageOf, type GuideStageId } from '@/features/guide/guideModel'
 import { GuideMenu } from '@/features/guide/GuideMenu'
 import { GuideTalk } from '@/features/guide/GuideTalk'
 import { MapGuideStep } from '@/features/guide/MapGuideStep'
@@ -255,7 +255,25 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const guideUp = run !== null
   const mapStep = run?.phase === 'step' && guideStep?.surface === 'map' && !sceneUp ? { run, step: guideStep } : null
   const guideTalk = run && run.phase !== 'step' && !sceneUp ? run : null
-  const tourCluster = useMemo(() => first.cluster?.clusterId ?? hintCluster(map), [first.cluster?.clusterId, map])
+  // The cluster the guide is about: held for the whole stage, so a pan to another galaxy (whose route names
+  // other clusters) or the landing ending mid-stage never swaps it for another.
+  const freeCluster = useMemo(() => first.cluster?.clusterId ?? hintCluster(map), [first.cluster?.clusterId, map])
+  const tourStage = run?.phase === 'step' ? run.stage : null
+  const [tourPin, setTourPin] = useState<{ stage: GuideStageId | null; cluster: string | null }>({ stage: null, cluster: null })
+  if (tourPin.stage !== tourStage) setTourPin({ stage: tourStage, cluster: tourStage ? freeCluster : null })
+  const tourCluster = (tourPin.stage === tourStage ? tourPin.cluster : null) ?? freeCluster
+  // A step about the gold ring is shown on the whole view of the galaxy holding that cluster (#787): the only view
+  // that draws the ring. The guide brings the map there -- back to the galaxy's route, and out to its whole view.
+  const mapControl = useRef<StarMapControl>(null)
+  const tourGalaxy = tourCluster ? subjectOfNebula(map, tourCluster) : null
+  const onTourGalaxy = routeTarget.layer === 'map' && map.subject.subjectId === tourGalaxy
+  const bringWhole = useCallback(() => {
+    if (!tourGalaxy) return
+    // On that galaxy's route already: out to its whole view now (with a star chosen, as the route lets it go below).
+    if (map.subject.subjectId === tourGalaxy) mapControl.current?.showWhole()
+    // Another galaxy's route, or a star or nebula chosen: the galaxy's route, which flies there as the switcher does.
+    if (!onTourGalaxy) navigate({ pathname: pathForTarget(tourGalaxy, { layer: 'map' }), search: location.search })
+  }, [tourGalaxy, map.subject.subjectId, onTourGalaxy, navigate, location.search])
   // The first stage over, however: the hint is remembered (a newcomer's landing does it for theirs); walked to its end, the zoom hint's too.
   const hintDismiss = hint.dismiss
   const zoomLearnt = zoomHint.learnt
@@ -279,8 +297,10 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const onGuideNext = useCallback(() => {
     // The way into a route is the student's tap: Next does it for them, on the cluster it shows.
     if (guideStep?.nextPerforms === 'openRoute' && tourCluster) onOpenCluster(tourCluster)
+    // Back to the whole view: Next zooms out for them. The step is done when the map gets there (`onGuideZoom`).
+    else if (guideStep?.nextPerforms === 'zoomOut' && !(mapControl.current?.wholeView() ?? true)) bringWhole()
     else guideDo({ type: 'next' })
-  }, [guideStep, tourCluster, onOpenCluster, guideDo])
+  }, [guideStep, tourCluster, onOpenCluster, guideDo, bringWhole])
   const onGuideBack = useCallback(() => guideDo({ type: 'back' }), [guideDo])
   const onGuideSkip = useCallback(() => guideDo({ type: 'skip' }), [guideDo])
   const onGuideAnswer = useCallback((yes: boolean) => guideDo({ type: 'answer', yes }), [guideDo])
@@ -319,6 +339,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const sky = (
     <StarMapView demo={demo} map={stage.map} target={firstReveal.target ?? findStar.target ?? (reminderBubble ? reminder.target : null) ?? first.target} path={findStar.path} marked={reminderBubble?.unitId ?? null} markCluster={first.cluster && !findStar.path ? first.cluster.clusterId : mapStep ? tourCluster : null} onNavigate={onNavigate} land={stage.land} onFirstFrame={onFirstFrame} onCentreGalaxy={onCentreGalaxy} onOpenCluster={onOpenCluster} guide={zoomGuide} onEnterNebula={zoomWentIn} foveate={search.has('foveation') ? foveationFrom(search) : false}
       guideMenu={guideMenu}
+      control={mapControl}
       overlay={(locate, watch, wholeView) => (
         <>
           <LightingOverlay map={map} locate={locate} watch={watch} onReveal={firstReveal.onReveal} onBusy={setLightingBusy} />
@@ -351,6 +372,9 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
               locate={locate}
               watch={watch}
               wholeView={wholeView}
+              needsWhole={mapStep.step.wholeView === true}
+              home={wholeView && onTourGalaxy}
+              onBringHome={bringWhole}
               onZoom={onGuideZoom}
               onNext={onGuideNext}
               onBack={onGuideBack}

@@ -35,7 +35,7 @@
  */
 import * as Dialog from '@radix-ui/react-dialog'
 import { ArrowUp, ChevronLeft, Minus, Plus, X } from 'lucide-react'
-import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useCallback, useDeferredValue, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from 'react'
 import { useTranslation, type UseTranslationResponse } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import { formattingLocale } from '@/i18n/languages'
@@ -102,6 +102,14 @@ function readTheme(element: Element): StarMapTheme {
   }
 }
 
+/** What the page may ask of the map's camera (#787: Murmi's guide). */
+export type StarMapControl = {
+  /** Out to the whole view of the galaxy the route names, by a flight; with a star or nebula chosen, as the route lets it go. */
+  showWhole: () => void
+  /** Whether the map is at its whole view now. */
+  wholeView: () => boolean
+}
+
 export type StarMapViewProps = {
   map: StarMap
   /** Fixture-backed route: label sample progress and keep chapter actions local. */
@@ -147,6 +155,8 @@ export type StarMapViewProps = {
   overlay?: (locate: (unitId: string) => StarOnScreen | null, watch: (listener: () => void) => () => void, wholeView: boolean) => ReactNode
   /** Murmi's guide (#787): its menu, first in the help star's dialog; `close` closes the dialog. */
   guideMenu?: (close: () => void) => ReactNode
+  /** The map's camera, for the page (#787). */
+  control?: Ref<StarMapControl>
 }
 
 /**
@@ -292,7 +302,7 @@ function LegendHow({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
 const OVERLAY_LINK =
   'inline-flex min-h-11 items-center text-on-sky hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
-export function StarMapView({ map, demo = false, target, path, marked, markCluster, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, guideMenu }: StarMapViewProps) {
+export function StarMapView({ map, demo = false, target, path, marked, markCluster, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, guideMenu, control }: StarMapViewProps) {
   const { t, i18n } = useTranslation('starmap')
   // The map's own links keep the query (`?points=`, the dev switches), as its
   // navigation does: a switch must hand the engine the same sky (#123).
@@ -405,6 +415,12 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         if (whole !== wholeViewNow.current) {
           wholeViewNow.current = whole
           setWholeView(whole)
+        }
+        // The marked cluster's gold ring, while drawn (#787): said on the stage, for the guide's checks and tests.
+        const marked = engine.markedClusterShown
+        if ((stage.dataset.markedCluster ?? null) !== marked) {
+          if (marked) stage.dataset.markedCluster = marked
+          else delete stage.dataset.markedCluster
         }
         for (const listener of frameWatchers.current) listener()
       },
@@ -707,6 +723,15 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     if (!stage || !focusWithin.current || (active && active !== document.body)) return
     stage.focus({ preventScroll: true })
   })
+
+  useImperativeHandle(
+    control,
+    () => ({
+      showWhole: () => engineRef.current?.showWhole(),
+      wholeView: () => engineRef.current?.zoom.wholeView ?? true,
+    }),
+    [],
+  )
 
   const focusStar = useCallback((index: number) => engineRef.current?.setFocusStar(index), [])
   // For the overlay: told when the map comes to rest, or is covered or uncovered, so it need not ask every frame (#330 M4).

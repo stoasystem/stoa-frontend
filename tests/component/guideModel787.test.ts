@@ -61,7 +61,7 @@ describe('the stages', () => {
     expect(stageOf('classroom').steps.find((step) => step.id === 'leave')?.nextPerforms).toBe('leaveClassroom')
     expect(stageOf('advanced').steps.find((step) => step.id === 'open')?.nextPerforms).toBe('openClassroom')
     // Nothing the guide would have to do for the student: no step ends on sending, recording or picking.
-    for (const stage of GUIDE_STAGES) for (const step of stage.steps) expect(step.nextPerforms ?? 'openRoute').toMatch(/^(openRoute|leaveRoute|openClassroom|leaveClassroom)$/)
+    for (const stage of GUIDE_STAGES) for (const step of stage.steps) expect(step.nextPerforms ?? 'openRoute').toMatch(/^(openRoute|leaveRoute|openClassroom|leaveClassroom|zoomOut)$/)
   })
 
   it('stage 1 spans the map and the route and ends at the way back; stage 2 opens a route and practises', () => {

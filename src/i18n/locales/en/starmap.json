@@ -271,6 +271,17 @@
       "classroom": "A teacher and the classroom",
       "advanced": "Whiteboard and reviews"
     },
+    "away": {
+      "zoomed": {
+        "title": "The ring is on the whole map",
+        "body": "Zoom out to see the gold ring again, or press Next.",
+        "bodyTouch": "Pinch two fingers together to see the gold ring, or tap Next."
+      },
+      "elsewhere": {
+        "title": "Back to the gold ring",
+        "body": "It is in another part of the map. Press Next and I will take you there."
+      }
+    },
     "steps": {
       "map": {
         "ring": {

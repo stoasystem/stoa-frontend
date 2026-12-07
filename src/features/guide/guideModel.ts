@@ -106,9 +106,16 @@ export type GuideStepDef = {
   /**
    * Next does what the step shows rather than step past it: the next step is
    * on the other screen, which only this action reaches (open the cluster, go
-   * back to the star map, into or out of the demo classroom).
+   * back to the star map, into or out of the demo classroom); or the step's
+   * gesture the guide can make itself (back to the whole view).
    */
   nextPerforms?: GuideAction
+  /**
+   * The step is about the gold ring, which only the whole view draws: it is
+   * shown on the whole view of the galaxy holding the guide's cluster, and
+   * the guide brings the map back there when the step comes up away from it.
+   */
+  wholeView?: boolean
 }
 
 export const GUIDE_STAGE_IDS = ['map', 'practise', 'ask', 'classroom', 'advanced'] as const
@@ -126,12 +133,13 @@ export const GUIDE_STAGES: readonly GuideStageDef[] = [
     id: 'map',
     steps: [
       // The gold ring round a cluster is its learning route: a ghost hand taps it (a tap of the student's own is the enter step's).
-      { id: 'ring', surface: 'map' },
+      { id: 'ring', surface: 'map', wholeView: true },
       { id: 'zoom', surface: 'map', advanceOn: ['zoomIn'] },
       // Zoomed in, any star may be chosen.
       { id: 'explore', surface: 'map', advanceOn: ['pickStar'] },
-      { id: 'overview', surface: 'map', advanceOn: ['zoomOut'] },
-      { id: 'enter', surface: 'map', advanceOn: ['openRoute'], nextPerforms: 'openRoute' },
+      // Next zooms out for the student; the step is done once the map really is at its whole view.
+      { id: 'overview', surface: 'map', advanceOn: ['zoomOut'], nextPerforms: 'zoomOut' },
+      { id: 'enter', surface: 'map', advanceOn: ['openRoute'], nextPerforms: 'openRoute', wholeView: true },
       { id: 'main', surface: 'route', advanceOn: ['scrollRoute'] },
       { id: 'branch', surface: 'route', advanceOn: ['pickBranch'] },
       { id: 'chapter', surface: 'route', advanceOn: ['pickChapter'] },
@@ -142,7 +150,7 @@ export const GUIDE_STAGES: readonly GuideStageDef[] = [
   {
     id: 'practise',
     steps: [
-      { id: 'open', surface: 'map', advanceOn: ['openRoute'], nextPerforms: 'openRoute' },
+      { id: 'open', surface: 'map', advanceOn: ['openRoute'], nextPerforms: 'openRoute', wholeView: true },
       { id: 'star', surface: 'route', advanceOn: ['pickStar', 'pickBranch'] },
       { id: 'card', surface: 'route' },
       // Murmi stops at the button: the student taps it when ready, the guide never does.

@@ -271,6 +271,17 @@
       "classroom": "Lehrperson und Klassenzimmer",
       "advanced": "Whiteboard und Wiederholen"
     },
+    "away": {
+      "zoomed": {
+        "title": "Der Ring ist auf der ganzen Karte",
+        "body": "Zoom heraus, um den goldenen Ring wiederzusehen, oder drück Weiter.",
+        "bodyTouch": "Schieb zwei Finger zusammen, um den goldenen Ring zu sehen, oder tipp auf Weiter."
+      },
+      "elsewhere": {
+        "title": "Zurück zum goldenen Ring",
+        "body": "Er ist in einem anderen Teil der Karte. Drück Weiter, ich bringe dich hin."
+      }
+    },
     "steps": {
       "map": {
         "ring": {

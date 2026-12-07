@@ -18,6 +18,16 @@
  *                 cue is placed from the buttons as drawn, measured again on a
  *                 resize.
  *
+ * A step about the gold ring (`wholeView` in `guideModel.ts`: the first,
+ * "open the learning route") is shown on the whole view of the galaxy that
+ * holds the guide's cluster, the only view that draws the ring. Coming up
+ * away from it (zoomed in, panned off, another galaxy in focus), the step
+ * brings the map there first (`onBringHome`), and the ghost taps only once
+ * the ring is there. Moved away again during the step, the map is not pulled
+ * back from under the student's hand: Murmi waits, says the ring is on the
+ * whole view (zoomed in: the zoom-out cue), and Next brings the map back
+ * rather than go on.
+ *
  * The animations loop; the step waits. It moves on when the student does it
  * (the page tells the guide: zoomed in, a star or a cluster chosen) or presses
  * Next, never by a timer. Back, Skip and the dots are in the bubble
@@ -84,6 +94,12 @@ export type MapGuideStepProps = {
   watch?: (listener: () => void) => () => void
   /** Whether the map is at its whole view, as of its last frame: a change is the student zooming. */
   wholeView: boolean
+  /** The step is about the gold ring: shown on the whole view of the cluster's galaxy (`home`). */
+  needsWhole?: boolean
+  /** The map is at the whole view of the galaxy that holds `clusterId`, on that galaxy's route. */
+  home?: boolean
+  /** Bring the map to that whole view: back to the galaxy, out to its whole view. */
+  onBringHome?: () => void
   onZoom: (wholeView: boolean) => void
   onNext: () => void
   onBack: () => void
@@ -157,14 +173,49 @@ export function tourSpot(step: Exclude<MapCue, 'cluster'>, touch: boolean, spots
   return { ...centre, size: 120 }
 }
 
-export function MapGuideStep({ stageId, stepId, index, count, canBack, clusterId, stars, locate, watch, wholeView, onZoom, onNext, onBack, onSkip }: MapGuideStepProps) {
+export function MapGuideStep({
+  stageId,
+  stepId,
+  index,
+  count,
+  canBack,
+  clusterId,
+  stars,
+  locate,
+  watch,
+  wholeView,
+  needsWhole = false,
+  home = true,
+  onBringHome,
+  onZoom,
+  onNext,
+  onBack,
+  onSkip,
+}: MapGuideStepProps) {
   const { t, i18n } = useTranslation('starmap')
   const touch = useMediaQuery(TOUCH_QUERY)
   const reduced = usePrefersReducedMotion()
   const box = useRef<HTMLDivElement>(null)
   const [spots, setSpots] = useState<Spots>({ width: 0, height: 0, cluster: null, hover: null, wheel: null, bubbleTop: null })
   const { primary, placed } = useGuideFocus()
-  const step = cueOf(stepId)
+
+  // A step about the gold ring, come up away from the ring's view: the map is brought there, once per step.
+  const key = `${stageId}.${stepId}`
+  const latestHome = useRef({ home, bring: onBringHome })
+  latestHome.current = { home, bring: onBringHome }
+  useEffect(() => {
+    if (needsWhole && !latestHome.current.home) latestHome.current.bring?.()
+  }, [key, needsWhole])
+  // Whether the map has been there during this step: until it has (a flight on its way), nothing is away.
+  const [reached, setReached] = useState({ key, at: home })
+  if (reached.key !== key) setReached({ key, at: home })
+  else if (home && !reached.at) setReached({ key, at: true })
+  /** Moved away from the ring's view during the step: Murmi waits for the student, or for Next to bring it back. */
+  const away = needsWhole && reached.key === key && reached.at && !home
+  /** Away, but at a whole view: another galaxy's, or the cluster's panned off. */
+  const lost = away && wholeView
+  // Zoomed in away from the ring: the zoom-out cue, by the button.
+  const step: MapCue = away && !wholeView ? 'overview' : cueOf(stepId)
 
   // The student zooming, as the map's frames tell it: the first value is where the step found the map.
   const seenView = useRef(wholeView)
@@ -248,13 +299,14 @@ export function MapGuideStep({ stageId, stepId, index, count, canBack, clusterId
 
   // Murmi's bubble stands by the step's cue: one stable way to ask where, read from the latest spots,
   // and a nudge to look again whenever they change.
-  const spot = step === 'cluster' ? null : tourSpot(step, touch, spots)
-  const latest = useRef({ step, spot })
-  latest.current = { step, spot }
+  // Lost on another galaxy's whole view: Murmi stands in the middle, where the explore step's ripples would be.
+  const spot = step === 'cluster' ? (lost ? tourSpot('explore', touch, { ...spots, hover: null }) : null) : tourSpot(step, touch, spots)
+  const latest = useRef({ step, spot, lost })
+  latest.current = { step, spot, lost }
   const bubbleLocate = useCallback(
     (): StarOnScreen | null => {
       const now = latest.current
-      if (now.step !== 'cluster') return now.spot
+      if (now.step !== 'cluster' || now.lost) return now.spot
       // The landing cluster by the part its stars fill, its name kept: Murmi stands close, as on the landing.
       const at = locate(clusterId)
       return at ? { ...at, size: at.size * CLUSTER_STARS_SHARE } : null
@@ -280,13 +332,13 @@ export function MapGuideStep({ stageId, stepId, index, count, canBack, clusterId
   const centre = { x: spots.width / 2, y: spots.height / 2 }
   const at = (point: Point): CSSProperties => ({ transform: `translate(${Math.round(point.x)}px, ${Math.round(point.y)}px)` })
   const motion = reduced ? undefined : ''
-  const words = `guide.steps.${stageId}.${stepId}`
+  const words = away ? `guide.away.${lost ? 'elsewhere' : 'zoomed'}` : `guide.steps.${stageId}.${stepId}`
   const title = t(`${words}.title`)
   const body = touch && i18n.exists(`starmap:${words}.bodyTouch`) ? t(`${words}.bodyTouch`) : t(`${words}.body`)
 
   return (
     <>
-      <div ref={box} data-map-tour={step} data-guide-step={`${stageId}.${stepId}`} className="pointer-events-none absolute inset-0">
+      <div ref={box} data-map-tour={step} data-guide-step={key} data-guide-away={away ? (lost ? 'elsewhere' : 'zoomed') : undefined} className="pointer-events-none absolute inset-0">
         {/* The drawing for this step, faded in; decorative only. */}
         <div
           key={step}
@@ -298,7 +350,8 @@ export function MapGuideStep({ stageId, stepId, index, count, canBack, clusterId
             reduced ? 'duration-200 ease-linear' : 'duration-[var(--motion-panel)] ease-[var(--ease-out)]',
           )}
         >
-          {step === 'cluster' && spots.cluster && (
+          {/* The ghost taps the cluster only where its gold ring is drawn. */}
+          {step === 'cluster' && spots.cluster && (!needsWhole || home) && (
             <div className="absolute top-0 left-0" style={at(spots.cluster)}>
               <span data-map-tour-ripple className="map-tour-ripple" />
               <span data-map-tour-ghost className="map-tour-ghost map-tour-tap">
@@ -350,8 +403,8 @@ export function MapGuideStep({ stageId, stepId, index, count, canBack, clusterId
       {/* Murmi says the step in a few words, beside its cue, with the guide's ways on. A new bubble per step,
           which comes in as Murmi does and says the step once to a screen reader. */}
       <MurmiBubble
-        key={`${stageId}.${stepId}`}
-        unitId={`${stageId}.${stepId}`}
+        key={away ? `${key}.away` : key}
+        unitId={key}
         marker="data-guide-bubble"
         title={title}
         body={body}
@@ -360,7 +413,7 @@ export function MapGuideStep({ stageId, stepId, index, count, canBack, clusterId
         watch={bubbleWatch}
         onPlaced={placed}
         onDismiss={onSkip}
-        ways={({ leave }) => <GuideWays index={index} count={count} canBack={canBack} primary={primary} onBack={onBack} onNext={onNext} onSkip={leave} />}
+        ways={({ leave }) => <GuideWays index={index} count={count} canBack={canBack} primary={primary} onBack={onBack} onNext={away && onBringHome ? onBringHome : onNext} onSkip={leave} />}
       />
     </>
   )

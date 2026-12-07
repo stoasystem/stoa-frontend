@@ -751,6 +751,11 @@ export class StarMapEngine {
     this.invalidate()
   }
 
+  /** The marked cluster while its ring is drawn at all (the whole view, #787), else null. */
+  get markedClusterShown(): string | null {
+    return this.markedCluster && this.markShown > 0 && this.zoom.wholeView ? this.markedCluster : null
+  }
+
   /** The star drawn as focused: keyboard focus, else the one Murmi points at. */
   private shownFocusStar(): number {
     return this.focusStar >= 0 ? this.focusStar : this.markedStar ? (this.starIndex.get(this.markedStar) ?? -1) : -1
@@ -820,6 +825,24 @@ export class StarMapEngine {
     this.cancelGestures()
     const to = this.viewFor(this.target)
     this.panTo(this.target.layer === 'star' ? this.ringSafe({ ...to, k: this.view.k }) : to)
+    this.invalidate()
+  }
+
+  /**
+   * Out to the whole view of the galaxy the route names (#787: Murmi's guide
+   * brings the map back to its gold ring): a flight, or a crossfade under
+   * reduced motion. With a star or nebula chosen, the route's letting go of it
+   * is answered with that flight instead (`expectTarget`), as the page's "Map" link is.
+   */
+  showWhole(): void {
+    if (this.target.layer !== 'map') {
+      this.expectTarget({ layer: 'map' }, 'fly')
+      return
+    }
+    if (!this.map || this.viewport.width === 0) return
+    this.cancelGestures()
+    this.released = ''
+    this.panTo(this.viewFor({ layer: 'map' }), ZOOM.flightMs)
     this.invalidate()
   }
 

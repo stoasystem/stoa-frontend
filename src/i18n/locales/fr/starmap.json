@@ -278,6 +278,17 @@
       "classroom": "Enseignant et salle de classe",
       "advanced": "Tableau blanc et révisions"
     },
+    "away": {
+      "zoomed": {
+        "title": "L’anneau est sur toute la carte",
+        "body": "Dézoome pour revoir l’anneau doré, ou appuie sur Suivant.",
+        "bodyTouch": "Rapproche deux doigts pour revoir l’anneau doré, ou touche Suivant."
+      },
+      "elsewhere": {
+        "title": "Retour à l’anneau doré",
+        "body": "Il est dans une autre partie de la carte. Appuie sur Suivant, je t’y emmène."
+      }
+    },
     "steps": {
       "map": {
         "ring": {
