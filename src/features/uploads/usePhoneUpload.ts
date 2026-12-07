@@ -15,6 +15,8 @@ import type { UploadCodeRedemption } from '@/types/file'
  *   the code is still unspent, so another one can.
  * - `retry`: the line or the server failed; trying again sends the same photo.
  * - `newCode`: the code is spent and its upload cannot finish.
+ * - `cancelled`: the student stopped a photo the code was already spent on;
+ *   only that photo can still go, by trying again.
  */
 export type PhoneUploadStop =
   | 'codeInvalid'
@@ -26,6 +28,7 @@ export type PhoneUploadStop =
   | 'unreadable'
   | 'retry'
   | 'newCode'
+  | 'cancelled'
 
 /** What the student can do next: choose another photo, try again, or nothing here. */
 export type PhoneUploadNext = 'choose' | 'retry' | 'none'
@@ -81,23 +84,40 @@ export function usePhoneUpload(code: string) {
   const photo = useRef<File | null>(null)
   const running = useRef(false)
   const controller = useRef<AbortController | null>(null)
+  // Bumped by every choice and every cancel: a photo still being prepared when
+  // the student cancelled is not sent once it is ready.
+  const attempt = useRef(0)
   useEffect(() => () => controller.current?.abort(), [])
 
   const run = useCallback(async () => {
     const prepared = photo.current
     if (!prepared || running.current) return
     running.current = true
-    controller.current = new AbortController()
-    const { signal } = controller.current
+    const own = new AbortController()
+    controller.current = own
+    const { signal } = own
     setPhase({ step: 'sending' })
     try {
-      if (!redemption.current) redemption.current = await redeemUploadCode(code, prepared, signal)
+      if (!redemption.current) {
+        const redeemed = await redeemUploadCode(code, prepared, signal)
+        // Answered as the student cancelled: the code is spent all the same,
+        // so the token is kept and only this photo can go, by trying again.
+        redemption.current = redeemed
+        if (signal.aborted) {
+          setPhase({ step: 'stopped', stop: 'cancelled', next: 'retry' })
+          return
+        }
+      }
       await sendWithUploadToken(redemption.current, prepared, signal)
       if (!signal.aborted) setPhase({ step: 'sent' })
     } catch (error) {
       if (!signal.aborted) setPhase({ step: 'stopped', ...stopFor(error, redemption.current !== null) })
     } finally {
-      running.current = false
+      // A cancel already let go of this run; a new one may have started since.
+      if (controller.current === own) {
+        controller.current = null
+        running.current = false
+      }
     }
   }, [code])
 
@@ -105,6 +125,7 @@ export function usePhoneUpload(code: string) {
     async (file: File | undefined) => {
       // Spent on one photo, the code cannot carry another.
       if (!file || redemption.current || running.current) return
+      const mine = ++attempt.current
       const rejection = isPreparedImage(file.name) ? rejectionFor(file) : 'unsupported'
       if (rejection) {
         setPhase({ step: 'stopped', stop: rejection, next: 'choose' })
@@ -115,9 +136,10 @@ export function usePhoneUpload(code: string) {
       try {
         prepared = await prepareImage(file)
       } catch (error) {
-        setPhase({ step: 'stopped', ...stopFor(error, false) })
+        if (attempt.current === mine) setPhase({ step: 'stopped', ...stopFor(error, false) })
         return
       }
+      if (attempt.current !== mine) return
       // At 1568 px a side a JPEG cannot come near 10 MB; one that does is not sent.
       if (uploadRejectionFor(prepared)) {
         setPhase({ step: 'stopped', stop: 'tooLarge', next: 'choose' })
@@ -129,5 +151,34 @@ export function usePhoneUpload(code: string) {
     [run],
   )
 
-  return { phase, choose, retry: run }
+  /**
+   * Stops the photo on its way (#791): whatever request is in flight, the S3
+   * PUT included, is aborted. What is left depends on whether the code was
+   * spent yet, and the answer says which:
+   *
+   * - `'choose'`: not spent (stopped while the photo was prepared, or before
+   *   `redeem` answered), so another photo can be chosen with the same code.
+   * - `'retry'`: spent on this photo. The backend opened the upload for its
+   *   name, type and exact size and pins each part's checksum, so no other
+   *   photo can go under this token; trying again sends the same one.
+   *
+   * A `redeem` the backend had already carried out when it was aborted spent
+   * the code without handing the token back; the next photo is then refused
+   * as `codeInvalid`. Only the backend can close that (see #791).
+   */
+  const cancel = useCallback((): PhoneUploadNext => {
+    attempt.current += 1
+    controller.current?.abort()
+    controller.current = null
+    running.current = false
+    if (redemption.current) {
+      setPhase({ step: 'stopped', stop: 'cancelled', next: 'retry' })
+      return 'retry'
+    }
+    // `photo` is kept: a `redeem` answered just as this ran still sends it.
+    setPhase({ step: 'choose' })
+    return 'choose'
+  }, [])
+
+  return { phase, choose, retry: run, cancel }
 }

@@ -85,7 +85,7 @@ export function PhoneUploadPage() {
 
 function PhoneUpload({ code }: { code: string }) {
   const { t } = useTranslation('uploads')
-  const { phase, choose, retry } = usePhoneUpload(code)
+  const { phase, choose, retry, cancel } = usePhoneUpload(code)
   const camera = useRef<HTMLInputElement>(null)
   const picker = useRef<HTMLInputElement>(null)
   const preview = usePreview()
@@ -98,6 +98,12 @@ function PhoneUpload({ code }: { code: string }) {
   function pick(file: File | undefined) {
     if (file) preview.show(file)
     void choose(file)
+  }
+
+  // Stopped before the code was spent, the page is back to choosing, with the
+  // photo gone; spent, the photo stays, as the one trying again would send.
+  function stop() {
+    if (cancel() === 'choose') preview.hide()
   }
 
   return (
@@ -127,6 +133,11 @@ function PhoneUpload({ code }: { code: string }) {
           </>
         )}
       </p>
+      {phase.step === 'sending' && (
+        <Button fullWidth variant="gray" data-phone-cancel onClick={stop}>
+          {t('phone.cancel')}
+        </Button>
+      )}
       {phase.step === 'sent' && <Sent />}
       {phase.step === 'stopped' && <Stopped phase={phase} />}
       {offerChoice && (
