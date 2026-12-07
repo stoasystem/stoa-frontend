@@ -10,11 +10,10 @@
  * away -- "Got it" or Escape -- it stays away in this tab only, as the first
  * landing does. Never during a quiz, where Ask is off.
  *
- * It does not stack with Ask's first-time tour (#677, `AskTour.tsx`), which
- * points at the + too. Beside the exercise on a wide screen both would come at
- * once: the tour wins, and the tip waits while the tour is on Ask's composer
- * (the microphone, the +). Once the tour has begun in this tab, the tip says
- * only "ask me here" -- not the photo point again -- and highlights nothing.
+ * Once Murmi's guide has shown Ask (#787, its "Asking" part walked to the
+ * end), the tip says only "ask me here" -- not the photo point again -- and
+ * highlights nothing. (Ask's own first-time tour, #677, is that part of the
+ * guide now.)
  *
  * Not a modal: it takes no focus, the exercise stays usable, and what it says
  * is read out once (`role="status"`). It fades in; nothing moves with reduced
@@ -25,7 +24,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
 import { Murmi } from '@/components/brand/Murmi'
 import { dismissStageTip, stageTipDismissed } from '@/features/ask/askGuide'
-import { useAskTourProgress } from '@/features/ask/AskTour'
+import { readGuideProgress } from '@/features/guide/guideProgress'
 import { useConversationsQuery } from '@/hooks/chat/useConversationsQuery'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
@@ -34,27 +33,26 @@ import '@/features/ask/askGuide.css'
 export type StageAskTip = {
   /** Whether Murmi points at Ask now. */
   shown: boolean
-  /** Whether it makes the photo point too: not once Ask's tour has (#677). */
+  /** Whether it makes the photo point too: not once Murmi's guide has shown Ask (#787). */
   photo: boolean
   dismiss: () => void
 }
 
 /**
  * Whether the tip is due: Ask on, no Ask conversation on the server, not
- * waved away in this tab, and Ask's tour not on the composer now.
+ * waved away in this tab.
  */
 export function useStageAskTip(off: boolean): StageAskTip {
   const ownerId = useAuthStore((state) => state.user?.id ?? null)
   const conversations = useConversationsQuery()
   const [dismissed, setDismissed] = useState(() => ownerId === null || stageTipDismissed(ownerId))
   const newToAsk = conversations.isSuccess && conversations.data.items.length === 0
-  const tour = useAskTourProgress(ownerId)
-  const touring = tour === 'mic' || tour === 'add'
+  const [askShown] = useState(() => ownerId !== null && readGuideProgress(ownerId).done.includes('ask'))
   const dismiss = useCallback(() => {
     if (ownerId) dismissStageTip(ownerId)
     setDismissed(true)
   }, [ownerId])
-  return { shown: !off && !dismissed && !touring && newToAsk, photo: tour === null, dismiss }
+  return { shown: !off && !dismissed && newToAsk, photo: !askShown, dismiss }
 }
 
 /**
