@@ -153,3 +153,491 @@
     animation: starmap-first-landing-fade-out var(--motion-reduced) linear both;
   }
 }
+
+/*
+ * The route ring under the mouse breathes gently (#787, `RouteRings.tsx`): a
+ * click there opens the cluster's learning route. Reduced motion holds it
+ * still (the component also leaves the attribute off then).
+ */
+@keyframes starmap-route-ring-breathe {
+  0%,
+  100% {
+    stroke-width: 2.5px;
+    opacity: 0.9;
+  }
+  50% {
+    stroke-width: 3.5px;
+    opacity: 1;
+  }
+}
+
+[data-route-ring-breathe] {
+  animation: starmap-route-ring-breathe 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-route-ring-breathe] {
+    animation: none;
+  }
+}
+
+/*
+ * The newcomer's map tour (#787, `onboarding/MapTour.tsx`): a ghost pointer
+ * that taps the landing cluster, a pinch or a mouse wheel, ripples and hovers
+ * zoomed in. Every drawing is still by default -- what reduced motion shows --
+ * and moves only under `[data-map-tour-motion]`, which the component leaves
+ * off for reduced motion (and the media query below holds it still too).
+ */
+/*
+ * Each drawing hangs off a zero-size point (its wrapper only translates), so
+ * preflight's `max-width: 100%` would squash every icon to nothing: the tour's
+ * icons keep the size they are given.
+ */
+[data-map-tour] svg {
+  max-width: none;
+  flex-shrink: 0;
+}
+
+.map-tour-ghost {
+  position: absolute;
+  left: 0;
+  top: 0;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
+}
+
+.map-tour-ghost svg {
+  display: block;
+  fill: var(--on-sky-text);
+  stroke: #0a1020;
+}
+
+/* The tip of each ghost on the point it stands at. */
+.map-tour-ghost-hand {
+  margin: -3px 0 0 -10px;
+}
+
+.map-tour-ghost-cursor {
+  margin: -5px 0 0 -5px;
+}
+
+.map-tour-ripple {
+  position: absolute;
+  left: -24px;
+  top: -24px;
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--lit);
+  border-radius: 9999px;
+  opacity: 0.6;
+}
+
+.map-tour-pinch {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--on-sky-text);
+}
+
+/*
+ * The mouse's zoom cue: mouse, gap, sign in a row (76 px: `WHEEL_CUE` in
+ * MapTour.tsx), the chevron above or below the mouse. Beside the zoom buttons
+ * it hangs to the left of its point, the mouse's middle level with it;
+ * without them, centred on its point.
+ */
+.map-tour-wheel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--on-sky-text);
+  white-space: nowrap;
+}
+
+.map-tour-wheel-beside {
+  transform: translate(-100%, -50%);
+}
+
+.map-tour-wheel-centred {
+  transform: translate(-50%, -50%);
+}
+
+.map-tour-mouse {
+  position: relative;
+  display: block;
+  width: 46px;
+  height: 46px;
+}
+
+.map-tour-mouse > svg:first-child {
+  display: block;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
+}
+
+.map-tour-finger {
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--lit);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  --tour-dir: -1;
+  transform: translate(calc(var(--tour-dir) * 26px), calc(var(--tour-dir) * 26px));
+}
+
+.map-tour-finger-b {
+  --tour-dir: 1;
+}
+
+.map-tour-pinch-arrow {
+  position: absolute;
+  left: -8px;
+  top: -8px;
+  color: var(--lit);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+
+.map-tour-pinch-arrow-a {
+  transform: translate(-58px, -58px);
+}
+
+.map-tour-pinch-arrow-b {
+  transform: translate(58px, 58px);
+}
+
+.map-tour-wheel-way {
+  position: absolute;
+  left: 12px;
+  color: var(--lit);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+
+.map-tour-wheel-way-up {
+  top: -24px;
+}
+
+.map-tour-wheel-way-down {
+  top: 48px;
+}
+
+.map-tour-pinch-sign {
+  position: absolute;
+  left: 30px;
+  top: -42px;
+  color: var(--lit);
+}
+
+/* On the mouse's wheel (the icon's wheel line, 46 px). */
+.map-tour-wheel-roll {
+  position: absolute;
+  left: 21px;
+  top: 12px;
+  width: 4px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--lit);
+}
+
+.map-tour-wheel-sign {
+  display: block;
+  color: var(--lit);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+
+.map-tour-wave {
+  position: absolute;
+  left: -160px;
+  top: -160px;
+  width: 320px;
+  height: 320px;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  border-radius: 9999px;
+  opacity: 0.35;
+  transform: scale(0.5);
+}
+
+.map-tour-wave + .map-tour-wave {
+  display: none;
+}
+
+.map-tour-hover-ring {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--on-sky-text);
+  border-radius: 9999px;
+  opacity: 0.7;
+}
+
+.map-tour-hover-a,
+.map-tour-wander {
+  transform: translate(var(--tour-ax), var(--tour-ay));
+}
+
+.map-tour-hover-b {
+  transform: translate(var(--tour-bx), var(--tour-by));
+}
+
+@keyframes map-tour-tap {
+  0% {
+    transform: translate(64px, 72px);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  45% {
+    transform: translate(0, 0) scale(1);
+  }
+  55% {
+    transform: translate(0, 0) scale(0.86);
+  }
+  65% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  90%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes map-tour-ripple {
+  0%,
+  52% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  58% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@keyframes map-tour-pinch-out {
+  0% {
+    transform: translate(calc(var(--tour-dir) * 8px), calc(var(--tour-dir) * 8px));
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  70% {
+    transform: translate(calc(var(--tour-dir) * 40px), calc(var(--tour-dir) * 40px));
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(var(--tour-dir) * 40px), calc(var(--tour-dir) * 40px));
+    opacity: 0;
+  }
+}
+
+@keyframes map-tour-pinch-in {
+  0% {
+    transform: translate(calc(var(--tour-dir) * 40px), calc(var(--tour-dir) * 40px));
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  70% {
+    transform: translate(calc(var(--tour-dir) * 8px), calc(var(--tour-dir) * 8px));
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(var(--tour-dir) * 8px), calc(var(--tour-dir) * 8px));
+    opacity: 0;
+  }
+}
+
+@keyframes map-tour-wheel-up {
+  0% {
+    transform: translateY(4px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-3px);
+    opacity: 0;
+  }
+}
+
+@keyframes map-tour-wheel-down {
+  0% {
+    transform: translateY(-3px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    transform: translateY(4px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(4px);
+    opacity: 0;
+  }
+}
+
+@keyframes map-tour-wave {
+  0% {
+    transform: scale(0.08);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes map-tour-hover-a {
+  0%,
+  15% {
+    opacity: 0;
+  }
+  20%,
+  45% {
+    opacity: 0.9;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes map-tour-hover-b {
+  0%,
+  60% {
+    opacity: 0;
+  }
+  65%,
+  90% {
+    opacity: 0.9;
+  }
+  95%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes map-tour-wander {
+  0% {
+    transform: translate(var(--tour-ax), var(--tour-ay));
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  15%,
+  45% {
+    transform: translate(var(--tour-ax), var(--tour-ay));
+  }
+  60%,
+  90% {
+    transform: translate(var(--tour-bx), var(--tour-by));
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--tour-bx), var(--tour-by));
+    opacity: 0;
+  }
+}
+
+@keyframes map-tour-button {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px var(--lit), 0 0 0 0 rgba(242, 197, 114, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 2px var(--lit), 0 0 12px 4px rgba(242, 197, 114, 0.45);
+  }
+}
+
+[data-map-tour-motion] .map-tour-tap {
+  animation: map-tour-tap 1.8s ease-in-out infinite;
+}
+
+[data-map-tour-motion] .map-tour-ripple {
+  animation: map-tour-ripple 1.8s ease-out infinite;
+}
+
+[data-map-tour-motion] .map-tour-pinch-out .map-tour-finger {
+  animation: map-tour-pinch-out 1.6s ease-in-out infinite;
+}
+
+[data-map-tour-motion] .map-tour-pinch-in .map-tour-finger {
+  animation: map-tour-pinch-in 1.6s ease-in-out infinite;
+}
+
+[data-map-tour-motion] .map-tour-wheel-up {
+  animation: map-tour-wheel-up 1.2s ease-out infinite;
+}
+
+[data-map-tour-motion] .map-tour-wheel-down {
+  animation: map-tour-wheel-down 1.2s ease-out infinite;
+}
+
+[data-map-tour-motion] .map-tour-wave,
+[data-map-tour-motion] .map-tour-wave + .map-tour-wave {
+  display: block;
+  animation: map-tour-wave 2.4s ease-out infinite both;
+}
+
+[data-map-tour-motion] .map-tour-hover-a {
+  animation: map-tour-hover-a 3.2s ease-in-out infinite;
+}
+
+[data-map-tour-motion] .map-tour-hover-b {
+  animation: map-tour-hover-b 3.2s ease-in-out infinite;
+}
+
+[data-map-tour-motion] .map-tour-wander {
+  animation: map-tour-wander 3.2s ease-in-out infinite;
+}
+
+/* The zoom button the step asks for: a gold ring round it, pulsing gently. */
+[data-starmap-stage]:has([data-map-tour='zoom']) [data-zoom-button='in'],
+[data-starmap-stage]:has([data-map-tour='overview']) [data-zoom-button='out'] {
+  box-shadow: 0 0 0 2px var(--lit);
+  animation: map-tour-button 1.6s ease-in-out infinite;
+}
+
+/* Murmi's guide between stages (#787): the star in the bottom-left corner, where the guide is, pulses gold. */
+[data-starmap-stage]:has([data-guide-talk]) [data-starmap-help-button] {
+  box-shadow: 0 0 0 2px var(--lit);
+  animation: map-tour-button 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-starmap-stage]:has([data-guide-talk]) [data-starmap-help-button],
+  .map-tour-tap,
+  .map-tour-ripple,
+  .map-tour-finger,
+  .map-tour-wheel-roll,
+  .map-tour-wave,
+  .map-tour-hover-ring,
+  .map-tour-wander,
+  [data-starmap-stage]:has([data-map-tour]) [data-zoom-button] {
+    animation: none !important;
+  }
+}

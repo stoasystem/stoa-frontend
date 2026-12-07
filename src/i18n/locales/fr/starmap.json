@@ -224,26 +224,225 @@
     "chapterProgress": "{{lit}} / {{total}} allumées"
   },
   "clusterGuide": {
-    "hintTitle": "Tes étoiles sont maintenant en amas",
-    "hintTitleChanged": "La carte des étoiles a changé",
-    "hintBody": "Chaque amas est un domaine de la matière. Touche un amas pour voir son parcours.",
-    "hintBodyChanged": "Tes étoiles sont maintenant rangées en amas, un par domaine. Touche un amas pour voir son parcours.",
+    "hintTitle": "Tes étoiles sont rangées en amas",
+    "hintBody": "Chaque amas est un domaine de la matière. Un anneau doré autour d’un amas veut dire : touche-le pour ouvrir son parcours. Zoome pour explorer librement les étoiles, dézoome pour revenir.",
     "gotIt": "Compris",
     "close": "Fermer",
     "landingTitle": "Commence ici : {{name}}",
     "landingBody": "Ton parcours dans {{cluster}} va de gauche à droite. Touche « {{action}} » sur la carte pour démarrer.",
     "startTitle": "Commence dans cet amas",
     "startTitleGrade": "Pour ton année scolaire, commence dans cet amas",
-    "startBody": "Ta première étoile, {{name}}, est ici. Touche l’amas pour voir son parcours.",
-    "tourLabel": "Comment lire le parcours",
-    "tourStep": "{{step}} sur {{count}}",
-    "tourMainTitle": "Suis le parcours principal",
-    "tourMainBody": "Apprends le long du parcours principal, de gauche à droite : c’est l’ordre que je te conseille.",
-    "tourChapterTitle": "Chapitres",
-    "tourChapterBody": "Touche un chapitre pour voir quelles étoiles il te reste à apprendre.",
-    "tourEntranceTitle": "D’autres amas",
-    "tourEntranceBody": "Elles viennent d’autres amas : tu en auras besoin ici.",
-    "next": "Suivant",
+    "startBody": "Ta première étoile, {{name}}, est ici. Touche l’anneau doré pour voir son parcours.",
     "replay": "Comment lire cette carte"
+  },
+  "routeRings": {
+    "open": "Ouvrir le parcours",
+    "label": "Parcours"
+  },
+  "guide": {
+    "next": "Suivant",
+    "back": "Retour",
+    "skip": "Passer",
+    "step": "{{step}} sur {{count}}",
+    "announce": "Étape {{step}} sur {{count}} : {{title}}. {{body}}",
+    "tab": "Touche d’abord « {{tab}} ».",
+    "openChat": "Ouvre d’abord la discussion avec le bouton en haut.",
+    "ask": {
+      "title": "On continue avec la partie suivante ?",
+      "body": "Ensuite : {{stage}}.",
+      "yes": "Oui",
+      "no": "Pas maintenant"
+    },
+    "later": {
+      "title": "Quand tu veux",
+      "body": "Tu peux continuer à tout moment depuis l’étoile en bas à gauche.",
+      "moreTitle": "C’est tout pour l’instant",
+      "more": "D’autres parties arrivent bientôt. Tu les trouveras dans l’étoile en bas à gauche.",
+      "ok": "OK",
+      "bodyAway": "Tu peux continuer à tout moment depuis l’étoile en bas à gauche de la carte du ciel.",
+      "doneTitle": "Tu as vu tout le guide !",
+      "done": "Tu peux revoir chaque partie depuis l’étoile en bas à gauche de la carte du ciel."
+    },
+    "menu": {
+      "title": "La visite de Murmi",
+      "continue": "Reprendre là où j’en étais",
+      "start": "Commencer",
+      "replay": "Revoir",
+      "coming": "Bientôt",
+      "done": "terminé"
+    },
+    "stages": {
+      "map": "Carte du ciel et parcours",
+      "practise": "S’exercer dans un parcours",
+      "ask": "Poser une question",
+      "classroom": "Enseignant et salle de classe",
+      "advanced": "Tableau blanc et révisions"
+    },
+    "away": {
+      "zoomed": {
+        "title": "L’anneau est sur toute la carte",
+        "body": "Dézoome pour revoir l’anneau doré, ou appuie sur Suivant.",
+        "bodyTouch": "Rapproche deux doigts pour revoir l’anneau doré, ou touche Suivant."
+      },
+      "elsewhere": {
+        "title": "Retour à l’anneau doré",
+        "body": "Il est dans une autre partie de la carte. Appuie sur Suivant, je t’y emmène."
+      }
+    },
+    "steps": {
+      "map": {
+        "ring": {
+          "title": "Anneau doré = parcours",
+          "body": "Clique sur l’amas entouré pour ouvrir son parcours.",
+          "bodyTouch": "Touche l’amas entouré pour ouvrir son parcours."
+        },
+        "zoom": {
+          "title": "Zoome",
+          "body": "Fais défiler vers le haut ou appuie sur +.",
+          "bodyTouch": "Écarte deux doigts."
+        },
+        "explore": {
+          "title": "Exploration libre",
+          "body": "Clique sur l’étoile de ton choix.",
+          "bodyTouch": "Touche l’étoile de ton choix."
+        },
+        "overview": {
+          "title": "Retour à toute la carte",
+          "body": "Fais défiler vers le bas ou appuie sur −.",
+          "bodyTouch": "Rapproche deux doigts."
+        },
+        "enter": {
+          "title": "Ouvre le parcours",
+          "body": "Clique sur l’anneau doré.",
+          "bodyTouch": "Touche l’anneau doré."
+        },
+        "main": {
+          "title": "Suis le parcours principal",
+          "body": "Balaie ou fais glisser sur le côté. De gauche à droite, c’est l’ordre que je te conseille."
+        },
+        "branch": {
+          "title": "Chemins secondaires",
+          "body": "De fines lignes mènent à d’autres étoiles. Touche une étoile secondaire pour l’ouvrir."
+        },
+        "chapter": {
+          "title": "Chapitres",
+          "body": "Touche un chapitre pour éclairer les étoiles qu’il te reste à apprendre."
+        },
+        "entrance": {
+          "title": "D’autres amas",
+          "body": "Ces étoiles sont dans d’autres amas. Touche pour les voir et y aller."
+        },
+        "leave": {
+          "title": "Retour à la carte du ciel",
+          "body": "Ce bouton te ramène à tous tes amas."
+        }
+      },
+      "practise": {
+        "open": {
+          "title": "Ouvre un parcours",
+          "body": "Clique sur l’anneau doré.",
+          "bodyTouch": "Touche l’anneau doré."
+        },
+        "star": {
+          "title": "Choisis une étoile",
+          "body": "Touche cette étoile pour voir sa carte."
+        },
+        "card": {
+          "title": "La carte de l’étoile",
+          "body": "Elle montre son chapitre et ce qu’il te faut avant."
+        },
+        "practise": {
+          "title": "S’exercer",
+          "body": "Touche « {{action}} » quand tu veux commencer."
+        },
+        "progress": {
+          "title": "Ta progression",
+          "body": "Les étoiles allumées sont celles que tu connais. Ici, tu vois combien sont allumées."
+        },
+        "leave": {
+          "title": "Retour à la carte du ciel",
+          "body": "Ce bouton te ramène à tous tes amas."
+        }
+      },
+      "ask": {
+        "field": {
+          "title": "Pose ta question",
+          "body": "Clique ici et écris ta question. Tu l’envoies toi-même avec la flèche.",
+          "bodyTouch": "Touche ici et écris ta question. Tu l’envoies toi-même avec la flèche."
+        },
+        "mic": {
+          "title": "Demande à voix haute",
+          "body": "Appuie sur le micro et dis ta question. Elle apparaît dans le champ."
+        },
+        "add": {
+          "title": "Ajoute une image",
+          "body": "Avec + tu ajoutes une image de ton exercice."
+        },
+        "sources": {
+          "title": "Photo, fichier ou téléphone",
+          "body": "Prends une photo, choisis un fichier ou envoie-en une depuis ton téléphone."
+        }
+      },
+      "classroom": {
+        "teacher": {
+          "title": "Demander à un enseignant",
+          "body": "Sous ma réponse, tu peux demander à un vrai enseignant."
+        },
+        "ways": {
+          "title": "Texte ou salle de classe",
+          "body": "L’enseignant répond par écrit ou te retrouve dans une salle de classe en ligne."
+        },
+        "try": {
+          "title": "Essaie la salle de classe",
+          "body": "Suivant ouvre une salle de démo. Pas d’enseignant, rien n’est envoyé."
+        },
+        "chat": {
+          "title": "Écris à l’enseignant",
+          "body": "Envoie n’importe quel message. L’enseignant de démo répond."
+        },
+        "board": {
+          "title": "Le tableau blanc",
+          "body": "Ici, on dessine à deux. Essaie un trait."
+        },
+        "leave": {
+          "title": "Quitter la salle",
+          "body": "« {{leave}} » te ramène à la carte du ciel."
+        }
+      },
+      "advanced": {
+        "review": {
+          "title": "Révisions",
+          "body": "Quand des questions reviennent à réviser, je t’attends en bas à droite. Touche-moi là."
+        },
+        "mistakes": {
+          "title": "Tes erreurs",
+          "body": "Les questions ratées reviennent. Ouvre-les avec « Réviser » sur la fiche d’une étoile."
+        },
+        "open": {
+          "title": "Outils du tableau",
+          "body": "Suivant ouvre la salle de démo pour les outils de dessin."
+        },
+        "pen": {
+          "title": "Stylo et couleur",
+          "body": "Choisis une couleur et trace un trait."
+        },
+        "eraser": {
+          "title": "Gomme",
+          "body": "Choisis la gomme et efface quelque chose."
+        },
+        "clear": {
+          "title": "Tout effacer",
+          "body": "Ceci efface tout le tableau."
+        },
+        "photo": {
+          "title": "Photo d’un exercice",
+          "body": "Mets une photo de ton exercice sur le tableau."
+        },
+        "mark": {
+          "title": "Marque-le",
+          "body": "Prends le stylo et entoure ce qui te pose problème."
+        }
+      }
+    }
   }
 }

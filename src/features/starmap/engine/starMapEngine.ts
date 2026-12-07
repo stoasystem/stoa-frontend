@@ -70,6 +70,8 @@ import { createStarDrag, linkedStars, stepStarDrag, type StarDrag } from '@/feat
 import { shortestDx } from '@/features/starmap/render/links'
 import type { FindStarPath } from '@/features/starmap/model/missingStars'
 import { nebulaShade } from '@/features/starmap/render/galaxy'
+import { clusterAsDrawn, HOVER_RING_PAD } from '@/features/starmap/render/canvas2d'
+import { ROUTE_CURSOR } from '@/features/starmap/routeRings/routeRule'
 import { framedView, hitsNebulaName, interpolateView, sameTarget, starPickRadius, viewForTarget, wholeNebulaView, type LayerTarget } from '@/features/starmap/view/layers'
 import {
   anchorAt,
@@ -120,6 +122,12 @@ export type StarOnScreen = {
   keepClear?: readonly { x0: number; y0: number; x1: number; y1: number }[]
   /** A cluster's own name as drawn in the same frame, CSS px (#769): a bubble beside it never covers it. */
   name?: { x0: number; y0: number; x1: number; y1: number }
+  /**
+   * How far the spot reaches from its middle, sideways and up and down, CSS px,
+   * when it is a box rather than a round glyph (#787: a route's card, wider and
+   * taller than `size`): a bubble beside it stands off its edges, not off `size`.
+   */
+  reach?: { x: number; y: number }
 }
 
 /**
@@ -183,6 +191,18 @@ export type StarMapEngineOptions = {
    * route scene); false, or absent, the map flies there as before.
    */
   onOpenCluster?: (nebulaId: string) => boolean
+  /**
+   * Whether `onOpenCluster` would open a cluster's route scene now (the page
+   * has one to open): the cursor then says "learning route" (#787). Absent,
+   * whenever `onOpenCluster` is given.
+   */
+  opensClusters?: () => boolean
+  /**
+   * A frame has been drawn (#787): for what is drawn over the canvas in step
+   * with it -- the route rings follow their clusters through a pinch or the
+   * wheel. Called on every frame, so it must stay cheap.
+   */
+  onFrame?: () => void
 }
 
 type Transition =
@@ -386,6 +406,8 @@ export class StarMapEngine {
   private markedCluster: string | null = null
   /** Its ring's strength this frame: the pulse, or 1 held still. */
   private markAlpha = 1
+  /** How much of the landing's ring is shown: 1 on the whole view, 0 once zoomed in past it (#787). */
+  private markShown = 1
   private focusNebula = -1
   private hoveredNebula = -1
   /** The star under the mouse, where single stars can be picked (#138 B2: its name shows), or -1. */
@@ -394,6 +416,8 @@ export class StarMapEngine {
   private hoverPoint: Pointer | null = null
   /** That cluster, by index, or -1: drawn while stars are still too small to pick one by one. */
   private hoverRing = -1
+  /** Room between a cluster's outermost drawn star and its hover ring in the last frame, px (#756, #787). */
+  private ringPad = HOVER_RING_PAD
   private pressedStar = -1
   /** The path to a star found from Ask (#489), by unit id, and how far it is drawn in (eased); kept while it eases out. */
   private path: FoundPath | null = null
@@ -727,6 +751,11 @@ export class StarMapEngine {
     this.invalidate()
   }
 
+  /** The marked cluster while its ring is drawn at all (the whole view, #787), else null. */
+  get markedClusterShown(): string | null {
+    return this.markedCluster && this.markShown > 0 && this.zoom.wholeView ? this.markedCluster : null
+  }
+
   /** The star drawn as focused: keyboard focus, else the one Murmi points at. */
   private shownFocusStar(): number {
     return this.focusStar >= 0 ? this.focusStar : this.markedStar ? (this.starIndex.get(this.markedStar) ?? -1) : -1
@@ -796,6 +825,24 @@ export class StarMapEngine {
     this.cancelGestures()
     const to = this.viewFor(this.target)
     this.panTo(this.target.layer === 'star' ? this.ringSafe({ ...to, k: this.view.k }) : to)
+    this.invalidate()
+  }
+
+  /**
+   * Out to the whole view of the galaxy the route names (#787: Murmi's guide
+   * brings the map back to its gold ring): a flight, or a crossfade under
+   * reduced motion. With a star or nebula chosen, the route's letting go of it
+   * is answered with that flight instead (`expectTarget`), as the page's "Map" link is.
+   */
+  showWhole(): void {
+    if (this.target.layer !== 'map') {
+      this.expectTarget({ layer: 'map' }, 'fly')
+      return
+    }
+    if (!this.map || this.viewport.width === 0) return
+    this.cancelGestures()
+    this.released = ''
+    this.panTo(this.viewFor({ layer: 'map' }), ZOOM.flightMs)
     this.invalidate()
   }
 
@@ -964,15 +1011,19 @@ export class StarMapEngine {
 
   /**
    * The cursor over `(x, y)` for a mouse: `grab` over a star that can be
-   * dragged, `grabbing` while one is, else '' (the stage's own).
+   * dragged, `grabbing` while one is, the route cursor where a click opens a
+   * cluster's learning route, else '' (the stage's own).
    */
-  cursorAt(x: number, y: number): '' | 'pointer' | 'zoom-in' | 'grab' | 'grabbing' {
+  cursorAt(x: number, y: number): '' | 'pointer' | 'zoom-in' | 'grab' | 'grabbing' | typeof ROUTE_CURSOR {
     if (this.grab?.dragging) return 'grabbing'
     if (this.pointers.size > 0) return ''
     if (this.grabbable(x, y, 'mouse') >= 0) return 'grab'
-    // From far out, a click on a cluster goes into it (#756): the magnifier says
-    // so, as its ring does (`hoverRingAt`), while no single star can be picked yet.
-    if (this.hoverRingAt(x, y) >= 0) return 'zoom-in'
+    // From far out, a click on a cluster goes into it (#756), as its ring says
+    // (`hoverRingAt`), while no single star can be picked yet. On the whole view
+    // of a sky of clusters that is its learning route: the route cursor, unlike
+    // anything else on the map (#787). A little further in, a flight into it:
+    // the magnifier.
+    if (this.hoverRingAt(x, y) >= 0) return this.zoom.wholeView && this.opensClusters() ? ROUTE_CURSOR : 'zoom-in'
     // Everything on this map is reached by clicking it, and the pointer never
     // said so: over a star or a nebula the cursor stayed the arrow, so the
     // whole sky read as a picture rather than something to open.
@@ -1169,6 +1220,29 @@ export class StarMapEngine {
     const drawn = (this.renderer.stats.nebulaNames ?? []).find((box) => box.nebula === index && box.alpha > 0.05)
     const name = drawn ? { x0: drawn.x0, y0: drawn.y0, x1: drawn.x1, y1: drawn.y1 } : undefined
     return { x: this.nebulaX[index], y: this.nebulaY[index], size: 2 * this.nebulaR[index], keepClear: this.renderer.stats.edgeLabels, name }
+  }
+
+  private opensClusters(): boolean {
+    if (!this.options.onOpenCluster) return false
+    return this.options.opensClusters ? this.options.opensClusters() : true
+  }
+
+  /** The cluster the mouse rings from far out (#756), by its id, or null: the one a click there goes into. */
+  get hoverRingCluster(): string | null {
+    return this.hoverRing >= 0 ? (this.nebulaIds[this.hoverRing] ?? null) : null
+  }
+
+  /**
+   * The ring round `topicId`'s cluster as the hover ring is drawn (#756): round
+   * its stars as drawn in the last frame, CSS px; null before a frame, or with
+   * none of its stars drawn (another galaxy round the ring). Read by the route
+   * rings (#787) from `onFrame`.
+   */
+  clusterRingOnScreen(topicId: string): { x: number; y: number; r: number } | null {
+    const index = this.drewFirstFrame ? (this.nebulaIndex.get(topicId) ?? -1) : -1
+    if (index < 0 || !this.scene) return null
+    const around = clusterAsDrawn(index, this.scene.nebula, this.x, this.y, this.starAlpha, this.stars.length)
+    return around ? { x: around.x, y: around.y, r: around.r + this.ringPad } : null
   }
 
   /** With a star chosen, where it was drawn in the last frame (it may be panned off screen, #132); else null. */
@@ -1743,6 +1817,16 @@ export class StarMapEngine {
       this.markAlpha = LANDING_MARK.pulseFrom + (1 - LANDING_MARK.pulseFrom) * swell
       keepGoing = true
     }
+    // A gold ring round a cluster means "a tap opens its route" (#787), so the landing's ring is
+    // the whole view's only: it fades as the zoom leaves it and comes back with it (at once under reduced motion).
+    const markWanted = this.zoom.wholeView ? 1 : 0
+    if (!this.policy.breathing || this.paused) this.markShown = markWanted
+    else if (this.markShown !== markWanted) {
+      const step = dt / LANDING_MARK.fadeMs
+      this.markShown = markWanted > this.markShown ? Math.min(1, this.markShown + step) : Math.max(0, this.markShown - step)
+      if (this.markShown !== markWanted) keepGoing = true
+    }
+    this.markAlpha *= this.markShown
 
     this.renderer.draw(this.frameState(t, crossfade, chosen, breath, now))
     // A name still fading in or out wants the next frame too.
@@ -1753,6 +1837,7 @@ export class StarMapEngine {
       this.options.onFirstFrame?.()
     }
     this.emitVisible(moving)
+    this.options.onFrame?.()
     const atRest = !moving && !this.transition && !this.zoomGlide && !(this.inertia.moving && this.policy.inertia && !this.paused)
     // At rest with nothing chosen: the header names whichever galaxy is at the centre.
     if (atRest && target.layer === 'map' && this.skyGalaxies.length > 0) {
@@ -1872,9 +1957,12 @@ export class StarMapEngine {
     const { width, height } = this.viewport
     // The mouse at rest while the zoom moves under it (the wheel): its ring follows what a click there would do now (#756).
     if (this.hoverPoint) this.hoverRing = this.hoverRingAt(this.hoverPoint.x, this.hoverPoint.y)
+    const dotRadius = Math.max(1.15, Math.min(2.1, t.scale * this.dotSpacing * 0.11))
+    // As the canvas pads its hover ring, so the route rings over it sit on it exactly (#787).
+    this.ringPad = Math.max(glyphSize * 0.5, dotRadius * 2) + HOVER_RING_PAD
     return {
       dotBlend: Math.max(dotBlendFor(glyphSize), 1 - ramp(pastPanorama, REVEAL.dotsPastPanorama)),
-      dotRadius: Math.max(1.15, Math.min(2.1, t.scale * this.dotSpacing * 0.11)),
+      dotRadius,
       pastPanorama: this.sky ? pastPanorama : undefined,
       starPx,
       viewport: this.viewport,
@@ -1905,8 +1993,9 @@ export class StarMapEngine {
       wholeMap: target.layer === 'map',
       focusStar,
       hoveredNebula: this.hoveredNebula,
-      hoverRing: this.hoverRing,
-      markCluster: this.markedCluster ? (this.nebulaIndex.get(this.markedCluster) ?? -1) : -1,
+      // On a sky of clusters the pointer's ring, too, is the whole view's only (#787): further in, no gold ring round a cluster.
+      hoverRing: wholeView || !this.opensClusters() ? this.hoverRing : -1,
+      markCluster: this.markedCluster && this.markShown > 0 ? (this.nebulaIndex.get(this.markedCluster) ?? -1) : -1,
       markAlpha: this.markAlpha,
       highlightNebula: target.layer === 'star' ? -1 : this.focusNebula,
       dim: 1 - (1 - STAR_FOCUS_DIM) * focus,

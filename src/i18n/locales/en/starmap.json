@@ -217,26 +217,225 @@
     "chapterProgress": "{{lit}} / {{total}} lit"
   },
   "clusterGuide": {
-    "hintTitle": "Your stars are in clusters now",
-    "hintTitleChanged": "The star map has a new look",
-    "hintBody": "Each cluster is one area of the subject. Tap a cluster to see its learning route.",
-    "hintBodyChanged": "Your stars are sorted into clusters now, one for each area. Tap a cluster to see its learning route.",
+    "hintTitle": "Your stars are in clusters",
+    "hintBody": "Each cluster is one area of the subject. A gold ring round a cluster means: tap it to open its learning route. Zoom in to explore the stars freely, zoom out to come back.",
     "gotIt": "Got it",
     "close": "Close",
     "landingTitle": "Start here: {{name}}",
     "landingBody": "Your route through {{cluster}} runs from left to right. Tap “{{action}}” on the card to begin.",
     "startTitle": "Start in this cluster",
     "startTitleGrade": "For your year group, start in this cluster",
-    "startBody": "Your first star, {{name}}, is here. Tap the cluster to open its learning route.",
-    "tourLabel": "How to read the learning route",
-    "tourStep": "{{step}} of {{count}}",
-    "tourMainTitle": "Follow the main route",
-    "tourMainBody": "Learn along the main route from left to right: that’s the order I recommend.",
-    "tourChapterTitle": "Chapters",
-    "tourChapterBody": "Tap a chapter to see which of its stars are still to learn.",
-    "tourEntranceTitle": "From other clusters",
-    "tourEntranceBody": "These come from other clusters: things you’ll need here.",
-    "next": "Next",
+    "startBody": "Your first star, {{name}}, is here. Tap the gold ring to open its learning route.",
     "replay": "How to read this map"
+  },
+  "routeRings": {
+    "open": "Open learning route",
+    "label": "Learning route"
+  },
+  "guide": {
+    "next": "Next",
+    "back": "Back",
+    "skip": "Skip",
+    "step": "{{step}} of {{count}}",
+    "announce": "Step {{step}} of {{count}}: {{title}}. {{body}}",
+    "tab": "First tap “{{tab}}”.",
+    "openChat": "First open the chat with the button at the top.",
+    "ask": {
+      "title": "Continue with the next part?",
+      "body": "Next: {{stage}}.",
+      "yes": "Yes",
+      "no": "Not now"
+    },
+    "later": {
+      "title": "Come back any time",
+      "body": "You can continue any time from the star in the bottom-left corner.",
+      "moreTitle": "That was everything for now",
+      "more": "More parts are coming soon. You will find them in the star in the bottom-left corner.",
+      "ok": "OK",
+      "bodyAway": "You can continue any time from the star in the bottom-left corner of the star map.",
+      "doneTitle": "You have seen the whole guide!",
+      "done": "You can replay any part from the star in the bottom-left corner of the star map."
+    },
+    "menu": {
+      "title": "Murmi’s guide",
+      "continue": "Continue where I left off",
+      "start": "Start",
+      "replay": "Replay",
+      "coming": "Coming soon",
+      "done": "done"
+    },
+    "stages": {
+      "map": "Star map and learning route",
+      "practise": "Practising in a route",
+      "ask": "Asking a question",
+      "classroom": "A teacher and the classroom",
+      "advanced": "Whiteboard and reviews"
+    },
+    "away": {
+      "zoomed": {
+        "title": "The ring is on the whole map",
+        "body": "Zoom out to see the gold ring again, or press Next.",
+        "bodyTouch": "Pinch two fingers together to see the gold ring, or tap Next."
+      },
+      "elsewhere": {
+        "title": "Back to the gold ring",
+        "body": "It is in another part of the map. Press Next and I will take you there."
+      }
+    },
+    "steps": {
+      "map": {
+        "ring": {
+          "title": "Gold ring = learning route",
+          "body": "Click the ringed cluster to open its route.",
+          "bodyTouch": "Tap the ringed cluster to open its route."
+        },
+        "zoom": {
+          "title": "Zoom in",
+          "body": "Scroll up or press +.",
+          "bodyTouch": "Spread two fingers apart."
+        },
+        "explore": {
+          "title": "Free exploration",
+          "body": "Click any star you like.",
+          "bodyTouch": "Tap any star you like."
+        },
+        "overview": {
+          "title": "Back to the whole map",
+          "body": "Scroll down or press −.",
+          "bodyTouch": "Pinch two fingers together."
+        },
+        "enter": {
+          "title": "Open the learning route",
+          "body": "Click the gold ring.",
+          "bodyTouch": "Tap the gold ring."
+        },
+        "main": {
+          "title": "Follow the main route",
+          "body": "Swipe or drag sideways. Left to right is the order I recommend."
+        },
+        "branch": {
+          "title": "Side paths",
+          "body": "Thin lines lead to more stars. Tap a side star to open it."
+        },
+        "chapter": {
+          "title": "Chapters",
+          "body": "Tap a chapter to light up the stars still to learn in it."
+        },
+        "entrance": {
+          "title": "From other clusters",
+          "body": "These stars are in other clusters. Tap to see them and go there."
+        },
+        "leave": {
+          "title": "Back to the star map",
+          "body": "This button takes you back to all your clusters."
+        }
+      },
+      "practise": {
+        "open": {
+          "title": "Open a learning route",
+          "body": "Click the gold ring.",
+          "bodyTouch": "Tap the gold ring."
+        },
+        "star": {
+          "title": "Pick a star",
+          "body": "Tap this star to see its card."
+        },
+        "card": {
+          "title": "The star’s card",
+          "body": "It shows the star’s chapter and what you need first."
+        },
+        "practise": {
+          "title": "Practise",
+          "body": "Tap “{{action}}” when you are ready."
+        },
+        "progress": {
+          "title": "Your progress",
+          "body": "Lit stars are the ones you know. Here you see how many are lit."
+        },
+        "leave": {
+          "title": "Back to the star map",
+          "body": "This button takes you back to all your clusters."
+        }
+      },
+      "ask": {
+        "field": {
+          "title": "Ask your question",
+          "body": "Click here and type your question. You send it yourself with the arrow.",
+          "bodyTouch": "Tap here and type your question. You send it yourself with the arrow."
+        },
+        "mic": {
+          "title": "Ask by voice",
+          "body": "Press the microphone and say your question. It appears in the field."
+        },
+        "add": {
+          "title": "Add a picture",
+          "body": "Press + to add a picture of your task."
+        },
+        "sources": {
+          "title": "Photo, file or phone",
+          "body": "Take a photo, choose a file, or send one from your phone."
+        }
+      },
+      "classroom": {
+        "teacher": {
+          "title": "Ask a teacher",
+          "body": "Under my answer you can ask a real teacher."
+        },
+        "ways": {
+          "title": "Text or classroom",
+          "body": "The teacher answers in writing, or meets you in an online classroom."
+        },
+        "try": {
+          "title": "Try the classroom",
+          "body": "Next opens a demo classroom. There is no teacher, nothing is sent."
+        },
+        "chat": {
+          "title": "Write to the teacher",
+          "body": "Send any message. The demo teacher answers."
+        },
+        "board": {
+          "title": "The whiteboard",
+          "body": "You and the teacher draw here. Try a line."
+        },
+        "leave": {
+          "title": "Leave the classroom",
+          "body": "“{{leave}}” takes you back to the star map."
+        }
+      },
+      "advanced": {
+        "review": {
+          "title": "Reviews",
+          "body": "When questions come back for review, I wait in the bottom-right corner. Tap me there."
+        },
+        "mistakes": {
+          "title": "Your mistakes",
+          "body": "Questions you got wrong come back. Open them with “Review” on a star’s card."
+        },
+        "open": {
+          "title": "Whiteboard tools",
+          "body": "Next opens the demo classroom for the drawing tools."
+        },
+        "pen": {
+          "title": "Pen and colour",
+          "body": "Pick a colour and draw a line."
+        },
+        "eraser": {
+          "title": "Eraser",
+          "body": "Pick the eraser and rub something out."
+        },
+        "clear": {
+          "title": "Clear the board",
+          "body": "This wipes the whole board."
+        },
+        "photo": {
+          "title": "Photo of a task",
+          "body": "Put a photo of your task on the board."
+        },
+        "mark": {
+          "title": "Mark it",
+          "body": "Pick the pen and circle what you need help with."
+        }
+      }
+    }
   }
 }

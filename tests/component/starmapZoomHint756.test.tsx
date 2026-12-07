@@ -12,7 +12,7 @@
  *      is opened, gone after a reload;
  *   D. never at the same time as the first landing (on a sky of clusters
  *      too, #769), the first reveal, the review reminder's bubble, the
- *      find-star bubble or the clusters' hint;
+ *      find-star bubble, the clusters' hint or the map tour (#787);
  *   E. from far out the mouse lights the cluster a click goes into, whole,
  *      under a magnifier; once stars can be picked, only a star answers;
  *   F. the help dialog and the first reveal say a star may be chosen freely,
@@ -33,6 +33,7 @@ import { StarMapView } from '@/features/starmap/components/StarMapView'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { clusterAsDrawn } from '@/features/starmap/render/canvas2d'
 import { orderedStars, type StarMap } from '@/features/starmap/model/starMap'
+import { writeGuideProgress } from '@/features/guide/guideProgress'
 import { markShown, onceKey, shownBefore } from '@/features/starmap/onboarding/shownOnce'
 import type { FirstReveal } from '@/features/starmap/onboarding/useFirstReveal'
 import { useZoomHint, zoomHintLine } from '@/features/starmap/onboarding/ZoomHint'
@@ -443,7 +444,22 @@ describe('D. never with another bubble', () => {
     )
   }
 
-  it('waits for the clusters’ panorama hint', async () => {
+  it('waits for a returning student’s guide (#787), and comes once it is skipped and Murmi has said where to come back, with no hint after it', async () => {
+    const view = mountClusters()
+    await waitFor(() => expect(view.container.querySelector('[data-guide-bubble]')).not.toBeNull())
+    expect(hintLine()).toBeNull()
+    expect(view.container.querySelector('[data-cluster-hint]')).toBeNull()
+    fireEvent.click(view.container.querySelector('[data-guide-bubble] [data-guide-skip]')!)
+    await waitFor(() => expect(view.container.querySelector('[data-guide-ok]')).not.toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    expect(hintLine()).toBeNull()
+    fireEvent.click(view.container.querySelector('[data-guide-ok]')!)
+    await waitFor(() => expect(hintLine()).not.toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    expect(view.container.querySelector('[data-guide-bubble], [data-guide-talk]')).toBeNull()
+    expect(view.container.querySelector('[data-cluster-hint]')).toBeNull()
+  })
+
+  it('waits for the clusters’ panorama hint, for an account whose guide has started', async () => {
+    writeGuideProgress(OWNER, { done: [], started: true, resume: null })
     const view = mountClusters()
     await waitFor(() => expect(view.container.querySelector('[data-cluster-hint]')).not.toBeNull())
     expect(hintLine()).toBeNull()
@@ -451,9 +467,17 @@ describe('D. never with another bubble', () => {
     await waitFor(() => expect(hintLine()).not.toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
   })
 
-  it('waits for a newcomer’s landing on a sky of clusters (#769), and comes once it goes, with no hint between', async () => {
+  it('waits for a newcomer’s guide (#787) and landing on a sky of clusters (#769), and comes once they go, with no hint between', async () => {
     const view = mountClusters({ newcomer: true })
-    await waitFor(() => expect(view.container.querySelector('[data-cluster-landing]')).not.toBeNull())
+    // The guide first: the line is held while it runs, and Skip does not count as having learnt it.
+    await waitFor(() => expect(view.container.querySelector('[data-guide-bubble]')).not.toBeNull())
+    expect(hintLine()).toBeNull()
+    expect(view.container.querySelector('[data-cluster-landing]')).toBeNull()
+    fireEvent.click(view.container.querySelector('[data-guide-bubble] [data-guide-skip]')!)
+    await waitFor(() => expect(view.container.querySelector('[data-guide-ok]')).not.toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    fireEvent.click(view.container.querySelector('[data-guide-ok]')!)
+    await waitFor(() => expect(view.container.querySelector('[data-cluster-landing]')).not.toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    expect(view.container.querySelector('[data-guide-bubble]')).toBeNull()
     expect(hintLine()).toBeNull()
     fireEvent.click([...document.querySelectorAll<HTMLButtonElement>('[data-cluster-landing] button')].find((button) => button.textContent === en.firstLanding.later)!)
     await waitFor(() => expect(view.container.querySelector('[data-cluster-landing]')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })

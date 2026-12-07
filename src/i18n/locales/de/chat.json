@@ -306,17 +306,6 @@
       "title": "Kommst du nicht weiter? Frag mich hier.",
       "body": "Du kannst auch deine Notizen oder eine Hausaufgabe fotografieren und mir schicken.",
       "close": "Verstanden"
-    },
-    "tour": {
-      "label": "Tipp von Murmi",
-      "mic": "Lieber sprechen als tippen? Das Mikrofon zeigt dir, wie du deine Frage diktierst.",
-      "micVoice": "Lieber sprechen als tippen? Drück aufs Mikrofon, sag deine Frage und drück nochmals. Dann steht sie im Feld, und du schickst sie selbst ab.",
-      "add": "Mit + schickst du mir ein Foto oder eine Datei von deiner Aufgabe.",
-      "addCamera": "Mit + schickst du mir ein Foto oder eine Datei von deiner Aufgabe – oder du fotografierst sie gleich mit der Kamera.",
-      "teacher": "Soll eine echte Lehrperson draufschauen? Tippe unter meiner Antwort auf «{{action}}».",
-      "next": "Weiter",
-      "skip": "Überspringen",
-      "done": "Verstanden"
     }
   },
   "classroom": {
@@ -368,6 +357,52 @@
       "replies": "Antworten",
       "readOnly": "Das Gespräch mit dem Assistenten, nur zum Lesen.",
       "empty": "Noch keine Nachrichten."
+    },
+    "demo": {
+      "title": "Demo-Klassenzimmer",
+      "badge": "Demo · keine Lehrkraft verbunden",
+      "notice": "Ein Übungs-Klassenzimmer: Keine Lehrkraft ist verbunden, es kostet nichts von deinem Kontingent, das Mikrofon bleibt aus, und nichts, was du zeichnest oder schreibst, verlässt dieses Gerät.",
+      "leave": "Demo verlassen",
+      "tabs": "Tafel oder Chat",
+      "teacherName": "Demo-Lehrkraft",
+      "chat": {
+        "title": "Chat mit der Demo-Lehrkraft",
+        "tab": "Chat",
+        "log": "Nachrichten",
+        "you": "Du",
+        "inputLabel": "Nachricht an die Demo-Lehrkraft",
+        "placeholder": "Schreib eine Nachricht…",
+        "send": "Senden",
+        "typing": "{{name}} schreibt…"
+      },
+      "teacher": {
+        "greeting": "Hallo! Ich bin die Demo-Lehrkraft. Heute: Warum ist sin 30° genau 1/2? Schreib mir, was du denkst, oder zeichne auf die Tafel.",
+        "triangle": "Guter Anfang! Zeichne ein rechtwinkliges Dreieck mit einem 30°-Winkel auf die Tafel. Vergleiche die Seite gegenüber dem 30°-Winkel mit der längsten Seite. Was fällt dir auf?",
+        "half": "Legst du zwei solche Dreiecke zusammen, entsteht ein gleichseitiges Dreieck. Die Gegenseite ist also halb so lang wie die längste Seite: sin 30° = 1/2. Jetzt du: Was ist 10 · sin 30°?",
+        "right": "Genau, 5! 10 · 1/2 = 5. Gut gemacht.",
+        "notQuite": "Nicht ganz: 10 · 1/2 = 5. Markiere doch die Hälfte an deinem Dreieck.",
+        "onlyDemo": "Ich bin nur eine Demo und kenne nur diese paar Sätze. Im echten Klassenzimmer antwortet dir eine Lehrkraft, und du kannst auch mit ihr sprechen."
+      },
+      "board": {
+        "tools": "Werkzeuge der Tafel",
+        "pen": "Stift",
+        "eraser": "Radierer",
+        "colors": "Stiftfarbe",
+        "color": {
+          "ink": "Schwarz",
+          "blue": "Blau",
+          "red": "Rot",
+          "green": "Grün"
+        },
+        "photo": "Foto auf die Tafel legen",
+        "photoAlt": "Dein Foto auf der Tafel",
+        "photoPlaced": "Dein Foto ist auf der Tafel. Du kannst darauf zeichnen.",
+        "undo": "Rückgängig",
+        "clear": "Tafel leeren",
+        "cleared": "Die Tafel ist leer.",
+        "canvas": "Tafel: Zeichne mit der Maus, dem Finger oder einem Stift",
+        "empty": "Zeichne hier oder leg ein Foto einer Aufgabe auf die Tafel."
+      }
     }
   }
 }

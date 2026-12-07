@@ -13,7 +13,6 @@ import { hasSections, quoteCaption, sectionsSpokenText, type AnswerStep } from '
 import { AskLitCard } from '@/features/ask/AskLitCard'
 import { AskMessage } from '@/features/ask/AskMessage'
 import { AskQuickReplies, quickRepliesPlace } from '@/features/ask/AskQuickReplies'
-import { AskTourBubble, AskTourStatus, useAskTour } from '@/features/ask/AskTour'
 import { ASK_PANEL } from '@/features/ask/askLayout'
 import { TeacherHelpAction, TeacherHelpStatusCard } from '@/features/ask/teacherHelp/TeacherHelp'
 import { useTeacherHelp } from '@/features/ask/teacherHelp/useTeacherHelp'
@@ -223,8 +222,6 @@ export function AskPanel({
       }
       // Gone with the question -- unless another was chosen meanwhile.
       if (quote && useAskQuoteStore.getState().quote === quote) clearQuote()
-      // Started here: it does not make the student "not new" to Ask (#677).
-      tour.started(outcome.conversationId)
       // Opened only in the panel that asked, and only if the student is still
       // on the list: a closed Ask stays closed, and a conversation the student
       // opened meanwhile stays open.
@@ -265,7 +262,6 @@ export function AskPanel({
   useEffect(() => {
     quickReply.current = (reply, keyboard) => {
       if (paused || !question.canAsk()) return
-      tour.composerUsed()
       void question.ask({ content: reply, files: NO_FILES, practice })
       if (keyboard) composerArea.current?.querySelector('textarea')?.focus()
     }
@@ -288,15 +284,8 @@ export function AskPanel({
     if (taken) askPending.current(taken)
   }, [pending, takesPending, ownerId])
 
-  // The first time Ask opens for a student new to it (#677): Murmi points at
-  // the microphone, the + and "Ask a teacher", one at a time (`AskTour.tsx`).
-  const root = useRef<HTMLDivElement>(null)
-  const tour = useAskTour({ root, ownerId, conversations: conversationsQuery.data?.items, draft, off: paused })
-  const camera = Boolean(attachments.sources.takePhoto)
-  // The room the thread or the list keeps at its end while Murmi's bubble
-  // stands over it, so nothing in them is left under the bubble.
-  const [bubbleRoom, setBubbleRoom] = useState(0)
-  const tourRoom = tour.step ? bubbleRoom : 0
+  // Ask's first-time tour (#677) is part of Murmi's guide now (#787, stages 3 and 4 in `features/guide`),
+  // started from the star map's bottom-left star: no second tour here.
 
   // Named as the list names it until it is read itself, so the title the
   // keyboard lands on says which conversation opened, not "Ask" (#452).
@@ -312,7 +301,7 @@ export function AskPanel({
       : t('ask.listSubtitle')
 
   return (
-    <div ref={root} data-ask-tour={tour.step ?? undefined} className="relative flex h-full min-h-0 flex-col">
+    <div className="relative flex h-full min-h-0 flex-col">
       <header
         {...headerHandle}
         className={cn('flex shrink-0 items-center gap-2.5 border-b border-separator', phone && 'touch-none')}
@@ -370,7 +359,6 @@ export function AskPanel({
           paused={paused}
           layout={layout}
           column={column}
-          room={tourRoom}
           onAskAboutStep={askAboutStep}
           onQuickReply={onQuickReply}
           onNewConversation={() => select(null)}
@@ -381,9 +369,8 @@ export function AskPanel({
           className="flex min-h-0 flex-1 flex-col overflow-y-auto"
           style={{
             ...(phone
-              ? { paddingTop: 8, paddingBottom: 8 + tourRoom, paddingLeft: 6, paddingRight: 6 }
-              : columnPadding(column, 10, 8, 10 + tourRoom)),
-            scrollPaddingBottom: tourRoom || undefined,
+              ? { paddingTop: 8, paddingBottom: 8, paddingLeft: 6, paddingRight: 6 }
+              : columnPadding(column, 10, 8, 10)),
           }}
         >
           {/* A list on screen stays when a read behind it fails: the reads that
@@ -412,10 +399,7 @@ export function AskPanel({
           ) : (conversationsQuery.data?.items.length ?? 0) === 0 ? (
             <RecommendedEmptyState
               subject={subject}
-              onAsk={(recommended) => {
-                tour.composerUsed()
-                askRecommended(recommended)
-              }}
+              onAsk={askRecommended}
               disabled={question.starting || paused}
             />
           ) : (
@@ -494,10 +478,6 @@ export function AskPanel({
           }
         />
       </div>
-      <AskTourStatus step={tour.step} camera={camera} voice={Boolean(voice)} />
-      {tour.step && (
-        <AskTourBubble root={root} step={tour.step} camera={camera} voice={Boolean(voice)} onNext={tour.next} onSkip={tour.skip} onRoom={setBubbleRoom} />
-      )}
     </div>
   )
 }
@@ -576,7 +556,6 @@ function AskThread({
   paused,
   layout,
   column,
-  room,
   onAskAboutStep,
   onQuickReply,
   onNewConversation,
@@ -588,8 +567,6 @@ function AskThread({
   layout: AskLayout
   /** The centred column of wide full screen (#676), as `AskPanel`'s. */
   column?: number
-  /** Kept at the thread's end while Ask's tour stands over it (#677), so its newest answer scrolls clear of it. */
-  room: number
   onAskAboutStep: (step: AnswerStep) => void
   /** A quick reply under the latest answer pressed (#682), from the keyboard or not. */
   onQuickReply: (reply: string, keyboard: boolean) => void
@@ -677,12 +654,12 @@ function AskThread({
 
   // Keep the latest message in view as the thread grows -- unless the student
   // has scrolled up to read something earlier. "Ask a teacher" coming under
-  // the answer, and room made for the tour's bubble, are the thread growing too.
+  // the answer is the thread growing too.
   const atBottom = useRef(true)
   useLayoutEffect(() => {
     const node = scroller.current
     if (node && atBottom.current) node.scrollTop = node.scrollHeight
-  }, [messages, offered, quickAction, room])
+  }, [messages, offered, quickAction])
   const onScroll = () => {
     const node = scroller.current
     if (node) atBottom.current = node.scrollHeight - node.scrollTop - node.clientHeight < STICK_TO_BOTTOM_PX
@@ -720,10 +697,8 @@ function AskThread({
         className="relative flex min-h-0 flex-1 flex-col overflow-y-auto"
         style={{
           ...(layout === 'sheet'
-            ? { gap: 10, paddingTop: 12, paddingBottom: 12 + room, paddingLeft: 14, paddingRight: 14 }
-            : { gap: 12, ...columnPadding(column, 16, 18, 16 + room) }),
-          // What is brought into view stops above the bubble, not under it.
-          scrollPaddingBottom: room || undefined,
+            ? { gap: 10, paddingTop: 12, paddingBottom: 12, paddingLeft: 14, paddingRight: 14 }
+            : { gap: 12, ...columnPadding(column, 16, 18, 16) }),
         }}
       >
         <div className="flex-1" />

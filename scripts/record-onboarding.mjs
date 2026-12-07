@@ -110,6 +110,13 @@ await page.locator('[data-first-question]').waitFor({ timeout: 15000 })
 await step('question', '3 · Which subject is school on? (plan B)', 2600)
 await page.locator('[data-first-question] [data-subject="math"]').click()
 
+// 4. Murmi's guide (#787), its first stage: a ghost pointer at the cluster to start in. Skipped
+// here after the first step, and Murmi's "come back any time" put away, so the walk goes on to the landing.
+await page.locator('[data-guide-bubble="map.ring"] [data-shown]').waitFor({ timeout: 15000 })
+await step('guide', '4 · Murmi’s guide: the gold ring opens a cluster’s learning route', 3200)
+await page.locator('[data-guide-bubble] [data-guide-skip]').click()
+await page.locator('[data-guide-ok]').click()
+
 // 4. Plan A: the first landing on the whole view, Murmi beside the cluster to start in (#769).
 await page.locator('[data-cluster-landing] [data-shown]').waitFor({ timeout: 15000 })
 await step('landing', '4 · First landing: the whole view, Murmi beside the cluster to start in', 3200)

@@ -11,7 +11,8 @@
  *     only suggests, ADR 0004), and zooming out goes back to the whole sky.
  *
  * Each line goes for good once the student has done what it says: gone into
- * a cluster with a tap, opened a star. Remembered per account on this browser
+ * a cluster with a tap, opened a star; or once a student has walked the guide's
+ * first stage to the end (#787), which had them zoom in and out themselves. Remembered per account on this browser
  * (`shownOnce.ts`); storage refused, it still goes for the rest of the visit.
  * It says one thing at a time and never over Murmi or a first-run screen: the
  * page holds `guide` back then (`StarMapRoute`), and the line is not drawn with a star chosen,
@@ -59,6 +60,8 @@ export type ZoomHint = {
   wentIn: () => void
   /** A choice made on the map, and the route it was made from: a cluster flown into, a star opened. */
   chose: (next: LayerTarget, from: LayerTarget) => void
+  /** The guide's first stage (#787) was walked to the end: it showed both lines' gestures, so neither is given. */
+  learnt: () => void
 }
 
 export function useZoomHint(ownerId: string): ZoomHint {
@@ -81,8 +84,12 @@ export function useZoomHint(ownerId: string): ZoomHint {
     },
     [openedStar, wentIn],
   )
+  const learnt = useCallback(() => {
+    wentIn()
+    openedStar()
+  }, [wentIn, openedStar])
   const guide = useMemo(() => (done.far && done.near ? null : { far: !done.far, near: !done.near }), [done.far, done.near])
-  return { guide, wentIn, chose }
+  return { guide, wentIn, chose, learnt }
 }
 
 const GLASS = {

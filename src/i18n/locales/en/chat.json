@@ -306,17 +306,6 @@
       "title": "Stuck? Ask me here.",
       "body": "You can also take a photo of your working or a homework problem and send it to me.",
       "close": "Got it"
-    },
-    "tour": {
-      "label": "Murmi’s tip",
-      "mic": "Rather talk than type? The microphone shows you how to dictate your question.",
-      "micVoice": "Rather talk than type? Press the microphone, say your question and press it again. It appears in the field, and you send it yourself.",
-      "add": "With + you can send me a photo or a file of your problem.",
-      "addCamera": "With + you can send me a photo or a file of your problem, or take one with the camera.",
-      "teacher": "Want a real teacher to look at it? Tap “{{action}}” under my answer.",
-      "next": "Next",
-      "skip": "Skip",
-      "done": "Got it"
     }
   },
   "classroom": {
@@ -368,6 +357,52 @@
       "replies": "Replies",
       "readOnly": "The student’s conversation with the assistant, read-only.",
       "empty": "No messages yet."
+    },
+    "demo": {
+      "title": "Demo classroom",
+      "badge": "Demo · no teacher is connected",
+      "notice": "A practice classroom: no teacher is connected, it uses none of your allowance, no microphone is used, and nothing you draw or write leaves this device.",
+      "leave": "Leave the demo",
+      "tabs": "Board or chat",
+      "teacherName": "Demo teacher",
+      "chat": {
+        "title": "Chat with the demo teacher",
+        "tab": "Chat",
+        "log": "Messages",
+        "you": "You",
+        "inputLabel": "Message to the demo teacher",
+        "placeholder": "Write a message…",
+        "send": "Send",
+        "typing": "{{name}} is typing…"
+      },
+      "teacher": {
+        "greeting": "Hi! I am the demo teacher. Today: why is sin 30° exactly 1/2? Tell me what you think, or draw on the board.",
+        "triangle": "Good start! Draw a right-angled triangle with a 30° angle on the board. Compare the side opposite the 30° angle with the longest side. What do you notice?",
+        "half": "Put two of these triangles together and you get an equilateral triangle. So the opposite side is half of the longest side: sin 30° = 1/2. Now you: what is 10 · sin 30°?",
+        "right": "Exactly, 5! 10 · 1/2 = 5. Well done.",
+        "notQuite": "Not quite: 10 · 1/2 = 5. Try marking the half on your triangle.",
+        "onlyDemo": "I am only a demo and know just these few lines. In a real classroom a teacher answers you, and you can also talk with them."
+      },
+      "board": {
+        "tools": "Whiteboard tools",
+        "pen": "Pen",
+        "eraser": "Eraser",
+        "colors": "Pen colour",
+        "color": {
+          "ink": "Black",
+          "blue": "Blue",
+          "red": "Red",
+          "green": "Green"
+        },
+        "photo": "Put a photo on the board",
+        "photoAlt": "Your photo on the board",
+        "photoPlaced": "Your photo is on the board. You can draw on it.",
+        "undo": "Undo",
+        "clear": "Clear the board",
+        "cleared": "The board is empty.",
+        "canvas": "Whiteboard: draw with the mouse, a finger or a pen",
+        "empty": "Draw here, or put a photo of a task on the board."
+      }
     }
   }
 }

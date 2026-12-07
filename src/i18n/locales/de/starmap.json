@@ -217,26 +217,225 @@
     "chapterProgress": "{{lit}} / {{total}} leuchten"
   },
   "clusterGuide": {
-    "hintTitle": "Deine Sterne sind jetzt in Sternhaufen",
-    "hintTitleChanged": "Die Sternkarte sieht jetzt anders aus",
-    "hintBody": "Jeder Sternhaufen ist ein Bereich des Fachs. Tipp auf einen Sternhaufen, dann siehst du seine Lernroute.",
-    "hintBodyChanged": "Deine Sterne sind jetzt in Sternhaufen sortiert, einer pro Bereich. Tipp auf einen Sternhaufen, dann siehst du seine Lernroute.",
+    "hintTitle": "Deine Sterne sind in Sternhaufen",
+    "hintBody": "Jeder Sternhaufen ist ein Bereich des Fachs. Ein goldener Ring um einen Sternhaufen heisst: Tipp darauf, dann öffnet sich seine Lernroute. Zoom hinein, um die Sterne frei zu erkunden, und wieder heraus, um zurückzukommen.",
     "gotIt": "Verstanden",
     "close": "Schliessen",
     "landingTitle": "Hier anfangen: {{name}}",
     "landingBody": "Deine Route durch {{cluster}} geht von links nach rechts. Tipp auf der Karte auf «{{action}}», dann geht’s los.",
     "startTitle": "Fang in diesem Sternhaufen an",
     "startTitleGrade": "Für deine Klassenstufe: Fang in diesem Sternhaufen an",
-    "startBody": "Dein erster Stern, {{name}}, ist hier. Tipp auf den Sternhaufen, dann siehst du seine Lernroute.",
-    "tourLabel": "So liest du die Lernroute",
-    "tourStep": "{{step}} von {{count}}",
-    "tourMainTitle": "Folge der Hauptroute",
-    "tourMainBody": "Lern entlang der Hauptroute von links nach rechts: Das ist die Reihenfolge, die ich dir empfehle.",
-    "tourChapterTitle": "Kapitel",
-    "tourChapterBody": "Tipp auf ein Kapitel, dann siehst du, welche Sterne darin noch vor dir liegen.",
-    "tourEntranceTitle": "Aus anderen Sternhaufen",
-    "tourEntranceBody": "Die kommen aus anderen Sternhaufen: Das brauchst du hier.",
-    "next": "Weiter",
+    "startBody": "Dein erster Stern, {{name}}, ist hier. Tipp auf den goldenen Ring, dann siehst du seine Lernroute.",
     "replay": "So liest du diese Karte"
+  },
+  "routeRings": {
+    "open": "Lernroute öffnen",
+    "label": "Lernroute"
+  },
+  "guide": {
+    "next": "Weiter",
+    "back": "Zurück",
+    "skip": "Überspringen",
+    "step": "{{step}} von {{count}}",
+    "announce": "Schritt {{step}} von {{count}}: {{title}}. {{body}}",
+    "tab": "Tipp zuerst auf «{{tab}}».",
+    "openChat": "Öffne zuerst den Chat mit dem Knopf oben.",
+    "ask": {
+      "title": "Weiter mit dem nächsten Teil?",
+      "body": "Als Nächstes: {{stage}}.",
+      "yes": "Ja",
+      "no": "Jetzt nicht"
+    },
+    "later": {
+      "title": "Jederzeit weiter",
+      "body": "Du kannst jederzeit beim Stern unten links weitermachen.",
+      "moreTitle": "Das war alles für jetzt",
+      "more": "Weitere Teile kommen bald. Du findest sie beim Stern unten links.",
+      "ok": "OK",
+      "bodyAway": "Du kannst jederzeit beim Stern unten links auf der Sternkarte weitermachen.",
+      "doneTitle": "Du hast den ganzen Rundgang gesehen!",
+      "done": "Jeden Teil kannst du beim Stern unten links auf der Sternkarte nochmals ansehen."
+    },
+    "menu": {
+      "title": "Murmis Rundgang",
+      "continue": "Dort weitermachen, wo ich aufgehört habe",
+      "start": "Starten",
+      "replay": "Nochmals",
+      "coming": "Kommt bald",
+      "done": "erledigt"
+    },
+    "stages": {
+      "map": "Sternkarte und Lernroute",
+      "practise": "Üben in einer Route",
+      "ask": "Eine Frage stellen",
+      "classroom": "Lehrperson und Klassenzimmer",
+      "advanced": "Whiteboard und Wiederholen"
+    },
+    "away": {
+      "zoomed": {
+        "title": "Der Ring ist auf der ganzen Karte",
+        "body": "Zoom heraus, um den goldenen Ring wiederzusehen, oder drück Weiter.",
+        "bodyTouch": "Schieb zwei Finger zusammen, um den goldenen Ring zu sehen, oder tipp auf Weiter."
+      },
+      "elsewhere": {
+        "title": "Zurück zum goldenen Ring",
+        "body": "Er ist in einem anderen Teil der Karte. Drück Weiter, ich bringe dich hin."
+      }
+    },
+    "steps": {
+      "map": {
+        "ring": {
+          "title": "Goldener Ring = Lernroute",
+          "body": "Klick auf den Sternhaufen mit dem Ring, dann öffnet sich seine Route.",
+          "bodyTouch": "Tipp auf den Sternhaufen mit dem Ring, dann öffnet sich seine Route."
+        },
+        "zoom": {
+          "title": "Hineinzoomen",
+          "body": "Scroll nach oben oder drück +.",
+          "bodyTouch": "Zieh zwei Finger auseinander."
+        },
+        "explore": {
+          "title": "Freies Erkunden",
+          "body": "Klick auf einen Stern, der dich interessiert.",
+          "bodyTouch": "Tipp auf einen Stern, der dich interessiert."
+        },
+        "overview": {
+          "title": "Zurück zur ganzen Karte",
+          "body": "Scroll nach unten oder drück −.",
+          "bodyTouch": "Schieb zwei Finger zusammen."
+        },
+        "enter": {
+          "title": "Öffne die Lernroute",
+          "body": "Klick auf den goldenen Ring.",
+          "bodyTouch": "Tipp auf den goldenen Ring."
+        },
+        "main": {
+          "title": "Folge dem Hauptweg",
+          "body": "Wische oder ziehe zur Seite. Von links nach rechts ist die Reihenfolge, die ich dir empfehle."
+        },
+        "branch": {
+          "title": "Seitenwege",
+          "body": "Dünne Linien führen zu weiteren Sternen. Tipp auf einen Stern am Seitenweg, dann öffnet er sich."
+        },
+        "chapter": {
+          "title": "Kapitel",
+          "body": "Tipp auf ein Kapitel, dann leuchten seine Sterne auf, die noch vor dir liegen."
+        },
+        "entrance": {
+          "title": "Aus anderen Sternhaufen",
+          "body": "Diese Sterne liegen in anderen Sternhaufen. Tipp darauf, dann kannst du hinspringen."
+        },
+        "leave": {
+          "title": "Zurück zur Sternkarte",
+          "body": "Mit diesem Knopf kommst du zurück zu all deinen Sternhaufen."
+        }
+      },
+      "practise": {
+        "open": {
+          "title": "Öffne eine Lernroute",
+          "body": "Klick auf den goldenen Ring.",
+          "bodyTouch": "Tipp auf den goldenen Ring."
+        },
+        "star": {
+          "title": "Wähl einen Stern",
+          "body": "Tipp auf diesen Stern, dann siehst du seine Karte."
+        },
+        "card": {
+          "title": "Die Karte des Sterns",
+          "body": "Da siehst du sein Kapitel und was du vorher brauchst."
+        },
+        "practise": {
+          "title": "Üben",
+          "body": "Tipp auf «{{action}}», wenn du bereit bist."
+        },
+        "progress": {
+          "title": "Dein Fortschritt",
+          "body": "Leuchtende Sterne kannst du schon. Hier siehst du, wie viele leuchten."
+        },
+        "leave": {
+          "title": "Zurück zur Sternkarte",
+          "body": "Mit diesem Knopf kommst du zurück zu all deinen Sternhaufen."
+        }
+      },
+      "ask": {
+        "field": {
+          "title": "Stell deine Frage",
+          "body": "Klick hier und schreib deine Frage. Mit dem Pfeil schickst du sie selbst ab.",
+          "bodyTouch": "Tipp hier und schreib deine Frage. Mit dem Pfeil schickst du sie selbst ab."
+        },
+        "mic": {
+          "title": "Frag mit der Stimme",
+          "body": "Drück das Mikrofon und sag deine Frage. Dann steht sie im Feld."
+        },
+        "add": {
+          "title": "Ein Bild anhängen",
+          "body": "Mit + hängst du ein Bild deiner Aufgabe an."
+        },
+        "sources": {
+          "title": "Foto, Datei oder Handy",
+          "body": "Mach ein Foto, wähl eine Datei oder schick eines vom Handy."
+        }
+      },
+      "classroom": {
+        "teacher": {
+          "title": "Lehrperson fragen",
+          "body": "Unter meiner Antwort kannst du eine echte Lehrperson fragen."
+        },
+        "ways": {
+          "title": "Text oder Klassenzimmer",
+          "body": "Die Lehrperson antwortet schriftlich oder trifft dich im Online-Klassenzimmer."
+        },
+        "try": {
+          "title": "Klassenzimmer ausprobieren",
+          "body": "Weiter öffnet ein Demo-Klassenzimmer. Ohne Lehrperson, nichts wird gesendet."
+        },
+        "chat": {
+          "title": "Schreib der Lehrperson",
+          "body": "Schick irgendeine Nachricht. Die Demo-Lehrkraft antwortet."
+        },
+        "board": {
+          "title": "Das Whiteboard",
+          "body": "Hier zeichnet ihr beide. Probier einen Strich."
+        },
+        "leave": {
+          "title": "Klassenzimmer verlassen",
+          "body": "«{{leave}}» bringt dich zurück zur Sternkarte."
+        }
+      },
+      "advanced": {
+        "review": {
+          "title": "Wiederholen",
+          "body": "Wenn Fragen zum Wiederholen da sind, warte ich unten rechts. Tipp dort auf mich."
+        },
+        "mistakes": {
+          "title": "Deine Fehler",
+          "body": "Falsch gelöste Fragen kommen wieder. Öffne sie mit «Wiederholen» auf der Karte eines Sterns."
+        },
+        "open": {
+          "title": "Whiteboard-Werkzeuge",
+          "body": "Weiter öffnet das Demo-Klassenzimmer für die Zeichenwerkzeuge."
+        },
+        "pen": {
+          "title": "Stift und Farbe",
+          "body": "Wähl eine Farbe und zeichne einen Strich."
+        },
+        "eraser": {
+          "title": "Radiergummi",
+          "body": "Wähl den Radiergummi und radier etwas weg."
+        },
+        "clear": {
+          "title": "Tafel leeren",
+          "body": "Das löscht das ganze Whiteboard."
+        },
+        "photo": {
+          "title": "Foto einer Aufgabe",
+          "body": "Leg ein Foto deiner Aufgabe aufs Whiteboard."
+        },
+        "mark": {
+          "title": "Markier es",
+          "body": "Nimm den Stift und kreis ein, wobei du Hilfe brauchst."
+        }
+      }
+    }
   }
 }

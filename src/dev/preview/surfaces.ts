@@ -43,11 +43,16 @@ export type Surface = {
   /** An account that never stored a language: the language first (#627) asks it before "About you". */
   languageFirst?: true
   /**
-   * `fresh`: the star clusters' panorama hint and the route scene's tour (#747), and the zoom
-   * hint's two lines (#756), not seen yet by the demo account, so they show. Without it all count
-   * as seen, and the other surfaces show the map and the scenes as they are.
+   * `fresh`: the star clusters' panorama hint (#747) and the zoom hint's two lines (#756) not
+   * seen yet by the demo account, and Murmi's guide (#787) never started, so its first stage
+   * starts by itself. `toured`: the same, but the guide started, so the plain clusters' hint
+   * shows. Without it all count as seen, and the other surfaces show the map as it is.
    */
-  guide?: 'fresh'
+  guide?: 'fresh' | 'toured'
+  /** A stage of Murmi's guide (#787) started once the map is up: `<stage>` or `<stage>.<step>`. */
+  guideStage?: string
+  /** Murmi between the guide's stages (#787): the question, where to come back, or the guide complete. */
+  guideTalk?: 'ask' | 'later' | 'done'
   /**
    * The demo backend from its opening state on every load, whatever an earlier surface left in
    * this tab (a newcomer's sky and profile with no year group, lessons done): as `fresh=1`.
@@ -167,19 +172,21 @@ export const SURFACES: readonly Surface[] = [
     readyWhen: '[data-about-you] [data-shown]',
   },
   // The first landing (plan A): a student who has not started anything lands on the whole
-  // view of the sky of clusters, Murmi beside the cluster that holds the recommended star
-  // (#769). A tap on that cluster opens its route scene on the star, its card open and Murmi
-  // there. "About you" put off, so it lands where the course starts.
+  // view of the sky of clusters. Murmi's guide comes first (#787): a ghost pointer taps the
+  // cluster to start in, then zoom in, explore, zoom back out, into the route -- or Skip; then Murmi beside
+  // the cluster that holds the recommended star (#769). A tap on that cluster opens its route
+  // scene on the star, its card open and Murmi there. "About you" put off, so it lands where
+  // the course starts.
   {
     id: 'map-newcomer',
-    label: 'Star map · newcomer, first landing beside the cluster to start in',
+    label: 'Star map · newcomer, the guide, then the first landing beside the cluster to start in',
     path: (points) => withPoints('/', points),
     signedIn: true,
     stars: true,
     demo: 'newcomer',
     aboutYou: 'later',
     guide: 'fresh',
-    readyWhen: '[data-cluster-landing] [data-shown]',
+    readyWhen: '[data-guide-bubble] [data-shown]',
   },
   // The whole first sign-in (docs/research/user-onboarding-design.md): the invitation link,
   // signing in, which subject school is on, and the first landing on "Integers", where the
@@ -247,31 +254,227 @@ export const SURFACES: readonly Surface[] = [
     stars: false,
     readyWhen: '[data-route-card]',
   },
-  // Guiding a returning student into the star clusters (#747): on the whole view, Murmi beside
-  // the cluster of the recommended star says the map has a new look; once per account.
+  // Murmi's guide (#787), stage 1 as a returning student meets it: every student is new to the sky
+  // of clusters, so on its whole view the guide's first stage starts by itself, by the cluster of the
+  // recommended star and in the clusters' hint's place; however it ends, the hint is over with it.
+  {
+    id: 'guide-map',
+    label: 'Guide · stage 1, star map and learning route (starts by itself, returning student)',
+    path: (points) => withPoints(`/map/${subjectId}`, points),
+    signedIn: true,
+    stars: true,
+    // A returning student, whatever the tab saw before, with "About you" put off: nothing goes before the guide.
+    fresh: true,
+    aboutYou: 'later',
+    guide: 'fresh',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  // The plain hint, the fallback for an account whose guide has started but that has not seen the
+  // hint: Murmi beside the cluster of the recommended star says what a cluster is; once per account.
   {
     id: 'map-cluster-hint',
-    label: 'Star map · whole view, the star clusters hint (returning student)',
+    label: 'Star map · whole view, the star clusters hint (returning student, guide already started)',
     path: (points) => withPoints(`/map/${subjectId}`, points),
     signedIn: true,
     stars: true,
     // A returning student, whatever the tab saw before, with "About you" put off: nothing goes before the hint.
     fresh: true,
     aboutYou: 'later',
-    guide: 'fresh',
+    guide: 'toured',
     readyWhen: '[data-cluster-hint] [data-shown]',
   },
-  // The route scene's first visit (#747): a three-step tour, main line, chapter, entrance.
+  // Stage 1 of the guide on a cluster's route (#787): the main line, a side path, a chapter, an
+  // entrance from another cluster, the way back -- each step on the route itself.
   {
-    id: 'map-cluster-tour',
-    label: 'Star map · route scene of Geometry, the first-visit tour',
+    id: 'guide-route',
+    label: 'Guide · stage 1 on the route scene of Geometry',
     path: () => `/map/${subjectId}/cluster/${clusterId}`,
     signedIn: true,
     stars: false,
     fresh: true,
     aboutYou: 'later',
-    guide: 'fresh',
-    readyWhen: '[data-route-tour]',
+    guideStage: 'map.main',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  // The same on "Numbers and operations" (#787), the route the report came from.
+  {
+    id: 'guide-route-numbers',
+    label: 'Guide · stage 1 on the route scene of Numbers and operations',
+    path: () => `/map/${subjectId}/cluster/numbers`,
+    signedIn: true,
+    stars: false,
+    fresh: true,
+    aboutYou: 'later',
+    guideStage: 'map.main',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  // Stage 2 of the guide, practising in a route (#787), from its start on the star map.
+  {
+    id: 'guide-practise',
+    label: 'Guide · stage 2, practising in a route (from the star map)',
+    path: (points) => withPoints(`/map/${subjectId}`, points),
+    signedIn: true,
+    stars: true,
+    fresh: true,
+    aboutYou: 'later',
+    guideStage: 'practise',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  // Stage 2 on the route: pick a star, its card, "Practise", the lit stars, the way back.
+  {
+    id: 'guide-practise-route',
+    label: 'Guide · stage 2 on the route scene of Geometry',
+    path: () => `/map/${subjectId}/cluster/${clusterId}`,
+    signedIn: true,
+    stars: false,
+    fresh: true,
+    aboutYou: 'later',
+    guideStage: 'practise.star',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  // Between stages (#787): Murmi by the star in the bottom-left corner asks to go on ...
+  {
+    id: 'guide-ask',
+    label: 'Guide · between stages, "Continue with the next part?"',
+    path: (points) => withPoints(`/map/${subjectId}`, points),
+    signedIn: true,
+    stars: true,
+    fresh: true,
+    aboutYou: 'later',
+    guideTalk: 'ask',
+    readyWhen: '[data-guide-talk-bubble] [data-shown]',
+  },
+  // ... and, after "Not now" or a Skip, says once where to come back.
+  {
+    id: 'guide-later',
+    label: 'Guide · "You can continue any time from the star"',
+    path: (points) => withPoints(`/map/${subjectId}`, points),
+    signedIn: true,
+    stars: true,
+    fresh: true,
+    aboutYou: 'later',
+    guideTalk: 'later',
+    readyWhen: '[data-guide-talk-bubble] [data-shown]',
+  },
+  // Stage 3 of the guide, asking (#787): Ask's field on the docked bar, then its microphone, its "+" and the
+  // menu it opens. Murmi points only: nothing is sent, recorded or picked.
+  {
+    id: 'guide-ask-stage',
+    label: 'Guide · stage 3, asking (Ask’s field on the star map)',
+    path: (points) => withPoints(`/map/${subjectId}`, points),
+    signedIn: true,
+    stars: true,
+    fresh: true,
+    aboutYou: 'later',
+    guideStage: 'ask',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  {
+    id: 'guide-ask-add',
+    label: 'Guide · stage 3, the “+” of Ask’s bar',
+    path: (points) => withPoints(`/map/${subjectId}`, points),
+    signedIn: true,
+    stars: true,
+    fresh: true,
+    aboutYou: 'later',
+    guideStage: 'ask.add',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  // Stage 4 (#787): "Ask a teacher" -- a still picture of the button in Murmi's bubble, with no answer on
+  // screen -- the two ways a teacher helps, then into the demo classroom.
+  {
+    id: 'guide-teacher',
+    label: 'Guide · stage 4, “Ask a teacher” (its picture, no answer on screen)',
+    path: (points) => withPoints(`/map/${subjectId}`, points),
+    signedIn: true,
+    stars: true,
+    fresh: true,
+    aboutYou: 'later',
+    guideStage: 'classroom',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  // ... and with an answer on screen: Murmi points at the real button under it.
+  {
+    id: 'guide-teacher-answer',
+    label: 'Guide · stage 4, “Ask a teacher” under a real answer',
+    path: (points) => withPoints(`/ask/${DEMO_HELP_CONVERSATION_ID}`, points),
+    signedIn: true,
+    stars: true,
+    fresh: true,
+    aboutYou: 'later',
+    guideStage: 'classroom.teacher',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  // Stage 4 in the demo classroom: write to the demo teacher (a phone points at the chat's tab first).
+  {
+    id: 'guide-classroom-chat',
+    label: 'Guide · stage 4 in the demo classroom, the chat',
+    path: () => '/classroom/demo',
+    signedIn: true,
+    stars: false,
+    guideStage: 'classroom.chat',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  {
+    id: 'guide-classroom-board',
+    label: 'Guide · stage 4 in the demo classroom, the whiteboard',
+    path: () => '/classroom/demo',
+    signedIn: true,
+    stars: false,
+    guideStage: 'classroom.board',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  // Stage 5 (#787): reviews and mistakes on the map page, then the whiteboard's tools in the demo classroom.
+  {
+    id: 'guide-advanced',
+    label: 'Guide · stage 5, reviews (with reviews due, the reminder in its corner)',
+    path: (points) => withPoints(`/map/${subjectId}`, points),
+    signedIn: true,
+    stars: true,
+    fresh: true,
+    aboutYou: 'later',
+    demo: 'review-due',
+    guideStage: 'advanced',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  {
+    id: 'guide-advanced-mistakes',
+    label: 'Guide · stage 5, where mistakes come back',
+    path: (points) => withPoints(`/map/${subjectId}`, points),
+    signedIn: true,
+    stars: true,
+    fresh: true,
+    aboutYou: 'later',
+    guideStage: 'advanced.mistakes',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  {
+    id: 'guide-advanced-pen',
+    label: 'Guide · stage 5 in the demo classroom, pen and colour',
+    path: () => '/classroom/demo',
+    signedIn: true,
+    stars: false,
+    guideStage: 'advanced.pen',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  {
+    id: 'guide-advanced-photo',
+    label: 'Guide · stage 5 in the demo classroom, a photo of a task',
+    path: () => '/classroom/demo',
+    signedIn: true,
+    stars: false,
+    guideStage: 'advanced.photo',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  // The guide's end, where stage 5 ends: in the demo classroom, Murmi says it is complete.
+  {
+    id: 'guide-done',
+    label: 'Guide · complete (in the demo classroom)',
+    path: () => '/classroom/demo',
+    signedIn: true,
+    stars: false,
+    guideTalk: 'done',
+    readyWhen: '[data-guide-talk-bubble] [data-shown]',
   },
   { id: 'chapter', label: 'Chapter', path: () => `/chapter/${unitId}`, signedIn: true, stars: false },
   { id: 'lesson', label: 'Practice stage', path: () => `/chapter/${unitId}/${nextLesson.lessonId}`, signedIn: true, stars: false },
@@ -305,6 +508,8 @@ export const SURFACES: readonly Surface[] = [
   // #487: an answer that found a star, read back with the conversation; its card flies to it.
   { id: 'ask-find-star', label: 'Ask · find a star', path: (points) => withPoints(`/ask/${DEMO_FIND_STAR_CONVERSATION_ID}`, points), signedIn: true, stars: true },
   { id: 'ask-sections', label: 'Ask · answer in sections', path: (points) => withPoints(`/ask/${DEMO_SECTIONS_CONVERSATION_ID}`, points), signedIn: true, stars: true },
+  // #787: the demo classroom the guided tour opens, no teacher and no backend.
+  { id: 'classroom-demo', label: 'Demo classroom', path: () => '/classroom/demo', signedIn: true, stars: false, readyWhen: '[data-demo-board]' },
   { id: 'me', label: '/me', path: () => '/me', signedIn: true, stars: false },
   { id: 'account-menu', label: 'Account menu', path: () => '/me', signedIn: true, stars: false, open: 'account-menu' },
   {

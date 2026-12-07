@@ -35,7 +35,7 @@
  */
 import * as Dialog from '@radix-ui/react-dialog'
 import { ArrowUp, ChevronLeft, Minus, Plus, X } from 'lucide-react'
-import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useCallback, useDeferredValue, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from 'react'
 import { useTranslation, type UseTranslationResponse } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import { formattingLocale } from '@/i18n/languages'
@@ -51,6 +51,7 @@ import { LEARNING_STATES, nebulaCounts, orderedNebulae, orderedStars, subjectOfN
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { ZoomHintText, zoomHintLine, type ZoomGuide } from '@/features/starmap/onboarding/ZoomHint'
 import { createRenderer } from '@/features/starmap/render/createRenderer'
+import { RouteRings } from '@/features/starmap/routeRings/RouteRings'
 import { GALAXY_NAME_INK } from '@/features/starmap/render/galaxyNames'
 import { STAR_INK } from '@/features/starmap/render/glyph'
 import { LINK_INK } from '@/features/starmap/render/links'
@@ -101,6 +102,14 @@ function readTheme(element: Element): StarMapTheme {
   }
 }
 
+/** What the page may ask of the map's camera (#787: Murmi's guide). */
+export type StarMapControl = {
+  /** Out to the whole view of the galaxy the route names, by a flight; with a star or nebula chosen, as the route lets it go. */
+  showWhole: () => void
+  /** Whether the map is at its whole view now. */
+  wholeView: () => boolean
+}
+
 export type StarMapViewProps = {
   map: StarMap
   /** Fixture-backed route: label sample progress and keep chapter actions local. */
@@ -139,8 +148,15 @@ export type StarMapViewProps = {
   guide?: ZoomGuide | null
   /** A nebula entered by its own link (the keyboard's way in, a router link rather than `onNavigate`): for the zoom hint (#756). */
   onEnterNebula?: (nebulaId: string) => void
-  /** Drawn above the canvas, below the controls: the lighting layer (#51), told where a star -- or, by its id, a nebula -- is drawn. */
-  overlay?: (locate: (unitId: string) => StarOnScreen | null, watch: (listener: () => void) => () => void) => ReactNode
+  /**
+   * Drawn above the canvas, below the controls: the lighting layer (#51), told where a star -- or, by its id, a nebula -- is drawn,
+   * and whether the map is at its whole view (#787: what stands by a cluster's gold ring goes with it as the zoom leaves).
+   */
+  overlay?: (locate: (unitId: string) => StarOnScreen | null, watch: (listener: () => void) => () => void, wholeView: boolean) => ReactNode
+  /** Murmi's guide (#787): its menu, first in the help star's dialog; `close` closes the dialog. */
+  guideMenu?: (close: () => void) => ReactNode
+  /** The map's camera, for the page (#787). */
+  control?: Ref<StarMapControl>
 }
 
 /**
@@ -286,7 +302,7 @@ function LegendHow({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
 const OVERLAY_LINK =
   'inline-flex min-h-11 items-center text-on-sky hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
-export function StarMapView({ map, demo = false, target, path, marked, markCluster, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay }: StarMapViewProps) {
+export function StarMapView({ map, demo = false, target, path, marked, markCluster, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, guideMenu, control }: StarMapViewProps) {
   const { t, i18n } = useTranslation('starmap')
   // The map's own links keep the query (`?points=`, the dev switches), as its
   // navigation does: a switch must hand the engine the same sky (#123).
@@ -295,6 +311,11 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const reducedMotion = usePrefersReducedMotion()
   const stageRef = useRef<HTMLDivElement>(null)
   const watchers = useRef(new Set<() => void>())
+  // Told after every frame drawn: the route rings follow their clusters through a pinch or the wheel (#787).
+  const frameWatchers = useRef(new Set<() => void>())
+  // Whether the map is at its whole view, as of the last frame (#787): for the overlay's bubbles by a cluster.
+  const [wholeView, setWholeView] = useState(true)
+  const wholeViewNow = useRef(true)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engineRef = useRef<StarMapEngine | null>(null)
   const [visible, setVisible] = useState<{ stars: VisibleStar[]; glyph: number; nebulae: NebulaDiscOnScreen[]; focus: StarOnScreen | null; zoom: ZoomState }>({
@@ -388,6 +409,21 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       onFirstFrame: () => firstFrameRef.current?.(),
       onCentreGalaxy: (id) => centreRef.current?.(id),
       onOpenCluster: openCluster,
+      opensClusters: () => Boolean(openClusterRef.current),
+      onFrame: () => {
+        const whole = engine.zoom.wholeView
+        if (whole !== wholeViewNow.current) {
+          wholeViewNow.current = whole
+          setWholeView(whole)
+        }
+        // The marked cluster's gold ring, while drawn (#787): said on the stage, for the guide's checks and tests.
+        const marked = engine.markedClusterShown
+        if ((stage.dataset.markedCluster ?? null) !== marked) {
+          if (marked) stage.dataset.markedCluster = marked
+          else delete stage.dataset.markedCluster
+        }
+        for (const listener of frameWatchers.current) listener()
+      },
     })
     engineRef.current = engine
 
@@ -688,12 +724,29 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     stage.focus({ preventScroll: true })
   })
 
+  useImperativeHandle(
+    control,
+    () => ({
+      showWhole: () => engineRef.current?.showWhole(),
+      wholeView: () => engineRef.current?.zoom.wholeView ?? true,
+    }),
+    [],
+  )
+
   const focusStar = useCallback((index: number) => engineRef.current?.setFocusStar(index), [])
   // For the overlay: told when the map comes to rest, or is covered or uncovered, so it need not ask every frame (#330 M4).
   const watchMap = useCallback((listener: () => void) => {
     watchers.current.add(listener)
     return () => {
       watchers.current.delete(listener)
+    }
+  }, [])
+  // The route rings (#787): the engine as it is now, and its frames.
+  const getEngine = useCallback(() => engineRef.current, [])
+  const watchFrames = useCallback((listener: () => void) => {
+    frameWatchers.current.add(listener)
+    return () => {
+      frameWatchers.current.delete(listener)
     }
   }, [])
   // A star, else a nebula by its id: the panorama hint stands beside a star cluster (#747).
@@ -933,7 +986,21 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         onKeyDown={onKeyDown}
       >
         <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 block h-full w-full" />
-        {overlay?.(locateStar, watchMap)}
+        {/* The gold ring as the rule (#787): on the whole view a ringed cluster opens its learning route. Under Murmi and the controls. */}
+        {stars.length > 0 && (
+          <RouteRings
+            engine={getEngine}
+            watchFrames={watchFrames}
+            clusters={nebulae.map((nebula) => nebula.topicId)}
+            clustersOpen={Boolean(onOpenCluster)}
+            landing={Boolean(markCluster)}
+            layer={target.layer}
+            stageWidth={stageSize.width}
+            stageHeight={stageSize.height}
+            bottomBand={controlBands(wide, stageSize.bottomInset, demo, topLine).bottom}
+          />
+        )}
+        {overlay?.(locateStar, watchMap, wholeView)}
 
         {demo && (
           // A line of text on the sky, no rule under it: bar, notice and subject row are one sky (#649).
@@ -1175,6 +1242,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                     </button>
                   </Dialog.Close>
                 </div>
+                {guideMenu?.(() => setHelpOpen(false))}
                 <h3 className="m-0 text-[13px] font-semibold text-on-sky">{t('legend.label')}</h3>
                 <LegendBody t={t} />
               </Dialog.Content>
@@ -1200,6 +1268,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
               <button
                 key={direction}
                 type="button"
+                // Murmi's guide (#787) rings the one its step asks for (`starmap.css`).
+                data-zoom-button={direction}
                 aria-label={t(`zoom.${direction}`)}
                 title={t(`zoom.${direction}`)}
                 disabled={direction === 'in' ? visible.zoom.atMax : visible.zoom.atMin}

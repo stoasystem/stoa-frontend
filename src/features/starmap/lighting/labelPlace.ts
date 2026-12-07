@@ -24,11 +24,13 @@ type Spot = { x: number; y: number }
  * The top-left corner for a `width` x `height` label `gap` px from the star
  * at `spot`, inside a `layer`, clear of `keepClear`. `was`: the side it had
  * in the last frame, kept while it stays clear, so the label does not hop.
+ * `gap` may differ sideways (`x`, right and left) and up and down (`y`, above
+ * and below), for a spot that is a box rather than round.
  */
 export function placeBesideStar(
   spot: Spot,
   label: { width: number; height: number },
-  gap: number,
+  gap: number | { x: number; y: number },
   layer: { width: number; height: number },
   keepClear: readonly Rect[] = [],
   was?: LabelSide,
@@ -40,10 +42,11 @@ export function placeBesideStar(
   const clampY = (y: number) => Math.max(inset, Math.min(lowest, y))
   const at = (side: LabelSide, x: number, y: number): LabelPlace => ({ side, x: Math.round(clampX(x)), y: Math.round(clampY(y)) })
 
-  const below = at('below', spot.x - w / 2, spot.y + gap)
-  const above = at('above', spot.x - w / 2, spot.y - gap - h)
-  const right = at('right', spot.x + gap, spot.y - h / 2)
-  const left = at('left', spot.x - gap - w, spot.y - h / 2)
+  const { x: gapX, y: gapY } = typeof gap === 'number' ? { x: gap, y: gap } : gap
+  const below = at('below', spot.x - w / 2, spot.y + gapY)
+  const above = at('above', spot.x - w / 2, spot.y - gapY - h)
+  const right = at('right', spot.x + gapX, spot.y - h / 2)
+  const left = at('left', spot.x - gapX - w, spot.y - h / 2)
   const sides = [below, above, right, left]
 
   const room = LIGHTING.edgeLabelClearancePx

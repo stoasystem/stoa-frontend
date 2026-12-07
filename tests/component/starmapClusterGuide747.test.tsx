@@ -3,15 +3,18 @@
  * read through the real source:
  *
  *   A. the panorama hint: Murmi beside the cluster of the recommended star,
- *      once per account, "a new look" for a student who knew the old map,
+ *      once per account, the same words for everyone (it is their first
+ *      sight of the map: never "a new look"),
  *      gone on ✕ or the first cluster opened, never over another first-run
- *      screen;
+ *      screen; for an account whose guide (#787) has started, which
+ *      otherwise plays in its place (`guideMap787.test.tsx`);
  *   B. a newcomer's first landing (#769) stays on the whole view of the
  *      chosen subject, Murmi beside the recommended star's cluster in place
  *      of the hint; a tap on it opens its scene on that star, Murmi there;
  *      back is the whole view, with neither the landing nor the hint again;
- *   C. the scene's tour on a first visit: main line, chapter, entrance;
- *      Escape, "Got it", replay; not on the newcomer's landing visit;
+ *   C. the guide's route part (#787): not by itself on entering a route,
+ *      but from the scene's header ("How to read this map"): main line to the
+ *      way back; Escape; not beside the newcomer's landing bubble;
  *   and storage that throws breaks none of it.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -25,6 +28,7 @@ import { SURFACES } from '@/dev/preview/surfaces'
 import { AskServerProvider } from '@/features/ask/server/askServer'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { hintCluster, isClusterSky, useClusterHint } from '@/features/starmap/onboarding/ClusterHint'
+import { guideKey, writeGuideProgress } from '@/features/guide/guideProgress'
 import { markShown, onceKey, shownBefore } from '@/features/starmap/onboarding/shownOnce'
 import { StarMapRoute } from '@/features/starmap/StarMapRoute'
 import { KnowledgeMapSourceProvider, projectStarMap } from '@/features/starmap/readModelSource'
@@ -182,13 +186,15 @@ describe('shown once, per account', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('blocked')
     })
-    expect(shownBefore('routeTour', OWNER)).toBe(false)
-    expect(() => markShown('routeTour', OWNER)).not.toThrow()
+    expect(shownBefore('zoomHintFar', OWNER)).toBe(false)
+    expect(() => markShown('zoomHintFar', OWNER)).not.toThrow()
   })
 })
 
 describe('A. the panorama hint', () => {
   const sky = () => projectStarMap(knowledgeBaseSky(), { subjectId: 'math', language: 'en' })
+  // The guide (#787) plays in the hint's place until it has started: these are about the hint itself.
+  beforeEach(() => writeGuideProgress(OWNER, { done: [], started: true, resume: null }))
 
   it('stands by the cluster of the recommended star, on a sky of clusters only', () => {
     const map = sky()
@@ -204,20 +210,20 @@ describe('A. the panorama hint', () => {
     expect(blocked.result.current.clusterId).toBeNull()
     const free = renderHook(() => useClusterHint(map, OWNER, { blocked: false }))
     expect(free.result.current.clusterId).toBe(hintCluster(map))
-    expect(free.result.current.changed).toBe(true)
     act(() => free.result.current.dismiss())
     expect(free.result.current.clusterId).toBeNull()
     expect(renderHook(() => useClusterHint(map, OWNER, { blocked: false })).result.current.clusterId).toBeNull()
   })
 
-  it('tells a returning student the map has a new look; ✕ sends it away for good', async () => {
+  it('tells a student what a cluster is, never that the map changed; ✕ sends it away for good', async () => {
     const first = await openAt('/map/math')
     const hint = await waitFor(() => {
       const found = first.container.querySelector('[data-cluster-hint]')
       expect(found).not.toBeNull()
       return found!
     })
-    expect(hint.textContent).toContain('The star map has a new look')
+    expect(hint.textContent).toContain('Your stars are in clusters')
+    expect(hint.textContent).not.toMatch(/new look|changed|\bnow\b/i)
     fireEvent.click(first.container.querySelector('[data-cluster-hint] button[aria-label="Close"]')!)
     await waitFor(() => expect(first.container.querySelector('[data-cluster-hint]')).toBeNull())
     expect(shownBefore('clusterHint', OWNER)).toBe(true)
@@ -243,15 +249,15 @@ describe('A. the panorama hint', () => {
   })
 
   it("the preview's surfaces for it start from nothing that goes first", () => {
-    for (const id of ['map-cluster-hint', 'map-cluster-tour']) {
+    for (const [id, guide] of [['map-cluster-hint', 'toured'], ['guide-map', 'fresh']] as const) {
       const surface = SURFACES.find((candidate) => candidate.id === id)!
-      expect(surface, id).toMatchObject({ guide: 'fresh', aboutYou: 'later', fresh: true, signedIn: true })
+      // The hint's surface has the guide started, which would otherwise play in the hint's place (#787).
+      expect(surface, id).toMatchObject({ guide, aboutYou: 'later', fresh: true, signedIn: true })
       expect(surface.demo, id).toBeUndefined()
     }
   })
 
   it('goes, remembered, with the first cluster opened', async () => {
-    markShown('routeTour', OWNER)
     const { container } = await openAt('/map/math')
     await waitFor(() => expect(container.querySelector('[data-cluster-hint]')).not.toBeNull())
     fireEvent.click(container.querySelector('[data-nebula-link="algebra"]')!)
@@ -260,7 +266,11 @@ describe('A. the panorama hint', () => {
   })
 
   it('still shows, and goes, when storage throws', async () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    // Every read throws but the guide's, which says started: with no storage at all the guide plays in
+    // the hint's place (`guideMap787.test.tsx`).
+    const started = guideKey(OWNER)
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation((key: string) => {
+      if (key === started) return JSON.stringify({ done: [], started: true, resume: null })
       throw new Error('blocked')
     })
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
@@ -275,6 +285,9 @@ describe('A. the panorama hint', () => {
 
 describe("B. a newcomer's first landing (#769)", () => {
   const landing = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-cluster-landing]')
+  // The guide comes before the landing's bubble (#787) and has started here already: these are
+  // about the bubble that follows it. The order itself is `guideMap787.test.tsx`'s.
+  beforeEach(() => writeGuideProgress(OWNER, { done: [], started: true, resume: null }))
 
   it('lands on the whole view, Murmi beside the cluster of the recommended star, saying a tap opens its route; no clusters’ hint', async () => {
     const { container } = await openAt('/map/math', newcomerSky())
@@ -282,14 +295,49 @@ describe("B. a newcomer's first landing (#769)", () => {
     expect(where()).toBe('/map/math')
     expect(landing(container)!.getAttribute('data-cluster-landing')).toBe('geometry')
     expect(landing(container)!.textContent).toContain('Start in this cluster')
-    expect(landing(container)!.textContent).toContain('Your first star, Plane shapes and polygons, is here. Tap the cluster to open its learning route.')
+    // Only where to begin: the map tour before it showed the gold ring and the zoom by doing (#787).
+    expect(landing(container)!.textContent).toContain('Your first star, Plane shapes and polygons, is here. Tap the gold ring to open its learning route.')
+    // The zoom is the map tour's to show and name, not the bubble's (#787).
+    expect(landing(container)!.textContent).not.toMatch(/Zoom in|zoom out/)
     // One bubble: neither the clusters' hint nor a scene.
     expect(container.querySelector('[data-cluster-hint]')).toBeNull()
     expect(container.querySelector('[data-cluster-scene]')).toBeNull()
     expect(container.querySelector('[data-first-landing]')).toBeNull()
   })
 
-  it('a tap on that cluster opens its scene on the recommended star, its card open, Murmi there; no tour on that visit', async () => {
+  it('zoomed in, the landing steps aside with its gold ring and comes back at the whole view, not waved away (#787)', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      x: 0, y: 0, left: 0, top: 0, width: 1280, height: 776, right: 1280, bottom: 776, toJSON: () => ({}),
+    } as DOMRect)
+    // The bubble measures the stage it stands in (jsdom lays nothing out).
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1280)
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(776)
+    const { container } = await openAt('/map/math', newcomerSky())
+    // Placed and shown on arrival -- not only mounted (a bubble mounted but never placed stays hidden).
+    const shown = () => container.querySelector('[data-cluster-landing]:not([data-away]) aside[style*="visible"] [data-shown]')
+    await waitFor(() => expect(shown()).not.toBeNull(), { timeout: 4000 })
+    const zoomIn = screen.getByRole('button', { name: 'Zoom in' })
+    fireEvent.click(zoomIn)
+    fireEvent.click(zoomIn)
+    await waitFor(() => expect(landing(container)!.hasAttribute('data-away')).toBe(true), { timeout: 4000 })
+    expect(shown()).toBeNull()
+    expect(landing(container)!.getAttribute('aria-hidden')).toBe('true')
+    // Not "Look around first": the landing is still on, and the clusters' hint still waits behind it.
+    expect(shownBefore('clusterHint', OWNER)).toBe(false)
+    expect(container.querySelector('[data-cluster-hint]')).toBeNull()
+    expect(where()).toBe('/map/math')
+
+    const zoomOut = screen.getByRole('button', { name: 'Zoom out' })
+    // Step by step, as a student presses it (presses in one tick fold into one step).
+    for (let i = 0; i < 12 && landing(container)!.hasAttribute('data-away'); i += 1) {
+      fireEvent.click(zoomOut)
+      await act(() => new Promise((resolve) => setTimeout(resolve, 150)))
+    }
+    await waitFor(() => expect(shown()).not.toBeNull(), { timeout: 4000 })
+    expect(landing(container)!.textContent).toContain('Start in this cluster')
+  })
+
+  it('a tap on that cluster opens its scene on the recommended star, its card open, Murmi there; no tour beside it', async () => {
     const { container } = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(container)).not.toBeNull())
     fireEvent.click(container.querySelector('[data-nebula-link="geometry"]')!)
@@ -297,7 +345,7 @@ describe("B. a newcomer's first landing (#769)", () => {
     await waitFor(() => expect(container.querySelector('[data-scene-landing]')).not.toBeNull())
     expect(container.querySelector('[data-scene-landing]')!.textContent).toContain('Start here: Plane shapes and polygons')
     expect(container.querySelector('[data-route-card]')).not.toBeNull()
-    expect(container.querySelector('[data-route-tour]')).toBeNull()
+    expect(container.querySelector('[data-guide-bubble]')).toBeNull()
     expect(container.querySelector('[data-cluster-hint]')).toBeNull()
     expect(landing(container)).toBeNull()
   })
@@ -402,45 +450,44 @@ describe("B. a newcomer's first landing (#769)", () => {
   })
 })
 
-describe("C. the scene's tour", () => {
-  beforeEach(() => markShown('clusterHint', OWNER))
-
-  it('walks the main line, a chapter and an entrance on a first visit; "Got it" ends it, for good', async () => {
-    const user = userEvent.setup()
-    const { container, unmount } = await openAt('/map/math/cluster/algebra')
-    const tour = () => container.querySelector<HTMLElement>('[data-route-tour]')
-    await waitFor(() => expect(tour()?.dataset.routeTour).toBe('main'))
-    expect(screen.getByText('Follow the main route')).toHaveFocus()
-    expect(screen.getByText('1 of 3')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Next' }))
-    expect(tour()?.dataset.routeTour).toBe('chapter')
-    expect(screen.getByText('Chapters')).toHaveFocus()
-    await user.click(screen.getByRole('button', { name: 'Next' }))
-    expect(tour()?.dataset.routeTour).toBe('entrance')
-    await user.click(screen.getByRole('button', { name: 'Got it' }))
-    expect(tour()).toBeNull()
-    expect(shownBefore('routeTour', OWNER)).toBe(true)
-    unmount()
-    const again = await openAt('/map/math/cluster/data')
-    expect(again.container.querySelector('[data-route-tour]')).toBeNull()
+describe("C. the guide's route part, from the scene's header", () => {
+  beforeEach(() => {
+    markShown('clusterHint', OWNER)
+    writeGuideProgress(OWNER, { done: [], started: true, resume: null })
   })
+  const step = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-guide-bubble]')?.dataset.guideBubble ?? null
+  /** Murmi has arrived (jsdom lays nothing out: every box is at 0,0, and the bubble arrives there). */
+  const arrived = (container: HTMLElement) => container.querySelector('[data-guide-bubble] [data-shown]')
 
-  it('closes on Escape, focus back where it was, and the header replays it from the start', async () => {
+  it('nothing by itself on entering a route; "How to read this map" walks from the main line to the way back', async () => {
     const user = userEvent.setup()
     const { container } = await openAt('/map/math/cluster/algebra')
-    await waitFor(() => expect(container.querySelector('[data-route-tour]')).not.toBeNull())
-    await user.keyboard('{Escape}')
-    expect(container.querySelector('[data-route-tour]')).toBeNull()
-    expect(screen.getByRole('heading', { level: 1, name: 'Equations and algebra' })).toHaveFocus()
+    await act(async () => {})
+    expect(step(container)).toBeNull()
     await user.click(screen.getByRole('button', { name: 'How to read this map' }))
-    expect(container.querySelector<HTMLElement>('[data-route-tour]')?.dataset.routeTour).toBe('main')
+    await waitFor(() => expect(arrived(container)).not.toBeNull())
+    expect(step(container)).toBe('map.main')
+    expect(screen.getByRole('heading', { level: 2, name: 'Follow the main route' })).toBeInTheDocument()
+    // Where it is in the whole first stage, which began on the map.
+    expect(screen.getByRole('img', { name: '6 of 10' })).toBeInTheDocument()
+    // The route's first step goes back no further: the map's steps are the map's.
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
+    for (let i = 0; i < 4 && step(container) !== 'map.leave'; i += 1) {
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      await waitFor(() => expect(arrived(container)).not.toBeNull())
+    }
+    expect(step(container)).toBe('map.leave')
+    expect(screen.getByRole('heading', { level: 2, name: 'Back to the star map' })).toBeInTheDocument()
   })
 
-  it('leaves out the entrance step on a route with none', async () => {
-    const { container } = await openAt('/map/math/cluster/numbers')
-    await waitFor(() => expect(container.querySelector('[data-route-tour]')).not.toBeNull())
-    const hasEntrance = container.querySelector('[data-route-entrance]') !== null
-    expect(screen.getByText(hasEntrance ? '1 of 3' : '1 of 2')).toBeInTheDocument()
+  it('closes on Escape; focus stays where the student had it', async () => {
+    const user = userEvent.setup()
+    const { container } = await openAt('/map/math/cluster/algebra')
+    await user.click(screen.getByRole('button', { name: 'How to read this map' }))
+    await waitFor(() => expect(arrived(container)).not.toBeNull())
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(step(container)).toBeNull())
+    expect(screen.getByRole('button', { name: 'How to read this map' })).toHaveFocus()
   })
 
   it('works with storage that throws: shown, and closed', async () => {
@@ -452,8 +499,9 @@ describe("C. the scene's tour", () => {
     })
     const user = userEvent.setup()
     const { container } = await openAt('/map/math/cluster/algebra')
-    await waitFor(() => expect(container.querySelector('[data-route-tour]')).not.toBeNull())
+    await user.click(screen.getByRole('button', { name: 'How to read this map' }))
+    await waitFor(() => expect(arrived(container)).not.toBeNull())
     await user.keyboard('{Escape}')
-    expect(container.querySelector('[data-route-tour]')).toBeNull()
+    await waitFor(() => expect(step(container)).toBeNull())
   })
 })
