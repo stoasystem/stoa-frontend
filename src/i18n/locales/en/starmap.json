@@ -245,15 +245,27 @@
   },
   "mapTour": {
     "skip": "Skip",
-    "caption": {
-      "cluster": "Gold ring: click a cluster for its learning route",
-      "clusterTouch": "Gold ring: tap a cluster for its learning route",
-      "zoom": "Scroll up or press + to zoom in",
-      "zoomTouch": "Spread two fingers to zoom in",
-      "explore": "Free exploration: click any star",
-      "exploreTouch": "Free exploration: tap any star",
-      "overview": "Scroll down or press − for the whole map",
-      "overviewTouch": "Pinch to see the whole map"
+    "bubble": {
+      "cluster": {
+        "title": "Gold ring = learning route",
+        "body": "Click a cluster to open its route.",
+        "bodyTouch": "Tap a cluster to open its route."
+      },
+      "zoom": {
+        "title": "Zoom in",
+        "body": "Scroll up or press +.",
+        "bodyTouch": "Spread two fingers apart."
+      },
+      "explore": {
+        "title": "Free exploration",
+        "body": "Click any star you like.",
+        "bodyTouch": "Tap any star you like."
+      },
+      "overview": {
+        "title": "Back to the whole map",
+        "body": "Scroll down or press −.",
+        "bodyTouch": "Pinch two fingers together."
+      }
     },
     "say": {
       "cluster": "A gold ring round a cluster means: click it to open its learning route.",

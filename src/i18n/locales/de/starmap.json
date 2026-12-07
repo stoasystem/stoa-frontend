@@ -245,15 +245,27 @@
   },
   "mapTour": {
     "skip": "Überspringen",
-    "caption": {
-      "cluster": "Goldener Ring: Klick öffnet die Lernroute",
-      "clusterTouch": "Goldener Ring: Tippen öffnet die Lernroute",
-      "zoom": "Scroll hoch oder drück + zum Hineinzoomen",
-      "zoomTouch": "Zieh zwei Finger auseinander zum Hineinzoomen",
-      "explore": "Freies Erkunden: Klick auf einen Stern",
-      "exploreTouch": "Freies Erkunden: Tipp auf einen Stern",
-      "overview": "Scroll runter oder drück − für die ganze Karte",
-      "overviewTouch": "Schieb zwei Finger zusammen für die ganze Karte"
+    "bubble": {
+      "cluster": {
+        "title": "Goldener Ring = Lernroute",
+        "body": "Klick auf einen Sternhaufen, dann öffnet sich seine Route.",
+        "bodyTouch": "Tipp auf einen Sternhaufen, dann öffnet sich seine Route."
+      },
+      "zoom": {
+        "title": "Hineinzoomen",
+        "body": "Scroll nach oben oder drück +.",
+        "bodyTouch": "Zieh zwei Finger auseinander."
+      },
+      "explore": {
+        "title": "Freies Erkunden",
+        "body": "Klick auf einen Stern, der dich interessiert.",
+        "bodyTouch": "Tipp auf einen Stern, der dich interessiert."
+      },
+      "overview": {
+        "title": "Zurück zur ganzen Karte",
+        "body": "Scroll nach unten oder drück −.",
+        "bodyTouch": "Schieb zwei Finger zusammen."
+      }
     },
     "say": {
       "cluster": "Ein goldener Ring um einen Sternhaufen heisst: Klick darauf, dann öffnet sich seine Lernroute.",

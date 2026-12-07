@@ -252,15 +252,27 @@
   },
   "mapTour": {
     "skip": "Passer",
-    "caption": {
-      "cluster": "Anneau doré : clique sur un amas pour son parcours",
-      "clusterTouch": "Anneau doré : touche un amas pour son parcours",
-      "zoom": "Molette vers le haut ou + pour zoomer",
-      "zoomTouch": "Écarte deux doigts pour zoomer",
-      "explore": "Exploration libre : clique sur une étoile",
-      "exploreTouch": "Exploration libre : touche une étoile",
-      "overview": "Molette vers le bas ou − : vue d’ensemble",
-      "overviewTouch": "Rapproche deux doigts pour toute la carte"
+    "bubble": {
+      "cluster": {
+        "title": "Anneau doré = parcours",
+        "body": "Clique sur un amas pour ouvrir son parcours.",
+        "bodyTouch": "Touche un amas pour ouvrir son parcours."
+      },
+      "zoom": {
+        "title": "Zoome",
+        "body": "Fais défiler vers le haut ou appuie sur +.",
+        "bodyTouch": "Écarte deux doigts."
+      },
+      "explore": {
+        "title": "Exploration libre",
+        "body": "Clique sur l’étoile de ton choix.",
+        "bodyTouch": "Touche l’étoile de ton choix."
+      },
+      "overview": {
+        "title": "Retour à toute la carte",
+        "body": "Fais défiler vers le bas ou appuie sur −.",
+        "bodyTouch": "Rapproche deux doigts."
+      }
     },
     "say": {
       "cluster": "Un anneau doré autour d’un amas veut dire : clique dessus pour ouvrir son parcours.",

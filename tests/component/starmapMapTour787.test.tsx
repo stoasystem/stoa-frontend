@@ -8,9 +8,10 @@
  *      Skip from anywhere;
  *   B. the hook on a clock: the demonstration's timer, the 5 s timer and its
  *      pause, Escape, shown once per account, ended by the landing ending;
- *   C. the drawing: decorative and out of the way of taps, one spoken
- *      sentence per step, the zoom button it asks for named, reduced motion
- *      still;
+ *   C. the drawing: decorative and out of the way of taps, reduced motion
+ *      still; Murmi's bubble per step, mouse or touch words, Skip inside it,
+ *      one announcement, inside the map and clear of its cue and the zoom
+ *      buttons at 375 and 1054 px;
  *   D. on the real route: only for a newcomer on a sky of clusters, the
  *      landing's ring on and its bubble held until the tour ends; Skip; the
  *      whole walk by the zoom buttons, after which the zoom hint's lines count
@@ -30,7 +31,7 @@ import { SURFACES } from '@/dev/preview/surfaces'
 import { AskServerProvider } from '@/features/ask/server/askServer'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import type { StarMap } from '@/features/starmap/model/starMap'
-import { CAPTION_ROOM, captionSpot, MapTour, useMapTour, WHEEL_CUE, wheelSpot, type CaptionPlace, type ShownMapTourStep } from '@/features/starmap/onboarding/MapTour'
+import { MapTour, tourSpot, useMapTour, WHEEL_CUE, wheelSpot, type ShownMapTourStep } from '@/features/starmap/onboarding/MapTour'
 import { MAP_TOUR_TIMING, mapTourReducer, startMapTour, type MapTourEvent, type MapTourState } from '@/features/starmap/onboarding/mapTourSteps'
 import { markShown, shownBefore } from '@/features/starmap/onboarding/shownOnce'
 import { KnowledgeMapSourceProvider } from '@/features/starmap/readModelSource'
@@ -257,20 +258,29 @@ describe('B. the hook on a clock', () => {
 
 // ---------------------------------------------------------------- C. the drawing
 
-describe('C. the drawing', () => {
+describe('C. the drawing, and Murmi saying it', () => {
   const spots: Record<string, { x: number; y: number; size: number }> = {
     geometry: { x: 400, y: 300, size: 120 },
     a: { x: 640, y: 390, size: 6 },
     b: { x: 720, y: 420, size: 6 },
   }
   const locate = (id: string) => spots[id] ?? null
+  const bubble = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-map-tour-bubble]')
+  /** Placed and shown: MurmiBubble shows itself once its spot is on screen and still. */
+  const shown = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-map-tour-bubble] aside[style*="visible"]')
+  /** What is said to a screen reader now: every status line with words in it. */
+  const said = () => screen.queryAllByRole('status').map((line) => line.textContent ?? '').filter((text) => text.length > 0)
 
   function draw(step: ShownMapTourStep, { wholeView = step === 'cluster' || step === 'zoom', onView = vi.fn(), onSkip = vi.fn() } = {}) {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1280)
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(776)
     const view = render(
       <I18nextProvider i18n={i18n}>
-        <MapTour step={step} clusterId="geometry" stars={['a', 'b']} locate={locate} wholeView={wholeView} onView={onView} onSkip={onSkip} />
+        <MemoryRouter>
+          <div data-starmap-stage>
+            <MapTour step={step} clusterId="geometry" stars={['a', 'b']} locate={locate} wholeView={wholeView} onView={onView} onSkip={onSkip} />
+          </div>
+        </MemoryRouter>
       </I18nextProvider>,
     )
     return { ...view, onView, onSkip }
@@ -287,55 +297,133 @@ describe('C. the drawing', () => {
     expect((cue.querySelector('[data-map-tour-ghost]')!.parentElement as HTMLElement).style.transform).toBe('translate(400px, 300px)')
     expect(cue.querySelector('[data-map-tour-ripple]')).not.toBeNull()
     expect(cue.hasAttribute('data-map-tour-motion')).toBe(true)
-    // A few words name it beside the drawing; seen only, so a screen reader hears the spoken sentence once.
-    const caption = cue.querySelector<HTMLElement>('[data-map-tour-caption="cluster"]')!
-    expect(caption.textContent).toBe(en.mapTour.caption.cluster)
-    expect(caption.closest('[aria-hidden="true"]')).not.toBeNull()
-    expect(cue.textContent).toBe(en.mapTour.caption.cluster)
-    expect(screen.getByRole('status').textContent).toBe(en.mapTour.say.cluster)
-    expect(screen.getByRole('status').className).toContain('sr-only')
+    // No words in the drawing: Murmi's bubble has them.
+    expect(cue.textContent).toBe('')
   })
 
-  it('the zoom and overview steps: a mouse wheel with a mouse, a pinch on touch, at the centre; the data the zoom button pulse reads', () => {
+  it('one Murmi bubble per step, its title and the mouse’s or the finger’s line, said once to a screen reader', async () => {
+    for (const touch of [false, true]) {
+      for (const step of ['cluster', 'zoom', 'explore', 'overview'] as const) {
+        emulate({ touch })
+        const { container, unmount } = draw(step)
+        expect(container.querySelectorAll('[data-map-tour-bubble]').length, step).toBe(1)
+        await waitFor(() => expect(shown(container), `${step} ${touch}`).not.toBeNull())
+        const box = bubble(container)!
+        expect(box.querySelector('h2')!.textContent).toBe(en.mapTour.bubble[step].title)
+        expect(box.textContent).toContain(en.mapTour.bubble[step][touch ? 'bodyTouch' : 'body'])
+        // Murmi, as on the landing.
+        expect(box.querySelector('aside')!.getAttribute('aria-labelledby')).toBe(box.querySelector('h2')!.id)
+        // One announcement: the bubble's, the step's longer sentence; nothing else speaks.
+        expect(said(), `${step} ${touch}`).toEqual([en.mapTour.say[touch ? (`${step}Touch` as const) : step]])
+        // Never stepped aside: the tour runs zoomed in too.
+        expect(box.hasAttribute('data-away')).toBe(false)
+        unmount()
+      }
+    }
+  })
+
+  it('Skip is a real button inside the bubble, with the step dots; it ends the tour, and so does Escape', async () => {
+    emulate()
+    const skipped = draw('zoom')
+    await waitFor(() => expect(shown(skipped.container)).not.toBeNull())
+    const skip = screen.getByRole('button', { name: en.mapTour.skip })
+    expect(bubble(skipped.container)!.contains(skip)).toBe(true)
+    skip.focus()
+    expect(skip).toHaveFocus()
+    // Four dots say how far along it is, without words; the second is lit.
+    const dots = bubble(skipped.container)!.querySelectorAll<HTMLElement>('[data-map-tour-dot]')
+    expect(dots.length).toBe(4)
+    expect(dots[0].closest('[aria-hidden="true"]')).not.toBeNull()
+    expect(dots[1].className).toContain('--lit')
+    // No separate pill any more.
+    expect(skipped.container.querySelector('[data-map-tour-pill]')).toBeNull()
+    fireEvent.click(skip)
+    await waitFor(() => expect(skipped.onSkip).toHaveBeenCalledTimes(1))
+    skipped.unmount()
+
+    const escaped = draw('explore')
+    await waitFor(() => expect(shown(escaped.container)).not.toBeNull())
+    // Murmi listens for Escape once it has arrived (its effect after the frame that placed it).
+    await act(async () => {})
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    await waitFor(() => expect(escaped.onSkip).toHaveBeenCalledTimes(1))
+  })
+
+  it('the zoom and overview steps: a mouse wheel with a mouse, a pinch on touch; the data the zoom button pulse reads', () => {
     emulate()
     const mouse = draw('zoom')
     expect(mouse.container.querySelector('[data-map-tour-wheel="up"]')).not.toBeNull()
     expect(mouse.container.querySelector('[data-map-tour="zoom"]')).not.toBeNull()
-    expect(screen.getByRole('status').textContent).toBe(en.mapTour.say.zoom)
     mouse.unmount()
     emulate({ touch: true })
     const finger = draw('overview', { wholeView: false })
     expect(finger.container.querySelector('[data-map-tour-pinch="in"]')).not.toBeNull()
     expect(finger.container.querySelector('[data-map-tour="overview"]')).not.toBeNull()
-    expect(screen.getByRole('status').textContent).toBe(en.mapTour.say.overviewTouch)
   })
 
+  type Rect = [number, number, number, number]
+  type Layout = { stage: [number, number]; zoomIn: Rect; zoomOut: Rect; bubble: [number, number] }
+
   /** The tour laid out on a stage with the map's zoom pair: each rectangle by what the element is. */
-  function drawOnStage(step: ShownMapTourStep, layout: { stage: [number, number]; zoomIn: Rect; zoomOut: Rect; pill: Rect }) {
+  function drawOnStage(step: ShownMapTourStep, layout: Layout) {
     const [width, height] = layout.stage
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width)
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(height)
+    // Murmi's bubble as tall and wide as drawn; it measures itself to place itself.
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.tagName === 'ASIDE' ? layout.bubble[0] : 0
+    })
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.tagName === 'ASIDE' ? layout.bubble[1] : 0
+    })
+    const group: Rect = [layout.zoomIn[0], layout.zoomIn[1], layout.zoomOut[2], layout.zoomOut[3]]
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       const zoom = this.getAttribute('data-zoom-button')
       const box: Rect =
-        zoom === 'in' ? layout.zoomIn : zoom === 'out' ? layout.zoomOut : this.hasAttribute('data-map-tour-pill') ? layout.pill : this.hasAttribute('data-map-tour') ? [0, 0, width, height] : [0, 0, 0, 0]
+        zoom === 'in'
+          ? layout.zoomIn
+          : zoom === 'out'
+            ? layout.zoomOut
+            : this.hasAttribute('data-zoom-group')
+              ? group
+              : this.hasAttribute('data-map-tour') || this.hasAttribute('data-map-tour-bubble') || this.hasAttribute('data-starmap-stage')
+                ? [0, 0, width, height]
+                : [0, 0, 0, 0]
       const [left, top, right, bottom] = box
       return { left, top, right, bottom, x: left, y: top, width: right - left, height: bottom - top, toJSON: () => ({}) } as DOMRect
     })
     return render(
       <I18nextProvider i18n={i18n}>
-        <div data-starmap-stage>
-          <MapTour step={step} clusterId="geometry" stars={[]} locate={locate} wholeView={step === 'zoom'} onView={vi.fn()} onSkip={vi.fn()} />
-          <button type="button" data-zoom-button="in" aria-label="Zoom in" />
-          <button type="button" data-zoom-button="out" aria-label="Zoom out" />
-        </div>
+        <MemoryRouter>
+          <div data-starmap-stage>
+            <MapTour step={step} clusterId="geometry" stars={['a', 'b']} locate={locate} wholeView={step === 'zoom'} onView={vi.fn()} onSkip={vi.fn()} />
+            {/* The map's zoom pair: one of its controls, which Murmi's bubble keeps clear of. */}
+            <div data-starmap-overlay data-zoom-group>
+              <button type="button" data-zoom-button="in" aria-label="Zoom in" />
+              <button type="button" data-zoom-button="out" aria-label="Zoom out" />
+            </div>
+          </div>
+        </MemoryRouter>
       </I18nextProvider>,
     )
   }
-  type Rect = [number, number, number, number]
-  /** Wide, 1054 px: the zoom pair bottom right, Skip in the middle of the bottom. */
-  const WIDE = { stage: [1054, 776] as [number, number], zoomIn: [998, 698, 1030, 730] as Rect, zoomOut: [998, 732, 1030, 764] as Rect, pill: [467, 728, 587, 760] as Rect }
+  /** Wide, 1054 px: the zoom pair bottom right. */
+  const WIDE: Layout = { stage: [1054, 776], zoomIn: [998, 698, 1030, 730], zoomOut: [998, 732, 1030, 764], bubble: [320, 130] }
+  /** A 375 phone. */
+  const PHONE: Layout = { stage: [375, 700], zoomIn: [319, 610, 359, 646], zoomOut: [319, 648, 359, 684], bubble: [343, 130] }
   const cueAt = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-map-tour-anchor]')!
+  /** Where Murmi's bubble was put: its box, from its transform and measured size. */
+  async function bubbleBox(container: HTMLElement, layout: Layout) {
+    const aside = await waitFor(() => {
+      const found = shown(container)
+      expect(found).not.toBeNull()
+      return found!
+    })
+    const [, x, y] = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(aside.style.transform)!.map(Number)
+    const width = aside.style.width ? parseFloat(aside.style.width) : layout.bubble[0]
+    return { x0: x, y0: y, x1: x + width, y1: y + layout.bubble[1], side: aside.dataset.side }
+  }
+  const overlaps = (a: { x0: number; y0: number; x1: number; y1: number }, [left, top, right, bottom]: Rect) => a.x0 < right && a.x1 > left && a.y0 < bottom && a.y1 > top
 
   it('with a mouse, the wheel stands just left of the zoom button it means, level with it, never at the centre', () => {
     emulate()
@@ -343,7 +431,7 @@ describe('C. the drawing', () => {
     expect(cueAt(zoom.container).dataset.mapTourAnchor).toBe('zoom-button')
     expect(cueAt(zoom.container).style.transform).toBe(`translate(${998 - WHEEL_CUE.gap}px, 714px)`)
     expect(zoom.container.querySelector('[data-map-tour-wheel="up"]')!.className).toContain('map-tour-wheel-beside')
-    // Large enough to read: a 46 px mouse, the chevron and the sign at 22 px.
+    // Large enough to read: a 46 px mouse.
     expect(zoom.container.querySelector('.lucide-mouse')!.getAttribute('width')).toBe('46')
     zoom.unmount()
     const overview = drawOnStage('overview', WIDE)
@@ -359,25 +447,58 @@ describe('C. the drawing', () => {
     expect(container.querySelector('[data-map-tour-pinch="out"]')).not.toBeNull()
   })
 
-  it('wide, Skip sits in the middle of the bottom; on a narrow stage the cue rises above it rather than cover it', () => {
-    emulate()
-    const wide = drawOnStage('overview', WIDE)
-    expect(wide.container.querySelector('[data-map-tour-pill]')!.parentElement!.className).toContain('justify-center')
-    expect(wide.container.querySelector('[data-map-tour-pill]')!.parentElement!.className).toContain('inset-x-0')
-    wide.unmount()
-    // A 375 phone with a mouse: the pill runs between the help star and the zoom pair.
-    const phone = drawOnStage('overview', { stage: [375, 812], zoomIn: [319, 642, 359, 678], zoomOut: [319, 680, 359, 716], pill: [56, 680, 309, 712] })
-    expect(cueAt(phone.container).style.transform).toBe(`translate(305px, ${680 - WHEEL_CUE.clear - WHEEL_CUE.reach}px)`)
+  it('at 1054 px, Murmi stands inside the map, clear of the zoom buttons and of the cue it names', async () => {
+    for (const [step, touch] of [['zoom', false], ['overview', false], ['zoom', true], ['explore', false], ['cluster', false]] as const) {
+      emulate({ touch })
+      const { container, unmount } = drawOnStage(step, WIDE)
+      const at = await bubbleBox(container, WIDE)
+      const label = `${step} ${touch ? 'touch' : 'mouse'}`
+      expect(at.x0, label).toBeGreaterThanOrEqual(0)
+      expect(at.y0, label).toBeGreaterThanOrEqual(0)
+      expect(at.x1, label).toBeLessThanOrEqual(1054)
+      expect(at.y1, label).toBeLessThanOrEqual(776)
+      expect(overlaps(at, WIDE.zoomIn), label).toBe(false)
+      expect(overlaps(at, WIDE.zoomOut), label).toBe(false)
+      // The cue: the spot Murmi stands by, which the bubble keeps clear of.
+      if (step !== 'cluster') {
+        const cue = tourSpot(step, touch, { width: 1054, height: 776, wheel: touch ? null : wheelSpot({ left: 998, top: step === 'zoom' ? 698 : 732, right: 1030, bottom: step === 'zoom' ? 730 : 764 }), hover: null })!
+        const half = cue.size / 2
+        expect(overlaps(at, [cue.x - half, cue.y - half, cue.x + half, cue.y + half]), label).toBe(false)
+      } else {
+        expect(overlaps(at, [400 - 43, 300 - 43, 400 + 43, 300 + 43]), label).toBe(false)
+      }
+      unmount()
+    }
   })
 
-  it('where the cue goes, as a rule: beside the button, or above the pill it would cover', () => {
-    const button = { left: 998, top: 732, right: 1030, bottom: 764 }
-    expect(wheelSpot(button, null, false)).toEqual({ x: 984, y: 748 })
-    // A pill well to the left: no change.
-    expect(wheelSpot(button, { left: 467, top: 728, right: 587, bottom: 760 }, false)).toEqual({ x: 984, y: 748 })
-    // A pill reaching under the cue: just above it, the chevron included.
-    expect(wheelSpot(button, { left: 700, top: 736, right: 960, bottom: 768 }, false)).toEqual({ x: 984, y: 736 - WHEEL_CUE.clear - WHEEL_CUE.reach })
-    expect(wheelSpot(button, { left: 700, top: 736, right: 960, bottom: 768 }, true)).toEqual({ x: 984, y: 736 - WHEEL_CUE.clear - WHEEL_CUE.half })
+  it('at 375 px, Murmi docks across the map, inside it and clear of the zoom buttons', async () => {
+    // (The landing cluster of these tests lies off a phone's screen: the steps whose cue is on it.)
+    for (const [step, touch] of [['zoom', true], ['overview', false], ['explore', true]] as const) {
+      emulate({ touch })
+      const { container, unmount } = drawOnStage(step, PHONE)
+      const at = await bubbleBox(container, PHONE)
+      const label = `${step} ${touch ? 'touch' : 'mouse'}`
+      expect(at.side, label).toMatch(/^docked/)
+      expect(at.x0, label).toBeGreaterThanOrEqual(0)
+      expect(at.x1, label).toBeLessThanOrEqual(375)
+      expect(at.y0, label).toBeGreaterThanOrEqual(0)
+      expect(at.y1, label).toBeLessThanOrEqual(700)
+      expect(overlaps(at, PHONE.zoomIn), label).toBe(false)
+      expect(overlaps(at, PHONE.zoomOut), label).toBe(false)
+      unmount()
+    }
+  })
+
+  it('what Murmi stands by, as a rule: the wheel cue’s box, the pinch with its arrows, the hovered stars', () => {
+    expect(wheelSpot({ left: 998, top: 732, right: 1030, bottom: 764 })).toEqual({ x: 984, y: 748 })
+    const wheel = { x: 984, y: 714 }
+    const base = { width: 1054, height: 776, wheel, hover: null }
+    expect(tourSpot('zoom', false, base)).toEqual({ x: 984 - WHEEL_CUE.width / 2, y: 714 - 12.5, size: WHEEL_CUE.width + 24 })
+    expect(tourSpot('overview', false, base)!.y).toBe(714 + 12.5)
+    expect(tourSpot('zoom', true, base)).toEqual({ x: 527, y: 388, size: 150 })
+    expect(tourSpot('explore', false, { ...base, hover: [{ x: 500, y: 400 }, { x: 560, y: 480 }] })).toEqual({ x: 530, y: 440, size: 160 })
+    expect(tourSpot('explore', false, base)).toEqual({ x: 527, y: 388, size: 120 })
+    expect(tourSpot('zoom', false, { ...base, width: 0 })).toBeNull()
   })
 
   it('the explore step: ripples from the centre and a ghost hovering the two stars nearest it, a ring at each', () => {
@@ -388,20 +509,12 @@ describe('C. the drawing', () => {
     expect(hovers.style.getPropertyValue('--tour-ax')).toBe('640px')
     expect(hovers.style.getPropertyValue('--tour-by')).toBe('420px')
     expect(container.querySelector('[data-map-tour-ghost]')).not.toBeNull()
-    expect(screen.getByRole('status').textContent).toBe(en.mapTour.say.explore)
   })
 
-  it('tells the page the zoom, and Skip is a real button, always on screen, that takes its tap', () => {
+  it('tells the page the zoom', () => {
     emulate()
-    const { container, onView, onSkip } = draw('cluster', { wholeView: true })
+    const { onView } = draw('cluster', { wholeView: true })
     expect(onView).toHaveBeenLastCalledWith(true)
-    const skip = screen.getByRole('button', { name: en.mapTour.skip })
-    expect(skip.closest('[data-starmap-overlay]')).not.toBeNull()
-    fireEvent.click(skip)
-    expect(onSkip).toHaveBeenCalledTimes(1)
-    // Four dots say how far along it is, without words.
-    expect(container.querySelectorAll('[data-map-tour-dot]').length).toBe(4)
-    expect(container.querySelector('[data-map-tour-dot]')!.closest('[aria-hidden="true"]')).not.toBeNull()
   })
 
   it('every icon keeps its size: the drawings hang off zero-size points, where preflight would squash them to nothing', () => {
@@ -411,7 +524,7 @@ describe('C. the drawing', () => {
     for (const [step, touch] of [['cluster', false], ['cluster', true], ['zoom', false], ['zoom', true], ['explore', false], ['overview', false], ['overview', true]] as const) {
       emulate({ touch })
       const { container, unmount } = draw(step)
-      const icons = [...container.querySelectorAll('svg')]
+      const icons = [...container.querySelectorAll('[data-map-tour-cue] svg')]
       expect(icons.length, `${step}${touch ? ' touch' : ''}`).toBeGreaterThan(0)
       for (const icon of icons) {
         expect(icon.closest('[data-map-tour]'), step).not.toBeNull()
@@ -433,90 +546,35 @@ describe('C. the drawing', () => {
     expect(wheel.container.querySelector('[data-map-tour-arrow="down"]')).not.toBeNull()
   })
 
-  it('reduced motion: the same drawings, held still', () => {
+  it('reduced motion: the same drawings, held still, and Murmi still comes', async () => {
     emulate({ reduced: true })
     const { container } = draw('cluster')
     const cue = container.querySelector<HTMLElement>('[data-map-tour-cue="cluster"]')!
     expect(cue.hasAttribute('data-map-tour-motion')).toBe(false)
     expect(cue.querySelector('[data-map-tour-ghost]')).not.toBeNull()
     expect(cue.className).toContain('duration-200')
+    await waitFor(() => expect(shown(container)).not.toBeNull())
   })
 
-  it('one caption per step, the mouse’s or the finger’s words, faded in with the step', () => {
-    for (const touch of [false, true]) {
-      for (const step of ['cluster', 'zoom', 'explore', 'overview'] as const) {
-        emulate({ touch })
-        const { container, unmount } = draw(step)
-        const captions = container.querySelectorAll<HTMLElement>('[data-map-tour-caption]')
-        expect(captions.length, step).toBe(1)
-        expect(captions[0].textContent, `${step} ${touch}`).toBe(en.mapTour.caption[touch ? (`${step}Touch` as const) : step])
-        // In the step's own layer, which fades in with it; never a control.
-        expect(captions[0].closest('[data-map-tour-cue]')!.className).toContain('starting:opacity-0')
-        expect(captions[0].closest('[data-starmap-overlay]')).toBeNull()
-        unmount()
-      }
-    }
-    emulate({ touch: true })
-    expect(en.mapTour.caption.zoomTouch).toMatch(/fingers/)
-    expect(en.mapTour.caption.zoom).toMatch(/Scroll up|\+/)
-  })
-
-  describe('where a caption goes', () => {
-    const base: CaptionPlace = { step: 'cluster', touch: false, width: 1054, height: 776, bottomInset: 0, size: { w: 260, h: 30 }, cluster: null, wheel: null, hover: null }
-    const lowest = (place: CaptionPlace) => place.height - place.bottomInset - CAPTION_ROOM.band - place.size.h
-
-    it('step 1: under the landing cluster’s ring, under its name if that is drawn below; above it near the bottom', () => {
-      const cluster = { x: 400, y: 300, r: 60 }
-      expect(captionSpot({ ...base, cluster })).toEqual({ x: 270, y: 300 + 60 + CAPTION_ROOM.gap })
-      expect(captionSpot({ ...base, cluster: { ...cluster, name: { y0: 370, y1: 388 } } }).y).toBe(394)
-      const low = { x: 400, y: 640, r: 60 }
-      expect(captionSpot({ ...base, cluster: low }).y).toBe(640 - 60 - CAPTION_ROOM.gap - 30)
-      // Kept inside the stage at its sides.
-      expect(captionSpot({ ...base, cluster: { x: 30, y: 300, r: 20 } }).x).toBe(CAPTION_ROOM.side)
-      expect(captionSpot({ ...base, cluster: { x: 1040, y: 300, r: 20 } }).x).toBe(1054 - CAPTION_ROOM.side - 260)
-    })
-
-    it('steps 2 and 4 with a mouse: just above the cue by the zoom buttons, its right edge on the cue’s', () => {
-      const wheel = { x: 984, y: 714 }
-      const zoom = captionSpot({ ...base, step: 'zoom', wheel })
-      expect(zoom).toEqual({ x: 984 - 260, y: 714 - WHEEL_CUE.reach - CAPTION_ROOM.gap - 30 })
-      const overview = captionSpot({ ...base, step: 'overview', wheel: { x: 984, y: 748 } })
-      expect(overview.y).toBe(748 - WHEEL_CUE.half - CAPTION_ROOM.gap - 30)
-      // Clear of the zoom pair: it ends left of the cue, which ends left of the buttons.
-      expect(overview.x + 260).toBeLessThanOrEqual(984)
-    })
-
-    it('steps 2 and 4 on touch, and free exploration with no stars to hover: under the middle, above the bottom band and the Ask bar', () => {
-      const phone: CaptionPlace = { ...base, step: 'zoom', touch: true, width: 375, height: 640, bottomInset: 120, size: { w: 220, h: 30 } }
-      const spot = captionSpot(phone)
-      expect(spot.x).toBe((375 - 220) / 2)
-      expect(spot.y).toBe(Math.min(320 + 76, lowest(phone)))
-      expect(spot.y + 30).toBeLessThanOrEqual(640 - 120 - CAPTION_ROOM.band)
-      expect(captionSpot({ ...base, step: 'explore' })).toEqual({ x: (1054 - 260) / 2, y: 388 + 76 })
-    })
-
-    it('step 3: above the two hovered stars, or under them near the top', () => {
-      const hover: [{ x: number; y: number }, { x: number; y: number }] = [{ x: 500, y: 400 }, { x: 580, y: 420 }]
-      expect(captionSpot({ ...base, step: 'explore', hover })).toEqual({ x: 540 - 130, y: 400 - 24 - 30 })
-      expect(captionSpot({ ...base, step: 'explore', hover: [{ x: 500, y: 90 }, { x: 580, y: 100 }] }).y).toBe(124)
-    })
-  })
-
-  it('says each step in all four languages, German with "du" and no ß', () => {
+  it('says each step in all four languages, briefly, German with "du" and no ß', () => {
+    const words = (text: string) => text.split(/\s+/).filter((word) => /[\p{L}\d+−=]/u.test(word)).length
     for (const locale of [de, en, fr, itLocale]) {
       expect(locale.mapTour.skip.length).toBeGreaterThan(0)
       for (const step of ['cluster', 'zoom', 'explore', 'overview'] as const) {
         expect(locale.mapTour.say[step].length).toBeGreaterThan(10)
         expect(locale.mapTour.say[`${step}Touch`].length).toBeGreaterThan(10)
-        // A caption of a few words: at most nine.
-        for (const caption of [locale.mapTour.caption[step], locale.mapTour.caption[`${step}Touch`]]) {
-          expect(caption.length, caption).toBeGreaterThan(5)
-          // Words, not a French colon standing on its own.
-          expect(caption.split(/\s+/).filter((word) => /[\p{L}\d+−]/u.test(word)).length, caption).toBeLessThanOrEqual(9)
+        // A bold title of a few words, and one short line.
+        const { title, body, bodyTouch } = locale.mapTour.bubble[step]
+        expect(words(title), title).toBeGreaterThan(0)
+        expect(words(title), title).toBeLessThanOrEqual(5)
+        for (const line of [body, bodyTouch]) {
+          expect(words(line), line).toBeGreaterThan(1)
+          expect(words(line), line).toBeLessThanOrEqual(10)
         }
       }
     }
-    for (const text of [de.mapTour.skip, ...Object.values(de.mapTour.say), ...Object.values(de.mapTour.caption)]) {
+    const german = [de.mapTour.skip, ...Object.values(de.mapTour.say), ...Object.values(de.mapTour.bubble).flatMap((step) => Object.values(step))]
+    for (const text of german) {
       expect(text).not.toMatch(/ß/)
       expect(text).not.toMatch(/\bSie\b|\bIhre?\b/)
     }
@@ -593,7 +651,8 @@ describe('D. on the real route', () => {
     expect(container.querySelector('[data-zoom-hint]')).toBeNull()
     // The demonstration opened nothing.
     expect(container.querySelector('[data-cluster-scene]')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: en.mapTour.skip }))
+    // Skip, in Murmi's bubble (jsdom lays nothing out, so the bubble is never placed in view here).
+    fireEvent.click(container.querySelector('[data-map-tour-bubble] [data-map-tour-skip]')!)
     await waitFor(() => expect(landing(container)).not.toBeNull())
     expect(tourEl(container)).toBeNull()
     expect(landing(container)!.getAttribute('data-cluster-landing')).toBe('geometry')

@@ -1,7 +1,7 @@
 /*
  * The star map's hands-on tour for a newcomer (#787; the steps and what moves
- * them on are `mapTourSteps.ts`). Animation leads, not words: the student does each
- * gesture once themselves.
+ * them on are `mapTourSteps.ts`). Animation leads and Murmi names it in a few
+ * words: the student does each gesture once themselves.
  *
  *   1. cluster  -- a ghost pointer (a hand on touch, a cursor with a mouse)
  *                  glides to the landing cluster, whose gold ring breathes on
@@ -17,7 +17,7 @@
  *   4. overview -- the pinch in reverse, or the wheel rolling down and a "−"
  *                  beside the zoom-out button; that button pulses. The mouse's
  *                  cue is placed from the buttons as drawn, measured again on a
- *                  resize, and never over the Skip pill (above it if need be).
+ *                  resize.
  *
  * Shown once per account (`shownOnce.ts`, `mapTour`): remembered when it is
  * walked to the end, skipped, or left (the landing over another way: the
@@ -26,20 +26,25 @@
  * runs the landing's bubble waits, and the zoom hint's lines (#756) are held,
  * and once it is walked to the end they count as learnt.
  *
+ * Murmi says each step beside its cue (`MurmiBubble`, as the landing does): a
+ * title of a few words and one short line, the mouse's or the finger's, and
+ * Skip as the bubble's way on; Escape skips too. The bubble stands clear of
+ * the cue (`tourSpot`), the map's controls and Ask's bar, docks across the map
+ * on a phone, and says the step's longer sentence once to a screen reader.
  * Every drawing is decorative (`aria-hidden`, no pointer events): taps go to
- * the map. A screen reader hears one sentence per step (`aria-live`); a small
- * Skip, always on screen, ends it, as does Escape. Reduced motion: the same
- * gesture drawings, still, faded in; the steps move on as before.
+ * the map. Reduced motion: the same gesture drawings, still, faded in; the
+ * steps move on as before.
  */
 import { ArrowDownRight, ArrowUpLeft, ChevronDown, ChevronUp, Minus, Mouse, MousePointer2, Plus, Pointer } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/base'
+import { MurmiBubble } from '@/features/starmap/components/MurmiBubble'
 import type { StarOnScreen } from '@/features/starmap/engine/starMapEngine'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { MAP_TOUR_STEPS, MAP_TOUR_TIMING, mapTourReducer, startMapTour, type MapTourStep } from '@/features/starmap/onboarding/mapTourSteps'
 import { CLUSTER_STARS_SHARE } from '@/features/starmap/onboarding/ClusterHint'
 import { markShown, shownBefore } from '@/features/starmap/onboarding/shownOnce'
-import { isWide } from '@/features/starmap/view/layers'
 import { TOUCH_QUERY, useMediaQuery } from '@/hooks/layout/useMediaQuery'
 import { cn } from '@/lib/utils'
 
@@ -127,8 +132,6 @@ type Spots = {
    * when there is no button to measure (the cue falls back to the centre).
    */
   wheel: Point | null
-  /** The step's caption, its top left; null until it is placed. */
-  caption: Point | null
 }
 
 export type MapTourProps = {
@@ -151,93 +154,48 @@ const EDGE = 48
 
 /**
  * The mouse's zoom cue beside the zoom buttons (`Wheel`), CSS px: the gap to
- * the button, its width (mouse, gap, sign), how far it reaches from the
- * mouse's middle on the side of its chevron and on the other, and the room
- * kept round the Skip pill.
+ * the button, its width (mouse, gap, sign), and how far it reaches from the
+ * mouse's middle on the side of its chevron and on the other.
  */
-export const WHEEL_CUE = { gap: 14, width: 76, reach: 50, half: 25, clear: 8 } as const
+export const WHEEL_CUE = { gap: 14, width: 76, reach: 50, half: 25 } as const
 
 type Box = { left: number; top: number; right: number; bottom: number }
 
-/**
- * Where the mouse's zoom cue goes: its right end `gap` left of the button,
- * level with the button's middle; if that would cover the Skip pill, just
- * above the pill instead. All in the tour's own coordinates.
- */
-export function wheelSpot(button: Box, pill: Box | null, up: boolean): Point {
-  const x = button.left - WHEEL_CUE.gap
-  const middle = (button.top + button.bottom) / 2
-  const above = up ? WHEEL_CUE.reach : WHEEL_CUE.half
-  const below = up ? WHEEL_CUE.half : WHEEL_CUE.reach
-  if (!pill) return { x, y: middle }
-  const covers =
-    x > pill.left - WHEEL_CUE.clear &&
-    x - WHEEL_CUE.width < pill.right + WHEEL_CUE.clear &&
-    middle + below > pill.top - WHEEL_CUE.clear &&
-    middle - above < pill.bottom + WHEEL_CUE.clear
-  return { x, y: covers ? pill.top - WHEEL_CUE.clear - below : middle }
+/** Where the mouse's zoom cue goes: its right end `gap` left of the button, level with the button's middle. */
+export function wheelSpot(button: Box): Point {
+  return { x: button.left - WHEEL_CUE.gap, y: (button.top + button.bottom) / 2 }
 }
 
-/**
- * Where a step's caption may go, CSS px: kept this far from the stage's
- * sides, below the top line (where you are, the subject switcher), and above
- * the bottom band (the help star, Skip, the zoom pair) and the docked Ask bar.
- */
-export const CAPTION_ROOM = { side: 8, top: 64, band: 72, gap: 10 } as const
-
-export type CaptionPlace = {
-  step: ShownMapTourStep
-  touch: boolean
-  width: number
-  height: number
-  /** The docked Ask bar's height, from `--page-bottom-inset`. */
-  bottomInset: number
-  /** The caption as drawn. */
-  size: { w: number; h: number }
-  /** The landing cluster: its centre, the radius of its ring, and its name as drawn. */
-  cluster: { x: number; y: number; r: number; name?: { y0: number; y1: number } } | null
-  /** The mouse's zoom cue beside the zoom buttons (`wheelSpot`), if it is there. */
-  wheel: Point | null
-  hover: [Point, Point] | null
-}
+/** The spot Murmi's bubble stands by on each step, by this id (`MurmiBubble`'s `unitId`). */
+export const TOUR_SPOT = 'map-tour'
 
 /**
- * Where a step's caption goes, its top left: by the cue it names, inside the
- * stage, clear of the top line, the bottom band and the Ask bar.
+ * What Murmi's bubble stands beside on a step, as a spot on screen with the
+ * size it keeps clear (`MurmiBubble` sets itself `size / 2 + 30` from the
+ * middle): the cue the step draws, so the bubble never covers it.
  *
- *   - cluster: under the landing cluster's ring (and its name, if that is
- *     drawn below), else above it;
- *   - zoom / overview with a mouse: just above the mouse's cue by the zoom
- *     buttons, its right edge on the cue's;
- *   - zoom / overview on touch: under the pinch, at the centre;
- *   - explore: above the two hovered stars, else under them.
+ *   - cluster: the landing cluster (resolved by the caller, its own name and stars kept clear);
+ *   - zoom / overview with a mouse: the wheel cue beside the zoom buttons;
+ *   - zoom / overview on touch: the pinch at the centre, its arrows included;
+ *   - explore: the two hovered stars, else the ripples' middle.
  */
-export function captionSpot({ step, touch, width, height, bottomInset, size, cluster, wheel, hover }: CaptionPlace): Point {
-  const { side, top, band, gap } = CAPTION_ROOM
-  const lowest = height - bottomInset - band - size.h
-  const clampX = (left: number) => Math.max(side, Math.min(width - side - size.w, left))
-  const clampY = (y: number) => Math.max(top, Math.min(lowest, y))
-  const centre = { x: width / 2, y: height / 2 }
-  if (step === 'cluster' && cluster) {
-    const nameBelow = cluster.name && cluster.name.y0 > cluster.y ? cluster.name.y1 + 6 : -Infinity
-    const nameAbove = cluster.name && cluster.name.y1 < cluster.y ? cluster.name.y0 - 6 - size.h : Infinity
-    const below = Math.max(cluster.y + cluster.r + gap, nameBelow)
-    const above = Math.min(cluster.y - cluster.r - gap - size.h, nameAbove)
-    const y = below <= lowest ? below : above >= top ? above : clampY(below)
-    return { x: clampX(cluster.x - size.w / 2), y }
+export function tourSpot(step: Exclude<ShownMapTourStep, 'cluster'>, touch: boolean, spots: Pick<Spots, 'width' | 'height' | 'wheel' | 'hover'>): StarOnScreen | null {
+  if (spots.width <= 0 || spots.height <= 0) return null
+  const centre = { x: spots.width / 2, y: spots.height / 2 }
+  if (step === 'zoom' || step === 'overview') {
+    if (!touch && spots.wheel) {
+      // The cue's box: the mouse, its chevron above (zoom in) or below (zoom out), the sign.
+      const shift = (WHEEL_CUE.reach - WHEEL_CUE.half) / 2
+      return { x: spots.wheel.x - WHEEL_CUE.width / 2, y: spots.wheel.y + (step === 'zoom' ? -shift : shift), size: WHEEL_CUE.width + 24 }
+    }
+    // The pinch's arrows reach 66 px from the middle.
+    return { ...centre, size: 150 }
   }
-  if ((step === 'zoom' || step === 'overview') && !touch && wheel) {
-    const reach = step === 'zoom' ? WHEEL_CUE.reach : WHEEL_CUE.half
-    return { x: clampX(wheel.x - size.w), y: Math.max(top, wheel.y - reach - gap - size.h) }
+  if (spots.hover) {
+    const [a, b] = spots.hover
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, size: Math.hypot(a.x - b.x, a.y - b.y) + 60 }
   }
-  if (step === 'explore' && hover) {
-    const mid = (hover[0].x + hover[1].x) / 2
-    const over = Math.min(hover[0].y, hover[1].y) - 24 - size.h
-    const under = Math.max(hover[0].y, hover[1].y) + 24
-    return { x: clampX(mid - size.w / 2), y: over >= top ? over : clampY(under) }
-  }
-  // The pinch (its arrows reach 66 px from the centre), or the ripples: under them.
-  return { x: clampX(centre.x - size.w / 2), y: clampY(centre.y + 76) }
+  return { ...centre, size: 120 }
 }
 
 export function MapTour({ step, clusterId, stars, locate, watch, wholeView, onView, onSkip }: MapTourProps) {
@@ -245,8 +203,7 @@ export function MapTour({ step, clusterId, stars, locate, watch, wholeView, onVi
   const touch = useMediaQuery(TOUCH_QUERY)
   const reduced = usePrefersReducedMotion()
   const box = useRef<HTMLDivElement>(null)
-  const captionRef = useRef<HTMLParagraphElement>(null)
-  const [spots, setSpots] = useState<Spots>({ width: 0, height: 0, cluster: null, hover: null, wheel: null, caption: null })
+  const [spots, setSpots] = useState<Spots>({ width: 0, height: 0, cluster: null, hover: null, wheel: null })
 
   useEffect(() => onView(wholeView), [wholeView, onView])
 
@@ -274,46 +231,31 @@ export function MapTour({ step, clusterId, stars, locate, watch, wholeView, onVi
     }
     let wheel: Point | null = null
     if (step === 'zoom' || step === 'overview') {
-      // The zoom pair is the map's, beside this layer: measured where it is drawn, as is the Skip pill.
+      // The zoom pair is the map's, beside this layer: measured where it is drawn.
       const stage = element.closest('[data-starmap-stage]') ?? element.parentElement
       const button = stage?.querySelector(`[data-zoom-button="${step === 'zoom' ? 'in' : 'out'}"]`)?.getBoundingClientRect()
       if (button && button.width > 0) {
         const origin = element.getBoundingClientRect()
-        const local = (rect: DOMRect): Box => ({ left: rect.left - origin.left, top: rect.top - origin.top, right: rect.right - origin.left, bottom: rect.bottom - origin.top })
-        const pill = element.querySelector('[data-map-tour-pill]')?.getBoundingClientRect()
-        wheel = wheelSpot(local(button), pill && pill.width > 0 ? local(pill) : null, step === 'zoom')
+        wheel = wheelSpot({ left: button.left - origin.left, top: button.top - origin.top, right: button.right - origin.left, bottom: button.bottom - origin.top })
       }
     }
-    const label = captionRef.current
-    const caption = captionSpot({
-      step,
-      touch,
-      width,
-      height,
-      bottomInset: parseFloat(getComputedStyle(element).getPropertyValue('--page-bottom-inset')) || 0,
-      size: { w: label?.offsetWidth ?? 0, h: label?.offsetHeight ?? 0 },
-      cluster: at && cluster ? { ...cluster, r: (at.size / 2) * CLUSTER_STARS_SHARE, name: at.name } : null,
-      wheel,
-      hover,
-    })
     setSpots((old) =>
       old.width === width &&
       old.height === height &&
       same(old.cluster, cluster) &&
       same(old.hover?.[0], hover?.[0]) &&
       same(old.hover?.[1], hover?.[1]) &&
-      same(old.wheel, wheel) &&
-      same(old.caption, caption)
+      same(old.wheel, wheel)
         ? old
-        : { width, height, cluster, hover, wheel, caption },
+        : { width, height, cluster, hover, wheel },
     )
-  }, [locate, clusterId, stars, step, touch])
+  }, [locate, clusterId, stars, step])
 
   useEffect(() => {
     place()
     return watch?.(place)
   }, [place, watch])
-  // The zoom buttons and the pill move with the stage's size: measured again on a resize.
+  // The zoom buttons move with the stage's size: measured again on a resize.
   useEffect(() => {
     const element = box.current
     window.addEventListener('resize', place)
@@ -325,129 +267,139 @@ export function MapTour({ step, clusterId, stars, locate, watch, wholeView, onVi
     }
   }, [place])
 
-  const wide = isWide({ width: spots.width, height: spots.height })
+  // Murmi's bubble stands by the step's cue: one stable way to ask where, read from the latest spots,
+  // and a nudge to look again whenever they change.
+  const spot = step === 'cluster' ? null : tourSpot(step, touch, spots)
+  const latest = useRef({ step, spot })
+  latest.current = { step, spot }
+  const bubbleLocate = useCallback(
+    (id: string): StarOnScreen | null => {
+      if (id !== TOUR_SPOT) return locate(id)
+      const now = latest.current
+      if (now.step !== 'cluster') return now.spot
+      // The landing cluster by the part its stars fill, its name kept: Murmi stands close, as on the landing.
+      const at = locate(clusterId)
+      return at ? { ...at, size: at.size * CLUSTER_STARS_SHARE } : null
+    },
+    [locate, clusterId],
+  )
+  const nudges = useRef(new Set<() => void>())
+  const bubbleWatch = useCallback(
+    (listener: () => void) => {
+      nudges.current.add(listener)
+      const stop = watch?.(listener)
+      return () => {
+        nudges.current.delete(listener)
+        stop?.()
+      }
+    },
+    [watch],
+  )
+  useEffect(() => {
+    for (const nudge of [...nudges.current]) nudge()
+  }, [spot?.x, spot?.y, spot?.size])
+
   const centre = { x: spots.width / 2, y: spots.height / 2 }
   const at = (point: Point): CSSProperties => ({ transform: `translate(${Math.round(point.x)}px, ${Math.round(point.y)}px)` })
   const motion = reduced ? undefined : ''
+  const how = touch ? 'bodyTouch' : 'body'
 
   return (
-    <div ref={box} data-map-tour={step} className="pointer-events-none absolute inset-0">
-      {/* The drawing for this step, faded in; decorative only. */}
-      <div
-        key={step}
-        aria-hidden="true"
-        data-map-tour-cue={step}
-        data-map-tour-motion={motion}
-        className={cn(
-          'absolute inset-0 transition-opacity starting:opacity-0',
-          reduced ? 'duration-200 ease-linear' : 'duration-[var(--motion-panel)] ease-[var(--ease-out)]',
-        )}
-      >
-        {/* What to do and what it means, in a few words, beside the drawing. Seen only: the sentence below is what a
-            screen reader hears, so the caption is not said twice. */}
-        <p
-          ref={captionRef}
-          data-map-tour-caption={step}
+    <>
+      <div ref={box} data-map-tour={step} className="pointer-events-none absolute inset-0">
+        {/* The drawing for this step, faded in; decorative only. */}
+        <div
+          key={step}
+          aria-hidden="true"
+          data-map-tour-cue={step}
+          data-map-tour-motion={motion}
           className={cn(
-            'absolute top-0 left-0 m-0 w-max max-w-[min(300px,calc(100%-16px))] rounded-[14px] border border-solid border-[color:var(--sky-glass-border)] px-3 py-1.5 leading-snug text-[color:var(--on-sky-text)]',
-            wide ? 'text-[13px]' : 'text-[12px]',
+            'absolute inset-0 transition-opacity starting:opacity-0',
+            reduced ? 'duration-200 ease-linear' : 'duration-[var(--motion-panel)] ease-[var(--ease-out)]',
           )}
-          style={{ ...GLASS, ...(spots.caption ? at(spots.caption) : { visibility: 'hidden' }) }}
         >
-          {t(`mapTour.caption.${step}${touch ? 'Touch' : ''}`)}
-        </p>
-        {step === 'cluster' && spots.cluster && (
-          <div className="absolute top-0 left-0" style={at(spots.cluster)}>
-            <span data-map-tour-ripple className="map-tour-ripple" />
-            <span data-map-tour-ghost className="map-tour-ghost map-tour-tap">
-              <Ghost touch={touch} />
-            </span>
-          </div>
-        )}
-        {/* Touch: the pinch over the map's middle. Mouse: the wheel beside the zoom button it means. */}
-        {(step === 'zoom' || step === 'overview') && spots.width > 0 && (
-          <div
-            className="absolute top-0 left-0"
-            data-map-tour-anchor={!touch && spots.wheel ? 'zoom-button' : 'centre'}
-            style={at(!touch && spots.wheel ? spots.wheel : centre)}
-          >
-            {touch ? <Pinch out={step === 'zoom'} /> : <Wheel up={step === 'zoom'} beside={spots.wheel !== null} />}
-          </div>
-        )}
-        {step === 'explore' && spots.width > 0 && (
-          <>
-            <div className="absolute top-0 left-0" style={at(centre)}>
-              {[0, 1, 2].map((k) => (
-                <span key={k} data-map-tour-wave className="map-tour-wave" style={{ animationDelay: `${k * 0.8}s` }} />
-              ))}
+          {step === 'cluster' && spots.cluster && (
+            <div className="absolute top-0 left-0" style={at(spots.cluster)}>
+              <span data-map-tour-ripple className="map-tour-ripple" />
+              <span data-map-tour-ghost className="map-tour-ghost map-tour-tap">
+                <Ghost touch={touch} />
+              </span>
             </div>
-            {spots.hover && (
-              <div
-                className="absolute top-0 left-0"
-                style={
-                  {
-                    '--tour-ax': `${Math.round(spots.hover[0].x)}px`,
-                    '--tour-ay': `${Math.round(spots.hover[0].y)}px`,
-                    '--tour-bx': `${Math.round(spots.hover[1].x)}px`,
-                    '--tour-by': `${Math.round(spots.hover[1].y)}px`,
-                  } as CSSProperties
-                }
-              >
-                <span data-map-tour-hover="a" className="map-tour-hover-ring map-tour-hover-a" />
-                <span data-map-tour-hover="b" className="map-tour-hover-ring map-tour-hover-b" />
-                <span data-map-tour-ghost className="map-tour-ghost map-tour-wander">
-                  <Ghost touch={touch} />
-                </span>
+          )}
+          {/* Touch: the pinch over the map's middle. Mouse: the wheel beside the zoom button it means. */}
+          {(step === 'zoom' || step === 'overview') && spots.width > 0 && (
+            <div
+              className="absolute top-0 left-0"
+              data-map-tour-anchor={!touch && spots.wheel ? 'zoom-button' : 'centre'}
+              style={at(!touch && spots.wheel ? spots.wheel : centre)}
+            >
+              {touch ? <Pinch out={step === 'zoom'} /> : <Wheel up={step === 'zoom'} beside={spots.wheel !== null} />}
+            </div>
+          )}
+          {step === 'explore' && spots.width > 0 && (
+            <>
+              <div className="absolute top-0 left-0" style={at(centre)}>
+                {[0, 1, 2].map((k) => (
+                  <span key={k} data-map-tour-wave className="map-tour-wave" style={{ animationDelay: `${k * 0.8}s` }} />
+                ))}
               </div>
-            )}
-          </>
-        )}
-      </div>
-
-      {/* Skip, always on screen, along the bottom. Wide: in the middle, clear of the zoom buttons and the
-          mouse's cue beside them. Phone: where the zoom hint's line goes (#756, held while the tour runs). */}
-      <div
-        data-starmap-overlay
-        className={cn(
-          'pointer-events-none absolute flex justify-center',
-          wide
-            ? 'inset-x-0 bottom-[calc(1.5rem+4px+var(--page-bottom-inset,0px))]'
-            : 'right-[66px] bottom-[calc(1rem+4px+var(--page-bottom-inset,0px))] left-[56px]',
-        )}
-      >
-        <div data-map-tour-pill className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-solid border-[color:var(--sky-glass-border)] py-1 pr-1 pl-3" style={GLASS}>
-          <span aria-hidden="true" className="flex gap-1">
-            {MAP_TOUR_STEPS.map((name) => (
-              <span
-                key={name}
-                data-map-tour-dot={name}
-                className={cn('block size-1.5 rounded-full', name === step ? 'bg-[color:var(--lit)]' : 'bg-white/30')}
-              />
-            ))}
-          </span>
-          <button
-            type="button"
-            data-map-tour-skip
-            onClick={onSkip}
-            className="inline-flex min-h-8 cursor-pointer items-center rounded-full border-0 bg-transparent px-3 text-[12px] text-[color:var(--on-sky-plain)] hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {t('mapTour.skip')}
-          </button>
+              {spots.hover && (
+                <div
+                  className="absolute top-0 left-0"
+                  style={
+                    {
+                      '--tour-ax': `${Math.round(spots.hover[0].x)}px`,
+                      '--tour-ay': `${Math.round(spots.hover[0].y)}px`,
+                      '--tour-bx': `${Math.round(spots.hover[1].x)}px`,
+                      '--tour-by': `${Math.round(spots.hover[1].y)}px`,
+                    } as CSSProperties
+                  }
+                >
+                  <span data-map-tour-hover="a" className="map-tour-hover-ring map-tour-hover-a" />
+                  <span data-map-tour-hover="b" className="map-tour-hover-ring map-tour-hover-b" />
+                  <span data-map-tour-ghost className="map-tour-ghost map-tour-wander">
+                    <Ghost touch={touch} />
+                  </span>
+                </div>
+              )}
+            </>
+          )}
         </div>
       </div>
 
-      <p role="status" aria-live="polite" className="sr-only">
-        {t(`mapTour.say.${step}${touch ? 'Touch' : ''}`)}
-      </p>
-    </div>
+      {/* Murmi says the step in a few words, beside its cue, with Skip as the bubble's own way on. A new bubble
+          per step, which comes in as Murmi does (a fade, and a short rise without reduced motion), and says
+          the step's longer sentence once to a screen reader. Never stepped aside: the tour runs zoomed in too. */}
+      <MurmiBubble
+        key={step}
+        unitId={TOUR_SPOT}
+        marker="data-map-tour-bubble"
+        title={t(`mapTour.bubble.${step}.title`)}
+        body={t(`mapTour.bubble.${step}.${how}`)}
+        announce={t(`mapTour.say.${step}${touch ? 'Touch' : ''}`)}
+        locate={bubbleLocate}
+        watch={bubbleWatch}
+        onDismiss={onSkip}
+        ways={({ leave }) => (
+          <>
+            <Button variant="onSkyPlain" size="small" data-map-tour-skip onClick={leave}>
+              {t('mapTour.skip')}
+            </Button>
+            <span aria-hidden="true" className="ml-auto flex gap-1">
+              {MAP_TOUR_STEPS.map((name) => (
+                <span
+                  key={name}
+                  data-map-tour-dot={name}
+                  className={cn('block size-1.5 rounded-full', name === step ? 'bg-[color:var(--lit)]' : 'bg-white/30')}
+                />
+              ))}
+            </span>
+          </>
+        )}
+      />
+    </>
   )
 }
-
-const GLASS = {
-  background: 'var(--sky-glass)',
-  backdropFilter: 'blur(var(--sky-glass-blur))',
-  WebkitBackdropFilter: 'blur(var(--sky-glass-blur))',
-} as const
 
 function same(a: Point | null | undefined, b: Point | null | undefined): boolean {
   if (!a || !b) return !a && !b

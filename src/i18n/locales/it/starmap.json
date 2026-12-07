@@ -252,15 +252,27 @@
   },
   "mapTour": {
     "skip": "Salta",
-    "caption": {
-      "cluster": "Anello dorato: un clic apre il percorso",
-      "clusterTouch": "Anello dorato: tocca un ammasso per il percorso",
-      "zoom": "Scorri su o premi + per ingrandire",
-      "zoomTouch": "Allarga due dita per ingrandire",
-      "explore": "Esplorazione libera: fai clic su una stella",
-      "exploreTouch": "Esplorazione libera: tocca una stella",
-      "overview": "Scorri giù o premi − per tutta la mappa",
-      "overviewTouch": "Avvicina due dita per tutta la mappa"
+    "bubble": {
+      "cluster": {
+        "title": "Anello dorato = percorso",
+        "body": "Fai clic su un ammasso per aprire il suo percorso.",
+        "bodyTouch": "Tocca un ammasso per aprire il suo percorso."
+      },
+      "zoom": {
+        "title": "Ingrandisci",
+        "body": "Scorri verso l’alto o premi +.",
+        "bodyTouch": "Allarga due dita."
+      },
+      "explore": {
+        "title": "Esplorazione libera",
+        "body": "Fai clic sulla stella che vuoi.",
+        "bodyTouch": "Tocca la stella che vuoi."
+      },
+      "overview": {
+        "title": "Torna a tutta la mappa",
+        "body": "Scorri verso il basso o premi −.",
+        "bodyTouch": "Avvicina due dita."
+      }
     },
     "say": {
       "cluster": "Un anello dorato attorno a un ammasso significa: fai clic per aprire il suo percorso.",
