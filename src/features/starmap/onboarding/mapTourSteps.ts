@@ -1,9 +1,10 @@
 /*
- * The star map's hands-on tour for a newcomer (#787), as a pure state
+ * The star map's hands-on tour (#787), as a pure state
  * machine: what step it is on, and what moves it on. `MapTour.tsx` draws it, and its
  * `useMapTour` runs it on the page.
  *
- *   1. cluster  -- the landing cluster's gold ring, and a ghost pointer that
+ *   1. cluster  -- the cluster's gold ring (a newcomer's landing cluster, or
+ *                  the clusters' hint's), and a ghost pointer that
  *                  taps it: "this ring opens its route". A demonstration only;
  *                  it moves on by itself once played (`demoPlayed`), or at
  *                  once if the student zooms in (they are past step 2 too).
@@ -14,7 +15,7 @@
  *                  time is kept and the zoom cue comes back (step 2), so the
  *                  timer pauses rather than starts over.
  *   4. overview -- a pinch-in / wheel cue: back at the whole view, the tour is
- *                  over (`finished`), and the newcomer's landing bubble speaks.
+ *                  over (`finished`): a newcomer's landing bubble speaks.
  *
  * Skip (the button, or Escape) ends it from any step (`skipped`).
  */

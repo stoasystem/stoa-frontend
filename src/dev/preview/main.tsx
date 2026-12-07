@@ -43,14 +43,17 @@ const longNames = params.get('longNames') === '1'
 const newcomer = params.get('newcomer') === '1' || surface?.demo === 'newcomer'
 const aboutYouLater = params.get('aboutYou') === 'later' || surface?.aboutYou === 'later'
 const languageFirst = params.get('languageFirst') === '1' || surface?.languageFirst === true
-const guideFresh = params.get('guide') === 'fresh' || surface?.guide === 'fresh'
+// `fresh`: every guide unseen; `toured`: the same, but the map tour already walked (#787).
+const guideAsked = params.get('guide') ?? surface?.guide
+const guide = guideAsked === 'fresh' || guideAsked === 'toured' ? guideAsked : null
+const guideFresh = guide !== null
 // The demo backend from its opening state: `fresh=1`, or a surface that needs it (#747).
 const fresh = params.get('fresh') === '1' || surface?.fresh === true
 // Kept in the address: once the page moves, `path` replaces the surface, and a reload stays a newcomer's.
 if ((newcomer && !params.has('newcomer')) || (aboutYouLater && !params.has('aboutYou')) || (languageFirst && !params.has('languageFirst')) || (guideFresh && !params.has('guide'))) {
   const url = new URL(window.location.href)
   if (newcomer) url.searchParams.set('newcomer', '1')
-  if (guideFresh) url.searchParams.set('guide', 'fresh')
+  if (guide) url.searchParams.set('guide', guide)
   if (aboutYouLater) url.searchParams.set('aboutYou', 'later')
   if (languageFirst) url.searchParams.set('languageFirst', '1')
   window.history.replaceState(null, '', url)
@@ -94,10 +97,10 @@ async function start() {
   ;(window as Window & { __stoaPreviewDemo?: unknown }).__stoaPreviewDemo = { finishDemoKnowledgePoint }
   {
     // The star clusters' hint and the route scene's tour (#747), the zoom hint's two lines (#756) and
-    // the newcomer's map tour (#787): seen, unless the surface asks for them.
+    // the map tour (#787): seen, unless the surface asks for them (`toured`: all but the map tour).
     const [{ onceKey }, { DEMO_STUDENT_ID }] = await Promise.all([import('@/features/starmap/onboarding/shownOnce'), import('@/dev/demo/data/student')])
     for (const hint of ['clusterHint', 'routeTour', 'zoomHintFar', 'zoomHintNear', 'mapTour'] as const) {
-      if (guideFresh) localStorage.removeItem(onceKey(hint, DEMO_STUDENT_ID))
+      if (guideFresh && !(guide === 'toured' && hint === 'mapTour')) localStorage.removeItem(onceKey(hint, DEMO_STUDENT_ID))
       else localStorage.setItem(onceKey(hint, DEMO_STUDENT_ID), '1')
     }
   }

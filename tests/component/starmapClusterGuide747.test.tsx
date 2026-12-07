@@ -6,7 +6,8 @@
  *      once per account, the same words for everyone (it is their first
  *      sight of the map: never "a new look"),
  *      gone on ✕ or the first cluster opened, never over another first-run
- *      screen;
+ *      screen; for an account that has had the map tour (#787), which
+ *      otherwise plays in its place (`starmapMapTour787.test.tsx`);
  *   B. a newcomer's first landing (#769) stays on the whole view of the
  *      chosen subject, Murmi beside the recommended star's cluster in place
  *      of the hint; a tap on it opens its scene on that star, Murmi there;
@@ -190,6 +191,8 @@ describe('shown once, per account', () => {
 
 describe('A. the panorama hint', () => {
   const sky = () => projectStarMap(knowledgeBaseSky(), { subjectId: 'math', language: 'en' })
+  // The map tour (#787) plays in the hint's place until it has been shown: these are about the hint itself.
+  beforeEach(() => markShown('mapTour', OWNER))
 
   it('stands by the cluster of the recommended star, on a sky of clusters only', () => {
     const map = sky()
@@ -244,9 +247,10 @@ describe('A. the panorama hint', () => {
   })
 
   it("the preview's surfaces for it start from nothing that goes first", () => {
-    for (const id of ['map-cluster-hint', 'map-cluster-tour']) {
+    for (const [id, guide] of [['map-cluster-hint', 'toured'], ['map-returning-tour', 'fresh'], ['map-cluster-tour', 'fresh']] as const) {
       const surface = SURFACES.find((candidate) => candidate.id === id)!
-      expect(surface, id).toMatchObject({ guide: 'fresh', aboutYou: 'later', fresh: true, signedIn: true })
+      // The hint's surface has walked the map tour, which would otherwise play in the hint's place (#787).
+      expect(surface, id).toMatchObject({ guide, aboutYou: 'later', fresh: true, signedIn: true })
       expect(surface.demo, id).toBeUndefined()
     }
   })
@@ -261,7 +265,11 @@ describe('A. the panorama hint', () => {
   })
 
   it('still shows, and goes, when storage throws', async () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    // Every read throws but the map tour's, which says shown: with no storage at all the tour plays in
+    // the hint's place (`starmapMapTour787.test.tsx`).
+    const tourKey = onceKey('mapTour', OWNER)
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation((key: string) => {
+      if (key === tourKey) return '1'
       throw new Error('blocked')
     })
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {

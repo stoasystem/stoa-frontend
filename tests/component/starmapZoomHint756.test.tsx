@@ -12,7 +12,7 @@
  *      is opened, gone after a reload;
  *   D. never at the same time as the first landing (on a sky of clusters
  *      too, #769), the first reveal, the review reminder's bubble, the
- *      find-star bubble or the clusters' hint;
+ *      find-star bubble, the clusters' hint or the map tour (#787);
  *   E. from far out the mouse lights the cluster a click goes into, whole,
  *      under a magnifier; once stars can be picked, only a star answers;
  *   F. the help dialog and the first reveal say a star may be chosen freely,
@@ -443,7 +443,19 @@ describe('D. never with another bubble', () => {
     )
   }
 
-  it('waits for the clusters’ panorama hint', async () => {
+  it('waits for a returning student’s map tour (#787), and comes once it is skipped, with no hint after it', async () => {
+    const view = mountClusters()
+    await waitFor(() => expect(view.container.querySelector('[data-map-tour]')).not.toBeNull())
+    expect(hintLine()).toBeNull()
+    expect(view.container.querySelector('[data-cluster-hint]')).toBeNull()
+    fireEvent.click(view.container.querySelector('[data-map-tour-skip]')!)
+    await waitFor(() => expect(hintLine()).not.toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    expect(view.container.querySelector('[data-map-tour]')).toBeNull()
+    expect(view.container.querySelector('[data-cluster-hint]')).toBeNull()
+  })
+
+  it('waits for the clusters’ panorama hint, for an account that has had the map tour', async () => {
+    markShown('mapTour', OWNER)
     const view = mountClusters()
     await waitFor(() => expect(view.container.querySelector('[data-cluster-hint]')).not.toBeNull())
     expect(hintLine()).toBeNull()

@@ -18,6 +18,12 @@
  * that bubble a newcomer walks the map tour (`MapTour.tsx`, #787), which
  * shows the gold ring and the zoom by doing; so the bubble itself only says
  * where to begin.
+ *
+ * Nor, as a rule, is a returning student shown it (#787): every student is
+ * new to the sky of clusters, so the map tour plays for them too, by this
+ * hint's cluster and in its place, and however the tour ends (walked, skipped,
+ * a cluster opened) the hint is remembered as shown. The bubble below is the
+ * fallback for an account that has had the tour but not this hint.
  */
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'

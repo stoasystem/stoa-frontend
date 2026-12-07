@@ -355,13 +355,14 @@ describe('only drawing comes from the cache', () => {
     // The cached sky is drawn while the server's is on the wire, and nothing is decided on it.
     await waitFor(() => expect(container.querySelector('[data-starmap-stage]')).not.toBeNull())
     expect(container.querySelector('[data-starmap-loading]')).toBeNull()
-    expect(container.querySelector('[data-scene-landing], [data-first-landing], [data-cluster-hint]')).toBeNull()
+    expect(container.querySelector('[data-scene-landing], [data-first-landing], [data-cluster-hint], [data-map-tour]')).toBeNull()
     expect(screen.getByTestId('where').textContent).toBe('/map/math')
 
     await act(async () => pending.answer(returning()))
-    // The server's sky: a student who has started. The hint for a returning student, never the landing.
-    await waitFor(() => expect(container.querySelector('[data-cluster-hint]')).not.toBeNull())
-    expect(container.querySelector('[data-scene-landing], [data-first-landing]')).toBeNull()
+    // The server's sky: a student who has started. The map tour for a returning student, in the clusters'
+    // hint's place (#787), never the landing.
+    await waitFor(() => expect(container.querySelector('[data-map-tour]')).not.toBeNull())
+    expect(container.querySelector('[data-scene-landing], [data-first-landing], [data-cluster-landing], [data-cluster-hint]')).toBeNull()
     expect(screen.getByTestId('where').textContent).toBe('/map/math')
   })
 })

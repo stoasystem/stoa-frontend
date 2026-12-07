@@ -12,10 +12,12 @@
  *      still; Murmi's bubble per step, mouse or touch words, Skip inside it,
  *      one announcement, inside the map and clear of its cue and the zoom
  *      buttons at 375 and 1054 px;
- *   D. on the real route: only for a newcomer on a sky of clusters, the
- *      landing's ring on and its bubble held until the tour ends; Skip; the
- *      whole walk by the zoom buttons, after which the zoom hint's lines count
- *      as learnt; never for a returning student or on a sky without clusters.
+ *   D. on the real route: for a newcomer on a sky of clusters, the landing's
+ *      ring on and its bubble held until the tour ends; Skip; the whole walk
+ *      by the zoom buttons, after which the zoom hint's lines count as learnt;
+ *      for a returning student too, in place of the clusters' hint, which is
+ *      remembered however the tour ends; the hint only for an account that
+ *      has had the tour; never on a sky without clusters.
  */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -240,6 +242,29 @@ describe('B. the hook on a clock', () => {
     expect(onFinished).not.toHaveBeenCalled()
     rerender({ eligible: true })
     expect(result.current.step).toBeNull()
+  })
+
+  it('onEnded comes once however it ends: walked, skipped, or left; and seen says it is remembered', () => {
+    const endings: Array<(hook: { result: { current: ReturnType<typeof useMapTour> }; rerender: (props: { eligible: boolean }) => void }) => void> = [
+      ({ result }) => {
+        act(() => result.current.view(false))
+        act(() => vi.advanceTimersByTime(MAP_TOUR_TIMING.exploreMs))
+        act(() => result.current.view(true))
+      },
+      ({ result }) => act(() => result.current.skip()),
+      ({ rerender }) => rerender({ eligible: false }),
+    ]
+    for (const end of endings) {
+      localStorage.clear()
+      const onEnded = vi.fn()
+      const hook = renderHook((props: { eligible: boolean }) => useMapTour(OWNER, { eligible: props.eligible, onEnded }), { initialProps: { eligible: true } })
+      expect(hook.result.current.seen).toBe(false)
+      end(hook)
+      expect(hook.result.current.step).toBeNull()
+      expect(hook.result.current.seen).toBe(true)
+      expect(onEnded).toHaveBeenCalledTimes(1)
+      hook.unmount()
+    }
   })
 
   it('works with storage that throws: it runs, and ends', () => {
@@ -754,9 +779,104 @@ describe('D. on the real route', () => {
     expect(shownBefore('mapTour', OWNER)).toBe(true)
   })
 
-  it('never for a returning student', async () => {
+  const hintEl = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-cluster-hint]')
+
+  it('a returning student (stars lit) gets the tour on the hint’s cluster, ringed gold, not the clusters’ hint', async () => {
+    const mark = vi.spyOn(StarMapEngine.prototype, 'setMarkedCluster')
     const { container } = await openAt(clusterSky(false))
-    await waitFor(() => expect(container.querySelector('[data-cluster-hint]')).not.toBeNull())
+    await waitFor(() => expect(tourEl(container)?.dataset.mapTour).toBe('cluster'))
+    expect(hintEl(container)).toBeNull()
+    // The cluster the demonstration taps is ringed gold while the tour runs, as a newcomer's landing cluster is.
+    expect(typeof mark.mock.lastCall?.[0]).toBe('string')
+    // One Murmi at a time: no zoom hint line, no review reminder.
+    expect(container.querySelector('[data-zoom-hint]')).toBeNull()
+    expect(container.querySelector('[data-review-reminder]')).toBeNull()
+    expect(container.querySelector('[data-review-reminder-bubble]')).toBeNull()
+    fireEvent.click(container.querySelector('[data-map-tour-bubble] [data-map-tour-skip]')!)
+    await waitFor(() => expect(tourEl(container)).toBeNull())
+    // The ring was the tour's only.
+    await waitFor(() => expect(mark.mock.lastCall?.[0]).toBeNull())
+  })
+
+  it('a returning student’s tour skipped: no hint after it, both remembered; not again next time', async () => {
+    const { container, unmount } = await openAt(clusterSky(false))
+    await waitFor(() => expect(tourEl(container)).not.toBeNull())
+    fireEvent.click(container.querySelector('[data-map-tour-bubble] [data-map-tour-skip]')!)
+    await waitFor(() => expect(tourEl(container)).toBeNull())
+    expect(shownBefore('mapTour', OWNER)).toBe(true)
+    expect(shownBefore('clusterHint', OWNER)).toBe(true)
+    // Give the hint every chance to come: it does not.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    expect(hintEl(container)).toBeNull()
+    unmount()
+    const again = await openAt(clusterSky(false))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    expect(tourEl(again.container)).toBeNull()
+    expect(hintEl(again.container)).toBeNull()
+  })
+
+  it('a returning student’s tour escaped: no hint after it', async () => {
+    const { container } = await openAt(clusterSky(false))
+    await waitFor(() => expect(tourEl(container)).not.toBeNull())
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    await waitFor(() => expect(tourEl(container)).toBeNull())
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    expect(hintEl(container)).toBeNull()
+    expect(shownBefore('clusterHint', OWNER)).toBe(true)
+  })
+
+  it('a returning student’s whole walk by the zoom buttons: no hint after it, the zoom hint counts as learnt', async () => {
+    layOut()
+    const { container } = await openAt(clusterSky(false))
+    await waitFor(() => expect(tourEl(container)?.dataset.mapTour).toBe('cluster'))
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
+    await waitFor(() => expect(tourEl(container)?.dataset.mapTour).toBe('explore'), { timeout: 4000 })
+    await waitFor(() => expect(tourEl(container)?.dataset.mapTour).toBe('overview'), { timeout: MAP_TOUR_TIMING.exploreMs + 2000 })
+    const zoomOut = screen.getByRole('button', { name: 'Zoom out' })
+    for (let i = 0; i < 12 && tourEl(container); i += 1) {
+      fireEvent.click(zoomOut)
+      await act(() => new Promise((resolve) => setTimeout(resolve, 150)))
+    }
+    await waitFor(() => expect(tourEl(container)).toBeNull(), { timeout: 4000 })
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    expect(hintEl(container)).toBeNull()
+    expect(shownBefore('mapTour', OWNER)).toBe(true)
+    expect(shownBefore('clusterHint', OWNER)).toBe(true)
+    expect(shownBefore('zoomHintFar', OWNER)).toBe(true)
+    expect(shownBefore('zoomHintNear', OWNER)).toBe(true)
+  }, 20_000)
+
+  it('a returning student who opens a cluster during the tour: its route opens, tour and hint both over', async () => {
+    const { container } = await openAt(clusterSky(false))
+    await waitFor(() => expect(tourEl(container)).not.toBeNull())
+    fireEvent.click(container.querySelector('[data-nebula-link="geometry"]')!)
+    await waitFor(() => expect(container.querySelector('[data-cluster-scene]')).not.toBeNull())
+    expect(tourEl(container)).toBeNull()
+    expect(shownBefore('mapTour', OWNER)).toBe(true)
+    expect(shownBefore('clusterHint', OWNER)).toBe(true)
+  })
+
+  it('with storage that throws, a returning student gets the tour, and no hint after it this visit', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    const { container } = await openAt(clusterSky(false))
+    await waitFor(() => expect(tourEl(container)).not.toBeNull())
+    expect(hintEl(container)).toBeNull()
+    fireEvent.click(container.querySelector('[data-map-tour-bubble] [data-map-tour-skip]')!)
+    await waitFor(() => expect(tourEl(container)).toBeNull())
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    expect(hintEl(container)).toBeNull()
+  })
+
+  it('a student who has had the tour but not the hint gets the plain hint', async () => {
+    markShown('mapTour', OWNER)
+    const { container } = await openAt(clusterSky(false))
+    await waitFor(() => expect(hintEl(container)).not.toBeNull())
     expect(tourEl(container)).toBeNull()
   })
 

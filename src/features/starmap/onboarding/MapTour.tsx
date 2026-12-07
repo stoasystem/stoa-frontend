@@ -1,6 +1,6 @@
 /*
- * The star map's hands-on tour for a newcomer (#787; the steps and what moves
- * them on are `mapTourSteps.ts`). Animation leads and Murmi names it in a few
+ * The star map's hands-on tour (#787; the steps and what moves them on are
+ * `mapTourSteps.ts`), for every student on their first sky of clusters. Animation leads and Murmi names it in a few
  * words: the student does each gesture once themselves.
  *
  *   1. cluster  -- a ghost pointer (a hand on touch, a cursor with a mouse)
@@ -20,11 +20,15 @@
  *                  resize.
  *
  * Shown once per account (`shownOnce.ts`, `mapTour`): remembered when it is
- * walked to the end, skipped, or left (the landing over another way: the
- * cluster opened, a star chosen). Only for a newcomer landing on a sky of
- * clusters, after every first-run screen (the page's `eligible`); while it
- * runs the landing's bubble waits, and the zoom hint's lines (#756) are held,
- * and once it is walked to the end they count as learnt.
+ * walked to the end, skipped, or left (the guide it stands before over
+ * another way: the cluster opened, a star chosen). Every student is new to
+ * the sky of clusters, so it is for every one of them, on its whole view,
+ * after every first-run screen (the page's `eligible`): a newcomer's tour
+ * taps their landing cluster, and the landing's bubble waits for it; a
+ * returning student's taps the clusters' hint's cluster and stands in for
+ * that hint, which is remembered as shown however the tour ends (the page's
+ * `onEnded`). While it runs the zoom hint's lines (#756) are held, and once
+ * it is walked to the end they count as learnt.
  *
  * Murmi says each step beside its cue (`MurmiBubble`, as the landing does): a
  * title of a few words and one short line, the mouse's or the finger's, and
@@ -57,16 +61,20 @@ export type MapTour = {
   view: (wholeView: boolean) => void
   /** The Skip button, or Escape. */
   skip: () => void
+  /** Remembered as shown for this account: it will not run again. */
+  seen: boolean
 }
 
 export type MapTourOptions = {
-  /** A newcomer's landing on a sky of clusters is up, on the whole map, with nothing else first. */
+  /** A guide on the whole view of a sky of clusters is due (a newcomer's landing, or the clusters' hint), with nothing else first. */
   eligible: boolean
   /** Walked to the end (not skipped): what it taught counts as learnt. */
   onFinished?: () => void
+  /** Over, however: walked to the end, skipped, or left (no longer eligible once it ran). */
+  onEnded?: () => void
 }
 
-export function useMapTour(ownerId: string, { eligible, onFinished }: MapTourOptions): MapTour {
+export function useMapTour(ownerId: string, { eligible, onFinished, onEnded }: MapTourOptions): MapTour {
   const [seen, setSeen] = useState(() => shownBefore('mapTour', ownerId))
   const [state, dispatch] = useReducer(mapTourReducer, undefined, () => startMapTour())
   const running = !seen && eligible && state.step !== 'done'
@@ -74,8 +82,10 @@ export function useMapTour(ownerId: string, { eligible, onFinished }: MapTourOpt
   const [started, setStarted] = useState(false)
   if (running && !started) setStarted(true)
   const finished = useRef(onFinished)
+  const ended = useRef(onEnded)
   useLayoutEffect(() => {
     finished.current = onFinished
+    ended.current = onEnded
   })
 
   useEffect(() => {
@@ -84,6 +94,7 @@ export function useMapTour(ownerId: string, { eligible, onFinished }: MapTourOpt
       markShown('mapTour', ownerId)
       setSeen(true)
       if (state.ended === 'finished') finished.current?.()
+      ended.current?.()
     }
   }, [seen, state.step, state.ended, started, eligible, ownerId])
 
@@ -114,7 +125,7 @@ export function useMapTour(ownerId: string, { eligible, onFinished }: MapTourOpt
   }, [running, skip])
 
   const view = useCallback((wholeView: boolean) => dispatch({ type: 'view', wholeView }), [])
-  return { step: running && state.step !== 'done' ? state.step : null, view, skip }
+  return { step: running && state.step !== 'done' ? state.step : null, view, skip, seen }
 }
 
 type Point = { x: number; y: number }
@@ -138,7 +149,7 @@ type Spots = {
 
 export type MapTourProps = {
   step: ShownMapTourStep
-  /** The landing cluster, which the demonstration taps. */
+  /** The cluster the demonstration taps: the newcomer's landing cluster, or the clusters' hint's. */
   clusterId: string
   /** Stars the explore step may hover (the galaxy in focus). */
   stars: readonly string[]
