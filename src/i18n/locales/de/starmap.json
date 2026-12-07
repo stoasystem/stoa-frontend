@@ -217,10 +217,8 @@
     "chapterProgress": "{{lit}} / {{total}} leuchten"
   },
   "clusterGuide": {
-    "hintTitle": "Deine Sterne sind jetzt in Sternhaufen",
-    "hintTitleChanged": "Die Sternkarte sieht jetzt anders aus",
+    "hintTitle": "Deine Sterne sind in Sternhaufen",
     "hintBody": "Jeder Sternhaufen ist ein Bereich des Fachs. Tipp auf einen Sternhaufen, dann siehst du seine Lernroute.",
-    "hintBodyChanged": "Deine Sterne sind jetzt in Sternhaufen sortiert, einer pro Bereich. Tipp auf einen Sternhaufen, dann siehst du seine Lernroute.",
     "gotIt": "Verstanden",
     "close": "Schliessen",
     "landingTitle": "Hier anfangen: {{name}}",

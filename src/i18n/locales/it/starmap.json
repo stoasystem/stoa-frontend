@@ -224,10 +224,8 @@
     "chapterProgress": "{{lit}} / {{total}} accese"
   },
   "clusterGuide": {
-    "hintTitle": "Ora le tue stelle sono in ammassi",
-    "hintTitleChanged": "La mappa delle stelle è cambiata",
+    "hintTitle": "Le tue stelle sono in ammassi",
     "hintBody": "Ogni ammasso è un ambito della materia. Tocca un ammasso per vedere il suo percorso.",
-    "hintBodyChanged": "Ora le tue stelle sono ordinate in ammassi, uno per ambito. Tocca un ammasso per vedere il suo percorso.",
     "gotIt": "Capito",
     "close": "Chiudi",
     "landingTitle": "Inizia da qui: {{name}}",

@@ -21,7 +21,7 @@ test('a newcomer lands on the whole view, Murmi beside the cluster to start in, 
   await expect(landing).toBeVisible()
   await expect(landing).toContainText('Your first star, Reducing fractions, is here.')
   await expect(page.locator('[data-cluster-landing="fractions"]')).toBeVisible()
-  await expect(page.getByRole('complementary', { name: 'Your stars are in clusters now' })).toHaveCount(0)
+  await expect(page.getByRole('complementary', { name: 'Your stars are in clusters' })).toHaveCount(0)
 
   // The keyboard's way in, as a tap on the cluster.
   await page.locator('[data-nebula-link="fractions"]').focus()
@@ -44,7 +44,7 @@ test('a newcomer lands on the whole view, Murmi beside the cluster to start in, 
   await expect(page).toHaveURL('/map/math')
   await expect(page.locator('[data-starmap-stage]')).toBeVisible()
   await expect(page.getByRole('complementary', { name: 'Start in this cluster' })).toHaveCount(0)
-  await expect(page.getByRole('complementary', { name: 'Your stars are in clusters now' })).toHaveCount(0)
+  await expect(page.getByRole('complementary', { name: 'Your stars are in clusters' })).toHaveCount(0)
 })
 
 // "About you" (#591): a newcomer whose profile has no year group is asked it,

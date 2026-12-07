@@ -29,7 +29,7 @@ test('the star clusters hint comes first, and the review Murmi once it is waved 
   world.install()
   await signInAsStudent(page)
 
-  const hint = page.getByRole('complementary', { name: 'The star map has a new look' })
+  const hint = page.getByRole('complementary', { name: 'Your stars are in clusters' })
   await expect(hint).toBeVisible()
   await expect(page.getByRole('button', { name: '3 cards due for review' })).toHaveCount(0)
 

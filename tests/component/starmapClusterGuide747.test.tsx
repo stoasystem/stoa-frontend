@@ -3,7 +3,8 @@
  * read through the real source:
  *
  *   A. the panorama hint: Murmi beside the cluster of the recommended star,
- *      once per account, "a new look" for a student who knew the old map,
+ *      once per account, the same words for everyone (it is their first
+ *      sight of the map: never "a new look"),
  *      gone on ✕ or the first cluster opened, never over another first-run
  *      screen;
  *   B. a newcomer's first landing (#769) stays on the whole view of the
@@ -205,20 +206,20 @@ describe('A. the panorama hint', () => {
     expect(blocked.result.current.clusterId).toBeNull()
     const free = renderHook(() => useClusterHint(map, OWNER, { blocked: false }))
     expect(free.result.current.clusterId).toBe(hintCluster(map))
-    expect(free.result.current.changed).toBe(true)
     act(() => free.result.current.dismiss())
     expect(free.result.current.clusterId).toBeNull()
     expect(renderHook(() => useClusterHint(map, OWNER, { blocked: false })).result.current.clusterId).toBeNull()
   })
 
-  it('tells a returning student the map has a new look; ✕ sends it away for good', async () => {
+  it('tells a student what a cluster is, never that the map changed; ✕ sends it away for good', async () => {
     const first = await openAt('/map/math')
     const hint = await waitFor(() => {
       const found = first.container.querySelector('[data-cluster-hint]')
       expect(found).not.toBeNull()
       return found!
     })
-    expect(hint.textContent).toContain('The star map has a new look')
+    expect(hint.textContent).toContain('Your stars are in clusters')
+    expect(hint.textContent).not.toMatch(/new look|changed|\bnow\b/i)
     fireEvent.click(first.container.querySelector('[data-cluster-hint] button[aria-label="Close"]')!)
     await waitFor(() => expect(first.container.querySelector('[data-cluster-hint]')).toBeNull())
     expect(shownBefore('clusterHint', OWNER)).toBe(true)

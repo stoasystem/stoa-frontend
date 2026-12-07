@@ -248,7 +248,7 @@ export const SURFACES: readonly Surface[] = [
     readyWhen: '[data-route-card]',
   },
   // Guiding a returning student into the star clusters (#747): on the whole view, Murmi beside
-  // the cluster of the recommended star says the map has a new look; once per account.
+  // the cluster of the recommended star says what a cluster is; once per account.
   {
     id: 'map-cluster-hint',
     label: 'Star map · whole view, the star clusters hint (returning student)',

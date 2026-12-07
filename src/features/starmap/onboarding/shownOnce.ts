@@ -9,7 +9,7 @@
  */
 
 /**
- * The hints, by name: the panorama's "the map is in clusters now", the route
+ * The hints, by name: the panorama's "your stars are in clusters", the route
  * scene's tour, and the zoom hint's lines from far out ("tap a cluster") and
  * up close ("tap a star").
  */

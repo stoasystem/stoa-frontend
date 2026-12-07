@@ -217,10 +217,8 @@
     "chapterProgress": "{{lit}} / {{total}} lit"
   },
   "clusterGuide": {
-    "hintTitle": "Your stars are in clusters now",
-    "hintTitleChanged": "The star map has a new look",
+    "hintTitle": "Your stars are in clusters",
     "hintBody": "Each cluster is one area of the subject. Tap a cluster to see its learning route.",
-    "hintBodyChanged": "Your stars are sorted into clusters now, one for each area. Tap a cluster to see its learning route.",
     "gotIt": "Got it",
     "close": "Close",
     "landingTitle": "Start here: {{name}}",
