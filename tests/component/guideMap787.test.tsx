@@ -10,7 +10,7 @@
  *      its bubble held; each step moves on by the student's action or Next,
  *      never by time (30 s on fake timers); Back; Skip and where to come back;
  *      into the route and back to the end question, Yes and No; the star's
- *      menu: replay, continue, coming stages; progress remembered; for a
+ *      menu: replay, continue, every stage startable; progress remembered; for a
  *      returning student in place of the clusters' hint; reduced motion.
  */
 import { readFileSync } from 'node:fs'
