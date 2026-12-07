@@ -423,6 +423,9 @@
     },
     "classroom": {
       "title": "Klassenzimmer"
+    },
+    "classroomDemo": {
+      "title": "Demo-Klassenzimmer"
     }
   },
   "state": {

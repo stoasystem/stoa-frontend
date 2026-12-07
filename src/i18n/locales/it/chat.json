@@ -372,6 +372,52 @@
       "replies": "Risposte",
       "readOnly": "La conversazione dello studente con l’assistente, in sola lettura.",
       "empty": "Ancora nessun messaggio."
+    },
+    "demo": {
+      "title": "Classe dimostrativa",
+      "badge": "Demo · nessun insegnante collegato",
+      "notice": "Una classe per esercitarsi: nessun insegnante è collegato, non consuma nulla della tua quota, il microfono non viene usato e niente di ciò che disegni o scrivi lascia questo dispositivo.",
+      "leave": "Esci dalla demo",
+      "tabs": "Lavagna o chat",
+      "teacherName": "Insegnante demo",
+      "chat": {
+        "title": "Chat con l’insegnante demo",
+        "tab": "Messaggi",
+        "log": "Conversazione",
+        "you": "Tu",
+        "inputLabel": "Messaggio all’insegnante demo",
+        "placeholder": "Scrivi un messaggio…",
+        "send": "Invia",
+        "typing": "{{name}} sta scrivendo…"
+      },
+      "teacher": {
+        "greeting": "Ciao! Sono l’insegnante demo. Oggi: perché sin 30° vale esattamente 1/2? Scrivimi cosa ne pensi, oppure disegna sulla lavagna.",
+        "triangle": "Buon inizio! Disegna sulla lavagna un triangolo rettangolo con un angolo di 30°. Confronta il lato opposto all’angolo di 30° con il lato più lungo. Cosa noti?",
+        "half": "Unisci due di questi triangoli e ottieni un triangolo equilatero. Il lato opposto è quindi la metà del lato più lungo: sin 30° = 1/2. Ora tocca a te: quanto fa 10 · sin 30°?",
+        "right": "Esatto, 5! 10 · 1/2 = 5. Ottimo lavoro.",
+        "notQuite": "Non proprio: 10 · 1/2 = 5. Prova a segnare la metà sul tuo triangolo.",
+        "onlyDemo": "Sono solo una demo e conosco solo queste poche frasi. In una vera classe ti risponde un insegnante, e puoi anche parlarci."
+      },
+      "board": {
+        "tools": "Strumenti della lavagna",
+        "pen": "Penna",
+        "eraser": "Gomma",
+        "colors": "Colore della penna",
+        "color": {
+          "ink": "Nero",
+          "blue": "Blu",
+          "red": "Rosso",
+          "green": "Verde"
+        },
+        "photo": "Metti una foto sulla lavagna",
+        "photoAlt": "La tua foto sulla lavagna",
+        "photoPlaced": "La tua foto è sulla lavagna. Puoi disegnarci sopra.",
+        "undo": "Annulla",
+        "clear": "Cancella la lavagna",
+        "cleared": "La lavagna è vuota.",
+        "canvas": "Lavagna: disegna con il mouse, con un dito o con una penna",
+        "empty": "Disegna qui, oppure metti sulla lavagna la foto di un esercizio."
+      }
     }
   }
 }

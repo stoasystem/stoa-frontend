@@ -372,6 +372,52 @@
       "replies": "Réponses",
       "readOnly": "La conversation de l’élève avec l’assistant, en lecture seule.",
       "empty": "Pas encore de messages."
+    },
+    "demo": {
+      "title": "Classe de démonstration",
+      "badge": "Démo · aucun enseignant connecté",
+      "notice": "Une classe pour s’entraîner : aucun enseignant n’est connecté, rien n’est décompté de ton quota, le micro n’est pas utilisé, et rien de ce que tu dessines ou écris ne quitte cet appareil.",
+      "leave": "Quitter la démo",
+      "tabs": "Tableau ou discussion",
+      "teacherName": "Enseignant de démo",
+      "chat": {
+        "title": "Discussion avec l’enseignant de démo",
+        "tab": "Discussion",
+        "log": "Messages",
+        "you": "Toi",
+        "inputLabel": "Message à l’enseignant de démo",
+        "placeholder": "Écris un message…",
+        "send": "Envoyer",
+        "typing": "{{name}} écrit…"
+      },
+      "teacher": {
+        "greeting": "Salut ! Je suis l’enseignant de démo. Aujourd’hui : pourquoi sin 30° vaut-il exactement 1/2 ? Dis-moi ce que tu en penses, ou dessine au tableau.",
+        "triangle": "Bon début ! Dessine au tableau un triangle rectangle avec un angle de 30°. Compare le côté opposé à l’angle de 30° avec le plus grand côté. Que remarques-tu ?",
+        "half": "Mets deux de ces triangles côte à côte : tu obtiens un triangle équilatéral. Le côté opposé mesure donc la moitié du plus grand côté : sin 30° = 1/2. À toi : combien font 10 · sin 30° ?",
+        "right": "Exactement, 5 ! 10 · 1/2 = 5. Bravo.",
+        "notQuite": "Pas tout à fait : 10 · 1/2 = 5. Essaie de marquer la moitié sur ton triangle.",
+        "onlyDemo": "Je ne suis qu’une démo et je ne connais que ces quelques phrases. Dans une vraie classe, un enseignant te répond, et tu peux aussi lui parler."
+      },
+      "board": {
+        "tools": "Outils du tableau",
+        "pen": "Stylo",
+        "eraser": "Gomme",
+        "colors": "Couleur du stylo",
+        "color": {
+          "ink": "Noir",
+          "blue": "Bleu",
+          "red": "Rouge",
+          "green": "Vert"
+        },
+        "photo": "Mettre une photo au tableau",
+        "photoAlt": "Ta photo au tableau",
+        "photoPlaced": "Ta photo est au tableau. Tu peux dessiner dessus.",
+        "undo": "Annuler",
+        "clear": "Effacer le tableau",
+        "cleared": "Le tableau est vide.",
+        "canvas": "Tableau : dessine avec la souris, le doigt ou un stylet",
+        "empty": "Dessine ici, ou mets au tableau la photo d’un exercice."
+      }
     }
   }
 }

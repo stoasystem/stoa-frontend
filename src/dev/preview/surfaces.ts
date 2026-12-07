@@ -305,6 +305,8 @@ export const SURFACES: readonly Surface[] = [
   // #487: an answer that found a star, read back with the conversation; its card flies to it.
   { id: 'ask-find-star', label: 'Ask · find a star', path: (points) => withPoints(`/ask/${DEMO_FIND_STAR_CONVERSATION_ID}`, points), signedIn: true, stars: true },
   { id: 'ask-sections', label: 'Ask · answer in sections', path: (points) => withPoints(`/ask/${DEMO_SECTIONS_CONVERSATION_ID}`, points), signedIn: true, stars: true },
+  // #787: the demo classroom the guided tour opens, no teacher and no backend.
+  { id: 'classroom-demo', label: 'Demo classroom', path: () => '/classroom/demo', signedIn: true, stars: false, readyWhen: '[data-demo-board]' },
   { id: 'me', label: '/me', path: () => '/me', signedIn: true, stars: false },
   { id: 'account-menu', label: 'Account menu', path: () => '/me', signedIn: true, stars: false, open: 'account-menu' },
   {

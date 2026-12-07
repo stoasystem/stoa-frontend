@@ -84,13 +84,17 @@ describe('card 007: the paid surface is not reachable from the app', () => {
 // help request, its whiteboard and voice issued by the backend
 // (stoa-backend#467). It is the one classroom page allowed, at exactly
 // `/classroom/:conversationId`, for the student and teacher of that request.
+// Beside it, #787's demo classroom at exactly `/classroom/demo`: no backend on
+// purpose, for the guided tour, and it says on screen that it is a demo, with
+// no teacher connected -- not a stand-in passed off as the real thing.
 
 const CLASSROOM_PATH = /(^|\/)classroom(\/|$)/i
 const HELP_CLASSROOM = '/classroom/:conversationId'
+const DEMO_CLASSROOM = '/classroom/demo'
 
-/** The classroom pages registered, but the help request's own (#696). */
+/** The classroom pages registered, but the help request's own (#696) and the demo (#787). */
 const otherClassroomPages = (paths: readonly string[]) =>
-  paths.filter((p) => CLASSROOM_PATH.test(p) && p !== HELP_CLASSROOM)
+  paths.filter((p) => CLASSROOM_PATH.test(p) && p !== HELP_CLASSROOM && p !== DEMO_CLASSROOM)
 
 describe('card 020: the online classroom is gone and does not come back', () => {
   it('registers no classroom page but the virtual classroom of a help request (#696)', () => {
@@ -98,6 +102,10 @@ describe('card 020: the online classroom is gone and does not come back', () => 
     const help = pageRoutes.find((route) => route.path === HELP_CLASSROOM)
     expect(help?.page.pageName).toBe('ClassroomPage')
     expect(help?.access).toEqual({ kind: 'roles', roles: ['student', 'teacher'] })
+    const demo = pageRoutes.find((route) => route.path === DEMO_CLASSROOM)
+    expect(demo?.page.pageName).toBe('DemoClassroomPage')
+    expect(demo?.access).toEqual(help?.access)
+    expect(demo?.meta.status).toBe('demo')
   })
 
   it('sends an old classroom link to the planet and nowhere else', () => {

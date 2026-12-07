@@ -266,6 +266,7 @@ const TeacherDashboardPage = lazyPage('TeacherDashboardPage', () => import('@/pa
 const TeacherAvailabilityPage = lazyPage('TeacherAvailabilityPage', () => import('@/pages/teacher/TeacherAvailabilityPage'))
 const TeacherProfilePage = lazyPage('TeacherProfilePage', () => import('@/pages/teacher/TeacherProfilePage'))
 const ClassroomPage = lazyPage('ClassroomPage', () => import('@/pages/classroom/ClassroomPage'))
+const DemoClassroomPage = lazyPage('DemoClassroomPage', () => import('@/pages/classroom/DemoClassroomPage'))
 const TeacherHelpRequestDetailPage = lazyPage('TeacherHelpRequestDetailPage', () => import('@/pages/teacher/TeacherHelpRequestDetailPage'))
 
 const AdminDashboardPage = lazyPage('AdminDashboardPage', () => import('@/pages/admin/Dashboard'))
@@ -317,8 +318,13 @@ const VirtualCheckoutPage = lazyPage('VirtualCheckoutPage', () => import('@/page
  * no classroom at all, so there was nothing left to bring back. Old student
  * `/classroom*` links still redirect to `/` (#13). The code is in git history.
  * The virtual classroom of #696 is new, and backed by stoa-backend#467: one
- * help request's whiteboard and voice, at `/classroom/:conversationId` only.
+ * help request's whiteboard and voice, at `/classroom/:conversationId`; and
+ * beside it the demo classroom of #787 at `/classroom/demo`, which has no
+ * backend on purpose and says so on screen.
  */
+
+/** The demo classroom (#787). Open it with `state: { from: location }` so leaving comes back. */
+export const DEMO_CLASSROOM_PATH = '/classroom/demo'
 
 export const pageRoutes: readonly PageRoute[] = [
   // ---- public ------------------------------------------------------------
@@ -453,6 +459,11 @@ export const pageRoutes: readonly PageRoute[] = [
   { path: '/teacher/learning-automation', access: TEACHER, page: TeacherAssignPracticePage, titleKey: 'routes.teacherPractice.title', meta: { module: 'Teacher', status: 'core', purpose: 'Recommend and assign practice to a student the teacher helped.' } },
   // No `nav`: the profile is the avatar menu's Profile (#13 point 6, #46).
   { path: '/teacher/profile', access: TEACHER, page: TeacherProfilePage, titleKey: 'routes.teacherProfile.title', meta: { module: 'Teacher', status: 'core', purpose: 'Teacher profile, contact, verification, and payout settlement details.' } },
+  // The demo classroom (#787): no teacher, no backend, for the student's guided
+  // tour. A static segment, so the router takes it over `:conversationId` below;
+  // open to the same roles as that one, so a link a teacher may follow there
+  // (loginNextPath) also opens here, where it shows the same demo.
+  { path: DEMO_CLASSROOM_PATH, access: CLASSROOM, page: DemoClassroomPage, titleKey: 'routes.classroomDemo.title', meta: { module: 'Classroom', status: 'demo', purpose: 'A practice classroom with a scripted demo teacher and a whiteboard in the tab; asks the backend for nothing.' } },
   // Student and teacher alike (#696): the student of the conversation, or the teacher who holds its request.
   { path: '/classroom/:conversationId', access: CLASSROOM, page: ClassroomPage, titleKey: 'routes.classroom.title', meta: { module: 'Classroom', status: 'core', purpose: 'The virtual classroom of one help request: whiteboard, voice and the conversation beside it.' } },
   { path: '/teacher/requests/:requestId', access: TEACHER, page: TeacherHelpRequestDetailPage, titleKey: 'routes.helpRequest.title', meta: { module: 'Teacher', status: 'core', purpose: 'Teacher request detail and status update.' } },
