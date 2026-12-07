@@ -224,17 +224,15 @@
     "chapterProgress": "{{lit}} / {{total}} allumées"
   },
   "clusterGuide": {
-    "hintTitle": "Tes étoiles sont maintenant en amas",
-    "hintTitleChanged": "La carte des étoiles a changé",
-    "hintBody": "Chaque amas est un domaine de la matière. Touche un amas pour voir son parcours.",
-    "hintBodyChanged": "Tes étoiles sont maintenant rangées en amas, un par domaine. Touche un amas pour voir son parcours.",
+    "hintTitle": "Tes étoiles sont rangées en amas",
+    "hintBody": "Chaque amas est un domaine de la matière. Un anneau doré autour d’un amas veut dire : touche-le pour ouvrir son parcours. Zoome pour explorer librement les étoiles, dézoome pour revenir.",
     "gotIt": "Compris",
     "close": "Fermer",
     "landingTitle": "Commence ici : {{name}}",
     "landingBody": "Ton parcours dans {{cluster}} va de gauche à droite. Touche « {{action}} » sur la carte pour démarrer.",
     "startTitle": "Commence dans cet amas",
     "startTitleGrade": "Pour ton année scolaire, commence dans cet amas",
-    "startBody": "Ta première étoile, {{name}}, est ici. Touche l’amas pour voir son parcours.",
+    "startBody": "Ta première étoile, {{name}}, est ici. Touche l’anneau doré pour voir son parcours.",
     "tourLabel": "Comment lire le parcours",
     "tourStep": "{{step}} sur {{count}}",
     "tourMainTitle": "Suis le parcours principal",
@@ -245,5 +243,44 @@
     "tourEntranceBody": "Elles viennent d’autres amas : tu en auras besoin ici.",
     "next": "Suivant",
     "replay": "Comment lire cette carte"
+  },
+  "routeRings": {
+    "open": "Ouvrir le parcours",
+    "label": "Parcours"
+  },
+  "mapTour": {
+    "skip": "Passer",
+    "bubble": {
+      "cluster": {
+        "title": "Anneau doré = parcours",
+        "body": "Clique sur un amas pour ouvrir son parcours.",
+        "bodyTouch": "Touche un amas pour ouvrir son parcours."
+      },
+      "zoom": {
+        "title": "Zoome",
+        "body": "Fais défiler vers le haut ou appuie sur +.",
+        "bodyTouch": "Écarte deux doigts."
+      },
+      "explore": {
+        "title": "Exploration libre",
+        "body": "Clique sur l’étoile de ton choix.",
+        "bodyTouch": "Touche l’étoile de ton choix."
+      },
+      "overview": {
+        "title": "Retour à toute la carte",
+        "body": "Fais défiler vers le bas ou appuie sur −.",
+        "bodyTouch": "Rapproche deux doigts."
+      }
+    },
+    "say": {
+      "cluster": "Un anneau doré autour d’un amas veut dire : clique dessus pour ouvrir son parcours.",
+      "clusterTouch": "Un anneau doré autour d’un amas veut dire : touche-le pour ouvrir son parcours.",
+      "zoom": "Maintenant, zoome : fais défiler vers le haut sur la carte, ou utilise le bouton Zoomer.",
+      "zoomTouch": "Maintenant, zoome : écarte deux doigts sur la carte, ou utilise le bouton Zoomer.",
+      "explore": "Tu explores librement : tu peux choisir n’importe quelle étoile.",
+      "exploreTouch": "Tu explores librement : tu peux choisir n’importe quelle étoile.",
+      "overview": "Maintenant, dézoome jusqu’à la vue d’ensemble : fais défiler vers le bas, ou utilise le bouton Dézoomer.",
+      "overviewTouch": "Maintenant, dézoome jusqu’à la vue d’ensemble : rapproche deux doigts, ou utilise le bouton Dézoomer."
+    }
   }
 }

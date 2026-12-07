@@ -224,17 +224,15 @@
     "chapterProgress": "{{lit}} / {{total}} accese"
   },
   "clusterGuide": {
-    "hintTitle": "Ora le tue stelle sono in ammassi",
-    "hintTitleChanged": "La mappa delle stelle è cambiata",
-    "hintBody": "Ogni ammasso è un ambito della materia. Tocca un ammasso per vedere il suo percorso.",
-    "hintBodyChanged": "Ora le tue stelle sono ordinate in ammassi, uno per ambito. Tocca un ammasso per vedere il suo percorso.",
+    "hintTitle": "Le tue stelle sono in ammassi",
+    "hintBody": "Ogni ammasso è un ambito della materia. Un anello dorato attorno a un ammasso significa: toccalo per aprire il suo percorso. Ingrandisci per esplorare liberamente le stelle, rimpicciolisci per tornare.",
     "gotIt": "Capito",
     "close": "Chiudi",
     "landingTitle": "Inizia da qui: {{name}}",
     "landingBody": "Il tuo percorso in {{cluster}} va da sinistra a destra. Tocca «{{action}}» sulla scheda per cominciare.",
     "startTitle": "Inizia da questo ammasso",
     "startTitleGrade": "Per il tuo anno scolastico, inizia da questo ammasso",
-    "startBody": "La tua prima stella, {{name}}, è qui. Tocca l’ammasso per vedere il suo percorso.",
+    "startBody": "La tua prima stella, {{name}}, è qui. Tocca l’anello dorato per vedere il suo percorso.",
     "tourLabel": "Come leggere il percorso",
     "tourStep": "{{step}} di {{count}}",
     "tourMainTitle": "Segui il percorso principale",
@@ -245,5 +243,44 @@
     "tourEntranceBody": "Vengono da altri ammassi: ti serviranno qui.",
     "next": "Avanti",
     "replay": "Come leggere questa mappa"
+  },
+  "routeRings": {
+    "open": "Apri il percorso",
+    "label": "Percorso"
+  },
+  "mapTour": {
+    "skip": "Salta",
+    "bubble": {
+      "cluster": {
+        "title": "Anello dorato = percorso",
+        "body": "Fai clic su un ammasso per aprire il suo percorso.",
+        "bodyTouch": "Tocca un ammasso per aprire il suo percorso."
+      },
+      "zoom": {
+        "title": "Ingrandisci",
+        "body": "Scorri verso l’alto o premi +.",
+        "bodyTouch": "Allarga due dita."
+      },
+      "explore": {
+        "title": "Esplorazione libera",
+        "body": "Fai clic sulla stella che vuoi.",
+        "bodyTouch": "Tocca la stella che vuoi."
+      },
+      "overview": {
+        "title": "Torna a tutta la mappa",
+        "body": "Scorri verso il basso o premi −.",
+        "bodyTouch": "Avvicina due dita."
+      }
+    },
+    "say": {
+      "cluster": "Un anello dorato attorno a un ammasso significa: fai clic per aprire il suo percorso.",
+      "clusterTouch": "Un anello dorato attorno a un ammasso significa: toccalo per aprire il suo percorso.",
+      "zoom": "Ora ingrandisci: scorri verso l’alto sulla mappa, oppure usa il pulsante Ingrandisci.",
+      "zoomTouch": "Ora ingrandisci: allarga due dita sulla mappa, oppure usa il pulsante Ingrandisci.",
+      "explore": "Ora esplori liberamente: puoi scegliere qualsiasi stella.",
+      "exploreTouch": "Ora esplori liberamente: puoi scegliere qualsiasi stella.",
+      "overview": "Ora rimpicciolisci fino alla vista d’insieme: scorri verso il basso, oppure usa il pulsante Riduci.",
+      "overviewTouch": "Ora rimpicciolisci fino alla vista d’insieme: avvicina due dita, oppure usa il pulsante Riduci."
+    }
   }
 }

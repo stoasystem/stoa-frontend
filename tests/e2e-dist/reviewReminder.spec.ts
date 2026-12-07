@@ -9,7 +9,7 @@ test('with reviews due, the corner Murmi says how many and leads to the star’s
   const world = new StudentWorld(backend)
   world.reviewSummary = { dueCount: 3, scheduledCount: 5, nextDueAt: '2026-09-29T08:00:00Z' }
   world.install()
-  // The star clusters' hint (#747), which goes first, already seen.
+  // The map tour (#787) and the star clusters' hint (#747), which go first, already seen.
   await guideAlreadySeen(page)
   await signInAsStudent(page)
 
@@ -22,23 +22,26 @@ test('with reviews due, the corner Murmi says how many and leads to the star’s
   await expect(bubble.getByRole('link', { name: 'Review 3 exercises' })).toHaveAttribute('href', '/review/reducing')
 })
 
-// The star clusters' hint (#747) the first time, then the reminder: one Murmi on the map at a time.
-test('the star clusters hint comes first, and the review Murmi once it is waved away', async ({ page, backend }) => {
+// The map tour (#787) the first time, in the star clusters' hint's place, then the reminder: one Murmi on
+// the map at a time, and no hint between them.
+test('the map tour comes first, and the review Murmi once it is skipped, with no clusters hint after it', async ({ page, backend }) => {
   const world = new StudentWorld(backend)
   world.reviewSummary = { dueCount: 3, scheduledCount: 5, nextDueAt: '2026-09-29T08:00:00Z' }
   world.install()
   await signInAsStudent(page)
 
-  const hint = page.getByRole('complementary', { name: 'The star map has a new look' })
-  await expect(hint).toBeVisible()
+  await expect(page.locator('[data-map-tour]')).toBeAttached()
+  await expect(page.locator('[data-cluster-hint]')).toHaveCount(0)
   await expect(page.getByRole('button', { name: '3 cards due for review' })).toHaveCount(0)
 
-  await hint.getByRole('button', { name: 'Got it' }).click()
-  await expect(hint).toBeHidden()
+  await page.getByRole('button', { name: 'Skip' }).click()
+  await expect(page.locator('[data-map-tour]')).toHaveCount(0)
   await expect(page.getByRole('button', { name: '3 cards due for review' })).toBeVisible()
-  // Remembered for the account: not again after a reload.
+  await expect(page.locator('[data-cluster-hint]')).toHaveCount(0)
+  // Remembered for the account, the hint with it: neither again after a reload.
   await page.reload()
   await expect(page.getByRole('button', { name: '3 cards due for review' })).toBeVisible()
+  await expect(page.locator('[data-map-tour]')).toHaveCount(0)
   await expect(page.locator('[data-cluster-hint]')).toHaveCount(0)
 })
 

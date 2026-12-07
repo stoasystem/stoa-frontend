@@ -221,6 +221,13 @@ export type MurmiBubbleProps = {
   /** Calls `listener` when the map comes to rest; returns the way to stop. */
   watch?: (listener: () => void) => () => void
   onDismiss: () => void
+  /**
+   * Stepped aside for now (#787: zoomed in past the whole view, where a bubble
+   * about a cluster's gold ring has nothing to stand by): faded out, out of
+   * reach, not waved away. It keeps following its star, so it is in place,
+   * and comes in again, the moment this turns false.
+   */
+  away?: boolean
   /** For tests: the frame clock. */
   scheduler?: FrameScheduler
 }
@@ -241,6 +248,7 @@ export function MurmiBubble({
   locate,
   watch,
   onDismiss,
+  away = false,
   scheduler = animationFrameScheduler,
 }: MurmiBubbleProps) {
   const navigate = useNavigate()
@@ -369,7 +377,7 @@ export function MurmiBubble({
   // only Murmi: the map's own Escape waits for the next press. Not while a dialog (Ask's sheet,
   // the help) is open over the map: that Escape is the dialog's.
   useEffect(() => {
-    if (!placed || leaving) return
+    if (!placed || leaving || away) return
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
@@ -378,12 +386,12 @@ export function MurmiBubble({
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [placed, leaving])
+  }, [placed, leaving, away])
 
   // A tap on the map -- pressed and let go without moving, not on a control -- sends Murmi away.
   useEffect(() => {
     const stage = rootRef.current?.parentElement
-    if (!leaveOnTap || !placed || leaving || !stage) return
+    if (!leaveOnTap || !placed || leaving || away || !stage) return
     const presses = new Map<number, { x: number; y: number }>()
     const onControl = (event: PointerEvent) => event.target instanceof Element && Boolean(event.target.closest('[data-starmap-overlay]'))
     const down = (event: PointerEvent) => {
@@ -403,13 +411,20 @@ export function MurmiBubble({
       stage.removeEventListener('pointerup', up)
       stage.removeEventListener('pointercancel', cancel)
     }
-  }, [leaveOnTap, placed, leaving])
+  }, [leaveOnTap, placed, leaving, away])
 
   return (
-    <div ref={rootRef} {...{ [marker]: unitId }} className="pointer-events-none absolute inset-0">
+    <div
+      ref={rootRef}
+      {...{ [marker]: unitId }}
+      data-away={away || undefined}
+      aria-hidden={away || undefined}
+      inert={away}
+      className={cn('pointer-events-none absolute inset-0', reducedMotion ? 'transition-none' : 'transition-opacity duration-200 ease-[var(--ease-out)]', away && 'opacity-0')}
+    >
       {/* Said once when Murmi arrives; the bubble itself is not a live region. */}
       <p role="status" className="sr-only">
-        {placed && !leaving ? (announce ?? title) : ''}
+        {placed && !leaving && !away ? (announce ?? title) : ''}
       </p>
       <aside
         ref={boxRef}
@@ -420,7 +435,8 @@ export function MurmiBubble({
       >
         <div
           className="starmap-first-landing space-y-2 rounded-[var(--corner-card)] border border-solid border-[color:var(--sky-glass-border)] px-4 py-3 text-on-sky"
-          data-shown={placed || undefined}
+          // Back from stepping aside it comes in again, as it first did.
+          data-shown={(placed && !away) || undefined}
           data-leaving={leaving || undefined}
           style={{ background: 'var(--sky-glass)', backdropFilter: 'blur(var(--sky-glass-blur))', WebkitBackdropFilter: 'blur(var(--sky-glass-blur))' }}
         >

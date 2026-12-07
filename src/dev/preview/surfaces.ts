@@ -43,11 +43,13 @@ export type Surface = {
   /** An account that never stored a language: the language first (#627) asks it before "About you". */
   languageFirst?: true
   /**
-   * `fresh`: the star clusters' panorama hint and the route scene's tour (#747), and the zoom
-   * hint's two lines (#756), not seen yet by the demo account, so they show. Without it all count
-   * as seen, and the other surfaces show the map and the scenes as they are.
+   * `fresh`: the star clusters' panorama hint and the route scene's tour (#747), the zoom
+   * hint's two lines (#756) and the map tour (#787), not seen yet by the demo account, so they
+   * show. `toured`: the same, but the map tour already walked, so the plain clusters' hint shows
+   * (an account that had the tour and not the hint). Without it all count as seen, and the other
+   * surfaces show the map and the scenes as they are.
    */
-  guide?: 'fresh'
+  guide?: 'fresh' | 'toured'
   /**
    * The demo backend from its opening state on every load, whatever an earlier surface left in
    * this tab (a newcomer's sky and profile with no year group, lessons done): as `fresh=1`.
@@ -167,19 +169,21 @@ export const SURFACES: readonly Surface[] = [
     readyWhen: '[data-about-you] [data-shown]',
   },
   // The first landing (plan A): a student who has not started anything lands on the whole
-  // view of the sky of clusters, Murmi beside the cluster that holds the recommended star
-  // (#769). A tap on that cluster opens its route scene on the star, its card open and Murmi
-  // there. "About you" put off, so it lands where the course starts.
+  // view of the sky of clusters. The map tour comes first (#787): a ghost pointer taps the
+  // cluster to start in, then zoom in, explore, zoom back out -- or Skip; then Murmi beside
+  // the cluster that holds the recommended star (#769). A tap on that cluster opens its route
+  // scene on the star, its card open and Murmi there. "About you" put off, so it lands where
+  // the course starts.
   {
     id: 'map-newcomer',
-    label: 'Star map · newcomer, first landing beside the cluster to start in',
+    label: 'Star map · newcomer, map tour, then the first landing beside the cluster to start in',
     path: (points) => withPoints('/', points),
     signedIn: true,
     stars: true,
     demo: 'newcomer',
     aboutYou: 'later',
     guide: 'fresh',
-    readyWhen: '[data-cluster-landing] [data-shown]',
+    readyWhen: '[data-map-tour]',
   },
   // The whole first sign-in (docs/research/user-onboarding-design.md): the invitation link,
   // signing in, which subject school is on, and the first landing on "Integers", where the
@@ -247,18 +251,33 @@ export const SURFACES: readonly Surface[] = [
     stars: false,
     readyWhen: '[data-route-card]',
   },
-  // Guiding a returning student into the star clusters (#747): on the whole view, Murmi beside
-  // the cluster of the recommended star says the map has a new look; once per account.
+  // Guiding a returning student into the star clusters (#747, #787): every student is new to the
+  // sky of clusters, so on its whole view the map tour plays for them too, by the cluster of the
+  // recommended star and in the clusters' hint's place; however it ends, the hint is over with it.
+  {
+    id: 'map-returning-tour',
+    label: 'Star map · whole view, the map tour (returning student)',
+    path: (points) => withPoints(`/map/${subjectId}`, points),
+    signedIn: true,
+    stars: true,
+    // A returning student, whatever the tab saw before, with "About you" put off: nothing goes before the tour.
+    fresh: true,
+    aboutYou: 'later',
+    guide: 'fresh',
+    readyWhen: '[data-map-tour]',
+  },
+  // The plain hint, the fallback for an account that has walked the map tour but not seen the
+  // hint: Murmi beside the cluster of the recommended star says what a cluster is; once per account.
   {
     id: 'map-cluster-hint',
-    label: 'Star map · whole view, the star clusters hint (returning student)',
+    label: 'Star map · whole view, the star clusters hint (returning student, map tour already walked)',
     path: (points) => withPoints(`/map/${subjectId}`, points),
     signedIn: true,
     stars: true,
     // A returning student, whatever the tab saw before, with "About you" put off: nothing goes before the hint.
     fresh: true,
     aboutYou: 'later',
-    guide: 'fresh',
+    guide: 'toured',
     readyWhen: '[data-cluster-hint] [data-shown]',
   },
   // The route scene's first visit (#747): a three-step tour, main line, chapter, entrance.

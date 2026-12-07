@@ -2,8 +2,7 @@
  * The star clusters' panorama hint (#747): the first time a student sees
  * the sky gathered into clusters, Murmi stands beside the cluster that holds
  * their recommended star and says what a cluster is and that a tap opens
- * its learning route. A student who has learnt or started anything already
- * knew the old map, and is told it has a new look.
+ * its learning route.
  *
  * Shown once per account (`shownOnce.ts`): it goes on its ✕, its "Got it",
  * Escape, or the first cluster opened, and is remembered then. Only on the
@@ -15,7 +14,16 @@
  * A newcomer is not shown it (#769): their first landing stands by the same
  * cluster and says the same thing (`ClusterLandingBubble`), and once that
  * landing is over -- its cluster opened, or "Look around first" -- the hint
- * is remembered as shown, so there are never two bubbles in a row.
+ * is remembered as shown, so there are never two bubbles in a row. Before
+ * that bubble a newcomer walks the map tour (`MapTour.tsx`, #787), which
+ * shows the gold ring and the zoom by doing; so the bubble itself only says
+ * where to begin.
+ *
+ * Nor, as a rule, is a returning student shown it (#787): every student is
+ * new to the sky of clusters, so the map tour plays for them too, by this
+ * hint's cluster and in its place, and however the tour ends (walked, skipped,
+ * a cluster opened) the hint is remembered as shown. The bubble below is the
+ * fallback for an account that has had the tour but not this hint.
  */
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -23,7 +31,7 @@ import { Button } from '@/components/base'
 import { MurmiBubble } from '@/features/starmap/components/MurmiBubble'
 import type { FrameScheduler, StarOnScreen } from '@/features/starmap/engine/starMapEngine'
 import { orderedNebulae, subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
-import { isNewcomer, recommendedIn } from '@/features/starmap/onboarding/firstLanding'
+import { recommendedIn } from '@/features/starmap/onboarding/firstLanding'
 import { markShown, shownBefore } from '@/features/starmap/onboarding/shownOnce'
 
 /** Whether the sky is laid out as star clusters (`layoutClusteredSky` gives every star its route chapter). */
@@ -43,8 +51,6 @@ export type ClusterHint = {
   clusterId: string | null
   /** The galaxy's other clusters, which the bubble keeps clear of. */
   others: string[]
-  /** The student knew the map before clusters: "a new look". */
-  changed: boolean
   /** Waved away (✕, "Got it", Escape): gone, and remembered. */
   dismiss: () => void
   /** A cluster was opened: the hint has done its job, and is remembered. */
@@ -54,9 +60,6 @@ export type ClusterHint = {
 /** `hold`: the sky is not the server's yet (a cached one, #757): neither decided nor shown until it is. */
 export function useClusterHint(map: StarMap, ownerId: string, { blocked, hold = false }: { blocked: boolean; hold?: boolean }): ClusterHint {
   const [done, setDone] = useState(() => shownBefore('clusterHint', ownerId))
-  // Decided once, on the first sky read: lighting a star on the way does not turn "new" into "a new look".
-  const [changed, setChanged] = useState<boolean | null>(() => (!hold && map.stars.length > 0 ? !isNewcomer(map) : null))
-  if (changed === null && !hold && map.stars.length > 0) setChanged(!isNewcomer(map))
   const remember = useCallback(() => {
     markShown('clusterHint', ownerId)
     setDone(true)
@@ -64,7 +67,7 @@ export function useClusterHint(map: StarMap, ownerId: string, { blocked, hold = 
   const up = !done && !blocked && !hold && isClusterSky(map)
   const clusterId = up ? hintCluster(map) : null
   const others = useMemo(() => otherClusters(map, clusterId), [map, clusterId])
-  return { clusterId, others, changed: changed ?? false, dismiss: remember, opened: remember }
+  return { clusterId, others, dismiss: remember, opened: remember }
 }
 
 /** The clusters of the galaxy in focus other than `clusterId`: the ones a bubble beside it keeps clear of. */
@@ -82,11 +85,12 @@ export type ClusterHintBubbleProps = {
   clusterId: string
   /** The other clusters on screen: the bubble keeps clear of them. */
   others?: readonly string[]
-  changed: boolean
   /** Where a star or a cluster is drawn now, from the map's engine. */
   locate: (id: string) => StarOnScreen | null
   watch?: (listener: () => void) => () => void
   onDismiss: () => void
+  /** Zoomed in past the whole view (#787): stepped aside, not waved away. */
+  away?: boolean
   /** For tests: the frame clock. */
   scheduler?: FrameScheduler
 }
@@ -103,7 +107,7 @@ function useNearCluster(clusterId: string, others: readonly string[] | undefined
   )
 }
 
-export function ClusterHintBubble({ clusterId, others, changed, locate, watch, onDismiss, scheduler }: ClusterHintBubbleProps) {
+export function ClusterHintBubble({ clusterId, others, locate, watch, onDismiss, away, scheduler }: ClusterHintBubbleProps) {
   const { t } = useTranslation('starmap')
   const near = useNearCluster(clusterId, others, locate)
   return (
@@ -111,12 +115,13 @@ export function ClusterHintBubble({ clusterId, others, changed, locate, watch, o
       unitId={clusterId}
       avoid={others}
       marker="data-cluster-hint"
-      title={changed ? t('clusterGuide.hintTitleChanged') : t('clusterGuide.hintTitle')}
-      body={changed ? t('clusterGuide.hintBodyChanged') : t('clusterGuide.hintBody')}
+      title={t('clusterGuide.hintTitle')}
+      body={t('clusterGuide.hintBody')}
       closeLabel={t('clusterGuide.close')}
       locate={near}
       watch={watch}
       onDismiss={onDismiss}
+      away={away}
       scheduler={scheduler}
       ways={({ leave }) => (
         <Button variant="onSky" size="small" onClick={leave}>
@@ -139,6 +144,8 @@ export type ClusterLandingBubbleProps = {
   watch?: (listener: () => void) => () => void
   /** "Look around first", or Escape. */
   onDismiss: () => void
+  /** Zoomed in past the whole view (#787): stepped aside, not waved away. */
+  away?: boolean
   /** For tests: the frame clock. */
   scheduler?: FrameScheduler
 }
@@ -149,7 +156,7 @@ export type ClusterLandingBubbleProps = {
  * on it opens its learning route. One bubble, in place of the clusters' hint;
  * "Look around first" (or Escape) waves it away, as on any first landing.
  */
-export function ClusterLandingBubble({ clusterId, star, others, locate, watch, onDismiss, scheduler }: ClusterLandingBubbleProps) {
+export function ClusterLandingBubble({ clusterId, star, others, locate, watch, onDismiss, away, scheduler }: ClusterLandingBubbleProps) {
   const { t } = useTranslation('starmap')
   const near = useNearCluster(clusterId, others, locate)
   return (
@@ -163,6 +170,7 @@ export function ClusterLandingBubble({ clusterId, star, others, locate, watch, o
       locate={near}
       watch={watch}
       onDismiss={onDismiss}
+      away={away}
       scheduler={scheduler}
       ways={({ leave }) => (
         <Button variant="onSkyPlain" size="small" onClick={leave}>

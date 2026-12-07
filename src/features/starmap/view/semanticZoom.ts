@@ -366,6 +366,8 @@ export const LANDING_MARK = {
   pad: 12,
   /** At the pulse's faintest, this share of `alpha`. */
   pulseFrom: 0.55,
+  /** Zoomed in past the whole view it fades out over this long, and back in with it (#787); at once under reduced motion. */
+  fadeMs: 300,
 } as const
 
 /**

@@ -217,17 +217,15 @@
     "chapterProgress": "{{lit}} / {{total}} leuchten"
   },
   "clusterGuide": {
-    "hintTitle": "Deine Sterne sind jetzt in Sternhaufen",
-    "hintTitleChanged": "Die Sternkarte sieht jetzt anders aus",
-    "hintBody": "Jeder Sternhaufen ist ein Bereich des Fachs. Tipp auf einen Sternhaufen, dann siehst du seine Lernroute.",
-    "hintBodyChanged": "Deine Sterne sind jetzt in Sternhaufen sortiert, einer pro Bereich. Tipp auf einen Sternhaufen, dann siehst du seine Lernroute.",
+    "hintTitle": "Deine Sterne sind in Sternhaufen",
+    "hintBody": "Jeder Sternhaufen ist ein Bereich des Fachs. Ein goldener Ring um einen Sternhaufen heisst: Tipp darauf, dann öffnet sich seine Lernroute. Zoom hinein, um die Sterne frei zu erkunden, und wieder heraus, um zurückzukommen.",
     "gotIt": "Verstanden",
     "close": "Schliessen",
     "landingTitle": "Hier anfangen: {{name}}",
     "landingBody": "Deine Route durch {{cluster}} geht von links nach rechts. Tipp auf der Karte auf «{{action}}», dann geht’s los.",
     "startTitle": "Fang in diesem Sternhaufen an",
     "startTitleGrade": "Für deine Klassenstufe: Fang in diesem Sternhaufen an",
-    "startBody": "Dein erster Stern, {{name}}, ist hier. Tipp auf den Sternhaufen, dann siehst du seine Lernroute.",
+    "startBody": "Dein erster Stern, {{name}}, ist hier. Tipp auf den goldenen Ring, dann siehst du seine Lernroute.",
     "tourLabel": "So liest du die Lernroute",
     "tourStep": "{{step}} von {{count}}",
     "tourMainTitle": "Folge der Hauptroute",
@@ -238,5 +236,44 @@
     "tourEntranceBody": "Die kommen aus anderen Sternhaufen: Das brauchst du hier.",
     "next": "Weiter",
     "replay": "So liest du diese Karte"
+  },
+  "routeRings": {
+    "open": "Lernroute öffnen",
+    "label": "Lernroute"
+  },
+  "mapTour": {
+    "skip": "Überspringen",
+    "bubble": {
+      "cluster": {
+        "title": "Goldener Ring = Lernroute",
+        "body": "Klick auf einen Sternhaufen, dann öffnet sich seine Route.",
+        "bodyTouch": "Tipp auf einen Sternhaufen, dann öffnet sich seine Route."
+      },
+      "zoom": {
+        "title": "Hineinzoomen",
+        "body": "Scroll nach oben oder drück +.",
+        "bodyTouch": "Zieh zwei Finger auseinander."
+      },
+      "explore": {
+        "title": "Freies Erkunden",
+        "body": "Klick auf einen Stern, der dich interessiert.",
+        "bodyTouch": "Tipp auf einen Stern, der dich interessiert."
+      },
+      "overview": {
+        "title": "Zurück zur ganzen Karte",
+        "body": "Scroll nach unten oder drück −.",
+        "bodyTouch": "Schieb zwei Finger zusammen."
+      }
+    },
+    "say": {
+      "cluster": "Ein goldener Ring um einen Sternhaufen heisst: Klick darauf, dann öffnet sich seine Lernroute.",
+      "clusterTouch": "Ein goldener Ring um einen Sternhaufen heisst: Tipp darauf, dann öffnet sich seine Lernroute.",
+      "zoom": "Zoom jetzt hinein: Scroll über der Karte nach oben oder nimm den Knopf «Hineinzoomen».",
+      "zoomTouch": "Zoom jetzt hinein: Zieh zwei Finger auf der Karte auseinander oder nimm den Knopf «Hineinzoomen».",
+      "explore": "Jetzt erkundest du frei: Du kannst jeden Stern wählen.",
+      "exploreTouch": "Jetzt erkundest du frei: Du kannst jeden Stern wählen.",
+      "overview": "Zoom jetzt wieder heraus zur ganzen Ansicht: Scroll nach unten oder nimm den Knopf «Herauszoomen».",
+      "overviewTouch": "Zoom jetzt wieder heraus zur ganzen Ansicht: Schieb zwei Finger zusammen oder nimm den Knopf «Herauszoomen»."
+    }
   }
 }

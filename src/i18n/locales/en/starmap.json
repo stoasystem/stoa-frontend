@@ -217,17 +217,15 @@
     "chapterProgress": "{{lit}} / {{total}} lit"
   },
   "clusterGuide": {
-    "hintTitle": "Your stars are in clusters now",
-    "hintTitleChanged": "The star map has a new look",
-    "hintBody": "Each cluster is one area of the subject. Tap a cluster to see its learning route.",
-    "hintBodyChanged": "Your stars are sorted into clusters now, one for each area. Tap a cluster to see its learning route.",
+    "hintTitle": "Your stars are in clusters",
+    "hintBody": "Each cluster is one area of the subject. A gold ring round a cluster means: tap it to open its learning route. Zoom in to explore the stars freely, zoom out to come back.",
     "gotIt": "Got it",
     "close": "Close",
     "landingTitle": "Start here: {{name}}",
     "landingBody": "Your route through {{cluster}} runs from left to right. Tap “{{action}}” on the card to begin.",
     "startTitle": "Start in this cluster",
     "startTitleGrade": "For your year group, start in this cluster",
-    "startBody": "Your first star, {{name}}, is here. Tap the cluster to open its learning route.",
+    "startBody": "Your first star, {{name}}, is here. Tap the gold ring to open its learning route.",
     "tourLabel": "How to read the learning route",
     "tourStep": "{{step}} of {{count}}",
     "tourMainTitle": "Follow the main route",
@@ -238,5 +236,44 @@
     "tourEntranceBody": "These come from other clusters: things you’ll need here.",
     "next": "Next",
     "replay": "How to read this map"
+  },
+  "routeRings": {
+    "open": "Open learning route",
+    "label": "Learning route"
+  },
+  "mapTour": {
+    "skip": "Skip",
+    "bubble": {
+      "cluster": {
+        "title": "Gold ring = learning route",
+        "body": "Click a cluster to open its route.",
+        "bodyTouch": "Tap a cluster to open its route."
+      },
+      "zoom": {
+        "title": "Zoom in",
+        "body": "Scroll up or press +.",
+        "bodyTouch": "Spread two fingers apart."
+      },
+      "explore": {
+        "title": "Free exploration",
+        "body": "Click any star you like.",
+        "bodyTouch": "Tap any star you like."
+      },
+      "overview": {
+        "title": "Back to the whole map",
+        "body": "Scroll down or press −.",
+        "bodyTouch": "Pinch two fingers together."
+      }
+    },
+    "say": {
+      "cluster": "A gold ring round a cluster means: click it to open its learning route.",
+      "clusterTouch": "A gold ring round a cluster means: tap it to open its learning route.",
+      "zoom": "Now zoom in: scroll up over the map, or use the Zoom in button.",
+      "zoomTouch": "Now zoom in: spread two fingers on the map, or use the Zoom in button.",
+      "explore": "You are exploring freely now: any star can be picked.",
+      "exploreTouch": "You are exploring freely now: any star can be picked.",
+      "overview": "Now zoom back out to the whole view: scroll down, or use the Zoom out button.",
+      "overviewTouch": "Now zoom back out to the whole view: pinch two fingers together, or use the Zoom out button."
+    }
   }
 }
