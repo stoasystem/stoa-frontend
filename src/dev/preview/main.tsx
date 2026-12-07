@@ -16,8 +16,9 @@
  * and Murmi's guide never started (#787; without it all count as seen, and the
  * guide as started); `guide=toured` the same, but the guide started, so the
  * plain clusters' hint shows; `guideStage=<stage>[.<step>]` starts a stage of
- * the guide (at that step) once the map is up, `guideTalk=ask|later` shows
- * Murmi between stages (#787); `hoverCluster=<id>`
+ * the guide (at that step) once the map or the demo classroom is up,
+ * `guideTalk=ask|later|done` shows Murmi between stages, or at the guide's
+ * end (#787); `hoverCluster=<id>`
  * holds one cluster's route ring on as if hovered (#787); `fresh=1` forgets what the demo backend kept in this tab
  * (completed lessons, the lighting and its acknowledgement, #51, and Ask's
  * messages); `role=teacher`, `classroom=` and `mic=` set up the virtual
@@ -54,7 +55,7 @@ const guideFresh = guide !== null
 // A stage of Murmi's guide started (at a step), or Murmi between stages, once the map is up (#787).
 const guideStage = params.get('guideStage') ?? surface?.guideStage ?? null
 const guideTalkAsked = params.get('guideTalk') ?? surface?.guideTalk
-const guideTalk = guideTalkAsked === 'ask' || guideTalkAsked === 'later' ? guideTalkAsked : null
+const guideTalk = guideTalkAsked === 'ask' || guideTalkAsked === 'later' || guideTalkAsked === 'done' ? guideTalkAsked : null
 // The demo backend from its opening state: `fresh=1`, or a surface that needs it (#747).
 const fresh = params.get('fresh') === '1' || surface?.fresh === true
 // Kept in the address: once the page moves, `path` replaces the surface, and a reload stays a newcomer's.
@@ -121,14 +122,22 @@ async function start() {
     else localStorage.setItem(guideKey(DEMO_STUDENT_ID), JSON.stringify({ done: [], started: true, resume: null }))
   }
   if (guideStage || guideTalk) {
-    // Once the map has read the account's guide: the stage asked for, or Murmi between stages.
+    // Once the map (or the demo classroom) has read the account's guide: the stage asked for, or Murmi between
+    // stages, or at the guide's end.
     const [{ useGuideStore }, { stageOf, GUIDE_STAGE_IDS }] = await Promise.all([import('@/store/guideStore'), import('@/features/guide/guideModel')])
     const stop = useGuideStore.subscribe((state, before) => {
       if (state.ownerId === null || state.ownerId === before.ownerId) return
       stop()
       queueMicrotask(() => {
         if (guideTalk) {
-          useGuideStore.setState({ run: guideTalk === 'ask' ? { phase: 'ask', stage: 'map', next: 'practise' } : { phase: 'later', stage: 'map', reason: 'no' } })
+          useGuideStore.setState({
+            run:
+              guideTalk === 'ask'
+                ? { phase: 'ask', stage: 'map', next: 'practise' }
+                : guideTalk === 'done'
+                  ? { phase: 'later', stage: 'advanced', reason: 'done' }
+                  : { phase: 'later', stage: 'map', reason: 'no' },
+          })
           return
         }
         const [stage, step] = (guideStage ?? '').split('.')

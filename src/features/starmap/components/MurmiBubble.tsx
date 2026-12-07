@@ -168,8 +168,8 @@ const CONTROLS = '[data-starmap-overlay]'
  * #645), in the layer's CSS px: the bubble keeps clear of them, or on a
  * phone it lands under the switcher.
  */
-function controlsOver(root: HTMLElement, own: HTMLElement, selector: string = CONTROLS): Rect[] {
-  const stage = root.parentElement
+function controlsOver(root: HTMLElement, own: HTMLElement, selector: string = CONTROLS, page = false): Rect[] {
+  const stage = page ? document : root.parentElement
   if (!stage) return []
   const origin = root.getBoundingClientRect()
   const rects: Rect[] = []
@@ -231,6 +231,12 @@ export type MurmiBubbleProps = {
    * its header and its card. The map's overlays and Ask's docked row always are.
    */
   controls?: string
+  /**
+   * The bubble is laid over the whole page (#787, a guide step over Ask or the
+   * demo classroom): the controls it keeps clear of are the page's, not only
+   * its layer's.
+   */
+  page?: boolean
   /** Murmi has arrived: the bubble is on screen. */
   onPlaced?: () => void
   onDismiss: () => void
@@ -262,6 +268,7 @@ export function MurmiBubble({
   locate,
   watch,
   controls,
+  page = false,
   onPlaced,
   onDismiss,
   away = false,
@@ -302,7 +309,7 @@ export function MurmiBubble({
       arrived ||= inside && still >= SETTLE_FRAMES
       box.style.visibility = inside && arrived ? 'visible' : 'hidden'
       if (spot && inside && arrived) {
-        const overs = controlsOver(root, box, controls ? `${CONTROLS}, ${controls}` : CONTROLS)
+        const overs = controlsOver(root, box, controls ? `${CONTROLS}, ${controls}` : CONTROLS, page)
         // Other stars on screen, glyph and name; the first named is kept clear before the rest.
         const boxOf = (other: string) => {
           const at = other === unitId ? null : locate(other)
@@ -353,7 +360,7 @@ export function MurmiBubble({
       window.removeEventListener('resize', follow)
       unwatch?.()
     }
-  }, [unitId, avoidKey, locate, watch, controls, scheduler])
+  }, [unitId, avoidKey, locate, watch, controls, page, scheduler])
 
   // Arrived: the caller hears it once.
   const placedRef = useRef(onPlaced)

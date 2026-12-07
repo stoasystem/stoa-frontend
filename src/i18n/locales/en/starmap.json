@@ -238,6 +238,8 @@
     "skip": "Skip",
     "step": "{{step}} of {{count}}",
     "announce": "Step {{step}} of {{count}}: {{title}}. {{body}}",
+    "tab": "First tap “{{tab}}”.",
+    "openChat": "First open the chat with the button at the top.",
     "ask": {
       "title": "Continue with the next part?",
       "body": "Next: {{stage}}.",
@@ -249,7 +251,10 @@
       "body": "You can continue any time from the star in the bottom-left corner.",
       "moreTitle": "That was everything for now",
       "more": "More parts are coming soon. You will find them in the star in the bottom-left corner.",
-      "ok": "OK"
+      "ok": "OK",
+      "bodyAway": "You can continue any time from the star in the bottom-left corner of the star map.",
+      "doneTitle": "You have seen the whole guide!",
+      "done": "You can replay any part from the star in the bottom-left corner of the star map."
     },
     "menu": {
       "title": "Murmi’s guide",
@@ -339,6 +344,85 @@
         "leave": {
           "title": "Back to the star map",
           "body": "This button takes you back to all your clusters."
+        }
+      },
+      "ask": {
+        "field": {
+          "title": "Ask your question",
+          "body": "Click here and type your question. You send it yourself with the arrow.",
+          "bodyTouch": "Tap here and type your question. You send it yourself with the arrow."
+        },
+        "mic": {
+          "title": "Ask by voice",
+          "body": "Press the microphone and say your question. It appears in the field."
+        },
+        "add": {
+          "title": "Add a picture",
+          "body": "Press + to add a picture of your task."
+        },
+        "sources": {
+          "title": "Photo, file or phone",
+          "body": "Take a photo, choose a file, or send one from your phone."
+        }
+      },
+      "classroom": {
+        "teacher": {
+          "title": "Ask a teacher",
+          "body": "Under my answer you can ask a real teacher."
+        },
+        "ways": {
+          "title": "Text or classroom",
+          "body": "The teacher answers in writing, or meets you in an online classroom."
+        },
+        "try": {
+          "title": "Try the classroom",
+          "body": "Next opens a demo classroom. There is no teacher, nothing is sent."
+        },
+        "chat": {
+          "title": "Write to the teacher",
+          "body": "Send any message. The demo teacher answers."
+        },
+        "board": {
+          "title": "The whiteboard",
+          "body": "You and the teacher draw here. Try a line."
+        },
+        "leave": {
+          "title": "Leave the classroom",
+          "body": "“{{leave}}” takes you back to the star map."
+        }
+      },
+      "advanced": {
+        "review": {
+          "title": "Reviews",
+          "body": "When questions come back for review, I wait in the bottom-right corner. Tap me there."
+        },
+        "mistakes": {
+          "title": "Your mistakes",
+          "body": "Questions you got wrong come back. Open them with “Review” on a star’s card."
+        },
+        "open": {
+          "title": "Whiteboard tools",
+          "body": "Next opens the demo classroom for the drawing tools."
+        },
+        "pen": {
+          "title": "Pen and colour",
+          "body": "Pick a colour and draw a line."
+        },
+        "eraser": {
+          "title": "Eraser",
+          "body": "Pick the eraser and rub something out."
+        },
+        "clear": {
+          "title": "Clear the board",
+          "body": "This wipes the whole board."
+        },
+        "photo": {
+          "title": "Photo of a task",
+          "body": "Put a photo of your task on the board."
+        },
+        "mark": {
+          "title": "Mark it",
+          "body": "Pick the pen and circle what you need help with."
         }
       }
     }

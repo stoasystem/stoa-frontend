@@ -51,8 +51,8 @@ export type Surface = {
   guide?: 'fresh' | 'toured'
   /** A stage of Murmi's guide (#787) started once the map is up: `<stage>` or `<stage>.<step>`. */
   guideStage?: string
-  /** Murmi between the guide's stages (#787): the question, or where to come back. */
-  guideTalk?: 'ask' | 'later'
+  /** Murmi between the guide's stages (#787): the question, where to come back, or the guide complete. */
+  guideTalk?: 'ask' | 'later' | 'done'
   /**
    * The demo backend from its opening state on every load, whatever an earlier surface left in
    * this tab (a newcomer's sky and profile with no year group, lessons done): as `fresh=1`.
@@ -354,6 +354,126 @@ export const SURFACES: readonly Surface[] = [
     fresh: true,
     aboutYou: 'later',
     guideTalk: 'later',
+    readyWhen: '[data-guide-talk-bubble] [data-shown]',
+  },
+  // Stage 3 of the guide, asking (#787): Ask's field on the docked bar, then its microphone, its "+" and the
+  // menu it opens. Murmi points only: nothing is sent, recorded or picked.
+  {
+    id: 'guide-ask-stage',
+    label: 'Guide · stage 3, asking (Ask’s field on the star map)',
+    path: (points) => withPoints(`/map/${subjectId}`, points),
+    signedIn: true,
+    stars: true,
+    fresh: true,
+    aboutYou: 'later',
+    guideStage: 'ask',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  {
+    id: 'guide-ask-add',
+    label: 'Guide · stage 3, the “+” of Ask’s bar',
+    path: (points) => withPoints(`/map/${subjectId}`, points),
+    signedIn: true,
+    stars: true,
+    fresh: true,
+    aboutYou: 'later',
+    guideStage: 'ask.add',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  // Stage 4 (#787): "Ask a teacher" -- a still picture of the button in Murmi's bubble, with no answer on
+  // screen -- the two ways a teacher helps, then into the demo classroom.
+  {
+    id: 'guide-teacher',
+    label: 'Guide · stage 4, “Ask a teacher” (its picture, no answer on screen)',
+    path: (points) => withPoints(`/map/${subjectId}`, points),
+    signedIn: true,
+    stars: true,
+    fresh: true,
+    aboutYou: 'later',
+    guideStage: 'classroom',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  // ... and with an answer on screen: Murmi points at the real button under it.
+  {
+    id: 'guide-teacher-answer',
+    label: 'Guide · stage 4, “Ask a teacher” under a real answer',
+    path: (points) => withPoints(`/ask/${DEMO_HELP_CONVERSATION_ID}`, points),
+    signedIn: true,
+    stars: true,
+    fresh: true,
+    aboutYou: 'later',
+    guideStage: 'classroom.teacher',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  // Stage 4 in the demo classroom: write to the demo teacher (a phone points at the chat's tab first).
+  {
+    id: 'guide-classroom-chat',
+    label: 'Guide · stage 4 in the demo classroom, the chat',
+    path: () => '/classroom/demo',
+    signedIn: true,
+    stars: false,
+    guideStage: 'classroom.chat',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  {
+    id: 'guide-classroom-board',
+    label: 'Guide · stage 4 in the demo classroom, the whiteboard',
+    path: () => '/classroom/demo',
+    signedIn: true,
+    stars: false,
+    guideStage: 'classroom.board',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  // Stage 5 (#787): reviews and mistakes on the map page, then the whiteboard's tools in the demo classroom.
+  {
+    id: 'guide-advanced',
+    label: 'Guide · stage 5, reviews (with reviews due, the reminder in its corner)',
+    path: (points) => withPoints(`/map/${subjectId}`, points),
+    signedIn: true,
+    stars: true,
+    fresh: true,
+    aboutYou: 'later',
+    demo: 'review-due',
+    guideStage: 'advanced',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  {
+    id: 'guide-advanced-mistakes',
+    label: 'Guide · stage 5, where mistakes come back',
+    path: (points) => withPoints(`/map/${subjectId}`, points),
+    signedIn: true,
+    stars: true,
+    fresh: true,
+    aboutYou: 'later',
+    guideStage: 'advanced.mistakes',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  {
+    id: 'guide-advanced-pen',
+    label: 'Guide · stage 5 in the demo classroom, pen and colour',
+    path: () => '/classroom/demo',
+    signedIn: true,
+    stars: false,
+    guideStage: 'advanced.pen',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  {
+    id: 'guide-advanced-photo',
+    label: 'Guide · stage 5 in the demo classroom, a photo of a task',
+    path: () => '/classroom/demo',
+    signedIn: true,
+    stars: false,
+    guideStage: 'advanced.photo',
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  // The guide's end, where stage 5 ends: in the demo classroom, Murmi says it is complete.
+  {
+    id: 'guide-done',
+    label: 'Guide · complete (in the demo classroom)',
+    path: () => '/classroom/demo',
+    signedIn: true,
+    stars: false,
+    guideTalk: 'done',
     readyWhen: '[data-guide-talk-bubble] [data-shown]',
   },
   { id: 'chapter', label: 'Chapter', path: () => `/chapter/${unitId}`, signedIn: true, stars: false },

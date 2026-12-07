@@ -1,34 +1,81 @@
 /*
  * Murmi's guide on the page (#787): the step on screen and the account's
- * progress, in one place the star map, a cluster's route over it and the
- * star's menu all read, so a stage runs on from the map into a route and back.
- * The rules are `features/guide/guideModel.ts`'s reducer; this keeps its
- * state, and writes the progress through for the account
- * (`features/guide/guideProgress.ts`) whenever it changes.
+ * progress, in one place the star map, a cluster's route over it, Ask's layer,
+ * the demo classroom and the star's menu all read, so a stage runs on from the
+ * map into a route, into the demo classroom, and back. The rules are
+ * `features/guide/guideModel.ts`'s reducer; this keeps its state, and writes
+ * the progress through for the account (`features/guide/guideProgress.ts`)
+ * whenever it changes.
  *
- * `load` reads an account's progress afresh and puts any run away: the star
- * map calls it when it mounts, and `unload` when it goes, so a guide never
- * runs on into another visit.
+ * A screen that shows the guide (the star map, the demo classroom) calls
+ * `enter` when it mounts and `leave` when it goes: entering reads the
+ * account's progress afresh and puts any run away, so a guide never runs on
+ * into another visit -- except where the guide itself took the student from
+ * one screen to the other (`carryOver`, before that navigation): the run goes
+ * with them. The same screen entered again by the same mount (React's strict
+ * mode tries every effect twice) finds the run as it left it.
  */
 import { create } from 'zustand'
-import { guideReducer, NO_PROGRESS, type GuideEvent, type GuideState } from '@/features/guide/guideModel'
+import { guideReducer, NO_PROGRESS, type GuideEvent, type GuideRun, type GuideState, type GuideProgress } from '@/features/guide/guideModel'
 import { readGuideProgress, writeGuideProgress } from '@/features/guide/guideProgress'
+
+/** Who entered: one per mounted screen. */
+export type GuideVisit = object
+
+type Kept = { visit: GuideVisit; ownerId: string; run: GuideRun | null; progress: GuideProgress }
 
 type GuideStore = GuideState & {
   /** Whose progress this is; null until an account's is read. */
   ownerId: string | null
+  /** The guide is taking the student to the other screen: the next `enter` for this account keeps the run. */
+  carry: boolean
+  /** What the last `leave` put away, for its own mount coming straight back, or a carry. */
+  kept: Kept | null
+  /** The mounted screen the guide is on now. */
+  holder: GuideVisit | null
+  /** A screen showing the guide is up: this account's progress, and the run if it is coming along. */
+  enter: (ownerId: string, visit: GuideVisit) => void
+  /** That screen has gone: nothing runs, unless the guide is taking the student on. */
+  leave: (visit: GuideVisit) => void
+  /** The guide moves the student to the other screen now: the run goes along. */
+  carryOver: () => void
+  /** Reads an account's progress afresh, nothing running. */
   load: (ownerId: string) => void
-  /** The map has gone: nothing runs, and no account's progress is read until the next `load`. */
+  /** Nothing runs, and no account's progress is read until the next `load` or `enter`. */
   unload: () => void
   dispatch: (event: GuideEvent) => void
 }
 
 export const useGuideStore = create<GuideStore>((set, get) => ({
   ownerId: null,
+  carry: false,
+  kept: null,
+  holder: null,
   run: null,
   progress: NO_PROGRESS,
-  load: (ownerId) => set({ ownerId, run: null, progress: readGuideProgress(ownerId) }),
-  unload: () => set({ ownerId: null, run: null, progress: NO_PROGRESS }),
+  enter: (ownerId, visit) => {
+    const state = get()
+    // Taken over from the screen the guide is leaving, still up (its cleanup comes after this mount).
+    if (state.carry && state.holder !== null && state.ownerId === ownerId) {
+      set({ holder: visit, kept: null, carry: false })
+      return
+    }
+    const kept = state.kept
+    if (kept && kept.ownerId === ownerId && (kept.visit === visit || state.carry)) {
+      set({ ownerId, run: kept.run, progress: kept.progress, holder: visit, kept: null, carry: false })
+      return
+    }
+    set({ ownerId, run: null, progress: readGuideProgress(ownerId), holder: visit, kept: null, carry: false })
+  },
+  leave: (visit) => {
+    const { ownerId, run, progress, holder } = get()
+    // Another screen has taken the guide over: nothing of this one's to put away.
+    if (holder !== visit) return
+    set({ ownerId: null, run: null, progress: NO_PROGRESS, holder: null, kept: ownerId === null ? null : { visit, ownerId, run, progress } })
+  },
+  carryOver: () => set({ carry: true }),
+  load: (ownerId) => set({ ownerId, run: null, progress: readGuideProgress(ownerId), holder: null, kept: null, carry: false }),
+  unload: () => set({ ownerId: null, run: null, progress: NO_PROGRESS, holder: null, kept: null, carry: false }),
   dispatch: (event) => {
     const { ownerId, run, progress } = get()
     if (ownerId === null) return
@@ -41,5 +88,5 @@ export const useGuideStore = create<GuideStore>((set, get) => ({
 
 /** For tests: no account, nothing running. */
 export function resetGuideStore() {
-  useGuideStore.setState({ ownerId: null, run: null, progress: NO_PROGRESS })
+  useGuideStore.setState({ ownerId: null, run: null, progress: NO_PROGRESS, holder: null, kept: null, carry: false })
 }

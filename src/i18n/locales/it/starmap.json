@@ -245,6 +245,8 @@
     "skip": "Salta",
     "step": "{{step}} di {{count}}",
     "announce": "Passo {{step}} di {{count}}: {{title}}. {{body}}",
+    "tab": "Prima tocca «{{tab}}».",
+    "openChat": "Prima apri i messaggi con il pulsante in alto.",
     "ask": {
       "title": "Continuiamo con la parte successiva?",
       "body": "Poi: {{stage}}.",
@@ -256,7 +258,10 @@
       "body": "Puoi continuare in qualsiasi momento dalla stella in basso a sinistra.",
       "moreTitle": "Per ora è tutto",
       "more": "Altre parti arriveranno presto. Le trovi nella stella in basso a sinistra.",
-      "ok": "OK"
+      "ok": "OK",
+      "bodyAway": "Puoi continuare in qualsiasi momento dalla stella in basso a sinistra della mappa stellare.",
+      "doneTitle": "Hai visto tutta la guida!",
+      "done": "Puoi rivedere ogni parte dalla stella in basso a sinistra della mappa stellare."
     },
     "menu": {
       "title": "La guida di Murmi",
@@ -346,6 +351,85 @@
         "leave": {
           "title": "Torna alla mappa stellare",
           "body": "Questo pulsante ti riporta a tutti i tuoi ammassi."
+        }
+      },
+      "ask": {
+        "field": {
+          "title": "Fai la tua domanda",
+          "body": "Clicca qui e scrivi la tua domanda. La invii tu con la freccia.",
+          "bodyTouch": "Tocca qui e scrivi la tua domanda. La invii tu con la freccia."
+        },
+        "mic": {
+          "title": "Chiedi a voce",
+          "body": "Premi il microfono e di’ la tua domanda. Compare nel campo."
+        },
+        "add": {
+          "title": "Aggiungi un’immagine",
+          "body": "Con + aggiungi un’immagine del tuo esercizio."
+        },
+        "sources": {
+          "title": "Foto, file o telefono",
+          "body": "Scatta una foto, scegli un file o inviala dal telefono."
+        }
+      },
+      "classroom": {
+        "teacher": {
+          "title": "Chiedi a un insegnante",
+          "body": "Sotto la mia risposta puoi chiedere a un vero insegnante."
+        },
+        "ways": {
+          "title": "Testo o aula",
+          "body": "L’insegnante risponde per iscritto o ti incontra in un’aula online."
+        },
+        "try": {
+          "title": "Prova l’aula",
+          "body": "Avanti apre un’aula demo. Nessun insegnante, non si invia nulla."
+        },
+        "chat": {
+          "title": "Scrivi all’insegnante",
+          "body": "Invia un messaggio qualsiasi. L’insegnante demo risponde."
+        },
+        "board": {
+          "title": "La lavagna",
+          "body": "Qui disegnate insieme. Prova a tracciare una linea."
+        },
+        "leave": {
+          "title": "Lascia l’aula",
+          "body": "«{{leave}}» ti riporta alla mappa stellare."
+        }
+      },
+      "advanced": {
+        "review": {
+          "title": "Ripasso",
+          "body": "Quando ci sono domande da ripassare, ti aspetto in basso a destra. Toccami lì."
+        },
+        "mistakes": {
+          "title": "I tuoi errori",
+          "body": "Le domande sbagliate tornano. Aprile con «Ripassa» sulla scheda di una stella."
+        },
+        "open": {
+          "title": "Strumenti della lavagna",
+          "body": "Avanti apre l’aula demo per gli strumenti di disegno."
+        },
+        "pen": {
+          "title": "Penna e colore",
+          "body": "Scegli un colore e traccia una linea."
+        },
+        "eraser": {
+          "title": "Gomma",
+          "body": "Scegli la gomma e cancella qualcosa."
+        },
+        "clear": {
+          "title": "Pulisci la lavagna",
+          "body": "Questo cancella tutta la lavagna."
+        },
+        "photo": {
+          "title": "Foto di un esercizio",
+          "body": "Metti una foto del tuo esercizio sulla lavagna."
+        },
+        "mark": {
+          "title": "Segnalo",
+          "body": "Prendi la penna e cerchia dove ti serve aiuto."
         }
       }
     }

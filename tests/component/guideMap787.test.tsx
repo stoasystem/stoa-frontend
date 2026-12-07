@@ -484,7 +484,7 @@ describe('C. the drawing, and Murmi saying it', () => {
     const words = (text: string) => text.split(/\s+/).filter((word) => /[\p{L}\d+−=]/u.test(word)).length
     const flat = (value: unknown): string[] => (typeof value === 'string' ? [value] : Object.values(value as Record<string, unknown>).flatMap(flat))
     for (const locale of [de, en, fr, itLocale]) {
-      for (const stage of ['map', 'practise'] as const) {
+      for (const stage of ['map', 'practise', 'ask', 'classroom', 'advanced'] as const) {
         for (const [id, step] of Object.entries(locale.guide.steps[stage]) as [string, { title: string; body: string; bodyTouch?: string }][]) {
           // A bold title of a few words, and one short line.
           expect(words(step.title), `${stage}.${id}`).toBeGreaterThan(0)
@@ -498,6 +498,10 @@ describe('C. the drawing, and Murmi saying it', () => {
       // The same keys in every language.
       expect(Object.keys(locale.guide.steps.map)).toEqual(Object.keys(en.guide.steps.map))
       expect(Object.keys(locale.guide.steps.practise)).toEqual(Object.keys(en.guide.steps.practise))
+      expect(Object.keys(locale.guide.steps.ask)).toEqual(Object.keys(en.guide.steps.ask))
+      expect(Object.keys(locale.guide.steps.classroom)).toEqual(Object.keys(en.guide.steps.classroom))
+      expect(Object.keys(locale.guide.steps.advanced)).toEqual(Object.keys(en.guide.steps.advanced))
+      expect(Object.keys(locale.guide.later)).toEqual(Object.keys(en.guide.later))
       expect(Object.keys(locale.guide.stages)).toEqual(Object.keys(en.guide.stages))
     }
     for (const text of flat(de.guide)) {
@@ -667,7 +671,7 @@ describe('D. on the real route', () => {
     await waitFor(() => expect(step(container)).toBe('practise.open'))
   }, 30_000)
 
-  it('stage 2 through a route: a star, its card, "Practise" shown but never pressed, the lit stars, the way back; then more is coming', async () => {
+  it('stage 2 through a route: a star, its card, "Practise" shown but never pressed, the lit stars, the way back; then the question about asking', async () => {
     writeGuideProgress(OWNER, { done: ['map'], started: true, resume: null })
     const { container } = await openAt(clusterSky(false))
     await waitFor(() => expect(container.querySelector('[data-starmap-help-button]')).not.toBeNull())
@@ -696,8 +700,11 @@ describe('D. on the real route', () => {
     // Next on the way back's step goes back.
     press(container, 'data-guide-next')
     await waitFor(() => expect(container.querySelector('[data-cluster-scene]')).toBeNull())
-    await waitFor(() => expect(talk(container)).toBe('more'))
+    await waitFor(() => expect(talk(container)).toBe('ask'))
+    expect(container.querySelector('[data-guide-talk-bubble]')!.textContent).toContain(en.guide.stages.ask)
     expect(readGuideProgress(OWNER).done).toEqual(['map', 'practise'])
+    fireEvent.click(container.querySelector('[data-guide-no]')!)
+    await waitFor(() => expect(talk(container)).toBe('later'))
     fireEvent.click(container.querySelector('[data-guide-ok]')!)
     await waitFor(() => expect(talk(container)).toBeNull())
   }, 30_000)
@@ -778,7 +785,7 @@ describe('D. on the real route', () => {
     expect(stepEl(container)).toBeNull()
   }, 20_000)
 
-  it('the star’s menu: every stage with done or not, the coming ones start nothing, a done stage replays; the symbols still there', async () => {
+  it('the star’s menu: every stage with done or not, each startable, a done stage replays; the symbols still there', async () => {
     writeGuideProgress(OWNER, { done: ['map'], started: true, resume: null })
     const { container } = await openAt(clusterSky(false))
     await waitFor(() => expect(container.querySelector('[data-starmap-help-button]')).not.toBeNull())
@@ -787,9 +794,9 @@ describe('D. on the real route', () => {
     const stages = [...menu.querySelectorAll<HTMLElement>('[data-guide-stage]')]
     expect(stages.map((stage) => stage.dataset.guideStage)).toEqual(['map', 'practise', 'ask', 'classroom', 'advanced'])
     expect(stages.map((stage) => stage.hasAttribute('data-done'))).toEqual([true, false, false, false, false])
-    for (const coming of stages.slice(2)) {
-      expect(within(coming).queryByRole('button')).toBeNull()
-      expect(coming.textContent).toContain(en.guide.menu.coming)
+    for (const [i, stage] of stages.entries()) {
+      expect(within(stage).getByRole('button', { name: `${i === 0 ? en.guide.menu.replay : en.guide.menu.start}: ${en.guide.stages[stage.dataset.guideStage as keyof typeof en.guide.stages]}` })).toBeTruthy()
+      expect(stage.textContent).not.toContain(en.guide.menu.coming)
     }
     // The help that was there before: what the symbols mean.
     expect(menu.textContent).toContain(en.legend.label)

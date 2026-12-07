@@ -245,6 +245,8 @@
     "skip": "Passer",
     "step": "{{step}} sur {{count}}",
     "announce": "Étape {{step}} sur {{count}} : {{title}}. {{body}}",
+    "tab": "Touche d’abord « {{tab}} ».",
+    "openChat": "Ouvre d’abord la discussion avec le bouton en haut.",
     "ask": {
       "title": "On continue avec la partie suivante ?",
       "body": "Ensuite : {{stage}}.",
@@ -256,7 +258,10 @@
       "body": "Tu peux continuer à tout moment depuis l’étoile en bas à gauche.",
       "moreTitle": "C’est tout pour l’instant",
       "more": "D’autres parties arrivent bientôt. Tu les trouveras dans l’étoile en bas à gauche.",
-      "ok": "OK"
+      "ok": "OK",
+      "bodyAway": "Tu peux continuer à tout moment depuis l’étoile en bas à gauche de la carte du ciel.",
+      "doneTitle": "Tu as vu tout le guide !",
+      "done": "Tu peux revoir chaque partie depuis l’étoile en bas à gauche de la carte du ciel."
     },
     "menu": {
       "title": "La visite de Murmi",
@@ -346,6 +351,85 @@
         "leave": {
           "title": "Retour à la carte du ciel",
           "body": "Ce bouton te ramène à tous tes amas."
+        }
+      },
+      "ask": {
+        "field": {
+          "title": "Pose ta question",
+          "body": "Clique ici et écris ta question. Tu l’envoies toi-même avec la flèche.",
+          "bodyTouch": "Touche ici et écris ta question. Tu l’envoies toi-même avec la flèche."
+        },
+        "mic": {
+          "title": "Demande à voix haute",
+          "body": "Appuie sur le micro et dis ta question. Elle apparaît dans le champ."
+        },
+        "add": {
+          "title": "Ajoute une image",
+          "body": "Avec + tu ajoutes une image de ton exercice."
+        },
+        "sources": {
+          "title": "Photo, fichier ou téléphone",
+          "body": "Prends une photo, choisis un fichier ou envoie-en une depuis ton téléphone."
+        }
+      },
+      "classroom": {
+        "teacher": {
+          "title": "Demander à un enseignant",
+          "body": "Sous ma réponse, tu peux demander à un vrai enseignant."
+        },
+        "ways": {
+          "title": "Texte ou salle de classe",
+          "body": "L’enseignant répond par écrit ou te retrouve dans une salle de classe en ligne."
+        },
+        "try": {
+          "title": "Essaie la salle de classe",
+          "body": "Suivant ouvre une salle de démo. Pas d’enseignant, rien n’est envoyé."
+        },
+        "chat": {
+          "title": "Écris à l’enseignant",
+          "body": "Envoie n’importe quel message. L’enseignant de démo répond."
+        },
+        "board": {
+          "title": "Le tableau blanc",
+          "body": "Vous dessinez ici tous les deux. Essaie un trait."
+        },
+        "leave": {
+          "title": "Quitter la salle",
+          "body": "« {{leave}} » te ramène à la carte du ciel."
+        }
+      },
+      "advanced": {
+        "review": {
+          "title": "Révisions",
+          "body": "Quand des questions reviennent à réviser, je t’attends en bas à droite. Touche-moi là."
+        },
+        "mistakes": {
+          "title": "Tes erreurs",
+          "body": "Les questions ratées reviennent. Ouvre-les avec « Réviser » sur la fiche d’une étoile."
+        },
+        "open": {
+          "title": "Outils du tableau",
+          "body": "Suivant ouvre la salle de démo pour les outils de dessin."
+        },
+        "pen": {
+          "title": "Stylo et couleur",
+          "body": "Choisis une couleur et trace un trait."
+        },
+        "eraser": {
+          "title": "Gomme",
+          "body": "Choisis la gomme et efface quelque chose."
+        },
+        "clear": {
+          "title": "Tout effacer",
+          "body": "Ceci efface tout le tableau."
+        },
+        "photo": {
+          "title": "Photo d’un exercice",
+          "body": "Mets une photo de ton exercice sur le tableau."
+        },
+        "mark": {
+          "title": "Marque-le",
+          "body": "Prends le stylo et entoure ce qui te pose problème."
         }
       }
     }

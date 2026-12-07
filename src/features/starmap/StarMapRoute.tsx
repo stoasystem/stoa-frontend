@@ -42,6 +42,7 @@ import { currentStep, stageOf } from '@/features/guide/guideModel'
 import { GuideMenu } from '@/features/guide/GuideMenu'
 import { GuideTalk } from '@/features/guide/GuideTalk'
 import { MapGuideStep } from '@/features/guide/MapGuideStep'
+import { MapPageGuide } from '@/features/guide/MapPageGuide'
 import { findOwnExamples } from '@/features/starmap/onboarding/findOwnStar'
 import { FirstSubjectQuestion } from '@/features/starmap/onboarding/FirstSubjectQuestion'
 import { AboutYou } from '@/features/starmap/onboarding/AboutYou'
@@ -144,15 +145,19 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const zoomChose = zoomHint.chose
   // Murmi's guide (#787): this account's progress, read afresh whenever the map mounts; a run never carries over.
   const guideOwner = useGuideStore((state) => state.ownerId)
-  const loadGuide = useGuideStore((state) => state.load)
-  const unloadGuide = useGuideStore((state) => state.unload)
+  const enterGuide = useGuideStore((state) => state.enter)
+  const leaveGuide = useGuideStore((state) => state.leave)
   const guideRun = useGuideStore((state) => state.run)
   const guideProgress = useGuideStore((state) => state.progress)
   const guideDo = useGuideStore((state) => state.dispatch)
+  // This mount, to the store: the same mount coming straight back (strict mode) keeps its run; one the guide
+  // brings the student back to (from the demo classroom) takes the run over.
+  const guideVisit = useRef({})
   useLayoutEffect(() => {
-    loadGuide(ownerId)
-    return unloadGuide
-  }, [loadGuide, unloadGuide, ownerId])
+    const visit = guideVisit.current
+    enterGuide(ownerId, visit)
+    return () => leaveGuide(visit)
+  }, [enterGuide, leaveGuide, ownerId])
   const guideReady = guideOwner === ownerId
   const run = guideReady ? guideRun : null
   // A nebula or star lives under its own galaxy's route: one sky, so it may be another subject's.
@@ -243,7 +248,8 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   // Where the student is: a stage's step on the other screen gives way to one on this screen.
   const guideStepping = run?.phase === 'step'
   useEffect(() => {
-    if (guideStepping) guideDo({ type: 'at', surface: sceneUp ? 'route' : 'map' })
+    // Not while the guide takes the student to the demo classroom: the run is the classroom's.
+    if (guideStepping && !useGuideStore.getState().carry) guideDo({ type: 'at', surface: sceneUp ? 'route' : 'map' })
   }, [guideStepping, run, sceneUp, guideDo])
   const guideStep = currentStep(run)
   const guideUp = run !== null
@@ -297,8 +303,11 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   )
   const landingOthers = useMemo(() => otherClusters(map, first.cluster?.clusterId ?? null), [map, first.cluster?.clusterId])
   const reminderBubble = !firstLandingUp && !findStarUp && !hintUp && !guideUp ? reminder.star : null
+  // The guide's step about the review reminder points at it: its corner stays (its bubble does not).
+  const guideOnReminder = run?.phase === 'step' && run.stage === 'advanced' && guideStep?.id === 'review'
   // Not with a star chosen either: its card or sheet has that side of the map.
-  const reminderCorner = !firstLandingUp && !findStarUp && !hintUp && !guideUp && !reminder.star && routeTarget.layer !== 'star' ? reminder.mood : null
+  const reminderCorner =
+    !firstLandingUp && !findStarUp && !hintUp && (!guideUp || guideOnReminder) && (!reminder.star || guideOnReminder) && routeTarget.layer !== 'star' ? reminder.mood : null
   // The zoom hint's line (#756) waits for every first-run screen, Murmi bubble and lighting moment above.
   // Nor on a sky not confirmed yet (#757): nothing guiding shows on the last sky kept.
   const zoomGuide = provisional || sceneUp || firstLandingUp || findStarUp || hintUp || guideUp || reminderBubble || lightingBusy || firstReveal.target ? null : zoomHint.guide
@@ -389,6 +398,8 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
         {sky}
       </div>
       {clusterId !== undefined && <ClusterScene map={map} clusterId={clusterId} />}
+      {/* The guide's steps over the map page: Ask's bar, a teacher, the reviews (#787); over Ask risen too. */}
+      {guideReady && <MapPageGuide run={run} hidden={sceneUp} />}
     </div>
   )
 }
