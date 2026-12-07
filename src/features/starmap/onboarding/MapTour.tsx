@@ -39,7 +39,7 @@ import { ArrowDownRight, ArrowUpLeft, ChevronDown, ChevronUp, Minus, Mouse, Mous
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
-import { MurmiBubble } from '@/features/starmap/components/MurmiBubble'
+import { DOCK_BELOW_PX, MurmiBubble } from '@/features/starmap/components/MurmiBubble'
 import type { StarOnScreen } from '@/features/starmap/engine/starMapEngine'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { MAP_TOUR_STEPS, MAP_TOUR_TIMING, mapTourReducer, startMapTour, type MapTourStep } from '@/features/starmap/onboarding/mapTourSteps'
@@ -132,6 +132,8 @@ type Spots = {
    * when there is no button to measure (the cue falls back to the centre).
    */
   wheel: Point | null
+  /** The top of Murmi's bubble as placed, while it is shown: on a phone the pinch stays above it. */
+  bubbleTop: number | null
 }
 
 export type MapTourProps = {
@@ -166,6 +168,23 @@ export function wheelSpot(button: Box): Point {
   return { x: button.left - WHEEL_CUE.gap, y: (button.top + button.bottom) / 2 }
 }
 
+/** How far the pinch reaches from its middle, up and down (its arrows and its sign), CSS px; and the switcher row's room on a phone. */
+export const PINCH_REACH = { half: 76, top: 64, gap: 12 } as const
+
+/**
+ * Where the pinch goes: the map's middle; docked on a phone, wholly between
+ * the switcher row and the top of Murmi's bubble (`bubbleTop`), as low as the
+ * middle at most -- squeezed, halfway between the two.
+ */
+export function pinchSpot(spots: Pick<Spots, 'width' | 'height' | 'bubbleTop'>): Point {
+  const centre = { x: spots.width / 2, y: spots.height / 2 }
+  if (spots.width >= DOCK_BELOW_PX || spots.bubbleTop === null) return centre
+  const lowest = spots.bubbleTop - PINCH_REACH.gap - PINCH_REACH.half
+  const highest = PINCH_REACH.top + PINCH_REACH.half
+  const y = lowest >= highest ? Math.min(centre.y, lowest) : (PINCH_REACH.top + spots.bubbleTop) / 2
+  return { x: centre.x, y }
+}
+
 /** The spot Murmi's bubble stands by on each step, by this id (`MurmiBubble`'s `unitId`). */
 export const TOUR_SPOT = 'map-tour'
 
@@ -177,12 +196,16 @@ export const TOUR_SPOT = 'map-tour'
  *   - cluster: the landing cluster (resolved by the caller, its own name and stars kept clear);
  *   - zoom / overview with a mouse: the wheel cue beside the zoom buttons;
  *   - zoom / overview on touch: the pinch at the centre, its arrows included;
+ *     docked on a phone, a point at the top, so Murmi keeps the bottom slot;
  *   - explore: the two hovered stars, else the ripples' middle.
  */
 export function tourSpot(step: Exclude<ShownMapTourStep, 'cluster'>, touch: boolean, spots: Pick<Spots, 'width' | 'height' | 'wheel' | 'hover'>): StarOnScreen | null {
   if (spots.width <= 0 || spots.height <= 0) return null
   const centre = { x: spots.width / 2, y: spots.height / 2 }
   if (step === 'zoom' || step === 'overview') {
+    // Docked on a phone, Murmi keeps the bottom slot as on the other steps, and the pinch moves up out of
+    // its way (`pinchSpot`): a point at the top, which the bottom slot never covers.
+    if (touch && spots.width < DOCK_BELOW_PX) return { x: centre.x, y: 0, size: 0 }
     if (!touch && spots.wheel) {
       // The cue's box: the mouse, its chevron above (zoom in) or below (zoom out), the sign.
       const shift = (WHEEL_CUE.reach - WHEEL_CUE.half) / 2
@@ -203,7 +226,7 @@ export function MapTour({ step, clusterId, stars, locate, watch, wholeView, onVi
   const touch = useMediaQuery(TOUCH_QUERY)
   const reduced = usePrefersReducedMotion()
   const box = useRef<HTMLDivElement>(null)
-  const [spots, setSpots] = useState<Spots>({ width: 0, height: 0, cluster: null, hover: null, wheel: null })
+  const [spots, setSpots] = useState<Spots>({ width: 0, height: 0, cluster: null, hover: null, wheel: null, bubbleTop: null })
 
   useEffect(() => onView(wholeView), [wholeView, onView])
 
@@ -239,15 +262,19 @@ export function MapTour({ step, clusterId, stars, locate, watch, wholeView, onVi
         wheel = wheelSpot({ left: button.left - origin.left, top: button.top - origin.top, right: button.right - origin.left, bottom: button.bottom - origin.top })
       }
     }
+    // Murmi's bubble, beside this layer, as placed: its top, while it shows.
+    const aside = element.parentElement?.querySelector<HTMLElement>('[data-map-tour-bubble] aside')
+    const bubbleTop = aside && aside.style.visibility === 'visible' ? Math.round(aside.getBoundingClientRect().top - element.getBoundingClientRect().top) : null
     setSpots((old) =>
       old.width === width &&
       old.height === height &&
       same(old.cluster, cluster) &&
       same(old.hover?.[0], hover?.[0]) &&
       same(old.hover?.[1], hover?.[1]) &&
-      same(old.wheel, wheel)
+      same(old.wheel, wheel) &&
+      old.bubbleTop === bubbleTop
         ? old
-        : { width, height, cluster, hover, wheel },
+        : { width, height, cluster, hover, wheel, bubbleTop },
     )
   }, [locate, clusterId, stars, step])
 
@@ -255,6 +282,14 @@ export function MapTour({ step, clusterId, stars, locate, watch, wholeView, onVi
     place()
     return watch?.(place)
   }, [place, watch])
+  // Murmi's bubble places itself frame by frame: where it lands, the pinch makes room (a phone).
+  useEffect(() => {
+    const bubble = box.current?.parentElement?.querySelector('[data-map-tour-bubble]')
+    if (!bubble || typeof MutationObserver !== 'function') return
+    const observer = new MutationObserver(() => place())
+    observer.observe(bubble, { attributes: true, subtree: true, attributeFilter: ['style'] })
+    return () => observer.disconnect()
+  }, [place, step])
   // The zoom buttons move with the stage's size: measured again on a resize.
   useEffect(() => {
     const element = box.current
@@ -331,7 +366,7 @@ export function MapTour({ step, clusterId, stars, locate, watch, wholeView, onVi
             <div
               className="absolute top-0 left-0"
               data-map-tour-anchor={!touch && spots.wheel ? 'zoom-button' : 'centre'}
-              style={at(!touch && spots.wheel ? spots.wheel : centre)}
+              style={at(!touch && spots.wheel ? spots.wheel : touch ? pinchSpot(spots) : centre)}
             >
               {touch ? <Pinch out={step === 'zoom'} /> : <Wheel up={step === 'zoom'} beside={spots.wheel !== null} />}
             </div>

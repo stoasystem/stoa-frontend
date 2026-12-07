@@ -31,7 +31,7 @@ import { SURFACES } from '@/dev/preview/surfaces'
 import { AskServerProvider } from '@/features/ask/server/askServer'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import type { StarMap } from '@/features/starmap/model/starMap'
-import { MapTour, tourSpot, useMapTour, WHEEL_CUE, wheelSpot, type ShownMapTourStep } from '@/features/starmap/onboarding/MapTour'
+import { MapTour, PINCH_REACH, pinchSpot, tourSpot, useMapTour, WHEEL_CUE, wheelSpot, type ShownMapTourStep } from '@/features/starmap/onboarding/MapTour'
 import { MAP_TOUR_TIMING, mapTourReducer, startMapTour, type MapTourEvent, type MapTourState } from '@/features/starmap/onboarding/mapTourSteps'
 import { markShown, shownBefore } from '@/features/starmap/onboarding/shownOnce'
 import { KnowledgeMapSourceProvider } from '@/features/starmap/readModelSource'
@@ -362,7 +362,8 @@ describe('C. the drawing, and Murmi saying it', () => {
   })
 
   type Rect = [number, number, number, number]
-  type Layout = { stage: [number, number]; zoomIn: Rect; zoomOut: Rect; bubble: [number, number] }
+  /** `cluster`: where the landing cluster is drawn, in place of the tests' own. */
+  type Layout = { stage: [number, number]; zoomIn: Rect; zoomOut: Rect; bubble: [number, number]; cluster?: { x: number; y: number; size: number } }
 
   /** The tour laid out on a stage with the map's zoom pair: each rectangle by what the element is. */
   function drawOnStage(step: ShownMapTourStep, layout: Layout) {
@@ -377,6 +378,15 @@ describe('C. the drawing, and Murmi saying it', () => {
       return this.tagName === 'ASIDE' ? layout.bubble[1] : 0
     })
     const group: Rect = [layout.zoomIn[0], layout.zoomIn[1], layout.zoomOut[2], layout.zoomOut[3]]
+    // Murmi's bubble where it put itself.
+    const asideBox = (aside: HTMLElement): Rect => {
+      const at = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(aside.style.transform)
+      if (!at) return [0, 0, 0, 0]
+      const [x, y] = [Number(at[1]), Number(at[2])]
+      const wide = aside.style.width ? parseFloat(aside.style.width) : layout.bubble[0]
+      return [x, y, x + wide, y + layout.bubble[1]]
+    }
+    const where = layout.cluster ? (id: string) => (id === 'geometry' ? layout.cluster! : locate(id)) : locate
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       const zoom = this.getAttribute('data-zoom-button')
       const box: Rect =
@@ -386,6 +396,8 @@ describe('C. the drawing, and Murmi saying it', () => {
             ? layout.zoomOut
             : this.hasAttribute('data-zoom-group')
               ? group
+              : this.tagName === 'ASIDE'
+                ? asideBox(this)
               : this.hasAttribute('data-map-tour') || this.hasAttribute('data-map-tour-bubble') || this.hasAttribute('data-starmap-stage')
                 ? [0, 0, width, height]
                 : [0, 0, 0, 0]
@@ -396,7 +408,7 @@ describe('C. the drawing, and Murmi saying it', () => {
       <I18nextProvider i18n={i18n}>
         <MemoryRouter>
           <div data-starmap-stage>
-            <MapTour step={step} clusterId="geometry" stars={['a', 'b']} locate={locate} wholeView={step === 'zoom'} onView={vi.fn()} onSkip={vi.fn()} />
+            <MapTour step={step} clusterId="geometry" stars={['a', 'b']} locate={where} wholeView={step === 'zoom'} onView={vi.fn()} onSkip={vi.fn()} />
             {/* The map's zoom pair: one of its controls, which Murmi's bubble keeps clear of. */}
             <div data-starmap-overlay data-zoom-group>
               <button type="button" data-zoom-button="in" aria-label="Zoom in" />
@@ -409,8 +421,8 @@ describe('C. the drawing, and Murmi saying it', () => {
   }
   /** Wide, 1054 px: the zoom pair bottom right. */
   const WIDE: Layout = { stage: [1054, 776], zoomIn: [998, 698, 1030, 730], zoomOut: [998, 732, 1030, 764], bubble: [320, 130] }
-  /** A 375 phone. */
-  const PHONE: Layout = { stage: [375, 700], zoomIn: [319, 610, 359, 646], zoomOut: [319, 648, 359, 684], bubble: [343, 130] }
+  /** A 375 x 812 phone, the landing cluster in its upper half (as the preview's Geometry). */
+  const PHONE: Layout = { stage: [375, 700], zoomIn: [319, 610, 359, 646], zoomOut: [319, 648, 359, 684], bubble: [343, 130], cluster: { x: 190, y: 250, size: 140 } }
   const cueAt = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-map-tour-anchor]')!
   /** Where Murmi's bubble was put: its box, from its transform and measured size. */
   async function bubbleBox(container: HTMLElement, layout: Layout) {
@@ -487,6 +499,42 @@ describe('C. the drawing, and Murmi saying it', () => {
       expect(overlaps(at, PHONE.zoomOut), label).toBe(false)
       unmount()
     }
+  })
+
+  it('at 375 px, every step keeps Murmi in the same bottom slot; the landing ring stays clear, and the pinch moves up out of its way', async () => {
+    const ring: Rect = [190 - 70, 250 - 70, 190 + 70, 250 + 70]
+    const slots: number[] = []
+    for (const [step, touch] of [['cluster', true], ['zoom', true], ['explore', true], ['overview', true]] as const) {
+      emulate({ touch })
+      const { container, unmount } = drawOnStage(step, PHONE)
+      const at = await bubbleBox(container, PHONE)
+      const label = `${step} ${touch ? 'touch' : 'mouse'}`
+      expect(at.side, label).toBe('docked-bottom')
+      slots.push(at.y0)
+      // Never over the landing cluster's gold ring.
+      expect(overlaps(at, ring), label).toBe(false)
+      if (touch && (step === 'zoom' || step === 'overview')) {
+        // The pinch, wholly between the switcher row and the bubble.
+        await waitFor(() => {
+          const [, , y] = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(cueAt(container).style.transform)!.map(Number)
+          expect(y + PINCH_REACH.half, label).toBeLessThanOrEqual(at.y0)
+          expect(y - PINCH_REACH.half, label).toBeGreaterThanOrEqual(PINCH_REACH.top)
+        })
+      }
+      unmount()
+    }
+    // The same slot on every step.
+    expect(new Set(slots).size).toBe(1)
+  })
+
+  it('where the pinch goes on a phone, as a rule: the middle when there is room, above the bubble when not, squeezed halfway', () => {
+    expect(pinchSpot({ width: 1054, height: 776, bubbleTop: 300 })).toEqual({ x: 527, y: 388 })
+    expect(pinchSpot({ width: 375, height: 700, bubbleTop: null })).toEqual({ x: 187.5, y: 350 })
+    expect(pinchSpot({ width: 375, height: 700, bubbleTop: 520 })).toEqual({ x: 187.5, y: 350 })
+    expect(pinchSpot({ width: 375, height: 700, bubbleTop: 400 })).toEqual({ x: 187.5, y: 400 - PINCH_REACH.gap - PINCH_REACH.half })
+    expect(pinchSpot({ width: 375, height: 700, bubbleTop: 200 })).toEqual({ x: 187.5, y: (PINCH_REACH.top + 200) / 2 })
+    // Docked, a touch zoom cue lets Murmi keep the bottom: its spot is a point at the top.
+    expect(tourSpot('zoom', true, { width: 375, height: 700, wheel: null, hover: null })).toEqual({ x: 187.5, y: 0, size: 0 })
   })
 
   it('what Murmi stands by, as a rule: the wheel cue’s box, the pinch with its arrows, the hovered stars', () => {
