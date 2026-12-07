@@ -372,7 +372,7 @@ describe('F. the onboarding says the rule once, in four languages', () => {
 
   for (const [lang, locale] of Object.entries(locales) as [keyof typeof locales, typeof en][]) {
     it(`${lang}: the returning student's hint says ring = route, zoom = explore; a newcomer is shown it by the map tour`, () => {
-      for (const key of ['hintBody', 'hintBodyChanged'] as const) {
+      for (const key of ['hintBody'] as const) {
         const text = locale.clusterGuide[key]
         expect(text, `${lang}.${key}`).toMatch(ring[lang])
         expect(text, `${lang}.${key}`).toMatch(zoom[lang])
@@ -398,7 +398,7 @@ describe('F. the onboarding says the rule once, in four languages', () => {
   it('German says "du" and writes no ß', () => {
     expect(de.routeRings.open).toBe('Lernroute öffnen')
     expect(de.routeRings.label).toBe('Lernroute')
-    for (const text of [de.clusterGuide.hintBody, de.clusterGuide.hintBodyChanged, de.clusterGuide.startBody, de.routeRings.open, de.routeRings.label, de.mapTour.skip, ...Object.values(de.mapTour.say), ...Object.values(de.mapTour.bubble).flatMap((step) => Object.values(step))]) {
+    for (const text of [de.clusterGuide.hintBody, de.clusterGuide.startBody, de.routeRings.open, de.routeRings.label, de.mapTour.skip, ...Object.values(de.mapTour.say), ...Object.values(de.mapTour.bubble).flatMap((step) => Object.values(step))]) {
       expect(text).not.toMatch(/ß/)
       expect(text).not.toMatch(/\bSie\b|\bIhre?\b/)
     }

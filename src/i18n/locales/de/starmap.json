@@ -217,10 +217,8 @@
     "chapterProgress": "{{lit}} / {{total}} leuchten"
   },
   "clusterGuide": {
-    "hintTitle": "Deine Sterne sind jetzt in Sternhaufen",
-    "hintTitleChanged": "Die Sternkarte sieht jetzt anders aus",
+    "hintTitle": "Deine Sterne sind in Sternhaufen",
     "hintBody": "Jeder Sternhaufen ist ein Bereich des Fachs. Ein goldener Ring um einen Sternhaufen heisst: Tipp darauf, dann öffnet sich seine Lernroute. Zoom hinein, um die Sterne frei zu erkunden, und wieder heraus, um zurückzukommen.",
-    "hintBodyChanged": "Deine Sterne sind jetzt in Sternhaufen sortiert, einer pro Bereich. Ein goldener Ring um einen Sternhaufen heisst: Tipp darauf, dann öffnet sich seine Lernroute. Zoom hinein, um die Sterne frei zu erkunden, und wieder heraus, um zurückzukommen.",
     "gotIt": "Verstanden",
     "close": "Schliessen",
     "landingTitle": "Hier anfangen: {{name}}",

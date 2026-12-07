@@ -217,10 +217,8 @@
     "chapterProgress": "{{lit}} / {{total}} lit"
   },
   "clusterGuide": {
-    "hintTitle": "Your stars are in clusters now",
-    "hintTitleChanged": "The star map has a new look",
+    "hintTitle": "Your stars are in clusters",
     "hintBody": "Each cluster is one area of the subject. A gold ring round a cluster means: tap it to open its learning route. Zoom in to explore the stars freely, zoom out to come back.",
-    "hintBodyChanged": "Your stars are sorted into clusters now, one for each area. A gold ring round a cluster means: tap it to open its learning route. Zoom in to explore the stars freely, zoom out to come back.",
     "gotIt": "Got it",
     "close": "Close",
     "landingTitle": "Start here: {{name}}",

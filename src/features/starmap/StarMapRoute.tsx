@@ -223,7 +223,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
           <LightingOverlay map={map} locate={locate} watch={watch} onReveal={firstReveal.onReveal} onBusy={setLightingBusy} />
           {/* The clusters' hint and a newcomer's landing speak of the gold ring, which is the whole view's only (#787):
               zoomed in they step aside -- faded, not waved away, nor remembered -- and come back with the whole view. */}
-          {hint.clusterId && <ClusterHintBubble key={hint.clusterId} clusterId={hint.clusterId} others={hint.others} changed={hint.changed} locate={locate} watch={watch} onDismiss={hint.dismiss} away={!wholeView} />}
+          {hint.clusterId && <ClusterHintBubble key={hint.clusterId} clusterId={hint.clusterId} others={hint.others} locate={locate} watch={watch} onDismiss={hint.dismiss} away={!wholeView} />}
           {language.open && <LanguageFirst chosen={language.chosen} saving={language.saving} onPick={language.pick} onConfirm={language.confirm} />}
           {aboutYouUp && (
             <AboutYou

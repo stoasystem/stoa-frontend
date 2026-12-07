@@ -224,10 +224,8 @@
     "chapterProgress": "{{lit}} / {{total}} allumées"
   },
   "clusterGuide": {
-    "hintTitle": "Tes étoiles sont maintenant en amas",
-    "hintTitleChanged": "La carte des étoiles a changé",
+    "hintTitle": "Tes étoiles sont rangées en amas",
     "hintBody": "Chaque amas est un domaine de la matière. Un anneau doré autour d’un amas veut dire : touche-le pour ouvrir son parcours. Zoome pour explorer librement les étoiles, dézoome pour revenir.",
-    "hintBodyChanged": "Tes étoiles sont maintenant rangées en amas, un par domaine. Un anneau doré autour d’un amas veut dire : touche-le pour ouvrir son parcours. Zoome pour explorer librement les étoiles, dézoome pour revenir.",
     "gotIt": "Compris",
     "close": "Fermer",
     "landingTitle": "Commence ici : {{name}}",
