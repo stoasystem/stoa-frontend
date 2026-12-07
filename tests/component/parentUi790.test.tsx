@@ -26,6 +26,7 @@ import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '@/i18n'
+import { AccountMenu } from '@/components/shell/AccountMenu'
 import { ChildVoiceQuestionsCard } from '@/components/parent/ChildVoiceQuestionsCard'
 import { ParentDashboardSkeleton } from '@/components/parent/ParentDashboardSkeleton'
 import { ParentRenewalLine } from '@/components/usagePeriod/ParentRenewalLine'
@@ -319,6 +320,27 @@ describe('1. account and family', () => {
       expect(common.routes.parentAccountOperations.title).toBe(parent.overview.account)
       openAccount()
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(parent.overview.account)
+    })
+
+    it(`calls it the same in the avatar menu, and a student's still Profile, in ${language}`, async () => {
+      await i18n.changeLanguage(language)
+      const common = COMMON[language as keyof typeof COMMON]
+      const openMenu = async () => {
+        fireEvent.pointerDown(screen.getByRole('button', { name: common.accountMenu.open }), { button: 0, ctrlKey: false })
+        return screen.findByRole('menu')
+      }
+
+      const parentView = at('/parent', '/parent', <AccountMenu />)
+      const parentMenu = await openMenu()
+      expect(within(parentMenu).getByRole('menuitem', { name: parent.overview.account })).toHaveAttribute('href', '/parent/account-operations')
+      expect(within(parentMenu).queryByRole('menuitem', { name: common.navigation.profile })).toBeNull()
+      parentView.unmount()
+
+      useAuthStore.setState({ user: { id: 'student-1', role: 'student', name: 'Nina' } as CurrentUser })
+      at('/', '/', <AccountMenu />)
+      const studentMenu = await openMenu()
+      expect(within(studentMenu).getByRole('menuitem', { name: common.navigation.profile })).toHaveAttribute('href', '/me')
+      expect(within(studentMenu).queryByRole('menuitem', { name: parent.overview.account })).toBeNull()
     })
   }
 })

@@ -30,6 +30,20 @@ const PROFILE_PATHS: Record<AppNavArea, string | null> = {
 }
 
 /*
+ * The Profile item's label. A parent's account page is "Account and family"
+ * in its header, its breadcrumb, its document title and the dashboard row, so
+ * the menu calls it that too, with the page's own title key (#790). Everyone
+ * else's is "Profile".
+ */
+const PROFILE_LABEL_KEYS: Record<AppNavArea, string> = {
+  student: 'navigation.profile',
+  teacher: 'navigation.profile',
+  parent: 'routes.parentAccountOperations.title',
+  admin: 'navigation.profile',
+  organization: 'navigation.profile',
+}
+
+/*
  * Whoever has /me changes the password there (#13 point 2, #46), in the
  * profile the menu already opens, so the menu has no separate item for them:
  * it would be the Profile item twice. Teachers and parents keep
@@ -79,6 +93,8 @@ export function isRegisteredPage(path: string): boolean {
 
 export type AccountMenuTargets = {
   profile: string | null
+  /** The common-namespace key the Profile item shows. */
+  profileLabelKey: string
   password: string | null
   help: string
   extras: readonly AccountMenuExtra[]
@@ -91,6 +107,7 @@ export function accountMenuFor(
   const profile = PROFILE_PATHS[area]
   return {
     profile: profile && isRegistered(profile) ? profile : null,
+    profileLabelKey: PROFILE_LABEL_KEYS[area],
     password: PASSWORD_PATHS[area],
     help: HELP_PATH,
     extras: EXTRAS[area].filter((extra) => isRegistered(extra.to)),

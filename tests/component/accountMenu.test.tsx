@@ -90,11 +90,18 @@ const itemNames = (menu: HTMLElement) =>
 // on /me, which the Profile item already opens.
 const FIXED = ['navigation.profile', 'language.label', 'accountMenu.help']
 const WITH_PASSWORD = ['navigation.profile', 'language.label', 'actions.changePassword', 'accountMenu.help']
+// A parent's profile is "Account and family", the page's own title (#790).
+const PARENT_ACCOUNT = 'routes.parentAccountOperations.title'
+const PARENT_FIXED = [PARENT_ACCOUNT, ...WITH_PASSWORD.slice(1)]
+const profileLabel = (role: UserRole) => (role === 'parent' ? PARENT_ACCOUNT : 'navigation.profile')
 
 describe('the account menu', () => {
-  it.each(['teacher', 'parent'] as const)('offers a %s the fixed items and Change password, sign-out last', async (role) => {
+  it.each([
+    ['teacher', WITH_PASSWORD],
+    ['parent', PARENT_FIXED],
+  ] as const)('offers a %s the fixed items and Change password, sign-out last', async (role, fixed) => {
     const menu = await openWithMouse(role)
-    expect(itemNames(menu)).toEqual([...WITH_PASSWORD, 'actions.logOut'])
+    expect(itemNames(menu)).toEqual([...fixed, 'actions.logOut'])
   })
 
   it.each(['admin', 'organization_admin'] as const)('offers a %s the fixed items, sign-out last', async (role) => {
@@ -141,7 +148,7 @@ describe('the account menu', () => {
   ] as const)('sends a %s to %s for the profile and %s for the password', async (role, profile, password) => {
     const menu = await openWithMouse(role)
 
-    expect(within(menu).getByRole('menuitem', { name: 'navigation.profile' })).toHaveAttribute('href', profile)
+    expect(within(menu).getByRole('menuitem', { name: profileLabel(role) })).toHaveAttribute('href', profile)
     const item = within(menu).queryByRole('menuitem', { name: 'actions.changePassword' })
     if (password === null) expect(item).toBeNull()
     else expect(item).toHaveAttribute('href', password)
@@ -191,7 +198,7 @@ describe('the account menu', () => {
     registry.everything = true
     const menu = await openWithMouse('parent')
 
-    expect(itemNames(menu)).toEqual([...WITH_PASSWORD, 'accountMenu.billing', 'actions.logOut'])
+    expect(itemNames(menu)).toEqual([...PARENT_FIXED, 'accountMenu.billing', 'actions.logOut'])
     expect(within(menu).getByRole('menuitem', { name: 'accountMenu.billing' })).toHaveAttribute('href', '/billing')
   })
 
