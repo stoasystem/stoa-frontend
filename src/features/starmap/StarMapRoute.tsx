@@ -44,6 +44,7 @@ import { LanguageFirst } from '@/features/starmap/onboarding/LanguageFirst'
 import { useAboutYou } from '@/features/starmap/onboarding/useAboutYou'
 import { useLanguageFirst } from '@/features/starmap/onboarding/useLanguageFirst'
 import { useFirstLanding } from '@/features/starmap/onboarding/useFirstLanding'
+import { isNewcomer } from '@/features/starmap/onboarding/firstLanding'
 import { useFirstReveal } from '@/features/starmap/onboarding/useFirstReveal'
 import { useZoomHint } from '@/features/starmap/onboarding/ZoomHint'
 import { ReviewReminderBubble, ReviewReminderCorner } from '@/features/starmap/reviewReminder/ReviewReminderMurmi'
@@ -217,7 +218,10 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const onTourEnded = useCallback(() => {
     if (!landingCluster) hintDismiss()
   }, [landingCluster, hintDismiss])
-  const tour = useMapTour(ownerId, { eligible: newcomerTour || (!first.cluster && hintUp), onFinished: zoomHint.learnt, onEnded: onTourEnded })
+  // Only a student who has started anything takes the hint's way in: a newcomer's tour waits for their landing,
+  // even through a frame where the hint is free and the landing not decided yet (after "About you", #591).
+  const returningTour = !first.cluster && hintUp && !isNewcomer(map)
+  const tour = useMapTour(ownerId, { eligible: newcomerTour || returningTour, onFinished: zoomHint.learnt, onEnded: onTourEnded })
   const tourUp = tour.step !== null
   // The plain hint only for an account that has had the tour: until then the tour speaks for it.
   const hintBubble = tour.seen ? hint.clusterId : null
