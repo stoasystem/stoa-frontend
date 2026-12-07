@@ -226,3 +226,48 @@
   box-shadow: var(--shadow-glass);
   border-radius: 20px;
 }
+
+/* The route's tour (#787): a hand swiping along the main line, a tap's ring on what Murmi points at. Under reduced motion the tour draws them still (`RouteGuide.tsx`), and these never move. */
+.route-tour-swipe {
+  animation: route-tour-swipe 1.6s ease-in-out infinite;
+}
+
+@keyframes route-tour-swipe {
+  0%,
+  100% {
+    transform: translateX(-10px);
+  }
+  50% {
+    transform: translateX(10px);
+  }
+}
+
+.route-tour-tap-ring {
+  position: absolute;
+  left: -3px;
+  top: -4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--lit);
+  animation: route-tour-tap 1.4s ease-out infinite;
+}
+
+@keyframes route-tour-tap {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.4);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-tour-swipe,
+  .route-tour-tap-ring {
+    animation: none;
+  }
+}

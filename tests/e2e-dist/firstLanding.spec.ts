@@ -6,8 +6,9 @@ import { StudentWorld } from './support/student'
 // lands on the whole view of the subject's sky of clusters, Murmi beside the cluster that holds
 // the recommended star, saying to begin there. The student opens that cluster themselves: its
 // learning route scene opens on the recommended star with its card, Murmi there too; "Got it"
-// sends Murmi away and leaves the scene as it is; back to the star map is the whole view, with
-// neither the landing nor the clusters' hint again.
+// sends that bubble away and Murmi's tour of the route follows (#787), one bubble at a time,
+// which Escape skips; back to the star map is the whole view, with neither the landing nor the
+// clusters' hint again.
 test('a newcomer lands on the whole view, Murmi beside the cluster to start in, which opens on the recommended star', async ({ page, backend }) => {
   const world = new StudentWorld(backend)
   world.newcomer = true
@@ -20,7 +21,7 @@ test('a newcomer lands on the whole view, Murmi beside the cluster to start in, 
   await expect(landing).toBeVisible()
   await expect(landing).toContainText('Your first star, Reducing fractions, is here.')
   await expect(page.locator('[data-cluster-landing="fractions"]')).toBeVisible()
-  await expect(page.getByRole('complementary', { name: 'Your stars are in clusters now' })).toHaveCount(0)
+  await expect(page.getByRole('complementary', { name: 'Your stars are in clusters' })).toHaveCount(0)
 
   // The keyboard's way in, as a tap on the cluster.
   await page.locator('[data-nebula-link="fractions"]').focus()
@@ -34,12 +35,16 @@ test('a newcomer lands on the whole view, Murmi beside the cluster to start in, 
   await bubble.getByRole('button', { name: 'Got it' }).click()
   await expect(bubble).toBeHidden()
   await expect(page).toHaveURL('/map/math/cluster/fractions?star=reducing')
+  const tour = page.getByRole('complementary', { name: 'Follow the main route' })
+  await expect(tour).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(tour).toBeHidden()
 
   await page.getByRole('button', { name: 'Back to the star map' }).click()
   await expect(page).toHaveURL('/map/math')
   await expect(page.locator('[data-starmap-stage]')).toBeVisible()
   await expect(page.getByRole('complementary', { name: 'Start in this cluster' })).toHaveCount(0)
-  await expect(page.getByRole('complementary', { name: 'Your stars are in clusters now' })).toHaveCount(0)
+  await expect(page.getByRole('complementary', { name: 'Your stars are in clusters' })).toHaveCount(0)
 })
 
 // "About you" (#591): a newcomer whose profile has no year group is asked it,
