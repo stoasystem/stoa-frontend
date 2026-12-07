@@ -812,6 +812,8 @@ describe('D. on the real route', () => {
     press(container, 'data-guide-next')
     expect(step(container)).toBe('map.explore')
     unmount()
+    // A later visit: never in the same go as the map leaving, which would be the map swapped for itself (`guideStore`).
+    await settle()
     const again = await openAt(clusterSky(false))
     await settle()
     // Not again by itself.

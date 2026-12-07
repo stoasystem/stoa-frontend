@@ -38,7 +38,7 @@ import { FindStarBubble } from '@/features/starmap/findStar/FindStarBubble'
 import { useFindStar } from '@/features/starmap/findStar/useFindStar'
 import { ClusterHintBubble, ClusterLandingBubble, hintCluster, otherClusters, useClusterHint } from '@/features/starmap/onboarding/ClusterHint'
 import { FirstLandingBubble } from '@/features/starmap/onboarding/FirstLandingBubble'
-import { currentStep, stageOf, type GuideStageId } from '@/features/guide/guideModel'
+import { currentStep, routeShown, stageOf, type GuideStageId } from '@/features/guide/guideModel'
 import { GuideMenu } from '@/features/guide/GuideMenu'
 import { GuideTalk } from '@/features/guide/GuideTalk'
 import { MapGuideStep } from '@/features/guide/MapGuideStep'
@@ -151,8 +151,9 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const guideProgress = useGuideStore((state) => state.progress)
   const guideDo = useGuideStore((state) => state.dispatch)
   // This mount, to the store: the same mount coming straight back (strict mode) keeps its run; one the guide
-  // brings the student back to (from the demo classroom) takes the run over.
-  const guideVisit = useRef({})
+  // brings the student back to (from the demo classroom) takes the run over, and so does the map mounted afresh
+  // in its own place (from `/` to a subject's route, which is another route's page).
+  const guideVisit = useRef({ screen: 'map' })
   useLayoutEffect(() => {
     const visit = guideVisit.current
     enterGuide(ownerId, visit)
@@ -177,10 +178,15 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const zoomWentIn = zoomHint.wentIn
   const landingCluster = first.cluster
   const openLandingCluster = first.openCluster
+  // A route opened from the sky arrives a render after the guide hears the tap: react-router navigates in a
+  // transition, the guide's store at once. Until the route has moved, the map still drawn is not where the
+  // student is (`guideAt` below), or the guide would take its step on the route back to the map's.
+  const routeOpening = useRef<string | null>(null)
   const onOpenCluster = useCallback(
     (id: string) => {
       hintOpened.current()
       zoomWentIn()
+      routeOpening.current = location.key
       guideDo({ type: 'act', action: 'openRoute' })
       if (landingCluster) {
         hintDone.current()
@@ -190,7 +196,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
       const state: ClusterSceneState = { fromSky: true }
       navigate({ pathname: clusterPath(subjectOfNebula(map, id), id), search: location.search }, { state })
     },
-    [navigate, map, location.search, zoomWentIn, landingCluster, openLandingCluster, guideDo],
+    [navigate, map, location.search, location.key, zoomWentIn, landingCluster, openLandingCluster, guideDo],
   )
   const firstDismiss = first.dismiss
   const dismissLanding = useCallback(() => {
@@ -247,10 +253,16 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   }, [guideEligible, guideDo])
   // Where the student is: a stage's step on the other screen gives way to one on this screen.
   const guideStepping = run?.phase === 'step'
+  const routeKey = location.key
   useEffect(() => {
+    // A route opened from the sky and not here yet: the student is on their way there, not on the map.
+    if (routeOpening.current !== null) {
+      if (routeOpening.current === routeKey && !sceneUp) return
+      routeOpening.current = null
+    }
     // Not while the guide takes the student to the demo classroom: the run is the classroom's.
     if (guideStepping && !useGuideStore.getState().carry) guideDo({ type: 'at', surface: sceneUp ? 'route' : 'map' })
-  }, [guideStepping, run, sceneUp, guideDo])
+  }, [guideStepping, run, sceneUp, guideDo, routeKey])
   const guideStep = currentStep(run)
   const guideUp = run !== null
   const mapStep = run?.phase === 'step' && guideStep?.surface === 'map' && !sceneUp ? { run, step: guideStep } : null
@@ -290,6 +302,13 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
     if (!landingCluster) hintDismiss()
     if (mapStageDone) zoomLearnt()
   }, [mapStageOn, mapStageDone, landingCluster, hintDismiss, zoomLearnt])
+  // A newcomer's landing (#769) once the guide has taken them into a route, walked or left there: over, in this tab
+  // and any later one, so it never comes after the guide as a second first run. Not while Murmi still talks.
+  const guideShowedRoute = guideReady && routeShown(guideProgress)
+  const landingLeft = Boolean(first.cluster || first.star)
+  useLayoutEffect(() => {
+    if (guideShowedRoute && !guideUp && landingLeft) dismissLanding()
+  }, [guideShowedRoute, guideUp, landingLeft, dismissLanding])
   // The plain hint only for an account whose guide has started, and never while Murmi guides.
   const hintBubble = guideProgress.started && !guideUp ? hint.clusterId : null
   const tourStars = useMemo(() => map.stars.filter((star) => subjectOfNebula(map, star.nebulaId) === map.subject.subjectId).map((star) => star.unitId), [map])
@@ -359,7 +378,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
             />
           )}
           {first.asking && <FirstSubjectQuestion subjects={first.asking} onChoose={first.choose} />}
-          {/* Murmi's guide (#787) comes first, hands-on: a newcomer's landing bubble follows it; a returning student's hint is over with it. */}
+          {/* Murmi's guide (#787) comes first, hands-on: a newcomer's landing bubble follows it only if it ended before the route; a returning student's hint is over with it. */}
           {mapStep && tourCluster && (
             <MapGuideStep
               stageId={mapStep.run.stage}
@@ -385,7 +404,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
           {first.cluster && !findStar.path && !guideUp && (
             <ClusterLandingBubble key={first.cluster.clusterId} clusterId={first.cluster.clusterId} star={first.cluster.star} others={landingOthers} locate={locate} watch={watch} onDismiss={dismissLanding} away={!wholeView} />
           )}
-          {first.star && !findStar.path && (
+          {first.star && !findStar.path && !guideUp && (
             // In the design preview only the demo knowledge point has a chapter, as on the star's card.
             <FirstLandingBubble star={first.star} startable={!(demo && first.star.chapter.lessonCount === 0)} onFindOwn={onFindOwn} locate={locate} watch={watch} onDismiss={first.dismiss} />
           )}

@@ -214,6 +214,18 @@ export function nextStage(id: GuideStageId): GuideStageId | null {
   return GUIDE_STAGE_IDS.slice(at + 1).find(isReady) ?? null
 }
 
+/** Where stage one reaches a cluster's route: its first step there. */
+export const MAP_ROUTE_PART = stageOf('map').steps.findIndex((step) => step.surface === 'route')
+
+/**
+ * Stage one has taken the student into a route: walked to its end, or left
+ * there. A newcomer's landing (#769) then has nothing left to show them: the
+ * guide opened the recommended cluster on its star.
+ */
+export function routeShown(progress: GuideProgress): boolean {
+  return progress.done.includes('map') || (progress.resume?.stage === 'map' && progress.resume.index >= MAP_ROUTE_PART)
+}
+
 /** What the guide remembers per account. */
 export type GuideProgress = {
   /** Stages walked to their end. */

@@ -34,7 +34,7 @@ import { StarGlyph } from '@/features/starmap/components/StarGlyph'
 import { starLook, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { chaptersOf, type RouteChapter } from '@/features/starmap/route/chapters'
 import { clusterOfStar, type StarCluster } from '@/features/starmap/route/clusters'
-import { currentStep, stageOf, type GuideAction } from '@/features/guide/guideModel'
+import { currentStep, MAP_ROUTE_PART, stageOf, type GuideAction } from '@/features/guide/guideModel'
 import { RouteGuideStep, SceneLandingBubble, type RouteStepId } from '@/features/starmap/route/RouteGuide'
 import { useGuideStore } from '@/store/guideStore'
 import { isSupportedLanguage } from '@/i18n/languages'
@@ -100,9 +100,6 @@ function useDragScroll() {
   }
   return { ref, dragging, handlers: { onPointerDown, onPointerMove, onPointerUp: end, onPointerCancel: end } }
 }
-
-/** Where the guide's first stage reaches the route (#787): "How to read this map" replays it from there. */
-const ROUTE_PART = stageOf('map').steps.findIndex((step) => step.surface === 'route')
 
 /** Murmi's landing bubble on the route (#747): its width, its gap from the star's glyph and name, and how far left of the star it starts. */
 const LANDING_WIDTH_PX = 320
@@ -172,8 +169,10 @@ export function ClusterRouteView({
   const cardRef = useRef<HTMLDivElement>(null)
   const { ref: scroller, dragging, handlers } = useDragScroll()
   const sectionRef = useRef<HTMLElement>(null)
-  // Murmi on a newcomer's landing, unless the guide is on: one Murmi at a time.
-  const [landingUp, setLandingUp] = useState(landing && focusUnitId !== null)
+  // Murmi on a newcomer's landing, unless the guide is on: one Murmi at a time. The guide here in any phase (a
+  // step, its question, its last word) ends the landing: it has shown the student this route itself.
+  const [landingUp, setLandingUp] = useState(landing && focusUnitId !== null && run === null)
+  if (landingUp && run !== null) setLandingUp(false)
   const endLanding = () => setLandingUp(false)
   // The landing bubble and the star's card under it (a phone): a small gap between them, never edge to edge.
   const landingRef = useRef<HTMLDivElement>(null)
@@ -360,7 +359,7 @@ export function ClusterRouteView({
             <button
               type="button"
               data-route-tour-replay
-              onClick={() => guideDo({ type: 'start', stage: 'map', index: ROUTE_PART })}
+              onClick={() => guideDo({ type: 'start', stage: 'map', index: MAP_ROUTE_PART })}
               className="cluster-focus inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-1 py-0.5 text-[12.5px] underline underline-offset-2"
               style={{ color: 'var(--on-sky-text-body)' }}
             >
@@ -633,7 +632,7 @@ export function ClusterRouteView({
               </button>
             )
           })}
-          {landingUp && !guiding && focusUnitId && position.get(focusUnitId) && (() => {
+          {landingUp && run === null && focusUnitId && position.get(focusUnitId) && (() => {
             // Murmi by the star it names, on the route: below it in the upper half, above it in the lower,
             // clear of the star's glyph and, on that side, of its name.
             const p = position.get(focusUnitId)!

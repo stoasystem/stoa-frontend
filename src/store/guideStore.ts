@@ -13,16 +13,21 @@
  * into another visit -- except where the guide itself took the student from
  * one screen to the other (`carryOver`, before that navigation): the run goes
  * with them. The same screen entered again by the same mount (React's strict
- * mode tries every effect twice) finds the run as it left it.
+ * mode tries every effect twice) finds the run as it left it, and so does
+ * the same screen swapped for a new mount of itself in one commit: the star
+ * map at `/` is another route's page than at `/map/...`, so a way from one to
+ * the other (a cluster's route, a star, another galaxy) mounts the map afresh
+ * while the student never left it.
  */
 import { create } from 'zustand'
 import { guideReducer, NO_PROGRESS, type GuideEvent, type GuideRun, type GuideState, type GuideProgress } from '@/features/guide/guideModel'
 import { readGuideProgress, writeGuideProgress } from '@/features/guide/guideProgress'
 
-/** Who entered: one per mounted screen. */
-export type GuideVisit = object
+/** Who entered: one per mounted screen; `screen` names the screen, so a new mount of the same one swapped in takes the run over. */
+export type GuideVisit = { readonly screen?: string }
 
-type Kept = { visit: GuideVisit; ownerId: string; run: GuideRun | null; progress: GuideProgress }
+/** `swapping`: put away in the commit still running, so a mount of the same screen in it is that screen swapped, not a new visit. */
+type Kept = { visit: GuideVisit; ownerId: string; run: GuideRun | null; progress: GuideProgress; swapping: boolean }
 
 type GuideStore = GuideState & {
   /** Whose progress this is; null until an account's is read. */
@@ -61,7 +66,8 @@ export const useGuideStore = create<GuideStore>((set, get) => ({
       return
     }
     const kept = state.kept
-    if (kept && kept.ownerId === ownerId && (kept.visit === visit || state.carry)) {
+    const swapped = kept !== null && kept.swapping && kept.visit.screen !== undefined && kept.visit.screen === visit.screen
+    if (kept && kept.ownerId === ownerId && (kept.visit === visit || state.carry || swapped)) {
       set({ ownerId, run: kept.run, progress: kept.progress, holder: visit, kept: null, carry: false })
       return
     }
@@ -71,7 +77,14 @@ export const useGuideStore = create<GuideStore>((set, get) => ({
     const { ownerId, run, progress, holder } = get()
     // Another screen has taken the guide over: nothing of this one's to put away.
     if (holder !== visit) return
-    set({ ownerId: null, run: null, progress: NO_PROGRESS, holder: null, kept: ownerId === null ? null : { visit, ownerId, run, progress } })
+    const kept: Kept | null = ownerId === null ? null : { visit, ownerId, run, progress, swapping: true }
+    set({ ownerId: null, run: null, progress: NO_PROGRESS, holder: null, kept })
+    // React unmounts a swapped page and mounts its successor in one synchronous commit: past it, a mount is a new visit.
+    if (kept) {
+      queueMicrotask(() => {
+        if (get().kept === kept) set({ kept: { ...kept, swapping: false } })
+      })
+    }
   },
   carryOver: () => set({ carry: true }),
   load: (ownerId) => set({ ownerId, run: null, progress: readGuideProgress(ownerId), holder: null, kept: null, carry: false }),
