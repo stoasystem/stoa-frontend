@@ -228,15 +228,32 @@
     "startTitle": "Start in this cluster",
     "startTitleGrade": "For your year group, start in this cluster",
     "startBody": "Your first star, {{name}}, is here. Tap the cluster to open its learning route.",
-    "tourLabel": "How to read the learning route",
     "tourStep": "{{step}} of {{count}}",
-    "tourMainTitle": "Follow the main route",
-    "tourMainBody": "Learn along the main route from left to right: that’s the order I recommend.",
-    "tourChapterTitle": "Chapters",
-    "tourChapterBody": "Tap a chapter to see which of its stars are still to learn.",
-    "tourEntranceTitle": "From other clusters",
-    "tourEntranceBody": "These come from other clusters: things you’ll need here.",
+    "tourAnnounce": "Step {{step}} of {{count}}: {{title}}. {{body}}",
+    "tour": {
+      "main": {
+        "title": "Follow the main route",
+        "body": "Swipe or drag sideways. Left to right is the order I recommend."
+      },
+      "branch": {
+        "title": "Side paths",
+        "body": "Thin lines lead off the main route to more stars in this area."
+      },
+      "chapter": {
+        "title": "Chapters",
+        "body": "Tap a chapter to light up the stars still to learn in it."
+      },
+      "entrance": {
+        "title": "From other clusters",
+        "body": "These stars are in other clusters. Tap to see them and go there."
+      },
+      "start": {
+        "title": "Where to start",
+        "body": "Tap this star, then “{{action}}” on its card."
+      }
+    },
     "next": "Next",
+    "skip": "Skip",
     "replay": "How to read this map"
   }
 }

@@ -235,15 +235,32 @@
     "startTitle": "Inizia da questo ammasso",
     "startTitleGrade": "Per il tuo anno scolastico, inizia da questo ammasso",
     "startBody": "La tua prima stella, {{name}}, è qui. Tocca l’ammasso per vedere il suo percorso.",
-    "tourLabel": "Come leggere il percorso",
     "tourStep": "{{step}} di {{count}}",
-    "tourMainTitle": "Segui il percorso principale",
-    "tourMainBody": "Impara lungo il percorso principale da sinistra a destra: è l’ordine che ti consiglio.",
-    "tourChapterTitle": "Capitoli",
-    "tourChapterBody": "Tocca un capitolo per vedere quali stelle ti restano da imparare.",
-    "tourEntranceTitle": "Da altri ammassi",
-    "tourEntranceBody": "Vengono da altri ammassi: ti serviranno qui.",
+    "tourAnnounce": "Passo {{step}} di {{count}}: {{title}}. {{body}}",
+    "tour": {
+      "main": {
+        "title": "Segui il percorso principale",
+        "body": "Scorri o trascina di lato. Da sinistra a destra è l’ordine che ti consiglio."
+      },
+      "branch": {
+        "title": "Sentieri laterali",
+        "body": "Le linee sottili portano ad altre stelle di questo ambito."
+      },
+      "chapter": {
+        "title": "Capitoli",
+        "body": "Tocca un capitolo per illuminare le stelle che ti restano da imparare."
+      },
+      "entrance": {
+        "title": "Da altri ammassi",
+        "body": "Queste stelle sono in altri ammassi. Toccale per vederle e andarci."
+      },
+      "start": {
+        "title": "Da dove iniziare",
+        "body": "Tocca questa stella, poi «{{action}}» sulla sua scheda."
+      }
+    },
     "next": "Avanti",
+    "skip": "Salta",
     "replay": "Come leggere questa mappa"
   }
 }

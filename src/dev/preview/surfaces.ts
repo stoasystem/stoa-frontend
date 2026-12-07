@@ -261,7 +261,8 @@ export const SURFACES: readonly Surface[] = [
     guide: 'fresh',
     readyWhen: '[data-cluster-hint] [data-shown]',
   },
-  // The route scene's first visit (#747): a three-step tour, main line, chapter, entrance.
+  // The first entry into a cluster's route (#747, #787): Murmi's tour -- the main line, a side path,
+  // a chapter, an entrance from another cluster, where to start -- each step on the route itself.
   {
     id: 'map-cluster-tour',
     label: 'Star map · route scene of Geometry, the first-visit tour',
@@ -271,7 +272,21 @@ export const SURFACES: readonly Surface[] = [
     fresh: true,
     aboutYou: 'later',
     guide: 'fresh',
-    readyWhen: '[data-route-tour]',
+    readyWhen: '[data-route-tour] [data-shown]',
+  },
+  // The same on "Numbers and operations" (#787), the route the report came from. To come to it as
+  // a student does, from the whole view: `map-cluster-hint` (a returning student) or `map-newcomer`
+  // (the landing's bubble first, then the tour), and a tap on a cluster.
+  {
+    id: 'route-first',
+    label: 'Star map · route scene of Numbers and operations, the first-visit tour',
+    path: () => `/map/${subjectId}/cluster/numbers`,
+    signedIn: true,
+    stars: false,
+    fresh: true,
+    aboutYou: 'later',
+    guide: 'fresh',
+    readyWhen: '[data-route-tour] [data-shown]',
   },
   { id: 'chapter', label: 'Chapter', path: () => `/chapter/${unitId}`, signedIn: true, stars: false },
   { id: 'lesson', label: 'Practice stage', path: () => `/chapter/${unitId}/${nextLesson.lessonId}`, signedIn: true, stars: false },
