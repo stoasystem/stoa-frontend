@@ -20,6 +20,7 @@
  *
  * All numbers are in the cut's own box units, measured from its centre.
  */
+import { CHOSEN_VIEW } from '@/features/starmap/view/chosenStarView'
 
 /**
  * The board draws a waiting star as a white ring at 28%, which is 2.5:1 on the
@@ -176,18 +177,12 @@ export const HOVER = { scale: 1.14, alpha: 1.3, ring: { gap: 1.5, pad: 4, width:
 
 /**
  * The star whose card is open keeps a mark of its own, so the sky says which
- * one the card belongs to after the press is over: four arcs of gold light
- * round it, a lock-on, `gap` radians apart and turned by `turn`, with a faint
- * full ring at `inner` of their radius. It used to be a dashed gold ring,
- * which is the recommended star's mark too.
+ * one the card belongs to after the press is over: one clean ring of gold
+ * (2026-12; it was four arcs of light and a faint inner ring, drawn over the
+ * star's own name). Tuned in `view/chosenStarView.ts` with the rest of the
+ * chosen star's view.
  */
-export const CHOSEN = {
-  ring: { gap: 1.85, pad: 6, width: 1.6, alpha: 0.9 },
-  arcs: 4,
-  gap: 0.44,
-  turn: 0.22,
-  inner: { at: 0.78, width: 0.8, alpha: 0.3 },
-} as const
+export const CHOSEN = { ring: CHOSEN_VIEW.ring } as const
 
 /** The box a dot is drawn in, CSS px, from the frame's dot radius and glyph box. */
 export function dotBoxFor(dotRadius: number, glyphSize: number): number {

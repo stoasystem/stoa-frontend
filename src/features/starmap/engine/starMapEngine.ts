@@ -1901,6 +1901,7 @@ export class StarMapEngine {
       priorityNameAlpha: priorityName,
       lineReveal: lineReveal(starPx),
       starFocus: focus,
+      chosenStar: chosenStar >= 0 ? this.starAmount : 0,
       chosenNebula: chosen,
       wholeMap: target.layer === 'map',
       focusStar,

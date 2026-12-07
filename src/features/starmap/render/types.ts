@@ -203,6 +203,12 @@ export type SceneFrame = {
   /** With a star chosen, 0..1: how far the map has given way to it -- its own lines, every tier; the rest fade (#121, #134). */
   starFocus?: number
   /**
+   * 0..1, how far a star is chosen (its card open), eased in and out, at any
+   * zoom: the star layer kept clean (`view/chosenStarView.ts`) -- only the
+   * chosen star's lines and its neighbours' names. The star is `focusStar`.
+   */
+  chosenStar?: number
+  /**
    * The chosen nebula, or -1: the one the route opens (or the chosen star's);
    * with nothing chosen, the one with keyboard focus, or the focused star's.
    */

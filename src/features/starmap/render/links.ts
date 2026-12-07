@@ -50,6 +50,7 @@ import { boxHitsCircle, edgeSpots, placeLabel, type Box, type Circle, type Segme
 import { ditherHaze } from '@/features/starmap/render/galaxy'
 import { seededRandom } from '@/features/starmap/layout/layout'
 import { PANORAMA, REVEAL } from '@/features/starmap/view/semanticZoom'
+import { CHOSEN_VIEW } from '@/features/starmap/view/chosenStarView'
 import type { LinkInk, SceneData, SceneFrame, StarMapTheme } from '@/features/starmap/render/types'
 import {
   bundleCubic,
@@ -159,13 +160,14 @@ export type EdgeStars = { key: readonly Circle[]; other: readonly Circle[] }
  * the stars an edge name avoids (#144 B4), asked for only when a name is
  * placed; absent, edge names ignore the stars.
  */
-export type LinkObstacles = { segments: Segment[]; boxes: Box[]; labels?: EdgeLabel[]; stars?: () => EdgeStars }
+export type LinkObstacles = { segments: Segment[]; boxes: Box[]; labels?: EdgeLabel[]; stars?: () => EdgeStars; keepOff?: readonly Circle[] }
 
 /**
  * The first of `spots` (in order of preference) clear of every placed name
  * (#144 B4): clear of the key stars too while one is, then of the others;
  * a spot over a key star only when every one is. `avoid` (the dragged star,
- * the focused nebula) is never covered. Its box goes into the obstacles.
+ * the focused nebula) and `obstacles.keepOff` (the chosen star's ring) are
+ * never covered. Its box goes into the obstacles.
  */
 export function placeEdgeBox(spots: readonly Box[], obstacles: LinkObstacles, area: Box, avoid?: Circle): Box | null {
   const stars = obstacles.stars?.()
@@ -178,6 +180,7 @@ export function placeEdgeBox(spots: readonly Box[], obstacles: LinkObstacles, ar
   const other = stars ? stars.other.filter(along) : []
   const cost = (box: Box) => {
     if (avoid && boxHitsCircle(box, avoid)) return Infinity
+    if (obstacles.keepOff?.some((c) => boxHitsCircle(box, c))) return Infinity
     let sum = 0
     for (const c of key) if (boxHitsCircle(box, c)) sum += REVEAL.edgeLabel.keyStarCost
     for (const c of other) if (boxHitsCircle(box, c)) sum += REVEAL.edgeLabel.starCost
@@ -461,7 +464,12 @@ export function drawLinks(
   // other line steps back as it does around a chosen star -- the same rule, eased in with the path.
   const giveWay = Math.max(0, Math.min(1, frame.path?.amount ?? 0))
   const onPath = frame.path ? new Set(frame.path.edges.map(({ from, to }) => `${from}:${to}`)) : null
-  const lineView: LinkView = giveWay > 0 ? { ...view, star: Math.max(view.star, giveWay) } : view
+  // A star chosen (its card open): its own lines only, at any zoom; the others step aside
+  // entirely (`CHOSEN_VIEW.otherLines`), not to a faint web under it.
+  const chosenStar = view.focusStar >= 0 ? Math.max(0, Math.min(1, frame.chosenStar ?? 0)) : 0
+  const lineView: LinkView = giveWay > 0 || chosenStar > 0 ? { ...view, star: Math.max(view.star, giveWay, chosenStar) } : view
+  /** How far the star layer has given way to one star: the lines' rule, and where their chips go. */
+  const starView = Math.max(view.star, chosenStar)
   // How far a star is from its place (#136): a line between moved stars runs between where they are drawn.
   const offX = frame.drag?.offsetX
   const periods = options.wrap ? [0, -1, 1] : [0]
@@ -614,7 +622,12 @@ export function drawLinks(
       const look = starLineLook(line, lineView)
       const { reach, lit } = look
       // The waiting web far out: tier 4 where neither the bridges nor the focus rule reach it (not a quiet line, #747).
-      const strength = line.tier === TIER_WAITING && !line.quiet ? Math.max(look.strength, web) : look.strength
+      let strength = line.tier === TIER_WAITING && !line.quiet ? Math.max(look.strength, web) : look.strength
+      const ownLine = line.from === view.focusStar || line.to === view.focusStar
+      if (chosenStar > 0 && !ownLine && CHOSEN_VIEW.otherLines > 0) {
+        // Another star's line while one is chosen keeps `otherLines` of what it had at rest.
+        strength = Math.max(strength, starLineLook(line, { ...view, star: 0, focusStar: -1 }).strength * CHOSEN_VIEW.otherLines * chosenStar)
+      }
       if (strength <= 0.001) continue
       // Anchored on the dragged star, else the focused star, else on the end in the chosen nebula;
       // a line between two other nebulae is drawn from both ends, each fading out.
@@ -714,6 +727,8 @@ export function drawLinks(
         if (!seen) continue
         drawn = true
         if (!leaves || view.chosen < 0 || (pNebula !== view.chosen && p !== view.focusStar)) continue
+        // A chosen star names only the clusters its own lines lead to.
+        if (chosenStar > 0 && p !== view.focusStar) continue
         const known = leadsTo.get(qNebula)
         // Across subjects even a faint direction names where it leads (#138 D2).
         const named = strength >= 0.5 || (line.crossSubject === true && strength >= 0.05)
@@ -730,7 +745,7 @@ export function drawLinks(
     // While a star is dragged, its own destinations (below) take over.
     // One set of names at a time: the nebulae's in the first half of the
     // emphasis, the dragged star's destinations in the second, never both.
-    const labelAlpha = Math.max(view.tiers[1] ?? 0, view.star) * Math.max(0, Math.min(1, 1 - 2 * drag))
+    const labelAlpha = Math.max(view.tiers[1] ?? 0, starView) * Math.max(0, Math.min(1, 1 - 2 * drag))
     if (leadsTo.size > 0 && labelAlpha > 0.01 && view.chosen >= 0) {
       const top = frame.viewport.top ?? 0
       const bottom = height - (frame.viewport.bottom ?? 0)
@@ -751,7 +766,7 @@ export function drawLinks(
         let at: { x: number; y: number }
         let horizontal = true
         const along = leadsTo.get(n)!.along
-        if (along && view.star >= 0.5) {
+        if (along && starView >= 0.5) {
           // The star layer: the name rides on the star's own line, near the star -- the
           // screen's edge may be under the star's card.
           const t = Math.min(along.d * 0.5, 200)
@@ -777,7 +792,11 @@ export function drawLinks(
         text = fitText(ctx, text, Math.min(220, width - 40))
         const half = ctx.measureText(text).width / 2 + 8
         // Clear of the key stars (#144 B4): slid along the edge it is at, or beside its line or nebula.
-        const box = placeEdgeBox(edgeSpots(at.x, at.y, half, area, horizontal), obstacles, area)
+        // Beside a chosen star's own line it may also step up or down, round the star's ring (keepOff).
+        const spots = along && starView >= 0.5 && obstacles.keepOff?.length
+          ? [...edgeSpots(at.x, at.y, half, area, true), ...edgeSpots(at.x, at.y, half, area, false)]
+          : edgeSpots(at.x, at.y, half, area, horizontal)
+        const box = placeEdgeBox(spots, obstacles, area)
         if (!box) continue
         emitLabel(ctx, { text, x: (box.x0 + box.x1) / 2, y: (box.y0 + box.y1) / 2, box, alpha: labelAlpha }, theme, obstacles)
         stats.labels += 1

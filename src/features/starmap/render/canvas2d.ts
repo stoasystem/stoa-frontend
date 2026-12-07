@@ -18,6 +18,7 @@ import { drawEdgeLabels, drawLinks, drawPath, LINK_INK, paintGlowSprite, type Ed
 import { paintStepBadges, placeStepBadges } from '@/features/starmap/render/pathSteps'
 import { chainSteps } from '@/features/starmap/model/missingStars'
 import { sheetBand } from '@/features/starmap/view/layers'
+import { CHOSEN_VIEW, chosenRingReach, NAME_INK, neighboursOf } from '@/features/starmap/view/chosenStarView'
 import { DRAW_THRESHOLD } from '@/features/starmap/view/foveation'
 import type { Viewport } from '@/features/starmap/view/camera'
 import {
@@ -392,6 +393,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
   }
   let lastLabelTime: number | null = null
   let labelFrame = 0
+  /** The star in focus and its direct neighbours, for the map it was worked out on. */
+  let neighbourCache: { scene: SceneData | null; star: number; set: Set<number> } = { scene: null, star: -1, set: new Set() }
   /** A found path's step badges (#489): which spot round its star each took last frame, by star. */
   const stepSlots = new Map<number, number>()
   /** Measured name widths, CSS px, per star and nebula of the current data. */
@@ -570,6 +573,12 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       starNameLines = []
       canvas.width = Math.max(1, Math.round(next.width * dpr))
       canvas.height = Math.max(1, Math.round(next.height * dpr))
+      // Shown at exactly its backing store's size: never resampled, so names stay crisp at a
+      // fractional pixel ratio (1.25, 1.5) where the stage's CSS size times the ratio is not whole.
+      if (canvas.style) {
+        canvas.style.width = `${canvas.width / dpr}px`
+        canvas.style.height = `${canvas.height / dpr}px`
+      }
       if (dprChanged || !sprites) rebuild()
       paintSky()
     },
@@ -798,13 +807,24 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       const drag = frame.drag
       const glyphR = Math.max(frame.glyphSize * 0.42, frame.dotRadius * 2)
       const radiusOf = (i: number) => (isBeacon(i) ? beaconSize * 0.45 : glyphR)
+      // The star layer kept clean (view/chosenStarView.ts): with a star chosen, only it and its
+      // direct neighbours are named, and only its own lines are drawn (render/links.ts).
+      const chosenStar = frame.focusStar >= 0 ? Math.max(0, Math.min(1, frame.chosenStar ?? 0)) : 0
+      if (neighbourCache.scene !== scene || neighbourCache.star !== frame.focusStar) {
+        neighbourCache = { scene, star: frame.focusStar, set: neighboursOf(frame.focusStar, scene.starLinks) }
+      }
+      const neighbours = neighbourCache.set
+      /** Star `i` is the chosen star or one of its neighbours, while a star is chosen. */
+      const namedNeighbour = (i: number) => chosenStar > 0 && neighbours.has(i)
       /**
        * The stars whose names insist (#144): the key stars (#138 B2), the star
        * in focus, and while a star is dragged (B8) its linked stars. Their
        * names find a place over other stars if they must, and the names at
        * the screen's edge keep clear of them.
        */
-      const insists = (i: number) => keyStar[i] === 1 || i === frame.focusStar || Boolean(drag && drag.amount > 0.01 && drag.related[i] === 1)
+      const insists = (i: number) =>
+        keyStar[i] === 1 || i === frame.focusStar || Boolean(drag && drag.amount > 0.01 && drag.related[i] === 1) ||
+        (CHOSEN_VIEW.neighbourNamesInsist && namedNeighbour(i))
 
       const fadeStep = !(frame.labelFadeMs && frame.labelFadeMs > 0) || frame.time === undefined || lastLabelTime === null
         ? 1
@@ -857,7 +877,9 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       // of them, but painted last, over the stars (#138 D5: `drawEdgeLabels` below).
       const edgeLabels: EdgeLabel[] = []
       // The ring (#120) is on whenever the engine shifts galaxies; lines then take the shorter side.
-      stats.links = drawLinks(ctx, scene, frame, colours, { segments, boxes: placed, labels: edgeLabels, stars: starsForEdges }, {
+      // A chip where the chosen star's lines lead keeps off the star and its ring.
+      const keepOff = frame.focusStar >= 0 && frame.focusStar < count ? [{ x: x[frame.focusStar], y: y[frame.focusStar], r: chosenRingReach(radiusOf(frame.focusStar)) }] : []
+      stats.links = drawLinks(ctx, scene, frame, colours, { segments, boxes: placed, labels: edgeLabels, stars: starsForEdges, keepOff }, {
         wrap: frame.galaxyShift !== undefined,
         glowSprite,
       })
@@ -903,6 +925,17 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       /** How far star `i` is lifted by the pointer, 0..1. */
       const lifted = (i: number) => hoverFades.get(i) ?? 0
       const lift = (i: number) => 1 + (HOVER.scale - 1) * lifted(i)
+      /**
+       * How far from star `i` its name keeps: past its glyph, and past the rings drawn round it --
+       * the pointer's, and the chosen star's -- so a name is never written over a ring.
+       */
+      const nameRadius = (i: number) => {
+        const r = radiusOf(i)
+        let out = r
+        if (i === frame.focusStar) out = Math.max(out, chosenRingReach(r))
+        if (lifted(i) > 0.01) out = Math.max(out, r * HOVER.ring.gap + HOVER.ring.pad + (HOVER.ring.width * LINE_GLOW.wide) / 2 + CHOSEN_VIEW.ringClearPx)
+        return out
+      }
       /** A ring of light around a star, in screen px: a wide faint pass under the fine line, whole or from `from` to `to`. */
       const starRing = (i: number, radius: number, width: number, colour: string, alpha: number, from = 0, to = Math.PI * 2) => {
         if (alpha < 0.01) return
@@ -985,15 +1018,21 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           starRing(i, r * ring.gap + ring.pad, ring.width, colours.ice ?? STAR_INK.ice, ring.alpha * up * focus * a)
         }
         if (i === frame.focusStar) {
-          // A lock-on: four arcs of gold light, and a faint ring inside them.
+          // The chosen star: one clean ring of gold, over a faint glow (view/chosenStarView.ts).
           const ring = CHOSEN.ring
           const radius = r * ring.gap + ring.pad
-          const span = (Math.PI * 2) / CHOSEN.arcs
-          for (let k = 0; k < CHOSEN.arcs; k += 1) {
-            const from = CHOSEN.turn + k * span + CHOSEN.gap / 2
-            starRing(i, radius, ring.width, colours.lit, ring.alpha * a, from, from + span - CHOSEN.gap)
+          ctx.save()
+          ctx.strokeStyle = colours.lit
+          ctx.setLineDash([])
+          for (const [wide, strength] of [[ring.glowWide, ring.glowAlpha], [1, 1]] as const) {
+            if (strength < 0.001) continue
+            ctx.globalAlpha = Math.min(1, ring.alpha * a * strength)
+            ctx.lineWidth = ring.width * wide
+            ctx.beginPath()
+            ctx.arc(x[i], y[i], radius, 0, Math.PI * 2)
+            ctx.stroke()
           }
-          starRing(i, radius * CHOSEN.inner.at, CHOSEN.inner.width, colours.lit, CHOSEN.inner.alpha * a)
+          ctx.restore()
         }
         stats.starDraws += 1
       }
@@ -1185,11 +1224,14 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           const d = reach ? Math.hypot(x[i] - reach.x, y[i] - reach.y) : 0
           // The dragged star keeps its name wherever the hand takes it (#136).
           const held = Boolean(drag && drag.star === i)
-          const key = keyStar[i] === 1 || i === frame.focusStar
+          const neighbour = namedNeighbour(i)
+          const key = keyStar[i] === 1 || i === frame.focusStar || neighbour
           // A key star by zoom; any other only as far as `restStarNames` lets it, while hovered,
           // or while linked to a dragged star (its names say what it connects to).
           const asked = Math.max(hoverFades.get(i) ?? 0, drag && drag.related[i] === 1 ? drag.amount : 0)
-          const share = held ? 1 : Math.max((key ? 1 : rest) * (reach ? reachFade(d, reach) : 1), asked)
+          // While a star is chosen, the names of the stars that are not its neighbours step aside.
+          const aside = neighbour ? 1 : 1 - chosenStar * (1 - CHOSEN_VIEW.otherNames)
+          const share = held ? 1 : Math.max((neighbour ? 1 : (key ? 1 : rest) * (reach ? reachFade(d, reach) : 1)) * aside, asked)
           const base = Math.max(frame.starLabelAlpha * share, grabbed(i))
           const known = labelFades.get(`s${i}`)
           if (base < 0.01 && !(known && known.alpha > 0)) continue
@@ -1209,7 +1251,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           const nameH = nameHeight(textLines.length)
           // Every star tries the four sides, then the corners (#755: so a nebula's ordinary stars find room as it opens;
           // a key star's lines often leave it on all four sides), then the same eight further out (#144 B5, #755).
-          const r = radiusOf(i)
+          const r = nameRadius(i)
           const boxes = [...aroundDiscWide(x[i], y[i], r, nameWidth, nameH, 3), ...aroundDiscWide(x[i], y[i], r, nameWidth, nameH, 3 + nameKeep.farGap)]
           // On a phone any star's name may insist, though never over a key star (#755).
           const insistsHere = insist || (narrow && nameKeep.narrowRestInsist)
@@ -1264,12 +1306,13 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           const at = box ?? (entry.slot >= 0 && entry.slot < boxes.length ? boxes[entry.slot] : null)
           if (!at || entry.alpha <= 0.001) continue
           const color =
-            state[i] === STATE_LIT || state[i] === STATE_IN_PROGRESS ? colours.text : state[i] === STATE_READY ? colours.textBody : colours.textCaption
-          const alpha = Math.min(1, base * entry.alpha * kept(i))
+            state[i] === STATE_LIT || state[i] === STATE_IN_PROGRESS ? colours.text : state[i] === STATE_READY ? colours.textBody : colours[NAME_INK.waitingInk]
+          // A name that is written is written clearly: the chosen star's neighbours are not dimmed with the rest.
+          const alpha = Math.min(1, base * entry.alpha * (namedNeighbour(i) ? 1 : kept(i)))
           // A name on the far ring, or nearer another star than its own, is tied to its star
           // by a thin leader (#755), drawn under the name so the name's backing ends it.
           const far = entry.slot >= 8
-          const leader = leaderLine(at, { x: x[i], y: y[i], r: radiusOf(i) }, near({ x0: at.x0 - cell / 2, y0: at.y0 - cell / 2, x1: at.x1 + cell / 2, y1: at.y1 + cell / 2 }, i).all, far, REVEAL.nameLeader.gapPx, REVEAL.nameLeader.minLengthPx, REVEAL.nameLeader.nearRatio)
+          const leader = leaderLine(at, { x: x[i], y: y[i], r: nameRadius(i) }, near({ x0: at.x0 - cell / 2, y0: at.y0 - cell / 2, x1: at.x1 + cell / 2, y1: at.y1 + cell / 2 }, i).all, far, REVEAL.nameLeader.gapPx, REVEAL.nameLeader.minLengthPx, REVEAL.nameLeader.nearRatio)
           if (leader) {
             ctx.globalAlpha = alpha * REVEAL.nameLeader.alpha
             ctx.strokeStyle = color
@@ -1280,7 +1323,10 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             ctx.lineTo(leader.x1, leader.y1)
             ctx.stroke()
           }
-          const textX = (at.x0 + at.x1) / 2
+          // On whole device pixels: a name anchored between two is smeared over both.
+          const snap = (v: number) => (NAME_INK.snap ? Math.round(v * dpr) / dpr : v)
+          const textX = snap((at.x0 + at.x1) / 2)
+          const textY = snap(at.y0 + 1)
           if (entry.backed) {
             // An opaque backing (#755; #144 B5's thin one hardly showed): the name reads over the
             // star or the line under it, and the line breaks off at it.
@@ -1294,10 +1340,10 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             // The backing does the outline's work: the text alone over it (one stroke of text less a name).
             ctx.globalAlpha = alpha
             ctx.fillStyle = color
-            textLines.forEach((line, k) => ctx.fillText(line, textX, at.y0 + 1 + k * nameKeep.lineHeightPx))
+            textLines.forEach((line, k) => ctx.fillText(line, textX, textY + k * nameKeep.lineHeightPx))
           } else {
             ctx.globalAlpha = alpha
-            textLines.forEach((line, k) => outlinedText(line, textX, at.y0 + 1 + k * nameKeep.lineHeightPx, color, colours.sky, 3))
+            textLines.forEach((line, k) => outlinedText(line, textX, textY + k * nameKeep.lineHeightPx, color, colours.sky, 3))
           }
           starNameBoxes.push({ star: i, x0: at.x0, y0: at.y0, x1: at.x1, y1: at.y1, alpha, leader: leader !== null, backed: entry.backed })
           names.stars += 1
