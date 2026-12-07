@@ -4,23 +4,25 @@ import { signInAsStudent } from './support/signIn'
 import { StudentWorld } from './support/student'
 
 /**
- * The newcomer's map tour (#787) comes before the landing's bubble, once per account on this
- * browser: here it is skipped, with its own Skip, and the bubble follows. The tour itself is
- * `tests/component/starmapMapTour787.test.tsx`'s.
+ * Murmi's guide (#787) starts its first stage before the landing's bubble, once per account on this
+ * browser: here it is skipped, with its own Skip, Murmi says once where to come back ("OK"), and the
+ * bubble follows. The guide itself is `tests/component/guideMap787.test.tsx`'s.
  */
-async function skipMapTour(page: Page) {
-  await expect(page.locator('[data-map-tour]')).toBeAttached()
-  await page.getByRole('button', { name: 'Skip' }).click()
-  await expect(page.locator('[data-map-tour]')).toHaveCount(0)
+async function skipGuide(page: Page) {
+  const step = page.locator('[data-guide-bubble]')
+  await expect(step).toBeAttached()
+  await step.getByRole('button', { name: 'Skip' }).click()
+  await page.getByRole('button', { name: 'OK' }).click()
+  await expect(page.locator('[data-guide-bubble], [data-guide-talk]')).toHaveCount(0)
 }
 
 // The first landing (#467; on star clusters #747, #769): a student who has not started anything
 // lands on the whole view of the subject's sky of clusters, Murmi beside the cluster that holds
 // the recommended star, saying to begin there. The student opens that cluster themselves: its
 // learning route scene opens on the recommended star with its card, Murmi there too; "Got it"
-// sends that bubble away and Murmi's tour of the route follows (#787), one bubble at a time,
-// which Escape skips; back to the star map is the whole view, with neither the landing nor the
-// clusters' hint again.
+// sends that bubble away, and nothing follows it on the route: how to read it is the guide's
+// (#787); back to the star map is the whole view, with neither the landing nor the clusters'
+// hint again.
 test('a newcomer lands on the whole view, Murmi beside the cluster to start in, which opens on the recommended star', async ({ page, backend }) => {
   const world = new StudentWorld(backend)
   world.newcomer = true
@@ -29,7 +31,7 @@ test('a newcomer lands on the whole view, Murmi beside the cluster to start in, 
 
   // The whole view, where sign-in put it.
   await expect(page).toHaveURL('/')
-  await skipMapTour(page)
+  await skipGuide(page)
   const landing = page.getByRole('complementary', { name: 'Start in this cluster' })
   await expect(landing).toBeVisible()
   await expect(landing).toContainText('Your first star, Reducing fractions, is here.')
@@ -48,10 +50,7 @@ test('a newcomer lands on the whole view, Murmi beside the cluster to start in, 
   await bubble.getByRole('button', { name: 'Got it' }).click()
   await expect(bubble).toBeHidden()
   await expect(page).toHaveURL('/map/math/cluster/fractions?star=reducing')
-  const tour = page.getByRole('complementary', { name: 'Follow the main route' })
-  await expect(tour).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(tour).toBeHidden()
+  await expect(page.locator('[data-guide-bubble]')).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Back to the star map' }).click()
   await expect(page).toHaveURL('/map/math')
@@ -86,7 +85,7 @@ test('a newcomer with no year group is asked first, and lands where the year gro
   await expect(about).toBeHidden()
   expect(world.profileWrites).toEqual([{ grade: 'grade_6_primary', primarySubjects: ['math'] }])
   await expect(page).toHaveURL('/')
-  await skipMapTour(page)
+  await skipGuide(page)
   await expect(page.getByRole('complementary', { name: 'For your year group, start in this cluster' })).toBeVisible()
 })
 
@@ -106,13 +105,13 @@ test('"Later" (or Escape) lands as before, and is not asked again in this tab', 
   await expect(about).toBeHidden()
   expect(world.profileWrites).toEqual([])
   await expect(page).toHaveURL('/')
-  await skipMapTour(page)
+  await skipGuide(page)
   await expect(page.getByRole('complementary', { name: 'Start in this cluster' })).toBeVisible()
 
-  // The tour was this account's once: after a reload the bubble comes straight away.
+  // The guide started once for this account: after a reload the bubble comes straight away.
   await page.reload()
   await expect(page.getByRole('complementary', { name: 'Start in this cluster' })).toBeVisible()
-  await expect(page.locator('[data-map-tour]')).toHaveCount(0)
+  await expect(page.locator('[data-guide-bubble]')).toHaveCount(0)
   await expect(page.getByRole('complementary', { name: 'Start in this cluster' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'About you' })).toHaveCount(0)
   expect(world.profileWrites).toEqual([])
