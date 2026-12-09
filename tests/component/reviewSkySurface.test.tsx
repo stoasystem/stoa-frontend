@@ -39,7 +39,8 @@ type RGBA = [number, number, number, number]
 
 const css = readFileSync(path.resolve(__dirname, '../../src/styles/brand-tokens.css'), 'utf8')
 const SKY_RULE = '[data-surface="sky"] {'
-const ASK_RULE = '[data-surface="sky"][data-ask-surface] {'
+/** Ask's panel and sheet, and the composer docked on a sky page (card 136). */
+const ASK_RULE = '[data-surface="sky"][data-ask-surface],\n[data-surface="sky"][data-ask-docked] {'
 const REVIEW_RULE = '[data-surface="sky"][data-review-surface] {'
 /** The sky's own tokens, which the review block leaves alone. */
 const skyBlock = css.slice(css.indexOf(SKY_RULE), css.indexOf(ASK_RULE))

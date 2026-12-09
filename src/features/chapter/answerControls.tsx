@@ -452,3 +452,18 @@ export function AnswerInput({
   )
 }
 
+/**
+ * Scrolls the stage just enough that the verdict card is whole in it; one
+ * taller than the stage starts at its top. Instant under reduced motion.
+ */
+export function revealVerdict(scroller: HTMLElement | null, card: HTMLElement | null, reducedMotion: boolean) {
+  if (!scroller || !card) return
+  const box = scroller.getBoundingClientRect()
+  const target = card.getBoundingClientRect()
+  const gap = parseFloat(getComputedStyle(scroller).scrollPaddingBottom) || 0
+  const below = target.bottom + gap - box.bottom
+  if (below <= 0) return
+  const delta = Math.min(below, target.top - box.top)
+  if (delta <= 0) return
+  scroller.scrollTo?.({ top: scroller.scrollTop + delta, behavior: reducedMotion ? 'auto' : 'smooth' })
+}

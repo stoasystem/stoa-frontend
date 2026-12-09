@@ -545,8 +545,12 @@
  * It lives here, not in the component, so the contrast gate rates what Ask
  * shows: scripts/contrast-pairs.json reads it as its own theme, "ask".
  * No name on the left is used on the right, so nothing resolves in a circle.
+ *
+ * Card 136: the composer docked on a sky page is Ask's too, so it carries
+ * `data-ask-docked` with `data-surface="sky"` and takes the same remap.
  */
-[data-surface="sky"][data-ask-surface] {
+[data-surface="sky"][data-ask-surface],
+[data-surface="sky"][data-ask-docked] {
   --ground: var(--sky);
   /* Flat since card 136: a card or bubble is a raised solid, not glass. */
   --surface: var(--sky-2);
@@ -566,6 +570,8 @@
   --accent-tint: var(--on-sky-selected);
   --on-accent: var(--on-accent-on-sky);
   --pill-neutral: var(--on-sky-text-caption);
+  /* Card 136: Ask's focus ring is its own cool blue, not the sky's gold. */
+  --focus-ring: var(--accent-on-sky);
   /* Card 136: what floats in Ask casts a hard offset, no blur. Cool blue,
      --accent-on-sky, stays Ask's own colour. */
   --shadow-float: var(--press-depth) var(--press-depth) 0 color-mix(in srgb, var(--planet-cast) 35%, transparent);

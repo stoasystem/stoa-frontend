@@ -16,7 +16,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -158,6 +158,17 @@ describe('Ask from the planet', () => {
 
     expect(surface()).toBeNull()
     expect(dockedField()).toHaveAccessibleName('Your question')
+  })
+
+  it('docks on Ask’s own dark surface, not as a white field on the sky (card 136)', () => {
+    for (const width of [1280, 390]) {
+      show({ width })
+      const docked = document.querySelector<HTMLElement>('[data-ask-docked]')!
+      // brand-tokens.css remaps the light names for this pair, as it does for the panel.
+      expect(docked).toHaveAttribute('data-surface', 'sky')
+      expect(docked).not.toHaveAttribute('data-ask-surface')
+      cleanup()
+    }
   })
 
   it('rises from the docked composer on a desktop, centred and as wide as it, over a dimmed planet (#660)', async () => {

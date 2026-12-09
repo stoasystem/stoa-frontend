@@ -20,7 +20,7 @@
  * skip, and Ask and 「问这段」 are off.
  */
 import { ChevronLeft, Heart, Lightbulb, Sparkles } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type MutableRefObject, type ReactNode, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Murmi } from '@/components/brand/Murmi'
@@ -29,7 +29,7 @@ import { BUTTON_SIZES, ICON } from '@/components/base/sizes'
 import { MathRenderer } from '@/components/ui/MathRenderer'
 import { pathForTarget } from '@/features/starmap/view/layers'
 import type { AskPractice } from '@/features/ask/practiceContext'
-import { AnswerInput, BankText, bodyOnSky, drawnOnGrid, FeedbackCard, figureChoices, flatCard, HARD_CAST, withoutBreaksAroundDisplayMath } from '@/features/chapter/answerControls'
+import { AnswerInput, BankText, revealVerdict, bodyOnSky, drawnOnGrid, FeedbackCard, figureChoices, flatCard, HARD_CAST, withoutBreaksAroundDisplayMath } from '@/features/chapter/answerControls'
 import { ExerciseFigure } from '@/features/chapter/ExerciseFigure'
 import { StageWithAsk, STAGE_SIDE_QUERY } from '@/features/chapter/StageAsk'
 import { quizTroubleIsRestartable, quizTroubleKey } from '@/features/chapter/quiz'
@@ -478,9 +478,15 @@ function Exercise({
   // so the keyboard was left on the page (#342). With the verdict it goes to
   // the one lit button, which now says what comes next.
   const verdict = run.feedback ? `${challenge.challengeId}:${run.feedback.correct}` : null
+  const scroll = useRef<HTMLDivElement>(null)
+  const verdictCard = useRef<HTMLDivElement>(null)
+  const reducedMotion = usePrefersReducedMotion()
   useEffect(() => {
-    if (verdict) document.querySelector<HTMLElement>('[data-stage-primary]')?.focus()
-  }, [verdict])
+    if (!verdict) return
+    document.querySelector<HTMLElement>('[data-stage-primary]')?.focus({ preventScroll: true })
+    // The verdict is brought up over the docked action bar, never past the question's top.
+    revealVerdict(scroll.current, verdictCard.current, reducedMotion)
+  }, [verdict, reducedMotion])
 
   const long = challenge.prompt.length > 48
   // Keep the checked answer with its result; another attempt starts with Try again.
@@ -495,7 +501,7 @@ function Exercise({
 
   return (
     <>
-      <div data-stage-scroll className="relative min-h-0 flex-1 overflow-y-auto">
+      <div ref={scroll} data-stage-scroll className="relative min-h-0 flex-1 overflow-y-auto">
         {/* The question has the whole stage: "You are here" is in the strip (chapter.css, #735). */}
         <div data-stage-center={side ? 'side' : 'phone'} className="relative flex min-h-full items-center justify-center">
           <div
@@ -545,17 +551,16 @@ function Exercise({
 
             <Hint run={run} />
 
-            <Feedback run={run} />
-
-            {side && <ActionRow run={run} side />}
+            <Feedback run={run} anchor={verdictCard} />
           </div>
         </div>
       </div>
-      {!side && (
-        <div className="shrink-0 px-4 pt-2.5">
-          <ActionRow run={run} side={false} />
+      {/* Docked under the question at every width, above Ask's composer (card 136 review P0-3). */}
+      <div data-stage-action-bar={side ? 'side' : 'phone'} className="flex shrink-0 justify-center">
+        <div className="w-full max-w-[680px]">
+          <ActionRow run={run} side={side} />
         </div>
-      )}
+      </div>
     </>
   )
 }
@@ -596,11 +601,11 @@ function Hint({ run }: { run: LessonRun }) {
   )
 }
 
-function Feedback({ run }: { run: LessonRun }) {
+function Feedback({ run, anchor }: { run: LessonRun; anchor?: Ref<HTMLDivElement> }) {
   const { t } = useTranslation('chapter')
   const feedback = run.feedback
   return (
-    <div role="status" aria-live="polite" data-stage-feedback={feedback ? (feedback.correct ? 'correct' : 'wrong') : undefined}>
+    <div ref={anchor} role="status" aria-live="polite" data-stage-feedback={feedback ? (feedback.correct ? 'correct' : 'wrong') : undefined}>
       {feedback && (
         <FeedbackCard correct={feedback.correct} feedback={feedback.feedback} explanation={feedback.explanation}>
           {run.quiz && !feedback.correct && (
