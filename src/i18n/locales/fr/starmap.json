@@ -256,7 +256,8 @@
     "nextNote": "Ensuite : {{title}}",
     "keyReady": "Prête",
     "keyWaiting": "Pas encore",
-    "legendWalked": "Déjà parcouru"
+    "legendWalked": "Déjà parcouru",
+    "keyRecommended": "Recommandée ensuite"
   },
   "solarSystem": {
     "title": "Mon ciel",

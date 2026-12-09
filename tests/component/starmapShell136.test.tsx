@@ -10,6 +10,7 @@ import { StarMapView, type StarMapViewProps } from '@/features/starmap/component
 import { subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { ReviewReminderCorner } from '@/features/starmap/reviewReminder/ReviewReminderMurmi'
+import { WAITING_RING_ALPHA } from '@/features/starmap/render/glyph'
 import type { LayerTarget } from '@/features/starmap/view/layers'
 import i18n from '@/i18n'
 import en from '@/i18n/locales/en/starmap.json'
@@ -116,7 +117,7 @@ describe('the planets on a phone, more than fit (card 136)', () => {
 })
 
 describe('the key to the stars (card 136)', () => {
-  it('stands bottom left on a wide stage: lit, in progress, ready, not yet, each in the map\'s own glyph', () => {
+  it('stands bottom left on a wide stage: lit, in progress, ready, not yet, recommended, each in the map\'s own glyph', () => {
     const view = showAt(1280, 800, { layer: 'map' })
     const key = view.container.querySelector<HTMLElement>('[data-starmap-key]')!
     expect(key).not.toBeNull()
@@ -124,8 +125,22 @@ describe('the key to the stars (card 136)', () => {
     expect(key.parentElement!.className).toMatch(/(^|\s)bottom-\[/)
     expect(key.parentElement!.className).toContain('pointer-events-none')
     const rows = [...key.querySelectorAll('li')]
-    expect(rows.map((row) => row.querySelector('svg')!.getAttribute('data-glyph-state'))).toEqual(['lit', 'in_progress', 'ready', 'waiting'])
-    expect(rows.map((row) => row.textContent)).toEqual([en.state.lit, en.state.in_progress, en.shell136.keyReady, en.shell136.keyWaiting])
+    expect(rows.map((row) => row.querySelector('svg')!.getAttribute('data-glyph-state'))).toEqual(['lit', 'in_progress', 'ready', 'waiting', 'ready'])
+    expect(rows.map((row) => row.textContent)).toEqual([
+      en.state.lit,
+      en.state.in_progress,
+      en.shell136.keyReady,
+      en.shell136.keyWaiting,
+      en.shell136.keyRecommended,
+    ])
+    // N2：「还没」与画布同画法：实线圈、整体降透明度、颜色走 token，没有虚线。
+    const waiting = rows[3].querySelector('circle')!
+    expect(waiting.getAttribute('stroke-dasharray')).toBeNull()
+    expect(waiting.getAttribute('stroke')).toBe('var(--starmap-star-ring)')
+    expect(waiting.getAttribute('fill')).toBe('var(--starmap-star-fill)')
+    expect(Number(waiting.getAttribute('opacity'))).toBeCloseTo(WAITING_RING_ALPHA / 0.85, 5)
+    // 推荐星：画布上那圈虚线环。
+    expect(rows[4].querySelector('circle[stroke-dasharray]')).not.toBeNull()
     // Not the full key #643 took off the map: that stays behind the help star.
     expect(view.container.querySelector('[data-legend-pointer]')).toBeNull()
   })

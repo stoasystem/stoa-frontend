@@ -6,15 +6,17 @@
  *   lit          a pale gold disc on a gold ring
  *   in progress  a gold disc in a track, the lessons done as a gold arc
  *   ready        a hollow ring on the sky
- *   waiting      a dashed ring
+ *   waiting      the ready ring smaller and fainter, solid, as the canvas draws it
  */
-import { GLYPH_LARGE, GLYPH_SMALL } from '@/features/starmap/render/glyph'
+import { FLAT_GLYPH, GLYPH_LARGE, GLYPH_SMALL, WAITING_RING_ALPHA } from '@/features/starmap/render/glyph'
 import type { StarLook } from '@/features/starmap/model/starMap'
 
 const LIT = 'var(--lit)'
 const SOFT = 'var(--lit-soft)'
 const WHITE = 'var(--on-sky-text)'
 const SKY = 'var(--sky)'
+const STAR_RING = 'var(--starmap-star-ring)'
+const STAR_FILL = 'var(--starmap-star-fill)'
 
 export function StarGlyph({
   state,
@@ -68,8 +70,9 @@ export function StarGlyph({
     const g = cut.ready
     body = <circle className="starmap-star" r={g.orb * 0.8} fill={SKY} stroke={WHITE} strokeOpacity={0.85} strokeWidth={line * 0.8} />
   } else {
-    const g = cut.waiting
-    body = <circle r={g.ring} fill="none" stroke={WHITE} strokeOpacity={0.6} strokeWidth={line * 0.7} strokeDasharray={`${line * 0.8} ${line * 1.4}`} />
+    // 卡 136：与画布 drawStateGlyph 同一画法：实线圈，整体降透明度。
+    const g = FLAT_GLYPH.waiting
+    body = <circle r={g.ring * cut.box} fill={STAR_FILL} stroke={STAR_RING} strokeWidth={g.width * cut.box} opacity={WAITING_RING_ALPHA / 0.85} />
   }
 
   const r = cut.recommended

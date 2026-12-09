@@ -11,6 +11,7 @@ import { createCanvas2DRenderer, REGION_NAME } from '@/features/starmap/render/c
 import { figureBox } from '@/features/starmap/render/constellations'
 import { FLAT_INK } from '@/features/starmap/render/flatInk'
 import { boxesOverlap, type Box } from '@/features/starmap/render/labels'
+import { placeEdgeBox } from '@/features/starmap/render/links'
 import { STATE_IN_PROGRESS, type SceneData, type SceneFrame, type StarMapRenderer } from '@/features/starmap/render/types'
 import { landscapeConstellationSky } from '@/features/starmap/constellation/layoutConstellationSky'
 import { projectStarMap } from '@/features/starmap/readModelSource'
@@ -155,5 +156,83 @@ describe('手机进入天区', () => {
     expect(scene.state[i]).toBe(STATE_IN_PROGRESS)
     expect(frame.x[i]).toBeGreaterThanOrEqual(FIGURED_NEBULA.sidePx - 0.5)
     expect(frame.x[i]).toBeLessThanOrEqual(390 - FIGURED_NEBULA.sidePx + 0.5)
+  })
+})
+
+/*
+ * 卡 136 修复第二轮（Fable 复审 N3、N9、N8）：
+ *   - 手机进入放不下的天区：最大的星座连同学习中的星完整取景并居中，宁可字形小；
+ *   - 进入天区后屏内每个星座都有「主题 · 星座 · x / y」，锚在它自己下方；
+ *   - 去向名让开选中星的锁定环与星名。
+ */
+describe('手机进入放不下的天区', () => {
+  it('最大的星座连同学习中的星完整在左右安全边以内并居中', () => {
+    const { scene, frame } = view(390, 844, demoKnowledgeMap(1000), { layer: 'nebula', nebulaId: 'geometry' })
+    const n = scene.nebulae.findIndex((nebula) => nebula.topicId === 'geometry')
+    const own = scene.figures!.filter((figure) => figure.nebula === n)
+    expect(own.length).toBeGreaterThan(1)
+    const stars = (figure: (typeof own)[number]) => [...figure.star].filter((k) => k >= 0).length
+    const biggest = own.reduce((best, figure) => (stars(figure) > stars(best) ? figure : best))
+    const box = figureBox(biggest, frame)
+    const keys = [...scene.state].flatMap((state, i) => (state === STATE_IN_PROGRESS && scene.nebula[i] === n ? [i] : []))
+    const x0 = Math.min(box.x0, ...keys.map((i) => frame.x[i]))
+    const x1 = Math.max(box.x1, ...keys.map((i) => frame.x[i]))
+    expect(x0).toBeGreaterThanOrEqual(FIGURED_NEBULA.sidePx - 0.5)
+    expect(x1).toBeLessThanOrEqual(390 - FIGURED_NEBULA.sidePx + 0.5)
+    expect(Math.abs((x0 + x1) / 2 - 195)).toBeLessThan(1)
+    expect(box.y0).toBeGreaterThanOrEqual(112)
+    expect(box.y1).toBeLessThanOrEqual(844 - 68)
+  })
+})
+
+describe.each([
+  ['wide', 1440, 900],
+  ['phone', 390, 844],
+] as const)('星座名：%s', (_size, width, height) => {
+  const bottom = width < 768 ? 68 : 110
+  it.each(['nebula', 'star'] as const)('进入天区（%s）后屏内每个星座都有名字，锚在它自己下方', (layer) => {
+    const data = demoKnowledgeMap(1000)
+    const placed = projectStarMap(data, { subjectId: 'math', language: 'de' })
+    const first = placed.stars.find((star) => star.nebulaId === 'geometry')!
+    const target = layer === 'nebula' ? ({ layer, nebulaId: 'geometry' } as const) : ({ layer, nebulaId: 'geometry', unitId: first.unitId } as const)
+    const { stats, scene, frame } = view(width, height, data, target)
+    const named = new Map((stats.figureNameBoxes ?? []).map((box) => [box.figure, box]))
+    const n = scene.nebulae.findIndex((nebula) => nebula.topicId === 'geometry')
+    const inView = scene.figures!.flatMap((figure, f) => {
+      const box = figureBox(figure, frame)
+      return figure.nebula === n && box.x1 > 0 && box.x0 < width && box.y1 > 0 && box.y0 < height - bottom ? [f] : []
+    })
+    expect(inView.length).toBeGreaterThan(0)
+    for (const f of inView) {
+      const label = named.get(f)
+      expect(label, scene.figures![f].name ?? '').toBeDefined()
+      const box = figureBox(scene.figures![f], frame)
+      // 水平压在星座屏内的部分之下（只露出一角的星座，名字夹在屏边），竖直不在星座上沿之上。
+      const left = Math.max(0, box.x0)
+      const right = Math.min(width, box.x1)
+      const mid = (label!.x0 + label!.x1) / 2
+      if (right - left >= label!.x1 - label!.x0) {
+        expect(mid).toBeGreaterThanOrEqual(left - 0.5)
+        expect(mid).toBeLessThanOrEqual(right + 0.5)
+      } else {
+        expect(label!.x1).toBeGreaterThan(left)
+        expect(label!.x0).toBeLessThan(right)
+      }
+      expect(label!.y0).toBeGreaterThan(box.y0)
+      expect(label!.y1).toBeLessThanOrEqual(height)
+    }
+  })
+})
+
+describe('去向名', () => {
+  it('不压在留出的地方上：选中星的环与星名', () => {
+    const area = { x0: 0, y0: 0, x1: 390, y1: 844 }
+    const kept = { x0: 160, y0: 380, x1: 230, y1: 450 }
+    const spots = [
+      { x0: 100, y0: 390, x1: 300, y1: 414 },
+      { x0: 100, y0: 340, x1: 300, y1: 364 },
+    ]
+    expect(placeEdgeBox(spots, { segments: [], boxes: [] }, area)).toEqual(spots[0])
+    expect(placeEdgeBox(spots, { segments: [], boxes: [], keep: [kept] }, area)).toEqual(spots[1])
   })
 })
