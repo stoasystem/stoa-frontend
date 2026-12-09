@@ -247,5 +247,17 @@
     "quizNote": "Pass it and this star lights up",
     "reviewNote": "Due for review now",
     "nextNote": "Next: {{title}}"
+  },
+  "solarSystem": {
+    "title": "My sky",
+    "planetLink": "{{subject}}, {{lit}} of {{total}} lit",
+    "lastHere": "Last time here",
+    "continueKicker": "Continue learning",
+    "planet": {
+      "earth": "Earth",
+      "mars": "Mars",
+      "jupiter": "Jupiter",
+      "saturn": "Saturn"
+    }
   }
 }

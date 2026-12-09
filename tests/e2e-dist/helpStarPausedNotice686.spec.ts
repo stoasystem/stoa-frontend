@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './support/fixtures'
 import { guideAlreadySeen } from './support/guide'
-import { signInAsStudent } from './support/signIn'
+import { signInOnTheMap } from './support/signIn'
 import { StudentWorld } from './support/student'
 
 /*
@@ -39,7 +39,7 @@ async function signInExpired(page: Page, backend: ConstructorParameters<typeof S
   await page.setViewportSize(viewport)
   // The star clusters' hint (#747) seen: it would stand in front of the review Murmi the first time.
   await guideAlreadySeen(page)
-  await signInAsStudent(page)
+  await signInOnTheMap(page)
 }
 
 for (const viewport of PHONES) {

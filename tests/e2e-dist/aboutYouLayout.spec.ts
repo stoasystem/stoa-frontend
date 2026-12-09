@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import type { MockBackend } from './support/backend'
 import { expect, test } from './support/fixtures'
-import { signInAsStudent } from './support/signIn'
+import { signInAsStudent, signInOnTheMap } from './support/signIn'
 import { StudentWorld } from './support/student'
 
 /*
@@ -294,7 +294,7 @@ async function expectCentred(page: Page, cardSelector: string, width: number) {
 test('a tap 6 px outside the phone\'s drawn "?" still opens what the map\'s glyphs mean, at 375 x 812', async ({ page, backend }) => {
   new StudentWorld(backend).install()
   await page.setViewportSize({ width: 375, height: 812 })
-  await signInAsStudent(page)
+  await signInOnTheMap(page)
   const help = page.locator('[data-starmap-help-button]')
   await expect(help).toBeVisible()
   const box = (await help.boundingBox())!

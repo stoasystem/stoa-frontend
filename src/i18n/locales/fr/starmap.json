@@ -254,5 +254,17 @@
     "quizNote": "Réussis-le et cette étoile s’allume",
     "reviewNote": "À réviser maintenant",
     "nextNote": "Ensuite : {{title}}"
+  },
+  "solarSystem": {
+    "title": "Mon ciel",
+    "planetLink": "{{subject}}, {{lit}} sur {{total}} allumées",
+    "lastHere": "Dernière visite",
+    "continueKicker": "Reprendre",
+    "planet": {
+      "earth": "Terre",
+      "mars": "Mars",
+      "jupiter": "Jupiter",
+      "saturn": "Saturne"
+    }
   }
 }

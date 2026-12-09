@@ -247,5 +247,17 @@
     "quizNote": "Bestehst du ihn, leuchtet dieser Stern",
     "reviewNote": "Jetzt zum Wiederholen fällig",
     "nextNote": "Als Nächstes: {{title}}"
+  },
+  "solarSystem": {
+    "title": "Mein Sternenhimmel",
+    "planetLink": "{{subject}}, {{lit}} von {{total}} leuchten",
+    "lastHere": "Zuletzt hier",
+    "continueKicker": "Weiterlernen",
+    "planet": {
+      "earth": "Erde",
+      "mars": "Mars",
+      "jupiter": "Jupiter",
+      "saturn": "Saturn"
+    }
   }
 }

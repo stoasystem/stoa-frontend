@@ -1,6 +1,6 @@
 import { expect, test } from './support/fixtures'
 import { guideAlreadySeen } from './support/guide'
-import { signInAsStudent } from './support/signIn'
+import { signInOnTheMap } from './support/signIn'
 import { StudentWorld } from './support/student'
 
 // The review reminder (#593): with cards due, Murmi whistles in the map's corner beside the count;
@@ -11,7 +11,7 @@ test('with reviews due, the corner Murmi says how many and leads to the star’s
   world.install()
   // The star clusters' hint (#747), which goes first, already seen.
   await guideAlreadySeen(page)
-  await signInAsStudent(page)
+  await signInOnTheMap(page)
 
   const reminder = page.getByRole('button', { name: '3 cards due for review' })
   await expect(reminder).toBeVisible()
@@ -27,7 +27,7 @@ test('the star clusters hint comes first, and the review Murmi once it is waved 
   const world = new StudentWorld(backend)
   world.reviewSummary = { dueCount: 3, scheduledCount: 5, nextDueAt: '2026-09-29T08:00:00Z' }
   world.install()
-  await signInAsStudent(page)
+  await signInOnTheMap(page)
 
   const hint = page.getByRole('complementary', { name: 'The star map has a new look' })
   await expect(hint).toBeVisible()
@@ -47,7 +47,7 @@ test('with nothing scheduled, there is no review reminder', async ({ page, backe
   const world = new StudentWorld(backend)
   world.install()
   const summary = page.waitForResponse((response) => response.url().endsWith('/practice/review/summary'))
-  await signInAsStudent(page)
+  await signInOnTheMap(page)
 
   await summary
   await expect(page.locator('[data-starmap-stage]')).toBeVisible()

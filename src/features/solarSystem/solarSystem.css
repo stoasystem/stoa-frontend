@@ -1,0 +1,180 @@
+/* The solar system home (card 136): flat style A, every value derived from brand-tokens.css. */
+[data-solar-home] {
+  --solar-gold: var(--lit);
+  --solar-gold-edge: var(--lit-deep);
+  --solar-gold-ink: var(--on-sky-button-text);
+  --solar-panel: var(--sky-2);
+  --solar-line: var(--sky-glass-border);
+  --solar-orbit-back: color-mix(in srgb, var(--on-sky-text) 14%, transparent);
+  --solar-orbit-front: color-mix(in srgb, var(--lit) 34%, transparent);
+  --solar-ring-track: color-mix(in srgb, var(--on-sky-text) 18%, transparent);
+  --solar-cast: color-mix(in srgb, var(--planet-cast) 35%, transparent);
+  --solar-shadow-hard: var(--space-4) var(--space-4) 0 var(--solar-cast);
+  --solar-drift: 800ms;
+
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--on-sky-text);
+}
+
+.solar-orbit-back {
+  fill: none;
+  stroke: var(--solar-orbit-back);
+  stroke-width: 1;
+}
+
+.solar-orbit-front {
+  fill: none;
+  stroke: var(--solar-orbit-front);
+  stroke-width: 1.3;
+}
+
+.solar-title {
+  margin: 0;
+  font: var(--t-title2);
+  color: var(--on-sky-text);
+  white-space: nowrap;
+}
+
+.solar-caption {
+  margin: 0;
+  font: var(--t-subhead);
+  font-weight: 600;
+  color: var(--on-sky-text-caption);
+  white-space: nowrap;
+}
+
+.solar-body {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transition: transform var(--solar-drift) linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .solar-body {
+    transition: none;
+  }
+}
+
+.solar-planet {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--control-h);
+  color: var(--on-sky-text);
+  text-decoration: none;
+  border-radius: var(--r-card);
+}
+
+.solar-planet:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.solar-planet:hover .solar-name {
+  color: var(--solar-gold);
+}
+
+.solar-planet-glyph {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+}
+
+.solar-planet-glyph > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.solar-ring-track {
+  fill: none;
+  stroke: var(--solar-ring-track);
+  stroke-width: 3;
+}
+
+.solar-ring-lit {
+  fill: none;
+  stroke: var(--solar-gold);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.solar-name {
+  margin: 0;
+  font: var(--t-title2);
+  color: var(--on-sky-text);
+}
+
+.solar-last {
+  font: var(--t-section);
+  color: var(--solar-gold);
+}
+
+.solar-card {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  box-sizing: border-box;
+  padding: var(--space-12) var(--space-16);
+  border: 1px solid var(--solar-line);
+  border-radius: var(--r-card);
+  background: var(--solar-panel);
+  box-shadow: var(--solar-shadow-hard);
+  color: var(--on-sky-text);
+}
+
+.solar-card-kicker {
+  font: var(--t-section);
+  letter-spacing: 0.08em;
+  color: var(--solar-gold);
+}
+
+.solar-card-title {
+  margin: 0;
+  font: var(--t-headline);
+}
+
+.solar-clip {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.solar-primary {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-h-roomy);
+  padding: 0 var(--space-20);
+  border-radius: var(--r-pill);
+  background: var(--solar-gold);
+  color: var(--solar-gold-ink);
+  font: var(--t-headline);
+  text-decoration: none;
+  box-shadow: 0 var(--press-depth) 0 var(--solar-gold-edge);
+  transition: transform var(--press-time) var(--ease-out), box-shadow var(--press-time) var(--ease-out);
+}
+
+.solar-primary:active {
+  transform: translateY(var(--press-sink));
+  box-shadow: none;
+}
+
+.solar-primary:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .solar-primary {
+    transition: none;
+  }
+}

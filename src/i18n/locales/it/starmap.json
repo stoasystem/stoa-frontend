@@ -254,5 +254,17 @@
     "quizNote": "Superalo e questa stella si accende",
     "reviewNote": "Da ripassare ora",
     "nextNote": "Poi: {{title}}"
+  },
+  "solarSystem": {
+    "title": "Il mio cielo",
+    "planetLink": "{{subject}}, {{lit}} su {{total}} accese",
+    "lastHere": "L’ultima volta qui",
+    "continueKicker": "Continua a imparare",
+    "planet": {
+      "earth": "Terra",
+      "mars": "Marte",
+      "jupiter": "Giove",
+      "saturn": "Saturno"
+    }
   }
 }
