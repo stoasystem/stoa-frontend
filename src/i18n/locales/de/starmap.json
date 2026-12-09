@@ -257,7 +257,10 @@
       "earth": "Erde",
       "mars": "Mars",
       "jupiter": "Jupiter",
-      "saturn": "Saturn"
-    }
+      "saturn": "Saturn",
+      "moon": "Mond"
+    },
+    "reviewDue_one": "{{count}} Karte fällig",
+    "reviewDue_other": "{{count}} Karten fällig"
   }
 }

@@ -14,7 +14,7 @@ import { asNewcomer } from '@/dev/demo/sky/newcomer'
 import { demoStarMapOverride } from '@/dev/preview/lighting'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { StarMapSourceContext, type StarMapSource } from '@/features/starmap/starMapSource'
-import { continueTarget, homeKind, planetsOf } from '@/features/solarSystem/solarHome'
+import { MOON_ORBIT, continueTarget, homeKind, planetsOf, reviewDueBySubject, reviewTarget } from '@/features/solarSystem/solarHome'
 import { SolarSystemHome } from '@/features/solarSystem/SolarSystemHome'
 import i18n from '@/i18n'
 import { MapHomePage } from '@/pages/map/MapPages'
@@ -50,13 +50,23 @@ afterEach(() => {
 })
 
 describe('the planets', () => {
-  it('are the subjects offered, inner to outer: Earth, Mars, Jupiter, Saturn', () => {
-    const planets = planetsOf([galaxy('math'), galaxy('chemistry'), galaxy('english'), galaxy('physics'), galaxy('german')])
+  it('are the subjects offered, inner to outer: Earth, Mars, Jupiter, Saturn, then a moon for each subject without a planet', () => {
+    const planets = planetsOf([galaxy('math'), galaxy('chemistry'), galaxy('english'), galaxy('physics'), galaxy('german'), galaxy('biology')])
     expect(planets.map((planet) => [planet.subjectId, planet.body, planet.orbit])).toEqual([
       ['english', 'earth', 0],
       ['german', 'mars', 1],
       ['physics', 'jupiter', 2],
       ['math', 'saturn', 3],
+      ['chemistry', 'moon', MOON_ORBIT],
+      ['biology', 'moon', MOON_ORBIT + 1],
+    ])
+  })
+
+  it('draw a fifth subject the student takes, so every subject the switcher lists can be reached from /', () => {
+    const planets = planetsOf([galaxy('math'), galaxy('chemistry'), galaxy('history', false)])
+    expect(planets.map((planet) => [planet.subjectId, planet.body])).toEqual([
+      ['math', 'saturn'],
+      ['chemistry', 'moon'],
     ])
   })
 
@@ -113,6 +123,26 @@ describe('"Continue"', () => {
   })
 })
 
+describe('reviews due', () => {
+  const map = demoMap()
+  const planets = planetsOf(map.subjects)
+
+  it('lead to the drawn star with the most cards due, and count per subject', () => {
+    const target = reviewTarget(map, planets)
+    expect(target).not.toBeNull()
+    const most = Math.max(...map.stars.map((star) => star.reviewDue))
+    expect(target!.star.reviewDue).toBe(most)
+    const due = reviewDueBySubject(map)
+    expect([...due.values()].reduce((sum, count) => sum + count, 0)).toBe(map.stars.reduce((sum, star) => sum + star.reviewDue, 0))
+  })
+
+  it('lead nowhere when none is due', () => {
+    const none = { ...map, stars: map.stars.map((star) => ({ ...star, reviewDue: 0 })) }
+    expect(reviewTarget(none, planets)).toBeNull()
+    expect(reviewDueBySubject(none).size).toBe(0)
+  })
+})
+
 function Where() {
   const location = useLocation()
   return <output data-testid="where">{location.pathname}</output>
@@ -144,7 +174,10 @@ describe('on screen', () => {
     const links = document.querySelectorAll('[data-solar-planet]')
     expect(links).toHaveLength(planets.length)
     const math = planets.find((planet) => planet.subjectId === 'math')!
-    const link = screen.getByRole('link', { name: `${math.name}, ${math.lit} of ${math.total} lit` })
+    // With cards due, the name says how many too.
+    const due = reviewDueBySubject(map).get('math') ?? 0
+    const lit = `${math.name}, ${math.lit} of ${math.total} lit`
+    const link = screen.getByRole('link', { name: due > 0 ? `${lit}. ${due} cards due for review` : lit })
     expect(link.getAttribute('href')).toBe('/map/math')
     expect(link.querySelector('[data-planet="saturn"]')).not.toBeNull()
     fireEvent.click(link)
@@ -166,6 +199,51 @@ describe('on screen', () => {
     const buttons = document.querySelectorAll('.solar-primary')
     expect(buttons).toHaveLength(1)
     expect(buttons[0].getAttribute('href')).toMatch(/^\/(chapter|map)\//)
+  })
+})
+
+describe('on screen, the day\'s other ways in', () => {
+  const withDue = (map: StarMap, unitId: string, count: number): StarMap => ({
+    ...map,
+    stars: map.stars.map((star) => ({ ...star, reviewDue: star.unitId === unitId ? count : 0 })),
+  })
+
+  it('a review link under "Continue", not gold, to the review of the star with cards due', () => {
+    const map = demoMap()
+    const star = map.stars.find((candidate) => candidate.state === 'lit')!
+    withSky(withDue(map, star.unitId, 7), <SolarSystemHome />)
+    const link = document.querySelector('[data-solar-review]')!
+    expect(link.getAttribute('href')).toBe(`/review/${encodeURIComponent(star.unitId)}`)
+    expect(link.textContent).toContain('7 cards due')
+    expect(link.classList.contains('solar-primary')).toBe(false)
+    expect(document.querySelectorAll('.solar-primary')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-solar-due="7"]')).toHaveLength(1)
+  })
+
+  it('no review link and no dot when nothing is due', () => {
+    const map = demoMap()
+    withSky({ ...map, stars: map.stars.map((star) => ({ ...star, reviewDue: 0 })) }, <SolarSystemHome />)
+    expect(document.querySelector('[data-solar-review]')).toBeNull()
+    expect(document.querySelector('[data-solar-due]')).toBeNull()
+  })
+
+  it('the streak beside the sky\'s count, and none at zero', () => {
+    const map = demoMap()
+    const { unmount } = withSky({ ...map, summary: { ...map.summary, streakDays: 4 } }, <SolarSystemHome />)
+    expect(document.querySelector('[data-solar-streak]')?.textContent).toContain('4-day streak')
+    unmount()
+    withSky({ ...map, summary: { ...map.summary, streakDays: 0 } }, <SolarSystemHome />)
+    expect(document.querySelector('[data-solar-streak]')).toBeNull()
+  })
+
+  it('a subject without a planet as a moon that opens its sky', () => {
+    const map = demoMap()
+    const fifth = { ...map, subjects: [...map.subjects, { subjectId: 'chemistry', name: 'Chemistry', lit: 0, total: 3, enrolled: true }] }
+    withSky(fifth, <SolarSystemHome />)
+    const moon = document.querySelector('[data-solar-planet="chemistry"]')!
+    expect(moon.getAttribute('data-planet-body')).toBe('moon')
+    expect(moon.getAttribute('href')).toBe('/map/chemistry')
+    expect(moon.textContent).toContain('Moon')
   })
 })
 

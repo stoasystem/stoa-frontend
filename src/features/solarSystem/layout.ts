@@ -19,11 +19,15 @@ export const SOLAR = {
   angle: [115, -38, 192, 40],
   /** Each slot's planet glyph on the board (the glyph's box; its body is 80/144 of it). */
   glyph: [126, 84, 176, 168],
+  /** Subjects without a planet: moons on one orbit outside the planets, at these places in turn. */
+  moon: { rx: 740, angle: [75, -122, 100], glyph: 72 },
   sun: 210,
   /** The sun's centre, as a share of the height above the room kept at the bottom. */
   centreY: 0.52,
   /** Room kept at the bottom: the dock alone (the card beside it), or the dock with the card above it. */
   reserve: { beside: 100, above: 196 },
+  /** The continue card's height the room above was set for, beside the dock and above it; a taller card takes the difference too, up to `growMax`. */
+  card: { beside: 153, above: 93, growMax: 160 },
   /** Smallest and largest scale of the board. */
   minScale: 0.5,
   maxScale: 1.15,
@@ -39,6 +43,7 @@ export const PHONE = {
   sun: 96,
   sunTop: 72,
   glyph: [80, 64, 100, 108],
+  moon: 56,
   /** Planet centres, as shares of the width, left and right. */
   side: [0.25, 0.75],
   /** Room kept under the planets: the dock and the continue card. */
@@ -47,7 +52,19 @@ export const PHONE = {
   /** The step between planets at which they are drawn full size, and the least share they shrink to. */
   roomy: 96,
   minFit: 0.6,
+  /** Below this step the names are set smaller and "last here" goes beside the name, so the words still fit between planets. */
+  dense: 64,
 } as const
+
+/** An orbit slot's radius, place and glyph on the board; slots past the planets' are the moons'. */
+export function slot(orbit: number): { rx: number; angle: number; glyph: number; phoneGlyph: number } {
+  if (orbit < SOLAR.orbitRx.length) return { rx: SOLAR.orbitRx[orbit], angle: SOLAR.angle[orbit], glyph: SOLAR.glyph[orbit], phoneGlyph: PHONE.glyph[orbit] }
+  const index = orbit - SOLAR.orbitRx.length
+  const angles = SOLAR.moon.angle
+  // More moons than places: the next round sits a little further on.
+  const angle = angles[index % angles.length] + 24 * Math.floor(index / angles.length)
+  return { rx: SOLAR.moon.rx, angle, glyph: SOLAR.moon.glyph, phoneGlyph: PHONE.moon }
+}
 
 export type Placed = { x: number; y: number; size: number; front: boolean }
 
@@ -58,7 +75,7 @@ export function boardScale(width: number, height: number): number {
 
 /** A point of an orbit slot at `angle` degrees, relative to the sun, scale applied. */
 export function onOrbit(orbit: number, angle: number, scale: number): { x: number; y: number } {
-  const rx = SOLAR.orbitRx[orbit] * scale
+  const rx = slot(orbit).rx * scale
   const ry = rx * SOLAR.flat
   const a = (angle * Math.PI) / 180
   const t = (SOLAR.tilt * Math.PI) / 180
@@ -78,8 +95,9 @@ export function placeWide(orbits: readonly number[], width: number, height: numb
   const cx = width / 2
   const cy = room * SOLAR.centreY
   const planets: Placed[] = orbits.map((orbit) => {
-    const point = onOrbit(orbit, SOLAR.angle[orbit] + drift(orbit, elapsed), scale)
-    return { x: cx + point.x, y: cy + point.y, size: SOLAR.glyph[orbit] * scale, front: point.y > 0 }
+    const { angle, glyph } = slot(orbit)
+    const point = onOrbit(orbit, angle + drift(orbit, elapsed), scale)
+    return { x: cx + point.x, y: cy + point.y, size: glyph * scale, front: point.y > 0 }
   })
   return { scale, sun: { x: cx, y: cy, size: SOLAR.sun * scale }, planets }
 }
@@ -94,8 +112,8 @@ export function placePhone(orbits: readonly number[], width: number, height: num
   const planets: Placed[] = orbits.map((orbit, index) => ({
     x: width * PHONE.side[index % 2],
     y: top + step * (index + 0.5),
-    size: PHONE.glyph[orbit] * fit,
+    size: slot(orbit).phoneGlyph * fit,
     front: true,
   }))
-  return { sun, planets }
+  return { sun, planets, dense: step < PHONE.dense }
 }
