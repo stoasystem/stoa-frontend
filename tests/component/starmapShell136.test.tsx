@@ -84,6 +84,58 @@ describe('the subjects as planets (card 136)', () => {
   })
 })
 
+describe('the planets on a phone, more than fit (card 136)', () => {
+  it('says with a chevron which way more planets lie, and takes it away at the end', () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.hasAttribute('data-planet-switcher') ? 400 : 0
+    })
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.hasAttribute('data-planet-switcher') ? 200 : 0
+    })
+    const view = showAt(390, 844, { layer: 'map' })
+    const frame = view.container.querySelector<HTMLElement>('[data-planet-switcher-frame]')!
+    const nav = frame.querySelector<HTMLElement>('[data-planet-switcher]')!
+    expect(frame.querySelector('[data-planet-more="end"]'), 'more to the right').not.toBeNull()
+    expect(frame.querySelector('[data-planet-more="start"]')).toBeNull()
+    act(() => {
+      nav.scrollLeft = 200
+      nav.dispatchEvent(new Event('scroll'))
+    })
+    expect(frame.querySelector('[data-planet-more="end"]'), 'the last planet in view').toBeNull()
+    expect(frame.querySelector('[data-planet-more="start"]'), 'more back to the left').not.toBeNull()
+  })
+
+  it('has no chevron where every planet fits, nor on a wide stage', () => {
+    for (const [width, height] of [[390, 844], [1280, 800]] as const) {
+      const view = showAt(width, height, { layer: 'map' })
+      expect(view.container.querySelector('[data-planet-more]'), `${width}`).toBeNull()
+      view.unmount()
+      vi.restoreAllMocks()
+    }
+  })
+})
+
+describe('the key to the stars (card 136)', () => {
+  it('stands bottom left on a wide stage: lit, in progress, ready, not yet, each in the map\'s own glyph', () => {
+    const view = showAt(1280, 800, { layer: 'map' })
+    const key = view.container.querySelector<HTMLElement>('[data-starmap-key]')!
+    expect(key).not.toBeNull()
+    expect(key.parentElement!.className).toMatch(/(^|\s)left-6(\s|$)/)
+    expect(key.parentElement!.className).toMatch(/(^|\s)bottom-\[/)
+    expect(key.parentElement!.className).toContain('pointer-events-none')
+    const rows = [...key.querySelectorAll('li')]
+    expect(rows.map((row) => row.querySelector('svg')!.getAttribute('data-glyph-state'))).toEqual(['lit', 'in_progress', 'ready', 'waiting'])
+    expect(rows.map((row) => row.textContent)).toEqual([en.state.lit, en.state.in_progress, en.shell136.keyReady, en.shell136.keyWaiting])
+    // Not the full key #643 took off the map: that stays behind the help star.
+    expect(view.container.querySelector('[data-legend-pointer]')).toBeNull()
+  })
+
+  it('is not on a phone (the help has it)', () => {
+    const view = showAt(390, 844, { layer: 'map' })
+    expect(view.container.querySelector('[data-starmap-key]')).toBeNull()
+  })
+})
+
 describe('one status strip (card 136)', () => {
   const reminder = (wide: boolean) => (
     <ReviewReminderCorner mood="calling" summary={{ dueCount: 7, nextDueAt: new Date().toISOString() }} ownerId="shell136" onOpen={() => {}} compact={!wide} />

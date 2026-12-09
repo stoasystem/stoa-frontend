@@ -242,6 +242,35 @@ function LegendKey({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
   )
 }
 
+/**
+ * The four stars a sky is drawn with, bottom left on a wide stage (card 136):
+ * lit, in progress, ready, not yet. The same glyphs as the map and the route.
+ * A phone has them in the help dialog only.
+ */
+const MAP_KEY_LOOKS = [
+  { look: 'lit', label: 'state.lit' },
+  { look: 'in_progress', label: 'state.in_progress' },
+  { look: 'ready', label: 'shell136.keyReady' },
+  { look: 'waiting', label: 'shell136.keyWaiting' },
+] as const
+
+function MapKey({ t }: { t: UseTranslationResponse<'starmap', undefined>['t'] }) {
+  return (
+    <div data-starmap-overlay className="pointer-events-none absolute bottom-[calc(1.5rem+var(--page-bottom-inset,0px))] left-6">
+      <ul data-starmap-key aria-label={t('legend.label')} className="m-0 flex list-none flex-col gap-0.5 p-0">
+        {MAP_KEY_LOOKS.map(({ look, label }) => (
+          <li key={look} data-key-look={look} className="inline-flex items-center gap-2 text-[12px] leading-5 text-[color:var(--on-sky-text-body)]">
+            <span className="inline-flex size-5 shrink-0 items-center justify-center">
+              <StarGlyph state={look} size={20} progress={0.6} />
+            </span>
+            {t(label)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 /** How to move (#141 B7), and the keyboard's two orders (#141 E5). Read once. */
 function LegendHow({ t }: { t: UseTranslationResponse<'starmap', undefined>['t'] }) {
   return (
@@ -1199,6 +1228,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             </button>
           </div>
         )}
+
+        {wide && stars.length > 0 && <MapKey t={t} />}
 
         {/* What a tap does at this zoom (#756): one line along the bottom. */}
         {stars.length > 0 && <ZoomHintText line={zoomHintLine(visible.zoom, target.layer, Boolean(onOpenCluster), guide)} wide={wide} />}

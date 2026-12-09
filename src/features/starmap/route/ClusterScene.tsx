@@ -84,6 +84,7 @@ export function ClusterScene({ map, clusterId }: { map: StarMap; clusterId: stri
         clusters={clusters}
         cluster={cluster}
         focusUnitId={focusUnitId}
+        subjectName={map.subject.name}
         ownerId={ownerId}
         landing={landing}
         onFindOwn={landing ? () => offerExamples(ownerId, findOwnExamples(t, subjectId)) : undefined}
