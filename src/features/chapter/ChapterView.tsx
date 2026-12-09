@@ -42,6 +42,8 @@ import type { KnowledgeSkill } from '@/features/starmap/model/starMap'
 import { isPracticeSetOf, isQuestionType, prerequisiteHints, stageTitle } from '@/features/starmap/model/skillPractice'
 import { useKnowledgeMapQuery } from '@/hooks/practice/useKnowledgeMapQuery'
 import { pathForTarget } from '@/features/starmap/view/layers'
+import { CLUSTER_TABLE, clusterIdOf } from '@/features/starmap/route/clusters'
+import { isSupportedLanguage } from '@/i18n/languages'
 import { AppLayout } from '@/layouts/AppLayout'
 
 
@@ -75,6 +77,44 @@ const LIT_BUTTON =
 const plainOnSky =
   'inline-flex min-h-11 items-center gap-1 self-start text-[15px] font-semibold text-[color:var(--on-sky-plain)] no-underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
+/**
+ * The way back, one step up (card 136): the sky region the star sits in, as
+ * the map's trail names it, else its subject, else the map.
+ */
+export function wayBackOf(
+  chapter: Pick<Chapter, 'unitId' | 'subjectId' | 'topicId'>,
+  sky:
+    | {
+        stars: readonly { unitId: string; nebulaId: string }[]
+        nebulae: readonly { topicId: string; name: string; subjectId: string }[]
+        galaxies?: readonly { subjectId: string; name: string }[]
+      }
+    | undefined,
+  language: string,
+): { to: string; name: string } | null {
+  const topicId = sky?.stars.find((star) => star.unitId === chapter.unitId)?.nebulaId ?? chapter.topicId
+  const nebula = sky?.nebulae.find((candidate) => candidate.topicId === topicId)
+  const subjectId = nebula?.subjectId ?? chapter.subjectId
+  const cluster = CLUSTER_TABLE.find((definition) => definition.topicIds.includes(topicId) || definition.clusterId === topicId)
+  const region = (cluster && isSupportedLanguage(language) ? cluster.names[language] : undefined) ?? nebula?.name ?? cluster?.names.en
+  if (region) return { to: pathForTarget(subjectId, { layer: 'nebula', nebulaId: clusterIdOf(topicId) }), name: region }
+  const subject = sky?.galaxies?.find((galaxy) => galaxy.subjectId === subjectId)?.name
+  if (subject) return { to: pathForTarget(subjectId, { layer: 'map' }), name: subject }
+  return null
+}
+
+function WayBack({ chapter }: { chapter?: Pick<Chapter, 'unitId' | 'subjectId' | 'topicId'> }) {
+  const { t, i18n } = useTranslation('chapter')
+  const sky = useKnowledgeMapQuery().data
+  const back = chapter ? wayBackOf(chapter, sky, i18n.resolvedLanguage ?? i18n.language) : null
+  return (
+    <Link to={back?.to ?? '/'} className={plainOnSky} data-chapter-back>
+      <ChevronLeft size={18} strokeWidth={ICON.stroke} aria-hidden="true" />
+      {back?.name ?? t('chapter.backToMap')}
+    </Link>
+  )
+}
+
 export function ChapterView({ unitId }: { unitId: string | undefined }) {
   const [params] = useSearchParams()
   const skillId = params.get(SKILL_PARAM)
@@ -88,7 +128,7 @@ export function ChapterView({ unitId }: { unitId: string | undefined }) {
   return (
     <AppLayout surface="sky">
       <JumpTransition>
-        <div className="relative isolate mx-auto flex w-full max-w-[var(--constellation-page)] flex-col gap-6">
+        <div className="relative isolate mx-auto flex w-full max-w-[var(--constellation-page)] flex-col gap-4">
           {query.status !== 'ready' ? (
             <ChapterState query={query} />
           ) : skill && query.chapter.lessons.some((lesson) => isPracticeSetOf(lesson.id, skill.skillId, query.chapter.practiceSets)) ? (
@@ -106,10 +146,7 @@ function ChapterState({ query }: { query: Exclude<ReturnType<typeof useChapter>,
   const { t } = useTranslation('chapter')
   return (
     <>
-      <Link to="/" className={plainOnSky}>
-        <ChevronLeft size={18} strokeWidth={ICON.stroke} aria-hidden="true" />
-        {t('chapter.backToMap')}
-      </Link>
+      <WayBack />
       {query.status === 'loading' ? (
         <div className="flex items-center gap-2">
           <Murmi mood="reading" size="var(--murmi-inline)" />
@@ -171,13 +208,7 @@ function ChapterBody({ chapter }: { chapter: Chapter }) {
 
   return (
     <>
-      <Link
-        to={pathForTarget(chapter.subjectId, { layer: 'star', nebulaId: chapter.topicId, unitId: chapter.unitId })}
-        className={plainOnSky}
-      >
-        <ChevronLeft size={18} strokeWidth={ICON.stroke} aria-hidden="true" />
-        {t('chapter.backToMap')}
-      </Link>
+      <WayBack chapter={chapter} />
 
       <DistantPlanet subjectId={chapter.subjectId} />
 
@@ -187,40 +218,42 @@ function ChapterBody({ chapter }: { chapter: Chapter }) {
 
       {/* What is left, in Murmi's one line. The bar's semantics stay: a screen
         * reader still hears a progressbar with its value. */}
-      <div className="flex items-end gap-2">
-        <Murmi mood={whole ? 'cheering' : 'watching'} size={56} animated={whole} />
-        <p
-          role="progressbar"
-          aria-label={t('chapter.progress')}
-          aria-valuetext={lessonsLabel}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={percent}
-          className="flight-bubble mb-6 text-[15px] font-bold text-[color:var(--lit)]"
-        >
-          {standing}
-        </p>
-      </div>
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-1">
+        <div className="flex items-end gap-2">
+          <Murmi mood={whole ? 'cheering' : 'watching'} size={56} animated={whole} />
+          <p
+            role="progressbar"
+            aria-label={t('chapter.progress')}
+            aria-valuetext={lessonsLabel}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+            className="flight-bubble mb-6 text-[15px] font-bold text-[color:var(--lit)]"
+          >
+            {standing}
+          </p>
+        </div>
 
-      {firstLearn.length > 0 && (
-        <section aria-labelledby="chapter-first-learn" data-chapter-first-learn className="flex flex-wrap items-center gap-x-4">
-          <h2 id="chapter-first-learn" className="m-0 text-[15px] font-semibold text-[color:var(--on-sky-text-body)]">
-            {t('chapter.firstLearn')}
-          </h2>
-          <ul className="m-0 flex list-none flex-wrap gap-x-4 p-0">
-            {firstLearn.map((before) => (
-              <li key={before.unitId}>
-                <Link
-                  to={pathForTarget(before.subjectId, { layer: 'star', nebulaId: before.nebulaId, unitId: before.unitId })}
-                  className={plainOnSky}
-                >
-                  {before.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+        {firstLearn.length > 0 && (
+          <section aria-labelledby="chapter-first-learn" data-chapter-first-learn className="flex flex-wrap items-center gap-x-4">
+            <h2 id="chapter-first-learn" className="m-0 text-[15px] font-semibold text-[color:var(--on-sky-text-body)]">
+              {t('chapter.firstLearn')}
+            </h2>
+            <ul className="m-0 flex list-none flex-wrap gap-x-4 p-0">
+              {firstLearn.map((before) => (
+                <li key={before.unitId}>
+                  <Link
+                    to={pathForTarget(before.subjectId, { layer: 'star', nebulaId: before.nebulaId, unitId: before.unitId })}
+                    className={plainOnSky}
+                  >
+                    {before.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
 
       {chapter.lessons.length === 0 ? (
         <p className="m-0 text-[15px] text-[color:var(--on-sky-text-body)]">{t('chapter.empty')}</p>
@@ -267,13 +300,7 @@ function SkillBody({ chapter, skill }: { chapter: Chapter; skill: KnowledgeSkill
 
   return (
     <>
-      <Link
-        to={pathForTarget(chapter.subjectId, { layer: 'star', nebulaId: chapter.topicId, unitId: chapter.unitId })}
-        className={plainOnSky}
-      >
-        <ChevronLeft size={18} strokeWidth={ICON.stroke} aria-hidden="true" />
-        {t('chapter.backToMap')}
-      </Link>
+      <WayBack chapter={chapter} />
 
       <DistantPlanet subjectId={chapter.subjectId} />
 

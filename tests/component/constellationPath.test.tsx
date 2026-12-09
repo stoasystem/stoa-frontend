@@ -3,6 +3,7 @@ import path from 'node:path'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
+import { wayBackOf } from '@/features/chapter/ChapterView'
 import { ConstellationPath } from '@/features/chapter/ConstellationPath'
 import type { ChapterLesson } from '@/features/chapter/useChapter'
 
@@ -238,5 +239,54 @@ describe('the route ends at the star (card 136)', () => {
     expect(source).not.toMatch(/['"`:]\s*#[0-9a-fA-F]{3,8}\b/)
     expect(source).not.toMatch(/animate-\[/)
     expect(rule('.flight-card')).toContain('box-shadow: var(--constellation-cast)')
+  })
+})
+
+describe('the chapter fits a laptop screen (card 136 review)', () => {
+  it('climbs less on a short screen, so the stop to go on from and the star stay in view', () => {
+    const css = readFileSync(path.resolve(__dirname, '../../src/features/chapter/flightPath.css'), 'utf8')
+    expect(rule('.flight')).toContain('--flight-rise: var(--constellation-rise)')
+    const short = css.slice(css.indexOf('@media (max-height: 50rem)'))
+    expect(short).toMatch(/--flight-rise: calc\(var\(--constellation-rise\) \* 0\.75\)/)
+    expect(css).not.toMatch(/margin-top: calc\(var\(--constellation-rise\)/)
+  })
+
+  it('keeps the list heading for a screen reader only', () => {
+    render(
+      <MemoryRouter>
+        <ConstellationPath unitId="u" lessons={LESSONS} nextLessonId="l3" destination={STAR} primary={PRIMARY} />
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('heading', { name: 'chapter.listLabel' })).toHaveClass('sr-only')
+  })
+})
+
+describe('the way back from a chapter names the step up (card 136 review)', () => {
+  const chapter = { unitId: 'u-1', subjectId: 'math', topicId: 'brueche' }
+  const sky = {
+    stars: [
+      { unitId: 'u-1', nebulaId: 'brueche' },
+      { unitId: 'u-2', nebulaId: 'trigo' },
+    ],
+    nebulae: [
+      { topicId: 'brueche', name: 'Brüche', subjectId: 'math' },
+      { topicId: 'trigo', name: 'Trigonometrie', subjectId: 'math' },
+    ],
+    galaxies: [{ subjectId: 'math', name: 'Mathematik' }],
+  }
+
+  it('goes to the star cluster its topic is gathered into, by the name the map shows', () => {
+    expect(wayBackOf(chapter, sky, 'de')).toEqual({ to: '/map/math/numbers', name: 'Zahlen und Rechnen' })
+    expect(wayBackOf(chapter, sky, 'fr')?.name).toBe('Nombres et opérations')
+  })
+
+  it('takes the topic the sky files the star under; a topic in no cluster is a region of its own', () => {
+    expect(wayBackOf({ ...chapter, unitId: 'u-2' }, sky, 'de')).toEqual({ to: '/map/math/trigo', name: 'Trigonometrie' })
+  })
+
+  it('falls back to the subject, then to nothing', () => {
+    const bare = { ...sky, stars: [], nebulae: [] }
+    expect(wayBackOf({ ...chapter, topicId: 'elsewhere' }, bare, 'de')).toEqual({ to: '/map/math', name: 'Mathematik' })
+    expect(wayBackOf({ ...chapter, topicId: 'elsewhere' }, undefined, 'de')).toBeNull()
   })
 })
