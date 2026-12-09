@@ -334,10 +334,10 @@
    * paintGalaxy: GALAXY.mist to GALAXY.violet at SKY_MIST_ALPHA), taken at
    * the top of the map as the mean of the two. The seamless bar lays it over
    * the sky so bar and map are one colour (#649). The two must move together;
-   * a test keeps them equal.
+   * a test keeps them equal. 卡 136：扁平星空不再铺雾，alpha 为 0。
    */
-  --sky-mist: rgba(161, 161, 193, 0.04);
-  --lit: #F2C572;                          /* stars, rings, rays */
+  --sky-mist: rgba(161, 161, 193, 0);
+  --lit: #D4B06A;                          /* 卡 136：降饱和的金，点亮的星、连线与环 */
   --lit-core: #FFF8EA;                     /* the white-hot core of a lit point */
   --lit-soft: color-mix(in oklab, var(--lit) 70%, white); /* a paler lit: the star map's help star, not a knowledge point */
   --lit-deep: rgb(214, 160, 70);           /* glow gradients */
@@ -426,8 +426,8 @@
    * is --lit or --on-sky-text; the alpha is DOT_ALPHA
    * (src/features/starmap/render/canvas2d.ts; a test keeps them equal).
    */
-  --starmap-dot-lit: rgba(242, 197, 114, 1);
-  --starmap-dot-in-progress: rgba(242, 197, 114, 0.95);
+  --starmap-dot-lit: rgba(212, 176, 106, 1);
+  --starmap-dot-in-progress: rgba(212, 176, 106, 0.95);
   --starmap-dot-ready: rgba(255, 255, 255, 0.95);
   --starmap-dot-waiting: rgba(255, 255, 255, 0.78);
   --starmap-dot-review: rgba(255, 255, 255, 0.92);
@@ -452,9 +452,9 @@
    * decimal what the white 0.28 it replaces rated. The tier changed colour,
    * not loudness, and it stays under 3:1 with room (2.33:1 on stacked haze).
    */
-  --starmap-link-recommended: rgba(242, 197, 114, 0.95);
+  --starmap-link-recommended: rgba(212, 176, 106, 0.95);
   --starmap-link-in-progress: rgba(255, 255, 255, 0.62);
-  --starmap-link-walked: rgba(242, 197, 114, 0.36);
+  --starmap-link-walked: rgba(212, 176, 106, 0.36);
   --starmap-link-waiting: rgba(255, 255, 255, 0.32);
   --starmap-bridge: rgba(170, 190, 255, 0.12);
   /*
@@ -471,13 +471,35 @@
    * warm amber; muted and mid-light, never a rainbow (#117 B2). Mirrored by
    * GALAXY_COLOURS (src/features/starmap/view/semanticZoom.ts; a test keeps
    * them equal). Decoration: the haze is drawn at a few percent.
+   * 卡 136：学科色改为它的行星色（数学土星、物理木星、英语地球、德语火星，化学借金星），
+   * base 即 --planet-<body>-base，name 即 --planet-<body>-light。
    */
-  --starmap-galaxy-math: rgb(140, 128, 224);
-  --starmap-galaxy-physics: rgb(100, 182, 220);
-  --starmap-galaxy-chemistry: rgb(226, 166, 100);
-  --starmap-galaxy-name-math: rgba(196, 190, 255, 0.13);
-  --starmap-galaxy-name-physics: rgba(176, 226, 250, 0.13);
-  --starmap-galaxy-name-chemistry: rgba(255, 214, 168, 0.13);
+  --starmap-galaxy-math: rgb(214, 190, 142);
+  --starmap-galaxy-physics: rgb(207, 160, 119);
+  --starmap-galaxy-chemistry: rgb(217, 192, 140);
+  --starmap-galaxy-english: rgb(76, 125, 184);
+  --starmap-galaxy-german: rgb(192, 105, 74);
+  --starmap-galaxy-name-math: rgba(234, 219, 182, 0.13);
+  --starmap-galaxy-name-physics: rgba(230, 205, 175, 0.13);
+  --starmap-galaxy-name-chemistry: rgba(235, 221, 184, 0.13);
+  --starmap-galaxy-name-english: rgba(134, 174, 218, 0.13);
+  --starmap-galaxy-name-german: rgba(219, 150, 118, 0.13);
+  /*
+   * 卡 136 扁平星座（render/constellations.ts、render/canvas2d.ts；render/flatInk.ts 的 FLAT_INK
+   * 是同值兜底，测试钉住相等）。未点亮的知识点是深色实心加硬边白环；点亮是浅金芯加一圈淡金色块；
+   * 连线未点亮为暗线，两端都点亮为金线；非知识点的连线星是小暗点。
+   */
+  --starmap-star-ring: rgba(255, 255, 255, 0.85);
+  --starmap-star-fill: rgb(11, 14, 23);
+  --starmap-lit-core: rgb(234, 219, 180);
+  --starmap-lit-disc: rgba(212, 176, 106, 0.22);
+  --starmap-line: rgba(255, 255, 255, 0.3);
+  --starmap-line-lit: rgba(212, 176, 106, 0.95);
+  --starmap-figure-dot: rgba(255, 255, 255, 0.45);
+  --starmap-field-ring: rgba(255, 255, 255, 0.45);
+  --starmap-dust: rgba(255, 255, 255, 0.5);
+  --starmap-region-name: rgba(255, 255, 255, 0.75);
+  --starmap-constellation-name: rgb(174, 179, 196);
 
   /* On the sky --red is unreadable as text (#C4283A on #0A1020), and it had
      no dark value at all: `text-destructive` on a dark surface was ungated

@@ -502,7 +502,7 @@ describe('the path drawn (#488 point 2)', () => {
     expect(line.from[0]).toBeLessThan(320)
     expect(line.to[0]).toBeGreaterThan(680)
     expect(line.to[0]).toBeLessThan(700)
-    expect(line.style).toBe('rgba(242, 197, 114, 0.95)')
+    expect(line.style).toBe('rgba(212, 176, 106, 0.95)')
     // The chain: a core thinner than tier 1's over a halo far narrower and fainter than tier 1's, an arrowhead on it.
     expect(strokes.map((stroke) => stroke.width)).toEqual([PATH.main.halo, PATH.main.width, PATH.arrow.width])
     expect(PATH.main.width).toBeLessThan(LINE.width[1])

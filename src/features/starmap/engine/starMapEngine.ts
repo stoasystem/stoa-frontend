@@ -38,7 +38,7 @@
 import { nebulaLinks, routeChapterIndices, starLinkIndices } from '@/features/starmap/model/links'
 import { orderedNebulae, orderedStars, STAR_LOOKS, starLook, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { BREATHE, breathAt, easeStandard, motionPolicy, type MotionPolicy } from '@/features/starmap/motion/motionPolicy'
-import type { EdgeLabelBox, SceneData, SceneFrame, StarMapRenderer, StarMapTheme } from '@/features/starmap/render/types'
+import type { EdgeLabelBox, SceneData, SceneFigure, SceneFrame, StarMapRenderer, StarMapTheme } from '@/features/starmap/render/types'
 import {
   baseScale,
   clampView,
@@ -219,8 +219,36 @@ export function orientationFor(width: number, height: number): Orientation {
  * [0, 1] and keeps it the same map every time.
  */
 export function orient(map: StarMap, orientation: Orientation): StarMap {
-  if (orientation === 'landscape') return map
+  // 卡 136：真实星座不能转歪，带星座图的天空竖屏也不旋转。
+  if (orientation === 'landscape' || map.figures?.length) return map
   return { ...map, stars: map.stars.map((star) => ({ ...star, x: 1 - star.y, y: star.x })) }
+}
+
+const FIGURE_KIND = { line: 0, field: 1, loose: 2 } as const
+
+/** 卡 136：地图的星座图转成场景数组；没有星座图时 undefined。 */
+function sceneFigures(map: StarMap, nebulaIndex: ReadonlyMap<string, number>, nebulaGalaxy: Int16Array, starIndex: ReadonlyMap<string, number>): SceneFigure[] | undefined {
+  if (!map.figures?.length) return undefined
+  return map.figures.flatMap((figure) => {
+    const nebula = nebulaIndex.get(figure.nebulaId)
+    if (nebula === undefined) return []
+    const n = figure.points.length
+    return [{
+      nebula,
+      galaxy: nebulaGalaxy[nebula] ?? -1,
+      mapX: Float32Array.from(figure.points, (p) => p.x),
+      mapY: Float32Array.from(figure.points, (p) => p.y),
+      star: Int32Array.from(figure.points, (p) => (p.unitId ? (starIndex.get(p.unitId) ?? -1) : -1)),
+      mag: Float32Array.from(figure.points, (p) => p.mag),
+      kind: Uint8Array.from(figure.points, (p) => FIGURE_KIND[p.kind]),
+      segments: Uint16Array.from(figure.segments.flat().filter((i) => i < n)),
+      tethers: Uint16Array.from(figure.tethers.flat().filter((i) => i < n)),
+      topicName: figure.topicName,
+      name: figure.name,
+      latin: figure.latin,
+      ...figure.box,
+    }]
+  })
 }
 
 /** A short fingerprint of where the stars are, so tiles of one layout are never reused for another. */
@@ -550,6 +578,7 @@ export class StarMapEngine {
         .filter((link) => link.a >= 0 && link.b >= 0),
       starLinks: starLinkIndices(map, starIndex),
       routeChapter: routeChapterIndices(this.stars),
+      figures: sceneFigures(map, this.nebulaIndex, this.nebulaGalaxy, starIndex),
     }
     this.stars.forEach((star, i) => {
       scene.mapX[i] = star.x

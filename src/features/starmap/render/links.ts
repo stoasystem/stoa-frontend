@@ -69,9 +69,9 @@ import {
  * them (`src/styles/brand-tokens.css`); used until the theme is read.
  */
 export const LINK_INK: LinkInk = {
-  recommended: 'rgba(242, 197, 114, 0.95)',
+  recommended: 'rgba(212, 176, 106, 0.95)',
   inProgress: 'rgba(255, 255, 255, 0.62)',
-  walked: 'rgba(242, 197, 114, 0.36)',
+  walked: 'rgba(212, 176, 106, 0.36)',
   waiting: 'rgba(255, 255, 255, 0.32)',
   bridge: 'rgba(170, 190, 255, 0.12)',
 }

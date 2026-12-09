@@ -51,7 +51,8 @@ import {
   type StarMapSource,
 } from '@/features/starmap/starMapSource'
 import type { Nebula, Star, StarMap } from '@/features/starmap/model/starMap'
-import { layoutClusteredSky } from '@/features/starmap/route/clusteredSky'
+import { layoutConstellationSky } from '@/features/starmap/constellation/layoutConstellationSky'
+import type { ConstellationFigure } from '@/features/starmap/constellation/constellationTypes'
 import { KNOWLEDGE_MAP_KEY, KNOWLEDGE_MAP_STALE_MS, useHasSky, useKnowledgeMapQuery } from '@/hooks/practice/useKnowledgeMapQuery'
 import { useKnowledgeMapStarsQuery, useStarDetails, type StarDetails } from '@/hooks/practice/useKnowledgeMapStars'
 import { useAuthStore } from '@/store/authStore'
@@ -81,8 +82,9 @@ const LAYOUT_SEED = 116
  * clusters, named in the language on screen; the layout does not look at the
  * learning state, so the same sky always gives the same picture.
  */
-function placed(sky: KnowledgeMapResponse, language: SupportedLanguage): { nebulae: Nebula[]; stars: Star[] } {
-  return layoutClusteredSky(
+function placed(sky: KnowledgeMapResponse, language: SupportedLanguage): { nebulae: Nebula[]; stars: Star[]; figures: ConstellationFigure[] } {
+  // 卡 136：天区仍是星团，坐标换成真实星座（constellation/layoutConstellationSky.ts）。
+  return layoutConstellationSky(
     {
       subject: { subjectId: sky.subjectId, name: '' },
       subjects: sky.galaxies,
@@ -127,6 +129,7 @@ type Placement = {
   /** The star clusters, one nebula each (#747). */
   clusters: Nebula[]
   stars: Star[]
+  figures: ConstellationFigure[]
   subjects: KnowledgeMapResponse['galaxies']
 }
 
@@ -151,7 +154,7 @@ function placement(sky: KnowledgeMapResponse, language: SupportedLanguage): Plac
   // put back there at rest (#329).
   const subjectOf = new Map(sky.nebulae.map((nebula) => [nebula.topicId, nebula.subjectId]))
   const withStars = new Set(sky.stars.map((star) => subjectOf.get(star.nebulaId)))
-  const { nebulae: clusters, stars } = placed(sky, language)
+  const { nebulae: clusters, stars, figures } = placed(sky, language)
   const made = {
     galaxies: sky.galaxies,
     nebulae: sky.nebulae,
@@ -159,6 +162,7 @@ function placement(sky: KnowledgeMapResponse, language: SupportedLanguage): Plac
     language,
     clusters,
     stars,
+    figures,
     subjects: sky.galaxies.filter((galaxy) => withStars.has(galaxy.subjectId)),
   }
   placements.set(sky.stars, made)
@@ -207,7 +211,7 @@ export function projectStarMap(
   details: StarDetails = new Map(),
   failed: string | null = null,
 ): StarMap {
-  const { stars: placed, subjects, clusters } = placement(response, language)
+  const { stars: placed, subjects, clusters, figures } = placement(response, language)
   const placedStars = withDetails(placed, response.view === 'skeleton', details, failed)
   const sky = { ...response, nebulae: clusters, stars: placedStars }
   const focus = subjectId || sky.subjectId
@@ -223,6 +227,7 @@ export function projectStarMap(
     nebulae: sky.nebulae,
     stars: sky.stars,
     prerequisites: sky.prerequisites,
+    figures,
     summary: {
       // The galaxy in focus, not the whole sky: the counts under the title
       // belong to the subject the student is looking at.

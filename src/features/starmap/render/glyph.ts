@@ -116,6 +116,27 @@ export const GLYPH_SMALL: GlyphCut = {
 export const SMALL_CUT_BELOW = 30
 
 /**
+ * 卡 136 扁平星点，按字形框边长的比例：未点亮是深色实心加硬边环，点亮是金色芯加一圈色块，
+ * 学习中是金芯加金环（进度弧画在环上），等待前置是更细更暗的环。没有光晕、射线和渐变。
+ */
+export const FLAT_GLYPH = {
+  ready: { ring: 0.19, width: 0.06 },
+  waiting: { ring: 0.16, width: 0.045 },
+  lit: { disc: 0.3, core: 0.13 },
+  inProgress: { core: 0.15, ring: 0.33, width: 0.065, track: 0.35 },
+  recommended: { ring: 0.45, width: 0.03, dash: [0.05, 0.065] as readonly [number, number] },
+  review: { offset: 0.25, radius: 0.06, outline: 0.025 },
+} as const
+
+/** 扁平星点在远处的点：同样的四种样子，按点框比例。 */
+export const FLAT_DOT = {
+  ready: { ring: 0.26, width: 0.1 },
+  waiting: { ring: 0.22, width: 0.08 },
+  lit: { disc: 0.4, core: 0.24 },
+  inProgress: { core: 0.17, ring: 0.36, width: 0.09 },
+} as const
+
+/**
  * The dot cut: what a knowledge point is far out (#109), where a full glyph
  * per star would pack a nebula solid. The states are told apart there by
  * figure, not by colour or by a tenth of a pixel of radius: the legend's

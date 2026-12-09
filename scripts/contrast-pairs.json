@@ -501,6 +501,31 @@
     },
     {
       "theme": "dark",
+      "fg": "--starmap-galaxy-name-english",
+      "bg": "--sky",
+      "kind": "large",
+      "use": "star map panorama: the english galaxy's name in its planet's colour, earth blue, very faint and large under its stars (#143, card 136)",
+      "gate": false,
+      "why": "Decorative by decision, as --starmap-galaxy-name (#123 round two A3, #137): the same alpha, only tinted with its galaxy's base colour so a subject is told by hue (#142 round three A5, #143). The name is always the page heading and the subject switcher's segment, both gated text; the canvas name is not in the accessibility tree."
+    },
+    {
+      "theme": "dark",
+      "fg": "--starmap-galaxy-name-german",
+      "bg": "--sky",
+      "kind": "large",
+      "use": "star map panorama: the german galaxy's name in its planet's colour, mars red, very faint and large under its stars (#143, card 136)",
+      "gate": false,
+      "why": "Decorative by decision, as --starmap-galaxy-name (#123 round two A3, #137): the same alpha, only tinted with its galaxy's base colour so a subject is told by hue (#142 round three A5, #143). The name is always the page heading and the subject switcher's segment, both gated text; the canvas name is not in the accessibility tree."
+    },
+    {
+      "theme": "dark",
+      "fg": "--starmap-constellation-name",
+      "bg": "--sky",
+      "kind": "text",
+      "use": "star map: a constellation's name and lit count under its figure, once a region is entered (card 136)"
+    },
+    {
+      "theme": "dark",
       "fg": "--accent-on-sky",
       "bg": "--sky",
       "kind": "text",

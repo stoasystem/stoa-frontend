@@ -484,9 +484,12 @@ export type Rgb = readonly [r: number, g: number, b: number]
  * this order by its place on the band.
  */
 export const GALAXY_COLOURS = {
-  math: { base: [140, 128, 224] as Rgb, name: [196, 190, 255] as Rgb },
-  physics: { base: [100, 182, 220] as Rgb, name: [176, 226, 250] as Rgb },
-  chemistry: { base: [226, 166, 100] as Rgb, name: [255, 214, 168] as Rgb },
+  // 卡 136：学科色即它的行星色，base 为 --planet-<body>-base，name 为 --planet-<body>-light。
+  math: { base: [214, 190, 142] as Rgb, name: [234, 219, 182] as Rgb },
+  physics: { base: [207, 160, 119] as Rgb, name: [230, 205, 175] as Rgb },
+  chemistry: { base: [217, 192, 140] as Rgb, name: [235, 221, 184] as Rgb },
+  english: { base: [76, 125, 184] as Rgb, name: [134, 174, 218] as Rgb },
+  german: { base: [192, 105, 74] as Rgb, name: [219, 150, 118] as Rgb },
 } as const
 
 /**

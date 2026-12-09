@@ -38,6 +38,8 @@
  */
 
 /** The three learning states, in priority order (#9 point 7); nothing is locked (ADR 0004). */
+import type { ConstellationFigure } from '@/features/starmap/constellation/constellationTypes'
+
 export const LEARNING_STATES = ['lit', 'in_progress', 'ready'] as const
 export type LearningState = (typeof LEARNING_STATES)[number]
 
@@ -155,6 +157,8 @@ export type Star = {
    * sky: the lines between chapters and between clusters are then drawn for a star in focus only.
    */
   routeChapterId?: string
+  /** 卡 136：它所属的主题，即天区化之前的 nebulaId；星座布局才给。 */
+  topicId?: string
 }
 
 /** `from` is best lit before `to` (stoa-backend#56); it does not lock `to` (ADR 0004). Units, not topics. */
@@ -182,6 +186,8 @@ export type StarMap = {
   summary: { lit: number; total: number; streakDays: number; score: number }
   /** Every subject in the sky, this one included, for the switcher (#72 point 7). */
   subjects: Galaxy[]
+  /** 卡 136：每个主题的星座图，坐标与星同一套；星座布局才给。 */
+  figures?: readonly ConstellationFigure[]
 }
 
 /** A nebula of the sky, which names the galaxy (subject) it belongs to. */
