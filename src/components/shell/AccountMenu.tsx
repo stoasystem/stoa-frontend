@@ -24,6 +24,9 @@ import { useAuthStore } from '@/store/authStore'
 const PANEL_INSET = 7
 const PANEL =
   'z-50 flex flex-col border border-[color:var(--float-border)] bg-[rgba(255,255,255,0.96)] p-1.5 text-ink shadow-[var(--shadow-float)] backdrop-blur-[20px] outline-none'
+// Over a sky page (card 136): a dark flat card with the hard offset cast; brand-tokens.css remaps its names.
+const SKY_PANEL = cn(PANEL, 'bg-card shadow-[var(--shadow-hard)] backdrop-blur-none')
+const skyScope = { 'data-surface': 'sky', 'data-sky-menu': '' }
 const ITEM =
   'flex w-full cursor-pointer select-none items-center gap-2.5 border-0 bg-transparent px-2.5 text-left text-[14px] text-ink no-underline data-[highlighted]:bg-fill data-[disabled]:cursor-default data-[disabled]:opacity-40'
 
@@ -88,7 +91,7 @@ export function AccountMenu({
   avatarSize?: AvatarSize
   /** A phone: the avatar and every item get a 44 target; what is drawn stays the same. */
   touch?: boolean
-  /** In the bar over a sky page: the avatar takes the bar's sky values; the menu stays light. */
+  /** In the bar over a sky page: the avatar takes the bar's sky values and the menu is a dark card. */
   onSky?: boolean
 }) {
   const { t } = useTranslation('common')
@@ -114,6 +117,8 @@ export function AccountMenu({
   // the panel's width; Radix keeps a submenu on its side, so the offset is the
   // panel's width back, less the panel's border and padding the item sits
   // inside, so the two lie edge on edge (#184).
+  const panel = onSky ? SKY_PANEL : PANEL
+  const scope = onSky ? skyScope : {}
   const subPlacement = touch
     ? { sideOffset: -(ACCOUNT_MENU.width - PANEL_INSET), width: ACCOUNT_MENU.width }
     : { sideOffset: 6, width: undefined }
@@ -143,7 +148,8 @@ export function AccountMenu({
           sideOffset={8}
           collisionPadding={8}
           aria-label={t('accountMenu.open')}
-          className={PANEL}
+          className={panel}
+          {...scope}
           // Escape or a click outside hands focus back to the avatar. An item
           // that opened a page leaves focus to that page (/me#password moves
           // it to the password section).
@@ -179,7 +185,8 @@ export function AccountMenu({
               <Menu.SubContent
                 sideOffset={subPlacement.sideOffset}
                 collisionPadding={8}
-                className={PANEL}
+                className={panel}
+                {...scope}
                 style={{ minWidth: 180, width: subPlacement.width, borderRadius: 12 }}
               >
                 <Menu.RadioGroup value={current}>

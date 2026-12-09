@@ -9,6 +9,7 @@ import { AssignmentExplanationCard, assignmentLink } from '@/features/assignment
 import { useMyAssignmentsQuery } from '@/hooks/learning/useLearningOperationsQueries'
 import { useCurriculumCatalogQuery } from '@/hooks/practice/useCurriculumCatalogQuery'
 import { toUserFacingError } from '@/lib/userFacingText'
+import { SkyBackLink } from '@/components/shell/TopBar'
 import { AppLayout } from '@/layouts/AppLayout'
 
 /*
@@ -26,7 +27,7 @@ const flatCards = [
 ].join(' ')
 
 export function StudentAssignmentsPage() {
-  const { t } = useTranslation('practice')
+  const { t } = useTranslation(['practice', 'starmap'])
   const assignmentsQuery = useMyAssignmentsQuery()
   const assignments = assignmentsQuery.data?.items ?? []
   // The chapter's own catalog read: opening one finds it already loaded.
@@ -36,6 +37,7 @@ export function StudentAssignmentsPage() {
     <AppLayout surface="sky">
       <div data-surface="sky" data-review-surface data-student-assignments className={`mx-auto w-full min-w-0 max-w-6xl ${flatCards}`}>
         <PageContainer size="wide" className="p-0">
+          <SkyBackLink to="/" label={t('starmap:shell136.galaxy')} />
           <PageHeader
             eyebrow={t('assignments.eyebrow')}
             title={t('assignments.title')}

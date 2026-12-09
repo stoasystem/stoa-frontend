@@ -344,6 +344,14 @@
    * a test keeps them equal. 卡 136：扁平星空不再铺雾，alpha 为 0。
    */
   --sky-mist: rgba(161, 161, 193, 0);
+  /* 卡 136：星空底，平铺的稀疏星点与两块安静的大圆，硬边无模糊 */
+  --sky-star-faint: rgba(255, 255, 255, 0.25);
+  --sky-star-dim: rgba(255, 255, 255, 0.35);
+  --sky-star-mid: rgba(255, 255, 255, 0.5);
+  --sky-star-bright: rgba(255, 255, 255, 0.7);
+  --sky-star-tile: 480px 480px;
+  --sky-orb: rgba(255, 255, 255, 0.021);
+  --sky-orb-far: rgba(255, 255, 255, 0.015);
   --lit: #D4B06A;                          /* 卡 136：降饱和的金，点亮的星、连线与环 */
   --lit-core: #FFF8EA;                     /* the white-hot core of a lit point */
   --lit-soft: color-mix(in oklab, var(--lit) 70%, white); /* a paler lit: the star map's help star, not a knowledge point */
@@ -625,8 +633,8 @@
  * go with the rest at all"). The bar itself carries `data-surface="sky"` and is
  * the sky at 86% under its blur; its two controls -- the bell and the avatar --
  * carry `data-bar-control` and read the light names they are drawn with as
- * their sky values. The bell's panel sits outside them and stays the light card
- * it is everywhere. check:contrast reads this as its own theme, "bar".
+ * their sky values. The bell's panel sits outside them and has its own remap
+ * below. check:contrast reads this as its own theme, "bar".
  */
 [data-top-bar][data-surface="sky"] [data-bar-control] {
   --ink: var(--on-sky-text);
@@ -638,19 +646,26 @@
 }
 
 /*
- * The bell's panel (#273). It is a light card, but it opens inside the bar,
- * and over a sky page the bar carries `data-surface="sky"`: the panel inherited
- * the sky's rose --red (2.0:1 on white for "Notifications unavailable"), its
- * gold focus ring (1.6:1) and a dark scrollbar. This hands back the light value
- * of every name the sky block redefines that :root also defines (a test keeps
- * the two lists equal). check:contrast reads it as its own theme, "panel".
+ * The bell's panel (#273) and the account menu over a sky page. Card 136: both
+ * are a dark flat card on the sky, --sky-card with the hard offset cast, not
+ * the light card they were. The panel opens inside the sky bar; the menu is
+ * portalled out of it and carries `data-surface="sky"` itself. This points the
+ * light names their contents use at sky values, so the title, the captions,
+ * the badges and the item rows darken together. The sky's rose --red and gold
+ * focus ring are read as they are. check:contrast reads it as "panel".
  */
-[data-surface="sky"] [data-notification-panel] {
-  color-scheme: light;
-
-  --red: #C4283A;
-  --state-error-surface: #FBEDEE;
-  --state-error-rule: #F0C9CE;
-  --focus-ring: var(--accent);
-  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 30px rgba(0, 0, 0, 0.06);
+[data-surface="sky"] [data-notification-panel],
+[data-surface="sky"][data-sky-menu] {
+  --surface: var(--sky-card);
+  --ground: var(--sky-card-raised);
+  --fill: var(--on-sky-selected);
+  --ink: var(--on-sky-text);
+  --secondary: var(--on-sky-text-body);
+  --tertiary: var(--on-sky-text-caption);
+  --hairline: var(--sky-glass-border);
+  --float-border: var(--sky-glass-border);
+  --accent: var(--accent-on-sky);
+  --accent-tint: var(--on-sky-selected);
+  --on-accent: var(--on-accent-on-sky);
+  --shadow-float: var(--shadow-hard);
 }
