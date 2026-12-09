@@ -9,7 +9,21 @@ import { AssignmentExplanationCard, assignmentLink } from '@/features/assignment
 import { useMyAssignmentsQuery } from '@/hooks/learning/useLearningOperationsQueries'
 import { useCurriculumCatalogQuery } from '@/hooks/practice/useCurriculumCatalogQuery'
 import { toUserFacingError } from '@/lib/userFacingText'
-import { DashboardLayout } from '@/layouts/DashboardLayout'
+import { AppLayout } from '@/layouts/AppLayout'
+
+/*
+ * Card 136: the student's assignments are on the sky with the rest of their
+ * side. The cards are shared with the teacher's view, so they are not
+ * restyled; the review's remap points their light names at sky values, and
+ * the classes below flatten them here only: a solid card with the hard offset
+ * shadow, the inner boxes without their outlines.
+ */
+const flatCards = [
+  '[&_.stoa-card]:rounded-[var(--corner-card)]',
+  '[&_.stoa-card]:shadow-[var(--shadow-hard)]',
+  '[&_.stoa-card_.rounded-md.border]:border-transparent',
+  '[&_.stoa-card_.rounded-md.border]:bg-fill',
+].join(' ')
 
 export function StudentAssignmentsPage() {
   const { t } = useTranslation('practice')
@@ -19,38 +33,40 @@ export function StudentAssignmentsPage() {
   const catalog = useCurriculumCatalogQuery().data
 
   return (
-    <DashboardLayout>
-      <PageContainer size="wide" className="p-0">
-        <PageHeader
-          eyebrow={t('assignments.eyebrow')}
-          title={t('assignments.title')}
-          description={t('assignments.description')}
-        />
-
-        {assignmentsQuery.isLoading && <LoadingState message={t('assignments.loading')} />}
-        {assignmentsQuery.error && (
-          <ErrorState
-            title={t('assignments.failed')}
-            message={toUserFacingError(assignmentsQuery.error, t('assignments.failedBody'))}
+    <AppLayout surface="sky">
+      <div data-surface="sky" data-review-surface data-student-assignments className={`mx-auto w-full min-w-0 max-w-6xl ${flatCards}`}>
+        <PageContainer size="wide" className="p-0">
+          <PageHeader
+            eyebrow={t('assignments.eyebrow')}
+            title={t('assignments.title')}
+            description={t('assignments.description')}
           />
-        )}
-        {assignments.length === 0 && assignmentsQuery.isSuccess && (
-          <Card>
-            <CardContent className="pt-6">
-              <EmptyState message={t('assignments.empty')} />
-            </CardContent>
-          </Card>
-        )}
-        <div className="grid gap-4 xl:grid-cols-2">
-          {assignments.map((assignment) => (
-            <AssignmentExplanationCard
-              key={assignment.assignmentId}
-              assignment={assignment}
-              link={assignmentLink(assignment, catalog)}
+
+          {assignmentsQuery.isLoading && <LoadingState message={t('assignments.loading')} />}
+          {assignmentsQuery.error && (
+            <ErrorState
+              title={t('assignments.failed')}
+              message={toUserFacingError(assignmentsQuery.error, t('assignments.failedBody'))}
             />
-          ))}
-        </div>
-      </PageContainer>
-    </DashboardLayout>
+          )}
+          {assignments.length === 0 && assignmentsQuery.isSuccess && (
+            <Card>
+              <CardContent className="pt-6">
+                <EmptyState message={t('assignments.empty')} />
+              </CardContent>
+            </Card>
+          )}
+          <div className="grid gap-4 xl:grid-cols-2">
+            {assignments.map((assignment) => (
+              <AssignmentExplanationCard
+                key={assignment.assignmentId}
+                assignment={assignment}
+                link={assignmentLink(assignment, catalog)}
+              />
+            ))}
+          </div>
+        </PageContainer>
+      </div>
+    </AppLayout>
   )
 }

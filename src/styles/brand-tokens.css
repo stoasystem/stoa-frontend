@@ -324,11 +324,18 @@
 [data-surface="sky"] {
   color-scheme: dark;
 
-  --sky: #0A1020;                          /* planet ground, stages */
-  --sky-2: #131C33;                        /* raised dark surfaces */
-  --sky-glass: rgba(22, 30, 52, 0.78);     /* cards over the sky, with --sky-glass-blur */
-  --sky-glass-blur: 24px;
-  --sky-glass-border: rgba(255, 255, 255, 0.12); /* Sizes: glass card border white 12% */
+  /* Card 136, style A: the flat palette, one notch less saturated
+     (stoa-docs/design/planet-system/tokens.css). */
+  --sky: #0B0E17;                          /* planet ground, stages */
+  --sky-2: #171C2A;                        /* raised dark surfaces */
+  --sky-card: #171C2A;                     /* a solid card over the sky */
+  --sky-card-raised: #1F2536;              /* a card on a card, the avatar */
+  /* The glass is a solid card now: the old name stays for its readers. */
+  --sky-glass: #171C2A;
+  --sky-glass-blur: 0px;
+  --sky-glass-border: rgba(255, 255, 255, 0.14);
+  --shadow-hard: 4px 4px 0 rgba(0, 0, 0, 0.35);
+  --shadow-hard-sm: 2px 2px 0 rgba(0, 0, 0, 0.35);
   /*
    * The faint mist the star map paints over --sky (render/galaxy.ts,
    * paintGalaxy: GALAXY.mist to GALAXY.violet at SKY_MIST_ALPHA), taken at
@@ -350,9 +357,9 @@
      below what text needs; this is 6.76:1, and ink on it is the same 6.76
      the other way. The two are the same colour to the reader - one is simply
      the version that can be read on a dark surface. */
-  --accent-on-sky: #7D93FF;
-  --on-accent-on-sky: #0A1020;
-  --on-sky-button: #FFFFFF;                /* filled button on dark */
+  --accent-on-sky: #9AA3CF;                /* card 136: the cool blue Ask is told by */
+  --on-accent-on-sky: #0B0E17;
+  --on-sky-button: #D4B06A;                /* filled button on dark: card 136, gold */
   /*
    * The side of that button: the 4 px edge it sits on and sinks onto (#125).
    * Black at 45%, which is what this was written as before, is the sky again
@@ -363,26 +370,26 @@
    * is what carries the control's boundary (like --lit-deep, which the pairs
    * also leave out as glow).
    */
-  --on-sky-button-edge: #8792AE;
+  --on-sky-button-edge: #A8894E;          /* card 136: gold-deep, the gold button's solid edge */
 
   /*
    * Named by the contrast gate (#17), confirmed here (#18). The Tokens board
    * writes --on-sky-button as "#FFFFFF / text #0A1020" and --on-sky-text as
    * "white 100 / 75 / 65 / 35 = title / body / caption / muted".
    */
-  --on-sky-button-text: #0A1020;               /* Placement says "navy text"; the Tokens board wins (user 2026-09-28) */
-  --on-sky-text: #FFFFFF;                      /* titles */
+  --on-sky-button-text: #1F1808;               /* card 136: gold ink */
+  --on-sky-text: #EDE9DE;                      /* titles, warm white */
   --on-sky-text-body: rgba(255, 255, 255, 0.75);
   --on-sky-text-caption: rgba(255, 255, 255, 0.65);
   /*
-   * 3.20:1 on --sky, below 4.5. Only for labels of disabled, non-interactive
+   * 2.83:1 on --sky since card 136, below 4.5. Only for labels of disabled, non-interactive
    * controls (WCAG 1.4.3 "inactive user interface components"). Never for
    * anything clickable -- a waiting planet node opens its prerequisites, so it
    * does not qualify -- and never for text meant to be read (user 2026-09-28).
    */
-  --on-sky-text-muted: rgba(255, 255, 255, 0.35);
-  --on-sky-plain: rgba(255, 255, 255, 0.85);    /* Placement: plain button on dark, "plain white 85%" */
-  --on-sky-selected: rgba(255, 255, 255, 0.10); /* Motion and states: selected row on dark */
+  --on-sky-text-muted: rgba(237, 233, 222, 0.35);
+  --on-sky-plain: rgba(237, 233, 222, 0.85);    /* Placement: plain button on dark */
+  --on-sky-selected: rgba(255, 255, 255, 0.08); /* Motion and states: selected row on dark */
   /*
    * Not on the canvas: no board draws a text field on the sky (the composer
    * floats over it as a white card). The sign-in page (#53) takes candidate
@@ -501,8 +508,9 @@
      offset the light side uses (3 px since #125). */
   --focus-ring: var(--lit);
   /* Tokens board: glass cards 0 12px 40px 45%; the composer floats over the sky (Components). */
-  --shadow-glass: 0 12px 40px rgba(0, 0, 0, 0.45);
-  --shadow-float: 0 2px 6px rgba(0, 0, 0, 0.25), 0 18px 50px rgba(0, 0, 0, 0.45);
+  /* Card 136: no soft shadows on the sky, only the hard offset one. */
+  --shadow-glass: var(--shadow-hard);
+  --shadow-float: var(--shadow-hard);
 }
 
 /*
@@ -560,6 +568,9 @@
  * control. So it takes --on-sky-field-rule, the rule that exists for exactly
  * that (4.52:1 on the sky, 4.44:1 on a glass card), and the dividers keep
  * --sky-glass-border through --hairline.
+ *
+ * Card 136: the student's /me and /assignments are on the sky too and are
+ * built from the same light components, so they carry this remap as well.
  */
 [data-surface="sky"][data-review-surface] {
   --ground: var(--sky);
@@ -567,7 +578,7 @@
   --sidebar: var(--sky-2);
   --fill: var(--on-sky-selected);
   --ink: var(--on-sky-text);
-  --secondary: var(--on-sky-text-caption);
+  --secondary: var(--on-sky-text-body);
   --tertiary: var(--on-sky-text-muted);
   --separator: var(--on-sky-field-rule);
   --hairline: var(--sky-glass-border);
@@ -576,7 +587,7 @@
   --accent: var(--accent-on-sky);
   /* color-mix(in srgb, --accent-on-sky 82%, --on-sky-text), written out so
      the gate can read it: hover / press on the Check button. */
-  --accent-pressed: #94A6FF;
+  --accent-pressed: #A9B0D2;
   --accent-tint: var(--on-sky-selected);
   --on-accent: var(--on-accent-on-sky);
   --pill-neutral: var(--on-sky-text-caption);

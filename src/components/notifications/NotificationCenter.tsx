@@ -17,6 +17,7 @@ import {
   type RealtimeNotificationStatus,
   useRealtimeNotifications,
 } from '@/hooks/notifications/useRealtimeNotifications'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import type { NotificationEvent } from '@/types/notification'
 
@@ -184,7 +185,12 @@ export function NotificationCenter({
           role="dialog"
           aria-label={t('notifications.title')}
           data-notification-panel
-          className="fixed inset-x-4 top-14 z-50 rounded-lg border border-border/80 bg-card p-3 shadow-[var(--platform-shadow-soft)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-[22rem]"
+          // Over the sky it drops the soft shadow for the sky's hard offset one (card 136).
+          className={cn(
+            'fixed inset-x-4 top-14 z-50 rounded-lg border border-border/80 bg-card p-3 sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-[22rem]',
+            // The bar's sky text colour is inherited otherwise: the title came out white on white.
+            onSky ? 'text-ink shadow-[var(--shadow-hard)]' : 'shadow-[var(--platform-shadow-soft)]',
+          )}
         >
           <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
             <div className="min-w-40 flex-1">

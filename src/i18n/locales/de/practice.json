@@ -236,5 +236,13 @@
     "activeSubjects": "Aktive Fächer",
     "chatMessages": "Chat-Nachrichten",
     "teacherHelp": "Hilfe von Lehrpersonen"
+  },
+  "review136": {
+    "queueLabel": "Fällige Fragen",
+    "position": "Frage {{number}}",
+    "right": "richtig beantwortet",
+    "wrong": "falsch beantwortet",
+    "open": "noch nicht beantwortet",
+    "next": "Nächste Frage"
   }
 }

@@ -183,7 +183,8 @@ async function openReview() {
       </QueryClientProvider>
     </I18nextProvider>,
   )
-  const prompt = await screen.findByText(DUE.items[0].prompt)
+  // Once in the queue, once on its card (card 136): the card's is the question.
+  const prompt = (await screen.findAllByText(DUE.items[0].prompt)).find((node) => node.closest('[data-review-card]'))!
   const surface = prompt.closest('[data-review-surface]')
   if (!surface) throw new Error('the question is not inside the review surface')
   return { prompt, surface: surface as HTMLElement }

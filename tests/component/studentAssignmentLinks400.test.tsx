@@ -16,8 +16,8 @@ import { StudentAssignmentsPage } from '@/pages/learning/StudentAssignmentsPage'
 import type { LearningAssignment } from '@/types/learningOperations'
 import type { CurriculumCatalog, CurriculumLessonSummary, CurriculumTopic } from '@/types/practice'
 
-vi.mock('@/layouts/DashboardLayout', () => ({
-  DashboardLayout: ({ children }: { children: ReactNode }) => <>{children}</>,
+vi.mock('@/layouts/AppLayout', () => ({
+  AppLayout: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
 const state: { items: LearningAssignment[]; catalog: CurriculumCatalog | undefined } = { items: [], catalog: undefined }
@@ -174,6 +174,17 @@ describe('a student assignment links to where its work lives (#400)', () => {
     expect(screen.getByText('Fractions, exercise 7')).toBeInTheDocument()
     expect(screen.getByText('Reviewed practice exercise')).toBeInTheDocument()
     expect(screen.queryByRole('link')).toBeNull()
+  })
+
+  it('lays the cards on the sky, through the remap rather than restyled cards (card 136)', () => {
+    state.catalog = undefined
+    state.items = [exercise()]
+    renderPage()
+
+    const surface = screen.getByText('Fractions, exercise 7').closest('[data-student-assignments]')
+    expect(surface).toHaveAttribute('data-surface', 'sky')
+    expect(surface).toHaveAttribute('data-review-surface')
+    expect(surface?.className).toContain('[&_.stoa-card]:shadow-[var(--shadow-hard)]')
   })
 
   it.each([

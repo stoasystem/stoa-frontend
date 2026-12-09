@@ -337,6 +337,9 @@ describe('the sky', () => {
     const header = bar().closest('[data-top-bar]') as HTMLElement
     expect(header).toHaveAttribute('data-surface', 'sky')
     expect(header.style.background).toContain('var(--sky)')
+    // Card 136: flat, solid sky, no translucency and no blur.
+    expect(header.style.background).not.toContain('color-mix')
+    expect(header.style.backdropFilter).toBe('')
     // The logo is the white one, the bell and the avatar read the bar's sky values …
     expect(header.querySelector('img[alt="STOA"]')).toHaveAttribute('data-logo-variant', 'light')
     expect(header.querySelector('[data-account-trigger]')).toHaveAttribute('data-bar-control')
@@ -347,6 +350,7 @@ describe('the sky', () => {
     expect(document.querySelector('[data-surface="sky"]')).toBeNull()
     const header = bar().closest('[data-top-bar]') as HTMLElement
     expect(header.style.background).toBe('var(--bar)')
+    expect(header.style.backdropFilter).toBe('blur(var(--bar-blur))')
     // The website's logo is white; on the light bar it is taken to black.
     expect(header.querySelector('img[alt="STOA"]')).toHaveAttribute('data-logo-variant', 'dark')
     expect(header.querySelector('[data-bar-control]')).toBeNull()
