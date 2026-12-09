@@ -97,7 +97,10 @@
   display: -webkit-box;
   -webkit-line-clamp: 3;
   line-clamp: 3;
-  overflow-wrap: anywhere;
+  /* Long words break at a syllable in the page's language (`<html lang>`), not mid-syllable. */
+  hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
+  overflow-wrap: break-word;
   -webkit-box-orient: vertical;
   overflow: hidden;
   padding: 0 4px;
@@ -228,4 +231,26 @@
 
 .route-card {
   border-radius: var(--corner-card);
+}
+
+/* The route's key, drawn as the lines are (`ClusterRouteView`). */
+.route-legend-line {
+  display: inline-block;
+  width: 24px;
+  border-radius: 9999px;
+}
+
+.route-legend-main {
+  height: 2.5px;
+  background: color-mix(in srgb, var(--on-sky-text) 40%, transparent);
+}
+
+.route-legend-branch {
+  height: 1.5px;
+  background: color-mix(in srgb, var(--on-sky-text) 32%, transparent);
+}
+
+.route-legend-walked {
+  height: 4px;
+  background: var(--lit);
 }

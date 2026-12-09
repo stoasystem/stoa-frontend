@@ -253,7 +253,10 @@
     "starOf": "Étoile {{index}} sur {{total}}",
     "quizNote": "Réussis-le et cette étoile s’allume",
     "reviewNote": "À réviser maintenant",
-    "nextNote": "Ensuite : {{title}}"
+    "nextNote": "Ensuite : {{title}}",
+    "keyReady": "Prête",
+    "keyWaiting": "Pas encore",
+    "legendWalked": "Déjà parcouru"
   },
   "solarSystem": {
     "title": "Mon ciel",

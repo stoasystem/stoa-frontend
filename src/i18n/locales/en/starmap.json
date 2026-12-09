@@ -246,7 +246,10 @@
     "starOf": "Star {{index}} of {{total}}",
     "quizNote": "Pass it and this star lights up",
     "reviewNote": "Due for review now",
-    "nextNote": "Next: {{title}}"
+    "nextNote": "Next: {{title}}",
+    "keyReady": "Ready",
+    "keyWaiting": "Not yet",
+    "legendWalked": "Walked"
   },
   "solarSystem": {
     "title": "My sky",

@@ -246,7 +246,10 @@
     "starOf": "Stern {{index}} von {{total}}",
     "quizNote": "Bestehst du ihn, leuchtet dieser Stern",
     "reviewNote": "Jetzt zum Wiederholen fällig",
-    "nextNote": "Als Nächstes: {{title}}"
+    "nextNote": "Als Nächstes: {{title}}",
+    "keyReady": "Bereit",
+    "keyWaiting": "Noch nicht",
+    "legendWalked": "Schon gegangen"
   },
   "solarSystem": {
     "title": "Mein Sternenhimmel",

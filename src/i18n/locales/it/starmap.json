@@ -253,7 +253,10 @@
     "starOf": "Stella {{index}} di {{total}}",
     "quizNote": "Superalo e questa stella si accende",
     "reviewNote": "Da ripassare ora",
-    "nextNote": "Poi: {{title}}"
+    "nextNote": "Poi: {{title}}",
+    "keyReady": "Pronta",
+    "keyWaiting": "Non ancora",
+    "legendWalked": "Già percorso"
   },
   "solarSystem": {
     "title": "Il mio cielo",

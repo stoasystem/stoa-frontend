@@ -114,6 +114,7 @@ export function ClusterRouteView({
   clusters,
   cluster,
   focusUnitId,
+  subjectName,
   onBack,
   onGo,
   onPractise,
@@ -126,6 +127,8 @@ export function ClusterRouteView({
   cluster: StarCluster
   /** A star to open on, with its card (an entrance from another cluster leads here). */
   focusUnitId: string | null
+  /** The level back is to, named on the way back (card 136): the subject's sky. */
+  subjectName?: string
   onBack: () => void
   /** Go to a star, in this cluster or another. */
   onGo: (clusterId: string, unitId: string) => void
@@ -308,10 +311,17 @@ export function ClusterRouteView({
   return (
     <section ref={sectionRef} data-surface="sky" data-cluster-route={cluster.clusterId} aria-labelledby="cluster-route-title" className="cluster-page relative flex h-full min-h-0 flex-col pb-4">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pb-3 pt-5 sm:px-8">
-        <Button variant="onSkyPlain" size="small" onClick={onBack} data-cluster-back className="-ml-2">
-          <ChevronLeft size={18} aria-hidden="true" />
-          {t('nav.backToMap')}
-        </Button>
+        {/* Back as the map's trail reads (card 136): "‹ <subject>", plain text on the sky. */}
+        <button
+          type="button"
+          onClick={onBack}
+          data-cluster-back
+          aria-label={subjectName ? t('nav.backToNebula', { nebula: subjectName }) : t('nav.backToMap')}
+          className="cluster-focus -ml-1 inline-flex min-h-11 cursor-pointer items-center gap-1 whitespace-nowrap border-0 bg-transparent p-0 text-[15px] font-bold text-[color:var(--on-sky-plain)] hover:opacity-70"
+        >
+          <ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />
+          <span aria-hidden="true">{subjectName ?? t('nav.map')}</span>
+        </button>
         <div className="flex min-w-0 flex-1 basis-full flex-col sm:basis-auto">
           <h1 ref={titleRef} id="cluster-route-title" tabIndex={-1} className="text-[24px] font-semibold leading-tight outline-none sm:text-[28px]">
             {cluster.name}
@@ -321,13 +331,18 @@ export function ClusterRouteView({
           </p>
         </div>
         <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px]" style={{ color: 'var(--on-sky-text-caption)' }} aria-label={t('legend.label')}>
-          <li className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="inline-block h-[4px] w-6 rounded-full" style={{ background: 'var(--lit)' }} />
+          {/* As the lines are drawn: the main route a firmer pale line, a side path a thin one, gold only where it is walked. */}
+          <li className="flex items-center gap-1.5" data-route-legend="main">
+            <span aria-hidden="true" className="route-legend-line route-legend-main" />
             {t('clusters.legendMain')}
           </li>
-          <li className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="inline-block h-[1.5px] w-6" style={{ background: 'var(--on-sky-text-body)' }} />
+          <li className="flex items-center gap-1.5" data-route-legend="branch">
+            <span aria-hidden="true" className="route-legend-line route-legend-branch" />
             {t('clusters.legendBranch')}
+          </li>
+          <li className="flex items-center gap-1.5" data-route-legend="walked">
+            <span aria-hidden="true" className="route-legend-line route-legend-walked" />
+            {t('shell136.legendWalked')}
           </li>
           <li className="flex items-center gap-1.5">
             <LogIn size={14} aria-hidden="true" style={{ color: 'var(--starmap-ice)' }} />
