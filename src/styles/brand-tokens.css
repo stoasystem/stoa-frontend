@@ -403,19 +403,30 @@
    */
 
 
-  /* ---- The chapter's constellation (step 4) ---------------------------
-     A chapter is the lessons drawn as a constellation: each one a star, the
-     line between them lit as far as the student has come. It is the same
-     metaphor as the map one level up — finish the constellation and the
-     knowledge point becomes a single lit star there. */
-  --constellation-node: 54px;      /* the disc a lesson is */
-  --constellation-gutter: 60px;    /* the column the line runs down */
-  --constellation-line: 2.5px;
+  /* ---- The chapter's route (step 4, card 136) ------------------------
+     A chapter is the route flown to its star: each lesson a stop, the leg
+     behind the student solid gold, the leg ahead dashed and dark, and the
+     knowledge point itself at the end. Flat: solid cards and a hard cast. */
+  --constellation-node: 44px;      /* a stop's disc */
+  --constellation-node-current: 54px; /* the stop to go on from */
+  --constellation-slot: var(--constellation-node-current); /* the row every disc is centred in */
+  --constellation-gutter: 60px;    /* the column the line runs down on a phone */
+  --constellation-line: 3px;
   --constellation-ring: 2.5px;   /* the outline a node that is not filled is drawn with */
-  --constellation-gap: 6px;        /* between one node row and the next */
+  --constellation-gap: 10px;       /* between one stop and the next on a phone */
   --constellation-walked: var(--lit);           /* the line behind you */
-  --constellation-ahead: rgba(255, 255, 255, 0.22);
-  --constellation-pulse: 2100ms;   /* the ring on the lesson in progress */
+  --constellation-ahead: rgba(255, 255, 255, 0.3);
+  --constellation-dash: 6px;
+  --constellation-rise: 56px;      /* how much each stop climbs on a wide screen */
+  --constellation-current-ring: rgba(242, 197, 114, 0.35);
+  --constellation-card-edge: rgba(255, 255, 255, 0.14);
+  --constellation-hairline: 1px;
+  --constellation-cast: 4px 4px 0 #05080F;
+  --constellation-star: 96px;      /* the destination */
+  --constellation-planet: 120px;   /* the subject's planet, far off */
+  --constellation-planet-small: 64px;
+  --constellation-planet-dim: 0.45;
+  --constellation-page: 1120px;
 
   /*
    * A knowledge point drawn as a dot, far out on the star map (#109). The

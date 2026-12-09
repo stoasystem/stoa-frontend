@@ -266,6 +266,13 @@
     },
     {
       "theme": "dark",
+      "fg": "--on-sky-button-text",
+      "bg": "--lit",
+      "kind": "text",
+      "use": "the chapter route's one lit button, and the tick on a stop done (card 136)"
+    },
+    {
+      "theme": "dark",
       "fg": "--on-sky-text-body",
       "bg": "--sky",
       "kind": "text",
