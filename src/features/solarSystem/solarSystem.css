@@ -110,6 +110,20 @@
   color: var(--on-sky-text);
 }
 
+.solar-name-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+}
+
+[data-solar-dense] {
+  padding-block: 0;
+}
+
+[data-solar-dense] .solar-name {
+  font: var(--t-headline);
+}
+
 .solar-last {
   font: var(--t-section);
   color: var(--solar-gold);
@@ -118,7 +132,7 @@
 .solar-card {
   position: absolute;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--space-12);
   box-sizing: border-box;
   padding: var(--space-12) var(--space-16);
@@ -127,6 +141,12 @@
   background: var(--solar-panel);
   box-shadow: var(--solar-shadow-hard);
   color: var(--on-sky-text);
+}
+
+.solar-card-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
 }
 
 .solar-card-kicker {
@@ -145,6 +165,113 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.solar-wrap {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* The secondary way in under "Continue": outlined and cool, never the gold. */
+.solar-review {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: var(--control-h);
+  padding: 0 var(--space-12);
+  border: 1px solid var(--solar-line);
+  border-radius: var(--r-pill);
+  color: var(--on-sky-text);
+  font: var(--t-subhead);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.solar-review:hover {
+  background: var(--on-sky-selected);
+}
+
+.solar-review:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.solar-review-words {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.solar-review-star {
+  font-weight: 400;
+  color: var(--on-sky-text-caption);
+}
+
+.solar-review-chevron {
+  flex-shrink: 0;
+  width: var(--space-16);
+  height: var(--space-16);
+  color: var(--on-sky-plain);
+}
+
+/* The map's review pip: a white dot. */
+.solar-due-dot {
+  flex-shrink: 0;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--r-pill);
+  background: var(--on-sky-text);
+}
+
+.solar-caption > .solar-due {
+  margin-left: var(--space-8);
+}
+
+.solar-due {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  font: var(--t-section);
+  color: var(--on-sky-text);
+}
+
+/* Words on the sky's own ground, so an orbit line behind them stops at their edge. */
+.solar-label {
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--r-card);
+  background: var(--sky);
+}
+
+.solar-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+}
+
+.solar-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-12);
+  border: 1px solid color-mix(in srgb, var(--lit) 35%, transparent);
+  border-radius: var(--r-pill);
+  background: var(--sky);
+  color: var(--solar-gold);
+  font: var(--t-section);
+  white-space: nowrap;
+}
+
+.solar-streak-icon {
+  width: var(--space-16);
+  height: var(--space-16);
 }
 
 .solar-primary {

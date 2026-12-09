@@ -8,21 +8,54 @@ import { isNewcomer, recommendedIn } from '@/features/starmap/onboarding/firstLa
 import { subjectOfNebula, type Galaxy, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import type { StarMapReadStatus } from '@/features/starmap/starMapSource'
 import type { PlanetBody } from '@/features/solarSystem/planetArt'
-import { ORBIT_ORDER, SUBJECT_PLANET } from '@/features/solarSystem/subjectPlanet'
+import { ORBIT_ORDER, SUBJECT_PLANET, UNASSIGNED_PLANET, planetOrMoon } from '@/features/solarSystem/subjectPlanet'
 
-/** Subject to planet, in orbit order from the sun outwards. A subject not here is not drawn. */
-export const SUBJECT_PLANETS: readonly { subjectId: string; body: PlanetBody }[] = ORBIT_ORDER.map((subjectId) => ({ subjectId, body: SUBJECT_PLANET[subjectId] }))
+/** The first orbit slot of a subject without a planet: moons go round outside the planets. */
+export const MOON_ORBIT = ORBIT_ORDER.length
 
 export type Planet = Galaxy & { body: PlanetBody; orbit: number }
 
-/** The planets to draw: the subjects the student takes, else every subject offered when they take none. */
+/**
+ * The planets to draw: the subjects the student takes, else every subject
+ * offered when they take none. A subject with a planet keeps its orbit slot;
+ * one without is a moon (`planetOrMoon`), outside the outermost orbit, in the sky's order.
+ */
 export function planetsOf(subjects: readonly Galaxy[]): Planet[] {
-  const offered = SUBJECT_PLANETS.flatMap(({ subjectId, body }, orbit) => {
-    const galaxy = subjects.find((candidate) => candidate.subjectId === subjectId)
-    return galaxy ? [{ ...galaxy, body, orbit }] : []
-  })
-  const taken = offered.filter((planet) => planet.enrolled)
-  return taken.length > 0 ? taken : offered
+  const taken = subjects.filter((galaxy) => galaxy.enrolled)
+  const shown = taken.length > 0 ? taken : subjects
+  const planets: Planet[] = []
+  const moons: Planet[] = []
+  for (const galaxy of shown) {
+    const body = planetOrMoon(galaxy.subjectId, galaxy.name)
+    const orbit = ORBIT_ORDER.findIndex((subjectId) => SUBJECT_PLANET[subjectId] === body)
+    // A second subject on a planet already drawn goes round as a moon.
+    if (orbit >= 0 && !planets.some((planet) => planet.body === body)) planets.push({ ...galaxy, body, orbit })
+    else moons.push({ ...galaxy, body: UNASSIGNED_PLANET, orbit: MOON_ORBIT + moons.length })
+  }
+  return [...planets.sort((a, b) => a.orbit - b.orbit), ...moons]
+}
+
+/** Review cards due in each subject, from the stars' own counts. */
+export function reviewDueBySubject(map: Pick<StarMap, 'stars' | 'nebulae' | 'subject'>): Map<string, number> {
+  const due = new Map<string, number>()
+  for (const star of map.stars) {
+    if (star.reviewDue <= 0) continue
+    const subjectId = subjectOfNebula(map, star.nebulaId)
+    due.set(subjectId, (due.get(subjectId) ?? 0) + star.reviewDue)
+  }
+  return due
+}
+
+/** Where the home's review link leads: the star of a drawn subject with the most cards due, null when none is due. */
+export function reviewTarget(map: Pick<StarMap, 'stars' | 'nebulae' | 'subject'>, planets: readonly Planet[]): ContinueTarget | null {
+  const shown = new Set(planets.map((planet) => planet.subjectId))
+  let best: ContinueTarget | null = null
+  for (const star of map.stars) {
+    if (star.reviewDue <= 0 || (best && star.reviewDue <= best.star.reviewDue)) continue
+    const subjectId = subjectOfNebula(map, star.nebulaId)
+    if (shown.has(subjectId)) best = { subjectId, star }
+  }
+  return best
 }
 
 export type HomeKind = 'pending' | 'starmap' | 'galaxy'

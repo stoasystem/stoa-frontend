@@ -264,7 +264,11 @@
       "earth": "Terra",
       "mars": "Marte",
       "jupiter": "Giove",
-      "saturn": "Saturno"
-    }
+      "saturn": "Saturno",
+      "moon": "Luna"
+    },
+    "reviewDue_one": "{{count}} scheda da ripassare",
+    "reviewDue_many": "{{count}} schede da ripassare",
+    "reviewDue_other": "{{count}} schede da ripassare"
   }
 }
