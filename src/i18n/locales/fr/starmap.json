@@ -245,5 +245,14 @@
     "tourEntranceBody": "Elles viennent d’autres amas : tu en auras besoin ici.",
     "next": "Suivant",
     "replay": "Comment lire cette carte"
+  },
+  "shell136": {
+    "galaxy": "Galaxie",
+    "backToGalaxy": "Retour à ta galaxie",
+    "zoomMenu": "Boutons de zoom",
+    "starOf": "Étoile {{index}} sur {{total}}",
+    "quizNote": "Réussis-le et cette étoile s’allume",
+    "reviewNote": "À réviser maintenant",
+    "nextNote": "Ensuite : {{title}}"
   }
 }

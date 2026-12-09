@@ -24,22 +24,23 @@
  * direction (`view/keyboardOrder.ts`).
  *
  * What the glyphs mean and how to move (#141 B7, E5): a small pale-gold star
- * button (it was a "?"), bottom left, opens them in a dialog (#146, round
- * three C15 of #142) -- on every screen since #643: the wide screen's
- * always-on legend took a corner the onboarding cards and the subject's
- * title needed, and the first landing's Murmi says once where it is.
+ * button opens them in a dialog (#146, #643). Since card 136 it stands in one
+ * status strip, top right, with the streak, what is due and the zoom; the
+ * top left is the trail back (galaxy, subject, nebula), and the subjects are
+ * planets beside the strip.
  *
  * The zoom is continuous (#134): the wheel and trackpad scroll by how far
- * they scroll, the buttons and + / - keys by ×1.5, a pinch and a double tap
- * in the engine. The route follows what is chosen, never the zoom.
+ * they scroll, the + / - keys and the strip's folded buttons by ×1.5, a pinch
+ * and a double tap in the engine. The route follows what is chosen, never the zoom.
  */
 import * as Dialog from '@radix-ui/react-dialog'
-import { ArrowUp, ChevronLeft, Minus, Plus, X } from 'lucide-react'
-import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { ArrowUp, ChevronLeft, Minus, Plus, Search, X } from 'lucide-react'
+import { useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useTranslation, type UseTranslationResponse } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import { formattingLocale } from '@/i18n/languages'
-import { SegmentedNav } from '@/components/base'
+import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
+import { PlanetSwitcher, subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import { StarCard } from '@/features/starmap/components/StarCard'
 import { StarSheet } from '@/features/starmap/components/StarSheet'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
@@ -139,6 +140,8 @@ export type StarMapViewProps = {
   guide?: ZoomGuide | null
   /** A nebula entered by its own link (the keyboard's way in, a router link rather than `onNavigate`): for the zoom hint (#756). */
   onEnterNebula?: (nebulaId: string) => void
+  /** In the status strip, before the help and zoom (card 136): the review reminder, told whether the stage is wide. */
+  status?: (wide: boolean) => ReactNode
   /** Drawn above the canvas, below the controls: the lighting layer (#51), told where a star -- or, by its id, a nebula -- is drawn. */
   overlay?: (locate: (unitId: string) => StarOnScreen | null, watch: (listener: () => void) => () => void) => ReactNode
 }
@@ -156,26 +159,17 @@ export function canvasPixelRatio(): number {
 
 /**
  * The bands the page keeps over the canvas for its own controls, CSS px: the
- * subject switcher and where-you-are line above; the help star and the zoom
- * buttons below. The whole map fits between them.
+ * trail, the planets and the status strip above; the zoom hint's line and
+ * Ask's docked composer below. The whole map fits between them.
  *
- * Below, measured (#643): the help star is a 32 px button (a zoom button's
- * size; the star drawn in it 21 px) set 4 px higher than the zoom pair, so it
- * stands level with the lower zoom button. On a phone it is 20 px up, its top
- * at 52, and the band keeps 68, 16 px over it. On a wide stage it is 28 px up
- * (top at 60), its zoom pair 24 px up and about 74 tall (top at 98); the band
- * keeps 110, 12 px over the taller of the two. (It kept 164 for the always-on legend, 89 tall
- * with two rows.)
+ * Below: 110 on a wide stage and 68 on a phone, kept from when the help star
+ * and the zoom pair stood there (#643); the zoom hint's line still does.
  *
- * Above, on a wide stage: 76, 12 px under the top line where it is one line
- * (64), or 12 px under the top line as drawn (`topLine`, its bottom measured
- * from the stage's top, `--starmap-top-line`) when that is lower. The line
- * takes a second row where the subject switcher leaves its column too little
- * room: a nebula's name and lit count go under "Star map /", down to 104 at
- * 768-840 beside four subjects (in French and Italian at 900 too), and a
- * longer subject or nebula name can do it at other widths. On a phone the
- * switcher and the where-you-are line stack (down to 100) and the band keeps
- * 112.
+ * Above, on a wide stage: 76, or 12 px under the top as drawn (`topLine`, its
+ * bottom measured from the stage's top, `--starmap-top-line`) when that is
+ * lower -- the trail and its heading, or the planets over the status strip,
+ * whichever reaches further down. On a phone the planets and the strip share
+ * a row over the trail (down to 100) and the band keeps 112.
  */
 export function controlBands(wide: boolean, bottomInset = 0, demo = false, topLine = 0): { top: number; bottom: number } {
   const noticeHeight = demo ? DEMO_NOTICE_HEIGHT : 0
@@ -186,22 +180,6 @@ export function controlBands(wide: boolean, bottomInset = 0, demo = false, topLi
 
 /** The room under a wide stage's top line, CSS px: the map and the onboarding cards (`onboarding/cardBand.ts`) start this far under it. */
 export const TOP_LINE_GAP = 12
-
-/**
- * The phone's touch targets for the help star and the zoom pair. Each is a
- * 32 px square button, as on a wide stage (the help star drawn 21 px inside
- * its own), and reaches 44 x 44 for a finger (`TOUCH_TARGET` in
- * components/base/sizes.ts) through an invisible `::before` around it, as the
- * star sheet's name does. The help star's button reaches 6 px out on every side. The zoom
- * buttons stand 2 px apart, so between them each reaches only to the middle of
- * the gap (1 px) and makes up the rest on its outer side (11 px): a tap goes to
- * the button whose drawn part is nearer, never across to the other.
- */
-const PHONE_HIT = {
-  help: "before:absolute before:-inset-1.5 before:content-['']",
-  in: "before:absolute before:-inset-x-1.5 before:-top-[11px] before:-bottom-px before:content-['']",
-  out: "before:absolute before:-inset-x-1.5 before:-top-px before:-bottom-[11px] before:content-['']",
-} as const
 
 /**
  * The design preview's "Demo" line across the top of the stage, CSS px. The
@@ -221,13 +199,6 @@ function scrollsInStage(target: EventTarget | null, stage: Element): boolean {
   }
   return false
 }
-
-/** Glass over the sky: words on it keep 4.5:1 over any nebula behind them. */
-const GLASS = {
-  background: 'var(--sky-glass)',
-  backdropFilter: 'blur(var(--sky-glass-blur))',
-  WebkitBackdropFilter: 'blur(var(--sky-glass-blur))',
-} as const
 
 /**
  * What the glyphs mean, how to move, and the keyboard's two orders (#141 B7,
@@ -286,7 +257,7 @@ function LegendHow({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
 const OVERLAY_LINK =
   'inline-flex min-h-11 items-center text-on-sky hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
-export function StarMapView({ map, demo = false, target, path, marked, markCluster, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay }: StarMapViewProps) {
+export function StarMapView({ map, demo = false, target, path, marked, markCluster, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, status }: StarMapViewProps) {
   const { t, i18n } = useTranslation('starmap')
   // The map's own links keep the query (`?points=`, the dev switches), as its
   // navigation does: a switch must hand the engine the same sky (#123).
@@ -314,6 +285,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const [focusPill, setFocusPill] = useState<{ id: string; width: number; height: number } | null>(null)
   // The phone's help dialog: the legend's words behind the help star (#146).
   const [helpOpen, setHelpOpen] = useState(false)
+  // The zoom buttons, folded into the status strip until asked for (card 136).
+  const [zoomOpen, setZoomOpen] = useState(false)
+  const zoomId = useId()
   // A wide stage's top line as drawn: its bottom, CSS px from the stage's top
   // (0 on a phone, or before it is measured). See `controlBands`.
   const topLineRef = useRef<HTMLDivElement>(null)
@@ -822,73 +796,173 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // Gone with the help star (a chosen star): it comes back closed.
   if (!helpShown && helpOpen) setHelpOpen(false)
 
+  // Where you are, as a trail (card 136): the galaxy home, the subject's sky, the nebula; the last step is the page's heading.
+  const crumbSep = (
+    <span aria-hidden="true" className="shrink-0 text-[color:var(--on-sky-text-caption)]">
+      /
+    </span>
+  )
   const whereYouAre = (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-2.5">
-      {target.layer === 'map' ? (
-        <div className="flex flex-col">
-          <h1 className="m-0 text-[17px] font-bold leading-tight text-on-sky">{map.subject.name}</h1>
-          <p className="m-0 text-[13px] text-[color:var(--on-sky-text-caption)]">{t('summary.lit', { lit: map.summary.lit, total: map.summary.total })}</p>
+    <div data-starmap-where className="flex min-w-0 flex-col">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+        <Link
+          to={here('/')}
+          aria-label={t('shell136.backToGalaxy')}
+          data-starmap-galaxy-link
+          className={cn(OVERLAY_LINK, 'shrink-0 gap-1 whitespace-nowrap text-[15px] font-bold text-[color:var(--on-sky-text-body)]')}
+        >
+          <ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />
+          <span aria-hidden="true">{t('shell136.galaxy')}</span>
+        </Link>
+        {target.layer !== 'map' && (
+          <>
+            {crumbSep}
+            {/* "Star map" never breaks or gives way; the nebula's name gives way last, cut short with its whole name in its title. */}
+            <Link
+              to={mapPath}
+              aria-label={t('nav.backToMap')}
+              data-starmap-map-link
+              className={cn(OVERLAY_LINK, 'shrink-0 whitespace-nowrap text-[15px] font-bold text-[color:var(--on-sky-text-body)]')}
+              // Back to the map flies out to the galaxy's panorama; other ways of letting go keep the zoom.
+              onClick={() => engineRef.current?.expectTarget({ layer: 'map' }, 'fly')}
+            >
+              <span aria-hidden="true">{map.subject.name}</span>
+            </Link>
+          </>
+        )}
+        {!wide && target.layer === 'map' && (
+          <>
+            {crumbSep}
+            <h1 className="m-0 min-w-0 truncate text-[17px] font-bold leading-tight text-on-sky">{map.subject.name}</h1>
+            <span className="shrink-0 whitespace-nowrap text-[13px] text-[color:var(--on-sky-text-caption)]">{t('summary.lit', { lit: map.summary.lit, total: map.summary.total })}</span>
+          </>
+        )}
+        {!wide && target.layer === 'nebula' && currentNebula && (
+          <>
+            {crumbSep}
+            <h1 title={currentNebula.name} className="m-0 min-w-0 max-w-full truncate text-[17px] font-bold leading-tight text-on-sky">
+              {currentNebula.name}
+            </h1>
+            <span data-starmap-lit className="shrink-0 whitespace-nowrap text-[13px] text-[color:var(--on-sky-text-caption)]">
+              {t('summary.lit', nebulaCounts(stars, currentNebula.topicId))}
+            </span>
+          </>
+        )}
+        {target.layer === 'star' && currentNebula && (
+          <>
+            {crumbSep}
+            <Link
+              to={here(pathForTarget(subjectOfNebula(map, currentNebula.topicId), { layer: 'nebula', nebulaId: currentNebula.topicId }))}
+              title={currentNebula.name}
+              className={cn(OVERLAY_LINK, 'min-w-0 max-w-full text-[15px] font-bold text-[color:var(--on-sky-text-body)]')}
+            >
+              <span className="truncate">{currentNebula.name}</span>
+            </Link>
+          </>
+        )}
+      </div>
+      {!wide ? null : target.layer === 'map' ? (
+        <div className="flex min-w-0 items-center gap-2.5">
+          <PlanetGlyph body={subjectPlanet(subjectId, map.subject.name, Math.max(0, activeSubject))} size="44px" className="shrink-0" />
+          <div className="flex min-w-0 flex-col">
+            <h1 className="m-0 font-serif text-[24px] font-bold leading-tight text-on-sky">{map.subject.name}</h1>
+            <p className="m-0 text-[13px] text-[color:var(--on-sky-text-caption)]">{t('summary.lit', { lit: map.summary.lit, total: map.summary.total })}</p>
+          </div>
         </div>
       ) : (
-        <>
-          {/* "Star map" and the "/" never break or give way ("Carte du ciel"
-            * stood on three lines beside four subjects' switcher, French at
-            * 768-900). The nebula's name and its lit count go on the next line
-            * when less than 7rem is left beside them (a wide stage's narrow
-            * first column, 768-900, beside four subjects), rather than the
-            * name being cut to a letter or two; the count goes under the name
-            * when the two do not fit on one line, and is never cut. The name
-            * gives way last: cut short, its whole name in its title. */}
-          <Link
-            to={mapPath}
-            aria-label={t('nav.backToMap')}
-            data-starmap-map-link
-            className={cn(OVERLAY_LINK, 'shrink-0 gap-1.5 whitespace-nowrap text-[15px] font-semibold')}
-            // Back to the map flies out to the galaxy's panorama; other ways of letting go keep the zoom.
-            onClick={() => engineRef.current?.expectTarget({ layer: 'map' }, 'fly')}
-          >
-            <ChevronLeft size={18} strokeWidth={1.6} aria-hidden="true" />
-            <span aria-hidden="true">{t('nav.map')}</span>
-          </Link>
-          {currentNebula && (
-            <>
-              <span aria-hidden="true" className="shrink-0 text-[color:var(--on-sky-text-caption)]">
-                /
-              </span>
-              <div className="flex min-w-0 max-w-full flex-[1_1_7rem] flex-wrap items-baseline gap-x-2.5">
-                {target.layer === 'nebula' ? (
-                  <h1 title={currentNebula.name} className="m-0 min-w-0 max-w-full truncate text-[17px] font-bold leading-tight text-on-sky">
-                    {currentNebula.name}
-                  </h1>
-                ) : (
-                  <Link
-                    to={here(pathForTarget(subjectOfNebula(map, currentNebula.topicId), { layer: 'nebula', nebulaId: currentNebula.topicId }))}
-                    title={currentNebula.name}
-                    className={cn(OVERLAY_LINK, 'min-w-0 max-w-full text-[17px] font-bold')}
-                  >
-                    <span className="truncate">{currentNebula.name}</span>
-                  </Link>
-                )}
-                <span data-starmap-lit className="shrink-0 whitespace-nowrap text-[13px] text-[color:var(--on-sky-text-caption)]">
-                  · {t('summary.lit', nebulaCounts(stars, currentNebula.topicId))}
-                </span>
-              </div>
-            </>
-          )}
-        </>
+        currentNebula &&
+        target.layer === 'nebula' && (
+          <div className="flex min-w-0 max-w-full flex-wrap items-baseline gap-x-2.5">
+            <h1 title={currentNebula.name} className="m-0 min-w-0 max-w-full truncate font-serif text-[24px] font-bold leading-tight text-on-sky">
+              {currentNebula.name}
+            </h1>
+            <span data-starmap-lit className="shrink-0 whitespace-nowrap text-[13px] text-[color:var(--on-sky-text-caption)]">
+              {t('summary.lit', nebulaCounts(stars, currentNebula.topicId))}
+            </span>
+          </div>
+        )
       )}
     </div>
   )
 
   const switcher =
     subjects.length > 1 ? (
-      <SegmentedNav
+      <PlanetSwitcher
         label={t('subjects.label')}
-        items={subjects.map((subject) => ({ to: here(pathForTarget(subject.subjectId, { layer: 'map' })), label: subject.name, key: subject.subjectId }))}
+        items={subjects.map((subject) => ({ to: here(pathForTarget(subject.subjectId, { layer: 'map' })), label: subject.name, key: subject.subjectId, subjectId: subject.subjectId }))}
         activeIndex={activeSubject}
-        hitHeight={wide ? undefined : 44}
+        wide={wide}
       />
     ) : null
+
+  // One status strip (card 136): the streak, what is due, the help and the zoom, in place of four corners.
+  const statusButton =
+    'relative inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-[color:var(--on-sky-plain)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+  const statusStrip = (
+    <div data-starmap-status className="starmap-flat flex max-w-full items-center gap-1 rounded-[var(--corner-pill)] p-0.5">
+      {wide && (
+        <div data-starmap-tally className="flex items-center gap-3 px-3 text-[13px] font-bold">
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[color:var(--shell136-gold)]">{t('summary.streak', { count: map.summary.streakDays })}</span>
+          {/* A score only when there is one to show. The read model has no
+            * source for it yet (stoa-backend#59), and "0 Punkte" reads as
+            * a score the student earned rather than one nobody keeps. */}
+          {map.summary.score > 0 ? (
+            <span className="whitespace-nowrap text-[color:var(--on-sky-text-body)]">
+              {t('summary.score', { count: map.summary.score, formatted: numberFormat.format(map.summary.score) })}
+            </span>
+          ) : null}
+        </div>
+      )}
+      {status?.(wide)}
+      {helpShown && (
+        <Dialog.Trigger asChild>
+          <button type="button" data-starmap-help-button aria-label={t('help.open')} title={t('help.open')} className={cn(statusButton, 'group text-[color:var(--lit-soft)]')}>
+            <svg data-starmap-help-star aria-hidden="true" viewBox="0 0 24 24" className="size-[21px] opacity-85 group-hover:opacity-100 group-focus-visible:opacity-100">
+              <path
+                d="M12 2.6l2.83 5.95 6.54.86-4.79 4.53 1.21 6.48L12 17.27l-5.79 3.15 1.21-6.48-4.79-4.53 6.54-.86z"
+                fill="currentColor"
+                stroke="currentColor"
+                strokeWidth={1.6}
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        </Dialog.Trigger>
+      )}
+      {stars.length > 0 && (
+        <>
+          {/* Zoom stays on the wheel, a pinch, a double tap and + / -; the buttons fold away here for one pointer or one finger (WCAG 2.5.1). */}
+          <button
+            type="button"
+            data-starmap-zoom-toggle
+            aria-expanded={zoomOpen}
+            aria-controls={zoomId}
+            aria-label={t('shell136.zoomMenu')}
+            title={t('shell136.zoomMenu')}
+            onClick={() => setZoomOpen((open) => !open)}
+            className={cn(statusButton, zoomOpen && 'bg-[color:var(--shell136-chip)]')}
+          >
+            <Search size={18} strokeWidth={1.8} aria-hidden="true" />
+          </button>
+          <div id={zoomId} role="group" aria-label={t('zoom.group')} data-starmap-zoom hidden={!zoomOpen} className="flex items-center gap-0.5">
+            {(['in', 'out'] as const).map((direction) => (
+              <button
+                key={direction}
+                type="button"
+                aria-label={t(`zoom.${direction}`)}
+                title={t(`zoom.${direction}`)}
+                disabled={direction === 'in' ? visible.zoom.atMax : visible.zoom.atMin}
+                onClick={() => engineRef.current?.step(direction)}
+                className={cn(statusButton, 'disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent')}
+              >
+                {direction === 'in' ? <Plus size={18} strokeWidth={1.8} aria-hidden="true" /> : <Minus size={18} strokeWidth={1.8} aria-hidden="true" />}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  )
 
   return (
     // The map fills its container whatever the container's display: the frame
@@ -945,31 +1019,65 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         {/* Top: where you are, the subject switcher (#72 point 7), and the tally.
           * The lit count is the where-you-are line's alone: it follows the view
           * (the whole map or a nebula), and the tally said the same number again. */}
-        {wide ? (
-          <div ref={topLineRef} data-starmap-overlay className="pointer-events-none absolute inset-x-6 top-[calc(1.25rem+var(--starmap-notice-height,0px))] grid grid-cols-[1fr_auto_1fr] items-start gap-4">
-            <div className="pointer-events-auto min-w-0">{whereYouAre}</div>
-            <div className="pointer-events-auto">{switcher}</div>
-            <div
-              data-starmap-tally
-              className="pointer-events-auto flex items-center gap-5 justify-self-end rounded-[12px] border border-solid border-white/8 bg-white/10 px-3.5 py-2 text-[13px] backdrop-blur-[20px]"
-            >
-              <span className="text-[color:var(--on-sky-text-body)]">{t('summary.streak', { count: map.summary.streakDays })}</span>
-              {/* A score only when there is one to show. The read model has no
-                * source for it yet (stoa-backend#59), and "0 Punkte" reads as
-                * a score the student earned rather than one nobody keeps. */}
-              {map.summary.score > 0 ? (
-                <span className="text-[color:var(--on-sky-text-body)]">
-                  {t('summary.score', { count: map.summary.score, formatted: numberFormat.format(map.summary.score) })}
-                </span>
-              ) : null}
+        {/* Top (card 136): where you are on the left; the planets and the status strip on the right. */}
+        <Dialog.Root open={helpOpen} onOpenChange={setHelpOpen}>
+          {wide ? (
+            <div ref={topLineRef} data-starmap-overlay className="pointer-events-none absolute inset-x-6 top-[calc(1rem+var(--starmap-notice-height,0px))] flex items-start justify-between gap-4">
+              <div className="pointer-events-auto min-w-0">{whereYouAre}</div>
+              <div className="pointer-events-auto flex shrink-0 flex-col items-end gap-2">
+                {switcher}
+                {statusStrip}
+              </div>
             </div>
-          </div>
-        ) : (
-          <div data-starmap-overlay className="absolute inset-x-4 top-[calc(0.5rem+var(--starmap-notice-height,0px))] flex flex-col items-start gap-1">
-            {switcher}
-            {whereYouAre}
-          </div>
-        )}
+          ) : (
+            <div data-starmap-overlay className="absolute inset-x-4 top-[calc(0.5rem+var(--starmap-notice-height,0px))] flex flex-col gap-1">
+              <div className="flex min-w-0 items-center justify-between gap-2">
+                {switcher ?? <span />}
+                <div className="flex shrink-0">{statusStrip}</div>
+              </div>
+              {whereYouAre}
+            </div>
+          )}
+          {/*
+            What the glyphs mean and how to move (#146, #643), behind the help
+            star in the status strip. A modal dialog: focus stays in it, Escape
+            or the close button or a tap outside closes it, and focus goes back
+            to the star. On a phone a sheet along the bottom; on a wide stage a
+            panel under the strip. In the stage, not portalled: the sky's tokens
+            and the stage's size hold inside it.
+          */}
+          {helpShown && (
+            <div data-starmap-overlay data-starmap-help>
+              <Dialog.Overlay className="absolute inset-0 z-20 bg-black/40" />
+              <Dialog.Content
+                aria-describedby={undefined}
+                data-starmap-help-dialog
+                className={cn(
+                  'starmap-flat absolute z-20 flex touch-pan-y flex-col gap-2.5 overflow-y-auto overscroll-contain rounded-[var(--corner-card)] px-4 pt-2 pb-4 text-on-sky focus-visible:outline-none',
+                  wide
+                    ? 'top-[calc(var(--starmap-top-line,76px)+12px)] right-6 w-[min(460px,calc(100%-48px))] max-h-[calc(100%-var(--starmap-top-line,76px)-24px-var(--page-bottom-inset,0px))]'
+                    : 'inset-x-3 bottom-[calc(12px+var(--page-bottom-inset,0px))] max-h-[calc(100%-24px-var(--page-bottom-inset,0px))]',
+                )}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <Dialog.Title className="m-0 text-[17px] font-semibold leading-tight text-on-sky">{t('help.open')}</Dialog.Title>
+                  <Dialog.Close asChild>
+                    <button
+                      type="button"
+                      aria-label={t('help.close')}
+                      title={t('help.close')}
+                      className="-mr-2 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border-0 bg-transparent p-0 text-[color:var(--on-sky-plain)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring"
+                    >
+                      <X size={18} strokeWidth={1.6} aria-hidden="true" />
+                    </button>
+                  </Dialog.Close>
+                </div>
+                <h3 className="m-0 text-[13px] font-semibold text-on-sky">{t('legend.label')}</h3>
+                <LegendBody t={t} />
+              </Dialog.Content>
+            </div>
+          )}
+        </Dialog.Root>
 
         {/* The parallel DOM: one link per star on screen, blurred or not. */}
         {!parallelDomGone && (
@@ -1081,12 +1189,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
               data-star-hint
               aria-label={t('nav.backToStar', { name: currentStar.name })}
               onClick={() => engineRef.current?.recentre()}
-              className="absolute left-0 top-0 inline-flex min-h-11 max-w-[220px] cursor-pointer items-center gap-1.5 rounded-full border border-solid border-[color:var(--sky-glass-border)] px-3.5 text-[13px] font-semibold text-on-sky hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="starmap-flat absolute left-0 top-0 inline-flex min-h-11 max-w-[220px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-on-sky hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               style={{
                 transform: `translate(${Math.round(hint.x)}px, ${Math.round(hint.y)}px) translate(${-hint.alignX * 100}%, ${-hint.alignY * 100}%)`,
-                background: 'var(--sky-glass)',
-                backdropFilter: 'blur(var(--sky-glass-blur))',
-                WebkitBackdropFilter: 'blur(var(--sky-glass-blur))',
               }}
             >
               <ArrowUp size={16} strokeWidth={1.8} aria-hidden="true" className="shrink-0" style={{ transform: `rotate(${hint.angle + Math.PI / 2}rad)` }} />
@@ -1095,130 +1200,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           </div>
         )}
 
-        {/*
-          What the glyphs mean and how to move: a small pale-gold star (a "?"
-          in a glass box until the star; #146, wide screens too since #643,
-          where an always-on legend took the corner), bottom left, on the zoom
-          buttons' line; not with a star chosen, where the star's card or sheet
-          has the stage. A modal dialog: focus stays in it, Escape or the close
-          button or a tap outside closes it, and focus goes back to the star.
-          On a phone the dialog is a sheet along the bottom; on a wide stage a
-          panel over the star, never across the whole stage.
-        */}
-        {helpShown && (
-          <div data-starmap-overlay data-starmap-help>
-            <Dialog.Root open={helpOpen} onOpenChange={setHelpOpen}>
-              {/*
-                No glass box: the button is a pale-gold star (--lit-soft) on the
-                sky, 4 px higher than the zoom pair's frame so it stands level
-                with the lower zoom button (whose frame adds 1 + 3 px under it).
-              */}
-              <div
-                className={cn(
-                  'absolute',
-                  wide ? 'bottom-[calc(1.5rem+4px+var(--page-bottom-inset,0px))] left-6' : 'bottom-[calc(1rem+4px+var(--page-bottom-inset,0px))] left-4',
-                )}
-              >
-                <Dialog.Trigger asChild>
-                  <button
-                    type="button"
-                    data-starmap-help-button
-                    aria-label={t('help.open')}
-                    title={t('help.open')}
-                    className={cn(
-                      // A 32 px target, as large as one zoom button, the star drawn 21 px in it; on a phone it reaches 44 px for a finger.
-                      'group relative inline-flex size-8 cursor-pointer items-center justify-center rounded-[8px] border-0 bg-transparent p-0 text-[color:var(--lit-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-                      !wide && PHONE_HIT.help,
-                    )}
-                  >
-                    <svg
-                      data-starmap-help-star
-                      aria-hidden="true"
-                      viewBox="0 0 24 24"
-                      className="size-[21px] opacity-85 transition-[opacity,filter] duration-150 [filter:drop-shadow(0_0_3px_color-mix(in_srgb,var(--lit-soft)_55%,transparent))] group-hover:opacity-100 group-hover:[filter:drop-shadow(0_0_5px_color-mix(in_srgb,var(--lit-soft)_80%,transparent))] group-focus-visible:opacity-100"
-                    >
-                      <path
-                        d="M12 2.6l2.83 5.95 6.54.86-4.79 4.53 1.21 6.48L12 17.27l-5.79 3.15 1.21-6.48-4.79-4.53 6.54-.86z"
-                        fill="currentColor"
-                        stroke="currentColor"
-                        strokeWidth={1.6}
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </button>
-                </Dialog.Trigger>
-              </div>
-              {/* In the stage, not portalled: the sky's tokens and the stage's size hold inside it. */}
-              <Dialog.Overlay className="absolute inset-0 z-20 bg-black/40" />
-              <Dialog.Content
-                aria-describedby={undefined}
-                data-starmap-help-dialog
-                className={cn(
-                  'absolute z-20 flex touch-pan-y flex-col gap-2.5 overflow-y-auto overscroll-contain rounded-[16px] border border-solid border-[color:var(--sky-glass-border)] px-4 pt-2 pb-4 text-on-sky focus-visible:outline-none',
-                  // Wide: a panel just over the help star (28 + 32 + 10 px up), as wide as reads well.
-                  wide
-                    ? 'bottom-[calc(70px+var(--page-bottom-inset,0px))] left-6 w-[min(460px,calc(100%-48px))] max-h-[calc(100%-94px-var(--page-bottom-inset,0px))]'
-                    : 'inset-x-3 bottom-[calc(12px+var(--page-bottom-inset,0px))] max-h-[calc(100%-24px-var(--page-bottom-inset,0px))]',
-                )}
-                style={{ ...GLASS, boxShadow: 'var(--shadow-glass)' }}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <Dialog.Title className="m-0 text-[17px] font-semibold leading-tight text-on-sky">{t('help.open')}</Dialog.Title>
-                  <Dialog.Close asChild>
-                    <button
-                      type="button"
-                      aria-label={t('help.close')}
-                      title={t('help.close')}
-                      className="-mr-2 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border-0 bg-transparent p-0 text-[color:var(--on-sky-plain)] hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring"
-                    >
-                      <X size={18} strokeWidth={1.6} aria-hidden="true" />
-                    </button>
-                  </Dialog.Close>
-                </div>
-                <h3 className="m-0 text-[13px] font-semibold text-on-sky">{t('legend.label')}</h3>
-                <LegendBody t={t} />
-              </Dialog.Content>
-            </Dialog.Root>
-          </div>
-        )}
-
-        {/* What a tap does at this zoom (#756): one line beside the zoom buttons. */}
+        {/* What a tap does at this zoom (#756): one line along the bottom. */}
         {stars.length > 0 && <ZoomHintText line={zoomHintLine(visible.zoom, target.layer, Boolean(onOpenCluster), guide)} wide={wide} />}
-
-        {/* Zoom in and out (canvas board: a glass pair, bottom right). */}
-        {stars.length > 0 && (
-          <div
-            data-starmap-overlay
-            role="group"
-            aria-label={t('zoom.group')}
-            className={cn(
-              'absolute flex flex-col gap-0.5 rounded-[11px] border border-solid border-white/10 bg-white/10 p-[3px] backdrop-blur-[20px]',
-              wide ? 'bottom-[calc(1.5rem+var(--page-bottom-inset,0px))] right-6' : target.layer === 'star' ? 'right-4 top-2' : 'bottom-[calc(1rem+var(--page-bottom-inset,0px))] right-4',
-            )}
-          >
-            {(['in', 'out'] as const).map((direction) => (
-              <button
-                key={direction}
-                type="button"
-                aria-label={t(`zoom.${direction}`)}
-                title={t(`zoom.${direction}`)}
-                disabled={direction === 'in' ? visible.zoom.atMax : visible.zoom.atMin}
-                onClick={() => engineRef.current?.step(direction)}
-                className={cn(
-                  'relative inline-flex size-8 cursor-pointer items-center justify-center rounded-[8px] border-0 bg-transparent p-0 text-[color:var(--on-sky-plain)]',
-                  'hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent',
-                  !wide && PHONE_HIT[direction],
-                )}
-              >
-                {direction === 'in' ? (
-                  <Plus size={18} strokeWidth={1.6} aria-hidden="true" />
-                ) : (
-                  <Minus size={18} strokeWidth={1.6} aria-hidden="true" />
-                )}
-              </button>
-            ))}
-          </div>
-        )}
 
         <p role="status" aria-live="polite" className="sr-only">
           {announcement}

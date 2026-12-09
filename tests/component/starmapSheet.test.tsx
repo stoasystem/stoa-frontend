@@ -241,6 +241,8 @@ describe('the star sheet on a phone (#139)', () => {
     }
     {
       const { sheet, navigate, clock } = show(pointTarget)
+      // The zoom buttons fold into the status strip (card 136): open them first.
+      fireEvent.click(screen.getByRole('button', { name: 'Zoom buttons' }))
       const out = screen.getByRole('button', { name: 'Zoom out' })
       for (let k = 0; k < 8 && sheet(); k += 1) {
         fireEvent.click(out)

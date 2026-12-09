@@ -238,5 +238,14 @@
     "tourEntranceBody": "These come from other clusters: things you’ll need here.",
     "next": "Next",
     "replay": "How to read this map"
+  },
+  "shell136": {
+    "galaxy": "Galaxy",
+    "backToGalaxy": "Back to your galaxy",
+    "zoomMenu": "Zoom buttons",
+    "starOf": "Star {{index}} of {{total}}",
+    "quizNote": "Pass it and this star lights up",
+    "reviewNote": "Due for review now",
+    "nextNote": "Next: {{title}}"
   }
 }

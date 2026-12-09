@@ -1,5 +1,5 @@
 /*
- * The zoom hint (#756): one line beside the zoom buttons that says what a tap
+ * The zoom hint (#756): one line along the map's bottom that says what a tap
  * does at the zoom the student is at, because the rule changes with it
  * (`StarMapEngine.choose`).
  *
@@ -85,17 +85,11 @@ export function useZoomHint(ownerId: string): ZoomHint {
   return { guide, wentIn, chose }
 }
 
-const GLASS = {
-  background: 'var(--sky-glass)',
-  backdropFilter: 'blur(var(--sky-glass-blur))',
-  WebkitBackdropFilter: 'blur(var(--sky-glass-blur))',
-} as const
-
 /**
- * The line on screen. Wide: left of the zoom pair, level with its lower
- * button. Phone: along the bottom between the help star and the zoom
- * buttons' corner (`REVEAL.phoneZoomCorner`), wrapping to two lines if it
- * must; the line is never drawn with a star chosen, so never over its sheet.
+ * The line on screen, a flat card (card 136). Wide: bottom right, where the
+ * zoom pair stood before it folded into the status strip. Phone: across the
+ * bottom, wrapping to two lines if it must; the line is never drawn with a
+ * star chosen, so never over its sheet.
  */
 export function ZoomHintText({ line, wide }: { line: ZoomHintLine | null; wide: boolean }) {
   const { t } = useTranslation('starmap')
@@ -113,20 +107,19 @@ export function ZoomHintText({ line, wide }: { line: ZoomHintLine | null; wide: 
       className={cn(
         'pointer-events-none absolute flex',
         wide
-          ? 'right-[76px] bottom-[calc(1.5rem+4px+var(--page-bottom-inset,0px))] max-w-[min(560px,calc(100%-140px))] justify-end'
-          : 'right-[66px] bottom-[calc(1rem+4px+var(--page-bottom-inset,0px))] left-[56px] justify-center',
+          ? 'right-6 bottom-[calc(1.5rem+4px+var(--page-bottom-inset,0px))] max-w-[min(560px,calc(100%-48px))] justify-end'
+          : 'right-4 bottom-[calc(1rem+4px+var(--page-bottom-inset,0px))] left-4 justify-center',
       )}
     >
       <p
         data-zoom-hint={line ?? undefined}
         className={cn(
-          'm-0 rounded-[14px] border border-solid border-[color:var(--sky-glass-border)] px-3 py-1.5 text-[color:var(--on-sky-text-body)] transition-opacity starting:opacity-0',
+          'starmap-flat m-0 rounded-[var(--corner-list)] px-3 py-1.5 text-[color:var(--on-sky-text-body)] transition-opacity starting:opacity-0',
           // Wide: one line where it fits, else two. Phone: two lines at most in the map's bottom band (`controlBands`).
           wide ? 'text-right text-[13px] leading-snug' : 'text-center text-[12px] leading-tight',
           line === null ? 'opacity-0' : 'opacity-100',
           reducedMotion ? 'duration-200 ease-linear' : 'duration-[var(--motion-panel)] ease-[var(--ease-out)]',
         )}
-        style={GLASS}
       >
         {t(key)}
       </p>
