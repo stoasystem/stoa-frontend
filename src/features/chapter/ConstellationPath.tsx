@@ -254,11 +254,8 @@ export function ConstellationPath({
       data-flight-layout={count <= CLIMB_MAX_STOPS ? 'climb' : 'column'}
       style={{ '--flight-count': count } as CSSProperties}
     >
-      <h2
-        id="chapter-lessons-heading"
-        className="m-0 mb-4 uppercase text-[color:var(--on-sky-text-caption)]"
-        style={{ font: 'var(--t-section)', letterSpacing: 'var(--t-section-tracking)' }}
-      >
+      {/* The route says what it is; the heading is for a screen reader. */}
+      <h2 id="chapter-lessons-heading" className="sr-only">
         {label ?? t('chapter.listLabel')}
       </h2>
       <div className="flight-track">

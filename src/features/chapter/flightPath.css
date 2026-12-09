@@ -4,6 +4,14 @@
  */
 .flight {
   container-type: inline-size;
+  --flight-rise: var(--constellation-rise);
+}
+
+/* A laptop's short screen still shows the stop to go on from and the star whole. */
+@media (max-height: 50rem) {
+  .flight {
+    --flight-rise: calc(var(--constellation-rise) * 0.75);
+  }
 }
 
 .flight-track {
@@ -137,7 +145,7 @@
     grid-template-columns: minmax(0, 1fr);
     row-gap: var(--space-12);
     padding: 0 var(--space-12);
-    margin-top: calc(var(--constellation-rise) * var(--flight-step));
+    margin-top: calc(var(--flight-rise) * var(--flight-step));
   }
 
   /* From this disc's middle to the next one's, a column on and one rise up. */
@@ -145,9 +153,9 @@
     left: 50%;
     right: auto;
     width: 100%;
-    top: calc(var(--constellation-slot) / 2 - var(--constellation-rise) - var(--constellation-line) / 2);
+    top: calc(var(--constellation-slot) / 2 - var(--flight-rise) - var(--constellation-line) / 2);
     bottom: auto;
-    height: calc(var(--constellation-rise) + var(--constellation-line));
+    height: calc(var(--flight-rise) + var(--constellation-line));
     clip-path: polygon(
       0 calc(100% - var(--constellation-line)),
       100% 0,
