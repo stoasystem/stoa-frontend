@@ -13,7 +13,7 @@
       "ask": [
         ":root",
         "[data-surface=\"sky\"]",
-        "[data-surface=\"sky\"][data-ask-surface]"
+        "[data-surface=\"sky\"][data-ask-surface], [data-surface=\"sky\"][data-ask-docked]"
       ],
       "review": [
         ":root",
@@ -708,7 +708,22 @@
       "fg": "--accent",
       "bg": "--ground",
       "kind": "ui",
-      "use": "Ask: send button and focus ring on the panel"
+      "use": "Ask: send button on the panel"
+    },
+    {
+      "theme": "ask",
+      "fg": "--focus-ring",
+      "bg": "--ground",
+      "kind": "ui",
+      "use": "Ask: the focus ring on the panel and on the composer docked on a sky page (card 136)"
+    },
+    {
+      "theme": "ask",
+      "fg": "--focus-ring",
+      "bg": "--surface",
+      "over": "--ground",
+      "kind": "ui",
+      "use": "Ask: the focus ring on a card, a bubble or the composer (card 136)"
     },
     {
       "theme": "review",

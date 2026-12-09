@@ -283,6 +283,8 @@ export function AskHost({
             <div
               ref={docked}
               data-ask-docked
+              // Ask's own dark surface (brand-tokens.css), not the light composer.
+              data-surface="sky"
               // The composer, centred and 640 at most (wide) or the full row (phone).
               // Only while the period is paused does Ask's way back stand at the end
               // of its row; wide, the row then keeps the button's room on both sides

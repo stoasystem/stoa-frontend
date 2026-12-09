@@ -193,7 +193,7 @@ export function StageWithAsk({
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>
         <StageAskTipStatus shown={tipShown} photo={tip.photo} />
         {!open && (
-          <div ref={docked} data-ask-docked className="flex shrink-0 justify-center px-3 pt-2 pb-[34px] sm:px-6 sm:pb-[22px]">
+          <div ref={docked} data-ask-docked data-surface="sky" className="flex shrink-0 justify-center px-3 pt-2 pb-[34px] sm:px-6 sm:pb-[22px]">
             <div className="flex w-full max-w-[640px] flex-col gap-1.5">
               {tipShown && <StageAskTipBubble beside={false} onDismiss={tip.dismiss} photo={tip.photo} />}
               {off && (

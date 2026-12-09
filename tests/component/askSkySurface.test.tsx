@@ -34,7 +34,8 @@ let server: FakeAskServer
 type RGBA = [number, number, number, number]
 
 const css = readFileSync(path.resolve(__dirname, '../../src/styles/brand-tokens.css'), 'utf8')
-const ASK_RULE = '[data-surface="sky"][data-ask-surface] {'
+/** Ask's panel and sheet, and the composer docked on a sky page (card 136). */
+const ASK_RULE = '[data-surface="sky"][data-ask-surface],\n[data-surface="sky"][data-ask-docked] {'
 const skyBlock = css.slice(css.indexOf('[data-surface="sky"] {'), css.indexOf(ASK_RULE))
 /** The remap, as brand-tokens.css declares it: light name -> its value. */
 const askBlock = css.slice(css.indexOf(ASK_RULE), css.indexOf('}', css.indexOf(ASK_RULE)))
@@ -160,6 +161,8 @@ describe('the panel is the sky, not a white card', () => {
     // Flat since card 136: a card or bubble is a raised solid, not glass.
     expect(ASK_REMAP['--surface']).toBe('var(--sky-2)')
     expect(ASK_REMAP['--accent']).toBe('var(--accent-on-sky)')
+    // Card 136: Ask's focus ring is its cool blue, not the sky's gold.
+    expect(ASK_REMAP['--focus-ring']).toBe('var(--accent-on-sky)')
     // The remap lives in the token file only, where the contrast gate reads it.
     expect(panel.style.getPropertyValue('--ink')).toBe('')
     expect(panel.style.background).toBe(ASK_SURFACE_BACKGROUND.panel)

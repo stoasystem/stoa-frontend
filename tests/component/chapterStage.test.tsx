@@ -735,6 +735,55 @@ describe('the practice stage', () => {
   })
 })
 
+describe('the lit button and the verdict stay in view (card 136 review)', () => {
+  const scrollTo = vi.fn()
+  beforeEach(() => {
+    scrollTo.mockReset()
+    Object.defineProperty(HTMLElement.prototype, 'scrollTo', { configurable: true, value: scrollTo })
+    // The stage shows 100..600; the verdict lands at 550..700, under its bottom edge.
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const [top, bottom] = this.hasAttribute('data-stage-scroll') ? [100, 600] : this.hasAttribute('data-stage-feedback') ? [550, 700] : [0, 0]
+      return { top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON: () => ({}) } as DOMRect
+    })
+  })
+  afterEach(() => {
+    delete (HTMLElement.prototype as { scrollTo?: unknown }).scrollTo
+  })
+
+  it.each([1280, 390])('docks the action row under the question, above Ask’s composer, at %i px', async (width) => {
+    open('/chapter/u-5/l-2', { width })
+    const check = await screen.findByRole('button', { name: 'Check answer' })
+    const bar = check.closest('[data-stage-action-bar]')!
+    expect(bar).toHaveAttribute('data-stage-action-bar', width >= 1024 ? 'side' : 'phone')
+    expect(check.closest('[data-stage-scroll]')).toBeNull()
+    expect(bar.compareDocumentPosition(document.querySelector('[data-ask-docked]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('scrolls the verdict into view over the action row once checked', async () => {
+    open('/chapter/u-5/l-2')
+    await userEvent.click(await screen.findByRole('radio', { name: /x = 5/ }))
+    expect(scrollTo).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Check answer' }))
+    expect(await screen.findByText('Correct')).toBeInTheDocument()
+    expect(scrollTo).toHaveBeenCalledWith({ top: 100, behavior: 'smooth' })
+    expect(screen.getByRole('button', { name: 'Next question' })).toHaveFocus()
+  })
+
+  it('jumps instead of gliding under reduced motion', async () => {
+    open('/chapter/u-5/l-2', { reducedMotion: true })
+    await userEvent.click(await screen.findByRole('radio', { name: /x = 5/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Check answer' }))
+    expect(await screen.findByText('Correct')).toBeInTheDocument()
+    expect(scrollTo).toHaveBeenCalledWith({ top: 100, behavior: 'auto' })
+  })
+
+  it('keeps the docked composer on Ask’s dark surface', async () => {
+    open('/chapter/u-5/l-2', { width: 390 })
+    await screen.findByRole('button', { name: 'Check answer' })
+    expect(document.querySelector('[data-ask-docked]')).toHaveAttribute('data-surface', 'sky')
+  })
+})
+
 describe('a lesson with explanation cards (#692)', () => {
   const sections = [
     { id: 'card-1', title: 'What balancing means', body: 'Do the same to both sides.\nThen $3x = 15$ still holds.' },

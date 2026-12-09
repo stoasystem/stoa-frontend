@@ -72,6 +72,7 @@
  */
 [data-stage-scroll] {
   container: stage / inline-size;
+  scroll-padding-bottom: 16px;
 }
 
 [data-stage-center='side'] {
@@ -178,4 +179,26 @@
 
 [data-star-quiz-halo] circle[data-arc='now'] {
   stroke: var(--on-sky-text-caption);
+}
+
+/*
+ * The action row is docked under the question at every width, above Ask's
+ * composer (card 136 review): the lit button is never under the fold, and the
+ * stage scrolls the verdict into view over it.
+ */
+[data-stage-action-bar='side'] {
+  padding: 12px 48px 0;
+}
+
+[data-stage-action-bar='phone'] {
+  padding: 10px 16px 0;
+}
+
+/* With Ask open its composer is not docked here, so the row keeps its own room at the bottom. */
+[data-stage-page]:not(:has([data-ask-docked])) [data-stage-action-bar='side'] {
+  padding-bottom: 24px;
+}
+
+[data-stage-page]:not(:has([data-ask-docked])) [data-stage-action-bar='phone'] {
+  padding-bottom: 16px;
 }
