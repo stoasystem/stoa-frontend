@@ -24,7 +24,7 @@ import {
 } from '@/features/starmap/model/linkTiers'
 import { nebulaLinks, routeChapterIndices } from '@/features/starmap/model/links'
 import { orderedNebulae, orderedStars, type StarMap } from '@/features/starmap/model/starMap'
-import { createCanvas2DRenderer, withAlpha } from '@/features/starmap/render/canvas2d'
+import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
 import { drawLinks, LINE, LINK_INK, shortestDx, type LinkObstacles } from '@/features/starmap/render/links'
 import { STATE_IN_PROGRESS, STATE_LIT, STATE_WAITING, STATE_READY, type LinkInk, type SceneData, type SceneFrame, type StarMapRenderer } from '@/features/starmap/render/types'
 import type { LayerTarget } from '@/features/starmap/view/layers'
@@ -470,27 +470,13 @@ describe('each tier in its own ink, through drawLinks (#121, #123)', () => {
     expect(stats.lines).toBe(4)
     for (const [to, tier] of tierOf) {
       const strokes = strokesTo(ctx, frame, to)
-      // Tier 1 has its warm glow under the line, the other solid tiers their
-      // soft light (LINE.soft), the dashed tier nothing; every tier, one line.
-      expect(strokes, `tier ${tier}`).toHaveLength(tier === TIER_WAITING ? 1 : 2)
-      const line = strokes[strokes.length - 1]
+      // 卡 136：扁平，每一级只有一笔线，没有发光底或柔光。
+      expect(strokes, `tier ${tier}`).toHaveLength(1)
+      const line = strokes[0]
       expect(line.style, `tier ${tier} ink`).toBe(inkFor(ink, tier))
       expect(line.width, `tier ${tier} width`).toBe(LINE.width[tier])
       expect(line.dash, `tier ${tier} dash`).toEqual(tier === TIER_WAITING ? [...LINE.dash] : [])
       expect(line.alpha, `tier ${tier} strength`).toBe(1)
-      if (tier === TIER_RECOMMENDED) {
-        const glow = strokes[0]
-        expect(glow.width).toBe(LINE.glow.width)
-        expect(glow.alpha).toBeCloseTo(LINE.glow.alpha)
-        expect(glow.dash).toEqual([])
-        expect(String(glow.style).replace(/\s/g, '')).toBe(withAlpha(inkFor(ink, tier), 1).replace(/\s/g, ''))
-      } else if (tier !== TIER_WAITING) {
-        const soft = strokes[0]
-        expect(soft.width).toBeCloseTo(LINE.width[tier] * LINE.soft.wide)
-        expect(soft.alpha).toBeCloseTo(LINE.soft.alpha)
-        expect(soft.dash).toEqual([])
-        expect(soft.style).toBe(inkFor(ink, tier))
-      }
     }
   })
 

@@ -533,6 +533,22 @@
     },
     {
       "theme": "dark",
+      "fg": "--starmap-progress-fill",
+      "bg": "--sky",
+      "kind": "ui",
+      "use": "star map panorama: the gold share of a region's progress bar under its name (card 136)"
+    },
+    {
+      "theme": "dark",
+      "fg": "--starmap-progress-track",
+      "bg": "--sky",
+      "kind": "ui",
+      "use": "star map panorama: the dark rest of a region's progress bar (card 136)",
+      "gate": false,
+      "why": "Progress is light (#117): the gold share carries it, the track only frames that share; the count itself is written beside it as gated text (--starmap-constellation-name), so the track carries no information of its own."
+    },
+    {
+      "theme": "dark",
       "fg": "--accent-on-sky",
       "bg": "--sky",
       "kind": "text",

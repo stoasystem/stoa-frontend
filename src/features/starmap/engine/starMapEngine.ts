@@ -46,6 +46,7 @@ import {
   overviewView,
   panBy,
   transformOf,
+  usableHeight,
   type Bounds,
   type View,
   type Viewport,
@@ -65,6 +66,8 @@ import {
   skyGalaxies,
   type SkyGalaxy,
 } from '@/features/starmap/view/sky'
+import { landscapeConstellationSky } from '@/features/starmap/constellation/layoutConstellationSky'
+import type { ConstellationFigure } from '@/features/starmap/constellation/constellationTypes'
 import { createInertia, type Inertia } from '@/features/starmap/view/inertia'
 import { createStarDrag, linkedStars, stepStarDrag, type StarDrag } from '@/features/starmap/view/starDrag'
 import { shortestDx } from '@/features/starmap/render/links'
@@ -219,12 +222,16 @@ export function orientationFor(width: number, height: number): Orientation {
  * [0, 1] and keeps it the same map every time.
  */
 export function orient(map: StarMap, orientation: Orientation): StarMap {
-  // 卡 136：真实星座不能转歪，带星座图的天空竖屏也不旋转。
-  if (orientation === 'landscape' || map.figures?.length) return map
+  // 卡 136：真实星座不能转歪，带星座图的天空不旋转；横屏时天区整体重排成更宽的网格。
+  if (map.figures?.length) return orientation === 'landscape' ? landscapeConstellationSky(map) : map
+  if (orientation === 'landscape') return map
   return { ...map, stars: map.stars.map((star) => ({ ...star, x: 1 - star.y, y: star.x })) }
 }
 
 const FIGURE_KIND = { line: 0, field: 1, loose: 2 } as const
+
+/** 卡 136：进入星座天区时左右、上下留的边（含半个字形与星名），CSS px；退远时星的字形不小于 leastGlyph。 */
+export const FIGURED_NEBULA = { sidePx: 44, endPx: 28, leastGlyph: 22 } as const
 
 /** 卡 136：地图的星座图转成场景数组；没有星座图时 undefined。 */
 function sceneFigures(map: StarMap, nebulaIndex: ReadonlyMap<string, number>, nebulaGalaxy: Int16Array, starIndex: ReadonlyMap<string, number>): SceneFigure[] | undefined {
@@ -458,7 +465,7 @@ export class StarMapEngine {
     if (this.sky && this.map && previous && skyLayoutKey(previous) === skyLayoutKey(map)) {
       const centred = this.centred
       if (previous.stars === map.stars && previous.nebulae === map.nebulae && previous.prerequisites === map.prerequisites) {
-        this.map = map
+        this.map = map.figures?.length ? orient(map, this.orientation) : map
       } else {
         // States, names or lines may have changed: draw them, but keep the view and any flight.
         this.load(this.target, true, true)
@@ -504,7 +511,7 @@ export class StarMapEngine {
     const sky = this.options.galaxy === true && source.nebulae.some((nebula) => nebula.subjectId !== undefined)
     this.sky = sky
     // One sky is never turned: a portrait screen sees a narrower window of the same band.
-    const map = sky ? source : orient(source, this.orientation)
+    const map = sky && !source.figures?.length ? source : orient(source, this.orientation)
     this.map = map
     this.stars = orderedStars(map)
     this.starIndex = new Map(this.stars.map((star, index) => [star.unitId, index]))
@@ -684,7 +691,7 @@ export class StarMapEngine {
     const orientation = orientationFor(width, height)
     if (orientation !== this.orientation) {
       this.orientation = orientation
-      if (this.source && !this.sky) this.load(this.target, false)
+      if (this.source && (!this.sky || this.source.figures?.length)) this.load(this.target, false)
     }
     if (changed && this.map && !this.transition) {
       this.view = this.drewFirstFrame ? this.limit(this.ringSafe(clampView(this.view, this.bounds, this.wrap))) : this.viewFor(this.target)
@@ -1219,6 +1226,11 @@ export class StarMapEngine {
 
   // ---- internals --------------------------------------------------------
 
+  /** 卡 136：带星座图的天空。 */
+  private get figured(): boolean {
+    return Boolean(this.map?.figures?.length)
+  }
+
   private starPx(view: View = this.view): number {
     return starPxFor(transformOf(view, this.viewport, this.bounds).scale, this.spacing)
   }
@@ -1229,7 +1241,7 @@ export class StarMapEngine {
    */
   private zoomLimits(fx = this.view.fx): { min: number; max: number } {
     if (!this.map || this.viewport.width === 0) return { min: 1, max: 1 }
-    const far = this.skyGalaxies.length > 0 ? panoramaZoom(this.skyGalaxies, this.bounds, this.viewport) : 1
+    const far = this.skyGalaxies.length > 0 ? panoramaZoom(this.skyGalaxies, this.bounds, this.viewport, this.figured) : 1
     const ring = this.wrap > 0 ? ringSafeZoom(this.ringReach, this.wrap, this.viewport, this.bounds, fx) : 0
     const min = Math.max(far, ring)
     // Never a single point: a sky too sparse for `maxGlyph` to sit past the
@@ -1253,7 +1265,7 @@ export class StarMapEngine {
       if (target.frame && galaxy) {
         // The first reveal: the star just lit and the next one, between the galaxy and its nebulae.
         const glyphK = (glyph: number) => kForGlyph(glyph, this.viewport, this.bounds, this.spacing)
-        const least = galaxyView(galaxy, this.skyGalaxies, this.bounds, this.viewport).k
+        const least = galaxyView(galaxy, this.skyGalaxies, this.bounds, this.viewport, this.figured).k
         const framed = framedView(target.frame, this.map.stars, this.viewport, this.bounds, [least, Math.max(least, glyphK(ZOOM.wholeNebulaGlyph[0]))])
         if (framed) return this.limit(this.onRing(framed))
       }
@@ -1261,7 +1273,7 @@ export class StarMapEngine {
       // the sky is drawn, stay where the student is looking rather than fly
       // to the first galaxy; at rest the route follows the galaxy in view.
       if (!galaxy && this.drewFirstFrame) return this.view
-      return this.limit(this.onRing(galaxyView(galaxy ?? this.skyGalaxies[0], this.skyGalaxies, this.bounds, this.viewport)))
+      return this.limit(this.onRing(galaxyView(galaxy ?? this.skyGalaxies[0], this.skyGalaxies, this.bounds, this.viewport, this.figured)))
     }
     const glyphK = (glyph: number) => kForGlyph(glyph, this.viewport, this.bounds, this.spacing)
     if (target.layer === 'nebula' && target.whole) {
@@ -1274,7 +1286,58 @@ export class StarMapEngine {
     // A cloud's rim reaches far past its core: zoom in until its stars are full
     // glyphs, so the four learning states can be told apart (#117).
     const k = target.layer === 'star' ? glyphK(ZOOM.starGlyph) : Math.max(view.k, glyphK(ZOOM.nebulaGlyph))
+    if (target.layer === 'nebula' && this.figured) {
+      const fitted = this.figuredNebulaView(target.nebulaId, k, glyphK(FIGURED_NEBULA.leastGlyph))
+      if (fitted) return this.limit(this.onRing(fitted))
+    }
     return this.limit(this.onRing({ ...view, k }))
+  }
+
+  /**
+   * 卡 136：星座天区整个放进屏幕，左右留安全边；放不下时退远一点，但星仍是字形。
+   * 退到最远仍放不下（手机上的多星座天区），就只框住星最多的那个星座。
+   */
+  private figuredNebulaView(nebulaId: string, k: number, least: number): View | null {
+    const figures = (this.map!.figures ?? []).filter((figure) => figure.nebulaId === nebulaId)
+    const base = baseScale(this.viewport, this.bounds)
+    const usable = usableHeight(this.viewport)
+    const roomW = Math.max(1, this.viewport.width - 2 * FIGURED_NEBULA.sidePx)
+    const roomH = Math.max(1, usable - 2 * FIGURED_NEBULA.endPx)
+    const fy = this.viewport.height > 0 ? ((this.viewport.top ?? 0) + usable / 2) / this.viewport.height : 0.5
+    const frame = (own: readonly ConstellationFigure[], withStars: boolean): View | null => {
+      const xs: number[] = []
+      const ys: number[] = []
+      if (withStars) {
+        for (const star of this.map!.stars) {
+          if (star.nebulaId !== nebulaId) continue
+          xs.push(star.x)
+          ys.push(star.y)
+        }
+      }
+      for (const figure of own) {
+        xs.push(figure.box.x0, figure.box.x1)
+        ys.push(figure.box.y0, figure.box.y1)
+      }
+      if (xs.length === 0) return null
+      const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+      const fit = Math.min(roomW / Math.max(1e-6, (maxX - minX) * base), roomH / Math.max(1e-6, (maxY - minY) * base))
+      return { cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, k: Math.min(k, fit), fx: 0.5, fy }
+    }
+    // 放不下时，学习中的星一定留在安全边以内。
+    const keep = (view: View): View => {
+      const k = Math.max(least, view.k)
+      const reach = (this.viewport.width / 2 - FIGURED_NEBULA.sidePx) / (base * k)
+      const keys = this.map!.stars.filter((star) => star.nebulaId === nebulaId && star.state === 'in_progress').map((star) => star.x)
+      if (keys.length === 0 || reach <= 0) return { ...view, k }
+      const lo = Math.max(...keys) - reach
+      const hi = Math.min(...keys) + reach
+      return { ...view, k, cx: lo <= hi ? Math.max(lo, Math.min(hi, view.cx)) : view.cx }
+    }
+    const whole = frame(figures, true)
+    if (!whole || whole.k >= least || figures.length < 2) return whole && keep(whole)
+    const biggest = figures.reduce((best, figure) => (figure.points.filter((p) => p.unitId).length > best.points.filter((p) => p.unitId).length ? figure : best))
+    const one = frame([biggest], false)
+    return one && keep(one)
   }
 
   /**

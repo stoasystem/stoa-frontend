@@ -518,6 +518,9 @@
   --starmap-dust: rgba(255, 255, 255, 0.5);
   --starmap-region-name: rgba(255, 255, 255, 0.75);
   --starmap-constellation-name: rgb(174, 179, 196);
+  /* 卡 136：天区名下的进度细条，金色为已点亮的份额。 */
+  --starmap-progress-track: rgba(255, 255, 255, 0.18);
+  --starmap-progress-fill: rgb(212, 176, 106);
 
   /* On the sky --red is unreadable as text (#C4283A on #0A1020), and it had
      no dark value at all: `text-destructive` on a dark surface was ungated

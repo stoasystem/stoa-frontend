@@ -73,6 +73,9 @@ export type FlatInk = {
   /** 天区名、星座名。 */
   regionName: string
   constellationName: string
+  /** 天区进度细条：底与金色份额。 */
+  progressTrack: string
+  progressFill: string
   /** 每个学科的行星色：base, light, dark, band。 */
   planets: Record<string, { base: string; light: string; dark: string; band: string }>
 }

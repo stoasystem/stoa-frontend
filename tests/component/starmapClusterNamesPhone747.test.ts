@@ -9,6 +9,7 @@ import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
 import { boxesOverlap, boxHitsCircle } from '@/features/starmap/render/labels'
+import { figureBox } from '@/features/starmap/render/constellations'
 import type { SceneData, SceneFrame, StarMapRenderer } from '@/features/starmap/render/types'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { sheetBand } from '@/features/starmap/view/layers'
@@ -144,8 +145,12 @@ describe('every cluster named on the whole view, in the sky of four subjects', (
     const { boxes, scene, frame } = wholeView(width, height, demoKnowledgeMap(1000), subject, BROWSER_CHAR, language)
     const named = boxes.map((box) => scene.nebulae[box.nebula].topicId).filter((id) => clusters[subject].includes(id))
     expect(named.sort()).toEqual([...clusters[subject]].sort())
-    // The subject's clusters are drawn apart: no disc runs into another.
+    // The subject's clusters are drawn apart. 卡 136：星座天空按天区包围盒排开（横屏重排成更宽的网格），盒与盒不重叠。
     const own = scene.nebulae.flatMap((nebula, n) => (clusters[subject].includes(nebula.topicId) ? [n] : []))
-    for (const a of own) for (const b of own) if (a < b) expect(Math.hypot(frame.nebulaX[a] - frame.nebulaX[b], frame.nebulaY[a] - frame.nebulaY[b])).toBeGreaterThan(frame.nebulaR[a] + frame.nebulaR[b])
+    const regionBox = (n: number) =>
+      scene.figures!.filter((figure) => figure.nebula === n).map((figure) => figureBox(figure, frame)).reduce((a, b) => ({
+        x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1),
+      }))
+    for (const a of own) for (const b of own) if (a < b) expect(boxesOverlap(regionBox(a), regionBox(b))).toBe(false)
   })
 })
