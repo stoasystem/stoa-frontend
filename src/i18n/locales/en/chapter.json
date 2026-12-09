@@ -201,5 +201,8 @@
       "outOfOrder": "That answer was for a different question.",
       "notStarted": "The star quiz could not be started. Check your connection and try again."
     }
+  },
+  "stage136": {
+    "halo": "{{right}} of {{count}} questions right"
   }
 }

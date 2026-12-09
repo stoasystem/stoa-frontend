@@ -207,5 +207,8 @@
       "outOfOrder": "Cette réponse concernait une autre question.",
       "notStarted": "Le test de l’étoile n’a pas pu démarrer. Vérifie ta connexion et réessaie."
     }
+  },
+  "stage136": {
+    "halo": "{{right}} sur {{count}} questions justes"
   }
 }

@@ -772,6 +772,31 @@ describe('full screen (#676)', () => {
     expect(sides(header)).toEqual(['18px', '12px'])
   })
 
+  it('puts the conversations in a column of their own beside the open one, grouped by when (card 136)', async () => {
+    show({ width: 1280 })
+    await userEvent.type(dockedField(), 'W')
+    const risen = screen.getByRole('dialog', { name: 'Ask' })
+    await userEvent.click(await within(risen).findByRole('button', { name: /Linear equations/ }))
+    // Risen, the thread alone.
+    expect(risen.querySelector('[data-ask-sidebar]')).toBeNull()
+
+    await userEvent.click(toggle(risen, 'Full screen'))
+    const sidebar = risen.querySelector<HTMLElement>('[data-ask-sidebar]')!
+    expect(sidebar).not.toBeNull()
+    const open = within(sidebar).getByRole('button', { name: /Linear equations/ })
+    expect(open).toHaveAttribute('aria-current', 'true')
+    expect(within(sidebar).getByRole('heading', { level: 3 }).textContent).toBe(
+      new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(new Date('2026-09-20T10:00:00.000Z')),
+    )
+    // The thread is still there beside it, and the way back to the list is the column itself.
+    expect(within(risen).getByRole('log')).toBeInTheDocument()
+    expect(within(risen).queryByRole('button', { name: 'All conversations' })).toBeNull()
+
+    await userEvent.click(within(sidebar).getByRole('button', { name: 'New conversation' }))
+    expect(risen.querySelector('[data-ask-sidebar]')).toBeNull()
+    expect(useAskStore.getState().conversationId).toBeNull()
+  })
+
   it('keeps the list to the column too, and the panel beside the map to its gutters', async () => {
     show({ width: 1280 })
     await userEvent.type(dockedField(), 'W')

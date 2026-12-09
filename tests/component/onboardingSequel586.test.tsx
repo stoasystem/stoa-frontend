@@ -229,10 +229,10 @@ const Stage = ({ off }: { off?: string }) => (
 const TIP = 'Stuck? Ask me here.'
 
 /**
- * Beside the exercise on a wide screen Ask is open on arrival, and its own
- * first-time tour (#677) comes first; the tip comes after it, without the
- * photo point (askTour677.test.tsx). The tests of the tip beside the exercise
- * start from a tour already over in this tab.
+ * Beside the exercise on a wide screen Ask starts closed since card 136, as on
+ * a phone. Opened, its own first-time tour (#677) comes first; the tip comes
+ * after it, without the photo point (askTour677.test.tsx). The tests of the
+ * tip beside the exercise start from a tour already over in this tab.
  */
 const tourOver = () => sessionStorage.setItem(`stoa.ask.tour.${OWNER}`, 'done')
 
@@ -250,12 +250,22 @@ describe('3. the first time on the practice stage', () => {
     expect(tip.contains(document.activeElement)).toBe(false)
   })
 
-  it('stands in Ask’s panel beside the exercise on a wide screen, over its composer', async () => {
+  it('sits over the docked composer on a wide screen too, where Ask starts closed (card 136)', async () => {
     tourOver()
     mount(<Stage />)
     const tip = await screen.findByRole('complementary', { name: TIP })
-    expect(screen.getByRole('complementary', { name: 'Ask' }).contains(tip)).toBe(true)
+    expect(screen.queryByRole('complementary', { name: 'Ask' })).toBeNull()
+    expect(tip.closest('[data-ask-docked]')).not.toBeNull()
     expect(tip.contains(document.activeElement)).toBe(false)
+  })
+
+  it('stands in Ask’s panel, over its composer, once the tab on the edge opens it', async () => {
+    tourOver()
+    mount(<Stage />)
+    await screen.findByRole('complementary', { name: TIP })
+    await userEvent.click(screen.getByRole('button', { name: /^Ask: / }))
+    const tip = await screen.findByRole('complementary', { name: TIP })
+    expect(screen.getByRole('complementary', { name: 'Ask' }).contains(tip)).toBe(true)
   })
 
   it('sits over the docked composer on a phone', async () => {
@@ -302,8 +312,8 @@ describe('3. the first time on the practice stage', () => {
     const first = mount(<Stage />)
     await userEvent.click(within(await screen.findByRole('complementary', { name: TIP })).getByRole('button', { name: 'Got it' }))
     expect(screen.queryByRole('complementary', { name: TIP })).toBeNull()
-    // Ask's panel stays open: only Murmi went.
-    expect(screen.getByRole('complementary', { name: 'Ask' })).toBeTruthy()
+    // Ask stays as it was, closed with its composer docked: only Murmi went.
+    expect(document.querySelector('[data-ask-docked]')).not.toBeNull()
     first.unmount()
 
     mount(<Stage />)
@@ -315,6 +325,8 @@ describe('3. the first time on the practice stage', () => {
   it('goes on Escape wherever focus is, leaving Ask open', async () => {
     tourOver()
     mount(<Stage />)
+    await screen.findByRole('complementary', { name: TIP })
+    await userEvent.click(screen.getByRole('button', { name: /^Ask: / }))
     await screen.findByRole('complementary', { name: TIP })
     fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(screen.queryByRole('complementary', { name: TIP })).toBeNull()

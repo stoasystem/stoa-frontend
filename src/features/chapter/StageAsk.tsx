@@ -8,6 +8,7 @@ import {
   ASK_PANEL,
   ASK_SHEET,
   ASK_SURFACE_BACKGROUND,
+  askDim,
   sheetHeightFor,
 } from '@/features/ask/askLayout'
 import { clearAskQuote, useAskQuoteStore, type AskPractice } from '@/features/ask/practiceContext'
@@ -34,21 +35,22 @@ export const STAGE_SIDE_QUERY = '(min-width: 1024px)'
  * Ask beside the stage, driven like Ask anywhere else (`useAskController`):
  * the conversation and the draft are the student's one Ask, so a conversation
  * begun beside an exercise is the same one on the map afterwards. Only whether
- * it is open belongs to the stage -- open beside the exercise on a wide
- * screen, docked under it on a phone -- and opening a conversation here does
+ * it is open belongs to the stage, and it starts closed at every width (card
+ * 136): the exercise has the stage, and Ask is a tab on its edge on a wide
+ * screen, the composer under it on a phone. Opening a conversation here does
  * not leave Ask open over the map.
  */
 export function useStageAskController(side: boolean, off = false): AskController {
   const base = useAskController()
   const storeClose = useAskStore((state) => state.close)
-  const [open, setOpen] = useState(side && !off)
+  const [open, setOpen] = useState(false)
   const [was, setWas] = useState({ side, off })
-  // Widening opens the panel beside the exercise; narrowing docks it again
-  // rather than turning it into a sheet over the exercise. Ask switched off
-  // (a quiz) closes it; switched on again, it is as on arrival.
+  // Narrowing docks it again rather than turning it into a sheet over the
+  // exercise, and widening does not open it. Ask switched off (a quiz)
+  // closes it; switched on again, it is as on arrival: closed.
   if (side !== was.side || off !== was.off) {
     setWas({ side, off })
-    setOpen(side && !off)
+    setOpen(false)
   }
   const { setDraft, select: baseSelect, open: planetOpen } = base
 
@@ -83,8 +85,9 @@ export function useStageAskController(side: boolean, off = false): AskController
 /**
  * The practice stage with Ask beside it (#12 points 4 and 6, #13 point 1).
  *
- * - wide: the stage and a 420 Ask panel side by side, open from the start;
- *   closing it docks the composer under the stage, typing opens it again.
+ * - wide: closed on arrival (card 136): the composer is docked under the
+ *   stage and a tab on its right edge opens a 420 panel beside it; typing in
+ *   the composer opens it too.
  * - narrow: the composer is docked under the stage; typing raises a 72% sheet
  *   over the dimmed, inert stage (and the bar), which keeps the keyboard in
  *   it, closes on Esc, a tap on the dim or a drag down.
@@ -229,12 +232,19 @@ export function StageWithAsk({
                 placeholder={t('ask.practice.placeholder')}
               />
               </div>
-              {!off && <AskReopen onOpen={controller.reopen} resuming={controller.conversationId !== null} />}
+              {!off && !side && <AskReopen onOpen={controller.reopen} resuming={controller.conversationId !== null} />}
               </div>
             </div>
           </div>
         )}
       </div>
+
+      {/* The way into Ask on a wide screen while it is closed: a tab on the stage's right edge. */}
+      {side && !open && !off && (
+        <div className="absolute top-1/2 right-0 z-10 -translate-y-1/2">
+          <AskReopen edge onOpen={controller.reopen} resuming={controller.conversationId !== null} />
+        </div>
+      )}
 
       {sheet && (
         <div
@@ -243,7 +253,7 @@ export function StageWithAsk({
           aria-hidden="true"
           onClick={close}
           className="absolute inset-0"
-          style={{ background: `rgba(0, 0, 0, ${ASK_SHEET.dim})` }}
+          style={{ background: askDim(ASK_SHEET.dim) }}
         />
       )}
 
@@ -258,7 +268,7 @@ export function StageWithAsk({
             data-ask-motion="panel"
             onKeyDown={onKeyDown}
             data-surface="sky"
-            className="relative shrink-0 border-l border-[color:var(--float-border)] text-ink backdrop-blur-[var(--sky-glass-blur)]"
+            className="relative shrink-0 border-l border-[color:var(--float-border)] text-ink"
             style={{
               width: ASK_PANEL.width,
               background: ASK_SURFACE_BACKGROUND.panel,
@@ -279,12 +289,11 @@ export function StageWithAsk({
             data-ask-motion="sheet"
             onKeyDown={onKeyDown}
             data-surface="sky"
-            className="absolute inset-x-0 bottom-0 flex flex-col overflow-hidden text-ink backdrop-blur-[var(--sky-glass-blur)]"
+            className="absolute inset-x-0 bottom-0 flex flex-col overflow-hidden border-t border-[color:var(--float-border)] text-ink"
             style={{
               background: ASK_SURFACE_BACKGROUND.sheet,
               height: sheetHeightFor('stage'),
               borderRadius: `${ASK_SHEET.radius}px ${ASK_SHEET.radius}px 0 0`,
-              boxShadow: '0 -10px 40px rgba(0, 0, 0, 0.35)',
               transform: drag.offset ? `translateY(${drag.offset}px)` : undefined,
               transition: drag.dragging || reducedMotion ? 'none' : 'transform var(--motion-sheet) var(--ease-standard)',
             } as CSSProperties}
