@@ -238,5 +238,35 @@
     "tourEntranceBody": "Die kommen aus anderen Sternhaufen: Das brauchst du hier.",
     "next": "Weiter",
     "replay": "So liest du diese Karte"
+  },
+  "shell136": {
+    "galaxy": "Galaxie",
+    "backToGalaxy": "Zurück zu deiner Galaxie",
+    "zoomMenu": "Zoom-Tasten",
+    "starOf": "Stern {{index}} von {{total}}",
+    "quizNote": "Bestehst du ihn, leuchtet dieser Stern",
+    "reviewNote": "Jetzt zum Wiederholen fällig",
+    "nextNote": "Als Nächstes: {{title}}",
+    "keyReady": "Bereit",
+    "keyWaiting": "Noch nicht",
+    "legendWalked": "Schon gegangen",
+    "keyRecommended": "Empfohlen"
+  },
+  "solarSystem": {
+    "title": "Mein Sternenhimmel",
+    "planetLink": "{{subject}}, {{lit}} von {{total}} leuchten",
+    "lastHere": "Zuletzt hier",
+    "continueKicker": "Weiterlernen",
+    "planet": {
+      "earth": "Erde",
+      "mars": "Mars",
+      "jupiter": "Jupiter",
+      "saturn": "Saturn",
+      "moon": "Mond"
+    },
+    "reviewDue_one": "{{count}} Karte fällig",
+    "reviewDue_other": "{{count}} Karten fällig",
+    "dueShort_one": "{{count}} fällig",
+    "dueShort_other": "{{count}} fällig"
   }
 }

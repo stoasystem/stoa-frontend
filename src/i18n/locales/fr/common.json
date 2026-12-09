@@ -611,5 +611,13 @@
     "grade_secondary_i": "Secondaire I (année non précisée)",
     "grade_secondary_ii": "Secondaire II (gymnase, collège, lycée)",
     "notSet": "Année non précisée"
+  },
+  "me136": {
+    "heading": "Mes constellations",
+    "summary": "{{lit}} étoiles allumées sur {{total}}",
+    "collected": "Thèmes entièrement allumés",
+    "empty": "Aucun thème entièrement allumé pour l’instant. Allume toutes les étoiles d’un thème et il rejoindra ta collection.",
+    "loading": "Chargement de ton ciel ...",
+    "failed": "Ta carte du ciel n’a pas pu être chargée, ta collection n’est donc pas affichée."
   }
 }

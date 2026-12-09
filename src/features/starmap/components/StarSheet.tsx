@@ -13,13 +13,16 @@
  * opens them, so nothing focused is ever hidden. Escape, the way back, a tap
  * on empty map and zooming out past the card close it, as before (the
  * stage's rules, `StarMapView`).
+ *
+ * Card 136: a flat sheet with a hard cast, the gold "Continue" the one solid
+ * in its row; the review and the star quiz are the quieter rows in its details.
  */
 import { ChevronUp } from 'lucide-react'
 import { useCallback, useId, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/base'
-import { STAR_TITLE_ID, StarCardBack, StarCardDetails, useStarCardAction, type StarCardProps } from '@/features/starmap/components/StarCard'
+import { STAR_TITLE_ID, StarCardBack, StarCardDetails, StarCardProgress, useStarCardAction, type StarCardProps } from '@/features/starmap/components/StarCard'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
 import { starLook } from '@/features/starmap/model/starMap'
 import { SHEET } from '@/features/starmap/view/semanticZoom'
@@ -166,14 +169,10 @@ export function StarSheet({
       // Focusable from code: a star asked for from Ask opens with its sheet focused (#487).
       tabIndex={-1}
       data-star-sheet={state}
-      className="pointer-events-auto absolute inset-x-3 flex flex-col overflow-hidden rounded-[16px] border border-solid border-[color:var(--sky-glass-border)] text-on-sky"
+      className="starmap-flat pointer-events-auto absolute inset-x-3 flex flex-col overflow-hidden rounded-[var(--corner-card)] text-on-sky"
       style={{
         bottom: `calc(${SHEET.marginPx}px + var(--page-bottom-inset, 0px))`,
         height,
-        background: 'var(--sky-glass)',
-        backdropFilter: 'blur(var(--sky-glass-blur))',
-        WebkitBackdropFilter: 'blur(var(--sky-glass-blur))',
-        boxShadow: 'var(--shadow-glass)',
         transition: pull !== null || reducedMotion ? 'none' : 'height var(--motion-sheet) var(--ease-standard)',
       }}
     >
@@ -188,7 +187,7 @@ export function StarSheet({
         onClick={onHeadClick}
       >
         <div className="flex justify-center pt-1.5 pb-1" aria-hidden="true">
-          <span className="block h-[5px] w-9 rounded-[3px] bg-white/35" />
+          <span className="block h-[5px] w-9 rounded-[var(--corner-pill)] bg-[color:var(--shell136-line-strong)]" />
         </div>
         <div className="flex min-h-0 flex-1 items-center gap-2.5 px-3 pb-2">
           <div ref={glyph} className="shrink-0">
@@ -230,7 +229,7 @@ export function StarSheet({
             </span>
           </div>
           {action && (
-            <Button asChild lift variant="onSky" size="regular" className="shrink-0">
+            <Button asChild lift variant="onSky" size="regular" className="starmap-gold shrink-0">
               <Link to={chapterTo} onClick={jump}>{action}</Link>
             </Button>
           )}
@@ -247,6 +246,7 @@ export function StarSheet({
       >
         <div className="flex flex-col gap-3 px-[18px] pt-1 pb-[18px]">
           <StarCardBack map={map} nebula={nebula} />
+          <StarCardProgress star={star} demo={demo} />
           <StarCardDetails map={map} demo={demo} star={star} />
         </div>
       </div>

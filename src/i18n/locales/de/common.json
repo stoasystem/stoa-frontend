@@ -607,5 +607,13 @@
     "grade_secondary_i": "Sekundarstufe I (Schuljahr nicht angegeben)",
     "grade_secondary_ii": "Sekundarstufe II (Gymnasium, Mittelschule)",
     "notSet": "Klasse nicht angegeben"
+  },
+  "me136": {
+    "heading": "Meine Sternbilder",
+    "summary": "{{lit}} von {{total}} Sternen leuchten",
+    "collected": "Ganz erleuchtete Themen",
+    "empty": "Noch kein Thema ganz erleuchtet. Bring alle Sterne eines Themas zum Leuchten, dann kommt es in deine Sammlung.",
+    "loading": "Dein Himmel wird geladen ...",
+    "failed": "Deine Sternkarte konnte nicht geladen werden, darum fehlt deine Sammlung."
   }
 }

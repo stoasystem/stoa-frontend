@@ -65,31 +65,38 @@
 }
 
 /*
- * The stage measures itself, too (#735). "You are here" takes 360 px at the
- * left of the stage; beside Ask at 1024 that left the question 196 px. Where
- * the stage is narrower than the card and a 400 px question, the card goes
- * (the strip above still says which lesson and question this is) and the
- * question has the stage.
+ * The stage measures itself, too (#735). "You are here" stood as a 300 px
+ * card at the left of the stage and left the question 196 px beside Ask at
+ * 1024; it is part of the strip now (card 136), so the question has the whole
+ * stage at every width.
  */
 [data-stage-scroll] {
   container: stage / inline-size;
+  scroll-padding-bottom: 16px;
+}
+
+/* One column for the question, its action row and Ask's docked composer: same width, same left edge. */
+[data-stage-page] {
+  --stage-column: 680px;
+  --stage-gutter: var(--space-48);
+}
+
+[data-stage-page][data-stage-layout='phone'] {
+  --stage-gutter: var(--space-16);
 }
 
 [data-stage-center='side'] {
-  padding: 40px 48px 40px 360px;
+  padding: var(--space-40) var(--stage-gutter);
 }
 
 [data-stage-center='phone'] {
-  padding: 22px 16px 16px;
+  padding: 22px var(--stage-gutter) var(--space-16);
 }
 
-@container stage (max-width: 819px) {
-  [data-stage-you-are-here] {
-    display: none;
-  }
-
+/* A short window gives the question back the room the docked rows take below it. */
+@media (max-height: 840px) {
   [data-stage-center='side'] {
-    padding-left: 48px;
+    padding-block: var(--space-24);
   }
 }
 
@@ -139,4 +146,86 @@
     transform: scale(1.65);
     opacity: 0;
   }
+}
+
+/*
+ * The observatory (card 136): flat colour on the sky, a hard offset cast
+ * under cards, no glow and no glass. The one lit button on the stage is gold:
+ * every lifted solid in it takes the star's gold face and sinks onto a deeper
+ * gold edge. The label stays --on-sky-button-text, 11:1 on --lit.
+ * Unlayered on purpose, so it wins over the button's own utilities.
+ */
+[data-stage-page] {
+  --stage-cast: var(--press-depth) var(--press-depth) 0 color-mix(in srgb, var(--planet-cast) 35%, transparent);
+}
+
+[data-stage-page] [data-variant='onSky'][data-lift] {
+  background-color: var(--lit);
+  box-shadow: 0 var(--press-depth) 0 var(--lit-deep);
+}
+
+[data-stage-page] [data-variant='onSky'][data-lift]:hover {
+  background-color: color-mix(in srgb, var(--lit), var(--planet-cast) 8%);
+}
+
+[data-stage-page] [data-variant='onSky'][data-lift]:active {
+  box-shadow: none;
+}
+
+/* The way on to the next star is second to the one lit button: a flat panel ringed in gold. */
+[data-stage-page] [data-stage-done-next-star] [data-variant='onSky'][data-lift] {
+  background-color: var(--sky-2);
+  color: var(--on-sky-text);
+  box-shadow: inset 0 0 0 1px var(--lit), var(--stage-cast);
+}
+
+[data-stage-page] [data-stage-done-next-star] [data-variant='onSky'][data-lift]:active {
+  box-shadow: inset 0 0 0 1px var(--lit);
+}
+
+/* The star quiz's halo: one arc a question, lit gold as each is answered right. */
+[data-star-quiz-halo] circle {
+  fill: none;
+  stroke-linecap: round;
+  stroke: var(--constellation-ahead);
+}
+
+[data-star-quiz-halo] circle[data-arc='lit'] {
+  stroke: var(--lit);
+}
+
+[data-star-quiz-halo] circle[data-arc='now'] {
+  stroke: var(--on-sky-text-caption);
+}
+
+/*
+ * The action row is docked under the question at every width, above Ask's
+ * composer (card 136 review): the lit button is never under the fold, and the
+ * stage scrolls the verdict into view over it.
+ */
+[data-stage-action-bar] {
+  padding: var(--space-12) var(--stage-gutter) 0;
+}
+
+[data-stage-page]:has([data-stage-more-below]) [data-stage-action-bar] {
+  box-shadow: inset 0 var(--constellation-hairline) 0 var(--constellation-card-edge);
+}
+
+[data-stage-page] [data-ask-docked] {
+  padding-inline: var(--stage-gutter);
+  padding-top: var(--space-8);
+}
+
+/* Under the action row the composer keeps clear of the lit button's pressed edge. */
+[data-stage-page]:has([data-stage-action-bar]) [data-ask-docked] {
+  padding-top: calc(var(--space-16) + var(--press-depth));
+}
+
+/* With Ask open its composer is not docked here, so the row keeps its own room at the bottom. */
+[data-stage-page]:not(:has([data-ask-docked])) [data-stage-action-bar='side'] {
+  padding-bottom: var(--space-24);
+}
+
+[data-stage-page]:not(:has([data-ask-docked])) [data-stage-action-bar='phone'] {
+  padding-bottom: var(--space-16);
 }

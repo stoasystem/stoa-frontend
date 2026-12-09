@@ -17,6 +17,7 @@ import { StarMapRoute } from '@/features/starmap/StarMapRoute'
 import { KnowledgeMapSourceProvider, projectStarMap } from '@/features/starmap/readModelSource'
 import { resolveTarget, type LayerTarget } from '@/features/starmap/view/layers'
 import i18n from '@/i18n'
+import en from '@/i18n/locales/en/starmap.json'
 import { getKnowledgeMap } from '@/services/practice/practiceApi'
 import { useAuthStore } from '@/store/authStore'
 import type { KnowledgeMapResponse } from '@/types/practice'
@@ -203,12 +204,30 @@ describe('the cluster route scene, on the map route', () => {
     const user = userEvent.setup()
     const { container } = await openAt('/map/math')
     fireEvent.click(container.querySelector('[data-nebula-link="data"]')!)
-    await user.click(screen.getByRole('button', { name: 'Back to the star map' }))
+    await user.click(screen.getByRole('button', { name: 'Back to Mathematics' }))
     await waitFor(() => expect(where()).toBe('/map/math'))
     expect(container.querySelector('[data-cluster-route]')).toBeNull()
     expect(container.querySelector('[data-starmap-stage]')!.closest('[inert]')).toBeNull()
     // Back on the cluster it opened.
     await waitFor(() => expect(container.querySelector('[data-nebula-link="data"]')).toHaveFocus())
+  })
+
+  it('names the way back by the subject, as the map\'s trail reads, and keys its lines as they are drawn (card 136)', async () => {
+    const { container } = await openAt('/map/math/cluster/data')
+    const back = screen.getByRole('button', { name: 'Back to Mathematics' })
+    expect(back).toHaveTextContent(/^Mathematics$/)
+    expect(back.querySelector('svg')).not.toBeNull()
+    expect(back.className).toContain('text-[color:var(--on-sky-plain)]')
+    expect(back.className).toContain('text-[15px]')
+    // The main route is drawn pale until walked; gold in the key is the walked stretch alone.
+    const key = (which: string) => container.querySelector(`[data-route-legend="${which}"] .route-legend-line`)!
+    expect(key('main').className).toContain('route-legend-main')
+    expect(key('walked').className).toContain('route-legend-walked')
+    expect(screen.getByText(en.shell136.legendWalked)).toBeTruthy()
+    for (const line of container.querySelectorAll('[data-route-line="main"]:not([data-chapter-lit]) > path:first-child')) {
+      const walked = line.getAttribute('stroke') === 'var(--lit)'
+      expect(line.getAttribute('stroke-width'), 'gold is wider than a stretch still ahead').toBe(walked ? '4' : '2.5')
+    }
   })
 
   it('opened from a link, goes back to the subject seen whole; at once under reduced motion', async () => {
@@ -217,7 +236,7 @@ describe('the cluster route scene, on the map route', () => {
     )
     const user = userEvent.setup()
     await openAt('/map/math/cluster/data')
-    await user.click(screen.getByRole('button', { name: 'Back to the star map' }))
+    await user.click(screen.getByRole('button', { name: 'Back to Mathematics' }))
     expect(where()).toBe('/map/math')
   })
 

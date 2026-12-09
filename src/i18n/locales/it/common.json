@@ -611,5 +611,13 @@
     "grade_secondary_i": "Scuola media (anno non indicato)",
     "grade_secondary_ii": "Scuola media superiore (liceo)",
     "notSet": "Anno non indicato"
+  },
+  "me136": {
+    "heading": "Le mie costellazioni",
+    "summary": "{{lit}} stelle accese su {{total}}",
+    "collected": "Argomenti completamente accesi",
+    "empty": "Nessun argomento ancora completamente acceso. Accendi tutte le stelle di un argomento ed entrerà nella tua collezione.",
+    "loading": "Caricamento del tuo cielo ...",
+    "failed": "Non è stato possibile caricare la tua mappa stellare, quindi la collezione non è visibile."
   }
 }

@@ -245,5 +245,37 @@
     "tourEntranceBody": "Vengono da altri ammassi: ti serviranno qui.",
     "next": "Avanti",
     "replay": "Come leggere questa mappa"
+  },
+  "shell136": {
+    "galaxy": "Galassia",
+    "backToGalaxy": "Torna alla tua galassia",
+    "zoomMenu": "Pulsanti dello zoom",
+    "starOf": "Stella {{index}} di {{total}}",
+    "quizNote": "Superalo e questa stella si accende",
+    "reviewNote": "Da ripassare ora",
+    "nextNote": "Poi: {{title}}",
+    "keyReady": "Pronta",
+    "keyWaiting": "Non ancora",
+    "legendWalked": "Già percorso",
+    "keyRecommended": "Consigliata"
+  },
+  "solarSystem": {
+    "title": "Il mio cielo",
+    "planetLink": "{{subject}}, {{lit}} su {{total}} accese",
+    "lastHere": "L’ultima volta qui",
+    "continueKicker": "Continua a imparare",
+    "planet": {
+      "earth": "Terra",
+      "mars": "Marte",
+      "jupiter": "Giove",
+      "saturn": "Saturno",
+      "moon": "Luna"
+    },
+    "reviewDue_one": "{{count}} scheda da ripassare",
+    "reviewDue_many": "{{count}} schede da ripassare",
+    "reviewDue_other": "{{count}} schede da ripassare",
+    "dueShort_one": "{{count}} da ripassare",
+    "dueShort_many": "{{count}} da ripassare",
+    "dueShort_other": "{{count}} da ripassare"
   }
 }

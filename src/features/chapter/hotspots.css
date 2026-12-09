@@ -4,6 +4,32 @@
  * for white, not for the sky: the sky's star-gold is 2:1 on white and would
  * not be seen. Strokes keep their width on screen however the figure scales.
  */
+/*
+ * The paper's inks (card 136), named once: the figure, the grid a drawing is
+ * made on (GridDrawingInput) and their hotspots read these, not colours written
+ * into each. The paper is white whatever surface it lies on, so these are not
+ * the sky's and are not remapped by it. Contrast on white: ink 16.8:1, the
+ * student's own drawing 5.9:1, one being drawn 4.6:1, the picked ring 6.4:1.
+ */
+[data-exercise-figure],
+[data-grid-figure],
+[data-grid-drawing] {
+  --paper: #FFFFFF;
+  --paper-ink: #1D1D1F;
+  --paper-rule: #D3D8E1;
+  --paper-axis: #5A6170;
+  --paper-own: #1F5FD1;
+  --paper-own-fill: rgb(31 95 209 / 0.14);
+  --paper-given-fill: rgb(29 29 31 / 0.08);
+  --paper-pending: #B4530A;
+  --paper-right: #1E7B45;
+  --paper-wrong: #C62828;
+  --paper-wrong-ring: #B3261E;
+  --paper-wrong-fill: rgb(198 40 40 / 0.12);
+  --paper-pick: #8A5A00;
+  --paper-pick-fill: rgb(214 160 70 / 0.35);
+}
+
 [data-hotspots] [data-choice-hit] {
   fill: transparent;
   stroke: transparent;
@@ -24,19 +50,19 @@
 /* Picked: gold behind the drawing, ringed in a dark amber (6.4:1 on white). */
 [data-hotspots] [data-choice-hit][data-state='picked'],
 [data-hotspots] [data-choice-hit][data-state='right'] {
-  fill: rgb(214 160 70 / 0.35);
-  stroke: #8a5a00;
+  fill: var(--paper-pick-fill);
+  stroke: var(--paper-pick);
 }
 
 /* Checked and wrong: the set was wrong, so each picked one is ringed red, as in the list. */
 [data-hotspots] [data-choice-hit][data-state='wrong'] {
-  fill: rgb(198 40 40 / 0.12);
-  stroke: #b3261e;
+  fill: var(--paper-wrong-fill);
+  stroke: var(--paper-wrong-ring);
 }
 
 /* The one focus indicator (#83), in ink: the sky's ring colour is lost on the paper. */
 [data-hotspots] [data-choice]:focus-visible {
-  outline: var(--focus-ring-width) solid #1d1d1f;
+  outline: var(--focus-ring-width) solid var(--paper-ink);
   outline-offset: 2px;
 }
 

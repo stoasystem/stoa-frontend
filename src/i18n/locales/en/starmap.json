@@ -238,5 +238,35 @@
     "tourEntranceBody": "These come from other clusters: things you’ll need here.",
     "next": "Next",
     "replay": "How to read this map"
+  },
+  "shell136": {
+    "galaxy": "Galaxy",
+    "backToGalaxy": "Back to your galaxy",
+    "zoomMenu": "Zoom buttons",
+    "starOf": "Star {{index}} of {{total}}",
+    "quizNote": "Pass it and this star lights up",
+    "reviewNote": "Due for review now",
+    "nextNote": "Next: {{title}}",
+    "keyReady": "Ready",
+    "keyWaiting": "Not yet",
+    "legendWalked": "Walked",
+    "keyRecommended": "Recommended"
+  },
+  "solarSystem": {
+    "title": "My sky",
+    "planetLink": "{{subject}}, {{lit}} of {{total}} lit",
+    "lastHere": "Last time here",
+    "continueKicker": "Continue learning",
+    "planet": {
+      "earth": "Earth",
+      "mars": "Mars",
+      "jupiter": "Jupiter",
+      "saturn": "Saturn",
+      "moon": "Moon"
+    },
+    "reviewDue_one": "{{count}} card due",
+    "reviewDue_other": "{{count}} cards due",
+    "dueShort_one": "{{count}} due",
+    "dueShort_other": "{{count}} due"
   }
 }

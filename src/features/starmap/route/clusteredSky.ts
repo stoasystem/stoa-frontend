@@ -178,11 +178,14 @@ function layoutCluster(
  * Clusters on a grid, snaking so each is beside the one before; centres relative to the grid's top left.
  * Each cell holds its cluster's disc as drawn (`radius`), `clusterGap` of the largest cluster apart.
  */
-function gridOf(locals: readonly Local[], radius: (local: Local) => number) {
+export function gridOf<T extends { r: number }>(
+  locals: readonly T[],
+  radius: (local: T) => number,
+  gap = CLUSTERED_SKY.clusterGap * Math.max(...locals.map((l) => l.r)),
+  cols = Math.max(1, Math.ceil(Math.sqrt(locals.length))),
+) {
   const n = locals.length
-  const cols = Math.max(1, Math.ceil(Math.sqrt(n)))
   const rows = Math.ceil(n / cols)
-  const gap = CLUSTERED_SKY.clusterGap * Math.max(...locals.map((l) => l.r))
   const cell = locals.map((_, i) => {
     const row = Math.floor(i / cols)
     const k = i % cols

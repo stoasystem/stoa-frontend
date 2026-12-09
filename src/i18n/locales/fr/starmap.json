@@ -245,5 +245,37 @@
     "tourEntranceBody": "Elles viennent d’autres amas : tu en auras besoin ici.",
     "next": "Suivant",
     "replay": "Comment lire cette carte"
+  },
+  "shell136": {
+    "galaxy": "Galaxie",
+    "backToGalaxy": "Retour à ta galaxie",
+    "zoomMenu": "Boutons de zoom",
+    "starOf": "Étoile {{index}} sur {{total}}",
+    "quizNote": "Réussis-le et cette étoile s’allume",
+    "reviewNote": "À réviser maintenant",
+    "nextNote": "Ensuite : {{title}}",
+    "keyReady": "Prête",
+    "keyWaiting": "Pas encore",
+    "legendWalked": "Déjà parcouru",
+    "keyRecommended": "Conseillée"
+  },
+  "solarSystem": {
+    "title": "Mon ciel",
+    "planetLink": "{{subject}}, {{lit}} sur {{total}} allumées",
+    "lastHere": "Dernière visite",
+    "continueKicker": "Reprendre",
+    "planet": {
+      "earth": "Terre",
+      "mars": "Mars",
+      "jupiter": "Jupiter",
+      "saturn": "Saturne",
+      "moon": "Lune"
+    },
+    "reviewDue_one": "{{count}} carte à réviser",
+    "reviewDue_many": "{{count}} cartes à réviser",
+    "reviewDue_other": "{{count}} cartes à réviser",
+    "dueShort_one": "{{count}} à réviser",
+    "dueShort_many": "{{count}} à réviser",
+    "dueShort_other": "{{count}} à réviser"
   }
 }

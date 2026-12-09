@@ -419,10 +419,10 @@ export function MurmiBubble({
         style={{ visibility: 'hidden' }}
       >
         <div
-          className="starmap-first-landing space-y-2 rounded-[var(--corner-card)] border border-solid border-[color:var(--sky-glass-border)] px-4 py-3 text-on-sky"
+          // Card 136: Murmi and one line, a flat bubble with a hard cast; no glass.
+          className="starmap-first-landing starmap-flat-bubble space-y-2 px-4 py-3 text-on-sky"
           data-shown={placed || undefined}
           data-leaving={leaving || undefined}
-          style={{ background: 'var(--sky-glass)', backdropFilter: 'blur(var(--sky-glass-blur))', WebkitBackdropFilter: 'blur(var(--sky-glass-blur))' }}
         >
           <div className="flex items-center gap-2">
             {/* Pointing at the star it stands beside, whichever side of it the bubble is on. */}
@@ -436,7 +436,7 @@ export function MurmiBubble({
                 aria-label={closeLabel}
                 title={closeLabel}
                 onClick={leave}
-                className="-mr-2 -my-1 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border-0 bg-transparent p-0 text-[color:var(--on-sky-plain)] hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring"
+                className="-mr-2 -my-1 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border-0 bg-transparent p-0 text-[color:var(--on-sky-plain)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring"
               >
                 <X size={18} strokeWidth={1.6} aria-hidden="true" />
               </button>

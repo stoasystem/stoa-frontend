@@ -39,6 +39,7 @@ import { RouteTour, SceneLandingBubble, tourSteps } from '@/features/starmap/rou
 import { isSupportedLanguage } from '@/i18n/languages'
 import { COMPACT, contextOf, curve, NARROW_NAME, routeGeometry, WIDE } from '@/features/starmap/route/routeGeometry'
 import type { RouteEntranceNode } from '@/features/starmap/route/routeLayout'
+import '@/features/starmap/starmap.css'
 import '@/features/starmap/route/clusterRoute.css'
 
 /** Narrow screens: tighter columns and lanes, the route still scrolls sideways. */
@@ -113,6 +114,7 @@ export function ClusterRouteView({
   clusters,
   cluster,
   focusUnitId,
+  subjectName,
   onBack,
   onGo,
   onPractise,
@@ -125,6 +127,8 @@ export function ClusterRouteView({
   cluster: StarCluster
   /** A star to open on, with its card (an entrance from another cluster leads here). */
   focusUnitId: string | null
+  /** The level back is to, named on the way back (card 136): the subject's sky. */
+  subjectName?: string
   onBack: () => void
   /** Go to a star, in this cluster or another. */
   onGo: (clusterId: string, unitId: string) => void
@@ -307,10 +311,17 @@ export function ClusterRouteView({
   return (
     <section ref={sectionRef} data-surface="sky" data-cluster-route={cluster.clusterId} aria-labelledby="cluster-route-title" className="cluster-page relative flex h-full min-h-0 flex-col pb-4">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pb-3 pt-5 sm:px-8">
-        <Button variant="onSkyPlain" size="small" onClick={onBack} data-cluster-back className="-ml-2">
-          <ChevronLeft size={18} aria-hidden="true" />
-          {t('nav.backToMap')}
-        </Button>
+        {/* Back as the map's trail reads (card 136): "‹ <subject>", plain text on the sky. */}
+        <button
+          type="button"
+          onClick={onBack}
+          data-cluster-back
+          aria-label={subjectName ? t('nav.backToNebula', { nebula: subjectName }) : t('nav.backToMap')}
+          className="cluster-focus -ml-1 inline-flex min-h-11 cursor-pointer items-center gap-1 whitespace-nowrap border-0 bg-transparent p-0 text-[15px] font-semibold text-[color:var(--on-sky-plain)] hover:opacity-70"
+        >
+          <ChevronLeft size={18} strokeWidth={1.6} aria-hidden="true" className="shrink-0" />
+          <span aria-hidden="true">{subjectName ?? t('nav.map')}</span>
+        </button>
         <div className="flex min-w-0 flex-1 basis-full flex-col sm:basis-auto">
           <h1 ref={titleRef} id="cluster-route-title" tabIndex={-1} className="text-[24px] font-semibold leading-tight outline-none sm:text-[28px]">
             {cluster.name}
@@ -320,13 +331,18 @@ export function ClusterRouteView({
           </p>
         </div>
         <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px]" style={{ color: 'var(--on-sky-text-caption)' }} aria-label={t('legend.label')}>
-          <li className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="inline-block h-[4px] w-6 rounded-full" style={{ background: 'var(--lit)' }} />
+          {/* As the lines are drawn: the main route a firmer pale line, a side path a thin one, gold only where it is walked. */}
+          <li className="flex items-center gap-1.5" data-route-legend="main">
+            <span aria-hidden="true" className="route-legend-line route-legend-main" />
             {t('clusters.legendMain')}
           </li>
-          <li className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="inline-block h-[1.5px] w-6" style={{ background: 'rgba(255,255,255,0.55)' }} />
+          <li className="flex items-center gap-1.5" data-route-legend="branch">
+            <span aria-hidden="true" className="route-legend-line route-legend-branch" />
             {t('clusters.legendBranch')}
+          </li>
+          <li className="flex items-center gap-1.5" data-route-legend="walked">
+            <span aria-hidden="true" className="route-legend-line route-legend-walked" />
+            {t('shell136.legendWalked')}
           </li>
           <li className="flex items-center gap-1.5">
             <LogIn size={14} aria-hidden="true" style={{ color: 'var(--starmap-ice)' }} />
@@ -407,16 +423,16 @@ export function ClusterRouteView({
           </ol>
           <div className="absolute left-0" style={{ top: headerH, width, height }}>
           <svg width={width} height={height} className="absolute left-0 top-0" aria-hidden="true" focusable="false">
-            {/* A faint track the main line runs along, end to end. */}
+            {/* A thin flat track the main line runs along, end to end (card 136: no glow). */}
             {route.mainline.length > 0 && (
               <line
                 x1={position.get(route.mainline[0])!.x - g.colW / 2}
                 x2={width - g.padX / 2}
                 y1={geometry.mainY}
                 y2={geometry.mainY}
-                stroke="var(--lit)"
-                strokeOpacity={0.08}
-                strokeWidth={10}
+                stroke="var(--on-sky-text)"
+                strokeOpacity={0.12}
+                strokeWidth={2}
                 strokeLinecap="round"
               />
             )}
@@ -476,8 +492,15 @@ export function ClusterRouteView({
                 const chapter = chapterOfStar.get(e.to)
                 return (
                   <g key={`${e.from}>${e.to}`} data-route-line="main" data-chapter-lit={bright ? '' : undefined} opacity={quiet ? (upcoming ? 0.25 : 0.45) : 1}>
-                    <path d={curve(a, b)} fill="none" stroke="var(--lit)" strokeOpacity={done || bright ? 0.25 : 0.1} strokeWidth={12} strokeLinecap="round" />
-                    <path d={curve(a, b)} fill="none" stroke="var(--lit)" strokeOpacity={done || bright ? 1 : 0.55} strokeWidth={done || bright ? 4 : 3} strokeLinecap="round" />
+                    {/* Flat (card 136): walked is solid gold, still ahead is a dim line; no glow under either. */}
+                    <path
+                      d={curve(a, b)}
+                      fill="none"
+                      stroke={done || bright ? 'var(--lit)' : 'var(--on-sky-text)'}
+                      strokeOpacity={done || bright ? 1 : 0.4}
+                      strokeWidth={done || bright ? 4 : 2.5}
+                      strokeLinecap="round"
+                    />
                     {chapter && (
                       <path
                         d={curve(a, b)}
@@ -651,7 +674,7 @@ export function ClusterRouteView({
             aria-modal="false"
             aria-labelledby="route-card-title"
             data-route-card
-            className="route-card pointer-events-auto relative max-h-[55dvh] w-full max-w-[460px] overflow-y-auto p-4 sm:p-5"
+            className="route-card starmap-flat pointer-events-auto relative max-h-[55dvh] w-full max-w-[460px] overflow-y-auto p-4 sm:p-5"
           >
             <button
               type="button"
@@ -753,7 +776,7 @@ function StarCardBody({
                   <button
                     type="button"
                     onClick={() => onGo(p.unitId)}
-                    className="cluster-focus flex w-full items-center gap-2 rounded-[10px] px-2 py-1.5 text-left text-[14px] hover:bg-[rgba(255,255,255,0.06)]"
+                    className="cluster-focus flex w-full items-center gap-2 rounded-[10px] px-2 py-1.5 text-left text-[14px] hover:bg-[color:var(--shell136-chip)]"
                   >
                     <StarGlyph state={starLook(p)} size={20} progress={p.progress} />
                     <span className="min-w-0 flex-1">
@@ -775,7 +798,7 @@ function StarCardBody({
           </p>
         </div>
       )}
-      <Button variant="onSky" lift onClick={() => onPractise(star.unitId)} data-route-practise>
+      <Button variant="onSky" lift className="starmap-gold" onClick={() => onPractise(star.unitId)} data-route-practise>
         {action}
       </Button>
     </div>
@@ -818,7 +841,7 @@ function EntranceCardBody({
                 type="button"
                 onClick={() => onGo(unitId)}
                 data-entrance-source={unitId}
-                className="cluster-focus flex w-full items-center gap-2 rounded-[10px] px-2 py-1.5 text-left text-[14px] hover:bg-[rgba(255,255,255,0.06)]"
+                className="cluster-focus flex w-full items-center gap-2 rounded-[10px] px-2 py-1.5 text-left text-[14px] hover:bg-[color:var(--shell136-chip)]"
               >
                 <StarGlyph state={starLook(star)} size={22} progress={star.progress} />
                 <span className="min-w-0 flex-1">

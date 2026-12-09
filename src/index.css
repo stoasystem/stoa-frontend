@@ -321,3 +321,99 @@ pre {
     transition: none;
   }
 }
+
+/*
+ * 卡 136：学生端的星空底。凡是铺 --sky 的大面都带上平铺的稀疏星点与两块安静的大圆，
+ * 外壳、Ask 承载页、练习台与登录页共用这一条。
+ * 星点只画在内容列两侧的留白：中间一条纯 --sky 盖住它们，免得落进正文读成标点；
+ * 两组星点用互质的平铺尺寸，桌面上看不出重复。首页星系图整面都是天空，不留中缝；
+ * 它的两块大圆改由 solarSystem.css 画在行星名之上，名字的 --sky 描边才处处同色。
+ */
+[data-surface="sky"].bg-sky {
+  background-image:
+    radial-gradient(circle 388px at 288px 270px, var(--sky-orb-paint, var(--sky-orb)) 99.7%, transparent),
+    radial-gradient(circle 302px at calc(100% - 217px) 674px, var(--sky-orb-far-paint, var(--sky-orb-far)) 99.7%, transparent),
+    linear-gradient(to right, transparent calc(50% - min(50%, var(--sky-star-clear) / 2)), var(--sky) 0, var(--sky) calc(50% + min(50%, var(--sky-star-clear) / 2)), transparent 0),
+    radial-gradient(0.8px 0.8px at 169px 81px, var(--sky-star-faint) 99%, transparent),
+    radial-gradient(1px 1px at 41px 424px, var(--sky-star-faint) 99%, transparent),
+    radial-gradient(0.6px 0.6px at 191px 302px, var(--sky-star-dim) 99%, transparent),
+    radial-gradient(0.8px 0.8px at 23px 48px, var(--sky-star-bright) 99%, transparent),
+    radial-gradient(0.6px 0.6px at 39px 127px, var(--sky-star-bright) 99%, transparent),
+    radial-gradient(1px 1px at 34px 427px, var(--sky-star-faint) 99%, transparent),
+    radial-gradient(1.3px 1.3px at 118px 326px, var(--sky-star-faint) 99%, transparent),
+    radial-gradient(0.8px 0.8px at 299px 303px, var(--sky-star-faint) 99%, transparent),
+    radial-gradient(1px 1px at 117px 27px, var(--sky-star-dim) 99%, transparent),
+    radial-gradient(0.6px 0.6px at 152px 218px, var(--sky-star-faint) 99%, transparent),
+    radial-gradient(1px 1px at 296px 161px, var(--sky-star-dim) 99%, transparent),
+    radial-gradient(1px 1px at 56px 301px, var(--sky-star-dim) 99%, transparent),
+    radial-gradient(1px 1px at 194px 53px, var(--sky-star-faint) 99%, transparent),
+    radial-gradient(1px 1px at 292px 34px, var(--sky-star-dim) 99%, transparent),
+    radial-gradient(1px 1px at 258px 352px, var(--sky-star-bright) 99%, transparent),
+    radial-gradient(0.8px 0.8px at 401px 164px, var(--sky-star-bright) 99%, transparent),
+    radial-gradient(0.6px 0.6px at 189px 157px, var(--sky-star-dim) 99%, transparent),
+    radial-gradient(0.6px 0.6px at 361px 403px, var(--sky-star-faint) 99%, transparent),
+    radial-gradient(1px 1px at 298px 157px, var(--sky-star-bright) 99%, transparent),
+    radial-gradient(1.3px 1.3px at 452px 179px, var(--sky-star-bright) 99%, transparent),
+    radial-gradient(0.6px 0.6px at 151px 315px, var(--sky-star-faint) 99%, transparent),
+    radial-gradient(0.6px 0.6px at 266px 218px, var(--sky-star-mid) 99%, transparent),
+    radial-gradient(0.8px 0.8px at 81px 254px, var(--sky-star-faint) 99%, transparent),
+    radial-gradient(1px 1px at 346px 43px, var(--sky-star-mid) 99%, transparent),
+    radial-gradient(0.8px 0.8px at 178px 359px, var(--sky-star-bright) 99%, transparent),
+    radial-gradient(0.8px 0.8px at 300px 412px, var(--sky-star-faint) 99%, transparent),
+    radial-gradient(0.8px 0.8px at 434px 51px, var(--sky-star-bright) 99%, transparent),
+    radial-gradient(0.6px 0.6px at 360px 344px, var(--sky-star-faint) 99%, transparent),
+    radial-gradient(0.8px 0.8px at 378px 363px, var(--sky-star-bright) 99%, transparent),
+    radial-gradient(0.8px 0.8px at 149px 370px, var(--sky-star-mid) 99%, transparent),
+    radial-gradient(0.8px 0.8px at 15px 240px, var(--sky-star-dim) 99%, transparent),
+    radial-gradient(0.8px 0.8px at 316px 63px, var(--sky-star-faint) 99%, transparent),
+    radial-gradient(0.8px 0.8px at 115px 397px, var(--sky-star-dim) 99%, transparent),
+    radial-gradient(0.8px 0.8px at 382px 130px, var(--sky-star-bright) 99%, transparent);
+  background-size:
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    var(--sky-star-tile),
+    var(--sky-star-tile-b),
+    var(--sky-star-tile),
+    var(--sky-star-tile-b),
+    var(--sky-star-tile),
+    var(--sky-star-tile-b),
+    var(--sky-star-tile),
+    var(--sky-star-tile-b),
+    var(--sky-star-tile),
+    var(--sky-star-tile-b),
+    var(--sky-star-tile),
+    var(--sky-star-tile-b),
+    var(--sky-star-tile),
+    var(--sky-star-tile-b),
+    var(--sky-star-tile),
+    var(--sky-star-tile-b),
+    var(--sky-star-tile),
+    var(--sky-star-tile-b),
+    var(--sky-star-tile),
+    var(--sky-star-tile-b),
+    var(--sky-star-tile),
+    var(--sky-star-tile-b),
+    var(--sky-star-tile),
+    var(--sky-star-tile-b),
+    var(--sky-star-tile),
+    var(--sky-star-tile-b),
+    var(--sky-star-tile),
+    var(--sky-star-tile-b),
+    var(--sky-star-tile),
+    var(--sky-star-tile-b),
+    var(--sky-star-tile),
+    var(--sky-star-tile-b),
+    var(--sky-star-tile),
+    var(--sky-star-tile-b);
+}
+[data-surface="sky"].bg-sky:has([data-solar-home]) {
+  --sky-star-clear: 0px;
+  --sky-orb-paint: transparent;
+  --sky-orb-far-paint: transparent;
+}
+/* 贴边的页眉页脚横跨两侧留白，同样垫纯 --sky，星点不挨着字。 */
+[data-surface="sky"].bg-sky > header,
+[data-surface="sky"].bg-sky > footer {
+  background-color: var(--sky);
+}

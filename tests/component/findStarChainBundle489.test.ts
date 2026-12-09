@@ -155,10 +155,10 @@ describe('the path drawn as a chain and bundles', () => {
     const { ctx, strokes } = strokeRecorder()
     // At rest the chain alone, and a glow round every missing star; star 0 in focus adds its two side branches.
     expect(drawPath(ctx, scene, frame, THEME, { segments: [] })).toEqual({ lines: 1, glows: 3, curves: 1, sides: 0 })
-    expect(strokes.filter((s) => s.curve)).toHaveLength(2) // the chain's halo and core
+    expect(strokes.filter((s) => s.curve)).toHaveLength(1) // 卡 136：只有链本身，不垫光晕
     strokes.length = 0
     expect(drawPath(ctx, scene, { ...frame, focusStar: 0 }, THEME, { segments: [] })).toEqual({ lines: 3, glows: 3, curves: 2, sides: 2 })
-    expect(strokes.filter((s) => s.curve)).toHaveLength(3) // the side curve too; the side line inside nebula 0 is straight
+    expect(strokes.filter((s) => s.curve)).toHaveLength(2) // the side curve too; the side line inside nebula 0 is straight
   })
 
   it('bundles the lines between the same two nebulae: their middles closer than the straight lines’', () => {

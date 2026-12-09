@@ -39,7 +39,8 @@ type RGBA = [number, number, number, number]
 
 const css = readFileSync(path.resolve(__dirname, '../../src/styles/brand-tokens.css'), 'utf8')
 const SKY_RULE = '[data-surface="sky"] {'
-const ASK_RULE = '[data-surface="sky"][data-ask-surface] {'
+/** Ask's panel and sheet, and the composer docked on a sky page (card 136). */
+const ASK_RULE = '[data-surface="sky"][data-ask-surface],\n[data-surface="sky"][data-ask-docked] {'
 const REVIEW_RULE = '[data-surface="sky"][data-review-surface] {'
 /** The sky's own tokens, which the review block leaves alone. */
 const skyBlock = css.slice(css.indexOf(SKY_RULE), css.indexOf(ASK_RULE))
@@ -183,7 +184,8 @@ async function openReview() {
       </QueryClientProvider>
     </I18nextProvider>,
   )
-  const prompt = await screen.findByText(DUE.items[0].prompt)
+  // Once in the queue, once on its card (card 136): the card's is the question.
+  const prompt = (await screen.findAllByText(DUE.items[0].prompt)).find((node) => node.closest('[data-review-card]'))!
   const surface = prompt.closest('[data-review-surface]')
   if (!surface) throw new Error('the question is not inside the review surface')
   return { prompt, surface: surface as HTMLElement }

@@ -3,10 +3,11 @@
  * how far the student is (#13 point 1, #50 point 1).
  *
  * The chapter stays on the sky, like the stage it leads to ("practice stays
- * on the planet"): the star with its ring filling as lessons pass, one lit
- * button for the lesson to go on with, and the lessons as rows (Components,
- * "Grouped list": every navigation target is a row with a chevron; rows carry
- * their status, never a button). Opened from a star, the jump plays first.
+ * on the planet"), and is the route flown to the star (card 136): the lessons
+ * are stops on the way, the star is the end of it, and the one lit button
+ * sits on the stop to go on from. Murmi says in one line what is left; the
+ * subject's planet hangs far off behind. Opened from a star, the jump plays
+ * first.
  *
  * A lesson open to the student and not done yet also offers 「跳过这一课」
  * beside its row: the short quiz that tests out of it (`quiz.ts`); a lesson
@@ -24,7 +25,8 @@
  * A small star the point does not have, or one with no practice sets of its
  * own (a ZAP skill), leaves the whole chapter.
  */
-import { ChevronLeft } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Murmi } from '@/components/brand/Murmi'
@@ -33,16 +35,85 @@ import { BUTTON_SIZES, ICON } from '@/components/base/sizes'
 import { ConstellationPath } from '@/features/chapter/ConstellationPath'
 import { JumpTransition } from '@/features/chapter/JumpTransition'
 import { chapterPath, isOpenLesson, nextLessonOf, SKILL_PARAM, useChapter, type Chapter } from '@/features/chapter/useChapter'
+import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
+import { planetOf } from '@/features/solarSystem/subjectPlanet'
 import { ExtensionTag, SkillHints } from '@/features/starmap/components/SkillHints'
-import { StarGlyph } from '@/features/starmap/components/StarGlyph'
 import type { KnowledgeSkill } from '@/features/starmap/model/starMap'
 import { isPracticeSetOf, isQuestionType, prerequisiteHints, stageTitle } from '@/features/starmap/model/skillPractice'
 import { useKnowledgeMapQuery } from '@/hooks/practice/useKnowledgeMapQuery'
 import { pathForTarget } from '@/features/starmap/view/layers'
+import { CLUSTER_TABLE, clusterIdOf } from '@/features/starmap/route/clusters'
+import { isSupportedLanguage } from '@/i18n/languages'
 import { AppLayout } from '@/layouts/AppLayout'
+
+
+/** The subject's planet, small and dim, far off behind the route. */
+function DistantPlanet({ subjectId }: { subjectId: string }) {
+  const body = planetOf(subjectId)
+  return body ? <PlanetGlyph body={body} size="var(--constellation-planet)" className="flight-planet" /> : null
+}
+
+/** The page's eyebrow, title and how many lessons are done. */
+function RouteHeader({ title, caption, children }: { title: string; caption: string; children?: ReactNode }) {
+  const { t } = useTranslation('chapter')
+  return (
+    <div className="flex min-w-0 flex-col gap-1 pr-[var(--constellation-planet-small)]">
+      <span className="uppercase text-[color:var(--lit)]" style={{ font: 'var(--t-section)', letterSpacing: 'var(--t-section-tracking)' }}>
+        {t('route136.eyebrow')}
+      </span>
+      <h1 className="m-0 text-on-sky" style={{ font: 'var(--t-title1)', letterSpacing: 'var(--t-title1-tracking)' }}>
+        {title}
+      </h1>
+      <p className="m-0 text-[15px] text-[color:var(--on-sky-text-body)]">{caption}</p>
+      {children}
+    </div>
+  )
+}
+
+/** The route's one lit button: gold, on its hard gold edge (card 136). */
+const LIT_BUTTON =
+  'w-full py-3 bg-lit hover:bg-[color-mix(in_srgb,var(--lit),black_8%)] shadow-[0_var(--press-depth)_0_var(--lit-deep)]'
 
 const plainOnSky =
   'inline-flex min-h-11 items-center gap-1 self-start text-[15px] font-semibold text-[color:var(--on-sky-plain)] no-underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+
+/**
+ * The way back, one step up (card 136): the sky region the star sits in, as
+ * the map's trail names it, else its subject, else the map.
+ */
+export function wayBackOf(
+  chapter: Pick<Chapter, 'unitId' | 'subjectId' | 'topicId'>,
+  sky:
+    | {
+        stars: readonly { unitId: string; nebulaId: string }[]
+        nebulae: readonly { topicId: string; name: string; subjectId: string }[]
+        galaxies?: readonly { subjectId: string; name: string }[]
+      }
+    | undefined,
+  language: string,
+): { to: string; name: string } | null {
+  const topicId = sky?.stars.find((star) => star.unitId === chapter.unitId)?.nebulaId ?? chapter.topicId
+  const nebula = sky?.nebulae.find((candidate) => candidate.topicId === topicId)
+  const subjectId = nebula?.subjectId ?? chapter.subjectId
+  const cluster = CLUSTER_TABLE.find((definition) => definition.topicIds.includes(topicId) || definition.clusterId === topicId)
+  const region = (cluster && isSupportedLanguage(language) ? cluster.names[language] : undefined) ?? nebula?.name ?? cluster?.names.en
+  if (region) return { to: pathForTarget(subjectId, { layer: 'nebula', nebulaId: clusterIdOf(topicId) }), name: region }
+  const subject = sky?.galaxies?.find((galaxy) => galaxy.subjectId === subjectId)?.name
+  if (subject) return { to: pathForTarget(subjectId, { layer: 'map' }), name: subject }
+  return null
+}
+
+function WayBack({ chapter }: { chapter?: Pick<Chapter, 'unitId' | 'subjectId' | 'topicId'> }) {
+  const { t, i18n } = useTranslation('chapter')
+  const sky = useKnowledgeMapQuery().data
+  const back = chapter ? wayBackOf(chapter, sky, i18n.resolvedLanguage ?? i18n.language) : null
+  return (
+    <Link to={back?.to ?? '/'} className={plainOnSky} data-chapter-back>
+      <ChevronLeft size={18} strokeWidth={ICON.stroke} aria-hidden="true" />
+      {back?.name ?? t('chapter.backToMap')}
+    </Link>
+  )
+}
 
 export function ChapterView({ unitId }: { unitId: string | undefined }) {
   const [params] = useSearchParams()
@@ -57,7 +128,7 @@ export function ChapterView({ unitId }: { unitId: string | undefined }) {
   return (
     <AppLayout surface="sky">
       <JumpTransition>
-        <div className="mx-auto flex w-full max-w-[720px] flex-col gap-6">
+        <div className="relative isolate mx-auto flex w-full max-w-[var(--constellation-page)] flex-col gap-4">
           {query.status !== 'ready' ? (
             <ChapterState query={query} />
           ) : skill && query.chapter.lessons.some((lesson) => isPracticeSetOf(lesson.id, skill.skillId, query.chapter.practiceSets)) ? (
@@ -75,10 +146,7 @@ function ChapterState({ query }: { query: Exclude<ReturnType<typeof useChapter>,
   const { t } = useTranslation('chapter')
   return (
     <>
-      <Link to="/" className={plainOnSky}>
-        <ChevronLeft size={18} strokeWidth={ICON.stroke} aria-hidden="true" />
-        {t('chapter.backToMap')}
-      </Link>
+      <WayBack />
       {query.status === 'loading' ? (
         <div className="flex items-center gap-2">
           <Murmi mood="reading" size="var(--murmi-inline)" />
@@ -114,9 +182,13 @@ function ChapterBody({ chapter }: { chapter: Chapter }) {
   const allDone = chapter.total > 0 && chapter.done >= chapter.total
   const first = chapter.lessons[0]
   const primary = next
-    ? { to: chapterPath(chapter.unitId, next.id), label: t(chapter.done > 0 ? 'chapter.continue' : 'chapter.start', { title: next.title }) }
+    ? {
+        to: chapterPath(chapter.unitId, next.id),
+        label: t(chapter.done > 0 ? 'chapter.continue' : 'chapter.start', { title: next.title }),
+        short: t(chapter.done > 0 ? 'route136.continue' : 'route136.start'),
+      }
     : allDone && first
-      ? { to: chapterPath(chapter.unitId, first.id), label: t('chapter.again') }
+      ? { to: chapterPath(chapter.unitId, first.id), label: t('chapter.again'), short: t('chapter.again') }
       : null
   const percent = chapter.total > 0 ? Math.round((chapter.done / chapter.total) * 100) : 0
   const lessonsLabel = t('chapter.lessons', { done: chapter.done, total: chapter.total })
@@ -136,86 +208,74 @@ function ChapterBody({ chapter }: { chapter: Chapter }) {
 
   return (
     <>
-      <Link
-        to={pathForTarget(chapter.subjectId, { layer: 'star', nebulaId: chapter.topicId, unitId: chapter.unitId })}
-        className={plainOnSky}
-      >
-        <ChevronLeft size={18} strokeWidth={ICON.stroke} aria-hidden="true" />
-        {t('chapter.backToMap')}
-      </Link>
+      <WayBack chapter={chapter} />
 
-      <header className="flex items-center gap-4">
-        <div className="shrink-0">
-          <StarGlyph
-            state={lit ? 'lit' : chapter.done > 0 ? 'in_progress' : firstLearn.length > 0 ? 'waiting' : 'ready'}
-            size={72}
-            progress={chapter.total ? chapter.done / chapter.total : 0}
-          />
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="m-0 text-on-sky" style={{ font: 'var(--t-title1)', letterSpacing: 'var(--t-title1-tracking)' }}>
-            {chapter.title}
-          </h1>
-          <p className="m-0 text-[15px] text-[color:var(--on-sky-text-body)]">{lessonsLabel}</p>
-        </div>
+      <DistantPlanet subjectId={chapter.subjectId} />
+
+      <header>
+        <RouteHeader title={chapter.title} caption={lessonsLabel} />
       </header>
 
-      {/* Where the constellation ends, rather than how full a bar is. "Four
-        * stars to go before this point lights" is the thing a student is
-        * actually working towards; 33% is not. The bar's semantics stay — a
-        * screen reader still hears a progressbar with its value. */}
-      <div
-        className="flex items-center gap-3 rounded-[var(--r-card)] border p-4"
-        style={{ background: 'var(--sky-glass)', borderColor: 'var(--sky-glass-border)' }}
-      >
-        <Murmi mood={whole ? 'cheering' : 'watching'} size={56} animated={whole} />
-        <p
-          role="progressbar"
-          aria-label={t('chapter.progress')}
-          aria-valuetext={lessonsLabel}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={percent}
-          className="m-0 text-[15px] font-bold text-[color:var(--lit)]"
-        >
-          {standing}
-        </p>
-      </div>
-
-      {firstLearn.length > 0 && (
-        <section aria-labelledby="chapter-first-learn" data-chapter-first-learn className="flex flex-col gap-1">
-          <h2 id="chapter-first-learn" className="m-0 text-[15px] font-semibold text-[color:var(--on-sky-text-body)]">
-            {t('chapter.firstLearn')}
-          </h2>
-          <ul className="m-0 flex list-none flex-col p-0">
-            {firstLearn.map((before) => (
-              <li key={before.unitId}>
-                <Link
-                  to={pathForTarget(before.subjectId, { layer: 'star', nebulaId: before.nebulaId, unitId: before.unitId })}
-                  className={plainOnSky}
-                >
-                  {before.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {primary && (
-        <div>
-          <Button asChild lift variant="onSky" size="large" className="max-w-full py-3" style={{ minWidth: 200, minHeight: BUTTON_SIZES.large.height, height: 'auto' }}>
-            <Link to={primary.to}>
-              <span className="min-w-0 whitespace-normal leading-5 [overflow-wrap:anywhere]">{primary.label}</span>
-            </Link>
-          </Button>
+      {/* What is left, in Murmi's one line. The bar's semantics stay: a screen
+        * reader still hears a progressbar with its value. */}
+      <div className="flex flex-wrap items-end gap-x-8 gap-y-1">
+        <div className="flex items-end gap-2">
+          <Murmi mood={whole ? 'cheering' : 'watching'} size={56} animated={whole} />
+          <p
+            role="progressbar"
+            aria-label={t('chapter.progress')}
+            aria-valuetext={lessonsLabel}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+            className="flight-bubble mb-6 text-[15px] font-bold text-[color:var(--lit)]"
+          >
+            {standing}
+          </p>
         </div>
-      )}
+
+        {firstLearn.length > 0 && (
+          // One capsule on the bubble's baseline; its stars are links that look it (flightPath.css).
+          <section aria-labelledby="chapter-first-learn" data-chapter-first-learn className="chapter-first-learn">
+            <h2 id="chapter-first-learn" className="m-0 text-[13px] font-semibold text-[color:var(--on-sky-text-body)]">
+              {t('chapter.firstLearn')}
+            </h2>
+            <ul className="m-0 flex min-w-0 list-none flex-wrap gap-x-3 p-0">
+              {firstLearn.map((before) => (
+                <li key={before.unitId} className="min-w-0">
+                  <Link
+                    to={pathForTarget(before.subjectId, { layer: 'star', nebulaId: before.nebulaId, unitId: before.unitId })}
+                    data-chapter-first-learn-link
+                    className="inline-flex min-h-11 min-w-0 items-center gap-1 text-[15px] font-semibold text-[color:var(--on-sky-plain)] underline decoration-1 underline-offset-4 hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    <span className="min-w-0">{before.name}</span>
+                    <ChevronRight size={16} strokeWidth={ICON.stroke} aria-hidden="true" className="shrink-0" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
 
       {chapter.lessons.length === 0 ? (
         <p className="m-0 text-[15px] text-[color:var(--on-sky-text-body)]">{t('chapter.empty')}</p>
       ) : (
-        <ConstellationPath unitId={chapter.unitId} lessons={chapter.lessons} nextLessonId={chapter.nextLessonId} />
+        <ConstellationPath
+          unitId={chapter.unitId}
+          lessons={chapter.lessons}
+          nextLessonId={chapter.nextLessonId}
+          destination={{ title: chapter.title, progress: chapter.total ? chapter.done / chapter.total : 0, lit }}
+          primary={
+            primary && (
+              <Button asChild lift variant="onSky" size="large" className={LIT_BUTTON} style={{ minHeight: BUTTON_SIZES.large.height, height: 'auto' }}>
+                <Link to={primary.to} aria-label={primary.label}>
+                  <span className="min-w-0 whitespace-normal leading-5 [overflow-wrap:anywhere]">{primary.short}</span>
+                </Link>
+              </Button>
+            )
+          }
+        />
       )}
     </>
   )
@@ -243,22 +303,12 @@ function SkillBody({ chapter, skill }: { chapter: Chapter; skill: KnowledgeSkill
 
   return (
     <>
-      <Link
-        to={pathForTarget(chapter.subjectId, { layer: 'star', nebulaId: chapter.topicId, unitId: chapter.unitId })}
-        className={plainOnSky}
-      >
-        <ChevronLeft size={18} strokeWidth={ICON.stroke} aria-hidden="true" />
-        {t('chapter.backToMap')}
-      </Link>
+      <WayBack chapter={chapter} />
 
-      <header className="flex items-center gap-4" data-skill-page={skill.skillId}>
-        <div className="shrink-0">
-          <StarGlyph state={lit ? 'lit' : done > 0 ? 'in_progress' : 'ready'} size={56} progress={sets.length ? done / sets.length : 0} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="m-0 text-on-sky" style={{ font: 'var(--t-title1)', letterSpacing: 'var(--t-title1-tracking)' }}>
-            {skill.name}
-          </h1>
+      <DistantPlanet subjectId={chapter.subjectId} />
+
+      <header data-skill-page={skill.skillId}>
+        <RouteHeader title={skill.name} caption={setsLabel}>
           <p className="m-0 inline-flex flex-wrap items-center gap-2 text-[15px] text-[color:var(--on-sky-text-body)]">
             <Link
               to={chapterPath(chapter.unitId)}
@@ -268,15 +318,12 @@ function SkillBody({ chapter, skill }: { chapter: Chapter; skill: KnowledgeSkill
             </Link>
             {skill.extension && <ExtensionTag />}
           </p>
-        </div>
+        </RouteHeader>
       </header>
 
-      <div
-        className="flex items-center gap-3 rounded-[var(--r-card)] border p-4"
-        style={{ background: 'var(--sky-glass)', borderColor: 'var(--sky-glass-border)' }}
-      >
+      <div className="flex items-end gap-2">
         <Murmi mood={lit ? 'delighted' : 'watching'} size={56} />
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className="flight-bubble mb-6 flex min-w-0 flex-col gap-1">
           <p
             role="progressbar"
             aria-label={t('skill.progress')}
@@ -302,19 +349,22 @@ function SkillBody({ chapter, skill }: { chapter: Chapter; skill: KnowledgeSkill
         }
       />
 
-      {next && (
-        <div>
-          <Button asChild lift variant="onSky" size="large" className="max-w-full py-3" style={{ minWidth: 200, minHeight: BUTTON_SIZES.large.height, height: 'auto' }}>
-            <Link to={chapterPath(chapter.unitId, next.id)}>
-              <span className="min-w-0 whitespace-normal leading-5 [overflow-wrap:anywhere]">
-                {t(done > 0 ? 'chapter.continue' : 'chapter.start', { title: next.title })}
-              </span>
-            </Link>
-          </Button>
-        </div>
-      )}
-
-      <ConstellationPath unitId={chapter.unitId} lessons={sets} nextLessonId={nextId} label={t('skill.sets')} />
+      <ConstellationPath
+        unitId={chapter.unitId}
+        lessons={sets}
+        nextLessonId={nextId}
+        label={t('skill.sets')}
+        destination={{ title: skill.name, progress: sets.length ? done / sets.length : 0, lit }}
+        primary={
+          next && (
+            <Button asChild lift variant="onSky" size="large" className={LIT_BUTTON} style={{ minHeight: BUTTON_SIZES.large.height, height: 'auto' }}>
+              <Link to={chapterPath(chapter.unitId, next.id)} aria-label={t(done > 0 ? 'chapter.continue' : 'chapter.start', { title: next.title })}>
+                <span className="min-w-0 whitespace-normal leading-5 [overflow-wrap:anywhere]">{t(done > 0 ? 'route136.continue' : 'route136.start')}</span>
+              </Link>
+            </Button>
+          )
+        }
+      />
     </>
   )
 }

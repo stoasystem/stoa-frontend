@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
+import { wayBackOf } from '@/features/chapter/ChapterView'
 import { ConstellationPath } from '@/features/chapter/ConstellationPath'
 import type { ChapterLesson } from '@/features/chapter/useChapter'
 
@@ -30,12 +33,23 @@ const LESSONS: ChapterLesson[] = [
   lesson('l6', 'available', 6),
 ]
 
-function draw(lessons = LESSONS, nextLessonId: string | null = 'l3') {
+function draw(lessons = LESSONS, nextLessonId: string | null = 'l3', extra: Partial<Parameters<typeof ConstellationPath>[0]> = {}) {
   return render(
     <MemoryRouter>
-      <ConstellationPath unitId="u-1" lessons={lessons} nextLessonId={nextLessonId} />
+      <ConstellationPath unitId="u-1" lessons={lessons} nextLessonId={nextLessonId} {...extra} />
     </MemoryRouter>,
   )
+}
+
+const STAR = { title: 'Brüche', progress: 2 / 3, lit: false }
+const PRIMARY = <a href="/go" data-primary>Weiter</a>
+
+/** The declarations of one rule in the route's stylesheet. */
+function rule(selector: string): string {
+  const css = readFileSync(path.resolve(__dirname, '../../src/features/chapter/flightPath.css'), 'utf8')
+  const at = css.indexOf(`${selector} {`)
+  expect(at, `no rule for ${selector}`).toBeGreaterThan(-1)
+  return css.slice(at, css.indexOf('}', at))
 }
 
 describe('the constellation a chapter is drawn as', () => {
@@ -113,8 +127,12 @@ describe('the constellation a chapter is drawn as', () => {
   it('keeps each lesson’s number available to a screen reader', () => {
     draw()
 
+    // The card also shows it as an eyebrow, hidden from the reader so it is not read twice.
     for (const number of [1, 6]) {
-      expect(screen.getByText(`chapter.lessonNumber:${number}`, { exact: false })).toBeInTheDocument()
+      const spoken = screen
+        .getAllByText(`chapter.lessonNumber:${number}`, { exact: false })
+        .filter((node) => node.classList.contains('sr-only'))
+      expect(spoken).toHaveLength(1)
     }
   })
 
@@ -130,10 +148,14 @@ describe('the constellation a chapter is drawn as', () => {
     ) as HTMLElement
 
     expect(thread, 'the line is not a child of the row').toBeDefined()
-    // It has to reach the *middle* of the next node, which is half a node
-    // below the next row's top — reaching the row boundary left a gap.
-    expect(thread.style.bottom).toContain('var(--constellation-gap)')
-    expect(thread.style.bottom).toContain('var(--constellation-node)')
+    expect(thread.classList.contains('flight-leg')).toBe(true)
+    // It has to reach the *middle* of the next disc, which is half a slot
+    // below the next row's top — reaching the row boundary left a gap. The
+    // geometry moved to the stylesheet (card 136): a phone runs the route
+    // down, a wide screen climbs it, and inline styles cannot say both.
+    const down = rule('.flight-leg')
+    expect(down).toMatch(/bottom:[^;]*var\(--constellation-gap\)/)
+    expect(down).toMatch(/bottom:[^;]*var\(--constellation-slot\)/)
   })
 
   it('draws a ring on the nodes that are not filled in', () => {
@@ -145,11 +167,11 @@ describe('the constellation a chapter is drawn as', () => {
     const width = (state: string) =>
       (container.querySelector(`[data-node-state="${state}"]`) as HTMLElement).style.borderWidth
 
-    for (const state of ['ready', 'review']) {
+    // The stop to go on from is gold-ringed too (card 136); only a stop done is filled.
+    for (const state of ['doing', 'ready', 'review']) {
       expect(width(state), `${state} has no ring`).toBe('var(--constellation-ring)')
     }
     expect(width('done')).toBe('')
-    expect(width('doing')).toBe('')
   })
 
   it('measures nothing itself: every size comes from a token', () => {
@@ -161,5 +183,110 @@ describe('the constellation a chapter is drawn as', () => {
     for (const style of sized) {
       expect(style, `a measurement that is not a token: ${style}`).not.toMatch(/:\s*\d+(\.\d+)?(px|rem)/)
     }
+  })
+})
+
+describe('the route ends at the star (card 136)', () => {
+  it('flies the last leg on to the star, lit only once the last stop is done', () => {
+    const three = [lesson('a', 'completed', 1), lesson('b', 'completed', 2), lesson('c', 'available', 3)]
+    const { container } = draw(three, 'c', { destination: STAR })
+
+    const legs = [...container.querySelectorAll('[data-flight-leg]')].map((leg) => leg.getAttribute('data-flight-leg'))
+    expect(legs).toEqual(['walked', 'walked', 'ahead'])
+    // The last one hangs on the last stop: the star is not a lesson.
+    expect(container.querySelector('[data-constellation] > li:last-child [data-flight-leg]')).not.toBeNull()
+    expect(container.querySelectorAll('[data-constellation] > li')).toHaveLength(3)
+
+    const star = container.querySelector('[data-flight-destination]')!
+    expect(star).toHaveAttribute('data-flight-destination', 'dark')
+    expect(star).toHaveTextContent('Brüche')
+    expect(star.querySelector('[data-flight-star-ring]')).toHaveAttribute('data-flight-star-ring', '67')
+  })
+
+  it('hands the one lit button to the stop to go on from, and nowhere else', () => {
+    const { container } = draw(LESSONS, 'l3', { destination: STAR, primary: PRIMARY })
+
+    const primaries = container.querySelectorAll('[data-primary]')
+    expect(primaries).toHaveLength(1)
+    expect(primaries[0].closest('li')).toHaveAttribute('data-flight-current')
+    expect(primaries[0].closest('li')?.querySelector('[aria-current="step"]')).toHaveAttribute('href', '/chapter/u-1/l3')
+  })
+
+  it('gives the button to the star once no stop is left to go on from', () => {
+    const done = [lesson('a', 'completed', 1), lesson('b', 'completed', 2)]
+    const { container } = draw(done, null, { destination: { ...STAR, progress: 1, lit: true }, primary: PRIMARY })
+
+    expect(container.querySelector('[data-flight-destination] [data-primary]')).not.toBeNull()
+    expect(container.querySelector('[data-flight-destination]')).toHaveAttribute('data-flight-destination', 'lit')
+  })
+
+  it('climbs on a wide screen only while the stops fit, and runs down a column past that', () => {
+    const climb = draw(LESSONS.slice(0, 5))
+    expect(climb.container.querySelector('section')).toHaveAttribute('data-flight-layout', 'climb')
+    // Each stop sits one rise lower than the next, the last one rise under the star.
+    const steps = [...climb.container.querySelectorAll<HTMLElement>('[data-constellation] > li')].map((li) =>
+      li.style.getPropertyValue('--flight-step'),
+    )
+    expect(steps).toEqual(['5', '4', '3', '2', '1'])
+    climb.unmount()
+
+    expect(draw(LESSONS).container.querySelector('section')).toHaveAttribute('data-flight-layout', 'column')
+  })
+
+  it('draws the route flat: no translucent shadow, no glow', () => {
+    const source = readFileSync(path.resolve(__dirname, '../../src/features/chapter/ConstellationPath.tsx'), 'utf8')
+    expect(source).not.toMatch(/rgba\(/)
+    expect(source).not.toMatch(/['"`:]\s*#[0-9a-fA-F]{3,8}\b/)
+    expect(source).not.toMatch(/animate-\[/)
+    expect(rule('.flight-card')).toContain('box-shadow: var(--constellation-cast)')
+  })
+})
+
+describe('the chapter fits a laptop screen (card 136 review)', () => {
+  it('climbs less on a short screen, so the stop to go on from and the star stay in view', () => {
+    const css = readFileSync(path.resolve(__dirname, '../../src/features/chapter/flightPath.css'), 'utf8')
+    expect(rule('.flight')).toContain('--flight-rise: var(--constellation-rise)')
+    const short = css.slice(css.indexOf('@media (max-height: 50rem)'))
+    expect(short).toMatch(/--flight-rise: calc\(var\(--constellation-rise\) \* 0\.75\)/)
+    expect(css).not.toMatch(/margin-top: calc\(var\(--constellation-rise\)/)
+  })
+
+  it('keeps the list heading for a screen reader only', () => {
+    render(
+      <MemoryRouter>
+        <ConstellationPath unitId="u" lessons={LESSONS} nextLessonId="l3" destination={STAR} primary={PRIMARY} />
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('heading', { name: 'chapter.listLabel' })).toHaveClass('sr-only')
+  })
+})
+
+describe('the way back from a chapter names the step up (card 136 review)', () => {
+  const chapter = { unitId: 'u-1', subjectId: 'math', topicId: 'brueche' }
+  const sky = {
+    stars: [
+      { unitId: 'u-1', nebulaId: 'brueche' },
+      { unitId: 'u-2', nebulaId: 'trigo' },
+    ],
+    nebulae: [
+      { topicId: 'brueche', name: 'Brüche', subjectId: 'math' },
+      { topicId: 'trigo', name: 'Trigonometrie', subjectId: 'math' },
+    ],
+    galaxies: [{ subjectId: 'math', name: 'Mathematik' }],
+  }
+
+  it('goes to the star cluster its topic is gathered into, by the name the map shows', () => {
+    expect(wayBackOf(chapter, sky, 'de')).toEqual({ to: '/map/math/numbers', name: 'Zahlen und Rechnen' })
+    expect(wayBackOf(chapter, sky, 'fr')?.name).toBe('Nombres et opérations')
+  })
+
+  it('takes the topic the sky files the star under; a topic in no cluster is a region of its own', () => {
+    expect(wayBackOf({ ...chapter, unitId: 'u-2' }, sky, 'de')).toEqual({ to: '/map/math/trigo', name: 'Trigonometrie' })
+  })
+
+  it('falls back to the subject, then to nothing', () => {
+    const bare = { ...sky, stars: [], nebulae: [] }
+    expect(wayBackOf({ ...chapter, topicId: 'elsewhere' }, bare, 'de')).toEqual({ to: '/map/math', name: 'Mathematik' })
+    expect(wayBackOf({ ...chapter, topicId: 'elsewhere' }, undefined, 'de')).toBeNull()
   })
 })

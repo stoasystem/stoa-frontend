@@ -17,6 +17,7 @@ import {
   type RealtimeNotificationStatus,
   useRealtimeNotifications,
 } from '@/hooks/notifications/useRealtimeNotifications'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import type { NotificationEvent } from '@/types/notification'
 
@@ -36,6 +37,9 @@ const ROLES_WITH_OWN_SUBTITLE = new Set([
 function subtitleKey(role: string | undefined): string {
   return role && ROLES_WITH_OWN_SUBTITLE.has(role) ? `notifications.subtitleByRole.${role}` : 'notifications.subtitle'
 }
+
+// The secondary badge is drawn in the old light brand tint; on the dark panel it takes the panel's fill.
+const skyQuietBadge = 'border-hairline bg-fill text-ink'
 
 const connectionKeys: Record<RealtimeNotificationStatus, string> = {
   disabled: 'notifications.connection.checking',
@@ -184,7 +188,11 @@ export function NotificationCenter({
           role="dialog"
           aria-label={t('notifications.title')}
           data-notification-panel
-          className="fixed inset-x-4 top-14 z-50 rounded-lg border border-border/80 bg-card p-3 shadow-[var(--platform-shadow-soft)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-[22rem]"
+          // Over the sky it is a dark flat card with the hard offset cast (card 136).
+          className={cn(
+            'fixed inset-x-4 top-14 z-50 rounded-lg border border-border/80 bg-card p-3 sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-[22rem]',
+            onSky ? 'text-ink shadow-[var(--shadow-hard)]' : 'shadow-[var(--platform-shadow-soft)]',
+          )}
         >
           <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
             <div className="min-w-40 flex-1">
@@ -196,12 +204,14 @@ export function NotificationCenter({
             <div className="flex flex-wrap items-center gap-2">
               <Badge
                 variant={realtime.isLive ? 'default' : 'secondary'}
-                className="inline-flex items-center gap-1 text-left"
+                className={cn('inline-flex items-center gap-1 text-left', onSky && !realtime.isLive && skyQuietBadge)}
               >
                 <RealtimeIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>{t(connectionKeys[realtime.status])}</span>
               </Badge>
-              <Badge variant="secondary">{t('notifications.unread', unreadCopy)}</Badge>
+              <Badge variant="secondary" className={cn(onSky && skyQuietBadge)}>
+                {t('notifications.unread', unreadCopy)}
+              </Badge>
             </div>
           </div>
           <div className="mt-3 max-h-80 space-y-2 overflow-y-auto">

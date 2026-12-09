@@ -35,7 +35,7 @@ test('a newcomer lands on the whole view, Murmi beside the cluster to start in, 
   await expect(bubble).toBeHidden()
   await expect(page).toHaveURL('/map/math/cluster/fractions?star=reducing')
 
-  await page.getByRole('button', { name: 'Back to the star map' }).click()
+  await page.getByRole('button', { name: 'Back to Mathematics' }).click()
   await expect(page).toHaveURL('/map/math')
   await expect(page.locator('[data-starmap-stage]')).toBeVisible()
   await expect(page.getByRole('complementary', { name: 'Start in this cluster' })).toHaveCount(0)

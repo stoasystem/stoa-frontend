@@ -228,7 +228,9 @@ describe('the star layer is HTML', () => {
     const { container } = showMap({ layer: 'star', nebulaId: 'trigonometry', unitId: 'demo-sine-cosine' }, 10, sky10())
     expect(starLinks(container)).toHaveLength(0)
     const card = screen.getByRole('article', { name: 'Sine and cosine' })
-    expect(within(card).getByText('Trigonometry · In progress')).toBeInTheDocument()
+    // Card 136: the nebula, and the state as a pill beside it.
+    expect(within(card).getByText('Trigonometry')).toBeInTheDocument()
+    expect(card.querySelector('[data-star-state-pill="in_progress"]')).toHaveTextContent('In progress')
     expect(within(card).getByRole('progressbar', { name: '1 of 3 lessons done' })).toHaveAttribute('aria-valuenow', '33')
     expect(within(card).getByText('Suggested next')).toBeInTheDocument()
     expect(within(card).getByText('Sides of a right triangle, lit')).toBeInTheDocument()
