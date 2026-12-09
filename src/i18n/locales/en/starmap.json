@@ -264,6 +264,8 @@
       "moon": "Moon"
     },
     "reviewDue_one": "{{count}} card due",
-    "reviewDue_other": "{{count}} cards due"
+    "reviewDue_other": "{{count}} cards due",
+    "dueShort_one": "{{count}} due",
+    "dueShort_other": "{{count}} due"
   }
 }

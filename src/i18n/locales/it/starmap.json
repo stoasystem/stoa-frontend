@@ -272,6 +272,9 @@
     },
     "reviewDue_one": "{{count}} scheda da ripassare",
     "reviewDue_many": "{{count}} schede da ripassare",
-    "reviewDue_other": "{{count}} schede da ripassare"
+    "reviewDue_other": "{{count}} schede da ripassare",
+    "dueShort_one": "{{count}} da ripassare",
+    "dueShort_many": "{{count}} da ripassare",
+    "dueShort_other": "{{count}} da ripassare"
   }
 }

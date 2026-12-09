@@ -272,6 +272,9 @@
     },
     "reviewDue_one": "{{count}} carte à réviser",
     "reviewDue_many": "{{count}} cartes à réviser",
-    "reviewDue_other": "{{count}} cartes à réviser"
+    "reviewDue_other": "{{count}} cartes à réviser",
+    "dueShort_one": "{{count}} à réviser",
+    "dueShort_many": "{{count}} à réviser",
+    "dueShort_other": "{{count}} à réviser"
   }
 }

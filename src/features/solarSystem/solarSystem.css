@@ -182,9 +182,9 @@
   align-items: center;
   gap: var(--space-8);
   min-height: var(--control-h);
-  padding: 0 var(--space-12);
+  padding: var(--space-8) var(--space-12);
   border: 1px solid var(--solar-line);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-card);
   color: var(--on-sky-text);
   font: var(--t-subhead);
   font-weight: 700;
@@ -200,12 +200,14 @@
   outline-offset: var(--focus-ring-offset);
 }
 
+/* 星名可以折到第二行，不截成省略号。 */
 .solar-review-words {
+  display: -webkit-box;
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .solar-review-star {
@@ -241,15 +243,46 @@
   color: var(--on-sky-text);
 }
 
-/* Words on the sky's own ground, so an orbit line behind them stops at their edge. */
+/* 字形外一圈硬边 --sky 描边：轨道线与星点在笔画边上断开，不成盒子。 */
 .solar-label {
-  padding: var(--space-4) var(--space-8);
-  border-radius: var(--r-card);
+  --solar-halo-w: var(--space-4);
+  --solar-halo-d: calc(var(--solar-halo-w) * 0.7);
+  text-shadow:
+    var(--solar-halo-w) 0 0 var(--sky),
+    calc(var(--solar-halo-w) * -1) 0 0 var(--sky),
+    0 var(--solar-halo-w) 0 var(--sky),
+    0 calc(var(--solar-halo-w) * -1) 0 var(--sky),
+    var(--solar-halo-d) var(--solar-halo-d) 0 var(--sky),
+    calc(var(--solar-halo-d) * -1) var(--solar-halo-d) 0 var(--sky),
+    var(--solar-halo-d) calc(var(--solar-halo-d) * -1) 0 var(--sky),
+    calc(var(--solar-halo-d) * -1) calc(var(--solar-halo-d) * -1) 0 var(--sky);
+}
+
+/* 每一行贴着行高垫 --sky，行与行之间不留缝，星点落不进字里。 */
+.solar-label > *,
+.solar-label:not(:has(> *)) {
   background: var(--sky);
+}
+
+/* 星空的两块大圆：画在行星名之上、卡片之下，名字的 --sky 描边在圆里也不显形。 */
+.solar-orbs {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle 388px at 288px 270px, var(--sky-orb) 99.7%, transparent),
+    radial-gradient(circle 302px at calc(100% - 217px) 674px, var(--sky-orb-far) 99.7%, transparent);
+}
+
+.solar-label .solar-due-dot {
+  position: relative;
+  box-shadow: 0 0 0 var(--solar-halo-w) var(--sky);
 }
 
 .solar-tags {
   display: flex;
+  background: var(--sky);
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;

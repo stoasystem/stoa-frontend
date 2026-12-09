@@ -218,6 +218,8 @@ describe('on screen, the day\'s other ways in', () => {
     expect(link.classList.contains('solar-primary')).toBe(false)
     expect(document.querySelectorAll('.solar-primary')).toHaveLength(1)
     expect(document.querySelectorAll('[data-solar-due="7"]')).toHaveLength(1)
+    // The planet's count says what it counts (card 136, Fable N7).
+    expect(document.querySelector('[data-solar-due="7"]')!.textContent).toBe('7 due')
   })
 
   it('no review link and no dot when nothing is due', () => {

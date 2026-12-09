@@ -39,6 +39,7 @@ import { MathRenderer } from '@/components/ui/MathRenderer'
 import { submitChallengeAnswer } from '@/services/practice/practiceApi'
 import { practiceQueryKeys } from '@/services/practice/practiceQueryKeys'
 import { useDueReviewQuery } from '@/hooks/practice/useReviewQueries'
+import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { cn } from '@/lib/utils'
 import type { PracticeAnswerResult, ReviewCard, ReviewReason } from '@/types/practice'
 
@@ -46,6 +47,21 @@ import type { PracticeAnswerResult, ReviewCard, ReviewReason } from '@/types/pra
 const FROM_OPTIONS = ['multiple_choice', 'multi_select', 'ordering']
 
 type Verdict = 'right' | 'wrong'
+
+/**
+ * 判题后把反馈到「下一题」整段滚进视口：卡底在视口下方时往上推，
+ * 但反馈的开头不推到顶栏下面。
+ */
+export function revealAnswered(card: HTMLElement | null, start: HTMLElement | null, reducedMotion: boolean) {
+  if (!card || !start) return
+  const gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--space-16')) || 0
+  const below = card.getBoundingClientRect().bottom + gap - window.innerHeight
+  if (below <= 0) return
+  const bar = document.querySelector('[data-top-bar]')?.getBoundingClientRect().bottom ?? 0
+  const delta = Math.min(below, start.getBoundingClientRect().top - bar - gap)
+  if (delta <= 0) return
+  window.scrollBy?.({ top: delta, behavior: reducedMotion ? 'auto' : 'smooth' })
+}
 
 /** Nothing picked yet: an empty order, an empty set of options (stoa-backend#593), or no text. */
 const emptyAnswer = (type: string): AnswerValue => (type === 'ordering' || type === 'multi_select' ? [] : '')
@@ -270,9 +286,13 @@ function ReviewQuestion({
   const verdictArea = useRef<HTMLDivElement>(null)
   const tryAgain = useRef<HTMLButtonElement>(null)
   const retried = useRef(false)
+  const cardRef = useRef<HTMLElement>(null)
+  const feedbackStart = useRef<HTMLDivElement>(null)
+  const reducedMotion = usePrefersReducedMotion()
   useEffect(() => {
     if (result) {
-      ;(result.correct ? verdictArea.current : tryAgain.current)?.focus()
+      ;(result.correct ? verdictArea.current : tryAgain.current)?.focus({ preventScroll: true })
+      revealAnswered(cardRef.current, feedbackStart.current, reducedMotion)
     } else if (retried.current) {
       retried.current = false
       answerArea.current?.querySelector<HTMLElement>('input:not([disabled]), textarea:not([disabled]), button:not([disabled])')?.focus()
@@ -314,6 +334,7 @@ function ReviewQuestion({
 
   return (
     <article
+      ref={cardRef}
       data-review-card
       hidden={hidden}
       className="flex flex-col gap-4 rounded-[var(--corner-card)] border px-[18px] py-5 text-on-sky shadow-[var(--shadow-hard)]"
@@ -345,7 +366,7 @@ function ReviewQuestion({
             <AnswerInput {...answering} />
           </div>
 
-          <div className="flex flex-col">
+          <div ref={feedbackStart} className="flex flex-col">
             {/* Here before the verdict, so a wrong one is read when it arrives,
                 while the focus goes on to Try again (#408). */}
             <div

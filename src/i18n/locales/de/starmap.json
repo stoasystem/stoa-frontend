@@ -264,6 +264,8 @@
       "moon": "Mond"
     },
     "reviewDue_one": "{{count}} Karte fällig",
-    "reviewDue_other": "{{count}} Karten fällig"
+    "reviewDue_other": "{{count}} Karten fällig",
+    "dueShort_one": "{{count}} fällig",
+    "dueShort_other": "{{count}} fällig"
   }
 }
