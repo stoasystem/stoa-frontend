@@ -50,6 +50,31 @@ export type StarMapTheme = {
   rim?: string
   /** The cool tint of a ready star, `--starmap-ice`; `STAR_INK.ice` when absent. */
   ice?: string
+  /** 卡 136 扁平星座的墨色（--starmap-* token）；缺省时由渲染器从画布所在的 sky 面读。 */
+  flat?: FlatInk
+}
+
+/** 卡 136 扁平星座的墨色，全部来自 --starmap-* 与 --planet-* token。 */
+export type FlatInk = {
+  /** 未点亮星的描边、内填。 */
+  starRing: string
+  starFill: string
+  /** 点亮星的芯与外圈色块。 */
+  litCore: string
+  litDisc: string
+  /** 连线：未点亮、点亮。 */
+  line: string
+  lineLit: string
+  /** 非知识点连线星、未点亮借星。 */
+  figureDot: string
+  fieldRing: string
+  /** 背景小星点。 */
+  dust: string
+  /** 天区名、星座名。 */
+  regionName: string
+  constellationName: string
+  /** 每个学科的行星色：base, light, dark, band。 */
+  planets: Record<string, { base: string; light: string; dark: string; band: string }>
 }
 
 /** What stays the same from frame to frame: the map's data, in arrays. */
@@ -126,6 +151,33 @@ export type SceneData = {
    * elsewhere. With it, a line between two chapters or two nebulae is drawn for a star in focus only.
    */
   routeChapter?: Int32Array
+  /** 卡 136：每个主题的真实星座图（render/constellations.ts 画）；没有则按旧样子。 */
+  figures?: readonly SceneFigure[]
+}
+
+/** 一个星座图在场景里的样子：点的坐标是地图单位。 */
+export type SceneFigure = {
+  /** 所在天区（nebula 下标）与学科（galaxy 下标，没有为 -1）。 */
+  nebula: number
+  galaxy: number
+  mapX: Float32Array
+  mapY: Float32Array
+  /** 占用该点的星下标，非知识点为 -1。 */
+  star: Int32Array
+  mag: Float32Array
+  /** 0 连线星，1 界内暗星，2 兜底散点。 */
+  kind: Uint8Array
+  /** 连线与借星细线，点下标两两一组。 */
+  segments: Uint16Array
+  tethers: Uint16Array
+  topicName: string
+  name: string | null
+  latin: string | null
+  /** 外框，地图单位。 */
+  x0: number
+  y0: number
+  x1: number
+  y1: number
 }
 
 export type SceneFrame = {
@@ -308,6 +360,10 @@ export type RenderStats = {
   path?: { lines: number; glows: number; curves?: number; sides?: number; steps?: number }
   /** The step badges of a found path's main chain drawn in the last frame (#489): whose, which step, its box in CSS px, whether a leader ties it to its star. */
   stepBadges?: readonly { star: number; step: number; x0: number; y0: number; x1: number; y1: number; leader: boolean }[]
+  /** 卡 136：上一帧画的星座（连线段、点亮段、非知识点星点、借星细线）、星座名个数与地平线的行星。 */
+  figures?: { figures: number; segments: number; litSegments: number; dots: number; tethers: number }
+  figureNames?: number
+  horizon?: string | null
   /** Galaxy names drawn in the last frame (#137; one sky, far out). */
   galaxyNames?: number
   /** Where star and nebula names kept off the galaxy names' letters in the last frame (CSS px; `galaxyNameBoxes`). */

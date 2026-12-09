@@ -49,7 +49,18 @@ const SUBJECT_WORDS: readonly [keyof typeof GALAXY_COLOURS, RegExp][] = [
   ['math', /math|matem/i],
   ['physics', /phys|fisic/i],
   ['chemistry', /chem|chim/i],
+  ['english', /engl|ingl|angl/i],
+  ['german', /germ|deutsch|tedesc|allemand/i],
 ]
+
+/** 学科是哪一门：按 id 或四语名字认，认不出为 null。 */
+export function subjectKind(subjectId: string, name: string): keyof typeof GALAXY_COLOURS | null {
+  for (const text of [subjectId, name]) {
+    const hit = SUBJECT_WORDS.find(([, words]) => words.test(text))
+    if (hit) return hit[0]
+  }
+  return null
+}
 
 /**
  * A galaxy's base colour (#143): its subject's (`GALAXY_COLOURS`), known by
@@ -57,10 +68,8 @@ const SUBJECT_WORDS: readonly [keyof typeof GALAXY_COLOURS, RegExp][] = [
  * place on the band (`index`), so neighbours still differ.
  */
 export function galaxyColour(subjectId: string, name: string, index: number): GalaxyColour {
-  for (const text of [subjectId, name]) {
-    const hit = SUBJECT_WORDS.find(([, words]) => words.test(text))
-    if (hit) return GALAXY_COLOURS[hit[0]]
-  }
+  const kind = subjectKind(subjectId, name)
+  if (kind) return GALAXY_COLOURS[kind]
   const order = Object.values(GALAXY_COLOURS)
   return order[((index % order.length) + order.length) % order.length]
 }

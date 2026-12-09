@@ -496,9 +496,9 @@ describe('each tier in its own ink, through drawLinks (#121, #123)', () => {
 
   it('pins the tier constants to the token values (#121 table)', () => {
     expect(LINK_INK).toEqual({
-      recommended: 'rgba(242, 197, 114, 0.95)',
+      recommended: 'rgba(212, 176, 106, 0.95)',
       inProgress: 'rgba(255, 255, 255, 0.62)',
-      walked: 'rgba(242, 197, 114, 0.36)',
+      walked: 'rgba(212, 176, 106, 0.36)',
       waiting: 'rgba(255, 255, 255, 0.32)',
       bridge: 'rgba(170, 190, 255, 0.12)',
     })
@@ -524,7 +524,7 @@ describe('each tier in its own ink, through drawLinks (#121, #123)', () => {
         return [tier, strokes[strokes.length - 1]]
       }),
     )
-    const gold = [242, 197, 114]
+    const gold = [212, 176, 106]
     const rgbOf = (style: unknown) => (String(style).match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
 
     // Walked: the earned gold, drawn solid.

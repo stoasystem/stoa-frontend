@@ -139,19 +139,17 @@ describe('#764: on the whole view no cluster name covers a galaxy name', () => {
     for (const fill of fills) expect(letters.some((letters) => boxesOverlap(letters, fill))).toBe(false)
   })
 
-  it('at 1024 x 768 the name finds a free spot: the galaxy name stays, every cluster is named', () => {
-    const { names, letters, leftOut, math } = wholeView(1024, 768)
-    expect(leftOut).toEqual([])
-    expect(letters.length).toBeGreaterThan(0)
-    expect(leftOut).not.toContain(math)
+  // 卡 136：星座天空不画学科大字（学科名在页头），天区名总有位置，所有天区都写出。
+  it('at 1024 x 768 every cluster is named and no galaxy name is drawn under them (card 136)', () => {
+    const { names, letters, galaxyNames } = wholeView(1024, 768)
+    expect(galaxyNames).toBe(0)
+    expect(letters).toEqual([])
     const mathTopics = ['numbers', 'zahlen-own-cluster', 'geometry', 'algebra', 'data']
     expect(names.filter((name) => mathTopics.includes(name.topic)).map((name) => name.topic).sort()).toEqual([...mathTopics].sort())
   })
 
-  it('on a phone, where the bottom row has no spot off the letters, the galaxy name is left out whole, not covered', () => {
-    const { names, leftOut, math, letters, galaxyNames } = wholeView(375, 812)
-    expect(leftOut).toContain(math)
-    // Its letters are no longer drawn at all (no other galaxy's name is in view on a phone).
+  it('on a phone no galaxy name is drawn and the data cluster is named (card 136)', () => {
+    const { names, letters, galaxyNames } = wholeView(375, 812)
     expect(letters).toEqual([])
     expect(galaxyNames).toBe(0)
     expect(names.map((name) => name.topic)).toContain('data')
