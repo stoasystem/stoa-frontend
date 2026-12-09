@@ -238,5 +238,17 @@
     "tourEntranceBody": "These come from other clusters: things you’ll need here.",
     "next": "Next",
     "replay": "How to read this map"
+  },
+  "solarSystem": {
+    "title": "My sky",
+    "planetLink": "{{subject}}, {{lit}} of {{total}} lit",
+    "lastHere": "Last time here",
+    "continueKicker": "Continue learning",
+    "planet": {
+      "earth": "Earth",
+      "mars": "Mars",
+      "jupiter": "Jupiter",
+      "saturn": "Saturn"
+    }
   }
 }

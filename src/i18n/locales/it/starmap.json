@@ -245,5 +245,17 @@
     "tourEntranceBody": "Vengono da altri ammassi: ti serviranno qui.",
     "next": "Avanti",
     "replay": "Come leggere questa mappa"
+  },
+  "solarSystem": {
+    "title": "Il mio cielo",
+    "planetLink": "{{subject}}, {{lit}} su {{total}} accese",
+    "lastHere": "L’ultima volta qui",
+    "continueKicker": "Continua a imparare",
+    "planet": {
+      "earth": "Terra",
+      "mars": "Marte",
+      "jupiter": "Giove",
+      "saturn": "Saturno"
+    }
   }
 }

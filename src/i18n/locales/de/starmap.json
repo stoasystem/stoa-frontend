@@ -238,5 +238,17 @@
     "tourEntranceBody": "Die kommen aus anderen Sternhaufen: Das brauchst du hier.",
     "next": "Weiter",
     "replay": "So liest du diese Karte"
+  },
+  "solarSystem": {
+    "title": "Mein Sternenhimmel",
+    "planetLink": "{{subject}}, {{lit}} von {{total}} leuchten",
+    "lastHere": "Zuletzt hier",
+    "continueKicker": "Weiterlernen",
+    "planet": {
+      "earth": "Erde",
+      "mars": "Mars",
+      "jupiter": "Jupiter",
+      "saturn": "Saturn"
+    }
   }
 }

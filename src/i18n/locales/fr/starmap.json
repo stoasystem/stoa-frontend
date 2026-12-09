@@ -245,5 +245,17 @@
     "tourEntranceBody": "Elles viennent d’autres amas : tu en auras besoin ici.",
     "next": "Suivant",
     "replay": "Comment lire cette carte"
+  },
+  "solarSystem": {
+    "title": "Mon ciel",
+    "planetLink": "{{subject}}, {{lit}} sur {{total}} allumées",
+    "lastHere": "Dernière visite",
+    "continueKicker": "Reprendre",
+    "planet": {
+      "earth": "Terre",
+      "mars": "Mars",
+      "jupiter": "Jupiter",
+      "saturn": "Saturne"
+    }
   }
 }
