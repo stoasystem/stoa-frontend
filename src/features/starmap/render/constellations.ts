@@ -10,8 +10,7 @@
  */
 import { STATE_IN_PROGRESS, STATE_LIT, type FlatInk, type SceneData, type SceneFigure, type SceneFrame } from '@/features/starmap/render/types'
 import { ramp, type Ramp } from '@/features/starmap/view/semanticZoom'
-import { SUBJECT_PLANET } from '@/features/starmap/render/flatInk'
-import { subjectKind } from '@/features/starmap/view/sky'
+import { planetOrMoon } from '@/features/solarSystem/subjectPlanet'
 
 /** 线宽与点的大小，CSS px；zoom 是星的字形大小（glyphSize）。 */
 export const FIGURE_LOOK = {
@@ -182,9 +181,7 @@ export function drawHorizon(ctx: CanvasRenderingContext2D, scene: SceneData, fra
   const g = centreGalaxy(scene, frame)
   if (g < 0) return null
   const galaxy = scene.galaxies![g]
-  const kind = subjectKind(galaxy.subjectId, galaxy.name)
-  const order = Object.values(SUBJECT_PLANET)
-  const body = kind ? SUBJECT_PLANET[kind] : order[((g % order.length) + order.length) % order.length]
+  const body = planetOrMoon(galaxy.subjectId, galaxy.name)
   const tone = ink.planets[body]
   if (!tone) return null
   const { width, height } = frame.viewport

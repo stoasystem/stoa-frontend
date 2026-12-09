@@ -24,13 +24,12 @@ import { VoiceQuestionsGroup } from '@/features/account/VoiceQuestionsGroup'
 import { PasswordChangeFields, passwordChangeStatusKey } from '@/features/account/PasswordChangeFields'
 import { usePasswordChange } from '@/features/account/usePasswordChange'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
-import type { PlanetBody } from '@/features/solarSystem/planetArt'
+import { planetOrMoon } from '@/features/solarSystem/subjectPlanet'
 import { languageNameKeys, useChangeLanguage } from '@/hooks/i18n/useChangeLanguage'
 import { useKnowledgeMapQuery } from '@/hooks/practice/useKnowledgeMapQuery'
 import { supportedLanguages } from '@/i18n/languages'
 import { AppLayout } from '@/layouts/AppLayout'
 import { useAddressContext } from '@/lib/addressForm'
-import { normalSubjectId } from '@/lib/subjects'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 
@@ -116,13 +115,6 @@ function PasswordGroup() {
   )
 }
 
-/** Subject to planet (card 136, stoa-docs/design/planet-system/mapping.json). */
-const PLANET_OF_SUBJECT: Record<string, PlanetBody> = {
-  math: 'saturn',
-  english: 'earth',
-  physics: 'jupiter',
-  german: 'mars',
-}
 
 type Sky = NonNullable<ReturnType<typeof useKnowledgeMapQuery>['data']>
 
@@ -166,7 +158,7 @@ function ConstellationCollection() {
               className="flex flex-col gap-3 rounded-[var(--corner-card)] border border-[color:var(--card-border)] bg-surface p-4 shadow-[var(--shadow-hard)]"
             >
               <div className="flex items-center gap-3">
-                <PlanetGlyph body={PLANET_OF_SUBJECT[normalSubjectId(galaxy.subjectId) ?? ''] ?? 'moon'} size="var(--control-h)" />
+                <PlanetGlyph body={planetOrMoon(galaxy.subjectId)} size="var(--control-h)" />
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <div className="flex items-baseline justify-between gap-3">
                     <h3 className="m-0 truncate text-[17px] font-bold text-ink">{galaxy.name}</h3>

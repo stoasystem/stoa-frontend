@@ -4,9 +4,6 @@
  */
 import type { FlatInk } from '@/features/starmap/render/types'
 
-/** 学科对应的行星（mapping.json）。 */
-export const SUBJECT_PLANET = { math: 'saturn', physics: 'jupiter', english: 'earth', german: 'mars', chemistry: 'venus' } as const
-export type PlanetSubject = keyof typeof SUBJECT_PLANET
 
 export const FLAT_INK: FlatInk = {
   starRing: 'rgba(255, 255, 255, 0.85)',
@@ -25,7 +22,7 @@ export const FLAT_INK: FlatInk = {
     jupiter: { base: 'rgb(207, 160, 119)', light: 'rgb(230, 205, 175)', dark: 'rgb(156, 110, 74)', band: 'rgb(184, 132, 88)' },
     earth: { base: 'rgb(76, 125, 184)', light: 'rgb(134, 174, 218)', dark: 'rgb(51, 86, 138)', band: 'rgb(109, 168, 120)' },
     mars: { base: 'rgb(192, 105, 74)', light: 'rgb(219, 150, 118)', dark: 'rgb(143, 72, 50)', band: 'rgb(160, 82, 56)' },
-    venus: { base: 'rgb(217, 192, 140)', light: 'rgb(235, 221, 184)', dark: 'rgb(176, 149, 98)', band: 'rgb(196, 165, 112)' },
+    moon: { base: 'rgb(201, 199, 192)', light: 'rgb(226, 224, 218)', dark: 'rgb(155, 153, 147)', band: 'rgb(167, 165, 159)' },
   },
 }
 

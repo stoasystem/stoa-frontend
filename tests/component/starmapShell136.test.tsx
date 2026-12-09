@@ -63,12 +63,12 @@ describe('the subjects as planets (card 136)', () => {
     expect(within(switcher).getByRole('link', { name: 'Physics' }).querySelector('svg[data-planet]')).toHaveAttribute('data-planet', 'jupiter')
   })
 
-  it('maps the four subjects to their planets, by id or by name, and gives others a spare', () => {
-    expect(subjectPlanet('math', '', 0)).toBe('saturn')
-    expect(subjectPlanet('subj-english', '', 0)).toBe('earth')
-    expect(subjectPlanet('x1', 'Physik', 0)).toBe('jupiter')
-    expect(subjectPlanet('deutsch', '', 0)).toBe('mars')
-    expect(subjectPlanet('astronomy', 'Astronomy', 1)).toBe('mercury')
+  it('maps the four subjects to their planets, by id or by name, and draws any other as the moon', () => {
+    expect(subjectPlanet('math', '')).toBe('saturn')
+    expect(subjectPlanet('subj-english', '')).toBe('earth')
+    expect(subjectPlanet('x1', 'Physik')).toBe('jupiter')
+    expect(subjectPlanet('deutsch', '')).toBe('mars')
+    expect(subjectPlanet('astronomy', 'Astronomy')).toBe('moon')
   })
 
   it('on a phone shows the planets alone, each named for a screen reader and 44 px wide', () => {

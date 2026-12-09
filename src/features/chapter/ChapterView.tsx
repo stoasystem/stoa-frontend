@@ -36,7 +36,7 @@ import { ConstellationPath } from '@/features/chapter/ConstellationPath'
 import { JumpTransition } from '@/features/chapter/JumpTransition'
 import { chapterPath, isOpenLesson, nextLessonOf, SKILL_PARAM, useChapter, type Chapter } from '@/features/chapter/useChapter'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
-import type { PlanetBody } from '@/features/solarSystem/planetArt'
+import { planetOf } from '@/features/solarSystem/subjectPlanet'
 import { ExtensionTag, SkillHints } from '@/features/starmap/components/SkillHints'
 import type { KnowledgeSkill } from '@/features/starmap/model/starMap'
 import { isPracticeSetOf, isQuestionType, prerequisiteHints, stageTitle } from '@/features/starmap/model/skillPractice'
@@ -44,12 +44,10 @@ import { useKnowledgeMapQuery } from '@/hooks/practice/useKnowledgeMapQuery'
 import { pathForTarget } from '@/features/starmap/view/layers'
 import { AppLayout } from '@/layouts/AppLayout'
 
-/** Each subject's planet (card 136); a subject without one draws none. */
-const SUBJECT_PLANET: Record<string, PlanetBody> = { math: 'saturn', english: 'earth', physics: 'jupiter', german: 'mars' }
 
 /** The subject's planet, small and dim, far off behind the route. */
 function DistantPlanet({ subjectId }: { subjectId: string }) {
-  const body = SUBJECT_PLANET[subjectId]
+  const body = planetOf(subjectId)
   return body ? <PlanetGlyph body={body} size="var(--constellation-planet)" className="flight-planet" /> : null
 }
 

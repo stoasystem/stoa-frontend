@@ -7,25 +7,12 @@
 import { Link } from 'react-router-dom'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import type { PlanetBody } from '@/features/solarSystem/planetArt'
-import { normalSubjectId } from '@/lib/subjects'
+import { planetOrMoon } from '@/features/solarSystem/subjectPlanet'
 import { cn } from '@/lib/utils'
 
-const SUBJECT_PLANETS: Record<string, PlanetBody> = {
-  math: 'saturn',
-  english: 'earth',
-  physics: 'jupiter',
-  german: 'mars',
-  chemistry: 'venus',
-  biology: 'uranus',
-}
-
-const SPARE_PLANETS: readonly PlanetBody[] = ['neptune', 'mercury', 'pluto', 'moon']
-
-/** The planet a subject is drawn as; a subject without one takes a spare by its place. */
-export function subjectPlanet(subjectId: string, name: string, index: number): PlanetBody {
-  const id = normalSubjectId(subjectId) ?? normalSubjectId(name)
-  if (id && SUBJECT_PLANETS[id]) return SUBJECT_PLANETS[id]
-  return SPARE_PLANETS[((index % SPARE_PLANETS.length) + SPARE_PLANETS.length) % SPARE_PLANETS.length]
+/** The planet a subject is drawn as; a subject without one is the moon. */
+export function subjectPlanet(subjectId: string, name: string): PlanetBody {
+  return planetOrMoon(subjectId, name)
 }
 
 export type PlanetSwitcherItem = { key: string; to: string; label: string; subjectId: string }
@@ -56,7 +43,7 @@ export function PlanetSwitcher({ label, items, activeIndex, wide }: { label: str
                 : 'border-transparent text-[color:var(--on-sky-text-body)] hover:text-on-sky',
             )}
           >
-            <PlanetGlyph body={subjectPlanet(item.subjectId, item.label, index)} size="28px" className="shrink-0" />
+            <PlanetGlyph body={subjectPlanet(item.subjectId, item.label)} size="28px" className="shrink-0" />
             {named && <span className="whitespace-nowrap">{item.label}</span>}
           </Link>
         )

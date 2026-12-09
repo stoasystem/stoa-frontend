@@ -863,7 +863,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       </div>
       {!wide ? null : target.layer === 'map' ? (
         <div className="flex min-w-0 items-center gap-2.5">
-          <PlanetGlyph body={subjectPlanet(subjectId, map.subject.name, Math.max(0, activeSubject))} size="44px" className="shrink-0" />
+          <PlanetGlyph body={subjectPlanet(subjectId, map.subject.name)} size="44px" className="shrink-0" />
           <div className="flex min-w-0 flex-col">
             <h1 className="m-0 font-serif text-[24px] font-bold leading-tight text-on-sky">{map.subject.name}</h1>
             <p className="m-0 text-[13px] text-[color:var(--on-sky-text-caption)]">{t('summary.lit', { lit: map.summary.lit, total: map.summary.total })}</p>

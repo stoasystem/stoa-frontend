@@ -8,14 +8,10 @@ import { isNewcomer, recommendedIn } from '@/features/starmap/onboarding/firstLa
 import { subjectOfNebula, type Galaxy, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import type { StarMapReadStatus } from '@/features/starmap/starMapSource'
 import type { PlanetBody } from '@/features/solarSystem/planetArt'
+import { ORBIT_ORDER, SUBJECT_PLANET } from '@/features/solarSystem/subjectPlanet'
 
 /** Subject to planet, in orbit order from the sun outwards. A subject not here is not drawn. */
-export const SUBJECT_PLANETS: readonly { subjectId: string; body: PlanetBody }[] = [
-  { subjectId: 'english', body: 'earth' },
-  { subjectId: 'german', body: 'mars' },
-  { subjectId: 'physics', body: 'jupiter' },
-  { subjectId: 'math', body: 'saturn' },
-]
+export const SUBJECT_PLANETS: readonly { subjectId: string; body: PlanetBody }[] = ORBIT_ORDER.map((subjectId) => ({ subjectId, body: SUBJECT_PLANET[subjectId] }))
 
 export type Planet = Galaxy & { body: PlanetBody; orbit: number }
 
