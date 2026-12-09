@@ -249,7 +249,8 @@
     "nextNote": "Als Nächstes: {{title}}",
     "keyReady": "Bereit",
     "keyWaiting": "Noch nicht",
-    "legendWalked": "Schon gegangen"
+    "legendWalked": "Schon gegangen",
+    "keyRecommended": "Empfohlen"
   },
   "solarSystem": {
     "title": "Mein Sternenhimmel",

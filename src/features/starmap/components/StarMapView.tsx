@@ -243,8 +243,9 @@ function LegendKey({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
 }
 
 /**
- * The four stars a sky is drawn with, bottom left on a wide stage (card 136):
- * lit, in progress, ready, not yet. The same glyphs as the map and the route.
+ * The stars a sky is drawn with, bottom left on a wide stage (card 136):
+ * lit, in progress, ready, not yet, and the dashed ring round the star
+ * recommended next. The same glyphs as the map and the route.
  * A phone has them in the help dialog only.
  */
 const MAP_KEY_LOOKS = [
@@ -252,6 +253,7 @@ const MAP_KEY_LOOKS = [
   { look: 'in_progress', label: 'state.in_progress' },
   { look: 'ready', label: 'shell136.keyReady' },
   { look: 'waiting', label: 'shell136.keyWaiting' },
+  { look: 'recommended', label: 'shell136.keyRecommended' },
 ] as const
 
 function MapKey({ t }: { t: UseTranslationResponse<'starmap', undefined>['t'] }) {
@@ -261,7 +263,7 @@ function MapKey({ t }: { t: UseTranslationResponse<'starmap', undefined>['t'] })
         {MAP_KEY_LOOKS.map(({ look, label }) => (
           <li key={look} data-key-look={look} className="inline-flex items-center gap-2 text-[12px] leading-5 text-[color:var(--on-sky-text-body)]">
             <span className="inline-flex size-5 shrink-0 items-center justify-center">
-              <StarGlyph state={look} size={20} progress={0.6} />
+              {look === 'recommended' ? <StarGlyph state="ready" size={20} recommended /> : <StarGlyph state={look} size={20} progress={0.6} />}
             </span>
             {t(label)}
           </li>

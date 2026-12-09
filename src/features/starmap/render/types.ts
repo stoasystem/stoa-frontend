@@ -366,6 +366,8 @@ export type RenderStats = {
   /** 卡 136：上一帧画的星座（连线段、点亮段、非知识点星点、借星细线）、星座名个数与地平线的行星。 */
   figures?: { figures: number; segments: number; litSegments: number; dots: number; tethers: number }
   figureNames?: number
+  /** 卡 136：上一帧每个星座名的框与它所属星座的序号，CSS px。 */
+  figureNameBoxes?: readonly { figure: number; x0: number; y0: number; x1: number; y1: number }[]
   horizon?: string | null
   /** Galaxy names drawn in the last frame (#137; one sky, far out). */
   galaxyNames?: number

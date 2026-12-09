@@ -46,7 +46,7 @@ import {
   type NebulaBridge,
   type StarLine,
 } from '@/features/starmap/model/linkTiers'
-import { boxHitsCircle, edgeSpots, placeLabel, type Box, type Circle, type Segment } from '@/features/starmap/render/labels'
+import { boxesOverlap, boxHitsCircle, edgeSpots, placeLabel, type Box, type Circle, type Segment } from '@/features/starmap/render/labels'
 import { ditherHaze } from '@/features/starmap/render/galaxy'
 import { seededRandom } from '@/features/starmap/layout/layout'
 import { PANORAMA, REVEAL } from '@/features/starmap/view/semanticZoom'
@@ -158,7 +158,10 @@ export type EdgeStars = { key: readonly Circle[]; other: readonly Circle[] }
  * the stars an edge name avoids (#144 B4), asked for only when a name is
  * placed; absent, edge names ignore the stars.
  */
-export type LinkObstacles = { segments: Segment[]; boxes: Box[]; labels?: EdgeLabel[]; stars?: () => EdgeStars }
+export type LinkObstacles = { segments: Segment[]; boxes: Box[]; labels?: EdgeLabel[]; stars?: () => EdgeStars; keep?: readonly Box[] }
+
+/** 卡 136：选中星的环与星名留出的地方，边上的去向名不压上去；星名框按星下方这么宽、这么高估。 */
+export const FOCUS_KEEP = { nameHalfPx: 90, nameBelowPx: 36, sideSteps: [16, 40, 64] } as const
 
 /**
  * The first of `spots` (in order of preference) clear of every placed name
@@ -177,6 +180,7 @@ export function placeEdgeBox(spots: readonly Box[], obstacles: LinkObstacles, ar
   const other = stars ? stars.other.filter(along) : []
   const cost = (box: Box) => {
     if (avoid && boxHitsCircle(box, avoid)) return Infinity
+    if (obstacles.keep?.some((kept) => boxesOverlap(box, kept))) return Infinity
     let sum = 0
     for (const c of key) if (boxHitsCircle(box, c)) sum += REVEAL.edgeLabel.keyStarCost
     for (const c of other) if (boxHitsCircle(box, c)) sum += REVEAL.edgeLabel.starCost
@@ -733,6 +737,7 @@ export function drawLinks(
         let text: string
         let at: { x: number; y: number }
         let horizontal = true
+        let sides: { x: number; y: number }[] = []
         const along = leadsTo.get(n)!.along
         if (along && view.star >= 0.5) {
           // The star layer: the name rides on the star's own line, near the star -- the
@@ -740,7 +745,10 @@ export function drawLinks(
           const t = Math.min(along.d * 0.5, 200)
           text = `${arrowFor(along.ux, along.uy)} ${scene.nebulae[n].name}${subject ? ` · ${subject}` : ''}`
           const side = along.ux < 0 ? 1 : -1
-          at = { x: along.x + along.ux * t - along.uy * 16 * side, y: along.y + along.uy * t + along.ux * 16 * side }
+          const beside = (off: number) => ({ x: along.x + along.ux * t - along.uy * off, y: along.y + along.uy * t + along.ux * off })
+          at = beside(16 * side)
+          // 压到选中星的环或星名时，离线远一点，或换到线的另一侧。
+          sides = FOCUS_KEEP.sideSteps.flatMap((off) => [beside(off * side), beside(-off * side)]).slice(1)
         } else if (visible) {
           // On screen, its own name is drawn by it; another subject is said beside it.
           if (!subject) continue
@@ -760,7 +768,7 @@ export function drawLinks(
         text = fitText(ctx, text, Math.min(220, width - 40))
         const half = ctx.measureText(text).width / 2 + 8
         // Clear of the key stars (#144 B4): slid along the edge it is at, or beside its line or nebula.
-        const box = placeEdgeBox(edgeSpots(at.x, at.y, half, area, horizontal), obstacles, area)
+        const box = placeEdgeBox([at, ...sides].flatMap((p) => edgeSpots(p.x, p.y, half, area, horizontal)), obstacles, area)
         if (!box) continue
         emitLabel(ctx, { text, x: (box.x0 + box.x1) / 2, y: (box.y0 + box.y1) / 2, box, alpha: labelAlpha }, theme, obstacles)
         stats.labels += 1

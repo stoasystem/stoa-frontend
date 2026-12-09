@@ -230,7 +230,7 @@ export function orient(map: StarMap, orientation: Orientation): StarMap {
 
 const FIGURE_KIND = { line: 0, field: 1, loose: 2 } as const
 
-/** 卡 136：进入星座天区时左右、上下留的边（含半个字形与星名），CSS px；退远时星的字形不小于 leastGlyph。 */
+/** 卡 136：进入星座天区时左右、上下留的边（含半个字形与星名），CSS px；整幅取景时星的字形不小于 leastGlyph。 */
 export const FIGURED_NEBULA = { sidePx: 44, endPx: 28, leastGlyph: 22 } as const
 
 /** 卡 136：地图的星座图转成场景数组；没有星座图时 undefined。 */
@@ -1294,8 +1294,9 @@ export class StarMapEngine {
   }
 
   /**
-   * 卡 136：星座天区整个放进屏幕，左右留安全边；放不下时退远一点，但星仍是字形。
-   * 退到最远仍放不下（手机上的多星座天区），就只框住星最多的那个星座。
+   * 卡 136：星座天区整个放进屏幕，左右留安全边；星仍是 least 以上的字形时整幅取景。
+   * 放不下（手机上的多星座天区）就按星最多的那个星座连同学习中的星完整取景并居中，
+   * 字形随之变小，最小到缩放下限。
    */
   private figuredNebulaView(nebulaId: string, k: number, least: number): View | null {
     const figures = (this.map!.figures ?? []).filter((figure) => figure.nebulaId === nebulaId)
@@ -1304,17 +1305,11 @@ export class StarMapEngine {
     const roomW = Math.max(1, this.viewport.width - 2 * FIGURED_NEBULA.sidePx)
     const roomH = Math.max(1, usable - 2 * FIGURED_NEBULA.endPx)
     const fy = this.viewport.height > 0 ? ((this.viewport.top ?? 0) + usable / 2) / this.viewport.height : 0.5
-    const frame = (own: readonly ConstellationFigure[], withStars: boolean): View | null => {
-      const xs: number[] = []
-      const ys: number[] = []
-      if (withStars) {
-        for (const star of this.map!.stars) {
-          if (star.nebulaId !== nebulaId) continue
-          xs.push(star.x)
-          ys.push(star.y)
-        }
-      }
-      for (const figure of own) {
+    const own = this.map!.stars.filter((star) => star.nebulaId === nebulaId)
+    const frame = (boxes: readonly ConstellationFigure[], stars: readonly { x: number; y: number }[]): View | null => {
+      const xs: number[] = stars.map((star) => star.x)
+      const ys: number[] = stars.map((star) => star.y)
+      for (const figure of boxes) {
         xs.push(figure.box.x0, figure.box.x1)
         ys.push(figure.box.y0, figure.box.y1)
       }
@@ -1323,21 +1318,11 @@ export class StarMapEngine {
       const fit = Math.min(roomW / Math.max(1e-6, (maxX - minX) * base), roomH / Math.max(1e-6, (maxY - minY) * base))
       return { cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, k: Math.min(k, fit), fx: 0.5, fy }
     }
-    // 放不下时，学习中的星一定留在安全边以内。
-    const keep = (view: View): View => {
-      const k = Math.max(least, view.k)
-      const reach = (this.viewport.width / 2 - FIGURED_NEBULA.sidePx) / (base * k)
-      const keys = this.map!.stars.filter((star) => star.nebulaId === nebulaId && star.state === 'in_progress').map((star) => star.x)
-      if (keys.length === 0 || reach <= 0) return { ...view, k }
-      const lo = Math.max(...keys) - reach
-      const hi = Math.min(...keys) + reach
-      return { ...view, k, cx: lo <= hi ? Math.max(lo, Math.min(hi, view.cx)) : view.cx }
-    }
-    const whole = frame(figures, true)
-    if (!whole || whole.k >= least || figures.length < 2) return whole && keep(whole)
-    const biggest = figures.reduce((best, figure) => (figure.points.filter((p) => p.unitId).length > best.points.filter((p) => p.unitId).length ? figure : best))
-    const one = frame([biggest], false)
-    return one && keep(one)
+    const whole = frame(figures, own)
+    if (!whole || whole.k >= least || figures.length < 2) return whole
+    const stars = (figure: ConstellationFigure) => figure.points.filter((p) => p.unitId).length
+    const biggest = figures.reduce((best, figure) => (stars(figure) > stars(best) ? figure : best))
+    return frame([biggest], own.filter((star) => star.state === 'in_progress'))
   }
 
   /**

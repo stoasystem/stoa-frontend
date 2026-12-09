@@ -317,9 +317,9 @@ export function ClusterRouteView({
           onClick={onBack}
           data-cluster-back
           aria-label={subjectName ? t('nav.backToNebula', { nebula: subjectName }) : t('nav.backToMap')}
-          className="cluster-focus -ml-1 inline-flex min-h-11 cursor-pointer items-center gap-1 whitespace-nowrap border-0 bg-transparent p-0 text-[15px] font-bold text-[color:var(--on-sky-plain)] hover:opacity-70"
+          className="cluster-focus -ml-1 inline-flex min-h-11 cursor-pointer items-center gap-1 whitespace-nowrap border-0 bg-transparent p-0 text-[15px] font-semibold text-[color:var(--on-sky-plain)] hover:opacity-70"
         >
-          <ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />
+          <ChevronLeft size={18} strokeWidth={1.6} aria-hidden="true" className="shrink-0" />
           <span aria-hidden="true">{subjectName ?? t('nav.map')}</span>
         </button>
         <div className="flex min-w-0 flex-1 basis-full flex-col sm:basis-auto">

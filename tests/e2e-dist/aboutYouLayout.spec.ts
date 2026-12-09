@@ -271,7 +271,7 @@ async function expectHelpInTheStrip(page: Page, viewport: { width: number; heigh
     await expect(key, 'no glyph key on a phone').toHaveCount(0)
   } else {
     await expect(key).toBeVisible()
-    await expect(key.locator('li')).toHaveCount(4)
+    await expect(key.locator('li')).toHaveCount(5)
     const drawn = (await key.boundingBox())!
     expect(drawn.x + drawn.width, 'the key is on the left').toBeLessThan(viewport.width / 2)
     expect(drawn.y, 'the key is at the bottom').toBeGreaterThan(viewport.height / 2)

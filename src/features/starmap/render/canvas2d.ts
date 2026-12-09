@@ -16,7 +16,7 @@ import { DRAG, LANDING_MARK, panoramaDot, panoramaLook, ramp, reachFade, REVEAL,
 import { createTileCache, nebulaStateKeys, tileKey, tileSizeFor, TILE_REACH, type TileCache } from '@/features/starmap/render/nebulaTiles'
 import { CLOUD_REACH, galaxyHazeAlpha, galaxyHazeBox, nebulaGlowAlpha, paintGalaxy, paintGalaxyHaze, paintNebulaCloud } from '@/features/starmap/render/galaxy'
 import { createGalaxyNames } from '@/features/starmap/render/galaxyNames'
-import { drawEdgeLabels, drawLinks, drawPath, LINK_INK, paintGlowSprite, type EdgeLabel, type EdgeStars } from '@/features/starmap/render/links'
+import { drawEdgeLabels, drawLinks, drawPath, FOCUS_KEEP, LINK_INK, paintGlowSprite, type EdgeLabel, type EdgeStars } from '@/features/starmap/render/links'
 import { paintStepBadges, placeStepBadges } from '@/features/starmap/render/pathSteps'
 import { chainSteps } from '@/features/starmap/model/missingStars'
 import { sheetBand } from '@/features/starmap/view/layers'
@@ -840,7 +840,19 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       const figureSegments: Segment[] = []
       stats.figures = drawFigures(ctx, scene, frame, flatInk, nebulaDim, figureSegments)
       const linkFrame = figured ? { ...frame, lineReveal: { bridges: 0, tiers: frame.lineReveal.tiers.map(() => 0) } } : frame
-      stats.links = drawLinks(ctx, scene, linkFrame, colours, { segments, boxes: placed, labels: edgeLabels, stars: starsForEdges }, {
+      // 卡 136：选中星的环与它下方的星名，去向名让开。
+      const focusKeep: Box[] = []
+      const focused = frame.focusStar
+      if (focused >= 0 && starAlpha[focused] >= DRAW_THRESHOLD) {
+        const rr = radiusOf(focused) * CHOSEN.ring.gap + CHOSEN.ring.pad
+        const fx = x[focused]
+        const fy = y[focused]
+        focusKeep.push(
+          { x0: fx - rr, y0: fy - rr, x1: fx + rr, y1: fy + rr },
+          { x0: fx - FOCUS_KEEP.nameHalfPx, y0: fy, x1: fx + FOCUS_KEEP.nameHalfPx, y1: fy + rr + FOCUS_KEEP.nameBelowPx },
+        )
+      }
+      stats.links = drawLinks(ctx, scene, linkFrame, colours, { segments, boxes: placed, labels: edgeLabels, stars: starsForEdges, keep: focusKeep }, {
         wrap: frame.galaxyShift !== undefined,
         glowSprite,
       })
@@ -1104,12 +1116,16 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       const nameLines = figureSegments.length > 0 ? [...segments, ...figureSegments] : segments
       const figureNames = figured ? figureNameAlpha(frame) : 0
       let figureLabels = 0
+      const figureNameBoxes: { figure: number; x0: number; y0: number; x1: number; y1: number }[] = []
       if (figureNames > 0.01) {
         ctx.textAlign = 'left'
         ctx.textBaseline = 'top'
-        for (const figure of scene.figures!) {
+        // 手机选中星时底部是星卡，名字留在它上方。
+        const area: Box =
+          viewport.sheet !== undefined && (frame.starFocus ?? 0) > 0 ? { ...labelArea, y1: Math.min(labelArea.y1, height - viewport.sheet) } : labelArea
+        for (const [f, figure] of scene.figures!.entries()) {
           const box = figureBox(figure, frame)
-          if (box.x1 < 0 || box.x0 > width || box.y1 + 40 < 0 || box.y1 > height) continue
+          if (box.x1 < 0 || box.x0 > width || box.y1 < area.y0 || box.y0 > area.y1) continue
           const lit = (() => {
             let on = 0
             let all = 0
@@ -1128,13 +1144,20 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           const w = Math.max(w1, w2) + 4
           const h = 32
           const gap = 10
-          const spots: Box[] = [
-            { x0: box.x0, y0: box.y1 + gap, x1: box.x0 + w, y1: box.y1 + gap + h },
-            { x0: (box.x0 + box.x1 - w) / 2, y0: box.y1 + gap, x1: (box.x0 + box.x1 + w) / 2, y1: box.y1 + gap + h },
-            { x0: box.x0, y0: box.y0 - gap - h, x1: box.x0 + w, y1: box.y0 - gap },
-          ]
+          // 名字锚在星座屏内部分的下方：居中、左齐、右齐；下沿出了屏就贴在屏内部分的下沿以内。
+          const left = Math.max(box.x0, area.x0 + gap)
+          const right = Math.min(box.x1, area.x1 - gap)
+          const mid = (left + right) / 2
+          const xs = [mid - w / 2, left, right - w].map((x) => Math.max(area.x0 + gap, Math.min(area.x1 - gap - w, x)))
+          const below = box.y1 + gap
+          const inside = Math.min(box.y1, area.y1) - gap - h
+          const spots: Box[] = [below, inside].flatMap((y0) => xs.map((x0) => ({ x0, y0, x1: x0 + w, y1: y0 + h })))
           const entry = fadeOf(`f${figure.topicName}:${figure.nebula}`)
-          const found = placeLabel(preferring(spots, entry.slot), { boxes: placed, circles: [], segments: nameLines }, labelArea)
+          const found =
+            placeLabel(preferring(spots, entry.slot), { boxes: placed, circles: [], segments: nameLines }, area) ??
+            placeLabel(preferring(spots, entry.slot), { boxes: placed, circles: [], segments: [] }, area) ??
+            spots.find((spot) => spot.y1 <= area.y1) ??
+            null
           settle(entry, found !== null)
           if (found) {
             placed.push(found)
@@ -1148,9 +1171,11 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           setFont(11, 500)
           outlinedText(second, at.x0 + 2, at.y0 + 17, flatInk.constellationName, colours.sky, 3)
           figureLabels += 1
+          figureNameBoxes.push({ figure: f, ...at })
         }
       }
       stats.figureNames = figureLabels
+      stats.figureNameBoxes = figureNameBoxes
 
       // Star names: nearest the focus point first, more as the zoom grows --
       // at first only the key stars', the rest further in or on hover (#138 B2).
@@ -1237,7 +1262,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           const nameH = nameHeight(textLines.length)
           // Every star tries the four sides, then the corners (#755: so a nebula's ordinary stars find room as it opens;
           // a key star's lines often leave it on all four sides), then the same eight further out (#144 B5, #755).
-          const r = radiusOf(i)
+          // 卡 136：选中星的名字放在它的锁定环外，不被环的虚弧穿过。
+          const r = i === frame.focusStar ? radiusOf(i) * CHOSEN.ring.gap + CHOSEN.ring.pad : radiusOf(i)
           const boxes = [...aroundDiscWide(x[i], y[i], r, nameWidth, nameH, 3), ...aroundDiscWide(x[i], y[i], r, nameWidth, nameH, 3 + nameKeep.farGap)]
           // On a phone any star's name may insist, though never over a key star (#755).
           const insistsHere = insist || (narrow && nameKeep.narrowRestInsist)

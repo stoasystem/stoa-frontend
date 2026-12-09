@@ -249,7 +249,8 @@
     "nextNote": "Next: {{title}}",
     "keyReady": "Ready",
     "keyWaiting": "Not yet",
-    "legendWalked": "Walked"
+    "legendWalked": "Walked",
+    "keyRecommended": "Recommended"
   },
   "solarSystem": {
     "title": "My sky",
