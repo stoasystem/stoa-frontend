@@ -132,7 +132,7 @@ describe('the star’s card', () => {
     )
     const card = showCard(map, 'equations')
     expect(within(card).getByRole('link', { name: 'Start' })).toHaveAttribute('href', '/chapter/equations')
-    expect(within(card).getByText('Next lesson: First steps')).toBeInTheDocument()
+    expect(within(card).getByRole('link', { name: 'Start' })).toHaveAccessibleDescription('Next: First steps')
     const section = within(card).getByRole('heading', { name: 'Best learned first' }).closest('section')!
     // One the sky does not hold has nowhere to lead and is left out.
     expect(within(section).getAllByRole('link').map((link) => link.textContent)).toEqual(['decimals', 'fractions'])
