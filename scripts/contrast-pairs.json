@@ -800,6 +800,27 @@
       "use": "Review: the cross and the message on a wrong answer, and a failed submit"
     },
     {
+      "theme": "review",
+      "fg": "--on-sky-button-text",
+      "bg": "--lit",
+      "kind": "text",
+      "use": "Review queue (card 136): the number of a question answered right, on its gold disc"
+    },
+    {
+      "theme": "review",
+      "fg": "--sky",
+      "bg": "--red",
+      "kind": "text",
+      "use": "Review queue (card 136): the number of a question answered wrong, on its rose disc"
+    },
+    {
+      "theme": "review",
+      "fg": "--lit",
+      "bg": "--sky",
+      "kind": "ui",
+      "use": "Review queue (card 136): the outline of the question open now; on /me, a topic lit through"
+    },
+    {
       "theme": "bar",
       "fg": "--secondary",
       "bg": "--sky",

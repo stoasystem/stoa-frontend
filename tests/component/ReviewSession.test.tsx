@@ -109,7 +109,8 @@ describe('a question that has come back', () => {
     })
     renderSession()
 
-    await screen.findByText('Welches Rechteck ist halb so breit?')
+    // Once in the queue, once on the question's card (card 136).
+    await screen.findAllByText('Welches Rechteck ist halb so breit?')
     const [pictured, plain] = document.querySelectorAll<HTMLElement>('[data-review-card]')
     // It names itself, so it keeps its own name.
     expect(within(pictured).getByRole('img', { name: 'Ein Rechteck, 4 cm breit' })).toBeInTheDocument()
@@ -541,6 +542,69 @@ describe('a question that has come back', () => {
   })
 })
 
+describe('a queue on the left, one question on the right (card 136)', () => {
+  beforeEach(() => {
+    mockedDue.mockReset()
+    mockedAnswer.mockReset()
+  })
+
+  function threeDue() {
+    mockedDue.mockResolvedValue({
+      items: [
+        card({ challengeId: 'q1', prompt: 'Erste Frage' }),
+        card({ challengeId: 'q2', prompt: 'Zweite Frage' }),
+        card({ challengeId: 'q3', prompt: 'Dritte Frage' }),
+      ],
+      dueCount: 3,
+      generatedAt: '',
+    })
+  }
+  const visibleCards = () => [...document.querySelectorAll<HTMLElement>('[data-review-card]')].filter((node) => !node.hidden)
+  const queueItems = () => within(screen.getByRole('navigation', { name: 'Questions due' })).getAllByRole('button')
+
+  it('lists every due question and shows one at a time', async () => {
+    threeDue()
+    renderSession()
+    await waitFor(() => expect(document.querySelectorAll('[data-review-card]')).toHaveLength(3))
+
+    expect(queueItems()).toHaveLength(3)
+    expect(queueItems()[0]).toHaveAttribute('aria-current', 'step')
+    expect(visibleCards()).toHaveLength(1)
+    expect(visibleCards()[0]).toHaveTextContent('Erste Frage')
+  })
+
+  it('marks an answer in the queue, offers the next one, and keeps the verdict on the way back', async () => {
+    threeDue()
+    mockedAnswer.mockResolvedValue({ challengeId: 'q1', correct: true, feedback: 'Richtig! Gut gemacht.', attemptsRemaining: 2 })
+    const user = userEvent.setup()
+    renderSession()
+    await waitFor(() => expect(document.querySelectorAll('[data-review-card]')).toHaveLength(3))
+
+    await user.click(screen.getByRole('radio', { name: '3/4' }))
+    await user.click(screen.getByRole('button', { name: 'Check answer' }))
+    await waitFor(() => expect(screen.getByText('Richtig! Gut gemacht.')).toBeInTheDocument())
+    expect(queueItems()[0]).toHaveAttribute('data-review-queue-item', 'right')
+    expect(queueItems()[0]).toHaveTextContent('answered right')
+
+    await user.click(screen.getByRole('button', { name: 'Next question' }))
+    expect(visibleCards()[0]).toHaveTextContent('Zweite Frage')
+    expect(queueItems()[1]).toHaveAttribute('aria-current', 'step')
+
+    // Back to the first: its verdict is still there, not asked again.
+    await user.click(queueItems()[0])
+    expect(visibleCards()[0]).toHaveTextContent('Richtig! Gut gemacht.')
+    expect(screen.queryByRole('button', { name: 'Check answer' })).not.toBeInTheDocument()
+    expect(mockedAnswer).toHaveBeenCalledTimes(1)
+  })
+
+  it('draws a single question alone, with no queue', async () => {
+    mockedDue.mockResolvedValue({ items: [card()], dueCount: 1, generatedAt: '' })
+    renderSession()
+    await screen.findByText('Was ist 1/2 + 1/4?')
+    expect(screen.queryByRole('navigation', { name: 'Questions due' })).not.toBeInTheDocument()
+  })
+})
+
 describe('after a question is answered (#264)', () => {
   // These queue one reply per request; a test that stops early must not leave
   // its unused ones to the next.
@@ -834,7 +898,14 @@ describe('why a question is due now (#684)', () => {
     renderSession()
     await waitFor(() => expect(document.querySelectorAll('[data-review-card]')).toHaveLength(3))
     expect(document.querySelector('[data-review-reason]')).toBeNull()
-    expect(screen.getAllByRole('button', { name: 'Check answer' })).toHaveLength(3)
+    // One question at a time (card 136): each, opened from the queue, has its Check.
+    const user = userEvent.setup()
+    const queue = within(screen.getByRole('navigation', { name: 'Questions due' }))
+    for (const [index] of ['old', 'null', 'unanswered'].entries()) {
+      await user.click(queue.getAllByRole('button')[index])
+      expect(screen.getAllByRole('button', { name: 'Check answer' })).toHaveLength(1)
+      expect(document.querySelectorAll('[data-review-card]')[index]).not.toHaveAttribute('hidden')
+    }
   })
 
   it('falls back to the server’s label for a band this build does not know', async () => {

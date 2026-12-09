@@ -65,6 +65,15 @@ describe('the bell panel (#273 item 4)', () => {
     expect(panel).toHaveAttribute('data-notification-panel')
   })
 
+  it('over the sky sets its own ink and the hard offset shadow (card 136)', async () => {
+    await userEvent.click(renderBell())
+    const panel = screen.getByRole('dialog', { name: 'notifications.title' })
+    // Not the bar's inherited sky text colour, which left the title white on white.
+    expect(panel.className).toContain('text-ink')
+    expect(panel.className).toContain('shadow-[var(--shadow-hard)]')
+    expect(panel.className).not.toContain('--platform-shadow-soft')
+  })
+
   it('gives focus back to the bell on Escape', async () => {
     const bell = renderBell()
     await userEvent.click(bell)

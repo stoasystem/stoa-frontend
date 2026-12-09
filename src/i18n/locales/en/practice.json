@@ -236,5 +236,13 @@
     "activeSubjects": "Active subjects",
     "chatMessages": "Chat messages",
     "teacherHelp": "Teacher help"
+  },
+  "review136": {
+    "queueLabel": "Questions due",
+    "position": "Question {{number}}",
+    "right": "answered right",
+    "wrong": "answered wrong",
+    "open": "not answered yet",
+    "next": "Next question"
   }
 }

@@ -242,5 +242,13 @@
     "activeSubjects": "Matières actives",
     "chatMessages": "Messages du chat",
     "teacherHelp": "Aide d’un enseignant"
+  },
+  "review136": {
+    "queueLabel": "Questions à revoir",
+    "position": "Question {{number}}",
+    "right": "bonne réponse",
+    "wrong": "mauvaise réponse",
+    "open": "pas encore répondu",
+    "next": "Question suivante"
   }
 }
