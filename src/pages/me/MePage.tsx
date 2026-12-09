@@ -28,6 +28,7 @@ import { planetOrMoon } from '@/features/solarSystem/subjectPlanet'
 import { languageNameKeys, useChangeLanguage } from '@/hooks/i18n/useChangeLanguage'
 import { useKnowledgeMapQuery } from '@/hooks/practice/useKnowledgeMapQuery'
 import { supportedLanguages } from '@/i18n/languages'
+import { SkyBackLink } from '@/components/shell/TopBar'
 import { AppLayout } from '@/layouts/AppLayout'
 import { useAddressContext } from '@/lib/addressForm'
 import { cn } from '@/lib/utils'
@@ -210,7 +211,7 @@ function ConstellationCollection() {
 
 /** `/me`. */
 export function MePage({ titleKey = 'studentRoutes.me.title' }: { titleKey?: string }) {
-  const { t } = useTranslation('common')
+  const { t } = useTranslation(['common', 'starmap'])
   const user = useAuthStore((state) => state.user)
   // /me is open to students, administrators and the organisation roles (#277).
   const context = useAddressContext()
@@ -228,6 +229,7 @@ export function MePage({ titleKey = 'studentRoutes.me.title' }: { titleKey?: str
         data-review-surface={student || undefined}
         className={cn('mx-auto flex w-full flex-col gap-[18px]', student ? 'max-w-3xl' : 'max-w-[640px]')}
       >
+        {student && <SkyBackLink to="/" label={t('starmap:shell136.galaxy')} />}
         <h1 className="m-0 text-ink" style={{ font: 'var(--t-large)', letterSpacing: 'var(--t-large-tracking)' }}>
           {t(titleKey, { context })}
         </h1>

@@ -28,7 +28,7 @@
       "panel": [
         ":root",
         "[data-surface=\"sky\"]",
-        "[data-surface=\"sky\"] [data-notification-panel]"
+        "[data-surface=\"sky\"] [data-notification-panel], [data-surface=\"sky\"][data-sky-menu]"
       ]
     }
   },
@@ -909,28 +909,57 @@
       "fg": "--red",
       "bg": "--surface",
       "kind": "text",
-      "use": "\"Notifications unavailable\" in the bell's panel inside the bar over a sky page (#273)"
+      "use": "\"Notifications unavailable\" and Sign out in the bell's panel and the account menu over a sky page (#273, card 136)"
     },
     {
       "theme": "panel",
       "fg": "--focus-ring",
       "bg": "--surface",
       "kind": "ui",
-      "use": "the focus ring on an item or the archive button in the bell's panel inside the bar over a sky page (#273)"
+      "use": "the focus ring on an item or the archive button in the bell's panel and the account menu over a sky page (#273, card 136)"
     },
     {
       "theme": "panel",
       "fg": "--ink",
       "bg": "--surface",
       "kind": "text",
-      "use": "item titles in the bell's panel inside the bar over a sky page (#273)"
+      "use": "titles and item labels in the bell's panel and the account menu over a sky page (#273, card 136)"
     },
     {
       "theme": "panel",
       "fg": "--secondary",
       "bg": "--surface",
       "kind": "text",
-      "use": "the subtitle and item summaries in the bell's panel inside the bar over a sky page (#273)"
+      "use": "the subtitle, item summaries and captions in the bell's panel and the account menu over a sky page (#273, card 136)"
+    },
+    {
+      "theme": "panel",
+      "fg": "--on-accent",
+      "bg": "--accent",
+      "kind": "text",
+      "use": "the \"New\" badge on an unread item in the bell's panel and the account menu over a sky page (#273, card 136)"
+    },
+    {
+      "theme": "panel",
+      "fg": "--accent",
+      "bg": "--surface",
+      "kind": "ui",
+      "use": "the \"New\" badge and the chosen language's tick, against the card in the bell's panel and the account menu over a sky page (#273, card 136)"
+    },
+    {
+      "theme": "panel",
+      "fg": "--ink",
+      "bg": "--ground",
+      "kind": "text",
+      "use": "an item under the pointer in the bell's panel and the account menu over a sky page (#273, card 136)"
+    },
+    {
+      "theme": "panel",
+      "fg": "--ink",
+      "bg": "--fill",
+      "over": "--surface",
+      "kind": "text",
+      "use": "a highlighted menu item, and the status badges on their fill in the bell's panel and the account menu over a sky page (#273, card 136)"
     }
   ]
 }

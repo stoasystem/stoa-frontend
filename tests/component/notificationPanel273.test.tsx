@@ -1,12 +1,11 @@
 /**
  * The bell's panel (#273, items 3 and 4).
  *
- * 3. Over a sky page the panel opens inside `<header data-surface="sky">` and
- *    inherited the sky's --red, focus ring and dark scrollbar while being a
- *    white card. brand-tokens.css hands back the light values; check:contrast
- *    rates them as the theme "panel". This keeps the hand-back complete: every
- *    name the sky block redefines that :root also defines is restored, with
- *    :root's value.
+ * 3. Over a sky page the panel opens inside `<header data-surface="sky">`.
+ *    Card 136 makes it a dark flat card there: brand-tokens.css points its
+ *    light names at sky values, and check:contrast rates them as the theme
+ *    "panel". The test below keeps the text readable on that card, so the old
+ *    white-on-white title cannot come back.
  * 4. Escape or a click outside used to drop focus to <body>, and the panel had
  *    no role, no label and no aria-controls pointing at it.
  */
@@ -108,14 +107,50 @@ describe('the panel on a sky page (#273 item 3)', () => {
     }
   }
 
-  it('hands back the light value of every name the sky redefines', () => {
+  // Card 136: the panel is a dark flat card on the sky, and so is the account
+  // menu, which is portalled out of the bar and carries the sky scope itself.
+  const SELECTOR = '[data-surface="sky"] [data-notification-panel],\n[data-surface="sky"][data-sky-menu]'
+
+  function resolve(name: string, ...scopes: Record<string, string>[]): string {
+    const value = scopes.map((scope) => scope[name]).find(Boolean)
+    expect(value, name).toBeDefined()
+    const ref = value!.match(/^var\((--[\w-]+)\)$/)
+    return ref ? resolve(ref[1], ...scopes) : value!
+  }
+  // A hex colour or an rgba() laid over `under`, as 0-255 channels.
+  function rgb(colour: string, under?: number[]): number[] {
+    const hex = colour.match(/^#([0-9a-f]{6})$/i)
+    if (hex) return [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16))
+    const [r, g, b, a = 1] = colour.match(/[\d.]+/g)!.map(Number)
+    const base = under ?? [0, 0, 0]
+    return [r, g, b].map((c, i) => c * a + base[i] * (1 - a))
+  }
+  function luminance(channels: number[]) {
+    const [r, g, b] = channels.map((value) => {
+      const c = value / 255
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const contrast = (fg: string, bg: string) => {
+    const under = rgb(bg)
+    const [hi, lo] = [luminance(rgb(fg, under)), luminance(under)].sort((x, y) => y - x)
+    return (hi + 0.05) / (lo + 0.05)
+  }
+
+  it('is a dark card whose text reads on it, never the white card with white text', () => {
     const root = block(':root').tokens
     const sky = block('[data-surface="sky"]').tokens
-    const panel = block('[data-surface="sky"] [data-notification-panel]')
-    const redefined = Object.keys(sky).filter((name) => name in root)
-    expect(redefined).toContain('--red')
-    expect(redefined).toContain('--focus-ring')
-    for (const name of redefined) expect(panel.tokens[name], name).toBe(root[name])
-    expect(panel.body).toMatch(/color-scheme:\s*light/)
+    const panel = block(SELECTOR)
+    expect(panel.body).not.toMatch(/color-scheme:\s*light/)
+    const scopes = [panel.tokens, sky, root]
+    const surface = resolve('--surface', ...scopes)
+    expect(surface).toBe(sky['--sky-card'])
+    expect(luminance(rgb(surface))).toBeLessThan(0.05)
+    for (const ink of ['--ink', '--secondary', '--red'])
+      expect(contrast(resolve(ink, ...scopes), surface), ink).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(resolve('--on-accent', ...scopes), resolve('--accent', ...scopes)), 'New badge').toBeGreaterThanOrEqual(4.5)
+    expect(resolve('--shadow-float', ...scopes)).toBe(sky['--shadow-hard'])
   })
+
 })

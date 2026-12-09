@@ -1,3 +1,4 @@
+import { ChevronLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { SegmentedNav, type SegmentedNavItem } from '@/components/base/Segmented'
@@ -126,5 +127,22 @@ export function TopBar({
         />
       )}
     </header>
+  )
+}
+
+/*
+ * The way up from a student's sky page (card 136): no border, "‹ the level
+ * above", in the star map's breadcrumb size and colour.
+ */
+export function SkyBackLink({ to, label }: { to: string; label: string }) {
+  return (
+    <Link
+      to={to}
+      data-sky-back
+      className="inline-flex min-h-11 min-w-0 items-center gap-1 self-start text-[15px] font-semibold text-[color:var(--on-sky-plain)] no-underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      <ChevronLeft size={18} strokeWidth={1.6} aria-hidden="true" className="shrink-0" />
+      <span className="truncate">{label}</span>
+    </Link>
   )
 }

@@ -4,6 +4,8 @@
  * bottom tab bar; a segmented control for a teacher or parent, a source list
  * for an administrator, nothing beside the logo for a student.
  */
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -354,5 +356,38 @@ describe('the sky', () => {
     // The website's logo is white; on the light bar it is taken to black.
     expect(header.querySelector('img[alt="STOA"]')).toHaveAttribute('data-logo-variant', 'dark')
     expect(header.querySelector('[data-bar-control]')).toBeNull()
+  })
+})
+
+// Card 136: every --sky ground carries the board's starfield, flat and from tokens.
+describe('the sky backdrop', () => {
+  const css = readFileSync(path.resolve(__dirname, '../../src/index.css'), 'utf8')
+  const start = css.indexOf('[data-surface="sky"].bg-sky {')
+  const rule = css.slice(start, css.indexOf('}', start))
+  const declaration = (name: string) => rule.match(new RegExp(`${name}:([^;]+);`))![1]
+  function layers(value: string) {
+    const out = ['']
+    let depth = 0
+    for (const ch of value) {
+      if (ch === ',' && depth === 0) out.push('')
+      else {
+        depth += ch === '(' ? 1 : ch === ')' ? -1 : 0
+        out[out.length - 1] += ch
+      }
+    }
+    return out.map((layer) => layer.trim())
+  }
+
+  it('paints sparse stars and two quiet discs, each layer sized', () => {
+    expect(start).toBeGreaterThanOrEqual(0)
+    const images = layers(declaration('background-image'))
+    const sizes = layers(declaration('background-size'))
+    expect(images.length).toBeGreaterThan(20)
+    expect(sizes).toHaveLength(images.length)
+    expect(images.every((layer) => layer.startsWith('radial-gradient('))).toBe(true)
+  })
+
+  it('names no colour and blurs nothing', () => {
+    expect(rule).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|blur/i)
   })
 })
