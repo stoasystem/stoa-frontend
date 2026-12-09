@@ -118,7 +118,8 @@ describe('A. the ring round the cluster to start in', () => {
     // Round the cluster's stars, a little outside them.
     expect(ring.x).toBeCloseTo((stars.x0 + stars.x1) / 2, 0)
     expect(ring.r).toBeGreaterThan((stars.x1 - stars.x0) / 2 + LANDING_MARK.pad - 1)
-    expect(view.arcs.some((arc) => arc.lineWidth === LANDING_MARK.width * LANDING_MARK.glowWide)).toBe(true)
+    // 卡 136：扁平，只有一圈实线，没有加宽的发光描边。
+    expect(view.arcs.some((arc) => arc.lineWidth === LANDING_MARK.width * LANDING_MARK.glowWide)).toBe(false)
 
     view.engine.setMarkedCluster(null)
     view.arcs.length = 0

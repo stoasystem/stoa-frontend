@@ -118,6 +118,23 @@ export function clusterAsDrawn(
  */
 export const NEBULA_NAME_NARROW = { below: 560, px: 11, letterSpacing: '1px', lineHeight: 14, maxWidth: 120 } as const
 
+/**
+ * 卡 136：星座天空的天区名块，CSS px。锚在天区包围盒正下方 gapPx 处，左右至少留 sidePx；
+ * 第二行写星座名与点亮数，再下是进度细条。
+ */
+export const REGION_NAME = {
+  gapPx: 14,
+  sidePx: 16,
+  wideMaxPx: 260,
+  lineGapPx: 3,
+  secondPx: 11,
+  secondLinePx: 14,
+  barGapPx: 4,
+  barPx: 3,
+  barMinPx: 48,
+  barMaxPx: 120,
+} as const
+
 /** `text` in at most two lines no wider than `max` where it can be: broken at the space nearest its middle. */
 export function wrapNebulaName(text: string, max: number, measure: (line: string) => number): string[] {
   if (measure(text) <= max) return [text]
@@ -742,11 +759,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         const strength = LANDING_MARK.alpha * Math.max(0, Math.min(1, frame.markAlpha ?? 1))
         ctx.strokeStyle = colours.lit
         ctx.setLineDash([])
-        ctx.globalAlpha = strength * LANDING_MARK.glowAlpha
-        ctx.lineWidth = LANDING_MARK.width * LANDING_MARK.glowWide
-        ctx.beginPath()
-        ctx.arc(marked.x, marked.y, r, 0, Math.PI * 2)
-        ctx.stroke()
+        // 卡 136：只画一圈实线，不再垫宽的发光描边。
         ctx.globalAlpha = strength
         ctx.lineWidth = LANDING_MARK.width
         ctx.beginPath()
@@ -1379,8 +1392,110 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         }
         order.sort((a, b) => (a.n === priority ? -1 : 0) - (b.n === priority ? -1 : 0) || Number(b.was) - Number(a.was) || a.d - b.d)
         let labelled = 0
+        // 卡 136：每个天区在屏幕上的包围盒，即它的星座外框之并。
+        const regionBoxes: (Box | undefined)[] = []
+        if (figured) {
+          for (const figure of scene.figures!) {
+            const b = figureBox(figure, frame)
+            const known = regionBoxes[figure.nebula]
+            regionBoxes[figure.nebula] = known
+              ? { x0: Math.min(known.x0, b.x0), y0: Math.min(known.y0, b.y0), x1: Math.max(known.x1, b.x1), y1: Math.max(known.y1, b.y1) }
+              : b
+          }
+        }
+        const R = REGION_NAME
+        type RegionBlock = { lines: string[]; second: string; width: number; height: number; lineHeight: number; share: number }
+        const regionNameBlock = (n: number, own: Box, narrow: boolean): RegionBlock => {
+          const nebula = scene.nebulae[n]
+          const lineHeight = narrow ? NEBULA_NAME_NARROW.lineHeight : 16
+          const text = nebula.name.toLocaleUpperCase()
+          const max = Math.max(narrow ? NEBULA_NAME_NARROW.maxWidth : R.wideMaxPx, own.x1 - own.x0)
+          const lines = wrapNebulaName(text, max, (line) => ctx.measureText(line).width)
+          const nameWidth = Math.max(...lines.map((line) => ctx.measureText(line).width))
+          const count = `${nebula.lit} / ${nebula.total}`
+          const constellations = scene.figures!.filter((f) => f.nebula === n && f.name).map((f) => f.name!)
+          setLetterSpacing('0px')
+          setFont(R.secondPx, 500)
+          const fits = (s: string) => ctx.measureText(s).width <= Math.max(max, nameWidth)
+          const joined = `${constellations.join(', ')} · ${count}`
+          const second =
+            constellations.length === 0 ? count : fits(joined) || constellations.length === 1 ? joined : `${constellations[0]} +${constellations.length - 1} · ${count}`
+          const secondWidth = ctx.measureText(second).width
+          if (narrow) {
+            setFont(NEBULA_NAME_NARROW.px, 600)
+            setLetterSpacing(NEBULA_NAME_NARROW.letterSpacing)
+          } else {
+            setFont(12, 600)
+            setLetterSpacing('1.5px')
+          }
+          const width = Math.max(nameWidth, secondWidth, R.barMinPx) + 8
+          const height = lines.length * lineHeight + R.lineGapPx + R.secondLinePx + R.barGapPx + R.barPx
+          return { lines, second, width, height, lineHeight, share: nebula.total > 0 ? nebula.lit / nebula.total : 0 }
+        }
+        /** slot 0：正下方；1：正上方。左右夹进安全边。 */
+        const regionNameSpot = (own: Box, block: RegionBlock, slot: number): Box => {
+          const mid = (own.x0 + own.x1) / 2
+          const x0 = Math.max(R.sidePx, Math.min(width - R.sidePx - block.width, mid - block.width / 2))
+          const y0 = slot === 0 ? own.y1 + R.gapPx : own.y0 - R.gapPx - block.height
+          return { x0, y0, x1: x0 + block.width, y1: y0 + block.height }
+        }
+        const placeRegionName = (n: number, own: Box, block: RegionBlock): Box | null => {
+          const spots = preferring([0, 1].map((slot) => regionNameSpot(own, block, slot)), labelFades.get(`n${n}`)?.slot ?? -1)
+          const area = { ...labelArea, x0: R.sidePx, x1: width - R.sidePx }
+          const others = regionBoxes.filter((b, m): b is Box => b !== undefined && m !== n)
+          return (
+            placeLabel(spots, { boxes: [...placed, ...others], circles: [], segments: [] }, area) ??
+            placeLabel(spots, { boxes: placed, circles: [], segments: [] }, area) ??
+            spots[0]
+          )
+        }
+        const paintRegionName = (at: Box, block: RegionBlock, alpha: number, narrow: boolean) => {
+          const mid = (at.x0 + at.x1) / 2
+          ctx.textAlign = 'center'
+          ctx.globalAlpha = alpha * INK.nebulaName.alpha
+          block.lines.forEach((line, i) => outlinedText(line, mid, at.y0 + 2 + i * block.lineHeight, flatInk.regionName, colours.sky, INK.nebulaName.outline))
+          const top = at.y0 + block.lines.length * block.lineHeight + R.lineGapPx
+          setLetterSpacing('0px')
+          setFont(R.secondPx, 500)
+          ctx.globalAlpha = alpha
+          outlinedText(block.second, mid, top, flatInk.constellationName, colours.sky, 3)
+          const barW = Math.max(R.barMinPx, Math.min(R.barMaxPx, block.width - 8))
+          const barX = mid - barW / 2
+          const barY = top + R.secondLinePx + R.barGapPx
+          ctx.fillStyle = flatInk.progressTrack
+          ctx.fillRect(barX, barY, barW, R.barPx)
+          ctx.fillStyle = flatInk.progressFill
+          ctx.fillRect(barX, barY, barW * block.share, R.barPx)
+          if (narrow) {
+            setFont(NEBULA_NAME_NARROW.px, 600)
+            setLetterSpacing(NEBULA_NAME_NARROW.letterSpacing)
+          } else {
+            setFont(12, 600)
+            setLetterSpacing('1.5px')
+          }
+        }
         for (const { n, base } of order) {
           const entry = fadeOf(`n${n}`)
+          if (figured) {
+            // 卡 136：天区名锚在天区包围盒正下方，下一行写星座名与点亮数，再下是进度细条。
+            const own = regionBoxes[n]
+            if (!own) continue
+            const block = regionNameBlock(n, own, narrowNames)
+            const box = base >= 0.01 && (labelled < limit || n === priority) ? placeRegionName(n, own, block) : null
+            settle(entry, box !== null)
+            if (box) {
+              labelled += 1
+              placed.push(box)
+              entry.slot = box.y0 >= own.y1 ? 0 : 1
+            }
+            const at = box ?? (entry.slot >= 0 ? regionNameSpot(own, block, entry.slot) : null)
+            if (!at || entry.alpha <= 0.001) continue
+            const nameAlpha = Math.min(1, frame.nebulaLabelAlpha * base * entry.alpha * nebulaDim(n))
+            paintRegionName(at, block, nameAlpha, narrowNames)
+            nebulaNameBoxes.push({ nebula: n, x0: at.x0, y0: at.y0, x1: at.x1, y1: at.y1, alpha: nameAlpha })
+            names.nebulae += 1
+            continue
+          }
           const text = scene.nebulae[n].name.toLocaleUpperCase()
           let measured = nebulaNameWidths[n]
           const lineHeight = narrowNames ? NEBULA_NAME_NARROW.lineHeight : 16

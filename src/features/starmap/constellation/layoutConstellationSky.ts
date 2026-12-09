@@ -287,3 +287,80 @@ export function layoutConstellationSky(
   const nebulae: Nebula[] = base.nebulae
   return { ...base, nebulae, stars, regions: regionMap, unit: k, figures }
 }
+
+/** 横屏时天区的重排：宽高倾向与天区之间的留白，占格子宽高的比例。 */
+export const LANDSCAPE_SKY = { aspect: 2.4, gapX: 0.25, gapY: 0.45, galaxyGap: 0.35 } as const
+
+type Arrangeable = Pick<StarMap, 'nebulae' | 'stars' | 'figures'>
+const arranged = new WeakMap<object, { figures: Arrangeable['figures']; stars: StarMap['stars']; moved: ConstellationFigure[] }>()
+
+/**
+ * 横屏的天空：每个天区连同它的星座整体等比缩放、平移，按更宽的网格排开，
+ * 让学科全景横向铺满；天区内部的图形不变。竖屏用 layoutConstellationSky 的原样。
+ * 同一份星数组只算一次，重排后的数组保持同一引用。
+ */
+export function landscapeConstellationSky<T extends Arrangeable>(map: T): T {
+  if (!map.figures?.length || map.stars.length === 0) return map
+  const known = arranged.get(map.stars)
+  if (known && known.figures === map.figures) return { ...map, stars: known.stars, figures: known.moved }
+  const subjectOf = new Map(map.nebulae.map((n) => [n.topicId, n.subjectId ?? '']))
+  type Box = { id: string; subject: string; x0: number; y0: number; x1: number; y1: number }
+  const boxes = new Map<string, Box>()
+  const grow = (id: string, x0: number, y0: number, x1: number, y1: number) => {
+    const box = boxes.get(id) ?? { id, subject: subjectOf.get(id) ?? '', x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }
+    box.x0 = Math.min(box.x0, x0)
+    box.y0 = Math.min(box.y0, y0)
+    box.x1 = Math.max(box.x1, x1)
+    box.y1 = Math.max(box.y1, y1)
+    boxes.set(id, box)
+  }
+  for (const star of map.stars) grow(star.nebulaId, star.x, star.y, star.x, star.y)
+  for (const figure of map.figures) if (boxes.has(figure.nebulaId)) grow(figure.nebulaId, figure.box.x0, figure.box.y0, figure.box.x1, figure.box.y1)
+  const all = [...boxes.values()]
+  const leftOf = (subject: string) => Math.min(...all.filter((b) => b.subject === subject).map((b) => b.x0))
+  const subjects = [...new Set(all.map((b) => b.subject))].sort((a, b) => leftOf(a) - leftOf(b))
+  const c = LANDSCAPE_SKY
+  // 每个学科：格子取最大的天区，按原来的阅读顺序（先上后下、先左后右）排。
+  const galaxies = subjects.map((subject) => {
+    const own = all.filter((b) => b.subject === subject)
+    const cellW = Math.max(1e-6, ...own.map((b) => b.x1 - b.x0))
+    const cellH = Math.max(1e-6, ...own.map((b) => b.y1 - b.y0))
+    own.sort((a, b) => Math.round(((a.y0 + a.y1) / 2 - (b.y0 + b.y1) / 2) / cellH) || (a.x0 + a.x1) / 2 - (b.x0 + b.x1) / 2)
+    const cols = Math.max(1, Math.min(own.length, Math.ceil(Math.sqrt(own.length * c.aspect))))
+    const rows = Math.ceil(own.length / cols)
+    const stepX = cellW * (1 + c.gapX)
+    const stepY = cellH * (1 + c.gapY)
+    const w = cols * stepX - cellW * c.gapX
+    const h = rows * stepY - cellH * c.gapY
+    const centres = own.map((_, i) => {
+      const row = Math.floor(i / cols)
+      const inRow = Math.min(cols, own.length - row * cols)
+      const left = (w - (inRow * stepX - cellW * c.gapX)) / 2
+      return { x: left + (i % cols) * stepX + cellW / 2, y: row * stepY + cellH / 2 }
+    })
+    return { own, centres, w, h }
+  })
+  // 学科之间：至少照旧，也不少于最宽学科的 galaxyGap，全景两侧不露出邻居。
+  const tallest = Math.max(1e-9, ...galaxies.map((g) => g.h))
+  const widest = Math.max(1e-9, ...galaxies.map((g) => g.w))
+  const gap = Math.max(GALAXY_GAP * tallest, c.galaxyGap * widest)
+  const k = 1 / (galaxies.reduce((sum, g) => sum + g.w + gap, 0) || 1)
+  const to = new Map<string, { cx: number; cy: number; nx: number; ny: number }>()
+  let cursor = gap / 2
+  for (const g of galaxies) {
+    g.own.forEach((b, i) => to.set(b.id, { cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, nx: (cursor + g.centres[i].x) * k, ny: 0.5 + (g.centres[i].y - g.h / 2) * k }))
+    cursor += g.w + gap
+  }
+  const move = (id: string, x: number, y: number) => {
+    const t = to.get(id)
+    return t ? { x: t.nx + (x - t.cx) * k, y: t.ny + (y - t.cy) * k } : { x, y }
+  }
+  const stars = map.stars.map((star) => ({ ...star, ...move(star.nebulaId, star.x, star.y) }))
+  const moved = map.figures.map((figure) => {
+    const a = move(figure.nebulaId, figure.box.x0, figure.box.y0)
+    const b = move(figure.nebulaId, figure.box.x1, figure.box.y1)
+    return { ...figure, points: figure.points.map((p) => ({ ...p, ...move(figure.nebulaId, p.x, p.y) })), box: { x0: a.x, y0: a.y, x1: b.x, y1: b.y } }
+  })
+  arranged.set(map.stars, { figures: map.figures, stars, moved })
+  return { ...map, stars, figures: moved }
+}

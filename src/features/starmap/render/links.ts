@@ -79,12 +79,11 @@ export const LINK_INK: LinkInk = {
 /** Stroke shapes, CSS px. */
 export const LINE = {
   width: { 1: 2.8, 2: 2.2, 3: 1.6, 4: 1.6 } as Record<LinkTier, number>,
-  /** Tier 1's warm halo under the line. */
-  glow: { width: 10, alpha: 0.24 },
-  /** The other solid tiers are light too (the soft stars, render/glyph.ts): a pass `wide` times the line's width at `alpha` under it. */
-  soft: { wide: 3.2, alpha: 0.16 },
   /** Tier 4: dashed. */
   dash: [4, 4] as readonly number[],
+  /** 卡 136：跨学科先修线，细虚线。 */
+  crossWidth: 1.2,
+  crossDash: [3, 5] as readonly number[],
   /** A line leaving the chosen nebula fades out over this share of its radius on screen, at least `fadeMin` px. */
   fade: 0.4,
   fadeMin: 48,
@@ -601,6 +600,7 @@ export function drawLinks(
   }
 
   // ---- Closer in: lines between stars, each tier by zoom ----
+  const figuredSky = Boolean(scene.figures?.length)
   const anyLines = view.tiers.some((tier) => tier > 0.001) || (view.star > 0.001 && view.focusStar >= 0) || drag > 0.001
   if (anyLines) {
     const trim = Math.max(frame.glyphSize * 0.5, frame.dotRadius * 2) + 2
@@ -662,29 +662,12 @@ export function drawLinks(
             gradient.addColorStop(1, fade(color, reach))
             stroke = gradient
           }
-          if (line.tier === TIER_RECOMMENDED) {
-            ctx.setLineDash([])
-            ctx.strokeStyle = faded ? stroke : fade(color, 1)
-            ctx.globalAlpha = strength * LINE.glow.alpha
-            ctx.lineWidth = LINE.glow.width
-            ctx.beginPath()
-            ctx.moveTo(x0, y0)
-            ctx.lineTo(x1, y1)
-            ctx.stroke()
-          } else if (line.tier !== TIER_WAITING) {
-            ctx.setLineDash([])
-            ctx.strokeStyle = stroke
-            ctx.globalAlpha = Math.min(1, strength) * LINE.soft.alpha
-            ctx.lineWidth = lineWidth * LINE.soft.wide
-            ctx.beginPath()
-            ctx.moveTo(x0, y0)
-            ctx.lineTo(x1, y1)
-            ctx.stroke()
-          }
-          ctx.setLineDash(line.tier === TIER_WAITING ? [...LINE.dash] : [])
+          // 卡 136：扁平，不画发光底。跨学科先修线是细虚线；星座天空里学习路线由星座连线承担，先修线一律细虚线。
+          const thin = line.crossSubject === true || figuredSky
+          ctx.setLineDash(line.tier === TIER_WAITING || thin ? [...(thin ? LINE.crossDash : LINE.dash)] : [])
           ctx.strokeStyle = stroke
           ctx.globalAlpha = Math.min(1, strength)
-          ctx.lineWidth = lineWidth
+          ctx.lineWidth = thin ? LINE.crossWidth : lineWidth
           ctx.beginPath()
           ctx.moveTo(x0, y0)
           ctx.lineTo(x1, y1)
@@ -802,8 +785,10 @@ export const PATH = {
   glow: 2.6,
   glowMin: 14,
   glowAlpha: 0.55,
-  /** The chain from the first missing star to the target: gold, a little under tier 1's width, over a narrow faint halo. */
-  main: { width: 2, halo: 4.5, haloAlpha: 0.14 },
+  /** 卡 136：发光改为扁平环，半径占原发光半径的比例与线宽。 */
+  ring: { share: 0.6, width: 1.2 },
+  /** The chain from the first missing star to the target: gold, a little under tier 1's width; 卡 136 起不再垫光晕。 */
+  main: { width: 2 },
   /**
    * The side branches leading into it: not drawn at rest -- the glow round
    * each missing star already says which are missing. Only the star in focus
@@ -923,27 +908,20 @@ export function drawPath(
   ctx.lineJoin = 'round'
   ctx.setLineDash([])
 
-  // The glow round each missing star, under the lines and the glyphs.
-  const r = Math.max(PATH.glowMin, radius * PATH.glow)
-  const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
-  glow.addColorStop(0, fade(ink, 0))
-  glow.addColorStop(0.45, fade(ink, 0.9))
-  glow.addColorStop(1, fade(ink, 0))
+  // 卡 136：缺的星外加一圈扁平金环，不画径向发光。
+  const r = Math.max(PATH.glowMin, radius * PATH.glow) * PATH.ring.share
+  ctx.strokeStyle = fade(ink, 1)
+  ctx.lineWidth = PATH.ring.width
   for (const i of path.missing) {
     let seen = false
     for (const k of periods) {
       const x = frame.x[i] + k * band
       const y = frame.y[i]
       if (!onScreen(x, y, x, y, r)) continue
-      ctx.save()
-      ctx.translate(x, y)
-      ctx.scale(r, r)
       ctx.globalAlpha = PATH.glowAlpha * amount
-      ctx.fillStyle = glow
       ctx.beginPath()
-      ctx.arc(0, 0, 1, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.restore()
+      ctx.arc(x, y, r, 0, Math.PI * 2)
+      ctx.stroke()
       seen = true
     }
     if (seen) stats.glows += 1
@@ -962,7 +940,7 @@ export function drawPath(
     const part = trimCubic(curve, trim)
     if (!part) continue
     const passes = edge.main
-      ? [[PATH.main.halo, PATH.main.haloAlpha], [PATH.main.width, 1]] as const
+      ? [[PATH.main.width, 1]] as const
       : [[PATH.side.width, PATH.side.alpha * side]] as const
     const arrowed = edge.main && cubicLength(part) >= PATH.arrow.minLength
     let seen = false

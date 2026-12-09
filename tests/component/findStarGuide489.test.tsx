@@ -503,18 +503,18 @@ describe('the path drawn (#488 point 2)', () => {
     expect(line.to[0]).toBeGreaterThan(680)
     expect(line.to[0]).toBeLessThan(700)
     expect(line.style).toBe('rgba(212, 176, 106, 0.95)')
-    // The chain: a core thinner than tier 1's over a halo far narrower and fainter than tier 1's, an arrowhead on it.
-    expect(strokes.map((stroke) => stroke.width)).toEqual([PATH.main.halo, PATH.main.width, PATH.arrow.width])
+    // The chain: a core thinner than tier 1's, an arrowhead on it; 卡 136 起扁平，缺的星外是一圈细环，没有光晕。
+    expect(strokes.map((stroke) => stroke.width)).toEqual([PATH.ring.width, PATH.main.width, PATH.arrow.width])
     expect(PATH.main.width).toBeLessThan(LINE.width[1])
-    expect(PATH.main.halo).toBeLessThan(LINE.glow.width / 2)
-    expect(PATH.main.haloAlpha).toBeLessThan(LINE.glow.alpha)
     // A side branch: not drawn at rest; for the star in focus one thin line, no halo.
     strokes.length = 0
     frame.path!.edges = [{ from: 0, to: 1, main: false }]
+    // 缺的星外的细环照画，这里只看线。
+    const lines = () => strokes.filter((stroke) => stroke.width !== PATH.ring.width)
     drawPath(ctx, scene, frame, THEME, { segments: [] })
-    expect(strokes).toEqual([])
+    expect(lines()).toEqual([])
     drawPath(ctx, scene, { ...frame, focusStar: 1 } as SceneFrame, THEME, { segments: [] })
-    expect(strokes.map(({ width, alpha }) => ({ width, alpha }))).toEqual([{ width: PATH.side.width, alpha: PATH.side.alpha }])
+    expect(lines().map(({ width, alpha }) => ({ width, alpha }))).toEqual([{ width: PATH.side.width, alpha: PATH.side.alpha }])
     expect(PATH.side.width).toBeLessThan(PATH.main.width)
   })
 })

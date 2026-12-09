@@ -125,22 +125,35 @@ export function skyBounds(galaxies: readonly SkyGalaxy[]): Bounds {
  * `PANORAMA.portraitFit`). Every galaxy is seen at this one zoom, so flying
  * between them keeps their sizes comparable.
  */
-export function panoramaZoom(galaxies: readonly SkyGalaxy[], bounds: Bounds, viewport: Viewport): number {
+export function panoramaZoom(galaxies: readonly SkyGalaxy[], bounds: Bounds, viewport: Viewport, figured = false): number {
   const base = baseScale(viewport, bounds)
   const tallest = Math.max(1e-6, ...galaxies.map((g) => g.y1 - g.y0))
   const widest = Math.max(1e-6, ...galaxies.map((g) => g.x1 - g.x0))
+  if (figured) {
+    // 卡 136：星座天空整幅放进页面控件之间，扣掉天区名的高度与左右安全边。
+    const f = FIGURED_PANORAMA
+    const room = Math.max(1, usableHeight(viewport) - f.labelPx)
+    const across = Math.max(1, viewport.width - 2 * f.sidePx)
+    const share = viewport.height > viewport.width ? f.portraitWidth : f.width
+    return Math.max(1, Math.min((room * f.height) / tallest, (across * share) / widest) / base)
+  }
   const across = viewport.height > viewport.width ? PANORAMA.portraitFit : 1.3
   const scale = Math.min((usableHeight(viewport) * 0.8) / tallest, (viewport.width * across) / widest)
   return Math.max(1, scale / base)
 }
 
+/** 卡 136：星座天空的全景占可用区的比例，天区名留的高度与左右安全边，CSS px。 */
+export const FIGURED_PANORAMA = { width: 0.86, portraitWidth: 0.95, height: 0.9, labelPx: 56, sidePx: 16 } as const
+
 /** The whole-map view of one galaxy, centred between the page's controls. */
-export function galaxyView(galaxy: SkyGalaxy, galaxies: readonly SkyGalaxy[], bounds: Bounds, viewport: Viewport): View {
-  const fy = viewport.height > 0 ? ((viewport.top ?? 0) + usableHeight(viewport) / 2) / viewport.height : 0.5
+export function galaxyView(galaxy: SkyGalaxy, galaxies: readonly SkyGalaxy[], bounds: Bounds, viewport: Viewport, figured = false): View {
+  // 星座天空：天区名在图形下方，整幅向上让出它的高度。
+  const lift = figured ? FIGURED_PANORAMA.labelPx / 2 : 0
+  const fy = viewport.height > 0 ? ((viewport.top ?? 0) + usableHeight(viewport) / 2 - lift) / viewport.height : 0.5
   return {
     cx: (galaxy.x0 + galaxy.x1) / 2,
-    cy: (bounds.minY + bounds.maxY) / 2,
-    k: panoramaZoom(galaxies, bounds, viewport),
+    cy: figured ? (galaxy.y0 + galaxy.y1) / 2 : (bounds.minY + bounds.maxY) / 2,
+    k: panoramaZoom(galaxies, bounds, viewport, figured),
     fx: 0.5,
     fy,
   }

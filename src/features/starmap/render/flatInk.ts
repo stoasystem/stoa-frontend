@@ -17,6 +17,8 @@ export const FLAT_INK: FlatInk = {
   dust: 'rgba(255, 255, 255, 0.5)',
   regionName: 'rgba(255, 255, 255, 0.75)',
   constellationName: 'rgb(174, 179, 196)',
+  progressTrack: 'rgba(255, 255, 255, 0.18)',
+  progressFill: 'rgb(212, 176, 106)',
   planets: {
     saturn: { base: 'rgb(214, 190, 142)', light: 'rgb(234, 219, 182)', dark: 'rgb(172, 146, 100)', band: 'rgb(196, 169, 122)' },
     jupiter: { base: 'rgb(207, 160, 119)', light: 'rgb(230, 205, 175)', dark: 'rgb(156, 110, 74)', band: 'rgb(184, 132, 88)' },
@@ -39,6 +41,8 @@ export const FLAT_TOKENS: Record<Exclude<keyof FlatInk, 'planets'>, string> = {
   dust: '--starmap-dust',
   regionName: '--starmap-region-name',
   constellationName: '--starmap-constellation-name',
+  progressTrack: '--starmap-progress-track',
+  progressFill: '--starmap-progress-fill',
 }
 
 /** 从 sky 面上的元素读墨色，读不到的用 FLAT_INK。 */
