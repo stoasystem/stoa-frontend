@@ -58,7 +58,7 @@ import {
   getDueReview,
   submitChallengeAnswer,
 } from '@/services/practice/practiceApi'
-import { ReviewSession } from '@/components/practice/ReviewSession'
+import { ReviewSession, revealAnswered } from '@/components/practice/ReviewSession'
 
 const mockedDue = vi.mocked(getDueReview)
 const mockedAnswer = vi.mocked(submitChallengeAnswer)
@@ -912,5 +912,38 @@ describe('why a question is due now (#684)', () => {
     due([card({ reason: reason({ band: 'vanished', bandLabel: 'Ganz weg', daysOverdue: 2 }) })])
     renderSession()
     await waitFor(() => expect(reasonOf(0)).toHaveTextContent(/^Ganz weg · 2 days overdue$/))
+  })
+})
+
+describe('the verdict and the way on are scrolled into view (card 136, Fable N4)', () => {
+  const box = (top: number, bottom: number) => ({ top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON: () => ({}) }) as DOMRect
+  const element = (top: number, bottom: number) => {
+    const node = document.createElement('div')
+    node.getBoundingClientRect = () => box(top, bottom)
+    return node
+  }
+  let scrollBy: ReturnType<typeof vi.fn>
+  beforeEach(() => {
+    scrollBy = vi.fn()
+    window.scrollBy = scrollBy as unknown as typeof window.scrollBy
+    document.documentElement.style.setProperty('--space-16', '16px')
+  })
+  afterEach(() => {
+    document.documentElement.style.removeProperty('--space-16')
+  })
+
+  it('pushes the card up until its last button clears the bottom', () => {
+    revealAnswered(element(100, window.innerHeight + 60), element(400, 500), false)
+    expect(scrollBy).toHaveBeenCalledWith({ top: 76, behavior: 'smooth' })
+  })
+
+  it('never pushes the start of the feedback out of sight, and jumps under reduced motion', () => {
+    revealAnswered(element(100, window.innerHeight + 600), element(200, 300), true)
+    expect(scrollBy).toHaveBeenCalledWith({ top: 184, behavior: 'auto' })
+  })
+
+  it('leaves a card that already fits alone', () => {
+    revealAnswered(element(100, window.innerHeight - 40), element(200, 300), false)
+    expect(scrollBy).not.toHaveBeenCalled()
   })
 })

@@ -161,6 +161,7 @@ export function SolarSystemHome() {
             centreY={layout.sun.y}
           />
         ))}
+        <div aria-hidden="true" className="solar-orbs" />
         {card && (
           <ContinueCard
             next={next}
@@ -276,7 +277,7 @@ function PlanetLink({
     due > 0 ? (
       <span className="solar-due" data-solar-due={due}>
         <span aria-hidden="true" className="solar-due-dot" />
-        {due}
+        {t('solarSystem.dueShort', { count: due })}
       </span>
     ) : null
   const beside = phone ? (side === 'left' ? 'row' : 'row-reverse') : 'column'
@@ -297,8 +298,8 @@ function PlanetLink({
         style={{ flexDirection: beside, transform: offset, width: 'max-content' }}
       >
         <Lit body={planet.body} size={placed.size} share={litShare(planet)} />
-        {/* On the sky's own ground, so an orbit passing behind does not cross the words. */}
-        <span data-solar-dense={dense || undefined} className={`solar-label flex flex-col gap-[var(--space-4)] ${phone ? (side === 'left' ? 'items-start' : 'items-end text-right') : 'items-center text-center'}`}>
+        {/* A --sky outline round the letters, so an orbit passing behind stops at the strokes. */}
+        <span data-solar-dense={dense || undefined} className={`solar-label flex flex-col ${phone ? (side === 'left' ? 'items-start' : 'items-end text-right') : 'items-center text-center'}`}>
           {dense ? (
             <span className="solar-name-row">
               <h2 className="solar-name">{planet.name}</h2>
@@ -309,11 +310,11 @@ function PlanetLink({
           )}
           <span className="solar-caption">
             {name} · {t('summary.lit', { lit: planet.lit, total: planet.total })}
-            {/* A phone has no room for a line of its own: the count goes at the end of this one. */}
-            {phone && dueTag}
+            {/* Tight between planets: the count goes at the end of this line. */}
+            {dense && dueTag}
           </span>
           {!dense && lastTag}
-          {!phone && dueTag}
+          {!dense && dueTag}
         </span>
       </Link>
     </div>

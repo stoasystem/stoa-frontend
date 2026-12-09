@@ -44,7 +44,7 @@ export function ReviewPage() {
   return (
     <AppLayout surface="sky">
       <div data-surface="sky" data-review-surface>
-        <PageContainer className="space-y-6">
+        <PageContainer className="space-y-6 px-0 py-0 sm:px-6 lg:px-8">
           <SkyBackLink to={back.to} label={back.label} />
           <PageHeader eyebrow={t('review.eyebrow')} title={t('review.title')} description={t('review.description')} />
           <ReviewSession unitId={unitId} />

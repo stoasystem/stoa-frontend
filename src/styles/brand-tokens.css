@@ -349,7 +349,10 @@
   --sky-star-dim: rgba(255, 255, 255, 0.35);
   --sky-star-mid: rgba(255, 255, 255, 0.5);
   --sky-star-bright: rgba(255, 255, 255, 0.7);
-  --sky-star-tile: 480px 480px;
+  --sky-star-tile: 523px 523px;
+  --sky-star-tile-b: 461px 461px;
+  /* 星点只落在内容列之外：中间这一宽度垫纯 --sky */
+  --sky-star-clear: 1168px;
   --sky-orb: rgba(255, 255, 255, 0.021);
   --sky-orb-far: rgba(255, 255, 255, 0.015);
   --lit: #D4B06A;                          /* 卡 136：降饱和的金，点亮的星、连线与环 */

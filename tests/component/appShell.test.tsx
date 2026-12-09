@@ -384,7 +384,31 @@ describe('the sky backdrop', () => {
     const sizes = layers(declaration('background-size'))
     expect(images.length).toBeGreaterThan(20)
     expect(sizes).toHaveLength(images.length)
-    expect(images.every((layer) => layer.startsWith('radial-gradient('))).toBe(true)
+    // One plain band over the content column; every other layer is a star or a disc.
+    expect(images.filter((layer) => !layer.startsWith('radial-gradient('))).toHaveLength(1)
+  })
+
+  it('keeps the stars out of the content column: a plain --sky band over them, under the discs', () => {
+    const images = layers(declaration('background-image'))
+    const band = images.findIndex((layer) => layer.startsWith('linear-gradient('))
+    expect(band).toBe(2)
+    expect(images[band]).toContain('var(--sky-star-clear)')
+    expect(images[band]).toMatch(/var\(--sky\) 0, var\(--sky\) calc/)
+    expect(images.slice(band + 1).every((layer) => layer.startsWith('radial-gradient(') && !layer.includes('circle'))).toBe(true)
+  })
+
+  it('tiles the stars at two coprime sizes, so no repeat shows', () => {
+    const sizes = layers(declaration('background-size')).slice(3)
+    expect(new Set(sizes)).toEqual(new Set(['var(--sky-star-tile)', 'var(--sky-star-tile-b)']))
+    const tokens = readFileSync(path.resolve(__dirname, '../../src/styles/brand-tokens.css'), 'utf8')
+    const side = (name: string) => Number(tokens.match(new RegExp(`${name}: (\\d+)px`))![1])
+    const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a)
+    expect(gcd(side('--sky-star-tile'), side('--sky-star-tile-b'))).toBe(1)
+  })
+
+  it('lets the solar home keep its whole sky, its discs drawn above the names', () => {
+    const home = css.slice(css.indexOf(':has([data-solar-home])'))
+    expect(home.slice(0, home.indexOf('}'))).toMatch(/--sky-star-clear: 0px;[\s\S]*--sky-orb-paint: transparent;/)
   })
 
   it('names no colour and blurs nothing', () => {
