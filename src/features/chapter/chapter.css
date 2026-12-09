@@ -75,12 +75,29 @@
   scroll-padding-bottom: 16px;
 }
 
+/* One column for the question, its action row and Ask's docked composer: same width, same left edge. */
+[data-stage-page] {
+  --stage-column: 680px;
+  --stage-gutter: var(--space-48);
+}
+
+[data-stage-page][data-stage-layout='phone'] {
+  --stage-gutter: var(--space-16);
+}
+
 [data-stage-center='side'] {
-  padding: 40px 48px;
+  padding: var(--space-40) var(--stage-gutter);
 }
 
 [data-stage-center='phone'] {
-  padding: 22px 16px 16px;
+  padding: 22px var(--stage-gutter) var(--space-16);
+}
+
+/* A short window gives the question back the room the docked rows take below it. */
+@media (max-height: 840px) {
+  [data-stage-center='side'] {
+    padding-block: var(--space-24);
+  }
 }
 
 /*
@@ -186,19 +203,29 @@
  * composer (card 136 review): the lit button is never under the fold, and the
  * stage scrolls the verdict into view over it.
  */
-[data-stage-action-bar='side'] {
-  padding: 12px 48px 0;
+[data-stage-action-bar] {
+  padding: var(--space-12) var(--stage-gutter) 0;
 }
 
-[data-stage-action-bar='phone'] {
-  padding: 10px 16px 0;
+[data-stage-page]:has([data-stage-more-below]) [data-stage-action-bar] {
+  box-shadow: inset 0 var(--constellation-hairline) 0 var(--constellation-card-edge);
+}
+
+[data-stage-page] [data-ask-docked] {
+  padding-inline: var(--stage-gutter);
+  padding-top: var(--space-8);
+}
+
+/* Under the action row the composer keeps clear of the lit button's pressed edge. */
+[data-stage-page]:has([data-stage-action-bar]) [data-ask-docked] {
+  padding-top: calc(var(--space-16) + var(--press-depth));
 }
 
 /* With Ask open its composer is not docked here, so the row keeps its own room at the bottom. */
 [data-stage-page]:not(:has([data-ask-docked])) [data-stage-action-bar='side'] {
-  padding-bottom: 24px;
+  padding-bottom: var(--space-24);
 }
 
 [data-stage-page]:not(:has([data-ask-docked])) [data-stage-action-bar='phone'] {
-  padding-bottom: 16px;
+  padding-bottom: var(--space-16);
 }

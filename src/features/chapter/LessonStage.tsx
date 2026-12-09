@@ -52,7 +52,7 @@ import '@/features/chapter/chapter.css'
 const strip = 'grid shrink-0 items-center gap-2 border-b border-[color:var(--sky-glass-border)] bg-sky'
 
 const plainOnSky =
-  'inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-[color:var(--on-sky-plain)] no-underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+  'inline-flex min-h-11 min-w-11 items-center gap-1 text-[15px] font-semibold text-[color:var(--on-sky-plain)] no-underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
 export function LessonStage({ unitId, lessonId }: { unitId: string | undefined; lessonId: string | undefined }) {
   const lessonQuery = useLessonQuery(lessonId)
@@ -481,6 +481,21 @@ function Exercise({
   const scroll = useRef<HTMLDivElement>(null)
   const verdictCard = useRef<HTMLDivElement>(null)
   const reducedMotion = usePrefersReducedMotion()
+  // While more of the question is below the cut, the action row takes a hairline edge (chapter.css).
+  useEffect(() => {
+    const box = scroll.current
+    if (!box) return
+    const mark = () => box.toggleAttribute('data-stage-more-below', box.scrollTop + box.clientHeight < box.scrollHeight - 1)
+    mark()
+    box.addEventListener('scroll', mark, { passive: true })
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(mark)
+    watch?.observe(box)
+    if (box.firstElementChild) watch?.observe(box.firstElementChild)
+    return () => {
+      box.removeEventListener('scroll', mark)
+      watch?.disconnect()
+    }
+  }, [])
   useEffect(() => {
     if (!verdict) return
     document.querySelector<HTMLElement>('[data-stage-primary]')?.focus({ preventScroll: true })
@@ -510,7 +525,7 @@ function Exercise({
             data-stage-exercise
             // Which exercise a passage chosen anywhere in here was taken from (#56).
             data-quote-id={challenge.challengeId}
-            className="flex w-full max-w-[680px] flex-col"
+            className="flex w-full max-w-[var(--stage-column)] flex-col"
             style={{ gap: side ? 24 : 20 }}
           >
             {/* The strip says it; the question, which takes the keyboard, says it to a screen reader (#734). */}
@@ -557,7 +572,7 @@ function Exercise({
       </div>
       {/* Docked under the question at every width, above Ask's composer (card 136 review P0-3). */}
       <div data-stage-action-bar={side ? 'side' : 'phone'} className="flex shrink-0 justify-center">
-        <div className="w-full max-w-[680px]">
+        <div className="w-full max-w-[var(--stage-column)]">
           <ActionRow run={run} side={side} />
         </div>
       </div>

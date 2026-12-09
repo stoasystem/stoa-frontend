@@ -187,14 +187,16 @@ export function StageWithAsk({
       <div
         data-surface="sky"
         data-stage-page
+        data-stage-layout={side ? 'side' : 'phone'}
         inert={sheet || undefined}
         className="relative flex min-w-0 flex-1 flex-col bg-sky text-on-sky"
       >
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>
         <StageAskTipStatus shown={tipShown} photo={tip.photo} />
         {!open && (
-          <div ref={docked} data-ask-docked data-surface="sky" className="flex shrink-0 justify-center px-3 pt-2 pb-[34px] sm:px-6 sm:pb-[22px]">
-            <div className="flex w-full max-w-[640px] flex-col gap-1.5">
+          <div ref={docked} data-ask-docked data-surface="sky" className="flex shrink-0 justify-center pb-[34px] sm:pb-[22px]">
+            {/* Same column and gutter as the question and its action row (chapter.css). */}
+            <div className="flex w-full max-w-[var(--stage-column)] flex-col gap-1.5">
               {tipShown && <StageAskTipBubble beside={false} onDismiss={tip.dismiss} photo={tip.photo} />}
               {off && (
                 <p data-ask-off id="stage-ask-off" className="m-0 text-center text-[13px] text-[color:var(--on-sky-text-body)]">

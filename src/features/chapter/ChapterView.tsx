@@ -26,7 +26,7 @@
  * own (a ZAP skill), leaves the whole chapter.
  */
 import type { ReactNode } from 'react'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Murmi } from '@/components/brand/Murmi'
@@ -218,7 +218,7 @@ function ChapterBody({ chapter }: { chapter: Chapter }) {
 
       {/* What is left, in Murmi's one line. The bar's semantics stay: a screen
         * reader still hears a progressbar with its value. */}
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-1">
+      <div className="flex flex-wrap items-end gap-x-8 gap-y-1">
         <div className="flex items-end gap-2">
           <Murmi mood={whole ? 'cheering' : 'watching'} size={56} animated={whole} />
           <p
@@ -235,18 +235,21 @@ function ChapterBody({ chapter }: { chapter: Chapter }) {
         </div>
 
         {firstLearn.length > 0 && (
-          <section aria-labelledby="chapter-first-learn" data-chapter-first-learn className="flex flex-wrap items-center gap-x-4">
-            <h2 id="chapter-first-learn" className="m-0 text-[15px] font-semibold text-[color:var(--on-sky-text-body)]">
+          // One capsule on the bubble's baseline; its stars are links that look it (flightPath.css).
+          <section aria-labelledby="chapter-first-learn" data-chapter-first-learn className="chapter-first-learn">
+            <h2 id="chapter-first-learn" className="m-0 text-[13px] font-semibold text-[color:var(--on-sky-text-body)]">
               {t('chapter.firstLearn')}
             </h2>
-            <ul className="m-0 flex list-none flex-wrap gap-x-4 p-0">
+            <ul className="m-0 flex min-w-0 list-none flex-wrap gap-x-3 p-0">
               {firstLearn.map((before) => (
-                <li key={before.unitId}>
+                <li key={before.unitId} className="min-w-0">
                   <Link
                     to={pathForTarget(before.subjectId, { layer: 'star', nebulaId: before.nebulaId, unitId: before.unitId })}
-                    className={plainOnSky}
+                    data-chapter-first-learn-link
+                    className="inline-flex min-h-11 min-w-0 items-center gap-1 text-[15px] font-semibold text-[color:var(--on-sky-plain)] underline decoration-1 underline-offset-4 hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
-                    {before.name}
+                    <span className="min-w-0">{before.name}</span>
+                    <ChevronRight size={16} strokeWidth={ICON.stroke} aria-hidden="true" className="shrink-0" />
                   </Link>
                 </li>
               ))}
