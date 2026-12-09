@@ -246,6 +246,70 @@
   --state-gap: var(--space-16);
   --state-measure: 42ch;  /* how wide a line of explanation may run */
 
+  /* ---- Planets (card 136): flat art for subjects and the solar system --------
+     Decorative: every planet is named in text beside it, so none is a gated pair. */
+  --planet-sun-base: #E6B94F;
+  --planet-sun-light: #F2D88F;
+  --planet-sun-dark: #CF9440;
+  --planet-sun-band: #CF9440;
+  --planet-sun-spot: #C27B34;
+  --planet-mercury-base: #9A938A;
+  --planet-mercury-light: #BDB6AC;
+  --planet-mercury-dark: #6E6860;
+  --planet-mercury-band: #857E75;
+  --planet-mercury-spot: #6E6860;
+  --planet-venus-base: #D9C08C;
+  --planet-venus-light: #EBDDB8;
+  --planet-venus-dark: #B09562;
+  --planet-venus-band: #C4A570;
+  --planet-venus-spot: #B09562;
+  --planet-earth-base: #4C7DB8;
+  --planet-earth-light: #86AEDA;
+  --planet-earth-dark: #33568A;
+  --planet-earth-band: #6DA878;
+  --planet-earth-spot: #4E8A5E;
+  --planet-moon-base: #C9C7C0;
+  --planet-moon-light: #E2E0DA;
+  --planet-moon-dark: #9B9993;
+  --planet-moon-band: #A7A59F;
+  --planet-moon-spot: #8B8983;
+  --planet-mars-base: #C0694A;
+  --planet-mars-light: #DB9676;
+  --planet-mars-dark: #8F4832;
+  --planet-mars-band: #A05238;
+  --planet-mars-spot: #84422E;
+  --planet-jupiter-base: #CFA077;
+  --planet-jupiter-light: #E6CDAF;
+  --planet-jupiter-dark: #9C6E4A;
+  --planet-jupiter-band: #B88458;
+  --planet-jupiter-spot: #B85C42;
+  --planet-saturn-base: #D6BE8E;
+  --planet-saturn-light: #EADBB6;
+  --planet-saturn-dark: #AC9264;
+  --planet-saturn-band: #C4A97A;
+  --planet-saturn-spot: #AC9264;
+  --planet-uranus-base: #8FC4C4;
+  --planet-uranus-light: #BADEDC;
+  --planet-uranus-dark: #5F9696;
+  --planet-uranus-band: #7DB4B4;
+  --planet-uranus-spot: #5F9696;
+  --planet-neptune-base: #4A68A8;
+  --planet-neptune-light: #7B96CC;
+  --planet-neptune-dark: #30487C;
+  --planet-neptune-band: #3C5892;
+  --planet-neptune-spot: #2A3E6C;
+  --planet-pluto-base: #C4AE98;
+  --planet-pluto-light: #E6DACA;
+  --planet-pluto-dark: #8E7662;
+  --planet-pluto-band: #A88C76;
+  --planet-pluto-spot: #7A5A4A;
+  --planet-cast: #000000;   /* the offset shadow, drawn at the opacity the art sets */
+  --planet-shade: #0B0E17;  /* the night side */
+  --planet-glint: #FFFFFF;
+  --planet-ice: #F4F2EC;    /* polar caps and clouds */
+  --planet-mars-cap: #F1E8E0;
+  --planet-neptune-streak: #E8ECF4;
+
   --motion-reduced: 200ms;  /* reduced motion: a linear crossfade replaces all of the above */
   --ease-out: cubic-bezier(0, 0, 0.58, 1);
   --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
