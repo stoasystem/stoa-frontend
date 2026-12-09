@@ -759,6 +759,36 @@ describe('the lit button and the verdict stay in view (card 136 review)', () => 
     expect(bar.compareDocumentPosition(document.querySelector('[data-ask-docked]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it.each([1280, 390])('puts the question, its action row and Ask’s composer on one column at %i px (card 136 review N10)', async (width) => {
+    open('/chapter/u-5/l-2', { width })
+    const check = await screen.findByRole('button', { name: 'Check answer' })
+    expect(stage()).toHaveAttribute('data-stage-layout', width >= 1024 ? 'side' : 'phone')
+    const column = 'max-w-[var(--stage-column)]'
+    expect(document.querySelector('[data-stage-exercise]')).toHaveClass(column)
+    expect(check.closest('[data-stage-action-bar] > div')).toHaveClass(column)
+    expect(document.querySelector('[data-ask-docked] > div')).toHaveClass(column)
+  })
+
+  it('marks the stage while more of the question is below the action row', async () => {
+    open('/chapter/u-5/l-2')
+    await screen.findByRole('button', { name: 'Check answer' })
+    const box = document.querySelector<HTMLElement>('[data-stage-scroll]')!
+    Object.defineProperty(box, 'clientHeight', { configurable: true, value: 400 })
+    Object.defineProperty(box, 'scrollHeight', { configurable: true, value: 560 })
+    box.scrollTop = 0
+    act(() => void box.dispatchEvent(new Event('scroll')))
+    expect(box).toHaveAttribute('data-stage-more-below')
+    box.scrollTop = 160
+    act(() => void box.dispatchEvent(new Event('scroll')))
+    expect(box).not.toHaveAttribute('data-stage-more-below')
+  })
+
+  it('gives the bare chevron back to the chapter a 44 px square on a phone', async () => {
+    open('/chapter/u-5/l-2', { width: 390 })
+    const back = await screen.findByRole('link', { name: 'Back to the chapter' })
+    expect(back).toHaveClass('min-h-11', 'min-w-11', 'text-[15px]', 'font-semibold', 'text-[color:var(--on-sky-plain)]')
+  })
+
   it('scrolls the verdict into view over the action row once checked', async () => {
     open('/chapter/u-5/l-2')
     await userEvent.click(await screen.findByRole('radio', { name: /x = 5/ }))
@@ -1562,6 +1592,11 @@ describe('a knowledge point that builds on points not lit yet (ADR 0004, #484)',
 
     const first = await screen.findByRole('region', { name: 'Best learned first' })
     expect(within(first).getByRole('link', { name: 'Fractions' })).toHaveAttribute('href', '/map/math/algebra/u-1')
+    // One capsule, not a loose line of words; its links are underlined and carry a chevron (card 136 review N11).
+    expect(first).toHaveClass('chapter-first-learn')
+    const link = within(first).getByRole('link', { name: 'Fractions' })
+    expect(link).toHaveClass('underline', 'min-h-11')
+    expect(link.querySelector('svg.lucide-chevron-right')).not.toBeNull()
     const rows = within(document.querySelector<HTMLElement>('[data-chapter-lessons]')!).getAllByRole('listitem')
     expect(rows.map((row) => row.getAttribute('data-lesson-status'))).not.toContain('locked')
     expect(screen.getByRole('link', { name: /^(Continue|Start):/ })).toBeInTheDocument()

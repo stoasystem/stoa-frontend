@@ -180,3 +180,17 @@
     height: var(--constellation-star);
   }
 }
+
+/* Which stars to learn first: one light capsule beside Murmi's line, wrapping on a phone. */
+.chapter-first-learn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-12);
+  max-width: 100%;
+  padding: 0 var(--space-12) 0 var(--space-16);
+  border: var(--constellation-hairline) solid var(--constellation-card-edge);
+  border-radius: var(--r-control);
+  background: var(--sky-2);
+  box-shadow: var(--constellation-cast);
+}
