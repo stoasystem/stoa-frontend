@@ -207,5 +207,8 @@
     "destination": "Destination",
     "continue": "Continue",
     "start": "Start"
+  },
+  "stage136": {
+    "halo": "{{right}} of {{count}} questions right"
   }
 }

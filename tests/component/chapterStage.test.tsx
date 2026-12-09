@@ -354,7 +354,16 @@ function open(at: string | { pathname: string; state: unknown }, { width = 1280,
 
 const stage = () => document.querySelector<HTMLElement>('[data-stage-page]')!
 const askPanel = () => screen.getByRole('complementary', { name: 'Ask' })
-const findAskPanel = () => screen.findByRole('complementary', { name: 'Ask' })
+/**
+ * Ask beside the stage starts closed on a wide screen too (card 136): the tab
+ * on the stage's right edge opens it.
+ */
+async function findAskPanel() {
+  const open = screen.queryByRole('complementary', { name: 'Ask' })
+  if (open) return open
+  await userEvent.click(await screen.findByRole('button', { name: /^Ask: / }))
+  return askPanel()
+}
 const dockedField = () => within(document.querySelector<HTMLElement>('[data-ask-docked]')!).getByRole('textbox')
 
 function select(node: Node) {
@@ -486,7 +495,9 @@ describe('the practice stage', () => {
     open('/chapter/u-5/l-2')
 
     expect(await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })).toBeInTheDocument()
-    expect(await screen.findByText('Linear equations · Lesson 2 of 3 · Question 1 of 2')).toBeInTheDocument()
+    // The chapter's name is the way back at the strip's left; its centre says where in it (card 136).
+    expect(await screen.findByText('Lesson 2 of 3 · Question 1 of 2')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Linear equations/ })).toBeInTheDocument()
     const check = screen.getByRole('button', { name: 'Check answer' })
     expect(check).toBeDisabled()
 
@@ -854,7 +865,9 @@ describe('Ask beside the stage', () => {
     open('/chapter/u-5/l-2')
     await userEvent.click(await screen.findByRole('radio', { name: /x = 3/ }))
 
-    const panel = askPanel()
+    // Closed on arrival, the exercise has the stage; the tab on its edge opens Ask beside it.
+    expect(screen.queryByRole('complementary', { name: 'Ask' })).toBeNull()
+    const panel = await findAskPanel()
     expect(panel).toHaveAttribute('data-ask-entry', 'stage')
     expect(panel.style.width).toBe('420px')
     expect(within(panel).getByText('Knows the question you are on')).toBeInTheDocument()
@@ -872,6 +885,53 @@ describe('Ask beside the stage', () => {
     expectNoExerciseWords(JSON.stringify(body))
     // Asking there did not leave Ask open over the map.
     expect(useAskStore.getState().open).toBe(false)
+  })
+
+  it('starts closed on a wide screen too: a tab on the stage’s right edge opens it, and is back once it closes (card 136)', async () => {
+    open('/chapter/u-5/l-2')
+    await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+    expect(screen.queryByRole('complementary', { name: 'Ask' })).toBeNull()
+    expect(document.querySelector('[data-ask-docked]')).not.toBeNull()
+    // One way in beside the composer: the tab on the edge, not a second button in its row.
+    expect(document.querySelector('[data-ask-docked] [data-ask-reopen]')).toBeNull()
+    const tab = screen.getByRole('button', { name: /^Ask: / })
+    expect(tab).toHaveAttribute('data-ask-handle')
+
+    await userEvent.click(tab)
+    const panel = askPanel()
+    expect(panel.style.width).toBe('420px')
+    expect(within(panel).getByRole('textbox', { name: 'Your question' })).toHaveFocus()
+    expect(screen.queryByRole('button', { name: /^Ask: / })).toBeNull()
+
+    await userEvent.click(within(panel).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('complementary', { name: 'Ask' })).toBeNull()
+    expect(screen.getByRole('button', { name: /^Ask: / })).toBeInTheDocument()
+  })
+
+  it('keeps earlier conversations behind the history button, not standing in the panel (card 136)', async () => {
+    vi.mocked(getConversations).mockResolvedValue({
+      items: [{ id: 'c-old', title: 'Old chat', subject: 'math', grade: '8', updatedAt: '2026-09-28T10:00:00.000Z' }],
+    } as Awaited<ReturnType<typeof getConversations>>)
+    vi.mocked(getConversation).mockResolvedValue(emptyThread('c-old'))
+    open('/chapter/u-5/l-2')
+    await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+    const panel = await findAskPanel()
+    await waitFor(() => expect(getConversations).toHaveBeenCalled())
+    expect(within(panel).queryByText('Old chat')).toBeNull()
+
+    const history = within(panel).getByRole('button', { name: 'Earlier conversations' })
+    expect(history).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(history)
+    expect(history).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(await within(panel).findByText('Old chat'))
+    await waitFor(() => expect(useAskStore.getState().conversationId).toBe('c-old'))
+    expect(within(panel).queryByRole('navigation', { name: 'Conversations' })).toBeNull()
+
+    // From the list, a new conversation is one press away.
+    await userEvent.click(within(panel).getByRole('button', { name: 'Earlier conversations' }))
+    await userEvent.click(within(panel).getByRole('button', { name: 'New conversation' }))
+    expect(within(panel).queryByRole('navigation', { name: 'Conversations' })).toBeNull()
+    expect(useAskStore.getState().conversationId).toBeNull()
   })
 
   it('docks under the stage on a phone and opens a modal sheet that sends the ids too', async () => {

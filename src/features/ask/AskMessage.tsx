@@ -133,7 +133,8 @@ export const AskMessage = memo(function AskMessage({
           'max-w-full whitespace-pre-wrap break-words border border-[color:var(--card-border)] bg-surface',
           failed ? 'text-red' : 'text-ink',
         )}
-        style={{ padding: '11px 15px', borderRadius: 18, borderBottomLeftRadius: 6, fontSize: 15, lineHeight: 1.45 }}
+        // A flat raised card with Ask's hard cast (card 136); --shadow-float is that cast on Ask's surfaces.
+        style={{ padding: '11px 15px', borderRadius: 18, borderTopLeftRadius: 4, fontSize: 15, lineHeight: 1.45, boxShadow: 'var(--shadow-float)' }}
       >
         {sections ? (
           <AskAnswerSections

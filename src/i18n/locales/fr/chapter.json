@@ -213,5 +213,8 @@
     "destination": "Arrivée",
     "continue": "Continuer",
     "start": "Commencer"
+  },
+  "stage136": {
+    "halo": "{{right}} sur {{count}} questions justes"
   }
 }

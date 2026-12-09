@@ -38,11 +38,12 @@ describe('the stage in a narrow column (chapter.css)', () => {
     return css.slice(at, css.indexOf('}', at))
   }
 
-  it('lets "You are here" go where the stage is too narrow for it and the question', () => {
+  it('gives the question the whole stage: "You are here" is in the strip, not a card at its left (card 136)', () => {
     expect(rule('[data-stage-scroll]')).toContain('container: stage / inline-size')
-    const narrow = css.slice(css.indexOf('@container stage (max-width: 819px)'))
-    expect(narrow).toMatch(/^@container stage \(max-width: 819px\) \{\s*\[data-stage-you-are-here\] \{\s*display: none;/)
-    expect(narrow).toMatch(/\[data-stage-center='side'\] \{\s*padding-left: 48px;/)
+    // No 360 px gutter for a card any more, at any width.
+    expect(rule("[data-stage-center='side']")).toContain('padding: 40px 48px;')
+    expect(css).not.toContain('360px')
+    expect(css).not.toContain('[data-stage-you-are-here] {')
   })
 
   it('sizes the question by its column, long or short', () => {

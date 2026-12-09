@@ -157,7 +157,8 @@ describe('the panel is the sky, not a white card', () => {
     expect(panel).toHaveAttribute('data-surface', 'sky')
     expect(panel).toHaveAttribute('data-ask-surface')
     expect(ASK_REMAP['--ink']).toBe('var(--on-sky-text)')
-    expect(ASK_REMAP['--surface']).toBe('var(--sky-glass)')
+    // Flat since card 136: a card or bubble is a raised solid, not glass.
+    expect(ASK_REMAP['--surface']).toBe('var(--sky-2)')
     expect(ASK_REMAP['--accent']).toBe('var(--accent-on-sky)')
     // The remap lives in the token file only, where the contrast gate reads it.
     expect(panel.style.getPropertyValue('--ink')).toBe('')

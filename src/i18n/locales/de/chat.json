@@ -369,5 +369,11 @@
       "readOnly": "Das Gespräch mit dem Assistenten, nur zum Lesen.",
       "empty": "Noch keine Nachrichten."
     }
+  },
+  "ask136": {
+    "handle": "Fragen",
+    "history": "Frühere Unterhaltungen",
+    "newConversation": "Neue Unterhaltung",
+    "today": "Heute"
   }
 }

@@ -365,9 +365,12 @@ const TIP = 'Stuck? Ask me here.'
 const PHOTO = /take a photo of your working/
 
 describe('with the practice stage’s tip (#586)', () => {
-  it('wins beside the exercise: the tip waits, then comes without the photo point', async () => {
+  it('wins beside the exercise once its tab opens Ask: the tip waits, then comes without the photo point', async () => {
     withMicrophone(false)
     mount(<Stage />)
+    // Closed on arrival since card 136: the tip stands over the docked composer, photo and all.
+    expect(within(await screen.findByRole('complementary', { name: TIP })).getByText(PHOTO)).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: /^Ask: / }))
     await waitFor(() => expect(bubble()?.dataset.askTourBubble).toBe('add'))
     expect(screen.queryByRole('complementary', { name: TIP })).toBeNull()
     expect(document.querySelector('[data-stage-host][data-ask-guide]')).toBeNull()

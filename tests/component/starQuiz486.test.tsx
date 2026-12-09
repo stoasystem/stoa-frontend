@@ -453,6 +453,32 @@ describe('taking the star quiz', () => {
   })
 })
 
+describe('the halo round the star (card 136)', () => {
+  const halo = () => document.querySelector<HTMLElement>('[data-star-quiz-halo]')!
+  const arcs = () => [...halo().querySelectorAll('circle[data-arc]')].map((arc) => arc.getAttribute('data-arc'))
+
+  it('has one arc for each question on this paper, not a fixed six, and lights one for each answer right', async () => {
+    rules.size = 4
+    open('/star-quiz/u-5')
+    await onScreen()
+    expect(halo()).toHaveAttribute('data-segments', '4')
+    expect(arcs()).toEqual(['now', 'dark', 'dark', 'dark'])
+    expect(halo()).toHaveAccessibleName('0 of 4 questions right')
+
+    await answerRight()
+    await onScreen()
+    expect(halo()).toHaveAttribute('data-lit', '1')
+    expect(arcs()).toEqual(['lit', 'now', 'dark', 'dark'])
+
+    // A wrong answer moves on without lighting its arc.
+    await answerWrong()
+    await onScreen()
+    expect(halo()).toHaveAttribute('data-lit', '1')
+    expect(arcs()).toEqual(['lit', 'dark', 'now', 'dark'])
+    expect(halo()).toHaveAccessibleName('1 of 4 questions right')
+  })
+})
+
 describe('what the student reads when the backend refuses', () => {
   it('cooling down: when it opens again, and the way to the lessons', async () => {
     rules.startRefusal = { status: 409, code: 'star_quiz_cooling_down', extra: { retryAt: RETRY_AT } }

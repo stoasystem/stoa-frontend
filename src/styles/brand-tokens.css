@@ -548,7 +548,8 @@
  */
 [data-surface="sky"][data-ask-surface] {
   --ground: var(--sky);
-  --surface: var(--sky-glass);
+  /* Flat since card 136: a card or bubble is a raised solid, not glass. */
+  --surface: var(--sky-2);
   --sidebar: var(--sky-2);
   --fill: var(--on-sky-selected);
   --ink: var(--on-sky-text);
@@ -565,6 +566,10 @@
   --accent-tint: var(--on-sky-selected);
   --on-accent: var(--on-accent-on-sky);
   --pill-neutral: var(--on-sky-text-caption);
+  /* Card 136: what floats in Ask casts a hard offset, no blur. Cool blue,
+     --accent-on-sky, stays Ask's own colour. */
+  --shadow-float: var(--press-depth) var(--press-depth) 0 color-mix(in srgb, var(--planet-cast) 35%, transparent);
+  --shadow-glass: var(--press-depth) var(--press-depth) 0 color-mix(in srgb, var(--planet-cast) 35%, transparent);
 }
 
 /*
