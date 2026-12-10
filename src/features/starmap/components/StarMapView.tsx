@@ -142,7 +142,7 @@ export type StarMapViewProps = {
    * route scene instead of flying in; zoomed in past the whole view, nebulae
    * and stars are chosen as before. Absent, the map flies in at every zoom.
    */
-  onOpenCluster?: (clusterId: string) => void
+  onOpenCluster?: (clusterId: string, unitId?: string) => void
   /**
    * The zoom hint's lines still to give (#756), or null / absent for none: the
    * map says the one that fits its zoom beside the zoom buttons.
@@ -391,11 +391,14 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     zoomLevelRef.current = onZoomLevelChange
     regionFocusRef.current = onRegionFocus
   })
-  /** On the whole view, a cluster chosen opens its route scene (#747): whether it did. Reads refs only, so the engine may keep it. */
-  const openCluster = (clusterId: string) => {
+  /**
+   * On the whole view, a cluster chosen opens its route scene (#747): whether it did. Reads refs only, so the engine may keep it.
+   * `unitId`: on that star (the carousel's primary button).
+   */
+  const openCluster = (clusterId: string, unitId?: string) => {
     const open = openClusterRef.current
     if (!open || !engineRef.current?.zoom.wholeView) return false
-    open(clusterId)
+    open(clusterId, unitId)
     return true
   }
 
@@ -1552,6 +1555,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             onZoomIn={(id) => {
               if (!openCluster(id)) engineRef.current?.focusRegion(id)
             }}
+            onOpen={openCluster}
             cardRef={carouselCardRef}
           />
         )}

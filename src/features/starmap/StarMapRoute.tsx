@@ -162,17 +162,20 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const zoomWentIn = zoomHint.wentIn
   const landingCluster = first.cluster
   const openLandingCluster = first.openCluster
+  // `star`: opened on that star (the carousel's primary button), its card open.
   const onOpenCluster = useCallback(
-    (id: string) => {
+    (id: string, star?: string) => {
       hintOpened.current()
       zoomWentIn()
       if (landingCluster) {
         hintDone.current()
         // The recommended star's cluster opens on that star, its card open, Murmi there.
-        if (openLandingCluster(id)) return
+        if (openLandingCluster(id, star)) return
       }
       const state: ClusterSceneState = { fromSky: true }
-      navigate({ pathname: clusterPath(subjectOfNebula(map, id), id), search: location.search }, { state })
+      const query = new URLSearchParams(location.search)
+      if (star) query.set('star', star)
+      navigate({ pathname: clusterPath(subjectOfNebula(map, id), id), search: star ? `?${query}` : location.search }, { state })
     },
     [navigate, map, location.search, zoomWentIn, landingCluster, openLandingCluster],
   )

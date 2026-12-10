@@ -97,8 +97,11 @@ export type FirstLanding = {
   star: Star | null
   /** On a sky of star clusters (#769): the cluster Murmi stands beside, holding the recommended star, while the landing lasts. */
   cluster: { clusterId: string; star: Star } | null
-  /** A cluster tapped on the whole view: true when the landing opened it (on its star), false to open it as usual. */
-  openCluster: (clusterId: string) => boolean
+  /**
+   * A cluster tapped on the whole view, or opened on `onStar` (the carousel's button): true when the
+   * landing opened it (on its star), false to open it as usual. Either way the landing is over.
+   */
+  openCluster: (clusterId: string, onStar?: string) => boolean
   /** "Look around first", or Escape: Murmi goes, the camera stays. */
   dismiss: () => void
   /** Plan B: the subjects to choose between, while the question is open. */
@@ -193,17 +196,19 @@ export function useFirstLanding(map: StarMap, target: LayerTarget, ownerId: stri
    * A cluster tapped on the whole view while the landing is up: the landing
    * is over, and the sky under the scene marked as landed. The recommended
    * star's cluster opens on that star, its card open (true); another is left
-   * to open as any cluster does (false).
+   * to open as any cluster does (false). The carousel's primary button opens
+   * the cluster on the star it names (`onStar`), which may be another of the
+   * cluster's stars: the scene opens there, and Murmi stands beside that one.
    */
   const openCluster = useCallback(
-    (clusterId: string): boolean => {
+    (clusterId: string, onStar?: string): boolean => {
       if (!clusterStar) return false
-      const unitId = clusterStar.unitId
       setLanding(null)
-      const sky: SceneLandingState = { firstLandingSeen: unitId }
+      const sky: SceneLandingState = { firstLandingSeen: clusterStar.unitId }
       // The galaxy's own route (from `/` too), so back from the scene names the subject, as the switcher does.
       void navigate({ pathname: pathForTarget(map.subject.subjectId, { layer: 'map' }), search }, { replace: true, state: sky })
       if (clusterId !== clusterStar.nebulaId) return false
+      const unitId = onStar ?? clusterStar.unitId
       const scene: SceneLandingSceneState = { fromSky: true, firstLanding: unitId }
       const query = new URLSearchParams(search)
       query.set('star', unitId)
