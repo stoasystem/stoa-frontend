@@ -376,5 +376,11 @@
       "readOnly": "The student’s conversation with the assistant, read-only.",
       "empty": "No messages yet."
     }
+  },
+  "ask136": {
+    "handle": "Ask",
+    "history": "Earlier conversations",
+    "newConversation": "New conversation",
+    "today": "Today"
   }
 }

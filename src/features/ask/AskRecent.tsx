@@ -125,7 +125,7 @@ export function AskRecent({
         tabIndex={-1}
         data-ask-recent-all
         onClick={() => onSelect(null)}
-        className="inline-flex min-h-11 cursor-pointer items-center gap-2 self-center rounded-full border border-solid border-[color:var(--sky-glass-border)] bg-[color:var(--sky-glass)] px-4 text-[14px] text-[color:var(--on-sky-text)] shadow-[var(--shadow-glass)] backdrop-blur-[var(--sky-glass-blur)] hover:bg-[color:var(--on-sky-selected)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex min-h-11 cursor-pointer items-center gap-2 self-center rounded-full border border-solid border-[color:var(--accent-on-sky)] bg-[color:var(--sky-2)] px-4 text-[14px] text-[color:var(--on-sky-text)] hover:bg-[color:var(--node-fill)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <History size={ICON.button} strokeWidth={ICON.stroke} aria-hidden="true" />
         {t('ask.back')}

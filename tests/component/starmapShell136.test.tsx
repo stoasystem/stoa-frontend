@@ -1,0 +1,277 @@
+/**
+ * Card 136, the star map's shell: the trail back to the galaxy, the subjects
+ * as planets, one status strip, and a star card with one gold button.
+ */
+import { act, render, screen, within } from '@testing-library/react'
+import { I18nextProvider } from 'react-i18next'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { StarMapView, type StarMapViewProps } from '@/features/starmap/components/StarMapView'
+import { subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
+import type { StarMap } from '@/features/starmap/model/starMap'
+import { ReviewReminderCorner } from '@/features/starmap/reviewReminder/ReviewReminderMurmi'
+import { STATE_GLYPH } from '@/features/starmap/render/glyph'
+import { StarGlyph } from '@/features/starmap/components/StarGlyph'
+import { ClusterHintBubble } from '@/features/starmap/onboarding/ClusterHint'
+import { onceKey, shownBefore } from '@/features/starmap/onboarding/shownOnce'
+import type { LayerTarget } from '@/features/starmap/view/layers'
+import i18n from '@/i18n'
+import en from '@/i18n/locales/en/starmap.json'
+import { fakeClock, recordingRenderer, skyMap } from './starmapHarness'
+
+function showAt(width: number, height: number, target: LayerTarget, map: StarMap = skyMap(10, 'math', { relations: true }), extra: Partial<StarMapViewProps> = {}) {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    x: 0, y: 0, left: 0, top: 0, width, height, right: width, bottom: height, toJSON: () => ({}),
+  } as DOMRect)
+  const clock = fakeClock()
+  const view = render(
+    <I18nextProvider i18n={i18n}>
+      <MemoryRouter>
+        <div data-surface="sky" className="flex">
+          <StarMapView map={map} target={target} onNavigate={vi.fn()} scheduler={clock} createRendererFor={() => recordingRenderer()} {...extra} />
+        </div>
+      </MemoryRouter>
+    </I18nextProvider>,
+  )
+  act(() => clock.advance(20))
+  return view
+}
+
+afterEach(async () => {
+  vi.restoreAllMocks()
+  await i18n.changeLanguage('en')
+})
+
+describe('the trail back (card 136)', () => {
+  it('starts at the galaxy home on every layer, then the subject, then the nebula', () => {
+    const map = skyMap(10, 'math', { relations: true })
+    const star = map.stars.find((s) => s.unitId === 'demo-sine-cosine')!
+    for (const target of [{ layer: 'map' }, { layer: 'nebula', nebulaId: star.nebulaId }, { layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId }] as LayerTarget[]) {
+      const view = showAt(1280, 800, target, map)
+      expect(screen.getByRole('link', { name: en.shell136.backToGalaxy }), target.layer).toHaveAttribute('href', '/')
+      const back = view.container.querySelector('[data-starmap-map-link]')
+      expect(Boolean(back), target.layer).toBe(target.layer !== 'map')
+      view.unmount()
+      vi.restoreAllMocks()
+    }
+  })
+})
+
+describe('the subjects as planets (card 136)', () => {
+  it('draws each subject as its planet, the current one marked', () => {
+    showAt(1280, 800, { layer: 'map' })
+    const switcher = screen.getByRole('navigation', { name: en.subjects.label })
+    const math = within(switcher).getByRole('link', { name: 'Mathematics' })
+    expect(math).toHaveAttribute('aria-current', 'page')
+    expect(math.querySelector('svg[data-planet]')).toHaveAttribute('data-planet', 'saturn')
+    expect(within(switcher).getByRole('link', { name: 'Physics' }).querySelector('svg[data-planet]')).toHaveAttribute('data-planet', 'jupiter')
+  })
+
+  it('maps the four subjects to their planets, by id or by name, and draws any other as the moon', () => {
+    expect(subjectPlanet('math', '')).toBe('saturn')
+    expect(subjectPlanet('subj-english', '')).toBe('earth')
+    expect(subjectPlanet('x1', 'Physik')).toBe('jupiter')
+    expect(subjectPlanet('deutsch', '')).toBe('mars')
+    expect(subjectPlanet('astronomy', 'Astronomy')).toBe('moon')
+  })
+
+  it('on a phone shows the planets alone, each named for a screen reader and 44 px wide', () => {
+    showAt(390, 844, { layer: 'map' })
+    const switcher = screen.getByRole('navigation', { name: en.subjects.label })
+    for (const name of ['Mathematics', 'Physics']) {
+      const link = within(switcher).getByRole('link', { name })
+      expect(link).toHaveAttribute('aria-label', name)
+      expect(link.textContent).toBe('')
+      expect(link.className).toContain('min-w-11')
+    }
+    expect(within(switcher).getByRole('link', { name: 'Mathematics' })).toHaveAttribute('aria-current', 'page')
+  })
+})
+
+describe('the planets on a phone, more than fit (card 136)', () => {
+  it('says with a chevron which way more planets lie, and takes it away at the end', () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.hasAttribute('data-planet-switcher') ? 400 : 0
+    })
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.hasAttribute('data-planet-switcher') ? 200 : 0
+    })
+    const view = showAt(390, 844, { layer: 'map' })
+    const frame = view.container.querySelector<HTMLElement>('[data-planet-switcher-frame]')!
+    const nav = frame.querySelector<HTMLElement>('[data-planet-switcher]')!
+    expect(frame.querySelector('[data-planet-more="end"]'), 'more to the right').not.toBeNull()
+    expect(frame.querySelector('[data-planet-more="start"]')).toBeNull()
+    act(() => {
+      nav.scrollLeft = 200
+      nav.dispatchEvent(new Event('scroll'))
+    })
+    expect(frame.querySelector('[data-planet-more="end"]'), 'the last planet in view').toBeNull()
+    expect(frame.querySelector('[data-planet-more="start"]'), 'more back to the left').not.toBeNull()
+  })
+
+  it('has no chevron where every planet fits, nor on a wide stage', () => {
+    for (const [width, height] of [[390, 844], [1280, 800]] as const) {
+      const view = showAt(width, height, { layer: 'map' })
+      expect(view.container.querySelector('[data-planet-more]'), `${width}`).toBeNull()
+      view.unmount()
+      vi.restoreAllMocks()
+    }
+  })
+})
+
+describe('the key to the stars (card 136)', () => {
+  it('stands bottom left on a wide stage: lit, in progress, ready, not yet, recommended, each in the map\'s own glyph', () => {
+    const view = showAt(1280, 800, { layer: 'map' })
+    const key = view.container.querySelector<HTMLElement>('[data-starmap-key]')!
+    expect(key).not.toBeNull()
+    expect(key.parentElement!.className).toMatch(/(^|\s)left-6(\s|$)/)
+    expect(key.parentElement!.className).toMatch(/(^|\s)bottom-\[/)
+    expect(key.parentElement!.className).toContain('pointer-events-none')
+    const rows = [...key.querySelectorAll('li')]
+    expect(rows.map((row) => row.querySelector('svg')!.getAttribute('data-glyph-state'))).toEqual(['lit', 'in_progress', 'ready', 'waiting', 'ready', 'lit'])
+    expect(rows.map((row) => row.textContent)).toEqual([
+      en.state.lit,
+      en.state.in_progress,
+      en.shell136.keyReady,
+      en.shell136.keyWaiting,
+      en.shell136.keyRecommended,
+      en.legend.reviewDue,
+    ])
+    // 卡 137：「未解锁」与画布同画法：不描边的灰点，颜色走 token，没有虚线。
+    const waiting = rows[3].querySelector('circle')!
+    expect(waiting.getAttribute('stroke-dasharray')).toBeNull()
+    expect(waiting.getAttribute('stroke')).toBeNull()
+    expect(waiting.getAttribute('fill')).toBe('var(--starmap-star-locked)')
+    // 推荐星：画布上那圈虚线环。
+    expect(rows[4].querySelector('circle[stroke-dasharray]')).not.toBeNull()
+    // Not the full key #643 took off the map: that stays behind the help star.
+    expect(view.container.querySelector('[data-legend-pointer]')).toBeNull()
+  })
+
+  it('is not on a phone (the help has it)', () => {
+    const view = showAt(390, 844, { layer: 'map' })
+    expect(view.container.querySelector('[data-starmap-key]')).toBeNull()
+  })
+})
+
+describe('one status strip (card 136)', () => {
+  const reminder = (wide: boolean) => (
+    <ReviewReminderCorner mood="calling" summary={{ dueCount: 7, nextDueAt: new Date().toISOString() }} ownerId="shell136" onOpen={() => {}} compact={!wide} />
+  )
+
+  it('holds the streak, what is due, the help and the zoom on a wide stage', () => {
+    const view = showAt(1280, 800, { layer: 'map' }, undefined, { status: reminder })
+    const strip = view.container.querySelector<HTMLElement>('[data-starmap-status]')!
+    expect(strip.querySelector('[data-starmap-tally]')).not.toBeNull()
+    const due = within(strip).getByRole('button', { name: i18n.t('starmap:marker.reviewDue', { count: 7 }) })
+    expect(due).toHaveAttribute('data-review-reminder-open')
+    expect(within(strip).getByRole('button', { name: en.help.open })).toBeTruthy()
+    expect(within(strip).getByRole('button', { name: en.shell136.zoomMenu })).toBeTruthy()
+  })
+
+  it('on a phone shows Murmi and the count, the words for a screen reader', () => {
+    const view = showAt(390, 844, { layer: 'map' }, undefined, { status: reminder })
+    const strip = view.container.querySelector<HTMLElement>('[data-starmap-status]')!
+    const words = i18n.t('starmap:marker.reviewDue', { count: 7 })
+    const due = within(strip).getByRole('button', { name: words })
+    expect(due.querySelector('.sr-only')).toHaveTextContent(words)
+    expect(due.querySelector('[aria-hidden="true"]:not(svg)')).toHaveTextContent('7')
+  })
+})
+
+describe('the star card: one gold button (card 136)', () => {
+  function cardFor(width: number, height: number) {
+    const base = skyMap(10, 'math', { relations: true })
+    // A star being learned, with cards due: the gold button, the review row and the quiz row all show.
+    const map: StarMap = { ...base, stars: base.stars.map((s) => (s.unitId === 'demo-sine-cosine' ? { ...s, reviewDue: 3 } : s)) }
+    const star = map.stars.find((s) => s.unitId === 'demo-sine-cosine')!
+    const view = showAt(width, height, { layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId }, map)
+    return view.container.querySelector<HTMLElement>('article[aria-labelledby="starmap-star-title"]')!
+  }
+
+  it('on a wide card: gold only on the way into the chapter; the review and the quiz are quieter rows', () => {
+    const card = cardFor(1280, 800)
+    const gold = card.querySelectorAll<HTMLElement>('.starmap-gold')
+    expect(gold).toHaveLength(1)
+    expect(gold[0]).toHaveAttribute('href', '/chapter/demo-sine-cosine')
+    expect(gold[0]).toHaveAccessibleName(en.star.continue)
+    const review = within(card).getByRole('link', { name: i18n.t('starmap:star.review', { count: 3 }) })
+    const quiz = within(card).getByRole('link', { name: en.star.quiz.take })
+    for (const row of [review, quiz]) {
+      expect(row.hasAttribute('data-variant'), 'not a Button').toBe(false)
+      expect(row.closest('[data-star-moves]')).not.toBeNull()
+    }
+    expect(review).toHaveAccessibleDescription(en.shell136.reviewNote)
+    expect(quiz).toHaveAccessibleDescription(en.shell136.quizNote)
+    // Every solid in the card is the gold one: nothing else sits on the white edge.
+    expect([...card.querySelectorAll('[data-variant="onSky"]')]).toEqual([...gold])
+  })
+
+  it('on a phone’s sheet: the same one gold button', () => {
+    const card = cardFor(390, 844)
+    expect(card.hasAttribute('data-star-sheet')).toBe(true)
+    const gold = card.querySelectorAll<HTMLElement>('.starmap-gold')
+    expect(gold).toHaveLength(1)
+    expect([...card.querySelectorAll('[data-variant="onSky"]')]).toEqual([...gold])
+  })
+
+  it('draws the skills as small dotted tags and the lessons as segments', () => {
+    const card = cardFor(1280, 800)
+    const skills = [...card.querySelectorAll<HTMLElement>('li[data-skill]')]
+    expect(skills.length).toBeGreaterThan(0)
+    for (const skill of skills) expect(skill.querySelector('[data-skill-dot]')).not.toBeNull()
+    expect(card.querySelector('[role="progressbar"]')).toHaveAttribute('data-star-progress', 'segments')
+  })
+})
+
+describe('card 136, third round', () => {
+  it('draws a star in progress as a gold ring round a gold core, not as a lit star (card 137 shapes)', () => {
+    const started = render(<StarGlyph state="in_progress" size={28} progress={0} />).container
+    const ring = started.querySelector('[data-glyph-part="ring"]')!
+    expect(ring.getAttribute('stroke')).toBe('var(--lit)')
+    expect(started.querySelector('[data-glyph-part="core"]')!.getAttribute('fill')).toBe('var(--lit)')
+    expect(started.querySelector('[data-glyph-part="sparkle"]')).toBeNull()
+    const lit = render(<StarGlyph state="lit" size={28} />).container
+    expect(lit.querySelector('[data-glyph-part="sparkle"]')!.getAttribute('fill')).toBe('var(--lit)')
+    expect(lit.querySelector('[stroke="var(--lit)"]')).toBeNull()
+  })
+
+  it("draws each look at the canvas's sizes", () => {
+    const ready = render(<StarGlyph state="ready" size={40} />).container
+    const box = Number(ready.querySelector('svg')!.getAttribute('viewBox')!.split(' ')[2])
+    expect(Number(ready.querySelector('circle')!.getAttribute('r')) / box).toBeCloseTo(STATE_GLYPH.ready.ring, 5)
+  })
+
+  it('remembers the new hint under a new key, so a student who waved the old one away sees it once', () => {
+    expect(onceKey('clusterHint', 'u-9')).toBe('stoa.starmap.constellationHint.u-9')
+    localStorage.setItem('stoa.starmap.clusterHint.u-9', '1')
+    expect(shownBefore('clusterHint', 'u-9')).toBe(false)
+    localStorage.clear()
+  })
+
+  it('stands the hint in one place, bottom right on a wide stage and over the composer on a phone, folded to a line there', () => {
+    const view = render(
+      <I18nextProvider i18n={i18n}>
+        <ClusterHintBubble clusterId="algebra" changed onDismiss={vi.fn()} />
+      </I18nextProvider>,
+    )
+    const aside = view.container.querySelector<HTMLElement>('[data-cluster-hint] aside')!
+    expect(aside.className).toMatch(/(^|\s)md:right-6(\s|$)/)
+    expect(aside.className).toContain('md:bottom-[calc(1.5rem+var(--page-bottom-inset,0px))]')
+    expect(aside.className).toContain('bottom-[calc(0.75rem+var(--page-bottom-inset,0px))]')
+    expect(aside.textContent).toContain(en.clusterGuide.hintTitleChanged)
+    const body = aside.querySelector<HTMLElement>('[data-hint-body]')!
+    expect(body.className).toMatch(/(^|\s)hidden(\s|$)/)
+    expect(body.className).toContain('md:block')
+    act(() => screen.getByRole('button', { name: en.clusterGuide.more }).click())
+    expect(body.className).not.toMatch(/(^|\s)hidden(\s|$)/)
+    expect(aside.hasAttribute('data-hint-open')).toBe(true)
+  })
+
+  it('shows no streak at 0 days, as the home page does', () => {
+    const map = skyMap(10, 'math', { relations: true })
+    const view = showAt(1280, 800, { layer: 'map' }, { ...map, summary: { ...map.summary, streakDays: 0, score: 0 } })
+    expect(view.container.querySelector('[data-starmap-tally]')).toBeNull()
+    expect(view.container.textContent).not.toContain(i18n.t('starmap:summary.streak', { count: 0 }))
+  })
+})

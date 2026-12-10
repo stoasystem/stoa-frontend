@@ -380,5 +380,11 @@
       "readOnly": "La conversation de l’élève avec l’assistant, en lecture seule.",
       "empty": "Pas encore de messages."
     }
+  },
+  "ask136": {
+    "handle": "Questions",
+    "history": "Conversations précédentes",
+    "newConversation": "Nouvelle conversation",
+    "today": "Aujourd'hui"
   }
 }

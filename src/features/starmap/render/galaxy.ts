@@ -22,7 +22,7 @@ import { seededRandom } from '@/features/starmap/layout/layout'
 import type { SceneData, StarMapTheme } from '@/features/starmap/render/types'
 import { NEBULA_SHADE, PANORAMA, type Rgb } from '@/features/starmap/view/semanticZoom'
 
-export const SKY_MIST_ALPHA = 0.04
+export const SKY_MIST_ALPHA = 0
 
 /**
  * A nebula's cloud, zoomed in, is drawn at `base`, plus `lit` times its lit
@@ -124,23 +124,20 @@ function rgba(colour: string, alpha: number): string {
   return `rgba(${parts[0]}, ${parts[1]}, ${parts[2]}, ${alpha})`
 }
 
-/** The sky: flat, a faint mist, and star dust (sparse in one sky, so the gaps between nebulae stay dark). */
+/**
+ * The sky (卡 136): flat --sky and sparse small star dust in the theme's dust ink, no mist.
+ * `SKY_MIST_ALPHA` stays the seamless bar's reference and is 0 now (#649: --sky-mist follows it).
+ */
 export function paintGalaxy(ctx: CanvasRenderingContext2D, width: number, height: number, theme: StarMapTheme, sparse = false) {
   ctx.fillStyle = theme.sky
   ctx.fillRect(0, 0, width, height)
-  const mist = ctx.createRadialGradient(width * 0.6, height * 0.4, 0, width * 0.6, height * 0.4, Math.max(width, height))
-  mist.addColorStop(0, GALAXY.mist)
-  mist.addColorStop(1, GALAXY.violet)
-  ctx.globalAlpha = SKY_MIST_ALPHA
-  ctx.fillStyle = mist
-  ctx.fillRect(0, 0, width, height)
   const random = seededRandom(10976)
-  const stars = Math.min(9000, Math.round((width * height) / (sparse ? 300 : 110)))
+  const stars = Math.min(1200, Math.round((width * height) / (sparse ? 2600 : 1800)))
+  ctx.fillStyle = theme.flat?.dust ?? theme.text
   for (let i = 0; i < stars; i += 1) {
-    ctx.globalAlpha = (sparse ? 0.08 : 0.12) + random() ** 3 * (sparse ? 0.5 : 0.65)
-    ctx.fillStyle = theme.text
+    ctx.globalAlpha = 0.35 + random() ** 2 * 0.65
     ctx.beginPath()
-    ctx.arc(random() * width, random() * height, 0.2 + random() ** 5 * 1.1, 0, Math.PI * 2)
+    ctx.arc(random() * width, random() * height, 0.5 + random() ** 4 * 0.8, 0, Math.PI * 2)
     ctx.fill()
   }
   ctx.globalAlpha = 1

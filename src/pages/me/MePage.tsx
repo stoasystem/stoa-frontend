@@ -23,10 +23,13 @@ import { NotificationPreferencesGroup } from '@/features/account/NotificationPre
 import { VoiceQuestionsGroup } from '@/features/account/VoiceQuestionsGroup'
 import { PasswordChangeFields, passwordChangeStatusKey } from '@/features/account/PasswordChangeFields'
 import { usePasswordChange } from '@/features/account/usePasswordChange'
+import { CollectionAlbum } from '@/features/collection/CollectionAlbum'
 import { languageNameKeys, useChangeLanguage } from '@/hooks/i18n/useChangeLanguage'
 import { supportedLanguages } from '@/i18n/languages'
+import { SkyBackLink } from '@/components/shell/TopBar'
 import { AppLayout } from '@/layouts/AppLayout'
 import { useAddressContext } from '@/lib/addressForm'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 
 function LanguageGroup() {
@@ -113,27 +116,43 @@ function PasswordGroup() {
 
 /** `/me`. */
 export function MePage({ titleKey = 'studentRoutes.me.title' }: { titleKey?: string }) {
-  const { t } = useTranslation('common')
+  const { t } = useTranslation(['common', 'starmap'])
   const user = useAuthStore((state) => state.user)
   // /me is open to students, administrators and the organisation roles (#277).
   const context = useAddressContext()
 
   if (!user) return null
+  const student = user.role === 'student'
 
+  // A student's /me is on the sky with the rest of their side (card 136); the
+  // review's remap points the settings' light names at their sky values.
+  // Every other role keeps the light page.
   return (
-    <AppLayout>
-      <div className="mx-auto flex w-full max-w-[640px] flex-col gap-[18px]">
-        <h1 className="m-0 text-ink" style={{ font: 'var(--t-large)', letterSpacing: 'var(--t-large-tracking)' }}>
-          {t(titleKey, { context })}
-        </h1>
+    <AppLayout surface={student ? 'sky' : 'light'}>
+      <div
+        data-surface={student ? 'sky' : undefined}
+        data-review-surface={student || undefined}
+        className={cn('mx-auto flex w-full flex-col gap-[18px]', student ? 'max-w-3xl' : 'max-w-[640px]')}
+      >
+        {student && <SkyBackLink to="/" label={t('starmap:shell136.galaxy')} />}
+        {/* 卡 137：学生的标题层级走天空的 t-* 类，其他角色保持原样 */}
+        {student ? (
+          <h1 className="t-display m-0">{t(titleKey, { context })}</h1>
+        ) : (
+          <h1 className="m-0 text-ink" style={{ font: 'var(--t-large)', letterSpacing: 'var(--t-large-tracking)' }}>
+            {t(titleKey, { context })}
+          </h1>
+        )}
 
         <div className="flex items-center gap-3.5 px-5 pb-1">
           <Avatar name={user.name} size={60} />
           <div className="flex min-w-0 flex-col gap-0.5">
-            <p className="m-0 truncate text-[20px] leading-[1.3] font-semibold text-ink">{user.name}</p>
-            <p className="m-0 truncate text-[14px] leading-[1.3] text-caption">{t(`roles.${user.role}`)}</p>
+            <p className={cn('m-0 truncate', student ? 't-title-2' : 'text-[20px] leading-[1.3] font-semibold text-ink')}>{user.name}</p>
+            <p className={cn('m-0 truncate', student ? 't-meta' : 'text-[14px] leading-[1.3] text-caption')}>{t(`roles.${user.role}`)}</p>
           </div>
         </div>
+
+        {student && <CollectionAlbum />}
 
         {/* Read-only: no endpoint edits a name or an address; an administrator issues the account. */}
         <div className="flex flex-col gap-2">

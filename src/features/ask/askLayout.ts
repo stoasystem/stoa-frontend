@@ -119,10 +119,16 @@ export function sheetHeightFor(entry: AskEntry, fullScreen = false): string {
  * in `src/styles/brand-tokens.css` points the light names the panel's contents
  * use at their sky counterparts, where the contrast gate rates them.
  *
- * What stays here is the panel's own ground: the sky, left slightly open so
- * the blur has work.
+ * What stays here is the panel's own ground. Since card 136 it is flat: the
+ * sky itself, opaque, with nothing to blur.
  */
 export const ASK_SURFACE_BACKGROUND = {
-  panel: 'color-mix(in srgb, var(--sky) 94%, transparent)',
-  sheet: 'color-mix(in srgb, var(--sky) 96%, transparent)',
+  panel: 'var(--sky)',
+  sheet: 'var(--sky)',
 } as const
+
+/** The hard offset cast under Ask's floating pieces (card 136): no blur, the press depth both ways. */
+export const ASK_CAST = 'var(--press-depth) var(--press-depth) 0 color-mix(in srgb, var(--planet-cast) 35%, transparent)'
+
+/** The dim behind a modal Ask, at a given share: the planet's own cast colour, not a black written out. */
+export const askDim = (share: number) => `color-mix(in srgb, var(--planet-cast) ${Math.round(share * 100)}%, transparent)`

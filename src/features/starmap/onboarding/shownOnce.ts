@@ -15,8 +15,11 @@
  */
 export type OnceHint = 'clusterHint' | 'routeTour' | 'zoomHintFar' | 'zoomHintNear'
 
+/** 卡 136 三轮：天区改画真实星座后公告换了文案，换键让每个人再看一次。 */
+const KEY_NAME: Record<OnceHint, string> = { clusterHint: 'constellationHint', routeTour: 'routeTour', zoomHintFar: 'zoomHintFar', zoomHintNear: 'zoomHintNear' }
+
 export function onceKey(hint: OnceHint, ownerId: string): string {
-  return `stoa.starmap.${hint}.${ownerId}`
+  return `stoa.starmap.${KEY_NAME[hint]}.${ownerId}`
 }
 
 export function shownBefore(hint: OnceHint, ownerId: string): boolean {

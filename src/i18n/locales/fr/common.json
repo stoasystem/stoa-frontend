@@ -611,5 +611,9 @@
     "grade_secondary_i": "Secondaire I (année non précisée)",
     "grade_secondary_ii": "Secondaire II (gymnase, collège, lycée)",
     "notSet": "Année non précisée"
+  },
+  "me136": {
+    "loading": "Chargement de ton ciel ...",
+    "failed": "Ta carte du ciel n’a pas pu être chargée, ta collection n’est donc pas affichée."
   }
 }

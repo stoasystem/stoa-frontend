@@ -58,12 +58,11 @@ export function FirstSubjectQuestion({ subjects, onChoose }: FirstSubjectQuestio
           data-starmap-overlay
           aria-labelledby={titleId}
           className={cn(
-            'starmap-first-landing flex max-h-full w-[min(380px,100%)] overflow-y-auto overscroll-contain flex-col gap-3 rounded-[var(--corner-card)] border border-solid border-[color:var(--sky-glass-border)] px-5 py-4 text-on-sky',
+            'starmap-first-landing flex max-h-full w-[min(380px,100%)] overflow-y-auto overscroll-contain flex-col gap-3 starmap-flat-bubble px-5 py-4 text-on-sky',
             answer ? 'pointer-events-none' : 'pointer-events-auto',
           )}
           data-shown
           data-leaving={answer ? true : undefined}
-          style={{ background: 'var(--sky-glass)', backdropFilter: 'blur(var(--sky-glass-blur))', WebkitBackdropFilter: 'blur(var(--sky-glass-blur))' }}
         >
           <div className="flex items-center gap-3">
             <Murmi mood="waving" size={40} animated />

@@ -1,7 +1,7 @@
 import { MessageCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ICON } from '@/components/base/sizes'
-import { ASK_REOPEN } from '@/features/ask/askLayout'
+import { ASK_CAST, ASK_REOPEN } from '@/features/ask/askLayout'
 
 /**
  * Ask, called back after it was closed (#125).
@@ -34,12 +34,40 @@ export function AskReopen({
   onOpen,
   /** A conversation is waiting; without one this opens the list. */
   resuming,
+  edge = false,
 }: {
   onOpen: () => void
   resuming: boolean
+  /**
+   * The practice stage on a wide screen (card 136): Ask starts closed there,
+   * and this is a tab on the stage's right edge, its name written down it.
+   */
+  edge?: boolean
 }) {
   const { t } = useTranslation('chat')
   const label = resuming ? t('ask.reopen.resume') : t('ask.reopen.open')
+
+  if (edge) {
+    const handle = t('ask136.handle')
+    return (
+      <button
+        type="button"
+        data-ask-reopen={resuming ? 'conversation' : 'list'}
+        data-ask-handle
+        // The words on the tab first, so what is read out starts with what is seen.
+        aria-label={`${handle}: ${label}`}
+        title={label}
+        onClick={onOpen}
+        className="inline-flex shrink-0 cursor-pointer flex-col items-center gap-2 rounded-l-[var(--corner-list)] border border-r-0 border-solid border-[color:var(--accent-on-sky)] bg-[color:var(--sky-2)] px-0 py-4 text-[15px] font-bold text-[color:var(--on-sky-text)] hover:bg-[color:var(--node-fill)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        style={{ width: ASK_REOPEN.size, boxShadow: ASK_CAST }}
+      >
+        <MessageCircle size={ICON.button} strokeWidth={ICON.stroke} aria-hidden="true" className="text-[color:var(--accent-on-sky)]" />
+        <span aria-hidden="true" style={{ writingMode: 'vertical-rl' }}>
+          {handle}
+        </span>
+      </button>
+    )
+  }
 
   return (
     <button
@@ -48,11 +76,11 @@ export function AskReopen({
       aria-label={label}
       title={label}
       onClick={onOpen}
-      className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid border-[color:var(--sky-glass-border)] bg-[color:var(--sky-glass)] p-0 text-[color:var(--on-sky-text)] backdrop-blur-[var(--sky-glass-blur)] hover:bg-[color:var(--on-sky-selected)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid border-[color:var(--accent-on-sky)] bg-[color:var(--sky-2)] p-0 text-[color:var(--on-sky-text)] hover:bg-[color:var(--node-fill)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       style={{
         width: ASK_REOPEN.size,
         height: ASK_REOPEN.size,
-        boxShadow: 'var(--shadow-glass)',
+        boxShadow: ASK_CAST,
       }}
     >
       <MessageCircle size={ICON.button} strokeWidth={ICON.stroke} aria-hidden="true" />

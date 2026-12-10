@@ -106,7 +106,13 @@ export function recordingRenderer(): RecordingRenderer {
   return renderer
 }
 
-export type CanvasCounter = { drawImage: number; filterSets: number; texts?: { text: string; x: number; y: number }[] }
+export type CanvasCounter = {
+  drawImage: number
+  filterSets: number
+  texts?: { text: string; x: number; y: number }[]
+  /** 卡 137：画的次序：'fill' 与 'text:<字>'。 */
+  ops?: string[]
+}
 
 /** A 2D context that accepts every call, counts `drawImage`, and counts any `filter` set. */
 export function fakeContext(counter: CanvasCounter) {
@@ -118,7 +124,12 @@ export function fakeContext(counter: CanvasCounter) {
       if (prop === 'createRadialGradient' || prop === 'createLinearGradient') return () => gradient
       if (prop === 'measureText') return (text: string) => ({ width: 7 * String(text).length })
       if (prop === 'drawImage') return () => (counter.drawImage += 1)
-      if (prop === 'fillText') return (text: string, x: number, y: number) => counter.texts?.push({ text, x, y })
+      if (prop === 'fillText')
+        return (text: string, x: number, y: number) => {
+          counter.texts?.push({ text, x, y })
+          counter.ops?.push(`text:${text}`)
+        }
+      if (prop === 'fill') return () => counter.ops?.push('fill')
       return () => undefined
     },
     set(target, prop, value) {

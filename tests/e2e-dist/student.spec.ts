@@ -14,6 +14,8 @@ test('a student signs in, lands on the star map, and stays signed in across a re
 
   await expect(page.getByRole('heading', { name: STAR_MAP_HEADING })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Your question' })).toBeVisible()
+  // A student who has started lands on the solar system (card 136): one planet, and it opens its sky.
+  await expect(page.getByRole('link', { name: 'Mathematics, 0 of 1 lit' })).toHaveAttribute('href', '/map/math')
   expect(await page.evaluate(() => sessionStorage.getItem('stoa_tab_access_token'))).toBe(ACCESS_TOKEN)
 
   const sessionReads = backend.callsTo('GET', '/auth/me').length

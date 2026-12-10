@@ -16,7 +16,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -158,6 +158,17 @@ describe('Ask from the planet', () => {
 
     expect(surface()).toBeNull()
     expect(dockedField()).toHaveAccessibleName('Your question')
+  })
+
+  it('docks on Ask’s own dark surface, not as a white field on the sky (card 136)', () => {
+    for (const width of [1280, 390]) {
+      show({ width })
+      const docked = document.querySelector<HTMLElement>('[data-ask-docked]')!
+      // brand-tokens.css remaps the light names for this pair, as it does for the panel.
+      expect(docked).toHaveAttribute('data-surface', 'sky')
+      expect(docked).not.toHaveAttribute('data-ask-surface')
+      cleanup()
+    }
   })
 
   it('rises from the docked composer on a desktop, centred and as wide as it, over a dimmed planet (#660)', async () => {
@@ -770,6 +781,31 @@ describe('full screen (#676)', () => {
     expect(sides(thread)).toEqual(['18px', '18px'])
     expect(sides(composer)).toEqual(['14px', '14px'])
     expect(sides(header)).toEqual(['18px', '12px'])
+  })
+
+  it('puts the conversations in a column of their own beside the open one, grouped by when (card 136)', async () => {
+    show({ width: 1280 })
+    await userEvent.type(dockedField(), 'W')
+    const risen = screen.getByRole('dialog', { name: 'Ask' })
+    await userEvent.click(await within(risen).findByRole('button', { name: /Linear equations/ }))
+    // Risen, the thread alone.
+    expect(risen.querySelector('[data-ask-sidebar]')).toBeNull()
+
+    await userEvent.click(toggle(risen, 'Full screen'))
+    const sidebar = risen.querySelector<HTMLElement>('[data-ask-sidebar]')!
+    expect(sidebar).not.toBeNull()
+    const open = within(sidebar).getByRole('button', { name: /Linear equations/ })
+    expect(open).toHaveAttribute('aria-current', 'true')
+    expect(within(sidebar).getByRole('heading', { level: 3 }).textContent).toBe(
+      new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(new Date('2026-09-20T10:00:00.000Z')),
+    )
+    // The thread is still there beside it, and the way back to the list is the column itself.
+    expect(within(risen).getByRole('log')).toBeInTheDocument()
+    expect(within(risen).queryByRole('button', { name: 'All conversations' })).toBeNull()
+
+    await userEvent.click(within(sidebar).getByRole('button', { name: 'New conversation' }))
+    expect(risen.querySelector('[data-ask-sidebar]')).toBeNull()
+    expect(useAskStore.getState().conversationId).toBeNull()
   })
 
   it('keeps the list to the column too, and the panel beside the map to its gutters', async () => {

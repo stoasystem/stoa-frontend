@@ -607,5 +607,9 @@
     "grade_secondary_i": "Lower secondary (year not given)",
     "grade_secondary_ii": "Upper secondary (Gymnasium)",
     "notSet": "Year not given"
+  },
+  "me136": {
+    "loading": "Reading your sky ...",
+    "failed": "Your star map could not be loaded, so your collection is not shown."
   }
 }

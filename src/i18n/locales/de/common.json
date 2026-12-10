@@ -607,5 +607,9 @@
     "grade_secondary_i": "Sekundarstufe I (Schuljahr nicht angegeben)",
     "grade_secondary_ii": "Sekundarstufe II (Gymnasium, Mittelschule)",
     "notSet": "Klasse nicht angegeben"
+  },
+  "me136": {
+    "loading": "Dein Himmel wird geladen ...",
+    "failed": "Deine Sternkarte konnte nicht geladen werden, darum fehlt deine Sammlung."
   }
 }

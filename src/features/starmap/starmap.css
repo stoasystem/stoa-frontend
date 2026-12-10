@@ -16,29 +16,14 @@
   }
 }
 
-@keyframes starmap-halo {
-  0%,
-  100% {
-    opacity: 0.6;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
 [data-starmap-breathe] .starmap-star {
   transform-box: fill-box;
   transform-origin: center;
   animation: starmap-breathe 3.4s ease-in-out infinite;
 }
 
-[data-starmap-breathe] .starmap-halo {
-  animation: starmap-halo 3.4s ease-in-out infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  [data-starmap-breathe] .starmap-star,
-  [data-starmap-breathe] .starmap-halo {
+  [data-starmap-breathe] .starmap-star {
     animation: none;
   }
 }
@@ -86,7 +71,8 @@
   overflow-wrap: anywhere;
   line-height: 20px;
   border-radius: 10px;
-  background: var(--sky-glass);
+  background: var(--shell136-panel);
+  box-shadow: var(--shell136-cast);
   color: var(--on-sky-text);
   font-size: 15px;
   font-weight: 600;
@@ -152,4 +138,59 @@
   .starmap-first-landing[data-leaving] {
     animation: starmap-first-landing-fade-out var(--motion-reduced) linear both;
   }
+}
+
+/*
+ * Card 136: the flat look of everything laid over the sky -- a solid panel,
+ * a thin rule and a hard offset cast; no glass, no blur, no glow. Derived
+ * from the sky's tokens so the map and its controls stay one palette.
+ */
+[data-surface="sky"] {
+  --shell136-panel: var(--sky-2);
+  --shell136-panel-raised: color-mix(in oklab, var(--sky-2) 88%, var(--planet-glint));
+  --shell136-line: var(--sky-glass-border);
+  --shell136-line-strong: color-mix(in srgb, var(--planet-glint) 24%, transparent);
+  --shell136-cast: var(--press-depth) var(--press-depth) 0 color-mix(in srgb, var(--planet-cast) 40%, transparent);
+  --shell136-gold: var(--lit);
+  --shell136-gold-deep: color-mix(in oklab, var(--lit) 68%, var(--planet-cast));
+  --shell136-gold-ink: var(--on-sky-button-text);
+  --shell136-gold-tint: color-mix(in srgb, var(--lit) 12%, transparent);
+  --shell136-ask: var(--accent-on-sky);
+  --shell136-ask-tint: color-mix(in srgb, var(--accent-on-sky) 16%, transparent);
+  --shell136-chip: var(--on-sky-selected);
+}
+
+.starmap-flat {
+  background: var(--shell136-panel);
+  border: 1px solid var(--shell136-line);
+  box-shadow: var(--shell136-cast);
+}
+
+/* Murmi's one line: a flat bubble whose corner nearest Murmi is the tail. */
+.starmap-flat-bubble {
+  background: var(--shell136-panel);
+  border: 1px solid var(--shell136-line);
+  box-shadow: var(--shell136-cast);
+  border-radius: var(--corner-card) var(--corner-card) var(--corner-card) var(--space-4);
+}
+
+/* The single gold "next step" on a card: a gold block on its deep-gold edge, sinking onto it when pressed. */
+.starmap-gold {
+  background: var(--shell136-gold);
+  color: var(--shell136-gold-ink);
+  box-shadow: 0 var(--press-depth) 0 var(--shell136-gold-deep);
+}
+
+.starmap-gold:hover {
+  background: color-mix(in oklab, var(--shell136-gold) 92%, var(--planet-cast));
+}
+
+/* The Button's own sink moves it; the edge goes with the press. */
+.starmap-gold:active {
+  box-shadow: none;
+}
+
+/* 卡 137：公告卡在时，怎么换学科写在卡里，卡外那一行不再压着卡。 */
+[data-starmap-stage]:has([data-cluster-hint]) [data-subject-step-hint] {
+  display: none;
 }

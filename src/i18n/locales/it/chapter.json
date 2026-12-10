@@ -207,5 +207,14 @@
       "outOfOrder": "Quella risposta era per un’altra domanda.",
       "notStarted": "Non è stato possibile avviare il test della stella. Controlla la connessione e riprova."
     }
+  },
+  "route136": {
+    "eyebrow": "La tua rotta verso questa stella",
+    "destination": "Arrivo",
+    "continue": "Continua",
+    "start": "Inizia"
+  },
+  "stage136": {
+    "halo": "{{right}} domande giuste su {{count}}"
   }
 }

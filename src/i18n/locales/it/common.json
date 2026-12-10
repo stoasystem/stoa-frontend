@@ -611,5 +611,9 @@
     "grade_secondary_i": "Scuola media (anno non indicato)",
     "grade_secondary_ii": "Scuola media superiore (liceo)",
     "notSet": "Anno non indicato"
+  },
+  "me136": {
+    "loading": "Caricamento del tuo cielo ...",
+    "failed": "Non è stato possibile caricare la tua mappa stellare, quindi la collezione non è visibile."
   }
 }
