@@ -476,6 +476,12 @@ export class StarMapEngine {
   /** 卡 137：三级缩放的级别、对准的星座区、文字显出量。 */
   private level: ZoomLevel = 1
   private focusRegionIndex = -1
+  private keepOut: readonly { x0: number; y0: number; x1: number; y1: number }[] = []
+  /** 卡 137：这次滚轮放大是朝最近的星座去的：停下时再看一眼画面里有没有星。 */
+  private snapAfterGlide = false
+  private glideEnded = false
+  /** 卡 137：这次放大是朝最近的星座去的（光标下没有星座）。 */
+  private snappedWheel = false
   /** 卡 137：这一帧在动的常驻动效种类。 */
   private live: LiveKind[] | null = null
   /** 卡 137：等地图与画面到了再对准的星座区。 */
@@ -913,6 +919,17 @@ export class StarMapEngine {
     this.invalidate()
   }
 
+  /** 卡 137：页面盖在画布上的面板，舞台坐标 CSS px：画布上的名字避开它们。 */
+  setKeepOut(boxes: readonly { x0: number; y0: number; x1: number; y1: number }[]): void {
+    const same = boxes.length === this.keepOut.length && boxes.every((b, i) => {
+      const o = this.keepOut[i]
+      return Math.abs(b.x0 - o.x0) < 0.5 && Math.abs(b.y0 - o.y0) < 0.5 && Math.abs(b.x1 - o.x1) < 0.5 && Math.abs(b.y1 - o.y1) < 0.5
+    })
+    if (same) return
+    this.keepOut = boxes
+    this.invalidate()
+  }
+
   /** 卡 137：画布上的四语文字。 */
   setCanvasText(text: CanvasText | undefined): void {
     this.canvasText = text
@@ -1340,7 +1357,70 @@ export class StarMapEngine {
 
   /** A wheel or trackpad scroll of `deltaY` px (< 0 zooms in), around `(x, y)`: as far as it scrolled, at once. */
   wheelBy(deltaY: number, x: number, y: number): void {
-    this.zoomBy(-deltaY * ZOOM.wheelPerPx, x, y)
+    // 卡 137：星座天空上放大时，光标下没有星座就朝最近的星座放大，画面里不会只剩空天。
+    const [ax, ay] = deltaY < 0 && this.figured ? this.regionAnchor(x, y) : [x, y]
+    this.snapAfterGlide = deltaY < 0 && this.figured
+    if (ax !== x || ay !== y) this.snappedWheel = true
+    this.zoomBy(-deltaY * ZOOM.wheelPerPx, ax, ay)
+  }
+
+  /** 卡 137：星座区的星在屏幕上（上一帧画的位置）的外框；没有星为 null。 */
+  private regionOnScreen(n: number): { x0: number; y0: number; x1: number; y1: number } | null {
+    const scene = this.scene
+    if (!scene || !this.regionBoxes[n]) return null
+    let box: { x0: number; y0: number; x1: number; y1: number } | null = null
+    for (let i = 0; i < scene.count; i += 1) {
+      if (scene.nebula[i] !== n) continue
+      if (!box) box = { x0: this.x[i], y0: this.y[i], x1: this.x[i], y1: this.y[i] }
+      else box = { x0: Math.min(box.x0, this.x[i]), y0: Math.min(box.y0, this.y[i]), x1: Math.max(box.x1, this.x[i]), y1: Math.max(box.y1, this.y[i]) }
+    }
+    return box
+  }
+
+  /**
+   * 卡 137：滚轮放大的锚点：光标在某个星座上（或离它不到 LEVELS.wheelSnap.nearPx）就是光标；
+   * 否则是离光标最近的星座的中心（夹进可用区域）。
+   */
+  private regionAnchor(x: number, y: number): [number, number] {
+    if (!this.map || this.viewport.width === 0) return [x, y]
+    let best: { x0: number; y0: number; x1: number; y1: number } | null = null
+    let bestGap = Infinity
+    for (let n = 0; n < this.regionBoxes.length; n += 1) {
+      const box = this.regionOnScreen(n)
+      if (!box) continue
+      const gap = Math.hypot(Math.max(0, box.x0 - x, x - box.x1), Math.max(0, box.y0 - y, y - box.y1))
+      if (gap < bestGap) {
+        best = box
+        bestGap = gap
+      }
+    }
+    if (!best || bestGap <= LEVELS.wheelSnap.nearPx) return [x, y]
+    const top = this.viewport.top ?? 0
+    const bottom = top + usableHeight(this.viewport)
+    const cx = Math.max(0, Math.min(this.viewport.width, (best.x0 + best.x1) / 2))
+    const cy = Math.max(top, Math.min(bottom, (best.y0 + best.y1) / 2))
+    return [cx, cy]
+  }
+
+  /**
+   * 卡 137：滚轮放大停下时画面里一颗星都没有，或是朝最近的星座放大的（光标下原本没有星座）
+   * 而那座星座没整个在画面里：吸附到它，飞到它的第 2 级。
+   */
+  private keepRegionInView(): void {
+    const snapped = this.snappedWheel
+    this.snappedWheel = false
+    if (!this.figured || this.level < 2 || this.target.layer !== 'map') return
+    const { width } = this.viewport
+    const top = this.viewport.top ?? 0
+    const bottom = top + usableHeight(this.viewport)
+    const n = this.nearestRegion()
+    const box = n >= 0 ? this.regionOnScreen(n) : null
+    if (!box) return
+    const whole = box.x0 >= 0 && box.x1 <= width && box.y0 >= top && box.y1 <= bottom
+    let empty = true
+    for (let i = 0; i < this.stars.length && empty; i += 1) if (this.x[i] >= 0 && this.x[i] <= width && this.y[i] >= top && this.y[i] <= bottom) empty = false
+    if (!empty && !(snapped && !whole)) return
+    this.focusRegion(this.nebulaIds[n] ?? null)
   }
 
   /** The zoom buttons and keys: ×1.5 in or out around what is worth looking at. */
@@ -1400,6 +1480,7 @@ export class StarMapEngine {
     if (!this.policy.inertia) {
       this.zoomGlide = null
       this.applyZoom(log, x, y)
+      this.glideEnded = true
       this.invalidate()
       return
     }
@@ -1581,9 +1662,9 @@ export class StarMapEngine {
       if (fitted) return this.limit(this.onRing(fitted))
     }
     if (target.layer === 'star' && this.figured) {
-      // 卡 137：选中一颗星至少是第 2 级。
+      // 卡 137：选中一颗星就是第 3 级。
       const n = this.nebulaIndex.get(target.nebulaId)
-      if (n !== undefined && this.regionBoxes[n]) return this.limit(this.onRing({ ...view, k: this.fitK(n) }))
+      if (n !== undefined && this.regionBoxes[n]) return this.limit(this.onRing({ ...view, k: LEVELS.star * this.fitK(n) }))
     }
     return this.limit(this.onRing({ ...view, k }))
   }
@@ -1767,6 +1848,13 @@ export class StarMapEngine {
   private afterUserZoom(out: boolean) {
     if (!out || !this.map) return
     const target = this.target
+    if (this.figured) {
+      // 卡 137：星座天空按级别放手：选中的星退出第 3 级、对准的星座退回第 1 级。
+      const level = this.view.k <= this.zoomLimits().min * 1.001 ? 1 : zoomLevelFor(this.percentOf(), this.level)
+      if (target.layer === 'star' && level < 3) this.release({ layer: 'nebula', nebulaId: target.nebulaId })
+      else if (target.layer === 'nebula' && level < 2) this.release({ layer: 'map' })
+      return
+    }
     if (target.layer === 'star' && this.starPx() < REVEAL.cardClosesBelow) {
       this.release({ layer: 'nebula', nebulaId: target.nebulaId })
     } else if (target.layer === 'nebula' && this.view.k < this.zoomLimits().min * REVEAL.panoramaBand) {
@@ -2053,8 +2141,10 @@ export class StarMapEngine {
         glide.log -= step
         const changed = this.applyZoom(step, glide.x, glide.y)
         // The glide's last frame is a frame at rest, like a flight's.
-        if (!changed || Math.abs(glide.log) < 1e-6) this.zoomGlide = null
-        else {
+        if (!changed || Math.abs(glide.log) < 1e-6) {
+          this.zoomGlide = null
+          this.glideEnded = true
+        } else {
           keepGoing = true
           moving = true
         }
@@ -2106,6 +2196,15 @@ export class StarMapEngine {
       this.x[i] = t.ox + (scene.mapX[i] + shiftOf(scene.nebula[i])) * t.scale
       this.y[i] = t.oy + scene.mapY[i] * t.scale
       this.starAlpha[i] = this.sharpness[scene.nebula[i]]
+    }
+    // 卡 137：滚轮放大停下时，按这一帧的星位看画面里还有没有星。
+    if (this.glideEnded) {
+      this.glideEnded = false
+      if (this.snapAfterGlide) {
+        this.snapAfterGlide = false
+        this.keepRegionInView()
+        if (this.transition) keepGoing = true
+      }
     }
     // The one exception: the recommended star is the student's way in, so it
     // is drawn, and breathes, even inside a blurred nebula -- one sprite.
@@ -2411,6 +2510,7 @@ export class StarMapEngine {
               live: this.live ?? [],
             },
             text: this.canvasText,
+            keepOut: this.keepOut,
           }
         : {}),
     }

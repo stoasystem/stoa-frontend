@@ -275,13 +275,13 @@ describe('A. the panorama hint', () => {
 describe("B. a newcomer's first landing (#769)", () => {
   const landing = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-cluster-landing]')
 
-  it('lands on the whole view, Murmi beside the cluster of the recommended star, saying a tap opens its route; no clusters’ hint', async () => {
+  it('lands on the whole view, Murmi beside the cluster of the recommended star, saying a tap brings it close; no clusters’ hint', async () => {
     const { container } = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(container)).not.toBeNull())
     expect(where()).toBe('/map/math')
     expect(landing(container)!.getAttribute('data-cluster-landing')).toBe('math-shapes')
-    expect(landing(container)!.textContent).toContain('Start in this cluster')
-    expect(landing(container)!.textContent).toContain('Your first star, Plane shapes and polygons, is here. Tap the cluster to open its learning route.')
+    expect(landing(container)!.textContent).toContain('Start in this constellation')
+    expect(landing(container)!.textContent).toContain('Your first star, Plane shapes and polygons, is here. Tap the constellation to bring it close.')
     // One bubble: neither the clusters' hint nor a scene.
     expect(container.querySelector('[data-cluster-hint]')).toBeNull()
     expect(container.querySelector('[data-cluster-scene]')).toBeNull()

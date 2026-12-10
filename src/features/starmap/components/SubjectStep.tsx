@@ -97,6 +97,7 @@ function EdgeButton({ side, galaxy, onStep }: { side: 'prev' | 'next'; galaxy: G
       type="button"
       data-subject-step={side}
       data-subject-step-to={galaxy.subjectId}
+      data-canvas-keepout
       aria-label={t(side === 'prev' ? 'shell137.prevSubject' : 'shell137.nextSubject', { name: galaxy.name })}
       onClick={onStep}
       className={cn(
@@ -132,10 +133,14 @@ export function SubjectStepHint({ wide }: { wide: boolean }) {
   return (
     <p
       data-starmap-overlay
+      data-canvas-keepout
       data-subject-step-hint
       className={cn(
         'pointer-events-none absolute m-0 t-meta text-type-dim',
-        wide ? 'right-6 bottom-[calc(var(--space-24)+var(--page-bottom-inset,0px))]' : 'inset-x-4 bottom-[calc(var(--space-8)+var(--page-bottom-inset,0px))] text-center',
+        // 手机上全景竖着滚，星座从它下面经过：垫一块纯色底，画布上的名字也避开它。
+        wide
+          ? 'right-6 bottom-[calc(var(--space-24)+var(--page-bottom-inset,0px))]'
+          : 'starmap-flat inset-x-4 bottom-[calc(var(--space-8)+var(--page-bottom-inset,0px))] mx-auto w-fit rounded-[var(--corner-pill)] px-3 py-1 text-center',
       )}
     >
       {t(wide ? 'shell137.keysHint' : 'shell137.swipeHint')}

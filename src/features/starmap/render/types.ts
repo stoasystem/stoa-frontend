@@ -389,6 +389,8 @@ export type SceneFrame = {
     live?: readonly ('breathe' | 'guide' | 'mark')[]
   }
   text?: CanvasText
+  /** 卡 137：页面盖在画布上的面板（侧栏、学习顺序条、提示），CSS px；名字不进这些框。 */
+  keepOut?: readonly { x0: number; y0: number; x1: number; y1: number }[]
 }
 
 /** What a renderer did, for tests and the frame-rate readings. */
@@ -420,6 +422,8 @@ export type RenderStats = {
   figureNames?: number
   /** 卡 136：上一帧每个星座名的框与它所属星座的序号，CSS px。 */
   figureNameBoxes?: readonly { figure: number; x0: number; y0: number; x1: number; y1: number }[]
+  /** 卡 137：「从这里开始」排在哪：起点星下标与框。 */
+  startLabels?: readonly { star: number; x0: number; y0: number; x1: number; y1: number }[]
   horizon?: string | null
   /** Galaxy names drawn in the last frame (#137; one sky, far out). */
   galaxyNames?: number

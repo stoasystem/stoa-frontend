@@ -105,6 +105,10 @@ export const LEVELS = {
   swipe: { share: 0.18, minPx: 64, rubber: 0.35 },
   /** 触控板横滑：累计 deltaX 超过这么多 px 换学科，安静这么久算一次手势结束。 */
   wheelSwipe: { px: 120, quietMs: 260 },
+  /** 滚轮放大时光标离最近的星座超过这么多 px，就朝那个星座放大。 */
+  wheelSnap: { nearPx: 24 },
+  /** 选中一颗星飞到的倍率：第 3 级，比门槛多留一点回差。 */
+  star: 1.6,
 } as const
 
 export type ZoomLevel = 1 | 2 | 3

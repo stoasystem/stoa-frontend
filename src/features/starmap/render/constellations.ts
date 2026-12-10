@@ -56,6 +56,36 @@ export function figureBox(figure: SceneFigure, frame: Pick<SceneFrame, 'ox' | 'o
   }
 }
 
+/**
+ * 卡 137：星座按画出来的样子在屏幕上的外框：知识点星取它这一帧的实际位置（缩放、拖动后），
+ * 只取连线星与知识点星，不含散在框里的暗星。名字锚在这里，不锚布局外框。
+ * within 给出时只算落在这个区域里的点；一个都不在时退回全部点。
+ */
+export function figureDrawnBox(
+  figure: SceneFigure,
+  frame: Pick<SceneFrame, 'x' | 'y' | 'ox' | 'oy' | 'scale' | 'galaxyShift'>,
+  within?: { x0: number; y0: number; x1: number; y1: number },
+) {
+  const all = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }
+  const seen = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }
+  for (let k = 0; k < figure.star.length; k += 1) {
+    if (figure.star[k] < 0 && figure.kind[k] !== 0) continue
+    const [px, py] = figurePoint(figure, k, frame)
+    all.x0 = Math.min(all.x0, px)
+    all.y0 = Math.min(all.y0, py)
+    all.x1 = Math.max(all.x1, px)
+    all.y1 = Math.max(all.y1, py)
+    if (within && px >= within.x0 && px <= within.x1 && py >= within.y0 && py <= within.y1) {
+      seen.x0 = Math.min(seen.x0, px)
+      seen.y0 = Math.min(seen.y0, py)
+      seen.x1 = Math.max(seen.x1, px)
+      seen.y1 = Math.max(seen.y1, py)
+    }
+  }
+  if (all.x0 === Infinity) return figureBox(figure, frame)
+  return within && seen.x0 !== Infinity ? seen : all
+}
+
 /** 一段线的样子：lit 金色实线，next 金色虚线，dark 暗线。 */
 export function segmentLook(state: ArrayLike<number>, a: number, b: number): 'lit' | 'next' | 'dark' {
   if (a < 0 || b < 0) return 'dark'

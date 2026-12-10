@@ -525,6 +525,7 @@ export function StarCard({ map, demo = false, star, nebula, reducedMotion }: Sta
       // Focusable from code: a star asked for from Ask opens with its card focused (#487).
       tabIndex={-1}
       data-star-card
+      data-canvas-keepout
       // Inset on both sides, as tall as its content at most: the auto margins centre it in the band.
       className="starmap-flat pointer-events-auto absolute my-auto flex h-fit w-[var(--starmap-card-width)] flex-col gap-3 rounded-[var(--corner-card)] p-5 text-on-sky"
       style={{

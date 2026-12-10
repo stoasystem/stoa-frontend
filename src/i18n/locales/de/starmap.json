@@ -101,7 +101,7 @@
     "keys": "Tasten: Pfeile zum Nächsten in dieser Richtung, Tab folgt dem Kurs, + und − zoomen.",
     "label": "Was die Sterne bedeuten",
     "pointer": "Ziehen verschiebt, Scrollen oder Zwei-Finger-Zoom zoomt. Einen Stern wählen zeigt sein Kapitel; ihn gedrückt ziehen (am Touchscreen erst halten) zeigt, womit er zusammenhängt.",
-    "choose": "In der Gesamtansicht zeigt dir ein Tipp auf einen Sternhaufen seine Lernroute, etwas näher fliegst du hinein. Von nahem kannst du jeden Stern öffnen – der goldene Weg ist nur ein Vorschlag.",
+    "choose": "In der Gesamtansicht holt dich ein Tipp auf ein Sternbild nah heran; scroll oder zoom tiefer, bis du jeden Stern lesen kannst. Öffne den Stern, den du willst – der goldene Weg ist nur ein Vorschlag.",
     "reviewDue": "Wiederholung fällig",
     "waiting": "Baut auf Sternen auf, die noch nicht leuchten"
   },
@@ -188,8 +188,8 @@
     "out": "Herauszoomen"
   },
   "zoomHint": {
-    "cluster": "Klick auf einen Sternhaufen für seine Lernroute – oder scroll hinein.",
-    "clusterTouch": "Tipp auf einen Sternhaufen für seine Lernroute – oder zoom hinein.",
+    "cluster": "Klick auf ein Sternbild, um es heranzuholen – oder scroll hinein.",
+    "clusterTouch": "Tipp auf ein Sternbild, um es heranzuholen – oder zoom mit zwei Fingern hinein.",
     "far": "Klick auf einen Sternhaufen, um hineinzufliegen – oder scroll hinein.",
     "farTouch": "Tipp auf einen Sternhaufen, um hineinzufliegen – oder zoom hinein.",
     "near": "Klick auf einen Stern, um ihn zu öffnen · scroll zurück zum ganzen Himmel.",
@@ -198,13 +198,13 @@
   "clusterGuide": {
     "hintTitle": "Jeder Bereich ist ein Sternbild",
     "hintTitleChanged": "Die Sternkarte zeigt jetzt echte Sternbilder",
-    "hintBody": "Jeder Bereich des Fachs ist ein echtes Sternbild. Tipp auf ein Sternbild, dann siehst du seine Lernroute.",
-    "hintBodyChanged": "Jeder Bereich des Fachs ist jetzt ein echtes Sternbild. Tipp auf ein Sternbild, dann siehst du seine Lernroute.",
+    "hintBody": "Jeder Bereich des Fachs ist ein echtes Sternbild. Zoome mit dem Mausrad oder zwei Fingern hinein – oder tipp auf ein Sternbild, dann siehst du es aus der Nähe.",
+    "hintBodyChanged": "Jeder Bereich des Fachs ist jetzt ein echtes Sternbild. Zoome mit dem Mausrad oder zwei Fingern hinein – oder tipp auf ein Sternbild, dann siehst du es aus der Nähe.",
     "gotIt": "Verstanden",
     "close": "Schliessen",
-    "startTitle": "Fang in diesem Sternhaufen an",
-    "startTitleGrade": "Für deine Klassenstufe: Fang in diesem Sternhaufen an",
-    "startBody": "Dein erster Stern, {{name}}, ist hier. Tipp auf den Sternhaufen, dann siehst du seine Lernroute.",
+    "startTitle": "Fang in diesem Sternbild an",
+    "startTitleGrade": "Für deine Klassenstufe: Fang in diesem Sternbild an",
+    "startBody": "Dein erster Stern, {{name}}, ist hier. Tipp auf das Sternbild, dann holst du es nah heran.",
     "more": "Mehr"
   },
   "shell136": {

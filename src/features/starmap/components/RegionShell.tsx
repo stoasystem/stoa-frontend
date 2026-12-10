@@ -256,6 +256,7 @@ export function LearningOrder({
   return (
     <nav
       data-starmap-overlay
+      data-canvas-keepout
       data-learning-order
       aria-label={t('shell137.order')}
       className={cn(
@@ -320,7 +321,7 @@ export function RegionPorts({ map, nebulaId, onGo }: { map: StarMap; nebulaId: s
   const { t } = useTranslation('starmap')
   const { from, to } = regionPorts(map, nebulaId)
   const side = (place: string, children: ReactNode) => (
-    <div data-starmap-overlay className={cn('pointer-events-auto absolute top-[calc(var(--starmap-top-line,var(--starmap-top-line-fallback))+var(--space-24))] w-[var(--starmap-port-width)]', place)}>
+    <div data-starmap-overlay data-canvas-keepout className={cn('pointer-events-auto absolute top-[calc(var(--starmap-top-line,var(--starmap-top-line-fallback))+var(--space-24))] w-[var(--starmap-port-width)]', place)}>
       {children}
     </div>
   )
