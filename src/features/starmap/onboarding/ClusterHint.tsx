@@ -5,6 +5,11 @@
  * its learning route. A student who has learnt or started anything already
  * knew the old map, and is told it has a new look.
  *
+ * Card 136 (third round): the sky is drawn as real constellations now, so the
+ * hint says so, and stands in one fixed place on every subject instead of
+ * beside a cluster; it is remembered under a new key, so everyone sees the
+ * new words once (`shownOnce.ts`).
+ *
  * Shown once per account (`shownOnce.ts`): it goes on its ✕, its "Got it",
  * Escape, or the first cluster opened, and is remembered then. Only on the
  * whole view of a sky of clusters, and never over another first-run screen
@@ -17,10 +22,14 @@
  * landing is over -- its cluster opened, or "Look around first" -- the hint
  * is remembered as shown, so there are never two bubbles in a row.
  */
-import { useCallback, useMemo, useState } from 'react'
+import { X } from 'lucide-react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
-import { MurmiBubble } from '@/features/starmap/components/MurmiBubble'
+import { Murmi } from '@/components/brand/Murmi'
+import { cn } from '@/lib/utils'
+import { BUBBLE_EXIT_MS, MurmiBubble, REDUCED_EXIT_MS } from '@/features/starmap/components/MurmiBubble'
+import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import type { FrameScheduler, StarOnScreen } from '@/features/starmap/engine/starMapEngine'
 import { orderedNebulae, subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { isNewcomer, recommendedIn } from '@/features/starmap/onboarding/firstLanding'
@@ -80,15 +89,95 @@ export const CLUSTER_STARS_SHARE = 0.72
 
 export type ClusterHintBubbleProps = {
   clusterId: string
-  /** The other clusters on screen: the bubble keeps clear of them. */
-  others?: readonly string[]
   changed: boolean
-  /** Where a star or a cluster is drawn now, from the map's engine. */
-  locate: (id: string) => StarOnScreen | null
-  watch?: (listener: () => void) => () => void
   onDismiss: () => void
-  /** For tests: the frame clock. */
-  scheduler?: FrameScheduler
+}
+
+/**
+ * 卡 136 三轮：公告不再站到某个天区旁边，固定在一处，各学科一样。宽屏贴右下，与左下图例同高、
+ * 在停靠输入框之上；手机贴在输入框上方，收成一行，点「Mehr」才展开正文。
+ */
+export function ClusterHintBubble({ clusterId, changed, onDismiss }: ClusterHintBubbleProps) {
+  const { t } = useTranslation('starmap')
+  const titleId = useId()
+  const [open, setOpen] = useState(false)
+  const reducedMotion = usePrefersReducedMotion()
+  const [leaving, setLeaving] = useState(false)
+  const dismissRef = useRef(onDismiss)
+  useEffect(() => {
+    dismissRef.current = onDismiss
+  }, [onDismiss])
+  useEffect(() => {
+    if (!leaving) return
+    const timer = window.setTimeout(() => dismissRef.current(), reducedMotion ? REDUCED_EXIT_MS : BUBBLE_EXIT_MS)
+    return () => window.clearTimeout(timer)
+  }, [leaving, reducedMotion])
+  useEffect(() => {
+    if (leaving) return
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
+      event.stopPropagation()
+      setLeaving(true)
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [leaving])
+  const title = changed ? t('clusterGuide.hintTitleChanged') : t('clusterGuide.hintTitle')
+  const leave = () => setLeaving(true)
+  return (
+    <div data-cluster-hint={clusterId} className="pointer-events-none absolute inset-0">
+      <p role="status" className="sr-only">
+        {leaving ? '' : title}
+      </p>
+      <aside
+        data-starmap-overlay
+        data-hint-open={open ? '' : undefined}
+        aria-labelledby={titleId}
+        className={cn(
+          'absolute inset-x-3 bottom-[calc(0.75rem+var(--page-bottom-inset,0px))] md:inset-x-auto md:bottom-[calc(1.5rem+var(--page-bottom-inset,0px))] md:right-6 md:w-[var(--starmap-hint-width)]',
+          leaving ? 'pointer-events-none' : 'pointer-events-auto',
+        )}
+      >
+        <div className="starmap-first-landing starmap-flat-bubble space-y-2 px-4 py-2 text-on-sky md:py-3" data-shown data-leaving={leaving || undefined}>
+          <div className="flex items-center gap-2">
+            <Murmi mood="pointing" size={32} facing="right" />
+            <h2 id={titleId} className="m-0 min-w-0 flex-1 text-[14px] font-semibold text-[color:var(--on-sky-text)] md:text-[15px]">
+              {title}
+            </h2>
+            {!open && (
+              <button
+                type="button"
+                data-hint-more
+                aria-expanded={false}
+                onClick={() => setOpen(true)}
+                className="inline-flex min-h-11 shrink-0 cursor-pointer items-center border-0 bg-transparent px-1 text-[13px] font-semibold text-[color:var(--on-sky-plain)] underline underline-offset-2 hover:opacity-70 md:hidden"
+              >
+                {t('clusterGuide.more')}
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label={t('clusterGuide.close')}
+              title={t('clusterGuide.close')}
+              onClick={leave}
+              className="-mr-2 -my-1 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border-0 bg-transparent p-0 text-[color:var(--on-sky-plain)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring"
+            >
+              <X size={18} strokeWidth={1.6} aria-hidden="true" />
+            </button>
+          </div>
+          <p data-hint-body className={cn('m-0 text-[13px] leading-5 text-[color:var(--on-sky-text-body)] md:block', !open && 'hidden')}>
+            {changed ? t('clusterGuide.hintBodyChanged') : t('clusterGuide.hintBody')}
+          </p>
+          <div className={cn('items-center gap-2 pb-1 pt-0.5 md:flex md:pb-0', open ? 'flex' : 'hidden')}>
+            <Button variant="onSky" size="small" onClick={leave}>
+              {t('clusterGuide.gotIt')}
+            </Button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  )
 }
 
 /** A cluster by the part its stars fill, so Murmi stands close to them and the others stay clear. */
@@ -100,30 +189,6 @@ function useNearCluster(clusterId: string, others: readonly string[] | undefined
       return spot && clusters.has(id) ? { ...spot, size: spot.size * CLUSTER_STARS_SHARE } : spot
     },
     [locate, clusters],
-  )
-}
-
-export function ClusterHintBubble({ clusterId, others, changed, locate, watch, onDismiss, scheduler }: ClusterHintBubbleProps) {
-  const { t } = useTranslation('starmap')
-  const near = useNearCluster(clusterId, others, locate)
-  return (
-    <MurmiBubble
-      unitId={clusterId}
-      avoid={others}
-      marker="data-cluster-hint"
-      title={changed ? t('clusterGuide.hintTitleChanged') : t('clusterGuide.hintTitle')}
-      body={changed ? t('clusterGuide.hintBodyChanged') : t('clusterGuide.hintBody')}
-      closeLabel={t('clusterGuide.close')}
-      locate={near}
-      watch={watch}
-      onDismiss={onDismiss}
-      scheduler={scheduler}
-      ways={({ leave }) => (
-        <Button variant="onSky" size="small" onClick={leave}>
-          {t('clusterGuide.gotIt')}
-        </Button>
-      )}
-    />
   )
 }
 

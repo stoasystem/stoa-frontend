@@ -224,10 +224,10 @@
     "chapterProgress": "{{lit}} / {{total}} allumées"
   },
   "clusterGuide": {
-    "hintTitle": "Tes étoiles sont maintenant en amas",
-    "hintTitleChanged": "La carte des étoiles a changé",
-    "hintBody": "Chaque amas est un domaine de la matière. Touche un amas pour voir son parcours.",
-    "hintBodyChanged": "Tes étoiles sont maintenant rangées en amas, un par domaine. Touche un amas pour voir son parcours.",
+    "hintTitle": "Chaque domaine est une constellation",
+    "hintTitleChanged": "La carte montre maintenant de vraies constellations",
+    "hintBody": "Chaque domaine de la matière est une vraie constellation. Touche une constellation pour voir son parcours.",
+    "hintBodyChanged": "Chaque domaine de la matière est maintenant une vraie constellation. Touche une constellation pour voir son parcours.",
     "gotIt": "Compris",
     "close": "Fermer",
     "landingTitle": "Commence ici : {{name}}",
@@ -244,7 +244,8 @@
     "tourEntranceTitle": "D’autres amas",
     "tourEntranceBody": "Elles viennent d’autres amas : tu en auras besoin ici.",
     "next": "Suivant",
-    "replay": "Comment lire cette carte"
+    "replay": "Comment lire cette carte",
+    "more": "Plus"
   },
   "shell136": {
     "galaxy": "Galaxie",

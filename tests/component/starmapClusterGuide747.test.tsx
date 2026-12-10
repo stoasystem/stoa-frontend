@@ -217,7 +217,7 @@ describe('A. the panorama hint', () => {
       expect(found).not.toBeNull()
       return found!
     })
-    expect(hint.textContent).toContain('The star map has a new look')
+    expect(hint.textContent).toContain('The star map now shows real constellations')
     fireEvent.click(first.container.querySelector('[data-cluster-hint] button[aria-label="Close"]')!)
     await waitFor(() => expect(first.container.querySelector('[data-cluster-hint]')).toBeNull())
     expect(shownBefore('clusterHint', OWNER)).toBe(true)
