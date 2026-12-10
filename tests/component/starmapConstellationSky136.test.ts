@@ -1,5 +1,7 @@
 /*
  * 卡 136：学科星图按真实星座布局（constellation/layoutConstellationSky.ts）。
+ * 卡 137：天区换成 41 个星座区，知识点按星序落在连线星上；原「主题占星座、按学习顺序借暗星」
+ * 与「天区圆互不相交」两条断言按新分组改写（理由见各条）。
  */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -8,7 +10,7 @@ import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
 import { nebulaDiscs } from '@/features/starmap/view/geometry'
 import { layoutClusteredSky } from '@/features/starmap/route/clusteredSky'
 import { constellationOf, layoutConstellationSky, CONSTELLATION_SKY } from '@/features/starmap/constellation/layoutConstellationSky'
-import { CONSTELLATIONS, TOPIC_CONSTELLATION } from '@/features/starmap/constellation/constellationSky.data'
+import { CONSTELLATIONS, REGIONS_137 } from '@/features/starmap/constellation/constellationSky.data'
 import { orient, StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
 import { segmentLook } from '@/features/starmap/render/constellations'
@@ -20,18 +22,19 @@ import type { Star, StarMap } from '@/features/starmap/model/starMap'
 const subjects = ['math', 'physics', 'german', 'english'] as const
 
 describe('星座数据', () => {
-  it('35 个主题各占一个星座，四语名齐全，德语不写 ß', () => {
-    expect(Object.keys(TOPIC_CONSTELLATION)).toHaveLength(35)
-    expect(new Set(Object.values(TOPIC_CONSTELLATION)).size).toBe(35)
-    expect(CONSTELLATIONS).toHaveLength(35)
+  it('41 个星座区各占一个星座，四语名齐全，德语不写 ß', () => {
+    expect(REGIONS_137).toHaveLength(41)
+    expect(new Set(REGIONS_137.map((r) => r.constellation)).size).toBe(41)
+    expect(CONSTELLATIONS).toHaveLength(41)
     for (const c of CONSTELLATIONS) {
       for (const lang of ['de', 'en', 'fr', 'it'] as const) expect(c.names[lang]).toBeTruthy()
       expect(c.names.de).not.toMatch(/ß/)
       expect(c.stars.length).toBe(c.mag.length * 2)
       for (const line of c.lines) for (const i of line) expect(i).toBeLessThan(c.mag.length)
     }
-    expect(constellationOf('geometrie')?.id).toBe('UMa')
-    expect(constellationOf('geometrie')?.names.de).toBe('Grosser Bär')
+    expect(constellationOf('math-shapes')?.id).toBe('LMi')
+    expect(constellationOf('math-shapes')?.names.de).toBe('Kleiner Löwe')
+    expect(constellationOf('geometrie')).toBeNull()
   })
 })
 
@@ -70,30 +73,36 @@ describe.each(subjects)('layoutConstellationSky：%s', (subject) => {
     }
   })
 
-  it('知识点按学习顺序先占连线星，再借暗星', () => {
+  // 卡 137：一个区一个星座，第 i 个知识点占星表第 i 颗连线星；本学科没有的知识点留空星。
+  it('知识点按星序落在连线星上，没有的留空星', () => {
+    const present = new Set(map.stars.map((s) => s.unitId))
     for (const figure of sky.figures) {
-      const members = map.stars.filter((s) => s.nebulaId === figure.topicId).sort((a, b) => a.order - b.order || (a.unitId < b.unitId ? -1 : 1))
-      const occupied = figure.points.filter((p) => p.unitId)
-      expect(occupied.map((p) => p.unitId)).toEqual(members.map((s) => s.unitId))
-      const firstField = figure.points.findIndex((p) => p.kind === 'field')
-      if (firstField >= 0) expect(figure.points.filter((p) => p.kind === 'line').every((p) => p.unitId)).toBe(true)
+      const region = REGIONS_137.find((r) => r.regionId === figure.nebulaId)!
+      const lines = figure.points.filter((p) => p.kind === 'line')
+      expect(lines).toHaveLength(CONSTELLATIONS.find((c) => c.id === region.constellation)!.mag.length)
+      lines.forEach((p, i) => expect(p.unitId, `${figure.nebulaId} #${i}`).toBe(region.units[i] && present.has(region.units[i]) ? region.units[i] : null))
+      expect(figure.points.filter((p) => p.kind !== 'line')).toEqual([])
+      expect(figure.sector).toBe(region.sector)
+      expect(figure.sectorName).toBeTruthy()
     }
+    expect(sky.figures.map((f) => f.nebulaId)).toEqual(sky.nebulae.map((n) => n.topicId))
   })
 
-  it('同一天区的星座互不重叠，天区圆互不相交', () => {
+  // 卡 137：一个学科 6~16 个小天区，引擎天区圆的绝对边（NEBULA_DISC）比格子还宽，圆必然相交；
+  // 改为：星座连同下方标签位互不重叠，点在任一天区的圆心上（引擎 nebulaAt 的取法）选中的就是它。
+  it('星座连同标签位互不重叠，点天区圆心选中的就是它', () => {
     const room = CONSTELLATION_SKY.labelRoom * sky.unit
     for (const a of sky.figures) {
       for (const b of sky.figures) {
-        if (a === b || a.nebulaId !== b.nebulaId) continue
+        if (a === b) continue
         const apart = a.box.x1 < b.box.x0 || b.box.x1 < a.box.x0 || a.box.y1 + room < b.box.y0 || b.box.y1 + room < a.box.y0
-        expect(apart).toBe(true)
+        expect(apart, `${a.nebulaId} / ${b.nebulaId}`).toBe(true)
       }
     }
-    const discs = [...nebulaDiscs({ nebulae: sky.nebulae, stars: sky.stars }).values()]
-    for (let i = 0; i < discs.length; i += 1) {
-      for (let j = i + 1; j < discs.length; j += 1) {
-        expect(Math.hypot(discs[i].x - discs[j].x, discs[i].y - discs[j].y)).toBeGreaterThan(discs[i].r + discs[j].r)
-      }
+    const discs = [...nebulaDiscs({ nebulae: sky.nebulae, stars: sky.stars })]
+    for (const [id, disc] of discs) {
+      const picked = discs.reduce((best, cand) => (Math.hypot(cand[1].x - disc.x, cand[1].y - disc.y) - cand[1].r * 1.1 < Math.hypot(best[1].x - disc.x, best[1].y - disc.y) - best[1].r * 1.1 ? cand : best))
+      expect(picked[0]).toBe(id)
     }
   })
 
@@ -108,7 +117,7 @@ describe('兜底', () => {
   const extra = (topic: string, n: number, prefix: string): Star[] =>
     Array.from({ length: n }, (_, i) => ({ ...map.stars[0], unitId: `${prefix}-${i}`, nebulaId: topic, order: 1000 + i }))
 
-  it('mapping 里没有的主题、超出连线星与暗星的知识点都能落位，不崩', () => {
+  it('表外的主题、表外又放不下的知识点都能落位，不崩', () => {
     const grown: StarMap = {
       ...map,
       nebulae: [...map.nebulae, { topicId: 'neues-thema', name: 'Neu', order: 99, subjectId: map.nebulae[0].subjectId }],
@@ -120,10 +129,13 @@ describe('兜底', () => {
     const fresh = sky.figures.find((f) => f.topicId === 'neues-thema')!
     expect(fresh.constellationId).toBeNull()
     expect(fresh.segments).toEqual([])
-    const cas = sky.figures.find((f) => f.topicId === 'brueche')!
-    expect(cas.points.some((p) => p.kind === 'field' && p.unitId)).toBe(true)
-    expect(cas.points.some((p) => p.kind === 'loose' && p.unitId)).toBe(true)
-    expect(cas.points.filter((p) => p.unitId)).toHaveLength(map.stars.filter((s) => s.nebulaId === 'brueche').length + 30)
+    // 表外的知识点没有先修：归主题的第一个星座区（brueche -> math-fractions，天兔座），先借暗星再排在下方。
+    const lep = sky.figures.find((f) => f.nebulaId === 'math-fractions')!
+    expect(lep.constellationId).toBe('Lep')
+    expect(lep.points.some((p) => p.kind === 'field' && p.unitId)).toBe(true)
+    expect(lep.points.some((p) => p.kind === 'loose' && p.unitId)).toBe(true)
+    const region = REGIONS_137.find((r) => r.regionId === 'math-fractions')!
+    expect(lep.points.filter((p) => p.unitId)).toHaveLength(map.stars.filter((s) => region.units.includes(s.unitId)).length + 30)
   })
 
   it('竖屏不旋转带星座的图', () => {

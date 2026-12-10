@@ -1,8 +1,8 @@
 /*
  * Chapters of a star cluster's route (#747): a column range each, cut from
- * the route as laid out, so no star moves. The mathematics table on the real
- * knowledge base, the automatic cut for a cluster without an entry, and the
- * fallback when an entry does not fit its route.
+ * the route as laid out, so no star moves. The automatic cut of the
+ * mathematics regions on the real knowledge base (card 137), a table's names,
+ * and the fallback when an entry does not fit its route.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
@@ -35,38 +35,32 @@ function expectCover(chapters: RouteChapter[], route: RouteLayout) {
   }
 }
 
+// Card 137: the regions hold 2 to 14 stars and are all cut automatically; the table keeps its form for a region that wants named chapters.
 describe('the chapters of mathematics', () => {
   const clusters = clustersOf(demoClusterMap('en'), 'en')
 
-  it.each(['numbers', 'geometry', 'algebra', 'data'])('cut %s by the table: three to five chapters, every star in one', (clusterId) => {
-    const cluster = clusters.find((c) => c.clusterId === clusterId)!
-    const chapters = chaptersOf(cluster.route, clusterId, 'en')
-    expect(chapters.map((c) => c.chapterId)).toEqual(CHAPTER_TABLE[clusterId].map((d) => d.chapterId))
-    expect(chapters.length).toBeGreaterThanOrEqual(3)
-    expect(chapters.length).toBeLessThanOrEqual(5)
-    expect(chapters.every((c) => c.name !== null)).toBe(true)
-    // Each table start is on the main line, where its chapter begins.
-    for (const d of CHAPTER_TABLE[clusterId]) expect(cluster.route.mainline).toContain(d.start)
-    expectCover(chapters, cluster.route)
-  })
-
-  it('names chapters in the language asked for', () => {
-    const geometry = clusters.find((c) => c.clusterId === 'geometry')!
-    expect(chaptersOf(geometry.route, 'geometry', 'en').map((c) => c.name)).toEqual([
-      'Shapes and measures',
-      'Lines and angles',
-      'Triangles',
-      'Trigonometry and circles',
-      'Vectors',
-    ])
-    expect(chaptersOf(geometry.route, 'geometry', 'de')[2].name).toBe('Dreiecke')
-  })
-
-  it('has every name in four languages', () => {
-    for (const chapters of Object.values(CHAPTER_TABLE)) {
-      for (const d of chapters) for (const name of Object.values(d.names)) expect(name.length).toBeGreaterThan(0)
-      for (const d of chapters) expect(Object.keys(d.names).sort()).toEqual(['de', 'en', 'fr', 'it'])
+  it('cuts every region automatically, every star in one', () => {
+    expect(CHAPTER_TABLE).toEqual({})
+    for (const cluster of clusters) {
+      const chapters = chaptersOf(cluster.route, cluster.clusterId, 'en')
+      expect(chapters.every((c) => c.name === null)).toBe(true)
+      expect(chapters.length).toBe(Math.max(1, Math.floor((cluster.route.mainline.length - 2) / AUTO_CHAPTER_MAIN_STARS) + 1))
+      expectCover(chapters, cluster.route)
     }
+  })
+
+  it('names chapters from a table in the language asked for', () => {
+    const plane = clusters.find((c) => c.clusterId === 'math-plane-geometry')!
+    const second = plane.route.mainline[4]
+    const table = {
+      'math-plane-geometry': [
+        { chapterId: 'lines', start: plane.route.mainline[0], names: { de: 'Linien', en: 'Lines', fr: 'Droites', it: 'Rette' } },
+        { chapterId: 'triangles', start: second, names: { de: 'Dreiecke', en: 'Triangles', fr: 'Triangles', it: 'Triangoli' } },
+      ],
+    }
+    expect(chaptersOf(plane.route, 'math-plane-geometry', 'en', table).map((c) => c.name)).toEqual(['Lines', 'Triangles'])
+    expect(chaptersOf(plane.route, 'math-plane-geometry', 'de', table)[1].name).toBe('Dreiecke')
+    expectCover(chaptersOf(plane.route, 'math-plane-geometry', 'en', table), plane.route)
   })
 })
 

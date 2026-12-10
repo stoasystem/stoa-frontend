@@ -7,14 +7,36 @@ export type ConstellationData = {
   /** 拉丁名。 */
   la: string
   names: Record<SupportedLanguage, string>
-  /** 连线星 x,y 交替，按知识点占用顺序。 */
+  /** 连线星 x,y 交替，按星表顺序，即星序：第 i 个知识点占第 i 颗。 */
   stars: number[]
   mag: number[]
   /** 每段连线是 stars 的下标序列。 */
   lines: number[][]
-  /** 界内暗星 x,y 交替：先借星，后备用，从亮到暗。 */
+  /** 界内暗星 x,y 交替，从亮到暗；只给星座区之外的知识点兜底。 */
   field: number[]
   fieldMag: number[]
+}
+
+/** 卡 137：一个学科里的分区，即全景里的分区标题。 */
+export type SectorData = {
+  id: string
+  subjectId: string
+  names: Record<SupportedLanguage, string>
+}
+
+/** 卡 137：一个星座区，知识点按星序一一落在星座的连线星上。 */
+export type RegionData = {
+  regionId: string
+  subjectId: string
+  /** SectorData.id */
+  sector: string
+  /** 星座缩写，见 CONSTELLATIONS。 */
+  constellation: string
+  /** 知识点来自的主题，按字母序。 */
+  topics: string[]
+  /** 按星序。 */
+  units: string[]
+  names: Record<SupportedLanguage, string>
 }
 
 /** 星座图上的一个点。 */
@@ -22,23 +44,28 @@ export type FigurePoint = {
   x: number
   y: number
   mag: number
-  /** 占用它的知识点，没有则为 null。 */
+  /** 占用它的知识点，没有则为 null：空星，不可点。 */
   unitId: string | null
-  /** line 连线星；field 界内暗星（借星）；loose 兜底散点。 */
+  /** line 连线星；field 界内暗星；loose 兜底散点。 */
   kind: 'line' | 'field' | 'loose'
 }
 
-/** 一个主题在天空里的星座图，坐标与星的 x/y 同一套归一单位。 */
+/** 一个星座区在天空里的星座图，坐标与星的 x/y 同一套归一单位。 */
 export type ConstellationFigure = {
+  /** 卡 137 起与 nebulaId 相同，即星座区 id；保留此名以免改动渲染层。 */
   topicId: string
   /** 所在天区，即星的 nebulaId。 */
   nebulaId: string
-  /** 星座缩写；mapping 里没有的主题为 null。 */
+  /** 所在分区 id，全景按它分组；表外的天区为 null。 */
+  sector: string | null
+  /** 分区在当前语言的名字。 */
+  sectorName: string | null
+  /** 星座缩写；表外的天区为 null。 */
   constellationId: string | null
   /** 拉丁名与当前语言的星座名。 */
   latin: string | null
   name: string | null
-  /** 主题名。 */
+  /** 星座区名。 */
   topicName: string
   points: FigurePoint[]
   /** 连线段，points 下标对。 */

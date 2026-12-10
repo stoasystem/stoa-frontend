@@ -63,10 +63,10 @@ const { subjectId, unitId } = DEMO_KNOWLEDGE_POINT
 /**
  * The star cluster the demo knowledge point is in (#747): the demo backend
  * puts it in the knowledge base's Geometry (`withKnowledgeBase`), which
- * `route/clusters.ts` gathers into `geometry`. Spelled out: no application
- * module loads before the preview's interception.
+ * `route/clusters.ts` gathers into the region `math-plane-geometry` (card 137).
+ * Spelled out: no application module loads before the preview's interception.
  */
-const clusterId = 'geometry'
+const clusterId = 'math-plane-geometry'
 const [firstLesson] = DEMO_KNOWLEDGE_POINT.lessons
 /** The lesson the chapter goes on with: the first one not done when the preview opens. */
 const nextLesson = DEMO_KNOWLEDGE_POINT.lessons[DEMO_KNOWLEDGE_POINT.lessonsDone] ?? firstLesson
@@ -81,22 +81,22 @@ const skillPath = (unit: string, skillId: string) => `/chapter/${unit}?skill=${e
 /**
  * The physics star cluster of `DEMO_BRIDGE_STAR` (#747): the demo backend puts Refraction in the
  * knowledge base's Sound and light (`withKnowledgeBase`), which `route/clusters.ts` gathers into
- * Light, sound and modern physics. Spelled out, like `clusterId`.
+ * Oscillations, sound and light (card 137). Spelled out, like `clusterId`.
  */
-const DEMO_BRIDGE_CLUSTER = 'physics-waves'
+const DEMO_BRIDGE_CLUSTER = 'physics-waves-sound-light'
 
 const withPoints = (path: string, points: StarCount) => `${path}?points=${points}`
 
 /** Physics, German and English: the knowledge base's other subjects, and the cluster each opens as an example. */
 const OTHER_SUBJECTS = [
-  { subject: 'physics', name: 'Physics', cluster: 'physics-mechanics', clusterName: 'Mechanics and heat' },
-  { subject: 'german', name: 'German', cluster: 'german-sentences', clusterName: 'Sentences and spelling' },
-  { subject: 'english', name: 'English', cluster: 'english-me', clusterName: 'Me and my day' },
+  { subject: 'physics', name: 'Physics', cluster: 'physics-motion-energy', clusterName: 'Motion, work and energy' },
+  { subject: 'german', name: 'German', cluster: 'german-sentences', clusterName: 'Sentences and the language system' },
+  { subject: 'english', name: 'English', cluster: 'english-me-health', clusterName: 'Me, family and health' },
 ] as const
 
 export const SURFACES: readonly Surface[] = [
   { id: 'login', label: 'Login', path: () => '/login', signedIn: false, stars: false },
-  { id: 'map', label: 'Star map · whole view, four star clusters', path: (points) => withPoints(`/map/${subjectId}`, points), signedIn: true, stars: true },
+  { id: 'map', label: 'Star map · whole view, sixteen constellation regions', path: (points) => withPoints(`/map/${subjectId}`, points), signedIn: true, stars: true },
   {
     id: 'map-nebula',
     label: 'Star map · star cluster Geometry, zoomed in',
@@ -241,8 +241,8 @@ export const SURFACES: readonly Surface[] = [
   ]),
   {
     id: 'map-cluster-star',
-    label: 'Star map · route scene of Numbers and operations, a star asked for',
-    path: () => `/map/${subjectId}/cluster/numbers?star=brueche-brueche-kuerzen-addieren-und-subtrahieren`,
+    label: 'Star map · route scene of Fractions, decimals and percentages, a star asked for',
+    path: () => `/map/${subjectId}/cluster/math-fractions?star=brueche-brueche-kuerzen-addieren-und-subtrahieren`,
     signedIn: true,
     stars: false,
     readyWhen: '[data-route-card]',
