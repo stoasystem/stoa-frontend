@@ -306,8 +306,8 @@ export function ContextTipBubble({ tip, anchor, around = [], sides, say, reveal 
       >
         <div className="starmap-first-landing starmap-flat-bubble space-y-2 px-4 py-3 text-on-sky" data-shown={placed || undefined} data-leaving={leaving || undefined}>
           <div className="flex items-start gap-2">
-            {/* Pointing at what it explains, whichever side of it the tip is on. */}
-            <Murmi mood="pointing" size={32} facing={facing} animated />
+            {/* Pointing at what it explains, whichever side of it the tip is on; still: a tip is no big moment (#592). */}
+            <Murmi mood="pointing" size={32} facing={facing} />
             <p ref={lineRef} id={lineId} className="m-0 min-w-0 flex-1 text-[13px] leading-5 text-[color:var(--on-sky-text)]">
               {line}
             </p>
