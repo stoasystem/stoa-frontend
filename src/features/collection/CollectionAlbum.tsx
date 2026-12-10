@@ -110,7 +110,7 @@ function FirstConstellation({ target, sky, subjectName }: { target: FirstTarget;
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-[var(--space-12)]">
-          <span className="flex items-center gap-[var(--space-12)]">
+          <span className="flex min-w-0 flex-1 items-center gap-[var(--space-12)] sm:max-w-[60%]">
             <Segments done={lit} total={total} />
             <Fraction done={lit} total={total} />
           </span>
