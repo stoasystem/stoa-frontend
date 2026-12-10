@@ -8,6 +8,7 @@ import type { CSSProperties, Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/base'
+import { BUTTON_SIZES } from '@/components/base/sizes'
 import { Fraction } from '@/components/common/Numerals'
 import { CONSTELLATIONS } from '@/features/starmap/constellation/constellationSky.data'
 import { regionById, regionProgress, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
@@ -214,7 +215,8 @@ export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, o
             data-carousel-zoom
             variant="onSkyPlain"
             size="regular"
-            className={cn('border border-solid border-[color:var(--shell136-line-strong)] px-5', !wide && 'w-full')}
+            className={cn('border border-solid border-[color:var(--shell136-line-strong)]', !wide && 'w-full')}
+            style={{ paddingInline: BUTTON_SIZES.regular.paddingX }}
             onClick={() => onZoomIn(regionId)}
           >
             {t('carousel138.zoomIn')}
