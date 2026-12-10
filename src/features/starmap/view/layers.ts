@@ -213,8 +213,8 @@ export function resolveTarget(map: StarMap, topicId: string | undefined, unitId:
   const named = unitId ? map.stars.find((candidate) => candidate.unitId === unitId) : undefined
   // The map's nebulae are star clusters (#747), and a link made from the
   // backend's own topic (the chapter, Ask, a lighting) names the topic: its
-  // cluster is meant, else the cluster of the star it names.
-  const nebulaId = [topicId, clusterIdOf(topicId)].find(hasStars) ?? named?.nebulaId
+  // cluster is meant, else the cluster of the star it names. 卡 137：一个主题分在几个星座区，点名的星在哪个区就去哪个区。
+  const nebulaId = (named && hasStars(named.nebulaId) ? named.nebulaId : undefined) ?? [topicId, clusterIdOf(topicId)].find(hasStars) ?? named?.nebulaId
   if (!nebulaId) return { layer: 'map' }
   const star = named?.nebulaId === nebulaId ? named : undefined
   if (!star) return { layer: 'nebula', nebulaId }

@@ -21,7 +21,7 @@ import { chapterPath } from '@/features/chapter/useChapter'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { ClusterRouteView } from '@/features/starmap/route/ClusterRouteView'
-import { clustersOf } from '@/features/starmap/route/clusters'
+import { clustersOf, redirectedClusterId } from '@/features/starmap/route/clusters'
 import { clusterPath, pathForTarget } from '@/features/starmap/view/layers'
 import { sceneLandingStar } from '@/features/starmap/onboarding/useFirstLanding'
 import { isNewcomer } from '@/features/starmap/onboarding/firstLanding'
@@ -57,9 +57,12 @@ export function ClusterScene({ map, clusterId }: { map: StarMap; clusterId: stri
   const clusters = useMemo(() => clustersOf(map, language), [map, language])
 
   const cluster = clusters.find((candidate) => candidate.clusterId === clusterId)
-  // A cluster this sky does not have (an old link, another subject's): the subject seen whole.
-  if (!cluster) return <Navigate to={sky} replace />
   const star = search.get('star')
+  // 卡 137：旧星团 id 换到新的星座区，带着 ?star= 与导航状态。
+  const moved = cluster ? null : redirectedClusterId(clusters, clusterId, star)
+  if (moved) return <Navigate to={clusterPath(subjectId, moved, star)} replace state={location.state} />
+  // A cluster this sky does not have (another subject's, an unknown id): the subject seen whole.
+  if (!cluster) return <Navigate to={sky} replace />
   const focusUnitId = star && cluster.stars.some((s) => s.unitId === star) ? star : null
   // A newcomer's first landing opened the scene on this star (#747): Murmi says start here.
   const landing = focusUnitId !== null && sceneLandingStar(location.state) === focusUnitId && isNewcomer(map)

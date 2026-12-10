@@ -276,8 +276,9 @@ describe('the way back from a chapter names the step up (card 136 review)', () =
   }
 
   it('goes to the star cluster its topic is gathered into, by the name the map shows', () => {
-    expect(wayBackOf(chapter, sky, 'de')).toEqual({ to: '/map/math/numbers', name: 'Zahlen und Rechnen' })
-    expect(wayBackOf(chapter, sky, 'fr')?.name).toBe('Nombres et opérations')
+    // 卡 137：星团换成星座区，brueche 归「Brüche, Dezimalzahlen und Prozente」。
+    expect(wayBackOf(chapter, sky, 'de')).toEqual({ to: '/map/math/math-fractions', name: 'Brüche, Dezimalzahlen und Prozente' })
+    expect(wayBackOf(chapter, sky, 'fr')?.name).toBe('Fractions, décimaux et pourcentages')
   })
 
   it('takes the topic the sky files the star under; a topic in no cluster is a region of its own', () => {

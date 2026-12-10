@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { demoClusterMap, knowledgeBaseOf } from '@/dev/demo/clusters/demoClusterMap'
-import { clustersOf, type StarCluster } from '@/features/starmap/route/clusters'
+import { CLUSTER_TABLE, clustersOf, type StarCluster } from '@/features/starmap/route/clusters'
 import { COMPACT, NAME_LINES, NARROW_NAME, nameWidth, routeGeometry, WIDE, type Point } from '@/features/starmap/route/routeGeometry'
 import { layoutRoute, laneRow, MAX_BRANCH_LANES, type RouteLayout, type RouteStarNode } from '@/features/starmap/route/routeLayout'
 import type { Prerequisite } from '@/features/starmap/model/starMap'
@@ -187,28 +187,32 @@ describe('layoutRoute', () => {
   })
 })
 
+// Card 137: the clusters are the sixteen constellation regions of mathematics.
+const MATH_REGIONS = CLUSTER_TABLE.filter((d) => d.clusterId.startsWith('math-')).map((d) => d.clusterId)
+
 describe('the real mathematics knowledge base', () => {
   const map = demoClusterMap('en')
   const clusters = clustersOf(map, 'en')
   const byId = new Map(clusters.map((c) => [c.clusterId, c]))
 
-  it('has 98 stars in the four clusters of the table', () => {
+  it('has 98 stars in the sixteen regions of the table, each as the table lists them', () => {
     expect(knowledgeBaseOf('math')).toHaveLength(98)
-    expect(clusters.map((c) => [c.clusterId, c.total])).toEqual([
-      ['numbers', 29],
-      ['geometry', 32],
-      ['algebra', 23],
-      ['data', 14],
-    ])
+    expect(clusters.map((c) => c.clusterId)).toEqual(MATH_REGIONS)
+    const present = new Set(map.stars.map((s) => s.unitId))
+    for (const cluster of clusters) {
+      const listed = CLUSTER_TABLE.find((d) => d.clusterId === cluster.clusterId)!.unitIds!.filter((unitId) => present.has(unitId))
+      expect(cluster.stars.map((s) => s.unitId)).toEqual(listed)
+    }
+    expect(clusters.reduce((sum, c) => sum + c.total, 0)).toBe(98)
   })
 
-  it.each(['numbers', 'geometry', 'algebra', 'data'])('lays out %s within the invariants', (clusterId) => {
+  it.each(MATH_REGIONS)('lays out %s within the invariants', (clusterId) => {
     const cluster = byId.get(clusterId) as StarCluster
     expectInvariants(cluster.route, cluster.stars.map((s) => s.unitId), map.prerequisites)
     expect(cluster.route.cycleBreaks).toEqual([])
   })
 
-  it.each(['numbers', 'geometry', 'algebra', 'data'])('gives %s one entrance chip per outside cluster', (clusterId) => {
+  it.each(MATH_REGIONS)('gives %s one entrance chip per outside cluster', (clusterId) => {
     const route = byId.get(clusterId)!.route
     const chips = route.nodes.filter((n) => n.kind === 'entrance')
     const outside = chips.map((n) => n.kind === 'entrance' && n.clusterId)
@@ -217,14 +221,15 @@ describe('the real mathematics knowledge base', () => {
     for (const n of chips) if (n.kind === 'entrance') expect(n.sources.every((s) => s.clusterId === n.clusterId)).toBe(true)
   })
 
-  it('keeps the entrances of Equations and algebra few', () => {
-    const route = byId.get('algebra')!.route
-    expect(route.crossPrerequisites.total).toBeGreaterThan(20)
+  it('keeps the entrances of Functions, trigonometry and derivatives few', () => {
+    const route = byId.get('math-functions')!.route
+    expect(route.crossPrerequisites.total).toBeGreaterThan(5)
     expect(route.crossPrerequisites.shown).toBeLessThan(route.crossPrerequisites.total)
-    expect(route.nodes.filter((n) => n.kind === 'entrance').length).toBeLessThanOrEqual(3)
+    // One chip per outside region, far fewer than the prerequisites they stand for.
+    expect(route.nodes.filter((n) => n.kind === 'entrance').length).toBeLessThan(route.crossPrerequisites.total / 2)
   })
 
-  it.each(['numbers', 'geometry', 'algebra', 'data'])('draws %s as a forest by default, its side stars in their anchor lanes where free', (clusterId) => {
+  it.each(MATH_REGIONS)('draws %s as a forest by default, its side stars in their anchor lanes where free', (clusterId) => {
     const cluster = byId.get(clusterId)!
     const route = cluster.route
     const stars = route.nodes.filter((n): n is RouteStarNode => n.kind === 'star')
@@ -237,7 +242,7 @@ describe('the real mathematics knowledge base', () => {
     }
   })
 
-  it.each(['numbers', 'geometry', 'algebra', 'data'])('puts no name of %s on a line drawn by default', (clusterId) => {
+  it.each(MATH_REGIONS)('puts no name of %s on a line drawn by default', (clusterId) => {
     const cluster = byId.get(clusterId)!
     const route = cluster.route
     const names = new Map(cluster.stars.map((s) => [s.unitId, s.name]))
@@ -275,8 +280,13 @@ describe('the real mathematics knowledge base', () => {
   })
 
   it('suggests the recommended star in its cluster, and a star to go on with in every other', () => {
-    expect(byId.get('numbers')!.next?.recommendation).not.toBeNull()
-    for (const cluster of clusters) expect(cluster.next?.state).toBe('in_progress')
+    expect(byId.get('math-integers')!.next?.recommendation).not.toBeNull()
+    for (const cluster of clusters) {
+      if (cluster.lit === cluster.total) expect(cluster.next, cluster.clusterId).toBeNull()
+      else if (cluster.stars.some((s) => s.state === 'in_progress')) expect(cluster.next?.state, cluster.clusterId).toBe('in_progress')
+      // An untouched region goes on with its first star ready to start, in star order.
+      else expect(cluster.next, cluster.clusterId).toBe(cluster.stars.find((s) => s.unlitPrerequisiteIds.length === 0) ?? cluster.stars[0])
+    }
   })
 
   it('gives a topic missing from the table a cluster of its own', () => {
