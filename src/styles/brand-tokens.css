@@ -584,6 +584,17 @@
   --edge-lo: rgba(0, 0, 0, 0.55);
   --rule: rgba(255, 255, 255, 0.12);
   --rule-width: 2px;
+  /* 卡 138 D：搜索面板与星座列表 */
+  --starmap-search-width: min(760px, calc(100% - 48px));
+  --starmap-search-top: calc(var(--starmap-top-line, var(--starmap-top-line-fallback)) + 12px);
+  --starmap-search-max-height: calc(100% - var(--starmap-top-line, var(--starmap-top-line-fallback)) - 24px - var(--page-bottom-inset, 0px));
+  --starmap-search-max-height-phone: calc(100% - 24px - var(--page-bottom-inset, 0px));
+  --starmap-search-where-width: 260px;
+  --starmap-search-scrim: rgba(11, 14, 23, 0.55);
+  --starmap-index-width: min(400px, calc(100vw - 48px));
+  --starmap-index-max-height: min(560px, 62vh);
+  --starmap-index-max-height-phone: 60vh;
+  --starmap-index-here-ring: inset 0 0 0 1.5px var(--lit);
 
   /* On the sky --red is unreadable as text (#C4283A on #0A1020), and it had
      no dark value at all: `text-destructive` on a dark surface was ungated

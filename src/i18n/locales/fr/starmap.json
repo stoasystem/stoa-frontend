@@ -428,5 +428,23 @@
       "recommended": "Conseillée ensuite",
       "waiting": "Pas encore ouverte"
     }
+  },
+  "search138": {
+    "open": "Rechercher",
+    "label": "Rechercher des constellations et des notions",
+    "placeholder": "Constellation ou notion",
+    "groupRegions": "Constellations",
+    "groupUnits": "Notions",
+    "empty": "Aucun résultat pour « {{query}} ».",
+    "count_one": "{{count}} résultat",
+    "count_many": "{{count}} résultats",
+    "count_other": "{{count}} résultats",
+    "shownOf": "{{shown}} affichés sur {{count}}",
+    "showAll": "Tout afficher ({{count}})",
+    "keys": "↑ ↓ pour choisir · Entrée pour y aller"
+  },
+  "index138": {
+    "open": "Constellations",
+    "label": "{{subject}} : constellations"
   }
 }
