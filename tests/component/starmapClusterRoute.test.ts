@@ -7,7 +7,6 @@
 import { describe, expect, it } from 'vitest'
 import { demoClusterMap, knowledgeBaseOf } from '@/dev/demo/clusters/demoClusterMap'
 import { CLUSTER_TABLE, clustersOf, type StarCluster } from '@/features/starmap/route/clusters'
-import { COMPACT, NAME_LINES, NARROW_NAME, nameWidth, routeGeometry, WIDE, type Point } from '@/features/starmap/route/routeGeometry'
 import { layoutRoute, laneRow, MAX_BRANCH_LANES, type RouteLayout, type RouteStarNode } from '@/features/starmap/route/routeLayout'
 import type { Prerequisite } from '@/features/starmap/model/starMap'
 
@@ -242,38 +241,6 @@ describe('the real mathematics knowledge base', () => {
     }
   })
 
-  it.each(MATH_REGIONS)('puts no name of %s on a line drawn by default', (clusterId) => {
-    const cluster = byId.get(clusterId)!
-    const route = cluster.route
-    const names = new Map(cluster.stars.map((s) => [s.unitId, s.name]))
-    const geometry = routeGeometry(route, WIDE, (unitId) => names.get(unitId) ?? '')
-    // Each name's box: as wide as its text (13 px type, two lines at most), on its side of the glyph.
-    const boxes = route.nodes.flatMap((n) => {
-      if (n.kind !== 'star') return []
-      const p = geometry.position.get(n.id)!
-      const half = geometry.glyph(n) / 2
-      const text = names.get(n.unitId) ?? ''
-      const align = geometry.labelAlign.get(n.id)
-      const max = align === 'narrow' ? (WIDE.colW - 12) * NARROW_NAME.share : WIDE.colW - 12
-      const w = Math.min(max, text.length * 7) / 2
-      const lines = Math.min(align === 'narrow' ? NARROW_NAME.lines : 2, Math.ceil((text.length * 7) / max))
-      const h = lines * 16
-      const above = geometry.labelSide.get(n.id) === 'above'
-      const [x0, x1] = align === 'end' ? [p.x + half - 2 * w, p.x + half] : align === 'start' ? [p.x - half, p.x - half + 2 * w] : [p.x - w, p.x + w]
-      return [{ id: n.id, x0, x1, y0: above ? p.y - half - 6 - h : p.y + half + 6, y1: above ? p.y - half - 6 : p.y + half + 6 + h }]
-    })
-    const inside = (q: Point, b: (typeof boxes)[number]) => q.x > b.x0 && q.x < b.x1 && q.y > b.y0 && q.y < b.y1
-    const hits: string[] = []
-    for (const e of route.edges) {
-      const points = geometry.line(e.from, e.to).points
-      for (const b of boxes) if (points.some((q) => inside(q, b))) hits.push(`${e.from} -> ${e.to} over ${b.id}`)
-    }
-    expect(hits).toEqual([])
-    // Nor on another name.
-    const covered = boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1).map((b) => `${a.id} / ${b.id}`))
-    expect(covered).toEqual([])
-  })
-
   it('lays out the same route whatever is lit', () => {
     const bare = { ...map, stars: map.stars.map((s) => ({ ...s, state: 'ready' as const })) }
     expect(clustersOf(bare, 'en').map((c) => c.route)).toEqual(clusters.map((c) => c.route))
@@ -298,33 +265,5 @@ describe('the real mathematics knowledge base', () => {
     const all = clustersOf(extra, 'en')
     const own = all[all.length - 1]
     expect(own).toMatchObject({ clusterId: 'logik', name: 'Logic', total: 1 })
-  })
-})
-
-describe('names on the route, on a phone and a wide screen (#747)', () => {
-  const map = demoClusterMap('en')
-  const nameOf = new Map(map.stars.map((s) => [s.unitId, s.name]))
-
-  it.each([
-    ['phone', COMPACT],
-    ['wide', WIDE],
-  ] as const)('keeps every name inside the scene, clear of the chapter headers above it: %s', (_size, g) => {
-    for (const cluster of clustersOf(map, 'en')) {
-      const geometry = routeGeometry(cluster.route, g, (id) => nameOf.get(id) ?? '')
-      for (const [id, box] of geometry.labelBox) {
-        // Not past the left or right edge, where it would be cut off unseen.
-        expect(box.x0, `${cluster.clusterId} ${id}`).toBeGreaterThanOrEqual(0)
-        expect(box.x1, `${cluster.clusterId} ${id}`).toBeLessThanOrEqual(geometry.width)
-        // Not up into the headers' band, which ends where the route's own area begins.
-        expect(box.y0, `${cluster.clusterId} ${id}`).toBeGreaterThanOrEqual(0)
-      }
-    }
-  })
-
-  it('wraps a long name to at most three lines, then an ellipsis', () => {
-    expect(NAME_LINES).toBe(3)
-    expect(nameWidth('Organising data and showing it in charts', COMPACT).lines).toBe(3)
-    expect(nameWidth('A name far, far too long to ever fit in three narrow lines of a phone', COMPACT).lines).toBe(3)
-    expect(nameWidth('Angles', COMPACT).lines).toBe(1)
   })
 })

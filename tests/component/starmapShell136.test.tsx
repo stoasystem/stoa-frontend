@@ -14,7 +14,6 @@ import { FLAT_GLYPH, WAITING_RING_ALPHA } from '@/features/starmap/render/glyph'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
 import { ClusterHintBubble } from '@/features/starmap/onboarding/ClusterHint'
 import { onceKey, shownBefore } from '@/features/starmap/onboarding/shownOnce'
-import { ringOutline } from '@/features/starmap/route/RouteGuide'
 import type { LayerTarget } from '@/features/starmap/view/layers'
 import i18n from '@/i18n'
 import en from '@/i18n/locales/en/starmap.json'
@@ -241,20 +240,6 @@ describe('card 136, third round', () => {
     const ready = render(<StarGlyph state="ready" size={40} />).container
     const box = Number(ready.querySelector('svg')!.getAttribute('viewBox')!.split(' ')[2])
     expect(Number(ready.querySelector('circle')!.getAttribute('r')) / box).toBeCloseTo(FLAT_GLYPH.ready.ring, 5)
-  })
-
-  it("rings the main line round each star and its own name, leaving a side star's name in a gap outside", () => {
-    // Two main stars, names below and above; between them only the glyphs' band.
-    const d = ringOutline(
-      [
-        { x0: 0, x1: 100, top: 40, bottom: 160 },
-        { x0: 200, x1: 300, top: 0, bottom: 110 },
-      ],
-      { top: 40, bottom: 110 },
-      0,
-      300,
-    )
-    expect(d).toBe('M0 40 V40 H100 V40 H200 V0 H300 V110 H200 V110 H100 V160 H0 Z')
   })
 
   it('remembers the new hint under a new key, so a student who waved the old one away sees it once', () => {

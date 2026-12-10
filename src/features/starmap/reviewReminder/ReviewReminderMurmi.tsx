@@ -24,6 +24,7 @@ import { pathForTarget } from '@/features/starmap/view/layers'
 import type { ReviewReturnState } from '@/features/starmap/view/reviewReturn'
 import { localDay, nextReview, readDay, reminderKeys, writeDay, type ReminderMood } from '@/features/starmap/reviewReminder/reviewReminder'
 import { formattingLocale } from '@/i18n/languages'
+import { useOnceInSession } from '@/lib/attention'
 import { cn } from '@/lib/utils'
 import type { ReviewSummary } from '@/types/practice'
 
@@ -58,6 +59,8 @@ export function ReviewReminderCorner({ mood, summary, ownerId, onOpen, compact =
     if (mood === 'calling') writeDay(seen, today)
   }, [mood, seen, today])
 
+  // 卡 137：有到期复习时按钮闪三下后静止，同一会话只闪一次。
+  const blink = useOnceInSession('reviewDue', mood === 'calling')
   const figure = <Murmi mood={mood} size={28} animated={animated} facing="left" />
   const count = mood === 'calling' && compact ? (
     <span aria-hidden="true" className="text-[13px] font-bold leading-none">
@@ -79,7 +82,8 @@ export function ReviewReminderCorner({ mood, summary, ownerId, onOpen, compact =
           data-review-reminder-open
           onClick={onOpen}
           title={compact ? words : undefined}
-          className={cn(shape, 'cursor-pointer border-0 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring')}
+          data-attn-blink={blink ? '' : undefined}
+          className={cn(shape, blink && 'attn-blink3', 'cursor-pointer border-0 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring')}
         >
           {figure}
           {count}

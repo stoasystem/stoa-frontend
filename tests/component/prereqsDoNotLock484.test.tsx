@@ -135,7 +135,8 @@ describe('the star’s card', () => {
     expect(within(card).getByRole('link', { name: 'Start' })).toHaveAccessibleDescription('Next: First steps')
     const section = within(card).getByRole('heading', { name: 'Best learned first' }).closest('section')!
     // One the sky does not hold has nowhere to lead and is left out.
-    expect(within(section).getAllByRole('link').map((link) => link.textContent)).toEqual(['decimals', 'fractions'])
+    // 卡 137：每条前面有序号，链接以星名为名。
+    expect(within(section).getAllByRole('link').map((link) => link.getAttribute('aria-label'))).toEqual(['decimals', 'fractions'])
     expect(within(section).getByRole('link', { name: 'fractions' })).toHaveAttribute('href', '/map/math/algebra/fractions')
   })
 

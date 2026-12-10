@@ -91,7 +91,7 @@ export function useZoomHint(ownerId: string): ZoomHint {
  * bottom, wrapping to two lines if it must; the line is never drawn with a
  * star chosen, so never over its sheet.
  */
-export function ZoomHintText({ line, wide }: { line: ZoomHintLine | null; wide: boolean }) {
+export function ZoomHintText({ line, wide, raised = false }: { line: ZoomHintLine | null; wide: boolean; raised?: boolean }) {
   const { t } = useTranslation('starmap')
   const touch = useMediaQuery(TOUCH_QUERY)
   const reducedMotion = usePrefersReducedMotion()
@@ -106,7 +106,12 @@ export function ZoomHintText({ line, wide }: { line: ZoomHintLine | null; wide: 
       aria-hidden={line === null ? true : undefined}
       className={cn(
         'pointer-events-none absolute flex',
-        wide
+        // 卡 137：第 2/3 级底部有学习顺序条，提示站到它上面。
+        raised
+          ? wide
+            ? 'right-6 bottom-[calc(var(--space-12)*2+var(--starmap-order-step)*1.5+var(--page-bottom-inset,0px))] max-w-[min(560px,calc(100%-48px))] justify-end'
+            : 'right-4 bottom-[calc(var(--space-12)*2+var(--starmap-order-step)*1.5+var(--page-bottom-inset,0px))] left-4 justify-center'
+          : wide
           ? 'right-6 bottom-[calc(1.5rem+4px+var(--page-bottom-inset,0px))] max-w-[min(560px,calc(100%-48px))] justify-end'
           : 'right-4 bottom-[calc(1rem+4px+var(--page-bottom-inset,0px))] left-4 justify-center',
       )}

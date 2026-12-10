@@ -127,7 +127,7 @@ describe('the design preview mounts the production star map source (#747)', () =
     expect(clusters).toEqual(expect.arrayContaining(['math-integers', 'math-plane-geometry', 'math-equations', 'math-statistics']))
   })
 
-  it.each(['physics', 'german', 'english'])('opens the %s surfaces: the whole view of its clusters, and a route scene', async (subject) => {
+  it.each(['physics', 'german', 'english'])('opens the %s surfaces: the whole view of its clusters, and a region close up (card 137)', async (subject) => {
     vi.mocked(getKnowledgeMap).mockResolvedValue(demoKnowledgeMap(1000))
     useAuthStore.setState({
       user: { id: 'demo-student', name: 'Demo', email: 'demo@example.com', role: 'student', mustChangePassword: false } as never,
@@ -163,7 +163,7 @@ describe('the design preview mounts the production star map source (#747)', () =
 
     const scene = SURFACES.find((s) => s.id === `map-cluster-${subject}`)!
     const opened = mount(scene.path(1000))
-    await waitFor(() => expect(opened.container.querySelector('[data-cluster-route]')).not.toBeNull())
+    await waitFor(() => expect(opened.container.querySelector('[data-learning-order]')).not.toBeNull())
     const [, , , , clusterId] = scene.path(1000).split('/')
     expect(own).toContain(clusterId)
     opened.unmount()
