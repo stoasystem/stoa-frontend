@@ -320,3 +320,37 @@ export function keyStars(scene: KeyStarScene, inProgress: number): Uint8Array {
   }
   return key
 }
+
+/**
+ * 卡 137：按词折行，放不下的长词断开加连字符（hyphens: auto 的画布版）；最多 maxLines 行，
+ * 超出的最后一行截断加省略号。
+ */
+export function wrapBreaking(text: string, measure: (line: string) => number, max: number, maxLines = Infinity): string[] {
+  const words = text.trim().replace(/\s+/g, ' ').split(' ')
+  const pieces: string[] = []
+  for (const word of words) {
+    if (measure(word) <= max) {
+      pieces.push(word)
+      continue
+    }
+    let rest = word
+    while (measure(rest) > max && rest.length > 3) {
+      let cut = rest.length - 1
+      while (cut > 2 && measure(`${rest.slice(0, cut)}-`) > max) cut -= 1
+      pieces.push(`${rest.slice(0, cut)}-`)
+      rest = rest.slice(cut)
+    }
+    pieces.push(rest)
+  }
+  const lines: string[] = []
+  for (const piece of pieces) {
+    const last = lines.length - 1
+    const joined = last >= 0 && !lines[last].endsWith('-') ? `${lines[last]} ${piece}` : null
+    if (joined !== null && measure(joined) <= max) lines[last] = joined
+    else lines.push(piece)
+  }
+  if (lines.length <= maxLines) return lines
+  const kept = lines.slice(0, maxLines - 1)
+  const tail = cutToWidth(lines.slice(maxLines - 1).join(' ').replace(/- /g, ''), measure, max)
+  return [...kept, tail.endsWith('…') ? tail : `${tail.replace(/-$/, '')}…`]
+}

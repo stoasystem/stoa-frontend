@@ -12,16 +12,14 @@
  * shows only when the source says its map is demo content (the design
  * preview, the bench).
  *
- * The map's nebulae are star clusters (#747, ADR 0007). On the whole view a
- * cluster chosen opens its learning route scene,
- * `/map/:subjectId/cluster/:clusterId` (`ClusterScene`), laid over the map:
- * the map stays mounted under it, inert and on the view the student left,
- * so back from the scene is back to that view.
+ * The map's nebulae are constellation regions (卡 137). On the whole view a
+ * region chosen opens `/map/:subjectId/cluster/:clusterId`: the same map,
+ * flown to that region (`route/clusterFocus.ts`), `?star=` with that star's card.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { StarMapView } from '@/features/starmap/components/StarMapView'
 import { LightingOverlay } from '@/features/starmap/lighting/LightingOverlay'
 import { useLightingStage } from '@/features/starmap/lighting/useLightingStage'
@@ -42,16 +40,23 @@ import { ReviewReminderBubble, ReviewReminderCorner } from '@/features/starmap/r
 import { useReviewReminder } from '@/features/starmap/reviewReminder/useReviewReminder'
 import { DEFAULT_SUBJECT_ID, DEMO_STAR_COUNT, fixtureSizeFrom, foveationFrom, useStarMap } from '@/features/starmap/useStarMap'
 import { clusterPath, pathForTarget, resolveTarget, type LayerTarget } from '@/features/starmap/view/layers'
-import { ClusterScene, type ClusterSceneState } from '@/features/starmap/route/ClusterScene'
+import { clusterFocus } from '@/features/starmap/route/clusterFocus'
+import { StartHere, useStartHere } from '@/features/starmap/onboarding/StartHere'
+import { useSubjectStep } from '@/features/starmap/components/SubjectStep'
+import { useSceneLanding } from '@/features/starmap/onboarding/useSceneLanding'
 import { markLoginFirstScreenReady } from '@/lib/loginTiming'
 import { subjectOfNebula } from '@/features/starmap/model/starMap'
 import { defaultSubject, useStarMapSource } from '@/features/starmap/starMapSource'
+import { isSupportedLanguage } from '@/i18n/languages'
 import { useAskStore } from '@/store/askStore'
 import { useAuthStore } from '@/store/authStore'
 import { useStarMapStore } from '@/store/starMapStore'
 
+/** Navigation state of a region opened from the whole view: the sky is the entry before it in the history. */
+export type ClusterSceneState = { fromSky: true; firstLanding?: string }
+
 export function StarMapRoute({ relations = false, longNames = false }: { relations?: boolean; longNames?: boolean } = {}) {
-  const { t } = useTranslation('starmap')
+  const { t, i18n } = useTranslation('starmap')
   const params = useParams()
   const [search] = useSearchParams()
   const location = useLocation()
@@ -73,12 +78,26 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
     }
   }, [map, lastSubject, ownerId, remember])
   const { topicId, unitId, clusterId } = params
+  const reading = i18n.resolvedLanguage ?? i18n.language
+  const clusterStar = search.get('star')
+  // 卡 137：星座区的地址就是同一张星图对准这个区；旧星团 id 换到新区。
+  const focus137 = useMemo(
+    () => (clusterId !== undefined && map.stars.length > 0 ? clusterFocus(map, clusterId, clusterStar, isSupportedLanguage(reading) ? reading : 'en') : null),
+    [map, clusterId, clusterStar, reading],
+  )
+  const asked = useMemo(
+    () => (focus137?.kind === 'focus' ? focus137.target : clusterId !== undefined ? ({ layer: 'map' } as const) : resolveTarget(map, topicId, unitId)),
+    [focus137, clusterId, map, topicId, unitId],
+  )
+  /** 第 2/3 级对准的星座区，交给画布飞过去。 */
+  const focusRegionId = focus137?.kind === 'focus' ? focus137.regionId : null
+  const routeTarget = asked
+  // 画布只在对准星座区本身时飞到第 2 级；带 ?star= 时由选中的星带到第 3 级。
+  const viewRegionId = focusRegionId !== null && asked.layer === 'nebula' ? focusRegionId : null
+  // 全景横滑换学科，与两侧按钮、方向键同一个切法。
+  const subjectSwipe = useSubjectStep(map).go
+  // The first landing is the whole view's: a region's address is past it.
   const sceneUp = clusterId !== undefined
-  const asked = useMemo(() => resolveTarget(map, topicId, unitId), [map, topicId, unitId])
-  // Under a cluster's route scene the map keeps the choice it was left on, so back from the scene finds it as it was (#747).
-  const [left, setLeft] = useState(asked)
-  if (!sceneUp && left !== asked) setLeft(asked)
-  const routeTarget = sceneUp ? left : asked
   // A point waiting for its lighting moment is drawn in progress until it, and its star's route
   // (or a tap on it) opens on its nebula (#140, #145).
   // A sky drawn from this browser's cache (#757) is only a picture: nothing below decides on it
@@ -173,7 +192,9 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
     openedCluster.current = null
     if (!opened) return
     const link = document.querySelector<HTMLElement>(`[data-nebula-link="${CSS.escape(opened)}"]`)
-    if (link && (document.activeElement === null || document.activeElement === document.body)) link.focus({ preventScroll: true })
+    const active = document.activeElement
+    // 卡 137：回到全景时焦点可能落在舞台上（点掉的链接已不在了），一样交还给那个星座。
+    if (link && (active === null || active === document.body || active.matches('[data-starmap-stage]'))) link.focus({ preventScroll: true })
   }, [clusterId])
 
   // Panned to another galaxy: the route (and with it the header and the switcher) follows, in place.
@@ -191,7 +212,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   // The star clusters' hint (#747): once per account, on the whole view, after every first-run screen and Murmi above.
   const hint = useClusterHint(map, ownerId, {
     hold: provisional,
-    blocked: sceneUp || routeTarget.layer !== 'map' || firstLandingUp || findStarUp || lightingBusy || Boolean(firstReveal.target),
+    blocked: routeTarget.layer !== 'map' || firstLandingUp || findStarUp || lightingBusy || Boolean(firstReveal.target),
   })
   const hintUp = hint.clusterId !== null
   useEffect(() => {
@@ -205,13 +226,21 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   // The zoom hint's line (#756) waits for every first-run screen, Murmi bubble and lighting moment above.
   // Nor on a sky not confirmed yet (#757): nothing guiding shows on the last sky kept.
   const zoomGuide = provisional || sceneUp || firstLandingUp || findStarUp || hintUp || reminderBubble || lightingBusy || firstReveal.target ? null : zoomHint.guide
+  // 卡 137：新同学从全景点进起点星座，落在起点星上，Murmi 在旁边说从这里开始。
+  const sceneLanding = useSceneLanding(map, focusRegionId !== null ? clusterStar : null, location.state)
+  // 卡 137：一个学科一颗都没开始时，首次进全景提示从哪个星座的哪颗星开始；首次落地与 Murmi 在时让路。
+  const startHere = useStartHere(map, ownerId, {
+    blocked: provisional || sceneUp || routeTarget.layer !== 'map' || firstLandingUp || findStarUp || hintUp || Boolean(reminderBubble) || lightingBusy || Boolean(firstReveal.target),
+  })
 
   if (status === 'pending') return <StarMapLoading />
   if (status === 'error') return <StarMapError onRetry={retry} />
   if (map.subjects.length === 0) return <EmptyStarMap onShown={onFirstFrame} />
+  if (focus137?.kind === 'redirect') return <Navigate to={focus137.to} replace state={location.state} />
 
   const sky = (
     <StarMapView demo={demo} map={stage.map} target={firstReveal.target ?? findStar.target ?? (reminderBubble ? reminder.target : null) ?? first.target} path={findStar.path} marked={reminderBubble?.unitId ?? null} markCluster={first.cluster && !findStar.path ? first.cluster.clusterId : null} onNavigate={onNavigate} land={stage.land} onFirstFrame={onFirstFrame} onCentreGalaxy={onCentreGalaxy} onOpenCluster={onOpenCluster} guide={zoomGuide} onEnterNebula={zoomWentIn} foveate={search.has('foveation') ? foveationFrom(search) : false}
+      focusRegionId={viewRegionId} onSubjectSwipe={subjectSwipe} aimRegionId={startHere.pick?.region.regionId ?? null}
       // What is due sits in the map's status strip (card 136), not in a corner of its own.
       status={(wide) =>
         reminderCorner && reminder.summary ? (
@@ -258,6 +287,10 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
               onDismiss={findStar.dismiss}
             />
           )}
+          {startHere.pick && <StartHere key={startHere.pick.region.regionId} pick={startHere.pick} subjectId={map.subject.subjectId} onDismiss={startHere.dismiss} />}
+          {sceneLanding.star && (
+            <FirstLandingBubble star={sceneLanding.star} startable={!(demo && sceneLanding.star.chapter.lessonCount === 0)} onFindOwn={() => offerExamples(ownerId, findOwnExamples(t, map.subject.subjectId))} locate={locate} watch={watch} onDismiss={sceneLanding.dismiss} />
+          )}
           {reminderBubble && (
             <ReviewReminderBubble key={reminderBubble.unitId} star={reminderBubble} map={map} locate={locate} watch={watch} onDismiss={reminder.close} onWave={reminder.wave} />
           )}
@@ -267,11 +300,9 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
 
   return (
     <div data-starmap-route className="relative flex h-full min-h-0 w-full flex-1 flex-col">
-      {/* Under a cluster's route scene the map can be neither seen nor used, and nothing in it moves (#747). */}
-      <div inert={sceneUp} className="flex h-full min-h-0 w-full flex-1 flex-col">
+      <div className="flex h-full min-h-0 w-full flex-1 flex-col">
         {sky}
       </div>
-      {clusterId !== undefined && <ClusterScene map={map} clusterId={clusterId} />}
     </div>
   )
 }

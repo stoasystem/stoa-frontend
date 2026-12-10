@@ -141,10 +141,11 @@ export function dockedPlace(
     // A cluster (#769): its own name and stars first -- never docked over while a side keeps
     // clear of them -- then `strict`, then the fewest other names; the bottom on a tie.
     const meets = (y: number, top: number, bottom: number) => top - GUTTER_PX < y + box.height && bottom + GUTTER_PX > y
-    const ownTop = Math.min(spot.y - spot.size / 2, spot.name?.y0 ?? Infinity)
-    const ownBottom = Math.max(spot.y + spot.size / 2, spot.name?.y1 ?? -Infinity)
+    // 卡 137：先避开自己的名字，再避开自己的星；两者合成一段时，竖排的两列里两头都会碰上。
+    const name = spot.name
     const cost = (y: number) => [
-      meets(y, ownTop, ownBottom) ? 1 : 0,
+      name && meets(y, name.y0, name.y1) ? 1 : 0,
+      meets(y, spot.y - spot.size / 2, spot.y + spot.size / 2) ? 1 : 0,
       strict && meets(y, strict.y0, strict.y1) ? 1 : 0,
       rest.filter((rect) => rect.y0 < y + box.height && rect.y1 > y).length,
     ]

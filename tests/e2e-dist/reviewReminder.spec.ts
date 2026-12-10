@@ -88,7 +88,9 @@ for (const viewport of [
 
     const queue = page.locator('[data-review-queue]')
     await expect(queue.getByRole('button')).toHaveCount(20)
-    await expect(page.locator('[data-review-due]')).toHaveText('This round: 20 of 26 due questions')
+    // 句中数字拆开着色给眼睛看，读屏另有一份整句（card 137 Numerals）
+    await expect(page.locator('[data-review-due] [aria-hidden="true"]')).toHaveText('This round: 20 of 26 due questions')
+    await expect(page.locator('[data-review-due] .sr-only')).toHaveText('This round: 20 of 26 due questions')
     expect(await page.locator('html').evaluate((root) => root.scrollWidth), 'the page does not scroll sideways').toBeLessThanOrEqual(viewport.width)
     expect(await queue.evaluate((row) => row.scrollWidth > row.clientWidth), 'the row itself scrolls').toBe(true)
     await expect(queue).toHaveAttribute('data-review-queue-edges', 'after')

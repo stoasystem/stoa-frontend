@@ -10,7 +10,6 @@
   --solar-ring-track: color-mix(in srgb, var(--on-sky-text) 18%, transparent);
   --solar-cast: color-mix(in srgb, var(--planet-cast) 35%, transparent);
   --solar-shadow-hard: var(--space-4) var(--space-4) 0 var(--solar-cast);
-  --solar-drift: 800ms;
 
   position: absolute;
   inset: 0;
@@ -32,6 +31,28 @@
   stroke-width: 1.3;
 }
 
+/* 卡 137：指针所在行星的轨道变金；上次学到的行星所在轨道描金一段 */
+[data-solar-orbit-hot] .solar-orbit-back,
+[data-solar-orbit-hot] .solar-orbit-front,
+.solar-orbit-back[data-solar-orbit-hot] {
+  stroke: var(--solar-gold);
+  stroke-width: 1.5;
+}
+
+.solar-orbit-last {
+  fill: none;
+  stroke: var(--solar-gold);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.solar-last-ring {
+  fill: none;
+  stroke: var(--solar-gold);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
 .solar-title {
   margin: 0;
   font: var(--t-title2);
@@ -51,11 +72,77 @@
   position: absolute;
   left: 0;
   top: 0;
-  transition: transform var(--solar-drift) linear;
+}
+
+/* 卡 137：行星沿轨道在 ±5° 两端之间往返；指针移上、聚焦或离开视口时停 */
+.solar-sway {
+  animation: solar-sway var(--solar-sway-period) var(--attn-sway-ease) infinite alternate;
+  animation-delay: calc(var(--solar-sway-period) / -2);
+}
+
+.solar-planet:hover .solar-sway,
+[data-attn-paused] .solar-sway {
+  animation-play-state: paused;
+}
+
+/* 键盘聚焦时回到原位，与链接的焦点环对齐 */
+.solar-planet:focus-visible .solar-sway {
+  animation: none;
+}
+
+.solar-planet-inner {
+  display: flex;
+  flex-direction: inherit;
+  align-items: inherit;
+  gap: inherit;
+}
+
+@keyframes solar-sway {
+  from {
+    transform: translate(var(--solar-sway-ax), var(--solar-sway-ay));
+  }
+  to {
+    transform: translate(var(--solar-sway-bx), var(--solar-sway-by));
+  }
+}
+
+/* 太阳只转光芒层，圆面不动 */
+.solar-sun-link .planet-sun-rays {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: attn-spin var(--attn-sun-period) linear infinite;
+}
+
+[data-attn-paused] .solar-sun-link .planet-sun-rays {
+  animation-play-state: paused;
+}
+
+/* 指针移上与聚焦放大，按下向右下沉 */
+.solar-planet .solar-planet-glyph {
+  transition: transform var(--attn-hover-duration) var(--attn-hover-ease);
+}
+
+.solar-planet:hover .solar-planet-glyph,
+.solar-planet:focus-visible .solar-planet-glyph {
+  transform: scale(var(--attn-hover-scale));
+}
+
+.solar-planet:active .solar-planet-glyph {
+  transform: translate(var(--attn-press-offset), var(--attn-press-offset)) scale(var(--attn-press-scale));
+  transition-duration: var(--attn-press-duration);
+  transition-timing-function: linear;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .solar-body {
+  .solar-sway,
+  .solar-sun-link .planet-sun-rays {
+    animation: none;
+  }
+
+  .solar-planet .solar-planet-glyph,
+  .solar-planet:hover .solar-planet-glyph,
+  .solar-planet:focus-visible .solar-planet-glyph {
+    transform: none;
     transition: none;
   }
 }
@@ -161,6 +248,12 @@
 }
 
 .solar-last {
+  font: var(--t-section);
+  color: var(--solar-gold);
+}
+
+/* 卡 137：0 进度学科的起点指引 */
+.solar-start {
   font: var(--t-section);
   color: var(--solar-gold);
 }

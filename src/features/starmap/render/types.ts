@@ -18,6 +18,25 @@ export const STATE_IN_PROGRESS = 1
 export const STATE_READY = 2
 export const STATE_WAITING = 3
 
+/** 卡 137：星座的状态，按 regions.ts 的 RegionState；locked 是一颗都没动且起点卡在别的星座上。 */
+export const REGION_DONE = 0
+export const REGION_ACTIVE = 1
+export const REGION_STARTED = 2
+export const REGION_UNTOUCHED = 3
+export const REGION_LOCKED = 4
+
+/** 卡 137：画布上的文字，四语，由页面从 starmap:canvas137 传入。 */
+export type CanvasText = {
+  startHere: string
+  collected: string
+  locked: string
+  lit: string
+  inProgress: string
+  ready: string
+  recommended: string
+  waiting: string
+}
+
 /** The connection lines' inks (#121), from the `--starmap-link-*` and `--starmap-bridge` sky tokens. */
 export type LinkInk = {
   /** Tier 1: a line into the recommended star. */
@@ -52,7 +71,13 @@ export type StarMapTheme = {
   ice?: string
   /** 卡 136 扁平星座的墨色（--starmap-* token）；缺省时由渲染器从画布所在的 sky 面读。 */
   flat?: FlatInk
+  /** 卡 137：标题、正文、数字三种字族（--font-heading / --font-body / --font-number）；缺省时渲染器从画布读。 */
+  fonts?: { heading: string; body: string; number: string }
+  /** 卡 137：第 3 级星名下的状态行，照 t-meta（--type-meta-size / -line / -weight）；缺省时渲染器从画布读。 */
+  meta?: MetaType
 }
+
+export type MetaType = { px: number; line: number; weight: number }
 
 /** 卡 136 扁平星座的墨色，全部来自 --starmap-* 与 --planet-* token。 */
 export type FlatInk = {
@@ -76,6 +101,9 @@ export type FlatInk = {
   /** 天区进度细条：底与金色份额。 */
   progressTrack: string
   progressFill: string
+  /** 卡 137：未解锁的星、弱色字。 */
+  starLocked: string
+  labelDim: string
   /** 每个学科的行星色：base, light, dark, band。 */
   planets: Record<string, { base: string; light: string; dark: string; band: string }>
 }
@@ -156,6 +184,14 @@ export type SceneData = {
   routeChapter?: Int32Array
   /** 卡 136：每个主题的真实星座图（render/constellations.ts 画）；没有则按旧样子。 */
   figures?: readonly SceneFigure[]
+  /** 卡 137：每个天区的星座状态（REGION_*）。 */
+  regionState?: Uint8Array
+  /** 卡 137：每个天区的起点星下标；没有起点或起点卡在别的星座上为 -1。 */
+  regionStart?: Int32Array
+  /** 卡 137：每颗星在所属星座里的序号，从 1 起，即学习顺序；没有为 0。 */
+  starNumber?: Uint16Array
+  /** 卡 137：分区标题与它的天区。 */
+  sectors?: readonly { name: string; nebulae: readonly number[] }[]
 }
 
 /** 一个星座图在场景里的样子：点的坐标是地图单位。 */
@@ -337,6 +373,22 @@ export type SceneFrame = {
   labelFadeMs?: number
   /** Alpha of the frame before a crossfade, laid over this one; 0 = none. */
   crossfade: number
+  /** 卡 137：缩放级别；星名与序号的显出量（第 2 级起），细看的显出量（第 3 级）。 */
+  level?: 1 | 2 | 3
+  levelAmount?: number
+  detailAmount?: number
+  /** 卡 137：提醒动效。time 毫秒；still 为减少动态效果，全部画成静态加粗环。 */
+  attention?: {
+    time: number
+    still: boolean
+    /** 刚点亮的星：白闪与光芒，t 为 0..1 的进度。 */
+    flashes: readonly { star: number; t: number }[]
+    /** 天区连线描金：collect 为星座收集完成，按星序逐段；t 为开始后的毫秒数。 */
+    draws: readonly { nebula: number; ms: number; collect: boolean }[]
+    /** 卡 137：这一帧在动的常驻动效种类（constellation137.ts 的 liveKinds，限额 ATTN_MAX_LIVE）；其余画成静态。 */
+    live?: readonly ('breathe' | 'guide' | 'mark')[]
+  }
+  text?: CanvasText
 }
 
 /** What a renderer did, for tests and the frame-rate readings. */
@@ -410,7 +462,7 @@ export type RenderStats = {
  * px of the stage (both lines of a name in two), its alpha, whether a leader
  * ties it to its star and whether it sits on the opaque backing (#755).
  */
-export type StarNameBox = { star: number; x0: number; y0: number; x1: number; y1: number; alpha: number; leader: boolean; backed: boolean }
+export type StarNameBox = { star: number; x0: number; y0: number; x1: number; y1: number; alpha: number; leader: boolean; backed: boolean; /** 卡 137：第 3 级名字下的状态行。 */ status?: string }
 
 /** A name at the screen's edge as drawn (`RenderStats.edgeLabels`): its text, its box in CSS px of the stage, its alpha. */
 export type EdgeLabelBox = { text: string; x0: number; y0: number; x1: number; y1: number; alpha: number }

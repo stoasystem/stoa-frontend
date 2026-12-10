@@ -8,7 +8,7 @@
  *
  * 不画任何模糊、光晕、渐变。
  */
-import { STATE_IN_PROGRESS, STATE_LIT, type FlatInk, type SceneData, type SceneFigure, type SceneFrame } from '@/features/starmap/render/types'
+import { STATE_IN_PROGRESS, STATE_LIT, type CanvasText, type FlatInk, type SceneData, type SceneFigure, type SceneFrame } from '@/features/starmap/render/types'
 import { ramp, type Ramp } from '@/features/starmap/view/semanticZoom'
 import { planetOrMoon } from '@/features/solarSystem/subjectPlanet'
 
@@ -207,4 +207,18 @@ export function drawHorizon(ctx: CanvasRenderingContext2D, scene: SceneData, fra
   disc(r - rise * 0.8, tone.dark, rise * 0.12)
   ctx.restore()
   return body
+}
+
+/** 卡 137：画布上的四语文字，键在 starmap:canvas137。 */
+export function canvasText(t: (key: string) => string): CanvasText {
+  return {
+    startHere: t('canvas137.startHere'),
+    collected: t('canvas137.collected'),
+    locked: t('canvas137.locked'),
+    lit: t('canvas137.state.lit'),
+    inProgress: t('canvas137.state.inProgress'),
+    ready: t('canvas137.state.ready'),
+    recommended: t('canvas137.state.recommended'),
+    waiting: t('canvas137.state.waiting'),
+  }
 }

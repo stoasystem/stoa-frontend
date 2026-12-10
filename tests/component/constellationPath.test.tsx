@@ -276,8 +276,18 @@ describe('the way back from a chapter names the step up (card 136 review)', () =
   }
 
   it('goes to the star cluster its topic is gathered into, by the name the map shows', () => {
-    expect(wayBackOf(chapter, sky, 'de')).toEqual({ to: '/map/math/numbers', name: 'Zahlen und Rechnen' })
-    expect(wayBackOf(chapter, sky, 'fr')?.name).toBe('Nombres et opérations')
+    // 卡 137：星团换成星座区，brueche 归「Brüche, Dezimalzahlen und Prozente」。
+    expect(wayBackOf(chapter, sky, 'de')).toEqual({ to: '/map/math/math-fractions', name: 'Brüche, Dezimalzahlen und Prozente' })
+    expect(wayBackOf(chapter, sky, 'fr')?.name).toBe('Fractions, décimaux et pourcentages')
+  })
+
+  it('卡 137：按知识点所在的星座区返回，不按主题的第一个区', () => {
+    // 属于 zahlen 主题、落在「分数、小数与百分数」区的知识点，不回「整数、四则与逻辑」。
+    const decimals = { unitId: 'zahlen-rechnen-mit-dezimalzahlen', subjectId: 'math', topicId: 'zahlen' }
+    const zahlen = { ...sky, stars: [{ unitId: decimals.unitId, nebulaId: 'zahlen' }], nebulae: [{ topicId: 'zahlen', name: 'Zahlen', subjectId: 'math' }] }
+    expect(wayBackOf(decimals, zahlen, 'de')).toEqual({ to: '/map/math/math-fractions', name: 'Brüche, Dezimalzahlen und Prozente' })
+    expect(wayBackOf(decimals, undefined, 'it')?.name).toBe('Frazioni, decimali e percentuali')
+    expect(wayBackOf({ ...decimals, unitId: 'zahlen-zahlenraum-bis-20' }, zahlen, 'de')?.to).toBe('/map/math/math-integers')
   })
 
   it('takes the topic the sky files the star under; a topic in no cluster is a region of its own', () => {

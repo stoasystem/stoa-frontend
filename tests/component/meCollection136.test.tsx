@@ -1,20 +1,24 @@
 /**
- * Card 136: a student's /me opens with their constellation collection, each
- * subject a planet with its stars lit and the topics lit through, read from
- * the sky the map reads. Every other role keeps the light page without it.
+ * A student's /me opens with their constellation collection (card 136; since
+ * card 137 the album of the 41 constellations): the subjects taken, the
+ * constellations almost collected, and a badge for every constellation, read
+ * from the sky the map reads. Every other role keeps the light page without it.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { StarMap } from '@/features/starmap/model/starMap'
+import { StarMapSourceContext, type StarMapSource } from '@/features/starmap/starMapSource'
 import i18n from '@/i18n'
 import enCommon from '@/i18n/locales/en/common.json'
+import enStarmap from '@/i18n/locales/en/starmap.json'
 import { MePage } from '@/pages/me/MePage'
 import { type CurrentUser, useAuthStore } from '@/store/authStore'
-import type { KnowledgeMapResponse } from '@/types/practice'
 import type { UserRole } from '@/types/user'
+import { lightFirst, sky137, unitsOf } from '../fakes/constellationSky137'
 
 const layout = vi.hoisted(() => ({ surface: undefined as string | undefined }))
 vi.mock('@/layouts/AppLayout', () => ({
@@ -29,97 +33,103 @@ vi.mock('@/features/account/NotificationPreferencesGroup', () => ({ Notification
 vi.mock('@/features/account/VoiceQuestionsGroup', () => ({ VoiceQuestionsGroup: () => null }))
 vi.mock('@/features/account/DeleteAccountGroup', () => ({ DeleteAccountGroup: () => null }))
 
-const sky = vi.hoisted(() => ({ data: undefined as unknown, isLoading: false, isError: false }))
-vi.mock('@/hooks/practice/useKnowledgeMapQuery', () => ({ useKnowledgeMapQuery: () => sky }))
+const c = enStarmap.collection137
+const integers = unitsOf('math-integers')
+// Numbers collected, Fractions 2 of 11, the rest of mathematics and physics untouched.
+const SKY = sky137({ ...lightFirst('math-integers', integers.length), ...lightFirst('math-fractions', 2) })
 
-const star = (unitId: string, nebulaId: string, state: 'lit' | 'ready') => ({ unitId, nebulaId, state, name: unitId, order: 0 })
-
-const SKY = {
-  subjectId: 'math',
-  galaxies: [
-    { subjectId: 'math', name: 'Mathematics', lit: 3, total: 4, enrolled: true },
-    { subjectId: 'german', name: 'German', lit: 0, total: 2, enrolled: true },
-    { subjectId: 'physics', name: 'Physics', lit: 0, total: 9, enrolled: false },
-  ],
-  nebulae: [
-    { topicId: 'brueche', name: 'Fractions', order: 2, subjectId: 'math' },
-    { topicId: 'zahlen', name: 'Numbers', order: 1, subjectId: 'math' },
-    { topicId: 'leer', name: 'Empty topic', order: 3, subjectId: 'math' },
-    { topicId: 'verben', name: 'Verbs', order: 1, subjectId: 'german' },
-  ],
-  stars: [
-    star('z1', 'zahlen', 'lit'),
-    star('z2', 'zahlen', 'lit'),
-    star('b1', 'brueche', 'lit'),
-    star('b2', 'brueche', 'ready'),
-    star('v1', 'verben', 'ready'),
-  ],
-} as unknown as KnowledgeMapResponse
-
-function openMe(role: UserRole) {
+function openMe(role: UserRole, map: StarMap = SKY, status: StarMapSource['status'] = 'success') {
   useAuthStore.setState({
     user: { id: 'u-1', name: 'Lina Meier', email: 'lina@example.com', role } as CurrentUser,
     accessToken: 'token',
     isAuthenticated: true,
   })
+  const source: StarMapSource = { read: () => map, demo: false, status }
   render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter initialEntries={['/me']}>
-          <MePage />
-        </MemoryRouter>
+        <StarMapSourceContext.Provider value={source}>
+          <MemoryRouter initialEntries={['/me']}>
+            <MePage />
+          </MemoryRouter>
+        </StarMapSourceContext.Provider>
       </QueryClientProvider>
     </I18nextProvider>,
   )
 }
 
-afterEach(() => {
-  useAuthStore.setState({ user: null, accessToken: null, isAuthenticated: false })
-  sky.data = undefined
-  layout.surface = undefined
+beforeEach(async () => {
+  await i18n.changeLanguage('en')
 })
 
-describe('the student’s constellation collection (card 136)', () => {
-  it('lists each enrolled subject with its planet and the topics lit through, in their order', async () => {
-    await i18n.changeLanguage('en')
-    sky.data = SKY
+afterEach(() => {
+  useAuthStore.setState({ user: null, accessToken: null, isAuthenticated: false })
+  layout.surface = undefined
+  localStorage.clear()
+})
+
+describe('the student’s constellation album (cards 136, 137)', () => {
+  it('lists the subjects taken in the cycle’s order, with the constellations collected of theirs', () => {
     openMe('student')
+    const album = screen.getByRole('region', { name: c.title })
+    const subjects = album.querySelectorAll<HTMLElement>('[data-collection-subject]')
+    expect([...subjects].map((node) => node.dataset.collectionSubject)).toEqual(['math', 'physics'])
+    expect(subjects[0].querySelector('[data-planet]')).toHaveAttribute('data-planet', 'saturn')
+    expect(within(album).getAllByLabelText('Mathematics: 1 of 16 constellations collected').length).toBeGreaterThan(0)
+    // Math 16 and physics 6: 22, not the 41 of every subject.
+    expect(within(album).getByLabelText('1 of 22 constellations collected')).toBeInTheDocument()
+  })
 
-    const collection = screen.getByRole('region', { name: enCommon.me136.heading })
-    const subjects = collection.querySelectorAll<HTMLElement>('[data-me-subject]')
-    expect([...subjects].map((node) => node.dataset.meSubject)).toEqual(['math', 'german'])
+  it('draws a badge for every constellation of the subjects taken, and opens the collected one’s close view', () => {
+    openMe('student')
+    const cells = document.querySelectorAll<HTMLAnchorElement>('[data-collection-cell]')
+    expect(cells).toHaveLength(22)
+    const numbers = document.querySelector('[data-collection-cell="math-integers"]')!
+    expect(numbers.querySelector('[data-collection-badge]')).toHaveAttribute('data-state', 'done')
+    expect(numbers).toHaveAttribute('href', '/map/math/cluster/math-integers')
+    const fractions = document.querySelector('[data-collection-cell="math-fractions"]')!
+    expect(fractions.querySelector('[data-collection-badge]')).toHaveAttribute('data-state', 'started')
+    expect(fractions.querySelector('[data-collection-ring]')).not.toBeNull()
+    expect(fractions.getAttribute('href')).toBe(`/map/math/cluster/math-fractions?star=${unitsOf('math-fractions')[2]}`)
+  })
 
-    const math = subjects[0]
-    expect(math.querySelector('[data-planet]')).toHaveAttribute('data-planet', 'saturn')
-    expect(within(math).getByText('3 of 4 stars lit')).toBeInTheDocument()
-    // Only a topic with every star lit, and not one with no stars at all.
-    expect([...math.querySelectorAll('[data-me-collected]')].map((node) => node.textContent)).toEqual(['Numbers'])
+  it('puts the almost collected first, each with a text link, never a gold button', () => {
+    openMe('student')
+    const near = [...document.querySelectorAll<HTMLElement>('[data-collection-near]')]
+    expect(near[0].dataset.collectionNear).toBe('math-fractions')
+    expect(screen.getByRole('heading', { name: c.nearly })).toBeInTheDocument()
+    expect(within(near[0]).getByText('9 stars to go')).toBeInTheDocument()
+    for (const card of near) expect(card.querySelector('[data-collection-go]')?.className).toContain('collection-link')
+  })
 
-    const german = subjects[1]
-    expect(german.querySelector('[data-planet]')).toHaveAttribute('data-planet', 'mars')
-    expect(within(german).getByText(enCommon.me136.empty)).toBeInTheDocument()
+  it('names the starting star of a constellation not started, and where to go first when it waits on another', () => {
+    const motion = unitsOf('physics-motion-energy')
+    const blocked = Object.fromEntries(unitsOf('physics-forces').map((u) => [u, { unlitPrerequisiteIds: [motion[0]] }]))
+    openMe('student', sky137(blocked))
+    // Nothing started: the section says where to start, and each card names its first star.
+    expect(screen.getByRole('heading', { name: c.startHere })).toBeInTheDocument()
+    expect(document.querySelector('[data-collection-near="math-integers"] [data-collection-hint]')?.textContent).toBe(`Start at Star ${unitsOf('math-integers')[0]}`)
+    const forces = document.querySelector('[data-collection-cell="physics-forces"]')!
+    expect(forces.querySelector('[data-collection-blocked]')?.textContent).toBe('First Aquila')
+    expect(forces.getAttribute('href')).toBe(`/map/physics/cluster/physics-motion-energy?star=${motion[0]}`)
   })
 
   it('puts the student’s page on the sky', () => {
-    sky.data = SKY
     openMe('student')
     expect(layout.surface).toBe('sky')
-    const surface = screen.getByRole('region', { name: enCommon.me136.heading }).closest('[data-review-surface]')
+    const surface = screen.getByRole('region', { name: c.title }).closest('[data-review-surface]')
     expect(surface).toHaveAttribute('data-surface', 'sky')
   })
 
   it('says so when the sky cannot be read, and keeps the settings', () => {
-    sky.isError = true
-    openMe('student')
+    openMe('student', SKY, 'error')
     expect(screen.getByText(enCommon.me136.failed)).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: enCommon.me.language.heading })).toBeInTheDocument()
-    sky.isError = false
   })
 
   it('is not on an administrator’s /me, which stays light', () => {
-    sky.data = SKY
     openMe('admin')
-    expect(screen.queryByRole('region', { name: enCommon.me136.heading })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: c.title })).not.toBeInTheDocument()
     expect(layout.surface).toBe('light')
     expect(document.querySelector('[data-review-surface]')).toBeNull()
   })

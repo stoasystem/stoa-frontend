@@ -3,28 +3,25 @@
  * `layoutClusteredSky` on the real knowledge base's subjects and on small
  * hand-made skies: clusters apart, and inside each cluster its chapters as
  * bands from top to bottom, each band left to right along the route.
+ * Card 137: the clusters are the constellation regions (16 in mathematics), each cut into automatic chapters.
  */
 import { describe, expect, it } from 'vitest'
 import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
 import { nebulaDiscs } from '@/features/starmap/view/geometry'
 import { CLUSTERED_SKY, layoutClusteredSky } from '@/features/starmap/route/clusteredSky'
-import { CHAPTER_TABLE } from '@/features/starmap/route/chapters'
-import { clustersOf } from '@/features/starmap/route/clusters'
+import { CLUSTER_TABLE, clustersOf } from '@/features/starmap/route/clusters'
 import type { Star, StarMap } from '@/features/starmap/model/starMap'
 
 const map = demoClusterMap('en')
 const sky = layoutClusteredSky(map, 'en')
 
 describe('layoutClusteredSky on the mathematics knowledge base', () => {
-  it('makes the four clusters of the table the nebulae, named from it', () => {
-    expect(sky.nebulae.map((n) => [n.topicId, n.name])).toEqual([
-      ['numbers', 'Numbers and operations'],
-      ['geometry', 'Geometry'],
-      ['algebra', 'Equations and algebra'],
-      ['data', 'Data and probability'],
-    ])
+  it('makes the sixteen regions of the table the nebulae, named from it', () => {
+    const math = CLUSTER_TABLE.filter((d) => d.clusterId.startsWith('math-'))
+    expect(sky.nebulae.map((n) => [n.topicId, n.name])).toEqual(math.map((d) => [d.clusterId, d.names.en]))
+    expect(sky.nebulae[0]).toMatchObject({ topicId: 'math-integers', name: 'Numbers, arithmetic and logic' })
     expect(sky.stars).toHaveLength(98)
-    expect(new Set(sky.stars.map((s) => s.nebulaId))).toEqual(new Set(['numbers', 'geometry', 'algebra', 'data']))
+    expect(new Set(sky.stars.map((s) => s.nebulaId))).toEqual(new Set(math.map((d) => d.clusterId)))
     // Only the nebula, the route chapter and the place change: the star is otherwise the same.
     const before = map.stars.find((s) => s.unitId === sky.stars[0].unitId)!
     expect({ ...sky.stars[0], nebulaId: before.nebulaId, x: before.x, y: before.y, routeChapterId: undefined }).toEqual(before)
@@ -35,7 +32,7 @@ describe('layoutClusteredSky on the mathematics knowledge base', () => {
     // The language changes names only.
     const de = layoutClusteredSky(demoClusterMap('de'), 'de')
     expect(de.stars.map((s) => [s.unitId, s.x, s.y])).toEqual(sky.stars.map((s) => [s.unitId, s.x, s.y]))
-    expect(de.nebulae[0].name).toBe('Zahlen und Rechnen')
+    expect(de.nebulae[0].name).toBe('Zahlen, Rechnen und Logik')
     // The learning state moves nothing.
     const relit = layoutClusteredSky({ ...map, stars: map.stars.map((s, i) => ({ ...s, state: i % 2 ? ('lit' as const) : ('ready' as const) })) }, 'en')
     expect(relit.stars.map((s) => [s.unitId, s.x, s.y])).toEqual(sky.stars.map((s) => [s.unitId, s.x, s.y]))
@@ -44,12 +41,14 @@ describe('layoutClusteredSky on the mathematics knowledge base', () => {
 
 describe('layoutClusteredSky on the other knowledge-base subjects (#747)', () => {
   it.each([
-    ['physics', ['physics-mechanics', 'physics-electricity', 'physics-waves'], 35],
-    ['german', ['german-words', 'german-sentences', 'german-reading', 'german-language'], 52],
-    ['english', ['english-grammar', 'english-me', 'english-out', 'english-world'], 83],
-  ] as const)('makes %s the clusters of the table, in its order', (subject, clusters, stars) => {
+    ['physics', 6, 35],
+    ['german', 8, 52],
+    ['english', 11, 83],
+  ] as const)('makes %s the regions of the table, in its order', (subject, count, stars) => {
     const out = layoutClusteredSky(demoClusterMap('en', subject), 'en')
-    expect(out.nebulae.map((n) => n.topicId)).toEqual(clusters)
+    const regions = CLUSTER_TABLE.filter((d) => d.clusterId.startsWith(`${subject}-`)).map((d) => d.clusterId)
+    expect(regions).toHaveLength(count)
+    expect(out.nebulae.map((n) => n.topicId)).toEqual(regions)
     expect(out.stars).toHaveLength(stars)
   })
 })
@@ -90,10 +89,10 @@ describe.each(['math', 'physics', 'german', 'english'] as const)('layoutClustere
     }
   })
 
-  it('gives every star of a cluster exactly one chapter band, the table’s chapters', () => {
+  it('gives every star of a cluster exactly one chapter band, the automatic chapters', () => {
     for (const cluster of clustersOf(map, 'en')) {
       const bands = sky.chapters.get(cluster.clusterId)!
-      expect(bands.map((b) => b.chapterId)).toEqual(CHAPTER_TABLE[cluster.clusterId].map((c) => c.chapterId))
+      expect(bands.map((b) => b.chapterId)).toEqual(bands.map((_, i) => `${cluster.clusterId}-${i + 1}`))
       expect(bands.flatMap((b) => b.stars).sort()).toEqual(cluster.stars.map((s) => s.unitId).sort())
       // Each star carries its band for the engine's lines (`routeChapterId`).
       for (const band of bands) for (const id of band.stars) expect(at.get(id)!.routeChapterId).toBe(band.chapterId)

@@ -2,7 +2,7 @@
  * 卡 136 扁平星座的墨色。真源是 brand-tokens.css 里 [data-surface="sky"] 的 --starmap-* 与
  * --planet-* token；这里的 FLAT_INK 只是读不到 token 时（测试、离屏）的同值兜底，测试钉住两边相等。
  */
-import type { FlatInk } from '@/features/starmap/render/types'
+import type { FlatInk, MetaType } from '@/features/starmap/render/types'
 
 
 export const FLAT_INK: FlatInk = {
@@ -19,6 +19,8 @@ export const FLAT_INK: FlatInk = {
   constellationName: 'rgb(174, 179, 196)',
   progressTrack: 'rgba(255, 255, 255, 0.18)',
   progressFill: 'rgb(212, 176, 106)',
+  starLocked: 'rgb(95, 101, 120)',
+  labelDim: 'rgb(138, 144, 166)',
   planets: {
     saturn: { base: 'rgb(214, 190, 142)', light: 'rgb(234, 219, 182)', dark: 'rgb(172, 146, 100)', band: 'rgb(196, 169, 122)' },
     jupiter: { base: 'rgb(207, 160, 119)', light: 'rgb(230, 205, 175)', dark: 'rgb(156, 110, 74)', band: 'rgb(184, 132, 88)' },
@@ -43,6 +45,8 @@ export const FLAT_TOKENS: Record<Exclude<keyof FlatInk, 'planets'>, string> = {
   constellationName: '--starmap-constellation-name',
   progressTrack: '--starmap-progress-track',
   progressFill: '--starmap-progress-fill',
+  starLocked: '--starmap-star-locked',
+  labelDim: '--starmap-label-dim',
 }
 
 /** 从 sky 面上的元素读墨色，读不到的用 FLAT_INK。 */
@@ -63,3 +67,24 @@ export function flatInkOf(element: unknown): FlatInk {
   const style = getComputedStyle(element)
   return readFlatInk((name) => style.getPropertyValue(name))
 }
+
+/** 卡 137：画布所在 sky 面的三种字族；读不到时都用 fallback。 */
+export function fontsOf(element: unknown, fallback: string): { heading: string; body: string; number: string } {
+  const read = (name: string) => {
+    if (typeof Element === 'undefined' || !(element instanceof Element) || typeof getComputedStyle !== 'function') return ''
+    return getComputedStyle(element).getPropertyValue(name).trim()
+  }
+  return { heading: read('--font-heading') || fallback, body: read('--font-body') || fallback, number: read('--font-number') || fallback }
+}
+
+/** 卡 137：t-meta 的字号、行高与字重，从画布所在元素的 CSS 变量读；读不到时用 brand-tokens 的桌面值。 */
+export function metaTypeOf(element: unknown): MetaType {
+  const read = (name: string) => {
+    if (typeof Element === 'undefined' || !(element instanceof Element) || typeof getComputedStyle !== 'function') return NaN
+    return parseFloat(getComputedStyle(element).getPropertyValue(name))
+  }
+  const or = (value: number, fallback: number) => (Number.isFinite(value) && value > 0 ? value : fallback)
+  return { px: or(read('--type-meta-size'), META_FALLBACK.px), line: or(read('--type-meta-line'), META_FALLBACK.line), weight: or(read('--type-meta-weight'), META_FALLBACK.weight) }
+}
+
+export const META_FALLBACK: MetaType = { px: 13, line: 18, weight: 400 }

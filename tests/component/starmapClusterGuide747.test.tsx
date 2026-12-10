@@ -8,10 +8,9 @@
  *      screen;
  *   B. a newcomer's first landing (#769) stays on the whole view of the
  *      chosen subject, Murmi beside the recommended star's cluster in place
- *      of the hint; a tap on it opens its scene on that star, Murmi there;
- *      back is the whole view, with neither the landing nor the hint again;
- *   C. the scene's tour on a first visit: main line, chapter, entrance;
- *      Escape, "Got it", replay; not on the newcomer's landing visit;
+ *      of the hint; a tap on it flies the map to that star (卡 137: no route
+ *      scene any more), its card open, Murmi there; back is the whole view,
+ *      with neither the landing nor the hint again;
  *   and storage that throws breaks none of it.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -50,7 +49,7 @@ vi.mock('@/services/student/studentApi', async (importOriginal) => ({
 }))
 
 const OWNER = 'u-1'
-/** The newcomer's recommended star: the first of Geometry's main line. */
+/** The newcomer's recommended star: the first of the main line of Shapes, position and transformations (card 137). */
 const START = 'geometrie-ebene-figuren-und-vielecke'
 
 /** The real mathematics knowledge base as the backend sends it (some stars lit: a returning student). */
@@ -243,7 +242,7 @@ describe('A. the panorama hint', () => {
   })
 
   it("the preview's surfaces for it start from nothing that goes first", () => {
-    for (const id of ['map-cluster-hint', 'map-cluster-tour']) {
+    for (const id of ['map-cluster-hint']) {
       const surface = SURFACES.find((candidate) => candidate.id === id)!
       expect(surface, id).toMatchObject({ guide: 'fresh', aboutYou: 'later', fresh: true, signedIn: true })
       expect(surface.demo, id).toBeUndefined()
@@ -254,8 +253,8 @@ describe('A. the panorama hint', () => {
     markShown('routeTour', OWNER)
     const { container } = await openAt('/map/math')
     await waitFor(() => expect(container.querySelector('[data-cluster-hint]')).not.toBeNull())
-    fireEvent.click(container.querySelector('[data-nebula-link="algebra"]')!)
-    expect(where()).toBe('/map/math/cluster/algebra')
+    fireEvent.click(container.querySelector('[data-nebula-link="math-equations"]')!)
+    expect(where()).toBe('/map/math/cluster/math-equations')
     expect(shownBefore('clusterHint', OWNER)).toBe(true)
   })
 
@@ -280,7 +279,7 @@ describe("B. a newcomer's first landing (#769)", () => {
     const { container } = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(container)).not.toBeNull())
     expect(where()).toBe('/map/math')
-    expect(landing(container)!.getAttribute('data-cluster-landing')).toBe('geometry')
+    expect(landing(container)!.getAttribute('data-cluster-landing')).toBe('math-shapes')
     expect(landing(container)!.textContent).toContain('Start in this cluster')
     expect(landing(container)!.textContent).toContain('Your first star, Plane shapes and polygons, is here. Tap the cluster to open its learning route.')
     // One bubble: neither the clusters' hint nor a scene.
@@ -289,15 +288,15 @@ describe("B. a newcomer's first landing (#769)", () => {
     expect(container.querySelector('[data-first-landing]')).toBeNull()
   })
 
-  it('a tap on that cluster opens its scene on the recommended star, its card open, Murmi there; no tour on that visit', async () => {
+  it('a tap on that cluster flies the map to the recommended star, its card open, Murmi there', async () => {
     const { container } = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(container)).not.toBeNull())
-    fireEvent.click(container.querySelector('[data-nebula-link="geometry"]')!)
-    await waitFor(() => expect(where()).toBe(`/map/math/cluster/geometry?star=${START}`))
-    await waitFor(() => expect(container.querySelector('[data-scene-landing]')).not.toBeNull())
-    expect(container.querySelector('[data-scene-landing]')!.textContent).toContain('Start here: Plane shapes and polygons')
-    expect(container.querySelector('[data-route-card]')).not.toBeNull()
-    expect(container.querySelector('[data-route-tour]')).toBeNull()
+    fireEvent.click(container.querySelector('[data-nebula-link="math-shapes"]')!)
+    await waitFor(() => expect(where()).toBe(`/map/math/cluster/math-shapes?star=${START}`))
+    await waitFor(() => expect(container.querySelector('[data-first-landing]')).not.toBeNull())
+    expect(container.querySelector('[data-first-landing]')!.textContent).toContain('Start here: Plane shapes and polygons')
+    expect(container.querySelector('[data-starmap-stage]')!.getAttribute('data-layer')).toBe('star')
+    expect(container.querySelector('[data-star-card], [data-star-sheet]')).not.toBeNull()
     expect(container.querySelector('[data-cluster-hint]')).toBeNull()
     expect(landing(container)).toBeNull()
   })
@@ -306,11 +305,10 @@ describe("B. a newcomer's first landing (#769)", () => {
     const user = userEvent.setup()
     const { container, unmount } = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(container)).not.toBeNull())
-    fireEvent.click(container.querySelector('[data-nebula-link="geometry"]')!)
-    await waitFor(() => expect(container.querySelector('[data-scene-landing]')).not.toBeNull())
-    await user.click(screen.getByRole('button', { name: 'Back to Mathematics' }))
+    fireEvent.click(container.querySelector('[data-nebula-link="math-shapes"]')!)
+    await waitFor(() => expect(container.querySelector('[data-first-landing]')).not.toBeNull())
+    await user.click(container.querySelector<HTMLElement>('[data-starmap-map-link]')!)
     await waitFor(() => expect(where()).toBe('/map/math'))
-    await waitFor(() => expect(container.querySelector('[data-cluster-scene]')).toBeNull())
     await act(async () => {})
     expect(landing(container)).toBeNull()
     expect(container.querySelector('[data-cluster-hint]')).toBeNull()
@@ -328,10 +326,10 @@ describe("B. a newcomer's first landing (#769)", () => {
     const user = userEvent.setup()
     const { container } = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(container)).not.toBeNull())
-    fireEvent.click(container.querySelector('[data-nebula-link="algebra"]')!)
-    await waitFor(() => expect(where()).toBe('/map/math/cluster/algebra'))
-    expect(container.querySelector('[data-scene-landing]')).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Back to Mathematics' }))
+    fireEvent.click(container.querySelector('[data-nebula-link="math-equations"]')!)
+    await waitFor(() => expect(where()).toBe('/map/math/cluster/math-equations'))
+    expect(container.querySelector('[data-first-landing]')).toBeNull()
+    await user.click(container.querySelector<HTMLElement>('[data-starmap-map-link]')!)
     await waitFor(() => expect(where()).toBe('/map/math'))
     await act(async () => {})
     expect(landing(container)).toBeNull()
@@ -349,8 +347,8 @@ describe("B. a newcomer's first landing (#769)", () => {
     expect(container.querySelector('[data-cluster-hint]')).toBeNull()
     expect(sessionStorage.getItem(`stoa.starmap.firstLanding.dismissed.${OWNER}`)).toBe('1')
     // The recommended cluster now opens as any other.
-    fireEvent.click(container.querySelector('[data-nebula-link="geometry"]')!)
-    await waitFor(() => expect(where()).toBe('/map/math/cluster/geometry'))
+    fireEvent.click(container.querySelector('[data-nebula-link="math-shapes"]')!)
+    await waitFor(() => expect(where()).toBe('/map/math/cluster/math-shapes'))
     unmount()
     const again = await openAt('/map/math', newcomerSky())
     await act(async () => {})
@@ -373,7 +371,7 @@ describe("B. a newcomer's first landing (#769)", () => {
     const last = () => mark.mock.lastCall?.[0] ?? null
     const { container, unmount } = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(container)).not.toBeNull())
-    expect(last()).toBe('geometry')
+    expect(last()).toBe('math-shapes')
     fireEvent.click([...landing(container)!.querySelectorAll('button')].find((button) => button.textContent === 'Look around first')!)
     await waitFor(() => expect(landing(container)).toBeNull())
     expect(last()).toBeNull()
@@ -382,9 +380,9 @@ describe("B. a newcomer's first landing (#769)", () => {
     sessionStorage.removeItem(`stoa.starmap.firstLanding.dismissed.${OWNER}`)
     mark.mockClear()
     const again = await openAt('/map/math', newcomerSky())
-    await waitFor(() => expect(last()).toBe('geometry'))
-    fireEvent.click(again.container.querySelector('[data-nebula-link="geometry"]')!)
-    await waitFor(() => expect(again.container.querySelector('[data-scene-landing]')).not.toBeNull())
+    await waitFor(() => expect(last()).toBe('math-shapes'))
+    fireEvent.click(again.container.querySelector('[data-nebula-link="math-shapes"]')!)
+    await waitFor(() => expect(again.container.querySelector('[data-first-landing]')).not.toBeNull())
     expect(last()).toBeNull()
     again.unmount()
     // A returning student: never a ring.
@@ -399,61 +397,5 @@ describe("B. a newcomer's first landing (#769)", () => {
     expect(where()).toBe('/map/math')
     await waitFor(() => expect(container.querySelector('[data-cluster-hint]')).not.toBeNull())
     expect(landing(container)).toBeNull()
-  })
-})
-
-describe("C. the scene's tour", () => {
-  beforeEach(() => markShown('clusterHint', OWNER))
-
-  it('walks the main line, a chapter and an entrance on a first visit; "Got it" ends it, for good', async () => {
-    const user = userEvent.setup()
-    const { container, unmount } = await openAt('/map/math/cluster/algebra')
-    const tour = () => container.querySelector<HTMLElement>('[data-route-tour]')
-    await waitFor(() => expect(tour()?.dataset.routeTour).toBe('main'))
-    expect(screen.getByText('Follow the main route')).toHaveFocus()
-    expect(screen.getByText('1 of 3')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Next' }))
-    expect(tour()?.dataset.routeTour).toBe('chapter')
-    expect(screen.getByText('Chapters')).toHaveFocus()
-    await user.click(screen.getByRole('button', { name: 'Next' }))
-    expect(tour()?.dataset.routeTour).toBe('entrance')
-    await user.click(screen.getByRole('button', { name: 'Got it' }))
-    expect(tour()).toBeNull()
-    expect(shownBefore('routeTour', OWNER)).toBe(true)
-    unmount()
-    const again = await openAt('/map/math/cluster/data')
-    expect(again.container.querySelector('[data-route-tour]')).toBeNull()
-  })
-
-  it('closes on Escape, focus back where it was, and the header replays it from the start', async () => {
-    const user = userEvent.setup()
-    const { container } = await openAt('/map/math/cluster/algebra')
-    await waitFor(() => expect(container.querySelector('[data-route-tour]')).not.toBeNull())
-    await user.keyboard('{Escape}')
-    expect(container.querySelector('[data-route-tour]')).toBeNull()
-    expect(screen.getByRole('heading', { level: 1, name: 'Equations and algebra' })).toHaveFocus()
-    await user.click(screen.getByRole('button', { name: 'How to read this map' }))
-    expect(container.querySelector<HTMLElement>('[data-route-tour]')?.dataset.routeTour).toBe('main')
-  })
-
-  it('leaves out the entrance step on a route with none', async () => {
-    const { container } = await openAt('/map/math/cluster/numbers')
-    await waitFor(() => expect(container.querySelector('[data-route-tour]')).not.toBeNull())
-    const hasEntrance = container.querySelector('[data-route-entrance]') !== null
-    expect(screen.getByText(hasEntrance ? '1 of 3' : '1 of 2')).toBeInTheDocument()
-  })
-
-  it('works with storage that throws: shown, and closed', async () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('blocked')
-    })
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('blocked')
-    })
-    const user = userEvent.setup()
-    const { container } = await openAt('/map/math/cluster/algebra')
-    await waitFor(() => expect(container.querySelector('[data-route-tour]')).not.toBeNull())
-    await user.keyboard('{Escape}')
-    expect(container.querySelector('[data-route-tour]')).toBeNull()
   })
 })

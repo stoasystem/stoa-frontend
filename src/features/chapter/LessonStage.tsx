@@ -26,6 +26,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Murmi } from '@/components/brand/Murmi'
 import { Button } from '@/components/base'
 import { BUTTON_SIZES, ICON } from '@/components/base/sizes'
+import { Numerals } from '@/components/common/Numerals'
 import { MathRenderer } from '@/components/ui/MathRenderer'
 import { pathForTarget } from '@/features/starmap/view/layers'
 import type { AskPractice } from '@/features/ask/practiceContext'
@@ -52,7 +53,7 @@ import '@/features/chapter/chapter.css'
 const strip = 'grid shrink-0 items-center gap-2 border-b border-[color:var(--sky-glass-border)] bg-sky'
 
 const plainOnSky =
-  'inline-flex min-h-11 min-w-11 items-center gap-1 text-[15px] font-semibold text-[color:var(--on-sky-plain)] no-underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+  't-label inline-flex min-h-11 min-w-11 items-center gap-1 text-[color:var(--on-sky-plain)] no-underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
 export function LessonStage({ unitId, lessonId }: { unitId: string | undefined; lessonId: string | undefined }) {
   const lessonQuery = useLessonQuery(lessonId)
@@ -338,7 +339,11 @@ function StageStrip({
     <div data-stage-strip className={strip} style={{ gridTemplateColumns: '1fr auto 1fr', padding: side ? '10px 20px' : '6px 8px' }}>
       <Link to={chapterPath(unitId)} className={cn(plainOnSky, 'justify-self-start')} aria-label={t('stage.backToChapter', { chapter: chapterTitle })}>
         <ChevronLeft size={side ? 18 : 24} strokeWidth={ICON.stroke} aria-hidden="true" />
-        {side && <span className="max-w-[220px] truncate">{chapterTitle}</span>}
+        {side && (
+          <span className="t-clamp-1 max-w-[220px]" title={chapterTitle}>
+            {chapterTitle}
+          </span>
+        )}
       </Link>
       <div className={cn('flex min-w-0 items-center', side ? 'flex-row gap-3.5' : 'flex-col gap-1.5')}>
         <h1 className="sr-only">{lesson.title}</h1>
@@ -353,7 +358,9 @@ function StageStrip({
             <LessonDots chapter={chapter} lessonId={lesson.id} width={side ? Math.min(220, chapter.total * 48) : 150} />
           </span>
         )}
-        <p className="m-0 truncate text-[13px] font-semibold text-[color:var(--on-sky-text-body)]">{where}</p>
+        <p className="t-meta m-0 truncate font-semibold">
+          <Numerals>{where}</Numerals>
+        </p>
       </div>
       <div className="justify-self-end">
         {run.quiz ? <Hearts left={run.quiz.hearts} total={run.quiz.total} /> : !side && !run.finished && run.hintOffered && !run.feedback && <HintButton run={run} />}
@@ -1005,12 +1012,18 @@ function StarQuizStrip({ run, chapter, starPath, side }: { run: StarQuizRun; cha
     <div data-stage-strip className={strip} style={{ gridTemplateColumns: '1fr auto 1fr', padding: side ? '8px 20px' : '6px 8px' }}>
       <Link to={starPath} className={cn(plainOnSky, 'justify-self-start')} aria-label={t('starQuiz.backToStar', { star: title })}>
         <ChevronLeft size={side ? 18 : 24} strokeWidth={ICON.stroke} aria-hidden="true" />
-        {side && <span className="max-w-[220px] truncate">{title}</span>}
+        {side && (
+          <span className="t-clamp-1 max-w-[220px]" title={title}>
+            {title}
+          </span>
+        )}
       </Link>
       <div className={cn('flex min-w-0 items-center', side ? 'flex-row gap-3.5' : 'flex-col gap-1')}>
         <h1 className="sr-only">{t('starQuiz.heading', { star: title })}</h1>
         {run.quiz && run.count > 0 && <StarQuizHalo run={run} size={side ? 64 : 48} />}
-        <p className="m-0 truncate text-[13px] font-semibold text-[color:var(--on-sky-text-body)]">{where}</p>
+        <p className="t-meta m-0 truncate font-semibold">
+          <Numerals>{where}</Numerals>
+        </p>
       </div>
       <div className="justify-self-end">{run.quiz && <Hearts left={run.quiz.hearts} total={run.quiz.total} />}</div>
     </div>

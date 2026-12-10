@@ -10,11 +10,10 @@ import { StarMapView, type StarMapViewProps } from '@/features/starmap/component
 import { subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { ReviewReminderCorner } from '@/features/starmap/reviewReminder/ReviewReminderMurmi'
-import { FLAT_GLYPH, WAITING_RING_ALPHA } from '@/features/starmap/render/glyph'
+import { STATE_GLYPH } from '@/features/starmap/render/glyph'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
 import { ClusterHintBubble } from '@/features/starmap/onboarding/ClusterHint'
 import { onceKey, shownBefore } from '@/features/starmap/onboarding/shownOnce'
-import { ringOutline } from '@/features/starmap/route/RouteGuide'
 import type { LayerTarget } from '@/features/starmap/view/layers'
 import i18n from '@/i18n'
 import en from '@/i18n/locales/en/starmap.json'
@@ -129,20 +128,20 @@ describe('the key to the stars (card 136)', () => {
     expect(key.parentElement!.className).toMatch(/(^|\s)bottom-\[/)
     expect(key.parentElement!.className).toContain('pointer-events-none')
     const rows = [...key.querySelectorAll('li')]
-    expect(rows.map((row) => row.querySelector('svg')!.getAttribute('data-glyph-state'))).toEqual(['lit', 'in_progress', 'ready', 'waiting', 'ready'])
+    expect(rows.map((row) => row.querySelector('svg')!.getAttribute('data-glyph-state'))).toEqual(['lit', 'in_progress', 'ready', 'waiting', 'ready', 'lit'])
     expect(rows.map((row) => row.textContent)).toEqual([
       en.state.lit,
       en.state.in_progress,
       en.shell136.keyReady,
       en.shell136.keyWaiting,
       en.shell136.keyRecommended,
+      en.legend.reviewDue,
     ])
-    // N2：「还没」与画布同画法：实线圈、整体降透明度、颜色走 token，没有虚线。
+    // 卡 137：「未解锁」与画布同画法：不描边的灰点，颜色走 token，没有虚线。
     const waiting = rows[3].querySelector('circle')!
     expect(waiting.getAttribute('stroke-dasharray')).toBeNull()
-    expect(waiting.getAttribute('stroke')).toBe('var(--starmap-star-ring)')
-    expect(waiting.getAttribute('fill')).toBe('var(--starmap-star-fill)')
-    expect(Number(waiting.getAttribute('opacity'))).toBeCloseTo(WAITING_RING_ALPHA / 0.85, 5)
+    expect(waiting.getAttribute('stroke')).toBeNull()
+    expect(waiting.getAttribute('fill')).toBe('var(--starmap-star-locked)')
     // 推荐星：画布上那圈虚线环。
     expect(rows[4].querySelector('circle[stroke-dasharray]')).not.toBeNull()
     // Not the full key #643 took off the map: that stays behind the help star.
@@ -226,35 +225,21 @@ describe('the star card: one gold button (card 136)', () => {
 })
 
 describe('card 136, third round', () => {
-  it('draws a star in progress with no lesson done as a gold ring round a gold core, not as a lit star', () => {
+  it('draws a star in progress as a gold ring round a gold core, not as a lit star (card 137 shapes)', () => {
     const started = render(<StarGlyph state="in_progress" size={28} progress={0} />).container
-    const track = started.querySelector('[data-glyph-part="track"]')!
-    expect(track.getAttribute('stroke')).toBe('var(--lit)')
-    expect(Number(track.getAttribute('stroke-opacity'))).toBeCloseTo(FLAT_GLYPH.inProgress.track, 5)
-    expect(started.querySelector('[data-glyph-part="arc"]')).toBeNull()
+    const ring = started.querySelector('[data-glyph-part="ring"]')!
+    expect(ring.getAttribute('stroke')).toBe('var(--lit)')
+    expect(started.querySelector('[data-glyph-part="core"]')!.getAttribute('fill')).toBe('var(--lit)')
+    expect(started.querySelector('[data-glyph-part="sparkle"]')).toBeNull()
     const lit = render(<StarGlyph state="lit" size={28} />).container
-    expect([...lit.querySelectorAll('circle')].map((c) => c.getAttribute('fill'))).toEqual(['var(--starmap-lit-disc)', 'var(--starmap-lit-core)'])
+    expect(lit.querySelector('[data-glyph-part="sparkle"]')!.getAttribute('fill')).toBe('var(--lit)')
     expect(lit.querySelector('[stroke="var(--lit)"]')).toBeNull()
   })
 
-  it("draws each look at the canvas's flat sizes", () => {
+  it("draws each look at the canvas's sizes", () => {
     const ready = render(<StarGlyph state="ready" size={40} />).container
     const box = Number(ready.querySelector('svg')!.getAttribute('viewBox')!.split(' ')[2])
-    expect(Number(ready.querySelector('circle')!.getAttribute('r')) / box).toBeCloseTo(FLAT_GLYPH.ready.ring, 5)
-  })
-
-  it("rings the main line round each star and its own name, leaving a side star's name in a gap outside", () => {
-    // Two main stars, names below and above; between them only the glyphs' band.
-    const d = ringOutline(
-      [
-        { x0: 0, x1: 100, top: 40, bottom: 160 },
-        { x0: 200, x1: 300, top: 0, bottom: 110 },
-      ],
-      { top: 40, bottom: 110 },
-      0,
-      300,
-    )
-    expect(d).toBe('M0 40 V40 H100 V40 H200 V0 H300 V110 H200 V110 H100 V160 H0 Z')
+    expect(Number(ready.querySelector('circle')!.getAttribute('r')) / box).toBeCloseTo(STATE_GLYPH.ready.ring, 5)
   })
 
   it('remembers the new hint under a new key, so a student who waved the old one away sees it once', () => {

@@ -271,7 +271,8 @@ async function expectHelpInTheStrip(page: Page, viewport: { width: number; heigh
     await expect(key, 'no glyph key on a phone').toHaveCount(0)
   } else {
     await expect(key).toBeVisible()
-    await expect(key.locator('li')).toHaveCount(5)
+    // 卡 137：六种星态，与画布同形：点亮、学习中、可以学、未解锁、推荐、该复习。
+    await expect(key.locator('li')).toHaveCount(6)
     const drawn = (await key.boundingBox())!
     expect(drawn.x + drawn.width, 'the key is on the left').toBeLessThan(viewport.width / 2)
     expect(drawn.y, 'the key is at the bottom').toBeGreaterThan(viewport.height / 2)

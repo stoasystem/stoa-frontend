@@ -30,6 +30,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Murmi } from '@/components/brand/Murmi'
+import { Fraction } from '@/components/common/Numerals'
 import { Button } from '@/components/base'
 import { BUTTON_SIZES, ICON } from '@/components/base/sizes'
 import { ConstellationPath } from '@/features/chapter/ConstellationPath'
@@ -43,6 +44,7 @@ import { isPracticeSetOf, isQuestionType, prerequisiteHints, stageTitle } from '
 import { useKnowledgeMapQuery } from '@/hooks/practice/useKnowledgeMapQuery'
 import { pathForTarget } from '@/features/starmap/view/layers'
 import { CLUSTER_TABLE, clusterIdOf } from '@/features/starmap/route/clusters'
+import { regionOfUnit } from '@/features/starmap/constellation/regions'
 import { isSupportedLanguage } from '@/i18n/languages'
 import { AppLayout } from '@/layouts/AppLayout'
 
@@ -53,18 +55,33 @@ function DistantPlanet({ subjectId }: { subjectId: string }) {
   return body ? <PlanetGlyph body={body} size="var(--constellation-planet)" className="flight-planet" /> : null
 }
 
-/** The page's eyebrow, title and how many lessons are done. */
-function RouteHeader({ title, caption, children }: { title: string; caption: string; children?: ReactNode }) {
+/** How far along, as a count beside a segmented bar; the sentence is for a screen reader. */
+function RouteCount({ done, total, unit, caption }: { done: number; total: number; unit: string; caption: string }) {
+  return (
+    <p className="m-0 flex min-w-0 items-center gap-3" data-route-count>
+      {total > 0 && (
+        <span aria-hidden="true" className="t-segments w-40 shrink">
+          {Array.from({ length: total }, (_, index) => (
+            <span key={index} data-on={index < done ? '' : undefined} />
+          ))}
+        </span>
+      )}
+      <span aria-hidden="true">
+        <Fraction done={done} total={total} unit={unit} />
+      </span>
+      <span className="sr-only">{caption}</span>
+    </p>
+  )
+}
+
+/** The page's eyebrow, title and how far along: the name and the count on lines of their own (card 137). */
+function RouteHeader({ title, count, children }: { title: string; count: ReactNode; children?: ReactNode }) {
   const { t } = useTranslation('chapter')
   return (
-    <div className="flex min-w-0 flex-col gap-1 pr-[var(--constellation-planet-small)]">
-      <span className="uppercase text-[color:var(--lit)]" style={{ font: 'var(--t-section)', letterSpacing: 'var(--t-section-tracking)' }}>
-        {t('route136.eyebrow')}
-      </span>
-      <h1 className="m-0 text-on-sky" style={{ font: 'var(--t-title1)', letterSpacing: 'var(--t-title1-tracking)' }}>
-        {title}
-      </h1>
-      <p className="m-0 text-[15px] text-[color:var(--on-sky-text-body)]">{caption}</p>
+    <div className="flex min-w-0 flex-col gap-2 pr-[var(--constellation-planet-small)]">
+      <span className="t-eyebrow text-type-gold">{t('route136.eyebrow')}</span>
+      <h1 className="t-display t-name m-0">{title}</h1>
+      {count}
       {children}
     </div>
   )
@@ -75,7 +92,7 @@ const LIT_BUTTON =
   'w-full py-3 bg-lit hover:bg-[color-mix(in_srgb,var(--lit),black_8%)] shadow-[0_var(--press-depth)_0_var(--lit-deep)]'
 
 const plainOnSky =
-  'inline-flex min-h-11 items-center gap-1 self-start text-[15px] font-semibold text-[color:var(--on-sky-plain)] no-underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+  't-label inline-flex min-h-11 min-w-0 max-w-full items-center gap-1 self-start text-[color:var(--on-sky-plain)] no-underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
 /**
  * The way back, one step up (card 136): the sky region the star sits in, as
@@ -92,6 +109,13 @@ export function wayBackOf(
     | undefined,
   language: string,
 ): { to: string; name: string } | null {
+  // 卡 137：知识点按 unitId 归星座区，不按主题取第一个区。
+  const own = regionOfUnit(chapter.unitId)
+  const ownNames = own ? CLUSTER_TABLE.find((definition) => definition.clusterId === own.regionId)?.names : undefined
+  if (own && ownNames) {
+    const name = isSupportedLanguage(language) ? ownNames[language] : ownNames.en
+    return { to: pathForTarget(own.subjectId, { layer: 'nebula', nebulaId: own.regionId }), name }
+  }
   const topicId = sky?.stars.find((star) => star.unitId === chapter.unitId)?.nebulaId ?? chapter.topicId
   const nebula = sky?.nebulae.find((candidate) => candidate.topicId === topicId)
   const subjectId = nebula?.subjectId ?? chapter.subjectId
@@ -109,8 +133,10 @@ function WayBack({ chapter }: { chapter?: Pick<Chapter, 'unitId' | 'subjectId' |
   const back = chapter ? wayBackOf(chapter, sky, i18n.resolvedLanguage ?? i18n.language) : null
   return (
     <Link to={back?.to ?? '/'} className={plainOnSky} data-chapter-back>
-      <ChevronLeft size={18} strokeWidth={ICON.stroke} aria-hidden="true" />
-      {back?.name ?? t('chapter.backToMap')}
+      <ChevronLeft size={18} strokeWidth={ICON.stroke} aria-hidden="true" className="shrink-0" />
+      <span className="t-clamp-1 min-w-0" title={back?.name}>
+        {back?.name ?? t('chapter.backToMap')}
+      </span>
     </Link>
   )
 }
@@ -150,14 +176,14 @@ function ChapterState({ query }: { query: Exclude<ReturnType<typeof useChapter>,
       {query.status === 'loading' ? (
         <div className="flex items-center gap-2">
           <Murmi mood="reading" size="var(--murmi-inline)" />
-          <p role="status" className="m-0 text-[15px] text-[color:var(--on-sky-text-body)]">
+          <p role="status" className="t-body m-0">
             {t('chapter.loading')}
           </p>
         </div>
       ) : query.status === 'error' ? (
         <div className="flex flex-col items-start gap-3">
           <Murmi mood="thinking" size="var(--murmi-state)" />
-          <p role="alert" className="m-0 text-[15px] text-[color:var(--on-sky-text-body)]">
+          <p role="alert" className="t-body m-0">
             {t('chapter.failed')}
           </p>
           <Button variant="onSkyPlain" onClick={query.retry}>
@@ -167,7 +193,7 @@ function ChapterState({ query }: { query: Exclude<ReturnType<typeof useChapter>,
       ) : (
         <div className="flex flex-col items-start gap-3">
           <Murmi mood="curious" size="var(--murmi-state)" />
-          <p role="alert" className="m-0 text-[15px] text-[color:var(--on-sky-text-body)]">
+          <p role="alert" className="t-body m-0">
             {t('chapter.missing')}
           </p>
         </div>
@@ -213,7 +239,10 @@ function ChapterBody({ chapter }: { chapter: Chapter }) {
       <DistantPlanet subjectId={chapter.subjectId} />
 
       <header>
-        <RouteHeader title={chapter.title} caption={lessonsLabel} />
+        <RouteHeader
+          title={chapter.title}
+          count={<RouteCount done={chapter.done} total={chapter.total} unit={t('chapter.listLabel')} caption={lessonsLabel} />}
+        />
       </header>
 
       {/* What is left, in Murmi's one line. The bar's semantics stay: a screen
@@ -228,7 +257,7 @@ function ChapterBody({ chapter }: { chapter: Chapter }) {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={percent}
-            className="flight-bubble mb-6 text-[15px] font-bold text-[color:var(--lit)]"
+            className="t-label flight-bubble mb-6 text-type-gold"
           >
             {standing}
           </p>
@@ -237,7 +266,7 @@ function ChapterBody({ chapter }: { chapter: Chapter }) {
         {firstLearn.length > 0 && (
           // One capsule on the bubble's baseline; its stars are links that look it (flightPath.css).
           <section aria-labelledby="chapter-first-learn" data-chapter-first-learn className="chapter-first-learn">
-            <h2 id="chapter-first-learn" className="m-0 text-[13px] font-semibold text-[color:var(--on-sky-text-body)]">
+            <h2 id="chapter-first-learn" className="t-meta m-0">
               {t('chapter.firstLearn')}
             </h2>
             <ul className="m-0 flex min-w-0 list-none flex-wrap gap-x-3 p-0">
@@ -246,7 +275,7 @@ function ChapterBody({ chapter }: { chapter: Chapter }) {
                   <Link
                     to={pathForTarget(before.subjectId, { layer: 'star', nebulaId: before.nebulaId, unitId: before.unitId })}
                     data-chapter-first-learn-link
-                    className="inline-flex min-h-11 min-w-0 items-center gap-1 text-[15px] font-semibold text-[color:var(--on-sky-plain)] underline decoration-1 underline-offset-4 hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="t-label inline-flex min-h-11 min-w-0 items-center gap-1 text-[color:var(--on-sky-plain)] underline decoration-1 underline-offset-4 hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     <span className="min-w-0">{before.name}</span>
                     <ChevronRight size={16} strokeWidth={ICON.stroke} aria-hidden="true" className="shrink-0" />
@@ -259,7 +288,7 @@ function ChapterBody({ chapter }: { chapter: Chapter }) {
       </div>
 
       {chapter.lessons.length === 0 ? (
-        <p className="m-0 text-[15px] text-[color:var(--on-sky-text-body)]">{t('chapter.empty')}</p>
+        <p className="t-body m-0">{t('chapter.empty')}</p>
       ) : (
         <ConstellationPath
           unitId={chapter.unitId}
@@ -308,8 +337,8 @@ function SkillBody({ chapter, skill }: { chapter: Chapter; skill: KnowledgeSkill
       <DistantPlanet subjectId={chapter.subjectId} />
 
       <header data-skill-page={skill.skillId}>
-        <RouteHeader title={skill.name} caption={setsLabel}>
-          <p className="m-0 inline-flex flex-wrap items-center gap-2 text-[15px] text-[color:var(--on-sky-text-body)]">
+        <RouteHeader title={skill.name} count={<RouteCount done={done} total={sets.length} unit={t('skill.sets')} caption={setsLabel} />}>
+          <p className="t-body m-0 inline-flex flex-wrap items-center gap-2">
             <Link
               to={chapterPath(chapter.unitId)}
               className="text-[color:var(--on-sky-plain)] underline decoration-white/30 underline-offset-2 hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -331,11 +360,11 @@ function SkillBody({ chapter, skill }: { chapter: Chapter; skill: KnowledgeSkill
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={percent}
-            className="m-0 text-[15px] font-bold text-[color:var(--lit)]"
+            className="t-label m-0 text-type-gold"
           >
             {lit ? t('skill.lit') : t('skill.toGo', { count: remaining })}
           </p>
-          {skill.extension && <p className="m-0 text-[13px] text-[color:var(--on-sky-text-body)]">{t('skill.extensionNote')}</p>}
+          {skill.extension && <p className="t-meta m-0">{t('skill.extensionNote')}</p>}
         </div>
       </div>
 

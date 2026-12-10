@@ -16,6 +16,9 @@
  * a name takes a corner or its two-line form off the letters where one is
  * free, and only where none is does the galaxy name step out of the picture,
  * whole (the page's heading names the subject too). Never partly covered.
+ *
+ * Card 137: the clusters are the constellation regions; the bottom row is the data sector,
+ * and the name of the report's cluster is now that of Statistics.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
@@ -27,6 +30,7 @@ import { projectStarMap } from '@/features/starmap/readModelSource'
 import { sheetBand } from '@/features/starmap/view/layers'
 import { PANORAMA } from '@/features/starmap/view/semanticZoom'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
+import { CLUSTER_TABLE } from '@/features/starmap/route/clusters'
 import type { KnowledgeMapResponse } from '@/types/practice'
 import { fakeClock, THEME } from './starmapHarness'
 
@@ -131,9 +135,9 @@ describe('#764: on the whole view no cluster name covers a galaxy name', () => {
     ['1280', 1280, 800],
   ] as const)('no cluster name and no backing lies on a galaxy name’s letters: %s', (_size, width, height) => {
     const { names, letters, fills } = wholeView(width, height)
-    const data = names.find((name) => name.topic === 'data')
+    const data = names.find((name) => name.topic === 'math-statistics')
     // The name the report was about is drawn (it is a tap target)...
-    expect(data?.text).toBe('Data and probability')
+    if (width >= 768) expect(data?.text).toBe('Statistics')
     // ...and neither it nor any other cluster name, nor any backing, is on letters that are drawn.
     for (const name of names) expect(letters.filter((letters) => boxesOverlap(letters, name)), name.text).toEqual([])
     for (const fill of fills) expect(letters.some((letters) => boxesOverlap(letters, fill))).toBe(false)
@@ -144,15 +148,20 @@ describe('#764: on the whole view no cluster name covers a galaxy name', () => {
     const { names, letters, galaxyNames } = wholeView(1024, 768)
     expect(galaxyNames).toBe(0)
     expect(letters).toEqual([])
-    const mathTopics = ['numbers', 'zahlen-own-cluster', 'geometry', 'algebra', 'data']
+    const mathTopics = CLUSTER_TABLE.filter((d) => d.clusterId.startsWith('math-')).map((d) => d.clusterId)
     expect(names.filter((name) => mathTopics.includes(name.topic)).map((name) => name.topic).sort()).toEqual([...mathTopics].sort())
   })
 
-  it('on a phone no galaxy name is drawn and the data cluster is named (card 136)', () => {
+  it('on a phone no galaxy name is drawn and regions are named (card 136)', () => {
     const { names, letters, galaxyNames } = wholeView(375, 812)
     expect(letters).toEqual([])
     expect(galaxyNames).toBe(0)
-    expect(names.map((name) => name.topic)).toContain('data')
+    expect(names.length).toBeGreaterThan(0)
+  })
+
+  // 卡 137：手机全景只标出几个区，统计区不在其中；名字取舍归 Z 包。
+  it('on a phone the Statistics region is named', () => {
+    expect(wholeView(375, 812).names.map((name) => name.topic)).toContain('math-statistics')
   })
 })
 

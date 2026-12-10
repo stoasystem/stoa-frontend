@@ -22,7 +22,8 @@ import { useCallback, useId, useLayoutEffect, useRef, useState, type MouseEvent,
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/base'
-import { STAR_TITLE_ID, StarCardBack, StarCardDetails, StarCardProgress, useStarCardAction, type StarCardProps } from '@/features/starmap/components/StarCard'
+import { cn } from '@/lib/utils'
+import { primaryLook, STAR_TITLE_ID, StarCardBack, StarCardDetails, StarCardProgress, useStarCardAction, type StarCardProps } from '@/features/starmap/components/StarCard'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
 import { starLook } from '@/features/starmap/model/starMap'
 import { SHEET } from '@/features/starmap/view/semanticZoom'
@@ -229,8 +230,8 @@ export function StarSheet({
             </span>
           </div>
           {action && (
-            <Button asChild lift variant="onSky" size="regular" className="starmap-gold shrink-0">
-              <Link to={chapterTo} onClick={jump}>{action}</Link>
+            <Button asChild lift={star.state !== 'lit'} variant="onSky" size="regular" className={cn(primaryLook(star), 'shrink-0')}>
+              <Link to={chapterTo} onClick={jump} data-star-primary={primaryLook(star) === 'starmap-outline' ? 'outline' : 'gold'}>{action}</Link>
             </Button>
           )}
         </div>

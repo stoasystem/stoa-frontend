@@ -1,5 +1,6 @@
 /* Flat planet art (card 136), generated from stoa-docs/design/planet-system/planets by
- * a one-off converter; colours are the --planet-* tokens in brand-tokens.css. */
+ * a one-off converter; colours are the --planet-* tokens in brand-tokens.css.
+ * 卡 137：太阳的光芒路径带 className="planet-sun-rays"，首页只转这一层；重新生成时要保留。 */
 import type { ReactNode } from 'react'
 
 export const PLANET_BODIES = ['sun', 'mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'] as const
@@ -7,7 +8,7 @@ export type PlanetBody = (typeof PLANET_BODIES)[number]
 
 export const PLANET_ART: Record<PlanetBody, (id: string) => ReactNode> = {
   sun: (id) => (
-    <><defs><clipPath id={`${id}-pc`}><circle cx="0" cy="0" r="40"/></clipPath><clipPath id={`${id}-pf`}><rect x="-80" y="0" width="160" height="40"/></clipPath></defs><path d="M54.0,0.0 L40.6,10.9 L46.8,27.0 L29.7,29.7 L27.0,46.8 L10.9,40.6 L0.0,54.0 L-10.9,40.6 L-27.0,46.8 L-29.7,29.7 L-46.8,27.0 L-40.6,10.9 L-54.0,0.0 L-40.6,-10.9 L-46.8,-27.0 L-29.7,-29.7 L-27.0,-46.8 L-10.9,-40.6 L-0.0,-54.0 L10.9,-40.6 L27.0,-46.8 L29.7,-29.7 L46.8,-27.0 L40.6,-10.9Z" fill="var(--planet-sun-dark)"/><circle cx="0" cy="0" r="40" fill="var(--planet-sun-base)"/><g clipPath={`url(#${id}-pc)`}><g transform="rotate(0)"><circle cx="0" cy="0" r="26" fill="var(--planet-sun-light)"/></g></g></>
+    <><defs><clipPath id={`${id}-pc`}><circle cx="0" cy="0" r="40"/></clipPath><clipPath id={`${id}-pf`}><rect x="-80" y="0" width="160" height="40"/></clipPath></defs><path className="planet-sun-rays" d="M54.0,0.0 L40.6,10.9 L46.8,27.0 L29.7,29.7 L27.0,46.8 L10.9,40.6 L0.0,54.0 L-10.9,40.6 L-27.0,46.8 L-29.7,29.7 L-46.8,27.0 L-40.6,10.9 L-54.0,0.0 L-40.6,-10.9 L-46.8,-27.0 L-29.7,-29.7 L-27.0,-46.8 L-10.9,-40.6 L-0.0,-54.0 L10.9,-40.6 L27.0,-46.8 L29.7,-29.7 L46.8,-27.0 L40.6,-10.9Z" fill="var(--planet-sun-dark)"/><circle cx="0" cy="0" r="40" fill="var(--planet-sun-base)"/><g clipPath={`url(#${id}-pc)`}><g transform="rotate(0)"><circle cx="0" cy="0" r="26" fill="var(--planet-sun-light)"/></g></g></>
   ),
   mercury: (id) => (
     <><defs><clipPath id={`${id}-pc`}><circle cx="0" cy="0" r="40"/></clipPath><clipPath id={`${id}-pf`}><rect x="-80" y="0" width="160" height="40"/></clipPath></defs><circle cx="4" cy="5" r="40" fill="var(--planet-cast)" opacity="0.35"/><circle cx="0" cy="0" r="40" fill="var(--planet-mercury-base)"/><g clipPath={`url(#${id}-pc)`}><g transform="rotate(-8)"><circle cx="-14" cy="-10" r="7" fill="var(--planet-mercury-dark)"/><circle cx="12" cy="8" r="9" fill="var(--planet-mercury-dark)"/><circle cx="-6" cy="20" r="5" fill="var(--planet-mercury-dark)"/><circle cx="18" cy="-18" r="4" fill="var(--planet-mercury-dark)"/><circle cx="-25" cy="10" r="3.5" fill="var(--planet-mercury-dark)"/><circle cx="4" cy="-26" r="3" fill="var(--planet-mercury-dark)"/></g><path d="M-40,0 a40,40 0 1,0 80,0 a40,40 0 1,0 -80,0Z M-54,-12 a42,42 0 1,0 84,0 a42,42 0 1,0 -84,0Z" fill="var(--planet-shade)" fillRule="evenodd" opacity="0.26" transform="rotate(0)"/></g><circle cx="-20" cy="-22" r="1.1" fill="var(--planet-glint)" opacity="0.5"/><circle cx="-10" cy="-30" r="1.1" fill="var(--planet-glint)" opacity="0.5"/><circle cx="-26" cy="-8" r="1.1" fill="var(--planet-glint)" opacity="0.5"/></>
