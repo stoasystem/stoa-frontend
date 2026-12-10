@@ -101,7 +101,7 @@
     "keys": "Keys: arrows go to the nearest one that way, Tab follows the course, + and − zoom.",
     "label": "What the stars mean",
     "pointer": "Drag to move, scroll or pinch to zoom. Pick a star to see its chapter; press and drag it (on touch, hold it first) to see what it connects to.",
-    "choose": "On the whole view, tap a cluster to see its learning route; a little closer, a tap flies you into it. Up close, open any star you like – the gold path is only a suggestion.",
+    "choose": "On the whole view, tap a constellation to bring it close; scroll or pinch further until you can read every star. Open any star you like – the gold path is only a suggestion.",
     "reviewDue": "Due for review",
     "waiting": "Builds on stars not lit yet"
   },
@@ -202,9 +202,9 @@
     "hintBodyChanged": "Each area of the subject is now a real constellation. Zoom in with the scroll wheel or two fingers – or tap a constellation to see it up close.",
     "gotIt": "Got it",
     "close": "Close",
-    "startTitle": "Start in this cluster",
-    "startTitleGrade": "For your year group, start in this cluster",
-    "startBody": "Your first star, {{name}}, is here. Tap the cluster to open its learning route.",
+    "startTitle": "Start in this constellation",
+    "startTitleGrade": "For your year group, start in this constellation",
+    "startBody": "Your first star, {{name}}, is here. Tap the constellation to bring it close.",
     "more": "More"
   },
   "shell136": {

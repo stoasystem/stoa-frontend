@@ -16,7 +16,7 @@ test('a newcomer lands on the whole view, Murmi beside the cluster to start in, 
 
   // The whole view, where sign-in put it.
   await expect(page).toHaveURL('/')
-  const landing = page.getByRole('complementary', { name: 'Start in this cluster' })
+  const landing = page.getByRole('complementary', { name: 'Start in this constellation' })
   await expect(landing).toBeVisible()
   await expect(landing).toContainText('Your first star, Reducing fractions, is here.')
   await expect(page.locator('[data-cluster-landing="fractions"]')).toBeVisible()
@@ -39,7 +39,7 @@ test('a newcomer lands on the whole view, Murmi beside the cluster to start in, 
   await page.locator('[data-starmap-map-link]').click()
   await expect(page).toHaveURL('/map/math')
   await expect(page.locator('[data-starmap-stage]')).toBeVisible()
-  await expect(page.getByRole('complementary', { name: 'Start in this cluster' })).toHaveCount(0)
+  await expect(page.getByRole('complementary', { name: 'Start in this constellation' })).toHaveCount(0)
   await expect(page.getByRole('complementary', { name: 'Each area is a constellation' })).toHaveCount(0)
 })
 
@@ -88,10 +88,10 @@ test('"Later" (or Escape) lands as before, and is not asked again in this tab', 
   await expect(about).toBeHidden()
   expect(world.profileWrites).toEqual([])
   await expect(page).toHaveURL('/')
-  await expect(page.getByRole('complementary', { name: 'Start in this cluster' })).toBeVisible()
+  await expect(page.getByRole('complementary', { name: 'Start in this constellation' })).toBeVisible()
 
   await page.reload()
-  await expect(page.getByRole('complementary', { name: 'Start in this cluster' })).toBeVisible()
+  await expect(page.getByRole('complementary', { name: 'Start in this constellation' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'About you' })).toHaveCount(0)
   expect(world.profileWrites).toEqual([])
 })

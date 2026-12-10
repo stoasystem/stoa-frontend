@@ -101,7 +101,7 @@
     "keys": "Tastiera: frecce verso il più vicino da quel lato, Tab segue il corso, + e − per lo zoom.",
     "label": "Cosa significano le stelle",
     "pointer": "Trascina per spostarti, scorri o pizzica per lo zoom. Scegli una stella per vederne il capitolo; premila e trascinala (sul touch, prima tienila premuta) per vedere a cosa è collegata.",
-    "choose": "Nella vista d’insieme, tocca un ammasso per vederne il percorso; un po’ più vicino, ci voli dentro. Da vicino apri la stella che vuoi: il percorso dorato è solo un suggerimento.",
+    "choose": "Nella vista d’insieme, tocca una costellazione per avvicinarla; scorri o pizzica ancora per leggere ogni stella. Apri la stella che vuoi: il percorso dorato è solo un suggerimento.",
     "reviewDue": "Da ripassare",
     "waiting": "Si basa su stelle non ancora accese"
   },
@@ -208,9 +208,9 @@
     "hintBodyChanged": "Ogni ambito della materia ora è una vera costellazione. Ingrandisci con la rotellina o con due dita – oppure tocca una costellazione per vederla da vicino.",
     "gotIt": "Capito",
     "close": "Chiudi",
-    "startTitle": "Inizia da questo ammasso",
-    "startTitleGrade": "Per il tuo anno scolastico, inizia da questo ammasso",
-    "startBody": "La tua prima stella, {{name}}, è qui. Tocca l’ammasso per vedere il suo percorso.",
+    "startTitle": "Inizia da questa costellazione",
+    "startTitleGrade": "Per la tua classe, inizia da questa costellazione",
+    "startBody": "La tua prima stella, {{name}}, è qui. Tocca la costellazione per avvicinarla.",
     "more": "Altro"
   },
   "shell136": {

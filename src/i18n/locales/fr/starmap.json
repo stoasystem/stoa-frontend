@@ -101,7 +101,7 @@
     "keys": "Clavier : flèches vers le plus proche dans ce sens, Tab suit le cours, + et − zooment.",
     "label": "Ce que signifient les étoiles",
     "pointer": "Fais glisser pour te déplacer, fais défiler ou pince pour zoomer. Choisis une étoile pour voir son chapitre ; appuie dessus et fais-la glisser (en tactile, maintiens-la d’abord) pour voir ses liens.",
-    "choose": "Vue d’ensemble : touche un amas pour voir son parcours ; un peu plus près, tu plonges dedans. De près, ouvre l’étoile que tu veux – le chemin doré n’est qu’une suggestion.",
+    "choose": "Vue d’ensemble : touche une constellation pour t’en approcher ; fais défiler ou pince encore pour lire chaque étoile. Ouvre l’étoile que tu veux – le chemin doré n’est qu’une suggestion.",
     "reviewDue": "À réviser",
     "waiting": "S’appuie sur des étoiles pas encore allumées"
   },
@@ -208,9 +208,9 @@
     "hintBodyChanged": "Chaque domaine de la matière est maintenant une vraie constellation. Zoome avec la molette ou deux doigts – ou touche une constellation pour la voir de près.",
     "gotIt": "Compris",
     "close": "Fermer",
-    "startTitle": "Commence dans cet amas",
-    "startTitleGrade": "Pour ton année scolaire, commence dans cet amas",
-    "startBody": "Ta première étoile, {{name}}, est ici. Touche l’amas pour voir son parcours.",
+    "startTitle": "Commence dans cette constellation",
+    "startTitleGrade": "Pour ton année scolaire, commence dans cette constellation",
+    "startBody": "Ta première étoile, {{name}}, est ici. Touche la constellation pour t’en approcher.",
     "more": "Plus"
   },
   "shell136": {
