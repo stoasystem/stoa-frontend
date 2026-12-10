@@ -22,7 +22,7 @@
     "start": "Start this star",
     "later": "Look around first",
     "findOwn": "Find my own star",
-    "legendHint": "A star’s colour and shape show where you are with it – the little star at the bottom left explains them any time."
+    "legendHint": "A star’s colour and shape show where you are with it – the little star at the top right explains them any time."
   },
   "findOwn": {
     "examples": {
@@ -190,8 +190,8 @@
   "zoomHint": {
     "cluster": "Click a constellation to bring it close – or scroll to zoom in.",
     "clusterTouch": "Tap a constellation to bring it close – or pinch to zoom in.",
-    "far": "Click a cluster to fly into it – or scroll to zoom in.",
-    "farTouch": "Tap a cluster to fly into it – or pinch to zoom in.",
+    "far": "Click a constellation to fly into it – or scroll to zoom in.",
+    "farTouch": "Tap a constellation to fly into it – or pinch to zoom in.",
     "near": "Click any star to open it · scroll out for the whole sky.",
     "nearTouch": "Tap any star to open it · pinch out for the whole sky."
   },

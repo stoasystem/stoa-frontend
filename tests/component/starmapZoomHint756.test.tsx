@@ -238,7 +238,7 @@ describe('C. on the map: far out, flown in, a star opened, a reload', () => {
   it('says "tap a cluster" far out, "tap any star" once flown in, nothing once a star is open, nor after a reload', () => {
     const { clock, renderer, map, stage, container, unmount } = show()
     expect(hintLine()?.dataset.zoomHint).toBe('far')
-    expect(hintLine()).toHaveTextContent('Click a cluster to fly into it')
+    expect(hintLine()).toHaveTextContent('Click a constellation to fly into it')
 
     const spot = intoCluster(stage, renderer, map)
     expect(spot, 'no point on the panorama goes into a cluster').not.toBeNull()
