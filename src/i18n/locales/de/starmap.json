@@ -450,5 +450,13 @@
       "started_other": "{{count}} Sterne leuchten",
       "untouched": "Noch nicht begonnen"
     }
+  },
+  "contextTips": {
+    "order": "Sterne links kommen zuerst. Diese Leiste ist die Lernreihenfolge.",
+    "orderSides": "Sterne links kommen zuerst. Diese Leiste ist die Lernreihenfolge; an den Seiten siehst du, woher dieses Sternbild kommt und wohin es führt.",
+    "prerequisites": "Die Sterne unter „{{first}}“ bereiten dich auf diesen hier vor.",
+    "prerequisitesNext": "Die Sterne unter „{{first}}“ bereiten dich auf diesen hier vor. „{{next}}“ zeigt, wohin es weitergeht.",
+    "review": "Gelernte Sterne brauchen ab und zu eine kurze Wiederholung. Tipp hier für ein paar Fragen, dann leuchten sie weiter.",
+    "gotIt": "Verstanden"
   }
 }

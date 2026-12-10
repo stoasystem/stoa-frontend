@@ -469,5 +469,13 @@
       "started_many": "{{count}} stelle accese",
       "untouched": "Non ancora iniziata"
     }
+  },
+  "contextTips": {
+    "order": "Le stelle a sinistra vengono prima. Questa barra è l’ordine di studio.",
+    "orderSides": "Le stelle a sinistra vengono prima. Questa barra è l’ordine di studio; ai lati vedi da dove viene questa costellazione e dove porta.",
+    "prerequisites": "Le stelle sotto «{{first}}» ti preparano a questa.",
+    "prerequisitesNext": "Le stelle sotto «{{first}}» ti preparano a questa. «{{next}}» mostra dove porta.",
+    "review": "Le stelle che hai imparato hanno bisogno ogni tanto di un breve ripasso. Tocca qui per qualche domanda e restano accese.",
+    "gotIt": "Ho capito"
   }
 }

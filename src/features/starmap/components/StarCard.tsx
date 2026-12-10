@@ -396,6 +396,15 @@ function relationTag(map: StarMap, star: Star, other: Star): string {
   return figure?.name ?? map.nebulae.find((n) => n.topicId === other.nebulaId)?.name ?? ''
 }
 
+/** 星卡「先学」与「学完解锁」两栏列的星：天空里有的、不含它自己（首次提示按它判断这颗星有没有前置）。 */
+export function starRelations(map: Pick<StarMap, 'stars' | 'prerequisites'>, star: Star): { before: Star[]; after: Star[] } {
+  const byId = new Map(map.stars.map((s) => [s.unitId, s]))
+  const unique = (ids: string[]) => [...new Set(ids)].map((id) => byId.get(id)).filter((s): s is Star => s !== undefined && s.unitId !== star.unitId)
+  const before = unique([...star.unlitPrerequisiteIds, ...map.prerequisites.filter((p) => p.to === star.unitId).map((p) => p.from)])
+  const after = unique(map.prerequisites.filter((p) => p.from === star.unitId).map((p) => p.to))
+  return { before, after }
+}
+
 /**
  * 卡 137 星卡的「先学」与「学完解锁」：先修按课程给的顺序（前置未点亮的先列），全都点亮时标题写明；
  * 学完解锁是以它为先修的星。都是链接，点了选中那颗星。天空里没有的星没处可去，不列。
@@ -403,10 +412,7 @@ function relationTag(map: StarMap, star: Star, other: Star): string {
 export function StarCardRelations({ map, star }: { map: StarMap; star: Star }) {
   const { t } = useTranslation('starmap')
   const here = useMapPath()
-  const byId = new Map(map.stars.map((s) => [s.unitId, s]))
-  const unique = (ids: string[]) => [...new Set(ids)].map((id) => byId.get(id)).filter((s): s is Star => s !== undefined && s.unitId !== star.unitId)
-  const before = unique([...star.unlitPrerequisiteIds, ...map.prerequisites.filter((p) => p.to === star.unitId).map((p) => p.from)])
-  const after = unique(map.prerequisites.filter((p) => p.from === star.unitId).map((p) => p.to))
+  const { before, after } = starRelations(map, star)
   const allLit = before.length > 0 && before.every((s) => s.state === 'lit')
   const list = (stars: Star[]) => (
     <ul className="m-0 flex list-none flex-col gap-1.5 p-0">

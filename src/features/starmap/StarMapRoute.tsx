@@ -36,6 +36,8 @@ import { useLanguageFirst } from '@/features/starmap/onboarding/useLanguageFirst
 import { useFirstLanding } from '@/features/starmap/onboarding/useFirstLanding'
 import { useFirstReveal } from '@/features/starmap/onboarding/useFirstReveal'
 import { useZoomHint } from '@/features/starmap/onboarding/ZoomHint'
+import { ContextTipBubble, useContextTip } from '@/features/starmap/onboarding/ContextTips'
+import { starRelations } from '@/features/starmap/components/StarCard'
 import { ReviewReminderBubble, ReviewReminderCorner } from '@/features/starmap/reviewReminder/ReviewReminderMurmi'
 import { useReviewReminder } from '@/features/starmap/reviewReminder/useReviewReminder'
 import { DEFAULT_SUBJECT_ID, DEMO_STAR_COUNT, fixtureSizeFrom, foveationFrom, useStarMap } from '@/features/starmap/useStarMap'
@@ -222,9 +224,6 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const reminderBubble = !firstLandingUp && !findStarUp && !hintUp ? reminder.star : null
   // Not with a star chosen either: its card or sheet has that side of the map.
   const reminderCorner = !firstLandingUp && !findStarUp && !hintUp && !reminder.star && routeTarget.layer !== 'star' ? reminder.mood : null
-  // The zoom hint's line (#756) waits for every first-run screen, Murmi bubble and lighting moment above.
-  // Nor on a sky not confirmed yet (#757): nothing guiding shows on the last sky kept.
-  const zoomGuide = provisional || sceneUp || firstLandingUp || findStarUp || hintUp || reminderBubble || lightingBusy || firstReveal.target ? null : zoomHint.guide
   // 卡 137：新同学从全景点进起点星座，落在起点星上，Murmi 在旁边说从这里开始。
   const sceneLanding = useSceneLanding(map, focusRegionId !== null ? clusterStar : null, location.state)
   // 卡 137：一个学科一颗都没开始时，首次进全景提示从哪个星座的哪颗星开始；首次落地与 Murmi 在时让路。
@@ -254,6 +253,35 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const startHere = useStartHere(map, ownerId, {
     blocked: provisional || sceneUp || routeTarget.layer !== 'map' || firstLandingUp || findStarUp || hintUp || Boolean(reminderBubble) || lightingBusy || Boolean(firstReveal.target),
   })
+  // Contextual tips, once per account each, the first time the student gets there (`ContextTips.tsx`):
+  // after every first-run screen, Murmi bubble, lighting moment and the start-here line; one at a time.
+  const orderTip = useContextTip('orderTip', ownerId)
+  const prerequisitesTip = useContextTip('prerequisitesTip', ownerId)
+  const reviewTip = useContextTip('reviewTip', ownerId)
+  const tipsHeld =
+    !student || provisional || firstLandingUp || findStarUp || hintUp || Boolean(reminderBubble) || lightingBusy || Boolean(firstReveal.target) || Boolean(sceneLanding.star) || Boolean(startHere.pick)
+  // The level the map shows: a star chosen is level 3, a region asked for at least level 2 while the camera flies there.
+  const viewLevel = routeTarget.layer === 'star' ? 3 : routeTarget.layer === 'nebula' ? Math.max(2, canvasLevel) : canvasLevel
+  const tipStar = routeTarget.layer === 'star' ? map.stars.find((star) => star.unitId === routeTarget.unitId) : undefined
+  const contextTip = tipsHeld
+    ? null
+    : reviewTip.pending && viewLevel === 1 && reminderCorner === 'calling' && reminder.mostDue
+      ? 'reviewTip'
+      : orderTip.pending && viewLevel === 2
+        ? 'orderTip'
+        : prerequisitesTip.pending && tipStar && starRelations(map, tipStar).before.length > 0
+          ? 'prerequisitesTip'
+          : null
+  const openReview = reminder.open
+  const reviewTipDone = reviewTip.done
+  // A tap on the chip the review tip points at: it has been read.
+  const onOpenReview = useCallback(() => {
+    if (contextTip === 'reviewTip') reviewTipDone()
+    openReview()
+  }, [contextTip, reviewTipDone, openReview])
+  // The zoom hint's line (#756) waits for every first-run screen, Murmi bubble, tip and lighting moment above.
+  // Nor on a sky not confirmed yet (#757): nothing guiding shows on the last sky kept.
+  const zoomGuide = provisional || sceneUp || firstLandingUp || findStarUp || hintUp || reminderBubble || lightingBusy || firstReveal.target || contextTip ? null : zoomHint.guide
 
   if (status === 'pending') return <StarMapLoading />
   if (status === 'error') return <StarMapError onRetry={retry} />
@@ -266,7 +294,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
       // What is due sits in the map's status strip (card 136), not in a corner of its own.
       status={(wide) =>
         reminderCorner && reminder.summary ? (
-          <ReviewReminderCorner key={reminderCorner} mood={reminderCorner} summary={reminder.summary} ownerId={ownerId} onOpen={reminder.mostDue ? reminder.open : undefined} compact={!wide} />
+          <ReviewReminderCorner key={reminderCorner} mood={reminderCorner} summary={reminder.summary} ownerId={ownerId} onOpen={reminder.mostDue ? onOpenReview : undefined} compact={!wide} />
         ) : null
       }
       overlay={(locate, watch) => (
@@ -311,6 +339,48 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
           )}
           {reminderBubble && (
             <ReviewReminderBubble key={reminderBubble.unitId} star={reminderBubble} map={map} locate={locate} watch={watch} onDismiss={reminder.close} onWave={reminder.wave} />
+          )}
+          {contextTip === 'orderTip' && (
+            <ContextTipBubble
+              tip="orderTip"
+              anchor="[data-learning-order]"
+              sides={['above']}
+              // The sides say where the constellation comes from and leads only where they are shown (a wide stage).
+              say={(stage) => t(stage.querySelector('[data-region-ports]') ? 'contextTips.orderSides' : 'contextTips.order')}
+              watch={watch}
+              onDismiss={orderTip.done}
+            />
+          )}
+          {contextTip === 'prerequisitesTip' && tipStar && (
+            <ContextTipBubble
+              key={tipStar.unitId}
+              tip="prerequisitesTip"
+              // The card's columns; on a phone, once its sheet is pulled up and they are in sight.
+              anchor='[data-star-card] [data-star-relations], [data-star-sheet="expanded"] [data-star-relations]'
+              around={['[data-star-card]', '[data-star-sheet]']}
+              sides={['left', 'above']}
+              reveal
+              say={() => {
+                const first = t('star.prerequisites')
+                return starRelations(map, tipStar).after.length > 0
+                  ? t('contextTips.prerequisitesNext', { first, next: t('shell137.unlocks') })
+                  : t('contextTips.prerequisites', { first })
+              }}
+              watch={watch}
+              onDismiss={prerequisitesTip.done}
+            />
+          )}
+          {contextTip === 'reviewTip' && (
+            <ContextTipBubble
+              tip="reviewTip"
+              anchor="[data-review-reminder-open]"
+              // On a phone the chip is in the top rows: the tip stands under all of them.
+              around={['[data-starmap-phone-top]', '[data-review-reminder]']}
+              sides={['below', 'left']}
+              say={() => t('contextTips.review')}
+              watch={watch}
+              onDismiss={reviewTip.done}
+            />
           )}
         </>
       )} />

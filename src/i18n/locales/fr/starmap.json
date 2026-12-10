@@ -469,5 +469,13 @@
       "started_many": "{{count}} étoiles allumées",
       "untouched": "Pas encore commencée"
     }
+  },
+  "contextTips": {
+    "order": "Les étoiles à gauche viennent d’abord. Cette barre, c’est l’ordre d’apprentissage.",
+    "orderSides": "Les étoiles à gauche viennent d’abord. Cette barre, c’est l’ordre d’apprentissage ; sur les côtés, tu vois d’où vient cette constellation et où elle mène.",
+    "prerequisites": "Les étoiles sous « {{first}} » te préparent à celle-ci.",
+    "prerequisitesNext": "Les étoiles sous « {{first}} » te préparent à celle-ci. « {{next}} » montre où elle mène.",
+    "review": "Les étoiles apprises ont besoin d’une petite révision de temps en temps. Touche ici pour quelques questions, et elles restent allumées.",
+    "gotIt": "Compris"
   }
 }

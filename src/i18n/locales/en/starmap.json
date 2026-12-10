@@ -450,5 +450,13 @@
       "started_other": "{{count}} stars lit",
       "untouched": "Not started yet"
     }
+  },
+  "contextTips": {
+    "order": "Stars on the left come first. This bar is the learning order.",
+    "orderSides": "Stars on the left come first. This bar is the learning order; the sides show where this constellation comes from and where it leads.",
+    "prerequisites": "The stars under ‘{{first}}’ prepare you for this one.",
+    "prerequisitesNext": "The stars under ‘{{first}}’ prepare you for this one. ‘{{next}}’ shows where it leads.",
+    "review": "Stars you’ve learned need a short review now and then. Tap here for a few questions and they stay lit.",
+    "gotIt": "Got it"
   }
 }
