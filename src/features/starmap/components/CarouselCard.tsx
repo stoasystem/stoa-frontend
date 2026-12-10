@@ -35,6 +35,11 @@ export type CarouselProps = {
   onTurn: (dir: 1 | -1) => void
   onTurnTo: (regionId: string) => void
   onZoomIn: (regionId: string) => void
+  /**
+   * 主按钮打开这座星座、停在这颗星：走页面点开星座的同一条路（首次落地、星座提示、缩放提示的记账），
+   * 打开了返回 true。缺省或返回 false 时卡自己跳过去。
+   */
+  onOpen?: (regionId: string, unitId: string) => boolean
   cardRef?: Ref<HTMLDivElement>
 }
 
@@ -47,7 +52,7 @@ function cardAction(progress: RegionProgress, members: Star[]) {
   return { kind: 'continue' as const, unitId: progress.nextUnitId, number: number(progress.nextUnitId) }
 }
 
-export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, onTurnTo, onZoomIn, cardRef }: CarouselProps) {
+export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, onTurnTo, onZoomIn, onOpen, cardRef }: CarouselProps) {
   const { t } = useTranslation('starmap')
   const navigate = useNavigate()
   const { search } = useLocation()
@@ -104,7 +109,7 @@ export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, o
       onTurnTo(action.blockedBy)
       return
     }
-    if (action.unitId) navigate(clusterPath(subjectId, regionId, action.unitId) + withoutStar(search).replace(/^\?/, '&'), { state: { fromSky: true } })
+    if (action.unitId && !onOpen?.(regionId, action.unitId)) navigate(clusterPath(subjectId, regionId, action.unitId) + withoutStar(search).replace(/^\?/, '&'), { state: { fromSky: true } })
   }
 
   const arrow = (side: 'prev' | 'next', to: Neighbour | null) => {

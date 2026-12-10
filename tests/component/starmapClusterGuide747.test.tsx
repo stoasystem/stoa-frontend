@@ -181,8 +181,8 @@ describe('shown once, per account', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('blocked')
     })
-    expect(shownBefore('routeTour', OWNER)).toBe(false)
-    expect(() => markShown('routeTour', OWNER)).not.toThrow()
+    expect(shownBefore('zoomHintFar', OWNER)).toBe(false)
+    expect(() => markShown('zoomHintFar', OWNER)).not.toThrow()
   })
 })
 
@@ -250,7 +250,6 @@ describe('A. the panorama hint', () => {
   })
 
   it('goes, remembered, with the first cluster opened', async () => {
-    markShown('routeTour', OWNER)
     const { container } = await openAt('/map/math')
     await waitFor(() => expect(container.querySelector('[data-cluster-hint]')).not.toBeNull())
     fireEvent.click(container.querySelector('[data-nebula-link="math-equations"]')!)

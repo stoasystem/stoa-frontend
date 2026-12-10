@@ -22,7 +22,7 @@
     "start": "Inizia questa stella",
     "later": "Prima dai un’occhiata",
     "findOwn": "Trova la mia stella",
-    "legendHint": "Il colore e la forma di una stella mostrano a che punto sei – la stellina in basso a sinistra te lo spiega quando vuoi."
+    "legendHint": "Colore e forma di una stella mostrano a che punto sei – sulla mappa stellare intera, la stellina in alto a destra te lo spiega."
   },
   "findOwn": {
     "examples": {
@@ -196,8 +196,8 @@
   "zoomHint": {
     "cluster": "Fai clic su una costellazione per avvicinarla – o scorri per ingrandire.",
     "clusterTouch": "Tocca una costellazione per avvicinarla – o pizzica per ingrandire.",
-    "far": "Fai clic su un ammasso per volarci dentro – o scorri per ingrandire.",
-    "farTouch": "Tocca un ammasso per volarci dentro – o pizzica per ingrandire.",
+    "far": "Fai clic su una costellazione per volarci dentro – o scorri per ingrandire.",
+    "farTouch": "Tocca una costellazione per volarci dentro – o pizzica per ingrandire.",
     "near": "Fai clic su una stella per aprirla · scorri indietro per tutto il cielo.",
     "nearTouch": "Tocca una stella per aprirla · pizzica per tornare a tutto il cielo."
   },

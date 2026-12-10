@@ -40,7 +40,6 @@ import { StarMapRoute } from '@/features/starmap/StarMapRoute'
 import { StarMapSourceContext, type StarMapSource } from '@/features/starmap/starMapSource'
 import type { LayerTarget } from '@/features/starmap/view/layers'
 import { REVEAL } from '@/features/starmap/view/semanticZoom'
-import { asNewcomer } from '@/dev/demo/sky/newcomer'
 import { readDemoStarMap } from '@/dev/demo/sky/source'
 import i18n from '@/i18n'
 import { getKnowledgeMap, getReviewSummary } from '@/services/practice/practiceApi'
@@ -238,7 +237,7 @@ describe('C. on the map: far out, flown in, a star opened, a reload', () => {
   it('says "tap a cluster" far out, "tap any star" once flown in, nothing once a star is open, nor after a reload', () => {
     const { clock, renderer, map, stage, container, unmount } = show()
     expect(hintLine()?.dataset.zoomHint).toBe('far')
-    expect(hintLine()).toHaveTextContent('Click a cluster to fly into it')
+    expect(hintLine()).toHaveTextContent('Click a constellation to fly into it')
 
     const spot = intoCluster(stage, renderer, map)
     expect(spot, 'no point on the panorama goes into a cluster').not.toBeNull()
@@ -292,7 +291,6 @@ describe('C. on the map: far out, flown in, a star opened, a reload', () => {
 
 describe('D. never with another bubble', () => {
   const source: StarMapSource = { read: readDemoStarMap, demo: false }
-  const newcomer: StarMapSource = { read: (options) => asNewcomer(readDemoStarMap(options) as StarMap), demo: false }
 
   beforeEach(() => {
     stageRect()
@@ -354,20 +352,6 @@ describe('D. never with another bubble', () => {
     expect(hintLine()).toBeNull()
     act(() => confirm.current(false))
     await waitFor(() => expect(hintLine()).not.toBeNull())
-  })
-
-  it('waits for the first landing’s bubble', async () => {
-    sessionStorage.setItem(`stoa.starmap.firstLanding.subject.${OWNER}`, 'math')
-    mountRoute('/map/math', newcomer)
-    await waitFor(() => expect(document.querySelector('[data-first-landing]')).not.toBeNull())
-    // Landed in a nebula, its stars big enough to pick: the second line would show, but Murmi has the map.
-    await waitFor(() => expect(document.querySelector('[data-starmap-stage]')).toHaveAttribute('data-zoom-band', 'star'), { timeout: 3000 })
-    expect(hintLine()).toBeNull()
-    // "Look around first" (the bubble is laid out but kept hidden in jsdom, which places nothing).
-    const later = [...document.querySelectorAll<HTMLButtonElement>('[data-first-landing] button')].find((button) => button.textContent === en.firstLanding.later)!
-    fireEvent.click(later)
-    await waitFor(() => expect(document.querySelector('[data-first-landing]')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
-    await waitFor(() => expect(hintLine()?.dataset.zoomHint).toBe('near'))
   })
 
   it('waits for the first reveal: its flight out and Murmi beside the next star', async () => {

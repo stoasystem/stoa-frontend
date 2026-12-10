@@ -1,0 +1,169 @@
+/*
+ * 转盘主按钮与新同学的首次落地：主按钮去的地方不变（同一座星座、同一颗星），
+ * 但要走和点开星座同一条路（StarMapRoute 的 onOpenCluster → useFirstLanding.openCluster），
+ * 首次落地才算结束：天空标成已落地（返回时不再出 Murmi），场景里 Murmi 在起点星旁说从这里开始。
+ * 之前主按钮直接 navigate，绕过了这些记账。
+ */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render, waitFor } from '@testing-library/react'
+import { I18nextProvider } from 'react-i18next'
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Carousel } from '@/features/starmap/components/CarouselCard'
+import { layoutConstellationSky } from '@/features/starmap/constellation/layoutConstellationSky'
+import { regionById, regionProgress } from '@/features/starmap/constellation/regions'
+import { subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
+import { StarMapRoute } from '@/features/starmap/StarMapRoute'
+import { KnowledgeMapSourceProvider } from '@/features/starmap/readModelSource'
+import { onceKey } from '@/features/starmap/onboarding/shownOnce'
+import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
+import i18n from '@/i18n'
+import { getKnowledgeMap, getReviewSummary } from '@/services/practice/practiceApi'
+import { useAuthStore } from '@/store/authStore'
+import type { KnowledgeMapResponse } from '@/types/practice'
+
+vi.mock('@/services/practice/practiceApi', async (original) => ({
+  ...(await original<typeof import('@/services/practice/practiceApi')>()),
+  getReviewSummary: vi.fn(),
+  getKnowledgeMap: vi.fn(),
+}))
+
+const OWNER = 'student-carousel-landing'
+
+beforeAll(async () => {
+  await import('@/dev/demo/sky/source')
+}, 30_000)
+
+beforeEach(async () => {
+  await i18n.changeLanguage('en')
+  localStorage.clear()
+  sessionStorage.clear()
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    x: 0, y: 0, left: 0, top: 0, width: 1280, height: 776, right: 1280, bottom: 776, toJSON: () => ({}),
+  } as DOMRect)
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  vi.mocked(getReviewSummary).mockReset()
+  vi.mocked(getReviewSummary).mockResolvedValue({ dueCount: 0, scheduledCount: 0, nextDueAt: '' })
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  localStorage.clear()
+  sessionStorage.clear()
+  useAuthStore.setState({ user: null })
+})
+
+const seen = { path: '', search: '', back: () => {} }
+function Where() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  seen.path = location.pathname
+  seen.search = location.search
+  seen.back = () => navigate(-1)
+  return null
+}
+
+function mountNewcomer() {
+  const map = demoClusterMap('en')
+  vi.mocked(getKnowledgeMap).mockResolvedValue({
+    subjectId: 'math',
+    galaxies: map.subjects,
+    nebulae: map.nebulae.map((nebula) => ({ ...nebula, subjectId: 'math' })),
+    stars: map.stars.map((star) => ({ ...star, state: 'ready' as const, progress: 0, unlitPrerequisiteIds: [] })) as KnowledgeMapResponse['stars'],
+    prerequisites: map.prerequisites,
+    summary: map.summary,
+  })
+  localStorage.removeItem(onceKey('clusterHint', OWNER))
+  useAuthStore.setState({ user: { id: OWNER, name: 'Ada', email: 'ada@example.com', role: 'student', mustChangePassword: false } as never, accessToken: 'token', isAuthenticated: true })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
+  return render(
+    <I18nextProvider i18n={i18n}>
+      <QueryClientProvider client={client}>
+        <KnowledgeMapSourceProvider>
+          <MemoryRouter initialEntries={['/map/math']}>
+            <Where />
+            <Routes>
+              <Route path="/map/:subjectId" element={<StarMapRoute />} />
+              <Route path="/map/:subjectId/cluster/:clusterId" element={<StarMapRoute />} />
+            </Routes>
+          </MemoryRouter>
+        </KnowledgeMapSourceProvider>
+      </QueryClientProvider>
+    </I18nextProvider>,
+  )
+}
+
+describe('the carousel’s primary button during a newcomer’s first landing', () => {
+  it('goes to the same star, and through the landing: Murmi beside it in the scene, none back on the sky', async () => {
+    const view = mountNewcomer()
+    await waitFor(() => expect(view.container.querySelector('[data-cluster-landing]')).not.toBeNull())
+    const card = await waitFor(() => {
+      const found = view.container.querySelector<HTMLElement>('[data-carousel-card]')
+      expect(found).not.toBeNull()
+      return found!
+    })
+    const regionId = card.dataset.carouselRegion!
+    const primary = card.querySelector<HTMLButtonElement>('[data-carousel-primary="start"]')
+    expect(primary, 'a newcomer is offered to start').not.toBeNull()
+
+    act(() => {
+      fireEvent.click(primary!)
+    })
+
+    // Where it goes is unchanged: this constellation's scene, on a star of it.
+    await waitFor(() => expect(seen.path).toBe(`/map/math/cluster/${encodeURIComponent(regionId)}`))
+    const star = new URLSearchParams(seen.search).get('star')
+    expect(star).toBeTruthy()
+    // The landing carried into the scene: Murmi beside the starting star says where to begin.
+    await waitFor(() => expect(view.container.querySelector('[data-first-landing]')).not.toBeNull())
+    expect(view.container.querySelector('[data-cluster-landing]')).toBeNull()
+
+    // Back on the sky the landing is over: no Murmi by the cluster again.
+    act(() => seen.back())
+    await waitFor(() => expect(seen.path).toBe('/map/math'))
+    await waitFor(() => expect(view.container.querySelector('[data-carousel-card]')).not.toBeNull())
+    expect(view.container.querySelector('[data-cluster-landing]')).toBeNull()
+  })
+})
+
+describe('the carousel’s primary button names its star to the page', () => {
+  const sky = () => {
+    const map = demoClusterMap('en')
+    const newcomer = { ...map, stars: map.stars.map((star) => ({ ...star, state: 'ready' as const, progress: 0 })) }
+    const laid = layoutConstellationSky(newcomer, 'en', { seed: 116 })
+    const full: StarMap = { ...newcomer, nebulae: laid.nebulae, stars: laid.stars, figures: laid.figures }
+    const regionId = full.nebulae.find((nebula) => regionById(nebula.topicId) && regionProgress(full, nebula.topicId).startUnitId)!.topicId
+    return { map: full, regionId, startUnitId: regionProgress(full, regionId).startUnitId! }
+  }
+
+  function mount(map: StarMap, regionId: string, onOpen?: (regionId: string, unitId: string) => boolean) {
+    return render(
+      <I18nextProvider i18n={i18n}>
+        <MemoryRouter initialEntries={['/map/math?points=10']}>
+          <Where />
+          <Routes>
+            <Route path="*" element={<Carousel map={map} regionId={regionId} prevId={null} nextId={null} wide slotY={200} onTurn={() => {}} onTurnTo={() => {}} onZoomIn={() => {}} onOpen={onOpen} />} />
+          </Routes>
+        </MemoryRouter>
+      </I18nextProvider>,
+    )
+  }
+
+  it('hands the page the constellation and the star it names, and leaves the way there to the page', () => {
+    const { map, regionId, startUnitId } = sky()
+    const onOpen = vi.fn(() => true)
+    const view = mount(map, regionId, onOpen)
+    fireEvent.click(view.container.querySelector<HTMLButtonElement>('[data-carousel-primary="start"]')!)
+    expect(onOpen).toHaveBeenCalledWith(regionId, startUnitId)
+    expect(seen.path).toBe('/map/math')
+  })
+
+  it('goes there itself when the page does not open it: that star in its constellation’s scene', () => {
+    const { map, regionId, startUnitId } = sky()
+    const view = mount(map, regionId, () => false)
+    fireEvent.click(view.container.querySelector<HTMLButtonElement>('[data-carousel-primary="start"]')!)
+    expect(seen.path).toBe(`/map/${subjectOfNebula(map, regionId)}/cluster/${encodeURIComponent(regionId)}`)
+    expect(new URLSearchParams(seen.search).get('star')).toBe(startUnitId)
+    expect(new URLSearchParams(seen.search).get('points')).toBe('10')
+  })
+})
