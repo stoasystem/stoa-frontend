@@ -50,7 +50,9 @@ import { boxesOverlap, boxHitsCircle, edgeSpots, placeLabel, type Box, type Circ
 import { ditherHaze } from '@/features/starmap/render/galaxy'
 import { seededRandom } from '@/features/starmap/layout/layout'
 import { PANORAMA, REVEAL } from '@/features/starmap/view/semanticZoom'
-import type { LinkInk, SceneData, SceneFrame, StarMapTheme } from '@/features/starmap/render/types'
+import type { FlatInk, LinkInk, SceneData, SceneFrame, StarMapTheme } from '@/features/starmap/render/types'
+import { LINE_LOOK, lineScale, segmentLine } from '@/features/starmap/render/constellations'
+import { crispWidth } from '@/features/starmap/render/glyph'
 import {
   bundleCubic,
   bundlePoint,
@@ -200,6 +202,11 @@ export type LinkOptions = {
    * Absent, or null: the plain gradient.
    */
   glowSprite?: (ink: string) => CanvasImageSource | null
+  /**
+   * 卡 139 L：星座天空里先修连线照星座连线的画法（卡 138 B）：星框、设备像素比、每颗星伸出多远、墨色。
+   * 给出时两层描边、在星外留缝、按两端星的状态着色；不给时照旧。
+   */
+  look?: { box: number; dpr?: number; reach: (star: number) => number; ink: FlatInk }
 }
 
 /** Size (px) of the dithered glow sprite between galaxies. */
@@ -429,6 +436,58 @@ function fade(color: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, a * alpha))})`
 }
 
+/**
+ * 卡 139 L：一条先修连线照卡 138 B 的线条语言画：底层背景色粗描边，上层按两端星的状态：
+ * 有未解锁一端暗灰点线，可学亮灰实线，点亮通往学习中淡金底上实金按进度推进，两端点亮实金。
+ * 跨学科的线另加点线，看得出它跨了科。线从 p 那端画起，画了 length，整段长 full。
+ */
+function strokeStarLine(
+  ctx: CanvasRenderingContext2D,
+  scene: SceneData,
+  line: StarLine,
+  p: number,
+  ink: FlatInk,
+  paint: (colour: string) => string | CanvasGradient,
+  lw: (px: number) => number,
+  k: number,
+  at: { x0: number; y0: number; ux: number; uy: number; length: number; full: number },
+) {
+  const { x0, y0, ux, uy, length, full } = at
+  const run = (from: number, to: number) => {
+    ctx.beginPath()
+    ctx.moveTo(x0 + ux * from, y0 + uy * from)
+    ctx.lineTo(x0 + ux * to, y0 + uy * to)
+    ctx.stroke()
+  }
+  const dotted = LINE_LOOK.lockedDash.map((d) => d * k)
+  const state = segmentLine(scene.state, scene.progress, line.from, line.to)
+  ctx.setLineDash([])
+  ctx.strokeStyle = paint(ink.lineHalo)
+  ctx.lineWidth = lw(LINE_LOOK.halo)
+  run(0, length)
+  const dash = state.look === 'locked' || line.crossSubject === true ? dotted : []
+  ctx.setLineDash(dash)
+  if (state.look === 'progress') {
+    ctx.strokeStyle = paint(ink.lineProgress)
+    ctx.lineWidth = lw(LINE_LOOK.progressTrack)
+    run(0, length)
+    // 金段从点亮的一端起占整段的 fraction；从 p 画起时点亮的一端可能在远端。
+    const litAtP = state.towardA ? p !== line.from : p === line.from
+    const [from, to] = litAtP ? [0, state.fraction * full] : [(1 - state.fraction) * full, full]
+    const a = Math.max(0, from)
+    const b = Math.min(length, to)
+    if (b > a) {
+      ctx.strokeStyle = paint(ink.lineWalked)
+      ctx.lineWidth = lw(LINE_LOOK.progress)
+      run(a, b)
+    }
+    return
+  }
+  ctx.strokeStyle = paint(state.look === 'lit' ? ink.lineWalked : state.look === 'ready' ? ink.lineReady : ink.lineLocked)
+  ctx.lineWidth = lw(state.look === 'lit' ? LINE_LOOK.lit : state.look === 'ready' ? LINE_LOOK.ready : LINE_LOOK.locked)
+  run(0, length)
+}
+
 const inkOf = (ink: LinkInk, tier: LinkTier) =>
   tier === TIER_RECOMMENDED ? ink.recommended : tier === 2 ? ink.inProgress : tier === 3 ? ink.walked : ink.waiting
 
@@ -608,6 +667,10 @@ export function drawLinks(
   const anyLines = view.tiers.some((tier) => tier > 0.001) || (view.star > 0.001 && view.focusStar >= 0) || drag > 0.001
   if (anyLines) {
     const trim = Math.max(frame.glyphSize * 0.5, frame.dotRadius * 2) + 2
+    const flat = options.look
+    const lk = flat ? lineScale(flat.box) : 1
+    const lw = (px: number) => crispWidth(px * lk, flat?.dpr)
+    const endTrim = (star: number) => (flat ? flat.reach(star) + LINE_LOOK.gap * lk : trim)
     const fadeOf = (n: number) => Math.max(LINE.fadeMin, (frame.nebulaR[n] ?? 0) * LINE.fade)
     /** Other nebulae a drawn line from the chosen one leads to: the strongest line to each, and (focused) where it runs. */
     const leadsTo = new Map<number, { strength: number; along: { x: number; y: number; ux: number; uy: number; d: number } | null }>()
@@ -643,46 +706,52 @@ export function drawLinks(
         const qx = px + shortestDx(scene.mapX[p], scene.mapX[q]) * band + (offX ? offX[q] - offX[p] : 0)
         const qy = frame.y[q]
         const d = Math.hypot(qx - px, qy - py)
-        if (d <= trim * 2) continue
+        const trimP = endTrim(p)
+        const trimQ = endTrim(q)
+        if (d <= trimP + trimQ) continue
         const ux = (qx - px) / d
         const uy = (qy - py) / d
-        const full = d - trim * 2
+        const full = d - trimP - trimQ
         const fadeLength = fadeOf(pNebula)
         const length = leaves ? Math.min(full, fadeLength + reach * Math.max(0, full - fadeLength)) : full
         const color = inkOf(ink, line.tier)
         const lineWidth = LINE.width[line.tier]
         let seen = false
         for (const k of periods) {
-          const x0 = px + ux * trim + k * band
-          const y0 = py + uy * trim
+          const x0 = px + ux * trimP + k * band
+          const y0 = py + uy * trimP
           const x1 = x0 + ux * length
           const y1 = y0 + uy * length
           if (!onScreen(x0, y0, x1, y1, 8)) continue
           const faded = leaves && reach < 0.999
-          let stroke: string | CanvasGradient = color
-          if (faded) {
+          const paint = (colour: string): string | CanvasGradient => {
+            if (!faded) return colour
             const gradient = ctx.createLinearGradient(x0, y0, x1, y1)
-            gradient.addColorStop(0, fade(color, 1))
-            gradient.addColorStop(1, fade(color, reach))
-            stroke = gradient
+            gradient.addColorStop(0, fade(colour, 1))
+            gradient.addColorStop(1, fade(colour, reach))
+            return gradient
           }
-          // 卡 136：扁平，不画发光底。跨学科先修线是细虚线；星座天空里学习路线由星座连线承担，先修线一律细虚线。
-          const thin = line.crossSubject === true || figuredSky
-          ctx.setLineDash(line.tier === TIER_WAITING || thin ? [...(thin ? LINE.crossDash : LINE.dash)] : [])
-          ctx.strokeStyle = stroke
           ctx.globalAlpha = Math.min(1, strength)
-          ctx.lineWidth = thin ? LINE.crossWidth : lineWidth
-          ctx.beginPath()
-          ctx.moveTo(x0, y0)
-          ctx.lineTo(x1, y1)
-          ctx.stroke()
+          if (flat) {
+            strokeStarLine(ctx, scene, line, p, flat.ink, paint, lw, lk, { x0, y0, ux, uy, length, full })
+          } else {
+            // 卡 136：扁平，不画发光底。跨学科先修线是细虚线；星座天空里学习路线由星座连线承担，先修线一律细虚线。
+            const thin = line.crossSubject === true || figuredSky
+            ctx.setLineDash(line.tier === TIER_WAITING || thin ? [...(thin ? LINE.crossDash : LINE.dash)] : [])
+            ctx.strokeStyle = paint(color)
+            ctx.lineWidth = thin ? LINE.crossWidth : lineWidth
+            ctx.beginPath()
+            ctx.moveTo(x0, y0)
+            ctx.lineTo(x1, y1)
+            ctx.stroke()
+          }
           if (lit > 0.001) {
             // A dragged star's line lights up whatever its tier: a bright solid
             // stroke over it (gold into the recommended star), eased in and out.
             ctx.setLineDash([])
             ctx.strokeStyle = line.tier === TIER_RECOMMENDED ? fade(ink.recommended, 1) : fade(ink.inProgress, DRAG_LINE_INK)
             ctx.globalAlpha = Math.min(1, lit)
-            ctx.lineWidth = DRAG_LINE_WIDTH
+            ctx.lineWidth = flat ? lw(LINE_LOOK.lit) : DRAG_LINE_WIDTH
             ctx.beginPath()
             ctx.moveTo(x0, y0)
             ctx.lineTo(x1, y1)

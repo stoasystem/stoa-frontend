@@ -142,11 +142,22 @@ export const CAROUSEL = {
 
 export type CarouselSlot = { cx: number; cy: number; w: number; h: number }
 
-/** 卡 138 A：正中星座的框，舞台 CSS px。cardRoom 是信息卡顶到舞台底的高度。 */
-export function carouselSlot(viewport: Viewport, cardRoom: number = CAROUSEL.cardPx): CarouselSlot {
+/** 卡 139 L：贴边的气泡要让出的上下两段，舞台 CSS px；top 是气泡底边，bottom 是气泡顶到舞台底。 */
+export type CarouselKeepout = { top: number; bottom: number }
+
+/** 卡 139 L：贴边气泡的框换成星座框要让出的上下两段：在星座框中线以上的让顶部，否则让底部。 */
+export function bubbleKeepout(viewport: Viewport, cardRoom: number, bubble: { y0: number; y1: number } | null): CarouselKeepout {
+  if (!bubble) return { top: 0, bottom: 0 }
+  const slot = carouselSlot(viewport, cardRoom)
+  return (bubble.y0 + bubble.y1) / 2 < slot.cy ? { top: bubble.y1, bottom: 0 } : { top: 0, bottom: viewport.height - bubble.y0 }
+}
+
+/** 卡 138 A：正中星座的框，舞台 CSS px。cardRoom 是信息卡顶到舞台底的高度；keepout 是贴边气泡要让出的两段（卡 139 L）。 */
+export function carouselSlot(viewport: Viewport, cardRoom: number = CAROUSEL.cardPx, keepout: CarouselKeepout = { top: 0, bottom: 0 }): CarouselSlot {
   const phone = viewport.sheet !== undefined
   const fit = phone ? CAROUSEL.phone : CAROUSEL.wide
-  const top = (viewport.top ?? 0) + CAROUSEL.gapPx
+  const top = Math.max(viewport.top ?? 0, keepout.top) + CAROUSEL.gapPx
+  cardRoom = Math.max(cardRoom, keepout.bottom)
   const bottom = Math.max(top + 80, viewport.height - cardRoom - CAROUSEL.gapPx)
   const w = Math.min(fit.maxWidth, viewport.width * fit.widthShare)
   return { cx: viewport.width / 2, cy: (top + bottom) / 2, w, h: bottom - top }

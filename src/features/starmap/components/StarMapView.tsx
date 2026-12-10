@@ -68,7 +68,7 @@ import type { StarMapRenderer, StarMapTheme } from '@/features/starmap/render/ty
 import { nebulaDiscs } from '@/features/starmap/view/geometry'
 import { arrowDirection, courseNebulae, nearestInDirection } from '@/features/starmap/view/keyboardOrder'
 import { isWide, nebulaFocusSpot, NEBULA_FOCUS_HEIGHT, outerTarget, pathForTarget, sheetBand, starHintSpot, starLinkSize, type LayerTarget, type StarCardFocus } from '@/features/starmap/view/layers'
-import { CAROUSEL, carouselSlot, CHOICE, SHEET, ZOOM } from '@/features/starmap/view/semanticZoom'
+import { bubbleKeepout, CAROUSEL, carouselSlot, CHOICE, SHEET, ZOOM } from '@/features/starmap/view/semanticZoom'
 import { ringNeighbour, SKY_WRAP } from '@/features/starmap/view/sky'
 import { cn } from '@/lib/utils'
 import '@/features/starmap/starmap.css'
@@ -424,6 +424,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const [carousel, setCarousel] = useState<CarouselState | null>(null)
   const carouselCardRef = useRef<HTMLDivElement>(null)
   const [carouselRoom, setCarouselRoom] = useState<number>(CAROUSEL.cardPx)
+  const [landingBand, setLandingBand] = useState<{ y0: number; y1: number } | null>(null)
   const stepDir = subjectStepOf(arrival)
 
   // The engine lives as long as the canvas.
@@ -976,8 +977,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const carouselUp = figuredSky && target.layer === 'map' && level === 1 && stars.length > 0 && carousel !== null
   const slotY = useMemo(() => {
     const bands = controlBands(wide, stageSize.bottomInset, demo, topLine)
-    return carouselSlot({ width: stageSize.width, height: stageSize.height, ...bands, sheet: wide ? undefined : sheetBand(stageSize.bottomInset) }, carouselRoom).cy
-  }, [wide, stageSize, demo, topLine, carouselRoom])
+    const viewport = { width: stageSize.width, height: stageSize.height, ...bands, sheet: wide ? undefined : sheetBand(stageSize.bottomInset) }
+    return carouselSlot(viewport, carouselRoom, bubbleKeepout(viewport, carouselRoom, landingBand)).cy
+  }, [wide, stageSize, demo, topLine, carouselRoom, landingBand])
   useLayoutEffect(() => {
     const card = carouselCardRef.current
     const stage = stageRef.current
@@ -995,6 +997,50 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     observer?.observe(stage)
     return () => observer?.disconnect()
   }, [carouselUp, carousel?.regionId])
+  // 卡 139 L：手机上首次落地的公告贴边停靠，正中星座连金圈一起让出它的那一段。
+  const landingDocked = carouselUp && !wide && Boolean(markCluster)
+  useLayoutEffect(() => {
+    const stage = stageRef.current
+    if (!landingDocked || !stage) return
+    let watched: HTMLElement | null = null
+    let last = ''
+    const measure = () => {
+      const box = watched
+      const shown = box && box.style.visibility !== 'hidden' && box.offsetHeight > 0 ? box.getBoundingClientRect() : null
+      const top = stage.getBoundingClientRect().top
+      const band = shown ? { y0: Math.round(shown.top - top), y1: Math.round(shown.bottom - top) } : null
+      const key = band ? `${band.y0}:${band.y1}` : ''
+      if (key === last) return
+      last = key
+      setLandingBand(band)
+      engineRef.current?.setCarouselBubble(band)
+    }
+    const moved = new MutationObserver(measure)
+    const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    const find = () => {
+      const box = stage.querySelector<HTMLElement>('[data-cluster-landing] > aside')
+      if (box !== watched) {
+        moved.disconnect()
+        resized?.disconnect()
+        watched = box
+        if (box) {
+          moved.observe(box, { attributes: true, attributeFilter: ['style', 'data-side'] })
+          resized?.observe(box)
+        }
+      }
+      measure()
+    }
+    const mounted = new MutationObserver(find)
+    mounted.observe(stage, { childList: true, subtree: true })
+    find()
+    return () => {
+      mounted.disconnect()
+      moved.disconnect()
+      resized?.disconnect()
+      setLandingBand(null)
+      engineRef.current?.setCarouselBubble(null)
+    }
+  }, [landingDocked])
 
   const zoomLevel =
     wide && level > 1 && shellNebula ? (

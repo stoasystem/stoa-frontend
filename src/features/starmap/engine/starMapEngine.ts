@@ -95,6 +95,7 @@ import { nebulaShade } from '@/features/starmap/render/galaxy'
 import { framedView, hitsNebulaName, interpolateView, sameTarget, starPickRadius, viewForTarget, wholeNebulaView, type LayerTarget } from '@/features/starmap/view/layers'
 import {
   anchorAt,
+  bubbleKeepout,
   CAROUSEL,
   carouselLook,
   carouselSlot,
@@ -511,6 +512,9 @@ export class StarMapEngine {
   private regionCy = new Float64Array(0)
   private carouselStep = 0
   private carouselRoom: number = CAROUSEL.cardPx
+  private carouselKeepout = { top: 0, bottom: 0 }
+  /** 卡 139 L：各座星的外接圆（落地金圈按它画）上下离格心最远多少，地图单位里取最大的一座。 */
+  private carouselReach = 0
   private turnGoal = -1
   private carouselWish: string | null = null
   private carouselSent = ''
@@ -741,6 +745,17 @@ export class StarMapEngine {
     this.regionCy = Float64Array.from(nebulae, (nebula, n) => {
       const box = this.regionBoxes[n]
       return box ? (box.y0 + box.y1) / 2 : (this.discs.get(nebula.topicId)?.y ?? 0.5)
+    })
+    this.carouselReach = 0
+    nebulae.forEach((nebula, n) => {
+      const own = map.stars.filter((star) => star.nebulaId === nebula.topicId)
+      if (own.length === 0) return
+      const ys = own.map((star) => star.y)
+      const xs = own.map((star) => star.x)
+      const cx = (Math.min(...xs) + Math.max(...xs)) / 2
+      const cy = (Math.min(...ys) + Math.max(...ys)) / 2
+      const r = Math.max(...own.map((star) => Math.hypot(star.x - cx, star.y - cy)))
+      this.carouselReach = Math.max(this.carouselReach, Math.abs(cy - this.regionCy[n]) + r)
     })
     const subjectCount = new Set(nebulae.map((nebula) => nebula.subjectId ?? '')).size
     this.carouselStep = map.figures?.length && nebulae.length > 0 ? 1 / (nebulae.length + CAROUSEL_SKY.subjectGap * subjectCount) : 0
@@ -1090,13 +1105,26 @@ export class StarMapEngine {
   setCarouselRoom(px: number): void {
     const room = Math.max(0, Math.round(px))
     if (room === this.carouselRoom) return
-    this.carouselRoom = room
-    if (this.map && this.drewFirstFrame && !this.transition && this.carouselOn() && this.carouselAmountNow() > 0.999) {
+    this.resettleCarousel(() => (this.carouselRoom = room))
+  }
+
+  /** 正中星座框要变：停着的转盘直接对到新框里；停没停按变之前的框算。 */
+  private resettleCarousel(change: () => void): void {
+    const settled = this.map && this.drewFirstFrame && !this.transition && this.carouselOn() && this.carouselAmountNow() > 0.999
+    change()
+    if (settled) {
       const n = this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion()
       if (n >= 0) this.view = this.carouselView(n)
       this.positionsStale = true
     }
     this.invalidate()
+  }
+
+  /** 卡 139 L：贴边的气泡（首次落地的公告）在舞台上的上下边，CSS px；正中星座框让出它，null 时收回。 */
+  setCarouselBubble(bubble: { y0: number; y1: number } | null): void {
+    const next = bubbleKeepout(this.viewport, this.carouselRoom, bubble && { y0: Math.round(bubble.y0), y1: Math.round(bubble.y1) })
+    if (next.top === this.carouselKeepout.top && next.bottom === this.carouselKeepout.bottom) return
+    this.resettleCarousel(() => (this.carouselKeepout = next))
   }
 
   /** 卡 138 A：转盘当前停的（或正转向的）星座区；不是转盘为 null。 */
@@ -1857,7 +1885,7 @@ export class StarMapEngine {
   }
 
   private slot() {
-    return carouselSlot(this.viewport, this.carouselRoom)
+    return carouselSlot(this.viewport, this.carouselRoom, this.carouselKeepout)
   }
 
   /** 卡 138 A：转盘的倍率：一格（每座适配进的格子）正好放进正中星座框。 */
@@ -1867,7 +1895,11 @@ export class StarMapEngine {
     const base = baseScale(this.viewport, this.bounds)
     const cellW = this.carouselStep / CAROUSEL_SKY.step
     const cellH = cellW / CAROUSEL_SKY.cellAspect
-    return Math.min(slot.w / (cellW * base), slot.h / (cellH * base))
+    const fit = Math.min(slot.w / (cellW * base), slot.h / (cellH * base))
+    // 卡 139 L：有贴边气泡让位时，连金圈一起放进框里，不只放格子。
+    const keepout = this.carouselKeepout.top > 0 || this.carouselKeepout.bottom > 0
+    const ring = slot.h / 2 - LANDING_MARK.pad - LANDING_MARK.width
+    return keepout && this.carouselReach > 0 && ring > 0 ? Math.min(fit, ring / (this.carouselReach * base)) : fit
   }
 
   /** 卡 138 A：转盘停在第 n 座的视图：它的格心落在正中星座框的中心。 */
