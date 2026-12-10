@@ -96,6 +96,8 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const viewRegionId = focusRegionId !== null && asked.layer === 'nebula' ? focusRegionId : null
   // 全景横滑换学科，与两侧按钮、方向键同一个切法。
   const subjectSwipe = useSubjectStep(map).go
+  // 公告只属于全景：第 2/3 级底部有学习顺序条，公告会压住它
+  const [canvasLevel, setCanvasLevel] = useState<1 | 2 | 3>(1)
   // The first landing is the whole view's: a region's address is past it.
   const sceneUp = clusterId !== undefined
   // A point waiting for its lighting moment is drawn in progress until it, and its star's route
@@ -240,7 +242,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
 
   const sky = (
     <StarMapView demo={demo} map={stage.map} target={firstReveal.target ?? findStar.target ?? (reminderBubble ? reminder.target : null) ?? first.target} path={findStar.path} marked={reminderBubble?.unitId ?? null} markCluster={first.cluster && !findStar.path ? first.cluster.clusterId : null} onNavigate={onNavigate} land={stage.land} onFirstFrame={onFirstFrame} onCentreGalaxy={onCentreGalaxy} onOpenCluster={onOpenCluster} guide={zoomGuide} onEnterNebula={zoomWentIn} foveate={search.has('foveation') ? foveationFrom(search) : false}
-      focusRegionId={viewRegionId} onSubjectSwipe={subjectSwipe} aimRegionId={startHere.pick?.region.regionId ?? null}
+      focusRegionId={viewRegionId} onZoomLevelChange={setCanvasLevel} onSubjectSwipe={subjectSwipe} aimRegionId={startHere.pick?.region.regionId ?? null}
       // What is due sits in the map's status strip (card 136), not in a corner of its own.
       status={(wide) =>
         reminderCorner && reminder.summary ? (
@@ -250,7 +252,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
       overlay={(locate, watch) => (
         <>
           <LightingOverlay map={map} locate={locate} watch={watch} onReveal={firstReveal.onReveal} onBusy={setLightingBusy} />
-          {hint.clusterId && <ClusterHintBubble key={hint.clusterId} clusterId={hint.clusterId} changed={hint.changed} onDismiss={hint.dismiss} subjectHint={map.subjects.length > 1} />}
+          {hint.clusterId && canvasLevel === 1 && <ClusterHintBubble key={hint.clusterId} clusterId={hint.clusterId} changed={hint.changed} onDismiss={hint.dismiss} subjectHint={map.subjects.length > 1} />}
           {language.open && <LanguageFirst chosen={language.chosen} saving={language.saving} onPick={language.pick} onConfirm={language.confirm} />}
           {aboutYouUp && (
             <AboutYou
