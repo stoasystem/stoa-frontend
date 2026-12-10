@@ -25,6 +25,7 @@ import { PasswordChangeFields, passwordChangeStatusKey } from '@/features/accoun
 import { usePasswordChange } from '@/features/account/usePasswordChange'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import { planetOrMoon } from '@/features/solarSystem/subjectPlanet'
+import { CONSTELLATIONS_SECTION_ID } from '@/features/solarSystem/solarHome'
 import { languageNameKeys, useChangeLanguage } from '@/hooks/i18n/useChangeLanguage'
 import { useKnowledgeMapQuery } from '@/hooks/practice/useKnowledgeMapQuery'
 import { supportedLanguages } from '@/i18n/languages'
@@ -136,7 +137,16 @@ function collectedTopics(sky: Sky, subjectId: string) {
  */
 function ConstellationCollection() {
   const { t } = useTranslation('common')
+  const location = useLocation()
+  const heading = useRef<HTMLHeadingElement>(null)
   const query = useKnowledgeMapQuery()
+
+  // The home's sun lands here.
+  useEffect(() => {
+    if (location.hash !== `#${CONSTELLATIONS_SECTION_ID}`) return
+    heading.current?.scrollIntoView?.({ block: 'start' })
+    heading.current?.focus({ preventScroll: true })
+  }, [location.hash])
   const sky = query.data
   const caption = 'm-0 text-[15px] leading-[1.45] text-caption'
 
@@ -200,8 +210,8 @@ function ConstellationCollection() {
   }
 
   return (
-    <section aria-labelledby="me-collection-heading" data-me-collection className="flex flex-col gap-3">
-      <h2 id="me-collection-heading" className="m-0 text-[22px] font-bold leading-[1.25] text-ink">
+    <section id={CONSTELLATIONS_SECTION_ID} aria-labelledby="me-collection-heading" data-me-collection className="flex scroll-mt-20 flex-col gap-3">
+      <h2 id="me-collection-heading" ref={heading} tabIndex={-1} className="m-0 scroll-mt-20 text-[22px] font-bold leading-[1.25] text-ink">
         {t('me136.heading')}
       </h2>
       {body}

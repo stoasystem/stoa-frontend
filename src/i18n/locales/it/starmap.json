@@ -263,6 +263,7 @@
     "title": "Il mio cielo",
     "planetLink": "{{subject}}, {{lit}} su {{total}} accese",
     "lastHere": "L’ultima volta qui",
+    "notTaken": "Materia non seguita",
     "continueKicker": "Continua a imparare",
     "planet": {
       "earth": "Terra",

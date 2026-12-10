@@ -79,6 +79,42 @@
   color: var(--solar-gold);
 }
 
+/* A subject not taken: dimmed as the map dims it, its name a step quieter. */
+.solar-planet[data-solar-taken='false'] .solar-planet-glyph {
+  opacity: var(--solar-dim);
+}
+
+.solar-planet[data-solar-taken='false'] .solar-name {
+  color: var(--on-sky-text-caption);
+}
+
+.solar-planet[data-solar-taken='false']:hover .solar-name {
+  color: var(--solar-gold);
+}
+
+/* The sun with the sky's title over it: one link, its foot at the sun's foot. */
+.solar-sun-link {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+  transform: translate(-50%, -100%);
+  color: var(--on-sky-text);
+  text-decoration: none;
+  border-radius: var(--r-card);
+}
+
+.solar-sun-link:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.solar-sun-link:hover .solar-title {
+  color: var(--solar-gold);
+}
+
 .solar-planet-glyph {
   position: relative;
   display: block;

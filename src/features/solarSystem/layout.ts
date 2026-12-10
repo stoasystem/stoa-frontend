@@ -54,6 +54,8 @@ export const PHONE = {
   minFit: 0.6,
   /** Below this step the names are set smaller and "last here" goes beside the name, so the words still fit between planets. */
   dense: 64,
+  /** A short screen with that many planets: a smaller sun, and the planets in one column at the left edge, their names the width of the screen beside them. */
+  tight: { sun: 64, gap: 40, left: 16 },
 } as const
 
 /** An orbit slot's radius, place and glyph on the board; slots past the planets' are the moons'. */
@@ -103,17 +105,25 @@ export function placeWide(orbits: readonly number[], width: number, height: numb
 }
 
 export function placePhone(orbits: readonly number[], width: number, height: number, lift = 0) {
-  const sun = { x: width / 2, y: PHONE.sunTop + PHONE.sun / 2, size: PHONE.sun }
-  const top = sun.y + PHONE.gap
-  const bottom = Math.max(top, height - PHONE.reserve - lift)
-  const step = orbits.length > 0 ? (bottom - top) / orbits.length : 0
+  const rows = (sunSize: number, gap: number) => {
+    const sun = { x: width / 2, y: PHONE.sunTop + sunSize / 2, size: sunSize }
+    const top = sun.y + gap
+    const bottom = Math.max(top, height - PHONE.reserve - lift)
+    return { sun, top, step: orbits.length > 0 ? (bottom - top) / orbits.length : 0 }
+  }
+  const roomy = rows(PHONE.sun, PHONE.gap)
+  const column = roomy.step < PHONE.dense
+  const { sun, top, step } = column ? rows(PHONE.tight.sun, PHONE.tight.gap) : roomy
   // A short screen draws the planets smaller rather than on top of each other.
   const fit = Math.min(1, Math.max(PHONE.minFit, step / PHONE.roomy))
-  const planets: Placed[] = orbits.map((orbit, index) => ({
-    x: width * PHONE.side[index % 2],
-    y: top + step * (index + 0.5),
-    size: slot(orbit).phoneGlyph * fit,
-    front: true,
-  }))
-  return { sun, planets, dense: step < PHONE.dense }
+  const planets: Placed[] = orbits.map((orbit, index) => {
+    const size = column ? Math.min(slot(orbit).phoneGlyph * fit, step) : slot(orbit).phoneGlyph * fit
+    return {
+      x: column ? PHONE.tight.left + size / 2 : width * PHONE.side[index % 2],
+      y: top + step * (index + 0.5),
+      size,
+      front: true,
+    }
+  })
+  return { sun, planets, dense: column, column }
 }
