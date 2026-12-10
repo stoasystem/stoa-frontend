@@ -20,18 +20,21 @@ import { pathForTarget } from '@/features/starmap/view/layers'
 import { NOT_ENROLLED_DIM } from '@/features/starmap/view/sky'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import type { ReviewReturnState } from '@/features/starmap/view/reviewReturn'
-import { PHONE, SOLAR, placePhone, placeWide, slot, type Placed } from '@/features/solarSystem/layout'
+import { PHONE, SOLAR, placePhone, placeWide, slot, swayEnds, type Placed } from '@/features/solarSystem/layout'
 import {
   CONSTELLATIONS_PATH,
   continueTarget,
+  homeStartOf,
   litShare,
   planetsOf,
   reviewDueBySubject,
   reviewTarget,
   takenOf,
   type ContinueTarget,
+  type HomeStart,
   type Planet,
 } from '@/features/solarSystem/solarHome'
+import { swayPeriod, useMotionPaused, useOnceInSession } from '@/lib/attention'
 import { markLoginFirstScreenReady } from '@/lib/loginTiming'
 import { useAuthStore } from '@/store/authStore'
 import { useStarMapStore } from '@/store/starMapStore'
@@ -102,18 +105,8 @@ function useDockNotice(box: RefObject<HTMLDivElement | null>, paused: boolean) {
   return room
 }
 
-/** Time for the planets' slow sway, advanced every few seconds; still with reduced motion or a hidden tab. */
-function useDriftClock(active: boolean) {
-  const [elapsed, setElapsed] = useState(0)
-  useEffect(() => {
-    if (!active) return
-    const id = window.setInterval(() => {
-      if (!document.hidden) setElapsed((before) => before + SOLAR.driftTick)
-    }, SOLAR.driftTick)
-    return () => window.clearInterval(id)
-  }, [active])
-  return elapsed
-}
+/** 卡 137：首页到期复习点闪三下，同一会话只闪一次。 */
+const REVIEW_BLINK_KEY = 'home-review-due'
 
 export function SolarSystemHome() {
   const [search] = useSearchParams()
@@ -128,6 +121,8 @@ export function SolarSystemHome() {
   const next = useMemo(() => continueTarget(map, taken, last), [map, taken, last])
   const review = useMemo(() => reviewTarget(map, taken), [map, taken])
   const due = useMemo(() => reviewDueBySubject(map), [map])
+  const starts = useMemo(() => new Map(planets.map((planet) => [planet.subjectId, homeStartOf(map, planet.subjectId)])), [map, planets])
+  const blink = useOnceInSession(REVIEW_BLINK_KEY, due.size > 0)
   const lit = taken.reduce((sum, planet) => sum + planet.lit, 0)
   const total = taken.reduce((sum, planet) => sum + planet.total, 0)
 
@@ -140,11 +135,12 @@ export function SolarSystemHome() {
   const box = useBoxSize()
   const phone = box.width > 0 && box.width < PHONE.below
   const still = usePrefersReducedMotion()
-  const elapsed = useDriftClock(!still && !phone && box.width > 0)
+  const paused = useMotionPaused(box.ref)
+  const [hot, setHot] = useState<number | null>(null)
   const orbits = planets.map((planet) => planet.orbit)
   const beside = !phone && box.width >= CARD_BESIDE_FROM
-  const { paused } = useAskUsagePeriod()
-  const notice = useDockNotice(box.ref, paused && box.width > 0)
+  const { paused: askPaused } = useAskUsagePeriod()
+  const notice = useDockNotice(box.ref, askPaused && box.width > 0)
   // Above the dock, the card stands over the paused notice too; beside it, the notice is clear of it.
   const lift = beside ? 0 : notice
   const card = Boolean(next || review)
@@ -152,16 +148,17 @@ export function SolarSystemHome() {
   const cardBox = useHeight()
   const grown = card ? Math.min(SOLAR.card.growMax, Math.max(0, cardBox.height - (beside ? SOLAR.card.beside : SOLAR.card.above))) : 0
   const reserve = (card && !beside ? SOLAR.reserve.above : SOLAR.reserve.beside) + lift + grown
-  const layout = phone ? placePhone(orbits, box.width, box.height, lift + grown) : placeWide(orbits, box.width, box.height, elapsed, reserve)
+  const layout = phone ? placePhone(orbits, box.width, box.height, lift + grown) : placeWide(orbits, box.width, box.height, reserve)
   const scale = 'scale' in layout ? layout.scale : 1
   const dense = 'dense' in layout && layout.dense
   const column = 'column' in layout && layout.column
+  const lastOrbit = planets.find((planet) => planet.subjectId === next?.subjectId)?.orbit ?? null
 
   return (
-    <section data-solar-home={phone ? 'phone' : 'wide'} aria-labelledby="solar-title">
+    <section data-solar-home={phone ? 'phone' : 'wide'} data-attn-paused={paused || undefined} aria-labelledby="solar-title">
       {/* Drawn unmeasured too: the heading must be there when focus arrives (#406). */}
       <div ref={box.ref} className="absolute inset-0">
-        <Orbits phone={phone} sun={layout.sun} planets={layout.planets} orbits={orbits} scale={scale} />
+        <Orbits phone={phone} sun={layout.sun} planets={layout.planets} orbits={orbits} scale={scale} hot={hot} last={lastOrbit} />
         <SunTitle sun={layout.sun} lit={lit} total={total} streak={map.summary.streakDays} />
         {planets.map((planet, index) => (
           <PlanetLink
@@ -174,6 +171,11 @@ export function SolarSystemHome() {
             due={due.get(planet.subjectId) ?? 0}
             dense={dense}
             centreY={layout.sun.y}
+            sway={phone || still ? null : swayEnds(planet.orbit, scale)}
+            still={still}
+            blink={blink}
+            start={starts.get(planet.subjectId) ?? null}
+            onHot={setHot}
           />
         ))}
         <div aria-hidden="true" className="solar-orbs" />
@@ -184,6 +186,7 @@ export function SolarSystemHome() {
             planet={next ? planets.find((planet) => planet.subjectId === next.subjectId) : undefined}
             sky={map}
             boxRef={cardBox.ref}
+            blink={blink}
             phone={phone}
             beside={beside}
             lift={lift}
@@ -194,26 +197,64 @@ export function SolarSystemHome() {
   )
 }
 
-function Orbits({ phone, sun, planets, orbits, scale }: { phone: boolean; sun: Placed | { x: number; y: number; size: number }; planets: Placed[]; orbits: number[]; scale: number }) {
+/** 卡 137：「上次学到」那颗行星所在轨道描金的一段，行星两侧各这么多度。 */
+const LAST_ARC_DEG = { wide: 22, phone: 12 }
+
+function Orbits({
+  phone,
+  sun,
+  planets,
+  orbits,
+  scale,
+  hot,
+  last,
+}: {
+  phone: boolean
+  sun: Placed | { x: number; y: number; size: number }
+  planets: Placed[]
+  orbits: number[]
+  scale: number
+  hot: number | null
+  last: number | null
+}) {
   if (phone) {
     return (
       <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full">
-        {planets.map((planet, index) => (
-          <circle key={orbits[index]} className="solar-orbit-back" cx={sun.x} cy={sun.y} r={Math.hypot(planet.x - sun.x, planet.y - sun.y)} />
-        ))}
+        {planets.map((planet, index) => {
+          const r = Math.hypot(planet.x - sun.x, planet.y - sun.y)
+          const at = Math.atan2(planet.y - sun.y, planet.x - sun.x)
+          const half = (LAST_ARC_DEG.phone * Math.PI) / 180
+          const point = (a: number) => `${sun.x + r * Math.cos(a)} ${sun.y + r * Math.sin(a)}`
+          return (
+            <g key={orbits[index]}>
+              <circle className="solar-orbit-back" data-solar-orbit-hot={hot === orbits[index] || undefined} cx={sun.x} cy={sun.y} r={r} />
+              {last === orbits[index] && <path className="solar-orbit-last" data-solar-orbit-last d={`M ${point(at - half)} A ${r} ${r} 0 0 1 ${point(at + half)}`} />}
+            </g>
+          )
+        })}
       </svg>
     )
   }
+  const lastAngle = last === null ? null : slot(last).angle
   return (
     <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full">
       <g transform={`translate(${sun.x} ${sun.y}) rotate(${SOLAR.tilt})`}>
         {[...new Set(orbits.map((orbit) => slot(orbit).rx))].map((radius) => {
           const rx = radius * scale
           const ry = rx * SOLAR.flat
+          const lit = (orbit: number | null) => orbit !== null && slot(orbit).rx === radius
+          const point = (deg: number) => `${rx * Math.cos((deg * Math.PI) / 180)} ${ry * Math.sin((deg * Math.PI) / 180)}`
           return (
-            <g key={radius}>
+            <g key={radius} data-solar-orbit-hot={lit(hot) || undefined}>
               <path className="solar-orbit-back" d={`M ${-rx} 0 A ${rx} ${ry} 0 0 1 ${rx} 0`} />
               <path className="solar-orbit-front" d={`M ${-rx} 0 A ${rx} ${ry} 0 0 0 ${rx} 0`} />
+              {lit(last) && lastAngle !== null && (
+                <path
+                  className="solar-orbit-last"
+                  data-solar-orbit-last
+                  d={`M ${point(lastAngle - LAST_ARC_DEG.wide)} A ${rx} ${ry} 0 0 1 ${point(lastAngle + LAST_ARC_DEG.wide)}`}
+                />
+              )}
             </g>
           )
         })}
@@ -222,8 +263,11 @@ function Orbits({ phone, sun, planets, orbits, scale }: { phone: boolean; sun: P
   )
 }
 
-/** A planet's glyph with its share lit as a gold arc round it. */
-function Lit({ body, size, share }: { body: Planet['body'] | 'sun'; size: number; share: number }) {
+/** 卡 137：「上次学到」的金环比进度环再外一圈；静止时两圈。 */
+const LAST_RING = { r: 56, still: 63 }
+
+/** A planet's glyph with its share lit as a gold arc round it; the planet last studied ripples a gold ring (card 137). */
+function Lit({ body, size, share, last, still }: { body: Planet['body'] | 'sun'; size: number; share: number; last?: boolean; still?: boolean }) {
   // Round the body, clear of the sun's rays.
   const r = body === 'sun' ? 62 : 48
   return (
@@ -232,6 +276,12 @@ function Lit({ body, size, share }: { body: Planet['body'] | 'sun'; size: number
       <svg aria-hidden="true" viewBox="-72 -72 144 144" width={size} height={size} data-solar-ring={Math.round(share * 100)}>
         <circle className="solar-ring-track" r={r} />
         {share > 0 && <circle className="solar-ring-lit" r={r} pathLength={100} strokeDasharray={`${share * 100} 100`} transform="rotate(-90)" />}
+        {last && (
+          <g data-solar-last-ring={still ? 'still' : 'ripple'}>
+            <circle className="solar-last-ring" r={LAST_RING.r} />
+            {still ? <circle className="solar-last-ring" r={LAST_RING.still} /> : <circle className="solar-last-ring attn-ripple" r={LAST_RING.r} />}
+          </g>
+        )}
       </svg>
     </span>
   )
@@ -279,6 +329,11 @@ function PlanetLink({
   due,
   dense,
   centreY,
+  sway,
+  still,
+  blink,
+  start,
+  onHot,
 }: {
   planet: Planet
   placed: Placed
@@ -288,20 +343,48 @@ function PlanetLink({
   due: number
   dense: boolean
   centreY: number
+  sway: ReturnType<typeof swayEnds> | null
+  still: boolean
+  blink: boolean
+  start: HomeStart | null
+  onHot: (orbit: number | null) => void
 }) {
   const { t } = useTranslation('starmap')
   const name = t(`solarSystem.planet.${planet.body}`)
   const lit = t('solarSystem.planetLink', { subject: planet.name, lit: planet.lit, total: planet.total })
-  const parts = [lit, planet.taken ? null : t('solarSystem.notTaken'), due > 0 ? t('marker.reviewDue', { count: due }) : null]
+  const startWith = start ? t('solarSystem.startFrom', { region: start.regionName }) : null
+  const parts = [lit, planet.taken ? null : t('solarSystem.notTaken'), startWith, due > 0 ? t('marker.reviewDue', { count: due }) : null]
   const label = parts.filter(Boolean).join('. ')
   const lastTag = last ? <span className="solar-last">{t('solarSystem.lastHere')}</span> : null
+  const startTag = startWith ? (
+    <span className="solar-start" data-solar-start={start?.star.unitId}>
+      {startWith}
+    </span>
+  ) : null
   const dueTag =
     due > 0 ? (
       <span className="solar-due" data-solar-due={due}>
-        <span aria-hidden="true" className="solar-due-dot" />
+        <span aria-hidden="true" className={blink ? 'solar-due-dot attn-blink3' : 'solar-due-dot'} />
         {t('solarSystem.dueShort', { count: due })}
       </span>
     ) : null
+  // 0 进度的学科直接进起点星所在近景。
+  const to = start ? pathForTarget(planet.subjectId, { layer: 'star', nebulaId: start.star.nebulaId, unitId: start.star.unitId }) : pathForTarget(planet.subjectId, { layer: 'map' })
+  const hot = {
+    onPointerEnter: () => onHot(planet.orbit),
+    onPointerLeave: () => onHot(null),
+    onFocus: () => onHot(planet.orbit),
+    onBlur: () => onHot(null),
+  }
+  const swayStyle = sway
+    ? ({
+        '--solar-sway-ax': `${sway.from.x}px`,
+        '--solar-sway-ay': `${sway.from.y}px`,
+        '--solar-sway-bx': `${sway.to.x}px`,
+        '--solar-sway-by': `${sway.to.y}px`,
+        '--solar-sway-period': `${swayPeriod(planet.orbit)}ms`,
+      } as CSSProperties)
+    : undefined
   const beside = phone ? (side === 'left' ? 'row' : 'row-reverse') : 'column'
   // Wide: the glyph's centre on the orbit, the name under it. Phone: the glyph's centre on its arc, the name beside it.
   const offset = phone
@@ -312,32 +395,37 @@ function PlanetLink({
   return (
     <div className="solar-body" style={{ transform: `translate(${placed.x}px, ${placed.y}px)`, zIndex: placed.y >= centreY ? 3 : 1 }}>
       <Link
-        to={pathForTarget(planet.subjectId, { layer: 'map' })}
+        to={to}
+        {...hot}
         aria-label={label}
         data-solar-planet={planet.subjectId}
         data-planet-body={planet.body}
         data-solar-taken={planet.taken}
         className="solar-planet"
-        style={{ flexDirection: beside, transform: offset, width: 'max-content', ...(planet.taken ? null : ({ '--solar-dim': NOT_ENROLLED_DIM } as CSSProperties)) }}
+        style={{ flexDirection: beside, transform: offset, width: 'max-content', ...swayStyle, ...(planet.taken ? null : ({ '--solar-dim': NOT_ENROLLED_DIM } as CSSProperties)) }}
       >
-        <Lit body={planet.body} size={placed.size} share={litShare(planet)} />
-        {/* A --sky outline round the letters, so an orbit passing behind stops at the strokes. */}
-        <span data-solar-dense={dense || undefined} className={`solar-label flex flex-col ${phone ? (side === 'left' ? 'items-start' : 'items-end text-right') : 'items-center text-center'}`}>
-          {dense ? (
-            <span className="solar-name-row">
+        {/* 卡 137：摆动的是链接里的图形与字，链接本身不动，点击目标保持稳定。 */}
+        <span className={sway ? 'solar-planet-inner solar-sway' : 'solar-planet-inner'} data-solar-sway={sway ? true : undefined}>
+          <Lit body={planet.body} size={placed.size} share={litShare(planet)} last={last} still={still} />
+          {/* A --sky outline round the letters, so an orbit passing behind stops at the strokes. */}
+          <span data-solar-dense={dense || undefined} className={`solar-label flex flex-col ${phone ? (side === 'left' ? 'items-start' : 'items-end text-right') : 'items-center text-center'}`}>
+            {dense ? (
+              <span className="solar-name-row">
+                <h2 className="solar-name">{planet.name}</h2>
+                {lastTag}
+              </span>
+            ) : (
               <h2 className="solar-name">{planet.name}</h2>
-              {lastTag}
+            )}
+            <span className="solar-caption">
+              {name} · {t('summary.lit', { lit: planet.lit, total: planet.total })}
+              {/* Tight between planets: the count goes at the end of this line. */}
+              {dense && dueTag}
             </span>
-          ) : (
-            <h2 className="solar-name">{planet.name}</h2>
-          )}
-          <span className="solar-caption">
-            {name} · {t('summary.lit', { lit: planet.lit, total: planet.total })}
-            {/* Tight between planets: the count goes at the end of this line. */}
-            {dense && dueTag}
+            {!dense && lastTag}
+            {startTag}
+            {!dense && dueTag}
           </span>
-          {!dense && lastTag}
-          {!dense && dueTag}
         </span>
       </Link>
     </div>
@@ -352,6 +440,7 @@ function ContinueCard({
   planet,
   sky,
   boxRef,
+  blink,
   phone,
   beside,
   lift,
@@ -361,6 +450,7 @@ function ContinueCard({
   planet: Planet | undefined
   sky: Sky
   boxRef: (element: HTMLElement | null) => void
+  blink: boolean
   phone: boolean
   beside: boolean
   lift: number
@@ -371,7 +461,7 @@ function ContinueCard({
     : beside
       ? { left: 'var(--space-24)', bottom: 'var(--space-20)', width: CARD_WIDTH }
       : { left: 'var(--space-24)', bottom: `calc(var(--page-bottom-inset, 0px) + var(--space-16) + ${lift}px)`, width: CARD_WIDE_ABOVE }
-  const reviewLink = review && <ReviewLink review={review} sky={sky} />
+  const reviewLink = review && <ReviewLink review={review} sky={sky} blink={blink} />
   if (!next) {
     return (
       <aside ref={boxRef} data-solar-continue className="solar-card" style={{ ...place, zIndex: 4 }}>
@@ -410,14 +500,14 @@ function ContinueCard({
 }
 
 /** The secondary way in: the review of the star with the most cards due. */
-function ReviewLink({ review, sky }: { review: ContinueTarget; sky: Sky }) {
+function ReviewLink({ review, sky, blink }: { review: ContinueTarget; sky: Sky; blink: boolean }) {
   const { t } = useTranslation('starmap')
   const { star } = review
   // The review's way back is to this star, as from the star's card (#411).
   const reviewFrom: ReviewReturnState = { star: pathForTarget(subjectOfNebula(sky, star.nebulaId), { layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId }) }
   return (
     <Link to={`/review/${encodeURIComponent(star.unitId)}`} state={reviewFrom} className="solar-review" data-solar-review={star.reviewDue}>
-      <span aria-hidden="true" className="solar-due-dot" />
+      <span aria-hidden="true" className={blink ? 'solar-due-dot attn-blink3' : 'solar-due-dot'} />
       <span className="solar-review-words">
         {t('solarSystem.reviewDue', { count: star.reviewDue })}
         <span className="solar-review-star"> · {star.name}</span>

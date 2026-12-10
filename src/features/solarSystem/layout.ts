@@ -4,6 +4,7 @@
  * orbit, the inner ones first. Phone: the sun at the top, the planets down
  * the page, left and right in turn, each on an arc round the sun.
  */
+import { ATTN } from '@/lib/attention'
 
 /** The board's size: lengths below are for it and scale with the box. Its height is what the system needs above the dock. */
 export const BOARD = { width: 1440, height: 720 } as const
@@ -31,10 +32,6 @@ export const SOLAR = {
   /** Smallest and largest scale of the board. */
   minScale: 0.5,
   maxScale: 1.15,
-  /** The slow sway round each planet's place: amplitude in degrees, period in ms; a short step every tick, so a planet stands still most of the time. */
-  driftDeg: 5,
-  driftPeriod: 90_000,
-  driftTick: 4_000,
 } as const
 
 export const PHONE = {
@@ -86,19 +83,25 @@ export function onOrbit(orbit: number, angle: number, scale: number): { x: numbe
   return { x: ex * Math.cos(t) - ey * Math.sin(t), y: ex * Math.sin(t) + ey * Math.cos(t) }
 }
 
-/** The sway of a slot's planet at `elapsed` ms, degrees. */
-export function drift(orbit: number, elapsed: number): number {
-  return SOLAR.driftDeg * Math.sin((2 * Math.PI * elapsed) / SOLAR.driftPeriod + orbit * 1.7)
+/** 卡 137：行星沿轨道摆到 ±ATTN.sway.deg 时相对原位的位移，CSS 在两端之间往返。 */
+export function swayEnds(orbit: number, scale: number): { from: { x: number; y: number }; to: { x: number; y: number } } {
+  const { angle } = slot(orbit)
+  const at = onOrbit(orbit, angle, scale)
+  const end = (deg: number) => {
+    const point = onOrbit(orbit, angle + deg, scale)
+    return { x: point.x - at.x, y: point.y - at.y }
+  }
+  return { from: end(-ATTN.sway.deg), to: end(ATTN.sway.deg) }
 }
 
-export function placeWide(orbits: readonly number[], width: number, height: number, elapsed: number, reserve: number) {
+export function placeWide(orbits: readonly number[], width: number, height: number, reserve: number) {
   const room = Math.max(0, height - reserve)
   const scale = boardScale(width, room)
   const cx = width / 2
   const cy = room * SOLAR.centreY
   const planets: Placed[] = orbits.map((orbit) => {
     const { angle, glyph } = slot(orbit)
-    const point = onOrbit(orbit, angle + drift(orbit, elapsed), scale)
+    const point = onOrbit(orbit, angle, scale)
     return { x: cx + point.x, y: cy + point.y, size: glyph * scale, front: point.y > 0 }
   })
   return { scale, sun: { x: cx, y: cy, size: SOLAR.sun * scale }, planets }

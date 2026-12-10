@@ -119,3 +119,21 @@ export function continueTarget(map: StarMap, planets: readonly Planet[], last: s
 export function litShare({ lit, total }: Pick<Galaxy, 'lit' | 'total'>): number {
   return total > 0 ? Math.min(1, Math.max(0, lit / total)) : 0
 }
+
+/** 某学科 0 进度时首页给的起点：先学的那颗星与它所在的星座。 */
+export type HomeStart = { star: Star; regionName: string }
+
+/**
+ * 学科一颗星都没开始时从哪颗星起步；已开始的学科返回 null。
+ * 第一阶段按现有数据：推荐星，没有推荐取星序最前的 ready 星，星座名暂用它所在主题名。
+ * 第二阶段换成星座接口的 regionProgress(...).startUnitId 与星座名。
+ */
+export function homeStartOf(map: Pick<StarMap, 'stars' | 'nebulae' | 'subject'>, subjectId: string): HomeStart | null {
+  const stars = map.stars.filter((star) => subjectOfNebula(map, star.nebulaId) === subjectId)
+  if (stars.some((star) => star.state !== 'ready' || star.progress > 0)) return null
+  const byOrder = [...stars].sort((a, b) => a.order - b.order)
+  const star = byOrder.find((candidate) => candidate.recommendation) ?? byOrder[0]
+  if (!star) return null
+  const regionName = map.nebulae.find((nebula) => nebula.topicId === star.nebulaId)?.name ?? star.name
+  return { star, regionName }
+}

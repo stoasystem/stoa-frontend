@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./styles/brand-tokens.css";
+@import "./styles/attention.css";
 @import "./styles/legacy-bridge.css";
 @import "./styles/stoa-theme.css";
 @import "./styles/premium-theme.css";

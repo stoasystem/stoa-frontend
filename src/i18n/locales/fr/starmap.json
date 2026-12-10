@@ -264,6 +264,7 @@
     "title": "Mon ciel",
     "planetLink": "{{subject}}, {{lit}} sur {{total}} allumées",
     "lastHere": "Dernière visite",
+    "startFrom": "Commence par {{region}}",
     "notTaken": "Matière non suivie",
     "continueKicker": "Reprendre",
     "planet": {

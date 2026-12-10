@@ -83,6 +83,9 @@ export function NotificationCenter({
   // plural form.
   const unread = unreadCount.data ?? 0
   const unreadCopy = { count: unread, replace: { count: unread > 99 ? '99+' : String(unread) } }
+  // 卡 137：未读数涨了，红点重新弹入一次。
+  const [dot, setDot] = useState({ seen: unread, pops: 0 })
+  if (dot.seen !== unread) setDot({ seen: unread, pops: dot.pops + (unread > dot.seen ? 1 : 0) })
   const RealtimeIcon = realtime.status === 'offline' ? WifiOff : Radio
   const targetOf = (event: NotificationEvent) => (role ? notificationTargetPath(event, role) : null)
 
@@ -172,7 +175,7 @@ export function NotificationCenter({
         data-bar-control={onSky || undefined}
         badge={
           unread > 0 ? (
-            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
+            <span key={dot.pops} className="attn-pop absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent" data-bell-dot aria-hidden="true" />
           ) : undefined
         }
       />

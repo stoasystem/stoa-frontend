@@ -683,3 +683,61 @@
   --on-accent: var(--on-accent-on-sky);
   --shadow-float: var(--shadow-hard);
 }
+
+/*
+ * ---- 提醒动效（卡 137）---------------------------------------------------
+ * 与 src/lib/attention.ts 的 attnCssVars() 逐项相等：改值先改那边，
+ * tests/component/attention137.test.ts 比对两边。类在 src/styles/attention.css。
+ */
+:root {
+  --attn-breathe-period: 2400ms;
+  --attn-breathe-ease: cubic-bezier(0.2, 0.6, 0.3, 1);
+  --attn-breathe-scale: 1.35;
+  --attn-breathe-opacity: 0.9;
+  --attn-turn-period: 12000ms;
+  --attn-spark-period: 6000ms;
+  --attn-spark-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --attn-ripple-period: 2800ms;
+  --attn-ripple-ease: cubic-bezier(0.2, 0.6, 0.3, 1);
+  --attn-ripple-scale: 2.4;
+  --attn-ripple-opacity: 0.9;
+  --attn-flare-duration: 900ms;
+  --attn-flare-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --attn-collect-step: 120ms;
+  --attn-blink-duration: 600ms;
+  --attn-blink-count: 3;
+  --attn-blink-dim: 0.15;
+  --attn-pop-duration: 400ms;
+  --attn-pop-ease: cubic-bezier(0.3, 0.8, 0.2, 1);
+  --attn-pop-from: 0.4;
+  --attn-beacon-period: 2000ms;
+  --attn-beacon-ease: cubic-bezier(0.2, 0.6, 0.3, 1);
+  --attn-beacon-scale: 2.2;
+  --attn-beacon-opacity: 0.8;
+  --attn-beacon-dot: 1.25;
+  --attn-sun-period: 90000ms;
+  --attn-sway-ease: ease-in-out;
+  --attn-hover-scale: 1.08;
+  --attn-hover-duration: 180ms;
+  --attn-hover-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --attn-press-offset: 2px;
+  --attn-press-scale: 1.04;
+  --attn-press-duration: 90ms;
+  --attn-still-stroke: 2.5px;
+  --attn-still-gap: 2px;
+}
+
+/*
+ * sonner 提示（卡 137，登录后的「Signed in」等）：它挂在页面根上，不在任何天空面里，
+ * 原是浅绿白底。页面上有天空面时改成天空的深色卡片。这里读不到天空段的变量，
+ * 只能照抄：底 --sky-card、边 --sky-glass-border、字 --on-sky-text、成功边 --lit，
+ * attention137 测试比对它们与 [data-surface="sky"] 段相等。
+ */
+:root:has([data-surface="sky"]) [data-sonner-toaster] {
+  --normal-bg: #171C2A;
+  --normal-border: rgba(255, 255, 255, 0.14);
+  --normal-text: #EDE9DE;
+  --success-bg: #171C2A;
+  --success-border: #D4B06A;
+  --success-text: #EDE9DE;
+}

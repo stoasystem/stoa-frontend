@@ -15,7 +15,8 @@ import { demoStarMapOverride } from '@/dev/preview/lighting'
 import { subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { StarMapSourceContext, type StarMapSource } from '@/features/starmap/starMapSource'
 import { NOT_ENROLLED_DIM } from '@/features/starmap/view/sky'
-import { CONSTELLATIONS_PATH, MOON_ORBIT, continueTarget, homeKind, planetsOf, reviewDueBySubject, reviewTarget, takenOf } from '@/features/solarSystem/solarHome'
+import { CONSTELLATIONS_PATH, MOON_ORBIT, continueTarget, homeKind, homeStartOf, planetsOf, reviewDueBySubject, reviewTarget, takenOf } from '@/features/solarSystem/solarHome'
+import { pathForTarget } from '@/features/starmap/view/layers'
 import { SolarSystemHome } from '@/features/solarSystem/SolarSystemHome'
 import i18n from '@/i18n'
 import { MapHomePage } from '@/pages/map/MapPages'
@@ -296,7 +297,9 @@ describe('on screen, the day\'s other ways in', () => {
     withSky(fifth, <SolarSystemHome />)
     const moon = document.querySelector('[data-solar-planet="chemistry"]')!
     expect(moon.getAttribute('data-planet-body')).toBe('moon')
-    expect(moon.getAttribute('href')).toBe('/map/chemistry')
+    // 卡 137：一颗没开始的学科直接进起点星；已开始的进它的星空。
+    const start = homeStartOf(fifth, 'chemistry')
+    expect(moon.getAttribute('href')).toBe(start ? pathForTarget('chemistry', { layer: 'star', nebulaId: start.star.nebulaId, unitId: start.star.unitId }) : '/map/chemistry')
     expect(moon.textContent).toContain('Moon')
   })
 })
@@ -330,5 +333,95 @@ describe('/', () => {
     await act(async () => {})
     expect(document.querySelector('[data-solar-home]')).toBeNull()
     expect(document.querySelector('[data-starmap-route]')).not.toBeNull()
+  })
+})
+
+describe('卡 137：首页动效与提醒', () => {
+  const reduce = (on: boolean) =>
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) => ({ matches: on && query.includes('reduce'), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }) as unknown as MediaQueryList,
+    )
+  const lastMath = () => useStarMapStore.setState({ lastSubjects: { 'student-1': 'math' } })
+
+  it('上次学到的行星有金色扩散环，所在轨道描金一段', () => {
+    lastMath()
+    withSky(demoMap(), <SolarSystemHome />)
+    const math = document.querySelector('[data-solar-planet="math"]')!
+    expect(math.querySelector('[data-solar-last-ring="ripple"] .attn-ripple')).not.toBeNull()
+    expect(document.querySelectorAll('[data-solar-last-ring]')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-solar-orbit-last]')).toHaveLength(1)
+  })
+
+  it('行星按轨道槽各自摆动，太阳光芒层单独可转', () => {
+    withSky(demoMap(), <SolarSystemHome />)
+    const sways = [...document.querySelectorAll<HTMLElement>('[data-solar-sway]')]
+    expect(sways).toHaveLength(document.querySelectorAll('[data-solar-planet]').length)
+    // 摆动的是链接里面那层，链接本身不动：点击与自动化测试的「稳定」判断都落在不动的盒子上。
+    for (const sway of sways) expect(sway.closest('[data-solar-planet]')).not.toBe(sway)
+    const periods = new Set(sways.map((sway) => sway.closest<HTMLElement>('[data-solar-planet]')!.style.getPropertyValue('--solar-sway-period')))
+    expect(periods.size).toBe(Math.min(4, sways.length))
+    expect(document.querySelector('[data-solar-sun] .planet-sun-rays')).not.toBeNull()
+  })
+
+  it('减少动态效果时不摆动，上次学到改成静态金环', () => {
+    reduce(true)
+    lastMath()
+    withSky(demoMap(), <SolarSystemHome />)
+    expect(document.querySelector('[data-solar-sway]')).toBeNull()
+    expect(document.querySelector('[data-solar-last-ring="still"]')).not.toBeNull()
+    expect(document.querySelector('.attn-ripple')).toBeNull()
+  })
+
+  it('到期复习点闪三下，同一会话再回首页不再闪', () => {
+    const map = demoMap()
+    const star = map.stars.find((candidate) => candidate.state === 'lit')!
+    const due = { ...map, stars: map.stars.map((candidate) => ({ ...candidate, reviewDue: candidate.unitId === star.unitId ? 3 : 0 })) }
+    const first = withSky(due, <SolarSystemHome />)
+    expect(document.querySelector('[data-solar-review] .attn-blink3')).not.toBeNull()
+    expect(document.querySelector('[data-solar-due] .attn-blink3')).not.toBeNull()
+    first.unmount()
+    withSky(due, <SolarSystemHome />)
+    expect(document.querySelector('[data-solar-review]')).not.toBeNull()
+    expect(document.querySelector('.attn-blink3')).toBeNull()
+  })
+
+  it('0 进度的学科写「从 <星座> 开始」，点行星直达起点星', () => {
+    const map = demoMap()
+    const fresh: StarMap = {
+      ...map,
+      stars: map.stars.map((star) => (subjectOfNebula(map, star.nebulaId) === 'physics' ? { ...star, state: 'ready', progress: 0 } : star)),
+    }
+    const start = homeStartOf(fresh, 'physics')!
+    expect(start).not.toBeNull()
+    expect(homeStartOf(map, 'math')).toBeNull()
+    withSky(fresh, <SolarSystemHome />)
+    const physics = document.querySelector('[data-solar-planet="physics"]')!
+    expect(physics.querySelector(`[data-solar-start="${start.star.unitId}"]`)?.textContent).toBe(`Start with ${start.regionName}`)
+    expect(physics.getAttribute('aria-label')).toContain(`Start with ${start.regionName}`)
+    expect(physics.getAttribute('href')).toBe(pathForTarget('physics', { layer: 'star', nebulaId: start.star.nebulaId, unitId: start.star.unitId }))
+    expect(document.querySelector('[data-solar-planet="math"] [data-solar-start]')).toBeNull()
+  })
+
+  it('指针移上行星，它的轨道变金；页面隐藏时常驻动效暂停', () => {
+    withSky(demoMap(), <SolarSystemHome />)
+    const math = document.querySelector('[data-solar-planet="math"]')!
+    expect(document.querySelector('[data-solar-orbit-hot]')).toBeNull()
+    fireEvent.pointerEnter(math)
+    expect(document.querySelectorAll('[data-solar-orbit-hot]')).toHaveLength(1)
+    fireEvent.pointerLeave(math)
+    expect(document.querySelector('[data-solar-orbit-hot]')).toBeNull()
+
+    const home = document.querySelector('[data-solar-home]')!
+    expect(home.hasAttribute('data-attn-paused')).toBe(false)
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(home.hasAttribute('data-attn-paused')).toBe(true)
+    hidden.mockReturnValue(false)
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(home.hasAttribute('data-attn-paused')).toBe(false)
   })
 })
