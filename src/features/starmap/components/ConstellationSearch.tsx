@@ -12,6 +12,10 @@ import type { StarMap } from '@/features/starmap/model/starMap'
 import { buildSearchIndex, jumpTargetOf, searchEntries, type JumpTarget, type SearchEntry } from '@/features/starmap/search/searchIndex'
 import { cn } from '@/lib/utils'
 
+/** 卡 139：星座列表与搜索按钮的样子，星图与首页同用。 */
+export const FIND_BUTTON =
+  'relative inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid border-[color:var(--shell136-line)] bg-[color:var(--shell136-panel)] p-0 text-[color:var(--on-sky-plain)] shadow-[var(--shell136-cast)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+
 /** 先显示几条。 */
 export const SEARCH_FIRST_SHOWN = 8
 

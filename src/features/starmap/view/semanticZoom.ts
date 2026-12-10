@@ -114,6 +114,37 @@ export const LEVELS = {
 export type ZoomLevel = 1 | 2 | 3
 
 /**
+ * 卡 139：星座近景（第 2、3 级）的取景。可用区域扣掉页头、两侧栏或星卡、学习顺序条与输入框，
+ * 再向里留出星名、星座名的余量；整座星座按外接框等比缩放，居中在可用区域里。单位 CSS px。
+ */
+export const CLUSTER_FRAME = {
+  wide: {
+    /** 外接框外留给星名与星座名的余量。 */
+    padX: 96,
+    padTop: 28,
+    padBottom: 56,
+    /** 学习顺序条连同它上方的缩放提示，不含页面底部的输入框。 */
+    orderPx: 134,
+    /** 侧栏、星卡与星座之间再空出的距离。 */
+    sideGapPx: 16,
+  },
+  phone: {
+    /** 含选中星的锁定环。 */
+    padX: 40,
+    padTop: 20,
+    padBottom: 40,
+    orderPx: 134,
+    /** 顶部控件下的路径行，第 2 级再加星座页头。 */
+    crumbPx: 36,
+    headingPx: 80,
+  },
+  /** 星座最长边在屏上最多 basePx + perStarPx × 星数：两三颗星的小星座也读得出是星座，不是几个散点。 */
+  span: { basePx: 260, perStarPx: 48 },
+  /** 可用区域再挤也至少留这么宽、高。 */
+  leastPx: 120,
+} as const
+
+/**
  * 卡 138 A：学科第 1 级是单座转盘。正中一座完整显示，左右按到正中的距离（以座计）缩小、下沉、变淡、虚化，
  * 再远不画。表里依次是距离 0、1、2、3 座时的值，中间线性插值；x、sink 以正中星座框的宽、高为单位。
  */
@@ -142,11 +173,22 @@ export const CAROUSEL = {
 
 export type CarouselSlot = { cx: number; cy: number; w: number; h: number }
 
-/** 卡 138 A：正中星座的框，舞台 CSS px。cardRoom 是信息卡顶到舞台底的高度。 */
-export function carouselSlot(viewport: Viewport, cardRoom: number = CAROUSEL.cardPx): CarouselSlot {
+/** 卡 139 L：贴边的气泡要让出的上下两段，舞台 CSS px；top 是气泡底边，bottom 是气泡顶到舞台底。 */
+export type CarouselKeepout = { top: number; bottom: number }
+
+/** 卡 139 L：贴边气泡的框换成星座框要让出的上下两段：在星座框中线以上的让顶部，否则让底部。 */
+export function bubbleKeepout(viewport: Viewport, cardRoom: number, bubble: { y0: number; y1: number } | null): CarouselKeepout {
+  if (!bubble) return { top: 0, bottom: 0 }
+  const slot = carouselSlot(viewport, cardRoom)
+  return (bubble.y0 + bubble.y1) / 2 < slot.cy ? { top: bubble.y1, bottom: 0 } : { top: 0, bottom: viewport.height - bubble.y0 }
+}
+
+/** 卡 138 A：正中星座的框，舞台 CSS px。cardRoom 是信息卡顶到舞台底的高度；keepout 是贴边气泡要让出的两段（卡 139 L）。 */
+export function carouselSlot(viewport: Viewport, cardRoom: number = CAROUSEL.cardPx, keepout: CarouselKeepout = { top: 0, bottom: 0 }): CarouselSlot {
   const phone = viewport.sheet !== undefined
   const fit = phone ? CAROUSEL.phone : CAROUSEL.wide
-  const top = (viewport.top ?? 0) + CAROUSEL.gapPx
+  const top = Math.max(viewport.top ?? 0, keepout.top) + CAROUSEL.gapPx
+  cardRoom = Math.max(cardRoom, keepout.bottom)
   const bottom = Math.max(top + 80, viewport.height - cardRoom - CAROUSEL.gapPx)
   const w = Math.min(fit.maxWidth, viewport.width * fit.widthShare)
   return { cx: viewport.width / 2, cy: (top + bottom) / 2, w, h: bottom - top }

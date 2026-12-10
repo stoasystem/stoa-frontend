@@ -4,7 +4,8 @@
  */
 import { CONSTELLATIONS } from '@/features/starmap/constellation/constellationSky.data'
 import { regionById, regionOfUnit, subjectRegionProgress, type ConstellationRegion } from '@/features/starmap/constellation/regions'
-import { starLook, type StarLook, type StarMap } from '@/features/starmap/model/starMap'
+import { starLook, subjectOfNebula, type StarLook, type StarMap } from '@/features/starmap/model/starMap'
+import { clusterPath } from '@/features/starmap/view/layers'
 import { normalSubjectId } from '@/lib/subjects'
 
 export type JumpTarget = { subjectId: string; regionId: string; unitId?: string }
@@ -160,4 +161,13 @@ export function searchEntries(entries: readonly SearchEntry[], query: string, cu
 /** 选中一条要跳去哪里：星座只带 regionId，知识点带 unitId。 */
 export function jumpTargetOf(entry: SearchEntry): JumpTarget {
   return entry.kind === 'unit' && entry.unitId ? { subjectId: entry.subjectId, regionId: entry.regionId, unitId: entry.unitId } : { subjectId: entry.subjectId, regionId: entry.regionId }
+}
+
+/** 卡 139：一个跳转目标的地址：那座星座，带星时选中那颗星。search 是页面现有的查询串。星图里只给区时由页面转转盘，不走这里。 */
+export function jumpRoute(map: Pick<StarMap, 'subjects' | 'nebulae' | 'subject'>, { subjectId, regionId, unitId }: JumpTarget, search: string): { to: string; state: { fromSky: true } } {
+  const subject = map.subjects.some((s) => s.subjectId === subjectId) ? subjectId : subjectOfNebula(map, regionId)
+  const rest = new URLSearchParams(search)
+  rest.delete('star')
+  const query = rest.toString()
+  return { to: clusterPath(subject, regionId, unitId) + (query ? `${unitId ? '&' : '?'}${query}` : ''), state: { fromSky: true } }
 }

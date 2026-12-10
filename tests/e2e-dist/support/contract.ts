@@ -8,7 +8,7 @@ type Json = null | boolean | number | string | Json[] | { [key: string]: Json }
 type Parameter = { name: string; in: string; required?: boolean }
 type Operation = {
   parameters?: Parameter[]
-  requestBody?: { content?: Record<string, { schema?: Json }> }
+  requestBody?: { required?: boolean; content?: Record<string, { schema?: Json }> }
   responses?: Record<string, { content?: Record<string, { schema?: Json }> }>
 }
 type OpenApi = { paths: Record<string, Record<string, Operation>>; components: { schemas: Record<string, Json> } }
@@ -90,6 +90,8 @@ export class Contract {
       }
     }
     const schema = content['application/json']?.schema
+    // OpenAPI: a request body is optional unless it says `required`.
+    if (body === undefined && !op.operation.requestBody?.required) return null
     if (schema === undefined) return body === undefined ? null : 'sends a body the operation does not take'
     if (typeof body === 'string') return 'sends a body that is not JSON'
     return this.check(`${op.method} ${op.template} request`, schema, body)

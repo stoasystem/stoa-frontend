@@ -39,7 +39,8 @@ import { useZoomHint } from '@/features/starmap/onboarding/ZoomHint'
 import { ReviewReminderBubble, ReviewReminderCorner } from '@/features/starmap/reviewReminder/ReviewReminderMurmi'
 import { useReviewReminder } from '@/features/starmap/reviewReminder/useReviewReminder'
 import { DEFAULT_SUBJECT_ID, DEMO_STAR_COUNT, fixtureSizeFrom, foveationFrom, useStarMap } from '@/features/starmap/useStarMap'
-import { clusterPath, pathForTarget, resolveTarget, type LayerTarget } from '@/features/starmap/view/layers'
+import { clusterPath, pathForTarget, resolveTarget, type CarouselWish, type LayerTarget } from '@/features/starmap/view/layers'
+import { jumpRoute, type JumpTarget } from '@/features/starmap/search/searchIndex'
 import { clusterFocus } from '@/features/starmap/route/clusterFocus'
 import { StartHere, useStartHere } from '@/features/starmap/onboarding/StartHere'
 import { useSceneLanding } from '@/features/starmap/onboarding/useSceneLanding'
@@ -229,17 +230,19 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const sceneLanding = useSceneLanding(map, focusRegionId !== null ? clusterStar : null, location.state)
   // 卡 137：一个学科一颗都没开始时，首次进全景提示从哪个星座的哪颗星开始；首次落地与 Murmi 在时让路。
   // 卡 138 A：跳到一个星座区（搜索、星座列表）。只给区：回到那一科的第 1 级，转盘转到它；带星：拉近到那座并选中那颗星。
-  const [turnTo, setTurnTo] = useState<{ regionId: string; at: number } | null>(null)
+  // 卡 139：从首页行星进来时带着推荐起点那座星座，转盘先停在它。
+  const [turnTo, setTurnTo] = useState<{ regionId: string; at: number } | null>(() => {
+    const wish = (location.state as Partial<CarouselWish> | null)?.carouselTo
+    return typeof wish === 'string' ? { regionId: wish, at: 0 } : null
+  })
   const jumpSearch = location.search
   const onJump = useCallback(
-    ({ subjectId: to, regionId, unitId: star }: { subjectId: string; regionId: string; unitId?: string }) => {
-      const subject = map.subjects.some((s) => s.subjectId === to) ? to : subjectOfNebula(map, regionId)
-      if (star) {
-        const state: ClusterSceneState = { fromSky: true }
-        const rest = new URLSearchParams(jumpSearch)
-        rest.delete('star')
-        const query = rest.toString()
-        navigate(clusterPath(subject, regionId, star) + (query ? `&${query}` : ''), { state })
+    (jump: JumpTarget) => {
+      const { regionId } = jump
+      const subject = map.subjects.some((s) => s.subjectId === jump.subjectId) ? jump.subjectId : subjectOfNebula(map, regionId)
+      if (jump.unitId) {
+        const { to, state } = jumpRoute(map, jump, jumpSearch)
+        navigate(to, { state })
         return
       }
       if (clusterId !== undefined || topicId !== undefined || subject !== map.subject.subjectId) {

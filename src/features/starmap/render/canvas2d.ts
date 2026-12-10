@@ -970,6 +970,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       stats.links = drawLinks(ctx, scene, linkFrame, colours, { segments, boxes: placed, labels: edgeLabels, stars: starsForEdges, keep: focusKeep }, {
         wrap: frame.galaxyShift !== undefined,
         glowSprite,
+        look: figured ? { ...lineLook, ink: flatInk } : undefined,
       })
       // A path found (#489): its own layer over the lines, under the stars.
       const chainSegments: Segment[] = []
