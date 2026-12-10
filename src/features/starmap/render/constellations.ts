@@ -40,6 +40,8 @@ export const LINE_LOOK = {
   ready: 1.4,
   locked: 1.2,
   lockedDash: [2, 4] as readonly number[],
+  /** 卡 139 L：先修连线比星座连线细一档：各状态线宽乘这一份，任何状态都画成点线。 */
+  link: { share: 0.7, dash: [2, 4] as readonly number[] },
   gap: 3,
   /** 两颗星挨得太近时，线段至少留下这一份。 */
   keep: 0.3,

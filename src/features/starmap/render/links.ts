@@ -437,9 +437,9 @@ function fade(color: string, alpha: number): string {
 }
 
 /**
- * 卡 139 L：一条先修连线照卡 138 B 的线条语言画：底层背景色粗描边，上层按两端星的状态：
- * 有未解锁一端暗灰点线，可学亮灰实线，点亮通往学习中淡金底上实金按进度推进，两端点亮实金。
- * 跨学科的线另加点线，看得出它跨了科。线从 p 那端画起，画了 length，整段长 full。
+ * 卡 139 L：一条先修连线照卡 138 B 的线条语言画：底层背景色描边，上层颜色按两端星的状态：
+ * 有未解锁一端暗灰，可学亮灰，点亮通往学习中淡金底上金段按进度推进，两端点亮金。
+ * 任何状态都是点线，比星座连线细一档（LINE_LOOK.link），不会被看成星座本身。线从 p 那端画起，画了 length，整段长 full。
  */
 function strokeStarLine(
   ctx: CanvasRenderingContext2D,
@@ -459,17 +459,16 @@ function strokeStarLine(
     ctx.lineTo(x0 + ux * to, y0 + uy * to)
     ctx.stroke()
   }
-  const dotted = LINE_LOOK.lockedDash.map((d) => d * k)
+  const thin = (px: number) => lw(px * LINE_LOOK.link.share)
   const state = segmentLine(scene.state, scene.progress, line.from, line.to)
   ctx.setLineDash([])
   ctx.strokeStyle = paint(ink.lineHalo)
-  ctx.lineWidth = lw(LINE_LOOK.halo)
+  ctx.lineWidth = thin(LINE_LOOK.halo)
   run(0, length)
-  const dash = state.look === 'locked' || line.crossSubject === true ? dotted : []
-  ctx.setLineDash(dash)
+  ctx.setLineDash(LINE_LOOK.link.dash.map((d) => d * k))
   if (state.look === 'progress') {
     ctx.strokeStyle = paint(ink.lineProgress)
-    ctx.lineWidth = lw(LINE_LOOK.progressTrack)
+    ctx.lineWidth = thin(LINE_LOOK.progressTrack)
     run(0, length)
     // 金段从点亮的一端起占整段的 fraction；从 p 画起时点亮的一端可能在远端。
     const litAtP = state.towardA ? p !== line.from : p === line.from
@@ -478,13 +477,13 @@ function strokeStarLine(
     const b = Math.min(length, to)
     if (b > a) {
       ctx.strokeStyle = paint(ink.lineWalked)
-      ctx.lineWidth = lw(LINE_LOOK.progress)
+      ctx.lineWidth = thin(LINE_LOOK.progress)
       run(a, b)
     }
     return
   }
   ctx.strokeStyle = paint(state.look === 'lit' ? ink.lineWalked : state.look === 'ready' ? ink.lineReady : ink.lineLocked)
-  ctx.lineWidth = lw(state.look === 'lit' ? LINE_LOOK.lit : state.look === 'ready' ? LINE_LOOK.ready : LINE_LOOK.locked)
+  ctx.lineWidth = thin(state.look === 'lit' ? LINE_LOOK.lit : state.look === 'ready' ? LINE_LOOK.ready : LINE_LOOK.locked)
   run(0, length)
 }
 

@@ -534,27 +534,36 @@ describe('each tier in its own ink, through drawLinks (#121, #123)', () => {
     const look = { box: LINE_LOOK.refBox, dpr: 2, reach: () => REACH, ink: FLAT_INK }
     const w = (px: number) => crispWidth(px, 2)
 
-    it('a halo under each line, then the state of its two stars: ready grey, progress gold over a pale track, lit gold, locked dotted', () => {
+    it('a halo under each line, then dotted and a step thinner than the constellation lines, inked by the state of its two stars', () => {
       const { scene, frame } = tierScene()
       const ctx = inkContext()
       const stats = drawLinks(ctx, scene, frame, THEME, { segments: [], boxes: [] }, { look })
       expect(stats.lines).toBe(4)
       const of = (to: number) => strokesTo(ctx, frame, to)
+      const thin = (px: number) => w(px * LINE_LOOK.link.share)
+      const dots = [...LINE_LOOK.link.dash]
       for (const to of [1, 2, 3, 4]) {
         expect(of(to)[0].style, `line to ${to}: halo first`).toBe(FLAT_INK.lineHalo)
-        expect(of(to)[0].width).toBe(w(LINE_LOOK.halo))
-        expect(of(to)[0].dash).toEqual([])
+        expect(of(to)[0].width).toBe(thin(LINE_LOOK.halo))
+        // 卡 139 L：任何状态都是点线，比同状态的星座连线细。
+        for (const stroke of of(to).slice(1)) {
+          expect(stroke.dash, `line to ${to}: dotted`).toEqual(dots)
+          expect(stroke.dash.length).toBeGreaterThan(0)
+        }
       }
-      // 1 可学：亮灰实线。
-      expect(of(1).slice(1).map((s) => [s.style, s.width, s.dash])).toEqual([[FLAT_INK.lineReady, w(LINE_LOOK.ready), []]])
-      // 2 学习中：淡金底，上面实金从点亮的中心星那端推进 progressMin。
-      expect(of(2).slice(1).map((s) => [s.style, s.width])).toEqual([[FLAT_INK.lineProgress, w(LINE_LOOK.progressTrack)], [FLAT_INK.lineWalked, w(LINE_LOOK.progress)]])
+      // 1 可学：亮灰。
+      expect(of(1).slice(1).map((s) => [s.style, s.width])).toEqual([[FLAT_INK.lineReady, thin(LINE_LOOK.ready)]])
+      expect(of(1)[1].width).toBeLessThan(w(LINE_LOOK.ready))
+      // 2 学习中：淡金底，上面金段从点亮的中心星那端推进 progressMin。
+      expect(of(2).slice(1).map((s) => [s.style, s.width])).toEqual([[FLAT_INK.lineProgress, thin(LINE_LOOK.progressTrack)], [FLAT_INK.lineWalked, thin(LINE_LOOK.progress)]])
+      expect(of(2)[2].width).toBeLessThan(w(LINE_LOOK.progress))
       const full = 200 - 2 * (REACH + LINE_LOOK.gap)
       expect(of(2)[2].to[0]).toBeCloseTo(500 - (REACH + LINE_LOOK.gap) - LINE_LOOK.progressMin * full, 3)
-      // 3 两端点亮：实金。
-      expect(of(3).slice(1).map((s) => [s.style, s.width, s.dash])).toEqual([[FLAT_INK.lineWalked, w(LINE_LOOK.lit), []]])
-      // 4 有未解锁一端：暗灰点线。
-      expect(of(4).slice(1).map((s) => [s.style, s.width, s.dash])).toEqual([[FLAT_INK.lineLocked, w(LINE_LOOK.locked), [...LINE_LOOK.lockedDash]]])
+      // 3 两端点亮：金。
+      expect(of(3).slice(1).map((s) => [s.style, s.width])).toEqual([[FLAT_INK.lineWalked, thin(LINE_LOOK.lit)]])
+      expect(of(3)[1].width).toBeLessThan(w(LINE_LOOK.lit))
+      // 4 有未解锁一端：暗灰。
+      expect(of(4).slice(1).map((s) => [s.style, s.width])).toEqual([[FLAT_INK.lineLocked, thin(LINE_LOOK.locked)]])
     })
 
     it('stops short of each star by its reach and the gap, as the constellation lines do', () => {
