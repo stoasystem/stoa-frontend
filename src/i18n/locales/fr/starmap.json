@@ -449,12 +449,12 @@
   },
   "carousel138": {
     "position": "{{sector}} · {{index}} / {{count}}",
-    "prevRegion": "Constellation précédente : {{name}}",
-    "nextRegion": "Constellation suivante : {{name}}",
-    "start": "Commencer à {{n}}",
-    "continue": "Continuer {{n}}",
-    "zoomIn": "Zoomer pour voir toutes les étoiles",
-    "notEnrolled": "Non inscrit",
+    "prevRegion": "Constellation précédente : {{name}}",
+    "nextRegion": "Constellation suivante : {{name}}",
+    "start": "Commencer par {{n}}",
+    "continue": "Reprendre à {{n}}",
+    "zoomIn": "Voir toutes les étoiles",
+    "notEnrolled": "Matière non suivie",
     "hint": {
       "done": "Toutes les étoiles sont allumées",
       "blocked": "S’ouvre après {{region}}",
@@ -464,7 +464,7 @@
       "started_one": "{{count}} étoile allumée",
       "started_other": "{{count}} étoiles allumées",
       "started_many": "{{count}} étoiles allumées",
-      "untouched": "Pas encore commencé"
+      "untouched": "Pas encore commencée"
     }
   }
 }

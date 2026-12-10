@@ -419,12 +419,12 @@
     "placeholder": "Sternbild oder Wissenspunkt",
     "groupRegions": "Sternbilder",
     "groupUnits": "Wissenspunkte",
-    "empty": "Nichts passt zu «{{query}}».",
+    "empty": "Keine Treffer für «{{query}}».",
     "count_one": "{{count}} Treffer",
     "count_other": "{{count}} Treffer",
     "shownOf": "{{shown}} von {{count}} angezeigt",
     "showAll": "Alle {{count}} anzeigen",
-    "keys": "↑ ↓ auswählen · Enter springt hin"
+    "keys": "↑ ↓ auswählen · Enter zum Öffnen"
   },
   "index138": {
     "open": "Sternbilder",
@@ -436,7 +436,7 @@
     "nextRegion": "Nächstes Sternbild: {{name}}",
     "start": "Bei {{n}} beginnen",
     "continue": "Weiter mit {{n}}",
-    "zoomIn": "Heranzoomen und alle Sterne sehen",
+    "zoomIn": "Alle Sterne ansehen",
     "notEnrolled": "Nicht belegt",
     "hint": {
       "done": "Alle Sterne leuchten",

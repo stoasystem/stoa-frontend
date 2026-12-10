@@ -159,7 +159,7 @@ export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer
         >
           <Dialog.Title className="sr-only">{t('search138.label')}</Dialog.Title>
           <Dialog.Description className="sr-only">{t('search138.keys')}</Dialog.Description>
-          <div className="flex h-16 shrink-0 items-center gap-3 border-b border-[color:var(--shell136-line)] pr-2 pl-5">
+          <div className="flex h-16 shrink-0 items-center gap-3 border-b border-[color:var(--shell136-line)] pr-2 pl-5 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-ring">
             <Search size={20} strokeWidth={2} aria-hidden="true" className="shrink-0 text-[color:var(--lit)]" />
             <label htmlFor={`${baseId}-input`} className="sr-only">
               {t('search138.label')}

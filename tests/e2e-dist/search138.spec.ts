@@ -39,7 +39,7 @@ test('the search says when nothing matches, and Escape closes it back onto its b
   await button.click()
   const dialog = page.getByRole('dialog', { name: 'Search constellations and knowledge points' })
   await dialog.getByRole('combobox').fill('qqqxz')
-  await expect(dialog.locator('[data-starmap-search-empty]')).toHaveText('Nothing matches “qqqxz”.')
+  await expect(dialog.locator('[data-starmap-search-empty]')).toHaveText('No results for “qqqxz”.')
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
   await expect(button).toBeFocused()

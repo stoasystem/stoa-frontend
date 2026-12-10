@@ -134,7 +134,8 @@ describe('A. the ring round the cluster to start in', () => {
     view.arcs.length = 0
     view.clock.advance(100)
     expect(view.real.stats.markCluster).toBe(-1)
-    expect(view.arcs.some((arc) => arc.lineWidth === LANDING_MARK.width)).toBe(false)
+    // 卡 138 B：进行中的进度弧也是 2px，按半径认金圈（它包住整个星座）。
+    expect(view.arcs.some((arc) => arc.lineWidth === LANDING_MARK.width && arc.r > (stars.x1 - stars.x0) / 2)).toBe(false)
     view.engine.destroy()
   })
 

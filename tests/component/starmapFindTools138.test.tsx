@@ -103,7 +103,7 @@ describe('ConstellationSearch', () => {
     })
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'qqqxz' } })
     expect(screen.queryAllByRole('option')).toHaveLength(0)
-    expect(document.querySelector('[data-starmap-search-empty]')!.textContent).toBe('Nothing matches “qqqxz”.')
+    expect(document.querySelector('[data-starmap-search-empty]')!.textContent).toBe('No results for “qqqxz”.')
   })
 
   it('在输入框里按 / 不会再开一次', () => {

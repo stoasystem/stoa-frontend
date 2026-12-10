@@ -452,19 +452,19 @@
     "prevRegion": "Costellazione precedente: {{name}}",
     "nextRegion": "Costellazione successiva: {{name}}",
     "start": "Inizia da {{n}}",
-    "continue": "Continua {{n}}",
-    "zoomIn": "Ingrandisci per vedere tutte le stelle",
-    "notEnrolled": "Non iscritto",
+    "continue": "Continua da {{n}}",
+    "zoomIn": "Vedi tutte le stelle",
+    "notEnrolled": "Materia non seguita",
     "hint": {
       "done": "Tutte le stelle sono accese",
       "blocked": "Si apre dopo {{region}}",
-      "active_one": "{{count}} stella accesa · sei a {{n}}",
-      "active_other": "{{count}} stelle accese · sei a {{n}}",
-      "active_many": "{{count}} stelle accese · sei a {{n}}",
+      "active_one": "{{count}} stella accesa · sei al {{n}}",
+      "active_other": "{{count}} stelle accese · sei al {{n}}",
+      "active_many": "{{count}} stelle accese · sei al {{n}}",
       "started_one": "{{count}} stella accesa",
       "started_other": "{{count}} stelle accese",
       "started_many": "{{count}} stelle accese",
-      "untouched": "Non ancora iniziato"
+      "untouched": "Non ancora iniziata"
     }
   }
 }
