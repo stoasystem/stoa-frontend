@@ -13,6 +13,10 @@
  * its buttons, so a question that comes back looks and answers as it did in
  * its lesson (#181: the review had drawn outlined buttons and a grey box).
  *
+ * Card 136: a queue on the left and one question on the right; on a phone
+ * the queue folds into a row across the top. Every card stays mounted and
+ * the others are hidden, so moving between them keeps what was answered.
+ *
  * Colour: nothing here names one. The page puts `data-surface="sky"` and
  * `data-review-surface` round this subtree, and the one remap in
  * brand-tokens.css points the light names these classes use at their sky
@@ -21,23 +25,43 @@
  * read (`bg-primary/10`, `bg-muted/40`), it is the whole token now, so what
  * `check:contrast` rates is what the screen shows.
  */
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { RotateCcw } from 'lucide-react'
+import { ArrowRight, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/base'
 import { EmptyState } from '@/components/common/EmptyState'
+import { Numerals } from '@/components/common/Numerals'
 import { answerFilled } from '@/components/practice/practiceLessonReducer'
 import { AnswerInput, BankText, bodyOnSky, drawnOnGrid, FeedbackCard, figureChoices, glass, StandardDrawing, type AnswerValue } from '@/features/chapter/answerControls'
 import { ExerciseFigure } from '@/features/chapter/ExerciseFigure'
+import { MathRenderer } from '@/components/ui/MathRenderer'
 import { submitChallengeAnswer } from '@/services/practice/practiceApi'
 import { practiceQueryKeys } from '@/services/practice/practiceQueryKeys'
 import { useDueReviewQuery } from '@/hooks/practice/useReviewQueries'
+import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { cn } from '@/lib/utils'
 import type { PracticeAnswerResult, ReviewCard, ReviewReason } from '@/types/practice'
 
 /** The kinds that are answered by picking from what the card carries. */
 const FROM_OPTIONS = ['multiple_choice', 'multi_select', 'ordering']
+
+type Verdict = 'right' | 'wrong'
+
+/**
+ * 判题后把反馈到「下一题」整段滚进视口：卡底在视口下方时往上推，
+ * 但反馈的开头不推到顶栏下面。
+ */
+export function revealAnswered(card: HTMLElement | null, start: HTMLElement | null, reducedMotion: boolean) {
+  if (!card || !start) return
+  const gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--space-16')) || 0
+  const below = card.getBoundingClientRect().bottom + gap - window.innerHeight
+  if (below <= 0) return
+  const bar = document.querySelector('[data-top-bar]')?.getBoundingClientRect().bottom ?? 0
+  const delta = Math.min(below, start.getBoundingClientRect().top - bar - gap)
+  if (delta <= 0) return
+  window.scrollBy?.({ top: delta, behavior: reducedMotion ? 'auto' : 'smooth' })
+}
 
 /** Nothing picked yet: an empty order, an empty set of options (stoa-backend#593), or no text. */
 const emptyAnswer = (type: string): AnswerValue => (type === 'ordering' || type === 'multi_select' ? [] : '')
@@ -60,6 +84,11 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
   const answered = useRef(false)
   const onAnswer = useCallback(() => {
     answered.current = true
+  }, [])
+  const [currentId, setCurrentId] = useState<string | null>(null)
+  const [verdicts, setVerdicts] = useState<Record<string, Verdict>>({})
+  const onVerdict = useCallback((challengeId: string, verdict: Verdict) => {
+    setVerdicts((known) => (known[challengeId] === verdict ? known : { ...known, [challengeId]: verdict }))
   }, [])
   useEffect(
     () => () => {
@@ -115,20 +144,191 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
     )
   }
 
+  const currentIndex = Math.max(0, cards.findIndex((card) => card.challengeId === currentId))
+  const current = cards[currentIndex]
+  // The next one not answered yet, after this one and round again.
+  const nextIndex = [...cards.keys()]
+    .map((offset) => (currentIndex + 1 + offset) % cards.length)
+    .find((index) => index !== currentIndex && !verdicts[cards[index].challengeId])
+  const goTo = (index: number) => setCurrentId(cards[index].challengeId)
+
+  // A queue of one is only the question: it is drawn alone.
+  const queued = cards.length > 1
+  // 服务端一轮最多给 20 题，星上的数是该知识点全部到期数
+  const total = dueQuery.data?.dueCount ?? 0
+  const dueLine = (
+    <p data-review-due className="t-meta m-0 font-semibold">
+      <Numerals>{total > cards.length ? t('review136.dueOfTotal', { shown: cards.length, total }) : t('review.due', { count: cards.length })}</Numerals>
+    </p>
+  )
+
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">
-        {t('review.due', { count: cards.length })}
-      </p>
-      {refreshFailed}
-      {cards.map((card) => (
-        <ReviewQuestion key={card.challengeId} card={card} onAnswer={onAnswer} />
-      ))}
+    <div data-review-layout className={cn('grid gap-5', queued && 'lg:grid-cols-3 lg:items-start')}>
+      {queued ? (
+        <nav aria-label={t('review136.queueLabel')} className="flex min-w-0 flex-col gap-2">
+          {dueLine}
+          <QueueRow currentIndex={currentIndex}>
+            {cards.map((card, index) => (
+              <li key={card.challengeId} className="shrink-0 lg:shrink">
+                <QueueItem
+                  card={card}
+                  index={index}
+                  current={index === currentIndex}
+                  verdict={verdicts[card.challengeId]}
+                  onPick={() => goTo(index)}
+                />
+              </li>
+            ))}
+          </QueueRow>
+        </nav>
+      ) : (
+        dueLine
+      )}
+      <div className={cn('flex min-w-0 flex-col gap-4', queued && 'lg:col-span-2')}>
+        {refreshFailed}
+        {cards.map((card) => (
+          <ReviewQuestion
+            key={card.challengeId}
+            card={card}
+            hidden={card !== current}
+            onAnswer={onAnswer}
+            onVerdict={onVerdict}
+            next={
+              card === current && verdicts[card.challengeId] && nextIndex !== undefined ? (
+                <Button
+                  lift
+                  variant={verdicts[card.challengeId] === 'right' ? 'onSky' : 'onSkyPlain'}
+                  data-review-next
+                  className="self-start"
+                  onClick={() => goTo(nextIndex)}
+                >
+                  {t('review136.next')}
+                  <ArrowRight size={16} aria-hidden="true" />
+                </Button>
+              ) : null
+            }
+          />
+        ))}
+      </div>
     </div>
   )
 }
 
-function ReviewQuestion({ card, onAnswer }: { card: ReviewCard; onAnswer: () => void }) {
+const FADE = 'var(--space-32)'
+
+/**
+ * 手机上题号横排：只在自己的盒子里横向滚动，还有题的一侧渐隐，
+ * 当前题滚到中间。桌面上是竖排列表，不滚不渐隐。
+ */
+function QueueRow({ currentIndex, children }: { currentIndex: number; children: ReactNode }) {
+  const row = useRef<HTMLOListElement>(null)
+  const reducedMotion = usePrefersReducedMotion()
+  const [edges, setEdges] = useState({ before: false, after: false })
+  const measure = useCallback(() => {
+    const el = row.current
+    if (!el) return
+    const before = el.scrollLeft > 1
+    const after = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
+    setEdges((known) => (known.before === before && known.after === after ? known : { before, after }))
+  }, [])
+
+  useEffect(() => {
+    const el = row.current
+    if (!el) return
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [measure])
+
+  useEffect(() => {
+    const el = row.current
+    const item = el?.children[currentIndex] as HTMLElement | undefined
+    if (!el || !item || el.scrollWidth <= el.clientWidth) return
+    const left = item.offsetLeft - (el.clientWidth - item.offsetWidth) / 2
+    el.scrollTo?.({ left: Math.max(0, left), behavior: reducedMotion ? 'auto' : 'smooth' })
+  }, [currentIndex, reducedMotion])
+
+  const solid = 'var(--sky)'
+  const mask = `linear-gradient(to right, ${edges.before ? 'transparent' : solid}, ${solid} ${FADE}, ${solid} calc(100% - ${FADE}), ${edges.after ? 'transparent' : solid})`
+  return (
+    <ol
+      ref={row}
+      data-review-queue
+      data-review-queue-edges={[edges.before && 'before', edges.after && 'after'].filter(Boolean).join(' ') || undefined}
+      onScroll={measure}
+      style={{ '--review-queue-mask': mask } as CSSProperties}
+      className="relative m-0 flex min-w-0 list-none gap-2 overflow-x-auto overscroll-x-contain p-0 pb-1 max-lg:[mask-image:var(--review-queue-mask)] lg:flex-col lg:overflow-visible lg:pb-0"
+    >
+      {children}
+    </ol>
+  )
+}
+
+/** One question in the queue: where it stands, and a way to open it. */
+function QueueItem({
+  card,
+  index,
+  current,
+  verdict,
+  onPick,
+}: {
+  card: ReviewCard
+  index: number
+  current: boolean
+  verdict?: Verdict
+  onPick: () => void
+}) {
+  const { t } = useTranslation('practice')
+  const firstLine = card.prompt.split('\n').find((line) => line.trim()) ?? card.prompt
+  return (
+    <button
+      type="button"
+      data-review-queue-item={verdict ?? 'open'}
+      aria-current={current ? 'step' : undefined}
+      onClick={onPick}
+      className={cn(
+        'relative flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-[var(--corner-list)] border px-3 py-2 text-left text-ink',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+        current ? 'border-[color:var(--lit)] bg-fill' : 'border-[color:var(--card-border)] bg-surface',
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          't-number inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full',
+          verdict === 'right' && 'bg-lit text-[color:var(--on-sky-button-text)]',
+          verdict === 'wrong' && 'bg-[color:var(--red)] text-[color:var(--sky)]',
+          !verdict && 'border border-[color:var(--separator)] text-muted-foreground',
+        )}
+      >
+        {index + 1}
+      </span>
+      <span className="sr-only">{t('review136.position', { number: index + 1 })}</span>
+      <span className="sr-only lg:not-sr-only lg:min-w-0 lg:flex-1 lg:truncate lg:text-[15px] lg:font-semibold">
+        <MathRenderer plain>{firstLine}</MathRenderer>
+      </span>
+      <span className="sr-only">
+        {t(verdict === 'right' ? 'review136.right' : verdict === 'wrong' ? 'review136.wrong' : 'review136.open')}
+      </span>
+    </button>
+  )
+}
+
+function ReviewQuestion({
+  card,
+  hidden,
+  onAnswer,
+  onVerdict,
+  next,
+}: {
+  card: ReviewCard
+  hidden: boolean
+  onAnswer: () => void
+  onVerdict: (challengeId: string, verdict: Verdict) => void
+  next: ReactNode
+}) {
   const { t } = useTranslation('practice')
   const { t: tStage } = useTranslation('chapter')
   const queryClient = useQueryClient()
@@ -142,9 +342,13 @@ function ReviewQuestion({ card, onAnswer }: { card: ReviewCard; onAnswer: () => 
   const verdictArea = useRef<HTMLDivElement>(null)
   const tryAgain = useRef<HTMLButtonElement>(null)
   const retried = useRef(false)
+  const cardRef = useRef<HTMLElement>(null)
+  const feedbackStart = useRef<HTMLDivElement>(null)
+  const reducedMotion = usePrefersReducedMotion()
   useEffect(() => {
     if (result) {
-      ;(result.correct ? verdictArea.current : tryAgain.current)?.focus()
+      ;(result.correct ? verdictArea.current : tryAgain.current)?.focus({ preventScroll: true })
+      revealAnswered(cardRef.current, feedbackStart.current, reducedMotion)
     } else if (retried.current) {
       retried.current = false
       answerArea.current?.querySelector<HTMLElement>('input:not([disabled]), textarea:not([disabled]), button:not([disabled])')?.focus()
@@ -158,6 +362,7 @@ function ReviewQuestion({ card, onAnswer }: { card: ReviewCard; onAnswer: () => 
     onMutate: onAnswer,
     onSuccess: (data) => {
       setResult(data)
+      onVerdict(card.challengeId, data.correct ? 'right' : 'wrong')
       // The schedule moved, so what is due moved with it: the totals, and the
       // "Review N" on the star, which reads from the sky.
       void queryClient.invalidateQueries({ queryKey: practiceQueryKeys.reviewSummary() })
@@ -184,7 +389,13 @@ function ReviewQuestion({ card, onAnswer }: { card: ReviewCard; onAnswer: () => 
   } as const
 
   return (
-    <article data-review-card className="flex flex-col gap-4 rounded-[16px] border px-[18px] py-5 text-on-sky" style={glass}>
+    <article
+      ref={cardRef}
+      data-review-card
+      hidden={hidden}
+      className="flex flex-col gap-4 rounded-[var(--corner-card)] border px-[18px] py-5 text-on-sky shadow-[var(--shadow-hard)]"
+      style={glass}
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p id={promptId} className="m-0 min-w-0 flex-1 text-[17px] font-semibold leading-[1.4] text-on-sky">
           <BankText>{card.prompt}</BankText>
@@ -211,7 +422,7 @@ function ReviewQuestion({ card, onAnswer }: { card: ReviewCard; onAnswer: () => 
             <AnswerInput {...answering} />
           </div>
 
-          <div className="flex flex-col">
+          <div ref={feedbackStart} className="flex flex-col">
             {/* Here before the verdict, so a wrong one is read when it arrives,
                 while the focus goes on to Try again (#408). */}
             <div
@@ -271,6 +482,8 @@ function ReviewQuestion({ card, onAnswer }: { card: ReviewCard; onAnswer: () => 
           </div>
         </>
       )}
+
+      {next}
 
       {answer.isError ? (
         <p role="alert" className={cn('m-0 text-[13px]', bodyOnSky)}>{t('review.answerFailed')}</p>

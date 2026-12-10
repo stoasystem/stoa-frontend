@@ -31,7 +31,7 @@
  * the demo knowledge point's lessons completed on the page) does it put a
  * star map source of its own in front of the app's: the demo sky as it was
  * before star clusters -- for `newcomer` gathered into star clusters as
- * production lays every sky out (`layoutClusteredSky`), so the first landing
+ * production lays every sky out (`layoutConstellationSky`), so the first landing
  * opens a cluster's route scene as it does for a real newcomer (#747).
  */
 import type { TFunction } from 'i18next'
@@ -50,7 +50,7 @@ import {
 } from '@/dev/preview/demoSource'
 import { withKnowledgeBase } from '@/dev/demo/clusters/demoClusterMap'
 import { asNewcomer } from '@/dev/demo/sky/newcomer'
-import { layoutClusteredSky } from '@/features/starmap/route/clusteredSky'
+import { layoutConstellationSky } from '@/features/starmap/constellation/layoutConstellationSky'
 import type { SupportedLanguage } from '@/i18n/languages'
 import { readDemoStarMap } from '@/dev/demo/sky/source'
 import { LightingEventSourceContext, type LightingEventSource } from '@/features/starmap/lighting/lightingEvents'
@@ -262,9 +262,9 @@ function asClusters(map: StarMap, language: SupportedLanguage): StarMap {
   const known = clustered.get(map.stars) ?? new Map<string, StarMap>()
   clustered.set(map.stars, known)
   const hit = known.get(language)
-  if (hit) return { ...map, nebulae: hit.nebulae, stars: hit.stars }
-  const sky = layoutClusteredSky(map, language, { seed: 116 })
-  const made = { ...map, nebulae: sky.nebulae, stars: sky.stars }
+  if (hit) return { ...map, nebulae: hit.nebulae, stars: hit.stars, figures: hit.figures }
+  const sky = layoutConstellationSky(map, language, { seed: 116 })
+  const made = { ...map, nebulae: sky.nebulae, stars: sky.stars, figures: sky.figures }
   known.set(language, made)
   return made
 }

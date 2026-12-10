@@ -4,8 +4,10 @@
  * practice on the planet" and "Phone · practice on the planet").
  *
  * The stage keeps the dark ground so tapping a star never feels like leaving.
- * Top left, "You are here": the star, its ring filling as lessons pass. The
- * question in large white type, answers as dark glass rows, one lit button
+ * Since card 136 it is the observatory: flat colour, no glow, the question
+ * centred with room round it; the strip on top says where you are (the
+ * chapter's lessons as dots, which question). Answers as flat dark rows, one
+ * gold button
  * (Placement: "Practice row: primary left, large, min 200; plain right of it;
  * Hint plain at far right"; on a phone the primary is full width and docked).
  * Ask sits beside it as a light window and knows the exercise on screen.
@@ -18,16 +20,17 @@
  * skip, and Ask and 「问这段」 are off.
  */
 import { BookOpen, ChevronLeft, Heart, Lightbulb, Sparkles } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type MutableRefObject, type ReactNode, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Murmi } from '@/components/brand/Murmi'
 import { Button } from '@/components/base'
 import { BUTTON_SIZES, ICON } from '@/components/base/sizes'
+import { Numerals } from '@/components/common/Numerals'
 import { MathRenderer } from '@/components/ui/MathRenderer'
 import { pathForTarget } from '@/features/starmap/view/layers'
 import type { AskPractice } from '@/features/ask/practiceContext'
-import { AnswerInput, BankText, bodyOnSky, drawnOnGrid, FeedbackCard, figureChoices, glass, StandardDrawing, withoutBreaksAroundDisplayMath } from '@/features/chapter/answerControls'
+import { AnswerInput, BankText, revealVerdict, bodyOnSky, drawnOnGrid, FeedbackCard, figureChoices, flatCard, HARD_CAST, StandardDrawing, withoutBreaksAroundDisplayMath } from '@/features/chapter/answerControls'
 import { ExerciseFigure } from '@/features/chapter/ExerciseFigure'
 import { StageWithAsk, STAGE_SIDE_QUERY } from '@/features/chapter/StageAsk'
 import { quizTroubleIsRestartable, quizTroubleKey } from '@/features/chapter/quiz'
@@ -46,8 +49,11 @@ import { cn } from '@/lib/utils'
 import type { LessonSection, PracticeExercise, PracticeLesson } from '@/types/practice'
 import '@/features/chapter/chapter.css'
 
+/** The strip under the bar (card 136): flat, the sky's own ground, one rule under it. */
+const strip = 'grid shrink-0 items-center gap-2 border-b border-[color:var(--sky-glass-border)] bg-sky'
+
 const plainOnSky =
-  'inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-[color:var(--on-sky-plain)] no-underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+  't-label inline-flex min-h-11 min-w-11 items-center gap-1 text-[color:var(--on-sky-plain)] no-underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
 export function LessonStage({ unitId, lessonId }: { unitId: string | undefined; lessonId: string | undefined }) {
   const lessonQuery = useLessonQuery(lessonId)
@@ -243,7 +249,7 @@ function LessonRunStage({
             </p>
           </div>
         ) : challenge ? (
-          <Exercise run={run} challenge={challenge} chapter={chapter} side={side} arrived={arrived} />
+          <Exercise run={run} challenge={challenge} side={side} arrived={arrived} />
         ) : (
           <div className="flex items-center gap-2 p-6">
             {/* A lesson with nothing in it is still an empty state. */}
@@ -258,7 +264,7 @@ function LessonRunStage({
 
 /**
  * The lesson's explanation cards, in the lesson's order, before its first
- * exercise (#692): glass cards on the sky, formulas typeset, and the one lit
+ * exercise (#692): flat cards on the sky, formulas typeset, and the one lit
  * button on to the exercises. Each card's text is the backend's, already in
  * the student's language.
  */
@@ -318,7 +324,7 @@ function LessonCards({
                 data-stage-card={section.id}
                 aria-labelledby={`${cardId}-${index}`}
                 className="flex min-w-0 flex-col gap-2 rounded-[16px] border p-4 text-on-sky"
-                style={glass}
+                style={flatCard}
               >
                 <h3 id={`${cardId}-${index}`} className="m-0 text-[17px] font-semibold">
                   <MathRenderer>{section.title}</MathRenderer>
@@ -366,9 +372,9 @@ function StageStrip({
 }) {
   const { t } = useTranslation('chapter')
   const chapterTitle = chapter?.title ?? lesson.topic
+  // The chapter's name is on the way back at the left; the centre says where in it (card 136).
   const onQuestion = !reading && !run.finished && !run.failed
   const where = [
-    side ? chapterTitle : null,
     chapter && lessonNumber > 0 ? t('stage.lessonOf', { lesson: lessonNumber, lessons: chapter.total }) : null,
     run.quiz ? t('quiz.label') : null,
     run.count > 0 && onQuestion ? t('stage.questionOf', { question: run.position, questions: run.count }) : null,
@@ -379,18 +385,31 @@ function StageStrip({
     .join(' · ')
 
   return (
-    <div
-      className="grid shrink-0 items-center gap-2 border-b border-white/10"
-      style={{ gridTemplateColumns: '1fr auto 1fr', padding: side ? '6px 20px' : '4px 8px' }}
-    >
+    <div data-stage-strip className={strip} style={{ gridTemplateColumns: '1fr auto 1fr', padding: side ? '10px 20px' : '6px 8px' }}>
       <Link to={chapterPath(unitId)} className={cn(plainOnSky, 'justify-self-start')} aria-label={t('stage.backToChapter', { chapter: chapterTitle })}>
         <ChevronLeft size={side ? 18 : 24} strokeWidth={ICON.stroke} aria-hidden="true" />
-        {side && <span className="max-w-[220px] truncate">{chapterTitle}</span>}
+        {side && (
+          <span className="t-clamp-1 max-w-[220px]" title={chapterTitle}>
+            {chapterTitle}
+          </span>
+        )}
       </Link>
-      <div className="flex min-w-0 flex-col items-center gap-1.5">
+      <div className={cn('flex min-w-0 items-center', side ? 'flex-row gap-3.5' : 'flex-col gap-1.5')}>
         <h1 className="sr-only">{lesson.title}</h1>
-        <p className="m-0 truncate text-[13px] font-semibold text-[color:var(--on-sky-text-body)]">{where}</p>
-        {chapter && chapter.total > 0 && <LessonDots chapter={chapter} lessonId={lesson.id} width={side ? 220 : 150} />}
+        {/* "You are here" is the strip itself now (card 136): the dots, and the line beside them. */}
+        {chapter && chapter.total > 0 && (
+          <span
+            data-stage-you-are-here
+            role="img"
+            aria-label={`${t('stage.youAreHere')}: ${chapterTitle}, ${t('chapter.lessons', { done: chapter.done, total: chapter.total })}`}
+            className="inline-flex"
+          >
+            <LessonDots chapter={chapter} lessonId={lesson.id} width={side ? Math.min(220, chapter.total * 48) : 150} />
+          </span>
+        )}
+        <p className="t-meta m-0 truncate font-semibold">
+          <Numerals>{where}</Numerals>
+        </p>
       </div>
       <div className="flex items-center justify-self-end">
         {reviewCards && (
@@ -423,12 +442,18 @@ function LessonDots({ chapter, lessonId, width }: { chapter: Chapter; lessonId: 
         const done = item.status === 'completed'
         return (
           <span key={item.id} className="contents">
-            {index > 0 && <span className={cn('h-0.5 flex-1', done || here ? 'bg-lit' : 'bg-white/20')} />}
+            {index > 0 && (
+              <span className={cn('flex-1', done || here ? 'h-[var(--constellation-line)] bg-lit' : 'h-0 border-t-2 border-dashed border-[color:var(--constellation-ahead)]')} />
+            )}
             <span
               data-dot={here ? 'here' : done ? 'done' : 'open'}
               className={cn(
                 'shrink-0 rounded-full',
-                here ? 'size-4 border-[3px] border-lit bg-[var(--node-fill)]' : done ? 'size-3 bg-lit' : 'size-2.5 border border-white/20 bg-white/20',
+                here
+                  ? 'size-4 border-[length:var(--constellation-ring)] border-lit bg-[var(--node-fill)]'
+                  : done
+                    ? 'size-3 bg-lit'
+                    : 'size-2.5 border border-[color:var(--constellation-ahead)] bg-[color:var(--constellation-ahead)]',
               )}
             />
           </span>
@@ -476,40 +501,14 @@ function Hearts({ left, total }: { left: number; total: number }) {
   )
 }
 
-/** "You are here": the star and its ring, filling as the chapter's lessons pass. */
-function YouAreHere({ chapter }: { chapter: Chapter }) {
-  const { t } = useTranslation('chapter')
-  return (
-    <aside
-      data-stage-you-are-here
-      aria-label={t('stage.youAreHere')}
-      className="absolute top-5 left-6 flex h-[190px] w-[300px] flex-col justify-between overflow-hidden rounded-[16px] border p-3 text-on-sky"
-      style={{ ...glass, boxShadow: 'var(--shadow-glass)' }}
-    >
-      <p aria-hidden="true" className="m-0 text-[11px] font-semibold uppercase tracking-[0.4px] text-[color:var(--on-sky-text-caption)]">
-        {t('stage.youAreHere')}
-      </p>
-      <div className="flex flex-1 items-center justify-center">
-        <StarGlyph state={chapter.done > 0 ? 'in_progress' : 'ready'} size={72} progress={chapter.total ? chapter.done / chapter.total : 0} />
-      </div>
-      <div className="flex flex-col">
-        <p className="m-0 truncate text-[15px] font-semibold">{chapter.title}</p>
-        <p className={cn('m-0 text-[13px]', bodyOnSky)}>{t('chapter.lessons', { done: chapter.done, total: chapter.total })}</p>
-      </div>
-    </aside>
-  )
-}
-
 function Exercise({
   run,
   challenge,
-  chapter,
   side,
   arrived,
 }: {
   run: LessonRun
   challenge: PracticeExercise
-  chapter: Chapter | null
   side: boolean
   arrived: MutableRefObject<boolean>
 }) {
@@ -551,9 +550,30 @@ function Exercise({
   // so the keyboard was left on the page (#342). With the verdict it goes to
   // the one lit button, which now says what comes next.
   const verdict = run.feedback ? `${challenge.challengeId}:${run.feedback.correct}` : null
+  const scroll = useRef<HTMLDivElement>(null)
+  const verdictCard = useRef<HTMLDivElement>(null)
+  const reducedMotion = usePrefersReducedMotion()
+  // While more of the question is below the cut, the action row takes a hairline edge (chapter.css).
   useEffect(() => {
-    if (verdict) document.querySelector<HTMLElement>('[data-stage-primary]')?.focus()
-  }, [verdict])
+    const box = scroll.current
+    if (!box) return
+    const mark = () => box.toggleAttribute('data-stage-more-below', box.scrollTop + box.clientHeight < box.scrollHeight - 1)
+    mark()
+    box.addEventListener('scroll', mark, { passive: true })
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(mark)
+    watch?.observe(box)
+    if (box.firstElementChild) watch?.observe(box.firstElementChild)
+    return () => {
+      box.removeEventListener('scroll', mark)
+      watch?.disconnect()
+    }
+  }, [])
+  useEffect(() => {
+    if (!verdict) return
+    document.querySelector<HTMLElement>('[data-stage-primary]')?.focus({ preventScroll: true })
+    // The verdict is brought up over the docked action bar, never past the question's top.
+    revealVerdict(scroll.current, verdictCard.current, reducedMotion)
+  }, [verdict, reducedMotion])
 
   const long = challenge.prompt.length > 48
   // Keep the checked answer with its result; another attempt starts with Try again.
@@ -568,15 +588,8 @@ function Exercise({
 
   return (
     <>
-      <div data-stage-scroll className="relative min-h-0 flex-1 overflow-y-auto">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{ background: 'radial-gradient(60% 60% at 55% 45%, rgba(214, 160, 70, 0.14) 0%, rgba(10, 16, 32, 0) 70%)' }}
-        />
-        {side && chapter && <YouAreHere chapter={chapter} />}
-        {/* Room for "You are here" only where the stage is wide enough for it
-          * and the question both (chapter.css, #735). */}
+      <div ref={scroll} data-stage-scroll className="relative min-h-0 flex-1 overflow-y-auto">
+        {/* The question has the whole stage: "You are here" is in the strip (chapter.css, #735). */}
         <div data-stage-center={side ? 'side' : 'phone'} className="relative flex min-h-full items-center justify-center">
           <div
             key={challenge.challengeId}
@@ -584,8 +597,8 @@ function Exercise({
             data-stage-exercise
             // Which exercise a passage chosen anywhere in here was taken from (#56).
             data-quote-id={challenge.challengeId}
-            className="flex w-full max-w-[620px] flex-col"
-            style={{ gap: side ? 26 : 20 }}
+            className="flex w-full max-w-[var(--stage-column)] flex-col"
+            style={{ gap: side ? 24 : 20 }}
           >
             {/* The strip says it; the question, which takes the keyboard, says it to a screen reader (#734). */}
             {run.skippedBefore && (
@@ -625,17 +638,16 @@ function Exercise({
 
             <Hint run={run} />
 
-            <Feedback run={run} challenge={challenge} />
-
-            {side && <ActionRow run={run} side />}
+            <Feedback run={run} challenge={challenge} anchor={verdictCard} />
           </div>
         </div>
       </div>
-      {!side && (
-        <div className="shrink-0 px-4 pt-2.5">
-          <ActionRow run={run} side={false} />
+      {/* Docked under the question at every width, above Ask's composer (card 136 review P0-3). */}
+      <div data-stage-action-bar={side ? 'side' : 'phone'} className="flex shrink-0 justify-center">
+        <div className="w-full max-w-[var(--stage-column)]">
+          <ActionRow run={run} side={side} />
         </div>
-      )}
+      </div>
     </>
   )
 }
@@ -647,7 +659,8 @@ function Nudge({ children }: { children: ReactNode }) {
         <Sparkles size={ICON.chip} strokeWidth={ICON.stroke} />
       </span>
       <div
-        className="flex-1 rounded-[14px] rounded-tl-[6px] border border-white/10 bg-white/[0.08] px-3 py-[9px] text-[14px] leading-[1.4] text-on-sky"
+        className="flex-1 rounded-[14px] rounded-tl-[6px] border border-[color:var(--sky-glass-border)] bg-[color:var(--sky-2)] px-3 py-[9px] text-[14px] leading-[1.4] text-on-sky"
+        style={{ boxShadow: HARD_CAST }}
         data-quote-source="exercise"
       >
         {children}
@@ -675,11 +688,11 @@ function Hint({ run }: { run: LessonRun }) {
   )
 }
 
-function Feedback({ run, challenge }: { run: LessonRun; challenge: PracticeExercise }) {
+function Feedback({ run, challenge, anchor }: { run: LessonRun; challenge: PracticeExercise; anchor?: Ref<HTMLDivElement> }) {
   const { t } = useTranslation('chapter')
   const feedback = run.feedback
   return (
-    <div role="status" aria-live="polite" data-stage-feedback={feedback ? (feedback.correct ? 'correct' : 'wrong') : undefined}>
+    <div ref={anchor} role="status" aria-live="polite" data-stage-feedback={feedback ? (feedback.correct ? 'correct' : 'wrong') : undefined}>
       {feedback && (
         <FeedbackCard correct={feedback.correct} feedback={feedback.feedback} explanation={feedback.explanation}>
           {/* The student's drawing stays in the grid above; under a right one,
@@ -1048,7 +1061,7 @@ export function StarQuizStage({ unitId }: { unitId: string | undefined }) {
               </p>
             </div>
           ) : challenge ? (
-            <Exercise run={run} challenge={challenge} chapter={chapter} side={side} arrived={arrived} />
+            <Exercise run={run} challenge={challenge} side={side} arrived={arrived} />
           ) : (
             // Nothing to ask and nothing said why: never a blank stage (#788),
             // but the way to open the paper again.
@@ -1065,27 +1078,87 @@ function StarQuizStrip({ run, chapter, starPath, side }: { run: StarQuizRun; cha
   const { t } = useTranslation('chapter')
   const title = chapter?.title ?? ''
   const where = [
-    side ? title : null,
     t('starQuiz.label'),
     run.count > 0 && run.quiz ? t('stage.questionOf', { question: run.position, questions: run.count }) : null,
   ]
     .filter(Boolean)
     .join(' · ')
   return (
-    <div
-      className="grid shrink-0 items-center gap-2 border-b border-white/10"
-      style={{ gridTemplateColumns: '1fr auto 1fr', padding: side ? '6px 20px' : '4px 8px' }}
-    >
+    <div data-stage-strip className={strip} style={{ gridTemplateColumns: '1fr auto 1fr', padding: side ? '8px 20px' : '6px 8px' }}>
       <Link to={starPath} className={cn(plainOnSky, 'justify-self-start')} aria-label={t('starQuiz.backToStar', { star: title })}>
         <ChevronLeft size={side ? 18 : 24} strokeWidth={ICON.stroke} aria-hidden="true" />
-        {side && <span className="max-w-[220px] truncate">{title}</span>}
+        {side && (
+          <span className="t-clamp-1 max-w-[220px]" title={title}>
+            {title}
+          </span>
+        )}
       </Link>
-      <div className="flex min-w-0 flex-col items-center">
+      <div className={cn('flex min-w-0 items-center', side ? 'flex-row gap-3.5' : 'flex-col gap-1')}>
         <h1 className="sr-only">{t('starQuiz.heading', { star: title })}</h1>
-        <p className="m-0 truncate text-[13px] font-semibold text-[color:var(--on-sky-text-body)]">{where}</p>
+        {run.quiz && run.count > 0 && <StarQuizHalo run={run} size={side ? 64 : 48} />}
+        <p className="t-meta m-0 truncate font-semibold">
+          <Numerals>{where}</Numerals>
+        </p>
       </div>
       <div className="justify-self-end">{run.quiz && <Hearts left={run.quiz.hearts} total={run.quiz.total} />}</div>
     </div>
+  )
+}
+
+/**
+ * The star quiz's halo (card 136): the star it lights in the middle, ringed by
+ * one arc for each question on this paper -- as many as the backend set, not a
+ * fixed six. An arc answered right is lit gold; the one being asked is drawn a
+ * little brighter than those ahead. How many are right is told in words too.
+ */
+export function StarQuizHalo({ run, size }: { run: StarQuizRun; size: number }) {
+  const { t } = useTranslation('chapter')
+  const count = run.count
+  const total = run.quiz?.total ?? 0
+  const mistakes = run.quiz ? Math.max(0, total - run.quiz.hearts) : 0
+  const right = Math.max(0, Math.min(count, run.index - mistakes))
+  const answered = Math.min(count, run.index)
+  const stroke = Math.max(3, Math.round(size / 14))
+  const radius = (size - stroke) / 2
+  const round = 2 * Math.PI * radius
+  // A gap between arcs a little wider than the stroke, so the round caps do not meet.
+  const gap = count > 1 ? stroke * 1.6 : 0
+  const arc = Math.max(0, round / count - gap)
+  return (
+    <span
+      data-star-quiz-halo
+      data-segments={count}
+      data-lit={right}
+      role="img"
+      aria-label={t('stage136.halo', { right, count })}
+      className="relative inline-flex shrink-0 items-center justify-center"
+      style={{ width: size, height: size }}
+    >
+      <svg aria-hidden="true" width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="absolute inset-0 -rotate-90">
+        {Array.from({ length: count }, (_, index) => (
+          <circle
+            key={index}
+            data-arc={index < right ? 'lit' : index === answered ? 'now' : 'dark'}
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            strokeWidth={stroke}
+            strokeDasharray={`${arc} ${round - arc}`}
+            strokeDashoffset={-(index * (round / count) + gap / 2)}
+          />
+        ))}
+      </svg>
+      {/* The star it lights: dark and ringed in gold until every arc is lit. */}
+      <span
+        data-star-quiz-star={right >= count && count > 0 ? 'lit' : 'dark'}
+        className="rounded-full border-2 border-solid border-lit"
+        style={{
+          width: Math.round(size * 0.42),
+          height: Math.round(size * 0.42),
+          background: right >= count && count > 0 ? 'var(--lit)' : 'var(--sky-2)',
+        }}
+      />
+    </span>
   )
 }
 
@@ -1112,7 +1185,13 @@ function StarQuizEnd({
   useEffect(() => heading.current?.focus(), [])
   return (
     <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-6">
-      <section aria-labelledby={`star-quiz-${name}-title`} data-star-quiz-end={name} className="flex max-w-[520px] flex-col items-center gap-4 text-center">
+      {/* A flat card on the sky (card 136): a raised solid, a hard cast, no glow. */}
+      <section
+        aria-labelledby={`star-quiz-${name}-title`}
+        data-star-quiz-end={name}
+        className="flex w-full max-w-[520px] flex-col items-center gap-4 rounded-[var(--corner-card)] border px-6 py-8 text-center"
+        style={flatCard}
+      >
         {/* Animated only at the big moment: the star lit by its quiz. */}
         <Murmi mood={mood} size="var(--murmi-state)" animated={mood === 'cheering' || mood === 'clapping'} />
         <h2

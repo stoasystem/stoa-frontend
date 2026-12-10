@@ -52,7 +52,8 @@ export const AskQuickReplies = memo(function AskQuickReplies({
           // A click the keyboard made carries no pointer press count.
           onClick={(event) => onReply(reply, event.detail === 0)}
           data-ask-quick-reply
-          className="max-w-full whitespace-normal break-words text-left leading-[1.3]"
+          // Outlined in Ask's blue, flat (card 136): what to say next, not a second send button.
+          className="max-w-full whitespace-normal break-words border border-solid border-[color:color-mix(in_srgb,var(--accent)_55%,transparent)] bg-transparent text-left leading-[1.3] text-ink hover:bg-fill"
           // As tall as its words: a long reply wraps inside the button.
           style={{ height: 'auto', minHeight: 32, paddingBlock: 7 }}
         >

@@ -50,27 +50,30 @@ const SUBJECT_NAMES: Record<DemoClusterSubject, Names> = {
   english: { de: 'Englisch', en: 'English', fr: 'Anglais', it: 'Inglese' },
 }
 
-/** How many stars are lit at the start of each cluster's route. */
+/**
+ * How many stars are lit at the start of each constellation region's route (card 137); the star after them
+ * is in progress unless the region is done. A region not listed is untouched.
+ */
 const LIT_PER_CLUSTER: Record<string, number> = {
-  numbers: 7,
-  geometry: 5,
-  algebra: 3,
-  data: 2,
-  'physics-mechanics': 6,
-  'physics-electricity': 3,
+  'math-integers': 7,
+  'math-fractions': 2,
+  'math-shapes': 5,
+  'math-measures': 3,
+  'math-equations': 2,
+  'physics-motion-energy': 3,
+  'physics-forces': 2,
   // Up to light's propagation, which Refraction (the demo sky's bridge star) builds on.
-  'physics-waves': 2,
-  'german-words': 5,
-  'german-sentences': 4,
-  'german-reading': 3,
-  'german-language': 2,
-  'english-grammar': 5,
-  'english-me': 8,
-  'english-out': 4,
-  'english-world': 2,
+  'physics-waves-sound-light': 4,
+  'german-word-classes': 2,
+  'german-letters-sounds': 3,
+  'german-reading': 2,
+  'english-sounds': 4,
+  'english-verbs': 2,
+  'english-me-health': 3,
+  'english-daily-school': 4,
 }
 /** The cluster whose star in progress is the subject's recommendation. */
-const RECOMMENDED_IN: Record<DemoClusterSubject, string> = { math: 'numbers', physics: 'physics-mechanics', german: 'german-words', english: 'english-me' }
+const RECOMMENDED_IN: Record<DemoClusterSubject, string> = { math: 'math-integers', physics: 'physics-motion-energy', german: 'german-word-classes', english: 'english-me-health' }
 
 /** The knowledge base's stars of one subject. */
 export function knowledgeBaseOf(subject: DemoClusterSubject): KnowledgeBaseStar[] {
@@ -120,7 +123,8 @@ export function demoClusterMap(language: SupportedLanguage, subject: DemoCluster
   let litSeen = 0
   let recommended: string | null = null
   for (const cluster of clustersOf({ subject: subjectRef, nebulae, stars: bare, prerequisites }, language)) {
-    const lit = LIT_PER_CLUSTER[cluster.clusterId] ?? 1
+    const lit = LIT_PER_CLUSTER[cluster.clusterId]
+    if (lit === undefined) continue
     cluster.stars.forEach((star, i) => {
       if (i < lit) {
         state.set(star.unitId, 'lit')

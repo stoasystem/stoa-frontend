@@ -1,4 +1,4 @@
-import { ChevronLeft, Maximize2, Minimize2, X } from 'lucide-react'
+import { ChevronLeft, History, Maximize2, Minimize2, Plus, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
@@ -43,7 +43,7 @@ import { useAuthStore } from '@/store/authStore'
 import { useVoiceQuestionInput } from '@/hooks/student/useVoiceQuestionInput'
 import { litMomentsFor, useLitMoments, type LitMoment } from '@/store/litMomentsStore'
 import { learningSubjectOptions } from '@/types/learningProfile'
-import { QUOTE_MAX_LENGTH, type ChatMessage } from '@/types/chat'
+import { QUOTE_MAX_LENGTH, type ChatMessage, type ConversationSummary } from '@/types/chat'
 
 export type AskLayout = 'panel' | 'sheet'
 
@@ -116,6 +116,19 @@ export function AskPanel({
   const ask = useAskConversation(conversationId)
   const { sendStreamingMessage, isStreaming, conversation } = ask
   const phone = layout === 'sheet'
+  // Beside the practice stage (card 136) Ask opens on the conversation at hand,
+  // or a fresh one; the list of earlier ones is behind a button in the header
+  // rather than standing in the panel.
+  const historyBehindIcon = controller.entry === 'stage' && !pinned
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const showList = !conversationId && (!historyBehindIcon || historyOpen)
+  const pick = (id: string) => {
+    setHistoryOpen(false)
+    select(id)
+  }
+  // Wide full screen with a conversation open (card 136): the conversations
+  // stand in a column of their own at the left, the thread on the right.
+  const sidebar = Boolean(column) && Boolean(conversationId) && !pinned
   const subject = subjectFor(subjectId, profile?.primarySubjects?.[0])
   // Where the question goes -- the open conversation, a new one, or the one a
   // refusal left behind -- and under which key, is the question module's (#562).
@@ -312,7 +325,16 @@ export function AskPanel({
       : t('ask.listSubtitle')
 
   return (
-    <div ref={root} data-ask-tour={tour.step ?? undefined} className="relative flex h-full min-h-0 flex-col">
+    <div ref={root} data-ask-tour={tour.step ?? undefined} className="relative flex h-full min-h-0">
+      {sidebar && (
+        <AskSidebar
+          conversations={conversationsQuery.data?.items ?? []}
+          selectedId={conversationId}
+          onSelect={pick}
+          onNew={() => select(null)}
+        />
+      )}
+      <div data-ask-main className="relative flex min-w-0 flex-1 flex-col">
       <header
         {...headerHandle}
         className={cn('flex shrink-0 items-center gap-2.5 border-b border-separator', phone && 'touch-none')}
@@ -322,7 +344,7 @@ export function AskPanel({
             : { height: ASK_PANEL.headerHeight, ...columnPadding(column, 0, 18, 0, { right: 12 }) }
         }
       >
-        {conversationId && !pinned && (
+        {conversationId && !pinned && !historyBehindIcon && !sidebar && (
           <IconButton
             label={t('ask.back')}
             icon={ChevronLeft}
@@ -345,6 +367,25 @@ export function AskPanel({
               ? t('ask.presence.online', { count: availability.availableTeachers })
               : t('ask.presence.offline')}
           </span>
+        )}
+        {historyBehindIcon && (
+          <IconButton
+            label={t('ask136.history')}
+            icon={History}
+            size={30}
+            hitSize={phone ? 44 : undefined}
+            variant="gray"
+            aria-pressed={showList}
+            data-ask-history-toggle
+            onClick={() => {
+              if (conversationId) {
+                setHistoryOpen(true)
+                select(null)
+              } else {
+                setHistoryOpen(!historyOpen)
+              }
+            }}
+          />
         )}
         {onExpand && <IconButton label={t('ask.expand')} icon={Maximize2} size={30} variant="gray" onClick={onExpand} />}
         {fullScreen && (
@@ -418,8 +459,27 @@ export function AskPanel({
               }}
               disabled={question.starting || paused}
             />
+          ) : showList ? (
+            <>
+              {historyBehindIcon && (
+                <div className="px-1.5 pb-1">
+                  <Button variant="plain" size="small" data-ask-new-conversation onClick={() => setHistoryOpen(false)}>
+                    <Plus size={16} aria-hidden="true" />
+                    {t('ask136.newConversation')}
+                  </Button>
+                </div>
+              )}
+              <AskConversationList conversations={conversationsQuery.data?.items ?? []} onSelect={pick} />
+            </>
           ) : (
-            <AskConversationList conversations={conversationsQuery.data?.items ?? []} onSelect={(id) => select(id)} />
+            <RecommendedEmptyState
+              subject={subject}
+              onAsk={(recommended) => {
+                tour.composerUsed()
+                askRecommended(recommended)
+              }}
+              disabled={question.starting || paused}
+            />
           )}
           {/* Here before it has anything to say, so what it says is read (#408). */}
           <div role="status" data-ask-starting>
@@ -494,6 +554,7 @@ export function AskPanel({
           }
         />
       </div>
+      </div>
       <AskTourStatus step={tour.step} camera={camera} voice={Boolean(voice)} />
       {tour.step && (
         <AskTourBubble root={root} step={tour.step} camera={camera} voice={Boolean(voice)} onNext={tour.next} onSkip={tour.skip} onRoom={setBubbleRoom} />
@@ -521,6 +582,40 @@ function columnPadding(
   const side = column ? `max(${gutter}px, calc((100% - ${column}px) / 2))` : gutter
   return { paddingTop: top, paddingBottom: bottom, paddingLeft: side, paddingRight: right === gutter ? side : right }
 }
+
+/**
+ * The conversations beside the open one in wide full screen (card 136, the
+ * Ask board): a way to a new one on top, then the list grouped by when.
+ */
+function AskSidebar({
+  conversations,
+  selectedId,
+  onSelect,
+  onNew,
+}: {
+  conversations: readonly ConversationSummary[]
+  selectedId: string | null
+  onSelect: (conversationId: string) => void
+  onNew: () => void
+}) {
+  const { t } = useTranslation('chat')
+  return (
+    <div
+      data-ask-sidebar
+      className="flex shrink-0 flex-col gap-1 overflow-y-auto border-r border-separator bg-[color:var(--ground)]"
+      style={{ width: ASK_SIDEBAR_WIDTH, padding: '20px 16px' }}
+    >
+      <Button variant="gray" size="regular" fullWidth onClick={onNew} data-ask-new-conversation>
+        <Plus size={18} aria-hidden="true" />
+        {t('ask136.newConversation')}
+      </Button>
+      <AskConversationList conversations={conversations} onSelect={onSelect} selectedId={selectedId} grouped />
+    </div>
+  )
+}
+
+/** The conversations' column in wide full screen: the Ask board's 340. */
+const ASK_SIDEBAR_WIDTH = 340
 
 /** A quick reply carries no files (#682): those chosen wait for the student's own question. */
 const NO_FILES = { references: [], attachments: [], sent: () => {} }

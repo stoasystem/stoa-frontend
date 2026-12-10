@@ -13,7 +13,7 @@
       "ask": [
         ":root",
         "[data-surface=\"sky\"]",
-        "[data-surface=\"sky\"][data-ask-surface]"
+        "[data-surface=\"sky\"][data-ask-surface], [data-surface=\"sky\"][data-ask-docked]"
       ],
       "review": [
         ":root",
@@ -28,7 +28,7 @@
       "panel": [
         ":root",
         "[data-surface=\"sky\"]",
-        "[data-surface=\"sky\"] [data-notification-panel]"
+        "[data-surface=\"sky\"] [data-notification-panel], [data-surface=\"sky\"][data-sky-menu]"
       ]
     }
   },
@@ -266,6 +266,13 @@
     },
     {
       "theme": "dark",
+      "fg": "--on-sky-button-text",
+      "bg": "--lit",
+      "kind": "text",
+      "use": "the chapter route's one lit button, and the tick on a stop done (card 136)"
+    },
+    {
+      "theme": "dark",
       "fg": "--on-sky-text-body",
       "bg": "--sky",
       "kind": "text",
@@ -291,6 +298,55 @@
       "bg": "--sky-2",
       "kind": "text",
       "use": "captions on raised dark surfaces"
+    },
+    {
+      "theme": "dark",
+      "fg": "--type-text-secondary",
+      "bg": "--sky",
+      "kind": "text",
+      "use": "card 137 type scale: secondary text (body, meta), on the sky"
+    },
+    {
+      "theme": "dark",
+      "fg": "--type-text-secondary",
+      "bg": "--sky-2",
+      "kind": "text",
+      "use": "card 137 type scale: secondary text (body, meta), on raised dark surfaces"
+    },
+    {
+      "theme": "dark",
+      "fg": "--type-text-secondary",
+      "bg": "--sky-card-raised",
+      "kind": "text",
+      "use": "card 137 type scale: secondary text (body, meta), on a card on a card"
+    },
+    {
+      "theme": "dark",
+      "fg": "--type-text-dim",
+      "bg": "--sky",
+      "kind": "text",
+      "use": "card 137 type scale: dim text (eyebrows, denominators), on the sky"
+    },
+    {
+      "theme": "dark",
+      "fg": "--type-text-dim",
+      "bg": "--sky-2",
+      "kind": "text",
+      "use": "card 137 type scale: dim text (eyebrows, denominators), on raised dark surfaces"
+    },
+    {
+      "theme": "dark",
+      "fg": "--type-text-dim",
+      "bg": "--sky-card-raised",
+      "kind": "text",
+      "use": "card 137 type scale: dim text (eyebrows, denominators), on a card on a card"
+    },
+    {
+      "theme": "dark",
+      "fg": "--type-text-gold",
+      "bg": "--sky-2",
+      "kind": "text",
+      "use": "card 137 type scale: the done part of a count, on raised dark surfaces"
     },
     {
       "theme": "dark",
@@ -501,6 +557,47 @@
     },
     {
       "theme": "dark",
+      "fg": "--starmap-galaxy-name-english",
+      "bg": "--sky",
+      "kind": "large",
+      "use": "star map panorama: the english galaxy's name in its planet's colour, earth blue, very faint and large under its stars (#143, card 136)",
+      "gate": false,
+      "why": "Decorative by decision, as --starmap-galaxy-name (#123 round two A3, #137): the same alpha, only tinted with its galaxy's base colour so a subject is told by hue (#142 round three A5, #143). The name is always the page heading and the subject switcher's segment, both gated text; the canvas name is not in the accessibility tree."
+    },
+    {
+      "theme": "dark",
+      "fg": "--starmap-galaxy-name-german",
+      "bg": "--sky",
+      "kind": "large",
+      "use": "star map panorama: the german galaxy's name in its planet's colour, mars red, very faint and large under its stars (#143, card 136)",
+      "gate": false,
+      "why": "Decorative by decision, as --starmap-galaxy-name (#123 round two A3, #137): the same alpha, only tinted with its galaxy's base colour so a subject is told by hue (#142 round three A5, #143). The name is always the page heading and the subject switcher's segment, both gated text; the canvas name is not in the accessibility tree."
+    },
+    {
+      "theme": "dark",
+      "fg": "--starmap-constellation-name",
+      "bg": "--sky",
+      "kind": "text",
+      "use": "star map: a constellation's name and lit count under its figure, once a region is entered (card 136)"
+    },
+    {
+      "theme": "dark",
+      "fg": "--starmap-progress-fill",
+      "bg": "--sky",
+      "kind": "ui",
+      "use": "star map panorama: the gold share of a region's progress bar under its name (card 136)"
+    },
+    {
+      "theme": "dark",
+      "fg": "--starmap-progress-track",
+      "bg": "--sky",
+      "kind": "ui",
+      "use": "star map panorama: the dark rest of a region's progress bar (card 136)",
+      "gate": false,
+      "why": "Progress is light (#117): the gold share carries it, the track only frames that share; the count itself is written beside it as gated text (--starmap-constellation-name), so the track carries no information of its own."
+    },
+    {
+      "theme": "dark",
       "fg": "--accent-on-sky",
       "bg": "--sky",
       "kind": "text",
@@ -676,7 +773,22 @@
       "fg": "--accent",
       "bg": "--ground",
       "kind": "ui",
-      "use": "Ask: send button and focus ring on the panel"
+      "use": "Ask: send button on the panel"
+    },
+    {
+      "theme": "ask",
+      "fg": "--focus-ring",
+      "bg": "--ground",
+      "kind": "ui",
+      "use": "Ask: the focus ring on the panel and on the composer docked on a sky page (card 136)"
+    },
+    {
+      "theme": "ask",
+      "fg": "--focus-ring",
+      "bg": "--surface",
+      "over": "--ground",
+      "kind": "ui",
+      "use": "Ask: the focus ring on a card, a bubble or the composer (card 136)"
     },
     {
       "theme": "review",
@@ -800,6 +912,27 @@
       "use": "Review: the cross and the message on a wrong answer, and a failed submit"
     },
     {
+      "theme": "review",
+      "fg": "--on-sky-button-text",
+      "bg": "--lit",
+      "kind": "text",
+      "use": "Review queue (card 136): the number of a question answered right, on its gold disc"
+    },
+    {
+      "theme": "review",
+      "fg": "--sky",
+      "bg": "--red",
+      "kind": "text",
+      "use": "Review queue (card 136): the number of a question answered wrong, on its rose disc"
+    },
+    {
+      "theme": "review",
+      "fg": "--lit",
+      "bg": "--sky",
+      "kind": "ui",
+      "use": "Review queue (card 136): the outline of the question open now; on /me, a topic lit through"
+    },
+    {
       "theme": "bar",
       "fg": "--secondary",
       "bg": "--sky",
@@ -841,28 +974,57 @@
       "fg": "--red",
       "bg": "--surface",
       "kind": "text",
-      "use": "\"Notifications unavailable\" in the bell's panel inside the bar over a sky page (#273)"
+      "use": "\"Notifications unavailable\" and Sign out in the bell's panel and the account menu over a sky page (#273, card 136)"
     },
     {
       "theme": "panel",
       "fg": "--focus-ring",
       "bg": "--surface",
       "kind": "ui",
-      "use": "the focus ring on an item or the archive button in the bell's panel inside the bar over a sky page (#273)"
+      "use": "the focus ring on an item or the archive button in the bell's panel and the account menu over a sky page (#273, card 136)"
     },
     {
       "theme": "panel",
       "fg": "--ink",
       "bg": "--surface",
       "kind": "text",
-      "use": "item titles in the bell's panel inside the bar over a sky page (#273)"
+      "use": "titles and item labels in the bell's panel and the account menu over a sky page (#273, card 136)"
     },
     {
       "theme": "panel",
       "fg": "--secondary",
       "bg": "--surface",
       "kind": "text",
-      "use": "the subtitle and item summaries in the bell's panel inside the bar over a sky page (#273)"
+      "use": "the subtitle, item summaries and captions in the bell's panel and the account menu over a sky page (#273, card 136)"
+    },
+    {
+      "theme": "panel",
+      "fg": "--on-accent",
+      "bg": "--accent",
+      "kind": "text",
+      "use": "the \"New\" badge on an unread item in the bell's panel and the account menu over a sky page (#273, card 136)"
+    },
+    {
+      "theme": "panel",
+      "fg": "--accent",
+      "bg": "--surface",
+      "kind": "ui",
+      "use": "the \"New\" badge and the chosen language's tick, against the card in the bell's panel and the account menu over a sky page (#273, card 136)"
+    },
+    {
+      "theme": "panel",
+      "fg": "--ink",
+      "bg": "--ground",
+      "kind": "text",
+      "use": "an item under the pointer in the bell's panel and the account menu over a sky page (#273, card 136)"
+    },
+    {
+      "theme": "panel",
+      "fg": "--ink",
+      "bg": "--fill",
+      "over": "--surface",
+      "kind": "text",
+      "use": "a highlighted menu item, and the status badges on their fill in the bell's panel and the account menu over a sky page (#273, card 136)"
     }
   ]
 }

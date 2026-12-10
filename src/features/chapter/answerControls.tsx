@@ -91,13 +91,26 @@ export function figureChoices({
  */
 const restingRule = 'border-[color:var(--on-sky-field-rule)]'
 
-/** A glass card over the sky (Tokens board: glass cards). */
+/** The hard offset cast under a flat card (card 136): no blur, the press depth both ways. */
+export const HARD_CAST = 'var(--press-depth) var(--press-depth) 0 color-mix(in srgb, var(--planet-cast) 35%, transparent)'
+
+/** A glass card over the sky (Tokens board: glass cards): the review's, until it is redrawn. */
 export const glass = {
   background: 'var(--sky-glass)',
   borderColor: 'var(--sky-glass-border)',
   backdropFilter: 'blur(var(--sky-glass-blur))',
   WebkitBackdropFilter: 'blur(var(--sky-glass-blur))',
 } as const
+
+/** A flat card over the sky (card 136): a raised solid with a hard cast, no glass. */
+export const flatCard = {
+  background: 'var(--sky-2)',
+  borderColor: 'var(--sky-glass-border)',
+  boxShadow: HARD_CAST,
+} as const
+
+/** The ground of a control not chosen: a shade raised off the sky, flat. */
+const restingGround = 'bg-[color:var(--node-fill)]'
 
 /**
  * A display formula is a block of its own: the line breaks written round it
@@ -148,10 +161,24 @@ export function FeedbackCard({
 }) {
   const { t } = useTranslation('chapter')
   const verdict = correct ? t('stage.correct') : t('stage.notQuite')
+  // Right is gold, not quite a warm rose on its own dark ground; both read at 4.5:1 and more.
   return (
-    <div data-quote-source="exercise" className="flex flex-col gap-1 rounded-[16px] border px-[18px] py-4 text-on-sky" style={glass}>
-      <p className="m-0 flex items-center gap-2 text-[17px] font-semibold">
-        {correct && <Check size={18} strokeWidth={2} aria-hidden="true" className="text-lit" />}
+    <div
+      data-quote-source="exercise"
+      data-feedback-tone={correct ? 'right' : 'wrong'}
+      className="flex flex-col gap-1 rounded-[16px] border px-[18px] py-4 text-on-sky"
+      style={
+        correct
+          ? { background: 'color-mix(in srgb, var(--lit) 12%, var(--sky))', borderColor: 'var(--lit)', boxShadow: HARD_CAST }
+          : { background: 'var(--state-error-surface)', borderColor: 'var(--red)', boxShadow: HARD_CAST }
+      }
+    >
+      <p className={cn('m-0 flex items-center gap-2 text-[17px] font-semibold', correct ? 'text-lit' : 'text-[color:var(--red)]')}>
+        {correct ? (
+          <Check size={18} strokeWidth={2} aria-hidden="true" />
+        ) : (
+          <X size={18} strokeWidth={2} aria-hidden="true" />
+        )}
         {verdict}
       </p>
       {feedback && !repeatsVerdict(feedback, verdict) && (
@@ -241,7 +268,7 @@ export function AnswerInput({
                   aria-hidden="true"
                   className={cn(
                     'inline-flex size-[30px] shrink-0 items-center justify-center rounded-full text-[13px] font-semibold',
-                    chosen && verdict !== 'wrong' ? 'bg-lit text-[color:var(--on-sky-button-text)]' : 'bg-white/10 text-[color:var(--on-sky-text-body)]',
+                    chosen && verdict !== 'wrong' ? 'bg-lit text-[color:var(--on-sky-button-text)]' : 'bg-[color:var(--on-sky-selected)] text-[color:var(--on-sky-text-body)]',
                   )}
                 >
                   {letter ?? String.fromCharCode(65 + index)}
@@ -259,9 +286,9 @@ export function AnswerInput({
                 key={option}
                 data-answer-option={chosen ? (verdict ?? 'chosen') : undefined}
                 className={cn(
-                  'relative flex cursor-pointer gap-3.5 rounded-[14px] border px-[18px] py-3.5 backdrop-blur-[16px] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ring',
+                  'relative flex cursor-pointer gap-3.5 rounded-[14px] border px-[18px] py-3.5 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ring',
                   figure ? 'min-w-0 flex-col' : 'items-center',
-                  !chosen ? `${restingRule} bg-white/[0.06]` : verdict === 'wrong' ? 'border-[color:var(--red)] bg-white/[0.06]' : 'border-lit bg-lit/16',
+                  !chosen ? `${restingRule} ${restingGround}` : verdict === 'wrong' ? `border-[color:var(--red)] bg-[color:var(--state-error-surface)]` : 'border-lit bg-lit/16',
                   disabled && 'cursor-default',
                 )}
               >
@@ -325,7 +352,7 @@ export function AnswerInput({
                   // Square, not round: any number of these may be picked.
                   className={cn(
                     'inline-flex size-[30px] shrink-0 items-center justify-center rounded-[8px] text-[13px] font-semibold',
-                    chosen && verdict !== 'wrong' ? 'bg-lit text-[color:var(--on-sky-button-text)]' : 'bg-white/10 text-[color:var(--on-sky-text-body)]',
+                    chosen && verdict !== 'wrong' ? 'bg-lit text-[color:var(--on-sky-button-text)]' : 'bg-[color:var(--on-sky-selected)] text-[color:var(--on-sky-text-body)]',
                   )}
                 >
                   {letter ?? String.fromCharCode(65 + index)}
@@ -343,10 +370,10 @@ export function AnswerInput({
                 key={index}
                 data-answer-option={chosen ? (verdict ?? 'chosen') : undefined}
                 className={cn(
-                  'relative flex min-h-11 cursor-pointer gap-3.5 rounded-[14px] border px-[18px] py-3.5 backdrop-blur-[16px] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ring',
+                  'relative flex min-h-11 cursor-pointer gap-3.5 rounded-[14px] border px-[18px] py-3.5 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ring',
                   figure ? 'min-w-0 flex-col' : 'items-center',
                   lettersOnly && 'justify-center gap-2 px-3',
-                  !chosen ? `${restingRule} bg-white/[0.06]` : verdict === 'wrong' ? 'border-[color:var(--red)] bg-white/[0.06]' : 'border-lit bg-lit/16',
+                  !chosen ? `${restingRule} ${restingGround}` : verdict === 'wrong' ? `border-[color:var(--red)] bg-[color:var(--state-error-surface)]` : 'border-lit bg-lit/16',
                   disabled && 'cursor-default',
                 )}
               >
@@ -392,7 +419,7 @@ export function AnswerInput({
               onClick={() => toggle(option)}
               className={cn(
                 'min-h-11 rounded-[12px] border px-4 text-[15px] font-medium text-on-sky focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-40',
-                chosen.includes(option) ? 'border-lit bg-lit/16' : `${restingRule} bg-white/[0.06]`,
+                chosen.includes(option) ? 'border-lit bg-lit/16' : `${restingRule} ${restingGround}`,
               )}
             >
               <MathRenderer>{option}</MathRenderer>
@@ -418,7 +445,7 @@ export function AnswerInput({
 
   const text = Array.isArray(value) ? value.join(', ') : typeof value === 'string' ? value : ''
   const field =
-    'w-full rounded-[12px] border border-[color:var(--on-sky-field-rule)] bg-white/[0.06] px-4 text-[17px] text-on-sky placeholder:text-[color:var(--on-sky-text-caption)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-40'
+    'w-full rounded-[14px] border border-[color:var(--on-sky-field-rule)] bg-[color:var(--sky)] px-4 text-[17px] font-semibold text-on-sky placeholder:text-[color:var(--on-sky-text-caption)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-40'
   return (
     <label className="flex flex-col gap-2">
       <span className={cn('text-[13px] font-semibold', bodyOnSky)}>{t('stage.yourAnswer')}</span>
@@ -439,10 +466,25 @@ export function AnswerInput({
           autoComplete="off"
           placeholder={t('stage.answerPlaceholder')}
           onChange={(event) => onChange(event.target.value)}
-          className={cn(field, 'h-12')}
+          className={cn(field, 'h-14')}
         />
       )}
     </label>
   )
 }
 
+/**
+ * Scrolls the stage just enough that the verdict card is whole in it; one
+ * taller than the stage starts at its top. Instant under reduced motion.
+ */
+export function revealVerdict(scroller: HTMLElement | null, card: HTMLElement | null, reducedMotion: boolean) {
+  if (!scroller || !card) return
+  const box = scroller.getBoundingClientRect()
+  const target = card.getBoundingClientRect()
+  const gap = parseFloat(getComputedStyle(scroller).scrollPaddingBottom) || 0
+  const below = target.bottom + gap - box.bottom
+  if (below <= 0) return
+  const delta = Math.min(below, target.top - box.top)
+  if (delta <= 0) return
+  scroller.scrollTo?.({ top: scroller.scrollTop + delta, behavior: reducedMotion ? 'auto' : 'smooth' })
+}

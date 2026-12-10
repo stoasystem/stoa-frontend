@@ -4,10 +4,10 @@ import { StudentWorld } from './support/student'
 
 // The first landing (#467; on star clusters #747, #769): a student who has not started anything
 // lands on the whole view of the subject's sky of clusters, Murmi beside the cluster that holds
-// the recommended star, saying to begin there. The student opens that cluster themselves: its
-// learning route scene opens on the recommended star with its card, Murmi there too; "Got it"
-// sends Murmi away and leaves the scene as it is; back to the star map is the whole view, with
-// neither the landing nor the clusters' hint again.
+// the recommended star, saying to begin there. The student opens that cluster themselves: the
+// same map flies to the recommended star with its card (card 137: no route scene), Murmi there too;
+// "Look around first" sends Murmi away and leaves the map as it is; back to the star map is the
+// whole view, with neither the landing nor the clusters' hint again.
 test('a newcomer lands on the whole view, Murmi beside the cluster to start in, which opens on the recommended star', async ({ page, backend }) => {
   const world = new StudentWorld(backend)
   world.newcomer = true
@@ -16,11 +16,11 @@ test('a newcomer lands on the whole view, Murmi beside the cluster to start in, 
 
   // The whole view, where sign-in put it.
   await expect(page).toHaveURL('/')
-  const landing = page.getByRole('complementary', { name: 'Start in this cluster' })
+  const landing = page.getByRole('complementary', { name: 'Start in this constellation' })
   await expect(landing).toBeVisible()
   await expect(landing).toContainText('Your first star, Reducing fractions, is here.')
   await expect(page.locator('[data-cluster-landing="fractions"]')).toBeVisible()
-  await expect(page.getByRole('complementary', { name: 'Your stars are in clusters now' })).toHaveCount(0)
+  await expect(page.getByRole('complementary', { name: 'Each area is a constellation' })).toHaveCount(0)
 
   // The keyboard's way in, as a tap on the cluster.
   await page.locator('[data-nebula-link="fractions"]').focus()
@@ -28,18 +28,19 @@ test('a newcomer lands on the whole view, Murmi beside the cluster to start in, 
   await expect(page).toHaveURL('/map/math/cluster/fractions?star=reducing')
   const bubble = page.getByRole('complementary', { name: 'Start here: Reducing fractions' })
   await expect(bubble).toBeVisible()
-  const card = page.getByRole('dialog', { name: 'Reducing fractions' })
-  await expect(card.getByRole('button', { name: 'Start practising' })).toBeVisible()
+  const card = page.locator('[data-star-card]')
+  await expect(card.getByRole('heading', { name: 'Reducing fractions' })).toBeVisible()
+  await expect(card.locator('[data-star-primary="gold"]')).toBeVisible()
 
-  await bubble.getByRole('button', { name: 'Got it' }).click()
+  await bubble.getByRole('button', { name: 'Look around first' }).click()
   await expect(bubble).toBeHidden()
   await expect(page).toHaveURL('/map/math/cluster/fractions?star=reducing')
 
-  await page.getByRole('button', { name: 'Back to the star map' }).click()
+  await page.locator('[data-starmap-map-link]').click()
   await expect(page).toHaveURL('/map/math')
   await expect(page.locator('[data-starmap-stage]')).toBeVisible()
-  await expect(page.getByRole('complementary', { name: 'Start in this cluster' })).toHaveCount(0)
-  await expect(page.getByRole('complementary', { name: 'Your stars are in clusters now' })).toHaveCount(0)
+  await expect(page.getByRole('complementary', { name: 'Start in this constellation' })).toHaveCount(0)
+  await expect(page.getByRole('complementary', { name: 'Each area is a constellation' })).toHaveCount(0)
 })
 
 // "About you" (#591): a newcomer whose profile has no year group is asked it,
@@ -68,7 +69,7 @@ test('a newcomer with no year group is asked first, and lands where the year gro
   await expect(about).toBeHidden()
   expect(world.profileWrites).toEqual([{ grade: 'grade_6_primary', primarySubjects: ['math'] }])
   await expect(page).toHaveURL('/')
-  await expect(page.getByRole('complementary', { name: 'For your year group, start in this cluster' })).toBeVisible()
+  await expect(page.getByRole('complementary', { name: 'For your year group, start in this constellation' })).toBeVisible()
 })
 
 test('"Later" (or Escape) lands as before, and is not asked again in this tab', async ({ page, backend }) => {
@@ -87,10 +88,10 @@ test('"Later" (or Escape) lands as before, and is not asked again in this tab', 
   await expect(about).toBeHidden()
   expect(world.profileWrites).toEqual([])
   await expect(page).toHaveURL('/')
-  await expect(page.getByRole('complementary', { name: 'Start in this cluster' })).toBeVisible()
+  await expect(page.getByRole('complementary', { name: 'Start in this constellation' })).toBeVisible()
 
   await page.reload()
-  await expect(page.getByRole('complementary', { name: 'Start in this cluster' })).toBeVisible()
+  await expect(page.getByRole('complementary', { name: 'Start in this constellation' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'About you' })).toHaveCount(0)
   expect(world.profileWrites).toEqual([])
 })

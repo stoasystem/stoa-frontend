@@ -116,6 +116,49 @@ export const GLYPH_SMALL: GlyphCut = {
 export const SMALL_CUT_BELOW = 30
 
 /**
+ * 卡 136 扁平星点，按字形框边长的比例：未点亮是深色实心加硬边环，点亮是金色芯加一圈色块，
+ * 学习中是金芯加金环（进度弧画在环上），等待前置是更细更暗的环。没有光晕、射线和渐变。
+ */
+export const FLAT_GLYPH = {
+  ready: { ring: 0.19, width: 0.06 },
+  waiting: { ring: 0.16, width: 0.045 },
+  lit: { disc: 0.3, core: 0.13 },
+  inProgress: { core: 0.15, ring: 0.33, width: 0.065, track: 0.35 },
+  recommended: { ring: 0.45, width: 0.03, dash: [0.05, 0.065] as readonly [number, number] },
+  review: { offset: 0.25, radius: 0.06, outline: 0.025 },
+} as const
+
+/**
+ * 卡 137 星的六种状态（States 画板），按字形框边长的比例；形状各不相同，不只靠颜色：
+ *
+ *   未解锁    小灰点，不描边
+ *   可以学    空心圆，白描边
+ *   推荐下一颗 空心圆外加金色虚线环（缓转，见提醒动效）
+ *   学习中    金色实心加金环（向外呼吸）
+ *   已点亮    金色四芒星
+ *   该复习了  四芒星右上角加白点
+ *
+ * 线宽不细于 minStroke px。图例（StarGlyph.tsx）应与此同一套。
+ */
+export const STATE_GLYPH = {
+  waiting: { dot: 0.14 },
+  ready: { ring: 0.2, width: 0.078 },
+  recommended: { ring: 0.46, width: 0.064, dash: [0.14, 0.18] as readonly [number, number] },
+  inProgress: { ring: 0.39, width: 0.073, core: 0.19 },
+  lit: { tip: 0.32, waist: 0.3 },
+  review: { offset: 0.27, radius: 0.12, outline: 0.055 },
+  minStroke: 1,
+} as const
+
+/** 扁平星点在远处的点：同样的四种样子，按点框比例。 */
+export const FLAT_DOT = {
+  ready: { ring: 0.26, width: 0.1 },
+  waiting: { ring: 0.22, width: 0.08 },
+  lit: { disc: 0.4, core: 0.24 },
+  inProgress: { core: 0.17, ring: 0.36, width: 0.09 },
+} as const
+
+/**
  * The dot cut: what a knowledge point is far out (#109), where a full glyph
  * per star would pack a nebula solid. The states are told apart there by
  * figure, not by colour or by a tenth of a pixel of radius: the legend's

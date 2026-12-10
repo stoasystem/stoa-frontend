@@ -203,5 +203,14 @@
       "outOfOrder": "Diese Antwort gehörte zu einer anderen Frage.",
       "notStarted": "Der Sterntest konnte nicht gestartet werden. Prüf deine Verbindung und versuch es noch einmal."
     }
+  },
+  "route136": {
+    "eyebrow": "Deine Route zu diesem Stern",
+    "destination": "Ziel",
+    "continue": "Weiter",
+    "start": "Starten"
+  },
+  "stage136": {
+    "halo": "{{right}} von {{count}} Fragen richtig"
   }
 }

@@ -228,7 +228,9 @@ describe('the star layer is HTML', () => {
     const { container } = showMap({ layer: 'star', nebulaId: 'trigonometry', unitId: 'demo-sine-cosine' }, 10, sky10())
     expect(starLinks(container)).toHaveLength(0)
     const card = screen.getByRole('article', { name: 'Sine and cosine' })
-    expect(within(card).getByText('Trigonometry · In progress')).toBeInTheDocument()
+    // 卡 137：眉题写第几颗与状态，下面一行写所属的星座区。
+    expect(within(card).getByText('Trigonometry')).toBeInTheDocument()
+    expect(card.querySelector('[data-star-eyebrow="in_progress"]')).toHaveTextContent('In progress')
     expect(within(card).getByRole('progressbar', { name: '1 of 3 lessons done' })).toHaveAttribute('aria-valuenow', '33')
     expect(within(card).getByText('Suggested next')).toBeInTheDocument()
     expect(within(card).getByText('Sides of a right triangle, lit')).toBeInTheDocument()

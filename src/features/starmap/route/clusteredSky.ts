@@ -37,9 +37,9 @@
 import { GALAXY_GAP, galaxyOrder, seededRandom } from '@/features/starmap/layout/layout'
 import { orderedNebulae, type Nebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { discRadius } from '@/features/starmap/view/geometry'
-import { CLUSTER_TABLE, clusterIdOf, type ClusterDefinition } from '@/features/starmap/route/clusters'
+import { CLUSTER_TABLE, clusterAssignment, clusterIdOf, layoutClusterRoute, mainlineOf, type ClusterDefinition } from '@/features/starmap/route/clusters'
 import { chaptersOf } from '@/features/starmap/route/chapters'
-import { laneRow, layoutRoute } from '@/features/starmap/route/routeLayout'
+import { laneRow } from '@/features/starmap/route/routeLayout'
 import type { SupportedLanguage } from '@/i18n/languages'
 
 /** The tuning, in star steps (one star to the next along a band is 1). */
@@ -70,8 +70,8 @@ export const CLUSTERED_SKY = {
   jitterMainY: 0.04,
   /** Room left round a cluster's stars inside its disc. */
   discPadding: 0.9,
-  /** Dark between two clusters, as a share of the largest cluster radius. */
-  clusterGap: 0.6,
+  /** Dark between two clusters, as a share of the largest cluster radius; card 137 widened it for its small regions. */
+  clusterGap: 0.8,
 } as const
 
 export type ClusterRegion = { x: number; y: number; r: number }
@@ -124,7 +124,7 @@ function layoutCluster(
   seed: number,
 ): Local {
   const c = CLUSTERED_SKY
-  const route = layoutRoute({ stars: members, prerequisites, clusterOf, mainline, entrances: false })
+  const route = layoutClusterRoute({ stars: members, prerequisites, clusterOf, mainline, entrances: false })
   const nodeOf = new Map(route.nodes.flatMap((n) => (n.kind === 'star' ? [[n.unitId, n] as const] : [])))
   // How far a star of a row may stray up or down.
   const reach = (row: number) => (row === 0 ? c.jitterMainY : c.jitterY)
@@ -178,11 +178,14 @@ function layoutCluster(
  * Clusters on a grid, snaking so each is beside the one before; centres relative to the grid's top left.
  * Each cell holds its cluster's disc as drawn (`radius`), `clusterGap` of the largest cluster apart.
  */
-function gridOf(locals: readonly Local[], radius: (local: Local) => number) {
+export function gridOf<T extends { r: number }>(
+  locals: readonly T[],
+  radius: (local: T) => number,
+  gap = CLUSTERED_SKY.clusterGap * Math.max(...locals.map((l) => l.r)),
+  cols = Math.max(1, Math.ceil(Math.sqrt(locals.length))),
+) {
   const n = locals.length
-  const cols = Math.max(1, Math.ceil(Math.sqrt(n)))
   const rows = Math.ceil(n / cols)
-  const gap = CLUSTERED_SKY.clusterGap * Math.max(...locals.map((l) => l.r))
   const cell = locals.map((_, i) => {
     const row = Math.floor(i / cols)
     const k = i % cols
@@ -203,17 +206,18 @@ export function layoutClusteredSky(
 ): ClusteredSky {
   const topicOrder = orderedNebulae(map)
   const subjectOfTopic = new Map(topicOrder.map((n) => [n.topicId, n.subjectId ?? map.subject.subjectId]))
-  const clusterOf = new Map<string, string>()
-  for (const star of map.stars) clusterOf.set(star.unitId, clusterIdOf(star.nebulaId, table))
+  const clusterOf = clusterAssignment(map.stars, map.prerequisites, table)
 
-  // The clusters of each subject, in the order of their first topic, with their names (the table's then put in its order below).
+  // The clusters of each subject, in the order of their first star, with their names (the table's then put in its order below).
   type Group = { clusterId: string; subjectId: string; name: string; definition?: ClusterDefinition }
   const groups: Group[] = []
   for (const nebula of topicOrder) {
-    const clusterId = clusterIdOf(nebula.topicId, table)
-    if (groups.some((g) => g.clusterId === clusterId)) continue
-    const definition = table.find((d) => d.clusterId === clusterId)
-    groups.push({ clusterId, subjectId: subjectOfTopic.get(nebula.topicId)!, name: definition?.names[language] ?? nebula.name, definition })
+    const own = map.stars.filter((s) => s.nebulaId === nebula.topicId).sort((a, b) => a.order - b.order || (a.unitId < b.unitId ? -1 : 1))
+    for (const clusterId of new Set(own.length > 0 ? own.map((s) => clusterOf.get(s.unitId)!) : [clusterIdOf(nebula.topicId, table)])) {
+      if (groups.some((g) => g.clusterId === clusterId)) continue
+      const definition = table.find((d) => d.clusterId === clusterId)
+      groups.push({ clusterId, subjectId: subjectOfTopic.get(nebula.topicId)!, name: definition?.names[language] ?? nebula.name, definition })
+    }
   }
   const membersOf = new Map<string, Star[]>()
   for (const star of map.stars) {
@@ -249,7 +253,7 @@ export function layoutClusteredSky(
     const order = galaxyOrder(own.map((g) => g.clusterId), [...crossLinks.values()])
     return order.map((id) => {
       const group = own.find((g) => g.clusterId === id)!
-      return layoutCluster(id, membersOf.get(id)!, map.prerequisites, clusterOf, group.definition?.mainline, language, seed)
+      return layoutCluster(id, membersOf.get(id)!, map.prerequisites, clusterOf, mainlineOf(group.definition, membersOf.get(id)!), language, seed)
     })
   })
 

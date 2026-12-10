@@ -242,5 +242,14 @@
     "activeSubjects": "Materie attive",
     "chatMessages": "Messaggi in chat",
     "teacherHelp": "Aiuto dell’insegnante"
+  },
+  "review136": {
+    "dueOfTotal": "Questo giro: {{shown}} delle {{total}} domande da ripassare",
+    "queueLabel": "Domande da ripassare",
+    "position": "Domanda {{number}}",
+    "right": "risposta giusta",
+    "wrong": "risposta sbagliata",
+    "open": "non ancora risposta",
+    "next": "Domanda successiva"
   }
 }
