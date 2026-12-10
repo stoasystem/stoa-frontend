@@ -257,6 +257,7 @@
     "title": "Mein Sternenhimmel",
     "planetLink": "{{subject}}, {{lit}} von {{total}} leuchten",
     "lastHere": "Zuletzt hier",
+    "startFrom": "Beginne mit {{region}}",
     "notTaken": "Nicht belegt",
     "continueKicker": "Weiterlernen",
     "planet": {
