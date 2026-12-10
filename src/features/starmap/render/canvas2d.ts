@@ -9,7 +9,7 @@
  * the focus are never drawn one by one, and nothing is blurred per frame.
  */
 import { CHOSEN, crispWidth, DOT_CUT, dotBoxFor, FLAT_DOT, FLAT_GLYPH, GLYPH_LARGE, GLYPH_SMALL, HOVER, STAR_INK, STATE_GLYPH, WAITING_RING_ALPHA, PRESS, SMALL_CUT_BELOW, type DotCut, type GlyphCut } from '@/features/starmap/render/glyph'
-import { drawFigures, drawHorizon, figureDrawnBox, figureNameAlpha, LINE_LOOK, lineScale } from '@/features/starmap/render/constellations'
+import { drawFigures, drawHorizon, figureBox, figureDrawnBox, figureNameAlpha, LINE_LOOK, lineScale, type FigureStats } from '@/features/starmap/render/constellations'
 import { FLAT_INK, flatInkOf, fontsOf, metaTypeOf } from '@/features/starmap/render/flatInk'
 import { drawFlashes, drawLineDraws, drawLiveMarks, drawStar, starReach } from '@/features/starmap/render/constellation137'
 import { aroundDiscWide, wrapWholeWords, backingBox, belongsTo, boxesOverlap, boxHitsCircle, boxHitsSegment, coversAny, keyStars, leaderLine, nearerStars, ownerUnclear, placeInsisting, placeLabel, wrapName, type Box, type Circle, type Segment } from '@/features/starmap/render/labels'
@@ -35,6 +35,7 @@ import {
   type NebulaNameBox,
   type RenderStats,
   type SceneData,
+  type SceneFrame,
   type StarMapRenderer,
   type StarMapTheme,
   type StarNameBox,
@@ -400,6 +401,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
   /** Each nebula's name as set: one line (on a phone already wrapped), and on a wide screen also in two lines. */
   let nebulaNameWidths: ({ forms: NameForm[]; narrow: boolean } | undefined)[] = []
   const stats: RenderStats = { frames: 0, starDraws: 0, tileDraws: 0, tilePaints: 0, highlightNebula: -1 }
+  /** 卡 138 A：转盘单独画的天区用的离屏图，按这一帧画的顺序复用。 */
+  const carouselCanvases: HTMLCanvasElement[] = []
 
   const buildSprites = (cut: GlyphCut, largestBox: number): Sprite[] => {
     const pixelsPerUnit = (largestBox * Math.max(2, dpr) * 1.14) / cut.box
@@ -879,7 +882,73 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       const figureSegments: Segment[] = []
       // 卡 138 B：连线按星框缩放、对齐设备像素，在星外留缝。
       const lineLook = { box: box137, dpr, reach: radiusOf }
-      stats.figures = drawFigures(ctx, scene, frame, flatInk, figured ? (n) => nebulaDim(n) * lockedDim(n) : nebulaDim, figureSegments, lineLook)
+      // 卡 138 A：转盘单独画的天区：连线与星画进离屏图，分辨率随虚化降低，放大贴回即是虚化（不靠 ctx.filter，Safari 也一样）。
+      const drawCarousel = (car: NonNullable<SceneFrame['carousel']>, box: number, dimOf: (n: number) => number) => {
+        const drawn: NonNullable<RenderStats['carousel']> = []
+        const lines: FigureStats = { figures: 0, segments: 0, litSegments: 0, dots: 0, tethers: 0 }
+        for (let n = 0; n < nebulaCount; n += 1) {
+          if (car.shown[n] !== 1 || car.alpha[n] < 0.01) continue
+          const k = car.scale[n]
+          const regionFrame: SceneFrame = { ...frame, ox: car.ox[n], oy: car.oy[n], scale: frame.scale * k, glyphSize: frame.glyphSize * k }
+          const own = scene.figures!.filter((f) => f.nebula === n)
+          const members: number[] = []
+          for (let i = 0; i < count; i += 1) if (scene.nebula[i] === n) members.push(i)
+          const reach = box * k
+          let bx0 = Infinity
+          let by0 = Infinity
+          let bx1 = -Infinity
+          let by1 = -Infinity
+          for (const f of own) {
+            const b = figureBox(f, regionFrame)
+            bx0 = Math.min(bx0, b.x0)
+            by0 = Math.min(by0, b.y0)
+            bx1 = Math.max(bx1, b.x1)
+            by1 = Math.max(by1, b.y1)
+          }
+          for (const i of members) {
+            bx0 = Math.min(bx0, x[i])
+            by0 = Math.min(by0, y[i])
+            bx1 = Math.max(bx1, x[i])
+            by1 = Math.max(by1, y[i])
+          }
+          const pad = reach + 4 + car.blur[n] * 2
+          bx0 = Math.max(-pad, Math.floor(bx0 - pad))
+          by0 = Math.max(-pad, Math.floor(by0 - pad))
+          bx1 = Math.min(width + pad, Math.ceil(bx1 + pad))
+          by1 = Math.min(height + pad, Math.ceil(by1 + pad))
+          if (!(bx1 > bx0 && by1 > by0)) continue
+          const resolution = dpr / (1 + car.blur[n] * 0.8)
+          const w = Math.max(1, Math.ceil((bx1 - bx0) * resolution))
+          const h = Math.max(1, Math.ceil((by1 - by0) * resolution))
+          const off = (carouselCanvases[drawn.length] ??= makeCanvas(w, h))
+          if (off.width !== w || off.height !== h) {
+            off.width = w
+            off.height = h
+          }
+          const o = off.getContext('2d')
+          if (!o) continue
+          o.setTransform(1, 0, 0, 1, 0, 0)
+          o.clearRect(0, 0, w, h)
+          o.setTransform(resolution, 0, 0, resolution, -bx0 * resolution, -by0 * resolution)
+          const inner = dimOf(n)
+          const part = drawFigures(o, { ...scene, figures: own }, regionFrame, flatInk, () => inner, undefined, { box: reach, dpr: resolution, reach: (s: number) => radiusOf(s) * k })
+          for (const key of Object.keys(lines) as (keyof FigureStats)[]) lines[key] += part[key]
+          for (const i of members) drawStar(o, x[i], y[i], reach, state[i], scene.reviewDue[i] === 1, inner, colours, flatInk)
+          ctx.globalAlpha = car.alpha[n]
+          ctx.imageSmoothingEnabled = true
+          ctx.drawImage(off, 0, 0, w, h, bx0, by0, w / resolution, h / resolution)
+          drawn.push({ nebula: n, resolution, alpha: car.alpha[n] })
+        }
+        ctx.globalAlpha = 1
+        return { drawn, lines }
+      }
+      const carousel = figured ? frame.carousel : undefined
+      const aside = carousel ? drawCarousel(carousel, box137, (n) => nebulaDim(n) * lockedDim(n)) : null
+      stats.carousel = aside?.drawn
+      // 卡 138 A：单独画过的与藏起的天区不再画一遍。
+      const steady = carousel ? { ...scene, figures: scene.figures!.filter((f) => carousel.shown[f.nebula] !== 1 && carousel.alpha[f.nebula] > 0.005) } : scene
+      stats.figures = drawFigures(ctx, steady, frame, flatInk, figured ? (n) => nebulaDim(n) * lockedDim(n) : nebulaDim, figureSegments, lineLook)
+      if (aside) for (const key of Object.keys(aside.lines) as (keyof FigureStats)[]) stats.figures[key] += aside.lines[key]
       // 卡 137：刚点亮的星所在星座、收集完成的星座，金线描一遍。
       if (figured) {
         const k = lineScale(box137)

@@ -446,5 +446,25 @@
   "index138": {
     "open": "Costellazioni",
     "label": "{{subject}}: costellazioni"
+  },
+  "carousel138": {
+    "position": "{{sector}} · {{index}} / {{count}}",
+    "prevRegion": "Costellazione precedente: {{name}}",
+    "nextRegion": "Costellazione successiva: {{name}}",
+    "start": "Inizia da {{n}}",
+    "continue": "Continua {{n}}",
+    "zoomIn": "Ingrandisci per vedere tutte le stelle",
+    "notEnrolled": "Non iscritto",
+    "hint": {
+      "done": "Tutte le stelle sono accese",
+      "blocked": "Si apre dopo {{region}}",
+      "active_one": "{{count}} stella accesa · sei a {{n}}",
+      "active_other": "{{count}} stelle accese · sei a {{n}}",
+      "active_many": "{{count}} stelle accese · sei a {{n}}",
+      "started_one": "{{count}} stella accesa",
+      "started_other": "{{count}} stelle accese",
+      "started_many": "{{count}} stelle accese",
+      "untouched": "Non ancora iniziato"
+    }
   }
 }

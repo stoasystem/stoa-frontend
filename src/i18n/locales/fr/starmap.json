@@ -446,5 +446,25 @@
   "index138": {
     "open": "Constellations",
     "label": "{{subject}} : constellations"
+  },
+  "carousel138": {
+    "position": "{{sector}} · {{index}} / {{count}}",
+    "prevRegion": "Constellation précédente : {{name}}",
+    "nextRegion": "Constellation suivante : {{name}}",
+    "start": "Commencer à {{n}}",
+    "continue": "Continuer {{n}}",
+    "zoomIn": "Zoomer pour voir toutes les étoiles",
+    "notEnrolled": "Non inscrit",
+    "hint": {
+      "done": "Toutes les étoiles sont allumées",
+      "blocked": "S’ouvre après {{region}}",
+      "active_one": "{{count}} étoile allumée · tu en es à {{n}}",
+      "active_other": "{{count}} étoiles allumées · tu en es à {{n}}",
+      "active_many": "{{count}} étoiles allumées · tu en es à {{n}}",
+      "started_one": "{{count}} étoile allumée",
+      "started_other": "{{count}} étoiles allumées",
+      "started_many": "{{count}} étoiles allumées",
+      "untouched": "Pas encore commencé"
+    }
   }
 }

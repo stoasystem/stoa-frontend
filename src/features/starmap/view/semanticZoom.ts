@@ -113,6 +113,83 @@ export const LEVELS = {
 
 export type ZoomLevel = 1 | 2 | 3
 
+/**
+ * 卡 138 A：学科第 1 级是单座转盘。正中一座完整显示，左右按到正中的距离（以座计）缩小、下沉、变淡、虚化，
+ * 再远不画。表里依次是距离 0、1、2、3 座时的值，中间线性插值；x、sink 以正中星座框的宽、高为单位。
+ */
+export const CAROUSEL = {
+  wide: { widthShare: 0.3, maxWidth: 460 },
+  phone: { widthShare: 0.78, maxWidth: 340 },
+  /** 信息卡还没量到时按这么高留位，以及星座框与上下的间距，CSS px。 */
+  cardPx: 236,
+  gapPx: 16,
+  slots: {
+    wide: { x: [0, 1.1, 1.625, 2.1], sink: [0, 0.235, 0.44, 0.55], scale: [1, 0.52, 0.34, 0.26], alpha: [1, 0.5, 0.22, 0], blur: [0, 1.5, 3, 4] },
+    phone: { x: [0, 0.667, 1, 1.3], sink: [0, 0.12, 0.2, 0.25], scale: [1, 0.45, 0.3, 0.25], alpha: [1, 0.45, 0, 0], blur: [0, 1.5, 3, 3] },
+  },
+  /** 转一座的时长 ms，缓出曲线。 */
+  turnMs: 500,
+  turnEase: [0.3, 0.7, 0.2, 1] as readonly [number, number, number, number],
+  /** 拉近到转盘倍率的这一段里，两侧星座退场。 */
+  fade: [1.02, 1.3] as Ramp,
+  /** 倍率不到转盘的这么多倍一律算第 1 级；退回时按 LEVELS.hysteresis 打折。 */
+  levelOut: 1.2,
+  /** 隔着超过这么多座的跳转直接换过去，不从中间飞过。 */
+  jumpSlots: 4.5,
+  /** 拖动超过一座间距的这个份额就转到下一座。 */
+  dragShare: 0.15,
+} as const
+
+export type CarouselSlot = { cx: number; cy: number; w: number; h: number }
+
+/** 卡 138 A：正中星座的框，舞台 CSS px。cardRoom 是信息卡顶到舞台底的高度。 */
+export function carouselSlot(viewport: Viewport, cardRoom: number = CAROUSEL.cardPx): CarouselSlot {
+  const phone = viewport.sheet !== undefined
+  const fit = phone ? CAROUSEL.phone : CAROUSEL.wide
+  const top = (viewport.top ?? 0) + CAROUSEL.gapPx
+  const bottom = Math.max(top + 80, viewport.height - cardRoom - CAROUSEL.gapPx)
+  const w = Math.min(fit.maxWidth, viewport.width * fit.widthShare)
+  return { cx: viewport.width / 2, cy: (top + bottom) / 2, w, h: bottom - top }
+}
+
+/** 卡 138 A：离正中 s 座（可带小数、正负）时的位移、缩放、透明度与虚化，位移已换成 CSS px。 */
+export function carouselLook(s: number, slot: CarouselSlot, phone: boolean): { dx: number; dy: number; scale: number; alpha: number; blur: number } {
+  const table = phone ? CAROUSEL.slots.phone : CAROUSEL.slots.wide
+  const a = Math.abs(s)
+  const at = (values: readonly number[]) => {
+    const last = values.length - 1
+    if (a >= last) return values[last] + (a - last) * (values[last] - values[last - 1])
+    const i = Math.floor(a)
+    return values[i] + (values[i + 1] - values[i]) * (a - i)
+  }
+  const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
+  return {
+    dx: Math.sign(s) * at(table.x) * slot.w,
+    dy: at(table.sink) * slot.h,
+    scale: Math.max(0.05, at(table.scale)),
+    alpha: clamp01(at(table.alpha)),
+    blur: Math.max(0, at(table.blur)),
+  }
+}
+
+/** 卡 138 A：三次贝塞尔缓动，x1 y1 x2 y2 同 CSS。 */
+export function cubicBezier([x1, y1, x2, y2]: readonly [number, number, number, number]): (t: number) => number {
+  const bx = (u: number) => 3 * x1 * u * (1 - u) ** 2 + 3 * x2 * u * u * (1 - u) + u ** 3
+  const by = (u: number) => 3 * y1 * u * (1 - u) ** 2 + 3 * y2 * u * u * (1 - u) + u ** 3
+  return (t) => {
+    if (t <= 0) return 0
+    if (t >= 1) return 1
+    let lo = 0
+    let hi = 1
+    for (let i = 0; i < 24; i += 1) {
+      const mid = (lo + hi) / 2
+      if (bx(mid) < t) lo = mid
+      else hi = mid
+    }
+    return by((lo + hi) / 2)
+  }
+}
+
 /** 倍率 pct（1 = 贴合）在上一级 previous 下属于第几级，带回差。 */
 export function zoomLevelFor(pct: number, previous: ZoomLevel): ZoomLevel {
   const keep = 1 - LEVELS.hysteresis
