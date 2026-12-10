@@ -7,6 +7,9 @@
  *   top     the where-you-are line and the subject switcher, and on a wide
  *           stage the tally (the streak, and the score when there is one):
  *           down to 95 px on a phone (100 in a nebula), 64 on a wide stage.
+ *           Since card 139 a phone's top takes up to three rows (the way
+ *           back and the tools, the planets, the lit count) and the stage
+ *           measures it as on a wide one: the band starts 12 px under it.
  *           The band starts at 104 and 76, under the design preview's "Demo"
  *           line when the stage has one (`--starmap-notice-height`,
  *           `DEMO_NOTICE_HEIGHT`). On a wide stage a nebula's line takes a
@@ -54,4 +57,4 @@ export const CARD_FRAME = 'pointer-events-none absolute inset-0 z-10 @container'
  * band ends 12 px over the pair (74 tall) rather than over the "?".
  */
 export const CARD_BAND =
-  'absolute inset-x-0 top-[calc(104px+var(--starmap-notice-height,0px))] bottom-[calc(1rem+var(--page-bottom-inset,0px)+52px)] max-[559px]:bottom-[calc(1rem+var(--page-bottom-inset,0px)+86px)] flex items-center justify-center px-4 @min-[768px]:top-[max(calc(76px+var(--starmap-notice-height,0px)),calc(var(--starmap-top-line,0px)+12px))] @min-[768px]:bottom-[calc(1.5rem+var(--page-bottom-inset,0px)+52px)]'
+  'absolute inset-x-0 top-[max(calc(104px+var(--starmap-notice-height,0px)),calc(var(--starmap-top-line,0px)+12px))] bottom-[calc(1rem+var(--page-bottom-inset,0px)+52px)] max-[559px]:bottom-[calc(1rem+var(--page-bottom-inset,0px)+86px)] flex items-center justify-center px-4 @min-[768px]:top-[max(calc(76px+var(--starmap-notice-height,0px)),calc(var(--starmap-top-line,0px)+12px))] @min-[768px]:bottom-[calc(1.5rem+var(--page-bottom-inset,0px)+52px)]'
