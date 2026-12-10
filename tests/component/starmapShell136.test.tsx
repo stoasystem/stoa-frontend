@@ -10,7 +10,11 @@ import { StarMapView, type StarMapViewProps } from '@/features/starmap/component
 import { subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { ReviewReminderCorner } from '@/features/starmap/reviewReminder/ReviewReminderMurmi'
-import { WAITING_RING_ALPHA } from '@/features/starmap/render/glyph'
+import { FLAT_GLYPH, WAITING_RING_ALPHA } from '@/features/starmap/render/glyph'
+import { StarGlyph } from '@/features/starmap/components/StarGlyph'
+import { ClusterHintBubble } from '@/features/starmap/onboarding/ClusterHint'
+import { onceKey, shownBefore } from '@/features/starmap/onboarding/shownOnce'
+import { ringOutline } from '@/features/starmap/route/RouteGuide'
 import type { LayerTarget } from '@/features/starmap/view/layers'
 import i18n from '@/i18n'
 import en from '@/i18n/locales/en/starmap.json'
@@ -218,5 +222,71 @@ describe('the star card: one gold button (card 136)', () => {
     expect(skills.length).toBeGreaterThan(0)
     for (const skill of skills) expect(skill.querySelector('[data-skill-dot]')).not.toBeNull()
     expect(card.querySelector('[role="progressbar"]')).toHaveAttribute('data-star-progress', 'segments')
+  })
+})
+
+describe('card 136, third round', () => {
+  it('draws a star in progress with no lesson done as a gold ring round a gold core, not as a lit star', () => {
+    const started = render(<StarGlyph state="in_progress" size={28} progress={0} />).container
+    const track = started.querySelector('[data-glyph-part="track"]')!
+    expect(track.getAttribute('stroke')).toBe('var(--lit)')
+    expect(Number(track.getAttribute('stroke-opacity'))).toBeCloseTo(FLAT_GLYPH.inProgress.track, 5)
+    expect(started.querySelector('[data-glyph-part="arc"]')).toBeNull()
+    const lit = render(<StarGlyph state="lit" size={28} />).container
+    expect([...lit.querySelectorAll('circle')].map((c) => c.getAttribute('fill'))).toEqual(['var(--starmap-lit-disc)', 'var(--starmap-lit-core)'])
+    expect(lit.querySelector('[stroke="var(--lit)"]')).toBeNull()
+  })
+
+  it("draws each look at the canvas's flat sizes", () => {
+    const ready = render(<StarGlyph state="ready" size={40} />).container
+    const box = Number(ready.querySelector('svg')!.getAttribute('viewBox')!.split(' ')[2])
+    expect(Number(ready.querySelector('circle')!.getAttribute('r')) / box).toBeCloseTo(FLAT_GLYPH.ready.ring, 5)
+  })
+
+  it("rings the main line round each star and its own name, leaving a side star's name in a gap outside", () => {
+    // Two main stars, names below and above; between them only the glyphs' band.
+    const d = ringOutline(
+      [
+        { x0: 0, x1: 100, top: 40, bottom: 160 },
+        { x0: 200, x1: 300, top: 0, bottom: 110 },
+      ],
+      { top: 40, bottom: 110 },
+      0,
+      300,
+    )
+    expect(d).toBe('M0 40 V40 H100 V40 H200 V0 H300 V110 H200 V110 H100 V160 H0 Z')
+  })
+
+  it('remembers the new hint under a new key, so a student who waved the old one away sees it once', () => {
+    expect(onceKey('clusterHint', 'u-9')).toBe('stoa.starmap.constellationHint.u-9')
+    localStorage.setItem('stoa.starmap.clusterHint.u-9', '1')
+    expect(shownBefore('clusterHint', 'u-9')).toBe(false)
+    localStorage.clear()
+  })
+
+  it('stands the hint in one place, bottom right on a wide stage and over the composer on a phone, folded to a line there', () => {
+    const view = render(
+      <I18nextProvider i18n={i18n}>
+        <ClusterHintBubble clusterId="algebra" changed onDismiss={vi.fn()} />
+      </I18nextProvider>,
+    )
+    const aside = view.container.querySelector<HTMLElement>('[data-cluster-hint] aside')!
+    expect(aside.className).toMatch(/(^|\s)md:right-6(\s|$)/)
+    expect(aside.className).toContain('md:bottom-[calc(1.5rem+var(--page-bottom-inset,0px))]')
+    expect(aside.className).toContain('bottom-[calc(0.75rem+var(--page-bottom-inset,0px))]')
+    expect(aside.textContent).toContain(en.clusterGuide.hintTitleChanged)
+    const body = aside.querySelector<HTMLElement>('[data-hint-body]')!
+    expect(body.className).toMatch(/(^|\s)hidden(\s|$)/)
+    expect(body.className).toContain('md:block')
+    act(() => screen.getByRole('button', { name: en.clusterGuide.more }).click())
+    expect(body.className).not.toMatch(/(^|\s)hidden(\s|$)/)
+    expect(aside.hasAttribute('data-hint-open')).toBe(true)
+  })
+
+  it('shows no streak at 0 days, as the home page does', () => {
+    const map = skyMap(10, 'math', { relations: true })
+    const view = showAt(1280, 800, { layer: 'map' }, { ...map, summary: { ...map.summary, streakDays: 0, score: 0 } })
+    expect(view.container.querySelector('[data-starmap-tally]')).toBeNull()
+    expect(view.container.textContent).not.toContain(i18n.t('starmap:summary.streak', { count: 0 }))
   })
 })

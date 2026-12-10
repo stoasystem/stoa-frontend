@@ -109,6 +109,15 @@ const LANDING_POINT_PX = 32
 /** The least dark between the bubble and the star's card under it (a phone), CSS px. */
 const LANDING_CARD_GAP_PX = 12
 
+/** 路线页图例里的星点：与星图左下图例同一套。 */
+const ROUTE_KEY_LOOKS = [
+  { look: 'lit', label: 'state.lit' },
+  { look: 'in_progress', label: 'state.in_progress' },
+  { look: 'ready', label: 'shell136.keyReady' },
+  { look: 'waiting', label: 'shell136.keyWaiting' },
+  { look: 'recommended', label: 'shell136.keyRecommended' },
+] as const
+
 export function ClusterRouteView({
   map,
   clusters,
@@ -348,6 +357,15 @@ export function ClusterRouteView({
             <LogIn size={14} aria-hidden="true" style={{ color: 'var(--starmap-ice)' }} />
             {t('clusters.legendEntrance')}
           </li>
+          {/* 卡 136 三轮：星点与星图图例同一套画法与说法。 */}
+          {ROUTE_KEY_LOOKS.map(({ look, label }) => (
+            <li key={look} className="flex items-center gap-1.5" data-route-legend={`star-${look}`}>
+              <span aria-hidden="true" className="inline-flex size-4 shrink-0 items-center justify-center">
+                {look === 'recommended' ? <StarGlyph state="ready" size={16} recommended /> : <StarGlyph state={look} size={16} progress={0.6} />}
+              </span>
+              {t(label)}
+            </li>
+          ))}
           <li>
             <button
               type="button"

@@ -13,26 +13,36 @@ import { ORBIT_ORDER, SUBJECT_PLANET, UNASSIGNED_PLANET, planetOrMoon } from '@/
 /** The first orbit slot of a subject without a planet: moons go round outside the planets. */
 export const MOON_ORBIT = ORBIT_ORDER.length
 
-export type Planet = Galaxy & { body: PlanetBody; orbit: number }
+/** `taken`: the student takes it, or takes none; a subject not taken is drawn dimmed, as on the map. */
+export type Planet = Galaxy & { body: PlanetBody; orbit: number; taken: boolean }
+
+/** Where the sun links to: the collection of constellations on `/me`. */
+export const CONSTELLATIONS_SECTION_ID = 'sternbilder'
+export const CONSTELLATIONS_PATH = `/me#${CONSTELLATIONS_SECTION_ID}`
 
 /**
- * The planets to draw: the subjects the student takes, else every subject
- * offered when they take none. A subject with a planet keeps its orbit slot;
- * one without is a moon (`planetOrMoon`), outside the outermost orbit, in the sky's order.
+ * The planets to draw: every subject the switcher lists. A subject with a
+ * planet keeps its orbit slot; one without is a moon (`planetOrMoon`),
+ * outside the outermost orbit, in the sky's order.
  */
 export function planetsOf(subjects: readonly Galaxy[]): Planet[] {
-  const taken = subjects.filter((galaxy) => galaxy.enrolled)
-  const shown = taken.length > 0 ? taken : subjects
+  const none = !subjects.some((galaxy) => galaxy.enrolled)
   const planets: Planet[] = []
   const moons: Planet[] = []
-  for (const galaxy of shown) {
+  for (const galaxy of subjects) {
+    const taken = galaxy.enrolled || none
     const body = planetOrMoon(galaxy.subjectId, galaxy.name)
     const orbit = ORBIT_ORDER.findIndex((subjectId) => SUBJECT_PLANET[subjectId] === body)
     // A second subject on a planet already drawn goes round as a moon.
-    if (orbit >= 0 && !planets.some((planet) => planet.body === body)) planets.push({ ...galaxy, body, orbit })
-    else moons.push({ ...galaxy, body: UNASSIGNED_PLANET, orbit: MOON_ORBIT + moons.length })
+    if (orbit >= 0 && !planets.some((planet) => planet.body === body)) planets.push({ ...galaxy, body, orbit, taken })
+    else moons.push({ ...galaxy, body: UNASSIGNED_PLANET, orbit: MOON_ORBIT + moons.length, taken })
   }
   return [...planets.sort((a, b) => a.orbit - b.orbit), ...moons]
+}
+
+/** The planets the student takes: what "Continue", the review link and the sun count. */
+export function takenOf(planets: readonly Planet[]): Planet[] {
+  return planets.filter((planet) => planet.taken)
 }
 
 /** Review cards due in each subject, from the stars' own counts. */
@@ -46,7 +56,7 @@ export function reviewDueBySubject(map: Pick<StarMap, 'stars' | 'nebulae' | 'sub
   return due
 }
 
-/** Where the home's review link leads: the star of a drawn subject with the most cards due, null when none is due. */
+/** Where the home's review link leads: the star of a given subject with the most cards due, null when none is due. */
 export function reviewTarget(map: Pick<StarMap, 'stars' | 'nebulae' | 'subject'>, planets: readonly Planet[]): ContinueTarget | null {
   const shown = new Set(planets.map((planet) => planet.subjectId))
   let best: ContinueTarget | null = null

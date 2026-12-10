@@ -224,10 +224,10 @@
     "chapterProgress": "{{lit}} / {{total}} accese"
   },
   "clusterGuide": {
-    "hintTitle": "Ora le tue stelle sono in ammassi",
-    "hintTitleChanged": "La mappa delle stelle è cambiata",
-    "hintBody": "Ogni ammasso è un ambito della materia. Tocca un ammasso per vedere il suo percorso.",
-    "hintBodyChanged": "Ora le tue stelle sono ordinate in ammassi, uno per ambito. Tocca un ammasso per vedere il suo percorso.",
+    "hintTitle": "Ogni ambito è una costellazione",
+    "hintTitleChanged": "La mappa ora mostra vere costellazioni",
+    "hintBody": "Ogni ambito della materia è una vera costellazione. Tocca una costellazione per vedere il suo percorso.",
+    "hintBodyChanged": "Ogni ambito della materia ora è una vera costellazione. Tocca una costellazione per vedere il suo percorso.",
     "gotIt": "Capito",
     "close": "Chiudi",
     "landingTitle": "Inizia da qui: {{name}}",
@@ -244,7 +244,8 @@
     "tourEntranceTitle": "Da altri ammassi",
     "tourEntranceBody": "Vengono da altri ammassi: ti serviranno qui.",
     "next": "Avanti",
-    "replay": "Come leggere questa mappa"
+    "replay": "Come leggere questa mappa",
+    "more": "Altro"
   },
   "shell136": {
     "galaxy": "Galassia",
@@ -263,6 +264,7 @@
     "title": "Il mio cielo",
     "planetLink": "{{subject}}, {{lit}} su {{total}} accese",
     "lastHere": "L’ultima volta qui",
+    "notTaken": "Materia non seguita",
     "continueKicker": "Continua a imparare",
     "planet": {
       "earth": "Terra",

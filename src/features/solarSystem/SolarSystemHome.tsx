@@ -1,11 +1,12 @@
 /*
  * The solar system home (card 136, boards Main and PhoneHome): `/` for a
- * student past the first landing. The sun is the whole sky's progress; each
- * subject the student takes is a planet, inner to outer as the real ones go,
- * its share lit drawn as a gold arc round it; a planet opens its own sky
+ * student past the first landing. The sun is the progress of the subjects
+ * taken and opens the collection on `/me`; each subject the switcher lists is
+ * a planet, inner to outer as the real ones go, dimmed when not taken, its
+ * share lit drawn as a gold arc round it; a planet opens its own sky
  * (`/map/:subjectId`). "Continue" leads to the star the student was last on.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronRight, Flame } from 'lucide-react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
@@ -16,10 +17,21 @@ import { useStarMapSource } from '@/features/starmap/starMapSource'
 import { DEFAULT_SUBJECT_ID, DEMO_STAR_COUNT, fixtureSizeFrom, useStarMap } from '@/features/starmap/useStarMap'
 import { subjectOfNebula } from '@/features/starmap/model/starMap'
 import { pathForTarget } from '@/features/starmap/view/layers'
+import { NOT_ENROLLED_DIM } from '@/features/starmap/view/sky'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import type { ReviewReturnState } from '@/features/starmap/view/reviewReturn'
 import { PHONE, SOLAR, placePhone, placeWide, slot, type Placed } from '@/features/solarSystem/layout'
-import { continueTarget, litShare, planetsOf, reviewDueBySubject, reviewTarget, type ContinueTarget, type Planet } from '@/features/solarSystem/solarHome'
+import {
+  CONSTELLATIONS_PATH,
+  continueTarget,
+  litShare,
+  planetsOf,
+  reviewDueBySubject,
+  reviewTarget,
+  takenOf,
+  type ContinueTarget,
+  type Planet,
+} from '@/features/solarSystem/solarHome'
 import { markLoginFirstScreenReady } from '@/lib/loginTiming'
 import { useAuthStore } from '@/store/authStore'
 import { useStarMapStore } from '@/store/starMapStore'
@@ -111,11 +123,13 @@ export function SolarSystemHome() {
   const ownerId = useAuthStore((state) => state.user?.id) ?? 'demo'
   const last = useStarMapStore((state) => state.lastSubjects[ownerId])
   const planets = useMemo(() => planetsOf(map.subjects), [map.subjects])
-  const next = useMemo(() => continueTarget(map, planets, last), [map, planets, last])
-  const review = useMemo(() => reviewTarget(map, planets), [map, planets])
+  // "Continue", the review link and the sun count the subjects taken, as the collection on /me does.
+  const taken = useMemo(() => takenOf(planets), [planets])
+  const next = useMemo(() => continueTarget(map, taken, last), [map, taken, last])
+  const review = useMemo(() => reviewTarget(map, taken), [map, taken])
   const due = useMemo(() => reviewDueBySubject(map), [map])
-  const lit = planets.reduce((sum, planet) => sum + planet.lit, 0)
-  const total = planets.reduce((sum, planet) => sum + planet.total, 0)
+  const lit = taken.reduce((sum, planet) => sum + planet.lit, 0)
+  const total = taken.reduce((sum, planet) => sum + planet.total, 0)
 
   // Back here after practice, a sky gone stale is read again (#503).
   useEffect(() => arrive?.(), [arrive])
@@ -141,20 +155,21 @@ export function SolarSystemHome() {
   const layout = phone ? placePhone(orbits, box.width, box.height, lift + grown) : placeWide(orbits, box.width, box.height, elapsed, reserve)
   const scale = 'scale' in layout ? layout.scale : 1
   const dense = 'dense' in layout && layout.dense
+  const column = 'column' in layout && layout.column
 
   return (
     <section data-solar-home={phone ? 'phone' : 'wide'} aria-labelledby="solar-title">
       {/* Drawn unmeasured too: the heading must be there when focus arrives (#406). */}
       <div ref={box.ref} className="absolute inset-0">
         <Orbits phone={phone} sun={layout.sun} planets={layout.planets} orbits={orbits} scale={scale} />
-        <SunTitle phone={phone} sun={layout.sun} lit={lit} total={total} streak={map.summary.streakDays} />
+        <SunTitle sun={layout.sun} lit={lit} total={total} streak={map.summary.streakDays} />
         {planets.map((planet, index) => (
           <PlanetLink
             key={planet.subjectId}
             planet={planet}
             placed={layout.planets[index]}
             phone={phone}
-            side={index % 2 === 0 ? 'left' : 'right'}
+            side={column || index % 2 === 0 ? 'left' : 'right'}
             last={next?.subjectId === planet.subjectId}
             due={due.get(planet.subjectId) ?? 0}
             dense={dense}
@@ -222,30 +237,36 @@ function Lit({ body, size, share }: { body: Planet['body'] | 'sun'; size: number
   )
 }
 
-function SunTitle({ phone, sun, lit, total, streak }: { phone: boolean; sun: { x: number; y: number; size: number }; lit: number; total: number; streak: number }) {
+function SunTitle({ sun, lit, total, streak }: { sun: { x: number; y: number; size: number }; lit: number; total: number; streak: number }) {
   const { t } = useTranslation('starmap')
-  // Wide: the title over the sun. Phone: at the top of the page, the sun under it.
-  const place = phone
-    ? { left: sun.x, top: 'var(--space-12)', transform: 'translateX(-50%)', width: 'max-content' }
-    : { left: sun.x, top: sun.y - sun.size / 2, transform: 'translate(-50%, -100%)', width: 'max-content' }
+  const title = t('solarSystem.title')
+  const count = t('summary.lit', { lit, total })
+  // One link, its foot at the sun's foot: the title over the sun; on a phone that is the top of the page.
   return (
-    <>
-      <div aria-hidden="true" className="solar-body" data-solar-sun style={{ transform: `translate(${sun.x - sun.size / 2}px, ${sun.y - sun.size / 2}px)`, zIndex: 2 }}>
-        <Lit body="sun" size={sun.size} share={total > 0 ? lit / total : 0} />
-      </div>
-      <div className="absolute flex flex-col items-center text-center" style={{ ...place, zIndex: 2 }}>
-        <h1 id="solar-title" className="solar-title solar-label">{t('solarSystem.title')}</h1>
+    <Link
+      to={CONSTELLATIONS_PATH}
+      aria-label={`${title}, ${count}`}
+      aria-describedby={streak > 0 ? 'solar-streak' : undefined}
+      data-solar-sun-link
+      className="solar-sun-link"
+      style={{ left: sun.x, top: sun.y + sun.size / 2 }}
+    >
+      <span className="flex flex-col items-center text-center">
+        <h1 id="solar-title" className="solar-title solar-label">{title}</h1>
         <span className="solar-tags">
-          <span className="solar-caption solar-label" data-solar-total>{t('summary.lit', { lit, total })}</span>
+          <span className="solar-caption solar-label" data-solar-total>{count}</span>
           {streak > 0 && (
-            <span className="solar-streak" data-solar-streak={streak}>
+            <span id="solar-streak" className="solar-streak" data-solar-streak={streak}>
               <Flame aria-hidden="true" className="solar-streak-icon" />
               {t('summary.streak', { count: streak })}
             </span>
           )}
         </span>
-      </div>
-    </>
+      </span>
+      <span data-solar-sun>
+        <Lit body="sun" size={sun.size} share={total > 0 ? lit / total : 0} />
+      </span>
+    </Link>
   )
 }
 
@@ -271,7 +292,8 @@ function PlanetLink({
   const { t } = useTranslation('starmap')
   const name = t(`solarSystem.planet.${planet.body}`)
   const lit = t('solarSystem.planetLink', { subject: planet.name, lit: planet.lit, total: planet.total })
-  const label = due > 0 ? `${lit}. ${t('marker.reviewDue', { count: due })}` : lit
+  const parts = [lit, planet.taken ? null : t('solarSystem.notTaken'), due > 0 ? t('marker.reviewDue', { count: due }) : null]
+  const label = parts.filter(Boolean).join('. ')
   const lastTag = last ? <span className="solar-last">{t('solarSystem.lastHere')}</span> : null
   const dueTag =
     due > 0 ? (
@@ -294,8 +316,9 @@ function PlanetLink({
         aria-label={label}
         data-solar-planet={planet.subjectId}
         data-planet-body={planet.body}
+        data-solar-taken={planet.taken}
         className="solar-planet"
-        style={{ flexDirection: beside, transform: offset, width: 'max-content' }}
+        style={{ flexDirection: beside, transform: offset, width: 'max-content', ...(planet.taken ? null : ({ '--solar-dim': NOT_ENROLLED_DIM } as CSSProperties)) }}
       >
         <Lit body={planet.body} size={placed.size} share={litShare(planet)} />
         {/* A --sky outline round the letters, so an orbit passing behind stops at the strokes. */}

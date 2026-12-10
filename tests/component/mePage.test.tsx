@@ -392,6 +392,17 @@ describe('changing the password on /me', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: enCommon.me.password.heading })).toHaveFocus())
     expect(pathname).toBe('/me')
   })
+
+  // The home's sun (card 136) lands on the student's collection of constellations.
+  it('opens at the collection of constellations from /me#sternbilder', async () => {
+    backend()
+    openAt('/me#sternbilder')
+
+    const heading = await screen.findByRole('heading', { name: enCommon.me136.heading })
+    await waitFor(() => expect(heading).toHaveFocus())
+    expect(heading.closest('section')?.id).toBe('sternbilder')
+    expect(pathname).toBe('/me')
+  })
 })
 
 describe('the forced change after an administrator reset', () => {

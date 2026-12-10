@@ -11,7 +11,7 @@ import { STUDENT } from './student'
 export async function guideAlreadySeen(page: Page) {
   await page.addInitScript((id) => {
     try {
-      localStorage.setItem(`stoa.starmap.clusterHint.${id}`, '1')
+      localStorage.setItem(`stoa.starmap.constellationHint.${id}`, '1')
       localStorage.setItem(`stoa.starmap.routeTour.${id}`, '1')
     } catch {
       // A page with no storage shows the guide; the spec then says so.

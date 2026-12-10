@@ -931,9 +931,12 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     'relative inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-[color:var(--on-sky-plain)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
   const statusStrip = (
     <div data-starmap-status className="starmap-flat flex max-w-full items-center gap-1 rounded-[var(--corner-pill)] p-0.5">
-      {wide && (
+      {/* 0 天不显示，与首页一致（卡 136 三轮）。 */}
+      {wide && (map.summary.streakDays > 0 || map.summary.score > 0) && (
         <div data-starmap-tally className="flex items-center gap-3 px-3 text-[13px] font-bold">
-          <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[color:var(--shell136-gold)]">{t('summary.streak', { count: map.summary.streakDays })}</span>
+          {map.summary.streakDays > 0 && (
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[color:var(--shell136-gold)]">{t('summary.streak', { count: map.summary.streakDays })}</span>
+          )}
           {/* A score only when there is one to show. The read model has no
             * source for it yet (stoa-backend#59), and "0 Punkte" reads as
             * a score the student earned rather than one nobody keeps. */}

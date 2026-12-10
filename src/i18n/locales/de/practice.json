@@ -238,6 +238,7 @@
     "teacherHelp": "Hilfe von Lehrpersonen"
   },
   "review136": {
+    "dueOfTotal": "Diese Runde: {{shown}} von {{total}} fälligen Fragen",
     "queueLabel": "Fällige Fragen",
     "position": "Frage {{number}}",
     "right": "richtig beantwortet",
