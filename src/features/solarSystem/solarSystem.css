@@ -266,6 +266,11 @@
   padding-block: 0;
 }
 
+/* 卡 139：手机一列时说明行可换行，行高按量到的名字块排 */
+[data-solar-home='phone'] [data-solar-dense] .solar-caption {
+  white-space: normal;
+}
+
 [data-solar-dense] .solar-name {
   font: var(--t-headline);
 }

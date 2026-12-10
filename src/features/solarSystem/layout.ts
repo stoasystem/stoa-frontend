@@ -55,6 +55,8 @@ export const PHONE = {
   dense: 64,
   /** A short screen with that many planets: a smaller sun, and the planets in one column at the left edge, their names the width of the screen beside them. */
   tight: { sun: 64, gap: 40, left: 16 },
+  /** 卡 139：一列放不下时，行星图形不小于这么大，各行按量到的名字块高度往下排，页面变长可滚动；行与行之间再留这么多。 */
+  overflow: { glyph: 40, gap: 4 },
 } as const
 
 /** 卡 139：装饰行星的轨道槽，水星与金星。 */
@@ -126,28 +128,40 @@ export function phoneDecor(sun: { x: number; y: number; size: number }): Placed[
   })
 }
 
-export function placePhone(orbits: readonly number[], width: number, height: number, lift = 0) {
-  const rows = (sunSize: number, gap: number) => {
+/**
+ * 卡 139：rows 是量到的每颗行星名字块的高度。等分的一格放不下某一行时，各行按实际高度往下排，
+ * height 随之变长，首页在手机上滚动，继续卡与收藏卡跟着下移。
+ */
+export function placePhone(orbits: readonly number[], width: number, height: number, lift = 0, rows: readonly number[] = []) {
+  const band = (sunSize: number, gap: number) => {
     const sun = { x: width / 2, y: PHONE.sunTop + sunSize / 2, size: sunSize }
     const top = sun.y + gap
     const bottom = Math.max(top, height - PHONE.reserve - lift)
     return { sun, top, step: orbits.length > 0 ? (bottom - top) / orbits.length : 0 }
   }
-  const roomy = rows(PHONE.sun, PHONE.gap)
+  const roomy = band(PHONE.sun, PHONE.gap)
   const column = roomy.step < PHONE.dense
-  const { sun, top, step } = column ? rows(PHONE.tight.sun, PHONE.tight.gap) : roomy
+  const { sun, top, step } = column ? band(PHONE.tight.sun, PHONE.tight.gap) : roomy
   // A short screen draws the planets smaller rather than on top of each other.
   const fit = Math.min(1, Math.max(PHONE.minFit, step / PHONE.roomy))
-  const planets: Placed[] = orbits.map((orbit, index) => {
-    const size = column ? Math.min(slot(orbit).phoneGlyph * fit, step) : slot(orbit).phoneGlyph * fit
-    return {
-      x: column ? PHONE.tight.left + size / 2 : width * PHONE.side[index % 2],
-      y: top + step * (index + 0.5),
-      size,
-      front: true,
-    }
-  })
-  return { sun, planets, decor: phoneDecor(sun), dense: column, column }
+  const sizes = orbits.map((orbit) => (column ? Math.min(slot(orbit).phoneGlyph * fit, Math.max(step, PHONE.overflow.glyph)) : slot(orbit).phoneGlyph * fit))
+  const need = sizes.map((size, index) => Math.max(size, rows[index] ?? 0))
+  const overflow = need.some((n) => n > step)
+  const centres: number[] = []
+  let y = top
+  for (const n of need) {
+    const room = overflow ? n + PHONE.overflow.gap : step
+    centres.push(y + room / 2)
+    y += room
+  }
+  const planets: Placed[] = sizes.map((size, index) => ({
+    x: column ? PHONE.tight.left + size / 2 : width * PHONE.side[index % 2],
+    y: centres[index],
+    size,
+    front: true,
+  }))
+  const tall = overflow ? Math.max(height, y + PHONE.reserve + lift) : height
+  return { sun, planets, decor: phoneDecor(sun), dense: column, column, height: tall }
 }
 
 /**

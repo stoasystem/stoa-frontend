@@ -168,66 +168,80 @@ export function SolarSystemHome() {
   const tallest = Math.max(card ? cardBox.height : 0, album && !phone && !stacked ? albumBox.height : 0)
   const grown = card || (album && !phone && !stacked) ? Math.min(SOLAR.card.growMax, Math.max(0, tallest - (beside ? SOLAR.card.beside : SOLAR.card.above))) : 0
   const reserve = ((card || album) && !beside ? SOLAR.reserve.above : SOLAR.reserve.beside) + lift + grown + (stacked && card ? albumRoom : 0)
-  const layout = phone ? placePhone(orbits, box.width, box.height, lift + grown + albumRoom) : placeWide(orbits, box.width, box.height, reserve)
+  // 卡 139：手机上量每颗行星名字块的高度，一列放不下就往下排、页面滚动。
+  const [rows, setRows] = useState<number[]>([])
+  const onRow = useCallback((index: number, height: number) => {
+    setRows((before) => {
+      if (before[index] === height) return before
+      const after = [...before]
+      after[index] = height
+      return after
+    })
+  }, [])
+  const sectionRef = useRef<HTMLElement>(null)
+  const layout = phone ? placePhone(orbits, box.width, box.height, lift + grown + albumRoom, rows) : placeWide(orbits, box.width, box.height, reserve)
   const scale = 'scale' in layout ? layout.scale : 1
   const dense = 'dense' in layout && layout.dense
   const column = 'column' in layout && layout.column
   const lastOrbit = planets.find((planet) => planet.subjectId === next?.subjectId)?.orbit ?? null
 
   return (
-    <section data-solar-home={phone ? 'phone' : 'wide'} data-attn-paused={paused || undefined} aria-labelledby="solar-title">
+    <section ref={sectionRef} data-solar-home={phone ? 'phone' : 'wide'} data-attn-paused={paused || undefined} aria-labelledby="solar-title">
       {/* Drawn unmeasured too: the heading must be there when focus arrives (#406). */}
-      <div ref={box.ref} className="absolute inset-0">
-        <Orbits phone={phone} sun={layout.sun} planets={[...layout.decor, ...layout.planets]} orbits={[...DECOR_ORBITS, ...orbits]} scale={scale} hot={hot} last={lastOrbit} />
-        {layout.decor.map((placed, index) => (
-          <DecorPlanet key={DECOR_PLANETS[index]} body={DECOR_PLANETS[index]} placed={placed} centreY={layout.sun.y} />
-        ))}
-        <SunTitle sun={layout.sun} lit={lit} total={total} streak={map.summary.streakDays} />
-        {planets.map((planet, index) => (
-          <PlanetLink
-            key={planet.subjectId}
-            planet={planet}
-            placed={layout.planets[index]}
-            phone={phone}
-            side={column || index % 2 === 0 ? 'left' : 'right'}
-            last={next?.subjectId === planet.subjectId}
-            due={due.get(planet.subjectId) ?? 0}
-            dense={dense}
-            centreY={layout.sun.y}
-            sway={phone || still ? null : swayEnds(planet.orbit, scale)}
-            still={still}
-            blink={blink}
-            start={starts.get(planet.subjectId) ?? null}
-            room={box.width}
-            onHot={setHot}
-          />
-        ))}
-        <div aria-hidden="true" className="solar-orbs" />
-        <HomeSearch map={map} subjectId={next?.subjectId ?? taken[0]?.subjectId ?? map.subject.subjectId} phone={phone} getContainer={() => box.ref.current} />
-        {card && (
-          <ContinueCard
-            next={next}
-            review={review}
-            planet={next ? planets.find((planet) => planet.subjectId === next.subjectId) : undefined}
-            sky={map}
-            boxRef={cardBox.ref}
-            blink={blink}
-            phone={phone}
-            beside={beside}
-            lift={lift + albumRoom}
-          />
-        )}
-        {album && (
-          <HomeCollectionCard
-            collection={collection}
-            sky={map}
-            fresh={fresh}
-            phone={phone}
-            compact={phone || albumWidth < ALBUM.named}
-            boxRef={albumBox.ref}
-            style={{ position: 'absolute', zIndex: 4, ...albumPlace(phone, beside, lift, albumWidth, stacked) }}
-          />
-        )}
+      <div ref={box.ref} className={phone ? 'absolute inset-0 overflow-y-auto overscroll-contain' : 'absolute inset-0'} data-solar-scroll={phone || undefined}>
+        <div className="relative w-full" style={{ height: 'height' in layout ? layout.height : '100%' }}>
+          <Orbits phone={phone} sun={layout.sun} planets={[...layout.decor, ...layout.planets]} orbits={[...DECOR_ORBITS, ...orbits]} scale={scale} hot={hot} last={lastOrbit} />
+          {layout.decor.map((placed, index) => (
+            <DecorPlanet key={DECOR_PLANETS[index]} body={DECOR_PLANETS[index]} placed={placed} centreY={layout.sun.y} />
+          ))}
+          <SunTitle sun={layout.sun} lit={lit} total={total} streak={map.summary.streakDays} />
+          {planets.map((planet, index) => (
+            <PlanetLink
+              key={planet.subjectId}
+              planet={planet}
+              placed={layout.planets[index]}
+              phone={phone}
+              side={column || index % 2 === 0 ? 'left' : 'right'}
+              last={next?.subjectId === planet.subjectId}
+              due={due.get(planet.subjectId) ?? 0}
+              dense={dense}
+              centreY={layout.sun.y}
+              sway={phone || still ? null : swayEnds(planet.orbit, scale)}
+              still={still}
+              blink={blink}
+              start={starts.get(planet.subjectId) ?? null}
+              room={box.width}
+              onHot={setHot}
+              onRow={(height) => onRow(index, height)}
+            />
+          ))}
+          <div aria-hidden="true" className="solar-orbs" />
+          <HomeSearch map={map} subjectId={next?.subjectId ?? taken[0]?.subjectId ?? map.subject.subjectId} phone={phone} getContainer={() => sectionRef.current} />
+          {card && (
+            <ContinueCard
+              next={next}
+              review={review}
+              planet={next ? planets.find((planet) => planet.subjectId === next.subjectId) : undefined}
+              sky={map}
+              boxRef={cardBox.ref}
+              blink={blink}
+              phone={phone}
+              beside={beside}
+              lift={lift + albumRoom}
+            />
+          )}
+          {album && (
+            <HomeCollectionCard
+              collection={collection}
+              sky={map}
+              fresh={fresh}
+              phone={phone}
+              compact={phone || albumWidth < ALBUM.named}
+              boxRef={albumBox.ref}
+              style={{ position: 'absolute', zIndex: 4, ...albumPlace(phone, beside, lift, albumWidth, stacked) }}
+            />
+          )}
+        </div>
       </div>
     </section>
   )
@@ -408,6 +422,7 @@ function PlanetLink({
   start,
   room,
   onHot,
+  onRow,
 }: {
   planet: Planet
   placed: Placed
@@ -424,6 +439,8 @@ function PlanetLink({
   /** 首页的宽度，px：宽屏时名字不伸出它。 */
   room: number
   onHot: (orbit: number | null) => void
+  /** 卡 139：名字块的高度，px。 */
+  onRow: (height: number) => void
 }) {
   const { t } = useTranslation('starmap')
   // 卡 137：宽屏的名字居中在行星下，伸出屏幕边时整块横移回来，行星不动。
@@ -433,6 +450,7 @@ function PlanetLink({
     const width = labelRef.current?.offsetWidth ?? 0
     const next = phone ? 0 : keepInside(placed.x, width, room, SOLAR_GUTTER / 2)
     if (Math.abs(next - shift) > 0.5) setShift(next)
+    if (phone) onRow(labelRef.current?.offsetHeight ?? 0)
   })
   const name = t(`solarSystem.planet.${planet.body}`)
   const lit = t('solarSystem.planetLink', { subject: planet.name, lit: planet.lit, total: planet.total })
@@ -486,7 +504,7 @@ function PlanetLink({
         data-planet-body={planet.body}
         data-solar-taken={planet.taken}
         className="solar-planet"
-        style={{ flexDirection: beside, transform: offset, width: 'max-content', ...swayStyle, ...(planet.taken ? null : ({ '--solar-dim': NOT_ENROLLED_DIM } as CSSProperties)) }}
+        style={{ flexDirection: beside, transform: offset, width: 'max-content', maxWidth: phone && dense ? room - 2 * PHONE.tight.left : undefined, ...swayStyle, ...(planet.taken ? null : ({ '--solar-dim': NOT_ENROLLED_DIM } as CSSProperties)) }}
       >
         {/* 卡 137：摆动的是链接里的图形与字，链接本身不动，点击目标保持稳定。 */}
         <span className={sway ? 'solar-planet-inner solar-sway' : 'solar-planet-inner'} data-solar-sway={sway ? true : undefined}>
