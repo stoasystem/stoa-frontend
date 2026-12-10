@@ -20,7 +20,7 @@ import { clusterPath, pathForTarget } from '@/features/starmap/view/layers'
 import { NOT_ENROLLED_DIM } from '@/features/starmap/view/sky'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import type { ReviewReturnState } from '@/features/starmap/view/reviewReturn'
-import { PHONE, SOLAR, placePhone, placeWide, slot, swayEnds, type Placed } from '@/features/solarSystem/layout'
+import { PHONE, SOLAR, keepInside, placePhone, placeWide, slot, swayEnds, type Placed } from '@/features/solarSystem/layout'
 import {
   CONSTELLATIONS_PATH,
   continueTarget,
@@ -156,13 +156,15 @@ export function SolarSystemHome() {
   const cardBox = useHeight()
   const albumBox = useHeight()
   const gutter = SOLAR_GUTTER
-  // 收藏卡：手机在继续卡下面；宽屏在右下，与继续卡对称。
-  const albumWidth = phone ? box.width : beside ? CARD_WIDTH : Math.min(ALBUM.wide, box.width - CARD_WIDE_ABOVE - 3 * gutter)
+  // 收藏卡：手机在继续卡下面；宽屏在右下，与继续卡对称；右边放不下时（平板竖屏一档）也叠在继续卡下面。
+  const sideRoom = box.width - CARD_WIDE_ABOVE - 3 * gutter
+  const stacked = !phone && !beside && sideRoom < ALBUM.min
+  const albumWidth = phone ? box.width : beside ? CARD_WIDTH : stacked ? Math.min(CARD_WIDE_ABOVE, box.width - 2 * gutter) : Math.min(ALBUM.wide, sideRoom)
   const album = collection.total > 0 && box.width > 0 && albumWidth >= ALBUM.min
-  const albumRoom = phone && album && albumBox.height > 0 ? albumBox.height + gutter / 2 : 0
-  const tallest = Math.max(card ? cardBox.height : 0, album && !phone ? albumBox.height : 0)
-  const grown = card || (album && !phone) ? Math.min(SOLAR.card.growMax, Math.max(0, tallest - (beside ? SOLAR.card.beside : SOLAR.card.above))) : 0
-  const reserve = ((card || album) && !beside ? SOLAR.reserve.above : SOLAR.reserve.beside) + lift + grown
+  const albumRoom = (phone || stacked) && album && albumBox.height > 0 ? albumBox.height + gutter / 2 : 0
+  const tallest = Math.max(card ? cardBox.height : 0, album && !phone && !stacked ? albumBox.height : 0)
+  const grown = card || (album && !phone && !stacked) ? Math.min(SOLAR.card.growMax, Math.max(0, tallest - (beside ? SOLAR.card.beside : SOLAR.card.above))) : 0
+  const reserve = ((card || album) && !beside ? SOLAR.reserve.above : SOLAR.reserve.beside) + lift + grown + (stacked && card ? albumRoom : 0)
   const layout = phone ? placePhone(orbits, box.width, box.height, lift + grown + albumRoom) : placeWide(orbits, box.width, box.height, reserve)
   const scale = 'scale' in layout ? layout.scale : 1
   const dense = 'dense' in layout && layout.dense
@@ -190,6 +192,7 @@ export function SolarSystemHome() {
             still={still}
             blink={blink}
             start={starts.get(planet.subjectId) ?? null}
+            room={box.width}
             onHot={setHot}
           />
         ))}
@@ -215,7 +218,7 @@ export function SolarSystemHome() {
             phone={phone}
             compact={phone || albumWidth < ALBUM.named}
             boxRef={albumBox.ref}
-            style={{ position: 'absolute', zIndex: 4, ...albumPlace(phone, beside, lift, albumWidth) }}
+            style={{ position: 'absolute', zIndex: 4, ...albumPlace(phone, beside, lift, albumWidth, stacked) }}
           />
         )}
       </div>
@@ -226,7 +229,8 @@ export function SolarSystemHome() {
 /** 卡 137：卡片离屏幕边的距离，即 --space-24。 */
 const SOLAR_GUTTER = 24
 
-function albumPlace(phone: boolean, beside: boolean, lift: number, width: number) {
+function albumPlace(phone: boolean, beside: boolean, lift: number, width: number, stacked: boolean) {
+  if (stacked) return { left: 'var(--space-24)', bottom: `calc(var(--page-bottom-inset, 0px) + var(--space-16) + ${lift}px)`, width }
   if (phone) return { left: 'var(--space-12)', right: 'var(--space-12)', bottom: `calc(var(--page-bottom-inset, 0px) + var(--space-12) + ${lift}px)` }
   if (beside) return { right: 'var(--space-24)', bottom: 'var(--space-20)', width }
   return { right: 'var(--space-24)', bottom: `calc(var(--page-bottom-inset, 0px) + var(--space-16) + ${lift}px)`, width }
@@ -368,6 +372,7 @@ function PlanetLink({
   still,
   blink,
   start,
+  room,
   onHot,
 }: {
   planet: Planet
@@ -382,9 +387,19 @@ function PlanetLink({
   still: boolean
   blink: boolean
   start: HomeStart | null
+  /** 首页的宽度，px：宽屏时名字不伸出它。 */
+  room: number
   onHot: (orbit: number | null) => void
 }) {
   const { t } = useTranslation('starmap')
+  // 卡 137：宽屏的名字居中在行星下，伸出屏幕边时整块横移回来，行星不动。
+  const labelRef = useRef<HTMLSpanElement>(null)
+  const [shift, setShift] = useState(0)
+  useLayoutEffect(() => {
+    const width = labelRef.current?.offsetWidth ?? 0
+    const next = phone ? 0 : keepInside(placed.x, width, room, SOLAR_GUTTER / 2)
+    if (Math.abs(next - shift) > 0.5) setShift(next)
+  })
   const name = t(`solarSystem.planet.${planet.body}`)
   const lit = t('solarSystem.planetLink', { subject: planet.name, lit: planet.lit, total: planet.total })
   const startWith = start ? t('solarSystem.startFrom', { region: t(start.regionNameKey) }) : null
@@ -443,7 +458,7 @@ function PlanetLink({
         <span className={sway ? 'solar-planet-inner solar-sway' : 'solar-planet-inner'} data-solar-sway={sway ? true : undefined}>
           <Lit body={planet.body} size={placed.size} share={litShare(planet)} last={last} still={still} />
           {/* A --sky outline round the letters, so an orbit passing behind stops at the strokes. */}
-          <span data-solar-dense={dense || undefined} className={`solar-label flex flex-col ${phone ? (side === 'left' ? 'items-start' : 'items-end text-right') : 'items-center text-center'}`}>
+          <span ref={labelRef} data-solar-shift={shift ? Math.round(shift) : undefined} style={shift ? { transform: `translateX(${shift}px)` } : undefined} data-solar-dense={dense || undefined} className={`solar-label flex flex-col ${phone ? (side === 'left' ? 'items-start' : 'items-end text-right') : 'items-center text-center'}`}>
             {dense ? (
               <span className="solar-name-row">
                 <h2 className="solar-name">{planet.name}</h2>

@@ -42,6 +42,7 @@ import { DEFAULT_SUBJECT_ID, DEMO_STAR_COUNT, fixtureSizeFrom, foveationFrom, us
 import { clusterPath, pathForTarget, resolveTarget, type LayerTarget } from '@/features/starmap/view/layers'
 import { clusterFocus } from '@/features/starmap/route/clusterFocus'
 import { StartHere, useStartHere } from '@/features/starmap/onboarding/StartHere'
+import { useSubjectStep } from '@/features/starmap/components/SubjectStep'
 import { useSceneLanding } from '@/features/starmap/onboarding/useSceneLanding'
 import { markLoginFirstScreenReady } from '@/lib/loginTiming'
 import { subjectOfNebula } from '@/features/starmap/model/starMap'
@@ -91,6 +92,10 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   /** 第 2/3 级对准的星座区，交给画布飞过去。 */
   const focusRegionId = focus137?.kind === 'focus' ? focus137.regionId : null
   const routeTarget = asked
+  // 画布只在对准星座区本身时飞到第 2 级；带 ?star= 时由选中的星带到第 3 级。
+  const viewRegionId = focusRegionId !== null && asked.layer === 'nebula' ? focusRegionId : null
+  // 全景横滑换学科，与两侧按钮、方向键同一个切法。
+  const subjectSwipe = useSubjectStep(map).go
   // The first landing is the whole view's: a region's address is past it.
   const sceneUp = clusterId !== undefined
   // A point waiting for its lighting moment is drawn in progress until it, and its star's route
@@ -235,6 +240,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
 
   const sky = (
     <StarMapView demo={demo} map={stage.map} target={firstReveal.target ?? findStar.target ?? (reminderBubble ? reminder.target : null) ?? first.target} path={findStar.path} marked={reminderBubble?.unitId ?? null} markCluster={first.cluster && !findStar.path ? first.cluster.clusterId : null} onNavigate={onNavigate} land={stage.land} onFirstFrame={onFirstFrame} onCentreGalaxy={onCentreGalaxy} onOpenCluster={onOpenCluster} guide={zoomGuide} onEnterNebula={zoomWentIn} foveate={search.has('foveation') ? foveationFrom(search) : false}
+      focusRegionId={viewRegionId} onSubjectSwipe={subjectSwipe} aimRegionId={startHere.pick?.region.regionId ?? null}
       // What is due sits in the map's status strip (card 136), not in a corner of its own.
       status={(wide) =>
         reminderCorner && reminder.summary ? (

@@ -130,3 +130,17 @@ export function placePhone(orbits: readonly number[], width: number, height: num
   })
   return { sun, planets, dense: column, column }
 }
+
+/**
+ * 卡 137：宽屏行星名居中写在行星下方，长的起点文字会伸出屏幕边。返回名字横向要挪多少 px，
+ * 让它留在 [edge, room - edge] 里；比这段还宽时居中。
+ */
+export function keepInside(centre: number, width: number, room: number, edge: number): number {
+  if (room <= 0 || width <= 0) return 0
+  if (width + 2 * edge >= room) return room / 2 - centre
+  const left = centre - width / 2
+  if (left < edge) return edge - left
+  const right = centre + width / 2
+  if (right > room - edge) return room - edge - right
+  return 0
+}

@@ -10,7 +10,7 @@
  */
 import { CHOSEN, DOT_CUT, dotBoxFor, FLAT_DOT, FLAT_GLYPH, GLYPH_LARGE, GLYPH_SMALL, HOVER, STAR_INK, WAITING_RING_ALPHA, PRESS, SMALL_CUT_BELOW, type DotCut, type GlyphCut } from '@/features/starmap/render/glyph'
 import { drawFigures, drawHorizon, figureBox, figureNameAlpha, FIGURE_LOOK } from '@/features/starmap/render/constellations'
-import { FLAT_INK, flatInkOf, fontsOf } from '@/features/starmap/render/flatInk'
+import { FLAT_INK, flatInkOf, fontsOf, metaTypeOf } from '@/features/starmap/render/flatInk'
 import { drawFlashes, drawLineDraws, drawLiveMarks, drawStar, starReach } from '@/features/starmap/render/constellation137'
 import { aroundDiscWide, wrapBreaking, backingBox, belongsTo, boxesOverlap, boxHitsCircle, boxHitsSegment, coversAny, keyStars, leaderLine, nearerStars, ownerUnclear, placeInsisting, placeLabel, wrapName, type Box, type Circle, type Segment } from '@/features/starmap/render/labels'
 import { DRAG, LANDING_MARK, panoramaDot, panoramaLook, ramp, reachFade, REVEAL, type Ramp } from '@/features/starmap/view/semanticZoom'
@@ -580,7 +580,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
 
     setTheme(next) {
       // 卡 136：扁平星座的墨色，主题没带时从画布所在的 sky 面读 token。
-      theme = { ...next, flat: next.flat ?? flatInkOf(canvas), fonts: next.fonts ?? fontsOf(canvas, next.fontFamily) }
+      theme = { ...next, flat: next.flat ?? flatInkOf(canvas), fonts: next.fonts ?? fontsOf(canvas, next.fontFamily), meta: next.meta ?? metaTypeOf(canvas) }
       galaxyNames.clear()
       galaxyNamesLeftOut = new Set()
       starNameWidths = []
@@ -1248,6 +1248,17 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         nameFont()
         const numberOf = (i: number) => (figured && scene.starNumber && scene.starNumber[i] > 0 ? String(scene.starNumber[i]).padStart(2, '0') : '')
         const numbersOnly = figured && viewport.sheet !== undefined && (frame.level ?? 3) < 3
+        // 卡 137：第 3 级星名下一行状态（t-meta），随级别淡入。
+        const detail = figured && frame.text ? (frame.detailAmount ?? 0) : 0
+        const meta = colours.meta ?? metaTypeOf(null)
+        const recommendedStars = new Set(scene.recommendations ?? [])
+        const statusOf = (i: number) => {
+          const text = frame.text
+          if (!text || detail < 0.01) return ''
+          if (recommendedStars.has(i) && state[i] !== STATE_LIT) return text.recommended
+          return state[i] === STATE_LIT ? text.lit : state[i] === STATE_IN_PROGRESS ? text.inProgress : state[i] === STATE_READY ? text.ready : text.waiting
+        }
+        const metaFont = () => setFontFamily(meta.px, meta.weight, fonts137.body)
         const numberWidth = (text: string) => {
           if (!text) return 0
           setFontFamily(STAR_NUMBER.px, 500, fonts137.number)
@@ -1328,9 +1339,16 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           const numberW = numberWidth(number)
           const textLines = numbersOnly && number ? [] : (starNameLines[i] ??= linesOf(scene.names[i]))
           const numberRoom = number ? numberW + (textLines.length ? STAR_NUMBER.gapPx : 0) : 0
-          const nameWidth = textLines.length === 0 ? numberW + 6 : (starNameWidths[i] ??= Math.max(...textLines.map((l) => ctx.measureText(l).width)) + 6 + numberRoom)
+          const status = textLines.length > 0 ? statusOf(i) : ''
+          let statusW = 0
+          if (status) {
+            metaFont()
+            statusW = ctx.measureText(status).width + 6 + numberRoom
+            nameFont()
+          }
+          const nameWidth = Math.max(statusW, textLines.length === 0 ? numberW + 6 : (starNameWidths[i] ??= Math.max(...textLines.map((l) => ctx.measureText(l).width)) + 6 + numberRoom))
           // A name in two lines is placed as the box of both (#755).
-          const nameH = nameHeight(Math.max(1, textLines.length))
+          const nameH = nameHeight(Math.max(1, textLines.length)) + (status ? meta.line : 0)
           // Every star tries the four sides, then the corners (#755: so a nebula's ordinary stars find room as it opens;
           // a key star's lines often leave it on all four sides), then the same eight further out (#144 B5, #755).
           // 卡 136：选中星的名字放在它的锁定环外，不被环的虚弧穿过。
@@ -1433,8 +1451,18 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             ctx.globalAlpha = alpha
             textLines.forEach((line, k) => outlinedText(line, textX, at.y0 + 1 + k * nameKeep.lineHeightPx, color, colours.sky, 3))
           }
+          if (status) {
+            const statusY = at.y0 + 1 + (textLines.length - 1) * nameKeep.lineHeightPx + 17
+            metaFont()
+            ctx.globalAlpha = alpha * detail
+            if (entry.backed) {
+              ctx.fillStyle = colours.textBody
+              ctx.fillText(status, textX, statusY)
+            } else outlinedText(status, textX, statusY, colours.textBody, colours.sky, 3)
+            nameFont()
+          }
           ctx.textAlign = 'center'
-          starNameBoxes.push({ star: i, x0: at.x0, y0: at.y0, x1: at.x1, y1: at.y1, alpha, leader: leader !== null, backed: entry.backed })
+          starNameBoxes.push({ star: i, x0: at.x0, y0: at.y0, x1: at.x1, y1: at.y1, alpha, leader: leader !== null, backed: entry.backed, ...(status ? { status } : {}) })
           names.stars += 1
         }
       }

@@ -63,7 +63,7 @@ function context(arcs: Arc[]) {
 const MAP = () => projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
 
 /** The whole view of mathematics at `width` x `height`, as the page sets its bands, settled, by the real renderer. */
-function wholeView(width: number, height: number, { reducedMotion = true } = {}) {
+function wholeView(width: number, height: number, { reducedMotion = true, newcomer = false } = {}) {
   const arcs: Arc[] = []
   const main = { width: 1, height: 1, getContext: () => context(arcs) } as unknown as HTMLCanvasElement
   const offscreen = (w: number, h: number) => ({ width: w, height: h, getContext: () => context([]) }) as unknown as HTMLCanvasElement
@@ -84,10 +84,16 @@ function wholeView(width: number, height: number, { reducedMotion = true } = {})
   const clock = fakeClock()
   const engine = new StarMapEngine({ renderer, theme: THEME, reducedMotion, scheduler: clock, now: clock.now, foveate: false, galaxy: true })
   engine.setViewport(width, height, 1, width < 768 ? { top: 112, bottom: 68, sheet: sheetBand(0) } : { top: 76, bottom: 164 })
-  const map = MAP()
+  // 卡 137：一屏常驻动效最多两类，学习中的呼吸在先；新同学的天空没有学习中的星，圈住的星座才轮得到动。
+  const map = newcomer ? newcomerSky(MAP()) : MAP()
   engine.setData(map, { layer: 'map' })
   for (let i = 0; i < 20; i += 1) clock.advance(100)
   return { engine, clock, real, arcs, frames, map, scene: () => scene! }
+}
+
+/** 一颗都没开始的天空：学习中的星改成可以学。 */
+function newcomerSky(map: ReturnType<typeof MAP>): ReturnType<typeof MAP> {
+  return { ...map, stars: map.stars.map((star) => (star.state === 'in_progress' ? { ...star, state: 'ready' as const, progress: 0 } : star)) }
 }
 
 /** Where the marked cluster's stars are drawn now: the box round them, as the ring goes round them. */
@@ -136,7 +142,7 @@ describe('A. the ring round the cluster to start in', () => {
     expect(new Set(still.frames.slice(-8).map((frame) => frame.markAlpha))).toEqual(new Set([1]))
     still.engine.destroy()
 
-    const moving = wholeView(1280, 800, { reducedMotion: false })
+    const moving = wholeView(1280, 800, { reducedMotion: false, newcomer: true })
     moving.engine.setMarkedCluster(hintCluster(moving.map))
     // One look a step, over one breath and more.
     const alphas: number[] = []
@@ -207,9 +213,8 @@ describe("B. the bubble keeps clear of the cluster's name and stars", () => {
     ]
     const named = placeFor(view, { width: 375, height: 812 }, controls, true).filter((each) => each.name)
     expect(named.length, 'clusters named on the whole view').toBeGreaterThan(2)
-    // 卡 137：手机全景改为两列竖排，区名更高；停靠位置按星团圆盘判断（MurmiBubble，S 包），
-    // 个别区会停到自己的名字上。这里只守星，名字待 S 包改停靠依据后恢复（已报主会话）。
     for (const each of named) {
+      expect(meets(each.bubble, each.name!), `${each.clusterId}: its name`).toBe(false)
       expect(meets(each.bubble, each.stars), `${each.clusterId}: its stars`).toBe(false)
     }
     view.engine.destroy()
