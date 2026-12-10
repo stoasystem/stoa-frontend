@@ -19,6 +19,8 @@ export const FLAT_INK: FlatInk = {
   constellationName: 'rgb(174, 179, 196)',
   progressTrack: 'rgba(255, 255, 255, 0.18)',
   progressFill: 'rgb(212, 176, 106)',
+  starLocked: 'rgb(95, 101, 120)',
+  labelDim: 'rgb(138, 144, 166)',
   planets: {
     saturn: { base: 'rgb(214, 190, 142)', light: 'rgb(234, 219, 182)', dark: 'rgb(172, 146, 100)', band: 'rgb(196, 169, 122)' },
     jupiter: { base: 'rgb(207, 160, 119)', light: 'rgb(230, 205, 175)', dark: 'rgb(156, 110, 74)', band: 'rgb(184, 132, 88)' },
@@ -43,6 +45,8 @@ export const FLAT_TOKENS: Record<Exclude<keyof FlatInk, 'planets'>, string> = {
   constellationName: '--starmap-constellation-name',
   progressTrack: '--starmap-progress-track',
   progressFill: '--starmap-progress-fill',
+  starLocked: '--starmap-star-locked',
+  labelDim: '--starmap-label-dim',
 }
 
 /** 从 sky 面上的元素读墨色，读不到的用 FLAT_INK。 */
@@ -62,4 +66,13 @@ export function flatInkOf(element: unknown): FlatInk {
   if (typeof Element === 'undefined' || !(element instanceof Element) || typeof getComputedStyle !== 'function') return FLAT_INK
   const style = getComputedStyle(element)
   return readFlatInk((name) => style.getPropertyValue(name))
+}
+
+/** 卡 137：画布所在 sky 面的三种字族；读不到时都用 fallback。 */
+export function fontsOf(element: unknown, fallback: string): { heading: string; body: string; number: string } {
+  const read = (name: string) => {
+    if (typeof Element === 'undefined' || !(element instanceof Element) || typeof getComputedStyle !== 'function') return ''
+    return getComputedStyle(element).getPropertyValue(name).trim()
+  }
+  return { heading: read('--font-heading') || fallback, body: read('--font-body') || fallback, number: read('--font-number') || fallback }
 }

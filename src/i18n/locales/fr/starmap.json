@@ -413,5 +413,17 @@
     "badgeDone": "{{name}}, collectée",
     "subject": "{{subject}} : {{done}} constellations collectées sur {{total}}",
     "none": "Tes matières n’ont pas encore de constellations."
+  },
+  "canvas137": {
+    "startHere": "Commencer ici",
+    "collected": "Collectée",
+    "locked": "Verrouillée",
+    "state": {
+      "lit": "Allumée",
+      "inProgress": "En cours",
+      "ready": "Prête",
+      "recommended": "Conseillée ensuite",
+      "waiting": "Pas encore ouverte"
+    }
   }
 }

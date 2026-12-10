@@ -397,5 +397,17 @@
     "badgeDone": "{{name}}, collected",
     "subject": "{{subject}}: {{done}} of {{total}} constellations collected",
     "none": "Your subjects have no constellations yet."
+  },
+  "canvas137": {
+    "startHere": "Start here",
+    "collected": "Collected",
+    "locked": "Locked",
+    "state": {
+      "lit": "Lit",
+      "inProgress": "In progress",
+      "ready": "Ready to learn",
+      "recommended": "Recommended next",
+      "waiting": "Not unlocked yet"
+    }
   }
 }

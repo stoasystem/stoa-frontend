@@ -154,8 +154,8 @@ describe.each([
   })
 
   // 卡 137：数学 16 个星座区，一行 7 格，桌面每格约 190 px，德语区名一行到 280 px，现行区名不按格宽折行，
-  // 必然互相压或压到邻区。区名排版归渲染层（卡 137 Z 包）；它按格宽折行后这条会转绿，届时把 it.fails 改回 it。
-  it.fails('名字块不压在任何天区的图形上，也不互相压（待 Z 包）', () => {
+  // 必然互相压或压到邻区。区名排版归渲染层（卡 137 Z 包）；现按格宽折行，已转为常规 it。
+  it('名字块不压在任何天区的图形上，也不互相压', () => {
     const { stats, scene, frame } = view(width, height, demoKnowledgeMap(1000))
     const names = (stats.nebulaNames ?? []).filter((box) => MATH.includes(scene.nebulae[box.nebula].topicId))
     for (const box of names) {

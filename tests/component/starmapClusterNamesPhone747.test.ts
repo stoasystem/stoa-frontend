@@ -102,7 +102,7 @@ const MATH = regionsOf('math')
 
 /*
  * 卡 137：手机全景上 16 个星座区的名字放不下，渲染层目前只标出其中几个；
- * 名字怎么折行、怎么取舍归 Z 包（render/*），这里先把手机的断言记成 it.fails，Z 包落地后翻回 it。
+ * 名字怎么折行、怎么取舍归 Z 包（render/*），卡 137 Z 包落地后手机断言已转为常规 it。
  */
 describe('the clusters named on the whole view', () => {
   function namesAll(width: number, height: number, apart = false) {
@@ -113,7 +113,7 @@ describe('the clusters named on the whole view', () => {
     for (let i = 0; i < own.length; i += 1) {
       if (apart) for (let j = i + 1; j < own.length; j += 1) expect(boxesOverlap(own[i], own[j])).toBe(false)
       // 卡 137：天区圆盘按格子对角线取半径，邻区圆盘本就相交，“名字避开别区圆盘”不再成立；
-      // 名字避开别区图形由 starmapRegionNames136 的 it.fails 守着，待 Z 包。
+      // 名字避开别区图形由 starmapRegionNames136 守着。
       // Inside the screen.
       expect(own[i].x0).toBeGreaterThanOrEqual(0)
       expect(own[i].x1).toBeLessThanOrEqual(width)
@@ -124,8 +124,8 @@ describe('the clusters named on the whole view', () => {
   }
 
   it('names all sixteen mathematics regions, inside the screen and readable: wide', () => namesAll(1440, 900))
-  it.fails('names them clear of each other: wide（待 Z 包）', () => namesAll(1440, 900, true))
-  it.fails('names all sixteen mathematics regions, inside the screen and readable: phone（待 Z 包）', () => namesAll(375, 812))
+  it('names them clear of each other: wide', () => namesAll(1440, 900, true))
+  it('names all sixteen mathematics regions, inside the screen and readable: phone', () => namesAll(375, 812))
 })
 
 /*
@@ -154,7 +154,7 @@ describe('every cluster named on the whole view, in the sky of four subjects', (
       }))
     for (const a of own) for (const b of own) if (a < b) expect(boxesOverlap(regionBox(a), regionBox(b))).toBe(false)
   })
-  it.fails.each(cases('phone', 375, 812))('names every region of %s in %s: %s（待 Z 包）', (subject, language, _size, width, height) => {
+  it.each(cases('phone', 375, 812))('names every region of %s in %s: %s', (subject, language, _size, width, height) => {
     const { boxes, scene } = wholeView(width, height, demoKnowledgeMap(1000), subject, BROWSER_CHAR, language)
     const named = boxes.map((box) => scene.nebulae[box.nebula].topicId).filter((id) => clusters[subject].includes(id))
     expect(named.sort()).toEqual([...clusters[subject]].sort())

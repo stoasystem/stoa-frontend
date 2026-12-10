@@ -413,5 +413,17 @@
     "badgeDone": "{{name}}, raccolta",
     "subject": "{{subject}}: {{done}} costellazioni raccolte su {{total}}",
     "none": "Le tue materie non hanno ancora costellazioni."
+  },
+  "canvas137": {
+    "startHere": "Inizia da qui",
+    "collected": "Raccolta",
+    "locked": "Bloccata",
+    "state": {
+      "lit": "Accesa",
+      "inProgress": "In corso",
+      "ready": "Pronta",
+      "recommended": "Consigliata dopo",
+      "waiting": "Non ancora aperta"
+    }
   }
 }

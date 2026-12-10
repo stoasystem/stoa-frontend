@@ -397,5 +397,17 @@
     "badgeDone": "{{name}}, gesammelt",
     "subject": "{{subject}}: {{done}} von {{total}} Sternbildern gesammelt",
     "none": "Für deine Fächer gibt es noch keine Sternbilder."
+  },
+  "canvas137": {
+    "startHere": "Hier beginnen",
+    "collected": "Gesammelt",
+    "locked": "Noch gesperrt",
+    "state": {
+      "lit": "Leuchtet",
+      "inProgress": "In Arbeit",
+      "ready": "Bereit",
+      "recommended": "Als Nächstes empfohlen",
+      "waiting": "Noch nicht frei"
+    }
   }
 }

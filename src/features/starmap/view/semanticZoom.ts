@@ -22,15 +22,15 @@ export type Ramp = readonly [from: number, to: number]
 
 /** How the camera moves. */
 export const ZOOM = {
-  /** Wheel and trackpad: log2 of zoom per px of `deltaY` (a 100 px mouse notch is about ×1.23). */
-  wheelPerPx: 0.003,
+  /** Wheel and trackpad: log2 of zoom per px of `deltaY`; 卡 137：一格（100 px）×1.15。 */
+  wheelPerPx: Math.log2(1.15) / 100,
   /** A wheel line (Firefox's `deltaMode` 1), and a page, in px. */
   wheelLinePx: 33,
   wheelPagePx: 800,
   /** A trackpad pinch arrives as ctrl+wheel with small deltas: this many times the wheel's rate. */
   pinchWheelBoost: 10,
-  /** The wheel, the buttons and a double tap glide to their zoom with this time constant, ms. */
-  glideMs: 90,
+  /** The wheel, the buttons and a double tap glide to their zoom with this time constant, ms（卡 137：120 毫秒缓出）. */
+  glideMs: 120,
   /**
    * The wheel's and buttons' glide never zooms faster than this, log2 per
    * second (×64 a second: the panorama to the closest zoom in about half a
@@ -83,6 +83,38 @@ export const ZOOM = {
   /** The star is kept within this share of the nebula's room around its middle, so its flare has space on every side. */
   wholeNebulaKeep: 0.55,
 } as const
+
+/**
+ * 卡 137：星座天空的三级缩放。倍率以「当前对准的星座整幅贴合画面」为 100%：
+ * 第 1 级全景（整个学科），第 2 级一个星座占屏，第 3 级细看到 400%。
+ * 进入某级的门槛见 enter，退回时按 hysteresis 打折，文字不在临界处闪。
+ */
+export const LEVELS = {
+  /** 进入第 2、3 级的倍率。 */
+  enter: { 2: 0.75, 3: 1.5 },
+  /** 回差：倍率低于门槛的 (1 - hysteresis) 才退回上一级。 */
+  hysteresis: 0.1,
+  /** 最近能放到贴合的几倍。 */
+  max: 4,
+  /** 双击一颗星飞到的倍率与时长。 */
+  doubleTap: 2,
+  flyMs: 420,
+  /** 星名、序号随级别淡入淡出的时间常数，ms。 */
+  labelMs: 120,
+  /** 第 1 级横向拖动超过画面宽度的这个份额（且不少于 minPx）就换学科。 */
+  swipe: { share: 0.18, minPx: 64, rubber: 0.35 },
+  /** 触控板横滑：累计 deltaX 超过这么多 px 换学科，安静这么久算一次手势结束。 */
+  wheelSwipe: { px: 120, quietMs: 260 },
+} as const
+
+export type ZoomLevel = 1 | 2 | 3
+
+/** 倍率 pct（1 = 贴合）在上一级 previous 下属于第几级，带回差。 */
+export function zoomLevelFor(pct: number, previous: ZoomLevel): ZoomLevel {
+  const keep = 1 - LEVELS.hysteresis
+  const at = (level: 2 | 3) => pct >= LEVELS.enter[level] * (previous >= level ? keep : 1)
+  return at(3) ? 3 : at(2) ? 2 : 1
+}
 
 /** What appears when, by zoom. Each `Ramp` is a fade from 0 to 1 between its two values. */
 export const REVEAL = {

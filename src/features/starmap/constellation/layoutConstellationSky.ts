@@ -28,18 +28,18 @@ export const CONSTELLATION_SKY = {
   minGap: 0.62,
   maxGrow: 1.3,
   /** 一个星座下方留给星座区名、星座名与进度条的高度。 */
-  labelRoom: 3,
+  labelRoom: 4.5,
   /** 左右相邻两格之间，容得下比星座宽的区名。 */
   gapX: 2.4,
   /** 上下相邻两格之间。 */
-  gapY: 0.9,
+  gapY: 1.4,
   /** 分区开头的行上方留给分区标题的高度。 */
   sectorRoom: 1.6,
   /** 图形放不下的知识点排成的行：间距与每行最多几颗。 */
   looseStep: 1,
   looseRow: 6,
-  /** 网格的宽高倾向：列数 = ceil(sqrt(天区数 * aspect))。竖屏取 1。 */
-  aspect: 1,
+  /** 卡 137：竖屏固定两列（设计稿手机全景），竖向滚动。 */
+  columns: 2,
 } as const
 
 const byConstellation = new Map(CONSTELLATIONS.map((c) => [c.id, c]))
@@ -228,7 +228,7 @@ export function layoutConstellationSky(
   const subjects = [...map.subjects.map((s) => s.subjectId).filter((id) => figuresOf.has(id)), ...[...figuresOf.keys()].filter((id) => !map.subjects.some((s) => s.subjectId === id))]
   const galaxies = subjects.map((subjectId) => {
     const own = figuresOf.get(subjectId)!
-    return { own, ...gridOfFigures(own, columnsFor(own.length, CONSTELLATION_SKY.aspect)) }
+    return { own, ...gridOfFigures(own, Math.min(own.length, CONSTELLATION_SKY.columns)) }
   })
   const tallest = Math.max(1e-9, ...galaxies.map((g) => g.h))
   const gap = GALAXY_GAP * tallest
@@ -275,7 +275,7 @@ export function layoutConstellationSky(
 }
 
 /** 横屏时的重排：宽高倾向、格与格之间的留白（占格子宽高的比例，下方含标签）、分区标题的高度（占格高的比例）。 */
-export const LANDSCAPE_SKY = { aspect: 2.4, gapX: 0.55, gapY: 0.75, sectorRoom: 0.3, galaxyGap: 0.35 } as const
+export const LANDSCAPE_SKY = { aspect: 2.4, gapX: 0.7, gapY: 1.3, sectorRoom: 0.45, galaxyGap: 0.6 } as const
 
 type Arrangeable = Pick<StarMap, 'nebulae' | 'stars' | 'figures'>
 const arranged = new WeakMap<object, { figures: Arrangeable['figures']; stars: StarMap['stars']; moved: ConstellationFigure[] }>()
