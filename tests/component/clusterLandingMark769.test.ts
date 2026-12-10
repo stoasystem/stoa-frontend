@@ -189,7 +189,15 @@ describe("B. the bubble keeps clear of the cluster's name and stars", () => {
         const place = placeAvoiding(at, { width: 320, height }, layer, controls, strict, [...rest, ...names])
         return { x0: place.x, y0: place.y, x1: place.x + 320, y1: place.y + height }
       }
-      return { clusterId, name: spot.name, stars: starsOf(view, clusterId), bubble: rect(spot) }
+      if (!docked) return { clusterId, name: spot.name, stars: starsOf(view, clusterId), bubble: rect(spot) }
+      // 卡 139 L：页面把贴边气泡的框交给画布（setCarouselBubble），正中星座框让出它，气泡再按新位置落一次。
+      view.engine.setCarouselBubble(rect(spot))
+      view.clock.advance(100)
+      const settled = spotOf(view, clusterId)
+      const bubble = rect(settled)
+      view.engine.setCarouselBubble(bubble)
+      view.clock.advance(100)
+      return { clusterId, name: settled.name, stars: starsOf(view, clusterId), bubble }
     })
   }
 
@@ -221,10 +229,9 @@ describe("B. the bubble keeps clear of the cluster's name and stars", () => {
     ]
     const placed = placeFor(view, { width: 375, height: 812 }, controls, true)
     expect(placed.length).toBe(16)
-    // 卡 138 A：手机转盘上正中星座几乎占满上下两排控件之间，贴边的气泡上下都会碰到它的星，
-    // 原先「不压星」改为只验贴在顶部控件下、不出屏；与转盘的取舍待主会话定（见回报）。
     for (const each of placed) {
       expect(each.name, `${each.clusterId}: no name on the carousel`).toBeUndefined()
+      expect(meets(each.bubble, each.stars), `${each.clusterId}: its stars`).toBe(false)
       expect(each.bubble.y0, `${each.clusterId}: under the top controls`).toBeGreaterThanOrEqual(180)
       expect(each.bubble.y1).toBeLessThanOrEqual(812)
     }
