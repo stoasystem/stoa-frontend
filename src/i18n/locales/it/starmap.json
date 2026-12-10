@@ -386,5 +386,31 @@
       "Cyg": "Cigno",
       "Del": "Delfino"
     }
+  },
+  "collection137": {
+    "title": "Collezione di costellazioni",
+    "lead": "Accendi ogni stella di una costellazione ed entrerà nella tua collezione.",
+    "collectedUnit": "raccolte",
+    "count": "{{done}} costellazioni raccolte su {{total}}",
+    "summaryLit_one": "{{count}} stella accesa in tutto",
+    "summaryLit_other": "{{count}} stelle accese in tutto",
+    "summaryLit_many": "{{count}} stelle accese in tutto",
+    "next_one": "Prossima: {{name}} · ancora {{count}} stella",
+    "next_other": "Prossima: {{name}} · ancora {{count}} stelle",
+    "next_many": "Prossima: {{name}} · ancora {{count}} stelle",
+    "open": "Apri la collezione",
+    "nearly": "Quasi complete",
+    "startHere": "Da dove iniziare",
+    "left_one": "Ancora {{count}} stella",
+    "left_other": "Ancora {{count}} stelle",
+    "left_many": "Ancora {{count}} stelle",
+    "light": "Accendi",
+    "startAt": "Inizia da {{star}}",
+    "firstLearn": "Prima {{name}}",
+    "all": "Tutte le {{count}} costellazioni",
+    "badge": "{{name}}, {{lit}} stelle accese su {{total}}",
+    "badgeDone": "{{name}}, raccolta",
+    "subject": "{{subject}}: {{done}} costellazioni raccolte su {{total}}",
+    "none": "Le tue materie non hanno ancora costellazioni."
   }
 }

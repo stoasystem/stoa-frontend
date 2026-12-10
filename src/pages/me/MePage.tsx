@@ -8,7 +8,7 @@
  * /parent/account-operations).
  */
 import { Check } from 'lucide-react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router-dom'
 import { PASSWORD_SECTION_ID } from '@/app/router/routeManifest'
@@ -23,11 +23,8 @@ import { NotificationPreferencesGroup } from '@/features/account/NotificationPre
 import { VoiceQuestionsGroup } from '@/features/account/VoiceQuestionsGroup'
 import { PasswordChangeFields, passwordChangeStatusKey } from '@/features/account/PasswordChangeFields'
 import { usePasswordChange } from '@/features/account/usePasswordChange'
-import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
-import { planetOrMoon } from '@/features/solarSystem/subjectPlanet'
-import { CONSTELLATIONS_SECTION_ID } from '@/features/solarSystem/solarHome'
+import { CollectionAlbum } from '@/features/collection/CollectionAlbum'
 import { languageNameKeys, useChangeLanguage } from '@/hooks/i18n/useChangeLanguage'
-import { useKnowledgeMapQuery } from '@/hooks/practice/useKnowledgeMapQuery'
 import { supportedLanguages } from '@/i18n/languages'
 import { SkyBackLink } from '@/components/shell/TopBar'
 import { AppLayout } from '@/layouts/AppLayout'
@@ -117,108 +114,6 @@ function PasswordGroup() {
   )
 }
 
-
-type Sky = NonNullable<ReturnType<typeof useKnowledgeMapQuery>['data']>
-
-/** The topics of a subject whose every star is lit, in their order. */
-function collectedTopics(sky: Sky, subjectId: string) {
-  return (sky.nebulae ?? [])
-    .filter((nebula) => nebula.subjectId === subjectId)
-    .sort((a, b) => a.order - b.order)
-    .filter((nebula) => {
-      const stars = (sky.stars ?? []).filter((star) => star.nebulaId === nebula.topicId)
-      return stars.length > 0 && stars.every((star) => star.state === 'lit')
-    })
-}
-
-/**
- * A student's collection (card 136): each subject a planet with its stars
- * lit, and under it the topics lit through. Read from the sky the map reads.
- */
-function ConstellationCollection() {
-  const { t } = useTranslation('common')
-  const location = useLocation()
-  const heading = useRef<HTMLHeadingElement>(null)
-  const query = useKnowledgeMapQuery()
-
-  // The home's sun lands here.
-  useEffect(() => {
-    if (location.hash !== `#${CONSTELLATIONS_SECTION_ID}`) return
-    heading.current?.scrollIntoView?.({ block: 'start' })
-    heading.current?.focus({ preventScroll: true })
-  }, [location.hash])
-  const sky = query.data
-  const caption = 'm-0 text-[15px] leading-[1.45] text-caption'
-
-  let body: ReactNode
-  if (query.isLoading) body = <p className={caption}>{t('me136.loading')}</p>
-  else if (!sky) body = query.isError ? <p className={caption}>{t('me136.failed')}</p> : null
-  else {
-    const all = sky.galaxies ?? []
-    const enrolled = all.filter((galaxy) => galaxy.enrolled)
-    const galaxies = enrolled.length > 0 ? enrolled : all
-    body = (
-      <ul className="m-0 flex list-none flex-col gap-3 p-0">
-        {galaxies.map((galaxy) => {
-          const topics = collectedTopics(sky, galaxy.subjectId)
-          const share = galaxy.total > 0 ? Math.round((galaxy.lit / galaxy.total) * 100) : 0
-          return (
-            <li
-              key={galaxy.subjectId}
-              data-me-subject={galaxy.subjectId}
-              className="flex flex-col gap-3 rounded-[var(--corner-card)] border border-[color:var(--card-border)] bg-surface p-4 shadow-[var(--shadow-hard)]"
-            >
-              <div className="flex items-center gap-3">
-                <PlanetGlyph body={planetOrMoon(galaxy.subjectId)} size="var(--control-h)" />
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <h3 className="m-0 truncate text-[17px] font-bold text-ink">{galaxy.name}</h3>
-                    <span className="shrink-0 text-[13px] text-caption">
-                      {t('me136.summary', { lit: galaxy.lit, total: galaxy.total })}
-                    </span>
-                  </div>
-                  <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-fill">
-                    <span className="block h-full rounded-full bg-lit" style={{ width: `${share}%` }} />
-                  </span>
-                </div>
-              </div>
-              {topics.length > 0 ? (
-                <div className="flex flex-col gap-2">
-                  <p className="m-0 text-[13px] font-semibold text-caption">{t('me136.collected')}</p>
-                  <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-                    {topics.map((topic) => (
-                      <li
-                        key={topic.topicId}
-                        data-me-collected={topic.topicId}
-                        className="rounded-full border border-[color:var(--lit)] px-3 py-1 text-[14px] font-semibold text-ink"
-                      >
-                        {topic.name}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : (
-                <p data-me-collected-empty className={caption}>
-                  {t('me136.empty')}
-                </p>
-              )}
-            </li>
-          )
-        })}
-      </ul>
-    )
-  }
-
-  return (
-    <section id={CONSTELLATIONS_SECTION_ID} aria-labelledby="me-collection-heading" data-me-collection className="flex scroll-mt-20 flex-col gap-3">
-      <h2 id="me-collection-heading" ref={heading} tabIndex={-1} className="m-0 scroll-mt-20 text-[22px] font-bold leading-[1.25] text-ink">
-        {t('me136.heading')}
-      </h2>
-      {body}
-    </section>
-  )
-}
-
 /** `/me`. */
 export function MePage({ titleKey = 'studentRoutes.me.title' }: { titleKey?: string }) {
   const { t } = useTranslation(['common', 'starmap'])
@@ -257,7 +152,7 @@ export function MePage({ titleKey = 'studentRoutes.me.title' }: { titleKey?: str
           </div>
         </div>
 
-        {student && <ConstellationCollection />}
+        {student && <CollectionAlbum />}
 
         {/* Read-only: no endpoint edits a name or an address; an administrator issues the account. */}
         <div className="flex flex-col gap-2">

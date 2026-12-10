@@ -813,6 +813,26 @@
 }
 
 /*
+ * ---- 星座收藏册（卡 137）-------------------------------------------------
+ * 徽章尺寸、星座小图与新收集徽章的翻入。类在 src/features/collection/collection.css。
+ */
+:root {
+  --collection-badge-home: 62px;
+  --collection-badge-phone: 50px;
+  --collection-badge-wall: 64px;
+  --collection-badge-cell: 78px;
+  --collection-mini-near: 88px;
+  --collection-mini-share: 0.66;
+  --collection-ring-width: 2.5px;
+  --collection-untouched-opacity: 0.75;
+  --collection-flip-duration: 600ms;
+  --collection-flip-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --collection-bar-h: 4px;
+  --collection-bar-gap: 3px;
+  --collection-album-max: 1120px;
+}
+
+/*
  * sonner 提示（卡 137，登录后的「Signed in」等）：它挂在页面根上，不在任何天空面里，
  * 原是浅绿白底。页面上有天空面时改成天空的深色卡片。这里读不到天空段的变量，
  * 只能照抄：底 --sky-card、边 --sky-glass-border、字 --on-sky-text、成功边 --lit，

@@ -386,5 +386,31 @@
       "Cyg": "Cygne",
       "Del": "Dauphin"
     }
+  },
+  "collection137": {
+    "title": "Collection de constellations",
+    "lead": "Allume chaque étoile d’une constellation et elle rejoint ta collection.",
+    "collectedUnit": "collectées",
+    "count": "{{done}} constellations collectées sur {{total}}",
+    "summaryLit_one": "{{count}} étoile allumée en tout",
+    "summaryLit_other": "{{count}} étoiles allumées en tout",
+    "summaryLit_many": "{{count}} étoiles allumées en tout",
+    "next_one": "Ensuite : {{name}} · encore {{count}} étoile",
+    "next_other": "Ensuite : {{name}} · encore {{count}} étoiles",
+    "next_many": "Ensuite : {{name}} · encore {{count}} étoiles",
+    "open": "Ouvrir la collection",
+    "nearly": "Presque complètes",
+    "startHere": "Par où commencer",
+    "left_one": "Encore {{count}} étoile",
+    "left_other": "Encore {{count}} étoiles",
+    "left_many": "Encore {{count}} étoiles",
+    "light": "Allumer",
+    "startAt": "Commence par {{star}}",
+    "firstLearn": "D’abord {{name}}",
+    "all": "Les {{count}} constellations",
+    "badge": "{{name}}, {{lit}} étoiles allumées sur {{total}}",
+    "badgeDone": "{{name}}, collectée",
+    "subject": "{{subject}} : {{done}} constellations collectées sur {{total}}",
+    "none": "Tes matières n’ont pas encore de constellations."
   }
 }

@@ -16,7 +16,6 @@ import { subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { StarMapSourceContext, type StarMapSource } from '@/features/starmap/starMapSource'
 import { NOT_ENROLLED_DIM } from '@/features/starmap/view/sky'
 import { CONSTELLATIONS_PATH, MOON_ORBIT, continueTarget, homeKind, homeStartOf, planetsOf, reviewDueBySubject, reviewTarget, takenOf } from '@/features/solarSystem/solarHome'
-import { pathForTarget } from '@/features/starmap/view/layers'
 import { SolarSystemHome } from '@/features/solarSystem/SolarSystemHome'
 import i18n from '@/i18n'
 import { MapHomePage } from '@/pages/map/MapPages'
@@ -298,8 +297,8 @@ describe('on screen, the day\'s other ways in', () => {
     const moon = document.querySelector('[data-solar-planet="chemistry"]')!
     expect(moon.getAttribute('data-planet-body')).toBe('moon')
     // 卡 137：一颗没开始的学科直接进起点星；已开始的进它的星空。
-    const start = homeStartOf(fifth, 'chemistry')
-    expect(moon.getAttribute('href')).toBe(start ? pathForTarget('chemistry', { layer: 'star', nebulaId: start.star.nebulaId, unitId: start.star.unitId }) : '/map/chemistry')
+    expect(homeStartOf(fifth, 'chemistry')).toBeNull()
+    expect(moon.getAttribute('href')).toBe('/map/chemistry')
     expect(moon.textContent).toContain('Moon')
   })
 })
@@ -385,21 +384,20 @@ describe('卡 137：首页动效与提醒', () => {
     expect(document.querySelector('.attn-blink3')).toBeNull()
   })
 
-  it('0 进度的学科写「从 <星座> 开始」，点行星直达起点星', () => {
+  it('0 进度的学科写「从 <星座> 开始」，点行星直达起点星所在星座近景', () => {
+    // 演示星空的知识点不在 41 个星座区里：没有星座区就不写起点，点行星进它的星空。
     const map = demoMap()
     const fresh: StarMap = {
       ...map,
       stars: map.stars.map((star) => (subjectOfNebula(map, star.nebulaId) === 'physics' ? { ...star, state: 'ready', progress: 0 } : star)),
     }
-    const start = homeStartOf(fresh, 'physics')!
-    expect(start).not.toBeNull()
+    expect(homeStartOf(fresh, 'physics')).toBeNull()
     expect(homeStartOf(map, 'math')).toBeNull()
     withSky(fresh, <SolarSystemHome />)
     const physics = document.querySelector('[data-solar-planet="physics"]')!
-    expect(physics.querySelector(`[data-solar-start="${start.star.unitId}"]`)?.textContent).toBe(`Start with ${start.regionName}`)
-    expect(physics.getAttribute('aria-label')).toContain(`Start with ${start.regionName}`)
-    expect(physics.getAttribute('href')).toBe(pathForTarget('physics', { layer: 'star', nebulaId: start.star.nebulaId, unitId: start.star.unitId }))
-    expect(document.querySelector('[data-solar-planet="math"] [data-solar-start]')).toBeNull()
+    expect(physics.querySelector('[data-solar-start]')).toBeNull()
+    expect(physics.getAttribute('href')).toBe('/map/physics')
+    // 真实星座区的情形见 collection137.test.tsx。
   })
 
   it('指针移上行星，它的轨道变金；页面隐藏时常驻动效暂停', () => {

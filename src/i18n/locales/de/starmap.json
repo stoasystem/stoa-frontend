@@ -377,5 +377,28 @@
       "Cyg": "Schwan",
       "Del": "Delphin"
     }
+  },
+  "collection137": {
+    "title": "Sternbild-Sammlung",
+    "lead": "Bring jeden Stern eines Sternbilds zum Leuchten, dann kommt es in deine Sammlung.",
+    "collectedUnit": "gesammelt",
+    "count": "{{done}} von {{total}} Sternbildern gesammelt",
+    "summaryLit_one": "{{count}} Stern leuchtet insgesamt",
+    "summaryLit_other": "{{count}} Sterne leuchten insgesamt",
+    "next_one": "Als Nächstes: {{name}} · noch {{count}} Stern",
+    "next_other": "Als Nächstes: {{name}} · noch {{count}} Sterne",
+    "open": "Sammlung öffnen",
+    "nearly": "Fast gesammelt",
+    "startHere": "Hier beginnen",
+    "left_one": "Noch {{count}} Stern",
+    "left_other": "Noch {{count}} Sterne",
+    "light": "Zum Leuchten bringen",
+    "startAt": "Beginne bei {{star}}",
+    "firstLearn": "Zuerst {{name}}",
+    "all": "Alle {{count}} Sternbilder",
+    "badge": "{{name}}, {{lit}} von {{total}} Sternen leuchten",
+    "badgeDone": "{{name}}, gesammelt",
+    "subject": "{{subject}}: {{done}} von {{total}} Sternbildern gesammelt",
+    "none": "Für deine Fächer gibt es noch keine Sternbilder."
   }
 }

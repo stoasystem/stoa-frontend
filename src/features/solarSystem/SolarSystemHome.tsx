@@ -16,7 +16,7 @@ import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersRed
 import { useStarMapSource } from '@/features/starmap/starMapSource'
 import { DEFAULT_SUBJECT_ID, DEMO_STAR_COUNT, fixtureSizeFrom, useStarMap } from '@/features/starmap/useStarMap'
 import { subjectOfNebula } from '@/features/starmap/model/starMap'
-import { pathForTarget } from '@/features/starmap/view/layers'
+import { clusterPath, pathForTarget } from '@/features/starmap/view/layers'
 import { NOT_ENROLLED_DIM } from '@/features/starmap/view/sky'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import type { ReviewReturnState } from '@/features/starmap/view/reviewReturn'
@@ -35,6 +35,9 @@ import {
   type Planet,
 } from '@/features/solarSystem/solarHome'
 import { swayPeriod, useMotionPaused, useOnceInSession } from '@/lib/attention'
+import { collectionOf } from '@/features/collection/collection'
+import { HomeCollectionCard } from '@/features/collection/HomeCollectionCard'
+import { useNewlyCollected } from '@/features/collection/useNewlyCollected'
 import { markLoginFirstScreenReady } from '@/lib/loginTiming'
 import { useAuthStore } from '@/store/authStore'
 import { useStarMapStore } from '@/store/starMapStore'
@@ -44,6 +47,8 @@ import '@/features/solarSystem/solarSystem.css'
 const CARD_BESIDE_FROM = 1360
 const CARD_WIDTH = 336
 const CARD_WIDE_ABOVE = 440
+/** 卡 137：收藏卡在右下，宽的时候与继续卡对称；放不下这么宽就不放，比这宽才写徽章下的星座名。 */
+const ALBUM = { wide: 420, min: 300, named: 400 }
 
 function useBoxSize() {
   const ref = useRef<HTMLDivElement>(null)
@@ -122,6 +127,9 @@ export function SolarSystemHome() {
   const review = useMemo(() => reviewTarget(map, taken), [map, taken])
   const due = useMemo(() => reviewDueBySubject(map), [map])
   const starts = useMemo(() => new Map(planets.map((planet) => [planet.subjectId, homeStartOf(map, planet.subjectId)])), [map, planets])
+  const collection = useMemo(() => collectionOf(map, map.subjects), [map])
+  const collectedIds = useMemo(() => collection.regions.filter((r) => r.state === 'done').map((r) => r.region.regionId), [collection])
+  const fresh = useNewlyCollected('home', ownerId, collection.total > 0 ? collectedIds : null)
   const blink = useOnceInSession(REVIEW_BLINK_KEY, due.size > 0)
   const lit = taken.reduce((sum, planet) => sum + planet.lit, 0)
   const total = taken.reduce((sum, planet) => sum + planet.total, 0)
@@ -146,9 +154,16 @@ export function SolarSystemHome() {
   const card = Boolean(next || review)
   // A card taller than the one the room was set for (the review row, a caption on two lines): the planets keep clear of it.
   const cardBox = useHeight()
-  const grown = card ? Math.min(SOLAR.card.growMax, Math.max(0, cardBox.height - (beside ? SOLAR.card.beside : SOLAR.card.above))) : 0
-  const reserve = (card && !beside ? SOLAR.reserve.above : SOLAR.reserve.beside) + lift + grown
-  const layout = phone ? placePhone(orbits, box.width, box.height, lift + grown) : placeWide(orbits, box.width, box.height, reserve)
+  const albumBox = useHeight()
+  const gutter = SOLAR_GUTTER
+  // 收藏卡：手机在继续卡下面；宽屏在右下，与继续卡对称。
+  const albumWidth = phone ? box.width : beside ? CARD_WIDTH : Math.min(ALBUM.wide, box.width - CARD_WIDE_ABOVE - 3 * gutter)
+  const album = collection.total > 0 && box.width > 0 && albumWidth >= ALBUM.min
+  const albumRoom = phone && album && albumBox.height > 0 ? albumBox.height + gutter / 2 : 0
+  const tallest = Math.max(card ? cardBox.height : 0, album && !phone ? albumBox.height : 0)
+  const grown = card || (album && !phone) ? Math.min(SOLAR.card.growMax, Math.max(0, tallest - (beside ? SOLAR.card.beside : SOLAR.card.above))) : 0
+  const reserve = ((card || album) && !beside ? SOLAR.reserve.above : SOLAR.reserve.beside) + lift + grown
+  const layout = phone ? placePhone(orbits, box.width, box.height, lift + grown + albumRoom) : placeWide(orbits, box.width, box.height, reserve)
   const scale = 'scale' in layout ? layout.scale : 1
   const dense = 'dense' in layout && layout.dense
   const column = 'column' in layout && layout.column
@@ -189,12 +204,32 @@ export function SolarSystemHome() {
             blink={blink}
             phone={phone}
             beside={beside}
-            lift={lift}
+            lift={lift + albumRoom}
+          />
+        )}
+        {album && (
+          <HomeCollectionCard
+            collection={collection}
+            sky={map}
+            fresh={fresh}
+            phone={phone}
+            compact={phone || albumWidth < ALBUM.named}
+            boxRef={albumBox.ref}
+            style={{ position: 'absolute', zIndex: 4, ...albumPlace(phone, beside, lift, albumWidth) }}
           />
         )}
       </div>
     </section>
   )
+}
+
+/** 卡 137：卡片离屏幕边的距离，即 --space-24。 */
+const SOLAR_GUTTER = 24
+
+function albumPlace(phone: boolean, beside: boolean, lift: number, width: number) {
+  if (phone) return { left: 'var(--space-12)', right: 'var(--space-12)', bottom: `calc(var(--page-bottom-inset, 0px) + var(--space-12) + ${lift}px)` }
+  if (beside) return { right: 'var(--space-24)', bottom: 'var(--space-20)', width }
+  return { right: 'var(--space-24)', bottom: `calc(var(--page-bottom-inset, 0px) + var(--space-16) + ${lift}px)`, width }
 }
 
 /** 卡 137：「上次学到」那颗行星所在轨道描金的一段，行星两侧各这么多度。 */
@@ -352,7 +387,7 @@ function PlanetLink({
   const { t } = useTranslation('starmap')
   const name = t(`solarSystem.planet.${planet.body}`)
   const lit = t('solarSystem.planetLink', { subject: planet.name, lit: planet.lit, total: planet.total })
-  const startWith = start ? t('solarSystem.startFrom', { region: start.regionName }) : null
+  const startWith = start ? t('solarSystem.startFrom', { region: t(start.regionNameKey) }) : null
   const parts = [lit, planet.taken ? null : t('solarSystem.notTaken'), startWith, due > 0 ? t('marker.reviewDue', { count: due }) : null]
   const label = parts.filter(Boolean).join('. ')
   const lastTag = last ? <span className="solar-last">{t('solarSystem.lastHere')}</span> : null
@@ -368,8 +403,8 @@ function PlanetLink({
         {t('solarSystem.dueShort', { count: due })}
       </span>
     ) : null
-  // 0 进度的学科直接进起点星所在近景。
-  const to = start ? pathForTarget(planet.subjectId, { layer: 'star', nebulaId: start.star.nebulaId, unitId: start.star.unitId }) : pathForTarget(planet.subjectId, { layer: 'map' })
+  // 0 进度的学科直接进起点星所在的星座近景。
+  const to = start ? clusterPath(planet.subjectId, start.regionId, start.star.unitId) : pathForTarget(planet.subjectId, { layer: 'map' })
   const hot = {
     onPointerEnter: () => onHot(planet.orbit),
     onPointerLeave: () => onHot(null),
