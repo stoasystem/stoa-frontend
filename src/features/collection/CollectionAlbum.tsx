@@ -2,7 +2,7 @@
  * 卡 137：星座收藏册（画板 Album）。快收集到了、每个学科全部星座的徽章墙。
  * 总数只算在修学科，与首页太阳同一口径；卡 138 起未选修的学科也列出并标注。数据与星图同源（useStarMap）。
  */
-import { useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -178,7 +178,9 @@ export function CollectionAlbum() {
   const { t } = useTranslation(['starmap', 'common'])
   const [search] = useSearchParams()
   const map = useStarMap(DEFAULT_SUBJECT_ID, fixtureSizeFrom(search, DEMO_STAR_COUNT))
-  const { status = 'success' } = useStarMapSource()
+  const { status = 'success', arrive } = useStarMapSource()
+  // 卡 139：练习后回到收藏册，同星图与首页一样重读天空。
+  useEffect(() => arrive?.(), [arrive])
   const ownerId = useAuthStore((state) => state.user?.id) ?? 'demo'
   const collection = useMemo(() => collectionOf(map, map.subjects), [map])
   const ready = status === 'success' && collection.total > 0
