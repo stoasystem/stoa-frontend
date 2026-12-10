@@ -17,13 +17,8 @@ export function Numerals({ children, numberClassName = 't-number text-type-prima
       part
     ),
   )
-  // 读屏与按文字查找都读整句，拆开着色的只给眼睛看
-  return (
-    <>
-      <span className="sr-only">{children}</span>
-      <span aria-hidden="true">{out}</span>
-    </>
-  )
+  // 行内 span 不打断读屏与按文字查找，整句只出现一次
+  return <>{out}</>
 }
 
 /** 一个进度分数：完成数金色，分母与单位弱色小一号。 */
