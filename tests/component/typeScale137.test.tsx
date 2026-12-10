@@ -52,13 +52,13 @@ describe('the type tokens stay on the sky', () => {
 })
 
 describe('numbers in their own face', () => {
-  it('keeps the sentence once, whole, and sets each number apart for the eye', () => {
+  it('keeps the sentence whole for a screen reader and sets each number apart for the eye', () => {
     const { container } = render(<p>{<Numerals>{'Lektion 2 von 14 · Aufgabe 3 von 7'}</Numerals>}</p>)
-    expect(container.querySelector('p')!.textContent).toBe('Lektion 2 von 14 · Aufgabe 3 von 7')
-    expect(container.querySelector('.sr-only, [aria-hidden]')).toBeNull()
+    expect(screen.getByText('Lektion 2 von 14 · Aufgabe 3 von 7')).toHaveClass('sr-only')
     const numbers = [...container.querySelectorAll('[data-numeral]')]
     expect(numbers.map((node) => node.textContent)).toEqual(['2', '14', '3', '7'])
     expect(numbers.every((node) => node.classList.contains('t-number'))).toBe(true)
+    expect(numbers[0].closest('[aria-hidden="true"]')).not.toBeNull()
   })
 
   it('writes a count as done in gold over a dim denominator', () => {
