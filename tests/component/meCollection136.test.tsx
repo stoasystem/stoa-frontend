@@ -123,9 +123,9 @@ describe('the student’s constellation album (cards 136, 137, 138)', () => {
     const motion = unitsOf('physics-motion-energy')
     const blocked = Object.fromEntries(unitsOf('physics-forces').map((u) => [u, { unlitPrerequisiteIds: [motion[0]] }]))
     openMe('student', sky137(blocked))
-    // Nothing started: the section says where to start, and each card names its first star.
-    expect(screen.getByRole('heading', { name: c.startHere })).toBeInTheDocument()
-    expect(document.querySelector('[data-collection-near="math-integers"] [data-collection-hint]')?.textContent).toBe(`Start at Star ${unitsOf('math-integers')[0]}`)
+    // Nothing started: the album's empty state says where to start and names the first star.
+    expect(screen.getByRole('heading', { name: enStarmap.emptyStates.album.start })).toBeInTheDocument()
+    expect(document.querySelector('[data-album-first="math-integers"]')).toHaveTextContent(`Start with Star ${unitsOf('math-integers')[0]}`)
     const forces = document.querySelector('[data-collection-cell="physics-forces"]')!
     expect(forces.querySelector('[data-collection-blocked]')?.textContent).toBe('First Aquila')
     expect(forces.getAttribute('href')).toBe(`/map/physics/cluster/physics-motion-energy?star=${motion[0]}`)

@@ -8,7 +8,7 @@ import { ChevronRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Fraction } from '@/components/common/Numerals'
 import { ConstellationBadge, MiniConstellation } from '@/features/collection/ConstellationBadge'
-import { badgeTarget, collectionOf, nearlyDone, starStates, type Collection, type SubjectCollection } from '@/features/collection/collection'
+import { badgeTarget, collectionOf, firstTargetOf, nearlyDone, starStates, type Collection, type FirstTarget, type SubjectCollection } from '@/features/collection/collection'
 import { useNewlyCollected } from '@/features/collection/useNewlyCollected'
 import { regionById, type RegionProgress } from '@/features/starmap/constellation/regions'
 import type { StarMap } from '@/features/starmap/model/starMap'
@@ -17,6 +17,7 @@ import { DEFAULT_SUBJECT_ID, DEMO_STAR_COUNT, fixtureSizeFrom, useStarMap } from
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import { CONSTELLATIONS_SECTION_ID } from '@/features/solarSystem/solarHome'
 import { useAuthStore } from '@/store/authStore'
+import { useStarMapStore } from '@/store/starMapStore'
 import '@/features/collection/collection.css'
 
 type Sky = Pick<StarMap, 'stars'>
@@ -82,6 +83,47 @@ function NearCard({ progress, sky, subjectName }: { progress: RegionProgress; sk
   )
 }
 
+/** 空状态本身就是引导（不另弹气泡）：一张卡，点了直接进那个星座。 */
+function FirstConstellation({ target, sky, subjectName }: { target: FirstTarget; sky: Sky; subjectName: string }) {
+  const { t } = useTranslation('starmap')
+  const { region, lit, total } = target.progress
+  const started = target.progress.state !== 'untouched'
+  return (
+    <div className="flex flex-col gap-[var(--space-12)]" data-album-empty={started ? 'closest' : 'start'}>
+      <h2 className="t-eyebrow m-0">{started ? t('emptyStates.album.closest') : t('emptyStates.album.start')}</h2>
+      <Link
+        to={target.to}
+        data-album-first={region.regionId}
+        className="collection-card min-w-0 pb-[var(--space-16)] no-underline hover:border-[color:var(--lit)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <div className="flex items-center gap-[var(--space-16)]">
+          <MiniConstellation constellation={region.constellation} states={starStates(sky, region)} className="collection-mini w-[var(--collection-mini-near)] shrink-0" />
+          <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-4)]">
+            <span className="t-eyebrow t-clamp-1">
+              {t(region.constellationNameKey)} · {subjectName}
+            </span>
+            <h3 className="t-title-3 t-name t-clamp-2 m-0">{t(region.nameKey)}</h3>
+            <span className="t-body" data-album-to-go={total - lit}>
+              {t('emptyStates.album.toGo', { count: total - lit })}
+            </span>
+            {target.startName && <span className="t-meta">{t('emptyStates.album.startAt', { star: target.startName })}</span>}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-[var(--space-12)]">
+          <span className="flex items-center gap-[var(--space-12)]">
+            <Segments done={lit} total={total} />
+            <Fraction done={lit} total={total} />
+          </span>
+          <span className="collection-link t-label">
+            {t('emptyStates.album.go')}
+            <ChevronRight aria-hidden="true" className="collection-chevron" />
+          </span>
+        </div>
+      </Link>
+    </div>
+  )
+}
+
 function WallCell({ progress, sky, fresh }: { progress: RegionProgress; sky: Sky; fresh: boolean }) {
   const { t } = useTranslation('starmap')
   const { region, lit, total, state } = progress
@@ -143,13 +185,15 @@ function SubjectBlock({ subject, sky, fresh }: { subject: SubjectCollection; sky
   )
 }
 
-function Album({ collection, sky, fresh }: { collection: Collection; sky: Sky; fresh: ReadonlySet<string> }) {
+function Album({ collection, sky, fresh, first }: { collection: Collection; sky: Sky; fresh: ReadonlySet<string>; first: FirstTarget | null }) {
   const { t } = useTranslation('starmap')
   const { started, picks } = picksOf(collection)
   const subjectName = (subjectId: string) => collection.subjects.find((s) => s.planet.subjectId === subjectId)?.planet.name ?? subjectId
   return (
     <>
-      {picks.length > 0 && (
+      {first ? (
+        <FirstConstellation target={first} sky={sky} subjectName={subjectName(first.progress.region.subjectId)} />
+      ) : picks.length > 0 && (
         <div className="flex flex-col gap-[var(--space-12)]">
           <h2 className="t-eyebrow m-0">{started ? t('collection137.nearly') : t('collection137.startHere')}</h2>
           <ul className="m-0 grid list-none grid-cols-1 gap-[var(--space-16)] p-0 sm:grid-cols-3">
@@ -199,12 +243,15 @@ export function CollectionAlbum() {
   const ready = status === 'success' && collection.total > 0
   const collectedIds = useMemo(() => collection.regions.filter((r) => r.state === 'done').map((r) => r.region.regionId), [collection])
   const fresh = useNewlyCollected('album', ownerId, ready ? collectedIds : null)
+  const lastSubject = useStarMapStore((state) => state.lastSubjects[ownerId])
+  // 一个都还没收集：顶部换成空状态那一张卡。
+  const first = useMemo(() => (ready && collection.done === 0 ? firstTargetOf(map, collection, lastSubject) : null), [ready, collection, map, lastSubject])
 
   let body: ReactNode
   if (status === 'pending') body = <p className="t-body m-0">{t('common:me136.loading')}</p>
   else if (status === 'error') body = <p className="t-body m-0">{t('common:me136.failed')}</p>
   else if (!ready) body = <p className="t-body m-0">{t('collection137.none')}</p>
-  else body = <Album collection={collection} sky={map} fresh={fresh} />
+  else body = <Album collection={collection} sky={map} fresh={fresh} first={first} />
 
   return (
     <section id={CONSTELLATIONS_SECTION_ID} aria-labelledby="me-collection-heading" data-me-collection className="collection-scope flex flex-col gap-[var(--space-20)]">
