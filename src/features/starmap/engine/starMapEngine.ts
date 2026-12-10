@@ -1124,6 +1124,9 @@ export class StarMapEngine {
   /** 正中星座框要变：停着的转盘直接对到新框里；停没停按变之前的框算。 */
   private resettleCarousel(change: () => void): void {
     const settled = this.map && this.drewFirstFrame && !this.transition && this.carouselOn() && this.carouselAmountNow() > 0.999
+    // 卡 139：正飞向转盘（从星座近景回学科第 1 级）时框变了：改飞到新框，否则落在旧倍率上、停在第 2 级。
+    const flight = this.transition?.kind === 'zoom' ? this.transition : null
+    const toCarousel = Boolean(flight && this.map && this.carouselStep > 0 && this.target.layer === 'map' && !this.target.frame && Math.abs(flight.flight(1).k / this.carouselK() - 1) < 1e-6)
     change()
     // 卡 139：星座近景的倍率不低于转盘，转盘框变了一并重算。
     this.fitCache.clear()
@@ -1132,6 +1135,13 @@ export class StarMapEngine {
       const n = this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion()
       if (n >= 0) this.view = this.carouselView(n)
       this.positionsStale = true
+    } else if (toCarousel && flight) {
+      const n = this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion(flight.flight(1))
+      if (n >= 0) {
+        const left = Math.max(1, flight.startedAt + flight.durationMs - this.now())
+        const path = interpolateView(this.view, this.carouselView(n), Math.min(this.viewport.width, this.viewport.height), baseScale(this.viewport, this.bounds))
+        this.transition = { ...flight, startedAt: this.now(), durationMs: left, flight: path }
+      }
     }
     this.invalidate()
   }
