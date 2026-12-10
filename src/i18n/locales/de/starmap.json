@@ -188,8 +188,8 @@
     "out": "Herauszoomen"
   },
   "zoomHint": {
-    "cluster": "Klick auf einen Sternhaufen für seine Lernroute – oder scroll hinein.",
-    "clusterTouch": "Tipp auf einen Sternhaufen für seine Lernroute – oder zoom hinein.",
+    "cluster": "Klick auf ein Sternbild, um es heranzuholen – oder scroll hinein.",
+    "clusterTouch": "Tipp auf ein Sternbild, um es heranzuholen – oder zoom mit zwei Fingern hinein.",
     "far": "Klick auf einen Sternhaufen, um hineinzufliegen – oder scroll hinein.",
     "farTouch": "Tipp auf einen Sternhaufen, um hineinzufliegen – oder zoom hinein.",
     "near": "Klick auf einen Stern, um ihn zu öffnen · scroll zurück zum ganzen Himmel.",

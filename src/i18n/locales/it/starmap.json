@@ -194,8 +194,8 @@
     "out": "Riduci"
   },
   "zoomHint": {
-    "cluster": "Fai clic su un ammasso per il suo percorso – o scorri per ingrandire.",
-    "clusterTouch": "Tocca un ammasso per il suo percorso – o pizzica per ingrandire.",
+    "cluster": "Fai clic su una costellazione per avvicinarla – o scorri per ingrandire.",
+    "clusterTouch": "Tocca una costellazione per avvicinarla – o pizzica per ingrandire.",
     "far": "Fai clic su un ammasso per volarci dentro – o scorri per ingrandire.",
     "farTouch": "Tocca un ammasso per volarci dentro – o pizzica per ingrandire.",
     "near": "Fai clic su una stella per aprirla · scorri indietro per tutto il cielo.",

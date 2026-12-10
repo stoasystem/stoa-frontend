@@ -188,8 +188,8 @@
     "out": "Zoom out"
   },
   "zoomHint": {
-    "cluster": "Click a cluster for its learning route – or scroll to zoom in.",
-    "clusterTouch": "Tap a cluster for its learning route – or pinch to zoom in.",
+    "cluster": "Click a constellation to bring it close – or scroll to zoom in.",
+    "clusterTouch": "Tap a constellation to bring it close – or pinch to zoom in.",
     "far": "Click a cluster to fly into it – or scroll to zoom in.",
     "farTouch": "Tap a cluster to fly into it – or pinch to zoom in.",
     "near": "Click any star to open it · scroll out for the whole sky.",
