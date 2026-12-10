@@ -216,36 +216,35 @@ export const SURFACES: readonly Surface[] = [
     demo: 'review-scheduled',
     readyWhen: '[data-review-reminder="sleeping"]',
   },
-  // A star cluster's learning route (#747), laid over the map: Geometry opens on the demo knowledge
-  // point, whose "Start practising" opens its chapter; Numbers and operations on a star asked for.
+  // A constellation region's close-up (card 137): the same map flown to the region, its heading,
+  // learning order and where it comes from and leads to; Fractions on a star asked for.
   {
     id: 'map-cluster',
-    label: 'Star map · route scene of Geometry',
+    label: 'Star map · close-up of Geometry',
     path: () => `/map/${subjectId}/cluster/${clusterId}`,
     signedIn: true,
     stars: false,
-    readyWhen: '[data-cluster-route]',
+    readyWhen: '[data-learning-order]',
   },
-  // The other subjects of the knowledge base (#747): the whole view of each, and one cluster's
-  // route scene -- a cluster laid out by its prerequisites, and one of themes, topic by topic.
+  // The other subjects of the knowledge base (#747): the whole view of each, and one region's close-up.
   ...OTHER_SUBJECTS.flatMap(({ subject, name, cluster, clusterName }): Surface[] => [
     { id: `map-${subject}`, label: `Star map · whole view, ${name}'s star clusters`, path: (points) => withPoints(`/map/${subject}`, points), signedIn: true, stars: true },
     {
       id: `map-cluster-${subject}`,
-      label: `Star map · route scene of ${clusterName} (${name})`,
+      label: `Star map · close-up of ${clusterName} (${name})`,
       path: () => `/map/${subject}/cluster/${cluster}`,
       signedIn: true,
       stars: false,
-      readyWhen: '[data-cluster-route]',
+      readyWhen: '[data-learning-order]',
     },
   ]),
   {
     id: 'map-cluster-star',
-    label: 'Star map · route scene of Fractions, decimals and percentages, a star asked for',
+    label: 'Star map · close-up of Fractions, decimals and percentages, a star asked for',
     path: () => `/map/${subjectId}/cluster/math-fractions?star=brueche-brueche-kuerzen-addieren-und-subtrahieren`,
     signedIn: true,
     stars: false,
-    readyWhen: '[data-route-card]',
+    readyWhen: '[data-star-card], [data-star-sheet]',
   },
   // Guiding a returning student into the star clusters (#747): on the whole view, Murmi beside
   // the cluster of the recommended star says the map has a new look; once per account.
@@ -260,18 +259,6 @@ export const SURFACES: readonly Surface[] = [
     aboutYou: 'later',
     guide: 'fresh',
     readyWhen: '[data-cluster-hint] [data-shown]',
-  },
-  // The route scene's first visit (#747): a three-step tour, main line, chapter, entrance.
-  {
-    id: 'map-cluster-tour',
-    label: 'Star map · route scene of Geometry, the first-visit tour',
-    path: () => `/map/${subjectId}/cluster/${clusterId}`,
-    signedIn: true,
-    stars: false,
-    fresh: true,
-    aboutYou: 'later',
-    guide: 'fresh',
-    readyWhen: '[data-route-tour]',
   },
   { id: 'chapter', label: 'Chapter', path: () => `/chapter/${unitId}`, signedIn: true, stars: false },
   { id: 'lesson', label: 'Practice stage', path: () => `/chapter/${unitId}/${nextLesson.lessonId}`, signedIn: true, stars: false },

@@ -21,12 +21,14 @@ import { formatRetryAt } from '@/features/chapter/useStarQuizRun'
 import { Button } from '@/components/base'
 import { ExtensionTag, SkillDot, SkillHints } from '@/features/starmap/components/SkillHints'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
+import { regionMembers, withoutStar } from '@/features/starmap/components/RegionShell'
+import '@/features/starmap/components/shell137.css'
 import { recommendationReason } from '@/features/starmap/components/labels'
 import { isQuestionType, prerequisiteHints } from '@/features/starmap/model/skillPractice'
 import { useStarMapSource } from '@/features/starmap/starMapSource'
 import { pathForTarget } from '@/features/starmap/view/layers'
 import type { ReviewReturnState } from '@/features/starmap/view/reviewReturn'
-import { nebulaCounts, orderedStars, starLook, subjectOfNebula, type Nebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
+import { starLook, subjectOfNebula, type Nebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { cn } from '@/lib/utils'
 
 export type StarCardProps = {
@@ -67,7 +69,7 @@ export function useStarCardAction(star: Star, demo: boolean, glyph: RefObject<HT
     demo && star.chapter.lessonCount === 0
       ? null
       : star.state === 'lit'
-        ? t('star.open')
+        ? t('shell137.practiseAgain')
         : star.state === 'in_progress'
           ? t('star.continue')
           : t('star.start')
@@ -81,7 +83,8 @@ export function useStarCardAction(star: Star, demo: boolean, glyph: RefObject<HT
  */
 function useMapPath() {
   const { search } = useLocation()
-  return (path: string) => path + search
+  const kept = withoutStar(search)
+  return (path: string) => path + kept
 }
 
 /** The card's way back: the star's nebula (the card closes; the camera stays, #134). */
@@ -100,28 +103,22 @@ export function StarCardBack({ map, nebula }: { map: StarMap; nebula: Nebula }) 
   )
 }
 
-/** Which star of its nebula this is, in course order, and how many it has (card 136). */
-export function useStarPlace(map: StarMap, star: Star) {
-  const inNebula = orderedStars(map).filter((candidate) => candidate.nebulaId === star.nebulaId)
-  return { index: inNebula.findIndex((candidate) => candidate.unitId === star.unitId) + 1, total: nebulaCounts(map.stars, star.nebulaId).total }
+/** 卡 137：星属于哪个星座、哪个星座区，「双子座 · 整数、四则与逻辑」。 */
+export function starBelongs(map: StarMap, nebula: Nebula): string {
+  const figure = map.figures?.find((f) => f.topicId === nebula.topicId)
+  return figure?.name ? `${figure.name} · ${nebula.name}` : nebula.name
 }
 
-/** The star's state as a small pill: gold while it is being learned or lit, quiet otherwise. */
-export function StarStatePill({ star }: { star: Star }) {
+/** 卡 137 星卡眉题：区里第几颗与状态，进行中与已点亮为金色。 */
+export function StarCardEyebrow({ map, star }: { map: StarMap; star: Star }) {
   const { t } = useTranslation('starmap')
+  const index = regionMembers(map, star.nebulaId).findIndex((s) => s.unitId === star.unitId) + 1
+  const state = star.recommendation && star.state === 'ready' ? t('marker.recommended') : t(`state.${star.state}`)
   const warm = star.state === 'lit' || star.state === 'in_progress'
   return (
-    <span
-      data-star-state-pill={star.state}
-      className={cn(
-        'inline-flex h-7 shrink-0 items-center rounded-[var(--corner-pill)] border border-solid px-2.5 text-[13px] font-bold whitespace-nowrap',
-        warm
-          ? 'border-[color:var(--shell136-gold-deep)] bg-[color:var(--shell136-gold-tint)] text-[color:var(--shell136-gold)]'
-          : 'border-[color:var(--shell136-line-strong)] text-[color:var(--on-sky-text-body)]',
-      )}
-    >
-      {t(`state.${star.state}`)}
-    </span>
+    <p data-star-eyebrow={star.state} className={cn('m-0 t-eyebrow', warm ? 'text-type-gold' : 'text-type-secondary')}>
+      {index > 0 ? t('shell137.starEyebrow', { n: String(index).padStart(2, '0'), state }) : state}
+    </p>
   )
 }
 
@@ -161,6 +158,13 @@ export function StarCardProgress({ star, demo = false }: { star: Star; demo?: bo
   )
 }
 
+/**
+ * 卡 137 拍板⑥：金色实底只给「继续学习 / 开始学习」；已点亮的星主按钮是描边的「再练一次」。
+ */
+export function primaryLook(star: Pick<Star, 'state'>): string {
+  return star.state === 'lit' ? 'starmap-outline' : 'starmap-gold'
+}
+
 /** The one gold button (card 136): into the chapter, the next lesson named under the action on a wide card. */
 export function StarCardPrimary({
   star,
@@ -181,15 +185,15 @@ export function StarCardPrimary({
   return (
     <Button
       asChild
-      lift
+      lift={star.state !== 'lit'}
       variant="onSky"
       size="regular"
-      className={cn('starmap-gold', compact ? 'shrink-0' : 'w-full justify-between gap-3 text-left whitespace-normal')}
+      className={cn(primaryLook(star), compact ? 'shrink-0' : 'w-full justify-between gap-3 text-left whitespace-normal')}
       // Two lines on a wide card: as tall as its words, never under the roomy floor.
       style={compact ? undefined : { height: 'auto', paddingInline: 'var(--space-20)', paddingBlock: 'var(--space-12)' }}
     >
       {/* Named by the action; the next lesson describes it. */}
-      <Link to={chapterTo} onClick={jump} data-star-primary aria-describedby={next ? noteId : undefined}>
+      <Link to={chapterTo} onClick={jump} data-star-primary={primaryLook(star) === 'starmap-outline' ? 'outline' : 'gold'} aria-describedby={next ? noteId : undefined}>
         {compact ? (
           action
         ) : (
@@ -278,11 +282,6 @@ export function StarCardDetails({ map, demo = false, star }: { map: StarMap; dem
   const { t } = useTranslation('starmap')
   const here = useMapPath()
   const { lessonCount, lessonsDone } = star.chapter
-  // What to learn first (前置未点亮): a suggestion, in the order the curriculum
-  // states it; one the sky does not hold has nowhere to lead and is left out.
-  const prerequisites = star.unlitPrerequisiteIds
-    .map((unitId) => map.stars.find((candidate) => candidate.unitId === unitId))
-    .filter((candidate): candidate is Star => candidate !== undefined)
   const allLessonsDone = lessonCount > 0 && lessonsDone >= lessonCount
   // Small stars as question types (#501) are listed one per line, each with its hints.
   const questionTypes = star.skills.some((skill) => isQuestionType(skill, star.unitId))
@@ -382,26 +381,81 @@ export function StarCardDetails({ map, demo = false, star }: { map: StarMap; dem
         </section>
       )}
 
-      {prerequisites.length > 0 && (
-        <section aria-labelledby="starmap-star-prerequisites" className="flex flex-col gap-1">
-          <h2 id="starmap-star-prerequisites" className="m-0 text-[13px] font-semibold text-[color:var(--on-sky-text-body)]">
+      <StarCardRelations map={map} star={star} />
+    </>
+  )
+}
+
+/** 卡 137：同区的星写序号，别区的写星座名。 */
+function relationTag(map: StarMap, star: Star, other: Star): string {
+  if (other.nebulaId === star.nebulaId) {
+    const index = regionMembers(map, other.nebulaId).findIndex((s) => s.unitId === other.unitId)
+    return index >= 0 ? String(index + 1).padStart(2, '0') : ''
+  }
+  const figure = map.figures?.find((f) => f.topicId === other.nebulaId)
+  return figure?.name ?? map.nebulae.find((n) => n.topicId === other.nebulaId)?.name ?? ''
+}
+
+/**
+ * 卡 137 星卡的「先学」与「学完解锁」：先修按课程给的顺序（前置未点亮的先列），全都点亮时标题写明；
+ * 学完解锁是以它为先修的星。都是链接，点了选中那颗星。天空里没有的星没处可去，不列。
+ */
+export function StarCardRelations({ map, star }: { map: StarMap; star: Star }) {
+  const { t } = useTranslation('starmap')
+  const here = useMapPath()
+  const byId = new Map(map.stars.map((s) => [s.unitId, s]))
+  const unique = (ids: string[]) => [...new Set(ids)].map((id) => byId.get(id)).filter((s): s is Star => s !== undefined && s.unitId !== star.unitId)
+  const before = unique([...star.unlitPrerequisiteIds, ...map.prerequisites.filter((p) => p.to === star.unitId).map((p) => p.from)])
+  const after = unique(map.prerequisites.filter((p) => p.from === star.unitId).map((p) => p.to))
+  const allLit = before.length > 0 && before.every((s) => s.state === 'lit')
+  const list = (stars: Star[]) => (
+    <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+      {stars.map((other) => {
+        const tag = relationTag(map, star, other)
+        return (
+          <li key={other.unitId}>
+            <Link
+              to={here(pathForTarget(subjectOfNebula(map, other.nebulaId), { layer: 'star', nebulaId: other.nebulaId, unitId: other.unitId }))}
+              aria-label={other.name}
+              data-relation-star={other.unitId}
+              className="flex min-h-11 items-center gap-2 rounded-[var(--corner-list)] border border-solid border-[color:var(--shell136-line)] bg-[color:var(--shell136-chip)] px-3 py-1.5 no-underline hover:border-[color:var(--shell136-line-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <span aria-hidden="true" className="shrink-0">
+                <StarGlyph state={starLook(other)} size={14} progress={other.progress} />
+              </span>
+              {tag && (
+                <span aria-hidden="true" className="shrink-0 t-meta text-type-dim" data-relation-tag>
+                  {tag}
+                </span>
+              )}
+              <span className={cn('min-w-0 t-label t-clamp-2', other.state === 'lit' || other.state === 'in_progress' ? 'text-type-primary' : 'text-type-secondary')}>{other.name}</span>
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
+  )
+  if (before.length === 0 && after.length === 0) return null
+  return (
+    <div data-star-relations className="flex flex-col gap-3">
+      {before.length > 0 && (
+        <section aria-labelledby="starmap-star-prerequisites" className="flex flex-col gap-1.5">
+          <h2 id="starmap-star-prerequisites" className="m-0 t-eyebrow text-type-secondary">
             {t('star.prerequisites')}
+            {allLit && <span> · {t('shell137.allLit')}</span>}
           </h2>
-          <ul className="m-0 flex list-none flex-col p-0">
-            {prerequisites.map((before) => (
-              <li key={before.unitId}>
-                <Link
-                  to={here(pathForTarget(subjectOfNebula(map, before.nebulaId), { layer: 'star', nebulaId: before.nebulaId, unitId: before.unitId }))}
-                  className="inline-flex min-h-11 items-center text-[15px] font-semibold text-[color:var(--on-sky-plain)] hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  {before.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          {list(before)}
         </section>
       )}
-    </>
+      {after.length > 0 && (
+        <section aria-labelledby="starmap-star-unlocks" className="flex flex-col gap-1.5">
+          <h2 id="starmap-star-unlocks" className="m-0 t-eyebrow text-type-secondary">
+            {t('shell137.unlocks')}
+          </h2>
+          {list(after)}
+        </section>
+      )}
+    </div>
   )
 }
 
@@ -462,10 +516,8 @@ export const STAR_CARD_PLACE = {
 
 /** The star's card on a wide screen: beside the map, every detail at once. */
 export function StarCard({ map, demo = false, star, nebula, reducedMotion }: StarCardProps) {
-  const { t } = useTranslation('starmap')
   const glyph = useRef<HTMLDivElement>(null)
   const { action, chapterTo, jump } = useStarCardAction(star, demo, glyph)
-  const place = useStarPlace(map, star)
 
   return (
     <article
@@ -474,7 +526,7 @@ export function StarCard({ map, demo = false, star, nebula, reducedMotion }: Sta
       tabIndex={-1}
       data-star-card
       // Inset on both sides, as tall as its content at most: the auto margins centre it in the band.
-      className="starmap-flat pointer-events-auto absolute my-auto flex h-fit w-[360px] flex-col gap-3 rounded-[var(--corner-card)] p-5 text-on-sky"
+      className="starmap-flat pointer-events-auto absolute my-auto flex h-fit w-[var(--starmap-card-width)] flex-col gap-3 rounded-[var(--corner-card)] p-5 text-on-sky"
       style={{
         right: STAR_CARD_PLACE.right,
         top: STAR_CARD_PLACE.top,
@@ -484,18 +536,13 @@ export function StarCard({ map, demo = false, star, nebula, reducedMotion }: Sta
       }}
     >
       <div data-star-card-head className="flex shrink-0 flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <StarCardBack map={map} nebula={nebula} />
-          {place.index > 0 && (
-            <span className="shrink-0 text-[12px] font-bold tracking-[0.06em] text-[color:var(--on-sky-text-caption)]">{t('shell136.starOf', place)}</span>
-          )}
-        </div>
+        <StarCardBack map={map} nebula={nebula} />
 
-        <div className="flex items-center gap-3.5">
-          <div ref={glyph} className="shrink-0">
+        <div className="flex items-start gap-3">
+          <div ref={glyph} className="shrink-0 pt-1">
             <StarGlyph
               state={starLook(star)}
-              size={64}
+              size={40}
               progress={star.progress}
               recommended={Boolean(star.recommendation)}
               reviewDue={star.reviewDue > 0}
@@ -503,12 +550,12 @@ export function StarCard({ map, demo = false, star, nebula, reducedMotion }: Sta
             />
           </div>
           <div className="flex min-w-0 flex-col gap-1">
-            <h1 id={STAR_TITLE_ID} className="m-0 text-[22px] font-bold leading-tight tracking-[-0.3px] text-on-sky">
+            <StarCardEyebrow map={map} star={star} />
+            <h1 id={STAR_TITLE_ID} className="m-0 t-title-1 t-name">
               {star.name}
             </h1>
-            <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[color:var(--on-sky-text-body)]">
-              <span>{nebula.name}</span>
-              <StarStatePill star={star} />
+            <p data-star-belongs className="m-0 t-meta">
+              {starBelongs(map, nebula)}
             </p>
           </div>
         </div>
