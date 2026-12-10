@@ -597,6 +597,35 @@ describe('a queue on the left, one question on the right (card 136)', () => {
     expect(mockedAnswer).toHaveBeenCalledTimes(1)
   })
 
+  it('says how many of the star’s due questions this round holds when the server cut the page', async () => {
+    mockedDue.mockResolvedValue({
+      items: Array.from({ length: 20 }, (_, index) => card({ challengeId: `q${index}`, prompt: `Frage ${index}` })),
+      dueCount: 26,
+      generatedAt: '',
+    })
+    renderSession()
+    await waitFor(() => expect(document.querySelectorAll('[data-review-card]')).toHaveLength(20))
+    expect(document.querySelector('[data-review-due]')).toHaveTextContent('This round: 20 of 26 due questions')
+  })
+
+  it('says only the count when the round holds every due question', async () => {
+    threeDue()
+    renderSession()
+    await waitFor(() => expect(document.querySelectorAll('[data-review-card]')).toHaveLength(3))
+    expect(document.querySelector('[data-review-due]')).toHaveTextContent('3 questions are due')
+  })
+
+  // 题号里的 sr-only 文字是绝对定位，横排滚动框不是它的定位祖先时会把整页撑宽
+  it('keeps the queue’s hidden labels inside the row that scrolls', async () => {
+    threeDue()
+    renderSession()
+    await waitFor(() => expect(queueItems()).toHaveLength(3))
+    const row = document.querySelector('[data-review-queue]')!
+    expect(row.className).toMatch(/(^|\s)relative(\s|$)/)
+    expect(row.className).toMatch(/(^|\s)overflow-x-auto(\s|$)/)
+    for (const item of queueItems()) expect(item.className).toMatch(/(^|\s)relative(\s|$)/)
+  })
+
   it('draws a single question alone, with no queue', async () => {
     mockedDue.mockResolvedValue({ items: [card()], dueCount: 1, generatedAt: '' })
     renderSession()

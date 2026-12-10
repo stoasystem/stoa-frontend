@@ -25,7 +25,7 @@
  * read (`bg-primary/10`, `bg-muted/40`), it is the whole token now, so what
  * `check:contrast` rates is what the screen shows.
  */
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ArrowRight, RotateCcw } from 'lucide-react'
@@ -154,8 +154,14 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
 
   // A queue of one is only the question: it is drawn alone.
   const queued = cards.length > 1
+  // 服务端一轮最多给 20 题，星上的数是该知识点全部到期数
+  const total = dueQuery.data?.dueCount ?? 0
   const dueLine = (
-    <p className="m-0 text-sm font-semibold text-muted-foreground">{t('review.due', { count: cards.length })}</p>
+    <p data-review-due className="m-0 text-sm font-semibold text-muted-foreground">
+      {total > cards.length
+        ? t('review136.dueOfTotal', { shown: cards.length, total })
+        : t('review.due', { count: cards.length })}
+    </p>
   )
 
   return (
@@ -163,7 +169,7 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
       {queued ? (
         <nav aria-label={t('review136.queueLabel')} className="flex min-w-0 flex-col gap-2">
           {dueLine}
-          <ol data-review-queue className="m-0 flex list-none gap-2 overflow-x-auto p-0 pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
+          <QueueRow currentIndex={currentIndex}>
             {cards.map((card, index) => (
               <li key={card.challengeId} className="shrink-0 lg:shrink">
                 <QueueItem
@@ -175,7 +181,7 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
                 />
               </li>
             ))}
-          </ol>
+          </QueueRow>
         </nav>
       ) : (
         dueLine
@@ -210,6 +216,58 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
   )
 }
 
+const FADE = 'var(--space-32)'
+
+/**
+ * 手机上题号横排：只在自己的盒子里横向滚动，还有题的一侧渐隐，
+ * 当前题滚到中间。桌面上是竖排列表，不滚不渐隐。
+ */
+function QueueRow({ currentIndex, children }: { currentIndex: number; children: ReactNode }) {
+  const row = useRef<HTMLOListElement>(null)
+  const reducedMotion = usePrefersReducedMotion()
+  const [edges, setEdges] = useState({ before: false, after: false })
+  const measure = useCallback(() => {
+    const el = row.current
+    if (!el) return
+    const before = el.scrollLeft > 1
+    const after = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
+    setEdges((known) => (known.before === before && known.after === after ? known : { before, after }))
+  }, [])
+
+  useEffect(() => {
+    const el = row.current
+    if (!el) return
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [measure])
+
+  useEffect(() => {
+    const el = row.current
+    const item = el?.children[currentIndex] as HTMLElement | undefined
+    if (!el || !item || el.scrollWidth <= el.clientWidth) return
+    const left = item.offsetLeft - (el.clientWidth - item.offsetWidth) / 2
+    el.scrollTo?.({ left: Math.max(0, left), behavior: reducedMotion ? 'auto' : 'smooth' })
+  }, [currentIndex, reducedMotion])
+
+  const solid = 'var(--sky)'
+  const mask = `linear-gradient(to right, ${edges.before ? 'transparent' : solid}, ${solid} ${FADE}, ${solid} calc(100% - ${FADE}), ${edges.after ? 'transparent' : solid})`
+  return (
+    <ol
+      ref={row}
+      data-review-queue
+      data-review-queue-edges={[edges.before && 'before', edges.after && 'after'].filter(Boolean).join(' ') || undefined}
+      onScroll={measure}
+      style={{ '--review-queue-mask': mask } as CSSProperties}
+      className="relative m-0 flex min-w-0 list-none gap-2 overflow-x-auto overscroll-x-contain p-0 pb-1 max-lg:[mask-image:var(--review-queue-mask)] lg:flex-col lg:overflow-visible lg:pb-0"
+    >
+      {children}
+    </ol>
+  )
+}
+
 /** One question in the queue: where it stands, and a way to open it. */
 function QueueItem({
   card,
@@ -233,7 +291,7 @@ function QueueItem({
       aria-current={current ? 'step' : undefined}
       onClick={onPick}
       className={cn(
-        'flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-[var(--corner-list)] border px-3 py-2 text-left text-ink',
+        'relative flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-[var(--corner-list)] border px-3 py-2 text-left text-ink',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         current ? 'border-[color:var(--lit)] bg-fill' : 'border-[color:var(--card-border)] bg-surface',
       )}
