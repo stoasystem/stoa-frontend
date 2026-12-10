@@ -198,8 +198,8 @@
   "clusterGuide": {
     "hintTitle": "Jeder Bereich ist ein Sternbild",
     "hintTitleChanged": "Die Sternkarte zeigt jetzt echte Sternbilder",
-    "hintBody": "Jeder Bereich des Fachs ist ein echtes Sternbild. Tipp auf ein Sternbild, dann siehst du seine Lernroute.",
-    "hintBodyChanged": "Jeder Bereich des Fachs ist jetzt ein echtes Sternbild. Tipp auf ein Sternbild, dann siehst du seine Lernroute.",
+    "hintBody": "Jeder Bereich des Fachs ist ein echtes Sternbild. Zoome mit dem Mausrad oder zwei Fingern hinein – oder tipp auf ein Sternbild, dann siehst du es aus der Nähe.",
+    "hintBodyChanged": "Jeder Bereich des Fachs ist jetzt ein echtes Sternbild. Zoome mit dem Mausrad oder zwei Fingern hinein – oder tipp auf ein Sternbild, dann siehst du es aus der Nähe.",
     "gotIt": "Verstanden",
     "close": "Schliessen",
     "startTitle": "Fang in diesem Sternhaufen an",

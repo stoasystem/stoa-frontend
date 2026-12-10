@@ -91,13 +91,15 @@ export type ClusterHintBubbleProps = {
   clusterId: string
   changed: boolean
   onDismiss: () => void
+  /** 卡 137：有别的学科可换时，卡里写一句怎么换。 */
+  subjectHint?: boolean
 }
 
 /**
  * 卡 136 三轮：公告不再站到某个天区旁边，固定在一处，各学科一样。宽屏贴右下，与左下图例同高、
  * 在停靠输入框之上；手机贴在输入框上方，收成一行，点「Mehr」才展开正文。
  */
-export function ClusterHintBubble({ clusterId, changed, onDismiss }: ClusterHintBubbleProps) {
+export function ClusterHintBubble({ clusterId, changed, onDismiss, subjectHint = false }: ClusterHintBubbleProps) {
   const { t } = useTranslation('starmap')
   const titleId = useId()
   const [open, setOpen] = useState(false)
@@ -132,6 +134,7 @@ export function ClusterHintBubble({ clusterId, changed, onDismiss }: ClusterHint
       </p>
       <aside
         data-starmap-overlay
+        data-canvas-keepout
         data-hint-open={open ? '' : undefined}
         aria-labelledby={titleId}
         className={cn(
@@ -169,6 +172,13 @@ export function ClusterHintBubble({ clusterId, changed, onDismiss }: ClusterHint
           <p data-hint-body className={cn('m-0 text-[13px] leading-5 text-[color:var(--on-sky-text-body)] md:block', !open && 'hidden')}>
             {changed ? t('clusterGuide.hintBodyChanged') : t('clusterGuide.hintBody')}
           </p>
+          {/* 卡 137：怎么换学科写在卡里，不在卡外另起一行压着卡。 */}
+          {subjectHint && (
+            <p data-hint-subjects className={cn('m-0 t-meta text-type-dim md:block', !open && 'hidden')}>
+              <span className="hidden md:inline">{t('shell137.keysHint')}</span>
+              <span className="md:hidden">{t('shell137.swipeHint')}</span>
+            </p>
+          )}
           <div className={cn('items-center gap-2 pb-1 pt-0.5 md:flex md:pb-0', open ? 'flex' : 'hidden')}>
             <Button variant="onSky" size="small" onClick={leave}>
               {t('clusterGuide.gotIt')}

@@ -204,8 +204,8 @@
   "clusterGuide": {
     "hintTitle": "Chaque domaine est une constellation",
     "hintTitleChanged": "La carte montre maintenant de vraies constellations",
-    "hintBody": "Chaque domaine de la matière est une vraie constellation. Touche une constellation pour voir son parcours.",
-    "hintBodyChanged": "Chaque domaine de la matière est maintenant une vraie constellation. Touche une constellation pour voir son parcours.",
+    "hintBody": "Chaque domaine de la matière est une vraie constellation. Zoome avec la molette ou deux doigts – ou touche une constellation pour la voir de près.",
+    "hintBodyChanged": "Chaque domaine de la matière est maintenant une vraie constellation. Zoome avec la molette ou deux doigts – ou touche une constellation pour la voir de près.",
     "gotIt": "Compris",
     "close": "Fermer",
     "startTitle": "Commence dans cet amas",

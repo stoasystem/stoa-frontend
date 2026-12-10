@@ -198,8 +198,8 @@
   "clusterGuide": {
     "hintTitle": "Each area is a constellation",
     "hintTitleChanged": "The star map now shows real constellations",
-    "hintBody": "Each area of the subject is a real constellation. Tap a constellation to see its learning route.",
-    "hintBodyChanged": "Each area of the subject is now a real constellation. Tap a constellation to see its learning route.",
+    "hintBody": "Each area of the subject is a real constellation. Zoom in with the scroll wheel or two fingers – or tap a constellation to see it up close.",
+    "hintBodyChanged": "Each area of the subject is now a real constellation. Zoom in with the scroll wheel or two fingers – or tap a constellation to see it up close.",
     "gotIt": "Got it",
     "close": "Close",
     "startTitle": "Start in this cluster",

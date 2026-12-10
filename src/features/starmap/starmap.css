@@ -189,3 +189,8 @@
 .starmap-gold:active {
   box-shadow: none;
 }
+
+/* 卡 137：公告卡在时，怎么换学科写在卡里，卡外那一行不再压着卡。 */
+[data-starmap-stage]:has([data-cluster-hint]) [data-subject-step-hint] {
+  display: none;
+}

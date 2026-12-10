@@ -193,6 +193,9 @@ export function controlBands(wide: boolean, bottomInset = 0, demo = false, topLi
     : { top: 112 + noticeHeight, bottom: 68 + bottomInset }
 }
 
+/** 卡 137：画布上的名字离盖在上面的面板至少这么远，CSS px。 */
+export const KEEP_OUT_PAD = 6
+
 /** 卡 137：宽屏第 2 级两侧的侧栏要这么宽的舞台才放得下，CSS px。 */
 export const PORTS_MIN_WIDTH = 1100
 
@@ -277,7 +280,7 @@ const MAP_KEY_LOOKS = [
 
 function MapKey({ t }: { t: UseTranslationResponse<'starmap', undefined>['t'] }) {
   return (
-    <div data-starmap-overlay className="pointer-events-none absolute bottom-[calc(1.5rem+var(--page-bottom-inset,0px))] left-6">
+    <div data-starmap-overlay data-canvas-keepout className="pointer-events-none absolute bottom-[calc(1.5rem+var(--page-bottom-inset,0px))] left-6">
       <ul data-starmap-key aria-label={t('legend.label')} className="m-0 flex list-none flex-col gap-0.5 p-0">
         {MAP_KEY_LOOKS.map(({ look, label }) => (
           <li key={look} data-key-look={look} className="inline-flex items-center gap-2 text-[12px] leading-5 text-[color:var(--on-sky-text-body)]">
@@ -399,7 +402,13 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   }
   const subjectId = map.subject.subjectId
   // 卡 137：全景 1 级，对准星座区 2 级，选中一颗星 3 级。
-  const level: ZoomLevel = target.layer === 'map' ? 1 : target.layer === 'nebula' ? 2 : 3
+  const routeLevel: ZoomLevel = target.layer === 'map' ? 1 : target.layer === 'nebula' ? 2 : 3
+  // 卡 137：外壳的级别以画布为准（滚轮、双指、按钮都算）；对准星座飞过去的途中至少是第 2 级，选中的星是第 3 级。
+  const [canvasLevel, setCanvasLevel] = useState<ZoomLevel | null>(null)
+  const [canvasRegion, setCanvasRegion] = useState<string | null>(null)
+  const figuredSky = Boolean(map.figures?.length)
+  const level: ZoomLevel =
+    !figuredSky || canvasLevel === null ? routeLevel : target.layer === 'map' ? canvasLevel : target.layer === 'star' ? 3 : canvasLevel === 1 ? 2 : canvasLevel
   // 卡 137：两侧按钮、方向键与画布横滑都在这里换学科，首尾循环。
   const subjectStep = useSubjectStep(map)
   useSubjectArrows(level === 1 && stars.length > 0, subjectStep.go)
@@ -427,8 +436,14 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       onFirstFrame: () => firstFrameRef.current?.(),
       onCentreGalaxy: (id) => centreRef.current?.(id),
       onOpenCluster: openCluster,
-      onZoomLevelChange: (level) => zoomLevelRef.current?.(level),
-      onRegionFocus: (regionId) => regionFocusRef.current?.(regionId),
+      onZoomLevelChange: (level) => {
+        setCanvasLevel(level)
+        zoomLevelRef.current?.(level)
+      },
+      onRegionFocus: (regionId) => {
+        setCanvasRegion(regionId)
+        regionFocusRef.current?.(regionId)
+      },
       onSubjectSwipe: subjectSwipeRef.current ? (dir) => subjectSwipeRef.current?.(dir) : undefined,
     })
     engineRef.current = engine
@@ -506,6 +521,30 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     }
     // The engine is built once per canvas; data, target and motion arrive below.
   }, [])
+
+  // 卡 137：盖在画布上的面板（侧栏、学习顺序条、提示、公告），量出来交给画布，名字避开它们。
+  useLayoutEffect(() => {
+    const stage = stageRef.current
+    const engine = engineRef.current
+    if (!stage || !engine) return
+    const measure = () => {
+      const origin = stage.getBoundingClientRect()
+      const pad = KEEP_OUT_PAD
+      const boxes = [...stage.querySelectorAll<HTMLElement>('[data-canvas-keepout]')]
+        .map((element) => element.getBoundingClientRect())
+        .filter((rect) => rect.width > 0 && rect.height > 0)
+        .map((rect) => ({ x0: rect.left - origin.left - pad, y0: rect.top - origin.top - pad, x1: rect.right - origin.left + pad, y1: rect.bottom - origin.top + pad }))
+      engine.setKeepOut(boxes)
+    }
+    measure()
+    // 面板滑入、淡入结束时再量一次：动画中途量到的是过渡位置。
+    stage.addEventListener('animationend', measure)
+    stage.addEventListener('transitionend', measure)
+    return () => {
+      stage.removeEventListener('animationend', measure)
+      stage.removeEventListener('transitionend', measure)
+    }
+  })
 
   // Follow the wide top line's height: it wraps to a second line where the
   // switcher leaves it too little room, and the map and the onboarding cards
@@ -871,6 +910,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // sheet comes (#139): two short commits during the flight, not one long one.
   const parallelDomGone = useDeferredValue(target.layer === 'star')
   const currentNebula = target.layer === 'map' ? undefined : nebulae.find((n) => n.topicId === target.nebulaId)
+  // 卡 137：外壳讲的星座：路由选中的，全景上放大到第 2/3 级时是画布对准的那一个。
+  const shellNebula = currentNebula ?? (level > 1 && canvasRegion ? nebulae.find((n) => n.topicId === canvasRegion) : undefined)
   const currentStar = target.layer === 'star' ? stars.find((s) => s.unitId === target.unitId) : undefined
   // Sent to a star from Ask (#487): its card takes the focus as it opens. The
   // card may be swapped once the stage has its size (the phone's sheet for the
@@ -904,19 +945,29 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     const counted = subjectRegionProgress(map, subjectId).filter((p) => p.total > 0)
     return { done: counted.filter((p) => p.state === 'done').length, total: counted.length }
   }, [map, subjectId])
-  const regionStars = useMemo(() => (currentNebula ? regionMembers(map, currentNebula.topicId) : []), [map, currentNebula])
-  // 第 2 级的 + 选中这个区接着学的星；第 3 级的 + 放大画布。
+  const regionStars = useMemo(() => (shellNebula ? regionMembers(map, shellNebula.topicId) : []), [map, shellNebula])
+  // 第 2 级的 + 选中这个区接着学的星；第 3 级的 + 放大画布。− 退一级：第 3 级回到整座星座，第 2 级回全景。
+  const zoomOut = () => {
+    const engine = engineRef.current
+    if (level === 3 && shellNebula) {
+      if (target.layer === 'star') letGo()
+      engine?.focusRegion(shellNebula.topicId)
+      return
+    }
+    if (target.layer === 'map') engine?.toOverview()
+    else letGo()
+  }
   const zoomLevel =
-    wide && level > 1 && currentNebula ? (
+    wide && level > 1 && shellNebula ? (
       <ZoomLevelControl
         level={level === 3 ? 3 : 2}
-        onOut={letGo}
+        onOut={zoomOut}
         onIn={() => {
           if (level === 3) {
             engineRef.current?.step('in')
             return
           }
-          const nextId = regionProgressOf(map, currentNebula.topicId)?.nextUnitId
+          const nextId = regionProgressOf(map, shellNebula.topicId)?.nextUnitId
           const star = regionStars.find((s) => s.unitId === nextId) ?? regionStars.find((s) => s.state !== 'lit') ?? regionStars[0]
           if (star) chooseRef.current({ layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId })
         }}
@@ -942,7 +993,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           <ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />
           <span aria-hidden="true">{t('shell136.galaxy')}</span>
         </Link>
-        {target.layer !== 'map' && (
+        {(target.layer !== 'map' || level > 1) && (
           <>
             {crumbSep}
             {/* "Star map" never breaks or gives way; the nebula's name gives way last, cut short with its whole name in its title. */}
@@ -952,13 +1003,16 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
               data-starmap-map-link
               className={cn(OVERLAY_LINK, 'shrink-0 whitespace-nowrap text-[15px] font-bold text-[color:var(--on-sky-text-body)]')}
               // Back to the map flies out to the galaxy's panorama; other ways of letting go keep the zoom.
-              onClick={() => engineRef.current?.expectTarget({ layer: 'map' }, 'fly')}
+              onClick={() => {
+                if (target.layer === 'map') engineRef.current?.toOverview()
+                else engineRef.current?.expectTarget({ layer: 'map' }, 'fly')
+              }}
             >
               <span aria-hidden="true">{map.subject.name}</span>
             </Link>
           </>
         )}
-        {!wide && target.layer === 'map' && (
+        {!wide && target.layer === 'map' && level === 1 && (
           <span key={subjectId} data-step-dir={stepDir ?? undefined} className="starmap-subject-in flex min-w-0 items-baseline gap-x-1.5">
             {crumbSep}
             <h1 className="m-0 min-w-0 truncate t-title-2">{map.subject.name}</h1>
@@ -983,7 +1037,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           </>
         )}
       </div>
-      {target.layer === 'map' ? (
+      {level === 1 || !shellNebula ? (
         wide && (
           <div key={subjectId} data-step-dir={stepDir ?? undefined} data-subject-heading={subjectId} className="starmap-subject-in flex min-w-0 items-center gap-3.5">
             <PlanetGlyph body={subjectPlanet(subjectId, map.subject.name)} size="64px" className="shrink-0" />
@@ -1009,10 +1063,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           </div>
         )
       ) : (
-        currentNebula &&
-        (wide || target.layer === 'nebula') && (
+        (wide || level === 2) && (
           <div className="mt-1">
-            <RegionHeading map={map} nebulaId={currentNebula.topicId} name={currentNebula.name} wide={wide} onGo={goRegion} />
+            <RegionHeading map={map} nebulaId={shellNebula.topicId} name={shellNebula.name} wide={wide} onGo={goRegion} />
           </div>
         )
       )}
@@ -1347,17 +1400,17 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         {stars.length > 0 && level === 1 && subjectStep.next && !zoomLine && <SubjectStepHint wide={wide} />}
 
         {/* 卡 137：第 2/3 级底部学习顺序条，宽屏第 2 级两侧是从哪里来、学完通往。 */}
-        {currentNebula && (wide || level === 2) && (
+        {shellNebula && (wide || level === 2) && (
           <LearningOrder
             stars={regionStars}
             current={currentStar?.unitId ?? null}
             wide={wide}
-            beside={level === 3}
+            beside={level === 3 && Boolean(currentStar)}
             reducedMotion={reducedMotion}
             onPick={(star) => chooseRef.current({ layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId })}
           />
         )}
-        {currentNebula && wide && level === 2 && stageSize.width >= PORTS_MIN_WIDTH && <RegionPorts map={map} nebulaId={currentNebula.topicId} onGo={goRegion} />}
+        {shellNebula && wide && level === 2 && stageSize.width >= PORTS_MIN_WIDTH && <RegionPorts map={map} nebulaId={shellNebula.topicId} onGo={goRegion} />}
 
         {/* What a tap does at this zoom (#756): one line along the bottom; up close above the learning order. */}
         {stars.length > 0 && <ZoomHintText line={zoomLine} wide={wide} raised={level > 1} />}

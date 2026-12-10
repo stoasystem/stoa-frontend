@@ -117,6 +117,7 @@ export function ZoomHintText({ line, wide, raised = false }: { line: ZoomHintLin
       )}
     >
       <p
+        data-canvas-keepout={line === null ? undefined : ''}
         data-zoom-hint={line ?? undefined}
         className={cn(
           'starmap-flat m-0 rounded-[var(--corner-list)] px-3 py-1.5 text-[color:var(--on-sky-text-body)] transition-opacity starting:opacity-0',

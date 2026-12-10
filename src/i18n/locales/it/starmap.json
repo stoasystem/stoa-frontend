@@ -204,8 +204,8 @@
   "clusterGuide": {
     "hintTitle": "Ogni ambito è una costellazione",
     "hintTitleChanged": "La mappa ora mostra vere costellazioni",
-    "hintBody": "Ogni ambito della materia è una vera costellazione. Tocca una costellazione per vedere il suo percorso.",
-    "hintBodyChanged": "Ogni ambito della materia ora è una vera costellazione. Tocca una costellazione per vedere il suo percorso.",
+    "hintBody": "Ogni ambito della materia è una vera costellazione. Ingrandisci con la rotellina o con due dita – oppure tocca una costellazione per vederla da vicino.",
+    "hintBodyChanged": "Ogni ambito della materia ora è una vera costellazione. Ingrandisci con la rotellina o con due dita – oppure tocca una costellazione per vederla da vicino.",
     "gotIt": "Capito",
     "close": "Chiudi",
     "startTitle": "Inizia da questo ammasso",
