@@ -58,7 +58,7 @@ function LocationProbe() {
   return null
 }
 
-function renderMenu(role: UserRole) {
+function renderMenu(role: UserRole, onSky = false) {
   useAuthStore.setState({
     user: { id: 'u-1', name: 'Lina Meier', email: 'lina@example.com', role } as CurrentUser,
     accessToken: 'token',
@@ -68,7 +68,7 @@ function renderMenu(role: UserRole) {
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
         <button type="button">before</button>
-        <AccountMenu />
+        <AccountMenu onSky={onSky} />
         <LocationProbe />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -90,6 +90,27 @@ const itemNames = (menu: HTMLElement) =>
 // on /me, which the Profile item already opens.
 const FIXED = ['navigation.profile', 'language.label', 'accountMenu.help']
 const WITH_PASSWORD = ['navigation.profile', 'language.label', 'actions.changePassword', 'accountMenu.help']
+
+describe('the account menu over a sky page (card 136)', () => {
+  // Portalled out of the sky bar, it carried the light card's white face onto the night sky.
+  it('is a dark flat card in its own sky scope on a student sky page', async () => {
+    await userEvent.click(renderMenu('student', true))
+    const menu = screen.getByRole('menu', { name: 'accountMenu.open' })
+    expect(menu).toHaveAttribute('data-surface', 'sky')
+    expect(menu).toHaveAttribute('data-sky-menu')
+    expect(menu.className).toContain('bg-card')
+    expect(menu.className).toContain('shadow-[var(--shadow-hard)]')
+    expect(menu.className).not.toMatch(/rgba\(255,255,255|backdrop-blur-\[/)
+  })
+
+  it('keeps the light card on a light page', async () => {
+    await userEvent.click(renderMenu('teacher'))
+    const menu = screen.getByRole('menu', { name: 'accountMenu.open' })
+    expect(menu).not.toHaveAttribute('data-surface')
+    expect(menu).not.toHaveAttribute('data-sky-menu')
+    expect(menu.className).toContain('bg-[rgba(255,255,255,0.96)]')
+  })
+})
 
 describe('the account menu', () => {
   it.each(['teacher', 'parent'] as const)('offers a %s the fixed items and Change password, sign-out last', async (role) => {

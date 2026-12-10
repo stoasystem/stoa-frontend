@@ -1,0 +1,286 @@
+/* 卡 137 星座收藏册：首页成就卡与 /me 收藏册共用。值都来自 brand-tokens.css。 */
+/* 放在 components 层，Tailwind 工具类可以覆盖。 */
+@layer components {
+  .collection-scope,
+  .collection-badge {
+    --collection-gold: var(--lit);
+    --collection-line: var(--sky-glass-border);
+    --collection-track: var(--sky-glass-border);
+    --collection-line-dim: color-mix(in srgb, var(--on-sky-text) 32%, transparent);
+    --collection-star-open: color-mix(in srgb, var(--on-sky-text) 70%, transparent);
+  }
+
+  .collection-badge {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: var(--collection-badge);
+    height: var(--collection-badge);
+    border: 1px solid var(--collection-line);
+    border-radius: var(--r-pill);
+    background: var(--sky-2);
+  }
+
+  .collection-badge[data-state='done'] {
+    border: 1.5px solid var(--collection-gold);
+    background: var(--sky-card-raised);
+  }
+
+  .collection-badge[data-state='untouched'] {
+    opacity: var(--collection-untouched-opacity);
+  }
+
+  .collection-badge .collection-mini {
+    width: calc(var(--collection-badge) * var(--collection-mini-share));
+    overflow: visible;
+  }
+
+  .collection-ring {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .collection-ring circle {
+    fill: none;
+    stroke-width: var(--collection-ring-width);
+    vector-effect: non-scaling-stroke;
+  }
+
+  .collection-ring-track {
+    stroke: var(--collection-track);
+  }
+
+  .collection-ring-lit {
+    stroke: var(--collection-gold);
+  }
+
+  .collection-mini {
+    display: block;
+    overflow: visible;
+  }
+
+  .collection-line {
+    stroke: var(--collection-line-dim);
+    stroke-width: 1;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .collection-line[data-line='lit'] {
+    stroke: var(--collection-gold);
+    stroke-width: 1.6;
+  }
+
+  .collection-line[data-line='half'] {
+    stroke: var(--collection-gold);
+    stroke-dasharray: 0.06 0.06;
+  }
+
+  .collection-star {
+    fill: none;
+    stroke: var(--collection-star-open);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .collection-star[data-star='lit'] {
+    fill: var(--collection-gold);
+    stroke: var(--collection-gold);
+  }
+
+  .collection-star[data-star='in_progress'] {
+    stroke: var(--collection-gold);
+  }
+
+  .collection-star[data-star='spare'] {
+    stroke: var(--collection-line-dim);
+  }
+
+  /* 新收集：连线按星序逐段描金，然后徽章翻入，只播一次 */
+  .collection-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: collection-draw var(--attn-collect-step) linear forwards;
+    animation-delay: calc(var(--collection-draw-index) * var(--attn-collect-step));
+  }
+
+  @keyframes collection-draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .collection-flip {
+    animation: collection-flip var(--collection-flip-duration) var(--collection-flip-ease) both;
+  }
+
+  @keyframes collection-flip {
+    from {
+      transform: perspective(400px) rotateY(-180deg) scale(0.85);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .collection-draw,
+    .collection-flip {
+      animation: none;
+      stroke-dashoffset: 0;
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* 进度条：分段与连续两种 */
+  .collection-bar {
+    display: flex;
+    gap: var(--collection-bar-gap);
+    width: 100%;
+  }
+
+  .collection-bar > span {
+    flex: 1;
+    height: var(--collection-bar-h);
+    background: var(--collection-track);
+  }
+
+  .collection-bar > span[data-lit] {
+    background: var(--collection-gold);
+  }
+
+  .collection-meter {
+    display: block;
+    width: 100%;
+    height: var(--collection-bar-h);
+    background: var(--collection-track);
+  }
+
+  .collection-meter > span {
+    display: block;
+    height: 100%;
+    background: var(--collection-gold);
+  }
+
+  /* 卡片：与「继续学习」卡同一套纯色块加硬投影 */
+  .collection-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    box-sizing: border-box;
+    padding: var(--space-16) var(--space-20) var(--space-8);
+    border: 1px solid var(--sky-glass-border);
+    border-radius: var(--r-card);
+    background: var(--sky-2);
+    box-shadow: var(--shadow-hard);
+    color: var(--on-sky-text);
+  }
+
+  .collection-link {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-4);
+    min-height: var(--control-h);
+    color: var(--on-sky-text);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .collection-link:hover {
+    color: var(--collection-gold);
+  }
+
+  .collection-link:focus-visible,
+  .collection-cell:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .collection-chevron {
+    width: var(--space-16);
+    height: var(--space-16);
+  }
+
+  /* /me 收藏册的徽章墙 */
+  .collection-wall {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--collection-badge-cell), 1fr));
+    gap: var(--space-12) var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .collection-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+    min-height: var(--control-h);
+    padding-block: var(--space-4);
+    border-radius: var(--r-card);
+    color: inherit;
+    text-align: center;
+    text-decoration: none;
+  }
+
+  .collection-cell:hover .collection-badge {
+    border-color: var(--collection-gold);
+  }
+
+  .collection-cell-words {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .collection-subjects {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @media (min-width: 640px) {
+    .collection-subjects {
+      grid-template-columns: repeat(var(--collection-cols), minmax(0, 1fr));
+    }
+  }
+
+  /* 收藏册比设置项宽：大屏上向两侧伸出，最宽 --collection-album-max */
+  @media (min-width: 1024px) {
+    .collection-album {
+      position: relative;
+      left: 50%;
+      width: min(calc(100vw - var(--space-48) * 2), var(--collection-album-max));
+      transform: translateX(-50%);
+    }
+  }
+
+  /* 手机：两列，徽章在左、名字与进度在右 */
+  @media (max-width: 639px) {
+    .collection-wall {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .collection-cell {
+      flex-direction: row;
+      gap: var(--space-8);
+      text-align: left;
+    }
+
+    .collection-cell-words {
+      align-items: flex-start;
+    }
+  }
+}

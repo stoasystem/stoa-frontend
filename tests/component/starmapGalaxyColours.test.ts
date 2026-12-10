@@ -82,22 +82,30 @@ const token = (name: string) => new RegExp(`${name}:\\s*([^;]+);`).exec(SKY_TOKE
 describe('A5: the three galaxies are told apart by hue alone', () => {
   const subjects = ['math', 'physics', 'chemistry'] as const
 
-  it('mathematics is blue-violet, physics cyan-blue, chemistry warm amber, each well apart on the hue circle', () => {
-    const hue = Object.fromEntries(subjects.map((s) => [s, hueOf(GALAXY_COLOURS[s].base)]))
-    expect(hue.math).toBeGreaterThan(235)
-    expect(hue.math).toBeLessThan(265)
-    expect(hue.physics).toBeGreaterThan(185)
-    expect(hue.physics).toBeLessThan(215)
-    expect(hue.chemistry).toBeGreaterThan(25)
-    expect(hue.chemistry).toBeLessThan(45)
-    for (const a of subjects) for (const b of subjects) if (a !== b) expect(hueGap(hue[a], hue[b])).toBeGreaterThanOrEqual(40)
+  // 卡 136：学科色就是它的行星色（mapping.json：数学土星、物理木星、英语地球、德语火星；化学借金星）。
+  it('each subject takes its planet’s colours: base is --planet-<body>-base, the name --planet-<body>-light (card 136)', () => {
+    const css = readFileSync(path.resolve(__dirname, '../../src/styles/brand-tokens.css'), 'utf8')
+    const planet = (name: string) => {
+      const hex = new RegExp(`${name}:\\s*#([0-9A-Fa-f]{6})`).exec(css)![1]
+      return [0, 2, 4].map((at) => parseInt(hex.slice(at, at + 2), 16))
+    }
+    const bodies = { math: 'saturn', physics: 'jupiter', chemistry: 'venus', english: 'earth', german: 'mars' } as const
+    for (const [subject, body] of Object.entries(bodies)) {
+      const colours = GALAXY_COLOURS[subject as keyof typeof GALAXY_COLOURS]
+      expect([...colours.base], subject).toEqual(planet(`--planet-${body}-base`))
+      expect([...colours.name], subject).toEqual(planet(`--planet-${body}-light`))
+    }
+    // The four subjects of the knowledge base still differ from one another.
+    for (const a of ['math', 'physics', 'english', 'german'] as const) {
+      for (const b of ['math', 'physics', 'english', 'german'] as const) if (a !== b) expect(GALAXY_COLOURS[a].base).not.toEqual(GALAXY_COLOURS[b].base)
+    }
   })
 
   it('stays inside the sky design: muted and mid-light, no neon', () => {
     for (const s of subjects) {
       const { s: saturation, l } = hsl(GALAXY_COLOURS[s].base)
       expect(saturation).toBeLessThanOrEqual(0.75)
-      expect(l).toBeGreaterThanOrEqual(0.5)
+      expect(l).toBeGreaterThanOrEqual(0.35)
       expect(l).toBeLessThanOrEqual(0.75)
       // The name's ink is the same hue, lifted towards white.
       const name = GALAXY_COLOURS[s].name
@@ -115,7 +123,12 @@ describe('A5: the three galaxies are told apart by hue alone', () => {
     expect(galaxyColour('s-20', 'Chimie', 0)).toBe(GALAXY_COLOURS.chemistry)
     expect(galaxyColour('s-21', 'Chemie', 0)).toBe(GALAXY_COLOURS.chemistry)
     const order = Object.values(GALAXY_COLOURS)
-    expect([0, 1, 2, 3].map((i) => galaxyColour(`x-${i}`, 'Latin', i))).toEqual([order[0], order[1], order[2], order[0]])
+    expect(galaxyColour('s-22', 'Englisch', 0)).toBe(GALAXY_COLOURS.english)
+    expect(galaxyColour('s-23', 'Inglese', 0)).toBe(GALAXY_COLOURS.english)
+    expect(galaxyColour('german', '', 0)).toBe(GALAXY_COLOURS.german)
+    expect(galaxyColour('s-24', 'Deutsch', 0)).toBe(GALAXY_COLOURS.german)
+    expect(galaxyColour('s-25', 'Tedesco', 0)).toBe(GALAXY_COLOURS.german)
+    expect([0, 1, 2, 3, 4, 5].map((i) => galaxyColour(`x-${i}`, 'Latin', i))).toEqual([order[0], order[1], order[2], order[3], order[4], order[0]])
   })
 
   it('every nebula is its own small shift round its galaxy’s base, nearer its own galaxy’s hue than any other', () => {
@@ -129,8 +142,9 @@ describe('A5: the three galaxies are told apart by hue alone', () => {
         seen.add(colour.join(','))
         const own = hueGap(hueOf(colour), hueOf(bases[g]))
         expect(own).toBeLessThanOrEqual(NEBULA_SHADE.hue + 2)
+        // 卡 136：土星与木星同为暖色，学科靠行星色本身与地平线区分，不再要求色相相隔。
         bases.forEach((other, k) => {
-          if (k !== g) expect(hueGap(hueOf(colour), hueOf(other))).toBeGreaterThan(own + 25)
+          if (k !== g) expect(colour).not.toEqual(other)
         })
       }
     })
@@ -207,7 +221,7 @@ describe('A5: the three galaxies are told apart by hue alone', () => {
   })
 
   it('the colours are the sky tokens, and the gate records each tinted name as decorative', () => {
-    const names = { math: 'math', physics: 'physics', chemistry: 'chemistry' } as const
+    const names = { math: 'math', physics: 'physics', chemistry: 'chemistry', english: 'english', german: 'german' } as const
     const nameAlpha = parseRgb(token('--starmap-galaxy-name')!)[3]
     expect(nameAlpha).toBe(parseRgb(GALAXY_NAME_INK)[3])
     const pairs = JSON.parse(readFileSync(path.resolve(__dirname, '../../scripts/contrast-pairs.json'), 'utf8')) as {

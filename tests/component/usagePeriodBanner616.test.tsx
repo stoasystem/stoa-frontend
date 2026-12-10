@@ -168,6 +168,8 @@ describe('the student’s banner', () => {
     expect(shown).toHaveTextContent('Ask a parent to renew it.')
     expect(shown).toHaveAttribute('data-usage-period-banner', 'endsSoon')
     expect(murmiIn(shown)).toBe('hourglass')
+    // Card 136: a student's is one compact strip, Murmi at the inline size.
+    expect(shown).toHaveAttribute('data-banner-compact')
   })
 
   it('on the last day itself, says it is today, and a student paying for themselves contacts STOA', async () => {
@@ -244,6 +246,7 @@ describe('the parent’s banner', () => {
     expect(within(shown).getByRole('link', { name: 'info@stoaedu.ch' })).toHaveAttribute('href', 'mailto:info@stoaedu.ch')
     expect(mockedEntitlement).not.toHaveBeenCalled()
     expect(murmiIn(shown)).toBe('hourglass')
+    expect(shown).not.toHaveAttribute('data-banner-compact')
   })
 
   it('names the child whose period ends, and says only that another parent pays', async () => {

@@ -20,6 +20,7 @@
  * is read out once (`role="status"`). It fades in; nothing moves with reduced
  * motion (`askGuide.css`).
  */
+import { ASK_CAST } from '@/features/ask/askLayout'
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
@@ -146,11 +147,11 @@ export function StageAskTipBubble({
       data-ask-guide-in
       aria-labelledby={titleId}
       className={cn(
-        'z-10 space-y-2 rounded-[var(--corner-card)] border border-solid border-[color:var(--sky-glass-border)] px-4 py-3 text-on-sky',
+        'z-10 space-y-2 rounded-[var(--corner-card)] border border-solid border-[color:var(--accent-on-sky)] px-4 py-3 text-on-sky',
         // Over the panel's own composer (its way to add a photo on the left), clear of the exercise.
         beside ? 'absolute inset-x-[14px]' : 'w-full',
       )}
-      style={{ bottom: beside ? bottom : undefined, background: 'var(--sky-glass)', backdropFilter: 'blur(var(--sky-glass-blur))', WebkitBackdropFilter: 'blur(var(--sky-glass-blur))' }}
+      style={{ bottom: beside ? bottom : undefined, background: 'var(--sky-2)', boxShadow: ASK_CAST }}
     >
       <div className="flex items-center gap-2">
         <Murmi mood="watching" size={32} />

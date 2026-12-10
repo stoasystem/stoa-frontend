@@ -22,15 +22,15 @@ export type Ramp = readonly [from: number, to: number]
 
 /** How the camera moves. */
 export const ZOOM = {
-  /** Wheel and trackpad: log2 of zoom per px of `deltaY` (a 100 px mouse notch is about ×1.23). */
-  wheelPerPx: 0.003,
+  /** Wheel and trackpad: log2 of zoom per px of `deltaY`; 卡 137：一格（100 px）×1.15。 */
+  wheelPerPx: Math.log2(1.15) / 100,
   /** A wheel line (Firefox's `deltaMode` 1), and a page, in px. */
   wheelLinePx: 33,
   wheelPagePx: 800,
   /** A trackpad pinch arrives as ctrl+wheel with small deltas: this many times the wheel's rate. */
   pinchWheelBoost: 10,
-  /** The wheel, the buttons and a double tap glide to their zoom with this time constant, ms. */
-  glideMs: 90,
+  /** The wheel, the buttons and a double tap glide to their zoom with this time constant, ms（卡 137：120 毫秒缓出）. */
+  glideMs: 120,
   /**
    * The wheel's and buttons' glide never zooms faster than this, log2 per
    * second (×64 a second: the panorama to the closest zoom in about half a
@@ -83,6 +83,42 @@ export const ZOOM = {
   /** The star is kept within this share of the nebula's room around its middle, so its flare has space on every side. */
   wholeNebulaKeep: 0.55,
 } as const
+
+/**
+ * 卡 137：星座天空的三级缩放。倍率以「当前对准的星座整幅贴合画面」为 100%：
+ * 第 1 级全景（整个学科），第 2 级一个星座占屏，第 3 级细看到 400%。
+ * 进入某级的门槛见 enter，退回时按 hysteresis 打折，文字不在临界处闪。
+ */
+export const LEVELS = {
+  /** 进入第 2、3 级的倍率。 */
+  enter: { 2: 0.75, 3: 1.5 },
+  /** 回差：倍率低于门槛的 (1 - hysteresis) 才退回上一级。 */
+  hysteresis: 0.1,
+  /** 最近能放到贴合的几倍。 */
+  max: 4,
+  /** 双击一颗星飞到的倍率与时长。 */
+  doubleTap: 2,
+  flyMs: 420,
+  /** 星名、序号随级别淡入淡出的时间常数，ms。 */
+  labelMs: 120,
+  /** 第 1 级横向拖动超过画面宽度的这个份额（且不少于 minPx）就换学科。 */
+  swipe: { share: 0.18, minPx: 64, rubber: 0.35 },
+  /** 触控板横滑：累计 deltaX 超过这么多 px 换学科，安静这么久算一次手势结束。 */
+  wheelSwipe: { px: 120, quietMs: 260 },
+  /** 滚轮放大时光标离最近的星座超过这么多 px，就朝那个星座放大。 */
+  wheelSnap: { nearPx: 24 },
+  /** 选中一颗星飞到的倍率：第 3 级，比门槛多留一点回差。 */
+  star: 1.6,
+} as const
+
+export type ZoomLevel = 1 | 2 | 3
+
+/** 倍率 pct（1 = 贴合）在上一级 previous 下属于第几级，带回差。 */
+export function zoomLevelFor(pct: number, previous: ZoomLevel): ZoomLevel {
+  const keep = 1 - LEVELS.hysteresis
+  const at = (level: 2 | 3) => pct >= LEVELS.enter[level] * (previous >= level ? keep : 1)
+  return at(3) ? 3 : at(2) ? 2 : 1
+}
 
 /** What appears when, by zoom. Each `Ramp` is a fade from 0 to 1 between its two values. */
 export const REVEAL = {
@@ -484,9 +520,12 @@ export type Rgb = readonly [r: number, g: number, b: number]
  * this order by its place on the band.
  */
 export const GALAXY_COLOURS = {
-  math: { base: [140, 128, 224] as Rgb, name: [196, 190, 255] as Rgb },
-  physics: { base: [100, 182, 220] as Rgb, name: [176, 226, 250] as Rgb },
-  chemistry: { base: [226, 166, 100] as Rgb, name: [255, 214, 168] as Rgb },
+  // 卡 136：学科色即它的行星色，base 为 --planet-<body>-base，name 为 --planet-<body>-light。
+  math: { base: [214, 190, 142] as Rgb, name: [234, 219, 182] as Rgb },
+  physics: { base: [207, 160, 119] as Rgb, name: [230, 205, 175] as Rgb },
+  chemistry: { base: [217, 192, 140] as Rgb, name: [235, 221, 184] as Rgb },
+  english: { base: [76, 125, 184] as Rgb, name: [134, 174, 218] as Rgb },
+  german: { base: [192, 105, 74] as Rgb, name: [219, 150, 118] as Rgb },
 } as const
 
 /**

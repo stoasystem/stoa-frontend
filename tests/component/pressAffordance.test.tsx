@@ -273,7 +273,8 @@ describe('the student’s solid buttons take the edge (#125)', () => {
 
   it('counts the ten the canvas names, the small star’s way in (#501), the star quiz’s five (#486), the next star (#485), the way past a lesson’s cards (#692), and no fewer', () => {
     const total = STUDENT_FILES.reduce((sum, file) => sum + solidTags(read(file)).length, 0)
-    expect(total).toBe(18)
+    // Card 136: the star card's review is a quieter row under its one gold button, no longer a solid (18 before).
+    expect(total).toBe(17)
   })
 
   it('sees a solid button that was left flat (a negative control for the scan)', () => {

@@ -48,6 +48,7 @@ import {
 } from '@/features/chapter/gridDrawing'
 import { cn } from '@/lib/utils'
 import type { GridDrawing, GridPoint, GridSpec } from '@/types/practice'
+import '@/features/chapter/hotspots.css'
 
 type Mode = 'point' | 'segment' | 'polygon'
 
@@ -55,15 +56,16 @@ type Mode = 'point' | 'segment' | 'polygon'
 const CELL = 40
 const PAD = 30
 
-const INK = '#1D1D1F'
-const RULE = '#D3D8E1'
-const AXIS = '#5A6170'
+/* The paper's inks, from hotspots.css (card 136): the figure is dark on white wherever it is shown. */
+const INK = 'var(--paper-ink)'
+const RULE = 'var(--paper-rule)'
+const AXIS = 'var(--paper-axis)'
 /** The student's own drawing: 5.9:1 on the white paper. */
-const OWN = '#1F5FD1'
+const OWN = 'var(--paper-own)'
 /** A segment or polygon being drawn: 4.6:1 on white. */
-const PENDING = '#B4530A'
-const RIGHT = '#1E7B45'
-const WRONG = '#C62828'
+const PENDING = 'var(--paper-pending)'
+const RIGHT = 'var(--paper-right)'
+const WRONG = 'var(--paper-wrong)'
 
 function frame(grid: GridSpec) {
   const { columns, rows } = gridSize(grid)
@@ -166,13 +168,13 @@ function GridCanvas({
 
       {/* The given figure, in ink. */}
       {given.polygons.map((polygon, index) => (
-        <polygon key={`gp${index}`} points={corners(polygon)} fill="rgba(29, 29, 31, 0.08)" stroke={INK} strokeWidth={2} strokeLinejoin="round" />
+        <polygon key={`gp${index}`} points={corners(polygon)} fill="var(--paper-given-fill)" stroke={INK} strokeWidth={2} strokeLinejoin="round" />
       ))}
       {given.segments.map((labels, index) => segment(labels, `gs${index}`, INK, 2))}
 
       {/* The student's drawing. */}
       {drawing.polygons.map((polygon, index) => (
-        <polygon key={`p${index}`} data-grid-polygon={polygon.join('')} points={corners(polygon)} fill="rgba(31, 95, 209, 0.14)" stroke={OWN} strokeWidth={2.5} strokeLinejoin="round" />
+        <polygon key={`p${index}`} data-grid-polygon={polygon.join('')} points={corners(polygon)} fill="var(--paper-own-fill)" stroke={OWN} strokeWidth={2.5} strokeLinejoin="round" />
       ))}
       {drawing.segments.map((labels, index) => segment(labels, `s${index}`, OWN, 2.5))}
       {pending.length > 1 && (
@@ -187,7 +189,7 @@ function GridCanvas({
           <g key={point.label} data-grid-point={point.label} data-grid-point-own={mine ? '' : undefined}>
             {chosen && <circle cx={toX(point.x)} cy={toY(point.y)} r={11} fill="none" stroke={PENDING} strokeWidth={2} />}
             <circle cx={toX(point.x)} cy={toY(point.y)} r={mine ? 6 : 5} fill={colour} />
-            <text x={toX(point.x) + 8} y={toY(point.y) - 8} fontSize={15} fontWeight={600} fill={colour} paintOrder="stroke" stroke="#FFFFFF" strokeWidth={3}>
+            <text x={toX(point.x) + 8} y={toY(point.y) - 8} fontSize={15} fontWeight={600} fill={colour} paintOrder="stroke" stroke="var(--paper)" strokeWidth={3}>
               {point.label}
             </text>
           </g>
@@ -224,7 +226,7 @@ export function GridDrawingFigure({ grid, drawing, label }: { grid: GridSpec; dr
       role="img"
       aria-label={`${label}: ${read}`}
       data-grid-figure=""
-      className="flex min-w-0 max-w-full justify-center overflow-hidden rounded-[12px] bg-white p-2 text-[#1D1D1F]"
+      className="flex min-w-0 max-w-full justify-center overflow-hidden rounded-[12px] bg-[color:var(--paper)] p-2 text-[color:var(--paper-ink)]"
     >
       <GridCanvas grid={grid} drawing={drawingOf(drawing)} />
     </span>
@@ -242,7 +244,7 @@ function focusVisible(element: Element) {
 
 const tool =
   'inline-flex min-h-11 items-center gap-1.5 rounded-[12px] border px-3 text-[15px] font-medium text-on-sky focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-40'
-const resting = 'border-[color:var(--on-sky-field-rule)] bg-white/[0.06]'
+const resting = 'border-[color:var(--on-sky-field-rule)] bg-[color:var(--node-fill)]'
 
 export function GridDrawingInput({
   grid,
@@ -532,7 +534,7 @@ export function GridDrawingInput({
         }}
         onBlur={() => setFocused(false)}
         className={cn(
-          'flex min-w-0 max-w-full touch-manipulation justify-center overflow-hidden rounded-[12px] border-2 bg-white p-2 text-[#1D1D1F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+          'flex min-w-0 max-w-full touch-manipulation justify-center overflow-hidden rounded-[12px] border-2 bg-[color:var(--paper)] p-2 text-[color:var(--paper-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
           disabled ? 'cursor-default' : 'cursor-crosshair',
         )}
         style={{ borderColor: verdict === 'right' ? RIGHT : verdict === 'wrong' ? WRONG : 'transparent' }}
@@ -589,7 +591,7 @@ export function GridDrawingInput({
             {items.map((item) => (
               <li
                 key={item.key}
-                className="inline-flex min-h-11 items-center gap-1 rounded-[12px] border border-[color:var(--on-sky-field-rule)] bg-white/[0.06] pl-3 text-[15px] text-on-sky"
+                className="inline-flex min-h-11 items-center gap-1 rounded-[12px] border border-[color:var(--on-sky-field-rule)] bg-[color:var(--node-fill)] pl-3 text-[15px] text-on-sky"
               >
                 <span>{item.text}</span>
                 <button

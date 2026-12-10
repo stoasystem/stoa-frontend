@@ -141,10 +141,11 @@ export function dockedPlace(
     // A cluster (#769): its own name and stars first -- never docked over while a side keeps
     // clear of them -- then `strict`, then the fewest other names; the bottom on a tie.
     const meets = (y: number, top: number, bottom: number) => top - GUTTER_PX < y + box.height && bottom + GUTTER_PX > y
-    const ownTop = Math.min(spot.y - spot.size / 2, spot.name?.y0 ?? Infinity)
-    const ownBottom = Math.max(spot.y + spot.size / 2, spot.name?.y1 ?? -Infinity)
+    // 卡 137：先避开自己的名字，再避开自己的星；两者合成一段时，竖排的两列里两头都会碰上。
+    const name = spot.name
     const cost = (y: number) => [
-      meets(y, ownTop, ownBottom) ? 1 : 0,
+      name && meets(y, name.y0, name.y1) ? 1 : 0,
+      meets(y, spot.y - spot.size / 2, spot.y + spot.size / 2) ? 1 : 0,
       strict && meets(y, strict.y0, strict.y1) ? 1 : 0,
       rest.filter((rect) => rect.y0 < y + box.height && rect.y1 > y).length,
     ]
@@ -419,10 +420,10 @@ export function MurmiBubble({
         style={{ visibility: 'hidden' }}
       >
         <div
-          className="starmap-first-landing space-y-2 rounded-[var(--corner-card)] border border-solid border-[color:var(--sky-glass-border)] px-4 py-3 text-on-sky"
+          // Card 136: Murmi and one line, a flat bubble with a hard cast; no glass.
+          className="starmap-first-landing starmap-flat-bubble space-y-2 px-4 py-3 text-on-sky"
           data-shown={placed || undefined}
           data-leaving={leaving || undefined}
-          style={{ background: 'var(--sky-glass)', backdropFilter: 'blur(var(--sky-glass-blur))', WebkitBackdropFilter: 'blur(var(--sky-glass-blur))' }}
         >
           <div className="flex items-center gap-2">
             {/* Pointing at the star it stands beside, whichever side of it the bubble is on. */}
@@ -436,7 +437,7 @@ export function MurmiBubble({
                 aria-label={closeLabel}
                 title={closeLabel}
                 onClick={leave}
-                className="-mr-2 -my-1 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border-0 bg-transparent p-0 text-[color:var(--on-sky-plain)] hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring"
+                className="-mr-2 -my-1 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border-0 bg-transparent p-0 text-[color:var(--on-sky-plain)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring"
               >
                 <X size={18} strokeWidth={1.6} aria-hidden="true" />
               </button>

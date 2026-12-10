@@ -16,8 +16,8 @@ import { StudentAssignmentsPage } from '@/pages/learning/StudentAssignmentsPage'
 import type { LearningAssignment } from '@/types/learningOperations'
 import type { CurriculumCatalog, CurriculumLessonSummary, CurriculumTopic } from '@/types/practice'
 
-vi.mock('@/layouts/DashboardLayout', () => ({
-  DashboardLayout: ({ children }: { children: ReactNode }) => <>{children}</>,
+vi.mock('@/layouts/AppLayout', () => ({
+  AppLayout: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
 const state: { items: LearningAssignment[]; catalog: CurriculumCatalog | undefined } = { items: [], catalog: undefined }
@@ -114,6 +114,9 @@ beforeEach(async () => {
   state.catalog = CATALOG
 })
 
+// The cards' own links; the page's "‹ Galaxie" above them is not one (card 136).
+const cardLinks = () => screen.queryAllByRole('link').filter((link) => !link.hasAttribute('data-sky-back'))
+
 describe('a student assignment links to where its work lives (#400)', () => {
   it("opens the chapter of a curriculum exercise's lesson", async () => {
     state.items = [exercise()]
@@ -163,7 +166,7 @@ describe('a student assignment links to where its work lives (#400)', () => {
     renderPage()
 
     expect(screen.getByText('Reviewed practice exercise')).toBeInTheDocument()
-    expect(screen.queryByRole('link')).toBeNull()
+    expect(cardLinks()).toEqual([])
   })
 
   it('has no link while the catalog is not there, and the cards still show', () => {
@@ -173,7 +176,26 @@ describe('a student assignment links to where its work lives (#400)', () => {
 
     expect(screen.getByText('Fractions, exercise 7')).toBeInTheDocument()
     expect(screen.getByText('Reviewed practice exercise')).toBeInTheDocument()
-    expect(screen.queryByRole('link')).toBeNull()
+    expect(cardLinks()).toEqual([])
+  })
+
+  it('leads back up to the galaxy (card 136)', () => {
+    state.items = []
+    renderPage()
+
+    const back = screen.getAllByRole('link').find((link) => link.hasAttribute('data-sky-back'))
+    expect(back).toHaveAttribute('href', '/')
+  })
+
+  it('lays the cards on the sky, through the remap rather than restyled cards (card 136)', () => {
+    state.catalog = undefined
+    state.items = [exercise()]
+    renderPage()
+
+    const surface = screen.getByText('Fractions, exercise 7').closest('[data-student-assignments]')
+    expect(surface).toHaveAttribute('data-surface', 'sky')
+    expect(surface).toHaveAttribute('data-review-surface')
+    expect(surface?.className).toContain('[&_.stoa-card]:shadow-[var(--shadow-hard)]')
   })
 
   it.each([
@@ -185,6 +207,6 @@ describe('a student assignment links to where its work lives (#400)', () => {
     state.items = [exercise(), draft()]
     renderPage()
 
-    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([chapter, nebula])
+    expect(cardLinks().map((link) => link.textContent)).toEqual([chapter, nebula])
   })
 })

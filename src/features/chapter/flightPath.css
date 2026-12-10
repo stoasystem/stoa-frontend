@@ -1,0 +1,196 @@
+/*
+ * The route a chapter is (card 136): a column of stops on a phone, a climb
+ * from stop to stop towards the star on a wide screen.
+ */
+.flight {
+  container-type: inline-size;
+  --flight-rise: var(--constellation-rise);
+}
+
+/* A laptop's short screen still shows the stop to go on from and the star whole. */
+@media (max-height: 50rem) {
+  .flight {
+    --flight-rise: calc(var(--constellation-rise) * 0.75);
+  }
+}
+
+.flight-track {
+  display: flex;
+  flex-direction: column;
+}
+
+.flight-stops {
+  display: flex;
+  flex-direction: column;
+  gap: var(--constellation-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flight-stop {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--constellation-gutter) minmax(0, 1fr);
+  column-gap: var(--space-12);
+  align-items: start;
+}
+
+.flight-slot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--constellation-slot);
+}
+
+/* The leg to the next stop, hung on the row so a card of any height cannot break it. */
+.flight-leg {
+  position: absolute;
+  left: calc(var(--constellation-gutter) / 2 - var(--constellation-line) / 2);
+  top: calc(var(--constellation-slot) / 2);
+  bottom: calc((var(--constellation-gap) + var(--constellation-slot) / 2) * -1);
+  width: var(--constellation-line);
+  --flight-dash-angle: 180deg;
+}
+
+.flight-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-12) var(--space-16);
+  border: var(--constellation-hairline) solid var(--constellation-card-edge);
+  border-radius: var(--r-card);
+  background: var(--sky-2);
+  box-shadow: var(--constellation-cast);
+}
+
+.flight-stop[data-flight-current] .flight-card {
+  border-color: var(--lit);
+}
+
+/* The whole card opens the lesson; the button and the skip link sit above it. */
+.flight-stop-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-card);
+}
+
+.flight-action {
+  position: relative;
+  z-index: 2;
+}
+
+.flight-destination {
+  display: grid;
+  grid-template-columns: var(--constellation-gutter) minmax(0, 1fr);
+  column-gap: var(--space-12);
+  align-items: center;
+  margin-top: var(--constellation-gap);
+}
+
+.flight-star {
+  width: var(--constellation-slot);
+  height: var(--constellation-slot);
+}
+
+.flight-planet {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: -1;
+  width: var(--constellation-planet-small);
+  height: var(--constellation-planet-small);
+  opacity: var(--constellation-planet-dim);
+  pointer-events: none;
+}
+
+@media (min-width: 64rem) {
+  .flight-planet {
+    width: var(--constellation-planet);
+    height: var(--constellation-planet);
+  }
+}
+
+.flight-bubble {
+  position: relative;
+  margin: 0;
+  padding: var(--space-8) var(--space-12);
+  border: var(--constellation-hairline) solid var(--constellation-card-edge);
+  border-radius: var(--r-control) var(--r-control) var(--r-control) var(--space-4);
+  background: var(--sky-2);
+  box-shadow: var(--constellation-cast);
+}
+
+@container (min-width: 900px) {
+  .flight[data-flight-layout='climb'] .flight-track {
+    flex-direction: row;
+    align-items: flex-start;
+    padding-top: calc(var(--constellation-star) / 2 - var(--constellation-slot) / 2);
+  }
+
+  .flight[data-flight-layout='climb'] .flight-stops {
+    flex: var(--flight-count) 1 0;
+    flex-direction: row;
+    gap: 0;
+  }
+
+  .flight[data-flight-layout='climb'] .flight-stop {
+    flex: 1 1 0;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-12);
+    padding: 0 var(--space-12);
+    margin-top: calc(var(--flight-rise) * var(--flight-step));
+  }
+
+  /* From this disc's middle to the next one's, a column on and one rise up. */
+  .flight[data-flight-layout='climb'] .flight-leg {
+    left: 50%;
+    right: auto;
+    width: 100%;
+    top: calc(var(--constellation-slot) / 2 - var(--flight-rise) - var(--constellation-line) / 2);
+    bottom: auto;
+    height: calc(var(--flight-rise) + var(--constellation-line));
+    clip-path: polygon(
+      0 calc(100% - var(--constellation-line)),
+      100% 0,
+      100% var(--constellation-line),
+      0 100%
+    );
+    --flight-dash-angle: 90deg;
+  }
+
+  .flight[data-flight-layout='climb'] .flight-destination {
+    flex: 1 1 0;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    row-gap: var(--space-8);
+    margin-top: calc((var(--constellation-star) / 2 - var(--constellation-slot) / 2) * -1);
+    text-align: center;
+  }
+
+  .flight[data-flight-layout='climb'] .flight-star {
+    width: var(--constellation-star);
+    height: var(--constellation-star);
+  }
+}
+
+/* Which stars to learn first: one light capsule beside Murmi's line, wrapping on a phone. */
+.chapter-first-learn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-12);
+  max-width: 100%;
+  padding: 0 var(--space-12) 0 var(--space-16);
+  border: var(--constellation-hairline) solid var(--constellation-card-edge);
+  border-radius: var(--r-control);
+  background: var(--sky-2);
+  box-shadow: var(--constellation-cast);
+}

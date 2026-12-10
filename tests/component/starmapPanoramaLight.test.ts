@@ -144,7 +144,8 @@ describe('A3: each galaxy is named far out, and reads as one whole', () => {
 
   it('fades over many frames while the wheel zooms in, never jumping', () => {
     const s = session(1440, 900, 1000, 'math', false)
-    for (let i = 0; i < 12; i += 1) {
+    // 卡 137：滚轮一格从 ×1.23 改为 ×1.15，同样拉近要多滚几下。
+    for (let i = 0; i < 18; i += 1) {
       s.engine.wheelBy(-30, 720, 450)
       s.clock.advance(60)
     }

@@ -1,0 +1,179 @@
+/*
+ * 卡 137 Z 包：同一张画布上的三级缩放、星座区对准、第 1 级横滑换学科、起点与序号。
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
+import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
+import { wrapBreaking } from '@/features/starmap/render/labels'
+import { REGION_LOCKED, REGION_UNTOUCHED, type SceneData, type SceneFrame, type StarMapRenderer } from '@/features/starmap/render/types'
+import { regionById, regionProgress } from '@/features/starmap/constellation/regions'
+import { orderedStars } from '@/features/starmap/model/starMap'
+import { regionMembers } from '@/features/starmap/components/RegionShell'
+import { projectStarMap } from '@/features/starmap/readModelSource'
+import { LEVELS, ZOOM, zoomLevelFor } from '@/features/starmap/view/semanticZoom'
+import { demoKnowledgeMap } from '@/dev/preview/lighting'
+import { fakeCanvas, fakeClock, THEME, type CanvasCounter } from './starmapHarness'
+
+beforeEach(() => vi.stubGlobal('Path2D', class {}))
+afterEach(() => vi.unstubAllGlobals())
+
+function sky(options: { swipe?: boolean } = {}) {
+  const counter: CanvasCounter = { drawImage: 0, filterSets: 0, texts: [] }
+  const real = createCanvas2DRenderer(fakeCanvas(counter), { createCanvas: (w, h) => fakeCanvas(counter, w, h) })!
+  let scene: SceneData | null = null
+  let frame: SceneFrame | null = null
+  const renderer: StarMapRenderer = {
+    ...real,
+    setData: (next) => {
+      scene = next
+      real.setData(next)
+    },
+    draw: (next) => {
+      frame = next
+      real.draw(next)
+    },
+  }
+  const levels: number[] = []
+  const regions: (string | null)[] = []
+  const swipes: number[] = []
+  const clock = fakeClock()
+  const engine = new StarMapEngine({
+    renderer,
+    theme: THEME,
+    reducedMotion: true,
+    scheduler: clock,
+    now: clock.now,
+    foveate: false,
+    galaxy: true,
+    onZoomLevelChange: (level) => levels.push(level),
+    onRegionFocus: (id) => regions.push(id),
+    onSubjectSwipe: options.swipe === false ? undefined : (dir) => swipes.push(dir),
+  })
+  const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
+  engine.setViewport(1440, 900, 1, { top: 76, bottom: 110 })
+  engine.setData(map, { layer: 'map' })
+  const settle = () => {
+    for (let i = 0; i < 30; i += 1) clock.advance(100)
+  }
+  settle()
+  return { engine, clock, map, levels, regions, swipes, settle, scene: () => scene!, frame: () => frame! }
+}
+
+describe('级别判定', () => {
+  it('进入第 2、3 级按门槛，回退要再低 10%', () => {
+    expect(zoomLevelFor(0.5, 1)).toBe(1)
+    expect(zoomLevelFor(LEVELS.enter[2], 1)).toBe(2)
+    expect(zoomLevelFor(LEVELS.enter[2] * 0.95, 2)).toBe(2)
+    expect(zoomLevelFor(LEVELS.enter[2] * 0.89, 2)).toBe(1)
+    expect(zoomLevelFor(LEVELS.enter[3], 2)).toBe(3)
+    expect(zoomLevelFor(LEVELS.enter[3] * 0.95, 3)).toBe(3)
+    expect(zoomLevelFor(LEVELS.enter[3] * 0.89, 3)).toBe(2)
+  })
+
+  it('滚轮一格 ×1.15，120 ms 滑到', () => {
+    expect(2 ** (ZOOM.wheelPerPx * 100)).toBeCloseTo(1.15, 6)
+    expect(ZOOM.glideMs).toBe(120)
+  })
+})
+
+describe('引擎的三级', () => {
+  it('全景是第 1 级；对准星座区到第 2 级并报出区；回全景报 null 与 1', () => {
+    const s = sky()
+    expect(s.engine.zoomLevel).toBe(1)
+    s.engine.focusRegion('math-plane-geometry')
+    s.settle()
+    expect(s.engine.zoomLevel).toBe(2)
+    expect(s.engine.zoom.percent).toBeCloseTo(1, 1)
+    expect(s.levels[s.levels.length - 1]).toBe(2)
+    expect(s.regions[s.regions.length - 1]).toBe('math-plane-geometry')
+    expect(s.frame().level).toBe(2)
+    s.engine.toOverview()
+    s.settle()
+    expect(s.engine.zoomLevel).toBe(1)
+    expect(s.levels[s.levels.length - 1]).toBe(1)
+    expect(s.regions[s.regions.length - 1]).toBe(null)
+    s.engine.destroy()
+  })
+
+  it('最多放大到星座区铺满的 4 倍，之后是第 3 级', () => {
+    const s = sky()
+    s.engine.focusRegion('math-plane-geometry')
+    s.settle()
+    for (let i = 0; i < 40; i += 1) {
+      s.engine.wheelBy(-100, 720, 450)
+      s.clock.advance(60)
+    }
+    s.settle()
+    expect(s.engine.zoomLevel).toBe(3)
+    expect(s.engine.zoom.percent).toBeLessThanOrEqual(LEVELS.max + 1e-6)
+    expect(s.engine.zoom.percent).toBeGreaterThan(LEVELS.max * 0.95)
+    s.engine.destroy()
+  })
+
+  it('第 1 级横滑超过门槛只回调一次，方向随手指；地图自己不换学科', () => {
+    const s = sky()
+    const before = s.engine.zoom
+    s.engine.swipeBy(LEVELS.wheelSwipe.px + 1)
+    s.engine.swipeBy(50)
+    expect(s.swipes).toEqual([1])
+    s.clock.advance(LEVELS.wheelSwipe.quietMs + 10)
+    s.engine.swipeBy(-(LEVELS.wheelSwipe.px + 1))
+    expect(s.swipes).toEqual([1, -1])
+    s.settle()
+    expect(s.engine.zoom.level).toBe(before.level)
+    s.engine.destroy()
+  })
+
+  it('第 2 级横滑是平移，不换学科', () => {
+    const s = sky()
+    s.engine.focusRegion('math-plane-geometry')
+    s.settle()
+    s.engine.swipeBy(LEVELS.wheelSwipe.px * 3)
+    s.settle()
+    expect(s.swipes).toEqual([])
+    s.engine.destroy()
+  })
+})
+
+describe('画布上的星座区数据', () => {
+  it('起点与锁定照 regionProgress；序号与星卡的第 n 颗同序', () => {
+    const s = sky()
+    const scene = s.scene()
+    const ordered = orderedStars(s.map)
+    let untouched = 0
+    scene.nebulae.forEach((nebula, n) => {
+      if (!scene.regionState) throw new Error('no region state')
+      if (!regionById(nebula.topicId)) return
+      const progress = regionProgress(s.map, nebula.topicId)
+      if (progress.state !== 'untouched') return
+      if (progress.startUnitId === null && progress.startBlockedBy !== null) expect(scene.regionState[n]).toBe(REGION_LOCKED)
+      else {
+        untouched += 1
+        expect(scene.regionState[n]).toBe(REGION_UNTOUCHED)
+        expect(ordered[scene.regionStart![n]]?.unitId).toBe(progress.startUnitId)
+      }
+    })
+    expect(untouched).toBeGreaterThan(0)
+    // 卡 137 I：与学习顺序条、星卡同一个次序（regionMembers：重组表星序），不是 unit.order。
+    const inGeometry = regionMembers(s.map, 'math-plane-geometry')
+    expect(inGeometry.map((star) => star.unitId)).not.toEqual(orderedStars(s.map).filter((star) => star.nebulaId === 'math-plane-geometry').map((star) => star.unitId))
+    inGeometry.forEach((star, k) => expect(scene.starNumber![ordered.findIndex((each) => each.unitId === star.unitId)]).toBe(k + 1))
+    s.engine.destroy()
+  })
+})
+
+describe('区名折行', () => {
+  const measure = (text: string) => 8 * text.length
+  it('按词折行，长词断开加连字符，不超宽', () => {
+    const lines = wrapBreaking('Gleichungssysteme und Ungleichungen', measure, 80)
+    for (const line of lines) expect(measure(line)).toBeLessThanOrEqual(80)
+    expect(lines.some((line) => line.endsWith('-'))).toBe(true)
+    expect(lines.join('').replace(/-/g, '').replace(/ /g, '')).toBe('GleichungssystemeundUngleichungen')
+  })
+
+  it('超过行数时最后一行截断加省略号', () => {
+    const lines = wrapBreaking('one two three four five six seven', measure, 48, 2)
+    expect(lines).toHaveLength(2)
+    expect(lines[1].endsWith('…')).toBe(true)
+  })
+})
