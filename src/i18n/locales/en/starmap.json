@@ -398,6 +398,9 @@
     "subject": "{{subject}}: {{done}} of {{total}} constellations collected",
     "none": "Your subjects have no constellations yet."
   },
+  "collection138": {
+    "notTaken": "Not taken"
+  },
   "canvas137": {
     "startHere": "Start here",
     "collected": "Collected",

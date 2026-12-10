@@ -158,6 +158,7 @@
     },
     "deleteAccount": {
       "heading": "Supprimer le compte",
+      "open": "Supprimer mon compte",
       "consequences": "La suppression de ton compte est définitive. Ton historique d’apprentissage, ta progression et tes conversations sont supprimés avec lui.",
       "consequences_formal": "La suppression de votre compte est définitive. Votre historique d’apprentissage, votre progression et vos conversations sont supprimés avec lui.",
       "parentLinks": "Les liens avec tes enfants prennent fin eux aussi.",

@@ -1,6 +1,7 @@
 /*
  * 卡 137：星座收藏册的数据。一个星座区的星全部点亮即「收集」。
  * 只算在修学科，与首页太阳的总数同一口径（takenOf）。
+ * 卡 138：未选修的学科放在 others，收藏册照样列出，但不计入总数。
  */
 import { SUBJECT_CYCLE, regionProgress, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import type { Galaxy, LearningState, StarMap } from '@/features/starmap/model/starMap'
@@ -17,6 +18,8 @@ export type SubjectCollection = {
 
 export type Collection = {
   subjects: SubjectCollection[]
+  /** 未选修、但有星座区的学科，按学科循环顺序。 */
+  others: SubjectCollection[]
   /** 全部在修学科的星座区，按学科再按重组表顺序。 */
   regions: RegionProgress[]
   done: number
@@ -26,9 +29,8 @@ export type Collection = {
 
 const cycleAt = (subjectId: string) => (SUBJECT_CYCLE as readonly string[]).indexOf(subjectId)
 
-/** 在修学科的收藏，按学科循环顺序（math → english → physics → german）；没有星座区的学科不列。 */
-export function collectionOf(sky: Sky, galaxies: readonly Galaxy[]): Collection {
-  const subjects = takenOf(planetsOf(galaxies))
+function subjectsOf(sky: Sky, planets: readonly Planet[]): SubjectCollection[] {
+  return planets
     .map((planet) => {
       // 地图里一颗星都没有的星座区不算，课程里没有它。
       const regions = subjectRegionProgress(sky, planet.subjectId).filter((r) => r.total > 0)
@@ -36,9 +38,17 @@ export function collectionOf(sky: Sky, galaxies: readonly Galaxy[]): Collection 
     })
     .filter((subject) => subject.regions.length > 0)
     .sort((a, b) => cycleAt(a.regions[0].region.subjectId) - cycleAt(b.regions[0].region.subjectId))
+}
+
+/** 在修学科的收藏，按学科循环顺序（math → english → physics → german）；没有星座区的学科不列。 */
+export function collectionOf(sky: Sky, galaxies: readonly Galaxy[]): Collection {
+  const planets = planetsOf(galaxies)
+  const subjects = subjectsOf(sky, takenOf(planets))
+  const others = subjectsOf(sky, planets.filter((planet) => !planet.taken))
   const regions = subjects.flatMap((subject) => subject.regions)
   return {
     subjects,
+    others,
     regions,
     done: regions.filter((r) => r.state === 'done').length,
     total: regions.length,

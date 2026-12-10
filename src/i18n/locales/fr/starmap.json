@@ -414,6 +414,9 @@
     "subject": "{{subject}} : {{done}} constellations collectées sur {{total}}",
     "none": "Tes matières n’ont pas encore de constellations."
   },
+  "collection138": {
+    "notTaken": "Matière non suivie"
+  },
   "canvas137": {
     "startHere": "Commencer ici",
     "collected": "Collectée",

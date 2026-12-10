@@ -158,6 +158,7 @@
     },
     "deleteAccount": {
       "heading": "Elimina account",
+      "open": "Elimina il mio account",
       "consequences": "L’eliminazione del tuo account è definitiva. Il tuo storico di apprendimento, i tuoi progressi e le tue conversazioni vengono eliminati insieme all’account.",
       "consequences_formal": "L’eliminazione del tuo account è definitiva. Il tuo storico di apprendimento, i tuoi progressi e le tue conversazioni vengono eliminati insieme all’account.",
       "parentLinks": "Anche i collegamenti con i tuoi figli vengono rimossi.",
