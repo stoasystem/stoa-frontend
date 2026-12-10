@@ -104,6 +104,12 @@ export type FlatInk = {
   /** 卡 137：未解锁的星、弱色字。 */
   starLocked: string
   labelDim: string
+  /** 卡 138 B：星座连线按状态的墨色与底层描边（--line-*）。 */
+  lineWalked: string
+  lineProgress: string
+  lineReady: string
+  lineLocked: string
+  lineHalo: string
   /** 每个学科的行星色：base, light, dark, band。 */
   planets: Record<string, { base: string; light: string; dark: string; band: string }>
 }

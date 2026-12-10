@@ -512,6 +512,27 @@
     },
     {
       "theme": "dark",
+      "fg": "--line-lit",
+      "bg": "--sky",
+      "kind": "ui",
+      "use": "constellation line with both ends lit, and the gold share of a line into a star in progress (card 138 B)"
+    },
+    {
+      "theme": "dark",
+      "fg": "--line-ready",
+      "bg": "--sky",
+      "kind": "ui",
+      "use": "constellation line between stars that can be learned now, solid (card 138 B)"
+    },
+    {
+      "theme": "dark",
+      "fg": "--line-locked",
+      "bg": "--sky",
+      "kind": "ui",
+      "use": "constellation line with a locked end, dotted (card 138 B)"
+    },
+    {
+      "theme": "dark",
       "fg": "--starmap-bridge",
       "bg": "--sky",
       "kind": "ui",

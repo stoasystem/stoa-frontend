@@ -570,6 +570,20 @@
   --starmap-order-step: 52px;
   --starmap-card-width: 360px;
   --starmap-top-line-fallback: 76px;
+  /*
+   * 卡 138 B：星座连线按两端状态分画法（render/constellations.ts；flatInk.ts 的 FLAT_INK 同值兜底）。
+   * 底层一道背景色粗描边把线和星点、背景隔开，上层细线。
+   */
+  --line-lit: rgb(212, 176, 106);
+  --line-progress: rgba(212, 176, 106, 0.32);
+  --line-ready: rgb(141, 147, 168);
+  --line-locked: rgb(95, 101, 120);
+  --line-halo: rgb(11, 14, 23);
+  /* 卡 138 B：界面卡片的边，上沿亮、外沿暗，配硬阴影；纯分隔用 2px 低对比。 */
+  --edge-hi: rgba(255, 255, 255, 0.1);
+  --edge-lo: rgba(0, 0, 0, 0.55);
+  --rule: rgba(255, 255, 255, 0.12);
+  --rule-width: 2px;
 
   /* On the sky --red is unreadable as text (#C4283A on #0A1020), and it had
      no dark value at all: `text-destructive` on a dark surface was ungated

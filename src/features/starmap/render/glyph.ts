@@ -134,21 +134,33 @@ export const FLAT_GLYPH = {
  *   未解锁    小灰点，不描边
  *   可以学    空心圆，白描边
  *   推荐下一颗 空心圆外加金色虚线环（缓转，见提醒动效）
- *   学习中    金色实心加金环（向外呼吸）
- *   已点亮    金色四芒星
+ *   学习中    淡金底环上一段实金进度弧，弧长 = 课程完成比例，内有实心金点（向外呼吸）
+ *   已点亮    金色四芒星，中心浅金点
  *   该复习了  四芒星右上角加白点
  *
- * 线宽不细于 minStroke px。图例（StarGlyph.tsx）应与此同一套。
+ * 线宽不细于 minStroke px。图例（StarGlyph.tsx）应与此同一套。卡 138 B 按 States 画板调了学习中与已点亮。
  */
 export const STATE_GLYPH = {
   waiting: { dot: 0.14 },
   ready: { ring: 0.2, width: 0.078 },
   recommended: { ring: 0.46, width: 0.064, dash: [0.14, 0.18] as readonly [number, number] },
-  inProgress: { ring: 0.39, width: 0.073, core: 0.19 },
-  lit: { tip: 0.32, waist: 0.3 },
-  review: { offset: 0.27, radius: 0.12, outline: 0.055 },
+  inProgress: { ring: 0.36, width: 0.088, core: 0.136 },
+  lit: { tip: 0.32, waist: 0.3, core: 0.08 },
+  review: { offset: 0.28, radius: 0.12, outline: 0.06 },
   minStroke: 1,
 } as const
+
+/** 卡 138 B：进度弧从正上方顺时针走，弧长 = progress（夹在 0..1）。 */
+export function progressArc(progress: number): { from: number; to: number } {
+  const done = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0
+  return { from: -Math.PI / 2, to: -Math.PI / 2 + Math.PI * 2 * done }
+}
+
+/** 卡 138 B：线宽对齐到整设备像素，至少 1 个设备像素；不给 dpr 时原样返回。 */
+export function crispWidth(width: number, dpr?: number): number {
+  if (!dpr || !(dpr > 0)) return width
+  return Math.max(1, Math.round(width * dpr)) / dpr
+}
 
 /** 扁平星点在远处的点：同样的四种样子，按点框比例。 */
 export const FLAT_DOT = {
