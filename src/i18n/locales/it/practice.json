@@ -244,6 +244,7 @@
     "teacherHelp": "Aiuto dell’insegnante"
   },
   "review136": {
+    "dueOfTotal": "Questo giro: {{shown}} delle {{total}} domande da ripassare",
     "queueLabel": "Domande da ripassare",
     "position": "Domanda {{number}}",
     "right": "risposta giusta",
