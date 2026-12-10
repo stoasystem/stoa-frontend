@@ -8,6 +8,7 @@ import { isNewcomer, recommendedIn } from '@/features/starmap/onboarding/firstLa
 import { subjectOfNebula, type Galaxy, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import type { StarMapReadStatus } from '@/features/starmap/starMapSource'
 import type { PlanetBody } from '@/features/solarSystem/planetArt'
+import { regionOfUnit, subjectRegionProgress } from '@/features/starmap/constellation/regions'
 import { ORBIT_ORDER, SUBJECT_PLANET, UNASSIGNED_PLANET, planetOrMoon } from '@/features/solarSystem/subjectPlanet'
 
 /** The first orbit slot of a subject without a planet: moons go round outside the planets. */
@@ -120,20 +121,23 @@ export function litShare({ lit, total }: Pick<Galaxy, 'lit' | 'total'>): number 
   return total > 0 ? Math.min(1, Math.max(0, lit / total)) : 0
 }
 
-/** 某学科 0 进度时首页给的起点：先学的那颗星与它所在的星座。 */
-export type HomeStart = { star: Star; regionName: string }
+/** 某学科 0 进度时首页给的起点：先学的那颗星与它所在的星座区；regionNameKey 是带命名空间的 i18n 键。 */
+export type HomeStart = { star: Star; regionId: string; regionNameKey: string }
 
 /**
- * 学科一颗星都没开始时从哪颗星起步；已开始的学科返回 null。
- * 第一阶段按现有数据：推荐星，没有推荐取星序最前的 ready 星，星座名暂用它所在主题名。
- * 第二阶段换成星座接口的 regionProgress(...).startUnitId 与星座名。
+ * 学科一颗星都没开始时从哪颗星起步；已开始的学科、没有星座区的学科返回 null。
+ * 星座区取推荐星所在的区，没有推荐时按重组表顺序取第一个有起点的区；
+ * 星取该区接着学的那颗（推荐星在区里时就是它，否则是起点星）。
  */
 export function homeStartOf(map: Pick<StarMap, 'stars' | 'nebulae' | 'subject'>, subjectId: string): HomeStart | null {
   const stars = map.stars.filter((star) => subjectOfNebula(map, star.nebulaId) === subjectId)
   if (stars.some((star) => star.state !== 'ready' || star.progress > 0)) return null
-  const byOrder = [...stars].sort((a, b) => a.order - b.order)
-  const star = byOrder.find((candidate) => candidate.recommendation) ?? byOrder[0]
-  if (!star) return null
-  const regionName = map.nebulae.find((nebula) => nebula.topicId === star.nebulaId)?.name ?? star.name
-  return { star, regionName }
+  const regions = subjectRegionProgress(map, subjectId)
+  const recommended = stars.find((star) => star.recommendation)
+  const home = recommended ? regionOfUnit(recommended.unitId) : null
+  const progress = regions.find((r) => r.region.regionId === home?.regionId && r.nextUnitId) ?? regions.find((r) => r.startUnitId)
+  const unitId = progress ? (progress.region.regionId === home?.regionId ? progress.nextUnitId : progress.startUnitId) : null
+  const star = unitId ? stars.find((candidate) => candidate.unitId === unitId) : undefined
+  if (!progress || !star) return null
+  return { star, regionId: progress.region.regionId, regionNameKey: progress.region.nameKey }
 }

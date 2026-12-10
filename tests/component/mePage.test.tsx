@@ -17,6 +17,7 @@ import { AppRoutes } from '@/app/router/AppRoutes'
 import i18n from '@/i18n'
 import enAuth from '@/i18n/locales/en/auth.json'
 import enCommon from '@/i18n/locales/en/common.json'
+import enStarmap from '@/i18n/locales/en/starmap.json'
 import { type CurrentUser, useAuthStore } from '@/store/authStore'
 import type { UserRole } from '@/types/user'
 import { mswServer } from '../mswServer'
@@ -393,12 +394,12 @@ describe('changing the password on /me', () => {
     expect(pathname).toBe('/me')
   })
 
-  // The home's sun (card 136) lands on the student's collection of constellations.
+  // The home's sun (card 136) and collection card (card 137) land on the student's collection of constellations.
   it('opens at the collection of constellations from /me#sternbilder', async () => {
     backend()
     openAt('/me#sternbilder')
 
-    const heading = await screen.findByRole('heading', { name: enCommon.me136.heading })
+    const heading = await screen.findByRole('heading', { name: enStarmap.collection137.title })
     await waitFor(() => expect(heading).toHaveFocus())
     expect(heading.closest('section')?.id).toBe('sternbilder')
     expect(pathname).toBe('/me')

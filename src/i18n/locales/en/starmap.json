@@ -377,5 +377,28 @@
       "Cyg": "Cygnus",
       "Del": "Delphinus"
     }
+  },
+  "collection137": {
+    "title": "Constellation collection",
+    "lead": "Light every star of a constellation and it joins your collection.",
+    "collectedUnit": "collected",
+    "count": "{{done}} of {{total}} constellations collected",
+    "summaryLit_one": "{{count}} star lit in all",
+    "summaryLit_other": "{{count}} stars lit in all",
+    "next_one": "Next: {{name}} · {{count}} star to go",
+    "next_other": "Next: {{name}} · {{count}} stars to go",
+    "open": "Open collection",
+    "nearly": "Almost collected",
+    "startHere": "Where to start",
+    "left_one": "{{count}} star to go",
+    "left_other": "{{count}} stars to go",
+    "light": "Light it up",
+    "startAt": "Start at {{star}}",
+    "firstLearn": "First {{name}}",
+    "all": "All {{count}} constellations",
+    "badge": "{{name}}, {{lit}} of {{total}} stars lit",
+    "badgeDone": "{{name}}, collected",
+    "subject": "{{subject}}: {{done}} of {{total}} constellations collected",
+    "none": "Your subjects have no constellations yet."
   }
 }

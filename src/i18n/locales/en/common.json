@@ -609,10 +609,6 @@
     "notSet": "Year not given"
   },
   "me136": {
-    "heading": "My constellations",
-    "summary": "{{lit}} of {{total}} stars lit",
-    "collected": "Fully lit topics",
-    "empty": "No topic fully lit yet. Light every star of a topic and it joins your collection.",
     "loading": "Reading your sky ...",
     "failed": "Your star map could not be loaded, so your collection is not shown."
   }
