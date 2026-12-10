@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
-import { wrapBreaking } from '@/features/starmap/render/labels'
+import { wrapWholeWords, wrapWords } from '@/features/starmap/render/labels'
 import { REGION_LOCKED, REGION_UNTOUCHED, type SceneData, type SceneFrame, type StarMapRenderer } from '@/features/starmap/render/types'
 import { regionById, regionProgress } from '@/features/starmap/constellation/regions'
 import { orderedStars } from '@/features/starmap/model/starMap'
@@ -164,15 +164,35 @@ describe('画布上的星座区数据', () => {
 
 describe('区名折行', () => {
   const measure = (text: string) => 8 * text.length
-  it('按词折行，长词断开加连字符，不超宽', () => {
-    const lines = wrapBreaking('Gleichungssysteme und Ungleichungen', measure, 80)
-    for (const line of lines) expect(measure(line)).toBeLessThanOrEqual(80)
-    expect(lines.some((line) => line.endsWith('-'))).toBe(true)
-    expect(lines.join('').replace(/-/g, '').replace(/ /g, '')).toBe('GleichungssystemeundUngleichungen')
+  // 卡 138 B：原来长词断开加连字符（生产上出现「Comprehe-nsion」），改成只在词间折行。
+  it('只在词间折行，不拆单词，不加连字符', () => {
+    const { lines, fits } = wrapWords('Reading Comprehension and Oscillations', measure, 120)
+    expect(fits).toBe(true)
+    for (const line of lines) expect(measure(line)).toBeLessThanOrEqual(120)
+    expect(lines.some((line) => line.includes('-'))).toBe(false)
+    expect(lines.flatMap((line) => line.split(' '))).toEqual(['Reading', 'Comprehension', 'and', 'Oscillations'])
+  })
+
+  it('整词放不下时先缩一级字号', () => {
+    const at = (px: number) => (text: string) => (px / 2) * text.length
+    // 15 px 下 Comprehension 宽 97.5，放不进 90；13 px 下 84.5，放得下。
+    const { lines, px } = wrapWholeWords('Reading Comprehension', at, [15, 13], 90, 3)
+    expect(px).toBe(13)
+    expect(lines).toEqual(['Reading', 'Comprehension'])
+  })
+
+  it('缩了字号仍放不下才截断加省略号，不拆成两行', () => {
+    const at = (px: number) => (text: string) => (px / 2) * text.length
+    const { lines, px } = wrapWholeWords('Gleichungssysteme', at, [15, 13], 60, 3)
+    expect(px).toBe(13)
+    expect(lines).toHaveLength(1)
+    expect(lines[0].endsWith('…')).toBe(true)
+    expect(lines[0]).not.toContain('-')
   })
 
   it('超过行数时最后一行截断加省略号', () => {
-    const lines = wrapBreaking('one two three four five six seven', measure, 48, 2)
+    const { lines, fits } = wrapWords('one two three four five six seven', measure, 48, 2)
+    expect(fits).toBe(false)
     expect(lines).toHaveLength(2)
     expect(lines[1].endsWith('…')).toBe(true)
   })
