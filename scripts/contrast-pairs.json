@@ -301,6 +301,55 @@
     },
     {
       "theme": "dark",
+      "fg": "--type-text-secondary",
+      "bg": "--sky",
+      "kind": "text",
+      "use": "card 137 type scale: secondary text (body, meta), on the sky"
+    },
+    {
+      "theme": "dark",
+      "fg": "--type-text-secondary",
+      "bg": "--sky-2",
+      "kind": "text",
+      "use": "card 137 type scale: secondary text (body, meta), on raised dark surfaces"
+    },
+    {
+      "theme": "dark",
+      "fg": "--type-text-secondary",
+      "bg": "--sky-card-raised",
+      "kind": "text",
+      "use": "card 137 type scale: secondary text (body, meta), on a card on a card"
+    },
+    {
+      "theme": "dark",
+      "fg": "--type-text-dim",
+      "bg": "--sky",
+      "kind": "text",
+      "use": "card 137 type scale: dim text (eyebrows, denominators), on the sky"
+    },
+    {
+      "theme": "dark",
+      "fg": "--type-text-dim",
+      "bg": "--sky-2",
+      "kind": "text",
+      "use": "card 137 type scale: dim text (eyebrows, denominators), on raised dark surfaces"
+    },
+    {
+      "theme": "dark",
+      "fg": "--type-text-dim",
+      "bg": "--sky-card-raised",
+      "kind": "text",
+      "use": "card 137 type scale: dim text (eyebrows, denominators), on a card on a card"
+    },
+    {
+      "theme": "dark",
+      "fg": "--type-text-gold",
+      "bg": "--sky-2",
+      "kind": "text",
+      "use": "card 137 type scale: the done part of a count, on raised dark surfaces"
+    },
+    {
+      "theme": "dark",
       "fg": "--on-sky-text",
       "bg": "--sky-glass",
       "over": "--sky",
