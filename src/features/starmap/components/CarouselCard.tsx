@@ -16,7 +16,8 @@ import { subjectOfNebula, type Star, type StarMap } from '@/features/starmap/mod
 import { clusterPath } from '@/features/starmap/view/layers'
 import { cn } from '@/lib/utils'
 
-const latinOf = new Map(CONSTELLATIONS.map((c) => [c.id, c.la]))
+// 拉丁名里的窄空格换成普通空格，和本地名比较时才认得出是同一个名字（英文的 Corona Borealis）。
+const latinOf = new Map(CONSTELLATIONS.map((c) => [c.id, c.la.replace(/\s/gu, ' ')]))
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
@@ -213,7 +214,7 @@ export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, o
             data-carousel-zoom
             variant="onSkyPlain"
             size="regular"
-            className={cn('border border-solid border-[color:var(--shell136-line-strong)]', !wide && 'w-full')}
+            className={cn('border border-solid border-[color:var(--shell136-line-strong)] px-5', !wide && 'w-full')}
             onClick={() => onZoomIn(regionId)}
           >
             {t('carousel138.zoomIn')}
