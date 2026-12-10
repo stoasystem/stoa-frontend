@@ -52,7 +52,8 @@ for (const viewport of PHONES) {
     // Unfolded first: the strip grows to the left, and everything in it is measured where it then stands.
     await page.locator('[data-starmap-zoom-toggle]').click()
     const help = await box(page.locator('[data-starmap-help-button]'), 'the help star')
-    const zoom = await box(page.getByRole('button', { name: /zoom in/i }).locator('..'), 'the zoom pair')
+    // 卡 138 A：转盘信息卡上也有「Zoom in to see all stars」，按角色找会撞上，改按缩放组找。
+    const zoom = await box(page.locator('[data-starmap-zoom]'), 'the zoom pair')
     const toggle = await box(page.locator('[data-starmap-zoom-toggle]'), 'the zoom button')
     expect(intersect(notice, toggle), `the notice ${JSON.stringify(notice)} and the zoom button ${JSON.stringify(toggle)}`).toBe(false)
     const reminder = await box(page.getByRole('button', { name: '3 cards due for review' }), 'the review Murmi')

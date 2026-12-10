@@ -158,6 +158,7 @@
     },
     "deleteAccount": {
       "heading": "Konto löschen",
+      "open": "Mein Konto löschen",
       "consequences": "Das Löschen deines Kontos lässt sich nicht rückgängig machen. Dein Lernverlauf, dein Fortschritt und deine Gespräche werden mit ihm gelöscht.",
       "consequences_formal": "Das Löschen Ihres Kontos lässt sich nicht rückgängig machen. Ihr Lernverlauf, Ihr Fortschritt und Ihre Gespräche werden mit ihm gelöscht.",
       "parentLinks": "Auch die Verknüpfungen mit deinen Kindern werden aufgehoben.",
@@ -493,6 +494,9 @@
     "unavailable": "Status nicht verfügbar"
   },
   "studentRoutes": {
+    "album": {
+      "title": "Sternbild-Sammlung"
+    },
     "ask": {
       "title": "Fragen"
     },

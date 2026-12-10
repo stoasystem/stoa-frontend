@@ -2,9 +2,9 @@
  * 卡 137 Z 包：同一张画布上的三级缩放、星座区对准、第 1 级横滑换学科、起点与序号。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
+import { StarMapEngine, type CarouselState } from '@/features/starmap/engine/starMapEngine'
 import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
-import { wrapBreaking } from '@/features/starmap/render/labels'
+import { wrapWholeWords, wrapWords } from '@/features/starmap/render/labels'
 import { REGION_LOCKED, REGION_UNTOUCHED, type SceneData, type SceneFrame, type StarMapRenderer } from '@/features/starmap/render/types'
 import { regionById, regionProgress } from '@/features/starmap/constellation/regions'
 import { orderedStars } from '@/features/starmap/model/starMap'
@@ -17,7 +17,7 @@ import { fakeCanvas, fakeClock, THEME, type CanvasCounter } from './starmapHarne
 beforeEach(() => vi.stubGlobal('Path2D', class {}))
 afterEach(() => vi.unstubAllGlobals())
 
-function sky(options: { swipe?: boolean } = {}) {
+function sky() {
   const counter: CanvasCounter = { drawImage: 0, filterSets: 0, texts: [] }
   const real = createCanvas2DRenderer(fakeCanvas(counter), { createCanvas: (w, h) => fakeCanvas(counter, w, h) })!
   let scene: SceneData | null = null
@@ -35,7 +35,7 @@ function sky(options: { swipe?: boolean } = {}) {
   }
   const levels: number[] = []
   const regions: (string | null)[] = []
-  const swipes: number[] = []
+  const turns: (CarouselState | null)[] = []
   const clock = fakeClock()
   const engine = new StarMapEngine({
     renderer,
@@ -47,7 +47,7 @@ function sky(options: { swipe?: boolean } = {}) {
     galaxy: true,
     onZoomLevelChange: (level) => levels.push(level),
     onRegionFocus: (id) => regions.push(id),
-    onSubjectSwipe: options.swipe === false ? undefined : (dir) => swipes.push(dir),
+    onCarousel: (state) => turns.push(state),
   })
   const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
   engine.setViewport(1440, 900, 1, { top: 76, bottom: 110 })
@@ -56,7 +56,7 @@ function sky(options: { swipe?: boolean } = {}) {
     for (let i = 0; i < 30; i += 1) clock.advance(100)
   }
   settle()
-  return { engine, clock, map, levels, regions, swipes, settle, scene: () => scene!, frame: () => frame! }
+  return { engine, clock, map, levels, regions, turns, settle, scene: () => scene!, frame: () => frame! }
 }
 
 describe('级别判定', () => {
@@ -110,27 +110,30 @@ describe('引擎的三级', () => {
     s.engine.destroy()
   })
 
-  it('第 1 级横滑超过门槛只回调一次，方向随手指；地图自己不换学科', () => {
+  it('卡 138 A：第 1 级横滑超过门槛转一座，一次手势只转一座，方向随手指；仍在第 1 级', () => {
     const s = sky()
-    const before = s.engine.zoom
+    const start = s.engine.carouselRegion!
+    const first = s.turns[s.turns.length - 1]!
+    expect(first.regionId).toBe(start)
     s.engine.swipeBy(LEVELS.wheelSwipe.px + 1)
     s.engine.swipeBy(50)
-    expect(s.swipes).toEqual([1])
+    s.settle()
+    expect(s.engine.carouselRegion).toBe(first.nextId)
     s.clock.advance(LEVELS.wheelSwipe.quietMs + 10)
     s.engine.swipeBy(-(LEVELS.wheelSwipe.px + 1))
-    expect(s.swipes).toEqual([1, -1])
     s.settle()
-    expect(s.engine.zoom.level).toBe(before.level)
+    expect(s.engine.carouselRegion).toBe(start)
+    expect(s.engine.zoom.level).toBe(1)
     s.engine.destroy()
   })
 
-  it('第 2 级横滑是平移，不换学科', () => {
+  it('第 2 级横滑是平移，转盘不转', () => {
     const s = sky()
     s.engine.focusRegion('math-plane-geometry')
     s.settle()
     s.engine.swipeBy(LEVELS.wheelSwipe.px * 3)
     s.settle()
-    expect(s.swipes).toEqual([])
+    expect(s.engine.zoomLevel).toBe(2)
     s.engine.destroy()
   })
 })
@@ -164,15 +167,35 @@ describe('画布上的星座区数据', () => {
 
 describe('区名折行', () => {
   const measure = (text: string) => 8 * text.length
-  it('按词折行，长词断开加连字符，不超宽', () => {
-    const lines = wrapBreaking('Gleichungssysteme und Ungleichungen', measure, 80)
-    for (const line of lines) expect(measure(line)).toBeLessThanOrEqual(80)
-    expect(lines.some((line) => line.endsWith('-'))).toBe(true)
-    expect(lines.join('').replace(/-/g, '').replace(/ /g, '')).toBe('GleichungssystemeundUngleichungen')
+  // 卡 138 B：原来长词断开加连字符（生产上出现「Comprehe-nsion」），改成只在词间折行。
+  it('只在词间折行，不拆单词，不加连字符', () => {
+    const { lines, fits } = wrapWords('Reading Comprehension and Oscillations', measure, 120)
+    expect(fits).toBe(true)
+    for (const line of lines) expect(measure(line)).toBeLessThanOrEqual(120)
+    expect(lines.some((line) => line.includes('-'))).toBe(false)
+    expect(lines.flatMap((line) => line.split(' '))).toEqual(['Reading', 'Comprehension', 'and', 'Oscillations'])
+  })
+
+  it('整词放不下时先缩一级字号', () => {
+    const at = (px: number) => (text: string) => (px / 2) * text.length
+    // 15 px 下 Comprehension 宽 97.5，放不进 90；13 px 下 84.5，放得下。
+    const { lines, px } = wrapWholeWords('Reading Comprehension', at, [15, 13], 90, 3)
+    expect(px).toBe(13)
+    expect(lines).toEqual(['Reading', 'Comprehension'])
+  })
+
+  it('缩了字号仍放不下才截断加省略号，不拆成两行', () => {
+    const at = (px: number) => (text: string) => (px / 2) * text.length
+    const { lines, px } = wrapWholeWords('Gleichungssysteme', at, [15, 13], 60, 3)
+    expect(px).toBe(13)
+    expect(lines).toHaveLength(1)
+    expect(lines[0].endsWith('…')).toBe(true)
+    expect(lines[0]).not.toContain('-')
   })
 
   it('超过行数时最后一行截断加省略号', () => {
-    const lines = wrapBreaking('one two three four five six seven', measure, 48, 2)
+    const { lines, fits } = wrapWords('one two three four five six seven', measure, 48, 2)
+    expect(fits).toBe(false)
     expect(lines).toHaveLength(2)
     expect(lines[1].endsWith('…')).toBe(true)
   })

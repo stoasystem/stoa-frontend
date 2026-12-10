@@ -414,6 +414,9 @@
     "subject": "{{subject}}: {{done}} costellazioni raccolte su {{total}}",
     "none": "Le tue materie non hanno ancora costellazioni."
   },
+  "collection138": {
+    "notTaken": "Materia non seguita"
+  },
   "canvas137": {
     "startHere": "Inizia da qui",
     "collected": "Raccolta",
@@ -424,6 +427,44 @@
       "ready": "Pronta",
       "recommended": "Consigliata dopo",
       "waiting": "Non ancora aperta"
+    }
+  },
+  "search138": {
+    "open": "Cerca",
+    "label": "Cerca costellazioni e punti di conoscenza",
+    "placeholder": "Costellazione o punto di conoscenza",
+    "groupRegions": "Costellazioni",
+    "groupUnits": "Punti di conoscenza",
+    "empty": "Nessun risultato per «{{query}}».",
+    "count_one": "{{count}} risultato",
+    "count_many": "{{count}} risultati",
+    "count_other": "{{count}} risultati",
+    "shownOf": "{{shown}} mostrati su {{count}}",
+    "showAll": "Mostra tutti ({{count}})",
+    "keys": "↑ ↓ per scegliere · Invio per andarci"
+  },
+  "index138": {
+    "open": "Costellazioni",
+    "label": "{{subject}}: costellazioni"
+  },
+  "carousel138": {
+    "position": "{{sector}} · {{index}} / {{count}}",
+    "prevRegion": "Costellazione precedente: {{name}}",
+    "nextRegion": "Costellazione successiva: {{name}}",
+    "start": "Inizia da {{n}}",
+    "continue": "Continua da {{n}}",
+    "zoomIn": "Vedi tutte le stelle",
+    "notEnrolled": "Materia non seguita",
+    "hint": {
+      "done": "Tutte le stelle sono accese",
+      "blocked": "Si apre dopo {{region}}",
+      "active_one": "{{count}} stella accesa · sei al {{n}}",
+      "active_other": "{{count}} stelle accese · sei al {{n}}",
+      "active_many": "{{count}} stelle accese · sei al {{n}}",
+      "started_one": "{{count}} stella accesa",
+      "started_other": "{{count}} stelle accese",
+      "started_many": "{{count}} stelle accese",
+      "untouched": "Non ancora iniziata"
     }
   }
 }

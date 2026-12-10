@@ -42,7 +42,6 @@ import { DEFAULT_SUBJECT_ID, DEMO_STAR_COUNT, fixtureSizeFrom, foveationFrom, us
 import { clusterPath, pathForTarget, resolveTarget, type LayerTarget } from '@/features/starmap/view/layers'
 import { clusterFocus } from '@/features/starmap/route/clusterFocus'
 import { StartHere, useStartHere } from '@/features/starmap/onboarding/StartHere'
-import { useSubjectStep } from '@/features/starmap/components/SubjectStep'
 import { useSceneLanding } from '@/features/starmap/onboarding/useSceneLanding'
 import { markLoginFirstScreenReady } from '@/lib/loginTiming'
 import { subjectOfNebula } from '@/features/starmap/model/starMap'
@@ -94,8 +93,6 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const routeTarget = asked
   // 画布只在对准星座区本身时飞到第 2 级；带 ?star= 时由选中的星带到第 3 级。
   const viewRegionId = focusRegionId !== null && asked.layer === 'nebula' ? focusRegionId : null
-  // 全景横滑换学科，与两侧按钮、方向键同一个切法。
-  const subjectSwipe = useSubjectStep(map).go
   // 公告只属于全景：第 2/3 级底部有学习顺序条，公告会压住它
   const [canvasLevel, setCanvasLevel] = useState<1 | 2 | 3>(1)
   // The first landing is the whole view's: a region's address is past it.
@@ -231,6 +228,27 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   // 卡 137：新同学从全景点进起点星座，落在起点星上，Murmi 在旁边说从这里开始。
   const sceneLanding = useSceneLanding(map, focusRegionId !== null ? clusterStar : null, location.state)
   // 卡 137：一个学科一颗都没开始时，首次进全景提示从哪个星座的哪颗星开始；首次落地与 Murmi 在时让路。
+  // 卡 138 A：跳到一个星座区（搜索、星座列表）。只给区：回到那一科的第 1 级，转盘转到它；带星：拉近到那座并选中那颗星。
+  const [turnTo, setTurnTo] = useState<{ regionId: string; at: number } | null>(null)
+  const jumpSearch = location.search
+  const onJump = useCallback(
+    ({ subjectId: to, regionId, unitId: star }: { subjectId: string; regionId: string; unitId?: string }) => {
+      const subject = map.subjects.some((s) => s.subjectId === to) ? to : subjectOfNebula(map, regionId)
+      if (star) {
+        const state: ClusterSceneState = { fromSky: true }
+        const rest = new URLSearchParams(jumpSearch)
+        rest.delete('star')
+        const query = rest.toString()
+        navigate(clusterPath(subject, regionId, star) + (query ? `&${query}` : ''), { state })
+        return
+      }
+      if (clusterId !== undefined || topicId !== undefined || subject !== map.subject.subjectId) {
+        navigate({ pathname: pathForTarget(subject, { layer: 'map' }), search: jumpSearch })
+      }
+      setTurnTo({ regionId, at: Date.now() })
+    },
+    [map, navigate, jumpSearch, clusterId, topicId],
+  )
   const startHere = useStartHere(map, ownerId, {
     blocked: provisional || sceneUp || routeTarget.layer !== 'map' || firstLandingUp || findStarUp || hintUp || Boolean(reminderBubble) || lightingBusy || Boolean(firstReveal.target),
   })
@@ -242,7 +260,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
 
   const sky = (
     <StarMapView demo={demo} map={stage.map} target={firstReveal.target ?? findStar.target ?? (reminderBubble ? reminder.target : null) ?? first.target} path={findStar.path} marked={reminderBubble?.unitId ?? null} markCluster={first.cluster && !findStar.path ? first.cluster.clusterId : null} onNavigate={onNavigate} land={stage.land} onFirstFrame={onFirstFrame} onCentreGalaxy={onCentreGalaxy} onOpenCluster={onOpenCluster} guide={zoomGuide} onEnterNebula={zoomWentIn} foveate={search.has('foveation') ? foveationFrom(search) : false}
-      focusRegionId={viewRegionId} onZoomLevelChange={setCanvasLevel} onSubjectSwipe={subjectSwipe} aimRegionId={startHere.pick?.region.regionId ?? null}
+      focusRegionId={viewRegionId} onZoomLevelChange={setCanvasLevel} aimRegionId={startHere.pick?.region.regionId ?? null} onJump={onJump} turnTo={turnTo}
       // What is due sits in the map's status strip (card 136), not in a corner of its own.
       status={(wide) =>
         reminderCorner && reminder.summary ? (
@@ -252,7 +270,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
       overlay={(locate, watch) => (
         <>
           <LightingOverlay map={map} locate={locate} watch={watch} onReveal={firstReveal.onReveal} onBusy={setLightingBusy} />
-          {hint.clusterId && canvasLevel === 1 && <ClusterHintBubble key={hint.clusterId} clusterId={hint.clusterId} changed={hint.changed} onDismiss={hint.dismiss} subjectHint={map.subjects.length > 1} />}
+          {hint.clusterId && canvasLevel === 1 && <ClusterHintBubble key={hint.clusterId} clusterId={hint.clusterId} changed={hint.changed} onDismiss={hint.dismiss} subjectHint={false} />}
           {language.open && <LanguageFirst chosen={language.chosen} saving={language.saving} onPick={language.pick} onConfirm={language.confirm} />}
           {aboutYouUp && (
             <AboutYou

@@ -225,10 +225,14 @@ describe('the star card: one gold button (card 136)', () => {
 })
 
 describe('card 136, third round', () => {
-  it('draws a star in progress as a gold ring round a gold core, not as a lit star (card 137 shapes)', () => {
+  // 卡 138 B：整圈金环改成淡金底环，课程完成的那一段画成实金弧。
+  it('draws a star in progress as a faint gold track with a gold progress arc round a gold core, not as a lit star', () => {
     const started = render(<StarGlyph state="in_progress" size={28} progress={0} />).container
     const ring = started.querySelector('[data-glyph-part="ring"]')!
-    expect(ring.getAttribute('stroke')).toBe('var(--lit)')
+    expect(ring.getAttribute('stroke')).toBe('var(--line-progress)')
+    expect(started.querySelector('[data-glyph-part="arc"]')).toBeNull()
+    const half = render(<StarGlyph state="in_progress" size={28} progress={0.5} />).container
+    expect(half.querySelector('[data-glyph-part="arc"]')!.getAttribute('stroke')).toBe('var(--lit)')
     expect(started.querySelector('[data-glyph-part="core"]')!.getAttribute('fill')).toBe('var(--lit)')
     expect(started.querySelector('[data-glyph-part="sparkle"]')).toBeNull()
     const lit = render(<StarGlyph state="lit" size={28} />).container

@@ -398,6 +398,9 @@
     "subject": "{{subject}}: {{done}} von {{total}} Sternbildern gesammelt",
     "none": "Für deine Fächer gibt es noch keine Sternbilder."
   },
+  "collection138": {
+    "notTaken": "Nicht belegt"
+  },
   "canvas137": {
     "startHere": "Hier beginnen",
     "collected": "Gesammelt",
@@ -408,6 +411,41 @@
       "ready": "Bereit",
       "recommended": "Als Nächstes empfohlen",
       "waiting": "Noch nicht frei"
+    }
+  },
+  "search138": {
+    "open": "Suchen",
+    "label": "Sternbilder und Wissenspunkte suchen",
+    "placeholder": "Sternbild oder Wissenspunkt",
+    "groupRegions": "Sternbilder",
+    "groupUnits": "Wissenspunkte",
+    "empty": "Keine Treffer für «{{query}}».",
+    "count_one": "{{count}} Treffer",
+    "count_other": "{{count}} Treffer",
+    "shownOf": "{{shown}} von {{count}} angezeigt",
+    "showAll": "Alle {{count}} anzeigen",
+    "keys": "↑ ↓ auswählen · Enter zum Öffnen"
+  },
+  "index138": {
+    "open": "Sternbilder",
+    "label": "{{subject}}: Sternbilder"
+  },
+  "carousel138": {
+    "position": "{{sector}} · {{index}} / {{count}}",
+    "prevRegion": "Vorheriges Sternbild: {{name}}",
+    "nextRegion": "Nächstes Sternbild: {{name}}",
+    "start": "Bei {{n}} beginnen",
+    "continue": "Weiter mit {{n}}",
+    "zoomIn": "Alle Sterne ansehen",
+    "notEnrolled": "Nicht belegt",
+    "hint": {
+      "done": "Alle Sterne leuchten",
+      "blocked": "Öffnet sich nach {{region}}",
+      "active_one": "{{count}} Stern leuchtet · du bist bei {{n}}",
+      "active_other": "{{count}} Sterne leuchten · du bist bei {{n}}",
+      "started_one": "{{count}} Stern leuchtet",
+      "started_other": "{{count}} Sterne leuchten",
+      "untouched": "Noch nicht begonnen"
     }
   }
 }

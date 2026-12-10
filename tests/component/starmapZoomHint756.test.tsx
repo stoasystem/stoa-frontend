@@ -448,7 +448,10 @@ describe('D. never with another bubble', () => {
     await waitFor(() => expect(view.container.querySelector('[data-cluster-hint]')).not.toBeNull())
     expect(hintLine()).toBeNull()
     fireEvent.click([...document.querySelectorAll<HTMLButtonElement>('[data-cluster-hint] button')].find((button) => button.textContent === en.clusterGuide.gotIt)!)
-    await waitFor(() => expect(hintLine()).not.toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    // 卡 138 A：星座天空第 1 级是转盘，缩放提示由信息卡上的「拉近看全部星」代替，不再写提示句。
+    await waitFor(() => expect(view.container.querySelector('[data-cluster-hint]')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    await waitFor(() => expect(view.container.querySelector('[data-carousel-zoom]')).not.toBeNull())
+    expect(hintLine()).toBeNull()
   })
 
   it('waits for a newcomer’s landing on a sky of clusters (#769), and comes once it goes, with no hint between', async () => {
@@ -457,7 +460,9 @@ describe('D. never with another bubble', () => {
     expect(hintLine()).toBeNull()
     fireEvent.click([...document.querySelectorAll<HTMLButtonElement>('[data-cluster-landing] button')].find((button) => button.textContent === en.firstLanding.later)!)
     await waitFor(() => expect(view.container.querySelector('[data-cluster-landing]')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
-    await waitFor(() => expect(hintLine()?.dataset.zoomHint).toBe('cluster'))
+    // 卡 138 A：缩放提示句由转盘信息卡上的「拉近看全部星」代替。
+    await waitFor(() => expect(view.container.querySelector('[data-carousel-zoom]')).not.toBeNull())
+    expect(hintLine()).toBeNull()
     expect(view.container.querySelector('[data-cluster-hint]')).toBeNull()
   })
 })

@@ -570,6 +570,35 @@
   --starmap-order-step: 52px;
   --starmap-card-width: 360px;
   --starmap-top-line-fallback: 76px;
+  /*
+   * 卡 138 B：星座连线按两端状态分画法（render/constellations.ts；flatInk.ts 的 FLAT_INK 同值兜底）。
+   * 底层一道背景色粗描边把线和星点、背景隔开，上层细线。
+   */
+  --line-lit: rgb(212, 176, 106);
+  --line-progress: rgba(212, 176, 106, 0.32);
+  --line-ready: rgb(141, 147, 168);
+  --line-locked: rgb(95, 101, 120);
+  --line-halo: rgb(11, 14, 23);
+  /* 卡 138 B：界面卡片的边，上沿亮、外沿暗，配硬阴影；纯分隔用 2px 低对比。 */
+  --edge-hi: rgba(255, 255, 255, 0.1);
+  --edge-lo: rgba(0, 0, 0, 0.55);
+  --rule: rgba(255, 255, 255, 0.12);
+  --rule-width: 2px;
+  /* 卡 138 D：搜索面板与星座列表 */
+  --starmap-search-width: min(760px, calc(100% - 48px));
+  --starmap-search-top: calc(var(--starmap-top-line, var(--starmap-top-line-fallback)) + 12px);
+  --starmap-search-max-height: calc(100% - var(--starmap-top-line, var(--starmap-top-line-fallback)) - 24px - var(--page-bottom-inset, 0px));
+  --starmap-search-max-height-phone: calc(100% - 24px - var(--page-bottom-inset, 0px));
+  --starmap-search-where-width: 260px;
+  --starmap-search-scrim: rgba(11, 14, 23, 0.55);
+  --starmap-index-width: min(400px, calc(100vw - 48px));
+  --starmap-index-max-height: min(560px, 62vh);
+  --starmap-index-max-height-phone: 60vh;
+  --starmap-index-here-ring: inset 0 0 0 1.5px var(--lit);
+  /* 卡 138 A：学科转盘正中星座下的信息卡宽度、两侧按钮下的名字宽度、进度格宽度。 */
+  --starmap-carousel-card: 520px;
+  --starmap-carousel-label: 132px;
+  --starmap-carousel-progress: 260px;
 
   /* On the sky --red is unreadable as text (#C4283A on #0A1020), and it had
      no dark value at all: `text-destructive` on a dark surface was ungated
@@ -860,4 +889,14 @@
   --success-bg: #171C2A;
   --success-border: #D4B06A;
   --success-text: #EDE9DE;
+}
+
+/*
+ * ---- 卡 138 E：我的页拆成收藏册与个人资料 -------------------------------
+ * 卡片边用 B 段（sky 块）的 --edge-hi / --edge-lo。
+ */
+:root {
+  --me-page-max: 1312px;
+  --me-tabs-h: 40px;
+  --collection-subject-planet: 26px;
 }

@@ -394,15 +394,13 @@ describe('changing the password on /me', () => {
     expect(pathname).toBe('/me')
   })
 
-  // The home's sun (card 136) and collection card (card 137) land on the student's collection of constellations.
-  it('opens at the collection of constellations from /me#sternbilder', async () => {
+  // Card 138: the collection has its own page; old links and bookmarks to /me#sternbilder follow it there.
+  it('takes /me#sternbilder to the collection of constellations on /me/album', async () => {
     backend()
     openAt('/me#sternbilder')
 
-    const heading = await screen.findByRole('heading', { name: enStarmap.collection137.title })
-    await waitFor(() => expect(heading).toHaveFocus())
-    expect(heading.closest('section')?.id).toBe('sternbilder')
-    expect(pathname).toBe('/me')
+    expect(await screen.findByRole('heading', { level: 1, name: enStarmap.collection137.title })).toBeInTheDocument()
+    expect(pathname).toBe('/me/album')
   })
 })
 

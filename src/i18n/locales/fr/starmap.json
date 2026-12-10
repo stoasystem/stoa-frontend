@@ -414,6 +414,9 @@
     "subject": "{{subject}} : {{done}} constellations collectées sur {{total}}",
     "none": "Tes matières n’ont pas encore de constellations."
   },
+  "collection138": {
+    "notTaken": "Matière non suivie"
+  },
   "canvas137": {
     "startHere": "Commencer ici",
     "collected": "Collectée",
@@ -424,6 +427,44 @@
       "ready": "Prête",
       "recommended": "Conseillée ensuite",
       "waiting": "Pas encore ouverte"
+    }
+  },
+  "search138": {
+    "open": "Rechercher",
+    "label": "Rechercher des constellations et des notions",
+    "placeholder": "Constellation ou notion",
+    "groupRegions": "Constellations",
+    "groupUnits": "Notions",
+    "empty": "Aucun résultat pour « {{query}} ».",
+    "count_one": "{{count}} résultat",
+    "count_many": "{{count}} résultats",
+    "count_other": "{{count}} résultats",
+    "shownOf": "{{shown}} affichés sur {{count}}",
+    "showAll": "Tout afficher ({{count}})",
+    "keys": "↑ ↓ pour choisir · Entrée pour y aller"
+  },
+  "index138": {
+    "open": "Constellations",
+    "label": "{{subject}} : constellations"
+  },
+  "carousel138": {
+    "position": "{{sector}} · {{index}} / {{count}}",
+    "prevRegion": "Constellation précédente : {{name}}",
+    "nextRegion": "Constellation suivante : {{name}}",
+    "start": "Commencer par {{n}}",
+    "continue": "Reprendre à {{n}}",
+    "zoomIn": "Voir toutes les étoiles",
+    "notEnrolled": "Matière non suivie",
+    "hint": {
+      "done": "Toutes les étoiles sont allumées",
+      "blocked": "S’ouvre après {{region}}",
+      "active_one": "{{count}} étoile allumée · tu en es à {{n}}",
+      "active_other": "{{count}} étoiles allumées · tu en es à {{n}}",
+      "active_many": "{{count}} étoiles allumées · tu en es à {{n}}",
+      "started_one": "{{count}} étoile allumée",
+      "started_other": "{{count}} étoiles allumées",
+      "started_many": "{{count}} étoiles allumées",
+      "untouched": "Pas encore commencée"
     }
   }
 }
