@@ -40,6 +40,7 @@ import { ReviewReminderBubble, ReviewReminderCorner } from '@/features/starmap/r
 import { useReviewReminder } from '@/features/starmap/reviewReminder/useReviewReminder'
 import { DEFAULT_SUBJECT_ID, DEMO_STAR_COUNT, fixtureSizeFrom, foveationFrom, useStarMap } from '@/features/starmap/useStarMap'
 import { clusterPath, pathForTarget, resolveTarget, type CarouselWish, type LayerTarget } from '@/features/starmap/view/layers'
+import { jumpRoute, type JumpTarget } from '@/features/starmap/search/searchIndex'
 import { clusterFocus } from '@/features/starmap/route/clusterFocus'
 import { StartHere, useStartHere } from '@/features/starmap/onboarding/StartHere'
 import { useSceneLanding } from '@/features/starmap/onboarding/useSceneLanding'
@@ -236,14 +237,12 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   })
   const jumpSearch = location.search
   const onJump = useCallback(
-    ({ subjectId: to, regionId, unitId: star }: { subjectId: string; regionId: string; unitId?: string }) => {
-      const subject = map.subjects.some((s) => s.subjectId === to) ? to : subjectOfNebula(map, regionId)
-      if (star) {
-        const state: ClusterSceneState = { fromSky: true }
-        const rest = new URLSearchParams(jumpSearch)
-        rest.delete('star')
-        const query = rest.toString()
-        navigate(clusterPath(subject, regionId, star) + (query ? `&${query}` : ''), { state })
+    (jump: JumpTarget) => {
+      const { regionId } = jump
+      const subject = map.subjects.some((s) => s.subjectId === jump.subjectId) ? jump.subjectId : subjectOfNebula(map, regionId)
+      if (jump.unitId) {
+        const { to, state } = jumpRoute(map, jump, jumpSearch)
+        navigate(to, { state })
         return
       }
       if (clusterId !== undefined || topicId !== undefined || subject !== map.subject.subjectId) {

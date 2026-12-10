@@ -87,6 +87,11 @@ describe('the student’s constellation album (cards 136, 137, 138)', () => {
     expect(tagged.map((node) => node.dataset.collectionSubject)).toEqual(['english', 'german'])
     // Math 16 and physics 6: 22, as the home's sun counts, not the 41 of every subject.
     expect(within(album).getByLabelText('1 of 22 constellations collected')).toBeInTheDocument()
+    // 卡 139：「全部」与页头同一口径；未选修的另起一组，不计数。
+    expect(within(album).getByRole('heading', { level: 2, name: c.all.replace('{{count}}', '22') })).toBeInTheDocument()
+    const others = album.querySelector<HTMLElement>('[data-collection-subjects="others"]')!
+    expect([...others.querySelectorAll<HTMLElement>('[data-collection-subject]')].map((node) => node.dataset.collectionSubject)).toEqual(['english', 'german'])
+    expect(within(album).getByRole('heading', { level: 2, name: enStarmap.collection139.others })).toBeInTheDocument()
   })
 
   it('draws a badge for every constellation of every subject, and opens the collected one’s close view', () => {

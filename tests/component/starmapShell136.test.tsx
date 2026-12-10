@@ -6,7 +6,7 @@ import { act, render, screen, within } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { StarMapView, type StarMapViewProps } from '@/features/starmap/components/StarMapView'
+import { PHONE_TOP_BAND, StarMapView, controlBands, type StarMapViewProps } from '@/features/starmap/components/StarMapView'
 import { subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { ReviewReminderCorner } from '@/features/starmap/reviewReminder/ReviewReminderMurmi'
@@ -75,16 +75,39 @@ describe('the subjects as planets (card 136)', () => {
     expect(subjectPlanet('astronomy', 'Astronomy')).toBe('moon')
   })
 
-  it('on a phone shows the planets alone, each named for a screen reader and 44 px wide', () => {
+  it('on a phone shows the other planets alone, each named for a screen reader and 44 px wide, and the current one with its name (card 139)', () => {
     showAt(390, 844, { layer: 'map' })
     const switcher = screen.getByRole('navigation', { name: en.subjects.label })
-    for (const name of ['Mathematics', 'Physics']) {
-      const link = within(switcher).getByRole('link', { name })
-      expect(link).toHaveAttribute('aria-label', name)
-      expect(link.textContent).toBe('')
-      expect(link.className).toContain('min-w-11')
-    }
-    expect(within(switcher).getByRole('link', { name: 'Mathematics' })).toHaveAttribute('aria-current', 'page')
+    const physics = within(switcher).getByRole('link', { name: 'Physics' })
+    expect(physics).toHaveAttribute('aria-label', 'Physics')
+    expect(physics.textContent).toBe('')
+    expect(physics.className).toContain('min-w-11')
+    const math = within(switcher).getByRole('link', { name: 'Mathematics' })
+    expect(math).toHaveAttribute('aria-current', 'page')
+    expect(math).not.toHaveAttribute('aria-label')
+    expect(math.textContent).toBe('Mathematics')
+    expect(math.className).toContain('min-h-11')
+  })
+
+  it('on a phone puts the way back and the tools on one row, the planets on their own row under it, the heading for a screen reader (card 139)', () => {
+    const view = showAt(390, 844, { layer: 'map' })
+    const top = view.container.querySelector<HTMLElement>('[data-starmap-phone-top]')!
+    const [first, second] = [...top.children] as HTMLElement[]
+    expect(first.querySelector('[data-starmap-galaxy-link]')).not.toBeNull()
+    expect(first.querySelector('[data-starmap-search-button]')).not.toBeNull()
+    expect(first.querySelector('[data-starmap-status]')).not.toBeNull()
+    expect(first.querySelector('[data-planet-switcher]')).toBeNull()
+    expect(second).toHaveAttribute('data-planet-switcher-frame')
+    expect(screen.getByRole('heading', { level: 1, name: 'Mathematics' }).className).toContain('sr-only')
+    expect(controlBands(false).top).toBe(PHONE_TOP_BAND)
+  })
+
+  it('on a phone inside a nebula leaves the planets out: the trail names the subject', () => {
+    const map = skyMap(10, 'math', { relations: true })
+    const star = map.stars.find((s) => s.unitId === 'demo-sine-cosine')!
+    const view = showAt(390, 844, { layer: 'nebula', nebulaId: star.nebulaId }, map)
+    expect(view.container.querySelector('[data-starmap-phone-top] [data-planet-switcher]')).toBeNull()
+    expect(view.container.querySelector('[data-starmap-phone-top] [data-starmap-map-link]')).not.toBeNull()
   })
 })
 

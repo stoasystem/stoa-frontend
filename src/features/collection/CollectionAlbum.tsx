@@ -147,7 +147,6 @@ function Album({ collection, sky, fresh }: { collection: Collection; sky: Sky; f
   const { t } = useTranslation('starmap')
   const { started, picks } = picksOf(collection)
   const subjectName = (subjectId: string) => collection.subjects.find((s) => s.planet.subjectId === subjectId)?.planet.name ?? subjectId
-  const listed = [...collection.subjects, ...collection.others]
   return (
     <>
       {picks.length > 0 && (
@@ -160,14 +159,28 @@ function Album({ collection, sky, fresh }: { collection: Collection; sky: Sky; f
           </ul>
         </div>
       )}
-      {/* 卡 138：已选修的学科在前，未选修的接在后面 */}
+      {/* 卡 139：「全部」与页头同一口径，只数在修学科；未选修的另起一组，不计数 */}
       <div className="collection-card gap-[var(--space-20)] py-[var(--space-20)]">
-        <h2 className="t-eyebrow m-0">{t('collection137.all', { count: listed.reduce((sum, s) => sum + s.regions.length, 0) })}</h2>
+        <h2 className="t-eyebrow m-0" data-collection-all={collection.total}>
+          {t('collection137.all', { count: collection.total })}
+        </h2>
         <div className="collection-subjects" data-collection-subjects>
-          {listed.map((subject) => (
+          {collection.subjects.map((subject) => (
             <SubjectBlock key={subject.planet.subjectId} subject={subject} sky={sky} fresh={fresh} />
           ))}
         </div>
+        {collection.others.length > 0 && (
+          <>
+            <h2 className="t-eyebrow m-0" data-collection-others>
+              {t('collection139.others')}
+            </h2>
+            <div className="collection-subjects" data-collection-subjects="others">
+              {collection.others.map((subject) => (
+                <SubjectBlock key={subject.planet.subjectId} subject={subject} sky={sky} fresh={fresh} />
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </>
   )

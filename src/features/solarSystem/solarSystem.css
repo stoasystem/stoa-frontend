@@ -74,6 +74,29 @@
   top: 0;
 }
 
+/* 卡 139：首页搜索按钮在右上角 */
+.solar-search {
+  position: absolute;
+  z-index: 5;
+  top: var(--space-16);
+  right: var(--space-24);
+}
+
+[data-solar-home='phone'] .solar-search {
+  top: var(--space-4);
+  right: var(--space-12);
+}
+
+/* 卡 139：装饰行星，图形中心落在轨道上 */
+.solar-decor {
+  pointer-events: none;
+}
+
+.solar-decor-glyph {
+  display: block;
+  transform: translate(-50%, -50%);
+}
+
 /* 卡 137：行星沿轨道在 ±5° 两端之间往返；指针移上、聚焦或离开视口时停 */
 .solar-sway {
   animation: solar-sway var(--solar-sway-period) var(--attn-sway-ease) infinite alternate;
@@ -241,6 +264,11 @@
 
 [data-solar-dense] {
   padding-block: 0;
+}
+
+/* 卡 139：手机一列时说明行可换行，行高按量到的名字块排 */
+[data-solar-home='phone'] [data-solar-dense] .solar-caption {
+  white-space: normal;
 }
 
 [data-solar-dense] .solar-name {
