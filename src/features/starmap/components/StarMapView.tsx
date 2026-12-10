@@ -1212,7 +1212,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           subjectId={subjectId}
           subjectName={map.subject.name}
           wide={wide}
-          currentRegionId={shellNebula?.topicId ?? focusRegionId ?? aimRegionId ?? null}
+          currentRegionId={shellNebula?.topicId ?? carousel?.regionId ?? focusRegionId ?? aimRegionId ?? null}
           onJump={onJump}
           triggerClassName={findButton}
         />
