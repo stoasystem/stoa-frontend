@@ -553,6 +553,9 @@
   /* 卡 136：天区名下的进度细条，金色为已点亮的份额。 */
   --starmap-progress-track: rgba(255, 255, 255, 0.18);
   --starmap-progress-fill: rgb(212, 176, 106);
+  /* 卡 137：未解锁的星是小灰点；画布上的弱色字（序号、未解锁的名字）。 */
+  --starmap-star-locked: rgb(95, 101, 120);
+  --starmap-label-dim: rgb(138, 144, 166);
   /* 卡 136 三轮：宽屏右下固定公告的宽度。 */
   --starmap-hint-width: 340px;
 

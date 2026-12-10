@@ -386,5 +386,17 @@
       "Cyg": "Cygne",
       "Del": "Dauphin"
     }
+  },
+  "canvas137": {
+    "startHere": "Commencer ici",
+    "collected": "Collectée",
+    "locked": "Verrouillée",
+    "state": {
+      "lit": "Allumée",
+      "inProgress": "En cours",
+      "ready": "Prête",
+      "recommended": "Conseillée ensuite",
+      "waiting": "Pas encore ouverte"
+    }
   }
 }

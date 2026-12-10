@@ -134,8 +134,9 @@ export function panoramaZoom(galaxies: readonly SkyGalaxy[], bounds: Bounds, vie
     const f = FIGURED_PANORAMA
     const room = Math.max(1, usableHeight(viewport) - f.labelPx)
     const across = Math.max(1, viewport.width - 2 * f.sidePx)
-    const share = viewport.height > viewport.width ? f.portraitWidth : f.width
-    return Math.max(1, Math.min((room * f.height) / tallest, (across * share) / widest) / base)
+    // 卡 137：竖屏按宽铺满，两列竖排，高出屏幕的部分上下拖动看。
+    if (viewport.height > viewport.width) return Math.max(1, (across * f.portraitWidth) / widest / base)
+    return Math.max(1, Math.min((room * f.height) / tallest, (across * f.width) / widest) / base)
   }
   const across = viewport.height > viewport.width ? PANORAMA.portraitFit : 1.3
   const scale = Math.min((usableHeight(viewport) * 0.8) / tallest, (viewport.width * across) / widest)
@@ -143,17 +144,24 @@ export function panoramaZoom(galaxies: readonly SkyGalaxy[], bounds: Bounds, vie
 }
 
 /** 卡 136：星座天空的全景占可用区的比例，天区名留的高度与左右安全边，CSS px。 */
-export const FIGURED_PANORAMA = { width: 0.86, portraitWidth: 0.95, height: 0.9, labelPx: 56, sidePx: 16 } as const
+export const FIGURED_PANORAMA = { width: 0.86, portraitWidth: 0.95, height: 0.9, labelPx: 56, sidePx: 16, topPx: 40 } as const
 
 /** The whole-map view of one galaxy, centred between the page's controls. */
 export function galaxyView(galaxy: SkyGalaxy, galaxies: readonly SkyGalaxy[], bounds: Bounds, viewport: Viewport, figured = false): View {
   // 星座天空：天区名在图形下方，整幅向上让出它的高度。
   const lift = figured ? FIGURED_PANORAMA.labelPx / 2 : 0
   const fy = viewport.height > 0 ? ((viewport.top ?? 0) + usableHeight(viewport) / 2 - lift) / viewport.height : 0.5
+  const k = panoramaZoom(galaxies, bounds, viewport, figured)
+  // 卡 137：竖屏的星座天空比屏幕高时顶端对齐，从第一个分区看起。
+  const tall = (galaxy.y1 - galaxy.y0) * baseScale(viewport, bounds) * k
+  if (figured && viewport.height > viewport.width && tall > usableHeight(viewport) - FIGURED_PANORAMA.labelPx && viewport.height > 0) {
+    const top = (viewport.top ?? 0) + FIGURED_PANORAMA.topPx
+    return { cx: (galaxy.x0 + galaxy.x1) / 2, cy: galaxy.y0, k, fx: 0.5, fy: top / viewport.height }
+  }
   return {
     cx: (galaxy.x0 + galaxy.x1) / 2,
     cy: figured ? (galaxy.y0 + galaxy.y1) / 2 : (bounds.minY + bounds.maxY) / 2,
-    k: panoramaZoom(galaxies, bounds, viewport, figured),
+    k,
     fx: 0.5,
     fy,
   }

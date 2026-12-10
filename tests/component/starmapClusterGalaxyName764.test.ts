@@ -160,7 +160,7 @@ describe('#764: on the whole view no cluster name covers a galaxy name', () => {
   })
 
   // 卡 137：手机全景只标出几个区，统计区不在其中；名字取舍归 Z 包。
-  it.fails('on a phone the Statistics region is named（待 Z 包）', () => {
+  it('on a phone the Statistics region is named', () => {
     expect(wholeView(375, 812).names.map((name) => name.topic)).toContain('math-statistics')
   })
 })

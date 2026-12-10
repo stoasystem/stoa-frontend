@@ -128,6 +128,28 @@ export const FLAT_GLYPH = {
   review: { offset: 0.25, radius: 0.06, outline: 0.025 },
 } as const
 
+/**
+ * 卡 137 星的六种状态（States 画板），按字形框边长的比例；形状各不相同，不只靠颜色：
+ *
+ *   未解锁    小灰点，不描边
+ *   可以学    空心圆，白描边
+ *   推荐下一颗 空心圆外加金色虚线环（缓转，见提醒动效）
+ *   学习中    金色实心加金环（向外呼吸）
+ *   已点亮    金色四芒星
+ *   该复习了  四芒星右上角加白点
+ *
+ * 线宽不细于 minStroke px。图例（StarGlyph.tsx）应与此同一套。
+ */
+export const STATE_GLYPH = {
+  waiting: { dot: 0.14 },
+  ready: { ring: 0.2, width: 0.078 },
+  recommended: { ring: 0.46, width: 0.064, dash: [0.14, 0.18] as readonly [number, number] },
+  inProgress: { ring: 0.39, width: 0.073, core: 0.19 },
+  lit: { tip: 0.32, waist: 0.3 },
+  review: { offset: 0.27, radius: 0.12, outline: 0.055 },
+  minStroke: 1,
+} as const
+
 /** 扁平星点在远处的点：同样的四种样子，按点框比例。 */
 export const FLAT_DOT = {
   ready: { ring: 0.26, width: 0.1 },

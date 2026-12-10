@@ -52,6 +52,7 @@ import { LEARNING_STATES, nebulaCounts, orderedNebulae, orderedStars, subjectOfN
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { ZoomHintText, zoomHintLine, type ZoomGuide } from '@/features/starmap/onboarding/ZoomHint'
 import { createRenderer } from '@/features/starmap/render/createRenderer'
+import { canvasText } from '@/features/starmap/render/constellations'
 import { GALAXY_NAME_INK } from '@/features/starmap/render/galaxyNames'
 import { STAR_INK } from '@/features/starmap/render/glyph'
 import { LINK_INK } from '@/features/starmap/render/links'
@@ -144,6 +145,14 @@ export type StarMapViewProps = {
   status?: (wide: boolean) => ReactNode
   /** Drawn above the canvas, below the controls: the lighting layer (#51), told where a star -- or, by its id, a nebula -- is drawn. */
   overlay?: (locate: (unitId: string) => StarOnScreen | null, watch: (listener: () => void) => () => void) => ReactNode
+  /** 卡 137：非空时镜头飞到这个星座区的第 2 级。 */
+  focusRegionId?: string | null
+  /** 卡 137：缩放级别变了（1 全景、2 星座、3 细看）。 */
+  onZoomLevelChange?: (level: 1 | 2 | 3) => void
+  /** 卡 137：第 2、3 级对准的星座区变了；回到第 1 级为 null。 */
+  onRegionFocus?: (regionId: string | null) => void
+  /** 卡 137：第 1 级横向拖动或横滑超过门槛；地图不自己切科。 */
+  onSubjectSwipe?: (dir: 1 | -1) => void
 }
 
 /**
@@ -288,7 +297,7 @@ function LegendHow({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
 const OVERLAY_LINK =
   'inline-flex min-h-11 items-center text-on-sky hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
-export function StarMapView({ map, demo = false, target, path, marked, markCluster, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, status }: StarMapViewProps) {
+export function StarMapView({ map, demo = false, target, path, marked, markCluster, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, status, focusRegionId, onZoomLevelChange, onRegionFocus, onSubjectSwipe }: StarMapViewProps) {
   const { t, i18n } = useTranslation('starmap')
   // The map's own links keep the query (`?points=`, the dev switches), as its
   // navigation does: a switch must hand the engine the same sky (#123).
@@ -304,7 +313,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     glyph: 12,
     nebulae: [],
     focus: null,
-    zoom: { starPx: 0, band: 'panorama', atMin: true, atMax: false, pickable: false, wholeView: true },
+    zoom: { starPx: 0, band: 'panorama', atMin: true, atMax: false, pickable: false, wholeView: true, level: 1, percent: 0 },
   })
   const cardRef = useRef<HTMLDivElement>(null)
   // The phone's star sheet at rest: how tall (#139). The way back to the star sits above it.
@@ -331,11 +340,17 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const firstFrameRef = useRef(onFirstFrame)
   const centreRef = useRef(onCentreGalaxy)
   const openClusterRef = useRef(onOpenCluster)
+  const zoomLevelRef = useRef(onZoomLevelChange)
+  const regionFocusRef = useRef(onRegionFocus)
+  const subjectSwipeRef = useRef(onSubjectSwipe)
   useLayoutEffect(() => {
     navigateRef.current = onNavigate
     firstFrameRef.current = onFirstFrame
     centreRef.current = onCentreGalaxy
     openClusterRef.current = onOpenCluster
+    zoomLevelRef.current = onZoomLevelChange
+    regionFocusRef.current = onRegionFocus
+    subjectSwipeRef.current = onSubjectSwipe
   })
   /** On the whole view, a cluster chosen opens its route scene (#747): whether it did. Reads refs only, so the engine may keep it. */
   const openCluster = (clusterId: string) => {
@@ -393,6 +408,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       onFirstFrame: () => firstFrameRef.current?.(),
       onCentreGalaxy: (id) => centreRef.current?.(id),
       onOpenCluster: openCluster,
+      onZoomLevelChange: (level) => zoomLevelRef.current?.(level),
+      onRegionFocus: (regionId) => regionFocusRef.current?.(regionId),
+      onSubjectSwipe: subjectSwipeRef.current ? (dir) => subjectSwipeRef.current?.(dir) : undefined,
     })
     engineRef.current = engine
 
@@ -438,7 +456,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       // by as far as they scrolled (#134), around the pointer.
       event.preventDefault()
       const unit = event.deltaMode === 1 ? ZOOM.wheelLinePx : event.deltaMode === 2 ? ZOOM.wheelPagePx : 1
-      engine.wheelBy(event.deltaY * unit * (event.ctrlKey ? ZOOM.pinchWheelBoost : 1), event.clientX - rect.left, event.clientY - rect.top)
+      // 卡 137：触控板横滑交给引擎（第 1 级换学科，近处平移）。
+      if (!event.ctrlKey && Math.abs(event.deltaX) > Math.abs(event.deltaY)) engine.swipeBy(event.deltaX * unit)
+      else engine.wheelBy(event.deltaY * unit * (event.ctrlKey ? ZOOM.pinchWheelBoost : 1), event.clientX - rect.left, event.clientY - rect.top)
     }
     stage.addEventListener('wheel', onWheel, { passive: false })
 
@@ -574,6 +594,26 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   useEffect(() => {
     engineRef.current?.setReducedMotion(reducedMotion)
   }, [reducedMotion])
+
+  // 卡 137：星座区对准、画布文字、没有选中时 Esc 回全景。
+  useEffect(() => {
+    engineRef.current?.focusRegion(focusRegionId ?? null)
+  }, [focusRegionId])
+  useEffect(() => {
+    engineRef.current?.setCanvasText(canvasText(t))
+  }, [t])
+  useEffect(() => {
+    if (target.layer !== 'map') return
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey) return
+      const engine = engineRef.current
+      if (!engine || engine.zoomLevel === 1) return
+      event.preventDefault()
+      engine.toOverview()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [target.layer])
 
   // A path found from Ask (#489): drawn over the lines while the route has it.
   useEffect(() => {

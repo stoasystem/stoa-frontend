@@ -386,5 +386,17 @@
       "Cyg": "Cigno",
       "Del": "Delfino"
     }
+  },
+  "canvas137": {
+    "startHere": "Inizia da qui",
+    "collected": "Raccolta",
+    "locked": "Bloccata",
+    "state": {
+      "lit": "Accesa",
+      "inProgress": "In corso",
+      "ready": "Pronta",
+      "recommended": "Consigliata dopo",
+      "waiting": "Non ancora aperta"
+    }
   }
 }
