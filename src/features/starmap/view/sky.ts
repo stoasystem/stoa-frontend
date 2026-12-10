@@ -75,19 +75,23 @@ export function galaxyColour(subjectId: string, name: string, index: number): Ga
 }
 
 /** The galaxies of a sky map, left to right, each boxed round its own stars. */
-export function skyGalaxies(map: Pick<StarMap, 'nebulae' | 'stars' | 'subjects'>): SkyGalaxy[] {
+export function skyGalaxies(map: Pick<StarMap, 'nebulae' | 'stars' | 'subjects'> & { figures?: StarMap['figures'] }): SkyGalaxy[] {
   const subjectOf = new Map(map.nebulae.map((nebula) => [nebula.topicId, nebula.subjectId]))
   const boxes = new Map<string, { x0: number; x1: number; y0: number; y1: number }>()
-  for (const star of map.stars) {
-    const id = subjectOf.get(star.nebulaId)
-    if (!id) continue
+  const grow = (nebulaId: string, x0: number, y0: number, x1: number, y1: number) => {
+    const id = subjectOf.get(nebulaId)
+    if (!id) return
     const box = boxes.get(id) ?? { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity }
-    box.x0 = Math.min(box.x0, star.x)
-    box.x1 = Math.max(box.x1, star.x)
-    box.y0 = Math.min(box.y0, star.y)
-    box.y1 = Math.max(box.y1, star.y)
+    box.x0 = Math.min(box.x0, x0)
+    box.x1 = Math.max(box.x1, x1)
+    box.y0 = Math.min(box.y0, y0)
+    box.y1 = Math.max(box.y1, y1)
     boxes.set(id, box)
   }
+  for (const star of map.stars) grow(star.nebulaId, star.x, star.y, star.x, star.y)
+  // 卡 137：只有一两颗星的学科，星座图的外框给它尺寸；否则天空没有大小，缩放全部失真。
+  const starred = new Set(boxes.keys())
+  for (const figure of map.figures ?? []) if (starred.has(subjectOf.get(figure.nebulaId) ?? '')) grow(figure.nebulaId, figure.box.x0, figure.box.y0, figure.box.x1, figure.box.y1)
   const along = [...boxes].sort(([, a], [, b]) => a.x0 - b.x0)
   return along.map(([subjectId, box], index) => {
     const galaxy = map.subjects.find((subject) => subject.subjectId === subjectId)

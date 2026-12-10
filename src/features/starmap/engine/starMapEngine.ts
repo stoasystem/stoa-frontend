@@ -56,6 +56,7 @@ import {
 } from '@/features/starmap/render/types'
 import { regionById, regionProgress, type RegionState } from '@/features/starmap/constellation/regions'
 import { ATTN } from '@/lib/attention'
+import { liveKinds, type LiveKind } from '@/features/starmap/render/constellation137'
 import {
   baseScale,
   clampView,
@@ -475,6 +476,10 @@ export class StarMapEngine {
   /** 卡 137：三级缩放的级别、对准的星座区、文字显出量。 */
   private level: ZoomLevel = 1
   private focusRegionIndex = -1
+  /** 卡 137：这一帧在动的常驻动效种类。 */
+  private live: LiveKind[] | null = null
+  /** 卡 137：等地图与画面到了再对准的星座区。 */
+  private pendingAim: string | null = null
   private levelAmount = 0
   private detailAmount = 0
   /** 每个天区的星座外框连同它的星，地图单位；没有星座图的为 null。 */
@@ -698,6 +703,7 @@ export class StarMapEngine {
     if (!keepView) this.view = this.viewFor(target)
     if (!keepTransition) this.transition = null
     this.invalidate()
+    if (this.pendingAim) this.aimRegion(this.pendingAim)
   }
 
   /**
@@ -730,14 +736,18 @@ export class StarMapEngine {
         scene.regionState[n] = nebula.lit === nebula.total && nebula.total > 0 ? REGION_DONE : nebula.lit > 0 ? REGION_STARTED : REGION_UNTOUCHED
       }
     }
-    // 序号与星卡的「第 n 颗」同一个次序：区内按学习顺序。
-    const seen = new Map<string, number>()
-    for (const star of orderedStars(map)) {
-      const i = starIndex.get(star.unitId)
-      if (i === undefined) continue
-      const k = (seen.get(star.nebulaId) ?? 0) + 1
-      seen.set(star.nebulaId, k)
-      scene.starNumber[i] = k
+    // 序号与学习顺序条、星卡的「第 n 颗」同一个次序：重组表的星序在前，表外落到本区的按 order 接在后面（RegionShell 的 regionMembers）。
+    const byNebula = new Map<string, Star[]>()
+    for (const star of map.stars) byNebula.set(star.nebulaId, [...(byNebula.get(star.nebulaId) ?? []), star])
+    for (const [nebulaId, members] of byNebula) {
+      const units = regionById(nebulaId)?.units ?? []
+      const place = new Map(units.map((unitId, k) => [unitId, k]))
+      const rank = (star: Star) => place.get(star.unitId) ?? units.length + star.order
+      members.sort((a, b) => rank(a) - rank(b) || (a.unitId < b.unitId ? -1 : 1))
+      members.forEach((star, k) => {
+        const i = starIndex.get(star.unitId)
+        if (i !== undefined) scene.starNumber![i] = k + 1
+      })
     }
     const sectors = new Map<string, number[]>()
     for (const figure of map.figures ?? []) {
@@ -837,6 +847,7 @@ export class StarMapEngine {
     }
     this.positionsStale = true
     this.invalidate()
+    if (this.pendingAim) this.aimRegion(this.pendingAim)
   }
 
   setReducedMotion(reduced: boolean): void {
@@ -905,6 +916,34 @@ export class StarMapEngine {
   /** 卡 137：画布上的四语文字。 */
   setCanvasText(text: CanvasText | undefined): void {
     this.canvasText = text
+    this.invalidate()
+  }
+
+  /** 卡 137：全景对准一个星座区（零进度学科的推荐星座），只平移不缩放；区已整个在画面里就不动。地图还没到时等它到了再对准。 */
+  aimRegion(regionId: string | null): void {
+    this.pendingAim = null
+    if (!regionId) return
+    if (!this.map || this.viewport.width === 0 || !this.figured) {
+      this.pendingAim = regionId
+      return
+    }
+    const n = this.nebulaIndex.get(regionId)
+    const box = n === undefined ? null : this.regionBoxes[n]
+    if (!box || this.target.layer !== 'map') return
+    const view = this.transition?.kind === 'zoom' ? this.viewFor(this.target) : this.view
+    const t = transformOf(view, this.viewport, this.bounds)
+    const cx = nearestCopy((box.x0 + box.x1) / 2, view.cx, this.wrap)
+    const half = (box.x1 - box.x0) / 2
+    const [x0, y0] = [t.ox + (cx - half) * t.scale, t.oy + box.y0 * t.scale]
+    const [x1, y1] = [t.ox + (cx + half) * t.scale, t.oy + box.y1 * t.scale]
+    const top = this.viewport.top ?? 0
+    const bottom = top + usableHeight(this.viewport)
+    if (x0 >= 0 && x1 <= this.viewport.width && y0 >= top && y1 <= bottom) return
+    // 把区心放到可用区域的中间：屏幕上差多少，地图上挪多少。
+    const dx = ((x0 + x1) / 2 - this.viewport.width / 2) / t.scale
+    const dy = ((y0 + y1) / 2 - (top + bottom) / 2) / t.scale
+    this.cancelGestures()
+    this.panTo(this.limit(clampView({ ...view, cx: view.cx + dx, cy: view.cy + dy }, this.bounds, this.wrap)), ZOOM.flightMs)
     this.invalidate()
   }
 
@@ -2116,9 +2155,11 @@ export class StarMapEngine {
       keepGoing = true
     }
 
+    // 卡 137：一屏常驻动效最多 ATTN_MAX_LIVE 类，超出的画成静态。
+    this.live = this.figured ? this.liveNow() : null
     // The cluster a newcomer's first landing points at (#769): its ring pulses with the breath, held still under reduced motion.
     this.markAlpha = 1
-    if (this.markedCluster && this.nebulaIndex.has(this.markedCluster) && this.policy.breathing && !this.paused) {
+    if (this.markedCluster && this.nebulaIndex.has(this.markedCluster) && this.policy.breathing && !this.paused && (!this.live || this.live.includes('mark'))) {
       const swell = (breathAt(now).alpha - BREATHE.alphaFrom) / (BREATHE.alphaTo - BREATHE.alphaFrom)
       this.markAlpha = LANDING_MARK.pulseFrom + (1 - LANDING_MARK.pulseFrom) * swell
       keepGoing = true
@@ -2155,7 +2196,9 @@ export class StarMapEngine {
 
   /** 卡 137：按倍率与回差更新级别与对准的星座区，变了就告诉页面。 */
   private updateLevel() {
-    const level = zoomLevelFor(this.percentOf(), this.level)
+    // 最远（全景）一律是第 1 级：只有一个星座区的学科，全景也是它铺满的样子。
+    const atPanorama = this.view.k <= this.zoomLimits().min * 1.001
+    const level = atPanorama ? 1 : zoomLevelFor(this.percentOf(), this.level)
     if (level !== this.level) {
       this.level = level
       this.options.onZoomLevelChange?.(level)
@@ -2178,14 +2221,23 @@ export class StarMapEngine {
     this.draws = this.draws.filter((draw) => now - draw.at < this.drawMs(draw))
     if (this.flashes.length > 0 || this.draws.length > 0) return true
     if (!this.policy.breathing || this.paused) return false
+    return (this.live ?? []).some((kind) => kind !== 'mark')
+  }
+
+  /** 卡 137：屏内有哪几类常驻动效（学习中的星、推荐星与第 1 级起点、圈住的星座），按限额留下在动的。 */
+  private liveNow(): LiveKind[] {
+    const scene = this.scene
+    if (!scene) return []
     const { width, height } = this.viewport
     const seen = (i: number) => i >= 0 && this.x[i] > 0 && this.y[i] > 0 && this.x[i] < width && this.y[i] < height
-    for (const i of scene.recommendations ?? []) if (seen(i)) return true
-    for (let i = 0; i < scene.count; i += 1) if (scene.state[i] === STATE_IN_PROGRESS && seen(i)) return true
-    if (this.level === 1 && scene.regionStart && scene.regionState) {
-      for (let n = 0; n < scene.regionStart.length; n += 1) if (scene.regionState[n] === REGION_UNTOUCHED && seen(scene.regionStart[n])) return true
+    let breathe = false
+    for (let i = 0; i < scene.count && !breathe; i += 1) if (scene.state[i] === STATE_IN_PROGRESS && seen(i)) breathe = true
+    let guide = (scene.recommendations ?? []).some(seen)
+    if (!guide && this.level === 1 && scene.regionStart && scene.regionState) {
+      for (let n = 0; n < scene.regionStart.length && !guide; n += 1) if (scene.regionState[n] === REGION_UNTOUCHED && seen(scene.regionStart[n])) guide = true
     }
-    return false
+    const mark = Boolean(this.markedCluster && this.nebulaIndex.has(this.markedCluster))
+    return liveKinds({ breathe, guide, mark })
   }
 
   /** 一次描金要播多久：收集完成按星座的段数逐段，否则一次点亮的时长。 */
@@ -2356,6 +2408,7 @@ export class StarMapEngine {
               still: !this.policy.breathing,
               flashes: this.flashes.map((flash) => ({ star: flash.star, t: Math.min(1, (now - flash.at) / ATTN.flare.duration) })),
               draws: this.draws.map((draw) => ({ nebula: draw.nebula, ms: now - draw.at, collect: draw.collect })),
+              live: this.live ?? [],
             },
             text: this.canvasText,
           }

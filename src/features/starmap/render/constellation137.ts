@@ -8,7 +8,7 @@
  *
  * 不画模糊、光晕和渐变。
  */
-import { ATTN } from '@/lib/attention'
+import { ATTN, ATTN_MAX_LIVE } from '@/lib/attention'
 import { cubicBezier } from '@/features/starmap/motion/motionPolicy'
 import { STATE_GLYPH } from '@/features/starmap/render/glyph'
 import { figurePoint, segmentLook } from '@/features/starmap/render/constellations'
@@ -115,6 +115,15 @@ export function starReach(box: number, state: number, recommended: boolean): num
   return g.waiting.dot * box
 }
 
+/** 画布上常驻动效的种类，按优先级：学习中的呼吸、推荐与起点信标、首次落地圈住的星座。 */
+export const LIVE_KINDS = ['breathe', 'guide', 'mark'] as const
+export type LiveKind = (typeof LIVE_KINDS)[number]
+
+/** 屏上有的常驻动效里，按优先级留前 max 类在动，其余画成静态。 */
+export function liveKinds(present: Readonly<Record<LiveKind, boolean>>, max: number = ATTN_MAX_LIVE): LiveKind[] {
+  return LIVE_KINDS.filter((kind) => present[kind]).slice(0, Math.max(0, max))
+}
+
 /** 一个周期里走到哪：0..1。 */
 const phase = (time: number, period: number, offset = 0) => (((time + offset) % period) + period) % period / period
 
@@ -133,17 +142,21 @@ export function drawLiveMarks(
 ) {
   const attention = frame.attention
   const time = attention?.time ?? 0
-  const still = attention?.still ?? true
+  const allStill = attention?.still ?? true
+  // 超出限额的种类画成静态；没给 live 时按全部在动。
+  const moving = (kind: LiveKind) => !allStill && (attention?.live ? attention.live.includes(kind) : true)
   const { x, y } = frame
   ctx.save()
   ctx.strokeStyle = theme.lit
   ctx.fillStyle = theme.lit
   ctx.lineCap = 'round'
+  const stillBreathe = !moving('breathe')
+  const stillGuide = !moving('guide')
   for (const i of marks.breathe) {
     const box = boxOf(i)
     const base = STATE_GLYPH.inProgress.ring * box
     const a = alphaOf(i)
-    if (still) {
+    if (stillBreathe) {
       ctx.globalAlpha = a
       ctx.lineWidth = ATTN.still.stroke
       ctx.setLineDash([])
@@ -165,15 +178,15 @@ export function drawLiveMarks(
     const a = alphaOf(i)
     const dash = [Math.max(2, g.dash[0] * box), Math.max(2, g.dash[1] * box)]
     ctx.globalAlpha = a * 0.95
-    ctx.lineWidth = still ? ATTN.still.stroke : stroke(g.width, box)
+    ctx.lineWidth = stillGuide ? ATTN.still.stroke : stroke(g.width, box)
     ctx.setLineDash(dash)
     // 虚线环转：12 秒一圈。
-    const turn = still ? 0 : phase(time, ATTN.turn.period) * Math.PI * 2
+    const turn = stillGuide ? 0 : phase(time, ATTN.turn.period) * Math.PI * 2
     ctx.beginPath()
     ctx.arc(x[i], y[i], r, turn, turn + Math.PI * 2)
     ctx.stroke()
     ctx.setLineDash([])
-    if (!still) {
+    if (!stillGuide) {
       // 每个周期闪一次四芒光：0 → 1 → 0。
       const p = phase(time, ATTN.spark.period) * ATTN.spark.period
       if (p < ATTN.spark.flash) {
@@ -190,7 +203,7 @@ export function drawLiveMarks(
     const a = alphaOf(i) * beaconShare
     const dot = STATE_GLYPH.ready.ring * box * ATTN.beacon.dot
     ctx.setLineDash([])
-    if (still) {
+    if (stillGuide) {
       ctx.globalAlpha = a
       ctx.lineWidth = ATTN.still.stroke
       for (let k = 1; k <= ATTN.beacon.rings; k += 1) {

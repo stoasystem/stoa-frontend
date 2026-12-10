@@ -140,6 +140,18 @@ function layoutFigure(regionId: string, name: string, units: readonly string[] |
     w = Math.max(w, ...points.map((p) => p.x))
     h = Math.max(h, ...points.map((p) => p.y))
   }
+  if (!data) {
+    // 表外天区至少一个小星座那么大，星居中；否则一两颗星的天区没有尺寸，对准它时会无限放大。
+    const side = c.size
+    const dx = Math.max(0, side - w) / 2
+    const dy = Math.max(0, side - h) / 2
+    for (const p of points) {
+      p.x += dx
+      p.y += dy
+    }
+    w = Math.max(w, side)
+    h = Math.max(h, side)
+  }
   return { regionId, region, data, name, points, segments, tethers, w, h }
 }
 

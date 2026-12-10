@@ -8,6 +8,7 @@ import { wrapBreaking } from '@/features/starmap/render/labels'
 import { REGION_LOCKED, REGION_UNTOUCHED, type SceneData, type SceneFrame, type StarMapRenderer } from '@/features/starmap/render/types'
 import { regionById, regionProgress } from '@/features/starmap/constellation/regions'
 import { orderedStars } from '@/features/starmap/model/starMap'
+import { regionMembers } from '@/features/starmap/components/RegionShell'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { LEVELS, ZOOM, zoomLevelFor } from '@/features/starmap/view/semanticZoom'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
@@ -153,7 +154,9 @@ describe('画布上的星座区数据', () => {
       }
     })
     expect(untouched).toBeGreaterThan(0)
-    const inGeometry = orderedStars(s.map).filter((star) => star.nebulaId === 'math-plane-geometry')
+    // 卡 137 I：与学习顺序条、星卡同一个次序（regionMembers：重组表星序），不是 unit.order。
+    const inGeometry = regionMembers(s.map, 'math-plane-geometry')
+    expect(inGeometry.map((star) => star.unitId)).not.toEqual(orderedStars(s.map).filter((star) => star.nebulaId === 'math-plane-geometry').map((star) => star.unitId))
     inGeometry.forEach((star, k) => expect(scene.starNumber![ordered.findIndex((each) => each.unitId === star.unitId)]).toBe(k + 1))
     s.engine.destroy()
   })

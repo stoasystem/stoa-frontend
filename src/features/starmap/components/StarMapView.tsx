@@ -157,6 +157,8 @@ export type StarMapViewProps = {
   onRegionFocus?: (regionId: string | null) => void
   /** 卡 137：第 1 级横向拖动或横滑超过门槛；地图不自己切科。 */
   onSubjectSwipe?: (dir: 1 | -1) => void
+  /** 卡 137：全景时把这个星座区移进画面（零进度学科的推荐星座）。 */
+  aimRegionId?: string | null
 }
 
 /**
@@ -237,7 +239,7 @@ function LegendKey({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
       <ul className="m-0 flex list-none flex-wrap items-center gap-x-4 gap-y-1 p-0">
         {LEARNING_STATES.map((state) => (
           <li key={state} className="inline-flex items-center gap-1.5 text-[13px] text-[color:var(--on-sky-text-body)]">
-            <StarGlyph state={state} size={18} progress={0.6} />
+            <StarGlyph state={state} size={18} />
             {t(`state.${state}`)}
           </li>
         ))}
@@ -270,6 +272,7 @@ const MAP_KEY_LOOKS = [
   { look: 'ready', label: 'shell136.keyReady' },
   { look: 'waiting', label: 'shell136.keyWaiting' },
   { look: 'recommended', label: 'shell136.keyRecommended' },
+  { look: 'reviewDue', label: 'legend.reviewDue' },
 ] as const
 
 function MapKey({ t }: { t: UseTranslationResponse<'starmap', undefined>['t'] }) {
@@ -279,7 +282,7 @@ function MapKey({ t }: { t: UseTranslationResponse<'starmap', undefined>['t'] })
         {MAP_KEY_LOOKS.map(({ look, label }) => (
           <li key={look} data-key-look={look} className="inline-flex items-center gap-2 text-[12px] leading-5 text-[color:var(--on-sky-text-body)]">
             <span className="inline-flex size-5 shrink-0 items-center justify-center">
-              {look === 'recommended' ? <StarGlyph state="ready" size={20} recommended /> : <StarGlyph state={look} size={20} progress={0.6} />}
+              {look === 'recommended' ? <StarGlyph state="ready" size={20} recommended /> : look === 'reviewDue' ? <StarGlyph state="lit" size={20} reviewDue /> : <StarGlyph state={look} size={20} />}
             </span>
             {t(label)}
           </li>
@@ -304,7 +307,7 @@ function LegendHow({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
 const OVERLAY_LINK =
   'inline-flex min-h-11 items-center text-on-sky hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
-export function StarMapView({ map, demo = false, target, path, marked, markCluster, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, status, focusRegionId, onZoomLevelChange, onRegionFocus, onSubjectSwipe }: StarMapViewProps) {
+export function StarMapView({ map, demo = false, target, path, marked, markCluster, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, status, focusRegionId, onZoomLevelChange, onRegionFocus, onSubjectSwipe, aimRegionId }: StarMapViewProps) {
   const { t, i18n } = useTranslation('starmap')
   // The map's own links keep the query (`?points=`, the dev switches), as its
   // navigation does: a switch must hand the engine the same sky (#123).
@@ -615,6 +618,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   useEffect(() => {
     engineRef.current?.focusRegion(focusRegionId ?? null)
   }, [focusRegionId])
+  useEffect(() => {
+    engineRef.current?.aimRegion(aimRegionId ?? null)
+  }, [aimRegionId])
   useEffect(() => {
     engineRef.current?.setCanvasText(canvasText(t))
   }, [t])

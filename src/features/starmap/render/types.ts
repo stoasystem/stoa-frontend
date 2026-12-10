@@ -73,7 +73,11 @@ export type StarMapTheme = {
   flat?: FlatInk
   /** 卡 137：标题、正文、数字三种字族（--font-heading / --font-body / --font-number）；缺省时渲染器从画布读。 */
   fonts?: { heading: string; body: string; number: string }
+  /** 卡 137：第 3 级星名下的状态行，照 t-meta（--type-meta-size / -line / -weight）；缺省时渲染器从画布读。 */
+  meta?: MetaType
 }
+
+export type MetaType = { px: number; line: number; weight: number }
 
 /** 卡 136 扁平星座的墨色，全部来自 --starmap-* 与 --planet-* token。 */
 export type FlatInk = {
@@ -381,6 +385,8 @@ export type SceneFrame = {
     flashes: readonly { star: number; t: number }[]
     /** 天区连线描金：collect 为星座收集完成，按星序逐段；t 为开始后的毫秒数。 */
     draws: readonly { nebula: number; ms: number; collect: boolean }[]
+    /** 卡 137：这一帧在动的常驻动效种类（constellation137.ts 的 liveKinds，限额 ATTN_MAX_LIVE）；其余画成静态。 */
+    live?: readonly ('breathe' | 'guide' | 'mark')[]
   }
   text?: CanvasText
 }
@@ -456,7 +462,7 @@ export type RenderStats = {
  * px of the stage (both lines of a name in two), its alpha, whether a leader
  * ties it to its star and whether it sits on the opaque backing (#755).
  */
-export type StarNameBox = { star: number; x0: number; y0: number; x1: number; y1: number; alpha: number; leader: boolean; backed: boolean }
+export type StarNameBox = { star: number; x0: number; y0: number; x1: number; y1: number; alpha: number; leader: boolean; backed: boolean; /** 卡 137：第 3 级名字下的状态行。 */ status?: string }
 
 /** A name at the screen's edge as drawn (`RenderStats.edgeLabels`): its text, its box in CSS px of the stage, its alpha. */
 export type EdgeLabelBox = { text: string; x0: number; y0: number; x1: number; y1: number; alpha: number }
