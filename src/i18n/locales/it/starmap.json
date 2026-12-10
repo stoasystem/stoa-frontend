@@ -425,5 +425,23 @@
       "recommended": "Consigliata dopo",
       "waiting": "Non ancora aperta"
     }
+  },
+  "search138": {
+    "open": "Cerca",
+    "label": "Cerca costellazioni e punti di conoscenza",
+    "placeholder": "Costellazione o punto di conoscenza",
+    "groupRegions": "Costellazioni",
+    "groupUnits": "Punti di conoscenza",
+    "empty": "Nessun risultato per «{{query}}».",
+    "count_one": "{{count}} risultato",
+    "count_many": "{{count}} risultati",
+    "count_other": "{{count}} risultati",
+    "shownOf": "{{shown}} mostrati su {{count}}",
+    "showAll": "Mostra tutti ({{count}})",
+    "keys": "↑ ↓ per scegliere · Invio per andarci"
+  },
+  "index138": {
+    "open": "Costellazioni",
+    "label": "{{subject}}: costellazioni"
   }
 }

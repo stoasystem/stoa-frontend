@@ -409,5 +409,22 @@
       "recommended": "Recommended next",
       "waiting": "Not unlocked yet"
     }
+  },
+  "search138": {
+    "open": "Search",
+    "label": "Search constellations and knowledge points",
+    "placeholder": "Constellation or knowledge point",
+    "groupRegions": "Constellations",
+    "groupUnits": "Knowledge points",
+    "empty": "Nothing matches “{{query}}”.",
+    "count_one": "{{count}} result",
+    "count_other": "{{count}} results",
+    "shownOf": "{{shown}} of {{count}} shown",
+    "showAll": "Show all {{count}}",
+    "keys": "↑ ↓ to choose · Enter to go there"
+  },
+  "index138": {
+    "open": "Constellations",
+    "label": "{{subject}}: constellations"
   }
 }

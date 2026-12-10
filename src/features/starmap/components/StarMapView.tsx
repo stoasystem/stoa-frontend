@@ -34,7 +34,7 @@
  * and a double tap in the engine. The route follows what is chosen, never the zoom.
  */
 import * as Dialog from '@radix-ui/react-dialog'
-import { ArrowUp, ChevronLeft, Minus, Plus, Search, X } from 'lucide-react'
+import { ArrowUp, ChevronLeft, Diff, Minus, Plus, X } from 'lucide-react'
 import { useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useTranslation, type UseTranslationResponse } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
@@ -44,6 +44,9 @@ import { subjectRegionProgress } from '@/features/starmap/constellation/regions'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import { PlanetSwitcher, subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import { StarCard } from '@/features/starmap/components/StarCard'
+import { ConstellationIndex } from '@/features/starmap/components/ConstellationIndex'
+import { ConstellationSearch } from '@/features/starmap/components/ConstellationSearch'
+import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { StarSheet } from '@/features/starmap/components/StarSheet'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
 import { LearningOrder, RegionHeading, RegionPorts, regionMembers, regionProgressOf, withoutStar, ZoomLevelControl, type ZoomLevel } from '@/features/starmap/components/RegionShell'
@@ -159,6 +162,8 @@ export type StarMapViewProps = {
   onSubjectSwipe?: (dir: 1 | -1) => void
   /** 卡 137：全景时把这个星座区移进画面（零进度学科的推荐星座）。 */
   aimRegionId?: string | null
+  /** 卡 138 D：搜索与星座列表选中一项，页面负责切科、转盘与镜头。 */
+  onJump?: (target: JumpTarget) => void
 }
 
 /**
@@ -310,7 +315,7 @@ function LegendHow({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
 const OVERLAY_LINK =
   'inline-flex min-h-11 items-center text-on-sky hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
-export function StarMapView({ map, demo = false, target, path, marked, markCluster, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, status, focusRegionId, onZoomLevelChange, onRegionFocus, onSubjectSwipe, aimRegionId }: StarMapViewProps) {
+export function StarMapView({ map, demo = false, target, path, marked, markCluster, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, status, focusRegionId, onZoomLevelChange, onRegionFocus, onSubjectSwipe, aimRegionId, onJump }: StarMapViewProps) {
   const { t, i18n } = useTranslation('starmap')
   // The map's own links keep the query (`?points=`, the dev switches), as its
   // navigation does: a switch must hand the engine the same sky (#123).
@@ -1132,7 +1137,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             onClick={() => setZoomOpen((open) => !open)}
             className={cn(statusButton, zoomOpen && 'bg-[color:var(--shell136-chip)]')}
           >
-            <Search size={18} strokeWidth={1.8} aria-hidden="true" />
+            <Diff size={18} strokeWidth={1.8} aria-hidden="true" />
           </button>
           <div id={zoomId} role="group" aria-label={t('zoom.group')} data-starmap-zoom hidden={!zoomOpen} className="flex items-center gap-0.5">
             {(['in', 'out'] as const).map((direction) => (
@@ -1153,6 +1158,24 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       )}
     </div>
   )
+
+  // 卡 138 D：星座列表与搜索，在状态条左边。
+  const findButton = cn(statusButton, 'border border-solid border-[color:var(--shell136-line)] bg-[color:var(--shell136-panel)] shadow-[var(--shell136-cast)]')
+  const findTools =
+    stars.length > 0 ? (
+      <>
+        <ConstellationIndex
+          map={map}
+          subjectId={subjectId}
+          subjectName={map.subject.name}
+          wide={wide}
+          currentRegionId={shellNebula?.topicId ?? focusRegionId ?? aimRegionId ?? null}
+          onJump={onJump}
+          triggerClassName={findButton}
+        />
+        <ConstellationSearch map={map} subjectId={subjectId} wide={wide} onJump={onJump} getContainer={() => stageRef.current} triggerClassName={findButton} />
+      </>
+    ) : null
 
   return (
     // The map fills its container whatever the container's display: the frame
@@ -1218,6 +1241,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 {switcher}
                 <div className="flex items-center gap-2">
                   {zoomLevel}
+                  {findTools}
                   {statusStrip}
                 </div>
               </div>
@@ -1226,7 +1250,10 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             <div data-starmap-overlay className="absolute inset-x-4 top-[calc(0.5rem+var(--starmap-notice-height,0px))] flex flex-col gap-1">
               <div className="flex min-w-0 items-center justify-between gap-2">
                 {switcher ?? <span />}
-                <div className="flex shrink-0">{statusStrip}</div>
+                <div className="flex shrink-0 items-center gap-1">
+                  {findTools}
+                  {statusStrip}
+                </div>
               </div>
               {whereYouAre}
             </div>
@@ -1277,7 +1304,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           <nav aria-label={t('stage.label', { subject: map.subject.name })} className="pointer-events-none absolute inset-0">
             <h2 className="sr-only">{t('stage.nebulae')}</h2>
             <ul className="m-0 list-none p-0">
-              {nebulaeInCourse.map(({ nebula, index: nebulaIndex }) => {
+              {/* 卡 138 D：星座天空只列当前学科的星座区。 */}
+              {nebulaeInCourse.filter(({ nebula }) => !figuredSky || (nebula.subjectId ?? subjectId) === subjectId).map(({ nebula, index: nebulaIndex }) => {
                 const inNebula = visibleByNebula.get(nebula.topicId) ?? []
                 const isCurrent = currentNebula?.topicId === nebula.topicId
                 const disc = visible.nebulae[nebulaIndex]

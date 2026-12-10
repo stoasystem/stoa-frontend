@@ -409,5 +409,22 @@
       "recommended": "Als Nächstes empfohlen",
       "waiting": "Noch nicht frei"
     }
+  },
+  "search138": {
+    "open": "Suchen",
+    "label": "Sternbilder und Wissenspunkte suchen",
+    "placeholder": "Sternbild oder Wissenspunkt",
+    "groupRegions": "Sternbilder",
+    "groupUnits": "Wissenspunkte",
+    "empty": "Nichts passt zu «{{query}}».",
+    "count_one": "{{count}} Treffer",
+    "count_other": "{{count}} Treffer",
+    "shownOf": "{{shown}} von {{count}} angezeigt",
+    "showAll": "Alle {{count}} anzeigen",
+    "keys": "↑ ↓ auswählen · Enter springt hin"
+  },
+  "index138": {
+    "open": "Sternbilder",
+    "label": "{{subject}}: Sternbilder"
   }
 }
