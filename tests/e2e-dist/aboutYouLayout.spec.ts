@@ -28,6 +28,9 @@ import { StudentWorld } from './support/student'
 const VIEWPORTS = [
   { width: 375, height: 812 },
   { width: 375, height: 667 },
+  // 卡 139：手机顶栏分了三行，常见机型与矮屏也量一遍。
+  { width: 390, height: 844 },
+  { width: 360, height: 640 },
   { width: 840, height: 760 },
   { width: 1280, height: 800 },
   { width: 1280, height: 640 },

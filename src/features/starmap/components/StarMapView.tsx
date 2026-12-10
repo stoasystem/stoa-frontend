@@ -581,7 +581,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // move down under it (`controlBands`, `--starmap-top-line`).
   useLayoutEffect(() => {
     const stage = stageRef.current
-    const line = wide ? topLineRef.current : null
+    // 卡 139：手机顶栏也量，贴顶的卡片放在它全部行的下面；手机画布的上沿仍是 PHONE_TOP_BAND。
+    const line = topLineRef.current
     const settle = (bottom: number) => {
       if (bottom === topLineNow.current) return
       topLineNow.current = bottom
@@ -1360,7 +1361,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             </div>
           ) : (
             // 卡 139：手机分行。上面返回银河与工具，第 1 级下面是学科切换与点亮数，进了星座是路径。
-            <div data-starmap-overlay data-starmap-phone-top className="absolute inset-x-4 top-[calc(0.5rem+var(--starmap-notice-height,0px))] flex flex-col gap-1">
+            <div ref={topLineRef} data-starmap-overlay data-starmap-phone-top className="absolute inset-x-4 top-[calc(0.5rem+var(--starmap-notice-height,0px))] flex flex-col gap-1">
               <div className="flex min-w-0 items-center justify-between gap-2">
                 {galaxyLink}
                 <div className="flex shrink-0 items-center gap-1">
