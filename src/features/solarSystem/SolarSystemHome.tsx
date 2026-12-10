@@ -16,7 +16,7 @@ import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersRed
 import { useStarMapSource } from '@/features/starmap/starMapSource'
 import { DEFAULT_SUBJECT_ID, DEMO_STAR_COUNT, fixtureSizeFrom, useStarMap } from '@/features/starmap/useStarMap'
 import { subjectOfNebula } from '@/features/starmap/model/starMap'
-import { clusterPath, pathForTarget } from '@/features/starmap/view/layers'
+import { pathForTarget, type CarouselWish } from '@/features/starmap/view/layers'
 import { NOT_ENROLLED_DIM } from '@/features/starmap/view/sky'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import type { ReviewReturnState } from '@/features/starmap/view/reviewReturn'
@@ -418,8 +418,9 @@ function PlanetLink({
         {t('solarSystem.dueShort', { count: due })}
       </span>
     ) : null
-  // 0 进度的学科直接进起点星所在的星座近景。
-  const to = start ? clusterPath(planet.subjectId, start.regionId, start.star.unitId) : pathForTarget(planet.subjectId, { layer: 'map' })
+  // 卡 139：进学科第 1 级转盘；0 进度的学科转盘停在起点星所在的星座。
+  const to = pathForTarget(planet.subjectId, { layer: 'map' })
+  const wish: CarouselWish | undefined = start ? { carouselTo: start.regionId } : undefined
   const hot = {
     onPointerEnter: () => onHot(planet.orbit),
     onPointerLeave: () => onHot(null),
@@ -446,6 +447,7 @@ function PlanetLink({
     <div className="solar-body" style={{ transform: `translate(${placed.x}px, ${placed.y}px)`, zIndex: placed.y >= centreY ? 3 : 1 }}>
       <Link
         to={to}
+        state={wish}
         {...hot}
         aria-label={label}
         data-solar-planet={planet.subjectId}

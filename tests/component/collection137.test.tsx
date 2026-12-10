@@ -2,9 +2,9 @@
  * 卡 137：星座收藏的口径、首页成就卡、新收集徽章只翻一次、首页起点换成星座区。
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { badgeTarget, badgesOf, collectionOf, nearlyDone, nextToCollect } from '@/features/collection/collection'
 import { regionProgress } from '@/features/starmap/constellation/regions'
@@ -44,6 +44,12 @@ afterEach(() => {
   localStorage.clear()
 })
 
+/** 点行星落到的学科页：写出地址与导航状态。 */
+function Landed() {
+  const location = useLocation()
+  return <p data-landed={location.pathname}>{JSON.stringify(location.state)}</p>
+}
+
 function home(map: StarMap) {
   const source: StarMapSource = { read: () => map, demo: false }
   return render(
@@ -51,7 +57,10 @@ function home(map: StarMap) {
       <QueryClientProvider client={new QueryClient()}>
         <StarMapSourceContext.Provider value={source}>
           <MemoryRouter initialEntries={['/']}>
-            <SolarSystemHome />
+            <Routes>
+              <Route path="/" element={<SolarSystemHome />} />
+              <Route path="/map/:subjectId" element={<Landed />} />
+            </Routes>
           </MemoryRouter>
         </StarMapSourceContext.Provider>
       </QueryClientProvider>
@@ -125,7 +134,8 @@ describe('首页的收藏卡', () => {
 })
 
 describe('首页起点换成星座区', () => {
-  it('0 进度学科写「从 <星座区> 开始」，点行星进起点星所在近景', () => {
+  // 卡 139：原先直接进起点星的第 3 级，用户只看到一颗放大的星；改为进学科第 1 级，转盘停在起点星座。
+  it('0 进度学科写「从 <星座区> 开始」，点行星进学科转盘并停在起点星座', () => {
     const sky = sky137({ ...lightFirst('math-integers', 2) })
     const start = homeStartOf(sky, 'physics')!
     expect(start.regionId).toBe('physics-motion-energy')
@@ -135,7 +145,11 @@ describe('首页起点换成星座区', () => {
     const physics = document.querySelector('[data-solar-planet="physics"]')!
     const name = i18n.t(start.regionNameKey)
     expect(physics.querySelector('[data-solar-start]')?.textContent).toBe(`Start with ${name}`)
-    expect(physics.getAttribute('href')).toBe(`/map/physics/cluster/physics-motion-energy?star=${start.star.unitId}`)
+    expect(physics.getAttribute('href')).toBe('/map/physics')
+    fireEvent.click(physics)
+    const landed = document.querySelector('[data-landed]')!
+    expect(landed.getAttribute('data-landed')).toBe('/map/physics')
+    expect(JSON.parse(landed.textContent!)).toEqual({ carouselTo: 'physics-motion-energy' })
   })
 
   it('有推荐星时取推荐星所在的星座区与那颗星', () => {

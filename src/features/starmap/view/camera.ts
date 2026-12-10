@@ -19,7 +19,13 @@
  * fits between them. `sheet`, on a phone: how far up from the bottom the
  * collapsed star sheet reaches (#139); a chosen star is framed above it.
  */
-export type Viewport = { width: number; height: number; top?: number; bottom?: number; sheet?: number }
+export type Viewport = { width: number; height: number; top?: number; bottom?: number; sheet?: number; panels?: ClusterPanels }
+
+/**
+ * 卡 139：星座近景盖在画布上的面板，CSS px：每侧侧栏连同它离屏边的距离（没有侧栏为 0）、
+ * 右侧星卡连同它离屏边的距离（手机为 0）、页面底部输入框占的高度。
+ */
+export type ClusterPanels = { port: number; card: number; inset: number }
 
 /** The height left for the map between the page's own controls. */
 export function usableHeight({ height, top = 0, bottom = 0 }: Viewport): number {
