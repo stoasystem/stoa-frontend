@@ -256,6 +256,7 @@
     "title": "My sky",
     "planetLink": "{{subject}}, {{lit}} of {{total}} lit",
     "lastHere": "Last time here",
+    "notTaken": "Not taking this subject",
     "continueKicker": "Continue learning",
     "planet": {
       "earth": "Earth",

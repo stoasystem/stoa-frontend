@@ -12,9 +12,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoStarMap } from '@/dev/demo/sky/demoStarMap'
 import { asNewcomer } from '@/dev/demo/sky/newcomer'
 import { demoStarMapOverride } from '@/dev/preview/lighting'
-import type { StarMap } from '@/features/starmap/model/starMap'
+import { subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { StarMapSourceContext, type StarMapSource } from '@/features/starmap/starMapSource'
-import { MOON_ORBIT, continueTarget, homeKind, planetsOf, reviewDueBySubject, reviewTarget } from '@/features/solarSystem/solarHome'
+import { NOT_ENROLLED_DIM } from '@/features/starmap/view/sky'
+import { CONSTELLATIONS_PATH, MOON_ORBIT, continueTarget, homeKind, planetsOf, reviewDueBySubject, reviewTarget, takenOf } from '@/features/solarSystem/solarHome'
 import { SolarSystemHome } from '@/features/solarSystem/SolarSystemHome'
 import i18n from '@/i18n'
 import { MapHomePage } from '@/pages/map/MapPages'
@@ -62,21 +63,29 @@ describe('the planets', () => {
     ])
   })
 
-  it('draw a fifth subject the student takes, so every subject the switcher lists can be reached from /', () => {
+  it('are every subject the switcher lists, taken or not, so each can be reached from /', () => {
     const planets = planetsOf([galaxy('math'), galaxy('chemistry'), galaxy('history', false)])
-    expect(planets.map((planet) => [planet.subjectId, planet.body])).toEqual([
-      ['math', 'saturn'],
-      ['chemistry', 'moon'],
+    expect(planets.map((planet) => [planet.subjectId, planet.body, planet.taken])).toEqual([
+      ['math', 'saturn', true],
+      ['chemistry', 'moon', true],
+      ['history', 'moon', false],
     ])
   })
 
-  it('leave out a subject the student does not take, and keep its orbit slot for the others', () => {
-    const planets = planetsOf([galaxy('math'), galaxy('english', false)])
-    expect(planets.map((planet) => [planet.body, planet.orbit])).toEqual([['saturn', 3]])
+  it('draw a subject the student does not take on its own orbit, marked not taken (production: math and physics taken of four)', () => {
+    const planets = planetsOf([galaxy('math'), galaxy('english', false), galaxy('physics'), galaxy('german', false)])
+    expect(planets.map((planet) => [planet.body, planet.orbit, planet.taken])).toEqual([
+      ['earth', 0, false],
+      ['mars', 1, false],
+      ['jupiter', 2, true],
+      ['saturn', 3, true],
+    ])
+    expect(takenOf(planets).map((planet) => planet.subjectId)).toEqual(['physics', 'math'])
   })
 
-  it('are every subject offered when the student takes none', () => {
-    expect(planetsOf([galaxy('math', false), galaxy('physics', false)]).map((planet) => planet.body)).toEqual(['jupiter', 'saturn'])
+  it('are every subject offered, all taken, when the student takes none', () => {
+    const planets = planetsOf([galaxy('math', false), galaxy('physics', false)])
+    expect(planets.map((planet) => [planet.body, planet.taken])).toEqual([['jupiter', true], ['saturn', true]])
   })
 })
 
@@ -184,13 +193,56 @@ describe('on screen', () => {
     expect(screen.getByTestId('where').textContent).toBe('/map/math')
   })
 
-  it('draws one planet, and stays, for a student who takes one subject', () => {
+  it('draws every subject, and stays, for a student who takes one: the others dimmed, named not taken, still opening their sky', () => {
     const map = demoMap()
     const one = { ...map, subjects: map.subjects.map((candidate) => ({ ...candidate, enrolled: candidate.subjectId === 'math' })) }
     withSky(one, <SolarSystemHome />)
-    expect(document.querySelectorAll('[data-solar-planet]')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-solar-planet]')).toHaveLength(map.subjects.length)
+    expect(document.querySelectorAll('[data-solar-taken="true"]')).toHaveLength(1)
     expect(document.querySelector('[data-solar-home]')).not.toBeNull()
     expect(screen.queryByTestId('where')).toBeNull()
+    const physics = document.querySelector<HTMLElement>('[data-solar-planet="physics"]')!
+    expect(physics.getAttribute('data-solar-taken')).toBe('false')
+    expect(physics.style.getPropertyValue('--solar-dim')).toBe(String(NOT_ENROLLED_DIM))
+    expect(physics.getAttribute('aria-label')).toContain('Not taking this subject')
+    expect(physics.getAttribute('href')).toBe('/map/physics')
+    expect(document.querySelector<HTMLElement>('[data-solar-planet="math"]')!.style.getPropertyValue('--solar-dim')).toBe('')
+  })
+
+  it('leads "Continue" and the review only into a subject taken, and the sun counts those', () => {
+    useStarMapStore.setState({ lastSubjects: { 'student-1': 'physics' } })
+    const map = demoMap()
+    const physicsStar = map.stars.find((star) => subjectOfNebula(map, star.nebulaId) === 'physics')!
+    const mathStar = map.stars.find((star) => subjectOfNebula(map, star.nebulaId) === 'math')!
+    const due = (unitId: string) => (unitId === physicsStar.unitId ? 9 : unitId === mathStar.unitId ? 2 : 0)
+    const one = {
+      ...map,
+      subjects: map.subjects.map((candidate) => ({ ...candidate, enrolled: candidate.subjectId === 'math' })),
+      stars: map.stars.map((star) => ({ ...star, reviewDue: due(star.unitId) })),
+    }
+    withSky(one, <SolarSystemHome />)
+    const card = document.querySelector('[data-solar-continue]')!
+    expect(card.querySelector('[data-planet="saturn"]')).not.toBeNull()
+    expect(card.querySelector('[data-planet="jupiter"]')).toBeNull()
+    expect(document.querySelector('[data-solar-review]')!.getAttribute('href')).toBe(`/review/${encodeURIComponent(mathStar.unitId)}`)
+    // The planet not taken still shows its own cards due.
+    expect(document.querySelector('[data-solar-planet="physics"] [data-solar-due="9"]')).not.toBeNull()
+    const math = one.subjects.find((candidate) => candidate.subjectId === 'math')!
+    expect(document.querySelector('[data-solar-total]')!.textContent).toBe(`${math.lit} of ${math.total} lit`)
+  })
+
+  it('makes the sun and the sky\'s title one link, to the collection of constellations on /me', () => {
+    const map = demoMap()
+    withSky({ ...map, summary: { ...map.summary, streakDays: 3 } }, <SolarSystemHome />)
+    const total = document.querySelector('[data-solar-total]')!.textContent
+    const sun = screen.getByRole('link', { name: `My sky, ${total}` })
+    expect(sun.getAttribute('href')).toBe(CONSTELLATIONS_PATH)
+    expect(CONSTELLATIONS_PATH).toBe('/me#sternbilder')
+    expect(sun.querySelector('[data-solar-sun] [data-planet="sun"]')).not.toBeNull()
+    expect(sun.querySelector('h1#solar-title')).not.toBeNull()
+    expect(sun.getAttribute('aria-describedby')).toBe('solar-streak')
+    fireEvent.click(sun)
+    expect(screen.getByTestId('where').textContent).toBe('/me')
   })
 
   it('has one gold button, to the star last practised', () => {
