@@ -414,6 +414,9 @@
     "subject": "{{subject}}: {{done}} costellazioni raccolte su {{total}}",
     "none": "Le tue materie non hanno ancora costellazioni."
   },
+  "collection138": {
+    "notTaken": "Materia non seguita"
+  },
   "canvas137": {
     "startHere": "Inizia da qui",
     "collected": "Raccolta",

@@ -17,9 +17,10 @@ export const MOON_ORBIT = ORBIT_ORDER.length
 /** `taken`: the student takes it, or takes none; a subject not taken is drawn dimmed, as on the map. */
 export type Planet = Galaxy & { body: PlanetBody; orbit: number; taken: boolean }
 
-/** Where the sun links to: the collection of constellations on `/me`. */
+/** The old anchor of the collection on `/me`. */
 export const CONSTELLATIONS_SECTION_ID = 'sternbilder'
-export const CONSTELLATIONS_PATH = `/me#${CONSTELLATIONS_SECTION_ID}`
+/** 卡 138：收藏册拆到 /me/album；/me#sternbilder 仍由 MePage 转过去。 */
+export const CONSTELLATIONS_PATH = '/me/album'
 
 /**
  * The planets to draw: every subject the switcher lists. A subject with a

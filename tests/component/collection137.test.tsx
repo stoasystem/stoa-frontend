@@ -102,7 +102,7 @@ describe('首页的收藏卡', () => {
     expect(card.querySelectorAll('[data-collection-badge]')).toHaveLength(5)
     expect(card.querySelector('[data-collection-badge]')).toHaveAttribute('data-state', 'done')
     expect(card.querySelector('[data-home-collection-next]')?.textContent).toBe('Next: Lepus · 8 stars to go')
-    expect(within(card).getByRole('link', { name: c.open })).toHaveAttribute('href', '/me#sternbilder')
+    expect(within(card).getByRole('link', { name: c.open })).toHaveAttribute('href', '/me/album')
     // 不加金色实底按钮：全屏金色主按钮只有「继续」那一个。
     expect(card.querySelector('.solar-primary')).toBeNull()
     expect(document.querySelectorAll('.solar-primary').length).toBeLessThanOrEqual(1)

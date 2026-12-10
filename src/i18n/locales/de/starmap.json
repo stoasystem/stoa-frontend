@@ -398,6 +398,9 @@
     "subject": "{{subject}}: {{done}} von {{total}} Sternbildern gesammelt",
     "none": "Für deine Fächer gibt es noch keine Sternbilder."
   },
+  "collection138": {
+    "notTaken": "Nicht belegt"
+  },
   "canvas137": {
     "startHere": "Hier beginnen",
     "collected": "Gesammelt",

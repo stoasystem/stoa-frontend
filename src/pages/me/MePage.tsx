@@ -6,11 +6,12 @@
  * profile page for administrators and the organisation roles, who have no
  * other; teachers and parents keep their own (/teacher/profile,
  * /parent/account-operations).
+ * 卡 138：学生的收藏册搬到 /me/album，两页顶部用分段切换互通；其他角色没有收藏册。
  */
 import { Check } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useLocation } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { PASSWORD_SECTION_ID } from '@/app/router/routeManifest'
 import { Avatar } from '@/components/base/Avatar'
 import { Button } from '@/components/base/Button'
@@ -23,14 +24,15 @@ import { NotificationPreferencesGroup } from '@/features/account/NotificationPre
 import { VoiceQuestionsGroup } from '@/features/account/VoiceQuestionsGroup'
 import { PasswordChangeFields, passwordChangeStatusKey } from '@/features/account/PasswordChangeFields'
 import { usePasswordChange } from '@/features/account/usePasswordChange'
-import { CollectionAlbum } from '@/features/collection/CollectionAlbum'
+import { CONSTELLATIONS_SECTION_ID } from '@/features/solarSystem/solarHome'
 import { languageNameKeys, useChangeLanguage } from '@/hooks/i18n/useChangeLanguage'
 import { supportedLanguages } from '@/i18n/languages'
 import { SkyBackLink } from '@/components/shell/TopBar'
 import { AppLayout } from '@/layouts/AppLayout'
 import { useAddressContext } from '@/lib/addressForm'
 import { cn } from '@/lib/utils'
-import { useAuthStore } from '@/store/authStore'
+import { ALBUM_PATH, MeHeader } from '@/pages/me/MeTabs'
+import { type CurrentUser, useAuthStore } from '@/store/authStore'
 
 function LanguageGroup() {
   const { t } = useTranslation('common')
@@ -114,66 +116,103 @@ function PasswordGroup() {
   )
 }
 
+function ProfileGroup({ student }: { student: boolean }) {
+  const { t } = useTranslation('common')
+  const user = useAuthStore((state) => state.user)
+  const context = useAddressContext()
+  if (!user) return null
+  // Read-only: no endpoint edits a name or an address; an administrator issues the account.
+  return (
+    <div className={cn('flex flex-col gap-2', student && 'pb-3')}>
+      <Group title={t('me.profile.heading')}>
+        <Row compact title={t('me.profile.name')} trailing={<span className="truncate">{user.name}</span>} />
+        <Row compact title={t('me.profile.email')} trailing={<span className="truncate">{user.email}</span>} />
+      </Group>
+      <p className="m-0 px-4 text-[13px] leading-[1.35] text-caption">{t('me.profile.managed', { context })}</p>
+    </div>
+  )
+}
+
+/** 卡 138：学生的 /me，头部带分段切换，设置按画板排成卡片网格。 */
+function StudentMe({ user, title }: { user: CurrentUser; title: string }) {
+  const { t } = useTranslation('starmap')
+  return (
+    <AppLayout surface="sky">
+      <div data-surface="sky" data-review-surface className="me-page mx-auto flex w-full flex-col gap-[var(--space-20)]">
+        <SkyBackLink to="/" label={t('shell136.galaxy')} />
+        <h1 className="sr-only">{title}</h1>
+        <MeHeader user={user} />
+        <div className="me-cards" data-me-cards>
+          <div className="me-col">
+            <div className="me-card">
+              <ProfileGroup student />
+            </div>
+            <div className="me-card">
+              <GradeGroup />
+            </div>
+            <div className="me-card">
+              <AnswerStyleGroup />
+            </div>
+          </div>
+          <div className="me-col">
+            <div className="me-card">
+              <LanguageGroup />
+            </div>
+            <div className="me-card">
+              <NotificationPreferencesGroup />
+            </div>
+            {/* The student's own switch for voice questions (stoa-backend#722). */}
+            <div className="me-card">
+              <VoiceQuestionsGroup />
+            </div>
+          </div>
+          <div className="me-col">
+            <div className="me-card">
+              <PasswordGroup />
+            </div>
+            <div className="me-card" data-danger>
+              <DeleteAccountGroup collapsible />
+            </div>
+          </div>
+        </div>
+      </div>
+    </AppLayout>
+  )
+}
+
 /** `/me`. */
 export function MePage({ titleKey = 'studentRoutes.me.title' }: { titleKey?: string }) {
-  const { t } = useTranslation(['common', 'starmap'])
+  const { t } = useTranslation('common')
   const user = useAuthStore((state) => state.user)
+  const location = useLocation()
   // /me is open to students, administrators and the organisation roles (#277).
   const context = useAddressContext()
 
   if (!user) return null
   const student = user.role === 'student'
+  // 卡 138：收藏册搬到 /me/album，旧链接与书签 /me#sternbilder 跟过去。
+  if (student && location.hash === `#${CONSTELLATIONS_SECTION_ID}`) return <Navigate to={ALBUM_PATH} replace />
+  if (student) return <StudentMe user={user} title={t(titleKey, { context })} />
 
-  // A student's /me is on the sky with the rest of their side (card 136); the
-  // review's remap points the settings' light names at their sky values.
-  // Every other role keeps the light page.
+  // Every other role keeps the light page, without the collection.
   return (
-    <AppLayout surface={student ? 'sky' : 'light'}>
-      <div
-        data-surface={student ? 'sky' : undefined}
-        data-review-surface={student || undefined}
-        className={cn('mx-auto flex w-full flex-col gap-[18px]', student ? 'max-w-3xl' : 'max-w-[640px]')}
-      >
-        {student && <SkyBackLink to="/" label={t('starmap:shell136.galaxy')} />}
-        {/* 卡 137：学生的标题层级走天空的 t-* 类，其他角色保持原样 */}
-        {student ? (
-          <h1 className="t-display m-0">{t(titleKey, { context })}</h1>
-        ) : (
-          <h1 className="m-0 text-ink" style={{ font: 'var(--t-large)', letterSpacing: 'var(--t-large-tracking)' }}>
-            {t(titleKey, { context })}
-          </h1>
-        )}
+    <AppLayout surface="light">
+      <div className="mx-auto flex w-full max-w-[640px] flex-col gap-[18px]">
+        <h1 className="m-0 text-ink" style={{ font: 'var(--t-large)', letterSpacing: 'var(--t-large-tracking)' }}>
+          {t(titleKey, { context })}
+        </h1>
 
         <div className="flex items-center gap-3.5 px-5 pb-1">
           <Avatar name={user.name} size={60} />
           <div className="flex min-w-0 flex-col gap-0.5">
-            <p className={cn('m-0 truncate', student ? 't-title-2' : 'text-[20px] leading-[1.3] font-semibold text-ink')}>{user.name}</p>
-            <p className={cn('m-0 truncate', student ? 't-meta' : 'text-[14px] leading-[1.3] text-caption')}>{t(`roles.${user.role}`)}</p>
+            <p className="m-0 truncate text-[20px] leading-[1.3] font-semibold text-ink">{user.name}</p>
+            <p className="m-0 truncate text-[14px] leading-[1.3] text-caption">{t(`roles.${user.role}`)}</p>
           </div>
         </div>
 
-        {student && <CollectionAlbum />}
-
-        {/* Read-only: no endpoint edits a name or an address; an administrator issues the account. */}
-        <div className="flex flex-col gap-2">
-          <Group title={t('me.profile.heading')}>
-            <Row compact title={t('me.profile.name')} trailing={<span className="truncate">{user.name}</span>} />
-            <Row compact title={t('me.profile.email')} trailing={<span className="truncate">{user.email}</span>} />
-          </Group>
-          <p className="m-0 px-4 text-[13px] leading-[1.35] text-caption">{t('me.profile.managed', { context })}</p>
-        </div>
-
-        {user.role === 'student' && <GradeGroup />}
-
-        {/* The student's own: administrators and the organisation roles see no answer style (#597). */}
-        {user.role === 'student' && <AnswerStyleGroup />}
+        <ProfileGroup student={false} />
 
         <LanguageGroup />
-
-        {user.role === 'student' && <NotificationPreferencesGroup />}
-
-        {/* The student's own switch for voice questions (stoa-backend#722). */}
-        {user.role === 'student' && <VoiceQuestionsGroup />}
 
         <PasswordGroup />
 

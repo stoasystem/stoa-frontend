@@ -861,3 +861,15 @@
   --success-border: #D4B06A;
   --success-text: #EDE9DE;
 }
+
+/*
+ * ---- 卡 138 E：我的页拆成收藏册与个人资料 -------------------------------
+ * --edge-hi / --edge-lo 与 B 段同名同值，B 段合入后删这里的两行。
+ */
+:root {
+  --edge-hi: rgba(255, 255, 255, 0.10);
+  --edge-lo: rgba(0, 0, 0, 0.55);
+  --me-page-max: 1312px;
+  --me-tabs-h: 40px;
+  --collection-subject-planet: 26px;
+}

@@ -231,18 +231,18 @@ describe('on screen', () => {
     expect(document.querySelector('[data-solar-total]')!.textContent).toBe(`${math.lit} of ${math.total} lit`)
   })
 
-  it('makes the sun and the sky\'s title one link, to the collection of constellations on /me', () => {
+  it('makes the sun and the sky\'s title one link, to the collection of constellations on /me/album', () => {
     const map = demoMap()
     withSky({ ...map, summary: { ...map.summary, streakDays: 3 } }, <SolarSystemHome />)
     const total = document.querySelector('[data-solar-total]')!.textContent
     const sun = screen.getByRole('link', { name: `My sky, ${total}` })
     expect(sun.getAttribute('href')).toBe(CONSTELLATIONS_PATH)
-    expect(CONSTELLATIONS_PATH).toBe('/me#sternbilder')
+    expect(CONSTELLATIONS_PATH).toBe('/me/album')
     expect(sun.querySelector('[data-solar-sun] [data-planet="sun"]')).not.toBeNull()
     expect(sun.querySelector('h1#solar-title')).not.toBeNull()
     expect(sun.getAttribute('aria-describedby')).toBe('solar-streak')
     fireEvent.click(sun)
-    expect(screen.getByTestId('where').textContent).toBe('/me')
+    expect(screen.getByTestId('where').textContent).toBe('/me/album')
   })
 
   it('has one gold button, to the star last practised', () => {
