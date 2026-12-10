@@ -69,7 +69,7 @@ test('a newcomer with no year group is asked first, and lands where the year gro
   await expect(about).toBeHidden()
   expect(world.profileWrites).toEqual([{ grade: 'grade_6_primary', primarySubjects: ['math'] }])
   await expect(page).toHaveURL('/')
-  await expect(page.getByRole('complementary', { name: 'For your year group, start in this cluster' })).toBeVisible()
+  await expect(page.getByRole('complementary', { name: 'For your year group, start in this constellation' })).toBeVisible()
 })
 
 test('"Later" (or Escape) lands as before, and is not asked again in this tab', async ({ page, backend }) => {
