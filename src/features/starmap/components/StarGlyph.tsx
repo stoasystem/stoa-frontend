@@ -1,22 +1,23 @@
 /*
- * The star glyph in SVG, for the star layer and the legend. Card 136 draws it
- * flat: solid discs and rings, no glow, rays or blur. Its sizes are the
- * canvas's (`render/glyph.ts`), so a star reads the same size on both.
+ * The star glyph in SVG, for the star layer, the legend and the cluster route.
+ * Card 136 draws it flat, the same as the canvas (`drawStateGlyph`, `FLAT_GLYPH`),
+ * so the legend reads true wherever the glyph is drawn:
  *
- *   lit          a pale gold disc on a gold ring
- *   in progress  a gold disc in a track, the lessons done as a gold arc
- *   ready        a hollow ring on the sky
- *   waiting      the ready ring smaller and fainter, solid, as the canvas draws it
+ *   lit          a pale gold core on a faint gold disc
+ *   in progress  a gold core in a gold ring, the lessons done as a solid arc on it
+ *   ready        a dark disc in a white ring
+ *   waiting      the ready ring smaller and fainter
  */
 import { FLAT_GLYPH, GLYPH_LARGE, GLYPH_SMALL, WAITING_RING_ALPHA } from '@/features/starmap/render/glyph'
 import type { StarLook } from '@/features/starmap/model/starMap'
 
 const LIT = 'var(--lit)'
-const SOFT = 'var(--lit-soft)'
-const WHITE = 'var(--on-sky-text)'
 const SKY = 'var(--sky)'
+const WHITE = 'var(--on-sky-text)'
 const STAR_RING = 'var(--starmap-star-ring)'
 const STAR_FILL = 'var(--starmap-star-fill)'
+const LIT_CORE = 'var(--starmap-lit-core)'
+const LIT_DISC = 'var(--starmap-lit-disc)'
 
 export function StarGlyph({
   state,
@@ -36,48 +37,53 @@ export function StarGlyph({
   breathe?: boolean
 }) {
   const cut = size >= 30 ? GLYPH_LARGE : GLYPH_SMALL
-  const half = cut.box / 2
-  const line = cut.waiting.ringWidth
+  const u = cut.box
+  const half = u / 2
 
   let body
   if (state === 'lit') {
-    const g = cut.lit
+    const g = FLAT_GLYPH.lit
     body = (
       <>
-        <circle r={g.orb * 1.15} fill={LIT} fillOpacity={0.24} />
-        <circle className="starmap-star" r={g.orb * 0.55} fill={SOFT} />
+        <circle r={g.disc * u} fill={LIT_DISC} />
+        <circle className="starmap-star" r={g.core * u} fill={LIT_CORE} />
       </>
     )
   } else if (state === 'in_progress') {
-    const g = cut.inProgress
-    const circumference = 2 * Math.PI * g.ring
+    const g = FLAT_GLYPH.inProgress
+    const r = g.ring * u
+    const circumference = 2 * Math.PI * r
+    const done = Math.min(1, Math.max(0, progress))
     body = (
       <>
-        <circle r={g.ring} fill="none" stroke={WHITE} strokeOpacity={0.16} strokeWidth={g.ringWidth * 0.6} />
-        <circle
-          r={g.ring}
-          fill="none"
-          stroke={LIT}
-          strokeWidth={g.ringWidth * 0.6}
-          strokeLinecap="round"
-          strokeDasharray={`${circumference * Math.min(1, Math.max(0, progress))} ${circumference}`}
-          transform="rotate(-90)"
-        />
-        <circle className="starmap-star" r={g.orb * 0.62} fill={LIT} />
+        <circle r={r} fill="none" stroke={LIT} strokeOpacity={g.track} strokeWidth={g.width * u} data-glyph-part="track" />
+        {done > 0 && (
+          <circle
+            r={r}
+            fill="none"
+            stroke={LIT}
+            strokeWidth={g.width * u}
+            strokeDasharray={`${circumference * done} ${circumference}`}
+            transform="rotate(-90)"
+            data-glyph-part="arc"
+          />
+        )}
+        <circle className="starmap-star" r={g.core * u} fill={LIT} />
       </>
     )
   } else if (state === 'ready') {
-    const g = cut.ready
-    body = <circle className="starmap-star" r={g.orb * 0.8} fill={SKY} stroke={WHITE} strokeOpacity={0.85} strokeWidth={line * 0.8} />
+    const g = FLAT_GLYPH.ready
+    body = <circle className="starmap-star" r={g.ring * u} fill={STAR_FILL} stroke={STAR_RING} strokeWidth={g.width * u} />
   } else {
-    // 卡 136：与画布 drawStateGlyph 同一画法：实线圈，整体降透明度。
     const g = FLAT_GLYPH.waiting
-    body = <circle r={g.ring * cut.box} fill={STAR_FILL} stroke={STAR_RING} strokeWidth={g.width * cut.box} opacity={WAITING_RING_ALPHA / 0.85} />
+    body = <circle r={g.ring * u} fill={STAR_FILL} stroke={STAR_RING} strokeWidth={g.width * u} opacity={WAITING_RING_ALPHA / 0.85} />
   }
 
-  const r = cut.recommended
-  const review = cut.review
-  const pip = review.offset / Math.SQRT2
+  const r = FLAT_GLYPH.recommended
+  const review = FLAT_GLYPH.review
+  const pip = (review.offset * u) / Math.SQRT2
+  // 与画布同样的下限：虚线环至少 1.2px 宽、每段至少 2px。
+  const px = u / size
 
   return (
     <svg
@@ -90,12 +96,12 @@ export function StarGlyph({
       data-starmap-breathe={breathe ? '' : undefined}
       data-glyph-state={state}
     >
-      {recommended && <circle r={r.ring} fill="none" stroke={LIT} strokeWidth={r.ringWidth} strokeDasharray={r.dash.join(' ')} strokeLinecap="round" />}
+      {recommended && <circle r={r.ring * u} fill="none" stroke={LIT} strokeOpacity={0.9} strokeWidth={Math.max(r.width * u, 1.2 * px)} strokeDasharray={`${Math.max(r.dash[0] * u, 2 * px)} ${Math.max(r.dash[1] * u, 2 * px)}`} />}
       {body}
       {reviewDue && (
         <>
-          <circle cx={pip} cy={-pip} r={review.radius + review.outline} fill={SKY} />
-          <circle cx={pip} cy={-pip} r={review.radius} fill={WHITE} />
+          <circle cx={pip} cy={-pip} r={(review.radius + review.outline) * u} fill={SKY} />
+          <circle cx={pip} cy={-pip} r={review.radius * u} fill={WHITE} />
         </>
       )}
     </svg>

@@ -138,24 +138,68 @@ const RING_PAD = 6
 /** Narrower than this, the step's card docks along the scene's bottom. */
 const DOCK_BELOW_PX = 560
 
+/** What a step picks out: its bounding box, and for the main line the outline that hugs each star and its name. */
+type Picked = Box & { outline?: string }
+
 /**
  * What a step picks out, in `root`'s px: the elements it selects that are in
  * view in `scroller` (the main line: every main-line star in view), cut to
- * the scroller's visible part; null if none is in view.
+ * the scroller's visible part; null if none is in view. The main line's ring
+ * follows each star's own height, so a side star's name between two of them
+ * stays outside it.
  */
-function pickedOut(root: HTMLElement, scroller: HTMLElement | null, selector: string, all: boolean): Box | null {
+function pickedOut(root: HTMLElement, scroller: HTMLElement | null, selector: string, all: boolean): Picked | null {
   const view = (scroller ?? root).getBoundingClientRect()
   const origin = root.getBoundingClientRect()
   const inView = [...root.querySelectorAll<Element>(selector)]
-    .map((el) => el.getBoundingClientRect())
-    .filter((r) => r.width > 0 && r.right > view.left && r.left < view.right)
-  const rects = all ? inView : inView.slice(0, 1)
-  if (rects.length === 0) return null
+    .map((el) => ({ r: unionRect([el, ...el.querySelectorAll('.route-node-label')]), glyph: (el.querySelector('.route-node-glyph') ?? el).getBoundingClientRect() }))
+    .filter(({ r }) => r.width > 0 && r.right > view.left && r.left < view.right)
+  const picked = all ? inView : inView.slice(0, 1)
+  if (picked.length === 0) return null
+  const rects = picked.map(({ r }) => r)
   const left = Math.max(view.left, Math.min(...rects.map((r) => r.left))) - RING_PAD
   const right = Math.min(view.right, Math.max(...rects.map((r) => r.right))) + RING_PAD
   const top = Math.min(...rects.map((r) => r.top)) - RING_PAD
   const bottom = Math.max(...rects.map((r) => r.bottom)) + RING_PAD
-  return { left: left - origin.left, top: top - origin.top, width: right - left, height: bottom - top }
+  const box = { left: left - origin.left, top: top - origin.top, width: right - left, height: bottom - top }
+  if (!all) return box
+  const band = { top: Math.min(...picked.map(({ glyph }) => glyph.top)) - RING_PAD, bottom: Math.max(...picked.map(({ glyph }) => glyph.bottom)) + RING_PAD }
+  const spans = rects.map((r) => ({ x0: Math.max(left, r.left - RING_PAD), x1: Math.min(right, r.right + RING_PAD), top: r.top - RING_PAD, bottom: r.bottom + RING_PAD }))
+  return { ...box, outline: ringOutline(spans, band, left, right, origin) }
+}
+
+/** 节点与它的名字合起来的外框：名字靠边对齐时会平移出按钮。 */
+function unionRect(elements: readonly Element[]): DOMRect {
+  const rects = elements.map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 || r.height > 0)
+  if (rects.length <= 1) return rects[0] ?? elements[0].getBoundingClientRect()
+  const left = Math.min(...rects.map((r) => r.left))
+  const top = Math.min(...rects.map((r) => r.top))
+  return new DOMRect(left, top, Math.max(...rects.map((r) => r.right)) - left, Math.max(...rects.map((r) => r.bottom)) - top)
+}
+
+export type RingSpan ={ x0: number; x1: number; top: number; bottom: number }
+
+/** An outline round spans laid side by side: each part as tall as the spans over it, `band` where none is. */
+export function ringOutline(spans: readonly RingSpan[], band: { top: number; bottom: number }, left: number, right: number, origin: { left: number; top: number } = { left: 0, top: 0 }): string {
+  const xs = [...new Set([left, right, ...spans.flatMap((s) => [s.x0, s.x1])])].filter((x) => x >= left && x <= right).sort((a, b) => a - b)
+  const parts: RingSpan[] = []
+  for (let i = 0; i < xs.length - 1; i++) {
+    const [x0, x1] = [xs[i], xs[i + 1]]
+    if (x1 - x0 < 0.5) continue
+    const over = spans.filter((s) => s.x0 < x1 - 0.25 && s.x1 > x0 + 0.25)
+    const top = over.length ? Math.min(...over.map((s) => s.top)) : band.top
+    const bottom = over.length ? Math.max(...over.map((s) => s.bottom)) : band.bottom
+    const prev = parts[parts.length - 1]
+    if (prev && Math.abs(prev.top - top) < 0.5 && Math.abs(prev.bottom - bottom) < 0.5) prev.x1 = x1
+    else parts.push({ x0, x1, top, bottom })
+  }
+  if (parts.length === 0) return ''
+  const px = (x: number) => Math.round((x - origin.left) * 10) / 10
+  const py = (y: number) => Math.round((y - origin.top) * 10) / 10
+  let d = `M${px(parts[0].x0)} ${py(parts[0].top)}`
+  for (const p of parts) d += ` V${py(p.top)} H${px(p.x1)}`
+  for (const p of [...parts].reverse()) d += ` V${py(p.bottom)} H${px(p.x0)}`
+  return `${d} Z`
 }
 
 export function RouteTour({
@@ -175,7 +219,7 @@ export function RouteTour({
   const reducedMotion = usePrefersReducedMotion()
   const titleId = useId()
   const [index, setIndex] = useState(0)
-  const [box, setBox] = useState<Box | null>(null)
+  const [box, setBox] = useState<Picked | null>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   const cardRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -253,21 +297,26 @@ export function RouteTour({
 
   return (
     <div data-route-tour={step.id} className="pointer-events-none absolute inset-0 z-30">
-      {box && (
-        <div
-          aria-hidden="true"
-          data-tour-ring
-          className="absolute rounded-[14px] border-2 border-solid"
-          style={{
-            left: box.left,
-            top: box.top,
-            width: box.width,
-            height: box.height,
-            borderColor: 'var(--starmap-recommended, rgba(242, 197, 114, 0.95))',
-            boxShadow: '0 0 0 4px rgba(242, 197, 114, 0.18)',
-            transition: reducedMotion ? 'none' : 'left 200ms ease, top 200ms ease, width 200ms ease, height 200ms ease',
-          }}
-        />
+      {box?.outline ? (
+        <svg aria-hidden="true" focusable="false" className="absolute inset-0 overflow-visible" width={size.width} height={size.height}>
+          <path data-tour-ring d={box.outline} fill="none" stroke="var(--starmap-recommended, var(--lit))" strokeWidth={2} strokeLinejoin="round" />
+        </svg>
+      ) : (
+        box && (
+          <div
+            aria-hidden="true"
+            data-tour-ring
+            className="absolute rounded-[14px] border-2 border-solid"
+            style={{
+              left: box.left,
+              top: box.top,
+              width: box.width,
+              height: box.height,
+              borderColor: 'var(--starmap-recommended, var(--lit))',
+              transition: reducedMotion ? 'none' : 'left 200ms ease, top 200ms ease, width 200ms ease, height 200ms ease',
+            }}
+          />
+        )
       )}
       <div
         ref={cardRef}

@@ -217,10 +217,10 @@
     "chapterProgress": "{{lit}} / {{total}} leuchten"
   },
   "clusterGuide": {
-    "hintTitle": "Deine Sterne sind jetzt in Sternhaufen",
-    "hintTitleChanged": "Die Sternkarte sieht jetzt anders aus",
-    "hintBody": "Jeder Sternhaufen ist ein Bereich des Fachs. Tipp auf einen Sternhaufen, dann siehst du seine Lernroute.",
-    "hintBodyChanged": "Deine Sterne sind jetzt in Sternhaufen sortiert, einer pro Bereich. Tipp auf einen Sternhaufen, dann siehst du seine Lernroute.",
+    "hintTitle": "Jeder Bereich ist ein Sternbild",
+    "hintTitleChanged": "Die Sternkarte zeigt jetzt echte Sternbilder",
+    "hintBody": "Jeder Bereich des Fachs ist ein echtes Sternbild. Tipp auf ein Sternbild, dann siehst du seine Lernroute.",
+    "hintBodyChanged": "Jeder Bereich des Fachs ist jetzt ein echtes Sternbild. Tipp auf ein Sternbild, dann siehst du seine Lernroute.",
     "gotIt": "Verstanden",
     "close": "Schliessen",
     "landingTitle": "Hier anfangen: {{name}}",
@@ -237,7 +237,8 @@
     "tourEntranceTitle": "Aus anderen Sternhaufen",
     "tourEntranceBody": "Die kommen aus anderen Sternhaufen: Das brauchst du hier.",
     "next": "Weiter",
-    "replay": "So liest du diese Karte"
+    "replay": "So liest du diese Karte",
+    "more": "Mehr"
   },
   "shell136": {
     "galaxy": "Galaxie",
