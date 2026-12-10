@@ -2,9 +2,9 @@
  * The first landing (plan A of docs/research/user-onboarding-design.md):
  *
  *   - a newcomer (nothing lit, nothing in progress) arriving on the galaxy
- *     lands on the recommended star's nebula seen whole, and the route
- *     follows, carrying the landing to the page it mounts;
- *   - a student who has started something, or chose a nebula or star
+ *     stays on the whole view, Murmi beside the region holding the
+ *     recommended star (the rest of that flow: starmapClusterGuide747);
+ *   - a student who has started something, or chose a region or star
  *     themself, opens as before;
  *   - a newcomer who takes more than one subject is asked which one school
  *     is on first (plan B), and lands on that galaxy's recommended star;
@@ -28,7 +28,7 @@ import { REVEAL_FLIGHT_MS, REVEAL_HOLD_MS, useFirstReveal, type FirstReveal } fr
 import { FirstSubjectQuestion } from '@/features/starmap/onboarding/FirstSubjectQuestion'
 import { framedView } from '@/features/starmap/view/layers'
 import { FLARE_MS, FLARE_PEAK_MS } from '@/features/starmap/lighting/flare'
-import { ZOOM } from '@/features/starmap/view/semanticZoom'
+import { layoutConstellationSky } from '@/features/starmap/constellation/layoutConstellationSky'
 import { subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { resolveTarget, type LayerTarget } from '@/features/starmap/view/layers'
 import i18n from '@/i18n'
@@ -104,6 +104,12 @@ describe("the design preview's newcomer sky", () => {
   })
 })
 
+/** The sky as production lays out every sky (卡 136/137): constellation regions, every star with its route chapter. */
+const asRegions = (map: StarMap): StarMap => {
+  const sky = layoutConstellationSky(map, 'en', { seed: 116 })
+  return { ...map, nebulae: sky.nebulae, stars: sky.stars, figures: sky.figures }
+}
+
 function Probe({ map, ownerId = 'student-1', out }: { map: StarMap; ownerId?: string; out: { current: FirstLanding | null; path: string; state: unknown; go?: NavigateFunction } }) {
   const location = useLocation()
   out.go = useNavigate()
@@ -117,47 +123,38 @@ function Probe({ map, ownerId = 'student-1', out }: { map: StarMap; ownerId?: st
 
 const probe = () => ({ current: null as FirstLanding | null, path: '', state: null as unknown, go: undefined as NavigateFunction | undefined })
 
-describe('on the route', () => {
-  it('puts the route right to the nebula, carrying the landing to the page it mounts', () => {
+describe('on the whole view', () => {
+  it('stands Murmi beside the region of the recommended star, the route staying on the galaxy', () => {
     answeredMath()
-    const map = newcomerMap()
+    const map = asRegions(newcomerMap())
     const out = probe()
     render(
       <MemoryRouter initialEntries={['/map/math']}>
         <Probe map={map} out={out} />
       </MemoryRouter>,
     )
-    expect(out.path).toBe(`/map/math/${START_TOPIC}`)
-    expect(out.state).toEqual({ firstLanding: START })
-    expect(out.current?.target).toEqual({ layer: 'nebula', nebulaId: START_TOPIC, whole: { star: START } })
-    expect(out.current?.star?.unitId).toBe(START)
-
-    // The nebula's page, mounted afresh with the state the galaxy's left it.
-    const again = probe()
-    render(
-      <MemoryRouter initialEntries={[{ pathname: `/map/math/${START_TOPIC}`, state: { firstLanding: START } }]}>
-        <Probe map={map} out={again} />
-      </MemoryRouter>,
-    )
-    expect(again.current?.target).toEqual({ layer: 'nebula', nebulaId: START_TOPIC, whole: { star: START } })
-    expect(again.current?.star?.unitId).toBe(START)
+    expect(out.path).toBe('/map/math')
+    expect(out.current?.cluster?.star.unitId).toBe(START)
+    expect(out.current?.cluster?.clusterId).toBe(map.stars.find((star) => star.unitId === START)!.nebulaId)
   })
 
-  it('opens a nebula reached any other way as before', () => {
+  it('leaves a region reached any other way as it is', () => {
+    const map = asRegions(newcomerMap())
+    const region = map.stars.find((star) => star.unitId === START)!.nebulaId
     const out = probe()
     render(
-      <MemoryRouter initialEntries={[`/map/math/${START_TOPIC}`]}>
-        <Probe map={newcomerMap()} out={out} />
+      <MemoryRouter initialEntries={[`/map/math/${region}`]}>
+        <Probe map={map} out={out} />
       </MemoryRouter>,
     )
-    expect(out.current?.target).toEqual({ layer: 'nebula', nebulaId: START_TOPIC })
-    expect(out.current?.star).toBeNull()
+    expect(out.current?.cluster).toBeNull()
+    expect(out.current?.asking).toBeNull()
   })
 
-  it('sends Murmi away for this tab and this account, the camera staying where it is', () => {
+  it('sends Murmi away for this tab and this account', () => {
     answeredMath()
     answeredMath('student-2')
-    const map = newcomerMap()
+    const map = asRegions(newcomerMap())
     const out = probe()
     render(
       <MemoryRouter initialEntries={['/map/math']}>
@@ -165,8 +162,8 @@ describe('on the route', () => {
       </MemoryRouter>,
     )
     act(() => out.current?.dismiss())
-    expect(out.current?.star).toBeNull()
-    expect(out.current?.target).toEqual({ layer: 'nebula', nebulaId: START_TOPIC, whole: { star: START } })
+    expect(out.current?.cluster).toBeNull()
+    expect(out.path).toBe('/map/math')
 
     const later = probe()
     render(
@@ -174,8 +171,7 @@ describe('on the route', () => {
         <Probe map={map} out={later} />
       </MemoryRouter>,
     )
-    expect(later.path).toBe('/map/math')
-    expect(later.current?.star).toBeNull()
+    expect(later.current?.cluster).toBeNull()
 
     const someoneElse = probe()
     render(
@@ -183,77 +179,13 @@ describe('on the route', () => {
         <Probe map={map} ownerId="student-2" out={someoneElse} />
       </MemoryRouter>,
     )
-    expect(someoneElse.current?.star?.unitId).toBe(START)
-  })
-})
-
-describe('going back out after the landing (#467 audit)', () => {
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
-  const landedOn = () => {
-    answeredMath()
-    const out = probe()
-    render(
-      <MemoryRouter initialEntries={['/map/math']}>
-        <Probe map={newcomerMap()} out={out} />
-      </MemoryRouter>,
-    )
-    expect(out.path).toBe(`/map/math/${START_TOPIC}`)
-    return out
-  }
-
-  it('lets the way back to the galaxy stay on the galaxy, and ends the landing', () => {
-    const out = landedOn()
-    act(() => {
-      void out.go!('/map/math')
-    })
-    expect(out.path).toBe('/map/math')
-    expect(out.current?.target).toEqual({ layer: 'map' })
-    expect(out.current?.star).toBeNull()
-  })
-
-  it('lets the switcher fly to another galaxy after "Look around first"', () => {
-    const out = landedOn()
-    act(() => out.current?.dismiss())
-    act(() => {
-      void out.go!('/map/physics')
-    })
-    expect(out.path).toBe('/map/physics')
-    expect(out.current?.target).toEqual({ layer: 'map' })
-  })
-
-  it("after plan B's flight, lets the student back out too", () => {
-    vi.useFakeTimers()
-    const out = probe()
-    render(
-      <MemoryRouter initialEntries={['/map/math']}>
-        <Probe map={newcomerMap()} out={out} />
-      </MemoryRouter>,
-    )
-    act(() => out.current?.choose('math'))
-    act(() => {
-      vi.advanceTimersByTime(ZOOM.flightMs + 100)
-    })
-    expect(out.path).toBe(`/map/math/${START_TOPIC}`)
-    act(() => {
-      void out.go!('/map/math')
-    })
-    act(() => {
-      vi.advanceTimersByTime(ZOOM.flightMs + 100)
-    })
-    expect(out.path).toBe('/map/math')
+    expect(someoneElse.current?.cluster?.star.unitId).toBe(START)
   })
 })
 
 describe('plan B, the question', () => {
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
   it('asks a newcomer who takes more than one subject, the route staying on the galaxy', () => {
-    const map = newcomerMap()
+    const map = asRegions(newcomerMap())
     expect(startableSubjects(map).map((galaxy) => galaxy.subjectId)).toEqual(['math', 'physics'])
     const out = probe()
     render(
@@ -262,33 +194,26 @@ describe('plan B, the question', () => {
       </MemoryRouter>,
     )
     expect(out.current?.asking?.map((galaxy) => galaxy.subjectId)).toEqual(['math', 'physics'])
-    expect(out.current?.target).toEqual({ layer: 'map' })
+    expect(out.current?.cluster).toBeNull()
     expect(out.path).toBe('/map/math')
   })
 
-  it("flies to the answer's recommended star, and the route follows once the flight is over", () => {
-    vi.useFakeTimers()
-    const map = newcomerMap()
-    const physics = map.stars.find((star) => star.recommendation && subjectOfNebula(map, star.nebulaId) === 'physics')!
+  it("goes to the answer's recommended star, and remembers the answer for this tab", () => {
+    const map = asRegions(newcomerMap())
     const out = probe()
     render(
       <MemoryRouter initialEntries={['/map/math']}>
         <Probe map={map} out={out} />
       </MemoryRouter>,
     )
-    act(() => out.current?.choose('physics'))
+    act(() => out.current?.choose('math'))
     expect(out.current?.asking).toBeNull()
-    expect(out.current?.target).toEqual({ layer: 'nebula', nebulaId: physics.nebulaId, whole: { star: physics.unitId } })
-    expect(out.path).toBe('/map/math')
-    act(() => {
-      vi.advanceTimersByTime(ZOOM.flightMs + 100)
-    })
-    expect(out.path).toBe(`/map/physics/${physics.nebulaId}`)
-    expect(sessionStorage.getItem(`${ANSWER_KEY}.student-1`)).toBe('physics')
+    expect(out.current?.cluster?.star.unitId).toBe(START)
+    expect(sessionStorage.getItem(`${ANSWER_KEY}.student-1`)).toBe('math')
   })
 
   it('lands "Not sure" on the galaxy in focus', () => {
-    const map = newcomerMap()
+    const map = asRegions(newcomerMap())
     const out = probe()
     render(
       <MemoryRouter initialEntries={['/map/math']}>
@@ -296,7 +221,7 @@ describe('plan B, the question', () => {
       </MemoryRouter>,
     )
     act(() => out.current?.choose(null))
-    expect(out.current?.target).toEqual({ layer: 'nebula', nebulaId: START_TOPIC, whole: { star: START } })
+    expect(out.current?.cluster?.star.unitId).toBe(START)
   })
 })
 

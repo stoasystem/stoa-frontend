@@ -113,15 +113,11 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   // the galaxy (plan A).
   // Not under a cluster's route scene either: the landing is the map's, and the map is not on screen.
   const first = useFirstLanding(map, stage.target, ownerId, { hold: language.hold || aboutYou.hold || sceneUp || provisional, subjects: aboutYou.subjects })
-  const firstReveal = useFirstReveal(map, first.target, stage.reveal)
+  const firstReveal = useFirstReveal(map, stage.target, stage.reveal)
   // A star found from Ask with stars missing on the way: the path to it, and Murmi beside it (#489).
   const findStar = useFindStar(map)
-  // "Find my own star" (#586): Ask's docked composer offers what to say, for the landing star's subject.
+  // "Find my own star" (#586): Ask's docked composer offers what to say, from the scene's landing bubble.
   const offerExamples = useAskStore((state) => state.offerExamples)
-  const landingStar = first.star
-  const onFindOwn = useCallback(() => {
-    if (landingStar) offerExamples(ownerId, findOwnExamples(t, subjectOfNebula(map, landingStar.nebulaId)))
-  }, [landingStar, map, offerExamples, ownerId, t])
   // Reviews due: Murmi whistles in a corner, and a tap flies to the star with the most cards due (#593).
   const reminder = useReviewReminder(map, ownerId, student, { hold: provisional })
   // A lighting moment on the map: the clusters' hint waits for it (#747).
@@ -210,7 +206,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
 
   // Neither a skeleton nor an error is the first screen a student signing in waits for: the clock runs on.
   // One Murmi bubble on the map at a time: the reminder gives way to the first landing and to finding a star.
-  const firstLandingUp = Boolean(language.open || aboutYouUp || first.asking || (first.star && !findStar.path) || (first.cluster && !findStar.path) || (firstReveal.star && firstReveal.next))
+  const firstLandingUp = Boolean(language.open || aboutYouUp || first.asking || (first.cluster && !findStar.path) || (firstReveal.star && firstReveal.next))
   const findStarUp = Boolean(findStar.star && findStar.first && !firstReveal.target)
   // The star clusters' hint (#747): once per account, on the whole view, after every first-run screen and Murmi above.
   const hint = useClusterHint(map, ownerId, {
@@ -265,7 +261,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   if (focus137?.kind === 'redirect') return <Navigate to={focus137.to} replace state={location.state} />
 
   const sky = (
-    <StarMapView demo={demo} map={stage.map} target={firstReveal.target ?? findStar.target ?? (reminderBubble ? reminder.target : null) ?? first.target} path={findStar.path} marked={reminderBubble?.unitId ?? null} markCluster={first.cluster && !findStar.path ? first.cluster.clusterId : null} onNavigate={onNavigate} land={stage.land} onFirstFrame={onFirstFrame} onCentreGalaxy={onCentreGalaxy} onOpenCluster={onOpenCluster} guide={zoomGuide} onEnterNebula={zoomWentIn} foveate={search.has('foveation') ? foveationFrom(search) : false}
+    <StarMapView demo={demo} map={stage.map} target={firstReveal.target ?? findStar.target ?? (reminderBubble ? reminder.target : null) ?? stage.target} path={findStar.path} marked={reminderBubble?.unitId ?? null} markCluster={first.cluster && !findStar.path ? first.cluster.clusterId : null} onNavigate={onNavigate} land={stage.land} onFirstFrame={onFirstFrame} onCentreGalaxy={onCentreGalaxy} onOpenCluster={onOpenCluster} guide={zoomGuide} onEnterNebula={zoomWentIn} foveate={search.has('foveation') ? foveationFrom(search) : false}
       focusRegionId={viewRegionId} onZoomLevelChange={setCanvasLevel} aimRegionId={startHere.pick?.region.regionId ?? null} onJump={onJump} turnTo={turnTo}
       // What is due sits in the map's status strip (card 136), not in a corner of its own.
       status={(wide) =>
@@ -292,10 +288,6 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
           {first.asking && <FirstSubjectQuestion subjects={first.asking} onChoose={first.choose} />}
           {first.cluster && !findStar.path && (
             <ClusterLandingBubble key={first.cluster.clusterId} clusterId={first.cluster.clusterId} star={first.cluster.star} others={landingOthers} locate={locate} watch={watch} onDismiss={dismissLanding} />
-          )}
-          {first.star && !findStar.path && (
-            // In the design preview only the demo knowledge point has a chapter, as on the star's card.
-            <FirstLandingBubble star={first.star} startable={!(demo && first.star.chapter.lessonCount === 0)} onFindOwn={onFindOwn} locate={locate} watch={watch} onDismiss={first.dismiss} />
           )}
           {firstReveal.star && firstReveal.next && (
             <FirstLandingBubble key={firstReveal.star.unitId} star={firstReveal.star} next={firstReveal.next} avoid={firstReveal.lit ? [firstReveal.lit] : undefined} locate={locate} watch={watch} onDismiss={firstReveal.dismiss} />
