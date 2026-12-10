@@ -6,9 +6,11 @@
  *   - 手机进入天区时，学习中的星留在安全边以内。
  * 卡 137：天区换成星座区（数学 16 个，一区一个星座），断言里的天区 id 随之换成新的；
  * 「横屏四个天区一行」改为按分区成行，「放不下的天区取最大的星座」改为整个星座取景（一区只剩一个星座）。
+ * 卡 139：取景边距从 FIGURED_NEBULA.sidePx 挪到 CLUSTER_FRAME（星座近景扣面板后的取景区），手机左右边换成 CLUSTER_FRAME.phone.padX。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { StarMapEngine, FIGURED_NEBULA } from '@/features/starmap/engine/starMapEngine'
+import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
+import { CLUSTER_FRAME } from '@/features/starmap/view/semanticZoom'
 import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
 import { figureBox } from '@/features/starmap/render/constellations'
 import { placeEdgeBox } from '@/features/starmap/render/links'
@@ -136,8 +138,8 @@ describe('手机进入天区', () => {
     const { scene, frame } = view(390, 844, edited, { layer: 'nebula', nebulaId: GEOMETRY })
     const i = scene.names.findIndex((name, k) => name === leftmost.name && scene.nebulae[scene.nebula[k]].topicId === GEOMETRY)
     expect(scene.state[i]).toBe(STATE_IN_PROGRESS)
-    expect(frame.x[i]).toBeGreaterThanOrEqual(FIGURED_NEBULA.sidePx - 0.5)
-    expect(frame.x[i]).toBeLessThanOrEqual(390 - FIGURED_NEBULA.sidePx + 0.5)
+    expect(frame.x[i]).toBeGreaterThanOrEqual(CLUSTER_FRAME.phone.padX - 0.5)
+    expect(frame.x[i]).toBeLessThanOrEqual(390 - CLUSTER_FRAME.phone.padX + 0.5)
   })
 })
 
@@ -159,8 +161,8 @@ describe('手机进入天区', () => {
     const keys = [...scene.state].flatMap((state, i) => (state === STATE_IN_PROGRESS && scene.nebula[i] === n ? [i] : []))
     const x0 = Math.min(box.x0, ...keys.map((i) => frame.x[i]))
     const x1 = Math.max(box.x1, ...keys.map((i) => frame.x[i]))
-    expect(x0).toBeGreaterThanOrEqual(FIGURED_NEBULA.sidePx - 0.5)
-    expect(x1).toBeLessThanOrEqual(390 - FIGURED_NEBULA.sidePx + 0.5)
+    expect(x0).toBeGreaterThanOrEqual(CLUSTER_FRAME.phone.padX - 0.5)
+    expect(x1).toBeLessThanOrEqual(390 - CLUSTER_FRAME.phone.padX + 0.5)
     expect(Math.abs((x0 + x1) / 2 - 195)).toBeLessThan(1)
     expect(box.y0).toBeGreaterThanOrEqual(112)
     expect(box.y1).toBeLessThanOrEqual(844 - 68)

@@ -43,7 +43,7 @@ import { Fraction } from '@/components/common/Numerals'
 import { subjectRegionProgress } from '@/features/starmap/constellation/regions'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import { PlanetSwitcher, subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
-import { StarCard } from '@/features/starmap/components/StarCard'
+import { STAR_CARD_PLACE, StarCard } from '@/features/starmap/components/StarCard'
 import { ConstellationIndex } from '@/features/starmap/components/ConstellationIndex'
 import { ConstellationSearch } from '@/features/starmap/components/ConstellationSearch'
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
@@ -65,6 +65,7 @@ import { GALAXY_NAME_INK } from '@/features/starmap/render/galaxyNames'
 import { STAR_INK } from '@/features/starmap/render/glyph'
 import { LINK_INK } from '@/features/starmap/render/links'
 import type { StarMapRenderer, StarMapTheme } from '@/features/starmap/render/types'
+import type { ClusterPanels } from '@/features/starmap/view/camera'
 import { nebulaDiscs } from '@/features/starmap/view/geometry'
 import { arrowDirection, courseNebulae, nearestInDirection } from '@/features/starmap/view/keyboardOrder'
 import { isWide, nebulaFocusSpot, NEBULA_FOCUS_HEIGHT, outerTarget, pathForTarget, sheetBand, starHintSpot, starLinkSize, type LayerTarget, type StarCardFocus } from '@/features/starmap/view/layers'
@@ -201,6 +202,17 @@ export function controlBands(wide: boolean, bottomInset = 0, demo = false, topLi
   return wide
     ? { top: Math.max(76 + noticeHeight, topLine > 0 ? topLine + TOP_LINE_GAP : 0), bottom: 110 + bottomInset }
     : { top: 112 + noticeHeight, bottom: 68 + bottomInset }
+}
+
+/**
+ * 卡 139：星座近景的侧栏、星卡与底部输入框占的地方，交给画布取景（`clusterRoom`）。
+ * 宽度来自样式变量 --starmap-port-width、--starmap-card-width 与 --space-24，和面板本身同一套。
+ */
+export function clusterPanels(wide: boolean, width: number, bottomInset: number, style: Pick<CSSStyleDeclaration, 'getPropertyValue'>): ClusterPanels {
+  const px = (name: string) => parseFloat(style.getPropertyValue(name)) || 0
+  const port = wide && width >= PORTS_MIN_WIDTH ? px('--space-24') + px('--starmap-port-width') : 0
+  const card = wide ? STAR_CARD_PLACE.right + px('--starmap-card-width') : 0
+  return { port: Math.round(port), card: Math.round(card), inset: Math.round(bottomInset) }
 }
 
 /** 卡 137：画布上的名字离盖在上面的面板至少这么远，CSS px。 */
@@ -465,11 +477,13 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     const measure = () => {
       const rect = stage.getBoundingClientRect()
       const isWideNow = isWide({ width: rect.width, height: rect.height })
-      const bottomInset = parseFloat(getComputedStyle(stage).getPropertyValue('--page-bottom-inset')) || 0
+      const style = getComputedStyle(stage)
+      const bottomInset = parseFloat(style.getPropertyValue('--page-bottom-inset')) || 0
       // On a phone a chosen star is framed above its collapsed sheet (#139).
       engine.setViewport(Math.round(rect.width), Math.round(rect.height), canvasPixelRatio(), {
         ...controlBands(isWideNow, bottomInset, demo, topLineNow.current),
         sheet: isWideNow ? undefined : sheetBand(bottomInset),
+        panels: clusterPanels(isWideNow, rect.width, bottomInset, style),
       })
       setWide(isWideNow)
       setStageSize({ width: Math.round(rect.width), height: Math.round(rect.height), bottomInset })

@@ -18,7 +18,7 @@
 import type { Star, StarMap } from '@/features/starmap/model/starMap'
 import { clusterIdOf } from '@/features/starmap/route/clusters'
 import { baseScale, overviewView, usableHeight, type Bounds, type View, type Viewport } from '@/features/starmap/view/camera'
-import { SHEET, ZOOM } from '@/features/starmap/view/semanticZoom'
+import { CLUSTER_FRAME, SHEET, ZOOM } from '@/features/starmap/view/semanticZoom'
 import type { NebulaDisc } from '@/features/starmap/view/geometry'
 
 export type LayerTarget =
@@ -234,6 +234,9 @@ export function outerTarget(target: LayerTarget): LayerTarget {
  */
 export type StarCardFocus = { focusStarCard: string }
 
+/** 卡 139：导航状态：进学科第 1 级时转盘停在这个星座区（首页行星带着推荐起点那座）。 */
+export type CarouselWish = { carouselTo: string }
+
 /** The route a choice lives at (#72 point 8). */
 export function pathForTarget(subjectId: string, target: LayerTarget): string {
   const subject = `/map/${encodeURIComponent(subjectId)}`
@@ -333,6 +336,58 @@ export function nebulaFocusSpot(
 
 /** The part of the stage where the map can be seen on the star layer: inside the page's controls, beside the card or above the sheet. */
 export type ClearArea = { left: number; top: number; right: number; bottom: number }
+
+/**
+ * 卡 139：星座近景里整座星座可以落的区域，舞台 CSS px，已扣掉星名余量。
+ * 第 2 级（nebula）扣两侧栏与学习顺序条，第 3 级（star）扣右侧星卡；手机第 2 级扣页头与顺序条，第 3 级扣星卡抽屉。
+ */
+export function clusterRoom(viewport: Viewport, chosen: 'nebula' | 'star'): ClearArea {
+  const { width, height } = viewport
+  const panels = viewport.panels ?? { port: 0, card: 0, inset: 0 }
+  const top = viewport.top ?? 0
+  const least = CLUSTER_FRAME.leastPx
+  const fit = (left: number, upper: number, right: number, lower: number): ClearArea => {
+    const [l, r] = right - left >= least ? [left, right] : [(left + right - least) / 2, (left + right + least) / 2]
+    const [t, b] = lower - upper >= least ? [upper, lower] : [(upper + lower - least) / 2, (upper + lower + least) / 2]
+    return { left: l, top: t, right: r, bottom: b }
+  }
+  if (viewport.sheet !== undefined) {
+    const f = CLUSTER_FRAME.phone
+    const upper = top + f.crumbPx + (chosen === 'nebula' ? f.headingPx : 0)
+    const lower = height - (chosen === 'star' ? viewport.sheet : panels.inset + f.orderPx)
+    return fit(f.padX, upper + f.padTop, width - f.padX, lower - f.padBottom)
+  }
+  const f = CLUSTER_FRAME.wide
+  const side = chosen === 'nebula' && panels.port > 0 ? panels.port + f.sideGapPx : 0
+  const card = chosen === 'star' && panels.card > 0 ? panels.card + f.sideGapPx : 0
+  return fit(side + f.padX, top + f.padTop, width - Math.max(side, card) - f.padX, height - panels.inset - f.orderPx - f.padBottom)
+}
+
+/**
+ * 卡 139：一座星座在 room 里的视图：外接框等比缩放居中，不超过 `CLUSTER_FRAME.span` 给星数定的最长边，
+ * 但不低于 floor（放得进 room 时）。
+ */
+export function constellationView(
+  box: { x0: number; y0: number; x1: number; y1: number },
+  starCount: number,
+  room: ClearArea,
+  viewport: Viewport,
+  bounds: Bounds,
+  floor = 0,
+): View {
+  const base = baseScale(viewport, bounds)
+  const w = Math.max(1e-6, box.x1 - box.x0)
+  const h = Math.max(1e-6, box.y1 - box.y0)
+  const fit = Math.min((room.right - room.left) / (w * base), (room.bottom - room.top) / (h * base))
+  const span = (CLUSTER_FRAME.span.basePx + CLUSTER_FRAME.span.perStarPx * starCount) / (Math.max(w, h) * base)
+  return {
+    cx: (box.x0 + box.x1) / 2,
+    cy: (box.y0 + box.y1) / 2,
+    k: Math.min(fit, Math.max(span, floor)),
+    fx: viewport.width > 0 ? (room.left + room.right) / 2 / viewport.width : 0.5,
+    fy: viewport.height > 0 ? (room.top + room.bottom) / 2 / viewport.height : 0.5,
+  }
+}
 
 /**
  * The star layer's way back (#132): once the focused star is panned out of
