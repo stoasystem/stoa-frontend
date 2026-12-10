@@ -391,6 +391,12 @@ export type SceneFrame = {
   text?: CanvasText
   /** 卡 137：页面盖在画布上的面板（侧栏、学习顺序条、提示），CSS px；名字不进这些框。 */
   keepOut?: readonly { x0: number; y0: number; x1: number; y1: number }[]
+  /**
+   * 卡 138 A：第 1 级转盘，按天区下标。shown 为 1 的天区不走常规画法（引擎已把它的星的 starAlpha 置 0），
+   * 由渲染器单独画：scale 缩放、alpha 透明度、blur 虚化半径 px；它的星座点按 ox、oy 与 frame.scale * scale 换算，
+   * 星的 x、y 已是挪好后的位置。
+   */
+  carousel?: { shown: Uint8Array; scale: Float32Array; alpha: Float32Array; blur: Float32Array; ox: Float32Array; oy: Float32Array }
 }
 
 /** What a renderer did, for tests and the frame-rate readings. */
@@ -404,6 +410,8 @@ export type RenderStats = {
   tilePaints: number
   /** The nebula drawn with a focus ring in the last frame, or -1. */
   highlightNebula: number
+  /** 卡 138 A：上一帧转盘单独画的天区：下标、离屏图的每 CSS px 像素数、透明度。 */
+  carousel?: { nebula: number; resolution: number; alpha: number }[]
   /** The cluster ringed for a newcomer's first landing in the last frame (#769), or -1 / absent. */
   markCluster?: number
   /** Connection lines drawn in the last frame (#121). */

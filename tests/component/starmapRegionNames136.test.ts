@@ -9,10 +9,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StarMapEngine, FIGURED_NEBULA } from '@/features/starmap/engine/starMapEngine'
-import { createCanvas2DRenderer, REGION_NAME } from '@/features/starmap/render/canvas2d'
+import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
 import { figureBox } from '@/features/starmap/render/constellations'
-import { FLAT_INK } from '@/features/starmap/render/flatInk'
-import { boxesOverlap, type Box } from '@/features/starmap/render/labels'
 import { placeEdgeBox } from '@/features/starmap/render/links'
 import { STATE_IN_PROGRESS, type SceneData, type SceneFrame, type StarMapRenderer } from '@/features/starmap/render/types'
 import { landscapeConstellationSky } from '@/features/starmap/constellation/layoutConstellationSky'
@@ -79,13 +77,6 @@ function view(width: number, height: number, data: KnowledgeMapResponse, target:
   return { stats: real.stats, scene: scene!, frame: frame!, fills }
 }
 
-function regionBox(scene: SceneData, frame: SceneFrame, n: number): Box {
-  return scene
-    .figures!.filter((figure) => figure.nebula === n)
-    .map((figure) => figureBox(figure, frame))
-    .reduce((a, b) => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) }))
-}
-
 describe('横屏重排', () => {
   it('数学按分区排成三行：数与运算与代数、几何、数据与概率，天区内部只等比缩放', () => {
     const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'de' })
@@ -122,46 +113,11 @@ describe.each([
   ['wide', 1440, 900],
   ['phone', 390, 844],
 ] as const)('天区名：%s', (_size, width, height) => {
-  it('锚在天区包围盒正下方固定间距，左右留安全边，带金色进度细条', () => {
-    const { stats, scene, frame, fills } = view(width, height, demoKnowledgeMap(1000))
-    const names = (stats.nebulaNames ?? []).filter((box) => MATH.includes(scene.nebulae[box.nebula].topicId))
-    // 卡 137：桌面 16 个星座区都写出；手机全景只露出其中几个，写出的照样守下面的规矩。
-    if (width > 768) expect(names.map((box) => scene.nebulae[box.nebula].topicId).sort()).toEqual([...MATH].sort())
-    else expect(names.length).toBeGreaterThan(0)
-    for (const box of names) {
-      const own = regionBox(scene, frame, box.nebula)
-      // 正下方；下方被占时退到正上方，间距同样固定。
-      const below = Math.abs(box.y0 - (own.y1 + REGION_NAME.gapPx)) < 1e-3
-      const above = Math.abs(box.y1 - (own.y0 - REGION_NAME.gapPx)) < 1e-3
-      expect(below || above, scene.nebulae[box.nebula].topicId).toBe(true)
-      expect(Math.abs((box.x0 + box.x1) / 2 - (own.x0 + own.x1) / 2) < 1e-3 || box.x0 === REGION_NAME.sidePx || box.x1 === width - REGION_NAME.sidePx).toBe(true)
-      expect(box.x0).toBeGreaterThanOrEqual(REGION_NAME.sidePx)
-      expect(box.x1).toBeLessThanOrEqual(width - REGION_NAME.sidePx)
-      // 进度条：底与金色份额都在名字块里。
-      const inside = fills.filter((f) => f.x >= box.x0 && f.x + f.w <= box.x1 && f.y >= box.y0 && f.y + f.h <= box.y1 + 0.5)
-      const track = inside.find((f) => f.style === FLAT_INK.progressTrack)
-      const gold = inside.find((f) => f.style === FLAT_INK.progressFill)
-      expect(track).toBeDefined()
-      expect(gold).toBeDefined()
-      const nebula = scene.nebulae[box.nebula]
-      expect(gold!.w).toBeCloseTo((track!.w * nebula.lit) / nebula.total, 3)
-    }
-    if (width > 768) {
-      // 桌面：天区铺开到可用宽度的七成上下。
-      const boxes = names.map((box) => regionBox(scene, frame, box.nebula))
-      expect(Math.max(...boxes.map((b) => b.x1)) - Math.min(...boxes.map((b) => b.x0))).toBeGreaterThan(width * 0.65)
-    }
-  })
-
-  // 卡 137：数学 16 个星座区，一行 7 格，桌面每格约 190 px，德语区名一行到 280 px，现行区名不按格宽折行，
-  // 必然互相压或压到邻区。区名排版归渲染层（卡 137 Z 包）；现按格宽折行，已转为常规 it。
-  it('名字块不压在任何天区的图形上，也不互相压', () => {
-    const { stats, scene, frame } = view(width, height, demoKnowledgeMap(1000))
-    const names = (stats.nebulaNames ?? []).filter((box) => MATH.includes(scene.nebulae[box.nebula].topicId))
-    for (const box of names) {
-      for (const n of new Set(scene.figures!.map((figure) => figure.nebula))) expect(boxesOverlap(box, regionBox(scene, frame, n)), scene.nebulae[n].topicId).toBe(false)
-      for (const other of names) if (other !== box) expect(boxesOverlap(box, other)).toBe(false)
-    }
+  // 卡 138 A：全景是转盘，区名只在信息卡里；第 2、3 级本就不写（卡 137 起由侧栏标题代替），
+  // 带星座的天空画布上已不再出现区名，原先「锚在包围盒正下方、带进度细条、不互相压」两条随之删去。
+  it('全景转盘上不写区名', () => {
+    const { stats } = view(width, height, demoKnowledgeMap(1000))
+    expect(stats.nebulaNames ?? []).toEqual([])
   })
 })
 

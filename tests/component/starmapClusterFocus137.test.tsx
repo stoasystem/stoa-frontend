@@ -119,11 +119,35 @@ describe('a tap on the whole view', () => {
 
   it('opens the cluster under it, with no flight and no card', () => {
     const opened = vi.fn(() => true)
-    const { engine, asked, tapStar } = engineOn(opened)
+    const { engine, clock, asked, tapStar } = engineOn(opened)
     expect(engine.zoom.wholeView).toBe(true)
+    // 卡 138 A：第 1 级是转盘，点正中那座才打开它。
+    engine.carouselTo('math-equations')
+    clock.advance(600)
     tapStar(star)
     expect(opened).toHaveBeenCalledWith('math-equations')
     expect(asked).toEqual([])
+  })
+
+  it('卡 138 A：点转盘两侧的星座是转过去，不打开', () => {
+    const opened = vi.fn(() => true)
+    const { engine, clock, asked, tapStar } = engineOn(opened)
+    engine.carouselTo('math-equations')
+    clock.advance(600)
+    // 右边紧挨的那座在正中右侧约一格宽处。
+    const centre = engine.starOnScreen(star)!
+    const others = projectStarMap(knowledgeBaseSky(), { subjectId: 'math', language: 'en' }).stars.filter((s) => s.nebulaId !== 'math-equations')
+    const gap = (unitId: string) => {
+      const at = engine.starOnScreen(unitId)!
+      return Math.abs(at.x - 720 - 470) + Math.abs(at.y - centre.y)
+    }
+    const other = others.reduce((best, s) => (gap(s.unitId) < gap(best.unitId) ? s : best))
+    expect(gap(other.unitId), 'a neighbour constellation is on the screen').toBeLessThan(200)
+    tapStar(other!.unitId)
+    clock.advance(600)
+    expect(opened).not.toHaveBeenCalled()
+    expect(asked).toEqual([])
+    expect(engine.carouselRegion).toBe(other!.nebulaId)
   })
 
   it('zoomed in past the whole view, chooses as before', () => {
@@ -142,7 +166,9 @@ describe('a tap on the whole view', () => {
   })
 
   it('flies in as before on a page that opens no cluster', () => {
-    const { asked, tapStar } = engineOn()
+    const { engine, clock, asked, tapStar } = engineOn()
+    engine.carouselTo('math-equations')
+    clock.advance(600)
     tapStar(star)
     expect(asked[0]).toMatchObject({ nebulaId: 'math-equations' })
   })
@@ -335,31 +361,75 @@ describe('the shell around the map (card 137)', () => {
   /** The demo backend's sky: mathematics, English, physics, German and chemistry, each with its stars. */
   const fourSubjects = (): KnowledgeMapResponse => demoKnowledgeMap(1000)
 
-  it('names the subject on each side of the panorama, and goes there; the arrow keys do too, not from a field', async () => {
+  // 卡 138 A：第 1 级是转盘：两侧按钮与方向键转一座，转到学科末尾再往后是下一科的第一座。
+  it('卡 138 A：转盘两侧按钮转到下一座，按钮下写它的名字；方向键也转，输入框里不转', async () => {
     wideStage()
     const user = userEvent.setup()
     const { container } = await mount('/map/math', fourSubjects())
-    const prev = await waitFor(() => {
-      const found = container.querySelector<HTMLElement>('[data-subject-step="prev"]')
-      expect(found).not.toBeNull()
-      return found!
-    })
-    const next = container.querySelector<HTMLElement>('[data-subject-step="next"]')!
-    const ids = projectStarMap(fourSubjects(), { subjectId: 'math', language: 'en' }).subjects.map((g) => g.subjectId)
-    expect(next.dataset.subjectStepTo).toBe(nextSubject('math', 1, ids))
-    expect(prev.dataset.subjectStepTo).toBe(nextSubject('math', -1, ids))
+    const card = () => container.querySelector<HTMLElement>('[data-carousel-card]')
+    await waitFor(() => expect(card()).not.toBeNull())
+    const first = card()!.dataset.carouselRegion!
+    const next = container.querySelector<HTMLElement>('[data-carousel-step="next"]')!
+    const to = next.dataset.carouselTo!
+    expect(to).not.toBe(first)
+    expect(next.textContent).toBe(i18n.t(regionById(to)!.nameKey))
     await user.click(next)
-    await waitFor(() => expect(where()).toBe(`/map/${nextSubject('math', 1, ids)}`))
+    await waitFor(() => expect(card()!.dataset.carouselRegion).toBe(to))
+    expect(where()).toBe('/map/math')
 
     const field = document.createElement('input')
     document.body.append(field)
     field.focus()
     fireEvent.keyDown(field, { key: 'ArrowLeft' })
-    expect(where()).toBe(`/map/${nextSubject('math', 1, ids)}`)
+    expect(card()!.dataset.carouselRegion).toBe(to)
     field.remove()
     ;(document.activeElement as HTMLElement | null)?.blur()
     fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
-    await waitFor(() => expect(where()).toBe('/map/math'))
+    await waitFor(() => expect(card()!.dataset.carouselRegion).toBe(first))
+  })
+
+  it('卡 138 A：转到学科最后一座，后一个按钮写「下一科」，按下转到下一科的第一座并换到它的地址', async () => {
+    wideStage()
+    const user = userEvent.setup()
+    const { container } = await mount('/map/math', fourSubjects())
+    const ids = projectStarMap(fourSubjects(), { subjectId: 'math', language: 'en' }).subjects.map((g) => g.subjectId)
+    const card = () => container.querySelector<HTMLElement>('[data-carousel-card]')
+    await waitFor(() => expect(card()).not.toBeNull())
+    const step = () => container.querySelector<HTMLElement>('[data-carousel-step="next"]')!
+    for (let i = 0; i < 40 && step().dataset.carouselSubject === undefined; i += 1) {
+      const before = card()!.dataset.carouselRegion
+      await user.click(step())
+      await waitFor(() => expect(card()!.dataset.carouselRegion).not.toBe(before))
+    }
+    const subject = step().dataset.carouselSubject!
+    expect(subject).toBe(nextSubject('math', 1, ids))
+    const name = projectStarMap(fourSubjects(), { subjectId: 'math', language: 'en' }).subjects.find((g) => g.subjectId === subject)!.name
+    expect(step().getAttribute('aria-label')).toBe(i18n.t('starmap:shell137.nextSubject', { name }))
+    const firstOfNext = step().dataset.carouselTo!
+    expect(regionById(firstOfNext)?.subjectId).toBe(subject)
+    await user.click(step())
+    await waitFor(() => expect(card()!.dataset.carouselRegion).toBe(firstOfNext))
+    await waitFor(() => expect(where()).toBe(`/map/${subject}`))
+  })
+
+  it('卡 138 A：信息卡的主按钮按状态写，按下进那座的近景并选中那颗星', async () => {
+    wideStage()
+    const user = userEvent.setup()
+    const { container } = await mount('/map/math', fourSubjects())
+    const card = await waitFor(() => {
+      const found = container.querySelector<HTMLElement>('[data-carousel-card]')
+      expect(found).not.toBeNull()
+      return found!
+    })
+    const regionId = card.dataset.carouselRegion!
+    const map = projectStarMap(fourSubjects(), { subjectId: 'math', language: 'en' })
+    const progress = regionProgress(map, regionId)
+    const primary = card.querySelector<HTMLElement>('[data-carousel-primary]')!
+    const kind = primary.dataset.carouselPrimary
+    expect(kind).toBe(progress.state === 'done' ? 'again' : progress.state === 'untouched' ? (progress.startUnitId ? 'start' : 'blocked') : 'continue')
+    const unitId = kind === 'start' ? progress.startUnitId : progress.nextUnitId
+    await user.click(primary)
+    if (kind === 'start' || kind === 'continue') await waitFor(() => expect(where()).toBe(`/map/math/cluster/${regionId}?star=${unitId}`))
   })
 
   it('has no subject buttons once a region is open', async () => {

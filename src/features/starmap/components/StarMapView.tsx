@@ -47,11 +47,12 @@ import { StarCard } from '@/features/starmap/components/StarCard'
 import { StarSheet } from '@/features/starmap/components/StarSheet'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
 import { LearningOrder, RegionHeading, RegionPorts, regionMembers, regionProgressOf, withoutStar, ZoomLevelControl, type ZoomLevel } from '@/features/starmap/components/RegionShell'
-import { SubjectEdges, SubjectStepHint, subjectStepOf, useSubjectArrows, useSubjectStep } from '@/features/starmap/components/SubjectStep'
+import { subjectStepOf, useSubjectArrows, useSubjectStep } from '@/features/starmap/components/SubjectStep'
+import { Carousel } from '@/features/starmap/components/CarouselCard'
 import { nebulaLabel, starLabel } from '@/features/starmap/components/labels'
 import { chainSteps } from '@/features/starmap/model/missingStars'
 import { nebulaLinks } from '@/features/starmap/model/links'
-import { animationFrameScheduler, StarMapEngine, type FoundPath, type FrameScheduler, type NebulaDiscOnScreen, type StarOnScreen, type VisibleStar, type ZoomState } from '@/features/starmap/engine/starMapEngine'
+import { animationFrameScheduler, StarMapEngine, type CarouselState, type FoundPath, type FrameScheduler, type NebulaDiscOnScreen, type StarOnScreen, type VisibleStar, type ZoomState } from '@/features/starmap/engine/starMapEngine'
 import { LEARNING_STATES, nebulaCounts, orderedNebulae, orderedStars, subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { ZoomHintText, zoomHintLine, type ZoomGuide } from '@/features/starmap/onboarding/ZoomHint'
@@ -64,7 +65,7 @@ import type { StarMapRenderer, StarMapTheme } from '@/features/starmap/render/ty
 import { nebulaDiscs } from '@/features/starmap/view/geometry'
 import { arrowDirection, courseNebulae, nearestInDirection } from '@/features/starmap/view/keyboardOrder'
 import { isWide, nebulaFocusSpot, NEBULA_FOCUS_HEIGHT, outerTarget, pathForTarget, sheetBand, starHintSpot, starLinkSize, type LayerTarget, type StarCardFocus } from '@/features/starmap/view/layers'
-import { CHOICE, SHEET, ZOOM } from '@/features/starmap/view/semanticZoom'
+import { CAROUSEL, carouselSlot, CHOICE, SHEET, ZOOM } from '@/features/starmap/view/semanticZoom'
 import { ringNeighbour, SKY_WRAP } from '@/features/starmap/view/sky'
 import { cn } from '@/lib/utils'
 import '@/features/starmap/starmap.css'
@@ -155,10 +156,15 @@ export type StarMapViewProps = {
   onZoomLevelChange?: (level: 1 | 2 | 3) => void
   /** 卡 137：第 2、3 级对准的星座区变了；回到第 1 级为 null。 */
   onRegionFocus?: (regionId: string | null) => void
-  /** 卡 137：第 1 级横向拖动或横滑超过门槛；地图不自己切科。 */
-  onSubjectSwipe?: (dir: 1 | -1) => void
+  /**
+   * 卡 138：跳到一个星座区（D 包的搜索与星座列表调用）。只给 regionId：转盘转到那座，停在第 1 级；
+   * 带 unitId：拉近到那座并选中那颗星。跨学科时先换到那一科。
+   */
+  onJump?: (target: { subjectId: string; regionId: string; unitId?: string }) => void
   /** 卡 137：全景时把这个星座区移进画面（零进度学科的推荐星座）。 */
   aimRegionId?: string | null
+  /** 卡 138 A：转盘转到这个星座区（onJump 的落点）；at 变了就再转一次。 */
+  turnTo?: { regionId: string; at: number } | null
 }
 
 /**
@@ -310,7 +316,7 @@ function LegendHow({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
 const OVERLAY_LINK =
   'inline-flex min-h-11 items-center text-on-sky hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
-export function StarMapView({ map, demo = false, target, path, marked, markCluster, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, status, focusRegionId, onZoomLevelChange, onRegionFocus, onSubjectSwipe, aimRegionId }: StarMapViewProps) {
+export function StarMapView({ map, demo = false, target, path, marked, markCluster, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, status, focusRegionId, onZoomLevelChange, onRegionFocus, aimRegionId, turnTo }: StarMapViewProps) {
   const { t, i18n } = useTranslation('starmap')
   // The map's own links keep the query (`?points=`, the dev switches), as its
   // navigation does: a switch must hand the engine the same sky (#123).
@@ -358,7 +364,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const openClusterRef = useRef(onOpenCluster)
   const zoomLevelRef = useRef(onZoomLevelChange)
   const regionFocusRef = useRef(onRegionFocus)
-  const subjectSwipeRef = useRef(onSubjectSwipe)
   useLayoutEffect(() => {
     navigateRef.current = onNavigate
     firstFrameRef.current = onFirstFrame
@@ -366,7 +371,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     openClusterRef.current = onOpenCluster
     zoomLevelRef.current = onZoomLevelChange
     regionFocusRef.current = onRegionFocus
-    subjectSwipeRef.current = onSubjectSwipe
   })
   /** On the whole view, a cluster chosen opens its route scene (#747): whether it did. Reads refs only, so the engine may keep it. */
   const openCluster = (clusterId: string) => {
@@ -409,9 +413,13 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const figuredSky = Boolean(map.figures?.length)
   const level: ZoomLevel =
     !figuredSky || canvasLevel === null ? routeLevel : target.layer === 'map' ? canvasLevel : target.layer === 'star' ? 3 : canvasLevel === 1 ? 2 : canvasLevel
-  // 卡 137：两侧按钮、方向键与画布横滑都在这里换学科，首尾循环。
+  // 卡 137：换学科的读屏播报。卡 138 A：第 1 级左右方向键转转盘，转到头才换学科。
   const subjectStep = useSubjectStep(map)
-  useSubjectArrows(level === 1 && stars.length > 0, subjectStep.go)
+  const turn = useCallback((dir: 1 | -1) => engineRef.current?.turn(dir), [])
+  useSubjectArrows(level === 1 && stars.length > 0, turn)
+  const [carousel, setCarousel] = useState<CarouselState | null>(null)
+  const carouselCardRef = useRef<HTMLDivElement>(null)
+  const [carouselRoom, setCarouselRoom] = useState<number>(CAROUSEL.cardPx)
   const stepDir = subjectStepOf(arrival)
 
   // The engine lives as long as the canvas.
@@ -444,7 +452,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         setCanvasRegion(regionId)
         regionFocusRef.current?.(regionId)
       },
-      onSubjectSwipe: subjectSwipeRef.current ? (dir) => subjectSwipeRef.current?.(dir) : undefined,
+      onCarousel: setCarousel,
     })
     engineRef.current = engine
 
@@ -660,6 +668,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   useEffect(() => {
     engineRef.current?.aimRegion(aimRegionId ?? null)
   }, [aimRegionId])
+  useEffect(() => {
+    if (turnTo) engineRef.current?.carouselTo(turnTo.regionId)
+  }, [turnTo])
   useEffect(() => {
     engineRef.current?.setCanvasText(canvasText(t))
   }, [t])
@@ -957,6 +968,30 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     if (target.layer === 'map') engine?.toOverview()
     else letGo()
   }
+  // 卡 138 A：转盘在第 1 级对准学科时出现；信息卡的高度交给画布，正中星座框让出它。
+  const carouselUp = figuredSky && target.layer === 'map' && level === 1 && stars.length > 0 && carousel !== null
+  const slotY = useMemo(() => {
+    const bands = controlBands(wide, stageSize.bottomInset, demo, topLine)
+    return carouselSlot({ width: stageSize.width, height: stageSize.height, ...bands, sheet: wide ? undefined : sheetBand(stageSize.bottomInset) }, carouselRoom).cy
+  }, [wide, stageSize, demo, topLine, carouselRoom])
+  useLayoutEffect(() => {
+    const card = carouselCardRef.current
+    const stage = stageRef.current
+    if (!carouselUp || !card || !stage) return
+    const measure = () => {
+      const top = card.getBoundingClientRect().top - stage.getBoundingClientRect().top
+      if (!(card.offsetHeight > 0)) return
+      const room = Math.round(stage.clientHeight - top)
+      setCarouselRoom(room)
+      engineRef.current?.setCarouselRoom(room)
+    }
+    measure()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    observer?.observe(card)
+    observer?.observe(stage)
+    return () => observer?.disconnect()
+  }, [carouselUp, carousel?.regionId])
+
   const zoomLevel =
     wide && level > 1 && shellNebula ? (
       <ZoomLevelControl
@@ -975,6 +1010,13 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       />
     ) : null
 
+  // 卡 138 A：没选修的学科不再整片调暗，只在标题旁写一个小标签。
+  const notEnrolled =
+    figuredSky && map.subjects.find((subject) => subject.subjectId === subjectId)?.enrolled === false ? (
+      <span data-not-enrolled className="shrink-0 self-start rounded-[var(--corner-pill)] border border-solid border-[color:var(--shell136-line-strong)] px-2 t-meta whitespace-nowrap text-type-secondary">
+        {t('carousel138.notEnrolled')}
+      </span>
+    ) : null
   // Where you are, as a trail (card 136): the galaxy home, the subject's sky, the nebula; the last step is the page's heading.
   const crumbSep = (
     <span aria-hidden="true" className="shrink-0 text-[color:var(--on-sky-text-caption)]">
@@ -1016,6 +1058,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           <span key={subjectId} data-step-dir={stepDir ?? undefined} className="starmap-subject-in flex min-w-0 items-baseline gap-x-1.5">
             {crumbSep}
             <h1 className="m-0 min-w-0 truncate t-title-2">{map.subject.name}</h1>
+            {notEnrolled}
             <span className="shrink-0 whitespace-nowrap t-meta">
               <span className="sr-only">{t('summary.lit', { lit: map.summary.lit, total: map.summary.total })}</span>
               <span aria-hidden="true">
@@ -1043,6 +1086,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             <PlanetGlyph body={subjectPlanet(subjectId, map.subject.name)} size="64px" className="shrink-0" />
             <div className="flex min-w-0 flex-col gap-0.5">
               <h1 className="m-0 t-title-1">{map.subject.name}</h1>
+              {notEnrolled}
               <p className="m-0 flex flex-wrap items-baseline gap-x-1.5 t-meta">
                 <span className="sr-only">{t('summary.lit', { lit: map.summary.lit, total: map.summary.total })}</span>
                 <span aria-hidden="true" className="inline-flex items-baseline gap-1.5">
@@ -1395,9 +1439,23 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
 
         {wide && stars.length > 0 && level === 1 && <MapKey t={t} />}
 
-        {/* 卡 137：全景两侧换学科；没有缩放提示时角上写怎么换。 */}
-        {wide && stars.length > 0 && level === 1 && <SubjectEdges step={subjectStep} />}
-        {stars.length > 0 && level === 1 && subjectStep.next && !zoomLine && <SubjectStepHint wide={wide} />}
+        {/* 卡 138 A：第 1 级转盘：两侧转动按钮、正中星座的信息卡与位置圆点。 */}
+        {carouselUp && carousel && (
+          <Carousel
+            map={map}
+            regionId={carousel.regionId}
+            prevId={carousel.prevId}
+            nextId={carousel.nextId}
+            wide={wide}
+            slotY={slotY}
+            onTurn={turn}
+            onTurnTo={(id) => engineRef.current?.carouselTo(id)}
+            onZoomIn={(id) => {
+              if (!openCluster(id)) engineRef.current?.focusRegion(id)
+            }}
+            cardRef={carouselCardRef}
+          />
+        )}
 
         {/* 卡 137：第 2/3 级底部学习顺序条，宽屏第 2 级两侧是从哪里来、学完通往。 */}
         {shellNebula && (wide || level === 2) && (
@@ -1413,7 +1471,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         {shellNebula && wide && level === 2 && stageSize.width >= PORTS_MIN_WIDTH && <RegionPorts map={map} nebulaId={shellNebula.topicId} onGo={goRegion} />}
 
         {/* What a tap does at this zoom (#756): one line along the bottom; up close above the learning order. */}
-        {stars.length > 0 && <ZoomHintText line={zoomLine} wide={wide} raised={level > 1} />}
+        {stars.length > 0 && !carouselUp && <ZoomHintText line={zoomLine} wide={wide} raised={level > 1} />}
 
         <p role="status" aria-live="polite" className="sr-only">
           {announcement}

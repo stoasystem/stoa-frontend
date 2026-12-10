@@ -570,6 +570,10 @@
   --starmap-order-step: 52px;
   --starmap-card-width: 360px;
   --starmap-top-line-fallback: 76px;
+  /* 卡 138 A：学科转盘正中星座下的信息卡宽度、两侧按钮下的名字宽度、进度格宽度。 */
+  --starmap-carousel-card: 520px;
+  --starmap-carousel-label: 132px;
+  --starmap-carousel-progress: 260px;
 
   /* On the sky --red is unreadable as text (#C4283A on #0A1020), and it had
      no dark value at all: `text-destructive` on a dark surface was ungated

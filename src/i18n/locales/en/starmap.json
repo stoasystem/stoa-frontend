@@ -409,5 +409,23 @@
       "recommended": "Recommended next",
       "waiting": "Not unlocked yet"
     }
+  },
+  "carousel138": {
+    "position": "{{sector}} · {{index}} / {{count}}",
+    "prevRegion": "Previous constellation: {{name}}",
+    "nextRegion": "Next constellation: {{name}}",
+    "start": "Start at {{n}}",
+    "continue": "Continue {{n}}",
+    "zoomIn": "Zoom in to see all stars",
+    "notEnrolled": "Not enrolled",
+    "hint": {
+      "done": "All stars lit",
+      "blocked": "Opens after {{region}}",
+      "active_one": "{{count}} star lit · you are at {{n}}",
+      "active_other": "{{count}} stars lit · you are at {{n}}",
+      "started_one": "{{count}} star lit",
+      "started_other": "{{count}} stars lit",
+      "untouched": "Not started yet"
+    }
   }
 }

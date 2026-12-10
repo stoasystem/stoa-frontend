@@ -30,7 +30,6 @@ import { projectStarMap } from '@/features/starmap/readModelSource'
 import { sheetBand } from '@/features/starmap/view/layers'
 import { PANORAMA } from '@/features/starmap/view/semanticZoom'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
-import { CLUSTER_TABLE } from '@/features/starmap/route/clusters'
 import type { KnowledgeMapResponse } from '@/types/practice'
 import { fakeClock, THEME } from './starmapHarness'
 
@@ -135,33 +134,22 @@ describe('#764: on the whole view no cluster name covers a galaxy name', () => {
     ['1280', 1280, 800],
   ] as const)('no cluster name and no backing lies on a galaxy name’s letters: %s', (_size, width, height) => {
     const { names, letters, fills } = wholeView(width, height)
-    const data = names.find((name) => name.topic === 'math-statistics')
-    // The name the report was about is drawn (it is a tap target)...
-    if (width >= 768) expect(data?.text).toBe('Statistics')
-    // ...and neither it nor any other cluster name, nor any backing, is on letters that are drawn.
+    // 卡 138 A：全景是转盘，区名在信息卡里，画布上不写；原先断言统计区的名字写出，现改为一个都不写。
+    expect(names).toEqual([])
+    // Neither it nor any other cluster name, nor any backing, is on letters that are drawn.
     for (const name of names) expect(letters.filter((letters) => boxesOverlap(letters, name)), name.text).toEqual([])
     for (const fill of fills) expect(letters.some((letters) => boxesOverlap(letters, fill))).toBe(false)
   })
 
-  // 卡 136：星座天空不画学科大字（学科名在页头），天区名总有位置，所有天区都写出。
-  it('at 1024 x 768 every cluster is named and no galaxy name is drawn under them (card 136)', () => {
-    const { names, letters, galaxyNames } = wholeView(1024, 768)
+  // 卡 136：星座天空不画学科大字（学科名在页头）。卡 138 A：转盘上区名也不写，名字在信息卡里。
+  it.each([
+    ['1024', 1024, 768],
+    ['phone', 375, 812],
+  ] as const)('no galaxy name and no region name is drawn on the carousel: %s', (_size, width, height) => {
+    const { names, letters, galaxyNames } = wholeView(width, height)
     expect(galaxyNames).toBe(0)
     expect(letters).toEqual([])
-    const mathTopics = CLUSTER_TABLE.filter((d) => d.clusterId.startsWith('math-')).map((d) => d.clusterId)
-    expect(names.filter((name) => mathTopics.includes(name.topic)).map((name) => name.topic).sort()).toEqual([...mathTopics].sort())
-  })
-
-  it('on a phone no galaxy name is drawn and regions are named (card 136)', () => {
-    const { names, letters, galaxyNames } = wholeView(375, 812)
-    expect(letters).toEqual([])
-    expect(galaxyNames).toBe(0)
-    expect(names.length).toBeGreaterThan(0)
-  })
-
-  // 卡 137：手机全景只标出几个区，统计区不在其中；名字取舍归 Z 包。
-  it('on a phone the Statistics region is named', () => {
-    expect(wholeView(375, 812).names.map((name) => name.topic)).toContain('math-statistics')
+    expect(names).toEqual([])
   })
 })
 
