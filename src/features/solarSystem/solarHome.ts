@@ -9,10 +9,10 @@ import { subjectOfNebula, type Galaxy, type Star, type StarMap } from '@/feature
 import type { StarMapReadStatus } from '@/features/starmap/starMapSource'
 import type { PlanetBody } from '@/features/solarSystem/planetArt'
 import { regionOfUnit, subjectRegionProgress } from '@/features/starmap/constellation/regions'
-import { ORBIT_ORDER, SUBJECT_PLANET, UNASSIGNED_PLANET, planetOrMoon } from '@/features/solarSystem/subjectPlanet'
+import { ORBIT_ORDER, SOLAR_ORDER, SUBJECT_PLANET, UNASSIGNED_PLANET, orbitOf, planetOrMoon } from '@/features/solarSystem/subjectPlanet'
 
 /** The first orbit slot of a subject without a planet: moons go round outside the planets. */
-export const MOON_ORBIT = ORBIT_ORDER.length
+export const MOON_ORBIT = SOLAR_ORDER.length
 
 /** `taken`: the student takes it, or takes none; a subject not taken is drawn dimmed, as on the map. */
 export type Planet = Galaxy & { body: PlanetBody; orbit: number; taken: boolean }
@@ -34,7 +34,7 @@ export function planetsOf(subjects: readonly Galaxy[]): Planet[] {
   for (const galaxy of subjects) {
     const taken = galaxy.enrolled || none
     const body = planetOrMoon(galaxy.subjectId, galaxy.name)
-    const orbit = ORBIT_ORDER.findIndex((subjectId) => SUBJECT_PLANET[subjectId] === body)
+    const orbit = ORBIT_ORDER.some((subjectId) => SUBJECT_PLANET[subjectId] === body) ? orbitOf(body) : -1
     // A second subject on a planet already drawn goes round as a moon.
     if (orbit >= 0 && !planets.some((planet) => planet.body === body)) planets.push({ ...galaxy, body, orbit, taken })
     else moons.push({ ...galaxy, body: UNASSIGNED_PLANET, orbit: MOON_ORBIT + moons.length, taken })

@@ -1,8 +1,8 @@
 /*
  * The subject switcher as planets (card 136): one small flat planet and the
  * subject's name per galaxy, the current one raised. On a phone the planets
- * alone, each named for a screen reader and a 44 px target (the trail under
- * them names the current subject), scrolling sideways if they must: a chevron
+ * alone, each named for a screen reader and a 44 px target, the current one
+ * with its name too (card 139), scrolling sideways if they must: a chevron
  * on the edge says more planets lie that way, and the current one is scrolled
  * into view.
  */
@@ -26,7 +26,20 @@ type More = { start: boolean; end: boolean }
 const MORE_EDGE =
   'pointer-events-none absolute inset-y-px flex w-6 items-center justify-center bg-[color:var(--shell136-panel)] text-[color:var(--on-sky-plain)]'
 
-export function PlanetSwitcher({ label, items, activeIndex, wide }: { label: string; items: PlanetSwitcherItem[]; activeIndex: number; wide: boolean }) {
+export function PlanetSwitcher({
+  label,
+  items,
+  activeIndex,
+  wide,
+  nameActive = false,
+}: {
+  label: string
+  items: PlanetSwitcherItem[]
+  activeIndex: number
+  wide: boolean
+  /** 卡 139：手机上当前学科也写名字。 */
+  nameActive?: boolean
+}) {
   const navRef = useRef<HTMLElement>(null)
   const [more, setMore] = useState<More>({ start: false, end: false })
 
@@ -55,7 +68,7 @@ export function PlanetSwitcher({ label, items, activeIndex, wide }: { label: str
       nav.removeEventListener('scroll', measure)
       resize?.disconnect()
     }
-  }, [wide, items.length, activeIndex])
+  }, [wide, items.length, activeIndex, nameActive])
 
   return (
     <div className={cn('relative flex', !wide && 'min-w-0')} data-planet-switcher-frame data-more-start={more.start ? '' : undefined} data-more-end={more.end ? '' : undefined}>
@@ -67,7 +80,7 @@ export function PlanetSwitcher({ label, items, activeIndex, wide }: { label: str
       >
         {items.map((item, index) => {
           const active = index === activeIndex
-          const named = wide
+          const named = wide || (nameActive && active)
           return (
             <Link
               key={item.key}

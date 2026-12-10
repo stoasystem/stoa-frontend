@@ -6,10 +6,10 @@
  * share lit drawn as a gold arc round it; a planet opens its own sky
  * (`/map/:subjectId`). "Continue" leads to the star the student was last on.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronRight, Flame } from 'lucide-react'
-import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAskUsagePeriod } from '@/features/ask/useAskUsagePeriod'
 import { chapterPath } from '@/features/chapter/useChapter'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
@@ -20,7 +20,10 @@ import { clusterPath, pathForTarget } from '@/features/starmap/view/layers'
 import { NOT_ENROLLED_DIM } from '@/features/starmap/view/sky'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import type { ReviewReturnState } from '@/features/starmap/view/reviewReturn'
-import { PHONE, SOLAR, keepInside, placePhone, placeWide, slot, swayEnds, type Placed } from '@/features/solarSystem/layout'
+import { DECOR_ORBITS, PHONE, SOLAR, keepInside, placePhone, placeWide, slot, swayEnds, type Placed } from '@/features/solarSystem/layout'
+import { DECOR_PLANETS } from '@/features/solarSystem/subjectPlanet'
+import { ConstellationSearch, FIND_BUTTON } from '@/features/starmap/components/ConstellationSearch'
+import { jumpRoute, type JumpTarget } from '@/features/starmap/search/searchIndex'
 import {
   CONSTELLATIONS_PATH,
   continueTarget,
@@ -175,7 +178,10 @@ export function SolarSystemHome() {
     <section data-solar-home={phone ? 'phone' : 'wide'} data-attn-paused={paused || undefined} aria-labelledby="solar-title">
       {/* Drawn unmeasured too: the heading must be there when focus arrives (#406). */}
       <div ref={box.ref} className="absolute inset-0">
-        <Orbits phone={phone} sun={layout.sun} planets={layout.planets} orbits={orbits} scale={scale} hot={hot} last={lastOrbit} />
+        <Orbits phone={phone} sun={layout.sun} planets={[...layout.decor, ...layout.planets]} orbits={[...DECOR_ORBITS, ...orbits]} scale={scale} hot={hot} last={lastOrbit} />
+        {layout.decor.map((placed, index) => (
+          <DecorPlanet key={DECOR_PLANETS[index]} body={DECOR_PLANETS[index]} placed={placed} centreY={layout.sun.y} />
+        ))}
         <SunTitle sun={layout.sun} lit={lit} total={total} streak={map.summary.streakDays} />
         {planets.map((planet, index) => (
           <PlanetLink
@@ -197,6 +203,7 @@ export function SolarSystemHome() {
           />
         ))}
         <div aria-hidden="true" className="solar-orbs" />
+        <HomeSearch map={map} subjectId={next?.subjectId ?? taken[0]?.subjectId ?? map.subject.subjectId} phone={phone} getContainer={() => box.ref.current} />
         {card && (
           <ContinueCard
             next={next}
@@ -356,6 +363,33 @@ function SunTitle({ sun, lit, total, streak }: { sun: { x: number; y: number; si
         <Lit body="sun" size={sun.size} share={total > 0 ? lit / total : 0} />
       </span>
     </Link>
+  )
+}
+
+/** 卡 139：首页的搜索，与星图同一个组件、同一个索引、同一个 / 快捷键；选中跳到那一科的星座或知识点。 */
+function HomeSearch({ map, subjectId, phone, getContainer }: { map: Parameters<typeof ConstellationSearch>[0]['map']; subjectId: string; phone: boolean; getContainer: () => HTMLElement | null }) {
+  const navigate = useNavigate()
+  const { search } = useLocation()
+  const onJump = useCallback(
+    (target: JumpTarget) => {
+      const { to, state } = jumpRoute(map, target, search)
+      navigate(to, { state })
+    },
+    [map, navigate, search],
+  )
+  return (
+    <div data-solar-search className="solar-search">
+      <ConstellationSearch map={map} subjectId={subjectId} wide={!phone} onJump={onJump} getContainer={getContainer} triggerClassName={FIND_BUTTON} />
+    </div>
+  )
+}
+
+/** 卡 139：水星、金星只是太阳系的样子，不可点，读屏不读。 */
+function DecorPlanet({ body, placed, centreY }: { body: (typeof DECOR_PLANETS)[number]; placed: Placed; centreY: number }) {
+  return (
+    <div aria-hidden="true" data-solar-decor={body} className="solar-body solar-decor" style={{ transform: `translate(${placed.x}px, ${placed.y}px)`, zIndex: placed.y >= centreY ? 3 : 1 }}>
+      <PlanetGlyph body={body} size={`${placed.size}px`} className="solar-decor-glyph" />
+    </div>
   )
 }
 

@@ -45,7 +45,7 @@ import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import { PlanetSwitcher, subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import { StarCard } from '@/features/starmap/components/StarCard'
 import { ConstellationIndex } from '@/features/starmap/components/ConstellationIndex'
-import { ConstellationSearch } from '@/features/starmap/components/ConstellationSearch'
+import { ConstellationSearch, FIND_BUTTON } from '@/features/starmap/components/ConstellationSearch'
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { StarSheet } from '@/features/starmap/components/StarSheet'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
@@ -193,15 +193,18 @@ export function canvasPixelRatio(): number {
  * Above, on a wide stage: 76, or 12 px under the top as drawn (`topLine`, its
  * bottom measured from the stage's top, `--starmap-top-line`) when that is
  * lower -- the trail and its heading, or the planets over the status strip,
- * whichever reaches further down. On a phone the planets and the strip share
- * a row over the trail (down to 100) and the band keeps 112.
+ * whichever reaches further down. On a phone the trail back and the strip
+ * share a row over the planets and the count (card 139): `PHONE_TOP_BAND`.
  */
 export function controlBands(wide: boolean, bottomInset = 0, demo = false, topLine = 0): { top: number; bottom: number } {
   const noticeHeight = demo ? DEMO_NOTICE_HEIGHT : 0
   return wide
     ? { top: Math.max(76 + noticeHeight, topLine > 0 ? topLine + TOP_LINE_GAP : 0), bottom: 110 + bottomInset }
-    : { top: 112 + noticeHeight, bottom: 68 + bottomInset }
+    : { top: PHONE_TOP_BAND + noticeHeight, bottom: 68 + bottomInset }
 }
+
+/** 卡 139：手机顶栏三行（返回与工具、学科切换、点亮数）下沿再留一点，CSS px。 */
+export const PHONE_TOP_BAND = 144
 
 /** 卡 137：画布上的名字离盖在上面的面板至少这么远，CSS px。 */
 export const KEEP_OUT_PAD = 6
@@ -1027,21 +1030,26 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       /
     </span>
   )
+  const galaxyLink = (
+    <Link
+      to={here('/')}
+      aria-label={t('shell136.backToGalaxy')}
+      data-starmap-galaxy-link
+      className={cn(OVERLAY_LINK, 'shrink-0 gap-1 whitespace-nowrap text-[15px] font-bold text-[color:var(--on-sky-text-body)]')}
+    >
+      <ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />
+      <span aria-hidden="true">{t('shell136.galaxy')}</span>
+    </Link>
+  )
+  // 卡 139：手机第 1 级，学科名写在切换栏的当前行星上，标题只给读屏，下面一行是点亮数。
+  const phoneWhole = !wide && target.layer === 'map' && level === 1
   const whereYouAre = (
     <div data-starmap-where className="flex min-w-0 flex-col">
       <div className="flex min-w-0 flex-wrap items-center gap-x-1.5">
-        <Link
-          to={here('/')}
-          aria-label={t('shell136.backToGalaxy')}
-          data-starmap-galaxy-link
-          className={cn(OVERLAY_LINK, 'shrink-0 gap-1 whitespace-nowrap text-[15px] font-bold text-[color:var(--on-sky-text-body)]')}
-        >
-          <ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />
-          <span aria-hidden="true">{t('shell136.galaxy')}</span>
-        </Link>
+        {wide && galaxyLink}
         {(target.layer !== 'map' || level > 1) && (
           <>
-            {crumbSep}
+            {wide && crumbSep}
             {/* "Star map" never breaks or gives way; the nebula's name gives way last, cut short with its whole name in its title. */}
             <Link
               to={mapPath}
@@ -1058,17 +1066,17 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             </Link>
           </>
         )}
-        {!wide && target.layer === 'map' && level === 1 && (
+        {phoneWhole && (
           <span key={subjectId} data-step-dir={stepDir ?? undefined} className="starmap-subject-in flex min-w-0 items-baseline gap-x-1.5">
-            {crumbSep}
-            <h1 className="m-0 min-w-0 truncate t-title-2">{map.subject.name}</h1>
-            {notEnrolled}
+            <h1 className={subjects.length > 1 ? 'sr-only' : 'm-0 min-w-0 truncate t-title-2'}>{map.subject.name}</h1>
             <span className="shrink-0 whitespace-nowrap t-meta">
               <span className="sr-only">{t('summary.lit', { lit: map.summary.lit, total: map.summary.total })}</span>
-              <span aria-hidden="true">
+              <span aria-hidden="true" className="inline-flex items-baseline gap-1.5">
                 <Fraction done={map.summary.lit} total={map.summary.total} />
+                <span>{t('shell137.litWord', { count: map.summary.total })}</span>
               </span>
             </span>
+            {notEnrolled}
           </span>
         )}
         {target.layer === 'star' && currentNebula && (
@@ -1127,6 +1135,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         items={subjects.map((subject) => ({ to: here(pathForTarget(subject.subjectId, { layer: 'map' })), label: subject.name, key: subject.subjectId, subjectId: subject.subjectId }))}
         activeIndex={activeSubject}
         wide={wide}
+        nameActive
       />
     ) : null
 
@@ -1203,7 +1212,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   )
 
   // 卡 138 D：星座列表与搜索，在状态条左边。
-  const findButton = cn(statusButton, 'border border-solid border-[color:var(--shell136-line)] bg-[color:var(--shell136-panel)] shadow-[var(--shell136-cast)]')
+  const findButton = FIND_BUTTON
   const findTools =
     stars.length > 0 ? (
       <>
@@ -1290,14 +1299,16 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
               </div>
             </div>
           ) : (
-            <div data-starmap-overlay className="absolute inset-x-4 top-[calc(0.5rem+var(--starmap-notice-height,0px))] flex flex-col gap-1">
+            // 卡 139：手机分行。上面返回银河与工具，第 1 级下面是学科切换与点亮数，进了星座是路径。
+            <div data-starmap-overlay data-starmap-phone-top className="absolute inset-x-4 top-[calc(0.5rem+var(--starmap-notice-height,0px))] flex flex-col gap-1">
               <div className="flex min-w-0 items-center justify-between gap-2">
-                {switcher ?? <span />}
+                {galaxyLink}
                 <div className="flex shrink-0 items-center gap-1">
                   {findTools}
                   {statusStrip}
                 </div>
               </div>
+              {phoneWhole && switcher}
               {whereYouAre}
             </div>
           )}
