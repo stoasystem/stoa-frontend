@@ -493,6 +493,9 @@
     "unavailable": "Status unavailable"
   },
   "studentRoutes": {
+    "album": {
+      "title": "Constellation collection"
+    },
     "ask": {
       "title": "Ask"
     },

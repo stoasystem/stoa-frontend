@@ -493,6 +493,9 @@
     "unavailable": "Status nicht verfügbar"
   },
   "studentRoutes": {
+    "album": {
+      "title": "Sternbild-Sammlung"
+    },
     "ask": {
       "title": "Fragen"
     },

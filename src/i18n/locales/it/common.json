@@ -493,6 +493,9 @@
     "unavailable": "Stato non disponibile"
   },
   "studentRoutes": {
+    "album": {
+      "title": "Collezione di costellazioni"
+    },
     "ask": {
       "title": "Domanda"
     },

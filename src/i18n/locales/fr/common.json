@@ -493,6 +493,9 @@
     "unavailable": "Statut indisponible"
   },
   "studentRoutes": {
+    "album": {
+      "title": "Collection de constellations"
+    },
     "ask": {
       "title": "Question"
     },
