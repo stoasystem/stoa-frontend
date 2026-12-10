@@ -139,10 +139,12 @@ export function SkyBackLink({ to, label }: { to: string; label: string }) {
     <Link
       to={to}
       data-sky-back
-      className="inline-flex min-h-11 min-w-0 items-center gap-1 self-start text-[15px] font-semibold text-[color:var(--on-sky-plain)] no-underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="t-label inline-flex min-h-11 min-w-0 max-w-full items-center gap-1 self-start text-[color:var(--on-sky-plain)] no-underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <ChevronLeft size={18} strokeWidth={1.6} aria-hidden="true" className="shrink-0" />
-      <span className="truncate">{label}</span>
+      <span className="t-clamp-1 min-w-0" title={label}>
+        {label}
+      </span>
     </Link>
   )
 }

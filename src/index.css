@@ -65,6 +65,11 @@
   --color-sky-2: var(--sky-2);
   --color-lit: var(--lit);
   --color-on-sky: var(--on-sky-text);
+  /* 卡 137 文字三档明度，只在天空里有值 */
+  --color-type-primary: var(--type-text-primary);
+  --color-type-secondary: var(--type-text-secondary);
+  --color-type-dim: var(--type-text-dim);
+  --color-type-gold: var(--type-text-gold);
 
   --font-sans: var(--font-system);
   --font-mono: var(--font-code);
@@ -153,8 +158,9 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* 卡 137：天空里 --font-heading 是衬线，只给 .t-* 标题类用，标签本身不跟着变 */
 :where(h1, h2, h3, h4, h5, h6) {
-  font-family: var(--font-heading);
+  font-family: var(--font-system);
   letter-spacing: 0;
 }
 
@@ -176,7 +182,7 @@ body {
 }
 
 .stoa-type-heading {
-  font-family: var(--font-heading);
+  font-family: var(--font-system);
   letter-spacing: 0;
 }
 
@@ -206,6 +212,180 @@ kbd,
 samp,
 pre {
   font-family: var(--font-code);
+}
+
+/*
+ * 卡 137 文字层级，只在 [data-surface="sky"] 里有值。放在 components 层，
+ * 颜色等 Tailwind 工具类可以覆盖。
+ *
+ *   t-display    学科名、页面大标题
+ *   t-title-1    近景页头的星座区名、星卡标题、章节页标题
+ *   t-title-2    卡片标题、首页行星名、课卡标题
+ *   t-title-3    全景里星座下的区名、小卡片标题
+ *   t-body       说明文字、提问框
+ *   t-label      星名标签、链接、按钮字
+ *   t-meta       所属关系、补充说明
+ *   t-eyebrow    分区名、卡片类别，全大写
+ *   t-number-lg  总进度、收藏数
+ *   t-number     行内进度、星的序号
+ *
+ * 进度写成分数：t-number 里放 t-num-done 与 t-num-of。
+ * 长标题：t-name 断词并平衡两行，t-clamp-2 两行截断，全名放 title 属性。
+ *
+ * 字族与眉题字距另写在层外：上面 :where(h1…) 与 :where(p…) 不在层里，
+ * 层内的类压不过它们。
+ */
+.t-display,
+.t-title-1,
+.t-title-2,
+.t-title-3 {
+  font-family: var(--font-heading);
+}
+.t-number,
+.t-number-lg {
+  font-family: var(--font-number);
+}
+.t-eyebrow {
+  letter-spacing: var(--type-eyebrow-tracking);
+}
+
+/* 学生作业页的卡片与教师端共用，标题只在这里换成标题二 */
+[data-surface="sky"][data-student-assignments] .stoa-card h3 {
+  font-family: var(--font-heading);
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-line);
+  font-weight: var(--type-title-2-weight);
+  text-wrap: balance;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+
+@layer components {
+  .t-display {
+    font-family: var(--font-heading);
+    font-size: var(--type-display-size);
+    line-height: var(--type-display-line);
+    font-weight: var(--type-display-weight);
+    letter-spacing: 0;
+    color: var(--type-text-primary);
+  }
+  .t-title-1 {
+    font-family: var(--font-heading);
+    font-size: var(--type-title-1-size);
+    line-height: var(--type-title-1-line);
+    font-weight: var(--type-title-1-weight);
+    letter-spacing: 0;
+    color: var(--type-text-primary);
+  }
+  .t-title-2 {
+    font-family: var(--font-heading);
+    font-size: var(--type-title-2-size);
+    line-height: var(--type-title-2-line);
+    font-weight: var(--type-title-2-weight);
+    letter-spacing: 0;
+    color: var(--type-text-primary);
+  }
+  .t-title-3 {
+    font-family: var(--font-heading);
+    font-size: var(--type-title-3-size);
+    line-height: var(--type-title-3-line);
+    font-weight: var(--type-title-3-weight);
+    letter-spacing: 0;
+    color: var(--type-text-primary);
+  }
+  .t-body {
+    font-family: var(--font-body);
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-line);
+    font-weight: var(--type-body-weight);
+    color: var(--type-text-secondary);
+  }
+  .t-label {
+    font-family: var(--font-body);
+    font-size: var(--type-label-size);
+    line-height: var(--type-label-line);
+    font-weight: var(--type-label-weight);
+    color: var(--type-text-primary);
+  }
+  .t-meta {
+    font-family: var(--font-body);
+    font-size: var(--type-meta-size);
+    line-height: var(--type-meta-line);
+    font-weight: var(--type-meta-weight);
+    color: var(--type-text-secondary);
+  }
+  .t-eyebrow {
+    font-family: var(--font-body);
+    font-size: var(--type-eyebrow-size);
+    line-height: var(--type-eyebrow-line);
+    font-weight: var(--type-eyebrow-weight);
+    text-transform: uppercase;
+    color: var(--type-text-dim);
+  }
+  .t-number,
+  .t-number-lg {
+    font-family: var(--font-number);
+    font-weight: var(--type-number-weight);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    letter-spacing: 0;
+    white-space: nowrap;
+    color: var(--type-text-primary);
+  }
+  .t-number {
+    font-size: var(--type-number-size);
+  }
+  .t-number-lg {
+    font-size: var(--type-number-lg-size);
+  }
+  .t-num-done {
+    color: var(--type-text-gold);
+  }
+  .t-num-of {
+    font-size: calc(1em * var(--type-number-of-scale));
+    color: var(--type-text-dim);
+  }
+
+  .t-name {
+    text-wrap: balance;
+    hyphens: auto;
+    overflow-wrap: break-word;
+  }
+  .t-clamp-2 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+  .t-clamp-1 {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  /* 键盘聚焦时展开全名 */
+  :is(a, button):focus-visible :is(.t-clamp-2, .t-clamp-1) {
+    display: block;
+    -webkit-line-clamp: unset;
+    line-clamp: none;
+    white-space: normal;
+  }
+
+  /* 分段进度条，装饰用，读屏另有文字 */
+  .t-segments {
+    display: flex;
+    gap: var(--type-segment-gap);
+    min-width: 0;
+  }
+  .t-segments > * {
+    flex: 1;
+    height: var(--type-segment-height);
+    background: var(--constellation-ahead);
+  }
+  .t-segments > [data-on] {
+    background: var(--type-text-gold);
+  }
 }
 
 /*

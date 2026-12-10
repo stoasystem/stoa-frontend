@@ -3,7 +3,6 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { LoadingState } from '@/components/common/LoadingState'
 import { PageContainer } from '@/components/common/PageContainer'
-import { PageHeader } from '@/components/common/PageHeader'
 import { Card, CardContent } from '@/components/ui/card'
 import { AssignmentExplanationCard, assignmentLink } from '@/features/assignments/AssignmentExplanationCard'
 import { useMyAssignmentsQuery } from '@/hooks/learning/useLearningOperationsQueries'
@@ -38,11 +37,11 @@ export function StudentAssignmentsPage() {
       <div data-surface="sky" data-review-surface data-student-assignments className={`mx-auto w-full min-w-0 max-w-6xl ${flatCards}`}>
         <PageContainer size="wide" className="p-0">
           <SkyBackLink to="/" label={t('starmap:shell136.galaxy')} />
-          <PageHeader
-            eyebrow={t('assignments.eyebrow')}
-            title={t('assignments.title')}
-            description={t('assignments.description')}
-          />
+          <header className="flex min-w-0 flex-col gap-1.5">
+            <p className="t-eyebrow m-0">{t('assignments.eyebrow')}</p>
+            <h1 className="t-display t-name m-0">{t('assignments.title')}</h1>
+            <p className="t-body m-0 max-w-2xl">{t('assignments.description')}</p>
+          </header>
 
           {assignmentsQuery.isLoading && <LoadingState message={t('assignments.loading')} />}
           {assignmentsQuery.error && (

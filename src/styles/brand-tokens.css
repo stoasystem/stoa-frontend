@@ -24,6 +24,27 @@
     U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
+/* 卡 137：学生端标题用 Fraunces 600、数字用 DM Mono 500，均为 OFL-1.1，
+   取自 @fontsource 5.3 的拉丁子集，自托管。只有天空页用到时才会下载。 */
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/fraunces-latin-600.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'DM Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/dm-mono-latin-500.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /*
  * STOA design tokens: the one token source.
  *
@@ -549,6 +570,70 @@
   /* Card 136: no soft shadows on the sky, only the hard offset one. */
   --shadow-glass: var(--shadow-hard);
   --shadow-float: var(--shadow-hard);
+
+  /* ---- 卡 137 文字层级：字族、三档明度、十级字阶 -------------------- */
+  /* 三种字各管一件事：名字用衬线，说明用 Nunito，数字用等宽。
+     只在天空里定义，浅色角色读不到这些名字。 */
+  --font-heading: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-body: var(--font-system);
+  --font-number: 'DM Mono', var(--font-code);
+
+  /* 主文字即 --on-sky-text；次级与弱色是设计稿的新值，金色即 --lit */
+  --type-text-primary: var(--on-sky-text);
+  --type-text-secondary: #AEB3C4;
+  --type-text-dim: #8A90A6;
+  --type-text-gold: var(--lit);
+
+  /* 字阶：字号 / 行高 / 字重 / 字距，桌面值，手机值在下方 media 块 */
+  --type-display-size: 30px;
+  --type-display-line: 36px;
+  --type-display-weight: 600;
+  --type-title-1-size: 24px;
+  --type-title-1-line: 30px;
+  --type-title-1-weight: 600;
+  --type-title-2-size: 22px;
+  --type-title-2-line: 28px;
+  --type-title-2-weight: 600;
+  --type-title-3-size: 15px;
+  --type-title-3-line: 20px;
+  --type-title-3-weight: 600;
+  --type-body-size: 15px;
+  --type-body-line: 22px;
+  --type-body-weight: 400;
+  --type-label-size: 15px;
+  --type-label-line: 20px;
+  --type-label-weight: 700;
+  --type-meta-size: 13px;
+  --type-meta-line: 18px;
+  --type-meta-weight: 400;
+  --type-eyebrow-size: 11px;
+  --type-eyebrow-line: 14px;
+  --type-eyebrow-weight: 800;
+  --type-eyebrow-tracking: 0.14em;
+  --type-number-lg-size: 34px;
+  --type-number-size: 14px;
+  --type-number-weight: 500;
+  /* 分母比分子小一号 */
+  --type-number-of-scale: 0.8571;
+  /* 名字下方的分段进度条 */
+  --type-segment-gap: 3px;
+  --type-segment-height: 6px;
+}
+
+@media (max-width: 639px) {
+  [data-surface="sky"] {
+    --type-display-size: 24px;
+    --type-display-line: 30px;
+    --type-title-1-size: 20px;
+    --type-title-1-line: 26px;
+    --type-title-2-size: 18px;
+    --type-title-2-line: 24px;
+    --type-title-3-size: 14px;
+    --type-meta-size: 12px;
+    --type-meta-line: 16px;
+    --type-number-lg-size: 22px;
+    --type-number-size: 13px;
+  }
 }
 
 /*

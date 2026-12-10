@@ -786,7 +786,7 @@ describe('the lit button and the verdict stay in view (card 136 review)', () => 
   it('gives the bare chevron back to the chapter a 44 px square on a phone', async () => {
     open('/chapter/u-5/l-2', { width: 390 })
     const back = await screen.findByRole('link', { name: 'Back to the chapter' })
-    expect(back).toHaveClass('min-h-11', 'min-w-11', 'text-[15px]', 'font-semibold', 'text-[color:var(--on-sky-plain)]')
+    expect(back).toHaveClass('min-h-11', 'min-w-11', 't-label', 'text-[color:var(--on-sky-plain)]')
   })
 
   it('scrolls the verdict into view over the action row once checked', async () => {

@@ -31,6 +31,7 @@ import { useTranslation } from 'react-i18next'
 import { ArrowRight, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/base'
 import { EmptyState } from '@/components/common/EmptyState'
+import { Numerals } from '@/components/common/Numerals'
 import { answerFilled } from '@/components/practice/practiceLessonReducer'
 import { AnswerInput, BankText, bodyOnSky, drawnOnGrid, FeedbackCard, figureChoices, glass, type AnswerValue } from '@/features/chapter/answerControls'
 import { ExerciseFigure } from '@/features/chapter/ExerciseFigure'
@@ -157,10 +158,8 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
   // 服务端一轮最多给 20 题，星上的数是该知识点全部到期数
   const total = dueQuery.data?.dueCount ?? 0
   const dueLine = (
-    <p data-review-due className="m-0 text-sm font-semibold text-muted-foreground">
-      {total > cards.length
-        ? t('review136.dueOfTotal', { shown: cards.length, total })
-        : t('review.due', { count: cards.length })}
+    <p data-review-due className="t-meta m-0 font-semibold">
+      <Numerals>{total > cards.length ? t('review136.dueOfTotal', { shown: cards.length, total }) : t('review.due', { count: cards.length })}</Numerals>
     </p>
   )
 
@@ -299,7 +298,7 @@ function QueueItem({
       <span
         aria-hidden="true"
         className={cn(
-          'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold',
+          't-number inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full',
           verdict === 'right' && 'bg-lit text-[color:var(--on-sky-button-text)]',
           verdict === 'wrong' && 'bg-[color:var(--red)] text-[color:var(--sky)]',
           !verdict && 'border border-[color:var(--separator)] text-muted-foreground',

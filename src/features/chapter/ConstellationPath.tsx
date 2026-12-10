@@ -94,7 +94,7 @@ function Disc({ state, number }: { state: NodeState; number: number }) {
         />
       )}
       <span
-        className={cn('relative inline-flex items-center justify-center rounded-full text-[17px] font-extrabold', DISC[state])}
+        className={cn('t-number relative inline-flex items-center justify-center rounded-full', DISC[state])}
         data-node-state={state}
         style={{ width: size, height: size, borderWidth: RING[state] }}
       >
@@ -143,23 +143,16 @@ function Stop({
           aria-current={upNext ? 'step' : undefined}
           className="flight-stop-link flex min-w-0 flex-col gap-0.5 rounded-[var(--r-control)] text-left text-inherit no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          <span
-            aria-hidden="true"
-            className="uppercase text-[color:var(--on-sky-text-caption)]"
-            style={{ font: 'var(--t-section)', letterSpacing: 'var(--t-section-tracking)' }}
-          >
+          <span aria-hidden="true" className="t-eyebrow">
             {t('chapter.lessonNumber', { number })}
           </span>
-          <span className="text-[16px] leading-[1.3] font-bold text-on-sky [overflow-wrap:anywhere]">
+          <span className="t-title-3 t-name t-clamp-2" title={lesson.title}>
             <span className="sr-only">{t('chapter.lessonNumber', { number })}: </span>
             {lesson.title}
           </span>
-          <span className="text-[13px] leading-[1.35] text-[color:var(--on-sky-text-body)]">{meta}</span>
+          <span className="t-meta">{meta}</span>
           <span
-            className={cn(
-              'text-[13px] leading-[1.35] font-bold',
-              state === 'done' || state === 'doing' ? 'text-[color:var(--lit)]' : 'text-[color:var(--on-sky-text-caption)]',
-            )}
+            className={cn('t-meta font-bold', state === 'done' || state === 'doing' ? 'text-type-gold' : 'text-type-dim')}
             data-lesson-status-label
           >
             {status}
@@ -180,7 +173,7 @@ function TestOut({ unitId, lesson }: { unitId: string; lesson: ChapterLesson }) 
       to={quizPath(unitId, lesson.id)}
       data-test-out
       aria-label={t('quiz.testOut.label', { title: lesson.title })}
-      className="flight-action inline-flex min-h-11 items-center gap-1 self-start text-[13px] font-bold text-[color:var(--on-sky-plain)] no-underline hover:opacity-70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="t-meta flight-action inline-flex min-h-11 items-center gap-1 self-start font-bold text-[color:var(--on-sky-plain)] no-underline hover:opacity-70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       {t('quiz.testOut.action')}
     </Link>
@@ -213,13 +206,8 @@ function Destination({ title, progress, lit, children }: { title: string; progre
         </svg>
       </span>
       <div className="flex min-w-0 flex-col gap-1">
-        <span
-          className="uppercase text-[color:var(--lit)]"
-          style={{ font: 'var(--t-section)', letterSpacing: 'var(--t-section-tracking)' }}
-        >
-          {t('route136.destination')}
-        </span>
-        <span className="text-[15px] leading-[1.35] font-bold text-on-sky [overflow-wrap:anywhere]">{title}</span>
+        <span className="t-eyebrow text-type-gold">{t('route136.destination')}</span>
+        <span className="t-title-3 t-name">{title}</span>
         {children && <div className="flight-action mt-2">{children}</div>}
       </div>
     </div>

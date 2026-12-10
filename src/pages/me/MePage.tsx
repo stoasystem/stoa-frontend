@@ -240,15 +240,20 @@ export function MePage({ titleKey = 'studentRoutes.me.title' }: { titleKey?: str
         className={cn('mx-auto flex w-full flex-col gap-[18px]', student ? 'max-w-3xl' : 'max-w-[640px]')}
       >
         {student && <SkyBackLink to="/" label={t('starmap:shell136.galaxy')} />}
-        <h1 className="m-0 text-ink" style={{ font: 'var(--t-large)', letterSpacing: 'var(--t-large-tracking)' }}>
-          {t(titleKey, { context })}
-        </h1>
+        {/* 卡 137：学生的标题层级走天空的 t-* 类，其他角色保持原样 */}
+        {student ? (
+          <h1 className="t-display m-0">{t(titleKey, { context })}</h1>
+        ) : (
+          <h1 className="m-0 text-ink" style={{ font: 'var(--t-large)', letterSpacing: 'var(--t-large-tracking)' }}>
+            {t(titleKey, { context })}
+          </h1>
+        )}
 
         <div className="flex items-center gap-3.5 px-5 pb-1">
           <Avatar name={user.name} size={60} />
           <div className="flex min-w-0 flex-col gap-0.5">
-            <p className="m-0 truncate text-[20px] leading-[1.3] font-semibold text-ink">{user.name}</p>
-            <p className="m-0 truncate text-[14px] leading-[1.3] text-caption">{t(`roles.${user.role}`)}</p>
+            <p className={cn('m-0 truncate', student ? 't-title-2' : 'text-[20px] leading-[1.3] font-semibold text-ink')}>{user.name}</p>
+            <p className={cn('m-0 truncate', student ? 't-meta' : 'text-[14px] leading-[1.3] text-caption')}>{t(`roles.${user.role}`)}</p>
           </div>
         </div>
 
