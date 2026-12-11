@@ -78,8 +78,35 @@
       "title": "Ask anything",
       "suggestionsLabel": "Suggested questions",
       "point": "Explain {{point}} to me",
-      "check": "How can I check my answer myself?",
-      "practice": "Give me a practice question"
+      "more": "You can also send a photo or file with +.",
+      "moreVoice": "You can also send a photo or file with +, or tap the mic to talk.",
+      "exercise": {
+        "explain": "I don't get this exercise. Can you explain it?",
+        "hint": "Can you give me a small hint?",
+        "start": "How do I start with this one?"
+      },
+      "subject": {
+        "math": {
+          "first": "Can you explain fractions to me?",
+          "check": "How can I check my answer myself?",
+          "practise": "Give me a maths question to practise"
+        },
+        "physics": {
+          "first": "What is the difference between speed and acceleration?",
+          "check": "How can I check my answer myself?",
+          "practise": "Give me a physics question to practise"
+        },
+        "german": {
+          "first": "When do I write \"das\" and when \"dass\"?",
+          "check": "Can you check a sentence for me?",
+          "practise": "Give me a German exercise to practise"
+        },
+        "english": {
+          "first": "When do I use the present perfect?",
+          "check": "Can you check a sentence for me?",
+          "practise": "Give me an English exercise to practise"
+        }
+      }
     },
     "thread": {
       "label": "Messages",
@@ -150,7 +177,7 @@
         "expired": "No teacher was free in time"
       },
       "body": {
-        "pending": "A teacher will reply in this conversation. Keep going in the meantime.",
+        "pending": "A teacher will reply in this conversation.",
         "waiting_no_teacher": "Your request stays open. As soon as a teacher is free, they will take it and reply in this conversation.",
         "assigned": "Their reply will appear in this conversation.",
         "in_progress": "Their replies appear in this conversation.",
@@ -192,7 +219,8 @@
         "left_other": "{{count}} left this week",
         "usedUp": "Used up this week. Available again next week.",
         "classroomUpgrade": "Available with the Online classroom option.",
-        "notIncluded": "Not switched on for you yet."
+        "notIncluded": "Not switched on for you yet.",
+        "seesConversation": "The teacher will see this conversation."
       },
       "classroom": {
         "waiting": "You chose the online classroom. Once a teacher accepts your request, you can enter it here.",
@@ -216,7 +244,8 @@
         "left_one": "{{mode}} {{count}} left",
         "left_other": "{{mode}} {{count}} left",
         "upgrade": "{{mode}} with the Online classroom option"
-      }
+      },
+      "waitingNote": "We'll let you know when a teacher picks it up – you can keep working in the meantime."
     },
     "practice": {
       "subtitle": "Knows the question you are on",
@@ -303,19 +332,12 @@
       "placeholderPhone": "What to practise?"
     },
     "stageTip": {
-      "title": "Stuck? Ask me here.",
-      "body": "You can also take a photo of your working or a homework problem and send it to me.",
+      "title": "Stuck? Ask me – you can also send me a photo.",
       "close": "Got it"
     },
     "tour": {
       "label": "Murmi’s tip",
-      "mic": "Rather talk than type? The microphone shows you how to dictate your question.",
-      "micVoice": "Rather talk than type? Press the microphone, say your question and press it again. It appears in the field, and you send it yourself.",
-      "add": "With + you can send me a photo or a file of your problem.",
-      "addCamera": "With + you can send me a photo or a file of your problem, or take one with the camera.",
-      "teacher": "Want a real teacher to look at it? Tap “{{action}}” under my answer.",
-      "next": "Next",
-      "skip": "Skip",
+      "teacher": "Didn't help? A real teacher can take a look.",
       "done": "Got it"
     }
   },

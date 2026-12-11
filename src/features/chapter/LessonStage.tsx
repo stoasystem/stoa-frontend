@@ -33,6 +33,7 @@ import type { AskPractice } from '@/features/ask/practiceContext'
 import { AnswerInput, BankText, revealVerdict, bodyOnSky, drawnOnGrid, FeedbackCard, figureChoices, flatCard, HARD_CAST, withoutBreaksAroundDisplayMath } from '@/features/chapter/answerControls'
 import { ExerciseFigure } from '@/features/chapter/ExerciseFigure'
 import { StageWithAsk, STAGE_SIDE_QUERY } from '@/features/chapter/StageAsk'
+import type { StuckCue } from '@/features/chapter/StageAskTip'
 import { quizTroubleIsRestartable, quizTroubleKey } from '@/features/chapter/quiz'
 import { chapterPath, isOpenLesson, lessonAfter, QUIZ_MODE, useChapter, type Chapter } from '@/features/chapter/useChapter'
 import { useLessonRun, type LessonRun } from '@/features/chapter/useLessonRun'
@@ -196,11 +197,17 @@ function LessonRunStage({
     [challenge, inQuiz, lesson.id, reading, run.finished, unitId],
   )
 
+  // For the "stuck?" tip (#586): a wrong answer, or which exercise waits for
+  // one (a wrong answer starts its minute again).
+  const answeredWrong = practice !== undefined && run.feedback?.correct === false
+  const waiting = practice && !run.feedback ? `${practice.context.challengeId}:${run.wrong}` : null
+  const stuck = useMemo<StuckCue>(() => ({ wrong: answeredWrong, waiting }), [answeredWrong, waiting])
+
   const lessonNumber = chapter ? chapter.lessons.findIndex((item) => item.id === lesson.id) + 1 : 0
 
   return (
     <div ref={host} className="flex min-h-0 flex-1 flex-col">
-      <StageWithAsk practice={practice} subjectId={lesson.subjectId} off={inQuiz ? t('quiz.askOff') : undefined}>
+      <StageWithAsk practice={practice} subjectId={lesson.subjectId} off={inQuiz ? t('quiz.askOff') : undefined} stuck={stuck}>
         <StageStrip lesson={lesson} unitId={unitId} chapter={chapter} lessonNumber={lessonNumber} run={run} side={side} />
         {reading ? (
           <LessonCards

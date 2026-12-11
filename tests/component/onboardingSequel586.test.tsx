@@ -7,11 +7,14 @@
  *      two or three things to say for the landing star's subject, one of which
  *      goes out at a tap, in a conversation of its own, and finds its star as
  *      any answer does (#489); Escape or opening Ask ends the offer;
- *   3. the first time a student new to Ask is on the practice stage, Murmi
- *      points at Ask and its way to add a photo -- not for a student who has
- *      asked something, not during a quiz, and not again once waved away in
- *      this tab. Read from the server alone: any conversation, the one a
- *      "Find my own star" example started included, means the student has asked.
+ *   3. on the practice stage, a student new to Ask who seems stuck -- a first
+ *      wrong answer, or a minute without answering -- is shown where Ask is
+ *      (the edge tab on a wide screen, the docked composer on a phone), once
+ *      per account: not on arrival, not for a student who has asked
+ *      something, not during a quiz, and not again once Ask was opened from
+ *      it, "Got it" or Escape. Read from the server alone: any conversation,
+ *      the one a "Find my own star" example started included, means the
+ *      student has asked.
  *
  * The design preview walks it: the sine-and-cosine example finds the demo
  * knowledge point, which a newcomer has a path to.
@@ -22,7 +25,7 @@ import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoStarMap } from '@/dev/demo/sky/demoStarMap'
 import { DEMO_KNOWLEDGE_POINT } from '@/dev/demo/sky/demoSky'
 import { asNewcomer } from '@/dev/demo/sky/newcomer'
@@ -32,9 +35,11 @@ import { demoStarMapOverride } from '@/dev/preview/lighting'
 import { AskHost } from '@/features/ask/AskHost'
 import { AskServerProvider } from '@/features/ask/server/askServer'
 import { StageWithAsk } from '@/features/chapter/StageAsk'
+import { STUCK_AFTER_MS, type StuckCue } from '@/features/chapter/StageAskTip'
 import { findStarPath } from '@/features/starmap/model/missingStars'
 import { exampleGroupFor, findOwnExamples } from '@/features/starmap/onboarding/findOwnStar'
 import { BUBBLE_EXIT_MS, FirstLandingBubble } from '@/features/starmap/onboarding/FirstLandingBubble'
+import { resetTips } from '@/features/starmap/onboarding/shownOnce'
 import { dockedPlace, placeAvoiding, starBox } from '@/features/starmap/components/MurmiBubble'
 import { FindStarBubble } from '@/features/starmap/findStar/FindStarBubble'
 import i18n from '@/i18n'
@@ -221,67 +226,143 @@ describe('2. finding my own star', () => {
   })
 })
 
-const Stage = ({ off }: { off?: string }) => (
-  <StageWithAsk practice={{ context: { unitId: 'u', lessonId: 'l', challengeId: 'ch-1' } }} off={off}>
+type Cue = StuckCue
+const WAITING: Cue = { wrong: false, waiting: 'ch-1:0' }
+const WRONG: Cue = { wrong: true, waiting: null }
+const Stage = ({ off, stuck = WAITING }: { off?: string; stuck?: Cue }) => (
+  <StageWithAsk practice={{ context: { unitId: 'u', lessonId: 'l', challengeId: 'ch-1' } }} off={off} stuck={stuck}>
     <p>exercise</p>
   </StageWithAsk>
 )
-const TIP = 'Stuck? Ask me here.'
+const TIP = 'Stuck? Ask me – you can also send me a photo.'
+const tipShown = () => screen.queryByRole('complementary', { name: TIP })
 
-/**
- * Beside the exercise on a wide screen Ask starts closed since card 136, as on
- * a phone. Opened, its own first-time tour (#677) comes first; the tip comes
- * after it, without the photo point (askTour677.test.tsx). The tests of the
- * tip beside the exercise start from a tour already over in this tab.
- */
-const tourOver = () => sessionStorage.setItem(`stoa.ask.tour.${OWNER}`, 'done')
+/** On the stage with the conversations read, the minute not yet up. */
+async function onStage(node: ReactNode = <Stage />) {
+  const view = mount(node)
+  await waitFor(() => expect(server.conversations.getConversations).toHaveBeenCalled())
+  await act(async () => {})
+  return view
+}
 
-describe('3. the first time on the practice stage', () => {
-  it('points at Ask and its way to add a photo for a student with no conversation, and says so once', async () => {
+describe('3. the practice stage’s "stuck?" tip', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('is not shown on arrival', async () => {
+    await onStage()
+    act(() => vi.advanceTimersByTime(STUCK_AFTER_MS - 1_000))
+    expect(tipShown()).toBeNull()
+    expect(document.querySelector('[data-stage-ask-tip-status]')!.textContent).toBe('')
+  })
+
+  it('comes on the first wrong answer, read out once, taking no focus', async () => {
     emulate({ wide: false })
-    mount(<Stage />)
+    const view = await onStage()
+    expect(tipShown()).toBeNull()
+    view.rerender(<Stage stuck={WRONG} />)
     const tip = await screen.findByRole('complementary', { name: TIP })
-    expect(within(tip).getByText(/take a photo of your working/)).toBeTruthy()
-    expect(document.querySelector('[data-stage-ask-tip-status]')!.textContent).toBe(
-      `${TIP} ${i18n.t('chat:ask.stageTip.body')}`,
-    )
-    expect(document.querySelector('[data-stage-host][data-ask-guide] [data-composer="docked"]')).not.toBeNull()
-    // Not a modal: it took no focus.
+    expect(document.querySelector('[data-stage-ask-tip-status]')!.textContent).toBe(TIP)
     expect(tip.contains(document.activeElement)).toBe(false)
   })
 
-  it('sits over the docked composer on a wide screen too, where Ask starts closed (card 136)', async () => {
-    tourOver()
-    mount(<Stage />)
+  it('comes after a minute on an exercise without an answer', async () => {
+    await onStage()
+    act(() => vi.advanceTimersByTime(STUCK_AFTER_MS))
+    expect(await screen.findByRole('complementary', { name: TIP })).toBeTruthy()
+  })
+
+  it('starts the minute again with each new exercise or answer', async () => {
+    const view = await onStage()
+    act(() => vi.advanceTimersByTime(STUCK_AFTER_MS - 5_000))
+    view.rerender(<Stage stuck={{ wrong: false, waiting: 'ch-2:0' }} />)
+    act(() => vi.advanceTimersByTime(STUCK_AFTER_MS - 5_000))
+    expect(tipShown()).toBeNull()
+    act(() => vi.advanceTimersByTime(5_000))
+    expect(await screen.findByRole('complementary', { name: TIP })).toBeTruthy()
+  })
+
+  it('stands beside the edge tab on a wide screen, the tab ringed', async () => {
+    await onStage()
+    act(() => vi.advanceTimersByTime(STUCK_AFTER_MS))
     const tip = await screen.findByRole('complementary', { name: TIP })
-    expect(screen.queryByRole('complementary', { name: 'Ask' })).toBeNull()
+    expect(tip).toHaveAttribute('data-stage-ask-tip', 'edge')
+    const tab = screen.getByRole('button', { name: /^Ask: / })
+    expect(tab.parentElement!.contains(tip)).toBe(true)
+    expect(tip.closest('[data-ask-docked]')).toBeNull()
+    expect(document.querySelector('[data-stage-host][data-ask-guide="edge"] [data-ask-handle]')).not.toBeNull()
+  })
+
+  it('sits over the docked composer on a phone, the composer ringed', async () => {
+    emulate({ wide: false })
+    await onStage()
+    act(() => vi.advanceTimersByTime(STUCK_AFTER_MS))
+    const tip = await screen.findByRole('complementary', { name: TIP })
+    expect(tip).toHaveAttribute('data-stage-ask-tip', 'docked')
     expect(tip.closest('[data-ask-docked]')).not.toBeNull()
-    expect(tip.contains(document.activeElement)).toBe(false)
+    expect(document.querySelector('[data-stage-host][data-ask-guide="docked"] [data-composer="docked"]')).not.toBeNull()
   })
 
-  it('stands in Ask’s panel, over its composer, once the tab on the edge opens it', async () => {
-    tourOver()
-    mount(<Stage />)
+  it('is done once Ask is opened, and never comes back for this account', async () => {
+    const first = await onStage()
+    act(() => vi.advanceTimersByTime(STUCK_AFTER_MS))
     await screen.findByRole('complementary', { name: TIP })
     await userEvent.click(screen.getByRole('button', { name: /^Ask: / }))
-    const tip = await screen.findByRole('complementary', { name: TIP })
-    expect(screen.getByRole('complementary', { name: 'Ask' }).contains(tip)).toBe(true)
+    expect(screen.getByRole('complementary', { name: 'Ask' })).toBeTruthy()
+    expect(tipShown()).toBeNull()
+    expect(localStorage.getItem(`stoa.ask.stuckTip.${OWNER}`)).toBe('1')
+    first.unmount()
+
+    // Not even in another tab: once per account, kept in localStorage.
+    sessionStorage.clear()
+    const second = await onStage()
+    second.rerender(<Stage stuck={WRONG} />)
+    act(() => vi.advanceTimersByTime(STUCK_AFTER_MS))
+    await act(async () => {})
+    expect(tipShown()).toBeNull()
   })
 
-  it('sits over the docked composer on a phone', async () => {
-    emulate({ wide: false })
-    mount(<Stage />)
-    const tip = await screen.findByRole('complementary', { name: TIP })
-    expect(tip.closest('[data-ask-docked]')).not.toBeNull()
-    expect(document.querySelector('[data-ask-guide] [data-composer="docked"]')).not.toBeNull()
+  it('goes on "Got it", leaving Ask closed, and stays away', async () => {
+    const first = await onStage()
+    act(() => vi.advanceTimersByTime(STUCK_AFTER_MS))
+    await userEvent.click(within(await screen.findByRole('complementary', { name: TIP })).getByRole('button', { name: 'Got it' }))
+    expect(tipShown()).toBeNull()
+    expect(document.querySelector('[data-ask-docked]')).not.toBeNull()
+    first.unmount()
+
+    await onStage(<Stage stuck={WRONG} />)
+    expect(tipShown()).toBeNull()
+  })
+
+  it('goes on Escape wherever focus is', async () => {
+    const view = await onStage()
+    view.rerender(<Stage stuck={WRONG} />)
+    await screen.findByRole('complementary', { name: TIP })
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(tipShown()).toBeNull()
+    expect(localStorage.getItem(`stoa.ask.stuckTip.${OWNER}`)).toBe('1')
+  })
+
+  it('comes back after "Show the tips again"', async () => {
+    localStorage.setItem(`stoa.ask.stuckTip.${OWNER}`, '1')
+    const view = await onStage()
+    act(() => resetTips(OWNER))
+    view.rerender(<Stage stuck={WRONG} />)
+    expect(await screen.findByRole('complementary', { name: TIP })).toBeTruthy()
   })
 
   it('is not shown to a student who has asked something', async () => {
     server.seed({ list: [summary('mine')] })
-    mount(<Stage />)
-    await waitFor(() => expect(server.conversations.getConversations).toHaveBeenCalled())
+    const view = await onStage()
+    view.rerender(<Stage stuck={WRONG} />)
+    act(() => vi.advanceTimersByTime(STUCK_AFTER_MS))
     await act(async () => {})
-    expect(screen.queryByRole('complementary', { name: TIP })).toBeNull()
+    expect(tipShown()).toBeNull()
   })
 
   it('is not shown after any conversation, one started from a "Find my own star" example included', async () => {
@@ -293,44 +374,16 @@ describe('3. the first time on the practice stage', () => {
     map.unmount()
     resetAsk()
 
-    mount(<Stage />)
-    await waitFor(() => expect(server.conversations.getConversations).toHaveBeenCalled())
-    await act(async () => {})
-    expect(screen.queryByRole('complementary', { name: TIP })).toBeNull()
+    await onStage(<Stage stuck={WRONG} />)
+    expect(tipShown()).toBeNull()
   })
 
   it('is not shown during a quiz', async () => {
-    mount(<Stage off="Ask is off during the quiz." />)
-    await waitFor(() => expect(server.conversations.getConversations).toHaveBeenCalled())
+    await onStage(<Stage off="Ask is off during the quiz." stuck={WRONG} />)
+    act(() => vi.advanceTimersByTime(STUCK_AFTER_MS))
     await act(async () => {})
-    expect(screen.queryByRole('complementary', { name: TIP })).toBeNull()
+    expect(tipShown()).toBeNull()
     expect(document.querySelector('[data-ask-guide]')).toBeNull()
-  })
-
-  it('goes on "Got it" or Escape, and stays away in this tab', async () => {
-    tourOver()
-    const first = mount(<Stage />)
-    await userEvent.click(within(await screen.findByRole('complementary', { name: TIP })).getByRole('button', { name: 'Got it' }))
-    expect(screen.queryByRole('complementary', { name: TIP })).toBeNull()
-    // Ask stays as it was, closed with its composer docked: only Murmi went.
-    expect(document.querySelector('[data-ask-docked]')).not.toBeNull()
-    first.unmount()
-
-    mount(<Stage />)
-    await waitFor(() => expect(server.conversations.getConversations).toHaveBeenCalledTimes(2))
-    await act(async () => {})
-    expect(screen.queryByRole('complementary', { name: TIP })).toBeNull()
-  })
-
-  it('goes on Escape wherever focus is, leaving Ask open', async () => {
-    tourOver()
-    mount(<Stage />)
-    await screen.findByRole('complementary', { name: TIP })
-    await userEvent.click(screen.getByRole('button', { name: /^Ask: / }))
-    await screen.findByRole('complementary', { name: TIP })
-    fireEvent.keyDown(document.body, { key: 'Escape' })
-    expect(screen.queryByRole('complementary', { name: TIP })).toBeNull()
-    expect(screen.getByRole('complementary', { name: 'Ask' })).toBeTruthy()
   })
 })
 

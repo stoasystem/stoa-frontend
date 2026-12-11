@@ -14,6 +14,7 @@ import { AskLitCard } from '@/features/ask/AskLitCard'
 import { AskMessage } from '@/features/ask/AskMessage'
 import { AskQuickReplies, quickRepliesPlace } from '@/features/ask/AskQuickReplies'
 import { AskTourBubble, AskTourStatus, useAskTour } from '@/features/ask/AskTour'
+import { askExamples } from '@/features/ask/askExamples'
 import { ASK_PANEL } from '@/features/ask/askLayout'
 import { TeacherHelpAction, TeacherHelpStatusCard } from '@/features/ask/teacherHelp/TeacherHelp'
 import { useTeacherHelp } from '@/features/ask/teacherHelp/useTeacherHelp'
@@ -278,7 +279,6 @@ export function AskPanel({
   useEffect(() => {
     quickReply.current = (reply, keyboard) => {
       if (paused || !question.canAsk()) return
-      tour.composerUsed()
       void question.ask({ content: reply, files: NO_FILES, practice })
       if (keyboard) composerArea.current?.querySelector('textarea')?.focus()
     }
@@ -301,15 +301,25 @@ export function AskPanel({
     if (taken) askPending.current(taken)
   }, [pending, takesPending, ownerId])
 
-  // The first time Ask opens for a student new to it (#677): Murmi points at
-  // the microphone, the + and "Ask a teacher", one at a time (`AskTour.tsx`).
+  // The first time Ask opens for a student new to it (#677): once the first
+  // answer is there, Murmi points at "Ask a teacher" under it (`AskTour.tsx`).
   const root = useRef<HTMLDivElement>(null)
   const tour = useAskTour({ root, ownerId, conversations: conversationsQuery.data?.items, draft, off: paused })
-  const camera = Boolean(attachments.sources.takePhoto)
   // The room the thread or the list keeps at its end while Murmi's bubble
   // stands over it, so nothing in them is left under the bubble.
   const [bubbleRoom, setBubbleRoom] = useState(0)
   const tourRoom = tour.step ? bubbleRoom : 0
+
+  // No conversation yet: examples for the exercise on screen or the subject; a tap sends one.
+  const startState = (
+    <StartEmptyState
+      subject={subject}
+      exercise={practice !== undefined}
+      voice={voice !== undefined}
+      onAsk={askRecommended}
+      disabled={question.starting || paused}
+    />
+  )
 
   // Named as the list names it until it is read itself, so the title the
   // keyboard lands on says which conversation opened, not "Ask" (#452).
@@ -451,14 +461,7 @@ export function AskPanel({
               </Button>
             </div>
           ) : (conversationsQuery.data?.items.length ?? 0) === 0 ? (
-            <RecommendedEmptyState
-              subject={subject}
-              onAsk={(recommended) => {
-                tour.composerUsed()
-                askRecommended(recommended)
-              }}
-              disabled={question.starting || paused}
-            />
+            startState
           ) : showList ? (
             <>
               {historyBehindIcon && (
@@ -472,14 +475,7 @@ export function AskPanel({
               <AskConversationList conversations={conversationsQuery.data?.items ?? []} onSelect={pick} />
             </>
           ) : (
-            <RecommendedEmptyState
-              subject={subject}
-              onAsk={(recommended) => {
-                tour.composerUsed()
-                askRecommended(recommended)
-              }}
-              disabled={question.starting || paused}
-            />
+            startState
           )}
           {/* Here before it has anything to say, so what it says is read (#408). */}
           <div role="status" data-ask-starting>
@@ -555,10 +551,8 @@ export function AskPanel({
         />
       </div>
       </div>
-      <AskTourStatus step={tour.step} camera={camera} voice={Boolean(voice)} />
-      {tour.step && (
-        <AskTourBubble root={root} step={tour.step} camera={camera} voice={Boolean(voice)} onNext={tour.next} onSkip={tour.skip} onRoom={setBubbleRoom} />
-      )}
+      <AskTourStatus step={tour.step} />
+      {tour.step && <AskTourBubble root={root} step={tour.step} onDismiss={tour.dismiss} onRoom={setBubbleRoom} />}
     </div>
   )
 }
@@ -651,18 +645,28 @@ function PendingQuote({ quote, onRemove }: { quote: AskQuote; onRemove: () => vo
   )
 }
 
-/** No conversation yet: one of the questions offered is about the point recommended now. */
-function RecommendedEmptyState({
+/**
+ * No conversation yet: three examples for where Ask was opened from -- the
+ * exercise on screen, else the subject, whose first example is the point
+ * recommended now when there is one (`askExamples`).
+ */
+function StartEmptyState({
   subject,
+  exercise,
+  voice,
   onAsk,
   disabled,
 }: {
   subject: string
+  exercise: boolean
+  voice: boolean
   onAsk: (question: string) => void
   disabled: boolean
 }) {
+  const { t } = useTranslation('chat')
   const { recommendations } = useRecommendationsQuery(subject)
-  return <AskEmptyState recommendedPoint={recommendations[0]?.label} onAsk={onAsk} disabled={disabled} />
+  const suggestions = askExamples(t, { exercise, subject, recommendedPoint: recommendations[0]?.label })
+  return <AskEmptyState suggestions={suggestions} voice={voice} onAsk={onAsk} disabled={disabled} />
 }
 
 function AskThread({

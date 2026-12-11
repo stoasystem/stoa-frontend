@@ -97,25 +97,24 @@ export function AskConversationList({
 }
 
 /**
- * No conversation yet (#12 point 7): one line, and two or three questions to
- * start from -- the first about the knowledge point recommended now, when
- * there is one.
+ * No conversation yet (#12 point 7): one line, three example questions to
+ * start from (`askExamples`; a tap sends one as a new question), and under
+ * them what else Ask takes: a photo or a file with +, and -- where this
+ * student may ask by voice (#697) -- the microphone.
  */
 export function AskEmptyState({
-  recommendedPoint,
+  suggestions,
+  voice,
   onAsk,
   disabled,
 }: {
-  recommendedPoint?: string | null
+  suggestions: readonly string[]
+  /** The microphone records voice questions for this student (#697); off, it is not mentioned. */
+  voice: boolean
   onAsk: (question: string) => void
   disabled?: boolean
 }) {
   const { t } = useTranslation('chat')
-  const suggestions = [
-    recommendedPoint ? t('ask.empty.point', { point: recommendedPoint }) : null,
-    t('ask.empty.check'),
-    t('ask.empty.practice'),
-  ].filter((suggestion): suggestion is string => Boolean(suggestion))
 
   return (
     <div data-ask-empty className="flex flex-1 flex-col items-center justify-center gap-4 px-2 text-center">
@@ -135,6 +134,9 @@ export function AskEmptyState({
           </li>
         ))}
       </ul>
+      <p data-ask-empty-more className="m-0 max-w-[320px] text-[13px] leading-[1.4] text-caption">
+        {voice ? t('ask.empty.moreVoice') : t('ask.empty.more')}
+      </p>
     </div>
   )
 }
