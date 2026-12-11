@@ -1210,9 +1210,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     'relative inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-[color:var(--on-sky-plain)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
   const statusStrip = (
     <div data-starmap-status className="starmap-flat flex max-w-full items-center gap-1 rounded-[var(--corner-pill)] p-0.5">
-      {/* 0 天不显示，与首页一致（卡 136 三轮）。 */}
+      {/* 0 天不显示，与首页一致（卡 136 三轮）。地方不够时连胜和积分上下叠，状态条不出界。 */}
       {wide && (map.summary.streakDays > 0 || map.summary.score > 0) && (
-        <div data-starmap-tally className="flex items-center gap-3 px-3 text-[13px] font-bold">
+        <div data-starmap-tally className="flex flex-wrap items-center justify-end gap-x-3 px-3 text-[13px] leading-tight font-bold">
           {map.summary.streakDays > 0 && (
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[color:var(--shell136-gold)]">{t('summary.streak', { count: map.summary.streakDays })}</span>
           )}
@@ -1353,11 +1353,19 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         {/* Top (card 136): where you are on the left; the planets and the status strip on the right. */}
         <Dialog.Root open={helpOpen} onOpenChange={setHelpOpen}>
           {wide ? (
-            <div ref={topLineRef} data-starmap-overlay className="pointer-events-none absolute inset-x-6 top-[calc(1rem+var(--starmap-notice-height,0px))] flex items-start justify-between gap-4">
-              <div className="pointer-events-auto min-w-0">{whereYouAre}</div>
-              <div className="pointer-events-auto flex shrink-0 flex-col items-end gap-2">
+            // Two grid columns, room handed out in this order: the right column's
+            // narrowest (the planet switcher, or the widest single tool), then where
+            // you are up to its natural width (at most half the line), then the rest
+            // to the right column. So the tools row never squeezes the title: it
+            // wraps onto more lines, right-aligned and in order (the review chip had
+            // made it ~860 px wide at 1147 and the title spilled under it). Only the
+            // switcher itself can still make where you are wrap, as before. The line
+            // grows taller instead, and `--starmap-top-line` follows it.
+            <div ref={topLineRef} data-starmap-overlay className="pointer-events-none absolute inset-x-6 top-[calc(1rem+var(--starmap-notice-height,0px))] grid grid-cols-[fit-content(50%)_minmax(min-content,1fr)] items-start gap-4">
+              <div data-starmap-top-where className="pointer-events-auto min-w-0">{whereYouAre}</div>
+              <div data-starmap-top-tools className="pointer-events-auto flex min-w-0 flex-col items-end gap-2">
                 {switcher}
-                <div className="flex items-center gap-2">
+                <div data-starmap-tools-row className="flex max-w-full flex-wrap items-center justify-end gap-2">
                   {zoomLevel}
                   {findTools}
                   {statusStrip}

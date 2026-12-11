@@ -69,7 +69,8 @@ export function ReviewReminderCorner({ mood, summary, ownerId, onOpen, compact =
   ) : null
   const text = <span className={cn('min-w-0 text-[13px] font-bold leading-tight', compact && 'sr-only')}>{words}</span>
   const shape = cn(
-    'inline-flex min-h-11 max-w-[240px] shrink-0 items-center gap-1.5 rounded-[var(--corner-pill)] py-0 text-on-sky',
+    // Gives way (its words onto two lines) only where a narrow wide stage has no room for the strip on one line.
+    'inline-flex min-h-11 max-w-[240px] items-center gap-1.5 rounded-[var(--corner-pill)] py-0 text-on-sky',
     compact ? 'pr-2 pl-1.5' : 'pr-3 pl-1.5',
     mood === 'calling' ? 'bg-[color:var(--shell136-gold-tint)] text-[color:var(--shell136-gold)]' : 'bg-transparent',
   )
