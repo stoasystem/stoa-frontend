@@ -44,8 +44,8 @@ import {
   REGION_LOCKED,
   REGION_STARTED,
   REGION_UNTOUCHED,
-  STATE_IN_PROGRESS,
   STATE_LIT,
+  STATE_WAITING,
   type CanvasText,
   type EdgeLabelBox,
   type SceneData,
@@ -54,9 +54,10 @@ import {
   type StarMapRenderer,
   type StarMapTheme,
 } from '@/features/starmap/render/types'
-import { regionById, regionProgress, type RegionState } from '@/features/starmap/constellation/regions'
+import { regionById, regionProgress, restingNext, type RegionState } from '@/features/starmap/constellation/regions'
 import { ATTN } from '@/lib/attention'
-import { liveKinds, type LiveKind } from '@/features/starmap/render/constellation137'
+import { liveKinds, unlockMs, type LiveKind } from '@/features/starmap/render/constellation137'
+import { unlockedBy } from '@/features/starmap/lighting/unlocked'
 import {
   baseScale,
   clampView,
@@ -528,6 +529,8 @@ export class StarMapEngine {
   private l3Pending: string | null = null
   /** 刚点亮的星的白闪、星座连线描金：开始的时间。 */
   private flashes: { star: number; at: number }[] = []
+  /** 卡 137 补：刚点亮的星解锁的星：from 点亮的那颗（没有为 -1），star 解锁的那颗，开始的时间。 */
+  private unlocks: { from: number; star: number; at: number }[] = []
   private draws: { nebula: number; at: number; collect: boolean }[] = []
   private canvasText: CanvasText | undefined
 
@@ -559,9 +562,10 @@ export class StarMapEngine {
       } else {
         // States, names or lines may have changed: draw them, but keep the view and any flight.
         const litBefore = this.litUnits()
+        const waitingBefore = this.waitingUnits()
         this.load(this.target, true, true)
         this.centred = centred
-        this.celebrate(litBefore)
+        this.celebrate(litBefore, waitingBefore)
       }
       if (target.layer !== 'map') {
         // A nebula or star lives under its own galaxy's route: the header names that galaxy now.
@@ -800,6 +804,7 @@ export class StarMapEngine {
     scene.regionState = new Uint8Array(count)
     scene.regionStart = new Int32Array(count).fill(-1)
     scene.starNumber = new Uint16Array(scene.count)
+    scene.regionNext = new Int32Array(count).fill(-1)
     for (let n = 0; n < count; n += 1) {
       const nebula = scene.nebulae[n]
       if (regionById(nebula.topicId)) {
@@ -811,7 +816,8 @@ export class StarMapEngine {
         scene.regionState[n] = nebula.lit === nebula.total && nebula.total > 0 ? REGION_DONE : nebula.lit > 0 ? REGION_STARTED : REGION_UNTOUCHED
       }
     }
-    // 序号与学习顺序条、星卡的「第 n 颗」同一个次序：重组表的星序在前，表外落到本区的按 order 接在后面（RegionShell 的 regionMembers）。
+    // 星序：重组表的星序在前，表外落到本区的按 order 接在后面（RegionShell 的 regionMembers）。不画出来：描金按它定方向，
+    // 呼吸的那一颗（restingNext）按它挑。
     const byNebula = new Map<string, Star[]>()
     for (const star of map.stars) byNebula.set(star.nebulaId, [...(byNebula.get(star.nebulaId) ?? []), star])
     for (const [nebulaId, members] of byNebula) {
@@ -823,6 +829,9 @@ export class StarMapEngine {
         const i = starIndex.get(star.unitId)
         if (i !== undefined) scene.starNumber![i] = k + 1
       })
+      const n = this.nebulaIndex.get(nebulaId)
+      const next = restingNext(members)
+      if (n !== undefined && next) scene.regionNext[n] = starIndex.get(next.unitId) ?? -1
     }
     const sectors = new Map<string, number[]>()
     for (const figure of map.figures ?? []) {
@@ -841,18 +850,39 @@ export class StarMapEngine {
     return lit
   }
 
-  /** 卡 137：同一张天空上新点亮的星白闪一次，它的星座连线描金；整座收集完成时按星序逐段描金。 */
-  private celebrate(before: ReadonlySet<string>) {
+  /** 画成等待中（前置未点亮）的星，按 unitId。 */
+  private waitingUnits(): Set<string> {
+    const waiting = new Set<string>()
+    const state = this.scene?.state
+    if (state) this.stars.forEach((star, i) => state[i] === STATE_WAITING && waiting.add(star.unitId))
+    return waiting
+  }
+
+  /**
+   * 卡 137：同一张天空上新点亮的星白闪一次，它的星座连线描金；整座收集完成时按星序逐段描金。
+   * 卡 137 补：它解锁的星（先修因此全部点亮、刚才还画成等待中的）随后亮起来，金线从它描过去（ATTN.unlock）。
+   * 每次点亮只播一次：下一次 setData 比的是这一次的状态。减少动态效果时都不播。
+   */
+  private celebrate(before: ReadonlySet<string>, waitingBefore: ReadonlySet<string> = new Set()) {
     const scene = this.scene
     if (!scene?.figures?.length || !this.drewFirstFrame || !this.policy.breathing) return
     const now = this.now()
     const nebulae = new Set<number>()
+    const lit = new Set<string>()
     this.stars.forEach((star, i) => {
       if (scene.state[i] !== STATE_LIT || before.has(star.unitId)) return
       this.flashes.push({ star: i, at: now })
       nebulae.add(scene.nebula[i])
+      lit.add(star.unitId)
     })
     for (const n of nebulae) this.draws.push({ nebula: n, at: now, collect: scene.regionState?.[n] === REGION_DONE })
+    if (this.map) {
+      for (const [unitId, by] of unlockedBy(this.map, lit)) {
+        const i = this.starIndex.get(unitId)
+        if (i === undefined || !waitingBefore.has(unitId) || scene.state[i] === STATE_WAITING) continue
+        this.unlocks.push({ from: this.starIndex.get(by) ?? -1, star: i, at: now })
+      }
+    }
     if (nebulae.size > 0) this.invalidate()
   }
 
@@ -2736,7 +2766,8 @@ export class StarMapEngine {
     if (!scene) return false
     this.flashes = this.flashes.filter((flash) => now - flash.at < ATTN.flare.duration)
     this.draws = this.draws.filter((draw) => now - draw.at < this.drawMs(draw))
-    if (this.flashes.length > 0 || this.draws.length > 0) return true
+    this.unlocks = this.unlocks.filter((unlock) => now - unlock.at < unlockMs(unlock.from >= 0))
+    if (this.flashes.length > 0 || this.draws.length > 0 || this.unlocks.length > 0) return true
     if (!this.policy.breathing || this.paused) return false
     return (this.live ?? []).some((kind) => kind !== 'mark')
   }
@@ -2747,14 +2778,20 @@ export class StarMapEngine {
     if (!scene) return []
     const { width, height } = this.viewport
     const seen = (i: number) => i >= 0 && this.x[i] > 0 && this.y[i] > 0 && this.x[i] < width && this.y[i] < height
-    let breathe = false
-    for (let i = 0; i < scene.count && !breathe; i += 1) if (scene.state[i] === STATE_IN_PROGRESS && seen(i)) breathe = true
+    const breathe = seen(this.breathingStar())
     let guide = (scene.recommendations ?? []).some(seen)
     if (!guide && this.level === 1 && scene.regionStart && scene.regionState) {
       for (let n = 0; n < scene.regionStart.length && !guide; n += 1) if (scene.regionState[n] === REGION_UNTOUCHED && seen(scene.regionStart[n])) guide = true
     }
     const mark = Boolean(this.markedCluster && this.nebulaIndex.has(this.markedCluster))
     return liveKinds({ breathe, guide, mark })
+  }
+
+  /** 卡 137 补：慢慢呼吸的那一颗：对准的星座（第 2、3 级）里眼下该去的星；第 1 级与没有时为 -1。 */
+  private breathingStar(): number {
+    const next = this.scene?.regionNext
+    if (!next || this.level < 2 || this.focusRegionIndex < 0) return -1
+    return next[this.focusRegionIndex] ?? -1
   }
 
   /** 一次描金要播多久：收集完成按星座的段数逐段，否则一次点亮的时长。 */
@@ -2928,6 +2965,8 @@ export class StarMapEngine {
               still: !this.policy.breathing,
               flashes: this.flashes.map((flash) => ({ star: flash.star, t: Math.min(1, (now - flash.at) / ATTN.flare.duration) })),
               draws: this.draws.map((draw) => ({ nebula: draw.nebula, ms: now - draw.at, collect: draw.collect })),
+              unlocks: this.unlocks.map((unlock) => ({ from: unlock.from, star: unlock.star, ms: now - unlock.at })),
+              breathe: this.breathingStar(),
               live: this.live ?? [],
             },
             text: this.canvasText,

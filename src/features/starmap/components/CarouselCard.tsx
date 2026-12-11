@@ -17,7 +17,6 @@ import { subjectOfNebula, type Star, type StarMap } from '@/features/starmap/mod
 import { clusterPath } from '@/features/starmap/view/layers'
 import { cn } from '@/lib/utils'
 
-const pad2 = (n: number) => String(n).padStart(2, '0')
 
 type Neighbour = { regionId: string; label: string; aria: string; otherSubject: boolean }
 
@@ -42,11 +41,10 @@ export type CarouselProps = {
 
 /** 卡上的主按钮：全部点亮、卡在别的星座、学习中、点亮过一些、还没开始。 */
 function cardAction(progress: RegionProgress, members: Star[]) {
-  const number = (unitId: string | null) => pad2(Math.max(0, members.findIndex((s) => s.unitId === unitId)) + 1)
-  if (progress.state === 'done') return { kind: 'again' as const, unitId: members[0]?.unitId ?? null, number: '01' }
-  if (progress.startUnitId === null && progress.startBlockedBy !== null) return { kind: 'blocked' as const, unitId: null, number: '', blockedBy: progress.startBlockedBy }
-  if (progress.state === 'untouched') return { kind: 'start' as const, unitId: progress.startUnitId, number: number(progress.startUnitId) }
-  return { kind: 'continue' as const, unitId: progress.nextUnitId, number: number(progress.nextUnitId) }
+  if (progress.state === 'done') return { kind: 'again' as const, unitId: members[0]?.unitId ?? null }
+  if (progress.startUnitId === null && progress.startBlockedBy !== null) return { kind: 'blocked' as const, unitId: null, blockedBy: progress.startBlockedBy }
+  if (progress.state === 'untouched') return { kind: 'start' as const, unitId: progress.startUnitId }
+  return { kind: 'continue' as const, unitId: progress.nextUnitId }
 }
 
 export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, onTurnTo, onZoomIn, onOpen, cardRef }: CarouselProps) {
@@ -87,7 +85,7 @@ export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, o
       ? t('shell137.practiseAgain')
       : action.kind === 'blocked'
         ? t('shell137.learnFirst', { region: blockedName ? t(blockedName) : '' })
-        : t(action.kind === 'start' ? 'carousel138.start' : 'carousel138.continue', { n: action.number })
+        : t(action.kind === 'start' ? 'star.start' : 'star.continue')
   const primary = () => {
     if (!action) return
     if (action.kind === 'blocked') {

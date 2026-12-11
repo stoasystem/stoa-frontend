@@ -45,8 +45,6 @@ function slashOpens(event: globalThis.KeyboardEvent): boolean {
   return true
 }
 
-const pad2 = (n: number) => String(n).padStart(2, '0')
-
 export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer, triggerClassName, place = 'stage' }: ConstellationSearchProps) {
   const { t } = useTranslation('starmap')
   const [open, setOpen] = useState(false)
@@ -118,7 +116,7 @@ export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer
     }
   }
   const whereText = (entry: SearchEntry) =>
-    [entry.subjectName, entry.constellation, entry.ordinal !== null ? pad2(entry.ordinal) : null].filter((part) => part !== null).join(' · ')
+    [entry.subjectName, entry.constellation].filter(Boolean).join(' · ')
 
   const groups = [
     { kind: 'region' as const, label: t('search138.groupRegions'), Icon: Waypoints },

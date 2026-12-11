@@ -54,17 +54,38 @@ import { layoutConstellationSky } from '@/features/starmap/constellation/layoutC
 import { allRegions } from '@/features/starmap/constellation/regions'
 import type { SupportedLanguage } from '@/i18n/languages'
 import { readDemoStarMap } from '@/dev/demo/sky/source'
-import { LightingEventSourceContext, type LightingEventSource } from '@/features/starmap/lighting/lightingEvents'
+import { LightingEventSourceContext, type LightingEventSource, type LitEvent } from '@/features/starmap/lighting/lightingEvents'
 import { orderedStars, subjectOfNebula, type Nebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { StarMapSourceContext, type FixtureSize, type StarMapSource } from '@/features/starmap/starMapSource'
 import type { KnowledgeMapNeighbour, KnowledgeMapNeighbourhood, KnowledgeMapResponse } from '@/types/practice'
 
+const UNLOCK_KNOWN: { events: LitEvent[] } = { events: [] }
+
 export const demoLightingSource: LightingEventSource = {
-  unacknowledged: async () => unacknowledgedLit(),
-  acknowledge: async (unitIds) => acknowledgeLit(unitIds),
-  subscribe: onDemoServerChange,
+  unacknowledged: async () => [...unacknowledgedLit(), ...unlockEvents()],
+  acknowledge: async (unitIds) => {
+    if (unitIds.includes(UNLOCK_PREVIEW_STAR) && !unlockShown) {
+      unlockShown = true
+      for (const listener of unlockListeners) listener()
+    }
+    acknowledgeLit(unitIds)
+  },
+  subscribe: (onChange) => {
+    unlockListeners.add(onChange)
+    const stop = onDemoServerChange(onChange)
+    return () => {
+      unlockListeners.delete(onChange)
+      stop()
+    }
+  },
   // The demo backend's state is at hand: the map draws the point in progress from its first frame (#140).
-  known: () => unacknowledgedLit(),
+  // The same array while nothing changed: `useLightingStage` reads it as a store snapshot.
+  known: () => {
+    const events = [...unacknowledgedLit(), ...unlockEvents()]
+    const same = events.length === UNLOCK_KNOWN.events.length && events.every((event, i) => event.unitId === UNLOCK_KNOWN.events[i].unitId && event.litAt === UNLOCK_KNOWN.events[i].litAt)
+    if (!same) UNLOCK_KNOWN.events = events
+    return UNLOCK_KNOWN.events
+  },
 }
 
 /** `map` as the demo backend would send it after the lessons completed so far. */
@@ -237,8 +258,42 @@ function demoFollowedSky(size: FixtureSize): KnowledgeMapResponse {
     },
     size,
   ))
-  return withAlbumPreview({ subjectId, galaxies: map.subjects, nebulae: sky.nebulae, stars: map.stars, prerequisites: map.prerequisites, summary: map.summary })
+  return withUnlockPreview(withAlbumPreview({ subjectId, galaxies: map.subjects, nebulae: sky.nebulae, stars: map.stars, prerequisites: map.prerequisites, summary: map.summary }))
 }
+
+/**
+ * `&unlock=1` (the `lighting-unlock` surface, card 137 follow-up): a star that is not the student's
+ * first, lit just now, whose lighting unlocks the next star of its constellation -- the map's unlock
+ * moment. The sky says it is lit (and the star it unlocks no longer waits on it); the lighting source
+ * below says it has not been celebrated yet, until the moment has been shown on this page.
+ */
+export const UNLOCK_PREVIEW_STAR = 'geometrie-strecken-geraden-senkrechte-und-parallelen'
+const unlockPreview = () => new URLSearchParams(window.location.search).get('unlock') === '1'
+const unlockSkies = new WeakMap<KnowledgeMapResponse['stars'], KnowledgeMapResponse['stars']>()
+let unlockShown = false
+
+function withUnlockPreview(sky: KnowledgeMapResponse): KnowledgeMapResponse {
+  if (!unlockPreview() || !sky.stars.some((star) => star.unitId === UNLOCK_PREVIEW_STAR)) return sky
+  // The same array for the same sky, so the engine keeps its tiles.
+  let stars = unlockSkies.get(sky.stars)
+  if (!stars) {
+    stars = sky.stars.map((star) =>
+      star.unitId === UNLOCK_PREVIEW_STAR
+        ? { ...star, state: 'lit' as const, progress: 1, recommendation: null }
+        : star.unlitPrerequisiteIds?.includes(UNLOCK_PREVIEW_STAR)
+          ? { ...star, unlitPrerequisiteIds: star.unlitPrerequisiteIds.filter((id) => id !== UNLOCK_PREVIEW_STAR) }
+          : star,
+    )
+    unlockSkies.set(sky.stars, stars)
+  }
+  return { ...sky, stars }
+}
+
+/** The unlock preview's lighting event, until it has been shown (then acknowledged, for this page load). */
+function unlockEvents(): LitEvent[] {
+  return unlockPreview() && !unlockShown ? [{ unitId: UNLOCK_PREVIEW_STAR, litAt: new Date(0).toISOString(), litAtSource: 'observed' }] : []
+}
+const unlockListeners = new Set<() => void>()
 
 const albumSkies = new WeakMap<KnowledgeMapResponse['stars'], { mode: string; stars: KnowledgeMapResponse['stars'] }>()
 

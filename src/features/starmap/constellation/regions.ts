@@ -134,6 +134,20 @@ function progressOf(map: Pick<StarMap, 'stars'>, region: ConstellationRegion): R
 }
 
 /**
+ * 卡 137 补：星座里眼下该去的那一颗，画布上只有它慢慢呼吸（代替星序号与学习顺序条）。
+ * members 按星序给（regionMembers）。学习中的在先（按星序第一颗），没有就是推荐的未点亮星，
+ * 再没有就是先修都已点亮的第一颗未点亮星（起点）；全部点亮或都还卡在先修上为 null。
+ */
+export function restingNext<S extends Pick<Star, 'state' | 'recommendation' | 'unlitPrerequisiteIds'>>(members: readonly S[]): S | null {
+  return (
+    members.find((s) => s.state === 'in_progress') ??
+    members.find((s) => s.state !== 'lit' && s.recommendation !== null) ??
+    members.find((s) => s.state === 'ready' && s.unlitPrerequisiteIds.length === 0) ??
+    null
+  )
+}
+
+/**
  * 一个星座区在这张地图上的进度、状态与入口。地图可以是读模型原样（nebulaId 是主题）或已布局的
  * （nebulaId 是区 id），结果相同。未知区 id 抛错。
  */

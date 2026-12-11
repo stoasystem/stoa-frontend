@@ -164,7 +164,7 @@ describe('the star card says why the system recommends it', () => {
 
   it('in progress: where the student left off', () => {
     const card = showCard({ source: 'system', reason: 'in_progress', relatedUnitId: null })
-    expect(within(card).getByText('Suggested next')).toBeInTheDocument()
+    expect(within(card).getAllByText('Suggested next').filter((el) => !el.closest('[data-star-eyebrow]'))).toHaveLength(1)
     expect(reason()).toHaveTextContent(/^Where you left off last time$/)
   })
 
@@ -186,7 +186,7 @@ describe('the star card says why the system recommends it', () => {
 
   it('says nothing for an after_lit whose star the sky does not hold, or that names none', () => {
     const card = showCard({ source: 'system', reason: 'after_lit', relatedUnitId: 'u-1' }, { related: false })
-    expect(within(card).getByText('Suggested next')).toBeInTheDocument()
+    expect(within(card).getAllByText('Suggested next').filter((el) => !el.closest('[data-star-eyebrow]'))).toHaveLength(1)
     expect(reason()).toBeNull()
   })
 
@@ -197,13 +197,13 @@ describe('the star card says why the system recommends it', () => {
 
   it('says nothing, and breaks nothing, while the backend does not say why (before stoa-backend#164)', () => {
     const card = showCard({ source: 'system' })
-    expect(within(card).getByText('Suggested next')).toBeInTheDocument()
+    expect(within(card).getAllByText('Suggested next').filter((el) => !el.closest('[data-star-eyebrow]'))).toHaveLength(1)
     expect(reason()).toBeNull()
   })
 
   it('leaves a teacher’s recommendation as it was', () => {
     const card = showCard({ source: 'teacher', reason: 'start', relatedUnitId: null })
-    expect(within(card).getByText('Suggested next')).toBeInTheDocument()
+    expect(within(card).getAllByText('Suggested next').filter((el) => !el.closest('[data-star-eyebrow]'))).toHaveLength(1)
     expect(reason()).toBeNull()
   })
 })

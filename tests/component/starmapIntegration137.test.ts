@@ -146,6 +146,10 @@ describe('常驻动效限额', () => {
 
   it('画布上三类都在时，圈住的星座不再脉动', () => {
     const s = sky({ reducedMotion: false })
+    // 卡 137 补：呼吸的只有对准的星座里该去的那一颗：对准推荐星所在的星座（第 2 级），呼吸与推荐都在屏内。
+    const recommended = s.map.stars.find((star) => star.recommendation && star.nebulaId.startsWith('math-'))!
+    s.engine.focusRegion(recommended.nebulaId)
+    s.settle()
     const cluster = s.map.stars.find((star) => star.nebulaId.startsWith('math-'))!.nebulaId
     s.engine.setMarkedCluster(cluster)
     const alphas: number[] = []

@@ -94,14 +94,17 @@ beforeEach(async () => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('the star map with a card open says each thing once (card 136 follow-up)', () => {
-  it('the learning order strip has its heading and no "Left comes first"', () => {
+  it('no learning order strip (card 137 follow-up: the order is told by motion), and no "Left comes first"', () => {
     const map = mathSky()
     const { container } = show(map, { layer: 'nebula', nebulaId: 'math-integers' }, 1280, 800)
-    const order = container.querySelector<HTMLElement>('[data-learning-order]')!
-    expect(order).not.toBeNull()
-    expect(order.textContent).toContain(en.shell137.order)
-    expect(order.textContent).not.toContain('Left comes first')
+    expect(container.querySelector('[data-learning-order]')).toBeNull()
+    expect(container.textContent).not.toContain('Left comes first')
     for (const locale of [de, en, fr, it_]) {
+      expect(locale.shell137).not.toHaveProperty('order')
+      expect(locale.shell137).not.toHaveProperty('orderItem')
+      expect(locale.shell137).not.toHaveProperty('starEyebrow')
+      expect(locale.carousel138).not.toHaveProperty('start')
+      expect(locale.carousel138).not.toHaveProperty('continue')
       expect(locale.shell137).not.toHaveProperty('orderNote')
       expect(locale.shell137).not.toHaveProperty('allLit')
       expect(locale.nav).not.toHaveProperty('backToNebula')

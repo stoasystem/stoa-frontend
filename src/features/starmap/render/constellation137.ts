@@ -2,14 +2,16 @@
  * 卡 137：星座天空的星、提醒动效与描金。
  *
  *   星      六种状态各一个形状（glyph.ts 的 STATE_GLYPH），纯色硬边。
- *   常驻    学习中的星呼吸环；推荐的星虚线环缓转、每个周期闪一次四芒光；第 1 级未开始星座的起点信标。
- *           减少动态效果时都画成静态的加粗环。时长与缓动取 lib/attention.ts 的 ATTN。
- *   一次性  刚点亮的星白闪加光芒；它所在星座的金线描一遍；整座收集完成时按星序逐段描金。
+ *   常驻    对准的星座里眼下该去的那一颗慢慢呼吸（只此一颗，卡 137 补）；推荐的星虚线环缓转、每个周期闪一次四芒光；
+ *           第 1 级未开始星座的起点信标。减少动态效果时都画成静态的加粗环。时长与缓动取 lib/attention.ts 的 ATTN
+ *           与 motionPolicy 的 BREATHE。
+ *   一次性  刚点亮的星白闪加光芒；它所在星座的金线描一遍；整座收集完成时按星序逐段描金；
+ *           它解锁的星随后亮起来，金线从它描过去（卡 137 补，ATTN.unlock）。
  *
  * 不画模糊、光晕和渐变。
  */
 import { ATTN, ATTN_MAX_LIVE } from '@/lib/attention'
-import { cubicBezier } from '@/features/starmap/motion/motionPolicy'
+import { BREATHE, cubicBezier } from '@/features/starmap/motion/motionPolicy'
 import { crispWidth, progressArc, STATE_GLYPH } from '@/features/starmap/render/glyph'
 import { figurePoint, segmentLook, trimSegment } from '@/features/starmap/render/constellations'
 import { STATE_IN_PROGRESS, STATE_LIT, STATE_READY, type FlatInk, type SceneData, type SceneFrame, type StarMapTheme } from '@/features/starmap/render/types'
@@ -21,10 +23,10 @@ export function easeOf(css: string): (t: number) => number {
   return cubicBezier(numbers[0], numbers[1], numbers[2], numbers[3])
 }
 
-const breatheEase = easeOf(ATTN.breathe.ease)
 const beaconEase = easeOf(ATTN.beacon.ease)
 const sparkEase = easeOf(ATTN.spark.ease)
 const flareEase = easeOf(ATTN.flare.ease)
+const unlockEase = easeOf(ATTN.unlock.ease)
 
 /** 线宽：按框的比例，不细于 STATE_GLYPH.minStroke。 */
 const stroke = (share: number, box: number) => Math.max(STATE_GLYPH.minStroke, share * box)
@@ -132,6 +134,9 @@ export function starReach(box: number, state: number, recommended: boolean): num
   return g.waiting.dot * box
 }
 
+/** 呼吸时淡金面的最大不透明度：一层平涂，不是光晕。 */
+const BREATHE_GLOW = 0.16
+
 /** 画布上常驻动效的种类，按优先级：学习中的呼吸、推荐与起点信标、首次落地圈住的星座。 */
 export const LIVE_KINDS = ['breathe', 'guide', 'mark'] as const
 export type LiveKind = (typeof LIVE_KINDS)[number]
@@ -184,11 +189,16 @@ export function drawLiveMarks(
       ctx.strokeStyle = theme.lit
       continue
     }
-    const t = breatheEase(phase(time, ATTN.breathe.period))
-    ctx.globalAlpha = a * ATTN.breathe.opacity * (1 - t)
+    // 卡 137 补：慢慢地一涨一落（BREATHE 的周期，余弦起伏），不再一圈圈向外散：淡金的面与环一起涨到 ATTN.breathe.scale 倍。
+    const swell = 0.5 - 0.5 * Math.cos(phase(time, BREATHE.periodMs) * Math.PI * 2)
+    const r = base * (1 + (ATTN.breathe.scale - 1) * swell)
+    ctx.globalAlpha = a * BREATHE_GLOW * swell
+    circle(ctx, x[i], y[i], r)
+    ctx.fill()
+    ctx.globalAlpha = a * ATTN.breathe.opacity * (0.35 + 0.65 * swell)
     ctx.lineWidth = stroke(STATE_GLYPH.inProgress.width, box)
     ctx.setLineDash([])
-    circle(ctx, x[i], y[i], base * (1 + (ATTN.breathe.scale - 1) * t))
+    circle(ctx, x[i], y[i], r)
     ctx.stroke()
   }
   for (const i of marks.recommended) {
@@ -335,6 +345,92 @@ export function drawLineDraws(
         ctx.stroke()
       })
     }
+  }
+  ctx.restore()
+}
+
+/** 一次解锁在 ms 时走到哪：金线描了多少（没有线为 0），亮起来的进度（还没到为 -1）。 */
+export function unlockPhase(ms: number, withLine: boolean): { line: number; ignite: number } {
+  const u = ATTN.unlock
+  const drawFrom = u.delay
+  const igniteFrom = withLine ? u.delay + u.draw : u.delay
+  const line = withLine ? Math.max(0, Math.min(1, (ms - drawFrom) / u.draw)) : 0
+  const ignite = ms < igniteFrom ? -1 : Math.min(1, (ms - igniteFrom) / u.ignite)
+  return { line, ignite }
+}
+
+/** 一次解锁从开始到播完的毫秒数。 */
+export function unlockMs(withLine: boolean): number {
+  const u = ATTN.unlock
+  return u.delay + (withLine ? u.draw : 0) + u.ignite
+}
+
+/**
+ * 解锁的星这一帧怎么画：亮起来之前（ignite < 0）仍画成等待中的小点（waiting），亮起来时从 0.55 倍放大到原样（grow）。
+ * 不在解锁里的星不在表里。
+ */
+export function unlockLooks(frame: Pick<SceneFrame, 'attention'>): Map<number, { waiting: boolean; grow: number }> {
+  const looks = new Map<number, { waiting: boolean; grow: number }>()
+  for (const { from, star, ms } of frame.attention?.unlocks ?? []) {
+    const { ignite } = unlockPhase(ms, from >= 0)
+    looks.set(star, ignite < 0 ? { waiting: true, grow: 1 } : { waiting: false, grow: 0.55 + 0.45 * unlockEase(ignite) })
+  }
+  return looks
+}
+
+/** 卡 137 补：解锁的金线，从点亮的星描向它解锁的星；亮起来时淡去。画在连线之上、星之下。 */
+export function drawUnlockLines(
+  ctx: CanvasRenderingContext2D,
+  frame: SceneFrame,
+  theme: StarMapTheme,
+  width: number,
+  endOf: (star: number) => number,
+) {
+  const unlocks = frame.attention?.unlocks ?? []
+  if (unlocks.length === 0) return
+  ctx.save()
+  ctx.lineCap = 'round'
+  ctx.strokeStyle = theme.lit
+  ctx.lineWidth = width
+  ctx.setLineDash([])
+  for (const { from, star, ms } of unlocks) {
+    if (from < 0) continue
+    const { line, ignite } = unlockPhase(ms, true)
+    if (line <= 0) continue
+    const cut = trimSegment(frame.x[from], frame.y[from], frame.x[star], frame.y[star], endOf(from), endOf(star))
+    if (!cut) continue
+    const p = unlockEase(line)
+    ctx.globalAlpha = ignite < 0 ? 1 : Math.max(0, 1 - ignite)
+    ctx.beginPath()
+    ctx.moveTo(cut.x0, cut.y0)
+    ctx.lineTo(cut.x0 + (cut.x1 - cut.x0) * p, cut.y0 + (cut.y1 - cut.y0) * p)
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+/** 卡 137 补：解锁的星亮起来：一层淡金的面一闪，一圈金环向外散开、淡去。画在星之上。 */
+export function drawUnlockIgnites(ctx: CanvasRenderingContext2D, frame: SceneFrame, theme: StarMapTheme, boxOf: (i: number) => number) {
+  const unlocks = frame.attention?.unlocks ?? []
+  if (unlocks.length === 0) return
+  ctx.save()
+  ctx.strokeStyle = theme.lit
+  ctx.fillStyle = theme.lit
+  ctx.setLineDash([])
+  for (const { from, star, ms } of unlocks) {
+    const { ignite } = unlockPhase(ms, from >= 0)
+    if (ignite < 0 || ignite >= 1) continue
+    const box = boxOf(star)
+    const e = unlockEase(ignite)
+    const px = frame.x[star]
+    const py = frame.y[star]
+    ctx.globalAlpha = 0.35 * Math.sin(Math.PI * Math.min(1, ignite * 1.6))
+    circle(ctx, px, py, STATE_GLYPH.inProgress.ring * box * (0.8 + 0.4 * e))
+    ctx.fill()
+    ctx.globalAlpha = 0.9 * (1 - e)
+    ctx.lineWidth = stroke(STATE_GLYPH.inProgress.width, box)
+    circle(ctx, px, py, STATE_GLYPH.ready.ring * box * (1 + (ATTN.ripple.scale - 1) * e))
+    ctx.stroke()
   }
   ctx.restore()
 }

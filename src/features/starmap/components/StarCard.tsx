@@ -21,7 +21,7 @@ import { formatRetryAt } from '@/features/chapter/useStarQuizRun'
 import { Button } from '@/components/base'
 import { ExtensionTag, SkillDot, SkillHints } from '@/features/starmap/components/SkillHints'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
-import { regionMembers, withoutStar } from '@/features/starmap/components/RegionShell'
+import { withoutStar } from '@/features/starmap/components/RegionShell'
 import '@/features/starmap/components/shell137.css'
 import { recommendationReason } from '@/features/starmap/components/labels'
 import { isQuestionType, prerequisiteHints } from '@/features/starmap/model/skillPractice'
@@ -87,15 +87,14 @@ function useMapPath() {
   return (path: string) => path + kept
 }
 
-/** 卡 137 星卡眉题：区里第几颗与状态，进行中与已点亮为金色。 */
-export function StarCardEyebrow({ map, star }: { map: StarMap; star: Star }) {
+/** 卡 137 星卡眉题：星的状态，进行中与已点亮为金色。不写区里第几颗（卡 137 补：先后由星图的动效说）。 */
+export function StarCardEyebrow({ star }: { star: Star }) {
   const { t } = useTranslation('starmap')
-  const index = regionMembers(map, star.nebulaId).findIndex((s) => s.unitId === star.unitId) + 1
   const state = star.recommendation && star.state === 'ready' ? t('marker.recommended') : t(`state.${star.state}`)
   const warm = star.state === 'lit' || star.state === 'in_progress'
   return (
     <p data-star-eyebrow={star.state} className={cn('m-0 t-eyebrow', warm ? 'text-type-gold' : 'text-type-secondary')}>
-      {index > 0 ? t('shell137.starEyebrow', { n: String(index).padStart(2, '0'), state }) : state}
+      {state}
     </p>
   )
 }
@@ -364,12 +363,9 @@ export function StarCardDetails({ map, demo = false, star }: { map: StarMap; dem
   )
 }
 
-/** 卡 137：同区的星写序号，别区的写星座名。 */
+/** 卡 137：别区的星写星座名；同区的不写（卡 137 补：不再写序号）。 */
 function relationTag(map: StarMap, star: Star, other: Star): string {
-  if (other.nebulaId === star.nebulaId) {
-    const index = regionMembers(map, other.nebulaId).findIndex((s) => s.unitId === other.unitId)
-    return index >= 0 ? String(index + 1).padStart(2, '0') : ''
-  }
+  if (other.nebulaId === star.nebulaId) return ''
   const figure = map.figures?.find((f) => f.topicId === other.nebulaId)
   return figure?.name ?? map.nebulae.find((n) => n.topicId === other.nebulaId)?.name ?? ''
 }
@@ -529,7 +525,7 @@ export function StarCard({ map, demo = false, star, reducedMotion }: StarCardPro
             />
           </div>
           <div className="flex min-w-0 flex-col gap-1">
-            <StarCardEyebrow map={map} star={star} />
+            <StarCardEyebrow star={star} />
             <h1 id={STAR_TITLE_ID} className="m-0 t-title-1 t-name">
               {star.name}
             </h1>

@@ -1,16 +1,16 @@
 /*
- * 卡 137 星座近景（第 2、3 级）的 DOM 部分：页头、底部学习顺序条、左右「从哪里来 / 学完通往」侧栏、
- * 缩放级别控件、「先学 <星座>」胶囊。画布上的星、连线与序号是 Z 包画的。
+ * 卡 137 星座近景（第 2、3 级）的 DOM 部分：页头、左右「从哪里来 / 学完通往」侧栏、
+ * 缩放级别控件、「先学 <星座>」胶囊。画布上的星与连线是 Z 包画的。底部的学习顺序条与星的序号已去掉（卡 137 补）：
+ * 先后由画布上的动效说——点亮一颗星后它解锁的星亮起来，该去的那一颗慢慢呼吸。
  * 第 2 级 = 对准一个星座区（nebula 层），第 3 级 = 选中其中一颗星（star 层，星卡打开）。
  */
 import { Minus, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Fraction } from '@/components/common/Numerals'
-import { StarGlyph } from '@/features/starmap/components/StarGlyph'
 import { regionById, regionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import type { ConstellationFigure } from '@/features/starmap/constellation/constellationTypes'
-import { starLook, type Star, type StarMap } from '@/features/starmap/model/starMap'
+import type { Star, StarMap } from '@/features/starmap/model/starMap'
 import { cn } from '@/lib/utils'
 import '@/features/starmap/components/shell137.css'
 
@@ -150,7 +150,7 @@ export function RegionHeading({
           </span>
         </span>
         {wide && members.length > 0 && members.length <= 24 && (
-          <span aria-hidden="true" data-region-segments className="t-segments w-[calc(var(--starmap-order-step)*2.4)]">
+          <span aria-hidden="true" data-region-segments className="t-segments w-[var(--starmap-segments-width)]">
             {members.map((s) => (
               <span key={s.unitId} data-on={s.state === 'lit' ? '' : undefined} />
             ))}
@@ -197,82 +197,6 @@ export function ZoomLevelControl({
         <Plus size={18} strokeWidth={1.8} aria-hidden="true" />
       </button>
     </div>
-  )
-}
-
-/** 底部学习顺序条：区内的星按序，已点亮的之间连金线；点一颗选中它。手机上横向滑动。 */
-export function LearningOrder({
-  stars,
-  current,
-  wide,
-  beside = false,
-  reducedMotion,
-  onPick,
-}: {
-  stars: readonly Star[]
-  current: string | null
-  wide: boolean
-  /** 宽屏第 3 级：星卡在右边，条子靠左，到星卡前止。 */
-  beside?: boolean
-  reducedMotion: boolean
-  onPick: (star: Star) => void
-}) {
-  const { t } = useTranslation('starmap')
-  if (stars.length === 0) return null
-  const items = (
-    <ol data-learning-order-list className={cn('m-0 flex list-none items-start p-0', !wide && 'min-w-max')}>
-      {stars.map((star, i) => {
-        const n = String(i + 1).padStart(2, '0')
-        const look = starLook(star)
-        const here = star.unitId === current
-        return (
-          <li key={star.unitId} className={cn('relative flex justify-center', wide ? 'min-w-0 flex-1' : 'w-[var(--starmap-order-step)] shrink-0')}>
-            {i > 0 && <span aria-hidden="true" className="starmap-order-line" data-walked={star.state === 'lit' && stars[i - 1].state === 'lit' ? '' : undefined} />}
-            <button
-              type="button"
-              data-order-unit={star.unitId}
-              data-order-state={star.recommendation ? 'recommended' : look}
-              aria-current={here ? 'step' : undefined}
-              aria-label={t('shell137.orderItem', { n: i + 1, name: star.name, state: t(`state.${star.state}`) })}
-              onClick={() => onPick(star)}
-              className="relative flex min-h-11 min-w-11 cursor-pointer flex-col items-center gap-0.5 border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              <span className="relative inline-flex size-11 items-center justify-center rounded-full" style={here ? { background: 'var(--shell136-chip)' } : undefined}>
-                {star.state === 'in_progress' && (
-                  // 进行中：呼吸环动内层，按钮本身不动
-                  <span aria-hidden="true" data-order-breathe className={cn('absolute inset-2 rounded-full border-2 border-solid border-[color:var(--lit)]', !reducedMotion && 'attn-breathe')} />
-                )}
-                <StarGlyph state={look} size={22} progress={star.progress} recommended={Boolean(star.recommendation)} reviewDue={star.reviewDue > 0} />
-              </span>
-              <span aria-hidden="true" className={cn('t-number', here || star.state === 'in_progress' ? 'text-type-primary' : 'text-type-dim')}>
-                {n}
-              </span>
-            </button>
-          </li>
-        )
-      })}
-    </ol>
-  )
-  return (
-    <nav
-      data-starmap-overlay
-      data-canvas-keepout
-      data-learning-order
-      aria-label={t('shell137.order')}
-      className={cn(
-        'starmap-flat pointer-events-auto absolute flex items-center gap-3.5',
-        wide && beside
-          ? 'right-[calc(var(--space-24)+var(--starmap-zoom-lane)+var(--starmap-card-width)+var(--space-16))] bottom-[calc(var(--space-12)+var(--page-bottom-inset,0px))] left-6 rounded-[var(--corner-card)] px-5 py-2'
-          : wide
-          ? 'bottom-[calc(var(--space-12)+var(--page-bottom-inset,0px))] left-1/2 w-[min(var(--starmap-order-width),calc(100%-var(--space-48)*2))] -translate-x-1/2 rounded-[var(--corner-card)] px-5 py-2'
-          : 'inset-x-0 bottom-[calc(var(--space-8)+var(--page-bottom-inset,0px))] rounded-none border-x-0 px-4 py-1.5',
-      )}
-    >
-      {wide && (
-        <span className="w-28 shrink-0 t-eyebrow text-type-secondary">{t('shell137.order')}</span>
-      )}
-      {wide ? <div className="min-w-0 flex-1">{items}</div> : <div className="min-w-0 flex-1 touch-pan-x overflow-x-auto [scrollbar-width:none]">{items}</div>}
-    </nav>
   )
 }
 

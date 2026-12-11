@@ -18,7 +18,7 @@ afterEach(() => {
 })
 
 describe('外壳的级别', () => {
-  it('全景上滚轮放大进第 2 级以上：外壳换成画布对准的星座，页头、级别与学习顺序条都在，换学科的两侧按钮收起', () => {
+  it('全景上滚轮放大进第 2 级以上：外壳换成画布对准的星座，页头与级别都在（学习顺序条已去掉，卡 137 补），换学科的两侧按钮收起', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
       x: 0, y: 0, left: 0, top: 0, width: 1440, height: 900, right: 1440, bottom: 900, toJSON: () => ({}),
     } as DOMRect)
@@ -52,7 +52,7 @@ describe('外壳的级别', () => {
     expect(level).not.toBeNull()
     expect(Number(level!.getAttribute('data-zoom-level'))).toBeGreaterThanOrEqual(2)
     expect(root.querySelector('[data-region-heading]')).not.toBeNull()
-    expect(root.querySelector('[data-learning-order]')).not.toBeNull()
+    expect(root.querySelector('[data-learning-order]')).toBeNull()
     expect(root.querySelector('[data-subject-heading]')).toBeNull()
     expect(root.querySelector('[data-subject-edges]')).toBeNull()
   })

@@ -194,8 +194,10 @@ export type SceneData = {
   regionState?: Uint8Array
   /** 卡 137：每个天区的起点星下标；没有起点或起点卡在别的星座上为 -1。 */
   regionStart?: Int32Array
-  /** 卡 137：每颗星在所属星座里的序号，从 1 起，即学习顺序；没有为 0。 */
+  /** 卡 137：每颗星在所属星座里的星序，从 1 起，即学习顺序；没有为 0。不画出来，只给描金定方向。 */
   starNumber?: Uint16Array
+  /** 卡 137 补：每个天区眼下该去的那颗星的下标（regions.ts 的 restingNext）；没有为 -1。对准它时只有这颗呼吸。 */
+  regionNext?: Int32Array
   /** 卡 137：分区标题与它的天区。 */
   sectors?: readonly { name: string; nebulae: readonly number[] }[]
 }
@@ -391,6 +393,13 @@ export type SceneFrame = {
     flashes: readonly { star: number; t: number }[]
     /** 天区连线描金：collect 为星座收集完成，按星序逐段；t 为开始后的毫秒数。 */
     draws: readonly { nebula: number; ms: number; collect: boolean }[]
+    /**
+     * 卡 137 补：点亮一颗星后解锁的星：from 是点亮的那颗（没有为 -1），star 是解锁的那颗，ms 为开始后的毫秒数。
+     * 时间轴见 ATTN.unlock：亮起来之前它照旧画成等待中。
+     */
+    unlocks?: readonly { from: number; star: number; ms: number }[]
+    /** 卡 137 补：慢慢呼吸的那一颗（对准的星座眼下该去的星）；没有为 -1。 */
+    breathe?: number
     /** 卡 137：这一帧在动的常驻动效种类（constellation137.ts 的 liveKinds，限额 ATTN_MAX_LIVE）；其余画成静态。 */
     live?: readonly ('breathe' | 'guide' | 'mark')[]
   }

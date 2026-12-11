@@ -52,7 +52,7 @@ import { ConstellationSearch, FIND_BUTTON } from '@/features/starmap/components/
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { StarSheet } from '@/features/starmap/components/StarSheet'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
-import { LearningOrder, RegionHeading, RegionPorts, regionMembers, regionProgressOf, withoutStar, ZoomLevelControl, type ZoomLevel } from '@/features/starmap/components/RegionShell'
+import { RegionHeading, RegionPorts, regionMembers, regionProgressOf, withoutStar, ZoomLevelControl, type ZoomLevel } from '@/features/starmap/components/RegionShell'
 import { subjectStepOf, useSubjectArrows, useSubjectStep } from '@/features/starmap/components/SubjectStep'
 import { Carousel } from '@/features/starmap/components/CarouselCard'
 import { nebulaLabel, starLabel } from '@/features/starmap/components/labels'
@@ -224,13 +224,12 @@ export function clusterPanels(wide: boolean, width: number, bottomInset: number,
 /**
  * The two bottom corners' controls, the help star bottom left and the zoom pair bottom right
  * (card 136 follow-ups), and what can cover their corners: the phone's carousel card (full
- * width), the learning order (full width on a phone; on a wide stage narrower than its 840 plus
- * margins, or beside the star card from the left edge) and the phone's star sheet. Whichever of
+ * width) and the phone's star sheet (the learning order strip that also could is gone, card 137). Whichever of
  * them reaches into a control's lane, the control stands 8 px over the highest; none does, it
  * keeps its place over the docked composer. Set on the element, not in state: it follows the
  * sheet and the card as they move, measured with the canvas keep-outs.
  */
-const ZOOM_FLOORS = '[data-carousel-card], [data-learning-order], [data-star-sheet]'
+const ZOOM_FLOORS = '[data-carousel-card], [data-star-sheet]'
 const ZOOM_FLOOR_GAP = 8
 /** The onboarding cards over the map, and the stage width under which one reaches the pair's lane (`CARD_BAND`). */
 const ONBOARDING_CARDS = '[data-about-you], [data-first-question]'
@@ -586,7 +585,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     // The engine is built once per canvas; data, target and motion arrive below.
   }, [])
 
-  // 卡 137：盖在画布上的面板（侧栏、学习顺序条、提示、公告），量出来交给画布，名字避开它们。
+  // 卡 137：盖在画布上的面板（侧栏、提示、公告），量出来交给画布，名字避开它们。
   useLayoutEffect(() => {
     const stage = stageRef.current
     const engine = engineRef.current
@@ -1732,21 +1731,11 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           />
         )}
 
-        {/* 卡 137：第 2/3 级底部学习顺序条，宽屏第 2 级两侧是从哪里来、学完通往。 */}
-        {shellNebula && (wide || level === 2) && (
-          <LearningOrder
-            stars={regionStars}
-            current={currentStar?.unitId ?? null}
-            wide={wide}
-            beside={level === 3 && Boolean(currentStar)}
-            reducedMotion={reducedMotion}
-            onPick={(star) => chooseRef.current({ layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId })}
-          />
-        )}
+        {/* 卡 137：宽屏第 2 级两侧是从哪里来、学完通往。底部的学习顺序条已去掉（卡 137 补）：先后由画布上的动效说。 */}
         {shellNebula && wide && level === 2 && stageSize.width >= PORTS_MIN_WIDTH && <RegionPorts map={map} nebulaId={shellNebula.topicId} onGo={goRegion} />}
 
-        {/* What a tap does at this zoom (#756): one line along the bottom; up close above the learning order. */}
-        {stars.length > 0 && !carouselUp && <ZoomHintText line={zoomLine} wide={wide} raised={level > 1} />}
+        {/* What a tap does at this zoom (#756): one line along the bottom. */}
+        {stars.length > 0 && !carouselUp && <ZoomHintText line={zoomLine} wide={wide} />}
 
         <p role="status" aria-live="polite" className="sr-only">
           {announcement}

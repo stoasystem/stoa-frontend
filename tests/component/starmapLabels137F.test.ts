@@ -1,5 +1,5 @@
 /*
- * 卡 137 上线后修复：星座近景的序号与星名、星座名跟着实际星位、页面面板的避让、
+ * 卡 137 上线后修复：星座近景的星名（卡 137 补：不再写序号）、星座名跟着实际星位、页面面板的避让、
  * 滚轮放大吸附到星座、选中星在第 3 级、手放大缩小按级别放手。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -79,7 +79,7 @@ function starsOf(s: Sky, nebulaId: string): { x: number; y: number }[] {
 }
 
 describe('星座近景的星名', () => {
-  it('每个画出来的名字前都有它的两位序号；垫了底的名字，序号画在底之后', () => {
+  it('卡 137 补：画出来的名字前不再有两位序号，名字本身照写', () => {
     let backed = 0
     for (const size of [
       { width: W, height: H },
@@ -96,16 +96,12 @@ describe('星座近景的星名', () => {
       const names = s.stats().starNames ?? []
       expect(names.length).toBeGreaterThan(0)
       const ops = s.counter.ops!
+      // 没有一处画的是两位数字（以前每个名字前一个 01、02……）。
+      expect(ops.filter((op) => /^text:\d{2}$/.test(op))).toEqual([])
       for (const name of names) {
-        const number = String(scene.starNumber![name.star]).padStart(2, '0')
-        const at = ops.indexOf(`text:${number}`)
-        expect(at, `${scene.names[name.star]} 没有序号`).toBeGreaterThanOrEqual(0)
-        if (!name.backed) continue
-        backed += 1
-        // 这个名字的第一行字之前最近的一次 fill 是它的底：序号要在它之后。
-        const first = ops.findIndex((op, k) => k > at && op.startsWith('text:') && op !== `text:${number}`)
-        const fills = ops.slice(0, first).lastIndexOf('fill')
-        expect(at, `${scene.names[name.star]} 的序号被底盖住`).toBeGreaterThan(fills)
+        const first = scene.names[name.star].split(' ')[0]
+        expect(ops.some((op) => op.startsWith('text:') && op.includes(first)), `${scene.names[name.star]} 没写出来`).toBe(true)
+        if (name.backed) backed += 1
       }
       s.engine.destroy()
     }

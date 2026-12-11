@@ -47,23 +47,6 @@
   }
 }
 
-/* 学习顺序条：每颗星左侧一段线，两端都点亮时描金 */
-.starmap-order-line {
-  position: absolute;
-  /* 圆心：星的圆 44px 高 */
-  top: calc(var(--space-24) - var(--space-4) / 2);
-  right: 50%;
-  width: 100%;
-  /* 卡 138 B：与画布连线同一套墨色，没走过的是 2px 低对比分隔 */
-  height: var(--rule-width);
-  margin-top: calc(var(--rule-width) / -2);
-  background: var(--rule);
-}
-
-.starmap-order-line[data-walked] {
-  background: var(--line-lit);
-}
-
 /* 卡 137 拍板⑥：已点亮星的主按钮是描边，不是金色实底 */
 .starmap-outline {
   background: transparent;

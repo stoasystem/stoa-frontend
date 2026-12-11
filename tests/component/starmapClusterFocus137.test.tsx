@@ -216,7 +216,7 @@ describe('a region on the map route (card 137: no route scene, the same map flow
   }
   const where = () => screen.getByTestId('where').textContent
 
-  it('names every cluster on the whole view; a cluster chosen there is the same map flown to it, with its heading and learning order', async () => {
+  it('names every cluster on the whole view; a cluster chosen there is the same map flown to it, with its heading and no learning order strip', async () => {
     const { container } = await openAt('/map/math')
     expect(container.querySelector('[data-starmap-stage]')).toHaveAttribute('data-whole-view', 'true')
     const links = [...container.querySelectorAll<HTMLAnchorElement>('[data-nebula-link]')].map((link) => link.dataset.nebulaLink)
@@ -229,37 +229,31 @@ describe('a region on the map route (card 137: no route scene, the same map flow
     expect(container.querySelector('[data-cluster-route], [data-cluster-scene]')).toBeNull()
     expect(container.querySelector('[data-starmap-stage]')!.closest('[inert]')).toBeNull()
     expect(screen.getByRole('heading', { level: 1, name: 'Expressions, equations and inequalities' })).toBeInTheDocument()
-    // The learning order: the region's stars in the order the regroup table gives them.
-    const order = [...container.querySelectorAll<HTMLElement>('[data-order-unit]')].map((b) => b.dataset.orderUnit)
-    const units = regionById('math-equations')!.units
-    expect(order).toEqual(units.filter((unitId) => order.includes(unitId)))
-    expect(order.length).toBeGreaterThan(3)
+    // 卡 137 补：没有学习顺序条，也没有序号；先后由画布上的动效说。
+    expect(container.querySelector('[data-learning-order], [data-order-unit]')).toBeNull()
   })
 
   it('goes back to the whole view, focus on the cluster it opened', async () => {
     const user = userEvent.setup()
     const { container } = await openAt('/map/math')
     fireEvent.click(container.querySelector('[data-nebula-link="math-statistics"]')!)
-    await waitFor(() => expect(container.querySelector('[data-learning-order]')).not.toBeNull())
+    await waitFor(() => expect(container.querySelector('[data-region-heading="math-statistics"]')).not.toBeNull())
     await user.click(container.querySelector<HTMLElement>('[data-starmap-map-link]')!)
     await waitFor(() => expect(where()).toBe('/map/math'))
-    expect(container.querySelector('[data-learning-order]')).toBeNull()
+    expect(container.querySelector('[data-region-heading]')).toBeNull()
     await waitFor(() => expect(container.querySelector('[data-nebula-link="math-statistics"]')).toHaveFocus())
   })
 
-  it('opens ?star= on that star, its card open; a star picked in the learning order opens that one', async () => {
+  it('opens ?star= on that star, its card open; back on the region, the card closes and star= goes', async () => {
     const user = userEvent.setup()
     const units = regionById('math-integers')!.units
     const { container } = await openAt(`/map/math/cluster/math-integers?star=${units[1]}`)
     await waitFor(() => expect(container.querySelector('[data-starmap-stage]')).toHaveAttribute('data-layer', 'star'))
-    expect(container.querySelector(`[data-order-unit="${units[1]}"]`)).toBeNull()
     expect(screen.getByRole('article')).toBeInTheDocument()
-    // Back on the region, the learning order is there to pick from.
     await user.click(container.querySelector<HTMLElement>('[data-starmap-crumb-nebula]')!)
-    await waitFor(() => expect(container.querySelector(`[data-order-unit="${units[2]}"]`)).not.toBeNull())
+    await waitFor(() => expect(container.querySelector('[data-starmap-stage]')).toHaveAttribute('data-layer', 'nebula'))
     expect(where()).not.toContain('star=')
-    await user.click(container.querySelector<HTMLElement>(`[data-order-unit="${units[2]}"]`)!)
-    await waitFor(() => expect(where()).toBe(`/map/math/math-integers/${units[2]}`))
+    expect(container.querySelector('[data-learning-order], [data-order-unit]')).toBeNull()
   })
 
   it('says to learn another region first where nothing here can start yet, and goes there', async () => {
@@ -472,7 +466,7 @@ describe('the shell around the map (card 137)', () => {
 
   it('has no subject buttons once a region is open', async () => {
     const { container } = await mount('/map/math/cluster/math-equations')
-    await waitFor(() => expect(container.querySelector('[data-learning-order]')).not.toBeNull())
+    await waitFor(() => expect(container.querySelector('[data-region-heading]')).not.toBeNull())
     expect(container.querySelector('[data-subject-step]')).toBeNull()
   })
 

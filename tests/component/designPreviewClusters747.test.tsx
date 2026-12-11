@@ -163,7 +163,7 @@ describe('the design preview mounts the production star map source (#747)', () =
 
     const scene = SURFACES.find((s) => s.id === `map-cluster-${subject}`)!
     const opened = mount(scene.path(1000))
-    await waitFor(() => expect(opened.container.querySelector('[data-learning-order]')).not.toBeNull())
+    await waitFor(() => expect(opened.container.querySelector('[data-region-heading]')).not.toBeNull())
     const [, , , , clusterId] = scene.path(1000).split('/')
     expect(own).toContain(clusterId)
     opened.unmount()
