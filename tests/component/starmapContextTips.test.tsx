@@ -104,7 +104,7 @@ async function languageChosen() {
   await waitFor(() => expect(document.querySelector('[data-language-first]')).toBeNull())
 }
 
-const tip = (name: string) => document.querySelector<HTMLElement>(`[data-context-tip="${name}"]`)
+const tip = (name: string) => document.querySelector<HTMLElement>(`[data-tip="${name}"]`)
 const anyTip = () => document.querySelector('[data-context-tip]')
 const shown = (name: string) => tip(name)?.querySelector('[data-shown]') ?? null
 const gotIt = (name: string) => tip(name)!.querySelector<HTMLButtonElement>('[data-context-tip-got-it]')!
@@ -178,6 +178,29 @@ describe('where a tip stands', () => {
     const place = placeTip(chip, chip, size, layer, ['below', 'left'], [everywhere])
     expect(covers(place, chip)).toBe(false)
   })
+
+  it('never over the chosen star: slid past it, still left of the card', () => {
+    const column = { x0: 920, y0: 560, x1: 1236, y1: 700 }
+    const star = { x0: 560, y0: 520, x1: 720, y1: 600 }
+    const order = { x0: 24, y0: 640, x1: 880, y1: 720 }
+    const place = placeTip(column, card, size, layer, ['left', 'above'], [order], [star])
+    expect(place.clear).toBe(true)
+    expect(covers(place, star)).toBe(false)
+    expect(covers(place, card)).toBe(false)
+    expect(covers(place, order)).toBe(false)
+  })
+
+  it('under a chip, further down past a control in the way rather than over it', () => {
+    const chip = { x0: 280, y0: 60, x1: 340, y1: 104 }
+    const top = { x0: 16, y0: 8, x1: 359, y1: 175 }
+    const turn = { x0: 4, y0: 308, x1: 48, y1: 352 }
+    const phone = { width: 375, height: 760 }
+    const wide = { width: 351, height: 150 }
+    const place = placeTip(chip, top, wide, phone, ['below', 'left'], [turn])
+    expect(place.side).toBe('below')
+    expect(place.y).toBe(352 + 12)
+    expect(place.x + wide.width > turn.x0 && place.y < turn.y1).toBe(false)
+  })
 })
 
 describe('once per account', () => {
@@ -220,7 +243,7 @@ describe('1. a constellation close up: the learning order', () => {
     // No sides on this stage (a phone): the line says only what the bar is.
     expect(tip('orderTip')).toHaveTextContent('Stars on the left come first. This bar is the learning order.')
     expect(tip('orderTip')).not.toHaveTextContent('where it leads')
-    expect(tip('orderTip')!.querySelector('[role="status"]')).toHaveTextContent('Stars on the left come first.')
+    expect(document.querySelector('[data-context-tip="orderTip"] [role="status"]')).toHaveTextContent('Stars on the left come first.')
     fireEvent.click(gotIt('orderTip'))
     await waitFor(() => expect(tip('orderTip')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
     expect(localStorage.getItem(onceKey('orderTip', OWNER))).toBe('1')
@@ -230,6 +253,29 @@ describe('1. a constellation close up: the learning order', () => {
     await waitFor(() => expect(document.querySelector('[data-learning-order]')).not.toBeNull())
     await act(async () => {})
     expect(tip('orderTip')).toBeNull()
+  })
+
+  it('comes back at once with "Show the tips again" in the help', async () => {
+    const { nebula } = places()
+    mountRoute(`/map/math/${nebula.topicId}`)
+    await waitFor(() => expect(shown('orderTip')).not.toBeNull())
+    fireEvent.click(gotIt('orderTip'))
+    await waitFor(() => expect(tip('orderTip')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    fireEvent.click(document.querySelector('[data-starmap-help-button]')!)
+    fireEvent.click(await waitFor(() => document.querySelector<HTMLButtonElement>('[data-starmap-replay-tips]')!))
+    expect(localStorage.getItem(onceKey('orderTip', OWNER))).toBeNull()
+    await waitFor(() => expect(document.querySelector('[data-starmap-help-dialog]')).toBeNull())
+    await waitFor(() => expect(shown('orderTip')).not.toBeNull())
+  })
+
+  it('rings the bar it points at once, as it arrives', async () => {
+    const { nebula } = places()
+    mountRoute(`/map/math/${nebula.topicId}`)
+    await waitFor(() => expect(shown('orderTip')).not.toBeNull())
+    expect(document.querySelector('[data-learning-order]')!.hasAttribute('data-tip-ring')).toBe(true)
+    fireEvent.click(gotIt('orderTip'))
+    await waitFor(() => expect(tip('orderTip')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    expect(document.querySelector('[data-learning-order]')!.hasAttribute('data-tip-ring')).toBe(false)
   })
 
   it('goes on Escape too', async () => {
@@ -271,6 +317,8 @@ describe('2. a star with stars to learn first', () => {
     expect(shown('prerequisitesTip')).toBeNull()
     await openSheet()
     await waitFor(() => expect(shown('prerequisitesTip')).not.toBeNull())
+    // A phone: in the opened sheet, right above the columns, not over the map (and the chosen star).
+    expect(document.querySelector('[data-star-sheet] [data-star-relations] [data-context-tip-bubble="inline"]')).not.toBeNull()
     const { map } = places()
     const next = starRelations(map, withFirst).after.length > 0
     expect(tip('prerequisitesTip')).toHaveTextContent(
@@ -317,8 +365,11 @@ describe('3. the first review due', () => {
     expect(tip('reviewTip')).toHaveTextContent('Stars you’ve learned need a short review now and then. Tap here for a few questions and they stay lit.')
     // The chip is still there to tap, and still says what is due.
     expect(screen.getByRole('button', { name: '3 cards due for review' })).toBeInTheDocument()
+    // Ringed once, so "here" is plain.
+    expect(document.querySelector('[data-review-reminder-open]')!.hasAttribute('data-tip-ring')).toBe(true)
     fireEvent.click(gotIt('reviewTip'))
     await waitFor(() => expect(tip('reviewTip')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    expect(document.querySelector('[data-review-reminder-open]')!.hasAttribute('data-tip-ring')).toBe(false)
     expect(localStorage.getItem(onceKey('reviewTip', OWNER))).toBe('1')
     view.unmount()
 

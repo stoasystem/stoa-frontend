@@ -458,5 +458,22 @@
     "prerequisitesNext": "Die Sterne unter „{{first}}“ bereiten dich auf diesen hier vor. „{{next}}“ zeigt, wohin es weitergeht.",
     "review": "Gelernte Sterne brauchen ab und zu eine kurze Wiederholung. Tipp hier für ein paar Fragen, dann leuchten sie weiter.",
     "gotIt": "Verstanden"
+  },
+  "emptyStates": {
+    "album": {
+      "closest": "Dein erstes Sternbild ist nah",
+      "start": "Sammle dein erstes Sternbild",
+      "toGo_one": "Noch {{count}} Stern",
+      "toGo_other": "Noch {{count}} Sterne",
+      "startAt": "Beginne mit {{star}}",
+      "go": "Hinfliegen"
+    },
+    "search": {
+      "examples": "Zum Beispiel",
+      "try": "Nach {{term}} suchen"
+    },
+    "help": {
+      "replay": "Tipps noch einmal zeigen"
+    }
   }
 }

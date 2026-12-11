@@ -477,5 +477,23 @@
     "prerequisitesNext": "Le stelle sotto «{{first}}» ti preparano a questa. «{{next}}» mostra dove porta.",
     "review": "Le stelle che hai imparato hanno bisogno ogni tanto di un breve ripasso. Tocca qui per qualche domanda e restano accese.",
     "gotIt": "Ho capito"
+  },
+  "emptyStates": {
+    "album": {
+      "closest": "La tua prima costellazione è vicina",
+      "start": "Raccogli la tua prima costellazione",
+      "toGo_one": "Ancora {{count}} stella",
+      "toGo_many": "Ancora {{count}} stelle",
+      "toGo_other": "Ancora {{count}} stelle",
+      "startAt": "Inizia da {{star}}",
+      "go": "Vai lì"
+    },
+    "search": {
+      "examples": "Per esempio",
+      "try": "Cerca {{term}}"
+    },
+    "help": {
+      "replay": "Mostra di nuovo i suggerimenti"
+    }
   }
 }

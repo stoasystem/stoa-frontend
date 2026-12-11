@@ -24,7 +24,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ZoomState } from '@/features/starmap/engine/starMapEngine'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
-import { markShown, shownBefore } from '@/features/starmap/onboarding/shownOnce'
+import { markShown, shownBefore, useTipsReset } from '@/features/starmap/onboarding/shownOnce'
 import type { LayerTarget } from '@/features/starmap/view/layers'
 import { TOUCH_QUERY, useMediaQuery } from '@/hooks/layout/useMediaQuery'
 import { cn } from '@/lib/utils'
@@ -65,6 +65,7 @@ export function useZoomHint(ownerId: string): ZoomHint {
   const read = (id: string) => ({ ownerId: id, far: shownBefore('zoomHintFar', id), near: shownBefore('zoomHintNear', id) })
   const [done, setDone] = useState(() => read(ownerId))
   if (done.ownerId !== ownerId) setDone(read(ownerId))
+  useTipsReset(ownerId, () => setDone(read(ownerId)))
   const wentIn = useCallback(() => {
     markShown('zoomHintFar', ownerId)
     setDone((old) => (old.far ? old : { ...old, far: true }))

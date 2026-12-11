@@ -25,14 +25,16 @@
  * (`StarMapRoute`), as it does for the other bubbles.
  */
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
 import { Murmi } from '@/components/brand/Murmi'
 import { BUBBLE_EXIT_MS, DOCK_BELOW_PX, murmiFacing, REDUCED_EXIT_MS } from '@/features/starmap/components/MurmiBubble'
 import type { Rect } from '@/features/starmap/lighting/labelPlace'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
-import { markShown, shownBefore } from '@/features/starmap/onboarding/shownOnce'
+import { markShown, shownBefore, useTipsReset } from '@/features/starmap/onboarding/shownOnce'
 import { cn } from '@/lib/utils'
+import '@/features/ask/askGuide.css'
 
 export type ContextTipName = 'orderTip' | 'prerequisitesTip' | 'reviewTip'
 
@@ -45,6 +47,8 @@ export function useContextTip(tip: ContextTipName, ownerId: string): { pending: 
   const [seen, setSeen] = useState(() => ({ ownerId, done: shownBefore(tip, ownerId) }))
   if (seen.ownerId !== ownerId) setSeen({ ownerId, done: shownBefore(tip, ownerId) })
   const reread = useCallback(() => setSeen({ ownerId, done: shownBefore(tip, ownerId) }), [tip, ownerId])
+  // "Show the tips again" in the help (`resetTips`): read again, and the tip comes back at once.
+  useTipsReset(ownerId, reread)
   const done = useCallback(() => {
     markShown(tip, ownerId)
     setSeen({ ownerId, done: true })
@@ -70,9 +74,10 @@ function overlaps(a: Rect, b: Rect): boolean {
 /**
  * Where a `size` tip stands in a `layer`, pointing at `anchor`: on the first
  * of `sides` of `around` (the card or bar the anchor is in) that is inside the
- * layer and clear of `around` and every `keep` -- slid along that side past
- * what is in the way, if need be; else the first clear of `around` alone;
- * else the first side, pulled into the layer.
+ * layer and clear of `around`, every `hard` (the chosen star) and every `keep`
+ * -- slid along that side, or further out from it, past what is in the way, if
+ * need be; else the first clear of `around` and `hard` alone; else (`clear`
+ * false) the first side, pulled into the layer.
  */
 export function placeTip(
   anchor: Rect,
@@ -81,7 +86,8 @@ export function placeTip(
   layer: { width: number; height: number },
   sides: readonly TipSide[],
   keep: readonly Rect[] = [],
-): { x: number; y: number; side: TipSide } {
+  hard: readonly Rect[] = [],
+): { x: number; y: number; side: TipSide; clear: boolean } {
   const { width: w, height: h } = size
   const clampX = (x: number) => Math.max(EDGE, Math.min(layer.width - EDGE - w, x))
   const clampY = (y: number) => Math.max(EDGE, Math.min(layer.height - EDGE - h, y))
@@ -95,21 +101,29 @@ export function placeTip(
         : { side, x: around.x0 - GAP - w, y: clampY(middleY - h / 2) }
   const box = (place: { x: number; y: number }): Rect => ({ x0: place.x, y0: place.y, x1: place.x + w, y1: place.y + h })
   const inside = (place: { x: number; y: number }) => place.x >= EDGE - 0.5 && place.y >= EDGE - 0.5 && place.x + w <= layer.width - EDGE + 0.5 && place.y + h <= layer.height - EDGE + 0.5
-  // Each side as it comes, then slid along it just past each control in the way, nearest first --
-  // still beside `around`, so Murmi still points at it.
+  const blocked = [around, ...hard]
+  const inWay = [...keep, ...hard]
+  // Each side as it comes, then slid just past each thing in the way, nearest first: along the side
+  // (still beside `around`, so Murmi still points at it), or further out from it (above or below).
   const slid = (place: { side: TipSide; x: number; y: number }) => {
     const along =
       place.side === 'left'
-        ? keep.flatMap((rect) => [rect.y0 - GAP - h, rect.y1 + GAP]).map((y) => ({ ...place, y })).filter((p) => p.y < around.y1 && p.y + h > around.y0)
-        : keep.flatMap((rect) => [rect.x0 - GAP - w, rect.x1 + GAP]).map((x) => ({ ...place, x })).filter((p) => p.x < around.x1 && p.x + w > around.x0)
+        ? inWay.flatMap((rect) => [rect.y0 - GAP - h, rect.y1 + GAP]).map((y) => ({ ...place, y })).filter((p) => p.y < around.y1 && p.y + h > around.y0)
+        : [
+            ...inWay.flatMap((rect) => [rect.x0 - GAP - w, rect.x1 + GAP]).map((x) => ({ ...place, x })).filter((p) => p.x < around.x1 && p.x + w > around.x0),
+            ...inWay
+              .map((rect) => (place.side === 'below' ? rect.y1 + GAP : rect.y0 - GAP - h))
+              .filter((y) => (place.side === 'below' ? y > place.y : y < place.y))
+              .map((y) => ({ ...place, y })),
+          ]
     return [place, ...along.sort((a, b) => Math.abs(a.x - place.x) + Math.abs(a.y - place.y) - (Math.abs(b.x - place.x) + Math.abs(b.y - place.y)))]
   }
   const candidates = sides.map(at).flatMap(slid)
   const clearOf = (place: { x: number; y: number }, rects: readonly Rect[]) => inside(place) && !rects.some((rect) => overlaps(box(place), rect))
-  const best = candidates.find((place) => clearOf(place, [around, ...keep])) ?? candidates.find((place) => clearOf(place, [around]))
-  if (best) return { ...best, x: Math.round(best.x), y: Math.round(best.y) }
+  const best = candidates.find((place) => clearOf(place, [...blocked, ...keep])) ?? candidates.find((place) => clearOf(place, blocked))
+  if (best) return { ...best, x: Math.round(best.x), y: Math.round(best.y), clear: true }
   const first = at(sides[0] ?? 'above')
-  return { side: first.side, x: Math.round(clampX(first.x)), y: Math.round(clampY(first.y)) }
+  return { side: first.side, x: Math.round(clampX(first.x)), y: Math.round(clampY(first.y)), clear: false }
 }
 
 function relative(element: Element, origin: DOMRect): Rect {
@@ -123,7 +137,7 @@ function controlsBeside(stage: HTMLElement, own: HTMLElement, anchor: Element, a
   const rects: Rect[] = []
   for (const control of controls) {
     if (own.contains(control) || control.contains(own) || control.contains(anchor) || control.contains(around) || around.contains(control)) continue
-    if (control.closest('[aria-hidden="true"]')) continue
+    if (control.closest('[aria-hidden="true"], [data-tip-cleared]')) continue
     const box = control.getBoundingClientRect()
     if (box.width === 0 || box.height === 0) continue
     rects.push(relative(control, origin))
@@ -143,13 +157,25 @@ export type ContextTipBubbleProps = {
   say: (stage: HTMLElement) => string
   /** Brought into its scrolling card's view once, as it arrives. */
   reveal?: boolean
+  /** What it never covers besides `around`, in the stage's px, read as it is now: the chosen star. */
+  avoid?: () => Rect | null
+  /**
+   * On a phone (docked), a slot inside the card to stand in instead of over the map: above
+   * the opened sheet the only room is where the chosen star is framed.
+   */
+  inline?: string
+  /**
+   * On a phone (docked), controls that step aside while the tip is up, where the only room
+   * for it is over them (`starmap.css`'s `[data-tip-cleared]`): they fade out and take no taps.
+   */
+  clears?: string
   /** Calls `listener` when the map comes to rest; returns the way to stop. */
   watch?: (listener: () => void) => () => void
   /** "Got it" or Escape, once the tip has faded. */
   onDismiss: () => void
 }
 
-export function ContextTipBubble({ tip, anchor, around = [], sides, say, reveal = false, watch, onDismiss }: ContextTipBubbleProps) {
+export function ContextTipBubble({ tip, anchor, around = [], sides, say, reveal = false, avoid, inline, clears, watch, onDismiss }: ContextTipBubbleProps) {
   const { t } = useTranslation('starmap')
   const lineId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -160,9 +186,13 @@ export function ContextTipBubble({ tip, anchor, around = [], sides, say, reveal 
   const [leaving, setLeaving] = useState(false)
   const [facing, setFacing] = useState<'left' | 'right'>('right')
   const reducedMotion = usePrefersReducedMotion()
+  // On a phone with an `inline` slot: the tip stands in it, not over the map.
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
   const sayRef = useRef(say)
+  const avoidRef = useRef(avoid)
   useLayoutEffect(() => {
     sayRef.current = say
+    avoidRef.current = avoid
   })
   const sidesKey = sides.join(' ')
   const aroundKey = around.join('\n')
@@ -180,7 +210,15 @@ export function ContextTipBubble({ tip, anchor, around = [], sides, say, reveal 
     let last = ''
     let revealed = !reveal
     let observed: Element | null = null
+    let ringed: HTMLElement | null = null
+    const cleared = new Set<HTMLElement>()
     const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => follow())
+    // What it points at is ringed once as the tip arrives (`askGuide.css`, as Ask's tour does), so "here" is plain.
+    const ring = (target: Element) => {
+      if (ringed || !(target instanceof HTMLElement)) return
+      ringed = target
+      target.dataset.tipRing = ''
+    }
 
     const measure = (): boolean => {
       const target = stage.querySelector(anchor)
@@ -206,8 +244,27 @@ export function ContextTipBubble({ tip, anchor, around = [], sides, say, reveal 
         still = 0
         return true
       }
-      const origin = root.getBoundingClientRect()
       const layer = { width: root.clientWidth, height: root.clientHeight }
+      const inCard = inline && layer.width < DOCK_BELOW_PX ? stage.querySelector<HTMLElement>(inline) : null
+      if (inCard !== slot) {
+        setSlot(inCard)
+        still = 0
+        return true
+      }
+      if (inCard) {
+        // In the card, right above what it points at: nothing to place.
+        ring(target)
+        setPlaced(true)
+        return true
+      }
+      // On a phone, what steps aside for it does, before it is placed: it is not in the way then.
+      if (clears && layer.width < DOCK_BELOW_PX) {
+        for (const control of stage.querySelectorAll<HTMLElement>(clears)) {
+          control.dataset.tipCleared = ''
+          cleared.add(control)
+        }
+      }
+      const origin = root.getBoundingClientRect()
       const outerBox = relative(holder, origin)
       // Pointed at where it shows: a column scrolled half out of its card, by the part in sight.
       const shown = relative(target, origin)
@@ -220,11 +277,13 @@ export function ContextTipBubble({ tip, anchor, around = [], sides, say, reveal 
       const point = anchorBox.x1 > anchorBox.x0 && anchorBox.y1 > anchorBox.y0 ? anchorBox : outerBox
       // Narrower than a bubble beside something fits, it spans the map, as Murmi's bubbles dock.
       box.style.width = layer.width < DOCK_BELOW_PX ? `${Math.max(0, layer.width - 2 * EDGE)}px` : ''
-      const place = placeTip(point, outerBox, { width: box.offsetWidth, height: box.offsetHeight }, layer, order, controlsBeside(stage, box, target, holder, origin))
+      const hard = avoidRef.current?.()
+      const place = placeTip(point, outerBox, { width: box.offsetWidth, height: box.offsetHeight }, layer, order, controlsBeside(stage, box, target, holder, origin), hard ? [hard] : [])
       box.style.transform = `translate(${place.x}px, ${place.y}px)`
       box.style.visibility = 'visible'
       box.dataset.side = place.side
       setFacing(murmiFacing((point.x0 + point.x1) / 2, place.x))
+      ring(target)
       setPlaced(true)
       const now = `${place.x},${place.y},${point.x0},${point.y0}`
       still = now === last ? still + 1 : 0
@@ -252,11 +311,13 @@ export function ContextTipBubble({ tip, anchor, around = [], sides, say, reveal 
       if (handle !== null) cancel(handle)
       if (waiting !== null) window.clearTimeout(waiting)
       size?.disconnect()
+      if (ringed) delete ringed.dataset.tipRing
+      for (const control of cleared) delete control.dataset.tipCleared
       stage.removeEventListener('scroll', follow, true)
       window.removeEventListener('resize', follow)
       unwatch?.()
     }
-  }, [anchor, aroundKey, sidesKey, reveal, watch])
+  }, [anchor, aroundKey, sidesKey, reveal, inline, clears, slot, watch])
 
   // Waved away: a short fade, then gone; focus that was on the tip goes to what it pointed at.
   const dismissRef = useRef(onDismiss)
@@ -292,17 +353,18 @@ export function ContextTipBubble({ tip, anchor, around = [], sides, say, reveal 
     return () => window.removeEventListener('keydown', onKey, true)
   }, [placed, leaving])
 
-  return (
-    <div ref={rootRef} data-context-tip={tip} className="pointer-events-none absolute inset-0">
-      <p role="status" className="sr-only">
-        {placed && !leaving ? line : ''}
-      </p>
+  const bubble = (
       <aside
         ref={boxRef}
         data-starmap-overlay
+        data-context-tip-bubble={slot ? 'inline' : 'floating'}
+        data-tip={tip}
         aria-labelledby={lineId}
-        className={cn('absolute left-0 top-0 z-10 w-[min(320px,calc(100%-32px))]', leaving ? 'pointer-events-none' : 'pointer-events-auto')}
-        style={{ visibility: 'hidden' }}
+        className={cn(
+          slot ? 'relative w-full' : 'absolute left-0 top-0 z-10 w-[min(320px,calc(100%-32px))]',
+          leaving ? 'pointer-events-none' : 'pointer-events-auto',
+        )}
+        style={slot ? undefined : { visibility: 'hidden' }}
       >
         <div className="starmap-first-landing starmap-flat-bubble space-y-2 px-4 py-3 text-on-sky" data-shown={placed || undefined} data-leaving={leaving || undefined}>
           <div className="flex items-start gap-2">
@@ -319,6 +381,13 @@ export function ContextTipBubble({ tip, anchor, around = [], sides, say, reveal 
           </div>
         </div>
       </aside>
+  )
+  return (
+    <div ref={rootRef} data-context-tip={tip} className="pointer-events-none absolute inset-0">
+      <p role="status" className="sr-only">
+        {placed && !leaving ? line : ''}
+      </p>
+      {slot ? createPortal(bubble, slot) : bubble}
     </div>
   )
 }

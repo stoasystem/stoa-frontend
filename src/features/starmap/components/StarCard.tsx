@@ -444,6 +444,8 @@ export function StarCardRelations({ map, star }: { map: StarMap; star: Star }) {
   if (before.length === 0 && after.length === 0) return null
   return (
     <div data-star-relations className="flex flex-col gap-3">
+      {/* Where the first-time tip stands on a phone (`ContextTips.tsx`): not there while empty. */}
+      <div data-star-tip-slot className="contents empty:hidden" />
       {before.length > 0 && (
         <section aria-labelledby="starmap-star-prerequisites" className="flex flex-col gap-1.5">
           <h2 id="starmap-star-prerequisites" className="m-0 t-eyebrow text-type-secondary">

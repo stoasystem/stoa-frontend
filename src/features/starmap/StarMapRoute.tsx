@@ -38,6 +38,8 @@ import { useFirstReveal } from '@/features/starmap/onboarding/useFirstReveal'
 import { useZoomHint } from '@/features/starmap/onboarding/ZoomHint'
 import { ContextTipBubble, useContextTip } from '@/features/starmap/onboarding/ContextTips'
 import { starRelations } from '@/features/starmap/components/StarCard'
+import { resetTips } from '@/features/starmap/onboarding/shownOnce'
+import { starBox } from '@/features/starmap/components/MurmiBubble'
 import { ReviewReminderBubble, ReviewReminderCorner } from '@/features/starmap/reviewReminder/ReviewReminderMurmi'
 import { useReviewReminder } from '@/features/starmap/reviewReminder/useReviewReminder'
 import { DEFAULT_SUBJECT_ID, DEMO_STAR_COUNT, fixtureSizeFrom, foveationFrom, useStarMap } from '@/features/starmap/useStarMap'
@@ -291,6 +293,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const sky = (
     <StarMapView demo={demo} map={stage.map} target={firstReveal.target ?? findStar.target ?? (reminderBubble ? reminder.target : null) ?? stage.target} path={findStar.path} marked={reminderBubble?.unitId ?? null} markCluster={first.cluster && !findStar.path ? first.cluster.clusterId : null} onNavigate={onNavigate} land={stage.land} onFirstFrame={onFirstFrame} onCentreGalaxy={onCentreGalaxy} onOpenCluster={onOpenCluster} guide={zoomGuide} onEnterNebula={zoomWentIn} foveate={search.has('foveation') ? foveationFrom(search) : false}
       focusRegionId={viewRegionId} onZoomLevelChange={setCanvasLevel} aimRegionId={startHere.pick?.region.regionId ?? null} onJump={onJump} turnTo={turnTo}
+      onReplayTips={() => resetTips(ownerId)}
       // What is due sits in the map's status strip (card 136), not in a corner of its own.
       status={(wide) =>
         reminderCorner && reminder.summary ? (
@@ -360,6 +363,16 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
               around={['[data-star-card]', '[data-star-sheet]']}
               sides={['left', 'above']}
               reveal
+              // Never over the chosen star; on a phone, inside the sheet above its columns.
+              avoid={() => {
+                const spot = locate(tipStar.unitId)
+                if (!spot) return null
+                // The glyph and its name, plus the chosen ring drawn around it.
+                const box = starBox(spot)
+                const ring = Math.max(spot.size, 32)
+                return { x0: box.x0 - ring, y0: box.y0 - ring, x1: box.x1 + ring, y1: box.y1 + ring }
+              }}
+              inline="[data-star-sheet] [data-star-tip-slot]"
               say={() => {
                 const first = t('star.prerequisites')
                 return starRelations(map, tipStar).after.length > 0
@@ -377,6 +390,9 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
               // On a phone the chip is in the top rows: the tip stands under all of them.
               around={['[data-starmap-phone-top]', '[data-review-reminder]']}
               sides={['below', 'left']}
+              // On a phone the only room under the top rows is over the carousel's turn buttons:
+              // they step aside while the tip is up (a swipe and the dots still turn it).
+              clears="[data-carousel-step]"
               say={() => t('contextTips.review')}
               watch={watch}
               onDismiss={reviewTip.done}

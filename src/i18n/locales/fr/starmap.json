@@ -477,5 +477,23 @@
     "prerequisitesNext": "Les étoiles sous « {{first}} » te préparent à celle-ci. « {{next}} » montre où elle mène.",
     "review": "Les étoiles apprises ont besoin d’une petite révision de temps en temps. Touche ici pour quelques questions, et elles restent allumées.",
     "gotIt": "Compris"
+  },
+  "emptyStates": {
+    "album": {
+      "closest": "Ta première constellation est proche",
+      "start": "Collectionne ta première constellation",
+      "toGo_one": "Encore {{count}} étoile",
+      "toGo_many": "Encore {{count}} étoiles",
+      "toGo_other": "Encore {{count}} étoiles",
+      "startAt": "Commence par {{star}}",
+      "go": "Y aller"
+    },
+    "search": {
+      "examples": "Par exemple",
+      "try": "Rechercher {{term}}"
+    },
+    "help": {
+      "replay": "Revoir les astuces"
+    }
   }
 }
