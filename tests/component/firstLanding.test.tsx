@@ -453,7 +453,7 @@ describe('the first reveal on a constellation sky (2026-12)', () => {
     const map = asRegions(newcomerMap(1000, ALL_LESSONS))
     const next = map.stars.find((star) => star.recommendation && subjectOfNebula(map, star.nebulaId) === 'math')!
     const expected = {
-      en: ['Your first star is lit!', `When a whole constellation is lit, it goes into your album. Next: ${next.name}`],
+      en: ['Your first star is lit!', `When a whole constellation is lit, it goes into your collection. Next: ${next.name}`],
       de: ['Dein erster Stern leuchtet!', `Wenn ein ganzes Sternbild leuchtet, kommt es in deine Sammlung. Als Nächstes: ${next.name}`],
       fr: ['Ta première étoile brille !', `Quand toute une constellation brille, elle rejoint ta collection. Ensuite : ${next.name}`],
       it: ['La tua prima stella è accesa!', `Quando un’intera costellazione è accesa, entra nella tua collezione. Prossima: ${next.name}`],

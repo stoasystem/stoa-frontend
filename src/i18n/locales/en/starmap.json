@@ -70,7 +70,7 @@
   },
   "firstReveal": {
     "title": "Your first star is lit!",
-    "body": "When a whole constellation is lit, it goes into your album. Next: {{name}}",
+    "body": "When a whole constellation is lit, it goes into your collection. Next: {{name}}",
     "show": "Show me the next star",
     "later": "Got it"
   },
