@@ -173,12 +173,13 @@ export function SolarSystemHome() {
   const cardBox = useHeight()
   const albumBox = useHeight()
   const gutter = SOLAR_GUTTER
-  // 收藏卡：手机在继续卡下面；宽屏在右下，与继续卡对称；右边放不下时（平板竖屏一档）也叠在继续卡下面。
+  // 收藏卡：宽屏在右下，与继续卡对称；右边放不下时（平板竖屏一档）叠在继续卡下面。手机上不放（卡 139 补）：
+  // 行星一列需要那块地方；收藏册仍从标题「我的星空」和「我」页进得去。
   const sideRoom = box.width - CARD_WIDE_ABOVE - 3 * gutter
   const stacked = !phone && !beside && sideRoom < ALBUM.min
-  const albumWidth = phone ? box.width : beside ? CARD_WIDTH : stacked ? Math.min(CARD_WIDE_ABOVE, box.width - 2 * gutter) : Math.min(ALBUM.wide, sideRoom)
-  const album = collection.total > 0 && box.width > 0 && albumWidth >= ALBUM.min
-  const albumRoom = (phone || stacked) && album && albumBox.height > 0 ? albumBox.height + gutter / 2 : 0
+  const albumWidth = beside ? CARD_WIDTH : stacked ? Math.min(CARD_WIDE_ABOVE, box.width - 2 * gutter) : Math.min(ALBUM.wide, sideRoom)
+  const album = !phone && collection.total > 0 && box.width > 0 && albumWidth >= ALBUM.min
+  const albumRoom = stacked && album && albumBox.height > 0 ? albumBox.height + gutter / 2 : 0
   // Side by side on a wide screen: the continue card and the collection share one row.
   const paired = !phone && !stacked && (card || album)
   const tallest = Math.max(card ? cardBox.height : 0, album && !phone && !stacked ? albumBox.height : 0)
@@ -195,7 +196,7 @@ export function SolarSystemHome() {
     })
   }, [])
   const sectionRef = useRef<HTMLElement>(null)
-  const layout = phone ? placePhone(orbits, box.width, box.height, lift + grown + albumRoom, rows) : placeWide(orbits, box.width, box.height, reserve)
+  const layout = phone ? placePhone(orbits, box.width, box.height, lift + grown, rows) : placeWide(orbits, box.width, box.height, reserve)
   const scale = 'scale' in layout ? layout.scale : 1
   const dense = 'dense' in layout && layout.dense
   const column = 'column' in layout && layout.column
@@ -241,7 +242,7 @@ export function SolarSystemHome() {
                 blink={blink}
                 phone={phone}
                 beside={beside}
-                lift={lift + albumRoom}
+                lift={lift + (stacked ? albumRoom : 0)}
                 inRow={paired}
               />
             )
@@ -250,10 +251,9 @@ export function SolarSystemHome() {
                 collection={collection}
                 sky={map}
                 fresh={fresh}
-                phone={phone}
-                compact={phone || albumWidth < ALBUM.named}
+                compact={albumWidth < ALBUM.named}
                 boxRef={albumBox.ref}
-                style={paired ? { width: albumWidth, marginLeft: 'auto' } : { position: 'absolute', zIndex: 4, ...albumPlace(phone, beside, lift, albumWidth, stacked) }}
+                style={paired ? { width: albumWidth, marginLeft: 'auto' } : { position: 'absolute', zIndex: 4, ...albumPlace(beside, lift, albumWidth, stacked) }}
               />
             )
             // Side by side, the two cards are one row: the same top and foot, as tall as the taller.
@@ -278,9 +278,8 @@ export function SolarSystemHome() {
 /** 卡 137：卡片离屏幕边的距离，即 --space-24。 */
 const SOLAR_GUTTER = 24
 
-function albumPlace(phone: boolean, beside: boolean, lift: number, width: number, stacked: boolean) {
+function albumPlace(beside: boolean, lift: number, width: number, stacked: boolean) {
   if (stacked) return { left: 'var(--space-24)', bottom: `calc(var(--page-bottom-inset, 0px) + var(--space-16) + ${lift}px)`, width }
-  if (phone) return { left: 'var(--space-12)', right: 'var(--space-12)', bottom: `calc(var(--page-bottom-inset, 0px) + var(--space-12) + ${lift}px)` }
   if (beside) return { right: 'var(--space-24)', bottom: 'var(--space-20)', width }
   return { right: 'var(--space-24)', bottom: `calc(var(--page-bottom-inset, 0px) + var(--space-16) + ${lift}px)`, width }
 }

@@ -502,3 +502,15 @@
     transition: none;
   }
 }
+
+/*
+ * 卡 139 补：手机上行星小，数字角标居中在环上会盖住行星。角标的左下角落在环的右上（45°），
+ * 只压住环边；名字离行星远一点，给角标让出地方。
+ */
+[data-solar-home='phone'] .solar-due-badge {
+  transform: translate(-1px, calc(-100% + 1px));
+}
+
+[data-solar-home='phone'] .solar-planet {
+  gap: var(--space-12);
+}

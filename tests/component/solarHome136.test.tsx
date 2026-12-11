@@ -116,6 +116,18 @@ describe('the solar system order', () => {
   })
 })
 
+describe('the planets on a phone (card 139 follow-up)', () => {
+  it('at 375 x 812 with the continue card (no collection card), five planets in one column, 16 from the edge, one step apart, no scrolling', () => {
+    // 768 under the top bar; the continue card with its review row is 196 tall, 103 over the room it was set for.
+    const layout = placePhone([0, 1, 2, 3, 4], 375, 768, 103, [42, 42, 42, 42, 42])
+    expect(layout.column).toBe(true)
+    expect(layout.height).toBe(768)
+    for (const planet of layout.planets) expect(planet.x - planet.size / 2).toBeCloseTo(16)
+    const steps = layout.planets.slice(1).map((planet, index) => planet.y - layout.planets[index].y)
+    for (const step of steps) expect(step).toBeGreaterThanOrEqual(60)
+  })
+})
+
 describe('the search on the home (card 139)', () => {
   it('is the star map\'s own search, opened with / too, and a knowledge point found goes to its star in its constellation', () => {
     const map = demoMap()

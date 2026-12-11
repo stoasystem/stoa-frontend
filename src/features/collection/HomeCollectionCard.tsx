@@ -1,5 +1,5 @@
 /*
- * 卡 137：首页的星座收藏卡，像游戏的成就进度。已收集几座、最近几枚徽章、
+ * 卡 137：首页的星座收藏卡（只在宽屏，卡 139 补），像游戏的成就进度。已收集几座、最近几枚徽章、
  * 下一个还差几颗，文字链接打开 /me 的收藏册。与「继续学习」卡同一风格，不放金色实底按钮。
  */
 import type { CSSProperties, Ref } from 'react'
@@ -17,15 +17,13 @@ export function HomeCollectionCard({
   collection,
   sky,
   fresh,
-  phone,
-  compact = phone,
+  compact = false,
   boxRef,
   style,
 }: {
   collection: Collection
   sky: Pick<StarMap, 'stars'>
   fresh: ReadonlySet<string>
-  phone: boolean
   /** 窄卡：徽章小一号，不写星座名。 */
   compact?: boolean
   boxRef?: Ref<HTMLElement>
@@ -64,35 +62,22 @@ export function HomeCollectionCard({
           )
         })}
       </ul>
-      {phone ? (
-        <div className="mt-auto flex items-center gap-[var(--space-8)]">
-          {next && nextName && (
-            <span className="t-meta t-clamp-1 min-w-0 flex-1" data-home-collection-next={next.region.regionId}>
-              {t('collection137.next', { name: nextName, count: left })}
-            </span>
-          )}
-          <Link to={CONSTELLATIONS_PATH} className="collection-link t-label ml-auto" data-home-collection-link aria-label={t('collection137.open')}>
-            <ChevronRight aria-hidden="true" className="collection-chevron" />
-          </Link>
-        </div>
-      ) : (
-        <div className="mt-auto flex flex-wrap items-center gap-x-[var(--space-12)]">
-          {next && nextName && (
-            <span className="t-meta min-w-0 shrink" data-home-collection-next={next.region.regionId}>
-              {t('collection137.next', { name: nextName, count: left })}
-            </span>
-          )}
-          {next && (
-            <span aria-hidden="true" className="collection-meter min-w-[var(--space-32)] flex-1">
-              <span style={{ width: `${next.total > 0 ? (next.lit / next.total) * 100 : 0}%` }} />
-            </span>
-          )}
-          <Link to={CONSTELLATIONS_PATH} className="collection-link t-label ml-auto" data-home-collection-link>
-            {t('collection137.open')}
-            <ChevronRight aria-hidden="true" className="collection-chevron" />
-          </Link>
-        </div>
-      )}
+      <div className="mt-auto flex flex-wrap items-center gap-x-[var(--space-12)]">
+        {next && nextName && (
+          <span className="t-meta min-w-0 shrink" data-home-collection-next={next.region.regionId}>
+            {t('collection137.next', { name: nextName, count: left })}
+          </span>
+        )}
+        {next && (
+          <span aria-hidden="true" className="collection-meter min-w-[var(--space-32)] flex-1">
+            <span style={{ width: `${next.total > 0 ? (next.lit / next.total) * 100 : 0}%` }} />
+          </span>
+        )}
+        <Link to={CONSTELLATIONS_PATH} className="collection-link t-label ml-auto" data-home-collection-link>
+          {t('collection137.open')}
+          <ChevronRight aria-hidden="true" className="collection-chevron" />
+        </Link>
+      </div>
     </aside>
   )
 }

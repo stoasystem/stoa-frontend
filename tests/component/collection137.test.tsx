@@ -148,6 +148,21 @@ describe('首页的收藏卡', () => {
     }
   })
 
+  it('卡 139 补：手机上不放收藏卡，「继续学习」卡贴在 Ask 停靠栏上方 12；收藏册从标题「我的星空」进', () => {
+    for (const width of [375, 360]) {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+        x: 0, y: 0, left: 0, top: 0, width, height: 812, right: width, bottom: 812, toJSON: () => ({}),
+      } as DOMRect)
+      const view = home(sky137({ ...all('math-integers'), ...lightFirst('math-fractions', 3), 'physik-praxis-messen-energiesparen-steuern': 'in_progress' }))
+      expect(document.querySelector('[data-solar-home="phone"]'), `${width}`).not.toBeNull()
+      expect(document.querySelector('[data-home-collection]'), `${width}`).toBeNull()
+      const cont = document.querySelector<HTMLElement>('[data-solar-continue]')!
+      expect(cont.style.bottom).toBe('calc(var(--page-bottom-inset, 0px) + var(--space-12) + 0px)')
+      expect(document.querySelector('[data-solar-sun-link]')).toHaveAttribute('href', '/me/album')
+      view.unmount()
+    }
+  })
+
 
   it('新收集的徽章翻入只播一次；第一次来只记下不播', () => {
     const before = sky137({ ...all('math-integers'), 'physik-praxis-messen-energiesparen-steuern': 'in_progress' })
