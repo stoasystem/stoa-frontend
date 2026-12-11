@@ -34,7 +34,7 @@
  * and a double tap in the engine. The route follows what is chosen, never the zoom.
  */
 import * as Dialog from '@radix-ui/react-dialog'
-import { ArrowUp, ChevronLeft, Diff, Minus, Plus, X } from 'lucide-react'
+import { ArrowUp, ChevronLeft, Diff, Minus, Plus, RotateCcw, X } from 'lucide-react'
 import { useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useTranslation, type UseTranslationResponse } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
@@ -152,6 +152,8 @@ export type StarMapViewProps = {
   onEnterNebula?: (nebulaId: string) => void
   /** In the status strip, before the help and zoom (card 136): the review reminder, told whether the stage is wide. */
   status?: (wide: boolean) => ReactNode
+  /** "Show the tips again" in the help star's dialog: forgets this account's one-time tips. The dialog closes after it. */
+  onReplayTips?: () => void
   /** Drawn above the canvas, below the controls: the lighting layer (#51), told where a star -- or, by its id, a nebula -- is drawn. */
   overlay?: (locate: (unitId: string) => StarOnScreen | null, watch: (listener: () => void) => () => void) => ReactNode
   /** 卡 137：非空时镜头飞到这个星座区的第 2 级。 */
@@ -335,7 +337,7 @@ function LegendHow({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
 const OVERLAY_LINK =
   'inline-flex min-h-11 items-center text-on-sky hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
-export function StarMapView({ map, demo = false, target, path, marked, markCluster, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, status, focusRegionId, onZoomLevelChange, onRegionFocus, aimRegionId, onJump, turnTo }: StarMapViewProps) {
+export function StarMapView({ map, demo = false, target, path, marked, markCluster, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, status, onReplayTips, focusRegionId, onZoomLevelChange, onRegionFocus, aimRegionId, onJump, turnTo }: StarMapViewProps) {
   const { t, i18n } = useTranslation('starmap')
   // The map's own links keep the query (`?points=`, the dev switches), as its
   // navigation does: a switch must hand the engine the same sky (#123).
@@ -1412,6 +1414,20 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 </div>
                 <h3 className="m-0 text-[13px] font-semibold text-on-sky">{t('legend.label')}</h3>
                 <LegendBody t={t} />
+                {onReplayTips && (
+                  <button
+                    type="button"
+                    data-starmap-replay-tips
+                    onClick={() => {
+                      onReplayTips()
+                      setHelpOpen(false)
+                    }}
+                    className="-ml-2 inline-flex min-h-11 cursor-pointer items-center gap-2 self-start rounded-[8px] border-0 bg-transparent px-2 t-meta text-[color:var(--on-sky-plain)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring"
+                  >
+                    <RotateCcw size={14} strokeWidth={1.8} aria-hidden="true" />
+                    {t('emptyStates.help.replay')}
+                  </button>
+                )}
               </Dialog.Content>
             </div>
           )}

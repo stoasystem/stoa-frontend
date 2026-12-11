@@ -6,7 +6,7 @@
 import { SUBJECT_CYCLE, regionProgress, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import type { Galaxy, LearningState, StarMap } from '@/features/starmap/model/starMap'
 import { clusterPath } from '@/features/starmap/view/layers'
-import { planetsOf, takenOf, type Planet } from '@/features/solarSystem/solarHome'
+import { homeStartOf, planetsOf, takenOf, type Planet } from '@/features/solarSystem/solarHome'
 
 type Sky = Pick<StarMap, 'stars'>
 
@@ -72,6 +72,20 @@ export function nextToCollect(regions: readonly RegionProgress[]): RegionProgres
   return nearlyDone(regions, 1)[0] ?? regions.find((r) => r.state !== 'done' && r.startUnitId) ?? regions.find((r) => r.state !== 'done') ?? null
 }
 
+/**
+ * 收藏册空着（一个都没收集）时顶部那一个：已动过的星座里还差最少几颗的；
+ * 差得一样多时按学习顺序（regions 本来的顺序：学科循环，再按重组表）。一个都没动过时为 null，
+ * 交给推荐的起点（homeStartOf）。
+ */
+export function closestToCollect(regions: readonly RegionProgress[]): RegionProgress | null {
+  let best: RegionProgress | null = null
+  for (const r of regions) {
+    if (r.state !== 'active' && r.state !== 'started') continue
+    if (!best || left(r) < left(best)) best = r
+  }
+  return best
+}
+
 /** 首页的几枚徽章：已收集的在前，再接快收集到了的，不够时用未开始的补齐。 */
 export function badgesOf(regions: readonly RegionProgress[], count = 5): RegionProgress[] {
   const done = regions.filter((r) => r.state === 'done')
@@ -102,3 +116,26 @@ export function badgeTarget(sky: Sky, progress: RegionProgress): BadgeTarget {
   const star = progress.state === 'untouched' ? (progress.startUnitId ?? progress.nextUnitId) : (progress.nextUnitId ?? progress.startUnitId)
   return { to: clusterPath(region.subjectId, region.regionId, star), blockedBy: null }
 }
+
+export type FirstTarget = { progress: RegionProgress; to: string; startName: string | null }
+
+/**
+ * 收藏册空着时顶部那一个星座：已动过的里还差最少几颗的（同样多按学习顺序）；
+ * 一颗都没动时是推荐的起点（与首页同一套 homeStartOf），学科先取上次在星图上打开的，再按学科循环顺序。
+ */
+export function firstTargetOf(map: Pick<StarMap, 'stars' | 'nebulae' | 'subject'>, collection: Collection, lastSubject?: string): FirstTarget | null {
+  const closest = closestToCollect(collection.regions)
+  if (closest) return { progress: closest, to: badgeTarget(map, closest).to, startName: null }
+  const taken = collection.subjects.map((s) => s.planet.subjectId)
+  const order = lastSubject && taken.includes(lastSubject) ? [lastSubject, ...taken.filter((id) => id !== lastSubject)] : taken
+  for (const subjectId of order) {
+    const start = homeStartOf(map, subjectId)
+    const progress = start ? collection.regions.find((r) => r.region.regionId === start.regionId) : undefined
+    if (start && progress) return { progress, to: clusterPath(progress.region.subjectId, start.regionId, start.star.unitId), startName: start.star.name }
+  }
+  const next = nextToCollect(collection.regions)
+  if (!next) return null
+  const startName = next.state === 'untouched' && next.startUnitId ? (map.stars.find((s) => s.unitId === next.startUnitId)?.name ?? null) : null
+  return { progress: next, to: badgeTarget(map, next).to, startName }
+}
+

@@ -33,7 +33,7 @@ import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersRed
 import type { FrameScheduler, StarOnScreen } from '@/features/starmap/engine/starMapEngine'
 import { orderedNebulae, subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { isNewcomer, recommendedIn } from '@/features/starmap/onboarding/firstLanding'
-import { markShown, shownBefore } from '@/features/starmap/onboarding/shownOnce'
+import { markShown, shownBefore, useTipsReset } from '@/features/starmap/onboarding/shownOnce'
 
 /** Whether the sky is laid out as star clusters (`layoutClusteredSky` gives every star its route chapter). */
 export function isClusterSky(map: Pick<StarMap, 'stars'>): boolean {
@@ -63,6 +63,7 @@ export type ClusterHint = {
 /** `hold`: the sky is not the server's yet (a cached one, #757): neither decided nor shown until it is. */
 export function useClusterHint(map: StarMap, ownerId: string, { blocked, hold = false }: { blocked: boolean; hold?: boolean }): ClusterHint {
   const [done, setDone] = useState(() => shownBefore('clusterHint', ownerId))
+  useTipsReset(ownerId, () => setDone(false))
   // Decided once, on the first sky read: lighting a star on the way does not turn "new" into "a new look".
   const [changed, setChanged] = useState<boolean | null>(() => (!hold && map.stars.length > 0 ? !isNewcomer(map) : null))
   if (changed === null && !hold && map.stars.length > 0) setChanged(!isNewcomer(map))
