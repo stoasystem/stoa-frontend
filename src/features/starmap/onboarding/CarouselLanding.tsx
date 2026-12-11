@@ -107,10 +107,11 @@ export function CarouselLandingBubble({ clusterId, onFindOwn, onDismiss, watch, 
       stackDocked
       ways={({ leave }) => (
         <>
+          {/* Outlined, as the card's "See all stars": the card's "Start" is the one filled button. */}
           <Button
-            lift
-            variant="onSky"
+            variant="onSkyPlain"
             size="small"
+            className="border border-solid border-[color:var(--shell136-line-strong)]"
             onClick={() => {
               // Ask takes the focus first, so Murmi going does not hand it back to the map.
               onFindOwn()
