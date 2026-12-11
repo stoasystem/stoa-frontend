@@ -564,6 +564,9 @@ describe("the landing's bubble over the carousel's card (2026-12)", () => {
     expect(placeOverCard(spot, { width: 320, height: 96 }, { width: 1280, height: 800 }, false)).toEqual({ x: 520 - 12 - 320, y: 660 - 48, side: 'left' })
     // Kept above the map's bottom edge.
     expect(placeOverCard({ ...spot, middle: 780 }, { width: 320, height: 96 }, { width: 1280, height: 800 }, false).y).toBe(800 - 16 - 96)
+    // Clear of the stars' legend in the corner; a legend it would cover sends it above the card.
+    expect(placeOverCard({ ...spot, legend: { x0: 16, y0: 580, x1: 170, y1: 700 } }, { width: 320, height: 96 }, { width: 1280, height: 800 }, false).side).toBe('left')
+    expect(placeOverCard({ ...spot, legend: { x0: 16, y0: 580, x1: 220, y1: 700 } }, { width: 320, height: 96 }, { width: 1280, height: 800 }, false)).toEqual({ x: 400, y: 560 - 12 - 96, side: 'above' })
   })
 
   it('stands just above the card, centred on its button, where there is no room beside it; across the map on a phone', () => {
@@ -590,7 +593,7 @@ describe("the landing's bubble over the carousel's card (2026-12)", () => {
     vi.spyOn(view.container.querySelector<HTMLElement>('[data-starmap-stage]')!, 'getBoundingClientRect').mockReturnValue(rect(100, 50, 1280, 800))
     vi.spyOn(view.container.querySelector<HTMLElement>('[data-carousel-card]')!, 'getBoundingClientRect').mockReturnValue(rect(500, 610, 420, 220))
     vi.spyOn(view.container.querySelector<HTMLElement>('[data-carousel-primary]')!, 'getBoundingClientRect').mockReturnValue(rect(520, 760, 180, 48))
-    expect(carouselPrimarySpot('numbers')).toEqual({ x: 520 + 90 - 100, y: 610 - 50, size: 0, left: 520 - 100, middle: 784 - 50 })
+    expect(carouselPrimarySpot('numbers')).toEqual({ x: 520 + 90 - 100, y: 610 - 50, size: 0, left: 520 - 100, middle: 784 - 50, legend: null })
     expect(carouselPrimarySpot('shapes')).toBeNull()
     expect(jumpFromCarousel('numbers')).toEqual({ jump: { x: 610, y: 784 } })
     vi.restoreAllMocks()
