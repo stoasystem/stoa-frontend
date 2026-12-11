@@ -145,7 +145,8 @@ export function RegionHeading({
           <span className="sr-only">{t('summary.lit', { lit, total: members.length })}</span>
           <span aria-hidden="true" className="inline-flex items-baseline gap-1.5">
             <Fraction done={lit} total={members.length} />
-            <span className="t-meta">{t('shell137.litWord', { count: members.length })}</span>
+            {/* Wide, the count stands beside its bar and says enough; the words are for a screen reader. */}
+            {!wide && <span className="t-meta">{t('shell137.litWord', { count: members.length })}</span>}
           </span>
         </span>
         {wide && members.length > 0 && members.length <= 24 && (

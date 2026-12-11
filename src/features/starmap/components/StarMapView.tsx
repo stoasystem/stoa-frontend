@@ -34,7 +34,7 @@
  * and a double tap in the engine. The route follows what is chosen, never the zoom.
  */
 import * as Dialog from '@radix-ui/react-dialog'
-import { ArrowUp, ChevronLeft, Minus, Plus, RotateCcw, X } from 'lucide-react'
+import { ArrowUp, ChevronLeft, Flame, Minus, Plus, RotateCcw, Sparkles, X } from 'lucide-react'
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useTranslation, type UseTranslationResponse } from 'react-i18next'
 import { createPortal } from 'react-dom'
@@ -1281,20 +1281,37 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     return () => cancelAnimationFrame(frame)
   }, [cardOpenWide])
   const statusChip = status?.(wide) ?? null
+  // The tally as an icon and a number (card 139 follow-up); the words in the tooltip and for a screen reader.
+  const streakWords = t('summary.streak', { count: map.summary.streakDays })
+  const scoreWords = t('summary.score', { count: map.summary.score, formatted: numberFormat.format(map.summary.score) })
   const statusStrip = !tallyShown && !statusChip ? null : (
     <div data-starmap-status className="starmap-flat flex min-h-10 max-w-full items-center gap-1 rounded-[var(--corner-pill)] p-0">
       {/* 0 天不显示，与首页一致（卡 136 三轮）。地方不够时连胜和积分上下叠，状态条不出界。 */}
       {tallyShown && (
         <div data-starmap-tally className="flex flex-wrap items-center justify-end gap-x-3 px-4 text-[14px] leading-tight font-medium">
           {map.summary.streakDays > 0 && (
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[color:var(--shell136-gold)]">{t('summary.streak', { count: map.summary.streakDays })}</span>
+            <span
+              data-starmap-streak={map.summary.streakDays}
+              title={streakWords}
+              className="inline-flex items-center gap-1 whitespace-nowrap text-[color:var(--shell136-gold)]"
+            >
+              <Flame size={16} strokeWidth={2} aria-hidden="true" className="shrink-0" />
+              <span className="sr-only">{streakWords}</span>
+              <span aria-hidden="true" className="tabular-nums">{map.summary.streakDays}</span>
+            </span>
           )}
           {/* A score only when there is one to show. The read model has no
             * source for it yet (stoa-backend#59), and "0 Punkte" reads as
             * a score the student earned rather than one nobody keeps. */}
           {map.summary.score > 0 ? (
-            <span className="whitespace-nowrap text-[color:var(--on-sky-text-body)]">
-              {t('summary.score', { count: map.summary.score, formatted: numberFormat.format(map.summary.score) })}
+            <span
+              data-starmap-score={map.summary.score}
+              title={scoreWords}
+              className="inline-flex items-center gap-1 whitespace-nowrap text-[color:var(--on-sky-text-body)]"
+            >
+              <Sparkles size={16} strokeWidth={2} aria-hidden="true" className="shrink-0" />
+              <span className="sr-only">{scoreWords}</span>
+              <span aria-hidden="true" className="tabular-nums">{numberFormat.format(map.summary.score)}</span>
             </span>
           ) : null}
         </div>

@@ -9,7 +9,9 @@
  * On a wide stage there is no row (card 136 follow-up): where you are -- the
  * subject's planet, name and count at the top right -- is itself the switch
  * (`SubjectFold`). Pressed, the other subjects open to its left, each planet
- * and name, over whatever is there; choosing one goes there and folds it.
+ * and name, over whatever is there -- in one row, or, where the row would reach
+ * the way back, stacked in a panel as wide as the widest name; choosing one
+ * goes there and folds it.
  * Escape (focus back on the trigger), a press outside or tabbing out fold it
  * too. The open row lies over the line, so the line does not move.
  */
@@ -80,8 +82,10 @@ export function SubjectFold({
 }) {
   const [open, setOpen] = useState(false)
   const [maxWidth, setMaxWidth] = useState<number | null>(null)
+  const [stacked, setStacked] = useState(false)
   const frameRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
+  const navRef = useRef<HTMLElement>(null)
   const listId = useId()
   const current = items[activeIndex] ?? items[0]
   const others = items.filter((item) => item !== current)
@@ -97,19 +101,24 @@ export function SubjectFold({
     return () => document.removeEventListener('pointerdown', away)
   }, [open])
 
-  // The open row stops short of the way back on the left; past that it wraps.
+  // The open row stops short of the way back on the left. Past that the subjects stack one under
+  // another, the panel as wide as the widest of them: a wrapped row kept the row's whole width, a
+  // blank stretch beside the short line.
   useLayoutEffect(() => {
     if (!open) return
     const measure = () => {
       const left = room?.()
       const frame = frameRef.current?.getBoundingClientRect()
       const width = left == null || !frame ? 0 : frame.left - FOLD_GAP - left - FOLD_GAP
-      setMaxWidth(width > 0 ? width : null)
+      const limit = width > 0 ? width : null
+      setMaxWidth(limit)
+      const nav = navRef.current
+      setStacked(limit != null && nav != null && rowWidth(nav) > limit)
     }
     measure()
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
-  }, [open, room])
+  }, [open, room, items])
 
   const glyph = current ? <PlanetGlyph body={subjectPlanet(current.subjectId, current.label)} size="40px" className="shrink-0" /> : null
   // One subject (or none): the block alone, nothing to open.
@@ -173,20 +182,29 @@ export function SubjectFold({
           <button {...trigger} className={cn(FOLD_TRIGGER, 'absolute -inset-2 rounded-[var(--corner-card)]')} />
         </>
       )}
-      {/* The first row centred on the block (a row is 50 high); short of room it wraps downward, over the map. */}
+      {/* The first row centred on the block (a row is 50 high); short of room the subjects stack downward, over the map. */}
       <nav
+        ref={navRef}
         id={listId}
         aria-label={label}
         data-planet-switcher
+        data-planet-stacked={stacked ? '' : undefined}
         hidden={!open}
         style={maxWidth == null ? undefined : { maxWidth }}
         className={cn(
-          'starmap-flat absolute top-1/2 right-full z-10 mr-4 flex w-max -translate-y-[25px] flex-wrap items-center justify-end gap-0.5 rounded-[var(--corner-card)] p-0.5',
+          'starmap-flat absolute top-1/2 right-full z-10 mr-4 flex w-max -translate-y-[25px] gap-0.5 rounded-[var(--corner-card)] p-0.5',
+          stacked ? 'flex-col items-stretch' : 'items-center',
           'transition-[opacity,translate] duration-[var(--motion-panel)] ease-[var(--ease-out)] starting:translate-x-3 starting:opacity-0 motion-reduce:transition-none',
         )}
       >
         {others.map((item) => (
-          <Link key={item.key} to={item.to} data-planet-tab={item.subjectId} onClick={() => setOpen(false)} className={cn(TAB, 'pr-3 pl-1.5', TAB_OTHER)}>
+          <Link
+            key={item.key}
+            to={item.to}
+            data-planet-tab={item.subjectId}
+            onClick={() => setOpen(false)}
+            className={cn(TAB, 'pr-3 pl-1.5', stacked && 'justify-start', TAB_OTHER)}
+          >
             <PlanetGlyph body={subjectPlanet(item.subjectId, item.label)} size="28px" className="shrink-0" />
             <span className="whitespace-nowrap">{item.label}</span>
           </Link>
@@ -198,6 +216,26 @@ export function SubjectFold({
 
 /** Between the trigger and the open row (`mr-4`), and between the row and the way back. */
 const FOLD_GAP = 16
+
+/**
+ * The open row's width laid out in one line, whichever way it is laid out now: each subject's own
+ * width (its name's right edge, plus the tab's right padding and border) and the gaps and padding
+ * between. A stacked tab is stretched and its contents start at its left edge, so the name still
+ * ends where it would.
+ */
+function rowWidth(nav: HTMLElement): number {
+  const style = getComputedStyle(nav)
+  const gap = parseFloat(style.columnGap) || 0
+  const tabs = Array.from(nav.children) as HTMLElement[]
+  let sum = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0) + nav.offsetWidth - nav.clientWidth
+  tabs.forEach((tab, index) => {
+    const name = tab.lastElementChild as HTMLElement | null
+    const own = getComputedStyle(tab)
+    const end = name ? name.getBoundingClientRect().right - tab.getBoundingClientRect().left : tab.offsetWidth
+    sum += end + (parseFloat(own.paddingRight) || 0) + (parseFloat(own.borderRightWidth) || 0) + (index > 0 ? gap : 0)
+  })
+  return sum
+}
 
 const FOLD_TRIGGER =
   'cursor-pointer border border-solid border-transparent bg-transparent text-inherit hover:border-[color:var(--shell136-line-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-expanded:border-[color:var(--shell136-line-strong)]'

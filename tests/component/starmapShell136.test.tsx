@@ -97,10 +97,11 @@ describe('the subjects as planets (card 136)', () => {
     const physics = within(switcher).getByRole('link', { name: 'Physics' })
     expect(physics.querySelector('svg[data-planet]')).toHaveAttribute('data-planet', 'jupiter')
     expect(within(switcher).queryByRole('link', { name: 'Mathematics' })).toBeNull()
-    // To the left, over the line (it moves nothing), wrapping when short of room.
+    // To the left, over the line (it moves nothing), as wide as its row: room enough here, one row.
     expect(switcher.className).toEqual(expect.stringContaining('absolute'))
     expect(switcher.className).toContain('right-full')
-    expect(switcher.className).toContain('flex-wrap')
+    expect(switcher.className).toContain('w-max')
+    expect(switcher).not.toHaveAttribute('data-planet-stacked')
     // Animated, and not under reduced motion.
     expect(switcher.className).toContain('starting:opacity-0')
     expect(switcher.className).toContain('motion-reduce:transition-none')
@@ -127,6 +128,49 @@ describe('the subjects as planets (card 136)', () => {
     await user.click(toggle)
     await user.click(within(screen.getByRole('navigation', { name: en.subjects.label })).getByRole('link', { name: 'Physics' }))
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('short of room before the way back, stacks the subjects in a panel as wide as the widest name (card 139 follow-up)', async () => {
+    // The way back ends at 700, the fold starts at 900: 168 px of room, less than three tabs of 100 in a row.
+    const box = (left: number, right: number) => ({ x: left, y: 0, left, top: 0, width: right - left, height: 40, right, bottom: 40, toJSON: () => ({}) }) as DOMRect
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.hasAttribute('data-starmap-where')) return box(0, 700)
+      if (this.hasAttribute('data-subject-fold')) return box(900, 1256)
+      if (this.hasAttribute('data-planet-tab')) return box(0, 100)
+      if (this.parentElement?.hasAttribute('data-planet-tab')) return box(0, 88)
+      return box(0, 1280)
+    })
+    const clock = fakeClock()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <MemoryRouter>
+          <div data-surface="sky" className="flex">
+            <StarMapView map={skyMap(10, 'math', { relations: true })} target={{ layer: 'map' }} onNavigate={vi.fn()} scheduler={clock} createRendererFor={() => recordingRenderer()} />
+          </div>
+        </MemoryRouter>
+      </I18nextProvider>,
+    )
+    act(() => clock.advance(20))
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: i18n.t('starmap:subjects.change', { name: 'Mathematics' }) }))
+    const switcher = screen.getByRole('navigation', { name: en.subjects.label })
+    expect(switcher).toHaveAttribute('data-planet-stacked')
+    expect(switcher.style.maxWidth).toBe('168px')
+    // One under another, each tab the panel's width with its planet and name at the left; the panel hugs them (w-max).
+    expect(switcher.className).toContain('flex-col')
+    expect(switcher.className).toContain('w-max')
+    expect(switcher.className).not.toContain('flex-wrap')
+    for (const tab of within(switcher).getAllByRole('link')) expect(tab.className).toContain('justify-start')
+  })
+
+  it('in a nebula, wide, the count beside its bar is a bare fraction; the words are for a screen reader (card 139 follow-up)', () => {
+    const map = skyMap(10, 'math', { relations: true })
+    const star = map.stars.find((s) => s.unitId === 'demo-sine-cosine')!
+    const view = showAt(1280, 800, { layer: 'nebula', nebulaId: star.nebulaId }, map)
+    const count = view.container.querySelector<HTMLElement>(`[data-region-heading="${star.nebulaId}"] [data-starmap-lit]`)!
+    const shown = count.querySelector<HTMLElement>('[aria-hidden="true"]')!
+    expect(shown.textContent).toMatch(/^\d+ \/ \d+$/)
+    expect(count.querySelector('.sr-only')?.textContent).toMatch(/lit/)
   })
 
   it('in a nebula the block is the nebula\'s; the subject\'s planet before it is the switch', () => {
