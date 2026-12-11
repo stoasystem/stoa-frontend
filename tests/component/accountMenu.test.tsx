@@ -7,7 +7,7 @@
  * to switch person you sign out and sign in again (#320, ADR 0003).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, matchPath, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -272,6 +272,10 @@ describe('the account menu', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'actions.back' }))
 
     await waitFor(() => expect(screen.queryByRole('menuitemradio', { name: 'language.german' })).toBeNull())
+    // Past Radix's 100 ms hover-open, which the click on Languages could arm:
+    // the languages must not come back over the menu on their own.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 150)))
+    expect(screen.queryByRole('menuitemradio', { name: 'language.german' })).toBeNull()
     expect(screen.getByRole('menu', { name: 'accountMenu.open' })).toBeInTheDocument()
     expect(languages).toHaveFocus()
     expect(i18n.changeLanguage).not.toHaveBeenCalled()

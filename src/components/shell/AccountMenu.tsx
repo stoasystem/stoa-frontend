@@ -178,7 +178,15 @@ export function AccountMenu({
           )}
 
           <Menu.Sub open={languagesOpen} onOpenChange={setLanguagesOpen}>
-            <Menu.SubTrigger ref={languageTrigger} className={ITEM} style={itemStyle}>
+            <Menu.SubTrigger
+              ref={languageTrigger}
+              className={ITEM}
+              style={itemStyle}
+              // Where the languages lie over the menu, only a tap opens them. A
+              // mouse resting on the item would arm Radix's 100 ms hover-open,
+              // which fires after Back and lays them over the menu again (#791).
+              onPointerMove={touch ? (event) => event.preventDefault() : undefined}
+            >
               <ItemBody icon={Globe}>{t('language.label')}</ItemBody>
               <span className="text-[13px] text-caption">{t(languageNameKeys[current])}</span>
               <ChevronRight aria-hidden="true" size={14} strokeWidth={2} className="shrink-0 text-tertiary" />
