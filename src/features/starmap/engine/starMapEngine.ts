@@ -1938,14 +1938,17 @@ export class StarMapEngine {
     return carouselSlot(this.viewport, this.carouselRoom, this.carouselKeepout)
   }
 
-  /** 卡 138 A：转盘的倍率：一格（每座适配进的格子）正好放进正中星座框。 */
+  /**
+   * 卡 138 A：转盘的倍率：一格（每座适配进的格子）正好放进正中星座框。框也至少有 ringShare 格高：
+   * 每座星的外接圆不超过这么多个半格高（carouselConstellationSky），悬停时的细环才收得进框里。
+   */
   private carouselK(): number {
     if (this.carouselStep <= 0 || this.viewport.width === 0) return 1
     const slot = this.slot()
     const base = baseScale(this.viewport, this.bounds)
     const cellW = this.carouselStep / CAROUSEL_SKY.step
     const cellH = cellW / CAROUSEL_SKY.cellAspect
-    const fit = Math.min(slot.w / (cellW * base), slot.h / (cellH * base))
+    const fit = Math.min(slot.w / (cellW * base), slot.h / (cellH * CAROUSEL_SKY.ringShare * base))
     // 卡 139 L：有贴边气泡让位时，连金圈一起放进框里，不只放格子。
     const keepout = this.carouselKeepout.top > 0 || this.carouselKeepout.bottom > 0
     const ring = slot.h / 2 - LANDING_MARK.pad - LANDING_MARK.width
