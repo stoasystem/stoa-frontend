@@ -7,6 +7,7 @@
  * (`/map/:subjectId`). "Continue" leads to the star the student was last on.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { ChevronRight, Flame } from 'lucide-react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -16,7 +17,8 @@ import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersRed
 import { useStarMapSource } from '@/features/starmap/starMapSource'
 import { DEFAULT_SUBJECT_ID, DEMO_STAR_COUNT, fixtureSizeFrom, useStarMap } from '@/features/starmap/useStarMap'
 import { subjectOfNebula } from '@/features/starmap/model/starMap'
-import { pathForTarget, type CarouselWish } from '@/features/starmap/view/layers'
+import { isWide, pathForTarget, type CarouselWish } from '@/features/starmap/view/layers'
+import { useTopBarSlot } from '@/layouts/topBarSlot'
 import { NOT_ENROLLED_DIM } from '@/features/starmap/view/sky'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import { Fraction } from '@/components/common/Numerals'
@@ -231,7 +233,7 @@ export function SolarSystemHome() {
             />
           ))}
           <div aria-hidden="true" className="solar-orbs" />
-          <HomeSearch map={map} subjectId={next?.subjectId ?? taken[0]?.subjectId ?? map.subject.subjectId} phone={phone} getContainer={() => sectionRef.current} />
+          <HomeSearch map={map} subjectId={next?.subjectId ?? taken[0]?.subjectId ?? map.subject.subjectId} width={box.width} getContainer={() => sectionRef.current} />
           {(() => {
             const continueCard = card && (
               <ContinueCard
@@ -416,8 +418,13 @@ function SunTitle({ sun, lit, total, streak }: { sun: { x: number; y: number; si
   )
 }
 
-/** 卡 139：首页的搜索，与星图同一个组件、同一个索引、同一个 / 快捷键；选中跳到那一科的星座或知识点。 */
-function HomeSearch({ map, subjectId, phone, getContainer }: { map: Parameters<typeof ConstellationSearch>[0]['map']; subjectId: string; phone: boolean; getContainer: () => HTMLElement | null }) {
+/**
+ * 卡 139：首页的搜索，与星图同一个组件、同一个索引、同一个 / 快捷键；选中跳到那一科的星座或知识点。
+ * 在应用外壳里，按钮与星图一样在顶栏那一行（铃铛左边，`TopBarSlotContext`），宽窄也按星图的 `isWide`；
+ * 面板开在首页里、按钮下方。没有外壳时（测试、预览台）画在首页右上角。
+ */
+function HomeSearch({ map, subjectId, width, getContainer }: { map: Parameters<typeof ConstellationSearch>[0]['map']; subjectId: string; width: number; getContainer: () => HTMLElement | null }) {
+  const slot = useTopBarSlot()
   const navigate = useNavigate()
   const { search } = useLocation()
   const onJump = useCallback(
@@ -427,9 +434,12 @@ function HomeSearch({ map, subjectId, phone, getContainer }: { map: Parameters<t
     },
     [map, navigate, search],
   )
+  const wide = width === 0 || isWide({ width, height: 0 })
+  const tool = <ConstellationSearch map={map} subjectId={subjectId} wide={wide} onJump={onJump} getContainer={getContainer} triggerClassName={FIND_BUTTON} place={slot ? 'topBar' : 'stage'} />
+  if (slot) return createPortal(tool, slot)
   return (
     <div data-solar-search className="solar-search">
-      <ConstellationSearch map={map} subjectId={subjectId} wide={!phone} onJump={onJump} getContainer={getContainer} triggerClassName={FIND_BUTTON} />
+      {tool}
     </div>
   )
 }

@@ -17,6 +17,7 @@ import { StarMapSourceContext, type StarMapSource } from '@/features/starmap/sta
 import { NOT_ENROLLED_DIM } from '@/features/starmap/view/sky'
 import { CONSTELLATIONS_PATH, MOON_ORBIT, continueTarget, homeKind, homeStartOf, planetsOf, reviewDueBySubject, reviewTarget, takenOf } from '@/features/solarSystem/solarHome'
 import { SolarSystemHome } from '@/features/solarSystem/SolarSystemHome'
+import { TopBarSlotContext } from '@/layouts/topBarSlot'
 import { DECOR_ORBITS, placePhone, placeWide, slot } from '@/features/solarSystem/layout'
 import { DECOR_PLANETS, SOLAR_ORDER } from '@/features/solarSystem/subjectPlanet'
 import { jumpRoute } from '@/features/starmap/search/searchIndex'
@@ -146,6 +147,29 @@ describe('the search on the home (card 139)', () => {
     expect(hit).not.toBeNull()
     fireEvent.click(hit)
     expect(screen.getByTestId('where').textContent).toMatch(new RegExp(`^/map/${subjectOfNebula(map, star.nebulaId)}/cluster/`))
+  })
+
+  it('in the app shell sits in the top bar\'s place left of the bell, as on the star map: no floating copy, / opens it, its panel opens in the home', () => {
+    const slot = document.createElement('div')
+    slot.setAttribute('data-top-bar-slot-test', '')
+    document.body.appendChild(slot)
+    try {
+      withSky(demoMap(), <TopBarSlotContext.Provider value={slot}><SolarSystemHome /></TopBarSlotContext.Provider>)
+      expect(document.querySelector('[data-solar-search]')).toBeNull()
+      const button = slot.querySelector<HTMLElement>('[data-starmap-search-button]')!
+      expect(button).not.toBeNull()
+      expect(button).toHaveAttribute('data-search-place', 'topBar')
+      expect(document.querySelectorAll('[data-starmap-search-button]')).toHaveLength(1)
+      // 1440 wide in this file: the label beside the icon, as on the star map.
+      expect(button.textContent).toBe('Search')
+      fireEvent.keyDown(document.body, { key: '/' })
+      const panel = document.querySelector<HTMLElement>('[data-starmap-search]')!
+      expect(panel).not.toBeNull()
+      expect(panel.closest('[data-solar-home]')).not.toBeNull()
+      expect(slot.contains(panel)).toBe(false)
+    } finally {
+      slot.remove()
+    }
   })
 
   it('works out the same address as the star map: a star opens its constellation on it, a constellation alone opens it', () => {
