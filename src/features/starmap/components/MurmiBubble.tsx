@@ -131,11 +131,18 @@ export function dockedPlace(
   strict: Rect | null = null,
   rest: readonly Rect[] = [],
 ) {
-  // Along the bottom: below 60% of the map; along the top: above 40%. A control between them
-  // is beside the bubble, which stops short of it.
-  const floor = Math.min(layer.height, ...controls.filter((rect) => rect.y0 > 0.6 * layer.height).map((rect) => rect.y0)) - GUTTER_PX
-  const ceiling = Math.max(0, ...controls.filter((rect) => rect.y1 < 0.4 * layer.height).map((rect) => rect.y1)) + GUTTER_PX
+  // Along the bottom: its middle below 60% of the map; along the top: its middle above 40%. A
+  // control between them (a carousel's arrows, Ask's button on the edge) is beside the bubble,
+  // which stops short of it. By the middle, not the near edge (card 139): the carousel's card is
+  // tall and its top reaches above 60% on a phone, yet it stands on the bottom all the same; a
+  // layer-wide overlay (`inset-0`) has its middle at half and stays out of both.
+  const middle = (rect: Rect) => (rect.y0 + rect.y1) / 2
+  const floor = Math.min(layer.height, ...controls.filter((rect) => middle(rect) > 0.6 * layer.height).map((rect) => rect.y0)) - GUTTER_PX
+  const ceiling = Math.max(0, ...controls.filter((rect) => middle(rect) < 0.4 * layer.height).map((rect) => rect.y1)) + GUTTER_PX
   const low = floor - box.height
+  // No room between them: it docks under the top controls and runs over the bottom ones, never
+  // up over the top ones or off the map.
+  const fits = low >= ceiling
   let coversStar = spot.y + spot.size / 2 + GUTTER_PX > low || (strict !== null && strict.y1 + GUTTER_PX > low && strict.y0 < floor)
   if (spot.name || rest.length > 0) {
     // A cluster (#769): its own name and stars first -- never docked over while a side keeps
@@ -153,6 +160,7 @@ export function dockedPlace(
     const first = top.findIndex((value, i) => value !== bottom[i])
     coversStar = first >= 0 && top[first] < bottom[first]
   }
+  if (!fits) coversStar = true
   const y = coversStar ? ceiling : low
   const beside = controls.filter((rect) => rect.y0 < y + box.height && rect.y1 > y && rect.x0 > layer.width / 2)
   const right = Math.min(layer.width, ...beside.map((rect) => rect.x0)) - GUTTER_PX / 2
