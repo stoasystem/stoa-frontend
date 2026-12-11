@@ -443,5 +443,22 @@
       "started_other": "{{count}} stars lit",
       "untouched": "Not started yet"
     }
+  },
+  "emptyStates": {
+    "album": {
+      "closest": "Your first constellation is close",
+      "start": "Collect your first constellation",
+      "toGo_one": "{{count}} star to go",
+      "toGo_other": "{{count}} stars to go",
+      "startAt": "Start with {{star}}",
+      "go": "Go there"
+    },
+    "search": {
+      "examples": "For example",
+      "try": "Search for {{term}}"
+    },
+    "help": {
+      "replay": "Show the tips again"
+    }
   }
 }
