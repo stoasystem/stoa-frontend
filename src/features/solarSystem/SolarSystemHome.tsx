@@ -193,8 +193,9 @@ export function SolarSystemHome() {
   const scale = 'scale' in layout ? layout.scale : 1
   const dense = 'dense' in layout && layout.dense
   const column = 'column' in layout && layout.column
-  // While the galaxy is shown to a newcomer, the start beacon is the one call on it: no "last time here".
-  const lastSubject = run.revealing ? null : (next?.subjectId ?? null)
+  // While the galaxy is shown to a newcomer, the start beacon is the one call on it: no "last time here";
+  // nor for a newcomer who has opened no subject yet, as there was no last time.
+  const lastSubject = run.revealing || (newcomer && !last) ? null : (next?.subjectId ?? null)
   const lastOrbit = planets.find((planet) => planet.subjectId === lastSubject)?.orbit ?? null
   const finishReveal = run.revealing ? run.finishReveal : undefined
 

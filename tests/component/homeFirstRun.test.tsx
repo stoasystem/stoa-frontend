@@ -259,6 +259,8 @@ describe('step 3: the galaxy shown', () => {
     act(() => vi.advanceTimersByTime(BUBBLE_EXIT_MS))
     expect(document.querySelector('[data-galaxy-reveal]')).toBeNull()
     expect(document.querySelector('[data-solar-beacon]')).toBeNull()
+    // No subject opened yet: there was no "last time here".
+    expect(document.querySelector('[data-solar-last-ring]')).toBeNull()
     expect(shownBefore('galaxyReveal', OWNER)).toBe(true)
     expect(shownBefore('galaxyReveal', 'student-2')).toBe(false)
   })
