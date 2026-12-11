@@ -149,14 +149,8 @@ export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer
           className={cn(triggerClassName, wide && 'h-10 w-auto gap-2 px-4')}
         >
           <Search size={18} strokeWidth={1.8} aria-hidden="true" />
-          {wide && (
-            <>
-              <span className="t-label text-[14px] leading-5 font-medium text-[color:var(--on-sky-plain)]">{t('search138.open')}</span>
-              <kbd aria-hidden="true" className="rounded-[var(--corner-seg)] border border-[color:var(--shell136-line-strong)] px-1.5 t-number text-[12px] text-type-dim">
-                /
-              </kbd>
-            </>
-          )}
+          {/* 快捷键 / 照常可用，但不在按钮上画提示：孩子看不懂这个符号（aria-keyshortcuts 仍告诉读屏）。 */}
+          {wide && <span className="t-label text-[14px] leading-5 font-medium text-[color:var(--on-sky-plain)]">{t('search138.open')}</span>}
         </button>
       </Dialog.Trigger>
       <Dialog.Portal container={container}>

@@ -81,6 +81,9 @@ describe('the star map search in the top bar (card 138 D follow-up)', () => {
     expect(search.closest('[data-top-bar-slot]')).not.toBeNull()
     expect(search).toHaveAttribute('data-search-place', 'topBar')
     expect(search).toHaveAttribute('aria-keyshortcuts', '/')
+    // The shortcut works but is not drawn on the button: children read a bare "/" as a glitch.
+    expect(search.querySelector('kbd')).toBeNull()
+    expect(search.textContent).not.toContain('/')
     const stage = document.querySelector<HTMLElement>('[data-starmap-stage]')!
     expect(stage.contains(search)).toBe(false)
     // In the bar's row, before the bell and the avatar.
