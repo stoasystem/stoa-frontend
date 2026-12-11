@@ -5,9 +5,9 @@
  *
  * Copied from stoasystem/stoa-backend, src/stoa/services/knowledge_base_stars.json
  * (the stars: 98 mathematics, 35 physics, 52 german, 83 english;
- * descriptions left out) and knowledge_base_catalog.topics() (the nebula names
- * of physics, German and English; mathematics' nebulae are older than the
- * knowledge base, named in `demoClusterMap.ts`).
+ * descriptions left out; `short_titles` as `shortTitles`, the labels on the
+ * map) and knowledge_base_catalog.topics() (the nebula names of physics,
+ * German and English; mathematics' nebulae are older than the knowledge base, named in `demoClusterMap.ts`).
  *
  * Provenance and licence, as the backend records them (docs/knowledge-base-import.md):
  *   - mathematics, physics and English are derived from
@@ -29,6 +29,8 @@ export type KnowledgeBaseStar = {
   topicId: string
   order: number
   titles: { de: string; en: string; fr: string; it: string }
+  /** The short forms of the titles for the labels on the map (the backend's `short_titles`); absent where it has none. */
+  shortTitles?: Partial<{ de: string; en: string; fr: string; it: string }>
   prerequisites: string[]
 }
 
@@ -370,6 +372,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Simplifier, additionner et soustraire des fractions",
       "it": "Semplificare, addizionare e sottrarre frazioni"
     },
+    "shortTitles": {
+      "de": "Brüche addieren",
+      "en": "Adding fractions",
+      "fr": "Fractions : + et −",
+      "it": "Frazioni: + e −"
+    },
     "prerequisites": [
       "brueche-brueche-und-dezimalzahlen-verstehen",
       "zahlen-rechengesetze-und-rechenreihenfolge",
@@ -387,6 +395,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Comprendre les fractions et les nombres décimaux",
       "it": "Capire le frazioni e i numeri decimali"
     },
+    "shortTitles": {
+      "de": "Brüche verstehen",
+      "en": "Fraction basics",
+      "fr": "Bases des fractions",
+      "it": "Basi delle frazioni"
+    },
     "prerequisites": [
       "groessen-gewicht-hohlmasse-und-geld",
       "zahlen-einmaleins-und-teilen"
@@ -402,6 +416,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Multiplying and dividing fractions",
       "fr": "Multiplier et diviser des fractions",
       "it": "Moltiplicare e dividere frazioni"
+    },
+    "shortTitles": {
+      "de": "Brüche multiplizieren",
+      "en": "Multiplying fractions",
+      "fr": "Produits de fractions",
+      "it": "Prodotti di frazioni"
     },
     "prerequisites": [
       "brueche-brueche-kuerzen-addieren-und-subtrahieren",
@@ -420,6 +440,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Organiser des données et les représenter en diagrammes",
       "it": "Ordinare dati e rappresentarli in grafici"
     },
+    "shortTitles": {
+      "de": "Daten darstellen",
+      "en": "Showing data",
+      "fr": "Montrer des données",
+      "it": "Rappresentare dati"
+    },
     "prerequisites": [
       "zahlen-plus-und-minus-bis-100",
       "zahlen-stellenwerte-und-zahlensysteme",
@@ -437,6 +463,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Principes de dénombrement et arrangements",
       "it": "Principi di conteggio e disposizioni"
     },
+    "shortTitles": {
+      "de": "Zählprinzipien",
+      "en": "Counting principles",
+      "fr": "Dénombrement",
+      "it": "Contare i casi"
+    },
     "prerequisites": [
       "zahlen-einmaleins-und-teilen"
     ]
@@ -452,6 +484,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Moyenne, médiane et mode",
       "it": "Media, mediana e moda"
     },
+    "shortTitles": {
+      "de": "Mittelwert, Median",
+      "en": "Mean, median, mode",
+      "fr": "Moyenne et médiane",
+      "it": "Media e mediana"
+    },
     "prerequisites": [
       "zahlen-mehrstellig-multiplizieren-und-dividieren"
     ]
@@ -466,6 +504,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Reading charts and histograms",
       "fr": "Lire des diagrammes et des histogrammes",
       "it": "Leggere grafici e istogrammi"
+    },
+    "shortTitles": {
+      "de": "Diagramme lesen",
+      "en": "Reading charts",
+      "fr": "Lire des diagrammes",
+      "it": "Leggere grafici"
     },
     "prerequisites": [
       "daten-daten-ordnen-und-darstellen",
@@ -483,6 +527,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Évaluer le hasard et la probabilité",
       "it": "Valutare il caso e la probabilità"
     },
+    "shortTitles": {
+      "de": "Zufall einschätzen",
+      "en": "Judging chance",
+      "fr": "Estimer le hasard",
+      "it": "Valutare il caso"
+    },
     "prerequisites": [
       "daten-daten-ordnen-und-darstellen"
     ]
@@ -497,6 +547,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Carrying out statistical investigations",
       "fr": "Mener une enquête statistique",
       "it": "Svolgere un'indagine statistica"
+    },
+    "shortTitles": {
+      "de": "Statistische Umfrage",
+      "en": "Statistical surveys",
+      "fr": "Enquête statistique",
+      "it": "Indagine statistica"
     },
     "prerequisites": [
       "daten-daten-ordnen-und-darstellen",
@@ -515,6 +571,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Échantillons et méthodes d'échantillonnage",
       "it": "Campioni e metodi di campionamento"
     },
+    "shortTitles": {
+      "de": "Stichproben",
+      "en": "Sampling",
+      "fr": "Échantillons",
+      "it": "Campioni"
+    },
     "prerequisites": []
   },
   {
@@ -527,6 +589,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Spread, quartiles and box plots",
       "fr": "Dispersion, quartiles et boîtes à moustaches",
       "it": "Dispersione, quartili e box plot"
+    },
+    "shortTitles": {
+      "de": "Streuung, Boxplots",
+      "en": "Spread and box plots",
+      "fr": "Boîtes à moustaches",
+      "it": "Quartili e box plot"
     },
     "prerequisites": [
       "daten-mittelwert-median-und-modalwert",
@@ -543,6 +611,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Events and multi-stage random experiments",
       "fr": "Événements et expériences aléatoires à plusieurs étapes",
       "it": "Eventi ed esperimenti casuali a più stadi"
+    },
+    "shortTitles": {
+      "de": "Zufallsexperimente",
+      "en": "Random experiments",
+      "fr": "Expériences aléatoires",
+      "it": "Esperimenti casuali"
     },
     "prerequisites": [
       "daten-wahrscheinlichkeiten-berechnen",
@@ -561,6 +635,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Calculer des probabilités",
       "it": "Calcolare probabilità"
     },
+    "shortTitles": {
+      "de": "Wahrscheinlichkeiten",
+      "en": "Probability",
+      "fr": "Probabilités",
+      "it": "Probabilità"
+    },
     "prerequisites": [
       "brueche-brueche-und-dezimalzahlen-verstehen",
       "daten-daten-ordnen-und-darstellen",
@@ -577,6 +657,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Conditional probability and Bayes' theorem",
       "fr": "Probabilité conditionnelle et théorème de Bayes",
       "it": "Probabilità condizionata e teorema di Bayes"
+    },
+    "shortTitles": {
+      "de": "Satz von Bayes",
+      "en": "Bayes' theorem",
+      "fr": "Théorème de Bayes",
+      "it": "Teorema di Bayes"
     },
     "prerequisites": [
       "daten-ereignisse-und-mehrstufige-zufallsexperimente",
@@ -595,6 +681,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Combinaisons et formule du binôme",
       "it": "Combinazioni e teorema binomiale"
     },
+    "shortTitles": {
+      "de": "Kombinationen",
+      "en": "Combinations",
+      "fr": "Combinaisons",
+      "it": "Combinazioni"
+    },
     "prerequisites": [
       "daten-zaehlprinzipien-und-variationen"
     ]
@@ -609,6 +701,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Correlation and linear regression",
       "fr": "Corrélation et régression linéaire",
       "it": "Correlazione e regressione lineare"
+    },
+    "shortTitles": {
+      "de": "Korrelation",
+      "en": "Correlation",
+      "fr": "Corrélation",
+      "it": "Correlazione"
     },
     "prerequisites": [
       "daten-statistische-untersuchungen-durchfuehren",
@@ -625,6 +723,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Random variables and distributions",
       "fr": "Variables aléatoires et lois de probabilité",
       "it": "Variabili casuali e distribuzioni"
+    },
+    "shortTitles": {
+      "de": "Zufallsvariablen",
+      "en": "Random variables",
+      "fr": "Variables aléatoires",
+      "it": "Variabili casuali"
     },
     "prerequisites": [
       "daten-diagramme-und-histogramme-lesen",
@@ -645,6 +749,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Position, direction et coordonnées",
       "it": "Posizione, direzione e coordinate"
     },
+    "shortTitles": {
+      "de": "Lage und Koordinaten",
+      "en": "Coordinates",
+      "fr": "Se repérer",
+      "it": "Coordinate"
+    },
     "prerequisites": [
       "zahlen-zahlenraum-bis-20"
     ]
@@ -660,6 +770,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Figures planes et polygones",
       "it": "Figure piane e poligoni"
     },
+    "shortTitles": {
+      "de": "Figuren und Vielecke",
+      "en": "Shapes and polygons",
+      "fr": "Figures et polygones",
+      "it": "Figure e poligoni"
+    },
     "prerequisites": []
   },
   {
@@ -672,6 +788,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Solids, views and nets",
       "fr": "Solides, vues et patrons",
       "it": "Solidi, viste e sviluppi"
+    },
+    "shortTitles": {
+      "de": "Körper und Netze",
+      "en": "Solids and nets",
+      "fr": "Solides et patrons",
+      "it": "Solidi e sviluppi"
     },
     "prerequisites": [
       "geometrie-ebene-figuren-und-vielecke",
@@ -688,6 +810,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Perimeter and area of plane shapes",
       "fr": "Périmètre et aire des figures planes",
       "it": "Perimetro e area delle figure piane"
+    },
+    "shortTitles": {
+      "de": "Umfang und Fläche",
+      "en": "Perimeter and area",
+      "fr": "Périmètre et aire",
+      "it": "Perimetro e area"
     },
     "prerequisites": [
       "geometrie-ebene-figuren-und-vielecke",
@@ -707,6 +835,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Segments, droites, perpendiculaires et parallèles",
       "it": "Segmenti, rette, perpendicolari e parallele"
     },
+    "shortTitles": {
+      "de": "Geraden, Parallelen",
+      "en": "Lines and parallels",
+      "fr": "Droites, parallèles",
+      "it": "Rette e parallele"
+    },
     "prerequisites": [
       "geometrie-ebene-figuren-und-vielecke",
       "groessen-laengen-und-flaechen"
@@ -722,6 +856,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Measuring and calculating angles",
       "fr": "Mesurer et calculer des angles",
       "it": "Misurare e calcolare angoli"
+    },
+    "shortTitles": {
+      "de": "Winkel messen",
+      "en": "Measuring angles",
+      "fr": "Mesurer des angles",
+      "it": "Misurare angoli"
     },
     "prerequisites": [
       "geometrie-strecken-geraden-senkrechte-und-parallelen",
@@ -739,6 +879,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Translation et rotation",
       "it": "Traslazione e rotazione"
     },
+    "shortTitles": {
+      "de": "Verschieben, drehen",
+      "en": "Slide and turn",
+      "fr": "Glisser et tourner",
+      "it": "Traslare e ruotare"
+    },
     "prerequisites": [
       "geometrie-ebene-figuren-und-vielecke",
       "geometrie-lage-richtung-und-koordinaten"
@@ -754,6 +900,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Triangles and angle sums",
       "fr": "Triangles et sommes des angles",
       "it": "Triangoli e somme degli angoli"
+    },
+    "shortTitles": {
+      "de": "Winkel im Dreieck",
+      "en": "Angles in triangles",
+      "fr": "Angles du triangle",
+      "it": "Angoli del triangolo"
     },
     "prerequisites": [
       "geometrie-ebene-figuren-und-vielecke",
@@ -771,6 +923,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Symétrie axiale et centrale",
       "it": "Simmetria assiale e centrale"
     },
+    "shortTitles": {
+      "de": "Symmetrie",
+      "en": "Symmetry",
+      "fr": "Symétrie",
+      "it": "Simmetria"
+    },
     "prerequisites": [
       "geometrie-lage-richtung-und-koordinaten",
       "geometrie-strecken-geraden-senkrechte-und-parallelen"
@@ -786,6 +944,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Volume and surface area of solids",
       "fr": "Volume et aire des solides",
       "it": "Volume e superficie dei solidi"
+    },
+    "shortTitles": {
+      "de": "Volumen, Oberfläche",
+      "en": "Volume, surface area",
+      "fr": "Volume et aire",
+      "it": "Volume e superficie"
     },
     "prerequisites": [
       "geometrie-koerper-ansichten-und-netze",
@@ -803,6 +967,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Circle: circumference, area and sector",
       "fr": "Cercle : circonférence, aire et secteur",
       "it": "Cerchio: circonferenza, area e settore"
+    },
+    "shortTitles": {
+      "de": "Kreis berechnen",
+      "en": "Measuring circles",
+      "fr": "Mesurer le cercle",
+      "it": "Misurare il cerchio"
     },
     "prerequisites": [
       "geometrie-strecken-geraden-senkrechte-und-parallelen",
@@ -823,6 +993,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Angles et parallèles, démonstrations géométriques",
       "it": "Angoli e parallele, dimostrazioni geometriche"
     },
+    "shortTitles": {
+      "de": "Winkel an Parallelen",
+      "en": "Angles and parallels",
+      "fr": "Angles et parallèles",
+      "it": "Angoli e parallele"
+    },
     "prerequisites": [
       "geometrie-strecken-geraden-senkrechte-und-parallelen",
       "geometrie-winkel-messen-und-berechnen"
@@ -838,6 +1014,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Congruence and isosceles triangles",
       "fr": "Isométrie et triangles isocèles",
       "it": "Congruenza e triangoli isosceli"
+    },
+    "shortTitles": {
+      "de": "Kongruenz",
+      "en": "Congruence",
+      "fr": "Isométrie",
+      "it": "Congruenza"
     },
     "prerequisites": [
       "geometrie-dreiecke-und-winkelsummen",
@@ -855,6 +1037,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Parallelograms and special quadrilaterals",
       "fr": "Parallélogrammes et quadrilatères particuliers",
       "it": "Parallelogrammi e quadrilateri particolari"
+    },
+    "shortTitles": {
+      "de": "Besondere Vierecke",
+      "en": "Quadrilaterals",
+      "fr": "Quadrilatères",
+      "it": "Quadrilateri"
     },
     "prerequisites": [
       "geometrie-ebene-figuren-und-vielecke",
@@ -875,6 +1063,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Triangles rectangles et théorème de Pythagore",
       "it": "Triangoli rettangoli e teorema di Pitagora"
     },
+    "shortTitles": {
+      "de": "Satz des Pythagoras",
+      "en": "Pythagorean theorem",
+      "fr": "Théorème de Pythagore",
+      "it": "Teorema di Pitagora"
+    },
     "prerequisites": [
       "geometrie-dreiecke-und-winkelsummen",
       "geometrie-kongruenz-und-gleichschenklige-dreiecke",
@@ -893,6 +1087,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Special lines in a triangle, incircle and circumcircle",
       "fr": "Droites remarquables du triangle, cercles inscrit et circonscrit",
       "it": "Linee notevoli del triangolo, cerchio inscritto e circoscritto"
+    },
+    "shortTitles": {
+      "de": "Besondere Linien",
+      "en": "Lines in a triangle",
+      "fr": "Droites remarquables",
+      "it": "Linee notevoli"
     },
     "prerequisites": [
       "geometrie-achsen-und-punktsymmetrie",
@@ -913,6 +1113,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Similitude et homothétie",
       "it": "Similitudine e omotetia"
     },
+    "shortTitles": {
+      "de": "Ähnlichkeit",
+      "en": "Similarity",
+      "fr": "Similitude",
+      "it": "Similitudine"
+    },
     "prerequisites": [
       "geometrie-ebene-figuren-und-vielecke",
       "geometrie-lage-richtung-und-koordinaten",
@@ -931,6 +1137,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Circle theorems: chords, tangents and inscribed angles",
       "fr": "Théorèmes du cercle : cordes, tangentes et angles inscrits",
       "it": "Teoremi del cerchio: corde, tangenti e angoli alla circonferenza"
+    },
+    "shortTitles": {
+      "de": "Kreissätze",
+      "en": "Circle theorems",
+      "fr": "Théorèmes du cercle",
+      "it": "Teoremi del cerchio"
     },
     "prerequisites": [
       "geometrie-achsen-und-punktsymmetrie",
@@ -954,6 +1166,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Représenter des solides : projections et perspectives",
       "it": "Rappresentare solidi: proiezioni e assonometrie"
     },
+    "shortTitles": {
+      "de": "Körper zeichnen",
+      "en": "Drawing solids",
+      "fr": "Dessiner des solides",
+      "it": "Disegnare solidi"
+    },
     "prerequisites": [
       "geometrie-koerper-ansichten-und-netze"
     ]
@@ -964,6 +1182,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
     "topicId": "geometrie",
     "order": 24,
     "titles": {
+      "de": "Trigonometrie",
+      "en": "Trigonometry",
+      "fr": "Trigonométrie",
+      "it": "Trigonometria"
+    },
+    "shortTitles": {
       "de": "Trigonometrie",
       "en": "Trigonometry",
       "fr": "Trigonométrie",
@@ -985,6 +1209,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Droites et plans dans l'espace",
       "it": "Rette e piani nello spazio"
     },
+    "shortTitles": {
+      "de": "Geraden und Ebenen",
+      "en": "Lines and planes",
+      "fr": "Droites et plans",
+      "it": "Rette e piani"
+    },
     "prerequisites": [
       "geometrie-koerper-ansichten-und-netze",
       "geometrie-koerper-darstellen-projektionen-schraegbilder",
@@ -1002,6 +1232,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Vecteurs dans le plan",
       "it": "Vettori nel piano"
     },
+    "shortTitles": {
+      "de": "Vektoren in der Ebene",
+      "en": "Vectors in a plane",
+      "fr": "Vecteurs du plan",
+      "it": "Vettori nel piano"
+    },
     "prerequisites": [
       "geometrie-lage-richtung-und-koordinaten"
     ]
@@ -1017,6 +1253,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Produit scalaire et géométrie vectorielle",
       "it": "Prodotto scalare e geometria con i vettori"
     },
+    "shortTitles": {
+      "de": "Skalarprodukt",
+      "en": "Dot product",
+      "fr": "Produit scalaire",
+      "it": "Prodotto scalare"
+    },
     "prerequisites": [
       "geometrie-rechtwinklige-dreiecke-und-pythagoras",
       "geometrie-trigonometrie",
@@ -1030,6 +1272,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
     "topicId": "geometrie",
     "order": 28,
     "titles": {
+      "de": "Ellipse",
+      "en": "Ellipse",
+      "fr": "Ellipse",
+      "it": "Ellisse"
+    },
+    "shortTitles": {
       "de": "Ellipse",
       "en": "Ellipse",
       "fr": "Ellipse",
@@ -1050,6 +1298,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Droites dans le plan repéré",
       "it": "Rette nel piano cartesiano"
     },
+    "shortTitles": {
+      "de": "Geradengleichungen",
+      "en": "Equations of lines",
+      "fr": "Équations de droites",
+      "it": "Equazione della retta"
+    },
     "prerequisites": [
       "geometrie-lage-richtung-und-koordinaten",
       "geometrie-rechtwinklige-dreiecke-und-pythagoras",
@@ -1067,6 +1321,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Hyperbole et parabole",
       "it": "Iperbole e parabola"
     },
+    "shortTitles": {
+      "de": "Hyperbel und Parabel",
+      "en": "Hyperbola, parabola",
+      "fr": "Hyperbole, parabole",
+      "it": "Iperbole e parabola"
+    },
     "prerequisites": [
       "geometrie-ellipse"
     ]
@@ -1081,6 +1341,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Circle equations and positions relative to a circle",
       "fr": "Équations de cercle et positions relatives",
       "it": "Equazioni della circonferenza e posizioni relative"
+    },
+    "shortTitles": {
+      "de": "Kreisgleichungen",
+      "en": "Circle equations",
+      "fr": "Équations de cercle",
+      "it": "Equazioni del cerchio"
     },
     "prerequisites": [
       "geometrie-geraden-in-der-koordinatenebene",
@@ -1098,6 +1364,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Positions, angles et distances avec des vecteurs",
       "it": "Posizioni, angoli e distanze con i vettori"
     },
+    "shortTitles": {
+      "de": "Winkel und Abstände",
+      "en": "Angles and distances",
+      "fr": "Angles et distances",
+      "it": "Angoli e distanze"
+    },
     "prerequisites": [
       "geometrie-geraden-und-ebenen-im-raum",
       "geometrie-skalarprodukt-und-geometrie-mit-vektoren",
@@ -1114,6 +1386,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Vectors and coordinates in space",
       "fr": "Vecteurs et coordonnées dans l'espace",
       "it": "Vettori e coordinate nello spazio"
+    },
+    "shortTitles": {
+      "de": "Vektoren im Raum",
+      "en": "Vectors in space",
+      "fr": "Vecteurs de l'espace",
+      "it": "Vettori nello spazio"
     },
     "prerequisites": [
       "geometrie-geraden-und-ebenen-im-raum",
@@ -1133,6 +1411,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Problèmes par substitution et relations entre grandeurs",
       "it": "Problemi con sostituzione e relazioni tra grandezze"
     },
+    "shortTitles": {
+      "de": "Sachaufgaben: ersetzen",
+      "en": "Substitution problems",
+      "fr": "Substituer, comparer",
+      "it": "Problemi: sostituire"
+    },
     "prerequisites": [
       "zahlen-einmaleins-und-teilen",
       "zahlen-mehrstellig-multiplizieren-und-dividieren",
@@ -1150,6 +1434,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Résoudre des équations linéaires",
       "it": "Risolvere equazioni lineari"
     },
+    "shortTitles": {
+      "de": "Lineare Gleichungen",
+      "en": "Linear equations",
+      "fr": "Équations linéaires",
+      "it": "Equazioni lineari"
+    },
     "prerequisites": [
       "gleichungen-terme-aufstellen-und-berechnen",
       "zahlen-rechnen-mit-dezimalzahlen"
@@ -1165,6 +1455,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Writing and evaluating expressions",
       "fr": "Écrire et calculer des expressions",
       "it": "Scrivere e calcolare espressioni"
+    },
+    "shortTitles": {
+      "de": "Terme aufstellen",
+      "en": "Writing expressions",
+      "fr": "Écrire des expressions",
+      "it": "Scrivere espressioni"
     },
     "prerequisites": [
       "gleichungen-ersetzen-und-groessenbeziehungen",
@@ -1182,6 +1478,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Word problems with equations",
       "fr": "Problèmes résolus par des équations",
       "it": "Problemi risolti con equazioni"
+    },
+    "shortTitles": {
+      "de": "Gleichungen anwenden",
+      "en": "Using equations",
+      "fr": "Mettre en équation",
+      "it": "Equazioni e problemi"
     },
     "prerequisites": [
       "gleichungen-ersetzen-und-groessenbeziehungen",
@@ -1201,6 +1503,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Systèmes d’équations linéaires",
       "it": "Sistemi di equazioni lineari"
     },
+    "shortTitles": {
+      "de": "Gleichungssysteme",
+      "en": "Systems of equations",
+      "fr": "Systèmes d'équations",
+      "it": "Sistemi di equazioni"
+    },
     "prerequisites": [
       "gleichungen-lineare-gleichungen-loesen",
       "gleichungen-sachaufgaben-mit-gleichungen"
@@ -1216,6 +1524,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Calculating with polynomials",
       "fr": "Calculer avec des polynômes",
       "it": "Calcolare con i polinomi"
+    },
+    "shortTitles": {
+      "de": "Polynome",
+      "en": "Polynomials",
+      "fr": "Polynômes",
+      "it": "Polinomi"
     },
     "prerequisites": [
       "gleichungen-terme-aufstellen-und-berechnen",
@@ -1234,6 +1548,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Résoudre et appliquer des inéquations linéaires",
       "it": "Risolvere e applicare disequazioni lineari"
     },
+    "shortTitles": {
+      "de": "Ungleichungen lösen",
+      "en": "Solving inequalities",
+      "fr": "Inéquations linéaires",
+      "it": "Disequazioni lineari"
+    },
     "prerequisites": [
       "gleichungen-lineare-gleichungen-loesen",
       "gleichungen-sachaufgaben-mit-gleichungen",
@@ -1250,6 +1570,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Inequalities and their properties",
       "fr": "Inéquations et leurs propriétés",
       "it": "Disequazioni e loro proprietà"
+    },
+    "shortTitles": {
+      "de": "Ungleichungen: Regeln",
+      "en": "Inequality rules",
+      "fr": "Inéquations : règles",
+      "it": "Disequazioni: regole"
     },
     "prerequisites": [
       "gleichungen-lineare-gleichungen-loesen",
@@ -1268,6 +1594,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Identités remarquables et factorisation",
       "it": "Prodotti notevoli e scomposizione"
     },
+    "shortTitles": {
+      "de": "Binomische Formeln",
+      "en": "Binomial formulas",
+      "fr": "Identités remarquables",
+      "it": "Prodotti notevoli"
+    },
     "prerequisites": [
       "gleichungen-rechnen-mit-polynomen"
     ]
@@ -1282,6 +1614,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Algebraic fractions and fractional equations",
       "fr": "Fractions rationnelles et équations rationnelles",
       "it": "Frazioni algebriche ed equazioni fratte"
+    },
+    "shortTitles": {
+      "de": "Bruchterme",
+      "en": "Algebraic fractions",
+      "fr": "Fractions rationnelles",
+      "it": "Frazioni algebriche"
     },
     "prerequisites": [
       "gleichungen-binomische-formeln-und-faktorisieren",
@@ -1300,6 +1638,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Notion de fonction et représentations",
       "it": "Concetto di funzione e rappresentazioni"
     },
+    "shortTitles": {
+      "de": "Funktionsbegriff",
+      "en": "What is a function?",
+      "fr": "Notion de fonction",
+      "it": "Concetto di funzione"
+    },
     "prerequisites": [
       "geometrie-lage-richtung-und-koordinaten",
       "gleichungen-bruchterme-und-bruchgleichungen",
@@ -1313,6 +1657,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
     "topicId": "gleichungen",
     "order": 14,
     "titles": {
+      "de": "Lineare Funktionen",
+      "en": "Linear functions",
+      "fr": "Fonctions linéaires",
+      "it": "Funzioni lineari"
+    },
+    "shortTitles": {
       "de": "Lineare Funktionen",
       "en": "Linear functions",
       "fr": "Fonctions linéaires",
@@ -1338,6 +1688,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Fonctions inversement proportionnelles",
       "it": "Funzioni di proporzionalità inversa"
     },
+    "shortTitles": {
+      "de": "Umgekehrt proportional",
+      "en": "Inverse proportion",
+      "fr": "Proportion inverse",
+      "it": "Proporzione inversa"
+    },
     "prerequisites": [
       "geometrie-lage-richtung-und-koordinaten",
       "gleichungen-funktionsbegriff-und-darstellungen",
@@ -1357,6 +1713,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Fonctions quadratiques",
       "it": "Funzioni quadratiche"
     },
+    "shortTitles": {
+      "de": "Quadratische Funktionen",
+      "en": "Quadratic functions",
+      "fr": "Fonctions du 2e degré",
+      "it": "Funzioni quadratiche"
+    },
     "prerequisites": [
       "gleichungen-lineare-funktionen",
       "gleichungen-lineare-gleichungssysteme",
@@ -1373,6 +1735,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Quadratic equations",
       "fr": "Équations du second degré",
       "it": "Equazioni di secondo grado"
+    },
+    "shortTitles": {
+      "de": "Quadratische Gleichungen",
+      "en": "Quadratic equations",
+      "fr": "Équations du 2e degré",
+      "it": "Equazioni quadratiche"
     },
     "prerequisites": [
       "gleichungen-binomische-formeln-und-faktorisieren",
@@ -1394,6 +1762,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Radian et cercle trigonométrique",
       "it": "Radianti e circonferenza goniometrica"
     },
+    "shortTitles": {
+      "de": "Bogenmass",
+      "en": "Radians",
+      "fr": "Radians",
+      "it": "Radianti"
+    },
     "prerequisites": [
       "geometrie-trigonometrie",
       "geometrie-winkel-messen-und-berechnen",
@@ -1410,6 +1784,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Properties of functions",
       "fr": "Propriétés des fonctions",
       "it": "Proprietà delle funzioni"
+    },
+    "shortTitles": {
+      "de": "Funktionen untersuchen",
+      "en": "Function properties",
+      "fr": "Étudier une fonction",
+      "it": "Studiare una funzione"
     },
     "prerequisites": [
       "gleichungen-funktionen-und-funktionsmodelle",
@@ -1428,6 +1808,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Fonctions exponentielles et logarithmes",
       "it": "Funzioni esponenziali e logaritmiche"
     },
+    "shortTitles": {
+      "de": "Exponentialfunktionen",
+      "en": "Exponentials and logs",
+      "fr": "Exponentielle et log",
+      "it": "Esponenziali e log"
+    },
     "prerequisites": [
       "gleichungen-eigenschaften-von-funktionen",
       "zahlen-potenzen-und-potenzgesetze",
@@ -1444,6 +1830,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Functions and function models",
       "fr": "Fonctions et modèles fonctionnels",
       "it": "Funzioni e modelli funzionali"
+    },
+    "shortTitles": {
+      "de": "Funktionsmodelle",
+      "en": "Function models",
+      "fr": "Modèles fonctionnels",
+      "it": "Modelli funzionali"
     },
     "prerequisites": [
       "gleichungen-funktionsbegriff-und-darstellungen",
@@ -1462,6 +1854,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Formules trigonométriques",
       "it": "Formule trigonometriche"
     },
+    "shortTitles": {
+      "de": "Trigonometrie-Formeln",
+      "en": "Trig identities",
+      "fr": "Formules de trigo",
+      "it": "Formule goniometriche"
+    },
     "prerequisites": [
       "gleichungen-bogenmass-und-einheitskreis"
     ]
@@ -1477,6 +1875,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Fonctions trigonométriques",
       "it": "Funzioni trigonometriche"
     },
+    "shortTitles": {
+      "de": "Winkelfunktionen",
+      "en": "Trig functions",
+      "fr": "Fonctions trigo",
+      "it": "Funzioni goniometriche"
+    },
     "prerequisites": [
       "gleichungen-trigonometrische-formeln"
     ]
@@ -1491,6 +1895,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "The derivative and differentiation rules",
       "fr": "Dérivée et règles de dérivation",
       "it": "Derivata e regole di derivazione"
+    },
+    "shortTitles": {
+      "de": "Ableitungen",
+      "en": "Derivatives",
+      "fr": "Dérivées",
+      "it": "Derivate"
     },
     "prerequisites": [
       "geometrie-geraden-in-der-koordinatenebene",
@@ -1508,6 +1918,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Monotonie et extremums",
       "it": "Monotonia ed estremi"
     },
+    "shortTitles": {
+      "de": "Hoch- und Tiefpunkte",
+      "en": "Maxima and minima",
+      "fr": "Maximum et minimum",
+      "it": "Massimi e minimi"
+    },
     "prerequisites": [
       "gleichungen-ableitung-und-ableitungsregeln"
     ]
@@ -1522,6 +1938,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Weight, capacity and money",
       "fr": "Masse, contenance et argent",
       "it": "Peso, capacità e denaro"
+    },
+    "shortTitles": {
+      "de": "Gewicht, Liter, Geld",
+      "en": "Weight, litres, money",
+      "fr": "Poids, litres, argent",
+      "it": "Peso, litri e soldi"
     },
     "prerequisites": [
       "zahlen-addition-und-subtraktion-bis-20",
@@ -1539,6 +1961,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Le temps : heure, unités de temps et durée",
       "it": "Il tempo: ora, unità di tempo e durata"
     },
+    "shortTitles": {
+      "de": "Uhrzeit und Dauer",
+      "en": "Time and duration",
+      "fr": "L'heure et la durée",
+      "it": "Ora e durata"
+    },
     "prerequisites": [
       "zahlen-plus-und-minus-bis-100",
       "zahlen-stellenwerte-und-zahlensysteme"
@@ -1555,6 +1983,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Longueurs et aires",
       "it": "Lunghezze e superfici"
     },
+    "shortTitles": {
+      "de": "Längen und Flächen",
+      "en": "Length and area",
+      "fr": "Longueurs et aires",
+      "it": "Lunghezze e aree"
+    },
     "prerequisites": [
       "zahlen-zahlenraum-bis-20"
     ]
@@ -1569,6 +2003,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Percentages and percentage calculation",
       "fr": "Pourcentages et calcul de pourcentages",
       "it": "Percentuali e calcolo percentuale"
+    },
+    "shortTitles": {
+      "de": "Prozente",
+      "en": "Percentages",
+      "fr": "Pourcentages",
+      "it": "Percentuali"
     },
     "prerequisites": [
       "brueche-brueche-multiplizieren-und-dividieren",
@@ -1586,6 +2026,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Ratios and proportionality",
       "fr": "Rapports et proportionnalité",
       "it": "Rapporti e proporzionalità"
+    },
+    "shortTitles": {
+      "de": "Proportionalität",
+      "en": "Ratio and proportion",
+      "fr": "Proportionnalité",
+      "it": "Proporzionalità"
     },
     "prerequisites": [
       "brueche-brueche-multiplizieren-und-dividieren",
@@ -1605,6 +2051,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Addition et soustraction jusqu'à 20",
       "it": "Addizione e sottrazione fino a 20"
     },
+    "shortTitles": {
+      "de": "Plus, Minus bis 20",
+      "en": "Plus & minus to 20",
+      "fr": "+ et − jusqu'à 20",
+      "it": "+ e − fino a 20"
+    },
     "prerequisites": [
       "zahlen-plus-und-minus-bis-10",
       "zahlen-stellenwerte-und-zahlensysteme"
@@ -1621,6 +2073,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Addition et soustraction jusqu'à 10",
       "it": "Addizione e sottrazione fino a 10"
     },
+    "shortTitles": {
+      "de": "Plus, Minus bis 10",
+      "en": "Plus & minus to 10",
+      "fr": "+ et − jusqu'à 10",
+      "it": "+ e − fino a 10"
+    },
     "prerequisites": [
       "zahlen-zahlenraum-bis-20"
     ]
@@ -1635,6 +2093,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Addition and subtraction up to 100",
       "fr": "Addition et soustraction jusqu'à 100",
       "it": "Addizione e sottrazione fino a 100"
+    },
+    "shortTitles": {
+      "de": "Plus, Minus bis 100",
+      "en": "Plus & minus to 100",
+      "fr": "+ et − jusqu'à 100",
+      "it": "+ e − fino a 100"
     },
     "prerequisites": [
       "zahlen-addition-und-subtraktion-bis-20",
@@ -1653,6 +2117,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Les nombres jusqu'à 20",
       "it": "I numeri fino a 20"
     },
+    "shortTitles": {
+      "de": "Zahlen bis 20",
+      "en": "Numbers to 20",
+      "fr": "Nombres jusqu'à 20",
+      "it": "Numeri fino a 20"
+    },
     "prerequisites": []
   },
   {
@@ -1665,6 +2135,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Place value and number systems",
       "fr": "Valeur positionnelle et systèmes de numération",
       "it": "Valore posizionale e sistemi di numerazione"
+    },
+    "shortTitles": {
+      "de": "Stellenwerte",
+      "en": "Place value",
+      "fr": "Valeur de position",
+      "it": "Valore posizionale"
     },
     "prerequisites": [
       "zahlen-zahlenraum-bis-20"
@@ -1680,6 +2156,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Addition and subtraction up to 1000",
       "fr": "Addition et soustraction jusqu'à 1000",
       "it": "Addizione e sottrazione fino a 1000"
+    },
+    "shortTitles": {
+      "de": "Plus, Minus bis 1000",
+      "en": "Plus & minus to 1000",
+      "fr": "+ et − jusqu'à 1000",
+      "it": "+ e − fino a 1000"
     },
     "prerequisites": [
       "zahlen-plus-und-minus-bis-100",
@@ -1697,6 +2179,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Livrets et division",
       "it": "Tabelline e divisione"
     },
+    "shortTitles": {
+      "de": "Einmaleins, teilen",
+      "en": "Times tables, divide",
+      "fr": "Livrets et division",
+      "it": "Tabelline, divisioni"
+    },
     "prerequisites": [
       "zahlen-plus-und-minus-bis-10"
     ]
@@ -1711,6 +2199,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Multiplying and dividing larger numbers",
       "fr": "Multiplier et diviser de grands nombres",
       "it": "Moltiplicare e dividere numeri a più cifre"
+    },
+    "shortTitles": {
+      "de": "Mehrstellig mal, durch",
+      "en": "Long multiply & divide",
+      "fr": "Multiplier, diviser",
+      "it": "Moltiplicare, dividere"
     },
     "prerequisites": [
       "zahlen-einmaleins-und-teilen",
@@ -1729,6 +2223,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Lois de calcul et priorité des opérations",
       "it": "Proprietà delle operazioni e ordine di calcolo"
     },
+    "shortTitles": {
+      "de": "Punkt vor Strich",
+      "en": "Order of operations",
+      "fr": "Priorité des calculs",
+      "it": "Ordine dei calcoli"
+    },
     "prerequisites": [
       "zahlen-einmaleins-und-teilen",
       "zahlen-plus-und-minus-bis-100"
@@ -1744,6 +2244,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Patterns and puzzles",
       "fr": "Suites et problèmes de logique",
       "it": "Successioni e rompicapi"
+    },
+    "shortTitles": {
+      "de": "Muster und Knobeln",
+      "en": "Patterns and puzzles",
+      "fr": "Suites et logique",
+      "it": "Schemi e rompicapi"
     },
     "prerequisites": [
       "zahlen-plus-und-minus-bis-10",
@@ -1761,6 +2267,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Calculating with decimals",
       "fr": "Calculer avec les nombres décimaux",
       "it": "Calcolare con i numeri decimali"
+    },
+    "shortTitles": {
+      "de": "Dezimalzahlen",
+      "en": "Decimals",
+      "fr": "Nombres décimaux",
+      "it": "Numeri decimali"
     },
     "prerequisites": [
       "brueche-brueche-und-dezimalzahlen-verstehen",
@@ -1781,6 +2293,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Opérations sur les ensembles et logique",
       "it": "Operazioni tra insiemi e logica"
     },
+    "shortTitles": {
+      "de": "Mengen und Logik",
+      "en": "Sets and logic",
+      "fr": "Ensembles et logique",
+      "it": "Insiemi e logica"
+    },
     "prerequisites": [
       "zahlen-plus-und-minus-bis-100"
     ]
@@ -1795,6 +2313,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Decimal places, rounding and estimating",
       "fr": "Décimales, arrondis et estimations",
       "it": "Cifre decimali, arrotondamento e stime"
+    },
+    "shortTitles": {
+      "de": "Runden, überschlagen",
+      "en": "Rounding, estimating",
+      "fr": "Arrondir et estimer",
+      "it": "Arrotondare, stimare"
     },
     "prerequisites": [
       "brueche-brueche-und-dezimalzahlen-verstehen",
@@ -1813,6 +2337,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Divisibilité, nombres premiers, PGCD et PPCM",
       "it": "Divisibilità, numeri primi, MCD e mcm"
     },
+    "shortTitles": {
+      "de": "Teiler und Primzahlen",
+      "en": "Divisors and primes",
+      "fr": "Nombres premiers",
+      "it": "Numeri primi"
+    },
     "prerequisites": [
       "zahlen-mehrstellig-multiplizieren-und-dividieren"
     ]
@@ -1827,6 +2357,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Negative and rational numbers",
       "fr": "Nombres négatifs et rationnels",
       "it": "Numeri negativi e razionali"
+    },
+    "shortTitles": {
+      "de": "Negative Zahlen",
+      "en": "Negative numbers",
+      "fr": "Nombres négatifs",
+      "it": "Numeri negativi"
     },
     "prerequisites": [
       "brueche-brueche-und-dezimalzahlen-verstehen",
@@ -1845,6 +2381,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Calculer avec les nombres rationnels",
       "it": "Calcolare con i numeri razionali"
     },
+    "shortTitles": {
+      "de": "Rationale Zahlen",
+      "en": "Rational numbers",
+      "fr": "Nombres rationnels",
+      "it": "Numeri razionali"
+    },
     "prerequisites": [
       "zahlen-negative-und-rationale-zahlen"
     ]
@@ -1859,6 +2401,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Roots and real numbers",
       "fr": "Racines et nombres réels",
       "it": "Radici e numeri reali"
+    },
+    "shortTitles": {
+      "de": "Reelle Zahlen",
+      "en": "Real numbers",
+      "fr": "Nombres réels",
+      "it": "Numeri reali"
     },
     "prerequisites": [
       "zahlen-negative-und-rationale-zahlen",
@@ -1877,6 +2425,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Puissances et règles de calcul",
       "it": "Potenze e proprietà delle potenze"
     },
+    "shortTitles": {
+      "de": "Potenzen",
+      "en": "Powers",
+      "fr": "Puissances",
+      "it": "Potenze"
+    },
     "prerequisites": [
       "zahlen-rechnen-mit-rationalen-zahlen"
     ]
@@ -1891,6 +2445,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Calculating with square roots",
       "fr": "Calculer avec les racines carrées",
       "it": "Calcolare con le radici quadrate"
+    },
+    "shortTitles": {
+      "de": "Quadratwurzeln",
+      "en": "Square roots",
+      "fr": "Racines carrées",
+      "it": "Radici quadrate"
     },
     "prerequisites": [
       "gleichungen-lineare-ungleichungen-loesen-und-anwenden",
@@ -1909,6 +2469,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Ensembles et sous-ensembles",
       "it": "Insiemi e sottoinsiemi"
     },
+    "shortTitles": {
+      "de": "Mengen, Teilmengen",
+      "en": "Sets and subsets",
+      "fr": "Sous-ensembles",
+      "it": "Sottoinsiemi"
+    },
     "prerequisites": [
       "zahlen-wurzeln-und-reelle-zahlen"
     ]
@@ -1919,6 +2485,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
     "topicId": "zahlen",
     "order": 25,
     "titles": {
+      "de": "Komplexe Zahlen",
+      "en": "Complex numbers",
+      "fr": "Nombres complexes",
+      "it": "Numeri complessi"
+    },
+    "shortTitles": {
       "de": "Komplexe Zahlen",
       "en": "Complex numbers",
       "fr": "Nombres complexes",
@@ -1940,6 +2512,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Suites arithmétiques",
       "it": "Successioni aritmetiche"
     },
+    "shortTitles": {
+      "de": "Arithmetische Folgen",
+      "en": "Arithmetic sequences",
+      "fr": "Suites arithmétiques",
+      "it": "Successioni aritmetiche"
+    },
     "prerequisites": [
       "zahlen-folgen-rekursion-und-induktion"
     ]
@@ -1955,6 +2533,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Suites, récurrence et induction",
       "it": "Successioni, ricorsione e induzione"
     },
+    "shortTitles": {
+      "de": "Rekursion, Induktion",
+      "en": "Recursion, induction",
+      "fr": "Récurrence",
+      "it": "Ricorsione, induzione"
+    },
     "prerequisites": [
       "gleichungen-funktionen-und-funktionsmodelle"
     ]
@@ -1965,6 +2549,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
     "topicId": "zahlen",
     "order": 28,
     "titles": {
+      "de": "Geometrische Folgen",
+      "en": "Geometric sequences",
+      "fr": "Suites géométriques",
+      "it": "Successioni geometriche"
+    },
+    "shortTitles": {
       "de": "Geometrische Folgen",
       "en": "Geometric sequences",
       "fr": "Suites géométriques",
@@ -1986,6 +2576,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Énergie électrique, puissance et ménage",
       "it": "Energia elettrica, potenza e casa"
     },
+    "shortTitles": {
+      "de": "Strom im Haushalt",
+      "en": "Electricity at home",
+      "fr": "Énergie électrique",
+      "it": "Elettricità in casa"
+    },
     "prerequisites": [
       "physik-elektrizitaet-ladung-strom-und-stromkreise",
       "physik-elektrizitaet-widerstand-und-ohmsches-gesetz"
@@ -2002,6 +2598,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Charge, courant et circuits",
       "it": "Carica, corrente e circuiti"
     },
+    "shortTitles": {
+      "de": "Stromkreise",
+      "en": "Electric circuits",
+      "fr": "Circuits électriques",
+      "it": "Circuiti elettrici"
+    },
     "prerequisites": []
   },
   {
@@ -2014,6 +2616,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Magnetic field and electromagnet",
       "fr": "Champ magnétique et électroaimant",
       "it": "Campo magnetico ed elettromagnete"
+    },
+    "shortTitles": {
+      "de": "Magnetfeld",
+      "en": "Magnetic field",
+      "fr": "Champ magnétique",
+      "it": "Campo magnetico"
     },
     "prerequisites": [
       "physik-elektrizitaet-ladung-strom-und-stromkreise"
@@ -2029,6 +2637,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Calculating circuits and internal resistance",
       "fr": "Calculer des circuits et la résistance interne",
       "it": "Calcolare circuiti e resistenza interna"
+    },
+    "shortTitles": {
+      "de": "Schaltungen berechnen",
+      "en": "Circuit calculations",
+      "fr": "Calcul de circuits",
+      "it": "Calcolo dei circuiti"
     },
     "prerequisites": [
       "physik-elektrizitaet-elektrische-energie-leistung-und-haushalt",
@@ -2047,6 +2661,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Résistance et loi d'Ohm",
       "it": "Resistenza e legge di Ohm"
     },
+    "shortTitles": {
+      "de": "Ohmsches Gesetz",
+      "en": "Ohm's law",
+      "fr": "Loi d'Ohm",
+      "it": "Legge di Ohm"
+    },
     "prerequisites": [
       "physik-elektrizitaet-ladung-strom-und-stromkreise",
       "physik-praxis-messen-energiesparen-steuern"
@@ -2062,6 +2682,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Electromagnetic induction",
       "fr": "Induction électromagnétique",
       "it": "Induzione elettromagnetica"
+    },
+    "shortTitles": {
+      "de": "Induktion",
+      "en": "Induction",
+      "fr": "Induction",
+      "it": "Induzione"
     },
     "prerequisites": [
       "physik-elektrizitaet-kraefte-im-magnetfeld-und-elektromotor",
@@ -2079,6 +2705,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Electromagnetic waves and communication technology",
       "fr": "Ondes électromagnétiques et télécommunications",
       "it": "Onde elettromagnetiche e telecomunicazioni"
+    },
+    "shortTitles": {
+      "de": "Wellen und Funk",
+      "en": "Waves and radio",
+      "fr": "Ondes et radio",
+      "it": "Onde e radio"
     },
     "prerequisites": [
       "physik-elektrizitaet-elektromagnetische-induktion",
@@ -2098,6 +2730,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Forces dans un champ magnétique et moteur électrique",
       "it": "Forze nel campo magnetico e motore elettrico"
     },
+    "shortTitles": {
+      "de": "Elektromotor",
+      "en": "Electric motor",
+      "fr": "Moteur électrique",
+      "it": "Motore elettrico"
+    },
     "prerequisites": [
       "physik-elektrizitaet-magnetfeld-und-elektromagnet"
     ]
@@ -2112,6 +2750,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Coulomb's law and the electric field",
       "fr": "Loi de Coulomb et champ électrique",
       "it": "Legge di Coulomb e campo elettrico"
+    },
+    "shortTitles": {
+      "de": "Elektrisches Feld",
+      "en": "Electric field",
+      "fr": "Champ électrique",
+      "it": "Campo elettrico"
     },
     "prerequisites": [
       "physik-elektrizitaet-ladung-strom-und-stromkreise",
@@ -2131,6 +2775,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Potentiel, tension et condensateur",
       "it": "Potenziale, tensione e condensatore"
     },
+    "shortTitles": {
+      "de": "Spannung, Kondensator",
+      "en": "Voltage, capacitors",
+      "fr": "Tension, condensateur",
+      "it": "Tensione, condensatore"
+    },
     "prerequisites": [
       "physik-elektrizitaet-coulombsches-gesetz-und-elektrisches-feld",
       "physik-mechanik-arbeit-leistung-und-einfache-maschinen"
@@ -2146,6 +2796,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Alternating current, transformer and self-induction",
       "fr": "Courant alternatif, transformateur et auto-induction",
       "it": "Corrente alternata, trasformatore e autoinduzione"
+    },
+    "shortTitles": {
+      "de": "Wechselstrom",
+      "en": "Alternating current",
+      "fr": "Courant alternatif",
+      "it": "Corrente alternata"
     },
     "prerequisites": [
       "physik-elektrizitaet-elektrische-energie-leistung-und-haushalt",
@@ -2164,6 +2820,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Pression et poussée d'Archimède",
       "it": "Pressione e spinta di Archimede"
     },
+    "shortTitles": {
+      "de": "Druck und Auftrieb",
+      "en": "Pressure, buoyancy",
+      "fr": "Pression, poussée",
+      "it": "Pressione e spinta"
+    },
     "prerequisites": [
       "physik-mechanik-kraefte-zusammensetzen-und-gleichgewicht",
       "physik-mechanik-masse-dichte-und-gewichtskraft"
@@ -2180,6 +2842,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Mouvement, vitesse et accélération",
       "it": "Moto, velocità e accelerazione"
     },
+    "shortTitles": {
+      "de": "Geschwindigkeit",
+      "en": "Motion and speed",
+      "fr": "Mouvement et vitesse",
+      "it": "Moto e velocità"
+    },
     "prerequisites": [
       "physik-praxis-messen-energiesparen-steuern"
     ]
@@ -2194,6 +2862,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Forces, elastic force and friction",
       "fr": "Forces, force élastique et frottement",
       "it": "Forze, forza elastica e attrito"
+    },
+    "shortTitles": {
+      "de": "Kräfte und Reibung",
+      "en": "Forces and friction",
+      "fr": "Forces et frottement",
+      "it": "Forze e attrito"
     },
     "prerequisites": [
       "physik-mechanik-kraefte-zusammensetzen-und-gleichgewicht"
@@ -2210,6 +2884,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Composition des forces et équilibre",
       "it": "Composizione delle forze ed equilibrio"
     },
+    "shortTitles": {
+      "de": "Kräftegleichgewicht",
+      "en": "Balancing forces",
+      "fr": "Équilibre des forces",
+      "it": "Forze in equilibrio"
+    },
     "prerequisites": [
       "physik-mechanik-masse-dichte-und-gewichtskraft"
     ]
@@ -2225,6 +2905,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Masse, masse volumique et poids",
       "it": "Massa, densità e forza peso"
     },
+    "shortTitles": {
+      "de": "Masse und Dichte",
+      "en": "Mass and density",
+      "fr": "Masse et densité",
+      "it": "Massa e densità"
+    },
     "prerequisites": []
   },
   {
@@ -2233,6 +2919,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
     "topicId": "physik-mechanik",
     "order": 6,
     "titles": {
+      "de": "Newtonsche Gesetze",
+      "en": "Newton's laws",
+      "fr": "Lois de Newton",
+      "it": "Leggi di Newton"
+    },
+    "shortTitles": {
       "de": "Newtonsche Gesetze",
       "en": "Newton's laws",
       "fr": "Lois de Newton",
@@ -2255,6 +2947,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Travail, puissance et machines simples",
       "it": "Lavoro, potenza e macchine semplici"
     },
+    "shortTitles": {
+      "de": "Arbeit und Maschinen",
+      "en": "Work and machines",
+      "fr": "Travail et machines",
+      "it": "Lavoro e macchine"
+    },
     "prerequisites": [
       "physik-mechanik-bewegung-geschwindigkeit-und-beschleunigung",
       "physik-mechanik-kraefte-elastische-kraft-und-reibung",
@@ -2272,6 +2970,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Mechanical energy and conservation of energy",
       "fr": "Énergie mécanique et conservation de l'énergie",
       "it": "Energia meccanica e conservazione dell'energia"
+    },
+    "shortTitles": {
+      "de": "Mechanische Energie",
+      "en": "Mechanical energy",
+      "fr": "Énergie mécanique",
+      "it": "Energia meccanica"
     },
     "prerequisites": [
       "physik-mechanik-arbeit-leistung-und-einfache-maschinen",
@@ -2292,6 +2996,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Chute libre et mouvements de projectiles",
       "it": "Caduta libera e moto dei proiettili"
     },
+    "shortTitles": {
+      "de": "Freier Fall und Wurf",
+      "en": "Falling and throwing",
+      "fr": "Chute et lancers",
+      "it": "Caduta e lanci"
+    },
     "prerequisites": [
       "physik-mechanik-bewegung-geschwindigkeit-und-beschleunigung",
       "physik-mechanik-newtonsche-gesetze"
@@ -2307,6 +3017,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Circular motion and gravitation",
       "fr": "Mouvement circulaire et gravitation",
       "it": "Moto circolare e gravitazione"
+    },
+    "shortTitles": {
+      "de": "Gravitation",
+      "en": "Gravity and orbits",
+      "fr": "Gravitation",
+      "it": "Gravitazione"
     },
     "prerequisites": [
       "physik-mechanik-bewegung-geschwindigkeit-und-beschleunigung",
@@ -2324,6 +3040,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Momentum and collisions",
       "fr": "Quantité de mouvement et chocs",
       "it": "Quantità di moto e urti"
+    },
+    "shortTitles": {
+      "de": "Impuls und Stösse",
+      "en": "Momentum, collisions",
+      "fr": "Quantité de mouvement",
+      "it": "Quantità di moto"
     },
     "prerequisites": [
       "physik-mechanik-bewegung-geschwindigkeit-und-beschleunigung",
@@ -2343,6 +3065,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Oscillations mécaniques",
       "it": "Oscillazioni meccaniche"
     },
+    "shortTitles": {
+      "de": "Schwingungen",
+      "en": "Oscillations",
+      "fr": "Oscillations",
+      "it": "Oscillazioni"
+    },
     "prerequisites": [
       "physik-mechanik-kraefte-elastische-kraft-und-reibung",
       "physik-mechanik-kraefte-zusammensetzen-und-gleichgewicht",
@@ -2355,6 +3083,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
     "topicId": "physik-mechanik",
     "order": 13,
     "titles": {
+      "de": "Mechanische Wellen",
+      "en": "Mechanical waves",
+      "fr": "Ondes mécaniques",
+      "it": "Onde meccaniche"
+    },
+    "shortTitles": {
       "de": "Mechanische Wellen",
       "en": "Mechanical waves",
       "fr": "Ondes mécaniques",
@@ -2375,6 +3109,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Physique nucléaire et approvisionnement en énergie",
       "it": "Fisica nucleare e approvvigionamento energetico"
     },
+    "shortTitles": {
+      "de": "Kernphysik",
+      "en": "Nuclear physics",
+      "fr": "Physique nucléaire",
+      "it": "Fisica nucleare"
+    },
     "prerequisites": [
       "physik-mechanik-mechanische-energie-und-energieerhaltung"
     ]
@@ -2389,6 +3129,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Relativity and quantum physics",
       "fr": "Relativité et physique quantique",
       "it": "Relatività e fisica quantistica"
+    },
+    "shortTitles": {
+      "de": "Relativität, Quanten",
+      "en": "Relativity, quanta",
+      "fr": "Relativité, quanta",
+      "it": "Relatività e quanti"
     },
     "prerequisites": [
       "physik-elektrizitaet-coulombsches-gesetz-und-elektrisches-feld",
@@ -2408,6 +3154,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Lentilles et instruments d'optique",
       "it": "Lenti e strumenti ottici"
     },
+    "shortTitles": {
+      "de": "Linsen",
+      "en": "Lenses",
+      "fr": "Lentilles",
+      "it": "Lenti"
+    },
     "prerequisites": [
       "physik-optik-akustik-ausbreitung-reflexion-und-brechung-des-lichts"
     ]
@@ -2418,6 +3170,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
     "topicId": "physik-optik-akustik",
     "order": 2,
     "titles": {
+      "de": "Schall und Lärm",
+      "en": "Sound and noise",
+      "fr": "Son et bruit",
+      "it": "Suono e rumore"
+    },
+    "shortTitles": {
       "de": "Schall und Lärm",
       "en": "Sound and noise",
       "fr": "Son et bruit",
@@ -2436,6 +3194,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Propagation, réflexion et réfraction de la lumière",
       "it": "Propagazione, riflessione e rifrazione della luce"
     },
+    "shortTitles": {
+      "de": "Lichtstrahlen",
+      "en": "Light rays",
+      "fr": "Rayons lumineux",
+      "it": "Raggi di luce"
+    },
     "prerequisites": []
   },
   {
@@ -2448,6 +3212,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Wave optics",
       "fr": "Optique ondulatoire",
       "it": "Ottica ondulatoria"
+    },
+    "shortTitles": {
+      "de": "Lichtwellen",
+      "en": "Light waves",
+      "fr": "Ondes lumineuses",
+      "it": "Onde luminose"
     },
     "prerequisites": [
       "physik-mechanik-mechanische-wellen"
@@ -2464,6 +3234,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Mesurer, économiser l'énergie et commander en pratique",
       "it": "Misurare, risparmiare energia e controllare nella pratica"
     },
+    "shortTitles": {
+      "de": "Messen und Steuern",
+      "en": "Measure and control",
+      "fr": "Mesurer et commander",
+      "it": "Misure e controllo"
+    },
     "prerequisites": []
   },
   {
@@ -2476,6 +3252,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "States of matter and changes of state",
       "fr": "États de la matière et changements d'état",
       "it": "Stati di aggregazione e passaggi di stato"
+    },
+    "shortTitles": {
+      "de": "Aggregatzustände",
+      "en": "States of matter",
+      "fr": "États de la matière",
+      "it": "Stati della materia"
     },
     "prerequisites": [
       "physik-waerme-teilchenmodell-temperatur-und-waerme"
@@ -2492,6 +3274,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Modèle particulaire, température et chaleur",
       "it": "Modello particellare, temperatura e calore"
     },
+    "shortTitles": {
+      "de": "Temperatur und Wärme",
+      "en": "Temperature and heat",
+      "fr": "Température, chaleur",
+      "it": "Temperatura e calore"
+    },
     "prerequisites": [
       "physik-mechanik-masse-dichte-und-gewichtskraft"
     ]
@@ -2506,6 +3294,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Laws of thermodynamics and heat engines",
       "fr": "Principes de la thermodynamique et moteurs thermiques",
       "it": "Principi della termodinamica e macchine termiche"
+    },
+    "shortTitles": {
+      "de": "Thermodynamik",
+      "en": "Thermodynamics",
+      "fr": "Thermodynamique",
+      "it": "Termodinamica"
     },
     "prerequisites": [
       "physik-mechanik-mechanische-energie-und-energieerhaltung",
@@ -2522,6 +3316,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Ideal gas and kinetic theory of gases",
       "fr": "Gaz parfait et théorie cinétique des gaz",
       "it": "Gas ideale e teoria cinetica dei gas"
+    },
+    "shortTitles": {
+      "de": "Ideales Gas",
+      "en": "Ideal gas",
+      "fr": "Gaz parfait",
+      "it": "Gas ideale"
     },
     "prerequisites": [
       "physik-mechanik-druck-und-auftrieb",
@@ -2540,6 +3340,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Le nom : genre et nombre",
       "it": "Il nome: genere e numero"
     },
+    "shortTitles": {
+      "de": "Nomen",
+      "en": "Nouns",
+      "fr": "Le nom",
+      "it": "Il nome"
+    },
     "prerequisites": []
   },
   {
@@ -2552,6 +3358,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Verbs: infinitive and finite form",
       "fr": "Le verbe : infinitif et forme conjuguée",
       "it": "Il verbo: infinito e forma personale"
+    },
+    "shortTitles": {
+      "de": "Verben",
+      "en": "Verbs",
+      "fr": "Le verbe",
+      "it": "Il verbo"
     },
     "prerequisites": []
   },
@@ -2566,6 +3378,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "L'adjectif et ses degrés",
       "it": "L'aggettivo e i gradi di comparazione"
     },
+    "shortTitles": {
+      "de": "Adjektive",
+      "en": "Adjectives",
+      "fr": "L'adjectif",
+      "it": "L'aggettivo"
+    },
     "prerequisites": []
   },
   {
@@ -2576,6 +3394,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
     "titles": {
       "de": "Pronomen und Artikel",
       "en": "Pronouns and articles",
+      "fr": "Pronoms et articles",
+      "it": "Pronomi e articoli"
+    },
+    "shortTitles": {
+      "de": "Pronomen und Artikel",
+      "en": "Pronouns, articles",
       "fr": "Pronoms et articles",
       "it": "Pronomi e articoli"
     },
@@ -2594,6 +3418,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Mots invariables : prépositions, conjonctions et autres",
       "it": "Parole invariabili: preposizioni, congiunzioni e altre"
     },
+    "shortTitles": {
+      "de": "Partikeln",
+      "en": "Particles",
+      "fr": "Mots invariables",
+      "it": "Parole invariabili"
+    },
     "prerequisites": [
       "deutsch-woerter-adjektiv",
       "deutsch-woerter-nomen",
@@ -2611,6 +3441,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Radical, préfixes et suffixes",
       "it": "Radice, prefissi e suffissi"
     },
+    "shortTitles": {
+      "de": "Wortbausteine",
+      "en": "Prefixes, suffixes",
+      "fr": "Préfixes et suffixes",
+      "it": "Prefissi e suffissi"
+    },
     "prerequisites": []
   },
   {
@@ -2623,6 +3459,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Present, simple past and present perfect",
       "fr": "Présent, prétérit et passé composé",
       "it": "Presente, preterito e passato prossimo"
+    },
+    "shortTitles": {
+      "de": "Präteritum, Perfekt",
+      "en": "Present and past",
+      "fr": "Présent et passé",
+      "it": "Presente e passato"
     },
     "prerequisites": [
       "deutsch-woerter-verb"
@@ -2639,6 +3481,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Plus-que-parfait et futur",
       "it": "Trapassato prossimo e futuro"
     },
+    "shortTitles": {
+      "de": "Plusquamperfekt, Futur",
+      "en": "Past perfect, future",
+      "fr": "Plus-que-parfait, futur",
+      "it": "Trapassato e futuro"
+    },
     "prerequisites": [
       "deutsch-formen-praesens-praeteritum-perfekt"
     ]
@@ -2649,6 +3497,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
     "topicId": "deutsch-formen",
     "order": 3,
     "titles": {
+      "de": "Die vier Fälle",
+      "en": "The four cases",
+      "fr": "Les quatre cas",
+      "it": "I quattro casi"
+    },
+    "shortTitles": {
       "de": "Die vier Fälle",
       "en": "The four cases",
       "fr": "Les quatre cas",
@@ -2670,6 +3524,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Indicatif, impératif et subjonctif",
       "it": "Indicativo, imperativo e congiuntivo"
     },
+    "shortTitles": {
+      "de": "Die Modi des Verbs",
+      "en": "Verb moods",
+      "fr": "Les modes du verbe",
+      "it": "I modi del verbo"
+    },
     "prerequisites": [
       "deutsch-formen-praesens-praeteritum-perfekt"
     ]
@@ -2680,6 +3540,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
     "topicId": "deutsch-formen",
     "order": 5,
     "titles": {
+      "de": "Aktiv und Passiv",
+      "en": "Active and passive",
+      "fr": "Actif et passif",
+      "it": "Attivo e passivo"
+    },
+    "shortTitles": {
       "de": "Aktiv und Passiv",
       "en": "Active and passive",
       "fr": "Actif et passif",
@@ -2700,6 +3566,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Types de phrases et ponctuation finale",
       "it": "Tipi di frase e punteggiatura finale"
     },
+    "shortTitles": {
+      "de": "Satzarten",
+      "en": "Sentence types",
+      "fr": "Types de phrases",
+      "it": "Tipi di frase"
+    },
     "prerequisites": []
   },
   {
@@ -2712,6 +3584,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Verb parts in a sentence",
       "fr": "Les parties verbales de la phrase",
       "it": "Le parti verbali della frase"
+    },
+    "shortTitles": {
+      "de": "Verben im Satz",
+      "en": "Verbs in a sentence",
+      "fr": "Verbes de la phrase",
+      "it": "Verbi nella frase"
     },
     "prerequisites": [
       "deutsch-formen-praesens-praeteritum-perfekt",
@@ -2729,6 +3607,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Groupes de la phrase et manipulations",
       "it": "Componenti della frase e prove"
     },
+    "shortTitles": {
+      "de": "Satzglieder",
+      "en": "Sentence parts",
+      "fr": "Groupes de la phrase",
+      "it": "Parti della frase"
+    },
     "prerequisites": [
       "deutsch-woerter-verb"
     ]
@@ -2744,6 +3628,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Sujet et compléments d'objet",
       "it": "Soggetto e complementi oggetto"
     },
+    "shortTitles": {
+      "de": "Subjekt und Objekte",
+      "en": "Subject and objects",
+      "fr": "Sujet et compléments",
+      "it": "Soggetto e oggetto"
+    },
     "prerequisites": [
       "deutsch-formen-faelle",
       "deutsch-saetze-satzglieder-proben"
@@ -2757,6 +3647,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
     "titles": {
       "de": "Präpositionalgruppen",
       "en": "Prepositional phrases",
+      "fr": "Groupes prépositionnels",
+      "it": "Gruppi preposizionali"
+    },
+    "shortTitles": {
+      "de": "Präpositionalgruppen",
+      "en": "Preposition groups",
       "fr": "Groupes prépositionnels",
       "it": "Gruppi preposizionali"
     },
@@ -2776,6 +3672,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Proposition principale et subordonnée",
       "it": "Proposizione principale e subordinata"
     },
+    "shortTitles": {
+      "de": "Haupt- und Nebensatz",
+      "en": "Main and sub clauses",
+      "fr": "Principale, subordonnée",
+      "it": "Principale, subordinata"
+    },
     "prerequisites": [
       "deutsch-saetze-verbale-teile",
       "deutsch-woerter-partikel",
@@ -2793,6 +3695,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Règles de la virgule",
       "it": "Regole della virgola"
     },
+    "shortTitles": {
+      "de": "Kommaregeln",
+      "en": "Comma rules",
+      "fr": "La virgule",
+      "it": "La virgola"
+    },
     "prerequisites": [
       "deutsch-saetze-satzarten",
       "deutsch-woerter-verb"
@@ -2809,6 +3717,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Discours direct et indirect",
       "it": "Discorso diretto e indiretto"
     },
+    "shortTitles": {
+      "de": "Direkte Rede",
+      "en": "Direct speech",
+      "fr": "Discours direct",
+      "it": "Discorso diretto"
+    },
     "prerequisites": [
       "deutsch-saetze-satzarten"
     ]
@@ -2824,6 +3738,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Les lettres et l'alphabet",
       "it": "Le lettere e l'alfabeto"
     },
+    "shortTitles": {
+      "de": "Buchstaben und ABC",
+      "en": "Letters and ABC",
+      "fr": "Lettres et alphabet",
+      "it": "Lettere e alfabeto"
+    },
     "prerequisites": []
   },
   {
@@ -2837,6 +3757,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Syllabes, rimes et coupure des mots",
       "it": "Sillabe, rime e divisione delle parole"
     },
+    "shortTitles": {
+      "de": "Silben und Reime",
+      "en": "Syllables and rhymes",
+      "fr": "Syllabes et rimes",
+      "it": "Sillabe e rime"
+    },
     "prerequisites": []
   },
   {
@@ -2849,6 +3775,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Capital and small letters",
       "fr": "Majuscules et minuscules",
       "it": "Maiuscole e minuscole"
+    },
+    "shortTitles": {
+      "de": "Gross und klein",
+      "en": "Capital letters",
+      "fr": "Majuscules",
+      "it": "Maiuscole"
     },
     "prerequisites": [
       "deutsch-woerter-nomen"
@@ -2865,6 +3797,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Voyelles longues et brèves",
       "it": "Vocali lunghe e brevi"
     },
+    "shortTitles": {
+      "de": "Lange, kurze Vokale",
+      "en": "Long, short vowels",
+      "fr": "Les voyelles",
+      "it": "Le vocali"
+    },
     "prerequisites": []
   },
   {
@@ -2873,6 +3811,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
     "topicId": "deutsch-rechtschreibung",
     "order": 5,
     "titles": {
+      "de": "s oder ss",
+      "en": "s or ss",
+      "fr": "s ou ss",
+      "it": "s o ss"
+    },
+    "shortTitles": {
       "de": "s oder ss",
       "en": "s or ss",
       "fr": "s ou ss",
@@ -2893,6 +3837,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Sons qui se ressemblent",
       "it": "Suoni simili"
     },
+    "shortTitles": {
+      "de": "Ähnliche Laute",
+      "en": "Similar sounds",
+      "fr": "Sons semblables",
+      "it": "Suoni simili"
+    },
     "prerequisites": []
   },
   {
@@ -2901,6 +3851,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
     "topicId": "deutsch-rechtschreibung",
     "order": 7,
     "titles": {
+      "de": "das oder dass",
+      "en": "das or dass",
+      "fr": "das ou dass",
+      "it": "das o dass"
+    },
+    "shortTitles": {
       "de": "das oder dass",
       "en": "das or dass",
       "fr": "das ou dass",
@@ -2921,6 +3877,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Mots soudés ou séparés",
       "it": "Parole unite o separate"
     },
+    "shortTitles": {
+      "de": "Getrennt, zusammen",
+      "en": "Together or apart",
+      "fr": "Soudé ou séparé",
+      "it": "Unite o separate"
+    },
     "prerequisites": []
   },
   {
@@ -2934,6 +3896,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Champs lexicaux et mot juste",
       "it": "Campi semantici e parola giusta"
     },
+    "shortTitles": {
+      "de": "Wortfelder",
+      "en": "Word fields",
+      "fr": "Champs lexicaux",
+      "it": "Campi semantici"
+    },
     "prerequisites": []
   },
   {
@@ -2945,6 +3913,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "de": "Ober- und Unterbegriffe",
       "en": "General and specific terms",
       "fr": "Termes génériques et spécifiques",
+      "it": "Iperonimi e iponimi"
+    },
+    "shortTitles": {
+      "de": "Oberbegriffe",
+      "en": "Umbrella words",
+      "fr": "Mots génériques",
       "it": "Iperonimi e iponimi"
     },
     "prerequisites": [
@@ -2962,6 +3936,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Expressions idiomatiques et imagées",
       "it": "Modi di dire ed espressioni figurate"
     },
+    "shortTitles": {
+      "de": "Redewendungen",
+      "en": "Idioms",
+      "fr": "Expressions imagées",
+      "it": "Modi di dire"
+    },
     "prerequisites": []
   },
   {
@@ -2974,6 +3954,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Loanwords and technical terms",
       "fr": "Mots étrangers et termes techniques",
       "it": "Parole straniere e termini tecnici"
+    },
+    "shortTitles": {
+      "de": "Fremdwörter",
+      "en": "Loanwords",
+      "fr": "Mots étrangers",
+      "it": "Parole straniere"
     },
     "prerequisites": []
   },
@@ -2988,6 +3974,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Lire des mots et des phrases",
       "it": "Leggere parole e frasi"
     },
+    "shortTitles": {
+      "de": "Wörter, Sätze lesen",
+      "en": "Reading sentences",
+      "fr": "Lire mots et phrases",
+      "it": "Leggere frasi"
+    },
     "prerequisites": []
   },
   {
@@ -2999,6 +3991,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "de": "Informationen entnehmen",
       "en": "Finding information",
       "fr": "Trouver des informations",
+      "it": "Trovare informazioni"
+    },
+    "shortTitles": {
+      "de": "Informationen finden",
+      "en": "Finding information",
+      "fr": "Trouver des infos",
       "it": "Trovare informazioni"
     },
     "prerequisites": []
@@ -3013,6 +4011,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Purpose, punchline and main message",
       "fr": "Intention, chute et message principal",
       "it": "Intenzione, battuta finale e messaggio centrale"
+    },
+    "shortTitles": {
+      "de": "Die Kernaussage",
+      "en": "The main message",
+      "fr": "Le message principal",
+      "it": "Messaggio centrale"
     },
     "prerequisites": [
       "deutsch-texte-informationen"
@@ -3029,6 +4033,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Types de textes, réalité et fiction",
       "it": "Tipi di testo, realtà e finzione"
     },
+    "shortTitles": {
+      "de": "Textsorten",
+      "en": "Text types",
+      "fr": "Types de textes",
+      "it": "Tipi di testo"
+    },
     "prerequisites": [
       "deutsch-texte-informationen"
     ]
@@ -3043,6 +4053,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Reading between the lines",
       "fr": "Lire entre les lignes",
       "it": "Leggere tra le righe"
+    },
+    "shortTitles": {
+      "de": "Zwischen den Zeilen",
+      "en": "Between the lines",
+      "fr": "Entre les lignes",
+      "it": "Tra le righe"
     },
     "prerequisites": [
       "deutsch-texte-kernaussage"
@@ -3059,6 +4075,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Analyser une argumentation",
       "it": "Analizzare un'argomentazione"
     },
+    "shortTitles": {
+      "de": "Argumente prüfen",
+      "en": "Analysing arguments",
+      "fr": "Les arguments",
+      "it": "Le argomentazioni"
+    },
     "prerequisites": [
       "deutsch-texte-kernaussage"
     ]
@@ -3074,6 +4096,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Conte, fable, légende et nouvelle",
       "it": "Fiaba, favola, leggenda e racconto breve"
     },
+    "shortTitles": {
+      "de": "Märchen, Fabel, Sage",
+      "en": "Fairy tales, fables",
+      "fr": "Contes et fables",
+      "it": "Fiabe e favole"
+    },
     "prerequisites": []
   },
   {
@@ -3086,6 +4114,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Narrator and point of view",
       "fr": "Narrateur et point de vue",
       "it": "Narratore e punto di vista"
+    },
+    "shortTitles": {
+      "de": "Der Erzähler",
+      "en": "The narrator",
+      "fr": "Le narrateur",
+      "it": "Il narratore"
     },
     "prerequisites": [
       "deutsch-literatur-erzaehlende-texte"
@@ -3100,6 +4134,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "de": "Erzähltechnik",
       "en": "Narrative technique",
       "fr": "Techniques narratives",
+      "it": "Tecniche narrative"
+    },
+    "shortTitles": {
+      "de": "Erzähltechnik",
+      "en": "Narrative technique",
+      "fr": "Art de raconter",
       "it": "Tecniche narrative"
     },
     "prerequisites": [
@@ -3117,6 +4157,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Langage imagé et figures de style",
       "it": "Linguaggio figurato e mezzi stilistici"
     },
+    "shortTitles": {
+      "de": "Stilmittel",
+      "en": "Figurative language",
+      "fr": "Figures de style",
+      "it": "Mezzi stilistici"
+    },
     "prerequisites": [
       "deutsch-wortschatz-redewendungen"
     ]
@@ -3130,6 +4176,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "de": "Rhetorische Figuren",
       "en": "Rhetorical figures",
       "fr": "Figures de rhétorique",
+      "it": "Figure retoriche"
+    },
+    "shortTitles": {
+      "de": "Rhetorische Figuren",
+      "en": "Rhetorical figures",
+      "fr": "La rhétorique",
       "it": "Figure retoriche"
     },
     "prerequisites": [
@@ -3147,6 +4199,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Poèmes : vers, strophe et rime",
       "it": "Poesie: verso, strofa e rima"
     },
+    "shortTitles": {
+      "de": "Gedichte",
+      "en": "Poems",
+      "fr": "Poèmes",
+      "it": "Poesie"
+    },
     "prerequisites": []
   },
   {
@@ -3159,6 +4217,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Metre and verse forms",
       "fr": "Mètre et formes poétiques",
       "it": "Metrica e forme poetiche"
+    },
+    "shortTitles": {
+      "de": "Metrum und Formen",
+      "en": "Metre and verse",
+      "fr": "Mètre et formes",
+      "it": "Metrica e forme"
     },
     "prerequisites": [
       "deutsch-literatur-gedichte"
@@ -3175,6 +4239,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Le théâtre : structure et formes",
       "it": "Il dramma: struttura e forme"
     },
+    "shortTitles": {
+      "de": "Drama",
+      "en": "Drama",
+      "fr": "Le théâtre",
+      "it": "Il dramma"
+    },
     "prerequisites": [
       "deutsch-literatur-erzaehlende-texte"
     ]
@@ -3189,6 +4259,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Literature of the 17th and 18th centuries",
       "fr": "La littérature des XVIIe et XVIIIe siècles",
       "it": "La letteratura del Seicento e del Settecento"
+    },
+    "shortTitles": {
+      "de": "Literatur 1600–1800",
+      "en": "Literature 1600–1800",
+      "fr": "Littérature 1600–1800",
+      "it": "Letteratura 1600–1800"
     },
     "prerequisites": [
       "deutsch-literatur-erzaehlende-texte",
@@ -3206,6 +4282,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "La littérature du XIXe siècle à nos jours",
       "it": "La letteratura dall'Ottocento a oggi"
     },
+    "shortTitles": {
+      "de": "Literatur ab 1800",
+      "en": "Literature from 1800",
+      "fr": "Littérature dès 1800",
+      "it": "Letteratura dal 1800"
+    },
     "prerequisites": [
       "deutsch-literatur-epochen-barock-klassik"
     ]
@@ -3220,6 +4302,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Ancient myths and their legacy",
       "fr": "Les mythes antiques et leur héritage",
       "it": "I miti antichi e la loro eredità"
+    },
+    "shortTitles": {
+      "de": "Antike Mythen",
+      "en": "Ancient myths",
+      "fr": "Mythes antiques",
+      "it": "Miti antichi"
     },
     "prerequisites": [
       "deutsch-literatur-erzaehlende-texte"
@@ -3236,6 +4324,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Allemand standard, dialecte et variétés",
       "it": "Tedesco standard, dialetto e varietà linguistiche"
     },
+    "shortTitles": {
+      "de": "Mundart und Standard",
+      "en": "Dialect and standard",
+      "fr": "Dialecte et standard",
+      "it": "Dialetto e standard"
+    },
     "prerequisites": []
   },
   {
@@ -3248,6 +4342,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Analysing communication",
       "fr": "Analyser la communication",
       "it": "Analizzare la comunicazione"
+    },
+    "shortTitles": {
+      "de": "Kommunikation",
+      "en": "Communication",
+      "fr": "Communication",
+      "it": "Comunicazione"
     },
     "prerequisites": [
       "deutsch-sprache-sprachvarietaeten"
@@ -3264,6 +4364,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Histoire et évolution de la langue",
       "it": "Storia ed evoluzione della lingua"
     },
+    "shortTitles": {
+      "de": "Sprachwandel",
+      "en": "Language change",
+      "fr": "La langue change",
+      "it": "La lingua cambia"
+    },
     "prerequisites": [
       "deutsch-sprache-sprachvarietaeten"
     ]
@@ -3278,6 +4384,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Language as a system",
       "fr": "La langue comme système",
       "it": "La lingua come sistema"
+    },
+    "shortTitles": {
+      "de": "Sprache als System",
+      "en": "Language as a system",
+      "fr": "Système de la langue",
+      "it": "Sistema della lingua"
     },
     "prerequisites": [
       "deutsch-saetze-haupt-nebensatz",
@@ -3295,6 +4407,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Nombres et nombres ordinaux",
       "it": "Numeri e numeri ordinali"
     },
+    "shortTitles": {
+      "de": "Zahlen & Ordnungszahlen",
+      "en": "Numbers & ordinals",
+      "fr": "Nombres et ordinaux",
+      "it": "Numeri e ordinali"
+    },
     "prerequisites": []
   },
   {
@@ -3307,6 +4425,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "House, rooms and places",
       "fr": "Maison, pièces et indications de lieu",
       "it": "Casa, stanze e indicazioni di luogo"
+    },
+    "shortTitles": {
+      "de": "Haus, Zimmer, Orte",
+      "en": "House, rooms, places",
+      "fr": "Maison et pièces",
+      "it": "Casa, stanze, luoghi"
     },
     "prerequisites": []
   },
@@ -3321,6 +4445,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Couleurs, vêtements et possession",
       "it": "Colori, vestiti e appartenenza"
     },
+    "shortTitles": {
+      "de": "Farben und Kleider",
+      "en": "Colours and clothes",
+      "fr": "Couleurs, vêtements",
+      "it": "Colori e vestiti"
+    },
     "prerequisites": []
   },
   {
@@ -3334,6 +4464,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "L'heure et la journée",
       "it": "L'ora e la giornata"
     },
+    "shortTitles": {
+      "de": "Uhrzeit, Tagesablauf",
+      "en": "Time and routine",
+      "fr": "Heure et journée",
+      "it": "L'ora e la giornata"
+    },
     "prerequisites": []
   },
   {
@@ -3342,6 +4478,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
     "topicId": "englisch-alltag",
     "order": 5,
     "titles": {
+      "de": "Monate und Datum",
+      "en": "Months and dates",
+      "fr": "Mois et dates",
+      "it": "Mesi e date"
+    },
+    "shortTitles": {
       "de": "Monate und Datum",
       "en": "Months and dates",
       "fr": "Mois et dates",
@@ -3362,6 +4504,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Jours de la semaine et activités quotidiennes",
       "it": "Giorni della settimana e attività quotidiane"
     },
+    "shortTitles": {
+      "de": "Wochentage, Alltag",
+      "en": "Weekdays, activities",
+      "fr": "Jours et activités",
+      "it": "Giorni e attività"
+    },
     "prerequisites": [
       "englisch-verben-present-progressive-und-zukunft"
     ]
@@ -3376,6 +4524,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Talking about the past",
       "fr": "Raconter le passé",
       "it": "Raccontare il passato"
+    },
+    "shortTitles": {
+      "de": "Von früher erzählen",
+      "en": "In the past",
+      "fr": "Raconter le passé",
+      "it": "Racconti del passato"
     },
     "prerequisites": [
       "englisch-verben-perfekt-und-zeitformen-unterscheiden"
@@ -3392,6 +4546,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Proposer et commander à manger",
       "it": "Offrire e ordinare da mangiare"
     },
+    "shortTitles": {
+      "de": "Essen bestellen",
+      "en": "Ordering food",
+      "fr": "Commander à manger",
+      "it": "Ordinare da mangiare"
+    },
     "prerequisites": []
   },
   {
@@ -3404,6 +4564,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Food and favourite meals",
       "fr": "Aliments et plats préférés",
       "it": "Alimenti e cibi preferiti"
+    },
+    "shortTitles": {
+      "de": "Lieblingsessen",
+      "en": "Favourite food",
+      "fr": "Plats préférés",
+      "it": "Cibi preferiti"
     },
     "prerequisites": []
   },
@@ -3418,6 +4584,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Faire des achats et argent de poche",
       "it": "Fare acquisti e paghetta"
     },
+    "shortTitles": {
+      "de": "Einkaufen und Geld",
+      "en": "Shopping and money",
+      "fr": "Achats et argent",
+      "it": "Acquisti e paghetta"
+    },
     "prerequisites": []
   },
   {
@@ -3431,6 +4603,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Cuisine et culture culinaire",
       "it": "Cucina e cultura del cibo"
     },
+    "shortTitles": {
+      "de": "Kochen und Esskultur",
+      "en": "Cooking and cuisine",
+      "fr": "Cuisine et culture",
+      "it": "Cucina e cultura"
+    },
     "prerequisites": []
   },
   {
@@ -3443,6 +4621,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Products, value and consumption",
       "fr": "Produits, valeur et consommation",
       "it": "Prodotti, valore e consumo"
+    },
+    "shortTitles": {
+      "de": "Produkte und Konsum",
+      "en": "Products and value",
+      "fr": "Produits et valeur",
+      "it": "Prodotti e consumo"
     },
     "prerequisites": [
       "englisch-verben-das-passiv"
@@ -3459,6 +4643,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Jouets, loisirs et capacités",
       "it": "Giocattoli, hobby e capacità"
     },
+    "shortTitles": {
+      "de": "Spielzeug und Hobbys",
+      "en": "Toys and hobbies",
+      "fr": "Jouets et loisirs",
+      "it": "Giocattoli e hobby"
+    },
     "prerequisites": []
   },
   {
@@ -3467,6 +4657,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
     "topicId": "englisch-freizeit",
     "order": 2,
     "titles": {
+      "de": "Das Wochenende",
+      "en": "The weekend",
+      "fr": "Le week-end",
+      "it": "Il fine settimana"
+    },
+    "shortTitles": {
       "de": "Das Wochenende",
       "en": "The weekend",
       "fr": "Le week-end",
@@ -3488,6 +4684,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Sport et compétitions",
       "it": "Sport e gare"
     },
+    "shortTitles": {
+      "de": "Sport und Wettkämpfe",
+      "en": "Sport and contests",
+      "fr": "Sport et compétition",
+      "it": "Sport e gare"
+    },
     "prerequisites": []
   },
   {
@@ -3501,6 +4703,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Télévision et internet",
       "it": "Televisione e internet"
     },
+    "shortTitles": {
+      "de": "TV und Internet",
+      "en": "TV and the internet",
+      "fr": "Télé et internet",
+      "it": "TV e internet"
+    },
     "prerequisites": []
   },
   {
@@ -3513,6 +4721,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Parties and celebrations",
       "fr": "Fêtes et célébrations",
       "it": "Feste e celebrazioni"
+    },
+    "shortTitles": {
+      "de": "Partys",
+      "en": "Parties",
+      "fr": "Les fêtes",
+      "it": "Le feste"
     },
     "prerequisites": [
       "englisch-verben-present-progressive-und-zukunft"
@@ -3529,6 +4743,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Livres, films et science-fiction",
       "it": "Libri, film e fantascienza"
     },
+    "shortTitles": {
+      "de": "Bücher und Filme",
+      "en": "Books and films",
+      "fr": "Livres et films",
+      "it": "Libri e film"
+    },
     "prerequisites": [
       "englisch-verben-perfekt-und-zeitformen-unterscheiden"
     ]
@@ -3542,6 +4762,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "de": "Musik und Aufführungen",
       "en": "Music and performances",
       "fr": "Musique et spectacles",
+      "it": "Musica e spettacoli"
+    },
+    "shortTitles": {
+      "de": "Musik und Auftritte",
+      "en": "Music and shows",
+      "fr": "Musique, spectacles",
       "it": "Musica e spettacoli"
     },
     "prerequisites": [
@@ -3559,6 +4785,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Festivals et traditions",
       "it": "Festività e tradizioni"
     },
+    "shortTitles": {
+      "de": "Feste und Bräuche",
+      "en": "Festivals, customs",
+      "fr": "Traditions",
+      "it": "Tradizioni"
+    },
     "prerequisites": [
       "englisch-freizeit-partys-und-feste"
     ]
@@ -3574,6 +4806,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Règles à l'école et au quotidien",
       "it": "Regole a scuola e nella vita quotidiana"
     },
+    "shortTitles": {
+      "de": "Regeln im Alltag",
+      "en": "Rules in daily life",
+      "fr": "Règles du quotidien",
+      "it": "Regole quotidiane"
+    },
     "prerequisites": []
   },
   {
@@ -3586,6 +4824,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Space and space travel",
       "fr": "L'espace et les voyages spatiaux",
       "it": "Lo spazio e i viaggi spaziali"
+    },
+    "shortTitles": {
+      "de": "Weltall und Raketen",
+      "en": "Space and rockets",
+      "fr": "Espace et fusées",
+      "it": "Spazio e razzi"
     },
     "prerequisites": [
       "englisch-natur-tiere"
@@ -3602,6 +4846,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Histoires, mythes et poèmes",
       "it": "Storie, miti e poesie"
     },
+    "shortTitles": {
+      "de": "Sagen und Gedichte",
+      "en": "Stories and poems",
+      "fr": "Histoires et poèmes",
+      "it": "Storie e poesie"
+    },
     "prerequisites": []
   },
   {
@@ -3614,6 +4864,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Life and technology in the future",
       "fr": "La vie et la technologie du futur",
       "it": "Vita e tecnologia del futuro"
+    },
+    "shortTitles": {
+      "de": "Leben in der Zukunft",
+      "en": "Life in the future",
+      "fr": "La vie du futur",
+      "it": "La vita nel futuro"
     },
     "prerequisites": []
   },
@@ -3628,6 +4884,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "L'art et les expositions",
       "it": "Arte e mostre"
     },
+    "shortTitles": {
+      "de": "Kunst und Museen",
+      "en": "Art and exhibitions",
+      "fr": "Art et expositions",
+      "it": "Arte e mostre"
+    },
     "prerequisites": []
   },
   {
@@ -3638,6 +4900,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
     "titles": {
       "de": "Helfen und sich engagieren",
       "en": "Helping and getting involved",
+      "fr": "Aider et s'engager",
+      "it": "Aiutare e impegnarsi"
+    },
+    "shortTitles": {
+      "de": "Helfen und mitmachen",
+      "en": "Helping others",
       "fr": "Aider et s'engager",
       "it": "Aiutare e impegnarsi"
     },
@@ -3654,6 +4922,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Inventions et réalisations",
       "it": "Invenzioni e conquiste"
     },
+    "shortTitles": {
+      "de": "Erfindungen",
+      "en": "Inventions",
+      "fr": "Inventions",
+      "it": "Invenzioni"
+    },
     "prerequisites": [
       "englisch-verben-das-passiv"
     ]
@@ -3669,6 +4943,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Protéger le patrimoine culturel",
       "it": "Proteggere il patrimonio culturale"
     },
+    "shortTitles": {
+      "de": "Kulturerbe schützen",
+      "en": "Cultural heritage",
+      "fr": "Patrimoine culturel",
+      "it": "Patrimonio culturale"
+    },
     "prerequisites": []
   },
   {
@@ -3681,6 +4961,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Scientific research",
       "fr": "La recherche scientifique",
       "it": "La ricerca scientifica"
+    },
+    "shortTitles": {
+      "de": "Wissenschaft",
+      "en": "Scientific research",
+      "fr": "La recherche",
+      "it": "Ricerca scientifica"
     },
     "prerequisites": []
   },
@@ -3695,6 +4981,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Visage, maux et premiers secours",
       "it": "Viso, disturbi e primo soccorso"
     },
+    "shortTitles": {
+      "de": "Erste Hilfe",
+      "en": "First aid",
+      "fr": "Premiers secours",
+      "it": "Primo soccorso"
+    },
     "prerequisites": []
   },
   {
@@ -3708,6 +5000,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Sport et habitudes saines",
       "it": "Sport e abitudini sane"
     },
+    "shortTitles": {
+      "de": "Gesund leben",
+      "en": "Healthy habits",
+      "fr": "Habitudes saines",
+      "it": "Abitudini sane"
+    },
     "prerequisites": []
   },
   {
@@ -3716,6 +5014,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
     "topicId": "englisch-ich",
     "order": 1,
     "titles": {
+      "de": "Die Familie",
+      "en": "The family",
+      "fr": "La famille",
+      "it": "La famiglia"
+    },
+    "shortTitles": {
       "de": "Die Familie",
       "en": "The family",
       "fr": "La famille",
@@ -3734,6 +5038,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Saluer et se présenter",
       "it": "Salutare e presentarsi"
     },
+    "shortTitles": {
+      "de": "Sich vorstellen",
+      "en": "Introducing yourself",
+      "fr": "Se présenter",
+      "it": "Presentarsi"
+    },
     "prerequisites": []
   },
   {
@@ -3747,6 +5057,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Apparence et langage corporel",
       "it": "Aspetto e linguaggio del corpo"
     },
+    "shortTitles": {
+      "de": "Aussehen und Gesten",
+      "en": "Looks and gestures",
+      "fr": "Apparence et gestes",
+      "it": "Aspetto e gesti"
+    },
     "prerequisites": []
   },
   {
@@ -3759,6 +5075,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Describing people and character",
       "fr": "Décrire des personnes et leur caractère",
       "it": "Descrivere persone e carattere"
+    },
+    "shortTitles": {
+      "de": "Personen beschreiben",
+      "en": "Describing people",
+      "fr": "Décrire les gens",
+      "it": "Descrivere persone"
     },
     "prerequisites": [
       "englisch-woerter-adjektive-steigerung-und-wortbildung"
@@ -3775,6 +5097,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Sentiments, conseils et persévérance",
       "it": "Sentimenti, consigli e perseveranza"
     },
+    "shortTitles": {
+      "de": "Gefühle und Rat",
+      "en": "Feelings and advice",
+      "fr": "Sentiments, conseils",
+      "it": "Emozioni e consigli"
+    },
     "prerequisites": []
   },
   {
@@ -3786,6 +5114,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "de": "Früher und heute",
       "en": "Then and now",
       "fr": "Autrefois et aujourd'hui",
+      "it": "Prima e oggi"
+    },
+    "shortTitles": {
+      "de": "Früher und heute",
+      "en": "Then and now",
+      "fr": "Avant et maintenant",
       "it": "Prima e oggi"
     },
     "prerequisites": [
@@ -3802,6 +5136,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Understanding texts and everyday communication",
       "fr": "Comprendre des textes et communiquer au quotidien",
       "it": "Capire testi e comunicare nella vita quotidiana"
+    },
+    "shortTitles": {
+      "de": "Texte und Gespräche",
+      "en": "Texts and talking",
+      "fr": "Textes et dialogues",
+      "it": "Testi e dialoghi"
     },
     "prerequisites": [
       "englisch-saetze-ja-nein-fragen-und-question-tags",
@@ -3820,6 +5160,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Alphabet et sons initiaux",
       "it": "Alfabeto e suoni iniziali"
     },
+    "shortTitles": {
+      "de": "ABC und Anlaute",
+      "en": "ABC and first sounds",
+      "fr": "Alphabet et sons",
+      "it": "Alfabeto e suoni"
+    },
     "prerequisites": []
   },
   {
@@ -3832,6 +5178,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Short and long vowels",
       "fr": "Voyelles courtes et longues",
       "it": "Vocali brevi e lunghe"
+    },
+    "shortTitles": {
+      "de": "Kurze, lange Vokale",
+      "en": "Short, long vowels",
+      "fr": "Les voyelles",
+      "it": "Le vocali"
     },
     "prerequisites": [
       "englisch-laute-alphabet-und-anlaute"
@@ -3847,6 +5199,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Pronunciation in words and connected speech",
       "fr": "Prononciation des mots et de la parole enchaînée",
       "it": "Pronuncia delle parole e del parlato continuo"
+    },
+    "shortTitles": {
+      "de": "Aussprache",
+      "en": "Pronunciation",
+      "fr": "Prononciation",
+      "it": "Pronuncia"
     },
     "prerequisites": [
       "englisch-laute-alphabet-und-anlaute",
@@ -3866,6 +5224,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Accent, intonation et pauses",
       "it": "Accento, intonazione e pause"
     },
+    "shortTitles": {
+      "de": "Betonung und Melodie",
+      "en": "Stress and melody",
+      "fr": "Accent et intonation",
+      "it": "Accento e melodia"
+    },
     "prerequisites": [
       "englisch-laute-alphabet-und-anlaute"
     ]
@@ -3876,6 +5240,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
     "topicId": "englisch-natur",
     "order": 1,
     "titles": {
+      "de": "Tiere",
+      "en": "Animals",
+      "fr": "Les animaux",
+      "it": "Gli animali"
+    },
+    "shortTitles": {
       "de": "Tiere",
       "en": "Animals",
       "fr": "Les animaux",
@@ -3894,6 +5264,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "La météo et les saisons",
       "it": "Il tempo e le stagioni"
     },
+    "shortTitles": {
+      "de": "Wetter, Jahreszeiten",
+      "en": "Weather and seasons",
+      "fr": "Météo et saisons",
+      "it": "Tempo e stagioni"
+    },
     "prerequisites": [
       "englisch-saetze-aussagen-aufforderungen-und-ausrufe"
     ]
@@ -3909,6 +5285,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "La ferme et l'agriculture",
       "it": "La fattoria e l'agricoltura"
     },
+    "shortTitles": {
+      "de": "Bauernhof",
+      "en": "On the farm",
+      "fr": "La ferme",
+      "it": "La fattoria"
+    },
     "prerequisites": []
   },
   {
@@ -3922,6 +5304,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Parcs naturels et protection de la nature",
       "it": "Parchi naturali e tutela della natura"
     },
+    "shortTitles": {
+      "de": "Naturparks",
+      "en": "Nature parks",
+      "fr": "Parcs naturels",
+      "it": "Parchi naturali"
+    },
     "prerequisites": []
   },
   {
@@ -3934,6 +5322,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Environmental protection and climate",
       "fr": "Protection de l'environnement et climat",
       "it": "Tutela dell'ambiente e clima"
+    },
+    "shortTitles": {
+      "de": "Umwelt und Klima",
+      "en": "Environment, climate",
+      "fr": "Écologie et climat",
+      "it": "Ambiente e clima"
     },
     "prerequisites": [
       "englisch-natur-wetter-und-jahreszeiten"
@@ -3950,6 +5344,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Intempéries et catastrophes naturelles",
       "it": "Maltempo e catastrofi naturali"
     },
+    "shortTitles": {
+      "de": "Naturkatastrophen",
+      "en": "Natural disasters",
+      "fr": "Catastrophes naturelles",
+      "it": "Catastrofi naturali"
+    },
     "prerequisites": [
       "englisch-verben-simple-past-und-past-progressive"
     ]
@@ -3964,6 +5364,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Questions with question words",
       "fr": "Questions avec des mots interrogatifs",
       "it": "Domande con parole interrogative"
+    },
+    "shortTitles": {
+      "de": "W-Fragen",
+      "en": "Question words",
+      "fr": "Mots interrogatifs",
+      "it": "Parole interrogative"
     },
     "prerequisites": [
       "englisch-alltag-zahlen-und-ordnungszahlen",
@@ -3983,6 +5389,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Affirmations, ordres et exclamations",
       "it": "Affermazioni, ordini ed esclamazioni"
     },
+    "shortTitles": {
+      "de": "Satzarten",
+      "en": "Sentence types",
+      "fr": "Types de phrases",
+      "it": "Tipi di frase"
+    },
     "prerequisites": [
       "englisch-saetze-fragen-mit-fragewoertern",
       "englisch-saetze-ja-nein-fragen-und-question-tags",
@@ -4000,6 +5412,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Questions fermées et question tags",
       "it": "Domande sì/no e question tag"
     },
+    "shortTitles": {
+      "de": "Ja/Nein-Fragen",
+      "en": "Yes/no questions",
+      "fr": "Questions oui/non",
+      "it": "Domande sì/no"
+    },
     "prerequisites": [
       "englisch-verben-be-have-und-simple-present"
     ]
@@ -4014,6 +5432,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Condition, contrast and purpose",
       "fr": "Condition, opposition et but",
       "it": "Condizione, contrasto e scopo"
+    },
+    "shortTitles": {
+      "de": "Bedingung und Zweck",
+      "en": "Conditions, purpose",
+      "fr": "Condition et but",
+      "it": "Condizione e scopo"
     },
     "prerequisites": [
       "englisch-verben-infinitiv-und-gerundium",
@@ -4032,6 +5456,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Éléments et structure de la phrase",
       "it": "Elementi e struttura della frase"
     },
+    "shortTitles": {
+      "de": "Satzbau",
+      "en": "Sentence structure",
+      "fr": "Structure de phrase",
+      "it": "Costruire la frase"
+    },
     "prerequisites": [
       "englisch-saetze-ja-nein-fragen-und-question-tags",
       "englisch-verben-be-have-und-simple-present"
@@ -4048,6 +5478,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Complétives et discours indirect",
       "it": "Proposizioni nominali e discorso indiretto"
     },
+    "shortTitles": {
+      "de": "Indirekte Rede",
+      "en": "Reported speech",
+      "fr": "Discours indirect",
+      "it": "Discorso indiretto"
+    },
     "prerequisites": [
       "englisch-verben-be-have-und-simple-present"
     ]
@@ -4062,6 +5498,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Relative and appositive clauses",
       "fr": "Relatives et propositions appositives",
       "it": "Relative e proposizioni appositive"
+    },
+    "shortTitles": {
+      "de": "Relativsätze",
+      "en": "Relative clauses",
+      "fr": "Les relatives",
+      "it": "Frasi relative"
     },
     "prerequisites": [
       "englisch-saetze-nominalsaetze-und-indirekte-rede"
@@ -4078,6 +5520,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Conditions irréelles et subjonctif",
       "it": "Condizionali irreali e congiuntivo"
     },
+    "shortTitles": {
+      "de": "Irreale Bedingungen",
+      "en": "Unreal conditionals",
+      "fr": "Conditions irréelles",
+      "it": "Condizionali irreali"
+    },
     "prerequisites": [
       "englisch-saetze-bedingung-gegensatz-und-zweck",
       "englisch-verben-perfekt-und-zeitformen-unterscheiden"
@@ -4093,6 +5541,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Emphasis, inversion and ellipsis",
       "fr": "Mise en relief, inversion et ellipse",
       "it": "Enfasi, inversione ed ellissi"
+    },
+    "shortTitles": {
+      "de": "Hervorhebung",
+      "en": "Emphasis, inversion",
+      "fr": "Mise en relief",
+      "it": "Enfasi e inversione"
     },
     "prerequisites": [
       "englisch-saetze-irreale-bedingungen-und-konjunktiv",
@@ -4111,6 +5565,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "La salle de classe et le matériel scolaire",
       "it": "L'aula e il materiale scolastico"
     },
+    "shortTitles": {
+      "de": "Im Schulzimmer",
+      "en": "In the classroom",
+      "fr": "En classe",
+      "it": "In classe"
+    },
     "prerequisites": []
   },
   {
@@ -4123,6 +5583,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Jobs and workplaces",
       "fr": "Métiers et lieux de travail",
       "it": "Professioni e luoghi di lavoro"
+    },
+    "shortTitles": {
+      "de": "Berufe",
+      "en": "Jobs and workplaces",
+      "fr": "Les métiers",
+      "it": "Le professioni"
     },
     "prerequisites": []
   },
@@ -4137,6 +5603,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Lieux, matières et règles à l'école",
       "it": "Luoghi, materie e regole a scuola"
     },
+    "shortTitles": {
+      "de": "Fächer und Regeln",
+      "en": "Subjects and rules",
+      "fr": "Matières et règles",
+      "it": "Materie e regole"
+    },
     "prerequisites": []
   },
   {
@@ -4149,6 +5621,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Career plans and job applications",
       "fr": "Projets professionnels et candidatures",
       "it": "Progetti professionali e candidature"
+    },
+    "shortTitles": {
+      "de": "Berufspläne",
+      "en": "Career plans",
+      "fr": "Projets d'avenir",
+      "it": "Progetti di lavoro"
     },
     "prerequisites": []
   },
@@ -4163,6 +5641,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Méthodes d'apprentissage et fin de la scolarité",
       "it": "Metodi di studio e fine della scuola"
     },
+    "shortTitles": {
+      "de": "Lernen und Abschluss",
+      "en": "Study and graduation",
+      "fr": "Méthodes et diplôme",
+      "it": "Studio e diploma"
+    },
     "prerequisites": []
   },
   {
@@ -4175,6 +5659,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "School life, courses and clubs",
       "fr": "Vie scolaire, cours et clubs",
       "it": "Vita scolastica, corsi e club"
+    },
+    "shortTitles": {
+      "de": "Kurse und Clubs",
+      "en": "Courses and clubs",
+      "fr": "Cours et clubs",
+      "it": "Corsi e club"
     },
     "prerequisites": []
   },
@@ -4189,6 +5679,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Pays, langues et bonnes manières",
       "it": "Paesi, lingue e buone maniere"
     },
+    "shortTitles": {
+      "de": "Länder und Sprachen",
+      "en": "Countries, languages",
+      "fr": "Pays et langues",
+      "it": "Paesi e lingue"
+    },
     "prerequisites": []
   },
   {
@@ -4202,6 +5698,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Moyens de transport et chemin de l'école",
       "it": "Mezzi di trasporto e tragitto per la scuola"
     },
+    "shortTitles": {
+      "de": "Verkehrsmittel",
+      "en": "Transport",
+      "fr": "Les transports",
+      "it": "Mezzi di trasporto"
+    },
     "prerequisites": []
   },
   {
@@ -4214,6 +5716,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Talking about trips and holidays",
       "fr": "Raconter des excursions et des vacances",
       "it": "Raccontare gite e vacanze"
+    },
+    "shortTitles": {
+      "de": "Ausflüge und Ferien",
+      "en": "Trips and holidays",
+      "fr": "Sorties et vacances",
+      "it": "Gite e vacanze"
     },
     "prerequisites": [
       "englisch-verben-simple-past-und-past-progressive"
@@ -4230,6 +5738,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Lieux en ville et itinéraires",
       "it": "Luoghi in città e indicazioni stradali"
     },
+    "shortTitles": {
+      "de": "In der Stadt",
+      "en": "Around town",
+      "fr": "En ville",
+      "it": "In città"
+    },
     "prerequisites": []
   },
   {
@@ -4242,6 +5756,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Planning trips and sights",
       "fr": "Planifier un voyage et curiosités",
       "it": "Pianificare viaggi e attrazioni"
+    },
+    "shortTitles": {
+      "de": "Reisen planen",
+      "en": "Planning a trip",
+      "fr": "Préparer un voyage",
+      "it": "Organizzare viaggi"
     },
     "prerequisites": []
   },
@@ -4256,6 +5776,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Diversité culturelle et échange",
       "it": "Diversità culturale e scambio"
     },
+    "shortTitles": {
+      "de": "Kulturelle Vielfalt",
+      "en": "Cultural diversity",
+      "fr": "Diversité culturelle",
+      "it": "Diversità culturale"
+    },
     "prerequisites": []
   },
   {
@@ -4269,6 +5795,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Voyages en train et en mer",
       "it": "Viaggi in treno e per mare"
     },
+    "shortTitles": {
+      "de": "Mit Zug und Schiff",
+      "en": "By train and ship",
+      "fr": "Train et bateau",
+      "it": "In treno e in nave"
+    },
     "prerequisites": []
   },
   {
@@ -4281,6 +5813,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "be, have and the simple present",
       "fr": "be, have et le simple present",
       "it": "be, have e il simple present"
+    },
+    "shortTitles": {
+      "de": "be, have, Present",
+      "en": "be, have, present",
+      "fr": "be, have, présent",
+      "it": "be, have, presente"
     },
     "prerequisites": [
       "englisch-alltag-farben-kleidung-und-besitz",
@@ -4298,6 +5836,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Obligation, permission et supposition avec les verbes modaux",
       "it": "Obbligo, permesso e supposizione con i verbi modali"
     },
+    "shortTitles": {
+      "de": "must, may, might",
+      "en": "must, may, might",
+      "fr": "must, may, might",
+      "it": "must, may, might"
+    },
     "prerequisites": [
       "englisch-saetze-aussagen-aufforderungen-und-ausrufe"
     ]
@@ -4312,6 +5856,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Ability, requests and advice with modal verbs",
       "fr": "Capacité, demandes et conseils avec les verbes modaux",
       "it": "Capacità, richieste e consigli con i verbi modali"
+    },
+    "shortTitles": {
+      "de": "can, could, should",
+      "en": "can, could, should",
+      "fr": "can, could, should",
+      "it": "can, could, should"
     },
     "prerequisites": [
       "englisch-essen-essen-anbieten-und-bestellen"
@@ -4328,6 +5878,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Present progressive et le futur",
       "it": "Present progressive e il futuro"
     },
+    "shortTitles": {
+      "de": "-ing-Form, Zukunft",
+      "en": "-ing form and future",
+      "fr": "Forme en -ing, futur",
+      "it": "Forma -ing e futuro"
+    },
     "prerequisites": [
       "englisch-saetze-fragen-mit-fragewoertern"
     ]
@@ -4343,6 +5899,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Simple past, past progressive et used to",
       "it": "Simple past, past progressive e used to"
     },
+    "shortTitles": {
+      "de": "Simple Past, used to",
+      "en": "Simple past, used to",
+      "fr": "Simple past, used to",
+      "it": "Simple past, used to"
+    },
     "prerequisites": [
       "englisch-saetze-ja-nein-fragen-und-question-tags",
       "englisch-verben-present-progressive-und-zukunft"
@@ -4357,6 +5919,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "de": "Infinitiv und Gerundium",
       "en": "Infinitive and gerund",
       "fr": "Infinitif et gérondif",
+      "it": "Infinito e gerundio"
+    },
+    "shortTitles": {
+      "de": "Infinitiv, Gerundium",
+      "en": "Infinitive, gerund",
+      "fr": "Infinitif, gérondif",
       "it": "Infinito e gerundio"
     },
     "prerequisites": [
@@ -4375,6 +5943,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Present perfect, past perfect et le choix du temps",
       "it": "Present perfect, past perfect e la scelta del tempo"
     },
+    "shortTitles": {
+      "de": "Present Perfect",
+      "en": "Present perfect",
+      "fr": "Present perfect",
+      "it": "Present perfect"
+    },
     "prerequisites": [
       "englisch-verben-present-progressive-und-zukunft",
       "englisch-verben-simple-past-und-past-progressive"
@@ -4386,6 +5960,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
     "topicId": "englisch-verben",
     "order": 8,
     "titles": {
+      "de": "Das Passiv",
+      "en": "The passive",
+      "fr": "Le passif",
+      "it": "Il passivo"
+    },
+    "shortTitles": {
       "de": "Das Passiv",
       "en": "The passive",
       "fr": "Le passif",
@@ -4411,6 +5991,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Participes et propositions participiales",
       "it": "Participi e costruzioni participiali"
     },
+    "shortTitles": {
+      "de": "Partizipien",
+      "en": "Participles",
+      "fr": "Les participes",
+      "it": "I participi"
+    },
     "prerequisites": [
       "englisch-verben-infinitiv-und-gerundium"
     ]
@@ -4425,6 +6011,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "this, these and plural nouns",
       "fr": "this, these et pluriel des noms",
       "it": "this, these e plurale dei nomi"
+    },
+    "shortTitles": {
+      "de": "this, these, Plural",
+      "en": "this, these, plurals",
+      "fr": "this, these, pluriel",
+      "it": "this, these, plurale"
     },
     "prerequisites": [
       "englisch-natur-tiere",
@@ -4442,6 +6034,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Adjectifs, comparaison et formation des mots",
       "it": "Aggettivi, comparazione e formazione delle parole"
     },
+    "shortTitles": {
+      "de": "Adjektive",
+      "en": "Adjectives",
+      "fr": "Les adjectifs",
+      "it": "Gli aggettivi"
+    },
     "prerequisites": [
       "englisch-ich-aussehen-und-koerpersprache"
     ]
@@ -4456,6 +6054,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Prepositions, adverbs and linking words",
       "fr": "Prépositions, adverbes et mots de liaison",
       "it": "Preposizioni, avverbi e connettivi"
+    },
+    "shortTitles": {
+      "de": "Präpositionen",
+      "en": "Prepositions",
+      "fr": "Prépositions",
+      "it": "Preposizioni"
     },
     "prerequisites": [
       "englisch-alltag-haus-zimmer-und-ortsangaben",
@@ -4472,6 +6076,12 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "en": "Possession and pronouns",
       "fr": "Possession et pronoms",
       "it": "Possesso e pronomi"
+    },
+    "shortTitles": {
+      "de": "Besitz und Pronomen",
+      "en": "Pronouns, possession",
+      "fr": "Pronoms, possession",
+      "it": "Pronomi e possesso"
     },
     "prerequisites": []
   }

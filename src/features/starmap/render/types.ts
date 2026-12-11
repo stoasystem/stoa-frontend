@@ -160,6 +160,7 @@ export type SceneData = {
   recommendations?: readonly number[]
   /** Nebula index of every star. */
   nebula: Uint16Array
+  /** Each star's label as drawn: its short name where it has one, else its name (`starLabel`). */
   names: readonly string[]
   /** Each star's skills, lit or not (#9 point 10; `[]` until stoa-backend#58). */
   skills: readonly (readonly boolean[])[]

@@ -10,6 +10,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
+import { starLabel } from '@/features/starmap/model/starMap'
 import { CLUSTER_FRAME } from '@/features/starmap/view/semanticZoom'
 import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
 import { figureBox } from '@/features/starmap/render/constellations'
@@ -136,7 +137,7 @@ describe('手机进入天区', () => {
       ),
     }
     const { scene, frame } = view(390, 844, edited, { layer: 'nebula', nebulaId: GEOMETRY })
-    const i = scene.names.findIndex((name, k) => name === leftmost.name && scene.nebulae[scene.nebula[k]].topicId === GEOMETRY)
+    const i = scene.names.findIndex((name, k) => name === starLabel(leftmost) && scene.nebulae[scene.nebula[k]].topicId === GEOMETRY)
     expect(scene.state[i]).toBe(STATE_IN_PROGRESS)
     expect(frame.x[i]).toBeGreaterThanOrEqual(CLUSTER_FRAME.phone.padX - 0.5)
     expect(frame.x[i]).toBeLessThanOrEqual(390 - CLUSTER_FRAME.phone.padX + 0.5)

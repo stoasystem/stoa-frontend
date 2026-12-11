@@ -36,7 +36,7 @@
  * pans; a drag is never a tap.
  */
 import { nebulaLinks, routeChapterIndices, starLinkIndices } from '@/features/starmap/model/links'
-import { orderedNebulae, orderedStars, STAR_LOOKS, starLook, type Star, type StarMap } from '@/features/starmap/model/starMap'
+import { orderedNebulae, orderedStars, STAR_LOOKS, starLabel, starLook, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { BREATHE, breathAt, easeStandard, motionPolicy, type MotionPolicy } from '@/features/starmap/motion/motionPolicy'
 import {
   REGION_ACTIVE,
@@ -668,7 +668,8 @@ export class StarMapEngine {
       recommended: -1,
       recommendations: [],
       nebula: new Uint16Array(count),
-      names: this.stars.map((star) => star.name),
+      // The labels drawn on the canvas: a star's short name where it has one (the rest of the page says the full name).
+      names: this.stars.map(starLabel),
       skills: this.stars.map((star) => star.skills.map((skill) => skill.lit)),
       skillExtension: this.stars.map((star) => star.skills.map((skill) => skill.extension === true)),
       nebulae: nebulae.map((nebula) => {
