@@ -65,11 +65,11 @@ export function ReviewReminderCorner({ mood, summary, ownerId, onOpen, compact =
   const blink = useOnceInSession('reviewDue', mood === 'calling')
   const figure = <Murmi mood={mood} size={28} animated={animated} facing="left" />
   const count = mood === 'calling' && compact ? (
-    <span aria-hidden="true" className="text-[15px] font-semibold leading-none">
+    <span aria-hidden="true" className="text-[14px] font-medium leading-none">
       {summary.dueCount}
     </span>
   ) : null
-  const text = <span className={cn('min-w-0 text-[15px] font-semibold leading-tight', compact && 'sr-only')}>{words}</span>
+  const text = <span className={cn('min-w-0 text-[14px] font-medium leading-tight', compact && 'sr-only')}>{words}</span>
   const shape = cn(
     // Gives way (its words onto two lines) only where a narrow wide stage has no room for the strip on one line.
     // 38 inside the status strip's 1 px border: the strip, like the tools beside it, is 40.

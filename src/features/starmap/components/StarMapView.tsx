@@ -1266,7 +1266,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     <div data-starmap-status className="starmap-flat flex min-h-10 max-w-full items-center gap-1 rounded-[var(--corner-pill)] p-0">
       {/* 0 天不显示，与首页一致（卡 136 三轮）。地方不够时连胜和积分上下叠，状态条不出界。 */}
       {tallyShown && (
-        <div data-starmap-tally className="flex flex-wrap items-center justify-end gap-x-3 px-3 text-[13px] leading-tight font-bold">
+        <div data-starmap-tally className="flex flex-wrap items-center justify-end gap-x-3 px-4 text-[14px] leading-tight font-medium">
           {map.summary.streakDays > 0 && (
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[color:var(--shell136-gold)]">{t('summary.streak', { count: map.summary.streakDays })}</span>
           )}

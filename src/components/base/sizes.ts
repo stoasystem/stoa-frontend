@@ -24,19 +24,28 @@ export const BUTTON_SIZES = {
 } as const
 
 /**
- * The sky's text button (`onSkyText`): a plain button that keeps 12 each side,
- * the padding its hover fills (the Sizes board's plain button is bare text).
+ * Material 3's common button, as material-web's tokens draw it
+ * (_md-comp-filled-button.scss, _md-comp-text-button.scss): 40 high, the label
+ * Label Large (14 px on a 20 px line, weight 500), a filled button 24 each
+ * side, a text button 12, an icon 18 with 8 before the label. Murmi's ways on
+ * and the star map's tools are drawn to it; a phone reaches 44 past it
+ * (`TOUCH_TARGET`, Button's `reach`).
  */
-export const TEXT_BUTTON_PADDING_X = 12
+export const M3_COMMON_BUTTON = {
+  height: 40,
+  fontSize: 14,
+  lineHeight: 20,
+  fontWeight: 500,
+  filledPaddingX: 24,
+  textPaddingX: 12,
+  /** A pill with a leading icon (the map's Search and Constellations): 16 each side. */
+  iconPaddingX: 16,
+  icon: 18,
+  gap: 8,
+} as const
 
-/**
- * Murmi's ways on (the buttons under a bubble): `regular` height and text --
- * 40 high and 15 px, about 2.7 times the label, as M3, HIG, Fluent and Primer
- * draw a default button -- the white first choice 16 each side, a step under
- * `regular`'s 18 so two fit a bubble's row; the text second choice the same
- * height (`TEXT_BUTTON_PADDING_X`). A phone reaches 44 past the drawn button.
- */
-export const BUBBLE_WAY = { size: 'regular', paddingX: 16 } as const
+/** The sky's text button (`onSkyText`): M3's text button padding, which its hover fills. */
+export const TEXT_BUTTON_PADDING_X = M3_COMMON_BUTTON.textPaddingX
 
 /** Icon buttons: box -> glyph. Round, no border, always a label. */
 export const ICON_BUTTON_SIZES = {

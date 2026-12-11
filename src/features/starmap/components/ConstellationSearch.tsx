@@ -16,7 +16,7 @@ import { buildSearchIndex, jumpTargetOf, searchEntries, searchExamples, type Jum
 import { cn } from '@/lib/utils'
 
 /** 卡 139：星座列表与搜索按钮的样子，星图与首页同用。 */
-// 40 drawn (the regular button's height, its 15 px label 600), 44 to a finger (TOUCH_REACH).
+// Material 3's common button (M3_COMMON_BUTTON): 40 drawn, an 18 px icon 8 before a 14 px label, 16 each side; 44 to a finger (TOUCH_REACH).
 export const FIND_BUTTON =
   `${TOUCH_REACH} [--touch-reach:2px] inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid border-[color:var(--shell136-line)] bg-[color:var(--shell136-panel)] p-0 text-[color:var(--on-sky-plain)] shadow-[var(--shell136-cast)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`
 
@@ -151,7 +151,7 @@ export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer
           <Search size={18} strokeWidth={1.8} aria-hidden="true" />
           {wide && (
             <>
-              <span className="t-label font-semibold text-[color:var(--on-sky-plain)]">{t('search138.open')}</span>
+              <span className="t-label text-[14px] leading-5 font-medium text-[color:var(--on-sky-plain)]">{t('search138.open')}</span>
               <kbd aria-hidden="true" className="rounded-[var(--corner-seg)] border border-[color:var(--shell136-line-strong)] px-1.5 t-number text-[12px] text-type-dim">
                 /
               </kbd>

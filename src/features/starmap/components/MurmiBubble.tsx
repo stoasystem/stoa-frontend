@@ -474,7 +474,7 @@ export function MurmiBubble({
           {note && <p data-bubble-note className="m-0 pt-1 text-[12px] leading-4 text-[color:var(--on-sky-text-caption)]">{note}</p>}
           <div
             data-bubble-ways={stackDocked && docked ? 'stacked' : 'row'}
-            className={cn('flex gap-x-2 gap-y-1 pt-0.5', stackDocked && docked ? 'flex-col items-stretch' : 'flex-wrap items-center')}
+            className={cn('flex gap-2 pt-0.5', stackDocked && docked ? 'flex-col items-stretch' : 'flex-wrap items-center')}
           >
             {ways({ leave, docked, jumpFrom })}
           </div>

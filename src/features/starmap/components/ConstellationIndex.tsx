@@ -86,7 +86,7 @@ export function ConstellationIndex({ map, subjectId, subjectName, wide, currentR
         <ListTree size={18} strokeWidth={1.8} aria-hidden="true" />
         {wide && (
           <>
-            <span className="t-label font-semibold text-[color:var(--on-sky-plain)]">{t('index138.open')}</span>
+            <span className="t-label text-[14px] leading-5 font-medium text-[color:var(--on-sky-plain)]">{t('index138.open')}</span>
             <ChevronDown size={16} strokeWidth={1.8} aria-hidden="true" className={cn('transition-transform motion-reduce:transition-none', open && 'rotate-180')} />
           </>
         )}
