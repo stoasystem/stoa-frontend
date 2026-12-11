@@ -495,3 +495,99 @@
     transition: none;
   }
 }
+
+/*
+ * A new student's first steps on the home (useHomeFirstRun): the planets wait
+ * behind the first cards, and fade in once they are done. Only opacity; under
+ * reduced motion the linear crossfade every motion falls back to.
+ */
+[data-solar-first-run='veiled'] > [data-solar-box] {
+  visibility: hidden;
+}
+
+[data-solar-first-run='reveal'] > [data-solar-box] {
+  animation: solar-reveal var(--motion-jump) var(--ease-out) both;
+}
+
+@keyframes solar-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Murmi's bubble on the galaxy: top left on a wide home, clear of the search; on a phone at the foot. */
+.solar-reveal-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.solar-reveal-bubble {
+  position: absolute;
+  top: var(--space-16);
+  left: var(--space-24);
+  width: min(360px, calc(100% - 2 * var(--space-24)));
+}
+
+[data-solar-home='phone'] .solar-reveal-bubble {
+  top: auto;
+  left: var(--space-12);
+  right: var(--space-12);
+  bottom: calc(var(--page-bottom-inset, 0px) + var(--space-12));
+  width: auto;
+}
+
+/* Back after the first star lit: the sun's lit share draws once from nothing. */
+.solar-ring-grow {
+  animation: solar-ring-grow calc(2 * var(--motion-jump)) var(--ease-standard) both;
+}
+
+@keyframes solar-ring-grow {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+
+/* The one line over "Continue learning": a flat bubble, its tail at the card. */
+.solar-brighter {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + var(--space-8));
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  box-sizing: border-box;
+  padding: var(--space-8) var(--space-12);
+  font: var(--t-section);
+  color: var(--on-sky-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.solar-brighter:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.solar-brighter-dot {
+  flex: none;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: 50%;
+  background: var(--solar-gold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-solar-first-run='reveal'] > [data-solar-box] {
+    animation: solar-reveal var(--motion-reduced) linear both;
+  }
+
+  .solar-ring-grow {
+    animation: none;
+  }
+}

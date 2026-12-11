@@ -1,0 +1,124 @@
+/*
+ * What a new student meets on the home (`useHomeFirstRun`): the first cards,
+ * centred, with the planets waiting behind them; then Murmi's one bubble on
+ * the galaxy; and, back after the first star lit, one line by "Continue
+ * learning". One Murmi bubble at a time: the cards and the bubble never meet,
+ * and the line is for a student past the bubble.
+ */
+import { X } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/base'
+import { Murmi } from '@/components/brand/Murmi'
+import type { Galaxy } from '@/features/starmap/model/starMap'
+import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
+import { AboutYou } from '@/features/starmap/onboarding/AboutYou'
+import { BUBBLE_EXIT_MS, REDUCED_EXIT_MS } from '@/features/starmap/onboarding/FirstLandingBubble'
+import { LanguageFirst } from '@/features/starmap/onboarding/LanguageFirst'
+import type { HomeFirstRun } from '@/features/solarSystem/useHomeFirstRun'
+import { cn } from '@/lib/utils'
+// The cards and the bubble are drawn as on the map (`.starmap-first-landing`, `.starmap-flat-bubble`).
+import '@/features/starmap/starmap.css'
+
+/** Steps 1 and 2: the language, then "About you", as they were on the map. */
+export function HomeCards({ run, galaxies }: { run: HomeFirstRun; galaxies: readonly Galaxy[] }) {
+  const { card, language, aboutYou } = run
+  if (card === 'language') return <LanguageFirst chosen={language.chosen} saving={language.saving} onPick={language.pick} onConfirm={language.confirm} />
+  if (card === 'aboutYou' && aboutYou.grades) {
+    return (
+      <AboutYou
+        grades={aboutYou.grades}
+        galaxies={galaxies}
+        ticked={aboutYou.subjects}
+        saving={aboutYou.saving}
+        failed={aboutYou.failed}
+        onSave={aboutYou.save}
+        onLater={aboutYou.later}
+      />
+    )
+  }
+  return null
+}
+
+/**
+ * Step 3: Murmi says what the galaxy is. Not a modal, and it takes no focus:
+ * the planets are there to be chosen. "Got it", ✕ or Escape send it away,
+ * fading out first; read out once as it comes.
+ */
+export function GalaxyRevealBubble({ onDismiss }: { onDismiss: () => void }) {
+  const { t } = useTranslation('starmap')
+  const titleId = useId()
+  const reducedMotion = usePrefersReducedMotion()
+  const [leaving, setLeaving] = useState(false)
+  const dismissRef = useRef(onDismiss)
+  useEffect(() => {
+    dismissRef.current = onDismiss
+  }, [onDismiss])
+  useEffect(() => {
+    if (!leaving) return
+    const timer = window.setTimeout(() => dismissRef.current(), reducedMotion ? REDUCED_EXIT_MS : BUBBLE_EXIT_MS)
+    return () => window.clearTimeout(timer)
+  }, [leaving, reducedMotion])
+  useEffect(() => {
+    if (leaving) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
+      event.stopPropagation()
+      setLeaving(true)
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [leaving])
+  const title = t('solarSystem.reveal.title')
+  const body = t('solarSystem.reveal.body')
+  const leave = () => setLeaving(true)
+  return (
+    <div data-galaxy-reveal className="solar-reveal-layer">
+      <p role="status" className="sr-only">
+        {leaving ? '' : `${title} ${body}`}
+      </p>
+      <aside aria-labelledby={titleId} className={cn('solar-reveal-bubble', leaving ? 'pointer-events-none' : 'pointer-events-auto')}>
+        <div className="starmap-first-landing starmap-flat-bubble px-4 py-3 text-on-sky" data-shown data-leaving={leaving || undefined}>
+          <div className="flex items-start gap-3">
+            <Murmi mood="pointing" size={36} />
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <h2 id={titleId} className="m-0 text-[15px] font-semibold leading-snug text-[color:var(--on-sky-text)]">
+                {title}
+              </h2>
+              <p className="m-0 text-[13px] leading-5 text-[color:var(--on-sky-text-body)]">{body}</p>
+            </div>
+            <button
+              type="button"
+              aria-label={t('clusterGuide.close')}
+              title={t('clusterGuide.close')}
+              onClick={leave}
+              className="-mr-2 -mt-1 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border-0 bg-transparent p-0 text-[color:var(--on-sky-plain)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring"
+            >
+              <X size={18} strokeWidth={1.6} aria-hidden="true" />
+            </button>
+          </div>
+          <div className="mt-1 flex justify-end">
+            <Button variant="onSkyPlain" size="small" onClick={leave}>
+              {t('clusterGuide.gotIt')}
+            </Button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  )
+}
+
+/**
+ * Step 8: one line over "Continue learning", after the first star lit. Gone on
+ * a click (on it or its card) or after `BRIGHTER_MS`; read out as it comes.
+ */
+export function BrighterLine({ onDismiss }: { onDismiss: () => void }) {
+  const { t } = useTranslation('starmap')
+  return (
+    <button type="button" data-galaxy-brighter onClick={onDismiss} className="solar-brighter starmap-first-landing starmap-flat-bubble" data-shown>
+      <span aria-hidden="true" className="solar-brighter-dot" />
+      <span role="status">{t('solarSystem.brighter')}</span>
+    </button>
+  )
+}

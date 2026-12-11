@@ -140,8 +140,6 @@ const OUTLINE_OFF_SITES: Record<string, { why: ('moved' | 'programmatic')[]; mar
   'features/starmap/components/StarMapView.tsx': { why: ['programmatic', 'programmatic'] },
   // 卡 138 D：搜索面板由代码聚焦；输入框的焦点框画在它那一行上。
   'features/starmap/components/ConstellationSearch.tsx': { why: ['programmatic', 'moved'], marker: /focus-within:outline-2/ },
-  // A newcomer's subject question: its heading is focused by code when the question opens (#467).
-  'features/starmap/onboarding/FirstSubjectQuestion.tsx': { why: ['programmatic'] },
   // 卡 137 换学科的圆按钮：焦点环画在按钮里的圆上。
   'features/starmap/components/SubjectStep.tsx': { why: ['moved'], marker: /group-focus-visible:outline-2/ },
 }

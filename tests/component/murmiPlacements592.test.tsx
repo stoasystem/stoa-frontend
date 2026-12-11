@@ -143,7 +143,6 @@ describe('only the big moments move', () => {
       'features/chapter/ChapterView.tsx',
       'features/chapter/LessonStage.tsx',
       'features/starmap/components/MurmiBubble.tsx',
-      'features/starmap/onboarding/FirstSubjectQuestion.tsx',
       'features/starmap/reviewReminder/ReviewReminderMurmi.tsx',
     ])
   })

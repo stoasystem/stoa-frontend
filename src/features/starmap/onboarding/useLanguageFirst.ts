@@ -1,6 +1,8 @@
 /*
- * The language first (#627): before "About you", a student whose account has
- * never stored a language picks the one the app speaks to them in.
+ * The language first (#627): on the home, before "About you"
+ * (`useHomeFirstRun`), a student whose account has never stored a language
+ * picks the one the app speaks to them in. A star map reached before it is
+ * answered sends the student to the home for it (`firstRunGate.ts`).
  *
  * Only the server decides, as for "About you" (ADR 0003): the student profile's
  * `preferredAnswerLanguage` is the stored `preferred_locale` as it is, null
@@ -53,6 +55,11 @@ export type LanguageFirst = {
 export function asksLanguage(profile: Pick<StudentProfile, 'preferredAnswerLanguage'>): boolean {
   const stored: string | null | undefined = profile.preferredAnswerLanguage
   return stored !== undefined && !isSupportedLanguage(stored)
+}
+
+/** Whether a store that failed already let `ownerId` go on in this tab: not asked again here. */
+export function languageDoneHere(ownerId: string): boolean {
+  return readTab(`${DONE_KEY}.${ownerId}`) === '1'
 }
 
 function readTab(key: string): string | null {

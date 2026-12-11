@@ -17,7 +17,6 @@ import { demoStarMap } from '@/dev/demo/sky/demoStarMap'
 import '@/dev/demo/sky/source'
 import { DEMO_NOTICE_HEIGHT, StarMapView, controlBands } from '@/features/starmap/components/StarMapView'
 import { AboutYou } from '@/features/starmap/onboarding/AboutYou'
-import { FirstSubjectQuestion } from '@/features/starmap/onboarding/FirstSubjectQuestion'
 import i18n from '@/i18n'
 import type { SupportedLanguage } from '@/i18n/languages'
 import { fakeClock, recordingRenderer } from './starmapHarness'
@@ -46,12 +45,7 @@ function showCards(demo: boolean) {
             onNavigate={vi.fn()}
             scheduler={clock}
             createRendererFor={() => recordingRenderer()}
-            overlay={() => (
-              <>
-                <AboutYou grades={[]} galaxies={sky.subjects} ticked={null} saving={false} failed={false} onSave={vi.fn()} onLater={vi.fn()} />
-                <FirstSubjectQuestion subjects={sky.subjects} onChoose={vi.fn()} />
-              </>
-            )}
+            overlay={() => <AboutYou grades={[]} galaxies={sky.subjects} ticked={null} saving={false} failed={false} onSave={vi.fn()} onLater={vi.fn()} />}
           />
         </div>
       </MemoryRouter>
@@ -71,7 +65,7 @@ it('with the Demo line, the stage hands its height down and the cards start unde
   // The same height the map keeps its stars under.
   expect(controlBands(false, 0, true).top - controlBands(false).top).toBe(DEMO_NOTICE_HEIGHT)
 
-  for (const marker of ['[data-about-you]', '[data-first-question]']) {
+  for (const marker of ['[data-about-you]']) {
     const band = page.querySelector(marker)?.firstElementChild ?? null
     const bandTops = tops(band)
     expect(bandTops, `${marker}: a top on the phone and on a wide stage`).toHaveLength(2)
