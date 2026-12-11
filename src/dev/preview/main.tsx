@@ -92,15 +92,20 @@ async function start() {
   // done at once, as finishing them on the page would leave the demo backend.
   ;(window as Window & { __stoaPreviewDemo?: unknown }).__stoaPreviewDemo = { finishDemoKnowledgePoint }
   {
-    // The constellations' hint (#747), and the zoom hint's two lines (#756):
-    // seen, unless the surface asks for them.
+    // The constellations' hint (#747), the zoom hint's two lines (#756), and the home's galaxy
+    // shown to a newcomer and its line after the first star lit: seen, unless the surface asks for them.
     const [{ onceKey }, { DEMO_STUDENT_ID }] = await Promise.all([import('@/features/starmap/onboarding/shownOnce'), import('@/dev/demo/data/student')])
-    for (const hint of ['clusterHint', 'zoomHintFar', 'zoomHintNear'] as const) {
+    for (const hint of ['clusterHint', 'zoomHintFar', 'zoomHintNear', 'galaxyReveal', 'galaxyBrighter'] as const) {
       if (guideFresh) localStorage.removeItem(onceKey(hint, DEMO_STUDENT_ID))
       else localStorage.setItem(onceKey(hint, DEMO_STUDENT_ID), '1')
     }
+    // Back after the first star lit (the home's step 8): the galaxy was shown, its line not yet.
+    if (surface?.firstStarLit) {
+      localStorage.setItem(onceKey('galaxyReveal', DEMO_STUDENT_ID), '1')
+      localStorage.removeItem(onceKey('galaxyBrighter', DEMO_STUDENT_ID))
+    }
   }
-  if (surface?.demo === 'demo-point-finished') finishDemoKnowledgePoint()
+  if (surface?.demo === 'demo-point-finished' || surface?.firstStarLit) finishDemoKnowledgePoint()
   if (surface?.demo === 'review-due') makeReviewDue()
   if (surface?.demo === 'review-scheduled') makeReviewScheduled()
 

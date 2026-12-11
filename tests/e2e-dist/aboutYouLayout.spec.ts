@@ -5,24 +5,27 @@ import { signInAsStudent, signInOnTheMap } from './support/signIn'
 import { StudentWorld } from './support/student'
 
 /*
- * The onboarding cards over the map keep clear of the map's own controls
- * (#625). "About you" lay over the map key at 840 x 760 (by 38 px) and
- * 1280 x 640 (89 px), over the phone's "?" at 375 x 667, and over the
- * where-you-are line there in German; #628 only painted the card on top.
- * jsdom lays nothing out, so this is checked in the built app, in all four
- * languages (German's longer words make a taller card; French wraps a
- * nebula's top line on a wide stage).
+ * "About you" keeps clear of what is around it (#625), and the map's own
+ * controls are where they belong. "About you" lay over the map key at
+ * 840 x 760 (by 38 px) and 1280 x 640 (89 px), over the phone's "?" at
+ * 375 x 667, and over the where-you-are line there in German; #628 only
+ * painted the card on top. Since the main path moved to the home, the card
+ * is asked there, centred, the planets waiting behind it: it keeps clear of
+ * Ask's docked composer, and the map never shows it. jsdom lays nothing out,
+ * so this is checked in the built app, in all four languages (German's
+ * longer words make a taller card; French wraps a nebula's top line on a
+ * wide stage).
  *
- * Four subjects, so the chips wrap to two rows and the card is at its
- * tallest. Where the card is taller than the room between the controls it
- * scrolls there: what is drawn of it (the card clipped by whatever clips it)
- * is what must keep clear, the wheel must scroll it (the map took every wheel
- * for its zoom), and "Done" must be reachable.
+ * Four subjects, so the chips wrap to two rows, the row "which one to start
+ * with" is there too, and the card is at its tallest. Where the card is
+ * taller than the room it has it scrolls there: what is drawn of it (the card
+ * clipped by whatever clips it) is what must keep clear, the wheel must
+ * scroll it, and "Done" must be reachable.
  *
  * Since #643 no full key stays on the map at any width: a "?" opens it. Since
  * card 136 the "?" and the zoom (folded behind one button) stand in the status
  * strip at the top right, and a wide stage keeps a four-line key of the star
- * glyphs bottom left. The cards keep clear of all of them, the zoom unfolded.
+ * glyphs bottom left.
  */
 
 const VIEWPORTS = [
@@ -37,10 +40,10 @@ const VIEWPORTS = [
 ]
 
 const LANGUAGES = [
-  { locale: 'en', done: 'Done', unsure: 'Not sure' },
-  { locale: 'de', done: 'Fertig', unsure: 'Weiss nicht' },
-  { locale: 'fr', done: 'C’est bon', unsure: 'Je ne sais pas' },
-  { locale: 'it', done: 'Fatto', unsure: 'Non lo so' },
+  { locale: 'en', done: 'Done' },
+  { locale: 'de', done: 'Fertig' },
+  { locale: 'fr', done: 'C’est bon' },
+  { locale: 'it', done: 'Fatto' },
 ] as const
 
 /**
@@ -93,18 +96,6 @@ async function expectTopLineReads(page: Page) {
   expect(line.litRight, 'the lit count stays in its column').toBeLessThanOrEqual(line.cellRight + 0.5)
   expect(line.litOverSwitcher, 'the lit count is not under the subject switcher').toBe(false)
   expect(line.title, 'the whole name in the title').toBe(line.name)
-}
-
-/** The card starts at least 12 px under the top line as drawn (`TOP_LINE_GAP`). */
-async function expectUnderTheTopLine(page: Page, cardSelector: string) {
-  const card = await drawnBox(page, cardSelector)
-  let bottom = 0
-  for (const part of await CONTROLS['the top line'](page).all()) {
-    const box = await part.boundingBox()
-    if (box) bottom = Math.max(bottom, box.y + box.height)
-  }
-  expect(bottom, 'the top line is drawn').toBeGreaterThan(0)
-  expect(card.y - bottom, 'the room between the top line and the card').toBeGreaterThanOrEqual(11.5)
 }
 
 /** The map's controls the card must not cover, those drawn at this size. */
@@ -331,7 +322,7 @@ for (const language of LANGUAGES) {
   for (const viewport of VIEWPORTS) {
     const size = `${viewport.width} x ${viewport.height}`
 
-    test(`"About you" keeps clear of the map's controls at ${size}, in ${language.locale}`, async ({ page, backend }) => {
+    test(`"About you" on the home keeps clear of what is around it at ${size}, in ${language.locale}`, async ({ page, backend }) => {
       const world = new StudentWorld(backend)
       world.newcomer = true
       world.grade = ''
@@ -344,14 +335,19 @@ for (const language of LANGUAGES) {
 
       const card = page.locator('[data-about-you] section')
       await expect(card).toBeVisible()
+      await expect(page).toHaveURL('/')
       await expect(card.getByRole('checkbox')).toHaveCount(4)
-      await expectHelpInTheStrip(page, viewport)
+      // Four ticked: which one to start with, the first chosen to begin with.
+      await expect(card.locator('[data-start-with] input[type=radio]')).toHaveCount(4)
+      await expect(card.locator('[data-start-with] input[type=radio]').first()).toBeChecked()
+      // The "Signed in" toast stands over the top for a few seconds.
+      await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 10_000 })
       await expectClearOfControls(page, '[data-about-you] section', 'as it opens')
       await expectCentred(page, '[data-about-you] section', viewport.width)
 
-      // The buttons keep a gap under the subjects (#625: "Done" touched the chips).
+      // The buttons keep a gap under the chips above them (#625: "Done" touched the chips).
       const done = card.getByRole('button', { name: language.done, exact: true })
-      const fieldset = (await card.locator('fieldset').boundingBox())!
+      const fieldset = (await card.locator('fieldset').last().boundingBox())!
       const buttons = (await done.locator('..').boundingBox())!
       expect(buttons.y - (fieldset.y + fieldset.height), 'the gap over the buttons').toBeGreaterThanOrEqual(12)
 
@@ -375,24 +371,17 @@ for (const language of LANGUAGES) {
       await expectNoSidewaysScroll(page, viewport.width)
     })
 
-    test(`the first question keeps clear of the map's controls at ${size}, in ${language.locale}`, async ({ page, backend }) => {
+    // Plan B's separate question is gone: "About you" asks which one to start with. The map's
+    // controls are still checked where they stand, as they were beside the cards.
+    test(`the map's "?" and zoom stand in the status strip at ${size}, in ${language.locale}`, async ({ page, backend }) => {
       const world = new StudentWorld(backend)
-      world.newcomer = true
-      world.primarySubjects = []
       world.locale = language.locale
       world.install()
       fourSubjects(backend)
       await page.setViewportSize(viewport)
-      await signInAsStudent(page)
-
-      const card = page.locator('[data-first-question] section')
-      await expect(card).toBeVisible()
+      await signInOnTheMap(page)
+      await expect(page.locator('[data-about-you], [data-first-question]')).toHaveCount(0)
       await expectHelpInTheStrip(page, viewport)
-      await expectClearOfControls(page, '[data-first-question] section', 'as it opens')
-      await expectCentred(page, '[data-first-question] section', viewport.width)
-      const unsure = card.getByRole('button', { name: language.unsure })
-      await expectHitAtCentre(page, unsure, '[data-first-question] section > button:last-child')
-      await expectClearOfControls(page, '[data-first-question] section', '"Not sure" in view')
       await expectNoSidewaysScroll(page, viewport.width)
     })
   }
@@ -400,25 +389,16 @@ for (const language of LANGUAGES) {
   for (const viewport of NEBULA_VIEWPORTS) {
     const size = `${viewport.width} x ${viewport.height}`
 
-    test(`"About you" starts under the top line however it wraps, in a nebula at ${size}, in ${language.locale}`, async ({ page, backend }) => {
+    // "About you" is asked on the home only: a nebula's top line never meets a card. It still reads whole.
+    test(`a nebula's top line reads whole however it wraps, at ${size}, in ${language.locale}`, async ({ page, backend }) => {
       const world = new StudentWorld(backend)
-      world.newcomer = true
-      world.grade = ''
-      world.primarySubjects = []
       world.locale = language.locale
       world.install()
       fourSubjects(backend)
       await page.setViewportSize(viewport)
-      await signInAsStudent(page)
-      await expect(page.locator('[data-about-you] section')).toBeVisible()
+      await signInOnTheMap(page)
       await intoNebula(page)
-
-      await expect(page.locator('[data-about-you] section')).toBeVisible()
       await expectTopLineReads(page)
-      await expectUnderTheTopLine(page, '[data-about-you] section')
-      await expectClearOfControls(page, '[data-about-you] section', 'in a nebula')
     })
-    // The first question is asked on the whole map only (`useFirstLanding`):
-    // it goes when a nebula is chosen, so it never meets a nebula's top line.
   }
 }

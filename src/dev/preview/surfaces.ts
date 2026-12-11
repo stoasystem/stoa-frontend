@@ -36,6 +36,11 @@ export type Surface = {
   /** The demo backend's state to start from, when it is not #116's opening state. */
   demo?: 'demo-point-finished' | 'review-due' | 'review-scheduled' | 'newcomer'
   /**
+   * The newcomer's first star lit (the demo knowledge point's lessons done), the galaxy already
+   * shown to them on the home and its "brighter" line not yet: step 8 of the home's first run.
+   */
+  firstStarLit?: true
+  /**
    * `later`: "About you" (#591) already put off in this tab, for a newcomer's
    * surface that shows what comes after it.
    */
@@ -144,27 +149,60 @@ export const SURFACES: readonly Surface[] = [
     signedIn: true,
     stars: true,
   },
-  // #627: before "About you", a newcomer whose account never stored a language picks one.
+  // #627: on the home, before "About you", a newcomer whose account never stored a language picks one.
+  // The planets wait behind the card; the galaxy is shown once the cards are done.
   {
     id: 'language-first',
-    label: 'Star map · newcomer, language first',
+    label: 'Home · newcomer, language first',
     path: (points) => withPoints('/', points),
     signedIn: true,
     stars: true,
     demo: 'newcomer',
     languageFirst: true,
+    guide: 'fresh',
+    fresh: true,
     readyWhen: '[data-language-first] [data-shown]',
   },
-  // #591: before the first landing, a newcomer with no year group on the profile is asked it
-  // and the subjects school is on. A secondary year (lower or upper) lands on the demo knowledge point.
+  // #591: on the home, a newcomer with no year group on the profile is asked it, the subjects
+  // school is on and, with two or more ticked, which one to start with. Then the galaxy.
   {
     id: 'about-you',
-    label: 'Star map · newcomer, About you',
+    label: 'Home · newcomer, About you',
     path: (points) => withPoints('/', points),
     signedIn: true,
     stars: true,
     demo: 'newcomer',
+    guide: 'fresh',
+    fresh: true,
     readyWhen: '[data-about-you] [data-shown]',
+  },
+  // The home after the first cards: the planets fade in, Murmi says what the galaxy is, and the
+  // planet to start with calls with the start beacon. A planet opens its star map, the first landing there.
+  {
+    id: 'home-reveal',
+    label: 'Home · newcomer, the galaxy shown',
+    path: (points) => withPoints('/', points),
+    signedIn: true,
+    stars: true,
+    demo: 'newcomer',
+    aboutYou: 'later',
+    guide: 'fresh',
+    fresh: true,
+    readyWhen: '[data-galaxy-reveal] [data-shown]',
+  },
+  // Back on the home after the first star lit: the sun's count grows once, and one line over
+  // "Continue learning" (gone on a click or after 8 s).
+  {
+    id: 'home-brighter',
+    label: 'Home · back after the first star lit',
+    path: (points) => withPoints('/', points),
+    signedIn: true,
+    stars: true,
+    demo: 'newcomer',
+    firstStarLit: true,
+    aboutYou: 'later',
+    fresh: true,
+    readyWhen: '[data-galaxy-brighter]',
   },
   // The first landing (plan A): a student who has not started anything lands on the whole
   // view of the sky of clusters, Murmi beside the cluster that holds the recommended star
@@ -173,7 +211,7 @@ export const SURFACES: readonly Surface[] = [
   {
     id: 'map-newcomer',
     label: 'Star map · newcomer, first landing beside the cluster to start in',
-    path: (points) => withPoints('/', points),
+    path: (points) => withPoints('/map/math', points),
     signedIn: true,
     stars: true,
     demo: 'newcomer',
