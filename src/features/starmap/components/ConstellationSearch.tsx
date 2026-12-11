@@ -1,5 +1,7 @@
 /*
  * 卡 138 D：星图搜索。右上角的按钮或键盘 / 打开，Esc 关上，焦点回到按钮。
+ * 星图在应用外壳里时，按钮在顶部导航那一行（铃铛左边，`TopBarSlotContext`），面板仍在舞台里，
+ * 宽屏靠右贴在按钮下面。
  * 四科的星座与知识点一起搜，先星座后知识点，当前学科与已开始的在前；
  * ↑ ↓ 选、回车或点击跳过去，跳转只交给 onJump，镜头由页面去动。
  */
@@ -29,6 +31,8 @@ export type ConstellationSearchProps = {
   getContainer?: () => HTMLElement | null
   /** 触发按钮的样式，与状态条一致。 */
   triggerClassName?: string
+  /** 按钮在哪：星图顶栏里（默认），或应用顶部导航那一行；后者宽屏面板靠右贴在按钮下面。 */
+  place?: 'stage' | 'topBar'
 }
 
 /** 焦点不在可输入的地方、也没有别的对话框开着时，/ 打开搜索。 */
@@ -41,7 +45,7 @@ function slashOpens(event: globalThis.KeyboardEvent): boolean {
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
-export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer, triggerClassName }: ConstellationSearchProps) {
+export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer, triggerClassName, place = 'stage' }: ConstellationSearchProps) {
   const { t } = useTranslation('starmap')
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -136,6 +140,7 @@ export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer
         <button
           type="button"
           data-starmap-search-button
+          data-search-place={place}
           aria-keyshortcuts="/"
           aria-label={wide ? undefined : t('search138.open')}
           title={wide ? undefined : t('search138.open')}
@@ -164,9 +169,11 @@ export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer
           }}
           className={cn(
             'starmap-flat absolute z-30 flex flex-col overflow-hidden rounded-[var(--corner-card)] text-on-sky focus-visible:outline-none',
-            wide
-              ? 'left-1/2 top-[var(--starmap-search-top)] w-[var(--starmap-search-width)] max-h-[var(--starmap-search-max-height)] -translate-x-1/2'
-              : 'inset-x-3 top-3 max-h-[var(--starmap-search-max-height-phone)]',
+            !wide
+              ? 'inset-x-3 top-3 max-h-[var(--starmap-search-max-height-phone)]'
+              : place === 'topBar'
+                ? 'top-3 right-5 w-[var(--starmap-search-width)] max-h-[var(--starmap-search-max-height-phone)]'
+                : 'left-1/2 top-[var(--starmap-search-top)] w-[var(--starmap-search-width)] max-h-[var(--starmap-search-max-height)] -translate-x-1/2',
           )}
         >
           <Dialog.Title className="sr-only">{t('search138.label')}</Dialog.Title>

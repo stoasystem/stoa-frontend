@@ -38,6 +38,7 @@ export function TopBar({
   covered = false,
   sky = false,
   seamless = false,
+  slotRef,
 }: {
   homePath: string
   /** The state the logo's link carries (a forced password change keeps its page in it). */
@@ -54,6 +55,8 @@ export function TopBar({
   sky?: boolean
   /** No separator under the bar: the page below continues its surface. */
   seamless?: boolean
+  /** The place left of the bell a page can fill (`TopBarSlotContext`). */
+  slotRef?: (element: HTMLElement | null) => void
 }) {
   const { t } = useTranslation('common')
   const bar = wide ? TOP_BAR : TOP_BAR_PHONE
@@ -112,6 +115,8 @@ export function TopBar({
         </Link>
         <div className="justify-self-center">{wide && segmented}</div>
         <div className="flex items-center justify-self-end" style={{ gap: touch ? 0 : bar.gap }}>
+          {/* No box of its own (`contents`): empty, it adds no gap; filled, its controls sit in the row. */}
+          {slotRef && <div ref={slotRef} data-top-bar-slot className="contents" />}
           {bell && <NotificationCenter hitSize={touch ? TOUCH_TARGET : undefined} onSky={sky} />}
           <AccountMenu avatarSize={bar.avatar} touch={touch} onSky={sky} />
         </div>

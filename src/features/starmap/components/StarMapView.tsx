@@ -37,8 +37,10 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { ArrowUp, ChevronLeft, Minus, Plus, RotateCcw, X } from 'lucide-react'
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useTranslation, type UseTranslationResponse } from 'react-i18next'
+import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router-dom'
 import { formattingLocale } from '@/i18n/languages'
+import { useTopBarSlot } from '@/layouts/topBarSlot'
 import { Fraction } from '@/components/common/Numerals'
 import { subjectRegionProgress } from '@/features/starmap/constellation/regions'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
@@ -408,6 +410,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const [helpOpen, setHelpOpen] = useState(false)
   // The zoom pair, bottom right: lifted over whatever covers that corner (`placeZoomPair`).
   const zoomPairRef = useRef<HTMLDivElement>(null)
+  // 卡 138 D 补：应用顶部导航那一行留给星图的位置（铃铛左边），搜索放那里。
+  const topBarSlot = useTopBarSlot()
   const zoomLine = zoomHintLine(visible.zoom, target.layer, Boolean(onOpenCluster), guide)
   // A wide stage's top line as drawn: its bottom, CSS px from the stage's top
   // (0 on a phone, or before it is measured). See `controlBands`.
@@ -1284,8 +1288,21 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     </div>
   )
 
-  // 卡 138 D：星座列表与搜索，在状态条左边。
+  // 卡 138 D：星座列表与搜索，在状态条左边。外壳给了顶部导航的位置时，搜索挪到那一行（铃铛左边），
+  // 星图顶栏只留星座列表；状态与面板仍是这一个组件的，面板也仍开在舞台里。
   const findButton = FIND_BUTTON
+  const searchTool =
+    stars.length > 0 ? (
+      <ConstellationSearch
+        map={map}
+        subjectId={subjectId}
+        wide={wide}
+        onJump={onJump}
+        getContainer={() => stageRef.current}
+        triggerClassName={findButton}
+        place={topBarSlot ? 'topBar' : 'stage'}
+      />
+    ) : null
   const findTools =
     stars.length > 0 ? (
       <>
@@ -1298,7 +1315,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           onJump={onJump}
           triggerClassName={findButton}
         />
-        <ConstellationSearch map={map} subjectId={subjectId} wide={wide} onJump={onJump} getContainer={() => stageRef.current} triggerClassName={findButton} />
+        {!topBarSlot && searchTool}
       </>
     ) : null
 
@@ -1309,6 +1326,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     // absolutely inside it, so it is never left at its 320 px minimum. The
     // stage's own size is what the engine measures.
     <div data-starmap-frame className="relative h-full min-h-[320px] w-full flex-1">
+      {/* Out of the stage in React's tree as well: its pointer and key handlers are the map's, not the bar's. */}
+      {topBarSlot && searchTool && createPortal(searchTool, topBarSlot)}
       <div
         ref={stageRef}
         className="absolute inset-0 touch-none overflow-hidden outline-none select-none [-webkit-touch-callout:none]"
