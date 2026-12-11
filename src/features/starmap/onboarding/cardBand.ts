@@ -27,11 +27,16 @@
  *           a phone, 24 px up on a wide stage (no always-on legend there
  *           since #643, it was 89 tall); both over Ask's docked composer
  *           (`--page-bottom-inset`). The band ends 12 px over the "?". The
- *           zoom pair, bottom right, is taller (about 74), but on a wide
- *           stage a card (at most 400 wide, centred on a stage at least 768
- *           wide) ends 120 px or more short of it. Under 560 the card is wide
- *           enough to reach the phone's zoom pair: the band ends 12 px over
- *           the pair there (#645).
+ *           zoom pair, bottom right, is taller (+ over -, 92, always shown
+ *           since card 136's follow-up), but on a wide stage a card (at most
+ *           400 wide, centred on a stage at least 768 wide) ends 112 px or
+ *           more short of its lane, and from 560 up 80 or more. Under 560 the
+ *           card is wide enough to reach it, and the pair now stands over the
+ *           phone's carousel card, the learning order or the star sheet, as
+ *           high as half the stage: rather than end the band over it (a card
+ *           127 tall at 375 x 667), the pair steps aside while a card is up
+ *           (`placeZoomPair`). The band still ends 86 px over the composer
+ *           there, as when the pair stood under it (#645).
  *
  * The card is at most the band's height and scrolls inside itself when it is
  * taller (375 x 667, a laptop at 1280 x 640). The card, not the band: the band
@@ -53,8 +58,8 @@ export const CARD_FRAME = 'pointer-events-none absolute inset-0 z-10 @container'
  *
  * A phone kept 72 px on the right, for Ask's button on the right edge and the
  * zoom pair under it; the button is in the docked composer's row now. Under
- * 560 the card (400 at most) is wide enough to reach the zoom pair, so the
- * band ends 12 px over the pair (74 tall) rather than over the "?".
+ * 560 the band still ends 86 px over the composer, where the pair (74 tall
+ * then) once stood; the pair steps aside while a card is up there.
  */
 export const CARD_BAND =
   'absolute inset-x-0 top-[max(calc(104px+var(--starmap-notice-height,0px)),calc(var(--starmap-top-line,0px)+12px))] bottom-[calc(1rem+var(--page-bottom-inset,0px)+52px)] max-[559px]:bottom-[calc(1rem+var(--page-bottom-inset,0px)+86px)] flex items-center justify-center px-4 @min-[768px]:top-[max(calc(76px+var(--starmap-notice-height,0px)),calc(var(--starmap-top-line,0px)+12px))] @min-[768px]:bottom-[calc(1.5rem+var(--page-bottom-inset,0px)+52px)]'

@@ -216,7 +216,6 @@
   "shell136": {
     "galaxy": "Galaxie",
     "backToGalaxy": "Retour à ta galaxie",
-    "zoomMenu": "Boutons de zoom",
     "quizNote": "Réussis-le et cette étoile s’allume",
     "reviewNote": "À réviser maintenant",
     "nextNote": "Ensuite : {{title}}",

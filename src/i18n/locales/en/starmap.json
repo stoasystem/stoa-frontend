@@ -210,7 +210,6 @@
   "shell136": {
     "galaxy": "Galaxy",
     "backToGalaxy": "Back to your galaxy",
-    "zoomMenu": "Zoom buttons",
     "quizNote": "Pass it and this star lights up",
     "reviewNote": "Due for review now",
     "nextNote": "Next: {{title}}",

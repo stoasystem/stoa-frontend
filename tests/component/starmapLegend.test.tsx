@@ -225,29 +225,31 @@ describe('the wide screen’s "?" (#643)', () => {
     expect(strip.className).toContain('starmap-flat')
     expect(strip.className).not.toContain('backdrop-blur')
     expect(strip.closest<HTMLElement>('[data-starmap-overlay]')!.className).toMatch(/(^|\s)top-\[/)
-    // The zoom buttons are folded until asked for, and then 44 px too.
-    const toggle = within(strip).getByRole('button', { name: en.shell136.zoomMenu })
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('group', { name: en.zoom.group })).toBeNull()
-    await userEvent.setup().click(toggle)
-    expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    for (const zoomButton of within(screen.getByRole('group', { name: en.zoom.group })).getAllByRole('button')) {
-      expect(zoomButton.className).toContain('size-11')
-      expect(strip.contains(zoomButton)).toBe(true)
-    }
+    // The zoom pair is always there, bottom right and out of the strip (card 136, follow-up), 44 px too.
+    const pair = screen.getByRole('group', { name: en.zoom.group })
+    expect(strip.contains(pair)).toBe(false)
+    expect(pair.className).toContain('right-6')
+    expect(pair.className).toContain('bottom-[calc(1.5rem+var(--page-bottom-inset,0px))]')
+    expect(pair.className).toContain('flex-col')
+    expect(pair).toHaveAttribute('data-starmap-overlay')
+    expect(pair).toHaveAttribute('data-canvas-keepout')
+    expect(pair.querySelector('[aria-expanded]')).toBeNull()
+    for (const zoomButton of within(pair).getAllByRole('button')) expect(zoomButton.className).toContain('size-11')
     view.unmount()
   })
 
   it('is drawn on a phone as on a wide stage, each control 44 px for a finger', async () => {
     const view = showAt(390, 844)
     const button = screen.getByRole('button', { name: en.help.open })
-    const toggle = screen.getByRole('button', { name: en.shell136.zoomMenu })
-    await userEvent.setup().click(toggle)
-    const [zoomIn, zoomOut] = within(screen.getByRole('group', { name: en.zoom.group })).getAllByRole('button')
-    for (const control of [button, toggle, zoomIn, zoomOut]) {
-      expect(control.className, control.getAttribute('aria-label')!).toContain('size-11')
-      expect(control.closest('[data-starmap-status]'), control.getAttribute('aria-label')!).not.toBeNull()
-    }
+    const pair = screen.getByRole('group', { name: en.zoom.group })
+    const [zoomIn, zoomOut] = within(pair).getAllByRole('button')
+    // + above -, bottom right over the docked composer.
+    expect([zoomIn, zoomOut].map((control) => control.getAttribute('aria-label'))).toEqual([en.zoom.in, en.zoom.out])
+    expect(pair.className).toContain('right-4')
+    expect(pair.className).toContain('bottom-[calc(1rem+var(--page-bottom-inset,0px))]')
+    for (const control of [button, zoomIn, zoomOut]) expect(control.className, control.getAttribute('aria-label')!).toContain('size-11')
+    expect(button.closest('[data-starmap-status]')).not.toBeNull()
+    expect(pair.closest('[data-starmap-status]')).toBeNull()
     expect(button.querySelector('svg[data-starmap-help-star]')?.getAttribute('class')).toContain('size-[21px]')
     expect(reach(button)).toEqual({ top: 0, right: 0, bottom: 0, left: 0 })
     view.unmount()

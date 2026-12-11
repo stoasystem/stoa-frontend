@@ -503,13 +503,15 @@ function StarQuizEntry({ star }: { star: Star }) {
  * line (as `controlBands` does: 76, or the measured line when that is lower,
  * and under the demo line) and 12 px over the docked composer
  * (`--page-bottom-inset`). Centred in that band; taller than it, the details
- * scroll and the head and its gold button stay in sight. Since card 136 the
- * zoom folds into the status strip at the top, so the card keeps the stage's
- * own 24 px margin on the right.
+ * scroll and the head and its gold button stay in sight. The zoom pair is back
+ * at the bottom right (card 136, follow-up): the card stands left of its lane,
+ * the stage's 24 px margin plus the lane (`ZOOM_LANE`).
  */
+/** The zoom pair's lane: 48 wide and 12 to spare, `--starmap-zoom-lane` in the tokens. */
+export const ZOOM_LANE = 60
 export const STAR_CARD_PLACE = {
-  /** The stage's margin, as the status strip above keeps. */
-  right: 24,
+  /** The stage's margin and the zoom pair's lane. */
+  right: 24 + ZOOM_LANE,
   top: 'max(calc(76px + var(--starmap-notice-height, 0px)), calc(var(--starmap-top-line, 0px) + 12px))',
   bottom: 'calc(var(--page-bottom-inset, 0px) + 12px)',
 } as const

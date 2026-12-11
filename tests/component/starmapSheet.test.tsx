@@ -241,9 +241,10 @@ describe('the star sheet on a phone (#139)', () => {
     }
     {
       const { sheet, navigate, clock } = show(pointTarget)
-      // The zoom buttons fold into the status strip (card 136): open them first.
-      fireEvent.click(screen.getByRole('button', { name: 'Zoom buttons' }))
-      const out = screen.getByRole('button', { name: 'Zoom out' })
+      // The zoom pair, bottom right, always there (card 136, follow-up). By its attribute: jsdom's
+      // boxes may leave no room over the sheet, and the pair then steps aside from the accessible tree.
+      const out = document.querySelector<HTMLButtonElement>('[data-starmap-zoom-step="out"]')!
+      expect(out).toHaveAttribute('aria-label', 'Zoom out')
       for (let k = 0; k < 8 && sheet(); k += 1) {
         fireEvent.click(out)
         act(() => clock.advance(500))

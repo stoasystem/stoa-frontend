@@ -600,6 +600,10 @@
   --starmap-carousel-label: 132px;
   --starmap-carousel-meta: 340px;
   --starmap-carousel-progress-min: 96px;
+  /* 卡 136 补：右下角缩放按钮（两颗 44 叠起来）的宽度，以及它占的那条竖道（再留 12）：
+     宽屏星卡与学习顺序条、缩放提示都让出它。与 StarCard.tsx 的 ZOOM_LANE 是同一个数。 */
+  --starmap-zoom-width: 48px;
+  --starmap-zoom-lane: 60px;
 
   /* On the sky --red is unreadable as text (#C4283A on #0A1020), and it had
      no dark value at all: `text-destructive` on a dark surface was ungated

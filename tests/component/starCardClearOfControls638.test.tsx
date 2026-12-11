@@ -8,17 +8,18 @@
  * page's controls -- under the top line, over the docked composer, left of
  * the zoom pair -- and, taller than that band, scrolls its details while the
  * action stays in sight. Since card 136 the zoom folds into the status strip
- * at the top, so nothing floats at the bottom right: the card keeps the
- * stage's 24 px margin, and its head and gold button stay above the scroll.
+ * at the top; its follow-up put a zoom pair, always shown, back at the bottom
+ * right, so the card again stands left of the pair's lane. Its head and gold
+ * button stay above the scroll.
  *
  * jsdom lays nothing out, so the band is read off the card's own style and
  * the zoom pair's classes; the preview check in the PR is the layout itself.
  */
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, within } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { STAR_CARD_PLACE } from '@/features/starmap/components/StarCard'
+import { STAR_CARD_PLACE, ZOOM_LANE } from '@/features/starmap/components/StarCard'
 import { StarMapView } from '@/features/starmap/components/StarMapView'
 import type { LayerTarget } from '@/features/starmap/view/layers'
 import i18n from '@/i18n'
@@ -73,15 +74,19 @@ describe('the wide star card keeps clear of the floating controls (#638)', () =>
     view.unmount()
   })
 
-  it('keeps the stage’s margin on the right: nothing floats at the bottom right any more (card 136)', () => {
+  it('stands left of the zoom pair at the bottom right (card 136, follow-up)', () => {
     const view = showAt(1280, 800)
     const card = view.container.querySelector<HTMLElement>('[data-star-card]')!
-    expect(STAR_CARD_PLACE.right).toBe(24)
-    expect(card.style.right).toBe('24px')
-    // The zoom is in the status strip at the top, folded; no zoom pair stands beside the card.
-    const toggle = screen.getByRole('button', { name: en.shell136.zoomMenu })
-    expect(toggle.closest('[data-starmap-status]')).not.toBeNull()
-    expect(screen.queryByRole('group', { name: en.zoom.group })).toBeNull()
+    // The stage's 24 px margin and the pair's lane: 48 wide, 12 to spare.
+    expect(ZOOM_LANE).toBe(60)
+    expect(STAR_CARD_PLACE.right).toBe(24 + ZOOM_LANE)
+    expect(card.style.right).toBe('84px')
+    // By its attribute: the mocked boxes put every panel over the whole stage, so the pair steps aside here.
+    const pair = view.container.querySelector<HTMLElement>('[data-starmap-zoom]')!
+    expect(pair).toHaveAttribute('aria-label', en.zoom.group)
+    expect(pair.className).toContain('right-6')
+    expect(pair.className).toContain('w-[var(--starmap-zoom-width)]')
+    expect(pair.closest('[data-starmap-status]')).toBeNull()
     view.unmount()
   })
 

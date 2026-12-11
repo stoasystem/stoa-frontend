@@ -170,11 +170,13 @@ describe('StarMapView 的右上角与读屏列表', () => {
     return { ...view, map }
   }
 
-  it('缩放按钮换成 + − 图标，名字不变；放大镜只在搜索按钮上', () => {
+  it('缩放是右下角常驻的 + 与 −，没有折叠开关；放大镜只在搜索按钮上', () => {
     const { container } = showView('math', 'en')
-    const zoom = container.querySelector<HTMLElement>('[data-starmap-zoom-toggle]')!
-    expect(zoom).toHaveAttribute('aria-label', en.shell136.zoomMenu)
-    expect(zoom.querySelector('svg.lucide-diff')).not.toBeNull()
+    expect(container.querySelector('[data-starmap-zoom-toggle]')).toBeNull()
+    const zoom = container.querySelector<HTMLElement>('[data-starmap-zoom]')!
+    expect(zoom).toHaveAttribute('aria-label', en.zoom.group)
+    expect(zoom.querySelector('[data-starmap-zoom-step="in"] svg.lucide-plus')).not.toBeNull()
+    expect(zoom.querySelector('[data-starmap-zoom-step="out"] svg.lucide-minus')).not.toBeNull()
     expect(zoom.querySelector('svg.lucide-search')).toBeNull()
     const search = container.querySelector<HTMLElement>('[data-starmap-search-button]')!
     expect(search.querySelector('svg.lucide-search')).not.toBeNull()

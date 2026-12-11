@@ -182,14 +182,15 @@ describe('one status strip (card 136)', () => {
     <ReviewReminderCorner mood="calling" summary={{ dueCount: 7, nextDueAt: new Date().toISOString() }} ownerId="shell136" onOpen={() => {}} compact={!wide} />
   )
 
-  it('holds the streak, what is due, the help and the zoom on a wide stage', () => {
+  it('holds the streak, what is due and the help on a wide stage; the zoom is bottom right', () => {
     const view = showAt(1280, 800, { layer: 'map' }, undefined, { status: reminder })
     const strip = view.container.querySelector<HTMLElement>('[data-starmap-status]')!
     expect(strip.querySelector('[data-starmap-tally]')).not.toBeNull()
     const due = within(strip).getByRole('button', { name: i18n.t('starmap:marker.reviewDue', { count: 7 }) })
     expect(due).toHaveAttribute('data-review-reminder-open')
     expect(within(strip).getByRole('button', { name: en.help.open })).toBeTruthy()
-    expect(within(strip).getByRole('button', { name: en.shell136.zoomMenu })).toBeTruthy()
+    expect(strip.querySelector('[data-starmap-zoom], [data-starmap-zoom-toggle]')).toBeNull()
+    expect(view.container.querySelector('[data-starmap-zoom]')).not.toBeNull()
   })
 
   it('on a phone shows Murmi and the count, the words for a screen reader', () => {

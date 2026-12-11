@@ -34,8 +34,8 @@
  * and a double tap in the engine. The route follows what is chosen, never the zoom.
  */
 import * as Dialog from '@radix-ui/react-dialog'
-import { ArrowUp, ChevronLeft, Diff, Minus, Plus, RotateCcw, X } from 'lucide-react'
-import { useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { ArrowUp, ChevronLeft, Minus, Plus, RotateCcw, X } from 'lucide-react'
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useTranslation, type UseTranslationResponse } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import { formattingLocale } from '@/i18n/languages'
@@ -217,6 +217,45 @@ export function clusterPanels(wide: boolean, width: number, bottomInset: number,
   return { port: Math.round(port), card: Math.round(card), inset: Math.round(bottomInset) }
 }
 
+/**
+ * What can cover the zoom pair's corner: the phone's carousel card (full width), the learning
+ * order (full width on a phone, and on a wide stage narrower than its 840 plus margins) and the
+ * phone's star sheet. Whichever of them reaches into the pair's lane, the pair stands 8 px over
+ * the highest; none does, it keeps its place over the docked composer. Set on the element, not
+ * in state: it follows the sheet and the card as they move, measured with the canvas keep-outs.
+ */
+const ZOOM_FLOORS = '[data-carousel-card], [data-learning-order], [data-star-sheet]'
+const ZOOM_FLOOR_GAP = 8
+/** The onboarding cards over the map, and the stage width under which one reaches the pair's lane (`CARD_BAND`). */
+const ONBOARDING_CARDS = '[data-about-you], [data-first-question]'
+const CARD_REACHES_CORNER = 560
+
+export function placeZoomPair(stage: HTMLElement, pair: HTMLElement | null) {
+  if (!pair) return
+  pair.style.bottom = ''
+  pair.style.visibility = ''
+  const origin = stage.getBoundingClientRect()
+  const lane = pair.getBoundingClientRect()
+  if (!(lane.width > 0)) return
+  // An onboarding card on a narrow stage reaches across the corner (`CARD_BAND`): the pair steps
+  // aside while it is up rather than squeeze the card into the room over the pair. A pinch still zooms.
+  if (origin.width < CARD_REACHES_CORNER && stage.querySelector(ONBOARDING_CARDS)) {
+    pair.style.visibility = 'hidden'
+    return
+  }
+  let floor = 0
+  for (const element of stage.querySelectorAll<HTMLElement>(ZOOM_FLOORS)) {
+    const box = element.getBoundingClientRect()
+    if (box.width > 0 && box.height > 0 && box.left < lane.right && box.right > lane.left && box.bottom > lane.top) floor = Math.max(floor, origin.bottom - box.top)
+  }
+  if (floor === 0) return
+  const bottom = Math.round(floor + ZOOM_FLOOR_GAP)
+  pair.style.bottom = `${bottom}px`
+  // No room left under the top line (a sheet pulled all the way up): out of the way until it settles.
+  const topLine = parseFloat(getComputedStyle(stage).getPropertyValue('--starmap-top-line')) || 0
+  if (origin.height - bottom - lane.height < topLine) pair.style.visibility = 'hidden'
+}
+
 /** 卡 139：手机顶栏三行（返回与工具、学科切换、点亮数）下沿再留一点，CSS px。 */
 export const PHONE_TOP_BAND = 144
 
@@ -367,9 +406,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const [focusPill, setFocusPill] = useState<{ id: string; width: number; height: number } | null>(null)
   // The phone's help dialog: the legend's words behind the help star (#146).
   const [helpOpen, setHelpOpen] = useState(false)
-  // The zoom buttons, folded into the status strip until asked for (card 136).
-  const [zoomOpen, setZoomOpen] = useState(false)
-  const zoomId = useId()
+  // The zoom pair, bottom right: lifted over whatever covers that corner (`placeZoomPair`).
+  const zoomPairRef = useRef<HTMLDivElement>(null)
   const zoomLine = zoomHintLine(visible.zoom, target.layer, Boolean(onOpenCluster), guide)
   // A wide stage's top line as drawn: its bottom, CSS px from the stage's top
   // (0 on a phone, or before it is measured). See `controlBands`.
@@ -563,6 +601,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     const engine = engineRef.current
     if (!stage || !engine) return
     const measure = () => {
+      placeZoomPair(stage, zoomPairRef.current)
       const origin = stage.getBoundingClientRect()
       const pad = KEEP_OUT_PAD
       const boxes = [...stage.querySelectorAll<HTMLElement>('[data-canvas-keepout]')]
@@ -1205,7 +1244,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       />
     ) : null
 
-  // One status strip (card 136): the streak, what is due, the help and the zoom, in place of four corners.
+  // One status strip (card 136): the streak, what is due and the help. The zoom pair is bottom right.
   const statusButton =
     'relative inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-[color:var(--on-sky-plain)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
   const statusStrip = (
@@ -1241,38 +1280,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             </svg>
           </button>
         </Dialog.Trigger>
-      )}
-      {stars.length > 0 && (
-        <>
-          {/* Zoom stays on the wheel, a pinch, a double tap and + / -; the buttons fold away here for one pointer or one finger (WCAG 2.5.1). */}
-          <button
-            type="button"
-            data-starmap-zoom-toggle
-            aria-expanded={zoomOpen}
-            aria-controls={zoomId}
-            aria-label={t('shell136.zoomMenu')}
-            title={t('shell136.zoomMenu')}
-            onClick={() => setZoomOpen((open) => !open)}
-            className={cn(statusButton, zoomOpen && 'bg-[color:var(--shell136-chip)]')}
-          >
-            <Diff size={18} strokeWidth={1.8} aria-hidden="true" />
-          </button>
-          <div id={zoomId} role="group" aria-label={t('zoom.group')} data-starmap-zoom hidden={!zoomOpen} className="flex items-center gap-0.5">
-            {(['in', 'out'] as const).map((direction) => (
-              <button
-                key={direction}
-                type="button"
-                aria-label={t(`zoom.${direction}`)}
-                title={t(`zoom.${direction}`)}
-                disabled={direction === 'in' ? visible.zoom.atMax : visible.zoom.atMin}
-                onClick={() => engineRef.current?.step(direction)}
-                className={cn(statusButton, 'disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent')}
-              >
-                {direction === 'in' ? <Plus size={18} strokeWidth={1.8} aria-hidden="true" /> : <Minus size={18} strokeWidth={1.8} aria-hidden="true" />}
-              </button>
-            ))}
-          </div>
-        </>
       )}
     </div>
   )
@@ -1564,6 +1571,41 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         )}
 
         {wide && stars.length > 0 && level === 1 && <MapKey t={t} />}
+
+        {/*
+          The zoom pair, bottom right, always there. The wheel, a pinch, a double
+          tap and + / - zoom too; these two are the way with one pointer or one
+          finger and no gesture (WCAG 2.5.1). Disabled at either end of the zoom.
+        */}
+        {stars.length > 0 && (
+          <div
+            ref={zoomPairRef}
+            data-starmap-overlay
+            data-canvas-keepout
+            data-starmap-zoom
+            role="group"
+            aria-label={t('zoom.group')}
+            className={cn(
+              'starmap-flat pointer-events-auto absolute flex w-[var(--starmap-zoom-width)] flex-col items-center gap-0.5 rounded-[var(--corner-pill)] p-0.5',
+              wide ? 'right-6 bottom-[calc(1.5rem+var(--page-bottom-inset,0px))]' : 'right-4 bottom-[calc(1rem+var(--page-bottom-inset,0px))]',
+            )}
+          >
+            {(['in', 'out'] as const).map((direction) => (
+              <button
+                key={direction}
+                type="button"
+                data-starmap-zoom-step={direction}
+                aria-label={t(`zoom.${direction}`)}
+                title={t(`zoom.${direction}`)}
+                disabled={direction === 'in' ? visible.zoom.atMax : visible.zoom.atMin}
+                onClick={() => engineRef.current?.step(direction)}
+                className={cn(statusButton, 'disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent')}
+              >
+                {direction === 'in' ? <Plus size={18} strokeWidth={1.8} aria-hidden="true" /> : <Minus size={18} strokeWidth={1.8} aria-hidden="true" />}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* 卡 138 A：第 1 级转盘：两侧转动按钮、正中星座的信息卡与位置圆点。 */}
         {carouselUp && carousel && (
