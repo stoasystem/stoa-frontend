@@ -173,7 +173,8 @@
     "ready": "Bereit zum Start"
   },
   "subjects": {
-    "label": "Fächer"
+    "label": "Fächer",
+    "change": "{{name}} – Fach wechseln"
   },
   "summary": {
     "lit": "{{lit}} von {{total}} leuchten",

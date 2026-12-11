@@ -177,7 +177,8 @@
     "ready": "Prête à commencer"
   },
   "subjects": {
-    "label": "Matières"
+    "label": "Matières",
+    "change": "{{name}} – changer de matière"
   },
   "summary": {
     "lit": "{{lit}} sur {{total}} allumées",

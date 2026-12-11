@@ -291,8 +291,11 @@ describe('the canvas pixel ratio', () => {
 describe('the subject switcher (#72 point 7)', () => {
   it('names the galaxy in focus and links to the others, which the map flies to', () => {
     showMap()
+    // Wide folds the switcher to the planet in focus (card 136): the button names it, the open list links the others.
+    const toggle = screen.getByRole('button', { name: 'Mathematics – change subject' })
+    fireEvent.click(toggle)
     const switcher = screen.getByRole('navigation', { name: 'Subjects' })
-    expect(within(switcher).getByRole('link', { name: 'Mathematics' })).toHaveAttribute('aria-current', 'page')
+    expect(within(switcher).queryByRole('link', { name: 'Mathematics' })).toBeNull()
     expect(within(switcher).getByRole('link', { name: 'Physics' })).toHaveAttribute('href', '/map/physics')
   })
 })

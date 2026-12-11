@@ -3,6 +3,7 @@
  * as planets, one status strip, and a star card with one gold button.
  */
 import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -58,13 +59,77 @@ describe('the trail back (card 136)', () => {
 })
 
 describe('the subjects as planets (card 136)', () => {
-  it('draws each subject as its planet, the current one marked', () => {
+  it('draws each subject as its planet; wide, folded to the current one at the top right (card 136 follow-up)', () => {
     showAt(1280, 800, { layer: 'map' })
+    const toggle = screen.getByRole('button', { name: i18n.t('starmap:subjects.change', { name: 'Mathematics' }) })
+    expect(toggle).toHaveAttribute('title', 'Mathematics – change subject')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle.querySelector('svg[data-planet]')).toHaveAttribute('data-planet', 'saturn')
+    // Icon only while folded: the left column names the subject.
+    expect(toggle.textContent).toBe('')
+    // Folded, the other subjects are not offered.
+    expect(screen.queryByRole('navigation', { name: en.subjects.label })).toBeNull()
+    const list = document.getElementById(toggle.getAttribute('aria-controls')!)!
+    expect(list).toHaveAttribute('hidden')
+    // At the top right of the line, over the tools row.
+    const tools = toggle.closest<HTMLElement>('[data-starmap-top-tools]')!
+    expect(tools.firstElementChild!.contains(toggle)).toBe(true)
+    expect(tools.querySelector('[data-starmap-tools-row]')!.contains(toggle)).toBe(false)
+  })
+
+  it('opens to the left of the planet, each subject a link, the current one rightmost; Escape folds it and gives the focus back', async () => {
+    showAt(1280, 800, { layer: 'map' })
+    const user = userEvent.setup()
+    const toggle = screen.getByRole('button', { name: i18n.t('starmap:subjects.change', { name: 'Mathematics' }) })
+    toggle.focus()
+    await user.keyboard('{Enter}')
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(toggle.textContent).toBe('Mathematics')
     const switcher = screen.getByRole('navigation', { name: en.subjects.label })
-    const math = within(switcher).getByRole('link', { name: 'Mathematics' })
-    expect(math).toHaveAttribute('aria-current', 'page')
-    expect(math.querySelector('svg[data-planet]')).toHaveAttribute('data-planet', 'saturn')
-    expect(within(switcher).getByRole('link', { name: 'Physics' }).querySelector('svg[data-planet]')).toHaveAttribute('data-planet', 'jupiter')
+    expect(switcher.id).toBe(toggle.getAttribute('aria-controls'))
+    const physics = within(switcher).getByRole('link', { name: 'Physics' })
+    expect(physics.querySelector('svg[data-planet]')).toHaveAttribute('data-planet', 'jupiter')
+    expect(within(switcher).queryByRole('link', { name: 'Mathematics' })).toBeNull()
+    // The current planet stays rightmost: the row is reversed, the button first in it.
+    const row = toggle.parentElement!
+    expect(row.className).toContain('flex-row-reverse')
+    expect(row.firstElementChild).toBe(toggle)
+    // It lies over the line, keeping the room of one planet.
+    expect(row.className).toContain('absolute')
+    expect(toggle.closest('[data-planet-switcher-frame]')!.className).toContain('size-12')
+    // Animated, and not under reduced motion.
+    expect(switcher.className).toContain('starting:opacity-0')
+    expect(switcher.className).toContain('motion-reduce:transition-none')
+
+    await user.keyboard('{Escape}')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle).toHaveFocus()
+
+    // Space opens it too; a press outside folds it.
+    await user.keyboard(' ')
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await user.click(document.body)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+
+    // Tabbing out of it folds it.
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    const links = within(screen.getByRole('navigation', { name: en.subjects.label })).getAllByRole('link')
+    links[links.length - 1].focus()
+    await user.tab()
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+
+    // Choosing a subject folds it.
+    await user.click(toggle)
+    await user.click(within(screen.getByRole('navigation', { name: en.subjects.label })).getByRole('link', { name: 'Physics' }))
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('with one subject: the planet alone, nothing to open', () => {
+    const one = skyMap(10, 'math', { relations: true })
+    const map = { ...one, subjects: one.subjects.slice(0, 1) }
+    showAt(1280, 800, { layer: 'map' }, map)
+    expect(screen.queryByRole('button', { name: i18n.t('starmap:subjects.change', { name: 'Mathematics' }) })).toBeNull()
   })
 
   it('maps the four subjects to their planets, by id or by name, and draws any other as the moon', () => {

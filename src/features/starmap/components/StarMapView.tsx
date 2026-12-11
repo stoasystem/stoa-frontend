@@ -1223,6 +1223,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         activeIndex={activeSubject}
         wide={wide}
         nameActive
+        // Wide: folded to the current planet at the top right, opening to its left (card 136 follow-up).
+        collapsible={{ changeLabel: (name) => t('subjects.change', { name }) }}
       />
     ) : null
 

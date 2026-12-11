@@ -173,7 +173,8 @@
     "ready": "Ready to start"
   },
   "subjects": {
-    "label": "Subjects"
+    "label": "Subjects",
+    "change": "{{name}} – change subject"
   },
   "summary": {
     "lit": "{{lit}} of {{total}} lit",
