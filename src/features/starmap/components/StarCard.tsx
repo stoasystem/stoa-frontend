@@ -480,7 +480,7 @@ function StarQuizEntry({ star }: { star: Star }) {
  * Now it keeps to the band between the page's controls: 12 px under the top
  * line (as `controlBands` does: 76, or the measured line when that is lower,
  * and under the demo line) and 12 px over the docked composer
- * (`--page-bottom-inset`). It fills that band (card 136 follow-up: while it is
+ * (`--page-bottom-inset`). It hangs from the top of that band, as tall as its content (card 136 follow-up: while it is
  * open the top right's stack folds away, so the band is the whole right
  * column); taller than it, the card scrolls as one, no scroll inside it. The zoom pair is back
  * at the bottom right (card 136, follow-up): the card stands left of its lane,
@@ -507,12 +507,13 @@ export function StarCard({ map, demo = false, star, reducedMotion }: StarCardPro
       tabIndex={-1}
       data-star-card
       data-canvas-keepout
-      // Inset top and bottom: the whole band, from under the top line to over Ask. Taller content scrolls the card itself.
-      className="starmap-flat pointer-events-auto absolute flex w-[var(--starmap-card-width)] flex-col gap-3 overflow-y-auto overscroll-contain rounded-[var(--corner-card)] p-5 text-on-sky"
+      // Hangs from under the top line, as tall as its content, at most down to over Ask
+      // (the band's height, said outright). Taller content scrolls the card itself.
+      className="starmap-flat pointer-events-auto absolute flex h-fit w-[var(--starmap-card-width)] flex-col gap-3 overflow-y-auto overscroll-contain rounded-[var(--corner-card)] p-5 text-on-sky"
       style={{
         right: STAR_CARD_PLACE.right,
         top: STAR_CARD_PLACE.top,
-        bottom: STAR_CARD_PLACE.bottom,
+        maxHeight: `calc(100% - ${STAR_CARD_PLACE.top} - ${STAR_CARD_PLACE.bottom})`,
       }}
     >
       <div data-star-card-head className="flex shrink-0 flex-col gap-3">

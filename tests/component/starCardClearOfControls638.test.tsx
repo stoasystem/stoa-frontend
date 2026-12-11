@@ -61,10 +61,13 @@ describe('the wide star card keeps clear of the floating controls (#638)', () =>
     // No longer centred on the whole stage, whatever its height.
     expect(card.className).not.toContain('top-1/2')
     expect(card.className).not.toContain('-translate-y-1/2')
-    // Inset top and bottom to the band, and as tall as it (card 136 follow-up).
+    // Hangs from the band's top, as tall as its content, capped at the band (card 136 follow-up:
+    // a short star's card no longer stands half empty).
     expect(card.className).toContain('absolute')
     expect(card.className).not.toContain('my-auto')
-    expect(card.className).not.toContain('h-fit')
+    expect(card.className).toContain('h-fit')
+    expect(card.style.bottom).toBe('')
+    expect(card.style.maxHeight).toContain('100%')
     expect(STAR_CARD_PLACE.bottom).toBe('calc(var(--page-bottom-inset, 0px) + 12px)')
     expect(STAR_CARD_PLACE.top).toContain('var(--starmap-top-line, 0px) + 12px')
     expect(STAR_CARD_PLACE.top).toContain('76px + var(--starmap-notice-height, 0px)')
