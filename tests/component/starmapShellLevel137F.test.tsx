@@ -18,7 +18,7 @@ afterEach(() => {
 })
 
 describe('外壳的级别', () => {
-  it('全景上滚轮放大进第 2 级以上：外壳换成画布对准的星座，页头与级别都在（学习顺序条已去掉，卡 137 补），换学科的两侧按钮收起', () => {
+  it('全景上滚轮放大进第 2 级以上：外壳换成画布对准的星座，页头换成它的（级别步进器与学习顺序条已去掉，卡 137 补），换学科的两侧按钮收起', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
       x: 0, y: 0, left: 0, top: 0, width: 1440, height: 900, right: 1440, bottom: 900, toJSON: () => ({}),
     } as DOMRect)
@@ -48,9 +48,8 @@ describe('外壳的级别', () => {
     act(() => {
       for (let i = 0; i < 40; i += 1) clock.advance(100)
     })
-    const level = root.querySelector('[data-zoom-level]')
-    expect(level).not.toBeNull()
-    expect(Number(level!.getAttribute('data-zoom-level'))).toBeGreaterThanOrEqual(2)
+    // 第 2 级以上：页头换成星座的；「Level 2/3」步进器已去掉（面包屑、点星与右下缩放按钮做它的事）。
+    expect(root.querySelector('[data-zoom-level]')).toBeNull()
     expect(root.querySelector('[data-region-heading]')).not.toBeNull()
     expect(root.querySelector('[data-learning-order]')).toBeNull()
     expect(root.querySelector('[data-subject-heading]')).toBeNull()

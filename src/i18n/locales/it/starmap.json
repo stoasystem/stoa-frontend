@@ -227,7 +227,6 @@
     "swipeHint": "Scorri di lato per cambiare materia",
     "subjectAnnounce": "{{name}}, materia {{index}} di {{count}}",
     "learnFirst": "Prima impara {{region}}",
-    "level": "Livello {{level}}",
     "comesFrom": "Da dove viene",
     "leadsTo": "Porta poi a",
     "fromNone": "Una costellazione di partenza: prima non serve imparare niente altrove.",

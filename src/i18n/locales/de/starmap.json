@@ -221,7 +221,6 @@
     "swipeHint": "Zur Seite wischen, um das Fach zu wechseln",
     "subjectAnnounce": "{{name}}, Fach {{index}} von {{count}}",
     "learnFirst": "Zuerst {{region}} lernen",
-    "level": "Stufe {{level}}",
     "comesFrom": "Woher es kommt",
     "leadsTo": "Führt weiter zu",
     "fromNone": "Ein Start-Sternbild: Du musst vorher nichts in einem anderen lernen.",

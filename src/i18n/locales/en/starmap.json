@@ -221,7 +221,6 @@
     "swipeHint": "Swipe sideways to switch subjects",
     "subjectAnnounce": "{{name}}, subject {{index}} of {{count}}",
     "learnFirst": "Learn {{region}} first",
-    "level": "Level {{level}}",
     "comesFrom": "Where it comes from",
     "leadsTo": "Leads on to",
     "fromNone": "A starting constellation: nothing to learn in another one first.",

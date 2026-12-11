@@ -52,7 +52,7 @@ import { ConstellationSearch, FIND_BUTTON } from '@/features/starmap/components/
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { StarSheet } from '@/features/starmap/components/StarSheet'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
-import { RegionHeading, RegionPorts, regionMembers, regionProgressOf, withoutStar, ZoomLevelControl, type ZoomLevel } from '@/features/starmap/components/RegionShell'
+import { RegionHeading, RegionPorts, withoutStar, type ZoomLevel } from '@/features/starmap/components/RegionShell'
 import { subjectStepOf, useSubjectArrows, useSubjectStep } from '@/features/starmap/components/SubjectStep'
 import { Carousel } from '@/features/starmap/components/CarouselCard'
 import { nebulaLabel, starLabel } from '@/features/starmap/components/labels'
@@ -1017,18 +1017,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     const counted = subjectRegionProgress(map, subjectId).filter((p) => p.total > 0)
     return { done: counted.filter((p) => p.state === 'done').length, total: counted.length }
   }, [map, subjectId])
-  const regionStars = useMemo(() => (shellNebula ? regionMembers(map, shellNebula.topicId) : []), [map, shellNebula])
-  // 第 2 级的 + 选中这个区接着学的星；第 3 级的 + 放大画布。− 退一级：第 3 级回到整座星座，第 2 级回全景。
-  const zoomOut = () => {
-    const engine = engineRef.current
-    if (level === 3 && shellNebula) {
-      if (target.layer === 'star') letGo()
-      engine?.focusRegion(shellNebula.topicId)
-      return
-    }
-    if (target.layer === 'map') engine?.toOverview()
-    else letGo()
-  }
   // 卡 138 A：转盘在第 1 级对准学科时出现；信息卡的高度交给画布，正中星座框让出它。
   const carouselUp = figuredSky && target.layer === 'map' && level === 1 && stars.length > 0 && carousel !== null
   const slotY = useMemo(() => {
@@ -1097,24 +1085,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       engineRef.current?.setCarouselBubble(null)
     }
   }, [landingDocked])
-
-  const zoomLevel =
-    wide && level > 1 && shellNebula ? (
-      <ZoomLevelControl
-        level={level === 3 ? 3 : 2}
-        onOut={zoomOut}
-        onIn={() => {
-          if (level === 3) {
-            engineRef.current?.step('in')
-            return
-          }
-          const nextId = regionProgressOf(map, shellNebula.topicId)?.nextUnitId
-          const star = regionStars.find((s) => s.unitId === nextId) ?? regionStars.find((s) => s.state !== 'lit') ?? regionStars[0]
-          if (star) chooseRef.current({ layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId })
-        }}
-        inDisabled={level === 3 ? visible.zoom.atMax : regionStars.length === 0}
-      />
-    ) : null
 
   // 卡 138 A：没选修的学科不再整片调暗，只在标题旁写一个小标签。
   const notEnrolled =
@@ -1269,7 +1239,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   )
   const tallyShown = wide && (map.summary.streakDays > 0 || map.summary.score > 0)
   const cardOpenWide = wide && Boolean(currentStar && currentNebula)
-  // A card opened from inside the stack (Level +, a star picked in the search) hides the control the
+  // A card opened from inside the stack (a star picked in Constellations or the search) hides the control the
   // focus was on: the focus goes to the card, not to the page. Again a frame later, for a dialog that
   // hands the focus back to its trigger (now hidden) as it closes. The card closed and the stack back,
   // the focus returns to that control, if nothing else has it.
@@ -1447,7 +1417,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
               >
                 {subjectFold}
                 <div data-starmap-tools-row className="flex max-w-full flex-wrap items-center justify-end gap-2">
-                  {zoomLevel}
                   {findTools}
                   {statusStrip}
                 </div>
