@@ -267,17 +267,20 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   useEffect(() => {
     if (revealRegion) setTurnTo({ regionId: revealRegion, at: Date.now() })
   }, [revealRegion])
+  // The landing's constellation: ringed on the canvas, and the carousel turned to it, its card's "Start" the way in.
+  // Once the landing has stood there, the carousel stays when it goes ("Look around first" moves nothing).
+  const landingRegion = first.cluster && !findStar.path ? first.cluster.clusterId : null
+  const [landedRegion, setLandedRegion] = useState<string | null>(null)
+  if (landingRegion && landingRegion !== landedRegion) setLandedRegion(landingRegion)
 
   if (status === 'pending') return <StarMapLoading />
   if (status === 'error') return <StarMapError onRetry={retry} />
   if (map.subjects.length === 0) return <EmptyStarMap onShown={onFirstFrame} />
   if (focus137?.kind === 'redirect') return <Navigate to={focus137.to} replace state={location.state} />
 
-  // The landing's constellation: ringed on the canvas, and the carousel turned to it, its card's "Start" the way in.
-  const landingRegion = first.cluster && !findStar.path ? first.cluster.clusterId : null
   const sky = (
     <StarMapView demo={demo} map={stage.map} target={firstReveal.target ?? findStar.target ?? (reminderBubble ? reminder.target : null) ?? stage.target} path={findStar.path} marked={reminderBubble?.unitId ?? null} markCluster={landingRegion} onNavigate={onNavigate} land={stage.land} onFirstFrame={onFirstFrame} onCentreGalaxy={onCentreGalaxy} onOpenCluster={onOpenCluster} guide={zoomGuide} onEnterNebula={zoomWentIn} foveate={search.has('foveation') ? foveationFrom(search) : false}
-      focusRegionId={viewRegionId} onZoomLevelChange={setCanvasLevel} aimRegionId={landingRegion ?? startHere.pick?.region.regionId ?? null} onJump={onJump} turnTo={turnTo}
+      focusRegionId={viewRegionId} onZoomLevelChange={setCanvasLevel} aimRegionId={landingRegion ?? landedRegion ?? startHere.pick?.region.regionId ?? null} onJump={onJump} turnTo={turnTo}
       onReplayTips={() => resetTips(ownerId)}
       // What is due sits in the map's status strip (card 136), not in a corner of its own.
       status={(wide) =>

@@ -11,7 +11,7 @@ import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-rou
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Carousel } from '@/features/starmap/components/CarouselCard'
 import { layoutConstellationSky } from '@/features/starmap/constellation/layoutConstellationSky'
-import { regionById, regionProgress } from '@/features/starmap/constellation/regions'
+import { allRegions, regionById, regionProgress } from '@/features/starmap/constellation/regions'
 import { subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { StarMapRoute } from '@/features/starmap/StarMapRoute'
 import { KnowledgeMapSourceProvider } from '@/features/starmap/readModelSource'
@@ -63,17 +63,26 @@ function Where() {
   return null
 }
 
-/** `lit`: a returning student, with this star lit. */
-function mountNewcomer({ lit }: { lit?: string } = {}) {
+/**
+ * `lit`: a returning student, with this star lit. `offTable`: the recommended star is one the
+ * regions' table does not list (as the demo knowledge point), in the topic of mathematics' last
+ * constellation, so the layout puts it there.
+ */
+function mountNewcomer({ lit, offTable = false }: { lit?: string; offTable?: boolean } = {}) {
   const map = demoClusterMap('en')
+  const lastMath = allRegions().filter((region) => region.subjectId === 'math').at(-1)!
+  const host = map.stars.find((star) => lastMath.units.includes(star.unitId))!
+  const extra = offTable
+    ? [{ ...host, unitId: 'off-table-star', name: 'Off the table', order: 999, recommendation: { source: 'system' as const, reason: 'grade' as const, relatedUnitId: null } }]
+    : []
   vi.mocked(getKnowledgeMap).mockResolvedValue({
     subjectId: 'math',
     galaxies: map.subjects,
     nebulae: map.nebulae.map((nebula) => ({ ...nebula, subjectId: 'math' })),
-    stars: map.stars.map((star) =>
+    stars: [...map.stars, ...extra].map((star) =>
       star.unitId === lit
         ? { ...star, state: 'lit' as const, progress: 1, recommendation: null, unlitPrerequisiteIds: [] }
-        : { ...star, state: 'ready' as const, progress: 0, unlitPrerequisiteIds: [] },
+        : { ...star, state: 'ready' as const, progress: 0, unlitPrerequisiteIds: [], ...(offTable && star.unitId !== 'off-table-star' ? { recommendation: null } : {}) },
     ) as KnowledgeMapResponse['stars'],
     prerequisites: map.prerequisites,
     summary: map.summary,
@@ -158,6 +167,22 @@ describe('the carousel’s primary button during a newcomer’s first landing', 
       fireEvent.click(card.querySelector<HTMLButtonElement>('[data-carousel-primary="start"]')!)
     })
     await waitFor(() => expect(seen.path).toMatch(/^\/chapter\//))
+  })
+
+  it('stays on the landing’s constellation once Murmi was waved away, and "Start here" names the same one', async () => {
+    // The recommended star is not in the regions' table: the landing, the carousel and "Start here"
+    // all find it in the constellation it is laid out in.
+    const view = mountNewcomer({ offTable: true })
+    await waitFor(() => expect(view.container.querySelector('[data-cluster-landing]')).not.toBeNull())
+    const region = view.container.querySelector<HTMLElement>('[data-cluster-landing]')!.getAttribute('data-cluster-landing')!
+    const firstMath = allRegions().find((each) => each.subjectId === 'math')!
+    expect(region).not.toBe(firstMath.regionId)
+    await waitFor(async () => expect((await cardOf(view.container)).dataset.carouselRegion).toBe(region))
+
+    fireEvent.click([...view.container.querySelectorAll<HTMLButtonElement>('[data-cluster-landing] button')].find((button) => button.textContent === 'Look around first')!)
+    await waitFor(() => expect(view.container.querySelector('[data-cluster-landing]')).toBeNull())
+    await waitFor(() => expect(view.container.querySelector('[data-start-here]')?.getAttribute('data-start-here')).toBe(region))
+    expect((await cardOf(view.container)).dataset.carouselRegion).toBe(region)
   })
 })
 

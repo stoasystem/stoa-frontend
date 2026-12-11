@@ -7,7 +7,7 @@ import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import { subjectRegionProgress, type ConstellationRegion } from '@/features/starmap/constellation/regions'
+import { inRegion, subjectRegionProgress, type ConstellationRegion } from '@/features/starmap/constellation/regions'
 import type { Star, StarMap } from '@/features/starmap/model/starMap'
 import { clusterPath } from '@/features/starmap/view/layers'
 import { markSeenInSession, seenInSession } from '@/lib/attention'
@@ -19,9 +19,10 @@ export function startHereOf(map: StarMap, subjectId: string = map.subject.subjec
   const all = subjectRegionProgress(map, subjectId)
   const counted = all.filter((p) => p.total > 0)
   if (counted.length === 0 || counted.some((p) => p.state !== 'untouched')) return null
-  const recommended = new Set(map.stars.filter((s) => s.recommendation).map((s) => s.unitId))
+  const recommended = map.stars.filter((s) => s.recommendation)
   const withStart = counted.filter((p) => p.startUnitId !== null)
-  const pick = withStart.find((p) => p.region.units.some((unitId) => recommended.has(unitId))) ?? withStart[0]
+  // 推荐星不在重组表里时（演示知识点）按它布局到的区算，与首次落地、转盘的起点同一个区。
+  const pick = withStart.find((p) => recommended.some((star) => inRegion(star, p.region))) ?? withStart[0]
   if (!pick) return null
   const star = map.stars.find((s) => s.unitId === pick.startUnitId)
   return star ? { region: pick.region, star } : null

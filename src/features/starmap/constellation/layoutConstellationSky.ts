@@ -18,7 +18,7 @@ import { layoutClusteredSky, type ClusteredSky, type ClusterRegion } from '@/fea
 import { CONSTELLATIONS, REGIONS_137, SECTORS_137 } from '@/features/starmap/constellation/constellationSky.data'
 import type { ConstellationData, ConstellationFigure, FigurePoint, RegionData } from '@/features/starmap/constellation/constellationTypes'
 import type { SupportedLanguage } from '@/i18n/languages'
-import { SUBJECT_CYCLE, subjectRegionProgress } from '@/features/starmap/constellation/regions'
+import { inRegion, SUBJECT_CYCLE, subjectRegionProgress } from '@/features/starmap/constellation/regions'
 import { normalSubjectId } from '@/lib/subjects'
 
 /** 以相邻两颗星的典型间距为 1 的调参。 */
@@ -439,8 +439,9 @@ export function carouselHome(map: Pick<StarMap, 'stars'>, subjectId: string): st
   if (all.length === 0) return null
   const active = all.find((p) => p.state === 'active')
   if (active) return active.region.regionId
-  const recommended = new Set(map.stars.filter((s) => s.recommendation).map((s) => s.unitId))
+  const recommended = map.stars.filter((s) => s.recommendation)
   const withStart = all.filter((p) => p.startUnitId !== null)
-  const pick = withStart.find((p) => p.region.units.some((unitId) => recommended.has(unitId))) ?? withStart[0] ?? all[0]
+  // A recommended star the regions table does not list (the demo knowledge point) counts in the region it is laid out in.
+  const pick = withStart.find((p) => recommended.some((star) => inRegion(star, p.region))) ?? withStart[0] ?? all[0]
   return pick.region.regionId
 }
