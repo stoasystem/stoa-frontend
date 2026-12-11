@@ -142,8 +142,6 @@ export const REGION_NAME = {
   reachScreens: 4,
   neighbourPx: 8,
   bandPx: 80,
-  /** 分区标题：眉题字，在分区第一行上沿之上 abovePx。 */
-  sector: { px: 11, tracking: 0.14, abovePx: 22, gapPx: 10, indentPx: 4 },
   lineGapPx: 3,
   secondPx: 11,
   secondLinePx: 14,
@@ -1767,40 +1765,6 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           ctx.fillRect(barX, barY, barW, R.barPx)
           ctx.fillStyle = flatInk.progressFill
           ctx.fillRect(barX, barY, barW * block.share, R.barPx)
-        }
-        // 卡 137：分区标题，在分区第一行星座的左上方，后面一条细线拉到这一行的末尾。
-        if (figured && scene.sectors?.length) {
-          const sectorAlpha = Math.min(1, frame.nebulaLabelAlpha * (1 - (frame.levelAmount ?? 0)))
-          if (sectorAlpha > 0.01) {
-            for (const sector of scene.sectors) {
-              const boxes = sector.nebulae.map((m) => regionBoxes[m]).filter((b): b is Box => b !== undefined)
-              if (boxes.length === 0) continue
-              const top = Math.min(...boxes.map((b) => b.y0))
-              const row = boxes.filter((b) => b.y0 - top < (b.y1 - b.y0) * 0.5)
-              const x0 = Math.max(R.sidePx, Math.min(...row.map((b) => b.x0)) - R.sector.indentPx)
-              const x1 = Math.min(width - R.sidePx, Math.max(...row.map((b) => b.x1)) + R.sector.indentPx)
-              const y = top - R.sector.abovePx
-              if (y < -R.sector.px || y > height || x1 < 0 || x0 > width) continue
-              setFontFamily(R.sector.px, 800, fonts.body)
-              setLetterSpacing(`${R.sector.tracking}em`)
-              const text = sector.name.toLocaleUpperCase()
-              const textWidth = ctx.measureText(text).width
-              ctx.textAlign = 'left'
-              ctx.globalAlpha = sectorAlpha
-              outlinedText(text, x0, y, flatInk.labelDim, colours.sky, 3)
-              const lineFrom = x0 + textWidth + R.sector.gapPx
-              if (x1 - lineFrom > R.sector.gapPx) {
-                ctx.strokeStyle = flatInk.line
-                ctx.lineWidth = 1
-                ctx.beginPath()
-                ctx.moveTo(lineFrom, y + R.sector.px / 2)
-                ctx.lineTo(x1, y + R.sector.px / 2)
-                ctx.stroke()
-              }
-              placed.push({ x0, y0: y - 2, x1: x0 + textWidth, y1: y + R.sector.px + 2 })
-            }
-            setLetterSpacing('0px')
-          }
         }
         for (const { n, base } of order) {
           const entry = fadeOf(`n${n}`)

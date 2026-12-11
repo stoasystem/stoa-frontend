@@ -199,8 +199,6 @@ export type SceneData = {
   starNumber?: Uint16Array
   /** 卡 137 补：每个天区眼下该去的那颗星的下标（regions.ts 的 restingNext）；没有为 -1。对准它时只有这颗呼吸。 */
   regionNext?: Int32Array
-  /** 卡 137：分区标题与它的天区。 */
-  sectors?: readonly { name: string; nebulae: readonly number[] }[]
 }
 
 /** 一个星座图在场景里的样子：点的坐标是地图单位。 */

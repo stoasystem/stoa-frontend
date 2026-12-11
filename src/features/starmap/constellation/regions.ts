@@ -15,7 +15,7 @@ export type ConstellationRegion = {
   regionId: string
   /** 学科 id：math、english、physics、german。 */
   subjectId: string
-  /** 分区 id，全景按它分组并显示分区标题。 */
+  /** 分区 id：网格按它分组换行，星座列表按它分组。 */
   sector: string
   /** 分区名的 i18n 键。 */
   sectorNameKey: string
