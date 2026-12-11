@@ -121,7 +121,6 @@
   },
   "nav": {
     "backToMap": "Zurück zur Sternkarte",
-    "backToNebula": "Zurück zu {{nebula}}",
     "backToStar": "Zurück zu {{name}}"
   },
   "nebula": {
@@ -224,7 +223,6 @@
     "learnFirst": "Zuerst {{region}} lernen",
     "level": "Stufe {{level}}",
     "order": "Lernreihenfolge",
-    "orderNote": "Links kommt zuerst",
     "orderItem": "{{n}}. {{name}}, {{state}}",
     "comesFrom": "Woher es kommt",
     "leadsTo": "Führt weiter zu",
@@ -233,7 +231,6 @@
     "startHere": "Hier anfangen: {{region}} · {{star}}",
     "close": "Schliessen",
     "practiseAgain": "Nochmals üben",
-    "allLit": "alle leuchten",
     "unlocks": "Danach freigeschaltet",
     "starEyebrow": "Stern {{n}} · {{state}}",
     "litWord_one": "leuchtet",

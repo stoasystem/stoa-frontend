@@ -122,7 +122,6 @@
   },
   "nav": {
     "backToMap": "Retour à la carte du ciel",
-    "backToNebula": "Retour à {{nebula}}",
     "backToStar": "Retour à {{name}}"
   },
   "nebula": {
@@ -230,7 +229,6 @@
     "learnFirst": "Apprends d’abord {{region}}",
     "level": "Niveau {{level}}",
     "order": "Ordre d’apprentissage",
-    "orderNote": "À gauche d’abord",
     "orderItem": "{{n}}. {{name}}, {{state}}",
     "comesFrom": "D’où ça vient",
     "leadsTo": "Mène ensuite à",
@@ -239,7 +237,6 @@
     "startHere": "Commence ici : {{region}} · {{star}}",
     "close": "Fermer",
     "practiseAgain": "S’entraîner encore",
-    "allLit": "toutes allumées",
     "unlocks": "Débloque ensuite",
     "starEyebrow": "Étoile {{n}} · {{state}}",
     "litWord_one": "allumée",

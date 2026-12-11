@@ -9,7 +9,7 @@
  * quiz are quieter rows under it (icon, words, arrow), and the skills a row
  * of small dotted tags.
  */
-import { ChevronLeft, ChevronRight, RotateCcw, Sparkles } from 'lucide-react'
+import { ChevronRight, RotateCcw, Sparkles } from 'lucide-react'
 import type { MouseEvent, ReactNode, RefObject } from 'react'
 import { useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -85,28 +85,6 @@ function useMapPath() {
   const { search } = useLocation()
   const kept = withoutStar(search)
   return (path: string) => path + kept
-}
-
-/** The card's way back: the star's nebula (the card closes; the camera stays, #134). */
-export function StarCardBack({ map, nebula }: { map: StarMap; nebula: Nebula }) {
-  const { t } = useTranslation('starmap')
-  const here = useMapPath()
-  return (
-    <Link
-      data-star-back
-      to={here(pathForTarget(subjectOfNebula(map, nebula.topicId), { layer: 'nebula', nebulaId: nebula.topicId }))}
-      className="inline-flex min-h-11 min-w-0 items-center gap-1 self-start text-[15px] font-semibold text-[color:var(--on-sky-plain)] hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-    >
-      <ChevronLeft size={18} strokeWidth={1.6} aria-hidden="true" className="shrink-0" />
-      <span className="truncate">{t('nav.backToNebula', { nebula: nebula.name })}</span>
-    </Link>
-  )
-}
-
-/** 卡 137：星属于哪个星座、哪个星座区，「双子座 · 整数、四则与逻辑」。 */
-export function starBelongs(map: StarMap, nebula: Nebula): string {
-  const figure = map.figures?.find((f) => f.topicId === nebula.topicId)
-  return figure?.name ? `${figure.name} · ${nebula.name}` : nebula.name
 }
 
 /** 卡 137 星卡眉题：区里第几颗与状态，进行中与已点亮为金色。 */
@@ -397,8 +375,9 @@ function relationTag(map: StarMap, star: Star, other: Star): string {
 }
 
 /**
- * 卡 137 星卡的「先学」与「学完解锁」：先修按课程给的顺序（前置未点亮的先列），全都点亮时标题写明；
- * 学完解锁是以它为先修的星。都是链接，点了选中那颗星。天空里没有的星没处可去，不列。
+ * 卡 137 星卡的「先学」与「学完解锁」：先修按课程给的顺序（前置未点亮的先列）；学完解锁是以它为先修的星。
+ * 都是链接，点了选中那颗星。天空里没有的星没处可去，不列。点没点亮看每行的星形（与星图、学习顺序同一套
+ * StarGlyph：点亮是金色四角星，没点亮是暗的），读屏从链接名里听到状态，不再在标题上写「全部点亮」（卡 136 补）。
  */
 export function StarCardRelations({ map, star }: { map: StarMap; star: Star }) {
   const { t } = useTranslation('starmap')
@@ -407,7 +386,6 @@ export function StarCardRelations({ map, star }: { map: StarMap; star: Star }) {
   const unique = (ids: string[]) => [...new Set(ids)].map((id) => byId.get(id)).filter((s): s is Star => s !== undefined && s.unitId !== star.unitId)
   const before = unique([...star.unlitPrerequisiteIds, ...map.prerequisites.filter((p) => p.to === star.unitId).map((p) => p.from)])
   const after = unique(map.prerequisites.filter((p) => p.from === star.unitId).map((p) => p.to))
-  const allLit = before.length > 0 && before.every((s) => s.state === 'lit')
   const list = (stars: Star[]) => (
     <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
       {stars.map((other) => {
@@ -416,8 +394,9 @@ export function StarCardRelations({ map, star }: { map: StarMap; star: Star }) {
           <li key={other.unitId}>
             <Link
               to={here(pathForTarget(subjectOfNebula(map, other.nebulaId), { layer: 'star', nebulaId: other.nebulaId, unitId: other.unitId }))}
-              aria-label={other.name}
+              aria-label={`${other.name}, ${t(`state.${other.state}`)}`}
               data-relation-star={other.unitId}
+              data-relation-state={other.state}
               className="flex min-h-11 items-center gap-2 rounded-[var(--corner-list)] border border-solid border-[color:var(--shell136-line)] bg-[color:var(--shell136-chip)] px-3 py-1.5 no-underline hover:border-[color:var(--shell136-line-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <span aria-hidden="true" className="shrink-0">
@@ -442,7 +421,6 @@ export function StarCardRelations({ map, star }: { map: StarMap; star: Star }) {
         <section aria-labelledby="starmap-star-prerequisites" className="flex flex-col gap-1.5">
           <h2 id="starmap-star-prerequisites" className="m-0 t-eyebrow text-type-secondary">
             {t('star.prerequisites')}
-            {allLit && <span> · {t('shell137.allLit')}</span>}
           </h2>
           {list(before)}
         </section>
@@ -502,8 +480,9 @@ function StarQuizEntry({ star }: { star: Star }) {
  * Now it keeps to the band between the page's controls: 12 px under the top
  * line (as `controlBands` does: 76, or the measured line when that is lower,
  * and under the demo line) and 12 px over the docked composer
- * (`--page-bottom-inset`). Centred in that band; taller than it, the details
- * scroll and the head and its gold button stay in sight. The zoom pair is back
+ * (`--page-bottom-inset`). It fills that band (card 136 follow-up: while it is
+ * open the top right's stack folds away, so the band is the whole right
+ * column); taller than it, the card scrolls as one, no scroll inside it. The zoom pair is back
  * at the bottom right (card 136, follow-up): the card stands left of its lane,
  * the stage's 24 px margin plus the lane (`ZOOM_LANE`).
  */
@@ -517,7 +496,7 @@ export const STAR_CARD_PLACE = {
 } as const
 
 /** The star's card on a wide screen: beside the map, every detail at once. */
-export function StarCard({ map, demo = false, star, nebula, reducedMotion }: StarCardProps) {
+export function StarCard({ map, demo = false, star, reducedMotion }: StarCardProps) {
   const glyph = useRef<HTMLDivElement>(null)
   const { action, chapterTo, jump } = useStarCardAction(star, demo, glyph)
 
@@ -528,19 +507,15 @@ export function StarCard({ map, demo = false, star, nebula, reducedMotion }: Sta
       tabIndex={-1}
       data-star-card
       data-canvas-keepout
-      // Inset on both sides, as tall as its content at most: the auto margins centre it in the band.
-      className="starmap-flat pointer-events-auto absolute my-auto flex h-fit w-[var(--starmap-card-width)] flex-col gap-3 rounded-[var(--corner-card)] p-5 text-on-sky"
+      // Inset top and bottom: the whole band, from under the top line to over Ask. Taller content scrolls the card itself.
+      className="starmap-flat pointer-events-auto absolute flex w-[var(--starmap-card-width)] flex-col gap-3 overflow-y-auto overscroll-contain rounded-[var(--corner-card)] p-5 text-on-sky"
       style={{
         right: STAR_CARD_PLACE.right,
         top: STAR_CARD_PLACE.top,
         bottom: STAR_CARD_PLACE.bottom,
-        // A fit-content height is not held to the band by its insets: the band's height, said outright.
-        maxHeight: `calc(100% - ${STAR_CARD_PLACE.top} - ${STAR_CARD_PLACE.bottom})`,
       }}
     >
       <div data-star-card-head className="flex shrink-0 flex-col gap-3">
-        <StarCardBack map={map} nebula={nebula} />
-
         <div className="flex items-start gap-3">
           <div ref={glyph} className="shrink-0 pt-1">
             <StarGlyph
@@ -557,9 +532,6 @@ export function StarCard({ map, demo = false, star, nebula, reducedMotion }: Sta
             <h1 id={STAR_TITLE_ID} className="m-0 t-title-1 t-name">
               {star.name}
             </h1>
-            <p data-star-belongs className="m-0 t-meta">
-              {starBelongs(map, nebula)}
-            </p>
           </div>
         </div>
 
@@ -572,14 +544,7 @@ export function StarCard({ map, demo = false, star, nebula, reducedMotion }: Sta
         </div>
       )}
 
-      {/*
-        Taller than the band, the details scroll; the head and its gold button
-        stay in sight above them. The padding reaches the card's edge, so a
-        focus ring is not clipped.
-      */}
-      <div data-star-card-scroll className="-mx-5 -mb-5 flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain px-5 pt-1 pb-5">
-        <StarCardDetails map={map} demo={demo} star={star} />
-      </div>
+      <StarCardDetails map={map} demo={demo} star={star} />
     </article>
   )
 }

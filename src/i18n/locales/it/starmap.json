@@ -122,7 +122,6 @@
   },
   "nav": {
     "backToMap": "Torna alla mappa stellare",
-    "backToNebula": "Torna a {{nebula}}",
     "backToStar": "Torna a {{name}}"
   },
   "nebula": {
@@ -230,7 +229,6 @@
     "learnFirst": "Prima impara {{region}}",
     "level": "Livello {{level}}",
     "order": "Ordine di studio",
-    "orderNote": "Prima a sinistra",
     "orderItem": "{{n}}. {{name}}, {{state}}",
     "comesFrom": "Da dove viene",
     "leadsTo": "Porta poi a",
@@ -239,7 +237,6 @@
     "startHere": "Comincia da qui: {{region}} · {{star}}",
     "close": "Chiudi",
     "practiseAgain": "Esercitati di nuovo",
-    "allLit": "tutte accese",
     "unlocks": "Sblocca poi",
     "starEyebrow": "Stella {{n}} · {{state}}",
     "litWord_one": "accesa",

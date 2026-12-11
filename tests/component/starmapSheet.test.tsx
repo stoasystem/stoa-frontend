@@ -161,7 +161,9 @@ describe('the star sheet on a phone (#139)', () => {
     expect(go).toHaveAttribute('href', `/chapter/${POINT}`)
     expect(details).not.toContainElement(go)
     // Every detail of the wide card is in the sheet, behind the row.
-    expect(within(details).getByRole('link', { name: 'Back to Trigonometry' })).toHaveAttribute('href', `/map/math/${NEBULA}`)
+    // No way back of its own (card 136 follow-up): the trail's constellation crumb, above the sheet, is that.
+    expect(within(card).queryByRole('link', { name: /^Back to/ })).toBeNull()
+    expect(document.querySelector('[data-starmap-phone-top] [data-starmap-crumb-nebula]')).toHaveAttribute('href', `/map/math/${NEBULA}`)
     expect(within(details).getByRole('progressbar')).toBeInTheDocument()
     expect(within(details).getByRole('heading', { name: 'Skills' })).toBeInTheDocument()
   })
@@ -169,7 +171,8 @@ describe('the star sheet on a phone (#139)', () => {
   it('keeps a focus order that follows the screen: the name, the action, then the details', () => {
     const { sheet } = show(pointTarget)
     const focusable = [...sheet()!.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')]
-    expect(focusable.slice(0, 3).map((element) => element.textContent?.trim())).toEqual([expect.stringContaining('Sine'), 'Continue', 'Back to Trigonometry'])
+    expect(focusable.slice(0, 2).map((element) => element.textContent?.trim())).toEqual([expect.stringContaining('Sine'), 'Continue'])
+    expect(sheet()!.querySelector('[data-star-sheet-details]')!.contains(focusable[2])).toBe(true)
   })
 
   it('opens and closes on a tap of the name or of the head, and opens when focus moves into the details', () => {
@@ -187,7 +190,7 @@ describe('the star sheet on a phone (#139)', () => {
     fireEvent.click(head().firstElementChild!)
     expect(sheet()!.dataset.starSheet).toBe('collapsed')
     // Tab into the details: they open, so nothing focused is clipped away.
-    act(() => screen.getByRole('link', { name: 'Back to Trigonometry' }).focus())
+    act(() => sheet()!.querySelector<HTMLElement>('[data-star-sheet-details] a[href], [data-star-sheet-details] button')!.focus())
     expect(sheet()!.dataset.starSheet).toBe('expanded')
   })
 

@@ -269,10 +269,7 @@ export function LearningOrder({
       )}
     >
       {wide && (
-        <div className="flex w-28 shrink-0 flex-col">
-          <span className="t-eyebrow text-type-secondary">{t('shell137.order')}</span>
-          <span className="t-meta text-type-dim">{t('shell137.orderNote')}</span>
-        </div>
+        <span className="w-28 shrink-0 t-eyebrow text-type-secondary">{t('shell137.order')}</span>
       )}
       {wide ? <div className="min-w-0 flex-1">{items}</div> : <div className="min-w-0 flex-1 touch-pan-x overflow-x-auto [scrollbar-width:none]">{items}</div>}
     </nav>

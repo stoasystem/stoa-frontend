@@ -255,7 +255,7 @@ describe('a region on the map route (card 137: no route scene, the same map flow
     expect(container.querySelector(`[data-order-unit="${units[1]}"]`)).toBeNull()
     expect(screen.getByRole('article')).toBeInTheDocument()
     // Back on the region, the learning order is there to pick from.
-    await user.click(container.querySelector<HTMLElement>('[data-star-back]')!)
+    await user.click(container.querySelector<HTMLElement>('[data-starmap-crumb-nebula]')!)
     await waitFor(() => expect(container.querySelector(`[data-order-unit="${units[2]}"]`)).not.toBeNull())
     expect(where()).not.toContain('star=')
     await user.click(container.querySelector<HTMLElement>(`[data-order-unit="${units[2]}"]`)!)

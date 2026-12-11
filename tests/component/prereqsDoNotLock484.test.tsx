@@ -135,9 +135,9 @@ describe('the star’s card', () => {
     expect(within(card).getByRole('link', { name: 'Start' })).toHaveAccessibleDescription('Next: First steps')
     const section = within(card).getByRole('heading', { name: 'Best learned first' }).closest('section')!
     // One the sky does not hold has nowhere to lead and is left out.
-    // 卡 137：每条前面有序号，链接以星名为名。
-    expect(within(section).getAllByRole('link').map((link) => link.getAttribute('aria-label'))).toEqual(['decimals', 'fractions'])
-    expect(within(section).getByRole('link', { name: 'fractions' })).toHaveAttribute('href', '/map/math/algebra/fractions')
+    // 卡 137：每条前面有序号，链接以星名为名；卡 136 补：名字后面跟着它的状态（星形画点亮与否，读屏听状态）。
+    expect(within(section).getAllByRole('link').map((link) => link.getAttribute('aria-label')!.split(',')[0])).toEqual(['decimals', 'fractions'])
+    expect(within(section).getByRole('link', { name: /^fractions, / })).toHaveAttribute('href', '/map/math/algebra/fractions')
   })
 
   it('lists nothing to learn first for a star with all its prerequisites lit', () => {

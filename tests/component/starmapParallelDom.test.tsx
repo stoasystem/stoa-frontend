@@ -228,8 +228,8 @@ describe('the star layer is HTML', () => {
     const { container } = showMap({ layer: 'star', nebulaId: 'trigonometry', unitId: 'demo-sine-cosine' }, 10, sky10())
     expect(starLinks(container)).toHaveLength(0)
     const card = screen.getByRole('article', { name: 'Sine and cosine' })
-    // 卡 137：眉题写第几颗与状态，下面一行写所属的星座区。
-    expect(within(card).getByText('Trigonometry')).toBeInTheDocument()
+    // 卡 137：眉题写第几颗与状态。所属星座区那一行已删（卡 136 补）：顶上的路径写着它。
+    expect(within(card).queryByText('Trigonometry')).toBeNull()
     expect(card.querySelector('[data-star-eyebrow="in_progress"]')).toHaveTextContent('In progress')
     expect(within(card).getByRole('progressbar', { name: '1 of 3 lessons done' })).toHaveAttribute('aria-valuenow', '33')
     expect(within(card).getByText('Suggested next')).toBeInTheDocument()
@@ -254,7 +254,8 @@ describe('the star layer is HTML', () => {
     showMap({ layer: 'star', nebulaId: 'optics', unitId: 'demo-refraction' }, 10, sky10('physics'))
     const card = screen.getByRole('article', { name: 'Refraction' })
     expect(within(card).getByRole('heading', { name: 'Best learned first' })).toBeInTheDocument()
-    expect(within(card).getByRole('link', { name: 'Sine and cosine' })).toHaveAttribute('href', '/map/math/trigonometry/demo-sine-cosine')
+    // The row's name says its state too (card 136 follow-up), the glyph shows it.
+    expect(within(card).getByRole('link', { name: 'Sine and cosine, In progress' })).toHaveAttribute('href', '/map/math/trigonometry/demo-sine-cosine')
     expect(within(card).getByRole('link', { name: 'Start' })).toHaveAttribute('href', '/chapter/demo-refraction')
   })
 

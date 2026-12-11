@@ -1178,6 +1178,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             <Link
               to={here(pathForTarget(subjectOfNebula(map, currentNebula.topicId), { layer: 'nebula', nebulaId: currentNebula.topicId }))}
               title={currentNebula.name}
+              // The star card's way back on a wide stage (card 136 follow-up): the card has no back row of its own.
+              data-starmap-crumb-nebula
               className={cn(OVERLAY_LINK, 'min-w-0 max-w-full text-[15px] font-bold text-[color:var(--on-sky-text-body)]')}
             >
               <span className="truncate">{currentNebula.name}</span>
@@ -1261,6 +1263,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     '[--touch-reach:2px] inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-[color:var(--on-sky-plain)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
   )
   const tallyShown = wide && (map.summary.streakDays > 0 || map.summary.score > 0)
+  const cardOpenWide = wide && Boolean(currentStar && currentNebula)
   const statusChip = status?.(wide) ?? null
   const statusStrip = !tallyShown && !statusChip ? null : (
     <div data-starmap-status className="starmap-flat flex min-h-10 max-w-full items-center gap-1 rounded-[var(--corner-pill)] p-0">
@@ -1389,7 +1392,13 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                   {trail}
                 </div>
               </div>
-              <div data-starmap-top-tools className="pointer-events-auto flex min-w-0 flex-col items-end gap-2">
+              {/*
+                A star's card open, this stack folds away (card 136 follow-up): the card
+                takes the right column from under the top line down to Ask. Hidden, not
+                unmounted, so the review reminder and the switch keep their state; the
+                top line, measured, shrinks to the trail and the card moves up under it.
+              */}
+              <div data-starmap-top-tools hidden={cardOpenWide} className="pointer-events-auto flex min-w-0 flex-col items-end gap-2">
                 {subjectFold}
                 <div data-starmap-tools-row className="flex max-w-full flex-wrap items-center justify-end gap-2">
                   {zoomLevel}

@@ -121,7 +121,6 @@
   },
   "nav": {
     "backToMap": "Back to the star map",
-    "backToNebula": "Back to {{nebula}}",
     "backToStar": "Back to {{name}}"
   },
   "nebula": {
@@ -224,7 +223,6 @@
     "learnFirst": "Learn {{region}} first",
     "level": "Level {{level}}",
     "order": "Learning order",
-    "orderNote": "Left comes first",
     "orderItem": "{{n}}. {{name}}, {{state}}",
     "comesFrom": "Where it comes from",
     "leadsTo": "Leads on to",
@@ -233,7 +231,6 @@
     "startHere": "Start here: {{region}} · {{star}}",
     "close": "Close",
     "practiseAgain": "Practise again",
-    "allLit": "all lit",
     "unlocks": "Unlocks next",
     "starEyebrow": "Star {{n}} · {{state}}",
     "litWord_one": "lit",
