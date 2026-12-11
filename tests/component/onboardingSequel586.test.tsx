@@ -35,7 +35,7 @@ import { demoStarMapOverride } from '@/dev/preview/lighting'
 import { AskHost } from '@/features/ask/AskHost'
 import { AskServerProvider } from '@/features/ask/server/askServer'
 import { StageWithAsk } from '@/features/chapter/StageAsk'
-import { STUCK_AFTER_MS, type StuckCue } from '@/features/chapter/StageAskTip'
+import { edgeTipPlace, EDGE_TIP, STUCK_AFTER_MS, type StuckCue } from '@/features/chapter/StageAskTip'
 import { findStarPath } from '@/features/starmap/model/missingStars'
 import { exampleGroupFor, findOwnExamples } from '@/features/starmap/onboarding/findOwnStar'
 import { BUBBLE_EXIT_MS, FirstLandingBubble } from '@/features/starmap/onboarding/FirstLandingBubble'
@@ -384,6 +384,35 @@ describe('3. the practice stage’s "stuck?" tip', () => {
     await act(async () => {})
     expect(tipShown()).toBeNull()
     expect(document.querySelector('[data-ask-guide]')).toBeNull()
+  })
+})
+
+describe('3b. by the edge tab, the tip never covers the exercise’s column', () => {
+  // The stage's column is 680 wide and centred; the tab is 44 wide at the right edge.
+  const stage = (width: number) => ({ columnRight: (width + 680) / 2, tabLeft: width - 44, stageRight: width })
+  const clear = (width: number) => {
+    const { columnRight, tabLeft, stageRight } = stage(width)
+    const place = edgeTipPlace({ columnRight, tabLeft, stageRight })
+    const right = place.side === 'beside' ? tabLeft - EDGE_TIP.gap : stageRight - EDGE_TIP.edge
+    return { place, left: right - place.width, columnRight }
+  }
+
+  it('at 1280 stands beside the tab, narrowed to the room between the column and the tab', () => {
+    const { place, left, columnRight } = clear(1280)
+    expect(place.side).toBe('beside')
+    expect(place.width).toBeLessThanOrEqual(EDGE_TIP.max)
+    expect(left).toBeGreaterThanOrEqual(columnRight)
+  })
+
+  it('at 1024, with no room beside the tab, stands above it, right of the column', () => {
+    const { place, left, columnRight } = clear(1024)
+    expect(place.side).toBe('above')
+    expect(place.width).toBeGreaterThan(0)
+    expect(left).toBeGreaterThanOrEqual(columnRight)
+  })
+
+  it('on a very wide stage keeps its own width beside the tab', () => {
+    expect(clear(1920).place).toEqual({ side: 'beside', width: EDGE_TIP.max })
   })
 })
 

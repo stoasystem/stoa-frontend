@@ -13,7 +13,7 @@ import {
 } from '@/features/ask/askLayout'
 import { clearAskQuote, useAskQuoteStore, type AskPractice } from '@/features/ask/practiceContext'
 import { QuoteSelection } from '@/features/chapter/QuoteSelection'
-import { StageAskTipBubble, StageAskTipStatus, useStageAskTip, type StuckCue } from '@/features/chapter/StageAskTip'
+import { StageAskTipBubble, StageAskTipStatus, useEdgeTipPlace, useStageAskTip, type StuckCue } from '@/features/chapter/StageAskTip'
 import { useAskController, type AskController } from '@/features/ask/useAskController'
 import { useAskKeyboard } from '@/features/ask/useAskKeyboard'
 import { useAskUsagePeriod } from '@/features/ask/useAskUsagePeriod'
@@ -142,6 +142,8 @@ export function StageWithAsk({
   useCoverShell(sheet)
   const tip = useStageAskTip({ off: Boolean(off), open, cue: stuck })
   const tipShown = tip.shown
+  // By the edge tab, clear of the exercise's column (its answers stay pressable).
+  const tipPlace = useEdgeTipPlace(host, tipShown && side)
 
   useEffect(() => {
     const opened = !wasOpen.current && open
@@ -201,7 +203,7 @@ export function StageWithAsk({
         {!open && (
           <div ref={docked} data-ask-docked data-surface="sky" className="flex shrink-0 justify-center pb-[34px] sm:pb-[22px]">
             {/* Same column and gutter as the question and its action row (chapter.css). */}
-            <div className="flex w-full max-w-[var(--stage-column)] flex-col gap-1.5">
+            <div data-stage-column className="flex w-full max-w-[var(--stage-column)] flex-col gap-1.5">
               {tipShown && !side && <StageAskTipBubble edge={false} onDismiss={tip.dismiss} />}
               {off && (
                 <p data-ask-off id="stage-ask-off" className="m-0 text-center text-[13px] text-[color:var(--on-sky-text-body)]">
@@ -249,7 +251,7 @@ export function StageWithAsk({
       {/* The way into Ask on a wide screen while it is closed: a tab on the stage's right edge. */}
       {side && !open && !off && (
         <div className="absolute top-1/2 right-0 z-10 flex -translate-y-1/2 items-center gap-3">
-          {tipShown && <StageAskTipBubble edge onDismiss={tip.dismiss} />}
+          {tipShown && <StageAskTipBubble edge place={tipPlace} onDismiss={tip.dismiss} />}
           <AskReopen edge onOpen={controller.reopen} resuming={controller.conversationId !== null} />
         </div>
       )}

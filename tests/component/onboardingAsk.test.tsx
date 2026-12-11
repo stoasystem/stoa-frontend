@@ -129,6 +129,19 @@ describe('1. Ask’s empty state', () => {
     expect(document.querySelector('[data-ask-empty-more]')!.textContent).toBe('You can also send a photo or file with +.')
   })
 
+  it('lets a long example wrap rather than cut it off (German on a phone)', () => {
+    const long = deChat.ask.empty.exercise.explain
+    render(
+      <I18nextProvider i18n={i18n}>
+        <AskEmptyState suggestions={[long]} voice={false} onAsk={() => {}} />
+      </I18nextProvider>,
+    )
+    const chip = screen.getByRole('button', { name: long })
+    expect(chip.className).toContain('whitespace-normal')
+    expect(chip.querySelector('.truncate')).toBeNull()
+    expect(chip.style.minHeight).toBe('32px')
+  })
+
   it('on the map, offers the subject’s examples, voice off by default, and sends a tapped one as a new question', async () => {
     server.seed({ newConversationIds: ['new-1'] })
     mount(<AskHost subjectId="math"><p>sky</p></AskHost>)

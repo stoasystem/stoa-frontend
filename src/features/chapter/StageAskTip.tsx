@@ -10,20 +10,23 @@
  * - Once per account (`askGuide.ts`, localStorage): done once Ask is opened
  *   while it stands there, "Got it" or Escape. "Show the tips again" in the
  *   help star brings it back.
- * - Where Ask is closed: on a wide screen beside the tab on the stage's right
- *   edge, its pointer at the tab; on a phone over the docked composer. The tab
+ * - Where Ask is closed: on a wide screen by the tab on the stage's right
+ *   edge, its pointer at the tab -- beside it where the room between the
+ *   exercise's column and the tab allows, else just above it, narrower; never
+ *   over the column, whose answers must stay pressable (`edgeTipPlace`). On a
+ *   phone over the docked composer. The tab
  *   or the composer is ringed once with it. Ask open, a quiz (Ask off), or the
  *   phone's sheet up: not shown.
  * - Not a modal: it takes no focus, the exercise stays usable, and what it
  *   says is read out once (`role="status"`). It fades in; nothing moves with
  *   reduced motion (`askGuide.css`).
  */
-import { useCallback, useEffect, useId, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
 import { Murmi } from '@/components/brand/Murmi'
 import { forgetStuckTip, markStuckTipDone, stuckTipDone } from '@/features/ask/askGuide'
-import { ASK_CAST } from '@/features/ask/askLayout'
+import { ASK_CAST, ASK_REOPEN } from '@/features/ask/askLayout'
 import { useTipsReset } from '@/features/starmap/onboarding/shownOnce'
 import { useConversationsQuery } from '@/hooks/chat/useConversationsQuery'
 import { cn } from '@/lib/utils'
@@ -113,12 +116,62 @@ export function StageAskTipStatus({ shown }: { shown: boolean }) {
   )
 }
 
+/** Room the tip keeps on a wide stage: its widest, the narrowest it stands beside the tab at, its gaps. */
+export const EDGE_TIP = { max: 280, minBeside: 220, gap: 12, edge: 8 } as const
+
 /**
- * Murmi's line. `edge`: beside the tab on a wide stage's right edge, its
- * pointer at the tab (the caller puts it in the tab's row); otherwise over the
- * docked composer, in the flow.
+ * Where the tip stands by the edge tab, from where things are across the
+ * stage (px from its left): the exercise's column ends at `columnRight`, the
+ * tab starts at `tabLeft`, the stage ends at `stageRight`. The column is
+ * never covered -- its answers are what the student presses. Beside the tab
+ * where at least `minBeside` fits between the two; otherwise above the tab,
+ * right-aligned, as wide as the room right of the column allows.
  */
-export function StageAskTipBubble({ edge, onDismiss }: { edge: boolean; onDismiss: () => void }) {
+export type EdgeTipPlace = { side: 'beside' | 'above'; width: number }
+
+export function edgeTipPlace({ columnRight, tabLeft, stageRight }: { columnRight: number; tabLeft: number; stageRight: number }): EdgeTipPlace {
+  const from = columnRight + EDGE_TIP.edge
+  const beside = Math.floor(tabLeft - EDGE_TIP.gap - from)
+  if (beside >= EDGE_TIP.minBeside) return { side: 'beside', width: Math.min(EDGE_TIP.max, beside) }
+  return { side: 'above', width: Math.max(0, Math.min(EDGE_TIP.max, Math.floor(stageRight - EDGE_TIP.edge - from))) }
+}
+
+/**
+ * `edgeTipPlace` for the stage in `host`, measured before it is painted and
+ * again as the stage changes size. Its column is `[data-stage-column]`, the
+ * tab `[data-ask-handle]`. Null until measured (or where nothing is laid out).
+ */
+export function useEdgeTipPlace(host: RefObject<HTMLElement | null>, active: boolean): EdgeTipPlace | null {
+  const [place, setPlace] = useState<EdgeTipPlace | null>(null)
+  useLayoutEffect(() => {
+    const node = host.current
+    if (!active || !node) return
+    const measure = () => {
+      const stage = node.getBoundingClientRect()
+      const column = node.querySelector('[data-stage-column]')?.getBoundingClientRect()
+      const tab = node.querySelector('[data-ask-handle]')?.getBoundingClientRect()
+      if (!column || !tab || stage.width === 0) return setPlace(null)
+      const next = edgeTipPlace({ columnRight: column.right - stage.left, tabLeft: tab.left - stage.left, stageRight: stage.width })
+      setPlace((before) => (before && before.side === next.side && before.width === next.width ? before : next))
+    }
+    measure()
+    const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    size?.observe(node)
+    window.addEventListener('resize', measure)
+    return () => {
+      size?.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [host, active])
+  return place
+}
+
+/**
+ * Murmi's line. `edge`: by the tab on a wide stage's right edge, its pointer
+ * at the tab (`place`: beside it, or above it; the caller puts it in the
+ * tab's row); otherwise over the docked composer, in the flow.
+ */
+export function StageAskTipBubble({ edge, place = null, onDismiss }: { edge: boolean; place?: EdgeTipPlace | null; onDismiss: () => void }) {
   const { t } = useTranslation('chat')
   const titleId = useId()
 
@@ -135,27 +188,43 @@ export function StageAskTipBubble({ edge, onDismiss }: { edge: boolean; onDismis
     return () => window.removeEventListener('keydown', onKey, true)
   }, [onDismiss])
 
+  const above = edge && place?.side === 'above'
+  // Narrow, Murmi stands over the line, so the line keeps the width.
+  const narrow = edge && place !== null && place.width < EDGE_TIP.minBeside
   return (
     <aside
       data-stage-ask-tip={edge ? 'edge' : 'docked'}
+      data-stage-ask-tip-side={edge ? (place?.side ?? 'beside') : undefined}
       data-ask-guide-in
       aria-labelledby={titleId}
       className={cn(
-        'relative z-10 space-y-2 rounded-[var(--corner-card)] border border-solid border-[color:var(--accent-on-sky)] px-4 py-3 text-on-sky',
-        edge ? 'w-[min(280px,calc(100vw-120px))]' : 'w-full',
+        'z-10 space-y-2 rounded-[var(--corner-card)] border border-solid border-[color:var(--accent-on-sky)] px-4 py-3 text-on-sky',
+        !edge && 'relative w-full',
+        edge && !above && 'relative',
+        // Above the tab: out of the tab's row, its right edge EDGE_TIP.edge in from the stage's.
+        above && 'absolute bottom-full mb-3',
       )}
-      style={{ background: 'var(--sky-2)', boxShadow: ASK_CAST }}
+      style={{
+        background: 'var(--sky-2)',
+        boxShadow: ASK_CAST,
+        width: edge ? (place?.width ?? EDGE_TIP.max) : undefined,
+        right: above ? EDGE_TIP.edge : undefined,
+      }}
     >
       {edge && (
-        // Pointing at the tab on its right.
+        // Pointing at the tab: on its right beside it, down at it from above.
         <span
           aria-hidden="true"
           data-stage-ask-tip-pointer
-          className="absolute top-1/2 -right-[7px] size-3 -translate-y-1/2 rotate-45 border-t border-r border-solid border-[color:var(--accent-on-sky)]"
-          style={{ background: 'var(--sky-2)' }}
+          className={cn(
+            'absolute size-3 rotate-45 border-solid border-[color:var(--accent-on-sky)]',
+            above ? '-bottom-[7px] border-r border-b' : 'top-1/2 -right-[7px] -translate-y-1/2 border-t border-r',
+          )}
+          // Above: over the tab's middle (the tab is ASK_REOPEN.size wide, at the stage's edge).
+          style={{ background: 'var(--sky-2)', right: above ? ASK_REOPEN.size / 2 - EDGE_TIP.edge - 6 : undefined }}
         />
       )}
-      <div className="flex items-center gap-2">
+      <div className={cn('flex gap-2', narrow ? 'flex-col items-start' : 'items-center')}>
         <Murmi mood="watching" size={32} />
         <h2 id={titleId} className="m-0 min-w-0 flex-1 text-[15px] font-semibold text-[color:var(--on-sky-text)]">
           {t('ask.stageTip.title')}

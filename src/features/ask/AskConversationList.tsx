@@ -1,6 +1,7 @@
 import { MathRenderer } from '@/components/ui/MathRenderer'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
+import { BUTTON_SIZES } from '@/components/base/sizes'
 import { conversationDisplayTitle } from '@/components/chat/conversationTitle'
 import { formatDayAndMonth, formatTimeOfDay } from '@/lib/formatDateTime'
 import { cn } from '@/lib/utils'
@@ -125,11 +126,13 @@ export function AskEmptyState({
             <Button
               variant="tinted"
               size="small"
-              className="max-w-full"
+              // A long example (German on a phone) wraps rather than lose its end: it is the question sent.
+              className="max-w-full whitespace-normal text-center leading-snug"
+              style={{ height: 'auto', minHeight: BUTTON_SIZES.small.height, paddingBlock: 7 }}
               disabled={disabled}
               onClick={() => onAsk(suggestion)}
             >
-              <span className="min-w-0 truncate">{suggestion}</span>
+              <span className="min-w-0">{suggestion}</span>
             </Button>
           </li>
         ))}
