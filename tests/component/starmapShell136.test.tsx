@@ -200,31 +200,63 @@ describe('the subjects as planets (card 136)', () => {
     expect(subjectPlanet('astronomy', 'Astronomy')).toBe('moon')
   })
 
-  it('on a phone shows the other planets alone, each named for a screen reader and 44 px wide, and the current one with its name (card 139)', () => {
+  it('on a phone folds the subjects like on wide: a 44 px pill (planet, name, ▾); pressed, the others drop down under it, each a 44 px link; Escape folds it and gives the focus back', async () => {
     showAt(390, 844, { layer: 'map' })
-    const switcher = screen.getByRole('navigation', { name: en.subjects.label })
-    const physics = within(switcher).getByRole('link', { name: 'Physics' })
-    expect(physics).toHaveAttribute('aria-label', 'Physics')
-    expect(physics.textContent).toBe('')
-    expect(physics.className).toContain('min-w-11')
-    const math = within(switcher).getByRole('link', { name: 'Mathematics' })
-    expect(math).toHaveAttribute('aria-current', 'page')
-    expect(math).not.toHaveAttribute('aria-label')
-    expect(math.textContent).toBe('Mathematics')
-    expect(math.className).toContain('min-h-11')
+    const user = userEvent.setup()
+    // Folded: no list of subjects offered, only the switch.
+    expect(screen.queryByRole('navigation', { name: en.subjects.label })).toBeNull()
+    const toggle = screen.getByRole('button', { name: i18n.t('starmap:subjects.change', { name: 'Mathematics' }) })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle.textContent).toBe('Mathematics')
+    expect(toggle.querySelector('svg[data-planet]')).toHaveAttribute('data-planet', 'saturn')
+    expect(toggle.className).toContain('min-h-11')
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    const list = screen.getByRole('navigation', { name: en.subjects.label })
+    expect(list.id).toBe(toggle.getAttribute('aria-controls'))
+    expect(list).toHaveAttribute('data-planet-drop')
+    // Under the trigger, one per line, within the screen's margins; over the map, so nothing moves.
+    expect(list.className).toContain('top-full')
+    expect(list.className).toContain('flex-col')
+    expect(list.className).toContain('max-w-[calc(100vw-2rem)]')
+    const physics = within(list).getByRole('link', { name: 'Physics' })
+    expect(physics.textContent).toBe('Physics')
+    expect(physics.className).toContain('min-h-11')
+    expect(within(list).queryByRole('link', { name: 'Mathematics' })).toBeNull()
+    await user.keyboard('{Escape}')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle).toHaveFocus()
+    // A press again, or outside, folds it; choosing one folds it.
+    await user.click(toggle)
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await user.click(toggle)
+    await user.click(document.body)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await user.click(toggle)
+    await user.click(within(screen.getByRole('navigation', { name: en.subjects.label })).getByRole('link', { name: 'Physics' }))
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('on a phone puts the way back and the tools on one row, the planets on their own row under it, the heading for a screen reader (card 139)', () => {
+  it('on a phone puts the way back, the tools and the subject switch on one row, the switch on the right with the lit count under it, the heading for a screen reader (card 139)', () => {
     const view = showAt(390, 844, { layer: 'map' })
     const top = view.container.querySelector<HTMLElement>('[data-starmap-phone-top]')!
-    const [first, second] = [...top.children] as HTMLElement[]
+    const first = top.children[0] as HTMLElement
     expect(first.querySelector('[data-starmap-galaxy-link]')).not.toBeNull()
     expect(first.querySelector('[data-starmap-search-button]')).not.toBeNull()
     // No streak, score or review on a phone here: no empty status pill either (the help star is bottom left).
     expect(first.querySelector('[data-starmap-status]')).toBeNull()
     expect(first.querySelector('[data-starmap-help-button]')).toBeNull()
-    expect(first.querySelector('[data-planet-switcher]')).toBeNull()
-    expect(second).toHaveAttribute('data-planet-switcher-frame')
+    // The row wraps where the switch does not fit beside the way back; it stays on the right either way.
+    expect(first.className).toContain('flex-wrap')
+    const subject = first.querySelector<HTMLElement>('[data-phone-subject]')!
+    expect(subject.className).toContain('ml-auto')
+    expect(subject.className).toContain('items-end')
+    expect(subject.children[0]).toHaveAttribute('data-planet-switcher-frame')
+    expect(subject.querySelector('[data-phone-tally]')).not.toBeNull()
+    expect(subject.lastElementChild!.contains(subject.querySelector('[data-phone-tally]'))).toBe(true)
+    // Its panel drops down from its right edge.
+    expect(subject.querySelector('[data-planet-drop]')!.className).toContain('right-0')
     expect(screen.getByRole('heading', { level: 1, name: 'Mathematics' }).className).toContain('sr-only')
     expect(controlBands(false).top).toBe(PHONE_TOP_BAND)
   })
@@ -235,37 +267,6 @@ describe('the subjects as planets (card 136)', () => {
     const view = showAt(390, 844, { layer: 'nebula', nebulaId: star.nebulaId }, map)
     expect(view.container.querySelector('[data-starmap-phone-top] [data-planet-switcher]')).toBeNull()
     expect(view.container.querySelector('[data-starmap-phone-top] [data-starmap-map-link]')).not.toBeNull()
-  })
-})
-
-describe('the planets on a phone, more than fit (card 136)', () => {
-  it('says with a chevron which way more planets lie, and takes it away at the end', () => {
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
-      return this.hasAttribute('data-planet-switcher') ? 400 : 0
-    })
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
-      return this.hasAttribute('data-planet-switcher') ? 200 : 0
-    })
-    const view = showAt(390, 844, { layer: 'map' })
-    const frame = view.container.querySelector<HTMLElement>('[data-planet-switcher-frame]')!
-    const nav = frame.querySelector<HTMLElement>('[data-planet-switcher]')!
-    expect(frame.querySelector('[data-planet-more="end"]'), 'more to the right').not.toBeNull()
-    expect(frame.querySelector('[data-planet-more="start"]')).toBeNull()
-    act(() => {
-      nav.scrollLeft = 200
-      nav.dispatchEvent(new Event('scroll'))
-    })
-    expect(frame.querySelector('[data-planet-more="end"]'), 'the last planet in view').toBeNull()
-    expect(frame.querySelector('[data-planet-more="start"]'), 'more back to the left').not.toBeNull()
-  })
-
-  it('has no chevron where every planet fits, nor on a wide stage', () => {
-    for (const [width, height] of [[390, 844], [1280, 800]] as const) {
-      const view = showAt(width, height, { layer: 'map' })
-      expect(view.container.querySelector('[data-planet-more]'), `${width}`).toBeNull()
-      view.unmount()
-      vi.restoreAllMocks()
-    }
   })
 })
 

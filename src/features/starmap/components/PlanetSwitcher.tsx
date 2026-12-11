@@ -1,12 +1,8 @@
 /*
  * The subject switcher as planets (card 136): one small flat planet and the
- * subject's name per galaxy, the current one raised. On a phone the planets
- * alone, each named for a screen reader and a 44 px target, the current one
- * with its name too (card 139), scrolling sideways if they must: a chevron
- * on the edge says more planets lie that way, and the current one is scrolled
- * into view.
+ * subject's name per galaxy.
  *
- * On a wide stage there is no row (card 136 follow-up): where you are -- the
+ * There is no always-open row (card 136 follow-up; on a phone too, card 139): where you are -- the
  * subject's planet, name and count at the top right -- is itself the switch
  * (`SubjectFold`). Pressed, the other subjects open to its left, each planet
  * and name, over whatever is there -- in one row, or, where the row would reach
@@ -14,8 +10,14 @@
  * goes there and folds it.
  * Escape (focus back on the trigger), a press outside or tabbing out fold it
  * too. The open row lies over the line, so the line does not move.
+ *
+ * On a phone (`drop`) the switch is a pill at the top right, as the planet is
+ * on a wide stage: the current planet, its subject's name and a ▾, 44 px high.
+ * Pressed, the other subjects drop down under it, right-aligned with it, one
+ * per line, each planet and name, within the screen's 16 px margins; the rest
+ * is the same.
  */
-import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
@@ -29,28 +31,6 @@ export function subjectPlanet(subjectId: string, name: string): PlanetBody {
 }
 
 export type PlanetSwitcherItem = { key: string; to: string; label: string; subjectId: string }
-
-type More = { start: boolean; end: boolean }
-
-const MORE_EDGE =
-  'pointer-events-none absolute inset-y-px flex w-6 items-center justify-center bg-[color:var(--shell136-panel)] text-[color:var(--on-sky-plain)]'
-
-export function PlanetSwitcher({
-  label,
-  items,
-  activeIndex,
-  wide,
-  nameActive = false,
-}: {
-  label: string
-  items: PlanetSwitcherItem[]
-  activeIndex: number
-  wide: boolean
-  /** 卡 139：手机上当前学科也写名字。 */
-  nameActive?: boolean
-}) {
-  return <RowSwitcher label={label} items={items} activeIndex={activeIndex} wide={wide} nameActive={nameActive} />
-}
 
 const TAB =
   'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-[var(--corner-pill)] border border-solid text-[14px] font-bold no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
@@ -70,6 +50,7 @@ export function SubjectFold({
   changeLabel,
   whole,
   room,
+  drop = false,
   children,
 }: {
   label: string
@@ -78,7 +59,9 @@ export function SubjectFold({
   changeLabel: (name: string) => string
   whole: boolean
   room?: () => number | null
-  children: ReactNode
+  /** On a phone: the trigger is a pill (planet, name, ▾) and the subjects drop down under it. */
+  drop?: boolean
+  children?: ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const [maxWidth, setMaxWidth] = useState<number | null>(null)
@@ -107,7 +90,7 @@ export function SubjectFold({
   // another, the panel as wide as the widest of them: a wrapped row kept the row's whole width, a
   // blank stretch beside the short line.
   useLayoutEffect(() => {
-    if (!open) return
+    if (!open || drop) return
     const measure = () => {
       const left = room?.()
       const frame = frameRef.current?.getBoundingClientRect()
@@ -120,7 +103,7 @@ export function SubjectFold({
     measure()
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
-  }, [open, room, items])
+  }, [open, room, items, drop])
 
   const glyph = current ? <PlanetGlyph body={subjectPlanet(current.subjectId, current.label)} size="40px" className="shrink-0" /> : null
   // One subject (or none): the block alone, nothing to open.
@@ -170,14 +153,23 @@ export function SubjectFold({
         if (open && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
       }}
     >
-      {!whole && (
+      {drop && (
+        <button {...trigger} className={cn(FOLD_TRIGGER, TAB, TAB_ACTIVE, 'starmap-flat max-w-full pr-2 pl-1.5')}>
+          <PlanetGlyph body={subjectPlanet(current.subjectId, current.label)} size="28px" className="shrink-0" />
+          <span aria-hidden="true" className="min-w-0 truncate">
+            {current.label}
+          </span>
+          {chevron}
+        </button>
+      )}
+      {!drop && !whole && (
         <button {...trigger} className={cn(FOLD_TRIGGER, 'inline-flex shrink-0 items-center gap-1 rounded-[var(--corner-pill)] p-1 pr-2')}>
           {glyph}
           {chevron}
         </button>
       )}
       {children}
-      {whole && (
+      {!drop && whole && (
         <>
           {chevron}
           {/* Laid over the block: the planet, the name and the count all open it, and the h1 stays a heading. */}
@@ -190,13 +182,16 @@ export function SubjectFold({
         id={listId}
         aria-label={label}
         data-planet-switcher
-        data-planet-stacked={stacked ? '' : undefined}
+        data-planet-stacked={stacked || drop ? '' : undefined}
+        data-planet-drop={drop ? '' : undefined}
         hidden={!open}
-        style={maxWidth == null ? undefined : { maxWidth }}
+        style={drop || maxWidth == null ? undefined : { maxWidth }}
         className={cn(
-          'starmap-flat absolute top-1/2 right-full z-10 mr-4 flex w-max -translate-y-[25px] gap-0.5 rounded-[var(--corner-card)] p-0.5',
-          stacked ? 'flex-col items-stretch' : 'items-center',
-          'transition-[opacity,translate] duration-[var(--motion-panel)] ease-[var(--ease-out)] starting:translate-x-3 starting:opacity-0 motion-reduce:transition-none',
+          drop
+            ? 'starmap-flat absolute top-full right-0 z-20 mt-1 flex w-max max-w-[calc(100vw-2rem)] flex-col items-stretch gap-0.5 rounded-[var(--corner-card)] p-0.5 starting:-translate-y-2'
+            : 'starmap-flat absolute top-1/2 right-full z-10 mr-4 flex w-max -translate-y-[25px] gap-0.5 rounded-[var(--corner-card)] p-0.5 starting:translate-x-3',
+          !drop && (stacked ? 'flex-col items-stretch' : 'items-center'),
+          'transition-[opacity,translate] duration-[var(--motion-panel)] ease-[var(--ease-out)] starting:opacity-0 motion-reduce:transition-none',
         )}
       >
         {others.map((item) => (
@@ -205,7 +200,7 @@ export function SubjectFold({
             to={item.to}
             data-planet-tab={item.subjectId}
             onClick={() => setOpen(false)}
-            className={cn(TAB, 'pr-3 pl-1.5', stacked && 'justify-start', TAB_OTHER)}
+            className={cn(TAB, 'pr-3 pl-1.5', (stacked || drop) && 'justify-start', TAB_OTHER)}
           >
             <PlanetGlyph body={subjectPlanet(item.subjectId, item.label)} size="28px" className="shrink-0" />
             <span className="whitespace-nowrap">{item.label}</span>
@@ -241,87 +236,3 @@ function rowWidth(nav: HTMLElement): number {
 
 const FOLD_TRIGGER =
   'cursor-pointer border border-solid border-transparent bg-transparent text-inherit hover:border-[color:var(--shell136-line-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-expanded:border-[color:var(--shell136-line-strong)]'
-
-function RowSwitcher({
-  label,
-  items,
-  activeIndex,
-  wide,
-  nameActive,
-}: {
-  label: string
-  items: PlanetSwitcherItem[]
-  activeIndex: number
-  wide: boolean
-  nameActive: boolean
-}) {
-  const navRef = useRef<HTMLElement>(null)
-  const [more, setMore] = useState<More>({ start: false, end: false })
-
-  useLayoutEffect(() => {
-    const nav = navRef.current
-    if (!nav || wide) {
-      setMore({ start: false, end: false })
-      return
-    }
-    const active = nav.querySelector<HTMLElement>('[aria-current="page"]')
-    if (active && nav.scrollWidth > nav.clientWidth) {
-      const right = active.offsetLeft + active.offsetWidth
-      if (right > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = right - nav.clientWidth + 24
-      else if (active.offsetLeft < nav.scrollLeft) nav.scrollLeft = Math.max(0, active.offsetLeft - 24)
-    }
-    const measure = () => {
-      const start = nav.scrollLeft > 1
-      const end = nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 1
-      setMore((prev) => (prev.start === start && prev.end === end ? prev : { start, end }))
-    }
-    measure()
-    nav.addEventListener('scroll', measure, { passive: true })
-    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
-    resize?.observe(nav)
-    return () => {
-      nav.removeEventListener('scroll', measure)
-      resize?.disconnect()
-    }
-  }, [wide, items.length, activeIndex, nameActive])
-
-  return (
-    <div className={cn('relative flex', !wide && 'min-w-0')} data-planet-switcher-frame data-more-start={more.start ? '' : undefined} data-more-end={more.end ? '' : undefined}>
-      <nav
-        ref={navRef}
-        aria-label={label}
-        data-planet-switcher
-        className={cn('starmap-flat flex items-center gap-0.5 rounded-[var(--corner-pill)] p-0.5', !wide && 'min-w-0 overflow-x-auto [scrollbar-width:none]')}
-      >
-        {items.map((item, index) => {
-          const active = index === activeIndex
-          const named = wide || (nameActive && active)
-          return (
-            <Link
-              key={item.key}
-              to={item.to}
-              aria-current={active ? 'page' : undefined}
-              aria-label={named ? undefined : item.label}
-              title={named ? undefined : item.label}
-              data-planet-tab={item.subjectId}
-              className={cn(TAB, named ? 'pr-3 pl-1.5' : 'px-1.5', active ? TAB_ACTIVE : TAB_OTHER)}
-            >
-              <PlanetGlyph body={subjectPlanet(item.subjectId, item.label)} size="28px" className="shrink-0" />
-              {named && <span className="whitespace-nowrap">{item.label}</span>}
-            </Link>
-          )
-        })}
-      </nav>
-      {more.start && (
-        <span aria-hidden="true" data-planet-more="start" className={cn(MORE_EDGE, 'left-px rounded-l-[var(--corner-pill)]')}>
-          <ChevronLeft size={16} strokeWidth={2} />
-        </span>
-      )}
-      {more.end && (
-        <span aria-hidden="true" data-planet-more="end" className={cn(MORE_EDGE, 'right-px rounded-r-[var(--corner-pill)]')}>
-          <ChevronRight size={16} strokeWidth={2} />
-        </span>
-      )}
-    </div>
-  )
-}

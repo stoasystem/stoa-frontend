@@ -45,7 +45,7 @@ import { useTopBarSlot } from '@/layouts/topBarSlot'
 import { Fraction } from '@/components/common/Numerals'
 import { subjectRegionProgress } from '@/features/starmap/constellation/regions'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
-import { PlanetSwitcher, SubjectFold, subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
+import { SubjectFold, subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import { STAR_CARD_PLACE, StarCard } from '@/features/starmap/components/StarCard'
 import { ConstellationIndex } from '@/features/starmap/components/ConstellationIndex'
 import { ConstellationSearch, FIND_BUTTON } from '@/features/starmap/components/ConstellationSearch'
@@ -1142,8 +1142,20 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       <span aria-hidden="true">{t('shell136.galaxy')}</span>
     </Link>
   )
-  // 卡 139：手机第 1 级，学科名写在切换栏的当前行星上，标题只给读屏，下面一行是点亮数。
+  // 卡 139：手机第 1 级，学科名写在右上角切换钮的当前行星上，标题只给读屏，点亮数右对齐在切换钮下面。
   const phoneWhole = !wide && target.layer === 'map' && level === 1
+  const phoneTally = (
+    <>
+      <span data-phone-tally className="shrink-0 whitespace-nowrap t-meta">
+        <span className="sr-only">{t('summary.lit', { lit: map.summary.lit, total: map.summary.total })}</span>
+        <span aria-hidden="true" className="inline-flex items-baseline gap-1.5">
+          <Fraction done={map.summary.lit} total={map.summary.total} />
+          <span>{t('shell137.litWord', { count: map.summary.total })}</span>
+        </span>
+      </span>
+      {notEnrolled}
+    </>
+  )
   const trail = (
       <div data-starmap-trail className="flex min-w-0 flex-wrap items-center gap-x-1.5">
         {wide && galaxyLink}
@@ -1166,19 +1178,15 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             </Link>
           </>
         )}
-        {phoneWhole && (
-          <span key={subjectId} data-step-dir={stepDir ?? undefined} className="starmap-subject-in flex min-w-0 items-baseline gap-x-1.5">
-            <h1 className={subjects.length > 1 ? 'sr-only' : 'm-0 min-w-0 truncate t-title-2'}>{map.subject.name}</h1>
-            <span className="shrink-0 whitespace-nowrap t-meta">
-              <span className="sr-only">{t('summary.lit', { lit: map.summary.lit, total: map.summary.total })}</span>
-              <span aria-hidden="true" className="inline-flex items-baseline gap-1.5">
-                <Fraction done={map.summary.lit} total={map.summary.total} />
-                <span>{t('shell137.litWord', { count: map.summary.total })}</span>
-              </span>
+        {phoneWhole &&
+          (subjects.length > 1 ? (
+            <h1 className="sr-only">{map.subject.name}</h1>
+          ) : (
+            <span key={subjectId} data-step-dir={stepDir ?? undefined} className="starmap-subject-in flex min-w-0 items-baseline gap-x-1.5">
+              <h1 className="m-0 min-w-0 truncate t-title-2">{map.subject.name}</h1>
+              {phoneTally}
             </span>
-            {notEnrolled}
-          </span>
-        )}
+          ))}
         {target.layer === 'star' && currentNebula && (
           <>
             {crumbSep}
@@ -1252,14 +1260,16 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     </div>
   )
 
+  // Phone (level 1): folded like the wide switch, a pill at the top right; the other subjects drop down under it.
   const switcher =
     subjects.length > 1 ? (
-      <PlanetSwitcher
+      <SubjectFold
         label={t('subjects.label')}
         items={subjects.map((subject) => ({ to: here(pathForTarget(subject.subjectId, { layer: 'map' })), label: subject.name, key: subject.subjectId, subjectId: subject.subjectId }))}
         activeIndex={activeSubject}
-        wide={wide}
-        nameActive
+        changeLabel={(name) => t('subjects.change', { name })}
+        whole={false}
+        drop
       />
     ) : null
   // Wide (card 136 follow-up): where you are, at the top right, is the subject switch. On the
@@ -1476,15 +1486,25 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             </div>
           ) : (
             // 卡 139：手机分行。上面返回银河与工具，第 1 级下面是学科切换与点亮数，进了星座是路径。
+            // 第 1 级的学科切换钮在右边（宽屏行星在右上角），放得下就和返回银河同一行，放不下自成一行，仍靠右；点亮数右对齐在它下面。
             <div ref={topLineRef} data-starmap-overlay data-starmap-phone-top className="absolute inset-x-4 top-[calc(0.5rem+var(--starmap-notice-height,0px))] flex flex-col gap-1">
-              <div className="flex min-w-0 items-center justify-between gap-2">
-                {galaxyLink}
-                <div className="flex shrink-0 items-center gap-1">
-                  {findTools}
-                  {statusStrip}
-                </div>
+              <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-2 gap-y-1">
+                <div className="flex min-h-11 items-center">{galaxyLink}</div>
+                {(findTools || statusStrip) && (
+                  <div className="ml-auto flex min-h-11 shrink-0 items-center gap-1">
+                    {findTools}
+                    {statusStrip}
+                  </div>
+                )}
+                {phoneWhole && switcher && (
+                  <div data-phone-subject className="ml-auto flex max-w-full min-w-0 flex-col items-end gap-1">
+                    {switcher}
+                    <div key={subjectId} data-step-dir={stepDir ?? undefined} className="starmap-subject-in flex items-baseline gap-x-1.5">
+                      {phoneTally}
+                    </div>
+                  </div>
+                )}
               </div>
-              {phoneWhole && switcher}
               {whereYouAre}
             </div>
           )}
