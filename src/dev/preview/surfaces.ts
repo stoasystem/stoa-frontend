@@ -43,7 +43,7 @@ export type Surface = {
   /** An account that never stored a language: the language first (#627) asks it before "About you". */
   languageFirst?: true
   /**
-   * `fresh`: the star clusters' panorama hint and the route scene's tour (#747), and the zoom
+   * `fresh`: the constellations' panorama hint (#747), and the zoom
    * hint's two lines (#756), not seen yet by the demo account, so they show. Without it all count
    * as seen, and the other surfaces show the map and the scenes as they are.
    */
@@ -63,10 +63,10 @@ const { subjectId, unitId } = DEMO_KNOWLEDGE_POINT
 /**
  * The star cluster the demo knowledge point is in (#747): the demo backend
  * puts it in the knowledge base's Geometry (`withKnowledgeBase`), which
- * `route/clusters.ts` gathers into `geometry`. Spelled out: no application
- * module loads before the preview's interception.
+ * `route/clusters.ts` gathers into the region `math-plane-geometry` (card 137).
+ * Spelled out: no application module loads before the preview's interception.
  */
-const clusterId = 'geometry'
+const clusterId = 'math-plane-geometry'
 const [firstLesson] = DEMO_KNOWLEDGE_POINT.lessons
 /** The lesson the chapter goes on with: the first one not done when the preview opens. */
 const nextLesson = DEMO_KNOWLEDGE_POINT.lessons[DEMO_KNOWLEDGE_POINT.lessonsDone] ?? firstLesson
@@ -81,22 +81,22 @@ const skillPath = (unit: string, skillId: string) => `/chapter/${unit}?skill=${e
 /**
  * The physics star cluster of `DEMO_BRIDGE_STAR` (#747): the demo backend puts Refraction in the
  * knowledge base's Sound and light (`withKnowledgeBase`), which `route/clusters.ts` gathers into
- * Light, sound and modern physics. Spelled out, like `clusterId`.
+ * Oscillations, sound and light (card 137). Spelled out, like `clusterId`.
  */
-const DEMO_BRIDGE_CLUSTER = 'physics-waves'
+const DEMO_BRIDGE_CLUSTER = 'physics-waves-sound-light'
 
 const withPoints = (path: string, points: StarCount) => `${path}?points=${points}`
 
 /** Physics, German and English: the knowledge base's other subjects, and the cluster each opens as an example. */
 const OTHER_SUBJECTS = [
-  { subject: 'physics', name: 'Physics', cluster: 'physics-mechanics', clusterName: 'Mechanics and heat' },
-  { subject: 'german', name: 'German', cluster: 'german-sentences', clusterName: 'Sentences and spelling' },
-  { subject: 'english', name: 'English', cluster: 'english-me', clusterName: 'Me and my day' },
+  { subject: 'physics', name: 'Physics', cluster: 'physics-motion-energy', clusterName: 'Motion, work and energy' },
+  { subject: 'german', name: 'German', cluster: 'german-sentences', clusterName: 'Sentences and the language system' },
+  { subject: 'english', name: 'English', cluster: 'english-me-health', clusterName: 'Me, family and health' },
 ] as const
 
 export const SURFACES: readonly Surface[] = [
   { id: 'login', label: 'Login', path: () => '/login', signedIn: false, stars: false },
-  { id: 'map', label: 'Star map · whole view, four star clusters', path: (points) => withPoints(`/map/${subjectId}`, points), signedIn: true, stars: true },
+  { id: 'map', label: 'Star map · whole view, sixteen constellation regions', path: (points) => withPoints(`/map/${subjectId}`, points), signedIn: true, stars: true },
   {
     id: 'map-nebula',
     label: 'Star map · star cluster Geometry, zoomed in',
@@ -216,36 +216,35 @@ export const SURFACES: readonly Surface[] = [
     demo: 'review-scheduled',
     readyWhen: '[data-review-reminder="sleeping"]',
   },
-  // A star cluster's learning route (#747), laid over the map: Geometry opens on the demo knowledge
-  // point, whose "Start practising" opens its chapter; Numbers and operations on a star asked for.
+  // A constellation region's close-up (card 137): the same map flown to the region, its heading,
+  // learning order and where it comes from and leads to; Fractions on a star asked for.
   {
     id: 'map-cluster',
-    label: 'Star map · route scene of Geometry',
+    label: 'Star map · close-up of Geometry',
     path: () => `/map/${subjectId}/cluster/${clusterId}`,
     signedIn: true,
     stars: false,
-    readyWhen: '[data-cluster-route]',
+    readyWhen: '[data-learning-order]',
   },
-  // The other subjects of the knowledge base (#747): the whole view of each, and one cluster's
-  // route scene -- a cluster laid out by its prerequisites, and one of themes, topic by topic.
+  // The other subjects of the knowledge base (#747): the whole view of each, and one region's close-up.
   ...OTHER_SUBJECTS.flatMap(({ subject, name, cluster, clusterName }): Surface[] => [
     { id: `map-${subject}`, label: `Star map · whole view, ${name}'s star clusters`, path: (points) => withPoints(`/map/${subject}`, points), signedIn: true, stars: true },
     {
       id: `map-cluster-${subject}`,
-      label: `Star map · route scene of ${clusterName} (${name})`,
+      label: `Star map · close-up of ${clusterName} (${name})`,
       path: () => `/map/${subject}/cluster/${cluster}`,
       signedIn: true,
       stars: false,
-      readyWhen: '[data-cluster-route]',
+      readyWhen: '[data-learning-order]',
     },
   ]),
   {
     id: 'map-cluster-star',
-    label: 'Star map · route scene of Numbers and operations, a star asked for',
-    path: () => `/map/${subjectId}/cluster/numbers?star=brueche-brueche-kuerzen-addieren-und-subtrahieren`,
+    label: 'Star map · close-up of Fractions, decimals and percentages, a star asked for',
+    path: () => `/map/${subjectId}/cluster/math-fractions?star=brueche-brueche-kuerzen-addieren-und-subtrahieren`,
     signedIn: true,
     stars: false,
-    readyWhen: '[data-route-card]',
+    readyWhen: '[data-star-card], [data-star-sheet]',
   },
   // Guiding a returning student into the star clusters (#747): on the whole view, Murmi beside
   // the cluster of the recommended star says the map has a new look; once per account.
@@ -260,18 +259,6 @@ export const SURFACES: readonly Surface[] = [
     aboutYou: 'later',
     guide: 'fresh',
     readyWhen: '[data-cluster-hint] [data-shown]',
-  },
-  // The route scene's first visit (#747): a three-step tour, main line, chapter, entrance.
-  {
-    id: 'map-cluster-tour',
-    label: 'Star map · route scene of Geometry, the first-visit tour',
-    path: () => `/map/${subjectId}/cluster/${clusterId}`,
-    signedIn: true,
-    stars: false,
-    fresh: true,
-    aboutYou: 'later',
-    guide: 'fresh',
-    readyWhen: '[data-route-tour]',
   },
   { id: 'chapter', label: 'Chapter', path: () => `/chapter/${unitId}`, signedIn: true, stars: false },
   { id: 'lesson', label: 'Practice stage', path: () => `/chapter/${unitId}/${nextLesson.lessonId}`, signedIn: true, stars: false },
@@ -306,6 +293,8 @@ export const SURFACES: readonly Surface[] = [
   { id: 'ask-find-star', label: 'Ask · find a star', path: (points) => withPoints(`/ask/${DEMO_FIND_STAR_CONVERSATION_ID}`, points), signedIn: true, stars: true },
   { id: 'ask-sections', label: 'Ask · answer in sections', path: (points) => withPoints(`/ask/${DEMO_SECTIONS_CONVERSATION_ID}`, points), signedIn: true, stars: true },
   { id: 'me', label: '/me', path: () => '/me', signedIn: true, stars: false },
+  // 卡 138：收藏册拆到自己的页面。
+  { id: 'me-album', label: '/me/album', path: () => '/me/album', signedIn: true, stars: false },
   { id: 'account-menu', label: 'Account menu', path: () => '/me', signedIn: true, stars: false, open: 'account-menu' },
   {
     // The chapter's way back to the map, right after its last lesson: the

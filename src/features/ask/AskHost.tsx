@@ -16,6 +16,8 @@ import {
   ASK_RISE,
   ASK_SHEET,
   ASK_SURFACE_BACKGROUND,
+  ASK_CAST,
+  askDim,
   DOCKED_COMPOSER,
   sheetHeightFor,
 } from '@/features/ask/askLayout'
@@ -281,6 +283,8 @@ export function AskHost({
             <div
               ref={docked}
               data-ask-docked
+              // Ask's own dark surface (brand-tokens.css), not the light composer.
+              data-surface="sky"
               // The composer, centred and 640 at most (wide) or the full row (phone).
               // Only while the period is paused does Ask's way back stand at the end
               // of its row; wide, the row then keeps the button's room on both sides
@@ -325,8 +329,8 @@ export function AskHost({
                     */}
                     <div
                       data-ask-guide-card
-                      className="flex max-w-full items-end gap-2 rounded-[var(--corner-card)] border border-solid border-[color:var(--sky-glass-border)] py-2 pl-1 pr-3"
-                      style={{ background: 'var(--sky-glass)', backdropFilter: 'blur(var(--sky-glass-blur))', WebkitBackdropFilter: 'blur(var(--sky-glass-blur))' }}
+                      className="flex max-w-full items-end gap-2 rounded-[var(--corner-card)] border border-solid border-[color:var(--accent-on-sky)] py-2 pl-1 pr-3"
+                      style={{ background: 'var(--sky-2)', boxShadow: ASK_CAST }}
                     >
                       <Murmi mood="guiding" size={wide ? 64 : 48} entrance className="-mb-3" />
                       {/* Said aloud as it appears. */}
@@ -428,7 +432,7 @@ export function AskHost({
             aria-hidden="true"
             onClick={close}
             className="absolute inset-0"
-            style={{ background: `rgba(0, 0, 0, ${rise ? ASK_RISE.dim : ASK_SHEET.dim})` }}
+            style={{ background: askDim(rise ? ASK_RISE.dim : ASK_SHEET.dim) }}
           />
         )}
 
@@ -451,10 +455,10 @@ export function AskHost({
               data-surface="sky"
               className={
                 fullScreen
-                  ? 'fixed overflow-hidden text-ink backdrop-blur-[var(--sky-glass-blur)]'
+                  ? 'fixed overflow-hidden text-ink'
                   : rise
-                    ? 'absolute overflow-hidden border border-[color:var(--float-border)] text-ink backdrop-blur-[var(--sky-glass-blur)]'
-                    : 'absolute inset-y-0 right-0 border-l border-[color:var(--float-border)] text-ink backdrop-blur-[var(--sky-glass-blur)]'
+                    ? 'absolute overflow-hidden border border-[color:var(--accent-on-sky)] text-ink'
+                    : 'absolute inset-y-0 right-0 border-l border-[color:var(--float-border)] text-ink'
               }
               style={
                 fullScreen
@@ -477,12 +481,12 @@ export function AskHost({
                       marginRight: 'auto',
                       borderRadius: ASK_RISE.radius,
                       background: ASK_SURFACE_BACKGROUND.panel,
-                      boxShadow: '0 16px 48px rgba(0, 0, 0, 0.35)',
+                      boxShadow: ASK_CAST,
                     } as CSSProperties)
                   : ({
                       width: ASK_PANEL.width,
                       background: ASK_SURFACE_BACKGROUND.panel,
-                      boxShadow: '-12px 0 40px rgba(0, 0, 0, 0.25)',
+                      boxShadow: ASK_CAST,
                     } as CSSProperties)
               }
             >
@@ -508,12 +512,11 @@ export function AskHost({
               data-ask-full-screen={fullScreen || undefined}
               onKeyDown={onKeyDown}
               data-surface="sky"
-              className="absolute inset-x-0 bottom-0 flex flex-col overflow-hidden text-ink backdrop-blur-[var(--sky-glass-blur)]"
+              className="absolute inset-x-0 bottom-0 flex flex-col overflow-hidden border-t border-[color:var(--float-border)] text-ink"
               style={{
                 background: ASK_SURFACE_BACKGROUND.sheet,
                 height: sheetHeightFor(entry, fullScreen),
                 borderRadius: entry === 'direct' || fullScreen ? 0 : `${ASK_SHEET.radius}px ${ASK_SHEET.radius}px 0 0`,
-                boxShadow: '0 -10px 40px rgba(0, 0, 0, 0.35)',
                 transform: drag.offset ? `translateY(${drag.offset}px)` : undefined,
                 // It springs back from a drag, and eases between 72% and full screen (#676).
                 transition:

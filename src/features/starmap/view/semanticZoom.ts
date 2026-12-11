@@ -22,15 +22,15 @@ export type Ramp = readonly [from: number, to: number]
 
 /** How the camera moves. */
 export const ZOOM = {
-  /** Wheel and trackpad: log2 of zoom per px of `deltaY` (a 100 px mouse notch is about ×1.23). */
-  wheelPerPx: 0.003,
+  /** Wheel and trackpad: log2 of zoom per px of `deltaY`; 卡 137：一格（100 px）×1.15。 */
+  wheelPerPx: Math.log2(1.15) / 100,
   /** A wheel line (Firefox's `deltaMode` 1), and a page, in px. */
   wheelLinePx: 33,
   wheelPagePx: 800,
   /** A trackpad pinch arrives as ctrl+wheel with small deltas: this many times the wheel's rate. */
   pinchWheelBoost: 10,
-  /** The wheel, the buttons and a double tap glide to their zoom with this time constant, ms. */
-  glideMs: 90,
+  /** The wheel, the buttons and a double tap glide to their zoom with this time constant, ms（卡 137：120 毫秒缓出）. */
+  glideMs: 120,
   /**
    * The wheel's and buttons' glide never zooms faster than this, log2 per
    * second (×64 a second: the panorama to the closest zoom in about half a
@@ -83,6 +83,161 @@ export const ZOOM = {
   /** The star is kept within this share of the nebula's room around its middle, so its flare has space on every side. */
   wholeNebulaKeep: 0.55,
 } as const
+
+/**
+ * 卡 137：星座天空的三级缩放。倍率以「当前对准的星座整幅贴合画面」为 100%：
+ * 第 1 级全景（整个学科），第 2 级一个星座占屏，第 3 级细看到 400%。
+ * 进入某级的门槛见 enter，退回时按 hysteresis 打折，文字不在临界处闪。
+ */
+export const LEVELS = {
+  /** 进入第 2、3 级的倍率。 */
+  enter: { 2: 0.75, 3: 1.5 },
+  /** 回差：倍率低于门槛的 (1 - hysteresis) 才退回上一级。 */
+  hysteresis: 0.1,
+  /** 最近能放到贴合的几倍。 */
+  max: 4,
+  /** 双击一颗星飞到的倍率与时长。 */
+  doubleTap: 2,
+  flyMs: 420,
+  /** 星名、序号随级别淡入淡出的时间常数，ms。 */
+  labelMs: 120,
+  /** 第 1 级横向拖动超过画面宽度的这个份额（且不少于 minPx）就换学科。 */
+  swipe: { share: 0.18, minPx: 64, rubber: 0.35 },
+  /** 触控板横滑：累计 deltaX 超过这么多 px 换学科，安静这么久算一次手势结束。 */
+  wheelSwipe: { px: 120, quietMs: 260 },
+  /** 滚轮放大时光标离最近的星座超过这么多 px，就朝那个星座放大。 */
+  wheelSnap: { nearPx: 24 },
+  /** 选中一颗星飞到的倍率：第 3 级，比门槛多留一点回差。 */
+  star: 1.6,
+} as const
+
+export type ZoomLevel = 1 | 2 | 3
+
+/**
+ * 卡 139：星座近景（第 2、3 级）的取景。可用区域扣掉页头、两侧栏或星卡、学习顺序条与输入框，
+ * 再向里留出星名、星座名的余量；整座星座按外接框等比缩放，居中在可用区域里。单位 CSS px。
+ */
+export const CLUSTER_FRAME = {
+  wide: {
+    /** 外接框外留给星名与星座名的余量。 */
+    padX: 96,
+    padTop: 28,
+    padBottom: 56,
+    /** 学习顺序条连同它上方的缩放提示，不含页面底部的输入框。 */
+    orderPx: 134,
+    /** 侧栏、星卡与星座之间再空出的距离。 */
+    sideGapPx: 16,
+  },
+  phone: {
+    /** 含选中星的锁定环。 */
+    padX: 40,
+    padTop: 20,
+    padBottom: 40,
+    orderPx: 134,
+    /** 顶部控件下的路径行，第 2 级再加星座页头。 */
+    crumbPx: 36,
+    headingPx: 80,
+  },
+  /** 星座最长边在屏上最多 basePx + perStarPx × 星数：两三颗星的小星座也读得出是星座，不是几个散点。 */
+  span: { basePx: 260, perStarPx: 48 },
+  /** 可用区域再挤也至少留这么宽、高。 */
+  leastPx: 120,
+} as const
+
+/**
+ * 卡 138 A：学科第 1 级是单座转盘。正中一座完整显示，左右按到正中的距离（以座计）缩小、下沉、变淡、虚化，
+ * 再远不画。表里依次是距离 0、1、2、3 座时的值，中间线性插值；x、sink 以正中星座框的宽、高为单位。
+ */
+export const CAROUSEL = {
+  wide: { widthShare: 0.3, maxWidth: 460 },
+  phone: { widthShare: 0.78, maxWidth: 340 },
+  /** 信息卡还没量到时按这么高留位，以及星座框与上下的间距，CSS px。 */
+  cardPx: 236,
+  gapPx: 16,
+  slots: {
+    wide: { x: [0, 1.1, 1.625, 2.1], sink: [0, 0.235, 0.44, 0.55], scale: [1, 0.52, 0.34, 0.26], alpha: [1, 0.5, 0.22, 0], blur: [0, 1.5, 3, 4] },
+    phone: { x: [0, 0.667, 1, 1.3], sink: [0, 0.12, 0.2, 0.25], scale: [1, 0.45, 0.3, 0.25], alpha: [1, 0.45, 0, 0], blur: [0, 1.5, 3, 3] },
+  },
+  /** 转一座的时长 ms，缓出曲线。 */
+  turnMs: 500,
+  turnEase: [0.3, 0.7, 0.2, 1] as readonly [number, number, number, number],
+  /** 拉近到转盘倍率的这一段里，两侧星座退场。 */
+  fade: [1.02, 1.3] as Ramp,
+  /** 倍率不到转盘的这么多倍一律算第 1 级；退回时按 LEVELS.hysteresis 打折。 */
+  levelOut: 1.2,
+  /** 隔着超过这么多座的跳转直接换过去，不从中间飞过。 */
+  jumpSlots: 4.5,
+  /** 拖动超过一座间距的这个份额就转到下一座。 */
+  dragShare: 0.15,
+} as const
+
+export type CarouselSlot = { cx: number; cy: number; w: number; h: number }
+
+/** 卡 139 L：贴边的气泡要让出的上下两段，舞台 CSS px；top 是气泡底边，bottom 是气泡顶到舞台底。 */
+export type CarouselKeepout = { top: number; bottom: number }
+
+/** 卡 139 L：贴边气泡的框换成星座框要让出的上下两段：在星座框中线以上的让顶部，否则让底部。 */
+export function bubbleKeepout(viewport: Viewport, cardRoom: number, bubble: { y0: number; y1: number } | null): CarouselKeepout {
+  if (!bubble) return { top: 0, bottom: 0 }
+  const slot = carouselSlot(viewport, cardRoom)
+  return (bubble.y0 + bubble.y1) / 2 < slot.cy ? { top: bubble.y1, bottom: 0 } : { top: 0, bottom: viewport.height - bubble.y0 }
+}
+
+/** 卡 138 A：正中星座的框，舞台 CSS px。cardRoom 是信息卡顶到舞台底的高度；keepout 是贴边气泡要让出的两段（卡 139 L）。 */
+export function carouselSlot(viewport: Viewport, cardRoom: number = CAROUSEL.cardPx, keepout: CarouselKeepout = { top: 0, bottom: 0 }): CarouselSlot {
+  const phone = viewport.sheet !== undefined
+  const fit = phone ? CAROUSEL.phone : CAROUSEL.wide
+  const top = Math.max(viewport.top ?? 0, keepout.top) + CAROUSEL.gapPx
+  cardRoom = Math.max(cardRoom, keepout.bottom)
+  const bottom = Math.max(top + 80, viewport.height - cardRoom - CAROUSEL.gapPx)
+  const w = Math.min(fit.maxWidth, viewport.width * fit.widthShare)
+  return { cx: viewport.width / 2, cy: (top + bottom) / 2, w, h: bottom - top }
+}
+
+/** 卡 138 A：离正中 s 座（可带小数、正负）时的位移、缩放、透明度与虚化，位移已换成 CSS px。 */
+export function carouselLook(s: number, slot: CarouselSlot, phone: boolean): { dx: number; dy: number; scale: number; alpha: number; blur: number } {
+  const table = phone ? CAROUSEL.slots.phone : CAROUSEL.slots.wide
+  const a = Math.abs(s)
+  const at = (values: readonly number[]) => {
+    const last = values.length - 1
+    if (a >= last) return values[last] + (a - last) * (values[last] - values[last - 1])
+    const i = Math.floor(a)
+    return values[i] + (values[i + 1] - values[i]) * (a - i)
+  }
+  const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
+  return {
+    dx: Math.sign(s) * at(table.x) * slot.w,
+    dy: at(table.sink) * slot.h,
+    scale: Math.max(0.05, at(table.scale)),
+    alpha: clamp01(at(table.alpha)),
+    blur: Math.max(0, at(table.blur)),
+  }
+}
+
+/** 卡 138 A：三次贝塞尔缓动，x1 y1 x2 y2 同 CSS。 */
+export function cubicBezier([x1, y1, x2, y2]: readonly [number, number, number, number]): (t: number) => number {
+  const bx = (u: number) => 3 * x1 * u * (1 - u) ** 2 + 3 * x2 * u * u * (1 - u) + u ** 3
+  const by = (u: number) => 3 * y1 * u * (1 - u) ** 2 + 3 * y2 * u * u * (1 - u) + u ** 3
+  return (t) => {
+    if (t <= 0) return 0
+    if (t >= 1) return 1
+    let lo = 0
+    let hi = 1
+    for (let i = 0; i < 24; i += 1) {
+      const mid = (lo + hi) / 2
+      if (bx(mid) < t) lo = mid
+      else hi = mid
+    }
+    return by((lo + hi) / 2)
+  }
+}
+
+/** 倍率 pct（1 = 贴合）在上一级 previous 下属于第几级，带回差。 */
+export function zoomLevelFor(pct: number, previous: ZoomLevel): ZoomLevel {
+  const keep = 1 - LEVELS.hysteresis
+  const at = (level: 2 | 3) => pct >= LEVELS.enter[level] * (previous >= level ? keep : 1)
+  return at(3) ? 3 : at(2) ? 2 : 1
+}
 
 /** What appears when, by zoom. Each `Ramp` is a fade from 0 to 1 between its two values. */
 export const REVEAL = {
@@ -484,9 +639,12 @@ export type Rgb = readonly [r: number, g: number, b: number]
  * this order by its place on the band.
  */
 export const GALAXY_COLOURS = {
-  math: { base: [140, 128, 224] as Rgb, name: [196, 190, 255] as Rgb },
-  physics: { base: [100, 182, 220] as Rgb, name: [176, 226, 250] as Rgb },
-  chemistry: { base: [226, 166, 100] as Rgb, name: [255, 214, 168] as Rgb },
+  // 卡 136：学科色即它的行星色，base 为 --planet-<body>-base，name 为 --planet-<body>-light。
+  math: { base: [214, 190, 142] as Rgb, name: [234, 219, 182] as Rgb },
+  physics: { base: [207, 160, 119] as Rgb, name: [230, 205, 175] as Rgb },
+  chemistry: { base: [217, 192, 140] as Rgb, name: [235, 221, 184] as Rgb },
+  english: { base: [76, 125, 184] as Rgb, name: [134, 174, 218] as Rgb },
+  german: { base: [192, 105, 74] as Rgb, name: [219, 150, 118] as Rgb },
 } as const
 
 /**

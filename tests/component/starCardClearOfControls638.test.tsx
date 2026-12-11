@@ -7,7 +7,9 @@
  * over its lower right corner. The card now keeps to the band between the
  * page's controls -- under the top line, over the docked composer, left of
  * the zoom pair -- and, taller than that band, scrolls its details while the
- * action stays in sight.
+ * action stays in sight. Since card 136 the zoom folds into the status strip
+ * at the top, so nothing floats at the bottom right: the card keeps the
+ * stage's 24 px margin, and its head and gold button stay above the scroll.
  *
  * jsdom lays nothing out, so the band is read off the card's own style and
  * the zoom pair's classes; the preview check in the PR is the layout itself.
@@ -46,13 +48,6 @@ function showAt(width: number, height: number) {
   return view
 }
 
-/** A Tailwind spacing class's px: `right-6` is 24, `p-[3px]` is 3. */
-function spacing(className: string, prefix: string): number {
-  const match = new RegExp(`(?:^|\\s)${prefix}-(\\[(\\d+)px\\]|(\\d+(?:\\.\\d+)?))(?:\\s|$)`).exec(className)
-  if (!match) throw new Error(`no ${prefix}-* in "${className}"`)
-  return match[2] !== undefined ? Number(match[2]) : Number(match[3]) * 4
-}
-
 describe('the wide star card keeps clear of the floating controls (#638)', () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -78,20 +73,15 @@ describe('the wide star card keeps clear of the floating controls (#638)', () =>
     view.unmount()
   })
 
-  it('stands left of the zoom pair, with room between', () => {
+  it('keeps the stage’s margin on the right: nothing floats at the bottom right any more (card 136)', () => {
     const view = showAt(1280, 800)
     const card = view.container.querySelector<HTMLElement>('[data-star-card]')!
-    const zoom = screen.getByRole('group', { name: en.zoom.group })
-    // The zoom pair: its right inset, its padding and border, a 32 px button.
-    const zoomRight = spacing(zoom.className, 'right')
-    const pad = spacing(zoom.className, 'p')
-    for (const button of within(zoom).getAllByRole('button')) expect(button.className).toContain('size-8')
-    expect(zoom.className).toContain('border ')
-    const zoomLeftEdge = zoomRight + pad * 2 + 2 + 32
-    expect(zoomRight).toBe(24)
-    expect(zoomLeftEdge).toBe(64)
-    expect(card.style.right).toBe(`${STAR_CARD_PLACE.right}px`)
-    expect(STAR_CARD_PLACE.right - zoomLeftEdge).toBeGreaterThanOrEqual(12)
+    expect(STAR_CARD_PLACE.right).toBe(24)
+    expect(card.style.right).toBe('24px')
+    // The zoom is in the status strip at the top, folded; no zoom pair stands beside the card.
+    const toggle = screen.getByRole('button', { name: en.shell136.zoomMenu })
+    expect(toggle.closest('[data-starmap-status]')).not.toBeNull()
+    expect(screen.queryByRole('group', { name: en.zoom.group })).toBeNull()
     view.unmount()
   })
 
@@ -108,8 +98,13 @@ describe('the wide star card keeps clear of the floating controls (#638)', () =>
     expect(scroll.contains(action)).toBe(false)
     expect(action!.className).toContain('shrink-0')
     expect(within(action!).getByRole('link')).toBeTruthy()
-    // The name and the way back are in the scrolling part, above the action.
-    expect(scroll.querySelector('h1')).not.toBeNull()
+    // The name, the way back and the gold button stay above the scroll (card 136).
+    const head = card.querySelector<HTMLElement>('[data-star-card-head]')!
+    expect(head.querySelector('h1')).not.toBeNull()
+    expect(head.querySelector('a[data-star-back]')).not.toBeNull()
+    expect(scroll.querySelector('h1')).toBeNull()
+    expect(head.compareDocumentPosition(action!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(action!.compareDocumentPosition(scroll) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     view.unmount()
   })
 })

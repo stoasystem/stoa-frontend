@@ -1,0 +1,76 @@
+/* 卡 137 星图外壳：切换学科的平移过渡，学习顺序条的连线。参数都在 brand-tokens.css 的 --starmap-* 段。 */
+
+/* 换学科：页头从按下的方向平移进来；减少动态效果时只淡入 */
+.starmap-subject-in[data-step-dir='1'] {
+  animation: starmap-subject-in-next var(--starmap-switch-duration) var(--starmap-switch-ease) both;
+}
+
+.starmap-subject-in[data-step-dir='-1'] {
+  animation: starmap-subject-in-prev var(--starmap-switch-duration) var(--starmap-switch-ease) both;
+}
+
+@keyframes starmap-subject-in-next {
+  from {
+    transform: translateX(var(--starmap-switch-shift));
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes starmap-subject-in-prev {
+  from {
+    transform: translateX(calc(var(--starmap-switch-shift) * -1));
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes starmap-subject-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .starmap-subject-in[data-step-dir='1'],
+  .starmap-subject-in[data-step-dir='-1'] {
+    animation: starmap-subject-fade var(--starmap-switch-fade) linear both;
+  }
+}
+
+/* 学习顺序条：每颗星左侧一段线，两端都点亮时描金 */
+.starmap-order-line {
+  position: absolute;
+  /* 圆心：星的圆 44px 高 */
+  top: calc(var(--space-24) - var(--space-4) / 2);
+  right: 50%;
+  width: 100%;
+  /* 卡 138 B：与画布连线同一套墨色，没走过的是 2px 低对比分隔 */
+  height: var(--rule-width);
+  margin-top: calc(var(--rule-width) / -2);
+  background: var(--rule);
+}
+
+.starmap-order-line[data-walked] {
+  background: var(--line-lit);
+}
+
+/* 卡 137 拍板⑥：已点亮星的主按钮是描边，不是金色实底 */
+.starmap-outline {
+  background: transparent;
+  color: var(--shell136-gold);
+  box-shadow: inset 0 0 0 1.5px var(--shell136-gold);
+}
+
+.starmap-outline:hover {
+  background: var(--shell136-gold-tint);
+}

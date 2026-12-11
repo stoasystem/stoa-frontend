@@ -24,6 +24,27 @@
     U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
+/* 卡 137：学生端标题用 Fraunces 600、数字用 DM Mono 500，均为 OFL-1.1，
+   取自 @fontsource 5.3 的拉丁子集，自托管。只有天空页用到时才会下载。 */
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/fraunces-latin-600.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'DM Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/dm-mono-latin-500.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /*
  * STOA design tokens: the one token source.
  *
@@ -246,6 +267,70 @@
   --state-gap: var(--space-16);
   --state-measure: 42ch;  /* how wide a line of explanation may run */
 
+  /* ---- Planets (card 136): flat art for subjects and the solar system --------
+     Decorative: every planet is named in text beside it, so none is a gated pair. */
+  --planet-sun-base: #E6B94F;
+  --planet-sun-light: #F2D88F;
+  --planet-sun-dark: #CF9440;
+  --planet-sun-band: #CF9440;
+  --planet-sun-spot: #C27B34;
+  --planet-mercury-base: #9A938A;
+  --planet-mercury-light: #BDB6AC;
+  --planet-mercury-dark: #6E6860;
+  --planet-mercury-band: #857E75;
+  --planet-mercury-spot: #6E6860;
+  --planet-venus-base: #D9C08C;
+  --planet-venus-light: #EBDDB8;
+  --planet-venus-dark: #B09562;
+  --planet-venus-band: #C4A570;
+  --planet-venus-spot: #B09562;
+  --planet-earth-base: #4C7DB8;
+  --planet-earth-light: #86AEDA;
+  --planet-earth-dark: #33568A;
+  --planet-earth-band: #6DA878;
+  --planet-earth-spot: #4E8A5E;
+  --planet-moon-base: #C9C7C0;
+  --planet-moon-light: #E2E0DA;
+  --planet-moon-dark: #9B9993;
+  --planet-moon-band: #A7A59F;
+  --planet-moon-spot: #8B8983;
+  --planet-mars-base: #C0694A;
+  --planet-mars-light: #DB9676;
+  --planet-mars-dark: #8F4832;
+  --planet-mars-band: #A05238;
+  --planet-mars-spot: #84422E;
+  --planet-jupiter-base: #CFA077;
+  --planet-jupiter-light: #E6CDAF;
+  --planet-jupiter-dark: #9C6E4A;
+  --planet-jupiter-band: #B88458;
+  --planet-jupiter-spot: #B85C42;
+  --planet-saturn-base: #D6BE8E;
+  --planet-saturn-light: #EADBB6;
+  --planet-saturn-dark: #AC9264;
+  --planet-saturn-band: #C4A97A;
+  --planet-saturn-spot: #AC9264;
+  --planet-uranus-base: #8FC4C4;
+  --planet-uranus-light: #BADEDC;
+  --planet-uranus-dark: #5F9696;
+  --planet-uranus-band: #7DB4B4;
+  --planet-uranus-spot: #5F9696;
+  --planet-neptune-base: #4A68A8;
+  --planet-neptune-light: #7B96CC;
+  --planet-neptune-dark: #30487C;
+  --planet-neptune-band: #3C5892;
+  --planet-neptune-spot: #2A3E6C;
+  --planet-pluto-base: #C4AE98;
+  --planet-pluto-light: #E6DACA;
+  --planet-pluto-dark: #8E7662;
+  --planet-pluto-band: #A88C76;
+  --planet-pluto-spot: #7A5A4A;
+  --planet-cast: #000000;   /* the offset shadow, drawn at the opacity the art sets */
+  --planet-shade: #0B0E17;  /* the night side */
+  --planet-glint: #FFFFFF;
+  --planet-ice: #F4F2EC;    /* polar caps and clouds */
+  --planet-mars-cap: #F1E8E0;
+  --planet-neptune-streak: #E8ECF4;
+
   --motion-reduced: 200ms;  /* reduced motion: a linear crossfade replaces all of the above */
   --ease-out: cubic-bezier(0, 0, 0.58, 1);
   --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -260,20 +345,38 @@
 [data-surface="sky"] {
   color-scheme: dark;
 
-  --sky: #0A1020;                          /* planet ground, stages */
-  --sky-2: #131C33;                        /* raised dark surfaces */
-  --sky-glass: rgba(22, 30, 52, 0.78);     /* cards over the sky, with --sky-glass-blur */
-  --sky-glass-blur: 24px;
-  --sky-glass-border: rgba(255, 255, 255, 0.12); /* Sizes: glass card border white 12% */
+  /* Card 136, style A: the flat palette, one notch less saturated
+     (stoa-docs/design/planet-system/tokens.css). */
+  --sky: #0B0E17;                          /* planet ground, stages */
+  --sky-2: #171C2A;                        /* raised dark surfaces */
+  --sky-card: #171C2A;                     /* a solid card over the sky */
+  --sky-card-raised: #1F2536;              /* a card on a card, the avatar */
+  /* The glass is a solid card now: the old name stays for its readers. */
+  --sky-glass: #171C2A;
+  --sky-glass-blur: 0px;
+  --sky-glass-border: rgba(255, 255, 255, 0.14);
+  --shadow-hard: 4px 4px 0 rgba(0, 0, 0, 0.35);
+  --shadow-hard-sm: 2px 2px 0 rgba(0, 0, 0, 0.35);
   /*
    * The faint mist the star map paints over --sky (render/galaxy.ts,
    * paintGalaxy: GALAXY.mist to GALAXY.violet at SKY_MIST_ALPHA), taken at
    * the top of the map as the mean of the two. The seamless bar lays it over
    * the sky so bar and map are one colour (#649). The two must move together;
-   * a test keeps them equal.
+   * a test keeps them equal. 卡 136：扁平星空不再铺雾，alpha 为 0。
    */
-  --sky-mist: rgba(161, 161, 193, 0.04);
-  --lit: #F2C572;                          /* stars, rings, rays */
+  --sky-mist: rgba(161, 161, 193, 0);
+  /* 卡 136：星空底，平铺的稀疏星点与两块安静的大圆，硬边无模糊 */
+  --sky-star-faint: rgba(255, 255, 255, 0.25);
+  --sky-star-dim: rgba(255, 255, 255, 0.35);
+  --sky-star-mid: rgba(255, 255, 255, 0.5);
+  --sky-star-bright: rgba(255, 255, 255, 0.7);
+  --sky-star-tile: 523px 523px;
+  --sky-star-tile-b: 461px 461px;
+  /* 星点只落在内容列之外：中间这一宽度垫纯 --sky */
+  --sky-star-clear: 1168px;
+  --sky-orb: rgba(255, 255, 255, 0.021);
+  --sky-orb-far: rgba(255, 255, 255, 0.015);
+  --lit: #D4B06A;                          /* 卡 136：降饱和的金，点亮的星、连线与环 */
   --lit-core: #FFF8EA;                     /* the white-hot core of a lit point */
   --lit-soft: color-mix(in oklab, var(--lit) 70%, white); /* a paler lit: the star map's help star, not a knowledge point */
   --lit-deep: rgb(214, 160, 70);           /* glow gradients */
@@ -286,9 +389,9 @@
      below what text needs; this is 6.76:1, and ink on it is the same 6.76
      the other way. The two are the same colour to the reader - one is simply
      the version that can be read on a dark surface. */
-  --accent-on-sky: #7D93FF;
-  --on-accent-on-sky: #0A1020;
-  --on-sky-button: #FFFFFF;                /* filled button on dark */
+  --accent-on-sky: #9AA3CF;                /* card 136: the cool blue Ask is told by */
+  --on-accent-on-sky: #0B0E17;
+  --on-sky-button: #D4B06A;                /* filled button on dark: card 136, gold */
   /*
    * The side of that button: the 4 px edge it sits on and sinks onto (#125).
    * Black at 45%, which is what this was written as before, is the sky again
@@ -299,26 +402,26 @@
    * is what carries the control's boundary (like --lit-deep, which the pairs
    * also leave out as glow).
    */
-  --on-sky-button-edge: #8792AE;
+  --on-sky-button-edge: #A8894E;          /* card 136: gold-deep, the gold button's solid edge */
 
   /*
    * Named by the contrast gate (#17), confirmed here (#18). The Tokens board
    * writes --on-sky-button as "#FFFFFF / text #0A1020" and --on-sky-text as
    * "white 100 / 75 / 65 / 35 = title / body / caption / muted".
    */
-  --on-sky-button-text: #0A1020;               /* Placement says "navy text"; the Tokens board wins (user 2026-09-28) */
-  --on-sky-text: #FFFFFF;                      /* titles */
+  --on-sky-button-text: #1F1808;               /* card 136: gold ink */
+  --on-sky-text: #EDE9DE;                      /* titles, warm white */
   --on-sky-text-body: rgba(255, 255, 255, 0.75);
   --on-sky-text-caption: rgba(255, 255, 255, 0.65);
   /*
-   * 3.20:1 on --sky, below 4.5. Only for labels of disabled, non-interactive
+   * 2.83:1 on --sky since card 136, below 4.5. Only for labels of disabled, non-interactive
    * controls (WCAG 1.4.3 "inactive user interface components"). Never for
    * anything clickable -- a waiting planet node opens its prerequisites, so it
    * does not qualify -- and never for text meant to be read (user 2026-09-28).
    */
-  --on-sky-text-muted: rgba(255, 255, 255, 0.35);
-  --on-sky-plain: rgba(255, 255, 255, 0.85);    /* Placement: plain button on dark, "plain white 85%" */
-  --on-sky-selected: rgba(255, 255, 255, 0.10); /* Motion and states: selected row on dark */
+  --on-sky-text-muted: rgba(237, 233, 222, 0.35);
+  --on-sky-plain: rgba(237, 233, 222, 0.85);    /* Placement: plain button on dark */
+  --on-sky-selected: rgba(255, 255, 255, 0.08); /* Motion and states: selected row on dark */
   /*
    * Not on the canvas: no board draws a text field on the sky (the composer
    * floats over it as a white card). The sign-in page (#53) takes candidate
@@ -339,19 +442,30 @@
    */
 
 
-  /* ---- The chapter's constellation (step 4) ---------------------------
-     A chapter is the lessons drawn as a constellation: each one a star, the
-     line between them lit as far as the student has come. It is the same
-     metaphor as the map one level up — finish the constellation and the
-     knowledge point becomes a single lit star there. */
-  --constellation-node: 54px;      /* the disc a lesson is */
-  --constellation-gutter: 60px;    /* the column the line runs down */
-  --constellation-line: 2.5px;
+  /* ---- The chapter's route (step 4, card 136) ------------------------
+     A chapter is the route flown to its star: each lesson a stop, the leg
+     behind the student solid gold, the leg ahead dashed and dark, and the
+     knowledge point itself at the end. Flat: solid cards and a hard cast. */
+  --constellation-node: 44px;      /* a stop's disc */
+  --constellation-node-current: 54px; /* the stop to go on from */
+  --constellation-slot: var(--constellation-node-current); /* the row every disc is centred in */
+  --constellation-gutter: 60px;    /* the column the line runs down on a phone */
+  --constellation-line: 3px;
   --constellation-ring: 2.5px;   /* the outline a node that is not filled is drawn with */
-  --constellation-gap: 6px;        /* between one node row and the next */
+  --constellation-gap: 10px;       /* between one stop and the next on a phone */
   --constellation-walked: var(--lit);           /* the line behind you */
-  --constellation-ahead: rgba(255, 255, 255, 0.22);
-  --constellation-pulse: 2100ms;   /* the ring on the lesson in progress */
+  --constellation-ahead: rgba(255, 255, 255, 0.3);
+  --constellation-dash: 6px;
+  --constellation-rise: 56px;      /* how much each stop climbs on a wide screen */
+  --constellation-current-ring: rgba(242, 197, 114, 0.35);
+  --constellation-card-edge: rgba(255, 255, 255, 0.14);
+  --constellation-hairline: 1px;
+  --constellation-cast: 4px 4px 0 #05080F;
+  --constellation-star: 96px;      /* the destination */
+  --constellation-planet: 120px;   /* the subject's planet, far off */
+  --constellation-planet-small: 64px;
+  --constellation-planet-dim: 0.45;
+  --constellation-page: 1120px;
 
   /*
    * A knowledge point drawn as a dot, far out on the star map (#109). The
@@ -362,8 +476,8 @@
    * is --lit or --on-sky-text; the alpha is DOT_ALPHA
    * (src/features/starmap/render/canvas2d.ts; a test keeps them equal).
    */
-  --starmap-dot-lit: rgba(242, 197, 114, 1);
-  --starmap-dot-in-progress: rgba(242, 197, 114, 0.95);
+  --starmap-dot-lit: rgba(212, 176, 106, 1);
+  --starmap-dot-in-progress: rgba(212, 176, 106, 0.95);
   --starmap-dot-ready: rgba(255, 255, 255, 0.95);
   --starmap-dot-waiting: rgba(255, 255, 255, 0.78);
   --starmap-dot-review: rgba(255, 255, 255, 0.92);
@@ -388,9 +502,9 @@
    * decimal what the white 0.28 it replaces rated. The tier changed colour,
    * not loudness, and it stays under 3:1 with room (2.33:1 on stacked haze).
    */
-  --starmap-link-recommended: rgba(242, 197, 114, 0.95);
+  --starmap-link-recommended: rgba(212, 176, 106, 0.95);
   --starmap-link-in-progress: rgba(255, 255, 255, 0.62);
-  --starmap-link-walked: rgba(242, 197, 114, 0.36);
+  --starmap-link-walked: rgba(212, 176, 106, 0.36);
   --starmap-link-waiting: rgba(255, 255, 255, 0.32);
   --starmap-bridge: rgba(170, 190, 255, 0.12);
   /*
@@ -407,13 +521,84 @@
    * warm amber; muted and mid-light, never a rainbow (#117 B2). Mirrored by
    * GALAXY_COLOURS (src/features/starmap/view/semanticZoom.ts; a test keeps
    * them equal). Decoration: the haze is drawn at a few percent.
+   * 卡 136：学科色改为它的行星色（数学土星、物理木星、英语地球、德语火星，化学借金星），
+   * base 即 --planet-<body>-base，name 即 --planet-<body>-light。
    */
-  --starmap-galaxy-math: rgb(140, 128, 224);
-  --starmap-galaxy-physics: rgb(100, 182, 220);
-  --starmap-galaxy-chemistry: rgb(226, 166, 100);
-  --starmap-galaxy-name-math: rgba(196, 190, 255, 0.13);
-  --starmap-galaxy-name-physics: rgba(176, 226, 250, 0.13);
-  --starmap-galaxy-name-chemistry: rgba(255, 214, 168, 0.13);
+  --starmap-galaxy-math: rgb(214, 190, 142);
+  --starmap-galaxy-physics: rgb(207, 160, 119);
+  --starmap-galaxy-chemistry: rgb(217, 192, 140);
+  --starmap-galaxy-english: rgb(76, 125, 184);
+  --starmap-galaxy-german: rgb(192, 105, 74);
+  --starmap-galaxy-name-math: rgba(234, 219, 182, 0.13);
+  --starmap-galaxy-name-physics: rgba(230, 205, 175, 0.13);
+  --starmap-galaxy-name-chemistry: rgba(235, 221, 184, 0.13);
+  --starmap-galaxy-name-english: rgba(134, 174, 218, 0.13);
+  --starmap-galaxy-name-german: rgba(219, 150, 118, 0.13);
+  /*
+   * 卡 136 扁平星座（render/constellations.ts、render/canvas2d.ts；render/flatInk.ts 的 FLAT_INK
+   * 是同值兜底，测试钉住相等）。未点亮的知识点是深色实心加硬边白环；点亮是浅金芯加一圈淡金色块；
+   * 连线未点亮为暗线，两端都点亮为金线；非知识点的连线星是小暗点。
+   */
+  --starmap-star-ring: rgba(255, 255, 255, 0.85);
+  --starmap-star-fill: rgb(11, 14, 23);
+  --starmap-lit-core: rgb(234, 219, 180);
+  --starmap-lit-disc: rgba(212, 176, 106, 0.22);
+  --starmap-line: rgba(255, 255, 255, 0.3);
+  --starmap-line-lit: rgba(212, 176, 106, 0.95);
+  --starmap-figure-dot: rgba(255, 255, 255, 0.45);
+  --starmap-field-ring: rgba(255, 255, 255, 0.45);
+  --starmap-dust: rgba(255, 255, 255, 0.5);
+  --starmap-region-name: rgba(255, 255, 255, 0.75);
+  --starmap-constellation-name: rgb(174, 179, 196);
+  /* 卡 136：天区名下的进度细条，金色为已点亮的份额。 */
+  --starmap-progress-track: rgba(255, 255, 255, 0.18);
+  --starmap-progress-fill: rgb(212, 176, 106);
+  /* 卡 137：未解锁的星是小灰点；画布上的弱色字（序号、未解锁的名字）。 */
+  --starmap-star-locked: rgb(95, 101, 120);
+  --starmap-label-dim: rgb(138, 144, 166);
+  /* 卡 136 三轮：宽屏右下固定公告的宽度。 */
+  --starmap-hint-width: 340px;
+  /* 卡 137 星图外壳：切换学科的两侧圆按钮、整屏平移过渡，星座近景的侧栏与学习顺序条。 */
+  --starmap-edge-button: 56px;
+  --starmap-edge-planet: 34px;
+  --starmap-switch-duration: 360ms;
+  --starmap-switch-ease: cubic-bezier(0.3, 0.7, 0.1, 1);
+  --starmap-switch-shift: 48px;
+  --starmap-switch-fade: 120ms;
+  --starmap-port-width: 236px;
+  --starmap-order-width: 840px;
+  --starmap-order-step: 52px;
+  --starmap-card-width: 360px;
+  --starmap-top-line-fallback: 76px;
+  /*
+   * 卡 138 B：星座连线按两端状态分画法（render/constellations.ts；flatInk.ts 的 FLAT_INK 同值兜底）。
+   * 底层一道背景色粗描边把线和星点、背景隔开，上层细线。
+   */
+  --line-lit: rgb(212, 176, 106);
+  --line-progress: rgba(212, 176, 106, 0.32);
+  --line-ready: rgb(141, 147, 168);
+  --line-locked: rgb(95, 101, 120);
+  --line-halo: rgb(11, 14, 23);
+  /* 卡 138 B：界面卡片的边，上沿亮、外沿暗，配硬阴影；纯分隔用 2px 低对比。 */
+  --edge-hi: rgba(255, 255, 255, 0.1);
+  --edge-lo: rgba(0, 0, 0, 0.55);
+  --rule: rgba(255, 255, 255, 0.12);
+  --rule-width: 2px;
+  /* 卡 138 D：搜索面板与星座列表 */
+  --starmap-search-width: min(760px, calc(100% - 48px));
+  --starmap-search-top: calc(var(--starmap-top-line, var(--starmap-top-line-fallback)) + 12px);
+  --starmap-search-max-height: calc(100% - var(--starmap-top-line, var(--starmap-top-line-fallback)) - 24px - var(--page-bottom-inset, 0px));
+  --starmap-search-max-height-phone: calc(100% - 24px - var(--page-bottom-inset, 0px));
+  --starmap-search-where-width: 260px;
+  --starmap-search-scrim: rgba(11, 14, 23, 0.55);
+  --starmap-index-width: min(400px, calc(100vw - 48px));
+  --starmap-index-max-height: min(560px, 62vh);
+  --starmap-index-max-height-phone: 60vh;
+  --starmap-index-here-ring: inset 0 0 0 1.5px var(--lit);
+  /* 卡 138 A：学科转盘正中星座下的信息卡宽度、两侧按钮下的名字宽度、进度格宽度。 */
+  --starmap-carousel-card: 520px;
+  --starmap-carousel-label: 132px;
+  --starmap-carousel-progress: 260px;
 
   /* On the sky --red is unreadable as text (#C4283A on #0A1020), and it had
      no dark value at all: `text-destructive` on a dark surface was ungated
@@ -426,8 +611,73 @@
      offset the light side uses (3 px since #125). */
   --focus-ring: var(--lit);
   /* Tokens board: glass cards 0 12px 40px 45%; the composer floats over the sky (Components). */
-  --shadow-glass: 0 12px 40px rgba(0, 0, 0, 0.45);
-  --shadow-float: 0 2px 6px rgba(0, 0, 0, 0.25), 0 18px 50px rgba(0, 0, 0, 0.45);
+  /* Card 136: no soft shadows on the sky, only the hard offset one. */
+  --shadow-glass: var(--shadow-hard);
+  --shadow-float: var(--shadow-hard);
+
+  /* ---- 卡 137 文字层级：字族、三档明度、十级字阶 -------------------- */
+  /* 三种字各管一件事：名字用衬线，说明用 Nunito，数字用等宽。
+     只在天空里定义，浅色角色读不到这些名字。 */
+  --font-heading: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-body: var(--font-system);
+  --font-number: 'DM Mono', var(--font-code);
+
+  /* 主文字即 --on-sky-text；次级与弱色是设计稿的新值，金色即 --lit */
+  --type-text-primary: var(--on-sky-text);
+  --type-text-secondary: #AEB3C4;
+  --type-text-dim: #8A90A6;
+  --type-text-gold: var(--lit);
+
+  /* 字阶：字号 / 行高 / 字重 / 字距，桌面值，手机值在下方 media 块 */
+  --type-display-size: 30px;
+  --type-display-line: 36px;
+  --type-display-weight: 600;
+  --type-title-1-size: 24px;
+  --type-title-1-line: 30px;
+  --type-title-1-weight: 600;
+  --type-title-2-size: 22px;
+  --type-title-2-line: 28px;
+  --type-title-2-weight: 600;
+  --type-title-3-size: 15px;
+  --type-title-3-line: 20px;
+  --type-title-3-weight: 600;
+  --type-body-size: 15px;
+  --type-body-line: 22px;
+  --type-body-weight: 400;
+  --type-label-size: 15px;
+  --type-label-line: 20px;
+  --type-label-weight: 700;
+  --type-meta-size: 13px;
+  --type-meta-line: 18px;
+  --type-meta-weight: 400;
+  --type-eyebrow-size: 11px;
+  --type-eyebrow-line: 14px;
+  --type-eyebrow-weight: 800;
+  --type-eyebrow-tracking: 0.14em;
+  --type-number-lg-size: 34px;
+  --type-number-size: 14px;
+  --type-number-weight: 500;
+  /* 分母比分子小一号 */
+  --type-number-of-scale: 0.8571;
+  /* 名字下方的分段进度条 */
+  --type-segment-gap: 3px;
+  --type-segment-height: 6px;
+}
+
+@media (max-width: 639px) {
+  [data-surface="sky"] {
+    --type-display-size: 24px;
+    --type-display-line: 30px;
+    --type-title-1-size: 20px;
+    --type-title-1-line: 26px;
+    --type-title-2-size: 18px;
+    --type-title-2-line: 24px;
+    --type-title-3-size: 14px;
+    --type-meta-size: 12px;
+    --type-meta-line: 16px;
+    --type-number-lg-size: 22px;
+    --type-number-size: 13px;
+  }
 }
 
 /*
@@ -440,10 +690,15 @@
  * It lives here, not in the component, so the contrast gate rates what Ask
  * shows: scripts/contrast-pairs.json reads it as its own theme, "ask".
  * No name on the left is used on the right, so nothing resolves in a circle.
+ *
+ * Card 136: the composer docked on a sky page is Ask's too, so it carries
+ * `data-ask-docked` with `data-surface="sky"` and takes the same remap.
  */
-[data-surface="sky"][data-ask-surface] {
+[data-surface="sky"][data-ask-surface],
+[data-surface="sky"][data-ask-docked] {
   --ground: var(--sky);
-  --surface: var(--sky-glass);
+  /* Flat since card 136: a card or bubble is a raised solid, not glass. */
+  --surface: var(--sky-2);
   --sidebar: var(--sky-2);
   --fill: var(--on-sky-selected);
   --ink: var(--on-sky-text);
@@ -460,6 +715,12 @@
   --accent-tint: var(--on-sky-selected);
   --on-accent: var(--on-accent-on-sky);
   --pill-neutral: var(--on-sky-text-caption);
+  /* Card 136: Ask's focus ring is its own cool blue, not the sky's gold. */
+  --focus-ring: var(--accent-on-sky);
+  /* Card 136: what floats in Ask casts a hard offset, no blur. Cool blue,
+     --accent-on-sky, stays Ask's own colour. */
+  --shadow-float: var(--press-depth) var(--press-depth) 0 color-mix(in srgb, var(--planet-cast) 35%, transparent);
+  --shadow-glass: var(--press-depth) var(--press-depth) 0 color-mix(in srgb, var(--planet-cast) 35%, transparent);
 }
 
 /*
@@ -485,6 +746,9 @@
  * control. So it takes --on-sky-field-rule, the rule that exists for exactly
  * that (4.52:1 on the sky, 4.44:1 on a glass card), and the dividers keep
  * --sky-glass-border through --hairline.
+ *
+ * Card 136: the student's /me and /assignments are on the sky too and are
+ * built from the same light components, so they carry this remap as well.
  */
 [data-surface="sky"][data-review-surface] {
   --ground: var(--sky);
@@ -492,7 +756,7 @@
   --sidebar: var(--sky-2);
   --fill: var(--on-sky-selected);
   --ink: var(--on-sky-text);
-  --secondary: var(--on-sky-text-caption);
+  --secondary: var(--on-sky-text-body);
   --tertiary: var(--on-sky-text-muted);
   --separator: var(--on-sky-field-rule);
   --hairline: var(--sky-glass-border);
@@ -501,7 +765,7 @@
   --accent: var(--accent-on-sky);
   /* color-mix(in srgb, --accent-on-sky 82%, --on-sky-text), written out so
      the gate can read it: hover / press on the Check button. */
-  --accent-pressed: #94A6FF;
+  --accent-pressed: #A9B0D2;
   --accent-tint: var(--on-sky-selected);
   --on-accent: var(--on-accent-on-sky);
   --pill-neutral: var(--on-sky-text-caption);
@@ -512,8 +776,8 @@
  * go with the rest at all"). The bar itself carries `data-surface="sky"` and is
  * the sky at 86% under its blur; its two controls -- the bell and the avatar --
  * carry `data-bar-control` and read the light names they are drawn with as
- * their sky values. The bell's panel sits outside them and stays the light card
- * it is everywhere. check:contrast reads this as its own theme, "bar".
+ * their sky values. The bell's panel sits outside them and has its own remap
+ * below. check:contrast reads this as its own theme, "bar".
  */
 [data-top-bar][data-surface="sky"] [data-bar-control] {
   --ink: var(--on-sky-text);
@@ -525,19 +789,114 @@
 }
 
 /*
- * The bell's panel (#273). It is a light card, but it opens inside the bar,
- * and over a sky page the bar carries `data-surface="sky"`: the panel inherited
- * the sky's rose --red (2.0:1 on white for "Notifications unavailable"), its
- * gold focus ring (1.6:1) and a dark scrollbar. This hands back the light value
- * of every name the sky block redefines that :root also defines (a test keeps
- * the two lists equal). check:contrast reads it as its own theme, "panel".
+ * The bell's panel (#273) and the account menu over a sky page. Card 136: both
+ * are a dark flat card on the sky, --sky-card with the hard offset cast, not
+ * the light card they were. The panel opens inside the sky bar; the menu is
+ * portalled out of it and carries `data-surface="sky"` itself. This points the
+ * light names their contents use at sky values, so the title, the captions,
+ * the badges and the item rows darken together. The sky's rose --red and gold
+ * focus ring are read as they are. check:contrast reads it as "panel".
  */
-[data-surface="sky"] [data-notification-panel] {
-  color-scheme: light;
+[data-surface="sky"] [data-notification-panel],
+[data-surface="sky"][data-sky-menu] {
+  --surface: var(--sky-card);
+  --ground: var(--sky-card-raised);
+  --fill: var(--on-sky-selected);
+  --ink: var(--on-sky-text);
+  --secondary: var(--on-sky-text-body);
+  --tertiary: var(--on-sky-text-caption);
+  --hairline: var(--sky-glass-border);
+  --float-border: var(--sky-glass-border);
+  --accent: var(--accent-on-sky);
+  --accent-tint: var(--on-sky-selected);
+  --on-accent: var(--on-accent-on-sky);
+  --shadow-float: var(--shadow-hard);
+}
 
-  --red: #C4283A;
-  --state-error-surface: #FBEDEE;
-  --state-error-rule: #F0C9CE;
-  --focus-ring: var(--accent);
-  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 30px rgba(0, 0, 0, 0.06);
+/*
+ * ---- 提醒动效（卡 137）---------------------------------------------------
+ * 与 src/lib/attention.ts 的 attnCssVars() 逐项相等：改值先改那边，
+ * tests/component/attention137.test.ts 比对两边。类在 src/styles/attention.css。
+ */
+:root {
+  --attn-breathe-period: 2400ms;
+  --attn-breathe-ease: cubic-bezier(0.2, 0.6, 0.3, 1);
+  --attn-breathe-scale: 1.35;
+  --attn-breathe-opacity: 0.9;
+  --attn-turn-period: 12000ms;
+  --attn-spark-period: 6000ms;
+  --attn-spark-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --attn-ripple-period: 2800ms;
+  --attn-ripple-ease: cubic-bezier(0.2, 0.6, 0.3, 1);
+  --attn-ripple-scale: 2.4;
+  --attn-ripple-opacity: 0.9;
+  --attn-flare-duration: 900ms;
+  --attn-flare-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --attn-collect-step: 120ms;
+  --attn-blink-duration: 600ms;
+  --attn-blink-count: 3;
+  --attn-blink-dim: 0.15;
+  --attn-pop-duration: 400ms;
+  --attn-pop-ease: cubic-bezier(0.3, 0.8, 0.2, 1);
+  --attn-pop-from: 0.4;
+  --attn-beacon-period: 2000ms;
+  --attn-beacon-ease: cubic-bezier(0.2, 0.6, 0.3, 1);
+  --attn-beacon-scale: 2.2;
+  --attn-beacon-opacity: 0.8;
+  --attn-beacon-dot: 1.25;
+  --attn-sun-period: 90000ms;
+  --attn-sway-ease: ease-in-out;
+  --attn-hover-scale: 1.08;
+  --attn-hover-duration: 180ms;
+  --attn-hover-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --attn-press-offset: 2px;
+  --attn-press-scale: 1.04;
+  --attn-press-duration: 90ms;
+  --attn-still-stroke: 2.5px;
+  --attn-still-gap: 2px;
+}
+
+/*
+ * ---- 星座收藏册（卡 137）-------------------------------------------------
+ * 徽章尺寸、星座小图与新收集徽章的翻入。类在 src/features/collection/collection.css。
+ */
+:root {
+  --collection-badge-home: 62px;
+  --collection-badge-phone: 50px;
+  --collection-badge-wall: 64px;
+  --collection-badge-cell: 78px;
+  --collection-mini-near: 88px;
+  --collection-mini-share: 0.66;
+  --collection-ring-width: 2.5px;
+  --collection-untouched-opacity: 0.75;
+  --collection-flip-duration: 600ms;
+  --collection-flip-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --collection-bar-h: 4px;
+  --collection-bar-gap: 3px;
+  --collection-album-max: 1120px;
+}
+
+/*
+ * sonner 提示（卡 137，登录后的「Signed in」等）：它挂在页面根上，不在任何天空面里，
+ * 原是浅绿白底。页面上有天空面时改成天空的深色卡片。这里读不到天空段的变量，
+ * 只能照抄：底 --sky-card、边 --sky-glass-border、字 --on-sky-text、成功边 --lit，
+ * attention137 测试比对它们与 [data-surface="sky"] 段相等。
+ */
+:root:has([data-surface="sky"]) [data-sonner-toaster] {
+  --normal-bg: #171C2A;
+  --normal-border: rgba(255, 255, 255, 0.14);
+  --normal-text: #EDE9DE;
+  --success-bg: #171C2A;
+  --success-border: #D4B06A;
+  --success-text: #EDE9DE;
+}
+
+/*
+ * ---- 卡 138 E：我的页拆成收藏册与个人资料 -------------------------------
+ * 卡片边用 B 段（sky 块）的 --edge-hi / --edge-lo。
+ */
+:root {
+  --me-page-max: 1312px;
+  --me-tabs-h: 40px;
+  --collection-subject-planet: 26px;
 }

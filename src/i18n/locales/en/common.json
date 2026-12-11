@@ -158,6 +158,7 @@
     },
     "deleteAccount": {
       "heading": "Delete account",
+      "open": "Delete my account",
       "consequences": "Deleting your account can't be undone. Your learning history, your progress and your conversations are deleted with it.",
       "consequences_formal": "Deleting your account can't be undone. Your learning history, your progress and your conversations are deleted with it.",
       "parentLinks": "The links to your children end as well.",
@@ -493,6 +494,9 @@
     "unavailable": "Status unavailable"
   },
   "studentRoutes": {
+    "album": {
+      "title": "Constellation collection"
+    },
     "ask": {
       "title": "Ask"
     },
@@ -607,5 +611,9 @@
     "grade_secondary_i": "Lower secondary (year not given)",
     "grade_secondary_ii": "Upper secondary (Gymnasium)",
     "notSet": "Year not given"
+  },
+  "me136": {
+    "loading": "Reading your sky ...",
+    "failed": "Your star map could not be loaded, so your collection is not shown."
   }
 }

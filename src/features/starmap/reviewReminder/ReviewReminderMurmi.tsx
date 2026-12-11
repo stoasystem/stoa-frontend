@@ -1,11 +1,12 @@
 /*
- * The review reminder's Murmi (#593): in the map's bottom-right corner, above
- * the zoom buttons. While reviews are due it whistles (`calling`) beside the
+ * The review reminder's Murmi (#593): a chip in the map's status strip (card
+ * 136; it stood in the bottom-right corner). While reviews are due it whistles (`calling`) beside the
  * count, and is a button: a tap flies to the star with the most cards due and
  * Murmi's bubble opens there (`ReviewReminderBubble`). While reviews are
  * scheduled but none is due it sleeps beside when the next one is, and is
  * only words. The figure is decorative; the words beside it say everything,
- * and are the button's name.
+ * and are the button's name. On a phone (`compact`) the words are for a
+ * screen reader and the chip shows Murmi and the count due.
  *
  * `calling` animates on the first star map visit of the student's day, then
  * holds still (and under reduced motion it always holds still, as `Murmi`
@@ -23,10 +24,9 @@ import { pathForTarget } from '@/features/starmap/view/layers'
 import type { ReviewReturnState } from '@/features/starmap/view/reviewReturn'
 import { localDay, nextReview, readDay, reminderKeys, writeDay, type ReminderMood } from '@/features/starmap/reviewReminder/reviewReminder'
 import { formattingLocale } from '@/i18n/languages'
+import { useOnceInSession } from '@/lib/attention'
 import { cn } from '@/lib/utils'
 import type { ReviewSummary } from '@/types/practice'
-
-const GLASS = { background: 'var(--sky-glass)', backdropFilter: 'blur(var(--sky-glass-blur))', WebkitBackdropFilter: 'blur(var(--sky-glass-blur))' }
 
 export type ReviewReminderCornerProps = {
   mood: ReminderMood
@@ -34,6 +34,8 @@ export type ReviewReminderCornerProps = {
   ownerId: string
   /** The tap, while reviews are due; absent when no star on the map says it has cards due. */
   onOpen?: () => void
+  /** A phone's strip: Murmi and the count, the words for a screen reader. */
+  compact?: boolean
 }
 
 /** What the reminder says: the count due, or when the next review is. */
@@ -47,7 +49,7 @@ export function useReminderWords(mood: ReminderMood, summary: Pick<ReviewSummary
   return t('reviewReminder.next', { when: next.when })
 }
 
-export function ReviewReminderCorner({ mood, summary, ownerId, onOpen }: ReviewReminderCornerProps) {
+export function ReviewReminderCorner({ mood, summary, ownerId, onOpen, compact = false }: ReviewReminderCornerProps) {
   const words = useReminderWords(mood, summary)
   const { seen } = reminderKeys(ownerId)
   const [today] = useState(() => localDay(new Date()))
@@ -57,37 +59,43 @@ export function ReviewReminderCorner({ mood, summary, ownerId, onOpen }: ReviewR
     if (mood === 'calling') writeDay(seen, today)
   }, [mood, seen, today])
 
-  const figure = <Murmi mood={mood} size={36} animated={animated} facing="left" />
-  const text = <span className="min-w-0 text-[13px] font-semibold leading-tight">{words}</span>
-  const shape = 'pointer-events-auto inline-flex min-h-11 max-w-[260px] items-center gap-2 rounded-full border border-solid border-[color:var(--sky-glass-border)] py-1 pl-2 pr-3.5 text-on-sky'
+  // 卡 137：有到期复习时按钮闪三下后静止，同一会话只闪一次。
+  const blink = useOnceInSession('reviewDue', mood === 'calling')
+  const figure = <Murmi mood={mood} size={28} animated={animated} facing="left" />
+  const count = mood === 'calling' && compact ? (
+    <span aria-hidden="true" className="text-[13px] font-bold leading-none">
+      {summary.dueCount}
+    </span>
+  ) : null
+  const text = <span className={cn('min-w-0 text-[13px] font-bold leading-tight', compact && 'sr-only')}>{words}</span>
+  const shape = cn(
+    'inline-flex min-h-11 max-w-[240px] shrink-0 items-center gap-1.5 rounded-[var(--corner-pill)] py-0 text-on-sky',
+    compact ? 'pr-2 pl-1.5' : 'pr-3 pl-1.5',
+    mood === 'calling' ? 'bg-[color:var(--shell136-gold-tint)] text-[color:var(--shell136-gold)]' : 'bg-transparent',
+  )
 
   return (
-    <div className="pointer-events-none absolute inset-0 @container" data-review-reminder={mood}>
-      <div
-        data-starmap-overlay
-        className={cn(
-          'pointer-events-none absolute right-4 bottom-[calc(1rem+var(--page-bottom-inset,0px)+106px)]',
-          '@3xl:right-6 @3xl:bottom-[calc(1.5rem+var(--page-bottom-inset,0px)+82px)]',
-        )}
-      >
-        {mood === 'calling' && onOpen ? (
-          <button
-            type="button"
-            data-review-reminder-open
-            onClick={onOpen}
-            className={cn(shape, 'cursor-pointer hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring')}
-            style={GLASS}
-          >
-            {figure}
-            {text}
-          </button>
-        ) : (
-          <p className={cn(shape, 'm-0', mood === 'sleeping' && 'text-[color:var(--on-sky-text-body)]')} style={GLASS}>
-            {figure}
-            {text}
-          </p>
-        )}
-      </div>
+    <div data-review-reminder={mood} data-starmap-overlay className="flex">
+      {mood === 'calling' && onOpen ? (
+        <button
+          type="button"
+          data-review-reminder-open
+          onClick={onOpen}
+          title={compact ? words : undefined}
+          data-attn-blink={blink ? '' : undefined}
+          className={cn(shape, blink && 'attn-blink3', 'cursor-pointer border-0 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring')}
+        >
+          {figure}
+          {count}
+          {text}
+        </button>
+      ) : (
+        <p className={cn(shape, 'm-0', mood === 'sleeping' && 'text-[color:var(--on-sky-text-body)]')} title={compact ? words : undefined}>
+          {figure}
+          {count}
+          {text}
+        </p>
+      )}
     </div>
   )
 }

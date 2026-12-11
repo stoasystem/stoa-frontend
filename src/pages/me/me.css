@@ -1,0 +1,110 @@
+/* 卡 138 学生「我的」两页：头部、分段切换与资料卡片网格。值都来自 brand-tokens.css。 */
+@layer components {
+  .me-page {
+    max-width: var(--me-page-max);
+  }
+
+  .me-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-16);
+  }
+
+  .me-tabs {
+    display: flex;
+    gap: var(--space-4);
+    padding: var(--space-4);
+    border: 1px solid var(--edge-lo);
+    border-radius: var(--r-pill);
+    background: var(--sky-card-raised);
+    box-shadow: inset 0 1px 0 var(--edge-hi);
+  }
+
+  .me-tab {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--me-tabs-h);
+    padding: 0 var(--space-20);
+    border-radius: var(--r-pill);
+    color: var(--on-sky-text-body);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .me-tab:hover {
+    color: var(--on-sky-text);
+  }
+
+  .me-tab[aria-current='page'] {
+    background: var(--lit);
+    color: var(--on-sky-button-text);
+  }
+
+  .me-tab:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  /* 资料卡片：手机一栏，平板两栏，≥1280 按画板分三栏 */
+  .me-cards {
+    columns: 1;
+    column-gap: var(--space-20);
+  }
+
+  .me-col {
+    display: contents;
+  }
+
+  .me-card {
+    break-inside: avoid;
+    margin-bottom: var(--space-20);
+    padding-top: var(--space-16);
+    padding-bottom: var(--space-4);
+    border: 1px solid var(--edge-lo);
+    border-radius: var(--r-card);
+    background: var(--sky-2);
+    box-shadow: inset 0 1px 0 var(--edge-hi), var(--shadow-hard);
+  }
+
+  .me-card:empty {
+    display: none;
+  }
+
+  .me-card[data-danger] {
+    border-color: color-mix(in srgb, var(--red) 35%, var(--edge-lo));
+  }
+
+  @media (min-width: 768px) {
+    .me-cards {
+      columns: 2;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .me-cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-20);
+      align-items: start;
+    }
+
+    .me-col {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-20);
+    }
+
+    .me-col > .me-card {
+      margin-bottom: 0;
+    }
+  }
+}
+
+/* 卡片里各组原有的边框与底色交给外层卡片；写在层外，才压得过各组自带的工具类 */
+.me-card section > div,
+.me-card [data-group] {
+  border-color: transparent;
+  background: transparent;
+}

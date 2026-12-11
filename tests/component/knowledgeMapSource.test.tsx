@@ -1,12 +1,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, render, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { CollectionAlbum } from '@/features/collection/CollectionAlbum'
 import {
   KnowledgeMapSourceProvider,
   projectStarMap,
 } from '@/features/starmap/readModelSource'
-import { StarMapSourceContext, useStarMapSource } from '@/features/starmap/starMapSource'
+import { StarMapSourceContext, emptyStarMapSource, useStarMapSource } from '@/features/starmap/starMapSource'
+import { KNOWLEDGE_MAP_KEY } from '@/hooks/practice/useKnowledgeMapQuery'
 import { getKnowledgeMap } from '@/services/practice/practiceApi'
 import { useAuthStore } from '@/store/authStore'
 import type { KnowledgeMapResponse } from '@/types/practice'
@@ -338,6 +341,77 @@ describe('projecting one galaxy out of the sky', () => {
 
   it('falls back to the subject the sky names when the request asks for none', () => {
     expect(projectStarMap(sky(), request('')).subject.subjectId).toBe('math')
+  })
+})
+
+// 卡 139：刚点亮一颗星后第一次回到星图，计数要是新的。练习时天空被标过期，
+// 可之后落地的读取会清掉标记：标记前就发出的那次，或完成课时立刻重读、
+// 后端还没跟上的那次。到场时只看标记，就一直画旧数，直到刷新。
+describe('back on the map after a star is lit (card 139)', () => {
+  const before = () => sky()
+  const after = () => sky({ stars: [star('u1', 't1', 'lit'), star('u2', 't1', 'lit'), star('u3', 't2', 'ready')] })
+
+  function onTheMap() {
+    signIn('student')
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const view = renderHook(() => useStarMapSource(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>
+          <KnowledgeMapSourceProvider>{children}</KnowledgeMapSourceProvider>
+        </QueryClientProvider>
+      ),
+    })
+    const lit = () => view.result.current.read(request('math')).summary.lit
+    return { client, view, lit }
+  }
+
+  it('reads again on arrival when an older read landed after the answer marked the sky stale', async () => {
+    mockedGet.mockResolvedValueOnce(before())
+    const { client, view, lit } = onTheMap()
+    await waitFor(() => expect(lit()).toBe(1))
+
+    // A read already on its way (a window focus, a chapter opened on a stale sky) when the last answer lights the star.
+    let land!: (value: KnowledgeMapResponse) => void
+    mockedGet.mockReturnValueOnce(new Promise((resolve) => (land = resolve)))
+    act(() => void client.refetchQueries({ queryKey: KNOWLEDGE_MAP_KEY }))
+    // The answer, as `useSubmitChallengeAnswerMutation` marks the skeleton.
+    await act(async () => client.invalidateQueries({ queryKey: KNOWLEDGE_MAP_KEY, exact: true, refetchType: 'none' }))
+    await act(async () => land(before()))
+    await waitFor(() => expect(client.getQueryState(KNOWLEDGE_MAP_KEY)?.isInvalidated).toBe(false))
+
+    mockedGet.mockResolvedValue(after())
+    act(() => view.result.current.arrive?.())
+    await waitFor(() => expect(lit()).toBe(2))
+  })
+
+  it('reads again on arrival when the read right after the lesson came back from before the lighting', async () => {
+    mockedGet.mockResolvedValueOnce(before())
+    const { client, view, lit } = onTheMap()
+    await waitFor(() => expect(lit()).toBe(1))
+
+    // Finishing the lesson reads every practice query again; that read does not have the star yet.
+    mockedGet.mockResolvedValueOnce(before())
+    await act(async () => client.invalidateQueries({ queryKey: ['practice'] }))
+    expect(mockedGet).toHaveBeenCalledTimes(2)
+
+    mockedGet.mockResolvedValue(after())
+    act(() => view.result.current.arrive?.())
+    await waitFor(() => expect(lit()).toBe(2))
+    // Owed once: the next arrival with nothing new asks for nothing.
+    act(() => view.result.current.arrive?.())
+    expect(mockedGet).toHaveBeenCalledTimes(3)
+  })
+
+  it('the collection reads again on arrival too', () => {
+    const arrive = vi.fn()
+    render(
+      <MemoryRouter>
+        <StarMapSourceContext.Provider value={{ ...emptyStarMapSource, arrive }}>
+          <CollectionAlbum />
+        </StarMapSourceContext.Provider>
+      </MemoryRouter>,
+    )
+    expect(arrive).toHaveBeenCalledTimes(1)
   })
 })
 

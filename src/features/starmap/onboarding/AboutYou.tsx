@@ -97,9 +97,8 @@ export function AboutYou({ grades, galaxies, ticked, saving, failed, onSave, onL
           data-starmap-overlay
           aria-labelledby={titleId}
           onKeyDown={onKeyDown}
-          className="starmap-first-landing pointer-events-auto max-h-full w-[min(400px,100%)] overflow-y-auto overscroll-contain rounded-[var(--corner-card)] border border-solid border-[color:var(--sky-glass-border)] px-5 py-4 text-on-sky"
+          className="starmap-first-landing pointer-events-auto max-h-full w-[min(400px,100%)] overflow-y-auto overscroll-contain starmap-flat-bubble px-5 py-4 text-on-sky"
           data-shown
-          style={{ background: 'var(--sky-glass)', backdropFilter: 'blur(var(--sky-glass-blur))', WebkitBackdropFilter: 'blur(var(--sky-glass-blur))' }}
         >
           <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
             <div className="flex items-center gap-3">

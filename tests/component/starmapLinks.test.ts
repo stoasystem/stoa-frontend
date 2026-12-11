@@ -24,8 +24,11 @@ import {
 } from '@/features/starmap/model/linkTiers'
 import { nebulaLinks, routeChapterIndices } from '@/features/starmap/model/links'
 import { orderedNebulae, orderedStars, type StarMap } from '@/features/starmap/model/starMap'
-import { createCanvas2DRenderer, withAlpha } from '@/features/starmap/render/canvas2d'
+import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
 import { drawLinks, LINE, LINK_INK, shortestDx, type LinkObstacles } from '@/features/starmap/render/links'
+import { LINE_LOOK } from '@/features/starmap/render/constellations'
+import { FLAT_INK } from '@/features/starmap/render/flatInk'
+import { crispWidth } from '@/features/starmap/render/glyph'
 import { STATE_IN_PROGRESS, STATE_LIT, STATE_WAITING, STATE_READY, type LinkInk, type SceneData, type SceneFrame, type StarMapRenderer } from '@/features/starmap/render/types'
 import type { LayerTarget } from '@/features/starmap/view/layers'
 import { lineReveal } from '@/features/starmap/view/semanticZoom'
@@ -470,35 +473,21 @@ describe('each tier in its own ink, through drawLinks (#121, #123)', () => {
     expect(stats.lines).toBe(4)
     for (const [to, tier] of tierOf) {
       const strokes = strokesTo(ctx, frame, to)
-      // Tier 1 has its warm glow under the line, the other solid tiers their
-      // soft light (LINE.soft), the dashed tier nothing; every tier, one line.
-      expect(strokes, `tier ${tier}`).toHaveLength(tier === TIER_WAITING ? 1 : 2)
-      const line = strokes[strokes.length - 1]
+      // 卡 136：扁平，每一级只有一笔线，没有发光底或柔光。
+      expect(strokes, `tier ${tier}`).toHaveLength(1)
+      const line = strokes[0]
       expect(line.style, `tier ${tier} ink`).toBe(inkFor(ink, tier))
       expect(line.width, `tier ${tier} width`).toBe(LINE.width[tier])
       expect(line.dash, `tier ${tier} dash`).toEqual(tier === TIER_WAITING ? [...LINE.dash] : [])
       expect(line.alpha, `tier ${tier} strength`).toBe(1)
-      if (tier === TIER_RECOMMENDED) {
-        const glow = strokes[0]
-        expect(glow.width).toBe(LINE.glow.width)
-        expect(glow.alpha).toBeCloseTo(LINE.glow.alpha)
-        expect(glow.dash).toEqual([])
-        expect(String(glow.style).replace(/\s/g, '')).toBe(withAlpha(inkFor(ink, tier), 1).replace(/\s/g, ''))
-      } else if (tier !== TIER_WAITING) {
-        const soft = strokes[0]
-        expect(soft.width).toBeCloseTo(LINE.width[tier] * LINE.soft.wide)
-        expect(soft.alpha).toBeCloseTo(LINE.soft.alpha)
-        expect(soft.dash).toEqual([])
-        expect(soft.style).toBe(inkFor(ink, tier))
-      }
     }
   })
 
   it('pins the tier constants to the token values (#121 table)', () => {
     expect(LINK_INK).toEqual({
-      recommended: 'rgba(242, 197, 114, 0.95)',
+      recommended: 'rgba(212, 176, 106, 0.95)',
       inProgress: 'rgba(255, 255, 255, 0.62)',
-      walked: 'rgba(242, 197, 114, 0.36)',
+      walked: 'rgba(212, 176, 106, 0.36)',
       waiting: 'rgba(255, 255, 255, 0.32)',
       bridge: 'rgba(170, 190, 255, 0.12)',
     })
@@ -524,7 +513,7 @@ describe('each tier in its own ink, through drawLinks (#121, #123)', () => {
         return [tier, strokes[strokes.length - 1]]
       }),
     )
-    const gold = [242, 197, 114]
+    const gold = [212, 176, 106]
     const rgbOf = (style: unknown) => (String(style).match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
 
     // Walked: the earned gold, drawn solid.
@@ -537,6 +526,57 @@ describe('each tier in its own ink, through drawLinks (#121, #123)', () => {
     // ink, so the rule still reads without colour (#121 is about relevance,
     // not decoration).
     expect(drawn.get(TIER_WALKED)!.dash).not.toEqual(drawn.get(TIER_WAITING)!.dash)
+  })
+
+  // 卡 139 L：星座天空里先修连线照卡 138 B 的线条语言：两层描边、星外留缝、按两端星的状态着色。
+  describe('prerequisite lines in the constellation look (card 139 L)', () => {
+    const REACH = 10
+    const look = { box: LINE_LOOK.refBox, dpr: 2, reach: () => REACH, ink: FLAT_INK }
+    const w = (px: number) => crispWidth(px, 2)
+
+    it('a halo under each line, then dotted and a step thinner than the constellation lines, inked by the state of its two stars', () => {
+      const { scene, frame } = tierScene()
+      const ctx = inkContext()
+      const stats = drawLinks(ctx, scene, frame, THEME, { segments: [], boxes: [] }, { look })
+      expect(stats.lines).toBe(4)
+      const of = (to: number) => strokesTo(ctx, frame, to)
+      const thin = (px: number) => w(px * LINE_LOOK.link.share)
+      const dots = [...LINE_LOOK.link.dash]
+      for (const to of [1, 2, 3, 4]) {
+        expect(of(to)[0].style, `line to ${to}: halo first`).toBe(FLAT_INK.lineHalo)
+        expect(of(to)[0].width).toBe(thin(LINE_LOOK.halo))
+        // 卡 139 L：任何状态都是点线，比同状态的星座连线细。
+        for (const stroke of of(to).slice(1)) {
+          expect(stroke.dash, `line to ${to}: dotted`).toEqual(dots)
+          expect(stroke.dash.length).toBeGreaterThan(0)
+        }
+      }
+      // 1 可学：亮灰。
+      expect(of(1).slice(1).map((s) => [s.style, s.width])).toEqual([[FLAT_INK.lineReady, thin(LINE_LOOK.ready)]])
+      expect(of(1)[1].width).toBeLessThan(w(LINE_LOOK.ready))
+      // 2 学习中：淡金底，上面金段从点亮的中心星那端推进 progressMin。
+      expect(of(2).slice(1).map((s) => [s.style, s.width])).toEqual([[FLAT_INK.lineProgress, thin(LINE_LOOK.progressTrack)], [FLAT_INK.lineWalked, thin(LINE_LOOK.progress)]])
+      expect(of(2)[2].width).toBeLessThan(w(LINE_LOOK.progress))
+      const full = 200 - 2 * (REACH + LINE_LOOK.gap)
+      expect(of(2)[2].to[0]).toBeCloseTo(500 - (REACH + LINE_LOOK.gap) - LINE_LOOK.progressMin * full, 3)
+      // 3 两端点亮：金。
+      expect(of(3).slice(1).map((s) => [s.style, s.width])).toEqual([[FLAT_INK.lineWalked, thin(LINE_LOOK.lit)]])
+      expect(of(3)[1].width).toBeLessThan(w(LINE_LOOK.lit))
+      // 4 有未解锁一端：暗灰。
+      expect(of(4).slice(1).map((s) => [s.style, s.width])).toEqual([[FLAT_INK.lineLocked, thin(LINE_LOOK.locked)]])
+    })
+
+    it('stops short of each star by its reach and the gap, as the constellation lines do', () => {
+      const { scene, frame } = tierScene()
+      const ctx = inkContext()
+      drawLinks(ctx, scene, frame, THEME, { segments: [], boxes: [] }, { look })
+      // 到星 1（x=700）的线止于 700 - (reach + gap)。
+      expect(strokesTo(ctx, frame, 1)[0].to[0]).toBeCloseTo(700 - REACH - LINE_LOOK.gap, 3)
+      // 对照：不给 look 时照旧按字形大小退。
+      const old = inkContext()
+      drawLinks(old, scene, frame, THEME, { segments: [], boxes: [] })
+      expect(strokesTo(old, frame, 1)[0].to[0]).not.toBeCloseTo(700 - REACH - LINE_LOOK.gap, 1)
+    })
   })
 })
 

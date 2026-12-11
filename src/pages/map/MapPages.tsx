@@ -2,15 +2,24 @@
  * and the path picks what is chosen -- the galaxy, a nebula, a star. The
  * manifest still passes each page a `titleKey`; the map names itself instead
  * (the subject, the nebula, or the star). */
+import { SolarHomeLoading } from '@/features/solarSystem/SolarHomeLoading'
+import { SolarSystemHome } from '@/features/solarSystem/SolarSystemHome'
+import { useSolarHome } from '@/features/solarSystem/useSolarHome'
 import { PlanetScreen } from '@/pages/map/PlanetScreen'
 
 function MapScreen() {
   return <PlanetScreen />
 }
 
-/** `/`: the default subject's star map (last opened, else the first with content). */
+/**
+ * `/`: the solar system (card 136) for a student past the first landing;
+ * for everyone the first landing is still for, the default subject's star
+ * map as before (last opened, else the first with content).
+ */
 export function MapHomePage() {
-  return <MapScreen />
+  const home = useSolarHome()
+  // One page either way, so Ask's dock stays mounted when the choice is made.
+  return <PlanetScreen>{home === 'galaxy' ? <SolarSystemHome /> : home === 'pending' ? <SolarHomeLoading /> : undefined}</PlanetScreen>
 }
 
 /**

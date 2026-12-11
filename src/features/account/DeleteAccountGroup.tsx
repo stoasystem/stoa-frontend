@@ -30,17 +30,19 @@ export function confirmsDeletion(typed: string, word: string): boolean {
  * the "accepted" toast. A failure says only that it did not work: the backend's
  * reason is not the reader's to act on.
  */
-export function DeleteAccountGroup() {
+export function DeleteAccountGroup({ collapsible = false }: { collapsible?: boolean }) {
   const user = useAuthStore((state) => state.user)
   // Nobody signed in has no account to delete.
-  return user ? <DeleteAccountForm user={user} /> : null
+  return user ? <DeleteAccountForm user={user} collapsible={collapsible} /> : null
 }
 
-function DeleteAccountForm({ user }: { user: CurrentUser }) {
+function DeleteAccountForm({ user, collapsible }: { user: CurrentUser; collapsible: boolean }) {
   const { t } = useTranslation('common')
   const context = useAddressContext()
   const { signOut } = useSignOut()
   const [typed, setTyped] = useState('')
+  // 卡 138：学生的 /me 上先只给一个链接，点了才展开确认输入。
+  const [open, setOpen] = useState(!collapsible)
 
   const remove = useMutation({
     mutationFn: deleteAccount,
@@ -76,7 +78,20 @@ function DeleteAccountForm({ user }: { user: CurrentUser }) {
         {user.role === 'parent' && (
           <p className="m-0 text-[15px] leading-[1.45] text-ink">{t('me.deleteAccount.parentLinks', { context })}</p>
         )}
-        <form className="grid max-w-md gap-4" onSubmit={submit} noValidate>
+        {collapsible && (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls="me-delete-account-form"
+            onClick={() => setOpen((was) => !was)}
+            className="self-start font-semibold text-red underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            style={{ minHeight: ROW.settings, font: 'var(--t-subhead)', fontWeight: 600 }}
+            data-delete-account-open
+          >
+            {t('me.deleteAccount.open')}
+          </button>
+        )}
+        <form id="me-delete-account-form" hidden={!open} className={open ? 'grid max-w-md gap-4' : 'hidden'} onSubmit={submit} noValidate>
           <TextField
             id="me-delete-account-confirm"
             label={t('me.deleteAccount.confirmLabel', { context, word })}

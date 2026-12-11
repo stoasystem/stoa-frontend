@@ -1,3 +1,4 @@
+import { ChevronLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { SegmentedNav, type SegmentedNavItem } from '@/components/base/Segmented'
@@ -18,10 +19,10 @@ import { cn } from '@/lib/utils'
  * into the 8 px edge padding, so the drawn avatar stays 8 from the edge and no
  * two targets overlap.
  *
- * Over a sky page (`sky`) the bar is the sky too, at 86% under the same blur,
- * with the logo in white and the bell and avatar in their sky values: a white
- * bar over the night sky read as a different product (#183 review). The light
- * pages keep the light bar.
+ * Over a sky page (`sky`) the bar is the sky too, solid and flat since card
+ * 136, with the logo in white and the bell and avatar in their sky values: a
+ * white bar over the night sky read as a different product (#183 review). The
+ * light pages keep the light bar under its blur.
  *
  * `seamless` leaves the separator out, for a page whose top is one surface
  * with the bar (the star map, #649). Over the sky it also lays the map's mist
@@ -81,11 +82,10 @@ export function TopBar({
       style={{
         background: sky
           ? seamless
-            ? 'linear-gradient(var(--sky-mist), var(--sky-mist)), color-mix(in srgb, var(--sky) 86%, transparent)'
-            : 'color-mix(in srgb, var(--sky) 86%, transparent)'
+            ? 'linear-gradient(var(--sky-mist), var(--sky-mist)), var(--sky)'
+            : 'var(--sky)'
           : 'var(--bar)',
-        backdropFilter: 'blur(var(--bar-blur))',
-        WebkitBackdropFilter: 'blur(var(--bar-blur))',
+        ...(sky ? {} : { backdropFilter: 'blur(var(--bar-blur))', WebkitBackdropFilter: 'blur(var(--bar-blur))' }),
         paddingTop: 'env(safe-area-inset-top)',
       }}
     >
@@ -127,5 +127,24 @@ export function TopBar({
         />
       )}
     </header>
+  )
+}
+
+/*
+ * The way up from a student's sky page (card 136): no border, "‹ the level
+ * above", in the star map's breadcrumb size and colour.
+ */
+export function SkyBackLink({ to, label }: { to: string; label: string }) {
+  return (
+    <Link
+      to={to}
+      data-sky-back
+      className="t-label inline-flex min-h-11 min-w-0 max-w-full items-center gap-1 self-start text-[color:var(--on-sky-plain)] no-underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      <ChevronLeft size={18} strokeWidth={1.6} aria-hidden="true" className="shrink-0" />
+      <span className="t-clamp-1 min-w-0" title={label}>
+        {label}
+      </span>
+    </Link>
   )
 }

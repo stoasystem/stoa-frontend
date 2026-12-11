@@ -116,6 +116,61 @@ export const GLYPH_SMALL: GlyphCut = {
 export const SMALL_CUT_BELOW = 30
 
 /**
+ * 卡 136 扁平星点，按字形框边长的比例：未点亮是深色实心加硬边环，点亮是金色芯加一圈色块，
+ * 学习中是金芯加金环（进度弧画在环上），等待前置是更细更暗的环。没有光晕、射线和渐变。
+ */
+export const FLAT_GLYPH = {
+  ready: { ring: 0.19, width: 0.06 },
+  waiting: { ring: 0.16, width: 0.045 },
+  lit: { disc: 0.3, core: 0.13 },
+  inProgress: { core: 0.15, ring: 0.33, width: 0.065, track: 0.35 },
+  recommended: { ring: 0.45, width: 0.03, dash: [0.05, 0.065] as readonly [number, number] },
+  review: { offset: 0.25, radius: 0.06, outline: 0.025 },
+} as const
+
+/**
+ * 卡 137 星的六种状态（States 画板），按字形框边长的比例；形状各不相同，不只靠颜色：
+ *
+ *   未解锁    小灰点，不描边
+ *   可以学    空心圆，白描边
+ *   推荐下一颗 空心圆外加金色虚线环（缓转，见提醒动效）
+ *   学习中    淡金底环上一段实金进度弧，弧长 = 课程完成比例，内有实心金点（向外呼吸）
+ *   已点亮    金色四芒星，中心浅金点
+ *   该复习了  四芒星右上角加白点
+ *
+ * 线宽不细于 minStroke px。图例（StarGlyph.tsx）应与此同一套。卡 138 B 按 States 画板调了学习中与已点亮。
+ */
+export const STATE_GLYPH = {
+  waiting: { dot: 0.14 },
+  ready: { ring: 0.2, width: 0.078 },
+  recommended: { ring: 0.46, width: 0.064, dash: [0.14, 0.18] as readonly [number, number] },
+  inProgress: { ring: 0.36, width: 0.088, core: 0.136 },
+  lit: { tip: 0.32, waist: 0.3, core: 0.08 },
+  review: { offset: 0.28, radius: 0.12, outline: 0.06 },
+  minStroke: 1,
+} as const
+
+/** 卡 138 B：进度弧从正上方顺时针走，弧长 = progress（夹在 0..1）。 */
+export function progressArc(progress: number): { from: number; to: number } {
+  const done = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0
+  return { from: -Math.PI / 2, to: -Math.PI / 2 + Math.PI * 2 * done }
+}
+
+/** 卡 138 B：线宽对齐到整设备像素，至少 1 个设备像素；不给 dpr 时原样返回。 */
+export function crispWidth(width: number, dpr?: number): number {
+  if (!dpr || !(dpr > 0)) return width
+  return Math.max(1, Math.round(width * dpr)) / dpr
+}
+
+/** 扁平星点在远处的点：同样的四种样子，按点框比例。 */
+export const FLAT_DOT = {
+  ready: { ring: 0.26, width: 0.1 },
+  waiting: { ring: 0.22, width: 0.08 },
+  lit: { disc: 0.4, core: 0.24 },
+  inProgress: { core: 0.17, ring: 0.36, width: 0.09 },
+} as const
+
+/**
  * The dot cut: what a knowledge point is far out (#109), where a full glyph
  * per star would pack a nebula solid. The states are told apart there by
  * figure, not by colour or by a tenth of a pixel of radius: the legend's

@@ -31,7 +31,7 @@
  * the demo knowledge point's lessons completed on the page) does it put a
  * star map source of its own in front of the app's: the demo sky as it was
  * before star clusters -- for `newcomer` gathered into star clusters as
- * production lays every sky out (`layoutClusteredSky`), so the first landing
+ * production lays every sky out (`layoutConstellationSky`), so the first landing
  * opens a cluster's route scene as it does for a real newcomer (#747).
  */
 import type { TFunction } from 'i18next'
@@ -50,7 +50,8 @@ import {
 } from '@/dev/preview/demoSource'
 import { withKnowledgeBase } from '@/dev/demo/clusters/demoClusterMap'
 import { asNewcomer } from '@/dev/demo/sky/newcomer'
-import { layoutClusteredSky } from '@/features/starmap/route/clusteredSky'
+import { layoutConstellationSky } from '@/features/starmap/constellation/layoutConstellationSky'
+import { allRegions } from '@/features/starmap/constellation/regions'
 import type { SupportedLanguage } from '@/i18n/languages'
 import { readDemoStarMap } from '@/dev/demo/sky/source'
 import { LightingEventSourceContext, type LightingEventSource } from '@/features/starmap/lighting/lightingEvents'
@@ -236,7 +237,44 @@ function demoFollowedSky(size: FixtureSize): KnowledgeMapResponse {
     },
     size,
   ))
-  return { subjectId, galaxies: map.subjects, nebulae: sky.nebulae, stars: map.stars, prerequisites: map.prerequisites, summary: map.summary }
+  return withAlbumPreview({ subjectId, galaxies: map.subjects, nebulae: sky.nebulae, stars: map.stars, prerequisites: map.prerequisites, summary: map.summary })
+}
+
+const albumSkies = new WeakMap<KnowledgeMapResponse['stars'], { mode: string; stars: KnowledgeMapResponse['stars'] }>()
+
+/**
+ * `&album=near` / `&album=start`: the album's empty states, on the demo sky. `near`: every
+ * constellation the demo student has collected loses its last star, so none is collected
+ * and the closest shows; `start`: nothing lit, nothing in progress, no recommendation, so
+ * the album points at the first start. Only the preview reads it; the same array for the
+ * same sky, so the engine keeps its tiles.
+ */
+function withAlbumPreview(sky: KnowledgeMapResponse): KnowledgeMapResponse {
+  const mode = new URLSearchParams(window.location.search).get('album')
+  if (mode !== 'near' && mode !== 'start') return sky
+  const known = albumSkies.get(sky.stars)
+  let stars = known?.mode === mode ? known.stars : null
+  if (!stars) {
+    if (mode === 'start') {
+      stars = sky.stars.map((star) => ({ ...star, state: 'ready' as const, progress: 0, recommendation: null }))
+    } else {
+      const byId = new Map(sky.stars.map((star) => [star.unitId, star]))
+      const dim = new Set<string>()
+      for (const region of allRegions()) {
+        const members = region.units.filter((unitId) => byId.has(unitId))
+        if (members.length > 0 && members.every((unitId) => byId.get(unitId)!.state === 'lit')) dim.add(members[members.length - 1])
+      }
+      stars = sky.stars.map((star) => (dim.has(star.unitId) ? { ...star, state: 'ready' as const, progress: 0 } : star))
+    }
+    albumSkies.set(sky.stars, { mode, stars })
+  }
+  const litIn = (subjectId: string) => stars.filter((star) => star.state === 'lit' && sky.nebulae.find((n) => n.topicId === star.nebulaId)?.subjectId === subjectId).length
+  return {
+    ...sky,
+    stars,
+    galaxies: sky.galaxies.map((galaxy) => ({ ...galaxy, lit: litIn(galaxy.subjectId) })),
+    summary: { ...sky.summary, lit: stars.filter((star) => star.state === 'lit').length },
+  }
 }
 
 const longNebulae = new WeakMap<Nebula[], { t: TFunction<'starmap'>; nebulae: Nebula[] }>()
@@ -262,9 +300,9 @@ function asClusters(map: StarMap, language: SupportedLanguage): StarMap {
   const known = clustered.get(map.stars) ?? new Map<string, StarMap>()
   clustered.set(map.stars, known)
   const hit = known.get(language)
-  if (hit) return { ...map, nebulae: hit.nebulae, stars: hit.stars }
-  const sky = layoutClusteredSky(map, language, { seed: 116 })
-  const made = { ...map, nebulae: sky.nebulae, stars: sky.stars }
+  if (hit) return { ...map, nebulae: hit.nebulae, stars: hit.stars, figures: hit.figures }
+  const sky = layoutConstellationSky(map, language, { seed: 116 })
+  const made = { ...map, nebulae: sky.nebulae, stars: sky.stars, figures: sky.figures }
   known.set(language, made)
   return made
 }

@@ -320,3 +320,47 @@ export function keyStars(scene: KeyStarScene, inProgress: number): Uint8Array {
   }
   return key
 }
+
+/**
+ * 卡 138 B：只在词与词之间折行，不拆单词；最多 maxLines 行。fits 为 false 表示有词比 max 宽、
+ * 或行数超了：那个词截断加省略号，超出的最后一行截断加省略号。
+ */
+export function wrapWords(text: string, measure: (line: string) => number, max: number, maxLines = Infinity): { lines: string[]; fits: boolean } {
+  const words = text.trim().replace(/\s+/g, ' ').split(' ')
+  let fits = true
+  const lines: string[] = []
+  for (const word of words) {
+    const last = lines.length - 1
+    if (last >= 0 && measure(`${lines[last]} ${word}`) <= max) lines[last] = `${lines[last]} ${word}`
+    else lines.push(word)
+  }
+  const out = lines.map((line) => {
+    if (measure(line) <= max) return line
+    fits = false
+    return cutToWidth(line, measure, max)
+  })
+  if (out.length <= maxLines) return { lines: out, fits }
+  const kept = out.slice(0, maxLines - 1)
+  const tail = cutToWidth(lines.slice(maxLines - 1).join(' '), measure, max, true)
+  return { lines: [...kept, tail], fits: false }
+}
+
+/**
+ * 卡 138 B：名字按 sizes 依次试字号（大到小），取第一个整词放得下的；都放不下时用最小号并截断。
+ * measureAt(px) 返回该字号下的量宽函数。
+ */
+export function wrapWholeWords(
+  text: string,
+  measureAt: (px: number) => (line: string) => number,
+  sizes: readonly number[],
+  max: number,
+  maxLines = Infinity,
+): { lines: string[]; px: number } {
+  let result = { lines: [text], px: sizes[0] }
+  for (const px of sizes) {
+    const wrapped = wrapWords(text, measureAt(px), max, maxLines)
+    result = { lines: wrapped.lines, px }
+    if (wrapped.fits) break
+  }
+  return result
+}

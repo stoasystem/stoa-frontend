@@ -1,9 +1,10 @@
 /*
  * The design preview draws the production star map (#747): the demo
  * backend's `GET /practice/knowledge-map` has the real mathematics knowledge
- * base, which the production read model gathers into four star clusters, and
- * the demo knowledge point -- the one star with a chapter -- is in Geometry,
- * mathematics' recommendation, so Geometry's route opens on a star whose
+ * base, which the production read model gathers into the constellation
+ * regions of card 137, and the demo knowledge point -- the one star with a
+ * chapter -- is in "Lines, angles, triangles and circles", mathematics'
+ * recommendation, so that region's route opens on a star whose
  * "Start practising" opens a real chapter.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -22,7 +23,7 @@ import { DEMO_BRIDGE_STAR, DEMO_KNOWLEDGE_POINT } from '@/dev/demo/sky/demoSky'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { SURFACES } from '@/dev/preview/surfaces'
 import { projectStarMap } from '@/features/starmap/readModelSource'
-import { clustersOf } from '@/features/starmap/route/clusters'
+import { CLUSTER_TABLE, clustersOf } from '@/features/starmap/route/clusters'
 import { resolveTarget } from '@/features/starmap/view/layers'
 
 vi.mock('@/services/analytics/analyticsClient', () => ({ trackEvent: vi.fn() }))
@@ -31,34 +32,35 @@ vi.mock('@/services/practice/practiceApi', async (importOriginal) => ({
   getKnowledgeMap: vi.fn(),
 }))
 
+const regionsOf = (subject: string) => CLUSTER_TABLE.filter((d) => d.clusterId.startsWith(`${subject}-`)).map((d) => d.clusterId)
+
 describe('the design preview star map (#747)', () => {
   const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
   const clusters = clustersOf(map, 'en')
 
-  it('is mathematics in four star clusters', () => {
-    expect(clusters.map((cluster) => cluster.clusterId)).toEqual(['numbers', 'geometry', 'algebra', 'data'])
+  it('is mathematics in sixteen constellation regions', () => {
+    expect(clusters.map((cluster) => cluster.clusterId)).toEqual(regionsOf('math'))
     expect(clusters.reduce((sum, cluster) => sum + cluster.total, 0)).toBe(99)
   })
 
-  it('opens Geometry on the demo knowledge point, which has a chapter', () => {
-    const geometry = clusters.find((cluster) => cluster.clusterId === 'geometry')!
+  it('opens Lines, angles, triangles and circles on the demo knowledge point, which has a chapter', () => {
+    const geometry = clusters.find((cluster) => cluster.clusterId === 'math-plane-geometry')!
     expect(geometry.next?.unitId).toBe(DEMO_KNOWLEDGE_POINT.unitId)
     expect(geometry.next?.chapter.lessonCount).toBeGreaterThan(0)
   })
 
   it('draws physics, German and English from the knowledge base too, in clusters, and keeps chemistry a cluster a topic', () => {
     const of = (subjectId: string) => clustersOf(projectStarMap(demoKnowledgeMap(1000), { subjectId, language: 'en' }), 'en')
-    expect(of('physics').map((cluster) => [cluster.clusterId, cluster.total])).toEqual([
-      ['physics-mechanics', 18],
-      ['physics-electricity', 11],
-      // Refraction, the demo sky's star that builds on the demo knowledge point, joins Sound and light.
-      ['physics-waves', 7],
-    ])
-    expect(of('german').map((cluster) => cluster.clusterId)).toEqual(['german-words', 'german-sentences', 'german-reading', 'german-language'])
-    expect(of('english').map((cluster) => cluster.clusterId)).toEqual(['english-grammar', 'english-me', 'english-out', 'english-world'])
+    expect(of('physics').map((cluster) => cluster.clusterId)).toEqual(regionsOf('physics'))
+    expect(of('physics').reduce((sum, cluster) => sum + cluster.total, 0)).toBe(36)
+    // Refraction, the demo sky's star that builds on the demo knowledge point, joins Oscillations, sound and light.
+    const waves = of('physics').find((cluster) => cluster.clusterId === 'physics-waves-sound-light')!
+    expect(waves.total).toBe(7)
+    expect(of('german').map((cluster) => cluster.clusterId)).toEqual(regionsOf('german'))
+    expect(of('english').map((cluster) => cluster.clusterId)).toEqual(regionsOf('english'))
     expect(of('chemistry').map((cluster) => cluster.clusterId)).toContain('reactions')
     // Refraction still waits on the demo knowledge point, across subjects.
-    const refraction = of('physics')[2].stars.find((star) => star.unitId === DEMO_BRIDGE_STAR)!
+    const refraction = waves.stars.find((star) => star.unitId === DEMO_BRIDGE_STAR)!
     expect(refraction.unlitPrerequisiteIds).toEqual([DEMO_KNOWLEDGE_POINT.unitId])
   })
 
@@ -122,10 +124,10 @@ describe('the design preview mounts the production star map source (#747)', () =
     await waitFor(() => expect(container.querySelector('[data-starmap-stage]')).not.toBeNull())
     expect(container.querySelector('[data-starmap-empty]')).toBeNull()
     const clusters = [...container.querySelectorAll<HTMLElement>('[data-nebula-link]')].map((link) => link.dataset.nebulaLink)
-    expect(clusters).toEqual(expect.arrayContaining(['numbers', 'geometry', 'algebra', 'data']))
+    expect(clusters).toEqual(expect.arrayContaining(['math-integers', 'math-plane-geometry', 'math-equations', 'math-statistics']))
   })
 
-  it.each(['physics', 'german', 'english'])('opens the %s surfaces: the whole view of its clusters, and a route scene', async (subject) => {
+  it.each(['physics', 'german', 'english'])('opens the %s surfaces: the whole view of its clusters, and a region close up (card 137)', async (subject) => {
     vi.mocked(getKnowledgeMap).mockResolvedValue(demoKnowledgeMap(1000))
     useAuthStore.setState({
       user: { id: 'demo-student', name: 'Demo', email: 'demo@example.com', role: 'student', mustChangePassword: false } as never,
@@ -161,7 +163,7 @@ describe('the design preview mounts the production star map source (#747)', () =
 
     const scene = SURFACES.find((s) => s.id === `map-cluster-${subject}`)!
     const opened = mount(scene.path(1000))
-    await waitFor(() => expect(opened.container.querySelector('[data-cluster-route]')).not.toBeNull())
+    await waitFor(() => expect(opened.container.querySelector('[data-learning-order]')).not.toBeNull())
     const [, , , , clusterId] = scene.path(1000).split('/')
     expect(own).toContain(clusterId)
     opened.unmount()

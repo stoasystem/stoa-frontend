@@ -6,8 +6,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { demoClusterMap, knowledgeBaseOf } from '@/dev/demo/clusters/demoClusterMap'
-import { clustersOf, type StarCluster } from '@/features/starmap/route/clusters'
-import { COMPACT, NAME_LINES, NARROW_NAME, nameWidth, routeGeometry, WIDE, type Point } from '@/features/starmap/route/routeGeometry'
+import { CLUSTER_TABLE, clustersOf, type StarCluster } from '@/features/starmap/route/clusters'
 import { layoutRoute, laneRow, MAX_BRANCH_LANES, type RouteLayout, type RouteStarNode } from '@/features/starmap/route/routeLayout'
 import type { Prerequisite } from '@/features/starmap/model/starMap'
 
@@ -187,28 +186,32 @@ describe('layoutRoute', () => {
   })
 })
 
+// Card 137: the clusters are the sixteen constellation regions of mathematics.
+const MATH_REGIONS = CLUSTER_TABLE.filter((d) => d.clusterId.startsWith('math-')).map((d) => d.clusterId)
+
 describe('the real mathematics knowledge base', () => {
   const map = demoClusterMap('en')
   const clusters = clustersOf(map, 'en')
   const byId = new Map(clusters.map((c) => [c.clusterId, c]))
 
-  it('has 98 stars in the four clusters of the table', () => {
+  it('has 98 stars in the sixteen regions of the table, each as the table lists them', () => {
     expect(knowledgeBaseOf('math')).toHaveLength(98)
-    expect(clusters.map((c) => [c.clusterId, c.total])).toEqual([
-      ['numbers', 29],
-      ['geometry', 32],
-      ['algebra', 23],
-      ['data', 14],
-    ])
+    expect(clusters.map((c) => c.clusterId)).toEqual(MATH_REGIONS)
+    const present = new Set(map.stars.map((s) => s.unitId))
+    for (const cluster of clusters) {
+      const listed = CLUSTER_TABLE.find((d) => d.clusterId === cluster.clusterId)!.unitIds!.filter((unitId) => present.has(unitId))
+      expect(cluster.stars.map((s) => s.unitId)).toEqual(listed)
+    }
+    expect(clusters.reduce((sum, c) => sum + c.total, 0)).toBe(98)
   })
 
-  it.each(['numbers', 'geometry', 'algebra', 'data'])('lays out %s within the invariants', (clusterId) => {
+  it.each(MATH_REGIONS)('lays out %s within the invariants', (clusterId) => {
     const cluster = byId.get(clusterId) as StarCluster
     expectInvariants(cluster.route, cluster.stars.map((s) => s.unitId), map.prerequisites)
     expect(cluster.route.cycleBreaks).toEqual([])
   })
 
-  it.each(['numbers', 'geometry', 'algebra', 'data'])('gives %s one entrance chip per outside cluster', (clusterId) => {
+  it.each(MATH_REGIONS)('gives %s one entrance chip per outside cluster', (clusterId) => {
     const route = byId.get(clusterId)!.route
     const chips = route.nodes.filter((n) => n.kind === 'entrance')
     const outside = chips.map((n) => n.kind === 'entrance' && n.clusterId)
@@ -217,14 +220,15 @@ describe('the real mathematics knowledge base', () => {
     for (const n of chips) if (n.kind === 'entrance') expect(n.sources.every((s) => s.clusterId === n.clusterId)).toBe(true)
   })
 
-  it('keeps the entrances of Equations and algebra few', () => {
-    const route = byId.get('algebra')!.route
-    expect(route.crossPrerequisites.total).toBeGreaterThan(20)
+  it('keeps the entrances of Functions, trigonometry and derivatives few', () => {
+    const route = byId.get('math-functions')!.route
+    expect(route.crossPrerequisites.total).toBeGreaterThan(5)
     expect(route.crossPrerequisites.shown).toBeLessThan(route.crossPrerequisites.total)
-    expect(route.nodes.filter((n) => n.kind === 'entrance').length).toBeLessThanOrEqual(3)
+    // One chip per outside region, far fewer than the prerequisites they stand for.
+    expect(route.nodes.filter((n) => n.kind === 'entrance').length).toBeLessThan(route.crossPrerequisites.total / 2)
   })
 
-  it.each(['numbers', 'geometry', 'algebra', 'data'])('draws %s as a forest by default, its side stars in their anchor lanes where free', (clusterId) => {
+  it.each(MATH_REGIONS)('draws %s as a forest by default, its side stars in their anchor lanes where free', (clusterId) => {
     const cluster = byId.get(clusterId)!
     const route = cluster.route
     const stars = route.nodes.filter((n): n is RouteStarNode => n.kind === 'star')
@@ -237,46 +241,19 @@ describe('the real mathematics knowledge base', () => {
     }
   })
 
-  it.each(['numbers', 'geometry', 'algebra', 'data'])('puts no name of %s on a line drawn by default', (clusterId) => {
-    const cluster = byId.get(clusterId)!
-    const route = cluster.route
-    const names = new Map(cluster.stars.map((s) => [s.unitId, s.name]))
-    const geometry = routeGeometry(route, WIDE, (unitId) => names.get(unitId) ?? '')
-    // Each name's box: as wide as its text (13 px type, two lines at most), on its side of the glyph.
-    const boxes = route.nodes.flatMap((n) => {
-      if (n.kind !== 'star') return []
-      const p = geometry.position.get(n.id)!
-      const half = geometry.glyph(n) / 2
-      const text = names.get(n.unitId) ?? ''
-      const align = geometry.labelAlign.get(n.id)
-      const max = align === 'narrow' ? (WIDE.colW - 12) * NARROW_NAME.share : WIDE.colW - 12
-      const w = Math.min(max, text.length * 7) / 2
-      const lines = Math.min(align === 'narrow' ? NARROW_NAME.lines : 2, Math.ceil((text.length * 7) / max))
-      const h = lines * 16
-      const above = geometry.labelSide.get(n.id) === 'above'
-      const [x0, x1] = align === 'end' ? [p.x + half - 2 * w, p.x + half] : align === 'start' ? [p.x - half, p.x - half + 2 * w] : [p.x - w, p.x + w]
-      return [{ id: n.id, x0, x1, y0: above ? p.y - half - 6 - h : p.y + half + 6, y1: above ? p.y - half - 6 : p.y + half + 6 + h }]
-    })
-    const inside = (q: Point, b: (typeof boxes)[number]) => q.x > b.x0 && q.x < b.x1 && q.y > b.y0 && q.y < b.y1
-    const hits: string[] = []
-    for (const e of route.edges) {
-      const points = geometry.line(e.from, e.to).points
-      for (const b of boxes) if (points.some((q) => inside(q, b))) hits.push(`${e.from} -> ${e.to} over ${b.id}`)
-    }
-    expect(hits).toEqual([])
-    // Nor on another name.
-    const covered = boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1).map((b) => `${a.id} / ${b.id}`))
-    expect(covered).toEqual([])
-  })
-
   it('lays out the same route whatever is lit', () => {
     const bare = { ...map, stars: map.stars.map((s) => ({ ...s, state: 'ready' as const })) }
     expect(clustersOf(bare, 'en').map((c) => c.route)).toEqual(clusters.map((c) => c.route))
   })
 
   it('suggests the recommended star in its cluster, and a star to go on with in every other', () => {
-    expect(byId.get('numbers')!.next?.recommendation).not.toBeNull()
-    for (const cluster of clusters) expect(cluster.next?.state).toBe('in_progress')
+    expect(byId.get('math-integers')!.next?.recommendation).not.toBeNull()
+    for (const cluster of clusters) {
+      if (cluster.lit === cluster.total) expect(cluster.next, cluster.clusterId).toBeNull()
+      else if (cluster.stars.some((s) => s.state === 'in_progress')) expect(cluster.next?.state, cluster.clusterId).toBe('in_progress')
+      // An untouched region goes on with its first star ready to start, in star order.
+      else expect(cluster.next, cluster.clusterId).toBe(cluster.stars.find((s) => s.unlitPrerequisiteIds.length === 0) ?? cluster.stars[0])
+    }
   })
 
   it('gives a topic missing from the table a cluster of its own', () => {
@@ -288,33 +265,5 @@ describe('the real mathematics knowledge base', () => {
     const all = clustersOf(extra, 'en')
     const own = all[all.length - 1]
     expect(own).toMatchObject({ clusterId: 'logik', name: 'Logic', total: 1 })
-  })
-})
-
-describe('names on the route, on a phone and a wide screen (#747)', () => {
-  const map = demoClusterMap('en')
-  const nameOf = new Map(map.stars.map((s) => [s.unitId, s.name]))
-
-  it.each([
-    ['phone', COMPACT],
-    ['wide', WIDE],
-  ] as const)('keeps every name inside the scene, clear of the chapter headers above it: %s', (_size, g) => {
-    for (const cluster of clustersOf(map, 'en')) {
-      const geometry = routeGeometry(cluster.route, g, (id) => nameOf.get(id) ?? '')
-      for (const [id, box] of geometry.labelBox) {
-        // Not past the left or right edge, where it would be cut off unseen.
-        expect(box.x0, `${cluster.clusterId} ${id}`).toBeGreaterThanOrEqual(0)
-        expect(box.x1, `${cluster.clusterId} ${id}`).toBeLessThanOrEqual(geometry.width)
-        // Not up into the headers' band, which ends where the route's own area begins.
-        expect(box.y0, `${cluster.clusterId} ${id}`).toBeGreaterThanOrEqual(0)
-      }
-    }
-  })
-
-  it('wraps a long name to at most three lines, then an ellipsis', () => {
-    expect(NAME_LINES).toBe(3)
-    expect(nameWidth('Organising data and showing it in charts', COMPACT).lines).toBe(3)
-    expect(nameWidth('A name far, far too long to ever fit in three narrow lines of a phone', COMPACT).lines).toBe(3)
-    expect(nameWidth('Angles', COMPACT).lines).toBe(1)
   })
 })

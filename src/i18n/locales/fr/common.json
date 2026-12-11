@@ -158,6 +158,7 @@
     },
     "deleteAccount": {
       "heading": "Supprimer le compte",
+      "open": "Supprimer mon compte",
       "consequences": "La suppression de ton compte est définitive. Ton historique d’apprentissage, ta progression et tes conversations sont supprimés avec lui.",
       "consequences_formal": "La suppression de votre compte est définitive. Votre historique d’apprentissage, votre progression et vos conversations sont supprimés avec lui.",
       "parentLinks": "Les liens avec tes enfants prennent fin eux aussi.",
@@ -493,6 +494,9 @@
     "unavailable": "Statut indisponible"
   },
   "studentRoutes": {
+    "album": {
+      "title": "Collection de constellations"
+    },
     "ask": {
       "title": "Question"
     },
@@ -611,5 +615,9 @@
     "grade_secondary_i": "Secondaire I (année non précisée)",
     "grade_secondary_ii": "Secondaire II (gymnase, collège, lycée)",
     "notSet": "Année non précisée"
+  },
+  "me136": {
+    "loading": "Chargement de ton ciel ...",
+    "failed": "Ta carte du ciel n’a pas pu être chargée, ta collection n’est donc pas affichée."
   }
 }

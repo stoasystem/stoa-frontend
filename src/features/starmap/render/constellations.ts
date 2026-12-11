@@ -1,0 +1,357 @@
+/*
+ * 卡 136：真实星座的扁平画法。
+ *
+ *   连线      卡 138 B：底层一道背景色粗描边，上层细线，在星外留缝不穿星；两端都点亮实金，
+ *             通往学习中那颗淡金底上实金按进度推进，可学亮灰实线，有未解锁一端暗灰点线。
+ *   连线星    不是知识点的连线星画成小暗点；借来的暗星未点亮时是虚线小圈，点亮后用细虚线挂到最近的连线星。
+ *   地平线    学科视图底部一段该学科行星的弧面，纯色块，拉近后退场。
+ *   星座名    进入天区后在星座下方写主题名与星座名，与星名一起避让。
+ *
+ * 不画任何模糊、光晕、渐变。
+ */
+import { STATE_IN_PROGRESS, STATE_LIT, STATE_WAITING, type CanvasText, type FlatInk, type SceneData, type SceneFigure, type SceneFrame } from '@/features/starmap/render/types'
+import { ramp, type Ramp } from '@/features/starmap/view/semanticZoom'
+import { planetOrMoon } from '@/features/solarSystem/subjectPlanet'
+import { crispWidth } from '@/features/starmap/render/glyph'
+
+/** 线宽与点的大小，CSS px；zoom 是星的字形大小（glyphSize）。 */
+export const FIGURE_LOOK = {
+  line: { width: 1, widthNear: 1.7, lit: 1.8, litNear: 3 },
+  /** 字形从 near[0] 长到 near[1] px 时，线宽从远处过渡到近处。 */
+  near: [14, 34] as Ramp,
+  dash: [4, 6] as readonly number[],
+  tetherDash: [2, 4] as readonly number[],
+  /** 非知识点连线星的半径：按星等，远处 min，近处 max。 */
+  dot: { min: 1.1, max: 2.6 },
+  field: { radius: 0.12, dash: [1.5, 2.5] as readonly number[], width: 1 },
+} as const
+
+/**
+ * 卡 138 B：连线的线宽与留缝（Lines 画板），CSS px，按星框 refBox 时的值；随星框按比例缩放，
+ * 夹在 scale 之间。halo 是底层背景色描边，gap 是线头离星的外缘多远。
+ */
+export const LINE_LOOK = {
+  refBox: 25,
+  scale: [0.8, 1.6] as Ramp,
+  halo: 5,
+  lit: 2,
+  progressTrack: 1.6,
+  progress: 2,
+  ready: 1.4,
+  locked: 1.2,
+  lockedDash: [2, 4] as readonly number[],
+  /** 卡 139 L：先修连线比星座连线细一档：各状态线宽乘这一份，任何状态都画成点线。 */
+  link: { share: 0.7, dash: [2, 4] as readonly number[] },
+  gap: 3,
+  /** 两颗星挨得太近时，线段至少留下这一份。 */
+  keep: 0.3,
+  /** 学习中那颗只上了一点课时，金段至少这么长，看得出方向。 */
+  progressMin: 0.15,
+  /** 星名、序号的背景色描边宽，盖住从字下穿过的线。 */
+  labelHalo: 5,
+} as const
+
+export type LineLook = 'lit' | 'progress' | 'ready' | 'locked'
+
+/**
+ * 卡 138 B：一段星座连线怎么画。a、b 是两端的星下标，不是知识点为 -1。
+ * 有未解锁一端 locked；两端都点亮 lit；一端点亮一端学习中 progress，fraction 是学习中那颗的进度，
+ * towardA 为 true 时金段从 b 画向 a；其余 ready。不是知识点的一端不算状态。
+ */
+export function segmentLine(
+  state: ArrayLike<number>,
+  progress: ArrayLike<number>,
+  a: number,
+  b: number,
+): { look: LineLook; fraction: number; towardA: boolean } {
+  const sa = a >= 0 ? state[a] : -1
+  const sb = b >= 0 ? state[b] : -1
+  if (sa === STATE_WAITING || sb === STATE_WAITING) return { look: 'locked', fraction: 0, towardA: false }
+  if (sa === STATE_LIT && sb === STATE_LIT) return { look: 'lit', fraction: 1, towardA: false }
+  if ((sa === STATE_LIT && sb === STATE_IN_PROGRESS) || (sb === STATE_LIT && sa === STATE_IN_PROGRESS)) {
+    const towardA = sa === STATE_IN_PROGRESS
+    const p = progress[towardA ? a : b]
+    const done = Number.isFinite(p) ? Math.min(1, p) : 0
+    return { look: 'progress', fraction: Math.max(LINE_LOOK.progressMin, done), towardA }
+  }
+  return { look: 'ready', fraction: 0, towardA: false }
+}
+
+/** 卡 138 B：线宽随星框缩放的倍数。 */
+export function lineScale(box: number): number {
+  const [lo, hi] = LINE_LOOK.scale
+  return Math.max(lo, Math.min(hi, box / LINE_LOOK.refBox))
+}
+
+/**
+ * 卡 138 B：两端各退 ra、rb px 后的线段。两颗星挨得太近时（远景）按比例少退，至少留下 keep
+ * 的长度，星座的形状不丢；两端重合时为 null。
+ */
+export function trimSegment(ax: number, ay: number, bx: number, by: number, ra: number, rb: number): Segment4 | null {
+  const d = Math.hypot(bx - ax, by - ay)
+  if (d <= 0) return null
+  const room = d * (1 - LINE_LOOK.keep)
+  const f = ra + rb > room ? room / (ra + rb) : 1
+  const ux = (bx - ax) / d
+  const uy = (by - ay) / d
+  return { x0: ax + ux * ra * f, y0: ay + uy * ra * f, x1: bx - ux * rb * f, y1: by - uy * rb * f }
+}
+
+type Segment4 = { x0: number; y0: number; x1: number; y1: number }
+
+/** 星座名的显隐：学科全景不写，进入天区后写出。 */
+export const FIGURE_NAMES: Ramp = [1.3, 1.75]
+
+/** 地平线：高度占视口比例与上限，拉近到 out 时退场。 */
+export const HORIZON = { share: 0.1, maxPx: 96, minPx: 40, rim: 5, out: [1.4, 2.2] as Ramp, radius: 2.4 } as const
+
+/** 星座名在这次拉近下的强度。 */
+export function figureNameAlpha(frame: Pick<SceneFrame, 'pastPanorama'>): number {
+  return frame.pastPanorama === undefined ? 1 : ramp(frame.pastPanorama, FIGURE_NAMES)
+}
+
+export type FigureStats = { figures: number; segments: number; litSegments: number; dots: number; tethers: number }
+
+/** 星座点在屏幕上的位置：知识点星跟着星走（拖动、环绕都算），其余由地图坐标换算。 */
+export function figurePoint(figure: SceneFigure, k: number, frame: Pick<SceneFrame, 'x' | 'y' | 'ox' | 'oy' | 'scale' | 'galaxyShift'>): [number, number] {
+  const star = figure.star[k]
+  if (star >= 0) return [frame.x[star], frame.y[star]]
+  const shift = figure.galaxy >= 0 ? (frame.galaxyShift?.[figure.galaxy] ?? 0) : 0
+  return [frame.ox + (figure.mapX[k] + shift) * frame.scale, frame.oy + figure.mapY[k] * frame.scale]
+}
+
+/** 星座在屏幕上的外框。 */
+export function figureBox(figure: SceneFigure, frame: Pick<SceneFrame, 'ox' | 'oy' | 'scale' | 'galaxyShift'>) {
+  const shift = figure.galaxy >= 0 ? (frame.galaxyShift?.[figure.galaxy] ?? 0) : 0
+  return {
+    x0: frame.ox + (figure.x0 + shift) * frame.scale,
+    y0: frame.oy + figure.y0 * frame.scale,
+    x1: frame.ox + (figure.x1 + shift) * frame.scale,
+    y1: frame.oy + figure.y1 * frame.scale,
+  }
+}
+
+/**
+ * 卡 137：星座按画出来的样子在屏幕上的外框：知识点星取它这一帧的实际位置（缩放、拖动后），
+ * 只取连线星与知识点星，不含散在框里的暗星。名字锚在这里，不锚布局外框。
+ * within 给出时只算落在这个区域里的点；一个都不在时退回全部点。
+ */
+export function figureDrawnBox(
+  figure: SceneFigure,
+  frame: Pick<SceneFrame, 'x' | 'y' | 'ox' | 'oy' | 'scale' | 'galaxyShift'>,
+  within?: { x0: number; y0: number; x1: number; y1: number },
+) {
+  const all = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }
+  const seen = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }
+  for (let k = 0; k < figure.star.length; k += 1) {
+    if (figure.star[k] < 0 && figure.kind[k] !== 0) continue
+    const [px, py] = figurePoint(figure, k, frame)
+    all.x0 = Math.min(all.x0, px)
+    all.y0 = Math.min(all.y0, py)
+    all.x1 = Math.max(all.x1, px)
+    all.y1 = Math.max(all.y1, py)
+    if (within && px >= within.x0 && px <= within.x1 && py >= within.y0 && py <= within.y1) {
+      seen.x0 = Math.min(seen.x0, px)
+      seen.y0 = Math.min(seen.y0, py)
+      seen.x1 = Math.max(seen.x1, px)
+      seen.y1 = Math.max(seen.y1, py)
+    }
+  }
+  if (all.x0 === Infinity) return figureBox(figure, frame)
+  return within && seen.x0 !== Infinity ? seen : all
+}
+
+/** 一段线的样子：lit 金色实线，next 金色虚线，dark 暗线。 */
+export function segmentLook(state: ArrayLike<number>, a: number, b: number): 'lit' | 'next' | 'dark' {
+  if (a < 0 || b < 0) return 'dark'
+  const sa = state[a]
+  const sb = state[b]
+  if (sa === STATE_LIT && sb === STATE_LIT) return 'lit'
+  if ((sa === STATE_LIT && sb === STATE_IN_PROGRESS) || (sb === STATE_LIT && sa === STATE_IN_PROGRESS)) return 'next'
+  return 'dark'
+}
+
+/**
+ * 画全部星座的连线、借星细线与非知识点的星点。`dim(n)` 是天区 n 退后的程度；
+ * `segments` 收集画上去的线段（已留缝），星名据此避让。
+ * 卡 138 B：look 给出星框、设备像素比与每颗星伸出多远（留缝用）；不给时按 glyphSize 估。
+ */
+export function drawFigures(
+  ctx: CanvasRenderingContext2D,
+  scene: SceneData,
+  frame: SceneFrame,
+  ink: FlatInk,
+  dim: (nebula: number) => number,
+  segments?: { x0: number; y0: number; x1: number; y1: number }[],
+  look?: { box?: number; dpr?: number; reach?: (star: number) => number },
+): FigureStats {
+  const stats: FigureStats = { figures: 0, segments: 0, litSegments: 0, dots: 0, tethers: 0 }
+  const figures = scene.figures
+  if (!figures?.length) return stats
+  const { width, height } = frame.viewport
+  const near = ramp(frame.glyphSize, FIGURE_LOOK.near)
+  const box = look?.box ?? frame.glyphSize
+  const k = lineScale(box)
+  const dpr = look?.dpr
+  const w = (px: number) => crispWidth(px * k, dpr)
+  const gap = LINE_LOOK.gap * k
+  const reach = look?.reach ?? (() => box * 0.32)
+  const dotRadius = (figure: SceneFigure, i: number) => {
+    const bright = Math.max(0, Math.min(1, (5.5 - figure.mag[i]) / 4))
+    return (FIGURE_LOOK.dot.min + (FIGURE_LOOK.dot.max - FIGURE_LOOK.dot.min) * near) * (0.75 + 0.5 * bright)
+  }
+  const pad = 24
+  ctx.save()
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  for (const figure of figures) {
+    const frameBox = figureBox(figure, frame)
+    if (frameBox.x1 + pad < 0 || frameBox.y1 + pad < 0 || frameBox.x0 - pad > width || frameBox.y0 - pad > height) continue
+    stats.figures += 1
+    const alpha = dim(figure.nebula)
+    const n = figure.mapX.length
+    const px = new Float32Array(n)
+    const py = new Float32Array(n)
+    for (let i = 0; i < n; i += 1) [px[i], py[i]] = figurePoint(figure, i, frame)
+    const starOf = (i: number) => figure.star[i]
+    const endOf = (i: number) => (starOf(i) >= 0 ? reach(starOf(i)) : dotRadius(figure, i)) + gap
+    type Drawn = Segment4 & { look: LineLook; fraction: number }
+    const drawn: Drawn[] = []
+    for (let s = 0; s + 1 < figure.segments.length; s += 2) {
+      const a = figure.segments[s]
+      const b = figure.segments[s + 1]
+      const line = segmentLine(scene.state, scene.progress, starOf(a), starOf(b))
+      // 金段从点亮的一端画向学习中那颗：towardA 时把 a、b 对调。
+      const [from, to] = line.towardA ? [b, a] : [a, b]
+      const cut = trimSegment(px[from], py[from], px[to], py[to], endOf(from), endOf(to))
+      if (!cut) continue
+      drawn.push({ ...cut, look: line.look, fraction: line.fraction })
+      segments?.push(cut)
+      stats.segments += 1
+      if (line.look === 'lit') stats.litSegments += 1
+    }
+    const stroke = (list: readonly Segment4[], colour: string, lineWidth: number, dash: readonly number[] = []) => {
+      if (list.length === 0) return
+      ctx.beginPath()
+      for (const seg of list) {
+        ctx.moveTo(seg.x0, seg.y0)
+        ctx.lineTo(seg.x1, seg.y1)
+      }
+      ctx.globalAlpha = alpha
+      ctx.strokeStyle = colour
+      ctx.lineWidth = lineWidth
+      ctx.setLineDash(dash)
+      ctx.stroke()
+    }
+    const of = (l: LineLook) => drawn.filter((d) => d.look === l)
+    // 底层：背景色粗描边，先于所有细线。
+    stroke(drawn, ink.lineHalo, w(LINE_LOOK.halo))
+    stroke(of('locked'), ink.lineLocked, w(LINE_LOOK.locked), LINE_LOOK.lockedDash.map((d) => d * k))
+    stroke(of('ready'), ink.lineReady, w(LINE_LOOK.ready))
+    const going = of('progress')
+    stroke(going, ink.lineProgress, w(LINE_LOOK.progressTrack))
+    stroke(
+      going.map((d) => ({ x0: d.x0, y0: d.y0, x1: d.x0 + (d.x1 - d.x0) * d.fraction, y1: d.y0 + (d.y1 - d.y0) * d.fraction })),
+      ink.lineWalked,
+      w(LINE_LOOK.progress),
+    )
+    stroke(of('lit'), ink.lineWalked, w(LINE_LOOK.lit))
+    // 点亮的借星挂到最近的连线星。
+    ctx.setLineDash([...FIGURE_LOOK.tetherDash])
+    ctx.lineWidth = crispWidth(1, dpr)
+    ctx.strokeStyle = ink.lineLit
+    for (let s = 0; s + 1 < figure.tethers.length; s += 2) {
+      const f = figure.tethers[s]
+      const l = figure.tethers[s + 1]
+      if (starOf(f) < 0 || scene.state[starOf(f)] !== STATE_LIT) continue
+      ctx.globalAlpha = alpha * 0.7
+      ctx.beginPath()
+      ctx.moveTo(px[f], py[f])
+      ctx.lineTo(px[l], py[l])
+      ctx.stroke()
+      stats.tethers += 1
+    }
+    ctx.setLineDash([])
+    // 不是知识点的连线星：小暗点，按星等。
+    ctx.fillStyle = ink.figureDot
+    for (let i = 0; i < n; i += 1) {
+      if (starOf(i) >= 0 || figure.kind[i] !== 0) continue
+      ctx.globalAlpha = alpha
+      ctx.beginPath()
+      ctx.arc(px[i], py[i], dotRadius(figure, i), 0, Math.PI * 2)
+      ctx.fill()
+      stats.dots += 1
+    }
+  }
+  ctx.restore()
+  return stats
+}
+
+/** 视口中央是哪个学科（galaxy 下标），没有为 -1。 */
+export function centreGalaxy(scene: SceneData, frame: SceneFrame): number {
+  const galaxies = scene.galaxies ?? []
+  const mid = (frame.viewport.width / 2 - frame.ox) / frame.scale
+  let best = -1
+  let bestGap = Infinity
+  galaxies.forEach((galaxy, g) => {
+    const shift = frame.galaxyShift?.[g] ?? 0
+    const x0 = galaxy.x0 + shift
+    const x1 = galaxy.x1 + shift
+    const gap = mid < x0 ? x0 - mid : mid > x1 ? mid - x1 : 0
+    if (gap < bestGap) {
+      bestGap = gap
+      best = g
+    }
+  })
+  return best
+}
+
+/** 学科视图底部的行星地平线；返回画的是哪颗行星。 */
+export function drawHorizon(ctx: CanvasRenderingContext2D, scene: SceneData, frame: SceneFrame, ink: FlatInk): string | null {
+  if (!scene.figures?.length || frame.pastPanorama === undefined) return null
+  const alpha = 1 - ramp(frame.pastPanorama, HORIZON.out)
+  if (alpha <= 0.01) return null
+  const g = centreGalaxy(scene, frame)
+  if (g < 0) return null
+  const galaxy = scene.galaxies![g]
+  const body = planetOrMoon(galaxy.subjectId, galaxy.name)
+  const tone = ink.planets[body]
+  if (!tone) return null
+  const { width, height } = frame.viewport
+  const rise = Math.max(HORIZON.minPx, Math.min(HORIZON.maxPx, height * HORIZON.share))
+  const r = Math.max(width, height) * HORIZON.radius
+  const cx = width / 2
+  const top = height - rise
+  const cy = top + r
+  ctx.save()
+  ctx.globalAlpha = alpha * galaxy.dim
+  const disc = (radius: number, fill: string, drop = 0) => {
+    ctx.fillStyle = fill
+    ctx.beginPath()
+    ctx.arc(cx, cy + drop, radius, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  // 暗边、亮面、本色、条带、背光面：一层层纯色圆。
+  disc(r + HORIZON.rim, tone.dark)
+  disc(r, tone.light)
+  disc(r, tone.base, rise * 0.12)
+  disc(r - rise * 0.4, tone.band, rise * 0.12)
+  disc(r - rise * 0.62, tone.base, rise * 0.12)
+  disc(r - rise * 0.8, tone.dark, rise * 0.12)
+  ctx.restore()
+  return body
+}
+
+/** 卡 137：画布上的四语文字，键在 starmap:canvas137。 */
+export function canvasText(t: (key: string) => string): CanvasText {
+  return {
+    startHere: t('canvas137.startHere'),
+    collected: t('canvas137.collected'),
+    locked: t('canvas137.locked'),
+    lit: t('canvas137.state.lit'),
+    inProgress: t('canvas137.state.inProgress'),
+    ready: t('canvas137.state.ready'),
+    recommended: t('canvas137.state.recommended'),
+    waiting: t('canvas137.state.waiting'),
+  }
+}

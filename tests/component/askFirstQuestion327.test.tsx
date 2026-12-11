@@ -68,6 +68,10 @@ const Stage = ({ challengeId = practice.challengeId }: { challengeId?: string })
 
 async function ask(question: string) {
   act(() => useAskStore.getState().setDraft('u-1', question))
+  // Beside the exercise Ask starts closed (card 136): its tab on the edge opens it.
+  if (!screen.queryByRole('complementary', { name: 'Ask' })) {
+    await userEvent.click(await screen.findByRole('button', { name: /^Ask: / }))
+  }
   const panel = within(await screen.findByRole('complementary', { name: 'Ask' }))
   await userEvent.click(panel.getByRole('textbox'))
   await userEvent.keyboard('{Enter}')
@@ -146,8 +150,9 @@ describe('K4: a first question refused after its conversation was made', () => {
     expect(call.conversationId).toBe('made-1')
     expect(call.payload).toMatchObject({ content: 'Why subtract 3 first?', idempotencyKey: 'initial-made-1', practiceContext: practice })
     // The refusal is no longer shown once the question is on its way again.
-    // Back on the list, the refusal of a question now on its way is not shown.
-    await userEvent.click(await panel.findByRole('button', { name: i18n.t('chat:ask.back') }))
+    // Back on the list -- behind the history button beside the exercise (card 136) --
+    // the refusal of a question now on its way is not shown.
+    await userEvent.click(await panel.findByRole('button', { name: i18n.t('chat:ask136.history') }))
     await panel.findByRole('textbox')
     expect(screen.queryByText(shown)).toBeNull()
   })
