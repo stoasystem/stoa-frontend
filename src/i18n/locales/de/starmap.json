@@ -16,13 +16,9 @@
     "retry": "Erneut versuchen"
   },
   "firstLanding": {
-    "title": "Hier anfangen: {{name}}",
-    "titleGrade": "Für deine Klassenstufe fängst du hier an: {{name}}",
-    "body": "Jeder Stern ist etwas zum Lernen. Kannst du das schon? Sag mir, wo ihr in der Schule gerade seid, dann finde ich deinen Stern.",
-    "start": "Mit diesem Stern beginnen",
+    "carousel": "Jedes Sternbild ist ein Kapitel, und seine Sterne sind das, was du lernst. Fang mit dem ersten an.",
     "later": "Erst umschauen",
-    "findOwn": "Meinen eigenen Stern finden",
-    "legendHint": "Farbe und Form eines Sterns zeigen, wo du stehst – auf der ganzen Sternkarte erklärt dir das der kleine Stern oben rechts."
+    "findOwn": "Meinen eigenen Stern finden"
   },
   "findOwn": {
     "examples": {
@@ -74,7 +70,7 @@
   },
   "firstReveal": {
     "title": "Dein erster Stern leuchtet!",
-    "body": "Er leuchtet jetzt golden auf deiner Sternkarte. Als Nächstes: {{name}} – oder such dir selbst einen anderen Stern aus.",
+    "body": "Wenn ein ganzes Sternbild leuchtet, kommt es in deine Sammlung. Als Nächstes: {{name}}",
     "show": "Nächsten Stern zeigen",
     "later": "Alles klar"
   },
@@ -202,9 +198,6 @@
     "hintBodyChanged": "Jeder Bereich des Fachs ist jetzt ein echtes Sternbild. Zoome mit dem Mausrad oder zwei Fingern hinein – oder tipp auf ein Sternbild, dann siehst du es aus der Nähe.",
     "gotIt": "Verstanden",
     "close": "Schliessen",
-    "startTitle": "Fang in diesem Sternbild an",
-    "startTitleGrade": "Für deine Klassenstufe: Fang in diesem Sternbild an",
-    "startBody": "Dein erster Stern, {{name}}, ist hier. Tipp auf das Sternbild, dann holst du es nah heran.",
     "more": "Mehr"
   },
   "shell136": {

@@ -534,7 +534,7 @@ describe('E. the mouse from far out', () => {
 describe('F. the words, in four languages', () => {
   const locales = { de, en, fr, it: it_ } as const
 
-  it.each(Object.entries(locales))('%s: both lines for a mouse and for touch, the help dialog and the first reveal say a star may be chosen freely', (_, locale) => {
+  it.each(Object.entries(locales))('%s: both lines for a mouse and for touch, and the help dialog says a star may be chosen freely; the first reveal names the next star last', (_, locale) => {
     const lines = locale.zoomHint
     for (const key of ['cluster', 'clusterTouch', 'far', 'farTouch', 'near', 'nearTouch'] as const) {
       expect(lines[key], key).toBeTruthy()
@@ -542,8 +542,8 @@ describe('F. the words, in four languages', () => {
       expect(lines[key].length, key).toBeLessThanOrEqual(80)
     }
     expect(locale.legend.choose.length).toBeGreaterThan(40)
-    // The half sentence after the next star's name.
-    expect(locale.firstReveal.body).toMatch(/\{\{name\}\} – .+/)
+    // The first reveal says what a constellation lit whole becomes, then names the next star (2026-12 copy).
+    expect(locale.firstReveal.body).toMatch(/\{\{name\}\}$/)
   })
 
   it('every language says each line in its own words', () => {

@@ -1,8 +1,8 @@
 /*
- * 转盘主按钮与新同学的首次落地：主按钮去的地方不变（同一座星座、同一颗星），
- * 但要走和点开星座同一条路（StarMapRoute 的 onOpenCluster → useFirstLanding.openCluster），
- * 首次落地才算结束：天空标成已落地（返回时不再出 Murmi），场景里 Murmi 在起点星旁说从这里开始。
- * 之前主按钮直接 navigate，绕过了这些记账。
+ * 转盘主按钮与新同学的首次落地：主按钮走和点开星座同一条路（StarMapRoute 的 onOpenCluster →
+ * useFirstLanding.openCluster），首次落地才算结束：天空标成已落地（返回时不再出 Murmi）。
+ * 2026-12 产品决定：新同学按「开始」直接进那颗星的章节（航线页），不再停在星卡上；
+ * Murmi 的落地气泡站在转盘卡的主按钮上方。老同学的主按钮照旧：那座星座、那颗星，星卡打开。
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, waitFor } from '@testing-library/react'
@@ -63,13 +63,18 @@ function Where() {
   return null
 }
 
-function mountNewcomer() {
+/** `lit`: a returning student, with this star lit. */
+function mountNewcomer({ lit }: { lit?: string } = {}) {
   const map = demoClusterMap('en')
   vi.mocked(getKnowledgeMap).mockResolvedValue({
     subjectId: 'math',
     galaxies: map.subjects,
     nebulae: map.nebulae.map((nebula) => ({ ...nebula, subjectId: 'math' })),
-    stars: map.stars.map((star) => ({ ...star, state: 'ready' as const, progress: 0, unlitPrerequisiteIds: [] })) as KnowledgeMapResponse['stars'],
+    stars: map.stars.map((star) =>
+      star.unitId === lit
+        ? { ...star, state: 'lit' as const, progress: 1, recommendation: null, unlitPrerequisiteIds: [] }
+        : { ...star, state: 'ready' as const, progress: 0, unlitPrerequisiteIds: [] },
+    ) as KnowledgeMapResponse['stars'],
     prerequisites: map.prerequisites,
     summary: map.summary,
   })
@@ -85,6 +90,7 @@ function mountNewcomer() {
             <Routes>
               <Route path="/map/:subjectId" element={<StarMapRoute />} />
               <Route path="/map/:subjectId/cluster/:clusterId" element={<StarMapRoute />} />
+              <Route path="/chapter/:unitId" element={<p data-chapter-page />} />
             </Routes>
           </MemoryRouter>
         </KnowledgeMapSourceProvider>
@@ -93,36 +99,82 @@ function mountNewcomer() {
   )
 }
 
+const cardOf = (container: HTMLElement) =>
+  waitFor(() => {
+    const found = container.querySelector<HTMLElement>('[data-carousel-card]')
+    expect(found).not.toBeNull()
+    return found!
+  })
+
 describe('the carousel’s primary button during a newcomer’s first landing', () => {
-  it('goes to the same star, and through the landing: Murmi beside it in the scene, none back on the sky', async () => {
+  it('rests on the starting constellation, Murmi over its primary button', async () => {
     const view = mountNewcomer()
     await waitFor(() => expect(view.container.querySelector('[data-cluster-landing]')).not.toBeNull())
-    const card = await waitFor(() => {
-      const found = view.container.querySelector<HTMLElement>('[data-carousel-card]')
-      expect(found).not.toBeNull()
-      return found!
-    })
-    const regionId = card.dataset.carouselRegion!
+    const card = await cardOf(view.container)
+    const landing = view.container.querySelector<HTMLElement>('[data-cluster-landing]')!
+    // The constellation Murmi's line is about is the one the carousel rests on.
+    expect(landing.getAttribute('data-cluster-landing')).toBe(card.dataset.carouselRegion)
+    expect(card.querySelector('[data-carousel-primary="start"]')).not.toBeNull()
+    expect(landing.textContent).toContain('Each constellation is a chapter, and its stars are what you’ll learn. Start with the first one.')
+    // One bubble: no clusters' hint, no star card.
+    expect(view.container.querySelector('[data-cluster-hint]')).toBeNull()
+    expect(view.container.querySelector('[data-first-landing]')).toBeNull()
+  })
+
+  it('goes straight into that star’s chapter, and ends the landing: none back on the sky', async () => {
+    const view = mountNewcomer()
+    await waitFor(() => expect(view.container.querySelector('[data-cluster-landing]')).not.toBeNull())
+    const card = await cardOf(view.container)
     const primary = card.querySelector<HTMLButtonElement>('[data-carousel-primary="start"]')
     expect(primary, 'a newcomer is offered to start').not.toBeNull()
+    const map = demoClusterMap('en')
+    const startUnitId = regionProgress({ ...map, stars: map.stars.map((star) => ({ ...star, state: 'ready' as const })) }, card.dataset.carouselRegion!).startUnitId!
 
     act(() => {
       fireEvent.click(primary!)
     })
 
-    // Where it goes is unchanged: this constellation's scene, on a star of it.
-    await waitFor(() => expect(seen.path).toBe(`/map/math/cluster/${encodeURIComponent(regionId)}`))
-    const star = new URLSearchParams(seen.search).get('star')
-    expect(star).toBeTruthy()
-    // The landing carried into the scene: Murmi beside the starting star says where to begin.
-    await waitFor(() => expect(view.container.querySelector('[data-first-landing]')).not.toBeNull())
-    expect(view.container.querySelector('[data-cluster-landing]')).toBeNull()
+    // The chapter page (the flight path), not the star's card.
+    await waitFor(() => expect(seen.path).toBe(`/chapter/${encodeURIComponent(startUnitId)}`))
+    expect(view.container.querySelector('[data-chapter-page]')).not.toBeNull()
+    expect(sessionStorage.getItem(`stoa.starmap.firstLanding.dismissed.${OWNER}`)).toBeNull()
 
-    // Back on the sky the landing is over: no Murmi by the cluster again.
+    // Back on the sky the landing is over: no Murmi by the card again, nor the clusters' hint.
     act(() => seen.back())
     await waitFor(() => expect(seen.path).toBe('/map/math'))
-    await waitFor(() => expect(view.container.querySelector('[data-carousel-card]')).not.toBeNull())
+    await cardOf(view.container)
+    await act(async () => {})
     expect(view.container.querySelector('[data-cluster-landing]')).toBeNull()
+    expect(view.container.querySelector('[data-cluster-hint]')).toBeNull()
+  })
+
+  it('still goes into the chapter once Murmi was waved away', async () => {
+    const view = mountNewcomer()
+    await waitFor(() => expect(view.container.querySelector('[data-cluster-landing]')).not.toBeNull())
+    fireEvent.click([...view.container.querySelectorAll<HTMLButtonElement>('[data-cluster-landing] button')].find((button) => button.textContent === 'Look around first')!)
+    await waitFor(() => expect(view.container.querySelector('[data-cluster-landing]')).toBeNull())
+    const card = await cardOf(view.container)
+    act(() => {
+      fireEvent.click(card.querySelector<HTMLButtonElement>('[data-carousel-primary="start"]')!)
+    })
+    await waitFor(() => expect(seen.path).toMatch(/^\/chapter\//))
+  })
+})
+
+describe('the carousel’s primary button for a student who has lit a star', () => {
+  it('opens as before: that constellation, on the star it names, its card open', async () => {
+    const map = demoClusterMap('en')
+    const view = mountNewcomer({ lit: map.stars[0].unitId })
+    const card = await cardOf(view.container)
+    await act(async () => {})
+    expect(view.container.querySelector('[data-cluster-landing]')).toBeNull()
+    const primary = card.querySelector<HTMLButtonElement>('[data-carousel-primary="start"], [data-carousel-primary="continue"]')!
+    const regionId = card.dataset.carouselRegion!
+    act(() => {
+      fireEvent.click(primary)
+    })
+    await waitFor(() => expect(seen.path).toBe(`/map/math/cluster/${encodeURIComponent(regionId)}`))
+    expect(new URLSearchParams(seen.search).get('star')).toBeTruthy()
   })
 })
 
