@@ -27,7 +27,8 @@
       "completed": "Erledigt",
       "current": "Als Nächstes",
       "review": "Wiederholen"
-    }
+    },
+    "firstVisit": "Schliess diese Stationen ab, dann leuchtet der Stern."
   },
   "quiz": {
     "askOff": "Während des Quiz ist Ask ausgeschaltet.",

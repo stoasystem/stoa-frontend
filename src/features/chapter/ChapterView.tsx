@@ -25,7 +25,7 @@
  * A small star the point does not have, or one with no practice sets of its
  * own (a ZAP skill), leaves the whole chapter.
  */
-import type { ReactNode } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -33,7 +33,7 @@ import { Murmi } from '@/components/brand/Murmi'
 import { Fraction } from '@/components/common/Numerals'
 import { Button } from '@/components/base'
 import { BUTTON_SIZES, ICON } from '@/components/base/sizes'
-import { ConstellationPath } from '@/features/chapter/ConstellationPath'
+import { ConstellationPath, type ChapterIntro } from '@/features/chapter/ConstellationPath'
 import { JumpTransition } from '@/features/chapter/JumpTransition'
 import { chapterPath, isOpenLesson, nextLessonOf, SKILL_PARAM, useChapter, type Chapter } from '@/features/chapter/useChapter'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
@@ -45,8 +45,10 @@ import { useKnowledgeMapQuery } from '@/hooks/practice/useKnowledgeMapQuery'
 import { pathForTarget } from '@/features/starmap/view/layers'
 import { CLUSTER_TABLE, clusterIdOf } from '@/features/starmap/route/clusters'
 import { regionOfUnit } from '@/features/starmap/constellation/regions'
+import { markShown, shownBefore } from '@/features/starmap/onboarding/shownOnce'
 import { isSupportedLanguage } from '@/i18n/languages'
 import { AppLayout } from '@/layouts/AppLayout'
+import { useAuthStore } from '@/store/authStore'
 
 
 /** The subject's planet, small and dim, far off behind the route. */
@@ -202,6 +204,26 @@ function ChapterState({ query }: { query: Exclude<ReturnType<typeof useChapter>,
   )
 }
 
+/**
+ * Murmi's line on a student's first chapter: "finish these stops and the star
+ * lights up", on the stop to go on from, until the student clicks that stop
+ * (remembered per account, `shownOnce.ts`). Only for a student with no star lit
+ * anywhere yet, on a chapter not started (`open`): a student who knew the page
+ * before is not told it.
+ */
+function useChapterIntro(open: boolean): ChapterIntro | null {
+  const { t } = useTranslation('chapter')
+  const ownerId = useAuthStore((state) => (state.user?.role === 'student' ? state.user.id : null))
+  const sky = useKnowledgeMapQuery().data
+  const [done, setDone] = useState(() => ownerId === null || shownBefore('chapterIntro', ownerId))
+  const firstTime = sky !== undefined && sky.stars.length > 0 && sky.stars.every((star) => star.state !== 'lit')
+  const finish = useCallback(() => {
+    if (ownerId !== null) markShown('chapterIntro', ownerId)
+    setDone(true)
+  }, [ownerId])
+  return open && !done && ownerId !== null && firstTime ? { line: t('chapter.firstVisit'), done: finish } : null
+}
+
 function ChapterBody({ chapter }: { chapter: Chapter }) {
   const { t } = useTranslation('chapter')
   const next = chapter.lessons.find((lesson) => lesson.id === chapter.nextLessonId)
@@ -231,6 +253,8 @@ function ChapterBody({ chapter }: { chapter: Chapter }) {
   const firstLearn = star?.unlitPrerequisites ?? []
   // The whole chapter: one of Murmi's big moments (#592).
   const whole = lit || (!star && remaining === 0)
+  // A student's first chapter: Murmi says its line on the stop to go on from instead.
+  const intro = useChapterIntro(Boolean(next) && !lit && chapter.done === 0)
 
   return (
     <>
@@ -248,8 +272,9 @@ function ChapterBody({ chapter }: { chapter: Chapter }) {
       {/* What is left, in Murmi's one line. The bar's semantics stay: a screen
         * reader still hears a progressbar with its value. */}
       <div className="flex flex-wrap items-end gap-x-8 gap-y-1">
-        <div className="flex items-end gap-2">
-          <Murmi mood={whole ? 'cheering' : 'watching'} size={56} animated={whole} />
+        {/* On a first chapter Murmi is on the route (`intro`): one Murmi; the bar stays for a screen reader. */}
+        <div className={intro ? 'sr-only' : 'flex items-end gap-2'}>
+          {!intro && <Murmi mood={whole ? 'cheering' : 'watching'} size={56} animated={whole} />}
           <p
             role="progressbar"
             aria-label={t('chapter.progress')}
@@ -294,6 +319,7 @@ function ChapterBody({ chapter }: { chapter: Chapter }) {
           unitId={chapter.unitId}
           lessons={chapter.lessons}
           nextLessonId={chapter.nextLessonId}
+          intro={intro ?? undefined}
           destination={{ title: chapter.title, progress: chapter.total ? chapter.done / chapter.total : 0, lit }}
           primary={
             primary && (

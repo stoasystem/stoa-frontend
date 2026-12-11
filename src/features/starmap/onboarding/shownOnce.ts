@@ -1,6 +1,6 @@
 /*
  * Hints shown once per account (#747): the constellations' panorama hint,
- * and the zoom hint's two lines (#756), each given up
+ * the zoom hint's two lines (#756), and the chapter's first-visit line, each given up
  * once its action was done. Kept in localStorage, one key per account, like
  * the review reminder's day (`reviewReminder.ts`): a hint seen once is not
  * shown again on this browser, whoever else signs in on it sees their own.
@@ -11,12 +11,12 @@
 /**
  * The hints, by name: the panorama's "the map is in constellations now",
  * and the zoom hint's lines from far out ("tap a constellation") and up close
- * ("tap a star").
+ * ("tap a star"), and the chapter's "finish these stops" on a first visit.
  */
-export type OnceHint = 'clusterHint' | 'zoomHintFar' | 'zoomHintNear'
+export type OnceHint = 'clusterHint' | 'zoomHintFar' | 'zoomHintNear' | 'chapterIntro'
 
 /** 卡 136 三轮：天区改画真实星座后公告换了文案，换键让每个人再看一次。 */
-const KEY_NAME: Record<OnceHint, string> = { clusterHint: 'constellationHint', zoomHintFar: 'zoomHintFar', zoomHintNear: 'zoomHintNear' }
+const KEY_NAME: Record<OnceHint, string> = { clusterHint: 'constellationHint', zoomHintFar: 'zoomHintFar', zoomHintNear: 'zoomHintNear', chapterIntro: 'chapterIntro' }
 
 export function onceKey(hint: OnceHint, ownerId: string): string {
   return `stoa.starmap.${KEY_NAME[hint]}.${ownerId}`

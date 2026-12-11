@@ -27,7 +27,8 @@
       "completed": "Done",
       "current": "Up next",
       "review": "Review"
-    }
+    },
+    "firstVisit": "Finish these stops and the star lights up."
   },
   "quiz": {
     "askOff": "Ask is off during the quiz.",
