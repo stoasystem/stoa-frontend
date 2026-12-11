@@ -142,7 +142,7 @@ describe('the carousel’s primary button names its star to the page', () => {
         <MemoryRouter initialEntries={['/map/math?points=10']}>
           <Where />
           <Routes>
-            <Route path="*" element={<Carousel map={map} regionId={regionId} prevId={null} nextId={null} wide slotY={200} onTurn={() => {}} onTurnTo={() => {}} onZoomIn={() => {}} onOpen={onOpen} />} />
+            <Route path="*" element={<Carousel map={map} regionId={regionId} prevId={null} nextId={null} wide slotY={200} titleTop={120} onTurn={() => {}} onTurnTo={() => {}} onZoomIn={() => {}} onOpen={onOpen} />} />
           </Routes>
         </MemoryRouter>
       </I18nextProvider>,

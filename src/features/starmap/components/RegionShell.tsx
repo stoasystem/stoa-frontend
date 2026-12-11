@@ -113,12 +113,15 @@ export function RegionHeading({
   name,
   wide,
   onGo,
+  titleSlot,
 }: {
   map: StarMap
   nebulaId: string
   name: string
   wide: boolean
   onGo: (nebulaId: string) => void
+  /** 卡 138 补：把标题包一层（星座名旁的 ▾ 打开星座列表）。 */
+  titleSlot?: (title: ReactNode) => ReactNode
 }) {
   const { t } = useTranslation('starmap')
   const members = regionMembers(map, nebulaId)
@@ -137,9 +140,11 @@ export function RegionHeading({
           {figure?.sectorName}
         </p>
       )}
-      <h1 title={name} className={cn('m-0 min-w-0 max-w-full t-title-1 t-name', wide ? 't-clamp-2' : 't-clamp-1')}>
-        {name}
-      </h1>
+      {(titleSlot ?? ((title: ReactNode) => title))(
+        <h1 title={name} className={cn('m-0 min-w-0 max-w-full t-title-1 t-name', wide ? 't-clamp-2' : 't-clamp-1')}>
+          {name}
+        </h1>,
+      )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span data-starmap-lit className="inline-flex items-baseline gap-1.5">
           <span className="sr-only">{t('summary.lit', { lit, total: members.length })}</span>

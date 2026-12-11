@@ -474,6 +474,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const [carousel, setCarousel] = useState<CarouselState | null>(null)
   const carouselCardRef = useRef<HTMLDivElement>(null)
   const [carouselRoom, setCarouselRoom] = useState<number>(CAROUSEL.cardPx)
+  // 卡 138 补：正中星座上方标题块的高度，量到之前 0。
+  const [carouselTitle, setCarouselTitle] = useState(0)
+  const carouselTitleRef = useRef<HTMLDivElement>(null)
   const [landingBand, setLandingBand] = useState<{ y0: number; y1: number } | null>(null)
   const stepDir = subjectStepOf(arrival)
 
@@ -1031,11 +1034,28 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   }, [map, subjectId])
   // 卡 138 A：转盘在第 1 级对准学科时出现；信息卡的高度交给画布，正中星座框让出它。
   const carouselUp = figuredSky && target.layer === 'map' && level === 1 && stars.length > 0 && carousel !== null
-  const slotY = useMemo(() => {
+  const carouselPlace = useMemo(() => {
     const bands = controlBands(wide, stageSize.bottomInset, demo, topLine)
     const viewport = { width: stageSize.width, height: stageSize.height, ...bands, sheet: wide ? undefined : sheetBand(stageSize.bottomInset) }
-    return carouselSlot(viewport, carouselRoom, bubbleKeepout(viewport, carouselRoom, landingBand)).cy
-  }, [wide, stageSize, demo, topLine, carouselRoom, landingBand])
+    const slot = carouselSlot(viewport, carouselRoom, bubbleKeepout(viewport, carouselRoom, landingBand), carouselTitle)
+    return { slotY: slot.cy, titleTop: slot.titleTop }
+  }, [wide, stageSize, demo, topLine, carouselRoom, landingBand, carouselTitle])
+  const slotY = carouselPlace.slotY
+  // 卡 138 补：标题块的高度交给画布，正中星座框从它下面起（名字换行、换语言时跟着变）。
+  useLayoutEffect(() => {
+    const title = carouselTitleRef.current
+    if (!carouselUp || !title) return
+    const measure = () => {
+      if (!(title.offsetHeight > 0)) return
+      const room = Math.ceil(title.getBoundingClientRect().height)
+      setCarouselTitle(room)
+      engineRef.current?.setCarouselTitle(room)
+    }
+    measure()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    observer?.observe(title)
+    return () => observer?.disconnect()
+  }, [carouselUp, carousel?.regionId])
   useLayoutEffect(() => {
     const card = carouselCardRef.current
     const stage = stageRef.current
@@ -1175,6 +1195,22 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         )}
       </div>
   )
+  // 卡 138 补：星座近景右上角的星座名连同 ▾ 打开星座列表；行星（带它的小 ▾）仍是换学科。
+  const regionTitle = (h1: ReactNode) =>
+    stars.length > 0 && shellNebula ? (
+      <ConstellationIndex
+        map={map}
+        subjectId={subjectId}
+        subjectName={map.subject.name}
+        wide={wide}
+        currentRegionId={shellNebula.topicId}
+        onJump={onJump}
+        name={shellNebula.name}
+        title={h1}
+      />
+    ) : (
+      h1
+    )
   const heading =
       level === 1 || !shellNebula ? (
         wide && (
@@ -1205,7 +1241,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       ) : (
         (wide || level === 2) && (
           <div className="mt-1">
-            <RegionHeading map={map} nebulaId={shellNebula.topicId} name={shellNebula.name} wide={wide} onGo={goRegion} />
+            <RegionHeading map={map} nebulaId={shellNebula.topicId} name={shellNebula.name} wide={wide} onGo={goRegion} titleSlot={regionTitle} />
           </div>
         )
       )
@@ -1251,7 +1287,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   )
   const tallyShown = wide && (map.summary.streakDays > 0 || map.summary.score > 0)
   const cardOpenWide = wide && Boolean(currentStar && currentNebula)
-  // A card opened from inside the stack (a star picked in Constellations or the search) hides the control the
+  // A card opened from inside the stack (a star picked from the search; the constellation list on the name's ▾) hides the control the
   // focus was on: the focus goes to the card, not to the page. Again a frame later, for a dialog that
   // hands the focus back to its trigger (now hidden) as it closes. The card closed and the stack back,
   // the focus returns to that control, if nothing else has it.
@@ -1335,21 +1371,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         place={topBarSlot ? 'topBar' : 'stage'}
       />
     ) : null
-  const findTools =
-    stars.length > 0 ? (
-      <>
-        <ConstellationIndex
-          map={map}
-          subjectId={subjectId}
-          subjectName={map.subject.name}
-          wide={wide}
-          currentRegionId={shellNebula?.topicId ?? carousel?.regionId ?? focusRegionId ?? aimRegionId ?? null}
-          onJump={onJump}
-          triggerClassName={findButton}
-        />
-        {!topBarSlot && searchTool}
-      </>
-    ) : null
+  // 卡 138 补：星座列表不再是工具行里的按钮，在星座名旁的 ▾ 上（转盘标题、星座近景右上角）。
+  const findTools = stars.length > 0 && !topBarSlot ? searchTool : null
 
   return (
     // The map fills its container whatever the container's display: the frame
@@ -1726,6 +1749,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             }}
             onOpen={openCluster}
             cardRef={carouselCardRef}
+            titleTop={carouselPlace.titleTop}
+            titleRef={carouselTitleRef}
+            onJump={onJump}
           />
         )}
 

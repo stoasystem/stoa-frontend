@@ -90,11 +90,13 @@ export function SubjectFold({
   const current = items[activeIndex] ?? items[0]
   const others = items.filter((item) => item !== current)
 
-  // A press anywhere outside folds it.
+  // A press anywhere but on its trigger or the open row folds it: also on the block beside the planet
+  // (card 138 follow-up: the constellation's name there opens the constellation list instead).
   useEffect(() => {
     if (!open) return
     const away = (event: PointerEvent) => {
-      if (event.target instanceof Node && frameRef.current?.contains(event.target)) return
+      const target = event.target
+      if (target instanceof Node && (buttonRef.current?.contains(target) || navRef.current?.contains(target))) return
       setOpen(false)
     }
     document.addEventListener('pointerdown', away)

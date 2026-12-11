@@ -437,7 +437,7 @@
     "keys": "↑ ↓ per scegliere · Invio per andarci"
   },
   "index138": {
-    "open": "Costellazioni",
+    "trigger": "{{name}} – tutte le costellazioni",
     "label": "{{subject}}: costellazioni"
   },
   "carousel138": {

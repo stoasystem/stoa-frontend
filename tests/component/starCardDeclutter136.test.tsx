@@ -10,10 +10,10 @@
  *    phone's sheet. The trail's constellation crumb, at the top on both, is
  *    the way back (Escape too).
  * 4. On a wide stage the top right's stack (where you are / the subject
- *    switch, Constellations, the status chip) folds away while a
+ *    switch with the constellation list on its name's ▾, the status chip) folds away while a
  *    card is open, so the card takes the right column; it comes back when the
  *    card closes. The card scrolls as one, no scroll region inside it. A card
- *    opened from inside that stack (a star picked in Constellations or the search) takes
+ *    opened from inside that stack (a star picked in the constellation list or the search) takes
  *    the focus the hidden control had, and gives it back when it closes.
  */
 import { act, fireEvent, render } from '@testing-library/react'
@@ -175,7 +175,9 @@ describe('the star map with a card open says each thing once (card 136 follow-up
     expect(closed.container.querySelector('[data-star-card]')).toBeNull()
     // No "Level 2/3" stepper in the row (the trail, a star and the zoom pair do its work).
     expect(closed.container.querySelector('[data-zoom-level]')).toBeNull()
-    expect(closed.container.querySelector('[data-starmap-tools-row] [data-starmap-index-button]')).not.toBeNull()
+    // The constellation list opens from the ▾ by the constellation's name in the stack, not from a button in the tools row.
+    expect(closed.container.querySelector('[data-starmap-tools-row] [data-starmap-index-button]')).toBeNull()
+    expect(closed.container.querySelector('[data-starmap-top-tools] [data-region-heading] [data-starmap-index-button]')).not.toBeNull()
     for (const locale of [de, en, fr, it_]) expect(locale.shell137).not.toHaveProperty('level')
     expect(closed.container.querySelector<HTMLElement>('[data-starmap-top-tools]')!.hidden).toBe(false)
   })
@@ -186,8 +188,8 @@ describe('the star map with a card open says each thing once (card 136 follow-up
       const star = map.stars.find((s) => s.nebulaId === 'math-integers')!
       const view = show(map, { layer: 'nebula', nebulaId: star.nebulaId }, 1280, 800)
       const tools = view.container.querySelector<HTMLElement>('[data-starmap-top-tools]')!
-      // The Constellations button: the Level stepper that used to open the card from here is gone.
-      const control = tools.querySelector<HTMLElement>('[data-starmap-index-button]')!
+      // The constellation's name and its ▾ (the list): the Level stepper that used to open the card from here is gone.
+      const control = tools.querySelector<HTMLElement>('[data-region-heading] [data-starmap-index-button]')!
       expect(control).not.toBeNull()
       act(() => control.focus())
       expect(control).toHaveFocus()

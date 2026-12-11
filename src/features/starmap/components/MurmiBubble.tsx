@@ -192,7 +192,7 @@ export const DOCKED_MIN_WIDTH = 260
  * #645), in the layer's CSS px: the bubble keeps clear of them, or on a
  * phone it lands under the switcher.
  */
-function controlsOver(root: HTMLElement, own: HTMLElement): Rect[] {
+function controlsOver(root: HTMLElement, own: HTMLElement, skip: string | null = null): Rect[] {
   const stage = root.parentElement
   if (!stage) return []
   const origin = root.getBoundingClientRect()
@@ -200,6 +200,7 @@ function controlsOver(root: HTMLElement, own: HTMLElement): Rect[] {
   const controls = [...stage.querySelectorAll<HTMLElement>('[data-starmap-overlay]'), ...document.querySelectorAll<HTMLElement>('[data-ask-docked]')]
   for (const control of controls) {
     if (control === own || own.contains(control) || control.contains(own)) continue
+    if (skip && control.matches(skip)) continue
     const box = control.getBoundingClientRect()
     if (box.width === 0 || box.height === 0) continue
     rects.push({ x0: box.left - origin.left, y0: box.top - origin.top, x1: box.right - origin.left, y1: box.bottom - origin.top })
@@ -305,7 +306,9 @@ export function MurmiBubble({
       arrived ||= inside && still >= SETTLE_FRAMES
       box.style.visibility = inside && arrived ? 'visible' : 'hidden'
       if (spot && inside && arrived) {
-        const controls = controlsOver(root, box)
+        const isDocked = width < DOCK_BELOW_PX
+        // 卡 138 补：贴边时不躲转盘的标题：标题跟着贴在上边的气泡往下让（setCarouselBubble），两边互相躲会来回推。
+        const controls = controlsOver(root, box, isDocked ? '[data-carousel-title]' : null)
         // Other stars on screen, glyph and name; the first named is kept clear before the rest.
         const boxOf = (other: string) => {
           const at = other === unitId ? null : locate(other)
@@ -317,7 +320,6 @@ export function MurmiBubble({
           .map((other) => (other === unitId ? undefined : locate(other)?.name))
           .filter((name): name is Rect => name !== undefined && name.x1 >= 0 && name.x0 <= width && name.y1 >= 0 && name.y0 <= height)
         const others = [...rest.filter((other): other is Rect => other !== null), ...names]
-        const isDocked = width < DOCK_BELOW_PX
         setDocked(isDocked)
         if (!isDocked) box.style.width = ''
         const size = { width: box.offsetWidth, height: box.offsetHeight }

@@ -67,13 +67,13 @@ test('back on the subject after lighting a star, the counts are the new ones the
   await guideAlreadySeen(page)
   await signInOnTheMap(page)
   await page.goto('/map/english')
-  const card = page.locator('[data-carousel-card]')
-  await expect(card).toContainText('3 of 4 lit')
+  const title = page.locator('[data-carousel-title]')
+  await expect(title).toContainText('3 of 4 lit')
   await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('stoa.starmap.sky.')).length)).toBe(1)
 
   lastLit = true
   await page.goto('/map/english')
-  await expect(card).toContainText('4 of 4 lit')
+  await expect(title).toContainText('4 of 4 lit')
   await expect(page.locator('[data-subject-collected]')).toContainText('1')
 })
 
@@ -169,6 +169,6 @@ test('lit in a lesson, then back on the subject in the same tab: the counts are 
   await page.getByRole('link', { name: 'See it on the star map' }).click()
   await page.getByRole('link', { name: 'Back to the star map' }).click()
   await expect(page).toHaveURL(/\/map\/english$/)
-  await expect(page.locator('[data-carousel-card]')).toContainText('4 of 4 lit')
+  await expect(page.locator('[data-carousel-title]')).toContainText('4 of 4 lit')
   await expect(page.locator('[data-subject-collected]')).toContainText('1')
 })

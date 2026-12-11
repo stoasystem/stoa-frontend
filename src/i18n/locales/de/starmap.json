@@ -420,7 +420,7 @@
     "keys": "↑ ↓ auswählen · Enter zum Öffnen"
   },
   "index138": {
-    "open": "Sternbilder",
+    "trigger": "{{name}} – alle Sternbilder",
     "label": "{{subject}}: Sternbilder"
   },
   "carousel138": {

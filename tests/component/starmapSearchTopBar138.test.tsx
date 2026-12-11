@@ -90,9 +90,9 @@ describe('the star map search in the top bar (card 138 D follow-up)', () => {
     const slot = bar.querySelector<HTMLElement>('[data-top-bar-slot]')!
     expect(slot.closest('[data-top-bar-row]')).not.toBeNull()
     expect(slot.nextElementSibling).not.toBeNull()
-    // The map's top line: the constellation list and the status strip, no search.
+    // The map's top line: the status strip, no search, and no Constellations button (card 138 follow-up: the ▾ by a constellation's name).
     const tools = stage.querySelector<HTMLElement>('[data-starmap-tools-row]')!
-    expect(tools.querySelector('[data-starmap-index-button]')).not.toBeNull()
+    expect(tools.querySelector('[data-starmap-index-button]')).toBeNull()
     expect(tools.querySelector('[data-starmap-status]')).not.toBeNull()
     expect(tools.querySelector('[data-starmap-search-button]')).toBeNull()
   })

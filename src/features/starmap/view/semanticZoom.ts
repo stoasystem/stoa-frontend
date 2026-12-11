@@ -171,7 +171,8 @@ export const CAROUSEL = {
   dragShare: 0.15,
 } as const
 
-export type CarouselSlot = { cx: number; cy: number; w: number; h: number }
+/** titleTop：正中星座上方标题块的顶边（卡 138 补：标题从信息卡挪到星座上方），舞台 CSS px。 */
+export type CarouselSlot = { cx: number; cy: number; w: number; h: number; titleTop: number }
 
 /** 卡 139 L：贴边的气泡要让出的上下两段，舞台 CSS px；top 是气泡底边，bottom 是气泡顶到舞台底。 */
 export type CarouselKeepout = { top: number; bottom: number }
@@ -183,15 +184,19 @@ export function bubbleKeepout(viewport: Viewport, cardRoom: number, bubble: { y0
   return (bubble.y0 + bubble.y1) / 2 < slot.cy ? { top: bubble.y1, bottom: 0 } : { top: 0, bottom: viewport.height - bubble.y0 }
 }
 
-/** 卡 138 A：正中星座的框，舞台 CSS px。cardRoom 是信息卡顶到舞台底的高度；keepout 是贴边气泡要让出的两段（卡 139 L）。 */
-export function carouselSlot(viewport: Viewport, cardRoom: number = CAROUSEL.cardPx, keepout: CarouselKeepout = { top: 0, bottom: 0 }): CarouselSlot {
+/**
+ * 卡 138 A：正中星座的框，舞台 CSS px。cardRoom 是信息卡顶到舞台底的高度；keepout 是贴边气泡要让出的两段（卡 139 L）；
+ * titleRoom 是星座上方标题块（星座区名、星座名与进度）的高度：标题块从顶栏（或贴在上边的气泡）下沿起，框从它下面起。
+ */
+export function carouselSlot(viewport: Viewport, cardRoom: number = CAROUSEL.cardPx, keepout: CarouselKeepout = { top: 0, bottom: 0 }, titleRoom = 0): CarouselSlot {
   const phone = viewport.sheet !== undefined
   const fit = phone ? CAROUSEL.phone : CAROUSEL.wide
-  const top = Math.max(viewport.top ?? 0, keepout.top) + CAROUSEL.gapPx
+  const titleTop = Math.max(viewport.top ?? 0, keepout.top)
+  const top = titleTop + Math.max(0, titleRoom) + CAROUSEL.gapPx
   cardRoom = Math.max(cardRoom, keepout.bottom)
   const bottom = Math.max(top + 80, viewport.height - cardRoom - CAROUSEL.gapPx)
   const w = Math.min(fit.maxWidth, viewport.width * fit.widthShare)
-  return { cx: viewport.width / 2, cy: (top + bottom) / 2, w, h: bottom - top }
+  return { cx: viewport.width / 2, cy: (top + bottom) / 2, w, h: bottom - top, titleTop }
 }
 
 /** 卡 138 A：离正中 s 座（可带小数、正负）时的位移、缩放、透明度与虚化，位移已换成 CSS px。 */

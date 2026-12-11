@@ -517,6 +517,7 @@ export class StarMapEngine {
   private carouselStep = 0
   private carouselRoom: number = CAROUSEL.cardPx
   private carouselKeepout = { top: 0, bottom: 0 }
+  private carouselTitle = 0
   /** 卡 139 L：各座星的外接圆（落地金圈按它画）上下离格心最远多少，地图单位里取最大的一座。 */
   private carouselReach = 0
   private turnGoal = -1
@@ -1174,6 +1175,13 @@ export class StarMapEngine {
       }
     }
     this.invalidate()
+  }
+
+  /** 卡 138 补：正中星座上方标题块的高度，CSS px：正中星座框从它下面起。 */
+  setCarouselTitle(px: number): void {
+    const room = Math.max(0, Math.round(px))
+    if (room === this.carouselTitle) return
+    this.resettleCarousel(() => (this.carouselTitle = room))
   }
 
   /** 卡 139 L：贴边的气泡（首次落地的公告）在舞台上的上下边，CSS px；正中星座框让出它，null 时收回。 */
@@ -1965,7 +1973,7 @@ export class StarMapEngine {
   }
 
   private slot() {
-    return carouselSlot(this.viewport, this.carouselRoom, this.carouselKeepout)
+    return carouselSlot(this.viewport, this.carouselRoom, this.carouselKeepout, this.carouselTitle)
   }
 
   /** 卡 138 A：转盘的倍率：一格（每座适配进的格子）正好放进正中星座框。 */

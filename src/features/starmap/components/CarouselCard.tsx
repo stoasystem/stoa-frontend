@@ -1,19 +1,24 @@
 /*
- * 卡 138 A：学科第 1 级转盘。正中星座下方的信息卡，文字只有两行：星座区名；星座名、进度格与点亮数
- * 同一行。下面一个主按钮和「拉近看全部星」，两侧转动按钮（下面写下一座的名字，转到头写下一科），底部位置圆点。
- * 分区与第几座只给读屏（眼睛看圆点）；状态句去掉了，卡住的原因在「先学 X」、学到哪颗在「从 08 继续」里。
- * 画布上不再写区名，名字只在这里。
+ * 卡 138 A：学科第 1 级转盘。卡 138 补：正中星座的名字写在它上方（横向居中，在顶栏与星座的星之间），
+ * 名字旁的 ▾ 与名字一起是按钮，打开全部星座的列表（ConstellationIndex）；名字下面一行是星座名、进度格与点亮数。
+ * 转盘转到哪座，标题就写哪座：位置不动（正中星座总在舞台正中），框的高度交给画布，星座让出它。
+ * 底部的信息卡只剩一个主按钮和「拉近看全部星」与位置圆点；两侧转动按钮（下面写下一座的名字，转到头写下一科）。
+ * 分区与第几座只给读屏（眼睛看圆点）；卡住的原因在「先学 X」、学到哪颗在「从 08 继续」里。
+ * 画布上不再写区名，名字只在标题里。
  */
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { CSSProperties, Ref } from 'react'
+import { ConstellationIndex } from '@/features/starmap/components/ConstellationIndex'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/base'
-import { BUTTON_SIZES } from '@/components/base/sizes'
+import { M3_COMMON_BUTTON } from '@/components/base/sizes'
+import { WAY_FIRST, WAY_TEXT } from '@/features/starmap/components/bubbleWays'
 import { Fraction } from '@/components/common/Numerals'
 import { regionById, regionProgress, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import { regionMembers, withoutStar } from '@/features/starmap/components/RegionShell'
 import { subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
+import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { clusterPath } from '@/features/starmap/view/layers'
 import { cn } from '@/lib/utils'
 
@@ -37,6 +42,11 @@ export type CarouselProps = {
    */
   onOpen?: (regionId: string, unitId: string) => boolean
   cardRef?: Ref<HTMLDivElement>
+  /** 卡 138 补：星座上方标题块的顶边，舞台 CSS px（carouselSlot 的 titleTop）。 */
+  titleTop: number
+  titleRef?: Ref<HTMLDivElement>
+  /** 星座列表里点一项：跳到那座。 */
+  onJump?: (target: JumpTarget) => void
 }
 
 /** 卡上的主按钮：全部点亮、卡在别的星座、学习中、点亮过一些、还没开始。 */
@@ -47,7 +57,7 @@ function cardAction(progress: RegionProgress, members: Star[]) {
   return { kind: 'continue' as const, unitId: progress.nextUnitId }
 }
 
-export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, onTurnTo, onZoomIn, onOpen, cardRef }: CarouselProps) {
+export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, onTurnTo, onZoomIn, onOpen, cardRef, titleTop, titleRef, onJump }: CarouselProps) {
   const { t } = useTranslation('starmap')
   const navigate = useNavigate()
   const { search } = useLocation()
@@ -136,64 +146,95 @@ export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, o
     <>
       {arrow('prev', prev)}
       {arrow('next', next)}
+      {/*
+        卡 138 补：标题在正中星座上方，横向居中。宽屏的框不比信息卡宽，手机两边各留 16。
+        名字与 ▾ 是打开星座列表的按钮；星座名、进度格与点亮数在名字下面，与它一起。
+      */}
       <div
-        ref={cardRef}
+        ref={titleRef}
         data-starmap-overlay
         data-canvas-keepout
-        data-carousel-card
+        data-carousel-title
         data-carousel-region={regionId}
         className={cn(
-          'pointer-events-auto absolute left-1/2 flex w-[min(var(--starmap-carousel-card),calc(100%-var(--space-32)))] -translate-x-1/2 flex-col items-center gap-2 text-center',
-          wide ? 'bottom-[calc(var(--space-24)+var(--page-bottom-inset,0px))]' : 'bottom-[calc(var(--space-12)+var(--page-bottom-inset,0px))]',
+          // Over the card and the arrows: the list opens down across them.
+          'pointer-events-auto absolute z-10 flex flex-col items-center text-center',
+          wide ? 'left-1/2 w-[min(var(--starmap-carousel-card),calc(100%-var(--space-32)))] -translate-x-1/2' : 'inset-x-4',
         )}
+        style={{ top: titleTop }}
       >
         {region && index >= 0 && (
           <p data-carousel-position className="sr-only">
             {t('carousel138.position', { sector: t(region.sectorNameKey), index: index + 1, count: inSubject.length })}
           </p>
         )}
-        <h2 className={cn('m-0 t-name', wide ? 't-title-1' : 't-title-2')}>{name}</h2>
-        {/* 第二行：星座名在左（太长就省略号），进度格吃掉中间，点亮数在右，手机上也不换行。 */}
-        <div data-carousel-meta className="flex w-[min(var(--starmap-carousel-meta),100%)] items-center gap-2 t-meta text-type-secondary">
-          {region && <span className="min-w-0 truncate">{t(region.constellationNameKey)}</span>}
-          <span className="sr-only">{t('summary.lit', { lit, total: members.length })}</span>
-          <div aria-hidden="true" data-carousel-progress className="flex min-w-[var(--starmap-carousel-progress-min)] flex-1 gap-[var(--space-4)]">
-            {members.map((star) => (
-              <span
-                key={star.unitId}
-                data-segment={star.state}
-                className="h-[var(--space-4)] flex-1 rounded-[var(--corner-pill)]"
-                style={segmentStyle(star)}
-              />
-            ))}
-          </div>
-          <span aria-hidden="true" className="shrink-0">
-            <Fraction done={lit} total={members.length} />
-          </span>
-        </div>
-        <div className={cn('mt-1 flex gap-2.5', wide ? 'items-center' : 'w-full flex-col')}>
+        <ConstellationIndex
+          map={map}
+          subjectId={subjectId}
+          subjectName={subjectName(subjectId)}
+          wide={wide}
+          currentRegionId={regionId}
+          onJump={onJump}
+          name={name}
+          align="center"
+          className="flex w-full flex-col items-center gap-1.5"
+          rowClassName="justify-center"
+          title={<h2 className={cn('m-0 min-w-0 t-name t-clamp-2', wide ? 't-title-1' : 't-title-2')}>{name}</h2>}
+          after={
+            // 第二行：星座名在左（太长就省略号），进度格吃掉中间，点亮数在右，手机上也不换行。
+            <div data-carousel-meta className="flex w-[min(var(--starmap-carousel-meta),100%)] items-center gap-2 t-meta text-type-secondary">
+              {region && <span className="min-w-0 truncate">{t(region.constellationNameKey)}</span>}
+              <span className="sr-only">{t('summary.lit', { lit, total: members.length })}</span>
+              <div aria-hidden="true" data-carousel-progress className="flex min-w-[var(--starmap-carousel-progress-min)] flex-1 gap-[var(--space-4)]">
+                {members.map((star) => (
+                  <span
+                    key={star.unitId}
+                    data-segment={star.state}
+                    className="h-[var(--space-4)] flex-1 rounded-[var(--corner-pill)]"
+                    style={segmentStyle(star)}
+                  />
+                ))}
+              </div>
+              <span aria-hidden="true" className="shrink-0">
+                <Fraction done={lit} total={members.length} />
+              </span>
+            </div>
+          }
+        />
+      </div>
+      <div
+        ref={cardRef}
+        data-starmap-overlay
+        data-canvas-keepout
+        data-carousel-card
+        data-carousel-region={regionId}
+        aria-label={name}
+        role="group"
+        className={cn(
+          'pointer-events-auto absolute left-1/2 flex w-[min(var(--starmap-carousel-card),calc(100%-var(--space-32)))] -translate-x-1/2 flex-col items-center gap-2 text-center',
+          wide ? 'bottom-[calc(var(--space-24)+var(--page-bottom-inset,0px))]' : 'bottom-[calc(var(--space-12)+var(--page-bottom-inset,0px))]',
+        )}
+      >
+        {/*
+          卡 138 补：两个按钮按内容宽，并排一行居中，间距 8（Material 3 的 common button，与 Murmi 气泡下的按钮同一套：
+          40 高、14 px 字；主按钮实心、左右 24、尾随 18 px 的 ›；「拉近看全部星」是文字按钮，左右 12）。
+          放不下（长的德语）才换行。触屏上各自够到 44。
+        */}
+        <div data-carousel-actions className="flex max-w-full flex-wrap items-center justify-center gap-2">
           {primaryLabel && (
             <Button
               type="button"
               data-carousel-primary={action?.kind}
-              lift={action?.kind !== 'again'}
-              variant="onSky"
-              size="regular"
-              className={cn(action?.kind === 'again' ? 'starmap-outline' : 'starmap-gold', !wide && 'w-full')}
+              {...WAY_FIRST}
+              lift={action?.kind === 'again' ? false : 'edge'}
+              className={cn(action?.kind === 'again' ? 'starmap-outline' : 'starmap-gold', 'gap-2')}
               onClick={primary}
             >
               {primaryLabel}
+              <ChevronRight size={M3_COMMON_BUTTON.icon} strokeWidth={1.8} aria-hidden="true" data-carousel-primary-icon className="shrink-0" />
             </Button>
           )}
-          <Button
-            type="button"
-            data-carousel-zoom
-            variant="onSkyPlain"
-            size="regular"
-            className={cn('border border-solid border-[color:var(--shell136-line-strong)]', !wide && 'w-full')}
-            style={{ paddingInline: BUTTON_SIZES.regular.paddingX }}
-            onClick={() => onZoomIn(regionId)}
-          >
+          <Button type="button" data-carousel-zoom {...WAY_TEXT} onClick={() => onZoomIn(regionId)}>
             {t('carousel138.zoomIn')}
           </Button>
         </div>

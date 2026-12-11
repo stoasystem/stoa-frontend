@@ -420,7 +420,7 @@
     "keys": "↑ ↓ to choose · Enter to go there"
   },
   "index138": {
-    "open": "Constellations",
+    "trigger": "{{name}} – all constellations",
     "label": "{{subject}}: constellations"
   },
   "carousel138": {

@@ -437,7 +437,7 @@
     "keys": "↑ ↓ pour choisir · Entrée pour y aller"
   },
   "index138": {
-    "open": "Constellations",
+    "trigger": "{{name}} – toutes les constellations",
     "label": "{{subject}} : constellations"
   },
   "carousel138": {
