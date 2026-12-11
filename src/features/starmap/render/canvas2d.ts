@@ -1469,8 +1469,11 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         // The dragged star first, the focused and hovered stars next, then the key stars,
         // then the names already up (they keep their place), then by distance.
         const first = (i: number) => (drag && drag.star === i ? -2 : i === frame.focusStar || i === hovered ? -1 : 0)
+        // 卡 137 补：没有编号之后，名字是孩子认星的唯一线索。挤不下时先留下一步（呼吸的那颗）、在学的，再是点亮的。
+        const breathing = frame.attention?.breathe ?? -1
+        const relevance = (i: number) => (i === breathing ? 0 : state[i] === STATE_IN_PROGRESS ? 1 : state[i] === STATE_LIT ? 2 : 3)
         candidates.sort((a, b) =>
-          first(a.i) - first(b.i) || Number(b.key) - Number(a.key) || Number(b.was) - Number(a.was) || a.d - b.d)
+          first(a.i) - first(b.i) || Number(b.key) - Number(a.key) || relevance(a.i) - relevance(b.i) || Number(b.was) - Number(a.was) || a.d - b.d)
         let placedNames = 0
         for (const { i, base, insist } of candidates) {
           const entry = fadeOf(`s${i}`)

@@ -20,7 +20,7 @@ afterEach(() => vi.unstubAllGlobals())
 const W = 1440
 const H = 900
 
-function sky(size: { width: number; height: number } = { width: W, height: H }) {
+function sky(size: { width: number; height: number } = { width: W, height: H }, bands: Parameters<StarMapEngine['setViewport']>[3] = { top: 76, bottom: 110 }, first: LayerTarget = { layer: 'map' }) {
   const counter: CanvasCounter = { drawImage: 0, filterSets: 0, texts: [], ops: [] }
   const real = createCanvas2DRenderer(fakeCanvas(counter), { createCanvas: (w, h) => fakeCanvas({ drawImage: 0, filterSets: 0 }, w, h) })!
   let scene: SceneData | null = null
@@ -53,8 +53,8 @@ function sky(size: { width: number; height: number } = { width: W, height: H }) 
     onRequestTarget: (target) => asked.push(target),
   })
   const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
-  engine.setViewport(size.width, size.height, 1, { top: 76, bottom: 110 })
-  engine.setData(map, { layer: 'map' })
+  engine.setViewport(size.width, size.height, 1, bands)
+  engine.setData(map, first)
   const settle = () => {
     for (let i = 0; i < 30; i += 1) clock.advance(100)
   }
@@ -210,4 +210,31 @@ describe('滚轮与级别', () => {
     expect(s.engine.zoomLevel).toBe(1)
     s.engine.destroy()
   })
+})
+
+describe('卡 137 补：打开一个星座区的地址（第 2 级）就有星名', () => {
+  // 页面在三种屏上量给画布的取景（StarMapView 的 controlBands / clusterPanels / sheetBand，在预览里读出来的值）：
+  // 这时星座区的取景正好落在最远的倍率（转盘的倍率）上，以前因此判成第 1 级，星名不出来。
+  const pages = [
+    { name: '1280×800', width: 1280, height: 744, bands: { top: 150, bottom: 178, panels: { port: 260, card: 444, inset: 68 } } },
+    { name: '1024×768', width: 1024, height: 712, bands: { top: 150, bottom: 178, panels: { port: 0, card: 444, inset: 68 } } },
+    { name: '375×812', width: 375, height: 768, bands: { top: 144, bottom: 148, sheet: 184, panels: { port: 0, card: 0, inset: 80 } } },
+  ]
+  for (const page of pages) {
+    for (const nebulaId of ['math-functions', 'math-equations', 'math-integers']) {
+      it(`${page.name} ${nebulaId}：落地即第 2 级，星名不互相压，下一步那颗一定有名字`, () => {
+        const s = sky(page, page.bands, { layer: 'nebula', nebulaId })
+        const frame = s.frame()
+        expect(frame.level).toBe(2)
+        expect(s.engine.zoomLevel).toBe(2)
+        expect(frame.starLabelAlpha).toBe(1)
+        const names = (s.stats().starNames ?? []).filter((b) => b.alpha > 0.5)
+        expect(names.length).toBeGreaterThanOrEqual(5)
+        for (let a = 0; a < names.length; a += 1) for (let b = a + 1; b < names.length; b += 1) expect(boxesOverlap(names[a], names[b])).toBe(false)
+        const breathing = frame.attention?.breathe ?? -1
+        if (breathing >= 0) expect(names.some((b) => b.star === breathing)).toBe(true)
+        s.engine.destroy()
+      })
+    }
+  }
 })

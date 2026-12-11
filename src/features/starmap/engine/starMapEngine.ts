@@ -2732,13 +2732,16 @@ export class StarMapEngine {
    * 卡 138 A：转盘上倍率不到转盘的 CAROUSEL.levelOut 倍也是第 1 级（手机上转盘的正中星座已接近贴合）。
    */
   private levelNow(): ZoomLevel {
-    if (this.view.k <= this.zoomLimits().min * 1.001) return 1
-    let level = zoomLevelFor(this.percentOf(), this.level)
-    if (level > 1 && this.carouselStep > 0 && this.view.k < this.carouselK() * CAROUSEL.levelOut * (this.level >= 2 ? 1 - LEVELS.hysteresis : 1)) level = 1
     // 卡 139：取景为了整座星座都在可用区域里，倍率可能不到门槛：选中的星仍是第 3 级、选中的星座区仍是第 2 级，
     // 直到从取景处再拉远 LEVELS.hysteresis。
+    // 卡 137 补：先看这一条。星座区的取景常常正是最远的倍率（转盘的倍率），以前先按「最远一律第 1 级」判掉，
+    // 刚落在星座区上时画布还当第 1 级，星名不出来，呼吸的星也不呼吸。
     const chosen = this.target.layer === 'star' ? 3 : this.target.layer === 'nebula' ? 2 : 1
-    if (level < chosen && this.figured && this.view.k >= this.chosenK() * (1 - LEVELS.hysteresis)) return chosen
+    const held = chosen > 1 && this.figured && this.view.k >= this.chosenK() * (1 - LEVELS.hysteresis)
+    if (this.view.k <= this.zoomLimits().min * 1.001) return held ? chosen : 1
+    let level = zoomLevelFor(this.percentOf(), this.level)
+    if (level > 1 && this.carouselStep > 0 && this.view.k < this.carouselK() * CAROUSEL.levelOut * (this.level >= 2 ? 1 - LEVELS.hysteresis : 1)) level = 1
+    if (level < chosen && held) return chosen
     return level
   }
 
