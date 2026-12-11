@@ -13,7 +13,8 @@
  * anything, to see the first landing; `languageFirst=1` an account that never
  * stored a language, to see the language first (#627); `guide=fresh` the
  * constellations' hint not seen yet (#747), nor the
- * zoom hint's lines (#756; without it all count as seen); `fresh=1` forgets what the demo backend kept in this tab
+ * zoom hint's lines (#756; without it all count as seen); `stuckAfter=<seconds>`
+ * shortens the minute before the practice stage's "stuck?" tip; `fresh=1` forgets what the demo backend kept in this tab
  * (completed lessons, the lighting and its acknowledgement, #51, and Ask's
  * messages); `role=teacher`, `classroom=` and `mic=` set up the virtual
  * classroom (#696, see `classroom.ts`); `voice=on`, `voiceFails=`, `mic=` and
@@ -45,13 +46,16 @@ const languageFirst = params.get('languageFirst') === '1' || surface?.languageFi
 const guideFresh = params.get('guide') === 'fresh' || surface?.guide === 'fresh'
 // The demo backend from its opening state: `fresh=1`, or a surface that needs it (#747).
 const fresh = params.get('fresh') === '1' || surface?.fresh === true
+// The practice stage's "stuck?" minute, shortened (read by `StageAskTip` from the address).
+const stuckAfter = !params.has('stuckAfter') && surface?.stuckAfter ? surface.stuckAfter : null
 // Kept in the address: once the page moves, `path` replaces the surface, and a reload stays a newcomer's.
-if ((newcomer && !params.has('newcomer')) || (aboutYouLater && !params.has('aboutYou')) || (languageFirst && !params.has('languageFirst')) || (guideFresh && !params.has('guide'))) {
+if ((newcomer && !params.has('newcomer')) || (aboutYouLater && !params.has('aboutYou')) || (languageFirst && !params.has('languageFirst')) || (guideFresh && !params.has('guide')) || stuckAfter !== null) {
   const url = new URL(window.location.href)
   if (newcomer) url.searchParams.set('newcomer', '1')
   if (guideFresh) url.searchParams.set('guide', 'fresh')
   if (aboutYouLater) url.searchParams.set('aboutYou', 'later')
   if (languageFirst) url.searchParams.set('languageFirst', '1')
+  if (stuckAfter !== null) url.searchParams.set('stuckAfter', String(stuckAfter))
   window.history.replaceState(null, '', url)
 }
 
