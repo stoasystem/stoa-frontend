@@ -81,12 +81,12 @@ export function ConstellationIndex({ map, subjectId, subjectName, wide, currentR
         aria-label={wide ? undefined : t('index138.open')}
         title={wide ? undefined : t('index138.open')}
         onClick={() => setOpen((was) => !was)}
-        className={cn(triggerClassName, wide && 'h-11 w-auto gap-2 px-3.5', open && 'bg-[color:var(--shell136-chip)]')}
+        className={cn(triggerClassName, wide && 'h-10 w-auto gap-2 px-4', open && 'bg-[color:var(--shell136-chip)]')}
       >
         <ListTree size={18} strokeWidth={1.8} aria-hidden="true" />
         {wide && (
           <>
-            <span className="t-label text-[color:var(--on-sky-plain)]">{t('index138.open')}</span>
+            <span className="t-label font-semibold text-[color:var(--on-sky-plain)]">{t('index138.open')}</span>
             <ChevronDown size={16} strokeWidth={1.8} aria-hidden="true" className={cn('transition-transform motion-reduce:transition-none', open && 'rotate-180')} />
           </>
         )}

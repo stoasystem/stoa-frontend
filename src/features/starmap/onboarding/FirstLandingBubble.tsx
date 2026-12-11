@@ -21,6 +21,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/base'
+import { WAY_FIRST, WAY_TEXT } from '@/features/starmap/components/bubbleWays'
 import { MurmiBubble } from '@/features/starmap/components/MurmiBubble'
 import type { FrameScheduler, StarOnScreen } from '@/features/starmap/engine/starMapEngine'
 import type { Star } from '@/features/starmap/model/starMap'
@@ -72,13 +73,13 @@ export function FirstLandingBubble({ star, next, startable = true, avoid, onFind
       ways={({ leave, jumpFrom }) => (
         <>
           {next ? (
-            <Button asChild lift variant="onSky" size="small">
+            <Button asChild {...WAY_FIRST}>
               <Link to={next}>{t('firstReveal.show')}</Link>
             </Button>
           ) : (
             <>
               {startable && (
-                <Button asChild lift variant="onSky" size="small">
+                <Button asChild {...WAY_FIRST}>
                   <Link to={chapterTo} onClick={jumpFrom(star.unitId, chapterTo)}>
                     {t('firstLanding.start')}
                   </Link>
@@ -86,9 +87,7 @@ export function FirstLandingBubble({ star, next, startable = true, avoid, onFind
               )}
               {onFindOwn && (
                 <Button
-                  lift
-                  variant="onSky"
-                  size="small"
+                  {...WAY_FIRST}
                   onClick={() => {
                     // Ask takes the focus first, so Murmi going does not hand it back to the star.
                     onFindOwn()
@@ -100,7 +99,7 @@ export function FirstLandingBubble({ star, next, startable = true, avoid, onFind
               )}
             </>
           )}
-          <Button variant="onSkyPlain" size="small" onClick={leave}>
+          <Button {...WAY_TEXT} onClick={leave}>
             {next ? t('firstReveal.later') : t('firstLanding.later')}
           </Button>
         </>

@@ -196,6 +196,14 @@ async function expectClearOfControls(page: Page, cardSelector: string, when: str
 /** A phone's touch target (`TOUCH_TARGET`, components/base/sizes.ts). */
 const TAP = 44
 
+/** The corner controls as drawn: the `regular` button's 40 (button/text ratio), reaching to `TAP` on a touch screen. */
+const DRAWN = 40
+
+/** What a tap must get on this page: `TAP` where the pointer is coarse (the invisible reach), else what is drawn. */
+async function tapFor(page: Page) {
+  return (await page.evaluate(`matchMedia('(pointer: coarse)').matches`)) ? TAP : DRAWN
+}
+
 /**
  * What a tap takes as `selector`'s button, in whole pixels: along the row and
  * the column through the middle of its drawn box, how many pixels hit it
@@ -217,7 +225,8 @@ async function hitSpan(page: Page, selector: string) {
 
 /**
  * No key on the map at all (card 136 follow-up): the help star bottom left,
- * the zoom pair's mirror bottom right, each a 44 px target (`TOUCH_TARGET`),
+ * the zoom pair's mirror bottom right, each drawn 40 and a 44 px target on a
+ * touch screen (`TOUCH_TARGET`, an invisible ::before; a mouse gets what is drawn),
  * the star drawn smaller inside its button. Under 560 an onboarding card
  * reaches across both corners, and both step aside while it is up. "Wide" is
  * the stage's own width (768); these viewports leave the stage the whole
@@ -244,11 +253,13 @@ async function expectCornerControls(page: Page, viewport: { width: number; heigh
   expect(box.y, 'the help star is in the bottom half').toBeGreaterThan(viewport.height / 2)
   const star = (await help.locator('svg').boundingBox())!
   expect(star.width, 'the star drawn smaller than its target').toBeLessThan(box.width)
+  const tap = await tapFor(page)
+  expect(box.width, 'the help star drawn 40').toBeCloseTo(DRAWN, 0)
   const reach = await hitSpan(page, '[data-starmap-help-button]')
-  expect(reach.width, 'the help star takes a tap 44 px wide').toBeGreaterThanOrEqual(TAP)
-  expect(reach.height, 'the help star takes a tap 44 px tall').toBeGreaterThanOrEqual(TAP)
-  expect(reach.width, 'a pointer finds the help star where it is drawn').toBeLessThanOrEqual(box.width + 1)
-  expect(reach.height, 'a pointer finds the help star where it is drawn').toBeLessThanOrEqual(box.height + 1)
+  expect(reach.width, `the help star takes a tap ${tap} px wide`).toBeGreaterThanOrEqual(tap)
+  expect(reach.height, `the help star takes a tap ${tap} px tall`).toBeGreaterThanOrEqual(tap)
+  expect(reach.width, 'a tap reaches no further than the target').toBeLessThanOrEqual(tap + 1)
+  expect(reach.height, 'a tap reaches no further than the target').toBeLessThanOrEqual(tap + 1)
 
   await expect(pair).toBeVisible()
   const pairBox = (await pair.boundingBox())!
@@ -259,8 +270,8 @@ async function expectCornerControls(page: Page, viewport: { width: number; heigh
   expect(zoomIn.y + zoomIn.height, '+ stands over -').toBeLessThanOrEqual(zoomOut.y + 0.5)
   for (const [name, selector] of [['zoom in', '[data-starmap-zoom-step="in"]'], ['zoom out', '[data-starmap-zoom-step="out"]']] as const) {
     const span = await hitSpan(page, selector)
-    expect(span.width, `${name} takes a tap 44 px wide`).toBeGreaterThanOrEqual(TAP)
-    expect(span.height, `${name} takes a tap 44 px tall`).toBeGreaterThanOrEqual(TAP)
+    expect(span.width, `${name} takes a tap ${tap} px wide`).toBeGreaterThanOrEqual(tap)
+    expect(span.height, `${name} takes a tap ${tap} px tall`).toBeGreaterThanOrEqual(tap)
   }
 }
 
@@ -299,9 +310,9 @@ test('a tap 4 px inside the edge of the phone\'s "?", off its star, still opens 
   const help = page.locator('[data-starmap-help-button]')
   await expect(help).toBeVisible()
   const box = (await help.boundingBox())!
-  // The whole 44 px target is drawn (card 136), the star smaller inside it.
-  expect(box.width, 'a 44 px target').toBeCloseTo(TAP, 0)
-  expect(box.height, 'a 44 px target').toBeCloseTo(TAP, 0)
+  // Drawn 40 (the regular button's height), the star smaller inside it; a touch screen reaches 44.
+  expect(box.width, 'drawn 40').toBeCloseTo(DRAWN, 0)
+  expect(box.height, 'drawn 40').toBeCloseTo(DRAWN, 0)
   const star = (await help.locator('svg').boundingBox())!
   expect(box.y + 4, 'the tap lands above the star').toBeLessThan(star.y)
   await expect(page.locator('[data-starmap-help-dialog]')).toHaveCount(0)

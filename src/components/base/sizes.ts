@@ -23,6 +23,21 @@ export const BUTTON_SIZES = {
   small: { height: 32, fontSize: 13, paddingX: 12, radius: 12 },
 } as const
 
+/**
+ * The sky's text button (`onSkyText`): a plain button that keeps 12 each side,
+ * the padding its hover fills (the Sizes board's plain button is bare text).
+ */
+export const TEXT_BUTTON_PADDING_X = 12
+
+/**
+ * Murmi's ways on (the buttons under a bubble): `regular` height and text --
+ * 40 high and 15 px, about 2.7 times the label, as M3, HIG, Fluent and Primer
+ * draw a default button -- the white first choice 16 each side, a step under
+ * `regular`'s 18 so two fit a bubble's row; the text second choice the same
+ * height (`TEXT_BUTTON_PADDING_X`). A phone reaches 44 past the drawn button.
+ */
+export const BUBBLE_WAY = { size: 'regular', paddingX: 16 } as const
+
 /** Icon buttons: box -> glyph. Round, no border, always a label. */
 export const ICON_BUTTON_SIZES = {
   24: 14,

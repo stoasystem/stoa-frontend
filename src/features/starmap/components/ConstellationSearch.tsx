@@ -9,14 +9,16 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { Search, Star, Waypoints, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { TOUCH_REACH } from '@/components/base/Button'
 import { Fraction } from '@/components/common/Numerals'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { buildSearchIndex, jumpTargetOf, searchEntries, searchExamples, type JumpTarget, type SearchEntry } from '@/features/starmap/search/searchIndex'
 import { cn } from '@/lib/utils'
 
 /** 卡 139：星座列表与搜索按钮的样子，星图与首页同用。 */
+// 40 drawn (the regular button's height, its 15 px label 600), 44 to a finger (TOUCH_REACH).
 export const FIND_BUTTON =
-  'relative inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid border-[color:var(--shell136-line)] bg-[color:var(--shell136-panel)] p-0 text-[color:var(--on-sky-plain)] shadow-[var(--shell136-cast)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+  `${TOUCH_REACH} [--touch-reach:2px] inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid border-[color:var(--shell136-line)] bg-[color:var(--shell136-panel)] p-0 text-[color:var(--on-sky-plain)] shadow-[var(--shell136-cast)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`
 
 /** 先显示几条。 */
 export const SEARCH_FIRST_SHOWN = 8
@@ -144,13 +146,13 @@ export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer
           aria-keyshortcuts="/"
           aria-label={wide ? undefined : t('search138.open')}
           title={wide ? undefined : t('search138.open')}
-          className={cn(triggerClassName, wide && 'h-11 w-auto gap-2 px-3.5')}
+          className={cn(triggerClassName, wide && 'h-10 w-auto gap-2 px-4')}
         >
           <Search size={18} strokeWidth={1.8} aria-hidden="true" />
           {wide && (
             <>
-              <span className="t-label text-[color:var(--on-sky-plain)]">{t('search138.open')}</span>
-              <kbd aria-hidden="true" className="rounded-[var(--corner-seg)] border border-[color:var(--shell136-line-strong)] px-1.5 t-number text-type-dim">
+              <span className="t-label font-semibold text-[color:var(--on-sky-plain)]">{t('search138.open')}</span>
+              <kbd aria-hidden="true" className="rounded-[var(--corner-seg)] border border-[color:var(--shell136-line-strong)] px-1.5 t-number text-[12px] text-type-dim">
                 /
               </kbd>
             </>

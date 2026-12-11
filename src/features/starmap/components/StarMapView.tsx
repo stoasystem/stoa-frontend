@@ -39,6 +39,7 @@ import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, use
 import { useTranslation, type UseTranslationResponse } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router-dom'
+import { TOUCH_REACH } from '@/components/base/Button'
 import { formattingLocale } from '@/i18n/languages'
 import { useTopBarSlot } from '@/layouts/topBarSlot'
 import { Fraction } from '@/components/common/Numerals'
@@ -1254,12 +1255,15 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
 
   // One status strip (card 136): the streak and the score, and what is due. The help star is bottom
   // left and the zoom pair bottom right (card 136 follow-ups). Nothing to show, no empty pill.
-  const statusButton =
-    'relative inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-[color:var(--on-sky-plain)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+  // 40 drawn, 44 to a finger (TOUCH_REACH): the zoom pair and the help star.
+  const statusButton = cn(
+    TOUCH_REACH,
+    '[--touch-reach:2px] inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-[color:var(--on-sky-plain)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+  )
   const tallyShown = wide && (map.summary.streakDays > 0 || map.summary.score > 0)
   const statusChip = status?.(wide) ?? null
   const statusStrip = !tallyShown && !statusChip ? null : (
-    <div data-starmap-status className="starmap-flat flex max-w-full items-center gap-1 rounded-[var(--corner-pill)] p-0.5">
+    <div data-starmap-status className="starmap-flat flex min-h-10 max-w-full items-center gap-1 rounded-[var(--corner-pill)] p-0">
       {/* 0 天不显示，与首页一致（卡 136 三轮）。地方不够时连胜和积分上下叠，状态条不出界。 */}
       {tallyShown && (
         <div data-starmap-tally className="flex flex-wrap items-center justify-end gap-x-3 px-3 text-[13px] leading-tight font-bold">
@@ -1632,7 +1636,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             role="group"
             aria-label={t('zoom.group')}
             className={cn(
-              'starmap-flat pointer-events-auto absolute flex w-[var(--starmap-zoom-width)] flex-col items-center gap-0.5 rounded-[var(--corner-pill)] p-0.5',
+              'starmap-flat pointer-events-auto absolute flex w-[var(--starmap-zoom-width)] flex-col items-center gap-1 rounded-[var(--corner-pill)] p-0.5',
               wide ? 'right-6 bottom-[calc(1.5rem+var(--page-bottom-inset,0px))]' : 'right-4 bottom-[calc(1rem+var(--page-bottom-inset,0px))]',
             )}
           >

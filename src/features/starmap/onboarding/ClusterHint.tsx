@@ -26,6 +26,7 @@ import { X } from 'lucide-react'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
+import { WAY_FIRST, WAY_TEXT } from '@/features/starmap/components/bubbleWays'
 import { Murmi } from '@/components/brand/Murmi'
 import { cn } from '@/lib/utils'
 import { BUBBLE_EXIT_MS, MurmiBubble, REDUCED_EXIT_MS } from '@/features/starmap/components/MurmiBubble'
@@ -181,7 +182,7 @@ export function ClusterHintBubble({ clusterId, changed, onDismiss, subjectHint =
             </p>
           )}
           <div className={cn('items-center gap-2 pb-1 pt-0.5 md:flex md:pb-0', open ? 'flex' : 'hidden')}>
-            <Button variant="onSky" size="small" onClick={leave}>
+            <Button {...WAY_FIRST} onClick={leave}>
               {t('clusterGuide.gotIt')}
             </Button>
           </div>
@@ -241,7 +242,7 @@ export function ClusterLandingBubble({ clusterId, star, others, locate, watch, o
       onDismiss={onDismiss}
       scheduler={scheduler}
       ways={({ leave }) => (
-        <Button variant="onSkyPlain" size="small" onClick={leave}>
+        <Button {...WAY_TEXT} onClick={leave}>
           {t('firstLanding.later')}
         </Button>
       )}
