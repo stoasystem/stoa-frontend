@@ -369,7 +369,6 @@
   },
   "collection137": {
     "title": "Collezione di costellazioni",
-    "lead": "Accendi ogni stella di una costellazione ed entrerà nella tua collezione.",
     "collectedUnit": "raccolte",
     "count": "{{done}} costellazioni raccolte su {{total}}",
     "summaryLit_one": "{{count}} stella accesa in tutto",

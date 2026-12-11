@@ -369,7 +369,6 @@
   },
   "collection137": {
     "title": "Collection de constellations",
-    "lead": "Allume chaque étoile d’une constellation et elle rejoint ta collection.",
     "collectedUnit": "collectées",
     "count": "{{done}} constellations collectées sur {{total}}",
     "summaryLit_one": "{{count}} étoile allumée en tout",

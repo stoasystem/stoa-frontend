@@ -357,7 +357,6 @@
   },
   "collection137": {
     "title": "Sternbild-Sammlung",
-    "lead": "Bring jeden Stern eines Sternbilds zum Leuchten, dann kommt es in deine Sammlung.",
     "collectedUnit": "gesammelt",
     "count": "{{done}} von {{total}} Sternbildern gesammelt",
     "summaryLit_one": "{{count}} Stern leuchtet insgesamt",

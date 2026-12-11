@@ -357,7 +357,6 @@
   },
   "collection137": {
     "title": "Constellation collection",
-    "lead": "Light every star of a constellation and it joins your collection.",
     "collectedUnit": "collected",
     "count": "{{done}} of {{total}} constellations collected",
     "summaryLit_one": "{{count}} star lit in all",
