@@ -87,16 +87,6 @@
   right: var(--space-12);
 }
 
-/* 卡 139：装饰行星，图形中心落在轨道上 */
-.solar-decor {
-  pointer-events: none;
-}
-
-.solar-decor-glyph {
-  display: block;
-  transform: translate(-50%, -50%);
-}
-
 /* 卡 137：行星沿轨道在 ±5° 两端之间往返；指针移上、聚焦或离开视口时停 */
 .solar-sway {
   animation: solar-sway var(--solar-sway-period) var(--attn-sway-ease) infinite alternate;

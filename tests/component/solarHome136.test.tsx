@@ -18,8 +18,8 @@ import { NOT_ENROLLED_DIM } from '@/features/starmap/view/sky'
 import { CONSTELLATIONS_PATH, MOON_ORBIT, continueTarget, homeKind, homeStartOf, planetsOf, reviewDueBySubject, reviewTarget, takenOf } from '@/features/solarSystem/solarHome'
 import { SolarSystemHome } from '@/features/solarSystem/SolarSystemHome'
 import { TopBarSlotContext } from '@/layouts/topBarSlot'
-import { DECOR_ORBITS, placePhone, placeWide, slot } from '@/features/solarSystem/layout'
-import { DECOR_PLANETS, SOLAR_ORDER } from '@/features/solarSystem/subjectPlanet'
+import { placePhone, placeWide, slot } from '@/features/solarSystem/layout'
+import { SOLAR_ORDER } from '@/features/solarSystem/subjectPlanet'
 import { jumpRoute } from '@/features/starmap/search/searchIndex'
 import i18n from '@/i18n'
 import de from '@/i18n/locales/de/starmap.json'
@@ -59,13 +59,13 @@ afterEach(() => {
 })
 
 describe('the planets', () => {
-  it('are the subjects offered, inner to outer: Earth, Mars, Jupiter, Saturn on orbits 3 to 6 (card 139), then a moon for each subject without a planet', () => {
+  it('are the subjects offered, inner to outer: Earth, Mars, Jupiter, Saturn on orbits 1 to 4, then a moon for each subject without a planet', () => {
     const planets = planetsOf([galaxy('math'), galaxy('chemistry'), galaxy('english'), galaxy('physics'), galaxy('german'), galaxy('biology')])
     expect(planets.map((planet) => [planet.subjectId, planet.body, planet.orbit])).toEqual([
-      ['english', 'earth', 2],
-      ['german', 'mars', 3],
-      ['physics', 'jupiter', 4],
-      ['math', 'saturn', 5],
+      ['english', 'earth', 0],
+      ['german', 'mars', 1],
+      ['physics', 'jupiter', 2],
+      ['math', 'saturn', 3],
       ['chemistry', 'moon', MOON_ORBIT],
       ['biology', 'moon', MOON_ORBIT + 1],
     ])
@@ -83,10 +83,10 @@ describe('the planets', () => {
   it('draw a subject the student does not take on its own orbit, marked not taken (production: math and physics taken of four)', () => {
     const planets = planetsOf([galaxy('math'), galaxy('english', false), galaxy('physics'), galaxy('german', false)])
     expect(planets.map((planet) => [planet.body, planet.orbit, planet.taken])).toEqual([
-      ['earth', 2, false],
-      ['mars', 3, false],
-      ['jupiter', 4, true],
-      ['saturn', 5, true],
+      ['earth', 0, false],
+      ['mars', 1, false],
+      ['jupiter', 2, true],
+      ['saturn', 3, true],
     ])
     expect(takenOf(planets).map((planet) => planet.subjectId)).toEqual(['physics', 'math'])
   })
@@ -97,37 +97,22 @@ describe('the planets', () => {
   })
 })
 
-describe('the solar system order (card 139)', () => {
-  it('goes Mercury, Venus, Earth, Mars, Jupiter, Saturn from the sun out, the moon outside them all', () => {
-    expect(SOLAR_ORDER).toEqual(['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn'])
+describe('the solar system order', () => {
+  it('goes Earth, Mars, Jupiter, Saturn from the sun out, the moon outside them all; no Mercury or Venus', () => {
+    expect(SOLAR_ORDER).toEqual(['earth', 'mars', 'jupiter', 'saturn'])
     expect(MOON_ORBIT).toBe(SOLAR_ORDER.length)
     const radii = [...SOLAR_ORDER.keys()].map((orbit) => slot(orbit).rx)
-    expect([...radii].sort((a, b) => a - b)).toEqual(radii)
+    // The subject planets keep the radii they had beside the decorative pair.
+    expect(radii).toEqual([270, 390, 530, 650])
     expect(slot(MOON_ORBIT).rx).toBeGreaterThan(radii[radii.length - 1])
-    expect(DECOR_ORBITS.map((orbit) => SOLAR_ORDER[orbit])).toEqual([...DECOR_PLANETS])
+    expect(placeWide([0, 1, 2, 3], 1440, 836, 196)).not.toHaveProperty('decor')
+    expect(placePhone([0, 1, 2, 3], 390, 700)).not.toHaveProperty('decor')
   })
 
-  it('lays Mercury and Venus inside Earth, on a wide board and round the sun on a phone', () => {
-    const wide = placeWide([2, 3, 4, 5], 1440, 836, 196)
-    expect(wide.decor).toHaveLength(2)
-    const phone = placePhone([2, 3, 4, 5], 390, 700)
-    const reach = (p: { x: number; y: number }) => Math.hypot(p.x - phone.sun.x, p.y - phone.sun.y)
-    for (const decor of phone.decor) {
-      expect(reach(decor)).toBeGreaterThan(phone.sun.size / 2)
-      expect(reach(decor)).toBeLessThan(reach(phone.planets[0]))
-    }
-  })
-
-  it('draws Mercury and Venus as pictures only: no link, no name, nothing for a screen reader', () => {
+  it('draws only the subject planets and their own orbits: no decorative planet, one orbit per planet', () => {
     withSky(demoMap(), <SolarSystemHome />)
-    const decor = [...document.querySelectorAll<HTMLElement>('[data-solar-decor]')]
-    expect(decor.map((element) => element.getAttribute('data-solar-decor'))).toEqual(['mercury', 'venus'])
-    for (const element of decor) {
-      expect(element).toHaveAttribute('aria-hidden', 'true')
-      expect(element.querySelector('a, button, [tabindex]')).toBeNull()
-      expect(element.textContent).toBe('')
-    }
-    expect(document.querySelector('[data-solar-planet] [data-planet="mercury"], [data-solar-planet] [data-planet="venus"]')).toBeNull()
+    expect(document.querySelector('[data-solar-decor]')).toBeNull()
+    expect(document.querySelector('[data-planet="mercury"], [data-planet="venus"]')).toBeNull()
   })
 })
 
