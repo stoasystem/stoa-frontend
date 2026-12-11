@@ -17,8 +17,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { M3_COMMON_BUTTON } from '@/components/base/sizes'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { regionById } from '@/features/starmap/constellation/regions'
+import { ConstellationIndex, INDEX_COMPOSER_GAP } from '@/features/starmap/components/ConstellationIndex'
 import { StarMapRoute } from '@/features/starmap/StarMapRoute'
-import { KnowledgeMapSourceProvider } from '@/features/starmap/readModelSource'
+import { KnowledgeMapSourceProvider, projectStarMap } from '@/features/starmap/readModelSource'
 import { CAROUSEL, carouselSlot } from '@/features/starmap/view/semanticZoom'
 import i18n from '@/i18n'
 import de from '@/i18n/locales/de/starmap.json'
@@ -172,7 +173,10 @@ describe('卡 138 补：学科第 1 级，星座名在正中星座上方', () =>
       expect(button.style.fontSize).toBe(`${M3_COMMON_BUTTON.fontSize}px`)
       expect(button).toHaveAttribute('data-reach', 'true')
     }
-    expect(primary.style.paddingInline).toBe(`${M3_COMMON_BUTTON.filledPaddingX}px`)
+    // M3, a trailing icon: 24 before the label, 16 after the icon; the text button 12 each side.
+    expect(primary.style.paddingInlineStart).toBe(`${M3_COMMON_BUTTON.filledPaddingX}px`)
+    expect(primary.style.paddingInlineEnd).toBe(`${M3_COMMON_BUTTON.iconPaddingX}px`)
+    expect(zoom.style.paddingInline).toBe(`${M3_COMMON_BUTTON.textPaddingX}px`)
   })
 })
 
@@ -209,6 +213,34 @@ describe('卡 138 补：星座近景，行星换学科、星座名打开列表',
     expect(index).toHaveAttribute('aria-expanded', 'false')
     expect(index).toHaveFocus()
   })
+})
+
+describe('卡 138 补：打开的星座列表停在 Ask 输入框上方 12', () => {
+  for (const wide of [true, false]) {
+    it(`列表最高到输入框上方 12，里面自己滚（${wide ? '宽屏' : '手机'}）`, async () => {
+      const user = userEvent.setup()
+      const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
+      // The stage 800 tall with Ask's composer docked over its bottom 68; the panel's top at 200.
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        const top = this.hasAttribute('data-starmap-index-panel') ? 200 : 0
+        return { x: 0, y: top, left: 0, top, width: 1280, height: 800 - top, right: 1280, bottom: 800, toJSON: () => ({}) } as DOMRect
+      })
+      render(
+        <I18nextProvider i18n={i18n}>
+          <div data-starmap-stage style={{ ['--page-bottom-inset' as string]: '68px' }}>
+            <ConstellationIndex map={map} subjectId="math" subjectName="Mathematics" wide={wide} name="Gemini" title={<h2>Gemini</h2>} />
+          </div>
+        </I18nextProvider>,
+      )
+      const button = screen.getByRole('button', { name: triggerName('Gemini') })
+      await user.click(button)
+      const panel = document.getElementById(button.getAttribute('aria-controls')!)!
+      expect(panel.className).toContain('overflow-y-auto')
+      // 800 - 68 (the composer) - 12 - 200 (the panel's top).
+      expect(INDEX_COMPOSER_GAP).toBe(12)
+      expect(panel.style.maxHeight).toBe(`min(var(${wide ? '--starmap-index-max-height' : '--starmap-index-max-height-phone'}), 520px)`)
+    })
+  }
 })
 
 describe('卡 138 补：正中星座框让出上方的标题块', () => {

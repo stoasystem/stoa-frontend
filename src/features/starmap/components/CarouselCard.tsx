@@ -226,6 +226,8 @@ export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, o
               type="button"
               data-carousel-primary={action?.kind}
               {...WAY_FIRST}
+              // M3's filled button with a trailing icon: 24 before the label, 16 after the icon.
+              style={{ ...WAY_FIRST.style, paddingInlineStart: M3_COMMON_BUTTON.filledPaddingX, paddingInlineEnd: M3_COMMON_BUTTON.iconPaddingX }}
               lift={action?.kind === 'again' ? false : 'edge'}
               className={cn(action?.kind === 'again' ? 'starmap-outline' : 'starmap-gold', 'gap-2')}
               onClick={primary}

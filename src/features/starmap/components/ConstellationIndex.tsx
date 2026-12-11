@@ -5,7 +5,7 @@
  * 当前那座高亮；点一项交给 onJump 跳到那座。宽屏是标题下方的面板（居中或靠右），手机是全宽面板。
  */
 import { ChevronDown } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Fraction } from '@/components/common/Numerals'
 import { subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
@@ -34,6 +34,9 @@ export type ConstellationIndexProps = {
   rowClassName?: string
 }
 
+/** Between the open list's bottom and Ask's docked composer, CSS px (STAR_CARD_PLACE.bottom's 12). */
+export const INDEX_COMPOSER_GAP = 12
+
 type Sector = { sector: string; nameKey: string; rows: RegionProgress[] }
 
 /** 按分区分组，组与组内都保持重组表顺序；没有星的区不列。 */
@@ -52,9 +55,29 @@ export function ConstellationIndex({ map, subjectId, subjectName, wide, currentR
   const { t } = useTranslation('starmap')
   const [open, setOpen] = useState(false)
   const panelId = useId()
+  const panelRef = useRef<HTMLDivElement>(null)
+  // The room under the panel's top down to 12 px over Ask's docked composer (`--page-bottom-inset`, as
+  // STAR_CARD_PLACE.bottom), CSS px; null until measured. The list scrolls inside what is left.
+  const [room, setRoom] = useState<number | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const sectors = useMemo(() => indexSectors(map, subjectId), [map, subjectId])
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current
+    if (!open || !panel) return
+    const measure = () => {
+      const stage = panel.closest<HTMLElement>('[data-starmap-stage]')
+      if (!stage) return
+      const box = stage.getBoundingClientRect()
+      const inset = parseFloat(getComputedStyle(stage).getPropertyValue('--page-bottom-inset')) || 0
+      const top = panel.getBoundingClientRect().top
+      setRoom(box.height > 0 ? Math.max(0, Math.floor(box.bottom - inset - INDEX_COMPOSER_GAP - top)) : null)
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [open])
 
   // 点在列表与按钮之外收起。
   useEffect(() => {
@@ -125,8 +148,10 @@ export function ConstellationIndex({ map, subjectId, subjectName, wide, currentR
       {after}
       <div
         id={panelId}
+        ref={panelRef}
         hidden={!open}
         data-starmap-index-panel
+        style={room === null ? undefined : { maxHeight: `min(var(${wide ? '--starmap-index-max-height' : '--starmap-index-max-height-phone'}), ${room}px)` }}
         className={cn(
           'starmap-flat absolute top-full z-20 mt-2 overflow-y-auto text-left overscroll-contain rounded-[var(--corner-card)] p-2 text-on-sky',
           wide
