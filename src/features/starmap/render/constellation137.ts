@@ -378,23 +378,32 @@ export function unlockLooks(frame: Pick<SceneFrame, 'attention'>): Map<number, {
   return looks
 }
 
-/** 卡 137 补：解锁的金线，从点亮的星描向它解锁的星；亮起来时淡去。画在连线之上、星之下。 */
+/** 一点在不在 width × height 的屏上。 */
+const onScreen = (x: number, y: number, width: number, height: number) => x >= 0 && y >= 0 && x <= width && y <= height
+
+/**
+ * 卡 137 补：解锁的金线，从点亮的星描向它解锁的星；亮起来时淡去。画在连线之上、星之下。
+ * 两头都在屏上才画：解锁的星在屏外（多半在别的星座）时，一条伸出屏去的线说不清它通到哪里；
+ * 屏内的星照样亮起来（drawUnlockIgnites）。
+ */
 export function drawUnlockLines(
   ctx: CanvasRenderingContext2D,
   frame: SceneFrame,
   theme: StarMapTheme,
-  width: number,
+  lineWidth: number,
   endOf: (star: number) => number,
+  screen: { width: number; height: number },
 ) {
   const unlocks = frame.attention?.unlocks ?? []
   if (unlocks.length === 0) return
   ctx.save()
   ctx.lineCap = 'round'
   ctx.strokeStyle = theme.lit
-  ctx.lineWidth = width
+  ctx.lineWidth = lineWidth
   ctx.setLineDash([])
   for (const { from, star, ms } of unlocks) {
     if (from < 0) continue
+    if (!onScreen(frame.x[from], frame.y[from], screen.width, screen.height) || !onScreen(frame.x[star], frame.y[star], screen.width, screen.height)) continue
     const { line, ignite } = unlockPhase(ms, true)
     if (line <= 0) continue
     const cut = trimSegment(frame.x[from], frame.y[from], frame.x[star], frame.y[star], endOf(from), endOf(star))

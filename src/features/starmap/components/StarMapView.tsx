@@ -231,6 +231,8 @@ export function clusterPanels(wide: boolean, width: number, bottomInset: number,
  */
 const ZOOM_FLOORS = '[data-carousel-card], [data-star-sheet]'
 const ZOOM_FLOOR_GAP = 8
+/** 卡 137 补：星座近景两侧的栏与同侧角上按钮之间留的空，px。 */
+export const PORT_CORNER_GAP = 12
 /** The onboarding cards over the map, and the stage width under which one reaches the pair's lane (`CARD_BAND`). */
 const ONBOARDING_CARDS = '[data-about-you], [data-first-question]'
 const CARD_REACHES_CORNER = 560
@@ -596,6 +598,16 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       // The help dialog opens over the star, wherever it stands (`--starmap-help-top`, its top over the stage's bottom).
       const star = helpCornerRef.current?.getBoundingClientRect()
       if (star && star.height > 0) stage.style.setProperty('--starmap-help-top', `${Math.round(stage.getBoundingClientRect().bottom - star.top)}px`)
+      // 卡 137 补：星座近景两侧的栏停在同侧角上按钮之上（左：帮助星，右：缩放），量的是按钮这一刻的位置。
+      for (const [name, control] of [
+        ['--starmap-port-bottom-left', helpCornerRef.current],
+        ['--starmap-port-bottom-right', zoomPairRef.current],
+      ] as const) {
+        const box = control?.getBoundingClientRect()
+        if (box && box.height > 0 && control?.style.visibility !== 'hidden') {
+          stage.style.setProperty(name, `${Math.round(stage.getBoundingClientRect().bottom - box.top + PORT_CORNER_GAP)}px`)
+        } else stage.style.removeProperty(name)
+      }
       const origin = stage.getBoundingClientRect()
       const pad = KEEP_OUT_PAD
       const boxes = [...stage.querySelectorAll<HTMLElement>('[data-canvas-keepout]')]

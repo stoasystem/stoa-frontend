@@ -951,7 +951,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         const k = lineScale(box137)
         drawLineDraws(ctx, scene, frame, colours, () => crispWidth(LINE_LOOK.lit * k, dpr), (i) => (i >= 0 ? radiusOf(i) : 0) + LINE_LOOK.gap * k)
         // 卡 137 补：解锁的金线，从刚点亮的星描向它解锁的星。
-        drawUnlockLines(ctx, frame, colours, crispWidth(LINE_LOOK.lit * k, dpr), (i) => radiusOf(i) + LINE_LOOK.gap * k)
+        drawUnlockLines(ctx, frame, colours, crispWidth(LINE_LOOK.lit * k, dpr), (i) => radiusOf(i) + LINE_LOOK.gap * k, { width, height })
       }
       const linkFrame = figured ? { ...frame, lineReveal: { bridges: 0, tiers: frame.lineReveal.tiers.map(() => 0) } } : frame
       // 卡 136：选中星的环与它下方的星名，去向名让开。

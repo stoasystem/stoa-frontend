@@ -4,7 +4,7 @@
  * 先后由画布上的动效说——点亮一颗星后它解锁的星亮起来，该去的那一颗慢慢呼吸。
  * 第 2 级 = 对准一个星座区（nebula 层），第 3 级 = 选中其中一颗星（star 层，星卡打开）。
  */
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Fraction } from '@/components/common/Numerals'
 import { regionById, regionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
@@ -171,17 +171,74 @@ export function RegionHeading({
   )
 }
 
+/** 侧栏最多列几座；放不下时少列，余下的数进「还有 N 座」一行（portsThatFit）。 */
+export const PORTS_AT_MOST = 5
+
+/**
+ * 卡 137 补：一栏侧栏里放得下几张卡。itemBottoms 是每张卡底边（与 columnBottom 同一坐标），
+ * moreHeight 是「还有 N 座」一行连同间距的高度：没列完时它也得放得下。
+ */
+export function portsThatFit(itemBottoms: readonly number[], total: number, columnBottom: number, moreHeight: number): number {
+  let fit = 0
+  for (let k = 0; k < itemBottoms.length; k += 1) {
+    const rest = k + 1 < total ? moreHeight : 0
+    if (itemBottoms[k] + rest > columnBottom) break
+    fit = k + 1
+  }
+  return fit
+}
+
 function PortList({ title, ports, empty, more, map, onGo }: { title: string; ports: RegionPort[]; empty: string; more: (count: number) => string; map: StarMap; onGo: (nebulaId: string) => void }) {
   const { t } = useTranslation('starmap')
-  const shown = ports.slice(0, 5)
+  const most = Math.min(PORTS_AT_MOST, ports.length)
+  // null：量着（列满 most 张，「还有」一行也先放着量高度）；数字：放得下的张数。栏的大小变了再量一次。
+  const [fit, setFit] = useState<number | null>(null)
+  const key = ports.map((port) => port.nebulaId).join('|')
+  const [measuredFor, setMeasuredFor] = useState(key)
+  if (measuredFor !== key) {
+    setMeasuredFor(key)
+    setFit(null)
+  }
+  const sectionRef = useRef<HTMLElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
+  const moreRef = useRef<HTMLParagraphElement>(null)
+  useLayoutEffect(() => {
+    if (fit !== null) return
+    const column = sectionRef.current?.parentElement
+    const list = listRef.current
+    if (!column || !list) return
+    const box = column.getBoundingClientRect()
+    if (!(box.height > 0)) return
+    const gap = parseFloat(getComputedStyle(sectionRef.current!).rowGap) || 0
+    const moreHeight = (moreRef.current?.offsetHeight ?? 0) + gap
+    const bottoms = [...list.children].map((item) => item.getBoundingClientRect().bottom)
+    setFit(portsThatFit(bottoms, ports.length, box.bottom, moreHeight))
+  }, [fit, ports.length])
+  useLayoutEffect(() => {
+    const column = sectionRef.current?.parentElement
+    if (!column || typeof ResizeObserver === 'undefined') return
+    let size = ''
+    const observer = new ResizeObserver(() => {
+      const box = column.getBoundingClientRect()
+      const now = `${Math.round(box.width)}x${Math.round(box.height)}`
+      if (now !== size) {
+        if (size) setFit(null)
+        size = now
+      }
+    })
+    observer.observe(column)
+    return () => observer.disconnect()
+  }, [])
+  const shown = ports.slice(0, fit ?? most)
   const stars = new Map(map.stars.map((s) => [s.unitId, s]))
+  const hidden = ports.length - shown.length
   return (
-    <section className="flex flex-col gap-2.5">
+    <section ref={sectionRef} className="flex flex-col gap-2.5">
       <h2 className="m-0 t-eyebrow text-type-secondary">{title}</h2>
-      {shown.length === 0 ? (
+      {ports.length === 0 ? (
         <p className="m-0 rounded-[var(--corner-list)] border border-dashed border-[color:var(--shell136-line-strong)] bg-[color:var(--shell136-panel)] p-3.5 t-meta text-type-secondary">{empty}</p>
       ) : (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        <ul ref={listRef} className="m-0 flex list-none flex-col gap-2 p-0">
           {shown.map((port) => (
             <li key={port.nebulaId}>
               <button
@@ -203,7 +260,11 @@ function PortList({ title, ports, empty, more, map, onGo }: { title: string; por
           ))}
         </ul>
       )}
-      {ports.length > shown.length && <p className="m-0 t-meta text-type-dim">{more(ports.length - shown.length)}</p>}
+      {(hidden > 0 || (fit === null && ports.length > 1)) && (
+        <p ref={moreRef} data-region-port-more className={cn('m-0 t-meta text-type-dim', hidden === 0 && 'invisible')}>
+          {more(Math.max(1, hidden))}
+        </p>
+      )}
     </section>
   )
 }
@@ -213,18 +274,28 @@ export function RegionPorts({ map, nebulaId, onGo }: { map: StarMap; nebulaId: s
   const { t } = useTranslation('starmap')
   const { from, to } = regionPorts(map, nebulaId)
   const side = (place: string, children: ReactNode) => (
-    <div data-starmap-overlay data-canvas-keepout className={cn('pointer-events-auto absolute top-[calc(var(--starmap-top-line,var(--starmap-top-line-fallback))+var(--space-24))] w-[var(--starmap-port-width)]', place)}>
+    // 卡 137 补：栏底停在同侧角上按钮（左下帮助星、右下缩放）之上 12 px（StarMapView 量出来写进 --starmap-port-bottom-*），
+    // 放不下的卡数进「还有 N 座」。
+    <div
+      data-starmap-overlay
+      data-canvas-keepout
+      data-region-port-side
+      className={cn(
+        'pointer-events-auto absolute top-[calc(var(--starmap-top-line,var(--starmap-top-line-fallback))+var(--space-24))] w-[var(--starmap-port-width)] overflow-hidden',
+        place,
+      )}
+    >
       {children}
     </div>
   )
   return (
     <div data-region-ports={nebulaId}>
       {side(
-        'left-6',
+        'left-6 bottom-[var(--starmap-port-bottom-left,calc(var(--space-24)+var(--page-bottom-inset,0px)))]',
         <PortList title={t('shell137.comesFrom')} ports={from} empty={t('shell137.fromNone')} more={(count) => t('shell137.moreFrom', { count })} map={map} onGo={onGo} />,
       )}
       {side(
-        'right-6',
+        'right-6 bottom-[var(--starmap-port-bottom-right,calc(var(--space-24)+var(--page-bottom-inset,0px)))]',
         <PortList title={t('shell137.leadsTo')} ports={to} empty={t('shell137.toNone')} more={(count) => t('shell137.moreTo', { count })} map={map} onGo={onGo} />,
       )}
     </div>

@@ -13,12 +13,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '@/i18n'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
-import { unlockLooks, unlockMs, unlockPhase } from '@/features/starmap/render/constellation137'
+import { drawUnlockLines, unlockLooks, unlockMs, unlockPhase } from '@/features/starmap/render/constellation137'
 import { STATE_WAITING, type SceneFrame, type StarMapRenderer } from '@/features/starmap/render/types'
 import { orderedStars, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
-import { regionMembers } from '@/features/starmap/components/RegionShell'
+import { portsThatFit, PORTS_AT_MOST, regionMembers } from '@/features/starmap/components/RegionShell'
 import { restingNext } from '@/features/starmap/constellation/regions'
 import { unlockedBy } from '@/features/starmap/lighting/unlocked'
 import { presentHeld } from '@/features/starmap/lighting/useLightingStage'
@@ -247,5 +247,38 @@ describe('no ordinals in the star card', () => {
       expect(tag?.textContent ?? '').not.toMatch(/^\d+$/)
     }
     expect(screen.queryByText(/^\d{2}$/)).toBeNull()
+  })
+})
+
+describe('the unlock line only between two stars on screen', () => {
+  function strokes(x: number[], y: number[]) {
+    let count = 0
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get: (target, key) => (key === 'stroke' ? () => (count += 1) : key in target ? target[key as string] : () => {}),
+      set: (target, key, value) => {
+        target[key as string] = value
+        return true
+      },
+    }) as unknown as CanvasRenderingContext2D
+    const frame = { x: Float32Array.from(x), y: Float32Array.from(y), attention: { time: 0, still: false, flashes: [], draws: [], unlocks: [{ from: 0, star: 1, ms: ATTN.unlock.delay + ATTN.unlock.draw / 2 }] } } as unknown as SceneFrame
+    drawUnlockLines(ctx, frame, { lit: '#fc0' } as never, 2, () => 4, { width: 800, height: 600 })
+    return count
+  }
+  it('draws it when both ends are on screen, and not when the unlocked star is off it', () => {
+    expect(strokes([100, 300], [100, 300])).toBe(1)
+    expect(strokes([100, 1400], [100, 300])).toBe(0)
+    expect(strokes([-20, 300], [100, 300])).toBe(0)
+  })
+})
+
+describe('the side columns end over the corner controls (card 137 follow-up)', () => {
+  it('lists the cards that fit, leaving room for the "N more" line when some are left out', () => {
+    // Cards end at 100, 180, 260, 340; the column ends at 300; the more line takes 30.
+    expect(portsThatFit([100, 180, 260, 340], 6, 300, 30)).toBe(3)
+    expect(portsThatFit([100, 180, 260, 340], 6, 280, 30)).toBe(2)
+    // All of them fit and none is left: no more line needed for the last.
+    expect(portsThatFit([100, 180, 260], 3, 260, 30)).toBe(3)
+    expect(portsThatFit([400], 1, 300, 30)).toBe(0)
+    expect(PORTS_AT_MOST).toBe(5)
   })
 })
