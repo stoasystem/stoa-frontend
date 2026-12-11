@@ -15,8 +15,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { CLUSTER_TABLE } from '@/features/starmap/route/clusters'
-import { nextSubject, regionById, regionProgress } from '@/features/starmap/constellation/regions'
-import { regionPorts } from '@/features/starmap/components/RegionShell'
+import { nextSubject, regionById, regionProgress, subjectRegionProgress } from '@/features/starmap/constellation/regions'
+import { regionMembers, regionPorts } from '@/features/starmap/components/RegionShell'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { StarMapRoute } from '@/features/starmap/StarMapRoute'
 import { KnowledgeMapSourceProvider, projectStarMap } from '@/features/starmap/readModelSource'
@@ -430,6 +430,44 @@ describe('the shell around the map (card 137)', () => {
     const unitId = kind === 'start' ? progress.startUnitId : progress.nextUnitId
     await user.click(primary)
     if (kind === 'start' || kind === 'continue') await waitFor(() => expect(where()).toBe(`/map/math/cluster/${regionId}?star=${unitId}`))
+  })
+
+  it('卡 138 补：信息卡的文字只有两行，星座区名；星座名、进度格与点亮数同一行。分区与第几座只留给读屏，没有金色状态句', async () => {
+    wideStage()
+    const { container } = await mount('/map/math', fourSubjects())
+    const card = await waitFor(() => {
+      const found = container.querySelector<HTMLElement>('[data-carousel-card]')
+      expect(found).not.toBeNull()
+      return found!
+    })
+    const regionId = card.dataset.carouselRegion!
+    const region = regionById(regionId)!
+    const map = projectStarMap(fourSubjects(), { subjectId: 'math', language: 'en' })
+    const inSubject = subjectRegionProgress(map, 'math').filter((p) => p.total > 0)
+    const members = regionMembers(map, regionId)
+    const lit = members.filter((s) => s.state === 'lit').length
+
+    // 看得见的文字：标题一行，第二行一个容器装星座名、进度格、分数。
+    const visible = [...card.children].filter((el) => !el.classList.contains('sr-only') && el.textContent?.trim() && !el.querySelector('button') && el.tagName !== 'BUTTON')
+    expect(visible.map((el) => el.tagName)).toEqual(['H2', 'DIV'])
+    const meta = card.querySelector<HTMLElement>('[data-carousel-meta]')!
+    expect(visible[1]).toBe(meta)
+    expect(meta.querySelector('[data-carousel-progress]')).not.toBeNull()
+    expect(meta.querySelectorAll('[data-segment]')).toHaveLength(members.length)
+    expect(meta.firstElementChild!.textContent).toBe(i18n.t(region.constellationNameKey))
+    expect(meta.firstElementChild!.className).toContain('truncate')
+    expect(meta.textContent).toContain(i18n.t('starmap:summary.lit', { lit, total: members.length }))
+
+    // 分区与第几座还在，但只给读屏。
+    const position = card.querySelector<HTMLElement>('[data-carousel-position]')!
+    expect(position).toHaveClass('sr-only')
+    expect(position.textContent).toBe(
+      i18n.t('starmap:carousel138.position', { sector: i18n.t(region.sectorNameKey), index: inSubject.findIndex((p) => p.region.regionId === regionId) + 1, count: inSubject.length }),
+    )
+
+    // 金色状态句去掉了。
+    expect(card.querySelector('[data-carousel-hint]')).toBeNull()
+    expect(i18n.exists('starmap:carousel138.hint.untouched')).toBe(false)
   })
 
   it('has no subject buttons once a region is open', async () => {

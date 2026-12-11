@@ -440,16 +440,7 @@
     "start": "Start at {{n}}",
     "continue": "Continue at {{n}}",
     "zoomIn": "See all stars",
-    "notEnrolled": "Not taken",
-    "hint": {
-      "done": "All stars lit",
-      "blocked": "Opens after {{region}}",
-      "active_one": "{{count}} star lit · you are at {{n}}",
-      "active_other": "{{count}} stars lit · you are at {{n}}",
-      "started_one": "{{count}} star lit",
-      "started_other": "{{count}} stars lit",
-      "untouched": "Not started yet"
-    }
+    "notEnrolled": "Not taken"
   },
   "emptyStates": {
     "album": {

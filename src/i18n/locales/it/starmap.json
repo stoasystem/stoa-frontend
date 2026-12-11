@@ -457,18 +457,7 @@
     "start": "Inizia da {{n}}",
     "continue": "Continua da {{n}}",
     "zoomIn": "Vedi tutte le stelle",
-    "notEnrolled": "Materia non seguita",
-    "hint": {
-      "done": "Tutte le stelle sono accese",
-      "blocked": "Si apre dopo {{region}}",
-      "active_one": "{{count}} stella accesa · sei al {{n}}",
-      "active_other": "{{count}} stelle accese · sei al {{n}}",
-      "active_many": "{{count}} stelle accese · sei al {{n}}",
-      "started_one": "{{count}} stella accesa",
-      "started_other": "{{count}} stelle accese",
-      "started_many": "{{count}} stelle accese",
-      "untouched": "Non ancora iniziata"
-    }
+    "notEnrolled": "Materia non seguita"
   },
   "emptyStates": {
     "album": {

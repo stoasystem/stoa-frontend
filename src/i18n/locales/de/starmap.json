@@ -440,16 +440,7 @@
     "start": "Bei {{n}} beginnen",
     "continue": "Weiter mit {{n}}",
     "zoomIn": "Alle Sterne ansehen",
-    "notEnrolled": "Nicht belegt",
-    "hint": {
-      "done": "Alle Sterne leuchten",
-      "blocked": "Öffnet sich nach {{region}}",
-      "active_one": "{{count}} Stern leuchtet · du bist bei {{n}}",
-      "active_other": "{{count}} Sterne leuchten · du bist bei {{n}}",
-      "started_one": "{{count}} Stern leuchtet",
-      "started_other": "{{count}} Sterne leuchten",
-      "untouched": "Noch nicht begonnen"
-    }
+    "notEnrolled": "Nicht belegt"
   },
   "emptyStates": {
     "album": {

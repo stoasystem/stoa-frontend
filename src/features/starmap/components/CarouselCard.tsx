@@ -1,6 +1,7 @@
 /*
- * 卡 138 A：学科第 1 级转盘。正中星座下方的信息卡（分区与位置、星座区名、星座名与进度、一句状态、
- * 一个主按钮和「拉近看全部星」），两侧转动按钮（下面写下一座的名字，转到头写下一科），底部位置圆点。
+ * 卡 138 A：学科第 1 级转盘。正中星座下方的信息卡，文字只有两行：星座区名；星座名、进度格与点亮数
+ * 同一行。下面一个主按钮和「拉近看全部星」，两侧转动按钮（下面写下一座的名字，转到头写下一科），底部位置圆点。
+ * 分区与第几座只给读屏（眼睛看圆点）；状态句去掉了，卡住的原因在「先学 X」、学到哪颗在「从 08 继续」里。
  * 画布上不再写区名，名字只在这里。
  */
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -10,15 +11,11 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/base'
 import { BUTTON_SIZES } from '@/components/base/sizes'
 import { Fraction } from '@/components/common/Numerals'
-import { CONSTELLATIONS } from '@/features/starmap/constellation/constellationSky.data'
 import { regionById, regionProgress, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import { regionMembers, withoutStar } from '@/features/starmap/components/RegionShell'
 import { subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { clusterPath } from '@/features/starmap/view/layers'
 import { cn } from '@/lib/utils'
-
-// 拉丁名里的窄空格换成普通空格，和本地名比较时才认得出是同一个名字（英文的 Corona Borealis）。
-const latinOf = new Map(CONSTELLATIONS.map((c) => [c.id, c.la.replace(/\s/gu, ' ')]))
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
@@ -43,7 +40,7 @@ export type CarouselProps = {
   cardRef?: Ref<HTMLDivElement>
 }
 
-/** 卡上的主按钮与状态句：全部点亮、卡在别的星座、学习中、点亮过一些、还没开始。 */
+/** 卡上的主按钮：全部点亮、卡在别的星座、学习中、点亮过一些、还没开始。 */
 function cardAction(progress: RegionProgress, members: Star[]) {
   const number = (unitId: string | null) => pad2(Math.max(0, members.findIndex((s) => s.unitId === unitId)) + 1)
   if (progress.state === 'done') return { kind: 'again' as const, unitId: members[0]?.unitId ?? null, number: '01' }
@@ -84,18 +81,6 @@ export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, o
 
   const action = progress ? cardAction(progress, members) : null
   const blockedName = action?.kind === 'blocked' ? (regionById(action.blockedBy)?.nameKey ?? null) : null
-  const inProgress = members.findIndex((s) => s.state === 'in_progress')
-  const hint = !action
-    ? null
-    : action.kind === 'again'
-      ? t('carousel138.hint.done')
-      : action.kind === 'blocked'
-        ? t('carousel138.hint.blocked', { region: blockedName ? t(blockedName) : '' })
-        : inProgress >= 0
-          ? t('carousel138.hint.active', { count: lit, n: pad2(inProgress + 1) })
-          : lit > 0
-            ? t('carousel138.hint.started', { count: lit })
-            : t('carousel138.hint.untouched')
   const primaryLabel = !action
     ? null
     : action.kind === 'again'
@@ -165,42 +150,29 @@ export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, o
         )}
       >
         {region && index >= 0 && (
-          <p data-carousel-position className="m-0 t-eyebrow t-clamp-1 text-type-secondary">
+          <p data-carousel-position className="sr-only">
             {t('carousel138.position', { sector: t(region.sectorNameKey), index: index + 1, count: inSubject.length })}
           </p>
         )}
         <h2 className={cn('m-0 t-name', wide ? 't-title-1' : 't-title-2')}>{name}</h2>
-        {region && (
-          <p className="m-0 flex flex-wrap items-baseline justify-center gap-x-1.5 t-meta text-type-secondary">
-            <span>{t(region.constellationNameKey)}</span>
-            {latinOf.get(region.constellation) && latinOf.get(region.constellation) !== t(region.constellationNameKey) && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span lang="la">{latinOf.get(region.constellation)}</span>
-              </>
-            )}
-            <span aria-hidden="true">·</span>
-            <span className="sr-only">{t('summary.lit', { lit, total: members.length })}</span>
-            <span aria-hidden="true">
-              <Fraction done={lit} total={members.length} />
-            </span>
-          </p>
-        )}
-        <div aria-hidden="true" data-carousel-progress className="flex w-[min(var(--starmap-carousel-progress),100%)] gap-[var(--space-4)]">
-          {members.map((star) => (
-            <span
-              key={star.unitId}
-              data-segment={star.state}
-              className="h-[var(--space-4)] flex-1 rounded-[var(--corner-pill)]"
-              style={segmentStyle(star)}
-            />
-          ))}
+        {/* 第二行：星座名在左（太长就省略号），进度格吃掉中间，点亮数在右，手机上也不换行。 */}
+        <div data-carousel-meta className="flex w-[min(var(--starmap-carousel-meta),100%)] items-center gap-2 t-meta text-type-secondary">
+          {region && <span className="min-w-0 truncate">{t(region.constellationNameKey)}</span>}
+          <span className="sr-only">{t('summary.lit', { lit, total: members.length })}</span>
+          <div aria-hidden="true" data-carousel-progress className="flex min-w-[var(--starmap-carousel-progress-min)] flex-1 gap-[var(--space-4)]">
+            {members.map((star) => (
+              <span
+                key={star.unitId}
+                data-segment={star.state}
+                className="h-[var(--space-4)] flex-1 rounded-[var(--corner-pill)]"
+                style={segmentStyle(star)}
+              />
+            ))}
+          </div>
+          <span aria-hidden="true" className="shrink-0">
+            <Fraction done={lit} total={members.length} />
+          </span>
         </div>
-        {hint && (
-          <p data-carousel-hint className="m-0 t-label text-[color:var(--shell136-gold)]">
-            {hint}
-          </p>
-        )}
         <div className={cn('mt-1 flex gap-2.5', wide ? 'items-center' : 'w-full flex-col')}>
           {primaryLabel && (
             <Button
