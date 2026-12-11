@@ -391,6 +391,12 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // A wide stage's top line as drawn: its bottom, CSS px from the stage's top
   // (0 on a phone, or before it is measured). See `controlBands`.
   const topLineRef = useRef<HTMLDivElement>(null)
+  // The wide top right's stack, folded away while a star's card is open (card 136 follow-up).
+  const topToolsRef = useRef<HTMLDivElement>(null)
+  // Whether the keyboard was last in that stack (its dialogs, portalled, count: React's focus events follow the tree).
+  const stackFocused = useRef(false)
+  // The control in the stack a card was opened from, for the focus to go back to when the card closes.
+  const stackOpener = useRef<HTMLElement | null>(null)
   // The wide trail (the way back, and the crumbs in a nebula): the open subject row stops short of it.
   const trailRef = useRef<HTMLDivElement>(null)
   const foldRoom = useCallback(() => {
@@ -1264,6 +1270,35 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   )
   const tallyShown = wide && (map.summary.streakDays > 0 || map.summary.score > 0)
   const cardOpenWide = wide && Boolean(currentStar && currentNebula)
+  // A card opened from inside the stack (Level +, a star picked in the search) hides the control the
+  // focus was on: the focus goes to the card, not to the page. Again a frame later, for a dialog that
+  // hands the focus back to its trigger (now hidden) as it closes. The card closed and the stack back,
+  // the focus returns to that control, if nothing else has it.
+  useLayoutEffect(() => {
+    const tools = topToolsRef.current
+    const stage = stageRef.current
+    const nowhere = (active: Element | null) => active === null || active === document.body || active === stage
+    if (!cardOpenWide) {
+      const opener = stackOpener.current
+      stackOpener.current = null
+      if (opener?.isConnected && tools?.contains(opener) && nowhere(document.activeElement)) opener.focus({ preventScroll: true })
+      return
+    }
+    const rescue = () => {
+      const card = cardRef.current?.querySelector<HTMLElement>('article')
+      const active = document.activeElement
+      if (!card || !tools) return
+      const inStack = active instanceof HTMLElement && tools.contains(active)
+      if (!inStack && !(stackFocused.current && nowhere(active))) return
+      if (inStack) stackOpener.current = active
+      stackFocused.current = false
+      card.focus({ preventScroll: true })
+    }
+    rescue()
+    if (typeof requestAnimationFrame === 'undefined') return
+    const frame = requestAnimationFrame(rescue)
+    return () => cancelAnimationFrame(frame)
+  }, [cardOpenWide])
   const statusChip = status?.(wide) ?? null
   const statusStrip = !tallyShown && !statusChip ? null : (
     <div data-starmap-status className="starmap-flat flex min-h-10 max-w-full items-center gap-1 rounded-[var(--corner-pill)] p-0">
@@ -1398,7 +1433,19 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 unmounted, so the review reminder and the switch keep their state; the
                 top line, measured, shrinks to the trail and the card moves up under it.
               */}
-              <div data-starmap-top-tools hidden={cardOpenWide} className="pointer-events-auto flex min-w-0 flex-col items-end gap-2">
+              <div
+                ref={topToolsRef}
+                data-starmap-top-tools
+                hidden={cardOpenWide}
+                onFocus={() => {
+                  stackFocused.current = true
+                }}
+                onBlur={(event) => {
+                  // Hidden or removed, the focus goes nowhere (no related target): still "in the stack" for the card to catch.
+                  if (event.relatedTarget) stackFocused.current = false
+                }}
+                className="pointer-events-auto flex min-w-0 flex-col items-end gap-2"
+              >
                 {subjectFold}
                 <div data-starmap-tools-row className="flex max-w-full flex-wrap items-center justify-end gap-2">
                   {zoomLevel}

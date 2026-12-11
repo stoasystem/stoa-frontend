@@ -12,7 +12,9 @@
  * 4. On a wide stage the top right's stack (where you are / the subject
  *    switch, Level and Constellations, the status chip) folds away while a
  *    card is open, so the card takes the right column; it comes back when the
- *    card closes. The card scrolls as one, no scroll region inside it.
+ *    card closes. The card scrolls as one, no scroll region inside it. A card
+ *    opened from inside that stack (Level +, a star picked in the search) takes
+ *    the focus the hidden control had, and gives it back when it closes.
  */
 import { act, fireEvent, render } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
@@ -67,7 +69,11 @@ function show(map: StarMap, target: LayerTarget, width: number, height: number) 
   )
   const view = render(tree(target))
   act(() => clock.advance(20))
-  return { ...view, clock, onNavigate, where: () => view.container.querySelector('[data-where]')!.textContent }
+  const goTo = (t: LayerTarget) => {
+    view.rerender(tree(t))
+    act(() => clock.advance(20))
+  }
+  return { ...view, clock, onNavigate, goTo, where: () => view.container.querySelector('[data-where]')!.textContent }
 }
 
 /** A star with prerequisites both lit and not lit in the sky, if there is one; else any with prerequisites. */
@@ -165,5 +171,49 @@ describe('the star map with a card open says each thing once (card 136 follow-up
     const closed = show(map, { layer: 'nebula', nebulaId: star.nebulaId }, 1280, 800)
     expect(closed.container.querySelector('[data-star-card]')).toBeNull()
     expect(closed.container.querySelector<HTMLElement>('[data-starmap-top-tools]')!.hidden).toBe(false)
+  })
+
+  describe('the focus, when the stack folds away under it', () => {
+    function openFromStack(drop: boolean) {
+      const map = mathSky()
+      const star = map.stars.find((s) => s.nebulaId === 'math-integers')!
+      const view = show(map, { layer: 'nebula', nebulaId: star.nebulaId }, 1280, 800)
+      const tools = view.container.querySelector<HTMLElement>('[data-starmap-top-tools]')!
+      const control = tools.querySelector<HTMLElement>('button, a[href]')!
+      expect(control).not.toBeNull()
+      act(() => control.focus())
+      expect(control).toHaveFocus()
+      // A browser drops the focus of a control as it is hidden; jsdom keeps it. Both are covered.
+      if (drop) act(() => control.blur())
+      view.goTo({ layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId })
+      return { ...view, star, tools, control }
+    }
+
+    for (const drop of [false, true]) {
+      it(`goes to the card, not the page, when the control it was on is hidden${drop ? ' (and already dropped)' : ''}`, () => {
+        const { container, tools } = openFromStack(drop)
+        expect(tools.hidden).toBe(true)
+        expect(container.querySelector('[data-star-card]')).toHaveFocus()
+        expect(document.activeElement).not.toBe(document.body)
+      })
+    }
+
+    it('goes back to that control when the card closes and the stack is back', () => {
+      const { container, star, tools, control, goTo } = openFromStack(false)
+      expect(container.querySelector('[data-star-card]')).toHaveFocus()
+      goTo({ layer: 'nebula', nebulaId: star.nebulaId })
+      expect(tools.hidden).toBe(false)
+      expect(control).toHaveFocus()
+    })
+
+    it('leaves the focus alone when the card is opened from elsewhere', () => {
+      const map = mathSky()
+      const star = map.stars.find((s) => s.nebulaId === 'math-integers')!
+      const view = show(map, { layer: 'nebula', nebulaId: star.nebulaId }, 1280, 800)
+      const stage = view.container.querySelector<HTMLElement>('[data-starmap-stage]')!
+      act(() => stage.focus())
+      view.goTo({ layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId })
+      expect(stage).toHaveFocus()
+    })
   })
 })
