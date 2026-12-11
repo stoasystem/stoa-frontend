@@ -161,12 +161,30 @@ export function dockedPlace(
     coversStar = first >= 0 && top[first] < bottom[first]
   }
   if (!fits) coversStar = true
-  const y = coversStar ? ceiling : low
-  const beside = controls.filter((rect) => rect.y0 < y + box.height && rect.y1 > y && rect.x0 > layer.width / 2)
-  const right = Math.min(layer.width, ...beside.map((rect) => rect.x0)) - GUTTER_PX / 2
-  const width = Math.min(layer.width - GUTTER_PX, right) - GUTTER_PX
-  return { x: GUTTER_PX, y, width, side: coversStar ? ('docked-top' as const) : ('docked-bottom' as const) }
+  // Controls beside the bubble at a height, on either half (a carousel's two arrows): it stops
+  // short of them, GUTTER_PX / 2 off each, and never nearer the edge than GUTTER_PX.
+  const across = (y: number) => {
+    const meets = (rect: Rect) => rect.y0 < y + box.height && rect.y1 > y
+    const left = Math.max(GUTTER_PX, ...controls.filter((rect) => meets(rect) && rect.x1 <= layer.width / 2).map((rect) => rect.x1 + GUTTER_PX / 2))
+    const right = Math.min(layer.width - GUTTER_PX, ...controls.filter((rect) => meets(rect) && rect.x0 > layer.width / 2).map((rect) => rect.x0 - GUTTER_PX / 2))
+    return { x: left, width: right - left }
+  }
+  let top = coversStar
+  let span = across(coversStar ? ceiling : low)
+  // Squeezed between both sides' controls under DOCKED_MIN_WIDTH, it takes the other dock when
+  // that one is clear of them, star or not: a bubble too narrow to read is no help either way.
+  if (span.width < DOCKED_MIN_WIDTH && fits) {
+    const other = across(coversStar ? low : ceiling)
+    if (other.width >= DOCKED_MIN_WIDTH) {
+      top = !coversStar
+      span = other
+    }
+  }
+  return { x: span.x, y: top ? ceiling : low, width: span.width, side: top ? ('docked-top' as const) : ('docked-bottom' as const) }
 }
+
+/** Narrower than this between controls on both sides, a docked bubble moves to the other dock. */
+export const DOCKED_MIN_WIDTH = 260
 
 /**
  * The map's own controls over the canvas (the switcher, the way back, zoom,
