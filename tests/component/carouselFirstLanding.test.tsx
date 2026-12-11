@@ -70,7 +70,8 @@ function Where() {
  */
 function mountNewcomer({ lit, offTable = false }: { lit?: string; offTable?: boolean } = {}) {
   const map = demoClusterMap('en')
-  const lastMath = allRegions().filter((region) => region.subjectId === 'math').at(-1)!
+  const mathRegions = allRegions().filter((region) => region.subjectId === 'math')
+  const lastMath = mathRegions[mathRegions.length - 1]!
   const host = map.stars.find((star) => lastMath.units.includes(star.unitId))!
   const extra = offTable
     ? [{ ...host, unitId: 'off-table-star', name: 'Off the table', order: 999, recommendation: { source: 'system' as const, reason: 'grade' as const, relatedUnitId: null } }]
