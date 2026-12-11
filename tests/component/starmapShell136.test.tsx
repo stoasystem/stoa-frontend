@@ -59,44 +59,48 @@ describe('the trail back (card 136)', () => {
 })
 
 describe('the subjects as planets (card 136)', () => {
-  it('draws each subject as its planet; wide, folded to the current one at the top right (card 136 follow-up)', () => {
-    showAt(1280, 800, { layer: 'map' })
+  it('draws each subject as its planet; wide, where you are at the top right is the switch (card 136 follow-up)', () => {
+    const view = showAt(1280, 800, { layer: 'map' })
     const toggle = screen.getByRole('button', { name: i18n.t('starmap:subjects.change', { name: 'Mathematics' }) })
     expect(toggle).toHaveAttribute('title', 'Mathematics – change subject')
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(toggle.querySelector('svg[data-planet]')).toHaveAttribute('data-planet', 'saturn')
-    // Icon only while folded: the left column names the subject.
-    expect(toggle.textContent).toBe('')
-    // Folded, the other subjects are not offered.
+    // Laid over the block: the planet, the heading and the count; the heading stays a heading, not inside the button.
+    const fold = toggle.closest<HTMLElement>('[data-subject-fold]')!
+    expect(toggle.className).toContain('absolute')
+    expect(fold.querySelector('[data-subject-heading] svg[data-planet]')).toHaveAttribute('data-planet', 'saturn')
+    const heading = screen.getByRole('heading', { level: 1, name: 'Mathematics' })
+    expect(fold.contains(heading)).toBe(true)
+    expect(toggle.contains(heading)).toBe(false)
+    expect(fold.textContent).toMatch(/lit/)
+    // Folded, the other subjects are not offered; no separate row of planets on wide.
     expect(screen.queryByRole('navigation', { name: en.subjects.label })).toBeNull()
-    const list = document.getElementById(toggle.getAttribute('aria-controls')!)!
-    expect(list).toHaveAttribute('hidden')
-    // At the top right of the line, over the tools row.
+    expect(document.getElementById(toggle.getAttribute('aria-controls')!)).toHaveAttribute('hidden')
+    expect(view.container.querySelectorAll('[data-planet-switcher]')).toHaveLength(1)
+    // At the top right, over the tools row; the way back alone on the left.
     const tools = toggle.closest<HTMLElement>('[data-starmap-top-tools]')!
-    expect(tools.firstElementChild!.contains(toggle)).toBe(true)
+    expect(tools.firstElementChild).toBe(fold)
     expect(tools.querySelector('[data-starmap-tools-row]')!.contains(toggle)).toBe(false)
+    const left = view.container.querySelector<HTMLElement>('[data-starmap-top-where]')!
+    expect(left.querySelector('[data-starmap-galaxy-link]')).not.toBeNull()
+    expect(left.querySelector('h1')).toBeNull()
   })
 
-  it('opens to the left of the planet, each subject a link, the current one rightmost; Escape folds it and gives the focus back', async () => {
+  it('opens the other subjects to its left, each a link; Escape folds it and gives the focus back', async () => {
     showAt(1280, 800, { layer: 'map' })
     const user = userEvent.setup()
     const toggle = screen.getByRole('button', { name: i18n.t('starmap:subjects.change', { name: 'Mathematics' }) })
     toggle.focus()
     await user.keyboard('{Enter}')
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    expect(toggle.textContent).toBe('Mathematics')
     const switcher = screen.getByRole('navigation', { name: en.subjects.label })
     expect(switcher.id).toBe(toggle.getAttribute('aria-controls'))
     const physics = within(switcher).getByRole('link', { name: 'Physics' })
     expect(physics.querySelector('svg[data-planet]')).toHaveAttribute('data-planet', 'jupiter')
     expect(within(switcher).queryByRole('link', { name: 'Mathematics' })).toBeNull()
-    // The current planet stays rightmost: the row is reversed, the button first in it.
-    const row = toggle.parentElement!
-    expect(row.className).toContain('flex-row-reverse')
-    expect(row.firstElementChild).toBe(toggle)
-    // It lies over the line, keeping the room of one planet.
-    expect(row.className).toContain('absolute')
-    expect(toggle.closest('[data-planet-switcher-frame]')!.className).toContain('size-12')
+    // To the left, over the line (it moves nothing), wrapping when short of room.
+    expect(switcher.className).toEqual(expect.stringContaining('absolute'))
+    expect(switcher.className).toContain('right-full')
+    expect(switcher.className).toContain('flex-wrap')
     // Animated, and not under reduced motion.
     expect(switcher.className).toContain('starting:opacity-0')
     expect(switcher.className).toContain('motion-reduce:transition-none')
@@ -123,6 +127,18 @@ describe('the subjects as planets (card 136)', () => {
     await user.click(toggle)
     await user.click(within(screen.getByRole('navigation', { name: en.subjects.label })).getByRole('link', { name: 'Physics' }))
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('in a nebula the block is the nebula\'s; the subject\'s planet before it is the switch', () => {
+    const map = skyMap(10, 'math', { relations: true })
+    const star = map.stars.find((s) => s.unitId === 'demo-sine-cosine')!
+    showAt(1280, 800, { layer: 'nebula', nebulaId: star.nebulaId }, map)
+    const toggle = screen.getByRole('button', { name: i18n.t('starmap:subjects.change', { name: 'Mathematics' }) })
+    expect(toggle.className).not.toContain('absolute')
+    expect(toggle.querySelector('svg[data-planet]')).toHaveAttribute('data-planet', 'saturn')
+    const fold = toggle.closest<HTMLElement>('[data-subject-fold]')!
+    expect(fold.querySelector('[data-region-heading]')).not.toBeNull()
+    expect(toggle.contains(fold.querySelector('[data-region-heading]'))).toBe(false)
   })
 
   it('with one subject: the planet alone, nothing to open', () => {

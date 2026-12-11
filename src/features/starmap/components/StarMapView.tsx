@@ -44,7 +44,7 @@ import { useTopBarSlot } from '@/layouts/topBarSlot'
 import { Fraction } from '@/components/common/Numerals'
 import { subjectRegionProgress } from '@/features/starmap/constellation/regions'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
-import { PlanetSwitcher, subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
+import { PlanetSwitcher, SubjectFold, subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import { STAR_CARD_PLACE, StarCard } from '@/features/starmap/components/StarCard'
 import { ConstellationIndex } from '@/features/starmap/components/ConstellationIndex'
 import { ConstellationSearch, FIND_BUTTON } from '@/features/starmap/components/ConstellationSearch'
@@ -390,6 +390,12 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // A wide stage's top line as drawn: its bottom, CSS px from the stage's top
   // (0 on a phone, or before it is measured). See `controlBands`.
   const topLineRef = useRef<HTMLDivElement>(null)
+  // The wide trail (the way back, and the crumbs in a nebula): the open subject row stops short of it.
+  const trailRef = useRef<HTMLDivElement>(null)
+  const foldRoom = useCallback(() => {
+    const box = trailRef.current?.getBoundingClientRect()
+    return box && box.width > 0 ? box.right : null
+  }, [])
   const [topLine, setTopLine] = useState(0)
   const topLineNow = useRef(0)
   const remeasure = useRef<(() => void) | null>(null)
@@ -1130,9 +1136,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   )
   // 卡 139：手机第 1 级，学科名写在切换栏的当前行星上，标题只给读屏，下面一行是点亮数。
   const phoneWhole = !wide && target.layer === 'map' && level === 1
-  const whereYouAre = (
-    <div data-starmap-where className="flex min-w-0 flex-col">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+  const trail = (
+      <div data-starmap-trail className="flex min-w-0 flex-wrap items-center gap-x-1.5">
         {wide && galaxyLink}
         {(target.layer !== 'map' || level > 1) && (
           <>
@@ -1179,7 +1184,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           </>
         )}
       </div>
-      {level === 1 || !shellNebula ? (
+  )
+  const heading =
+      level === 1 || !shellNebula ? (
         wide && (
           <div key={subjectId} data-step-dir={stepDir ?? undefined} data-subject-heading={subjectId} className="starmap-subject-in flex min-w-0 items-center gap-3.5">
             <PlanetGlyph body={subjectPlanet(subjectId, map.subject.name)} size="64px" className="shrink-0" />
@@ -1211,7 +1218,11 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             <RegionHeading map={map} nebulaId={shellNebula.topicId} name={shellNebula.name} wide={wide} onGo={goRegion} />
           </div>
         )
-      )}
+      )
+  const whereYouAre = (
+    <div data-starmap-where className="flex min-w-0 flex-col">
+      {trail}
+      {heading}
     </div>
   )
 
@@ -1223,10 +1234,23 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         activeIndex={activeSubject}
         wide={wide}
         nameActive
-        // Wide: folded to the current planet at the top right, opening to its left (card 136 follow-up).
-        collapsible={{ changeLabel: (name) => t('subjects.change', { name }) }}
       />
     ) : null
+  // Wide (card 136 follow-up): where you are, at the top right, is the subject switch. On the
+  // whole map the block (planet, name, count) opens it; in a nebula the block is the nebula's,
+  // so the subject's planet before it does.
+  const subjectFold = (
+    <SubjectFold
+      label={t('subjects.label')}
+      items={subjects.map((subject) => ({ to: here(pathForTarget(subject.subjectId, { layer: 'map' })), label: subject.name, key: subject.subjectId, subjectId: subject.subjectId }))}
+      activeIndex={activeSubject}
+      changeLabel={(name) => t('subjects.change', { name })}
+      whole={level === 1 || !shellNebula}
+      room={foldRoom}
+    >
+      {heading}
+    </SubjectFold>
+  )
 
   // One status strip (card 136): the streak and the score, and what is due. The help star is bottom
   // left and the zoom pair bottom right (card 136 follow-ups). Nothing to show, no empty pill.
@@ -1344,7 +1368,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         {/* Top: where you are, the subject switcher (#72 point 7), and the tally.
           * The lit count is the where-you-are line's alone: it follows the view
           * (the whole map or a nebula), and the tally said the same number again. */}
-        {/* Top (card 136): where you are on the left; the planets and the status strip on the right. */}
+        {/* Top (card 136): the way back on the left; where you are (the subject switch) at the right, the tools row under it. */}
         <Dialog.Root open={helpOpen} onOpenChange={setHelpOpen}>
           {wide ? (
             // Two grid columns, room handed out in this order: the right column's
@@ -1356,9 +1380,13 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             // switcher itself can still make where you are wrap, as before. The line
             // grows taller instead, and `--starmap-top-line` follows it.
             <div ref={topLineRef} data-starmap-overlay className="pointer-events-none absolute inset-x-6 top-[calc(1rem+var(--starmap-notice-height,0px))] grid grid-cols-[fit-content(50%)_minmax(min-content,1fr)] items-start gap-4">
-              <div data-starmap-top-where className="pointer-events-auto min-w-0">{whereYouAre}</div>
+              <div data-starmap-top-where className="pointer-events-auto min-w-0">
+                <div ref={trailRef} data-starmap-where className="flex w-max max-w-full min-w-0 flex-col">
+                  {trail}
+                </div>
+              </div>
               <div data-starmap-top-tools className="pointer-events-auto flex min-w-0 flex-col items-end gap-2">
-                {switcher}
+                {subjectFold}
                 <div data-starmap-tools-row className="flex max-w-full flex-wrap items-center justify-end gap-2">
                   {zoomLevel}
                   {findTools}
