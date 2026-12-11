@@ -488,8 +488,9 @@ describe('the bubble', () => {
       await i18n.changeLanguage(lang)
       const hint = i18n.getFixedT(lang, 'starmap')('firstLanding.legendHint')
       expect(hint, lang).not.toBe('firstLanding.legendHint')
-      // One short sentence that points at the help star, top right on the whole star map (not in a constellation scene); no longer a "?".
+      // One short sentence that points at the help star, bottom left on the whole star map since card 136's follow-up; no longer a "?".
       expect(hint, lang).not.toContain('?')
+      expect(hint, lang).toContain({ en: 'bottom left', de: 'unten links', fr: 'en bas à gauche', it: 'in basso a sinistra' }[lang])
       expect(hint.length, lang).toBeLessThan(130)
       if (lang !== 'en') expect(hint, lang).not.toBe(i18n.getFixedT('en', 'starmap')('firstLanding.legendHint'))
       const first = render(

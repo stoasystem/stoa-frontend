@@ -20,9 +20,8 @@ import { StudentWorld } from './support/student'
  * for its zoom), and "Done" must be reachable.
  *
  * Since #643 no full key stays on the map at any width: a "?" opens it. Since
- * card 136 the "?" stands in the status strip at the top right, the zoom pair
- * (always shown since its follow-up) bottom right, and a wide stage keeps a
- * four-line key of the star glyphs bottom left. The cards keep clear of all of them.
+ * card 136's follow-ups the help star stands bottom left, the zoom pair bottom
+ * right, and no key of glyphs stays on the map. The cards keep clear of all of them.
  */
 
 const VIEWPORTS = [
@@ -109,12 +108,11 @@ async function expectUnderTheTopLine(page: Page, cardSelector: string) {
 
 /** The map's controls the card must not cover, those drawn at this size. */
 const CONTROLS: Record<string, (page: Page) => Locator> = {
-  'the "?"': (page) => page.locator('[data-starmap-help-button]'),
+  'the help star': (page) => page.locator('[data-starmap-help-button]'),
   // Drawn on the map only while the usage period is paused (#615); a press on the composer is the way back otherwise.
   "Ask's button": (page) => page.locator('[data-ask-reopen]'),
   'the status strip': (page) => page.locator('[data-starmap-status]'),
   'the zoom pair': (page) => page.locator('[data-starmap-zoom]'),
-  'the glyph key': (page) => page.locator('[data-starmap-key]'),
   "Ask's docked composer": (page) => page.locator('[data-composer=docked]'),
   // The stage's first overlay: the where-you-are line, the subject switcher, the tally.
   'the top line': (page) => page.locator('[data-starmap-stage] > [data-starmap-overlay]').first().locator('> *'),
@@ -218,71 +216,51 @@ async function hitSpan(page: Page, selector: string) {
 }
 
 /**
- * No full key on the map; the help star in the status strip at the top right
- * (card 136; #643 had it bottom left), a 44 px target (`TOUCH_TARGET`) at
- * every width, the star drawn smaller inside it. The zoom pair is bottom right,
- * out of the strip, + over -, each button 44 px too; under 560 it steps aside
- * while the onboarding card is up.
- * A wide stage keeps the four glyphs' key bottom left; a phone has it in the
- * help only. "Wide" is the stage's own width (768); these viewports leave the
- * stage the whole width, so a viewport under 768 is a phone.
+ * No key on the map at all (card 136 follow-up): the help star bottom left,
+ * the zoom pair's mirror bottom right, each a 44 px target (`TOUCH_TARGET`),
+ * the star drawn smaller inside its button. Under 560 an onboarding card
+ * reaches across both corners, and both step aside while it is up. "Wide" is
+ * the stage's own width (768); these viewports leave the stage the whole
+ * width, so a viewport under 768 is a phone.
  */
-async function expectHelpInTheStrip(page: Page, viewport: { width: number; height: number }) {
-  // The "Signed in" toast stands over the top for a few seconds; the strip is measured once it has gone.
+async function expectCornerControls(page: Page, viewport: { width: number; height: number }) {
+  // The "Signed in" toast stands over the top for a few seconds; the controls are measured once it has gone.
   await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 10_000 })
   await expect(page.locator('[data-starmap-legend]')).toHaveCount(0)
-  const help = page.locator('[data-starmap-help-button]')
-  await expect(help).toBeVisible()
-  const box = (await help.boundingBox())!
-  const strip = (await page.locator('[data-starmap-status]').boundingBox())!
-  expect(await help.evaluate((el) => Boolean(el.closest('[data-starmap-status]'))), 'the "?" is in the status strip').toBe(true)
-  expect(box.x + box.width / 2, 'the "?" is on the right').toBeGreaterThan(viewport.width / 2)
-  expect(await help.evaluate((el) => el.closest('[data-starmap-stage]')!.querySelector(':scope > [data-starmap-overlay]')!.contains(el)), 'the "?" is in the top line').toBe(true)
-  expect(box.y + box.height, 'the "?" is in the top half').toBeLessThan(viewport.height / 2)
-  const star = (await help.locator('svg').boundingBox())!
-  expect(star.width, 'the star drawn smaller than its target').toBeLessThan(box.width)
-
-  const reach = await hitSpan(page, '[data-starmap-help-button]')
-  expect(reach.width, 'the "?" takes a tap 44 px wide').toBeGreaterThanOrEqual(TAP)
-  expect(reach.height, 'the "?" takes a tap 44 px tall').toBeGreaterThanOrEqual(TAP)
-  expect(reach.width, 'a pointer finds the "?" where it is drawn').toBeLessThanOrEqual(box.width + 1)
-  expect(reach.height, 'a pointer finds the "?" where it is drawn').toBeLessThanOrEqual(box.height + 1)
-
-  // The zoom pair (card 136, follow-up): always there, bottom right, + over -, out of the strip.
+  await expect(page.locator('[data-starmap-key]'), 'no glyph key on the map').toHaveCount(0)
   await expect(page.locator('[data-starmap-zoom-toggle]')).toHaveCount(0)
+  const help = page.locator('[data-starmap-help-button]')
   const pair = page.locator('[data-starmap-zoom]')
+  expect(await help.evaluate((el) => Boolean(el.closest('[data-starmap-status]'))), 'the help star is not in the strip').toBe(false)
   expect(await pair.evaluate((el) => Boolean(el.closest('[data-starmap-status]'))), 'the zoom pair is not in the strip').toBe(false)
   if (viewport.width < 560) {
-    // Under 560 an onboarding card reaches across its corner: the pair steps aside while the card is up.
+    await expect(help).toBeHidden()
     await expect(pair).toBeHidden()
-  } else {
-    await expect(pair).toBeVisible()
-    const pairBox = (await pair.boundingBox())!
-    expect(pairBox.x + pairBox.width / 2, 'the zoom pair is on the right').toBeGreaterThan(viewport.width / 2)
-    expect(pairBox.y, 'the zoom pair is in the bottom half').toBeGreaterThan(viewport.height / 2)
-    const zoomIn = (await page.locator('[data-starmap-zoom-step="in"]').boundingBox())!
-    const zoomOut = (await page.locator('[data-starmap-zoom-step="out"]').boundingBox())!
-    expect(zoomIn.y + zoomIn.height, '+ stands over -').toBeLessThanOrEqual(zoomOut.y + 0.5)
-    for (const [name, selector] of [['zoom in', '[data-starmap-zoom-step="in"]'], ['zoom out', '[data-starmap-zoom-step="out"]']] as const) {
-      const span = await hitSpan(page, selector)
-      expect(span.width, `${name} takes a tap 44 px wide`).toBeGreaterThanOrEqual(TAP)
-      expect(span.height, `${name} takes a tap 44 px tall`).toBeGreaterThanOrEqual(TAP)
-    }
+    return
   }
-  const shown = (await page.locator('[data-starmap-status]').boundingBox())!
-  expect(shown.x + shown.width, 'the strip stays on the stage').toBeLessThanOrEqual(viewport.width + 0.5)
-  expect(Math.abs(shown.y - strip.y), 'the strip keeps its line').toBeLessThanOrEqual(1)
+  await expect(help).toBeVisible()
+  const box = (await help.boundingBox())!
+  expect(box.x + box.width / 2, 'the help star is on the left').toBeLessThan(viewport.width / 2)
+  expect(box.y, 'the help star is in the bottom half').toBeGreaterThan(viewport.height / 2)
+  const star = (await help.locator('svg').boundingBox())!
+  expect(star.width, 'the star drawn smaller than its target').toBeLessThan(box.width)
+  const reach = await hitSpan(page, '[data-starmap-help-button]')
+  expect(reach.width, 'the help star takes a tap 44 px wide').toBeGreaterThanOrEqual(TAP)
+  expect(reach.height, 'the help star takes a tap 44 px tall').toBeGreaterThanOrEqual(TAP)
+  expect(reach.width, 'a pointer finds the help star where it is drawn').toBeLessThanOrEqual(box.width + 1)
+  expect(reach.height, 'a pointer finds the help star where it is drawn').toBeLessThanOrEqual(box.height + 1)
 
-  const key = page.locator('[data-starmap-key]')
-  if (viewport.width < 768) {
-    await expect(key, 'no glyph key on a phone').toHaveCount(0)
-  } else {
-    await expect(key).toBeVisible()
-    // 卡 137：六种星态，与画布同形：点亮、学习中、可以学、未解锁、推荐、该复习。
-    await expect(key.locator('li')).toHaveCount(6)
-    const drawn = (await key.boundingBox())!
-    expect(drawn.x + drawn.width, 'the key is on the left').toBeLessThan(viewport.width / 2)
-    expect(drawn.y, 'the key is at the bottom').toBeGreaterThan(viewport.height / 2)
+  await expect(pair).toBeVisible()
+  const pairBox = (await pair.boundingBox())!
+  expect(pairBox.x + pairBox.width / 2, 'the zoom pair is on the right').toBeGreaterThan(viewport.width / 2)
+  expect(Math.abs(pairBox.y + pairBox.height - (box.y + box.height)), 'the pair and the star mirror each other').toBeLessThanOrEqual(3)
+  const zoomIn = (await page.locator('[data-starmap-zoom-step="in"]').boundingBox())!
+  const zoomOut = (await page.locator('[data-starmap-zoom-step="out"]').boundingBox())!
+  expect(zoomIn.y + zoomIn.height, '+ stands over -').toBeLessThanOrEqual(zoomOut.y + 0.5)
+  for (const [name, selector] of [['zoom in', '[data-starmap-zoom-step="in"]'], ['zoom out', '[data-starmap-zoom-step="out"]']] as const) {
+    const span = await hitSpan(page, selector)
+    expect(span.width, `${name} takes a tap 44 px wide`).toBeGreaterThanOrEqual(TAP)
+    expect(span.height, `${name} takes a tap 44 px tall`).toBeGreaterThanOrEqual(TAP)
   }
 }
 
@@ -349,7 +327,7 @@ for (const language of LANGUAGES) {
       const card = page.locator('[data-about-you] section')
       await expect(card).toBeVisible()
       await expect(card.getByRole('checkbox')).toHaveCount(4)
-      await expectHelpInTheStrip(page, viewport)
+      await expectCornerControls(page, viewport)
       await expectClearOfControls(page, '[data-about-you] section', 'as it opens')
       await expectCentred(page, '[data-about-you] section', viewport.width)
 
@@ -391,7 +369,7 @@ for (const language of LANGUAGES) {
 
       const card = page.locator('[data-first-question] section')
       await expect(card).toBeVisible()
-      await expectHelpInTheStrip(page, viewport)
+      await expectCornerControls(page, viewport)
       await expectClearOfControls(page, '[data-first-question] section', 'as it opens')
       await expectCentred(page, '[data-first-question] section', viewport.width)
       const unsure = card.getByRole('button', { name: language.unsure })

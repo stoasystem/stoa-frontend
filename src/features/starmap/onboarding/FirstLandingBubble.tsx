@@ -5,8 +5,9 @@
  * who knows all this already, "Find my own star" (#586), which hands over to
  * Ask's docked composer with things to say -- and "Look around first", kept
  * as the quiet way out (Escape does the same). Under the line, once, what a
- * star's look means and where to read it again: the "?" bottom left, which
- * replaced the wide screen's always-on legend (#643).
+ * star's look means and where to read it again: the help star bottom left
+ * (card 136's follow-up; #643 replaced the wide screen's always-on legend with
+ * it, and the last key of four glyphs went too).
  *
  * How Murmi stands on the map -- following its star, arriving once the
  * camera has landed, docking on a phone, going on Escape -- is the star

@@ -22,7 +22,7 @@
     "start": "Start this star",
     "later": "Look around first",
     "findOwn": "Find my own star",
-    "legendHint": "A star’s colour and shape show where you are with it – on the whole star map, the little star at the top right explains them."
+    "legendHint": "A star’s colour and shape show where you are with it – on the whole star map, the little star at the bottom left explains them."
   },
   "findOwn": {
     "examples": {
@@ -212,10 +212,7 @@
     "backToGalaxy": "Back to your galaxy",
     "quizNote": "Pass it and this star lights up",
     "reviewNote": "Due for review now",
-    "nextNote": "Next: {{title}}",
-    "keyReady": "Ready",
-    "keyWaiting": "Not yet",
-    "keyRecommended": "Recommended"
+    "nextNote": "Next: {{title}}"
   },
   "shell137": {
     "prevSubject": "Previous subject: {{name}}",

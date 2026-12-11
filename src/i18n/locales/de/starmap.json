@@ -22,7 +22,7 @@
     "start": "Mit diesem Stern beginnen",
     "later": "Erst umschauen",
     "findOwn": "Meinen eigenen Stern finden",
-    "legendHint": "Farbe und Form eines Sterns zeigen, wo du stehst – auf der ganzen Sternkarte erklärt dir das der kleine Stern oben rechts."
+    "legendHint": "Farbe und Form eines Sterns zeigen, wo du stehst – auf der ganzen Sternkarte erklärt dir das der kleine Stern unten links."
   },
   "findOwn": {
     "examples": {
@@ -212,10 +212,7 @@
     "backToGalaxy": "Zurück zu deiner Galaxie",
     "quizNote": "Bestehst du ihn, leuchtet dieser Stern",
     "reviewNote": "Jetzt zum Wiederholen fällig",
-    "nextNote": "Als Nächstes: {{title}}",
-    "keyReady": "Bereit",
-    "keyWaiting": "Noch nicht",
-    "keyRecommended": "Empfohlen"
+    "nextNote": "Als Nächstes: {{title}}"
   },
   "shell137": {
     "prevSubject": "Vorheriges Fach: {{name}}",

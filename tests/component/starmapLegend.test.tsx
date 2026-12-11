@@ -206,7 +206,7 @@ describe('the wide screen’s "?" (#643)', () => {
     await i18n.changeLanguage('en')
   })
 
-  it('stands in the status strip at the top (card 136), a pale-gold star in a 44 px target, the zoom folded beside it', async () => {
+  it('stands bottom left (card 136 follow-up), a pale-gold star in a 44 px target, the zoom pair’s mirror', async () => {
     const view = showAt(1280, 800)
     expect(view.container.querySelector('[data-starmap-legend]'), 'no always-on legend').toBeNull()
     expect(view.container.querySelector('[data-legend-pointer]'), 'nothing of the legend on the map').toBeNull()
@@ -219,15 +219,19 @@ describe('the wide screen’s "?" (#643)', () => {
     expect(button.className).toContain('text-[color:var(--lit-soft)]')
     expect(button.className).toContain('size-11')
     expect(button.className, 'no reach past what is drawn').not.toContain('before:')
-    // In the one status strip along the top, not in a corner of its own at the bottom.
-    const strip = button.closest<HTMLElement>('[data-starmap-status]')!
-    expect(strip).not.toBeNull()
-    expect(strip.className).toContain('starmap-flat')
-    expect(strip.className).not.toContain('backdrop-blur')
-    expect(strip.closest<HTMLElement>('[data-starmap-overlay]')!.className).toMatch(/(^|\s)top-\[/)
-    // The zoom pair is always there, bottom right and out of the strip (card 136, follow-up), 44 px too.
+    // Bottom left over the docked composer, out of the status strip: the zoom pair's mirror, the same pill.
+    expect(button.closest('[data-starmap-status]')).toBeNull()
+    const corner = button.closest<HTMLElement>('[data-starmap-help-corner]')!
+    expect(corner).toHaveAttribute('data-starmap-overlay')
+    expect(corner).toHaveAttribute('data-canvas-keepout')
+    expect(corner.className).toContain('starmap-flat')
+    expect(corner.className).not.toContain('backdrop-blur')
+    expect(corner.className).toContain('left-6')
+    expect(corner.className).toContain('bottom-[calc(1.5rem+var(--page-bottom-inset,0px))]')
+    expect(corner.className).toContain('w-[var(--starmap-zoom-width)]')
+    // The zoom pair is always there, bottom right (card 136, follow-up), 44 px too.
     const pair = screen.getByRole('group', { name: en.zoom.group })
-    expect(strip.contains(pair)).toBe(false)
+    expect(pair.contains(button)).toBe(false)
     expect(pair.className).toContain('right-6')
     expect(pair.className).toContain('bottom-[calc(1.5rem+var(--page-bottom-inset,0px))]')
     expect(pair.className).toContain('flex-col')
@@ -248,7 +252,11 @@ describe('the wide screen’s "?" (#643)', () => {
     expect(pair.className).toContain('right-4')
     expect(pair.className).toContain('bottom-[calc(1rem+var(--page-bottom-inset,0px))]')
     for (const control of [button, zoomIn, zoomOut]) expect(control.className, control.getAttribute('aria-label')!).toContain('size-11')
-    expect(button.closest('[data-starmap-status]')).not.toBeNull()
+    // Bottom left, the pair's mirror: the same offset over the composer.
+    const corner = button.closest<HTMLElement>('[data-starmap-help-corner]')!
+    expect(corner.className).toContain('left-4')
+    expect(corner.className).toContain('bottom-[calc(1rem+var(--page-bottom-inset,0px))]')
+    expect(button.closest('[data-starmap-status]')).toBeNull()
     expect(pair.closest('[data-starmap-status]')).toBeNull()
     expect(button.querySelector('svg[data-starmap-help-star]')?.getAttribute('class')).toContain('size-[21px]')
     expect(reach(button)).toEqual({ top: 0, right: 0, bottom: 0, left: 0 })
@@ -262,7 +270,7 @@ describe('the wide screen’s "?" (#643)', () => {
     view.unmount()
   })
 
-  it('opens the key and how to move, in a panel by the "?", not across the stage', async () => {
+  it('opens the key and how to move, in a panel over the star bottom left, not across the stage', async () => {
     const view = showAt(1280, 800)
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: en.help.open }))
@@ -273,8 +281,10 @@ describe('the wide screen’s "?" (#643)', () => {
     expect(within(dialog).getByRole('heading', { name: en.legend.label })).toBeTruthy()
     expect(within(dialog).getByRole('heading', { name: en.legend.howLabel })).toBeTruthy()
     expect(dialog.querySelector('[data-legend-pointer]')).not.toBeNull()
-    // Under the status strip on the right, where the "?" now is (card 136).
-    expect(dialog.className).toContain('right-6')
+    // Over the star bottom left, as high as the room under the top line (card 136 follow-up).
+    expect(dialog.className).toContain('left-6')
+    expect(dialog.className).toContain('var(--starmap-help-top')
+    expect(dialog.className).toContain('max-h-[calc(100%-var(--starmap-top-line,76px)')
     expect(dialog.className).toContain('starmap-flat')
     expect(dialog.className).toMatch(/w-\[min\(460px/)
     expect(dialog.className).not.toContain('inset-x-3')
@@ -306,10 +316,10 @@ describe('the wide screen’s "?" (#643)', () => {
     view.unmount()
   })
 
-  it('leaves the map a band below that clears the "?" and the zoom pair, not the old legend’s', () => {
-    // "?" 24 px up and 40 tall (a zoom button's size); zoom pair 24 px up and about 74 tall.
+  it('leaves the map a band below that clears the help star, not the old legend’s', () => {
+    // The help star 24 px up and 48 tall on its pill. The zoom pair (92) keeps to its 48 px lane at the edge.
     const { bottom } = controlBands(true)
-    expect(bottom).toBeGreaterThanOrEqual(24 + 74 + 8)
+    expect(bottom).toBeGreaterThanOrEqual(24 + 48 + 8)
     expect(bottom).toBeLessThan(164)
   })
 })

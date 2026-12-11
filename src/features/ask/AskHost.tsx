@@ -366,14 +366,14 @@ export function AskHost({
                 )}
                 {paused && usagePeriod.entitlement && (
                   // Out of the flow, as the examples are, so the dock's box stays the composer's.
-                  // On a phone its lines rise into the page's bottom-left corner, where the
-                  // star map's help star stands (left 16, 32 wide): starting 44 px in from the
-                  // dock's 12 keeps the notice 8 px clear of it -- the room the zoom pair keeps
-                  // on the right over Ask's way back -- and off the star's taps (#686).
+                  // On a phone its lines rise into the page's bottom corners, where the star
+                  // map's help star (bottom left) and zoom pair (bottom right) stand, each 48
+                  // wide 16 in from the edge (card 136 follow-ups): 60 px in from the dock's 12
+                  // on both sides keeps the notice 8 px clear of them and off their taps (#686).
                   <UsagePeriodPausedNotice
                     id={pausedNoticeId}
                     entitlement={usagePeriod.entitlement}
-                    className={`absolute ${wide ? 'left-0' : 'left-11'} right-0 bottom-full m-0 mb-2 text-center text-[13px] text-[color:var(--on-sky-text-body)] [&_a]:text-[color:var(--on-sky-plain)]`}
+                    className={`absolute ${wide ? 'left-0 right-0' : 'left-15 right-15'} bottom-full m-0 mb-2 text-center text-[13px] text-[color:var(--on-sky-text-body)] [&_a]:text-[color:var(--on-sky-plain)]`}
                   />
                 )}
                 <Composer

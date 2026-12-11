@@ -87,9 +87,9 @@ export function useZoomHint(ownerId: string): ZoomHint {
 }
 
 /**
- * The line on screen, a flat card (card 136). Wide: bottom right, where the
- * zoom pair stood before it folded into the status strip. Phone: across the
- * bottom, wrapping to two lines if it must; the line is never drawn with a
+ * The line on screen, a flat card (card 136). Wide: bottom right, left of the
+ * zoom pair's lane. Phone: across the bottom between the help star's and the
+ * zoom pair's lanes, wrapping to two lines if it must; the line is never drawn with a
  * star chosen, so never over its sheet.
  */
 export function ZoomHintText({ line, wide, raised = false }: { line: ZoomHintLine | null; wide: boolean; raised?: boolean }) {

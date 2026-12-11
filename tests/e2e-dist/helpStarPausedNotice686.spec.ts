@@ -10,10 +10,10 @@ import { StudentWorld } from './support/student'
  * the help star (#671) stood over the start of its third line (#686). jsdom
  * lays nothing out, so the boxes are compared in the built app. With cards due
  * for review, the corner Murmi and the zoom pair stand on the right of the same
- * band, and must keep clear of the notice too. Since card 136 the help star
- * and the review Murmi stand in the status strip at the top, and the zoom pair
- * (always shown since its follow-up) bottom right, over the carousel card; the
- * notice still must not reach them.
+ * band, and must keep clear of the notice too. Since card 136 the review
+ * Murmi stands in the status strip at the top; since its follow-ups the help
+ * star and the zoom pair are back in the bottom corners, over the carousel
+ * card; the notice still must not reach them.
  */
 
 const PHONES = [

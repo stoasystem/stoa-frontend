@@ -95,7 +95,9 @@ describe('the subjects as planets (card 136)', () => {
     const [first, second] = [...top.children] as HTMLElement[]
     expect(first.querySelector('[data-starmap-galaxy-link]')).not.toBeNull()
     expect(first.querySelector('[data-starmap-search-button]')).not.toBeNull()
-    expect(first.querySelector('[data-starmap-status]')).not.toBeNull()
+    // No streak, score or review on a phone here: no empty status pill either (the help star is bottom left).
+    expect(first.querySelector('[data-starmap-status]')).toBeNull()
+    expect(first.querySelector('[data-starmap-help-button]')).toBeNull()
     expect(first.querySelector('[data-planet-switcher]')).toBeNull()
     expect(second).toHaveAttribute('data-planet-switcher-frame')
     expect(screen.getByRole('heading', { level: 1, name: 'Mathematics' }).className).toContain('sr-only')
@@ -142,38 +144,17 @@ describe('the planets on a phone, more than fit (card 136)', () => {
   })
 })
 
-describe('the key to the stars (card 136)', () => {
-  it('stands bottom left on a wide stage: lit, in progress, ready, not yet, recommended, each in the map\'s own glyph', () => {
-    const view = showAt(1280, 800, { layer: 'map' })
-    const key = view.container.querySelector<HTMLElement>('[data-starmap-key]')!
-    expect(key).not.toBeNull()
-    expect(key.parentElement!.className).toMatch(/(^|\s)left-6(\s|$)/)
-    expect(key.parentElement!.className).toMatch(/(^|\s)bottom-\[/)
-    expect(key.parentElement!.className).toContain('pointer-events-none')
-    const rows = [...key.querySelectorAll('li')]
-    expect(rows.map((row) => row.querySelector('svg')!.getAttribute('data-glyph-state'))).toEqual(['lit', 'in_progress', 'ready', 'waiting', 'ready', 'lit'])
-    expect(rows.map((row) => row.textContent)).toEqual([
-      en.state.lit,
-      en.state.in_progress,
-      en.shell136.keyReady,
-      en.shell136.keyWaiting,
-      en.shell136.keyRecommended,
-      en.legend.reviewDue,
-    ])
-    // 卡 137：「未解锁」与画布同画法：不描边的灰点，颜色走 token，没有虚线。
-    const waiting = rows[3].querySelector('circle')!
-    expect(waiting.getAttribute('stroke-dasharray')).toBeNull()
-    expect(waiting.getAttribute('stroke')).toBeNull()
-    expect(waiting.getAttribute('fill')).toBe('var(--starmap-star-locked)')
-    // 推荐星：画布上那圈虚线环。
-    expect(rows[4].querySelector('circle[stroke-dasharray]')).not.toBeNull()
-    // Not the full key #643 took off the map: that stays behind the help star.
-    expect(view.container.querySelector('[data-legend-pointer]')).toBeNull()
-  })
-
-  it('is not on a phone (the help has it)', () => {
-    const view = showAt(390, 844, { layer: 'map' })
-    expect(view.container.querySelector('[data-starmap-key]')).toBeNull()
+describe('no key to the stars on the map (card 136 follow-up)', () => {
+  it('leaves the glyphs to the help dialog, wide and on a phone; the help star stands bottom left in its place', () => {
+    for (const [width, height] of [[1280, 800], [390, 844]] as const) {
+      const view = showAt(width, height, { layer: 'map' })
+      expect(view.container.querySelector('[data-starmap-key]'), `${width}`).toBeNull()
+      const corner = view.container.querySelector<HTMLElement>('[data-starmap-help-corner]')!
+      expect(corner.className, `${width}`).toMatch(width > 700 ? /(^|\s)left-6(\s|$)/ : /(^|\s)left-4(\s|$)/)
+      expect(corner.className, `${width}`).toContain('var(--page-bottom-inset,0px)')
+      view.unmount()
+      vi.restoreAllMocks()
+    }
   })
 })
 
@@ -182,13 +163,14 @@ describe('one status strip (card 136)', () => {
     <ReviewReminderCorner mood="calling" summary={{ dueCount: 7, nextDueAt: new Date().toISOString() }} ownerId="shell136" onOpen={() => {}} compact={!wide} />
   )
 
-  it('holds the streak, what is due and the help on a wide stage; the zoom is bottom right', () => {
+  it('holds the streak and what is due on a wide stage; the help is bottom left and the zoom bottom right', () => {
     const view = showAt(1280, 800, { layer: 'map' }, undefined, { status: reminder })
     const strip = view.container.querySelector<HTMLElement>('[data-starmap-status]')!
     expect(strip.querySelector('[data-starmap-tally]')).not.toBeNull()
     const due = within(strip).getByRole('button', { name: i18n.t('starmap:marker.reviewDue', { count: 7 }) })
     expect(due).toHaveAttribute('data-review-reminder-open')
-    expect(within(strip).getByRole('button', { name: en.help.open })).toBeTruthy()
+    expect(strip.querySelector('[data-starmap-help-button]')).toBeNull()
+    expect(view.container.querySelector('[data-starmap-help-corner] [data-starmap-help-button]')).not.toBeNull()
     expect(strip.querySelector('[data-starmap-zoom], [data-starmap-zoom-toggle]')).toBeNull()
     expect(view.container.querySelector('[data-starmap-zoom]')).not.toBeNull()
   })

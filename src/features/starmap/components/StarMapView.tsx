@@ -24,13 +24,13 @@
  * direction (`view/keyboardOrder.ts`).
  *
  * What the glyphs mean and how to move (#141 B7, E5): a small pale-gold star
- * button opens them in a dialog (#146, #643). Since card 136 it stands in one
- * status strip, top right, with the streak, what is due and the zoom; the
- * top left is the trail back (galaxy, subject, nebula), and the subjects are
- * planets beside the strip.
+ * button opens them in a dialog (#146, #643). Since card 136's follow-ups it
+ * stands bottom left, the zoom pair's mirror, and no key stays on the map; the
+ * status strip top right keeps the streak and what is due, the top left is the
+ * trail back (galaxy, subject, nebula), and the subjects are planets beside it.
  *
  * The zoom is continuous (#134): the wheel and trackpad scroll by how far
- * they scroll, the + / - keys and the strip's folded buttons by ×1.5, a pinch
+ * they scroll, the + / - keys and the bottom right buttons by ×1.5, a pinch
  * and a double tap in the engine. The route follows what is chosen, never the zoom.
  */
 import * as Dialog from '@radix-ui/react-dialog'
@@ -152,7 +152,7 @@ export type StarMapViewProps = {
   guide?: ZoomGuide | null
   /** A nebula entered by its own link (the keyboard's way in, a router link rather than `onNavigate`): for the zoom hint (#756). */
   onEnterNebula?: (nebulaId: string) => void
-  /** In the status strip, before the help and zoom (card 136): the review reminder, told whether the stage is wide. */
+  /** In the status strip, after the streak and the score (card 136): the review reminder, told whether the stage is wide. */
   status?: (wide: boolean) => ReactNode
   /** "Show the tips again" in the help star's dialog: forgets this account's one-time tips. The dialog closes after it. */
   onReplayTips?: () => void
@@ -192,8 +192,9 @@ export function canvasPixelRatio(): number {
  * trail, the planets and the status strip above; the zoom hint's line and
  * Ask's docked composer below. The whole map fits between them.
  *
- * Below: 110 on a wide stage and 68 on a phone, kept from when the help star
- * and the zoom pair stood there (#643); the zoom hint's line still does.
+ * Below: 110 on a wide stage and 68 on a phone, kept from #643; the help star
+ * (bottom left, 48 tall) and the zoom pair (bottom right, 92, in its 48 px
+ * lane) stand there again since card 136's follow-ups, as the zoom hint's line does.
  *
  * Above, on a wide stage: 76, or 12 px under the top as drawn (`topLine`, its
  * bottom measured from the stage's top, `--starmap-top-line`) when that is
@@ -220,11 +221,13 @@ export function clusterPanels(wide: boolean, width: number, bottomInset: number,
 }
 
 /**
- * What can cover the zoom pair's corner: the phone's carousel card (full width), the learning
- * order (full width on a phone, and on a wide stage narrower than its 840 plus margins) and the
- * phone's star sheet. Whichever of them reaches into the pair's lane, the pair stands 8 px over
- * the highest; none does, it keeps its place over the docked composer. Set on the element, not
- * in state: it follows the sheet and the card as they move, measured with the canvas keep-outs.
+ * The two bottom corners' controls, the help star bottom left and the zoom pair bottom right
+ * (card 136 follow-ups), and what can cover their corners: the phone's carousel card (full
+ * width), the learning order (full width on a phone; on a wide stage narrower than its 840 plus
+ * margins, or beside the star card from the left edge) and the phone's star sheet. Whichever of
+ * them reaches into a control's lane, the control stands 8 px over the highest; none does, it
+ * keeps its place over the docked composer. Set on the element, not in state: it follows the
+ * sheet and the card as they move, measured with the canvas keep-outs.
  */
 const ZOOM_FLOORS = '[data-carousel-card], [data-learning-order], [data-star-sheet]'
 const ZOOM_FLOOR_GAP = 8
@@ -232,15 +235,15 @@ const ZOOM_FLOOR_GAP = 8
 const ONBOARDING_CARDS = '[data-about-you], [data-first-question]'
 const CARD_REACHES_CORNER = 560
 
-export function placeZoomPair(stage: HTMLElement, pair: HTMLElement | null) {
+export function placeCornerControl(stage: HTMLElement, pair: HTMLElement | null) {
   if (!pair) return
   pair.style.bottom = ''
   pair.style.visibility = ''
   const origin = stage.getBoundingClientRect()
   const lane = pair.getBoundingClientRect()
   if (!(lane.width > 0)) return
-  // An onboarding card on a narrow stage reaches across the corner (`CARD_BAND`): the pair steps
-  // aside while it is up rather than squeeze the card into the room over the pair. A pinch still zooms.
+  // An onboarding card on a narrow stage reaches across the corner (`CARD_BAND`): the control steps
+  // aside while it is up rather than squeeze the card into the room over it (a pinch still zooms).
   if (origin.width < CARD_REACHES_CORNER && stage.querySelector(ONBOARDING_CARDS)) {
     pair.style.visibility = 'hidden'
     return
@@ -248,6 +251,8 @@ export function placeZoomPair(stage: HTMLElement, pair: HTMLElement | null) {
   let floor = 0
   for (const element of stage.querySelectorAll<HTMLElement>(ZOOM_FLOORS)) {
     const box = element.getBoundingClientRect()
+    // A floor rises from the bottom: one that reaches the stage's top is not one (nor are boxes not laid out).
+    if (box.top <= origin.top) continue
     if (box.width > 0 && box.height > 0 && box.left < lane.right && box.right > lane.left && box.bottom > lane.top) floor = Math.max(floor, origin.bottom - box.top)
   }
   if (floor === 0) return
@@ -331,38 +336,6 @@ function LegendKey({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
   )
 }
 
-/**
- * The stars a sky is drawn with, bottom left on a wide stage (card 136):
- * lit, in progress, ready, not yet, and the dashed ring round the star
- * recommended next. The same glyphs as the map and the route.
- * A phone has them in the help dialog only.
- */
-const MAP_KEY_LOOKS = [
-  { look: 'lit', label: 'state.lit' },
-  { look: 'in_progress', label: 'state.in_progress' },
-  { look: 'ready', label: 'shell136.keyReady' },
-  { look: 'waiting', label: 'shell136.keyWaiting' },
-  { look: 'recommended', label: 'shell136.keyRecommended' },
-  { look: 'reviewDue', label: 'legend.reviewDue' },
-] as const
-
-function MapKey({ t }: { t: UseTranslationResponse<'starmap', undefined>['t'] }) {
-  return (
-    <div data-starmap-overlay data-canvas-keepout className="pointer-events-none absolute bottom-[calc(1.5rem+var(--page-bottom-inset,0px))] left-6">
-      <ul data-starmap-key aria-label={t('legend.label')} className="m-0 flex list-none flex-col gap-0.5 p-0">
-        {MAP_KEY_LOOKS.map(({ look, label }) => (
-          <li key={look} data-key-look={look} className="inline-flex items-center gap-2 text-[12px] leading-5 text-[color:var(--on-sky-text-body)]">
-            <span className="inline-flex size-5 shrink-0 items-center justify-center">
-              {look === 'recommended' ? <StarGlyph state="ready" size={20} recommended /> : look === 'reviewDue' ? <StarGlyph state="lit" size={20} reviewDue /> : <StarGlyph state={look} size={20} />}
-            </span>
-            {t(label)}
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
 /** How to move (#141 B7), and the keyboard's two orders (#141 E5). Read once. */
 function LegendHow({ t }: { t: UseTranslationResponse<'starmap', undefined>['t'] }) {
   return (
@@ -408,8 +381,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const [focusPill, setFocusPill] = useState<{ id: string; width: number; height: number } | null>(null)
   // The phone's help dialog: the legend's words behind the help star (#146).
   const [helpOpen, setHelpOpen] = useState(false)
-  // The zoom pair, bottom right: lifted over whatever covers that corner (`placeZoomPair`).
+  // The zoom pair bottom right and the help star bottom left: lifted over whatever covers their corner (`placeCornerControl`).
   const zoomPairRef = useRef<HTMLDivElement>(null)
+  const helpCornerRef = useRef<HTMLDivElement>(null)
   // 卡 138 D 补：应用顶部导航那一行留给星图的位置（铃铛左边），搜索放那里。
   const topBarSlot = useTopBarSlot()
   const zoomLine = zoomHintLine(visible.zoom, target.layer, Boolean(onOpenCluster), guide)
@@ -605,7 +579,11 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     const engine = engineRef.current
     if (!stage || !engine) return
     const measure = () => {
-      placeZoomPair(stage, zoomPairRef.current)
+      placeCornerControl(stage, zoomPairRef.current)
+      placeCornerControl(stage, helpCornerRef.current)
+      // The help dialog opens over the star, wherever it stands (`--starmap-help-top`, its top over the stage's bottom).
+      const star = helpCornerRef.current?.getBoundingClientRect()
+      if (star && star.height > 0) stage.style.setProperty('--starmap-help-top', `${Math.round(stage.getBoundingClientRect().bottom - star.top)}px`)
       const origin = stage.getBoundingClientRect()
       const pad = KEEP_OUT_PAD
       const boxes = [...stage.querySelectorAll<HTMLElement>('[data-canvas-keepout]')]
@@ -1248,13 +1226,16 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       />
     ) : null
 
-  // One status strip (card 136): the streak, what is due and the help. The zoom pair is bottom right.
+  // One status strip (card 136): the streak and the score, and what is due. The help star is bottom
+  // left and the zoom pair bottom right (card 136 follow-ups). Nothing to show, no empty pill.
   const statusButton =
     'relative inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-[color:var(--on-sky-plain)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
-  const statusStrip = (
+  const tallyShown = wide && (map.summary.streakDays > 0 || map.summary.score > 0)
+  const statusChip = status?.(wide) ?? null
+  const statusStrip = !tallyShown && !statusChip ? null : (
     <div data-starmap-status className="starmap-flat flex max-w-full items-center gap-1 rounded-[var(--corner-pill)] p-0.5">
       {/* 0 天不显示，与首页一致（卡 136 三轮）。地方不够时连胜和积分上下叠，状态条不出界。 */}
-      {wide && (map.summary.streakDays > 0 || map.summary.score > 0) && (
+      {tallyShown && (
         <div data-starmap-tally className="flex flex-wrap items-center justify-end gap-x-3 px-3 text-[13px] leading-tight font-bold">
           {map.summary.streakDays > 0 && (
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[color:var(--shell136-gold)]">{t('summary.streak', { count: map.summary.streakDays })}</span>
@@ -1269,22 +1250,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           ) : null}
         </div>
       )}
-      {status?.(wide)}
-      {helpShown && (
-        <Dialog.Trigger asChild>
-          <button type="button" data-starmap-help-button aria-label={t('help.open')} title={t('help.open')} className={cn(statusButton, 'group text-[color:var(--lit-soft)]')}>
-            <svg data-starmap-help-star aria-hidden="true" viewBox="0 0 24 24" className="size-[21px] opacity-85 group-hover:opacity-100 group-focus-visible:opacity-100">
-              <path
-                d="M12 2.6l2.83 5.95 6.54.86-4.79 4.53 1.21 6.48L12 17.27l-5.79 3.15 1.21-6.48-4.79-4.53 6.54-.86z"
-                fill="currentColor"
-                stroke="currentColor"
-                strokeWidth={1.6}
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-        </Dialog.Trigger>
-      )}
+      {statusChip}
     </div>
   )
 
@@ -1413,12 +1379,44 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             </div>
           )}
           {/*
+            The help star, bottom left (card 136 follow-up), the zoom pair's mirror
+            bottom right: the same 44 button on the same flat pill, the same offset
+            over Ask's docked composer, lifted the same way over what covers the corner.
+          */}
+          {helpShown && (
+            <div
+              ref={helpCornerRef}
+              data-starmap-overlay
+              data-canvas-keepout
+              data-starmap-help-corner
+              className={cn(
+                'starmap-flat pointer-events-auto absolute flex w-[var(--starmap-zoom-width)] justify-center rounded-[var(--corner-pill)] p-0.5',
+                wide ? 'left-6 bottom-[calc(1.5rem+var(--page-bottom-inset,0px))]' : 'left-4 bottom-[calc(1rem+var(--page-bottom-inset,0px))]',
+              )}
+            >
+              <Dialog.Trigger asChild>
+                <button type="button" data-starmap-help-button aria-label={t('help.open')} title={t('help.open')} className={cn(statusButton, 'group text-[color:var(--lit-soft)]')}>
+                  <svg data-starmap-help-star aria-hidden="true" viewBox="0 0 24 24" className="size-[21px] opacity-85 group-hover:opacity-100 group-focus-visible:opacity-100">
+                    <path
+                      d="M12 2.6l2.83 5.95 6.54.86-4.79 4.53 1.21 6.48L12 17.27l-5.79 3.15 1.21-6.48-4.79-4.53 6.54-.86z"
+                      fill="currentColor"
+                      stroke="currentColor"
+                      strokeWidth={1.6}
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+              </Dialog.Trigger>
+            </div>
+          )}
+          {/*
             What the glyphs mean and how to move (#146, #643), behind the help
-            star in the status strip. A modal dialog: focus stays in it, Escape
-            or the close button or a tap outside closes it, and focus goes back
-            to the star. On a phone a sheet along the bottom; on a wide stage a
-            panel under the strip. In the stage, not portalled: the sky's tokens
-            and the stage's size hold inside it.
+            star bottom left. A modal dialog: focus stays in it, Escape or the
+            close button or a tap outside closes it, and focus goes back to the
+            star. On a phone a sheet along the bottom; on a wide stage a panel
+            that opens over the star, as high as the room under the top line,
+            scrolling inside. In the stage, not portalled: the sky's tokens and
+            the stage's size hold inside it.
           */}
           {helpShown && (
             <div data-starmap-overlay data-starmap-help>
@@ -1429,7 +1427,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 className={cn(
                   'starmap-flat absolute z-20 flex touch-pan-y flex-col gap-2.5 overflow-y-auto overscroll-contain rounded-[var(--corner-card)] px-4 pt-2 pb-4 text-on-sky focus-visible:outline-none',
                   wide
-                    ? 'top-[calc(var(--starmap-top-line,76px)+12px)] right-6 w-[min(460px,calc(100%-48px))] max-h-[calc(100%-var(--starmap-top-line,76px)-24px-var(--page-bottom-inset,0px))]'
+                    ? 'left-6 bottom-[calc(var(--starmap-help-top,calc(1.5rem+48px+var(--page-bottom-inset,0px)))+8px)] w-[min(460px,calc(100%-48px))] max-h-[calc(100%-var(--starmap-top-line,76px)-20px-var(--starmap-help-top,calc(1.5rem+48px+var(--page-bottom-inset,0px))))]'
                     : 'inset-x-3 bottom-[calc(12px+var(--page-bottom-inset,0px))] max-h-[calc(100%-24px-var(--page-bottom-inset,0px))]',
                 )}
               >
@@ -1589,7 +1587,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           </div>
         )}
 
-        {wide && stars.length > 0 && level === 1 && <MapKey t={t} />}
 
         {/*
           The zoom pair, bottom right, always there. The wheel, a pinch, a double

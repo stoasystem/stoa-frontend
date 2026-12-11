@@ -22,7 +22,7 @@
     "start": "Inizia questa stella",
     "later": "Prima dai un’occhiata",
     "findOwn": "Trova la mia stella",
-    "legendHint": "Colore e forma di una stella mostrano a che punto sei – sulla mappa stellare intera, la stellina in alto a destra te lo spiega."
+    "legendHint": "Colore e forma di una stella mostrano a che punto sei – sulla mappa stellare intera, la stellina in basso a sinistra lo spiega."
   },
   "findOwn": {
     "examples": {
@@ -218,10 +218,7 @@
     "backToGalaxy": "Torna alla tua galassia",
     "quizNote": "Superalo e questa stella si accende",
     "reviewNote": "Da ripassare ora",
-    "nextNote": "Poi: {{title}}",
-    "keyReady": "Pronta",
-    "keyWaiting": "Non ancora",
-    "keyRecommended": "Consigliata"
+    "nextNote": "Poi: {{title}}"
   },
   "shell137": {
     "prevSubject": "Materia precedente: {{name}}",
