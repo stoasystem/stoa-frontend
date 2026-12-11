@@ -451,5 +451,22 @@
       "started_other": "{{count}} Sterne leuchten",
       "untouched": "Noch nicht begonnen"
     }
+  },
+  "emptyStates": {
+    "album": {
+      "closest": "Dein erstes Sternbild ist nah",
+      "start": "Sammle dein erstes Sternbild",
+      "toGo_one": "Noch {{count}} Stern",
+      "toGo_other": "Noch {{count}} Sterne",
+      "startAt": "Beginne mit {{star}}",
+      "go": "Hinfliegen"
+    },
+    "search": {
+      "examples": "Zum Beispiel",
+      "try": "Nach {{term}} suchen"
+    },
+    "help": {
+      "replay": "Tipps noch einmal zeigen"
+    }
   }
 }

@@ -470,5 +470,23 @@
       "started_many": "{{count}} étoiles allumées",
       "untouched": "Pas encore commencée"
     }
+  },
+  "emptyStates": {
+    "album": {
+      "closest": "Ta première constellation est proche",
+      "start": "Collectionne ta première constellation",
+      "toGo_one": "Encore {{count}} étoile",
+      "toGo_many": "Encore {{count}} étoiles",
+      "toGo_other": "Encore {{count}} étoiles",
+      "startAt": "Commence par {{star}}",
+      "go": "Y aller"
+    },
+    "search": {
+      "examples": "Par exemple",
+      "try": "Rechercher {{term}}"
+    },
+    "help": {
+      "replay": "Revoir les astuces"
+    }
   }
 }

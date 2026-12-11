@@ -470,5 +470,23 @@
       "started_many": "{{count}} stelle accese",
       "untouched": "Non ancora iniziata"
     }
+  },
+  "emptyStates": {
+    "album": {
+      "closest": "La tua prima costellazione è vicina",
+      "start": "Raccogli la tua prima costellazione",
+      "toGo_one": "Ancora {{count}} stella",
+      "toGo_many": "Ancora {{count}} stelle",
+      "toGo_other": "Ancora {{count}} stelle",
+      "startAt": "Inizia da {{star}}",
+      "go": "Vai lì"
+    },
+    "search": {
+      "examples": "Per esempio",
+      "try": "Cerca {{term}}"
+    },
+    "help": {
+      "replay": "Mostra di nuovo i suggerimenti"
+    }
   }
 }

@@ -9,7 +9,7 @@ import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Fraction } from '@/components/common/Numerals'
 import type { StarMap } from '@/features/starmap/model/starMap'
-import { buildSearchIndex, jumpTargetOf, searchEntries, type JumpTarget, type SearchEntry } from '@/features/starmap/search/searchIndex'
+import { buildSearchIndex, jumpTargetOf, searchEntries, searchExamples, type JumpTarget, type SearchEntry } from '@/features/starmap/search/searchIndex'
 import { cn } from '@/lib/utils'
 
 /** 卡 139：星座列表与搜索按钮的样子，星图与首页同用。 */
@@ -64,6 +64,7 @@ export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer
   // 名字跟界面语言走：t 随语言换，索引跟着重建。
   const entries = useMemo(() => (open ? buildSearchIndex(map, (key) => t(key)) : []), [open, map, t])
   const hits = useMemo(() => searchEntries(entries, query, subjectId), [entries, query, subjectId])
+  const examples = useMemo(() => searchExamples(entries, subjectId), [entries, subjectId])
   const shown = showAll ? hits : hits.slice(0, SEARCH_FIRST_SHOWN)
   const current = shown.length > 0 ? Math.min(active, shown.length - 1) : -1
 
@@ -118,6 +119,13 @@ export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer
     { kind: 'unit' as const, label: t('search138.groupUnits'), Icon: Star },
   ]
   const folded = query.trim()
+  // 空状态：点一个例子就把它填进框里，照常搜出来；焦点留在输入框，↑ ↓ 回车接着用。
+  const tryExample = (entry: SearchEntry) => {
+    setQuery(entry.name)
+    setActive(0)
+    setShowAll(false)
+    document.getElementById(`${baseId}-input`)?.focus()
+  }
   const countText = hits.length > shown.length ? t('search138.shownOf', { shown: shown.length, count: hits.length }) : t('search138.count', { count: hits.length })
 
   const container = open ? (getContainer?.() ?? undefined) : undefined
@@ -254,6 +262,30 @@ export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer
                 )
               })}
             </div>
+            {!folded && examples.length > 0 && (
+              <div data-starmap-search-examples className="flex flex-col gap-2 px-3 pt-2 pb-3">
+                <span className="t-eyebrow">{t('emptyStates.search.examples')}</span>
+                <div className="flex flex-wrap gap-2">
+                  {examples.map((entry) => {
+                    const Icon = entry.kind === 'region' ? Waypoints : Star
+                    return (
+                      <button
+                        key={`${entry.kind}:${entry.id}`}
+                        type="button"
+                        data-search-example={entry.kind}
+                        data-search-id={entry.id}
+                        aria-label={t('emptyStates.search.try', { term: entry.name })}
+                        onClick={() => tryExample(entry)}
+                        className="inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-full border border-solid border-[color:var(--shell136-line)] bg-transparent px-3.5 text-[color:var(--on-sky-plain)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring"
+                      >
+                        <Icon size={14} strokeWidth={1.8} aria-hidden="true" className="shrink-0 text-type-dim" />
+                        <span className="min-w-0 truncate t-label">{entry.name}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
             <p data-starmap-search-empty aria-live="polite" className="m-0 px-3 py-6 t-body empty:hidden">
               {folded && hits.length === 0 ? t('search138.empty', { query: folded }) : ''}
             </p>
