@@ -256,12 +256,6 @@
   color: var(--on-sky-text);
 }
 
-.solar-name-row {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-8);
-}
-
 [data-solar-dense] {
   padding-block: 0;
 }
@@ -273,11 +267,6 @@
 
 [data-solar-dense] .solar-name {
   font: var(--t-headline);
-}
-
-.solar-last {
-  font: var(--t-section);
-  color: var(--solar-gold);
 }
 
 /* 卡 137：0 进度学科的起点指引 */
@@ -292,7 +281,7 @@
   flex-direction: column;
   gap: var(--space-12);
   box-sizing: border-box;
-  padding: var(--space-12) var(--space-16);
+  padding: var(--space-16) var(--space-20);
   border: 1px solid var(--solar-line);
   border-radius: var(--r-card);
   background: var(--solar-panel);
@@ -307,9 +296,23 @@
 }
 
 .solar-card-kicker {
-  font: var(--t-section);
-  letter-spacing: 0.08em;
-  color: var(--solar-gold);
+  margin: 0;
+}
+
+/* The continue card and the collection card side by side: one row, the same top and foot. */
+.solar-cards {
+  position: absolute;
+  left: var(--space-24);
+  right: var(--space-24);
+  z-index: 4;
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-24);
+  pointer-events: none;
+}
+
+.solar-cards > * {
+  pointer-events: auto;
 }
 
 .solar-card-title {
@@ -388,16 +391,37 @@
   background: var(--on-sky-text);
 }
 
-.solar-caption > .solar-due {
-  margin-left: var(--space-8);
+/*
+ * Cards due, as a count on the planet's top right: the gold of the home's one button and its ink
+ * (`.solar-primary`), the section figure (13 px bold), a --sky ring so it stands off the planet and
+ * the orbit behind. Not a control: presses go through it to the planet's link.
+ */
+.solar-due-anchor {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
 }
 
-.solar-due {
+.solar-due-badge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate(-50%, -50%);
   display: inline-flex;
   align-items: center;
-  gap: var(--space-4);
+  justify-content: center;
+  min-width: var(--space-20);
+  height: var(--space-20);
+  padding: 0 var(--space-4);
+  border-radius: var(--r-pill);
+  background: var(--solar-gold);
+  color: var(--solar-gold-ink);
   font: var(--t-section);
-  color: var(--on-sky-text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  box-shadow: 0 0 0 2px var(--sky);
+  pointer-events: none;
 }
 
 /* 字形外一圈硬边 --sky 描边：轨道线与星点在笔画边上断开，不成盒子。 */
@@ -432,11 +456,6 @@
     radial-gradient(circle 302px at calc(100% - 217px) 674px, var(--sky-orb-far) 99.7%, transparent);
 }
 
-.solar-label .solar-due-dot {
-  position: relative;
-  box-shadow: 0 0 0 var(--solar-halo-w) var(--sky);
-}
-
 .solar-tags {
   display: flex;
   background: var(--sky);
@@ -469,12 +488,10 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  min-height: var(--control-h-roomy);
-  padding: 0 var(--space-20);
   border-radius: var(--r-pill);
   background: var(--solar-gold);
   color: var(--solar-gold-ink);
-  font: var(--t-headline);
+  font-family: var(--font-system);
   text-decoration: none;
   box-shadow: 0 var(--press-depth) 0 var(--solar-gold-edge);
   transition: transform var(--press-time) var(--ease-out), box-shadow var(--press-time) var(--ease-out);

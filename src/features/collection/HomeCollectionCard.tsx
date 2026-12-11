@@ -37,8 +37,9 @@ export function HomeCollectionCard({
   const nextName = next ? t(next.region.constellationNameKey) : null
   const left = next ? next.total - next.lit : 0
   return (
-    <aside ref={boxRef} data-home-collection aria-labelledby="home-collection-title" className="collection-scope collection-card" style={style}>
-      <div className="flex items-center justify-between gap-[var(--space-12)]">
+    <aside ref={boxRef} data-home-collection aria-labelledby="home-collection-title" className="collection-scope collection-card px-[var(--space-20)] pt-[var(--space-16)] pb-[var(--space-16)]" style={style}>
+      {/* The eyebrow at the card's top edge, level with the continue card's beside it. */}
+      <div className="flex items-start justify-between gap-[var(--space-12)]">
         <h2 id="home-collection-title" className="t-eyebrow m-0">
           {t('collection137.title')}
         </h2>
@@ -64,7 +65,7 @@ export function HomeCollectionCard({
         })}
       </ul>
       {phone ? (
-        <div className="flex items-center gap-[var(--space-8)]">
+        <div className="mt-auto flex items-center gap-[var(--space-8)]">
           {next && nextName && (
             <span className="t-meta t-clamp-1 min-w-0 flex-1" data-home-collection-next={next.region.regionId}>
               {t('collection137.next', { name: nextName, count: left })}
@@ -75,7 +76,7 @@ export function HomeCollectionCard({
           </Link>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center gap-x-[var(--space-12)]">
+        <div className="mt-auto flex flex-wrap items-center gap-x-[var(--space-12)]">
           {next && nextName && (
             <span className="t-meta min-w-0 shrink" data-home-collection-next={next.region.regionId}>
               {t('collection137.next', { name: nextName, count: left })}

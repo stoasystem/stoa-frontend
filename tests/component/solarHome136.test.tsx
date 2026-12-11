@@ -21,6 +21,10 @@ import { DECOR_ORBITS, placePhone, placeWide, slot } from '@/features/solarSyste
 import { DECOR_PLANETS, SOLAR_ORDER } from '@/features/solarSystem/subjectPlanet'
 import { jumpRoute } from '@/features/starmap/search/searchIndex'
 import i18n from '@/i18n'
+import de from '@/i18n/locales/de/starmap.json'
+import en from '@/i18n/locales/en/starmap.json'
+import fr from '@/i18n/locales/fr/starmap.json'
+import it_ from '@/i18n/locales/it/starmap.json'
 import { MapHomePage } from '@/pages/map/MapPages'
 import { studentQueryKeys } from '@/services/student/studentQueryKeys'
 import { useAuthStore } from '@/store/authStore'
@@ -256,6 +260,31 @@ describe('on screen', () => {
     expect(screen.getByTestId('where').textContent).toBe('/map/math')
   })
 
+  it('writes under each planet its subject and "9 / 36" only: no planet name, no word "lit", no "Last time here"', () => {
+    useStarMapStore.setState({ lastSubjects: { 'student-1': 'math' } })
+    const map = demoMap()
+    withSky(map, <SolarSystemHome />)
+    for (const planet of planetsOf(map.subjects)) {
+      const link = document.querySelector<HTMLElement>(`[data-solar-planet="${planet.subjectId}"]`)!
+      const label = link.querySelector<HTMLElement>('.solar-label')!
+      expect(label.querySelector('.solar-name')!.textContent).toBe(planet.name)
+      const progress = label.querySelector<HTMLElement>('[data-solar-progress]')!
+      expect(progress.querySelector('[data-fraction]')).not.toBeNull()
+      expect(progress.textContent).toBe(`${planet.lit} / ${planet.total}`)
+      expect(label.textContent).not.toMatch(/\b(Earth|Mars|Jupiter|Saturn|Moon|lit)\b/)
+      // The link's name keeps the whole sentence.
+      expect(link.getAttribute('aria-label')).toContain(`${planet.name}, ${planet.lit} of ${planet.total} lit`)
+    }
+    expect(screen.queryByText('Last time here')).toBeNull()
+    // The planet last studied is still marked by its gold ring.
+    expect(document.querySelector('[data-solar-planet="math"] [data-solar-last-ring]')).not.toBeNull()
+    for (const locale of [de, en, fr, it_]) {
+      expect(locale.solarSystem).not.toHaveProperty('lastHere')
+      expect(locale.solarSystem).not.toHaveProperty('planet')
+      expect(Object.keys(locale.solarSystem).some((key) => key.startsWith('dueShort'))).toBe(false)
+    }
+  })
+
   it('draws every subject, and stays, for a student who takes one: the others dimmed, named not taken, still opening their sky', () => {
     const map = demoMap()
     const one = { ...map, subjects: map.subjects.map((candidate) => ({ ...candidate, enrolled: candidate.subjectId === 'math' })) }
@@ -333,8 +362,13 @@ describe('on screen, the day\'s other ways in', () => {
     expect(link.classList.contains('solar-primary')).toBe(false)
     expect(document.querySelectorAll('.solar-primary')).toHaveLength(1)
     expect(document.querySelectorAll('[data-solar-due="7"]')).toHaveLength(1)
-    // The planet's count says what it counts (card 136, Fable N7).
-    expect(document.querySelector('[data-solar-due="7"]')!.textContent).toBe('7 due')
+    // The planet's count is a badge on its top right, the number alone; its link's name says what it counts.
+    const badge = document.querySelector<HTMLElement>('[data-solar-due="7"]')!
+    expect(badge.textContent).toBe('7')
+    expect(badge).toHaveAttribute('aria-hidden', 'true')
+    expect(badge.classList.contains('solar-due-badge')).toBe(true)
+    expect(badge.closest('.solar-planet-glyph')).not.toBeNull()
+    expect(badge.closest('[data-solar-planet]')!.getAttribute('aria-label')).toContain('7 cards due for review')
   })
 
   it('no review link and no dot when nothing is due', () => {
@@ -362,7 +396,9 @@ describe('on screen, the day\'s other ways in', () => {
     // 卡 137：一颗没开始的学科直接进起点星；已开始的进它的星空。
     expect(homeStartOf(fifth, 'chemistry')).toBeNull()
     expect(moon.getAttribute('href')).toBe('/map/chemistry')
-    expect(moon.textContent).toContain('Moon')
+    // Drawn as the moon, named only by its subject (no "Moon" under it).
+    expect(moon.querySelector('[data-planet="moon"]')).not.toBeNull()
+    expect(moon.textContent).not.toContain('Moon')
   })
 })
 
@@ -440,7 +476,7 @@ describe('卡 137：首页动效与提醒', () => {
     const due = { ...map, stars: map.stars.map((candidate) => ({ ...candidate, reviewDue: candidate.unitId === star.unitId ? 3 : 0 })) }
     const first = withSky(due, <SolarSystemHome />)
     expect(document.querySelector('[data-solar-review] .attn-blink3')).not.toBeNull()
-    expect(document.querySelector('[data-solar-due] .attn-blink3')).not.toBeNull()
+    expect(document.querySelector('[data-solar-due].attn-blink3')).not.toBeNull()
     first.unmount()
     withSky(due, <SolarSystemHome />)
     expect(document.querySelector('[data-solar-review]')).not.toBeNull()

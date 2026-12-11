@@ -243,21 +243,11 @@
   "solarSystem": {
     "title": "My sky",
     "planetLink": "{{subject}}, {{lit}} of {{total}} lit",
-    "lastHere": "Last time here",
     "startFrom": "Start with {{region}}",
     "notTaken": "Not taking this subject",
     "continueKicker": "Continue learning",
-    "planet": {
-      "earth": "Earth",
-      "mars": "Mars",
-      "jupiter": "Jupiter",
-      "saturn": "Saturn",
-      "moon": "Moon"
-    },
     "reviewDue_one": "{{count}} card due",
-    "reviewDue_other": "{{count}} cards due",
-    "dueShort_one": "{{count}} due",
-    "dueShort_other": "{{count}} due"
+    "reviewDue_other": "{{count}} cards due"
   },
   "regions137": {
     "regions": {

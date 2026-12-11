@@ -254,23 +254,12 @@
   "solarSystem": {
     "title": "Il mio cielo",
     "planetLink": "{{subject}}, {{lit}} su {{total}} accese",
-    "lastHere": "L’ultima volta qui",
     "startFrom": "Inizia da {{region}}",
     "notTaken": "Materia non seguita",
     "continueKicker": "Continua a imparare",
-    "planet": {
-      "earth": "Terra",
-      "mars": "Marte",
-      "jupiter": "Giove",
-      "saturn": "Saturno",
-      "moon": "Luna"
-    },
     "reviewDue_one": "{{count}} scheda da ripassare",
     "reviewDue_many": "{{count}} schede da ripassare",
-    "reviewDue_other": "{{count}} schede da ripassare",
-    "dueShort_one": "{{count}} da ripassare",
-    "dueShort_many": "{{count}} da ripassare",
-    "dueShort_other": "{{count}} da ripassare"
+    "reviewDue_other": "{{count}} schede da ripassare"
   },
   "regions137": {
     "regions": {

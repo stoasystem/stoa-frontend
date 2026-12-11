@@ -243,21 +243,11 @@
   "solarSystem": {
     "title": "Mein Sternenhimmel",
     "planetLink": "{{subject}}, {{lit}} von {{total}} leuchten",
-    "lastHere": "Zuletzt hier",
     "startFrom": "Beginne mit {{region}}",
     "notTaken": "Nicht belegt",
     "continueKicker": "Weiterlernen",
-    "planet": {
-      "earth": "Erde",
-      "mars": "Mars",
-      "jupiter": "Jupiter",
-      "saturn": "Saturn",
-      "moon": "Mond"
-    },
     "reviewDue_one": "{{count}} Karte fällig",
-    "reviewDue_other": "{{count}} Karten fällig",
-    "dueShort_one": "{{count}} fällig",
-    "dueShort_other": "{{count}} fällig"
+    "reviewDue_other": "{{count}} Karten fällig"
   },
   "regions137": {
     "regions": {
