@@ -2890,8 +2890,10 @@ export class StarMapEngine {
       hoveredStar: wholeView ? -1 : this.hoveredStar,
       pressedStar: this.pressedStar,
       starNameReach: figured ? undefined : { x: width * this.view.fx, y: height * this.view.fy, ...starNameReach(starPx, Math.min(width, height)) },
-      // 卡 138 A：转盘上不写区名与分区标题，名字在信息卡里。
-      nebulaLabelAlpha: 1 - this.carouselAmount,
+      // 卡 138 A：转盘上不写区名与分区标题，名字在信息卡里（正中那座）与两侧箭头下（左右两座）。
+      // 转盘效果过半（carouselOn 起算的那一半）就一个字都不写：镜头停在转盘倍率稍外一点时，
+      // 1 - carouselAmount 会剩一层淡淡的「Trigonometry · 1 / 54」，正压在信息卡标题上面，像重影。
+      nebulaLabelAlpha: carouselLabelAlpha(this.carouselAmount),
       nebulaNames: this.nebulaNames,
       priorityNameAlpha: priorityName,
       lineReveal: lineReveal(starPx),
@@ -2980,4 +2982,12 @@ export class StarMapEngine {
     for (let n = 0; n < this.nebulaX.length; n += 1) nebulae.push({ x: this.nebulaX[n], y: this.nebulaY[n], r: this.nebulaR[n] })
     listener(list, this.glyphSize, nebulae, this.zoom)
   }
+}
+
+/**
+ * 卡 138 A：区名与分区标题随转盘淡出：转盘效果过半为 0（转盘上不写字），拉近到 0 时为 1，中间线性。
+ * 以前是 1 - amount，停在转盘倍率稍外时还剩一层淡字。
+ */
+export function carouselLabelAlpha(amount: number): number {
+  return Math.max(0, Math.min(1, 1 - 2 * amount))
 }
