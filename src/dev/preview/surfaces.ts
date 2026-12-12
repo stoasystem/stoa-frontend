@@ -53,6 +53,11 @@ export type Surface = {
    * this tab (a newcomer's sky and profile with no year group, lessons done): as `fresh=1`.
    */
   fresh?: true
+  /**
+   * Seconds an exercise waits unanswered before the practice stage's "stuck?"
+   * tip comes (`?stuckAfter=`, the minute shortened for screenshots).
+   */
+  stuckAfter?: number
   /** What must be on the page before it counts as ready, for the screenshot. */
   readyWhen?: string
   /** Why the surface cannot be shown yet, if it cannot. */
@@ -271,14 +276,16 @@ export const SURFACES: readonly Surface[] = [
     stars: false,
     readyWhen: '[data-grid-drawing]',
   },
-  // #586: a student new to Ask on the practice stage for the first time: Murmi points at Ask.
+  // #586: a student new to Ask on the practice stage, seemingly stuck: Murmi points at Ask.
+  // Not on arrival; after a wrong answer or a minute without one (here 3 seconds).
   {
     id: 'lesson-first',
-    label: 'Practice stage · first time, new to Ask',
+    label: 'Practice stage · stuck, new to Ask',
     path: () => `/chapter/${unitId}/${firstLesson.lessonId}`,
     signedIn: true,
     stars: false,
     demo: 'newcomer',
+    stuckAfter: 3,
     readyWhen: '[data-stage-ask-tip]',
   },
   // #501: a small star's own page -- a core one in two stages, and the

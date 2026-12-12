@@ -13,7 +13,7 @@ import {
 } from '@/features/ask/askLayout'
 import { clearAskQuote, useAskQuoteStore, type AskPractice } from '@/features/ask/practiceContext'
 import { QuoteSelection } from '@/features/chapter/QuoteSelection'
-import { StageAskTipBubble, StageAskTipStatus, useStageAskTip } from '@/features/chapter/StageAskTip'
+import { StageAskTipBubble, StageAskTipStatus, useEdgeTipPlace, useStageAskTip, type StuckCue } from '@/features/chapter/StageAskTip'
 import { useAskController, type AskController } from '@/features/ask/useAskController'
 import { useAskKeyboard } from '@/features/ask/useAskKeyboard'
 import { useAskUsagePeriod } from '@/features/ask/useAskUsagePeriod'
@@ -30,6 +30,8 @@ import { useVoiceQuestionInput } from '@/hooks/student/useVoiceQuestionInput'
  * get the phone's arrangement: the composer under the stage and a sheet.
  */
 export const STAGE_SIDE_QUERY = '(min-width: 1024px)'
+
+const NOT_STUCK: StuckCue = { wrong: false, waiting: null }
 
 /**
  * Ask beside the stage, driven like Ask anywhere else (`useAskController`):
@@ -100,20 +102,23 @@ export function useStageAskController(side: boolean, off = false): AskController
  * `off` (the short quiz, `quiz.ts`): the panel and the sheet are closed and
  * the docked composer is disabled, with `off` as the one-line reason.
  *
- * The first time a student new to Ask is here (#586), Murmi points at Ask
- * once, and its way to add a photo is highlighted (`StageAskTip.tsx`); not
- * during a quiz, nor over the phone's sheet, nor while Ask's own first-time
- * tour (#677) is on its composer -- after it, without the photo point.
+ * A student new to Ask who seems stuck -- a first wrong answer, or a minute
+ * without answering (`stuck`) -- is shown once where Ask is (#586,
+ * `StageAskTip.tsx`): beside the edge tab on a wide screen, over the docked
+ * composer on a phone; not during a quiz, nor while Ask is open.
  */
 export function StageWithAsk({
   children,
   practice,
   subjectId,
   off,
+  stuck = NOT_STUCK,
 }: {
   children: ReactNode
   practice?: AskPractice
   subjectId?: string
+  /** How the student is getting on with the exercise, for the "stuck?" tip. */
+  stuck?: StuckCue
   /** Why Ask is off right now, if it is. */
   off?: string
 }) {
@@ -135,8 +140,10 @@ export function StageWithAsk({
   const wasOff = useRef(off)
   const composing = useRef(false)
   useCoverShell(sheet)
-  const tip = useStageAskTip(Boolean(off))
-  const tipShown = tip.shown && !sheet
+  const tip = useStageAskTip({ off: Boolean(off), open, cue: stuck })
+  const tipShown = tip.shown
+  // By the edge tab, clear of the exercise's column (its answers stay pressable).
+  const tipPlace = useEdgeTipPlace(host, tipShown && side)
 
   useEffect(() => {
     const opened = !wasOpen.current && open
@@ -183,7 +190,7 @@ export function StageWithAsk({
   )
 
   return (
-    <div ref={host} data-stage-host data-ask-guide={(tipShown && tip.photo) || undefined} className="relative flex min-h-0 flex-1 overflow-hidden">
+    <div ref={host} data-stage-host data-ask-guide={tipShown ? (side ? 'edge' : 'docked') : undefined} className="relative flex min-h-0 flex-1 overflow-hidden">
       <div
         data-surface="sky"
         data-stage-page
@@ -192,12 +199,12 @@ export function StageWithAsk({
         className="relative flex min-w-0 flex-1 flex-col bg-sky text-on-sky"
       >
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>
-        <StageAskTipStatus shown={tipShown} photo={tip.photo} />
+        <StageAskTipStatus shown={tipShown} />
         {!open && (
           <div ref={docked} data-ask-docked data-surface="sky" className="flex shrink-0 justify-center pb-[34px] sm:pb-[22px]">
             {/* Same column and gutter as the question and its action row (chapter.css). */}
-            <div className="flex w-full max-w-[var(--stage-column)] flex-col gap-1.5">
-              {tipShown && <StageAskTipBubble beside={false} onDismiss={tip.dismiss} photo={tip.photo} />}
+            <div data-stage-column className="flex w-full max-w-[var(--stage-column)] flex-col gap-1.5">
+              {tipShown && !side && <StageAskTipBubble edge={false} onDismiss={tip.dismiss} />}
               {off && (
                 <p data-ask-off id="stage-ask-off" className="m-0 text-center text-[13px] text-[color:var(--on-sky-text-body)]">
                   {off}
@@ -243,7 +250,8 @@ export function StageWithAsk({
 
       {/* The way into Ask on a wide screen while it is closed: a tab on the stage's right edge. */}
       {side && !open && !off && (
-        <div className="absolute top-1/2 right-0 z-10 -translate-y-1/2">
+        <div className="absolute top-1/2 right-0 z-10 flex -translate-y-1/2 items-center gap-3">
+          {tipShown && <StageAskTipBubble edge place={tipPlace} onDismiss={tip.dismiss} />}
           <AskReopen edge onOpen={controller.reopen} resuming={controller.conversationId !== null} />
         </div>
       )}
@@ -277,7 +285,6 @@ export function StageWithAsk({
             } as CSSProperties}
           >
             <AskPanel controller={controller} layout="panel" subjectId={subjectId} practice={practice} />
-            {tipShown && <StageAskTipBubble beside onDismiss={tip.dismiss} photo={tip.photo} />}
           </aside>
         ) : (
           <section
