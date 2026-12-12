@@ -16,7 +16,7 @@ import { StarMapView } from '@/features/starmap/components/StarMapView'
 import { regionsOf } from '@/features/starmap/constellation/regions'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { ONCE_HINTS, markShown, onceKey, resetTips, shownBefore } from '@/features/starmap/onboarding/shownOnce'
-import { useZoomHint } from '@/features/starmap/onboarding/ZoomHint'
+import { useContextTip } from '@/features/starmap/onboarding/ContextTips'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { StarMapSourceContext, type StarMapSource } from '@/features/starmap/starMapSource'
 import { clusterPath } from '@/features/starmap/view/layers'
@@ -165,7 +165,9 @@ describe('the search, open and empty', () => {
 
 describe('"Show the tips again"', () => {
   it('clears exactly this account’s one-time tips', () => {
-    expect(ONCE_HINTS).toEqual(expect.arrayContaining(['clusterHint', 'zoomHintFar', 'zoomHintNear']))
+    expect(ONCE_HINTS).toEqual(expect.arrayContaining(['orderTip', 'prerequisitesTip', 'reviewTip', 'chapterIntro', 'galaxyReveal', 'galaxyBrighter']))
+    // The old cluster and zoom hints are gone (cleanup card): nothing of theirs is reset any more.
+    expect((ONCE_HINTS as string[]).filter((hint) => /cluster|zoom/i.test(hint))).toEqual([])
     for (const hint of ONCE_HINTS) {
       markShown(hint, 'u-1')
       markShown(hint, 'u-2')
@@ -183,14 +185,13 @@ describe('"Show the tips again"', () => {
   })
 
   it('brings a tip on screen back without a reload', () => {
-    markShown('zoomHintFar', 'u-1')
-    markShown('zoomHintNear', 'u-1')
-    const { result } = renderHook(() => useZoomHint('u-1'))
-    expect(result.current.guide).toBeNull()
+    markShown('orderTip', 'u-1')
+    const { result } = renderHook(() => useContextTip('orderTip', 'u-1'))
+    expect(result.current.pending).toBe(false)
     act(() => resetTips('u-2'))
-    expect(result.current.guide).toBeNull()
+    expect(result.current.pending).toBe(false)
     act(() => resetTips('u-1'))
-    expect(result.current.guide).toEqual({ far: true, near: true })
+    expect(result.current.pending).toBe(true)
   })
 
   it('is a quiet button in the help star’s dialog that resets and closes it', async () => {
