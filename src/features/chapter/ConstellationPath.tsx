@@ -21,7 +21,7 @@ import { Check, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/base'
-import { GOLDEN_BUTTON, ICON } from '@/components/base/sizes'
+import { CARD_BUTTON, CARD_BUTTON_CSS, CARD_BUTTON_VARS, ICON } from '@/components/base/sizes'
 import { chapterPath, isOpenLesson, quizPath, type ChapterLesson } from '@/features/chapter/useChapter'
 import { WAY_TEXT } from '@/features/starmap/components/bubbleWays'
 import { cn } from '@/lib/utils'
@@ -165,13 +165,13 @@ function Stop({
         {/*
           "Continue ›" and "Skip this lesson" in one row under the card's words, 8 apart, as the star
           map's ways are; the skip goes under, at the left, when both do not fit. The row stands the
-          card's padding ÷ φ under the words (`GOLDEN_BUTTON.gapAbove`, the card's own 4 included).
+          card's padding ÷ φ under the words (`CARD_BUTTON.gapAbove`, the card's own 4 included).
         */}
         {(goOn || testOut) && (
           <div
             data-flight-actions
             className="flight-action flex flex-wrap items-center gap-2"
-            style={{ marginTop: `calc(${GOLDEN_BUTTON.gapAbove}px - var(--space-4))` }}
+            style={{ marginTop: `calc(${CARD_BUTTON.gapAbove}px - var(--space-4))` }}
           >
             {goOn}
             {testOut && <TestOut unitId={unitId} lesson={lesson} />}
@@ -191,7 +191,18 @@ function TestOut({ unitId, lesson }: { unitId: string; lesson: ChapterLesson }) 
       asChild
       {...WAY_TEXT}
       // Its words wrap on a card too narrow for them (the climb on a 1024 screen, in German) rather than overflow.
-      style={{ ...WAY_TEXT.style, fontSize: GOLDEN_BUTTON.label, lineHeight: `${GOLDEN_BUTTON.lineHeight}px`, height: 'auto', minHeight: GOLDEN_BUTTON.height }}
+      // Drawn with "Continue ›" as part of the card (`CARD_BUTTON`): the same label and height.
+      style={
+        {
+          ...WAY_TEXT.style,
+          ...CARD_BUTTON_VARS,
+          fontSize: 'var(--card-button-label)',
+          lineHeight: CARD_BUTTON_CSS.lineHeight,
+          height: 'auto',
+          minHeight: 'var(--card-button-height)',
+          '--touch-reach': 'max(0px, calc((44px - var(--card-button-height)) / 2))',
+        } as CSSProperties
+      }
       className="max-w-full whitespace-normal text-left no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
       <Link to={quizPath(unitId, lesson.id)} data-test-out aria-label={t('quiz.testOut.label', { title: lesson.title })}>
         {t('quiz.testOut.action')}

@@ -69,6 +69,8 @@
 
 .flight-card {
   position: relative;
+  /* The unit its buttons are drawn in (`CARD_BUTTON`): their sizes are shares of its width. */
+  container-type: inline-size;
   display: flex;
   min-width: 0;
   flex-direction: column;

@@ -25,14 +25,14 @@
  * A small star the point does not have, or one with no practice sets of its
  * own (a ZAP skill), leaves the whole chapter.
  */
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Murmi } from '@/components/brand/Murmi'
 import { Fraction } from '@/components/common/Numerals'
 import { Button } from '@/components/base'
-import { GOLDEN_BUTTON, goldenPaddingX, ICON, M3_COMMON_BUTTON, OPTICAL_PAD_TOP } from '@/components/base/sizes'
+import { CARD_BUTTON, CARD_BUTTON_CSS, CARD_BUTTON_VARS, cardButtonWidth, ICON, M3_COMMON_BUTTON, OPTICAL_PAD_TOP } from '@/components/base/sizes'
 import { ConstellationPath } from '@/features/chapter/ConstellationPath'
 import { JumpTransition } from '@/features/chapter/JumpTransition'
 import { chapterPath, isOpenLesson, nextLessonOf, SKILL_PARAM, useChapter, type Chapter } from '@/features/chapter/useChapter'
@@ -94,32 +94,33 @@ const LIT_BUTTON =
 /**
  * The route's one lit button ("Continue ›"), gold: the star map's way on
  * (Material 3's filled button with a trailing chevron, reaching 44 on a touch
- * screen), in the golden ratio (`GOLDEN_BUTTON`): a 15 px label on 24, 40
- * high, and as wide as its content -- the label, 8, the chevron -- × φ, the
- * room either side even (`goldenPaddingX`); a card too narrow for that takes the
- * room from the sides first. Until the content is measured it keeps M3's
- * paddings (24 before, 16 after). "Skip this lesson" stands beside
+ * screen), drawn as part of its lesson card (`CARD_BUTTON`): its label,
+ * height, chevron and width are shares of the card's inner width, so a zoom
+ * or a narrower card keeps the proportion. 1/φ² of the card wide, unless its
+ * label would not fit; then its content × φ. "Skip this lesson" stands beside
  * it as a text button while both fit (`ConstellationPath`).
  */
 function GoOn({ to, label, children }: { to: string; label: string; children: ReactNode }) {
   const content = useRef<HTMLSpanElement>(null)
-  const [contentWidth, setContentWidth] = useState(0)
+  const [measured, setMeasured] = useState<{ content: number; inner: number; inCard: boolean } | null>(null)
   useLayoutEffect(() => {
     const node = content.current
-    if (!node) return
-    const measure = () => setContentWidth(node.getBoundingClientRect().width)
+    const row = node?.closest('a')?.parentElement
+    if (!node || !row) return
+    // Layout widths (offsetWidth, clientWidth), not drawn ones: the same units under a zoom.
+    // The content is its natural width (scrollWidth), not what a narrow button squeezed it to.
+    const measure = () => {
+      const width = node.scrollWidth
+      if (width > 0) setMeasured({ content: width, inner: row.clientWidth, inCard: Boolean(row.closest('.flight-card')) })
+    }
     measure()
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(measure)
     observer.observe(node)
+    observer.observe(row)
     return () => observer.disconnect()
   }, [])
-  // A card narrower than the golden button (a climb on a 1024 screen) takes the room
-  // from the sides, evenly, down to a text button's 12, rather than overflow.
-  const side =
-    contentWidth > 0
-      ? `max(${M3_COMMON_BUTTON.textPaddingX}px, min(${goldenPaddingX(contentWidth)}px, calc((100% - ${contentWidth}px) / 2)))`
-      : null
+  const sized = measured ? cardButtonWidth(measured.inner, measured.content) : null
   return (
     <Button
       asChild
@@ -128,27 +129,38 @@ function GoOn({ to, label, children }: { to: string; label: string; children: Re
       lift="edge"
       reach
       data-flight-go-on
-      data-golden-content={contentWidth > 0 ? Math.round(contentWidth) : undefined}
+      data-card-button={sized?.by}
       className={LIT_BUTTON}
-      style={{
-        height: GOLDEN_BUTTON.height,
-        fontSize: GOLDEN_BUTTON.label,
-        lineHeight: `${GOLDEN_BUTTON.lineHeight}px`,
-        fontWeight: M3_COMMON_BUTTON.fontWeight,
-        paddingInlineStart: side ?? M3_COMMON_BUTTON.filledPaddingX,
-        paddingInlineEnd: side ?? M3_COMMON_BUTTON.iconPaddingX,
-      }}
+      style={
+        {
+          ...CARD_BUTTON_VARS,
+          fontSize: 'var(--card-button-label)',
+          lineHeight: CARD_BUTTON_CSS.lineHeight,
+          height: 'var(--card-button-height)',
+          fontWeight: M3_COMMON_BUTTON.fontWeight,
+          paddingInline: CARD_BUTTON.sideMin,
+          // In a card, its share in `cqi` (the card is the container); at the star, which is
+          // no container, the same share of what was measured.
+          width: sized
+            ? sized.by === 'card'
+              ? measured?.inCard
+                ? 'var(--card-button-width)'
+                : `${sized.width}px`
+              : `min(100%, ${sized.width}px)`
+            : undefined,
+          '--touch-reach': 'max(0px, calc((44px - var(--card-button-height)) / 2))',
+        } as CSSProperties
+      }
     >
       <Link to={to} aria-label={label}>
-        <span ref={content} data-golden-content-box className="inline-flex items-center" style={{ gap: GOLDEN_BUTTON.gap }}>
+        <span ref={content} data-card-button-content className="inline-flex items-center" style={{ gap: CARD_BUTTON_CSS.gap }}>
           {children}
           {/* The face's middle, not the label's: Button lowers the label by `OPTICAL_PAD_TOP` / 2. */}
           <ChevronRight
-            size={GOLDEN_BUTTON.icon}
-            strokeWidth={1.8}
             aria-hidden="true"
+            strokeWidth={1.8}
             className="shrink-0"
-            style={{ marginTop: `calc(${OPTICAL_PAD_TOP} * -1)` }}
+            style={{ width: CARD_BUTTON_CSS.icon, height: CARD_BUTTON_CSS.icon, marginTop: `calc(${OPTICAL_PAD_TOP} * -1)` }}
           />
         </span>
       </Link>

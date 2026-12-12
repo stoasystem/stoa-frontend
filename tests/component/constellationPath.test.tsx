@@ -3,7 +3,7 @@ import path from 'node:path'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
-import { GOLDEN_BUTTON, goldenPaddingX, PHI } from '@/components/base/sizes'
+import { CARD_BUTTON, CARD_BUTTON_CSS, cardButtonWidth, PHI } from '@/components/base/sizes'
 import { wayBackOf } from '@/features/chapter/ChapterView'
 import { ConstellationPath } from '@/features/chapter/ConstellationPath'
 import type { ChapterLesson } from '@/features/chapter/useChapter'
@@ -194,6 +194,10 @@ describe('the constellation a chapter is drawn as', () => {
 describe('room between the cards, and the row under one (card 136 follow-up)', () => {
   const tokens = () => readFileSync(path.resolve(__dirname, '../../src/styles/brand-tokens.css'), 'utf8')
 
+  it('makes every card the container its buttons are measured against', () => {
+    expect(rule('.flight-card')).toMatch(/container-type: inline-size/)
+  })
+
   it('keeps 20 between the cards on a phone and 24 on a wide screen, the leg and the star taking the same gap', () => {
     expect(tokens()).toMatch(/--constellation-gap:\s*var\(--space-20\);/)
     const css = readFileSync(path.resolve(__dirname, '../../src/features/chapter/flightPath.css'), 'utf8')
@@ -204,18 +208,34 @@ describe('room between the cards, and the row under one (card 136 follow-up)', (
     expect(rule('.flight-destination')).toMatch(/margin-top: var\(--constellation-gap\)/)
   })
 
-  it('derives the button under a card from the golden ratio', () => {
+  it('draws the button under a card as shares of the card, in the golden ratio', () => {
     expect(PHI).toBeCloseTo(1.618, 3)
-    // A 15 px label on 15 × φ = 24.3 → 24; 15 × φ² = 39.3 → 40 high (24 / 40 = 0.6 ≈ 1/φ);
-    // the content is the label, 8, an 18 chevron; the card's 12 of padding ÷ φ = 7.4 → 8 above the row.
-    expect(GOLDEN_BUTTON).toEqual({ label: 15, lineHeight: 24, height: 40, icon: 18, gap: 8, gapAbove: 8 })
-    expect(GOLDEN_BUTTON.lineHeight / GOLDEN_BUTTON.height).toBeCloseTo(1 / PHI, 1)
-    // Across: the button is its content × φ, the rest split evenly either side.
-    for (const content of [62, 90, 140]) {
-      const side = goldenPaddingX(content)
-      expect((content + 2 * side) / content).toBeCloseTo(PHI, 6)
-      expect(content / (content + 2 * side)).toBeCloseTo(0.618, 3)
-    }
+    // 15 on the phone's 237 card: 6.33cqi, between 14 (0.875rem) and 16 (1rem).
+    expect(CARD_BUTTON_CSS.label).toBe('clamp(0.875rem, 6.329cqi, 1rem)')
+    // Its line label × φ, the button label × φ² (at most 44), the chevron 1.2em and 8/15em after the label.
+    expect(CARD_BUTTON_CSS.lineHeight).toBe('1.618')
+    expect(CARD_BUTTON_CSS.height).toBe('min(2.75rem, calc(var(--card-button-label) * 2.618))')
+    expect(CARD_BUTTON_CSS.icon).toBe('1.2em')
+    expect(CARD_BUTTON_CSS.gap).toBe('0.533em')
+    // At the phone's 15 that is a 24.3 line on a 39.3 button: the line 1/φ of it.
+    expect((15 * CARD_BUTTON.linePerLabel) / (15 * CARD_BUTTON.heightPerLabel)).toBeCloseTo(1 / PHI, 6)
+    // 16 at most: 41.9, under the 44 cap.
+    expect(16 * CARD_BUTTON.heightPerLabel).toBeLessThanOrEqual(CARD_BUTTON.heightMax)
+    // Across: 1/φ² of the card.
+    expect(CARD_BUTTON_CSS.width).toBe('38.197cqi')
+    expect(CARD_BUTTON.gapAbove).toBe(8)
+  })
+
+  it('takes the card\'s share across, unless the label would not fit in it; then its content × φ, at most the row', () => {
+    // A wide card (a column on a tablet): 1/φ² of it.
+    expect(cardButtonWidth(551, 92)).toEqual({ by: 'card', width: 551 / PHI ** 2 })
+    // The phone's card: 90.5 would not hold 88 with 12 each side.
+    expect(cardButtonWidth(237, 88)).toEqual({ by: 'content', width: 88 * PHI })
+    // A climb's narrow card: the content × φ is wider than the card, so the card.
+    expect(cardButtonWidth(125, 81)).toEqual({ by: 'content', width: 125 })
+    // Where the two meet: the share just holds the content and its 12s.
+    expect(cardButtonWidth(304, 92).by).toBe('card')
+    expect(cardButtonWidth(300, 92).by).toBe('content')
   })
 
   it('puts the way on and the skip in one wrapping row, 8 apart, the card padding ÷ φ under the words', () => {
@@ -227,10 +247,12 @@ describe('room between the cards, and the row under one (card 136 follow-up)', (
     expect(row.style.marginTop).toBe('calc(8px - var(--space-4))')
     const skip = row.querySelector<HTMLElement>('[data-test-out]')!
     expect(skip).toHaveAttribute('data-variant', 'onSkyText')
-    expect(skip.style.minHeight).toBe('40px')
+    // Drawn with "Continue ›" as part of the card: the same label and height, shares of the card.
+    expect(skip.style.minHeight).toBe('var(--card-button-height)')
+    expect(skip.style.fontSize).toBe('var(--card-button-label)')
+    expect(skip.style.getPropertyValue('--card-button-label')).toBe(CARD_BUTTON_CSS.label)
     // On a card too narrow for its words, they wrap rather than overflow.
     expect(skip.className).toContain('whitespace-normal')
-    expect(skip.style.fontSize).toBe('15px')
     // A stop with only the skip has it in the same row, at the same place.
     const other = container.querySelector('[data-lesson-status="available"]:not([data-flight-current]) [data-flight-actions] > [data-test-out]')
     expect(other).not.toBeNull()
