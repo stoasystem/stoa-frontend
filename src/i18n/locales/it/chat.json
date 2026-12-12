@@ -329,15 +329,18 @@
       "coming": "{{name}} sta arrivando",
       "joined": "{{name}} è entrato in classe",
       "teaching": "Stai aiutando {{name}}",
-      "ended": "Questa richiesta di aiuto è conclusa"
+      "ended": "Questa richiesta di aiuto è conclusa",
+      "unknown": "Impossibile verificare la tua richiesta di aiuto",
+      "missing": "Nessuna richiesta di aiuto per questa conversazione"
     },
     "voice": {
       "connecting": "Connessione audio…",
       "alone": "Audio attivo · in attesa dell’altra persona",
       "inRoom": "{{name}} è in chiamata",
       "speaking": "{{name}} sta parlando",
-      "micDenied": "Microfono bloccato: consentilo nella barra degli indirizzi e ricarica. Puoi comunque ascoltare.",
-      "failed": "L’audio non si è collegato. Lavagna e chat funzionano comunque."
+      "micDenied": "Microfono bloccato: consentilo nel browser, poi riconnettiti. Puoi comunque ascoltare.",
+      "failed": "L’audio non si è collegato. Lavagna e chat funzionano comunque.",
+      "retry": "Riconnetti"
     },
     "mic": {
       "mute": "Spegni il microfono",
@@ -357,6 +360,11 @@
     },
     "leave": "Esci dalla classe",
     "entering": "Ingresso in classe…",
+    "retry": "Riprova",
+    "retrying": "Nuovo tentativo…",
+    "tabs": {
+      "label": "Vista della classe"
+    },
     "unavailable": {
       "title": "La classe non è disponibile al momento",
       "body": "Puoi continuare nella conversazione come sempre.",

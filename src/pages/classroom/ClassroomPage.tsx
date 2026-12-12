@@ -17,14 +17,26 @@ import { useTeacherHelpRequestDetailQuery } from '@/hooks/teacher/useTeacherHelp
 import { ApiError } from '@/services/api/httpClient'
 import { chatQueryKeys } from '@/services/chat/chatQueryKeys'
 import { useAuthStore } from '@/store/authStore'
-import { isEndedHelpRequest, type TeacherHelpStatus } from '@/types/teacherHelp'
+import { isEndedHelpRequest, type TeacherHelpRequest } from '@/types/teacherHelp'
 
 /** While no teacher has joined, the request is read this often; then less. */
 const WAITING_POLL_MS = 4_000
 const JOINED_POLL_MS = 15_000
 
-function studentStatus(status: TeacherHelpStatus | undefined, teacherName: string | undefined, fallbackName: string): ClassroomStatus {
-  const name = teacherName?.trim() || fallbackName
+/**
+ * The bar's status from the request as read. `null` is a request that is not
+ * there (404), and a read that failed with nothing read before is said as
+ * such (#789): neither is a teacher being found.
+ */
+function studentStatus(
+  request: Pick<TeacherHelpRequest, 'status' | 'teacherName'> | null | undefined,
+  readFailed: boolean,
+  fallbackName: string,
+): ClassroomStatus {
+  if (request === null) return { kind: 'missing' }
+  if (request === undefined && readFailed) return { kind: 'unknown' }
+  const status = request?.status
+  const name = request?.teacherName?.trim() || fallbackName
   if (status && isEndedHelpRequest(status)) return { kind: 'ended' }
   if (status === 'in_progress') return { kind: 'joined', teacherName: name }
   if (status === 'assigned') return { kind: 'coming', teacherName: name }
@@ -50,7 +62,7 @@ function StudentClassroom({ conversationId }: { conversationId: string }) {
     },
     refetchIntervalInBackground: false,
   })
-  const status = studentStatus(help.data?.status, help.data?.teacherName, t('ask.thread.teacherFallback'))
+  const status = studentStatus(help.data, help.isError, t('ask.thread.teacherFallback'))
   return (
     <ClassroomShell
       pass={pass}
