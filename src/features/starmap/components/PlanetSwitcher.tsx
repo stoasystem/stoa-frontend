@@ -36,6 +36,12 @@ const TAB =
   'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-[var(--corner-pill)] border border-solid text-[14px] font-bold no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 const TAB_ACTIVE = 'border-[color:var(--shell136-line-strong)] bg-[color:var(--shell136-chip)] text-on-sky'
 const TAB_OTHER = 'border-transparent text-[color:var(--on-sky-text-body)] hover:text-on-sky'
+/**
+ * 竖排的学科菜单（手机下拉、宽屏放不下一行时）照 Material 3 的菜单：列表上下各留 8，每项 48 高、左右 12，
+ * 项与项之间不留空，悬停时整行着底色。
+ */
+const MENU_LIST = 'flex-col items-stretch py-[var(--space-8)]'
+const MENU_ITEM = 'min-h-12 justify-start rounded-none border-0 px-[var(--space-12)] hover:bg-[color:var(--shell136-chip)]'
 
 /**
  * Where you are, as the subject switch (wide). `whole`: the whole block is the
@@ -188,9 +194,9 @@ export function SubjectFold({
         style={drop || maxWidth == null ? undefined : { maxWidth }}
         className={cn(
           drop
-            ? 'starmap-flat absolute top-full right-0 z-20 mt-1 flex w-max max-w-[calc(100vw-2rem)] flex-col items-stretch gap-0.5 rounded-[var(--corner-card)] p-0.5 starting:-translate-y-2'
-            : 'starmap-flat absolute top-1/2 right-full z-10 mr-4 flex w-max -translate-y-[25px] gap-0.5 rounded-[var(--corner-card)] p-0.5 starting:translate-x-3',
-          !drop && (stacked ? 'flex-col items-stretch' : 'items-center'),
+            ? cn('starmap-flat absolute top-full right-0 z-10 mt-1 flex w-max max-w-[calc(100vw-2rem)] overflow-hidden rounded-[var(--corner-card)] starting:-translate-y-2', MENU_LIST)
+            : 'starmap-flat absolute top-1/2 right-full z-10 mr-4 flex w-max -translate-y-[25px] overflow-hidden rounded-[var(--corner-card)] starting:translate-x-3',
+          !drop && (stacked ? MENU_LIST : 'items-center gap-0.5 p-0.5'),
           'transition-[opacity,translate] duration-[var(--motion-panel)] ease-[var(--ease-out)] starting:opacity-0 motion-reduce:transition-none',
         )}
       >
@@ -200,7 +206,7 @@ export function SubjectFold({
             to={item.to}
             data-planet-tab={item.subjectId}
             onClick={() => setOpen(false)}
-            className={cn(TAB, 'pr-3 pl-1.5', (stacked || drop) && 'justify-start', TAB_OTHER)}
+            className={cn(TAB, TAB_OTHER, stacked || drop ? MENU_ITEM : 'pr-3 pl-1.5')}
           >
             <PlanetGlyph body={subjectPlanet(item.subjectId, item.label)} size="28px" className="shrink-0" />
             <span className="whitespace-nowrap">{item.label}</span>

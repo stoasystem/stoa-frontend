@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { PHONE_TOP_BAND, StarMapView, controlBands, type StarMapViewProps } from '@/features/starmap/components/StarMapView'
+import { PHONE_TOP_BAND, StarMapView, TOP_LINE_LAYER, controlBands, type StarMapViewProps } from '@/features/starmap/components/StarMapView'
 import { subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { ReviewReminderCorner } from '@/features/starmap/reviewReminder/ReviewReminderMurmi'
@@ -161,6 +161,30 @@ describe('the subjects as planets (card 136)', () => {
     expect(switcher.className).toContain('w-max')
     expect(switcher.className).not.toContain('flex-wrap')
     for (const tab of within(switcher).getAllByRole('link')) expect(tab.className).toContain('justify-start')
+    // An M3 menu: 8 over and under the list, rows 48 high with 12 each side, no gaps between them.
+    expect(switcher.className).toContain('py-[var(--space-8)]')
+    expect(switcher.className).not.toContain('gap-0.5')
+    for (const tab of within(switcher).getAllByRole('link')) {
+      expect(tab.className).toContain('min-h-12')
+      expect(tab.className).toContain('px-[var(--space-12)]')
+    }
+  })
+
+  it('lays the open subject menu over every overlay on the map: the top line is a layer above them (card 139 follow-up)', async () => {
+    const { container } = showAt(1280, 800, { layer: 'map' })
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: i18n.t('starmap:subjects.change', { name: 'Mathematics' }) }))
+    const menu = screen.getByRole('navigation', { name: en.subjects.label })
+    const z = (element: Element) => Number(/(?:^|\s)z-(\d+)(?:\s|$)/.exec(element.className)?.[1] ?? 0)
+    const overlays = [...container.querySelectorAll('[data-starmap-overlay]')]
+    const top = overlays.find((element) => element.contains(menu))!
+    expect(top.className).toContain(TOP_LINE_LAYER)
+    // Every other overlay on the stage (the constellation's title and count, the carousel, the corner controls) lies under it.
+    const others = overlays.filter((element) => !element.contains(menu) && !top.contains(element))
+    expect(others.length).toBeGreaterThan(0)
+    for (const other of others) expect(z(other), other.outerHTML.slice(0, 80)).toBeLessThan(z(top))
+    // The menu's surface is the panels' own, opaque.
+    expect(menu.className).toContain('starmap-flat')
   })
 
   it('in a nebula, wide, the count beside its bar is a bare fraction; the words are for a screen reader (card 139 follow-up)', () => {
@@ -200,7 +224,7 @@ describe('the subjects as planets (card 136)', () => {
     expect(subjectPlanet('astronomy', 'Astronomy')).toBe('moon')
   })
 
-  it('on a phone folds the subjects like on wide: a 44 px pill (planet, name, ▾); pressed, the others drop down under it, each a 44 px link; Escape folds it and gives the focus back', async () => {
+  it('on a phone folds the subjects like on wide: a 44 px pill (planet, name, ▾); pressed, the others drop down under it, each a 48 px menu row; Escape folds it and gives the focus back', async () => {
     showAt(390, 844, { layer: 'map' })
     const user = userEvent.setup()
     // Folded: no list of subjects offered, only the switch.
@@ -221,7 +245,7 @@ describe('the subjects as planets (card 136)', () => {
     expect(list.className).toContain('max-w-[calc(100vw-2rem)]')
     const physics = within(list).getByRole('link', { name: 'Physics' })
     expect(physics.textContent).toBe('Physics')
-    expect(physics.className).toContain('min-h-11')
+    expect(physics.className).toContain('min-h-12')
     expect(within(list).queryByRole('link', { name: 'Mathematics' })).toBeNull()
     await user.keyboard('{Escape}')
     expect(toggle).toHaveAttribute('aria-expanded', 'false')

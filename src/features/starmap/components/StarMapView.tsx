@@ -282,6 +282,13 @@ export function placeCornerControl(stage: HTMLElement, pair: HTMLElement | null,
 /** 卡 139：手机顶栏三行（返回与工具、学科切换、点亮数）下沿再留一点，CSS px。 */
 export const PHONE_TOP_BAND = 144
 
+/**
+ * 星图舞台上的层（同在 Ask 页面那个 isolate 的层叠上下文里）：画布之上的浮层——星座名与进度、轮播卡、
+ * 角上按钮、入门卡片——在 z-10；顶栏（返回、学科切换、工具）在 z-20，学科菜单展开时盖在它们上面；
+ * 帮助对话框也在 z-20，排在 DOM 后面所以盖过顶栏；搜索在 z-30。
+ */
+export const TOP_LINE_LAYER = 'z-20'
+
 /** 卡 137：画布上的名字离盖在上面的面板至少这么远，CSS px。 */
 export const KEEP_OUT_PAD = 6
 
@@ -1457,7 +1464,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             // made it ~860 px wide at 1147 and the title spilled under it). Only the
             // switcher itself can still make where you are wrap, as before. The line
             // grows taller instead, and `--starmap-top-line` follows it.
-            <div ref={topLineRef} data-starmap-overlay className="pointer-events-none absolute inset-x-6 top-[calc(1rem+var(--starmap-notice-height,0px))] grid grid-cols-[fit-content(50%)_minmax(min-content,1fr)] items-start gap-4">
+            <div ref={topLineRef} data-starmap-overlay className={`pointer-events-none absolute inset-x-6 ${TOP_LINE_LAYER} top-[calc(1rem+var(--starmap-notice-height,0px))] grid grid-cols-[fit-content(50%)_minmax(min-content,1fr)] items-start gap-4`}>
               <div data-starmap-top-where className="pointer-events-auto min-w-0">
                 <div ref={trailRef} data-starmap-where className="flex w-max max-w-full min-w-0 flex-col">
                   {trail}
@@ -1492,7 +1499,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           ) : (
             // 卡 139：手机分行。上面返回银河与工具，第 1 级下面是学科切换与点亮数，进了星座是路径。
             // 第 1 级的学科切换钮在右边（宽屏行星在右上角），放得下就和返回银河同一行，放不下自成一行，仍靠右；点亮数右对齐在它下面。
-            <div ref={topLineRef} data-starmap-overlay data-starmap-phone-top className="absolute inset-x-4 top-[calc(0.5rem+var(--starmap-notice-height,0px))] flex flex-col gap-1">
+            <div ref={topLineRef} data-starmap-overlay data-starmap-phone-top className={`absolute inset-x-4 ${TOP_LINE_LAYER} top-[calc(0.5rem+var(--starmap-notice-height,0px))] flex flex-col gap-1`}>
               <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-2 gap-y-1">
                 <div className="flex min-h-11 items-center">{galaxyLink}</div>
                 {(findTools || statusStrip) && (
