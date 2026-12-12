@@ -236,7 +236,15 @@ const CAROUSEL_EASE = cubicBezier(CAROUSEL.turnEase)
 const REGION_STATE_INDEX: Record<RegionState, number> = { done: REGION_DONE, active: REGION_ACTIVE, started: REGION_STARTED, untouched: REGION_UNTOUCHED }
 
 type Transition =
-  | { kind: 'zoom'; startedAt: number; durationMs: number; flight: (t: number) => View; ease?: (t: number) => number }
+  | {
+      kind: 'zoom'
+      startedAt: number
+      durationMs: number
+      flight: (t: number) => View
+      ease?: (t: number) => number
+      /** Where a flight to a route's choice lands, asked again if the page area changes on the way (`setViewport`). */
+      aim?: () => View
+    }
   | { kind: 'crossfade'; startedAt: number; durationMs: number }
 
 type Pointer = { x: number; y: number }
@@ -926,17 +934,20 @@ export class StarMapEngine {
       this.transition = null
     } else if (motion === 'fly') {
       this.cancelGestures()
-      let to = this.viewFor(target)
-      // A star opens at least as close as the map already is.
-      if (target.layer === 'star') to = this.limit(this.keepStar(to, target))
-      let flightMs = target.layer === 'map' && target.flightMs ? target.flightMs : ZOOM.flightMs
-      // 卡 137：双击的星飞到第 3 级。
-      if (target.layer === 'star' && this.l3Pending === target.unitId) {
-        const n = this.nebulaIndex.get(target.nebulaId)
-        if (n !== undefined) to = this.limit({ ...to, k: Math.max(to.k, LEVELS.doubleTap * this.fitK(n)) })
-        flightMs = LEVELS.flyMs
+      const doubleTapped = target.layer === 'star' && this.l3Pending === target.unitId
+      const aim = () => {
+        let to = this.viewFor(target)
+        // A star opens at least as close as the map already is.
+        if (target.layer === 'star') to = this.limit(this.keepStar(to, target))
+        // 卡 137：双击的星飞到第 3 级。
+        if (doubleTapped) {
+          const n = this.nebulaIndex.get(target.nebulaId)
+          if (n !== undefined) to = this.limit({ ...to, k: Math.max(to.k, LEVELS.doubleTap * this.fitK(n)) })
+        }
+        return to
       }
-      this.panTo(to, flightMs)
+      const flightMs = doubleTapped ? LEVELS.flyMs : target.layer === 'map' && target.flightMs ? target.flightMs : ZOOM.flightMs
+      this.panTo(aim(), flightMs, aim)
     }
     this.l3Pending = null
     this.positionsStale = true
@@ -973,6 +984,17 @@ export class StarMapEngine {
     if (orientation !== this.orientation) {
       this.orientation = orientation
       if (this.source && (!this.sky || this.source.figures?.length)) this.load(this.target, false)
+    }
+    // 飞行途中页面区域变了（宽屏星卡关上、右上一列回来，顶线变高）：落点按新的区域重算，余下的时间飞过去。
+    // 不然落在旧区域的全景倍率上，新区域里那已比全景近，停在第 2 级，转盘不出来。
+    const flight = this.transition
+    if (changed && this.map && flight?.kind === 'zoom' && flight.aim && this.drewFirstFrame) {
+      const left = flight.startedAt + flight.durationMs - this.now()
+      if (left > 0) this.panTo(flight.aim(), left, flight.aim)
+      else {
+        this.transition = null
+        this.view = flight.aim()
+      }
     }
     if (changed && this.map && !this.transition) {
       const carousel = this.drewFirstFrame && this.carouselStep > 0 && this.target.layer === 'map' && this.level === 1
@@ -1267,7 +1289,7 @@ export class StarMapEngine {
   }
 
   /** Move the view: a short flight, or a crossfade under reduced motion. */
-  private panTo(to: View, flightMs = this.policy.layerMs): void {
+  private panTo(to: View, flightMs = this.policy.layerMs, aim?: () => View): void {
     this.inertia.stop()
     this.zoomGlide = null
     const now = this.now()
@@ -1279,7 +1301,7 @@ export class StarMapEngine {
       this.view = to
     } else {
       const flight = interpolateView(this.view, to, Math.min(this.viewport.width, this.viewport.height), baseScale(this.viewport, this.bounds))
-      this.transition = { kind: 'zoom', startedAt: now, durationMs: flightMs, flight }
+      this.transition = { kind: 'zoom', startedAt: now, durationMs: flightMs, flight, aim }
     }
     this.positionsStale = true
   }
