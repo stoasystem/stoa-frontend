@@ -13,7 +13,8 @@
  * anything, to see the first landing; `languageFirst=1` an account that never
  * stored a language, to see the language first (#627); `guide=fresh` the
  * constellations' hint not seen yet (#747), nor the
- * zoom hint's lines (#756; without it all count as seen); `fresh=1` forgets what the demo backend kept in this tab
+ * zoom hint's lines (#756; without it all count as seen), nor the contextual
+ * tips (`tips=fresh` for those alone); `fresh=1` forgets what the demo backend kept in this tab
  * (completed lessons, the lighting and its acknowledgement, #51, and Ask's
  * messages); `role=teacher`, `classroom=` and `mic=` set up the virtual
  * classroom (#696, see `classroom.ts`); `voice=on`, `voiceFails=`, `mic=` and
@@ -43,6 +44,8 @@ const newcomer = params.get('newcomer') === '1' || surface?.demo === 'newcomer'
 const aboutYouLater = params.get('aboutYou') === 'later' || surface?.aboutYou === 'later'
 const languageFirst = params.get('languageFirst') === '1' || surface?.languageFirst === true
 const guideFresh = params.get('guide') === 'fresh' || surface?.guide === 'fresh'
+// The star map's contextual tips not seen yet, and nothing else of the guide (`ContextTips.tsx`).
+const tipsFresh = guideFresh || params.get('tips') === 'fresh'
 // The demo backend from its opening state: `fresh=1`, or a surface that needs it (#747).
 const fresh = params.get('fresh') === '1' || surface?.fresh === true
 // Kept in the address: once the page moves, `path` replaces the surface, and a reload stays a newcomer's.
@@ -97,6 +100,11 @@ async function start() {
     const [{ onceKey }, { DEMO_STUDENT_ID }] = await Promise.all([import('@/features/starmap/onboarding/shownOnce'), import('@/dev/demo/data/student')])
     for (const hint of ['clusterHint', 'zoomHintFar', 'zoomHintNear'] as const) {
       if (guideFresh) localStorage.removeItem(onceKey(hint, DEMO_STUDENT_ID))
+      else localStorage.setItem(onceKey(hint, DEMO_STUDENT_ID), '1')
+    }
+    // The contextual tips: with `guide=fresh`, or `tips=fresh` on their own.
+    for (const hint of ['orderTip', 'prerequisitesTip', 'reviewTip'] as const) {
+      if (tipsFresh) localStorage.removeItem(onceKey(hint, DEMO_STUDENT_ID))
       else localStorage.setItem(onceKey(hint, DEMO_STUDENT_ID), '1')
     }
   }
