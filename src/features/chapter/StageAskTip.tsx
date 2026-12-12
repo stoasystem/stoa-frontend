@@ -27,6 +27,7 @@ import { Button } from '@/components/base'
 import { Murmi } from '@/components/brand/Murmi'
 import { forgetStuckTip, markStuckTipDone, stuckTipDone } from '@/features/ask/askGuide'
 import { ASK_CAST, ASK_REOPEN } from '@/features/ask/askLayout'
+import { WAY_FIRST } from '@/features/starmap/components/bubbleWays'
 import { useTipsReset } from '@/features/starmap/onboarding/shownOnce'
 import { useConversationsQuery } from '@/hooks/chat/useConversationsQuery'
 import { cn } from '@/lib/utils'
@@ -232,7 +233,7 @@ export function StageAskTipBubble({ edge, place = null, onDismiss }: { edge: boo
         </h2>
       </div>
       <div className="flex justify-end">
-        <Button variant="onSkyPlain" size="small" onClick={onDismiss}>
+        <Button {...WAY_FIRST} onClick={onDismiss}>
           {t('ask.stageTip.close')}
         </Button>
       </div>

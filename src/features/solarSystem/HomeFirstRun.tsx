@@ -10,6 +10,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
 import { Murmi } from '@/components/brand/Murmi'
+import { WAY_FIRST } from '@/features/starmap/components/bubbleWays'
 import type { Galaxy } from '@/features/starmap/model/starMap'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { AboutYou } from '@/features/starmap/onboarding/AboutYou'
@@ -98,8 +99,8 @@ export function GalaxyRevealBubble({ onDismiss }: { onDismiss: () => void }) {
               <X size={18} strokeWidth={1.6} aria-hidden="true" />
             </button>
           </div>
-          <div className="mt-1 flex justify-end">
-            <Button variant="onSkyPlain" size="small" onClick={leave}>
+          <div className="mt-2 flex justify-end">
+            <Button {...WAY_FIRST} onClick={leave}>
               {t('clusterGuide.gotIt')}
             </Button>
           </div>
