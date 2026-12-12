@@ -5,7 +5,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
-import type { CanvasText, LayerTarget } from '@/features/starmap/render/types'
+import type { CanvasText } from '@/features/starmap/render/types'
+import type { LayerTarget } from '@/features/starmap/view/layers'
 import { orderedStars, starLabel } from '@/features/starmap/model/starMap'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
@@ -101,7 +102,7 @@ describe('Next: <name> beside the breathing star (card 139 follow-up)', () => {
     expect(s.engine.cursorAt(x, y)).toBe('pointer')
     s.engine.pointerDown(1, x, y)
     s.engine.pointerUp(1, x, y)
-    expect(s.requested.at(-1)).toEqual({ layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId })
+    expect(s.requested[s.requested.length - 1]).toEqual({ layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId })
     s.engine.destroy()
   })
 
