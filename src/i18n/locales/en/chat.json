@@ -72,7 +72,8 @@
       "failed": "Your conversations could not be loaded.",
       "refreshFailed": "Your conversations could not be refreshed. Showing what was loaded before.",
       "retry": "Try again",
-      "untitled": "New conversation"
+      "untitled": "New conversation",
+      "closeRecent": "Close recent conversations"
     },
     "empty": {
       "title": "Ask anything",

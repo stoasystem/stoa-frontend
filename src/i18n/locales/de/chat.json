@@ -72,7 +72,8 @@
       "failed": "Deine Unterhaltungen konnten nicht geladen werden.",
       "refreshFailed": "Deine Unterhaltungen konnten nicht aktualisiert werden. Angezeigt wird der zuletzt geladene Stand.",
       "retry": "Erneut versuchen",
-      "untitled": "Neue Unterhaltung"
+      "untitled": "Neue Unterhaltung",
+      "closeRecent": "Letzte Unterhaltungen schliessen"
     },
     "empty": {
       "title": "Frag, was du willst",

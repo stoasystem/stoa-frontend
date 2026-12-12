@@ -72,7 +72,8 @@
       "failed": "Tes conversations n’ont pas pu être chargées.",
       "refreshFailed": "Tes conversations n’ont pas pu être actualisées. Le dernier état chargé reste affiché.",
       "retry": "Réessayer",
-      "untitled": "Nouvelle conversation"
+      "untitled": "Nouvelle conversation",
+      "closeRecent": "Fermer les conversations récentes"
     },
     "empty": {
       "title": "Demande ce que tu veux",

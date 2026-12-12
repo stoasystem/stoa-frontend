@@ -640,12 +640,53 @@ describe('the practice stage', () => {
     for (const line of Object.values(said)) expect(screen.queryByText(line)).not.toBeInTheDocument()
   })
 
-  it('keeps the way back into Ask beside the composer, off the exercise, on a phone (#180)', async () => {
+  it('on a phone, a press on the docked field is the way back to a conversation, with no round button beside it (#180, #645)', async () => {
+    vi.mocked(getConversations).mockResolvedValue({
+      items: [{ id: 'c-old', title: 'Old chat', subject: 'math', grade: '8', updatedAt: '2026-09-28T10:00:00.000Z' }],
+    } as Awaited<ReturnType<typeof getConversations>>)
+    vi.mocked(getConversation).mockResolvedValue(emptyThread('c-old'))
     open('/chapter/u-5/l-2', { width: 375 })
     await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
-    const back = document.querySelector<HTMLElement>('[data-ask-reopen]')!
-    expect(document.querySelector('[data-ask-docked]')!.contains(back)).toBe(true)
-    expect(back.className).not.toContain('absolute')
+    expect(document.querySelector('[data-ask-reopen]')).toBeNull()
+    expect(document.querySelector('[data-ask-recent]')).toBeNull()
+    expect(dockedField()).toHaveAttribute('aria-expanded', 'false')
+
+    await userEvent.click(dockedField())
+    expect(dockedField()).toHaveAttribute('aria-expanded', 'true')
+    const menu = screen.getByRole('menu')
+    expect(document.querySelector('[data-ask-docked]')!.contains(menu)).toBe(true)
+    // Nothing opened yet: the press only offers.
+    expect(screen.queryByRole('dialog', { name: 'Ask' })).toBeNull()
+    await userEvent.click(await within(menu).findByRole('menuitem', { name: /Old chat/ }))
+
+    const sheet = screen.getByRole('dialog', { name: 'Ask' })
+    expect(sheet).toHaveAttribute('data-ask-conversation', 'c-old')
+    // Opened beside the exercise, not left open over the map.
+    expect(useAskStore.getState().open).toBe(false)
+  })
+
+  it('the recent conversations go from their × or on Escape, the cursor back in the docked field', async () => {
+    open('/chapter/u-5/l-2', { width: 375 })
+    await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+    await userEvent.click(dockedField())
+    await userEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Close recent conversations' }))
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(dockedField()).toHaveFocus()
+
+    await userEvent.click(dockedField())
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(dockedField()).toHaveFocus()
+    expect(screen.queryByRole('dialog', { name: 'Ask' })).toBeNull()
+  })
+
+  it('on a phone, "All conversations" from the docked field opens the list', async () => {
+    open('/chapter/u-5/l-2', { width: 375 })
+    await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+    await userEvent.click(dockedField())
+    await userEvent.click(screen.getByRole('menuitem', { name: /All conversations/ }))
+    expect(screen.getByRole('dialog', { name: 'Ask' })).toHaveAttribute('data-ask-conversation', '')
   })
 
   it('sets formulas in the feedback as maths, and does not say "Correct" twice (#180)', async () => {

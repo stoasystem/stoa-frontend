@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Composer } from '@/components/base'
 import { UsagePeriodPausedNotice } from '@/components/usagePeriod/UsagePeriodRenewal'
 import { AskPanel } from '@/features/ask/AskPanel'
+import { AskRecent, recentFieldKeys } from '@/features/ask/AskRecent'
 import { AskReopen } from '@/features/ask/AskReopen'
 import {
   ASK_PANEL,
@@ -100,6 +101,15 @@ export function useStageAskController(side: boolean, off = false): AskController
  * `off` (the short quiz, `quiz.ts`): the panel and the sheet are closed and
  * the docked composer is disabled, with `off` as the one-line reason.
  *
+ * Closed, a conversation is found again from the docked composer, as on the
+ * star map: a press on its field offers the latest conversations and the way
+ * to all of them (`AskRecent`), and the one chosen opens beside the exercise.
+ * The round `AskReopen` button at the end of the composer's row went for the
+ * same reason it went from the map (it and the composer were two ways into
+ * the same thread); it stays only while the usage period is paused (#615),
+ * when the field is shut and it is the one way to read old conversations. On
+ * a wide screen the tab on the stage's right edge is unchanged.
+ *
  * The first time a student new to Ask is here (#586), Murmi points at Ask
  * once, and its way to add a photo is highlighted (`StageAskTip.tsx`); not
  * during a quiz, nor over the phone's sheet, nor while Ask's own first-time
@@ -123,7 +133,8 @@ export function StageWithAsk({
   const { open, close } = controller
   const voice = useVoiceQuestionInput()
   // The usage period has ended (#615): the docked composer is greyed and says
-  // why; the conversation still opens from the reopen button beside it.
+  // why; on a phone the conversations still open from the reopen button beside
+  // it, on a wide screen from the tab on the stage's edge.
   const usagePeriod = useAskUsagePeriod()
   const paused = usagePeriod.paused
   const sheet = open && !side
@@ -174,8 +185,33 @@ export function StageWithAsk({
   const onKeyDown = useAskKeyboard(surface, { trap: sheet, active: open, onEscape: close })
   const drag = useSheetDrag(surface, close)
 
+  // A press on the docked field: the latest conversations, and the way to all
+  // of them (`AskRecent`), as on the star map. The one chosen opens here.
+  const [recentOpen, setRecentOpen] = useState(false)
+  const recentId = useId()
+  const dockedField = useCallback(() => docked.current?.querySelector<HTMLElement>('[data-composer-field]') ?? null, [])
+  const { select, reopen } = controller
+  const openRecent = useCallback(
+    (id: string | null) => {
+      setRecentOpen(false)
+      select(id)
+      reopen()
+    },
+    [select, reopen],
+  )
+  const closeRecent = useCallback(
+    (refocus: boolean) => {
+      setRecentOpen(false)
+      if (refocus) dockedField()?.focus()
+    },
+    [dockedField],
+  )
+  // Gone with Ask open, during a quiz, or with the period paused (the field is shut).
+  const recentShown = recentOpen && !open && !off && !paused
+
   const onDockedChange = useCallback(
     (value: string) => {
+      setRecentOpen(false)
       if (value.trim().length > 0 && !composing.current) controller.openWithDraft(value)
       else controller.setDraft(value)
     },
@@ -211,7 +247,10 @@ export function StageWithAsk({
                 />
               )}
               <div className="flex items-center gap-2">
-              <div className="min-w-0 flex-1">
+              <div className="relative min-w-0 flex-1">
+              {recentShown && (
+                <AskRecent id={recentId} field={dockedField} onSelect={openRecent} onClose={closeRecent} />
+              )}
               <Composer
                 disabled={Boolean(off) || paused}
                 // A quiz in progress keeps its own line and placeholder; only the
@@ -228,13 +267,19 @@ export function StageWithAsk({
                   if (value.trim().length > 0) controller.openWithDraft(value)
                 }}
                 onSubmit={(value) => controller.openWithDraft(value)}
+                onFieldClick={() => setRecentOpen(true)}
+                onFieldKeyDown={(event) => {
+                  if (recentShown) recentFieldKeys(event, recentId, () => setRecentOpen(false))
+                }}
+                fieldPopup={off || paused ? undefined : { id: recentId, expanded: recentShown }}
                 dictation
                 voice={voice}
                 label={t('ask.composerLabel')}
                 placeholder={t('ask.practice.placeholder')}
               />
               </div>
-              {!off && !side && <AskReopen onOpen={controller.reopen} resuming={controller.conversationId !== null} />}
+              {/* Only while the period is paused: the field is shut, and this is the way to the old conversations (#615). */}
+              {!off && !side && paused && <AskReopen onOpen={controller.reopen} resuming={controller.conversationId !== null} />}
               </div>
             </div>
           </div>

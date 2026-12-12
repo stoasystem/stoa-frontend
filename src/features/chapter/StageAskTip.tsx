@@ -128,11 +128,12 @@ export function StageAskTipBubble({
   const bottom = useAboveComposerArea(own, beside)
 
   // Escape waves Murmi away wherever focus is -- the tip does not take it -- and only Murmi:
-  // Ask's own Escape waits for the next press. Not while a dialog (Ask's sheet) is open.
+  // Ask's own Escape waits for the next press. Not while a dialog (Ask's sheet) is open, nor
+  // while the docked field's recent conversations (`AskRecent`) are: that Escape is theirs.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
-      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
+      if (document.querySelector('[role="dialog"][aria-modal="true"], [data-ask-recent]')) return
       event.stopPropagation()
       onDismiss()
     }
