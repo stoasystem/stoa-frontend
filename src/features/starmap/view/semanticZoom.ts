@@ -154,6 +154,12 @@ export const CAROUSEL = {
   /** 信息卡还没量到时按这么高留位，以及星座框与上下的间距，CSS px。 */
   cardPx: 236,
   gapPx: 16,
+  /**
+   * 星座框装的是星心，星的图形、学习中与推荐的圈、星名都画在星心外面。框四边先让出 edgePx（最大的圈：
+   * 学习中的呼吸环放到最大，字形上限 40 px 时连描边约 20.4），底边再多让 labelPx（星名画在星下，两行高 32）：
+   * 最靠边的星连圈带名都不出框，压不到信息卡。tests/component/carouselStarRoom.test.ts 钉着这条。
+   */
+  starRoom: { edgePx: 22, labelPx: 32 },
   slots: {
     wide: { x: [0, 1.1, 1.625, 2.1], sink: [0, 0.235, 0.44, 0.55], scale: [1, 0.52, 0.34, 0.26], alpha: [1, 0.5, 0.22, 0], blur: [0, 1.5, 3, 4] },
     phone: { x: [0, 0.667, 1, 1.3], sink: [0, 0.12, 0.2, 0.25], scale: [1, 0.45, 0.3, 0.25], alpha: [1, 0.45, 0, 0], blur: [0, 1.5, 3, 3] },
@@ -183,14 +189,18 @@ export function bubbleKeepout(viewport: Viewport, cardRoom: number, bubble: { y0
   return (bubble.y0 + bubble.y1) / 2 < slot.cy ? { top: bubble.y1, bottom: 0 } : { top: 0, bottom: viewport.height - bubble.y0 }
 }
 
-/** 卡 138 A：正中星座的框，舞台 CSS px。cardRoom 是信息卡顶到舞台底的高度；keepout 是贴边气泡要让出的两段（卡 139 L）。 */
+/**
+ * 卡 138 A：正中星座的框，舞台 CSS px：星心落在这里面。cardRoom 是信息卡顶到舞台底的高度；keepout 是贴边气泡
+ * 要让出的两段（卡 139 L）。框已让出 CAROUSEL.starRoom，星的圈和星名不会伸进信息卡。
+ */
 export function carouselSlot(viewport: Viewport, cardRoom: number = CAROUSEL.cardPx, keepout: CarouselKeepout = { top: 0, bottom: 0 }): CarouselSlot {
   const phone = viewport.sheet !== undefined
   const fit = phone ? CAROUSEL.phone : CAROUSEL.wide
-  const top = Math.max(viewport.top ?? 0, keepout.top) + CAROUSEL.gapPx
+  const { edgePx, labelPx } = CAROUSEL.starRoom
+  const top = Math.max(viewport.top ?? 0, keepout.top) + CAROUSEL.gapPx + edgePx
   cardRoom = Math.max(cardRoom, keepout.bottom)
-  const bottom = Math.max(top + 80, viewport.height - cardRoom - CAROUSEL.gapPx)
-  const w = Math.min(fit.maxWidth, viewport.width * fit.widthShare)
+  const bottom = Math.max(top + 80, viewport.height - cardRoom - CAROUSEL.gapPx - edgePx - labelPx)
+  const w = Math.max(80, Math.min(fit.maxWidth, viewport.width * fit.widthShare) - 2 * edgePx)
   return { cx: viewport.width / 2, cy: (top + bottom) / 2, w, h: bottom - top }
 }
 

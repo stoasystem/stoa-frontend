@@ -370,8 +370,10 @@ export function landscapeConstellationSky<T extends Arrangeable>(map: T): T {
  * 卡 138 A：转盘的天空。各学科按 SUBJECT_CYCLE 排成一条带子，学科里的星座区按重组表顺序（学习顺序）
  * 一座一格；每座按自己的外框等比缩放进同样大的格子（宽高比同正中星座框），不再共用最大天区的格子。
  * 相邻两座的格心相距 step 个格宽，学科之间多空 subjectGap 座，首尾相接处也一样，转到头时邻科不露出来。
+ * 悬停时圈住整座的细环按星的外接圆画（`clusterAsDrawn`），斜长的星座外接圆比格子高；所以每座再按外接圆缩：
+ * 半径不超过 ringShare 个半格高（引擎保证正中星座框至少这么多格高），细环就收在框里，压不到信息卡。
  */
-export const CAROUSEL_SKY = { cellAspect: 400 / 340, step: 2.4, subjectGap: 3 } as const
+export const CAROUSEL_SKY = { cellAspect: 400 / 340, step: 2.4, subjectGap: 3, ringShare: 1.12 } as const
 
 const carouselArranged = new WeakMap<object, { figures: Arrangeable['figures']; stars: StarMap['stars']; moved: ConstellationFigure[] }>()
 
@@ -392,6 +394,17 @@ export function carouselConstellationSky<T extends Arrangeable>(map: T): T {
   }
   for (const star of map.stars) grow(star.nebulaId, star.x, star.y, star.x, star.y)
   for (const figure of map.figures) if (boxes.has(figure.nebulaId)) grow(figure.nebulaId, figure.box.x0, figure.box.y0, figure.box.x1, figure.box.y1)
+  // 每座的星的外接圆（圆心在星的外框中心，同 clusterAsDrawn），量到整座外框中心：上下偏开多少也算进去（框只怕上下出界）。
+  const ownStars = new Map<string, { x: number; y: number }[]>()
+  for (const star of map.stars) ownStars.set(star.nebulaId, [...(ownStars.get(star.nebulaId) ?? []), star])
+  const ringReach = (b: Box) => {
+    const own = ownStars.get(b.id) ?? []
+    if (own.length === 0) return 0
+    const sx = (Math.min(...own.map((p) => p.x)) + Math.max(...own.map((p) => p.x))) / 2
+    const sy = (Math.min(...own.map((p) => p.y)) + Math.max(...own.map((p) => p.y))) / 2
+    const r = Math.max(...own.map((p) => Math.hypot(p.x - sx, p.y - sy)))
+    return r + Math.abs(sy - (b.y0 + b.y1) / 2)
+  }
   const rank = new Map(map.nebulae.map((n, i) => [n.topicId, i]))
   const all = [...boxes.values()].sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity))
   const cycle: readonly string[] = SUBJECT_CYCLE
@@ -411,7 +424,8 @@ export function carouselConstellationSky<T extends Arrangeable>(map: T): T {
     for (const b of all.filter((box) => box.subject === subject)) {
       const w = b.x1 - b.x0
       const h = b.y1 - b.y0
-      const k = w < 1e-9 && h < 1e-9 ? 1 : Math.min(w > 1e-9 ? cellW / w : Infinity, h > 1e-9 ? cellH / h : Infinity)
+      const reach = ringReach(b)
+      const k = w < 1e-9 && h < 1e-9 ? 1 : Math.min(w > 1e-9 ? cellW / w : Infinity, h > 1e-9 ? cellH / h : Infinity, reach > 1e-9 ? (c.ringShare * cellH) / 2 / reach : Infinity)
       to.set(b.id, { cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, nx: (j + 0.5 + c.subjectGap * (s + 0.5)) * step, k })
       j += 1
     }

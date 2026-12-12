@@ -79,7 +79,7 @@ const NEBULA_NAME_RING = 160
 /** How strongly the ring round the cluster under the mouse is drawn (#756): a hint, under the keyboard focus's full ring. */
 const HOVER_RING_ALPHA = 0.55
 /** Room between that ring and the cluster's outermost star glyph, px. */
-const HOVER_RING_PAD = 8
+export const HOVER_RING_PAD = 8
 
 /**
  * A cluster as drawn (#756): the centre and radius (px) of the box round its
