@@ -52,7 +52,7 @@ import { ConstellationSearch, FIND_BUTTON } from '@/features/starmap/components/
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { StarSheet } from '@/features/starmap/components/StarSheet'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
-import { RegionHeading, RegionPorts, withoutStar, type ZoomLevel } from '@/features/starmap/components/RegionShell'
+import { RegionHeading, withoutStar, type ZoomLevel } from '@/features/starmap/components/RegionShell'
 import { subjectStepOf, useSubjectArrows, useSubjectStep } from '@/features/starmap/components/SubjectStep'
 import { Carousel } from '@/features/starmap/components/CarouselCard'
 import { nebulaLabel, starLabel } from '@/features/starmap/components/labels'
@@ -211,14 +211,13 @@ export function controlBands(wide: boolean, bottomInset = 0, demo = false, topLi
 }
 
 /**
- * 卡 139：星座近景的侧栏、星卡与底部输入框占的地方，交给画布取景（`clusterRoom`）。
- * 宽度来自样式变量 --starmap-port-width、--starmap-card-width 与 --space-24，和面板本身同一套。
+ * 卡 139：星座近景的星卡与底部输入框占的地方，交给画布取景（`clusterRoom`）。
+ * 宽度来自样式变量 --starmap-card-width，和星卡本身同一套。第 2 级两侧原有的侧栏已去掉（卡 139 补），星座用满宽。
  */
-export function clusterPanels(wide: boolean, width: number, bottomInset: number, style: Pick<CSSStyleDeclaration, 'getPropertyValue'>): ClusterPanels {
+export function clusterPanels(wide: boolean, bottomInset: number, style: Pick<CSSStyleDeclaration, 'getPropertyValue'>): ClusterPanels {
   const px = (name: string) => parseFloat(style.getPropertyValue(name)) || 0
-  const port = wide && width >= PORTS_MIN_WIDTH ? px('--space-24') + px('--starmap-port-width') : 0
   const card = wide ? STAR_CARD_PLACE.right + px('--starmap-card-width') : 0
-  return { port: Math.round(port), card: Math.round(card), inset: Math.round(bottomInset) }
+  return { card: Math.round(card), inset: Math.round(bottomInset) }
 }
 
 /**
@@ -231,8 +230,6 @@ export function clusterPanels(wide: boolean, width: number, bottomInset: number,
  */
 const ZOOM_FLOORS = '[data-carousel-card], [data-star-sheet]'
 const ZOOM_FLOOR_GAP = 8
-/** 卡 137 补：星座近景两侧的栏与同侧角上按钮之间留的空，px。 */
-export const PORT_CORNER_GAP = 12
 /** The onboarding cards over the map, and the stage width under which one reaches the pair's lane (`CARD_BAND`). */
 const ONBOARDING_CARDS = '[data-about-you], [data-first-question]'
 const CARD_REACHES_CORNER = 560
@@ -270,9 +267,6 @@ export const PHONE_TOP_BAND = 144
 
 /** 卡 137：画布上的名字离盖在上面的面板至少这么远，CSS px。 */
 export const KEEP_OUT_PAD = 6
-
-/** 卡 137：宽屏第 2 级两侧的侧栏要这么宽的舞台才放得下，CSS px。 */
-export const PORTS_MIN_WIDTH = 1100
 
 /** The room under a wide stage's top line, CSS px: the map and the onboarding cards (`onboarding/cardBand.ts`) start this far under it. */
 export const TOP_LINE_GAP = 12
@@ -525,7 +519,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       engine.setViewport(Math.round(rect.width), Math.round(rect.height), canvasPixelRatio(), {
         ...controlBands(isWideNow, bottomInset, demo, topLineNow.current),
         sheet: isWideNow ? undefined : sheetBand(bottomInset),
-        panels: clusterPanels(isWideNow, rect.width, bottomInset, style),
+        panels: clusterPanels(isWideNow, bottomInset, style),
       })
       setWide(isWideNow)
       setStageSize({ width: Math.round(rect.width), height: Math.round(rect.height), bottomInset })
@@ -601,16 +595,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       // The help dialog opens over the star, wherever it stands (`--starmap-help-top`, its top over the stage's bottom).
       const star = helpCornerRef.current?.getBoundingClientRect()
       if (star && star.height > 0) stage.style.setProperty('--starmap-help-top', `${Math.round(stage.getBoundingClientRect().bottom - star.top)}px`)
-      // 卡 137 补：星座近景两侧的栏停在同侧角上按钮之上（左：帮助星，右：缩放），量的是按钮这一刻的位置。
-      for (const [name, control] of [
-        ['--starmap-port-bottom-left', helpCornerRef.current],
-        ['--starmap-port-bottom-right', zoomPairRef.current],
-      ] as const) {
-        const box = control?.getBoundingClientRect()
-        if (box && box.height > 0 && control?.style.visibility !== 'hidden') {
-          stage.style.setProperty(name, `${Math.round(stage.getBoundingClientRect().bottom - box.top + PORT_CORNER_GAP)}px`)
-        } else stage.style.removeProperty(name)
-      }
       const origin = stage.getBoundingClientRect()
       const pad = KEEP_OUT_PAD
       const boxes = [...stage.querySelectorAll<HTMLElement>('[data-canvas-keepout]')]
@@ -1776,7 +1760,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         )}
 
         {/* 卡 137：宽屏第 2 级两侧是从哪里来、学完通往。底部的学习顺序条已去掉（卡 137 补）：先后由画布上的动效说。 */}
-        {shellNebula && wide && level === 2 && stageSize.width >= PORTS_MIN_WIDTH && <RegionPorts map={map} nebulaId={shellNebula.topicId} onGo={goRegion} />}
 
         {/* What a tap does at this zoom (#756): one line along the bottom. */}
         {stars.length > 0 && !carouselUp && <ZoomHintText line={zoomLine} wide={wide} />}

@@ -221,10 +221,6 @@
     "swipeHint": "Swipe sideways to switch subjects",
     "subjectAnnounce": "{{name}}, subject {{index}} of {{count}}",
     "learnFirst": "Learn {{region}} first",
-    "comesFrom": "Where it comes from",
-    "leadsTo": "Leads on to",
-    "fromNone": "A starting constellation: nothing to learn in another one first.",
-    "toNone": "Nothing in other constellations builds on this one yet.",
     "startHere": "Start here: {{region}} · {{star}}",
     "close": "Close",
     "practiseAgain": "Practise again",
@@ -232,13 +228,7 @@
     "litWord_one": "lit",
     "litWord_other": "lit",
     "collectedWord_one": "constellation collected",
-    "collectedWord_other": "constellations collected",
-    "moreFrom_one": "Comes from {{count}} more constellation",
-    "moreFrom_other": "Comes from {{count}} more constellations",
-    "moreTo_one": "Leads on to {{count}} more constellation",
-    "moreTo_other": "Leads on to {{count}} more constellations",
-    "portLinks_one": "{{count}} prerequisite",
-    "portLinks_other": "{{count}} prerequisites"
+    "collectedWord_other": "constellations collected"
   },
   "solarSystem": {
     "title": "My sky",

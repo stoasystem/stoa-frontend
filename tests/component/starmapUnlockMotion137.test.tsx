@@ -18,7 +18,7 @@ import { STATE_WAITING, type SceneFrame, type StarMapRenderer } from '@/features
 import { orderedStars, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
-import { portsThatFit, PORTS_AT_MOST, regionMembers } from '@/features/starmap/components/RegionShell'
+import { regionMembers } from '@/features/starmap/components/RegionShell'
 import { restingNext } from '@/features/starmap/constellation/regions'
 import { unlockedBy } from '@/features/starmap/lighting/unlocked'
 import { presentHeld } from '@/features/starmap/lighting/useLightingStage'
@@ -268,17 +268,5 @@ describe('the unlock line only between two stars on screen', () => {
     expect(strokes([100, 300], [100, 300])).toBe(1)
     expect(strokes([100, 1400], [100, 300])).toBe(0)
     expect(strokes([-20, 300], [100, 300])).toBe(0)
-  })
-})
-
-describe('the side columns end over the corner controls (card 137 follow-up)', () => {
-  it('lists the cards that fit, leaving room for the "N more" line when some are left out', () => {
-    // Cards end at 100, 180, 260, 340; the column ends at 300; the more line takes 30.
-    expect(portsThatFit([100, 180, 260, 340], 6, 300, 30)).toBe(3)
-    expect(portsThatFit([100, 180, 260, 340], 6, 280, 30)).toBe(2)
-    // All of them fit and none is left: no more line needed for the last.
-    expect(portsThatFit([100, 180, 260], 3, 260, 30)).toBe(3)
-    expect(portsThatFit([400], 1, 300, 30)).toBe(0)
-    expect(PORTS_AT_MOST).toBe(5)
   })
 })

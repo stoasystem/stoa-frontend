@@ -339,11 +339,11 @@ export type ClearArea = { left: number; top: number; right: number; bottom: numb
 
 /**
  * 卡 139：星座近景里整座星座可以落的区域，舞台 CSS px，已扣掉星名余量。
- * 第 2 级（nebula）扣两侧栏与学习顺序条，第 3 级（star）扣右侧星卡；手机第 2 级扣页头与顺序条，第 3 级扣星卡抽屉。
+ * 第 2 级（nebula）扣学习顺序条（两侧栏已去掉，卡 139 补），第 3 级（star）扣右侧星卡；手机第 2 级扣页头与顺序条，第 3 级扣星卡抽屉。
  */
 export function clusterRoom(viewport: Viewport, chosen: 'nebula' | 'star'): ClearArea {
   const { width, height } = viewport
-  const panels = viewport.panels ?? { port: 0, card: 0, inset: 0 }
+  const panels = viewport.panels ?? { card: 0, inset: 0 }
   const top = viewport.top ?? 0
   const least = CLUSTER_FRAME.leastPx
   const fit = (left: number, upper: number, right: number, lower: number): ClearArea => {
@@ -358,9 +358,8 @@ export function clusterRoom(viewport: Viewport, chosen: 'nebula' | 'star'): Clea
     return fit(f.padX, upper + f.padTop, width - f.padX, lower - f.padBottom)
   }
   const f = CLUSTER_FRAME.wide
-  const side = chosen === 'nebula' && panels.port > 0 ? panels.port + f.sideGapPx : 0
   const card = chosen === 'star' && panels.card > 0 ? panels.card + f.sideGapPx : 0
-  return fit(side + f.padX, top + f.padTop, width - Math.max(side, card) - f.padX, height - panels.inset - f.orderPx - f.padBottom)
+  return fit(f.padX, top + f.padTop, width - card - f.padX, height - panels.inset - f.orderPx - f.padBottom)
 }
 
 /**

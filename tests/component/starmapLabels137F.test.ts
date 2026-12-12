@@ -218,9 +218,9 @@ describe('卡 137 补：打开一个星座区的地址（第 2 级）就有星�
   // 页面在三种屏上量给画布的取景（StarMapView 的 controlBands / clusterPanels / sheetBand，在预览里读出来的值）：
   // 这时星座区的取景正好落在最远的倍率（转盘的倍率）上，以前因此判成第 1 级，星名不出来。
   const pages = [
-    { name: '1280×800', width: 1280, height: 744, bands: { top: 150, bottom: 178, panels: { port: 260, card: 444, inset: 68 } } },
-    { name: '1024×768', width: 1024, height: 712, bands: { top: 150, bottom: 178, panels: { port: 0, card: 444, inset: 68 } } },
-    { name: '375×812', width: 375, height: 768, bands: { top: 144, bottom: 148, sheet: 184, panels: { port: 0, card: 0, inset: 80 } } },
+    { name: '1280×800', width: 1280, height: 744, bands: { top: 150, bottom: 178, panels: { card: 444, inset: 68 } } },
+    { name: '1024×768', width: 1024, height: 712, bands: { top: 150, bottom: 178, panels: { card: 444, inset: 68 } } },
+    { name: '375×812', width: 375, height: 768, bands: { top: 144, bottom: 148, sheet: 184, panels: { card: 0, inset: 80 } } },
   ]
   for (const page of pages) {
     for (const nebulaId of ['math-functions', 'math-equations', 'math-integers']) {
@@ -251,7 +251,7 @@ describe('卡 137 补：打开一个星座区的地址（第 2 级）就有星�
 })
 
 describe('卡 139 补：第 2 级其余的星悬停、聚焦才写名字；第 3 级照旧', () => {
-  const page = { width: 1280, height: 744, bands: { top: 150, bottom: 178, panels: { port: 260, card: 444, inset: 68 } } }
+  const page = { width: 1280, height: 744, bands: { top: 150, bottom: 178, panels: { card: 444, inset: 68 } } }
   const others = (s: Sky, nebulaId: string) => {
     const scene = s.scene()
     const n = scene.nebulae.findIndex((nebula) => nebula.topicId === nebulaId)

@@ -221,10 +221,6 @@
     "swipeHint": "Zur Seite wischen, um das Fach zu wechseln",
     "subjectAnnounce": "{{name}}, Fach {{index}} von {{count}}",
     "learnFirst": "Zuerst {{region}} lernen",
-    "comesFrom": "Woher es kommt",
-    "leadsTo": "Führt weiter zu",
-    "fromNone": "Ein Start-Sternbild: Du musst vorher nichts in einem anderen lernen.",
-    "toNone": "Noch baut kein anderes Sternbild darauf auf.",
     "startHere": "Hier anfangen: {{region}} · {{star}}",
     "close": "Schliessen",
     "practiseAgain": "Nochmals üben",
@@ -232,13 +228,7 @@
     "litWord_one": "leuchtet",
     "litWord_other": "leuchten",
     "collectedWord_one": "Sternbild gesammelt",
-    "collectedWord_other": "Sternbilder gesammelt",
-    "moreFrom_one": "Kommt noch aus {{count}} weiteren Sternbild",
-    "moreFrom_other": "Kommt noch aus {{count}} weiteren Sternbildern",
-    "moreTo_one": "Führt noch zu {{count}} weiteren Sternbild",
-    "moreTo_other": "Führt noch zu {{count}} weiteren Sternbildern",
-    "portLinks_one": "{{count}} Voraussetzung",
-    "portLinks_other": "{{count}} Voraussetzungen"
+    "collectedWord_other": "Sternbilder gesammelt"
   },
   "solarSystem": {
     "title": "Mein Sternenhimmel",

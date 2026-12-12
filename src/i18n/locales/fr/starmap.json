@@ -227,10 +227,6 @@
     "swipeHint": "Glisse sur le côté pour changer de matière",
     "subjectAnnounce": "{{name}}, matière {{index}} sur {{count}}",
     "learnFirst": "Apprends d’abord {{region}}",
-    "comesFrom": "D’où ça vient",
-    "leadsTo": "Mène ensuite à",
-    "fromNone": "Une constellation de départ : rien à apprendre ailleurs avant.",
-    "toNone": "Aucune autre constellation ne s’appuie encore sur celle-ci.",
     "startHere": "Commence ici : {{region}} · {{star}}",
     "close": "Fermer",
     "practiseAgain": "S’entraîner encore",
@@ -240,16 +236,7 @@
     "litWord_other": "allumées",
     "collectedWord_one": "constellation réunie",
     "collectedWord_many": "constellations réunies",
-    "collectedWord_other": "constellations réunies",
-    "moreFrom_one": "Vient encore de {{count}} autre constellation",
-    "moreFrom_many": "Vient encore de {{count}} autres constellations",
-    "moreFrom_other": "Vient encore de {{count}} autres constellations",
-    "moreTo_one": "Mène encore à {{count}} autre constellation",
-    "moreTo_many": "Mène encore à {{count}} autres constellations",
-    "moreTo_other": "Mène encore à {{count}} autres constellations",
-    "portLinks_one": "{{count}} prérequis",
-    "portLinks_many": "{{count}} prérequis",
-    "portLinks_other": "{{count}} prérequis"
+    "collectedWord_other": "constellations réunies"
   },
   "solarSystem": {
     "title": "Mon ciel",

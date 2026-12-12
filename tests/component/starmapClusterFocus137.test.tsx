@@ -16,7 +16,7 @@ import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { CLUSTER_TABLE } from '@/features/starmap/route/clusters'
 import { nextSubject, regionById, regionProgress, subjectRegionProgress } from '@/features/starmap/constellation/regions'
-import { regionMembers, regionPorts } from '@/features/starmap/components/RegionShell'
+import { regionMembers } from '@/features/starmap/components/RegionShell'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { StarMapRoute } from '@/features/starmap/StarMapRoute'
 import { KnowledgeMapSourceProvider, projectStarMap } from '@/features/starmap/readModelSource'
@@ -474,21 +474,12 @@ describe('the shell around the map (card 137)', () => {
     expect(container.querySelector('[data-subject-step]')).toBeNull()
   })
 
-  it('lists where a region comes from and leads to, and goes to one', async () => {
+  it('has no side columns of neighbouring constellations: the curves and the star card say where a region leads (card 139 follow-up)', async () => {
     wideStage()
-    const user = userEvent.setup()
-    const map = projectStarMap(knowledgeBaseSky(), { subjectId: 'math', language: 'en' })
     const { container } = await mount('/map/math/cluster/math-equations')
-    const ports = regionPorts(map, 'math-equations')
-    expect(ports.from.length + ports.to.length).toBeGreaterThan(0)
-    const first = ports.from[0] ?? ports.to[0]
-    const button = await waitFor(() => {
-      const found = container.querySelector<HTMLElement>(`[data-region-port="${first.nebulaId}"]`)
-      expect(found).not.toBeNull()
-      return found!
-    })
-    await user.click(button)
-    await waitFor(() => expect(where()).toBe(`/map/math/${first.nebulaId}`))
+    await waitFor(() => expect(container.querySelector('[data-region-heading]')).not.toBeNull())
+    expect(container.querySelector('[data-region-ports], [data-region-port-side], [data-region-port]')).toBeNull()
+    expect(container.textContent).not.toMatch(/Where it comes from|Leads on to|prerequisites?\b/)
   })
 
   it('offers "start here" once a session where nothing in the subject is started, and goes to that star', async () => {

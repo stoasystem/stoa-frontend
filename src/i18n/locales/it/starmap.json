@@ -227,10 +227,6 @@
     "swipeHint": "Scorri di lato per cambiare materia",
     "subjectAnnounce": "{{name}}, materia {{index}} di {{count}}",
     "learnFirst": "Prima impara {{region}}",
-    "comesFrom": "Da dove viene",
-    "leadsTo": "Porta poi a",
-    "fromNone": "Una costellazione di partenza: prima non serve imparare niente altrove.",
-    "toNone": "Nessun’altra costellazione si basa ancora su questa.",
     "startHere": "Comincia da qui: {{region}} · {{star}}",
     "close": "Chiudi",
     "practiseAgain": "Esercitati di nuovo",
@@ -240,16 +236,7 @@
     "litWord_other": "accese",
     "collectedWord_one": "costellazione raccolta",
     "collectedWord_many": "costellazioni raccolte",
-    "collectedWord_other": "costellazioni raccolte",
-    "moreFrom_one": "Viene ancora da {{count}} altra costellazione",
-    "moreFrom_many": "Viene ancora da {{count}} altre costellazioni",
-    "moreFrom_other": "Viene ancora da {{count}} altre costellazioni",
-    "moreTo_one": "Porta ancora a {{count}} altra costellazione",
-    "moreTo_many": "Porta ancora a {{count}} altre costellazioni",
-    "moreTo_other": "Porta ancora a {{count}} altre costellazioni",
-    "portLinks_one": "{{count}} prerequisito",
-    "portLinks_many": "{{count}} prerequisiti",
-    "portLinks_other": "{{count}} prerequisiti"
+    "collectedWord_other": "costellazioni raccolte"
   },
   "solarSystem": {
     "title": "Il mio cielo",

@@ -934,7 +934,6 @@ export class StarMapEngine {
       bands.top !== this.viewport.top ||
       bands.bottom !== this.viewport.bottom ||
       bands.sheet !== this.viewport.sheet ||
-      bands.panels?.port !== was?.port ||
       bands.panels?.card !== was?.card ||
       bands.panels?.inset !== was?.inset
     this.viewport = { width, height, top: bands.top, bottom: bands.bottom, sheet: bands.sheet, panels: bands.panels }
