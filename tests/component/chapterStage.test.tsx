@@ -455,7 +455,13 @@ describe('the chapter', () => {
     const progress = screen.getByRole('progressbar', { name: 'Chapter progress' })
     expect(progress).toHaveAttribute('aria-valuenow', '33')
     // One lit button: on with the lesson in progress.
-    expect(screen.getByRole('link', { name: 'Continue: Balancing both sides' })).toHaveAttribute('href', '/chapter/u-5/l-2')
+    const goOn = screen.getByRole('link', { name: 'Continue: Balancing both sides' })
+    expect(goOn).toHaveAttribute('href', '/chapter/u-5/l-2')
+    // As wide as 1/φ of the card, never under its words nor over 240; 40 high, a 15 px label on 24 (GOLDEN_BUTTON).
+    expect(goOn).toHaveStyle({ height: '40px', fontSize: '15px', lineHeight: '24px', minWidth: 'max-content' })
+    expect(goOn.style.width).toMatch(/^min\(240px, 61\.8\d*%\)$/)
+    expect(goOn.querySelector('svg.lucide-chevron-right')).not.toBeNull()
+    expect(goOn.className).not.toContain('w-full')
     expect(within(rows[2]).getByRole('link', { name: /^Lesson 3:/ })).toHaveAttribute('href', '/chapter/u-5/l-3')
     expect(within(rows[1]).getByRole('link', { name: /^Lesson 2:/ })).toHaveAttribute('aria-current', 'step')
     // A lesson open to the student can be tested out of; a done one cannot (a locked one neither, #96).

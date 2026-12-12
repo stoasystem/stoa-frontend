@@ -7,6 +7,18 @@
   --flight-rise: var(--constellation-rise);
 }
 
+/*
+ * Room between the cards down the route: 20 on a phone (the token), 24 on a
+ * wide screen, where a route of more stops than a climb holds runs down a
+ * column too. The leg below and the star's row take the same gap, so the
+ * line stays unbroken and the star keeps the rhythm.
+ */
+@media (min-width: 64rem) {
+  .flight {
+    --constellation-gap: var(--space-24);
+  }
+}
+
 /* A laptop's short screen still shows the stop to go on from and the star whole. */
 @media (max-height: 50rem) {
   .flight {

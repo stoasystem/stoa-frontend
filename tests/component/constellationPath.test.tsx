@@ -3,6 +3,7 @@ import path from 'node:path'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
+import { GOLDEN_BUTTON, PHI } from '@/components/base/sizes'
 import { wayBackOf } from '@/features/chapter/ChapterView'
 import { ConstellationPath } from '@/features/chapter/ConstellationPath'
 import type { ChapterLesson } from '@/features/chapter/useChapter'
@@ -177,12 +178,54 @@ describe('the constellation a chapter is drawn as', () => {
   it('measures nothing itself: every size comes from a token', () => {
     const { container } = draw()
 
-    const inline = [...container.querySelectorAll('[style]')].map((node) => node.getAttribute('style') ?? '')
+    // The buttons under a card are the shared buttons (Material 3's, sized in `sizes.ts`:
+    // `WAY_TEXT`, `GOLDEN_BUTTON`), not the route's geometry.
+    const inline = [...container.querySelectorAll('[style]')]
+      .filter((node) => !node.closest('[data-flight-actions] > *'))
+      .map((node) => node.getAttribute('style') ?? '')
     const sized = inline.filter((style) => /width|height|gap|margin/.test(style))
     expect(sized.length).toBeGreaterThan(0)
     for (const style of sized) {
       expect(style, `a measurement that is not a token: ${style}`).not.toMatch(/:\s*\d+(\.\d+)?(px|rem)/)
     }
+  })
+})
+
+describe('room between the cards, and the row under one (card 136 follow-up)', () => {
+  const tokens = () => readFileSync(path.resolve(__dirname, '../../src/styles/brand-tokens.css'), 'utf8')
+
+  it('keeps 20 between the cards on a phone and 24 on a wide screen, the leg and the star taking the same gap', () => {
+    expect(tokens()).toMatch(/--constellation-gap:\s*var\(--space-20\);/)
+    const css = readFileSync(path.resolve(__dirname, '../../src/features/chapter/flightPath.css'), 'utf8')
+    expect(css).toMatch(/@media \(min-width: 64rem\) \{\s*\.flight \{\s*--constellation-gap: var\(--space-24\);/)
+    expect(rule('.flight-stops')).toMatch(/gap: var\(--constellation-gap\)/)
+    // The leg reaches the next disc's middle across the gap, whatever it is.
+    expect(rule('.flight-leg')).toMatch(/bottom: calc\(\(var\(--constellation-gap\) \+ var\(--constellation-slot\) \/ 2\) \* -1\)/)
+    expect(rule('.flight-destination')).toMatch(/margin-top: var\(--constellation-gap\)/)
+  })
+
+  it('derives the button under a card from the golden ratio', () => {
+    expect(PHI).toBeCloseTo(1.618, 3)
+    // A 15 px label on 15 × φ = 24.3 → 24; 15 × φ² = 39.3 → 40 high; 1/φ of the card, at most 240;
+    // the card's 12 of padding ÷ φ = 7.4 → 8 above the row.
+    expect(GOLDEN_BUTTON).toMatchObject({ label: 15, lineHeight: 24, height: 40, maxWidth: 240, gapAbove: 8 })
+    expect(GOLDEN_BUTTON.share).toBeCloseTo(0.618, 3)
+  })
+
+  it('puts the way on and the skip in one wrapping row, 8 apart, the card padding ÷ φ under the words', () => {
+    const { container } = draw(LESSONS, 'l3', { primary: PRIMARY })
+    const row = container.querySelector<HTMLElement>('[data-flight-current] [data-flight-actions]')!
+    expect([...row.children].map((child) => (child.hasAttribute('data-primary') ? 'go on' : child.hasAttribute('data-test-out') ? 'skip' : '?'))).toEqual(['go on', 'skip'])
+    expect(row.className).toContain('flex-wrap')
+    expect(row.className).toContain('gap-2')
+    expect(row.style.marginTop).toBe('calc(8px - var(--space-4))')
+    const skip = row.querySelector<HTMLElement>('[data-test-out]')!
+    expect(skip).toHaveAttribute('data-variant', 'onSkyText')
+    expect(skip.style.height).toBe('40px')
+    expect(skip.style.fontSize).toBe('15px')
+    // A stop with only the skip has it in the same row, at the same place.
+    const other = container.querySelector('[data-lesson-status="available"]:not([data-flight-current]) [data-flight-actions] > [data-test-out]')
+    expect(other).not.toBeNull()
   })
 })
 

@@ -32,7 +32,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Murmi } from '@/components/brand/Murmi'
 import { Fraction } from '@/components/common/Numerals'
 import { Button } from '@/components/base'
-import { BUTTON_SIZES, ICON } from '@/components/base/sizes'
+import { GOLDEN_BUTTON, ICON, M3_COMMON_BUTTON } from '@/components/base/sizes'
 import { ConstellationPath } from '@/features/chapter/ConstellationPath'
 import { JumpTransition } from '@/features/chapter/JumpTransition'
 import { chapterPath, isOpenLesson, nextLessonOf, SKILL_PARAM, useChapter, type Chapter } from '@/features/chapter/useChapter'
@@ -89,7 +89,46 @@ function RouteHeader({ title, count, children }: { title: string; count: ReactNo
 
 /** The route's one lit button: gold, on its hard gold edge (card 136). */
 const LIT_BUTTON =
-  'w-full py-3 bg-lit hover:bg-[color-mix(in_srgb,var(--lit),black_8%)] shadow-[0_var(--press-depth)_0_var(--lit-deep)]'
+  'gap-2 bg-lit hover:bg-[color-mix(in_srgb,var(--lit),black_8%)] shadow-[0_var(--press-depth)_0_var(--lit-deep)]'
+
+/**
+ * The route's one lit button ("Continue ›"), gold: the star map's way on
+ * (Material 3's filled button with a trailing chevron, 24 before the label and
+ * 16 after the icon, reaching 44 on a touch screen), sized by the golden ratio
+ * (`GOLDEN_BUTTON`): a 15 px label on 24, 40 high, 1/φ of the card's inner
+ * width up to 240 and never narrower than its words. "Skip this lesson" stands
+ * beside it as a text button while both fit (`ConstellationPath`).
+ */
+const GO_ON_STYLE = {
+  height: GOLDEN_BUTTON.height,
+  fontSize: GOLDEN_BUTTON.label,
+  lineHeight: `${GOLDEN_BUTTON.lineHeight}px`,
+  fontWeight: M3_COMMON_BUTTON.fontWeight,
+  width: `min(${GOLDEN_BUTTON.maxWidth}px, calc(100% * ${GOLDEN_BUTTON.share}))`,
+  minWidth: 'max-content',
+  paddingInlineStart: M3_COMMON_BUTTON.filledPaddingX,
+  paddingInlineEnd: M3_COMMON_BUTTON.iconPaddingX,
+} as const
+
+function GoOn({ to, label, children }: { to: string; label: string; children: ReactNode }) {
+  return (
+    <Button
+      asChild
+      variant="onSky"
+      size="regular"
+      lift="edge"
+      reach
+      data-flight-go-on
+      className={LIT_BUTTON}
+      style={GO_ON_STYLE}
+    >
+      <Link to={to} aria-label={label}>
+        {children}
+        <ChevronRight size={M3_COMMON_BUTTON.icon} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
+      </Link>
+    </Button>
+  )
+}
 
 const plainOnSky =
   't-label inline-flex min-h-11 min-w-0 max-w-full items-center gap-1 self-start text-[color:var(--on-sky-plain)] no-underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
@@ -297,11 +336,9 @@ function ChapterBody({ chapter }: { chapter: Chapter }) {
           destination={{ title: chapter.title, progress: chapter.total ? chapter.done / chapter.total : 0, lit }}
           primary={
             primary && (
-              <Button asChild lift variant="onSky" size="large" className={LIT_BUTTON} style={{ minHeight: BUTTON_SIZES.large.height, height: 'auto' }}>
-                <Link to={primary.to} aria-label={primary.label}>
-                  <span className="min-w-0 whitespace-normal leading-5 [overflow-wrap:anywhere]">{primary.short}</span>
-                </Link>
-              </Button>
+              <GoOn to={primary.to} label={primary.label}>
+                {primary.short}
+              </GoOn>
             )
           }
         />
@@ -386,11 +423,9 @@ function SkillBody({ chapter, skill }: { chapter: Chapter; skill: KnowledgeSkill
         destination={{ title: skill.name, progress: sets.length ? done / sets.length : 0, lit }}
         primary={
           next && (
-            <Button asChild lift variant="onSky" size="large" className={LIT_BUTTON} style={{ minHeight: BUTTON_SIZES.large.height, height: 'auto' }}>
-              <Link to={chapterPath(chapter.unitId, next.id)} aria-label={t(done > 0 ? 'chapter.continue' : 'chapter.start', { title: next.title })}>
-                <span className="min-w-0 whitespace-normal leading-5 [overflow-wrap:anywhere]">{t(done > 0 ? 'route136.continue' : 'route136.start')}</span>
-              </Link>
-            </Button>
+            <GoOn to={chapterPath(chapter.unitId, next.id)} label={t(done > 0 ? 'chapter.continue' : 'chapter.start', { title: next.title })}>
+              {t(done > 0 ? 'route136.continue' : 'route136.start')}
+            </GoOn>
           )
         }
       />

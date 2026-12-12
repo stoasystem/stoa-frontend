@@ -452,7 +452,7 @@
   --constellation-gutter: 60px;    /* the column the line runs down on a phone */
   --constellation-line: 3px;
   --constellation-ring: 2.5px;   /* the outline a node that is not filled is drawn with */
-  --constellation-gap: 10px;       /* between one stop and the next on a phone */
+  --constellation-gap: var(--space-20); /* between one card and the next down the route on a phone; 24 on a wide screen (flightPath.css) */
   --constellation-walked: var(--lit);           /* the line behind you */
   --constellation-ahead: rgba(255, 255, 255, 0.3);
   --constellation-dash: 6px;
