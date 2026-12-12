@@ -194,12 +194,19 @@ describe.each([
   ['phone', 390, 844],
 ] as const)('星座名：%s', (_size, width, height) => {
   const bottom = width < 768 ? 68 : 110
-  it.each(['nebula', 'star'] as const)('进入天区（%s）后屏内每个星座都有名字，锚在它自己下方', (layer) => {
+  it('选中一颗星（第 3 级）时，它所在星座不在画布上写名字（卡 139 补：面包屑与星卡已经写了，线后面不留虚影）', () => {
     const data = demoKnowledgeMap(1000)
     const placed = projectStarMap(data, { subjectId: 'math', language: 'de' })
     const first = placed.stars.find((star) => star.nebulaId === GEOMETRY)!
-    const target = layer === 'nebula' ? ({ layer, nebulaId: GEOMETRY } as const) : ({ layer, nebulaId: GEOMETRY, unitId: first.unitId } as const)
-    const { stats, scene, frame } = view(width, height, data, target)
+    const { stats, scene } = view(width, height, data, { layer: 'star', nebulaId: GEOMETRY, unitId: first.unitId })
+    const n = scene.nebulae.findIndex((nebula) => nebula.topicId === GEOMETRY)
+    expect((stats.figureNameBoxes ?? []).filter((box) => scene.figures![box.figure].nebula === n)).toEqual([])
+    expect((stats.nebulaNames ?? []).filter((box) => box.nebula === n)).toEqual([])
+  })
+
+  it.each(['nebula'] as const)('进入天区（%s）后屏内每个星座都有名字，锚在它自己下方', (layer) => {
+    const data = demoKnowledgeMap(1000)
+    const { stats, scene, frame } = view(width, height, data, { layer, nebulaId: GEOMETRY })
     const named = new Map((stats.figureNameBoxes ?? []).map((box) => [box.figure, box]))
     const n = scene.nebulae.findIndex((nebula) => nebula.topicId === GEOMETRY)
     const inView = scene.figures!.flatMap((figure, f) => {

@@ -995,6 +995,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         wrap: frame.galaxyShift !== undefined,
         glowSprite,
         look: figured ? { ...lineLook, ink: flatInk } : undefined,
+        ownNames: width < NARROW_STAGE_PX ? NARROW_LINKED_NAMES : Infinity,
       })
       // A path found (#489): its own layer over the lines, under the stars.
       const chainSegments: Segment[] = []
@@ -1286,6 +1287,9 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       const starLines = leadSegments.length > 0 ? [...nameLines, ...leadSegments] : nameLines
       // 卡 137：星座名与第 1 级的区名互补，随级别交替。
       const titled = figured ? frame.titledNebula ?? -1 : -1
+      // 卡 139 补：第 3 级选中星所在的星座不在画布上写名字（面包屑与星卡已经写了），随选中淡出。
+      const focusNebula = figured && frame.focusStar >= 0 ? scene.nebula[frame.focusStar] : -1
+      const focusQuiet = (n: number) => (n === focusNebula ? 1 - Math.min(1, frame.starFocus ?? 1) : 1)
       const figureNames = figured && labelsReady ? figureNameAlpha(frame) * (frame.levelAmount ?? 1) : 0
       let figureLabels = 0
       const figureNameBoxes: { figure: number; x0: number; y0: number; x1: number; y1: number }[] = []
@@ -1369,7 +1373,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           }
           const at = found ?? (entry.slot >= 0 ? spots[entry.slot] : null)
           if (!at || entry.alpha <= 0.001) continue
-          ctx.globalAlpha = Math.min(1, figureNames * entry.alpha * nebulaDim(figure.nebula))
+          ctx.globalAlpha = Math.min(1, figureNames * entry.alpha * nebulaDim(figure.nebula) * focusQuiet(figure.nebula))
+          if (ctx.globalAlpha <= 0.001) continue
           setFont(13, 700)
           outlinedText(figure.topicName, at.x0 + 2, at.y0, colours.text, colours.sky, 3)
           setFont(LABEL_TYPE.minPx, 500)
@@ -1875,7 +1880,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             }
             const at = box ?? (entry.slot >= 0 ? regionNameSpot(own, block, entry.slot) : null)
             if (!at || entry.alpha <= 0.001) continue
-            const nameAlpha = Math.min(1, frame.nebulaLabelAlpha * base * entry.alpha * nebulaDim(n))
+            const nameAlpha = Math.min(1, frame.nebulaLabelAlpha * base * entry.alpha * nebulaDim(n) * focusQuiet(n))
+            if (nameAlpha <= 0.001) continue
             paintRegionName(n, at, block, nameAlpha)
             nebulaNameBoxes.push({ nebula: n, x0: at.x0, y0: at.y0, x1: at.x1, y1: at.y1, alpha: nameAlpha })
             names.nebulae += 1

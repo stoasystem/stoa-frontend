@@ -114,6 +114,8 @@ export type CanvasCounter = {
   strokes?: { text: string; x: number; y: number; lineWidth: number; strokeStyle: string }[]
   /** 卡 137：画的次序：'fill' 与 'text:<字>'。 */
   ops?: string[]
+  /** 卡 139 补：每一笔路径：直线（moveTo→lineTo）或二次曲线（moveTo→quadraticCurveTo）。 */
+  paths?: { kind: 'line' | 'quad'; x0: number; y0: number; x1: number; y1: number }[]
 }
 
 /** A 2D context that accepts every call, counts `drawImage`, and counts any `filter` set. */
@@ -137,6 +139,17 @@ export function fakeContext(counter: CanvasCounter) {
           counter.ops?.push(`halo:${text}`)
         }
       if (prop === 'fill') return () => counter.ops?.push('fill')
+      if (prop === 'moveTo')
+        return (x: number, y: number) => {
+          target.__at = { x, y }
+        }
+      if (prop === 'lineTo' || prop === 'quadraticCurveTo')
+        return (...args: number[]) => {
+          const at = (target.__at as { x: number; y: number } | undefined) ?? { x: NaN, y: NaN }
+          const [x1, y1] = args.slice(-2)
+          counter.paths?.push({ kind: prop === 'lineTo' ? 'line' : 'quad', x0: at.x, y0: at.y, x1, y1 })
+          target.__at = { x: x1, y: y1 }
+        }
       return () => undefined
     },
     set(target, prop, value) {

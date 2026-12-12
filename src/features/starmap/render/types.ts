@@ -437,7 +437,17 @@ export type RenderStats = {
   /** The cluster ringed for a newcomer's first landing in the last frame (#769), or -1 / absent. */
   markCluster?: number
   /** Connection lines drawn in the last frame (#121). */
-  links?: { bridges: number; hints: number; lines: number; labels: number; dragLabels?: number; bridgeLabels?: number; flows?: number }
+  links?: {
+    bridges: number
+    hints: number
+    lines: number
+    labels: number
+    dragLabels?: number
+    bridgeLabels?: number
+    flows?: number
+    /** 卡 139 补：选中（或拖着）的星的关系弯线：哪几颗星、解锁还是先学、名字与它的框。 */
+    relations?: readonly { key: string; unlock: boolean; stars: readonly number[]; text: string | null; box: { x0: number; y0: number; x1: number; y1: number } | null }[]
+  }
   /**
    * A path found (#489), as drawn in the last frame: its lines (`curves` of
    * them bundled between nebulae, `sides` of them side branches shown for
