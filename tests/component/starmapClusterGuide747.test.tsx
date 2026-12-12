@@ -29,6 +29,7 @@ import { StarMapRoute } from '@/features/starmap/StarMapRoute'
 import { KnowledgeMapSourceProvider, projectStarMap } from '@/features/starmap/readModelSource'
 import i18n from '@/i18n'
 import { getKnowledgeMap } from '@/services/practice/practiceApi'
+import { askFor, useAskStore } from '@/store/askStore'
 import { useAuthStore } from '@/store/authStore'
 import type { KnowledgeMapResponse } from '@/types/practice'
 import type { StudentProfile } from '@/types/student'
@@ -319,6 +320,18 @@ describe("B. a newcomer's first landing (#769)", () => {
     const elsewhere = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(elsewhere.container)).not.toBeNull())
     expect(elsewhere.container.querySelector('[data-cluster-hint]')).toBeNull()
+  })
+
+  it('"Find my own star" on the brought-close constellation offers the examples over Ask’s docked composer, nothing covering it (#788)', async () => {
+    const { container } = await openAt('/map/math', newcomerSky())
+    await waitFor(() => expect(landing(container)).not.toBeNull())
+    fireEvent.click(container.querySelector('[data-nebula-link="math-shapes"]')!)
+    await waitFor(() => expect(container.querySelector('[data-first-landing]')).not.toBeNull())
+    // The bubble is laid out but kept hidden in jsdom, which places nothing.
+    fireEvent.click([...container.querySelector('[data-first-landing]')!.querySelectorAll('button')].find((button) => button.textContent === 'Find my own star')!)
+    // The close-up is the star map itself (card 137), not a scene laid over the page.
+    expect(container.querySelector('[data-cluster-scene]')).toBeNull()
+    expect(askFor(useAskStore.getState(), OWNER).examples?.length).toBeGreaterThan(0)
   })
 
   it('another cluster tapped opens as any cluster does, and ends the landing', async () => {

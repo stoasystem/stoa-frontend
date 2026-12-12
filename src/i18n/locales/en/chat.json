@@ -98,7 +98,8 @@
       "startFailed": "The conversation could not be started. Try again.",
       "answerFailed": "The explanation could not be prepared right now. Please try again or ask a teacher.",
       "dailyLimit": "You have used all your messages for today. Come back tomorrow, or ask a teacher if you need help now.",
-      "weeklyAllowance": "This week’s AI allowance is used up. It comes back next Monday (Zurich time). Ask a teacher if you need help now."
+      "weeklyAllowance": "This week’s AI allowance is used up. It comes back next Monday (Zurich time). Ask a teacher if you need help now.",
+      "unreadablePlaceholder": "Load the conversation again to keep asking"
     },
     "answer": {
       "steps": "Steps",
@@ -209,14 +210,18 @@
           "continue": "Continue",
           "withoutMic": "Enter without microphone",
           "cancel": "Not now"
-        }
+        },
+        "offline": "Your request stays open. Once a teacher is back and accepts it, you can enter the online classroom here.",
+        "assignedTitle": "Your request went to {{name}}",
+        "assigned": "Once {{name}} accepts it, you can enter the online classroom here."
       },
       "remainingByMode": {
         "line": "This week: {{list}}",
         "left_one": "{{mode}} {{count}} left",
         "left_other": "{{mode}} {{count}} left",
         "upgrade": "{{mode}} with the Online classroom option"
-      }
+      },
+      "offlineTitle": "No teacher is online right now"
     },
     "practice": {
       "subtitle": "Knows the question you are on",
@@ -284,7 +289,9 @@
       "failed": "The photo did not arrive. Make a new code and try again.",
       "expired": "This code has expired. Make a new one.",
       "newCode": "New code",
-      "tryAgain": "Try again"
+      "tryAgain": "Try again",
+      "noRoom": "There is no room for this photo: a question takes up to {{count}} files. Remove one below, then add the photo.",
+      "lost": "We can’t check right now whether your phone has sent the photo. Check your internet connection, then try again."
     },
     "teacherImages": {
       "label": "Pictures from the teacher",

@@ -143,6 +143,11 @@ export function AskPanel({
   // readable and an answer being written finishes, but nothing new is asked.
   const usagePeriod = useAskUsagePeriod()
   const paused = usagePeriod.paused
+  // The open conversation could not be read at all (offline, gone, not this
+  // student's): the thread says so with "Try again", and nothing is sent into
+  // what could not be read (#788). A read again that fails over messages
+  // already on screen keeps the composer: those are still there to answer.
+  const unreadable = conversationId !== null && ask.conversationQuery.isError && !ask.conversationQuery.data
 
   // Whether this panel is still on screen when the conversation comes back,
   // and still on the list rather than in a conversation the student opened
@@ -247,7 +252,7 @@ export function AskPanel({
 
   function submit(value: string) {
     const content = value.trim()
-    if (!content || paused) return
+    if (!content || paused || unreadable) return
     // Pressing send while a file is still going up is held by the composer's
     // `busy`, which says so; `take()` is the second lock, so a question can
     // never leave without the file it was written for. A file that waited past
@@ -499,7 +504,10 @@ export function AskPanel({
         ref={composerArea}
         data-ask-composer-area
         className="shrink-0"
-        style={phone ? { padding: '0 12px 34px' } : columnPadding(column, 0, 14, 16)}
+        // On a phone, clear of the home indicator where the device has one
+        // (its safe area), and 16 from the bottom where it has none, as on a
+        // wide screen; the 34 it was held at was an iPhone's indicator on every phone (#789).
+        style={phone ? { paddingTop: 0, paddingLeft: 12, paddingRight: 12, paddingBottom: PHONE_COMPOSER_BOTTOM } : columnPadding(column, 0, 14, 16)}
       >
         {isStreaming && (
           <div className="flex justify-end pb-1">
@@ -542,8 +550,8 @@ export function AskPanel({
           label={t('ask.composerLabel')}
           placeholder={practice ? t('ask.practice.placeholder') : t('ask.placeholder')}
           busy={isStreaming || question.starting || attachments.busy}
-          disabled={paused}
-          disabledPlaceholder={paused ? t('ask.pausedPlaceholder') : undefined}
+          disabled={paused || unreadable}
+          disabledPlaceholder={paused ? t('ask.pausedPlaceholder') : unreadable ? t('ask.thread.unreadablePlaceholder') : undefined}
           describedBy={
             [
               paused && usagePeriod.entitlement ? USAGE_PERIOD_NOTICE_ID : null,
@@ -619,6 +627,9 @@ const ASK_SIDEBAR_WIDTH = 340
 
 /** A quick reply carries no files (#682): those chosen wait for the student's own question. */
 const NO_FILES = { references: [], attachments: [], sent: () => {} }
+
+/** Under the phone's composer: the device's safe area, or 16 where it has none (#789). */
+const PHONE_COMPOSER_BOTTOM = 'max(16px, env(safe-area-inset-bottom, 0px))'
 
 /** The line under which the composer is paused once the usage period has ended (#615). */
 const USAGE_PERIOD_NOTICE_ID = 'ask-usage-period-paused'

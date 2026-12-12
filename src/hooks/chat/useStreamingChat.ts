@@ -152,6 +152,7 @@ function getErrorMessage(error: unknown) {
  * and refuses in the same way (#581).
  */
 export function askRefusalWords(code: string): string {
+  if (code === DAILY_LIMIT) return i18n.t('chat:ask.thread.dailyLimit')
   if (code === ALLOWANCE_EXHAUSTED) return i18n.t('chat:ask.thread.weeklyAllowance')
   if (code === USAGE_PERIOD_ENDED) return i18n.t('common:usagePeriod.paused')
   return ''

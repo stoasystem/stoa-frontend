@@ -5,6 +5,7 @@ import { QrCode } from '@/features/uploads/QrCode'
 import type { PhoneCodeView } from '@/features/uploads/usePhoneUploadCode'
 import { useObjectUrl } from '@/features/uploads/drawnImage'
 import { phoneUploadUrl } from '@/services/files/uploadCodeApi'
+import { ATTACHMENTS_PER_MESSAGE } from '@/services/files/uploadLimits'
 import type { ValidatedUpload } from '@/types/file'
 
 const QR_SIZE = 148
@@ -21,21 +22,35 @@ function minutesAndSeconds(ms: number) {
  * the card says so; once the photo has passed it is shown here, and joins the
  * question only when the student adds it -- whoever scans first holds the code,
  * so a photo is never added unseen (stoa-backend#171, audit item M1).
+ *
+ * With the question's files already at the most a message carries, the photo
+ * stays on the card, which says to remove one first; "Add photo" waits until
+ * there is room (#788). Closing the card then would lose the photo for good.
+ *
+ * When asking how far the phone has got fails, the card says so and asks
+ * again on "Try again", rather than counting down as if all were well (#788).
  */
 export function PhoneUploadCard({
   view,
   onAdd,
   onRenew,
+  onRetry,
   onClose,
+  noRoom = false,
 }: {
   view: PhoneCodeView
   onAdd: (upload: ValidatedUpload) => void
+  /** Asks the server again how far the phone has got, after it could not be reached. */
+  onRetry: () => void
+  /** The question's files are at the most a message carries: the photo waits for room. */
+  noRoom?: boolean
   /** A fresh code, in place of one that ran out, failed or was never made. */
   onRenew: () => void
   onClose: () => void
 }) {
   const { t } = useTranslation('chat')
   const sentence = view.step === 'unmade' ? t(`ask.phone.unmade.${view.problem}`) : t(`ask.phone.${view.step}`)
+  const waitsForRoom = view.step === 'ready' && Boolean(view.photo) && noRoom
   const renew = (
     <Button size="small" variant="tinted" onClick={onRenew}>
       {t(view.step === 'unmade' ? 'ask.phone.tryAgain' : 'ask.phone.newCode')}
@@ -67,7 +82,7 @@ export function PhoneUploadCard({
       {view.step === 'ready' && <Preview photo={view.photo} />}
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         {view.step === 'waiting' && <h3 className="m-0 text-[15px] font-semibold text-ink">{t('ask.phone.title')}</h3>}
-        {view.step === 'unmade' || view.step === 'failed' || (view.step === 'ready' && view.photoFailed) ? (
+        {view.step === 'unmade' || view.step === 'failed' || view.step === 'lost' || (view.step === 'ready' && view.photoFailed) ? (
           <p role="alert" className="m-0 text-[13px] text-red">
             {view.step === 'ready' ? t('ask.phone.photoFailed') : sentence}
           </p>
@@ -81,10 +96,23 @@ export function PhoneUploadCard({
             {t('ask.phone.validFor', { time: minutesAndSeconds(view.remainingMs) })}
           </p>
         )}
+        {waitsForRoom && (
+          <p role="alert" data-phone-no-room className="m-0 text-[13px] text-red">
+            {t('ask.phone.noRoom', { count: ATTACHMENTS_PER_MESSAGE })}
+          </p>
+        )}
+        {view.step === 'lost' && (
+          <div>
+            <Button size="small" variant="tinted" onClick={onRetry} disabled={view.checking} aria-busy={view.checking || undefined}>
+              {t('ask.phone.tryAgain')}
+            </Button>
+          </div>
+        )}
         {view.step === 'ready' && view.photo && (
           <div className="flex flex-wrap gap-2">
             <Button
               size="small"
+              disabled={waitsForRoom}
               onClick={() =>
                 onAdd({
                   uploadId: view.uploadId,

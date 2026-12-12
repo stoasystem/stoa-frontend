@@ -98,7 +98,8 @@
       "startFailed": "La conversation n’a pas pu démarrer. Réessaie.",
       "answerFailed": "L’explication n’a pas pu être préparée pour le moment. Réessaie ou demande à un enseignant.",
       "dailyLimit": "Tu as utilisé tous tes messages pour aujourd’hui. Reviens demain, ou demande à un enseignant si tu as besoin d’aide maintenant.",
-      "weeklyAllowance": "Ton quota d’IA pour cette semaine est épuisé. Il revient lundi prochain (heure de Zurich). Demande à un enseignant si tu as besoin d’aide maintenant."
+      "weeklyAllowance": "Ton quota d’IA pour cette semaine est épuisé. Il revient lundi prochain (heure de Zurich). Demande à un enseignant si tu as besoin d’aide maintenant.",
+      "unreadablePlaceholder": "Recharge la conversation pour continuer à poser des questions"
     },
     "answer": {
       "steps": "Étapes",
@@ -212,7 +213,10 @@
           "continue": "Continuer",
           "withoutMic": "Entrer sans micro",
           "cancel": "Pas maintenant"
-        }
+        },
+        "offline": "Ta demande reste ouverte. Dès qu’un enseignant sera de retour et l’acceptera, tu pourras entrer ici dans la classe en ligne.",
+        "assignedTitle": "Ta demande a été transmise à {{name}}",
+        "assigned": "Dès que {{name}} l’aura acceptée, tu pourras entrer ici dans la classe en ligne."
       },
       "remainingByMode": {
         "line": "Cette semaine : {{list}}",
@@ -220,7 +224,8 @@
         "left_other": "{{mode}} : encore {{count}}",
         "upgrade": "{{mode}} : avec l’option Classe en ligne",
         "left_many": "{{mode}} : encore {{count}}"
-      }
+      },
+      "offlineTitle": "Aucun enseignant n’est en ligne pour le moment"
     },
     "practice": {
       "subtitle": "Connaît la question sur laquelle tu es",
@@ -288,7 +293,9 @@
       "failed": "La photo n’est pas arrivée. Crée un nouveau code et réessaie.",
       "expired": "Ce code a expiré. Crées-en un nouveau.",
       "newCode": "Nouveau code",
-      "tryAgain": "Réessayer"
+      "tryAgain": "Réessayer",
+      "noRoom": "Il n’y a plus de place pour cette photo : une question prend au maximum {{count}} fichiers. Retires-en un ci-dessous, puis ajoute la photo.",
+      "lost": "Impossible de vérifier pour l’instant si ton téléphone a envoyé la photo. Vérifie ta connexion internet, puis réessaie."
     },
     "teacherImages": {
       "label": "Images de l’enseignant·e",

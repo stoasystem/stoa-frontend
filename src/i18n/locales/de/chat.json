@@ -98,7 +98,8 @@
       "startFailed": "Die Unterhaltung konnte nicht gestartet werden. Versuch es noch einmal.",
       "answerFailed": "Die Erklärung konnte gerade nicht erstellt werden. Versuch es noch einmal oder frag eine Lehrperson.",
       "dailyLimit": "Deine Nachrichten für heute sind aufgebraucht. Komm morgen wieder, oder frag eine Lehrperson, wenn du jetzt Hilfe brauchst.",
-      "weeklyAllowance": "Dein KI-Kontingent für diese Woche ist aufgebraucht. Es ist nächsten Montag (Zürcher Zeit) wieder da. Frag eine Lehrperson, wenn du jetzt Hilfe brauchst."
+      "weeklyAllowance": "Dein KI-Kontingent für diese Woche ist aufgebraucht. Es ist nächsten Montag (Zürcher Zeit) wieder da. Frag eine Lehrperson, wenn du jetzt Hilfe brauchst.",
+      "unreadablePlaceholder": "Lade die Unterhaltung neu, um weiterzufragen"
     },
     "answer": {
       "steps": "Schritte",
@@ -209,14 +210,18 @@
           "continue": "Weiter",
           "withoutMic": "Ohne Mikrofon eintreten",
           "cancel": "Jetzt nicht"
-        }
+        },
+        "offline": "Deine Anfrage bleibt offen. Sobald eine Lehrperson wieder da ist und sie annimmt, kannst du hier ins Online-Klassenzimmer eintreten.",
+        "assignedTitle": "Deine Anfrage ist bei {{name}}",
+        "assigned": "Sobald {{name}} sie annimmt, kannst du hier ins Online-Klassenzimmer eintreten."
       },
       "remainingByMode": {
         "line": "Diese Woche: {{list}}",
         "left_one": "{{mode}} noch {{count}}",
         "left_other": "{{mode}} noch {{count}}",
         "upgrade": "{{mode}} mit der Option Online-Klassenzimmer"
-      }
+      },
+      "offlineTitle": "Gerade ist keine Lehrperson online"
     },
     "practice": {
       "subtitle": "Kennt die Aufgabe, an der du bist",
@@ -284,7 +289,9 @@
       "failed": "Das Foto ist nicht angekommen. Erstell einen neuen Code und versuch es noch einmal.",
       "expired": "Dieser Code ist abgelaufen. Erstell einen neuen.",
       "newCode": "Neuer Code",
-      "tryAgain": "Noch einmal versuchen"
+      "tryAgain": "Noch einmal versuchen",
+      "noRoom": "Für dieses Foto ist kein Platz mehr: Eine Frage nimmt höchstens {{count}} Dateien. Entferne unten eine, dann füg das Foto hinzu.",
+      "lost": "Gerade lässt sich nicht nachsehen, ob dein Handy das Foto geschickt hat. Prüf deine Internetverbindung und versuch es noch einmal."
     },
     "teacherImages": {
       "label": "Bilder der Lehrperson",

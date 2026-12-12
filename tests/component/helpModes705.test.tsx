@@ -466,3 +466,56 @@ describe('the new copy', () => {
     expect(teacher).toMatch(/\bSie\b/)
   })
 })
+
+describe('the student’s card says one thing at a time (#789)', () => {
+  const show = (status: TeacherHelpStatus, mode: HelpMode | undefined, teachersOnline: boolean) => {
+    const request: TeacherHelpRequest = {
+      requestId: 'r1', conversationId: 'c1', status, mode, teacherName: 'Anna', createdAt: '2026-11-17T10:00:00Z',
+    }
+    render(
+      <I18nextProvider i18n={i18n}>
+        <TeacherHelpStatusCard request={request} teachersOnline={teachersOnline} />
+      </I18nextProvider>,
+    )
+    return screen.getByRole('region', { name: deChat.ask.help.cardLabel })
+  }
+  const named = (words: string) => words.replace('{{name}}', 'Anna')
+
+  it('no teacher online: not "we are looking for one" over it', () => {
+    const card = show('pending', 'text', false)
+    expect(card).toHaveTextContent(deChat.ask.help.offlineTitle)
+    expect(card).toHaveTextContent(deChat.ask.help.offline)
+    expect(card).not.toHaveTextContent(deChat.ask.help.title.pending)
+  })
+
+  it('a classroom request with no teacher online: the classroom once one accepts, no reply promised here', () => {
+    const card = show('pending', 'classroom', false)
+    expect(card).toHaveTextContent(deChat.ask.help.offlineTitle)
+    expect(card).toHaveTextContent(deChat.ask.help.classroom.offline)
+    expect(card).not.toHaveTextContent(deChat.ask.help.offline)
+  })
+
+  it('a classroom request given to a teacher who has not accepted: no "joins this conversation"', () => {
+    const card = show('assigned', 'classroom', true)
+    expect(card).toHaveTextContent(named(deChat.ask.help.classroom.assignedTitle))
+    expect(card).toHaveTextContent(named(deChat.ask.help.classroom.assigned))
+    expect(card).not.toHaveTextContent(named(deChat.ask.help.title.assigned))
+  })
+
+  it('a text request given to a teacher still says they join this conversation', () => {
+    const card = show('assigned', 'text', true)
+    expect(card).toHaveTextContent(named(deChat.ask.help.title.assigned))
+    expect(card).toHaveTextContent(deChat.ask.help.body.assigned)
+  })
+
+  it('has the new words in all four languages, du for students and no ß', () => {
+    for (const [language, bundle] of Object.entries({ de: deChat, en: enChat, fr: frChat, it: itChat })) {
+      expect(bundle.ask.help.offlineTitle, language).toBeTruthy()
+      expect(bundle.ask.help.classroom.offline, language).toBeTruthy()
+      expect(bundle.ask.help.classroom.assignedTitle, language).toContain('{{name}}')
+      expect(bundle.ask.help.classroom.assigned, language).toContain('{{name}}')
+    }
+    const german = [deChat.ask.help.offlineTitle, deChat.ask.help.classroom.offline, deChat.ask.help.classroom.assignedTitle, deChat.ask.help.classroom.assigned].join(' ')
+    expect(german).not.toMatch(/ß|\bSie\b/)
+  })
+})
