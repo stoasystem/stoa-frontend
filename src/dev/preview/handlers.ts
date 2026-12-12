@@ -306,7 +306,8 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
     const summary: ConversationSummary = {
       id: `demo-conversation-${Date.now()}`,
       title: initialMessage ? titleOf(initialMessage) : '…',
-      subject: field<string>(body, 'subject') ?? 'math',
+      // No subject sent: a conversation for any subject, as the backend keeps it (stoa-backend#729).
+      subject: field<string>(body, 'subject') ?? null,
       grade: field<string>(body, 'grade') ?? demoProfileNow().grade,
       updatedAt: now(),
     }
