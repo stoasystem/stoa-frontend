@@ -41,6 +41,7 @@ vi.mock('@/hooks/notifications/useRealtimeNotifications', () => ({
 }))
 vi.mock('@/hooks/parent/useChildReportQuery', () => ({
   useChildReportQuery: () => ({ isLoading: false, isError: false, data: state.report }),
+  useChildReportForWeekQuery: () => ({ isLoading: false, isError: false, data: undefined }),
 }))
 vi.mock('@/hooks/parent/useChildLearningSummaryQuery', () => ({
   useChildLearningSummaryQuery: () => ({
@@ -229,12 +230,14 @@ describe('a pending or failed report shows only its status (#338)', () => {
     } satisfies ParentChildReportState
     renderPage()
 
-    expect(screen.getByText(deParent.report.week)).toBeInTheDocument()
+    expect(screen.getByText(new RegExp(`^${deParent.report.weekOf.split('{{')[0]}`))).toBeInTheDocument()
     expect(screen.getByText(deParent.report.status[status])).toBeInTheDocument()
     expect(screen.getByText(status === 'pending' ? deParent.report.pendingNote : deParent.report.failedNote)).toBeInTheDocument()
 
     for (const absent of [
       deParent.report.questions,
+      deParent.report.aiResolved,
+      deParent.report.mistakesLogged,
       deParent.report.practice,
       deParent.report.teacherHelp,
       deParent.report.weakTopics,

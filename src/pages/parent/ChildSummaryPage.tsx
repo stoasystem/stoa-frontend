@@ -3,7 +3,10 @@ import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { BackButton } from '@/components/common/BackButton'
 import { Breadcrumbs } from '@/components/common/Breadcrumbs'
+import { LoadingState } from '@/components/common/LoadingState'
 import { PageActions } from '@/components/common/PageActions'
+import { PageContainer } from '@/components/common/PageContainer'
+import { ParentLoadError } from '@/components/parent/ParentLoadError'
 import { ChildStarAnswersCard } from '@/components/parent/ChildStarAnswersCard'
 import { ChildSummaryHeader } from '@/components/parent/ChildSummaryHeader'
 import { ChildVoiceQuestionsCard } from '@/components/parent/ChildVoiceQuestionsCard'
@@ -30,13 +33,15 @@ function readableTopic(value: string, t: TFunction) {
   return getTopicLabel(value, t)
 }
 
-// The learning profile's labelled topics first; the summary's ids only when
-// the profile has none to give.
-function weakTopicLabels(profile: LearningProfile | undefined, summary: ChildLearningSummary, t: TFunction) {
-  const source = profile && profile.weakTopics.length > 0
-    ? profile.weakTopics.map((topic) => topic.label || topic.topicId)
-    : summary.weakTopics
-  return [...new Set(source.map((value) => readableTopic(value, t)).filter(Boolean))]
+/*
+ * The summary's weak topics, for when the learning profile has none to show.
+ * The profile's card (LearningProfileSignals) lists its own labelled topics;
+ * a second card drawing the same list beneath it said everything twice
+ * (#790), so the summary's list is drawn only when the profile's is empty.
+ */
+function fallbackWeakTopics(profile: LearningProfile | undefined, summary: ChildLearningSummary, t: TFunction) {
+  if (profile && profile.weakTopics.length > 0) return []
+  return [...new Set(summary.weakTopics.map((value) => readableTopic(value, t)).filter(Boolean))]
 }
 
 export function ChildSummaryPage() {
@@ -45,13 +50,13 @@ export function ChildSummaryPage() {
   const summaryQuery = useChildLearningSummaryQuery(childId)
   const learningProfileQuery = useChildLearningProfileQuery(childId)
   const summary = summaryQuery.data
-  const weakTopics = summary ? weakTopicLabels(learningProfileQuery.data, summary, tParent) : []
+  const weakTopics = summary && !learningProfileQuery.isLoading ? fallbackWeakTopics(learningProfileQuery.data, summary, tParent) : []
   // Opened from Reports, it leads back there (#411).
   const trail = useReportsTrail()
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <PageContainer className="p-0">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <Breadcrumbs
             items={[
@@ -63,16 +68,17 @@ export function ChildSummaryPage() {
         </div>
         {/* The page keeps a heading while the child loads or fails to (#339). */}
         {!summary && <h1 className="text-2xl font-semibold">{tParent('childSummary')}</h1>}
-        {summaryQuery.isLoading && (
-          <p role="status" className="text-sm text-muted-foreground">{tParent('summary.loading')}</p>
-        )}
+        {summaryQuery.isLoading && <LoadingState message={tParent('summary.loading')} />}
         {summaryQuery.isError && (
-          <p role="alert" className="text-sm text-destructive">{tParent('summary.loadFailed')}</p>
+          <ParentLoadError message={tParent('summary.loadFailed')} onRetry={() => summaryQuery.refetch()} />
         )}
         {summary && (
           <>
             <ChildSummaryHeader summary={summary} />
-            <div className="grid gap-4 md:grid-cols-3">
+            {/* The week's four figures, one group (#790: the fourth stood alone at the foot of the page). */}
+            <section className="space-y-3" data-week-stats>
+              <h2 className="text-lg font-semibold">{tParent('summary.thisWeek')}</h2>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {[
                 {
                   label: tParent('summary.questionsAsked'),
@@ -89,6 +95,11 @@ export function ChildSummaryPage() {
                   value: String(summary.practiceLessonsCompletedThisWeek),
                   description: tParent('summary.practiceCompletedDescription'),
                 },
+                {
+                  label: tParent('summary.teacherHelp'),
+                  value: String(summary.teacherHelpRequestsThisWeek),
+                  description: tParent('summary.teacherHelpDescription'),
+                },
               ].map((stat) => (
                 <Card key={stat.label}>
                   <CardContent className="p-4">
@@ -98,7 +109,8 @@ export function ChildSummaryPage() {
                   </CardContent>
                 </Card>
               ))}
-            </div>
+              </div>
+            </section>
             <ChildStarAnswersCard starAnswers={summary.starAnswers} />
             <LearningProfileSignals
               title={tParent('summary.subjectProfile')}
@@ -107,22 +119,21 @@ export function ChildSummaryPage() {
               isLoading={learningProfileQuery.isLoading}
               isError={learningProfileQuery.isError}
             />
-            <div className="grid gap-4 lg:grid-cols-2">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">{tParent('summary.weakTopics')}</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  {weakTopics.length === 0 && (
-                    <p className="text-sm text-muted-foreground">{tParent('summary.noWeakTopics')}</p>
-                  )}
-                  {weakTopics.map((topic) => (
-                    <p key={topic} className="text-sm">
-                      {topic}
-                    </p>
-                  ))}
-                </CardContent>
-              </Card>
+            <div className={weakTopics.length > 0 ? 'grid gap-4 lg:grid-cols-2' : 'grid gap-4'}>
+              {weakTopics.length > 0 && (
+                <Card data-summary-weak-topics>
+                  <CardHeader>
+                    <CardTitle className="text-lg">{tParent('summary.weakTopics')}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    {weakTopics.map((topic) => (
+                      <p key={topic} className="text-sm">
+                        {topic}
+                      </p>
+                    ))}
+                  </CardContent>
+                </Card>
+              )}
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg">{tParent('summary.recentActivity')}</CardTitle>
@@ -146,22 +157,11 @@ export function ChildSummaryPage() {
                 </CardContent>
               </Card>
             </div>
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">{tParent('summary.teacherHelp')}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-2xl font-semibold">{summary.teacherHelpRequestsThisWeek}</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {tParent('summary.teacherHelpDescription')}
-                </p>
-              </CardContent>
-            </Card>
             {/* The child's settings (#697): asking by voice, off until a parent allows it. */}
             {childId && <ChildVoiceQuestionsCard childId={childId} childName={summary.student.name} />}
           </>
         )}
-      </div>
+      </PageContainer>
     </DashboardLayout>
   )
 }

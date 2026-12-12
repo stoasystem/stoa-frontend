@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Toggle } from '@/components/base/Toggle'
+import { formattingLocale } from '@/i18n/languages'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useChildVoiceQuestionsQuery, useSetChildVoiceQuestionsMutation } from '@/hooks/parent/useChildVoiceQuestions'
 
@@ -28,7 +29,7 @@ export function ChildVoiceQuestionsCard({ childId, childName }: { childId: strin
   const setting = query.data
   const changed = setting?.changedAt ? new Date(setting.changedAt) : null
   const changedOn = changed && !Number.isNaN(changed.getTime())
-    ? new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, { dateStyle: 'long' }).format(changed)
+    ? new Intl.DateTimeFormat(formattingLocale(i18n.resolvedLanguage ?? i18n.language), { dateStyle: 'long' }).format(changed)
     : null
 
   return (
@@ -62,7 +63,10 @@ export function ChildVoiceQuestionsCard({ childId, childName }: { childId: strin
             <p id={`${titleId}-processing`} className="text-sm leading-6 text-muted-foreground">
               {t('voiceQuestions.processing')}
             </p>
-            <p className="text-sm text-muted-foreground">{t('voiceQuestions.off')}</p>
+            {/* What the switch's position means now: the off copy stood there with the switch on too (#790). */}
+            <p className="text-sm text-muted-foreground" data-child-voice-questions-state>
+              {t(setting.allowed ? 'voiceQuestions.on' : 'voiceQuestions.off')}
+            </p>
             {changedOn && setting.changedByMe != null && (
               <p data-child-voice-questions-changed className="text-xs text-muted-foreground">
                 {t(setting.changedByMe ? 'voiceQuestions.changedByMe' : 'voiceQuestions.changedByOther', { date: changedOn })}

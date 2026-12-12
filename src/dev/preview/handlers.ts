@@ -58,6 +58,14 @@ import {
   setDemoChildVoiceQuestions,
   setDemoStudentVoiceQuestions,
 } from '@/dev/preview/voice'
+import {
+  demoChildHistory,
+  demoChildProgress,
+  demoChildReport,
+  demoChildReportForWeek,
+  demoParentAccountOperations,
+  demoParentReadFails,
+} from '@/dev/preview/parent'
 import { DEMO_TEACHER_NAME } from '@/dev/demo/data'
 import { DEMO_BRIDGE_STAR, DEMO_KNOWLEDGE_POINT } from '@/dev/demo/data'
 import { DEMO_ANSWER_STYLE_CODES, DEMO_GRADE_CODES } from '@/dev/demo/data/student'
@@ -87,6 +95,7 @@ type Handler = (request: PreviewRequest) => unknown
 const REFUSAL = Symbol('refusal')
 type Refusal = { [REFUSAL]: number; data: unknown }
 const refuse = (status: number, code: string, message: string): Refusal => ({ [REFUSAL]: status, data: { detail: { code, message } } })
+const unavailable = () => refuse(503, 'service_unavailable', 'The demo backend failed this read once (parentFails).')
 const isRefusal = (data: unknown): data is Refusal => typeof data === 'object' && data !== null && REFUSAL in data
 
 const now = () => new Date().toISOString()
@@ -261,8 +270,14 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
     const said = await demoTranscription(body)
     return Array.isArray(said) ? refuse(said[0], said[1], 'Refused by the demo backend.') : said
   }],
-  ['GET', '/parents/me/children', () => demoParentChildren()],
-  ['GET', '/parents/me/children/:id/summary', ({ params }) => demoChildSummary(params.id)],
+  ['GET', '/parents/me/children', () => (demoParentReadFails('children') ? unavailable() : demoParentChildren())],
+  ['GET', '/parents/me/children/:id/summary', ({ params }) => (demoParentReadFails('summary') ? unavailable() : demoChildSummary(params.id))],
+  // The parent's other pages (#790, see `parent.ts`); `?parentFails=<page>` fails one read.
+  ['GET', '/parents/me/account-operations', () => (demoParentReadFails('account') ? unavailable() : demoParentAccountOperations())],
+  ['GET', '/parents/me/children/:id/report', ({ params }) => (demoParentReadFails('report') ? unavailable() : demoChildReport(params.id))],
+  ['GET', '/parents/me/children/:id/reports/:week', ({ params }) => (demoParentReadFails('report') ? unavailable() : demoChildReportForWeek(params.id, params.week))],
+  ['GET', '/parents/me/children/:id/history', ({ params }) => (demoParentReadFails('history') ? unavailable() : demoChildHistory(params.id))],
+  ['GET', '/adaptive/parents/me/children/:id/progress', ({ params }) => (demoParentReadFails('progress') ? unavailable() : demoChildProgress(params.id))],
   ['GET', '/parents/me/children/:id/learning-profile', ({ params }) => demoChildLearningProfile(params.id)],
   ['GET', '/parents/me/children/:id/voice-questions', ({ params }) => demoChildVoiceQuestions(params.id)],
   ['PUT', '/parents/me/children/:id/voice-questions', ({ params, body }) => {

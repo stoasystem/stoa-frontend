@@ -114,3 +114,27 @@ export function getUsageExplanation(
     : ''
   return translated || t('parent:accountOps.usageExplanations.unknown')
 }
+
+/*
+ * The same explanation as a parent reads it (#790). The sentences above are
+ * the operator's: they name the usage counter, the ledger, the quota period
+ * and TTL, which mean nothing to a family. A parent is told only what the
+ * figure means for them -- nothing used yet, no limit on this, or that STOA
+ * is still checking the count -- and nothing at all when the count is simply
+ * right (the card's badge says so) or the code is one without a parent's
+ * sentence. Null when there is nothing to say.
+ */
+export function getParentUsageNote(
+  usage: { explanationCode?: string | null; explanationParams?: Record<string, unknown> | null },
+  t: TFunction,
+) {
+  const code = usage.explanationCode
+  if (!code || !/^[a-z_]+$/.test(code)) return null
+  const params = Object.fromEntries(
+    Object.entries(usage.explanationParams ?? {}).map(([name, value]) => [
+      name,
+      value === 'unknown' ? t('parent:accountOps.usageExplanations.limitUnknown') : String(value),
+    ]),
+  )
+  return t(`parent:accountOps.parentUsageNotes.${code}`, { ...params, defaultValue: '' }) || null
+}

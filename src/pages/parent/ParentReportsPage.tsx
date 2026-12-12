@@ -6,6 +6,7 @@ import { PageContainer } from '@/components/common/PageContainer'
 import { PageHeader } from '@/components/common/PageHeader'
 import { PageSkeleton } from '@/components/common/PageSkeleton'
 import { NoLinkedChildrenNotice } from '@/components/parent/NoLinkedChildrenNotice'
+import { ParentLoadError } from '@/components/parent/ParentLoadError'
 import { useParentChildrenQuery } from '@/hooks/parent/useParentChildrenQuery'
 import { fromReports } from '@/hooks/parent/useReportsTrail'
 import { getGradeLabel, getSubjectLabel } from '@/lib/displayLabels'
@@ -53,7 +54,9 @@ export function ParentReportsPage() {
             <p className="m-0 text-[15px] leading-[1.45] text-caption">{t('reports.studentReportsDescription')}</p>
           )}
           {childrenQuery.isLoading && <PageSkeleton rows={3} />}
-          {childrenQuery.isError && <p role="alert" className="text-sm text-red">{t('loadChildrenFailed')}</p>}
+          {childrenQuery.isError && (
+            <ParentLoadError message={t('loadChildrenFailed')} onRetry={() => childrenQuery.refetch()} />
+          )}
           {childrenQuery.data && children.length === 0 && (
             <NoLinkedChildrenNotice headline={t('reports.noChildren')} />
           )}

@@ -1,25 +1,40 @@
 import { AlertTriangle, CheckCircle2, ShieldAlert, UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { BackButton } from '@/components/common/BackButton'
+import { Breadcrumbs } from '@/components/common/Breadcrumbs'
+import { PageActions } from '@/components/common/PageActions'
 import { PageContainer } from '@/components/common/PageContainer'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { NameAndEmail } from '@/components/parent/NameAndEmail'
+import { ParentLoadError } from '@/components/parent/ParentLoadError'
 import { ParentNotificationSettingsCard } from '@/components/parent/ParentNotificationSettingsCard'
 import { VerificationRecoveryEvidence } from '@/components/parent/VerificationRecoveryEvidence'
 import { DeleteAccountGroup } from '@/features/account/DeleteAccountGroup'
 import {
   getAccountStateLabel,
   getIssueLabel,
+  getParentUsageNote,
   getQuotaPeriodLabel,
   getUsageActionLabel,
-  getUsageExplanation,
   getUsageSupportActionLabel,
   supportStateTone,
 } from '@/components/parent/accountOperationsView'
 import { useParentAccountOperationsQuery } from '@/hooks/parent/useParentAccountOperationsQuery'
 import { DashboardLayout } from '@/layouts/DashboardLayout'
+import { useAuthStore } from '@/store/authStore'
 import type { AccountOperationsChild, AccountOperationsUsage, ParentAccountOperations } from '@/types/parentAccountOperations'
 
+/*
+ * A parent's account and family page (#790). One name everywhere a parent
+ * meets it -- the Overview row, the browser tab and this header all say
+ * "Account and family". The order is what a parent comes here for: is the
+ * account all right, the account number an administrator needs to link
+ * another child, then the two things they can change themselves (the email
+ * settings and deleting the account), and only then the details: each child's
+ * link, the parent's own sign-in, and the usage figures.
+ */
 export function ParentAccountOperationsPage() {
   const { t } = useTranslation('parent')
   const query = useParentAccountOperationsQuery()
@@ -27,27 +42,31 @@ export function ParentAccountOperationsPage() {
   return (
     <DashboardLayout>
       <PageContainer className="space-y-6 p-0">
-        <PageHeader
-          eyebrow={t('accountOps.eyebrow')}
-          title={t('accountOps.title')}
-          description={t('accountOps.description')}
-        />
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <Breadcrumbs items={[{ label: t('dashboardTitle'), to: '/parent' }, { label: t('accountOps.title') }]} />
+          <PageActions secondary={<BackButton label={t('dashboardTitle')} to="/parent" />} />
+        </div>
+        <PageHeader title={t('accountOps.title')} description={t('accountOps.description')} />
 
         {query.isLoading && <LoadingPanel />}
-        {query.isError && <ErrorPanel />}
-        {query.data && <AccountOperationsContent data={query.data} />}
+        {query.isError && (
+          <ParentLoadError message={t('accountOps.loadFailed')} onRetry={() => query.refetch()} />
+        )}
+        {query.data && <AccountSummary data={query.data} />}
 
         {/* Its own read: shown whether or not the account's status loads (#621). */}
         <ParentNotificationSettingsCard />
-        {/* A parent's account page: deleting the account sits last, as on /me (#651). */}
         <DeleteAccountGroup />
+
+        {query.data && <AccountDetails data={query.data} />}
       </PageContainer>
     </DashboardLayout>
   )
 }
 
-function AccountOperationsContent({ data }: { data: ParentAccountOperations }) {
+function AccountSummary({ data }: { data: ParentAccountOperations }) {
   const { t } = useTranslation('parent')
+  const accountNumber = useAuthStore((state) => state.user?.accountNumber ?? '')
   const state = data.supportState.state
   const Icon = state === 'blocked' ? ShieldAlert : state === 'attention' ? AlertTriangle : CheckCircle2
   const issues = [...data.supportState.blockers, ...data.supportState.warnings]
@@ -81,13 +100,16 @@ function AccountOperationsContent({ data }: { data: ParentAccountOperations }) {
         )}
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      {/* Two facts, two columns (#790: the grid had three, one left empty by card 007's billing card). */}
+      <div className="grid gap-4 sm:grid-cols-2" data-account-facts>
+        {/* The number an administrator needs to link a child -- the second as much as the first (#790). */}
         <AccountFactCard
-          title={t('accountOps.parentVerification')}
-          value={getAccountStateLabel(data.parent.verification?.emailVerificationStatus, t)}
-          detail={data.parent.email}
+          title={t('accountOps.accountNumber')}
+          value={accountNumber || t('accountOps.accountNumberMissing')}
+          detail={t('accountOps.accountNumberHint')}
+          testId="parent-account-number"
         />
-        {/* Card 007: frozen. To unfreeze, restore the billing fact card:
+        {/* Card 007: frozen. To unfreeze, restore the billing fact card and widen the grid to three:
           * <AccountFactCard title={t('accountOps.billing')}
           *   value={formatStatus(data.billing.status)}
           *   detail={t('accountOps.billingDetail', { tier: formatStatus(data.billing.subscriptionTier) })} /> */}
@@ -101,9 +123,14 @@ function AccountOperationsContent({ data }: { data: ParentAccountOperations }) {
           }
         />
       </div>
+    </>
+  )
+}
 
-      <VerificationRecoveryEvidence parent={data.parent} children={data.children} />
-
+function AccountDetails({ data }: { data: ParentAccountOperations }) {
+  const { t } = useTranslation('parent')
+  return (
+    <>
       {data.children.length === 0 ? (
         <Card>
           <CardContent className="p-5 text-sm text-muted-foreground">
@@ -121,19 +148,22 @@ function AccountOperationsContent({ data }: { data: ParentAccountOperations }) {
         </section>
       )}
 
+      {/* The parent's own sign-in only: each child's verification is on its row above, once (#790). */}
+      <VerificationRecoveryEvidence parent={data.parent} children={[]} title={t('accountOps.evidence.ownTitle')} />
+
       <UsageSection usage={data.usage} children={data.children} />
     </>
   )
 }
 
-function AccountFactCard({ title, value, detail }: { title: string; value: string; detail: string }) {
+function AccountFactCard({ title, value, detail, testId }: { title: string; value: string; detail: string; testId?: string }) {
   return (
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-sm text-muted-foreground">{title}</CardTitle>
       </CardHeader>
       <CardContent>
-        <p className="text-2xl font-semibold text-foreground">{value}</p>
+        <p className="text-2xl font-semibold text-foreground" data-testid={testId}>{value}</p>
         <p className="mt-1 text-sm text-muted-foreground">{detail}</p>
       </CardContent>
     </Card>
@@ -146,22 +176,21 @@ function ChildOperationsRow({ child }: { child: AccountOperationsChild }) {
   const usageLabel = usage
     ? t('accountOps.usageUsed', { consumed: usage.consumed, limit: usage.limit })
     : t('accountOps.usageUnavailable')
+  const verification = child.profile.verification ?? child.verification
   return (
-    <Card>
-      <CardContent className="grid gap-4 p-5 lg:grid-cols-[minmax(0,1.1fr)_repeat(5,minmax(8rem,0.7fr))]">
-        <div className="flex min-w-0 items-start gap-3">
+    <Card data-child-operations-row>
+      {/* The name and four figures: five columns, every one of them drawn (#790). */}
+      <CardContent className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.1fr)_repeat(4,minmax(8rem,0.7fr))]">
+        <div className="flex min-w-0 items-start gap-3 sm:col-span-2 lg:col-span-1">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[hsl(var(--stoa-brand-burgundy-soft))] text-primary">
             <UserRound className="h-5 w-5" aria-hidden="true" />
           </div>
-          <div className="min-w-0">
-            <p className="font-semibold text-foreground">{child.profile.name || child.profile.email}</p>
-            <p className="truncate text-sm text-muted-foreground">{child.profile.email}</p>
-          </div>
+          <NameAndEmail name={child.profile.name} email={child.profile.email} />
         </div>
         <ChildMetric label={t('accountOps.binding')} value={getAccountStateLabel(child.binding.status, t)} />
-        <ChildMetric label={t('accountOps.verification')} value={getAccountStateLabel(child.profile.verification?.emailVerificationStatus ?? child.verification?.emailVerificationStatus, t)} />
-        <ChildMetric label={t('accountOps.recovery')} value={getAccountStateLabel((child.profile.verification ?? child.verification)?.supportAction, t)} />
-        {/* Card 007: frozen. To unfreeze, restore the plan metric:
+        <ChildMetric label={t('accountOps.verification')} value={getAccountStateLabel(verification?.emailVerificationStatus, t)} />
+        <ChildMetric label={t('accountOps.recovery')} value={getAccountStateLabel(verification?.supportAction, t)} />
+        {/* Card 007: frozen. To unfreeze, restore the plan metric and widen the grid to repeat(5, ...):
           * <ChildMetric label={t('accountOps.plan')}
           *   value={formatStatus(child.entitlement?.effectivePlan)} /> */}
         <ChildMetric label={t('accountOps.usage')} value={usageLabel} muted={Boolean(usage?.unreconciled)} />
@@ -197,36 +226,38 @@ function UsageSection({ usage, children }: { usage: AccountOperationsUsage[]; ch
     <section className="space-y-3">
       <h2 className="text-xl font-semibold text-foreground">{t('accountOps.usageSummary')}</h2>
       <div className="grid gap-3 md:grid-cols-2">
-        {usage.map((item) => (
-          <Card key={`${item.studentId}-${item.quotaPeriod}-${item.action}`}>
-            <CardContent className="p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">{childName(item.studentId)}</p>
-                  <p className="font-semibold text-foreground">{getUsageActionLabel(item.action, t)}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">{getQuotaPeriodLabel(item.quotaPeriod, t, i18n.language)}</p>
+        {usage.map((item) => {
+          const note = getParentUsageNote(item, t)
+          return (
+            <Card key={`${item.studentId}-${item.quotaPeriod}-${item.action}`}>
+              <CardContent className="p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">{childName(item.studentId)}</p>
+                    <p className="font-semibold text-foreground">{getUsageActionLabel(item.action, t)}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{getQuotaPeriodLabel(item.quotaPeriod, t, i18n.language)}</p>
+                  </div>
+                  <Badge variant={item.unreconciled ? 'outline' : 'secondary'}>
+                    {item.unreconciled ? t('accountOps.reconciling') : t('accountOps.matched')}
+                  </Badge>
                 </div>
-                <Badge variant={item.unreconciled ? 'outline' : 'secondary'}>
-                  {item.unreconciled ? t('accountOps.reconciling') : t('accountOps.matched')}
-                </Badge>
-              </div>
-              <p className="mt-4 text-2xl font-semibold text-foreground">
-                {t('accountOps.remaining', { count: item.remaining })}
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {t('accountOps.consumedOfLimit', { consumed: item.consumed, limit: item.limit })}
-              </p>
-              {item.supportAction && (
-                <p className="mt-3 text-sm font-medium text-foreground">
-                  {t('accountOps.support', { action: getUsageSupportActionLabel(item.supportAction, t) })}
+                <p className="mt-4 text-2xl font-semibold text-foreground">
+                  {t('accountOps.remaining', { count: item.remaining })}
                 </p>
-              )}
-              {getUsageExplanation(item, t) && (
-                <p className="mt-1 text-sm text-muted-foreground">{getUsageExplanation(item, t)}</p>
-              )}
-            </CardContent>
-          </Card>
-        ))}
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {t('accountOps.consumedOfLimit', { consumed: item.consumed, limit: item.limit })}
+                </p>
+                {item.supportAction && (
+                  <p className="mt-3 text-sm font-medium text-foreground">
+                    {t('accountOps.support', { action: getUsageSupportActionLabel(item.supportAction, t) })}
+                  </p>
+                )}
+                {/* In a parent's words, never the operator's (#790). */}
+                {note && <p className="mt-1 text-sm text-muted-foreground" data-usage-note>{note}</p>}
+              </CardContent>
+            </Card>
+          )
+        })}
       </div>
     </section>
   )
@@ -239,18 +270,6 @@ function LoadingPanel() {
         <div className="h-4 w-40 rounded bg-muted" />
         <div className="h-4 w-full max-w-xl rounded bg-muted" />
         <div className="h-4 w-2/3 rounded bg-muted" />
-      </CardContent>
-    </Card>
-  )
-}
-
-function ErrorPanel() {
-  const { t } = useTranslation('parent')
-
-  return (
-    <Card>
-      <CardContent className="p-5 text-sm text-destructive" role="alert">
-        {t('accountOps.loadFailed')}
       </CardContent>
     </Card>
   )
