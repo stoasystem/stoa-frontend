@@ -41,7 +41,9 @@ const path = params.get('path') ?? surface?.path(points) ?? '/'
 const signedIn = params.has('signedIn') ? params.get('signedIn') !== '0' : (surface?.signedIn ?? true)
 const language = params.get('lang')
 const longNames = params.get('longNames') === '1'
-const newcomer = params.get('newcomer') === '1' || surface?.demo === 'newcomer'
+// `newcomer=kb`: the newcomer on the knowledge base's own constellations, where the carousel's cards have "Start".
+const knowledgeBaseNewcomer = params.get('newcomer') === 'kb' || (params.get('newcomer') === null && surface?.sky === 'knowledge-base')
+const newcomer = params.get('newcomer') === '1' || knowledgeBaseNewcomer || surface?.demo === 'newcomer' || surface?.demo === 'first-lit'
 const aboutYouLater = params.get('aboutYou') === 'later' || surface?.aboutYou === 'later'
 const languageFirst = params.get('languageFirst') === '1' || surface?.languageFirst === true
 const guideFresh = params.get('guide') === 'fresh' || surface?.guide === 'fresh'
@@ -54,7 +56,7 @@ const stuckAfter = !params.has('stuckAfter') && surface?.stuckAfter ? surface.st
 // Kept in the address: once the page moves, `path` replaces the surface, and a reload stays a newcomer's.
 if ((newcomer && !params.has('newcomer')) || (aboutYouLater && !params.has('aboutYou')) || (languageFirst && !params.has('languageFirst')) || (guideFresh && !params.has('guide')) || stuckAfter !== null) {
   const url = new URL(window.location.href)
-  if (newcomer) url.searchParams.set('newcomer', '1')
+  if (newcomer) url.searchParams.set('newcomer', knowledgeBaseNewcomer ? 'kb' : '1')
   if (guideFresh) url.searchParams.set('guide', 'fresh')
   if (aboutYouLater) url.searchParams.set('aboutYou', 'later')
   if (languageFirst) url.searchParams.set('languageFirst', '1')
@@ -74,7 +76,7 @@ async function start() {
   await installInterception()
   const { LANGUAGE_STORAGE_KEY, isSupportedLanguage } = await import('@/i18n/languages')
   if (language && isSupportedLanguage(language)) localStorage.setItem(LANGUAGE_STORAGE_KEY, language)
-  const [, { default: i18n, i18nReady }, { demo, setDemoLanguage, resetDemoServer, startAsNewcomer, forgetDemoLanguage, finishDemoKnowledgePoint, makeReviewDue, makeReviewScheduled }] = await Promise.all([
+  const [, { default: i18n, i18nReady }, { demo, setDemoLanguage, resetDemoServer, startAsNewcomer, forgetDemoLanguage, finishDemoKnowledgePoint, makeReviewDue, makeReviewScheduled, saveDemoProfile, startOnKnowledgeBase }] = await Promise.all([
     import('../../index.css'),
     import('@/i18n'),
     import('@/dev/preview/demoSource'),
@@ -86,6 +88,9 @@ async function start() {
   setDemoLanguage(isSupportedLanguage(reading) ? reading : 'en')
   if (fresh) resetDemoServer()
   if (newcomer) startAsNewcomer(fresh)
+  if (knowledgeBaseNewcomer) startOnKnowledgeBase()
+  // A newcomer whose profile already says the year group (and mathematics): "About you" does not ask.
+  if (surface?.grade) saveDemoProfile({ grade: surface.grade, primarySubjects: ['math'] })
   if (languageFirst) forgetDemoLanguage(fresh)
   if (aboutYouLater) {
     // "About you" put off in this tab (#591), as its "Later" leaves it: the page's storage is the preview's own.
@@ -117,7 +122,8 @@ async function start() {
       localStorage.removeItem(onceKey('galaxyBrighter', DEMO_STUDENT_ID))
     }
   }
-  if (surface?.demo === 'demo-point-finished' || surface?.firstStarLit) finishDemoKnowledgePoint()
+  // `first-lit`: a newcomer's sky with the demo knowledge point's lessons all done -- the first star lit.
+  if (surface?.demo === 'demo-point-finished' || surface?.demo === 'first-lit' || surface?.firstStarLit) finishDemoKnowledgePoint()
   if (surface?.demo === 'review-due') makeReviewDue()
   if (surface?.demo === 'review-scheduled') makeReviewScheduled()
 
@@ -170,7 +176,7 @@ async function start() {
   createRoot(root).render(
     <StrictMode>
       <AppProviders>
-        <PreviewLighting longNames={longNames} newcomer={newcomer}>
+        <PreviewLighting longNames={longNames} newcomer={newcomer && !knowledgeBaseNewcomer}>
           <MemoryRouter initialEntries={[path]}>
             <AuthBootstrap />
             <PreviewChrome initialPath={path} open={surface?.open} focus={surface?.focus} pending={surface?.pending} readyWhen={surface?.readyWhen} />
