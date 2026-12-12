@@ -5,9 +5,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
-import { boxesOverlap } from '@/features/starmap/render/labels'
+import { boxesOverlap, REGION_NAMED, regionKeyStars } from '@/features/starmap/render/labels'
 import type { LayerTarget } from '@/features/starmap/view/layers'
-import type { SceneData, SceneFrame, StarMapRenderer } from '@/features/starmap/render/types'
+import { STATE_IN_PROGRESS, type SceneData, type SceneFrame, type StarMapRenderer } from '@/features/starmap/render/types'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { orderedStars } from '@/features/starmap/model/starMap'
 import { regionById } from '@/features/starmap/constellation/regions'
@@ -90,7 +90,9 @@ describe('星座近景的星名', () => {
     ]) {
       const s = sky(size)
       const region = biggestRegion(s)
-      s.engine.focusRegion(region)
+      // 卡 139 补：第 2 级只写关键星；到第 3 级（选中一颗星）才写全，挤的时候垫底色。
+      const star = s.map.stars.find((each) => each.nebulaId === region)!
+      s.engine.setTarget({ layer: 'star', nebulaId: region, unitId: star.unitId })
       s.settle()
       const scene = s.scene()
       const names = s.stats().starNames ?? []
@@ -222,19 +224,101 @@ describe('卡 137 补：打开一个星座区的地址（第 2 级）就有星�
   ]
   for (const page of pages) {
     for (const nebulaId of ['math-functions', 'math-equations', 'math-integers']) {
-      it(`${page.name} ${nebulaId}：落地即第 2 级，星名不互相压，下一步那颗一定有名字`, () => {
+      it(`${page.name} ${nebulaId}：落地即第 2 级，只写关键星（下一步那颗与在学的，每座至多两颗），名字不互相压`, () => {
         const s = sky(page, page.bands, { layer: 'nebula', nebulaId })
         const frame = s.frame()
+        const scene = s.scene()
         expect(frame.level).toBe(2)
         expect(s.engine.zoomLevel).toBe(2)
         expect(frame.starLabelAlpha).toBe(1)
+        expect(frame.restStarNames).toBe(0)
         const names = (s.stats().starNames ?? []).filter((b) => b.alpha > 0.5)
-        expect(names.length).toBeGreaterThanOrEqual(5)
         for (let a = 0; a < names.length; a += 1) for (let b = a + 1; b < names.length; b += 1) expect(boxesOverlap(names[a], names[b])).toBe(false)
+        const next = new Set([...(scene.regionNext ?? [])].filter((i) => i >= 0))
+        const perRegion = new Map<number, number>()
+        for (const name of names) {
+          expect(next.has(name.star) || scene.state[name.star] === STATE_IN_PROGRESS, scene.names[name.star]).toBe(true)
+          const n = scene.nebula[name.star]
+          perRegion.set(n, (perRegion.get(n) ?? 0) + 1)
+        }
+        for (const count of perRegion.values()) expect(count).toBeLessThanOrEqual(REGION_NAMED)
         const breathing = frame.attention?.breathe ?? -1
         if (breathing >= 0) expect(names.some((b) => b.star === breathing)).toBe(true)
         s.engine.destroy()
       })
     }
   }
+})
+
+describe('卡 139 补：第 2 级其余的星悬停、聚焦才写名字；第 3 级照旧', () => {
+  const page = { width: 1280, height: 744, bands: { top: 150, bottom: 178, panels: { port: 260, card: 444, inset: 68 } } }
+  const others = (s: Sky, nebulaId: string) => {
+    const scene = s.scene()
+    const n = scene.nebulae.findIndex((nebula) => nebula.topicId === nebulaId)
+    const named = new Set((s.stats().starNames ?? []).filter((b) => b.alpha > 0.5).map((b) => b.star))
+    const frame = s.frame()
+    const out: number[] = []
+    for (let i = 0; i < scene.count; i += 1) {
+      if (scene.nebula[i] !== n || named.has(i)) continue
+      if (frame.x[i] < 40 || frame.x[i] > page.width - 40 || frame.y[i] < 200 || frame.y[i] > page.height - 220) continue
+      out.push(i)
+    }
+    return out
+  }
+
+  it('悬停一颗没写名字的星，它的名字出来', () => {
+    const s = sky(page, page.bands, { layer: 'nebula', nebulaId: 'math-integers' })
+    const quiet = others(s, 'math-integers')
+    expect(quiet.length).toBeGreaterThan(0)
+    const star = quiet[0]
+    s.engine.hoverAt(s.frame().x[star], s.frame().y[star])
+    s.settle()
+    expect((s.stats().starNames ?? []).some((b) => b.star === star && b.alpha > 0.5)).toBe(true)
+    s.engine.hoverAt(null)
+    s.settle()
+    expect((s.stats().starNames ?? []).some((b) => b.star === star && b.alpha > 0.5)).toBe(false)
+    s.engine.destroy()
+  })
+
+  it('键盘聚焦一颗没写名字的星，它的名字出来', () => {
+    const s = sky(page, page.bands, { layer: 'nebula', nebulaId: 'math-integers' })
+    const star = others(s, 'math-integers')[0]
+    s.engine.setFocusStar(star)
+    s.settle()
+    expect((s.stats().starNames ?? []).some((b) => b.star === star && b.alpha > 0.5)).toBe(true)
+    s.engine.destroy()
+  })
+
+  it('第 3 级（选中一颗星）照旧写其余星的名字', () => {
+    const s = sky(page, page.bands, { layer: 'nebula', nebulaId: 'math-integers' })
+    // 第 3 级选中星以外的名字淡到 0.35（照旧），所以按 0.3 数。
+    const shown = () => (s.stats().starNames ?? []).filter((b) => b.alpha > 0.3).length
+    const atTwo = shown()
+    const star = s.map.stars.find((each) => each.nebulaId === 'math-integers')!
+    s.engine.setTarget({ layer: 'star', nebulaId: 'math-integers', unitId: star.unitId })
+    s.settle()
+    expect(s.engine.zoomLevel).toBe(3)
+    expect(s.frame().restStarNames).toBe(1)
+    expect(shown()).toBeGreaterThan(atTwo)
+    s.engine.destroy()
+  })
+})
+
+describe('卡 139 补：星座近景的关键星', () => {
+  it('每座先取下一步那颗，再按星序取在学的，至多两颗；没有下一步也没有在学的，一颗不写', () => {
+    const P = STATE_IN_PROGRESS
+    // 星 0–4 在第 0 座（下一步是 3，在学的有 1、2、4，星序 4 号最前），星 5–6 在第 1 座（都没在学），星 7 在第 2 座（在学，没有下一步）。
+    const key = regionKeyStars(
+      {
+        count: 8,
+        state: [0, P, P, 3, P, 3, 3, P],
+        nebula: [0, 0, 0, 0, 0, 1, 1, 2],
+        regionNext: [3, -1, -1],
+        starNumber: [1, 5, 3, 4, 2, 1, 2, 1],
+      },
+      P,
+    )
+    expect([...key]).toEqual([0, 0, 0, 1, 1, 0, 0, 1])
+    expect(REGION_NAMED).toBe(2)
+  })
 })

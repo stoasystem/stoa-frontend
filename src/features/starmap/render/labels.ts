@@ -289,6 +289,37 @@ export function belongsTo(box: Box, own: Circle, others: readonly Circle[]): boo
     others.every((other) => Math.hypot(x - own.x, y - own.y) < Math.hypot(x - other.x, y - other.y)))
 }
 
+/** At the constellation layer (level 2) no more than this many stars of a constellation are named at once. */
+export const REGION_NAMED = 2
+
+/**
+ * 卡 139 补：星座近景（第 2 级）只给关键星写名字，每座至多 `REGION_NAMED` 颗：先是下一步那颗
+ * （呼吸的那颗，`regionNext`，即 regions.ts 的 restingNext），再是在学的，按星序。其余的悬停、聚焦、
+ * 点按或放大到第 3 级才写。
+ */
+export function regionKeyStars(
+  scene: { count: number; state: ArrayLike<number>; nebula: ArrayLike<number>; regionNext?: ArrayLike<number>; starNumber?: ArrayLike<number> },
+  inProgress: number,
+): Uint8Array {
+  const key = new Uint8Array(scene.count)
+  const named = new Map<number, number>()
+  const mark = (i: number) => {
+    const n = scene.nebula[i]
+    const had = named.get(n) ?? 0
+    if (key[i] === 1 || had >= REGION_NAMED) return
+    key[i] = 1
+    named.set(n, had + 1)
+  }
+  const next = scene.regionNext ?? []
+  for (let n = 0; n < next.length; n += 1) if (next[n] >= 0 && next[n] < scene.count) mark(next[n])
+  const learning: number[] = []
+  for (let i = 0; i < scene.count; i += 1) if (scene.state[i] === inProgress) learning.push(i)
+  const number = scene.starNumber
+  if (number) learning.sort((a, b) => (number[a] || Infinity) - (number[b] || Infinity) || a - b)
+  for (const i of learning) mark(i)
+  return key
+}
+
 /** What `keyStars` reads of a scene: its stars' states, its prerequisites and its recommended stars. */
 export type KeyStarScene = {
   count: number

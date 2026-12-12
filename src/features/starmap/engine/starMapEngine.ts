@@ -2928,7 +2928,8 @@ export class StarMapEngine {
       glyphSize,
       breath,
       starLabelAlpha: figured ? this.levelAmount : wholeView ? 0 : starNameAlpha(starPx),
-      restStarNames: figured ? 1 : restStarNameAlpha(starPx),
+      // 卡 139 补：星座天空第 2 级只写关键星的名字，其余的放大到第 3 级才写（悬停、聚焦照旧）。
+      restStarNames: figured ? this.detailAmount : restStarNameAlpha(starPx),
       hoveredStar: wholeView ? -1 : this.hoveredStar,
       pressedStar: this.pressedStar,
       starNameReach: figured ? undefined : { x: width * this.view.fx, y: height * this.view.fy, ...starNameReach(starPx, Math.min(width, height)) },
