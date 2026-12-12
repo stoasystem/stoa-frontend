@@ -13,7 +13,9 @@
  * anything, to see the first landing; `languageFirst=1` an account that never
  * stored a language, to see the language first (#627); `guide=fresh` the
  * constellations' hint not seen yet (#747), nor the
- * zoom hint's lines (#756; without it all count as seen); `fresh=1` forgets what the demo backend kept in this tab
+ * zoom hint's lines (#756; without it all count as seen), nor the contextual
+ * tips (`tips=fresh` for those alone); `stuckAfter=<seconds>` shortens the
+ * minute before the practice stage's "stuck?" tip; `fresh=1` forgets what the demo backend kept in this tab
  * (completed lessons, the lighting and its acknowledgement, #51, and Ask's
  * messages); `role=teacher`, `classroom=` and `mic=` set up the virtual
  * classroom (#696, see `classroom.ts`); `voice=on`, `voiceFails=`, `mic=` and
@@ -45,15 +47,20 @@ const newcomer = params.get('newcomer') === '1' || knowledgeBaseNewcomer || surf
 const aboutYouLater = params.get('aboutYou') === 'later' || surface?.aboutYou === 'later'
 const languageFirst = params.get('languageFirst') === '1' || surface?.languageFirst === true
 const guideFresh = params.get('guide') === 'fresh' || surface?.guide === 'fresh'
+// The star map's contextual tips not seen yet, and nothing else of the guide (`ContextTips.tsx`).
+const tipsFresh = guideFresh || params.get('tips') === 'fresh'
 // The demo backend from its opening state: `fresh=1`, or a surface that needs it (#747).
 const fresh = params.get('fresh') === '1' || surface?.fresh === true
+// The practice stage's "stuck?" minute, shortened (read by `StageAskTip` from the address).
+const stuckAfter = !params.has('stuckAfter') && surface?.stuckAfter ? surface.stuckAfter : null
 // Kept in the address: once the page moves, `path` replaces the surface, and a reload stays a newcomer's.
-if ((newcomer && !params.has('newcomer')) || (aboutYouLater && !params.has('aboutYou')) || (languageFirst && !params.has('languageFirst')) || (guideFresh && !params.has('guide'))) {
+if ((newcomer && !params.has('newcomer')) || (aboutYouLater && !params.has('aboutYou')) || (languageFirst && !params.has('languageFirst')) || (guideFresh && !params.has('guide')) || stuckAfter !== null) {
   const url = new URL(window.location.href)
   if (newcomer) url.searchParams.set('newcomer', knowledgeBaseNewcomer ? 'kb' : '1')
   if (guideFresh) url.searchParams.set('guide', 'fresh')
   if (aboutYouLater) url.searchParams.set('aboutYou', 'later')
   if (languageFirst) url.searchParams.set('languageFirst', '1')
+  if (stuckAfter !== null) url.searchParams.set('stuckAfter', String(stuckAfter))
   window.history.replaceState(null, '', url)
 }
 
@@ -97,16 +104,26 @@ async function start() {
   // done at once, as finishing them on the page would leave the demo backend.
   ;(window as Window & { __stoaPreviewDemo?: unknown }).__stoaPreviewDemo = { finishDemoKnowledgePoint }
   {
-    // The constellations' hint (#747), and the zoom hint's two lines (#756):
-    // seen, unless the surface asks for them.
+    // The constellations' hint (#747), the zoom hint's two lines (#756), and the home's galaxy
+    // shown to a newcomer and its line after the first star lit: seen, unless the surface asks for them.
     const [{ onceKey }, { DEMO_STUDENT_ID }] = await Promise.all([import('@/features/starmap/onboarding/shownOnce'), import('@/dev/demo/data/student')])
-    for (const hint of ['clusterHint', 'zoomHintFar', 'zoomHintNear'] as const) {
+    for (const hint of ['clusterHint', 'zoomHintFar', 'zoomHintNear', 'galaxyReveal', 'galaxyBrighter'] as const) {
       if (guideFresh) localStorage.removeItem(onceKey(hint, DEMO_STUDENT_ID))
       else localStorage.setItem(onceKey(hint, DEMO_STUDENT_ID), '1')
     }
+    // The contextual tips: with `guide=fresh`, or `tips=fresh` on their own.
+    for (const hint of ['orderTip', 'prerequisitesTip', 'reviewTip'] as const) {
+      if (tipsFresh) localStorage.removeItem(onceKey(hint, DEMO_STUDENT_ID))
+      else localStorage.setItem(onceKey(hint, DEMO_STUDENT_ID), '1')
+    }
+    // Back after the first star lit (the home's step 8): the galaxy was shown, its line not yet.
+    if (surface?.firstStarLit) {
+      localStorage.setItem(onceKey('galaxyReveal', DEMO_STUDENT_ID), '1')
+      localStorage.removeItem(onceKey('galaxyBrighter', DEMO_STUDENT_ID))
+    }
   }
   // `first-lit`: a newcomer's sky with the demo knowledge point's lessons all done -- the first star lit.
-  if (surface?.demo === 'demo-point-finished' || surface?.demo === 'first-lit') finishDemoKnowledgePoint()
+  if (surface?.demo === 'demo-point-finished' || surface?.demo === 'first-lit' || surface?.firstStarLit) finishDemoKnowledgePoint()
   if (surface?.demo === 'review-due') makeReviewDue()
   if (surface?.demo === 'review-scheduled') makeReviewScheduled()
 

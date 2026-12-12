@@ -11,7 +11,7 @@ export function PlanetScreen({ ask, children }: { ask?: AskRoute; children?: Rea
 
   return (
     <AppLayout bleed surface="sky" seamlessBar>
-      <AskHost route={ask} subjectId={subjectId}>
+      <AskHost route={ask} browsingSubjectId={subjectId}>
         {children ?? <StarMapRoute />}
       </AskHost>
     </AppLayout>

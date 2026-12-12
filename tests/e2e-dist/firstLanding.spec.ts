@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import type { Page } from '@playwright/test'
 import { expect, test } from './support/fixtures'
 import type { MockBackend } from './support/backend'
 import { signInAsStudent } from './support/signIn'
@@ -88,9 +89,25 @@ function installFirstChapter(backend: MockBackend) {
   }))
 }
 
+/**
+ * A newcomer signs in to the home (`/`, the solar system), as everyone does: the galaxy is shown
+ * to them, Murmi says what it is, and the planet to start with calls. Choosing it opens its star map.
+ */
+async function fromTheGalaxy(page: Page) {
+  await expect(page).toHaveURL('/')
+  const reveal = page.getByRole('complementary', { name: 'This is your galaxy.' })
+  await expect(reveal).toBeVisible()
+  await expect(reveal).toContainText('Each planet is a subject; the sun shows how many stars you’ve lit in total.')
+  const math = page.locator('[data-solar-planet="math"]')
+  await expect(math).toHaveAttribute('data-solar-recommended', 'true')
+  await math.click()
+  await expect(page).toHaveURL('/map/math')
+  await expect(reveal).toHaveCount(0)
+}
+
 // The first landing (#467; on constellations #747, #769; 2026-12): a student who has not started
-// anything lands on the whole view, the carousel resting on the constellation that holds the
-// recommended star, Murmi over the card's "Start". A newcomer's "Start" goes straight into that
+// anything opens the planet to start with from the galaxy (#812) and lands on the whole view, the
+// carousel resting on the constellation that holds the recommended star, Murmi over the card's "Start". A newcomer's "Start" goes straight into that
 // star's chapter, where Murmi says what the stops are for; back on the star map, neither the
 // landing nor the constellations' hint comes again.
 test('a newcomer lands on the whole view, Murmi over the carousel card, whose "Start" opens the chapter', async ({ page, backend }) => {
@@ -101,8 +118,8 @@ test('a newcomer lands on the whole view, Murmi over the carousel card, whose "S
   installFirstChapter(backend)
   await signInAsStudent(page)
 
-  // The whole view, where sign-in put it.
-  await expect(page).toHaveURL('/')
+  // The home first, then the planet chosen: the whole view of its sky.
+  await fromTheGalaxy(page)
   const landing = page.getByRole('complementary', { name: LANDING })
   await expect(landing).toBeVisible()
   await expect(landing.getByRole('button', { name: 'Find my own star' })).toBeVisible()
@@ -146,9 +163,9 @@ test('the first star lit: Murmi beside the next star, on the whole view', async 
 })
 
 // "About you" (#591): a newcomer whose profile has no year group is asked it,
-// and the subjects school is on, before the first landing. The answer is
-// written as codes; the sky read again recommends by year group, and the
-// landing follows it.
+// and the subjects school is on, on the home before the galaxy is shown. The
+// answer is written as codes; the sky read again recommends by year group, and
+// the landing follows it.
 test('a newcomer with no year group is asked first, and lands where the year group starts', async ({ page, backend }) => {
   const world = new StudentWorld(backend)
   world.newcomer = true
@@ -162,15 +179,18 @@ test('a newcomer with no year group is asked first, and lands where the year gro
   const grade = about.getByRole('combobox', { name: 'Your year group' })
   await expect(grade).toBeFocused()
   await expect(about.getByRole('checkbox', { name: 'Mathematics' })).toBeChecked()
-  // The landing waits for the answer: the map stays where sign-in put it.
+  // One subject ticked: nothing to choose to start with.
+  await expect(about.getByRole('group', { name: 'Which one do you want to start with?' })).toHaveCount(0)
+  // On the home, the planets waiting behind the card.
   await expect(page).toHaveURL('/')
+  await expect(page.locator('[data-solar-home]')).toHaveAttribute('data-solar-first-run', 'veiled')
 
   await grade.selectOption({ label: 'Year 6 (primary school)' })
   await about.getByRole('button', { name: 'Done' }).click()
 
   await expect(about).toBeHidden()
   expect(world.profileWrites).toEqual([{ grade: 'grade_6_primary', primarySubjects: ['math'] }])
-  await expect(page).toHaveURL('/')
+  await fromTheGalaxy(page)
   await expect(page.getByRole('complementary', { name: LANDING })).toBeVisible()
 })
 
@@ -189,11 +209,35 @@ test('"Later" (or Escape) lands as before, and is not asked again in this tab', 
 
   await expect(about).toBeHidden()
   expect(world.profileWrites).toEqual([])
-  await expect(page).toHaveURL('/')
+  await fromTheGalaxy(page)
   await expect(page.getByRole('complementary', { name: LANDING })).toBeVisible()
 
+  // On the map in this tab: "Later" holds, nothing sends the student home again.
   await page.reload()
+  await expect(page).toHaveURL('/map/math')
   await expect(page.getByRole('complementary', { name: LANDING })).toBeVisible()
   await expect(page.getByRole('region', { name: 'About you' })).toHaveCount(0)
   expect(world.profileWrites).toEqual([])
+})
+
+// A link straight to a star map (a notification, a bookmark) before "About you" is answered:
+// the map asks nothing itself, the home does, and the student is back on that map after.
+test('a newcomer opening a star map before "About you" answers it on the home, then is back on that map', async ({ page, backend }) => {
+  const world = new StudentWorld(backend)
+  world.newcomer = true
+  world.grade = ''
+  world.install()
+  await signInAsStudent(page)
+  await expect(page.getByRole('region', { name: 'About you' })).toBeVisible()
+
+  await page.goto('/map/math')
+  const about = page.getByRole('region', { name: 'About you' })
+  await expect(about).toBeVisible()
+  await expect(page).toHaveURL('/')
+  await expect(page.locator('[data-starmap-route]')).toHaveCount(0)
+  await about.getByRole('button', { name: 'Later' }).click()
+
+  await expect(page).toHaveURL('/map/math')
+  await expect(page.locator('[data-starmap-route]')).toBeVisible()
+  await expect(page.getByRole('complementary', { name: 'This is your galaxy.' })).toHaveCount(0)
 })

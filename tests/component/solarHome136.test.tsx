@@ -1,7 +1,7 @@
 /**
- * The solar system home (card 136): `/` for a student past the first landing.
- * Which home `/` shows, which planets it draws, where "Continue" leads, and
- * that a newcomer still gets the star map with its first landing.
+ * The solar system home (card 136): `/` for every student, a newcomer too
+ * (the first cards and the galaxy shown to them are in homeFirstRun.test.tsx).
+ * Which home `/` shows, which planets it draws, and where "Continue" leads.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react'
@@ -32,7 +32,6 @@ vi.mock('@/components/notifications/NotificationCenter', () => ({ NotificationCe
 
 const demoMap = (): StarMap => demoStarMapOverride(demoStarMap('math', 1000, i18n.getFixedT('en', 'starmap'), { language: 'en' }), 1000)
 const galaxy = (subjectId: string, enrolled = true) => ({ subjectId, name: subjectId, lit: 1, total: 4, enrolled })
-const ok = { status: 'success' as const, asks: false }
 
 beforeEach(async () => {
   await i18n.changeLanguage('en')
@@ -155,26 +154,22 @@ describe('the search on the home (card 139)', () => {
 describe('which home / shows', () => {
   const map = demoMap()
 
-  it('is the solar system for a student who has started, once the profile asks nothing', () => {
-    expect(homeKind({ student: true, status: 'success', map, profile: ok })).toBe('galaxy')
-    // A profile that cannot be read asks nothing, as the first landing has it.
-    expect(homeKind({ student: true, status: 'success', map, profile: { status: 'error', asks: false } })).toBe('galaxy')
+  it('is the solar system for a student who has started', () => {
+    expect(homeKind({ student: true, status: 'success', map })).toBe('galaxy')
   })
 
-  it('is the star map while the first landing is still for the student', () => {
-    expect(homeKind({ student: true, status: 'success', map: asNewcomer(map), profile: ok })).toBe('starmap')
-    expect(homeKind({ student: true, status: 'success', map, profile: { status: 'success', asks: true } })).toBe('starmap')
+  it('is the solar system for a newcomer too: the first cards and the galaxy are shown there', () => {
+    expect(homeKind({ student: true, status: 'success', map: asNewcomer(map) })).toBe('galaxy')
   })
 
   it('is the star map for what the map handles itself: an error, an empty sky, anyone not a student', () => {
-    expect(homeKind({ student: true, status: 'error', map, profile: ok })).toBe('starmap')
-    expect(homeKind({ student: true, status: 'success', map: { stars: [], subjects: [] }, profile: ok })).toBe('starmap')
-    expect(homeKind({ student: false, status: 'success', map, profile: ok })).toBe('starmap')
+    expect(homeKind({ student: true, status: 'error', map })).toBe('starmap')
+    expect(homeKind({ student: true, status: 'success', map: { stars: [], subjects: [] } })).toBe('starmap')
+    expect(homeKind({ student: false, status: 'success', map })).toBe('starmap')
   })
 
-  it('waits while the sky or the profile is on its way', () => {
-    expect(homeKind({ student: true, status: 'pending', map, profile: ok })).toBe('pending')
-    expect(homeKind({ student: true, status: 'success', map, profile: { status: 'pending', asks: false } })).toBe('pending')
+  it('waits while the sky is on its way, not for the profile', () => {
+    expect(homeKind({ student: true, status: 'pending', map })).toBe('pending')
   })
 })
 
@@ -383,18 +378,19 @@ describe('/', () => {
     expect(screen.getByRole('textbox', { name: i18n.t('chat:ask.composerLabel') })).toBeTruthy()
   })
 
-  it('keeps the star map for a newcomer, where the first landing plays', async () => {
+  it('shows a newcomer the solar system too, not the star map', async () => {
     withSky(asNewcomer(demoMap()), <MapHomePage />, clientWith(profile('en')))
     await act(async () => {})
-    expect(document.querySelector('[data-solar-home]')).toBeNull()
-    expect(document.querySelector('[data-starmap-route]')).not.toBeNull()
+    expect(document.querySelector('[data-solar-home]')).not.toBeNull()
+    expect(document.querySelector('[data-starmap-route]')).toBeNull()
   })
 
-  it('keeps the star map for a student the language card still asks', async () => {
+  it('asks the language card on the solar system, the planets waiting behind it', async () => {
     withSky(demoMap(), <MapHomePage />, clientWith(profile(null)))
     await act(async () => {})
-    expect(document.querySelector('[data-solar-home]')).toBeNull()
-    expect(document.querySelector('[data-starmap-route]')).not.toBeNull()
+    expect(document.querySelector('[data-solar-home]')).toHaveAttribute('data-solar-first-run', 'veiled')
+    expect(document.querySelector('[data-solar-home] [data-language-first]')).not.toBeNull()
+    expect(document.querySelector('[data-starmap-route]')).toBeNull()
   })
 })
 
