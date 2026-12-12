@@ -3,7 +3,8 @@
  *
  *   星      六种状态各一个形状（glyph.ts 的 STATE_GLYPH），纯色硬边。
  *   常驻    对准的星座里眼下该去的那一颗慢慢呼吸（只此一颗，卡 137 补）；推荐的星虚线环缓转、每个周期闪一次四芒光；
- *           第 1 级未开始星座的起点信标。减少动态效果时都画成静态的加粗环。时长与缓动取 lib/attention.ts 的 ATTN
+ *           第 1 级未开始星座的起点信标。一颗星至多一圈环（卡 139 补）：呼吸与静态的信标是一层淡金的面，不描环。
+ *           时长与缓动取 lib/attention.ts 的 ATTN
  *           与 motionPolicy 的 BREATHE。
  *   一次性  刚点亮的星白闪加光芒；它所在星座的金线描一遍；整座收集完成时按星序逐段描金；
  *           它解锁的星随后亮起来，金线从它描过去（卡 137 补，ATTN.unlock）。
@@ -53,8 +54,11 @@ function circle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) 
 
 /**
  * 一颗星的形状，画在 (x, y)，框边长 box px。state 是 STATE_*；review 该复习（只对点亮的星）；
- * recommended 只画中间的空心圆，外面的虚线环由 drawLiveMarks 画（它会转）。
  * progress 是学习中的星的课程完成比例；dpr 给出时线宽对齐设备像素。
+ *
+ * 卡 139 补：一颗星至多一圈环。学习中的星那圈就是进度环（淡金底环 + 金弧）；推荐的可以学的星那圈是
+ * drawLiveMarks 画的金色虚线环（它会转），这里只画实心底与小芯，不再画白环。悬停、选中（mark）不另加圆，
+ * 把这一圈加粗、提亮；没有环的星（点亮的、未解锁的）这时才画一圈细环。
  */
 export function drawStar(
   ctx: CanvasRenderingContext2D,
@@ -68,10 +72,12 @@ export function drawStar(
   ink: FlatInk,
   progress = 0,
   dpr?: number,
+  mark: StarMark = NO_MARK,
 ) {
   if (alpha < 0.01) return
   const g = STATE_GLYPH
-  const line = (share: number) => crispWidth(stroke(share, box), dpr)
+  const emphasis = markAmount(mark)
+  const line = (share: number) => crispWidth(stroke(share, box) * (1 + (MARK.thicken - 1) * emphasis), dpr)
   ctx.globalAlpha = Math.min(1, alpha)
   ctx.setLineDash([])
   if (state === STATE_LIT) {
@@ -98,6 +104,14 @@ export function drawStar(
     circle(ctx, x, y, r)
     ctx.fill()
     ctx.stroke()
+    if (emphasis > 0.01) {
+      // 同一圈底环提亮：叠一层白，不叠金（整圈实金会被读成进度已满）。
+      ctx.globalAlpha = Math.min(1, alpha) * MARK.brighten * emphasis
+      ctx.strokeStyle = theme.text
+      circle(ctx, x, y, r)
+      ctx.stroke()
+      ctx.globalAlpha = Math.min(1, alpha)
+    }
     const arc = progressArc(progress)
     if (arc.to > arc.from) {
       ctx.strokeStyle = theme.lit
@@ -116,26 +130,65 @@ export function drawStar(
     ctx.lineWidth = line(g.ready.width)
     circle(ctx, x, y, Math.max(2, g.ready.ring * box))
     ctx.fill()
-    ctx.stroke()
+    if (mark.recommended) {
+      // 它的那一圈是外面的金色虚线环：这里只留一个金芯。
+      ctx.fillStyle = theme.lit
+      circle(ctx, x, y, g.inProgress.core * box)
+      ctx.fill()
+    } else {
+      ctx.stroke()
+    }
   } else {
     ctx.fillStyle = ink.starLocked
     circle(ctx, x, y, Math.max(1.5, g.waiting.dot * box))
     ctx.fill()
   }
+  // 点亮的、未解锁的星自己没有环：悬停、选中时画一圈细环（选中金，悬停白），在它画出来的外缘外。
+  if (state !== STATE_IN_PROGRESS && state !== STATE_READY && emphasis > 0.01) {
+    ctx.globalAlpha = Math.min(1, alpha) * emphasis
+    ctx.strokeStyle = mark.chosen ? theme.lit : theme.text
+    ctx.lineWidth = crispWidth(stroke(MARK.thinRing, box), dpr)
+    circle(ctx, x, y, starReach(box, state, false) + MARK.thinGap * box)
+    ctx.stroke()
+    ctx.globalAlpha = Math.min(1, alpha)
+  }
 }
 
-/** 一颗星画出来伸到圆心多远，px：名字与它保持距离。 */
+/** 卡 139 补：悬停（hover，0..1）与选中（chosen）怎么落在星自己的那一圈上；recommended 时那一圈是虚线环。 */
+export type StarMark = { hover: number; chosen: boolean; recommended: boolean }
+const NO_MARK: StarMark = { hover: 0, chosen: false, recommended: false }
+
+/** 加粗到几倍、提亮多少；没有环的星画的细环的线宽与离外缘的距离（按框的比例）。悬停只走一半。 */
+export const MARK = { thicken: 1.7, brighten: 0.45, thinRing: 0.05, thinGap: 0.08, hover: 0.5 } as const
+
+/** 这一圈加强多少：选中 1，悬停最多 MARK.hover。 */
+export function markAmount(mark: StarMark): number {
+  return Math.max(mark.chosen ? 1 : 0, Math.min(1, mark.hover) * MARK.hover)
+}
+
+/**
+ * 一颗星画出来伸到圆心多远，px：名字与它保持距离。卡 139 补：量到它那一圈环加粗（选中）后的外缘；
+ * 学习中的星的那一圈是进度环，推荐的虚线环不画在它身上。
+ */
 export function starReach(box: number, state: number, recommended: boolean): number {
   const g = STATE_GLYPH
-  if (recommended) return g.recommended.ring * box + 1
+  const half = (share: number) => (stroke(share, box) * MARK.thicken) / 2
+  if (recommended && state !== STATE_IN_PROGRESS) return g.recommended.ring * box + half(g.recommended.width) + 1
   if (state === STATE_LIT) return g.lit.tip * box
-  if (state === STATE_IN_PROGRESS) return g.inProgress.ring * box + 1
-  if (state === STATE_READY) return g.ready.ring * box + 1
+  if (state === STATE_IN_PROGRESS) return g.inProgress.ring * box + half(g.inProgress.width) + 1
+  if (state === STATE_READY) return g.ready.ring * box + half(g.ready.width) + 1
   return g.waiting.dot * box
+}
+
+/** 推荐的星那一圈金色虚线环画不画：学习中的星已有进度环，不再加一圈。 */
+export function dashedRing(state: number): boolean {
+  return state !== STATE_IN_PROGRESS
 }
 
 /** 呼吸时淡金面的最大不透明度：一层平涂，不是光晕。 */
 const BREATHE_GLOW = 0.16
+/** 减少动态时呼吸停在这一处（0..1 的涨落）。 */
+const BREATHE_STILL = 0.6
 
 /** 画布上常驻动效的种类，按优先级：学习中的呼吸、推荐与起点信标、首次落地圈住的星座。 */
 export const LIVE_KINDS = ['breathe', 'guide', 'mark'] as const
@@ -150,8 +203,9 @@ export function liveKinds(present: Readonly<Record<LiveKind, boolean>>, max: num
 const phase = (time: number, period: number, offset = 0) => (((time + offset) % period) + period) % period / period
 
 /**
- * 常驻的提醒：学习中的星呼吸环，推荐的星转动的虚线环与周期的四芒光，起点信标。
- * stars 是要画的星下标与框大小；beacons 是起点星。still 时一律静态加粗环。
+ * 常驻的提醒：下一步那颗星呼吸（卡 139 补：一层淡金的面一涨一落，不描环；减少动态时是一层不动的淡金面），
+ * 推荐的星转动的虚线环（学习中的星不画，它的那一圈是进度环）与周期的四芒光，起点信标（减少动态时也是一层淡金面）。
+ * stars 是要画的星下标与框大小；beacons 是起点星。emphasisOf 是悬停、选中把虚线环加粗多少（0..1）。
  */
 export function drawLiveMarks(
   ctx: CanvasRenderingContext2D,
@@ -161,6 +215,8 @@ export function drawLiveMarks(
   boxOf: (i: number) => number,
   alphaOf: (i: number) => number,
   beaconShare = 1,
+  emphasisOf: (i: number) => number = () => 0,
+  stateOf: (i: number) => number = () => STATE_READY,
 ) {
   const attention = frame.attention
   const time = attention?.time ?? 0
@@ -178,44 +234,30 @@ export function drawLiveMarks(
     const box = boxOf(i)
     const base = STATE_GLYPH.inProgress.ring * box
     const a = alphaOf(i)
-    if (stillBreathe) {
-      // 卡 138 B：静态环用淡金，整圈实金会被读成进度已满。
-      ctx.globalAlpha = a
-      ctx.strokeStyle = theme.flat?.lineProgress ?? theme.lit
-      ctx.lineWidth = ATTN.still.stroke
-      ctx.setLineDash([])
-      circle(ctx, x[i], y[i], base + ATTN.still.gap + ATTN.still.stroke)
-      ctx.stroke()
-      ctx.strokeStyle = theme.lit
-      continue
-    }
-    // 卡 137 补：慢慢地一涨一落（BREATHE 的周期，余弦起伏），不再一圈圈向外散：淡金的面与环一起涨到 ATTN.breathe.scale 倍。
-    const swell = 0.5 - 0.5 * Math.cos(phase(time, BREATHE.periodMs) * Math.PI * 2)
+    // 卡 139 补：只有一层淡金的面，不描环（星自己的那一圈已经在）；静态时停在一半大小、一半深浅。
+    const swell = stillBreathe ? BREATHE_STILL : 0.5 - 0.5 * Math.cos(phase(time, BREATHE.periodMs) * Math.PI * 2)
     const r = base * (1 + (ATTN.breathe.scale - 1) * swell)
-    ctx.globalAlpha = a * BREATHE_GLOW * swell
+    ctx.globalAlpha = a * BREATHE_GLOW * (stillBreathe ? 1 : swell)
     circle(ctx, x[i], y[i], r)
     ctx.fill()
-    ctx.globalAlpha = a * ATTN.breathe.opacity * (0.35 + 0.65 * swell)
-    ctx.lineWidth = stroke(STATE_GLYPH.inProgress.width, box)
-    ctx.setLineDash([])
-    circle(ctx, x[i], y[i], r)
-    ctx.stroke()
   }
   for (const i of marks.recommended) {
     const box = boxOf(i)
     const g = STATE_GLYPH.recommended
     const r = g.ring * box
     const a = alphaOf(i)
-    const dash = [Math.max(2, g.dash[0] * box), Math.max(2, g.dash[1] * box)]
-    ctx.globalAlpha = a * 0.95
-    ctx.lineWidth = stillGuide ? ATTN.still.stroke : stroke(g.width, box)
-    ctx.setLineDash(dash)
-    // 虚线环转：12 秒一圈。
-    const turn = stillGuide ? 0 : phase(time, ATTN.turn.period) * Math.PI * 2
-    ctx.beginPath()
-    ctx.arc(x[i], y[i], r, turn, turn + Math.PI * 2)
-    ctx.stroke()
-    ctx.setLineDash([])
+    if (dashedRing(stateOf(i))) {
+      const dash = [Math.max(2, g.dash[0] * box), Math.max(2, g.dash[1] * box)]
+      ctx.globalAlpha = a * 0.95
+      ctx.lineWidth = (stillGuide ? ATTN.still.stroke : stroke(g.width, box)) * (1 + (MARK.thicken - 1) * emphasisOf(i))
+      ctx.setLineDash(dash)
+      // 虚线环转：12 秒一圈。
+      const turn = stillGuide ? 0 : phase(time, ATTN.turn.period) * Math.PI * 2
+      ctx.beginPath()
+      ctx.arc(x[i], y[i], r, turn, turn + Math.PI * 2)
+      ctx.stroke()
+      ctx.setLineDash([])
+    }
     if (!stillGuide) {
       // 每个周期闪一次四芒光：0 → 1 → 0。
       const p = phase(time, ATTN.spark.period) * ATTN.spark.period
@@ -234,12 +276,10 @@ export function drawLiveMarks(
     const dot = STATE_GLYPH.ready.ring * box * ATTN.beacon.dot
     ctx.setLineDash([])
     if (stillGuide) {
-      ctx.globalAlpha = a
-      ctx.lineWidth = ATTN.still.stroke
-      for (let k = 1; k <= ATTN.beacon.rings; k += 1) {
-        circle(ctx, x[i], y[i], dot + k * (ATTN.still.gap + ATTN.still.stroke * 2))
-        ctx.stroke()
-      }
+      // 卡 139 补：静态时不画两圈环，一层不动的淡金面，与呼吸的静态一样。
+      ctx.globalAlpha = a * BREATHE_GLOW
+      circle(ctx, x[i], y[i], STATE_GLYPH.ready.ring * box * ATTN.breathe.scale)
+      ctx.fill()
       continue
     }
     // 两圈细环错开半个周期向外扩散；中间的点随之微微脉动。

@@ -8,10 +8,10 @@
  * differ star by star, and names placed clear of each other. Stars outside
  * the focus are never drawn one by one, and nothing is blurred per frame.
  */
-import { CHOSEN, crispWidth, DOT_CUT, dotBoxFor, FLAT_DOT, FLAT_GLYPH, GLYPH_LARGE, GLYPH_SMALL, HOVER, STAR_INK, STATE_GLYPH, WAITING_RING_ALPHA, PRESS, SMALL_CUT_BELOW, type DotCut, type GlyphCut } from '@/features/starmap/render/glyph'
+import { CHOSEN, crispWidth, DOT_CUT, dotBoxFor, FLAT_DOT, FLAT_GLYPH, GLYPH_LARGE, GLYPH_SMALL, HOVER, STAR_INK, WAITING_RING_ALPHA, PRESS, SMALL_CUT_BELOW, type DotCut, type GlyphCut } from '@/features/starmap/render/glyph'
 import { drawFigures, drawHorizon, figureBox, figureDrawnBox, figureNameAlpha, LINE_LOOK, lineScale, type FigureStats } from '@/features/starmap/render/constellations'
 import { FLAT_INK, flatInkOf, fontsOf, metaTypeOf } from '@/features/starmap/render/flatInk'
-import { drawFlashes, drawLineDraws, drawLiveMarks, drawStar, drawUnlockIgnites, drawUnlockLines, starReach, unlockLooks } from '@/features/starmap/render/constellation137'
+import { drawFlashes, drawLineDraws, drawLiveMarks, drawStar, drawUnlockIgnites, drawUnlockLines, markAmount, starReach, unlockLooks } from '@/features/starmap/render/constellation137'
 import { aroundDiscWide, wrapWholeWords, backingBox, belongsTo, boxesOverlap, boxHitsCircle, boxHitsSegment, coversAny, keyStars, leaderLine, nearerStars, ownerUnclear, placeInsisting, placeLabel, regionKeyStars, wrapName, type Box, type Circle, type Segment } from '@/features/starmap/render/labels'
 import { DRAG, LANDING_MARK, panoramaDot, panoramaLook, ramp, reachFade, REVEAL, type Ramp } from '@/features/starmap/view/semanticZoom'
 import { createTileCache, nebulaStateKeys, tileKey, tileSizeFor, TILE_REACH, type TileCache } from '@/features/starmap/render/nebulaTiles'
@@ -22,7 +22,6 @@ import { paintStepBadges, placeStepBadges } from '@/features/starmap/render/path
 import { chainSteps } from '@/features/starmap/model/missingStars'
 import { sheetBand } from '@/features/starmap/view/layers'
 import { DRAW_THRESHOLD } from '@/features/starmap/view/foveation'
-import { ATTN } from '@/lib/attention'
 import type { Viewport } from '@/features/starmap/view/camera'
 import {
   STATE_IN_PROGRESS,
@@ -1042,7 +1041,9 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           const alpha = a * focus * lockedDim(scene.nebula[i]) * (i === pressedStar ? PRESS.alpha : 1) * (1 + (HOVER.alpha - 1) * lifted(i))
           const unlock = unlocking?.get(i)
           const drawn = unlock?.waiting ? STATE_WAITING : state[i]
-          drawStar(ctx, x[i], y[i], box137 * grown(i) * sunk(i) * lift(i) * (unlock?.grow ?? 1), drawn, scene.reviewDue[i] === 1, alpha, colours, flatInk, scene.progress[i], dpr)
+          // 卡 139 补：悬停、选中落在星自己的那一圈上，不另加圆。
+          const mark = { hover: lifted(i), chosen: i === frame.focusStar, recommended: beacon }
+          drawStar(ctx, x[i], y[i], box137 * grown(i) * sunk(i) * lift(i) * (unlock?.grow ?? 1), drawn, scene.reviewDue[i] === 1, alpha, colours, flatInk, scene.progress[i], dpr, mark)
         } else if (glyphs > 0.01 || beacon) {
           const box = beacon ? beaconSize : frame.glyphSize
           const alpha = Math.min(1, a * (beacon ? 1 : glyphs) * (breathing ? breath.alpha : 1) * focus * (i === pressedStar ? PRESS.alpha : 1) * (1 + (HOVER.alpha - 1) * lifted(i)))
@@ -1089,14 +1090,14 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         }
         // The pointer's ring, and the open card's: a star says "this one" on
         // the star itself, not only by a name set down somewhere beside it.
-        const up = lifted(i)
+        const up = figured ? 0 : lifted(i)
         const r = radiusOf(i)
         if (up > 0.01) {
           const ring = HOVER.ring
           starRing(i, r * ring.gap + ring.pad, ring.width, colours.ice ?? STAR_INK.ice, ring.alpha * up * focus * a)
         }
-        if (i === frame.focusStar) {
-          // A lock-on: four arcs of gold light, and a faint ring inside them.
+        if (i === frame.focusStar && !figured) {
+          // A lock-on: four arcs of gold light, and a faint ring inside them (the constellation sky marks the star's own ring instead, card 139 follow-up).
           const ring = CHOSEN.ring
           const radius = r * ring.gap + ring.pad
           const span = (Math.PI * 2) / CHOSEN.arcs
@@ -1123,7 +1124,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             if (scene.regionState[n] === REGION_UNTOUCHED && shown(i) && !beacons.has(i)) live.beacons.push(i)
           }
         }
-        drawLiveMarks(ctx, frame, colours, live, (i) => box137 * grown(i) * lift(i), (i) => starAlpha[i] * kept(i), startShare)
+        drawLiveMarks(ctx, frame, colours, live, (i) => box137 * grown(i) * lift(i), (i) => starAlpha[i] * kept(i), startShare, (i) => markAmount({ hover: lifted(i), chosen: i === frame.focusStar, recommended: true }), (i) => (unlocking?.get(i)?.waiting ? STATE_WAITING : state[i]))
         drawFlashes(ctx, frame, colours, () => box137)
         drawUnlockIgnites(ctx, frame, colours, () => box137)
       }
@@ -1303,7 +1304,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           const mid = (left + right) / 2
           const xs = [mid - w / 2, left, right - w].map((x) => Math.max(area.x0 + gap, Math.min(area.x1 - gap - w, x)))
           // 框是星心连成的：上下再让出一颗星画出来的半径。
-          const reach = starReach(box137, STATE_IN_PROGRESS, true)
+          const reach = starReach(box137, STATE_READY, true)
           const below = box.y1 + reach + gap
           const inside = Math.min(box.y1 + reach, area.y1) - gap - h
           const above = box.y0 - reach - gap - h
@@ -1364,11 +1365,9 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         for (let n = 0; n < scene.regionStart.length; n += 1) {
           const i = scene.regionStart[n]
           if (i < 0 || scene.regionState[n] !== REGION_UNTOUCHED || starAlpha[i] < DRAW_THRESHOLD || !visible(i)) continue
-          // 推荐星的虚线环、呼吸的那一颗的环都比星本身大：量到画出来的最外一圈。
+          // 量到它那一圈环（推荐的虚线环，或它自己的环）的外缘；呼吸只是一层淡金的面，不算。
           const size = box137 * grown(i) * lift(i)
-          const ring = beacons.has(i) ? STATE_GLYPH.recommended.ring * size + STATE_GLYPH.recommended.width * size : starReach(size, state[i], false)
-          const breathe = i === (frame.attention?.breathe ?? -1) ? STATE_GLYPH.inProgress.ring * size * ATTN.breathe.scale : 0
-          const r = Math.max(ring, breathe) + G.gapPx
+          const r = starReach(size, state[i], beacons.has(i)) + G.gapPx
           const spots = aroundDiscWide(x[i], y[i], r, w, h, 0)
           const others = starDiscs.filter((c) => c.i !== i)
           const at =
