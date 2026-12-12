@@ -429,7 +429,7 @@ export type RenderStats = {
   /** The cluster ringed for a newcomer's first landing in the last frame (#769), or -1 / absent. */
   markCluster?: number
   /** Connection lines drawn in the last frame (#121). */
-  links?: { bridges: number; hints: number; lines: number; labels: number; dragLabels?: number; bridgeLabels?: number }
+  links?: { bridges: number; hints: number; lines: number; labels: number; dragLabels?: number; bridgeLabels?: number; flows?: number }
   /**
    * A path found (#489), as drawn in the last frame: its lines (`curves` of
    * them bundled between nebulae, `sides` of them side branches shown for

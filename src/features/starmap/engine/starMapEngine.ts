@@ -2694,6 +2694,8 @@ export class StarMapEngine {
     this.renderer.draw(this.frameState(t, crossfade, chosen, breath, now))
     // A name still fading in or out wants the next frame too.
     if (this.renderer.stats.settling) keepGoing = true
+    // 卡 139 补：屏内有去向线的虚线在流动（只在会动、页面看得见时画成流动的）。
+    if ((this.renderer.stats.links?.flows ?? 0) > 0 && this.policy.breathing && !this.paused) keepGoing = true
 
     if (!this.drewFirstFrame) {
       this.drewFirstFrame = true

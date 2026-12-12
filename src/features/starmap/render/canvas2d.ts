@@ -338,6 +338,9 @@ export const HAZE = { core: 0.5, mid: 0.3, warmthBase: 0.03, warmthLit: 0.06 } a
  */
 export const EXTENSION_DOT = { darkScale: 0.75, darkAlpha: 0.35, glow: 2, glowBlur: 1.2, glowAlpha: 0.7 } as const
 
+/** 卡 139 补：星座名在星座下方占的高（间距 10 + 两行 32），去向名让开。 */
+const FIGURE_NAME_ROOM = 42
+
 export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canvas2DOptions = {}): StarMapRenderer | null {
   const context = canvas.getContext('2d', { alpha: false })
   if (!context) return null
@@ -966,7 +969,18 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           { x0: fx - FOCUS_KEEP.nameHalfPx, y0: fy, x1: fx + FOCUS_KEEP.nameHalfPx, y1: fy + rr + FOCUS_KEEP.nameBelowPx },
         )
       }
-      stats.links = drawLinks(ctx, scene, linkFrame, colours, { segments, boxes: placed, labels: edgeLabels, stars: starsForEdges, keep: focusKeep }, {
+      // 卡 139 补：去向名排在屏幕边上，让开对准的星座的名字要落的地方（星座屏内部分的正下方）。
+      if (figured && frame.chosenNebula >= 0) {
+        for (const figure of scene.figures ?? []) {
+          if (figure.nebula !== frame.chosenNebula) continue
+          const own = figureDrawnBox(figure, frame)
+          if (own.x1 < 0 || own.x0 > width || own.y1 < 0 || own.y0 > height) continue
+          const below = own.y1 + starReach(box137, STATE_READY, true)
+          focusKeep.push({ x0: Math.max(0, own.x0), y0: below, x1: Math.min(width, own.x1), y1: below + FIGURE_NAME_ROOM })
+        }
+      }
+      const leadSegments: Segment[] = []
+      stats.links = drawLinks(ctx, scene, linkFrame, colours, { segments, boxes: placed, labels: edgeLabels, stars: starsForEdges, keep: focusKeep, curves: leadSegments }, {
         wrap: frame.galaxyShift !== undefined,
         glowSprite,
         look: figured ? { ...lineLook, ink: flatInk } : undefined,
@@ -1257,6 +1271,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
 
       // 卡 136：进入天区后在每个星座下方写主题名与星座名（与星名一起避让）。
       const nameLines = figureSegments.length > 0 ? [...segments, ...figureSegments] : segments
+      // 卡 139 补：去向弯线让星名让开；星座名的位置（星座正下方）去向名与弯线已经让开，不再按弯线挪。
+      const starLines = leadSegments.length > 0 ? [...nameLines, ...leadSegments] : nameLines
       // 卡 137：星座名与第 1 级的区名互补，随级别交替。
       const figureNames = figured ? figureNameAlpha(frame) * (frame.levelAmount ?? 1) : 0
       let figureLabels = 0
@@ -1503,7 +1519,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             const around = near(region, i)
             const circles = around.all
             // Only the lines through the spots around this star can cross its name.
-            const lines = nameLines.filter((s) => Math.max(s.x0, s.x1) > region.x0 && Math.min(s.x0, s.x1) < region.x1 && Math.max(s.y0, s.y1) > region.y0 && Math.min(s.y0, s.y1) < region.y1)
+            const lines = starLines.filter((s) => Math.max(s.x0, s.x1) > region.x0 && Math.min(s.x0, s.x1) < region.x1 && Math.max(s.y0, s.y1) > region.y0 && Math.min(s.y0, s.y1) < region.y1)
             // The dragged star is held over the others, which step back, and its own lines
             // leave it every way: its name goes where it is least in the way (#136). A
             // hovered star's name was asked for: it may cross a line or a star too (#138 B2).
