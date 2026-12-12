@@ -78,8 +78,35 @@
       "title": "Frag, was du willst",
       "suggestionsLabel": "Vorgeschlagene Fragen",
       "point": "Erklär mir {{point}}",
-      "check": "Wie kann ich meine Antwort selbst prüfen?",
-      "practice": "Gib mir eine Übungsaufgabe"
+      "more": "Mit + kannst du mir auch ein Foto oder eine Datei schicken.",
+      "moreVoice": "Mit + kannst du mir auch ein Foto oder eine Datei schicken, oder tippe aufs Mikrofon und sprich.",
+      "exercise": {
+        "explain": "Ich verstehe diese Aufgabe nicht. Kannst du sie mir erklären?",
+        "hint": "Kannst du mir einen kleinen Tipp geben?",
+        "start": "Wie fange ich bei dieser Aufgabe an?"
+      },
+      "subject": {
+        "math": {
+          "first": "Kannst du mir Brüche erklären?",
+          "check": "Wie kann ich meine Antwort selbst prüfen?",
+          "practise": "Gib mir eine Matheaufgabe zum Üben"
+        },
+        "physics": {
+          "first": "Was ist der Unterschied zwischen Geschwindigkeit und Beschleunigung?",
+          "check": "Wie kann ich meine Antwort selbst prüfen?",
+          "practise": "Gib mir eine Physikaufgabe zum Üben"
+        },
+        "german": {
+          "first": "Wann schreibe ich «das» und wann «dass»?",
+          "check": "Kannst du einen Satz für mich prüfen?",
+          "practise": "Gib mir eine Deutschübung"
+        },
+        "english": {
+          "first": "Wann brauche ich das Present Perfect?",
+          "check": "Kannst du einen Satz für mich prüfen?",
+          "practise": "Gib mir eine Englischübung"
+        }
+      }
     },
     "thread": {
       "label": "Nachrichten",
@@ -150,7 +177,7 @@
         "expired": "Keine Lehrperson war rechtzeitig frei"
       },
       "body": {
-        "pending": "Eine Lehrperson antwortet in dieser Unterhaltung. Mach in der Zwischenzeit weiter.",
+        "pending": "Eine Lehrperson antwortet in dieser Unterhaltung.",
         "waiting_no_teacher": "Deine Anfrage bleibt offen. Sobald eine Lehrperson frei ist, übernimmt sie die Anfrage und antwortet in dieser Unterhaltung.",
         "assigned": "Die Antwort erscheint in dieser Unterhaltung.",
         "in_progress": "Die Antworten erscheinen in dieser Unterhaltung.",
@@ -192,7 +219,8 @@
         "left_other": "Diese Woche noch {{count}}",
         "usedUp": "Für diese Woche aufgebraucht. Nächste Woche wieder verfügbar.",
         "classroomUpgrade": "Mit der Option Online-Klassenzimmer verfügbar.",
-        "notIncluded": "Für dich noch nicht freigeschaltet."
+        "notIncluded": "Für dich noch nicht freigeschaltet.",
+        "seesConversation": "Die Lehrperson sieht diese Unterhaltung."
       },
       "classroom": {
         "waiting": "Du hast das Online-Klassenzimmer gewählt. Sobald eine Lehrperson deine Anfrage annimmt, kannst du hier eintreten.",
@@ -216,7 +244,8 @@
         "left_one": "{{mode}} noch {{count}}",
         "left_other": "{{mode}} noch {{count}}",
         "upgrade": "{{mode}} mit der Option Online-Klassenzimmer"
-      }
+      },
+      "waitingNote": "Wir sagen dir Bescheid, sobald eine Lehrperson übernimmt – du kannst in der Zwischenzeit weiterarbeiten."
     },
     "practice": {
       "subtitle": "Kennt die Aufgabe, an der du bist",
@@ -303,19 +332,12 @@
       "placeholderPhone": "Was willst du üben?"
     },
     "stageTip": {
-      "title": "Kommst du nicht weiter? Frag mich hier.",
-      "body": "Du kannst auch deine Notizen oder eine Hausaufgabe fotografieren und mir schicken.",
+      "title": "Kommst du nicht weiter? Frag mich – du kannst mir auch ein Foto schicken.",
       "close": "Verstanden"
     },
     "tour": {
       "label": "Tipp von Murmi",
-      "mic": "Lieber sprechen als tippen? Das Mikrofon zeigt dir, wie du deine Frage diktierst.",
-      "micVoice": "Lieber sprechen als tippen? Drück aufs Mikrofon, sag deine Frage und drück nochmals. Dann steht sie im Feld, und du schickst sie selbst ab.",
-      "add": "Mit + schickst du mir ein Foto oder eine Datei von deiner Aufgabe.",
-      "addCamera": "Mit + schickst du mir ein Foto oder eine Datei von deiner Aufgabe – oder du fotografierst sie gleich mit der Kamera.",
-      "teacher": "Soll eine echte Lehrperson draufschauen? Tippe unter meiner Antwort auf «{{action}}».",
-      "next": "Weiter",
-      "skip": "Überspringen",
+      "teacher": "Hat’s nicht geholfen? Eine echte Lehrperson kann es sich anschauen.",
       "done": "Verstanden"
     }
   },

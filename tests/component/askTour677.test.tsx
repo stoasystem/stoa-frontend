@@ -1,19 +1,17 @@
 /**
- * Ask's first-time tour (#677): the first time Ask opens for a student new to
- * Ask, Murmi points at the microphone, the + and -- once the first answer is
- * there -- "Ask a teacher", one at a time, with "Next" and "Skip".
+ * Ask's first-time tour (#677), slimmed to its one step: the first time Ask
+ * opens for a student new to Ask, once the first answer is there, Murmi
+ * points at "Ask a teacher" under it -- "Didn't help? A real teacher can take
+ * a look." -- with "Got it". The microphone and the + are no longer steps
+ * (Ask's empty state says what they do).
  *
  * - Only for a student new to Ask, read from the server: no conversation
  *   before this open. The one a "Find my own star" example starts as Ask
  *   opens still counts as first.
- * - Its order; a step whose control is not there is passed over (no
- *   microphone on this device, "Ask a teacher" not open to this student).
- * - The teacher's step waits for the first answer.
- * - Not a modal: no focus taken; typing ends the composer's steps; Skip and
+ * - It waits for the first answer; "Ask a teacher" not open to this student
+ *   ends it unseen.
+ * - Not a modal: no focus taken; typing while it stands there, "Got it" and
  *   Escape end it, leaving Ask open; it does not come back in this tab.
- * - It does not stack with the practice stage's tip (#586), which points at
- *   adding a photo too: the tour wins, and the tip does not make the photo
- *   point again in this tab.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -26,7 +24,6 @@ import { AskHost } from '@/features/ask/AskHost'
 import { roomFor } from '@/features/ask/AskTour'
 import { askTourProgress } from '@/features/ask/askGuide'
 import { AskServerProvider } from '@/features/ask/server/askServer'
-import { StageWithAsk } from '@/features/chapter/StageAsk'
 import i18n from '@/i18n'
 import { resetAsk, useAskStore } from '@/store/askStore'
 import { type CurrentUser, useAuthStore } from '@/store/authStore'
@@ -35,13 +32,8 @@ import { createFakeAskServer, type FakeAskServer } from '../fakes/askServer'
 
 const OWNER = 'u-1'
 const EXAMPLE = "We're doing sine and cosine at school"
+const LINE = "Didn't help? A real teacher can take a look."
 let server: FakeAskServer
-
-const LINES = {
-  mic: 'Rather talk than type? The microphone shows you how to dictate your question.',
-  addCamera: 'With + you can send me a photo or a file of your problem, or take one with the camera.',
-  teacher: 'Want a real teacher to look at it? Tap “Ask a teacher” under my answer.',
-}
 
 function emulate({ wide = true, reducedMotion = false } = {}) {
   window.matchMedia = ((query: string) => ({
@@ -56,26 +48,17 @@ function emulate({ wide = true, reducedMotion = false } = {}) {
   })) as never
 }
 
-/** A device whose dictation STOA can explain: the microphone is there. */
-function withMicrophone(on: boolean) {
-  Object.defineProperty(window.navigator, 'userAgent', {
-    value: on ? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' : 'Mozilla/5.0 (X11; Linux x86_64) jsdom',
-    configurable: true,
-  })
-}
-
 function mount(node: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const wrap = (inner: ReactNode) => (
+  return render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={client}>
         <MemoryRouter>
-          <AskServerProvider value={server}>{inner}</AskServerProvider>
+          <AskServerProvider value={server}>{node}</AskServerProvider>
         </MemoryRouter>
       </QueryClientProvider>
-    </I18nextProvider>
+    </I18nextProvider>,
   )
-  return render(wrap(node))
 }
 
 function summary(id: string): ConversationSummary {
@@ -116,12 +99,22 @@ async function openAsk() {
   return { view, ask }
 }
 
+/** Opened on the list, then a first question typed and sent; it comes back answered. */
+async function askFirstQuestion() {
+  server.seed({ newConversationIds: ['typed-1'] })
+  answeredOnCreate()
+  const opened = await openAsk()
+  const field = within(opened.ask).getByRole('textbox', { name: 'Your question' })
+  await userEvent.type(field, 'What is sine?{Enter}')
+  await waitFor(() => expect(bubble()?.dataset.askTourBubble).toBe('teacher'))
+  return { ...opened, field }
+}
+
 beforeEach(async () => {
   vi.clearAllMocks()
   sessionStorage.clear()
   await i18n.changeLanguage('en')
   emulate()
-  withMicrophone(true)
   useAuthStore.setState({
     user: { id: OWNER, name: 'L', email: 'l@x', role: 'student' } as CurrentUser,
     accessToken: 't',
@@ -134,7 +127,6 @@ beforeEach(async () => {
 
 afterEach(() => {
   cleanup()
-  withMicrophone(false)
 })
 
 describe('who it is for', () => {
@@ -147,62 +139,47 @@ describe('who it is for', () => {
     expect(askTourProgress(OWNER)).toBeNull()
   })
 
-  it('is shown to a student new to Ask, pointing at the microphone first, read out and taking no focus', async () => {
-    const { ask } = await openAsk()
-    await waitFor(() => expect(bubble()).not.toBeNull())
-    expect(bubble()!.dataset.askTourBubble).toBe('mic')
-    expect(ask.contains(bubble())).toBe(true)
-    expect(within(bubble()!).getByText(LINES.mic)).toBeTruthy()
-    expect(status()).toBe(LINES.mic)
-    // The microphone is ringed; the composer keeps the focus and stays usable.
-    expect(ask.querySelector('[data-ask-tour="mic"] [data-composer-mic]')).not.toBeNull()
-    expect(bubble()!.contains(document.activeElement)).toBe(false)
-    expect(document.activeElement?.hasAttribute('data-composer-field')).toBe(true)
+  it('points at nothing on the empty list: no microphone or + step any more', async () => {
+    await openAsk()
+    await waitFor(() => expect(askTourProgress(OWNER)).toBe('teacher'))
+    await act(async () => {})
+    expect(bubble()).toBeNull()
+    expect(status()).toBe('')
   })
 
   it('counts the conversation a "Find my own star" example starts on this open as the first', async () => {
     server.seed({ newConversationIds: ['found-1'] })
+    answeredOnCreate()
     await askExample()
     await waitFor(() => expect(server.conversations.createConversation).toHaveBeenCalledTimes(1))
-    await waitFor(() => expect(bubble()?.dataset.askTourBubble).toBe('mic'))
+    await waitFor(() => expect(bubble()?.dataset.askTourBubble).toBe('teacher'))
   })
 })
 
-describe('its order', () => {
-  it('goes microphone, +, then "Ask a teacher" once the first answer is there', async () => {
+describe('its one step', () => {
+  it('waits for the first answer, then points at "Ask a teacher" under it, read out, taking no focus, with "Got it" alone', async () => {
     server.seed({ newConversationIds: ['found-1'] })
     answeredOnCreate()
     const releaseRead = server.holdNext('getConversation')
-    await askExample()
-
-    await waitFor(() => expect(bubble()?.dataset.askTourBubble).toBe('mic'))
-    await userEvent.click(within(bubble()!).getByRole('button', { name: 'Next' }))
-    expect(bubble()!.dataset.askTourBubble).toBe('add')
-    // Here the camera is offered too (a touch screen), and the line says so.
-    expect(within(bubble()!).getByText(LINES.addCamera)).toBeTruthy()
-    expect(status()).toBe(LINES.addCamera)
-    await userEvent.click(within(bubble()!).getByRole('button', { name: 'Next' }))
-
+    const { ask } = await askExample()
+    await waitFor(() => expect(server.conversations.createConversation).toHaveBeenCalledTimes(1))
     // No answer yet, so no "Ask a teacher": Murmi waits.
     expect(bubble()).toBeNull()
     expect(askTourProgress(OWNER)).toBe('teacher')
 
     releaseRead()
     await waitFor(() => expect(bubble()?.dataset.askTourBubble).toBe('teacher'))
-    expect(within(bubble()!).getByText(LINES.teacher)).toBeTruthy()
+    expect(ask.contains(bubble())).toBe(true)
+    expect(within(bubble()!).getByText(LINE)).toBeTruthy()
+    expect(status()).toBe(LINE)
+    // "Ask a teacher" is ringed; the bubble takes no focus.
     expect(document.querySelector('[data-ask-tour="teacher"] [data-help-action] button')).not.toBeNull()
-    // The last step: "Got it", nothing to skip.
+    expect(bubble()!.contains(document.activeElement)).toBe(false)
     expect(within(bubble()!).queryByRole('button', { name: 'Skip' })).toBeNull()
+    expect(within(bubble()!).queryByRole('button', { name: 'Next' })).toBeNull()
     await userEvent.click(within(bubble()!).getByRole('button', { name: 'Got it' }))
     expect(bubble()).toBeNull()
     expect(askTourProgress(OWNER)).toBe('done')
-  })
-
-  it('passes over the microphone where the device has none', async () => {
-    withMicrophone(false)
-    await openAsk()
-    await waitFor(() => expect(bubble()?.dataset.askTourBubble).toBe('add'))
-    expect(document.querySelector('[data-composer-mic]')).toBeNull()
   })
 
   it('passes over "Ask a teacher" when it is not open to this student, and ends', async () => {
@@ -214,9 +191,6 @@ describe('its order', () => {
     server.seed({ newConversationIds: ['found-1'] })
     answeredOnCreate()
     await askExample()
-    await waitFor(() => expect(bubble()?.dataset.askTourBubble).toBe('mic'))
-    await userEvent.click(within(bubble()!).getByRole('button', { name: 'Next' }))
-    await userEvent.click(within(bubble()!).getByRole('button', { name: 'Next' }))
     await waitFor(() => expect(document.querySelector('[data-help-action][data-help-blocked]')).not.toBeNull())
     await waitFor(() => expect(askTourProgress(OWNER)).toBe('done'))
     expect(bubble()).toBeNull()
@@ -224,43 +198,30 @@ describe('its order', () => {
 })
 
 describe('getting out of its way', () => {
-  it('ends the composer’s steps when the student types, and still points at "Ask a teacher" with the answer', async () => {
-    server.seed({ newConversationIds: ['typed-1'] })
-    answeredOnCreate()
-    const { ask } = await openAsk()
-    await waitFor(() => expect(bubble()?.dataset.askTourBubble).toBe('mic'))
-    const field = within(ask).getByRole('textbox', { name: 'Your question' })
-    await userEvent.type(field, 'What is sine?')
-    expect(bubble()).toBeNull()
-    expect(askTourProgress(OWNER)).toBe('teacher')
-    await userEvent.type(field, '{Enter}')
-    await waitFor(() => expect(bubble()?.dataset.askTourBubble).toBe('teacher'))
-    // Typing again while it points there ends the tour.
+  it('ends when the student types while it stands there', async () => {
+    const { field } = await askFirstQuestion()
     await userEvent.type(field, 'And cosine?')
     expect(bubble()).toBeNull()
     expect(askTourProgress(OWNER)).toBe('done')
   })
 
-  it('ends on Skip, leaving Ask open, and does not come back in this tab', async () => {
-    const first = await openAsk()
-    await waitFor(() => expect(bubble()).not.toBeNull())
-    await userEvent.click(within(bubble()!).getByRole('button', { name: 'Skip' }))
-    expect(bubble()).toBeNull()
+  it('does not come back in this tab once over', async () => {
+    const first = await askFirstQuestion()
+    await userEvent.click(within(bubble()!).getByRole('button', { name: 'Got it' }))
     expect(status()).toBe('')
     expect(screen.getByRole('dialog', { name: 'Ask' })).toBeTruthy()
-    expect(askTourProgress(OWNER)).toBe('done')
     first.view.unmount()
     resetAsk()
 
+    server.seed({ list: [] })
     await openAsk()
-    await waitFor(() => expect(server.conversations.getConversations).toHaveBeenCalledTimes(2))
     await act(async () => {})
     expect(bubble()).toBeNull()
+    expect(askTourProgress(OWNER)).toBe('done')
   })
 
-  it('ends on Escape wherever focus is, and only the tour: Ask closes on the next press', async () => {
-    await askExample()
-    await waitFor(() => expect(bubble()).not.toBeNull())
+  it('ends on Escape wherever focus is, and only the tour: Ask stays open', async () => {
+    await askFirstQuestion()
     fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(bubble()).toBeNull()
     expect(askTourProgress(OWNER)).toBe('done')
@@ -269,10 +230,9 @@ describe('getting out of its way', () => {
 
   it('works on the phone sheet too', async () => {
     emulate({ wide: false })
-    await askExample()
+    await askFirstQuestion()
     const sheet = screen.getByRole('dialog', { name: 'Ask' })
     expect(sheet).toHaveAttribute('data-ask-surface', 'sheet')
-    await waitFor(() => expect(bubble()).not.toBeNull())
     expect(sheet.contains(bubble())).toBe(true)
   })
 
@@ -291,15 +251,14 @@ describe('getting out of its way', () => {
       answeredOnCreate()
       await askExample()
       const thread = await screen.findByRole('log', { name: 'Messages' })
-      await within(thread).findByRole('button', { name: 'Ask a teacher' })
-      await waitFor(() => expect(bubble()?.dataset.askTourBubble).toBe('mic'))
+      await waitFor(() => expect(bubble()?.dataset.askTourBubble).toBe('teacher'))
       // The answer's end, "Ask a teacher" with it, scrolls clear of the bubble, and what is brought into view stops above it.
       const room = roomFor(120)
       await waitFor(() => expect(thread.style.paddingBottom).toBe(`${12 + room}px`))
       expect(thread.style.scrollPaddingBottom).toBe(`${room}px`)
 
       // The bubble gone, the room goes with it.
-      await userEvent.click(within(bubble()!).getByRole('button', { name: 'Skip' }))
+      await userEvent.click(within(bubble()!).getByRole('button', { name: 'Got it' }))
       expect(thread.style.paddingBottom).toBe('12px')
       expect(thread.style.scrollPaddingBottom).toBe('')
     } finally {
@@ -307,94 +266,11 @@ describe('getting out of its way', () => {
     }
   })
 
-  it('stands above the whole composer area on a phone, clear of the year-group line (#687)', async () => {
-    emulate({ wide: false })
-    server.profile = { ...server.profile, grade: '' }
-    // jsdom lays nothing out: a phone's sheet, its composer area at the bottom, the
-    // year-group line on top of the field and the microphone in it.
-    const size = (name: 'offsetHeight' | 'offsetWidth', value: number) => {
-      const before = Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)!
-      Object.defineProperty(HTMLElement.prototype, name, {
-        configurable: true,
-        get(this: HTMLElement) {
-          return this.hasAttribute('data-ask-tour-bubble') ? value : 0
-        },
-      })
-      return () => Object.defineProperty(HTMLElement.prototype, name, before)
-    }
-    const rect = (top: number, left: number, width: number, height: number) =>
-      ({ top, left, width, height, bottom: top + height, right: left + width, x: left, y: top, toJSON() {} }) as DOMRect
-    const boxes = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-      if (this.querySelector(':scope > [data-ask-composer-area]')) return rect(0, 0, 390, 760)
-      if (this.hasAttribute('data-ask-composer-area')) return rect(640, 0, 390, 120)
-      if (this.hasAttribute('data-composer-mic')) return rect(700, 300, 36, 36)
-      return rect(0, 0, 0, 0)
-    })
-    const restore = [size('offsetHeight', 120), size('offsetWidth', 300)]
-    try {
-      const { ask } = await askExample()
-      const line = await within(ask).findByRole('link', { name: i18n.t('chat:gradeMissingHint') })
-      expect(ask.querySelector('[data-ask-composer-area]')!.contains(line)).toBe(true)
-      await waitFor(() => expect(bubble()?.dataset.askTourBubble).toBe('mic'))
-      await waitFor(() => expect(bubble()!.style.visibility).toBe(''))
-      // Its pointer's tip stops at the area's top, not at the microphone's (700), over the line.
-      expect(bubble()!.dataset.askTourSide).toBe('above')
-      expect(parseFloat(bubble()!.style.top) + 120 + 10 + 6).toBeLessThanOrEqual(640)
-    } finally {
-      boxes.mockRestore()
-      restore.forEach((undo) => undo())
-    }
-  })
-
   it('stays with Ask in full screen (#676)', async () => {
-    await askExample()
-    await waitFor(() => expect(bubble()).not.toBeNull())
+    await askFirstQuestion()
     await userEvent.click(screen.getByRole('button', { name: i18n.t('chat:ask.fullScreen.enter') }))
     expect(screen.getByRole('dialog', { name: 'Ask' })).toHaveAttribute('data-ask-full-screen')
     expect(bubble()).not.toBeNull()
     expect(screen.getByRole('dialog', { name: 'Ask' }).contains(bubble())).toBe(true)
-  })
-})
-
-const Stage = () => (
-  <StageWithAsk practice={{ context: { unitId: 'u', lessonId: 'l', challengeId: 'ch-1' } }}>
-    <p>exercise</p>
-  </StageWithAsk>
-)
-const TIP = 'Stuck? Ask me here.'
-const PHOTO = /take a photo of your working/
-
-describe('with the practice stage’s tip (#586)', () => {
-  it('wins beside the exercise once its tab opens Ask: the tip waits, then comes without the photo point', async () => {
-    withMicrophone(false)
-    mount(<Stage />)
-    // Closed on arrival since card 136: the tip stands over the docked composer, photo and all.
-    expect(within(await screen.findByRole('complementary', { name: TIP })).getByText(PHOTO)).toBeTruthy()
-    await userEvent.click(screen.getByRole('button', { name: /^Ask: / }))
-    await waitFor(() => expect(bubble()?.dataset.askTourBubble).toBe('add'))
-    expect(screen.queryByRole('complementary', { name: TIP })).toBeNull()
-    expect(document.querySelector('[data-stage-host][data-ask-guide]')).toBeNull()
-
-    await userEvent.click(within(bubble()!).getByRole('button', { name: 'Next' }))
-    const tip = await screen.findByRole('complementary', { name: TIP })
-    expect(within(tip).queryByText(PHOTO)).toBeNull()
-    expect(document.querySelector('[data-stage-ask-tip-status]')!.textContent).toBe(TIP)
-    // Nothing highlighted again.
-    expect(document.querySelector('[data-stage-host][data-ask-guide]')).toBeNull()
-  })
-
-  it('leaves the tip as it was on a phone until Ask is opened, and then takes over', async () => {
-    emulate({ wide: false })
-    mount(<Stage />)
-    const tip = await screen.findByRole('complementary', { name: TIP })
-    expect(within(tip).getByText(PHOTO)).toBeTruthy()
-    expect(bubble()).toBeNull()
-
-    await userEvent.type(document.querySelector<HTMLTextAreaElement>('[data-ask-docked] textarea')!, 'H')
-    await screen.findByRole('dialog', { name: 'Ask' })
-    // Opened by typing: nothing points while the student writes.
-    expect(bubble()).toBeNull()
-    expect(askTourProgress(OWNER)).toBe('mic')
-    expect(screen.queryByRole('complementary', { name: TIP })).toBeNull()
   })
 })

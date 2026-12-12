@@ -5,15 +5,15 @@
  *      composer covered the map's zoom pair and "?" until they went: now they
  *      narrow to the room between those controls, and only the examples
  *      themselves take a tap, so the controls stay visible and usable;
- *   2. beside the practice stage, Murmi's tip stood 76 px up from the panel's
- *      bottom whatever was there: now it stands above the composer area as
- *      tall as it is, the tray of pictures added with "+" included.
+ *   2. on the practice stage, Murmi's tip once stood inside Ask's panel over
+ *      its composer area; since the "stuck?" rework it shows only while Ask
+ *      is closed, beside the edge tab or over the docked composer.
  *
  * The rectangles are the ones measured in the design preview
  * (`surface=map-newcomer`, 375x812; `surface=lesson-first`, 1024x768).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
@@ -157,47 +157,20 @@ describe('1. the examples keep clear of the map controls on a phone', () => {
   })
 })
 
-describe('2. beside the stage, Murmi stands above the composer area, tray included', () => {
-  /** The panel 768 down; its composer area from `areaTop` (706 alone, 651 with a picture's tray). */
-  function panel(areaTop: { current: number }) {
-    layOut((element) => {
-      if (element.hasAttribute('data-panel')) return box([605, 0, 1024, 768])
-      if (element.hasAttribute('data-ask-composer-area')) return box([605, areaTop.current, 1024, 768])
-      return null
-    })
-  }
-
-  it('moves up when the tray arrives and back down when it goes', async () => {
-    const areaTop = { current: 706 }
-    panel(areaTop)
-    mount(
-      <aside data-panel>
-        <div data-ask-composer-area>
-          <form />
-        </div>
-        <StageAskTipBubble beside onDismiss={() => {}} />
-      </aside>,
-    )
-    const tip = document.querySelector<HTMLElement>('[data-stage-ask-tip="beside"]')!
-    // 768 - 706 + 14: where the 76 used to be written down.
-    expect(tip.style.bottom).toBe('76px')
-
-    const area = document.querySelector('[data-ask-composer-area]')!
-    const tray = document.createElement('div')
-    areaTop.current = 651
-    act(() => {
-      area.prepend(tray)
-    })
-    // 768 - 651 + 14: clear of the tray.
-    await waitFor(() => expect(tip.style.bottom).toBe('131px'))
-    areaTop.current = 706
-    act(() => tray.remove())
-    await waitFor(() => expect(tip.style.bottom).toBe('76px'))
+describe('2. on the practice stage, Murmi stands where Ask is: the edge tab, or the docked composer', () => {
+  // Since the "stuck?" rework the tip is only ever shown with Ask closed, so it no
+  // longer stands inside the panel over its composer area (and its tray).
+  it('beside the edge tab, its pointer at the tab', () => {
+    mount(<StageAskTipBubble edge onDismiss={() => {}} />)
+    const tip = document.querySelector<HTMLElement>('[data-stage-ask-tip="edge"]')!
+    expect(tip.querySelector('[data-stage-ask-tip-pointer]')).not.toBeNull()
+    expect(tip.className).not.toContain('absolute')
   })
 
   it('sits in the flow over the docked composer otherwise', () => {
-    mount(<StageAskTipBubble beside={false} onDismiss={() => {}} />)
+    mount(<StageAskTipBubble edge={false} onDismiss={() => {}} />)
     const tip = document.querySelector<HTMLElement>('[data-stage-ask-tip="docked"]')!
     expect(tip.style.bottom).toBe('')
+    expect(tip.querySelector('[data-stage-ask-tip-pointer]')).toBeNull()
   })
 })
