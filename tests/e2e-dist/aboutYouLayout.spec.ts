@@ -46,12 +46,14 @@ const LANGUAGES = [
 ] as const
 
 /**
- * In a nebula the wide top line says "Star map / <nebula> · 0 of 1 lit"
- * beside four subjects' switcher, and wraps where that leaves it too little
+ * In a nebula the wide top line used to say "Star map / <nebula> · 0 of 1 lit"
+ * beside four subjects' switcher, and wrapped where that left it too little
  * room: in French at 768-900 it ended at 83, under the card band's 76, with
- * "Carte du ciel" on three lines; it now takes a second row (down to 104) in
- * every language at 768-840. Short enough that the card fills its band, so
- * a band starting too high shows.
+ * "Carte du ciel" on three lines. Since card 136's follow-up (dce78324) the
+ * left keeps only the way back ("< Galaxy / <subject>"); the nebula's name and
+ * its count stand at the top right, after the subject's planet that opens the
+ * switch, with the tools row under them. Narrow wide stages are where the two
+ * columns are tightest.
  */
 const NEBULA_VIEWPORTS = [
   { width: 768, height: 560 },
@@ -66,34 +68,64 @@ async function intoNebula(page: Page) {
 }
 
 /**
- * A nebula's where-you-are line reads whole: "Star map" on one line (it
- * stood as "Carte / du / ciel" in French at 768-900), the lit count neither
- * cut nor under the subject switcher, and the nebula's whole name in its
- * title when it is cut short.
+ * A nebula's top line reads whole: the way back on the left on one line (it
+ * stood as "Carte / du / ciel" in French at 768-900); the nebula's count in
+ * the right column, in the nebula's heading, neither cut nor running out of
+ * that column, the stage, or into the way back, nor under the subject's
+ * planet before it; and the nebula's whole name in its title when it is cut
+ * short.
  */
 async function expectTopLineReads(page: Page) {
   const line = (await page.evaluate(`(() => {
     const stage = document.querySelector('[data-starmap-stage]')
-    const cell = stage.querySelector(':scope > [data-starmap-overlay] > *')
+    const overlay = stage.querySelector(':scope > [data-starmap-overlay]')
+    const where = overlay.querySelector('[data-starmap-top-where]').getBoundingClientRect()
+    const tools = overlay.querySelector('[data-starmap-top-tools]')
+    const column = tools.getBoundingClientRect()
     const label = stage.querySelector('[data-starmap-map-link] span')
     const lit = stage.querySelector('[data-starmap-lit]')
-    const name = stage.querySelector(':scope > [data-starmap-overlay] h1')
-    const switcher = cell.nextElementSibling.getBoundingClientRect()
+    const at = lit.getBoundingClientRect()
+    const planet = tools.querySelector('[data-planet-toggle]').getBoundingClientRect()
+    const meets = (r) => at.left < r.right && at.right > r.left && at.top < r.bottom && at.bottom > r.top
+    const name = tools.querySelector('[data-region-heading] h1')
     return {
       label: label.getBoundingClientRect().height,
       lineHeight: parseFloat(getComputedStyle(label).lineHeight),
+      litInHeading: Boolean(lit.closest('[data-region-heading]')) && tools.contains(lit),
       litClipped: lit.scrollWidth > lit.clientWidth + 0.5,
-      litRight: lit.getBoundingClientRect().right,
-      cellRight: cell.getBoundingClientRect().right,
-      litOverSwitcher: lit.getBoundingClientRect().right > switcher.left && lit.getBoundingClientRect().bottom > switcher.top && lit.getBoundingClientRect().top < switcher.bottom,
+      litLeft: at.left,
+      litRight: at.right,
+      columnLeft: column.left,
+      columnRight: column.right,
+      stageRight: stage.getBoundingClientRect().right,
+      litOverWhere: meets(where),
+      litOverPlanet: meets(planet),
       title: name.getAttribute('title'),
       name: name.textContent,
     }
-  })()`)) as { label: number; lineHeight: number; litClipped: boolean; litRight: number; cellRight: number; litOverSwitcher: boolean; title: string | null; name: string }
-  expect(Math.abs(line.label - line.lineHeight), `"Star map" on one line (${line.label} tall, a line is ${line.lineHeight})`).toBeLessThanOrEqual(1)
+  })()`)) as {
+    label: number
+    lineHeight: number
+    litInHeading: boolean
+    litClipped: boolean
+    litLeft: number
+    litRight: number
+    columnLeft: number
+    columnRight: number
+    stageRight: number
+    litOverWhere: boolean
+    litOverPlanet: boolean
+    title: string | null
+    name: string
+  }
+  expect(Math.abs(line.label - line.lineHeight), `the way back on one line (${line.label} tall, a line is ${line.lineHeight})`).toBeLessThanOrEqual(1)
+  expect(line.litInHeading, "the lit count is in the nebula's heading, top right").toBe(true)
   expect(line.litClipped, 'the lit count is not cut').toBe(false)
-  expect(line.litRight, 'the lit count stays in its column').toBeLessThanOrEqual(line.cellRight + 0.5)
-  expect(line.litOverSwitcher, 'the lit count is not under the subject switcher').toBe(false)
+  expect(line.litRight, 'the lit count stays in its column').toBeLessThanOrEqual(line.columnRight + 0.5)
+  expect(line.litLeft, 'the lit count stays in its column').toBeGreaterThanOrEqual(line.columnLeft - 0.5)
+  expect(line.litRight, 'the lit count stays on the stage').toBeLessThanOrEqual(line.stageRight + 0.5)
+  expect(line.litOverWhere, 'the lit count is not over the way back').toBe(false)
+  expect(line.litOverPlanet, "the lit count is not under the subject's planet").toBe(false)
   expect(line.title, 'the whole name in the title').toBe(line.name)
 }
 
@@ -218,14 +250,19 @@ async function hitSpan(page: Page, selector: string) {
  * No key on the map at all (card 136 follow-up): the help star bottom left,
  * the zoom pair's mirror bottom right, each drawn 40 and a 44 px target on a
  * touch screen (`TOUCH_TARGET`, an invisible ::before; a mouse gets what is drawn),
- * the star drawn smaller inside its button. Under 560 an onboarding card
- * reaches across both corners, and both step aside while it is up. "Wide" is
- * the stage's own width (768); these viewports leave the stage the whole
- * width, so a viewport under 768 is a phone.
+ * the star drawn smaller inside its button. A phone has both too, standing
+ * over the carousel card that runs across the bottom (`placeCornerControl`);
+ * they step aside only while an onboarding card is up on a stage under 560
+ * (`zoomPairCorner136.test.ts`), and none is up here. "Wide" is the stage's
+ * own width (768); these viewports leave the stage the whole width, so a
+ * viewport under 768 is a phone.
  */
 async function expectCornerControls(page: Page, viewport: { width: number; height: number }) {
   // The "Signed in" toast stands over the top for a few seconds; the controls are measured once it has gone.
   await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 10_000 })
+  // On a phone the corners stand over the carousel card, which blinks out every few frames while the
+  // landing zoom plays (half a second, on main too); measured once the corners and the card hold still.
+  await holdStill(page, ['[data-starmap-help-button]', '[data-starmap-zoom]', '[data-carousel-card]'])
   await expect(page.locator('[data-starmap-legend]')).toHaveCount(0)
   await expect(page.locator('[data-starmap-key]'), 'no glyph key on the map').toHaveCount(0)
   await expect(page.locator('[data-starmap-zoom-toggle]')).toHaveCount(0)
@@ -233,11 +270,6 @@ async function expectCornerControls(page: Page, viewport: { width: number; heigh
   const pair = page.locator('[data-starmap-zoom]')
   expect(await help.evaluate((el) => Boolean(el.closest('[data-starmap-status]'))), 'the help star is not in the strip').toBe(false)
   expect(await pair.evaluate((el) => Boolean(el.closest('[data-starmap-status]'))), 'the zoom pair is not in the strip').toBe(false)
-  if (viewport.width < 560) {
-    await expect(help).toBeHidden()
-    await expect(pair).toBeHidden()
-    return
-  }
   await expect(help).toBeVisible()
   const box = (await help.boundingBox())!
   expect(box.x + box.width / 2, 'the help star is on the left').toBeLessThan(viewport.width / 2)
@@ -264,6 +296,37 @@ async function expectCornerControls(page: Page, viewport: { width: number; heigh
     expect(span.width, `${name} takes a tap ${tap} px wide`).toBeGreaterThanOrEqual(tap)
     expect(span.height, `${name} takes a tap ${tap} px tall`).toBeGreaterThanOrEqual(tap)
   }
+  if (viewport.width < 768) {
+    // The carousel card spans a phone's bottom: both corners stand over it, neither is under it.
+    const card = (await page.locator('[data-carousel-card]').boundingBox())!
+    expect(box.y + box.height, 'the help star stands over the carousel card').toBeLessThanOrEqual(card.y + 0.5)
+    expect(pairBox.y + pairBox.height, 'the zoom pair stands over the carousel card').toBeLessThanOrEqual(card.y + 0.5)
+  }
+}
+
+/**
+ * Resolves once what `selectors` draw (their boxes, or their absence) has not
+ * changed for `frames` frames in a row; fails after `timeout` ms.
+ */
+async function holdStill(page: Page, selectors: string[], frames = 20, timeout = 5_000) {
+  const held = await page.evaluate(
+    `new Promise((resolve) => {
+      const selectors = ${JSON.stringify(selectors)}
+      const read = () => selectors.map((s) => { const e = document.querySelector(s); if (!e) return 'none'; const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(',') }).join('|')
+      const until = performance.now() + ${timeout}
+      let last = read(), still = 0
+      const tick = () => {
+        const now = read()
+        still = now === last ? still + 1 : 0
+        last = now
+        if (still >= ${frames}) resolve(true)
+        else if (performance.now() > until) resolve(false)
+        else requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })`,
+  )
+  expect(held, `${selectors.join(', ')} hold still for ${frames} frames`).toBe(true)
 }
 
 /** `target` is scrolled into view and is what the page has at its centre. */
