@@ -160,10 +160,10 @@ describe('recording a voice question (#697)', () => {
     field().setSelectionRange(6, 6)
 
     await userEvent.click(mic)
-    // Listening, with the time against the minute.
+    // Listening, with the time against the limit.
     await waitFor(() => expect(voiceBubble()).toHaveAttribute('data-composer-voice', 'listening'))
     expect(voiceBubble()).toHaveTextContent(common('composer.voice.listening'))
-    expect(document.querySelector('[data-composer-voice-clock]')).toHaveTextContent('0:00 / 1:00')
+    expect(document.querySelector('[data-composer-voice-clock]')).toHaveTextContent('0:00 / 0:20')
     expect(screen.getByRole('button', { name: stopName() })).toHaveAttribute('aria-pressed', 'true')
     expect(getUserMedia).toHaveBeenCalledWith({ audio: true })
     // The microphone goes through the capture worklet, which is connected so every engine runs it.
@@ -205,40 +205,40 @@ describe('recording a voice question (#697)', () => {
     await waitFor(() => expect(field().value).toBe('Fertig'))
   })
 
-  it('stops by itself at the minute and sends exactly a minute, under 2 MiB', async () => {
+  it('stops by itself at 20 seconds and sends exactly 20 seconds, under 2 MiB', async () => {
     const transcribe = vi.fn(async () => 'Eine lange Frage')
     render(<Harness voice={voiceWith(transcribe)} />)
     await userEvent.click(screen.getByRole('button', { name: startName() }))
     await screen.findByRole('button', { name: stopName() })
-    // The child keeps talking past the minute: the samples, not a timer, say when it is up.
-    act(() => capture().hear(30))
+    // The child keeps talking past the limit: the samples, not a timer, say when it is up.
+    act(() => capture().hear(10))
     expect(transcribe).not.toHaveBeenCalled()
-    act(() => capture().hear(31))
+    act(() => capture().hear(11))
     await waitFor(() => expect(field().value).toBe('Eine lange Frage'))
     expect(transcribe).toHaveBeenCalledTimes(1)
     const [recording] = transcribe.mock.calls[0] as unknown as [Blob]
     const wav = await readWav(recording)
-    expect(wav.seconds).toBe(60)
-    expect(wav.totalBytes).toBe(44 + 60 * 16_000 * 2)
+    expect(wav.seconds).toBe(20)
+    expect(wav.totalBytes).toBe(44 + 20 * 16_000 * 2)
     expect(recording.size).toBeLessThan(MAX_RECORDING_BYTES)
     expect(trackStopped).toHaveBeenCalled()
   })
 
-  it('stops at the minute by the clock too, should the samples be slow', async () => {
+  it('stops at 20 seconds by the clock too, should the samples be slow', async () => {
     vi.useFakeTimers()
     const transcribe = vi.fn(async () => 'Eine lange Frage')
     render(<Harness voice={voiceWith(transcribe)} />)
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: startName() }))
     })
-    act(() => capture().hear(12))
+    act(() => capture().hear(4))
     await act(async () => {
-      vi.advanceTimersByTime(30_000)
+      vi.advanceTimersByTime(10_000)
     })
-    expect(document.querySelector('[data-composer-voice-clock]')).toHaveTextContent('0:30 / 1:00')
+    expect(document.querySelector('[data-composer-voice-clock]')).toHaveTextContent('0:10 / 0:20')
     expect(transcribe).not.toHaveBeenCalled()
     await act(async () => {
-      vi.advanceTimersByTime(30_000)
+      vi.advanceTimersByTime(10_000)
     })
     expect(transcribe).toHaveBeenCalledTimes(1)
     await act(async () => {

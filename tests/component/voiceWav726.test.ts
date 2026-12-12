@@ -49,10 +49,11 @@ describe('encodeWav', () => {
     expect(wav).toMatchObject({ riff: 'RIFF', dataBytes: 0, seconds: 0, totalBytes: WAV_HEADER_BYTES })
   })
 
-  it('a full minute fits under the 2 MiB the backend takes', () => {
-    const minute = encodeWav(new Int16Array(MAX_RECORDING_SECONDS * WAV_SAMPLE_RATE))
-    expect(minute.size).toBe(1_920_044)
-    expect(minute.size).toBeLessThan(MAX_RECORDING_BYTES)
+  it('the longest recording fits under the 2 MiB the backend takes', () => {
+    expect(MAX_RECORDING_SECONDS).toBe(20) // stoa-backend#732
+    const longest = encodeWav(new Int16Array(MAX_RECORDING_SECONDS * WAV_SAMPLE_RATE))
+    expect(longest.size).toBe(640_044)
+    expect(longest.size).toBeLessThan(MAX_RECORDING_BYTES)
   })
 })
 
