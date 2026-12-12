@@ -212,7 +212,11 @@ export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, o
         role="group"
         className={cn(
           'pointer-events-auto absolute left-1/2 flex w-[min(var(--starmap-carousel-card),calc(100%-var(--space-32)))] -translate-x-1/2 flex-col items-center gap-2 text-center',
-          wide ? 'bottom-[calc(var(--space-24)+var(--page-bottom-inset,0px))]' : 'bottom-[calc(var(--space-12)+var(--page-bottom-inset,0px))]',
+          // 停在 Ask 输入框之上，也停在行星地平线正中（最高处，StarMapView 量的 --starmap-horizon）之上 12：
+          // 圆点那一行不压行星边缘，没有输入框、或屏幕很高地平线升得高时也一样。
+          wide
+            ? 'bottom-[max(calc(var(--space-24)+var(--page-bottom-inset,0px)),calc(var(--starmap-horizon,0px)+var(--space-12)))]'
+            : 'bottom-[max(calc(var(--space-12)+var(--page-bottom-inset,0px)),calc(var(--starmap-horizon,0px)+var(--space-12)))]',
         )}
       >
         {/*

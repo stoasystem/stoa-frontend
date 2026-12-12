@@ -103,7 +103,15 @@ type Segment4 = { x0: number; y0: number; x1: number; y1: number }
 export const FIGURE_NAMES: Ramp = [1.3, 1.75]
 
 /** 地平线：高度占视口比例与上限，拉近到 out 时退场。 */
-export const HORIZON = { share: 0.1, maxPx: 96, minPx: 40, rim: 5, out: [1.4, 2.2] as Ramp, radius: 2.4 } as const
+export const HORIZON = { share: 0.1, maxPx: 96, minPx: 40, rim: 5, out: [1.4, 2.2] as Ramp, radius: 2.4, smoothPx: 1 } as const
+
+/**
+ * 地平线正中（最高处）离画布底边多高，CSS px：本色面升起的高度加外圈暗边，再加暗边反走样淡出的那一像素。
+ * 页面拿它让底部的轮播卡停在行星边缘之上（StarMapView 写进 `--starmap-horizon`）。
+ */
+export function horizonReach(height: number): number {
+  return Math.max(HORIZON.minPx, Math.min(HORIZON.maxPx, height * HORIZON.share)) + HORIZON.rim + HORIZON.smoothPx
+}
 
 /** 星座名在这次拉近下的强度。 */
 export function figureNameAlpha(frame: Pick<SceneFrame, 'pastPanorama'>): number {
@@ -318,7 +326,7 @@ export function drawHorizon(ctx: CanvasRenderingContext2D, scene: SceneData, fra
   const tone = ink.planets[body]
   if (!tone) return null
   const { width, height } = frame.viewport
-  const rise = Math.max(HORIZON.minPx, Math.min(HORIZON.maxPx, height * HORIZON.share))
+  const rise = horizonReach(height) - HORIZON.rim - HORIZON.smoothPx
   const r = Math.max(width, height) * HORIZON.radius
   const cx = width / 2
   const top = height - rise

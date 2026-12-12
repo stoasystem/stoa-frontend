@@ -63,7 +63,7 @@ import { LEARNING_STATES, nebulaCounts, orderedNebulae, orderedStars, subjectOfN
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { ZoomHintText, zoomHintLine, type ZoomGuide } from '@/features/starmap/onboarding/ZoomHint'
 import { createRenderer } from '@/features/starmap/render/createRenderer'
-import { canvasText } from '@/features/starmap/render/constellations'
+import { canvasText, horizonReach } from '@/features/starmap/render/constellations'
 import { GALAXY_NAME_INK } from '@/features/starmap/render/galaxyNames'
 import { STAR_INK } from '@/features/starmap/render/glyph'
 import { LINK_INK } from '@/features/starmap/render/links'
@@ -515,6 +515,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       const isWideNow = isWide({ width: rect.width, height: rect.height })
       const style = getComputedStyle(stage)
       const bottomInset = parseFloat(style.getPropertyValue('--page-bottom-inset')) || 0
+      // 行星地平线正中的高度，底部的轮播卡停在它之上（CarouselCard）。
+      stage.style.setProperty('--starmap-horizon', `${Math.ceil(horizonReach(Math.round(rect.height)))}px`)
       // On a phone a chosen star is framed above its collapsed sheet (#139).
       engine.setViewport(Math.round(rect.width), Math.round(rect.height), canvasPixelRatio(), {
         ...controlBands(isWideNow, bottomInset, demo, topLineNow.current),

@@ -14,6 +14,7 @@ import { layoutConstellationSky } from '@/features/starmap/constellation/layoutC
 import { regionById, regionProgress } from '@/features/starmap/constellation/regions'
 import { subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { StarMapRoute } from '@/features/starmap/StarMapRoute'
+import { HORIZON, horizonReach } from '@/features/starmap/render/constellations'
 import { KnowledgeMapSourceProvider } from '@/features/starmap/readModelSource'
 import { onceKey } from '@/features/starmap/onboarding/shownOnce'
 import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
@@ -123,6 +124,30 @@ describe('the carousel’s primary button during a newcomer’s first landing', 
     await waitFor(() => expect(seen.path).toBe('/map/math'))
     await waitFor(() => expect(view.container.querySelector('[data-carousel-card]')).not.toBeNull())
     expect(view.container.querySelector('[data-cluster-landing]')).toBeNull()
+  })
+})
+
+describe('the carousel stands over the planet’s horizon (card 139 follow-up)', () => {
+  it('measures the horizon’s height at its centre onto the stage, and keeps the card 12 over it as over the composer', async () => {
+    const view = mountNewcomer()
+    const card = await waitFor(() => {
+      const found = view.container.querySelector<HTMLElement>('[data-carousel-card]')
+      expect(found).not.toBeNull()
+      return found!
+    })
+    const stage = view.container.querySelector<HTMLElement>('[data-starmap-stage]')!
+    // The stage is 776 tall here: the planet rises a tenth of it (77.6), its dark rim and edge 6 more.
+    expect(stage.style.getPropertyValue('--starmap-horizon')).toBe(`${Math.ceil(horizonReach(776))}px`)
+    expect(Math.ceil(horizonReach(776))).toBe(84)
+    // Wide: 24 over the composer, or 12 over the horizon, whichever is higher.
+    expect(card.className).toContain('bottom-[max(calc(var(--space-24)+var(--page-bottom-inset,0px)),calc(var(--starmap-horizon,0px)+var(--space-12)))]')
+  })
+
+  it('reaches as high as the drawn planet: its rise, clamped, its rim, and the rim’s smoothed edge', () => {
+    // A short stage: the least rise; a tall one: the most.
+    expect(horizonReach(300)).toBe(HORIZON.minPx + HORIZON.rim + HORIZON.smoothPx)
+    expect(horizonReach(800)).toBeCloseTo(80 + HORIZON.rim + HORIZON.smoothPx)
+    expect(horizonReach(1400)).toBe(HORIZON.maxPx + HORIZON.rim + HORIZON.smoothPx)
   })
 })
 
