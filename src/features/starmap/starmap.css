@@ -130,7 +130,27 @@
   animation: starmap-first-landing-out 160ms var(--ease-out) both;
 }
 
+/*
+ * A contextual tip on a phone (`ContextTips.tsx`, `clears`): the controls it would
+ * otherwise stand over step aside while it is up -- faded out, no taps -- and come back with it gone.
+ */
+[data-tip-cleared] {
+  opacity: 0;
+  pointer-events: none;
+  /* Hidden once faded: out of the Tab order too. */
+  visibility: hidden;
+  transition:
+    opacity var(--motion-panel) var(--ease-standard),
+    visibility 0s linear var(--motion-panel);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  [data-tip-cleared] {
+    transition:
+      opacity var(--motion-reduced) linear,
+      visibility 0s linear var(--motion-reduced);
+  }
+
   .starmap-first-landing[data-shown] {
     animation: starmap-first-landing-fade var(--motion-reduced) linear both;
   }

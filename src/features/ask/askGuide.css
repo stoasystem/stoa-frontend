@@ -72,6 +72,12 @@
   animation: ask-guide-ring 1400ms var(--ease-standard) 1 both;
 }
 
+/* The star map's contextual tips (`ContextTips.tsx`): what Murmi points at, ringed once as the tip comes. */
+[data-tip-ring] {
+  outline: 2px solid transparent;
+  animation: ask-guide-ring 1400ms var(--ease-standard) 1 both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-ask-guide] [data-composer='docked'],
   [data-ask-guide] [data-ask-surface] [data-composer-add] {
@@ -85,6 +91,10 @@
   [data-ask-tour='mic'] [data-ask-composer-area] [data-composer-mic],
   [data-ask-tour='add'] [data-ask-composer-area] [data-composer-add],
   [data-ask-tour='teacher'] [data-help-action] button {
+    animation: ask-guide-ring-fade 1600ms linear 1 both;
+  }
+
+  [data-tip-ring] {
     animation: ask-guide-ring-fade 1600ms linear 1 both;
   }
 }

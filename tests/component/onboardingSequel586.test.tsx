@@ -163,7 +163,7 @@ describe('2. finding my own star', () => {
 
   it('focuses the docked composer, highlights it, and sends a chosen example in a conversation of its own', async () => {
     server.seed({ newConversationIds: ['found-1'] })
-    mount(<AskHost subjectId="math"><p>sky</p></AskHost>)
+    mount(<AskHost browsingSubjectId="math"><p>sky</p></AskHost>)
     expect(document.querySelector('[data-ask-examples]')).toBeNull()
 
     const examples = findOwnExamples(i18n.getFixedT('en', 'starmap'), 'math')
@@ -195,7 +195,7 @@ describe('2. finding my own star', () => {
   })
 
   it('ends the offer on Escape, leaving Ask closed', () => {
-    mount(<AskHost subjectId="math"><p>sky</p></AskHost>)
+    mount(<AskHost browsingSubjectId="math"><p>sky</p></AskHost>)
     act(() => useAskStore.getState().offerExamples(OWNER, ['One', 'Two']))
     expect(document.querySelector('[data-ask-examples]')).not.toBeNull()
     const field = document.querySelector<HTMLTextAreaElement>('[data-ask-docked] textarea')!
@@ -286,7 +286,7 @@ describe('3. the first time on the practice stage', () => {
 
   it('is not shown after any conversation, one started from a "Find my own star" example included', async () => {
     server.seed({ newConversationIds: ['found-1'] })
-    const map = mount(<AskHost subjectId="math"><p>sky</p></AskHost>)
+    const map = mount(<AskHost browsingSubjectId="math"><p>sky</p></AskHost>)
     act(() => useAskStore.getState().offerExamples(OWNER, ["We're doing sine and cosine at school"]))
     await userEvent.click(screen.getByRole('button', { name: "We're doing sine and cosine at school" }))
     await waitFor(() => expect(server.conversations.createConversation).toHaveBeenCalledTimes(1))

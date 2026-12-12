@@ -113,7 +113,7 @@ describe('1. the examples keep clear of the map controls on a phone', () => {
       return null
     })
     mount(
-      <AskHost subjectId="math">
+      <AskHost browsingSubjectId="math">
         {/* The map's controls as StarMapView draws them: the "?" in a wrapper with no size of its own. */}
         <div data-starmap-overlay data-starmap-help>
           <div>

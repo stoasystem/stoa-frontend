@@ -101,7 +101,7 @@ const status = () => document.querySelector('[data-ask-tour-status]')!.textConte
 
 /** On the map: "Find my own star", then an example, which opens Ask and goes out at once. */
 async function askExample() {
-  const view = mount(<AskHost subjectId="math"><p>sky</p></AskHost>)
+  const view = mount(<AskHost browsingSubjectId="math"><p>sky</p></AskHost>)
   act(() => useAskStore.getState().offerExamples(OWNER, [EXAMPLE]))
   await userEvent.click(screen.getByRole('button', { name: EXAMPLE }))
   const ask = await screen.findByRole('dialog', { name: 'Ask' })
@@ -110,7 +110,7 @@ async function askExample() {
 
 /** On the map, opened on the list with nothing typed. */
 async function openAsk() {
-  const view = mount(<AskHost subjectId="math"><p>sky</p></AskHost>)
+  const view = mount(<AskHost browsingSubjectId="math"><p>sky</p></AskHost>)
   act(() => useAskStore.getState().openWithDraft(OWNER, ''))
   const ask = await screen.findByRole('dialog', { name: 'Ask' })
   return { view, ask }
