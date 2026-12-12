@@ -1,33 +1,71 @@
 /*
- * Hotspots in a question's figure (stoa-backend#593, `ExerciseFigure`). The
- * figure is dark ink on white paper wherever it is shown, so these are drawn
- * for white, not for the sky: the sky's star-gold is 2:1 on white and would
- * not be seen. Strokes keep their width on screen however the figure scales.
+ * The paper an exercise's figure lies on (`ExerciseFigure`), and the hotspots
+ * in a question's figure (stoa-backend#593). The figure is dark ink on light
+ * paper wherever it is shown, so these are drawn for the paper, not for the
+ * sky: the sky's star-gold is 2:1 on it and would not be seen. Strokes keep
+ * their width on screen however the figure scales.
  */
 /*
- * The paper's inks (card 136), named once: the figure, the grid a drawing is
- * made on (GridDrawingInput) and their hotspots read these, not colours written
- * into each. The paper is white whatever surface it lies on, so these are not
- * the sky's and are not remapped by it. Contrast on white: ink 16.8:1, the
- * student's own drawing 5.9:1, one being drawn 4.6:1, the picked ring 6.4:1.
+ * The paper and its inks (card 136), named once: the figure, the grid a
+ * drawing is made on (GridDrawingInput) and their hotspots read these, not
+ * colours written into each. The paper is light whatever surface it lies on,
+ * so these are not the sky's and are not remapped by it. It is not white: a
+ * cool off-white, near the sky's own whites, glares less on the dark stage,
+ * and a figure's light fills (drawn for white) still show on it. Contrast on
+ * the paper (#F0F3F8): ink 15.1:1, the axis 5.6:1, the student's own drawing
+ * 5.2:1, one being drawn 5.1:1, right 4.8:1, wrong 5.1:1, the picked ring
+ * 5.3:1, the wrong ring 5.9:1. One being drawn was #B4530A, 4.5:1 on this
+ * paper; it is a shade darker to keep its margin.
  */
 [data-exercise-figure],
 [data-grid-figure],
 [data-grid-drawing] {
-  --paper: #FFFFFF;
+  --paper: #F0F3F8;
+  /* The paper's edge on the sky: a hairline a shade under the paper, not a white rim. */
+  --paper-edge: #CDD3DE;
   --paper-ink: #1D1D1F;
   --paper-rule: #D3D8E1;
   --paper-axis: #5A6170;
   --paper-own: #1F5FD1;
   --paper-own-fill: rgb(31 95 209 / 0.14);
   --paper-given-fill: rgb(29 29 31 / 0.08);
-  --paper-pending: #B4530A;
+  --paper-pending: #A84D09;
   --paper-right: #1E7B45;
   --paper-wrong: #C62828;
   --paper-wrong-ring: #B3261E;
   --paper-wrong-fill: rgb(198 40 40 / 0.12);
   --paper-pick: #8A5A00;
   --paper-pick-fill: rgb(214 160 70 / 0.35);
+}
+
+/*
+ * The paper hugs its drawing rather than spanning the column (its classes in
+ * ExerciseFigure). On the sky it takes the small hard cast of a flat card
+ * (card 136: no soft shadows there); off the sky, none.
+ */
+[data-exercise-figure] {
+  box-shadow: var(--shadow-hard-sm, none);
+}
+
+/*
+ * How wide the drawing is drawn, from the width it was drawn at
+ * (`--figure-width`, figure.ts), and never wider than the column. An option's
+ * drawing as drawn. The question's larger where it was drawn small: to 360 px,
+ * but never past twice its size (a 240-unit triangle at 360 px, a 120-unit
+ * one at 240 px); a large one as drawn.
+ */
+[data-exercise-figure] > svg {
+  width: var(--figure-width, 100%);
+  max-width: 100%;
+}
+
+[data-exercise-figure='question'] > svg {
+  width: min(max(var(--figure-width, 360px), 360px), calc(var(--figure-width, 180px) * 2));
+}
+
+/* A figure's words are set in the app's own face, unless the figure names one. */
+[data-exercise-figure] > svg:not([font-family]) {
+  font-family: var(--font-body, var(--font-system));
 }
 
 [data-hotspots] [data-choice-hit] {
@@ -47,7 +85,7 @@
   cursor: default;
 }
 
-/* Picked: gold behind the drawing, ringed in a dark amber (6.4:1 on white). */
+/* Picked: gold behind the drawing, ringed in a dark amber (5.3:1 on the paper). */
 [data-hotspots] [data-choice-hit][data-state='picked'],
 [data-hotspots] [data-choice-hit][data-state='right'] {
   fill: var(--paper-pick-fill);
@@ -67,10 +105,10 @@
 }
 
 /*
- * A figure with hotspots is drawn as wide as the column allows, up to 360 px,
- * even when it was drawn smaller: a 120-unit figure at its own 120 px left
- * dots of 6 px to tap. Never past its height limit (`FIGURE_MAX_HEIGHT`).
+ * A figure with hotspots is drawn at least 360 px wide where the column
+ * allows, however small it was drawn: a 120-unit figure at its own 120 px
+ * left dots of 6 px to tap. Never past its height limit (`FIGURE_MAX_HEIGHT`).
  */
-[data-hotspots] > svg {
-  max-width: max(var(--figure-width, 0px), 360px) !important;
+[data-exercise-figure][data-hotspots] > svg {
+  width: max(var(--figure-width, 360px), 360px);
 }

@@ -2,9 +2,14 @@
  * An exercise's figure on paper (#504): the question's drawing under it, or an
  * option's drawing in its choice. Cleaned by `cleanFigure` first.
  *
- * Always on white with dark ink, in the dark sky too: some figures draw in
- * fixed dark greys and black (the faces and edges of a solid), which a dark
- * card would swallow. The ink is what `currentColor` takes.
+ * Always on light paper with dark ink, in the dark sky too: some figures draw
+ * in fixed dark greys and black (the faces and edges of a solid), which a dark
+ * card would swallow. The ink is what `currentColor` takes. The paper is a
+ * cool off-white (`--paper`, hotspots.css) with a hairline edge and the
+ * option cards' corners, and it hugs the drawing rather than spanning the
+ * column: an option's drawing as drawn, the question's larger where it was
+ * drawn small (to 360 px, at most twice its size), never wider than the
+ * column. Words in a figure take the app's face unless it names its own.
  *
  * A figure that names itself (`<title>`, `aria-label`) keeps its name. One that
  * does not is named by the element `labelledBy` points at: the question, for
@@ -90,7 +95,7 @@ export function ExerciseFigure({
   svg: string
   labelledBy?: string
   className?: string
-  /** The question's own drawing on the stage, which keeps a readable width (chapter.css, #735). */
+  /** The question's own drawing: drawn larger (hotspots.css), and on the stage kept at a readable width (chapter.css, #735). */
   question?: boolean
   /** Its hotspots, for a question answered with a set of options (stoa-backend#593). */
   choices?: FigureChoices
@@ -212,7 +217,14 @@ export function ExerciseFigure({
       data-hotspots={interactive ? '' : undefined}
       {...reading}
       {...(interactive ? { onClick, onKeyDown } : {})}
-      className={cn('flex min-w-0 max-w-full justify-center overflow-hidden rounded-[12px] bg-white p-3 text-[#1D1D1F]', className)}
+      // The paper hugs its drawing, centred, and is never wider than the column
+      // (its size and cast in hotspots.css). Its edge and corners are the
+      // option cards'; an option's own drawing on a smaller sheet.
+      className={cn(
+        'mx-auto flex w-fit min-w-0 max-w-full justify-center overflow-hidden border border-[color:var(--paper-edge)] bg-[color:var(--paper)] text-[color:var(--paper-ink)]',
+        question ? 'rounded-[14px] p-4' : 'rounded-[10px] p-2',
+        className,
+      )}
     />
   )
 }
