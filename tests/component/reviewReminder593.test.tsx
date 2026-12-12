@@ -23,6 +23,7 @@ import en from '@/i18n/locales/en/starmap.json'
 import fr from '@/i18n/locales/fr/starmap.json'
 import it_ from '@/i18n/locales/it/starmap.json'
 import { BUBBLE_EXIT_MS } from '@/features/starmap/components/MurmiBubble'
+import { layoutConstellationSky } from '@/features/starmap/constellation/layoutConstellationSky'
 import { subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { ZOOM_MS } from '@/features/starmap/motion/motionPolicy'
 import { REVEAL_FLIGHT_MS } from '@/features/starmap/onboarding/useFirstReveal'
@@ -407,10 +408,18 @@ describe('giving way', () => {
 
   it('hides under the first landing’s bubble', async () => {
     sessionStorage.setItem(`stoa.starmap.firstLanding.subject.${OWNER}`, 'math')
-    const newcomer: StarMapSource = { read: (options) => asNewcomer(readDemoStarMap(options) as StarMap), demo: false }
+    // Laid out as production lays out every sky (卡 136/137): the landing is Murmi beside the starting region.
+    const newcomer: StarMapSource = {
+      read: (options) => {
+        const map = asNewcomer(readDemoStarMap(options) as StarMap)
+        const sky = layoutConstellationSky(map, 'en', { seed: 116 })
+        return { ...map, nebulae: sky.nebulae, stars: sky.stars, figures: sky.figures }
+      },
+      demo: false,
+    }
     summaryFn.mockResolvedValue(scheduled)
     mountRoute('/map/math', newcomer)
-    await waitFor(() => expect(document.querySelector('[data-first-landing]')).not.toBeNull())
+    await waitFor(() => expect(document.querySelector('[data-cluster-landing]')).not.toBeNull())
     await waitFor(() => expect(summaryFn).toHaveBeenCalled())
     await act(async () => {})
     expect(corner()).toBeNull()

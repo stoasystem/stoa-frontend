@@ -1,7 +1,7 @@
 /**
- * The solar system home (card 136): `/` for a student past the first landing.
- * Which home `/` shows, which planets it draws, where "Continue" leads, and
- * that a newcomer still gets the star map with its first landing.
+ * The solar system home (card 136): `/` for every student, a newcomer too
+ * (the first cards and the galaxy shown to them are in homeFirstRun.test.tsx).
+ * Which home `/` shows, which planets it draws, and where "Continue" leads.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react'
@@ -17,6 +17,9 @@ import { StarMapSourceContext, type StarMapSource } from '@/features/starmap/sta
 import { NOT_ENROLLED_DIM } from '@/features/starmap/view/sky'
 import { CONSTELLATIONS_PATH, MOON_ORBIT, continueTarget, homeKind, homeStartOf, planetsOf, reviewDueBySubject, reviewTarget, takenOf } from '@/features/solarSystem/solarHome'
 import { SolarSystemHome } from '@/features/solarSystem/SolarSystemHome'
+import { DECOR_ORBITS, placePhone, placeWide, slot } from '@/features/solarSystem/layout'
+import { DECOR_PLANETS, SOLAR_ORDER } from '@/features/solarSystem/subjectPlanet'
+import { jumpRoute } from '@/features/starmap/search/searchIndex'
 import i18n from '@/i18n'
 import { MapHomePage } from '@/pages/map/MapPages'
 import { studentQueryKeys } from '@/services/student/studentQueryKeys'
@@ -29,7 +32,6 @@ vi.mock('@/components/notifications/NotificationCenter', () => ({ NotificationCe
 
 const demoMap = (): StarMap => demoStarMapOverride(demoStarMap('math', 1000, i18n.getFixedT('en', 'starmap'), { language: 'en' }), 1000)
 const galaxy = (subjectId: string, enrolled = true) => ({ subjectId, name: subjectId, lit: 1, total: 4, enrolled })
-const ok = { status: 'success' as const, asks: false }
 
 beforeEach(async () => {
   await i18n.changeLanguage('en')
@@ -51,13 +53,13 @@ afterEach(() => {
 })
 
 describe('the planets', () => {
-  it('are the subjects offered, inner to outer: Earth, Mars, Jupiter, Saturn, then a moon for each subject without a planet', () => {
+  it('are the subjects offered, inner to outer: Earth, Mars, Jupiter, Saturn on orbits 3 to 6 (card 139), then a moon for each subject without a planet', () => {
     const planets = planetsOf([galaxy('math'), galaxy('chemistry'), galaxy('english'), galaxy('physics'), galaxy('german'), galaxy('biology')])
     expect(planets.map((planet) => [planet.subjectId, planet.body, planet.orbit])).toEqual([
-      ['english', 'earth', 0],
-      ['german', 'mars', 1],
-      ['physics', 'jupiter', 2],
-      ['math', 'saturn', 3],
+      ['english', 'earth', 2],
+      ['german', 'mars', 3],
+      ['physics', 'jupiter', 4],
+      ['math', 'saturn', 5],
       ['chemistry', 'moon', MOON_ORBIT],
       ['biology', 'moon', MOON_ORBIT + 1],
     ])
@@ -75,10 +77,10 @@ describe('the planets', () => {
   it('draw a subject the student does not take on its own orbit, marked not taken (production: math and physics taken of four)', () => {
     const planets = planetsOf([galaxy('math'), galaxy('english', false), galaxy('physics'), galaxy('german', false)])
     expect(planets.map((planet) => [planet.body, planet.orbit, planet.taken])).toEqual([
-      ['earth', 0, false],
-      ['mars', 1, false],
-      ['jupiter', 2, true],
-      ['saturn', 3, true],
+      ['earth', 2, false],
+      ['mars', 3, false],
+      ['jupiter', 4, true],
+      ['saturn', 5, true],
     ])
     expect(takenOf(planets).map((planet) => planet.subjectId)).toEqual(['physics', 'math'])
   })
@@ -89,29 +91,85 @@ describe('the planets', () => {
   })
 })
 
+describe('the solar system order (card 139)', () => {
+  it('goes Mercury, Venus, Earth, Mars, Jupiter, Saturn from the sun out, the moon outside them all', () => {
+    expect(SOLAR_ORDER).toEqual(['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn'])
+    expect(MOON_ORBIT).toBe(SOLAR_ORDER.length)
+    const radii = [...SOLAR_ORDER.keys()].map((orbit) => slot(orbit).rx)
+    expect([...radii].sort((a, b) => a - b)).toEqual(radii)
+    expect(slot(MOON_ORBIT).rx).toBeGreaterThan(radii[radii.length - 1])
+    expect(DECOR_ORBITS.map((orbit) => SOLAR_ORDER[orbit])).toEqual([...DECOR_PLANETS])
+  })
+
+  it('lays Mercury and Venus inside Earth, on a wide board and round the sun on a phone', () => {
+    const wide = placeWide([2, 3, 4, 5], 1440, 836, 196)
+    expect(wide.decor).toHaveLength(2)
+    const phone = placePhone([2, 3, 4, 5], 390, 700)
+    const reach = (p: { x: number; y: number }) => Math.hypot(p.x - phone.sun.x, p.y - phone.sun.y)
+    for (const decor of phone.decor) {
+      expect(reach(decor)).toBeGreaterThan(phone.sun.size / 2)
+      expect(reach(decor)).toBeLessThan(reach(phone.planets[0]))
+    }
+  })
+
+  it('draws Mercury and Venus as pictures only: no link, no name, nothing for a screen reader', () => {
+    withSky(demoMap(), <SolarSystemHome />)
+    const decor = [...document.querySelectorAll<HTMLElement>('[data-solar-decor]')]
+    expect(decor.map((element) => element.getAttribute('data-solar-decor'))).toEqual(['mercury', 'venus'])
+    for (const element of decor) {
+      expect(element).toHaveAttribute('aria-hidden', 'true')
+      expect(element.querySelector('a, button, [tabindex]')).toBeNull()
+      expect(element.textContent).toBe('')
+    }
+    expect(document.querySelector('[data-solar-planet] [data-planet="mercury"], [data-solar-planet] [data-planet="venus"]')).toBeNull()
+  })
+})
+
+describe('the search on the home (card 139)', () => {
+  it('is the star map\'s own search, opened with / too, and a knowledge point found goes to its star in its constellation', () => {
+    const map = demoMap()
+    withSky(map, <SolarSystemHome />)
+    const button = document.querySelector<HTMLElement>('[data-solar-search] [data-starmap-search-button]')!
+    expect(button).not.toBeNull()
+    expect(button).toHaveAttribute('aria-keyshortcuts', '/')
+    fireEvent.keyDown(document.body, { key: '/' })
+    const input = document.querySelector<HTMLInputElement>('[data-starmap-search-input]')!
+    expect(input).not.toBeNull()
+    const star = map.stars.find((candidate) => candidate.name.length > 6)!
+    fireEvent.change(input, { target: { value: star.name } })
+    const hit = document.querySelector<HTMLElement>(`[data-search-result="unit"][data-search-id="${star.unitId}"]`)!
+    expect(hit).not.toBeNull()
+    fireEvent.click(hit)
+    expect(screen.getByTestId('where').textContent).toMatch(new RegExp(`^/map/${subjectOfNebula(map, star.nebulaId)}/cluster/`))
+  })
+
+  it('works out the same address as the star map: a star opens its constellation on it, a constellation alone opens it', () => {
+    const map = demoMap()
+    expect(jumpRoute(map, { subjectId: 'math', regionId: 'r1', unitId: 'u1' }, '?points=1000&star=x')).toEqual({ to: '/map/math/cluster/r1?star=u1&points=1000', state: { fromSky: true } })
+    expect(jumpRoute(map, { subjectId: 'math', regionId: 'r1' }, '?points=1000')).toEqual({ to: '/map/math/cluster/r1?points=1000', state: { fromSky: true } })
+    expect(jumpRoute(map, { subjectId: 'math', regionId: 'r1' }, '').to).toBe('/map/math/cluster/r1')
+  })
+})
+
 describe('which home / shows', () => {
   const map = demoMap()
 
-  it('is the solar system for a student who has started, once the profile asks nothing', () => {
-    expect(homeKind({ student: true, status: 'success', map, profile: ok })).toBe('galaxy')
-    // A profile that cannot be read asks nothing, as the first landing has it.
-    expect(homeKind({ student: true, status: 'success', map, profile: { status: 'error', asks: false } })).toBe('galaxy')
+  it('is the solar system for a student who has started', () => {
+    expect(homeKind({ student: true, status: 'success', map })).toBe('galaxy')
   })
 
-  it('is the star map while the first landing is still for the student', () => {
-    expect(homeKind({ student: true, status: 'success', map: asNewcomer(map), profile: ok })).toBe('starmap')
-    expect(homeKind({ student: true, status: 'success', map, profile: { status: 'success', asks: true } })).toBe('starmap')
+  it('is the solar system for a newcomer too: the first cards and the galaxy are shown there', () => {
+    expect(homeKind({ student: true, status: 'success', map: asNewcomer(map) })).toBe('galaxy')
   })
 
   it('is the star map for what the map handles itself: an error, an empty sky, anyone not a student', () => {
-    expect(homeKind({ student: true, status: 'error', map, profile: ok })).toBe('starmap')
-    expect(homeKind({ student: true, status: 'success', map: { stars: [], subjects: [] }, profile: ok })).toBe('starmap')
-    expect(homeKind({ student: false, status: 'success', map, profile: ok })).toBe('starmap')
+    expect(homeKind({ student: true, status: 'error', map })).toBe('starmap')
+    expect(homeKind({ student: true, status: 'success', map: { stars: [], subjects: [] } })).toBe('starmap')
+    expect(homeKind({ student: false, status: 'success', map })).toBe('starmap')
   })
 
-  it('waits while the sky or the profile is on its way', () => {
-    expect(homeKind({ student: true, status: 'pending', map, profile: ok })).toBe('pending')
-    expect(homeKind({ student: true, status: 'success', map, profile: { status: 'pending', asks: false } })).toBe('pending')
+  it('waits while the sky is on its way, not for the profile', () => {
+    expect(homeKind({ student: true, status: 'pending', map })).toBe('pending')
   })
 })
 
@@ -231,18 +289,18 @@ describe('on screen', () => {
     expect(document.querySelector('[data-solar-total]')!.textContent).toBe(`${math.lit} of ${math.total} lit`)
   })
 
-  it('makes the sun and the sky\'s title one link, to the collection of constellations on /me', () => {
+  it('makes the sun and the sky\'s title one link, to the collection of constellations on /me/album', () => {
     const map = demoMap()
     withSky({ ...map, summary: { ...map.summary, streakDays: 3 } }, <SolarSystemHome />)
     const total = document.querySelector('[data-solar-total]')!.textContent
     const sun = screen.getByRole('link', { name: `My sky, ${total}` })
     expect(sun.getAttribute('href')).toBe(CONSTELLATIONS_PATH)
-    expect(CONSTELLATIONS_PATH).toBe('/me#sternbilder')
+    expect(CONSTELLATIONS_PATH).toBe('/me/album')
     expect(sun.querySelector('[data-solar-sun] [data-planet="sun"]')).not.toBeNull()
     expect(sun.querySelector('h1#solar-title')).not.toBeNull()
     expect(sun.getAttribute('aria-describedby')).toBe('solar-streak')
     fireEvent.click(sun)
-    expect(screen.getByTestId('where').textContent).toBe('/me')
+    expect(screen.getByTestId('where').textContent).toBe('/me/album')
   })
 
   it('has one gold button, to the star last practised', () => {
@@ -320,18 +378,19 @@ describe('/', () => {
     expect(screen.getByRole('textbox', { name: i18n.t('chat:ask.composerLabel') })).toBeTruthy()
   })
 
-  it('keeps the star map for a newcomer, where the first landing plays', async () => {
+  it('shows a newcomer the solar system too, not the star map', async () => {
     withSky(asNewcomer(demoMap()), <MapHomePage />, clientWith(profile('en')))
     await act(async () => {})
-    expect(document.querySelector('[data-solar-home]')).toBeNull()
-    expect(document.querySelector('[data-starmap-route]')).not.toBeNull()
+    expect(document.querySelector('[data-solar-home]')).not.toBeNull()
+    expect(document.querySelector('[data-starmap-route]')).toBeNull()
   })
 
-  it('keeps the star map for a student the language card still asks', async () => {
+  it('asks the language card on the solar system, the planets waiting behind it', async () => {
     withSky(demoMap(), <MapHomePage />, clientWith(profile(null)))
     await act(async () => {})
-    expect(document.querySelector('[data-solar-home]')).toBeNull()
-    expect(document.querySelector('[data-starmap-route]')).not.toBeNull()
+    expect(document.querySelector('[data-solar-home]')).toHaveAttribute('data-solar-first-run', 'veiled')
+    expect(document.querySelector('[data-solar-home] [data-language-first]')).not.toBeNull()
+    expect(document.querySelector('[data-starmap-route]')).toBeNull()
   })
 })
 

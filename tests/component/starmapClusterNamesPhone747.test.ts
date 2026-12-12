@@ -98,34 +98,21 @@ function wholeView(width: number, height: number, data: KnowledgeMapResponse = s
 
 // 卡 137：每科的星团换成星座区，数学 16 个。
 const regionsOf = (subject: string) => CLUSTER_TABLE.filter((d) => d.clusterId.startsWith(`${subject}-`)).map((d) => d.clusterId)
-const MATH = regionsOf('math')
 
 /*
- * 卡 137：手机全景上 16 个星座区的名字放不下，渲染层目前只标出其中几个；
- * 名字怎么折行、怎么取舍归 Z 包（render/*），卡 137 Z 包落地后手机断言已转为常规 it。
+ * 卡 138 A：第 1 级是单星座转盘，区名、星座名写在正中星座下的信息卡里，画布上不再写区名。
+ * 原先「全景写出全部 16 个区名、不出屏、不小于 10 px」的断言随之改为「全景画布上一个区名都不写」；
+ * 写出的区名守的版式规矩，由 starmapRegionNames136 在第 2 级守着。
  */
 describe('the clusters named on the whole view', () => {
-  function namesAll(width: number, height: number, apart = false) {
-    const { boxes, scene, log } = wholeView(width, height)
-    const named = boxes.map((box) => scene.nebulae[box.nebula].topicId).filter((id) => MATH.includes(id))
-    expect(named.sort()).toEqual([...MATH].sort())
-    const own = boxes.filter((box) => MATH.includes(scene.nebulae[box.nebula].topicId))
-    for (let i = 0; i < own.length; i += 1) {
-      if (apart) for (let j = i + 1; j < own.length; j += 1) expect(boxesOverlap(own[i], own[j])).toBe(false)
-      // 卡 137：天区圆盘按格子对角线取半径，邻区圆盘本就相交，“名字避开别区圆盘”不再成立；
-      // 名字避开别区图形由 starmapRegionNames136 守着。
-      // Inside the screen.
-      expect(own[i].x0).toBeGreaterThanOrEqual(0)
-      expect(own[i].x1).toBeLessThanOrEqual(width)
-    }
-    // Readable: no name drawn under 10 px.
-    const sizes = log.filter((entry) => /[A-Z]{3}/.test(entry.text)).map((entry) => Number(/(\d+(?:\.\d+)?)px/.exec(entry.font)?.[1] ?? 12))
-    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(10)
-  }
-
-  it('names all sixteen mathematics regions, inside the screen and readable: wide', () => namesAll(1440, 900))
-  it('names them clear of each other: wide', () => namesAll(1440, 900, true))
-  it('names all sixteen mathematics regions, inside the screen and readable: phone', () => namesAll(375, 812))
+  it.each([
+    ['wide', 1440, 900],
+    ['phone', 375, 812],
+  ] as const)('卡 138 A：转盘上不在画布写区名：%s', (_size, width, height) => {
+    const { boxes, log } = wholeView(width, height)
+    expect(boxes).toEqual([])
+    expect(log.filter((entry) => /[A-Z]{3}/.test(entry.text))).toEqual([])
+  })
 })
 
 /*
@@ -154,15 +141,10 @@ describe('every cluster named on the whole view, in the sky of four subjects', (
       }))
     for (const a of own) for (const b of own) if (a < b) expect(boxesOverlap(regionBox(a), regionBox(b))).toBe(false)
   })
-  it.each(cases('phone', 375, 812))('names every region of %s in %s: %s', (subject, language, _size, width, height) => {
-    const { boxes, scene } = wholeView(width, height, demoKnowledgeMap(1000), subject, BROWSER_CHAR, language)
-    const named = boxes.map((box) => scene.nebulae[box.nebula].topicId).filter((id) => clusters[subject].includes(id))
-    expect(named.sort()).toEqual([...clusters[subject]].sort())
-  })
-  it.each(cases('wide', 1440, 900))('names every cluster of %s in %s: %s', (subject, language, _size, width, height) => {
+  // 卡 138 A：全景是转盘，区名在信息卡里，画布上哪一科都不写。
+  it.each(cases('wide', 1440, 900))('writes no region name of %s in %s on the carousel: %s', (subject, language, _size, width, height) => {
     const { boxes, scene, frame } = wholeView(width, height, demoKnowledgeMap(1000), subject, BROWSER_CHAR, language)
-    const named = boxes.map((box) => scene.nebulae[box.nebula].topicId).filter((id) => clusters[subject].includes(id))
-    expect(named.sort()).toEqual([...clusters[subject]].sort())
+    expect(boxes).toEqual([])
     // The subject's clusters are drawn apart. 卡 136：星座天空按天区包围盒排开（横屏重排成更宽的网格），盒与盒不重叠。
     const own = scene.nebulae.flatMap((nebula, n) => (clusters[subject].includes(nebula.topicId) ? [n] : []))
     const regionBox = (n: number) =>

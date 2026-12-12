@@ -1,14 +1,14 @@
 /*
- * 卡 137：/me 的星座收藏册（画板 Album）。四科进度、快收集到了、全部星座的徽章墙。
- * 只列在修学科，与首页太阳同一口径。数据与星图同源（useStarMap）。
+ * 卡 137：星座收藏册（画板 Album）。快收集到了、每个学科全部星座的徽章墙。
+ * 总数只算在修学科，与首页太阳同一口径；卡 138 起未选修的学科也列出并标注。数据与星图同源（useStarMap）。
  */
-import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronRight } from 'lucide-react'
-import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Fraction } from '@/components/common/Numerals'
 import { ConstellationBadge, MiniConstellation } from '@/features/collection/ConstellationBadge'
-import { badgeTarget, collectionOf, nearlyDone, starStates, type Collection, type SubjectCollection } from '@/features/collection/collection'
+import { badgeTarget, collectionOf, firstTargetOf, nearlyDone, starStates, type Collection, type FirstTarget, type SubjectCollection } from '@/features/collection/collection'
 import { useNewlyCollected } from '@/features/collection/useNewlyCollected'
 import { regionById, type RegionProgress } from '@/features/starmap/constellation/regions'
 import type { StarMap } from '@/features/starmap/model/starMap'
@@ -17,6 +17,7 @@ import { DEFAULT_SUBJECT_ID, DEMO_STAR_COUNT, fixtureSizeFrom, useStarMap } from
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import { CONSTELLATIONS_SECTION_ID } from '@/features/solarSystem/solarHome'
 import { useAuthStore } from '@/store/authStore'
+import { useStarMapStore } from '@/store/starMapStore'
 import '@/features/collection/collection.css'
 
 type Sky = Pick<StarMap, 'stars'>
@@ -60,9 +61,9 @@ function NearCard({ progress, sky, subjectName }: { progress: RegionProgress; sk
           <span className="t-eyebrow t-clamp-1">
             {t(region.constellationNameKey)} · {subjectName}
           </span>
-          <h4 className="t-title-3 t-name t-clamp-2 m-0" title={t(region.nameKey)}>
+          <h3 className="t-title-3 t-name t-clamp-2 m-0" title={t(region.nameKey)}>
             {t(region.nameKey)}
-          </h4>
+          </h3>
         </div>
       </div>
       <div className="flex items-center gap-[var(--space-12)]">
@@ -79,6 +80,47 @@ function NearCard({ progress, sky, subjectName }: { progress: RegionProgress; sk
         </Link>
       </div>
     </li>
+  )
+}
+
+/** 空状态本身就是引导（不另弹气泡）：一张卡，点了直接进那个星座。 */
+function FirstConstellation({ target, sky, subjectName }: { target: FirstTarget; sky: Sky; subjectName: string }) {
+  const { t } = useTranslation('starmap')
+  const { region, lit, total } = target.progress
+  const started = target.progress.state !== 'untouched'
+  return (
+    <div className="flex flex-col gap-[var(--space-12)]" data-album-empty={started ? 'closest' : 'start'}>
+      <h2 className="t-eyebrow m-0">{started ? t('emptyStates.album.closest') : t('emptyStates.album.start')}</h2>
+      <Link
+        to={target.to}
+        data-album-first={region.regionId}
+        className="collection-card min-w-0 pb-[var(--space-16)] no-underline hover:border-[color:var(--lit)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <div className="flex items-center gap-[var(--space-16)]">
+          <MiniConstellation constellation={region.constellation} states={starStates(sky, region)} className="collection-mini w-[var(--collection-mini-near)] shrink-0" />
+          <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-4)]">
+            <span className="t-eyebrow t-clamp-1">
+              {t(region.constellationNameKey)} · {subjectName}
+            </span>
+            <h3 className="t-title-3 t-name t-clamp-2 m-0">{t(region.nameKey)}</h3>
+            <span className="t-body" data-album-to-go={total - lit}>
+              {t('emptyStates.album.toGo', { count: total - lit })}
+            </span>
+            {target.startName && <span className="t-meta">{t('emptyStates.album.startAt', { star: target.startName })}</span>}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-[var(--space-12)]">
+          <span className="flex min-w-0 flex-1 items-center gap-[var(--space-12)] sm:max-w-[60%]">
+            <Segments done={lit} total={total} />
+            <Fraction done={lit} total={total} />
+          </span>
+          <span className="collection-link t-label">
+            {t('emptyStates.album.go')}
+            <ChevronRight aria-hidden="true" className="collection-chevron" />
+          </span>
+        </div>
+      </Link>
+    </div>
   )
 }
 
@@ -114,51 +156,46 @@ function WallCell({ progress, sky, fresh }: { progress: RegionProgress; sky: Sky
   )
 }
 
-function SubjectWall({ subject, sky, fresh }: { subject: SubjectCollection; sky: Sky; fresh: ReadonlySet<string> }) {
+/** 一个学科：行星、名字、收集数，未选修的加一个小标签，下面是它全部星座的徽章。 */
+function SubjectBlock({ subject, sky, fresh }: { subject: SubjectCollection; sky: Sky; fresh: ReadonlySet<string> }) {
   const { planet, regions, done } = subject
   const { t } = useTranslation('starmap')
   return (
-    <div className="flex flex-col gap-[var(--space-12)] sm:flex-row sm:gap-[var(--space-20)]" data-collection-wall={planet.subjectId}>
-      <div className="flex shrink-0 items-baseline gap-[var(--space-8)] sm:w-[var(--collection-badge-cell)] sm:flex-col sm:gap-[var(--space-4)] sm:pt-[var(--space-12)]">
-        <h4 className="t-eyebrow m-0">{planet.name}</h4>
+    <section className="flex min-w-0 flex-col gap-[var(--space-12)]" aria-labelledby={`collection-subject-${planet.subjectId}`} data-collection-subject={planet.subjectId} data-taken={planet.taken}>
+      <div className="flex flex-wrap items-center gap-[var(--space-8)]">
+        <PlanetGlyph body={planet.body} size="var(--collection-subject-planet)" className="shrink-0" />
+        <h3 id={`collection-subject-${planet.subjectId}`} className="t-title-3 m-0">
+          {planet.name}
+        </h3>
         <span aria-label={t('collection137.subject', { subject: planet.name, done, total: regions.length })}>
           <Fraction done={done} total={regions.length} />
         </span>
+        {!planet.taken && (
+          <span className="collection-tag t-meta" data-collection-not-taken>
+            {t('collection138.notTaken')}
+          </span>
+        )}
       </div>
-      <ul className="collection-wall min-w-0 flex-1">
+      <ul className="collection-wall min-w-0" data-collection-wall={planet.subjectId}>
         {regions.map((progress) => (
           <WallCell key={progress.region.regionId} progress={progress} sky={sky} fresh={fresh.has(progress.region.regionId)} />
         ))}
       </ul>
-    </div>
+    </section>
   )
 }
 
-function Album({ collection, sky, fresh }: { collection: Collection; sky: Sky; fresh: ReadonlySet<string> }) {
+function Album({ collection, sky, fresh, first }: { collection: Collection; sky: Sky; fresh: ReadonlySet<string>; first: FirstTarget | null }) {
   const { t } = useTranslation('starmap')
   const { started, picks } = picksOf(collection)
   const subjectName = (subjectId: string) => collection.subjects.find((s) => s.planet.subjectId === subjectId)?.planet.name ?? subjectId
   return (
     <>
-      <ul className="collection-card collection-subjects m-0 grid list-none gap-[var(--space-16)] p-[var(--space-16)]" style={{ '--collection-cols': collection.subjects.length } as CSSProperties} data-collection-subjects>
-        {collection.subjects.map(({ planet, regions, done }) => (
-          <li key={planet.subjectId} className="flex min-w-0 items-center gap-[var(--space-8)]" data-collection-subject={planet.subjectId}>
-            <PlanetGlyph body={planet.body} size="var(--control-h)" className="shrink-0" />
-            <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-8)]">
-              <div className="flex items-baseline justify-between gap-[var(--space-8)]">
-                <span className="t-title-3 t-clamp-1">{planet.name}</span>
-                <span aria-label={t('collection137.subject', { subject: planet.name, done, total: regions.length })}>
-                  <Fraction done={done} total={regions.length} />
-                </span>
-              </div>
-              <Segments done={done} total={regions.length} />
-            </div>
-          </li>
-        ))}
-      </ul>
-      {picks.length > 0 && (
+      {first ? (
+        <FirstConstellation target={first} sky={sky} subjectName={subjectName(first.progress.region.subjectId)} />
+      ) : picks.length > 0 && (
         <div className="flex flex-col gap-[var(--space-12)]">
-          <h3 className="t-eyebrow m-0">{started ? t('collection137.nearly') : t('collection137.startHere')}</h3>
+          <h2 className="t-eyebrow m-0">{started ? t('collection137.nearly') : t('collection137.startHere')}</h2>
           <ul className="m-0 grid list-none grid-cols-1 gap-[var(--space-16)] p-0 sm:grid-cols-3">
             {picks.map((progress) => (
               <NearCard key={progress.region.regionId} progress={progress} sky={sky} subjectName={subjectName(progress.region.subjectId)} />
@@ -166,49 +203,63 @@ function Album({ collection, sky, fresh }: { collection: Collection; sky: Sky; f
           </ul>
         </div>
       )}
+      {/* 卡 139：「全部」与页头同一口径，只数在修学科；未选修的另起一组，不计数 */}
       <div className="collection-card gap-[var(--space-20)] py-[var(--space-20)]">
-        <h3 className="t-eyebrow m-0">{t('collection137.all', { count: collection.total })}</h3>
-        {collection.subjects.map((subject) => (
-          <SubjectWall key={subject.planet.subjectId} subject={subject} sky={sky} fresh={fresh} />
-        ))}
+        <h2 className="t-eyebrow m-0" data-collection-all={collection.total}>
+          {t('collection137.all', { count: collection.total })}
+        </h2>
+        <div className="collection-subjects" data-collection-subjects>
+          {collection.subjects.map((subject) => (
+            <SubjectBlock key={subject.planet.subjectId} subject={subject} sky={sky} fresh={fresh} />
+          ))}
+        </div>
+        {collection.others.length > 0 && (
+          <>
+            <h2 className="t-eyebrow m-0" data-collection-others>
+              {t('collection139.others')}
+            </h2>
+            <div className="collection-subjects" data-collection-subjects="others">
+              {collection.others.map((subject) => (
+                <SubjectBlock key={subject.planet.subjectId} subject={subject} sky={sky} fresh={fresh} />
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </>
   )
 }
 
-/** /me 的收藏册：保留 #sternbilder 锚点，首页的太阳与收藏卡都链到这里。 */
+/** /me/album 的收藏册（卡 138 从 /me 拆出）。首页的太阳与收藏卡都链到这里。 */
 export function CollectionAlbum() {
   const { t } = useTranslation(['starmap', 'common'])
-  const location = useLocation()
   const [search] = useSearchParams()
-  const heading = useRef<HTMLHeadingElement>(null)
   const map = useStarMap(DEFAULT_SUBJECT_ID, fixtureSizeFrom(search, DEMO_STAR_COUNT))
-  const { status = 'success' } = useStarMapSource()
+  const { status = 'success', arrive } = useStarMapSource()
+  // 卡 139：练习后回到收藏册，同星图与首页一样重读天空。
+  useEffect(() => arrive?.(), [arrive])
   const ownerId = useAuthStore((state) => state.user?.id) ?? 'demo'
   const collection = useMemo(() => collectionOf(map, map.subjects), [map])
   const ready = status === 'success' && collection.total > 0
   const collectedIds = useMemo(() => collection.regions.filter((r) => r.state === 'done').map((r) => r.region.regionId), [collection])
   const fresh = useNewlyCollected('album', ownerId, ready ? collectedIds : null)
-
-  useEffect(() => {
-    if (location.hash !== `#${CONSTELLATIONS_SECTION_ID}`) return
-    heading.current?.scrollIntoView?.({ block: 'start' })
-    heading.current?.focus({ preventScroll: true })
-  }, [location.hash])
+  const lastSubject = useStarMapStore((state) => state.lastSubjects[ownerId])
+  // 一个都还没收集：顶部换成空状态那一张卡。
+  const first = useMemo(() => (ready && collection.done === 0 ? firstTargetOf(map, collection, lastSubject) : null), [ready, collection, map, lastSubject])
 
   let body: ReactNode
   if (status === 'pending') body = <p className="t-body m-0">{t('common:me136.loading')}</p>
   else if (status === 'error') body = <p className="t-body m-0">{t('common:me136.failed')}</p>
   else if (!ready) body = <p className="t-body m-0">{t('collection137.none')}</p>
-  else body = <Album collection={collection} sky={map} fresh={fresh} />
+  else body = <Album collection={collection} sky={map} fresh={fresh} first={first} />
 
   return (
-    <section id={CONSTELLATIONS_SECTION_ID} aria-labelledby="me-collection-heading" data-me-collection className="collection-scope collection-album flex scroll-mt-20 flex-col gap-[var(--space-20)]">
+    <section id={CONSTELLATIONS_SECTION_ID} aria-labelledby="me-collection-heading" data-me-collection className="collection-scope flex flex-col gap-[var(--space-20)]">
       <div className="flex flex-wrap items-end justify-between gap-[var(--space-12)]">
         <div className="flex min-w-0 flex-col gap-[var(--space-4)]">
-          <h2 id="me-collection-heading" ref={heading} tabIndex={-1} className="t-title-1 m-0 scroll-mt-20">
+          <h1 id="me-collection-heading" className="t-title-1 m-0">
             {t('collection137.title')}
-          </h2>
+          </h1>
           <p className="t-body m-0">{t('collection137.lead')}</p>
         </div>
         {ready && (

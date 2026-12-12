@@ -4,22 +4,23 @@
  * whole sky's progress. Everything here is read from the star map the route
  * already has (the knowledge map's galaxies and stars); nothing new is asked.
  */
-import { isNewcomer, recommendedIn } from '@/features/starmap/onboarding/firstLanding'
+import { recommendedIn } from '@/features/starmap/onboarding/firstLanding'
 import { subjectOfNebula, type Galaxy, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import type { StarMapReadStatus } from '@/features/starmap/starMapSource'
 import type { PlanetBody } from '@/features/solarSystem/planetArt'
 import { regionOfUnit, subjectRegionProgress } from '@/features/starmap/constellation/regions'
-import { ORBIT_ORDER, SUBJECT_PLANET, UNASSIGNED_PLANET, planetOrMoon } from '@/features/solarSystem/subjectPlanet'
+import { ORBIT_ORDER, SOLAR_ORDER, SUBJECT_PLANET, UNASSIGNED_PLANET, orbitOf, planetOrMoon } from '@/features/solarSystem/subjectPlanet'
 
 /** The first orbit slot of a subject without a planet: moons go round outside the planets. */
-export const MOON_ORBIT = ORBIT_ORDER.length
+export const MOON_ORBIT = SOLAR_ORDER.length
 
 /** `taken`: the student takes it, or takes none; a subject not taken is drawn dimmed, as on the map. */
 export type Planet = Galaxy & { body: PlanetBody; orbit: number; taken: boolean }
 
-/** Where the sun links to: the collection of constellations on `/me`. */
+/** The old anchor of the collection on `/me`. */
 export const CONSTELLATIONS_SECTION_ID = 'sternbilder'
-export const CONSTELLATIONS_PATH = `/me#${CONSTELLATIONS_SECTION_ID}`
+/** 卡 138：收藏册拆到 /me/album；/me#sternbilder 仍由 MePage 转过去。 */
+export const CONSTELLATIONS_PATH = '/me/album'
 
 /**
  * The planets to draw: every subject the switcher lists. A subject with a
@@ -33,7 +34,7 @@ export function planetsOf(subjects: readonly Galaxy[]): Planet[] {
   for (const galaxy of subjects) {
     const taken = galaxy.enrolled || none
     const body = planetOrMoon(galaxy.subjectId, galaxy.name)
-    const orbit = ORBIT_ORDER.findIndex((subjectId) => SUBJECT_PLANET[subjectId] === body)
+    const orbit = ORBIT_ORDER.some((subjectId) => SUBJECT_PLANET[subjectId] === body) ? orbitOf(body) : -1
     // A second subject on a planet already drawn goes round as a moon.
     if (orbit >= 0 && !planets.some((planet) => planet.body === body)) planets.push({ ...galaxy, body, orbit, taken })
     else moons.push({ ...galaxy, body: UNASSIGNED_PLANET, orbit: MOON_ORBIT + moons.length, taken })
@@ -75,24 +76,34 @@ export type HomeInputs = {
   student: boolean
   status: StarMapReadStatus
   map: Pick<StarMap, 'stars' | 'subjects'>
-  /** The student profile's read: what the language card and "About you" decide on. */
-  profile: { status: 'pending' | 'error' | 'success'; asks: boolean }
 }
 
 /**
- * Which home `/` shows. The star map stays for everyone the first landing is
- * still for -- a newcomer, a student the language card or "About you" asks --
- * and for every state the map already handles itself (an error, an empty sky).
+ * Which home `/` shows. Every student lands on the solar system, a newcomer
+ * too: the first cards (the language, "About you") are asked there, and the
+ * galaxy is shown to them once they are done (`useHomeFirstRun`). The star
+ * map stays only for the states it handles itself (an error, an empty sky),
+ * and for anyone who is not a student.
  */
-export function homeKind({ student, status, map, profile }: HomeInputs): HomeKind {
+export function homeKind({ student, status, map }: HomeInputs): HomeKind {
   if (!student) return 'starmap'
   if (status === 'pending') return 'pending'
   if (status === 'error' || map.subjects.length === 0) return 'starmap'
-  if (isNewcomer(map)) return 'starmap'
   if (planetsOf(map.subjects).length === 0) return 'starmap'
-  if (profile.status === 'pending') return 'pending'
-  if (profile.status === 'success' && profile.asks) return 'starmap'
   return 'galaxy'
+}
+
+/**
+ * The subject a newcomer is pointed to first on the home: the one "About you"
+ * saved first ("Which one do you want to start with?", #591), else the first
+ * subject taken that has somewhere to start, in the sky's order (the first
+ * "About you" ticks, what "Later" leaves), else the first subject taken.
+ */
+export function startSubjectOf(map: StarMap, planets: readonly Planet[], named: readonly string[] | null | undefined): string | null {
+  const startable = (subjectId: string) => recommendedIn(map, subjectId) !== null
+  const fromProfile = named?.find((subjectId) => planets.some((planet) => planet.subjectId === subjectId) && startable(subjectId))
+  const taken = map.subjects.filter((galaxy) => takenOf(planets).some((planet) => planet.subjectId === galaxy.subjectId))
+  return fromProfile ?? taken.find((galaxy) => startable(galaxy.subjectId))?.subjectId ?? taken[0]?.subjectId ?? null
 }
 
 export type ContinueTarget = { subjectId: string; star: Star }

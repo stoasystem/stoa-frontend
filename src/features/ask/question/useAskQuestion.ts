@@ -54,7 +54,7 @@ export type AskQuestion = {
 
 type RefusedConversation = {
   id: string
-  subject: string
+  subject: string | null
   grade: string
   content: string
   practiceContext?: PracticeContextRef
@@ -91,8 +91,11 @@ export function useAskQuestion({
   sendStreamingMessage,
   isStreaming,
 }: {
-  /** The subject a new conversation is about. */
-  subject: string
+  /**
+   * The subject a new conversation keeps to; `null` for none, so it is
+   * answered whatever subject it is about (stoa-backend#729).
+   */
+  subject: string | null
   /** The student's year group, as conversations take it. */
   grade: string
   /** The conversation on screen; `null` on the list. */
@@ -229,7 +232,8 @@ export function useAskQuestion({
     const held = Boolean(quote) || carried
     try {
       const created = await createConversation.mutateAsync({
-        subject,
+        // Left out for no particular subject (stoa-backend#729).
+        ...(subject ? { subject } : {}),
         grade,
         ...(held ? {} : { initialMessage: content }),
         ...practiceField,

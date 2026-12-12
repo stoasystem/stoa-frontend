@@ -114,6 +114,9 @@ describe('A. the ring round the cluster to start in', () => {
     const index = view.scene().nebulae.findIndex((nebula) => nebula.topicId === clusterId)
     expect(view.real.stats.markCluster ?? -1).toBe(-1)
 
+    // 卡 138 A：第 1 级是转盘，页面把要圈的那座转到正中（aimRegionId）再圈。
+    view.engine.carouselTo(clusterId)
+    view.clock.advance(600)
     view.engine.setMarkedCluster(clusterId)
     view.arcs.length = 0
     view.clock.advance(100)
@@ -131,7 +134,8 @@ describe('A. the ring round the cluster to start in', () => {
     view.arcs.length = 0
     view.clock.advance(100)
     expect(view.real.stats.markCluster).toBe(-1)
-    expect(view.arcs.some((arc) => arc.lineWidth === LANDING_MARK.width)).toBe(false)
+    // 卡 138 B：进行中的进度弧也是 2px，按半径认金圈（它包住整个星座）。
+    expect(view.arcs.some((arc) => arc.lineWidth === LANDING_MARK.width && arc.r > (stars.x1 - stars.x0) / 2)).toBe(false)
     view.engine.destroy()
   })
 
@@ -157,6 +161,7 @@ describe('A. the ring round the cluster to start in', () => {
   })
 })
 
+// 卡 138 A：转盘上区名不写在画布上，只验气泡避开那座的星。
 describe("B. the bubble keeps clear of the cluster's name and stars", () => {
   /** The cluster as the bubble sees it (`ClusterLandingBubble`'s `near`): its stars' share of the disc, its name. */
   function spotOf(view: ReturnType<typeof wholeView>, id: string): StarOnScreen {
@@ -168,8 +173,11 @@ describe("B. the bubble keeps clear of the cluster's name and stars", () => {
   function placeFor(view: ReturnType<typeof wholeView>, layer: { width: number; height: number }, controls: Rect[], docked: boolean) {
     const ids = view.map.nebulae.filter((nebula) => subjectOfNebula(view.map, nebula.topicId) === 'math').map((nebula) => nebula.topicId)
     return ids.map((clusterId) => {
+      // 卡 138 A：转盘上要圈的那座先转到正中；两侧的星座画成虚化的图，不另避让。
+      view.engine.carouselTo(clusterId)
+      view.clock.advance(600)
       const spot = spotOf(view, clusterId)
-      const others = ids.filter((id) => id !== clusterId).map((id) => spotOf(view, id))
+      const others: StarOnScreen[] = []
       const [strict = null, ...rest] = others.map((other) => starBox(other))
       const names = others.flatMap((other) => (other.name ? [other.name] : []))
       const height = 140
@@ -181,7 +189,15 @@ describe("B. the bubble keeps clear of the cluster's name and stars", () => {
         const place = placeAvoiding(at, { width: 320, height }, layer, controls, strict, [...rest, ...names])
         return { x0: place.x, y0: place.y, x1: place.x + 320, y1: place.y + height }
       }
-      return { clusterId, name: spot.name, stars: starsOf(view, clusterId), bubble: rect(spot) }
+      if (!docked) return { clusterId, name: spot.name, stars: starsOf(view, clusterId), bubble: rect(spot) }
+      // 卡 139 L：页面把贴边气泡的框交给画布（setCarouselBubble），正中星座框让出它，气泡再按新位置落一次。
+      view.engine.setCarouselBubble(rect(spot))
+      view.clock.advance(100)
+      const settled = spotOf(view, clusterId)
+      const bubble = rect(settled)
+      view.engine.setCarouselBubble(bubble)
+      view.clock.advance(100)
+      return { clusterId, name: settled.name, stars: starsOf(view, clusterId), bubble }
     })
   }
 
@@ -193,10 +209,10 @@ describe("B. the bubble keeps clear of the cluster's name and stars", () => {
       { x0: 1216, y0: 634, x1: 1256, y1: 708 },
       { x0: 320, y0: 732, x1: 960, y1: 778 },
     ]
-    const named = placeFor(view, { width: 1280, height: 800 }, controls, false).filter((each) => each.name)
-    expect(named.length, 'clusters named on the whole view').toBeGreaterThan(2)
-    for (const each of named) {
-      expect(meets(each.bubble, each.name!), `${each.clusterId}: its name`).toBe(false)
+    const placed = placeFor(view, { width: 1280, height: 800 }, controls, false)
+    expect(placed.length).toBe(16)
+    for (const each of placed) {
+      expect(each.name, `${each.clusterId}: no name on the carousel`).toBeUndefined()
       expect(meets(each.bubble, each.stars), `${each.clusterId}: its stars`).toBe(false)
     }
     view.engine.destroy()
@@ -211,11 +227,13 @@ describe("B. the bubble keeps clear of the cluster's name and stars", () => {
       { x0: 319, y0: 642, x1: 359, y1: 716 },
       { x0: 12, y0: 732, x1: 363, y1: 778 },
     ]
-    const named = placeFor(view, { width: 375, height: 812 }, controls, true).filter((each) => each.name)
-    expect(named.length, 'clusters named on the whole view').toBeGreaterThan(2)
-    for (const each of named) {
-      expect(meets(each.bubble, each.name!), `${each.clusterId}: its name`).toBe(false)
+    const placed = placeFor(view, { width: 375, height: 812 }, controls, true)
+    expect(placed.length).toBe(16)
+    for (const each of placed) {
+      expect(each.name, `${each.clusterId}: no name on the carousel`).toBeUndefined()
       expect(meets(each.bubble, each.stars), `${each.clusterId}: its stars`).toBe(false)
+      expect(each.bubble.y0, `${each.clusterId}: under the top controls`).toBeGreaterThanOrEqual(180)
+      expect(each.bubble.y1).toBeLessThanOrEqual(812)
     }
     view.engine.destroy()
   })

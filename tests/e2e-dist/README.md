@@ -137,13 +137,20 @@ policy violations and the test fails.
 the shell, reloads it, changes the password, and "Continue" opens `/ask`; the
 backend is asked for nothing it would refuse during the reset but the sky (#412).
 
-`aboutYouLayout.spec.ts`: "About you" and the first subject question, at
-375 x 812, 375 x 667, 840 x 760, 1280 x 800 and 1280 x 640, in English and
-German, with four subjects: no part of the card is drawn over the map key, the
-"?", Ask's button or docked composer, the zoom pair or the top line; the
-buttons keep 12 px under the subjects; a card taller than its room scrolls
-under the wheel; "Done" is what is at its own centre; nothing scrolls sideways
-(#625). `StudentWorld.locale` signs the student in German.
+`aboutYouLayout.spec.ts`: "About you" on the home (with its "which one to
+start with" row), at 375 x 812, 375 x 667, 390 x 844, 360 x 640, 840 x 760,
+1280 x 800 and 1280 x 640, in all four languages, with four subjects: centred,
+no part of the card drawn over Ask's docked composer; the buttons keep 12 px
+under the chips; a card taller than its room scrolls under the wheel; "Done" is
+what is at its own centre; nothing scrolls sideways (#625). On the map at the
+same sizes, the "?" and the zoom stand in the status strip, and a nebula's top
+line reads whole. `StudentWorld.locale` signs the student in that language.
+
+`firstLanding.spec.ts`: a newcomer signs in to the home, where "About you" is
+asked and the galaxy is shown (Murmi's bubble, the start planet's beacon);
+choosing the planet opens its star map and the first landing there; a star
+map opened before "About you" is answered sends the student home for it and
+back to that map after.
 
 `helpStarPausedNotice686.spec.ts`: at 375 x 812 and 390 x 844, with the usage
 period ended and cards due for review, the paused notice over the docked

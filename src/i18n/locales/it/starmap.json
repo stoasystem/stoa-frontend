@@ -22,7 +22,7 @@
     "start": "Inizia questa stella",
     "later": "Prima dai un’occhiata",
     "findOwn": "Trova la mia stella",
-    "legendHint": "Il colore e la forma di una stella mostrano a che punto sei – la stellina in basso a sinistra te lo spiega quando vuoi."
+    "legendHint": "Colore e forma di una stella mostrano a che punto sei – sulla mappa stellare intera, la stellina in alto a destra te lo spiega."
   },
   "findOwn": {
     "examples": {
@@ -49,11 +49,6 @@
       }
     }
   },
-  "firstQuestion": {
-    "title": "Quale materia stai facendo adesso a scuola?",
-    "body": "Murmi ti porta a una buona prima stella.",
-    "unsure": "Non lo so"
-  },
   "languageFirst": {
     "title": "In che lingua vuoi imparare?",
     "why": "Ti parlo e rispondo alle tue domande in questa lingua. Puoi cambiarla quando vuoi in «Io».",
@@ -70,7 +65,8 @@
     "done": "Fatto",
     "saving": "Salvataggio…",
     "later": "Più tardi",
-    "saveFailed": "Non è stato salvato. Riprova, oppure scegli «Più tardi» e continua."
+    "saveFailed": "Non è stato salvato. Riprova, oppure scegli «Più tardi» e continua.",
+    "startWith": "Da quale vuoi iniziare?"
   },
   "firstReveal": {
     "title": "La tua prima stella è accesa!",
@@ -196,8 +192,8 @@
   "zoomHint": {
     "cluster": "Fai clic su una costellazione per avvicinarla – o scorri per ingrandire.",
     "clusterTouch": "Tocca una costellazione per avvicinarla – o pizzica per ingrandire.",
-    "far": "Fai clic su un ammasso per volarci dentro – o scorri per ingrandire.",
-    "farTouch": "Tocca un ammasso per volarci dentro – o pizzica per ingrandire.",
+    "far": "Fai clic su una costellazione per volarci dentro – o scorri per ingrandire.",
+    "farTouch": "Tocca una costellazione per volarci dentro – o pizzica per ingrandire.",
     "near": "Fai clic su una stella per aprirla · scorri indietro per tutto il cielo.",
     "nearTouch": "Tocca una stella per aprirla · pizzica per tornare a tutto il cielo."
   },
@@ -280,7 +276,12 @@
     "reviewDue_other": "{{count}} schede da ripassare",
     "dueShort_one": "{{count}} da ripassare",
     "dueShort_many": "{{count}} da ripassare",
-    "dueShort_other": "{{count}} da ripassare"
+    "dueShort_other": "{{count}} da ripassare",
+    "reveal": {
+      "title": "Questa è la tua galassia.",
+      "body": "Ogni pianeta è una materia; il sole mostra quante stelle hai acceso in tutto."
+    },
+    "brighter": "La tua galassia è diventata un po’ più luminosa. La prossima volta riparti da «Continua a imparare»."
   },
   "regions137": {
     "regions": {
@@ -414,6 +415,12 @@
     "subject": "{{subject}}: {{done}} costellazioni raccolte su {{total}}",
     "none": "Le tue materie non hanno ancora costellazioni."
   },
+  "collection138": {
+    "notTaken": "Materia non seguita"
+  },
+  "collection139": {
+    "others": "Materie non seguite"
+  },
   "canvas137": {
     "startHere": "Inizia da qui",
     "collected": "Raccolta",
@@ -424,6 +431,70 @@
       "ready": "Pronta",
       "recommended": "Consigliata dopo",
       "waiting": "Non ancora aperta"
+    }
+  },
+  "search138": {
+    "open": "Cerca",
+    "label": "Cerca costellazioni e punti di conoscenza",
+    "placeholder": "Costellazione o punto di conoscenza",
+    "groupRegions": "Costellazioni",
+    "groupUnits": "Punti di conoscenza",
+    "empty": "Nessun risultato per «{{query}}».",
+    "count_one": "{{count}} risultato",
+    "count_many": "{{count}} risultati",
+    "count_other": "{{count}} risultati",
+    "shownOf": "{{shown}} mostrati su {{count}}",
+    "showAll": "Mostra tutti ({{count}})",
+    "keys": "↑ ↓ per scegliere · Invio per andarci"
+  },
+  "index138": {
+    "open": "Costellazioni",
+    "label": "{{subject}}: costellazioni"
+  },
+  "carousel138": {
+    "position": "{{sector}} · {{index}} / {{count}}",
+    "prevRegion": "Costellazione precedente: {{name}}",
+    "nextRegion": "Costellazione successiva: {{name}}",
+    "start": "Inizia da {{n}}",
+    "continue": "Continua da {{n}}",
+    "zoomIn": "Vedi tutte le stelle",
+    "notEnrolled": "Materia non seguita",
+    "hint": {
+      "done": "Tutte le stelle sono accese",
+      "blocked": "Si apre dopo {{region}}",
+      "active_one": "{{count}} stella accesa · sei al {{n}}",
+      "active_other": "{{count}} stelle accese · sei al {{n}}",
+      "active_many": "{{count}} stelle accese · sei al {{n}}",
+      "started_one": "{{count}} stella accesa",
+      "started_other": "{{count}} stelle accese",
+      "started_many": "{{count}} stelle accese",
+      "untouched": "Non ancora iniziata"
+    }
+  },
+  "contextTips": {
+    "order": "Le stelle a sinistra vengono prima. Questa barra è l’ordine di studio.",
+    "orderSides": "Le stelle a sinistra vengono prima. Questa barra è l’ordine di studio; ai lati vedi da dove viene questa costellazione e dove porta.",
+    "prerequisites": "Le stelle sotto «{{first}}» ti preparano a questa.",
+    "prerequisitesNext": "Le stelle sotto «{{first}}» ti preparano a questa. «{{next}}» mostra dove porta.",
+    "review": "Le stelle che hai imparato hanno bisogno ogni tanto di un breve ripasso. Tocca qui per qualche domanda e restano accese.",
+    "gotIt": "Ho capito"
+  },
+  "emptyStates": {
+    "album": {
+      "closest": "La tua prima costellazione è vicina",
+      "start": "Raccogli la tua prima costellazione",
+      "toGo_one": "Ancora {{count}} stella",
+      "toGo_many": "Ancora {{count}} stelle",
+      "toGo_other": "Ancora {{count}} stelle",
+      "startAt": "Inizia da {{star}}",
+      "go": "Vai lì"
+    },
+    "search": {
+      "examples": "Per esempio",
+      "try": "Cerca {{term}}"
+    },
+    "help": {
+      "replay": "Mostra di nuovo i suggerimenti"
     }
   }
 }

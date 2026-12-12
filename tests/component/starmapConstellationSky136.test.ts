@@ -138,10 +138,20 @@ describe('兜底', () => {
     expect(lep.points.filter((p) => p.unitId)).toHaveLength(map.stars.filter((s) => region.units.includes(s.unitId)).length + 30)
   })
 
+  // 卡 138 A：带星座的图横竖都排成同一条转盘，区内只等比缩放、不旋转。
   it('竖屏不旋转带星座的图', () => {
     const sky = layoutConstellationSky(map, 'en')
     const placed: StarMap = { ...map, nebulae: sky.nebulae, stars: sky.stars, figures: sky.figures }
-    expect(orient(placed, 'portrait')).toBe(placed)
+    const portrait = orient(placed, 'portrait')
+    expect(portrait.stars).toBe(orient(placed, 'landscape').stars)
+    const own = placed.stars.flatMap((star, i) => (star.nebulaId === placed.stars[0].nebulaId ? [i] : [])).slice(0, 3)
+    expect(own.length).toBe(3)
+    const [a, b, c] = own
+    const dx = (m: StarMap, i: number, j: number) => m.stars[j].x - m.stars[i].x
+    const dy = (m: StarMap, i: number, j: number) => m.stars[j].y - m.stars[i].y
+    const ratio = dx(portrait, a, b) / dx(placed, a, b)
+    expect(ratio).toBeGreaterThan(0)
+    expect(dy(portrait, a, c) / dy(placed, a, c)).toBeCloseTo(ratio, 6)
   })
 })
 
@@ -191,8 +201,13 @@ describe('扁平星座的画法', () => {
     engine.setData(placed, { layer: 'map' })
     clock.advance(200)
     expect(scene!.figures).toHaveLength(sky.figures.length)
+    // 卡 138 A：第 1 级转盘只画正中与两侧露出的星座区。
+    const drawn = new Set((real.stats.carousel ?? []).map((c) => c.nebula))
+    drawn.add(scene!.nebulae.findIndex((nebula) => nebula.topicId === engine.carouselRegion))
+    expect(drawn.size).toBeGreaterThan(1)
     let expected = 0
     for (const figure of sky.figures) {
+      if (!drawn.has(scene!.nebulae.findIndex((nebula) => nebula.topicId === figure.nebulaId))) continue
       for (const [a, b] of figure.segments) {
         const ua = figure.points[a].unitId
         const ub = figure.points[b].unitId

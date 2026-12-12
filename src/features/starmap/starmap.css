@@ -130,7 +130,27 @@
   animation: starmap-first-landing-out 160ms var(--ease-out) both;
 }
 
+/*
+ * A contextual tip on a phone (`ContextTips.tsx`, `clears`): the controls it would
+ * otherwise stand over step aside while it is up -- faded out, no taps -- and come back with it gone.
+ */
+[data-tip-cleared] {
+  opacity: 0;
+  pointer-events: none;
+  /* Hidden once faded: out of the Tab order too. */
+  visibility: hidden;
+  transition:
+    opacity var(--motion-panel) var(--ease-standard),
+    visibility 0s linear var(--motion-panel);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  [data-tip-cleared] {
+    transition:
+      opacity var(--motion-reduced) linear,
+      visibility 0s linear var(--motion-reduced);
+  }
+
   .starmap-first-landing[data-shown] {
     animation: starmap-first-landing-fade var(--motion-reduced) linear both;
   }
@@ -160,17 +180,18 @@
   --shell136-chip: var(--on-sky-selected);
 }
 
+/* 卡 138 B：上沿 1px 亮边、外沿 1px 深边，再加硬阴影，不再是单色淡灰边。 */
 .starmap-flat {
   background: var(--shell136-panel);
-  border: 1px solid var(--shell136-line);
-  box-shadow: var(--shell136-cast);
+  border: 1px solid var(--edge-lo);
+  box-shadow: inset 0 1px 0 var(--edge-hi), var(--shell136-cast);
 }
 
 /* Murmi's one line: a flat bubble whose corner nearest Murmi is the tail. */
 .starmap-flat-bubble {
   background: var(--shell136-panel);
-  border: 1px solid var(--shell136-line);
-  box-shadow: var(--shell136-cast);
+  border: 1px solid var(--edge-lo);
+  box-shadow: inset 0 1px 0 var(--edge-hi), var(--shell136-cast);
   border-radius: var(--corner-card) var(--corner-card) var(--corner-card) var(--space-4);
 }
 
