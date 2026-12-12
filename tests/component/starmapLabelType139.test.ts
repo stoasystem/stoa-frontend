@@ -23,7 +23,7 @@ describe('the label type tokens', () => {
     expect(LABEL_TYPE.edge).toEqual({ px: 13, weight: 500 })
     expect(LABEL_TYPE.prefix).toEqual({ px: 13, weight: 500 })
     expect(LABEL_TYPE.lineHeight).toBe(1.35)
-    expect(LABEL_TYPE.halo).toEqual({ widthPx: 3, alpha: 0.85 })
+    expect(LABEL_TYPE.halo).toEqual({ widthPx: 4, alpha: 1 })
     expect(LABEL_TYPE.gapPx).toBe(10)
     expect(LABEL_TYPE.leaderBeyondPx).toBe(24)
     expect(labelFont(LABEL_TYPE.strong, 'Nunito, sans-serif')).toBe('600 15px Nunito, sans-serif')
@@ -42,7 +42,7 @@ describe('the label type tokens', () => {
     expect(readableInk(ON_SKY.textCaption, SKY, 0.35)).toMatch(/^rgb\(/)
     // Undimmed is the token itself, laid on the sky.
     expect(readableInk(ON_SKY.text, SKY)).toBe('rgb(237, 233, 222)')
-    expect(haloInk(SKY)).toBe('rgba(11, 14, 23, 0.85)')
+    expect(haloInk(SKY)).toBe('rgba(11, 14, 23, 1)')
   })
 
   it('cuts a name at 22 characters with an ellipsis, and leaves a short one alone', () => {

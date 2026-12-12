@@ -105,12 +105,9 @@ describe('零进度学科：全景对准推荐星座', () => {
 describe('第 3 级：星名只一行', () => {
   it('选中一颗星飞到第 3 级后，名字下不写状态，每个名字一行', () => {
     const s = sky()
-    s.engine.focusRegion('math-plane-geometry')
-    s.settle()
-    for (let i = 0; i < 30; i += 1) {
-      s.engine.wheelBy(-100, 720, 450)
-      s.clock.advance(60)
-    }
+    // 卡 139 补：第 3 级只写选中的星与它相连的星，所以选一颗在学的星（它有相连的）。
+    const star = s.map.stars.find((each) => each.nebulaId === 'math-integers' && each.state === 'in_progress')!
+    s.engine.setTarget({ layer: 'star', nebulaId: 'math-integers', unitId: star.unitId })
     s.settle()
     expect(s.engine.zoomLevel).toBe(3)
     s.counter.texts!.length = 0

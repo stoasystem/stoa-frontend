@@ -168,6 +168,10 @@ const STAR_NAMES_AT_MOST = REVEAL.starNamesAtMost
 /** 卡 137：星座名与星保持的距离，px。 */
 export const FIGURE_NAME = { starPadPx: 3 } as const
 
+/** 卡 139 补：比这窄（CSS px）的舞台上，第 3 级选中星的相连星至多写最近的 `NARROW_LINKED_NAMES` 颗。 */
+export const NARROW_STAGE_PX = 600
+export const NARROW_LINKED_NAMES = 3
+
 export const START_GUIDE = { widthPx: 1.2, dash: [4, 5], lineAlpha: 0.7, gapPx: 6, px: 12, tracking: 0.1 } as const
 
 /** 卡 137：星座天空的星框下限，px；未解锁星座在全景里压暗到的程度。 */
@@ -1460,7 +1464,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             for (let cy = Math.floor((box.y0 - reachR) / cell); cy <= Math.floor((box.y1 + reachR) / cell); cy += 1) {
               for (const j of grid.get(cellKey(cx, cy)) ?? []) {
                 if (j === own) continue
-                const circle = { x: x[j], y: y[j], r: radiusOf(j) }
+                // 卡 139 补：选中的星按它的锁定环算，别的名字不压上去。
+                const circle = { x: x[j], y: y[j], r: j === frame.focusStar ? radiusOf(j) * CHOSEN.ring.gap + CHOSEN.ring.pad : radiusOf(j) }
                 all.push(circle)
                 if (insists(j)) keys.push(circle)
                 else others.push(circle)
@@ -1471,6 +1476,21 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         }
         const reach = frame.starNameReach
         const rest = frame.restStarNames ?? 1
+        // 卡 139 补：星座天空第 3 级（选中一颗星）只写它、和它在本座里直接相连的星（先修与它解锁的）；
+        // 窄舞台（< 600 px）相连的至多最近 3 颗。其余的只在悬停、聚焦、拖动时写。第 2 级的关键星随第 3 级淡出。
+        const focus = frame.focusStar
+        const l3 = figured && focus >= 0 && focus < count ? Math.max(0, Math.min(1, frame.detailAmount ?? 0)) : 0
+        const linked = new Set<number>()
+        if (l3 > 0) {
+          const own = scene.nebula[focus]
+          const near: number[] = []
+          for (const { from, to } of scene.starLinks) {
+            const other = from === focus ? to : to === focus ? from : -1
+            if (other >= 0 && other !== focus && scene.nebula[other] === own && !near.includes(other)) near.push(other)
+          }
+          const kept = width < NARROW_STAGE_PX ? near.sort((a, b) => Math.hypot(x[a] - x[focus], y[a] - y[focus]) - Math.hypot(x[b] - x[focus], y[b] - y[focus])).slice(0, NARROW_LINKED_NAMES) : near
+          for (const j of kept) linked.add(j)
+        }
         const candidates: { i: number; base: number; d: number; was: boolean; key: boolean; insist: boolean }[] = []
         for (const i of listed) {
           if (x[i] < 0 || y[i] < 0 || x[i] > width || y[i] > height) continue
@@ -1478,11 +1498,14 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           // The dragged star keeps its name wherever the hand takes it (#136).
           const held = Boolean(drag && drag.star === i)
           // 卡 139 补：星座天空里的关键星只有下一步那颗与在学的（每座至多两颗）。
-          const key = (figured ? regionKey[i] === 1 : keyStar[i] === 1) || i === frame.focusStar
+          const inL3 = i === focus || linked.has(i)
+          const key = (figured ? regionKey[i] === 1 || inL3 : keyStar[i] === 1) || i === frame.focusStar
           // A key star by zoom; any other only as far as `restStarNames` lets it, while hovered,
           // or while linked to a dragged star (its names say what it connects to).
           const asked = Math.max(hoverFades.get(i) ?? 0, drag && drag.related[i] === 1 ? drag.amount : 0)
-          const share = held ? 1 : Math.max((key ? 1 : rest) * (reach ? reachFade(d, reach) : 1), asked)
+          // 星座天空：第 2 级的关键星（下一步、在学的）与第 3 级的（选中的、相连的）按第 3 级的程度交替，别的星不写。
+          const keyShare = figured ? Math.max(regionKey[i] === 1 || i === focus ? 1 - l3 : 0, inL3 ? l3 : 0, i === focus ? 1 : 0) : key ? 1 : rest
+          const share = held ? 1 : Math.max(keyShare * (reach ? reachFade(d, reach) : 1), asked)
           const base = Math.max(frame.starLabelAlpha * share, grabbed(i), i === nextI ? nextAlpha : 0)
           const known = labelFades.get(`s${i}`)
           if (base < 0.01 && !(known && known.alpha > 0)) continue
@@ -1565,13 +1588,18 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             if (box) return { box, boxes, backed: held && (circles.some((c) => boxHitsCircle(box, c)) || onGalaxyName(box)) }
             // 卡 137：星座近景里每颗星都要有名字：没有空位时可以压线（字下的描边断开它），但不压别的星。
             if (figured) {
-              const crossing = placeLabel(preferred, { boxes: placed, circles, segments: [] }, labelArea, theirs)
+              // 卡 139 补：只在不碰别的星（及选中星的锁定环）的位置里挑。
+              const clear = preferred.filter((b) => !circles.some((c) => boxHitsCircle(b, c)))
+              const crossing = placeLabel(clear, { boxes: placed, circles, segments: [] }, labelArea, theirs)
               if (crossing) return { box: crossing, boxes, backed: false }
             }
             if (insistsHere) {
               // ...unless it insists (#144 B5, B8): then over other stars or on a galaxy name, on the opaque backing.
               // An ordinary star's name on a phone never over a key star.
               const at = placeInsisting(preferred, placed, around.others, around.keys, lines, labelArea, theirs, galaxyCovers)
+              // 卡 139 补：不压选中星的锁定环。
+              const ring = focus >= 0 && focus !== i ? { x: x[focus], y: y[focus], r: radiusOf(focus) * CHOSEN.ring.gap + CHOSEN.ring.pad } : null
+              if (at && ring && boxHitsCircle(at, ring)) return null
               if (at && (insist || !around.keys.some((c) => boxHitsCircle(at, c)))) return { box: at, boxes, backed: circles.some((c) => boxHitsCircle(at, c)) || onGalaxyName(at) }
             }
             return null

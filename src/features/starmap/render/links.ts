@@ -31,7 +31,7 @@
  * drawn. With `wrap`, every shape is also drawn one band to the left and
  * right, where the other copies are.
  */
-import { haloInk, LABEL_TYPE, labelFont, readableInk } from '@/features/starmap/render/labelType'
+import { haloInk, LABEL_TYPE, labelFont, readableInk, truncateLabel } from '@/features/starmap/render/labelType'
 import { STAR_LOOKS } from '@/features/starmap/model/starMap'
 import { linkWeight } from '@/features/starmap/model/links'
 import {
@@ -315,6 +315,14 @@ export function drawEdgeLabels(ctx: CanvasRenderingContext2D, labels: readonly E
 function emitLabel(ctx: CanvasRenderingContext2D, label: EdgeLabel, theme: StarMapTheme, obstacles: LinkObstacles) {
   if (obstacles.labels) obstacles.labels.push(label)
   else paintEdgeLabel(ctx, label, theme)
+}
+
+/**
+ * 卡 139 补：屏幕边上的一个去处名：名字和星名一样截到 22 个字符（labelType.ts），
+ * 跨学科时后面照写「 · 学科」，去处在哪个学科总读得到。
+ */
+function edgeName(name: string, subject: string | undefined): string {
+  return `${truncateLabel(name)}${subject ? ` · ${subject}` : ''}`
 }
 
 /** `text` cut with an ellipsis to fit `max` px in the context's font. */
@@ -660,7 +668,7 @@ export function drawLinks(
         ctx.font = LABEL_FONT(theme)
         ctx.textBaseline = 'middle'
         ctx.textAlign = 'center'
-        const text = `${arrowFor(ex - fx, ey - fy)} ${scene.nebulae[far].name}${subject ? ` · ${subject}` : ''}`
+        const text = `${arrowFor(ex - fx, ey - fy)} ${edgeName(scene.nebulae[far].name, subject)}`
         const own = { x: fx, y: fy, r: frame.nebulaR[focus] * 1.05 + 6 }
         const label = placeAtEdge(ctx, text, fx, fy, ex - fx, ey - fy, frame, obstacles, Math.min(1, strength / BRIDGE_FOCUSED), own)
         if (label) {
@@ -812,7 +820,7 @@ export function drawLinks(
         const g = data.galaxyOf[n]
         const subject = g >= 0 && g !== data.galaxyOf[scene.nebula[lead.p]] ? scene.galaxies?.[g]?.name : undefined
         // 线一直连到名字上，方向一看就知道：不再写 ↘ ↗。
-        const text = fitText(ctx, `${scene.nebulae[n].name}${subject ? ` · ${subject}` : ''}`, Math.min(220, width - 40))
+        const text = fitText(ctx, `${edgeName(scene.nebulae[n].name, subject)}`, Math.min(220, width - 40))
         return { key: n, text, half: ctx.measureText(text).width / 2 + 8, x: frame.x[lead.p] + lead.ux * lead.trim, y: frame.y[lead.p] + lead.uy * lead.trim, ux: lead.ux, uy: lead.uy }
       })
       const others = obstacles.stars?.()
@@ -856,7 +864,7 @@ export function drawLinks(
           // The star layer: the name rides on the star's own line, near the star -- the
           // screen's edge may be under the star's card.
           const t = Math.min(along.d * 0.5, 200)
-          text = `${arrowFor(along.ux, along.uy)} ${scene.nebulae[n].name}${subject ? ` · ${subject}` : ''}`
+          text = `${arrowFor(along.ux, along.uy)} ${edgeName(scene.nebulae[n].name, subject)}`
           const side = along.ux < 0 ? 1 : -1
           const beside = (off: number) => ({ x: along.x + along.ux * t - along.uy * off, y: along.y + along.uy * t + along.ux * off })
           at = beside(16 * side)
@@ -874,7 +882,7 @@ export function drawLinks(
           const hitY = dy > 0 ? (bottom - 24 - cy) / dy : dy < 0 ? (top + 16 - cy) / dy : Infinity
           const hit = Math.min(hitX, hitY)
           if (!(hit > 0) || !Number.isFinite(hit)) continue
-          text = `${arrowFor(dx, dy)} ${scene.nebulae[n].name}${subject ? ` · ${subject}` : ''}`
+          text = `${arrowFor(dx, dy)} ${edgeName(scene.nebulae[n].name, subject)}`
           at = { x: cx + dx * hit, y: cy + dy * hit }
           horizontal = hitY <= hitX
         }
@@ -1298,11 +1306,11 @@ function drawDragDestinations(
   for (const [key, { dx, dy, star }] of [...nearest].sort((a, b) => a[1].d - b[1].d || a[0] - b[0])) {
     let name: string
     if (key < 0) {
-      name = scene.names[star]
+      name = truncateLabel(scene.names[star])
     } else {
       const ga = galaxyOf[key]
       const subject = ga >= 0 && ga !== galaxyOf[own] ? scene.galaxies?.[ga]?.name : undefined
-      name = `${scene.nebulae[key].name}${subject ? ` · ${subject}` : ''}`
+      name = `${edgeName(scene.nebulae[key].name, subject)}`
     }
     const label = placeAtEdge(ctx, `${arrowFor(dx, dy)} ${name}`, gx, gy, dx, dy, frame, obstacles, alpha, held)
     if (!label) continue
