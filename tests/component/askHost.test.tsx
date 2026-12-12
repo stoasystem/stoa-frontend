@@ -88,15 +88,18 @@ function show({
   direct,
   shell = false,
   reducedMotion = false,
+  browsing,
 }: {
   width: number
   direct?: string | null
   shell?: boolean
   reducedMotion?: boolean
+  /** The galaxy on screen behind Ask, as `PlanetScreen` passes it from the route. */
+  browsing?: string
 }) {
   emulateWidth(width, { reducedMotion })
   const host = (
-    <AskHost route={direct === undefined ? undefined : { conversationId: direct }}>
+    <AskHost route={direct === undefined ? undefined : { conversationId: direct }} browsingSubjectId={browsing}>
       <Planet />
     </AskHost>
   )
@@ -550,14 +553,17 @@ describe('the first question of a new conversation', () => {
   })
 
   it('goes out with the conversation, and its answer is waited for rather than sent again', async () => {
-    show({ width: 1280 })
+    // On the English galaxy: the question is a maths one, and the conversation
+    // is kept to no subject, so it is answered (stoa-backend#729).
+    show({ width: 1280, browsing: 'english' })
     await userEvent.type(dockedField(), 'What is a prime?')
     const panel = within(surface()!)
 
     await userEvent.type(panel.getByRole('textbox', { name: 'Your question' }), '{Enter}')
 
     expect(server.conversations.createConversation).toHaveBeenCalledTimes(1)
-    expect(server.conversations.createConversation.mock.calls[0][0]).toMatchObject({ subject: 'math', initialMessage: 'What is a prime?' })
+    expect(server.conversations.createConversation.mock.calls[0][0]).toMatchObject({ initialMessage: 'What is a prime?' })
+    expect(server.conversations.createConversation.mock.calls[0][0]).not.toHaveProperty('subject')
     expect(await panel.findByText('What is a prime?', { selector: 'div' })).toBeInTheDocument()
     expect(JSON.parse(sessionStorage.getItem('stoa_pending_chat_message:c-new') ?? '{}')).toMatchObject({
       idempotencyKey: 'initial-c-new',
@@ -955,5 +961,20 @@ describe('full screen (#676)', () => {
       expect(chat.ask.fullScreen.enter, language).toBeTruthy()
       expect(chat.ask.fullScreen.leave, language).toBeTruthy()
     }
+  })
+})
+
+describe('a conversation of no particular subject (stoa-backend#729)', () => {
+  it('is listed and opens under its own title', async () => {
+    const any = { id: 'c-any', title: 'Why is 7 prime?', subject: null, grade: '8', updatedAt: '2026-09-21T10:00:00.000Z' }
+    server.seed({ conversations: [{ ...any, messages: [] }], list: [any] })
+    show({ width: 1280, browsing: 'english' })
+    await userEvent.type(dockedField(), 'W')
+    const panel = screen.getByRole('dialog', { name: 'Ask' })
+
+    await userEvent.click(await within(panel).findByRole('button', { name: /Why is 7 prime\?/ }))
+
+    expect(await within(panel).findByRole('heading', { name: 'Why is 7 prime?' })).toBeInTheDocument()
+    expect(surface()).toHaveAttribute('data-ask-conversation', 'c-any')
   })
 })

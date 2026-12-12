@@ -144,7 +144,7 @@ describe('1. Ask’s empty state', () => {
 
   it('on the map, offers the subject’s examples, voice off by default, and sends a tapped one as a new question', async () => {
     server.seed({ newConversationIds: ['new-1'] })
-    mount(<AskHost subjectId="math"><p>sky</p></AskHost>)
+    mount(<AskHost browsingSubjectId="math"><p>sky</p></AskHost>)
     act(() => useAskStore.getState().openWithDraft(OWNER, ''))
     const ask = await screen.findByRole('dialog', { name: 'Ask' })
     await waitFor(() => expect(examples(ask)).toHaveLength(3))

@@ -48,11 +48,24 @@ import { QUOTE_MAX_LENGTH, type ChatMessage, type ConversationSummary } from '@/
 
 export type AskLayout = 'panel' | 'sheet'
 
-/** The subject a new conversation is about: the planet's, else the student's first, else maths. */
-function subjectFor(subjectId: string | undefined, primarySubject: string | undefined) {
-  const known = (id: string | undefined) =>
-    id ? learningSubjectOptions.find((option) => id.toLowerCase().includes(option.id))?.id : undefined
-  return known(subjectId) ?? known(primarySubject) ?? learningSubjectOptions[0].id
+/** The subject an id names, among those STOA teaches. */
+function knownSubject(id: string | undefined) {
+  return id ? learningSubjectOptions.find((option) => id.toLowerCase().includes(option.id))?.id : undefined
+}
+
+/**
+ * The subject a new conversation keeps to: the one its place belongs to
+ * (an exercise, a lesson), else none -- a question asked from the star map
+ * is answered whatever subject it is about, not only the galaxy's on screen
+ * (stoa-backend#729).
+ */
+export function conversationSubjectFor(subjectId: string | undefined): string | null {
+  return knownSubject(subjectId) ?? null
+}
+
+/** The subject the questions offered on an empty list are about: the one at hand, else the student's first, else maths. */
+function suggestionSubjectFor(subjectId: string | undefined, primarySubject: string | undefined) {
+  return knownSubject(subjectId) ?? knownSubject(primarySubject) ?? learningSubjectOptions[0].id
 }
 
 /**
@@ -65,6 +78,7 @@ export function AskPanel({
   controller,
   layout,
   subjectId,
+  browsingSubjectId,
   headerHandle,
   practice,
   onExpand,
@@ -74,7 +88,17 @@ export function AskPanel({
 }: {
   controller: AskController
   layout: AskLayout
+  /**
+   * The subject a new conversation keeps to, where Ask belongs to one (the
+   * practice stage, a lesson). Left out, a new conversation is for any
+   * subject (stoa-backend#729).
+   */
   subjectId?: string
+  /**
+   * The galaxy on screen behind Ask on the star map: only what the questions
+   * offered on an empty list are about. A conversation is not kept to it.
+   */
+  browsingSubjectId?: string
   /** Pointer handlers that make the header the sheet's drag handle. */
   headerHandle?: HTMLAttributes<HTMLElement>
   /**
@@ -130,7 +154,8 @@ export function AskPanel({
   // Wide full screen with a conversation open (card 136): the conversations
   // stand in a column of their own at the left, the thread on the right.
   const sidebar = Boolean(column) && Boolean(conversationId) && !pinned
-  const subject = subjectFor(subjectId, profile?.primarySubjects?.[0])
+  const subject = conversationSubjectFor(subjectId)
+  const suggestionSubject = suggestionSubjectFor(subjectId ?? browsingSubjectId, profile?.primarySubjects?.[0])
   // Where the question goes -- the open conversation, a new one, or the one a
   // refusal left behind -- and under which key, is the question module's (#562).
   const question = useAskQuestion({
@@ -313,7 +338,7 @@ export function AskPanel({
   // No conversation yet: examples for the exercise on screen or the subject; a tap sends one.
   const startState = (
     <StartEmptyState
-      subject={subject}
+      subject={suggestionSubject}
       exercise={practice !== undefined}
       voice={voice !== undefined}
       onAsk={askRecommended}

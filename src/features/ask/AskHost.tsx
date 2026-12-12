@@ -100,12 +100,16 @@ import '@/features/ask/askGuide.css'
 export function AskHost({
   children,
   route,
-  subjectId,
+  browsingSubjectId,
 }: {
   children?: ReactNode
   route?: AskRoute
-  /** The planet's subject, for a conversation started from it. */
-  subjectId?: string
+  /**
+   * The galaxy on screen: only what the questions offered on an empty list
+   * are about. A conversation started here is for any subject, not kept to
+   * the galaxy's (stoa-backend#729).
+   */
+  browsingSubjectId?: string
 }) {
   const { t } = useTranslation('chat')
   const wide = useMediaQuery(WIDE_QUERY)
@@ -493,7 +497,7 @@ export function AskHost({
               <AskPanel
                 controller={controller}
                 layout="panel"
-                subjectId={subjectId}
+                browsingSubjectId={browsingSubjectId}
                 onExpand={beside ? expand : undefined}
                 fullScreen={fullScreenToggle}
                 column={fullScreen ? ASK_FULL_SCREEN.column : undefined}
@@ -539,7 +543,7 @@ export function AskHost({
                 <AskPanel
                   controller={controller}
                   layout="sheet"
-                  subjectId={subjectId}
+                  browsingSubjectId={browsingSubjectId}
                   headerHandle={entry === 'planet' ? drag.handle : undefined}
                   fullScreen={fullScreenToggle}
                 />
