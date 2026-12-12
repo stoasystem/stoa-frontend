@@ -21,11 +21,6 @@ const TEXT: CanvasText = {
   startHere: 'Start here',
   collected: 'Collected',
   locked: 'Locked',
-  lit: 'Lit',
-  inProgress: 'In progress',
-  ready: 'Ready to learn',
-  recommended: 'Recommended next',
-  waiting: 'Not unlocked yet',
 }
 
 function sky({ width = 1440, height = 900, reducedMotion = true, map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' }) }: { width?: number; height?: number; reducedMotion?: boolean; map?: StarMap } = {}) {
@@ -106,12 +101,12 @@ describe('零进度学科：全景对准推荐星座', () => {
   })
 })
 
-describe('第 3 级：星名下一行状态', () => {
-  it('选中一颗星飞到第 3 级后，它的名字下写出状态', () => {
+// 卡 139 补：状态由星形说（星卡与可访问名里也有），画布上的星名只写一行，不再写状态行。
+describe('第 3 级：星名只一行', () => {
+  it('选中一颗星飞到第 3 级后，名字下不写状态，每个名字一行', () => {
     const s = sky()
     s.engine.focusRegion('math-plane-geometry')
     s.settle()
-    expect(s.real.stats.starNames?.some((box) => box.status)).toBe(false)
     for (let i = 0; i < 30; i += 1) {
       s.engine.wheelBy(-100, 720, 450)
       s.clock.advance(60)
@@ -121,13 +116,17 @@ describe('第 3 级：星名下一行状态', () => {
     s.counter.texts!.length = 0
     s.engine.setCanvasText({ ...TEXT })
     s.clock.advance(100)
-    const withStatus = (s.real.stats.starNames ?? []).filter((box) => box.status)
-    expect(withStatus.length).toBeGreaterThan(0)
-    const words = new Set(Object.values(TEXT))
-    for (const box of withStatus) expect(words.has(box.status!)).toBe(true)
-    // 画出来了，在名字下方。
-    const drawn = (s.counter.texts ?? []).filter((each) => each.text === withStatus[0].status)
-    expect(drawn.some((each) => each.y > withStatus[0].y0 + 10 && each.y < withStatus[0].y1)).toBe(true)
+    const boxes = s.real.stats.starNames ?? []
+    expect(boxes.length).toBeGreaterThan(0)
+    const statusWords = ['Lit', 'In progress', 'Ready to learn', 'Recommended next', 'Not unlocked yet']
+    const texts = s.counter.texts ?? []
+    expect(texts.some((each) => statusWords.includes(each.text))).toBe(false)
+    for (const box of boxes) {
+      // 一行：盒子高就是一行的行高，盒里的字都在同一条基线上。
+      expect(box.y1 - box.y0).toBeLessThanOrEqual(21)
+      const inside = texts.filter((each) => each.x >= box.x0 - 1 && each.x <= box.x1 + 1 && each.y >= box.y0 && each.y <= box.y1)
+      expect(new Set(inside.map((each) => Math.round(each.y))).size).toBeLessThanOrEqual(1)
+    }
     s.engine.destroy()
   })
 })

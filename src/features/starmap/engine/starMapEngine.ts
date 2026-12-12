@@ -94,6 +94,7 @@ import { createStarDrag, linkedStars, stepStarDrag, type StarDrag } from '@/feat
 import { shortestDx } from '@/features/starmap/render/links'
 import type { FindStarPath } from '@/features/starmap/model/missingStars'
 import { nebulaShade } from '@/features/starmap/render/galaxy'
+import { watchLabelFont } from '@/features/starmap/render/labelType'
 import { clusterRoom, constellationView, framedView, hitsNebulaName, interpolateView, sameTarget, starPickRadius, viewForTarget, wholeNebulaView, type LayerTarget } from '@/features/starmap/view/layers'
 import {
   anchorAt,
@@ -545,6 +546,25 @@ export class StarMapEngine {
     this.now = options.now ?? this.scheduler.now ?? (() => performance.now())
     this.policy = motionPolicy(options.reducedMotion)
     this.renderer.setTheme(options.theme)
+    this.watchLabelFont(options.theme.fontFamily)
+  }
+
+  /** 卡 139 补：标签的网络字体：到位之前不写标签；每到一种字重，量过的字宽作废、重画。 */
+  private labelFont = { family: '', ready: true, epoch: 0, stop: () => {} }
+
+  private watchLabelFont(family: string): void {
+    if (family === this.labelFont.family) return
+    this.labelFont.stop()
+    const font = { family, ready: true, epoch: this.labelFont.epoch, stop: () => {} }
+    const watch = watchLabelFont(family, () => {
+      if (this.labelFont !== font || this.destroyed) return
+      font.ready = true
+      font.epoch += 1
+      this.invalidate()
+    })
+    font.ready = watch.ready
+    font.stop = watch.stop
+    this.labelFont = font
   }
 
   // ---- inputs from React ------------------------------------------------
@@ -993,6 +1013,7 @@ export class StarMapEngine {
 
   setTheme(theme: StarMapTheme): void {
     this.renderer.setTheme(theme)
+    this.watchLabelFont(theme.fontFamily)
     this.invalidate()
   }
 
@@ -1755,6 +1776,7 @@ export class StarMapEngine {
 
   destroy(): void {
     this.destroyed = true
+    this.labelFont.stop()
     if (this.handle !== null) this.scheduler.cancel(this.handle)
     this.handle = null
     this.renderer.destroy()
@@ -2981,6 +3003,7 @@ export class StarMapEngine {
       wholeMap: target.layer === 'map',
       focusStar,
       nextName: this.nextName(),
+      labelFont: { ready: this.labelFont.ready, epoch: this.labelFont.epoch },
       hoveredNebula: this.hoveredNebula,
       hoverRing: this.hoverRing,
       markCluster: this.markedCluster ? (this.nebulaIndex.get(this.markedCluster) ?? -1) : -1,

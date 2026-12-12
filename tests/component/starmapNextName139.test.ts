@@ -19,11 +19,6 @@ const TEXT: CanvasText = {
   startHere: 'Start here',
   collected: 'Collected',
   locked: 'Locked',
-  lit: 'Lit',
-  inProgress: 'In progress',
-  ready: 'Ready to learn',
-  recommended: 'Recommended next',
-  waiting: 'Not unlocked yet',
   next: 'Next:',
 }
 

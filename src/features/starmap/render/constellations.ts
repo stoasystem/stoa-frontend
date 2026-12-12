@@ -375,11 +375,6 @@ export function canvasText(t: (key: string) => string): CanvasText {
     startHere: t('canvas137.startHere'),
     collected: t('canvas137.collected'),
     locked: t('canvas137.locked'),
-    lit: t('canvas137.state.lit'),
-    inProgress: t('canvas137.state.inProgress'),
-    ready: t('canvas137.state.ready'),
-    recommended: t('canvas137.state.recommended'),
-    waiting: t('canvas137.state.waiting'),
     next: t('canvas137.next'),
   }
 }

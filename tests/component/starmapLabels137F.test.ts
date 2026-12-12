@@ -80,7 +80,6 @@ function starsOf(s: Sky, nebulaId: string): { x: number; y: number }[] {
 
 describe('星座近景的星名', () => {
   it('卡 137 补：画出来的名字前不再有两位序号，名字本身照写', () => {
-    let backed = 0
     for (const size of [
       { width: W, height: H },
       { width: 1100, height: 700 },
@@ -103,11 +102,10 @@ describe('星座近景的星名', () => {
       for (const name of names) {
         const first = scene.names[name.star].split(' ')[0]
         expect(ops.some((op) => op.startsWith('text:') && op.includes(first)), `${scene.names[name.star]} 没写出来`).toBe(true)
-        if (name.backed) backed += 1
       }
       s.engine.destroy()
     }
-    expect(backed).toBeGreaterThan(0)
+    // 卡 139 补：压线的名字不再垫底色，靠字下 3 px 的天空色描边（labelType.ts 的 halo）；底色只给压到别的星的。
   })
 
   it('名字不进页面盖在画布上的面板', () => {

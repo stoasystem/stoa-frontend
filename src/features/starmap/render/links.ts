@@ -31,6 +31,7 @@
  * drawn. With `wrap`, every shape is also drawn one band to the left and
  * right, where the other copies are.
  */
+import { haloInk, LABEL_TYPE, labelFont, readableInk } from '@/features/starmap/render/labelType'
 import { STAR_LOOKS } from '@/features/starmap/model/starMap'
 import { linkWeight } from '@/features/starmap/model/links'
 import {
@@ -277,18 +278,19 @@ export function arrowFor(dx: number, dy: number): string {
   return dy < 0 ? (dx < 0 ? '↖' : '↗') : (dx < 0 ? '↙' : '↘')
 }
 
-const LABEL_FONT = (theme: StarMapTheme) => `500 12px ${theme.fontFamily}`
+/** 卡 139 补：屏幕边上的名字（去向弯线的、拖动时去处的）照 labelType.ts 的 edge 字型：正文字族 13 / 500。 */
+const LABEL_FONT = (theme: StarMapTheme) => labelFont(LABEL_TYPE.edge, theme.fonts?.body ?? theme.fontFamily)
 
-/** Paint one edge name: a patch of sky, the text outlined in it. */
+/** Paint one edge name: a patch of sky, the text over a sky halo, in an ink that keeps 4.5:1 against the sky. */
 function paintEdgeLabel(ctx: CanvasRenderingContext2D, label: EdgeLabel, theme: StarMapTheme) {
   ctx.globalAlpha = label.alpha
   ctx.fillStyle = theme.sky
   ctx.fillRect(label.box.x0, label.box.y0, label.box.x1 - label.box.x0, label.box.y1 - label.box.y0)
   ctx.lineJoin = 'round'
-  ctx.lineWidth = 3
-  ctx.strokeStyle = theme.sky
+  ctx.lineWidth = LABEL_TYPE.halo.widthPx
+  ctx.strokeStyle = haloInk(theme.sky)
   ctx.strokeText(label.text, label.x, label.y)
-  ctx.fillStyle = theme.textBody
+  ctx.fillStyle = readableInk(theme.textBody, theme.sky)
   ctx.fillText(label.text, label.x, label.y)
 }
 

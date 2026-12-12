@@ -351,21 +351,17 @@ export const REVEAL = {
    * `backingPadPx` px of it round the text, so a line under the name breaks
    * off at it.
    *
-   * A star name wider than `lineWidthPx` (or the screen's width less
-   * `sideMarginPx`) is broken between words into up to `lines` lines,
-   * `lineHeightPx` apart (#755), and placed as the box of all its lines; a
-   * single word may run to `maxWidthPx`. Only what still does not fit is cut
-   * with an ellipsis, so the longest of four languages reads whole (#76).
+   * 卡 139 补：星名只写一行（字型见 render/labelType.ts）；放不下时截到 22 个字符加省略号，
+   * 悬停、聚焦时写全。
    *
    * Every star's name tries the eight spots beside its star, then the same
-   * eight `farGap` px further out (#755). A spot beside the star that could
+   * eight further out (#755), past `labelType`'s `leaderBeyondPx` by `farGap`. A spot beside the star that could
    * be read as another star's (`nameLeader.nearRatio`) costs `unclearCost`,
    * more than any spot on the far ring, so a free one there wins -- and a
    * name on the far ring always has its leader.
    *
-   * On a narrow stage (a phone: the viewport has a `sheet` band) names wrap
-   * at `narrowLineWidthPx` into up to `narrowLines` lines, so they take less
-   * of the width; and with `narrowRestInsist` every star's name, not only a
+   * On a narrow stage (a phone: the viewport has a `sheet` band), with
+   * `narrowRestInsist` every star's name, not only a
    * key star's, may sit over other stars or lines on the backing when no spot
    * is free -- never over another name or a key star.
    */
@@ -380,13 +376,6 @@ export const REVEAL = {
     backingRadiusPx: 6,
     farGap: 14,
     unclearCost: 8,
-    lineWidthPx: 180,
-    lines: 2,
-    lineHeightPx: 15,
-    maxWidthPx: 240,
-    sideMarginPx: 48,
-    narrowLineWidthPx: 130,
-    narrowLines: 3,
     narrowRestInsist: false,
   },
   /**

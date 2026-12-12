@@ -30,11 +30,6 @@ export type CanvasText = {
   startHere: string
   collected: string
   locked: string
-  lit: string
-  inProgress: string
-  ready: string
-  recommended: string
-  waiting: string
   /** 卡 139 补：该去的那颗星名字前的「下一步：」。 */
   next?: string
 }
@@ -75,11 +70,7 @@ export type StarMapTheme = {
   flat?: FlatInk
   /** 卡 137：标题、正文、数字三种字族（--font-heading / --font-body / --font-number）；缺省时渲染器从画布读。 */
   fonts?: { heading: string; body: string; number: string }
-  /** 卡 137：第 3 级星名下的状态行，照 t-meta（--type-meta-size / -line / -weight）；缺省时渲染器从画布读。 */
-  meta?: MetaType
 }
-
-export type MetaType = { px: number; line: number; weight: number }
 
 /** 卡 136 扁平星座的墨色，全部来自 --starmap-* 与 --planet-* token。 */
 export type FlatInk = {
@@ -320,6 +311,11 @@ export type SceneFrame = {
    * 名字写成「下一步：名字」，以及它有多显；没有为 undefined。
    */
   nextName?: { star: number; alpha: number }
+  /**
+   * 卡 139 补：标签的网络字体（labelType.ts 的 watchLabelFont）：没到位（`ready` false）时不写标签；
+   * `epoch` 每变一次，量过的字宽作废。没有时当已到位。
+   */
+  labelFont?: { ready: boolean; epoch: number }
   /** The nebula whose link has keyboard focus, drawn with a ring, or -1. */
   highlightNebula: number
   hoveredNebula?: number
@@ -504,8 +500,8 @@ export type StarNameBox = {
   alpha: number
   leader: boolean
   backed: boolean
-  /** 卡 137：第 3 级名字下的状态行。 */
-  status?: string
+  /** 卡 139 补：放不下全名，截到 22 个字符加省略号（悬停、聚焦时写全）。 */
+  cut?: boolean
   /** 卡 139 补：写成「下一步：名字」的那一个；点它和点它的星一样。 */
   next?: boolean
 }

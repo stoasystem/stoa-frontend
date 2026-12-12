@@ -202,38 +202,6 @@ export function cutToWidth(text: string, measure: (text: string) => number, max:
 }
 
 /**
- * A star's name set in lines (#755): one line while it fits `lineMax` px,
- * else broken between words into at most `maxLines` lines of `lineMax` px
- * each, so a long name (the longest of four languages is German's) reads in
- * full instead of being cut. A single word wider than `lineMax` keeps a line
- * of its own up to `wordMax` px. Only what still does not fit is cut, with an
- * ellipsis at the end of the last line.
- */
-export function wrapName(name: string, measure: (text: string) => number, lineMax: number, maxLines: number, wordMax = lineMax): string[] {
-  const text = name.trim().replace(/\s+/g, ' ')
-  if (measure(text) <= lineMax) return [text]
-  if (maxLines <= 1) return [cutToWidth(text, measure, Math.max(lineMax, wordMax))]
-  const lines: string[] = []
-  let line = ''
-  for (const word of text.split(' ')) {
-    if (line === '') line = word
-    else if (measure(`${line} ${word}`) <= lineMax) line = `${line} ${word}`
-    else {
-      lines.push(line)
-      line = word
-    }
-  }
-  lines.push(line)
-  /** A line of one word may run to `wordMax`; any other to `lineMax`. */
-  const fit = (l: string) => cutToWidth(l, measure, l.includes(' ') ? lineMax : Math.max(lineMax, wordMax))
-  if (lines.length <= maxLines) return lines.map(fit)
-  // More than fits: the last line takes the rest of the name, cut at its end.
-  const kept = lines.slice(0, maxLines - 1).map(fit)
-  const rest = cutToWidth(lines.slice(maxLines - 1).join(' '), measure, lineMax)
-  return [...kept, rest.endsWith('…') ? rest : `${rest}…`]
-}
-
-/**
  * The backing under a name that has to sit over a line or a star (#755): the
  * name's box (its text with 3 px either side and 2 px above and below) grown
  * so the text has `pad` px of backing all round.
