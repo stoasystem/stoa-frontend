@@ -95,6 +95,7 @@ import { shortestDx } from '@/features/starmap/render/links'
 import type { FindStarPath } from '@/features/starmap/model/missingStars'
 import { nebulaShade } from '@/features/starmap/render/galaxy'
 import { watchLabelFont } from '@/features/starmap/render/labelType'
+import { FIGURE_HOVER } from '@/features/starmap/render/constellations'
 import { clusterRoom, constellationView, framedView, hitsNebulaName, interpolateView, sameTarget, starPickRadius, viewForTarget, wholeNebulaView, type LayerTarget } from '@/features/starmap/view/layers'
 import {
   anchorAt,
@@ -475,6 +476,11 @@ export class StarMapEngine {
   private hoverPoint: Pointer | null = null
   /** That cluster, by index, or -1: drawn while stars are still too small to pick one by one. */
   private hoverRing = -1
+  /** 卡 139 补：鼠标悬停的星座（天区下标），没有为 -1；一次只有一座。 */
+  private hoverFigure = -1
+  /** 每个天区悬停提亮走到哪（0..1，线性；画时缓动），150 ms 走完，减少动效时一步到位。 */
+  private figureGlowAt = new Float32Array(0)
+  private figureGlow = new Float32Array(0)
   private pressedStar = -1
   /** The path to a star found from Ask (#489), by unit id, and how far it is drawn in (eased); kept while it eases out. */
   private path: FoundPath | null = null
@@ -1476,22 +1482,108 @@ export class StarMapEngine {
   }
 
   /**
-   * The cursor over `(x, y)` for a mouse: `grab` over a star that can be
-   * dragged, `grabbing` while one is, else '' (the stage's own).
+   * The cursor over `(x, y)` for a mouse (卡 139 补): `pointer` over anything a click opens (a star, a
+   * constellation, "Next:", a cluster from far out) -- never a magnifier; `grab` over empty sky that can
+   * be panned (or the carousel turned), `grabbing` while the sky or a star is dragged, else ''.
    */
-  cursorAt(x: number, y: number): '' | 'pointer' | 'zoom-in' | 'grab' | 'grabbing' {
-    if (this.grab?.dragging) return 'grabbing'
+  cursorAt(x: number, y: number): '' | 'pointer' | 'grab' | 'grabbing' {
+    // 卡 139 补：拖着（星或天空）是 grabbing。
+    if (this.grab?.dragging || (this.dragging && this.pointers.size > 0)) return 'grabbing'
     if (this.pointers.size > 0) return ''
-    if (this.grabbable(x, y, 'mouse') >= 0) return 'grab'
-    if (this.nextNameAt(x, y)) return 'pointer'
-    if (this.carouselOn()) return this.hoverRingAt(x, y) >= 0 ? 'zoom-in' : this.carouselHit(x, y) >= 0 ? 'pointer' : ''
-    // From far out, a click on a cluster goes into it (#756): the magnifier says
-    // so, as its ring does (`hoverRingAt`), while no single star can be picked yet.
-    if (this.hoverRingAt(x, y) >= 0) return 'zoom-in'
+    // 卡 139 补：能点的（星座、星、「下一步：」、星团）一律是手指，星图上不再用放大镜（zoom-in）。
+    // 能拖动的星也是手指：按下拖开才是 grabbing。
+    if (this.clickableAt(x, y)) return 'pointer'
+    // 空的天空：能平移（或转转盘）才是 grab。
+    return this.canPan() ? 'grab' : ''
+  }
+
+  /** 卡 139 补：`(x, y)` 上有能点的东西：一颗星、「下一步：」、转盘上的星座、远处的星团、星座或天区。 */
+  private clickableAt(x: number, y: number): boolean {
+    if (this.grabbable(x, y, 'mouse') >= 0 || this.nextNameAt(x, y)) return true
+    if (this.carouselOn()) return this.carouselHit(x, y) >= 0
+    if (this.hoverRingAt(x, y) >= 0 || this.figureHoverAt(x, y) >= 0) return true
     // Everything on this map is reached by clicking it, and the pointer never
     // said so: over a star or a nebula the cursor stayed the arrow, so the
     // whole sky read as a picture rather than something to open.
-    return this.wouldChoose(x, y) ? 'pointer' : ''
+    // 空白处一点在星卡打开时是关掉它，那不算「能点的东西」：空白处照样是 grab。
+    return this.wouldChoose(x, y) && !this.emptySkyAt(x, y)
+  }
+
+  /** 空白处：既不在星上，也不在天区、星座名上（`wouldChoose` 在星卡打开时也把这里算作能点）。 */
+  private emptySkyAt(x: number, y: number): boolean {
+    if (this.nextNameAt(x, y) || this.pickStar(x, y) || this.beaconAt(x, y) || this.nebulaNameAt(x, y)) return false
+    return !(this.nebulaAt(x, y) ?? this.nearestStar(x, y, starPickRadius(this.glyphSize, this.zoom.pickable)))
+  }
+
+  /** 卡 139 补：拖动空白处会不会动：转盘上能转到别座，别处平移会改变视图（地图整张放得下时不会）。 */
+  private canPan(): boolean {
+    if (!this.map || this.viewport.width === 0 || this.transition) return false
+    if (this.carouselOn()) return this.nebulaIds.length > 1
+    const probe = 24
+    const moved = (v: View) => Math.abs(v.cx - this.view.cx) > 1e-6 || Math.abs(v.cy - this.view.cy) > 1e-6
+    return [
+      [probe, 0],
+      [-probe, 0],
+      [0, probe],
+      [0, -probe],
+    ].some(([dx, dy]) => moved(panBy(this.view, dx, dy, this.viewport, this.bounds, this.wrap)))
+  }
+
+  /**
+   * 卡 139 补：鼠标下的星座（天区下标），没有为 -1：星座天空里，指着它的星、连线或外框（留 28 px）时。
+   * 转盘上是转盘的命中；一次只算一座，取外框中心最近的。
+   */
+  private figureHoverAt(x: number, y: number): number {
+    if (!this.figured || !this.scene || this.pointers.size > 0) return -1
+    if (this.carouselOn()) return this.carouselHit(x, y)
+    const scene = this.scene
+    const star = this.hoverable(x, y)
+    if (star >= 0) return scene.nebula[star]
+    const boxes = new Map<number, { x0: number; y0: number; x1: number; y1: number }>()
+    for (let i = 0; i < scene.count; i += 1) {
+      const n = scene.nebula[i]
+      const b = boxes.get(n)
+      if (!b) boxes.set(n, { x0: this.x[i], y0: this.y[i], x1: this.x[i], y1: this.y[i] })
+      else boxes.set(n, { x0: Math.min(b.x0, this.x[i]), y0: Math.min(b.y0, this.y[i]), x1: Math.max(b.x1, this.x[i]), y1: Math.max(b.y1, this.y[i]) })
+    }
+    let best = -1
+    let bestGap = Infinity
+    for (const [n, b] of boxes) {
+      const pad = 28
+      if (x < b.x0 - pad || x > b.x1 + pad || y < b.y0 - pad || y > b.y1 + pad) continue
+      const d = Math.hypot((b.x0 + b.x1) / 2 - x, (b.y0 + b.y1) / 2 - y)
+      if (d < bestGap) {
+        best = n
+        bestGap = d
+      }
+    }
+    return best
+  }
+
+  /** 卡 139 补：悬停提亮往目标走一帧；还在走就要下一帧。 */
+  private stepFigureGlow(dt: number): boolean {
+    const count = this.nebulaIds.length
+    if (this.figureGlowAt.length !== count) {
+      this.figureGlowAt = new Float32Array(count)
+      this.figureGlow = new Float32Array(count)
+    }
+    const step = this.options.reducedMotion ? 1 : dt / FIGURE_HOVER.ms
+    let moving = false
+    for (let n = 0; n < count; n += 1) {
+      const goal = n === this.hoverFigure ? 1 : 0
+      const at = this.figureGlowAt[n]
+      const next = goal > at ? Math.min(goal, at + step) : Math.max(goal, at - step)
+      this.figureGlowAt[n] = next
+      // ease-in-out
+      this.figureGlow[n] = next * next * (3 - 2 * next)
+      if (next !== goal) moving = true
+    }
+    return moving
+  }
+
+  /** 卡 139 补：当前悬停提亮的星座（测试用），没有为 -1。 */
+  get hoveredFigure(): number {
+    return this.hoverFigure
   }
 
   /**
@@ -2546,10 +2638,12 @@ export class StarMapEngine {
     const star = under >= 0 || x === null ? under : this.starNameAt(x, y)
     this.hoverPoint = x === null ? null : { x, y }
     const ring = x === null ? -1 : this.hoverRingAt(x, y)
-    if (next === this.hoveredNebula && star === this.hoveredStar && ring === this.hoverRing) return
+    const figure = x === null ? -1 : this.figureHoverAt(x, y)
+    if (next === this.hoveredNebula && star === this.hoveredStar && ring === this.hoverRing && figure === this.hoverFigure) return
     this.hoveredNebula = next
     this.hoveredStar = star
     this.hoverRing = ring
+    this.hoverFigure = figure
     this.invalidate()
   }
 
@@ -2744,6 +2838,7 @@ export class StarMapEngine {
     }
 
     if (this.figured && this.attentionLive(now)) keepGoing = true
+    if (this.stepFigureGlow(dt)) keepGoing = true
 
     this.renderer.draw(this.frameState(t, crossfade, chosen, breath, now))
     // A name still fading in or out wants the next frame too.
@@ -3022,6 +3117,9 @@ export class StarMapEngine {
       labelFont: { ready: this.labelFont.ready, epoch: this.labelFont.epoch },
       hoveredNebula: this.hoveredNebula,
       hoverRing: this.hoverRing,
+      figureGlow: this.figured ? this.figureGlow : undefined,
+      // 转盘上两侧有页面的名字按钮、正中有标题：悬停不在画布上再写名字。
+      figureGlowNames: this.figured && !this.carouselOn(),
       markCluster: this.markedCluster ? (this.nebulaIndex.get(this.markedCluster) ?? -1) : -1,
       markAlpha: this.markAlpha,
       highlightNebula: target.layer === 'star' ? -1 : this.focusNebula,

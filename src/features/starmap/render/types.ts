@@ -321,6 +321,10 @@ export type SceneFrame = {
    * 星座名与进度条。和页面显示标题的条件同源（引擎的第 1 级 + 转盘正中）。
    */
   titledNebula?: number
+  /** 卡 139 补：每个天区的悬停提亮（0..1，已缓动），只在星座天空里给。 */
+  figureGlow?: ArrayLike<number>
+  /** 卡 139 补：悬停提亮的星座名字是否也写出来（转盘上页面已经写了，不写）。 */
+  figureGlowNames?: boolean
   /** The nebula whose link has keyboard focus, drawn with a ring, or -1. */
   highlightNebula: number
   hoveredNebula?: number

@@ -9,7 +9,7 @@
  * the focus are never drawn one by one, and nothing is blurred per frame.
  */
 import { CHOSEN, crispWidth, DOT_CUT, dotBoxFor, FLAT_DOT, FLAT_GLYPH, GLYPH_LARGE, GLYPH_SMALL, HOVER, STAR_INK, WAITING_RING_ALPHA, PRESS, SMALL_CUT_BELOW, type DotCut, type GlyphCut } from '@/features/starmap/render/glyph'
-import { drawFigures, drawHorizon, figureBox, figureDrawnBox, figureNameAlpha, LINE_LOOK, lineScale, type FigureStats } from '@/features/starmap/render/constellations'
+import { drawFigures, drawHorizon, FIGURE_HOVER, figureBox, figureDrawnBox, figureNameAlpha, LINE_LOOK, lineScale, type FigureStats } from '@/features/starmap/render/constellations'
 import { FLAT_INK, flatInkOf, fontsOf } from '@/features/starmap/render/flatInk'
 import { haloInk, LABEL_TYPE, labelFont, labelLineHeight, readableInk, truncateLabel, type LabelFace } from '@/features/starmap/render/labelType'
 import { drawFlashes, drawLineDraws, drawLiveMarks, drawStar, drawUnlockIgnites, drawUnlockLines, markAmount, starReach, unlockLooks } from '@/features/starmap/render/constellation137'
@@ -892,7 +892,9 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       // 星座线单独收集：星名与星座名避开它，天区名不必（全景上它们细而密，天区名有描边）。
       const figureSegments: Segment[] = []
       // 卡 138 B：连线按星框缩放、对齐设备像素，在星外留缝。
-      const lineLook = { box: box137, dpr, reach: radiusOf }
+      // 卡 139 补：鼠标悬停的星座提亮（引擎已缓动）。
+      const glowOf = (n: number) => (frame.figureGlow ? frame.figureGlow[n] ?? 0 : 0)
+      const lineLook = { box: box137, dpr, reach: radiusOf, glow: glowOf }
       // 卡 138 A：转盘单独画的天区：连线与星画进离屏图，分辨率随虚化降低，放大贴回即是虚化（不靠 ctx.filter，Safari 也一样）。
       const drawCarousel = (car: NonNullable<SceneFrame['carousel']>, box: number, dimOf: (n: number) => number) => {
         const drawn: NonNullable<RenderStats['carousel']> = []
@@ -942,9 +944,10 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           o.clearRect(0, 0, w, h)
           o.setTransform(resolution, 0, 0, resolution, -bx0 * resolution, -by0 * resolution)
           const inner = dimOf(n)
-          const part = drawFigures(o, { ...scene, figures: own }, regionFrame, flatInk, () => inner, undefined, { box: reach, dpr: resolution, reach: (s: number) => radiusOf(s) * k })
+          const part = drawFigures(o, { ...scene, figures: own }, regionFrame, flatInk, () => inner, undefined, { box: reach, dpr: resolution, reach: (s: number) => radiusOf(s) * k, glow: glowOf })
           for (const key of Object.keys(lines) as (keyof FigureStats)[]) lines[key] += part[key]
-          for (const i of members) drawStar(o, x[i], y[i], reach, state[i], scene.reviewDue[i] === 1, inner, colours, flatInk)
+          const starInk = Math.min(1, inner * (1 + FIGURE_HOVER.alpha * glowOf(n)))
+          for (const i of members) drawStar(o, x[i], y[i], reach, state[i], scene.reviewDue[i] === 1, starInk, colours, flatInk)
           ctx.globalAlpha = car.alpha[n]
           ctx.imageSmoothingEnabled = true
           ctx.drawImage(off, 0, 0, w, h, bx0, by0, w / resolution, h / resolution)
@@ -1064,7 +1067,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         const beacon = isBeacon(i)
         const breathing = breath && breath.index === i
         if (figured) {
-          const alpha = a * focus * lockedDim(scene.nebula[i]) * (i === pressedStar ? PRESS.alpha : 1) * (1 + (HOVER.alpha - 1) * lifted(i))
+          const glow = 1 + FIGURE_HOVER.alpha * glowOf(scene.nebula[i])
+          const alpha = a * focus * lockedDim(scene.nebula[i]) * glow * (i === pressedStar ? PRESS.alpha : 1) * (1 + (HOVER.alpha - 1) * lifted(i))
           const unlock = unlocking?.get(i)
           const drawn = unlock?.waiting ? STATE_WAITING : state[i]
           // 卡 139 补：悬停、选中落在星自己的那一圈上，不另加圆。
@@ -1759,7 +1763,9 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           // 卡 137：星座天空上下各多看一屏，手机全景竖着滚时名字已经在位。
           const reachY = figured ? REGION_NAME.reachScreens * height : 0
           if (nebulaX[n] < 0 || nebulaY[n] < -reachY || nebulaX[n] > width || nebulaY[n] > height + reachY) continue
-          const base = n === priority ? Math.max(nameOf(n), frame.priorityNameAlpha ?? 1) : nameOf(n)
+          // 卡 139 补：鼠标悬停的星座，名字原来藏着也写出来（转盘上不写：页面已经写了）。
+          const hover = figured && frame.figureGlowNames ? glowOf(n) : 0
+          const base = Math.max(hover, n === priority ? Math.max(nameOf(n), frame.priorityNameAlpha ?? 1) : nameOf(n))
           const known = labelFades.get(`n${n}`)
           if (base < 0.01 && !(known && known.alpha > 0)) continue
           order.push({ n, base, was: known?.placed ?? false, d: Math.hypot(nebulaX[n] - width / 2, nebulaY[n] - height / 2) })
@@ -1880,7 +1886,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             }
             const at = box ?? (entry.slot >= 0 ? regionNameSpot(own, block, entry.slot) : null)
             if (!at || entry.alpha <= 0.001) continue
-            const nameAlpha = Math.min(1, frame.nebulaLabelAlpha * base * entry.alpha * nebulaDim(n) * focusQuiet(n))
+            const hovered = frame.figureGlowNames ? glowOf(n) : 0
+            const nameAlpha = Math.min(1, Math.max(frame.nebulaLabelAlpha * base, hovered) * entry.alpha * nebulaDim(n) * focusQuiet(n))
             if (nameAlpha <= 0.001) continue
             paintRegionName(n, at, block, nameAlpha)
             nebulaNameBoxes.push({ nebula: n, x0: at.x0, y0: at.y0, x1: at.x1, y1: at.y1, alpha: nameAlpha })

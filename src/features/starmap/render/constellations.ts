@@ -30,6 +30,12 @@ export const FIGURE_LOOK = {
  * 卡 138 B：连线的线宽与留缝（Lines 画板），CSS px，按星框 refBox 时的值；随星框按比例缩放，
  * 夹在 scale 之间。halo 是底层背景色描边，gap 是线头离星的外缘多远。
  */
+/**
+ * 卡 139 补：鼠标悬停一座星座时，它的连线与星提亮一点（透明度 +15%、线宽 +0.5 px），150 ms 缓入缓出；
+ * 减少动效时一步到位。触摸没有悬停，不受影响。
+ */
+export const FIGURE_HOVER = { ms: 150, alpha: 0.15, widthPx: 0.5 } as const
+
 export const LINE_LOOK = {
   refBox: 25,
   scale: [0.8, 1.6] as Ramp,
@@ -214,7 +220,7 @@ export function drawFigures(
   ink: FlatInk,
   dim: (nebula: number) => number,
   segments?: { x0: number; y0: number; x1: number; y1: number }[],
-  look?: { box?: number; dpr?: number; reach?: (star: number) => number },
+  look?: { box?: number; dpr?: number; reach?: (star: number) => number; glow?: (nebula: number) => number },
 ): FigureStats {
   const stats: FigureStats = { figures: 0, segments: 0, litSegments: 0, dots: 0, tethers: 0 }
   const figures = scene.figures
@@ -239,7 +245,10 @@ export function drawFigures(
     const frameBox = figureBox(figure, frame)
     if (frameBox.x1 + pad < 0 || frameBox.y1 + pad < 0 || frameBox.x0 - pad > width || frameBox.y0 - pad > height) continue
     stats.figures += 1
-    const alpha = dim(figure.nebula)
+    // 卡 139 补：悬停的星座提亮：透明度 +15%（不过 1）、线宽 +0.5 px。
+    const glow = look?.glow?.(figure.nebula) ?? 0
+    const alpha = Math.min(1, dim(figure.nebula) * (1 + FIGURE_HOVER.alpha * glow))
+    const wide = (px: number) => w(px) + FIGURE_HOVER.widthPx * glow
     const n = figure.mapX.length
     const px = new Float32Array(n)
     const py = new Float32Array(n)
@@ -276,17 +285,17 @@ export function drawFigures(
     }
     const of = (l: LineLook) => drawn.filter((d) => d.look === l)
     // 底层：背景色粗描边，先于所有细线。
-    stroke(drawn, ink.lineHalo, w(LINE_LOOK.halo))
-    stroke(of('locked'), ink.lineLocked, w(LINE_LOOK.locked), LINE_LOOK.lockedDash.map((d) => d * k))
-    stroke(of('ready'), ink.lineReady, w(LINE_LOOK.ready))
+    stroke(drawn, ink.lineHalo, wide(LINE_LOOK.halo))
+    stroke(of('locked'), ink.lineLocked, wide(LINE_LOOK.locked), LINE_LOOK.lockedDash.map((d) => d * k))
+    stroke(of('ready'), ink.lineReady, wide(LINE_LOOK.ready))
     const going = of('progress')
-    stroke(going, ink.lineProgress, w(LINE_LOOK.progressTrack))
+    stroke(going, ink.lineProgress, wide(LINE_LOOK.progressTrack))
     stroke(
       going.map((d) => ({ x0: d.x0, y0: d.y0, x1: d.x0 + (d.x1 - d.x0) * d.fraction, y1: d.y0 + (d.y1 - d.y0) * d.fraction })),
       ink.lineWalked,
-      w(LINE_LOOK.progress),
+      wide(LINE_LOOK.progress),
     )
-    stroke(of('lit'), ink.lineWalked, w(LINE_LOOK.lit))
+    stroke(of('lit'), ink.lineWalked, wide(LINE_LOOK.lit))
     // 点亮的借星挂到最近的连线星。
     ctx.setLineDash([...FIGURE_LOOK.tetherDash])
     ctx.lineWidth = crispWidth(1, dpr)

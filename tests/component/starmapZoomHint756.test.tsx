@@ -228,7 +228,8 @@ describe('C. on the map: far out, flown in, a star opened, a reload', () => {
         const y = frame.y[i] + dy
         if (x < 40 || y < 140 || x > 1240 || y > 660) continue
         fireEvent.pointerMove(stage, { pointerId: 1, clientX: x, clientY: y, buttons: 0, pointerType: 'mouse' })
-        if (stage.style.cursor === 'zoom-in') return { x, y, nebulaId: stars[i]?.nebulaId }
+        // 卡 139 补：能点的都是手指（不再是放大镜）；远处点下去就是进星团。
+        if (stage.style.cursor === 'pointer') return { x, y, nebulaId: stars[i]?.nebulaId }
       }
     }
     return null
@@ -497,7 +498,7 @@ describe('E. the mouse from far out', () => {
     return { clock, renderer, engine }
   }
 
-  it('lights the whole cluster a click goes into, under a magnifier, and only a star once stars can be picked', () => {
+  it('lights the whole cluster a click goes into, under a pointing hand, and only a star once stars can be picked', () => {
     const { clock, renderer, engine } = engineOn()
     expect(engine.zoom.pickable).toBe(false)
     const frame = renderer.last()
@@ -505,7 +506,7 @@ describe('E. the mouse from far out', () => {
     for (let i = 0; i < frame.x.length && !spot; i += 5) {
       const x = frame.x[i] + 10
       const y = frame.y[i]
-      if (engine.cursorAt(x, y) === 'zoom-in') spot = { x, y }
+      if (engine.cursorAt(x, y) === 'pointer') spot = { x, y }
     }
     expect(spot, 'nowhere on the panorama a click goes into a cluster').not.toBeNull()
     engine.hoverAt(spot!.x, spot!.y)
@@ -521,7 +522,6 @@ describe('E. the mouse from far out', () => {
     engine.hoverAt(spot!.x, spot!.y)
     clock.advance(20)
     expect(renderer.last().hoverRing).toBe(-1)
-    expect(engine.cursorAt(spot!.x, spot!.y)).not.toBe('zoom-in')
     engine.hoverAt(null)
     clock.advance(20)
     expect(renderer.last().hoverRing).toBe(-1)
