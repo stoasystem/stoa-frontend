@@ -49,11 +49,6 @@
       }
     }
   },
-  "firstQuestion": {
-    "title": "Quelle matière travailles-tu en ce moment à l’école ?",
-    "body": "Murmi t’emmène vers une bonne première étoile.",
-    "unsure": "Je ne sais pas"
-  },
   "languageFirst": {
     "title": "Dans quelle langue veux-tu apprendre ?",
     "why": "Je te parle et je réponds à tes questions dans cette langue. Tu peux la changer à tout moment dans « Moi ».",
@@ -70,7 +65,8 @@
     "done": "C’est bon",
     "saving": "Enregistrement…",
     "later": "Plus tard",
-    "saveFailed": "Ça n’a pas été enregistré. Réessaie, ou choisis « Plus tard » pour continuer."
+    "saveFailed": "Ça n’a pas été enregistré. Réessaie, ou choisis « Plus tard » pour continuer.",
+    "startWith": "Par laquelle veux-tu commencer ?"
   },
   "firstReveal": {
     "title": "Ta première étoile brille !",
@@ -280,7 +276,12 @@
     "reviewDue_other": "{{count}} cartes à réviser",
     "dueShort_one": "{{count}} à réviser",
     "dueShort_many": "{{count}} à réviser",
-    "dueShort_other": "{{count}} à réviser"
+    "dueShort_other": "{{count}} à réviser",
+    "reveal": {
+      "title": "Voici ta galaxie.",
+      "body": "Chaque planète est une matière ; le soleil montre combien d’étoiles tu as allumées en tout."
+    },
+    "brighter": "Ta galaxie brille un peu plus. La prochaine fois, continue avec « Reprendre »."
   },
   "regions137": {
     "regions": {

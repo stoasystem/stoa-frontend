@@ -49,11 +49,6 @@
       }
     }
   },
-  "firstQuestion": {
-    "title": "Quale materia stai facendo adesso a scuola?",
-    "body": "Murmi ti porta a una buona prima stella.",
-    "unsure": "Non lo so"
-  },
   "languageFirst": {
     "title": "In che lingua vuoi imparare?",
     "why": "Ti parlo e rispondo alle tue domande in questa lingua. Puoi cambiarla quando vuoi in «Io».",
@@ -70,7 +65,8 @@
     "done": "Fatto",
     "saving": "Salvataggio…",
     "later": "Più tardi",
-    "saveFailed": "Non è stato salvato. Riprova, oppure scegli «Più tardi» e continua."
+    "saveFailed": "Non è stato salvato. Riprova, oppure scegli «Più tardi» e continua.",
+    "startWith": "Da quale vuoi iniziare?"
   },
   "firstReveal": {
     "title": "La tua prima stella è accesa!",
@@ -280,7 +276,12 @@
     "reviewDue_other": "{{count}} schede da ripassare",
     "dueShort_one": "{{count}} da ripassare",
     "dueShort_many": "{{count}} da ripassare",
-    "dueShort_other": "{{count}} da ripassare"
+    "dueShort_other": "{{count}} da ripassare",
+    "reveal": {
+      "title": "Questa è la tua galassia.",
+      "body": "Ogni pianeta è una materia; il sole mostra quante stelle hai acceso in tutto."
+    },
+    "brighter": "La tua galassia è diventata un po’ più luminosa. La prossima volta riparti da «Continua a imparare»."
   },
   "regions137": {
     "regions": {

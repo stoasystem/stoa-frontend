@@ -49,11 +49,6 @@
       }
     }
   },
-  "firstQuestion": {
-    "title": "Which subject are you working on at school right now?",
-    "body": "Murmi will take you to a good first star there.",
-    "unsure": "Not sure"
-  },
   "languageFirst": {
     "title": "Which language do you want to learn in?",
     "why": "I’ll talk to you and answer your questions in this language. You can change it any time under Me.",
@@ -70,7 +65,8 @@
     "done": "Done",
     "saving": "Saving…",
     "later": "Later",
-    "saveFailed": "That wasn’t saved. Try again, or choose “Later” and carry on."
+    "saveFailed": "That wasn’t saved. Try again, or choose “Later” and carry on.",
+    "startWith": "Which one do you want to start with?"
   },
   "firstReveal": {
     "title": "Your first star is lit!",
@@ -267,7 +263,12 @@
     "reviewDue_one": "{{count}} card due",
     "reviewDue_other": "{{count}} cards due",
     "dueShort_one": "{{count}} due",
-    "dueShort_other": "{{count}} due"
+    "dueShort_other": "{{count}} due",
+    "reveal": {
+      "title": "This is your galaxy.",
+      "body": "Each planet is a subject; the sun shows how many stars you’ve lit in total."
+    },
+    "brighter": "Your galaxy got a little brighter. Next time, pick up from ‘Continue learning’."
   },
   "regions137": {
     "regions": {

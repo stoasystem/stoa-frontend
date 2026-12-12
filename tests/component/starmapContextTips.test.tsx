@@ -69,13 +69,14 @@ afterEach(() => {
 const source: StarMapSource = { read: readDemoStarMap, demo: false }
 
 /**
- * `languageFirst`: the account never stored a language, so the language card
- * -- a first-run screen -- is up until "Continue" stores one.
+ * `languageFirst`: the account's profile is read. `null`: it never stored a
+ * language, so a first-run card still asks and the map sends the student to
+ * the home for it (#812); `'en'`: answered.
  */
-function mountRoute(entry: string | { pathname: string; state?: unknown }, { languageFirst = false }: { languageFirst?: boolean } = {}) {
+function mountRoute(entry: string | { pathname: string; state?: unknown }, { languageFirst }: { languageFirst?: 'en' | null } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   const server = createFakeAskServer()
-  server.profile = { ...server.profile, preferredAnswerLanguage: null }
+  server.profile = { ...server.profile, preferredAnswerLanguage: languageFirst ?? null }
   const routes = (
     <StarMapSourceContext.Provider value={source}>
           <MemoryRouter initialEntries={[entry]}>
@@ -84,24 +85,23 @@ function mountRoute(entry: string | { pathname: string; state?: unknown }, { lan
               <Route path="/map/:subjectId/:topicId" element={<StarMapRoute />} />
               <Route path="/map/:subjectId/:topicId/:unitId" element={<StarMapRoute />} />
               <Route path="/review/:unitId" element={<p>review</p>} />
+              <Route path="/" element={<p data-home>home</p>} />
             </Routes>
           </MemoryRouter>
     </StarMapSourceContext.Provider>
   )
   return render(
     <I18nextProvider i18n={i18n}>
-      <QueryClientProvider client={client}>{languageFirst ? <AskServerProvider value={server}>{routes}</AskServerProvider> : routes}</QueryClientProvider>
+      <QueryClientProvider client={client}>{languageFirst !== undefined ? <AskServerProvider value={server}>{routes}</AskServerProvider> : routes}</QueryClientProvider>
     </I18nextProvider>,
   )
 }
 
-/** The language card up, no tip under it; "Continue", and the card goes. */
-async function languageChosen() {
-  await waitFor(() => expect(document.querySelector('[data-language-first]')).not.toBeNull(), { timeout: 10_000 })
+/** A first-run card still to answer: the map sends the student home for it, and no tip shows on the way (#812). */
+async function sentHomeFirst() {
+  await waitFor(() => expect(document.querySelector('[data-home]')).not.toBeNull(), { timeout: 10_000 })
   await act(async () => {})
   expect(anyTip()).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: en.languageFirst.next }))
-  await waitFor(() => expect(document.querySelector('[data-language-first]')).toBeNull())
 }
 
 const tip = (name: string) => document.querySelector<HTMLElement>(`[data-tip="${name}"]`)
@@ -299,11 +299,13 @@ describe('1. a constellation close up: the learning order', () => {
     expect(anyTip()).toBeNull()
   })
 
-  it('waits while a first-run screen is up (the language), and comes once it goes', async () => {
+  it('waits while a first-run card is still to answer (the map sends the student home), and comes once it is', async () => {
     vi.mocked(updateLocalePreference).mockResolvedValue({ preferredLocale: 'en', effectiveLocale: 'en', supportedLocales: ['de', 'en', 'fr', 'it'], updatedAt: '2026-12-01T10:00:00Z' } as never)
     const { nebula } = places()
-    mountRoute(`/map/math/${nebula.topicId}`, { languageFirst: true })
-    await languageChosen()
+    const first = mountRoute(`/map/math/${nebula.topicId}`, { languageFirst: null })
+    await sentHomeFirst()
+    first.unmount()
+    mountRoute(`/map/math/${nebula.topicId}`, { languageFirst: 'en' })
     await waitFor(() => expect(shown('orderTip')).not.toBeNull())
   })
 })
@@ -347,11 +349,13 @@ describe('2. a star with stars to learn first', () => {
     expect(anyTip()).toBeNull()
   })
 
-  it('waits while a first-run screen is up (the language), and comes once it goes', async () => {
+  it('waits while a first-run card is still to answer (the map sends the student home), and comes once it is', async () => {
     vi.mocked(updateLocalePreference).mockResolvedValue({ preferredLocale: 'en', effectiveLocale: 'en', supportedLocales: ['de', 'en', 'fr', 'it'], updatedAt: '2026-12-01T10:00:00Z' } as never)
     const { withFirst, at } = places()
-    mountRoute(at(withFirst), { languageFirst: true })
-    await languageChosen()
+    const first = mountRoute(at(withFirst), { languageFirst: null })
+    await sentHomeFirst()
+    first.unmount()
+    mountRoute(at(withFirst), { languageFirst: 'en' })
     await openSheet()
     await waitFor(() => expect(shown('prerequisitesTip')).not.toBeNull())
   })
