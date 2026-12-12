@@ -51,14 +51,17 @@ export const PHI = (1 + Math.sqrt(5)) / 2
 const onGrid = (value: number, step = 4) => Math.round(value / step) * step
 
 /**
- * A chapter's lesson card and its "Continue ›" in the golden ratio (card 136
- * follow-up: "the button, its words and the card should follow φ").
+ * A chapter's "Continue ›" in the golden ratio (card 136 follow-ups: "the
+ * text and the empty space inside the button should follow φ").
  *
  * - The label is 15 px on a line of 15 × φ = 24.3 → 24.
- * - The button is 15 × φ² = 39.3 high, 40 on the 4 px grid (M3's common button height too).
- * - It is 1/φ (61.8%) of the card's inner width, never narrower than its
- *   words with M3's paddings (24 before, 16 after the trailing chevron) and
- *   never wider than 240; on a card too narrow for that, its words decide.
+ * - The button is 15 × φ² = 39.3 high, 40 on the 4 px grid (M3's common
+ *   button height too). Up and down it is golden already: the 24 line is
+ *   24 / 40 = 0.6 of it, ≈ 1/φ = 0.618.
+ * - Across, it is sized from its own content -- the label, 8, the 18 px
+ *   chevron: the button is that × φ, so the content takes 1/φ (61.8%) of it
+ *   and the room left is split evenly either side (`goldenPaddingX`). Not
+ *   the card's width: a wide card no longer makes a wide, empty button.
  * - The row it stands in is the card's padding ÷ φ under the card's words:
  *   12 / φ = 7.4, 8 on the grid.
  */
@@ -66,11 +69,13 @@ export const GOLDEN_BUTTON = {
   label: 15,
   lineHeight: Math.round(15 * PHI),
   height: onGrid(15 * PHI * PHI),
-  share: 1 / PHI,
-  maxWidth: 240,
-  cardPadding: 12,
+  icon: M3_COMMON_BUTTON.icon,
+  gap: M3_COMMON_BUTTON.gap,
   gapAbove: onGrid(12 / PHI),
 } as const
+
+/** Each side's padding for content `content` px wide: the button is content × φ, the rest split evenly. */
+export const goldenPaddingX = (content: number) => (content * (PHI - 1)) / 2
 
 /** The sky's text button (`onSkyText`): M3's text button padding, which its hover fills. */
 export const TEXT_BUTTON_PADDING_X = M3_COMMON_BUTTON.textPaddingX

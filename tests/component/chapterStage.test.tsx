@@ -19,6 +19,7 @@ import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { goldenPaddingX, PHI } from '@/components/base/sizes'
 import { useAskQuoteStore } from '@/features/ask/practiceContext'
 import { jumpFrameAt, JUMP, JUMP_MS } from '@/features/chapter/jump'
 import { chipTop } from '@/features/chapter/QuoteSelection'
@@ -431,6 +432,24 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 
 describe('the chapter', () => {
+  it('makes "Continue ›" its content × φ wide, the room split evenly either side', async () => {
+    // jsdom has no layout: the content (label, 8, chevron) measures 90 here.
+    const real = HTMLElement.prototype.getBoundingClientRect
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this.hasAttribute('data-golden-content-box') ? ({ width: 90, height: 24 } as DOMRect) : real.call(this)
+    })
+    open('/chapter/u-5')
+    const goOn = await screen.findByRole('link', { name: 'Continue: Balancing both sides' })
+    await waitFor(() => expect(goOn).toHaveAttribute('data-golden-content', '90'))
+    const side = goldenPaddingX(90)
+    expect((90 + 2 * side) / 90).toBeCloseTo(PHI, 6)
+    // Each side that, unless the card is narrower; then the room comes from the sides, down to 12.
+    // (jsdom writes the halving its own way.)
+    const padding = `max(12px, min(${side}px, 0.5 * (100% - 90px)))`
+    expect(goOn.style.paddingInlineStart).toBe(padding)
+    expect(goOn.style.paddingInlineEnd).toBe(padding)
+  })
+
   it('lists the lessons in their order, with how far the student is', async () => {
     open('/chapter/u-5')
 
@@ -457,10 +476,10 @@ describe('the chapter', () => {
     // One lit button: on with the lesson in progress.
     const goOn = screen.getByRole('link', { name: 'Continue: Balancing both sides' })
     expect(goOn).toHaveAttribute('href', '/chapter/u-5/l-2')
-    // As wide as 1/φ of the card, never under its words nor over 240; 40 high, a 15 px label on 24 (GOLDEN_BUTTON).
-    expect(goOn).toHaveStyle({ height: '40px', fontSize: '15px', lineHeight: '24px', minWidth: 'max-content' })
-    expect(goOn.style.width).toMatch(/^min\(240px, 61\.8\d*%\)$/)
-    expect(goOn.querySelector('svg.lucide-chevron-right')).not.toBeNull()
+    // 40 high, a 15 px label on 24 (GOLDEN_BUTTON); as wide as its own content, not the card's.
+    expect(goOn).toHaveStyle({ height: '40px', fontSize: '15px', lineHeight: '24px' })
+    expect(goOn.style.width).toBe('')
+    expect(goOn.querySelector('[data-golden-content-box] svg.lucide-chevron-right')).not.toBeNull()
     expect(goOn.className).not.toContain('w-full')
     expect(within(rows[2]).getByRole('link', { name: /^Lesson 3:/ })).toHaveAttribute('href', '/chapter/u-5/l-3')
     expect(within(rows[1]).getByRole('link', { name: /^Lesson 2:/ })).toHaveAttribute('aria-current', 'step')

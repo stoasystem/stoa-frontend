@@ -3,7 +3,7 @@ import path from 'node:path'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
-import { GOLDEN_BUTTON, PHI } from '@/components/base/sizes'
+import { GOLDEN_BUTTON, goldenPaddingX, PHI } from '@/components/base/sizes'
 import { wayBackOf } from '@/features/chapter/ChapterView'
 import { ConstellationPath } from '@/features/chapter/ConstellationPath'
 import type { ChapterLesson } from '@/features/chapter/useChapter'
@@ -206,10 +206,16 @@ describe('room between the cards, and the row under one (card 136 follow-up)', (
 
   it('derives the button under a card from the golden ratio', () => {
     expect(PHI).toBeCloseTo(1.618, 3)
-    // A 15 px label on 15 × φ = 24.3 → 24; 15 × φ² = 39.3 → 40 high; 1/φ of the card, at most 240;
-    // the card's 12 of padding ÷ φ = 7.4 → 8 above the row.
-    expect(GOLDEN_BUTTON).toMatchObject({ label: 15, lineHeight: 24, height: 40, maxWidth: 240, gapAbove: 8 })
-    expect(GOLDEN_BUTTON.share).toBeCloseTo(0.618, 3)
+    // A 15 px label on 15 × φ = 24.3 → 24; 15 × φ² = 39.3 → 40 high (24 / 40 = 0.6 ≈ 1/φ);
+    // the content is the label, 8, an 18 chevron; the card's 12 of padding ÷ φ = 7.4 → 8 above the row.
+    expect(GOLDEN_BUTTON).toEqual({ label: 15, lineHeight: 24, height: 40, icon: 18, gap: 8, gapAbove: 8 })
+    expect(GOLDEN_BUTTON.lineHeight / GOLDEN_BUTTON.height).toBeCloseTo(1 / PHI, 1)
+    // Across: the button is its content × φ, the rest split evenly either side.
+    for (const content of [62, 90, 140]) {
+      const side = goldenPaddingX(content)
+      expect((content + 2 * side) / content).toBeCloseTo(PHI, 6)
+      expect(content / (content + 2 * side)).toBeCloseTo(0.618, 3)
+    }
   })
 
   it('puts the way on and the skip in one wrapping row, 8 apart, the card padding ÷ φ under the words', () => {
@@ -221,7 +227,9 @@ describe('room between the cards, and the row under one (card 136 follow-up)', (
     expect(row.style.marginTop).toBe('calc(8px - var(--space-4))')
     const skip = row.querySelector<HTMLElement>('[data-test-out]')!
     expect(skip).toHaveAttribute('data-variant', 'onSkyText')
-    expect(skip.style.height).toBe('40px')
+    expect(skip.style.minHeight).toBe('40px')
+    // On a card too narrow for its words, they wrap rather than overflow.
+    expect(skip.className).toContain('whitespace-normal')
     expect(skip.style.fontSize).toBe('15px')
     // A stop with only the skip has it in the same row, at the same place.
     const other = container.querySelector('[data-lesson-status="available"]:not([data-flight-current]) [data-flight-actions] > [data-test-out]')

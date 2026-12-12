@@ -190,8 +190,9 @@ function TestOut({ unitId, lesson }: { unitId: string; lesson: ChapterLesson }) 
     <Button
       asChild
       {...WAY_TEXT}
-      style={{ ...WAY_TEXT.style, fontSize: GOLDEN_BUTTON.label, lineHeight: `${GOLDEN_BUTTON.lineHeight}px`, height: GOLDEN_BUTTON.height }}
-      className="no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+      // Its words wrap on a card too narrow for them (the climb on a 1024 screen, in German) rather than overflow.
+      style={{ ...WAY_TEXT.style, fontSize: GOLDEN_BUTTON.label, lineHeight: `${GOLDEN_BUTTON.lineHeight}px`, height: 'auto', minHeight: GOLDEN_BUTTON.height }}
+      className="max-w-full whitespace-normal text-left no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
       <Link to={quizPath(unitId, lesson.id)} data-test-out aria-label={t('quiz.testOut.label', { title: lesson.title })}>
         {t('quiz.testOut.action')}
       </Link>

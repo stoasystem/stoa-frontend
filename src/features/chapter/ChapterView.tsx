@@ -25,14 +25,14 @@
  * A small star the point does not have, or one with no practice sets of its
  * own (a ZAP skill), leaves the whole chapter.
  */
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Murmi } from '@/components/brand/Murmi'
 import { Fraction } from '@/components/common/Numerals'
 import { Button } from '@/components/base'
-import { GOLDEN_BUTTON, ICON, M3_COMMON_BUTTON } from '@/components/base/sizes'
+import { GOLDEN_BUTTON, goldenPaddingX, ICON, M3_COMMON_BUTTON } from '@/components/base/sizes'
 import { ConstellationPath } from '@/features/chapter/ConstellationPath'
 import { JumpTransition } from '@/features/chapter/JumpTransition'
 import { chapterPath, isOpenLesson, nextLessonOf, SKILL_PARAM, useChapter, type Chapter } from '@/features/chapter/useChapter'
@@ -89,28 +89,37 @@ function RouteHeader({ title, count, children }: { title: string; count: ReactNo
 
 /** The route's one lit button: gold, on its hard gold edge (card 136). */
 const LIT_BUTTON =
-  'gap-2 bg-lit hover:bg-[color-mix(in_srgb,var(--lit),black_8%)] shadow-[0_var(--press-depth)_0_var(--lit-deep)]'
+  'bg-lit hover:bg-[color-mix(in_srgb,var(--lit),black_8%)] shadow-[0_var(--press-depth)_0_var(--lit-deep)]'
 
 /**
  * The route's one lit button ("Continue ›"), gold: the star map's way on
- * (Material 3's filled button with a trailing chevron, 24 before the label and
- * 16 after the icon, reaching 44 on a touch screen), sized by the golden ratio
- * (`GOLDEN_BUTTON`): a 15 px label on 24, 40 high, 1/φ of the card's inner
- * width up to 240 and never narrower than its words. "Skip this lesson" stands
- * beside it as a text button while both fit (`ConstellationPath`).
+ * (Material 3's filled button with a trailing chevron, reaching 44 on a touch
+ * screen), in the golden ratio (`GOLDEN_BUTTON`): a 15 px label on 24, 40
+ * high, and as wide as its content -- the label, 8, the chevron -- × φ, the
+ * room either side even (`goldenPaddingX`); a card too narrow for that takes the
+ * room from the sides first. Until the content is measured it keeps M3's
+ * paddings (24 before, 16 after). "Skip this lesson" stands beside
+ * it as a text button while both fit (`ConstellationPath`).
  */
-const GO_ON_STYLE = {
-  height: GOLDEN_BUTTON.height,
-  fontSize: GOLDEN_BUTTON.label,
-  lineHeight: `${GOLDEN_BUTTON.lineHeight}px`,
-  fontWeight: M3_COMMON_BUTTON.fontWeight,
-  width: `min(${GOLDEN_BUTTON.maxWidth}px, calc(100% * ${GOLDEN_BUTTON.share}))`,
-  minWidth: 'max-content',
-  paddingInlineStart: M3_COMMON_BUTTON.filledPaddingX,
-  paddingInlineEnd: M3_COMMON_BUTTON.iconPaddingX,
-} as const
-
 function GoOn({ to, label, children }: { to: string; label: string; children: ReactNode }) {
+  const content = useRef<HTMLSpanElement>(null)
+  const [contentWidth, setContentWidth] = useState(0)
+  useLayoutEffect(() => {
+    const node = content.current
+    if (!node) return
+    const measure = () => setContentWidth(node.getBoundingClientRect().width)
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+  // A card narrower than the golden button (a climb on a 1024 screen) takes the room
+  // from the sides, evenly, down to a text button's 12, rather than overflow.
+  const side =
+    contentWidth > 0
+      ? `max(${M3_COMMON_BUTTON.textPaddingX}px, min(${goldenPaddingX(contentWidth)}px, calc((100% - ${contentWidth}px) / 2)))`
+      : null
   return (
     <Button
       asChild
@@ -119,12 +128,22 @@ function GoOn({ to, label, children }: { to: string; label: string; children: Re
       lift="edge"
       reach
       data-flight-go-on
+      data-golden-content={contentWidth > 0 ? Math.round(contentWidth) : undefined}
       className={LIT_BUTTON}
-      style={GO_ON_STYLE}
+      style={{
+        height: GOLDEN_BUTTON.height,
+        fontSize: GOLDEN_BUTTON.label,
+        lineHeight: `${GOLDEN_BUTTON.lineHeight}px`,
+        fontWeight: M3_COMMON_BUTTON.fontWeight,
+        paddingInlineStart: side ?? M3_COMMON_BUTTON.filledPaddingX,
+        paddingInlineEnd: side ?? M3_COMMON_BUTTON.iconPaddingX,
+      }}
     >
       <Link to={to} aria-label={label}>
-        {children}
-        <ChevronRight size={M3_COMMON_BUTTON.icon} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
+        <span ref={content} data-golden-content-box className="inline-flex items-center" style={{ gap: GOLDEN_BUTTON.gap }}>
+          {children}
+          <ChevronRight size={GOLDEN_BUTTON.icon} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
+        </span>
       </Link>
     </Button>
   )
