@@ -69,6 +69,8 @@
     "backToChapter": "Retour à {{chapter}}",
     "backToLessons": "Retour au chapitre",
     "cards": {
+      "back": "Retour aux exercices",
+      "review": "Relire l’explication",
       "start": "Passer aux exercices",
       "title": "Explication"
     },

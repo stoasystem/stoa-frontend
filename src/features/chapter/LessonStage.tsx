@@ -19,7 +19,7 @@
  * are drawn here exactly as they arrive. In a quiz there are no hints, no
  * skip, and Ask and 「问这段」 are off.
  */
-import { ChevronLeft, Heart, Lightbulb, Sparkles } from 'lucide-react'
+import { BookOpen, ChevronLeft, Heart, Lightbulb, Sparkles } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState, type MutableRefObject, type ReactNode, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -30,7 +30,7 @@ import { Numerals } from '@/components/common/Numerals'
 import { MathRenderer } from '@/components/ui/MathRenderer'
 import { pathForTarget } from '@/features/starmap/view/layers'
 import type { AskPractice } from '@/features/ask/practiceContext'
-import { AnswerInput, BankText, revealVerdict, bodyOnSky, drawnOnGrid, FeedbackCard, figureChoices, flatCard, HARD_CAST, withoutBreaksAroundDisplayMath } from '@/features/chapter/answerControls'
+import { AnswerInput, BankText, revealVerdict, bodyOnSky, drawnOnGrid, FeedbackCard, figureChoices, flatCard, HARD_CAST, StandardDrawing, withoutBreaksAroundDisplayMath } from '@/features/chapter/answerControls'
 import { ExerciseFigure } from '@/features/chapter/ExerciseFigure'
 import { StageWithAsk, STAGE_SIDE_QUERY } from '@/features/chapter/StageAsk'
 import { quizTroubleIsRestartable, quizTroubleKey } from '@/features/chapter/quiz'
@@ -183,6 +183,18 @@ function LessonRunStage({
   // is for a student who says they know it already.
   const sections = lesson.sections ?? []
   const [reading, setReading] = useState(!testOut && sections.length > 0)
+  // Opened again from the exercises (#788): the cards say "back", not "start",
+  // and the run underneath keeps where it was.
+  const [readAgain, setReadAgain] = useState(false)
+  // The cards can be read again between exercises, never in a quiz (no help
+  // there) and not once the lesson is over.
+  const reviewCards =
+    sections.length > 0 && !reading && challenge !== undefined && !inQuiz && !run.finished && !run.failed
+      ? () => {
+          setReadAgain(true)
+          setReading(true)
+        }
+      : undefined
 
   // The exercise on screen, by id (#56): the backend reads its wording, the
   // chapter and the learning state from these three itself.
@@ -201,11 +213,21 @@ function LessonRunStage({
   return (
     <div ref={host} className="flex min-h-0 flex-1 flex-col">
       <StageWithAsk practice={practice} subjectId={lesson.subjectId} off={inQuiz ? t('quiz.askOff') : undefined}>
-        <StageStrip lesson={lesson} unitId={unitId} chapter={chapter} lessonNumber={lessonNumber} run={run} side={side} />
+        <StageStrip
+          lesson={lesson}
+          unitId={unitId}
+          chapter={chapter}
+          lessonNumber={lessonNumber}
+          run={run}
+          side={side}
+          reading={reading}
+          reviewCards={reviewCards}
+        />
         {reading ? (
           <LessonCards
             sections={sections}
             side={side}
+            again={readAgain}
             start={() => {
               // Leaving the cards is a step the student took: the keyboard
               // goes on to the first question, as it does to every next one.
@@ -246,9 +268,24 @@ function LessonRunStage({
  * button on to the exercises. Each card's text is the backend's, already in
  * the student's language.
  */
-function LessonCards({ sections, side, start }: { sections: LessonSection[]; side: boolean; start: () => void }) {
+function LessonCards({
+  sections,
+  side,
+  again,
+  start,
+}: {
+  sections: LessonSection[]
+  side: boolean
+  /** Opened again from an exercise: the keyboard comes to the cards, and the button goes back. */
+  again: boolean
+  start: () => void
+}) {
   const { t } = useTranslation('chapter')
   const cardId = useId()
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (again) heading.current?.focus()
+  }, [again])
   const button = (
     <Button
       lift
@@ -259,7 +296,7 @@ function LessonCards({ sections, side, start }: { sections: LessonSection[]; sid
       onClick={start}
       style={side ? { minWidth: 200 } : undefined}
     >
-      {t('stage.cards.start')}
+      {again ? t('stage.cards.back') : t('stage.cards.start')}
     </Button>
   )
   return (
@@ -273,8 +310,10 @@ function LessonCards({ sections, side, start }: { sections: LessonSection[]; sid
             style={{ gap: side ? 20 : 16 }}
           >
             <h2
+              ref={heading}
               id="stage-cards-title"
-              className="m-0 text-on-sky"
+              tabIndex={-1}
+              className="m-0 text-on-sky outline-none"
               style={{ font: 'var(--t-title2)', letterSpacing: 'var(--t-title2-tracking)' }}
             >
               {t('stage.cards.title')}
@@ -292,7 +331,10 @@ function LessonCards({ sections, side, start }: { sections: LessonSection[]; sid
                 </h3>
                 {/* The backend's line breaks are the card's paragraphs; a long
                   * formula scrolls inside the card, not the page. */}
-                <div className={cn('m-0 overflow-x-auto text-[15px] leading-[1.5] whitespace-pre-line [overflow-wrap:anywhere]', bodyOnSky)}>
+                {/* Sideways only: `overflow-x: auto` alone turns the other
+                  * axis to auto too, and a fraction's last pixels gave every
+                  * card a vertical scrollbar (#788). The padding keeps them. */}
+                <div className={cn('m-0 overflow-x-auto overflow-y-hidden py-1 text-[15px] leading-[1.5] whitespace-pre-line [overflow-wrap:anywhere]', bodyOnSky)}>
                   <MathRenderer>{withoutBreaksAroundDisplayMath(section.body)}</MathRenderer>
                 </div>
               </article>
@@ -314,6 +356,8 @@ function StageStrip({
   lessonNumber,
   run,
   side,
+  reading,
+  reviewCards,
 }: {
   lesson: PracticeLesson
   unitId: string
@@ -321,16 +365,21 @@ function StageStrip({
   lessonNumber: number
   run: LessonRun
   side: boolean
+  /** The explanation cards are on screen: no question is, so none is counted or hinted at (#788). */
+  reading: boolean
+  /** Opens the explanation cards again, when they can be. */
+  reviewCards?: () => void
 }) {
   const { t } = useTranslation('chapter')
   const chapterTitle = chapter?.title ?? lesson.topic
   // The chapter's name is on the way back at the left; the centre says where in it (card 136).
+  const onQuestion = !reading && !run.finished && !run.failed
   const where = [
     chapter && lessonNumber > 0 ? t('stage.lessonOf', { lesson: lessonNumber, lessons: chapter.total }) : null,
     run.quiz ? t('quiz.label') : null,
-    run.count > 0 && !run.finished && !run.failed ? t('stage.questionOf', { question: run.position, questions: run.count }) : null,
+    run.count > 0 && onQuestion ? t('stage.questionOf', { question: run.position, questions: run.count }) : null,
     // A skipped exercise come round again says so, beside its own number (#734, #729).
-    run.skippedBefore && !run.finished && !run.failed ? t('stage.skippedBefore') : null,
+    run.skippedBefore && onQuestion ? t('stage.skippedBefore') : null,
   ]
     .filter(Boolean)
     .join(' · ')
@@ -362,8 +411,24 @@ function StageStrip({
           <Numerals>{where}</Numerals>
         </p>
       </div>
-      <div className="justify-self-end">
-        {run.quiz ? <Hearts left={run.quiz.hearts} total={run.quiz.total} /> : !side && !run.finished && run.hintOffered && !run.feedback && <HintButton run={run} />}
+      <div className="flex items-center justify-self-end">
+        {reviewCards && (
+          <Button
+            variant="onSkyPlain"
+            data-stage-cards-again
+            onClick={reviewCards}
+            aria-label={side ? undefined : t('stage.cards.review')}
+            title={side ? undefined : t('stage.cards.review')}
+          >
+            <BookOpen size={18} strokeWidth={ICON.stroke} aria-hidden="true" />
+            {side && t('stage.cards.review')}
+          </Button>
+        )}
+        {run.quiz ? (
+          <Hearts left={run.quiz.hearts} total={run.quiz.total} />
+        ) : (
+          !side && !reading && !run.finished && run.hintOffered && !run.feedback && <HintButton run={run} />
+        )}
       </div>
     </div>
   )
@@ -573,7 +638,7 @@ function Exercise({
 
             <Hint run={run} />
 
-            <Feedback run={run} anchor={verdictCard} />
+            <Feedback run={run} challenge={challenge} anchor={verdictCard} />
           </div>
         </div>
       </div>
@@ -623,13 +688,19 @@ function Hint({ run }: { run: LessonRun }) {
   )
 }
 
-function Feedback({ run, anchor }: { run: LessonRun; anchor?: Ref<HTMLDivElement> }) {
+function Feedback({ run, challenge, anchor }: { run: LessonRun; challenge: PracticeExercise; anchor?: Ref<HTMLDivElement> }) {
   const { t } = useTranslation('chapter')
   const feedback = run.feedback
   return (
     <div ref={anchor} role="status" aria-live="polite" data-stage-feedback={feedback ? (feedback.correct ? 'correct' : 'wrong') : undefined}>
       {feedback && (
         <FeedbackCard correct={feedback.correct} feedback={feedback.feedback} explanation={feedback.explanation}>
+          {/* The student's drawing stays in the grid above; under a right one,
+            * the drawing the exercise keeps as right, as in the review (#744,
+            * #788). Held back from a wrong answer, as the explanation is. */}
+          {feedback.correct && challenge.grid && feedback.standardDrawing && (
+            <StandardDrawing data-stage-standard-drawing grid={challenge.grid} drawing={feedback.standardDrawing} />
+          )}
           {run.quiz && !feedback.correct && (
             <p data-quiz-hearts-left className={cn('m-0 text-[15px]', bodyOnSky)}>
               {run.quiz.hearts > 0 ? t('quiz.heartLost', { count: run.quiz.hearts }) : t('quiz.noHeartsLeft')}
@@ -979,7 +1050,7 @@ export function StarQuizStage({ unitId }: { unitId: string | undefined }) {
           {run.finished ? (
             <StarQuizPassed chapter={chapter} starPath={starPath} mistakes={run.passedMistakes ?? 0} />
           ) : run.starTrouble ? (
-            <StarQuizTroubleView run={run} unitId={unitId} starPath={starPath} />
+            <StarQuizTroubleView run={run} trouble={run.starTrouble} unitId={unitId} starPath={starPath} />
           ) : run.failed ? (
             <StarQuizFailed run={run} unitId={unitId} />
           ) : run.quizPending ? (
@@ -991,7 +1062,11 @@ export function StarQuizStage({ unitId }: { unitId: string | undefined }) {
             </div>
           ) : challenge ? (
             <Exercise run={run} challenge={challenge} side={side} arrived={arrived} />
-          ) : null}
+          ) : (
+            // Nothing to ask and nothing said why: never a blank stage (#788),
+            // but the way to open the paper again.
+            <StarQuizTroubleView run={run} trouble={{ code: 'star_quiz_not_started', retryAt: null }} unitId={unitId} starPath={starPath} />
+          )}
         </StageWithAsk>
       </div>
     </AppLayout>
@@ -1176,9 +1251,18 @@ function StarQuizFailed({ run, unitId }: { run: StarQuizRun; unitId: string | un
   )
 }
 
-function StarQuizTroubleView({ run, unitId, starPath }: { run: StarQuizRun; unitId: string | undefined; starPath: string }) {
+function StarQuizTroubleView({
+  run,
+  trouble,
+  unitId,
+  starPath,
+}: {
+  run: StarQuizRun
+  trouble: NonNullable<StarQuizRun['starTrouble']>
+  unitId: string | undefined
+  starPath: string
+}) {
   const { t, i18n } = useTranslation('chapter')
-  const trouble = run.starTrouble!
   const when = trouble.retryAt ? formatRetryAt(trouble.retryAt, i18n.language) : null
   const body =
     trouble.code === 'star_quiz_cooling_down' && when

@@ -146,8 +146,17 @@ export function useStarQuizRun(unitId: string | undefined): StarQuizRun {
     void begin()
   }, [begin, unitId])
 
-  const stopped = outcome !== null || trouble !== null || pending
+  // No star to quiz on (no `:unitId`): nothing is asked of the backend, and the
+  // stage says so rather than wait forever or stand there blank (#788).
+  const noStar = !unitId
+  const waiting = pending && !noStar
+  const starTrouble = trouble ?? (noStar ? { code: 'star_quiz_unknown_star' as const, retryAt: null } : null)
+  const stopped = outcome !== null || starTrouble !== null || waiting
   const challenge = stopped ? undefined : (view?.exercise ?? undefined)
+  // Hearts come from the answer just judged while it is on screen; which
+  // question this is, and whether it is the last, from the question on screen
+  // (`view`), as on the lesson stage. Read from the judged answer, the strip
+  // said "N of N" and the button "Finish" one question early (#788).
   const shown = result ?? view
   const answered = answerFilled(state.answer)
   const feedback: StageFeedback | null = result ? { correct: result.correct } : null
@@ -202,12 +211,12 @@ export function useStarQuizRun(unitId: string | undefined): StarQuizRun {
 
   return {
     challenge,
-    index: shown ? Math.min(shown.answered, shown.total) : 0,
+    index: view ? Math.min(view.answered, view.total) : 0,
     count: shown?.total ?? 0,
     // Asked once each, in the paper's order: which question this is.
-    position: shown ? Math.min(shown.answered + 1, shown.total) : 0,
+    position: view ? Math.min(view.answered + 1, view.total) : 0,
     skippedBefore: false,
-    last: shown ? shown.total - shown.answered <= 1 : false,
+    last: view ? view.total - view.answered <= 1 : false,
     answer: state.answer,
     answered,
     feedback,
@@ -217,7 +226,7 @@ export function useStarQuizRun(unitId: string | undefined): StarQuizRun {
     finished: outcome?.passed === true,
     passedQuiz: outcome?.passed === true,
     quiz: shown && !stopped ? { kind: 'testOut', hearts, total: shown.mistakesAllowed + 1 } : null,
-    quizPending: pending,
+    quizPending: waiting,
     quizOffered: false,
     failed: outcome && !outcome.passed ? 'testOut' : null,
     trouble: null,
@@ -235,7 +244,7 @@ export function useStarQuizRun(unitId: string | undefined): StarQuizRun {
     restartQuiz: () => void begin(),
     backToLesson: nothing,
     retry,
-    starTrouble: trouble,
+    starTrouble,
     retryAt: outcome && !outcome.passed ? outcome.retryAt : null,
     passedMistakes: outcome?.passed ? outcome.mistakes : null,
   }

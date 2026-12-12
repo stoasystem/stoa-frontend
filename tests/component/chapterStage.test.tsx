@@ -14,7 +14,7 @@
  *   reduced motion.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -1724,5 +1724,126 @@ describe('figures (#504)', () => {
     open('/chapter/u-5/l-2')
     await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
     expect(document.querySelector('[data-exercise-figure]')).toBeNull()
+  })
+})
+
+describe('the explanation cards and the strip (#788)', () => {
+  const sections = [
+    { id: 'card-1', title: 'What balancing means', body: 'Do the same to both sides.' },
+    { id: 'card-2', title: 'Undo in reverse', body: 'Take away first, then divide.' },
+  ]
+
+  it('counts no question and offers no hint while the cards are read, on a phone', async () => {
+    vi.mocked(getPracticeLesson).mockResolvedValue({ ...lesson, sections })
+    open('/chapter/u-5/l-2', { width: 375 })
+
+    await screen.findByRole('region', { name: 'Explanation' })
+    expect(screen.queryByText(/Question 1 of 2/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Hint' })).toBeNull()
+    expect(getPracticeHint).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Start the exercises' }))
+    await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+    expect(screen.getByText(/Question 1 of 2/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Hint' })).toBeInTheDocument()
+  })
+
+  it.each([375, 1280])('opens the cards again from an exercise and comes back to it as it was (%ipx)', async (width) => {
+    vi.mocked(getPracticeLesson).mockResolvedValue({ ...lesson, sections })
+    open('/chapter/u-5/l-2', { width })
+
+    // Not over the cards themselves.
+    await screen.findByRole('region', { name: 'Explanation' })
+    expect(screen.queryByRole('button', { name: 'Read the explanation again' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Start the exercises' }))
+
+    await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+    await userEvent.click(screen.getByRole('radio', { name: 'x = 5' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Check answer' }))
+    await screen.findByText('Correct')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Read the explanation again' }))
+    const cards = await screen.findByRole('region', { name: 'Explanation' })
+    expect(within(cards).getByRole('heading', { level: 2, name: 'Explanation' })).toHaveFocus()
+    expect(screen.queryByText(/Question 1 of 2/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Start the exercises' })).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Back to the exercises' }))
+    // The answer checked and its verdict are still there, and the way on.
+    expect(await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })).toBeInTheDocument()
+    expect(screen.getByText('Correct')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'x = 5' })).toBeChecked()
+    expect(screen.getByText(/Question 1 of 2/)).toBeInTheDocument()
+    expect(submitChallengeAnswer).toHaveBeenCalledTimes(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Next question' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'What is 12 ÷ 4?' })).toBeInTheDocument()
+  })
+
+  it('offers no way back to cards a lesson does not have', async () => {
+    vi.mocked(getPracticeLesson).mockResolvedValue({ ...lesson, sections: [] })
+    open('/chapter/u-5/l-2', { width: 375 })
+    await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+    expect(screen.queryByRole('button', { name: 'Read the explanation again' })).toBeNull()
+  })
+})
+
+describe('a drawing on a grid in a lesson (#788)', () => {
+  const GRID = {
+    xMin: 0,
+    xMax: 10,
+    yMin: 0,
+    yMax: 8,
+    step: 1,
+    axes: true,
+    labels: ['A', 'B'],
+    given: { points: [], segments: [], polygons: [] },
+    limits: { points: 26, segments: 30, polygons: 6 },
+  }
+  const SOLUTION = { points: [{ label: 'A', x: 2, y: 3 }], segments: [], polygons: [] }
+
+  /** Lays the grid out at 1 px a viewbox unit (40 a step, 30 margin) and taps (x, y). */
+  function tap(x: number, y: number) {
+    const surface = document.querySelector<HTMLElement>('[data-grid-surface]')!
+    const svg = surface.querySelector('svg')!
+    svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 460, height: 380, right: 460, bottom: 380, x: 0, y: 0, toJSON: () => ({}) })
+    fireEvent.click(surface, { clientX: 30 + x * 40, clientY: 30 + (8 - y) * 40 })
+  }
+
+  async function drawAndCheck(correct: boolean) {
+    vi.mocked(getPracticeLesson).mockResolvedValue({
+      ...lesson,
+      challenges: [
+        challenge('grid-1', { type: 'grid_drawing', prompt: 'Draw the point A(2|3).', grid: GRID, options: undefined }),
+        lesson.challenges[1],
+      ],
+    })
+    vi.mocked(submitChallengeAnswer).mockResolvedValue({
+      challengeId: 'grid-1',
+      correct,
+      feedback: correct ? 'Right where it belongs.' : 'Look at the axes again.',
+      attemptsRemaining: correct ? 2 : 1,
+      standardDrawing: SOLUTION,
+    })
+    open('/chapter/u-5/l-2')
+    await screen.findByRole('heading', { level: 2, name: 'Draw the point A(2|3).' })
+    tap(2, 3)
+    await userEvent.click(screen.getByRole('button', { name: 'Check answer' }))
+    expect(submitChallengeAnswer).toHaveBeenCalledWith('grid-1', { answer: SOLUTION })
+  }
+
+  it('shows a right drawing under a right answer, as the review does', async () => {
+    await drawAndCheck(true)
+    await screen.findByText('Correct')
+    const block = document.querySelector<HTMLElement>('[data-stage-standard-drawing]')!
+    expect(block).not.toBeNull()
+    expect(within(block).getByText('A right drawing')).toBeInTheDocument()
+    expect(within(block).getByRole('img', { name: /^A right drawing: A\(2\|3\)$/ })).toBeInTheDocument()
+    expect(within(block).getByText('Other drawings can be right too.')).toBeInTheDocument()
+  })
+
+  it('holds it back from a wrong answer', async () => {
+    await drawAndCheck(false)
+    await screen.findByText('Not quite')
+    expect(document.querySelector('[data-stage-standard-drawing]')).toBeNull()
   })
 })
