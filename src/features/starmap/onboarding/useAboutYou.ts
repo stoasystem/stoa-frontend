@@ -1,7 +1,9 @@
 /*
- * "About you" (#591): before a student's first landing, the year group and the
- * subjects school is on, so the backend can recommend where to start by year
- * (stoa-backend#310) in the subjects ticked (stoa-backend#321).
+ * "About you" (#591): on the home, before the galaxy is shown (`useHomeFirstRun`),
+ * the year group and the subjects school is on, so the backend can recommend
+ * where to start by year (stoa-backend#310) in the subjects ticked
+ * (stoa-backend#321). A star map reached before it is answered sends the
+ * student to the home for it (`firstRunGate.ts`).
  *
  * Asked of a student whose profile has no year group the backend can read:
  * none said, or old text that is in no list (`choices.grade`). Only the
@@ -48,6 +50,11 @@ export type AboutYou = {
 /** "Later" for `ownerId`, as the button leaves it: for this tab. */
 export function putAboutYouOff(ownerId: string) {
   writeTab(`${LATER_KEY}.${ownerId}`, '1')
+}
+
+/** Whether `ownerId` put "About you" off in this tab ("Later", Escape). */
+export function aboutYouOffHere(ownerId: string): boolean {
+  return readTab(`${LATER_KEY}.${ownerId}`) === '1'
 }
 
 function readTab(key: string): string | null {

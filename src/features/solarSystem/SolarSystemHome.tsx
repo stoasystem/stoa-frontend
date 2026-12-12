@@ -32,11 +32,15 @@ import {
   planetsOf,
   reviewDueBySubject,
   reviewTarget,
+  startSubjectOf,
   takenOf,
   type ContinueTarget,
   type HomeStart,
   type Planet,
 } from '@/features/solarSystem/solarHome'
+import { BrighterLine, GalaxyRevealBubble, HomeCards } from '@/features/solarSystem/HomeFirstRun'
+import { useHomeFirstRun } from '@/features/solarSystem/useHomeFirstRun'
+import { isNewcomer } from '@/features/starmap/onboarding/firstLanding'
 import { swayPeriod, useMotionPaused, useOnceInSession } from '@/lib/attention'
 import { collectionOf } from '@/features/collection/collection'
 import { HomeCollectionCard } from '@/features/collection/HomeCollectionCard'
@@ -126,7 +130,13 @@ export function SolarSystemHome() {
   const planets = useMemo(() => planetsOf(map.subjects), [map.subjects])
   // "Continue", the review link and the sun count the subjects taken, as the collection on /me does.
   const taken = useMemo(() => takenOf(planets), [planets])
-  const next = useMemo(() => continueTarget(map, taken, last), [map, taken, last])
+  // A new student's first steps (the cards, the galaxy shown, and after the first star lit).
+  const run = useHomeFirstRun(map, ownerId)
+  const named = run.aboutYou.subjects
+  const startSubject = useMemo(() => startSubjectOf(map, planets, named), [map, planets, named])
+  // A newcomer has no subject last opened: "Continue learning" starts where the galaxy points to.
+  const newcomer = isNewcomer(map)
+  const next = useMemo(() => continueTarget(map, taken, last ?? (newcomer ? (startSubject ?? undefined) : undefined)), [map, taken, last, newcomer, startSubject])
   const review = useMemo(() => reviewTarget(map, taken), [map, taken])
   const due = useMemo(() => reviewDueBySubject(map), [map])
   const starts = useMemo(() => new Map(planets.map((planet) => [planet.subjectId, homeStartOf(map, planet.subjectId)])), [map, planets])
@@ -183,18 +193,22 @@ export function SolarSystemHome() {
   const scale = 'scale' in layout ? layout.scale : 1
   const dense = 'dense' in layout && layout.dense
   const column = 'column' in layout && layout.column
-  const lastOrbit = planets.find((planet) => planet.subjectId === next?.subjectId)?.orbit ?? null
+  // While the galaxy is shown to a newcomer, the start beacon is the one call on it: no "last time here";
+  // nor for a newcomer who has opened no subject yet, as there was no last time.
+  const lastSubject = run.revealing || (newcomer && !last) ? null : (next?.subjectId ?? null)
+  const lastOrbit = planets.find((planet) => planet.subjectId === lastSubject)?.orbit ?? null
+  const finishReveal = run.revealing ? run.finishReveal : undefined
 
   return (
-    <section ref={sectionRef} data-solar-home={phone ? 'phone' : 'wide'} data-attn-paused={paused || undefined} aria-labelledby="solar-title">
+    <section ref={sectionRef} data-solar-home={phone ? 'phone' : 'wide'} data-solar-first-run={run.stage ?? undefined} data-attn-paused={paused || undefined} aria-labelledby="solar-title">
       {/* Drawn unmeasured too: the heading must be there when focus arrives (#406). */}
-      <div ref={box.ref} className={phone ? 'absolute inset-0 overflow-y-auto overscroll-contain' : 'absolute inset-0'} data-solar-scroll={phone || undefined}>
+      <div ref={box.ref} data-solar-box className={phone ? 'absolute inset-0 overflow-y-auto overscroll-contain' : 'absolute inset-0'} data-solar-scroll={phone || undefined}>
         <div className="relative w-full" style={{ height: 'height' in layout ? layout.height : '100%' }}>
           <Orbits phone={phone} sun={layout.sun} planets={[...layout.decor, ...layout.planets]} orbits={[...DECOR_ORBITS, ...orbits]} scale={scale} hot={hot} last={lastOrbit} />
           {layout.decor.map((placed, index) => (
             <DecorPlanet key={DECOR_PLANETS[index]} body={DECOR_PLANETS[index]} placed={placed} centreY={layout.sun.y} />
           ))}
-          <SunTitle sun={layout.sun} lit={lit} total={total} streak={map.summary.streakDays} />
+          <SunTitle sun={layout.sun} lit={lit} total={total} streak={map.summary.streakDays} grow={run.brighter} />
           {planets.map((planet, index) => (
             <PlanetLink
               key={planet.subjectId}
@@ -202,7 +216,9 @@ export function SolarSystemHome() {
               placed={layout.planets[index]}
               phone={phone}
               side={column || index % 2 === 0 ? 'left' : 'right'}
-              last={next?.subjectId === planet.subjectId}
+              last={lastSubject === planet.subjectId}
+              beacon={run.revealing && startSubject === planet.subjectId}
+              onChoose={finishReveal}
               due={due.get(planet.subjectId) ?? 0}
               dense={dense}
               centreY={layout.sun.y}
@@ -228,6 +244,8 @@ export function SolarSystemHome() {
               phone={phone}
               beside={beside}
               lift={lift + albumRoom}
+              onChoose={finishReveal}
+              brighter={run.brighter ? run.dismissBrighter : undefined}
             />
           )}
           {album && (
@@ -243,6 +261,8 @@ export function SolarSystemHome() {
           )}
         </div>
       </div>
+      <HomeCards run={run} galaxies={map.subjects} />
+      {run.revealing && <GalaxyRevealBubble onDismiss={run.finishReveal} />}
     </section>
   )
 }
@@ -327,7 +347,7 @@ function Orbits({
 const LAST_RING = { r: 56, still: 63 }
 
 /** A planet's glyph with its share lit as a gold arc round it; the planet last studied ripples a gold ring (card 137). */
-function Lit({ body, size, share, last, still }: { body: Planet['body'] | 'sun'; size: number; share: number; last?: boolean; still?: boolean }) {
+function Lit({ body, size, share, last, still, beacon, grow }: { body: Planet['body'] | 'sun'; size: number; share: number; last?: boolean; still?: boolean; beacon?: boolean; grow?: boolean }) {
   // Round the body, clear of the sun's rays.
   const r = body === 'sun' ? 62 : 48
   return (
@@ -335,11 +355,20 @@ function Lit({ body, size, share, last, still }: { body: Planet['body'] | 'sun';
       <PlanetGlyph body={body} size={`${size}px`} />
       <svg aria-hidden="true" viewBox="-72 -72 144 144" width={size} height={size} data-solar-ring={Math.round(share * 100)}>
         <circle className="solar-ring-track" r={r} />
-        {share > 0 && <circle className="solar-ring-lit" r={r} pathLength={100} strokeDasharray={`${share * 100} 100`} transform="rotate(-90)" />}
+        {share > 0 && (
+          <circle className={grow ? 'solar-ring-lit solar-ring-grow' : 'solar-ring-lit'} data-solar-ring-grow={grow || undefined} r={r} pathLength={100} strokeDasharray={`${share * 100} 100`} transform="rotate(-90)" />
+        )}
         {last && (
           <g data-solar-last-ring={still ? 'still' : 'ripple'}>
             <circle className="solar-last-ring" r={LAST_RING.r} />
             {still ? <circle className="solar-last-ring" r={LAST_RING.still} /> : <circle className="solar-last-ring attn-ripple" r={LAST_RING.r} />}
+          </g>
+        )}
+        {/* The start beacon of the motion library (卡 137): two thin rings going out; reduced motion keeps one, still. */}
+        {beacon && (
+          <g data-solar-beacon>
+            <circle className="solar-last-ring attn-beacon" data-attn-ring="1" r={LAST_RING.r} />
+            <circle className="solar-last-ring attn-beacon" data-attn-ring="2" r={LAST_RING.r} />
           </g>
         )}
       </svg>
@@ -347,7 +376,7 @@ function Lit({ body, size, share, last, still }: { body: Planet['body'] | 'sun';
   )
 }
 
-function SunTitle({ sun, lit, total, streak }: { sun: { x: number; y: number; size: number }; lit: number; total: number; streak: number }) {
+function SunTitle({ sun, lit, total, streak, grow = false }: { sun: { x: number; y: number; size: number }; lit: number; total: number; streak: number; grow?: boolean }) {
   const { t } = useTranslation('starmap')
   const title = t('solarSystem.title')
   const count = t('summary.lit', { lit, total })
@@ -364,7 +393,7 @@ function SunTitle({ sun, lit, total, streak }: { sun: { x: number; y: number; si
       <span className="flex flex-col items-center text-center">
         <h1 id="solar-title" className="solar-title solar-label">{title}</h1>
         <span className="solar-tags">
-          <span className="solar-caption solar-label" data-solar-total>{count}</span>
+          <span className={grow ? 'solar-caption solar-label attn-pop' : 'solar-caption solar-label'} data-solar-total>{count}</span>
           {streak > 0 && (
             <span id="solar-streak" className="solar-streak" data-solar-streak={streak}>
               <Flame aria-hidden="true" className="solar-streak-icon" />
@@ -374,7 +403,7 @@ function SunTitle({ sun, lit, total, streak }: { sun: { x: number; y: number; si
         </span>
       </span>
       <span data-solar-sun>
-        <Lit body="sun" size={sun.size} share={total > 0 ? lit / total : 0} />
+        <Lit body="sun" size={sun.size} share={total > 0 ? lit / total : 0} grow={grow} />
       </span>
     </Link>
   )
@@ -413,6 +442,8 @@ function PlanetLink({
   phone,
   side,
   last,
+  beacon,
+  onChoose,
   due,
   dense,
   centreY,
@@ -429,6 +460,10 @@ function PlanetLink({
   phone: boolean
   side: 'left' | 'right'
   last: boolean
+  /** The planet a new student is pointed to while the galaxy is shown to them. */
+  beacon: boolean
+  /** Chosen while the galaxy is shown to a new student: that step is over. */
+  onChoose?: () => void
   due: number
   dense: boolean
   centreY: number
@@ -505,12 +540,14 @@ function PlanetLink({
         data-solar-planet={planet.subjectId}
         data-planet-body={planet.body}
         data-solar-taken={planet.taken}
+        data-solar-recommended={beacon || undefined}
+        onClick={onChoose}
         className="solar-planet"
         style={{ flexDirection: beside, transform: offset, width: 'max-content', maxWidth: phone && dense ? room - 2 * PHONE.tight.left : undefined, ...swayStyle, ...(planet.taken ? null : ({ '--solar-dim': NOT_ENROLLED_DIM } as CSSProperties)) }}
       >
         {/* 卡 137：摆动的是链接里的图形与字，链接本身不动，点击目标保持稳定。 */}
         <span className={sway ? 'solar-planet-inner solar-sway' : 'solar-planet-inner'} data-solar-sway={sway ? true : undefined}>
-          <Lit body={planet.body} size={placed.size} share={litShare(planet)} last={last} still={still} />
+          <Lit body={planet.body} size={placed.size} share={litShare(planet)} last={last} still={still} beacon={beacon} />
           {/* A --sky outline round the letters, so an orbit passing behind stops at the strokes. */}
           <span ref={labelRef} data-solar-shift={shift ? Math.round(shift) : undefined} style={shift ? { transform: `translateX(${shift}px)` } : undefined} data-solar-dense={dense || undefined} className={`solar-label flex flex-col ${phone ? (side === 'left' ? 'items-start' : 'items-end text-right') : 'items-center text-center'}`}>
             {dense ? (
@@ -548,6 +585,8 @@ function ContinueCard({
   phone,
   beside,
   lift,
+  onChoose,
+  brighter,
 }: {
   next: ContinueTarget | null
   review: ContinueTarget | null
@@ -558,6 +597,10 @@ function ContinueCard({
   phone: boolean
   beside: boolean
   lift: number
+  /** Chosen while the galaxy is shown to a new student: that step is over. */
+  onChoose?: () => void
+  /** Back after the first star lit: the line over the card, and how it goes. */
+  brighter?: () => void
 }) {
   const { t } = useTranslation('starmap')
   const place = phone
@@ -566,9 +609,11 @@ function ContinueCard({
       ? { left: 'var(--space-24)', bottom: 'var(--space-20)', width: CARD_WIDTH }
       : { left: 'var(--space-24)', bottom: `calc(var(--page-bottom-inset, 0px) + var(--space-16) + ${lift}px)`, width: CARD_WIDE_ABOVE }
   const reviewLink = review && <ReviewLink review={review} sky={sky} blink={blink} />
+  const line = brighter && <BrighterLine onDismiss={brighter} />
   if (!next) {
     return (
-      <aside ref={boxRef} data-solar-continue className="solar-card" style={{ ...place, zIndex: 4 }}>
+      <aside ref={boxRef} data-solar-continue className="solar-card" style={{ ...place, zIndex: 4 }} onClickCapture={brighter}>
+        {line}
         {reviewLink}
       </aside>
     )
@@ -578,13 +623,14 @@ function ContinueCard({
   const to = lessonCount > 0 ? chapterPath(star.unitId) : pathForTarget(next.subjectId, { layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId })
   const started = lessonsDone > 0 || star.progress > 0 || star.state === 'in_progress'
   const button = (
-    <Link to={to} className={beside ? 'solar-primary mt-[var(--space-8)]' : 'solar-primary'} data-solar-continue-link aria-describedby="solar-continue-title">
+    <Link to={to} onClick={onChoose} className={beside ? 'solar-primary mt-[var(--space-8)]' : 'solar-primary'} data-solar-continue-link aria-describedby="solar-continue-title">
       {started ? t('star.continue') : t('star.start')}
     </Link>
   )
   // Beside the dock: the button under the words. Above it: one row, the button at its end. The review link under both.
   return (
-    <aside ref={boxRef} data-solar-continue aria-labelledby="solar-continue-title" className="solar-card" style={{ ...place, zIndex: 4 }}>
+    <aside ref={boxRef} data-solar-continue aria-labelledby="solar-continue-title" className="solar-card" style={{ ...place, zIndex: 4 }} onClickCapture={brighter}>
+      {line}
       <div className="solar-card-row">
         {planet && <PlanetGlyph body={planet.body} size="var(--control-h-roomy)" className={beside ? 'shrink-0 self-start' : 'shrink-0'} />}
         <span className="flex min-w-0 flex-1 flex-col items-start gap-[var(--space-4)]">

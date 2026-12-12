@@ -49,11 +49,6 @@
       }
     }
   },
-  "firstQuestion": {
-    "title": "Welches Fach hast du gerade in der Schule?",
-    "body": "Murmi bringt dich dort zu einem guten ersten Stern.",
-    "unsure": "Weiss nicht"
-  },
   "languageFirst": {
     "title": "In welcher Sprache möchtest du lernen?",
     "why": "In dieser Sprache rede ich mit dir und beantworte deine Fragen. Du kannst sie jederzeit unter «Ich» ändern.",
@@ -70,7 +65,8 @@
     "done": "Fertig",
     "saving": "Wird gespeichert …",
     "later": "Später",
-    "saveFailed": "Das wurde nicht gespeichert. Versuch es noch einmal oder mach mit «Später» weiter."
+    "saveFailed": "Das wurde nicht gespeichert. Versuch es noch einmal oder mach mit «Später» weiter.",
+    "startWith": "Womit möchtest du anfangen?"
   },
   "firstReveal": {
     "title": "Dein erster Stern leuchtet!",
@@ -267,7 +263,12 @@
     "reviewDue_one": "{{count}} Karte fällig",
     "reviewDue_other": "{{count}} Karten fällig",
     "dueShort_one": "{{count}} fällig",
-    "dueShort_other": "{{count}} fällig"
+    "dueShort_other": "{{count}} fällig",
+    "reveal": {
+      "title": "Das ist deine Galaxie.",
+      "body": "Jeder Planet ist ein Fach; die Sonne zeigt, wie viele Sterne bei dir insgesamt schon leuchten."
+    },
+    "brighter": "Deine Galaxie leuchtet jetzt ein bisschen heller. Mach nächstes Mal bei «Weiterlernen» weiter."
   },
   "regions137": {
     "regions": {

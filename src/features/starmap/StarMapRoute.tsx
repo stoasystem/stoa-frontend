@@ -28,11 +28,7 @@ import { useFindStar } from '@/features/starmap/findStar/useFindStar'
 import { ClusterHintBubble, ClusterLandingBubble, otherClusters, useClusterHint } from '@/features/starmap/onboarding/ClusterHint'
 import { FirstLandingBubble } from '@/features/starmap/onboarding/FirstLandingBubble'
 import { findOwnExamples } from '@/features/starmap/onboarding/findOwnStar'
-import { FirstSubjectQuestion } from '@/features/starmap/onboarding/FirstSubjectQuestion'
-import { AboutYou } from '@/features/starmap/onboarding/AboutYou'
-import { LanguageFirst } from '@/features/starmap/onboarding/LanguageFirst'
-import { useAboutYou } from '@/features/starmap/onboarding/useAboutYou'
-import { useLanguageFirst } from '@/features/starmap/onboarding/useLanguageFirst'
+import { useFirstRunGate, type FirstRunReturn } from '@/features/starmap/onboarding/firstRunGate'
 import { useFirstLanding } from '@/features/starmap/onboarding/useFirstLanding'
 import { useFirstReveal } from '@/features/starmap/onboarding/useFirstReveal'
 import { useZoomHint } from '@/features/starmap/onboarding/ZoomHint'
@@ -104,16 +100,14 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   // A sky drawn from this browser's cache (#757) is only a picture: nothing below decides on it
   // (who is new, what waits to be celebrated, what is due) until the server's answer is here.
   const stage = useLightingStage(map, routeTarget, { hold: provisional })
-  // A student whose account never stored a language picks one first (#627): "About you" and the landing wait.
-  const language = useLanguageFirst(student, ownerId)
-  // A student whose profile has no year group is asked it and their subjects first (#591): the landing waits.
-  const aboutYou = useAboutYou(student, ownerId)
-  const aboutYouUp = !language.hold && aboutYou.grades
-  // A student who has not started anything is asked which subject school is on (plan B), unless the
-  // profile says, lands on its recommended star with Murmi beside it, and after the first lighting sees
-  // the galaxy (plan A).
+  // The language (#627) and "About you" (#591) are asked on the home: a student still to answer them is
+  // sent there (and back here after), and the landing waits while the profile is read.
+  const firstRun = useFirstRunGate(student, ownerId)
+  // A student who has not started anything lands on the recommended star of the galaxy they chose (on
+  // the home, or here) with Murmi beside it, and after the first lighting sees the galaxy (plan A).
   // Not under a cluster's route scene either: the landing is the map's, and the map is not on screen.
-  const first = useFirstLanding(map, stage.target, ownerId, { hold: language.hold || aboutYou.hold || sceneUp || provisional, subjects: aboutYou.subjects })
+  const chosenSubject = useMemo(() => [map.subject.subjectId], [map.subject.subjectId])
+  const first = useFirstLanding(map, stage.target, ownerId, { hold: firstRun !== 'clear' || sceneUp || provisional, subjects: chosenSubject })
   const firstReveal = useFirstReveal(map, stage.target, stage.reveal)
   // A star found from Ask with stars missing on the way: the path to it, and Murmi beside it (#489).
   const findStar = useFindStar(map)
@@ -207,7 +201,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
 
   // Neither a skeleton nor an error is the first screen a student signing in waits for: the clock runs on.
   // One Murmi bubble on the map at a time: the reminder gives way to the first landing and to finding a star.
-  const firstLandingUp = Boolean(language.open || aboutYouUp || first.asking || (first.cluster && !findStar.path) || (firstReveal.star && firstReveal.next))
+  const firstLandingUp = Boolean((first.cluster && !findStar.path) || (firstReveal.star && firstReveal.next))
   const findStarUp = Boolean(findStar.star && findStar.first && !firstReveal.target)
   // The star clusters' hint (#747): once per account, on the whole view, after every first-run screen and Murmi above.
   const hint = useClusterHint(map, ownerId, {
@@ -260,6 +254,10 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   if (status === 'error') return <StarMapError onRetry={retry} />
   if (map.subjects.length === 0) return <EmptyStarMap onShown={onFirstFrame} />
   if (focus137?.kind === 'redirect') return <Navigate to={focus137.to} replace state={location.state} />
+  if (firstRun === 'ask' && location.pathname !== '/') {
+    const back: FirstRunReturn = { firstRunFrom: `${location.pathname}${location.search}` }
+    return <Navigate to="/" replace state={back} />
+  }
 
   const sky = (
     <StarMapView demo={demo} map={stage.map} target={firstReveal.target ?? findStar.target ?? (reminderBubble ? reminder.target : null) ?? stage.target} path={findStar.path} marked={reminderBubble?.unitId ?? null} markCluster={first.cluster && !findStar.path ? first.cluster.clusterId : null} onNavigate={onNavigate} land={stage.land} onFirstFrame={onFirstFrame} onCentreGalaxy={onCentreGalaxy} onOpenCluster={onOpenCluster} guide={zoomGuide} onEnterNebula={zoomWentIn} foveate={search.has('foveation') ? foveationFrom(search) : false}
@@ -275,19 +273,6 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
         <>
           <LightingOverlay map={map} locate={locate} watch={watch} onReveal={firstReveal.onReveal} onBusy={setLightingBusy} />
           {hint.clusterId && canvasLevel === 1 && <ClusterHintBubble key={hint.clusterId} clusterId={hint.clusterId} changed={hint.changed} onDismiss={hint.dismiss} subjectHint={false} />}
-          {language.open && <LanguageFirst chosen={language.chosen} saving={language.saving} onPick={language.pick} onConfirm={language.confirm} />}
-          {aboutYouUp && (
-            <AboutYou
-              grades={aboutYouUp}
-              galaxies={map.subjects}
-              ticked={aboutYou.subjects}
-              saving={aboutYou.saving}
-              failed={aboutYou.failed}
-              onSave={aboutYou.save}
-              onLater={aboutYou.later}
-            />
-          )}
-          {first.asking && <FirstSubjectQuestion subjects={first.asking} onChoose={first.choose} />}
           {first.cluster && !findStar.path && (
             <ClusterLandingBubble key={first.cluster.clusterId} clusterId={first.cluster.clusterId} star={first.cluster.star} others={landingOthers} locate={locate} watch={watch} onDismiss={dismissLanding} />
           )}

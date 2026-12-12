@@ -25,7 +25,6 @@ import { firstLandingFor, isFirstLit, isNewcomer, startableSubjects } from '@/fe
 import { BUBBLE_EXIT_MS, dockedPlace, FirstLandingBubble } from '@/features/starmap/onboarding/FirstLandingBubble'
 import { useFirstLanding, type FirstLanding } from '@/features/starmap/onboarding/useFirstLanding'
 import { REVEAL_FLIGHT_MS, REVEAL_HOLD_MS, useFirstReveal, type FirstReveal } from '@/features/starmap/onboarding/useFirstReveal'
-import { FirstSubjectQuestion } from '@/features/starmap/onboarding/FirstSubjectQuestion'
 import { framedView } from '@/features/starmap/view/layers'
 import { FLARE_MS, FLARE_PEAK_MS } from '@/features/starmap/lighting/flare'
 import { layoutConstellationSky } from '@/features/starmap/constellation/layoutConstellationSky'
@@ -253,33 +252,6 @@ function RevealProbe({ map, out }: { map: StarMap; out: { current: FirstReveal |
   out.path = location.pathname
   return null
 }
-
-describe('the question card', () => {
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
-  it('fades before the answer goes, and takes one answer only', () => {
-    vi.useFakeTimers()
-    const answers: (string | null)[] = []
-    render(
-      <I18nextProvider i18n={i18n}>
-        <FirstSubjectQuestion subjects={startableSubjects(newcomerMap())} onChoose={(id) => answers.push(id)} />
-      </I18nextProvider>,
-    )
-    // Asking a newcomer: Murmi waves, and moves (#592).
-    expect(document.querySelector('[data-first-question] [data-murmi]')).toHaveAttribute('data-murmi', 'waving')
-    expect(document.querySelector('[data-first-question] [data-murmi]')).toHaveAttribute('data-murmi-animated')
-    fireEvent.click(screen.getByRole('button', { name: 'Mathematics' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Physics' }))
-    expect(answers).toEqual([])
-    expect(document.querySelector('[data-first-question] [data-leaving]')).not.toBeNull()
-    act(() => {
-      vi.advanceTimersByTime(BUBBLE_EXIT_MS)
-    })
-    expect(answers).toEqual(['math'])
-  })
-})
 
 describe('framing the reveal', () => {
   const viewport = { width: 1000, height: 800 }

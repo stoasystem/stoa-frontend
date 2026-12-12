@@ -25,6 +25,7 @@ import { AskServerProvider } from '@/features/ask/server/askServer'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { hintCluster, isClusterSky, useClusterHint } from '@/features/starmap/onboarding/ClusterHint'
 import { markShown, onceKey, shownBefore } from '@/features/starmap/onboarding/shownOnce'
+import { putAboutYouOff } from '@/features/starmap/onboarding/useAboutYou'
 import { StarMapRoute } from '@/features/starmap/StarMapRoute'
 import { KnowledgeMapSourceProvider, projectStarMap } from '@/features/starmap/readModelSource'
 import i18n from '@/i18n'
@@ -121,7 +122,7 @@ const where = () => screen.getByTestId('where').textContent
  * server here it was the real request, to a host that does not exist, that had to fail first. That
  * took as long as the machine's name lookup did: once over 3 s in the gate, with the landing still held.
  */
-async function openAt(path: string, sky: KnowledgeMapResponse = knowledgeBaseSky(), server: FakeAskServer = createFakeAskServer()) {
+async function openAt(path: string, sky: KnowledgeMapResponse = knowledgeBaseSky(), server: FakeAskServer = createFakeAskServer(), drawn = true) {
   vi.mocked(getKnowledgeMap).mockResolvedValue(sky)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
   const routes = (
@@ -144,7 +145,7 @@ async function openAt(path: string, sky: KnowledgeMapResponse = knowledgeBaseSky
       </QueryClientProvider>
     </I18nextProvider>,
   )
-  await waitFor(() => expect(view.container.querySelector('[data-starmap-stage], [data-cluster-route]')).not.toBeNull())
+  if (drawn) await waitFor(() => expect(view.container.querySelector('[data-starmap-stage], [data-cluster-route]')).not.toBeNull())
   return view
 }
 
@@ -225,19 +226,22 @@ describe('A. the panorama hint', () => {
     expect(again.container.querySelector('[data-cluster-hint]')).toBeNull()
   })
 
-  it('waits for "About you" on the real route, and comes once it is put off', async () => {
-    // A profile with no year group: "About you" asks first (#591), through the real hooks.
+  it('is not shown while "About you" is still to answer: the map sends the student home for it, and the hint comes once it is put off', async () => {
+    // A profile with no year group: "About you" asks first (#591), on the home now.
     const server = createFakeAskServer()
     server.profile = {
       id: 'p-1', userId: OWNER, name: 'Ada', email: 'ada@example.com', grade: '', primarySubjects: [], preferredAnswerLanguage: 'en',
       guardianStatus: 'not_linked', createdAt: '2026-09-01T09:00:00Z', updatedAt: '2026-09-01T09:00:00Z', choices: { grade: GRADES },
     } as StudentProfile
-    const user = userEvent.setup()
+    const first = await openAt('/map/math', knowledgeBaseSky(), server, false)
+    await waitFor(() => expect(where()).toBe('/'))
+    expect(first.container.querySelector('[data-about-you]')).toBeNull()
+    expect(first.container.querySelector('[data-cluster-hint]')).toBeNull()
+    first.unmount()
+    // "Later" on the home, in this tab: the map is drawn, and the hint comes.
+    putAboutYouOff(OWNER)
     const { container } = await openAt('/map/math', knowledgeBaseSky(), server)
-    await waitFor(() => expect(container.querySelector('[data-about-you]')).not.toBeNull())
-    expect(container.querySelector('[data-cluster-hint]')).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Later' }))
-    await waitFor(() => expect(container.querySelector('[data-about-you]')).toBeNull())
+    expect(container.querySelector('[data-about-you]')).toBeNull()
     await waitFor(() => expect(container.querySelector('[data-cluster-hint]')).not.toBeNull())
   })
 

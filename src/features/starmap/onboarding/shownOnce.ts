@@ -17,12 +17,20 @@ import { useEffect, useRef } from 'react'
 /**
  * The hints, by name: the panorama's "the map is in constellations now",
  * and the zoom hint's lines from far out ("tap a constellation") and up close
- * ("tap a star").
+ * ("tap a star"); on the home, the galaxy shown to a newcomer once the first
+ * cards are done (`galaxyReveal`), and the line that it got brighter after
+ * the first star lit (`galaxyBrighter`).
  */
-export type OnceHint = 'clusterHint' | 'zoomHintFar' | 'zoomHintNear'
+export type OnceHint = 'clusterHint' | 'zoomHintFar' | 'zoomHintNear' | 'galaxyReveal' | 'galaxyBrighter'
 
 /** 卡 136 三轮：天区改画真实星座后公告换了文案，换键让每个人再看一次。 */
-const KEY_NAME: Record<OnceHint, string> = { clusterHint: 'constellationHint', zoomHintFar: 'zoomHintFar', zoomHintNear: 'zoomHintNear' }
+const KEY_NAME: Record<OnceHint, string> = {
+  clusterHint: 'constellationHint',
+  zoomHintFar: 'zoomHintFar',
+  zoomHintNear: 'zoomHintNear',
+  galaxyReveal: 'galaxyReveal',
+  galaxyBrighter: 'galaxyBrighter',
+}
 
 /** Every hint in the union, read off `KEY_NAME` so a new one needs no second list. */
 export const ONCE_HINTS = Object.keys(KEY_NAME) as OnceHint[]
