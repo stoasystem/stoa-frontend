@@ -31,7 +31,7 @@ type Command = {
   attempt: number
   reads: number
 }
-export type Conversation = { id: string; subject: string; grade: string; createdAt: string; messages: Message[] }
+export type Conversation = { id: string; subject: string | null; grade: string; createdAt: string; messages: Message[] }
 
 /**
  * One student and the parts of the backend a student's session touches:
@@ -188,9 +188,10 @@ export class StudentWorld {
     )
     b.on('POST', '/conversations', ({ headers, body }) => {
       if (!signedIn(headers)) return denied
-      const { subject, grade, initialMessage } = body as { subject: string; grade: string; initialMessage?: string }
+      const { subject, grade, initialMessage } = body as { subject?: string | null; grade: string; initialMessage?: string }
       const id = `e2e-conversation-${this.nextConversation++}`
-      const conversation: Conversation = { id, subject, grade, createdAt: this.now(), messages: [] }
+      // Left out for no particular subject, kept as null as the backend keeps it (stoa-backend#729).
+      const conversation: Conversation = { id, subject: subject ?? null, grade, createdAt: this.now(), messages: [] }
       this.conversations.set(id, conversation)
       if (initialMessage) this.accept(conversation, `initial-${id}`, initialMessage)
       return { status: 201, body: this.detail(conversation) }

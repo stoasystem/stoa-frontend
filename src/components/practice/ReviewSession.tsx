@@ -412,7 +412,7 @@ function ReviewQuestion({
 
       {/* A drawing on a grid shows its grid in the answer instead (#744). */}
       {card.figure && !drawnOnGrid(card) && (
-        <ExerciseFigure svg={card.figure} labelledBy={promptId} choices={unanswerable ? undefined : figureChoices(answering)} />
+        <ExerciseFigure svg={card.figure} labelledBy={promptId} question choices={unanswerable ? undefined : figureChoices(answering)} />
       )}
 
       {unanswerable ? (

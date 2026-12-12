@@ -25,18 +25,20 @@ import { LightingOverlay } from '@/features/starmap/lighting/LightingOverlay'
 import { useLightingStage } from '@/features/starmap/lighting/useLightingStage'
 import { FindStarBubble } from '@/features/starmap/findStar/FindStarBubble'
 import { useFindStar } from '@/features/starmap/findStar/useFindStar'
-import { ClusterHintBubble, ClusterLandingBubble, otherClusters, useClusterHint } from '@/features/starmap/onboarding/ClusterHint'
+import { chapterPath } from '@/features/chapter/useChapter'
+import { CarouselLandingBubble, jumpFromCarousel } from '@/features/starmap/onboarding/CarouselLanding'
+import { ClusterHintBubble, useClusterHint } from '@/features/starmap/onboarding/ClusterHint'
+import { isNewcomer } from '@/features/starmap/onboarding/firstLanding'
 import { FirstLandingBubble } from '@/features/starmap/onboarding/FirstLandingBubble'
 import { findOwnExamples } from '@/features/starmap/onboarding/findOwnStar'
-import { FirstSubjectQuestion } from '@/features/starmap/onboarding/FirstSubjectQuestion'
-import { AboutYou } from '@/features/starmap/onboarding/AboutYou'
-import { LanguageFirst } from '@/features/starmap/onboarding/LanguageFirst'
-import { useAboutYou } from '@/features/starmap/onboarding/useAboutYou'
-import { useLanguageFirst } from '@/features/starmap/onboarding/useLanguageFirst'
+import { useFirstRunGate, type FirstRunReturn } from '@/features/starmap/onboarding/firstRunGate'
 import { useFirstLanding } from '@/features/starmap/onboarding/useFirstLanding'
 import { useFirstReveal } from '@/features/starmap/onboarding/useFirstReveal'
 import { useZoomHint } from '@/features/starmap/onboarding/ZoomHint'
+import { ContextTipBubble, useContextTip } from '@/features/starmap/onboarding/ContextTips'
+import { starRelations } from '@/features/starmap/components/StarCard'
 import { resetTips } from '@/features/starmap/onboarding/shownOnce'
+import { starBox } from '@/features/starmap/components/MurmiBubble'
 import { ReviewReminderBubble, ReviewReminderCorner } from '@/features/starmap/reviewReminder/ReviewReminderMurmi'
 import { useReviewReminder } from '@/features/starmap/reviewReminder/useReviewReminder'
 import { DEFAULT_SUBJECT_ID, DEMO_STAR_COUNT, fixtureSizeFrom, foveationFrom, useStarMap } from '@/features/starmap/useStarMap'
@@ -44,7 +46,6 @@ import { clusterPath, pathForTarget, resolveTarget, type CarouselWish, type Laye
 import { jumpRoute, type JumpTarget } from '@/features/starmap/search/searchIndex'
 import { clusterFocus } from '@/features/starmap/route/clusterFocus'
 import { StartHere, useStartHere } from '@/features/starmap/onboarding/StartHere'
-import { useSceneLanding } from '@/features/starmap/onboarding/useSceneLanding'
 import { markLoginFirstScreenReady } from '@/lib/loginTiming'
 import { subjectOfNebula } from '@/features/starmap/model/starMap'
 import { defaultSubject, useStarMapSource } from '@/features/starmap/starMapSource'
@@ -54,7 +55,7 @@ import { useAuthStore } from '@/store/authStore'
 import { useStarMapStore } from '@/store/starMapStore'
 
 /** Navigation state of a region opened from the whole view: the sky is the entry before it in the history. */
-export type ClusterSceneState = { fromSky: true; firstLanding?: string }
+export type ClusterSceneState = { fromSky: true }
 
 export function StarMapRoute({ relations = false, longNames = false }: { relations?: boolean; longNames?: boolean } = {}) {
   const { t, i18n } = useTranslation('starmap')
@@ -104,20 +105,18 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   // A sky drawn from this browser's cache (#757) is only a picture: nothing below decides on it
   // (who is new, what waits to be celebrated, what is due) until the server's answer is here.
   const stage = useLightingStage(map, routeTarget, { hold: provisional })
-  // A student whose account never stored a language picks one first (#627): "About you" and the landing wait.
-  const language = useLanguageFirst(student, ownerId)
-  // A student whose profile has no year group is asked it and their subjects first (#591): the landing waits.
-  const aboutYou = useAboutYou(student, ownerId)
-  const aboutYouUp = !language.hold && aboutYou.grades
-  // A student who has not started anything is asked which subject school is on (plan B), unless the
-  // profile says, lands on its recommended star with Murmi beside it, and after the first lighting sees
-  // the galaxy (plan A).
+  // The language (#627) and "About you" (#591) are asked on the home: a student still to answer them is
+  // sent there (and back here after), and the landing waits while the profile is read.
+  const firstRun = useFirstRunGate(student, ownerId)
+  // A student who has not started anything lands on the recommended star of the galaxy they chose (on
+  // the home, or here) with Murmi beside it, and after the first lighting sees the galaxy (plan A).
   // Not under a cluster's route scene either: the landing is the map's, and the map is not on screen.
-  const first = useFirstLanding(map, stage.target, ownerId, { hold: language.hold || aboutYou.hold || sceneUp || provisional, subjects: aboutYou.subjects })
+  const chosenSubject = useMemo(() => [map.subject.subjectId], [map.subject.subjectId])
+  const first = useFirstLanding(map, stage.target, ownerId, { hold: firstRun !== 'clear' || sceneUp || provisional, subjects: chosenSubject })
   const firstReveal = useFirstReveal(map, stage.target, stage.reveal)
   // A star found from Ask with stars missing on the way: the path to it, and Murmi beside it (#489).
   const findStar = useFindStar(map)
-  // "Find my own star" (#586): Ask's docked composer offers what to say, from the scene's landing bubble.
+  // "Find my own star" (#586): Ask's docked composer offers what to say, from the landing's bubble by the carousel.
   const offerExamples = useAskStore((state) => state.offerExamples)
   // Reviews due: Murmi whistles in a corner, and a tap flies to the star with the most cards due (#593).
   const reminder = useReviewReminder(map, ownerId, student, { hold: provisional })
@@ -160,21 +159,29 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const landingCluster = first.cluster
   const openLandingCluster = first.openCluster
   // `star`: opened on that star (the carousel's primary button), its card open.
+  // A newcomer's "Start" there goes straight into that star's chapter instead, the landing over.
   const onOpenCluster = useCallback(
     (id: string, star?: string) => {
       hintOpened.current()
       zoomWentIn()
+      const starting = star ? map.stars.find((s) => s.unitId === star) : undefined
+      // In the design preview only the demo knowledge point has a chapter, as on the star's card.
+      const intoChapter = starting !== undefined && isNewcomer(map) && !(demo && starting.chapter.lessonCount === 0)
       if (landingCluster) {
         hintDone.current()
-        // The recommended star's cluster opens on that star, its card open, Murmi there.
-        if (openLandingCluster(id, star)) return
+        // The recommended star's cluster opens on that star, its card open.
+        if (openLandingCluster(id, star, intoChapter)) return
+      }
+      if (intoChapter) {
+        navigate(chapterPath(starting.unitId), { state: jumpFromCarousel(id) })
+        return
       }
       const state: ClusterSceneState = { fromSky: true }
       const query = new URLSearchParams(location.search)
       if (star) query.set('star', star)
       navigate({ pathname: clusterPath(subjectOfNebula(map, id), id), search: star ? `?${query}` : location.search }, { state })
     },
-    [navigate, map, location.search, zoomWentIn, landingCluster, openLandingCluster],
+    [navigate, map, demo, location.search, zoomWentIn, landingCluster, openLandingCluster],
   )
   const firstDismiss = first.dismiss
   const dismissLanding = useCallback(() => {
@@ -207,7 +214,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
 
   // Neither a skeleton nor an error is the first screen a student signing in waits for: the clock runs on.
   // One Murmi bubble on the map at a time: the reminder gives way to the first landing and to finding a star.
-  const firstLandingUp = Boolean(language.open || aboutYouUp || first.asking || (first.cluster && !findStar.path) || (firstReveal.star && firstReveal.next))
+  const firstLandingUp = Boolean((first.cluster && !findStar.path) || (firstReveal.star && firstReveal.next))
   const findStarUp = Boolean(findStar.star && findStar.first && !firstReveal.target)
   // The star clusters' hint (#747): once per account, on the whole view, after every first-run screen and Murmi above.
   const hint = useClusterHint(map, ownerId, {
@@ -219,15 +226,9 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
     hintOpened.current = hintUp ? hint.opened : () => {}
     hintDone.current = hint.dismiss
   }, [hintUp, hint.opened, hint.dismiss])
-  const landingOthers = useMemo(() => otherClusters(map, first.cluster?.clusterId ?? null), [map, first.cluster?.clusterId])
   const reminderBubble = !firstLandingUp && !findStarUp && !hintUp ? reminder.star : null
   // Not with a star chosen either: its card or sheet has that side of the map.
   const reminderCorner = !firstLandingUp && !findStarUp && !hintUp && !reminder.star && routeTarget.layer !== 'star' ? reminder.mood : null
-  // The zoom hint's line (#756) waits for every first-run screen, Murmi bubble and lighting moment above.
-  // Nor on a sky not confirmed yet (#757): nothing guiding shows on the last sky kept.
-  const zoomGuide = provisional || sceneUp || firstLandingUp || findStarUp || hintUp || reminderBubble || lightingBusy || firstReveal.target ? null : zoomHint.guide
-  // 卡 137：新同学从全景点进起点星座，落在起点星上，Murmi 在旁边说从这里开始。
-  const sceneLanding = useSceneLanding(map, focusRegionId !== null ? clusterStar : null, location.state)
   // 卡 137：一个学科一颗都没开始时，首次进全景提示从哪个星座的哪颗星开始；首次落地与 Murmi 在时让路。
   // 卡 138 A：跳到一个星座区（搜索、星座列表）。只给区：回到那一科的第 1 级，转盘转到它；带星：拉近到那座并选中那颗星。
   // 卡 139：从首页行星进来时带着推荐起点那座星座，转盘先停在它。
@@ -255,41 +256,78 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const startHere = useStartHere(map, ownerId, {
     blocked: provisional || sceneUp || routeTarget.layer !== 'map' || firstLandingUp || findStarUp || hintUp || Boolean(reminderBubble) || lightingBusy || Boolean(firstReveal.target),
   })
+  // The first star lit, back on the whole view: the carousel turns to the next star's constellation, Murmi beside that star.
+  const revealRegion = canvasLevel === 1 && firstReveal.star && firstReveal.next ? firstReveal.star.nebulaId : null
+  useEffect(() => {
+    if (revealRegion) setTurnTo({ regionId: revealRegion, at: Date.now() })
+  }, [revealRegion])
+  // The landing's constellation: ringed on the canvas, and the carousel turned to it, its card's "Start" the way in.
+  // Once the landing has stood there, the carousel stays when it goes ("Look around first" moves nothing).
+  const landingRegion = first.cluster && !findStar.path ? first.cluster.clusterId : null
+  const [landedRegion, setLandedRegion] = useState<string | null>(null)
+  if (landingRegion && landingRegion !== landedRegion) setLandedRegion(landingRegion)
+  // The landing wins over the constellation the home's planet asked for (card 139): Murmi stands on its card.
+  useEffect(() => {
+    if (landingRegion) setTurnTo({ regionId: landingRegion, at: Date.now() })
+  }, [landingRegion])
+  // Contextual tips, once per account each, the first time the student gets there (`ContextTips.tsx`):
+  // after every first-run screen, Murmi bubble, lighting moment and the start-here line; one at a time.
+  const prerequisitesTip = useContextTip('prerequisitesTip', ownerId)
+  const reviewTip = useContextTip('reviewTip', ownerId)
+  const tipsHeld =
+    !student || provisional || firstLandingUp || findStarUp || hintUp || Boolean(reminderBubble) || lightingBusy || Boolean(firstReveal.target) || Boolean(startHere.pick)
+  // The level the map shows: a star chosen is level 3, a region asked for at least level 2 while the camera flies there.
+  const viewLevel = routeTarget.layer === 'star' ? 3 : routeTarget.layer === 'nebula' ? Math.max(2, canvasLevel) : canvasLevel
+  const tipStar = routeTarget.layer === 'star' ? map.stars.find((star) => star.unitId === routeTarget.unitId) : undefined
+  const contextTip = tipsHeld
+    ? null
+    : reviewTip.pending && viewLevel === 1 && reminderCorner === 'calling' && reminder.mostDue
+      ? 'reviewTip'
+      : prerequisitesTip.pending && tipStar && starRelations(map, tipStar).before.length > 0
+        ? 'prerequisitesTip'
+        : null
+  const openReview = reminder.open
+  const reviewTipDone = reviewTip.done
+  // A tap on the chip the review tip points at: it has been read.
+  const onOpenReview = useCallback(() => {
+    if (contextTip === 'reviewTip') reviewTipDone()
+    openReview()
+  }, [contextTip, reviewTipDone, openReview])
+  // The zoom hint's line (#756) waits for every first-run screen, Murmi bubble, tip and lighting moment above.
+  // Nor on a sky not confirmed yet (#757): nothing guiding shows on the last sky kept.
+  const zoomGuide = provisional || sceneUp || firstLandingUp || findStarUp || hintUp || reminderBubble || lightingBusy || firstReveal.target || contextTip ? null : zoomHint.guide
 
   if (status === 'pending') return <StarMapLoading />
   if (status === 'error') return <StarMapError onRetry={retry} />
   if (map.subjects.length === 0) return <EmptyStarMap onShown={onFirstFrame} />
   if (focus137?.kind === 'redirect') return <Navigate to={focus137.to} replace state={location.state} />
+  if (firstRun === 'ask' && location.pathname !== '/') {
+    const back: FirstRunReturn = { firstRunFrom: `${location.pathname}${location.search}` }
+    return <Navigate to="/" replace state={back} />
+  }
 
   const sky = (
-    <StarMapView demo={demo} map={stage.map} target={firstReveal.target ?? findStar.target ?? (reminderBubble ? reminder.target : null) ?? stage.target} path={findStar.path} marked={reminderBubble?.unitId ?? null} markCluster={first.cluster && !findStar.path ? first.cluster.clusterId : null} onNavigate={onNavigate} land={stage.land} onFirstFrame={onFirstFrame} onCentreGalaxy={onCentreGalaxy} onOpenCluster={onOpenCluster} guide={zoomGuide} onEnterNebula={zoomWentIn} foveate={search.has('foveation') ? foveationFrom(search) : false}
-      focusRegionId={viewRegionId} onZoomLevelChange={setCanvasLevel} aimRegionId={startHere.pick?.region.regionId ?? null} onJump={onJump} turnTo={turnTo}
+    <StarMapView demo={demo} map={stage.map} target={firstReveal.target ?? findStar.target ?? (reminderBubble ? reminder.target : null) ?? stage.target} path={findStar.path} marked={reminderBubble?.unitId ?? null} markCluster={landingRegion} onNavigate={onNavigate} land={stage.land} onFirstFrame={onFirstFrame} onCentreGalaxy={onCentreGalaxy} onOpenCluster={onOpenCluster} guide={zoomGuide} onEnterNebula={zoomWentIn} foveate={search.has('foveation') ? foveationFrom(search) : false}
+      focusRegionId={viewRegionId} onZoomLevelChange={setCanvasLevel} aimRegionId={landingRegion ?? landedRegion ?? startHere.pick?.region.regionId ?? null} onJump={onJump} turnTo={turnTo}
       onReplayTips={() => resetTips(ownerId)}
       // What is due sits in the map's status strip (card 136), not in a corner of its own.
       status={(wide) =>
         reminderCorner && reminder.summary ? (
-          <ReviewReminderCorner key={reminderCorner} mood={reminderCorner} summary={reminder.summary} ownerId={ownerId} onOpen={reminder.mostDue ? reminder.open : undefined} compact={!wide} />
+          <ReviewReminderCorner key={reminderCorner} mood={reminderCorner} summary={reminder.summary} ownerId={ownerId} onOpen={reminder.mostDue ? onOpenReview : undefined} compact={!wide} />
         ) : null
       }
       overlay={(locate, watch) => (
         <>
           <LightingOverlay map={map} locate={locate} watch={watch} onReveal={firstReveal.onReveal} onBusy={setLightingBusy} />
           {hint.clusterId && canvasLevel === 1 && <ClusterHintBubble key={hint.clusterId} clusterId={hint.clusterId} changed={hint.changed} onDismiss={hint.dismiss} subjectHint={false} />}
-          {language.open && <LanguageFirst chosen={language.chosen} saving={language.saving} onPick={language.pick} onConfirm={language.confirm} />}
-          {aboutYouUp && (
-            <AboutYou
-              grades={aboutYouUp}
-              galaxies={map.subjects}
-              ticked={aboutYou.subjects}
-              saving={aboutYou.saving}
-              failed={aboutYou.failed}
-              onSave={aboutYou.save}
-              onLater={aboutYou.later}
-            />
-          )}
-          {first.asking && <FirstSubjectQuestion subjects={first.asking} onChoose={first.choose} />}
           {first.cluster && !findStar.path && (
-            <ClusterLandingBubble key={first.cluster.clusterId} clusterId={first.cluster.clusterId} star={first.cluster.star} others={landingOthers} locate={locate} watch={watch} onDismiss={dismissLanding} />
+            <CarouselLandingBubble
+              key={first.cluster.clusterId}
+              clusterId={first.cluster.clusterId}
+              onFindOwn={() => offerExamples(ownerId, findOwnExamples(t, map.subject.subjectId))}
+              watch={watch}
+              onDismiss={dismissLanding}
+            />
           )}
           {firstReveal.star && firstReveal.next && (
             <FirstLandingBubble key={firstReveal.star.unitId} star={firstReveal.star} next={firstReveal.next} avoid={firstReveal.lit ? [firstReveal.lit] : undefined} locate={locate} watch={watch} onDismiss={firstReveal.dismiss} />
@@ -308,11 +346,52 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
             />
           )}
           {startHere.pick && <StartHere key={startHere.pick.region.regionId} pick={startHere.pick} subjectId={map.subject.subjectId} onDismiss={startHere.dismiss} />}
-          {sceneLanding.star && (
-            <FirstLandingBubble star={sceneLanding.star} startable={!(demo && sceneLanding.star.chapter.lessonCount === 0)} onFindOwn={() => offerExamples(ownerId, findOwnExamples(t, map.subject.subjectId))} locate={locate} watch={watch} onDismiss={sceneLanding.dismiss} />
-          )}
           {reminderBubble && (
             <ReviewReminderBubble key={reminderBubble.unitId} star={reminderBubble} map={map} locate={locate} watch={watch} onDismiss={reminder.close} onWave={reminder.wave} />
+          )}
+          {contextTip === 'prerequisitesTip' && tipStar && (
+            <ContextTipBubble
+              key={tipStar.unitId}
+              tip="prerequisitesTip"
+              // The card's columns; on a phone, once its sheet is pulled up and they are in sight.
+              anchor='[data-star-card] [data-star-relations], [data-star-sheet="expanded"] [data-star-relations]'
+              around={['[data-star-card]', '[data-star-sheet]']}
+              sides={['left', 'above']}
+              reveal
+              // Never over the chosen star; on a phone, inside the sheet above its columns.
+              avoid={() => {
+                const spot = locate(tipStar.unitId)
+                if (!spot) return null
+                // The glyph and its name, plus the chosen ring drawn around it.
+                const box = starBox(spot)
+                const ring = Math.max(spot.size, 32)
+                return { x0: box.x0 - ring, y0: box.y0 - ring, x1: box.x1 + ring, y1: box.y1 + ring }
+              }}
+              inline="[data-star-sheet] [data-star-tip-slot]"
+              say={() => {
+                const first = t('star.prerequisites')
+                return starRelations(map, tipStar).after.length > 0
+                  ? t('contextTips.prerequisitesNext', { first, next: t('shell137.unlocks') })
+                  : t('contextTips.prerequisites', { first })
+              }}
+              watch={watch}
+              onDismiss={prerequisitesTip.done}
+            />
+          )}
+          {contextTip === 'reviewTip' && (
+            <ContextTipBubble
+              tip="reviewTip"
+              anchor="[data-review-reminder-open]"
+              // On a phone the chip is in the top rows: the tip stands under all of them.
+              around={['[data-starmap-phone-top]', '[data-review-reminder]']}
+              sides={['below', 'left']}
+              // On a phone the only room under the top rows is over the carousel's turn buttons:
+              // they step aside while the tip is up (a swipe and the dots still turn it).
+              clears="[data-carousel-step]"
+              say={() => t('contextTips.review')}
+              watch={watch}
+              onDismiss={reviewTip.done}
+            />
           )}
         </>
       )} />

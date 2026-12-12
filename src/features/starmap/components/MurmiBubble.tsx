@@ -134,10 +134,12 @@ export function dockedPlace(
   // Along the bottom: its middle below 60% of the map; along the top: its middle above 40%. A
   // control between them (a carousel's arrows, Ask's button on the edge) is beside the bubble,
   // which stops short of it. By the middle, not the near edge (card 139): the carousel's card is
-  // tall and its top reaches above 60% on a phone, yet it stands on the bottom all the same; a
-  // layer-wide overlay (`inset-0`) has its middle at half and stays out of both.
+  // tall and its top reaches above 60% on a phone, yet it stands on the bottom all the same; so does
+  // one starting below half and as wide as half the map. A layer-wide overlay (`inset-0`) has its
+  // middle at half and stays out of both.
   const middle = (rect: Rect) => (rect.y0 + rect.y1) / 2
-  const floor = Math.min(layer.height, ...controls.filter((rect) => middle(rect) > 0.6 * layer.height).map((rect) => rect.y0)) - GUTTER_PX
+  const below = (rect: Rect) => middle(rect) > 0.6 * layer.height || (rect.y0 > 0.5 * layer.height && rect.x1 - rect.x0 > layer.width / 2)
+  const floor = Math.min(layer.height, ...controls.filter(below).map((rect) => rect.y0)) - GUTTER_PX
   const ceiling = Math.max(0, ...controls.filter((rect) => middle(rect) < 0.4 * layer.height).map((rect) => rect.y1)) + GUTTER_PX
   const low = floor - box.height
   // No room between them: it docks under the top controls and runs over the bottom ones, never
@@ -246,6 +248,12 @@ export type MurmiBubbleProps = {
   widthClass?: string
   /** Where a star is drawn now, from the map's engine. */
   locate: (unitId: string) => StarOnScreen | null
+  /**
+   * Where the bubble goes instead of beside its star or docked across the map: for a bubble that
+   * stands by one of the map's own controls rather than a star (the carousel's card). With
+   * `width`, the bubble is that wide.
+   */
+  place?: (spot: StarOnScreen, size: { width: number; height: number }, layer: { width: number; height: number }, docked: boolean) => { x: number; y: number; side: string; width?: number }
   /** Calls `listener` when the map comes to rest; returns the way to stop. */
   watch?: (listener: () => void) => () => void
   onDismiss: () => void
@@ -267,6 +275,7 @@ export function MurmiBubble({
   leaveOnTap = false,
   widthClass = 'w-[min(320px,calc(100%-32px))]',
   locate,
+  place,
   watch,
   onDismiss,
   scheduler = animationFrameScheduler,
@@ -323,8 +332,11 @@ export function MurmiBubble({
         setDocked(isDocked)
         if (!isDocked) box.style.width = ''
         const size = { width: box.offsetWidth, height: box.offsetHeight }
-        let at: { x: number; y: number; side: string }
-        if (isDocked) {
+        let at: { x: number; y: number; side: string; width?: number }
+        if (place) {
+          at = place(spot, size, { width, height }, isDocked)
+          if (at.width !== undefined) box.style.width = `${at.width}px`
+        } else if (isDocked) {
           // Its height follows its width, so the next frame settles what this one measures.
           const dock = dockedPlace(spot, size, { width, height }, controls, strict, others)
           box.style.width = `${dock.width}px`
@@ -358,7 +370,7 @@ export function MurmiBubble({
       window.removeEventListener('resize', follow)
       unwatch?.()
     }
-  }, [unitId, avoidKey, locate, watch, scheduler])
+  }, [unitId, avoidKey, locate, place, watch, scheduler])
 
   // Into a chapter by the jump, from where a star is drawn (#50 point 5), as the star's card does.
   const jumpFrom = (from: string, to: string) => (event: MouseEvent<HTMLAnchorElement>) => {

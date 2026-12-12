@@ -16,13 +16,9 @@
     "retry": "Erneut versuchen"
   },
   "firstLanding": {
-    "title": "Hier anfangen: {{name}}",
-    "titleGrade": "Für deine Klassenstufe fängst du hier an: {{name}}",
-    "body": "Jeder Stern ist etwas zum Lernen. Kannst du das schon? Sag mir, wo ihr in der Schule gerade seid, dann finde ich deinen Stern.",
-    "start": "Mit diesem Stern beginnen",
+    "carousel": "Jedes Sternbild ist ein Kapitel, und seine Sterne sind das, was du lernst. Fang mit dem ersten an.",
     "later": "Erst umschauen",
-    "findOwn": "Meinen eigenen Stern finden",
-    "legendHint": "Farbe und Form eines Sterns zeigen, wo du stehst – auf der ganzen Sternkarte erklärt dir das der kleine Stern unten links."
+    "findOwn": "Meinen eigenen Stern finden"
   },
   "findOwn": {
     "examples": {
@@ -49,11 +45,6 @@
       }
     }
   },
-  "firstQuestion": {
-    "title": "Welches Fach hast du gerade in der Schule?",
-    "body": "Murmi bringt dich dort zu einem guten ersten Stern.",
-    "unsure": "Weiss nicht"
-  },
   "languageFirst": {
     "title": "In welcher Sprache möchtest du lernen?",
     "why": "In dieser Sprache rede ich mit dir und beantworte deine Fragen. Du kannst sie jederzeit unter «Ich» ändern.",
@@ -70,11 +61,12 @@
     "done": "Fertig",
     "saving": "Wird gespeichert …",
     "later": "Später",
-    "saveFailed": "Das wurde nicht gespeichert. Versuch es noch einmal oder mach mit «Später» weiter."
+    "saveFailed": "Das wurde nicht gespeichert. Versuch es noch einmal oder mach mit «Später» weiter.",
+    "startWith": "Womit möchtest du anfangen?"
   },
   "firstReveal": {
     "title": "Dein erster Stern leuchtet!",
-    "body": "Er leuchtet jetzt golden auf deiner Sternkarte. Als Nächstes: {{name}} – oder such dir selbst einen anderen Stern aus.",
+    "body": "Wenn ein ganzes Sternbild leuchtet, kommt es in deine Sammlung. Als Nächstes: {{name}}",
     "show": "Nächsten Stern zeigen",
     "later": "Alles klar"
   },
@@ -202,9 +194,6 @@
     "hintBodyChanged": "Jeder Bereich des Fachs ist jetzt ein echtes Sternbild. Zoome mit dem Mausrad oder zwei Fingern hinein – oder tipp auf ein Sternbild, dann siehst du es aus der Nähe.",
     "gotIt": "Verstanden",
     "close": "Schliessen",
-    "startTitle": "Fang in diesem Sternbild an",
-    "startTitleGrade": "Für deine Klassenstufe: Fang in diesem Sternbild an",
-    "startBody": "Dein erster Stern, {{name}}, ist hier. Tipp auf das Sternbild, dann holst du es nah heran.",
     "more": "Mehr"
   },
   "shell136": {
@@ -237,7 +226,12 @@
     "notTaken": "Nicht belegt",
     "continueKicker": "Weiterlernen",
     "reviewDue_one": "{{count}} Karte fällig",
-    "reviewDue_other": "{{count}} Karten fällig"
+    "reviewDue_other": "{{count}} Karten fällig",
+    "reveal": {
+      "title": "Das ist deine Galaxie.",
+      "body": "Jeder Planet ist ein Fach; die Sonne zeigt, wie viele Sterne bei dir insgesamt schon leuchten."
+    },
+    "brighter": "Deine Galaxie leuchtet jetzt ein bisschen heller. Mach nächstes Mal bei «Weiterlernen» weiter."
   },
   "regions137": {
     "regions": {
@@ -408,6 +402,12 @@
     "nextRegion": "Nächstes Sternbild: {{name}}",
     "zoomIn": "Alle Sterne ansehen",
     "notEnrolled": "Nicht belegt"
+  },
+  "contextTips": {
+    "prerequisites": "Die Sterne unter „{{first}}“ bereiten dich auf diesen hier vor.",
+    "prerequisitesNext": "Die Sterne unter „{{first}}“ bereiten dich auf diesen hier vor. „{{next}}“ zeigt, wohin es weitergeht.",
+    "review": "Gelernte Sterne brauchen ab und zu eine kurze Wiederholung. Tipp hier für ein paar Fragen, dann leuchten sie weiter.",
+    "gotIt": "Verstanden"
   },
   "emptyStates": {
     "album": {

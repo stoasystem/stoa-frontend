@@ -16,13 +16,9 @@
     "retry": "Try again"
   },
   "firstLanding": {
-    "title": "Start here: {{name}}",
-    "titleGrade": "For your year group, start here: {{name}}",
-    "body": "Every star is one thing to learn. Know all this already? Tell me where you are at school and I'll find your star.",
-    "start": "Start this star",
+    "carousel": "Each constellation is a chapter, and its stars are what you’ll learn. Start with the first one.",
     "later": "Look around first",
-    "findOwn": "Find my own star",
-    "legendHint": "A star’s colour and shape show where you are with it – on the whole star map, the little star at the bottom left explains them."
+    "findOwn": "Find my own star"
   },
   "findOwn": {
     "examples": {
@@ -49,11 +45,6 @@
       }
     }
   },
-  "firstQuestion": {
-    "title": "Which subject are you working on at school right now?",
-    "body": "Murmi will take you to a good first star there.",
-    "unsure": "Not sure"
-  },
   "languageFirst": {
     "title": "Which language do you want to learn in?",
     "why": "I’ll talk to you and answer your questions in this language. You can change it any time under Me.",
@@ -70,11 +61,12 @@
     "done": "Done",
     "saving": "Saving…",
     "later": "Later",
-    "saveFailed": "That wasn’t saved. Try again, or choose “Later” and carry on."
+    "saveFailed": "That wasn’t saved. Try again, or choose “Later” and carry on.",
+    "startWith": "Which one do you want to start with?"
   },
   "firstReveal": {
     "title": "Your first star is lit!",
-    "body": "It now shines gold on your star map. Next up: {{name}} – or pick any other star you like.",
+    "body": "When a whole constellation is lit, it goes into your collection. Next: {{name}}",
     "show": "Show me the next star",
     "later": "Got it"
   },
@@ -202,9 +194,6 @@
     "hintBodyChanged": "Each area of the subject is now a real constellation. Zoom in with the scroll wheel or two fingers – or tap a constellation to see it up close.",
     "gotIt": "Got it",
     "close": "Close",
-    "startTitle": "Start in this constellation",
-    "startTitleGrade": "For your year group, start in this constellation",
-    "startBody": "Your first star, {{name}}, is here. Tap the constellation to bring it close.",
     "more": "More"
   },
   "shell136": {
@@ -237,7 +226,12 @@
     "notTaken": "Not taking this subject",
     "continueKicker": "Continue learning",
     "reviewDue_one": "{{count}} card due",
-    "reviewDue_other": "{{count}} cards due"
+    "reviewDue_other": "{{count}} cards due",
+    "reveal": {
+      "title": "This is your galaxy.",
+      "body": "Each planet is a subject; the sun shows how many stars you’ve lit in total."
+    },
+    "brighter": "Your galaxy got a little brighter. Next time, pick up from ‘Continue learning’."
   },
   "regions137": {
     "regions": {
@@ -408,6 +402,12 @@
     "nextRegion": "Next constellation: {{name}}",
     "zoomIn": "See all stars",
     "notEnrolled": "Not taken"
+  },
+  "contextTips": {
+    "prerequisites": "The stars under ‘{{first}}’ prepare you for this one.",
+    "prerequisitesNext": "The stars under ‘{{first}}’ prepare you for this one. ‘{{next}}’ shows where it leads.",
+    "review": "Stars you’ve learned need a short review now and then. Tap here for a few questions and they stay lit.",
+    "gotIt": "Got it"
   },
   "emptyStates": {
     "album": {

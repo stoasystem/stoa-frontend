@@ -401,7 +401,7 @@ export function Composer({
   )
   /*
    * Where a voice question stands, over the field like the way to dictate:
-   * listening (with the time, against the minute), turning it into text, or
+   * listening (with the time, against the limit), turning it into text, or
    * what went wrong and the way on -- again, or typing. The field keeps what
    * it had through all of it.
    */
