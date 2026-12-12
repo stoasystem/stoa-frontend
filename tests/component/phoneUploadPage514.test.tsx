@@ -19,7 +19,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import i18n from '@/i18n'
 import { PhoneUploadPage } from '@/pages/upload/PhoneUploadPage'
 import { ApiError, apiErrorFromBody, httpClient } from '@/services/api/httpClient'
@@ -46,6 +46,9 @@ const TOKEN = `${'a1'.repeat(16)}.${'t'.repeat(43)}`
 let sent: Array<{ url: string; body: Record<string, unknown> }>
 /** Answers that replace the usual one for a path, first in first out. */
 let instead: Map<string, Array<() => never>>
+/** Paths whose next call waits until its signal aborts, and the signals they waited on. */
+let holdNext: Set<string>
+let held: AbortSignal[]
 const s3 = vi.fn<(url: string, init: RequestInit) => Promise<Response>>()
 
 function refuse(url: string, error: ApiError) {
@@ -63,8 +66,17 @@ beforeEach(async () => {
   await i18n.changeLanguage('en')
   sent = []
   instead = new Map()
-  post.mockImplementation(async (url: string, body?: unknown) => {
+  holdNext = new Set()
+  held = []
+  post.mockImplementation(async (url: string, body?: unknown, config?: { signal?: unknown }) => {
     sent.push({ url, body: body as Record<string, unknown> })
+    if (holdNext.delete(url)) {
+      const signal = config!.signal as AbortSignal
+      held.push(signal)
+      await new Promise((_, reject) =>
+        signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')), { once: true }),
+      )
+    }
     const override = instead.get(url)?.shift()
     if (override) override()
     if (url === '/upload-codes/redeem') {
@@ -262,5 +274,175 @@ describe('the page a QR opens on the phone', () => {
 
     expect(await screen.findByText('This link has no code. Scan the QR code on your computer again.')).toBeInTheDocument()
     expect(picker()).toBeNull()
+  })
+})
+
+/** jsdom has no object URLs; the page draws the chosen photo from one. */
+function objectUrls(url: string) {
+  Object.assign(URL, { createObjectURL: vi.fn(() => url), revokeObjectURL: vi.fn() })
+  onTestFinished(() => {
+    delete (URL as { createObjectURL?: unknown }).createObjectURL
+    delete (URL as { revokeObjectURL?: unknown }).revokeObjectURL
+  })
+}
+
+describe('the page around the upload (#791)', () => {
+  it('has no link to leave by: the code is gone from the address, and Back would not bring it', async () => {
+    openPage()
+
+    await waitFor(() => expect(window.location.hash).toBe(''))
+    expect(document.querySelector('[data-phone-upload-shell]')).not.toBeNull()
+    expect(document.querySelectorAll('a')).toHaveLength(0)
+  })
+
+  it('shows the photo and a spinner while it is sent, and the photo once it is there', async () => {
+    objectUrls('blob:the-photo')
+    let prepared!: () => void
+    prepareMock.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          prepared = () => resolve(new File([new Uint8Array(4096)], 'IMG_0001.jpg', { type: 'image/jpeg' }))
+        }),
+    )
+    openPage()
+
+    await user().upload(picker(), photo())
+
+    expect(await screen.findByText('Sending your photo…')).toBeInTheDocument()
+    expect(document.querySelector('[data-phone-sending]')).not.toBeNull()
+    expect(document.querySelector('img[data-phone-preview]')).toHaveAttribute('src', 'blob:the-photo')
+
+    prepared()
+    await screen.findByText(/Done! Go back to your computer/)
+    expect(document.querySelector('[data-phone-sending]')).toBeNull()
+    expect(document.querySelector('img[data-phone-preview]')).toHaveAttribute('src', 'blob:the-photo')
+  })
+
+  it('shows no photo that was refused before it went', async () => {
+    objectUrls('blob:the-file')
+    openPage()
+
+    await user().upload(picker(), new File(['%PDF'], 'notes.pdf', { type: 'application/pdf' }))
+
+    await screen.findByText('Only photos can be sent from here. Choose a photo.')
+    expect(document.querySelector('img[data-phone-preview]')).toBeNull()
+  })
+})
+
+/** The next PUT to S3 waits until it is aborted; the signal it waited on. */
+function holdS3() {
+  const signals: AbortSignal[] = []
+  s3.mockImplementationOnce(
+    (_url, init) =>
+      new Promise((_, reject) => {
+        signals.push(init.signal!)
+        init.signal!.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')), { once: true })
+      }),
+  )
+  return signals
+}
+
+const cancelButton = () => screen.queryByRole('button', { name: 'Cancel' })
+const offersChoice = () => screen.queryByRole('button', { name: 'Choose a photo' }) !== null
+
+describe('cancelling a photo on its way (#791)', () => {
+  beforeEach(() => objectUrls('blob:the-photo'))
+
+  it('offers no Cancel before a photo is chosen, nor once it is sent', async () => {
+    openPage()
+
+    expect(await screen.findByRole('button', { name: 'Choose a photo' })).toBeInTheDocument()
+    expect(cancelButton()).toBeNull()
+
+    await user().upload(picker(), photo())
+    await screen.findByText(/Done! Go back to your computer/)
+    expect(cancelButton()).toBeNull()
+  })
+
+  it('aborts the redemption, goes back to choosing without the photo, and sends another with the same code', async () => {
+    holdNext.add('/upload-codes/redeem')
+    openPage()
+
+    await user().upload(picker(), photo())
+    await waitFor(() => expect(held).toHaveLength(1))
+    expect(held[0].aborted).toBe(false)
+    expect(document.querySelector('img[data-phone-preview]')).not.toBeNull()
+
+    await user().click(cancelButton()!)
+
+    expect(held[0].aborted).toBe(true)
+    expect(offersChoice()).toBe(true)
+    expect(cancelButton()).toBeNull()
+    expect(screen.queryByText('Sending your photo…')).toBeNull()
+    expect(document.querySelector('img[data-phone-preview]')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    await user().upload(picker(), photo('IMG_0002.HEIC'))
+    await screen.findByText(/Done! Go back to your computer/)
+    expect(redemptions()).toHaveLength(2)
+    expect(redemptions().map((call) => call.body.code)).toEqual([CODE, CODE])
+    expect(urls().slice(1)).toEqual(['/upload-codes/redeem', '/upload-codes/parts/1', '/upload-codes/complete'])
+  })
+
+  it('sends nothing of a photo still being prepared when cancelled, and takes another', async () => {
+    let prepared!: () => void
+    prepareMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          prepared = () => resolve(new File([new Uint8Array(4096)], 'IMG_0001.jpg', { type: 'image/jpeg' }))
+        }),
+    )
+    openPage()
+
+    await user().upload(picker(), photo())
+    await user().click(await screen.findByRole('button', { name: 'Cancel' }))
+    prepared()
+    await waitFor(() => expect(offersChoice()).toBe(true))
+    expect(sent).toEqual([])
+
+    await user().upload(picker(), photo())
+    await screen.findByText(/Done! Go back to your computer/)
+    expect(redemptions()).toHaveLength(1)
+  })
+
+  it('aborts the PUT to S3 once the code is spent, and can only send that same photo again with its token', async () => {
+    const signals = holdS3()
+    openPage()
+
+    await user().upload(picker(), photo())
+    await waitFor(() => expect(signals).toHaveLength(1))
+
+    await user().click(cancelButton()!)
+
+    expect(signals[0].aborted).toBe(true)
+    expect(
+      await screen.findByText(
+        'Stopped. This code now belongs to this photo: send it again, or make a new code on your computer to send a different one.',
+      ),
+    ).toBeInTheDocument()
+    expect(cancelButton()).toBeNull()
+    // The upload was opened for this photo's size and type; no other can go.
+    expect(offersChoice()).toBe(false)
+    expect(document.querySelector('img[data-phone-preview]')).toHaveAttribute('src', 'blob:the-photo')
+    expect(urls()).not.toContain('/upload-codes/complete')
+
+    await user().click(screen.getByRole('button', { name: 'Try again' }))
+    await screen.findByText(/Done! Go back to your computer/)
+    expect(redemptions()).toHaveLength(1)
+    expect(sent.filter((call) => call.url === '/upload-codes/complete')[0].body.uploadToken).toBe(TOKEN)
+  })
+
+  it.each([
+    ['de', 'Abbrechen'],
+    ['fr', 'Annuler'],
+    ['it', 'Annulla'],
+  ])('says Cancel in %s', async (language, label) => {
+    await i18n.changeLanguage(language)
+    holdNext.add('/upload-codes/redeem')
+    openPage()
+
+    await user().upload(picker(), photo())
+
+    expect(await screen.findByRole('button', { name: label })).toBeInTheDocument()
   })
 })
