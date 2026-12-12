@@ -45,6 +45,7 @@ import {
   demoLanguage,
   demoReviewState,
   demoServerVersion,
+  newcomerOnKnowledgeBase,
   onDemoServerChange,
   unacknowledgedLit,
 } from '@/dev/preview/demoSource'
@@ -226,17 +227,18 @@ function demoFollowedSky(size: FixtureSize): KnowledgeMapResponse {
   // Mathematics, physics, German and English are the real knowledge base, which the read model gathers into star clusters (#747).
   const sky = withKnowledgeBase(demoSky(size, demoLanguage()), demoLanguage())
   const subjectId = DEMO_KNOWLEDGE_POINT.subjectId
-  const map = withDemoReviews(demoStarMapOverride(
-    {
-      subject: { subjectId, name: sky.galaxies.find((galaxy) => galaxy.subjectId === subjectId)?.name ?? subjectId },
-      nebulae: sky.nebulae,
-      stars: sky.stars,
-      prerequisites: sky.prerequisites,
-      summary: sky.summary,
-      subjects: sky.galaxies,
-    },
-    size,
-  ))
+  const base: StarMap = {
+    subject: { subjectId, name: sky.galaxies.find((galaxy) => galaxy.subjectId === subjectId)?.name ?? subjectId },
+    nebulae: sky.nebulae,
+    stars: sky.stars,
+    prerequisites: sky.prerequisites,
+    summary: sky.summary,
+    subjects: sky.galaxies,
+  }
+  // `&newcomer=kb`: the newcomer's sky on the knowledge base's own constellations.
+  const map = newcomerOnKnowledgeBase()
+    ? asNewcomer(base, completedLessons(), demoLanguage(), demoGradeNow())
+    : withDemoReviews(demoStarMapOverride(base, size))
   return withAlbumPreview({ subjectId, galaxies: map.subjects, nebulae: sky.nebulae, stars: map.stars, prerequisites: map.prerequisites, summary: map.summary })
 }
 

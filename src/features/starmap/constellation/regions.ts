@@ -94,6 +94,14 @@ export type RegionProgress = {
 }
 
 /** 地图里属于本区的星：表里的按星序，表外落到本区的（star.nebulaId 为区 id）按 order 接在后面。 */
+/**
+ * 这颗星是否属于这个区：重组表里列着它，或者表里没有它、它已经布局在这个区（nebulaId 是区 id），
+ * 与 membersOf 同一条规则。演示知识点这类不在表里的星，靠后一条找到自己的区。
+ */
+export function inRegion(star: Pick<Star, 'unitId' | 'nebulaId'>, region: ConstellationRegion): boolean {
+  return region.units.includes(star.unitId) || (star.nebulaId === region.regionId && !byUnit.has(star.unitId))
+}
+
 function membersOf(map: Pick<StarMap, 'stars'>, region: ConstellationRegion): Star[] {
   const place = new Map(region.units.map((unitId, i) => [unitId, i]))
   const listed: Star[] = []

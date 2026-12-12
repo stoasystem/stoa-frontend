@@ -16,13 +16,9 @@
     "retry": "Try again"
   },
   "firstLanding": {
-    "title": "Start here: {{name}}",
-    "titleGrade": "For your year group, start here: {{name}}",
-    "body": "Every star is one thing to learn. Know all this already? Tell me where you are at school and I'll find your star.",
-    "start": "Start this star",
+    "carousel": "Each constellation is a chapter, and its stars are what you’ll learn. Start with the first one.",
     "later": "Look around first",
-    "findOwn": "Find my own star",
-    "legendHint": "A star’s colour and shape show where you are with it – on the whole star map, the little star at the top right explains them."
+    "findOwn": "Find my own star"
   },
   "findOwn": {
     "examples": {
@@ -74,7 +70,7 @@
   },
   "firstReveal": {
     "title": "Your first star is lit!",
-    "body": "It now shines gold on your star map. Next up: {{name}} – or pick any other star you like.",
+    "body": "When a whole constellation is lit, it goes into your collection. Next: {{name}}",
     "show": "Show me the next star",
     "later": "Got it"
   },
@@ -202,9 +198,6 @@
     "hintBodyChanged": "Each area of the subject is now a real constellation. Zoom in with the scroll wheel or two fingers – or tap a constellation to see it up close.",
     "gotIt": "Got it",
     "close": "Close",
-    "startTitle": "Start in this constellation",
-    "startTitleGrade": "For your year group, start in this constellation",
-    "startBody": "Your first star, {{name}}, is here. Tap the constellation to bring it close.",
     "more": "More"
   },
   "shell136": {

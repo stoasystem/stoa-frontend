@@ -125,6 +125,23 @@ export function startAsNewcomer(again = false) {
   changed()
 }
 
+let knowledgeBaseNewcomer = false
+
+/**
+ * The newcomer on the real knowledge base's constellations (`&newcomer=kb`): the demo backend's
+ * own `GET /practice/knowledge-map` answers with the newcomer's sky, so the carousel's cards have
+ * their "Start" and the chapter reads the same sky. `&newcomer=1` keeps the demo sky laid out by
+ * the preview (`lighting.tsx`). For this page load; the address keeps it.
+ */
+export function startOnKnowledgeBase() {
+  knowledgeBaseNewcomer = true
+}
+
+/** Whether the demo backend answers the knowledge map as a newcomer's (`startOnKnowledgeBase`). */
+export function newcomerOnKnowledgeBase(): boolean {
+  return knowledgeBaseNewcomer && server.newcomer
+}
+
 /**
  * An account that never stored a language (`&languageFirst=1`, #627): the language first asks it.
  * As for the newcomer, only into a tab with no record yet (or `again`), so a reload keeps the one stored since.

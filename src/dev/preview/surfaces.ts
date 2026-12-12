@@ -34,7 +34,17 @@ export type Surface = {
    */
   focus?: string
   /** The demo backend's state to start from, when it is not #116's opening state. */
-  demo?: 'demo-point-finished' | 'review-due' | 'review-scheduled' | 'newcomer'
+  demo?: 'demo-point-finished' | 'review-due' | 'review-scheduled' | 'newcomer' | 'first-lit'
+  /**
+   * A newcomer whose profile already holds this year group, with mathematics ticked: "About you"
+   * does not ask, and a secondary year lands on the demo knowledge point, which has a chapter.
+   */
+  grade?: string
+  /**
+   * `knowledge-base`: a newcomer's sky on the knowledge base's own constellations (`&newcomer=kb`),
+   * where the carousel's cards say "Start", instead of the demo sky laid out by the preview.
+   */
+  sky?: 'knowledge-base'
   /**
    * `later`: "About you" (#591) already put off in this tab, for a newcomer's
    * surface that shows what comes after it.
@@ -167,12 +177,12 @@ export const SURFACES: readonly Surface[] = [
     readyWhen: '[data-about-you] [data-shown]',
   },
   // The first landing (plan A): a student who has not started anything lands on the whole
-  // view of the sky of clusters, Murmi beside the cluster that holds the recommended star
-  // (#769). A tap on that cluster opens its route scene on the star, its card open and Murmi
-  // there. "About you" put off, so it lands where the course starts.
+  // view, the carousel resting on the constellation that holds the recommended star, Murmi over
+  // the card's "Start" (2026-12). "About you" put off, so it lands where the course starts:
+  // "Integers", a placeholder with no chapter, whose "Start" opens its constellation instead.
   {
     id: 'map-newcomer',
-    label: 'Star map · newcomer, first landing beside the cluster to start in',
+    label: 'Star map · newcomer, first landing over the carousel card',
     path: (points) => withPoints('/', points),
     signedIn: true,
     stars: true,
@@ -180,6 +190,46 @@ export const SURFACES: readonly Surface[] = [
     aboutYou: 'later',
     guide: 'fresh',
     readyWhen: '[data-cluster-landing] [data-shown]',
+  },
+  // The same landing for a newcomer whose year group starts on the demo knowledge point, which has
+  // a chapter: the card's "Start" goes straight into it (2026-12, step 4 to step 5).
+  {
+    id: 'map-newcomer-start',
+    label: 'Star map · newcomer, first landing whose "Start" opens the chapter',
+    path: (points) => withPoints('/', points),
+    signedIn: true,
+    stars: true,
+    demo: 'newcomer',
+    grade: 'grade_9_secondary',
+    sky: 'knowledge-base',
+    guide: 'fresh',
+    readyWhen: '[data-cluster-landing] [data-shown]',
+  },
+  // A newcomer's first chapter: Murmi on the stop to go on from (2026-12, step 5).
+  {
+    id: 'chapter-first',
+    label: 'Chapter · first visit, Murmi on the current stop',
+    path: () => `/chapter/${unitId}`,
+    signedIn: true,
+    stars: false,
+    demo: 'newcomer',
+    grade: 'grade_9_secondary',
+    sky: 'knowledge-base',
+    guide: 'fresh',
+    readyWhen: '[data-chapter-intro]',
+  },
+  // The first star lit: back on the map from its last lesson, the flare, then the pull-back and
+  // Murmi beside the next star (2026-12, step 7).
+  {
+    id: 'first-reveal',
+    label: 'Star map · first star lit, Murmi beside the next one',
+    path: (points) => withPoints(`/map/${subjectId}/${clusterId}/${unitId}`, points),
+    signedIn: true,
+    stars: true,
+    demo: 'first-lit',
+    grade: 'grade_9_secondary',
+    sky: 'knowledge-base',
+    readyWhen: '[data-first-landing] [data-shown]',
   },
   // The whole first sign-in (docs/research/user-onboarding-design.md): the invitation link,
   // signing in, which subject school is on, and the first landing on "Integers", where the

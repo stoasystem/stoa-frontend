@@ -1,8 +1,8 @@
 /**
  * The onboarding goes on past "Integers" (#586):
  *
- *   1. the first landing's bubble offers "Find my own star" beside "Start
- *      this star" and "Look around first";
+ *   1. the first landing's bubble over the carousel's card (whose "Start"
+ *      is the way in) offers "Find my own star" beside "Look around first";
  *   2. taking it hands over to the docked composer: focused, highlighted once,
  *      two or three things to say for the landing star's subject, one of which
  *      goes out at a tap, in a conversation of its own, and finds its star as
@@ -34,7 +34,8 @@ import { AskServerProvider } from '@/features/ask/server/askServer'
 import { StageWithAsk } from '@/features/chapter/StageAsk'
 import { findStarPath } from '@/features/starmap/model/missingStars'
 import { exampleGroupFor, findOwnExamples } from '@/features/starmap/onboarding/findOwnStar'
-import { BUBBLE_EXIT_MS, FirstLandingBubble } from '@/features/starmap/onboarding/FirstLandingBubble'
+import { CarouselLandingBubble } from '@/features/starmap/onboarding/CarouselLanding'
+import { BUBBLE_EXIT_MS } from '@/features/starmap/onboarding/FirstLandingBubble'
 import { dockedPlace, placeAvoiding, starBox } from '@/features/starmap/components/MurmiBubble'
 import { FindStarBubble } from '@/features/starmap/findStar/FindStarBubble'
 import i18n from '@/i18n'
@@ -99,25 +100,24 @@ beforeEach(async () => {
 })
 
 describe('1. the first landing offers two ways on', () => {
-  it('has "Find my own star" beside "Start this star" and "Look around first", and hands over before Murmi goes', () => {
-    const star = newcomerMap().stars.find((candidate) => candidate.unitId === KP)!
+  it('has "Find my own star" beside "Look around first" (the card’s "Start" is the way in), and hands over before Murmi goes', () => {
     const clock = fakeClock()
     const findOwn = vi.fn()
     const dismissed = vi.fn()
     render(
       <I18nextProvider i18n={i18n}>
         <MemoryRouter>
-          <FirstLandingBubble star={star} onFindOwn={findOwn} locate={() => ({ x: 100, y: 100, size: 20 })} onDismiss={dismissed} scheduler={clock} />
+          <CarouselLandingBubble clusterId="numbers" onFindOwn={findOwn} locate={() => ({ x: 500, y: 560, size: 0 })} onDismiss={dismissed} scheduler={clock} />
         </MemoryRouter>
       </I18nextProvider>,
     )
-    const layer = document.querySelector<HTMLElement>('[data-first-landing]')!
+    const layer = document.querySelector<HTMLElement>('[data-cluster-landing]')!
     Object.defineProperty(layer, 'clientWidth', { value: 1024 })
     Object.defineProperty(layer, 'clientHeight', { value: 700 })
     act(() => clock.advance(500))
-    expect(screen.getByText(/Tell me where you are at school/)).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Start this star' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Look around first' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Each constellation is a chapter, and its stars are what you’ll learn. Start with the first one.' })).toBeTruthy()
+    expect(layer.querySelector('a')).toBeNull()
+    expect([...layer.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['Find my own star', 'Look around first'])
 
     vi.useFakeTimers()
     fireEvent.click(screen.getByRole('button', { name: 'Find my own star' }))
@@ -128,19 +128,6 @@ describe('1. the first landing offers two ways on', () => {
     })
     expect(dismissed).toHaveBeenCalledTimes(1)
     vi.useRealTimers()
-  })
-
-  it('offers it on the placeholder star too, where there is no chapter to start', () => {
-    const star = newcomerMap().stars.find((candidate) => candidate.unitId === 'numbers-1')!
-    render(
-      <I18nextProvider i18n={i18n}>
-        <MemoryRouter>
-          <FirstLandingBubble star={star} startable={false} onFindOwn={() => {}} locate={() => null} onDismiss={() => {}} scheduler={fakeClock()} />
-        </MemoryRouter>
-      </I18nextProvider>,
-    )
-    const bubble = document.querySelector('[data-first-landing]')!
-    expect([...bubble.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['Find my own star', 'Look around first'])
   })
 })
 

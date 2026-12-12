@@ -1,20 +1,20 @@
 /**
  * A newcomer's first landing on a sky of clusters (#769) says "start in this
- * cluster": the cluster it means is ringed on the canvas, and Murmi's bubble
- * never covers that cluster's name or its stars.
+ * constellation": the one it means is ringed on the canvas, and Murmi's
+ * bubble over the carousel's card never covers its stars.
  *
  *   A. the ring (`LANDING_MARK`): drawn round the marked cluster's stars by
  *      the real renderer, only while one is marked; it pulses with the
  *      recommended star's breath, and holds still under reduced motion;
- *   B. the bubble's place, from the real engine's whole view and the real
- *      renderer's name boxes: at 1280 x 800 beside the cluster
- *      (`placeAvoiding`), at 375 x 812 docked (`dockedPlace`), clear of the
- *      cluster's name and stars both times.
+ *   B. the bubble's place (`placeOverCard`), with the real engine making room
+ *      for the docked one (`setCarouselBubble`): at 1280 x 800 left of the
+ *      card's primary button, level with it, at 375 x 812 across the map
+ *      above the card, clear of the constellation's stars both times.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { dockedPlace, placeAvoiding, starBox } from '@/features/starmap/components/MurmiBubble'
-import { StarMapEngine, type StarOnScreen } from '@/features/starmap/engine/starMapEngine'
-import { CLUSTER_STARS_SHARE, hintCluster } from '@/features/starmap/onboarding/ClusterHint'
+import { placeOverCard } from '@/features/starmap/onboarding/CarouselLanding'
+import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
+import { hintCluster } from '@/features/starmap/onboarding/ClusterHint'
 import { clusterAsDrawn, createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
 import type { SceneData, SceneFrame, StarMapRenderer } from '@/features/starmap/render/types'
 import { subjectOfNebula } from '@/features/starmap/model/starMap'
@@ -161,79 +161,50 @@ describe('A. the ring round the cluster to start in', () => {
   })
 })
 
-// 卡 138 A：转盘上区名不写在画布上，只验气泡避开那座的星。
-describe("B. the bubble keeps clear of the cluster's name and stars", () => {
-  /** The cluster as the bubble sees it (`ClusterLandingBubble`'s `near`): its stars' share of the disc, its name. */
-  function spotOf(view: ReturnType<typeof wholeView>, id: string): StarOnScreen {
-    const spot = view.engine.nebulaOnScreen(id)!
-    return { ...spot, size: spot.size * CLUSTER_STARS_SHARE }
-  }
-
-  /** Each of mathematics' clusters in turn as the one to start in: where the bubble goes. */
-  function placeFor(view: ReturnType<typeof wholeView>, layer: { width: number; height: number }, controls: Rect[], docked: boolean) {
+// 卡 138 A：转盘上区名不写在画布上。新同学的气泡（CarouselLanding）宽屏站在主按钮左边、与它齐平；
+// 手机上贴边横跨在信息卡上方，页面把它的框交给画布（setCarouselBubble），正中星座连金圈一起让出它：气泡不压那座的星。
+describe("B. the bubble over the carousel's card keeps clear of the constellation's stars", () => {
+  /** Each of mathematics' constellations in turn on the carousel, the card `room` px tall from the bottom: where the bubble goes. */
+  function placeFor(view: ReturnType<typeof wholeView>, layer: { width: number; height: number }, room: number, size: { width: number; height: number }, docked: boolean) {
     const ids = view.map.nebulae.filter((nebula) => subjectOfNebula(view.map, nebula.topicId) === 'math').map((nebula) => nebula.topicId)
+    view.engine.setCarouselRoom(room)
     return ids.map((clusterId) => {
-      // 卡 138 A：转盘上要圈的那座先转到正中；两侧的星座画成虚化的图，不另避让。
       view.engine.carouselTo(clusterId)
       view.clock.advance(600)
-      const spot = spotOf(view, clusterId)
-      const others: StarOnScreen[] = []
-      const [strict = null, ...rest] = others.map((other) => starBox(other))
-      const names = others.flatMap((other) => (other.name ? [other.name] : []))
-      const height = 140
-      const rect = (at: StarOnScreen): Rect => {
-        if (docked) {
-          const dock = dockedPlace(at, { height }, layer, controls, strict, [...rest, ...names])
-          return { x0: dock.x, y0: dock.y, x1: dock.x + dock.width, y1: dock.y + height }
-        }
-        const place = placeAvoiding(at, { width: 320, height }, layer, controls, strict, [...rest, ...names])
-        return { x0: place.x, y0: place.y, x1: place.x + 320, y1: place.y + height }
-      }
-      if (!docked) return { clusterId, name: spot.name, stars: starsOf(view, clusterId), bubble: rect(spot) }
-      // 卡 139 L：页面把贴边气泡的框交给画布（setCarouselBubble），正中星座框让出它，气泡再按新位置落一次。
-      view.engine.setCarouselBubble(rect(spot))
-      view.clock.advance(100)
-      const settled = spotOf(view, clusterId)
-      const bubble = rect(settled)
-      view.engine.setCarouselBubble(bubble)
-      view.clock.advance(100)
-      return { clusterId, name: settled.name, stars: starsOf(view, clusterId), bubble }
+      // The primary button: left of the card's middle on a wide screen (90 px wide, its middle 100 px under the card's top), across it on a phone.
+      const spot = docked
+        ? { x: layer.width / 2, y: layer.height - room, size: 0 }
+        : { x: layer.width / 2 - 80, y: layer.height - room, size: 0, left: layer.width / 2 - 125, middle: layer.height - room + 100 }
+      const at = placeOverCard(spot, size, layer, docked)
+      const bubble = { x0: at.x, y0: at.y, x1: at.x + (at.width ?? size.width), y1: at.y + size.height }
+      // Only the docked bubble takes room from the constellation (StarMapView's `landingDocked`).
+      if (docked) view.engine.setCarouselBubble(bubble)
+      view.clock.advance(600)
+      return { clusterId, spot, bubble, stars: starsOf(view, clusterId) }
     })
   }
 
-  it('beside the cluster at 1280 x 800, whichever cluster it is', () => {
+  it('left of the primary button at 1280 x 800, level with it, whichever constellation it is', () => {
     const view = wholeView(1280, 800)
-    // The page's controls: the switcher and header along the top, zoom bottom right, the composer bottom middle.
-    const controls = [
-      { x0: 0, y0: 0, x1: 1280, y1: 150 },
-      { x0: 1216, y0: 634, x1: 1256, y1: 708 },
-      { x0: 320, y0: 732, x1: 960, y1: 778 },
-    ]
-    const placed = placeFor(view, { width: 1280, height: 800 }, controls, false)
+    const placed = placeFor(view, { width: 1280, height: 800 }, 236, { width: 320, height: 96 }, false)
     expect(placed.length).toBe(16)
     for (const each of placed) {
-      expect(each.name, `${each.clusterId}: no name on the carousel`).toBeUndefined()
+      expect(each.bubble.x1, `${each.clusterId}: left of the button`).toBeLessThanOrEqual(each.spot.x)
+      expect(each.bubble.y0 < each.spot.y + 100 && each.spot.y + 100 < each.bubble.y1, `${each.clusterId}: level with the button`).toBe(true)
       expect(meets(each.bubble, each.stars), `${each.clusterId}: its stars`).toBe(false)
     }
     view.engine.destroy()
   })
 
-  it('docked at 375 x 812, whichever cluster it is', () => {
+  it('across the map just above the card at 375 x 812, whichever constellation it is', () => {
     const view = wholeView(375, 812)
-    // The phone's controls: the header and switcher along the top, help and zoom along the bottom, the composer under them.
-    const controls = [
-      { x0: 0, y0: 0, x1: 375, y1: 180 },
-      { x0: 16, y0: 676, x1: 48, y1: 708 },
-      { x0: 319, y0: 642, x1: 359, y1: 716 },
-      { x0: 12, y0: 732, x1: 363, y1: 778 },
-    ]
-    const placed = placeFor(view, { width: 375, height: 812 }, controls, true)
+    const placed = placeFor(view, { width: 375, height: 812 }, 330, { width: 343, height: 150 }, true)
     expect(placed.length).toBe(16)
     for (const each of placed) {
-      expect(each.name, `${each.clusterId}: no name on the carousel`).toBeUndefined()
-      expect(meets(each.bubble, each.stars), `${each.clusterId}: its stars`).toBe(false)
+      expect(each.bubble).toMatchObject({ x0: 16, x1: 359 })
+      expect(each.bubble.y1, `${each.clusterId}: above the card`).toBeLessThanOrEqual(each.spot.y)
       expect(each.bubble.y0, `${each.clusterId}: under the top controls`).toBeGreaterThanOrEqual(180)
-      expect(each.bubble.y1).toBeLessThanOrEqual(812)
+      expect(meets(each.bubble, each.stars), `${each.clusterId}: its stars`).toBe(false)
     }
     view.engine.destroy()
   })
