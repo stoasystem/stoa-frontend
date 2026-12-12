@@ -380,5 +380,6 @@ export function canvasText(t: (key: string) => string): CanvasText {
     ready: t('canvas137.state.ready'),
     recommended: t('canvas137.state.recommended'),
     waiting: t('canvas137.state.waiting'),
+    next: t('canvas137.next'),
   }
 }

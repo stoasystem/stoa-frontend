@@ -35,6 +35,8 @@ export type CanvasText = {
   ready: string
   recommended: string
   waiting: string
+  /** 卡 139 补：该去的那颗星名字前的「下一步：」。 */
+  next?: string
 }
 
 /** The connection lines' inks (#121), from the `--starmap-link-*` and `--starmap-bridge` sky tokens. */
@@ -313,6 +315,11 @@ export type SceneFrame = {
   wholeMap?: boolean
   /** The star picked out (keyboard focus, the star layer), or -1. */
   focusStar: number
+  /**
+   * 卡 139 补：第 1 级（转盘正中的星座）与第 2 级（对准的星座）里眼下该去的那颗星（regions.ts 的 restingNext），
+   * 名字写成「下一步：名字」，以及它有多显；没有为 undefined。
+   */
+  nextName?: { star: number; alpha: number }
   /** The nebula whose link has keyboard focus, drawn with a ring, or -1. */
   highlightNebula: number
   hoveredNebula?: number
@@ -488,7 +495,20 @@ export type RenderStats = {
  * px of the stage (both lines of a name in two), its alpha, whether a leader
  * ties it to its star and whether it sits on the opaque backing (#755).
  */
-export type StarNameBox = { star: number; x0: number; y0: number; x1: number; y1: number; alpha: number; leader: boolean; backed: boolean; /** 卡 137：第 3 级名字下的状态行。 */ status?: string }
+export type StarNameBox = {
+  star: number
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+  alpha: number
+  leader: boolean
+  backed: boolean
+  /** 卡 137：第 3 级名字下的状态行。 */
+  status?: string
+  /** 卡 139 补：写成「下一步：名字」的那一个；点它和点它的星一样。 */
+  next?: boolean
+}
 
 /** A name at the screen's edge as drawn (`RenderStats.edgeLabels`): its text, its box in CSS px of the stage, its alpha. */
 export type EdgeLabelBox = { text: string; x0: number; y0: number; x1: number; y1: number; alpha: number }

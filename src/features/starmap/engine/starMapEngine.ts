@@ -1462,6 +1462,7 @@ export class StarMapEngine {
     if (this.grab?.dragging) return 'grabbing'
     if (this.pointers.size > 0) return ''
     if (this.grabbable(x, y, 'mouse') >= 0) return 'grab'
+    if (this.nextNameAt(x, y)) return 'pointer'
     if (this.carouselOn()) return this.hoverRingAt(x, y) >= 0 ? 'zoom-in' : this.carouselHit(x, y) >= 0 ? 'pointer' : ''
     // From far out, a click on a cluster goes into it (#756): the magnifier says
     // so, as its ring does (`hoverRingAt`), while no single star can be picked yet.
@@ -1512,7 +1513,7 @@ export class StarMapEngine {
   /** Whether a tap here would open something. The same reach `choose` uses. */
   private wouldChoose(x: number, y: number): boolean {
     if (!this.map || this.viewport.width === 0) return false
-    if (this.pickStar(x, y) || this.beaconAt(x, y)) return true
+    if (this.nextNameAt(x, y) || this.pickStar(x, y) || this.beaconAt(x, y)) return true
     const target = this.target
     const named = this.nebulaNameAt(x, y)
     if (named) return !(target.layer === 'nebula' && target.nebulaId === named)
@@ -2337,6 +2338,14 @@ export class StarMapEngine {
     return null
   }
 
+  /** 卡 139 补：「下一步：名字」画在 `(x, y)` 下的那颗星，或 null：点它打开那颗星的星卡，第 1 级也一样。 */
+  private nextNameAt(x: number, y: number): Star | null {
+    for (const box of this.renderer.stats.starNames ?? []) {
+      if (box.next && box.alpha > 0.05 && x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) return this.stars[box.star] ?? null
+    }
+    return null
+  }
+
   /** The star whose name is drawn under `(x, y)`, or -1 (#755: hovering a name lifts its star). */
   private starNameAt(x: number, y: number): number {
     for (const box of this.renderer.stats.starNames ?? []) {
@@ -2402,6 +2411,15 @@ export class StarMapEngine {
   /** A tap; a second one close by, soon after a first that chose nothing, zooms in ×2 around it. */
   private tap(x: number, y: number) {
     if (!this.map) return
+    // 卡 139 补：点「下一步：名字」打开那颗星的星卡（在转盘上也是，不只是进星座）。
+    const next = this.nextNameAt(x, y)
+    if (next) {
+      this.lastTap = null
+      const target = this.target
+      if (target.layer === 'star' && target.unitId === next.unitId) this.recentre()
+      else this.request({ layer: 'star', nebulaId: next.nebulaId, unitId: next.unitId }, 'fly')
+      return
+    }
     // 卡 138 A：转盘上点正中那座进第 2 级，点两侧的转过去；没有双击。
     if (this.carouselOn()) {
       this.lastTap = null
@@ -2793,6 +2811,23 @@ export class StarMapEngine {
     return liveKinds({ breathe, guide, mark })
   }
 
+  /**
+   * 卡 139 补：名字写成「下一步：…」的那颗：第 2 级是呼吸的那颗（对准的星座里该去的），第 1 级是转盘正中那座
+   * 里该去的；选中一颗星（第 3 级）后不写，随第 3 级淡出。星座锁着或全点亮了就没有。
+   */
+  private nextName(): { star: number; alpha: number } | undefined {
+    const next = this.scene?.regionNext
+    if (!next || !this.figured || this.target.layer === 'star') return undefined
+    if (this.level >= 2) {
+      const star = this.breathingStar()
+      return star >= 0 ? { star, alpha: this.levelAmount * (1 - this.detailAmount) } : undefined
+    }
+    if (!this.carouselOn()) return undefined
+    const n = this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion()
+    const star = n >= 0 ? (next[n] ?? -1) : -1
+    return star >= 0 ? { star, alpha: this.carouselAmountNow() } : undefined
+  }
+
   /** 卡 137 补：慢慢呼吸的那一颗：对准的星座（第 2、3 级）里眼下该去的星；第 1 级与没有时为 -1。 */
   private breathingStar(): number {
     const next = this.scene?.regionNext
@@ -2945,6 +2980,7 @@ export class StarMapEngine {
       chosenNebula: chosen,
       wholeMap: target.layer === 'map',
       focusStar,
+      nextName: this.nextName(),
       hoveredNebula: this.hoveredNebula,
       hoverRing: this.hoverRing,
       markCluster: this.markedCluster ? (this.nebulaIndex.get(this.markedCluster) ?? -1) : -1,

@@ -1403,7 +1403,11 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       // Where each star name went, for the pointer (#755: hovering a name lifts its star).
       const starNameBoxes: StarNameBox[] = []
       stats.starNames = starNameBoxes
-      if (frame.starLabelAlpha > 0.01 || (drag && drag.amount > 0.01)) {
+      // 卡 139 补：该去的那颗（第 1、2 级）写「下一步：名字」，取代它平常的名字，第 1 级别的星不写名字时也写。
+      const nextPrefix = frame.text?.next ?? ''
+      const nextAlpha = nextPrefix && frame.nextName && frame.nextName.star >= 0 && frame.nextName.star < count ? frame.nextName.alpha : 0
+      const nextI = nextAlpha > 0.01 ? frame.nextName!.star : -1
+      if (frame.starLabelAlpha > 0.01 || (drag && drag.amount > 0.01) || nextI >= 0) {
         // 卡 137：星座天空的星名用正文字。不写学习顺序的序号（卡 137 补：先后由解锁动效与呼吸的那一颗说）。
         const fonts137 = colours.fonts ?? { heading: colours.fontFamily, body: colours.fontFamily, number: colours.fontFamily }
         const nameFont = () => (figured ? setFontFamily(13, 500, fonts137.body) : setFont(13, 500))
@@ -1478,14 +1482,14 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           // or while linked to a dragged star (its names say what it connects to).
           const asked = Math.max(hoverFades.get(i) ?? 0, drag && drag.related[i] === 1 ? drag.amount : 0)
           const share = held ? 1 : Math.max((key ? 1 : rest) * (reach ? reachFade(d, reach) : 1), asked)
-          const base = Math.max(frame.starLabelAlpha * share, grabbed(i))
+          const base = Math.max(frame.starLabelAlpha * share, grabbed(i), i === nextI ? nextAlpha : 0)
           const known = labelFades.get(`s${i}`)
           if (base < 0.01 && !(known && known.alpha > 0)) continue
-          candidates.push({ i, base, d, was: known?.placed ?? false, key: key || asked > 0, insist: insists(i) })
+          candidates.push({ i, base, d, was: known?.placed ?? false, key: key || asked > 0 || i === nextI, insist: insists(i) })
         }
         // The dragged star first, the focused and hovered stars next, then the key stars,
         // then the names already up (they keep their place), then by distance.
-        const first = (i: number) => (drag && drag.star === i ? -2 : i === frame.focusStar || i === hovered ? -1 : 0)
+        const first = (i: number) => (drag && drag.star === i ? -2 : i === frame.focusStar || i === hovered || i === nextI ? -1 : 0)
         // 卡 137 补：没有编号之后，名字是孩子认星的唯一线索。挤不下时先留下一步（呼吸的那颗）、在学的，再是点亮的。
         const breathing = frame.attention?.breathe ?? -1
         const relevance = (i: number) => (i === breathing ? 0 : state[i] === STATE_IN_PROGRESS ? 1 : state[i] === STATE_LIT ? 2 : 3)
@@ -1494,15 +1498,22 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         let placedNames = 0
         for (const { i, base, insist } of candidates) {
           const entry = fadeOf(`s${i}`)
-          const textLines = (starNameLines[i] ??= linesOf(scene.names[i]))
-          const status = textLines.length > 0 ? statusOf(i) : ''
+          const isNext = i === nextI
+          // 「下一步：名字」放得下一行就一行，否则「下一步：」一行、名字另起（至多两行）。
+          const nextLines = (): string[] => {
+            const one = `${nextPrefix} ${scene.names[i]}`
+            return ctx.measureText(one).width <= lineCut ? [one] : [nextPrefix, ...linesOf(scene.names[i])]
+          }
+          const textLines = isNext ? nextLines() : (starNameLines[i] ??= linesOf(scene.names[i]))
+          const status = textLines.length > 0 && !isNext ? statusOf(i) : ''
           let statusW = 0
           if (status) {
             metaFont()
             statusW = ctx.measureText(status).width + 6
             nameFont()
           }
-          const nameWidth = Math.max(statusW, (starNameWidths[i] ??= Math.max(...textLines.map((l) => ctx.measureText(l).width)) + 6))
+          const widest = () => Math.max(...textLines.map((l) => ctx.measureText(l).width)) + 6
+          const nameWidth = Math.max(statusW, isNext ? widest() : (starNameWidths[i] ??= widest()))
           // A name in two lines is placed as the box of both (#755).
           const nameH = nameHeight(Math.max(1, textLines.length)) + (status ? meta.line : 0)
           // Every star tries the four sides, then the corners (#755: so a nebula's ordinary stars find room as it opens;
@@ -1600,15 +1611,25 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             else ctx.rect(back.x0, back.y0, back.x1 - back.x0, back.y1 - back.y0)
             ctx.fill()
           }
-          if (entry.backed) {
-            // The backing does the outline's work: the text alone over it (one stroke of text less a name).
-            ctx.globalAlpha = alpha
-            ctx.fillStyle = color
-            textLines.forEach((line, k) => ctx.fillText(line, textX, at.y0 + 1 + k * nameKeep.lineHeightPx))
-          } else {
-            ctx.globalAlpha = alpha
-            textLines.forEach((line, k) => outlinedText(line, textX, at.y0 + 1 + k * nameKeep.lineHeightPx, color, colours.sky, nameHalo))
+          // The backing does the outline's work: the text alone over it (one stroke of text less a name).
+          const ink = (line: string, lx: number, ly: number, fill: string) => {
+            if (entry.backed) {
+              ctx.fillStyle = fill
+              ctx.fillText(line, lx, ly)
+            } else outlinedText(line, lx, ly, fill, colours.sky, nameHalo)
           }
+          ctx.globalAlpha = alpha
+          textLines.forEach((line, k) => {
+            const ly = at.y0 + 1 + k * nameKeep.lineHeightPx
+            if (!isNext || k > 0) return ink(line, textX, ly, isNext ? colours.text : color)
+            // 「下一步：」用淡一级的字色，名字用亮的。
+            if (line === nextPrefix) return ink(line, textX, ly, colours.textBody)
+            const lineStart = textX - ctx.measureText(line).width / 2
+            ctx.textAlign = 'left'
+            ink(nextPrefix, lineStart, ly, colours.textBody)
+            ink(line.slice(nextPrefix.length), lineStart + ctx.measureText(nextPrefix).width, ly, colours.text)
+            ctx.textAlign = 'center'
+          })
           if (status) {
             const statusY = at.y0 + 1 + (textLines.length - 1) * nameKeep.lineHeightPx + 17
             metaFont()
@@ -1620,7 +1641,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             nameFont()
           }
           ctx.textAlign = 'center'
-          starNameBoxes.push({ star: i, x0: at.x0, y0: at.y0, x1: at.x1, y1: at.y1, alpha, leader: leader !== null, backed: entry.backed, ...(status ? { status } : {}) })
+          starNameBoxes.push({ star: i, x0: at.x0, y0: at.y0, x1: at.x1, y1: at.y1, alpha, leader: leader !== null, backed: entry.backed, ...(status ? { status } : {}), ...(isNext ? { next: true } : {}) })
           names.stars += 1
         }
       }
