@@ -105,6 +105,20 @@ beforeEach(async () => {
   ;({ streamConversationMessage } = server.stream)
 })
 
+describe('the subject a conversation started beside an exercise keeps to (stoa-backend#729)', () => {
+  it('is the lesson\'s, so its answers keep to it', async () => {
+    mount(
+      <StageWithAsk practice={{ context: practice }} subjectId="subj-english">
+        <p>exercise</p>
+      </StageWithAsk>,
+    )
+    await ask('What does "thrive" mean?')
+
+    await waitFor(() => expect(createConversation).toHaveBeenCalledTimes(1))
+    expect(createConversation.mock.calls[0][0]).toMatchObject({ subject: 'english', practiceContext: practice })
+  })
+})
+
 describe('K3: the first question asked beside an exercise', () => {
   it('is sent again with its exercise, under the key the server took it with', async () => {
     // The conversation is made, and its first question's answer fails in a way that may be tried again.

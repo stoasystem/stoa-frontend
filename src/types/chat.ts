@@ -139,7 +139,8 @@ export type ChatMessage = {
 export type ConversationSummary = {
   id: string
   title: string
-  subject: string
+  /** `null` for a conversation opened for no particular subject: any subject is answered in it (stoa-backend#729). */
+  subject: string | null
   grade: string
   updatedAt: string
   lastMessagePreview?: string
@@ -166,7 +167,12 @@ export type SendMessageResponse = {
 }
 
 export type CreateConversationRequest = {
-  subject: string
+  /**
+   * The subject every answer keeps to. Left out for no particular subject
+   * (stoa-backend#729): a question asked from the star map's home is answered
+   * whatever subject it is about.
+   */
+  subject?: string | null
   grade: string
   initialMessage?: string
   practiceContext?: PracticeContextRef

@@ -53,7 +53,11 @@ export function useLitMoments(ownerId: string | undefined): LitMoment[] {
 /** The conversation a thread shows: what decides which lit moments are its. */
 export type LitMomentThread = {
   id: string
-  subject: string | undefined
+  /**
+   * `null` for a conversation of no particular subject (stoa-backend#729):
+   * only the moments it lit itself are its, whatever their subject.
+   */
+  subject: string | null | undefined
   /** When its first message was sent, ISO 8601; `undefined` while it has none. */
   startedAt: string | undefined
 }
@@ -62,13 +66,17 @@ export type LitMomentThread = {
  * The subject an id names (`math`, `subj-math`, `Mathematik`, `Physik`...),
  * through the app's one alias table; one it does not know is kept as sent.
  */
-function subjectOf(id: string | undefined) {
+function subjectOf(id: string | null | undefined) {
   if (!id) return undefined
   return normalSubjectId(id) ?? id.trim().toLowerCase()
 }
 
 /** The moments whose card this conversation shows (#267). */
 export function litMomentsFor(moments: readonly LitMoment[], thread: LitMomentThread): LitMoment[] {
+  if (thread.subject === null) {
+    const own = moments.filter((moment) => moment.conversationId === thread.id)
+    return own.length > 0 ? own : NONE
+  }
   const subject = subjectOf(thread.subject)
   if (!subject) return NONE
   const started = thread.startedAt === undefined ? Number.NaN : Date.parse(thread.startedAt)

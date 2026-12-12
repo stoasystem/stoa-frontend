@@ -4,7 +4,7 @@ import { SUBJECT_ALIASES } from '@/lib/subjects'
 const TITLE_SEPARATORS = ['–', '—', '-']
 
 /** The subject named the way the rest of the app names it. */
-export function subjectDisplayLabel(subject: string, t: TFunction<'chat'>): string {
+export function subjectDisplayLabel(subject: string | null | undefined, t: TFunction<'chat'>): string {
   const raw = (subject ?? '').trim()
   if (!raw) return ''
   const normalized = raw.toLowerCase()
@@ -18,7 +18,7 @@ export function subjectDisplayLabel(subject: string, t: TFunction<'chat'>): stri
  * question is left exactly as written.
  */
 export function conversationDisplayTitle(
-  conversation: { title?: string; subject?: string; grade?: string },
+  conversation: { title?: string; subject?: string | null; grade?: string },
   t: TFunction<'chat'>,
 ): string {
   const title = (conversation.title ?? '').trim()
