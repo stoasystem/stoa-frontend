@@ -44,6 +44,21 @@ export const M3_COMMON_BUTTON = {
   gap: 8,
 } as const
 
+/**
+ * Nunito's vertical metrics, in em (measured from the face: ascent 1.016,
+ * descent 0.359, cap height 0.719). A line box centres ascent + descent, so
+ * the capitals sit (cap − ascent + descent) / 2 = 0.031 em above the middle:
+ * half a pixel at 15 px, and a label reads high on its button.
+ */
+export const NUNITO = { ascent: 1.016, descent: 0.359, cap: 0.719 } as const
+
+/**
+ * What a button adds over its label to centre the ink -- capitals to baseline
+ * -- in its face rather than the font's box: twice that offset, since a
+ * centred box moves by half its padding. In em, so it holds at any size.
+ */
+export const OPTICAL_PAD_TOP = `${+(NUNITO.cap - NUNITO.ascent + NUNITO.descent).toFixed(3)}em`
+
 /** The golden ratio, φ. */
 export const PHI = (1 + Math.sqrt(5)) / 2
 

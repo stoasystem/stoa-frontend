@@ -1,6 +1,6 @@
 import { Slot } from '@radix-ui/react-slot'
 import { forwardRef, type ButtonHTMLAttributes, type CSSProperties } from 'react'
-import { BUTTON_SIZES, TEXT_BUTTON_PADDING_X, TOUCH_TARGET } from '@/components/base/sizes'
+import { BUTTON_SIZES, OPTICAL_PAD_TOP, TEXT_BUTTON_PADDING_X, TOUCH_TARGET } from '@/components/base/sizes'
 import { cn } from '@/lib/utils'
 
 /*
@@ -96,6 +96,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     // The sky's text button keeps a padding for its hover to fill.
     paddingInline: plain ? 0 : variant === 'onSkyText' ? TEXT_BUTTON_PADDING_X : spec.paddingX,
     ...(reach ? { '--touch-reach': `${Math.max(0, (TOUCH_TARGET - spec.height) / 2)}px` } : {}),
+    // The label's capitals and baseline centred in the face, not Nunito's ascent and
+    // descent: they sat half a pixel high at 15 px (`OPTICAL_PAD_TOP`). The solid
+    // edge under a lifted button is a shadow outside the box, so the face is the box.
+    paddingBlockStart: OPTICAL_PAD_TOP,
     borderRadius: spec.radius,
     fontSize: spec.fontSize,
     ...style,
@@ -122,6 +126,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         lift && LIFT_EDGE[variant],
         lift && LIFT_EDGE[variant] && SINK,
         reach && TOUCH_REACH,
+        // An icon beside the label stays in the face's middle: the label is lowered by
+        // `OPTICAL_PAD_TOP` / 2 (the padding below), the icon taken back up by as much.
+        '[&>svg]:mt-[-0.062em]',
         fullWidth && 'w-full',
         className,
       )}

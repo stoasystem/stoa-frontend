@@ -12,7 +12,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { Button, TOUCH_REACH } from '@/components/base/Button'
-import { BUTTON_SIZES, M3_COMMON_BUTTON, TEXT_BUTTON_PADDING_X } from '@/components/base/sizes'
+import { BUTTON_SIZES, M3_COMMON_BUTTON, NUNITO, OPTICAL_PAD_TOP, TEXT_BUTTON_PADDING_X } from '@/components/base/sizes'
 import { FIND_BUTTON } from '@/features/starmap/components/ConstellationSearch'
 import { WAY_FIRST, WAY_TEXT } from '@/features/starmap/components/bubbleWays'
 
@@ -96,5 +96,33 @@ describe("the bubble's row", () => {
     const source = await readFile('src/features/starmap/components/MurmiBubble.tsx', 'utf8')
     const ways = /data-bubble-ways=[\s\S]*?className=\{cn\('([^']*)'/.exec(source)?.[1] ?? ''
     expect(ways.split(/\s+/)).toContain('gap-2')
+  })
+})
+
+describe('the label sits in the middle of the face, not of the font box', () => {
+  /** Where the capitals and the baseline fall in a centred box `height` high, a `size` px label with `pad` on top. */
+  function ink(height: number, size: number, pad: number) {
+    const line = 24
+    const lineTop = pad + (height - pad - line) / 2
+    const baseline = lineTop + (line - (NUNITO.ascent + NUNITO.descent) * size) / 2 + NUNITO.ascent * size
+    return { above: baseline - NUNITO.cap * size, below: height - baseline }
+  }
+
+  it('lowers every button\'s label by Nunito\'s offset, so capitals and baseline are as far from the top as from the bottom', () => {
+    expect(OPTICAL_PAD_TOP).toBe('0.062em')
+    // Without it the capitals were 14.1 from the top and the baseline 15.1 from the bottom at 15 px.
+    const before = ink(40, 15, 0)
+    expect(before.below - before.above).toBeCloseTo(0.93, 1)
+    const after = ink(40, 15, 0.062 * 15)
+    expect(Math.abs(after.below - after.above)).toBeLessThan(0.05)
+
+    render(
+      <Button variant="onSky" lift="edge">
+        Continue
+      </Button>,
+    )
+    expect(screen.getByRole('button', { name: 'Continue' }).style.paddingBlockStart).toBe('0.062em')
+    // An icon beside it is taken back up by as much, so it stays in the face's middle.
+    expect(screen.getByRole('button', { name: 'Continue' }).className).toContain(`[&>svg]:mt-[-${OPTICAL_PAD_TOP}]`)
   })
 })

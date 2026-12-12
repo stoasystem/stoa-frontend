@@ -32,7 +32,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Murmi } from '@/components/brand/Murmi'
 import { Fraction } from '@/components/common/Numerals'
 import { Button } from '@/components/base'
-import { GOLDEN_BUTTON, goldenPaddingX, ICON, M3_COMMON_BUTTON } from '@/components/base/sizes'
+import { GOLDEN_BUTTON, goldenPaddingX, ICON, M3_COMMON_BUTTON, OPTICAL_PAD_TOP } from '@/components/base/sizes'
 import { ConstellationPath } from '@/features/chapter/ConstellationPath'
 import { JumpTransition } from '@/features/chapter/JumpTransition'
 import { chapterPath, isOpenLesson, nextLessonOf, SKILL_PARAM, useChapter, type Chapter } from '@/features/chapter/useChapter'
@@ -142,7 +142,14 @@ function GoOn({ to, label, children }: { to: string; label: string; children: Re
       <Link to={to} aria-label={label}>
         <span ref={content} data-golden-content-box className="inline-flex items-center" style={{ gap: GOLDEN_BUTTON.gap }}>
           {children}
-          <ChevronRight size={GOLDEN_BUTTON.icon} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
+          {/* The face's middle, not the label's: Button lowers the label by `OPTICAL_PAD_TOP` / 2. */}
+          <ChevronRight
+            size={GOLDEN_BUTTON.icon}
+            strokeWidth={1.8}
+            aria-hidden="true"
+            className="shrink-0"
+            style={{ marginTop: `calc(${OPTICAL_PAD_TOP} * -1)` }}
+          />
         </span>
       </Link>
     </Button>
