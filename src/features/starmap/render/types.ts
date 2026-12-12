@@ -316,6 +316,11 @@ export type SceneFrame = {
    * `epoch` 每变一次，量过的字宽作废。没有时当已到位。
    */
   labelFont?: { ready: boolean; epoch: number }
+  /**
+   * 卡 139 补：页面标题（星图上方的转盘标题）写着的那座的下标，没有为 -1 或不给：画布不写它的区名、
+   * 星座名与进度条。和页面显示标题的条件同源（引擎的第 1 级 + 转盘正中）。
+   */
+  titledNebula?: number
   /** The nebula whose link has keyboard focus, drawn with a ring, or -1. */
   highlightNebula: number
   hoveredNebula?: number

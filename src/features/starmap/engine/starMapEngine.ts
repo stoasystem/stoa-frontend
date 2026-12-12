@@ -2073,11 +2073,26 @@ export class StarMapEngine {
     this.turnTo(near !== from ? near : ringNeighbour(Array.from(this.regionCx), from, offset > 0 ? 1 : -1))
   }
 
+  /** 卡 138 A：转盘正中的那座（页面信息卡、标题写的就是它），没有为 -1。 */
+  private carouselCentre(): number {
+    return this.carouselStep > 0 ? (this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion()) : -1
+  }
+
+  /**
+   * 卡 139 补：页面在星图上方写着标题（DOM 的转盘标题，StarMapView 的 carouselUp）的那座，没有为 -1。
+   * 和页面同一个条件：对准学科（第 1 级、没有选中星座或星）、有转盘正中的那座。画布不再写它的区名、
+   * 星座名与进度条，免得一个名字写两遍；「下一步：」照写。
+   */
+  private titledRegion(): number {
+    if (this.level !== 1 || this.target.layer !== 'map' || !this.figured) return -1
+    return this.carouselCentre()
+  }
+
   /** 卡 138 A：转盘的状态变了就告诉页面。 */
   private emitCarousel() {
     const listener = this.options.onCarousel
     if (!listener) return
-    const n = this.carouselStep > 0 ? (this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion()) : -1
+    const n = this.carouselCentre()
     const xs = Array.from(this.regionCx)
     const state: CarouselState | null =
       n >= 0
@@ -2844,10 +2859,10 @@ export class StarMapEngine {
       const star = this.breathingStar()
       return star >= 0 ? { star, alpha: this.levelAmount * (1 - this.detailAmount) } : undefined
     }
-    if (!this.carouselOn()) return undefined
-    const n = this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion()
+    // 第 1 级：页面标题写着的那座（转盘正中），转盘拉近了一点、还在第 1 级时也写。
+    const n = this.titledRegion()
     const star = n >= 0 ? (next[n] ?? -1) : -1
-    return star >= 0 ? { star, alpha: this.carouselAmountNow() } : undefined
+    return star >= 0 ? { star, alpha: 1 - this.levelAmount } : undefined
   }
 
   /** 卡 137 补：慢慢呼吸的那一颗：对准的星座（第 2、3 级）里眼下该去的星；第 1 级与没有时为 -1。 */
@@ -3003,6 +3018,7 @@ export class StarMapEngine {
       wholeMap: target.layer === 'map',
       focusStar,
       nextName: this.nextName(),
+      titledNebula: this.titledRegion(),
       labelFont: { ready: this.labelFont.ready, epoch: this.labelFont.epoch },
       hoveredNebula: this.hoveredNebula,
       hoverRing: this.hoverRing,

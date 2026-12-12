@@ -1285,6 +1285,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       // 卡 139 补：去向弯线让星名让开；星座名的位置（星座正下方）去向名与弯线已经让开，不再按弯线挪。
       const starLines = leadSegments.length > 0 ? [...nameLines, ...leadSegments] : nameLines
       // 卡 137：星座名与第 1 级的区名互补，随级别交替。
+      const titled = figured ? frame.titledNebula ?? -1 : -1
       const figureNames = figured && labelsReady ? figureNameAlpha(frame) * (frame.levelAmount ?? 1) : 0
       let figureLabels = 0
       const figureNameBoxes: { figure: number; x0: number; y0: number; x1: number; y1: number }[] = []
@@ -1303,6 +1304,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         const area: Box =
           viewport.sheet !== undefined && (frame.starFocus ?? 0) > 0 ? { ...labelArea, y1: Math.min(labelArea.y1, height - viewport.sheet) } : labelArea
         for (const [f, figure] of scene.figures!.entries()) {
+          // 卡 139 补：页面标题写着的那座，画布不再写它的名字。
+          if (figure.nebula === titled) continue
           // 锚在星座的实际星位上；放大到星座出了画面时只看画面里的那部分星。
           const whole = figureDrawnBox(figure, frame)
           if (whole.x1 < 0 || whole.x0 > width || whole.y1 < area.y0 || whole.y0 > area.y1) continue
@@ -1743,6 +1746,11 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         const order: { n: number; base: number; was: boolean; d: number }[] = []
         for (let n = 0; n < nebulaCount; n += 1) {
           if (n === frame.chosenNebula) continue
+          // 卡 139 补：页面标题写着的那座不写区名、星座名与进度条：标题已经写了。
+          if (n === titled) {
+            labelFades.delete(`n${n}`)
+            continue
+          }
           // 卡 137：星座天空上下各多看一屏，手机全景竖着滚时名字已经在位。
           const reachY = figured ? REGION_NAME.reachScreens * height : 0
           if (nebulaX[n] < 0 || nebulaY[n] < -reachY || nebulaX[n] > width || nebulaY[n] > height + reachY) continue
