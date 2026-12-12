@@ -104,10 +104,11 @@ export const CARD_BUTTON = {
 
 const rem = (px: number) => `${px / 16}rem`
 const round = (value: number, places = 3) => +value.toFixed(places)
+const clamp = (min: string, preferred: string, max: string) => `clamp(${min}, ${preferred}, ${max})`
 
 /** The unit as CSS, in `cqi` of the card with rem floors and ceilings. */
 export const CARD_BUTTON_CSS = {
-  label: `clamp(${rem(CARD_BUTTON.labelMin)}, ${round((CARD_BUTTON.label / CARD_BUTTON.referenceInner) * 100)}cqi, ${rem(CARD_BUTTON.labelMax)})`,
+  label: clamp(rem(CARD_BUTTON.labelMin), `${round((CARD_BUTTON.label / CARD_BUTTON.referenceInner) * 100)}cqi`, rem(CARD_BUTTON.labelMax)),
   lineHeight: String(round(CARD_BUTTON.linePerLabel)),
   height: `min(${rem(CARD_BUTTON.heightMax)}, calc(var(--card-button-label) * ${round(CARD_BUTTON.heightPerLabel)}))`,
   icon: `${round(CARD_BUTTON.iconPerLabel)}em`,
