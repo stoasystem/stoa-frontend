@@ -454,6 +454,11 @@ describe('the chapter', () => {
     open('/chapter/u-5')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Linear equations' })).toBeInTheDocument()
+    // The way back and the heading one group; Murmi's line and the route their own (flightPath.css).
+    const head = screen.getByRole('heading', { level: 1, name: 'Linear equations' }).closest('.chapter-head')!
+    expect(head.querySelector('[data-chapter-back]')).not.toBeNull()
+    expect(head.parentElement).toHaveClass('chapter-page')
+    expect(document.querySelector('.chapter-page > .chapter-standing')).not.toBeNull()
     expect(getPracticeRoadmap).toHaveBeenCalledWith('math', 'algebra')
     const rows = within(document.querySelector<HTMLElement>('[data-chapter-lessons]')!).getAllByRole('listitem')
     expect(rows.map((row) => row.textContent)).toEqual([

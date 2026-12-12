@@ -193,6 +193,35 @@
   }
 }
 
+/*
+ * The chapter page's blocks (the way back and the heading, Murmi's line and
+ * the stars to learn first, the route) a section apart: 24 on a phone, 32 on
+ * a wide screen. Inside a group it stays tight (8). Fixed tokens, nothing
+ * from the viewport or the container's width, so no zoom or width closes them.
+ */
+.chapter-page {
+  --chapter-section: var(--space-24);
+  gap: var(--chapter-section);
+}
+
+@media (min-width: 64rem) {
+  .chapter-page {
+    --chapter-section: var(--space-32);
+  }
+}
+
+.chapter-head {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.chapter-standing {
+  column-gap: var(--space-32);
+  row-gap: var(--chapter-section);
+}
+
 /* Which stars to learn first: one light capsule beside Murmi's line, wrapping on a phone. */
 .chapter-first-learn {
   display: flex;

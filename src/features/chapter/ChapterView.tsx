@@ -219,7 +219,8 @@ export function ChapterView({ unitId }: { unitId: string | undefined }) {
   return (
     <AppLayout surface="sky">
       <JumpTransition>
-        <div className="relative isolate mx-auto flex w-full max-w-[var(--constellation-page)] flex-col gap-4">
+        {/* Its blocks a section apart, 24 on a phone and 32 wide (`.chapter-page`, flightPath.css). */}
+        <div className="chapter-page relative isolate mx-auto flex w-full max-w-[var(--constellation-page)] flex-col">
           {query.status !== 'ready' ? (
             <ChapterState query={query} />
           ) : skill && query.chapter.lessons.some((lesson) => isPracticeSetOf(lesson.id, skill.skillId, query.chapter.practiceSets)) ? (
@@ -299,20 +300,23 @@ function ChapterBody({ chapter }: { chapter: Chapter }) {
 
   return (
     <>
-      <WayBack chapter={chapter} />
-
       <DistantPlanet subjectId={chapter.subjectId} />
 
-      <header>
-        <RouteHeader
-          title={chapter.title}
-          count={<RouteCount done={chapter.done} total={chapter.total} unit={t('chapter.listLabel')} caption={lessonsLabel} />}
-        />
-      </header>
+      {/* The way back and the heading: one group, tight inside (`.chapter-head`). */}
+      <div className="chapter-head">
+        <WayBack chapter={chapter} />
+        <header>
+          <RouteHeader
+            title={chapter.title}
+            count={<RouteCount done={chapter.done} total={chapter.total} unit={t('chapter.listLabel')} caption={lessonsLabel} />}
+          />
+        </header>
+      </div>
 
       {/* What is left, in Murmi's one line. The bar's semantics stay: a screen
         * reader still hears a progressbar with its value. */}
-      <div className="flex flex-wrap items-end gap-x-8 gap-y-1">
+      {/* Murmi's line and the stars to learn first: side by side wide, a section apart stacked. */}
+      <div className="chapter-standing flex flex-wrap items-end">
         <div className="flex items-end gap-2">
           <Murmi mood={whole ? 'cheering' : 'watching'} size={56} animated={whole} />
           <p
@@ -395,23 +399,24 @@ function SkillBody({ chapter, skill }: { chapter: Chapter; skill: KnowledgeSkill
 
   return (
     <>
-      <WayBack chapter={chapter} />
-
       <DistantPlanet subjectId={chapter.subjectId} />
 
-      <header data-skill-page={skill.skillId}>
-        <RouteHeader title={skill.name} count={<RouteCount done={done} total={sets.length} unit={t('skill.sets')} caption={setsLabel} />}>
-          <p className="t-body m-0 inline-flex flex-wrap items-center gap-2">
-            <Link
-              to={chapterPath(chapter.unitId)}
-              className="text-[color:var(--on-sky-plain)] underline decoration-white/30 underline-offset-2 hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              {t('skill.inStar', { star: chapter.title })}
-            </Link>
-            {skill.extension && <ExtensionTag />}
-          </p>
-        </RouteHeader>
-      </header>
+      <div className="chapter-head">
+        <WayBack chapter={chapter} />
+        <header data-skill-page={skill.skillId}>
+          <RouteHeader title={skill.name} count={<RouteCount done={done} total={sets.length} unit={t('skill.sets')} caption={setsLabel} />}>
+            <p className="t-body m-0 inline-flex flex-wrap items-center gap-2">
+              <Link
+                to={chapterPath(chapter.unitId)}
+                className="text-[color:var(--on-sky-plain)] underline decoration-white/30 underline-offset-2 hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                {t('skill.inStar', { star: chapter.title })}
+              </Link>
+              {skill.extension && <ExtensionTag />}
+            </p>
+          </RouteHeader>
+        </header>
+      </div>
 
       <div className="flex items-end gap-2">
         <Murmi mood={lit ? 'delighted' : 'watching'} size={56} />

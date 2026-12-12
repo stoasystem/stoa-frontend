@@ -237,6 +237,25 @@ describe('room between the cards, and the row under one (card 136 follow-up)', (
   })
 })
 
+describe("the chapter page's blocks a section apart (card 136 follow-up)", () => {
+  const css = () => readFileSync(path.resolve(__dirname, '../../src/features/chapter/flightPath.css'), 'utf8')
+
+  it('keeps 24 between the groups on a phone and 32 wide, tight inside a group, all from fixed tokens', () => {
+    expect(rule('.chapter-page')).toMatch(/--chapter-section: var\(--space-24\)/)
+    expect(rule('.chapter-page')).toMatch(/gap: var\(--chapter-section\)/)
+    expect(css()).toMatch(/@media \(min-width: 64rem\) \{\s*\.chapter-page \{\s*--chapter-section: var\(--space-32\);/)
+    expect(rule('.chapter-head')).toMatch(/gap: var\(--space-8\)/)
+    expect(rule('.chapter-standing')).toMatch(/row-gap: var\(--chapter-section\)/)
+    expect(rule('.chapter-standing')).toMatch(/column-gap: var\(--space-32\)/)
+  })
+
+  it('takes none of those gaps from the viewport or a width: no vw, vh, cqi or percentage', () => {
+    for (const selector of ['.chapter-page', '.chapter-head', '.chapter-standing', '.flight-stops', '.flight-destination']) {
+      expect(rule(selector), selector).not.toMatch(/gap[^;]*(vw|vh|vmin|vmax|cq[iwb]|%)/)
+    }
+  })
+})
+
 describe('the route ends at the star (card 136)', () => {
   it('flies the last leg on to the star, lit only once the last stop is done', () => {
     const three = [lesson('a', 'completed', 1), lesson('b', 'completed', 2), lesson('c', 'available', 3)]
