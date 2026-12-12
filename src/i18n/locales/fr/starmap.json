@@ -22,7 +22,7 @@
     "start": "Commencer cette étoile",
     "later": "D’abord explorer",
     "findOwn": "Trouver ma propre étoile",
-    "legendHint": "La couleur et la forme d’une étoile montrent où tu en es – la petite étoile en bas à gauche te l’explique à tout moment."
+    "legendHint": "Couleur et forme d’une étoile montrent où tu en es – sur toute la carte du ciel, la petite étoile en haut à droite l’explique."
   },
   "findOwn": {
     "examples": {
@@ -49,11 +49,6 @@
       }
     }
   },
-  "firstQuestion": {
-    "title": "Quelle matière travailles-tu en ce moment à l’école ?",
-    "body": "Murmi t’emmène vers une bonne première étoile.",
-    "unsure": "Je ne sais pas"
-  },
   "languageFirst": {
     "title": "Dans quelle langue veux-tu apprendre ?",
     "why": "Je te parle et je réponds à tes questions dans cette langue. Tu peux la changer à tout moment dans « Moi ».",
@@ -70,7 +65,8 @@
     "done": "C’est bon",
     "saving": "Enregistrement…",
     "later": "Plus tard",
-    "saveFailed": "Ça n’a pas été enregistré. Réessaie, ou choisis « Plus tard » pour continuer."
+    "saveFailed": "Ça n’a pas été enregistré. Réessaie, ou choisis « Plus tard » pour continuer.",
+    "startWith": "Par laquelle veux-tu commencer ?"
   },
   "firstReveal": {
     "title": "Ta première étoile brille !",
@@ -196,8 +192,8 @@
   "zoomHint": {
     "cluster": "Clique sur une constellation pour t’en approcher – ou fais défiler pour zoomer.",
     "clusterTouch": "Touche une constellation pour t’en approcher – ou pince pour zoomer.",
-    "far": "Clique sur un amas pour plonger dedans – ou fais défiler pour zoomer.",
-    "farTouch": "Touche un amas pour plonger dedans – ou pince pour zoomer.",
+    "far": "Clique sur une constellation pour plonger dedans – ou fais défiler pour zoomer.",
+    "farTouch": "Touche une constellation pour plonger dedans – ou pince pour zoomer.",
     "near": "Clique sur une étoile pour l’ouvrir · fais défiler pour revoir tout le ciel.",
     "nearTouch": "Touche une étoile pour l’ouvrir · pince pour revoir tout le ciel."
   },
@@ -280,7 +276,12 @@
     "reviewDue_other": "{{count}} cartes à réviser",
     "dueShort_one": "{{count}} à réviser",
     "dueShort_many": "{{count}} à réviser",
-    "dueShort_other": "{{count}} à réviser"
+    "dueShort_other": "{{count}} à réviser",
+    "reveal": {
+      "title": "Voici ta galaxie.",
+      "body": "Chaque planète est une matière ; le soleil montre combien d’étoiles tu as allumées en tout."
+    },
+    "brighter": "Ta galaxie brille un peu plus. La prochaine fois, continue avec « Reprendre »."
   },
   "regions137": {
     "regions": {
@@ -414,6 +415,12 @@
     "subject": "{{subject}} : {{done}} constellations collectées sur {{total}}",
     "none": "Tes matières n’ont pas encore de constellations."
   },
+  "collection138": {
+    "notTaken": "Matière non suivie"
+  },
+  "collection139": {
+    "others": "Matières non suivies"
+  },
   "canvas137": {
     "startHere": "Commencer ici",
     "collected": "Collectée",
@@ -424,6 +431,70 @@
       "ready": "Prête",
       "recommended": "Conseillée ensuite",
       "waiting": "Pas encore ouverte"
+    }
+  },
+  "search138": {
+    "open": "Rechercher",
+    "label": "Rechercher des constellations et des notions",
+    "placeholder": "Constellation ou notion",
+    "groupRegions": "Constellations",
+    "groupUnits": "Notions",
+    "empty": "Aucun résultat pour « {{query}} ».",
+    "count_one": "{{count}} résultat",
+    "count_many": "{{count}} résultats",
+    "count_other": "{{count}} résultats",
+    "shownOf": "{{shown}} affichés sur {{count}}",
+    "showAll": "Tout afficher ({{count}})",
+    "keys": "↑ ↓ pour choisir · Entrée pour y aller"
+  },
+  "index138": {
+    "open": "Constellations",
+    "label": "{{subject}} : constellations"
+  },
+  "carousel138": {
+    "position": "{{sector}} · {{index}} / {{count}}",
+    "prevRegion": "Constellation précédente : {{name}}",
+    "nextRegion": "Constellation suivante : {{name}}",
+    "start": "Commencer par {{n}}",
+    "continue": "Reprendre à {{n}}",
+    "zoomIn": "Voir toutes les étoiles",
+    "notEnrolled": "Matière non suivie",
+    "hint": {
+      "done": "Toutes les étoiles sont allumées",
+      "blocked": "S’ouvre après {{region}}",
+      "active_one": "{{count}} étoile allumée · tu en es à {{n}}",
+      "active_other": "{{count}} étoiles allumées · tu en es à {{n}}",
+      "active_many": "{{count}} étoiles allumées · tu en es à {{n}}",
+      "started_one": "{{count}} étoile allumée",
+      "started_other": "{{count}} étoiles allumées",
+      "started_many": "{{count}} étoiles allumées",
+      "untouched": "Pas encore commencée"
+    }
+  },
+  "contextTips": {
+    "order": "Les étoiles à gauche viennent d’abord. Cette barre, c’est l’ordre d’apprentissage.",
+    "orderSides": "Les étoiles à gauche viennent d’abord. Cette barre, c’est l’ordre d’apprentissage ; sur les côtés, tu vois d’où vient cette constellation et où elle mène.",
+    "prerequisites": "Les étoiles sous « {{first}} » te préparent à celle-ci.",
+    "prerequisitesNext": "Les étoiles sous « {{first}} » te préparent à celle-ci. « {{next}} » montre où elle mène.",
+    "review": "Les étoiles apprises ont besoin d’une petite révision de temps en temps. Touche ici pour quelques questions, et elles restent allumées.",
+    "gotIt": "Compris"
+  },
+  "emptyStates": {
+    "album": {
+      "closest": "Ta première constellation est proche",
+      "start": "Collectionne ta première constellation",
+      "toGo_one": "Encore {{count}} étoile",
+      "toGo_many": "Encore {{count}} étoiles",
+      "toGo_other": "Encore {{count}} étoiles",
+      "startAt": "Commence par {{star}}",
+      "go": "Y aller"
+    },
+    "search": {
+      "examples": "Par exemple",
+      "try": "Rechercher {{term}}"
+    },
+    "help": {
+      "replay": "Revoir les astuces"
     }
   }
 }

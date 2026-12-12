@@ -18,6 +18,8 @@ import { layoutClusteredSky, type ClusteredSky, type ClusterRegion } from '@/fea
 import { CONSTELLATIONS, REGIONS_137, SECTORS_137 } from '@/features/starmap/constellation/constellationSky.data'
 import type { ConstellationData, ConstellationFigure, FigurePoint, RegionData } from '@/features/starmap/constellation/constellationTypes'
 import type { SupportedLanguage } from '@/i18n/languages'
+import { SUBJECT_CYCLE, subjectRegionProgress } from '@/features/starmap/constellation/regions'
+import { normalSubjectId } from '@/lib/subjects'
 
 /** 以相邻两颗星的典型间距为 1 的调参。 */
 export const CONSTELLATION_SKY = {
@@ -362,4 +364,83 @@ export function landscapeConstellationSky<T extends Arrangeable>(map: T): T {
   })
   arranged.set(map.stars, { figures: map.figures, stars, moved })
   return { ...map, stars, figures: moved }
+}
+
+/**
+ * 卡 138 A：转盘的天空。各学科按 SUBJECT_CYCLE 排成一条带子，学科里的星座区按重组表顺序（学习顺序）
+ * 一座一格；每座按自己的外框等比缩放进同样大的格子（宽高比同正中星座框），不再共用最大天区的格子。
+ * 相邻两座的格心相距 step 个格宽，学科之间多空 subjectGap 座，首尾相接处也一样，转到头时邻科不露出来。
+ */
+export const CAROUSEL_SKY = { cellAspect: 400 / 340, step: 2.4, subjectGap: 3 } as const
+
+const carouselArranged = new WeakMap<object, { figures: Arrangeable['figures']; stars: StarMap['stars']; moved: ConstellationFigure[] }>()
+
+export function carouselConstellationSky<T extends Arrangeable>(map: T): T {
+  if (!map.figures?.length || map.stars.length === 0) return map
+  const known = carouselArranged.get(map.stars)
+  if (known && known.figures === map.figures) return { ...map, stars: known.stars, figures: known.moved }
+  const subjectOf = new Map(map.nebulae.map((n) => [n.topicId, n.subjectId ?? '']))
+  type Box = { id: string; subject: string; x0: number; y0: number; x1: number; y1: number }
+  const boxes = new Map<string, Box>()
+  const grow = (id: string, x0: number, y0: number, x1: number, y1: number) => {
+    const box = boxes.get(id) ?? { id, subject: subjectOf.get(id) ?? '', x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }
+    box.x0 = Math.min(box.x0, x0)
+    box.y0 = Math.min(box.y0, y0)
+    box.x1 = Math.max(box.x1, x1)
+    box.y1 = Math.max(box.y1, y1)
+    boxes.set(id, box)
+  }
+  for (const star of map.stars) grow(star.nebulaId, star.x, star.y, star.x, star.y)
+  for (const figure of map.figures) if (boxes.has(figure.nebulaId)) grow(figure.nebulaId, figure.box.x0, figure.box.y0, figure.box.x1, figure.box.y1)
+  const rank = new Map(map.nebulae.map((n, i) => [n.topicId, i]))
+  const all = [...boxes.values()].sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity))
+  const cycle: readonly string[] = SUBJECT_CYCLE
+  const firstSeen = [...new Set(all.map((b) => b.subject))]
+  const place = (subject: string) => {
+    const at = cycle.indexOf(normalSubjectId(subject) ?? subject)
+    return at >= 0 ? at : cycle.length + firstSeen.indexOf(subject)
+  }
+  const subjects = [...firstSeen].sort((a, b) => place(a) - place(b))
+  const c = CAROUSEL_SKY
+  const step = 1 / (all.length + c.subjectGap * subjects.length)
+  const cellW = step / c.step
+  const cellH = cellW / c.cellAspect
+  const to = new Map<string, { cx: number; cy: number; nx: number; k: number }>()
+  let j = 0
+  subjects.forEach((subject, s) => {
+    for (const b of all.filter((box) => box.subject === subject)) {
+      const w = b.x1 - b.x0
+      const h = b.y1 - b.y0
+      const k = w < 1e-9 && h < 1e-9 ? 1 : Math.min(w > 1e-9 ? cellW / w : Infinity, h > 1e-9 ? cellH / h : Infinity)
+      to.set(b.id, { cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, nx: (j + 0.5 + c.subjectGap * (s + 0.5)) * step, k })
+      j += 1
+    }
+  })
+  const move = (id: string, x: number, y: number) => {
+    const t = to.get(id)
+    return t ? { x: t.nx + (x - t.cx) * t.k, y: 0.5 + (y - t.cy) * t.k } : { x, y }
+  }
+  const stars = map.stars.map((star) => ({ ...star, ...move(star.nebulaId, star.x, star.y) }))
+  const moved = map.figures.map((figure) => {
+    const a = move(figure.nebulaId, figure.box.x0, figure.box.y0)
+    const b = move(figure.nebulaId, figure.box.x1, figure.box.y1)
+    return { ...figure, points: figure.points.map((p) => ({ ...p, ...move(figure.nebulaId, p.x, p.y) })), box: { x0: a.x, y0: a.y, x1: b.x, y1: b.y } }
+  })
+  carouselArranged.set(map.stars, { figures: map.figures, stars, moved })
+  return { ...map, stars, figures: moved }
+}
+
+/**
+ * 卡 138 A：进学科时转盘停在哪座：有学习中的星的那座，否则同卡 137 的起点星座
+ * （放着推荐星且有起点的那座，否则按顺序第一个有起点的），都没有就第一座。没有星座区为 null。
+ */
+export function carouselHome(map: Pick<StarMap, 'stars'>, subjectId: string): string | null {
+  const all = subjectRegionProgress(map, subjectId).filter((p) => p.total > 0)
+  if (all.length === 0) return null
+  const active = all.find((p) => p.state === 'active')
+  if (active) return active.region.regionId
+  const recommended = new Set(map.stars.filter((s) => s.recommendation).map((s) => s.unitId))
+  const withStart = all.filter((p) => p.startUnitId !== null)
+  const pick = withStart.find((p) => p.region.units.some((unitId) => recommended.has(unitId))) ?? withStart[0] ?? all[0]
+  return pick.region.regionId
 }

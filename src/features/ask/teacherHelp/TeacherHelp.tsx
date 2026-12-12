@@ -118,6 +118,9 @@ export function TeacherHelpStatusCard({
           : status
             ? t(`ask.help.body.${status}`)
             : t('ask.help.fallback.body')
+  // Not taken yet: no time is promised; the bell says when a teacher takes it
+  // (the backend's `teacher_takeover` notification).
+  const waiting = status === 'pending' || status === 'waiting_no_teacher' || status === 'assigned'
 
   return (
     <section
@@ -139,6 +142,11 @@ export function TeacherHelpStatusCard({
         <div className="flex min-w-0 flex-1 flex-col gap-px">
           <p className="text-[14px] font-semibold leading-[1.3] text-ink">{title}</p>
           <p className="text-[13px] leading-[1.4] text-caption">{body}</p>
+          {waiting && (
+            <p data-help-waiting-note className="text-[13px] leading-[1.4] text-caption">
+              {t('ask.help.waitingNote')}
+            </p>
+          )}
         </div>
         <Pill tone={PILL_TONE[status ?? 'pending']}>{pill}</Pill>
       </div>
@@ -437,9 +445,13 @@ export function TeacherHelpAction({
     >
       {suggested && <p className="text-[14px] font-semibold leading-[1.35] text-ink">{t('ask.help.suggested')}</p>}
       {choosing ? (
-        <div role="group" aria-labelledby={chooseId} data-help-mode-choice className="flex flex-col items-stretch gap-2 self-stretch">
+        <div role="group" aria-labelledby={chooseId} aria-describedby={`${chooseId}-seen`} data-help-mode-choice className="flex flex-col items-stretch gap-2 self-stretch">
           <p id={chooseId} className="text-[13px] font-semibold leading-[1.4] text-ink">
             {t('ask.help.mode.choose')}
+          </p>
+          {/* Said here, as the student hands it over: the teacher reads the whole conversation (the request's detail page). */}
+          <p id={`${chooseId}-seen`} data-help-mode-visibility className="-mt-1 text-[13px] leading-[1.4] text-caption">
+            {t('ask.help.mode.seesConversation')}
           </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {options.map(({ mode, available, noteKey, count }) => {

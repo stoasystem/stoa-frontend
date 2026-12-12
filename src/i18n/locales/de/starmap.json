@@ -22,7 +22,7 @@
     "start": "Mit diesem Stern beginnen",
     "later": "Erst umschauen",
     "findOwn": "Meinen eigenen Stern finden",
-    "legendHint": "Farbe und Form eines Sterns zeigen, wo du bei ihm stehst – der kleine Stern unten links erklärt dir das jederzeit."
+    "legendHint": "Farbe und Form eines Sterns zeigen, wo du stehst – auf der ganzen Sternkarte erklärt dir das der kleine Stern oben rechts."
   },
   "findOwn": {
     "examples": {
@@ -49,11 +49,6 @@
       }
     }
   },
-  "firstQuestion": {
-    "title": "Welches Fach hast du gerade in der Schule?",
-    "body": "Murmi bringt dich dort zu einem guten ersten Stern.",
-    "unsure": "Weiss nicht"
-  },
   "languageFirst": {
     "title": "In welcher Sprache möchtest du lernen?",
     "why": "In dieser Sprache rede ich mit dir und beantworte deine Fragen. Du kannst sie jederzeit unter «Ich» ändern.",
@@ -70,7 +65,8 @@
     "done": "Fertig",
     "saving": "Wird gespeichert …",
     "later": "Später",
-    "saveFailed": "Das wurde nicht gespeichert. Versuch es noch einmal oder mach mit «Später» weiter."
+    "saveFailed": "Das wurde nicht gespeichert. Versuch es noch einmal oder mach mit «Später» weiter.",
+    "startWith": "Womit möchtest du anfangen?"
   },
   "firstReveal": {
     "title": "Dein erster Stern leuchtet!",
@@ -190,8 +186,8 @@
   "zoomHint": {
     "cluster": "Klick auf ein Sternbild, um es heranzuholen – oder scroll hinein.",
     "clusterTouch": "Tipp auf ein Sternbild, um es heranzuholen – oder zoom mit zwei Fingern hinein.",
-    "far": "Klick auf einen Sternhaufen, um hineinzufliegen – oder scroll hinein.",
-    "farTouch": "Tipp auf einen Sternhaufen, um hineinzufliegen – oder zoom hinein.",
+    "far": "Klick auf ein Sternbild, um hineinzufliegen – oder scroll hinein.",
+    "farTouch": "Tipp auf ein Sternbild, um hineinzufliegen – oder zoom hinein.",
     "near": "Klick auf einen Stern, um ihn zu öffnen · scroll zurück zum ganzen Himmel.",
     "nearTouch": "Tipp auf einen Stern, um ihn zu öffnen · zoom zurück zum ganzen Himmel."
   },
@@ -267,7 +263,12 @@
     "reviewDue_one": "{{count}} Karte fällig",
     "reviewDue_other": "{{count}} Karten fällig",
     "dueShort_one": "{{count}} fällig",
-    "dueShort_other": "{{count}} fällig"
+    "dueShort_other": "{{count}} fällig",
+    "reveal": {
+      "title": "Das ist deine Galaxie.",
+      "body": "Jeder Planet ist ein Fach; die Sonne zeigt, wie viele Sterne bei dir insgesamt schon leuchten."
+    },
+    "brighter": "Deine Galaxie leuchtet jetzt ein bisschen heller. Mach nächstes Mal bei «Weiterlernen» weiter."
   },
   "regions137": {
     "regions": {
@@ -398,6 +399,12 @@
     "subject": "{{subject}}: {{done}} von {{total}} Sternbildern gesammelt",
     "none": "Für deine Fächer gibt es noch keine Sternbilder."
   },
+  "collection138": {
+    "notTaken": "Nicht belegt"
+  },
+  "collection139": {
+    "others": "Nicht belegte Fächer"
+  },
   "canvas137": {
     "startHere": "Hier beginnen",
     "collected": "Gesammelt",
@@ -408,6 +415,66 @@
       "ready": "Bereit",
       "recommended": "Als Nächstes empfohlen",
       "waiting": "Noch nicht frei"
+    }
+  },
+  "search138": {
+    "open": "Suchen",
+    "label": "Sternbilder und Wissenspunkte suchen",
+    "placeholder": "Sternbild oder Wissenspunkt",
+    "groupRegions": "Sternbilder",
+    "groupUnits": "Wissenspunkte",
+    "empty": "Keine Treffer für «{{query}}».",
+    "count_one": "{{count}} Treffer",
+    "count_other": "{{count}} Treffer",
+    "shownOf": "{{shown}} von {{count}} angezeigt",
+    "showAll": "Alle {{count}} anzeigen",
+    "keys": "↑ ↓ auswählen · Enter zum Öffnen"
+  },
+  "index138": {
+    "open": "Sternbilder",
+    "label": "{{subject}}: Sternbilder"
+  },
+  "carousel138": {
+    "position": "{{sector}} · {{index}} / {{count}}",
+    "prevRegion": "Vorheriges Sternbild: {{name}}",
+    "nextRegion": "Nächstes Sternbild: {{name}}",
+    "start": "Bei {{n}} beginnen",
+    "continue": "Weiter mit {{n}}",
+    "zoomIn": "Alle Sterne ansehen",
+    "notEnrolled": "Nicht belegt",
+    "hint": {
+      "done": "Alle Sterne leuchten",
+      "blocked": "Öffnet sich nach {{region}}",
+      "active_one": "{{count}} Stern leuchtet · du bist bei {{n}}",
+      "active_other": "{{count}} Sterne leuchten · du bist bei {{n}}",
+      "started_one": "{{count}} Stern leuchtet",
+      "started_other": "{{count}} Sterne leuchten",
+      "untouched": "Noch nicht begonnen"
+    }
+  },
+  "contextTips": {
+    "order": "Sterne links kommen zuerst. Diese Leiste ist die Lernreihenfolge.",
+    "orderSides": "Sterne links kommen zuerst. Diese Leiste ist die Lernreihenfolge; an den Seiten siehst du, woher dieses Sternbild kommt und wohin es führt.",
+    "prerequisites": "Die Sterne unter „{{first}}“ bereiten dich auf diesen hier vor.",
+    "prerequisitesNext": "Die Sterne unter „{{first}}“ bereiten dich auf diesen hier vor. „{{next}}“ zeigt, wohin es weitergeht.",
+    "review": "Gelernte Sterne brauchen ab und zu eine kurze Wiederholung. Tipp hier für ein paar Fragen, dann leuchten sie weiter.",
+    "gotIt": "Verstanden"
+  },
+  "emptyStates": {
+    "album": {
+      "closest": "Dein erstes Sternbild ist nah",
+      "start": "Sammle dein erstes Sternbild",
+      "toGo_one": "Noch {{count}} Stern",
+      "toGo_other": "Noch {{count}} Sterne",
+      "startAt": "Beginne mit {{star}}",
+      "go": "Hinfliegen"
+    },
+    "search": {
+      "examples": "Zum Beispiel",
+      "try": "Nach {{term}} suchen"
+    },
+    "help": {
+      "replay": "Tipps noch einmal zeigen"
     }
   }
 }

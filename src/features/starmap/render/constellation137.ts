@@ -10,8 +10,8 @@
  */
 import { ATTN, ATTN_MAX_LIVE } from '@/lib/attention'
 import { cubicBezier } from '@/features/starmap/motion/motionPolicy'
-import { STATE_GLYPH } from '@/features/starmap/render/glyph'
-import { figurePoint, segmentLook } from '@/features/starmap/render/constellations'
+import { crispWidth, progressArc, STATE_GLYPH } from '@/features/starmap/render/glyph'
+import { figurePoint, segmentLook, trimSegment } from '@/features/starmap/render/constellations'
 import { STATE_IN_PROGRESS, STATE_LIT, STATE_READY, type FlatInk, type SceneData, type SceneFrame, type StarMapTheme } from '@/features/starmap/render/types'
 
 /** 从 CSS 的 cubic-bezier(...) 取缓动函数；认不出时线性。 */
@@ -52,6 +52,7 @@ function circle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) 
 /**
  * 一颗星的形状，画在 (x, y)，框边长 box px。state 是 STATE_*；review 该复习（只对点亮的星）；
  * recommended 只画中间的空心圆，外面的虚线环由 drawLiveMarks 画（它会转）。
+ * progress 是学习中的星的课程完成比例；dpr 给出时线宽对齐设备像素。
  */
 export function drawStar(
   ctx: CanvasRenderingContext2D,
@@ -63,38 +64,54 @@ export function drawStar(
   alpha: number,
   theme: StarMapTheme,
   ink: FlatInk,
+  progress = 0,
+  dpr?: number,
 ) {
   if (alpha < 0.01) return
   const g = STATE_GLYPH
+  const line = (share: number) => crispWidth(stroke(share, box), dpr)
   ctx.globalAlpha = Math.min(1, alpha)
   ctx.setLineDash([])
   if (state === STATE_LIT) {
     ctx.fillStyle = theme.lit
     sparklePath(ctx, x, y, g.lit.tip * box, g.lit.waist)
     ctx.fill()
+    ctx.fillStyle = ink.litCore
+    circle(ctx, x, y, Math.max(1, g.lit.core * box))
+    ctx.fill()
     if (review) {
       const off = g.review.offset * box
       ctx.fillStyle = theme.text
       ctx.strokeStyle = theme.sky
-      ctx.lineWidth = stroke(g.review.outline, box)
+      ctx.lineWidth = line(g.review.outline)
       circle(ctx, x + off, y - off, Math.max(1.5, g.review.radius * box))
       ctx.stroke()
       ctx.fill()
     }
   } else if (state === STATE_IN_PROGRESS) {
+    const r = g.inProgress.ring * box
     ctx.fillStyle = ink.starFill
-    ctx.strokeStyle = theme.lit
-    ctx.lineWidth = stroke(g.inProgress.width, box)
-    circle(ctx, x, y, g.inProgress.ring * box)
+    ctx.strokeStyle = ink.lineProgress
+    ctx.lineWidth = line(g.inProgress.width)
+    circle(ctx, x, y, r)
     ctx.fill()
     ctx.stroke()
+    const arc = progressArc(progress)
+    if (arc.to > arc.from) {
+      ctx.strokeStyle = theme.lit
+      ctx.lineCap = 'round'
+      ctx.beginPath()
+      ctx.arc(x, y, r, arc.from, arc.to)
+      ctx.stroke()
+      ctx.lineCap = 'butt'
+    }
     ctx.fillStyle = theme.lit
     circle(ctx, x, y, g.inProgress.core * box)
     ctx.fill()
   } else if (state === STATE_READY) {
     ctx.fillStyle = ink.starFill
     ctx.strokeStyle = theme.text
-    ctx.lineWidth = stroke(g.ready.width, box)
+    ctx.lineWidth = line(g.ready.width)
     circle(ctx, x, y, Math.max(2, g.ready.ring * box))
     ctx.fill()
     ctx.stroke()
@@ -157,11 +174,14 @@ export function drawLiveMarks(
     const base = STATE_GLYPH.inProgress.ring * box
     const a = alphaOf(i)
     if (stillBreathe) {
+      // 卡 138 B：静态环用淡金，整圈实金会被读成进度已满。
       ctx.globalAlpha = a
+      ctx.strokeStyle = theme.flat?.lineProgress ?? theme.lit
       ctx.lineWidth = ATTN.still.stroke
       ctx.setLineDash([])
       circle(ctx, x[i], y[i], base + ATTN.still.gap + ATTN.still.stroke)
       ctx.stroke()
+      ctx.strokeStyle = theme.lit
       continue
     }
     const t = breatheEase(phase(time, ATTN.breathe.period))
@@ -263,7 +283,15 @@ export function drawFlashes(ctx: CanvasRenderingContext2D, frame: SceneFrame, th
  * 星座连线描金：刚点亮一颗星时它所在星座的金线从头描一遍；收集完成时按星序逐段描金
  * （每段 ATTN.collect.step），最后整座加粗一下。画在已有的连线之上。
  */
-export function drawLineDraws(ctx: CanvasRenderingContext2D, scene: SceneData, frame: SceneFrame, theme: StarMapTheme, widthOf: (lit: boolean) => number) {
+export function drawLineDraws(
+  ctx: CanvasRenderingContext2D,
+  scene: SceneData,
+  frame: SceneFrame,
+  theme: StarMapTheme,
+  widthOf: (lit: boolean) => number,
+  /** 卡 138 B：线头离星心多远，与连线同样留缝；不给时画到星心。 */
+  endOf?: (star: number) => number,
+) {
   const draws = frame.attention?.draws ?? []
   if (draws.length === 0 || !scene.figures?.length) return
   const number = scene.starNumber
@@ -291,13 +319,16 @@ export function drawLineDraws(ctx: CanvasRenderingContext2D, scene: SceneData, f
         if (draw.collect) p = Math.max(0, Math.min(1, (draw.ms - j * ATTN.collect.step) / ATTN.collect.step))
         else p = Math.min(1, draw.ms / (ATTN.flare.duration * 0.7))
         if (p <= 0) return
-        const [ax, ay] = figurePoint(figure, seg.a, frame)
-        const [bx, by] = figurePoint(figure, seg.b, frame)
+        const [fx, fy] = figurePoint(figure, seg.a, frame)
+        const [tx, ty] = figurePoint(figure, seg.b, frame)
+        const cut = endOf ? trimSegment(fx, fy, tx, ty, endOf(figure.star[seg.a]), endOf(figure.star[seg.b])) : { x0: fx, y0: fy, x1: tx, y1: ty }
+        if (!cut) return
+        const { x0: ax, y0: ay, x1: bx, y1: by } = cut
         const fade = draw.collect ? 1 : 1 - Math.max(0, (draw.ms - ATTN.flare.duration * 0.7) / (ATTN.flare.duration * 0.3))
         // 收集完成的收尾：整座线宽 2 → 3 → 2 一次。
         const tail = draw.collect && draw.ms > total ? Math.sin(Math.min(1, (draw.ms - total) / ATTN.flare.duration) * Math.PI) : 0
         ctx.globalAlpha = Math.max(0, fade)
-        ctx.lineWidth = widthOf(true) * (1.6 + 0.5 * tail)
+        ctx.lineWidth = widthOf(true) * (1 + 0.5 * tail)
         ctx.beginPath()
         ctx.moveTo(ax, ay)
         ctx.lineTo(ax + (bx - ax) * p, ay + (by - ay) * p)

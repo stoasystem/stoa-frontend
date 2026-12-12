@@ -36,6 +36,11 @@ export type Surface = {
   /** The demo backend's state to start from, when it is not #116's opening state. */
   demo?: 'demo-point-finished' | 'review-due' | 'review-scheduled' | 'newcomer'
   /**
+   * The newcomer's first star lit (the demo knowledge point's lessons done), the galaxy already
+   * shown to them on the home and its "brighter" line not yet: step 8 of the home's first run.
+   */
+  firstStarLit?: true
+  /**
    * `later`: "About you" (#591) already put off in this tab, for a newcomer's
    * surface that shows what comes after it.
    */
@@ -43,7 +48,7 @@ export type Surface = {
   /** An account that never stored a language: the language first (#627) asks it before "About you". */
   languageFirst?: true
   /**
-   * `fresh`: the star clusters' panorama hint and the route scene's tour (#747), and the zoom
+   * `fresh`: the constellations' panorama hint (#747), and the zoom
    * hint's two lines (#756), not seen yet by the demo account, so they show. Without it all count
    * as seen, and the other surfaces show the map and the scenes as they are.
    */
@@ -53,6 +58,11 @@ export type Surface = {
    * this tab (a newcomer's sky and profile with no year group, lessons done): as `fresh=1`.
    */
   fresh?: true
+  /**
+   * Seconds an exercise waits unanswered before the practice stage's "stuck?"
+   * tip comes (`?stuckAfter=`, the minute shortened for screenshots).
+   */
+  stuckAfter?: number
   /** What must be on the page before it counts as ready, for the screenshot. */
   readyWhen?: string
   /** Why the surface cannot be shown yet, if it cannot. */
@@ -144,27 +154,60 @@ export const SURFACES: readonly Surface[] = [
     signedIn: true,
     stars: true,
   },
-  // #627: before "About you", a newcomer whose account never stored a language picks one.
+  // #627: on the home, before "About you", a newcomer whose account never stored a language picks one.
+  // The planets wait behind the card; the galaxy is shown once the cards are done.
   {
     id: 'language-first',
-    label: 'Star map · newcomer, language first',
+    label: 'Home · newcomer, language first',
     path: (points) => withPoints('/', points),
     signedIn: true,
     stars: true,
     demo: 'newcomer',
     languageFirst: true,
+    guide: 'fresh',
+    fresh: true,
     readyWhen: '[data-language-first] [data-shown]',
   },
-  // #591: before the first landing, a newcomer with no year group on the profile is asked it
-  // and the subjects school is on. A secondary year (lower or upper) lands on the demo knowledge point.
+  // #591: on the home, a newcomer with no year group on the profile is asked it, the subjects
+  // school is on and, with two or more ticked, which one to start with. Then the galaxy.
   {
     id: 'about-you',
-    label: 'Star map · newcomer, About you',
+    label: 'Home · newcomer, About you',
     path: (points) => withPoints('/', points),
     signedIn: true,
     stars: true,
     demo: 'newcomer',
+    guide: 'fresh',
+    fresh: true,
     readyWhen: '[data-about-you] [data-shown]',
+  },
+  // The home after the first cards: the planets fade in, Murmi says what the galaxy is, and the
+  // planet to start with calls with the start beacon. A planet opens its star map, the first landing there.
+  {
+    id: 'home-reveal',
+    label: 'Home · newcomer, the galaxy shown',
+    path: (points) => withPoints('/', points),
+    signedIn: true,
+    stars: true,
+    demo: 'newcomer',
+    aboutYou: 'later',
+    guide: 'fresh',
+    fresh: true,
+    readyWhen: '[data-galaxy-reveal] [data-shown]',
+  },
+  // Back on the home after the first star lit: the sun's count grows once, and one line over
+  // "Continue learning" (gone on a click or after 8 s).
+  {
+    id: 'home-brighter',
+    label: 'Home · back after the first star lit',
+    path: (points) => withPoints('/', points),
+    signedIn: true,
+    stars: true,
+    demo: 'newcomer',
+    firstStarLit: true,
+    aboutYou: 'later',
+    fresh: true,
+    readyWhen: '[data-galaxy-brighter]',
   },
   // The first landing (plan A): a student who has not started anything lands on the whole
   // view of the sky of clusters, Murmi beside the cluster that holds the recommended star
@@ -173,7 +216,7 @@ export const SURFACES: readonly Surface[] = [
   {
     id: 'map-newcomer',
     label: 'Star map · newcomer, first landing beside the cluster to start in',
-    path: (points) => withPoints('/', points),
+    path: (points) => withPoints('/map/math', points),
     signedIn: true,
     stars: true,
     demo: 'newcomer',
@@ -271,14 +314,16 @@ export const SURFACES: readonly Surface[] = [
     stars: false,
     readyWhen: '[data-grid-drawing]',
   },
-  // #586: a student new to Ask on the practice stage for the first time: Murmi points at Ask.
+  // #586: a student new to Ask on the practice stage, seemingly stuck: Murmi points at Ask.
+  // Not on arrival; after a wrong answer or a minute without one (here 3 seconds).
   {
     id: 'lesson-first',
-    label: 'Practice stage · first time, new to Ask',
+    label: 'Practice stage · stuck, new to Ask',
     path: () => `/chapter/${unitId}/${firstLesson.lessonId}`,
     signedIn: true,
     stars: false,
     demo: 'newcomer',
+    stuckAfter: 3,
     readyWhen: '[data-stage-ask-tip]',
   },
   // #501: a small star's own page -- a core one in two stages, and the
@@ -293,6 +338,8 @@ export const SURFACES: readonly Surface[] = [
   { id: 'ask-find-star', label: 'Ask · find a star', path: (points) => withPoints(`/ask/${DEMO_FIND_STAR_CONVERSATION_ID}`, points), signedIn: true, stars: true },
   { id: 'ask-sections', label: 'Ask · answer in sections', path: (points) => withPoints(`/ask/${DEMO_SECTIONS_CONVERSATION_ID}`, points), signedIn: true, stars: true },
   { id: 'me', label: '/me', path: () => '/me', signedIn: true, stars: false },
+  // 卡 138：收藏册拆到自己的页面。
+  { id: 'me-album', label: '/me/album', path: () => '/me/album', signedIn: true, stars: false },
   { id: 'account-menu', label: 'Account menu', path: () => '/me', signedIn: true, stars: false, open: 'account-menu' },
   {
     // The chapter's way back to the map, right after its last lesson: the

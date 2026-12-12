@@ -74,9 +74,10 @@ describe('零进度学科：全景对准推荐星座', () => {
     s.engine.destroy()
   })
 
+  // 卡 138 A：第 1 级是转盘，对准就是转过去；已停在正中的那座不动。
   it('星座已整个在画面里时不动', () => {
     const s = sky()
-    const regionId = s.map.stars.find((star) => star.nebulaId.startsWith('math-'))!.nebulaId
+    const regionId = s.engine.carouselRegion!
     const before = s.frame().x.slice()
     s.engine.aimRegion(regionId)
     s.settle()

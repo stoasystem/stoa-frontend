@@ -41,7 +41,7 @@
  * is known -- from the route, or from the cached sky -- not after it.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { hashKey, useQueryClient } from '@tanstack/react-query'
 import {
   StarMapSourceContext,
   emptyStarMap,
@@ -328,12 +328,25 @@ function ReadModelSource({ children }: { children: ReactNode }) {
   )
   const { refetch: refetchAround } = around
   const retrySkills = useCallback(() => void refetchAround(), [refetchAround])
+  // 卡 139：天空被标作过期过，就欠一次到场重读。只看 isInvalidated 不够：
+  // 标记后落地的读取会清掉它，可那次读取可能早于这次点亮。
+  const owed = useRef(false)
+  useEffect(() => {
+    const key = hashKey(KNOWLEDGE_MAP_KEY)
+    return client.getQueryCache().subscribe((event) => {
+      if (event.type === 'updated' && event.action.type === 'invalidate' && event.query.queryHash === key) owed.current = true
+    })
+  }, [client])
   // Exercises answered elsewhere refresh only their own stars; the skeleton
   // follows when the map is back on screen (#503).
   // Read from the cache when called, so it stays one function: the map calls it once, on arrival.
   const arrive = useCallback(() => {
     const read = client.getQueryState(KNOWLEDGE_MAP_KEY)
-    if (read?.data && (read.isInvalidated || Date.now() - read.dataUpdatedAt > KNOWLEDGE_MAP_STALE_MS)) void refetch()
+    if (!read?.data || !(owed.current || read.isInvalidated || Date.now() - read.dataUpdatedAt > KNOWLEDGE_MAP_STALE_MS)) return
+    owed.current = false
+    void refetch().then((result) => {
+      if (result.isError) owed.current = true
+    })
   }, [client, refetch])
 
   const source = useMemo<StarMapSource>(

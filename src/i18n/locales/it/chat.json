@@ -78,8 +78,35 @@
       "title": "Chiedi quello che vuoi",
       "suggestionsLabel": "Domande suggerite",
       "point": "Spiegami {{point}}",
-      "check": "Come posso controllare da solo la mia risposta?",
-      "practice": "Dammi un esercizio"
+      "more": "Con + puoi anche mandarmi una foto o un file.",
+      "moreVoice": "Con + puoi anche mandarmi una foto o un file, oppure tocca il microfono e parla.",
+      "exercise": {
+        "explain": "Non capisco questo esercizio. Me lo spieghi?",
+        "hint": "Mi dai un piccolo suggerimento?",
+        "start": "Come comincio con questo esercizio?"
+      },
+      "subject": {
+        "math": {
+          "first": "Mi spieghi le frazioni?",
+          "check": "Come posso controllare da solo la mia risposta?",
+          "practise": "Dammi un esercizio di matematica"
+        },
+        "physics": {
+          "first": "Qual è la differenza tra velocità e accelerazione?",
+          "check": "Come posso controllare da solo la mia risposta?",
+          "practise": "Dammi un esercizio di fisica"
+        },
+        "german": {
+          "first": "Quando scrivo «das» e quando «dass»?",
+          "check": "Mi controlli una frase?",
+          "practise": "Dammi un esercizio di tedesco"
+        },
+        "english": {
+          "first": "Quando si usa il present perfect?",
+          "check": "Mi controlli una frase?",
+          "practise": "Dammi un esercizio di inglese"
+        }
+      }
     },
     "thread": {
       "label": "Messaggi",
@@ -152,7 +179,7 @@
         "expired": "Nessun insegnante era libero in tempo"
       },
       "body": {
-        "pending": "Un insegnante risponderà in questa conversazione. Nel frattempo continua pure.",
+        "pending": "Un insegnante risponderà in questa conversazione.",
         "waiting_no_teacher": "La tua richiesta resta aperta. Appena un insegnante sarà libero, la prenderà in carico e risponderà in questa conversazione.",
         "assigned": "La risposta apparirà in questa conversazione.",
         "in_progress": "Le risposte appaiono in questa conversazione.",
@@ -195,7 +222,8 @@
         "usedUp": "Esaurito questa settimana. Di nuovo disponibile la prossima settimana.",
         "classroomUpgrade": "Disponibile con l’opzione Classe online.",
         "notIncluded": "Non ancora attivo per te.",
-        "left_many": "Ancora {{count}} questa settimana"
+        "left_many": "Ancora {{count}} questa settimana",
+        "seesConversation": "L’insegnante vedrà questa conversazione."
       },
       "classroom": {
         "waiting": "Hai scelto la classe online. Appena un insegnante accetta la tua richiesta, puoi entrare da qui.",
@@ -220,7 +248,8 @@
         "left_other": "{{mode}}: ancora {{count}}",
         "upgrade": "{{mode}}: con l’opzione Classe online",
         "left_many": "{{mode}}: ancora {{count}}"
-      }
+      },
+      "waitingNote": "Ti avvisiamo appena un insegnante prende la tua richiesta – nel frattempo puoi continuare a lavorare."
     },
     "practice": {
       "subtitle": "Conosce la domanda su cui sei",
@@ -307,19 +336,12 @@
       "placeholderPhone": "Su cosa esercitarti?"
     },
     "stageTip": {
-      "title": "Non sai come andare avanti? Chiedimi qui.",
-      "body": "Puoi anche fotografare la tua brutta copia o un esercizio dei compiti e mandarmelo.",
+      "title": "Non sai come andare avanti? Chiedimi – puoi anche mandarmi una foto.",
       "close": "Ho capito"
     },
     "tour": {
       "label": "Consiglio di Murmi",
-      "mic": "Preferisci parlare invece di scrivere? Il microfono ti mostra come dettare la tua domanda.",
-      "micVoice": "Preferisci parlare invece di scrivere? Premi il microfono, di’ la tua domanda e premi di nuovo. Appare nel campo e la invii tu.",
-      "add": "Con + puoi mandarmi una foto o un file del tuo esercizio.",
-      "addCamera": "Con + puoi mandarmi una foto o un file del tuo esercizio, oppure fotografarlo con la fotocamera.",
-      "teacher": "Vuoi che un vero insegnante ci dia un’occhiata? Tocca «{{action}}» sotto la mia risposta.",
-      "next": "Avanti",
-      "skip": "Salta",
+      "teacher": "Non ti è servito? Un vero insegnante può darci un’occhiata.",
       "done": "Ho capito"
     }
   },

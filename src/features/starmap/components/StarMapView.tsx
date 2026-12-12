@@ -34,7 +34,7 @@
  * and a double tap in the engine. The route follows what is chosen, never the zoom.
  */
 import * as Dialog from '@radix-ui/react-dialog'
-import { ArrowUp, ChevronLeft, Minus, Plus, Search, X } from 'lucide-react'
+import { ArrowUp, ChevronLeft, Diff, Minus, Plus, RotateCcw, X } from 'lucide-react'
 import { useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useTranslation, type UseTranslationResponse } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
@@ -43,15 +43,19 @@ import { Fraction } from '@/components/common/Numerals'
 import { subjectRegionProgress } from '@/features/starmap/constellation/regions'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import { PlanetSwitcher, subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
-import { StarCard } from '@/features/starmap/components/StarCard'
+import { STAR_CARD_PLACE, StarCard } from '@/features/starmap/components/StarCard'
+import { ConstellationIndex } from '@/features/starmap/components/ConstellationIndex'
+import { ConstellationSearch, FIND_BUTTON } from '@/features/starmap/components/ConstellationSearch'
+import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { StarSheet } from '@/features/starmap/components/StarSheet'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
 import { LearningOrder, RegionHeading, RegionPorts, regionMembers, regionProgressOf, withoutStar, ZoomLevelControl, type ZoomLevel } from '@/features/starmap/components/RegionShell'
-import { SubjectEdges, SubjectStepHint, subjectStepOf, useSubjectArrows, useSubjectStep } from '@/features/starmap/components/SubjectStep'
+import { subjectStepOf, useSubjectArrows, useSubjectStep } from '@/features/starmap/components/SubjectStep'
+import { Carousel } from '@/features/starmap/components/CarouselCard'
 import { nebulaLabel, starLabel } from '@/features/starmap/components/labels'
 import { chainSteps } from '@/features/starmap/model/missingStars'
 import { nebulaLinks } from '@/features/starmap/model/links'
-import { animationFrameScheduler, StarMapEngine, type FoundPath, type FrameScheduler, type NebulaDiscOnScreen, type StarOnScreen, type VisibleStar, type ZoomState } from '@/features/starmap/engine/starMapEngine'
+import { animationFrameScheduler, StarMapEngine, type CarouselState, type FoundPath, type FrameScheduler, type NebulaDiscOnScreen, type StarOnScreen, type VisibleStar, type ZoomState } from '@/features/starmap/engine/starMapEngine'
 import { LEARNING_STATES, nebulaCounts, orderedNebulae, orderedStars, subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { ZoomHintText, zoomHintLine, type ZoomGuide } from '@/features/starmap/onboarding/ZoomHint'
@@ -61,10 +65,11 @@ import { GALAXY_NAME_INK } from '@/features/starmap/render/galaxyNames'
 import { STAR_INK } from '@/features/starmap/render/glyph'
 import { LINK_INK } from '@/features/starmap/render/links'
 import type { StarMapRenderer, StarMapTheme } from '@/features/starmap/render/types'
+import type { ClusterPanels } from '@/features/starmap/view/camera'
 import { nebulaDiscs } from '@/features/starmap/view/geometry'
 import { arrowDirection, courseNebulae, nearestInDirection } from '@/features/starmap/view/keyboardOrder'
 import { isWide, nebulaFocusSpot, NEBULA_FOCUS_HEIGHT, outerTarget, pathForTarget, sheetBand, starHintSpot, starLinkSize, type LayerTarget, type StarCardFocus } from '@/features/starmap/view/layers'
-import { CHOICE, SHEET, ZOOM } from '@/features/starmap/view/semanticZoom'
+import { bubbleKeepout, CAROUSEL, carouselSlot, CHOICE, SHEET, ZOOM } from '@/features/starmap/view/semanticZoom'
 import { ringNeighbour, SKY_WRAP } from '@/features/starmap/view/sky'
 import { cn } from '@/lib/utils'
 import '@/features/starmap/starmap.css'
@@ -137,7 +142,7 @@ export type StarMapViewProps = {
    * route scene instead of flying in; zoomed in past the whole view, nebulae
    * and stars are chosen as before. Absent, the map flies in at every zoom.
    */
-  onOpenCluster?: (clusterId: string) => void
+  onOpenCluster?: (clusterId: string, unitId?: string) => void
   /**
    * The zoom hint's lines still to give (#756), or null / absent for none: the
    * map says the one that fits its zoom beside the zoom buttons.
@@ -147,6 +152,8 @@ export type StarMapViewProps = {
   onEnterNebula?: (nebulaId: string) => void
   /** In the status strip, before the help and zoom (card 136): the review reminder, told whether the stage is wide. */
   status?: (wide: boolean) => ReactNode
+  /** "Show the tips again" in the help star's dialog: forgets this account's one-time tips. The dialog closes after it. */
+  onReplayTips?: () => void
   /** Drawn above the canvas, below the controls: the lighting layer (#51), told where a star -- or, by its id, a nebula -- is drawn. */
   overlay?: (locate: (unitId: string) => StarOnScreen | null, watch: (listener: () => void) => () => void) => ReactNode
   /** 卡 137：非空时镜头飞到这个星座区的第 2 级。 */
@@ -155,10 +162,16 @@ export type StarMapViewProps = {
   onZoomLevelChange?: (level: 1 | 2 | 3) => void
   /** 卡 137：第 2、3 级对准的星座区变了；回到第 1 级为 null。 */
   onRegionFocus?: (regionId: string | null) => void
-  /** 卡 137：第 1 级横向拖动或横滑超过门槛；地图不自己切科。 */
-  onSubjectSwipe?: (dir: 1 | -1) => void
+  /**
+   * 卡 138：跳到一个星座区（D 包的搜索与星座列表调用）。只给 regionId：转盘转到那座，停在第 1 级；
+   * 带 unitId：拉近到那座并选中那颗星。跨学科时先换到那一科。
+   */
   /** 卡 137：全景时把这个星座区移进画面（零进度学科的推荐星座）。 */
   aimRegionId?: string | null
+  /** 卡 138 D：搜索与星座列表选中一项，页面负责切科、转盘与镜头。 */
+  onJump?: (target: JumpTarget) => void
+  /** 卡 138 A：转盘转到这个星座区（onJump 的落点）；at 变了就再转一次。 */
+  turnTo?: { regionId: string; at: number } | null
 }
 
 /**
@@ -183,15 +196,29 @@ export function canvasPixelRatio(): number {
  * Above, on a wide stage: 76, or 12 px under the top as drawn (`topLine`, its
  * bottom measured from the stage's top, `--starmap-top-line`) when that is
  * lower -- the trail and its heading, or the planets over the status strip,
- * whichever reaches further down. On a phone the planets and the strip share
- * a row over the trail (down to 100) and the band keeps 112.
+ * whichever reaches further down. On a phone the trail back and the strip
+ * share a row over the planets and the count (card 139): `PHONE_TOP_BAND`.
  */
 export function controlBands(wide: boolean, bottomInset = 0, demo = false, topLine = 0): { top: number; bottom: number } {
   const noticeHeight = demo ? DEMO_NOTICE_HEIGHT : 0
   return wide
     ? { top: Math.max(76 + noticeHeight, topLine > 0 ? topLine + TOP_LINE_GAP : 0), bottom: 110 + bottomInset }
-    : { top: 112 + noticeHeight, bottom: 68 + bottomInset }
+    : { top: PHONE_TOP_BAND + noticeHeight, bottom: 68 + bottomInset }
 }
+
+/**
+ * 卡 139：星座近景的侧栏、星卡与底部输入框占的地方，交给画布取景（`clusterRoom`）。
+ * 宽度来自样式变量 --starmap-port-width、--starmap-card-width 与 --space-24，和面板本身同一套。
+ */
+export function clusterPanels(wide: boolean, width: number, bottomInset: number, style: Pick<CSSStyleDeclaration, 'getPropertyValue'>): ClusterPanels {
+  const px = (name: string) => parseFloat(style.getPropertyValue(name)) || 0
+  const port = wide && width >= PORTS_MIN_WIDTH ? px('--space-24') + px('--starmap-port-width') : 0
+  const card = wide ? STAR_CARD_PLACE.right + px('--starmap-card-width') : 0
+  return { port: Math.round(port), card: Math.round(card), inset: Math.round(bottomInset) }
+}
+
+/** 卡 139：手机顶栏三行（返回与工具、学科切换、点亮数）下沿再留一点，CSS px。 */
+export const PHONE_TOP_BAND = 144
 
 /** 卡 137：画布上的名字离盖在上面的面板至少这么远，CSS px。 */
 export const KEEP_OUT_PAD = 6
@@ -310,7 +337,7 @@ function LegendHow({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
 const OVERLAY_LINK =
   'inline-flex min-h-11 items-center text-on-sky hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
-export function StarMapView({ map, demo = false, target, path, marked, markCluster, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, status, focusRegionId, onZoomLevelChange, onRegionFocus, onSubjectSwipe, aimRegionId }: StarMapViewProps) {
+export function StarMapView({ map, demo = false, target, path, marked, markCluster, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, status, onReplayTips, focusRegionId, onZoomLevelChange, onRegionFocus, aimRegionId, onJump, turnTo }: StarMapViewProps) {
   const { t, i18n } = useTranslation('starmap')
   // The map's own links keep the query (`?points=`, the dev switches), as its
   // navigation does: a switch must hand the engine the same sky (#123).
@@ -358,7 +385,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const openClusterRef = useRef(onOpenCluster)
   const zoomLevelRef = useRef(onZoomLevelChange)
   const regionFocusRef = useRef(onRegionFocus)
-  const subjectSwipeRef = useRef(onSubjectSwipe)
   useLayoutEffect(() => {
     navigateRef.current = onNavigate
     firstFrameRef.current = onFirstFrame
@@ -366,13 +392,15 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     openClusterRef.current = onOpenCluster
     zoomLevelRef.current = onZoomLevelChange
     regionFocusRef.current = onRegionFocus
-    subjectSwipeRef.current = onSubjectSwipe
   })
-  /** On the whole view, a cluster chosen opens its route scene (#747): whether it did. Reads refs only, so the engine may keep it. */
-  const openCluster = (clusterId: string) => {
+  /**
+   * On the whole view, a cluster chosen opens its route scene (#747): whether it did. Reads refs only, so the engine may keep it.
+   * `unitId`: on that star (the carousel's primary button).
+   */
+  const openCluster = (clusterId: string, unitId?: string) => {
     const open = openClusterRef.current
     if (!open || !engineRef.current?.zoom.wholeView) return false
-    open(clusterId)
+    open(clusterId, unitId)
     return true
   }
 
@@ -409,9 +437,14 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const figuredSky = Boolean(map.figures?.length)
   const level: ZoomLevel =
     !figuredSky || canvasLevel === null ? routeLevel : target.layer === 'map' ? canvasLevel : target.layer === 'star' ? 3 : canvasLevel === 1 ? 2 : canvasLevel
-  // 卡 137：两侧按钮、方向键与画布横滑都在这里换学科，首尾循环。
+  // 卡 137：换学科的读屏播报。卡 138 A：第 1 级左右方向键转转盘，转到头才换学科。
   const subjectStep = useSubjectStep(map)
-  useSubjectArrows(level === 1 && stars.length > 0, subjectStep.go)
+  const turn = useCallback((dir: 1 | -1) => engineRef.current?.turn(dir), [])
+  useSubjectArrows(level === 1 && stars.length > 0, turn)
+  const [carousel, setCarousel] = useState<CarouselState | null>(null)
+  const carouselCardRef = useRef<HTMLDivElement>(null)
+  const [carouselRoom, setCarouselRoom] = useState<number>(CAROUSEL.cardPx)
+  const [landingBand, setLandingBand] = useState<{ y0: number; y1: number } | null>(null)
   const stepDir = subjectStepOf(arrival)
 
   // The engine lives as long as the canvas.
@@ -444,7 +477,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         setCanvasRegion(regionId)
         regionFocusRef.current?.(regionId)
       },
-      onSubjectSwipe: subjectSwipeRef.current ? (dir) => subjectSwipeRef.current?.(dir) : undefined,
+      onCarousel: setCarousel,
     })
     engineRef.current = engine
 
@@ -453,11 +486,13 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     const measure = () => {
       const rect = stage.getBoundingClientRect()
       const isWideNow = isWide({ width: rect.width, height: rect.height })
-      const bottomInset = parseFloat(getComputedStyle(stage).getPropertyValue('--page-bottom-inset')) || 0
+      const style = getComputedStyle(stage)
+      const bottomInset = parseFloat(style.getPropertyValue('--page-bottom-inset')) || 0
       // On a phone a chosen star is framed above its collapsed sheet (#139).
       engine.setViewport(Math.round(rect.width), Math.round(rect.height), canvasPixelRatio(), {
         ...controlBands(isWideNow, bottomInset, demo, topLineNow.current),
         sheet: isWideNow ? undefined : sheetBand(bottomInset),
+        panels: clusterPanels(isWideNow, rect.width, bottomInset, style),
       })
       setWide(isWideNow)
       setStageSize({ width: Math.round(rect.width), height: Math.round(rect.height), bottomInset })
@@ -551,7 +586,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // move down under it (`controlBands`, `--starmap-top-line`).
   useLayoutEffect(() => {
     const stage = stageRef.current
-    const line = wide ? topLineRef.current : null
+    // 卡 139：手机顶栏也量，贴顶的卡片放在它全部行的下面；手机画布的上沿仍是 PHONE_TOP_BAND。
+    const line = topLineRef.current
     const settle = (bottom: number) => {
       if (bottom === topLineNow.current) return
       topLineNow.current = bottom
@@ -660,6 +696,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   useEffect(() => {
     engineRef.current?.aimRegion(aimRegionId ?? null)
   }, [aimRegionId])
+  useEffect(() => {
+    if (turnTo) engineRef.current?.carouselTo(turnTo.regionId)
+  }, [turnTo])
   useEffect(() => {
     engineRef.current?.setCanvasText(canvasText(t))
   }, [t])
@@ -957,6 +996,75 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     if (target.layer === 'map') engine?.toOverview()
     else letGo()
   }
+  // 卡 138 A：转盘在第 1 级对准学科时出现；信息卡的高度交给画布，正中星座框让出它。
+  const carouselUp = figuredSky && target.layer === 'map' && level === 1 && stars.length > 0 && carousel !== null
+  const slotY = useMemo(() => {
+    const bands = controlBands(wide, stageSize.bottomInset, demo, topLine)
+    const viewport = { width: stageSize.width, height: stageSize.height, ...bands, sheet: wide ? undefined : sheetBand(stageSize.bottomInset) }
+    return carouselSlot(viewport, carouselRoom, bubbleKeepout(viewport, carouselRoom, landingBand)).cy
+  }, [wide, stageSize, demo, topLine, carouselRoom, landingBand])
+  useLayoutEffect(() => {
+    const card = carouselCardRef.current
+    const stage = stageRef.current
+    if (!carouselUp || !card || !stage) return
+    const measure = () => {
+      const top = card.getBoundingClientRect().top - stage.getBoundingClientRect().top
+      if (!(card.offsetHeight > 0)) return
+      const room = Math.round(stage.clientHeight - top)
+      setCarouselRoom(room)
+      engineRef.current?.setCarouselRoom(room)
+    }
+    measure()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    observer?.observe(card)
+    observer?.observe(stage)
+    return () => observer?.disconnect()
+  }, [carouselUp, carousel?.regionId])
+  // 卡 139 L：手机上首次落地的公告贴边停靠，正中星座连金圈一起让出它的那一段。
+  const landingDocked = carouselUp && !wide && Boolean(markCluster)
+  useLayoutEffect(() => {
+    const stage = stageRef.current
+    if (!landingDocked || !stage) return
+    let watched: HTMLElement | null = null
+    let last = ''
+    const measure = () => {
+      const box = watched
+      const shown = box && box.style.visibility !== 'hidden' && box.offsetHeight > 0 ? box.getBoundingClientRect() : null
+      const top = stage.getBoundingClientRect().top
+      const band = shown ? { y0: Math.round(shown.top - top), y1: Math.round(shown.bottom - top) } : null
+      const key = band ? `${band.y0}:${band.y1}` : ''
+      if (key === last) return
+      last = key
+      setLandingBand(band)
+      engineRef.current?.setCarouselBubble(band)
+    }
+    const moved = new MutationObserver(measure)
+    const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    const find = () => {
+      const box = stage.querySelector<HTMLElement>('[data-cluster-landing] > aside')
+      if (box !== watched) {
+        moved.disconnect()
+        resized?.disconnect()
+        watched = box
+        if (box) {
+          moved.observe(box, { attributes: true, attributeFilter: ['style', 'data-side'] })
+          resized?.observe(box)
+        }
+      }
+      measure()
+    }
+    const mounted = new MutationObserver(find)
+    mounted.observe(stage, { childList: true, subtree: true })
+    find()
+    return () => {
+      mounted.disconnect()
+      moved.disconnect()
+      resized?.disconnect()
+      setLandingBand(null)
+      engineRef.current?.setCarouselBubble(null)
+    }
+  }, [landingDocked])
+
   const zoomLevel =
     wide && level > 1 && shellNebula ? (
       <ZoomLevelControl
@@ -975,27 +1083,39 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       />
     ) : null
 
+  // 卡 138 A：没选修的学科不再整片调暗，只在标题旁写一个小标签。
+  const notEnrolled =
+    figuredSky && map.subjects.find((subject) => subject.subjectId === subjectId)?.enrolled === false ? (
+      <span data-not-enrolled className="shrink-0 self-start rounded-[var(--corner-pill)] border border-solid border-[color:var(--shell136-line-strong)] px-2 t-meta whitespace-nowrap text-type-secondary">
+        {t('carousel138.notEnrolled')}
+      </span>
+    ) : null
   // Where you are, as a trail (card 136): the galaxy home, the subject's sky, the nebula; the last step is the page's heading.
   const crumbSep = (
     <span aria-hidden="true" className="shrink-0 text-[color:var(--on-sky-text-caption)]">
       /
     </span>
   )
+  const galaxyLink = (
+    <Link
+      to={here('/')}
+      aria-label={t('shell136.backToGalaxy')}
+      data-starmap-galaxy-link
+      className={cn(OVERLAY_LINK, 'shrink-0 gap-1 whitespace-nowrap text-[15px] font-bold text-[color:var(--on-sky-text-body)]')}
+    >
+      <ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />
+      <span aria-hidden="true">{t('shell136.galaxy')}</span>
+    </Link>
+  )
+  // 卡 139：手机第 1 级，学科名写在切换栏的当前行星上，标题只给读屏，下面一行是点亮数。
+  const phoneWhole = !wide && target.layer === 'map' && level === 1
   const whereYouAre = (
     <div data-starmap-where className="flex min-w-0 flex-col">
       <div className="flex min-w-0 flex-wrap items-center gap-x-1.5">
-        <Link
-          to={here('/')}
-          aria-label={t('shell136.backToGalaxy')}
-          data-starmap-galaxy-link
-          className={cn(OVERLAY_LINK, 'shrink-0 gap-1 whitespace-nowrap text-[15px] font-bold text-[color:var(--on-sky-text-body)]')}
-        >
-          <ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />
-          <span aria-hidden="true">{t('shell136.galaxy')}</span>
-        </Link>
+        {wide && galaxyLink}
         {(target.layer !== 'map' || level > 1) && (
           <>
-            {crumbSep}
+            {wide && crumbSep}
             {/* "Star map" never breaks or gives way; the nebula's name gives way last, cut short with its whole name in its title. */}
             <Link
               to={mapPath}
@@ -1012,16 +1132,17 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             </Link>
           </>
         )}
-        {!wide && target.layer === 'map' && level === 1 && (
+        {phoneWhole && (
           <span key={subjectId} data-step-dir={stepDir ?? undefined} className="starmap-subject-in flex min-w-0 items-baseline gap-x-1.5">
-            {crumbSep}
-            <h1 className="m-0 min-w-0 truncate t-title-2">{map.subject.name}</h1>
+            <h1 className={subjects.length > 1 ? 'sr-only' : 'm-0 min-w-0 truncate t-title-2'}>{map.subject.name}</h1>
             <span className="shrink-0 whitespace-nowrap t-meta">
               <span className="sr-only">{t('summary.lit', { lit: map.summary.lit, total: map.summary.total })}</span>
-              <span aria-hidden="true">
+              <span aria-hidden="true" className="inline-flex items-baseline gap-1.5">
                 <Fraction done={map.summary.lit} total={map.summary.total} />
+                <span>{t('shell137.litWord', { count: map.summary.total })}</span>
               </span>
             </span>
+            {notEnrolled}
           </span>
         )}
         {target.layer === 'star' && currentNebula && (
@@ -1043,6 +1164,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             <PlanetGlyph body={subjectPlanet(subjectId, map.subject.name)} size="64px" className="shrink-0" />
             <div className="flex min-w-0 flex-col gap-0.5">
               <h1 className="m-0 t-title-1">{map.subject.name}</h1>
+              {notEnrolled}
               <p className="m-0 flex flex-wrap items-baseline gap-x-1.5 t-meta">
                 <span className="sr-only">{t('summary.lit', { lit: map.summary.lit, total: map.summary.total })}</span>
                 <span aria-hidden="true" className="inline-flex items-baseline gap-1.5">
@@ -1079,6 +1201,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         items={subjects.map((subject) => ({ to: here(pathForTarget(subject.subjectId, { layer: 'map' })), label: subject.name, key: subject.subjectId, subjectId: subject.subjectId }))}
         activeIndex={activeSubject}
         wide={wide}
+        nameActive
       />
     ) : null
 
@@ -1132,7 +1255,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             onClick={() => setZoomOpen((open) => !open)}
             className={cn(statusButton, zoomOpen && 'bg-[color:var(--shell136-chip)]')}
           >
-            <Search size={18} strokeWidth={1.8} aria-hidden="true" />
+            <Diff size={18} strokeWidth={1.8} aria-hidden="true" />
           </button>
           <div id={zoomId} role="group" aria-label={t('zoom.group')} data-starmap-zoom hidden={!zoomOpen} className="flex items-center gap-0.5">
             {(['in', 'out'] as const).map((direction) => (
@@ -1153,6 +1276,24 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       )}
     </div>
   )
+
+  // 卡 138 D：星座列表与搜索，在状态条左边。
+  const findButton = FIND_BUTTON
+  const findTools =
+    stars.length > 0 ? (
+      <>
+        <ConstellationIndex
+          map={map}
+          subjectId={subjectId}
+          subjectName={map.subject.name}
+          wide={wide}
+          currentRegionId={shellNebula?.topicId ?? carousel?.regionId ?? focusRegionId ?? aimRegionId ?? null}
+          onJump={onJump}
+          triggerClassName={findButton}
+        />
+        <ConstellationSearch map={map} subjectId={subjectId} wide={wide} onJump={onJump} getContainer={() => stageRef.current} triggerClassName={findButton} />
+      </>
+    ) : null
 
   return (
     // The map fills its container whatever the container's display: the frame
@@ -1218,16 +1359,22 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 {switcher}
                 <div className="flex items-center gap-2">
                   {zoomLevel}
+                  {findTools}
                   {statusStrip}
                 </div>
               </div>
             </div>
           ) : (
-            <div data-starmap-overlay className="absolute inset-x-4 top-[calc(0.5rem+var(--starmap-notice-height,0px))] flex flex-col gap-1">
+            // 卡 139：手机分行。上面返回银河与工具，第 1 级下面是学科切换与点亮数，进了星座是路径。
+            <div ref={topLineRef} data-starmap-overlay data-starmap-phone-top className="absolute inset-x-4 top-[calc(0.5rem+var(--starmap-notice-height,0px))] flex flex-col gap-1">
               <div className="flex min-w-0 items-center justify-between gap-2">
-                {switcher ?? <span />}
-                <div className="flex shrink-0">{statusStrip}</div>
+                {galaxyLink}
+                <div className="flex shrink-0 items-center gap-1">
+                  {findTools}
+                  {statusStrip}
+                </div>
               </div>
+              {phoneWhole && switcher}
               {whereYouAre}
             </div>
           )}
@@ -1267,6 +1414,20 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 </div>
                 <h3 className="m-0 text-[13px] font-semibold text-on-sky">{t('legend.label')}</h3>
                 <LegendBody t={t} />
+                {onReplayTips && (
+                  <button
+                    type="button"
+                    data-starmap-replay-tips
+                    onClick={() => {
+                      onReplayTips()
+                      setHelpOpen(false)
+                    }}
+                    className="-ml-2 inline-flex min-h-11 cursor-pointer items-center gap-2 self-start rounded-[8px] border-0 bg-transparent px-2 t-meta text-[color:var(--on-sky-plain)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring"
+                  >
+                    <RotateCcw size={14} strokeWidth={1.8} aria-hidden="true" />
+                    {t('emptyStates.help.replay')}
+                  </button>
+                )}
               </Dialog.Content>
             </div>
           )}
@@ -1277,7 +1438,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           <nav aria-label={t('stage.label', { subject: map.subject.name })} className="pointer-events-none absolute inset-0">
             <h2 className="sr-only">{t('stage.nebulae')}</h2>
             <ul className="m-0 list-none p-0">
-              {nebulaeInCourse.map(({ nebula, index: nebulaIndex }) => {
+              {/* 卡 138 D：星座天空只列当前学科的星座区。 */}
+              {nebulaeInCourse.filter(({ nebula }) => !figuredSky || (nebula.subjectId ?? subjectId) === subjectId).map(({ nebula, index: nebulaIndex }) => {
                 const inNebula = visibleByNebula.get(nebula.topicId) ?? []
                 const isCurrent = currentNebula?.topicId === nebula.topicId
                 const disc = visible.nebulae[nebulaIndex]
@@ -1395,9 +1557,24 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
 
         {wide && stars.length > 0 && level === 1 && <MapKey t={t} />}
 
-        {/* 卡 137：全景两侧换学科；没有缩放提示时角上写怎么换。 */}
-        {wide && stars.length > 0 && level === 1 && <SubjectEdges step={subjectStep} />}
-        {stars.length > 0 && level === 1 && subjectStep.next && !zoomLine && <SubjectStepHint wide={wide} />}
+        {/* 卡 138 A：第 1 级转盘：两侧转动按钮、正中星座的信息卡与位置圆点。 */}
+        {carouselUp && carousel && (
+          <Carousel
+            map={map}
+            regionId={carousel.regionId}
+            prevId={carousel.prevId}
+            nextId={carousel.nextId}
+            wide={wide}
+            slotY={slotY}
+            onTurn={turn}
+            onTurnTo={(id) => engineRef.current?.carouselTo(id)}
+            onZoomIn={(id) => {
+              if (!openCluster(id)) engineRef.current?.focusRegion(id)
+            }}
+            onOpen={openCluster}
+            cardRef={carouselCardRef}
+          />
+        )}
 
         {/* 卡 137：第 2/3 级底部学习顺序条，宽屏第 2 级两侧是从哪里来、学完通往。 */}
         {shellNebula && (wide || level === 2) && (
@@ -1413,7 +1590,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         {shellNebula && wide && level === 2 && stageSize.width >= PORTS_MIN_WIDTH && <RegionPorts map={map} nebulaId={shellNebula.topicId} onGo={goRegion} />}
 
         {/* What a tap does at this zoom (#756): one line along the bottom; up close above the learning order. */}
-        {stars.length > 0 && <ZoomHintText line={zoomLine} wide={wide} raised={level > 1} />}
+        {stars.length > 0 && !carouselUp && <ZoomHintText line={zoomLine} wide={wide} raised={level > 1} />}
 
         <p role="status" aria-live="polite" className="sr-only">
           {announcement}

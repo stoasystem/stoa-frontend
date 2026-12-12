@@ -54,14 +54,14 @@
   top: calc(var(--space-24) - var(--space-4) / 2);
   right: 50%;
   width: 100%;
-  height: 1px;
-  background: var(--starmap-line);
+  /* 卡 138 B：与画布连线同一套墨色，没走过的是 2px 低对比分隔 */
+  height: var(--rule-width);
+  margin-top: calc(var(--rule-width) / -2);
+  background: var(--rule);
 }
 
 .starmap-order-line[data-walked] {
-  height: 2px;
-  margin-top: -0.5px;
-  background: var(--starmap-line-lit);
+  background: var(--line-lit);
 }
 
 /* 卡 137 拍板⑥：已点亮星的主按钮是描边，不是金色实底 */

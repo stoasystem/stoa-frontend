@@ -14,6 +14,7 @@ import { AskLitCard } from '@/features/ask/AskLitCard'
 import { AskMessage } from '@/features/ask/AskMessage'
 import { AskQuickReplies, quickRepliesPlace } from '@/features/ask/AskQuickReplies'
 import { AskTourBubble, AskTourStatus, useAskTour } from '@/features/ask/AskTour'
+import { askExamples } from '@/features/ask/askExamples'
 import { ASK_PANEL } from '@/features/ask/askLayout'
 import { TeacherHelpAction, TeacherHelpStatusCard } from '@/features/ask/teacherHelp/TeacherHelp'
 import { useTeacherHelp } from '@/features/ask/teacherHelp/useTeacherHelp'
@@ -47,11 +48,24 @@ import { QUOTE_MAX_LENGTH, type ChatMessage, type ConversationSummary } from '@/
 
 export type AskLayout = 'panel' | 'sheet'
 
-/** The subject a new conversation is about: the planet's, else the student's first, else maths. */
-function subjectFor(subjectId: string | undefined, primarySubject: string | undefined) {
-  const known = (id: string | undefined) =>
-    id ? learningSubjectOptions.find((option) => id.toLowerCase().includes(option.id))?.id : undefined
-  return known(subjectId) ?? known(primarySubject) ?? learningSubjectOptions[0].id
+/** The subject an id names, among those STOA teaches. */
+function knownSubject(id: string | undefined) {
+  return id ? learningSubjectOptions.find((option) => id.toLowerCase().includes(option.id))?.id : undefined
+}
+
+/**
+ * The subject a new conversation keeps to: the one its place belongs to
+ * (an exercise, a lesson), else none -- a question asked from the star map
+ * is answered whatever subject it is about, not only the galaxy's on screen
+ * (stoa-backend#729).
+ */
+export function conversationSubjectFor(subjectId: string | undefined): string | null {
+  return knownSubject(subjectId) ?? null
+}
+
+/** The subject the questions offered on an empty list are about: the one at hand, else the student's first, else maths. */
+function suggestionSubjectFor(subjectId: string | undefined, primarySubject: string | undefined) {
+  return knownSubject(subjectId) ?? knownSubject(primarySubject) ?? learningSubjectOptions[0].id
 }
 
 /**
@@ -64,6 +78,7 @@ export function AskPanel({
   controller,
   layout,
   subjectId,
+  browsingSubjectId,
   headerHandle,
   practice,
   onExpand,
@@ -73,7 +88,17 @@ export function AskPanel({
 }: {
   controller: AskController
   layout: AskLayout
+  /**
+   * The subject a new conversation keeps to, where Ask belongs to one (the
+   * practice stage, a lesson). Left out, a new conversation is for any
+   * subject (stoa-backend#729).
+   */
   subjectId?: string
+  /**
+   * The galaxy on screen behind Ask on the star map: only what the questions
+   * offered on an empty list are about. A conversation is not kept to it.
+   */
+  browsingSubjectId?: string
   /** Pointer handlers that make the header the sheet's drag handle. */
   headerHandle?: HTMLAttributes<HTMLElement>
   /**
@@ -129,7 +154,8 @@ export function AskPanel({
   // Wide full screen with a conversation open (card 136): the conversations
   // stand in a column of their own at the left, the thread on the right.
   const sidebar = Boolean(column) && Boolean(conversationId) && !pinned
-  const subject = subjectFor(subjectId, profile?.primarySubjects?.[0])
+  const subject = conversationSubjectFor(subjectId)
+  const suggestionSubject = suggestionSubjectFor(subjectId ?? browsingSubjectId, profile?.primarySubjects?.[0])
   // Where the question goes -- the open conversation, a new one, or the one a
   // refusal left behind -- and under which key, is the question module's (#562).
   const question = useAskQuestion({
@@ -278,7 +304,6 @@ export function AskPanel({
   useEffect(() => {
     quickReply.current = (reply, keyboard) => {
       if (paused || !question.canAsk()) return
-      tour.composerUsed()
       void question.ask({ content: reply, files: NO_FILES, practice })
       if (keyboard) composerArea.current?.querySelector('textarea')?.focus()
     }
@@ -301,15 +326,25 @@ export function AskPanel({
     if (taken) askPending.current(taken)
   }, [pending, takesPending, ownerId])
 
-  // The first time Ask opens for a student new to it (#677): Murmi points at
-  // the microphone, the + and "Ask a teacher", one at a time (`AskTour.tsx`).
+  // The first time Ask opens for a student new to it (#677): once the first
+  // answer is there, Murmi points at "Ask a teacher" under it (`AskTour.tsx`).
   const root = useRef<HTMLDivElement>(null)
   const tour = useAskTour({ root, ownerId, conversations: conversationsQuery.data?.items, draft, off: paused })
-  const camera = Boolean(attachments.sources.takePhoto)
   // The room the thread or the list keeps at its end while Murmi's bubble
   // stands over it, so nothing in them is left under the bubble.
   const [bubbleRoom, setBubbleRoom] = useState(0)
   const tourRoom = tour.step ? bubbleRoom : 0
+
+  // No conversation yet: examples for the exercise on screen or the subject; a tap sends one.
+  const startState = (
+    <StartEmptyState
+      subject={suggestionSubject}
+      exercise={practice !== undefined}
+      voice={voice !== undefined}
+      onAsk={askRecommended}
+      disabled={question.starting || paused}
+    />
+  )
 
   // Named as the list names it until it is read itself, so the title the
   // keyboard lands on says which conversation opened, not "Ask" (#452).
@@ -451,14 +486,7 @@ export function AskPanel({
               </Button>
             </div>
           ) : (conversationsQuery.data?.items.length ?? 0) === 0 ? (
-            <RecommendedEmptyState
-              subject={subject}
-              onAsk={(recommended) => {
-                tour.composerUsed()
-                askRecommended(recommended)
-              }}
-              disabled={question.starting || paused}
-            />
+            startState
           ) : showList ? (
             <>
               {historyBehindIcon && (
@@ -472,14 +500,7 @@ export function AskPanel({
               <AskConversationList conversations={conversationsQuery.data?.items ?? []} onSelect={pick} />
             </>
           ) : (
-            <RecommendedEmptyState
-              subject={subject}
-              onAsk={(recommended) => {
-                tour.composerUsed()
-                askRecommended(recommended)
-              }}
-              disabled={question.starting || paused}
-            />
+            startState
           )}
           {/* Here before it has anything to say, so what it says is read (#408). */}
           <div role="status" data-ask-starting>
@@ -555,10 +576,8 @@ export function AskPanel({
         />
       </div>
       </div>
-      <AskTourStatus step={tour.step} camera={camera} voice={Boolean(voice)} />
-      {tour.step && (
-        <AskTourBubble root={root} step={tour.step} camera={camera} voice={Boolean(voice)} onNext={tour.next} onSkip={tour.skip} onRoom={setBubbleRoom} />
-      )}
+      <AskTourStatus step={tour.step} />
+      {tour.step && <AskTourBubble root={root} step={tour.step} onDismiss={tour.dismiss} onRoom={setBubbleRoom} />}
     </div>
   )
 }
@@ -651,18 +670,28 @@ function PendingQuote({ quote, onRemove }: { quote: AskQuote; onRemove: () => vo
   )
 }
 
-/** No conversation yet: one of the questions offered is about the point recommended now. */
-function RecommendedEmptyState({
+/**
+ * No conversation yet: three examples for where Ask was opened from -- the
+ * exercise on screen, else the subject, whose first example is the point
+ * recommended now when there is one (`askExamples`).
+ */
+function StartEmptyState({
   subject,
+  exercise,
+  voice,
   onAsk,
   disabled,
 }: {
   subject: string
+  exercise: boolean
+  voice: boolean
   onAsk: (question: string) => void
   disabled: boolean
 }) {
+  const { t } = useTranslation('chat')
   const { recommendations } = useRecommendationsQuery(subject)
-  return <AskEmptyState recommendedPoint={recommendations[0]?.label} onAsk={onAsk} disabled={disabled} />
+  const suggestions = askExamples(t, { exercise, subject, recommendedPoint: recommendations[0]?.label })
+  return <AskEmptyState suggestions={suggestions} voice={voice} onAsk={onAsk} disabled={disabled} />
 }
 
 function AskThread({

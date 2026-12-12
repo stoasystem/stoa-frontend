@@ -245,6 +245,7 @@ const LessonStagePage = lazyPage('LessonStagePage', () => import('@/pages/chapte
 const StarQuizPage = lazyPage('StarQuizPage', () => import('@/pages/chapter/ChapterPages'))
 const AskPage = lazyPage('AskPage', () => import('@/pages/ask/AskPage'))
 const MePage = lazyPage('MePage', () => import('@/pages/me/MePage'))
+const MeAlbumPage = lazyPage('MeAlbumPage', () => import('@/pages/me/MeAlbumPage'))
 const StudentAssignmentsPage = lazyPage('StudentAssignmentsPage', () => import('@/pages/learning/StudentAssignmentsPage'))
 const ReviewPage = lazyPage('ReviewPage', () => import('@/pages/review/ReviewPage'))
 
@@ -388,6 +389,8 @@ export const pageRoutes: readonly PageRoute[] = [
     titleKey: 'studentRoutes.me.title',
     meta: { module: 'Account', status: 'core', purpose: 'Account page: profile, language, notification preferences, password change.' },
   },
+  // The constellation collection, split off /me in card 138; /me#sternbilder redirects here.
+  { path: '/me/album', access: STUDENT, page: MeAlbumPage, titleKey: 'studentRoutes.album.title', meta: { module: 'Learning', status: 'core', purpose: 'Constellation collection: every constellation of every subject and how far each is lit.' } },
   // Out of the bar's navigation (#13 point 3): the avatar menu leads here, as
   // the bell would, but the backend sends no assignment notification (#400).
   { path: '/assignments', access: STUDENT, page: StudentAssignmentsPage, titleKey: 'routes.assignments.title', meta: { module: 'Learning', status: 'core', purpose: 'Teacher-assigned work, reached from the avatar menu; each opens its chapter.' } },
