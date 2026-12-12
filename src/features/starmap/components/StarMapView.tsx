@@ -63,7 +63,7 @@ import { LEARNING_STATES, nebulaCounts, orderedNebulae, orderedStars, subjectOfN
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { ZoomHintText, zoomHintLine, type ZoomGuide } from '@/features/starmap/onboarding/ZoomHint'
 import { createRenderer } from '@/features/starmap/render/createRenderer'
-import { canvasText, horizonReach } from '@/features/starmap/render/constellations'
+import { canvasText, horizonReach, horizonReachAt } from '@/features/starmap/render/constellations'
 import { GALAXY_NAME_INK } from '@/features/starmap/render/galaxyNames'
 import { STAR_INK } from '@/features/starmap/render/glyph'
 import { LINK_INK } from '@/features/starmap/render/links'
@@ -234,7 +234,14 @@ const ZOOM_FLOOR_GAP = 8
 const ONBOARDING_CARDS = '[data-about-you], [data-first-question]'
 const CARD_REACHES_CORNER = 560
 
-export function placeCornerControl(stage: HTMLElement, pair: HTMLElement | null) {
+/** 卡 139 补：角上按钮、底部轮播卡离行星地平线（它们底下那段弧）至少这么远，CSS px；轮播卡用同值的 --space-12。 */
+export const HORIZON_GAP = 12
+
+/**
+ * `horizon`：画布上画着行星地平线（全景，第 1 级）时为真，按钮还要停在它们正下方那段弧之上 `HORIZON_GAP`。
+ * 弧正中最高、往两边低：量按钮靠舞台中间那一边底下的弧高（`horizonReachAt`，与画地平线同一个圆）。
+ */
+export function placeCornerControl(stage: HTMLElement, pair: HTMLElement | null, horizon = false) {
   if (!pair) return
   pair.style.bottom = ''
   pair.style.visibility = ''
@@ -254,12 +261,22 @@ export function placeCornerControl(stage: HTMLElement, pair: HTMLElement | null)
     if (box.top <= origin.top) continue
     if (box.width > 0 && box.height > 0 && box.left < lane.right && box.right > lane.left && box.bottom > lane.top) floor = Math.max(floor, origin.bottom - box.top)
   }
-  if (floor === 0) return
-  const bottom = Math.round(floor + ZOOM_FLOOR_GAP)
+  // 卡 139 补：地平线上面那条线，按钮底下的弧最高处之上 HORIZON_GAP。
+  const over = horizon
+    ? Math.max(
+        horizonReachAt(lane.left - origin.left, origin.width, origin.height),
+        horizonReachAt(lane.right - origin.left, origin.width, origin.height),
+      ) + HORIZON_GAP
+    : 0
+  const need = Math.max(floor > 0 ? floor + ZOOM_FLOOR_GAP : 0, over)
+  // Where the CSS puts it (over the composer) is high enough: it stays there.
+  if (need <= origin.bottom - lane.bottom) return
+  const bottom = Math.ceil(need)
   pair.style.bottom = `${bottom}px`
   // No room left under the top line (a sheet pulled all the way up): out of the way until it settles.
   const topLine = parseFloat(getComputedStyle(stage).getPropertyValue('--starmap-top-line')) || 0
-  if (origin.height - bottom - lane.height < topLine) pair.style.visibility = 'hidden'
+  // (Only a floor pushes it that far: the horizon lifts it a few px at most.)
+  if (floor > 0 && origin.height - bottom - lane.height < topLine) pair.style.visibility = 'hidden'
 }
 
 /** 卡 139：手机顶栏三行（返回与工具、学科切换、点亮数）下沿再留一点，CSS px。 */
@@ -592,8 +609,10 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     const engine = engineRef.current
     if (!stage || !engine) return
     const measure = () => {
-      placeCornerControl(stage, zoomPairRef.current)
-      placeCornerControl(stage, helpCornerRef.current)
+      // 第 1 级（全景）画着行星地平线：两个角上的按钮停在它之上。
+      const horizon = engine.zoom.level === 1
+      placeCornerControl(stage, zoomPairRef.current, horizon)
+      placeCornerControl(stage, helpCornerRef.current, horizon)
       // The help dialog opens over the star, wherever it stands (`--starmap-help-top`, its top over the stage's bottom).
       const star = helpCornerRef.current?.getBoundingClientRect()
       if (star && star.height > 0) stage.style.setProperty('--starmap-help-top', `${Math.round(stage.getBoundingClientRect().bottom - star.top)}px`)

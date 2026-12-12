@@ -110,7 +110,30 @@ export const HORIZON = { share: 0.1, maxPx: 96, minPx: 40, rim: 5, out: [1.4, 2.
  * 页面拿它让底部的轮播卡停在行星边缘之上（StarMapView 写进 `--starmap-horizon`）。
  */
 export function horizonReach(height: number): number {
-  return Math.max(HORIZON.minPx, Math.min(HORIZON.maxPx, height * HORIZON.share)) + HORIZON.rim + HORIZON.smoothPx
+  return horizonRise(height) + HORIZON.rim + HORIZON.smoothPx
+}
+
+/** 行星本色面在正中升起多高，CSS px。 */
+function horizonRise(height: number): number {
+  return Math.max(HORIZON.minPx, Math.min(HORIZON.maxPx, height * HORIZON.share))
+}
+
+/** 地平线那颗行星的圆：圆心与本色面的半径（外圈暗边再大 `HORIZON.rim`），画布 CSS px。 */
+export function horizonCircle(width: number, height: number): { cx: number; cy: number; r: number; rise: number } {
+  const rise = horizonRise(height)
+  const r = Math.max(width, height) * HORIZON.radius
+  return { cx: width / 2, cy: height - rise + r, r, rise }
+}
+
+/**
+ * 地平线在横坐标 x 处离画布底多高，CSS px（含暗边与它反走样的一像素）：它是一段弧，正中最高（= horizonReach），
+ * 往两边低下去。页面拿它把角上的按钮停在它们底下那段弧之上（StarMapView 的 placeCornerControl）。
+ */
+export function horizonReachAt(x: number, width: number, height: number): number {
+  const { cx, cy, r } = horizonCircle(width, height)
+  const outer = r + HORIZON.rim
+  const dx = Math.min(Math.abs(x - cx), outer)
+  return Math.max(0, height - (cy - Math.sqrt(outer * outer - dx * dx)) + HORIZON.smoothPx)
 }
 
 /** 星座名在这次拉近下的强度。 */
@@ -326,11 +349,7 @@ export function drawHorizon(ctx: CanvasRenderingContext2D, scene: SceneData, fra
   const tone = ink.planets[body]
   if (!tone) return null
   const { width, height } = frame.viewport
-  const rise = horizonReach(height) - HORIZON.rim - HORIZON.smoothPx
-  const r = Math.max(width, height) * HORIZON.radius
-  const cx = width / 2
-  const top = height - rise
-  const cy = top + r
+  const { cx, cy, r, rise } = horizonCircle(width, height)
   ctx.save()
   ctx.globalAlpha = alpha * galaxy.dim
   const disc = (radius: number, fill: string, drop = 0) => {
