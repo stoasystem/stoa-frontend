@@ -213,7 +213,7 @@
     "keysHint": "The ← → keys switch subjects too",
     "swipeHint": "Swipe sideways to switch subjects",
     "subjectAnnounce": "{{name}}, subject {{index}} of {{count}}",
-    "learnFirst": "Learn {{region}} first",
+    "learnFirst": "Recommended first: {{region}}",
     "level": "Level {{level}}",
     "order": "Learning order",
     "orderNote": "Left comes first",
@@ -366,7 +366,13 @@
       "Sct": "Scutum",
       "Lyr": "Lyra",
       "Cyg": "Cygnus",
-      "Del": "Delphinus"
+      "Del": "Delphinus",
+      "Ant": "Antlia",
+      "Aqr": "Aquarius",
+      "Cet": "Cetus",
+      "Dra": "Draco",
+      "Hya": "Hydra",
+      "Oph": "Ophiuchus"
     }
   },
   "collection137": {
@@ -469,5 +475,9 @@
     "help": {
       "replay": "Show the tips again"
     }
+  },
+  "tree": {
+    "label": "Constellations of {{subject}}",
+    "showCarousel": "One constellation at a time"
   }
 }

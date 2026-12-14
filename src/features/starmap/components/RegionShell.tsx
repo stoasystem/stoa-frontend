@@ -8,7 +8,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Fraction } from '@/components/common/Numerals'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
-import { regionById, regionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
+import { allRegions, regionById, regionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import type { ConstellationFigure } from '@/features/starmap/constellation/constellationTypes'
 import { starLook, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { cn } from '@/lib/utils'
@@ -39,7 +39,7 @@ export function regionProgressOf(map: Pick<StarMap, 'stars'>, nebulaId: string):
   return regionById(nebulaId) ? regionProgress(map, nebulaId) : null
 }
 
-export type RegionPort = { nebulaId: string; name: string; links: number; figure: ConstellationFigure | null }
+export type RegionPort = { nebulaId: string; name: string; links: number; figure: ConstellationFigure | null; main?: boolean }
 
 /**
  * 跨区的先修关系：「从哪里来」是本区星的先修所在的别的区，「学完通往」是以本区星为先修的别的区。
@@ -66,7 +66,22 @@ export function regionPorts(map: Pick<StarMap, 'stars' | 'nebulae' | 'prerequisi
         figure: map.figures?.find((f) => f.topicId === id) ?? null,
       }))
       .sort((a, b) => b.links - a.links || (order.get(a.nebulaId) ?? 0) - (order.get(b.nebulaId) ?? 0))
-  return { from: ports(from), to: ports(to) }
+  // 卡 140：星座树里的父星座与子星座排在前面，是主依赖；其余只是次要推荐。
+  const region = regionById(nebulaId)
+  if (!region) return { from: ports(from), to: ports(to) }
+  const port = (id: string, main: boolean): RegionPort => ({
+    nebulaId: id,
+    name: map.nebulae.find((n) => n.topicId === id)?.name ?? id,
+    links: from.get(id) ?? to.get(id) ?? 0,
+    figure: map.figures?.find((f) => f.topicId === id) ?? null,
+    main,
+  })
+  const present = (id: string) => map.nebulae.some((n) => n.topicId === id)
+  const others = allRegions().filter((r) => r.subjectId === region.subjectId && present(r.regionId))
+  return {
+    from: [...(region.parent && present(region.parent) ? [port(region.parent, true)] : []), ...region.also.filter(present).map((id) => port(id, false))],
+    to: [...others.filter((r) => r.parent === nebulaId).map((r) => port(r.regionId, true)), ...others.filter((r) => r.also.includes(nebulaId) && r.parent !== nebulaId).map((r) => port(r.regionId, false))],
+  }
 }
 
 /** 星座图的小样：连线与星，点亮的金色。 */
@@ -280,7 +295,6 @@ export function LearningOrder({
 }
 
 function PortList({ title, ports, empty, more, map, onGo }: { title: string; ports: RegionPort[]; empty: string; more: (count: number) => string; map: StarMap; onGo: (nebulaId: string) => void }) {
-  const { t } = useTranslation('starmap')
   const shown = ports.slice(0, 5)
   const stars = new Map(map.stars.map((s) => [s.unitId, s]))
   return (
@@ -296,15 +310,16 @@ function PortList({ title, ports, empty, more, map, onGo }: { title: string; por
                 type="button"
                 data-region-port={port.nebulaId}
                 onClick={() => onGo(port.nebulaId)}
-                className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-[var(--corner-list)] border border-dashed border-[color:var(--shell136-line-strong)] bg-[color:var(--shell136-panel)] px-2.5 py-2 text-left hover:border-[color:var(--shell136-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                data-main={port.main ? '' : undefined}
+                className={cn(
+                  'flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-[var(--corner-list)] border bg-[color:var(--shell136-panel)] px-2.5 py-2 text-left hover:border-[color:var(--shell136-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                  port.main ? 'border-solid border-[color:var(--shell136-gold)]' : 'border-dashed border-[color:var(--shell136-line)] opacity-70',
+                )}
               >
                 {port.figure ? <MiniFigure figure={port.figure} stars={stars} /> : null}
                 <span className="flex min-w-0 flex-col">
                   <span className="t-label t-clamp-2 text-type-primary">{port.name}</span>
-                  <span className="t-meta text-type-dim">
-                    {port.figure?.name ? `${port.figure.name} · ` : ''}
-                    {t('shell137.portLinks', { count: port.links })}
-                  </span>
+                  {port.figure?.name && <span className="t-meta text-type-dim">{port.figure.name}</span>}
                 </span>
               </button>
             </li>

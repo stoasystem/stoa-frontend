@@ -52,6 +52,8 @@ import { StarGlyph } from '@/features/starmap/components/StarGlyph'
 import { LearningOrder, RegionHeading, RegionPorts, regionMembers, regionProgressOf, withoutStar, ZoomLevelControl, type ZoomLevel } from '@/features/starmap/components/RegionShell'
 import { subjectStepOf, useSubjectArrows, useSubjectStep } from '@/features/starmap/components/SubjectStep'
 import { Carousel } from '@/features/starmap/components/CarouselCard'
+import { ConstellationTree } from '@/features/starmap/components/ConstellationTree'
+import { carouselHome } from '@/features/starmap/constellation/layoutConstellationSky'
 import { nebulaLabel, starLabel } from '@/features/starmap/components/labels'
 import { chainSteps } from '@/features/starmap/model/missingStars'
 import { nebulaLinks } from '@/features/starmap/model/links'
@@ -217,6 +219,9 @@ export function clusterPanels(wide: boolean, width: number, bottomInset: number,
   return { port: Math.round(port), card: Math.round(card), inset: Math.round(bottomInset) }
 }
 
+/** 卡 140 原型：星座树在控件带之内再让出标题与工具栏，CSS px。 */
+const TREE_BAND = { wideTop: -16, phoneTop: 8, wideBottom: 40 } as const
+
 /** 卡 139：手机顶栏三行（返回与工具、学科切换、点亮数）下沿再留一点，CSS px。 */
 export const PHONE_TOP_BAND = 144
 
@@ -274,10 +279,6 @@ function LegendKey({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
           </li>
         ))}
         <li className="inline-flex items-center gap-1.5 text-[13px] text-[color:var(--on-sky-text-body)]">
-          <StarGlyph state="waiting" size={18} />
-          {t('legend.waiting')}
-        </li>
-        <li className="inline-flex items-center gap-1.5 text-[13px] text-[color:var(--on-sky-text-body)]">
           <StarGlyph state="ready" size={18} recommended />
           {t('marker.recommended')}
         </li>
@@ -300,7 +301,6 @@ const MAP_KEY_LOOKS = [
   { look: 'lit', label: 'state.lit' },
   { look: 'in_progress', label: 'state.in_progress' },
   { look: 'ready', label: 'shell136.keyReady' },
-  { look: 'waiting', label: 'shell136.keyWaiting' },
   { look: 'recommended', label: 'shell136.keyRecommended' },
   { look: 'reviewDue', label: 'legend.reviewDue' },
 ] as const
@@ -998,6 +998,13 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   }
   // 卡 138 A：转盘在第 1 级对准学科时出现；信息卡的高度交给画布，正中星座框让出它。
   const carouselUp = figuredSky && target.layer === 'map' && level === 1 && stars.length > 0 && carousel !== null
+  // 卡 140 原型：第 1 级默认是学科星座树，可切回转盘；?view=carousel 直接进转盘。
+  const [treeOff, setTreeOff] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') === 'carousel')
+  const treeUp = carouselUp && !treeOff && !markCluster
+  const treeBand = useMemo(() => {
+    const bands = controlBands(wide, stageSize.bottomInset, demo, topLine)
+    return { top: bands.top + (wide ? TREE_BAND.wideTop : TREE_BAND.phoneTop), bottom: stageSize.height - bands.bottom + (wide ? TREE_BAND.wideBottom : 0) }
+  }, [wide, stageSize, demo, topLine])
   const slotY = useMemo(() => {
     const bands = controlBands(wide, stageSize.bottomInset, demo, topLine)
     const viewport = { width: stageSize.width, height: stageSize.height, ...bands, sheet: wide ? undefined : sheetBand(stageSize.bottomInset) }
@@ -1555,10 +1562,27 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           </div>
         )}
 
-        {wide && stars.length > 0 && level === 1 && <MapKey t={t} />}
+        {wide && stars.length > 0 && level === 1 && !treeUp && <MapKey t={t} />}
 
         {/* 卡 138 A：第 1 级转盘：两侧转动按钮、正中星座的信息卡与位置圆点。 */}
-        {carouselUp && carousel && (
+        {treeUp && (
+          <ConstellationTree
+            map={map}
+            subjectId={map.subject.subjectId}
+            subjectName={map.subject.name}
+            homeId={carouselHome(map, map.subject.subjectId)}
+            wide={wide}
+            width={stageSize.width}
+            top={treeBand.top}
+            bottom={treeBand.bottom}
+            reducedMotion={reducedMotion}
+            onOpen={(id) => {
+              if (!openCluster(id)) engineRef.current?.focusRegion(id)
+            }}
+            onCarousel={() => setTreeOff(true)}
+          />
+        )}
+        {carouselUp && !treeUp && carousel && (
           <Carousel
             map={map}
             regionId={carousel.regionId}

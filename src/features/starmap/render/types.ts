@@ -214,6 +214,8 @@ export type SceneFigure = {
   kind: Uint8Array
   /** 连线与借星细线，点下标两两一组。 */
   segments: Uint16Array
+  /** 卡 140：每段连线的种类：0 推荐路线，1 图形，2 装饰。 */
+  segKind?: Uint8Array
   tethers: Uint16Array
   topicName: string
   name: string | null

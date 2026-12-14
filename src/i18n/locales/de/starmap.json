@@ -213,7 +213,7 @@
     "keysHint": "Mit den Tasten ← → wechselst du auch das Fach",
     "swipeHint": "Zur Seite wischen, um das Fach zu wechseln",
     "subjectAnnounce": "{{name}}, Fach {{index}} von {{count}}",
-    "learnFirst": "Zuerst {{region}} lernen",
+    "learnFirst": "Empfohlen vorher: {{region}}",
     "level": "Stufe {{level}}",
     "order": "Lernreihenfolge",
     "orderNote": "Links kommt zuerst",
@@ -366,7 +366,13 @@
       "Sct": "Schild",
       "Lyr": "Leier",
       "Cyg": "Schwan",
-      "Del": "Delphin"
+      "Del": "Delphin",
+      "Ant": "Luftpumpe",
+      "Aqr": "Wassermann",
+      "Cet": "Walfisch",
+      "Dra": "Drache",
+      "Hya": "Wasserschlange",
+      "Oph": "Schlangenträger"
     }
   },
   "collection137": {
@@ -469,5 +475,9 @@
     "help": {
       "replay": "Tipps noch einmal zeigen"
     }
+  },
+  "tree": {
+    "label": "Sternbilder in {{subject}}",
+    "showCarousel": "Ein Sternbild nach dem anderen"
   }
 }

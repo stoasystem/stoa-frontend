@@ -219,7 +219,7 @@
     "keysHint": "Les touches ← → changent aussi de matière",
     "swipeHint": "Glisse sur le côté pour changer de matière",
     "subjectAnnounce": "{{name}}, matière {{index}} sur {{count}}",
-    "learnFirst": "Apprends d’abord {{region}}",
+    "learnFirst": "Conseillé d’abord : {{region}}",
     "level": "Niveau {{level}}",
     "order": "Ordre d’apprentissage",
     "orderNote": "À gauche d’abord",
@@ -379,7 +379,13 @@
       "Sct": "Écu de Sobieski",
       "Lyr": "Lyre",
       "Cyg": "Cygne",
-      "Del": "Dauphin"
+      "Del": "Dauphin",
+      "Ant": "Machine pneumatique",
+      "Aqr": "Verseau",
+      "Cet": "Baleine",
+      "Dra": "Dragon",
+      "Hya": "Hydre",
+      "Oph": "Ophiuchus"
     }
   },
   "collection137": {
@@ -489,5 +495,9 @@
     "help": {
       "replay": "Revoir les astuces"
     }
+  },
+  "tree": {
+    "label": "Constellations de {{subject}}",
+    "showCarousel": "Une constellation à la fois"
   }
 }

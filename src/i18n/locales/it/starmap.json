@@ -219,7 +219,7 @@
     "keysHint": "Anche i tasti ← → cambiano materia",
     "swipeHint": "Scorri di lato per cambiare materia",
     "subjectAnnounce": "{{name}}, materia {{index}} di {{count}}",
-    "learnFirst": "Prima impara {{region}}",
+    "learnFirst": "Consigliato prima: {{region}}",
     "level": "Livello {{level}}",
     "order": "Ordine di studio",
     "orderNote": "Prima a sinistra",
@@ -379,7 +379,13 @@
       "Sct": "Scudo",
       "Lyr": "Lira",
       "Cyg": "Cigno",
-      "Del": "Delfino"
+      "Del": "Delfino",
+      "Ant": "Macchina Pneumatica",
+      "Aqr": "Acquario",
+      "Cet": "Balena",
+      "Dra": "Dragone",
+      "Hya": "Idra",
+      "Oph": "Ofiuco"
     }
   },
   "collection137": {
@@ -489,5 +495,9 @@
     "help": {
       "replay": "Mostra di nuovo i suggerimenti"
     }
+  },
+  "tree": {
+    "label": "Costellazioni di {{subject}}",
+    "showCarousel": "Una costellazione alla volta"
   }
 }
