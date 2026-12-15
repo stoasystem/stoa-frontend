@@ -7,7 +7,7 @@
  * given by hand.
  */
 import { afterEach, describe, expect, it } from 'vitest'
-import { HORIZON_GAP, placeCornerControl } from '@/features/starmap/components/StarMapView'
+import { CORNER_STACK_GAP, HORIZON_GAP, placeCornerControl, stackOverCorner } from '@/features/starmap/components/StarMapView'
 import { HORIZON, horizonReach, horizonReachAt } from '@/features/starmap/render/constellations'
 
 type Box = { left: number; top: number; width: number; height: number }
@@ -145,5 +145,60 @@ describe('the corner controls over the planet’s horizon (card 139 follow-up)',
     const { root, zoom } = stageWith(phone, { left: 313, top: 756 - 92 - 90, width: 46, height: 90 }, [['data-carousel-card', { left: 16, top: 600, width: 343, height: 64 }]])
     placeCornerControl(root, zoom, true)
     expect(zoom.style.bottom).toBe(`${Math.ceil(Math.max(756 - 600 + 8, horizonReachAt(313, 375, 756) + HORIZON_GAP))}px`)
+  })
+})
+
+describe('the constellation tree\'s view toggle stacked over the zoom pair (card 140, merge follow-up)', () => {
+  afterEach(() => {
+    document.body.replaceChildren()
+  })
+
+  // A control that lays itself out from its style, as the browser would: `right` / `bottom` from the stage's edges.
+  function control(stage: Box, size: number, right: number) {
+    const element = document.createElement('div')
+    element.getBoundingClientRect = () => {
+      const fromRight = element.style.right ? parseFloat(element.style.right) : right
+      const fromBottom = element.style.bottom ? parseFloat(element.style.bottom) : 0
+      return rect({ left: stage.left + stage.width - fromRight - size, top: stage.top + stage.height - fromBottom - size, width: size, height: size })
+    }
+    return element
+  }
+  const meets = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+
+  it('stands CORNER_STACK_GAP over the pair, in its lane, never on it (it covered "Zoom in" before)', () => {
+    const phone = { left: 0, top: 0, width: 375, height: 812 }
+    const { root, zoom } = stageWith(phone, { left: 313, top: 626, width: 46, height: 90 }, [])
+    const toggle = control(phone, 46, 16)
+    root.append(toggle)
+    stackOverCorner(root, toggle, zoom)
+    const t = toggle.getBoundingClientRect()
+    expect(CORNER_STACK_GAP).toBeGreaterThanOrEqual(8)
+    expect(CORNER_STACK_GAP).toBeLessThanOrEqual(12)
+    expect(t.left).toBe(313)
+    expect(626 - t.bottom).toBe(CORNER_STACK_GAP)
+    expect(meets(t, zoom.getBoundingClientRect())).toBe(false)
+  })
+
+  it('goes beside the pair, level with its top, where over it would cover a star of the tree (360 x 640)', () => {
+    const small = { left: 0, top: 0, width: 360, height: 640 }
+    const { root, zoom } = stageWith(small, { left: 298, top: 454, width: 46, height: 90 }, [['data-tree-node', { left: 310, top: 385, width: 46, height: 46 }]])
+    const toggle = control(small, 46, 16)
+    root.append(toggle)
+    stackOverCorner(root, toggle, zoom)
+    const t = toggle.getBoundingClientRect()
+    expect(t.top).toBe(454)
+    expect(298 - t.right).toBe(CORNER_STACK_GAP)
+    expect(meets(t, zoom.getBoundingClientRect())).toBe(false)
+    expect(meets(t, root.querySelector<HTMLElement>('[data-tree-node]')!.getBoundingClientRect())).toBe(false)
+  })
+
+  it('steps out of the way with the pair', () => {
+    const phone = { left: 0, top: 0, width: 375, height: 812 }
+    const { root, zoom } = stageWith(phone, { left: 313, top: 626, width: 46, height: 90 }, [])
+    zoom.style.visibility = 'hidden'
+    const toggle = control(phone, 46, 16)
+    root.append(toggle)
+    stackOverCorner(root, toggle, zoom)
+    expect(toggle.style.visibility).toBe('hidden')
   })
 })

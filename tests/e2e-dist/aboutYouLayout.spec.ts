@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs'
 import type { Locator, Page } from '@playwright/test'
 import type { MockBackend } from './support/backend'
 import { expect, test } from './support/fixtures'
+import { guideAlreadySeen } from './support/guide'
 import { signInAsStudent, signInOnTheMap } from './support/signIn'
 import { StudentWorld } from './support/student'
 
@@ -262,7 +264,7 @@ async function expectCornerControls(page: Page, viewport: { width: number; heigh
   await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 10_000 })
   // On a phone the corners stand over the carousel card, which blinks out every few frames while the
   // landing zoom plays (half a second, on main too); measured once the corners and the card hold still.
-  await holdStill(page, ['[data-starmap-help-button]', '[data-starmap-zoom]', '[data-carousel-card]'])
+  await holdStill(page, ['[data-starmap-help-button]', '[data-starmap-zoom]', '[data-carousel-card]', '[data-starmap-view-toggle]'])
   await expect(page.locator('[data-starmap-legend]')).toHaveCount(0)
   await expect(page.locator('[data-starmap-key]'), 'no glyph key on the map').toHaveCount(0)
   await expect(page.locator('[data-starmap-zoom-toggle]')).toHaveCount(0)
@@ -296,6 +298,7 @@ async function expectCornerControls(page: Page, viewport: { width: number; heigh
     expect(span.width, `${name} takes a tap ${tap} px wide`).toBeGreaterThanOrEqual(tap)
     expect(span.height, `${name} takes a tap ${tap} px tall`).toBeGreaterThanOrEqual(tap)
   }
+  await expectViewToggle(page, pairBox, box, tap)
   if (viewport.width < 768) {
     // The carousel card spans a phone's bottom: both corners stand over it, neither is under it.
     // 卡 140：第 1 级默认是星座树，转盘（与它的卡）只在切过去时才有。
@@ -306,6 +309,37 @@ async function expectCornerControls(page: Page, viewport: { width: number; heigh
       expect(pairBox.y + pairBox.height, 'the zoom pair stands over the carousel card').toBeLessThanOrEqual(card.y + 0.5)
     }
   }
+}
+
+type Drawn = { x: number; y: number; width: number; height: number }
+
+/**
+ * 卡 140：星座树的「一次看一座」自成角上按钮，叠在缩放这一对上方（窄屏上方会压到树的一座时在它左边），
+ * 不压缩放、帮助星、Ask、轮播卡与树上的星座，点得到。转盘上没有它：返回 false。
+ */
+async function expectViewToggle(page: Page, pairBox: Drawn, box: Drawn, tap: number) {
+  const toggle = page.locator('[data-starmap-view-toggle]')
+  if ((await toggle.count()) === 0) return false
+  await expect(toggle).toBeVisible()
+  const t = (await toggle.boundingBox())!
+  const meets = (o: { x: number; y: number; width: number; height: number }) => t.x < o.x + o.width && o.x < t.x + t.width && t.y < o.y + o.height && o.y < t.y + t.height
+  expect(meets(pairBox), 'the view toggle and the zoom pair do not overlap').toBe(false)
+  const above = Math.abs(t.x - pairBox.x) <= 1
+  const gap = above ? pairBox.y - (t.y + t.height) : pairBox.x - (t.x + t.width)
+  expect(gap, 'the view toggle stands 8-12 px from the zoom pair').toBeGreaterThanOrEqual(8)
+  expect(gap, 'the view toggle stands 8-12 px from the zoom pair').toBeLessThanOrEqual(12)
+  if (!above) expect(Math.abs(t.y - pairBox.y), 'beside the pair, level with its top').toBeLessThanOrEqual(1)
+  expect(meets(box), 'the view toggle is clear of the help star').toBe(false)
+  for (const selector of ['[data-ask-docked]', '[data-carousel-card]', '[data-tree-node]']) {
+    for (const other of await page.locator(selector).all()) {
+      const o = await other.boundingBox()
+      if (o) expect(meets(o), `the view toggle is clear of ${selector}`).toBe(false)
+    }
+  }
+  const span = await hitSpan(page, '[data-tree-to-carousel]')
+  expect(span.width, `the view toggle takes a tap ${tap} px wide`).toBeGreaterThanOrEqual(tap)
+  expect(span.height, `the view toggle takes a tap ${tap} px tall`).toBeGreaterThanOrEqual(tap)
+  return true
 }
 
 /**
@@ -461,4 +495,71 @@ for (const language of LANGUAGES) {
       await expectTopLineReads(page)
     })
   }
+}
+
+// 卡 140：星座树（第 1 级默认）上，「一次看一座」与缩放这一对各占一处，互不相压（合并后它曾正好盖住「放大」）。
+// 数学是最大的一棵树：窄手机上它最右下的那一座伸进角上的按钮道。
+type Region = { regionId: string; subjectId: string; units: string[] }
+const REGIONS = JSON.parse(
+  /export const REGIONS_137[^=]*=\s*(\[.*?\])\s*$/ms.exec(readFileSync(new URL('../../src/features/starmap/constellation/constellationSky.data.ts', import.meta.url), 'utf8'))![1],
+) as Region[]
+
+function mathTree(backend: MockBackend) {
+  const math = REGIONS.filter((region) => region.subjectId === 'math')
+  const topicOf = (unitId: string) => unitId.split('-').slice(0, 2).join('-')
+  const stars = math.flatMap((region) =>
+    region.units.map((unitId, order) => ({
+      unitId,
+      name: unitId,
+      nebulaId: topicOf(unitId),
+      order,
+      state: 'ready',
+      progress: 0,
+      unmetExercises: 0,
+      reviewDue: 0,
+      recommendation: null,
+      x: 0.5,
+      y: 0.5,
+      skills: [],
+      chapter: { lessonCount: 2, lessonsDone: 0, nextLesson: null },
+    })),
+  )
+  const topics = [...new Set(stars.map((star) => star.nebulaId))]
+  backend.on('GET', '/practice/knowledge-map', () => ({
+    status: 200,
+    body: {
+      view: 'skeleton',
+      subjectId: 'math',
+      galaxies: [{ subjectId: 'math', name: 'Mathematics', lit: 0, total: stars.length, enrolled: true }],
+      nebulae: topics.map((topicId, order) => ({ topicId, name: topicId, order, subjectId: 'math' })),
+      stars,
+      prerequisites: [],
+      summary: { lit: 0, total: stars.length, streakDays: 0, score: 0 },
+    },
+  }))
+  backend.on('GET', '/practice/knowledge-map/stars', () => ({ status: 200, body: { subjectId: 'math', focus: stars[0].unitId, stars: [] } }))
+}
+
+for (const viewport of [
+  { width: 375, height: 812 },
+  { width: 360, height: 640 },
+  { width: 1280, height: 800 },
+  { width: 1440, height: 900 },
+]) {
+  test(`the tree's view toggle stands clear of the zoom pair at ${viewport.width} x ${viewport.height}`, async ({ page, backend }) => {
+    new StudentWorld(backend).install()
+    mathTree(backend)
+    await page.setViewportSize(viewport)
+    await guideAlreadySeen(page)
+    await signInOnTheMap(page)
+    await expect(page.locator('[data-constellation-tree]')).toBeVisible()
+    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 10_000 })
+    await holdStill(page, ['[data-starmap-help-button]', '[data-starmap-zoom]', '[data-starmap-view-toggle]'])
+    const pairBox = (await page.locator('[data-starmap-zoom]').boundingBox())!
+    const box = (await page.locator('[data-starmap-help-button]').boundingBox())!
+    expect(await expectViewToggle(page, pairBox, box, await tapFor(page)), 'the tree shows its view toggle').toBe(true)
+    // 「放大」点在正中点得到（合并后它被「一次看一座」盖住）。
+    const span = await hitSpan(page, '[data-starmap-zoom-step="in"]')
+    expect(span.width, 'zoom in is hit at its centre').toBeGreaterThan(0)
+  })
 }

@@ -34,7 +34,7 @@
  * and a double tap in the engine. The route follows what is chosen, never the zoom.
  */
 import * as Dialog from '@radix-ui/react-dialog'
-import { ArrowUp, ChevronLeft, Flame, Minus, Plus, RotateCcw, Sparkles, X } from 'lucide-react'
+import { ArrowUp, ChevronLeft, Flame, GalleryHorizontal, Minus, Plus, RotateCcw, Sparkles, X } from 'lucide-react'
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useTranslation, type UseTranslationResponse } from 'react-i18next'
 import { createPortal } from 'react-dom'
@@ -281,6 +281,40 @@ export function placeCornerControl(stage: HTMLElement, pair: HTMLElement | null,
   if (floor > 0 && origin.height - bottom - lane.height < topLine) pair.style.visibility = 'hidden'
 }
 
+/** 角上叠放的按钮（星座树的「一次看一座」在缩放这一对之上）彼此隔这么远，CSS px。 */
+export const CORNER_STACK_GAP = 10
+
+/**
+ * 卡 140：星座树的「一次看一座」按钮叠在缩放这一对正上方，同一条竖道，隔 `CORNER_STACK_GAP`。
+ * 缩放那一对先由 `placeCornerControl` 摆好（地平线、底部的卡与面板），这里跟着它走；它让开时这个也让开。
+ * 正上方会盖住 `avoid` 里的东西（窄手机上树最右下的那一座）时，改放在那一对左边、与它顶边对齐。
+ */
+export function stackOverCorner(stage: HTMLElement, control: HTMLElement | null, under: HTMLElement | null, avoid = '[data-tree-node]') {
+  if (!control) return
+  control.style.bottom = ''
+  control.style.right = ''
+  control.style.visibility = ''
+  if (!under) return
+  if (under.style.visibility === 'hidden') {
+    control.style.visibility = 'hidden'
+    return
+  }
+  const below = under.getBoundingClientRect()
+  if (!(below.height > 0)) return
+  const origin = stage.getBoundingClientRect()
+  control.style.bottom = `${Math.ceil(origin.bottom - below.top + CORNER_STACK_GAP)}px`
+  const box = control.getBoundingClientRect()
+  const covers = [...stage.querySelectorAll<HTMLElement>(avoid)].some((element) => {
+    const other = element.getBoundingClientRect()
+    return other.width > 0 && other.left < box.right && other.right > box.left && other.top < box.bottom && other.bottom > box.top
+  })
+  const topLine = parseFloat(getComputedStyle(stage).getPropertyValue('--starmap-top-line')) || 0
+  if (covers || box.top - origin.top < topLine) {
+    control.style.bottom = `${Math.ceil(origin.bottom - below.top - box.height)}px`
+    control.style.right = `${Math.ceil(origin.right - below.left + CORNER_STACK_GAP)}px`
+  }
+}
+
 /** 卡 140 原型：星座树在控件带之内再让出标题与工具栏，CSS px。 */
 const TREE_BAND = { wideTop: -16, phoneTop: 8, wideBottom: 40 } as const
 
@@ -405,6 +439,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // The zoom pair bottom right and the help star bottom left: lifted over whatever covers their corner (`placeCornerControl`).
   const zoomPairRef = useRef<HTMLDivElement>(null)
   const helpCornerRef = useRef<HTMLDivElement>(null)
+  const viewToggleRef = useRef<HTMLDivElement>(null)
   // 卡 138 D 补：应用顶部导航那一行留给星图的位置（铃铛左边），搜索放那里。
   const topBarSlot = useTopBarSlot()
   const zoomLine = zoomHintLine(visible.zoom, target.layer, Boolean(onOpenCluster), guide)
@@ -621,6 +656,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       const horizon = engine.zoom.level === 1
       placeCornerControl(stage, zoomPairRef.current, horizon)
       placeCornerControl(stage, helpCornerRef.current, horizon)
+      stackOverCorner(stage, viewToggleRef.current, zoomPairRef.current)
       // The help dialog opens over the star, wherever it stands (`--starmap-help-top`, its top over the stage's bottom).
       const star = helpCornerRef.current?.getBoundingClientRect()
       if (star && star.height > 0) stage.style.setProperty('--starmap-help-top', `${Math.round(stage.getBoundingClientRect().bottom - star.top)}px`)
@@ -1724,10 +1760,45 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         )}
 
 
+        {/* 卡 138 A：第 1 级转盘：两侧转动按钮、正中星座的信息卡与位置圆点。 */}
+        {treeUp && (
+          <ConstellationTree
+            map={map}
+            subjectId={map.subject.subjectId}
+            subjectName={map.subject.name}
+            homeId={carouselHome(map, map.subject.subjectId)}
+            wide={wide}
+            width={stageSize.width}
+            top={treeBand.top}
+            bottom={treeBand.bottom}
+            reducedMotion={reducedMotion}
+            onOpen={(id) => {
+              if (!openCluster(id)) engineRef.current?.focusRegion(id)
+            }}
+          />
+        )}
+        {/* 卡 140：从星座树换到转盘（一次看一座）；自成一个角上按钮，叠在缩放这一对之上（`stackOverCorner`）。 */}
+        {treeUp && stars.length > 0 && (
+          <div
+            ref={viewToggleRef}
+            data-starmap-overlay
+            data-canvas-keepout
+            data-starmap-view-toggle
+            className={cn(
+              'starmap-flat pointer-events-auto absolute flex w-[var(--starmap-zoom-width)] flex-col items-center rounded-[var(--corner-pill)] p-0.5',
+              wide ? 'right-6' : 'right-4',
+            )}
+          >
+            <button type="button" data-tree-to-carousel aria-label={t('tree.showCarousel')} title={t('tree.showCarousel')} onClick={() => setTreeOff(true)} className={statusButton}>
+              <GalleryHorizontal size={18} strokeWidth={1.8} aria-hidden="true" />
+            </button>
+          </div>
+        )}
         {/*
           The zoom pair, bottom right, always there. The wheel, a pinch, a double
           tap and + / - zoom too; these two are the way with one pointer or one
           finger and no gesture (WCAG 2.5.1). Disabled at either end of the zoom.
+          After the constellation tree in the DOM: the tree's box reaches the corner and would cover it.
         */}
         {stars.length > 0 && (
           <div
@@ -1759,24 +1830,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           </div>
         )}
 
-        {/* 卡 138 A：第 1 级转盘：两侧转动按钮、正中星座的信息卡与位置圆点。 */}
-        {treeUp && (
-          <ConstellationTree
-            map={map}
-            subjectId={map.subject.subjectId}
-            subjectName={map.subject.name}
-            homeId={carouselHome(map, map.subject.subjectId)}
-            wide={wide}
-            width={stageSize.width}
-            top={treeBand.top}
-            bottom={treeBand.bottom}
-            reducedMotion={reducedMotion}
-            onOpen={(id) => {
-              if (!openCluster(id)) engineRef.current?.focusRegion(id)
-            }}
-            onCarousel={() => setTreeOff(true)}
-          />
-        )}
         {carouselUp && !treeUp && carousel && (
           <Carousel
             map={map}
