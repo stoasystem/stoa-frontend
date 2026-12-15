@@ -1396,8 +1396,6 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           figured && i !== frame.focusStar && i !== hovered && !recommendedOnly.has(i) && state[i] !== STATE_IN_PROGRESS && grabbed(i) <= 0
         // 卡 138 B：星座天空里星名与序号的背景色描边加宽，从字下穿过的连线在字处断开。
         const nameHalo = figured ? LINE_LOOK.labelHalo : 3
-        const meta = colours.meta ?? metaTypeOf(null)
-        const metaFont = () => setFontFamily(meta.px, meta.weight, fonts137.body)
         const numberWidth = (text: string) => {
           if (!text) return 0
           setFontFamily(STAR_NUMBER.px, 500, fonts137.number)
@@ -1479,16 +1477,9 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           const textLines = numbersOnlyAt(i) && number ? [] : (starNameLines[i] ??= linesOf(scene.names[i]))
           const numberRoom = number ? numberW + (textLines.length ? STAR_NUMBER.gapPx : 0) : 0
           // 卡 140：状态由星的画法表达，星名下不再写状态行。
-          const status = ''
-          let statusW = 0
-          if (status) {
-            metaFont()
-            statusW = ctx.measureText(status).width + 6 + numberRoom
-            nameFont()
-          }
-          const nameWidth = Math.max(statusW, textLines.length === 0 ? numberW + 6 : (starNameWidths[i] ??= Math.max(...textLines.map((l) => ctx.measureText(l).width)) + 6 + numberRoom))
+          const nameWidth = textLines.length === 0 ? numberW + 6 : (starNameWidths[i] ??= Math.max(...textLines.map((l) => ctx.measureText(l).width)) + 6 + numberRoom)
           // A name in two lines is placed as the box of both (#755).
-          const nameH = nameHeight(Math.max(1, textLines.length)) + (status ? meta.line : 0)
+          const nameH = nameHeight(Math.max(1, textLines.length))
           // Every star tries the four sides, then the corners (#755: so a nebula's ordinary stars find room as it opens;
           // a key star's lines often leave it on all four sides), then the same eight further out (#144 B5, #755).
           // 卡 136：选中星的名字放在它的锁定环外，不被环的虚弧穿过。
@@ -1604,18 +1595,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             ctx.globalAlpha = alpha
             textLines.forEach((line, k) => outlinedText(line, textX, at.y0 + 1 + k * nameKeep.lineHeightPx, color, colours.sky, nameHalo))
           }
-          if (status) {
-            const statusY = at.y0 + 1 + (textLines.length - 1) * nameKeep.lineHeightPx + 17
-            metaFont()
-            ctx.globalAlpha = alpha * detail
-            if (entry.backed) {
-              ctx.fillStyle = colours.textBody
-              ctx.fillText(status, textX, statusY)
-            } else outlinedText(status, textX, statusY, colours.textBody, colours.sky, nameHalo)
-            nameFont()
-          }
           ctx.textAlign = 'center'
-          starNameBoxes.push({ star: i, x0: at.x0, y0: at.y0, x1: at.x1, y1: at.y1, alpha, leader: leader !== null, backed: entry.backed, ...(status ? { status } : {}) })
+          starNameBoxes.push({ star: i, x0: at.x0, y0: at.y0, x1: at.x1, y1: at.y1, alpha, leader: leader !== null, backed: entry.backed })
           names.stars += 1
         }
       }
