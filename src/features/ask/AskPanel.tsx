@@ -546,7 +546,6 @@ export function AskPanel({
           <UsagePeriodPausedNotice
             id={USAGE_PERIOD_NOTICE_ID}
             entitlement={usagePeriod.entitlement}
-            className="m-0 pb-1 text-[13px] text-[color:var(--on-sky-text-body)] [&_a]:text-[color:var(--on-sky-plain)]"
           />
         )}
         {quote && <PendingQuote quote={quote} onRemove={clearQuote} />}

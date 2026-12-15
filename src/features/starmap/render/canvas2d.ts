@@ -1912,7 +1912,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           ctx.strokeStyle = colours.lit
           ctx.lineWidth = G.widthPx
           ctx.setLineDash([...G.dash])
-          if (label) {
+          // 卡 141：星座天空里不画虚线引线，「从这里开始」只写在星旁。
+          if (label && !figured) {
             const lx = Math.max(label.x0, Math.min(x[i], label.x1))
             const ly = label.y0 > y[i] ? label.y0 : label.y1
             const d = Math.hypot(x[i] - lx, y[i] - ly)

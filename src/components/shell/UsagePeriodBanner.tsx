@@ -24,8 +24,8 @@ import { useUsagePeriodBannerStore } from '@/store/usagePeriodBannerStore'
 /*
  * The usage period reminder at the top of every page (#616): a student's or a
  * parent's, from seven days before the last day and once it is over. It says
- * which account, which day and whom to ask for more time; the Ask box says
- * what an expired period stops (#615). Closing it hides it for this visit.
+ * which account, which day and whom to ask for more time. 卡 141：期满后学生只看这一条，
+ * 它同时写明提问暂停、历史与练习照常；提问框处的说明只留给读屏。Closing it hides it for this visit.
  *
  * Nothing is shown while the period is read or when it cannot be: the
  * reminder is not worth an error on every page.
@@ -51,7 +51,7 @@ function StudentUsagePeriodBanner({ sky }: { sky: boolean }) {
       compact
       dismissKey={`${userId}#${noticeSignature([notice])}`}
       tone={notice.kind}
-      lines={[noticeText(t, 'usagePeriodBanner.student', notice)]}
+      lines={[notice.kind === 'expired' ? t('usagePeriod.paused') : noticeText(t, 'usagePeriodBanner.student', notice)]}
       renewal={
         <UsagePeriodRenewalLine
           paidBy={entitlement.usagePeriod.paidBy}

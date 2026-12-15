@@ -127,6 +127,7 @@
   "star": {
     "progress": "{{percent}} % der Lektionen erledigt",
     "lessons": "{{done}} von {{total}} Lektionen erledigt",
+    "lessonsShort": "{{done}} von {{total}}",
     "quiz": {
       "take": "Ich kann das – teste mich",
       "cooling": "Ab {{when}} kannst du den Test wieder machen.",

@@ -634,9 +634,13 @@ function ContinueCard({
         <span className="flex min-w-0 flex-1 flex-col items-start gap-[var(--space-4)]">
           <span className="solar-card-kicker">{t('solarSystem.continueKicker')}</span>
           <h2 id="solar-continue-title" className="solar-card-title solar-clip">{star.name}</h2>
+          {/* 卡 141：可见只写「4 of 6」，学科与完整说法留给读屏。 */}
           <span className="solar-caption solar-wrap">
-            {planet?.name}
-            {lessonCount > 0 && ` · ${t('star.lessons', { done: lessonsDone, total: lessonCount })}`}
+            <span className="sr-only">
+              {planet?.name}
+              {lessonCount > 0 && ` · ${t('star.lessons', { done: lessonsDone, total: lessonCount })}`}
+            </span>
+            {lessonCount > 0 && <span aria-hidden="true">{t('star.lessonsShort', { done: lessonsDone, total: lessonCount })}</span>}
           </span>
           {beside && button}
         </span>
