@@ -138,7 +138,9 @@ describe('their words, in four languages', () => {
     ['it', it_],
   ] as const)('%s has every line, the card’s column names filled in', (_, locale) => {
     const words = locale.contextTips
-    for (const key of ['order', 'orderSides', 'prerequisites', 'prerequisitesNext', 'review', 'gotIt'] as const) expect(words[key]).toBeTruthy()
+    for (const key of ['order', 'prerequisites', 'prerequisitesNext', 'review', 'gotIt'] as const) expect(words[key]).toBeTruthy()
+    // 卡 140：星座页两侧栏已删，提示只剩一种说法。
+    expect(words).not.toHaveProperty('orderSides')
     expect(words.prerequisites).toContain('{{first}}')
     expect(words.prerequisitesNext).toContain('{{first}}')
     expect(words.prerequisitesNext).toContain('{{next}}')

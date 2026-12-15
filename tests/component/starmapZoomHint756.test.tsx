@@ -433,9 +433,9 @@ describe('D. never with another bubble', () => {
     await waitFor(() => expect(view.container.querySelector('[data-cluster-hint]')).not.toBeNull())
     expect(hintLine()).toBeNull()
     fireEvent.click([...document.querySelectorAll<HTMLButtonElement>('[data-cluster-hint] button')].find((button) => button.textContent === en.clusterGuide.gotIt)!)
-    // 卡 138 A：星座天空第 1 级是转盘，缩放提示由信息卡上的「拉近看全部星」代替，不再写提示句。
+    // 卡 140：星座天空第 1 级是星座树，不写缩放提示句。
     await waitFor(() => expect(view.container.querySelector('[data-cluster-hint]')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
-    await waitFor(() => expect(view.container.querySelector('[data-carousel-zoom]')).not.toBeNull())
+    await waitFor(() => expect(view.container.querySelector('[data-constellation-tree]')).not.toBeNull())
     expect(hintLine()).toBeNull()
   })
 
@@ -445,8 +445,8 @@ describe('D. never with another bubble', () => {
     expect(hintLine()).toBeNull()
     fireEvent.click([...document.querySelectorAll<HTMLButtonElement>('[data-cluster-landing] button')].find((button) => button.textContent === en.firstLanding.later)!)
     await waitFor(() => expect(view.container.querySelector('[data-cluster-landing]')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
-    // 卡 138 A：缩放提示句由转盘信息卡上的「拉近看全部星」代替。
-    await waitFor(() => expect(view.container.querySelector('[data-carousel-zoom]')).not.toBeNull())
+    // 卡 140：落地结束回到星座树，不写缩放提示句。
+    await waitFor(() => expect(view.container.querySelector('[data-constellation-tree]')).not.toBeNull())
     expect(hintLine()).toBeNull()
     expect(view.container.querySelector('[data-cluster-hint]')).toBeNull()
   })

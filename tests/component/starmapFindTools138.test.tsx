@@ -196,7 +196,8 @@ describe('StarMapView 的右上角与读屏列表', () => {
     act(() => {
       fireEvent.click(container.querySelector<HTMLElement>('[data-starmap-search-button]')!)
     })
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'gemini' } })
+    // 卡 140：整数区换成了蛇夫座。
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'ophiuchus' } })
     fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' })
     expect(onJump).toHaveBeenCalledWith({ subjectId: 'math', regionId: 'math-integers' })
   })
