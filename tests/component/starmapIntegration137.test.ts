@@ -1,5 +1,5 @@
 /*
- * 卡 137 集成收尾：零进度学科全景对准推荐星座、第 3 级星名下的状态行、常驻动效限额。
+ * 卡 137 集成收尾：零进度学科全景对准推荐星座、第 3 级星名下的状态行（卡 140 删去）、常驻动效限额。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
@@ -106,12 +106,12 @@ describe('零进度学科：全景对准推荐星座', () => {
   })
 })
 
-describe('第 3 级：星名下一行状态', () => {
-  it('选中一颗星飞到第 3 级后，它的名字下写出状态', () => {
+// 卡 140：状态改由星的画法表达，星名下不再写状态行；原「第 3 级名字下写出状态」反过来断言。
+describe('第 3 级：星名下不写状态', () => {
+  it('选中一颗星飞到第 3 级后，星名下没有状态行，画布上也不出现状态词', () => {
     const s = sky()
     s.engine.focusRegion('math-plane-geometry')
     s.settle()
-    expect(s.real.stats.starNames?.some((box) => box.status)).toBe(false)
     for (let i = 0; i < 30; i += 1) {
       s.engine.wheelBy(-100, 720, 450)
       s.clock.advance(60)
@@ -121,13 +121,12 @@ describe('第 3 级：星名下一行状态', () => {
     s.counter.texts!.length = 0
     s.engine.setCanvasText({ ...TEXT })
     s.clock.advance(100)
-    const withStatus = (s.real.stats.starNames ?? []).filter((box) => box.status)
-    expect(withStatus.length).toBeGreaterThan(0)
-    const words = new Set(Object.values(TEXT))
-    for (const box of withStatus) expect(words.has(box.status!)).toBe(true)
-    // 画出来了，在名字下方。
-    const drawn = (s.counter.texts ?? []).filter((each) => each.text === withStatus[0].status)
-    expect(drawn.some((each) => each.y > withStatus[0].y0 + 10 && each.y < withStatus[0].y1)).toBe(true)
+    const names = s.real.stats.starNames ?? []
+    expect(names.length).toBeGreaterThan(0)
+    expect(names.filter((box) => box.status)).toEqual([])
+    const words = new Set([TEXT.lit, TEXT.inProgress, TEXT.ready, TEXT.recommended, TEXT.waiting])
+    expect(s.counter.texts!.length).toBeGreaterThan(0)
+    expect((s.counter.texts ?? []).filter((each) => words.has(each.text))).toEqual([])
     s.engine.destroy()
   })
 })

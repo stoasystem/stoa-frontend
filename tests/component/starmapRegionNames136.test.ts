@@ -15,7 +15,7 @@ import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
 import { figureBox } from '@/features/starmap/render/constellations'
 import { placeEdgeBox } from '@/features/starmap/render/links'
 import { STATE_IN_PROGRESS, type SceneData, type SceneFrame, type StarMapRenderer } from '@/features/starmap/render/types'
-import { landscapeConstellationSky } from '@/features/starmap/constellation/layoutConstellationSky'
+import { landscapeConstellationSky, sectorGrid } from '@/features/starmap/constellation/layoutConstellationSky'
 import { REGIONS_137 } from '@/features/starmap/constellation/constellationSky.data'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { sheetBand } from '@/features/starmap/view/layers'
@@ -80,7 +80,9 @@ function view(width: number, height: number, data: KnowledgeMapResponse, target:
 }
 
 describe('横屏重排', () => {
-  it('数学按分区排成三行：数与运算与代数、几何、数据与概率，天区内部只等比缩放', () => {
+  // 卡 140：星座区按星座树的学习顺序排，分区不再连成整段，原「数学三行：数与运算与代数、几何、数据与概率」
+  // 改为不变式：行号与 sectorGrid 按重组表顺序排出的一致，同一行从左到右按表序。
+  it('数学按重组表顺序与分区规则排进网格，天区内部只等比缩放', () => {
     const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'de' })
     const wide = landscapeConstellationSky(map)
     expect(landscapeConstellationSky(map).stars).toBe(wide.stars)
@@ -92,14 +94,17 @@ describe('横屏重排', () => {
       const b = boxOf(wide.figures!, id)
       rowOf.set(id, tops.findIndex((t) => Math.abs(t - Math.round(((b.y0 + b.y1) / 2) * 1e4)) <= 1))
     }
-    const sector = (id: string) => REGIONS_137.find((r) => r.regionId === id)!.sector
-    const rows = (s: string) => [...new Set(MATH.filter((id) => sector(id) === s).map((id) => rowOf.get(id)))]
-    expect(rows('math-numbers')).toEqual([0])
-    expect(rows('math-algebra')).toEqual([0])
-    expect(rows('math-geometry')).toEqual([1])
-    expect(rows('math-data')).toEqual([2])
+    const rows = MATH.map((id) => rowOf.get(id)!)
+    expect(rows.every((row) => row >= 0)).toBe(true)
+    expect(rows).toEqual([...rows].sort((a, b) => a - b))
+    const sectors = MATH.map((id) => REGIONS_137.find((r) => r.regionId === id)!.sector)
+    const fits = Array.from({ length: MATH.length }, (_, k) => k + 1).some((cols) => {
+      const grid = sectorGrid(sectors, cols).at.map((a) => a.row)
+      return grid.every((row, i) => row === rows[i])
+    })
+    expect(fits, rows.join(',')).toBe(true)
     // 同一行从左到右按重组表的顺序。
-    for (const row of [0, 1, 2]) {
+    for (const row of new Set(rows)) {
       const xs = MATH.filter((id) => rowOf.get(id) === row).map((id) => boxOf(wide.figures!, id).x0)
       expect(xs).toEqual([...xs].sort((a, b) => a - b))
     }
@@ -174,7 +179,9 @@ describe.each([
   ['phone', 390, 844],
 ] as const)('星座名：%s', (_size, width, height) => {
   const bottom = width < 768 ? 68 : 110
-  it.each(['nebula', 'star'] as const)('进入天区（%s）后屏内每个星座都有名字，锚在它自己下方', (layer) => {
+  // 卡 140：打开的星座页头已写名字，画布上不再画它。原「锚在它自己下方」随之删去：
+  // 进入天区后屏内只剩打开的这一座，没有别的星座名可测。
+  it.each(['nebula', 'star'] as const)('进入天区（%s）后打开的星座不在画布上画名字', (layer) => {
     const data = demoKnowledgeMap(1000)
     const placed = projectStarMap(data, { subjectId: 'math', language: 'de' })
     const first = placed.stars.find((star) => star.nebulaId === GEOMETRY)!
@@ -182,29 +189,13 @@ describe.each([
     const { stats, scene, frame } = view(width, height, data, target)
     const named = new Map((stats.figureNameBoxes ?? []).map((box) => [box.figure, box]))
     const n = scene.nebulae.findIndex((nebula) => nebula.topicId === GEOMETRY)
-    const inView = scene.figures!.flatMap((figure, f) => {
-      const box = figureBox(figure, frame)
-      return figure.nebula === n && box.x1 > 0 && box.x0 < width && box.y1 > 0 && box.y0 < height - bottom ? [f] : []
-    })
-    expect(inView.length).toBeGreaterThan(0)
-    for (const f of inView) {
-      const label = named.get(f)
-      expect(label, scene.figures![f].name ?? '').toBeDefined()
+    const visible = (f: number) => {
       const box = figureBox(scene.figures![f], frame)
-      // 水平压在星座屏内的部分之下（只露出一角的星座，名字夹在屏边），竖直不在星座上沿之上。
-      const left = Math.max(0, box.x0)
-      const right = Math.min(width, box.x1)
-      const mid = (label!.x0 + label!.x1) / 2
-      if (right - left >= label!.x1 - label!.x0) {
-        expect(mid).toBeGreaterThanOrEqual(left - 0.5)
-        expect(mid).toBeLessThanOrEqual(right + 0.5)
-      } else {
-        expect(label!.x1).toBeGreaterThan(left)
-        expect(label!.x0).toBeLessThan(right)
-      }
-      expect(label!.y0).toBeGreaterThan(box.y0)
-      expect(label!.y1).toBeLessThanOrEqual(height)
+      return box.x1 > 0 && box.x0 < width && box.y1 > 0 && box.y0 < height - bottom
     }
+    const own = scene.figures!.flatMap((figure, f) => (figure.nebula === n && visible(f) ? [f] : []))
+    expect(own.length).toBeGreaterThan(0)
+    for (const f of own) expect(named.has(f), scene.figures![f].name ?? '').toBe(false)
   })
 })
 
