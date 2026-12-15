@@ -67,7 +67,7 @@ export function HomeCollectionCard({
         <div className="flex items-center gap-[var(--space-8)]">
           {next && nextName && (
             <span className="t-meta t-clamp-1 min-w-0 flex-1" data-home-collection-next={next.region.regionId}>
-              {t('collection137.next', { name: nextName, count: left })}
+              <span className="sr-only">{t('collection137.next', { name: nextName, count: left })}</span>
             </span>
           )}
           <Link to={CONSTELLATIONS_PATH} className="collection-link t-label ml-auto" data-home-collection-link aria-label={t('collection137.open')}>
@@ -78,7 +78,7 @@ export function HomeCollectionCard({
         <div className="flex flex-wrap items-center gap-x-[var(--space-12)]">
           {next && nextName && (
             <span className="t-meta min-w-0 shrink" data-home-collection-next={next.region.regionId}>
-              {t('collection137.next', { name: nextName, count: left })}
+              <span className="sr-only">{t('collection137.next', { name: nextName, count: left })}</span>
             </span>
           )}
           {next && (

@@ -139,21 +139,12 @@ export function RegionHeading({
   const { t } = useTranslation('starmap')
   const members = regionMembers(map, nebulaId)
   const lit = members.filter((s) => s.state === 'lit').length
-  const figure = map.figures?.find((f) => f.topicId === nebulaId) ?? null
-  const constellation = figure?.name && figure.latin && figure.name !== figure.latin ? `${figure.name} · ${figure.latin}` : (figure?.name ?? figure?.latin ?? null)
   const progress = regionProgressOf(map, nebulaId)
   const blockedBy = progress?.startBlockedBy && progress.lit === 0 ? progress.startBlockedBy : null
   const blockedName = blockedBy ? (map.nebulae.find((n) => n.topicId === blockedBy)?.name ?? t(regionById(blockedBy)?.nameKey ?? blockedBy)) : null
   return (
     <div data-region-heading={nebulaId} className="flex min-w-0 flex-col gap-1">
-      {(constellation || figure?.sectorName) && (
-        <p data-region-eyebrow className="m-0 t-eyebrow t-clamp-1 text-type-secondary">
-          {constellation}
-          {constellation && figure?.sectorName && <span aria-hidden="true"> / </span>}
-          {figure?.sectorName}
-        </p>
-      )}
-      <h1 title={name} className={cn('m-0 min-w-0 max-w-full t-title-1 t-name', wide ? 't-clamp-2' : 't-clamp-1')}>
+      <h1 title={name} className="m-0 min-w-0 max-w-full t-title-1 t-name t-clamp-1">
         {name}
       </h1>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -161,7 +152,6 @@ export function RegionHeading({
           <span className="sr-only">{t('summary.lit', { lit, total: members.length })}</span>
           <span aria-hidden="true" className="inline-flex items-baseline gap-1.5">
             <Fraction done={lit} total={members.length} />
-            <span className="t-meta">{t('shell137.litWord', { count: members.length })}</span>
           </span>
         </span>
         {wide && members.length > 0 && members.length <= 24 && (
@@ -283,12 +273,6 @@ export function LearningOrder({
           : 'inset-x-0 bottom-[calc(var(--space-8)+var(--page-bottom-inset,0px))] rounded-none border-x-0 px-4 py-1.5',
       )}
     >
-      {wide && (
-        <div className="flex w-28 shrink-0 flex-col">
-          <span className="t-eyebrow text-type-secondary">{t('shell137.order')}</span>
-          <span className="t-meta text-type-dim">{t('shell137.orderNote')}</span>
-        </div>
-      )}
       {wide ? <div className="min-w-0 flex-1">{items}</div> : <div className="min-w-0 flex-1 touch-pan-x overflow-x-auto [scrollbar-width:none]">{items}</div>}
     </nav>
   )

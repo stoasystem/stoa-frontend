@@ -40,7 +40,6 @@ import { useTranslation, type UseTranslationResponse } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import { formattingLocale } from '@/i18n/languages'
 import { Fraction } from '@/components/common/Numerals'
-import { subjectRegionProgress } from '@/features/starmap/constellation/regions'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import { PlanetSwitcher, subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import { STAR_CARD_PLACE, StarCard } from '@/features/starmap/components/StarCard'
@@ -49,7 +48,7 @@ import { ConstellationSearch, FIND_BUTTON } from '@/features/starmap/components/
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { StarSheet } from '@/features/starmap/components/StarSheet'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
-import { LearningOrder, RegionHeading, RegionPorts, regionMembers, regionProgressOf, withoutStar, ZoomLevelControl, type ZoomLevel } from '@/features/starmap/components/RegionShell'
+import { LearningOrder, RegionHeading, regionMembers, regionProgressOf, withoutStar, ZoomLevelControl, type ZoomLevel } from '@/features/starmap/components/RegionShell'
 import { subjectStepOf, useSubjectArrows, useSubjectStep } from '@/features/starmap/components/SubjectStep'
 import { Carousel } from '@/features/starmap/components/CarouselCard'
 import { ConstellationTree } from '@/features/starmap/components/ConstellationTree'
@@ -214,7 +213,8 @@ export function controlBands(wide: boolean, bottomInset = 0, demo = false, topLi
  */
 export function clusterPanels(wide: boolean, width: number, bottomInset: number, style: Pick<CSSStyleDeclaration, 'getPropertyValue'>): ClusterPanels {
   const px = (name: string) => parseFloat(style.getPropertyValue(name)) || 0
-  const port = wide && width >= PORTS_MIN_WIDTH ? px('--space-24') + px('--starmap-port-width') : 0
+  // 卡 140：星座页不再有两侧的来处与去向栏。
+  const port = 0
   const card = wide ? STAR_CARD_PLACE.right + px('--starmap-card-width') : 0
   return { port: Math.round(port), card: Math.round(card), inset: Math.round(bottomInset) }
 }
@@ -979,11 +979,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
 
   // 卡 137：另一个星座区，飞过去（第 2 级）。
   const goRegion = (nebulaId: string) => chooseRef.current({ layer: 'nebula', nebulaId })
-  // 卡 137：学科里收集完的星座区，几个、共几个（有星的才算）。
-  const collected = useMemo(() => {
-    const counted = subjectRegionProgress(map, subjectId).filter((p) => p.total > 0)
-    return { done: counted.filter((p) => p.state === 'done').length, total: counted.length }
-  }, [map, subjectId])
   const regionStars = useMemo(() => (shellNebula ? regionMembers(map, shellNebula.topicId) : []), [map, shellNebula])
   // 第 2 级的 + 选中这个区接着学的星；第 3 级的 + 放大画布。− 退一级：第 3 级回到整座星座，第 2 级回全景。
   const zoomOut = () => {
@@ -1146,13 +1141,13 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
               <span className="sr-only">{t('summary.lit', { lit: map.summary.lit, total: map.summary.total })}</span>
               <span aria-hidden="true" className="inline-flex items-baseline gap-1.5">
                 <Fraction done={map.summary.lit} total={map.summary.total} />
-                <span>{t('shell137.litWord', { count: map.summary.total })}</span>
               </span>
             </span>
             {notEnrolled}
           </span>
         )}
-        {target.layer === 'star' && currentNebula && (
+        {/* 卡 140：宽屏页头已写星座名，面包屑不重复。 */}
+        {target.layer === 'star' && currentNebula && !wide && (
           <>
             {crumbSep}
             <Link
@@ -1176,17 +1171,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 <span className="sr-only">{t('summary.lit', { lit: map.summary.lit, total: map.summary.total })}</span>
                 <span aria-hidden="true" className="inline-flex items-baseline gap-1.5">
                   <Fraction done={map.summary.lit} total={map.summary.total} />
-                  <span>{t('shell137.litWord', { count: map.summary.total })}</span>
                 </span>
-                {collected.total > 0 && (
-                  <>
-                    <span aria-hidden="true" className="text-type-dim">·</span>
-                    <span data-subject-collected className="inline-flex items-baseline gap-1.5">
-                      <Fraction done={collected.done} total={collected.total} />
-                      <span>{t('shell137.collectedWord', { count: collected.total })}</span>
-                    </span>
-                  </>
-                )}
               </p>
             </div>
           </div>
@@ -1611,8 +1596,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             onPick={(star) => chooseRef.current({ layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId })}
           />
         )}
-        {shellNebula && wide && level === 2 && stageSize.width >= PORTS_MIN_WIDTH && <RegionPorts map={map} nebulaId={shellNebula.topicId} onGo={goRegion} />}
-
+        
         {/* What a tap does at this zoom (#756): one line along the bottom; up close above the learning order. */}
         {stars.length > 0 && !carouselUp && <ZoomHintText line={zoomLine} wide={wide} raised={level > 1} />}
 
