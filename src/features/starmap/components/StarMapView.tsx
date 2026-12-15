@@ -209,7 +209,7 @@ export function controlBands(wide: boolean, bottomInset = 0, demo = false, topLi
 
 /**
  * 卡 139：星座近景的侧栏、星卡与底部输入框占的地方，交给画布取景（`clusterRoom`）。
- * 宽度来自样式变量 --starmap-port-width、--starmap-card-width 与 --space-24，和面板本身同一套。
+ * 宽度来自样式变量 --starmap-card-width，和面板本身同一套。
  */
 export function clusterPanels(wide: boolean, width: number, bottomInset: number, style: Pick<CSSStyleDeclaration, 'getPropertyValue'>): ClusterPanels {
   const px = (name: string) => parseFloat(style.getPropertyValue(name)) || 0
@@ -227,9 +227,6 @@ export const PHONE_TOP_BAND = 144
 
 /** 卡 137：画布上的名字离盖在上面的面板至少这么远，CSS px。 */
 export const KEEP_OUT_PAD = 6
-
-/** 卡 137：宽屏第 2 级两侧的侧栏要这么宽的舞台才放得下，CSS px。 */
-export const PORTS_MIN_WIDTH = 1100
 
 /** The room under a wide stage's top line, CSS px: the map and the onboarding cards (`onboarding/cardBand.ts`) start this far under it. */
 export const TOP_LINE_GAP = 12

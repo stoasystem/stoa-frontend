@@ -357,8 +357,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
               tip="orderTip"
               anchor="[data-learning-order]"
               sides={['above']}
-              // The sides say where the constellation comes from and leads only where they are shown (a wide stage).
-              say={(stage) => t(stage.querySelector('[data-region-ports]') ? 'contextTips.orderSides' : 'contextTips.order')}
+              say={() => t('contextTips.order')}
               watch={watch}
               onDismiss={orderTip.done}
             />

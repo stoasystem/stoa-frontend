@@ -104,12 +104,6 @@ export function StarCardBack({ map, nebula }: { map: StarMap; nebula: Nebula }) 
   )
 }
 
-/** 卡 137：星属于哪个星座、哪个星座区，「双子座 · 整数、四则与逻辑」。 */
-export function starBelongs(map: StarMap, nebula: Nebula): string {
-  const figure = map.figures?.find((f) => f.topicId === nebula.topicId)
-  return figure?.name ? `${figure.name} · ${nebula.name}` : nebula.name
-}
-
 /** 卡 137 星卡眉题：区里第几颗与状态，进行中与已点亮为金色。 */
 export function StarCardEyebrow({ map, star }: { map: StarMap; star: Star }) {
   const { t } = useTranslation('starmap')
