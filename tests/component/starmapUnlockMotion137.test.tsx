@@ -114,29 +114,16 @@ describe('which stars a lighting unlocks', () => {
 })
 
 describe('the unlock moment on the canvas', () => {
-  it('lights the unlocked star after the lit one, its line drawn from the lit star, once per lighting', () => {
-    const { from, to, before, after } = lightingPair(mathMap())
+  // 卡 140：依赖只是推荐，不再有「等待中」的星；被解锁的星点亮前就不画成等待，所以解锁这一下不再播。
+  it('plays no unlock moment once no star is drawn waiting (card 140: prerequisites do not lock)', () => {
+    const { to, before, after } = lightingPair(mathMap())
     const s = engineOn(before, false)
     s.engine.focusRegion(after.stars.find((st) => st.unitId === to)!.nebulaId)
     s.settle()
     s.engine.setData(after, { layer: 'map' })
     s.clock.advance(16)
-    const unlocks = s.frame().attention?.unlocks ?? []
-    const star = indexOf(after, to)
-    expect(unlocks.map((u) => [u.from, u.star])).toContainEqual([indexOf(after, from), star])
-    // Before the line reaches it the star is still drawn waiting; then it grows in.
-    expect(unlockLooks(s.frame()).get(star)).toEqual({ waiting: true, grow: 1 })
-    s.clock.advance(ATTN.unlock.delay + ATTN.unlock.draw + ATTN.unlock.ignite / 2)
-    const midway = unlockLooks(s.frame()).get(star)!
-    expect(midway.waiting).toBe(false)
-    expect(midway.grow).toBeGreaterThan(0.55)
-    expect(midway.grow).toBeLessThan(1)
-    // Played out: gone, and the same map again plays nothing.
-    for (let i = 0; i < 40; i += 1) s.clock.advance(100)
     expect(s.frame().attention?.unlocks ?? []).toEqual([])
-    s.engine.setData({ ...after, stars: [...after.stars] }, { layer: 'map' })
-    s.clock.advance(16)
-    expect(s.frame().attention?.unlocks ?? []).toEqual([])
+    expect(unlockLooks(s.frame()).get(indexOf(after, to))).toBeUndefined()
     s.engine.destroy()
   })
 
@@ -223,13 +210,15 @@ describe('no ordinals in the star card', () => {
     )
   }
 
-  it('the eyebrow says the state only', () => {
+  // 卡 140：眉题只写两位序号，状态给读屏（取代卡 137 补的「只写状态」）。
+  it('the eyebrow shows the step number only; the state is for a screen reader', () => {
     const map = mathMap()
     const going = map.stars.find((s) => s.state === 'in_progress') ?? map.stars[0]
-    const { container } = inRouter(<StarCardEyebrow star={going} />)
+    const { container } = inRouter(<StarCardEyebrow map={map} star={going} />)
     const eyebrow = container.querySelector('[data-star-eyebrow]')!
-    expect(eyebrow.textContent).toBe(i18n.t(`starmap:state.${going.state}`))
-    expect(eyebrow.textContent).not.toMatch(/\d/)
+    const shown = eyebrow.querySelector('[aria-hidden="true"]')!
+    expect(shown.textContent).toMatch(/^\d{2}$/)
+    expect(eyebrow.querySelector('.sr-only')!.textContent).toContain(i18n.t(`starmap:state.${going.state}`))
   })
 
   it('"Best learned first" and "Unlocks next" rows carry no number; another constellation keeps its name', () => {

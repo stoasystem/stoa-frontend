@@ -1,5 +1,5 @@
 /*
- * 卡 137 集成收尾：零进度学科全景对准推荐星座、第 3 级星名下的状态行、常驻动效限额。
+ * 卡 137 集成收尾：零进度学科全景对准推荐星座、第 3 级星名下的状态行（卡 140 删去）、常驻动效限额。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
@@ -101,13 +101,16 @@ describe('零进度学科：全景对准推荐星座', () => {
   })
 })
 
-// 卡 139 补：状态由星形说（星卡与可访问名里也有），画布上的星名只写一行，不再写状态行。
-describe('第 3 级：星名只一行', () => {
-  it('选中一颗星飞到第 3 级后，名字下不写状态，每个名字一行', () => {
+// 卡 140：状态改由星的画法表达，星名下不再写状态行；原「第 3 级名字下写出状态」反过来断言。
+describe('第 3 级：星名下不写状态', () => {
+  it('选中一颗星飞到第 3 级后，星名下没有状态行，画布上也不出现状态词', () => {
     const s = sky()
-    // 卡 139 补：第 3 级只写选中的星与它相连的星，所以选一颗在学的星（它有相连的）。
-    const star = s.map.stars.find((each) => each.nebulaId === 'math-integers' && each.state === 'in_progress')!
-    s.engine.setTarget({ layer: 'star', nebulaId: 'math-integers', unitId: star.unitId })
+    s.engine.focusRegion('math-plane-geometry')
+    s.settle()
+    for (let i = 0; i < 30; i += 1) {
+      s.engine.wheelBy(-100, 720, 450)
+      s.clock.advance(60)
+    }
     s.settle()
     expect(s.engine.zoomLevel).toBe(3)
     s.counter.texts!.length = 0

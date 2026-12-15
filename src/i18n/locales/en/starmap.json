@@ -126,11 +126,11 @@
   "star": {
     "progress": "{{percent}}% of lessons done",
     "lessons": "{{done}} of {{total}} lessons done",
+    "lessonsShort": "{{done}} of {{total}}",
     "quiz": {
       "take": "I know this – test me",
       "cooling": "You can take the test again from {{when}}.",
-      "litByQuiz": "Lit by passing the star quiz",
-      "alsoTest": "You can also test the whole star."
+      "litByQuiz": "Lit by passing the star quiz"
     },
     "unmet_one": "All lessons done: {{count}} exercise still to get right",
     "unmet_other": "All lessons done: {{count}} exercises still to get right",
@@ -209,15 +209,14 @@
     "keysHint": "The ← → keys switch subjects too",
     "swipeHint": "Swipe sideways to switch subjects",
     "subjectAnnounce": "{{name}}, subject {{index}} of {{count}}",
-    "learnFirst": "Learn {{region}} first",
+    "learnFirst": "Recommended first: {{region}}",
+    "order": "Learning order",
+    "orderItem": "{{n}}. {{name}}, {{state}}",
     "startHere": "Start here: {{region}} · {{star}}",
     "close": "Close",
     "practiseAgain": "Practise again",
     "unlocks": "Unlocks next",
-    "litWord_one": "lit",
-    "litWord_other": "lit",
-    "collectedWord_one": "constellation collected",
-    "collectedWord_other": "constellations collected"
+    "starEyebrow": "Star {{n}} · {{state}}"
   },
   "solarSystem": {
     "title": "My sky",
@@ -336,7 +335,13 @@
       "Sct": "Scutum",
       "Lyr": "Lyra",
       "Cyg": "Cygnus",
-      "Del": "Delphinus"
+      "Del": "Delphinus",
+      "Ant": "Antlia",
+      "Aqr": "Aquarius",
+      "Cet": "Cetus",
+      "Dra": "Draco",
+      "Hya": "Hydra",
+      "Oph": "Ophiuchus"
     }
   },
   "collection137": {
@@ -404,6 +409,7 @@
     "notEnrolled": "Not taken"
   },
   "contextTips": {
+    "order": "Stars on the left come first. This bar is the learning order.",
     "prerequisites": "The stars under ‘{{first}}’ prepare you for this one.",
     "prerequisitesNext": "The stars under ‘{{first}}’ prepare you for this one. ‘{{next}}’ shows where it leads.",
     "review": "Stars you’ve learned need a short review now and then. Tap here for a few questions and they stay lit.",
@@ -425,5 +431,9 @@
     "help": {
       "replay": "Show the tips again"
     }
+  },
+  "tree": {
+    "label": "Constellations of {{subject}}",
+    "showCarousel": "One constellation at a time"
   }
 }

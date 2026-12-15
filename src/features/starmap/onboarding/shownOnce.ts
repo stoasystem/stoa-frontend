@@ -27,6 +27,7 @@ export type OnceHint =
   | 'clusterHint'
   | 'zoomHintFar'
   | 'zoomHintNear'
+  | 'orderTip'
   | 'prerequisitesTip'
   | 'reviewTip'
   | 'galaxyReveal'
@@ -38,6 +39,7 @@ const KEY_NAME: Record<OnceHint, string> = {
   clusterHint: 'constellationHint',
   zoomHintFar: 'zoomHintFar',
   zoomHintNear: 'zoomHintNear',
+  orderTip: 'orderTip',
   prerequisitesTip: 'prerequisitesTip',
   reviewTip: 'reviewTip',
   galaxyReveal: 'galaxyReveal',

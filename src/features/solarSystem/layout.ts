@@ -125,7 +125,9 @@ export function placePhone(orbits: readonly number[], width: number, height: num
   const { sun, top, step } = column ? band(PHONE.tight.sun, PHONE.tight.gap) : roomy
   // A short screen draws the planets smaller rather than on top of each other.
   const fit = Math.min(1, Math.max(PHONE.minFit, step / PHONE.roomy))
-  const sizes = orbits.map((orbit) => (column ? Math.min(slot(orbit).phoneGlyph * fit, Math.max(step, PHONE.overflow.glyph)) : slot(orbit).phoneGlyph * fit))
+  // 一列时行星一样大：名字都从同一条竖线起，大行星的到期角标不会探进小行星那行的进度字上。
+  const columnSize = Math.min(Math.max(...orbits.map((orbit) => slot(orbit).phoneGlyph * fit)), Math.max(step, PHONE.overflow.glyph))
+  const sizes = orbits.map((orbit) => (column ? columnSize : slot(orbit).phoneGlyph * fit))
   const need = sizes.map((size, index) => Math.max(size, rows[index] ?? 0))
   const overflow = need.some((n) => n > step)
   const centres: number[] = []

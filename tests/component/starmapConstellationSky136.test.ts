@@ -73,15 +73,29 @@ describe.each(subjects)('layoutConstellationSky：%s', (subject) => {
     }
   })
 
-  // 卡 137：一个区一个星座，第 i 个知识点占星表第 i 颗连线星；本学科没有的知识点留空星。
-  it('知识点按星序落在连线星上，没有的留空星', () => {
+  // 卡 140：第 i 个知识点占方案指定的连线星 star[i]，其余连线星是装饰星；star[i] 为 -1 的是孤星，落在界内暗星上不连线。
+  // 原「第 i 个知识点占第 i 颗连线星」随星座重组改写。
+  it('知识点落在方案指定的连线星上，其余是装饰星，孤星不连线；连线依次是推荐路线、图形、装饰', () => {
     const present = new Set(map.stars.map((s) => s.unitId))
     for (const figure of sky.figures) {
       const region = REGIONS_137.find((r) => r.regionId === figure.nebulaId)!
       const lines = figure.points.filter((p) => p.kind === 'line')
-      expect(lines).toHaveLength(CONSTELLATIONS.find((c) => c.id === region.constellation)!.mag.length)
-      lines.forEach((p, i) => expect(p.unitId, `${figure.nebulaId} #${i}`).toBe(region.units[i] && present.has(region.units[i]) ? region.units[i] : null))
-      expect(figure.points.filter((p) => p.kind !== 'line')).toEqual([])
+      const expected: (string | null)[] = Array.from({ length: CONSTELLATIONS.find((c) => c.id === region.constellation)!.mag.length }, () => null)
+      region.units.forEach((unitId, i) => {
+        if (region.star[i] >= 0 && present.has(unitId)) expected[region.star[i]] = unitId
+      })
+      expect(lines.map((p) => p.unitId), figure.nebulaId).toEqual(expected)
+      const lone = region.units.filter((unitId, i) => region.star[i] < 0 && present.has(unitId))
+      const others = figure.points.filter((p) => p.kind !== 'line')
+      expect(others.map((p) => p.unitId), figure.nebulaId).toEqual(lone)
+      expect(others.every((p) => p.kind === 'field')).toBe(true)
+      const pairs = (flat: readonly number[]) => Array.from({ length: flat.length / 2 }, (_, k) => [flat[2 * k], flat[2 * k + 1]])
+      const groups = [region.seq, region.shape, region.deco]
+      expect(figure.segments, figure.nebulaId).toEqual(groups.flatMap(pairs))
+      expect(figure.kinds, figure.nebulaId).toEqual(groups.flatMap((flat, kind) => pairs(flat).map(() => kind)))
+      // 推荐路线从先学的指向后学的。
+      const rank = new Map(region.star.map((k, i) => [k, i]))
+      for (const [a, b] of pairs(region.seq)) if (rank.has(a) && rank.has(b)) expect(rank.get(a)!, `${figure.nebulaId} ${a}->${b}`).toBeLessThan(rank.get(b)!)
       expect(figure.sector).toBe(region.sector)
       expect(figure.sectorName).toBeTruthy()
     }
@@ -129,9 +143,9 @@ describe('兜底', () => {
     const fresh = sky.figures.find((f) => f.topicId === 'neues-thema')!
     expect(fresh.constellationId).toBeNull()
     expect(fresh.segments).toEqual([])
-    // 表外的知识点没有先修：归主题的第一个星座区（brueche -> math-fractions，天兔座），先借暗星再排在下方。
+    // 表外的知识点没有先修：归主题的第一个星座区（brueche -> math-fractions），先借暗星再排在下方。
     const lep = sky.figures.find((f) => f.nebulaId === 'math-fractions')!
-    expect(lep.constellationId).toBe('Lep')
+    expect(lep.constellationId).toBe(REGIONS_137.find((r) => r.regionId === 'math-fractions')!.constellation)
     expect(lep.points.some((p) => p.kind === 'field' && p.unitId)).toBe(true)
     expect(lep.points.some((p) => p.kind === 'loose' && p.unitId)).toBe(true)
     const region = REGIONS_137.find((r) => r.regionId === 'math-fractions')!

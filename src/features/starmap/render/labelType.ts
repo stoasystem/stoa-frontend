@@ -18,6 +18,9 @@ export const LABEL_TYPE = {
   edge: { px: 13, weight: 500 },
   /** 「下一步：」前缀：13 / 500，淡一级的字色。 */
   prefix: { px: 13, weight: 500 },
+  /** 卡 140：星前的两位序号：12 / 500（数字字），淡一级的字色；与名字的间距。 */
+  number: { px: 12, weight: 500 },
+  numberGapPx: 6,
   /** 画布上任何文字都不小于这个字号。 */
   minPx: 12,
   /** 行高，字号的倍数。 */

@@ -55,7 +55,7 @@ export const STAR_LOOKS = ['lit', 'in_progress', 'ready', 'waiting'] as const
 export type StarLook = (typeof STAR_LOOKS)[number]
 
 export function starLook(star: Pick<Star, 'state' | 'unlitPrerequisiteIds'>): StarLook {
-  return star.state === 'ready' && star.unlitPrerequisiteIds.length > 0 ? 'waiting' : star.state
+  return star.state
 }
 
 /**

@@ -34,9 +34,21 @@ export type RegionData = {
   constellation: string
   /** 知识点来自的主题，按字母序。 */
   topics: string[]
-  /** 按星序。 */
+  /** 按推荐学习顺序。 */
   units: string[]
   names: Record<SupportedLanguage, string>
+  /** 卡 140：星座树的父星座、次要依赖与层级。 */
+  parent: string | null
+  also: string[]
+  level: number
+  /** 每个知识点占的星下标，孤星为 -1。 */
+  star: number[]
+  /** 孤星的 x,y,星等，三个一组，按 units 里孤星的次序。 */
+  lone: number[]
+  /** 连线，星下标两两一组：seq 是推荐路线，从先到后；shape 是图形其余的线；deco 连到装饰星。 */
+  seq: number[]
+  shape: number[]
+  deco: number[]
 }
 
 /** 星座图上的一个点。 */
@@ -70,6 +82,8 @@ export type ConstellationFigure = {
   points: FigurePoint[]
   /** 连线段，points 下标对。 */
   segments: [number, number][]
+  /** 卡 140：每段连线的种类，与 segments 等长：0 推荐路线（a 先 b 后），1 图形，2 装饰。缺省全是推荐路线。 */
+  kinds?: number[]
   /** 借星挂到最近连线星的细线，points 下标对。 */
   tethers: [number, number][]
   /** 图形外框，标签放在下沿。 */

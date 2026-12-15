@@ -298,9 +298,13 @@ async function expectCornerControls(page: Page, viewport: { width: number; heigh
   }
   if (viewport.width < 768) {
     // The carousel card spans a phone's bottom: both corners stand over it, neither is under it.
-    const card = (await page.locator('[data-carousel-card]').boundingBox())!
-    expect(box.y + box.height, 'the help star stands over the carousel card').toBeLessThanOrEqual(card.y + 0.5)
-    expect(pairBox.y + pairBox.height, 'the zoom pair stands over the carousel card').toBeLessThanOrEqual(card.y + 0.5)
+    // 卡 140：第 1 级默认是星座树，转盘（与它的卡）只在切过去时才有。
+    const cards = page.locator('[data-carousel-card]')
+    if ((await cards.count()) > 0) {
+      const card = (await cards.boundingBox())!
+      expect(box.y + box.height, 'the help star stands over the carousel card').toBeLessThanOrEqual(card.y + 0.5)
+      expect(pairBox.y + pairBox.height, 'the zoom pair stands over the carousel card').toBeLessThanOrEqual(card.y + 0.5)
+    }
   }
 }
 

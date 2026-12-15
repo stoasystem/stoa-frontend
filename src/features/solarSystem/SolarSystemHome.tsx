@@ -523,11 +523,7 @@ function PlanetLink({
   const startWith = start ? t('solarSystem.startFrom', { region: t(start.regionNameKey) }) : null
   const parts = [lit, planet.taken ? null : t('solarSystem.notTaken'), startWith, due > 0 ? t('marker.reviewDue', { count: due }) : null]
   const label = parts.filter(Boolean).join('. ')
-  const startTag = startWith ? (
-    <span className="solar-start" data-solar-start={start?.star.unitId}>
-      {startWith}
-    </span>
-  ) : null
+  // 卡 140：「从哪开始」由行星的光环表达，不再写字（链接的名字里仍说）。
   // Cards due: a count on the planet's top right (the link's name says it in words); the gold ring marks the planet last studied.
   const dueBadge =
     due > 0 ? (
@@ -585,7 +581,6 @@ function PlanetLink({
             <span className="solar-caption" data-solar-progress>
               <Fraction done={planet.lit} total={planet.total} />
             </span>
-            {startTag}
           </span>
         </span>
       </Link>
@@ -662,9 +657,13 @@ function ContinueCard({
         {planet && <PlanetGlyph body={planet.body} size="var(--control-h-roomy)" className={beside ? 'shrink-0 self-start' : 'shrink-0'} />}
         <span className="flex min-w-0 flex-1 flex-col items-start gap-[var(--space-4)]">
           <h2 id="solar-continue-title" className="solar-card-title solar-clip">{star.name}</h2>
+          {/* 卡 141：可见只写「4 of 6」，学科与完整说法留给读屏。 */}
           <span className="solar-caption solar-wrap">
-            {planet?.name}
-            {lessonCount > 0 && ` · ${t('star.lessons', { done: lessonsDone, total: lessonCount })}`}
+            <span className="sr-only">
+              {planet?.name}
+              {lessonCount > 0 && ` · ${t('star.lessons', { done: lessonsDone, total: lessonCount })}`}
+            </span>
+            {lessonCount > 0 && <span aria-hidden="true">{t('star.lessonsShort', { done: lessonsDone, total: lessonCount })}</span>}
           </span>
           {beside && button}
         </span>

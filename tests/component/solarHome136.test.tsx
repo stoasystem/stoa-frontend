@@ -156,8 +156,9 @@ describe('the search on the home (card 139)', () => {
       expect(button).not.toBeNull()
       expect(button).toHaveAttribute('data-search-place', 'topBar')
       expect(document.querySelectorAll('[data-starmap-search-button]')).toHaveLength(1)
-      // 1440 wide in this file: the label beside the icon, as on the star map.
-      expect(button.textContent).toBe('Search')
+      // 卡 140 减字：只有图标，名字在 aria-label 上，宽屏也一样。
+      expect(button.textContent).toBe('')
+      expect(button).toHaveAccessibleName('Search')
       fireEvent.keyDown(document.body, { key: '/' })
       const panel = document.querySelector<HTMLElement>('[data-starmap-search]')!
       expect(panel).not.toBeNull()

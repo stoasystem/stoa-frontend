@@ -7,7 +7,7 @@ import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { badgeTarget, badgesOf, collectionOf, nearlyDone, nextToCollect } from '@/features/collection/collection'
-import { regionProgress } from '@/features/starmap/constellation/regions'
+import { regionById, regionProgress } from '@/features/starmap/constellation/regions'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { StarMapSourceContext, type StarMapSource } from '@/features/starmap/starMapSource'
 import { homeStartOf } from '@/features/solarSystem/solarHome'
@@ -93,13 +93,19 @@ describe('收藏的口径', () => {
     expect(badges).toHaveLength(5)
   })
 
-  it('徽章去处：收齐进近景，没开始进起点星，起点卡在别的星座时去那个星座的起点', () => {
+  // 卡 140：先修只是推荐，不锁；没开始的星座在星座树上的父星座没学完时，先去父星座的起点。
+  it('徽章去处：收齐进近景，没开始进起点星，父星座没学完时去父星座的起点', () => {
     const motion = unitsOf('physics-motion-energy')
-    const blocked = Object.fromEntries(unitsOf('physics-forces').map((u) => [u, { unlitPrerequisiteIds: [motion[0]] }]))
-    const sky = sky137({ ...all('math-integers'), ...blocked })
+    const waiting = Object.fromEntries(unitsOf('physics-forces').map((u) => [u, { unlitPrerequisiteIds: [motion[0]] }]))
+    const sky = sky137({ ...all('math-integers'), ...waiting })
     expect(badgeTarget(sky, regionProgress(sky, 'math-integers'))).toEqual({ to: '/map/math/cluster/math-integers', blockedBy: null })
-    expect(badgeTarget(sky, regionProgress(sky, 'math-solids')).to).toBe(`/map/math/cluster/math-solids?star=${unitsOf('math-solids')[0]}`)
-    expect(badgeTarget(sky, regionProgress(sky, 'physics-forces'))).toEqual({ to: `/map/physics/cluster/physics-motion-energy?star=${motion[0]}`, blockedBy: 'physics-motion-energy' })
+    // 父星座整数已收齐。
+    expect(badgeTarget(sky, regionProgress(sky, 'math-counting'))).toEqual({ to: `/map/math/cluster/math-counting?star=${unitsOf('math-counting')[0]}`, blockedBy: null })
+    // 根星座：星上未点亮的先修不拦它。
+    expect(badgeTarget(sky, regionProgress(sky, 'physics-forces'))).toEqual({ to: `/map/physics/cluster/physics-forces?star=${unitsOf('physics-forces')[0]}`, blockedBy: null })
+    // 父星座平面几何还没学完。
+    const plane = unitsOf('math-plane-geometry')
+    expect(badgeTarget(sky, regionProgress(sky, 'math-solids'))).toEqual({ to: `/map/math/cluster/math-plane-geometry?star=${plane[0]}`, blockedBy: 'math-plane-geometry' })
   })
 })
 
@@ -110,7 +116,9 @@ describe('首页的收藏卡', () => {
     expect(within(card).getByLabelText('1 of 22 constellations collected')).toBeInTheDocument()
     expect(card.querySelectorAll('[data-collection-badge]')).toHaveLength(5)
     expect(card.querySelector('[data-collection-badge]')).toHaveAttribute('data-state', 'done')
-    expect(card.querySelector('[data-home-collection-next]')?.textContent).toBe('Next: Lepus · 8 stars to go')
+    // 卡 140：「下一个」只给读屏。
+    const next = card.querySelector('[data-home-collection-next] .sr-only')
+    expect(next?.textContent).toBe(`Next: ${i18n.t(regionById('math-fractions')!.constellationNameKey)} · 8 stars to go`)
     expect(within(card).getByRole('link', { name: c.open })).toHaveAttribute('href', '/me/album')
     // 不加金色实底按钮：全屏金色主按钮只有「继续」那一个。
     expect(card.querySelector('.solar-primary')).toBeNull()
@@ -182,21 +190,23 @@ describe('首页的收藏卡', () => {
 
 describe('首页起点换成星座区', () => {
   // 卡 139：原先直接进起点星的第 3 级，用户只看到一颗放大的星；改为进学科第 1 级，转盘停在起点星座。
-  it('0 进度学科写「从 <星座区> 开始」，点行星进学科转盘并停在起点星座', () => {
+  // 卡 140：「从……开始」不再写在行星下，只在行星链接的读屏名里。
+  it('0 进度学科对读屏说「从 <星座区> 开始」，点行星进学科转盘并停在起点星座', () => {
     const sky = sky137({ ...lightFirst('math-integers', 2) })
     const start = homeStartOf(sky, 'physics')!
-    expect(start.regionId).toBe('physics-motion-energy')
-    expect(start.star.unitId).toBe(unitsOf('physics-motion-energy')[0])
+    expect(start.regionId).toBe('physics-forces')
+    expect(start.star.unitId).toBe(unitsOf('physics-forces')[0])
     expect(homeStartOf(sky, 'math')).toBeNull()
     home(sky)
     const physics = document.querySelector('[data-solar-planet="physics"]')!
     const name = i18n.t(start.regionNameKey)
-    expect(physics.querySelector('[data-solar-start]')?.textContent).toBe(`Start with ${name}`)
+    expect(physics.querySelector('[data-solar-start]')).toBeNull()
+    expect(physics.getAttribute('aria-label')).toContain(`Start with ${name}`)
     expect(physics.getAttribute('href')).toBe('/map/physics')
     fireEvent.click(physics)
     const landed = document.querySelector('[data-landed]')!
     expect(landed.getAttribute('data-landed')).toBe('/map/physics')
-    expect(JSON.parse(landed.textContent!)).toEqual({ carouselTo: 'physics-motion-energy' })
+    expect(JSON.parse(landed.textContent!)).toEqual({ carouselTo: 'physics-forces' })
   })
 
   it('有推荐星时取推荐星所在的星座区与那颗星', () => {

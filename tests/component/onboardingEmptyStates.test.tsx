@@ -73,25 +73,25 @@ afterEach(() => {
 
 describe('the album with nothing collected yet', () => {
   it('shows the constellation closest to collected; a tie goes by learning order, not by share', async () => {
-    // Patterns and sequences 3 of 5 (2 to go, 60 %) comes before Measures 7 of 9 (2 to go, 78 %).
-    // Expressions 1 of 13 is further off.
-    openAlbum(sky137({ ...lightFirst('math-sequences', 3), ...lightFirst('math-measures', 7), ...lightFirst('math-equations', 1) }))
+    // Shapes 2 of 4 (2 to go, 50 %) comes before Statistics 7 of 9 (2 to go, 78 %).
+    // Equations 1 of 13 is further off.
+    openAlbum(sky137({ ...lightFirst('math-statistics', 7), ...lightFirst('math-shapes', 2), ...lightFirst('math-equations', 1) }))
     const section = document.querySelector('[data-album-empty]')!
     expect(section.getAttribute('data-album-empty')).toBe('closest')
     expect(within(section as HTMLElement).getByRole('heading', { name: album.closest }).className).toBe('sr-only')
     const card = section.querySelector('[data-album-first]') as HTMLElement
-    expect(card.getAttribute('data-album-first')).toBe('math-sequences')
+    expect(card.getAttribute('data-album-first')).toBe('math-shapes')
     expect(card).toHaveTextContent('2 stars to go')
     // The "almost collected" row it replaces is gone: the empty state is the one guide.
     expect(screen.queryByRole('heading', { name: en.collection137.nearly })).toBeNull()
 
     await userEvent.setup().click(card)
-    const next = unitsOf('math-sequences')[3]
-    expect(screen.getByTestId('where')).toHaveTextContent(clusterPath('math', 'math-sequences', next))
+    const next = unitsOf('math-shapes')[2]
+    expect(screen.getByTestId('where')).toHaveTextContent(clusterPath('math', 'math-shapes', next))
   })
 
   it('says one star or several, in each language', async () => {
-    openAlbum(sky137(lightFirst('math-sequences', 4)))
+    openAlbum(sky137(lightFirst('math-shapes', 3)))
     expect(document.querySelector('[data-album-first]')).toHaveTextContent('1 star to go')
     expect(document.querySelector('[data-album-first]')).not.toHaveTextContent('stars to go')
     await act(() => i18n.changeLanguage('de'))

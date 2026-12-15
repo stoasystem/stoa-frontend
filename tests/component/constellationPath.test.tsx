@@ -374,8 +374,8 @@ describe('the way back from a chapter names the step up (card 136 review)', () =
   })
 
   it('卡 137：按知识点所在的星座区返回，不按主题的第一个区', () => {
-    // 属于 zahlen 主题、落在「分数、小数与百分数」区的知识点，不回「整数、四则与逻辑」。
-    const decimals = { unitId: 'zahlen-rechnen-mit-dezimalzahlen', subjectId: 'math', topicId: 'zahlen' }
+    // 属于 zahlen 主题、落在「分数、小数与百分数」区的知识点，不回「整数、四则与逻辑」；卡 140 重排后换了一颗。
+    const decimals = { unitId: 'zahlen-dezimalstellen-runden-und-ueberschlagen', subjectId: 'math', topicId: 'zahlen' }
     const zahlen = { ...sky, stars: [{ unitId: decimals.unitId, nebulaId: 'zahlen' }], nebulae: [{ topicId: 'zahlen', name: 'Zahlen', subjectId: 'math' }] }
     expect(wayBackOf(decimals, zahlen, 'de')).toEqual({ to: '/map/math/math-fractions', name: 'Brüche, Dezimalzahlen und Prozente' })
     expect(wayBackOf(decimals, undefined, 'it')?.name).toBe('Frazioni, decimali e percentuali')

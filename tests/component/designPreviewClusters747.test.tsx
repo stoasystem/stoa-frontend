@@ -24,6 +24,7 @@ import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { SURFACES } from '@/dev/preview/surfaces'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { CLUSTER_TABLE, clustersOf } from '@/features/starmap/route/clusters'
+import { regionById } from '@/features/starmap/constellation/regions'
 import { resolveTarget } from '@/features/starmap/view/layers'
 
 vi.mock('@/services/analytics/analyticsClient', () => ({ trackEvent: vi.fn() }))
@@ -55,7 +56,9 @@ describe('the design preview star map (#747)', () => {
     expect(of('physics').reduce((sum, cluster) => sum + cluster.total, 0)).toBe(36)
     // Refraction, the demo sky's star that builds on the demo knowledge point, joins Oscillations, sound and light.
     const waves = of('physics').find((cluster) => cluster.clusterId === 'physics-waves-sound-light')!
-    expect(waves.total).toBe(7)
+    // 卡 140 重排后该区有几颗按表算，再加上 Refraction 一颗。
+    expect(waves.total).toBe(regionById('physics-waves-sound-light')!.units.length + 1)
+    expect(waves.stars.some((star) => star.unitId === DEMO_BRIDGE_STAR)).toBe(true)
     expect(of('german').map((cluster) => cluster.clusterId)).toEqual(regionsOf('german'))
     expect(of('english').map((cluster) => cluster.clusterId)).toEqual(regionsOf('english'))
     expect(of('chemistry').map((cluster) => cluster.clusterId)).toContain('reactions')

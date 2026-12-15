@@ -1312,8 +1312,9 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         const area: Box =
           viewport.sheet !== undefined && (frame.starFocus ?? 0) > 0 ? { ...labelArea, y1: Math.min(labelArea.y1, height - viewport.sheet) } : labelArea
         for (const [f, figure] of scene.figures!.entries()) {
-          // 卡 139 补：页面标题写着的那座，画布不再写它的名字。
-          if (figure.nebula === titled) continue
+          // 卡 139 补：页面标题写着的那座（第 1 级转盘正中），画布不再写它的名字；
+          // 卡 140：进到哪一座（第 2、3 级），页头已写它的名字，画布上也不重复。
+          if (figure.nebula === titled || figure.nebula === frame.chosenNebula) continue
           // 锚在星座的实际星位上；放大到星座出了画面时只看画面里的那部分星。
           const whole = figureDrawnBox(figure, frame)
           if (whole.x1 < 0 || whole.x0 > width || whole.y1 < area.y0 || whole.y0 > area.y1) continue
@@ -1438,6 +1439,12 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         const faceOf = (i: number) => (i === frame.focusStar || i === nextI || state[i] === STATE_IN_PROGRESS ? LABEL_TYPE.strong : LABEL_TYPE.name)
         const fontFor = (face: LabelFace) => labelFont(face, family)
         const prefixFont = fontFor(LABEL_TYPE.prefix)
+        // 卡 140：星座天空的星前写两位序号（数字字）；平时只写序号，选中、指到、推荐、在学、拖着的与下一步那颗才写名字。
+        const numberFont = labelFont(LABEL_TYPE.number, fonts137.number)
+        const numberOf = (i: number) => (figured && scene.starNumber && scene.starNumber[i] > 0 ? String(scene.starNumber[i]).padStart(2, '0') : '')
+        const recommendedStars = new Set(scene.recommendations ?? [])
+        const numbersOnlyAt = (i: number) =>
+          figured && i !== frame.focusStar && i !== hovered && i !== nextI && !recommendedStars.has(i) && state[i] !== STATE_IN_PROGRESS && grabbed(i) <= 0
         const halo = haloInk(colours.sky)
         ctx.textBaseline = 'middle'
         const nameKeep = REVEAL.keyName
@@ -1488,21 +1495,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         }
         const reach = frame.starNameReach
         const rest = frame.restStarNames ?? 1
-        // 卡 139 补：星座天空第 3 级（选中一颗星）只写它、和它在本座里直接相连的星（先修与它解锁的）；
-        // 窄舞台（< 600 px）相连的至多最近 3 颗。其余的只在悬停、聚焦、拖动时写。第 2 级的关键星随第 3 级淡出。
         const focus = frame.focusStar
-        const l3 = figured && focus >= 0 && focus < count ? Math.max(0, Math.min(1, frame.detailAmount ?? 0)) : 0
-        const linked = new Set<number>()
-        if (l3 > 0) {
-          const own = scene.nebula[focus]
-          const near: number[] = []
-          for (const { from, to } of scene.starLinks) {
-            const other = from === focus ? to : to === focus ? from : -1
-            if (other >= 0 && other !== focus && scene.nebula[other] === own && !near.includes(other)) near.push(other)
-          }
-          const kept = width < NARROW_STAGE_PX ? near.sort((a, b) => Math.hypot(x[a] - x[focus], y[a] - y[focus]) - Math.hypot(x[b] - x[focus], y[b] - y[focus])).slice(0, NARROW_LINKED_NAMES) : near
-          for (const j of kept) linked.add(j)
-        }
         const candidates: { i: number; base: number; d: number; was: boolean; key: boolean; insist: boolean }[] = []
         for (const i of listed) {
           if (x[i] < 0 || y[i] < 0 || x[i] > width || y[i] > height) continue
@@ -1510,13 +1503,12 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           // The dragged star keeps its name wherever the hand takes it (#136).
           const held = Boolean(drag && drag.star === i)
           // 卡 139 补：星座天空里的关键星只有下一步那颗与在学的（每座至多两颗）。
-          const inL3 = i === focus || linked.has(i)
-          const key = (figured ? regionKey[i] === 1 || inL3 : keyStar[i] === 1) || i === frame.focusStar
+          const key = (figured ? regionKey[i] === 1 : keyStar[i] === 1) || i === frame.focusStar
           // A key star by zoom; any other only as far as `restStarNames` lets it, while hovered,
           // or while linked to a dragged star (its names say what it connects to).
           const asked = Math.max(hoverFades.get(i) ?? 0, drag && drag.related[i] === 1 ? drag.amount : 0)
-          // 星座天空：第 2 级的关键星（下一步、在学的）与第 3 级的（选中的、相连的）按第 3 级的程度交替，别的星不写。
-          const keyShare = figured ? Math.max(regionKey[i] === 1 || i === focus ? 1 - l3 : 0, inL3 ? l3 : 0, i === focus ? 1 : 0) : key ? 1 : rest
+          // 卡 140：星座天空里别的星也写，只写序号（numbersOnlyAt）。
+          const keyShare = key ? 1 : rest
           const share = held ? 1 : Math.max(keyShare * (reach ? reachFade(d, reach) : 1), asked)
           const base = Math.max(frame.starLabelAlpha * share, grabbed(i), i === nextI ? nextAlpha : 0)
           const known = labelFades.get(`s${i}`)
@@ -1526,7 +1518,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         // The dragged star first, the focused and hovered stars next, then the key stars,
         // then the names already up (they keep their place), then by distance.
         const first = (i: number) => (drag && drag.star === i ? -2 : i === frame.focusStar || i === hovered || i === nextI ? -1 : 0)
-        // 卡 137 补：没有编号之后，名字是孩子认星的唯一线索。挤不下时先留下一步（呼吸的那颗）、在学的，再是点亮的。
+        // 挤不下时先留下一步（呼吸的那颗）、在学的，再是点亮的。
         const breathing = frame.attention?.breathe ?? -1
         const relevance = (i: number) => (i === breathing ? 0 : state[i] === STATE_IN_PROGRESS ? 1 : state[i] === STATE_LIT ? 2 : 3)
         candidates.sort((a, b) =>
@@ -1541,10 +1533,16 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           const fullName = scene.names[i] ?? ''
           // Hovered, focused or held: the whole name, never cut.
           const asked = i === hovered || i === frame.focusStar || Boolean(drag && drag.star === i)
-          /** The label's parts for a name: the prefix (only beside the next star) and the name, and its width. */
+          // 卡 140：序号在前；只写序号的星没有名字。
+          const number = numberOf(i)
+          const numberOnly = number !== '' && numbersOnlyAt(i)
+          const numberW = number ? widthOf(number, numberFont) : 0
+          /** The label's parts for a name: the number, the prefix (only beside the next star) and the name, and its width. */
           const partsOf = (name: string) => {
+            if (numberOnly) return { name: '', numberW, prefixW: 0, width: numberW }
+            const lead = number ? numberW + LABEL_TYPE.numberGapPx : 0
             const prefixW = isNext ? widthOf(nextPrefix, prefixFont) + widthOf(' ', prefixFont) : 0
-            return { name, prefixW, width: prefixW + widthOf(name, font) }
+            return { name, numberW: lead, prefixW, width: lead + prefixW + widthOf(name, font) }
           }
           const nameH = labelLineHeight(face)
           const r = i === frame.focusStar ? radiusOf(i) * CHOSEN.ring.gap + CHOSEN.ring.pad : radiusOf(i)
@@ -1569,7 +1567,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             return [...ring(gap), ...ring(LABEL_TYPE.leaderBeyondPx + nameKeep.farGap)]
           }
           // On a phone any star's name may insist, though never over a key star (#755).
-          const insistsHere = insist || (narrow && nameKeep.narrowRestInsist)
+          // 卡 137：只写序号的，序号小，换个位置总放得下，不压别的星。
+          const insistsHere = !numberOnly && (insist || (narrow && nameKeep.narrowRestInsist))
           /** Place a label `w` wide among the others; its box and whether it is backed, or null. */
           const place = (w: number): { box: Box; boxes: Box[]; backed: boolean } | null => {
             const boxes = spotsFor(w)
@@ -1599,7 +1598,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             const box = found && (held || !circles.some((c) => boxHitsCircle(found, c))) ? found : null
             if (box) return { box, boxes, backed: held && (circles.some((c) => boxHitsCircle(box, c)) || onGalaxyName(box)) }
             // 卡 137：星座近景里每颗星都要有名字：没有空位时可以压线（字下的描边断开它），但不压别的星。
-            if (figured) {
+            if (figured && !numberOnly) {
               // 卡 139 补：只在不碰别的星（及选中星的锁定环）的位置里挑。
               const clear = preferred.filter((b) => !circles.some((c) => boxHitsCircle(b, c)))
               const crossing = placeLabel(clear, { boxes: placed, circles, segments: [] }, labelArea, theirs)
@@ -1624,7 +1623,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             let got = place(parts.width + 4)
             // 卡 139 补：放不下时，名字截到 22 个字符再试一次（悬停、聚焦时写全）。
             const cut = truncateLabel(fullName)
-            if (!got && !asked && cut !== fullName) {
+            if (!got && !asked && !numberOnly && cut !== fullName) {
               const shorter = partsOf(cut)
               const again = place(shorter.width + 4)
               if (again) {
@@ -1692,11 +1691,15 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             ctx.fillStyle = fill
             ctx.fillText(text, tx, midY)
           }
-          if (isNext) {
-            ink(nextPrefix, startX, prefixFont, muted)
-            ink(parts.name, startX + parts.prefixW, font, color)
-          } else ink(parts.name, startX, font, color)
-          starNameBoxes.push({ star: i, x0: at.x0, y0: at.y0, x1: at.x1, y1: at.y1, alpha, leader: leader !== null, backed: entry.backed, ...(isNext ? { next: true } : {}), ...(parts.name !== fullName ? { cut: true } : {}) })
+          if (number) ink(number, startX, numberFont, readableInk(flatInk.labelDim, colours.sky, kept(i)))
+          const nameX = startX + parts.numberW
+          if (numberOnly) {
+            // 卡 140：只写序号。
+          } else if (isNext) {
+            ink(nextPrefix, nameX, prefixFont, muted)
+            ink(parts.name, nameX + parts.prefixW, font, color)
+          } else ink(parts.name, nameX, font, color)
+          starNameBoxes.push({ star: i, x0: at.x0, y0: at.y0, x1: at.x1, y1: at.y1, alpha, leader: leader !== null, backed: entry.backed, ...(isNext ? { next: true } : {}), ...(!numberOnly && parts.name !== fullName ? { cut: true } : {}) })
           names.stars += 1
         }
         ctx.textAlign = 'center'
@@ -1989,7 +1992,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           ctx.strokeStyle = colours.lit
           ctx.lineWidth = G.widthPx
           ctx.setLineDash([...G.dash])
-          if (label) {
+          // 卡 141：星座天空里不画虚线引线，「从这里开始」只写在星旁。
+          if (label && !figured) {
             const lx = Math.max(label.x0, Math.min(x[i], label.x1))
             const ly = label.y0 > y[i] ? label.y0 : label.y1
             const d = Math.hypot(x[i] - lx, y[i] - ly)

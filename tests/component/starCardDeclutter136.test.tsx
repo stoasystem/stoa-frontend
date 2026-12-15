@@ -94,17 +94,16 @@ beforeEach(async () => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('the star map with a card open says each thing once (card 136 follow-up)', () => {
-  it('no learning order strip (card 137 follow-up: the order is told by motion), and no "Left comes first"', () => {
+  // 卡 140：学习顺序条回来了（与画布上的序号同在），条上不写字，名字在 aria-label 上。
+  it('the learning order strip is named for a screen reader and writes no "Left comes first"', () => {
     const map = mathSky()
     const { container } = show(map, { layer: 'nebula', nebulaId: 'math-integers' }, 1280, 800)
-    expect(container.querySelector('[data-learning-order]')).toBeNull()
-    expect(container.textContent).not.toContain('Left comes first')
+    const order = container.querySelector<HTMLElement>('[data-learning-order]')!
+    expect(order).not.toBeNull()
+    expect(order).toHaveAttribute('aria-label', en.shell137.order)
+    expect(order.textContent).not.toContain(en.shell137.order)
+    expect(order.textContent).not.toContain('Left comes first')
     for (const locale of [de, en, fr, it_]) {
-      expect(locale.shell137).not.toHaveProperty('order')
-      expect(locale.shell137).not.toHaveProperty('orderItem')
-      expect(locale.shell137).not.toHaveProperty('starEyebrow')
-      expect(locale.carousel138).not.toHaveProperty('start')
-      expect(locale.carousel138).not.toHaveProperty('continue')
       expect(locale.shell137).not.toHaveProperty('orderNote')
       expect(locale.shell137).not.toHaveProperty('allLit')
       expect(locale.nav).not.toHaveProperty('backToNebula')

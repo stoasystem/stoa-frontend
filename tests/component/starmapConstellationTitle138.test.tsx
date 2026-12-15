@@ -14,6 +14,7 @@ import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { onceKey } from '@/features/starmap/onboarding/shownOnce'
 import { M3_COMMON_BUTTON } from '@/components/base/sizes'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { regionById } from '@/features/starmap/constellation/regions'
@@ -44,6 +45,8 @@ beforeEach(async () => {
     isAuthenticated: true,
   })
   localStorage.setItem('stoa.starmap.constellationHint.u-1', '1')
+  // 卡 140：学习顺序条与它的一次性提示回来了；这里讲的是标题，提示先算看过。
+  localStorage.setItem(onceKey('orderTip', 'u-1'), '1')
   sessionStorage.clear()
 })
 
@@ -85,6 +88,10 @@ async function mount(path: string) {
 const triggerName = (name: string) => en.index138.trigger.replace('{{name}}', name)
 
 describe('卡 138 补：学科第 1 级，星座名在正中星座上方', () => {
+  // 卡 140：第 1 级默认是星座树；转盘（与它的标题）在 ?view=carousel 时直接出来。
+  beforeEach(() => window.history.replaceState(null, '', '/?view=carousel'))
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
   it('名字连同 ▾ 是按钮，打开全部星座的列表；Esc 收起，焦点回到按钮', async () => {
     stage(1440, 900)
     const user = userEvent.setup()

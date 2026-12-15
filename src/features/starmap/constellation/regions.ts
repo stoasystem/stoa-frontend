@@ -27,8 +27,12 @@ export type ConstellationRegion = {
   constellationNameKey: string
   /** 知识点 unitId，按星序：第 i 个落在星座第 i 颗连线星上，也是学习顺序。 */
   units: string[]
-  /** 连线星比知识点多出的空星数，空星不可点。 */
+  /** 连线星比知识点多出的装饰星数，不算进度。 */
   spare: number
+  /** 卡 140：学科内星座树的父星座，根为 null；also 是次要的推荐先学。 */
+  parent: string | null
+  also: readonly string[]
+  level: number
 }
 
 const lineStars = new Map(CONSTELLATIONS.map((c) => [c.id, c.mag.length]))
@@ -43,7 +47,10 @@ const ALL: readonly ConstellationRegion[] = REGIONS_137.map(
     nameKey: `starmap:regions137.regions.${r.regionId}`,
     constellationNameKey: `starmap:regions137.constellations.${r.constellation}`,
     units: [...r.units],
-    spare: (lineStars.get(r.constellation) ?? r.units.length) - r.units.length,
+    spare: Math.max(0, (lineStars.get(r.constellation) ?? r.units.length) - r.star.filter((i) => i >= 0).length),
+    parent: r.parent,
+    also: r.also,
+    level: r.level,
   }),
 )
 const byId = new Map(ALL.map((r) => [r.regionId, r]))
@@ -121,21 +128,11 @@ function progressOf(map: Pick<StarMap, 'stars'>, region: ConstellationRegion): R
   const total = members.length
   const unlit = members.filter((s) => s.state !== 'lit')
   const state: RegionState = total > 0 && lit === total ? 'done' : members.some((s) => s.state === 'in_progress') ? 'active' : lit > 0 ? 'started' : 'untouched'
-  const start = unlit.find((s) => s.unlitPrerequisiteIds.length === 0) ?? null
-  let blockedBy: string | null = null
-  if (!start && unlit.length > 0) {
-    const regionOfStar = new Map(map.stars.map((s) => [s.unitId, s.nebulaId]))
-    const elsewhere = (unitId: string) => {
-      const id = byUnit.get(unitId)?.regionId ?? (byId.has(regionOfStar.get(unitId) ?? '') ? regionOfStar.get(unitId)! : null)
-      return id && id !== region.regionId ? id : null
-    }
-    for (const star of unlit) {
-      blockedBy = star.unlitPrerequisiteIds.map(elsewhere).find((id) => id !== null) ?? null
-      if (blockedBy) break
-    }
-  }
-  // 卡在本区自己身上（数据成环）时，仍给按星序第一颗未点亮的作起点。
-  const startUnitId = start?.unitId ?? (blockedBy ? null : (unlit[0]?.unitId ?? null))
+  // 卡 140：依赖只是推荐，不锁。起点就是按序第一颗未点亮的；父星座没学完时给一个「推荐先学」。
+  const parent = region.parent ? byId.get(region.parent) : undefined
+  const parentDone = !parent || membersOf(map, parent).every((s) => s.state === 'lit')
+  const blockedBy = parent && !parentDone && unlit.length > 0 ? parent.regionId : null
+  const startUnitId = unlit[0]?.unitId ?? null
   const next =
     unlit.find((s) => s.recommendation !== null) ?? unlit.find((s) => s.state === 'in_progress') ?? (startUnitId ? unlit.find((s) => s.unitId === startUnitId) : undefined) ?? unlit[0] ?? null
   return { region, lit, total, state, startUnitId, startBlockedBy: blockedBy, nextUnitId: next?.unitId ?? null }

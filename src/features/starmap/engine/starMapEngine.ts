@@ -304,6 +304,7 @@ function sceneFigures(map: StarMap, nebulaIndex: ReadonlyMap<string, number>, ne
       mag: Float32Array.from(figure.points, (p) => p.mag),
       kind: Uint8Array.from(figure.points, (p) => FIGURE_KIND[p.kind]),
       segments: Uint16Array.from(figure.segments.flat().filter((i) => i < n)),
+      segKind: figure.kinds ? Uint8Array.from(figure.kinds) : undefined,
       tethers: Uint16Array.from(figure.tethers.flat().filter((i) => i < n)),
       topicName: figure.topicName,
       name: figure.name,

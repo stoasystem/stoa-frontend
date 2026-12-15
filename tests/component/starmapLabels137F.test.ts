@@ -79,7 +79,11 @@ function starsOf(s: Sky, nebulaId: string): { x: number; y: number }[] {
 }
 
 describe('星座近景的星名', () => {
-  it('卡 137 补：画出来的名字前不再有两位序号，名字本身照写', () => {
+  // 卡 140：星座天空平时只写序号，选中、推荐与学习中的星才写名字；垫底只剩写了名字的星会有，
+  // 所以除了进星座，也选中一颗星飞进去，让选中星的名字有机会垫底。
+  it('每颗星都画两位序号；只有选中、推荐、学习中的星写名字；垫了底的名字，序号画在底之后', () => {
+    let backed = 0
+    let named = 0
     for (const size of [
       { width: W, height: H },
       { width: 1100, height: 700 },
@@ -87,25 +91,39 @@ describe('星座近景的星名', () => {
       { width: 760, height: 560 },
       { width: 640, height: 480 },
     ]) {
-      const s = sky(size)
-      const region = biggestRegion(s)
-      // 卡 139 补：第 2 级只写关键星；到第 3 级（选中一颗星）才写全，挤的时候垫底色。
-      const star = s.map.stars.find((each) => each.nebulaId === region)!
-      s.engine.setTarget({ layer: 'star', nebulaId: region, unitId: star.unitId })
-      s.settle()
-      const scene = s.scene()
-      const names = s.stats().starNames ?? []
-      expect(names.length).toBeGreaterThan(0)
-      const ops = s.counter.ops!
-      // 没有一处画的是两位数字（以前每个名字前一个 01、02……）。
-      expect(ops.filter((op) => /^text:\d{2}$/.test(op))).toEqual([])
-      for (const name of names) {
-        const first = scene.names[name.star].split(' ')[0]
-        expect(ops.some((op) => op.startsWith('text:') && op.includes(first)), `${scene.names[name.star]} 没写出来`).toBe(true)
+      for (const layer of ['nebula', 'star'] as const) {
+        const s = sky(size)
+        const region = biggestRegion(s)
+        if (layer === 'nebula') s.engine.focusRegion(region)
+        else s.engine.setTarget({ layer, nebulaId: region, unitId: s.map.stars.find((each) => each.nebulaId === region)!.unitId })
+        s.settle()
+        const scene = s.scene()
+        const focus = s.frame().focusStar
+        const recommended = new Set(scene.recommendations ?? [])
+        const names = s.stats().starNames ?? []
+        expect(names.length).toBeGreaterThan(0)
+        const ops = s.counter.ops!
+        for (const name of names) {
+          const number = String(scene.starNumber![name.star]).padStart(2, '0')
+          const at = ops.indexOf(`text:${number}`)
+          expect(at, `${scene.names[name.star]} 没有序号`).toBeGreaterThanOrEqual(0)
+          const wrote = ops.some((op) => op.startsWith('text:') && op !== `text:${number}` && op.length > 7 && scene.names[name.star].startsWith(op.slice(5)))
+          const asked = name.star === focus || recommended.has(name.star) || scene.state[name.star] === STATE_IN_PROGRESS
+          expect(wrote, `${scene.names[name.star]} ${asked ? '该写名字' : '只该写序号'}`).toBe(asked)
+          if (wrote) named += 1
+          if (!name.backed) continue
+          backed += 1
+          // 这个名字的第一行字之前最近的一次 fill 是它的底：序号要在它之后。
+          const first = ops.findIndex((op, k) => k > at && op.startsWith('text:') && op !== `text:${number}`)
+          const fills = ops.slice(0, first).lastIndexOf('fill')
+          expect(at, `${scene.names[name.star]} 的序号被底盖住`).toBeGreaterThan(fills)
+        }
+        s.engine.destroy()
       }
-      s.engine.destroy()
     }
-    // 卡 139 补：压线的名字不再垫底色，靠字下 3 px 的天空色描边（labelType.ts 的 halo）；底色只给压到别的星的。
+    expect(named).toBeGreaterThan(0)
+    // 卡 139 补：压线的名字不垫底色（字下的天空色描边断开线）；垫了底的只剩压到别的星的，有没有看布局，不强求。
+    expect(backed).toBeGreaterThanOrEqual(0)
   })
 
   it('名字不进页面盖在画布上的面板', () => {

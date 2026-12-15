@@ -127,11 +127,11 @@
   "star": {
     "progress": "{{percent}} % des leçons faites",
     "lessons": "{{done}} leçons faites sur {{total}}",
+    "lessonsShort": "{{done}} sur {{total}}",
     "quiz": {
       "take": "Je sais déjà – teste-moi",
       "cooling": "Tu pourras refaire le test à partir de {{when}}.",
-      "litByQuiz": "Allumée en réussissant le test de l’étoile",
-      "alsoTest": "Tu peux aussi tester toute l’étoile."
+      "litByQuiz": "Allumée en réussissant le test de l’étoile"
     },
     "unmet_one": "Toutes les leçons sont faites : encore {{count}} exercice à réussir",
     "unmet_many": "Toutes les leçons sont faites : encore {{count}} exercices à réussir",
@@ -215,17 +215,14 @@
     "keysHint": "Les touches ← → changent aussi de matière",
     "swipeHint": "Glisse sur le côté pour changer de matière",
     "subjectAnnounce": "{{name}}, matière {{index}} sur {{count}}",
-    "learnFirst": "Apprends d’abord {{region}}",
+    "learnFirst": "Conseillé d’abord : {{region}}",
+    "order": "Ordre d’apprentissage",
+    "orderItem": "{{n}}. {{name}}, {{state}}",
     "startHere": "Commence ici : {{region}} · {{star}}",
     "close": "Fermer",
     "practiseAgain": "S’entraîner encore",
     "unlocks": "Débloque ensuite",
-    "litWord_one": "allumée",
-    "litWord_many": "allumées",
-    "litWord_other": "allumées",
-    "collectedWord_one": "constellation réunie",
-    "collectedWord_many": "constellations réunies",
-    "collectedWord_other": "constellations réunies"
+    "starEyebrow": "Étoile {{n}} · {{state}}"
   },
   "solarSystem": {
     "title": "Mon ciel",
@@ -345,7 +342,13 @@
       "Sct": "Écu de Sobieski",
       "Lyr": "Lyre",
       "Cyg": "Cygne",
-      "Del": "Dauphin"
+      "Del": "Dauphin",
+      "Ant": "Machine pneumatique",
+      "Aqr": "Verseau",
+      "Cet": "Baleine",
+      "Dra": "Dragon",
+      "Hya": "Hydre",
+      "Oph": "Ophiuchus"
     }
   },
   "collection137": {
@@ -417,6 +420,7 @@
     "notEnrolled": "Matière non suivie"
   },
   "contextTips": {
+    "order": "Les étoiles à gauche viennent d’abord. Cette barre, c’est l’ordre d’apprentissage.",
     "prerequisites": "Les étoiles sous « {{first}} » te préparent à celle-ci.",
     "prerequisitesNext": "Les étoiles sous « {{first}} » te préparent à celle-ci. « {{next}} » montre où elle mène.",
     "review": "Les étoiles apprises ont besoin d’une petite révision de temps en temps. Touche ici pour quelques questions, et elles restent allumées.",
@@ -439,5 +443,9 @@
     "help": {
       "replay": "Revoir les astuces"
     }
+  },
+  "tree": {
+    "label": "Constellations de {{subject}}",
+    "showCarousel": "Une constellation à la fois"
   }
 }

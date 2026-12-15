@@ -272,6 +272,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   }, [landingRegion])
   // Contextual tips, once per account each, the first time the student gets there (`ContextTips.tsx`):
   // after every first-run screen, Murmi bubble, lighting moment and the start-here line; one at a time.
+  const orderTip = useContextTip('orderTip', ownerId)
   const prerequisitesTip = useContextTip('prerequisitesTip', ownerId)
   const reviewTip = useContextTip('reviewTip', ownerId)
   const tipsHeld =
@@ -283,9 +284,11 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
     ? null
     : reviewTip.pending && viewLevel === 1 && reminderCorner === 'calling' && reminder.mostDue
       ? 'reviewTip'
-      : prerequisitesTip.pending && tipStar && starRelations(map, tipStar).before.length > 0
-        ? 'prerequisitesTip'
-        : null
+      : orderTip.pending && viewLevel === 2
+        ? 'orderTip'
+        : prerequisitesTip.pending && tipStar && starRelations(map, tipStar).before.length > 0
+          ? 'prerequisitesTip'
+          : null
   const openReview = reminder.open
   const reviewTipDone = reviewTip.done
   // A tap on the chip the review tip points at: it has been read.
@@ -311,9 +314,9 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
       focusRegionId={viewRegionId} onZoomLevelChange={setCanvasLevel} aimRegionId={landingRegion ?? landedRegion ?? startHere.pick?.region.regionId ?? null} onJump={onJump} turnTo={turnTo}
       onReplayTips={() => resetTips(ownerId)}
       // What is due sits in the map's status strip (card 136), not in a corner of its own.
-      status={(wide) =>
+      status={() =>
         reminderCorner && reminder.summary ? (
-          <ReviewReminderCorner key={reminderCorner} mood={reminderCorner} summary={reminder.summary} ownerId={ownerId} onOpen={reminder.mostDue ? onOpenReview : undefined} compact={!wide} />
+          <ReviewReminderCorner key={reminderCorner} mood={reminderCorner} summary={reminder.summary} ownerId={ownerId} onOpen={reminder.mostDue ? onOpenReview : undefined} compact />
         ) : null
       }
       overlay={(locate, watch) => (
@@ -348,6 +351,16 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
           {startHere.pick && <StartHere key={startHere.pick.region.regionId} pick={startHere.pick} subjectId={map.subject.subjectId} onDismiss={startHere.dismiss} />}
           {reminderBubble && (
             <ReviewReminderBubble key={reminderBubble.unitId} star={reminderBubble} map={map} locate={locate} watch={watch} onDismiss={reminder.close} onWave={reminder.wave} />
+          )}
+          {contextTip === 'orderTip' && (
+            <ContextTipBubble
+              tip="orderTip"
+              anchor="[data-learning-order]"
+              sides={['above']}
+              say={() => t('contextTips.order')}
+              watch={watch}
+              onDismiss={orderTip.done}
+            />
           )}
           {contextTip === 'prerequisitesTip' && tipStar && (
             <ContextTipBubble

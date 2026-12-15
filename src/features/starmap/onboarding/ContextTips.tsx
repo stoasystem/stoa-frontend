@@ -3,15 +3,14 @@
  * Murmi says in one or two sentences how to read what is there. Each comes
  * once per account (`shownOnce.ts`) and goes on "Got it" or Escape.
  *
+ *   - `orderTip`: a constellation close up (level 2), beside the learning
+ *     order bar: left comes first (back with card 140's step numbers).
  *   - `prerequisitesTip`: a star's card with stars under "Best learned first"
  *     (`StarCardRelations`), beside those columns; on a phone once the sheet
  *     is pulled up, where they are.
  *   - `reviewTip`: the first time something is due, under the review chip in
  *     the status strip (#593): what a review is for. A tap on the chip counts
  *     as read.
- *
- * A third, on the learning order bar of a constellation close up, went with
- * that bar (card 137: the unlock moment says what comes first now).
  *
  * Unlike `MurmiBubble`, which stands by a star the camera moves, a tip stands
  * by a control laid over the map: it never covers that control, nor the card
@@ -37,7 +36,7 @@ import { markShown, shownBefore, useTipsReset } from '@/features/starmap/onboard
 import { cn } from '@/lib/utils'
 import '@/features/ask/askGuide.css'
 
-export type ContextTipName = 'prerequisitesTip' | 'reviewTip'
+export type ContextTipName = 'orderTip' | 'prerequisitesTip' | 'reviewTip'
 
 /**
  * Whether this account still has the tip to see, and the way to remember it seen.

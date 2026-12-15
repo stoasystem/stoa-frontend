@@ -161,10 +161,13 @@ describe('the chosen star’s relations are curves in every state (card 139 foll
     s.engine.destroy()
   })
 
-  it('groups a constellation’s several stars into one curve and one name', () => {
+  // 卡 141：星座天空里只画本座里的关系，通往别处星座的线不画。
+  it('draws only the relations inside the chosen star’s own constellation', () => {
     const s = chosen(1280, 800)
-    const grouped = (s.real.stats.links?.relations ?? []).filter((curve) => curve.stars.length > 1)
-    expect(grouped.length).toBeGreaterThan(0)
+    const own = s.scene().nebula[s.focus]
+    const relations = s.real.stats.links?.relations ?? []
+    expect(relations.length).toBeGreaterThan(0)
+    for (const curve of relations) for (const q of curve.stars) expect(s.scene().nebula[q]).toBe(own)
     s.engine.destroy()
   })
 

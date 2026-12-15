@@ -713,6 +713,8 @@ export function drawLinks(
     const web = waitingWebHint(frame) * (1 - giveWay)
     for (const line of data.lines) {
       if (onPath?.has(`${line.from}:${line.to}`)) continue
+      // 卡 141：星座天空里不画通往别处星座的先修线，去向看第 1 级的树。
+      if (figuredSky && line.fromNebula !== line.toNebula) continue
       if (relationStar >= 0 && (line.from === relationStar || line.to === relationStar)) {
         if (relationAmount > 0.001) relations.push({ line, other: line.from === relationStar ? line.to : line.from, unlock: line.from === relationStar })
         continue
@@ -840,7 +842,8 @@ export function drawLinks(
       stats.flows += drawn.flows
       stats.relations = drawn.curves
     }
-    if (leadsTo.size > 0 && labelAlpha > 0.01 && view.chosen >= 0) {
+    // 卡 140：星座天空不写别处星座的名字，去向看第 1 级的树。
+    if (!figuredSky && leadsTo.size > 0 && labelAlpha > 0.01 && view.chosen >= 0) {
       const top = frame.viewport.top ?? 0
       const bottom = height - (frame.viewport.bottom ?? 0)
       const area: Box = { x0: 0, y0: top, x1: width, y1: bottom }

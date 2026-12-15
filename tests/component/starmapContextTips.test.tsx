@@ -1,7 +1,7 @@
 /**
  * The star map's contextual tips (`ContextTips.tsx`): the first time a student
- * opens a star with stars under "Best learned first", or has something due for
- * review, Murmi says how to read it -- once
+ * reaches a constellation close up, opens a star with stars under "Best learned
+ * first", or has something due for review, Murmi says how to read it -- once
  * per account, gone for good on "Got it", and never while another Murmi bubble
  * or first-run screen is up.
  */
@@ -138,7 +138,9 @@ describe('their words, in four languages', () => {
     ['it', it_],
   ] as const)('%s has every line, the card’s column names filled in', (_, locale) => {
     const words = locale.contextTips
-    for (const key of ['prerequisites', 'prerequisitesNext', 'review', 'gotIt'] as const) expect(words[key]).toBeTruthy()
+    for (const key of ['order', 'prerequisites', 'prerequisitesNext', 'review', 'gotIt'] as const) expect(words[key]).toBeTruthy()
+    // 卡 140：星座页两侧栏已删，提示只剩一种说法。
+    expect(words).not.toHaveProperty('orderSides')
     expect(words.prerequisites).toContain('{{first}}')
     expect(words.prerequisitesNext).toContain('{{first}}')
     expect(words.prerequisitesNext).toContain('{{next}}')
@@ -205,14 +207,14 @@ describe('where a tip stands', () => {
 
 describe('once per account', () => {
   it('pending until done, remembered for that account only, and with storage refused for this visit', () => {
-    const first = renderHook(({ owner }) => useContextTip('prerequisitesTip', owner), { initialProps: { owner: OWNER } })
+    const first = renderHook(({ owner }) => useContextTip('orderTip', owner), { initialProps: { owner: OWNER } })
     expect(first.result.current.pending).toBe(true)
     act(() => first.result.current.done())
     expect(first.result.current.pending).toBe(false)
-    expect(localStorage.getItem(onceKey('prerequisitesTip', OWNER))).toBe('1')
+    expect(localStorage.getItem(onceKey('orderTip', OWNER))).toBe('1')
     first.rerender({ owner: 'someone-else' })
     expect(first.result.current.pending).toBe(true)
-    expect(renderHook(() => useContextTip('prerequisitesTip', OWNER)).result.current.pending).toBe(false)
+    expect(renderHook(() => useContextTip('orderTip', OWNER)).result.current.pending).toBe(false)
     // The other tips are their own.
     expect(renderHook(() => useContextTip('reviewTip', OWNER)).result.current.pending).toBe(true)
 
@@ -234,26 +236,79 @@ describe('once per account', () => {
   })
 })
 
-describe('1. a constellation close up: no tip (card 137)', () => {
-  it('the learning order bar it pointed at is gone, so no tip waits for it -- nor holds back the others', async () => {
+describe('1. a constellation close up: the learning order', () => {
+  it('shows the first time, beside the order bar, and not again once waved away', async () => {
+    const { nebula } = places()
+    const view = mountRoute(`/map/math/${nebula.topicId}`)
+    await waitFor(() => expect(shown('orderTip')).not.toBeNull())
+    expect(document.querySelector('[data-learning-order]')).not.toBeNull()
+    // No sides on this stage (a phone): the line says only what the bar is.
+    expect(tip('orderTip')).toHaveTextContent('Stars on the left come first. This bar is the learning order.')
+    expect(tip('orderTip')).not.toHaveTextContent('where it leads')
+    expect(document.querySelector('[data-context-tip="orderTip"] [role="status"]')).toHaveTextContent('Stars on the left come first.')
+    fireEvent.click(gotIt('orderTip'))
+    await waitFor(() => expect(tip('orderTip')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    expect(localStorage.getItem(onceKey('orderTip', OWNER))).toBe('1')
+    view.unmount()
+
+    mountRoute(`/map/math/${nebula.topicId}`)
+    await waitFor(() => expect(document.querySelector('[data-learning-order]')).not.toBeNull())
+    await act(async () => {})
+    expect(tip('orderTip')).toBeNull()
+  })
+
+  it('comes back at once with "Show the tips again" in the help', async () => {
     const { nebula } = places()
     mountRoute(`/map/math/${nebula.topicId}`)
-    await waitFor(() => expect(document.querySelector('[data-starmap-stage]')).not.toBeNull())
-    await act(async () => {})
-    expect(document.querySelector('[data-learning-order]')).toBeNull()
-    expect(anyTip()).toBeNull()
+    await waitFor(() => expect(shown('orderTip')).not.toBeNull())
+    fireEvent.click(gotIt('orderTip'))
+    await waitFor(() => expect(tip('orderTip')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    fireEvent.click(document.querySelector('[data-starmap-help-button]')!)
+    fireEvent.click(await waitFor(() => document.querySelector<HTMLButtonElement>('[data-starmap-replay-tips]')!))
+    expect(localStorage.getItem(onceKey('orderTip', OWNER))).toBeNull()
+    await waitFor(() => expect(document.querySelector('[data-starmap-help-dialog]')).toBeNull())
+    await waitFor(() => expect(shown('orderTip')).not.toBeNull())
+  })
+
+  it('rings the bar it points at once, as it arrives', async () => {
+    const { nebula } = places()
+    mountRoute(`/map/math/${nebula.topicId}`)
+    await waitFor(() => expect(shown('orderTip')).not.toBeNull())
+    expect(document.querySelector('[data-learning-order]')!.hasAttribute('data-tip-ring')).toBe(true)
+    fireEvent.click(gotIt('orderTip'))
+    await waitFor(() => expect(tip('orderTip')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    expect(document.querySelector('[data-learning-order]')!.hasAttribute('data-tip-ring')).toBe(false)
+  })
+
+  it('goes on Escape too', async () => {
+    const { nebula } = places()
+    mountRoute(`/map/math/${nebula.topicId}`)
+    await waitFor(() => expect(shown('orderTip')).not.toBeNull())
+    fireEvent.keyDown(window, { key: 'Escape' })
+    await waitFor(() => expect(tip('orderTip')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    expect(localStorage.getItem(onceKey('orderTip', OWNER))).toBe('1')
   })
 
   it('not on the whole view, nor for anyone but a student', async () => {
     mountRoute('/map/math')
     await act(async () => {})
     expect(anyTip()).toBeNull()
-    const { withFirst, at } = places()
+    const { nebula } = places()
     useAuthStore.setState({ user: { id: 'tutor-a', role: 'tutor' } as never })
-    mountRoute(at(withFirst))
-    await openSheet()
+    mountRoute(`/map/math/${nebula.topicId}`)
+    await waitFor(() => expect(document.querySelector('[data-learning-order]')).not.toBeNull())
     await act(async () => {})
     expect(anyTip()).toBeNull()
+  })
+
+  it('waits while a first-run card is still to answer (the map sends the student home), and comes once it is', async () => {
+    vi.mocked(updateLocalePreference).mockResolvedValue({ preferredLocale: 'en', effectiveLocale: 'en', supportedLocales: ['de', 'en', 'fr', 'it'], updatedAt: '2026-12-01T10:00:00Z' } as never)
+    const { nebula } = places()
+    const first = mountRoute(`/map/math/${nebula.topicId}`, { languageFirst: null })
+    await sentHomeFirst()
+    first.unmount()
+    mountRoute(`/map/math/${nebula.topicId}`, { languageFirst: 'en' })
+    await waitFor(() => expect(shown('orderTip')).not.toBeNull())
   })
 })
 
@@ -316,7 +371,6 @@ describe('2. a star with stars to learn first', () => {
     await waitFor(() => expect(tip('prerequisitesTip')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
     expect(localStorage.getItem(onceKey('prerequisitesTip', OWNER))).toBe('1')
   })
-
 })
 
 describe('3. the first review due', () => {

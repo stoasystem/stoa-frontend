@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
-import { createCanvas2DRenderer, NARROW_LINKED_NAMES } from '@/features/starmap/render/canvas2d'
+import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
 import { boxHitsCircle, boxHitsSegment } from '@/features/starmap/render/labels'
 import { haloInk, LABEL_TYPE } from '@/features/starmap/render/labelType'
 import type { SceneData, SceneFrame, StarMapRenderer } from '@/features/starmap/render/types'
@@ -61,29 +61,15 @@ function linkedInRegion(scene: SceneData, focus: number): number[] {
   return [...out]
 }
 
-describe('level 3 names only the chosen star and its neighbours (card 139 follow-up)', () => {
-  it('on a wide stage: the chosen star and every star linked to it inside the constellation, no other', () => {
-    const s = chosen(1280, 800)
+describe('level 3 labels (card 139 follow-up; card 140: every star its step number, names for a few)', () => {
+  // 卡 140 取代卡 139 补的「第 3 级只写选中的与相连的」：每颗星都写序号，选中、推荐、在学的写名字。
+  it.each([[1280, 800], [375, 812]] as const)('%i×%i: the chosen star is named, and stars beyond its links carry a label too', (w, h) => {
+    const s = chosen(w, h)
     expect(s.engine.zoomLevel).toBe(3)
-    const linked = linkedInRegion(s.scene(), s.focus)
-    expect(linked.length).toBeGreaterThan(0)
     const named = new Set((s.real.stats.starNames ?? []).map((box) => box.star))
     expect(named.has(s.focus)).toBe(true)
-    for (const star of named) expect(star === s.focus || linked.includes(star), `star ${s.scene().names[star]} should not be named`).toBe(true)
-    // Region has more stars than that: the others stay quiet.
-    const inRegion = Array.from(s.scene().nebula).filter((n) => n === s.scene().nebula[s.focus]).length
-    expect(inRegion).toBeGreaterThan(named.size)
-    s.engine.destroy()
-  })
-
-  it(`on a narrow stage: at most the ${NARROW_LINKED_NAMES} nearest linked stars beside the chosen one`, () => {
-    const s = chosen(375, 812)
-    expect(s.engine.zoomLevel).toBe(3)
-    const named = (s.real.stats.starNames ?? []).map((box) => box.star)
-    expect(named).toContain(s.focus)
-    expect(named.filter((star) => star !== s.focus).length).toBeLessThanOrEqual(NARROW_LINKED_NAMES)
     const linked = linkedInRegion(s.scene(), s.focus)
-    for (const star of named) expect(star === s.focus || linked.includes(star)).toBe(true)
+    expect([...named].some((star) => star !== s.focus && !linked.includes(star))).toBe(true)
     s.engine.destroy()
   })
 
