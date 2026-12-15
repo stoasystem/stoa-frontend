@@ -214,7 +214,6 @@ export function StageWithAsk({
                 <UsagePeriodPausedNotice
                   id="stage-ask-paused"
                   entitlement={usagePeriod.entitlement}
-                  className="m-0 text-center text-[13px] text-[color:var(--on-sky-text-body)] [&_a]:text-[color:var(--on-sky-plain)]"
                 />
               )}
               <div className="flex items-center gap-2">
