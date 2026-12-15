@@ -139,7 +139,8 @@ describe('the "?" (#146 C15, wide screens too since #643)', () => {
       const dialog = screen.getByRole('dialog', { name: bundle.help.open })
       // The legend's words: states, markers, pointer, keys.
       for (const state of ['lit', 'in_progress', 'ready'] as const) expect(within(dialog).getByText(bundle.state[state])).toBeTruthy()
-      expect(within(dialog).getByText(bundle.legend.waiting)).toBeTruthy()
+      // 卡 140：先修只是推荐，图例不再有「先修未点亮」。
+      expect(within(dialog).queryByText(bundle.legend.waiting)).toBeNull()
       expect(within(dialog).getByText(bundle.marker.recommended)).toBeTruthy()
       expect(within(dialog).getByText(bundle.legend.reviewDue)).toBeTruthy()
       expect(within(dialog).getByText(bundle.legend.label)).toBeTruthy()
@@ -266,7 +267,7 @@ describe('the wide screen’s "?" (#643)', () => {
     await user.click(screen.getByRole('button', { name: en.help.open }))
     const dialog = screen.getByRole('dialog', { name: en.help.open })
     for (const state of ['lit', 'in_progress', 'ready'] as const) expect(within(dialog).getByText(en.state[state])).toBeTruthy()
-    expect(within(dialog).getByText(en.legend.waiting)).toBeTruthy()
+    expect(within(dialog).queryByText(en.legend.waiting)).toBeNull()
     expect(within(dialog).getByText(en.legend.reviewDue)).toBeTruthy()
     expect(within(dialog).getByRole('heading', { name: en.legend.label })).toBeTruthy()
     expect(within(dialog).getByRole('heading', { name: en.legend.howLabel })).toBeTruthy()

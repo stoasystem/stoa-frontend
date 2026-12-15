@@ -40,7 +40,6 @@ import { useTranslation, type UseTranslationResponse } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import { formattingLocale } from '@/i18n/languages'
 import { Fraction } from '@/components/common/Numerals'
-import { subjectRegionProgress } from '@/features/starmap/constellation/regions'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import { PlanetSwitcher, subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import { STAR_CARD_PLACE, StarCard } from '@/features/starmap/components/StarCard'
@@ -49,9 +48,11 @@ import { ConstellationSearch, FIND_BUTTON } from '@/features/starmap/components/
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { StarSheet } from '@/features/starmap/components/StarSheet'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
-import { LearningOrder, RegionHeading, RegionPorts, regionMembers, regionProgressOf, withoutStar, ZoomLevelControl, type ZoomLevel } from '@/features/starmap/components/RegionShell'
+import { LearningOrder, RegionHeading, regionMembers, regionProgressOf, withoutStar, ZoomLevelControl, type ZoomLevel } from '@/features/starmap/components/RegionShell'
 import { subjectStepOf, useSubjectArrows, useSubjectStep } from '@/features/starmap/components/SubjectStep'
 import { Carousel } from '@/features/starmap/components/CarouselCard'
+import { ConstellationTree } from '@/features/starmap/components/ConstellationTree'
+import { carouselHome } from '@/features/starmap/constellation/layoutConstellationSky'
 import { nebulaLabel, starLabel } from '@/features/starmap/components/labels'
 import { chainSteps } from '@/features/starmap/model/missingStars'
 import { nebulaLinks } from '@/features/starmap/model/links'
@@ -208,23 +209,24 @@ export function controlBands(wide: boolean, bottomInset = 0, demo = false, topLi
 
 /**
  * 卡 139：星座近景的侧栏、星卡与底部输入框占的地方，交给画布取景（`clusterRoom`）。
- * 宽度来自样式变量 --starmap-port-width、--starmap-card-width 与 --space-24，和面板本身同一套。
+ * 宽度来自样式变量 --starmap-card-width，和面板本身同一套。
  */
 export function clusterPanels(wide: boolean, width: number, bottomInset: number, style: Pick<CSSStyleDeclaration, 'getPropertyValue'>): ClusterPanels {
   const px = (name: string) => parseFloat(style.getPropertyValue(name)) || 0
-  const port = wide && width >= PORTS_MIN_WIDTH ? px('--space-24') + px('--starmap-port-width') : 0
+  // 卡 140：星座页不再有两侧的来处与去向栏。
+  const port = 0
   const card = wide ? STAR_CARD_PLACE.right + px('--starmap-card-width') : 0
   return { port: Math.round(port), card: Math.round(card), inset: Math.round(bottomInset) }
 }
+
+/** 卡 140 原型：星座树在控件带之内再让出标题与工具栏，CSS px。 */
+const TREE_BAND = { wideTop: -16, phoneTop: 8, wideBottom: 40 } as const
 
 /** 卡 139：手机顶栏三行（返回与工具、学科切换、点亮数）下沿再留一点，CSS px。 */
 export const PHONE_TOP_BAND = 144
 
 /** 卡 137：画布上的名字离盖在上面的面板至少这么远，CSS px。 */
 export const KEEP_OUT_PAD = 6
-
-/** 卡 137：宽屏第 2 级两侧的侧栏要这么宽的舞台才放得下，CSS px。 */
-export const PORTS_MIN_WIDTH = 1100
 
 /** The room under a wide stage's top line, CSS px: the map and the onboarding cards (`onboarding/cardBand.ts`) start this far under it. */
 export const TOP_LINE_GAP = 12
@@ -274,10 +276,6 @@ function LegendKey({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
           </li>
         ))}
         <li className="inline-flex items-center gap-1.5 text-[13px] text-[color:var(--on-sky-text-body)]">
-          <StarGlyph state="waiting" size={18} />
-          {t('legend.waiting')}
-        </li>
-        <li className="inline-flex items-center gap-1.5 text-[13px] text-[color:var(--on-sky-text-body)]">
           <StarGlyph state="ready" size={18} recommended />
           {t('marker.recommended')}
         </li>
@@ -300,7 +298,6 @@ const MAP_KEY_LOOKS = [
   { look: 'lit', label: 'state.lit' },
   { look: 'in_progress', label: 'state.in_progress' },
   { look: 'ready', label: 'shell136.keyReady' },
-  { look: 'waiting', label: 'shell136.keyWaiting' },
   { look: 'recommended', label: 'shell136.keyRecommended' },
   { look: 'reviewDue', label: 'legend.reviewDue' },
 ] as const
@@ -979,11 +976,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
 
   // 卡 137：另一个星座区，飞过去（第 2 级）。
   const goRegion = (nebulaId: string) => chooseRef.current({ layer: 'nebula', nebulaId })
-  // 卡 137：学科里收集完的星座区，几个、共几个（有星的才算）。
-  const collected = useMemo(() => {
-    const counted = subjectRegionProgress(map, subjectId).filter((p) => p.total > 0)
-    return { done: counted.filter((p) => p.state === 'done').length, total: counted.length }
-  }, [map, subjectId])
   const regionStars = useMemo(() => (shellNebula ? regionMembers(map, shellNebula.topicId) : []), [map, shellNebula])
   // 第 2 级的 + 选中这个区接着学的星；第 3 级的 + 放大画布。− 退一级：第 3 级回到整座星座，第 2 级回全景。
   const zoomOut = () => {
@@ -998,6 +990,13 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   }
   // 卡 138 A：转盘在第 1 级对准学科时出现；信息卡的高度交给画布，正中星座框让出它。
   const carouselUp = figuredSky && target.layer === 'map' && level === 1 && stars.length > 0 && carousel !== null
+  // 卡 140 原型：第 1 级默认是学科星座树，可切回转盘；?view=carousel 直接进转盘。
+  const [treeOff, setTreeOff] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') === 'carousel')
+  const treeUp = carouselUp && !treeOff && !markCluster
+  const treeBand = useMemo(() => {
+    const bands = controlBands(wide, stageSize.bottomInset, demo, topLine)
+    return { top: bands.top + (wide ? TREE_BAND.wideTop : TREE_BAND.phoneTop), bottom: stageSize.height - bands.bottom + (wide ? TREE_BAND.wideBottom : 0) }
+  }, [wide, stageSize, demo, topLine])
   const slotY = useMemo(() => {
     const bands = controlBands(wide, stageSize.bottomInset, demo, topLine)
     const viewport = { width: stageSize.width, height: stageSize.height, ...bands, sheet: wide ? undefined : sheetBand(stageSize.bottomInset) }
@@ -1139,13 +1138,13 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
               <span className="sr-only">{t('summary.lit', { lit: map.summary.lit, total: map.summary.total })}</span>
               <span aria-hidden="true" className="inline-flex items-baseline gap-1.5">
                 <Fraction done={map.summary.lit} total={map.summary.total} />
-                <span>{t('shell137.litWord', { count: map.summary.total })}</span>
               </span>
             </span>
             {notEnrolled}
           </span>
         )}
-        {target.layer === 'star' && currentNebula && (
+        {/* 卡 140：宽屏页头已写星座名，面包屑不重复。 */}
+        {target.layer === 'star' && currentNebula && !wide && (
           <>
             {crumbSep}
             <Link
@@ -1169,17 +1168,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 <span className="sr-only">{t('summary.lit', { lit: map.summary.lit, total: map.summary.total })}</span>
                 <span aria-hidden="true" className="inline-flex items-baseline gap-1.5">
                   <Fraction done={map.summary.lit} total={map.summary.total} />
-                  <span>{t('shell137.litWord', { count: map.summary.total })}</span>
                 </span>
-                {collected.total > 0 && (
-                  <>
-                    <span aria-hidden="true" className="text-type-dim">·</span>
-                    <span data-subject-collected className="inline-flex items-baseline gap-1.5">
-                      <Fraction done={collected.done} total={collected.total} />
-                      <span>{t('shell137.collectedWord', { count: collected.total })}</span>
-                    </span>
-                  </>
-                )}
               </p>
             </div>
           </div>
@@ -1555,10 +1544,27 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           </div>
         )}
 
-        {wide && stars.length > 0 && level === 1 && <MapKey t={t} />}
+        {wide && stars.length > 0 && level === 1 && !treeUp && <MapKey t={t} />}
 
         {/* 卡 138 A：第 1 级转盘：两侧转动按钮、正中星座的信息卡与位置圆点。 */}
-        {carouselUp && carousel && (
+        {treeUp && (
+          <ConstellationTree
+            map={map}
+            subjectId={map.subject.subjectId}
+            subjectName={map.subject.name}
+            homeId={carouselHome(map, map.subject.subjectId)}
+            wide={wide}
+            width={stageSize.width}
+            top={treeBand.top}
+            bottom={treeBand.bottom}
+            reducedMotion={reducedMotion}
+            onOpen={(id) => {
+              if (!openCluster(id)) engineRef.current?.focusRegion(id)
+            }}
+            onCarousel={() => setTreeOff(true)}
+          />
+        )}
+        {carouselUp && !treeUp && carousel && (
           <Carousel
             map={map}
             regionId={carousel.regionId}
@@ -1587,8 +1593,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             onPick={(star) => chooseRef.current({ layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId })}
           />
         )}
-        {shellNebula && wide && level === 2 && stageSize.width >= PORTS_MIN_WIDTH && <RegionPorts map={map} nebulaId={shellNebula.topicId} onGo={goRegion} />}
-
+        
         {/* What a tap does at this zoom (#756): one line along the bottom; up close above the learning order. */}
         {stars.length > 0 && !carouselUp && <ZoomHintText line={zoomLine} wide={wide} raised={level > 1} />}
 

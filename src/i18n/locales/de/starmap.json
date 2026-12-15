@@ -130,8 +130,7 @@
     "quiz": {
       "take": "Ich kann das – teste mich",
       "cooling": "Ab {{when}} kannst du den Test wieder machen.",
-      "litByQuiz": "Durch den Sterntest zum Leuchten gebracht",
-      "alsoTest": "Du kannst auch den ganzen Stern testen."
+      "litByQuiz": "Durch den Sterntest zum Leuchten gebracht"
     },
     "unmet_one": "Alle Lektionen erledigt: noch {{count}} Aufgabe richtig zu lösen",
     "unmet_other": "Alle Lektionen erledigt: noch {{count}} Aufgaben richtig zu lösen",
@@ -213,36 +212,19 @@
     "keysHint": "Mit den Tasten ← → wechselst du auch das Fach",
     "swipeHint": "Zur Seite wischen, um das Fach zu wechseln",
     "subjectAnnounce": "{{name}}, Fach {{index}} von {{count}}",
-    "learnFirst": "Zuerst {{region}} lernen",
+    "learnFirst": "Empfohlen vorher: {{region}}",
     "level": "Stufe {{level}}",
     "order": "Lernreihenfolge",
-    "orderNote": "Links kommt zuerst",
     "orderItem": "{{n}}. {{name}}, {{state}}",
-    "comesFrom": "Woher es kommt",
-    "leadsTo": "Führt weiter zu",
-    "fromNone": "Ein Start-Sternbild: Du musst vorher nichts in einem anderen lernen.",
-    "toNone": "Noch baut kein anderes Sternbild darauf auf.",
     "startHere": "Hier anfangen: {{region}} · {{star}}",
     "close": "Schliessen",
     "practiseAgain": "Nochmals üben",
-    "allLit": "alle leuchten",
     "unlocks": "Danach freigeschaltet",
-    "starEyebrow": "Stern {{n}} · {{state}}",
-    "litWord_one": "leuchtet",
-    "litWord_other": "leuchten",
-    "collectedWord_one": "Sternbild gesammelt",
-    "collectedWord_other": "Sternbilder gesammelt",
-    "moreFrom_one": "Kommt noch aus {{count}} weiteren Sternbild",
-    "moreFrom_other": "Kommt noch aus {{count}} weiteren Sternbildern",
-    "moreTo_one": "Führt noch zu {{count}} weiteren Sternbild",
-    "moreTo_other": "Führt noch zu {{count}} weiteren Sternbildern",
-    "portLinks_one": "{{count}} Voraussetzung",
-    "portLinks_other": "{{count}} Voraussetzungen"
+    "starEyebrow": "Stern {{n}} · {{state}}"
   },
   "solarSystem": {
     "title": "Mein Sternenhimmel",
     "planetLink": "{{subject}}, {{lit}} von {{total}} leuchten",
-    "lastHere": "Zuletzt hier",
     "startFrom": "Beginne mit {{region}}",
     "notTaken": "Nicht belegt",
     "continueKicker": "Weiterlernen",
@@ -366,7 +348,13 @@
       "Sct": "Schild",
       "Lyr": "Leier",
       "Cyg": "Schwan",
-      "Del": "Delphin"
+      "Del": "Delphin",
+      "Ant": "Luftpumpe",
+      "Aqr": "Wassermann",
+      "Cet": "Walfisch",
+      "Dra": "Drache",
+      "Hya": "Wasserschlange",
+      "Oph": "Schlangenträger"
     }
   },
   "collection137": {
@@ -447,7 +435,6 @@
   },
   "contextTips": {
     "order": "Sterne links kommen zuerst. Diese Leiste ist die Lernreihenfolge.",
-    "orderSides": "Sterne links kommen zuerst. Diese Leiste ist die Lernreihenfolge; an den Seiten siehst du, woher dieses Sternbild kommt und wohin es führt.",
     "prerequisites": "Die Sterne unter „{{first}}“ bereiten dich auf diesen hier vor.",
     "prerequisitesNext": "Die Sterne unter „{{first}}“ bereiten dich auf diesen hier vor. „{{next}}“ zeigt, wohin es weitergeht.",
     "review": "Gelernte Sterne brauchen ab und zu eine kurze Wiederholung. Tipp hier für ein paar Fragen, dann leuchten sie weiter.",
@@ -469,5 +456,9 @@
     "help": {
       "replay": "Tipps noch einmal zeigen"
     }
+  },
+  "tree": {
+    "label": "Sternbilder in {{subject}}",
+    "showCarousel": "Ein Sternbild nach dem anderen"
   }
 }

@@ -7,7 +7,7 @@ import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
 import { boxesOverlap } from '@/features/starmap/render/labels'
 import type { LayerTarget } from '@/features/starmap/view/layers'
-import type { SceneData, SceneFrame, StarMapRenderer } from '@/features/starmap/render/types'
+import { STATE_IN_PROGRESS, type SceneData, type SceneFrame, type StarMapRenderer } from '@/features/starmap/render/types'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { orderedStars } from '@/features/starmap/model/starMap'
 import { regionById } from '@/features/starmap/constellation/regions'
@@ -79,8 +79,11 @@ function starsOf(s: Sky, nebulaId: string): { x: number; y: number }[] {
 }
 
 describe('星座近景的星名', () => {
-  it('每个画出来的名字前都有它的两位序号；垫了底的名字，序号画在底之后', () => {
+  // 卡 140：星座天空平时只写序号，选中、推荐与学习中的星才写名字；垫底只剩写了名字的星会有，
+  // 所以除了进星座，也选中一颗星飞进去，让选中星的名字有机会垫底。
+  it('每颗星都画两位序号；只有选中、推荐、学习中的星写名字；垫了底的名字，序号画在底之后', () => {
     let backed = 0
+    let named = 0
     for (const size of [
       { width: W, height: H },
       { width: 1100, height: 700 },
@@ -88,27 +91,37 @@ describe('星座近景的星名', () => {
       { width: 760, height: 560 },
       { width: 640, height: 480 },
     ]) {
-      const s = sky(size)
-      const region = biggestRegion(s)
-      s.engine.focusRegion(region)
-      s.settle()
-      const scene = s.scene()
-      const names = s.stats().starNames ?? []
-      expect(names.length).toBeGreaterThan(0)
-      const ops = s.counter.ops!
-      for (const name of names) {
-        const number = String(scene.starNumber![name.star]).padStart(2, '0')
-        const at = ops.indexOf(`text:${number}`)
-        expect(at, `${scene.names[name.star]} 没有序号`).toBeGreaterThanOrEqual(0)
-        if (!name.backed) continue
-        backed += 1
-        // 这个名字的第一行字之前最近的一次 fill 是它的底：序号要在它之后。
-        const first = ops.findIndex((op, k) => k > at && op.startsWith('text:') && op !== `text:${number}`)
-        const fills = ops.slice(0, first).lastIndexOf('fill')
-        expect(at, `${scene.names[name.star]} 的序号被底盖住`).toBeGreaterThan(fills)
+      for (const layer of ['nebula', 'star'] as const) {
+        const s = sky(size)
+        const region = biggestRegion(s)
+        if (layer === 'nebula') s.engine.focusRegion(region)
+        else s.engine.setTarget({ layer, nebulaId: region, unitId: s.map.stars.find((each) => each.nebulaId === region)!.unitId })
+        s.settle()
+        const scene = s.scene()
+        const focus = s.frame().focusStar
+        const recommended = new Set(scene.recommendations ?? [])
+        const names = s.stats().starNames ?? []
+        expect(names.length).toBeGreaterThan(0)
+        const ops = s.counter.ops!
+        for (const name of names) {
+          const number = String(scene.starNumber![name.star]).padStart(2, '0')
+          const at = ops.indexOf(`text:${number}`)
+          expect(at, `${scene.names[name.star]} 没有序号`).toBeGreaterThanOrEqual(0)
+          const wrote = ops.some((op) => op.startsWith('text:') && op !== `text:${number}` && op.length > 7 && scene.names[name.star].startsWith(op.slice(5)))
+          const asked = name.star === focus || recommended.has(name.star) || scene.state[name.star] === STATE_IN_PROGRESS
+          expect(wrote, `${scene.names[name.star]} ${asked ? '该写名字' : '只该写序号'}`).toBe(asked)
+          if (wrote) named += 1
+          if (!name.backed) continue
+          backed += 1
+          // 这个名字的第一行字之前最近的一次 fill 是它的底：序号要在它之后。
+          const first = ops.findIndex((op, k) => k > at && op.startsWith('text:') && op !== `text:${number}`)
+          const fills = ops.slice(0, first).lastIndexOf('fill')
+          expect(at, `${scene.names[name.star]} 的序号被底盖住`).toBeGreaterThan(fills)
+        }
+        s.engine.destroy()
       }
-      s.engine.destroy()
     }
+    expect(named).toBeGreaterThan(0)
     expect(backed).toBeGreaterThan(0)
   })
 

@@ -123,7 +123,8 @@ it('opens the chapter of the demo knowledge point', () => {
   const card = screen.getByRole('article', { name: point.name })
   expect(within(card).getByRole('link', { name: 'Continue' })).toHaveAttribute('href', `/chapter/${DEMO_KNOWLEDGE_POINT.unitId}`)
   expect(within(card).getByRole('progressbar')).toBeInTheDocument()
-  expect(within(card).getByText('Suggested next')).toBeInTheDocument()
+  // 卡 140：「推荐」由星的画法表示，卡上不再写。
+  expect(within(card).queryByText('Suggested next')).toBeNull()
   expect(within(card).queryByText('Placeholder star · demo content, no chapter.')).toBeNull()
 })
 

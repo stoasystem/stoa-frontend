@@ -293,16 +293,11 @@ describe("the star's card", () => {
     expect(document.querySelector('[data-skill-legend]')).toHaveTextContent('Fürs Leuchten des Sterns zählt sie nicht')
   })
 
-  it('names the star to light first and links to it there, without locking the small star', () => {
+  it('keeps a way into each small star, hints or not, without locking it', () => {
+    // Card 140: the hints under each small star are gone from the card; what to learn first is the card's own list.
     card(KB_STAR)
-    const hint = item(SCHLIESSEN).querySelector('[data-skill-hint="light-first"]')!
-    expect(hint).toHaveTextContent('Zuerst zum Leuchten bringen: Funktionen: Grundlagen')
-    expect(within(hint as HTMLElement).getByRole('link', { name: 'Funktionen: Grundlagen' })).toHaveAttribute(
-      'href',
-      '/map/math/funktionen/funktionen-grundlagen',
-    )
-    expect(item(SACH).querySelector('[data-skill-hint="earlier-stages"]')).toHaveTextContent('früheren Stufen dieses Sterns')
-    // Still a way in, hint or not.
+    expect(document.querySelector('[data-skill-hints]')).toBeNull()
+    expect(document.querySelector('[data-skill-hint]')).toBeNull()
     expect(within(item(SCHLIESSEN)).getByRole('link', { name: 'Formeln und Schlussfolgern üben' })).toHaveAttribute(
       'href',
       `/chapter/${UNIT}?skill=${encodeURIComponent(SCHLIESSEN)}`,

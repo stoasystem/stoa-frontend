@@ -314,9 +314,9 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
       focusRegionId={viewRegionId} onZoomLevelChange={setCanvasLevel} aimRegionId={landingRegion ?? landedRegion ?? startHere.pick?.region.regionId ?? null} onJump={onJump} turnTo={turnTo}
       onReplayTips={() => resetTips(ownerId)}
       // What is due sits in the map's status strip (card 136), not in a corner of its own.
-      status={(wide) =>
+      status={() =>
         reminderCorner && reminder.summary ? (
-          <ReviewReminderCorner key={reminderCorner} mood={reminderCorner} summary={reminder.summary} ownerId={ownerId} onOpen={reminder.mostDue ? onOpenReview : undefined} compact={!wide} />
+          <ReviewReminderCorner key={reminderCorner} mood={reminderCorner} summary={reminder.summary} ownerId={ownerId} onOpen={reminder.mostDue ? onOpenReview : undefined} compact />
         ) : null
       }
       overlay={(locate, watch) => (
@@ -357,8 +357,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
               tip="orderTip"
               anchor="[data-learning-order]"
               sides={['above']}
-              // The sides say where the constellation comes from and leads only where they are shown (a wide stage).
-              say={(stage) => t(stage.querySelector('[data-region-ports]') ? 'contextTips.orderSides' : 'contextTips.order')}
+              say={() => t('contextTips.order')}
               watch={watch}
               onDismiss={orderTip.done}
             />

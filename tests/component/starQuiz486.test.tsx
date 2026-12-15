@@ -351,15 +351,12 @@ describe('「我会了，测一下」 on the star’s card', () => {
     expect(within(card).getByRole('link', { name: 'I know this – test me' })).toBeInTheDocument()
   })
 
-  it('tells a star with every lesson done and exercises still wrong that it can test the whole star', () => {
+  it('tells a star with every lesson done and exercises still wrong what is left, and the quiz row is the way to test the whole star', () => {
+    // Card 140: no extra line for it, the quiz row under the gold button says it.
     const card = showCard(star({ state: 'in_progress', unmetExercises: 3, chapter: { lessonCount: 4, lessonsDone: 4, nextLesson: null } }))
     expect(within(card).getByText('All lessons done: 3 exercises still to get right')).toBeInTheDocument()
-    expect(within(card).getByText('You can also test the whole star.')).toBeInTheDocument()
-  })
-
-  it('does not say so while lessons are left', () => {
-    const card = showCard(star({ state: 'in_progress', unmetExercises: 3, chapter: { lessonCount: 4, lessonsDone: 2, nextLesson: null } }))
-    expect(within(card).queryByText('You can also test the whole star.')).toBeNull()
+    expect(within(card).getByText('I know this – test me').closest('a')).toHaveAttribute('href', '/star-quiz/u-5')
+    expect(card.querySelector('[data-star-quiz-also]')).toBeNull()
   })
 })
 

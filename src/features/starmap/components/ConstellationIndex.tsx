@@ -3,7 +3,7 @@
  * 星座名、已点亮/总数与进度条，当前那座高亮；点一项交给 onJump 跳到那座。
  * 宽屏是按钮下方的面板，手机是页头下方的全宽面板。
  */
-import { ChevronDown, ListTree } from 'lucide-react'
+import { ListTree } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Fraction } from '@/components/common/Numerals'
@@ -78,18 +78,12 @@ export function ConstellationIndex({ map, subjectId, subjectName, wide, currentR
         data-starmap-index-button
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={wide ? undefined : t('index138.open')}
-        title={wide ? undefined : t('index138.open')}
+        aria-label={t('index138.open')}
+        title={t('index138.open')}
         onClick={() => setOpen((was) => !was)}
-        className={cn(triggerClassName, wide && 'h-11 w-auto gap-2 px-3.5', open && 'bg-[color:var(--shell136-chip)]')}
+        className={cn(triggerClassName, open && 'bg-[color:var(--shell136-chip)]')}
       >
         <ListTree size={18} strokeWidth={1.8} aria-hidden="true" />
-        {wide && (
-          <>
-            <span className="t-label text-[color:var(--on-sky-plain)]">{t('index138.open')}</span>
-            <ChevronDown size={16} strokeWidth={1.8} aria-hidden="true" className={cn('transition-transform motion-reduce:transition-none', open && 'rotate-180')} />
-          </>
-        )}
       </button>
       <div
         id={panelId}
