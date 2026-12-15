@@ -79,6 +79,9 @@ function newcomerSky(): KnowledgeMapResponse {
   }
 }
 
+/** The constellation that holds `START`; card 140 moved it out of math-shapes. */
+const HOME = projectStarMap(newcomerSky(), { subjectId: 'math', language: 'en' }).stars.find((star) => star.unitId === START)!.nebulaId
+
 /** Physics' recommended star in the two-subject sky. */
 function physicsStart() {
   const physics = demoClusterMap('en', 'physics')
@@ -218,7 +221,7 @@ describe("B. a newcomer's first landing (#769)", () => {
     const { container } = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(container)).not.toBeNull())
     expect(where()).toBe('/map/math')
-    expect(landing(container)!.getAttribute('data-cluster-landing')).toBe('math-shapes')
+    expect(landing(container)!.getAttribute('data-cluster-landing')).toBe(HOME)
     expect(landing(container)!.textContent).toContain('Each constellation is a chapter, and its stars are what you’ll learn. Start with the first one.')
     expect(container.querySelector('[data-cluster-scene]')).toBeNull()
     expect(container.querySelector('[data-first-landing]')).toBeNull()
@@ -227,8 +230,8 @@ describe("B. a newcomer's first landing (#769)", () => {
   it('a tap on that cluster flies the map to the recommended star, its card open, no Murmi over it', async () => {
     const { container } = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(container)).not.toBeNull())
-    fireEvent.click(container.querySelector('[data-nebula-link="math-shapes"]')!)
-    await waitFor(() => expect(where()).toBe(`/map/math/cluster/math-shapes?star=${START}`))
+    fireEvent.click(container.querySelector(`[data-nebula-link="${HOME}"]`)!)
+    await waitFor(() => expect(where()).toBe(`/map/math/cluster/${HOME}?star=${START}`))
     await waitFor(() => expect(container.querySelector('[data-star-card], [data-star-sheet]')).not.toBeNull())
     expect(container.querySelector('[data-starmap-stage]')!.getAttribute('data-layer')).toBe('star')
     // The scene's own "Start here" is gone: the star's card covered it (2026-12).
@@ -240,8 +243,8 @@ describe("B. a newcomer's first landing (#769)", () => {
     const user = userEvent.setup()
     const { container, unmount } = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(container)).not.toBeNull())
-    fireEvent.click(container.querySelector('[data-nebula-link="math-shapes"]')!)
-    await waitFor(() => expect(where()).toBe(`/map/math/cluster/math-shapes?star=${START}`))
+    fireEvent.click(container.querySelector(`[data-nebula-link="${HOME}"]`)!)
+    await waitFor(() => expect(where()).toBe(`/map/math/cluster/${HOME}?star=${START}`))
     await user.click(container.querySelector<HTMLElement>('[data-starmap-map-link]')!)
     await waitFor(() => expect(where()).toBe('/map/math'))
     await act(async () => {})
@@ -276,8 +279,8 @@ describe("B. a newcomer's first landing (#769)", () => {
     expect(where()).toBe('/map/math')
     expect(sessionStorage.getItem(`stoa.starmap.firstLanding.dismissed.${OWNER}`)).toBe('1')
     // The recommended cluster now opens as any other.
-    fireEvent.click(container.querySelector('[data-nebula-link="math-shapes"]')!)
-    await waitFor(() => expect(where()).toBe('/map/math/cluster/math-shapes'))
+    fireEvent.click(container.querySelector(`[data-nebula-link="${HOME}"]`)!)
+    await waitFor(() => expect(where()).toBe(`/map/math/cluster/${HOME}`))
     unmount()
     const again = await openAt('/map/math', newcomerSky())
     await act(async () => {})
@@ -299,7 +302,7 @@ describe("B. a newcomer's first landing (#769)", () => {
     const last = () => mark.mock.lastCall?.[0] ?? null
     const { container, unmount } = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(container)).not.toBeNull())
-    expect(last()).toBe('math-shapes')
+    expect(last()).toBe(HOME)
     fireEvent.click([...landing(container)!.querySelectorAll('button')].find((button) => button.textContent === 'Look around first')!)
     await waitFor(() => expect(landing(container)).toBeNull())
     expect(last()).toBeNull()
@@ -308,9 +311,9 @@ describe("B. a newcomer's first landing (#769)", () => {
     sessionStorage.removeItem(`stoa.starmap.firstLanding.dismissed.${OWNER}`)
     mark.mockClear()
     const again = await openAt('/map/math', newcomerSky())
-    await waitFor(() => expect(last()).toBe('math-shapes'))
-    fireEvent.click(again.container.querySelector('[data-nebula-link="math-shapes"]')!)
-    await waitFor(() => expect(where()).toBe(`/map/math/cluster/math-shapes?star=${START}`))
+    await waitFor(() => expect(last()).toBe(HOME))
+    fireEvent.click(again.container.querySelector(`[data-nebula-link="${HOME}"]`)!)
+    await waitFor(() => expect(where()).toBe(`/map/math/cluster/${HOME}?star=${START}`))
     await waitFor(() => expect(last()).toBeNull())
     again.unmount()
     // A returning student: never a ring.

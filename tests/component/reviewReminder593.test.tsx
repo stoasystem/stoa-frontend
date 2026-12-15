@@ -25,12 +25,11 @@ import it_ from '@/i18n/locales/it/starmap.json'
 import { BUBBLE_EXIT_MS } from '@/features/starmap/components/MurmiBubble'
 import { layoutConstellationSky } from '@/features/starmap/constellation/layoutConstellationSky'
 import { subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
-import { ZOOM_MS } from '@/features/starmap/motion/motionPolicy'
-import { REVEAL_FLIGHT_MS } from '@/features/starmap/onboarding/useFirstReveal'
 import { daysBetween, localDay, mostDueStar, nextReview, reminderKeys, reminderMood } from '@/features/starmap/reviewReminder/reviewReminder'
 import { reminderTarget } from '@/features/starmap/reviewReminder/useReviewReminder'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { StarMapRoute } from '@/features/starmap/StarMapRoute'
+import { pathForTarget } from '@/features/starmap/view/layers'
 import { StarMapSourceContext, type StarMapSource } from '@/features/starmap/starMapSource'
 import { asNewcomer } from '@/dev/demo/sky/newcomer'
 import { readDemoStarMap } from '@/dev/demo/sky/source'
@@ -112,12 +111,10 @@ describe('what the summary makes of Murmi', () => {
     expect(mostDueStar({ stars: map.stars.map((star) => ({ ...star, reviewDue: 0 })) })).toBeNull()
   })
 
-  it('frames that star: a choice’s flight in the galaxy in view, the slow one from another, none with reduced motion', () => {
-    const map = sky()
-    const best = mostDueStar(map)!
-    const home = subjectOfNebula(map, best.nebulaId) === map.subject.subjectId
-    expect(reminderTarget(map, best, false)).toEqual({ layer: 'map', fly: true, frame: [best.unitId], flightMs: home ? ZOOM_MS : REVEAL_FLIGHT_MS })
-    expect(reminderTarget(map, best, true)).toEqual({ layer: 'map', fly: true, frame: [best.unitId], flightMs: undefined })
+  // 卡 141：学科根是星座树、不画星，镜头进到那颗星所在的星座，整座可见、星在画面里。
+  it('frames that star inside its constellation, the whole constellation in view', () => {
+    const best = mostDueStar(sky())!
+    expect(reminderTarget(best)).toEqual({ layer: 'nebula', nebulaId: best.nebulaId, whole: { star: best.unitId } })
   })
 })
 
@@ -269,8 +266,8 @@ describe('the tap', () => {
     fireEvent.click(await screen.findByRole('button', { name: '3 cards due for review' }))
     await waitFor(() => expect(bubble()).not.toBeNull())
     expect(bubble()!.dataset.reviewReminderBubble).toBe(best.unitId)
-    // On the star's galaxy, no card: the camera frames the star.
-    expect(screen.getByTestId('where')).toHaveTextContent(new RegExp(`^/map/${subjectOfNebula(map, best.nebulaId)}$`))
+    // On the star's constellation, no card: the camera frames the star.
+    expect(screen.getByTestId('where')).toHaveTextContent(pathForTarget(subjectOfNebula(map, best.nebulaId), { layer: 'nebula', nebulaId: best.nebulaId }))
     expect(bubble()!.querySelector('h2')!.textContent).toBe(best.name)
     expect(bubble()).toHaveTextContent(`${best.reviewDue} card${best.reviewDue === 1 ? '' : 's'} due for review`)
     const review = bubble()!.querySelector<HTMLAnchorElement>('a[data-review-reminder-way="review"]')!
@@ -294,7 +291,7 @@ describe('the tap', () => {
     await waitFor(() => expect(marked).toHaveBeenLastCalledWith(null), { timeout: BUBBLE_EXIT_MS + 1000 })
   })
 
-  it('from a nebula: the star’s galaxy route, in place', async () => {
+  it('from a nebula: the star’s constellation route, in place', async () => {
     const map = sky()
     const best = mostDueStar(map)!
     const nebula = map.nebulae.find((candidate) => candidate.subjectId === 'math')!
@@ -302,7 +299,7 @@ describe('the tap', () => {
     mountRoute(`/map/math/${nebula.topicId}`)
     fireEvent.click(await screen.findByRole('button', { name: '3 cards due for review' }))
     await waitFor(() => expect(bubble()).not.toBeNull())
-    expect(screen.getByTestId('where')).toHaveTextContent(new RegExp(`^/map/${subjectOfNebula(map, best.nebulaId)}$`))
+    expect(screen.getByTestId('where')).toHaveTextContent(pathForTarget(subjectOfNebula(map, best.nebulaId), { layer: 'nebula', nebulaId: best.nebulaId }))
   })
 
   it('waved away by its ✕: the bubble goes, the corner Murmi comes back, still', async () => {

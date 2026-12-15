@@ -128,11 +128,11 @@
   "star": {
     "progress": "{{percent}}% delle lezioni svolte",
     "lessons": "{{done}} lezioni svolte su {{total}}",
+    "lessonsShort": "{{done}} di {{total}}",
     "quiz": {
       "take": "Lo so già – mettimi alla prova",
       "cooling": "Potrai rifare il test da {{when}}.",
-      "litByQuiz": "Accesa superando il test della stella",
-      "alsoTest": "Puoi anche testare tutta la stella."
+      "litByQuiz": "Accesa superando il test della stella"
     },
     "unmet_one": "Tutte le lezioni svolte: ancora {{count}} esercizio da risolvere correttamente",
     "unmet_many": "Tutte le lezioni svolte: ancora {{count}} esercizi da risolvere correttamente",
@@ -206,41 +206,19 @@
     "keysHint": "Anche i tasti ← → cambiano materia",
     "swipeHint": "Scorri di lato per cambiare materia",
     "subjectAnnounce": "{{name}}, materia {{index}} di {{count}}",
-    "learnFirst": "Prima impara {{region}}",
+    "learnFirst": "Consigliato prima: {{region}}",
     "level": "Livello {{level}}",
     "order": "Ordine di studio",
-    "orderNote": "Prima a sinistra",
     "orderItem": "{{n}}. {{name}}, {{state}}",
-    "comesFrom": "Da dove viene",
-    "leadsTo": "Porta poi a",
-    "fromNone": "Una costellazione di partenza: prima non serve imparare niente altrove.",
-    "toNone": "Nessun’altra costellazione si basa ancora su questa.",
     "startHere": "Comincia da qui: {{region}} · {{star}}",
     "close": "Chiudi",
     "practiseAgain": "Esercitati di nuovo",
-    "allLit": "tutte accese",
     "unlocks": "Sblocca poi",
-    "starEyebrow": "Stella {{n}} · {{state}}",
-    "litWord_one": "accesa",
-    "litWord_many": "accese",
-    "litWord_other": "accese",
-    "collectedWord_one": "costellazione raccolta",
-    "collectedWord_many": "costellazioni raccolte",
-    "collectedWord_other": "costellazioni raccolte",
-    "moreFrom_one": "Viene ancora da {{count}} altra costellazione",
-    "moreFrom_many": "Viene ancora da {{count}} altre costellazioni",
-    "moreFrom_other": "Viene ancora da {{count}} altre costellazioni",
-    "moreTo_one": "Porta ancora a {{count}} altra costellazione",
-    "moreTo_many": "Porta ancora a {{count}} altre costellazioni",
-    "moreTo_other": "Porta ancora a {{count}} altre costellazioni",
-    "portLinks_one": "{{count}} prerequisito",
-    "portLinks_many": "{{count}} prerequisiti",
-    "portLinks_other": "{{count}} prerequisiti"
+    "starEyebrow": "Stella {{n}} · {{state}}"
   },
   "solarSystem": {
     "title": "Il mio cielo",
     "planetLink": "{{subject}}, {{lit}} su {{total}} accese",
-    "lastHere": "L’ultima volta qui",
     "startFrom": "Inizia da {{region}}",
     "notTaken": "Materia non seguita",
     "continueKicker": "Continua a imparare",
@@ -366,7 +344,13 @@
       "Sct": "Scudo",
       "Lyr": "Lira",
       "Cyg": "Cigno",
-      "Del": "Delfino"
+      "Del": "Delfino",
+      "Ant": "Macchina Pneumatica",
+      "Aqr": "Acquario",
+      "Cet": "Balena",
+      "Dra": "Dragone",
+      "Hya": "Idra",
+      "Oph": "Ofiuco"
     }
   },
   "collection137": {
@@ -453,7 +437,6 @@
   },
   "contextTips": {
     "order": "Le stelle a sinistra vengono prima. Questa barra è l’ordine di studio.",
-    "orderSides": "Le stelle a sinistra vengono prima. Questa barra è l’ordine di studio; ai lati vedi da dove viene questa costellazione e dove porta.",
     "prerequisites": "Le stelle sotto «{{first}}» ti preparano a questa.",
     "prerequisitesNext": "Le stelle sotto «{{first}}» ti preparano a questa. «{{next}}» mostra dove porta.",
     "review": "Le stelle che hai imparato hanno bisogno ogni tanto di un breve ripasso. Tocca qui per qualche domanda e restano accese.",
@@ -476,5 +459,9 @@
     "help": {
       "replay": "Mostra di nuovo i suggerimenti"
     }
+  },
+  "tree": {
+    "label": "Costellazioni di {{subject}}",
+    "showCarousel": "Una costellazione alla volta"
   }
 }

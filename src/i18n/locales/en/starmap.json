@@ -127,11 +127,11 @@
   "star": {
     "progress": "{{percent}}% of lessons done",
     "lessons": "{{done}} of {{total}} lessons done",
+    "lessonsShort": "{{done}} of {{total}}",
     "quiz": {
       "take": "I know this – test me",
       "cooling": "You can take the test again from {{when}}.",
-      "litByQuiz": "Lit by passing the star quiz",
-      "alsoTest": "You can also test the whole star."
+      "litByQuiz": "Lit by passing the star quiz"
     },
     "unmet_one": "All lessons done: {{count}} exercise still to get right",
     "unmet_other": "All lessons done: {{count}} exercises still to get right",
@@ -200,36 +200,19 @@
     "keysHint": "The ← → keys switch subjects too",
     "swipeHint": "Swipe sideways to switch subjects",
     "subjectAnnounce": "{{name}}, subject {{index}} of {{count}}",
-    "learnFirst": "Learn {{region}} first",
+    "learnFirst": "Recommended first: {{region}}",
     "level": "Level {{level}}",
     "order": "Learning order",
-    "orderNote": "Left comes first",
     "orderItem": "{{n}}. {{name}}, {{state}}",
-    "comesFrom": "Where it comes from",
-    "leadsTo": "Leads on to",
-    "fromNone": "A starting constellation: nothing to learn in another one first.",
-    "toNone": "Nothing in other constellations builds on this one yet.",
     "startHere": "Start here: {{region}} · {{star}}",
     "close": "Close",
     "practiseAgain": "Practise again",
-    "allLit": "all lit",
     "unlocks": "Unlocks next",
-    "starEyebrow": "Star {{n}} · {{state}}",
-    "litWord_one": "lit",
-    "litWord_other": "lit",
-    "collectedWord_one": "constellation collected",
-    "collectedWord_other": "constellations collected",
-    "moreFrom_one": "Comes from {{count}} more constellation",
-    "moreFrom_other": "Comes from {{count}} more constellations",
-    "moreTo_one": "Leads on to {{count}} more constellation",
-    "moreTo_other": "Leads on to {{count}} more constellations",
-    "portLinks_one": "{{count}} prerequisite",
-    "portLinks_other": "{{count}} prerequisites"
+    "starEyebrow": "Star {{n}} · {{state}}"
   },
   "solarSystem": {
     "title": "My sky",
     "planetLink": "{{subject}}, {{lit}} of {{total}} lit",
-    "lastHere": "Last time here",
     "startFrom": "Start with {{region}}",
     "notTaken": "Not taking this subject",
     "continueKicker": "Continue learning",
@@ -353,7 +336,13 @@
       "Sct": "Scutum",
       "Lyr": "Lyra",
       "Cyg": "Cygnus",
-      "Del": "Delphinus"
+      "Del": "Delphinus",
+      "Ant": "Antlia",
+      "Aqr": "Aquarius",
+      "Cet": "Cetus",
+      "Dra": "Draco",
+      "Hya": "Hydra",
+      "Oph": "Ophiuchus"
     }
   },
   "collection137": {
@@ -434,7 +423,6 @@
   },
   "contextTips": {
     "order": "Stars on the left come first. This bar is the learning order.",
-    "orderSides": "Stars on the left come first. This bar is the learning order; the sides show where this constellation comes from and where it leads.",
     "prerequisites": "The stars under ‘{{first}}’ prepare you for this one.",
     "prerequisitesNext": "The stars under ‘{{first}}’ prepare you for this one. ‘{{next}}’ shows where it leads.",
     "review": "Stars you’ve learned need a short review now and then. Tap here for a few questions and they stay lit.",
@@ -456,5 +444,9 @@
     "help": {
       "replay": "Show the tips again"
     }
+  },
+  "tree": {
+    "label": "Constellations of {{subject}}",
+    "showCarousel": "One constellation at a time"
   }
 }

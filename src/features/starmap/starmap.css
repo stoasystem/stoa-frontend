@@ -210,3 +210,128 @@
 .starmap-gold:active {
   box-shadow: none;
 }
+
+/* 卡 140 原型：第 1 级的学科星座树。 */
+.starmap-tree {
+  --tree-ring: calc(var(--space-4) * 0.375);
+  --tree-bar: calc(var(--space-4) * 0.75);
+  background: var(--sky);
+}
+
+.starmap-tree-branch line {
+  stroke: var(--line-ready);
+}
+
+.starmap-tree-branch-lit line {
+  stroke: var(--line-lit);
+}
+
+.starmap-tree-flow {
+  fill: var(--lit);
+}
+
+.starmap-tree-also {
+  stroke: var(--accent-on-sky);
+  stroke-width: var(--tree-ring);
+  stroke-linecap: round;
+}
+
+.starmap-tree-next {
+  border: var(--tree-ring) dashed var(--lit);
+  border-radius: 50%;
+}
+
+.starmap-tree-next-live {
+  animation: attn-spin var(--attn-turn-period, 12s) linear infinite;
+}
+
+.starmap-tree-star-halo {
+  fill: transparent;
+}
+
+.starmap-tree-star-track {
+  fill: none;
+  stroke: var(--starmap-progress-track);
+  stroke-width: var(--tree-ring);
+}
+
+.starmap-tree-star-fill {
+  fill: none;
+  stroke: var(--starmap-progress-fill);
+  stroke-width: var(--tree-ring);
+  stroke-linecap: round;
+}
+
+.starmap-tree-star-core {
+  fill: var(--sky-star-bright);
+}
+
+.starmap-tree-star[data-state='started'] .starmap-tree-star-core,
+.starmap-tree-star[data-state='active'] .starmap-tree-star-core {
+  fill: var(--lit-soft);
+}
+
+.starmap-tree-star[data-state='done'] .starmap-tree-star-core {
+  fill: var(--lit-core);
+}
+
+.starmap-tree-star[data-state='done'] .starmap-tree-star-halo {
+  fill: color-mix(in oklab, var(--lit) 22%, transparent);
+}
+
+.starmap-tree-star[data-state='done'] .starmap-tree-star-track {
+  stroke: var(--lit);
+}
+
+.starmap-tree-node:hover .starmap-tree-star-core {
+  fill: var(--lit-core);
+}
+
+.starmap-tree-bar {
+  height: var(--tree-bar);
+  margin-top: var(--space-4);
+  overflow: hidden;
+  border-radius: var(--corner-pill);
+  background: var(--starmap-progress-track);
+}
+
+.starmap-tree-bar > span {
+  background: var(--starmap-progress-fill);
+}
+
+.starmap-tree-node:focus-visible,
+.starmap-tree-node-chosen {
+  outline: var(--tree-ring) solid var(--accent-on-sky);
+  outline-offset: var(--space-4);
+  border-radius: var(--corner-list);
+}
+
+.starmap-tree-name {
+  margin-bottom: calc(var(--space-4) * 2);
+  padding: 0 var(--space-4);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  border-radius: var(--corner-pill);
+  background: var(--sky);
+}
+
+.starmap-tree-name[data-edge='start'] {
+  left: 0;
+  transform: none;
+}
+
+.starmap-tree-name[data-edge='end'] {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.starmap-tree-name-lit {
+  color: var(--lit);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .starmap-tree-next-live {
+    animation: none;
+  }
+}

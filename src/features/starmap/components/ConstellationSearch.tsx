@@ -137,19 +137,11 @@ export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer
           type="button"
           data-starmap-search-button
           aria-keyshortcuts="/"
-          aria-label={wide ? undefined : t('search138.open')}
-          title={wide ? undefined : t('search138.open')}
-          className={cn(triggerClassName, wide && 'h-11 w-auto gap-2 px-3.5')}
+          aria-label={t('search138.open')}
+          title={t('search138.open')}
+          className={cn(triggerClassName)}
         >
           <Search size={18} strokeWidth={1.8} aria-hidden="true" />
-          {wide && (
-            <>
-              <span className="t-label text-[color:var(--on-sky-plain)]">{t('search138.open')}</span>
-              <kbd aria-hidden="true" className="rounded-[var(--corner-seg)] border border-[color:var(--shell136-line-strong)] px-1.5 t-number text-type-dim">
-                /
-              </kbd>
-            </>
-          )}
         </button>
       </Dialog.Trigger>
       <Dialog.Portal container={container}>

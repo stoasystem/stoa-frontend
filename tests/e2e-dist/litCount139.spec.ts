@@ -65,14 +65,15 @@ test('back on the subject after lighting a star, the counts are the new ones the
   serveSky(backend, () => englishSky(lastLit))
   await signInOnTheMap(page)
   await page.goto('/map/english')
-  const card = page.locator('[data-carousel-card]')
-  await expect(card).toContainText('3 of 4 lit')
+  // 卡 140：学科页默认是星座树，计数写在节点的读屏名里，收齐看节点的 data-state。
+  const node = page.locator(`[data-tree-node="${ARIES.regionId}"]`)
+  await expect(node).toHaveAttribute('aria-label', /3 of 4 lit/)
   await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('stoa.starmap.sky.')).length)).toBe(1)
 
   lastLit = true
   await page.goto('/map/english')
-  await expect(card).toContainText('4 of 4 lit')
-  await expect(page.locator('[data-subject-collected]')).toContainText('1')
+  await expect(node).toHaveAttribute('aria-label', /4 of 4 lit/)
+  await expect(node).toHaveAttribute('data-state', 'done')
 })
 
 const LESSON = `${LAST}-1`
@@ -166,6 +167,7 @@ test('lit in a lesson, then back on the subject in the same tab: the counts are 
   await page.getByRole('link', { name: 'See it on the star map' }).click()
   await page.getByRole('link', { name: 'Back to the star map' }).click()
   await expect(page).toHaveURL(/\/map\/english$/)
-  await expect(page.locator('[data-carousel-card]')).toContainText('4 of 4 lit')
-  await expect(page.locator('[data-subject-collected]')).toContainText('1')
+  const node = page.locator(`[data-tree-node="${ARIES.regionId}"]`)
+  await expect(node).toHaveAttribute('aria-label', /4 of 4 lit/)
+  await expect(node).toHaveAttribute('data-state', 'done')
 })

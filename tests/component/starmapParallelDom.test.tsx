@@ -76,7 +76,8 @@ describe('the parallel DOM', () => {
     const star = (name: string) => within(nav).getByRole('link', { name: new RegExp(`^${name},`) })
     expect(star('Sine and cosine')).toHaveAccessibleName('Sine and cosine, In progress, 33% of lessons done, Suggested next')
     expect(star('Integers')).toHaveAccessibleName('Integers, Lit, 100% of lessons done, 4 cards due for review')
-    expect(star('Tangent')).toHaveAccessibleName('Tangent, Ready to start, 0% of lessons done, Builds on stars not lit yet')
+    // 卡 140：先修只是推荐，不锁，不再读出「先修未点亮」。
+    expect(star('Tangent')).toHaveAccessibleName('Tangent, Ready to start, 0% of lessons done')
     expect(star('Terms and expressions')).toHaveAccessibleName('Terms and expressions, Ready to start, 0% of lessons done')
   })
 
@@ -228,13 +229,13 @@ describe('the star layer is HTML', () => {
     const { container } = showMap({ layer: 'star', nebulaId: 'trigonometry', unitId: 'demo-sine-cosine' }, 10, sky10())
     expect(starLinks(container)).toHaveLength(0)
     const card = screen.getByRole('article', { name: 'Sine and cosine' })
-    // 卡 137：眉题写第几颗与状态，下面一行写所属的星座区。
-    expect(within(card).getByText('Trigonometry')).toBeInTheDocument()
+    // 卡 140：星卡不再写所属星座；眉题的状态只给读屏。
+    expect(card.querySelector('[data-star-belongs]')).toBeNull()
     expect(card.querySelector('[data-star-eyebrow="in_progress"]')).toHaveTextContent('In progress')
     expect(within(card).getByRole('progressbar', { name: '1 of 3 lessons done' })).toHaveAttribute('aria-valuenow', '33')
-    expect(within(card).getByText('Suggested next')).toBeInTheDocument()
-    expect(within(card).getByText('Sides of a right triangle, lit')).toBeInTheDocument()
-    expect(within(card).getByText('Calculating with sine and cosine, not lit yet')).toBeInTheDocument()
+    // 卡 140：「推荐」由星的画法表示，卡上不再写；先学全已点亮、去向看学习顺序条，卡上不再列。
+    expect(within(card).queryByText('Suggested next')).toBeNull()
+    expect(card.querySelector('[data-star-relations]')).toBeNull()
     expect(within(card).getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/chapter/demo-sine-cosine')
   })
 
@@ -260,7 +261,9 @@ describe('the star layer is HTML', () => {
 
   it('shows the review count', () => {
     showMap({ layer: 'star', nebulaId: 'numbers', unitId: 'numbers-1' }, 10, sky10())
-    expect(screen.getByText('4 cards due for review')).toBeInTheDocument()
+    // 卡 140：数量只在复习那一行写，标记列表里不再重复。
+    expect(screen.getByRole('link', { name: i18n.t('starmap:star.review', { count: 4 }) })).toBeInTheDocument()
+    expect(screen.queryByText('4 cards due for review')).toBeNull()
   })
 })
 

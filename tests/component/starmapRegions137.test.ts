@@ -1,6 +1,6 @@
 /*
  * 卡 137：41 个星座区的数据层与公共接口（constellation/regions.ts）。
- * 覆盖 287 个知识点、每个只在一个区、每区知识点不多于连线星；四语名与数据一致；
+ * 覆盖 287 个知识点、每个只在一个区、每个知识点占一颗连线星或孤星；四语名与数据一致；星座树；
  * 起点规则、区状态、旧星团 id 的重定向、学科切换循环。
  */
 import { describe, expect, it } from 'vitest'
@@ -32,12 +32,23 @@ describe('41 个星座区覆盖全部知识点', () => {
     expect(regionsOf('chemistry')).toEqual([])
   })
 
-  it('每个星座只用一次，知识点不多于连线星；只有海豚座多一颗空星', () => {
+  it('每个星座只用一次；知识点各占一颗不同的连线星，放不下的是孤星；装饰星数 = 连线星 − 占用', () => {
     const used = allRegions().map((r) => r.constellation)
     expect(new Set(used).size).toBe(41)
     const lines = new Map(CONSTELLATIONS.map((c) => [c.id, c.mag.length]))
-    for (const r of allRegions()) expect(r.units.length, r.regionId).toBeLessThanOrEqual(lines.get(r.constellation)!)
-    expect(allRegions().filter((r) => r.spare !== 0).map((r) => [r.regionId, r.constellation, r.spare])).toEqual([['physics-fields-modern', 'Del', 1]])
+    for (const r of REGIONS_137) {
+      const n = lines.get(r.constellation)!
+      expect(r.star, r.regionId).toHaveLength(r.units.length)
+      const placed = r.star.filter((i) => i >= 0)
+      expect(new Set(placed).size, r.regionId).toBe(placed.length)
+      for (const i of placed) expect(i, r.regionId).toBeLessThan(n)
+      expect(r.lone, r.regionId).toHaveLength(3 * (r.units.length - placed.length))
+      expect(regionById(r.regionId)!.spare, r.regionId).toBe(n - placed.length)
+      for (const flat of [r.seq, r.shape, r.deco]) {
+        expect(flat.length % 2, r.regionId).toBe(0)
+        for (const i of flat) expect(i, r.regionId).toBeLessThan(n)
+      }
+    }
   })
 
   it('知识库里每个知识点都在且只在一个区', () => {
@@ -64,7 +75,7 @@ describe('41 个星座区覆盖全部知识点', () => {
     const region = regionById('math-measures')!
     expect(region.nameKey).toBe('starmap:regions137.regions.math-measures')
     expect(region.sectorNameKey).toBe('starmap:regions137.sectors.math-geometry')
-    expect(region.constellationNameKey).toBe('starmap:regions137.constellations.Crt')
+    for (const r of REGIONS_137) expect(regionById(r.regionId)!.constellationNameKey).toBe(`starmap:regions137.constellations.${r.constellation}`)
     expect(de.regions137.regions['math-measures']).toBe('Grössen, Umfang und Fläche')
   })
 })
@@ -83,11 +94,28 @@ describe('星座区进度：状态与起点', () => {
     expect(p).toMatchObject({ lit: 0, total: 2, state: 'untouched', startUnitId: ELLIPSE, startBlockedBy: null, nextUnitId: ELLIPSE })
   })
 
-  it('全区都卡在别区的先修上：没有起点，指出要先去的区', () => {
+  it('依赖只是推荐：父星座没学完时起点照旧，另指出推荐先学的父星座；学完就不再指', () => {
     const p = regionProgress({ stars: [star(ELLIPSE, 'ready', [LINES]), star(PARABOLA, 'ready', [ELLIPSE]), star(LINES, 'ready')] }, 'math-conics')
-    expect(p.startUnitId).toBeNull()
+    expect(regionById('math-conics')!.parent).toBe('math-lines-circles')
+    expect(p.startUnitId).toBe(ELLIPSE)
     expect(p.startBlockedBy).toBe('math-lines-circles')
     expect(p.nextUnitId).toBe(ELLIPSE)
+    const done = regionProgress({ stars: [star(ELLIPSE, 'ready'), star(PARABOLA, 'ready', [ELLIPSE]), star(LINES, 'lit')] }, 'math-conics')
+    expect(done).toMatchObject({ startUnitId: ELLIPSE, startBlockedBy: null })
+  })
+
+  it('星座树：每科有根，父星座同科、层级比父大、沿父链无环', () => {
+    for (const r of allRegions()) {
+      if (r.parent === null) {
+        expect(r.level, r.regionId).toBe(0)
+        continue
+      }
+      const parent = regionById(r.parent)!
+      expect(parent.subjectId, r.regionId).toBe(r.subjectId)
+      expect(r.level, r.regionId).toBeGreaterThan(parent.level)
+      for (const id of r.also) expect(regionById(id)?.subjectId, `${r.regionId} also ${id}`).toBe(r.subjectId)
+    }
+    for (const s of SUBJECT_CYCLE) expect(regionsOf(s).some((r) => r.parent === null), s).toBe(true)
   })
 
   it('先修在本区里成环时，仍以星序第一颗作起点', () => {

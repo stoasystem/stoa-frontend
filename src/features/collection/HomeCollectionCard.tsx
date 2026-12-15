@@ -8,7 +8,7 @@ import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Fraction } from '@/components/common/Numerals'
 import { ConstellationBadge } from '@/features/collection/ConstellationBadge'
-import { badgesOf, nextToCollect, starStates, type Collection } from '@/features/collection/collection'
+import { badgeTarget, badgesOf, nextToCollect, starStates, type Collection } from '@/features/collection/collection'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { CONSTELLATIONS_PATH } from '@/features/solarSystem/solarHome'
 import '@/features/collection/collection.css'
@@ -49,16 +49,23 @@ export function HomeCollectionCard({
       <ul className="m-0 flex list-none justify-between gap-[var(--space-4)] p-0">
         {badges.map((progress) => {
           const name = t(progress.region.constellationNameKey)
+          // 卡 141：徽章可点，去处与收藏册同一规则（badgeTarget）。
+          const label = progress.state === 'done' ? t('collection137.badgeDone', { name }) : t('collection137.badge', { name, lit: progress.lit, total: progress.total })
           return (
-            <li key={progress.region.regionId} className="flex min-w-0 flex-col items-center gap-[var(--space-4)]">
-              <ConstellationBadge progress={progress} states={starStates(sky, progress.region)} size={compact ? 'phone' : 'home'} fresh={fresh.has(progress.region.regionId)} />
-              {compact ? (
-                <span className="sr-only">{name}</span>
-              ) : (
-                <span className={`t-meta t-clamp-1 max-w-full ${progress.state === 'done' ? 'text-type-gold' : progress.lit > 0 ? '' : 'text-type-dim'}`} title={name}>
-                  {name}
-                </span>
-              )}
+            <li key={progress.region.regionId} className="min-w-0">
+              <Link
+                to={badgeTarget(sky, progress).to}
+                aria-label={label}
+                data-home-collection-badge={progress.region.regionId}
+                className="collection-cell min-w-0"
+              >
+                <ConstellationBadge progress={progress} states={starStates(sky, progress.region)} size={compact ? 'phone' : 'home'} fresh={fresh.has(progress.region.regionId)} />
+                {!compact && (
+                  <span aria-hidden="true" className={`t-meta t-clamp-1 max-w-full ${progress.state === 'done' ? 'text-type-gold' : progress.lit > 0 ? '' : 'text-type-dim'}`} title={name}>
+                    {name}
+                  </span>
+                )}
+              </Link>
             </li>
           )
         })}
@@ -67,7 +74,7 @@ export function HomeCollectionCard({
         <div className="flex items-center gap-[var(--space-8)]">
           {next && nextName && (
             <span className="t-meta t-clamp-1 min-w-0 flex-1" data-home-collection-next={next.region.regionId}>
-              {t('collection137.next', { name: nextName, count: left })}
+              <span className="sr-only">{t('collection137.next', { name: nextName, count: left })}</span>
             </span>
           )}
           <Link to={CONSTELLATIONS_PATH} className="collection-link t-label ml-auto" data-home-collection-link aria-label={t('collection137.open')}>
@@ -78,7 +85,7 @@ export function HomeCollectionCard({
         <div className="flex flex-wrap items-center gap-x-[var(--space-12)]">
           {next && nextName && (
             <span className="t-meta min-w-0 shrink" data-home-collection-next={next.region.regionId}>
-              {t('collection137.next', { name: nextName, count: left })}
+              <span className="sr-only">{t('collection137.next', { name: nextName, count: left })}</span>
             </span>
           )}
           {next && (

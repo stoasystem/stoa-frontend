@@ -16,10 +16,10 @@ export async function setMyVoiceQuestions(allowed: boolean) {
 }
 
 /*
- * Long enough for a minute of speech to go to Ireland and come back as text
- * (stoa-backend#469). How long Voxtral really takes is not measured yet
- * (stoa-backend#478); until it is, the child sees "turning it into text" and
- * can stop waiting by typing.
+ * Far longer than the backend can take: the gateway ends the request within
+ * 30 seconds, and 20 seconds of speech take about 21 to come back as text
+ * (stoa-backend#732). Until then the child sees "turning it into text" and can
+ * stop waiting by typing.
  */
 const TRANSCRIPTION_TIMEOUT_MS = 90_000
 

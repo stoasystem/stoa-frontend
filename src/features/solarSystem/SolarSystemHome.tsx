@@ -492,12 +492,6 @@ function PlanetLink({
   const startWith = start ? t('solarSystem.startFrom', { region: t(start.regionNameKey) }) : null
   const parts = [lit, planet.taken ? null : t('solarSystem.notTaken'), startWith, due > 0 ? t('marker.reviewDue', { count: due }) : null]
   const label = parts.filter(Boolean).join('. ')
-  const lastTag = last ? <span className="solar-last">{t('solarSystem.lastHere')}</span> : null
-  const startTag = startWith ? (
-    <span className="solar-start" data-solar-start={start?.star.unitId}>
-      {startWith}
-    </span>
-  ) : null
   const dueTag =
     due > 0 ? (
       <span className="solar-due" data-solar-due={due}>
@@ -553,18 +547,22 @@ function PlanetLink({
             {dense ? (
               <span className="solar-name-row">
                 <h2 className="solar-name">{planet.name}</h2>
-                {lastTag}
               </span>
             ) : (
               <h2 className="solar-name">{planet.name}</h2>
             )}
             <span className="solar-caption">
-              {name} · {t('summary.lit', { lit: planet.lit, total: planet.total })}
+              {/* 卡 140：只写点亮几颗，行星名与说明留给读屏。 */}
+              <span aria-hidden="true">
+                {planet.lit} / {planet.total}
+              </span>
+              <span className="sr-only">
+                {name} · {t('summary.lit', { lit: planet.lit, total: planet.total })}
+              </span>
               {/* Tight between planets: the count goes at the end of this line. */}
               {dense && dueTag}
             </span>
-            {!dense && lastTag}
-            {startTag}
+            {/* 卡 140：「上次在这」「从哪开始」由行星的光环表达，不再写字。 */}
             {!dense && dueTag}
           </span>
         </span>
@@ -636,9 +634,13 @@ function ContinueCard({
         <span className="flex min-w-0 flex-1 flex-col items-start gap-[var(--space-4)]">
           <span className="solar-card-kicker">{t('solarSystem.continueKicker')}</span>
           <h2 id="solar-continue-title" className="solar-card-title solar-clip">{star.name}</h2>
+          {/* 卡 141：可见只写「4 of 6」，学科与完整说法留给读屏。 */}
           <span className="solar-caption solar-wrap">
-            {planet?.name}
-            {lessonCount > 0 && ` · ${t('star.lessons', { done: lessonsDone, total: lessonCount })}`}
+            <span className="sr-only">
+              {planet?.name}
+              {lessonCount > 0 && ` · ${t('star.lessons', { done: lessonsDone, total: lessonCount })}`}
+            </span>
+            {lessonCount > 0 && <span aria-hidden="true">{t('star.lessonsShort', { done: lessonsDone, total: lessonCount })}</span>}
           </span>
           {beside && button}
         </span>

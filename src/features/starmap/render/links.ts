@@ -677,6 +677,8 @@ export function drawLinks(
     const web = waitingWebHint(frame) * (1 - giveWay)
     for (const line of data.lines) {
       if (onPath?.has(`${line.from}:${line.to}`)) continue
+      // 卡 141：星座天空里不画通往别处星座的先修线，去向看第 1 级的树。
+      if (figuredSky && line.fromNebula !== line.toNebula) continue
       const look = starLineLook(line, lineView)
       const { reach, lit } = look
       // The waiting web far out: tier 4 where neither the bridges nor the focus rule reach it (not a quiet line, #747).
@@ -786,7 +788,8 @@ export function drawLinks(
     // One set of names at a time: the nebulae's in the first half of the
     // emphasis, the dragged star's destinations in the second, never both.
     const labelAlpha = Math.max(view.tiers[1] ?? 0, view.star) * Math.max(0, Math.min(1, 1 - 2 * drag))
-    if (leadsTo.size > 0 && labelAlpha > 0.01 && view.chosen >= 0) {
+    // 卡 140：星座天空不写别处星座的名字，去向看第 1 级的树。
+    if (!figuredSky && leadsTo.size > 0 && labelAlpha > 0.01 && view.chosen >= 0) {
       const top = frame.viewport.top ?? 0
       const bottom = height - (frame.viewport.bottom ?? 0)
       const area: Box = { x0: 0, y0: top, x1: width, y1: bottom }

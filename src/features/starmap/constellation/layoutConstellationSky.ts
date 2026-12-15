@@ -66,6 +66,7 @@ type LocalFigure = {
   name: string
   points: FigurePoint[]
   segments: [number, number][]
+  kinds: number[]
   tethers: [number, number][]
   /** 图形外框，不含标签，左上角在 (0, 0)。 */
   w: number
@@ -91,6 +92,7 @@ function layoutFigure(regionId: string, name: string, units: readonly string[] |
   const points: FigurePoint[] = []
   const segments: [number, number][] = []
   const tethers: [number, number][] = []
+  const kinds: number[] = []
   const present = new Set(members.map((s) => s.unitId))
   const listed = new Set(units ?? [])
   const extras = members.filter((s) => !listed.has(s.unitId)).sort(byOrder)
@@ -102,15 +104,42 @@ function layoutFigure(regionId: string, name: string, units: readonly string[] |
     })
   } else {
     const lineCount = data.mag.length
+    // 卡 140：知识点按方案占指定的星，其余连线星是装饰星；孤星落在界内暗星的位置，不连线。
+    const starOf = region?.star
+    const at = new Map<number, string>()
+    const lone: string[] = []
+    ;(units ?? []).forEach((unitId, i) => {
+      const k = starOf ? starOf[i] : i
+      if (k >= 0 && k < lineCount) at.set(k, unitId)
+      else lone.push(unitId)
+    })
     for (let i = 0; i < lineCount; i += 1) {
-      const unitId = units?.[i]
+      const unitId = at.get(i)
       points.push({ x: data.stars[i * 2], y: data.stars[i * 2 + 1], mag: data.mag[i], unitId: unitId && present.has(unitId) ? unitId : null, kind: 'line' })
     }
+    lone.forEach((unitId, j) => {
+      const l = region?.lone ?? []
+      if (j * 3 + 2 >= l.length || !present.has(unitId)) return
+      points.push({ x: l[j * 3], y: l[j * 3 + 1], mag: l[j * 3 + 2], unitId, kind: 'field' })
+    })
+    const fieldFrom = points.length
     const borrowed = Math.min(data.fieldMag.length, extras.length)
     for (let i = 0; i < borrowed; i += 1) points.push({ x: data.field[i * 2], y: data.field[i * 2 + 1], mag: data.fieldMag[i], unitId: extras[i].unitId, kind: 'field' })
-    for (const line of data.lines) for (let k = 1; k < line.length; k += 1) segments.push([line[k - 1], line[k]])
+    if (region?.seq) {
+      const add = (flat: readonly number[], kind: number) => {
+        for (let k = 0; k + 1 < flat.length; k += 2) {
+          segments.push([flat[k], flat[k + 1]])
+          kinds.push(kind)
+        }
+      }
+      add(region.seq, 0)
+      add(region.shape, 1)
+      add(region.deco, 2)
+    } else {
+      for (const line of data.lines) for (let k = 1; k < line.length; k += 1) segments.push([line[k - 1], line[k]])
+    }
     // 借来的暗星挂到最近的连线星。
-    for (let f = lineCount; f < points.length; f += 1) {
+    for (let f = fieldFrom; f < points.length; f += 1) {
       let best = 0
       for (let l = 1; l < lineCount; l += 1) {
         if (Math.hypot(points[l].x - points[f].x, points[l].y - points[f].y) < Math.hypot(points[best].x - points[f].x, points[best].y - points[f].y)) best = l
@@ -154,7 +183,7 @@ function layoutFigure(regionId: string, name: string, units: readonly string[] |
     w = Math.max(w, side)
     h = Math.max(h, side)
   }
-  return { regionId, region, data, name, points, segments, tethers, w, h }
+  return { regionId, region, data, name, points, segments, kinds, tethers, w, h }
 }
 
 /**
@@ -276,6 +305,7 @@ export function layoutConstellationSky(
         topicName: figure.name,
         points,
         segments: figure.segments,
+        kinds: figure.kinds.length === figure.segments.length ? figure.kinds : undefined,
         tethers: figure.tethers,
         box: { x0: a.x, y0: a.y, x1: b.x, y1: b.y },
       })

@@ -81,11 +81,11 @@ describe('searchEntries', () => {
   })
 
   it('findet ein Sternbild am Namen des Bereichs, am deutschen und am lateinischen Sternbildnamen', () => {
-    for (const query of ['Zahlen, Rechnen', 'zwillinge', 'Gemini']) {
+    for (const query of ['Zahlen, Rechnen', 'schlangentrager', 'Ophiuchus']) {
       expect(searchEntries(entries, query, 'german').filter((e) => e.kind === 'region').map((e) => e.id)).toContain('math-integers')
     }
     // Ein Wissenspunkt wird nur an seinem eigenen Namen gefunden, nicht am Sternbild.
-    expect(searchEntries(entries, 'gemini', 'german').some((e) => e.kind === 'unit')).toBe(false)
+    expect(searchEntries(entries, 'ophiuchus', 'german').some((e) => e.kind === 'unit')).toBe(false)
   })
 
   it('jedes Wort muss vorkommen; leere Suche ergibt nichts', () => {
@@ -97,9 +97,11 @@ describe('searchEntries', () => {
   it('Zustand, Stern-Nummer und Sprungziel', () => {
     const verb = entries.find((e) => e.id === 'deutsch-woerter-verb')!
     expect(verb.status).toEqual({ kind: 'look', look: 'in_progress' })
-    expect(verb.ordinal).toBe(2)
+    // 卡 140：星座内按推荐学习顺序编号，动词排第 5。
+    expect(verb.ordinal).toBe(5)
     expect(verb.constellation).toBe(de('regions137.constellations.CrB'))
-    expect(entries.find((e) => e.id === 'brueche-u1')!.status).toEqual({ kind: 'look', look: 'waiting' })
+    // 卡 140：先修只是推荐，不再有等待态。
+    expect(entries.find((e) => e.id === 'brueche-u1')!.status).toEqual({ kind: 'look', look: 'ready' })
     expect(jumpTargetOf(verb)).toEqual({ subjectId: 'german', regionId: 'german-word-classes', unitId: 'deutsch-woerter-verb' })
     const region = entries.find((e) => e.id === 'math-integers')!
     expect(region.status).toEqual({ kind: 'count', lit: 1, total: 2 })

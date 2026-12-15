@@ -6,8 +6,8 @@
  *   - the read model's `unlitPrerequisiteIds` reaches the map as sent, in the
  *     order stated; a backend from before it (`locked`, no list) is read as
  *     ready, with the list worked out from the edges, and nothing breaks;
- *   - a ready star with prerequisites not lit is drawn waiting, a started one
- *     as in progress, and assistive technology hears the marker;
+ *   - since card 140 a star is drawn and read out by its learning state alone:
+ *     prerequisites not lit no longer give it a look or words of its own;
  *   - the star's card opens the chapter all the same, and lists what to learn
  *     first, each a link to its star;
  *   - the copy is in all four languages, and no "locked" is left to say.
@@ -94,17 +94,17 @@ describe('the read model (stoa-backend#125)', () => {
 describe('how a star is drawn and read out', () => {
   const star = (state: Star['state'], unlitPrerequisiteIds: string[]) => ({ state, unlitPrerequisiteIds })
 
-  it('draws a ready star that waits on prerequisites quieter, and a started one as in progress', () => {
-    expect(starLook(star('ready', ['a']))).toBe('waiting')
+  it('draws a star by its learning state alone, prerequisites lit or not (card 140)', () => {
+    expect(starLook(star('ready', ['a']))).toBe('ready')
     expect(starLook(star('ready', []))).toBe('ready')
     expect(starLook(star('in_progress', ['a']))).toBe('in_progress')
     expect(starLook(star('lit', []))).toBe('lit')
   })
 
-  it('says it waits, after its state, to assistive technology', () => {
+  it('reads a star out by its state alone, prerequisites lit or not (card 140)', () => {
     const map = project(response([responseStar('fractions', 'ready'), responseStar('equations', 'ready', { unlitPrerequisiteIds: ['fractions'] })]))
     const t = i18n.getFixedT('en', 'starmap')
-    expect(starLabel(t, starOf(map, 'equations'))).toBe('equations, Ready to start, 0% of lessons done, Builds on stars not lit yet')
+    expect(starLabel(t, starOf(map, 'equations'))).toBe('equations, Ready to start, 0% of lessons done')
     expect(starLabel(t, starOf(map, 'fractions'))).toBe('fractions, Ready to start, 0% of lessons done')
   })
 })

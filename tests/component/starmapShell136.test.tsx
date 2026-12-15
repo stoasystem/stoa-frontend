@@ -149,22 +149,18 @@ describe('the key to the stars (card 136)', () => {
     expect(key.parentElement!.className).toMatch(/(^|\s)bottom-\[/)
     expect(key.parentElement!.className).toContain('pointer-events-none')
     const rows = [...key.querySelectorAll('li')]
-    expect(rows.map((row) => row.querySelector('svg')!.getAttribute('data-glyph-state'))).toEqual(['lit', 'in_progress', 'ready', 'waiting', 'ready', 'lit'])
+    // 卡 140：先修只是推荐，不再有「未解锁」那一行。
+    expect(rows.map((row) => row.querySelector('svg')!.getAttribute('data-glyph-state'))).toEqual(['lit', 'in_progress', 'ready', 'ready', 'lit'])
     expect(rows.map((row) => row.textContent)).toEqual([
       en.state.lit,
       en.state.in_progress,
       en.shell136.keyReady,
-      en.shell136.keyWaiting,
       en.shell136.keyRecommended,
       en.legend.reviewDue,
     ])
-    // 卡 137：「未解锁」与画布同画法：不描边的灰点，颜色走 token，没有虚线。
-    const waiting = rows[3].querySelector('circle')!
-    expect(waiting.getAttribute('stroke-dasharray')).toBeNull()
-    expect(waiting.getAttribute('stroke')).toBeNull()
-    expect(waiting.getAttribute('fill')).toBe('var(--starmap-star-locked)')
+    expect(key.querySelector('[data-key-look="waiting"]')).toBeNull()
     // 推荐星：画布上那圈虚线环。
-    expect(rows[4].querySelector('circle[stroke-dasharray]')).not.toBeNull()
+    expect(rows[3].querySelector('circle[stroke-dasharray]')).not.toBeNull()
     // Not the full key #643 took off the map: that stays behind the help star.
     expect(view.container.querySelector('[data-legend-pointer]')).toBeNull()
   })

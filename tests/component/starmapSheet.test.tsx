@@ -169,7 +169,9 @@ describe('the star sheet on a phone (#139)', () => {
   it('keeps a focus order that follows the screen: the name, the action, then the details', () => {
     const { sheet } = show(pointTarget)
     const focusable = [...sheet()!.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')]
-    expect(focusable.slice(0, 3).map((element) => element.textContent?.trim())).toEqual([expect.stringContaining('Sine'), 'Continue', 'Back to Trigonometry'])
+    // 卡 140：返回星座只剩图标，名字在 aria-label 上。
+    expect(focusable.slice(0, 3).map((element) => element.getAttribute('aria-label') ?? element.textContent?.trim())).toEqual([expect.stringContaining('Sine'), 'Continue', 'Back to Trigonometry'])
+    expect(focusable[2].textContent?.trim()).toBe('')
   })
 
   it('opens and closes on a tap of the name or of the head, and opens when focus moves into the details', () => {

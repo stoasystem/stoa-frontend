@@ -107,9 +107,17 @@ function mountNewcomer({ lit, offTable = false }: { lit?: string; offTable?: boo
   )
 }
 
+// 卡 140：首次落地时第 1 级是转盘；落地之外默认是星座树，转盘要按树上的按钮切过去。
 const cardOf = (container: HTMLElement) =>
   waitFor(() => {
+    container.querySelector<HTMLElement>('[data-tree-to-carousel]')?.click()
     const found = container.querySelector<HTMLElement>('[data-carousel-card]')
+    expect(found).not.toBeNull()
+    return found!
+  })
+const treeOf = (container: HTMLElement) =>
+  waitFor(() => {
+    const found = container.querySelector<HTMLElement>('[data-constellation-tree]')
     expect(found).not.toBeNull()
     return found!
   })
@@ -149,7 +157,7 @@ describe('the carousel’s primary button during a newcomer’s first landing', 
     // Back on the sky the landing is over: no Murmi by the card again.
     act(() => seen.back())
     await waitFor(() => expect(seen.path).toBe('/map/math'))
-    await cardOf(view.container)
+    await treeOf(view.container)
     await act(async () => {})
     expect(view.container.querySelector('[data-cluster-landing]')).toBeNull()
   })
