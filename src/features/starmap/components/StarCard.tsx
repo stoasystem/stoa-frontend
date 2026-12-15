@@ -206,7 +206,7 @@ export function StarCardPrimary({
             <span className="flex min-w-0 flex-col items-start gap-1">
               <span className="text-[17px] font-extrabold leading-tight">{action}</span>
               {next && (
-                <span id={noteId} className="sr-only">
+                <span id={noteId} aria-hidden="true" className="sr-only">
                   {t('shell136.nextNote', { title: next.title })}
                 </span>
               )}
@@ -240,7 +240,7 @@ function StarCardRow({
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-[15px] font-bold leading-snug">{title}</span>
         {note && (
-          <span id={noteId} className="sr-only">
+          <span id={noteId} aria-hidden="true" className="sr-only">
             {note}
           </span>
         )}
