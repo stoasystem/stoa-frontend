@@ -3,15 +3,15 @@
  * 同一套摆位转 90° 往右长），树枝是主依赖，
  * 从细暗到粗亮表示先后；次要依赖只在指到或选中一座时显示。依赖只是推荐，哪一座都能点开。
  * 平时只写推荐那一座的名字，其余指到或选中才写。
+ * 树上每一座画成一颗星：星的大小随知识点数，外圈是进度，学完整颗点亮；点开才是星座图。
  */
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronRight, GalleryHorizontal } from 'lucide-react'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import { subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
-import { MiniFigure } from '@/features/starmap/components/RegionShell'
 import { subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
-import type { Star, StarMap } from '@/features/starmap/model/starMap'
+import type { StarMap } from '@/features/starmap/model/starMap'
 import { cn } from '@/lib/utils'
 
 /** 布局参数，CSS px。 */
@@ -27,9 +27,38 @@ export const TREE = {
   alsoDash: '2 5',
   flowSeconds: 2.4,
   ring: 6,
-  /** 树枝两端离星座中心多远，占星座图边长的比例。 */
-  reach: 0.56,
+  /** 树枝两端离星中心多远，占节点边长的比例。 */
+  reach: 0.42,
+  /** 星核半径占节点边长的比例，随知识点数在两端之间取。 */
+  core: [0.1, 0.2] as const,
+  coreUnits: [2, 14] as const,
+  /** 进度圈半径与光晕半径，占节点边长的比例。 */
+  orbit: 0.36,
+  halo: 0.48,
+  /** 离左右边多近时，名字改为贴边对齐，占树宽的比例。 */
+  edge: 0.3,
 } as const
+
+/** 树上的一座：一颗星。 */
+function TreeStar({ p, size }: { p: RegionProgress; size: number }) {
+  const [lo, hi] = TREE.coreUnits
+  const k = Math.min(1, Math.max(0, (p.total - lo) / (hi - lo)))
+  const core = size * (TREE.core[0] + (TREE.core[1] - TREE.core[0]) * k)
+  const orbit = size * TREE.orbit
+  const share = p.lit / Math.max(1, p.total)
+  const len = 2 * Math.PI * orbit
+  const m = size / 2
+  return (
+    <svg aria-hidden="true" width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="starmap-tree-star block overflow-visible" data-state={p.state}>
+      <circle cx={m} cy={m} r={size * TREE.halo} className="starmap-tree-star-halo" />
+      <circle cx={m} cy={m} r={orbit} className="starmap-tree-star-track" />
+      {share > 0 && (
+        <circle cx={m} cy={m} r={orbit} className="starmap-tree-star-fill" strokeDasharray={`${len * share} ${len}`} transform={`rotate(-90 ${m} ${m})`} />
+      )}
+      <circle cx={m} cy={m} r={core} className="starmap-tree-star-core" />
+    </svg>
+  )
+}
 
 /**
  * 设计稿手工摆位：x 以列宽为单位、相对中线；y 以行为单位，0 是根。w 是整棵树的列数，ys 是行高倍数。
@@ -160,7 +189,6 @@ export function ConstellationTree({
   const { t } = useTranslation('starmap')
   const progress = useMemo(() => subjectRegionProgress(map, subjectId).filter((p) => p.total > 0), [map, subjectId])
   const layout = useMemo(() => subjectTree(progress[0]?.region.subjectId ?? subjectId, progress.map((p) => p.region)), [progress, subjectId])
-  const stars = useMemo(() => new Map<string, Star>(map.stars.map((s) => [s.unitId, s])), [map.stars])
   const [hover, setHover] = useState<string | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
   const related = hover ?? picked
@@ -222,7 +250,6 @@ export function ConstellationTree({
           const p = byId.get(n.id)
           if (!p) return null
           const at = centre(n)
-          const figure = map.figures?.find((f) => f.topicId === n.id) ?? null
           const label = name(n.id)
           const next = n.id === homeId && !done(p)
           const named = next || related === n.id
@@ -243,15 +270,14 @@ export function ConstellationTree({
                 style={{ width: c.figure, height: c.figure }}
               >
                 {next && <span aria-hidden="true" className={cn('starmap-tree-next absolute', !reducedMotion && 'starmap-tree-next-live')} style={{ inset: -TREE.ring }} />}
-                {figure ? <MiniFigure figure={figure} stars={stars} size={c.figure} /> : null}
-                {p.lit > 0 && !done(p) && (
-                  <span aria-hidden="true" className="starmap-tree-bar absolute inset-x-0 top-full">
-                    <span className="block h-full" style={{ width: `${(p.lit / Math.max(1, p.total)) * 100}%` }} />
-                  </span>
-                )}
+                <TreeStar p={p} size={c.figure} />
               </button>
               {named && (
-                <span aria-hidden="true" className={cn('starmap-tree-name pointer-events-none absolute bottom-full left-1/2 t-meta', next || done(p) ? 'starmap-tree-name-lit' : 'text-type-primary')}>
+                <span
+                  aria-hidden="true"
+                  data-edge={at.x < width * TREE.edge ? 'start' : at.x > width * (1 - TREE.edge) ? 'end' : undefined}
+                  className={cn('starmap-tree-name pointer-events-none absolute bottom-full left-1/2 t-meta', next || done(p) ? 'starmap-tree-name-lit' : 'text-type-primary')}
+                >
                   {label}
                 </span>
               )}

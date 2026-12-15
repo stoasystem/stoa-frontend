@@ -250,6 +250,48 @@
   animation: attn-spin var(--attn-turn-period, 12s) linear infinite;
 }
 
+.starmap-tree-star-halo {
+  fill: transparent;
+}
+
+.starmap-tree-star-track {
+  fill: none;
+  stroke: var(--starmap-progress-track);
+  stroke-width: var(--tree-ring);
+}
+
+.starmap-tree-star-fill {
+  fill: none;
+  stroke: var(--starmap-progress-fill);
+  stroke-width: var(--tree-ring);
+  stroke-linecap: round;
+}
+
+.starmap-tree-star-core {
+  fill: var(--sky-star-bright);
+}
+
+.starmap-tree-star[data-state='started'] .starmap-tree-star-core,
+.starmap-tree-star[data-state='active'] .starmap-tree-star-core {
+  fill: var(--lit-soft);
+}
+
+.starmap-tree-star[data-state='done'] .starmap-tree-star-core {
+  fill: var(--lit-core);
+}
+
+.starmap-tree-star[data-state='done'] .starmap-tree-star-halo {
+  fill: color-mix(in oklab, var(--lit) 22%, transparent);
+}
+
+.starmap-tree-star[data-state='done'] .starmap-tree-star-track {
+  stroke: var(--lit);
+}
+
+.starmap-tree-node:hover .starmap-tree-star-core {
+  fill: var(--lit-core);
+}
+
 .starmap-tree-bar {
   height: var(--tree-bar);
   margin-top: var(--space-4);
@@ -276,6 +318,17 @@
   white-space: nowrap;
   border-radius: var(--corner-pill);
   background: var(--sky);
+}
+
+.starmap-tree-name[data-edge='start'] {
+  left: 0;
+  transform: none;
+}
+
+.starmap-tree-name[data-edge='end'] {
+  left: auto;
+  right: 0;
+  transform: none;
 }
 
 .starmap-tree-name-lit {
