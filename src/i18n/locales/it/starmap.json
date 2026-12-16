@@ -147,7 +147,6 @@
     "prerequisites": "Da imparare prima",
     "start": "Inizia",
     "continue": "Continua",
-    "inNebula": "{{nebula}} · {{state}}",
     "review_one": "Ripassa {{count}} esercizio",
     "review_many": "Ripassa {{count}} esercizi",
     "review_other": "Ripassa {{count}} esercizi",
