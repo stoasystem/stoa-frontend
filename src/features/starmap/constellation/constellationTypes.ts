@@ -17,7 +17,7 @@ export type ConstellationData = {
   fieldMag: number[]
 }
 
-/** 卡 137：一个学科里的分区，即全景里的分区标题。 */
+/** 卡 137：一个学科里的分区（星座列表按它分组；画布上不再写，卡 138 补）。 */
 export type SectorData = {
   id: string
   subjectId: string

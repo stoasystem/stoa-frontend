@@ -572,6 +572,12 @@ export type KnowledgeMapResponse = {
   stars: {
     unitId: string
     name: string
+    /**
+     * A short form of `name` for the star's label on the map, localised like
+     * it. Null or absent where the knowledge base has none (older stars, a
+     * backend before it): the label is then `name`.
+     */
+    shortName?: string | null
     nebulaId: string
     order: number
     /**

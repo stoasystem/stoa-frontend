@@ -7,7 +7,7 @@
  */
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronRight, GalleryHorizontal } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import { subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import { subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
@@ -170,7 +170,6 @@ export function ConstellationTree({
   bottom,
   reducedMotion,
   onOpen,
-  onCarousel,
 }: {
   map: StarMap
   subjectId: string
@@ -184,7 +183,6 @@ export function ConstellationTree({
   bottom: number
   reducedMotion: boolean
   onOpen: (regionId: string) => void
-  onCarousel: () => void
 }) {
   const { t } = useTranslation('starmap')
   const progress = useMemo(() => subjectRegionProgress(map, subjectId).filter((p) => p.total > 0), [map, subjectId])
@@ -299,16 +297,6 @@ export function ConstellationTree({
           <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-[color:var(--shell136-gold)]" />
         </button>
       )}
-      <button
-        type="button"
-        data-tree-to-carousel
-        aria-label={t('tree.showCarousel')}
-        title={t('tree.showCarousel')}
-        onClick={onCarousel}
-        className={cn('starmap-flat absolute bottom-0 grid size-11 cursor-pointer place-items-center rounded-[var(--corner-list)] text-[color:var(--on-sky-plain)]', wide ? 'right-6' : 'right-3')}
-      >
-        <GalleryHorizontal aria-hidden="true" className="size-5" />
-      </button>
     </div>
   )
 }

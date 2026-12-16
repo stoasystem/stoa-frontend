@@ -113,7 +113,6 @@
   },
   "nav": {
     "backToMap": "Zurück zur Sternkarte",
-    "backToNebula": "Zurück zu {{nebula}}",
     "backToStar": "Zurück zu {{name}}"
   },
   "nebula": {
@@ -164,7 +163,8 @@
     "ready": "Bereit zum Start"
   },
   "subjects": {
-    "label": "Fächer"
+    "label": "Fächer",
+    "change": "{{name}} – Fach wechseln"
   },
   "summary": {
     "lit": "{{lit}} von {{total}} leuchten",
@@ -198,13 +198,9 @@
   "shell136": {
     "galaxy": "Galaxie",
     "backToGalaxy": "Zurück zu deiner Galaxie",
-    "zoomMenu": "Zoom-Tasten",
     "quizNote": "Bestehst du ihn, leuchtet dieser Stern",
     "reviewNote": "Jetzt zum Wiederholen fällig",
-    "nextNote": "Als Nächstes: {{title}}",
-    "keyReady": "Bereit",
-    "keyWaiting": "Noch nicht",
-    "keyRecommended": "Empfohlen"
+    "nextNote": "Als Nächstes: {{title}}"
   },
   "shell137": {
     "prevSubject": "Vorheriges Fach: {{name}}",
@@ -228,17 +224,8 @@
     "startFrom": "Beginne mit {{region}}",
     "notTaken": "Nicht belegt",
     "continueKicker": "Weiterlernen",
-    "planet": {
-      "earth": "Erde",
-      "mars": "Mars",
-      "jupiter": "Jupiter",
-      "saturn": "Saturn",
-      "moon": "Mond"
-    },
     "reviewDue_one": "{{count}} Karte fällig",
     "reviewDue_other": "{{count}} Karten fällig",
-    "dueShort_one": "{{count}} fällig",
-    "dueShort_other": "{{count}} fällig",
     "reveal": {
       "title": "Das ist deine Galaxie.",
       "body": "Jeder Planet ist ein Fach; die Sonne zeigt, wie viele Sterne bei dir insgesamt schon leuchten."
@@ -359,7 +346,6 @@
   },
   "collection137": {
     "title": "Sternbild-Sammlung",
-    "lead": "Bring jeden Stern eines Sternbilds zum Leuchten, dann kommt es in deine Sammlung.",
     "collectedUnit": "gesammelt",
     "count": "{{done}} von {{total}} Sternbildern gesammelt",
     "summaryLit_one": "{{count}} Stern leuchtet insgesamt",
@@ -387,6 +373,7 @@
     "others": "Nicht belegte Fächer"
   },
   "canvas137": {
+    "next": "Als Nächstes:",
     "startHere": "Hier beginnen",
     "collected": "Gesammelt",
     "locked": "Noch gesperrt",
@@ -394,7 +381,6 @@
       "lit": "Leuchtet",
       "inProgress": "In Arbeit",
       "ready": "Bereit",
-      "recommended": "Als Nächstes empfohlen",
       "waiting": "Noch nicht frei"
     }
   },
@@ -412,26 +398,15 @@
     "keys": "↑ ↓ auswählen · Enter zum Öffnen"
   },
   "index138": {
-    "open": "Sternbilder",
+    "trigger": "{{name}} – alle Sternbilder",
     "label": "{{subject}}: Sternbilder"
   },
   "carousel138": {
     "position": "{{sector}} · {{index}} / {{count}}",
     "prevRegion": "Vorheriges Sternbild: {{name}}",
     "nextRegion": "Nächstes Sternbild: {{name}}",
-    "start": "Bei {{n}} beginnen",
-    "continue": "Weiter mit {{n}}",
     "zoomIn": "Alle Sterne ansehen",
-    "notEnrolled": "Nicht belegt",
-    "hint": {
-      "done": "Alle Sterne leuchten",
-      "blocked": "Öffnet sich nach {{region}}",
-      "active_one": "{{count}} Stern leuchtet · du bist bei {{n}}",
-      "active_other": "{{count}} Sterne leuchten · du bist bei {{n}}",
-      "started_one": "{{count}} Stern leuchtet",
-      "started_other": "{{count}} Sterne leuchten",
-      "untouched": "Noch nicht begonnen"
-    }
+    "notEnrolled": "Nicht belegt"
   },
   "contextTips": {
     "order": "Sterne links kommen zuerst. Diese Leiste ist die Lernreihenfolge.",

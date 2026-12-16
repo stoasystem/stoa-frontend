@@ -117,6 +117,12 @@ export type ChapterSummary = {
 export type Star = {
   unitId: string
   name: string
+  /**
+   * The short form of `name` drawn as the star's label on the canvas (`starLabel`); null or
+   * absent: none, the label is `name`. Everything else -- the card, the search, a screen
+   * reader, the relation rows -- says the full `name`.
+   */
+  shortName?: string | null
   /** The topic this unit belongs to. */
   nebulaId: string
   order: number
@@ -258,4 +264,9 @@ export function nebulaCounts(stars: readonly Star[], nebulaId: string): { lit: n
 /** The galaxy (subject) a nebula belongs to; the map's own subject when the nebula does not say. */
 export function subjectOfNebula(map: Pick<StarMap, 'nebulae' | 'subject'>, nebulaId: string): string {
   return map.nebulae.find((nebula) => nebula.topicId === nebulaId)?.subjectId ?? map.subject.subjectId
+}
+
+/** What the canvas writes beside a star: its short name where it has one, else its name. */
+export function starLabel(star: Pick<Star, 'name' | 'shortName'>): string {
+  return star.shortName?.trim() || star.name
 }

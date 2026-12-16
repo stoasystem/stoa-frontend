@@ -23,6 +23,120 @@ export const BUTTON_SIZES = {
   small: { height: 32, fontSize: 13, paddingX: 12, radius: 12 },
 } as const
 
+/**
+ * Material 3's common button, as material-web's tokens draw it
+ * (_md-comp-filled-button.scss, _md-comp-text-button.scss): 40 high, the label
+ * Label Large (14 px on a 20 px line, weight 500), a filled button 24 each
+ * side, a text button 12, an icon 18 with 8 before the label. Murmi's ways on
+ * and the star map's tools are drawn to it; a phone reaches 44 past it
+ * (`TOUCH_TARGET`, Button's `reach`).
+ */
+export const M3_COMMON_BUTTON = {
+  height: 40,
+  fontSize: 14,
+  lineHeight: 20,
+  fontWeight: 500,
+  filledPaddingX: 24,
+  textPaddingX: 12,
+  /** A pill with a leading icon (the map's Search and Constellations): 16 each side. */
+  iconPaddingX: 16,
+  icon: 18,
+  gap: 8,
+} as const
+
+/**
+ * Nunito's vertical metrics, in em (measured from the face: ascent 1.016,
+ * descent 0.359, cap height 0.719). A line box centres ascent + descent, so
+ * the capitals sit (cap − ascent + descent) / 2 = 0.031 em above the middle:
+ * half a pixel at 15 px, and a label reads high on its button.
+ */
+export const NUNITO = { ascent: 1.016, descent: 0.359, cap: 0.719 } as const
+
+/**
+ * What a button adds over its label to centre the ink -- capitals to baseline
+ * -- in its face rather than the font's box: twice that offset, since a
+ * centred box moves by half its padding. In em, so it holds at any size.
+ */
+export const OPTICAL_PAD_TOP = `${+(NUNITO.cap - NUNITO.ascent + NUNITO.descent).toFixed(3)}em`
+
+/** The golden ratio, φ. */
+export const PHI = (1 + Math.sqrt(5)) / 2
+
+/** The nearest multiple of `step` (4: the spacing grid). */
+const onGrid = (value: number, step = 4) => Math.round(value / step) * step
+
+/**
+ * A lesson card's "Continue ›" (and "Skip this lesson" beside it) as one unit
+ * with the card (card 136 follow-ups: "the button, its words and the card
+ * should follow φ", and "the page's zoom must not break the button-to-card
+ * proportion"). The card is a size container; everything here is a share of
+ * its inner width (`cqi`), so a zoom or a width that changes the card changes
+ * the button with it.
+ *
+ * - The label is 15 on the phone's card (237 inner at 375): 15 / 237 = 6.33cqi,
+ *   held between 14 (0.875rem, the smallest a child should read) and 16 (1rem).
+ * - Its line is label × φ (15 → 24.3); the button is label × φ² high
+ *   (15 → 39.3), at most 44 (2.75rem). Up and down that is golden already:
+ *   the line is 1/φ of the height.
+ * - The chevron is label × 1.2 (15 → 18) and stands label × 8/15 after it.
+ * - Across, the target is 1/φ² (38.2%) of the card's inner width. Only when
+ *   the label would not fit in that with 12 each side does the button take
+ *   its content × φ instead (the content 1/φ of it, the room either side
+ *   even), never wider than the row. That replaces `goldenPaddingX`, which
+ *   sized every button from its content alone and so did not follow the card.
+ * - The row stands the card's padding ÷ φ under the card's words: 12 / φ =
+ *   7.4, 8 on the grid.
+ */
+export const CARD_BUTTON = {
+  label: 15,
+  referenceInner: 237,
+  labelMin: 14,
+  labelMax: 16,
+  linePerLabel: PHI,
+  heightPerLabel: PHI * PHI,
+  heightMax: 44,
+  iconPerLabel: 18 / 15,
+  gapPerLabel: 8 / 15,
+  widthShare: 1 / (PHI * PHI),
+  sideMin: M3_COMMON_BUTTON.textPaddingX,
+  gapAbove: onGrid(12 / PHI),
+} as const
+
+const rem = (px: number) => `${px / 16}rem`
+const round = (value: number, places = 3) => +value.toFixed(places)
+const clamp = (min: string, preferred: string, max: string) => `clamp(${min}, ${preferred}, ${max})`
+
+/** The unit as CSS, in `cqi` of the card with rem floors and ceilings. */
+export const CARD_BUTTON_CSS = {
+  label: clamp(rem(CARD_BUTTON.labelMin), `${round((CARD_BUTTON.label / CARD_BUTTON.referenceInner) * 100)}cqi`, rem(CARD_BUTTON.labelMax)),
+  lineHeight: String(round(CARD_BUTTON.linePerLabel)),
+  height: `min(${rem(CARD_BUTTON.heightMax)}, calc(var(--card-button-label) * ${round(CARD_BUTTON.heightPerLabel)}))`,
+  icon: `${round(CARD_BUTTON.iconPerLabel)}em`,
+  gap: `${round(CARD_BUTTON.gapPerLabel)}em`,
+  width: `${round(CARD_BUTTON.widthShare * 100)}cqi`,
+} as const
+
+/** The unit's custom properties, set on each of its buttons so `cqi` reads the card it stands in. */
+export const CARD_BUTTON_VARS = {
+  '--card-button-label': CARD_BUTTON_CSS.label,
+  '--card-button-height': CARD_BUTTON_CSS.height,
+  '--card-button-width': CARD_BUTTON_CSS.width,
+} as const
+
+/**
+ * The button's width for a card `inner` wide and content (label, gap,
+ * chevron) `content` wide: the card's share, unless the label would not fit
+ * in it with `sideMin` each side; then the content × φ, at most the row.
+ */
+export function cardButtonWidth(inner: number, content: number): { by: 'card' | 'content'; width: number } {
+  const target = inner * CARD_BUTTON.widthShare
+  if (target >= content + 2 * CARD_BUTTON.sideMin) return { by: 'card', width: target }
+  return { by: 'content', width: Math.min(inner, content * PHI) }
+}
+
+/** The sky's text button (`onSkyText`): M3's text button padding, which its hover fills. */
+export const TEXT_BUTTON_PADDING_X = M3_COMMON_BUTTON.textPaddingX
+
 /** Icon buttons: box -> glyph. Round, no border, always a label. */
 export const ICON_BUTTON_SIZES = {
   24: 14,

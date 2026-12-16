@@ -114,7 +114,6 @@
   },
   "nav": {
     "backToMap": "Retour à la carte du ciel",
-    "backToNebula": "Retour à {{nebula}}",
     "backToStar": "Retour à {{name}}"
   },
   "nebula": {
@@ -168,7 +167,8 @@
     "ready": "Prête à commencer"
   },
   "subjects": {
-    "label": "Matières"
+    "label": "Matières",
+    "change": "{{name}} – changer de matière"
   },
   "summary": {
     "lit": "{{lit}} sur {{total}} allumées",
@@ -204,13 +204,9 @@
   "shell136": {
     "galaxy": "Galaxie",
     "backToGalaxy": "Retour à ta galaxie",
-    "zoomMenu": "Boutons de zoom",
     "quizNote": "Réussis-le et cette étoile s’allume",
     "reviewNote": "À réviser maintenant",
-    "nextNote": "Ensuite : {{title}}",
-    "keyReady": "Prête",
-    "keyWaiting": "Pas encore",
-    "keyRecommended": "Conseillée"
+    "nextNote": "Ensuite : {{title}}"
   },
   "shell137": {
     "prevSubject": "Matière précédente : {{name}}",
@@ -234,19 +230,9 @@
     "startFrom": "Commence par {{region}}",
     "notTaken": "Matière non suivie",
     "continueKicker": "Reprendre",
-    "planet": {
-      "earth": "Terre",
-      "mars": "Mars",
-      "jupiter": "Jupiter",
-      "saturn": "Saturne",
-      "moon": "Lune"
-    },
     "reviewDue_one": "{{count}} carte à réviser",
     "reviewDue_many": "{{count}} cartes à réviser",
     "reviewDue_other": "{{count}} cartes à réviser",
-    "dueShort_one": "{{count}} à réviser",
-    "dueShort_many": "{{count}} à réviser",
-    "dueShort_other": "{{count}} à réviser",
     "reveal": {
       "title": "Voici ta galaxie.",
       "body": "Chaque planète est une matière ; le soleil montre combien d’étoiles tu as allumées en tout."
@@ -367,7 +353,6 @@
   },
   "collection137": {
     "title": "Collection de constellations",
-    "lead": "Allume chaque étoile d’une constellation et elle rejoint ta collection.",
     "collectedUnit": "collectées",
     "count": "{{done}} constellations collectées sur {{total}}",
     "summaryLit_one": "{{count}} étoile allumée en tout",
@@ -398,6 +383,7 @@
     "others": "Matières non suivies"
   },
   "canvas137": {
+    "next": "Ensuite :",
     "startHere": "Commencer ici",
     "collected": "Collectée",
     "locked": "Verrouillée",
@@ -405,7 +391,6 @@
       "lit": "Allumée",
       "inProgress": "En cours",
       "ready": "Prête",
-      "recommended": "Conseillée ensuite",
       "waiting": "Pas encore ouverte"
     }
   },
@@ -424,28 +409,15 @@
     "keys": "↑ ↓ pour choisir · Entrée pour y aller"
   },
   "index138": {
-    "open": "Constellations",
+    "trigger": "{{name}} – toutes les constellations",
     "label": "{{subject}} : constellations"
   },
   "carousel138": {
     "position": "{{sector}} · {{index}} / {{count}}",
     "prevRegion": "Constellation précédente : {{name}}",
     "nextRegion": "Constellation suivante : {{name}}",
-    "start": "Commencer par {{n}}",
-    "continue": "Reprendre à {{n}}",
     "zoomIn": "Voir toutes les étoiles",
-    "notEnrolled": "Matière non suivie",
-    "hint": {
-      "done": "Toutes les étoiles sont allumées",
-      "blocked": "S’ouvre après {{region}}",
-      "active_one": "{{count}} étoile allumée · tu en es à {{n}}",
-      "active_other": "{{count}} étoiles allumées · tu en es à {{n}}",
-      "active_many": "{{count}} étoiles allumées · tu en es à {{n}}",
-      "started_one": "{{count}} étoile allumée",
-      "started_other": "{{count}} étoiles allumées",
-      "started_many": "{{count}} étoiles allumées",
-      "untouched": "Pas encore commencée"
-    }
+    "notEnrolled": "Matière non suivie"
   },
   "contextTips": {
     "order": "Les étoiles à gauche viennent d’abord. Cette barre, c’est l’ordre d’apprentissage.",

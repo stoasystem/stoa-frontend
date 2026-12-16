@@ -15,7 +15,7 @@ export type ConstellationRegion = {
   regionId: string
   /** 学科 id：math、english、physics、german。 */
   subjectId: string
-  /** 分区 id，全景按它分组并显示分区标题。 */
+  /** 分区 id：网格按它分组换行，星座列表按它分组。 */
   sector: string
   /** 分区名的 i18n 键。 */
   sectorNameKey: string
@@ -136,6 +136,20 @@ function progressOf(map: Pick<StarMap, 'stars'>, region: ConstellationRegion): R
   const next =
     unlit.find((s) => s.recommendation !== null) ?? unlit.find((s) => s.state === 'in_progress') ?? (startUnitId ? unlit.find((s) => s.unitId === startUnitId) : undefined) ?? unlit[0] ?? null
   return { region, lit, total, state, startUnitId, startBlockedBy: blockedBy, nextUnitId: next?.unitId ?? null }
+}
+
+/**
+ * 卡 137 补：星座里眼下该去的那一颗，画布上只有它慢慢呼吸（代替星序号与学习顺序条）。
+ * members 按星序给（regionMembers）。学习中的在先（按星序第一颗），没有就是推荐的未点亮星，
+ * 再没有就是先修都已点亮的第一颗未点亮星（起点）；全部点亮或都还卡在先修上为 null。
+ */
+export function restingNext<S extends Pick<Star, 'state' | 'recommendation' | 'unlitPrerequisiteIds'>>(members: readonly S[]): S | null {
+  return (
+    members.find((s) => s.state === 'in_progress') ??
+    members.find((s) => s.state !== 'lit' && s.recommendation !== null) ??
+    members.find((s) => s.state === 'ready' && s.unlitPrerequisiteIds.length === 0) ??
+    null
+  )
 }
 
 /**

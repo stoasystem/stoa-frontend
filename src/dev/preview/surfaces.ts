@@ -69,6 +69,11 @@ export type Surface = {
    */
   fresh?: true
   /**
+   * Card 137 follow-up: a star that is not the student's first, lit just now and not celebrated yet,
+   * whose lighting unlocks the next star of its constellation (`&unlock=1`, `lighting.tsx`).
+   */
+  unlock?: true
+  /**
    * Seconds an exercise waits unanswered before the practice stage's "stuck?"
    * tip comes (`?stuckAfter=`, the minute shortened for screenshots).
    */
@@ -310,14 +315,14 @@ export const SURFACES: readonly Surface[] = [
     readyWhen: '[data-review-reminder="sleeping"]',
   },
   // A constellation region's close-up (card 137): the same map flown to the region, its heading,
-  // learning order and where it comes from and leads to; Fractions on a star asked for.
+  // and where it comes from and leads to; Fractions on a star asked for.
   {
     id: 'map-cluster',
     label: 'Star map · close-up of Geometry',
     path: () => `/map/${subjectId}/cluster/${clusterId}`,
     signedIn: true,
     stars: false,
-    readyWhen: '[data-learning-order]',
+    readyWhen: '[data-region-heading]',
   },
   // The other subjects of the knowledge base (#747): the whole view of each, and one region's close-up.
   ...OTHER_SUBJECTS.flatMap(({ subject, name, cluster, clusterName }): Surface[] => [
@@ -328,7 +333,7 @@ export const SURFACES: readonly Surface[] = [
       path: () => `/map/${subject}/cluster/${cluster}`,
       signedIn: true,
       stars: false,
-      readyWhen: '[data-learning-order]',
+      readyWhen: '[data-region-heading]',
     },
   ]),
   {
@@ -400,6 +405,19 @@ export const SURFACES: readonly Surface[] = [
     signedIn: true,
     stars: true,
     demo: 'demo-point-finished',
+    readyWhen: '[data-lighting="done"]',
+  },
+  {
+    // Card 137 follow-up: the order of a constellation told by motion. Lines, angles, triangles and
+    // circles opens with its first star lit just now (not the student's first star): the flare plays on
+    // it, then the star it unlocks lights up after it, the gold line drawn from one to the other.
+    id: 'lighting-unlock',
+    label: 'Lighting moment · a star unlocked',
+    path: (points) => withPoints(`/map/${subjectId}/math-plane-geometry`, points),
+    signedIn: true,
+    stars: true,
+    fresh: true,
+    unlock: true,
     readyWhen: '[data-lighting="done"]',
   },
 ]

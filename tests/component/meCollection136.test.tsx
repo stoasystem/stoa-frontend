@@ -119,6 +119,18 @@ describe('the student’s constellation album (cards 136, 137, 138)', () => {
     for (const card of near) expect(card.querySelector('[data-collection-go]')?.className).toContain('collection-link')
   })
 
+  it('writes no explanations (card 139 follow-up): no lead under the title; the group headings are for a screen reader only', () => {
+    openMe('student')
+    const album = screen.getByRole('region', { name: c.title })
+    expect('lead' in c).toBe(false)
+    expect(album.querySelector('p')).toBeNull()
+    for (const name of [c.nearly, c.all.replace('{{count}}', '22'), enStarmap.collection139.others]) {
+      expect(within(album).getByRole('heading', { level: 2, name }).className, name).toBe('sr-only')
+    }
+    // The not-taken group set off by a line, not by a heading in sight.
+    expect(album.querySelector('[data-collection-subjects="others"]')!.className).toContain('border-t')
+  })
+
   // Card 140: prerequisites only suggest; a constellation waits on its parent in the subject's tree.
   it('names the starting star of a constellation not started, and where to go first when its parent is not collected', () => {
     const motion = unitsOf('physics-motion-energy')

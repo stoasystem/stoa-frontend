@@ -35,6 +35,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { isCelebrated, useLightingEventSource, type LightingEventSource } from '@/features/starmap/lighting/lightingEvents'
+import { unlockedBy } from '@/features/starmap/lighting/unlocked'
 import { subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { pathForTarget, sameTarget, type LayerTarget } from '@/features/starmap/view/layers'
 
@@ -69,7 +70,9 @@ function waitingKey(source: LightingEventSource): string {
  * counted lit (the header's and the switcher's counts); the same map when
  * there are none. Those of them in `recommended` hold their subject's
  * recommendation too: the marker is drawn on them, not on the star the map
- * recommends now (a teacher's recommendation is left where it is).
+ * recommends now (a teacher's recommendation is left where it is). The
+ * stars a held point unlocks (`unlockedBy`) still wait on it until it is
+ * revealed: they light up after it, the map's unlock moment (card 137).
  */
 export function presentHeld(map: StarMap, held: ReadonlySet<string>, recommended: ReadonlySet<string> = new Set()): StarMap {
   const waiting = map.stars.filter((star) => held.has(star.unitId) && star.state === 'lit')
@@ -93,12 +96,17 @@ export function presentHeld(map: StarMap, held: ReadonlySet<string>, recommended
     return star.unitId === holds ? (star.recommendation ?? { source: 'system' }) : null
   }
 
+  // 卡 137 补：它解锁的星也照旧画成等待中，到同一刻才亮起来（engine 的 celebrate 接着播解锁动效）。
+  const unlocks = unlockedBy(map, new Set(waiting.map((star) => star.unitId)))
+
   const inFocus = uncounted.get(map.subject.subjectId) ?? 0
   return {
     ...map,
     stars: map.stars.map((star) => {
       const recommendation = holder.size > 0 ? recommendationOf(star) : star.recommendation
       if (waiting.includes(star)) return { ...star, state: 'in_progress' as const, recommendation }
+      const by = unlocks.get(star.unitId)
+      if (by !== undefined) return { ...star, recommendation, unlitPrerequisiteIds: [by] }
       return recommendation === star.recommendation ? star : { ...star, recommendation }
     }),
     summary: inFocus ? { ...map.summary, lit: map.summary.lit - inFocus } : map.summary,

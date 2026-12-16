@@ -15,7 +15,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { CLUSTER_TABLE } from '@/features/starmap/route/clusters'
-import { nextSubject, regionById, regionProgress } from '@/features/starmap/constellation/regions'
+import { nextSubject, regionById, regionProgress, subjectRegionProgress } from '@/features/starmap/constellation/regions'
+import { regionMembers } from '@/features/starmap/components/RegionShell'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { StarMapRoute } from '@/features/starmap/StarMapRoute'
 import { KnowledgeMapSourceProvider, projectStarMap } from '@/features/starmap/readModelSource'
@@ -254,7 +255,7 @@ describe('a region on the map route (card 137: no route scene, the same map flow
     expect(container.querySelector(`[data-order-unit="${units[1]}"]`)).toBeNull()
     expect(screen.getByRole('article')).toBeInTheDocument()
     // Back on the region, the learning order is there to pick from.
-    await user.click(container.querySelector<HTMLElement>('[data-star-back]')!)
+    await user.click(container.querySelector<HTMLElement>('[data-starmap-crumb-nebula]')!)
     await waitFor(() => expect(container.querySelector(`[data-order-unit="${units[2]}"]`)).not.toBeNull())
     expect(where()).not.toContain('star=')
     await user.click(container.querySelector<HTMLElement>(`[data-order-unit="${units[2]}"]`)!)
@@ -472,6 +473,49 @@ describe('the shell around the map (card 137)', () => {
     if (kind === 'start' || kind === 'continue') await waitFor(() => expect(where()).toBe(`/map/math/cluster/${regionId}?star=${unitId}`))
   })
 
+  it('卡 138 补：星座区名与「星座名、进度格、点亮数」一行在正中星座上方；底部的卡只剩按钮与圆点。分区与第几座只留给读屏，没有金色状态句', async () => {
+    wideStage()
+    const { container } = await mount('/map/math', fourSubjects())
+    await toCarousel(container, userEvent.setup())
+    const card = await waitFor(() => {
+      const found = container.querySelector<HTMLElement>('[data-carousel-card]')
+      expect(found).not.toBeNull()
+      return found!
+    })
+    const regionId = card.dataset.carouselRegion!
+    const region = regionById(regionId)!
+    const map = projectStarMap(fourSubjects(), { subjectId: 'math', language: 'en' })
+    const inSubject = subjectRegionProgress(map, 'math').filter((p) => p.total > 0)
+    const members = regionMembers(map, regionId)
+    const lit = members.filter((s) => s.state === 'lit').length
+
+    // 标题块：同一座，标题一行，下面一个容器装星座名、进度格、分数。
+    const title = container.querySelector<HTMLElement>('[data-carousel-title]')!
+    expect(title.dataset.carouselRegion).toBe(regionId)
+    expect(title.querySelector('h2')!.textContent).toBe(i18n.t(region.nameKey))
+    const meta = title.querySelector<HTMLElement>('[data-carousel-meta]')!
+    expect(meta.querySelector('[data-carousel-progress]')).not.toBeNull()
+    expect(meta.querySelectorAll('[data-segment]')).toHaveLength(members.length)
+    expect(meta.firstElementChild!.textContent).toBe(i18n.t(region.constellationNameKey))
+    expect(meta.firstElementChild!.className).toContain('truncate')
+    expect(meta.textContent).toContain(i18n.t('starmap:summary.lit', { lit, total: members.length }))
+
+    // 底部的卡不再重复名字与进度：只有按钮与位置圆点，名字只给读屏（卡的组名）。
+    expect(card.querySelector('h2, [data-carousel-meta]')).toBeNull()
+    expect(card).toHaveAttribute('aria-label', i18n.t(region.nameKey))
+
+    // 分区与第几座还在，但只给读屏。
+    const position = title.querySelector<HTMLElement>('[data-carousel-position]')!
+    expect(position).toHaveClass('sr-only')
+    expect(position.textContent).toBe(
+      i18n.t('starmap:carousel138.position', { sector: i18n.t(region.sectorNameKey), index: inSubject.findIndex((p) => p.region.regionId === regionId) + 1, count: inSubject.length }),
+    )
+
+    // 金色状态句去掉了。
+    expect(container.querySelector('[data-carousel-hint]')).toBeNull()
+    expect(i18n.exists('starmap:carousel138.hint.untouched')).toBe(false)
+  })
+
   it('has no subject buttons once a region is open', async () => {
     const { container } = await mount('/map/math/cluster/math-equations')
     await waitFor(() => expect(container.querySelector('[data-learning-order]')).not.toBeNull())
@@ -483,8 +527,8 @@ describe('the shell around the map (card 137)', () => {
     wideStage()
     const { container } = await mount('/map/math/cluster/math-equations')
     await waitFor(() => expect(container.querySelector('[data-learning-order]')).not.toBeNull())
-    expect(container.querySelector('[data-region-ports]')).toBeNull()
-    expect(container.querySelector('[data-region-port]')).toBeNull()
+    expect(container.querySelector('[data-region-ports], [data-region-port-side], [data-region-port]')).toBeNull()
+    expect(container.textContent).not.toMatch(/Where it comes from|Leads on to|prerequisites?\b/)
   })
 
   it('offers "start here" once a session where nothing in the subject is started, and goes to that star', async () => {

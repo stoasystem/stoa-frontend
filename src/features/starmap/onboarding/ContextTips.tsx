@@ -4,8 +4,7 @@
  * once per account (`shownOnce.ts`) and goes on "Got it" or Escape.
  *
  *   - `orderTip`: a constellation close up (level 2), beside the learning
- *     order bar: left comes first; on a wide screen with the sides showing,
- *     where the constellation comes from and where it leads.
+ *     order bar: left comes first (back with card 140's step numbers).
  *   - `prerequisitesTip`: a star's card with stars under "Best learned first"
  *     (`StarCardRelations`), beside those columns; on a phone once the sheet
  *     is pulled up, where they are.
@@ -29,6 +28,7 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
 import { Murmi } from '@/components/brand/Murmi'
+import { WAY_FIRST } from '@/features/starmap/components/bubbleWays'
 import { BUBBLE_EXIT_MS, DOCK_BELOW_PX, murmiFacing, REDUCED_EXIT_MS } from '@/features/starmap/components/MurmiBubble'
 import type { Rect } from '@/features/starmap/lighting/labelPlace'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
@@ -375,7 +375,7 @@ export function ContextTipBubble({ tip, anchor, around = [], sides, say, reveal 
             </p>
           </div>
           <div className="flex justify-end">
-            <Button variant="onSky" size="small" data-context-tip-got-it onClick={() => setLeaving(true)}>
+            <Button {...WAY_FIRST} data-context-tip-got-it onClick={() => setLeaving(true)}>
               {t('contextTips.gotIt')}
             </Button>
           </div>

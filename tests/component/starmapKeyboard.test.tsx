@@ -421,7 +421,8 @@ describe('the keyboard on the map (#141)', () => {
     const { container, navigate, renderer, clock, press } = show(map, { layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId })
     const card = container.querySelector<HTMLElement>('article[aria-labelledby="starmap-star-title"]')!
     const controls = [...container.querySelectorAll<HTMLElement>('[data-starmap-overlay] a, [data-starmap-overlay] button')]
-    expect(controls.filter((control) => card.contains(control)).length).toBeGreaterThan(1)
+    // Its way back is the trail's crumb now (card 136 follow-up), outside the card.
+    expect(controls.filter((control) => card.contains(control)).length).toBeGreaterThan(0)
     expect(controls.some((control) => !card.contains(control))).toBe(true)
     const k0 = renderer.last().scale
     for (const element of [card, ...controls]) {

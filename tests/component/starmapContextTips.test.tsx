@@ -361,6 +361,16 @@ describe('2. a star with stars to learn first', () => {
     await openSheet()
     await waitFor(() => expect(shown('prerequisitesTip')).not.toBeNull())
   })
+
+  it('goes on Escape too', async () => {
+    const { withFirst, at } = places()
+    mountRoute(at(withFirst))
+    await openSheet()
+    await waitFor(() => expect(shown('prerequisitesTip')).not.toBeNull())
+    fireEvent.keyDown(window, { key: 'Escape' })
+    await waitFor(() => expect(tip('prerequisitesTip')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    expect(localStorage.getItem(onceKey('prerequisitesTip', OWNER))).toBe('1')
+  })
 })
 
 describe('3. the first review due', () => {
@@ -383,6 +393,19 @@ describe('3. the first review due', () => {
     await screen.findByRole('button', { name: '3 cards due for review' })
     await act(async () => {})
     expect(tip('reviewTip')).toBeNull()
+  })
+
+  it('comes back at once with "Show the tips again" in the help', async () => {
+    summaryFn.mockResolvedValue(due(3))
+    mountRoute('/map/math')
+    await waitFor(() => expect(shown('reviewTip')).not.toBeNull())
+    fireEvent.click(gotIt('reviewTip'))
+    await waitFor(() => expect(tip('reviewTip')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    fireEvent.click(document.querySelector('[data-starmap-help-button]')!)
+    fireEvent.click(await waitFor(() => document.querySelector<HTMLButtonElement>('[data-starmap-replay-tips]')!))
+    expect(localStorage.getItem(onceKey('reviewTip', OWNER))).toBeNull()
+    await waitFor(() => expect(document.querySelector('[data-starmap-help-dialog]')).toBeNull())
+    await waitFor(() => expect(shown('reviewTip')).not.toBeNull())
   })
 
   it('a tap on the chip it points at counts as read: the reminder goes on as before, one bubble at a time', async () => {
