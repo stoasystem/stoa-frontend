@@ -729,10 +729,13 @@ describe("the parent's switch for one child", () => {
     expect(changed).toHaveTextContent(before.trim())
     expect(changed).toHaveTextContent(after.trim())
     expect(changed).toHaveTextContent(/10/)
-    expect(document.querySelector('[data-child-voice-questions]')).toHaveTextContent(i18n.t('voiceQuestions.off', { ns: 'parent' }))
+    // On, the card says what on means, not "off by default" (#790).
+    expect(document.querySelector('[data-child-voice-questions-state]')).toHaveTextContent(i18n.t('voiceQuestions.on', { ns: 'parent' }))
+    expect(document.querySelector('[data-child-voice-questions]')).not.toHaveTextContent(i18n.t('voiceQuestions.off', { ns: 'parent' }))
     await userEvent.click(toggle)
     await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'false'))
     expect(put).toHaveBeenCalledWith('/parents/me/children/child-1/voice-questions', { allowed: false })
+    expect(document.querySelector('[data-child-voice-questions-state]')).toHaveTextContent(i18n.t('voiceQuestions.off', { ns: 'parent' }))
   })
 
   it('a failed change leaves the switch where it was and says so', async () => {

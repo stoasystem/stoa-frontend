@@ -53,7 +53,7 @@ export function ParentUsagePeriodGroup() {
       </Group>
       {data?.renewalContactEmail && (
         <p className="px-4 text-sm text-caption">
-          <ParentRenewalLine t={t} i18nKey="overview.period.renew" email={data.renewalContactEmail} />
+          <ParentRenewalLine t={t} i18nKey="overview.period.renew" fallbackKey="usagePeriodBanner.renewNoEmail" email={data.renewalContactEmail} />
         </p>
       )}
     </div>

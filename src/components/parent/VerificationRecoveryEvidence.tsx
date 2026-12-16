@@ -3,30 +3,34 @@ import { useTranslation } from 'react-i18next'
 import { formattingLocale } from '@/i18n/languages'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { getAccountStateLabel } from '@/components/parent/accountOperationsView'
+import { NameAndEmail } from '@/components/parent/NameAndEmail'
 import type { AccountOperationsChild, AccountOperationsProfile, AccountOperationsVerification } from '@/types/parentAccountOperations'
 
 type VerificationRecoveryEvidenceProps = {
   parent: AccountOperationsProfile
   children: AccountOperationsChild[]
   admin?: boolean
+  /** The card's heading; a parent's own page names it as theirs (#790). */
+  title?: string
 }
 
 export function VerificationRecoveryEvidence({
   parent,
   children,
   admin = false,
+  title,
 }: VerificationRecoveryEvidenceProps) {
   const { t } = useTranslation('parent')
 
   return (
     <Card className="brand-rule">
       <CardHeader>
-        <CardTitle className="text-base">{t('accountOps.evidence.title')}</CardTitle>
+        <CardTitle className="text-base">{title ?? t('accountOps.evidence.title')}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <VerificationRow
           label={t('accountOps.evidence.parent')}
-          name={parent.name || parent.email}
+          name={parent.name}
           email={parent.email}
           verification={parent.verification}
           admin={admin}
@@ -35,7 +39,7 @@ export function VerificationRecoveryEvidence({
           <VerificationRow
             key={child.studentId}
             label={t('accountOps.evidence.child')}
-            name={child.profile.name || child.profile.email}
+            name={child.profile.name}
             email={child.profile.email}
             verification={child.profile.verification ?? child.verification}
             admin={admin}
@@ -54,7 +58,7 @@ function VerificationRow({
   admin,
 }: {
   label: string
-  name: string
+  name?: string | null
   email: string
   verification?: AccountOperationsVerification
   admin: boolean
@@ -67,8 +71,7 @@ function VerificationRow({
       <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="text-xs uppercase text-muted-foreground">{label}</p>
-          <p className="mt-1 truncate font-semibold text-foreground">{name}</p>
-          <p className="truncate text-sm text-muted-foreground">{email}</p>
+          <NameAndEmail name={name} email={email} className="mt-1" />
         </div>
         <p className="text-sm font-medium text-foreground">
           {getAccountStateLabel(verification?.supportAction, t)}

@@ -171,7 +171,7 @@ export function AccountMenu({
 
           {!forcedChange && (
             <LinkItem to={targets.profile} icon={UserRound}>
-              {t('navigation.profile')}
+              {t(targets.profileLabelKey)}
             </LinkItem>
           )}
 

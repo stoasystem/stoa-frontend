@@ -4,6 +4,7 @@ import { Group, Pill, Row } from '@/components/base'
 import { PageContainer } from '@/components/common/PageContainer'
 import { PageHeader } from '@/components/common/PageHeader'
 import { NoLinkedChildrenNotice } from '@/components/parent/NoLinkedChildrenNotice'
+import { ParentLoadError } from '@/components/parent/ParentLoadError'
 import { ParentDashboardSkeleton } from '@/components/parent/ParentDashboardSkeleton'
 import { ParentUsagePeriodGroup } from '@/components/parent/ParentUsagePeriodGroup'
 import { ParentValueCard } from '@/components/parent/ParentValueCard'
@@ -35,7 +36,9 @@ export function ParentDashboardPage() {
       <PageContainer className="max-w-[880px] space-y-6 p-0">
         <PageHeader title={t('dashboardTitle')} description={t('dashboardDescription')} />
         {childrenQuery.isLoading && <ParentDashboardSkeleton showHeader={false} />}
-        {childrenQuery.isError && <p role="alert" className="text-sm text-red">{t('loadChildrenFailed')}</p>}
+        {childrenQuery.isError && (
+          <ParentLoadError message={t('loadChildrenFailed')} onRetry={() => childrenQuery.refetch()} />
+        )}
         {childrenQuery.data && children.length === 0 && (
           <NoLinkedChildrenNotice headline={t('noChildren')} />
         )}

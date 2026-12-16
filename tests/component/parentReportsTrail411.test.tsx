@@ -69,6 +69,7 @@ vi.mock('@/hooks/parent/useChildLearningHistoryQuery', () => ({
 }))
 vi.mock('@/hooks/parent/useChildReportQuery', () => ({
   useChildReportQuery: () => ({ isLoading: false, isError: false, data: { status: 'missing', report: null, message: '' } }),
+  useChildReportForWeekQuery: () => ({ isLoading: false, isError: false, data: undefined }),
 }))
 vi.mock('@/hooks/learning/useLearningOperationsQueries', () => ({
   useParentChildProgressQuery: () => ({ isLoading: false, error: null, data: undefined }),

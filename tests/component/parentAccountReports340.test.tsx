@@ -43,6 +43,7 @@ vi.mock('@/hooks/parent/useParentAccountOperationsQuery', () => ({
 }))
 vi.mock('@/hooks/parent/useChildReportQuery', () => ({
   useChildReportQuery: () => state.report,
+  useChildReportForWeekQuery: () => ({ isLoading: false, isError: false, data: undefined }),
 }))
 vi.mock('@/hooks/parent/useChildLearningSummaryQuery', () => ({
   useChildLearningSummaryQuery: () => ({ data: undefined, isLoading: false, isError: false }),

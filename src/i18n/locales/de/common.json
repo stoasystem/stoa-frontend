@@ -378,7 +378,7 @@
       "title": "Erste Schritte mit STOA"
     },
     "parentAccountOperations": {
-      "title": "Status des Familienkontos"
+      "title": "Konto und Familie"
     },
     "privacy": {
       "title": "Datenschutzerklärung"
@@ -562,7 +562,8 @@
     "paused": "Deine Nutzungsdauer ist abgelaufen: Fragen stellen und eine Lehrperson fragen sind pausiert. Verlauf und Üben gehen wie gewohnt weiter.",
     "renewal": {
       "parent": "Bitte deine Eltern, sie zu verlängern.",
-      "contact": "Zum Verlängern schreib STOA: <email>{{email}}</email>"
+      "contact": "Zum Verlängern schreib STOA: <email>{{email}}</email>",
+      "contactNoEmail": "Zum Verlängern wende dich an STOA."
     }
   },
   "usagePeriodBanner": {

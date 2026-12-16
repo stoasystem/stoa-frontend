@@ -246,11 +246,12 @@ describe('P6: the child page names weak topics', () => {
       },
     }
     renderChild()
-    const card = within(weakCard(deParent))
-    expect(card.getByText('Bruchrechnen')).toBeInTheDocument()
-    expect(card.getByText('Satz des pythagoras')).toBeInTheDocument()
-    expect(card.queryByText('satz-des-pythagoras')).not.toBeInTheDocument()
-    expect(card.queryByText(deChat.subjects.math)).not.toBeInTheDocument()
+    // The learning profile's card lists them, once: the summary's second card is
+    // not drawn beside it (#790).
+    expect(screen.queryByText(deParent.summary.weakTopics)).not.toBeInTheDocument()
+    expect(screen.getAllByText('Bruchrechnen')).toHaveLength(1)
+    expect(screen.getAllByText('Satz des pythagoras')).toHaveLength(1)
+    expect(screen.queryByText('satz-des-pythagoras')).not.toBeInTheDocument()
   })
 })
 

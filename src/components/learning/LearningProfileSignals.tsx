@@ -5,6 +5,7 @@ import { formattingLocale } from '@/i18n/languages'
 import { SectionHeader } from '@/components/common/SectionHeader'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
+import { getTopicLabel } from '@/lib/displayLabels'
 import { formatDayAndMonth } from '@/lib/formatDateTime'
 import { learningSubjectLabelKey, type LearningProfile, type LearningSubjectDefinition } from '@/types/learningProfile'
 
@@ -110,7 +111,7 @@ export function LearningProfileSignals({
                       <div key={`${topic.subject}-${topic.topicId}`} className="py-3 first:pt-0 last:pb-0">
                         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                           <div>
-                            <p className="text-sm font-medium">{topic.label}</p>
+                            <p className="text-sm font-medium">{readableWeakTopic(topic, tPractice)}</p>
                             <p className="mt-1 text-xs text-muted-foreground">
                               {formatSubjectLabel(profile, topic.subject, tChat)}
                               {topic.latestEvidenceAt
@@ -163,6 +164,18 @@ function SignalMetric({
       <p className="mt-1 text-base font-semibold">{value}</p>
     </div>
   )
+}
+
+/*
+ * A weak topic's name as a parent reads it: its label when that is words, the
+ * topic spelled out when the label is an id ("satz-des-pythagoras") or
+ * missing. This card is now the only place the child page lists weak topics
+ * (#790), so it does what the second card used to (#339).
+ */
+function readableWeakTopic(topic: { label?: string | null; topicId: string }, t: TFunction) {
+  const label = topic.label?.trim() ?? ''
+  if (/\s/.test(label)) return label
+  return getTopicLabel(label || topic.topicId, t)
 }
 
 function formatRolloutState(state: string, t: TFunction) {

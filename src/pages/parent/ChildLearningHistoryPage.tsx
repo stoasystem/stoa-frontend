@@ -2,7 +2,10 @@ import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { BackButton } from '@/components/common/BackButton'
 import { Breadcrumbs } from '@/components/common/Breadcrumbs'
+import { LoadingState } from '@/components/common/LoadingState'
 import { PageActions } from '@/components/common/PageActions'
+import { PageContainer } from '@/components/common/PageContainer'
+import { ParentLoadError } from '@/components/parent/ParentLoadError'
 import { ChildLearningHistoryList } from '@/components/parent/ChildLearningHistoryList'
 import { useChildLearningHistoryQuery } from '@/hooks/parent/useChildLearningHistoryQuery'
 import { useChildLearningSummaryQuery } from '@/hooks/parent/useChildLearningSummaryQuery'
@@ -21,7 +24,7 @@ export function ChildLearningHistoryPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <PageContainer className="p-0">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <Breadcrumbs
             items={[
@@ -39,14 +42,12 @@ export function ChildLearningHistoryPage() {
           <h1 className="text-2xl font-semibold">{t('historyTitle')}</h1>
           <p className="mt-2 text-sm text-muted-foreground">{t('history.description')}</p>
         </div>
-        {historyQuery.isLoading && (
-          <p role="status" className="text-sm text-muted-foreground">{t('history.loading')}</p>
-        )}
+        {historyQuery.isLoading && <LoadingState message={t('history.loading')} />}
         {historyQuery.isError && (
-          <p role="alert" className="text-sm text-destructive">{t('history.loadFailed')}</p>
+          <ParentLoadError message={t('history.loadFailed')} onRetry={() => historyQuery.refetch()} />
         )}
         {historyQuery.data && <ChildLearningHistoryList items={historyQuery.data.items} />}
-      </div>
+      </PageContainer>
     </DashboardLayout>
   )
 }

@@ -9,6 +9,7 @@ import { LoadingState } from '@/components/common/LoadingState'
 import { PageContainer } from '@/components/common/PageContainer'
 import { PageActions } from '@/components/common/PageActions'
 import { PageHeader } from '@/components/common/PageHeader'
+import { ParentLoadError } from '@/components/parent/ParentLoadError'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useParentChildProgressQuery } from '@/hooks/learning/useLearningOperationsQueries'
 import { useChildLearningSummaryQuery } from '@/hooks/parent/useChildLearningSummaryQuery'
@@ -30,6 +31,29 @@ function familyTarget(assignment: LearningAssignment, t: TFunction) {
   const subject = getSubjectLabel(assignment.subject, t) || t('progress.subjectPending')
   const topics = assignment.topicIds.map((topicId) => getTopicLabel(topicId, t)).join(', ')
   return `${subject} / ${topics || t('progress.topicPending')}`
+}
+
+/*
+ * The child's focus areas as a parent reads them (#790): each weak topic of the
+ * learning memory (`weakAreas`: subject, topicId, label, ...), named by its
+ * label or, without one, by the topic's words -- never an id -- with the
+ * subject beside it. One entry per topic.
+ */
+function readableFocusAreas(areas: Array<Record<string, unknown>>, t: TFunction) {
+  const seen = new Set<string>()
+  const result: Array<{ key: string; topic: string; subject: string }> = []
+  areas.forEach((area, index) => {
+    const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
+    const topicId = text(area.topicId) || text(area.topic_id)
+    const topic = text(area.label) || (topicId ? getTopicLabel(topicId, t) : '')
+    if (!topic) return
+    const subject = getSubjectLabel(text(area.subject), t)
+    const key = `${subject}|${topic}`
+    if (seen.has(key)) return
+    seen.add(key)
+    result.push({ key: `${key}|${index}`, topic, subject })
+  })
+  return result
 }
 
 // The same statuses the student's assignment list names (practice namespace);
@@ -77,6 +101,7 @@ export function ParentChildProgressPage() {
   // Opened from Reports, it is Reports' and leads back there, not to the
   // child's summary (#411).
   const trail = useReportsTrail()
+  const focusAreas = progress ? readableFocusAreas(progress.weakAreas, t) : []
 
   return (
     <DashboardLayout>
@@ -105,7 +130,11 @@ export function ParentChildProgressPage() {
         {progressQuery.isLoading && <LoadingState message={t('progress.loading')} />}
         {progressQuery.error && (
           // The ApiError's own text is the backend's English (#256).
-          <ErrorState title={t('progress.loadFailed')} message={t('progress.loadFailedMessage')} />
+          <ParentLoadError
+            title={t('progress.loadFailed')}
+            message={t('progress.loadFailedMessage')}
+            onRetry={() => progressQuery.refetch()}
+          />
         )}
 
         {progress && (
@@ -125,11 +154,35 @@ export function ParentChildProgressPage() {
               </Card>
               <Card>
                 <CardContent className="pt-6">
-                  <p className="flex items-center gap-2 text-2xl font-semibold"><Target className="h-5 w-5" /> {progress.weakAreas.length}</p>
+                  <p className="flex items-center gap-2 text-2xl font-semibold"><Target className="h-5 w-5" /> {focusAreas.length}</p>
                   <p className="text-sm text-muted-foreground">{t('progress.focusAreas')}</p>
                 </CardContent>
               </Card>
             </div>
+
+            {/* The figure above counts these; the list was never drawn (#790). */}
+            <Card data-focus-areas>
+              <CardHeader>
+                <CardTitle className="text-xl">{t('progress.focusAreas')}</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {focusAreas.length === 0 && (
+                  <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
+                    {t('progress.noFocusAreas')}
+                  </p>
+                )}
+                {focusAreas.length > 0 && (
+                  <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">
+                    {focusAreas.map((area) => (
+                      <li key={area.key} className="rounded-md border p-3">
+                        <p className="text-sm font-semibold text-foreground">{area.topic}</p>
+                        {area.subject && <p className="mt-1 text-sm text-muted-foreground">{area.subject}</p>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
 
             <Card>
               <CardHeader>
