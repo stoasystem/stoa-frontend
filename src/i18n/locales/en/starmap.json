@@ -178,22 +178,9 @@
     "in": "Zoom in",
     "out": "Zoom out"
   },
-  "zoomHint": {
-    "cluster": "Click a constellation to bring it close – or scroll to zoom in.",
-    "clusterTouch": "Tap a constellation to bring it close – or pinch to zoom in.",
-    "far": "Click a constellation to fly into it – or scroll to zoom in.",
-    "farTouch": "Tap a constellation to fly into it – or pinch to zoom in.",
-    "near": "Click any star to open it · scroll out for the whole sky.",
-    "nearTouch": "Tap any star to open it · pinch out for the whole sky."
-  },
   "clusterGuide": {
-    "hintTitle": "Each area is a constellation",
-    "hintTitleChanged": "The star map now shows real constellations",
-    "hintBody": "Each area of the subject is a real constellation. Zoom in with the scroll wheel or two fingers – or tap a constellation to see it up close.",
-    "hintBodyChanged": "Each area of the subject is now a real constellation. Zoom in with the scroll wheel or two fingers – or tap a constellation to see it up close.",
     "gotIt": "Got it",
-    "close": "Close",
-    "more": "More"
+    "close": "Close"
   },
   "shell136": {
     "galaxy": "Galaxy",

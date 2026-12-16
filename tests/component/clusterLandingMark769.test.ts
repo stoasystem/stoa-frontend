@@ -14,10 +14,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { placeOverCard } from '@/features/starmap/onboarding/CarouselLanding'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
-import { hintCluster } from '@/features/starmap/onboarding/ClusterHint'
+import { recommendedIn } from '@/features/starmap/onboarding/firstLanding'
 import { clusterAsDrawn, createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
 import type { SceneData, SceneFrame, StarMapRenderer } from '@/features/starmap/render/types'
-import { subjectOfNebula } from '@/features/starmap/model/starMap'
+import { orderedNebulae, subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { sheetBand } from '@/features/starmap/view/layers'
 import { LANDING_MARK } from '@/features/starmap/view/semanticZoom'
@@ -58,6 +58,13 @@ function context(arcs: Arc[]) {
       return prop in target
     },
   }) as unknown as CanvasRenderingContext2D
+}
+
+/** The constellation a newcomer's landing rings: the one holding the recommended star of the galaxy in focus, else its first. */
+function landingCluster(map: StarMap): string | null {
+  const star = recommendedIn(map)
+  if (star) return star.nebulaId
+  return orderedNebulae(map).find((nebula) => subjectOfNebula(map, nebula.topicId) === map.subject.subjectId && map.stars.some((s) => s.nebulaId === nebula.topicId))?.topicId ?? null
 }
 
 const MAP = () => projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
@@ -110,7 +117,7 @@ const meets = (a: Rect, b: Rect) => Math.min(a.x1, b.x1) > Math.max(a.x0, b.x0) 
 describe('A. the ring round the cluster to start in', () => {
   it('is drawn round the marked cluster only while one is marked', () => {
     const view = wholeView(1280, 800)
-    const clusterId = hintCluster(view.map)!
+    const clusterId = landingCluster(view.map)!
     const index = view.scene().nebulae.findIndex((nebula) => nebula.topicId === clusterId)
     expect(view.real.stats.markCluster ?? -1).toBe(-1)
 
@@ -141,13 +148,13 @@ describe('A. the ring round the cluster to start in', () => {
 
   it('holds still under reduced motion, and pulses with the breath otherwise', () => {
     const still = wholeView(1280, 800)
-    still.engine.setMarkedCluster(hintCluster(still.map))
+    still.engine.setMarkedCluster(landingCluster(still.map))
     for (let i = 0; i < 10; i += 1) still.clock.advance(170)
     expect(new Set(still.frames.slice(-8).map((frame) => frame.markAlpha))).toEqual(new Set([1]))
     still.engine.destroy()
 
     const moving = wholeView(1280, 800, { reducedMotion: false, newcomer: true })
-    moving.engine.setMarkedCluster(hintCluster(moving.map))
+    moving.engine.setMarkedCluster(landingCluster(moving.map))
     // One look a step, over one breath and more.
     const alphas: number[] = []
     for (let i = 0; i < 30; i += 1) {

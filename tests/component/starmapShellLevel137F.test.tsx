@@ -1,16 +1,14 @@
 /*
- * 卡 137 上线后修复：外壳的级别跟画布走；公告卡里写怎么换学科。
+ * 卡 137 上线后修复：外壳的级别跟画布走。（公告卡已随新手引导删除。）
  */
 import { act, fireEvent, render } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { StarMapView } from '@/features/starmap/components/StarMapView'
-import { ClusterHintBubble } from '@/features/starmap/onboarding/ClusterHint'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import i18n from '@/i18n'
-import en from '@/i18n/locales/en/starmap.json'
 import { fakeClock, recordingRenderer } from './starmapHarness'
 
 afterEach(() => {
@@ -55,30 +53,5 @@ describe('外壳的级别', () => {
     expect(root.querySelector('[data-learning-order]')).not.toBeNull()
     expect(root.querySelector('[data-subject-heading]')).toBeNull()
     expect(root.querySelector('[data-subject-edges]')).toBeNull()
-  })
-})
-
-describe('公告卡', () => {
-  it('讲滚轮、双指放大与点星座进近景，不再讲学习路线；有别的学科时，怎么换写在卡里', () => {
-    for (const body of [en.clusterGuide.hintBody, en.clusterGuide.hintBodyChanged]) {
-      expect(body).not.toMatch(/route/i)
-      expect(body).toMatch(/scroll wheel|two fingers/)
-    }
-    const view = render(
-      <I18nextProvider i18n={i18n}>
-        <ClusterHintBubble clusterId="algebra" changed onDismiss={vi.fn()} subjectHint />
-      </I18nextProvider>,
-    )
-    const aside = view.container.querySelector<HTMLElement>('[data-cluster-hint] aside')!
-    const subjects = aside.querySelector<HTMLElement>('[data-hint-subjects]')
-    expect(subjects).not.toBeNull()
-    expect(subjects!.textContent).toContain(en.shell137.keysHint)
-    expect(subjects!.textContent).toContain(en.shell137.swipeHint)
-    const alone = render(
-      <I18nextProvider i18n={i18n}>
-        <ClusterHintBubble clusterId="algebra" changed onDismiss={vi.fn()} />
-      </I18nextProvider>,
-    )
-    expect(alone.container.querySelector('[data-hint-subjects]')).toBeNull()
   })
 })

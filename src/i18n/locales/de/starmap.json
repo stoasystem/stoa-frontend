@@ -178,22 +178,9 @@
     "in": "Hineinzoomen",
     "out": "Herauszoomen"
   },
-  "zoomHint": {
-    "cluster": "Klick auf ein Sternbild, um es heranzuholen – oder scroll hinein.",
-    "clusterTouch": "Tipp auf ein Sternbild, um es heranzuholen – oder zoom mit zwei Fingern hinein.",
-    "far": "Klick auf ein Sternbild, um hineinzufliegen – oder scroll hinein.",
-    "farTouch": "Tipp auf ein Sternbild, um hineinzufliegen – oder zoom hinein.",
-    "near": "Klick auf einen Stern, um ihn zu öffnen · scroll zurück zum ganzen Himmel.",
-    "nearTouch": "Tipp auf einen Stern, um ihn zu öffnen · zoom zurück zum ganzen Himmel."
-  },
   "clusterGuide": {
-    "hintTitle": "Jeder Bereich ist ein Sternbild",
-    "hintTitleChanged": "Die Sternkarte zeigt jetzt echte Sternbilder",
-    "hintBody": "Jeder Bereich des Fachs ist ein echtes Sternbild. Zoome mit dem Mausrad oder zwei Fingern hinein – oder tipp auf ein Sternbild, dann siehst du es aus der Nähe.",
-    "hintBodyChanged": "Jeder Bereich des Fachs ist jetzt ein echtes Sternbild. Zoome mit dem Mausrad oder zwei Fingern hinein – oder tipp auf ein Sternbild, dann siehst du es aus der Nähe.",
     "gotIt": "Verstanden",
-    "close": "Schliessen",
-    "more": "Mehr"
+    "close": "Schliessen"
   },
   "shell136": {
     "galaxy": "Galaxie",
