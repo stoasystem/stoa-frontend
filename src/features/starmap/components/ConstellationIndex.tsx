@@ -25,16 +25,19 @@ export type ConstellationIndexProps = {
 
 type Sector = { sector: string; nameKey: string; rows: RegionProgress[] }
 
-/** 按分区分组，组与组内都保持重组表顺序；没有星的区不列。 */
+/**
+ * 按分区分组，每个分区只成一组：重组表按层级排序（卡 140），同一分区的星座不一定相邻。
+ * 分区按在重组表里第一次出现的顺序排，组内保持重组表顺序；没有星的区不列。
+ */
 export function indexSectors(map: Pick<StarMap, 'stars'>, subjectId: string): Sector[] {
-  const sectors: Sector[] = []
+  const bySector = new Map<string, Sector>()
   for (const row of subjectRegionProgress(map, subjectId)) {
     if (row.total === 0) continue
-    const last = sectors[sectors.length - 1]
-    if (last && last.sector === row.region.sector) last.rows.push(row)
-    else sectors.push({ sector: row.region.sector, nameKey: row.region.sectorNameKey, rows: [row] })
+    const sector = bySector.get(row.region.sector)
+    if (sector) sector.rows.push(row)
+    else bySector.set(row.region.sector, { sector: row.region.sector, nameKey: row.region.sectorNameKey, rows: [row] })
   }
-  return sectors
+  return [...bySector.values()]
 }
 
 export function ConstellationIndex({ map, subjectId, subjectName, wide, currentRegionId, onJump, triggerClassName }: ConstellationIndexProps) {
