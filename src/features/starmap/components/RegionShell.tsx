@@ -1,8 +1,9 @@
 /*
- * 卡 137 星座近景（第 2、3 级）的 DOM 部分：页头、底部学习顺序条与「先学 <星座>」胶囊（左右「从哪里来 / 学完通往」
+ * 卡 137 星座近景（第 2、3 级）的 DOM 部分：页头、底部学习顺序条、缩放级别控件（卡 142：宽屏星座页唯一的缩放）与「先学 <星座>」胶囊（左右「从哪里来 / 学完通往」
  * 侧栏已去掉，卡 139 补 / 卡 140）。画布上的星、连线与序号是 Z 包画的。
  * 第 2 级 = 对准一个星座区（nebula 层），第 3 级 = 选中其中一颗星（star 层，星卡打开）。
  */
+import { Minus, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Fraction } from '@/components/common/Numerals'
@@ -93,6 +94,34 @@ export function RegionHeading({
           </button>
         )}
       </div>
+    </div>
+  )
+}
+
+/** 缩放级别控件（卡 142：宽屏星座页只留它，右下那一对收起）：− 第 N 级 +。− 退一级；第 2 级的 + 选中该接着学的星，第 3 级的 + 放大画布。 */
+export function ZoomLevelControl({
+  level,
+  onOut,
+  onIn,
+  inDisabled,
+}: {
+  level: 2 | 3
+  onOut: () => void
+  onIn: () => void
+  inDisabled: boolean
+}) {
+  const { t } = useTranslation('starmap')
+  const button =
+    'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-on-sky hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent'
+  return (
+    <div role="group" aria-label={t('shell137.level', { level })} data-zoom-level={level} className="starmap-flat flex h-12 items-center rounded-[var(--corner-pill)] px-0.5">
+      <button type="button" aria-label={t('zoom.out')} title={t('zoom.out')} onClick={onOut} className={button}>
+        <Minus size={18} strokeWidth={1.8} aria-hidden="true" />
+      </button>
+      <span className="px-1.5 t-label whitespace-nowrap text-type-primary">{t('shell137.level', { level })}</span>
+      <button type="button" aria-label={t('zoom.in')} title={t('zoom.in')} onClick={onIn} disabled={inDisabled} className={button}>
+        <Plus size={18} strokeWidth={1.8} aria-hidden="true" />
+      </button>
     </div>
   )
 }

@@ -90,13 +90,13 @@ describe('the leads in the sky', () => {
     return { engine, renderer, clock }
   }
 
-  // 卡 141：星座天空不画通往别处星座的线、不写别处星座的名字（去向看第 1 级的树）；本座里的弯线照样流动。
-  it('draws no curve or name out to another constellation; its own curves flow, and with reduced motion they hold still and ask for no frames', () => {
+  // 卡 141：星座天空不画通往别处星座的线、不写别处星座的名字（去向看第 1 级的树）；
+  // 卡 142：本座里的先修虚线也不画，所以没有一条弯线在流动，减少动态时也不要帧。
+  it('draws no curve or name from the chosen star, nothing flows, and with reduced motion it asks for no frames', () => {
     const moving = sky(false)
     const links = moving.renderer.stats.links!
     expect(links.labels).toBe(0)
-    expect(links.flows).toBeGreaterThan(0)
-    expect(moving.clock.pending).toBeGreaterThan(0)
+    expect(links.flows).toBe(0)
     moving.engine.destroy()
     const still = sky(true)
     expect(still.renderer.stats.links!.labels).toBe(0)

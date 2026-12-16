@@ -149,8 +149,6 @@ export type LinkStats = {
   dragLabels: number
   bridgeLabels: number
   flows: number
-  /** 卡 139 补：选中（或拖着）的星的关系弯线，一条一项。 */
-  relations?: readonly RelationCurve[]
 }
 
 /** A name at the screen's edge (or beside a line): where its text goes, the box it holds, how strongly it is drawn. */
@@ -703,22 +701,12 @@ export function drawLinks(
     const fadeOf = (n: number) => Math.max(LINE.fadeMin, (frame.nebulaR[n] ?? 0) * LINE.fade)
     /** Other nebulae a drawn line from the chosen one leads to: the strongest line to each, and (focused) where it runs. */
     const leadsTo = new Map<number, { strength: number; along: { x: number; y: number; ux: number; uy: number; d: number } | null }>()
-    // 卡 139 补：星座天空里选中的星（没有选中时是拖着的星）的关系一律由一套弯线画（`drawRelations`），
-    // 静止、拖动、缩放、动画中都一样：不再有直线，也不再有拖动时的亮白直线。
-    const leadArea: Box = { x0: 0, y0: frame.viewport.top ?? 0, x1: width, y1: height - (frame.viewport.bottom ?? 0) }
-    const relationStar = flat && figuredSky ? (view.focusStar >= 0 ? view.focusStar : drag > 0.001 ? dragStar : -1) : -1
-    const relationAmount = relationStar < 0 ? 0 : relationStar === view.focusStar ? Math.max(view.star, relationStar === dragStar ? drag : 0) : drag
-    const relations: Relation[] = []
     const ends: [number, number][] = []
     const web = waitingWebHint(frame) * (1 - giveWay)
     for (const line of data.lines) {
       if (onPath?.has(`${line.from}:${line.to}`)) continue
-      // 卡 141：星座天空里不画通往别处星座的先修线，去向看第 1 级的树。
-      if (figuredSky && line.fromNebula !== line.toNebula) continue
-      if (relationStar >= 0 && (line.from === relationStar || line.to === relationStar)) {
-        if (relationAmount > 0.001) relations.push({ line, other: line.from === relationStar ? line.to : line.from, unlock: line.from === relationStar })
-        continue
-      }
+      // 卡 142：星座天空里不画先修虚线，星座内的连接由星座线表达，去向看第 1 级的树。
+      if (figuredSky) continue
       const look = starLineLook(line, lineView)
       const { reach, lit } = look
       // The waiting web far out: tier 4 where neither the bridges nor the focus rule reach it (not a quiet line, #747).
@@ -828,20 +816,6 @@ export function drawLinks(
     // One set of names at a time: the nebulae's in the first half of the
     // emphasis, the dragged star's destinations in the second, never both.
     const labelAlpha = Math.max(view.tiers[1] ?? 0, view.star) * Math.max(0, Math.min(1, 1 - 2 * drag))
-    if (relations.length > 0 && flat) {
-      const drawn = drawRelations(ctx, scene, frame, theme, data.galaxyOf, obstacles, relationStar, relations, {
-        area: leadArea,
-        alpha: Math.min(1, relationAmount),
-        ink: flat.ink,
-        ownNames: options.ownNames ?? Infinity,
-        lw,
-        k: lk,
-        trim: endTrim,
-      })
-      stats.labels += drawn.labels
-      stats.flows += drawn.flows
-      stats.relations = drawn.curves
-    }
     // 卡 140：星座天空不写别处星座的名字，去向看第 1 级的树。
     if (!figuredSky && leadsTo.size > 0 && labelAlpha > 0.01 && view.chosen >= 0) {
       const top = frame.viewport.top ?? 0
@@ -903,7 +877,8 @@ export function drawLinks(
     // A dragged star's linked stars off screen (#136 D6): they move too, their
     // lines run to the edge, and the edge names where they lead -- the
     // nebula, and its subject when that is another one ("↗ Waves · Physics").
-    if (drag > 0.5 && frame.drag && relationStar < 0) {
+    // 卡 142：星座天空里不画先修线，拖星时也不画它通往别处的线（卡 139 补：不再有拖动时的亮白直线）。
+    if (drag > 0.5 && frame.drag && !(flat && figuredSky)) {
       stats.dragLabels = drawDragDestinations(ctx, scene, frame, theme, data.galaxyOf, obstacles, Math.min(1, 2 * drag - 1))
     }
   }
@@ -1289,200 +1264,3 @@ function drawDragDestinations(
   return drawn
 }
 
-/**
- * 卡 139 补：选中星的关系，一套弯线，静止、拖动、缩放时都是它。
- * - 先学（先修）：灰色细虚线，虚线朝选中的星流动；解锁：金色虚线，朝去处流动。减少动态（attention.still）时不流动。
- * - 去处在画面里、同一星座：弯线连到那颗星，名字由 L3 的星名规则写在星旁。
- * - 去处在画面里、别的星座：弯线连到那座里最近的一颗，旁边写「星座名 (几颗)」，别的学科再加「 · 学科」。
- * - 去处在画面外：弯线连到屏幕边上的名字（`layoutLeads`），同一座星座的合成一条、一个名字「星座名 (几颗)」。
- * 出了画面或别的星座的至多 `most` 条（画面里同座的短线不算）：多了同座画面外的单颗先并成一组，仍多则先学的、近的优先。
- */
-export const RELATION = { most: 6, bows: [0.14, 0.24, 0.34, 0.06] } as const
-
-type Relation = { line: StarLine; other: number; unlock: boolean }
-type Quad = LeadLayout['curve']
-export type RelationCurve = { key: string; unlock: boolean; stars: readonly number[]; text: string | null; curve: Quad; box: Box | null }
-
-function drawRelations(
-  ctx: CanvasRenderingContext2D,
-  scene: SceneData,
-  frame: SceneFrame,
-  theme: StarMapTheme,
-  galaxyOf: Int16Array,
-  obstacles: LinkObstacles,
-  star: number,
-  relations: readonly Relation[],
-  opts: { area: Box; alpha: number; ink: FlatInk; lw: (px: number) => number; k: number; trim: (star: number) => number; ownNames: number },
-): { curves: RelationCurve[]; labels: number; flows: number } {
-  const { area } = opts
-  const own = scene.nebula[star]
-  const rx = frame.x[star]
-  const ry = frame.y[star]
-  const offX = frame.drag?.offsetX
-  type Target = { q: number; x: number; y: number; d: number }
-  type Group = { key: string; unlock: boolean; nebula: number; targets: Target[] }
-  const groups = new Map<string, Group>()
-  const add = (key: string, unlock: boolean, nebula: number, target: Target) => {
-    const known = groups.get(key)
-    if (known) known.targets.push(target)
-    else groups.set(key, { key, unlock, nebula, targets: [target] })
-  }
-  const seen = new Set<number>()
-  for (const { other: q, unlock } of relations) {
-    if (seen.has(q)) continue
-    seen.add(q)
-    const x = rx + shortestDx(scene.mapX[star], scene.mapX[q]) * frame.scale + (offX ? offX[q] - offX[star] : 0)
-    const y = frame.y[q]
-    const target = { q, x, y, d: Math.hypot(x - rx, y - ry) }
-    const nebula = scene.nebula[q]
-    if (nebula === own) add(inside(x, y, area) ? `s${q}` : `o${q}`, unlock, nebula, target)
-    else add(`n${nebula}:${unlock ? 1 : 0}`, unlock, nebula, target)
-  }
-  const nearest = (g: Group) => Math.min(...g.targets.map((t) => t.d))
-  /** Groups for which `which` holds go into one group of their constellation and direction. */
-  const merge = (list: Group[], which: (g: Group) => boolean): Group[] => {
-    const merged = new Map<string, Group>()
-    for (const group of list) {
-      const key = which(group) ? `n${group.nebula}:${group.unlock ? 1 : 0}` : group.key
-      const known = merged.get(key)
-      if (known) known.targets.push(...group.targets)
-      else merged.set(key, { ...group, key, targets: [...group.targets] })
-    }
-    return [...merged.values()]
-  }
-  let list = [...groups.values()]
-  // 窄舞台上 L3 只写最近几颗相连星的名字：更远的同座星并成一组，名字写在线头。
-  const onScreenOwn = list.filter((g) => g.key.startsWith('s')).sort((a, b) => nearest(a) - nearest(b))
-  const unnamed = new Set(onScreenOwn.slice(opts.ownNames).map((g) => g.key))
-  if (unnamed.size > 0) list = merge(list, (g) => unnamed.has(g.key))
-  // 画面里同座的星：短弯线连到写了名字的星上，不成扇形，不算进 `most`。其余（出了画面、别的星座）至多 `most` 条：
-  // 多了先把同座画面外的单颗并成一组，仍多则先学的先留，再按远近。
-  const counted = (g: Group) => !g.key.startsWith('s')
-  if (list.filter(counted).length > RELATION.most) list = merge(list, (g) => g.key.startsWith('o'))
-  const rank = (g: Group) => (g.unlock ? 1 : 0)
-  const kept = list.filter(counted).sort((a, b) => rank(a) - rank(b) || nearest(a) - nearest(b) || (a.key < b.key ? -1 : 1))
-  list = [...list.filter((g) => !counted(g)), ...kept.slice(0, RELATION.most)]
-
-  ctx.font = LABEL_FONT(theme)
-  ctx.textBaseline = 'middle'
-  ctx.textAlign = 'center'
-  const textOf = (g: Group): string | null => {
-    const single = g.targets.length === 1 && g.nebula === own
-    if (single) return truncateLabel(scene.names[g.targets[0].q])
-    const ga = galaxyOf[g.nebula]
-    const subject = ga >= 0 && ga !== galaxyOf[own] ? scene.galaxies?.[ga]?.name : undefined
-    const count = g.targets.length > 1 ? ` (${g.targets.length})` : ''
-    return `${truncateLabel(scene.nebulae[g.nebula].name)}${count}${subject ? ` · ${subject}` : ''}`
-  }
-  const others = obstacles.stars?.()
-  const circles = others ? [...others.key, ...others.other].filter((c) => Math.hypot(c.x - rx, c.y - ry) > 1) : []
-  const out: RelationCurve[] = []
-  const startTrim = opts.trim(star)
-  const anchorOf = (g: Group) => g.targets.reduce((best, t) => (t.d < best.d ? t : best))
-
-  // 画面外的去处：名字在屏幕边上。
-  const away = list.filter((g) => !inside(anchorOf(g).x, anchorOf(g).y, area))
-  const inputs = away.map((g, i) => {
-    const a = anchorOf(g)
-    const text = fitText(ctx, textOf(g) ?? '', Math.min(220, area.x1 - area.x0 - 40))
-    const ux = (a.x - rx) / Math.max(1, a.d)
-    const uy = (a.y - ry) / Math.max(1, a.d)
-    return { key: i, text, half: ctx.measureText(text).width / 2 + 8, x: rx + ux * startTrim, y: ry + uy * startTrim, ux, uy }
-  })
-  for (const lay of layoutLeads(inputs, area, obstacles, circles, frame.keepOut ?? [])) {
-    const g = away[lay.key]
-    out.push({ key: g.key, unlock: g.unlock, stars: g.targets.map((t) => t.q), text: inputs[lay.key].text, curve: lay.curve, box: lay.box })
-  }
-
-  // 画面里的去处：弯线连到星上。
-  const placed: { x: number; y: number }[][] = []
-  for (const g of list) {
-    const a = anchorOf(g)
-    if (!inside(a.x, a.y, area)) continue
-    if (a.d <= startTrim + opts.trim(a.q) + 2) continue
-    const ux = (a.x - rx) / a.d
-    const uy = (a.y - ry) / a.d
-    const x0 = rx + ux * startTrim
-    const y0 = ry + uy * startTrim
-    const x1 = a.x - ux * opts.trim(a.q)
-    const y1 = a.y - uy * opts.trim(a.q)
-    const length = Math.hypot(x1 - x0, y1 - y0)
-    const nx = -(y1 - y0) / length
-    const ny = (x1 - x0) / length
-    const near = circles.filter((c) => Math.hypot(c.x - a.x, c.y - a.y) > 1)
-    let best: { curve: Quad; cost: number } | null = null
-    for (const [i, bow] of [...RELATION.bows, ...RELATION.bows.map((b) => -b)].entries()) {
-      const curve = { x0, y0, cx: (x0 + x1) / 2 + nx * bow * length, cy: (y0 + y1) / 2 + ny * bow * length, x1, y1 }
-      const cost = leadCost(curve, NO_BOX, obstacles.boxes, near, placed) + (i >= RELATION.bows.length ? 0.5 : 0)
-      if (!best || cost < best.cost) best = { curve, cost }
-      if (cost === 0) break
-    }
-    const curve = best!.curve
-    const points = Array.from({ length: LEAD.samples + 1 }, (_, i) => quadAt(curve, i / LEAD.samples))
-    placed.push(points)
-    for (let i = 1; i < points.length; i += 1) (obstacles.curves ?? obstacles.segments).push({ x0: points[i - 1].x, y0: points[i - 1].y, x1: points[i].x, y1: points[i].y })
-    let text: string | null = null
-    let box: Box | null = null
-    if (!g.key.startsWith('s')) {
-      // 别的星座（或窄舞台上 L3 不写名字的同座星）：名字写在最近那颗星旁边。
-      text = fitText(ctx, textOf(g) ?? '', Math.min(220, area.x1 - area.x0 - 40))
-      const half = ctx.measureText(text).width / 2 + 8
-      const r = opts.trim(a.q) + 4
-      const spots = [
-        { x: a.x + r + half, y: a.y },
-        { x: a.x - r - half, y: a.y },
-        { x: a.x, y: a.y + r + 12 },
-        { x: a.x, y: a.y - r - 12 },
-      ].flatMap((p) => edgeSpots(p.x, p.y, half, area, true).slice(0, 3))
-      // 没有完全空的地方时，只躲开别的名字（可以压线、压星，字有描边）。
-      box = placeEdgeBox(spots, obstacles, area) ?? placeEdgeBox(spots, { segments: [], boxes: obstacles.boxes }, area)
-      if (!box && spots[0]) {
-        box = spots[0]
-        obstacles.boxes.push(box)
-      }
-    }
-    out.push({ key: g.key, unlock: g.unlock, stars: g.targets.map((t) => t.q), text, curve, box })
-  }
-
-  const still = frame.attention?.still ?? true
-  const flow = still ? 0 : ((frame.time ?? 0) / 1000) * LEAD.flowPxPerS
-  let labels = 0
-  ctx.globalAlpha = opts.alpha
-  for (const each of out) strokeRelation(ctx, opts.ink, opts.lw, opts.k, each.curve, each.unlock ? flow : -flow, each.unlock)
-  for (const each of out) {
-    if (!each.box || !each.text) continue
-    emitLabel(ctx, { text: each.text, x: (each.box.x0 + each.box.x1) / 2, y: (each.box.y0 + each.box.y1) / 2, box: each.box, alpha: opts.alpha }, theme, obstacles)
-    labels += 1
-  }
-  ctx.globalAlpha = 1
-  return { curves: out, labels, flows: still ? 0 : out.length }
-}
-
-const NO_BOX: Box = { x0: 0, y0: 0, x1: 0, y1: 0 }
-
-/**
- * 一条关系弯线：底层背景色描边，上面虚线。解锁金色（`lineWalked`），先学灰色（`lineReady`）、细一档。
- * `flow` 为正时虚线从选中的星流向去处，为负时反过来（先学：流向选中的星）。
- */
-function strokeRelation(ctx: CanvasRenderingContext2D, ink: FlatInk, lw: (px: number) => number, k: number, c: Quad, flow: number, unlock: boolean) {
-  const run = () => {
-    ctx.beginPath()
-    ctx.moveTo(c.x0, c.y0)
-    ctx.quadraticCurveTo(c.cx, c.cy, c.x1, c.y1)
-    ctx.stroke()
-  }
-  const thin = (px: number) => lw(px * LINE_LOOK.link.share)
-  ctx.setLineDash([])
-  ctx.strokeStyle = ink.lineHalo
-  ctx.lineWidth = thin(LINE_LOOK.halo)
-  run()
-  const dash = LINE_LOOK.link.dash.map((d) => d * k)
-  ctx.setLineDash(dash)
-  const period = dash.reduce((sum, d) => sum + d, 0) || 1
-  ctx.lineDashOffset = -(((flow % period) + period) % period)
-  ctx.strokeStyle = unlock ? ink.lineWalked : ink.lineReady
-  ctx.lineWidth = thin(unlock ? LINE_LOOK.lit : LINE_LOOK.ready)
-  run()
-  ctx.lineDashOffset = 0
-  ctx.setLineDash([])
-}

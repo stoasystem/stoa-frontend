@@ -477,15 +477,16 @@ function StarQuizEntry({ star }: { star: Star }) {
  * and under the demo line) and 12 px over the docked composer
  * (`--page-bottom-inset`). It hangs from the top of that band, as tall as its content (card 136 follow-up: while it is
  * open the top right's stack folds away, so the band is the whole right
- * column); taller than it, the card scrolls as one, no scroll inside it. The zoom pair is back
- * at the bottom right (card 136, follow-up): the card stands left of its lane,
- * the stage's 24 px margin plus the lane (`ZOOM_LANE`).
+ * column); taller than it, the card scrolls as one, no scroll inside it. The card is open
+ * only on a wide constellation page, where card 142 keeps the "− Level +" control at the
+ * top as the only zoom (the corner pair folds away there): the card keeps the stage's own
+ * 24 px margin on the right.
  */
 /** The zoom pair's lane: 48 wide and 12 to spare, `--starmap-zoom-lane` in the tokens. */
 export const ZOOM_LANE = 60
 export const STAR_CARD_PLACE = {
-  /** The stage's margin and the zoom pair's lane. */
-  right: 24 + ZOOM_LANE,
+  /** The stage's margin (card 142: no zoom pair beside the card). */
+  right: 24,
   top: 'max(calc(76px + var(--starmap-notice-height, 0px)), calc(var(--starmap-top-line, 0px) + 12px))',
   bottom: 'calc(var(--page-bottom-inset, 0px) + 12px)',
 } as const

@@ -5,21 +5,20 @@
  * stage, as tall as its details: its "Weiter" went under the docked Ask
  * composer (a press on its left half sent the draft) and the zoom pair sat
  * over its lower right corner. The card now keeps to the band between the
- * page's controls -- under the top line, over the docked composer, left of
- * the zoom pair. Since card 136 the zoom folds into the status strip at the
- * top; its follow-up put a zoom pair, always shown, back at the bottom right,
- * so the card again stands left of the pair's lane. A later follow-up has the
+ * page's controls -- under the top line, over the docked composer. Since card 142 a wide constellation page zooms only with the
+ * "− Level +" control at the top, so the card keeps the stage's own 24 px
+ * margin on the right. A card 136 follow-up has the
  * card fill that whole band (the top right's stack folds away while it is
  * open) and, taller than it, scroll as one: no scroll region inside it.
  *
  * jsdom lays nothing out, so the band is read off the card's own style and
- * the zoom pair's classes; the preview check in the PR is the layout itself.
+ * the controls in the DOM; the preview check in the PR is the layout itself.
  */
 import { act, render, within } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { STAR_CARD_PLACE, ZOOM_LANE } from '@/features/starmap/components/StarCard'
+import { STAR_CARD_PLACE } from '@/features/starmap/components/StarCard'
 import { StarMapView } from '@/features/starmap/components/StarMapView'
 import type { LayerTarget } from '@/features/starmap/view/layers'
 import i18n from '@/i18n'
@@ -76,19 +75,18 @@ describe('the wide star card keeps clear of the floating controls (#638)', () =>
     view.unmount()
   })
 
-  it('stands left of the zoom pair at the bottom right (card 136, follow-up)', () => {
+  it('keeps the stage’s margin on the right: "− Level +" is the only zoom on a wide constellation page (card 142)', () => {
     const view = showAt(1280, 800)
     const card = view.container.querySelector<HTMLElement>('[data-star-card]')!
-    // The stage's 24 px margin and the pair's lane: 48 wide, 12 to spare.
-    expect(ZOOM_LANE).toBe(60)
-    expect(STAR_CARD_PLACE.right).toBe(24 + ZOOM_LANE)
-    expect(card.style.right).toBe('84px')
-    // By its attribute: the mocked boxes put every panel over the whole stage, so the pair steps aside here.
-    const pair = view.container.querySelector<HTMLElement>('[data-starmap-zoom]')!
-    expect(pair).toHaveAttribute('aria-label', en.zoom.group)
-    expect(pair.className).toContain('right-6')
-    expect(pair.className).toContain('w-[var(--starmap-zoom-width)]')
-    expect(pair.closest('[data-starmap-status]')).toBeNull()
+    expect(STAR_CARD_PLACE.right).toBe(24)
+    expect(card.style.right).toBe('24px')
+    // Card 142: the "− Level +" control stands in the top right's stack (folded with it while the card is open);
+    // no zoom pair at the bottom right beside the card.
+    const level = view.container.querySelector<HTMLElement>('[data-zoom-level]')
+    expect(level).not.toBeNull()
+    expect(level!.closest('[data-starmap-top-tools]')).not.toBeNull()
+    expect(view.container.querySelector('[data-starmap-zoom]')).toBeNull()
+    expect(within(view.container).queryByRole('group', { name: en.zoom.group })).toBeNull()
     view.unmount()
   })
 

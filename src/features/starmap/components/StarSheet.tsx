@@ -45,7 +45,6 @@ export function StarSheet({
   map,
   demo = false,
   star,
-  nebula,
   reducedMotion,
   onRest,
 }: StarCardProps & {
@@ -223,7 +222,7 @@ export function StarSheet({
               </button>
             </h1>
             <p className="m-0 truncate text-[13px] text-[color:var(--on-sky-text-body)]">
-              {t('star.inNebula', { nebula: nebula.name, state: t(`state.${star.state}`) })}
+              {t(`state.${star.state}`)}
             </p>
             <span id={hintId} hidden>
               {t('star.sheetDetails')}

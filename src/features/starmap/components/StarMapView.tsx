@@ -51,7 +51,7 @@ import { ConstellationSearch, FIND_BUTTON } from '@/features/starmap/components/
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { StarSheet } from '@/features/starmap/components/StarSheet'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
-import { LearningOrder, RegionHeading, regionMembers, withoutStar, type ZoomLevel } from '@/features/starmap/components/RegionShell'
+import { LearningOrder, RegionHeading, regionMembers, regionProgressOf, withoutStar, ZoomLevelControl, type ZoomLevel } from '@/features/starmap/components/RegionShell'
 import { subjectStepOf, useSubjectArrows, useSubjectStep } from '@/features/starmap/components/SubjectStep'
 import { Carousel } from '@/features/starmap/components/CarouselCard'
 import { ConstellationTree } from '@/features/starmap/components/ConstellationTree'
@@ -1078,6 +1078,35 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const goRegion = (nebulaId: string) => chooseRef.current({ layer: 'nebula', nebulaId })
   // 卡 137：第 2/3 级底部学习顺序条里的星，按学习顺序。
   const regionStars = useMemo(() => (shellNebula ? regionMembers(map, shellNebula.topicId) : []), [map, shellNebula])
+  // 第 2 级的 + 选中这个区接着学的星；第 3 级的 + 放大画布。− 退一级：第 3 级回到整座星座，第 2 级回全景。
+  const zoomOut = () => {
+    const engine = engineRef.current
+    if (level === 3 && shellNebula) {
+      if (target.layer === 'star') letGo()
+      engine?.focusRegion(shellNebula.topicId)
+      return
+    }
+    if (target.layer === 'map') engine?.toOverview()
+    else letGo()
+  }
+  // 卡 142：宽屏星座页（第 2、3 级）只留「− Level +」这一个缩放，右下角那一对在这里收起。
+  const zoomLevel =
+    wide && level > 1 && shellNebula ? (
+      <ZoomLevelControl
+        level={level === 3 ? 3 : 2}
+        onOut={zoomOut}
+        onIn={() => {
+          if (level === 3) {
+            engineRef.current?.step('in')
+            return
+          }
+          const nextId = regionProgressOf(map, shellNebula.topicId)?.nextUnitId
+          const star = regionStars.find((s) => s.unitId === nextId) ?? regionStars.find((s) => s.state !== 'lit') ?? regionStars[0]
+          if (star) chooseRef.current({ layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId })
+        }}
+        inDisabled={level === 3 ? visible.zoom.atMax : regionStars.length === 0}
+      />
+    ) : null
   // 卡 138 A：转盘在第 1 级对准学科时出现；信息卡的高度交给画布，正中星座框让出它。
   const carouselUp = figuredSky && target.layer === 'map' && level === 1 && stars.length > 0 && carousel !== null
   // 卡 140：第 1 级默认是学科星座树，可切回转盘；?view=carousel 直接进转盘。
@@ -1339,7 +1368,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   )
   const tallyShown = wide && (map.summary.streakDays > 0 || map.summary.score > 0)
   const cardOpenWide = wide && Boolean(currentStar && currentNebula)
-  // A card opened from inside the stack (a star picked from the search; the constellation list on the name's ▾) hides the control the
+  // A card opened from inside the stack (Level +, a star picked from the search; the constellation list on the name's ▾) hides the control the
   // focus was on: the focus goes to the card, not to the page. Again a frame later, for a dialog that
   // hands the focus back to its trigger (now hidden) as it closes. The card closed and the stack back,
   // the focus returns to that control, if nothing else has it.
@@ -1521,6 +1550,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
               >
                 {subjectFold}
                 <div data-starmap-tools-row className="flex max-w-full flex-wrap items-center justify-end gap-2">
+                  {zoomLevel}
                   {findTools}
                   {statusStrip}
                 </div>
@@ -1795,12 +1825,13 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           </div>
         )}
         {/*
-          The zoom pair, bottom right, always there. The wheel, a pinch, a double
+          The zoom pair, bottom right. The wheel, a pinch, a double
           tap and + / - zoom too; these two are the way with one pointer or one
           finger and no gesture (WCAG 2.5.1). Disabled at either end of the zoom.
           After the constellation tree in the DOM: the tree's box reaches the corner and would cover it.
+          Card 142: not on a wide constellation page, where "− Level +" at the top is the only zoom.
         */}
-        {stars.length > 0 && (
+        {stars.length > 0 && !zoomLevel && (
           <div
             ref={zoomPairRef}
             data-starmap-overlay

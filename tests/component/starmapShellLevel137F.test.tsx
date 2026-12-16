@@ -18,7 +18,7 @@ afterEach(() => {
 })
 
 describe('外壳的级别', () => {
-  it('全景上滚轮放大进第 2 级以上：外壳换成画布对准的星座，页头与学习顺序条都在（级别步进器已去掉，卡 137 补），换学科的两侧按钮收起', () => {
+  it('全景上滚轮放大进第 2 级以上：外壳换成画布对准的星座，页头、级别（卡 142：宽屏星座页唯一的缩放）与学习顺序条都在，换学科的两侧按钮收起', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
       x: 0, y: 0, left: 0, top: 0, width: 1440, height: 900, right: 1440, bottom: 900, toJSON: () => ({}),
     } as DOMRect)
@@ -48,8 +48,11 @@ describe('外壳的级别', () => {
     act(() => {
       for (let i = 0; i < 40; i += 1) clock.advance(100)
     })
-    // 第 2 级以上：页头换成星座的；「Level 2/3」步进器已去掉（面包屑、点星与右下缩放按钮做它的事）。
-    expect(root.querySelector('[data-zoom-level]')).toBeNull()
+    // 第 2 级以上：页头换成星座的；卡 142：「− Level +」是宽屏星座页唯一的缩放，右下那一对收起。
+    const level = root.querySelector('[data-zoom-level]')
+    expect(level).not.toBeNull()
+    expect(Number(level!.getAttribute('data-zoom-level'))).toBeGreaterThanOrEqual(2)
+    expect(root.querySelector('[data-starmap-zoom]')).toBeNull()
     expect(root.querySelector('[data-region-heading]')).not.toBeNull()
     expect(root.querySelector('[data-learning-order]')).not.toBeNull()
     expect(root.querySelector('[data-subject-heading]')).toBeNull()

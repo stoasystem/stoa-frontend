@@ -172,12 +172,13 @@ describe('the star map with a card open says each thing once (card 136 follow-up
 
     const closed = show(map, { layer: 'nebula', nebulaId: star.nebulaId }, 1280, 800)
     expect(closed.container.querySelector('[data-star-card]')).toBeNull()
-    // No "Level 2/3" stepper in the row (the trail, a star and the zoom pair do its work).
-    expect(closed.container.querySelector('[data-zoom-level]')).toBeNull()
+    // Card 142: the "− Level +" control is in the tools row, the wide constellation page's only zoom.
+    expect(closed.container.querySelector('[data-starmap-tools-row] [data-zoom-level]')).not.toBeNull()
+    expect(closed.container.querySelector('[data-starmap-zoom]')).toBeNull()
     // The constellation list opens from the ▾ by the constellation's name in the stack, not from a button in the tools row.
     expect(closed.container.querySelector('[data-starmap-tools-row] [data-starmap-index-button]')).toBeNull()
     expect(closed.container.querySelector('[data-starmap-top-tools] [data-region-heading] [data-starmap-index-button]')).not.toBeNull()
-    for (const locale of [de, en, fr, it_]) expect(locale.shell137).not.toHaveProperty('level')
+    for (const locale of [de, en, fr, it_]) expect(locale.shell137).toHaveProperty('level')
     expect(closed.container.querySelector<HTMLElement>('[data-starmap-top-tools]')!.hidden).toBe(false)
   })
 
@@ -187,7 +188,7 @@ describe('the star map with a card open says each thing once (card 136 follow-up
       const star = map.stars.find((s) => s.nebulaId === 'math-integers')!
       const view = show(map, { layer: 'nebula', nebulaId: star.nebulaId }, 1280, 800)
       const tools = view.container.querySelector<HTMLElement>('[data-starmap-top-tools]')!
-      // The constellation's name and its ▾ (the list): the Level stepper that used to open the card from here is gone.
+      // The constellation's name and its ▾ (the list).
       const control = tools.querySelector<HTMLElement>('[data-region-heading] [data-starmap-index-button]')!
       expect(control).not.toBeNull()
       act(() => control.focus())

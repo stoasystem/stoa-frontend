@@ -1,12 +1,11 @@
 /*
- * 卡 139 补：选中星的关系只有一套画法：静止、拖星、拖天空、缩放时都是弯线，没有一条直线从选中的星出去；
- * 每条弯线都有名字（画面里同座的星由 L3 星名写，别的写在线头），同一座星座的去处合成一条「星座名 (几颗)」，
- * 出本座或出画面的至多 6 条。
+ * 卡 142：星座天空里选中一颗星时不画先修虚线（先学的、学完解锁的都不画），星座内的连接由星座线表达，
+ * 去向看第 1 级的树。卡 139 补留下的一条：静止、拖星、拖天空、缩放时都没有一条直线从选中的星出去
+ * （拖动时也不再有亮白直线）。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
-import { RELATION } from '@/features/starmap/render/links'
 import type { SceneData, SceneFrame, StarMapRenderer } from '@/features/starmap/render/types'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { orderedStars } from '@/features/starmap/model/starMap'
@@ -98,33 +97,14 @@ function straightRelations(s: Chosen): string[] {
 }
 
 function checkRelations(s: Chosen, state: string) {
-  const relations = s.real.stats.links?.relations ?? []
-  expect(relations.length, state).toBeGreaterThan(0)
-  // Curves that leave the constellation or the screen: at most `most` (short ones to named stars beside it do not fan out).
-  const own0 = s.scene().nebula[s.focus]
-  expect(relations.filter((c) => c.box !== null || s.scene().nebula[c.stars[0]] !== own0).length, state).toBeLessThanOrEqual(RELATION.most)
+  // No relation lines at all: no curves, no straight strokes from the chosen star, no names at the screen's edge for a drag.
+  const links = s.real.stats.links
+  expect(links?.lines ?? 0, state).toBe(0)
+  expect(links?.dragLabels ?? 0, state).toBe(0)
   expect(straightRelations(s), state).toEqual([])
-  const own = s.scene().nebula[s.focus]
-  const names = new Set((s.real.stats.starNames ?? []).map((box) => box.star))
-  for (const curve of relations) {
-    const nebulae = new Set(curve.stars.map((q) => s.scene().nebula[q]))
-    // One curve, one constellation; several stars there are one curve with a count.
-    expect(nebulae.size, `${state} ${curve.key}`).toBe(1)
-    if (curve.stars.length > 1) expect(curve.text, `${state} ${curve.key}`).toContain(`(${curve.stars.length})`)
-    // Every curve ends at a name: its own label, or (a star of this constellation on screen) the star's name.
-    const labelled = curve.box !== null && Boolean(curve.text)
-    const sameOnScreen = curve.stars.length === 1 && s.scene().nebula[curve.stars[0]] === own && curve.box === null
-    if (sameOnScreen) expect(names.has(curve.stars[0]), `${state}: ${s.scene().names[curve.stars[0]]} named`).toBe(true)
-    else expect(labelled, `${state} ${curve.key} labelled`).toBe(true)
-  }
-  // Labels never overlap one another.
-  const boxes = relations.flatMap((curve) => (curve.box ? [curve.box] : []))
-  for (const [i, a] of boxes.entries()) {
-    for (const b of boxes.slice(i + 1)) expect(a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1, state).toBe(false)
-  }
 }
 
-describe('the chosen star’s relations are curves in every state (card 139 follow-up)', () => {
+describe('the chosen star draws no prerequisite lines in the constellation sky (card 142)', () => {
   it('at rest, while the sky is dragged, while the star itself is dragged, and while zooming', () => {
     const s = chosen(1280, 800)
     expect(s.engine.zoomLevel).toBe(3)
@@ -158,16 +138,6 @@ describe('the chosen star’s relations are curves in every state (card 139 foll
     s.engine.wheelBy(40, 640, 400)
     s.clock.advance(32)
     checkRelations(s, 'zoom')
-    s.engine.destroy()
-  })
-
-  // 卡 141：星座天空里只画本座里的关系，通往别处星座的线不画。
-  it('draws only the relations inside the chosen star’s own constellation', () => {
-    const s = chosen(1280, 800)
-    const own = s.scene().nebula[s.focus]
-    const relations = s.real.stats.links?.relations ?? []
-    expect(relations.length).toBeGreaterThan(0)
-    for (const curve of relations) for (const q of curve.stars) expect(s.scene().nebula[q]).toBe(own)
     s.engine.destroy()
   })
 
