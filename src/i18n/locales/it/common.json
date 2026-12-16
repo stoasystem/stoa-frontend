@@ -244,6 +244,7 @@
   },
   "nextStep": "Prossimo passo consigliato",
   "notifications": {
+    "actionFailed": "Non è stato possibile aggiornare la notifica. Controlla la connessione e riprova.",
     "archiveItem": "Archivia «{{title}}»",
     "connection": {
       "checking": "Controllo aggiornamenti",
@@ -600,7 +601,10 @@
     "again": "Disiscriviti di nuovo",
     "invalid": "Questo link non è valido. Usa il link dell’e-mail più recente, oppure modifica le impostazioni e-mail nell’app dopo aver effettuato l’accesso.",
     "failed": "Non ha funzionato. Controlla la connessione e riprova.",
-    "retry": "Riprova"
+    "retry": "Riprova",
+    "undoing": "Annullamento in corso …",
+    "openApp": "Torna a STOA",
+    "signIn": "Accedi per modificare tutte le impostazioni e-mail"
   },
   "grades": {
     "grade_1_primary": "1ª elementare",

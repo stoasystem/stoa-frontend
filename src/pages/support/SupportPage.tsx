@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { PageContainer } from '@/components/common/PageContainer'
 import { PageHeader } from '@/components/common/PageHeader'
 import { SupportInfoSection } from '@/components/support/SupportInfoSection'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { DashboardLayout } from '@/layouts/DashboardLayout'
@@ -51,7 +50,7 @@ export function SupportPage() {
           actions={
             <>
               <Button variant="outline" asChild>
-                <a href={contactHref} target="_blank" rel="noopener noreferrer">
+                <a href={contactHref}>
                   {t('common:navigation.contact')}
                 </a>
               </Button>
@@ -64,13 +63,16 @@ export function SupportPage() {
           }
         />
 
-        <div className="flex flex-wrap gap-2">
-          {tagKeys.map((key) => (
-            <Badge key={key} variant="secondary">
+        {/* What the page covers, as a plain line: drawn as chips, these read
+            as filters that did nothing when pressed (#791). */}
+        <ul className="m-0 flex list-none flex-wrap gap-x-2 gap-y-1 p-0 text-sm text-muted-foreground" data-support-topics>
+          {tagKeys.map((key, index) => (
+            <li key={key} className="flex items-center gap-2">
+              {index > 0 && <span aria-hidden="true">·</span>}
               {t(`support:tags.${key}`)}
-            </Badge>
+            </li>
           ))}
-        </div>
+        </ul>
 
         <section className="grid gap-6 lg:grid-cols-2">
           {sectionKeys.map(({ key, icon }) => (
@@ -83,7 +85,8 @@ export function SupportPage() {
           ))}
         </section>
 
-        <section className="grid gap-6 lg:grid-cols-[0.95fr_1.05fr]">
+        {/* One card: a two-column grid left its right half empty (#791). */}
+        <section className="max-w-2xl">
           <Card>
             <CardHeader>
               <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-md bg-primary/10 text-primary">
@@ -101,20 +104,17 @@ export function SupportPage() {
                 <a
                   className="hover:text-foreground"
                   href={contactHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
                 >
                   {stoaContactInfo.email}
                 </a>
               </p>
               <Button asChild variant="outline" size="sm">
-                <a href={contactHref} target="_blank" rel="noopener noreferrer">
+                <a href={contactHref}>
                   {t('common:navigation.contact')}
                 </a>
               </Button>
             </CardContent>
           </Card>
-
         </section>
       </PageContainer>
     </Layout>

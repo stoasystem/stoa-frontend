@@ -1,11 +1,12 @@
-import { Camera, Check, Image as ImageGlyph } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { Camera, Check, Image as ImageGlyph, Loader2 } from 'lucide-react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
 import { ICON } from '@/components/base/sizes'
+import { LanguageSwitcher } from '@/components/common/LanguageSwitcher'
 import { Seo } from '@/components/common/Seo'
+import { StoaLogo } from '@/components/common/StoaLogo'
 import { usePhoneUpload, type PhoneUploadPhase } from '@/features/uploads/usePhoneUpload'
-import { AuthLayout } from '@/layouts/AuthLayout'
 import {
   CAMERA_ACCEPT_ATTRIBUTE,
   IMAGE_SOURCE_MAX_BYTES,
@@ -20,6 +21,31 @@ import {
  */
 function codeFromAddress() {
   return window.location.hash.replace(/^#/, '').trim()
+}
+
+/**
+ * The page's own frame: the logo, which leads nowhere, and the language.
+ *
+ * Not the sign-in pages' frame. That one has the site's navigation and footer,
+ * and the code has left the address by the time the page shows: a tap on any
+ * of those links, then Back, came back to a page with no code, for good
+ * (#791). Here there is nothing to leave by.
+ */
+function PhoneUploadShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="premium-shell flex min-h-screen flex-col text-foreground" data-phone-upload-shell>
+      <header
+        className="flex items-center justify-between gap-3 px-5 py-3"
+        style={{ paddingTop: 'calc(env(safe-area-inset-top) + 12px)' }}
+      >
+        <StoaLogo size="sm" />
+        <LanguageSwitcher compact />
+      </header>
+      <main className="flex flex-1 justify-center px-5 pt-4 pb-10">
+        <div className="w-full max-w-md">{children}</div>
+      </main>
+    </div>
+  )
 }
 
 /**
@@ -38,7 +64,7 @@ export function PhoneUploadPage() {
   }, [])
 
   return (
-    <AuthLayout>
+    <PhoneUploadShell>
       <Seo title={`${t('phone.title')} | STOA`} />
       <section
         aria-labelledby="phone-upload-title"
@@ -53,24 +79,65 @@ export function PhoneUploadPage() {
           </p>
         )}
       </section>
-    </AuthLayout>
+    </PhoneUploadShell>
   )
 }
 
 function PhoneUpload({ code }: { code: string }) {
   const { t } = useTranslation('uploads')
-  const { phase, choose, retry } = usePhoneUpload(code)
+  const { phase, choose, retry, cancel } = usePhoneUpload(code)
   const camera = useRef<HTMLInputElement>(null)
   const picker = useRef<HTMLInputElement>(null)
+  const preview = usePreview()
 
   const offerChoice = phase.step === 'choose' || (phase.step === 'stopped' && phase.next === 'choose')
+  // The photo on its way, so the student sees which one went (#791). A photo
+  // refused before it was sent is not shown: another is to be chosen.
+  const showPreview = preview.url !== null && !offerChoice
+
+  function pick(file: File | undefined) {
+    if (file) preview.show(file)
+    void choose(file)
+  }
+
+  // Stopped before the code was spent, the page is back to choosing, with the
+  // photo gone; spent, the photo stays, as the one trying again would send.
+  function stop() {
+    if (cancel() === 'choose') preview.hide()
+  }
 
   return (
     <>
       {phase.step !== 'sent' && <p className="m-0 text-[15px] text-caption">{t('phone.intro')}</p>}
-      <p role="status" className="m-0 text-[15px] text-ink">
-        {phase.step === 'sending' && t('phone.sending')}
+      {showPreview && (
+        <img
+          src={preview.url ?? undefined}
+          // The status line says what happens to it; the picture repeats it.
+          alt=""
+          data-phone-preview
+          onError={preview.hide}
+          className="max-h-64 w-full rounded-[12px] border border-[color:var(--card-border)] object-contain"
+        />
+      )}
+      <p role="status" className="m-0 flex items-center gap-2 text-[15px] text-ink">
+        {phase.step === 'sending' && (
+          <>
+            <Loader2
+              aria-hidden="true"
+              data-phone-sending
+              size={ICON.rowLeading}
+              strokeWidth={ICON.stroke}
+              className="shrink-0 animate-spin text-accent motion-reduce:animate-none"
+            />
+            {t('phone.sending')}
+          </>
+        )}
       </p>
+      {phase.step === 'sending' && (
+        <Button fullWidth variant="gray" data-phone-cancel onClick={stop}>
+          {t('phone.cancel')}
+        </Button>
+      )}
       {phase.step === 'sent' && <Sent />}
       {phase.step === 'stopped' && <Stopped phase={phase} />}
       {offerChoice && (
@@ -98,7 +165,7 @@ function PhoneUpload({ code }: { code: string }) {
         data-phone-camera
         className="hidden"
         onChange={(event) => {
-          void choose(event.target.files?.[0])
+          pick(event.target.files?.[0])
           event.target.value = ''
         }}
       />
@@ -109,12 +176,34 @@ function PhoneUpload({ code }: { code: string }) {
         data-phone-picker
         className="hidden"
         onChange={(event) => {
-          void choose(event.target.files?.[0])
+          pick(event.target.files?.[0])
           event.target.value = ''
         }}
       />
     </>
   )
+}
+
+/**
+ * A picture of the chosen photo, from the file itself. A browser that cannot
+ * draw the file (a HEIC outside Safari) shows nothing rather than a broken
+ * image.
+ */
+function usePreview() {
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => () => {
+    if (url) URL.revokeObjectURL(url)
+  }, [url])
+  return {
+    url,
+    show(file: File) {
+      if (typeof URL.createObjectURL !== 'function') return
+      setUrl(URL.createObjectURL(file))
+    },
+    hide() {
+      setUrl(null)
+    },
+  }
 }
 
 function Sent() {

@@ -16,6 +16,7 @@
     "sending": "Envoi de ta photo…",
     "sent": "C’est fait ! Retourne sur ton ordinateur : ta photo t’y attend pour que tu l’ajoutes.",
     "retry": "Réessayer",
+    "cancel": "Annuler",
     "stops": {
       "codeInvalid": "Ce code a expiré ou a déjà été utilisé. Crées-en un nouveau sur ton ordinateur.",
       "rateLimited": "Trop d’essais pour le moment. Attends un moment, puis réessaie.",
@@ -25,7 +26,8 @@
       "empty": "Cette photo est vide. Choisis-en une autre.",
       "unreadable": "Impossible d’ouvrir cette photo. Essaie une autre photo ou une capture d’écran.",
       "retry": "Ça n’a pas marché. Vérifie ta connexion et réessaie.",
-      "newCode": "Ça n’a pas marché. Crée un nouveau code sur ton ordinateur et réessaie."
+      "newCode": "Ça n’a pas marché. Crée un nouveau code sur ton ordinateur et réessaie.",
+      "cancelled": "Envoi annulé. Ce code est maintenant lié à cette photo : envoie-la à nouveau, ou crée un nouveau code sur ton ordinateur pour en envoyer une autre."
     }
   }
 }

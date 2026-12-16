@@ -244,6 +244,7 @@
   },
   "nextStep": "Recommended next step",
   "notifications": {
+    "actionFailed": "The notification could not be updated. Check the connection and try again.",
     "archiveItem": "Archive “{{title}}”",
     "connection": {
       "checking": "Checking for updates",
@@ -596,7 +597,10 @@
     "again": "Unsubscribe again",
     "invalid": "This link is not valid. Use the link in the most recent email, or change your email settings in the app after signing in.",
     "failed": "That did not work. Check the connection and try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "undoing": "Undoing …",
+    "openApp": "Back to STOA",
+    "signIn": "Sign in to change all email settings"
   },
   "grades": {
     "grade_1_primary": "Year 1 (primary school)",

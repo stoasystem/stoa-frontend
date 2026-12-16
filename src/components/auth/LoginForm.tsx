@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CircleAlert } from 'lucide-react'
@@ -33,6 +33,7 @@ export function LoginForm({
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
   const loginMutation = useLoginMutation({ context })
+  const passwordField = useRef<HTMLInputElement>(null)
   const verificationBlocked = loginMutation.isError && isEmailVerificationRequiredError(loginMutation.error)
 
   return (
@@ -73,6 +74,7 @@ export function LoginForm({
       <div className="space-y-2">
         <Label htmlFor="password" className={skyLabelClass}>{t('auth:register.password')}</Label>
         <Input
+          ref={passwordField}
           id="password"
           type="password"
           value={password}
@@ -92,7 +94,17 @@ export function LoginForm({
         </p>
       </div>
       {verificationBlocked && (
-        <EmailVerificationPanel email={email} source="login" surface="sky" />
+        <EmailVerificationPanel
+          email={email}
+          source="login"
+          surface="sky"
+          // The address is confirmed: back to the form, with the email and
+          // password still in it, ready to sign in again (#791).
+          onSignIn={() => {
+            loginMutation.reset()
+            passwordField.current?.focus()
+          }}
+        />
       )}
       {loginMutation.isError && !verificationBlocked && (
         <FieldAlert>
