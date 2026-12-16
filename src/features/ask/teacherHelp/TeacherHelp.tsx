@@ -104,15 +104,30 @@ export function TeacherHelpStatusCard({
     setConfirming(next)
   }
   const name = request.teacherName?.trim() || t('ask.thread.teacherFallback')
-  const title = status ? t(`ask.help.title.${status}`, { name }) : t('ask.help.fallback.title')
   const pill = status ? t(`ask.help.status.${status}`) : t('ask.help.fallback.status')
   const classroom = helpModeOf(request) === 'classroom'
   const classroomReady = classroom && status === 'in_progress'
-  const body =
-    status === 'pending' && teachersOnline === false
-      ? t('ask.help.offline')
-      : classroomReady
-        ? t('ask.help.classroom.ready')
+  // Title and body say the same thing (#789). Still unassigned with no teacher
+  // online, it is not "Finding a teacher for you" over "no teacher is online";
+  // a classroom request a teacher was given but has not accepted is not
+  // "will join this conversation" over "once a teacher accepts, enter the
+  // classroom", and with no teacher online it is not "they will reply here".
+  const offline = status === 'pending' && teachersOnline === false
+  const title = offline
+    ? t('ask.help.offlineTitle')
+    : classroom && status === 'assigned'
+      ? t('ask.help.classroom.assignedTitle', { name })
+      : status
+        ? t(`ask.help.title.${status}`, { name })
+        : t('ask.help.fallback.title')
+  const body = offline
+    ? classroom
+      ? t('ask.help.classroom.offline')
+      : t('ask.help.offline')
+    : classroomReady
+      ? t('ask.help.classroom.ready')
+      : classroom && status === 'assigned'
+        ? t('ask.help.classroom.assigned', { name })
         : classroom && !ended && status
           ? t('ask.help.classroom.waiting')
           : status

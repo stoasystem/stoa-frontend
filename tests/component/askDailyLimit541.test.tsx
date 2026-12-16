@@ -52,14 +52,14 @@ function conversation(): Conversation {
   }
 }
 
-function openAsk() {
+function openAsk(conversationId: string | null = 'c1') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={['/ask/c1']}>
+        <MemoryRouter initialEntries={[conversationId ? `/ask/${conversationId}` : '/ask']}>
           <AskServerProvider value={server}>
-            <AskHost route={{ conversationId: 'c1' }} />
+            <AskHost route={{ conversationId }} />
           </AskServerProvider>
         </MemoryRouter>
       </QueryClientProvider>
@@ -204,4 +204,22 @@ describe('any other failure', () => {
     await userEvent.click(panel.getByRole('button', { name: 'Send again' }))
     await waitFor(() => expect(streamMock).toHaveBeenCalledTimes(2))
   })
+})
+
+describe('the first question of a new conversation (#788)', () => {
+  it.each(Object.keys(LIMIT_WORDS) as Array<keyof typeof LIMIT_WORDS>)(
+    'says the day is used up in %s, not that the conversation could not be started',
+    async (language) => {
+      await i18n.changeLanguage(language)
+      server.refuseNextWith(dailyLimit(), 'createConversation')
+      const panel = openAsk(null)
+
+      await userEvent.type(panel.getByRole('textbox', { name: i18n.t('chat:ask.composerLabel') }), 'Why both sides?{Enter}')
+      await advance(1100)
+
+      expect(await panel.findByRole('alert')).toHaveTextContent(LIMIT_WORDS[language])
+      expect(panel.queryByText(i18n.t('chat:ask.thread.startFailed'))).not.toBeInTheDocument()
+      expect(streamMock).not.toHaveBeenCalled()
+    },
+  )
 })

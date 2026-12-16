@@ -44,7 +44,10 @@
     "automationExplanation": {
       "teacherApproved": "Teacher-approved practice was assigned for {{topic}} based on recent learning signals.",
       "reviewed": "Reviewed practice was prepared for {{topic}} based on recent learning signals."
-    }
+    },
+    "linkLoading": "Finding where this is…",
+    "linkFailed": "The way to this practice could not be loaded.",
+    "linkRetry": "Try again"
   },
   "correct": "Correct",
   "curriculumRollout": {

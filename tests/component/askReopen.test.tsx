@@ -353,3 +353,44 @@ describe('while the usage period is paused (#615)', () => {
     expect(surface()).toHaveAttribute('data-ask-conversation', '')
   })
 })
+
+describe('the latest conversations and the microphone’s bubble (#789)', () => {
+  // A Windows browser: the microphone says how to dictate there.
+  const WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36'
+  beforeEach(() => {
+    Object.defineProperty(window.navigator, 'userAgent', { value: WINDOWS, configurable: true })
+  })
+  afterEach(() => {
+    Reflect.deleteProperty(window.navigator, 'userAgent')
+  })
+  const mic = () => within(docked()).getByRole('button', { name: i18n.t('composer.dictation.label', { ns: 'common' }) })
+  const dictation = () => document.querySelector<HTMLElement>('[data-composer-dictation]')
+
+  it('never stand over the field together: the microphone puts the conversations away', async () => {
+    planet()
+    await userEvent.click(dockedField())
+    expect(await within(recent()!).findByRole('menuitem', { name: /Percentages/ })).toBeInTheDocument()
+
+    // Pressed with no pointer press first (the keyboard, a screen reader): the conversations go all the same.
+    fireEvent.click(mic())
+    expect(dictation()).not.toBeNull()
+    await waitFor(() => expect(recent()).toBeNull())
+    expect(dockedField()).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('a press on the field while the bubble is up does not bring the conversations over it', async () => {
+    planet()
+    await userEvent.click(mic())
+    expect(dictation()).not.toBeNull()
+
+    fireEvent.click(dockedField())
+    expect(dictation()).not.toBeNull()
+    expect(recent()).toBeNull()
+
+    // Put away, the field offers them again.
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(dictation()).toBeNull())
+    await userEvent.click(dockedField())
+    expect(recent()).not.toBeNull()
+  })
+})

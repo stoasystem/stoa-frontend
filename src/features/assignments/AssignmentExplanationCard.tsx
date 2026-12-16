@@ -94,13 +94,23 @@ export function assignmentLink(assignment: LearningAssignment, catalog: Curricul
   return null
 }
 
+/**
+ * Why there is no link yet (#788): the catalog that places the work is still
+ * being read, or could not be read. Without it the card used to show no link
+ * at all, as if the work had nowhere to go.
+ */
+export type AssignmentLinkPending = { kind: 'loading' } | { kind: 'failed'; retry: () => void }
+
 export function AssignmentExplanationCard({
   assignment,
   link,
+  linkPending,
   marker,
 }: {
   assignment: LearningAssignment
   link: AssignmentLink | null
+  /** With no link: the catalog still being read, or failed (with a way to read it again). */
+  linkPending?: AssignmentLinkPending
   /** Beside the title: a teacher's view marks what was just assigned. */
   marker?: ReactNode
 }) {
@@ -153,14 +163,27 @@ export function AssignmentExplanationCard({
           <p className="text-sm font-semibold text-foreground">
             {nextAction(assignment.status, t)}
           </p>
-          {link && (
+          {link ? (
             // One per card, the same words on each: the card's title tells them apart.
             <Button asChild variant="tinted" size="sm">
               <Link to={link.to} aria-describedby={titleId}>
                 {t(link.labelKey)}
               </Link>
             </Button>
-          )}
+          ) : linkPending?.kind === 'loading' ? (
+            <Button variant="tinted" size="sm" disabled aria-busy data-assignment-link="loading" aria-describedby={titleId}>
+              {t('assignments.linkLoading')}
+            </Button>
+          ) : linkPending?.kind === 'failed' ? (
+            <div className="flex flex-wrap items-center gap-2" data-assignment-link="failed">
+              <p className="text-sm text-muted-foreground">
+                {t('assignments.linkFailed')}
+              </p>
+              <Button variant="tinted" size="sm" onClick={linkPending.retry} aria-describedby={titleId}>
+                {t('assignments.linkRetry')}
+              </Button>
+            </div>
+          ) : null}
         </div>
       </CardContent>
     </Card>

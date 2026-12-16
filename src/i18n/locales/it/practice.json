@@ -44,7 +44,10 @@
     "automationExplanation": {
       "teacherApproved": "Il tuo insegnante ha approvato un esercizio su {{topic}}, in base ai tuoi segnali di studio recenti.",
       "reviewed": "È stato preparato un esercizio verificato su {{topic}}, in base ai tuoi segnali di studio recenti."
-    }
+    },
+    "linkLoading": "Ricerca in corso…",
+    "linkFailed": "Non è stato possibile caricare il percorso verso questo esercizio.",
+    "linkRetry": "Riprova"
   },
   "correct": "Corretto",
   "curriculumRollout": {

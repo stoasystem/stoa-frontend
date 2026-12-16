@@ -44,7 +44,10 @@
     "automationExplanation": {
       "teacherApproved": "Ton enseignant a validé un exercice sur {{topic}}, d’après tes signaux d’apprentissage récents.",
       "reviewed": "Un exercice vérifié sur {{topic}} a été préparé d’après tes signaux d’apprentissage récents."
-    }
+    },
+    "linkLoading": "Recherche en cours…",
+    "linkFailed": "Le chemin vers cet exercice n’a pas pu être chargé.",
+    "linkRetry": "Réessayer"
   },
   "correct": "Correct",
   "curriculumRollout": {
