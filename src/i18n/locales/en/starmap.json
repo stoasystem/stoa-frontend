@@ -144,7 +144,6 @@
     "prerequisites": "Best learned first",
     "start": "Start",
     "continue": "Continue",
-    "inNebula": "{{nebula}} · {{state}}",
     "review_one": "Review {{count}} exercise",
     "review_other": "Review {{count}} exercises",
     "reviewSoon": "Coming soon",

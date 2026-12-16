@@ -1231,7 +1231,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           </button>
         </Dialog.Trigger>
       )}
-      {stars.length > 0 && (
+      {stars.length > 0 && !zoomLevel && (
         <>
           {/* Zoom stays on the wheel, a pinch, a double tap and + / -; the buttons fold away here for one pointer or one finger (WCAG 2.5.1). */}
           <button

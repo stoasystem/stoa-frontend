@@ -78,9 +78,9 @@ describe('the wide star card keeps clear of the floating controls (#638)', () =>
     const card = view.container.querySelector<HTMLElement>('[data-star-card]')!
     expect(STAR_CARD_PLACE.right).toBe(24)
     expect(card.style.right).toBe('24px')
-    // The zoom is in the status strip at the top, folded; no zoom pair stands beside the card.
-    const toggle = screen.getByRole('button', { name: en.shell136.zoomMenu })
-    expect(toggle.closest('[data-starmap-status]')).not.toBeNull()
+    // Card 142: on a wide region the "− Level +" control is the only zoom; the folded pair in the status strip is gone.
+    expect(view.container.querySelector('[data-zoom-level]')).not.toBeNull()
+    expect(screen.queryByRole('button', { name: en.shell136.zoomMenu })).toBeNull()
     expect(screen.queryByRole('group', { name: en.zoom.group })).toBeNull()
     view.unmount()
   })

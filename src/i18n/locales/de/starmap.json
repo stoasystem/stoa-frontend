@@ -144,7 +144,6 @@
     "prerequisites": "Am besten zuerst lernen",
     "start": "Starten",
     "continue": "Weiter",
-    "inNebula": "{{nebula}} · {{state}}",
     "review_one": "{{count}} Aufgabe wiederholen",
     "review_other": "{{count}} Aufgaben wiederholen",
     "reviewSoon": "Bald verfügbar",
