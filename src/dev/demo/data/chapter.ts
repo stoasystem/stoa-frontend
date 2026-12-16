@@ -438,6 +438,37 @@ function challengeOf(spec: ExerciseSpec, lesson: number, exercise: number, langu
   }
 }
 
+/**
+ * The explanation cards a lesson opens with (#692), read before its first
+ * exercise and again from the stage (#788). Only the first level of
+ * calculating has them, so the preview shows a lesson with cards (`lesson`)
+ * and one without (`lesson-first`).
+ */
+const SECTIONS: Record<string, { id: string; title: Localized; body: Localized }[]> = {
+  'demo-sine-cosine--rechnen--1': [
+    {
+      id: 'rechnen-1-card-1',
+      title: L('Sine and cosine as ratios', 'Sinus und Kosinus als Verhältnisse', 'Sinus et cosinus comme rapports', 'Seno e coseno come rapporti'),
+      body: L(
+        'In a right triangle, take an acute angle $\\alpha$.\n$\\sin\\alpha = \\dfrac{\\text{opposite}}{\\text{hypotenuse}}$ and $\\cos\\alpha = \\dfrac{\\text{adjacent}}{\\text{hypotenuse}}$.',
+        'Nimm im rechtwinkligen Dreieck einen spitzen Winkel $\\alpha$.\n$\\sin\\alpha = \\dfrac{\\text{Gegenkathete}}{\\text{Hypotenuse}}$ und $\\cos\\alpha = \\dfrac{\\text{Ankathete}}{\\text{Hypotenuse}}$.',
+        'Dans un triangle rectangle, prends un angle aigu $\\alpha$.\n$\\sin\\alpha = \\dfrac{\\text{opposé}}{\\text{hypoténuse}}$ et $\\cos\\alpha = \\dfrac{\\text{adjacent}}{\\text{hypoténuse}}$.',
+        'In un triangolo rettangolo, prendi un angolo acuto $\\alpha$.\n$\\sin\\alpha = \\dfrac{\\text{opposto}}{\\text{ipotenusa}}$ e $\\cos\\alpha = \\dfrac{\\text{adiacente}}{\\text{ipotenusa}}$.',
+      ),
+    },
+    {
+      id: 'rechnen-1-card-2',
+      title: L('Finding a side', 'Eine Seite berechnen', 'Calculer un côté', 'Calcolare un lato'),
+      body: L(
+        'Pick the ratio that holds the side you know and the side you want, then solve for it.\nWith hypotenuse $10$ and $\\alpha = 30^\\circ$: opposite $= 10 \\cdot \\sin 30^\\circ = 5$.',
+        'Wähle das Verhältnis, in dem die bekannte und die gesuchte Seite vorkommen, und löse danach auf.\nMit Hypotenuse $10$ und $\\alpha = 30^\\circ$: Gegenkathete $= 10 \\cdot \\sin 30^\\circ = 5$.',
+        'Choisis le rapport qui contient le côté connu et le côté cherché, puis isole-le.\nAvec une hypoténuse de $10$ et $\\alpha = 30^\\circ$ : opposé $= 10 \\cdot \\sin 30^\\circ = 5$.',
+        'Scegli il rapporto che contiene il lato noto e quello cercato, poi ricavalo.\nCon ipotenusa $10$ e $\\alpha = 30^\\circ$: opposto $= 10 \\cdot \\sin 30^\\circ = 5$.',
+      ),
+    },
+  ],
+}
+
 /** Lesson ids done when the preview opens. */
 export const DEMO_COMPLETED_LESSONS: readonly string[] = DEMO_KNOWLEDGE_POINT.lessons
   .slice(0, DEMO_KNOWLEDGE_POINT.lessonsDone)
@@ -455,6 +486,11 @@ export function demoLessons(language: SupportedLanguage = 'en', completed: reado
     difficulty: index === 0 ? 'intro' : 'practice',
     status: completed.includes(lesson.lessonId) ? 'completed' : 'available',
     estimatedMinutes: ESTIMATED_MINUTES,
+    sections: (SECTIONS[lesson.lessonId] ?? []).map((section) => ({
+      id: section.id,
+      title: localize(section.title, language),
+      body: localize(section.body, language),
+    })),
     challenges: EXERCISES[index].map((spec, exercise) => challengeOf(spec, index, exercise, language)),
   }))
 }
