@@ -78,11 +78,11 @@ function networkSky(lit: string[] = []): NetworkKnowledgeMap {
   }
 }
 
-describe('the switch (#829)', () => {
-  it('is on only for network=1, so the star map stays the default', () => {
-    expect(networkSwitchOn(new URLSearchParams('network=1'))).toBe(true)
-    for (const search of ['', 'network=0', 'network=true', 'networks=1']) {
-      expect(networkSwitchOn(new URLSearchParams(search))).toBe(false)
+describe('the switch (#829; default on since #835)', () => {
+  it('is off only for network=0, so the network is the default', () => {
+    expect(networkSwitchOn(new URLSearchParams('network=0'))).toBe(false)
+    for (const search of ['', 'network=1', 'network=true', 'networks=0']) {
+      expect(networkSwitchOn(new URLSearchParams(search))).toBe(true)
     }
   })
 })

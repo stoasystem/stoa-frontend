@@ -2,11 +2,11 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { AskHost } from '@/features/ask/AskHost'
 import type { AskRoute } from '@/features/ask/useAskController'
-import { networkSwitchOn } from '@/features/learningNetwork/networkSwitch'
+import { networkAskedFor, networkSwitchOn } from '@/features/learningNetwork/networkSwitch'
 import { StarMapRoute } from '@/features/starmap/StarMapRoute'
 import { AppLayout } from '@/layouts/AppLayout'
 
-// The learning network (#829) loads only when its switch is on: off, nothing of it is fetched.
+// The learning network (#829; the default since #835) loads lazily; with `?network=0` nothing of it is fetched.
 const LearningNetworkRoute = lazy(() =>
   import('@/features/learningNetwork/LearningNetworkRoute').then((module) => ({ default: module.LearningNetworkRoute })),
 )
@@ -23,7 +23,8 @@ export function PlanetScreen({ ask, children }: { ask?: AskRoute; children?: Rea
         {children ??
           (network ? (
             <Suspense fallback={null}>
-              <LearningNetworkRoute subjectId={subjectId} />
+              {/* Until the backend sends zones (stoa-backend#758) the old map stands in, unless the network was asked for. */}
+              <LearningNetworkRoute subjectId={subjectId} fallback={networkAskedFor(search) ? undefined : <StarMapRoute />} />
             </Suspense>
           ) : (
             <StarMapRoute />
