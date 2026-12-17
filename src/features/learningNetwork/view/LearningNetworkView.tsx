@@ -16,7 +16,11 @@
  *   nodes      view zones (and root gaps, once #832 names any) with the
  *              product's star glyphs; names within the budget (#828).
  *
- * Nothing moves by itself, so there is no animation to hold under reduced motion.
+ * Selecting a zone (#830, `route/`): a tap (`useZoneTap`) selects it, its
+ * route and names are drawn over the network, its card avoids the route;
+ * empty sky, the card's close button or Escape ends the selection. The only
+ * thing that moves by itself is the light on a math <-> physics line, and it
+ * holds still under reduced motion.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -25,6 +29,11 @@ import { COLUMN_WIDTH, ROW_HEIGHT } from '@/features/learningNetwork/layout/layo
 import type { NetworkZone } from '@/features/learningNetwork/layout/networkInput'
 import { zoneProgress } from '@/features/learningNetwork/networkSource'
 import { fitName } from '@/features/learningNetwork/view/names'
+import { cameraForSelection, PHONE_WIDTH, routeScene, type Dock } from '@/features/learningNetwork/route/routeScene'
+import { RouteEdgeLabels, RouteLines, RouteMarks } from '@/features/learningNetwork/route/RouteLayer'
+import { routeOf, selectableIds } from '@/features/learningNetwork/route/selectionRoute'
+import { ZoneCard } from '@/features/learningNetwork/route/ZoneCard'
+import { useZoneTap } from '@/features/learningNetwork/view/useZoneTap'
 import {
   boundsOf,
   fitCamera,
@@ -39,12 +48,11 @@ import {
 import { PLANET_ART } from '@/features/solarSystem/planetArt'
 import { planetOrMoon } from '@/features/solarSystem/subjectPlanet'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
+import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import type { StarLook } from '@/features/starmap/model/starMap'
 import type { SupportedLanguage } from '@/i18n/languages'
 import type { KnowledgeMapStar } from '@/types/practice'
 
-/** Below this width the phone's name budget applies (ADR 0008 decision 9). */
-const PHONE_WIDTH = 640
 const GLYPH_SIZE = 22
 const PLANET_RADIUS = 14
 /** Where a lane's planet sits, below its root fold, in world units. */
@@ -103,6 +111,11 @@ export function LearningNetworkView({ layout, subjectId, language, zones, starSt
   const [viewport, setViewport] = useState<Viewport | null>(null)
   const [camera, setCamera] = useState<Camera | null>(null)
   const pointers = useRef(new Map<number, Point>())
+  const reducedMotion = usePrefersReducedMotion()
+  // #830: the selected zone, and the dock its card had last (so it does not jump about).
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const cardDock = useRef<Dock | null>(null)
+  const route = useMemo(() => (selectedId ? routeOf(layout, selectedId) : null), [layout, selectedId])
 
   const zoneById = useMemo(() => new Map(zones.map((zone) => [zone.zoneId, zone])), [zones])
   const nodeById = useMemo(() => new Map(layout.nodes.map((node) => [node.id, node])), [layout])
@@ -135,6 +148,7 @@ export function LearningNetworkView({ layout, subjectId, language, zones, starSt
   // Another subject: fit its lane again.
   useEffect(() => {
     setCamera(null)
+    setSelectedId(null)
   }, [subjectId])
 
   // The wheel zooms; registered by hand because React's wheel listener is passive.
@@ -156,13 +170,15 @@ export function LearningNetworkView({ layout, subjectId, language, zones, starSt
     return { x: event.clientX - rect.left, y: event.clientY - rect.top }
   }
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if ((event.target as Element).closest('button')) return
+    if ((event.target as Element).closest('button, [data-zone-card]')) return
+    tap.onDown(event)
     event.currentTarget.setPointerCapture?.(event.pointerId)
     pointers.current.set(event.pointerId, localPoint(event))
   }
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const before = pointers.current.get(event.pointerId)
     if (!before || !viewport) return
+    tap.onMove(event)
     const now = localPoint(event)
     const others = [...pointers.current.entries()].filter(([id]) => id !== event.pointerId).map(([, point]) => point)
     pointers.current.set(event.pointerId, now)
@@ -179,6 +195,7 @@ export function LearningNetworkView({ layout, subjectId, language, zones, starSt
     }
   }
   const onPointerEnd = (event: PointerEvent<HTMLDivElement>) => {
+    if (pointers.current.has(event.pointerId)) tap.onUp(event, event.type === 'pointercancel')
     pointers.current.delete(event.pointerId)
   }
 
@@ -202,13 +219,16 @@ export function LearningNetworkView({ layout, subjectId, language, zones, starSt
     else if (event.key === '+' || event.key === '=') zoomBy(ZOOM_STEP)
     else if (event.key === '-' || event.key === '_') zoomBy(1 / ZOOM_STEP)
     else if (event.key === '0') refit()
+    else if (event.key === 'Escape' && selectedId) selectZone(null)
     else return
     event.preventDefault()
   }
 
   const subjectName = (id: string) => subjectNames.get(id) ?? id
   const phone = (viewport?.width ?? 1024) < PHONE_WIDTH
-  const named = new Set(phone ? layout.names.phone : layout.names.wide)
+  const budget = phone ? layout.names.phone : layout.names.wide
+  // While a zone is selected its route places every name (`route/routeScene.ts`).
+  const named = new Set(route ? [] : budget)
   const shown = layout.nodes.filter((node) => !node.folded && node.kind === 'zone')
   const viewNodes = shown.filter((node) => node.band !== 'cloud')
   const cloudNodes = shown.filter((node) => node.band === 'cloud')
@@ -217,6 +237,42 @@ export function LearningNetworkView({ layout, subjectId, language, zones, starSt
 
   const at = (point: Point) => (camera && viewport ? project(camera, viewport, point) : point)
   const nodeName = (node: NetworkNode) => node.names[language]
+
+  // ---- #830: selection ----
+  const selectable = new Set(selectableIds(layout))
+  const nameOfId = (id: string) => {
+    const fold = foldById.get(id)
+    if (fold) return t('learningNetwork.rootFold', { count: fold.zoneIds.length })
+    const node = nodeById.get(id)
+    return node ? nodeName(node) : id
+  }
+  const sceneInput = route && viewport ? { layout, route, viewport, nameOf: nameOfId, budget, glyphIds: viewNodes.map((node) => node.id) } : null
+  const scene = sceneInput && camera ? routeScene({ ...sceneInput, camera, previousDock: cardDock.current }) : null
+  useEffect(() => {
+    cardDock.current = scene?.card.dock ?? null
+  })
+  function selectZone(id: string | null) {
+    const next = id ? routeOf(layout, id) : null
+    setSelectedId(next ? id : null)
+    if (!next || !viewport || !camera) return
+    cardDock.current = null
+    setCamera(cameraForSelection({ layout, route: next, viewport, camera, nameOf: nameOfId, budget, glyphIds: viewNodes.map((node) => node.id) }))
+  }
+  const tap = useZoneTap((zoneId) => selectZone(zoneId && (selectable.has(zoneId) || route?.throughCloud.includes(zoneId)) ? zoneId : null))
+  const goTo = (id: string) => {
+    const world = nodeById.get(id)?.position ?? foldById.get(id)?.position
+    if (world) setCamera((current) => current && { ...current, x: world.x, y: world.y })
+  }
+  const glyphAt = (id: string, point: Point) => {
+    const { look, progress } = zoneLook(zoneById.get(id), starStates)
+    return (
+      <g transform={`translate(${(point.x - GLYPH_SIZE / 2).toFixed(1)},${(point.y - GLYPH_SIZE / 2).toFixed(1)})`}>
+        <StarGlyph state={look} size={GLYPH_SIZE} progress={progress} />
+      </g>
+    )
+  }
+  const selectedNode = selectedId ? nodeById.get(selectedId) : undefined
+  const selectedProgress = selectedNode ? zoneProgress(zoneById.get(selectedNode.id)?.unitIds ?? [], starStates) : null
 
   return (
     <section
@@ -298,7 +354,7 @@ export function LearningNetworkView({ layout, subjectId, language, zones, starSt
             </g>
 
             {/* lines */}
-            <g data-lines fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <g data-lines fill="none" strokeLinecap="round" strokeLinejoin="round" opacity={route ? 0.5 : 1}>
               {layout.trunks.map((trunk) => (
                 <g key={`${trunk.foldId}->${trunk.targetSubjectId}`} data-trunk={trunk.foldId} opacity={laneOpacity(trunk.targetSubjectId)}>
                   <polyline points={polyline(trunk.path.map(at))} stroke="var(--line-ready)" strokeWidth={2} opacity={0.55} />
@@ -331,6 +387,8 @@ export function LearningNetworkView({ layout, subjectId, language, zones, starSt
                   )
                 })}
             </g>
+
+            {route && <RouteLines layout={layout} route={route} at={at} reducedMotion={reducedMotion} />}
 
             {/* root folds */}
             {layout.folds.map((fold) => {
@@ -375,7 +433,22 @@ export function LearningNetworkView({ layout, subjectId, language, zones, starSt
                 )
               })}
             </g>
+
+            {route && scene && <RouteMarks route={route} scene={scene} glyph={glyphAt} />}
           </svg>
+        )}
+        {scene && <RouteEdgeLabels scene={scene} onGo={goTo} />}
+        {scene && selectedNode && selectedProgress && route && (
+          <ZoneCard
+            rect={scene.card.rect}
+            name={nodeName(selectedNode)}
+            subject={subjectName(selectedNode.subjectId)}
+            lit={selectedProgress.lit}
+            total={selectedProgress.total}
+            upCount={route.up.length}
+            downCount={route.endpoints.length}
+            onClose={() => selectZone(null)}
+          />
         )}
       </div>
 
@@ -412,7 +485,9 @@ export function LearningNetworkView({ layout, subjectId, language, zones, starSt
               <ul>
                 {inView.map((node) => (
                   <li key={node.id}>
-                    {t('learningNetwork.zoneProgress', { name: nodeName(node), lit: node.litCount, total: node.starCount })}
+                    <button type="button" aria-pressed={selectedId === node.id} onClick={() => selectZone(selectedId === node.id ? null : node.id)}>
+                      {t('learningNetwork.zoneProgress', { name: nodeName(node), lit: node.litCount, total: node.starCount })}
+                    </button>
                   </li>
                 ))}
               </ul>

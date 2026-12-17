@@ -22,7 +22,17 @@ function stateFor(year: number | null, studentYear: number | null, index: number
   return 'ready'
 }
 
-export function withDemoNetwork(sky: KnowledgeMapResponse, studentYear: number | null): KnowledgeMapResponse {
+/**
+ * `networkCross=1` (#830): math <-> physics lines the real data does not have yet
+ * (stoa-backend#752 not done), so the preview can show how a line between two
+ * subjects is drawn. Made up: trigonometry leads to waves, energy to vectors.
+ */
+export const DEMO_CROSS_DEPENDENCIES = [
+  { from: 'math-functions', to: 'physics-waves-sound-light' },
+  { from: 'math-equations', to: 'physics-motion-energy' },
+]
+
+export function withDemoNetwork(sky: KnowledgeMapResponse, studentYear: number | null, cross = false): KnowledgeMapResponse {
   const years = fixture.starSchoolYears as Record<string, number | null>
   const known = new Set(sky.stars.map((star) => star.unitId))
   const added = (fixture.zones as FixtureZone[]).flatMap((zone) =>
@@ -50,5 +60,5 @@ export function withDemoNetwork(sky: KnowledgeMapResponse, studentYear: number |
       }),
   )
   const stars = sky.stars.map((star) => ({ ...star, schoolYear: years[star.unitId] ?? null }))
-  return { ...sky, stars: [...stars, ...added], zones: fixture.zones, zoneDependencies: fixture.zoneDependencies } as KnowledgeMapResponse
+  return { ...sky, stars: [...stars, ...added], zones: fixture.zones, zoneDependencies: cross ? [...fixture.zoneDependencies, ...DEMO_CROSS_DEPENDENCIES] : fixture.zoneDependencies } as KnowledgeMapResponse
 }

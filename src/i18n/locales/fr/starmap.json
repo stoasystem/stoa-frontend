@@ -492,6 +492,17 @@
     "empty": {
       "title": "Le réseau d’apprentissage est vide",
       "body": "Il n’y a encore aucune zone de constellation à afficher."
+    },
+    "route": {
+      "goTo": "Aller à {{name}}",
+      "close": "Fermer",
+      "lit": "{{lit}} étoiles allumées sur {{total}}",
+      "comesFrom_one": "s’appuie sur {{count}} domaine",
+      "comesFrom_many": "s’appuie sur {{count}} domaines",
+      "comesFrom_other": "s’appuie sur {{count}} domaines",
+      "leadsTo_one": "mène à {{count}} domaine",
+      "leadsTo_many": "mène à {{count}} domaines",
+      "leadsTo_other": "mène à {{count}} domaines"
     }
   }
 }
