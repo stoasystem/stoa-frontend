@@ -37,7 +37,7 @@ type LinesProps = {
   reducedMotion: boolean
 }
 
-function Flow({ points, color, reducedMotion }: { points: string; color: string; reducedMotion: boolean }) {
+export function Flow({ points, color, reducedMotion }: { points: string; color: string; reducedMotion: boolean }) {
   return (
     <polyline
       points={points}

@@ -206,12 +206,13 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
     const { preferredLocale, effectiveLocale, supportedLocales } = demo().demoStudent
     return { preferredLocale, effectiveLocale, supportedLocales, updatedAt: now() }
   }],
-  ['GET', '/students/me/profile', () => demoProfileNow()],
+  // #834: with the lighthouses kept in `demo/lighthouseChat.ts` (stoa-backend#757 not merged).
+  ['GET', '/students/me/profile', async () => ({ ...demoProfileNow(), lighthouses: (await import('@/dev/demo/lighthouseChat')).demoLighthouses() })],
   // Kept, so the year group saved on /me or in "About you" is the one read back (#184, #591). As the
   // backend (stoa-backend#310): a year group is one of `choices.grade`, or "" for not said. The answer
   // style (stoa-backend#314, #597) is one of `choices.answerStyle`, "" saves `standard`. Any unknown
   // code refuses the whole request.
-  ['PATCH', '/students/me/profile', ({ body }) => {
+  ['PATCH', '/students/me/profile', async ({ body }) => {
     const grade = field<string>(body, 'grade')
     if (typeof grade === 'string' && grade.trim() !== '' && !DEMO_GRADE_CODES.includes(grade.trim())) {
       return refuse(422, 'profile_choice_unknown', 'Choose a year group from the list.')
@@ -221,12 +222,19 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
       return refuse(422, 'profile_choice_unknown', 'Choose an answer style from the list.')
     }
     const primarySubjects = field<string[]>(body, 'primarySubjects')
+    // #834, as stoa-backend#757: the whole list, at most two.
+    const lighthouses = field<string[]>(body, 'lighthouses')
+    if (Array.isArray(lighthouses) && lighthouses.length > 2) return refuse(422, 'lighthouse_limit_exceeded', 'At most two lighthouses.')
+    if (Array.isArray(lighthouses)) {
+      const { saveDemoLighthouses } = await import('@/dev/demo/lighthouseChat')
+      saveDemoLighthouses(lighthouses.filter((id) => typeof id === 'string'))
+    }
     saveDemoProfile({
       answerStyle: typeof answerStyle === 'string' ? answerStyle || 'standard' : undefined,
       grade: typeof grade === 'string' ? grade.trim() : undefined,
       primarySubjects: Array.isArray(primarySubjects) ? primarySubjects.filter((id) => typeof id === 'string') : undefined,
     })
-    return demoProfileNow()
+    return { ...demoProfileNow(), lighthouses: (await import('@/dev/demo/lighthouseChat')).demoLighthouses() }
   }],
   // The plan and the usage period (stoa-backend#343): every page reads it for the reminder (#616),
   // and Ask takes questions only while it runs (#615). `?period=expired` shows both.
@@ -402,7 +410,7 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
   // The sky beside the chapter (#501): what the map says of the demo knowledge point and its
   // small stars, at the page's star count. Loaded when asked: nothing of the app before interception.
   // `networkData=1` (#829): with the zones and school years the learning network reads (`demo/learningNetwork.ts`);
-  // `networkCross=1` (#830) adds made-up math <-> physics lines.
+  // `networkCross=1` adds the math -> physics zone dependencies of stoa-backend#752's 28 approved edges (#834).
   ['GET', '/practice/knowledge-map', async ({ query }) => {
     const sky = (await import('@/dev/preview/lighting')).demoKnowledgeMap(pageStarCount(), query.get('view') === 'skeleton' ? 'skeleton' : 'full')
     // Only for the network: the fixture's stars have no nebula of the demo sky, and the star map would trip on them.
@@ -412,7 +420,36 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
       import('@/dev/demo/learningNetwork'),
       import('@/features/learningNetwork/schoolYear'),
     ])
-    return withDemoNetwork(sky, schoolYearOf(demoProfileNow().grade), page.get('networkCross') === '1')
+    const network = withDemoNetwork(sky, schoolYearOf(demoProfileNow().grade), page.get('networkCross') === '1')
+    // `networkLit=<zone>,<zone>` (#834): every star of those zones lit, to show a lighthouse route's walked (gold) part.
+    const litZones = new Set((page.get('networkLit') ?? '').split(',').filter(Boolean))
+    if (litZones.size === 0) return network
+    const zones = (network as { zones?: { zoneId: string; unitIds: string[] }[] }).zones ?? []
+    const litUnits = new Set(zones.filter((zone) => litZones.has(zone.zoneId)).flatMap((zone) => zone.unitIds))
+    return { ...network, stars: network.stars.map((star) => (litUnits.has(star.unitId) ? { ...star, state: 'lit' as const } : star)) }
+  }],
+  // Murmi's lighthouse chat (#834; stoa-backend#756 not built): the keyword stand-in in
+  // `demo/lighthouseChat.ts`, from the candidates the server would build. `lighthouseChat=quota`
+  // or `=fail` answers as the server would when over quota or when the model fails.
+  ['POST', '/students/me/lighthouse-chat', async ({ body }) => {
+    const mode = new URLSearchParams(window.location.search).get('lighthouseChat')
+    if (mode === 'quota') return refuse(429, 'lighthouse_chat_daily_limit', 'Murmi has chatted enough for today.')
+    if (mode === 'fail') return refuse(503, 'lighthouse_chat_unavailable', 'The model did not answer.')
+    const [chat, lighting, network, { networkSourceOf }, { layoutNetwork }, { lighthouseCandidates }, { schoolYearOf }] = await Promise.all([
+      import('@/dev/demo/lighthouseChat'),
+      import('@/dev/preview/lighting'),
+      import('@/dev/demo/learningNetwork'),
+      import('@/features/learningNetwork/networkSource'),
+      import('@/features/learningNetwork/layout/layoutNetwork'),
+      import('@/features/learningNetwork/lighthouse/lighthouseRoutes'),
+      import('@/features/learningNetwork/schoolYear'),
+    ])
+    const studentYear = schoolYearOf(demoProfileNow().grade)
+    const sky = network.withDemoNetwork(lighting.demoKnowledgeMap(pageStarCount(), 'full'), studentYear) as Parameters<typeof networkSourceOf>[0]
+    const source = networkSourceOf(sky)
+    if (source.kind !== 'ready') return refuse(503, 'lighthouse_chat_unavailable', 'No network to suggest from.')
+    const layout = layoutNetwork({ ...source, studentYear })
+    return chat.murmiReply(body as Parameters<typeof chat.murmiReply>[0], lighthouseCandidates(layout, chat.demoLighthouses()))
   }],
   // The stars around one in full (#503).
   ['GET', '/practice/knowledge-map/stars', async ({ query }) =>

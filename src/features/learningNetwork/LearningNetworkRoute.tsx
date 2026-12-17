@@ -14,6 +14,8 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { layoutNetwork } from '@/features/learningNetwork/layout/layoutNetwork'
 import { LearningNetworkView } from '@/features/learningNetwork/view/LearningNetworkView'
+import { lighthousesOf } from '@/features/learningNetwork/lighthouse/contract'
+import { WithLighthouses } from '@/features/learningNetwork/lighthouse/LighthouseGuide'
 import { networkSourceOf, type NetworkKnowledgeMap } from '@/features/learningNetwork/networkSource'
 import { rootGapZoneIds } from '@/features/learningNetwork/rootGaps'
 import { schoolYearOf } from '@/features/learningNetwork/schoolYear'
@@ -28,6 +30,7 @@ export function LearningNetworkRoute({ subjectId }: { subjectId: string }) {
   const profile = useStudentProfileQuery()
   const language = isSupportedLanguage(i18n.language) ? i18n.language : 'en'
   const studentYear = schoolYearOf(profile.data?.grade)
+  const storedLighthouses = useMemo(() => lighthousesOf(profile.data), [profile.data])
 
   const source = useMemo(() => (sky.data ? networkSourceOf(sky.data as NetworkKnowledgeMap) : null), [sky.data])
   const layout = useMemo(() => {
@@ -46,14 +49,19 @@ export function LearningNetworkRoute({ subjectId }: { subjectId: string }) {
   if (sky.isError) return <StarMapError onRetry={() => void sky.refetch()} />
   if (!source || source.kind !== 'ready' || !layout) return <NetworkNotReady empty={source?.kind === 'empty'} />
   return (
-    <LearningNetworkView
-      layout={layout}
-      subjectId={subjectId}
-      language={language}
-      zones={source.zones}
-      starStates={source.starStates}
-      subjectNames={source.subjectNames}
-    />
+    <WithLighthouses layout={layout} language={language} subjectNames={source.subjectNames} stored={storedLighthouses}>
+      {(lighthouses) => (
+        <LearningNetworkView
+          layout={layout}
+          subjectId={subjectId}
+          language={language}
+          zones={source.zones}
+          starStates={source.starStates}
+          subjectNames={source.subjectNames}
+          lighthouses={lighthouses}
+        />
+      )}
+    </WithLighthouses>
   )
 }
 

@@ -503,6 +503,35 @@
       "leadsTo_one": "porta a {{count}} area",
       "leadsTo_many": "porta a {{count}} aree",
       "leadsTo_other": "porta a {{count}} aree"
+    },
+    "lighthouse": {
+      "toggle": "I miei fari",
+      "title": "Trova un faro con Murmi",
+      "later": "Più tardi",
+      "expand": "Continua",
+      "current": "I miei fari",
+      "remove": "Togli",
+      "removeLabel": "Togli il faro: {{name}}",
+      "log": "Chat con Murmi",
+      "opener": "Ciao, sono Murmi. Che cosa ti piace fare, e che cosa ti incuriosisce in questo periodo? Ti aiuto a trovare un faro lontano nella nebulosa.",
+      "openerHas": "Hai già dei fari: {{names}}. Vuoi cambiarne uno, aggiungerne uno o parlare d’altro?",
+      "inputLabel": "Racconta a Murmi che cosa ti piace",
+      "send": "Invia",
+      "thinking": "Murmi sta pensando…",
+      "set": "Scegli come faro",
+      "setLabel": "Scegli come faro: {{name}}",
+      "isSet": "Faro",
+      "isSetLabel": "Già un faro: {{name}}",
+      "horizon": "Capitolo dell’orizzonte",
+      "limit": "Puoi avere al massimo due fari. Prima togline uno qui sopra.",
+      "lit": "Il faro «{{name}}» è acceso! Ne vuoi un altro, o uno diverso?",
+      "announceSet": "Faro scelto: {{name}}. Il suo percorso ora si vede nella rete.",
+      "announceRemoved": "Faro tolto: {{name}}.",
+      "overQuota": "Murmi oggi ha chiacchierato tanto e deve riposare. Torna più tardi: i tuoi fari e la rete funzionano comunque.",
+      "failed": "Murmi non è riuscito a rispondere adesso.",
+      "retry": "Riprova",
+      "saveFailed": "Il faro non è stato salvato. Riprova.",
+      "unknownTarget": "Questo posto non può più essere un faro. Chiedine un altro a Murmi."
     }
   }
 }

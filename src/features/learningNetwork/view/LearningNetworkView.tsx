@@ -33,6 +33,7 @@ import { cameraForSelection, PHONE_WIDTH, routeScene, type Dock } from '@/featur
 import { RouteEdgeLabels, RouteLines, RouteMarks } from '@/features/learningNetwork/route/RouteLayer'
 import { routeOf, selectableIds } from '@/features/learningNetwork/route/selectionRoute'
 import { ZoneCard } from '@/features/learningNetwork/route/ZoneCard'
+import type { NetworkLighthouses } from '@/features/learningNetwork/lighthouse/LighthouseGuide'
 import { useZoneTap } from '@/features/learningNetwork/view/useZoneTap'
 import {
   boundsOf,
@@ -71,6 +72,8 @@ type Props = {
   zones: readonly NetworkZone[]
   starStates: ReadonlyMap<string, KnowledgeMapStar['state']>
   subjectNames: ReadonlyMap<string, string>
+  /** #834: the lighthouses' routes and marks, and Murmi's panel (`lighthouse/LighthouseGuide.tsx`). */
+  lighthouses?: NetworkLighthouses
 }
 
 /**
@@ -105,7 +108,7 @@ function focusPoints(layout: NetworkLayout, subjectId: string): Point[] {
   return points.length > 0 ? points : layout.nodes.map((node) => node.position)
 }
 
-export function LearningNetworkView({ layout, subjectId, language, zones, starStates, subjectNames }: Props) {
+export function LearningNetworkView({ layout, subjectId, language, zones, starStates, subjectNames, lighthouses }: Props) {
   const { t } = useTranslation('starmap')
   const frame = useRef<HTMLDivElement>(null)
   const [viewport, setViewport] = useState<Viewport | null>(null)
@@ -388,6 +391,7 @@ export function LearningNetworkView({ layout, subjectId, language, zones, starSt
                 })}
             </g>
 
+            {lighthouses?.lines(at, reducedMotion)}
             {route && <RouteLines layout={layout} route={route} at={at} reducedMotion={reducedMotion} />}
 
             {/* root folds */}
@@ -434,6 +438,7 @@ export function LearningNetworkView({ layout, subjectId, language, zones, starSt
               })}
             </g>
 
+            {lighthouses?.marks(at, camera.scale)}
             {route && scene && <RouteMarks route={route} scene={scene} glyph={glyphAt} />}
           </svg>
         )}
@@ -470,6 +475,8 @@ export function LearningNetworkView({ layout, subjectId, language, zones, starSt
           </button>
         ))}
       </div>
+
+      {lighthouses?.aside}
 
       <p id="learning-network-help" className="sr-only">
         {t('learningNetwork.help')}
