@@ -24,6 +24,18 @@ export function lighthouseCandidates(layout: NetworkLayout, lighthouses: readonl
     .map((node) => node.id)
 }
 
+/**
+ * Which recommended ids the panel accepts: any zone or horizon chapter drawn
+ * on this network that is not already a lighthouse. Looser than
+ * `lighthouseCandidates` on purpose: the server has already checked every id
+ * against its own list, and its "outside the view" can differ from our bands
+ * (a student with no school year sees every zone as a candidate there, while
+ * the layout clouds only zones without years).
+ */
+export function lighthouseTargets(layout: NetworkLayout, lighthouses: readonly string[]): string[] {
+  return layout.nodes.filter((node) => !node.folded && !lighthouses.includes(node.id)).map((node) => node.id)
+}
+
 export const ROUTES_KEY = 'stoa:learning-network:lighthouse-routes'
 
 type Kept = Record<string, string[]>

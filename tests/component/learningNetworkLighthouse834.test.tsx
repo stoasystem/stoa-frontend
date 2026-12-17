@@ -297,6 +297,24 @@ describe('the lighthouse panel', () => {
     expect(document.querySelector('[data-lighthouse-announce]')).toHaveTextContent('Lighthouse set: p-far')
   })
 
+  it('keeps a recommendation the server judged outside the view even when our bands place it in view, and drops unknown ids', async () => {
+    // A student with no school year: the server counts every zone, while the
+    // layout clouds only zones without years (#756 review).
+    server = fakeLighthouseServer()
+    server.answer = () => ({
+      reply: 'Two ideas:',
+      recommendations: [
+        { id: 'p-wave', kind: 'zone', why: 'Sound is waves.' },
+        { id: 'nowhere', kind: 'zone', why: 'Not on this network.' },
+      ],
+    })
+    expect(lighthouseCandidates(panelLayout(), [])).not.toContain('p-wave')
+    const { container } = renderPage()
+    await say('I like music')
+    expect(container.querySelector('[data-lighthouse-card="p-wave"]')).toHaveTextContent('Sound is waves.')
+    expect(container.querySelector('[data-lighthouse-card="nowhere"]')).toBeNull()
+  })
+
   it('refuses a third lighthouse with a plain message and stores nothing', async () => {
     server = fakeLighthouseServer(['m-far', 'p-far'])
     const layout = layoutOf(

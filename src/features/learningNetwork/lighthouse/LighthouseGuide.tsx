@@ -33,7 +33,7 @@ import {
   type LighthouseSuggestion,
 } from '@/features/learningNetwork/lighthouse/contract'
 import { LighthouseLines, LighthouseMarks } from '@/features/learningNetwork/lighthouse/LighthouseLayer'
-import { lighthouseCandidates, useLighthouseRoutes } from '@/features/learningNetwork/lighthouse/lighthouseRoutes'
+import { lighthouseTargets, useLighthouseRoutes } from '@/features/learningNetwork/lighthouse/lighthouseRoutes'
 import { useLighthouseServer } from '@/features/learningNetwork/lighthouse/lighthouseServer'
 import { PHONE_WIDTH } from '@/features/learningNetwork/route/routeScene'
 import { sparklePoints } from '@/features/starmap/components/StarGlyph'
@@ -147,7 +147,7 @@ export function LighthouseGuide({ layout, language, subjectNames, lighthouses, o
   const server = useLighthouseServer()
   const nodeById = useMemo(() => new Map(layout.nodes.map((node) => [node.id, node])), [layout])
   const nameOf = (id: string) => nodeById.get(id)?.names[language] ?? id
-  const candidates = useMemo(() => new Set(lighthouseCandidates(layout, lighthouses)), [layout, lighthouses])
+  const candidates = useMemo(() => new Set(lighthouseTargets(layout, lighthouses)), [layout, lighthouses])
 
   const [entries, setEntries] = useState<Entry[]>([])
   const [draft, setDraft] = useState('')
