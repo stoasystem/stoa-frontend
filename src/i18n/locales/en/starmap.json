@@ -477,6 +477,23 @@
     "empty": {
       "title": "The learning network is empty",
       "body": "There are no constellation areas to show yet."
+    },
+    "zone": {
+      "enter": "Enter {{name}}: {{lit}} of {{total}} stars lit",
+      "leave": "Back to the network",
+      "order": "Stars of {{name}}, in learning order",
+      "star": "{{n}}. {{name}}, {{state}}",
+      "empty": "This area has no stars on your map yet.",
+      "unknown": "Area not found"
+    },
+    "horizon": {
+      "button": "{{name}}, horizon chapter",
+      "kind": "Horizon chapter · {{subject}}",
+      "close": "Close",
+      "notEnterable": "A chapter far ahead. There is nothing to practise here yet, but it can be your lighthouse.",
+      "dependsOn": "Builds on",
+      "setLighthouse": "Set as lighthouse",
+      "lighthouseSoon": "Choosing lighthouses with Murmi is coming soon."
     }
   }
 }
