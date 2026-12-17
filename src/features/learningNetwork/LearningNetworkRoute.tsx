@@ -7,11 +7,15 @@
  * the network out (#828) and draws it. While the backend sends no zones
  * (stoa-backend#758, #760 not merged) it says so instead of drawing.
  *
- * Out of scope here: choosing a node and its paths (#830), entering a node
- * (#831), gap glyphs (#832).
+ * Entering a node (#831): a zone's stars as one line over the network, a
+ * horizon chapter's card (`enter/`).
+ *
+ * Out of scope here: choosing a node and its paths (#830), gap glyphs (#832).
  */
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { NetworkEntryOverlay } from '@/features/learningNetwork/enter/NetworkEntryOverlay'
+import { useNetworkEntry } from '@/features/learningNetwork/enter/useNetworkEntry'
 import { layoutNetwork } from '@/features/learningNetwork/layout/layoutNetwork'
 import { LearningNetworkView } from '@/features/learningNetwork/view/LearningNetworkView'
 import { networkSourceOf, type NetworkKnowledgeMap } from '@/features/learningNetwork/networkSource'
@@ -28,6 +32,7 @@ export function LearningNetworkRoute({ subjectId }: { subjectId: string }) {
   const profile = useStudentProfileQuery()
   const language = isSupportedLanguage(i18n.language) ? i18n.language : 'en'
   const studentYear = schoolYearOf(profile.data?.grade)
+  const entry = useNetworkEntry()
 
   const source = useMemo(() => (sky.data ? networkSourceOf(sky.data as NetworkKnowledgeMap) : null), [sky.data])
   const layout = useMemo(() => {
@@ -35,6 +40,7 @@ export function LearningNetworkRoute({ subjectId }: { subjectId: string }) {
     return layoutNetwork({
       zones: source.zones,
       zoneDependencies: source.zoneDependencies,
+      horizonChapters: source.horizonChapters,
       starSchoolYears: source.starSchoolYears,
       studentYear,
       litUnitIds: source.litUnitIds,
@@ -53,6 +59,19 @@ export function LearningNetworkRoute({ subjectId }: { subjectId: string }) {
       zones={source.zones}
       starStates={source.starStates}
       subjectNames={source.subjectNames}
+      onNode={(node, camera) => (node.kind === 'horizon' ? entry.openHorizon(node.id) : entry.enterZone(node.id, camera))}
+      savedCamera={entry.savedCamera}
+      covered={entry.zoneId !== null}
+      overlay={
+        <NetworkEntryOverlay
+          entry={entry}
+          layout={layout}
+          zones={source.zones}
+          stars={sky.data?.stars ?? []}
+          subjectNames={source.subjectNames}
+          language={language}
+        />
+      }
     />
   )
 }

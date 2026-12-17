@@ -22,11 +22,13 @@
  * thing that moves by itself is the light on a math <-> physics line, and it
  * holds still under reduced motion.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { NetworkLayout, NetworkNode, Point } from '@/features/learningNetwork/layout/layoutNetwork'
 import { COLUMN_WIDTH, ROW_HEIGHT } from '@/features/learningNetwork/layout/layoutNetwork'
 import type { NetworkZone } from '@/features/learningNetwork/layout/networkInput'
+import { HorizonLayer } from '@/features/learningNetwork/enter/HorizonLayer'
+import { NodeButtons } from '@/features/learningNetwork/enter/NodeButtons'
 import { zoneProgress } from '@/features/learningNetwork/networkSource'
 import { fitName } from '@/features/learningNetwork/view/names'
 import { cameraForSelection, PHONE_WIDTH, routeScene, type Dock } from '@/features/learningNetwork/route/routeScene'
@@ -71,6 +73,14 @@ type Props = {
   zones: readonly NetworkZone[]
   starStates: ReadonlyMap<string, KnowledgeMapStar['state']>
   subjectNames: ReadonlyMap<string, string>
+  /** A node clicked (#831): entered, or a horizon chapter's card; gets the camera of the moment. */
+  onNode?: (node: NetworkNode, camera: Camera | null) => void
+  /** A camera to put back (#831: back from a zone), when the history entry has one. */
+  savedCamera?: Camera | null
+  /** Drawn over the network (#831: an entered zone, a horizon card). */
+  overlay?: ReactNode
+  /** The overlay covers the whole network: keys and screen readers skip what is under it. */
+  covered?: boolean
 }
 
 /**
@@ -105,7 +115,7 @@ function focusPoints(layout: NetworkLayout, subjectId: string): Point[] {
   return points.length > 0 ? points : layout.nodes.map((node) => node.position)
 }
 
-export function LearningNetworkView({ layout, subjectId, language, zones, starStates, subjectNames }: Props) {
+export function LearningNetworkView({ layout, subjectId, language, zones, starStates, subjectNames, onNode, savedCamera, overlay, covered = false }: Props) {
   const { t } = useTranslation('starmap')
   const frame = useRef<HTMLDivElement>(null)
   const [viewport, setViewport] = useState<Viewport | null>(null)
@@ -150,6 +160,10 @@ export function LearningNetworkView({ layout, subjectId, language, zones, starSt
     setCamera(null)
     setSelectedId(null)
   }, [subjectId])
+  // Back from a zone (#831): the camera the history entry kept.
+  useEffect(() => {
+    if (savedCamera) setCamera(savedCamera)
+  }, [savedCamera])
 
   // The wheel zooms; registered by hand because React's wheel listener is passive.
   useEffect(() => {
@@ -294,6 +308,7 @@ export function LearningNetworkView({ layout, subjectId, language, zones, starSt
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
         onKeyDown={onKeyDown}
+        inert={covered}
       >
         {camera && viewport && (
           <svg width={viewport.width} height={viewport.height} aria-hidden="true" focusable="false" className="block" data-learning-network-svg>
@@ -434,8 +449,13 @@ export function LearningNetworkView({ layout, subjectId, language, zones, starSt
               })}
             </g>
 
+            <HorizonLayer nodes={layout.nodes} at={at} named={named} language={language} scale={camera.scale} opacityOf={laneOpacity} label={LABEL} />
+
             {route && scene && <RouteMarks route={route} scene={scene} glyph={glyphAt} />}
           </svg>
+        )}
+        {camera && viewport && onNode && (
+          <NodeButtons nodes={layout.nodes} at={at} viewport={viewport} language={language} onNode={(node) => onNode(node, camera)} />
         )}
         {scene && <RouteEdgeLabels scene={scene} onGo={goTo} />}
         {scene && selectedNode && selectedProgress && route && (
@@ -471,6 +491,7 @@ export function LearningNetworkView({ layout, subjectId, language, zones, starSt
         ))}
       </div>
 
+      {overlay}
       <p id="learning-network-help" className="sr-only">
         {t('learningNetwork.help')}
       </p>
