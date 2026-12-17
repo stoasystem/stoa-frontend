@@ -477,6 +477,15 @@
     "empty": {
       "title": "Das Lernnetz ist leer",
       "body": "Es gibt noch keine Sternbildbereiche zu zeigen."
+    },
+    "route": {
+      "goTo": "Zu {{name}}",
+      "close": "Schliessen",
+      "lit": "{{lit}} von {{total}} Sternen leuchten",
+      "comesFrom_one": "baut auf {{count}} Bereich auf",
+      "comesFrom_other": "baut auf {{count}} Bereichen auf",
+      "leadsTo_one": "führt zu {{count}} Bereich",
+      "leadsTo_other": "führt zu {{count}} Bereichen"
     }
   }
 }
