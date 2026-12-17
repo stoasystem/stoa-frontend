@@ -4,6 +4,7 @@
  * line in their learning order, the horizon chapter's card, and the round
  * trip network -> zone -> chapter -> back that must put the camera back.
  */
+import { isRootZone } from '@/features/learningNetwork/rootFold'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -27,7 +28,7 @@ const zones = fixture.zones as NetworkZone[]
 const years = fixture.starSchoolYears as Record<string, number | null>
 
 const sky = vi.hoisted(() => ({ current: { data: undefined as unknown, isPending: false, isError: false, refetch: () => {} } }))
-const profile = vi.hoisted(() => ({ current: { data: { grade: 'grade_7_secondary' } as unknown, isPending: false } }))
+const profile = vi.hoisted(() => ({ current: { data: { grade: 'grade_secondary_ii' } as unknown, isPending: false } }))
 vi.mock('@/hooks/practice/useKnowledgeMapQuery', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/practice/useKnowledgeMapQuery')>()),
   useKnowledgeMapQuery: () => sky.current,
@@ -154,7 +155,7 @@ describe('entering a node on the page (#831)', () => {
   beforeEach(() => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 1200, height: 800, left: 0, top: 0 } as DOMRect)
     sky.current = { data: networkSky(), isPending: false, isError: false, refetch: () => {} }
-    profile.current = { data: { grade: 'grade_7_secondary' }, isPending: false }
+    profile.current = { data: { grade: 'grade_secondary_ii' }, isPending: false }
   })
   afterEach(() => vi.restoreAllMocks())
 
@@ -294,8 +295,8 @@ describe('entering a node on the page (#831)', () => {
     expect(buttons.length).toBeGreaterThan(0)
     const source = networkSourceOf(networkSky())
     if (source.kind !== 'ready') throw new Error(source.kind)
-    // grade_7_secondary is HarmoS 9: zones whose last year is below it are folded.
-    const folded = zones.filter((zone) => zone.years && zone.years.to < 9).map((zone) => zone.zoneId)
+    // grade_secondary_ii is HarmoS 12: zones whose main school year is below it are folded.
+    const folded = zones.filter((zone) => isRootZone(zone, 12, source.starSchoolYears)).map((zone) => zone.zoneId)
     expect(folded.length).toBeGreaterThan(0)
     for (const id of folded) expect(buttons).not.toContain(id)
   })

@@ -53,7 +53,7 @@ export function LearningNetworkRoute({ subjectId }: { subjectId: string }) {
 
   const source = useMemo(() => (sky.data ? networkSourceOf(sky.data as NetworkKnowledgeMap) : null), [sky.data])
   const rootFold = useMemo(
-    () => (source?.kind === 'ready' && sky.data ? rootFoldOf({ zones: source.zones, stars: sky.data.stars, studentYear }) : null),
+    () => (source?.kind === 'ready' && sky.data ? rootFoldOf({ zones: source.zones, stars: sky.data.stars, studentYear, starYears: source.starSchoolYears }) : null),
     [source, sky.data, studentYear],
   )
   const layout = useMemo(() => {

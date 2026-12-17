@@ -47,7 +47,7 @@ function zone(zoneId: string, subjectId: string, from: number, to: number): Netw
 /** A small network with a math -> physics relation and an endpoint under the nebula. */
 function crossLayout(): NetworkLayout {
   return layoutNetwork({
-    zones: [zone('m-a', 'math', 7, 8), zone('m-b', 'math', 8, 9), zone('m-far', 'math', 12, 12), zone('p-wave', 'physics', 9, 10)],
+    zones: [zone('m-a', 'math', 8, 8), zone('m-b', 'math', 8, 9), zone('m-far', 'math', 12, 12), zone('p-wave', 'physics', 9, 10)],
     zoneDependencies: [
       { from: 'm-a', to: 'm-b' },
       { from: 'm-b', to: 'p-wave' },

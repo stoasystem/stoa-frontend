@@ -9,10 +9,12 @@
  * tip, so the tip (zones with nothing before them) is at the bottom, y = 0;
  * a renderer flips `y` when it projects. One row is `ROW_HEIGHT` units.
  *
- * Vertical: dependency depth, the longest chain of zone dependencies below a
- * zone (loops broken by `breakCycles`). English and German are shallow, so
- * their lanes are ordered by school year instead: the mean `schoolYear` of a
- * zone's stars, row 0 being HarmoS 3, the first primary class.
+ * Vertical (ADR 0008 amendment, 2026-12-17): a zone's main school year
+ * (`mainSchoolYear`, the median of its stars' years), row 0 being HarmoS 3,
+ * the first primary class -- under the dependency order: a zone is pushed up
+ * just enough to sit above every zone it depends on (loops broken by
+ * `breakCycles`). A zone with no year at all is placed by dependency depth.
+ * So every lane reads by school year, roots at the bottom, fog at the top.
  *
  * Horizontal: one lane per subject, in `LANE_ORDER`; math sits in the middle
  * with physics beside it, because the only lines across lanes are between
@@ -20,12 +22,13 @@
  * where their prerequisites sit (then by id).
  *
  * Bands, by the student's school year Y:
- *   root   the zone's latest year is below Y: presumed mastered and folded
+ * all by the zone's main year M (`yearBand`):
+ *   root   M is below Y: presumed mastered and folded
  *          into the lane's root fold -- unless the root-fold rule (#832)
  *          names it as a gap with evidence, then it stays out, unfolded;
  *   view   around Y: every zone has a visible line (pinned in tests);
- *   cloud  its earliest year is more than `VIEW_YEARS_AHEAD` past Y, or no
- *          star says its year (the german zones today): under the nebula;
+ *   cloud  M is more than `VIEW_YEARS_AHEAD` past Y, or the zone has no
+ *          year (the german zones today): under the fog;
  *   horizon  horizon chapters (#754), a strip above everything.
  * With no Y, nothing is folded and nothing is clouded but the year-less.
  *
@@ -33,6 +36,7 @@
  * for everyone, only its band changes.
  */
 import { breakCycles, type CycleOrderKey } from '@/features/learningNetwork/layout/breakCycles'
+import { mainSchoolYear, yearBand } from '@/features/learningNetwork/layout/mainYear'
 import type {
   HorizonChapter,
   NetworkZone,
@@ -43,18 +47,23 @@ import type {
 
 /** Lanes left to right; a subject not listed goes after these, by id. */
 export const LANE_ORDER: readonly string[] = ['english', 'math', 'physics', 'german']
-/** Lanes ordered by school year rather than dependency depth. */
-export const LANGUAGE_SUBJECTS: ReadonlySet<string> = new Set(['english', 'german'])
 /** The only subjects a line may cross lanes between (ADR 0008 decision 2). */
 export const CROSS_LANE_SUBJECTS: ReadonlySet<string> = new Set(['math', 'physics'])
-/** How many school years past the student's a zone may begin and still be in view. */
-export const VIEW_YEARS_AHEAD = 2
+export { VIEW_YEARS_AHEAD } from '@/features/learningNetwork/layout/mainYear'
 /** HarmoS year of row 0 in a language lane: the first primary class. */
 export const FIRST_SCHOOL_YEAR = 3
 /** Names shown at once when nothing is selected (ADR 0008 decision 9). */
 export const NAME_BUDGET = { wide: 30, phone: 15 } as const
 
 export const ROW_HEIGHT = 100
+/**
+ * How far, in rows (school years), a zone is pushed above a prerequisite that
+ * sits at or above its own year: a step, not a whole year, so a long chain of
+ * dependencies inside one year does not climb the lane past later years.
+ */
+export const DEPENDENCY_STEP = 0.25
+/** Zones less than this many rows apart share one tier: spread side by side, never stacked on one spot. */
+const TIER_GAP = 0.75
 export const COLUMN_WIDTH = 140
 export const LANE_GAP = 80
 
@@ -68,6 +77,8 @@ export type NetworkNode = {
   subjectId: string
   names: ZoneNames
   row: number
+  /** The zone's main school year (`mainSchoolYear`); null for a horizon chapter or a zone without years. */
+  mainYear: number | null
   /** Where it sits, in world coordinates; a folded zone keeps its own place here. */
   position: Point
   band: Band
@@ -125,6 +136,8 @@ export type NetworkLayout = {
   names: { wide: string[]; phone: string[] }
   /** The loops found, each in the order used to break it. */
   cycleGroups: string[][]
+  /** Zones placed above their main year's row to sit above a prerequisite, by id. */
+  pushedUp: string[]
 }
 
 export type NetworkInput = {
@@ -165,19 +178,23 @@ function crossesAllowed(a: string, b: string): boolean {
   return a === b || (CROSS_LANE_SUBJECTS.has(a) && CROSS_LANE_SUBJECTS.has(b))
 }
 
-/** The mean school year of a zone's stars; its years' midpoint without them; null with neither. */
-function zoneYear(zone: NetworkZone, starYears: StarSchoolYears | undefined): number | null {
-  let sum = 0
-  let count = 0
-  for (const unitId of zone.unitIds) {
-    const year = starYears?.[unitId]
-    if (typeof year === 'number') {
-      sum += year
-      count += 1
-    }
+/**
+ * The lane's zones in tiers, bottom up: sorted by row, a zone joins the tier
+ * below while it is less than `TIER_GAP` above that tier's highest. Zones of
+ * two tiers are then at least `TIER_GAP` apart in height, so spreading each
+ * tier across never puts two zones on one spot.
+ */
+function tiers(members: readonly string[], row: ReadonlyMap<string, number>): string[][] {
+  const sorted = [...members].sort((a, b) => row.get(a)! - row.get(b)! || compareIds(a, b))
+  const out: string[][] = []
+  let top = Number.NEGATIVE_INFINITY
+  for (const id of sorted) {
+    const at = row.get(id)!
+    if (out.length === 0 || at - top >= TIER_GAP) out.push([id])
+    else out[out.length - 1].push(id)
+    top = at
   }
-  if (count > 0) return sum / count
-  return zone.years ? (zone.years.from + zone.years.to) / 2 : null
+  return out
 }
 
 /** Longest chain below each node over `edges` (acyclic), restricted to `nodes`. */
@@ -257,7 +274,7 @@ export function layoutNetwork(input: NetworkInput): NetworkLayout {
     .filter((chapter, index, all) => index === 0 || all[index - 1].chapterId !== chapter.chapterId)
 
   const edges = dedupeEdges(input.zoneDependencies, new Set(zoneIds))
-  const year = new Map(zoneIds.map((id) => [id, zoneYear(zoneById.get(id)!, input.starSchoolYears)]))
+  const year = new Map(zoneIds.map((id) => [id, mainSchoolYear(zoneById.get(id)!, input.starSchoolYears)]))
 
   // ---- loops: broken from the data alone ----
   const orderKey = (id: string): CycleOrderKey => {
@@ -271,26 +288,25 @@ export function layoutNetwork(input: NetworkInput): NetworkLayout {
   const { kept, broken, groups } = breakCycles(zoneIds, edges, orderKey)
   const brokenKeys = new Set(broken.map((edge) => `${edge.from}\u0000${edge.to}`))
 
-  // ---- rows ----
+  // ---- rows: the main year, pushed up above every prerequisite ----
   const row = new Map<string, number>()
-  const byDepth = zoneIds.filter((id) => !LANGUAGE_SUBJECTS.has(zoneById.get(id)!.subjectId))
-  for (const [id, depth] of depths(byDepth, kept)) row.set(id, depth)
-  const languageSubjects = [...new Set(zoneIds.map((id) => zoneById.get(id)!.subjectId))].filter((subject) =>
-    LANGUAGE_SUBJECTS.has(subject),
+  const yearless = zoneIds.filter((id) => year.get(id) === null)
+  const yearlessDepth = depths(yearless, kept)
+  const yearRow = new Map<string, number>(
+    zoneIds.map((id) => {
+      const main = year.get(id)
+      return [id, main === null || main === undefined ? yearlessDepth.get(id)! : Math.max(0, Math.round(main) - FIRST_SCHOOL_YEAR)]
+    }),
   )
-  for (const subject of languageSubjects) {
-    const members = zoneIds.filter((id) => zoneById.get(id)!.subjectId === subject)
-    const yearless = members.filter((id) => year.get(id) === null)
-    const yearlessDepth = depths(yearless, kept)
-    for (const id of members) {
-      const zoneYearValue = year.get(id)
-      row.set(
-        id,
-        zoneYearValue === null || zoneYearValue === undefined
-          ? yearlessDepth.get(id)!
-          : Math.max(0, Math.round(zoneYearValue) - FIRST_SCHOOL_YEAR),
-      )
-    }
+  const prerequisites = new Map<string, string[]>()
+  for (const edge of kept) prerequisites.set(edge.to, [...(prerequisites.get(edge.to) ?? []), edge.from])
+  const depthOf = depths(zoneIds, kept)
+  const pushedUp: string[] = []
+  for (const id of [...zoneIds].sort((a, b) => depthOf.get(a)! - depthOf.get(b)! || compareIds(a, b))) {
+    const floor = Math.max(-DEPENDENCY_STEP, ...(prerequisites.get(id) ?? []).map((prior) => row.get(prior)!)) + DEPENDENCY_STEP
+    const own = yearRow.get(id)!
+    row.set(id, Math.max(own, floor))
+    if (floor > own) pushedUp.push(id)
   }
   const topRow = zoneIds.length === 0 ? 0 : Math.max(...zoneIds.map((id) => row.get(id)!)) + 1
   for (const chapter of chapters) row.set(chapter.chapterId, topRow)
@@ -299,13 +315,7 @@ export function layoutNetwork(input: NetworkInput): NetworkLayout {
   const band = new Map<string, Band>()
   const folded = new Set<string>()
   for (const id of zoneIds) {
-    const zone = zoneById.get(id)!
-    let zoneBand: Band
-    if (zone.years === null) zoneBand = 'cloud'
-    else if (studentYear === null) zoneBand = 'view'
-    else if (zone.years.to < studentYear) zoneBand = 'root'
-    else if (zone.years.from > studentYear + VIEW_YEARS_AHEAD) zoneBand = 'cloud'
-    else zoneBand = 'view'
+    const zoneBand: Band = yearBand(year.get(id) ?? null, studentYear)
     band.set(id, zoneBand)
     if (zoneBand === 'root' && !gaps.has(id)) folded.add(id)
   }
@@ -335,10 +345,8 @@ export function layoutNetwork(input: NetworkInput): NetworkLayout {
   const laneWidth = new Map<string, number>()
   for (const subject of subjects) {
     const members = allIds.filter((id) => subjectOf.get(id) === subject)
-    const rows = [...new Set(members.map((id) => row.get(id)!))].sort((a, b) => a - b)
     let widest = 1
-    for (const rowIndex of rows) {
-      const inRow = members.filter((id) => row.get(id) === rowIndex)
+    for (const inRow of tiers(members, row)) {
       const barycentre = (id: string): number | null => {
         const placed = (before.get(id) ?? []).filter((prior) => slotX.has(prior) && subjectOf.get(prior) === subject)
         if (placed.length === 0) return null
@@ -377,12 +385,18 @@ export function layoutNetwork(input: NetworkInput): NetworkLayout {
   )
 
   // ---- root folds ----
+  // One row under the lowest zone of the lane left out of it, so the fold sits
+  // under what the student sees, not down at the lane's first school year.
+  const foldY = (subject: string): number => {
+    const open = zoneIds.filter((id) => subjectOf.get(id) === subject && !folded.has(id)).map((id) => position.get(id)!.y)
+    return (open.length > 0 ? Math.min(...open) : 0) - ROW_HEIGHT
+  }
   const folds: RootFold[] = subjects
     .map((subject) => ({
       id: foldIdOf(subject),
       subjectId: subject,
       zoneIds: zoneIds.filter((id) => folded.has(id) && subjectOf.get(id) === subject),
-      position: { x: laneCentre.get(subject)!, y: -ROW_HEIGHT },
+      position: { x: laneCentre.get(subject)!, y: foldY(subject) },
     }))
     .filter((fold) => fold.zoneIds.length > 0)
   const foldOfSubject = new Map(folds.map((fold) => [fold.subjectId, fold]))
@@ -481,6 +495,7 @@ export function layoutNetwork(input: NetworkInput): NetworkLayout {
       subjectId: subjectOf.get(id)!,
       names: zone ? zone.names : chapter!.names,
       row: row.get(id)!,
+      mainYear: zone ? (year.get(id) ?? null) : null,
       position: position.get(id)!,
       band: band.get(id)!,
       folded: folded.has(id),
@@ -516,5 +531,6 @@ export function layoutNetwork(input: NetworkInput): NetworkLayout {
     lanes,
     names: { wide: ranked.slice(0, NAME_BUDGET.wide), phone: ranked.slice(0, NAME_BUDGET.phone) },
     cycleGroups: groups,
+    pushedUp: pushedUp.sort(compareIds),
   }
 }

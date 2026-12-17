@@ -10,6 +10,7 @@ import fixture from '../fixtures/learningNetwork828.json'
 import { breakCycles, findCycleGroups } from '@/features/learningNetwork/layout/breakCycles'
 import {
   COLUMN_WIDTH,
+  DEPENDENCY_STEP,
   NAME_BUDGET,
   ROW_HEIGHT,
   foldIdOf,
@@ -107,11 +108,9 @@ describe('loops are broken from the data alone', () => {
         "english-verbs -> english-sentences",
         "math-equations -> math-fractions",
         "math-equations -> math-integers",
-        "math-equations -> math-plane-geometry",
         "math-fractions -> math-integers",
         "math-fractions -> math-measures",
         "math-number-systems -> math-equations",
-        "math-number-systems -> math-plane-geometry",
         "math-plane-geometry -> math-shapes",
         "math-probability -> math-statistics",
         "physics-heat -> physics-motion-energy",
@@ -125,7 +124,6 @@ describe('loops are broken from the data alone', () => {
     for (const relation of layout.relations) {
       const from = nodeOf(layout, relation.from)
       const to = nodeOf(layout, relation.to)
-      if (from.subjectId === 'english' || from.subjectId === 'german') continue
       if (relation.broken) continue
       expect(to.row, `${relation.from} -> ${relation.to}`).toBeGreaterThan(from.row)
     }
@@ -176,7 +174,7 @@ describe('the same input always gives the same output', () => {
   })
 })
 
-describe('an inverted pyramid: depth up, subject lanes across, tip at the bottom', () => {
+describe('an inverted pyramid: school year up under the dependency order, subject lanes across', () => {
   const layout = layoutNetwork(input())
 
   it('puts the lanes english | math | physics | german, math and physics side by side', () => {
@@ -187,18 +185,27 @@ describe('an inverted pyramid: depth up, subject lanes across, tip at the bottom
     }
   })
 
-  it('has the tip at y = 0, rows one ROW_HEIGHT apart, and nodes in one row a column apart', () => {
-    expect(Math.min(...layout.nodes.map((node) => node.position.y))).toBe(0)
-    expect(nodeOf(layout, 'math-integers').row).toBe(0)
-    for (const node of layout.nodes) expect(node.position.y).toBe(node.row * ROW_HEIGHT)
-    const seen = new Map<string, number[]>()
+  it('puts a zone at its main school year (row 0 = HarmoS 3), pushed up just enough to sit above its prerequisites', () => {
+    const kept = layout.relations.filter((relation) => !relation.broken)
     for (const node of layout.nodes) {
-      const key = `${node.subjectId}:${node.row}`
-      seen.set(key, [...(seen.get(key) ?? []), node.position.x])
+      expect(node.position.y).toBe(node.row * ROW_HEIGHT)
+      if (node.kind !== 'zone' || node.mainYear === null) continue
+      const own = Math.max(0, Math.round(node.mainYear) - 3)
+      const priors = kept.filter((relation) => relation.to === node.id).map((relation) => nodeOf(layout, relation.from).row)
+      expect(node.row, node.id).toBe(Math.max(own, ...priors.map((row) => row + DEPENDENCY_STEP)))
+      expect(layout.pushedUp.includes(node.id), node.id).toBe(node.row > own)
     }
-    for (const xs of seen.values()) {
-      const sorted = [...xs].sort((a, b) => a - b)
-      for (let index = 1; index < sorted.length; index += 1) expect(sorted[index] - sorted[index - 1]).toBe(COLUMN_WIDTH)
+    // The median, not the ends: "Solids and space" spans HarmoS 3-12, most of its stars are in 8.
+    expect(nodeOf(layout, 'math-solids').mainYear).toBe(8)
+    expect(nodeOf(layout, 'math-integers')).toMatchObject({ mainYear: 4, row: 1 })
+  })
+
+  it('never puts two zones of a lane on one spot: close in height means a column apart', () => {
+    for (const a of layout.nodes) {
+      for (const b of layout.nodes) {
+        if (a.id >= b.id || a.subjectId !== b.subjectId) continue
+        if (Math.abs(a.row - b.row) < 0.75) expect(Math.abs(a.position.x - b.position.x), `${a.id} ${b.id}`).toBeGreaterThanOrEqual(COLUMN_WIDTH)
+      }
     }
   })
 
@@ -210,11 +217,12 @@ describe('an inverted pyramid: depth up, subject lanes across, tip at the bottom
 })
 
 describe('bands by the student’s school year', () => {
-  it('primary (HarmoS 5): nothing folded, physics under the nebula, early math in view', () => {
+  it('primary (HarmoS 5): only the earliest math folded, physics under the fog, early math in view', () => {
     const layout = layoutNetwork(input({ studentYear: PRIMARY }))
-    expect(layout.folds).toEqual([])
-    expect(nodeOf(layout, 'math-integers').band).toBe('view')
-    expect(nodeOf(layout, 'math-fractions').band).toBe('view')
+    expect(layout.folds.map((fold) => fold.zoneIds)).toEqual([['math-integers']])
+    expect(nodeOf(layout, 'math-shapes').band).toBe('view')
+    expect(nodeOf(layout, 'english-sentences').band).toBe('view')
+    expect(nodeOf(layout, 'math-fractions').band).toBe('cloud')
     expect(nodeOf(layout, 'math-number-systems').band).toBe('cloud')
     expect(layout.nodes.filter((node) => node.subjectId === 'physics').every((node) => node.band === 'cloud')).toBe(true)
     expect(viewZonesWithoutLine(layout)).toEqual([])
@@ -225,9 +233,10 @@ describe('bands by the student’s school year', () => {
     expect(nodeOf(layout, 'math-integers')).toMatchObject({ band: 'root', folded: true })
     expect(nodeOf(layout, 'math-number-systems').band).toBe('view')
     expect(nodeOf(layout, 'physics-forces').band).toBe('view')
+    expect(nodeOf(layout, 'math-functions').band).toBe('cloud')
     const mathFold = layout.folds.find((fold) => fold.subjectId === 'math')!
     expect(mathFold.id).toBe(foldIdOf('math'))
-    expect(mathFold.zoneIds).toEqual(['math-fractions', 'math-integers', 'math-measures', 'math-shapes'])
+    expect(mathFold.zoneIds).toEqual(['math-counting', 'math-fractions', 'math-integers', 'math-measures', 'math-shapes', 'math-solids'])
     expect(viewZonesWithoutLine(layout)).toEqual([])
   })
 
@@ -238,6 +247,18 @@ describe('bands by the student’s school year', () => {
     expect(nodeOf(layout, 'math-functions').band).toBe('view')
     expect(layout.nodes.filter((node) => node.band === 'cloud').every((node) => node.subjectId === 'german')).toBe(true)
     expect(viewZonesWithoutLine(layout)).toEqual([])
+  })
+
+  it('the fog sits above the roots: no zone under the fog is lower than a folded one', () => {
+    for (const studentYear of [PRIMARY, LOWER_SECONDARY, UPPER_SECONDARY]) {
+      const layout = layoutNetwork(input({ studentYear }))
+      for (const lane of layout.lanes) {
+        const nodes = layout.nodes.filter((node) => node.subjectId === lane.subjectId && node.mainYear !== null)
+        const fog = nodes.filter((node) => node.band === 'cloud').map((node) => node.row)
+        const roots = nodes.filter((node) => node.band === 'root').map((node) => node.row)
+        if (fog.length > 0 && roots.length > 0) expect(Math.min(...fog), lane.subjectId).toBeGreaterThan(Math.max(...roots))
+      }
+    }
   })
 
   it('german zones, with no star to say their year, are under the nebula for everyone', () => {
@@ -301,7 +322,7 @@ describe('the skeleton', () => {
 
   it('anchors a view zone with no visible relation to its lane’s fold', () => {
     // english-culture has no zone dependency at all.
-    const layout = layoutNetwork(input({ studentYear: UPPER_SECONDARY }))
+    const layout = layoutNetwork(input({ studentYear: LOWER_SECONDARY }))
     expect(layout.skeleton).toContainEqual({ from: foldIdOf('english'), to: 'english-culture', kind: 'anchor' })
   })
 

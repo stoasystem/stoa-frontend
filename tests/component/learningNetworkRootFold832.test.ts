@@ -137,9 +137,14 @@ describe('a student in year 9 with every star lit', () => {
 })
 
 describe('which zones are roots', () => {
-  it('needs every year of the zone below the student', () => {
+  it('needs the zone\u2019s main year (the median of its stars\u2019 years) below the student\u2019s', () => {
+    const years = { a: 3, b: 8, c: 8, d: 12 }
+    // Spans 3-12, but most of it is in 8: a root for a student in 9, not in 8.
+    expect(isRootZone({ unitIds: ['a', 'b', 'c', 'd'], years: { from: 3, to: 12 } }, 9, years)).toBe(true)
+    expect(isRootZone({ unitIds: ['a', 'b', 'c', 'd'], years: { from: 3, to: 12 } }, 8, years)).toBe(false)
+    // Without star years, the middle of its years.
     expect(isRootZone({ years: { from: 7, to: 8 } }, 9)).toBe(true)
-    expect(isRootZone({ years: { from: 7, to: 9 } }, 9)).toBe(false)
+    expect(isRootZone({ years: { from: 9, to: 11 } }, 9)).toBe(false)
   })
 
   it('folds nothing without a year on the profile or on the zone', () => {

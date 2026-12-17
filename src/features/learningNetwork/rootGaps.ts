@@ -10,7 +10,7 @@
  * carries them and are otherwise no evidence. Until then a lost quiz counts
  * only while `starQuizRetryAt` is set.
  */
-import type { NetworkZone } from '@/features/learningNetwork/layout/networkInput'
+import type { NetworkZone, StarSchoolYears } from '@/features/learningNetwork/layout/networkInput'
 import { foldRoots, type RootFold, type RootFoldStar } from '@/features/learningNetwork/rootFold'
 import type { KnowledgeMapStar } from '@/types/practice'
 
@@ -21,6 +21,8 @@ export type RootGapInput = {
   zones: readonly NetworkZone[]
   stars: readonly MapStar[]
   studentYear: number | null
+  /** Each star's `schoolYear`, for the zones' main years. */
+  starYears?: StarSchoolYears
 }
 
 /** What the rule reads of a map star; evidence fields of the wrong type are no evidence. */
@@ -36,7 +38,12 @@ export function rootFoldStarOf(star: MapStar): RootFoldStar {
 }
 
 export function rootFoldOf(input: RootGapInput): RootFold {
-  return foldRoots({ zones: input.zones, stars: input.stars.map(rootFoldStarOf), studentYear: input.studentYear })
+  return foldRoots({
+    zones: input.zones,
+    stars: input.stars.map(rootFoldStarOf),
+    studentYear: input.studentYear,
+    starYears: input.starYears,
+  })
 }
 
 /** The root zones left out of the fold, because a star of theirs is a gap with evidence. */

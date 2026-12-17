@@ -23,6 +23,8 @@
  * Pure: no screen, no route. The layout model (#828) takes the result; the
  * network page draws it (#829). Nothing here locks anything (ADR 0004).
  */
+import { mainSchoolYear, yearBand } from '@/features/learningNetwork/layout/mainYear'
+import type { StarSchoolYears } from '@/features/learningNetwork/layout/networkInput'
 import type { KnowledgeMapStar } from '@/types/practice'
 
 /**
@@ -72,13 +74,17 @@ export type RootFold = {
 }
 
 /**
- * Below the student's year: every star of it is of an earlier year. A zone
- * that reaches the student's year, or whose years nobody knows, is not a root;
+ * Below the student's year: the zone's main school year (`mainSchoolYear`,
+ * the median of its stars' years) is earlier than the student's -- the same
+ * rule the layout bands by. A zone whose years nobody knows is not a root;
  * with no year on the profile nothing is.
  */
-export function isRootZone(zone: Pick<RootFoldZone, 'years'>, studentYear: number | null): boolean {
-  if (studentYear === null || zone.years === null) return false
-  return zone.years.to < studentYear
+export function isRootZone(
+  zone: Pick<RootFoldZone, 'years'> & Partial<Pick<RootFoldZone, 'unitIds'>>,
+  studentYear: number | null,
+  starYears?: StarSchoolYears,
+): boolean {
+  return yearBand(mainSchoolYear({ unitIds: zone.unitIds ?? [], years: zone.years }, starYears), studentYear) === 'root'
 }
 
 /** The evidence that this star is a gap, in a fixed order; empty when there is none. */
@@ -113,13 +119,15 @@ export function foldRoots(input: {
   zones: readonly RootFoldZone[]
   stars: readonly RootFoldStar[]
   studentYear: number | null
+  /** Each star's `schoolYear` (#751), for the zones' main years; without it, their `years`' middle. */
+  starYears?: StarSchoolYears
 }): RootFold {
   const starById = new Map(input.stars.map((star) => [star.unitId, star]))
   const folded: string[] = []
   const outside: string[] = []
   const stars = new Map<string, RootStarStanding>()
   for (const zone of input.zones) {
-    if (!isRootZone(zone, input.studentYear)) continue
+    if (!isRootZone(zone, input.studentYear, input.starYears)) continue
     let hasGap = false
     for (const unitId of zone.unitIds) {
       const star = starById.get(unitId)
