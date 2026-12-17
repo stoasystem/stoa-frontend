@@ -420,7 +420,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
 }
 
 /** The sky is still on the wire (#329): the dark it will be drawn on, and a word for a screen reader. */
-function StarMapLoading() {
+export function StarMapLoading() {
   const { t } = useTranslation('starmap')
   return (
     <section data-starmap-loading aria-busy="true" className="flex h-full min-h-0 w-full flex-1 items-center justify-center p-6">
@@ -431,7 +431,7 @@ function StarMapLoading() {
 }
 
 /** The sky could not be read (#329): say so, and let the student ask again. */
-function StarMapError({ onRetry }: { onRetry?: () => void }) {
+export function StarMapError({ onRetry }: { onRetry?: () => void }) {
   const { t } = useTranslation('starmap')
   return (
     <section data-starmap-error role="alert" aria-labelledby="starmap-error-title" className="flex h-full min-h-0 w-full flex-1 items-center justify-center p-6 text-center">

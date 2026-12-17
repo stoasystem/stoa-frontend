@@ -460,5 +460,23 @@
   "tree": {
     "label": "Sternbilder in {{subject}}",
     "showCarousel": "Ein Sternbild nach dem anderen"
+  },
+  "learningNetwork": {
+    "label": "Lernnetz: {{subject}}",
+    "roleDescription": "Lernnetz",
+    "rootFold": "Grundlagen ({{count}})",
+    "zoomIn": "Vergrössern",
+    "zoomOut": "Verkleinern",
+    "fit": "Ganzes Fach zeigen",
+    "help": "Ziehen verschiebt das Netz, Scrollen oder Zusammenziehen zoomt. Mit der Tastatur: Pfeiltasten verschieben, + und − zoomen, 0 zeigt das ganze Fach.",
+    "zoneProgress": "{{name}}: {{lit}} von {{total}} Sternen leuchten",
+    "notReady": {
+      "title": "Das Lernnetz ist noch nicht bereit",
+      "body": "Der Server schickt die Daten des Netzes noch nicht. Ohne den Schalter in der Adresse ist deine Sternkarte wie immer da."
+    },
+    "empty": {
+      "title": "Das Lernnetz ist leer",
+      "body": "Es gibt noch keine Sternbildbereiche zu zeigen."
+    }
   }
 }

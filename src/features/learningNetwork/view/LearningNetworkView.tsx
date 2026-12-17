@@ -1,0 +1,425 @@
+/*
+ * Draws the learning network's layout (#828) read only (#829, ADR 0008).
+ *
+ * Everything is placed by projecting the layout's world coordinates through
+ * one camera (`camera.ts`); dragging, the wheel, a pinch, the keys and the
+ * zoom buttons change the camera and nothing else. Lines get their screen
+ * position from the same projection, so a root trunk keeps its shape at every
+ * zoom (ADR 0008 lesson 2). Glyphs and names keep their screen size.
+ *
+ * What is drawn, bottom to top:
+ *   lanes      a faint column per subject, its planet and name underneath;
+ *   cloud      zones too far ahead: a dim dot under a soft haze, no name;
+ *   lines      root trunks, then the skeleton's dependency lines, then its
+ *              anchors (dashed) -- neutral colour, gold only for what is lit;
+ *   root fold  one cluster per lane under it, with its count;
+ *   nodes      view zones (and root gaps, once #832 names any) with the
+ *              product's star glyphs; names within the budget (#828).
+ *
+ * Nothing moves by itself, so there is no animation to hold under reduced motion.
+ */
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { NetworkLayout, NetworkNode, Point } from '@/features/learningNetwork/layout/layoutNetwork'
+import { COLUMN_WIDTH, ROW_HEIGHT } from '@/features/learningNetwork/layout/layoutNetwork'
+import type { NetworkZone } from '@/features/learningNetwork/layout/networkInput'
+import { zoneProgress } from '@/features/learningNetwork/networkSource'
+import { fitName } from '@/features/learningNetwork/view/names'
+import {
+  boundsOf,
+  fitCamera,
+  KEY_PAN,
+  panBy,
+  project,
+  ZOOM_STEP,
+  zoomAt,
+  type Camera,
+  type Viewport,
+} from '@/features/learningNetwork/view/camera'
+import { PLANET_ART } from '@/features/solarSystem/planetArt'
+import { planetOrMoon } from '@/features/solarSystem/subjectPlanet'
+import { StarGlyph } from '@/features/starmap/components/StarGlyph'
+import type { StarLook } from '@/features/starmap/model/starMap'
+import type { SupportedLanguage } from '@/i18n/languages'
+import type { KnowledgeMapStar } from '@/types/practice'
+
+/** Below this width the phone's name budget applies (ADR 0008 decision 9). */
+const PHONE_WIDTH = 640
+const GLYPH_SIZE = 22
+const PLANET_RADIUS = 14
+/** Where a lane's planet sits, below its root fold, in world units. */
+const PLANET_Y = -1.9 * ROW_HEIGHT
+/** A cloud zone's haze radius, in world units. */
+const HAZE_RADIUS = 80
+/** Lanes other than the subject's are drawn quieter. */
+const OTHER_LANE_OPACITY = 0.55
+/** Names get a dark halo so a line under them does not cut through. */
+const LABEL = { stroke: 'var(--line-halo)', strokeWidth: 3, strokeLinejoin: 'round' as const, style: { paintOrder: 'stroke' as const }, fontFamily: 'var(--font-body)' }
+
+type Props = {
+  layout: NetworkLayout
+  subjectId: string
+  language: SupportedLanguage
+  zones: readonly NetworkZone[]
+  starStates: ReadonlyMap<string, KnowledgeMapStar['state']>
+  subjectNames: ReadonlyMap<string, string>
+}
+
+/**
+ * Screen pixels kept free when fitting: room under the network for the Ask
+ * composer that floats over the bottom of the map, and for the zoom buttons.
+ */
+const FIT_INSETS = { top: 32, right: 64, bottom: 96, left: 32 }
+
+type ZoneLook = { look: StarLook; progress: number }
+
+function zoneLook(zone: NetworkZone | undefined, states: Props['starStates']): ZoneLook {
+  const { lit, inProgress, total } = zoneProgress(zone?.unitIds ?? [], states)
+  if (total === 0) return { look: 'waiting', progress: 0 }
+  if (lit === total) return { look: 'lit', progress: 1 }
+  if (lit + inProgress > 0) return { look: 'in_progress', progress: lit / total }
+  return { look: 'ready', progress: 0 }
+}
+
+function polyline(points: readonly Point[]): string {
+  return points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
+}
+
+/** The world points the first view fits: the subject's lane, without what is under the nebula. */
+function focusPoints(layout: NetworkLayout, subjectId: string): Point[] {
+  const lane = layout.nodes.filter((node) => node.subjectId === subjectId)
+  const seen = lane.filter((node) => node.band !== 'cloud' && !node.folded)
+  const points = (seen.length > 0 ? seen : lane).map((node) => node.position)
+  const fold = layout.folds.find((candidate) => candidate.subjectId === subjectId)
+  if (fold) points.push(fold.position)
+  const laneInfo = layout.lanes.find((candidate) => candidate.subjectId === subjectId)
+  if (laneInfo) points.push({ x: laneInfo.centerX, y: PLANET_Y })
+  return points.length > 0 ? points : layout.nodes.map((node) => node.position)
+}
+
+export function LearningNetworkView({ layout, subjectId, language, zones, starStates, subjectNames }: Props) {
+  const { t } = useTranslation('starmap')
+  const frame = useRef<HTMLDivElement>(null)
+  const [viewport, setViewport] = useState<Viewport | null>(null)
+  const [camera, setCamera] = useState<Camera | null>(null)
+  const pointers = useRef(new Map<number, Point>())
+
+  const zoneById = useMemo(() => new Map(zones.map((zone) => [zone.zoneId, zone])), [zones])
+  const nodeById = useMemo(() => new Map(layout.nodes.map((node) => [node.id, node])), [layout])
+  const foldById = useMemo(() => new Map(layout.folds.map((fold) => [fold.id, fold])), [layout])
+
+  const fit = useCallback(
+    (size: Viewport) => {
+      const bounds = boundsOf(focusPoints(layout, subjectId))
+      return bounds ? fitCamera(bounds, size, FIT_INSETS) : { x: 0, y: 0, scale: 1 }
+    },
+    [layout, subjectId],
+  )
+
+  // Follow the frame's size; the first size known fits the subject's lane.
+  useLayoutEffect(() => {
+    const element = frame.current
+    if (!element) return
+    const measure = () => {
+      const rect = element.getBoundingClientRect()
+      if (rect.width > 0 && rect.height > 0) setViewport({ width: rect.width, height: rect.height })
+    }
+    measure()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    observer?.observe(element)
+    return () => observer?.disconnect()
+  }, [])
+  useEffect(() => {
+    if (viewport) setCamera((current) => current ?? fit(viewport))
+  }, [viewport, fit])
+  // Another subject: fit its lane again.
+  useEffect(() => {
+    setCamera(null)
+  }, [subjectId])
+
+  // The wheel zooms; registered by hand because React's wheel listener is passive.
+  useEffect(() => {
+    const element = frame.current
+    if (!element || !viewport) return
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault()
+      const rect = element.getBoundingClientRect()
+      const factor = event.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP
+      setCamera((current) => current && zoomAt(current, viewport, factor, { x: event.clientX - rect.left, y: event.clientY - rect.top }))
+    }
+    element.addEventListener('wheel', onWheel, { passive: false })
+    return () => element.removeEventListener('wheel', onWheel)
+  }, [viewport])
+
+  const localPoint = (event: PointerEvent): Point => {
+    const rect = frame.current!.getBoundingClientRect()
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top }
+  }
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if ((event.target as Element).closest('button')) return
+    event.currentTarget.setPointerCapture?.(event.pointerId)
+    pointers.current.set(event.pointerId, localPoint(event))
+  }
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const before = pointers.current.get(event.pointerId)
+    if (!before || !viewport) return
+    const now = localPoint(event)
+    const others = [...pointers.current.entries()].filter(([id]) => id !== event.pointerId).map(([, point]) => point)
+    pointers.current.set(event.pointerId, now)
+    if (others.length === 0) {
+      setCamera((current) => current && panBy(current, now.x - before.x, now.y - before.y))
+    } else {
+      // A pinch: zoom by how much the two fingers spread, about their middle.
+      const other = others[0]
+      const spreadBefore = Math.hypot(before.x - other.x, before.y - other.y)
+      const spreadNow = Math.hypot(now.x - other.x, now.y - other.y)
+      if (spreadBefore < 1) return
+      const middle = { x: (now.x + other.x) / 2, y: (now.y + other.y) / 2 }
+      setCamera((current) => current && zoomAt(current, viewport, spreadNow / spreadBefore, middle))
+    }
+  }
+  const onPointerEnd = (event: PointerEvent<HTMLDivElement>) => {
+    pointers.current.delete(event.pointerId)
+  }
+
+  const zoomBy = (factor: number) => {
+    if (!viewport) return
+    setCamera((current) => current && zoomAt(current, viewport, factor, { x: viewport.width / 2, y: viewport.height / 2 }))
+  }
+  const refit = () => {
+    if (viewport) setCamera(fit(viewport))
+  }
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget) return
+    const pans: Record<string, [number, number]> = {
+      ArrowLeft: [KEY_PAN, 0],
+      ArrowRight: [-KEY_PAN, 0],
+      ArrowUp: [0, KEY_PAN],
+      ArrowDown: [0, -KEY_PAN],
+    }
+    const pan = pans[event.key]
+    if (pan) setCamera((current) => current && panBy(current, pan[0], pan[1]))
+    else if (event.key === '+' || event.key === '=') zoomBy(ZOOM_STEP)
+    else if (event.key === '-' || event.key === '_') zoomBy(1 / ZOOM_STEP)
+    else if (event.key === '0') refit()
+    else return
+    event.preventDefault()
+  }
+
+  const subjectName = (id: string) => subjectNames.get(id) ?? id
+  const phone = (viewport?.width ?? 1024) < PHONE_WIDTH
+  const named = new Set(phone ? layout.names.phone : layout.names.wide)
+  const shown = layout.nodes.filter((node) => !node.folded && node.kind === 'zone')
+  const viewNodes = shown.filter((node) => node.band !== 'cloud')
+  const cloudNodes = shown.filter((node) => node.band === 'cloud')
+  const laneOpacity = (id: string) => (id === subjectId ? 1 : OTHER_LANE_OPACITY)
+  const topY = Math.max(0, ...layout.nodes.map((node) => node.position.y)) + ROW_HEIGHT / 2
+
+  const at = (point: Point) => (camera && viewport ? project(camera, viewport, point) : point)
+  const nodeName = (node: NetworkNode) => node.names[language]
+
+  return (
+    <section
+      data-learning-network
+      data-subject={subjectId}
+      aria-label={t('learningNetwork.label', { subject: subjectName(subjectId) })}
+      className="relative flex h-full min-h-0 w-full flex-1 flex-col"
+    >
+      <div
+        ref={frame}
+        tabIndex={0}
+        role="application"
+        aria-roledescription={t('learningNetwork.roleDescription')}
+        aria-describedby="learning-network-help"
+        data-learning-network-frame
+        className="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden select-none active:cursor-grabbing"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerEnd}
+        onPointerCancel={onPointerEnd}
+        onKeyDown={onKeyDown}
+      >
+        {camera && viewport && (
+          <svg width={viewport.width} height={viewport.height} aria-hidden="true" focusable="false" className="block" data-learning-network-svg>
+            <defs>
+              <radialGradient id="learning-network-haze">
+                <stop offset="0%" stopColor="var(--planet-glint)" stopOpacity="0.09" />
+                <stop offset="60%" stopColor="var(--planet-glint)" stopOpacity="0.04" />
+                <stop offset="100%" stopColor="var(--planet-glint)" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+
+            {/* lanes */}
+            {layout.lanes.map((lane) => {
+              const left = at({ x: lane.centerX - lane.width / 2, y: topY })
+              const right = at({ x: lane.centerX + lane.width / 2, y: PLANET_Y })
+              const planet = at({ x: lane.centerX, y: PLANET_Y })
+              const body = planetOrMoon(lane.subjectId)
+              return (
+                <g key={lane.subjectId} data-lane={lane.subjectId} opacity={laneOpacity(lane.subjectId)}>
+                  <rect
+                    x={left.x}
+                    y={left.y}
+                    width={Math.max(0, right.x - left.x)}
+                    height={Math.max(0, right.y - left.y)}
+                    rx={12}
+                    fill="var(--on-sky-selected)"
+                    opacity={lane.subjectId === subjectId ? 0.7 : 0.35}
+                  />
+                  <g transform={`translate(${planet.x.toFixed(1)},${planet.y.toFixed(1)}) scale(${PLANET_RADIUS / 40})`}>
+                    {PLANET_ART[body](`learning-network-planet-${lane.subjectId}`)}
+                  </g>
+                  <text
+                    x={planet.x}
+                    y={planet.y + PLANET_RADIUS + 18}
+                    textAnchor="middle"
+                    {...LABEL}
+                    fontSize={13}
+                    fontWeight={700}
+                    fill="var(--on-sky-text)"
+                  >
+                    {subjectName(lane.subjectId)}
+                  </text>
+                </g>
+              )
+            })}
+
+            {/* cloud: zones too far ahead */}
+            <g data-band="cloud">
+              {cloudNodes.map((node) => {
+                const p = at(node.position)
+                return (
+                  <g key={node.id} data-zone={node.id} opacity={laneOpacity(node.subjectId)}>
+                    <circle cx={p.x} cy={p.y} r={HAZE_RADIUS * camera.scale} fill="url(#learning-network-haze)" />
+                    <circle cx={p.x} cy={p.y} r={2} fill="var(--starmap-star-locked)" opacity={0.7} />
+                  </g>
+                )
+              })}
+            </g>
+
+            {/* lines */}
+            <g data-lines fill="none" strokeLinecap="round" strokeLinejoin="round">
+              {layout.trunks.map((trunk) => (
+                <g key={`${trunk.foldId}->${trunk.targetSubjectId}`} data-trunk={trunk.foldId} opacity={laneOpacity(trunk.targetSubjectId)}>
+                  <polyline points={polyline(trunk.path.map(at))} stroke="var(--line-ready)" strokeWidth={2} opacity={0.55} />
+                  {trunk.branches.map((branch) => (
+                    <polyline key={branch.to} points={polyline(branch.path.map(at))} stroke="var(--line-ready)" strokeWidth={1.25} opacity={0.45} />
+                  ))}
+                </g>
+              ))}
+              {layout.skeleton
+                .filter((edge) => edge.kind !== 'trunk')
+                .map((edge) => {
+                  const fromPoint = nodeById.get(edge.from)?.position ?? foldById.get(edge.from)?.position
+                  const toNode = nodeById.get(edge.to)
+                  if (!fromPoint || !toNode) return null
+                  const a = at(fromPoint)
+                  const b = at(toNode.position)
+                  return (
+                    <line
+                      key={`${edge.kind}:${edge.from}->${edge.to}`}
+                      data-edge={edge.kind}
+                      x1={a.x}
+                      y1={a.y}
+                      x2={b.x}
+                      y2={b.y}
+                      stroke="var(--line-ready)"
+                      strokeWidth={edge.kind === 'anchor' ? 1 : 1.25}
+                      strokeDasharray={edge.kind === 'anchor' ? '3 5' : undefined}
+                      opacity={(edge.kind === 'anchor' ? 0.35 : 0.5) * laneOpacity(toNode.subjectId)}
+                    />
+                  )
+                })}
+            </g>
+
+            {/* root folds */}
+            {layout.folds.map((fold) => {
+              const p = at(fold.position)
+              const count = fold.zoneIds.length
+              const dots = Math.min(count, 7)
+              return (
+                <g key={fold.id} data-fold={fold.id} opacity={laneOpacity(fold.subjectId)}>
+                  <circle cx={p.x} cy={p.y} r={17} fill="var(--starmap-star-fill)" stroke="var(--line-progress)" strokeWidth={1.5} />
+                  {Array.from({ length: dots }, (_, index) => {
+                    const angle = (index / dots) * 2 * Math.PI - Math.PI / 2
+                    const reach = dots === 1 ? 0 : 9
+                    return <circle key={index} cx={p.x + reach * Math.cos(angle)} cy={p.y + reach * Math.sin(angle)} r={2.4} fill="var(--lit)" opacity={0.85} />
+                  })}
+                  {named.has(fold.id) && (
+                    <text x={p.x + 24} y={p.y + 4} {...LABEL} fontSize={12} fill="var(--starmap-constellation-name)">
+                      {t('learningNetwork.rootFold', { count })}
+                    </text>
+                  )}
+                </g>
+              )
+            })}
+
+            {/* zones in view (and root gaps) */}
+            <g data-band="view">
+              {viewNodes.map((node) => {
+                const p = at(node.position)
+                const { look, progress } = zoneLook(zoneById.get(node.id), starStates)
+                const half = GLYPH_SIZE / 2
+                return (
+                  <g key={node.id} data-zone={node.id} data-zone-band={node.band} data-zone-look={look} opacity={laneOpacity(node.subjectId)}>
+                    <g transform={`translate(${(p.x - half).toFixed(1)},${(p.y - half).toFixed(1)})`}>
+                      <StarGlyph state={look} size={GLYPH_SIZE} progress={progress} />
+                    </g>
+                    {named.has(node.id) && (
+                      <text x={p.x} y={p.y + half + 14} textAnchor="middle" {...LABEL} fontSize={12} fill="var(--starmap-constellation-name)">
+                        {fitName(nodeName(node), COLUMN_WIDTH * camera.scale)}
+                        <title>{nodeName(node)}</title>
+                      </text>
+                    )}
+                  </g>
+                )
+              })}
+            </g>
+          </svg>
+        )}
+      </div>
+
+      <div className="pointer-events-none absolute right-3 bottom-[calc(0.75rem+var(--page-bottom-inset,0px))] flex flex-col gap-2 max-sm:bottom-[calc(6rem+var(--page-bottom-inset,0px))]" data-learning-network-zoom>
+        {[
+          { key: 'zoomIn', label: '+', onClick: () => zoomBy(ZOOM_STEP) },
+          { key: 'zoomOut', label: '−', onClick: () => zoomBy(1 / ZOOM_STEP) },
+          { key: 'fit', label: '⤢', onClick: refit },
+        ].map((button) => (
+          <button
+            key={button.key}
+            type="button"
+            onClick={button.onClick}
+            aria-label={t(`learningNetwork.${button.key}`)}
+            title={t(`learningNetwork.${button.key}`)}
+            className="pointer-events-auto flex size-10 items-center justify-center rounded-full border border-[color:var(--sky-glass-border)] bg-[color:var(--sky-2)] text-[18px] font-bold text-[color:var(--on-sky-text)]"
+          >
+            <span aria-hidden="true">{button.label}</span>
+          </button>
+        ))}
+      </div>
+
+      <p id="learning-network-help" className="sr-only">
+        {t('learningNetwork.help')}
+      </p>
+      {/* What the picture shows, for a screen reader: the zones in view, by subject. */}
+      <div className="sr-only">
+        {layout.lanes.map((lane) => {
+          const inView = viewNodes.filter((node) => node.subjectId === lane.subjectId)
+          const fold = layout.folds.find((candidate) => candidate.subjectId === lane.subjectId)
+          return (
+            <section key={lane.subjectId} aria-label={subjectName(lane.subjectId)}>
+              {fold && <p>{t('learningNetwork.rootFold', { count: fold.zoneIds.length })}</p>}
+              <ul>
+                {inView.map((node) => (
+                  <li key={node.id}>
+                    {t('learningNetwork.zoneProgress', { name: nodeName(node), lit: node.litCount, total: node.starCount })}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        })}
+      </div>
+    </section>
+  )
+}

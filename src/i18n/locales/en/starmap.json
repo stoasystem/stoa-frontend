@@ -460,5 +460,23 @@
   "tree": {
     "label": "Constellations of {{subject}}",
     "showCarousel": "One constellation at a time"
+  },
+  "learningNetwork": {
+    "label": "Learning network: {{subject}}",
+    "roleDescription": "learning network",
+    "rootFold": "Foundations ({{count}})",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fit": "Show the whole subject",
+    "help": "Drag to move the network, scroll or pinch to zoom. With the keyboard: arrow keys move, + and − zoom, 0 shows the whole subject.",
+    "zoneProgress": "{{name}}: {{lit}} of {{total}} stars lit",
+    "notReady": {
+      "title": "The learning network is not ready yet",
+      "body": "The server does not send the network’s data yet. Without the switch in the address, your star map is here as always."
+    },
+    "empty": {
+      "title": "The learning network is empty",
+      "body": "There are no constellation areas to show yet."
+    }
   }
 }
