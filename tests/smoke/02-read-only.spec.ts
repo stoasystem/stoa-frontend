@@ -224,3 +224,47 @@ test('item 7: the parent sees the student\'s report for last week (#8)', { tag: 
   expect(report.reportId, 'reportId').toBeTruthy()
   expect(Number.isNaN(Date.parse(report.generatedAt ?? '')), 'generatedAt is a time').toBe(false)
 })
+
+test('item 16: a subject\'s map opens the learning network, and network=0 the old map (#835)', { tag: ['@item16', '@readonly'] }, async ({
+  page,
+  request,
+  baseURL,
+}, testInfo) => {
+  // Read only. Since #835 `/map/:subjectId` shows the learning network (ADR 0008).
+  // Until the backend sends zones (stoa-backend#758) the default falls back to
+  // the old star map; `?network=0` keeps the old map for the trial either way.
+  const api = await SmokeApi.signIn(request, baseURL!, 'student')
+  const sky = await api.call<{ zones?: unknown; zoneDependencies?: unknown }>('GET', '/practice/knowledge-map', { expect: 200 })
+  const zonesServed = Array.isArray(sky.body.zones) && Array.isArray(sky.body.zoneDependencies)
+
+  const failures = watchApiFailures(page)
+  const errors = watchPageErrors(page)
+  await signIn(page, 'student')
+
+  const network = page.locator('[data-learning-network]')
+  const missing = page.locator('[data-learning-network-missing]')
+  const oldMap = page.locator('[data-starmap-stage]')
+
+  await page.goto('/map/math')
+  await expect(network.or(missing).or(oldMap).first(), 'the subject\'s map comes up').toBeVisible({ timeout: 30_000 })
+  const shown = (await network.count()) > 0 ? 'network' : (await missing.count()) > 0 ? 'not-ready' : 'old-map'
+  const zonesDrawn = await page.locator('[data-learning-network] [data-zone]').count()
+
+  await page.goto('/map/math?network=0')
+  await expect(oldMap, 'network=0 shows the old map').toBeVisible({ timeout: 30_000 })
+  const networkWithZeroParam = await network.count()
+
+  await apiSettled(failures)
+  await record(testInfo, 'item16-learning-network', { zonesServed, shown, zonesDrawn, networkWithZeroParam })
+
+  expect(errors, 'uncaught page errors').toEqual([])
+  await expectApiClean(failures)
+  expect(shown, 'never the "not ready" page by default').not.toBe('not-ready')
+  if (zonesServed) {
+    expect(shown, 'the backend sends zones: the network is drawn').toBe('network')
+    expect(zonesDrawn, 'the network has zones on it').toBeGreaterThan(0)
+  } else {
+    expect(shown, 'no zones yet: the old map stands in').toBe('old-map')
+  }
+  expect(networkWithZeroParam, 'network=0 draws no network').toBe(0)
+})

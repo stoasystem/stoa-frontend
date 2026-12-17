@@ -192,8 +192,3 @@ export function nextStar(stars: readonly Star[]): Star | null {
     ?? null
   )
 }
-
-/** The cluster a star is in. */
-export function clusterOfStar(clusters: readonly StarCluster[], unitId: string): StarCluster | undefined {
-  return clusters.find((c) => c.stars.some((s) => s.unitId === unitId))
-}

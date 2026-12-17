@@ -90,8 +90,3 @@ function autoStarts(mainline: readonly string[], colOf: ReadonlyMap<string, numb
   if (starts.length === 0) starts.push({ chapterId: `${clusterId}-1`, name: null, col: 0 })
   return starts
 }
-
-/** The chapter a column is in. */
-export function chapterAt(chapters: readonly RouteChapter[], col: number): RouteChapter | undefined {
-  return chapters.find((c) => col >= c.fromCol && col <= c.toCol)
-}
