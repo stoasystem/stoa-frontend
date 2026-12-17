@@ -1,36 +1,35 @@
 /*
- * The lighthouse chat's contract (#834, stoa-backend#756), and the lighthouse
- * field's (stoa-backend#757).
- *
- * PROVISIONAL. The chat endpoint is not built yet: these types are what this
- * client proposes, written from #756, so the backend can build to match (the
- * same text is in the PR and in the hand-over note `834-murmi.md`). When #756
- * lands, its `docs/api/openapi.json` replaces this file, not the other way
- * round.
+ * The lighthouse chat's contract (#834), as stoa-backend#756 settled it
+ * (`756-contract.md`, branch claude/756-lighthouse-chat-9867ea, not merged),
+ * and the lighthouse field's (stoa-backend#757). Local types until #756's
+ * `docs/api/openapi.json` reaches main.
  *
  *   POST /students/me/lighthouse-chat
- *     request   {subjectId, locale, messages: [{role: 'murmi' | 'student', text}]}
- *               The whole conversation so far, Murmi's fixed first line
- *               included, the student's newest line last. The server keeps no
- *               conversation; nothing personal is asked or sent.
- *     200       {reply, suggestions: [{targetId, kind: 'zone' | 'horizon', why}]}
- *               `suggestions` empty while Murmi asks back, 1-2 when it
- *               recommends. The server builds the candidate list itself
- *               (zones and horizon chapters outside the student's view, not
- *               lit, not already lighthouses) and drops any id the model gives
- *               that is not on it.
- *     429       detail.code `lighthouse_chat_quota_exceeded` -- counted apart
- *               from Ask's quota.
- *     502       detail.code `lighthouse_chat_model_failed` -- the model failed,
- *               timed out or answered in the wrong shape.
+ *     request   {messages: [{role: 'murmi' | 'student', text}]}
+ *               The whole conversation so far, oldest first, Murmi's own lines
+ *               included; the server keeps none. At most 12, each 1-300
+ *               characters; extra fields are refused (422). The language is
+ *               the request's (`Accept-Language`). No student line = the
+ *               server's opening line (this client keeps its own instead).
+ *     200       {reply, recommendations: [{kind, id, subjectId, name, why}],
+ *                source: 'opening' | 'no_candidates' | 'model'}
+ *               0-2 recommendations; `id` is what the profile's `lighthouses`
+ *               takes. `kind` is 'zone' today, 'horizon' once #754 lands:
+ *               an unknown kind is tolerated. The server builds the candidate
+ *               list (zones outside the view, not lit, not lighthouses) and
+ *               drops anything else the model names.
+ *     429       detail.code `lighthouse_chat_daily_limit` -- today's replies
+ *               are used up (apart from Ask's); not retried.
+ *     503       detail.code `lighthouse_chat_unavailable` -- the model or a
+ *               read failed, nothing counted; the same turn may be sent again.
  *
  *   PATCH /students/me/profile  {lighthouses: string[]}   (stoa-backend#757)
  *     The whole list, at most two; `[]` clears it. 422 with
  *     `lighthouse_limit_exceeded` or `lighthouse_target_unknown`.
  *
- * Murmi's first line is fixed text in the client and costs no model call.
+ * Murmi's first line is fixed text in the client and costs no request.
  * Every text the model wrote (`reply`, `why`) is plain text: it is rendered as
- * a React text node, never as HTML, and clipped here.
+ * a React text node, never as HTML, and clipped here as well.
  */
 
 /** At most this many lighthouses (ADR 0008 decision 6, stoa-backend#757). */
@@ -40,28 +39,33 @@ export const STUDENT_TEXT_MAX = 200
 /** Clip what the model wrote, whatever the server sends. */
 export const REPLY_MAX = 300
 export const WHY_MAX = 160
-/** The most messages sent back with a request (the oldest go first). */
-export const HISTORY_MAX = 20
+/** The longest line the server takes (#756). */
+export const LINE_MAX = 300
+/** The most messages the server takes (#756); the oldest are left out. */
+export const HISTORY_MAX = 12
 
 export const CHAT_PATH = '/students/me/lighthouse-chat'
-export const QUOTA_CODE = 'lighthouse_chat_quota_exceeded'
-export const MODEL_FAILED_CODE = 'lighthouse_chat_model_failed'
+export const QUOTA_CODE = 'lighthouse_chat_daily_limit'
+export const UNAVAILABLE_CODE = 'lighthouse_chat_unavailable'
 export const LIMIT_CODE = 'lighthouse_limit_exceeded'
 export const UNKNOWN_TARGET_CODE = 'lighthouse_target_unknown'
 
 export type ChatRole = 'murmi' | 'student'
 export type ChatLine = { role: ChatRole; text: string }
 
-export type LighthouseChatRequest = {
-  /** The subject whose network is open: a hint for the model, not a filter. */
-  subjectId: string
-  locale: string
-  messages: ChatLine[]
+export type LighthouseChatRequest = { messages: ChatLine[] }
+
+/** One recommendation as #756 sends it. */
+export type LighthouseRecommendation = { kind: string; id: string; subjectId: string; name: string; why: string }
+
+export type LighthouseChatResponse = {
+  reply: string
+  recommendations: LighthouseRecommendation[]
+  source: 'opening' | 'no_candidates' | 'model'
 }
 
+/** A recommendation as the panel keeps it. */
 export type LighthouseSuggestion = { targetId: string; kind: 'zone' | 'horizon'; why: string }
-
-export type LighthouseChatResponse = { reply: string; suggestions: LighthouseSuggestion[] }
 
 /** What the client makes of one request: never thrown, always one of these. */
 export type ChatOutcome =
@@ -86,7 +90,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /**
  * Reads a 200 body defensively. A body without a text reply is a failure;
- * suggestions are kept only when their id is one of `candidates` (the
+ * recommendations of any kind are kept only when their id is one of `candidates` (the
  * client's own list: a second check after the server's), once each, two at
  * most.
  */
@@ -95,10 +99,10 @@ export function readChatResponse(body: unknown, candidates: ReadonlySet<string>)
   const reply = clip(body.reply, REPLY_MAX)
   if (!reply) return { kind: 'failed' }
   const suggestions: LighthouseSuggestion[] = []
-  const raw = Array.isArray(body.suggestions) ? body.suggestions : []
+  const raw = Array.isArray(body.recommendations) ? body.recommendations : []
   for (const item of raw) {
-    if (!isRecord(item) || typeof item.targetId !== 'string') continue
-    const targetId = item.targetId
+    if (!isRecord(item) || typeof item.id !== 'string') continue
+    const targetId = item.id
     if (!candidates.has(targetId) || suggestions.some((kept) => kept.targetId === targetId)) continue
     suggestions.push({
       targetId,

@@ -391,7 +391,7 @@ export function LearningNetworkView({ layout, subjectId, language, zones, starSt
                 })}
             </g>
 
-            {lighthouses?.lines(at)}
+            {lighthouses?.lines(at, reducedMotion)}
             {route && <RouteLines layout={layout} route={route} at={at} reducedMotion={reducedMotion} />}
 
             {/* root folds */}

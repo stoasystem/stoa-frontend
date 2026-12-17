@@ -49,7 +49,7 @@ export function LearningNetworkRoute({ subjectId }: { subjectId: string }) {
   if (sky.isError) return <StarMapError onRetry={() => void sky.refetch()} />
   if (!source || source.kind !== 'ready' || !layout) return <NetworkNotReady empty={source?.kind === 'empty'} />
   return (
-    <WithLighthouses layout={layout} subjectId={subjectId} language={language} subjectNames={source.subjectNames} stored={storedLighthouses}>
+    <WithLighthouses layout={layout} language={language} subjectNames={source.subjectNames} stored={storedLighthouses}>
       {(lighthouses) => (
         <LearningNetworkView
           layout={layout}

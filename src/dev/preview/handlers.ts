@@ -410,7 +410,7 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
   // The sky beside the chapter (#501): what the map says of the demo knowledge point and its
   // small stars, at the page's star count. Loaded when asked: nothing of the app before interception.
   // `networkData=1` (#829): with the zones and school years the learning network reads (`demo/learningNetwork.ts`);
-  // `networkCross=1` (#830) adds made-up math <-> physics lines.
+  // `networkCross=1` adds the math -> physics zone dependencies of stoa-backend#752's 28 approved edges (#834).
   ['GET', '/practice/knowledge-map', async ({ query }) => {
     const sky = (await import('@/dev/preview/lighting')).demoKnowledgeMap(pageStarCount(), query.get('view') === 'skeleton' ? 'skeleton' : 'full')
     // Only for the network: the fixture's stars have no nebula of the demo sky, and the star map would trip on them.
@@ -433,8 +433,8 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
   // or `=fail` answers as the server would when over quota or when the model fails.
   ['POST', '/students/me/lighthouse-chat', async ({ body }) => {
     const mode = new URLSearchParams(window.location.search).get('lighthouseChat')
-    if (mode === 'quota') return refuse(429, 'lighthouse_chat_quota_exceeded', 'Murmi has chatted enough for today.')
-    if (mode === 'fail') return refuse(502, 'lighthouse_chat_model_failed', 'The model did not answer.')
+    if (mode === 'quota') return refuse(429, 'lighthouse_chat_daily_limit', 'Murmi has chatted enough for today.')
+    if (mode === 'fail') return refuse(503, 'lighthouse_chat_unavailable', 'The model did not answer.')
     const [chat, lighting, network, { networkSourceOf }, { layoutNetwork }, { lighthouseCandidates }, { schoolYearOf }] = await Promise.all([
       import('@/dev/demo/lighthouseChat'),
       import('@/dev/preview/lighting'),
@@ -447,7 +447,7 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
     const studentYear = schoolYearOf(demoProfileNow().grade)
     const sky = network.withDemoNetwork(lighting.demoKnowledgeMap(pageStarCount(), 'full'), studentYear) as Parameters<typeof networkSourceOf>[0]
     const source = networkSourceOf(sky)
-    if (source.kind !== 'ready') return refuse(502, 'lighthouse_chat_model_failed', 'No network to suggest from.')
+    if (source.kind !== 'ready') return refuse(503, 'lighthouse_chat_unavailable', 'No network to suggest from.')
     const layout = layoutNetwork({ ...source, studentYear })
     return chat.murmiReply(body as Parameters<typeof chat.murmiReply>[0], lighthouseCandidates(layout, chat.demoLighthouses()))
   }],

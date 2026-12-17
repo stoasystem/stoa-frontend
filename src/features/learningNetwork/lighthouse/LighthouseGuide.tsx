@@ -27,6 +27,7 @@ import type { ZoneLocale } from '@/features/learningNetwork/layout/networkInput'
 import {
   HISTORY_MAX,
   LIGHTHOUSE_MAX,
+  LINE_MAX,
   STUDENT_TEXT_MAX,
   type ChatLine,
   type LighthouseSuggestion,
@@ -41,7 +42,8 @@ import '@/features/starmap/starmap.css'
 /** What the network page draws for the lighthouses, and where the panel goes. */
 export type NetworkLighthouses = {
   /** Over the network's lines, under its stars. */
-  lines: (at: (point: Point) => Point) => ReactNode
+  /** Over the network's lines, under its stars; the flowing light holds still under reduced motion. */
+  lines: (at: (point: Point) => Point, reducedMotion: boolean) => ReactNode
   /** Over the stars. `scale`: the camera's, for fitting names. */
   marks: (at: (point: Point) => Point, scale: number) => ReactNode
   /** HTML over the page: the toggle and the panel. */
@@ -93,7 +95,6 @@ type NewEntry = Entry extends infer E ? (E extends Entry ? Omit<E, 'key'> : neve
 
 type Props = {
   layout: NetworkLayout
-  subjectId: string
   language: ZoneLocale
   subjectNames: ReadonlyMap<string, string>
   /** The lighthouses the profile holds (`lighthousesOf`). */
@@ -101,7 +102,7 @@ type Props = {
   children: (lighthouses: NetworkLighthouses) => ReactNode
 }
 
-export function WithLighthouses({ layout, subjectId, language, subjectNames, stored, children }: Props) {
+export function WithLighthouses({ layout, language, subjectNames, stored, children }: Props) {
   const [held, setHeld] = useState<string[] | null>(null)
   const lighthouses = useMemo(() => {
     const placed = new Set(layout.nodes.map((node) => node.id))
@@ -113,12 +114,11 @@ export function WithLighthouses({ layout, subjectId, language, subjectNames, sto
   return (
     <>
       {children({
-        lines: (at) => <LighthouseLines layout={layout} routes={routes} at={at} />,
+        lines: (at, reducedMotion) => <LighthouseLines layout={layout} routes={routes} at={at} reducedMotion={reducedMotion} />,
         marks: (at, scale) => <LighthouseMarks layout={layout} routes={routes} at={at} language={language} columnPx={COLUMN_WIDTH * scale} />,
         aside: (
           <LighthouseGuide
             layout={layout}
-            subjectId={subjectId}
             language={language}
             subjectNames={subjectNames}
             lighthouses={lighthouses}
@@ -134,7 +134,6 @@ export function WithLighthouses({ layout, subjectId, language, subjectNames, sto
 
 type GuideProps = {
   layout: NetworkLayout
-  subjectId: string
   language: ZoneLocale
   subjectNames: ReadonlyMap<string, string>
   lighthouses: string[]
@@ -143,7 +142,7 @@ type GuideProps = {
   onOpenChange: (open: boolean) => void
 }
 
-export function LighthouseGuide({ layout, subjectId, language, subjectNames, lighthouses, onSaved, open, onOpenChange }: GuideProps) {
+export function LighthouseGuide({ layout, language, subjectNames, lighthouses, onSaved, open, onOpenChange }: GuideProps) {
   const { t } = useTranslation('starmap')
   const server = useLighthouseServer()
   const nodeById = useMemo(() => new Map(layout.nodes.map((node) => [node.id, node])), [layout])
@@ -196,7 +195,9 @@ export function LighthouseGuide({ layout, subjectId, language, subjectNames, lig
 
   const history = (list: Entry[]): ChatLine[] =>
     list
-      .flatMap((entry): ChatLine[] => (entry.kind === 'murmi' || entry.kind === 'student' ? [{ role: entry.kind, text: entry.text }] : []))
+      .flatMap((entry): ChatLine[] =>
+        entry.kind === 'murmi' || entry.kind === 'student' ? [{ role: entry.kind, text: entry.text.slice(0, LINE_MAX) }] : [],
+      )
       .slice(-HISTORY_MAX)
 
   async function ask(list: Entry[]) {
@@ -204,7 +205,7 @@ export function LighthouseGuide({ layout, subjectId, language, subjectNames, lig
     const controller = new AbortController()
     pending.current = controller
     setBusy(true)
-    const outcome = await server.chat({ subjectId, locale: language, messages: history(list) }, candidates, controller.signal)
+    const outcome = await server.chat({ messages: history(list) }, candidates, controller.signal)
     if (controller.signal.aborted) return
     pending.current = null
     setBusy(false)

@@ -12,7 +12,8 @@
  *                     lighthouses kept to two as stoa-backend#757 keeps them.
  *
  * Its words are in the four languages, keyed by language: the reply is the
- * fake model's text and comes back in the request's locale.
+ * fake model's text and comes back in the screen's language (the request's
+ * `Accept-Language`).
  */
 import {
   LIGHTHOUSE_MAX,
@@ -23,6 +24,7 @@ import {
   type SaveOutcome,
 } from '@/features/learningNetwork/lighthouse/contract'
 import type { LighthouseServer } from '@/features/learningNetwork/lighthouse/lighthouseServer'
+import { activeLanguage } from '@/i18n/languages'
 
 type Lang = 'de' | 'en' | 'fr' | 'it'
 type Words = Record<Lang, string>
@@ -152,13 +154,18 @@ const SAY_WHY: Words = {
   it: 'Lontano, più avanti sul tuo cammino.',
 }
 
-function langOf(locale: string): Lang {
+function langOf(locale: string = activeLanguage()): Lang {
   return locale === 'de' || locale === 'fr' || locale === 'it' ? locale : 'en'
+}
+
+/** Subject and name are the server's to fill; the client shows its own names. */
+function recommendation(id: string, why: string) {
+  return { kind: 'zone', id, subjectId: id.split('-')[0], name: id, why }
 }
 
 /** The fake model's answer to a conversation, from `candidates` only. */
 export function murmiReply(request: LighthouseChatRequest, candidates: readonly string[]): LighthouseChatResponse {
-  const lang = langOf(request.locale)
+  const lang = langOf()
   const said = request.messages.filter((line) => line.role === 'student')
   const last = (said[said.length - 1]?.text ?? '').toLowerCase()
   const hits = INTERESTS.filter((interest) => interest.words.some((word) => last.includes(word)))
@@ -168,13 +175,15 @@ export function murmiReply(request: LighthouseChatRequest, candidates: readonly 
     if (targets.length === 0) continue
     return {
       reply: FOUND[lang].replace('{topic}', interest.topic[lang]),
-      suggestions: targets.map((targetId) => ({ targetId, kind: 'zone', why: interest.why[targetId]?.[lang] ?? SAY_WHY[lang] })),
+      recommendations: targets.map((id) => recommendation(id, interest.why[id]?.[lang] ?? SAY_WHY[lang])),
+      source: 'model',
     }
   }
-  if (said.length < 2 || candidates.length === 0) return { reply: ASK_BACK[lang], suggestions: [] }
+  if (said.length < 2 || candidates.length === 0) return { reply: ASK_BACK[lang], recommendations: [], source: 'model' }
   return {
     reply: ANYWAY[lang],
-    suggestions: candidates.slice(0, LIGHTHOUSE_MAX).map((targetId) => ({ targetId, kind: 'zone', why: SAY_WHY[lang] })),
+    recommendations: candidates.slice(0, LIGHTHOUSE_MAX).map((id) => recommendation(id, SAY_WHY[lang])),
+    source: 'model',
   }
 }
 

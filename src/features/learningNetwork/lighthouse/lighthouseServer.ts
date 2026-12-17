@@ -1,6 +1,6 @@
 /*
  * The one seam between the lighthouse panel (#834) and the backend: the
- * Murmi chat (stoa-backend#756, not built yet) and saving the lighthouses
+ * Murmi chat (stoa-backend#756) and saving the lighthouses
  * (stoa-backend#757, the profile's `lighthouses`). Same shape as Ask's seam
  * (`askServer.ts`): a React context whose default is the real server, so the
  * application mounts no provider; a test or the preview puts a fake in its

@@ -4,8 +4,10 @@
  *   LighthouseLines  over the network's lines, under its stars: each route's
  *                    segments, in the route colours of #830 (`RouteLayer`):
  *                    cold blue ahead, gold once both ends are lit (ADR 0008
- *                    decision 7: gold means learnt). A segment between math
- *                    and physics is dashed, as #830 draws it.
+ *                    decision 7: gold means learnt). A segment still ahead
+ *                    between math and physics is drawn as #830 draws one:
+ *                    dashed, with points of light flowing along it toward the
+ *                    lighthouse, standing still under reduced motion.
  *   LighthouseMarks  over the stars: each lighthouse shows through the nebula
  *                    as a cold-white four-point star (the product's sparkle,
  *                    `StarGlyph.sparklePoints`) with its name always shown;
@@ -17,7 +19,7 @@
  */
 import { foldIdOf, type NetworkLayout, type Point } from '@/features/learningNetwork/layout/layoutNetwork'
 import { isNodeLit } from '@/features/learningNetwork/lighthouse/lighthouseRoute'
-import { ROUTE_DOWN, ROUTE_UP } from '@/features/learningNetwork/route/RouteLayer'
+import { Flow, ROUTE_DOWN, ROUTE_UP } from '@/features/learningNetwork/route/RouteLayer'
 import { placeOf } from '@/features/learningNetwork/route/selectionRoute'
 import { fitName } from '@/features/learningNetwork/view/names'
 import { sparklePoints } from '@/features/starmap/components/StarGlyph'
@@ -35,6 +37,8 @@ type Props = {
   at: (point: Point) => Point
 }
 
+type LinesProps = Props & { reducedMotion: boolean }
+
 /** Where a route id is drawn: the zone itself, or its lane's root fold when it is folded. */
 function drawnAt(layout: NetworkLayout, id: string): Point | null {
   const node = layout.nodes.find((candidate) => candidate.id === id)
@@ -42,7 +46,7 @@ function drawnAt(layout: NetworkLayout, id: string): Point | null {
   return placeOf(layout, id)
 }
 
-export function LighthouseLines({ layout, routes, at }: Props) {
+export function LighthouseLines({ layout, routes, at, reducedMotion }: LinesProps) {
   const byId = new Map(layout.nodes.map((node) => [node.id, node]))
   const lit = (id: string) => {
     const node = byId.get(id)
@@ -61,22 +65,25 @@ export function LighthouseLines({ layout, routes, at }: Props) {
             const pb = at(b)
             const walked = lit(from) && lit(id)
             const cross = byId.get(from)?.subjectId !== byId.get(id)?.subjectId
+            const flows = cross && !walked
             return (
-              <line
-                key={`${from}->${id}`}
-                data-lighthouse-segment={walked ? 'walked' : 'ahead'}
-                data-route-from={from}
-                data-route-to={id}
-                data-cross-subject={cross || undefined}
-                x1={pa.x}
-                y1={pa.y}
-                x2={pb.x}
-                y2={pb.y}
-                stroke={walked ? WALKED : ROUTE_UP}
-                strokeWidth={walked ? 3 : 2}
-                strokeDasharray={cross && !walked ? '6 6' : undefined}
-                opacity={walked ? 0.95 : 0.8}
-              />
+              <g key={`${from}->${id}`}>
+                <line
+                  data-lighthouse-segment={walked ? 'walked' : 'ahead'}
+                  data-route-from={from}
+                  data-route-to={id}
+                  data-cross-subject={cross || undefined}
+                  x1={pa.x}
+                  y1={pa.y}
+                  x2={pb.x}
+                  y2={pb.y}
+                  stroke={walked ? WALKED : ROUTE_UP}
+                  strokeWidth={walked ? 3 : 2}
+                  strokeDasharray={flows ? '6 6' : undefined}
+                  opacity={walked ? 0.95 : 0.8}
+                />
+                {flows && <Flow points={`${pa.x.toFixed(1)},${pa.y.toFixed(1)} ${pb.x.toFixed(1)},${pb.y.toFixed(1)}`} color={ROUTE_UP} reducedMotion={reducedMotion} />}
+              </g>
             )
           })}
         </g>

@@ -11,6 +11,7 @@
  * lit, their own year half begun, later ones ready -- enough to see every glyph.
  */
 import fixture from '../../../tests/fixtures/learningNetwork828.json'
+import cross834 from '../../../tests/fixtures/learningNetworkCross834.json'
 import type { KnowledgeMapResponse, KnowledgeMapStar } from '@/types/practice'
 
 type FixtureZone = (typeof fixture.zones)[number]
@@ -23,14 +24,13 @@ function stateFor(year: number | null, studentYear: number | null, index: number
 }
 
 /**
- * `networkCross=1` (#830): math <-> physics lines the real data does not have yet
- * (stoa-backend#752 not done), so the preview can show how a line between two
- * subjects is drawn. Made up: trigonometry leads to waves, energy to vectors.
+ * `networkCross=1`: the math -> physics zone dependencies the real data will
+ * have once stoa-backend#759 (the 28 star prerequisites the user approved for
+ * #752) and #758 (zones aggregated from star prerequisites) are merged:
+ * `tests/fixtures/learningNetworkCross834.json`, aggregated the way #758 does.
+ * (#830 drew two made-up ones here before; #834 replaced them.)
  */
-export const DEMO_CROSS_DEPENDENCIES = [
-  { from: 'math-functions', to: 'physics-waves-sound-light' },
-  { from: 'math-equations', to: 'physics-motion-energy' },
-]
+export const DEMO_CROSS_DEPENDENCIES = cross834.zoneDependencies
 
 export function withDemoNetwork(sky: KnowledgeMapResponse, studentYear: number | null, cross = false): KnowledgeMapResponse {
   const years = fixture.starSchoolYears as Record<string, number | null>

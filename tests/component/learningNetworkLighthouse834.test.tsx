@@ -6,6 +6,8 @@
  * text kept plain, and the whole thing done with the keyboard alone.
  */
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import fixture from '../fixtures/learningNetwork828.json'
+import cross834 from '../fixtures/learningNetworkCross834.json'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -40,12 +42,12 @@ describe('the chat contract (provisional, stoa-backend#756)', () => {
     const outcome = readChatResponse(
       {
         reply: `  ${'x'.repeat(400)}  `,
-        suggestions: [
-          { targetId: 'made-up', why: 'no' },
-          { targetId: 'a', kind: 'zone', why: 'first' },
-          { targetId: 'a', why: 'again' },
-          { targetId: 'h', kind: 'horizon', why: 'y'.repeat(300) },
-          { targetId: 'b', why: 'third' },
+        recommendations: [
+          { id: 'made-up', why: 'no' },
+          { id: 'a', kind: 'zone', why: 'first' },
+          { id: 'a', why: 'again' },
+          { id: 'h', kind: 'horizon', why: 'y'.repeat(300) },
+          { id: 'b', why: 'third' },
         ],
       },
       new Set(['a', 'b', 'h']),
@@ -58,8 +60,16 @@ describe('the chat contract (provisional, stoa-backend#756)', () => {
     expect(outcome.suggestions[1].why.length).toBe(160)
   })
 
+  it('keeps a recommendation of a kind it does not know yet (#754 adds horizon chapters)', () => {
+    const outcome = readChatResponse(
+      { reply: 'Look:', recommendations: [{ kind: 'galaxy', id: 'a', subjectId: 'math', name: 'A', why: '' }], source: 'model' },
+      new Set(['a']),
+    )
+    expect(outcome.kind === 'reply' && outcome.suggestions.map((s) => s.targetId)).toEqual(['a'])
+  })
+
   it('treats a body without a text reply as a failure', () => {
-    expect(readChatResponse({ suggestions: [] }, new Set()).kind).toBe('failed')
+    expect(readChatResponse({ recommendations: [] }, new Set()).kind).toBe('failed')
     expect(readChatResponse({ reply: '   ' }, new Set()).kind).toBe('failed')
     expect(readChatResponse('nope', new Set()).kind).toBe('failed')
   })
@@ -71,8 +81,8 @@ describe('the chat contract (provisional, stoa-backend#756)', () => {
   })
 
   it('the fake Murmi suggests only from the candidates it is given', () => {
-    const reply = murmiReply({ subjectId: 'math', locale: 'en', messages: [{ role: 'student', text: 'I love music' }] }, ['math-functions'])
-    expect(reply.suggestions.map((s) => s.targetId)).toEqual(['math-functions'])
+    const reply = murmiReply({ messages: [{ role: 'student', text: 'I love music' }] }, ['math-functions'])
+    expect(reply.recommendations.map((r) => r.id)).toEqual(['math-functions'])
   })
 })
 
@@ -102,11 +112,78 @@ describe('the default route to a lighthouse', () => {
     expect(lighthouseRoute(layout, 't')).toEqual(['a', 'b', 't'])
   })
 
+  it('takes the shortest when there is no cross-subject path at all', () => {
+    const layout = layoutOf(
+      zonesWith([zone('m-c', 'math', 7, 7), zone('p1', 'physics', 6, 6)]),
+      [['a', 'b'], ['b', 't'], ['a', 'm-c'], ['m-c', 't'], ['p1', 'p1x']],
+      ['a'],
+    )
+    const route = lighthouseRoute(layout, 't')!
+    expect(route).toEqual(['a', 'b', 't'])
+    expect(new Set(route.map((id) => layout.nodes.find((node) => node.id === id)!.subjectId))).toEqual(new Set(['math']))
+  })
+
+  it('on the real network with #752’s approved edges, crosses from math to physics', () => {
+    const real = layoutNetwork({
+      zones: fixture.zones as NetworkZone[],
+      zoneDependencies: [...fixture.zoneDependencies, ...cross834.zoneDependencies],
+      starSchoolYears: fixture.starSchoolYears as Record<string, number | null>,
+      studentYear: 9,
+      litUnitIds: [],
+    })
+    // Fractions are folded (presumed mastered) in HarmoS 9: the anchor.
+    // Functions, trigonometry and derivatives lead into the electric field (#752's approved edges).
+    expect(lighthouseRoute(real, 'physics-fields-modern')).toEqual(['math-fractions', 'math-equations', 'math-functions', 'physics-fields-modern'])
+    expect(lighthouseRoute(real, 'physics-waves-sound-light')).toEqual(['math-fractions', 'math-equations', 'physics-waves-sound-light'])
+    // Without the cross edges, physics has no way in from math.
+    const before = layoutNetwork({
+      zones: fixture.zones as NetworkZone[],
+      zoneDependencies: fixture.zoneDependencies,
+      starSchoolYears: fixture.starSchoolYears as Record<string, number | null>,
+      studentYear: 9,
+      litUnitIds: [],
+    })
+    const subjects = (layout: NetworkLayout, route: string[]) => new Set(route.map((id) => layout.nodes.find((node) => node.id === id)!.subjectId))
+    expect(subjects(before, lighthouseRoute(before, 'physics-fields-modern')!)).toEqual(new Set(['physics']))
+  })
+
+  it('the fixture aggregates the 28 approved star edges to math -> physics zone edges, each once', () => {
+    expect(cross834.starEdges).toHaveLength(28)
+    for (const row of [5, 6, 18, 22]) expect(cross834.starEdges.some((edge) => edge.row === row)).toBe(false)
+    const place = new Map((fixture.zones as NetworkZone[]).flatMap((z) => z.unitIds.map((unit) => [unit, z.zoneId] as const)))
+    const expected = new Set(cross834.starEdges.map((edge) => `${place.get(edge.from)}->${place.get(edge.to)}`))
+    expect(new Set(cross834.zoneDependencies.map((edge) => `${edge.from}->${edge.to}`))).toEqual(expected)
+    expect(cross834.zoneDependencies).toHaveLength(expected.size)
+    for (const edge of cross834.zoneDependencies) {
+      expect(edge.from.startsWith('math-')).toBe(true)
+      expect(edge.to.startsWith('physics-')).toBe(true)
+    }
+  })
+
+  it('draws a cross-subject segment ahead dashed with flowing light, still under reduced motion', () => {
+    const layout = layoutOf(zonesWith([zone('p1', 'physics', 6, 6)]), [['a', 'p1'], ['p1', 't']], ['a'])
+    const draw = (reducedMotion: boolean) =>
+      render(
+        <svg>
+          <LighthouseLines layout={layout} routes={new Map([['t', ['a', 'p1', 't']]])} at={(p) => p} reducedMotion={reducedMotion} />
+        </svg>,
+      ).container
+    const moving = draw(false)
+    const crossing = [...moving.querySelectorAll('[data-lighthouse-segment][data-cross-subject]')]
+    expect(crossing.map((line) => line.getAttribute('data-route-from'))).toEqual(['a', 'p1'])
+    for (const line of crossing) expect(line.getAttribute('stroke-dasharray')).toBe('6 6')
+    expect(moving.querySelectorAll('[data-route-flow="moving"]')).toHaveLength(2)
+    expect(moving.querySelectorAll('animate')).toHaveLength(2)
+    const still = draw(true)
+    expect(still.querySelectorAll('[data-route-flow="still"]')).toHaveLength(2)
+    expect(still.querySelectorAll('animate')).toHaveLength(0)
+  })
+
   it('draws walked segments gold and the rest ahead', () => {
     const layout = layoutOf(zonesWith([]), [['a', 'b'], ['b', 't']], ['a', 'b'])
     const { container } = render(
       <svg>
-        <LighthouseLines layout={layout} routes={new Map([['t', ['a', 'b', 't']]])} at={(p) => p} />
+        <LighthouseLines layout={layout} routes={new Map([['t', ['a', 'b', 't']]])} at={(p) => p} reducedMotion={false} />
       </svg>,
     )
     const walked = container.querySelector('[data-lighthouse-segment="walked"]')!
@@ -145,7 +222,7 @@ describe('the lighthouse panel', () => {
     return render(
       <I18nextProvider i18n={i18n}>
         <LighthouseServerProvider value={server}>
-          <WithLighthouses layout={layout} subjectId="math" language="en" subjectNames={subjectNames} stored={stored}>
+          <WithLighthouses layout={layout} language="en" subjectNames={subjectNames} stored={stored}>
             {(lighthouses) => (
               <LearningNetworkView
                 layout={layout}
@@ -192,7 +269,7 @@ describe('the lighthouse panel', () => {
 
   it('sets a lighthouse only when the student presses the card, then draws it through the nebula with its route', async () => {
     server = fakeLighthouseServer()
-    server.answer = () => ({ reply: 'Try this one:', suggestions: [{ targetId: 'p-far', kind: 'zone', why: 'Waves go far.' }] })
+    server.answer = () => ({ reply: 'Try this one:', recommendations: [{ id: 'p-far', kind: 'zone', why: 'Waves go far.' }] })
     const { container } = renderPage()
     expect(lighthouseCandidates(panelLayout(), [])).toEqual(expect.arrayContaining(['m-far', 'p-far']))
 
@@ -228,7 +305,7 @@ describe('the lighthouse panel', () => {
       ['m-a'],
       8,
     )
-    server.answer = () => ({ reply: 'Another:', suggestions: [{ targetId: 'm-far2', kind: 'zone', why: '' }] })
+    server.answer = () => ({ reply: 'Another:', recommendations: [{ id: 'm-far2', kind: 'zone', why: '' }] })
     const save = vi.spyOn(server, 'save')
     renderPage(['m-far', 'p-far'], layout)
     fireEvent.click(screen.getByRole('button', { name: /My lighthouses/ }))
@@ -254,7 +331,7 @@ describe('the lighthouse panel', () => {
 
   it('says plainly when the chat fails, offers to retry, and blocks nothing', async () => {
     server = fakeLighthouseServer()
-    server.answer = () => ({ reply: 'This one:', suggestions: [{ targetId: 'm-far', kind: 'zone', why: '' }] })
+    server.answer = () => ({ reply: 'This one:', recommendations: [{ id: 'm-far', kind: 'zone', why: '' }] })
     const { container } = renderPage()
     await say('rockets')
     server.chatMode = 'failed'
@@ -290,7 +367,7 @@ describe('the lighthouse panel', () => {
 
   it('renders model text as plain text, never as HTML', async () => {
     server = fakeLighthouseServer()
-    server.answer = () => ({ reply: '<img src=x onerror="alert(1)"><b>hi</b>', suggestions: [{ targetId: 'm-far', kind: 'zone', why: '<script>x()</script>' }] })
+    server.answer = () => ({ reply: '<img src=x onerror="alert(1)"><b>hi</b>', recommendations: [{ id: 'm-far', kind: 'zone', why: '<script>x()</script>' }] })
     const { container } = renderPage()
     await say('hi')
     expect(guide()!.querySelector('img, b, script')).toBeNull()
@@ -301,7 +378,7 @@ describe('the lighthouse panel', () => {
   it('works with the keyboard alone: open, talk, set, close', async () => {
     server = fakeLighthouseServer()
     window.localStorage.setItem(GUIDE_SEEN_KEY, '1')
-    server.answer = () => ({ reply: 'Look:', suggestions: [{ targetId: 'p-far', kind: 'zone', why: '' }] })
+    server.answer = () => ({ reply: 'Look:', recommendations: [{ id: 'p-far', kind: 'zone', why: '' }] })
     const user = userEvent.setup()
     renderPage()
     const toggle = screen.getByRole('button', { name: /My lighthouses/ })
