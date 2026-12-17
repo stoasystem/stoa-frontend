@@ -157,11 +157,15 @@ function laneNameY(layout: NetworkLayout, laneId: string): number {
   return Math.max(fold?.position.y ?? 0, ...seen.map((node) => node.position.y)) + ROW_HEIGHT * 1.15
 }
 
+/** Room above a horizon chapter for its name, in rows: its ring, the gap and one line of text. */
+const HORIZON_LABEL_ROOM = 0.6
+
 /**
  * The world points the first view fits: the subject's view band (with any
- * root gap left out of the fold) and its root fold under it -- not the fog
- * or the horizon above, not the other lanes, which sit off to the sides
- * (the user, 2026-12-17). A subject with nothing in view fits its whole lane.
+ * root gap beside the fold) and its root fold under it, and above them the
+ * lane's fog and horizon chapters with room for their names, so none of them
+ * starts under the shell (the user, 2026-12-17). Not the other lanes, which
+ * sit off to the sides. A subject with nothing in view fits its whole lane.
  */
 function focusPoints(layout: NetworkLayout, subjectId: string): Point[] {
   const lane = layout.nodes.filter((node) => node.subjectId === subjectId)
@@ -169,6 +173,12 @@ function focusPoints(layout: NetworkLayout, subjectId: string): Point[] {
   const points = (seen.length > 0 ? seen : lane).map((node) => node.position)
   const fold = layout.folds.find((candidate) => candidate.subjectId === subjectId)
   if (fold) points.push(fold.position)
+  if (seen.length > 0) {
+    for (const node of lane) {
+      if (node.band === 'cloud') points.push(node.position)
+      if (node.band === 'horizon') points.push({ x: node.position.x, y: node.position.y + HORIZON_LABEL_ROOM * ROW_HEIGHT })
+    }
+  }
   return points.length > 0 ? points : layout.nodes.map((node) => node.position)
 }
 
@@ -528,6 +538,25 @@ export function LearningNetworkView({
                   const a = at(fromPoint)
                   const b = at(toNode.position)
                   const lit = edge.kind !== 'anchor' && litLine(edge.from, edge.to)
+                  if (Math.abs(a.y - b.y) < 1) {
+                    // Two nodes on one height (gaps beside their fold): each line its own arc over the row, higher the
+                    // farther it reaches, so lines between gaps side by side never merge into one straight line.
+                    const rise = radius + Math.max(10, Math.abs(b.x - a.x) * 0.18)
+                    const anchor = edge.kind === 'anchor'
+                    return (
+                      <path
+                        key={`${edge.kind}:${edge.from}->${edge.to}`}
+                        data-edge={edge.kind}
+                        data-edge-arc
+                        data-edge-lit={lit || undefined}
+                        d={`M ${a.x} ${a.y - radius} Q ${(a.x + b.x) / 2} ${a.y - rise * 2 + radius} ${b.x} ${b.y - radius}`}
+                        stroke={lit ? 'var(--starmap-line-lit)' : 'var(--starmap-line)'}
+                        strokeWidth={lit ? 1.8 : anchor ? 1 : 1.2}
+                        strokeDasharray={anchor ? '2 4' : edge.kind === 'inverted' ? '3 5' : undefined}
+                        opacity={(anchor ? 0.7 : 1) * laneOpacity(toNode.subjectId)}
+                      />
+                    )
+                  }
                   return (
                     <line
                       key={`${edge.kind}:${edge.from}->${edge.to}`}
