@@ -58,6 +58,7 @@ import {
   project,
   ZOOM_STEP,
   zoomAt,
+  type Bounds,
   type Camera,
   type Viewport,
 } from '@/features/learningNetwork/view/camera'
@@ -97,6 +98,12 @@ type Props = {
   covered?: boolean
   /** Each root star's standing (#832); none means no root is a gap. */
   rootStars?: ReadonlyMap<string, RootStarStanding>
+  /**
+   * Where to open instead of the subject's lane (#835: a star's zone,
+   * `landing/zoneLanding.ts`). Keep it stable (memoised): another value frames again.
+   * A saved camera (`savedCamera`) still wins.
+   */
+  landing?: Bounds | null
 }
 
 const NO_ROOT_STARS: ReadonlyMap<string, RootStarStanding> = new Map()
@@ -145,6 +152,7 @@ export function LearningNetworkView({
   savedCamera,
   overlay,
   covered = false,
+  landing = null,
 }: Props) {
   const { t } = useTranslation('starmap')
   const frame = useRef<HTMLDivElement>(null)
@@ -177,13 +185,15 @@ export function LearningNetworkView({
   const nodeById = useMemo(() => new Map(layout.nodes.map((node) => [node.id, node])), [layout])
   const foldById = useMemo(() => new Map(layout.folds.map((fold) => [fold.id, fold])), [layout])
 
-  const fit = useCallback(
+  const fitLane = useCallback(
     (size: Viewport) => {
       const bounds = boundsOf(focusPoints(layout, subjectId))
       return bounds ? fitCamera(bounds, size, FIT_INSETS) : { x: 0, y: 0, scale: 1 }
     },
     [layout, subjectId],
   )
+  // The first view: where the network lands, else the lane. The fit button always shows the lane.
+  const fit = useCallback((size: Viewport) => (landing ? fitCamera(landing, size, FIT_INSETS) : fitLane(size)), [landing, fitLane])
 
   // Follow the frame's size; the first size known fits the subject's lane.
   useLayoutEffect(() => {
@@ -206,6 +216,10 @@ export function LearningNetworkView({
     setCamera(null)
     setSelectedId(null)
   }, [subjectId])
+  // Somewhere else to land (#835): fit again; the selection stays.
+  useEffect(() => {
+    setCamera(null)
+  }, [landing])
   // Back from a zone (#831): the camera the history entry kept.
   useEffect(() => {
     if (savedCamera) setCamera(savedCamera)
@@ -265,7 +279,7 @@ export function LearningNetworkView({
     setCamera((current) => current && zoomAt(current, viewport, factor, { x: viewport.width / 2, y: viewport.height / 2 }))
   }
   const refit = () => {
-    if (viewport) setCamera(fit(viewport))
+    if (viewport) setCamera(fitLane(viewport))
   }
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape' && selectedId) {

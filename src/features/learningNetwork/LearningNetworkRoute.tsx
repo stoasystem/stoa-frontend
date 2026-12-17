@@ -11,23 +11,44 @@
  * (#831, `enter/`): the view selects first and asks to enter; entering draws
  * the zone's stars as one line over the network, the address carrying the
  * zone and the camera. The root fold's gaps come from `rootGaps.ts` (#832).
+ *
+ * It opens on a star's zone when a flow asks for one (#835: find a star, a
+ * star in the address, the first star lit, a newcomer's recommended star;
+ * `landing/zoneLanding.ts`), else on the subject's lane. A camera kept by the
+ * history entry (back from a zone) still wins.
  */
-import { useMemo } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation, useParams } from 'react-router-dom'
 import { NetworkEntryOverlay } from '@/features/learningNetwork/enter/NetworkEntryOverlay'
 import { useNetworkEntry } from '@/features/learningNetwork/enter/useNetworkEntry'
+import { sameBounds, zoneLanding } from '@/features/learningNetwork/landing/zoneLanding'
 import { layoutNetwork } from '@/features/learningNetwork/layout/layoutNetwork'
 import { LearningNetworkView } from '@/features/learningNetwork/view/LearningNetworkView'
 import { networkSourceOf, type NetworkKnowledgeMap } from '@/features/learningNetwork/networkSource'
 import { rootFoldOf } from '@/features/learningNetwork/rootGaps'
 import { schoolYearOf } from '@/features/learningNetwork/schoolYear'
+import { askedToFind } from '@/features/starmap/findStar/useFindStar'
 import { StarMapError, StarMapLoading } from '@/features/starmap/StarMapRoute'
 import { useKnowledgeMapQuery } from '@/hooks/practice/useKnowledgeMapQuery'
 import { useStudentProfileQuery } from '@/hooks/student/useStudentProfileQuery'
 import { isSupportedLanguage } from '@/i18n/languages'
 
-export function LearningNetworkRoute({ subjectId }: { subjectId: string }) {
+type RouteProps = {
+  subjectId: string
+  /**
+   * Shown instead of the network while the backend sends no zones, or no sky
+   * could be read (#835: the network is the default now, and the old map
+   * stands in until stoa-backend#758 is deployed). Without it the page says
+   * it is not ready.
+   */
+  fallback?: ReactNode
+}
+
+export function LearningNetworkRoute({ subjectId, fallback }: RouteProps) {
   const { i18n } = useTranslation('starmap')
+  const { unitId: pathUnitId } = useParams()
+  const findUnitId = askedToFind(useLocation().state)
   const sky = useKnowledgeMapQuery()
   const profile = useStudentProfileQuery()
   const language = isSupportedLanguage(i18n.language) ? i18n.language : 'en'
@@ -51,7 +72,17 @@ export function LearningNetworkRoute({ subjectId }: { subjectId: string }) {
       rootGapZoneIds: rootFold.outside,
     })
   }, [source, rootFold, studentYear])
+  const landingNow = useMemo(() => {
+    if (!layout || source?.kind !== 'ready' || !sky.data) return null
+    return zoneLanding({ layout, zones: source.zones, stars: sky.data.stars, subjectId, findUnitId, pathUnitId })?.bounds ?? null
+  }, [layout, source, sky.data, subjectId, findUnitId, pathUnitId])
+  // The same window kept as the same object, so a refetched sky does not pull the camera back.
+  const [landing, setLanding] = useState(landingNow)
+  if (!sameBounds(landing, landingNow)) setLanding(landingNow)
 
+  // With a fallback, the sky alone decides: no zones yet, or no sky read, and the old map
+  // takes over at once (it has its own loading, error and retry), without waiting for the profile.
+  if (fallback !== undefined && (sky.isError || source?.kind === 'missing')) return fallback
   if (sky.isPending || profile.isPending) return <StarMapLoading />
   if (sky.isError) return <StarMapError onRetry={() => void sky.refetch()} />
   if (!source || source.kind !== 'ready' || !layout || !rootFold) return <NetworkNotReady empty={source?.kind === 'empty'} />
@@ -66,6 +97,7 @@ export function LearningNetworkRoute({ subjectId }: { subjectId: string }) {
       rootStars={rootFold.stars}
       onEnter={entry.enterZone}
       savedCamera={entry.savedCamera}
+      landing={landing}
       covered={entry.zoneId !== null}
       overlay={
         <NetworkEntryOverlay

@@ -37,7 +37,8 @@ import { readStateFile, record } from './run'
  *
  * Files run in name order on one worker, never retried:
  *   01 preflight  release, function versions, the two student profiles    read-only
- *   02 read-only  roles sign in, admin console, item 1, 9 (404 control), 6, 7
+ *   02 read-only  roles sign in, admin console, item 1, 9 (404 control), 6, 7,
+ *                 16 (a subject's map: the learning network, network=0 the old map)
  *   02 teacher    items 11-14, the teacher side of 2026-11-20, read only
  *   03 figures    item 15: student@ answers one choose-several figure and one
  *                 grid drawing on the practice stage (#780); no model
@@ -49,7 +50,10 @@ import { readStateFile, record } from './run'
  * Item 10 is the removal of the old `3x + 5 = 20` question; item 3 replaces it.
  * So the items added after #27 start at 11: 11 the two ways of asking a teacher,
  * 12 assigning practice, 13 exercise drafts, 14 common mistakes under an answer,
- * 15 the figure exercises of 2026-11-30 on the student's screen (`@item15`).
+ * 15 the figure exercises of 2026-11-30 on the student's screen (`@item15`),
+ * 16 the learning network as a subject's map since #835 (`@item16`): the old
+ * map stands in while the backend sends no zones; run it after every deploy
+ * that touches the map until the trial is over and the switch is gone.
  * Item 5's hint needs #154 live (frontend 5778408 or later).
  *
  * Generation budget: three requests in a normal run (items 2 and 3), four with
