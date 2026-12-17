@@ -477,6 +477,15 @@
     "empty": {
       "title": "The learning network is empty",
       "body": "There are no constellation areas to show yet."
+    },
+    "route": {
+      "goTo": "Go to {{name}}",
+      "close": "Close",
+      "lit": "{{lit}} of {{total}} stars lit",
+      "comesFrom_one": "builds on {{count}} area",
+      "comesFrom_other": "builds on {{count}} areas",
+      "leadsTo_one": "leads to {{count}} area",
+      "leadsTo_other": "leads to {{count}} areas"
     }
   }
 }

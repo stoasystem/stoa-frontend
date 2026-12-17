@@ -492,6 +492,17 @@
     "empty": {
       "title": "La rete di apprendimento è vuota",
       "body": "Non ci sono ancora aree di costellazione da mostrare."
+    },
+    "route": {
+      "goTo": "Vai a {{name}}",
+      "close": "Chiudi",
+      "lit": "{{lit}} stelle accese su {{total}}",
+      "comesFrom_one": "si basa su {{count}} area",
+      "comesFrom_many": "si basa su {{count}} aree",
+      "comesFrom_other": "si basa su {{count}} aree",
+      "leadsTo_one": "porta a {{count}} area",
+      "leadsTo_many": "porta a {{count}} aree",
+      "leadsTo_other": "porta a {{count}} aree"
     }
   }
 }
