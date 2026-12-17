@@ -475,5 +475,23 @@
   "tree": {
     "label": "Costellazioni di {{subject}}",
     "showCarousel": "Una costellazione alla volta"
+  },
+  "learningNetwork": {
+    "label": "Rete di apprendimento: {{subject}}",
+    "roleDescription": "rete di apprendimento",
+    "rootFold": "Basi ({{count}})",
+    "zoomIn": "Ingrandisci",
+    "zoomOut": "Riduci",
+    "fit": "Mostra tutta la materia",
+    "help": "Trascina per spostare la rete, scorri o pizzica per lo zoom. Con la tastiera: le frecce spostano, + e − fanno lo zoom, 0 mostra tutta la materia.",
+    "zoneProgress": "{{name}}: {{lit}} stelle accese su {{total}}",
+    "notReady": {
+      "title": "La rete di apprendimento non è ancora pronta",
+      "body": "Il server non invia ancora i dati della rete. Senza l’interruttore nell’indirizzo, la tua mappa stellare è qui come sempre."
+    },
+    "empty": {
+      "title": "La rete di apprendimento è vuota",
+      "body": "Non ci sono ancora aree di costellazione da mostrare."
+    }
   }
 }

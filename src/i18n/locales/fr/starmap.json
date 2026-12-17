@@ -475,5 +475,23 @@
   "tree": {
     "label": "Constellations de {{subject}}",
     "showCarousel": "Une constellation à la fois"
+  },
+  "learningNetwork": {
+    "label": "Réseau d’apprentissage : {{subject}}",
+    "roleDescription": "réseau d’apprentissage",
+    "rootFold": "Bases ({{count}})",
+    "zoomIn": "Agrandir",
+    "zoomOut": "Réduire",
+    "fit": "Afficher toute la matière",
+    "help": "Fais glisser pour déplacer le réseau, fais défiler ou pince pour zoomer. Au clavier : les flèches déplacent, + et − zooment, 0 affiche toute la matière.",
+    "zoneProgress": "{{name}} : {{lit}} étoiles allumées sur {{total}}",
+    "notReady": {
+      "title": "Le réseau d’apprentissage n’est pas encore prêt",
+      "body": "Le serveur n’envoie pas encore les données du réseau. Sans l’interrupteur dans l’adresse, ta carte du ciel est là comme d’habitude."
+    },
+    "empty": {
+      "title": "Le réseau d’apprentissage est vide",
+      "body": "Il n’y a encore aucune zone de constellation à afficher."
+    }
   }
 }

@@ -401,8 +401,18 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
   ['GET', '/practice/curriculum/catalog', () => demo().demoChapter.catalog],
   // The sky beside the chapter (#501): what the map says of the demo knowledge point and its
   // small stars, at the page's star count. Loaded when asked: nothing of the app before interception.
-  ['GET', '/practice/knowledge-map', async ({ query }) =>
-    (await import('@/dev/preview/lighting')).demoKnowledgeMap(pageStarCount(), query.get('view') === 'skeleton' ? 'skeleton' : 'full')],
+  // `networkData=1` (#829): with the zones and school years the learning network reads (`demo/learningNetwork.ts`).
+  ['GET', '/practice/knowledge-map', async ({ query }) => {
+    const sky = (await import('@/dev/preview/lighting')).demoKnowledgeMap(pageStarCount(), query.get('view') === 'skeleton' ? 'skeleton' : 'full')
+    // Only for the network: the fixture's stars have no nebula of the demo sky, and the star map would trip on them.
+    const page = new URLSearchParams(window.location.search)
+    if (page.get('networkData') !== '1' || !page.get('path')?.includes('network=1')) return sky
+    const [{ withDemoNetwork }, { schoolYearOf }] = await Promise.all([
+      import('@/dev/demo/learningNetwork'),
+      import('@/features/learningNetwork/schoolYear'),
+    ])
+    return withDemoNetwork(sky, schoolYearOf(demoProfileNow().grade))
+  }],
   // The stars around one in full (#503).
   ['GET', '/practice/knowledge-map/stars', async ({ query }) =>
     (await import('@/dev/preview/lighting')).demoKnowledgeStars(pageStarCount(), query.get('around'))],
