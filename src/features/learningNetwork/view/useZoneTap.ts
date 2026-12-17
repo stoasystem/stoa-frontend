@@ -3,9 +3,11 @@
  *
  * The frame captures the pointer to pan, so a node never gets its own click:
  * a tap is a pointer that goes down and up again within `TAP_SLOP` pixels,
- * with no second finger. It reports the `[data-zone]` under where it went
- * down, or null for empty sky. This is the one click hook of the network:
- * selecting (#830) and entering (#831) both start from `onTap`.
+ * with no second finger. It reports the node under where it went down -- a
+ * `[data-zone]` glyph, a horizon chapter's `[data-horizon]`, or the node's
+ * transparent button `[data-network-node]` (#831) -- or null for empty sky.
+ * This is the one pointer hook of the network: selecting (#830) and entering
+ * (#831: a second tap on the selected zone) both start from `onTap`.
  */
 import { useRef, type PointerEvent } from 'react'
 
@@ -13,7 +15,9 @@ export const TAP_SLOP = 6
 
 export function zoneIdAt(target: EventTarget | null): string | null {
   if (!(target instanceof Element)) return null
-  return target.closest('[data-zone]')?.getAttribute('data-zone') ?? null
+  const node = target.closest('[data-network-node], [data-zone], [data-horizon]')
+  if (!node) return null
+  return node.getAttribute('data-network-node') ?? node.getAttribute('data-zone') ?? node.getAttribute('data-horizon')
 }
 
 export function useZoneTap(onTap: (zoneId: string | null) => void) {

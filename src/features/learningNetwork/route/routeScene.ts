@@ -32,7 +32,10 @@ export const NAME_CHAR_WIDTH = 6.4
 /** A route name is never cut shorter than this. */
 export const ROUTE_NAME_CHARS = 30
 export const EDGE_LABEL_HEIGHT = 28
-export const CARD_SIZE = { wide: { width: 300, height: 132 }, phone: { height: 132 } } as const
+/** The zone card (#830), with its "enter" button (#831). */
+export const CARD_SIZE = { wide: { width: 300, height: 176 }, phone: { height: 176 } } as const
+/** A horizon chapter's card (#831) takes the zone card's place, taller: it says more (less tall on a phone's wider card). */
+export const HORIZON_CARD_HEIGHT = { wide: 340, phone: 284 } as const
 /** Screen pixels kept between the card and the frame's edge. */
 export const CARD_MARGIN = 12
 
@@ -79,6 +82,8 @@ export type SceneInput = {
   /** Nodes drawn with a glyph (names must not sit on them where it can be helped). */
   glyphIds: readonly string[]
   previousDock?: Dock | null
+  /** The card's height when it is not the zone card's (a horizon chapter's). */
+  cardHeight?: number
 }
 
 export function overlaps(a: Rect, b: Rect, margin = 0): boolean {
@@ -249,18 +254,19 @@ function edgeLabels(
   return labels
 }
 
-function cardDocks(viewport: Viewport): { dock: Dock; rect: Rect }[] {
+function cardDocks(viewport: Viewport, cardHeight?: number): { dock: Dock; rect: Rect }[] {
   const area = usableRect(viewport)
   const m = CARD_MARGIN
   if (viewport.width < PHONE_WIDTH) {
     const width = viewport.width - 2 * m
-    const height = CARD_SIZE.phone.height
+    const height = cardHeight ?? CARD_SIZE.phone.height
     return [
       { dock: 'bottom', rect: { x: m, y: area.y + area.height - height - m, width, height } },
       { dock: 'top', rect: { x: m, y: area.y + m, width, height } },
     ]
   }
-  const { width, height } = CARD_SIZE.wide
+  const { width } = CARD_SIZE.wide
+  const height = cardHeight ?? CARD_SIZE.wide.height
   const left = m
   const right = viewport.width - width - m - 56
   const top = area.y + m
@@ -365,7 +371,7 @@ export function routeScene(input: SceneInput): RouteScene {
 
   // ---- the card ----
   const partial = { segments, points, names, edgeLabels: labels }
-  const docks = cardDocks(viewport).map((candidate) => ({ ...candidate, cost: cardCost(candidate.rect, partial, viewport) }))
+  const docks = cardDocks(viewport, input.cardHeight).map((candidate) => ({ ...candidate, cost: cardCost(candidate.rect, partial, viewport) }))
   const previous = docks.find((candidate) => candidate.dock === input.previousDock && candidate.cost === 0)
   const chosen = previous ?? [...docks].sort((a, b) => a.cost - b.cost)[0]
   return { ...partial, card: { dock: chosen.dock, rect: chosen.rect, clear: chosen.cost === 0 } }
@@ -414,7 +420,7 @@ export function cameraForSelection(input: Omit<SceneInput, 'camera'> & { camera:
   const bottomStrip = viewport.height - area.height
   let best: { camera: Camera; cost: number } | null = null
   for (const zoom of CROWD_ZOOMS) {
-    for (const { rect } of cardDocks(viewport)) {
+    for (const { rect } of cardDocks(viewport, input.cardHeight)) {
       const insets: Insets = { top: 16, right: 64, bottom: bottomStrip + 8, left: 16 }
       if (viewport.width < PHONE_WIDTH) {
         if (rect.y < area.height / 2) insets.top = rect.y + rect.height + 8

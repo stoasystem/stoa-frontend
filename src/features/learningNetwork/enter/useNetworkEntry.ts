@@ -9,10 +9,11 @@
  * - Leaving: one step back when the zone was entered from the network here;
  *   opened from a link (shared, or the chapter's "back"), a new entry for the
  *   network, with the camera if the entry has one.
- * - A horizon chapter cannot be entered; clicking it opens its card, held
- *   here and not in the address (it is a glance, not a place).
+ * - A horizon chapter cannot be entered: selecting it on the network shows
+ *   its card in the zone card's place (the view's selection, #830), not in
+ *   the address (it is a glance, not a place).
  */
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   enteredZoneOf,
@@ -30,11 +31,9 @@ export function useNetworkEntry() {
   const zoneId = enteredZoneOf(search)
   // Once per history entry: the camera must keep its identity, or the view would put it back on every render.
   const { networkCamera, fromNetwork } = useMemo(() => networkStateOf(location.state), [location.state])
-  const [horizonId, setHorizonId] = useState<string | null>(null)
 
   const enterZone = useCallback(
     (id: string, camera: Camera | null) => {
-      setHorizonId(null)
       const state: NetworkHistoryState = { fromNetwork: true, ...(camera ? { networkCamera: camera } : {}) }
       navigate(zoneHref(location.pathname, search, id), { state })
     },
@@ -56,8 +55,5 @@ export function useNetworkEntry() {
     savedCamera: networkCamera,
     enterZone,
     leaveZone,
-    horizonId: zoneId ? null : horizonId,
-    openHorizon: setHorizonId,
-    closeHorizon: useCallback(() => setHorizonId(null), []),
   }
 }

@@ -489,6 +489,7 @@
     },
     "zone": {
       "enter": "{{name}} öffnen: {{lit}} von {{total}} Sternen leuchten",
+      "open": "Öffnen",
       "leave": "Zurück zum Netz",
       "order": "Sterne von {{name}}, in Lernreihenfolge",
       "star": "{{n}}. {{name}}, {{state}}",

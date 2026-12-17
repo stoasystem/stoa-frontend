@@ -7,9 +7,10 @@
  * the network out (#828) and draws it. While the backend sends no zones
  * (stoa-backend#758, #760 not merged) it says so instead of drawing.
  *
- * Choosing a node and its paths (#830) and entering it (#831): a zone's stars
- * as one line over the network, a horizon chapter's card (`enter/`). The root
- * fold's gaps come from `rootGaps.ts` (#832).
+ * Choosing a node and its paths (#830, in the view) and entering a zone
+ * (#831, `enter/`): the view selects first and asks to enter; entering draws
+ * the zone's stars as one line over the network, the address carrying the
+ * zone and the camera. The root fold's gaps come from `rootGaps.ts` (#832).
  */
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -63,13 +64,12 @@ export function LearningNetworkRoute({ subjectId }: { subjectId: string }) {
       starStates={source.starStates}
       subjectNames={source.subjectNames}
       rootStars={rootFold.stars}
-      onNode={(node, camera) => (node.kind === 'horizon' ? entry.openHorizon(node.id) : entry.enterZone(node.id, camera))}
+      onEnter={entry.enterZone}
       savedCamera={entry.savedCamera}
       covered={entry.zoneId !== null}
       overlay={
         <NetworkEntryOverlay
           entry={entry}
-          layout={layout}
           zones={source.zones}
           stars={sky.data?.stars ?? []}
           subjectNames={source.subjectNames}

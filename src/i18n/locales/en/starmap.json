@@ -489,6 +489,7 @@
     },
     "zone": {
       "enter": "Enter {{name}}: {{lit}} of {{total}} stars lit",
+      "open": "Enter",
       "leave": "Back to the network",
       "order": "Stars of {{name}}, in learning order",
       "star": "{{n}}. {{name}}, {{state}}",

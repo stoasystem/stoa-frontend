@@ -259,7 +259,8 @@ describe('selecting in the page', () => {
     reduceMotion(false)
     const { container, getByRole } = renderView(crossLayout())
     await act(async () => {})
-    fireEvent.click(getByRole('button', { name: /m-a/ }))
+    // The keyboard list's button (the node's own button, #831, is named "Enter m-a: …").
+    fireEvent.click(getByRole('button', { name: /^m-a:/ }))
     expect(container.querySelector('[data-zone-card]')).not.toBeNull()
     tap(container.querySelector('[data-learning-network-svg]')!)
     expect(container.querySelector('[data-zone-card]')).toBeNull()

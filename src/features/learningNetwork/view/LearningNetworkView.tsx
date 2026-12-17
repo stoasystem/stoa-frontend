@@ -20,20 +20,30 @@
  *
  * Selecting a zone (#830, `route/`): a tap (`useZoneTap`) selects it, its
  * route and names are drawn over the network, its card avoids the route;
- * empty sky, the card's close button or Escape ends the selection. The only
- * thing that moves by itself is the light on a math <-> physics line, and it
- * holds still under reduced motion.
+ * empty sky, the card's close button or Escape ends the selection. A root gap
+ * and a zone of an opened root fold (#832) are selected the same way.
+ *
+ * Entering a zone (#831, `enter/`) comes after selecting it: the card's
+ * "enter" button, a second tap on the selected zone, or Enter (on a focused
+ * node, or on the frame while a zone is selected) ask the page to enter it
+ * (`onEnter`). A horizon chapter is selected like a zone, its card in the
+ * zone card's place; it is never entered. Every pointer goes through the one
+ * tap hook; the nodes' own buttons answer only the keys (`NodeButtons`).
+ *
+ * The only thing that moves by itself is the light on a math <-> physics
+ * line, and it holds still under reduced motion.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { NetworkLayout, NetworkNode, Point } from '@/features/learningNetwork/layout/layoutNetwork'
 import { COLUMN_WIDTH, ROW_HEIGHT } from '@/features/learningNetwork/layout/layoutNetwork'
 import type { NetworkZone } from '@/features/learningNetwork/layout/networkInput'
+import { HorizonCard } from '@/features/learningNetwork/enter/HorizonCard'
 import { HorizonLayer } from '@/features/learningNetwork/enter/HorizonLayer'
 import { NodeButtons } from '@/features/learningNetwork/enter/NodeButtons'
 import { zoneProgress } from '@/features/learningNetwork/networkSource'
 import { fitName } from '@/features/learningNetwork/view/names'
-import { cameraForSelection, PHONE_WIDTH, routeScene, type Dock } from '@/features/learningNetwork/route/routeScene'
+import { cameraForSelection, HORIZON_CARD_HEIGHT, PHONE_WIDTH, routeScene, type Dock } from '@/features/learningNetwork/route/routeScene'
 import { RouteEdgeLabels, RouteLines, RouteMarks } from '@/features/learningNetwork/route/RouteLayer'
 import { routeOf, selectableIds } from '@/features/learningNetwork/route/selectionRoute'
 import { ZoneCard } from '@/features/learningNetwork/route/ZoneCard'
@@ -77,8 +87,8 @@ type Props = {
   zones: readonly NetworkZone[]
   starStates: ReadonlyMap<string, KnowledgeMapStar['state']>
   subjectNames: ReadonlyMap<string, string>
-  /** A node clicked (#831): entered, or a horizon chapter's card; gets the camera of the moment. */
-  onNode?: (node: NetworkNode, camera: Camera | null) => void
+  /** Enter a zone (#831), with the camera of the moment; without it nothing is entered. */
+  onEnter?: (zoneId: string, camera: Camera | null) => void
   /** A camera to put back (#831: back from a zone), when the history entry has one. */
   savedCamera?: Camera | null
   /** Drawn over the network (#831: an entered zone, a horizon card). */
@@ -131,7 +141,7 @@ export function LearningNetworkView({
   starStates,
   subjectNames,
   rootStars = NO_ROOT_STARS,
-  onNode,
+  onEnter,
   savedCamera,
   overlay,
   covered = false,
@@ -142,18 +152,26 @@ export function LearningNetworkView({
   const [camera, setCamera] = useState<Camera | null>(null)
   const pointers = useRef(new Map<number, Point>())
   const reducedMotion = usePrefersReducedMotion()
-  // #830: the selected zone, and the dock its card had last (so it does not jump about).
+  /** The root folds the student has opened (#832), and the zones they show in place. */
+  const [openFolds, setOpenFolds] = useState<ReadonlySet<string>>(() => new Set())
+  const openZoneIds = useMemo(
+    () => new Set(layout.folds.filter((fold) => openFolds.has(fold.id)).flatMap((fold) => fold.zoneIds)),
+    [layout, openFolds],
+  )
+  // #830: the selected node, and the dock its card had last (so it does not jump about).
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const cardDock = useRef<Dock | null>(null)
-  const route = useMemo(() => (selectedId ? routeOf(layout, selectedId) : null), [layout, selectedId])
-  /** The root folds the student has opened (#832). */
-  const [openFolds, setOpenFolds] = useState<ReadonlySet<string>>(() => new Set())
-  const toggleFold = (id: string) =>
+  const route = useMemo(() => (selectedId ? routeOf(layout, selectedId, openZoneIds) : null), [layout, selectedId, openZoneIds])
+  const toggleFold = (id: string) => {
+    // Closing the fold the selected zone is in lets the selection go with it.
+    const closing = openFolds.has(id)
+    if (closing && selectedId && layout.folds.find((fold) => fold.id === id)?.zoneIds.includes(selectedId)) setSelectedId(null)
     setOpenFolds((current) => {
       const next = new Set(current)
       if (!next.delete(id)) next.add(id)
       return next
     })
+  }
 
   const zoneById = useMemo(() => new Map(zones.map((zone) => [zone.zoneId, zone])), [zones])
   const nodeById = useMemo(() => new Map(layout.nodes.map((node) => [node.id, node])), [layout])
@@ -212,7 +230,8 @@ export function LearningNetworkView({
     return { x: event.clientX - rect.left, y: event.clientY - rect.top }
   }
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if ((event.target as Element).closest('button, [data-zone-card]')) return
+    // A node's own button is only for the keys: a press on it is a tap (or a drag) like any.
+    if ((event.target as Element).closest('button:not([data-network-node]), [data-zone-card], [data-horizon-card]')) return
     tap.onDown(event)
     event.currentTarget.setPointerCapture?.(event.pointerId)
     pointers.current.set(event.pointerId, localPoint(event))
@@ -249,7 +268,17 @@ export function LearningNetworkView({
     if (viewport) setCamera(fit(viewport))
   }
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape' && selectedId) {
+      event.preventDefault()
+      selectZone(null)
+      return
+    }
     if (event.target !== event.currentTarget) return
+    if (event.key === 'Enter' && selectedId) {
+      event.preventDefault()
+      enter(selectedId)
+      return
+    }
     const pans: Record<string, [number, number]> = {
       ArrowLeft: [KEY_PAN, 0],
       ArrowRight: [-KEY_PAN, 0],
@@ -261,7 +290,6 @@ export function LearningNetworkView({
     else if (event.key === '+' || event.key === '=') zoomBy(ZOOM_STEP)
     else if (event.key === '-' || event.key === '_') zoomBy(1 / ZOOM_STEP)
     else if (event.key === '0') refit()
-    else if (event.key === 'Escape' && selectedId) selectZone(null)
     else return
     event.preventDefault()
   }
@@ -274,7 +302,6 @@ export function LearningNetworkView({
   const shown = layout.nodes.filter((node) => !node.folded && node.kind === 'zone')
   const viewNodes = shown.filter((node) => node.band !== 'cloud')
   const cloudNodes = shown.filter((node) => node.band === 'cloud')
-  const openZoneIds = new Set(layout.folds.filter((fold) => openFolds.has(fold.id)).flatMap((fold) => fold.zoneIds))
   const openRootNodes = layout.nodes.filter((node) => node.folded && openZoneIds.has(node.id))
   const rootStandingOf = (node: NetworkNode) => zoneRootStanding(zoneById.get(node.id)?.unitIds ?? [], rootStars)
   const evidenceText = (node: NetworkNode) => {
@@ -295,19 +322,38 @@ export function LearningNetworkView({
     const node = nodeById.get(id)
     return node ? nodeName(node) : id
   }
-  const sceneInput = route && viewport ? { layout, route, viewport, nameOf: nameOfId, budget, glyphIds: viewNodes.map((node) => node.id) } : null
+  const glyphIds = [...viewNodes, ...openRootNodes, ...layout.nodes.filter((node) => node.kind === 'horizon')].map((node) => node.id)
+  /** A horizon chapter's card is taller than a zone's; the scene keeps either off the route. */
+  const cardHeightOf = (id: string) => (nodeById.get(id)?.kind === 'horizon' ? HORIZON_CARD_HEIGHT[phone ? 'phone' : 'wide'] : undefined)
+  const sceneInput =
+    route && viewport ? { layout, route, viewport, nameOf: nameOfId, budget, glyphIds, cardHeight: cardHeightOf(route.selected) } : null
   const scene = sceneInput && camera ? routeScene({ ...sceneInput, camera, previousDock: cardDock.current }) : null
   useEffect(() => {
     cardDock.current = scene?.card.dock ?? null
   })
   function selectZone(id: string | null) {
-    const next = id ? routeOf(layout, id) : null
+    const next = id ? routeOf(layout, id, openZoneIds) : null
     setSelectedId(next ? id : null)
     if (!next || !viewport || !camera) return
     cardDock.current = null
-    setCamera(cameraForSelection({ layout, route: next, viewport, camera, nameOf: nameOfId, budget, glyphIds: viewNodes.map((node) => node.id) }))
+    setCamera(cameraForSelection({ layout, route: next, viewport, camera, nameOf: nameOfId, budget, glyphIds, cardHeight: cardHeightOf(next.selected) }))
   }
-  const tap = useZoneTap((zoneId) => selectZone(zoneId && (selectable.has(zoneId) || route?.throughCloud.includes(zoneId)) ? zoneId : null))
+  /** Ask the page to enter a zone (#831), with the camera of the moment; a horizon chapter is never entered. */
+  function enter(id: string) {
+    if (!onEnter || nodeById.get(id)?.kind !== 'zone') return
+    onEnter(id, camera)
+  }
+  const canSelect = (id: string) => selectable.has(id) || openZoneIds.has(id) || Boolean(route?.throughCloud.includes(id))
+  // The one pointer hook: the first tap selects, a second tap on the selected zone enters it.
+  const tap = useZoneTap((zoneId) => {
+    if (zoneId && zoneId === selectedId) enter(zoneId)
+    else selectZone(zoneId && canSelect(zoneId) ? zoneId : null)
+  })
+  // The keys on a node's button: a zone is entered, a horizon chapter shows its card.
+  const activate = (node: NetworkNode) => {
+    if (node.kind === 'zone') enter(node.id)
+    else if (node.id !== selectedId) selectZone(node.id)
+  }
   const goTo = (id: string) => {
     const world = nodeById.get(id)?.position ?? foldById.get(id)?.position
     if (world) setCamera((current) => current && { ...current, x: world.x, y: world.y })
@@ -322,6 +368,8 @@ export function LearningNetworkView({
   }
   const selectedNode = selectedId ? nodeById.get(selectedId) : undefined
   const selectedProgress = selectedNode ? zoneProgress(zoneById.get(selectedNode.id)?.unitIds ?? [], starStates) : null
+  /** What a horizon chapter builds on, by name, in the network's order. */
+  const dependsOnNames = (id: string) => layout.relations.filter((relation) => relation.to === id).map((relation) => nameOfId(relation.from))
 
   return (
     <section
@@ -527,11 +575,21 @@ export function LearningNetworkView({
             {route && scene && <RouteMarks route={route} scene={scene} glyph={glyphAt} />}
           </svg>
         )}
-        {camera && viewport && onNode && (
-          <NodeButtons nodes={layout.nodes} at={at} viewport={viewport} language={language} onNode={(node) => onNode(node, camera)} />
+        {camera && viewport && (
+          <NodeButtons nodes={layout.nodes} opened={openZoneIds} at={at} viewport={viewport} language={language} onActivate={activate} />
         )}
         {scene && <RouteEdgeLabels scene={scene} onGo={goTo} />}
-        {scene && selectedNode && selectedProgress && route && (
+        {scene && selectedNode?.kind === 'horizon' && (
+          <HorizonCard
+            rect={scene.card.rect}
+            chapterId={selectedNode.id}
+            name={nodeName(selectedNode)}
+            subjectName={subjectName(selectedNode.subjectId)}
+            dependsOn={dependsOnNames(selectedNode.id)}
+            onClose={() => selectZone(null)}
+          />
+        )}
+        {scene && selectedNode?.kind === 'zone' && selectedProgress && route && (
           <ZoneCard
             rect={scene.card.rect}
             name={nodeName(selectedNode)}
@@ -541,7 +599,18 @@ export function LearningNetworkView({
             upCount={route.up.length}
             downCount={route.endpoints.length}
             onClose={() => selectZone(null)}
-          />
+          >
+            {onEnter && (
+              <button
+                type="button"
+                data-zone-enter={selectedNode.id}
+                onClick={() => enter(selectedNode.id)}
+                className="mt-auto min-h-10 cursor-pointer rounded-full border-0 bg-[color:var(--accent-on-sky)] px-4 text-[14px] font-semibold text-[color:var(--sky)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                {t('learningNetwork.zone.open')}
+              </button>
+            )}
+          </ZoneCard>
         )}
         {/* Open and close a root fold (#832): a real button over each fold's cluster. */}
         {camera &&

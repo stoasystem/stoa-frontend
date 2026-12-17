@@ -17,7 +17,9 @@
  *              included) and every first-hop endpoint always show their
  *              names (`labels.ts` moves them, it never hides them).
  *
- * An endpoint folded into the roots stands as its lane's root fold. An
+ * An endpoint folded into the roots stands as its lane's root fold, unless
+ * the student opened that fold (#832, `opened`): then it stands as itself, and
+ * a zone of an opened fold can be selected too. An
  * endpoint under the nebula is shown through it (`throughCloud`) until the
  * selection ends. Lines between lanes are only ever math <-> physics (the
  * layout's `CROSS_LANE_SUBJECTS`); a relation into another lane is left out.
@@ -89,16 +91,19 @@ function crossAllowed(a: string, b: string): boolean {
   return a === b || (CROSS_LANE_SUBJECTS.has(a) && CROSS_LANE_SUBJECTS.has(b))
 }
 
-export function routeOf(layout: NetworkLayout, selected: string): SelectionRoute | null {
+const NONE: ReadonlySet<string> = new Set()
+
+/** `opened`: folded zones shown in place because the student opened their root fold (#832). */
+export function routeOf(layout: NetworkLayout, selected: string, opened: ReadonlySet<string> = NONE): SelectionRoute | null {
   const nodeById = new Map<string, NetworkNode>(layout.nodes.map((node) => [node.id, node]))
   const start = nodeById.get(selected)
-  if (!start || start.folded) return null
+  if (!start || (start.folded && !opened.has(selected))) return null
 
-  /** What stands for a node on screen: itself, or its lane's fold when folded. */
+  /** What stands for a node on screen: itself, or its lane's fold when folded (and not opened). */
   const standIn = (id: string): string | null => {
     const node = nodeById.get(id)
     if (!node) return null
-    if (!node.folded) return id
+    if (!node.folded || opened.has(id)) return id
     const fold = foldIdOf(node.subjectId)
     return layout.folds.some((candidate) => candidate.id === fold) ? fold : null
   }

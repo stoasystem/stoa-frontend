@@ -406,8 +406,11 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
   ['GET', '/practice/knowledge-map', async ({ query }) => {
     const sky = (await import('@/dev/preview/lighting')).demoKnowledgeMap(pageStarCount(), query.get('view') === 'skeleton' ? 'skeleton' : 'full')
     // Only for the network: the fixture's stars have no nebula of the demo sky, and the star map would trip on them.
+    // A chapter opened from the network (#831) reads the same cached map: it keeps the network's data, or the
+    // way back would find a map without zones (the real backend sends them on every page).
     const page = new URLSearchParams(window.location.search)
-    if (page.get('networkData') !== '1' || !page.get('path')?.includes('network=1')) return sky
+    const path = page.get('path') ?? ''
+    if (page.get('networkData') !== '1' || !(path.includes('network=1') || path.startsWith('/chapter/'))) return sky
     const [{ withDemoNetwork }, { schoolYearOf }] = await Promise.all([
       import('@/dev/demo/learningNetwork'),
       import('@/features/learningNetwork/schoolYear'),

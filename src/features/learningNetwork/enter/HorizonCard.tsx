@@ -7,11 +7,16 @@
  * merged) and choosing one is Murmi's conversation (#834). The button is
  * there, disabled, with a line saying it is coming, so the card's shape is
  * the final one.
+ *
+ * On the network a horizon chapter is selected like a zone (#830) and this
+ * card takes the zone card's place (`rect`, from the route's scene, so it
+ * stays off the route). Without `rect` it sits at the top, in the middle.
  */
 import { X } from 'lucide-react'
 import { useEffect, useRef, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ICON } from '@/components/base/sizes'
+import type { Rect } from '@/features/learningNetwork/route/routeScene'
 
 type Props = {
   chapterId: string
@@ -20,9 +25,13 @@ type Props = {
   /** The names of the zones it builds on, in network order. */
   dependsOn: readonly string[]
   onClose: () => void
+  /** Where the route's scene docks it (#830); none: top middle. */
+  rect?: Rect
 }
 
-export function HorizonCard({ chapterId, name, subjectName, dependsOn, onClose }: Props) {
+const AT_TOP = 'top-3 left-1/2 w-[min(22rem,calc(100%-1.5rem))] -translate-x-1/2'
+
+export function HorizonCard({ chapterId, name, subjectName, dependsOn, onClose, rect }: Props) {
   const { t } = useTranslation('starmap')
   const card = useRef<HTMLElement>(null)
 
@@ -45,7 +54,8 @@ export function HorizonCard({ chapterId, name, subjectName, dependsOn, onClose }
       aria-labelledby="horizon-card-title"
       data-horizon-card={chapterId}
       onKeyDown={onKeyDown}
-      className="absolute top-3 left-1/2 flex w-[min(22rem,calc(100%-1.5rem))] -translate-x-1/2 flex-col gap-2 rounded-[var(--corner-card)] border border-[color:var(--sky-glass-border)] bg-[color:var(--sky-card-raised)] p-4 text-[color:var(--on-sky-text)] shadow-lg outline-none"
+      style={rect ? { left: rect.x, top: rect.y, width: rect.width, height: rect.height } : undefined}
+      className={`absolute ${rect ? 'gap-1.5 overflow-y-auto p-3' : `${AT_TOP} gap-2 p-4`} flex flex-col rounded-[var(--corner-card)] border border-[color:var(--sky-glass-border)] bg-[color:var(--sky-card-raised)] text-[color:var(--on-sky-text)] shadow-lg outline-none`}
     >
       <div className="flex items-start gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
