@@ -33,26 +33,41 @@ export const NAME_CHAR_WIDTH = 6.4
 export const ROUTE_NAME_CHARS = 30
 export const EDGE_LABEL_HEIGHT = 28
 /** The zone card (#830), with its "enter" button (#831). */
-export const CARD_SIZE = { wide: { width: 300, height: 176 }, phone: { height: 176 } } as const
+export const CARD_SIZE = { wide: { width: 300, height: 192 }, phone: { height: 176 } } as const
 /** A horizon chapter's card (#831) takes the zone card's place, taller: it says more (less tall on a phone's wider card). */
 export const HORIZON_CARD_HEIGHT = { wide: 340, phone: 284 } as const
 /** Screen pixels kept between the card and the frame's edge. */
 export const CARD_MARGIN = 12
 
-/** Screen space the network shares with things over it: the Ask composer, the zoom buttons. */
+/**
+ * The star map's shell over the network (its top line: where you are, the
+ * planets and the status strip), and the bottom strip: the planet horizon
+ * with the Ask composer on it. Screen pixels.
+ */
+export const SHELL_TOP = { wide: 120, phone: 132, phoneSelected: 60 } as const
+export const SHELL_BOTTOM = 88
+
+/**
+ * The shell's top line while a zone is selected: on a phone only its first
+ * row stays (the way back and the tools), as the map's phone top line keeps
+ * the planets for its whole view alone (card 139).
+ */
+function shellTop(viewport: Viewport): number {
+  return Math.min(viewport.height / 3, viewport.width < PHONE_WIDTH ? SHELL_TOP.phoneSelected : SHELL_TOP.wide)
+}
+
+/** Screen space the network shares with things over it: the shell's top line, the horizon and the Ask composer. */
 export function reservedRects(viewport: Viewport): Rect[] {
-  const phone = viewport.width < PHONE_WIDTH
-  const bottom = 88
-  const zoomBottom = phone ? 96 : 12
   return [
-    { x: 0, y: viewport.height - bottom, width: viewport.width, height: bottom },
-    { x: viewport.width - 64, y: viewport.height - zoomBottom - 140, width: 64, height: 140 },
+    { x: 0, y: 0, width: viewport.width, height: shellTop(viewport) },
+    { x: 0, y: viewport.height - SHELL_BOTTOM, width: viewport.width, height: SHELL_BOTTOM },
   ]
 }
 
-/** The part of the frame a route can be read in: all of it but the bottom strip. */
+/** The part of the frame a route can be read in: all of it but the shell's top line and the bottom strip. */
 export function usableRect(viewport: Viewport): Rect {
-  return { x: 0, y: 0, width: viewport.width, height: Math.max(0, viewport.height - 88) }
+  const top = shellTop(viewport)
+  return { x: 0, y: top, width: viewport.width, height: Math.max(0, viewport.height - top - SHELL_BOTTOM) }
 }
 
 export type Segment = { a: Point; b: Point }
@@ -268,7 +283,7 @@ function cardDocks(viewport: Viewport, cardHeight?: number): { dock: Dock; rect:
   const { width } = CARD_SIZE.wide
   const height = cardHeight ?? CARD_SIZE.wide.height
   const left = m
-  const right = viewport.width - width - m - 56
+  const right = viewport.width - width - m
   const top = area.y + m
   const bottom = area.y + area.height - height - m
   const middle = area.y + (area.height - height) / 2
@@ -417,13 +432,13 @@ export function cameraForSelection(input: Omit<SceneInput, 'camera'> & { camera:
     minY: Math.min(...world.map((p) => p.y)),
     maxY: Math.max(...world.map((p) => p.y)),
   }
-  const bottomStrip = viewport.height - area.height
+  const bottomStrip = viewport.height - (area.y + area.height)
   let best: { camera: Camera; cost: number } | null = null
   for (const zoom of CROWD_ZOOMS) {
     for (const { rect } of cardDocks(viewport, input.cardHeight)) {
-      const insets: Insets = { top: 16, right: 64, bottom: bottomStrip + 8, left: 16 }
+      const insets: Insets = { top: area.y + 16, right: 16, bottom: bottomStrip + 8, left: 16 }
       if (viewport.width < PHONE_WIDTH) {
-        if (rect.y < area.height / 2) insets.top = rect.y + rect.height + 8
+        if (rect.y < area.y + area.height / 2) insets.top = rect.y + rect.height + 8
         else insets.bottom = viewport.height - rect.y + 8
       } else if (rect.x < viewport.width / 2) insets.left = rect.x + rect.width + 8
       else insets.right = viewport.width - rect.x + 8

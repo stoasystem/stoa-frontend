@@ -11,17 +11,30 @@
  * (#831, `enter/`): the view selects first and asks to enter; entering draws
  * the zone's stars as one line over the network, the address carrying the
  * zone and the camera. The root fold's gaps come from `rootGaps.ts` (#832).
+ *
+ * Round it, the star map's own shell (`view/NetworkShell.tsx`): it reads the
+ * subject's map from the same source the star map reads, for the planets,
+ * the lit count, the tally and the constellation list and search. A
+ * constellation or star chosen there selects the zone that holds it.
  */
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { NetworkEntryOverlay } from '@/features/learningNetwork/enter/NetworkEntryOverlay'
 import { useNetworkEntry } from '@/features/learningNetwork/enter/useNetworkEntry'
 import { layoutNetwork } from '@/features/learningNetwork/layout/layoutNetwork'
-import { LearningNetworkView } from '@/features/learningNetwork/view/LearningNetworkView'
+import { LearningNetworkView, type NetworkShellControls } from '@/features/learningNetwork/view/LearningNetworkView'
+import { NetworkShell } from '@/features/learningNetwork/view/NetworkShell'
+import type { NetworkZone } from '@/features/learningNetwork/layout/networkInput'
 import { networkSourceOf, type NetworkKnowledgeMap } from '@/features/learningNetwork/networkSource'
 import { rootFoldOf } from '@/features/learningNetwork/rootGaps'
 import { schoolYearOf } from '@/features/learningNetwork/schoolYear'
 import { StarMapError, StarMapLoading } from '@/features/starmap/StarMapRoute'
+import { regionMembers } from '@/features/starmap/components/RegionShell'
+import type { StarMap } from '@/features/starmap/model/starMap'
+import type { JumpTarget } from '@/features/starmap/search/searchIndex'
+import { DEMO_STAR_COUNT, fixtureSizeFrom, useStarMap } from '@/features/starmap/useStarMap'
+import { pathForTarget } from '@/features/starmap/view/layers'
 import { useKnowledgeMapQuery } from '@/hooks/practice/useKnowledgeMapQuery'
 import { useStudentProfileQuery } from '@/hooks/student/useStudentProfileQuery'
 import { isSupportedLanguage } from '@/i18n/languages'
@@ -33,6 +46,10 @@ export function LearningNetworkRoute({ subjectId }: { subjectId: string }) {
   const language = isSupportedLanguage(i18n.language) ? i18n.language : 'en'
   const studentYear = schoolYearOf(profile.data?.grade)
   const entry = useNetworkEntry()
+  const [search] = useSearchParams()
+  const { search: query } = useLocation()
+  const navigate = useNavigate()
+  const map = useStarMap(subjectId, fixtureSizeFrom(search, DEMO_STAR_COUNT))
 
   const source = useMemo(() => (sky.data ? networkSourceOf(sky.data as NetworkKnowledgeMap) : null), [sky.data])
   const rootFold = useMemo(
@@ -67,6 +84,23 @@ export function LearningNetworkRoute({ subjectId }: { subjectId: string }) {
       onEnter={entry.enterZone}
       savedCamera={entry.savedCamera}
       covered={entry.zoneId !== null}
+      shell={(controls: NetworkShellControls) => (
+        <NetworkShell
+          map={map}
+          subjectId={subjectId}
+          wide={controls.wide}
+          compact={controls.selected}
+          zoom={controls.zoom}
+          onJump={(target) => {
+            if (target.subjectId !== subjectId) {
+              navigate(pathForTarget(target.subjectId, { layer: 'map' }) + query)
+              return
+            }
+            const zoneId = zoneHolding(map, source.zones, target)
+            if (zoneId) controls.select(zoneId)
+          }}
+        />
+      )}
       overlay={
         <NetworkEntryOverlay
           entry={entry}
@@ -98,4 +132,15 @@ function NetworkNotReady({ empty }: { empty: boolean }) {
       </div>
     </section>
   )
+}
+
+/** The zone that holds a star, or the most of a constellation's stars. */
+export function zoneHolding(map: Pick<StarMap, 'stars'>, zones: readonly NetworkZone[], target: JumpTarget): string | null {
+  const units = new Set(target.unitId ? [target.unitId] : regionMembers(map, target.regionId).map((star) => star.unitId))
+  let best: { zoneId: string; count: number } | null = null
+  for (const zone of zones) {
+    const count = zone.unitIds.filter((unitId) => units.has(unitId)).length
+    if (count > 0 && (!best || count > best.count)) best = { zoneId: zone.zoneId, count }
+  }
+  return best?.zoneId ?? null
 }

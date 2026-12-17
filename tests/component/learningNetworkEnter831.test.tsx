@@ -205,6 +205,10 @@ describe('entering a node on the page (#831)', () => {
     act(() => {
       fireEvent.keyDown(frame(), { key: 'ArrowLeft' })
       fireEvent.keyDown(frame(), { key: 'ArrowUp' })
+      // The zoom sits behind the star map's ± button in the status strip.
+      fireEvent.click(screen.getByRole('button', { name: 'Zoom buttons' }))
+    })
+    act(() => {
       fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
     })
     const before = placeOf(container, 'math-functions')

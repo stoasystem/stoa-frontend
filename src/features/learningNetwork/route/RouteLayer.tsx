@@ -2,13 +2,17 @@
  * Draws a selected zone's route (#830) from its scene (`routeScene.ts`).
  *
  *   RouteLines       goes over the network's lines, under its stars: the up
- *                    path in cold blue, solid, on the skeleton's own geometry;
- *                    the first hops in cold white with an arrowhead at the
- *                    far end (direction is told by shape, not only colour).
+ *                    path in the star map's path gold (card 136: the chain
+ *                    to a star is gold), solid, on the skeleton's own
+ *                    geometry; the first hops in the map's ice white with an
+ *                    arrowhead at the far end (direction is told by shape,
+ *                    not only colour).
  *                    Lines between math and physics are dashed and carry
  *                    flowing points of light; with reduced motion the points
  *                    stand still. No dark outline under any line.
- *   RouteMarks       over the stars: a ring round the selected zone, the
+ *   RouteMarks       over the stars: the map's dotted gold ring round the
+ *                    selected zone, a thin gold ring round each zone on the
+ *                    way up (as the map rings a missing star on a path), the
  *                    endpoints under the nebula shown through it, and every
  *                    placed name.
  *   RouteEdgeLabels  HTML over the frame: a named label at the edge for each
@@ -16,13 +20,14 @@
  */
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { HubRing } from '@/features/learningNetwork/view/HubGlyph'
 import type { NetworkLayout, Point } from '@/features/learningNetwork/layout/layoutNetwork'
 import type { RouteScene } from '@/features/learningNetwork/route/routeScene'
 import { placeOf, type RouteLine, type SelectionRoute } from '@/features/learningNetwork/route/selectionRoute'
 
-/** The up path: cold blue (ADR 0008 decision 7: the route runs cold white to cold blue). */
-export const ROUTE_UP = 'rgb(122, 170, 255)'
-/** The first hops: cold white. */
+/** The up path: the star map's path gold (the user's restyle, 2026-12-17, over ADR 0008 decision 7's cold blue). */
+export const ROUTE_UP = 'var(--line-lit)'
+/** The first hops: the map's ice white. */
 export const ROUTE_DOWN = 'var(--starmap-ice)'
 const DOT_GAP = 14
 
@@ -108,9 +113,11 @@ type MarksProps = {
   scene: RouteScene
   /** Draws a zone's glyph centred on a screen point (for endpoints shown through the nebula). */
   glyph: (id: string, point: Point) => ReactNode
+  /** A hub's radius on screen, px (`view/HubGlyph.tsx`). */
+  radius: number
 }
 
-export function RouteMarks({ route, scene, glyph }: MarksProps) {
+export function RouteMarks({ route, scene, glyph, radius }: MarksProps) {
   const selected = scene.points.get(route.selected)
   return (
     <g data-route-marks>
@@ -119,18 +126,16 @@ export function RouteMarks({ route, scene, glyph }: MarksProps) {
         if (!point) return null
         return (
           <g key={id} data-zone={id} data-through-cloud>
-            <circle cx={point.x} cy={point.y} r={16} fill="var(--sky-1, rgb(11, 14, 23))" opacity={0.85} />
+            <circle cx={point.x} cy={point.y} r={radius * 1.4} fill="var(--starmap-star-fill)" opacity={0.85} />
             {glyph(id, point)}
           </g>
         )
       })}
       {route.up.map((id) => {
         const point = scene.points.get(id)
-        return point ? <circle key={id} cx={point.x} cy={point.y} r={14} fill="none" stroke={ROUTE_UP} strokeWidth={1.5} data-route-up-ring={id} /> : null
+        return point ? <circle key={id} cx={point.x} cy={point.y} r={radius * 1.38} fill="none" stroke={ROUTE_UP} strokeWidth={1.25} opacity={0.7} data-route-up-ring={id} /> : null
       })}
-      {selected && (
-        <circle cx={selected.x} cy={selected.y} r={17} fill="none" stroke={ROUTE_DOWN} strokeWidth={2} data-route-selected-ring />
-      )}
+      {selected && <HubRing x={selected.x} y={selected.y} r={radius} />}
       {scene.names.map((name) => (
         <text
           key={name.id}
@@ -140,9 +145,9 @@ export function RouteMarks({ route, scene, glyph }: MarksProps) {
           y={name.rect.y + name.rect.height / 2 + 4}
           textAnchor="middle"
           {...LABEL}
-          fontSize={12}
-          fontWeight={name.id === route.selected ? 700 : name.route ? 600 : 400}
-          fill={name.route ? 'var(--on-sky-text)' : 'var(--starmap-constellation-name)'}
+          fontSize={name.id === route.selected ? 12 : 11}
+          fontWeight={name.id === route.selected ? 700 : name.route ? 600 : 500}
+          fill={name.id === route.selected ? 'var(--shell136-gold)' : name.route ? 'var(--on-sky-text)' : 'var(--starmap-constellation-name)'}
         >
           {name.text}
           <title>{name.full}</title>
@@ -167,7 +172,7 @@ export function RouteEdgeLabels({ scene, onGo }: EdgeProps) {
           aria-label={t('learningNetwork.route.goTo', { name: label.full })}
           title={label.full}
           style={{ left: label.rect.x, top: label.rect.y, width: label.rect.width, height: label.rect.height }}
-          className="absolute flex items-center gap-1 rounded-full border border-[color:var(--sky-glass-border)] bg-[color:var(--sky-2)] px-2 text-[12px] font-semibold whitespace-nowrap text-[color:var(--on-sky-text)]"
+          className="starmap-flat absolute flex cursor-pointer items-center gap-1 rounded-[var(--corner-pill)] px-2 text-[12px] font-bold whitespace-nowrap text-on-sky hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <span aria-hidden="true" className="inline-block shrink-0" style={{ transform: `rotate(${label.angle}deg)`, color: ROUTE_DOWN }}>
             →

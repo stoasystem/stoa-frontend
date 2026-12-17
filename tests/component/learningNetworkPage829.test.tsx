@@ -234,6 +234,12 @@ describe('the drawing', () => {
           zones={source.zones}
           starStates={source.starStates}
           subjectNames={source.subjectNames}
+          // The zoom buttons live in the page's shell (the star map's status strip); a stand-in drives the same controls.
+          shell={({ zoom }) => (
+            <button type="button" onClick={zoom.zoomIn}>
+              Zoom in
+            </button>
+          )}
         />
       </I18nextProvider>,
     )

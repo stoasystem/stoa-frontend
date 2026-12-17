@@ -7,16 +7,21 @@
  * position from the same projection, so a root trunk keeps its shape at every
  * zoom (ADR 0008 lesson 2). Glyphs and names keep their screen size.
  *
+ * It wears the star map's look and shell (the user's restyle, 2026-12-17):
+ * the map's top line round it (`NetworkShell`, given by the page), its planet
+ * along the bottom (`PlanetHorizon`), and its own vocabulary on the sky.
  * What is drawn, bottom to top:
- *   lanes      a faint column per subject, its planet and name underneath;
+ *   lanes      no panel: each subject's name over its column, as the map
+ *              heads a sector;
  *   cloud      zones too far ahead: a dim dot under a soft haze, no name;
  *   lines      root trunks, then the skeleton's dependency lines, then its
- *              anchors (dashed) -- neutral colour, gold only for what is lit;
+ *              anchors (dashed) -- the map's faint line, its gold only where
+ *              both ends are lit;
  *   root fold  one cluster per lane under it, with its count; a button on it
  *              opens it, showing its zones in place as presumed (#832);
- *   nodes      view zones and root gaps with the product's star glyphs, a
- *              gap inside a broken ring (`rootGlyphs.tsx`); names within the
- *              budget (#828).
+ *   nodes      view zones and root gaps drawn as the map draws a
+ *              constellation (`HubGlyph`), a gap inside a broken ring
+ *              (`rootGlyphs.tsx`); names within the budget (#828).
  *
  * Selecting a zone (#830, `route/`): a tap (`useZoneTap`) selects it, its
  * route and names are drawn over the network, its card avoids the route;
@@ -34,6 +39,7 @@
  * line, and it holds still under reduced motion.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { Button } from '@/components/base'
 import { useTranslation } from 'react-i18next'
 import type { NetworkLayout, NetworkNode, Point } from '@/features/learningNetwork/layout/layoutNetwork'
 import { COLUMN_WIDTH, ROW_HEIGHT } from '@/features/learningNetwork/layout/layoutNetwork'
@@ -43,12 +49,15 @@ import { HorizonLayer } from '@/features/learningNetwork/enter/HorizonLayer'
 import { NodeButtons } from '@/features/learningNetwork/enter/NodeButtons'
 import { zoneProgress } from '@/features/learningNetwork/networkSource'
 import { fitName } from '@/features/learningNetwork/view/names'
-import { cameraForSelection, HORIZON_CARD_HEIGHT, PHONE_WIDTH, routeScene, type Dock } from '@/features/learningNetwork/route/routeScene'
+import { cameraForSelection, HORIZON_CARD_HEIGHT, PHONE_WIDTH, routeScene, SHELL_BOTTOM, SHELL_TOP, type Dock } from '@/features/learningNetwork/route/routeScene'
 import { RouteEdgeLabels, RouteLines, RouteMarks } from '@/features/learningNetwork/route/RouteLayer'
 import { routeOf, selectableIds } from '@/features/learningNetwork/route/selectionRoute'
 import { ZoneCard } from '@/features/learningNetwork/route/ZoneCard'
 import { useZoneTap } from '@/features/learningNetwork/view/useZoneTap'
 import { GapRing, PresumedGlyph, zoneRootStanding } from '@/features/learningNetwork/view/rootGlyphs'
+import { HubGlyph, hubRadius } from '@/features/learningNetwork/view/HubGlyph'
+import { PlanetHorizon } from '@/features/learningNetwork/view/PlanetHorizon'
+import { SkyField } from '@/features/learningNetwork/view/SkyField'
 import type { RootStarStanding } from '@/features/learningNetwork/rootFold'
 import {
   boundsOf,
@@ -61,24 +70,28 @@ import {
   type Camera,
   type Viewport,
 } from '@/features/learningNetwork/view/camera'
-import { PLANET_ART } from '@/features/solarSystem/planetArt'
-import { planetOrMoon } from '@/features/solarSystem/subjectPlanet'
-import { StarGlyph } from '@/features/starmap/components/StarGlyph'
+import '@/features/starmap/components/shell137.css'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import type { StarLook } from '@/features/starmap/model/starMap'
 import type { SupportedLanguage } from '@/i18n/languages'
 import type { KnowledgeMapStar } from '@/types/practice'
 
-const GLYPH_SIZE = 22
-const PLANET_RADIUS = 14
-/** Where a lane's planet sits, below its root fold, in world units. */
-const PLANET_Y = -1.9 * ROW_HEIGHT
 /** A cloud zone's haze radius, in world units. */
 const HAZE_RADIUS = 80
 /** Lanes other than the subject's are drawn quieter. */
 const OTHER_LANE_OPACITY = 0.55
 /** Names get a dark halo so a line under them does not cut through. */
 const LABEL = { stroke: 'var(--line-halo)', strokeWidth: 3, strokeLinejoin: 'round' as const, style: { paintOrder: 'stroke' as const }, fontFamily: 'var(--font-body)' }
+
+/** What the page's shell (`NetworkShell`) can do to the network. */
+export type NetworkShellControls = {
+  wide: boolean
+  /** A zone is selected: on a phone the shell keeps only its first row (`SHELL_TOP.phoneSelected`). */
+  selected: boolean
+  zoom: { zoomIn: () => void; zoomOut: () => void; fit: () => void }
+  /** Select a zone, as a tap does (a constellation or star chosen in the shell's list or search). */
+  select: (zoneId: string) => void
+}
 
 type Props = {
   layout: NetworkLayout
@@ -97,15 +110,22 @@ type Props = {
   covered?: boolean
   /** Each root star's standing (#832); none means no root is a gap. */
   rootStars?: ReadonlyMap<string, RootStarStanding>
+  /** The star map's top line round the network. */
+  shell?: (controls: NetworkShellControls) => ReactNode
+  /** A panel over the network, below the shell's top line (Murmi's lighthouse panel, #834). */
+  aside?: ReactNode
 }
 
 const NO_ROOT_STARS: ReadonlyMap<string, RootStarStanding> = new Map()
 
 /**
- * Screen pixels kept free when fitting: room under the network for the Ask
- * composer that floats over the bottom of the map, and for the zoom buttons.
+ * Screen pixels kept free when fitting: room over the network for the shell's
+ * top line, and under it for the planet horizon with the Ask composer on it.
  */
-const FIT_INSETS = { top: 32, right: 64, bottom: 96, left: 32 }
+function fitInsets(size: Viewport) {
+  const phone = size.width < PHONE_WIDTH
+  return { top: (phone ? SHELL_TOP.phone : SHELL_TOP.wide) + 16, right: 32, bottom: SHELL_BOTTOM + 24, left: 32 }
+}
 
 type ZoneLook = { look: StarLook; progress: number }
 
@@ -121,7 +141,14 @@ function polyline(points: readonly Point[]): string {
   return points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
 }
 
-/** The world points the first view fits: the subject's lane, without what is under the nebula. */
+/** Where a lane's name goes: over its highest node in view (a horizon chapter's included), in world units. */
+function laneNameY(layout: NetworkLayout, laneId: string): number {
+  const seen = layout.nodes.filter((node) => node.subjectId === laneId && node.band !== 'cloud' && !node.folded)
+  const fold = layout.folds.find((candidate) => candidate.subjectId === laneId)
+  return Math.max(fold?.position.y ?? 0, ...seen.map((node) => node.position.y)) + ROW_HEIGHT * 1.15
+}
+
+/** The world points the first view fits: the subject's lane and its name, without what is under the nebula. */
 function focusPoints(layout: NetworkLayout, subjectId: string): Point[] {
   const lane = layout.nodes.filter((node) => node.subjectId === subjectId)
   const seen = lane.filter((node) => node.band !== 'cloud' && !node.folded)
@@ -129,7 +156,7 @@ function focusPoints(layout: NetworkLayout, subjectId: string): Point[] {
   const fold = layout.folds.find((candidate) => candidate.subjectId === subjectId)
   if (fold) points.push(fold.position)
   const laneInfo = layout.lanes.find((candidate) => candidate.subjectId === subjectId)
-  if (laneInfo) points.push({ x: laneInfo.centerX, y: PLANET_Y })
+  if (laneInfo) points.push({ x: laneInfo.centerX, y: laneNameY(layout, subjectId) })
   return points.length > 0 ? points : layout.nodes.map((node) => node.position)
 }
 
@@ -145,6 +172,8 @@ export function LearningNetworkView({
   savedCamera,
   overlay,
   covered = false,
+  shell,
+  aside,
 }: Props) {
   const { t } = useTranslation('starmap')
   const frame = useRef<HTMLDivElement>(null)
@@ -180,7 +209,7 @@ export function LearningNetworkView({
   const fit = useCallback(
     (size: Viewport) => {
       const bounds = boundsOf(focusPoints(layout, subjectId))
-      return bounds ? fitCamera(bounds, size, FIT_INSETS) : { x: 0, y: 0, scale: 1 }
+      return bounds ? fitCamera(bounds, size, fitInsets(size)) : { x: 0, y: 0, scale: 1 }
     },
     [layout, subjectId],
   )
@@ -309,7 +338,19 @@ export function LearningNetworkView({
     return standing?.standing === 'gap' ? standing.evidence.map((kind) => t(`learningNetwork.evidence.${kind}`)).join(', ') : ''
   }
   const laneOpacity = (id: string) => (id === subjectId ? 1 : OTHER_LANE_OPACITY)
-  const topY = Math.max(0, ...layout.nodes.map((node) => node.position.y)) + ROW_HEIGHT / 2
+  const laneTop = (laneId: string) => laneNameY(layout, laneId)
+  /** A hub's radius on screen, px: it grows with the zoom, within bounds. */
+  const radius = hubRadius(COLUMN_WIDTH * (camera?.scale ?? 1))
+  const lookOf = (id: string): ZoneLook => {
+    const fold = foldById.get(id)
+    if (fold) {
+      const lit = fold.zoneIds.every((zoneId) => zoneLook(zoneById.get(zoneId), starStates).look === 'lit')
+      return { look: lit ? 'lit' : 'ready', progress: lit ? 1 : 0 }
+    }
+    return zoneLook(zoneById.get(id), starStates)
+  }
+  /** A line is the map's gold where both its ends are lit, else its faint line. */
+  const litLine = (from: string, to: string) => lookOf(from).look === 'lit' && lookOf(to).look === 'lit'
 
   const at = (point: Point) => (camera && viewport ? project(camera, viewport, point) : point)
   const nodeName = (node: NetworkNode) => node.names[language]
@@ -360,11 +401,14 @@ export function LearningNetworkView({
   }
   const glyphAt = (id: string, point: Point) => {
     const { look, progress } = zoneLook(zoneById.get(id), starStates)
-    return (
-      <g transform={`translate(${(point.x - GLYPH_SIZE / 2).toFixed(1)},${(point.y - GLYPH_SIZE / 2).toFixed(1)})`}>
-        <StarGlyph state={look} size={GLYPH_SIZE} progress={progress} />
-      </g>
-    )
+    return <HubGlyph x={point.x} y={point.y} r={radius} look={look} progress={progress} />
+  }
+  const wide = !phone
+  const shellControls: NetworkShellControls = {
+    wide,
+    selected: route !== null,
+    zoom: { zoomIn: () => zoomBy(ZOOM_STEP), zoomOut: () => zoomBy(1 / ZOOM_STEP), fit: refit },
+    select: (zoneId) => selectZone(canSelect(zoneId) || nodeById.has(zoneId) ? zoneId : null),
   }
   const selectedNode = selectedId ? nodeById.get(selectedId) : undefined
   const selectedProgress = selectedNode ? zoneProgress(zoneById.get(selectedNode.id)?.unitIds ?? [], starStates) : null
@@ -393,46 +437,33 @@ export function LearningNetworkView({
         onKeyDown={onKeyDown}
         inert={covered}
       >
+        {viewport && <SkyField width={viewport.width} height={viewport.height} />}
         {camera && viewport && (
-          <svg width={viewport.width} height={viewport.height} aria-hidden="true" focusable="false" className="block" data-learning-network-svg>
+          <svg width={viewport.width} height={viewport.height} aria-hidden="true" focusable="false" className="relative block" data-learning-network-svg>
             <defs>
               <radialGradient id="learning-network-haze">
-                <stop offset="0%" stopColor="var(--planet-glint)" stopOpacity="0.09" />
-                <stop offset="60%" stopColor="var(--planet-glint)" stopOpacity="0.04" />
+                <stop offset="0%" stopColor="var(--planet-glint)" stopOpacity="0.06" />
+                <stop offset="60%" stopColor="var(--planet-glint)" stopOpacity="0.025" />
                 <stop offset="100%" stopColor="var(--planet-glint)" stopOpacity="0" />
               </radialGradient>
             </defs>
 
-            {/* lanes */}
+            {/* lanes: no panel, the subject's name over its column, as the map heads a sector */}
             {layout.lanes.map((lane) => {
-              const left = at({ x: lane.centerX - lane.width / 2, y: topY })
-              const right = at({ x: lane.centerX + lane.width / 2, y: PLANET_Y })
-              const planet = at({ x: lane.centerX, y: PLANET_Y })
-              const body = planetOrMoon(lane.subjectId)
+              const head = at({ x: lane.centerX, y: laneTop(lane.subjectId) })
               return (
                 <g key={lane.subjectId} data-lane={lane.subjectId} opacity={laneOpacity(lane.subjectId)}>
-                  <rect
-                    x={left.x}
-                    y={left.y}
-                    width={Math.max(0, right.x - left.x)}
-                    height={Math.max(0, right.y - left.y)}
-                    rx={12}
-                    fill="var(--on-sky-selected)"
-                    opacity={lane.subjectId === subjectId ? 0.7 : 0.35}
-                  />
-                  <g transform={`translate(${planet.x.toFixed(1)},${planet.y.toFixed(1)}) scale(${PLANET_RADIUS / 40})`}>
-                    {PLANET_ART[body](`learning-network-planet-${lane.subjectId}`)}
-                  </g>
                   <text
-                    x={planet.x}
-                    y={planet.y + PLANET_RADIUS + 18}
+                    x={head.x}
+                    y={head.y}
                     textAnchor="middle"
                     {...LABEL}
-                    fontSize={13}
-                    fontWeight={700}
-                    fill="var(--on-sky-text)"
+                    fontSize={11}
+                    fontWeight={800}
+                    letterSpacing="0.12em"
+                    fill={lane.subjectId === subjectId ? 'var(--on-sky-text-body)' : 'var(--starmap-label-dim)'}
                   >
-                    {subjectName(lane.subjectId)}
+                    {subjectName(lane.subjectId).toLocaleUpperCase(language)}
                   </text>
                 </g>
               )
@@ -445,22 +476,26 @@ export function LearningNetworkView({
                 return (
                   <g key={node.id} data-zone={node.id} opacity={laneOpacity(node.subjectId)}>
                     <circle cx={p.x} cy={p.y} r={HAZE_RADIUS * camera.scale} fill="url(#learning-network-haze)" />
-                    <circle cx={p.x} cy={p.y} r={2} fill="var(--starmap-star-locked)" opacity={0.7} />
+                    <circle cx={p.x} cy={p.y} r={2.5} fill="var(--starmap-star-locked)" stroke="var(--starmap-line)" strokeWidth={0.8} />
                   </g>
                 )
               })}
             </g>
 
             {/* lines */}
-            <g data-lines fill="none" strokeLinecap="round" strokeLinejoin="round" opacity={route ? 0.5 : 1}>
-              {layout.trunks.map((trunk) => (
-                <g key={`${trunk.foldId}->${trunk.targetSubjectId}`} data-trunk={trunk.foldId} opacity={laneOpacity(trunk.targetSubjectId)}>
-                  <polyline points={polyline(trunk.path.map(at))} stroke="var(--line-ready)" strokeWidth={2} opacity={0.55} />
-                  {trunk.branches.map((branch) => (
-                    <polyline key={branch.to} points={polyline(branch.path.map(at))} stroke="var(--line-ready)" strokeWidth={1.25} opacity={0.45} />
-                  ))}
-                </g>
-              ))}
+            <g data-lines fill="none" strokeLinecap="round" strokeLinejoin="round" opacity={route ? 0.45 : 1}>
+              {layout.trunks.map((trunk) => {
+                const foldLit = lookOf(trunk.foldId).look === 'lit'
+                return (
+                  <g key={`${trunk.foldId}->${trunk.targetSubjectId}`} data-trunk={trunk.foldId} opacity={laneOpacity(trunk.targetSubjectId)}>
+                    <polyline points={polyline(trunk.path.map(at))} stroke={foldLit ? 'var(--starmap-line-lit)' : 'var(--starmap-line)'} strokeWidth={foldLit ? 2 : 1.4} />
+                    {trunk.branches.map((branch) => {
+                      const lit = foldLit && lookOf(branch.to).look === 'lit'
+                      return <polyline key={branch.to} points={polyline(branch.path.map(at))} stroke={lit ? 'var(--starmap-line-lit)' : 'var(--starmap-line)'} strokeWidth={lit ? 1.6 : 1.1} />
+                    })}
+                  </g>
+                )
+              })}
               {layout.skeleton
                 .filter((edge) => edge.kind !== 'trunk')
                 .map((edge) => {
@@ -469,6 +504,7 @@ export function LearningNetworkView({
                   if (!fromPoint || !toNode) return null
                   const a = at(fromPoint)
                   const b = at(toNode.position)
+                  const lit = edge.kind !== 'anchor' && litLine(edge.from, edge.to)
                   return (
                     <line
                       key={`${edge.kind}:${edge.from}->${edge.to}`}
@@ -477,10 +513,11 @@ export function LearningNetworkView({
                       y1={a.y}
                       x2={b.x}
                       y2={b.y}
-                      stroke="var(--line-ready)"
-                      strokeWidth={edge.kind === 'anchor' ? 1 : 1.25}
-                      strokeDasharray={edge.kind === 'anchor' ? '3 5' : undefined}
-                      opacity={(edge.kind === 'anchor' ? 0.35 : 0.5) * laneOpacity(toNode.subjectId)}
+                      data-edge-lit={lit || undefined}
+                      stroke={lit ? 'var(--starmap-line-lit)' : 'var(--starmap-line)'}
+                      strokeWidth={lit ? 1.8 : edge.kind === 'anchor' ? 1 : 1.2}
+                      strokeDasharray={edge.kind === 'anchor' ? '2 4' : undefined}
+                      opacity={(edge.kind === 'anchor' ? 0.7 : 1) * laneOpacity(toNode.subjectId)}
                     />
                   )
                 })}
@@ -493,16 +530,19 @@ export function LearningNetworkView({
               const p = at(fold.position)
               const count = fold.zoneIds.length
               const dots = Math.min(count, 7)
+              const foldR = radius * 1.15
               return (
                 <g key={fold.id} data-fold={fold.id} data-fold-open={openFolds.has(fold.id)} opacity={laneOpacity(fold.subjectId)}>
-                  <circle cx={p.x} cy={p.y} r={17} fill="var(--starmap-star-fill)" stroke="var(--line-progress)" strokeWidth={1.5} />
+                  {/* The map's hub ring: the dotted gold circle round a constellation it rests on. */}
+                  <circle cx={p.x} cy={p.y} r={foldR * 1.45} fill="none" stroke="var(--line-lit)" strokeWidth={1.1} strokeDasharray="1.5 3" strokeLinecap="round" opacity={0.8} />
+                  <circle cx={p.x} cy={p.y} r={foldR} fill="var(--starmap-star-fill)" stroke="var(--starmap-line-lit)" strokeWidth={1.2} />
                   {Array.from({ length: dots }, (_, index) => {
                     const angle = (index / dots) * 2 * Math.PI - Math.PI / 2
-                    const reach = dots === 1 ? 0 : 9
-                    return <circle key={index} cx={p.x + reach * Math.cos(angle)} cy={p.y + reach * Math.sin(angle)} r={2.4} fill="var(--lit)" opacity={0.85} />
+                    const reach = dots === 1 ? 0 : foldR * 0.52
+                    return <circle key={index} cx={p.x + reach * Math.cos(angle)} cy={p.y + reach * Math.sin(angle)} r={Math.max(1.6, foldR * 0.14)} fill="var(--starmap-lit-core)" />
                   })}
                   {named.has(fold.id) && (
-                    <text x={p.x + 24} y={p.y + 4} {...LABEL} fontSize={12} fill="var(--starmap-constellation-name)">
+                    <text x={p.x + foldR * 1.45 + 8} y={p.y + 4} {...LABEL} fontSize={11} fontWeight={600} fill="var(--starmap-constellation-name)">
                       {t('learningNetwork.rootFold', { count })}
                     </text>
                   )}
@@ -515,17 +555,10 @@ export function LearningNetworkView({
               {openRootNodes.map((node) => {
                 const p = at(node.position)
                 const lit = rootStandingOf(node)?.standing === 'lit'
-                const half = GLYPH_SIZE / 2
                 return (
                   <g key={node.id} data-zone={node.id} data-zone-band="root" data-zone-root={lit ? 'lit' : 'presumed'} opacity={laneOpacity(node.subjectId)}>
-                    {lit ? (
-                      <g transform={`translate(${(p.x - half).toFixed(1)},${(p.y - half).toFixed(1)})`}>
-                        <StarGlyph state="lit" size={GLYPH_SIZE} progress={1} />
-                      </g>
-                    ) : (
-                      <PresumedGlyph x={p.x} y={p.y} size={GLYPH_SIZE} />
-                    )}
-                    <text x={p.x} y={p.y + half + 12} textAnchor="middle" {...LABEL} fontSize={11} fill="var(--on-sky-text-body)">
+                    {lit ? <HubGlyph x={p.x} y={p.y} r={radius} look="lit" progress={1} /> : <PresumedGlyph x={p.x} y={p.y} size={radius * 2.2} />}
+                    <text x={p.x} y={p.y + radius * 1.4 + 11} textAnchor="middle" {...LABEL} fontSize={11} fontWeight={500} fill="var(--starmap-constellation-name)">
                       {fitName(nodeName(node), COLUMN_WIDTH * camera.scale)}
                       <title>{nodeName(node)}</title>
                     </text>
@@ -539,7 +572,6 @@ export function LearningNetworkView({
               {viewNodes.map((node) => {
                 const p = at(node.position)
                 const { look, progress } = zoneLook(zoneById.get(node.id), starStates)
-                const half = GLYPH_SIZE / 2
                 const gap = node.band === 'root' ? evidenceText(node) : ''
                 return (
                   <g
@@ -552,15 +584,21 @@ export function LearningNetworkView({
                   >
                     {gap && (
                       <>
-                        <GapRing x={p.x} y={p.y} radius={half + 5} />
+                        <GapRing x={p.x} y={p.y} radius={radius * 1.5} />
                         <title>{t('learningNetwork.rootGap', { name: nodeName(node), evidence: gap })}</title>
                       </>
                     )}
-                    <g transform={`translate(${(p.x - half).toFixed(1)},${(p.y - half).toFixed(1)})`}>
-                      <StarGlyph state={look} size={GLYPH_SIZE} progress={progress} />
-                    </g>
+                    <HubGlyph x={p.x} y={p.y} r={radius} look={look} progress={progress} />
                     {named.has(node.id) && (
-                      <text x={p.x} y={p.y + half + 14} textAnchor="middle" {...LABEL} fontSize={12} fill="var(--starmap-constellation-name)">
+                      <text
+                        x={p.x}
+                        y={p.y + radius * (look === 'lit' ? 1.38 : 1) + 13}
+                        textAnchor="middle"
+                        {...LABEL}
+                        fontSize={11}
+                        fontWeight={500}
+                        fill={look === 'lit' ? 'var(--shell136-gold)' : 'var(--starmap-constellation-name)'}
+                      >
                         {fitName(nodeName(node), COLUMN_WIDTH * camera.scale)}
                         <title>{nodeName(node)}</title>
                       </text>
@@ -570,9 +608,11 @@ export function LearningNetworkView({
               })}
             </g>
 
-            <HorizonLayer nodes={layout.nodes} at={at} named={named} language={language} scale={camera.scale} opacityOf={laneOpacity} label={LABEL} />
+            <HorizonLayer nodes={layout.nodes} at={at} named={named} language={language} scale={camera.scale} opacityOf={laneOpacity} label={LABEL} radius={radius} />
 
-            {route && scene && <RouteMarks route={route} scene={scene} glyph={glyphAt} />}
+            {route && scene && <RouteMarks route={route} scene={scene} glyph={glyphAt} radius={radius} />}
+
+            <PlanetHorizon subjectId={subjectId} width={viewport.width} height={viewport.height} />
           </svg>
         )}
         {camera && viewport && (
@@ -601,14 +641,17 @@ export function LearningNetworkView({
             onClose={() => selectZone(null)}
           >
             {onEnter && (
-              <button
+              <Button
                 type="button"
+                variant="onSky"
+                size="regular"
+                fullWidth
                 data-zone-enter={selectedNode.id}
                 onClick={() => enter(selectedNode.id)}
-                className="mt-auto min-h-10 cursor-pointer rounded-full border-0 bg-[color:var(--accent-on-sky)] px-4 text-[14px] font-semibold text-[color:var(--sky)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="starmap-gold mt-auto"
               >
                 {t('learningNetwork.zone.open')}
-              </button>
+              </Button>
             )}
           </ZoneCard>
         )}
@@ -633,7 +676,7 @@ export function LearningNetworkView({
                 style={{ left: p.x - 20, top: p.y - 20, opacity: laneOpacity(fold.subjectId) }}
                 className="absolute flex size-10 items-start justify-end rounded-full bg-transparent p-0 text-[13px] leading-none font-bold text-[color:var(--on-sky-text)] focus-visible:outline-2 focus-visible:outline-[color:var(--accent-on-sky)]"
               >
-                <span aria-hidden="true" className="flex size-4 items-center justify-center rounded-full border border-[color:var(--sky-glass-border)] bg-[color:var(--sky-2)]">
+                <span aria-hidden="true" className="starmap-flat flex size-4 items-center justify-center rounded-full text-[12px]">
                   {open ? '−' : '+'}
                 </span>
               </button>
@@ -641,24 +684,17 @@ export function LearningNetworkView({
           })}
       </div>
 
-      <div className="pointer-events-none absolute right-3 bottom-[calc(0.75rem+var(--page-bottom-inset,0px))] flex flex-col gap-2 max-sm:bottom-[calc(6rem+var(--page-bottom-inset,0px))]" data-learning-network-zoom>
-        {[
-          { key: 'zoomIn', label: '+', onClick: () => zoomBy(ZOOM_STEP) },
-          { key: 'zoomOut', label: '−', onClick: () => zoomBy(1 / ZOOM_STEP) },
-          { key: 'fit', label: '⤢', onClick: refit },
-        ].map((button) => (
-          <button
-            key={button.key}
-            type="button"
-            onClick={button.onClick}
-            aria-label={t(`learningNetwork.${button.key}`)}
-            title={t(`learningNetwork.${button.key}`)}
-            className="pointer-events-auto flex size-10 items-center justify-center rounded-full border border-[color:var(--sky-glass-border)] bg-[color:var(--sky-2)] text-[18px] font-bold text-[color:var(--on-sky-text)]"
-          >
-            <span aria-hidden="true">{button.label}</span>
-          </button>
-        ))}
-      </div>
+      {/* The star map's top line, and a slot under it for a panel over the network (#834). */}
+      {viewport && <div inert={covered}>{shell?.(shellControls)}</div>}
+      {aside && (
+        <div
+          data-learning-network-aside
+          className="pointer-events-none absolute inset-x-0 [&>*]:pointer-events-auto"
+          style={{ top: phone ? SHELL_TOP.phone : SHELL_TOP.wide, bottom: SHELL_BOTTOM }}
+        >
+          {aside}
+        </div>
+      )}
 
       {overlay}
       <p id="learning-network-help" className="sr-only">
