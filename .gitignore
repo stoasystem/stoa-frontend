@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-bench/
+dist-network833/
 .env
 .env.*
 !.env.example
