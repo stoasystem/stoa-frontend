@@ -1,24 +1,20 @@
 /*
  * Entering a node of the learning network (#831, ADR 0008 decisions 1 and 5):
- * the zone's address and the camera kept in history, the zone's stars as one
- * line in their learning order, the horizon chapter's card, and the round
- * trip network -> zone -> chapter -> back that must put the camera back.
+ * a zone opens the star map's own constellation view of it (the user,
+ * 2026-12-17; the backend's zones are the map's constellation regions, one
+ * for one), and coming back -- by the browser's back or by a link -- puts the
+ * camera back with the zone still selected. A horizon chapter shows its card.
  */
 import { isRootZone } from '@/features/learningNetwork/rootFold'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
-import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import fixture from '../fixtures/learningNetwork828.json'
-import {
-  cameraOf,
-  enteredZoneOf,
-  networkBackOf,
-  networkHref,
-  networkStateOf,
-  zoneHref,
-} from '@/features/learningNetwork/enter/zoneAddress'
-import { zoneLine } from '@/features/learningNetwork/enter/zoneLineStars'
+import { cameraOf, enteredZoneOf, networkHref, networkStateOf } from '@/features/learningNetwork/enter/zoneAddress'
+import { zoneSceneHref } from '@/features/learningNetwork/enter/useNetworkEntry'
+import { REGIONS_137 } from '@/features/starmap/constellation/constellationSky.data'
+import { useNetworkReturnStore } from '@/store/networkReturnStore'
 import type { NetworkZone } from '@/features/learningNetwork/layout/networkInput'
 import { networkSourceOf, type NetworkKnowledgeMap } from '@/features/learningNetwork/networkSource'
 import i18n from '@/i18n'
@@ -79,47 +75,35 @@ function networkSky(): NetworkKnowledgeMap {
 }
 
 describe('the zone’s address (#831)', () => {
-  it('adds zone= to the network’s address and takes it away, keeping the rest', () => {
-    const search = new URLSearchParams('network=1&x=2')
-    expect(zoneHref('/map/math', search, 'math-functions')).toBe('/map/math?network=1&x=2&zone=math-functions')
+  it('opens the zone’s constellation view keeping the network’s parameters, and drops zone= on the network', () => {
+    expect(zoneSceneHref('math', 'math-functions', new URLSearchParams('network=1&x=2&zone=old'))).toBe('/map/math/cluster/math-functions?network=1&x=2')
+    expect(zoneSceneHref('math', 'math-functions', new URLSearchParams())).toBe('/map/math/cluster/math-functions')
     expect(networkHref('/map/math', new URLSearchParams('network=1&zone=math-functions'))).toBe('/map/math?network=1')
     expect(networkHref('/map/math', new URLSearchParams('zone=a'))).toBe('/map/math')
     expect(enteredZoneOf(new URLSearchParams('network=1&zone=math-functions'))).toBe('math-functions')
     expect(enteredZoneOf(new URLSearchParams('network=1&zone='))).toBeNull()
   })
 
-  it('reads a camera back from history only when it is one', () => {
+  it('reads a camera and the selected zone back from history only when they are ones', () => {
     expect(cameraOf({ x: 1, y: -2, scale: 0.5 })).toEqual({ x: 1, y: -2, scale: 0.5 })
     for (const value of [null, 'x', { x: 1, y: 2 }, { x: 1, y: 2, scale: 0 }, { x: Number.NaN, y: 2, scale: 1 }, { x: '1', y: 2, scale: 1 }]) {
       expect(cameraOf(value)).toBeNull()
     }
-    expect(networkStateOf({ networkCamera: { x: 0, y: 0, scale: 1 }, fromNetwork: true })).toEqual({ networkCamera: { x: 0, y: 0, scale: 1 }, fromNetwork: true })
-    expect(networkStateOf(undefined)).toEqual({ networkCamera: null, fromNetwork: false })
-  })
-
-  it('sends the chapter’s back link only to a path inside the app', () => {
-    const camera = { x: 0, y: 0, scale: 1 }
-    expect(networkBackOf({ networkBack: { to: '/map/math?network=1&zone=z', name: 'Z', networkCamera: camera } })).toEqual({
-      to: '/map/math?network=1&zone=z',
-      name: 'Z',
-      networkCamera: camera,
-    })
-    for (const to of ['https://evil.example/', '//evil.example/x', 'javascript:alert(1)', 3]) {
-      expect(networkBackOf({ networkBack: { to, name: 'Z', networkCamera: camera } })).toBeNull()
-    }
-    expect(networkBackOf(null)).toBeNull()
-    expect(networkBackOf({ networkCamera: camera })).toBeNull()
+    expect(networkStateOf({ networkCamera: { x: 0, y: 0, scale: 1 }, selectedZone: 'z' })).toEqual({ networkCamera: { x: 0, y: 0, scale: 1 }, selectedZone: 'z' })
+    expect(networkStateOf({ selectedZone: 3 })).toEqual({ networkCamera: null, selectedZone: null })
+    expect(networkStateOf(undefined)).toEqual({ networkCamera: null, selectedZone: null })
   })
 })
 
-describe('the zone’s line (#831)', () => {
-  it('keeps the zone’s learning order, once each, and leaves out stars the map does not have', () => {
-    const stars = [star('c', 'ready'), star('a', 'lit'), star('b', 'in_progress', { progress: 0.4, recommendation: { source: 'system' } })]
-    const { stars: line, lit } = zoneLine({ unitIds: ['a', 'missing', 'b', 'a', 'c'] }, stars)
-    expect(line.map((entry) => entry.unitId)).toEqual(['a', 'b', 'c'])
-    expect(line.map((entry) => entry.progress)).toEqual([1, 0.4, 0])
-    expect(line.map((entry) => entry.recommended)).toEqual([false, true, false])
-    expect(lit).toBe(1)
+describe('zones are the star map’s constellation regions (#831)', () => {
+  it('every zone is a region by id, and a zone with stars has the region’s stars in the region’s order', () => {
+    const regions = new Map(REGIONS_137.map((region) => [region.regionId, region]))
+    expect(zones).toHaveLength(REGIONS_137.length)
+    for (const zone of zones) {
+      const region = regions.get(zone.zoneId)
+      expect(region, zone.zoneId).toBeDefined()
+      if (zone.unitIds.length > 0) expect(zone.unitIds, zone.zoneId).toEqual(region!.units)
+    }
   })
 })
 
@@ -139,15 +123,15 @@ function Where() {
   return <output data-testid="where">{`${location.pathname}${location.search}`}</output>
 }
 
-/** The chapter page's way back, as `ChapterView`'s `WayBack` does it for a chapter opened from a zone. */
-function ChapterStub() {
-  const back = networkBackOf(useLocation().state)
-  return back ? (
-    <Link to={back.to} state={back.networkCamera ? { networkCamera: back.networkCamera } : undefined} data-testid="chapter-back">
-      {back.name}
-    </Link>
-  ) : (
-    <p>no way back</p>
+/** The constellation view, as far as this test needs it: the star map's way back to the subject's map, as a link, and the browser's back. */
+function SceneStub() {
+  const navigate = useNavigate()
+  const { search } = useLocation()
+  return (
+    <>
+      <Link to={`/map/math${search}`} data-testid="scene-map-link">Mathematics</Link>
+      <button type="button" data-testid="browser-back" onClick={() => navigate(-1)}>back</button>
+    </>
   )
 }
 
@@ -156,6 +140,7 @@ describe('entering a node on the page (#831)', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 1200, height: 800, left: 0, top: 0 } as DOMRect)
     sky.current = { data: networkSky(), isPending: false, isError: false, refetch: () => {} }
     profile.current = { data: { grade: 'grade_secondary_ii' }, isPending: false }
+    useNetworkReturnStore.setState({ returns: {} })
   })
   afterEach(() => vi.restoreAllMocks())
 
@@ -168,7 +153,7 @@ describe('entering a node on the page (#831)', () => {
           <Where />
           <Routes>
             <Route path="/map/:subjectId" element={<LearningNetworkRoute subjectId="math" />} />
-            <Route path="/chapter/:unitId" element={<ChapterStub />} />
+            <Route path="/map/:subjectId/cluster/:clusterId" element={<SceneStub />} />
           </Routes>
         </MemoryRouter>
       </I18nextProvider>,
@@ -182,87 +167,74 @@ describe('entering a node on the page (#831)', () => {
     return container.querySelector(`[data-zone="${zoneId}"] g`)?.getAttribute('transform')
   }
 
-  it('enters a zone: one line of its stars in its order, each opening its chapter', async () => {
-    const { container } = await page()
+  /** Moves and zooms the camera, so putting it back is not the first view's fit by chance. */
+  function moveCamera(container: HTMLElement) {
+    const frame = container.querySelector('[data-learning-network-frame]') as HTMLElement
     act(() => {
-      fireEvent.click(container.querySelector('[data-network-node="math-functions"]')!)
-    })
-    expect(where()).toBe('/map/math?network=1&zone=math-functions')
-    const line = container.querySelector('[data-zone-line="math-functions"]')!
-    expect(line).not.toBeNull()
-    expect(screen.getByRole('heading', { name: functions.names.en })).toBeTruthy()
-    const links = [...line.querySelectorAll('[data-zone-line-star]')]
-    expect(links.map((link) => link.getAttribute('data-zone-line-star'))).toEqual(functions.unitIds)
-    expect(links.map((link) => link.getAttribute('href'))).toEqual(functions.unitIds.map((unitId) => `/chapter/${unitId}`))
-    // One line: a single list, nothing beside it.
-    expect(line.querySelectorAll('ol')).toHaveLength(1)
-    // The network under it is out of the keys' and the screen reader's way.
-    expect(container.querySelector('[data-learning-network-frame]')!.hasAttribute('inert')).toBe(true)
-  })
-
-  it('puts the camera back after network -> zone -> chapter -> back -> leave', async () => {
-    const { container } = await page()
-    const frame = () => container.querySelector('[data-learning-network-frame]') as HTMLElement
-    act(() => {
-      fireEvent.keyDown(frame(), { key: 'ArrowLeft' })
-      fireEvent.keyDown(frame(), { key: 'ArrowUp' })
+      fireEvent.keyDown(frame, { key: 'ArrowLeft' })
+      fireEvent.keyDown(frame, { key: 'ArrowUp' })
       // The zoom sits behind the star map's ± button in the status strip.
       fireEvent.click(screen.getByRole('button', { name: 'Zoom buttons' }))
     })
     act(() => {
       fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
     })
+  }
+
+  /** A tap as the frame sees it: down and up in place, on the node's own button. */
+  function tap(element: Element) {
+    act(() => {
+      fireEvent.pointerDown(element, { pointerId: 1, clientX: 10, clientY: 10 })
+      fireEvent.pointerUp(element, { pointerId: 1, clientX: 10, clientY: 10 })
+    })
+  }
+
+  function enterFunctions(container: HTMLElement) {
+    // Selected first, entered by the second tap.
+    tap(container.querySelector('[data-network-node="math-functions"]')!)
+    expect(container.querySelector('[data-zone-card]')).not.toBeNull()
+    tap(container.querySelector('[data-network-node="math-functions"]')!)
+  }
+
+  it('enters a zone: the star map’s constellation view of it, the network’s parameters kept', async () => {
+    const { container } = await page()
+    enterFunctions(container)
+    expect(where()).toBe('/map/math/cluster/math-functions?network=1')
+    expect(container.querySelector('[data-learning-network-frame]')).toBeNull()
+  })
+
+  it('back by the browser: the camera put back and the zone still selected', async () => {
+    const { container } = await page()
+    moveCamera(container)
     const before = placeOf(container, 'math-functions')
     expect(before).toBeTruthy()
-
+    enterFunctions(container)
     act(() => {
-      fireEvent.click(container.querySelector('[data-network-node="math-functions"]')!)
-    })
-    act(() => {
-      fireEvent.click(container.querySelector(`[data-zone-line-star="${functions.unitIds[0]}"]`)!)
-    })
-    expect(where()).toBe(`/chapter/${functions.unitIds[0]}`)
-    expect(screen.getByTestId('chapter-back').textContent).toBe(functions.names.en)
-
-    act(() => {
-      fireEvent.click(screen.getByTestId('chapter-back'))
-    })
-    expect(where()).toBe('/map/math?network=1&zone=math-functions')
-    act(() => {
-      fireEvent.click(screen.getByRole('button', { name: 'Back to the network' }))
+      fireEvent.click(screen.getByTestId('browser-back'))
     })
     expect(where()).toBe('/map/math?network=1')
-    expect(container.querySelector('[data-zone-line]')).toBeNull()
     expect(placeOf(container, 'math-functions')).toBe(before)
+    expect(container.querySelector('[data-zone-card]')).not.toBeNull()
+    expect(screen.getByRole('heading', { name: functions.names.en })).toBeTruthy()
   })
 
-  it('leaves a zone entered here by one step back (Escape), the camera untouched', async () => {
+  it('back by the constellation view’s link: the same, from the return kept for the tab, once', async () => {
     const { container } = await page()
-    act(() => {
-      fireEvent.keyDown(container.querySelector('[data-learning-network-frame]')!, { key: 'ArrowRight' })
-    })
+    moveCamera(container)
     const before = placeOf(container, 'math-functions')
+    enterFunctions(container)
     act(() => {
-      fireEvent.click(container.querySelector('[data-network-node="math-functions"]')!)
-    })
-    act(() => {
-      fireEvent.keyDown(container.querySelector('[data-zone-line]')!, { key: 'Escape' })
+      fireEvent.click(screen.getByTestId('scene-map-link'))
     })
     expect(where()).toBe('/map/math?network=1')
     expect(placeOf(container, 'math-functions')).toBe(before)
+    expect(container.querySelector('[data-zone-card]')).not.toBeNull()
+    expect(useNetworkReturnStore.getState().returns).toEqual({})
   })
 
-  it('opens a shared zone address directly, and says so for a zone the map does not have', async () => {
-    const shared = await page('/map/math?network=1&zone=math-functions')
-    expect(shared.container.querySelector('[data-zone-line="math-functions"]')).not.toBeNull()
-    act(() => {
-      fireEvent.click(screen.getByRole('button', { name: 'Back to the network' }))
-    })
-    expect(where()).toBe('/map/math?network=1')
-    shared.unmount()
-
-    await page('/map/math?network=1&zone=no-such-zone')
-    expect(screen.getByRole('heading', { name: 'Area not found' })).toBeTruthy()
+  it('opens a zone named in the address (a link from before) as its constellation view', async () => {
+    await page('/map/math?network=1&zone=math-functions')
+    expect(where()).toBe('/map/math/cluster/math-functions?network=1')
   })
 
   it('does not enter a horizon chapter: its card says its name, what it builds on, and offers the lighthouse', async () => {

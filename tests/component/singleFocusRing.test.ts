@@ -142,8 +142,7 @@ const OUTLINE_OFF_SITES: Record<string, { why: ('moved' | 'programmatic')[]; mar
   'features/starmap/components/ConstellationSearch.tsx': { why: ['programmatic', 'moved'], marker: /focus-within:outline-2/ },
   // 卡 137 换学科的圆按钮：焦点环画在按钮里的圆上。
   'features/starmap/components/SubjectStep.tsx': { why: ['moved'], marker: /group-focus-visible:outline-2/ },
-  // #831: an entered zone's heading and a horizon chapter's card, each focused by code when it opens.
-  'features/learningNetwork/enter/ZoneLine.tsx': { why: ['programmatic'] },
+  // #831: a horizon chapter's card, focused by code when it opens.
   'features/learningNetwork/enter/HorizonCard.tsx': { why: ['programmatic'] },
 }
 

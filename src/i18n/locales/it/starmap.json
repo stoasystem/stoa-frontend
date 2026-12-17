@@ -506,12 +506,7 @@
     },
     "zone": {
       "enter": "Apri {{name}}: {{lit}} stelle accese su {{total}}",
-      "open": "Apri",
-      "leave": "Torna alla rete",
-      "order": "Stelle di {{name}}, in ordine di apprendimento",
-      "star": "{{n}}. {{name}}, {{state}}",
-      "empty": "Quest’area non ha ancora stelle sulla tua mappa.",
-      "unknown": "Area non trovata"
+      "open": "Apri"
     },
     "horizon": {
       "button": "{{name}}, capitolo all’orizzonte",

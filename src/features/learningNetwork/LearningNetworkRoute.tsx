@@ -8,20 +8,20 @@
  * (stoa-backend#758, #760 not merged) it says so instead of drawing.
  *
  * Choosing a node and its paths (#830, in the view) and entering a zone
- * (#831, `enter/`): the view selects first and asks to enter; entering draws
- * the zone's stars as one line over the network, the address carrying the
- * zone and the camera. The root fold's gaps come from `rootGaps.ts` (#832).
+ * (#831, `enter/`): the view selects first and asks to enter; entering opens
+ * the star map's own constellation view of that zone (the zones are its
+ * constellation regions, one for one), and back puts the network where it
+ * was, the zone still selected. The root fold's gaps come from `rootGaps.ts` (#832).
  *
  * Round it, the star map's own shell (`view/NetworkShell.tsx`): it reads the
  * subject's map from the same source the star map reads, for the planets,
  * the lit count, the tally and the constellation list and search. A
  * constellation or star chosen there selects the zone that holds it.
  */
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { NetworkEntryOverlay } from '@/features/learningNetwork/enter/NetworkEntryOverlay'
-import { useNetworkEntry } from '@/features/learningNetwork/enter/useNetworkEntry'
+import { useNetworkEntry, zoneSceneHref } from '@/features/learningNetwork/enter/useNetworkEntry'
 import { layoutNetwork } from '@/features/learningNetwork/layout/layoutNetwork'
 import { LearningNetworkView, type NetworkShellControls } from '@/features/learningNetwork/view/LearningNetworkView'
 import { NetworkShell } from '@/features/learningNetwork/view/NetworkShell'
@@ -45,7 +45,7 @@ export function LearningNetworkRoute({ subjectId }: { subjectId: string }) {
   const profile = useStudentProfileQuery()
   const language = isSupportedLanguage(i18n.language) ? i18n.language : 'en'
   const studentYear = schoolYearOf(profile.data?.grade)
-  const entry = useNetworkEntry()
+  const entry = useNetworkEntry(subjectId)
   const [search] = useSearchParams()
   const { search: query } = useLocation()
   const navigate = useNavigate()
@@ -69,6 +69,12 @@ export function LearningNetworkRoute({ subjectId }: { subjectId: string }) {
     })
   }, [source, rootFold, studentYear])
 
+  // A link naming a zone (`zone=`, as entering wrote it before): that zone's constellation view, in its place.
+  const sharedZone = entry.sharedZone
+  useEffect(() => {
+    if (sharedZone) navigate(zoneSceneHref(subjectId, sharedZone, search), { replace: true })
+  }, [sharedZone, subjectId, search, navigate])
+
   if (sky.isPending || profile.isPending) return <StarMapLoading />
   if (sky.isError) return <StarMapError onRetry={() => void sky.refetch()} />
   if (!source || source.kind !== 'ready' || !layout || !rootFold) return <NetworkNotReady empty={source?.kind === 'empty'} />
@@ -83,7 +89,7 @@ export function LearningNetworkRoute({ subjectId }: { subjectId: string }) {
       rootStars={rootFold.stars}
       onEnter={entry.enterZone}
       savedCamera={entry.savedCamera}
-      covered={entry.zoneId !== null}
+      selectedZone={entry.selectedZone}
       shell={(controls: NetworkShellControls) => (
         <NetworkShell
           map={map}
@@ -101,15 +107,6 @@ export function LearningNetworkRoute({ subjectId }: { subjectId: string }) {
           }}
         />
       )}
-      overlay={
-        <NetworkEntryOverlay
-          entry={entry}
-          zones={source.zones}
-          stars={sky.data?.stars ?? []}
-          subjectNames={source.subjectNames}
-          language={language}
-        />
-      }
     />
   )
 }

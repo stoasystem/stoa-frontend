@@ -33,7 +33,8 @@
  * Entering a zone (#831, `enter/`) comes after selecting it: the card's
  * "enter" button, a second tap on the selected zone, or Enter (on a focused
  * node, or on the frame while a zone is selected) ask the page to enter it
- * (`onEnter`). A horizon chapter is selected like a zone, its card in the
+ * (`onEnter`), which opens the star map's constellation view of it; back on
+ * the network, the zone is selected again (`selectedZone`). A horizon chapter is selected like a zone, its card in the
  * zone card's place; it is never entered. Every pointer goes through the one
  * tap hook; the nodes' own buttons answer only the keys (`NodeButtons`).
  *
@@ -113,6 +114,8 @@ type Props = {
   onEnter?: (zoneId: string, camera: Camera | null) => void
   /** A camera to put back (#831: back from a zone), when the history entry has one. */
   savedCamera?: Camera | null
+  /** The zone to select again (#831: back from a zone, still selected). */
+  selectedZone?: string | null
   /** Drawn over the network (#831: an entered zone, a horizon card). */
   overlay?: ReactNode
   /** The overlay covers the whole network: keys and screen readers skip what is under it. */
@@ -192,6 +195,7 @@ export function LearningNetworkView({
   rootStars = NO_ROOT_STARS,
   onEnter,
   savedCamera,
+  selectedZone,
   overlay,
   covered = false,
   shell,
@@ -272,6 +276,9 @@ export function LearningNetworkView({
   useEffect(() => {
     if (savedCamera) setCamera(savedCamera)
   }, [savedCamera])
+  useEffect(() => {
+    if (selectedZone && nodeById.get(selectedZone)?.kind === 'zone') setSelectedId(selectedZone)
+  }, [selectedZone, nodeById])
 
   // The wheel zooms; registered by hand because React's wheel listener is passive.
   useEffect(() => {

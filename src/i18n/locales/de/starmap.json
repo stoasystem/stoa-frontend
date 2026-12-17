@@ -489,12 +489,7 @@
     },
     "zone": {
       "enter": "{{name}} öffnen: {{lit}} von {{total}} Sternen leuchten",
-      "open": "Öffnen",
-      "leave": "Zurück zum Netz",
-      "order": "Sterne von {{name}}, in Lernreihenfolge",
-      "star": "{{n}}. {{name}}, {{state}}",
-      "empty": "Dieser Bereich hat auf deiner Karte noch keine Sterne.",
-      "unknown": "Bereich nicht gefunden"
+      "open": "Öffnen"
     },
     "horizon": {
       "button": "{{name}}, Horizontkapitel",

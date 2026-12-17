@@ -28,14 +28,13 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Murmi } from '@/components/brand/Murmi'
 import { Fraction } from '@/components/common/Numerals'
 import { Button } from '@/components/base'
 import { BUTTON_SIZES, ICON } from '@/components/base/sizes'
 import { ConstellationPath, type ChapterIntro } from '@/features/chapter/ConstellationPath'
 import { JumpTransition } from '@/features/chapter/JumpTransition'
-import { networkBackOf } from '@/features/learningNetwork/enter/zoneAddress'
 import { chapterPath, isOpenLesson, nextLessonOf, SKILL_PARAM, useChapter, type Chapter } from '@/features/chapter/useChapter'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import { planetOf } from '@/features/solarSystem/subjectPlanet'
@@ -133,15 +132,9 @@ export function wayBackOf(
 function WayBack({ chapter }: { chapter?: Pick<Chapter, 'unitId' | 'subjectId' | 'topicId'> }) {
   const { t, i18n } = useTranslation('chapter')
   const sky = useKnowledgeMapQuery().data
-  // Opened from a learning-network zone (#831): back to that zone, the network's camera with it.
-  const fromZone = networkBackOf(useLocation().state)
-  const back = fromZone ?? (chapter ? wayBackOf(chapter, sky, i18n.resolvedLanguage ?? i18n.language) : null)
+  const back = chapter ? wayBackOf(chapter, sky, i18n.resolvedLanguage ?? i18n.language) : null
   return (
-    <Link
-      to={back?.to ?? '/'}
-      state={fromZone?.networkCamera ? { networkCamera: fromZone.networkCamera } : undefined}
-      className={plainOnSky}
-      data-chapter-back>
+    <Link to={back?.to ?? '/'} className={plainOnSky} data-chapter-back>
       <ChevronLeft size={18} strokeWidth={ICON.stroke} aria-hidden="true" className="shrink-0" />
       <span className="t-clamp-1 min-w-0" title={back?.name}>
         {back?.name ?? t('chapter.backToMap')}

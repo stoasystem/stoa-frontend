@@ -2,7 +2,7 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { AskHost } from '@/features/ask/AskHost'
 import type { AskRoute } from '@/features/ask/useAskController'
-import { networkSwitchOn } from '@/features/learningNetwork/networkSwitch'
+import { networkShown } from '@/features/learningNetwork/networkSwitch'
 import { StarMapRoute } from '@/features/starmap/StarMapRoute'
 import { AppLayout } from '@/layouts/AppLayout'
 
@@ -13,9 +13,10 @@ const LearningNetworkRoute = lazy(() =>
 
 /** The star map (or the page given instead) fills Ask's sky surface; the panel stays outside its token scope. */
 export function PlanetScreen({ ask, children }: { ask?: AskRoute; children?: ReactNode }) {
-  const { subjectId } = useParams()
+  const params = useParams()
+  const { subjectId } = params
   const [search] = useSearchParams()
-  const network = subjectId && networkSwitchOn(search)
+  const network = subjectId && networkShown(params, search)
 
   return (
     <AppLayout bleed surface="sky" seamlessBar>

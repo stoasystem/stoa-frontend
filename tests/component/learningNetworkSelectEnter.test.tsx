@@ -5,15 +5,17 @@
  * selected zone, or Enter -- and never by the first tap. A horizon chapter is
  * selected like a zone, its card in the zone card's place, and never entered.
  * A root gap and a zone of an opened root fold are selected with their route.
+ * Entering opens the star map's constellation view of the zone.
  * Every pointer goes through the one tap hook (`view/useZoneTap.ts`).
  */
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import fixture from '../fixtures/learningNetwork828.json'
 import type { NetworkZone } from '@/features/learningNetwork/layout/networkInput'
 import i18n from '@/i18n'
+import { useNetworkReturnStore } from '@/store/networkReturnStore'
 import type { KnowledgeMapStar } from '@/types/practice'
 
 const zones = fixture.zones as NetworkZone[]
@@ -80,11 +82,18 @@ function Where() {
   return <output data-testid="where">{`${location.pathname}${location.search}`}</output>
 }
 
+/** The constellation view, as far as this test needs it: the browser's back. */
+function SceneStub() {
+  const navigate = useNavigate()
+  return <button type="button" data-testid="browser-back" onClick={() => navigate(-1)}>back</button>
+}
+
 describe('select first, then enter (#830, #831, #832)', () => {
   beforeEach(() => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 1200, height: 800, left: 0, top: 0 } as DOMRect)
     sky.current = { data: networkSky(), isPending: false, isError: false, refetch: () => {} }
     profile.current = { data: { grade: 'grade_7_secondary' }, isPending: false }
+    useNetworkReturnStore.setState({ returns: {} })
   })
   afterEach(() => vi.restoreAllMocks())
 
@@ -97,6 +106,7 @@ describe('select first, then enter (#830, #831, #832)', () => {
           <Where />
           <Routes>
             <Route path="/map/:subjectId" element={<LearningNetworkRoute subjectId="math" />} />
+            <Route path="/map/:subjectId/cluster/:clusterId" element={<SceneStub />} />
           </Routes>
         </MemoryRouter>
       </I18nextProvider>,
@@ -107,6 +117,8 @@ describe('select first, then enter (#830, #831, #832)', () => {
 
   const where = () => screen.getByTestId('where').textContent
   const NETWORK = '/map/math?network=1'
+  /** A zone entered: the star map's constellation view of it, the network's parameters kept. */
+  const scene = (id: string) => `/map/math/cluster/${id}?network=1`
 
   /** A tap as the frame sees it: down and up in place, on the node's own button. */
   function tap(element: Element) {
@@ -133,13 +145,12 @@ describe('select first, then enter (#830, #831, #832)', () => {
     const card = container.querySelector('[data-zone-card]')!
     expect(card.textContent).toContain(zoneOf(id).names.en)
     expect(container.querySelector('[data-route-line]')).not.toBeNull()
-    expect(container.querySelector('[data-zone-line]')).toBeNull()
 
     act(() => {
       fireEvent.click(screen.getByRole('button', { name: 'Enter' }))
     })
-    expect(where()).toBe(`${NETWORK}&zone=${id}`)
-    expect(container.querySelector(`[data-zone-line="${id}"]`)).not.toBeNull()
+    expect(where()).toBe(scene(id))
+    expect(container.querySelector('[data-learning-network-frame]')).toBeNull()
   })
 
   it('enters on a second tap on the selected zone, not on a tap on another', async () => {
@@ -154,7 +165,7 @@ describe('select first, then enter (#830, #831, #832)', () => {
     expect(where()).toBe(NETWORK)
     expect(container.querySelector('[data-zone-card]')!.textContent).toContain(zoneOf(second).names.en)
     tap(node(container, second))
-    expect(where()).toBe(`${NETWORK}&zone=${second}`)
+    expect(where()).toBe(scene(second))
   })
 
   it('enters on Enter: on a focused node, and on the frame while a zone is selected', async () => {
@@ -163,8 +174,10 @@ describe('select first, then enter (#830, #831, #832)', () => {
     act(() => {
       fireEvent.keyDown(node(first.container, id), { key: 'Enter' })
     })
-    expect(where()).toBe(`${NETWORK}&zone=${id}`)
+    expect(where()).toBe(scene(id))
     first.unmount()
+    // Not back from that zone: a fresh network, nothing selected.
+    useNetworkReturnStore.setState({ returns: {} })
 
     const second = await page()
     tap(node(second.container, id))
@@ -172,7 +185,7 @@ describe('select first, then enter (#830, #831, #832)', () => {
     act(() => {
       fireEvent.keyDown(second.container.querySelector('[data-learning-network-frame]')!, { key: 'Enter' })
     })
-    expect(where()).toBe(`${NETWORK}&zone=${id}`)
+    expect(where()).toBe(scene(id))
   })
 
   it('shows a horizon chapter’s card in the zone card’s place, and never enters it', async () => {
@@ -218,7 +231,7 @@ describe('select first, then enter (#830, #831, #832)', () => {
     act(() => {
       fireEvent.click(screen.getByRole('button', { name: 'Enter' }))
     })
-    expect(where()).toBe(`${NETWORK}&zone=math-measures`)
+    expect(where()).toBe(scene('math-measures'))
   })
 
   it('lets the selection go when its root fold closes', async () => {
@@ -243,9 +256,9 @@ describe('select first, then enter (#830, #831, #832)', () => {
     act(() => {
       fireEvent.click(screen.getByRole('button', { name: 'Enter' }))
     })
-    expect(where()).toBe(`${NETWORK}&zone=${id}`)
+    expect(where()).toBe(scene(id))
     act(() => {
-      fireEvent.keyDown(container.querySelector('[data-zone-line]')!, { key: 'Escape' })
+      fireEvent.click(screen.getByTestId('browser-back'))
     })
     expect(where()).toBe(NETWORK)
     expect(place()).toBe(before)
