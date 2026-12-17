@@ -16,6 +16,13 @@
  * `breakCycles`). A zone with no year at all is placed by dependency depth.
  * So every lane reads by school year, roots at the bottom, fog at the top.
  *
+ * The year wins over a clearly inverted dependency (the user, 2026-12-17): a
+ * prerequisite whose main year is `INVERTED_YEARS` or more above its
+ * dependent's does not push it up; that relation is `inverted`, drawn dashed
+ * and still on a selected zone's route. A gap with evidence (#832) sits beside
+ * its lane's root fold, not at its own year: the one place that depends on the
+ * student.
+ *
  * Horizontal: one lane per subject, in `LANE_ORDER`; math sits in the middle
  * with physics beside it, because the only lines across lanes are between
  * those two. Zones sharing a row in a lane are spread side by side, ordered by
@@ -64,6 +71,8 @@ export const ROW_HEIGHT = 100
 export const DEPENDENCY_STEP = 0.25
 /** Zones less than this many rows apart share one tier: spread side by side, never stacked on one spot. */
 const TIER_GAP = 0.75
+/** A prerequisite this many school years or more above its dependent places nothing: the relation is inverted. */
+export const INVERTED_YEARS = 2
 export const COLUMN_WIDTH = 140
 export const LANE_GAP = 80
 
@@ -97,18 +106,23 @@ export type RootFold = {
   position: Point
 }
 
-/** Every zone dependency (and horizon chapter's), once; `broken`: set aside for depth. */
-export type NetworkRelation = { from: string; to: string; broken: boolean }
+/**
+ * Every zone dependency (and horizon chapter's), once. `broken`: set aside to
+ * undo a loop; `inverted`: its prerequisite is clearly of a later year, so it
+ * places nothing and is drawn dashed.
+ */
+export type NetworkRelation = { from: string; to: string; broken: boolean; inverted: boolean }
 
 /**
  * A line drawn when nothing is selected.
  *   dependency  between two visible nodes, the transitive reduction of them;
  *   trunk       from a root fold up to a visible node it leads to (see `trunks`);
+ *   inverted    an inverted relation between two visible nodes, drawn dashed;
  *   anchor      a view zone with no relation to anything visible, tied to its
  *               lane's root fold (or, with none, the nearest visible zone of
  *               its lane) so no star in view floats without a line.
  */
-export type SkeletonEdge = { from: string; to: string; kind: 'dependency' | 'trunk' | 'anchor' }
+export type SkeletonEdge = { from: string; to: string; kind: 'dependency' | 'trunk' | 'anchor' | 'inverted' }
 
 /**
  * The tree a root fold's lines are bundled into, toward one lane: one trunk
@@ -298,8 +312,18 @@ export function layoutNetwork(input: NetworkInput): NetworkLayout {
       return [id, main === null || main === undefined ? yearlessDepth.get(id)! : Math.max(0, Math.round(main) - FIRST_SCHOOL_YEAR)]
     }),
   )
+  const invertedKeys = new Set(
+    kept
+      .filter((edge) => {
+        const from = year.get(edge.from)
+        const to = year.get(edge.to)
+        return typeof from === 'number' && typeof to === 'number' && from - to >= INVERTED_YEARS
+      })
+      .map((edge) => `${edge.from}\u0000${edge.to}`),
+  )
+  const isInverted = (edge: ZoneDependency) => invertedKeys.has(`${edge.from}\u0000${edge.to}`)
   const prerequisites = new Map<string, string[]>()
-  for (const edge of kept) prerequisites.set(edge.to, [...(prerequisites.get(edge.to) ?? []), edge.from])
+  for (const edge of kept.filter((candidate) => !isInverted(candidate))) prerequisites.set(edge.to, [...(prerequisites.get(edge.to) ?? []), edge.from])
   const depthOf = depths(zoneIds, kept)
   const pushedUp: string[] = []
   for (const id of [...zoneIds].sort((a, b) => depthOf.get(a)! - depthOf.get(b)! || compareIds(a, b))) {
@@ -387,9 +411,19 @@ export function layoutNetwork(input: NetworkInput): NetworkLayout {
   // ---- root folds ----
   // One row under the lowest zone of the lane left out of it, so the fold sits
   // under what the student sees, not down at the lane's first school year.
+  // A gap with evidence (a root left out of the fold) does not count: it sits
+  // beside the fold, to its left (the fold's name is on its right), a column apart.
+  const besideFold = (id: string) => band.get(id) === 'root' && !folded.has(id)
   const foldY = (subject: string): number => {
-    const open = zoneIds.filter((id) => subjectOf.get(id) === subject && !folded.has(id)).map((id) => position.get(id)!.y)
+    const open = zoneIds
+      .filter((id) => subjectOf.get(id) === subject && !folded.has(id) && !besideFold(id))
+      .map((id) => position.get(id)!.y)
     return (open.length > 0 ? Math.min(...open) : 0) - ROW_HEIGHT
+  }
+  for (const subject of subjects) {
+    zoneIds
+      .filter((id) => subjectOf.get(id) === subject && besideFold(id))
+      .forEach((id, index) => position.set(id, { x: laneCentre.get(subject)! - (index + 1) * COLUMN_WIDTH, y: foldY(subject) }))
   }
   const folds: RootFold[] = subjects
     .map((subject) => ({
@@ -406,12 +440,13 @@ export function layoutNetwork(input: NetworkInput): NetworkLayout {
     const nodeBand = band.get(id)
     return nodeBand === 'view' || nodeBand === 'horizon' || (nodeBand === 'root' && !folded.has(id))
   }
-  const drawable = relationEdges.filter((edge) => crossesAllowed(subjectOf.get(edge.from)!, subjectOf.get(edge.to)!))
+  const allowed = relationEdges.filter((edge) => crossesAllowed(subjectOf.get(edge.from)!, subjectOf.get(edge.to)!))
+  const drawable = allowed.filter((edge) => !isInverted(edge))
   const dependencyEdges = transitiveReduction(drawable.filter((edge) => visible(edge.from) && visible(edge.to)))
   const trunkKeys = new Set<string>()
   const trunkEdges: SkeletonEdge[] = []
   for (const edge of drawable) {
-    if (!folded.has(edge.from) || !visible(edge.to)) continue
+    if (!folded.has(edge.from) || !visible(edge.to) || gaps.has(edge.to)) continue
     const foldId = foldIdOf(subjectOf.get(edge.from)!)
     const key = `${foldId}\u0000${edge.to}`
     if (trunkKeys.has(key)) continue
@@ -421,6 +456,9 @@ export function layoutNetwork(input: NetworkInput): NetworkLayout {
   const skeleton: SkeletonEdge[] = [
     ...dependencyEdges.map((edge): SkeletonEdge => ({ ...edge, kind: 'dependency' })),
     ...trunkEdges,
+    ...allowed
+      .filter((edge) => isInverted(edge) && visible(edge.from) && visible(edge.to))
+      .map((edge): SkeletonEdge => ({ ...edge, kind: 'inverted' })),
   ]
 
   const touched = new Set(skeleton.flatMap((edge) => [edge.from, edge.to]))
@@ -458,7 +496,8 @@ export function layoutNetwork(input: NetworkInput): NetworkLayout {
   // ---- root trunks, in world coordinates ----
   const trunks: RootTrunk[] = []
   for (const fold of folds) {
-    const targets = skeleton.filter((edge) => edge.from === fold.id && edge.kind !== 'dependency').map((edge) => edge.to)
+    const targets = skeleton.filter((edge) => edge.from === fold.id && (edge.kind === 'trunk' || edge.kind === 'anchor') && !gaps.has(edge.to))
+      .map((edge) => edge.to)
     const targetSubjects = [...new Set(targets.map((id) => subjectOf.get(id)!))].sort(compareLanes)
     for (const targetSubject of targetSubjects) {
       const group = targets.filter((id) => subjectOf.get(id) === targetSubject).sort(compareIds)
@@ -478,10 +517,10 @@ export function layoutNetwork(input: NetworkInput): NetworkLayout {
 
   // ---- relations ----
   const relations: NetworkRelation[] = [
-    ...edges.map((edge) => ({ ...edge, broken: brokenKeys.has(`${edge.from}\u0000${edge.to}`) })),
+    ...edges.map((edge) => ({ ...edge, broken: brokenKeys.has(`${edge.from}\u0000${edge.to}`), inverted: isInverted(edge) })),
     ...relationEdges
       .filter((edge) => !zoneById.has(edge.to))
-      .map((edge) => ({ ...edge, broken: false })),
+      .map((edge) => ({ ...edge, broken: false, inverted: false })),
   ].sort((a, b) => compareIds(a.from, b.from) || compareIds(a.to, b.to))
 
   // ---- nodes ----

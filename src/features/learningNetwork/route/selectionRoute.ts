@@ -8,7 +8,9 @@
  *              from the zone. Anchors are not relations and are not walked.
  *              A relation the layout broke to undo a loop (`broken`) is not
  *              on the skeleton; when its target is the selected zone it is
- *              still a prerequisite, so it is drawn as its own line.
+ *              still a prerequisite, so it is drawn as its own line, dashed.
+ *              So is an inverted relation (its prerequisite clearly of a
+ *              later year), which the skeleton only draws dashed.
  *   down path  where the zone leads: every relation out of it, first hop
  *              only, broken or not. One line per relation: when the skeleton
  *              already draws that very relation the route lights it instead
@@ -40,7 +42,7 @@ export type RouteLine = {
   crossSubject: boolean
   /** The skeleton already draws it; the route only lights it. */
   onSkeleton: boolean
-  /** A relation the layout set aside to undo a loop (#828). */
+  /** A relation the layout set aside to undo a loop (#828), or an inverted one: drawn dashed. */
   broken: boolean
 }
 
@@ -116,7 +118,7 @@ export function routeOf(layout: NetworkLayout, selected: string, opened: Readonl
   })
 
   // ---- up: the skeleton, walked backwards ----
-  const relations = layout.skeleton.filter((edge) => edge.kind !== 'anchor')
+  const relations = layout.skeleton.filter((edge) => edge.kind === 'dependency' || edge.kind === 'trunk')
   const into = new Map<string, typeof relations>()
   for (const edge of relations) {
     const list = into.get(edge.to) ?? []
@@ -156,7 +158,7 @@ export function routeOf(layout: NetworkLayout, selected: string, opened: Readonl
   // ---- broken relations into the selected zone: still prerequisites ----
   const upExtra: RouteLine[] = []
   for (const relation of layout.relations) {
-    if (relation.to !== selected || !relation.broken) continue
+    if (relation.to !== selected || !(relation.broken || relation.inverted)) continue
     const from = standIn(relation.from)
     if (!from || from === selected || !crossAllowed(subjectOfId(layout, from)!, start.subjectId)) continue
     if (upExtra.some((line) => line.from === from)) continue
@@ -175,7 +177,7 @@ export function routeOf(layout: NetworkLayout, selected: string, opened: Readonl
     if (!to || to === selected || endpoints.includes(to)) continue
     if (!crossAllowed(start.subjectId, subjectOfId(layout, to)!)) continue
     endpoints.push(to)
-    down.push(lineOf(selected, to, skeletonKeys.has(lineKey(selected, to)), relation.broken))
+    down.push(lineOf(selected, to, skeletonKeys.has(lineKey(selected, to)), relation.broken || relation.inverted))
   }
   const throughCloud = endpoints.filter((id) => nodeById.get(id)?.band === 'cloud')
 

@@ -57,7 +57,7 @@ import { routeOf, selectableIds } from '@/features/learningNetwork/route/selecti
 import { ZoneCard } from '@/features/learningNetwork/route/ZoneCard'
 import { useZoneTap } from '@/features/learningNetwork/view/useZoneTap'
 import { GapRing, PresumedGlyph, zoneRootStanding } from '@/features/learningNetwork/view/rootGlyphs'
-import { HubGlyph, hubRadius } from '@/features/learningNetwork/view/HubGlyph'
+import { HUB, HubGlyph, hubRadius } from '@/features/learningNetwork/view/HubGlyph'
 import { PlanetHorizon } from '@/features/learningNetwork/view/PlanetHorizon'
 import { SkyField } from '@/features/learningNetwork/view/SkyField'
 import { CloudFog } from '@/features/learningNetwork/view/CloudFog'
@@ -81,6 +81,9 @@ import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersRed
 import type { StarLook } from '@/features/starmap/model/starMap'
 import type { SupportedLanguage } from '@/i18n/languages'
 import type { KnowledgeMapStar } from '@/types/practice'
+
+/** The largest first-view scale: where a hub reaches its largest radius (`HUB.max`). */
+const FIT_SCALE_MAX = HUB.max / (HUB.share * ROW_HEIGHT)
 
 /** Screen pixels a column must span before a zone in the fog shows its name. */
 const CLOUD_NAME_COLUMN_PX = 240
@@ -223,7 +226,13 @@ export function LearningNetworkView({
   const fit = useCallback(
     (size: Viewport) => {
       const bounds = boundsOf(focusPoints(layout, subjectId))
-      return bounds ? fitCamera(bounds, size, fitInsets(size)) : { x: 0, y: 0, scale: 1 }
+      if (!bounds) return { x: 0, y: 0, scale: 1 }
+      // A phone fits the view band by its height only and is panned sideways
+      // for the rest (the user, 2026-12-17), centred on the band.
+      const centreX = (bounds.minX + bounds.maxX) / 2
+      const fitted = fitCamera(size.width < PHONE_WIDTH ? { ...bounds, minX: centreX, maxX: centreX } : bounds, size, fitInsets(size))
+      // Never larger than the star map's own constellations.
+      return { ...fitted, scale: Math.min(fitted.scale, FIT_SCALE_MAX) }
     },
     [layout, subjectId],
   )
@@ -530,7 +539,7 @@ export function LearningNetworkView({
                       data-edge-lit={lit || undefined}
                       stroke={lit ? 'var(--starmap-line-lit)' : 'var(--starmap-line)'}
                       strokeWidth={lit ? 1.8 : edge.kind === 'anchor' ? 1 : 1.2}
-                      strokeDasharray={edge.kind === 'anchor' ? '2 4' : undefined}
+                      strokeDasharray={edge.kind === 'anchor' ? '2 4' : edge.kind === 'inverted' ? '3 5' : undefined}
                       opacity={(edge.kind === 'anchor' ? 0.7 : 1) * laneOpacity(toNode.subjectId)}
                     />
                   )

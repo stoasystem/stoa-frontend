@@ -69,7 +69,8 @@ export function RouteLines({ layout, route, at, reducedMotion }: LinesProps) {
           points={points}
           stroke={color}
           strokeWidth={direction === 'up' ? 2.25 : 1.75}
-          strokeDasharray={line.crossSubject ? '6 6' : undefined}
+          strokeDasharray={line.crossSubject ? '6 6' : line.broken ? '3 5' : undefined}
+          data-route-broken={line.broken || undefined}
           markerEnd={direction === 'down' ? 'url(#learning-network-route-arrow)' : undefined}
         />
         {line.crossSubject && <Flow points={points} color={color} reducedMotion={reducedMotion} />}

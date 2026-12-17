@@ -11,6 +11,7 @@ import { breakCycles, findCycleGroups } from '@/features/learningNetwork/layout/
 import {
   COLUMN_WIDTH,
   DEPENDENCY_STEP,
+  INVERTED_YEARS,
   NAME_BUDGET,
   ROW_HEIGHT,
   foldIdOf,
@@ -119,12 +120,12 @@ describe('loops are broken from the data alone', () => {
     `)
   })
 
-  it('a broken edge does not count for depth', () => {
+  it('a broken or inverted edge does not count for depth', () => {
     const layout = layoutNetwork(input())
     for (const relation of layout.relations) {
       const from = nodeOf(layout, relation.from)
       const to = nodeOf(layout, relation.to)
-      if (relation.broken) continue
+      if (relation.broken || relation.inverted) continue
       expect(to.row, `${relation.from} -> ${relation.to}`).toBeGreaterThan(from.row)
     }
   })
@@ -186,7 +187,7 @@ describe('an inverted pyramid: school year up under the dependency order, subjec
   })
 
   it('puts a zone at its main school year (row 0 = HarmoS 3), pushed up just enough to sit above its prerequisites', () => {
-    const kept = layout.relations.filter((relation) => !relation.broken)
+    const kept = layout.relations.filter((relation) => !relation.broken && !relation.inverted)
     for (const node of layout.nodes) {
       expect(node.position.y).toBe(node.row * ROW_HEIGHT)
       if (node.kind !== 'zone' || node.mainYear === null) continue
@@ -198,6 +199,24 @@ describe('an inverted pyramid: school year up under the dependency order, subjec
     // The median, not the ends: "Solids and space" spans HarmoS 3-12, most of its stars are in 8.
     expect(nodeOf(layout, 'math-solids').mainYear).toBe(8)
     expect(nodeOf(layout, 'math-integers')).toMatchObject({ mainYear: 4, row: 1 })
+  })
+
+  it('lets the year win over a clearly inverted dependency: no push, a dashed line instead', () => {
+    const inverted = layout.relations.filter((relation) => relation.inverted)
+    expect(inverted.length).toBeGreaterThan(0)
+    for (const relation of inverted) {
+      const from = nodeOf(layout, relation.from)
+      const to = nodeOf(layout, relation.to)
+      expect(relation.broken).toBe(false)
+      expect(from.mainYear! - to.mainYear!, `${relation.from} -> ${relation.to}`).toBeGreaterThanOrEqual(INVERTED_YEARS)
+    }
+    // Statistics (main year 9) builds on Functions (12): it stays at its year, under it.
+    expect(inverted).toContainEqual({ from: 'math-functions', to: 'math-statistics', broken: false, inverted: true })
+    expect(nodeOf(layout, 'math-statistics').row).toBeLessThan(nodeOf(layout, 'math-functions').row)
+    // In view at HarmoS 9; an inverted relation is never drawn as a plain dependency.
+    const nine = layoutNetwork(input({ studentYear: LOWER_SECONDARY }))
+    expect(nodeOf(nine, 'math-statistics').band).toBe('view')
+    expect(nine.skeleton.some((edge) => edge.kind === 'dependency' && inverted.some((r) => r.from === edge.from && r.to === edge.to))).toBe(false)
   })
 
   it('never puts two zones of a lane on one spot: close in height means a column apart', () => {
@@ -277,6 +296,18 @@ describe('bands by the student’s school year', () => {
     expect(layoutNetwork(input({ studentYear: LOWER_SECONDARY, rootGapZoneIds: ['math-functions'] }))).toEqual(
       layoutNetwork(input({ studentYear: LOWER_SECONDARY })),
     )
+  })
+
+  it('a gap sits beside its lane\u2019s root fold, at its height, and the fold under the lowest zone in view', () => {
+    const layout = layoutNetwork(input({ studentYear: LOWER_SECONDARY, rootGapZoneIds: ['math-fractions'] }))
+    const fold = layout.folds.find((candidate) => candidate.subjectId === 'math')!
+    const gap = nodeOf(layout, 'math-fractions')
+    expect(gap.position).toEqual({ x: fold.position.x - COLUMN_WIDTH, y: fold.position.y })
+    const open = layout.nodes.filter((node) => node.subjectId === 'math' && node.band !== 'root')
+    expect(fold.position.y).toBe(Math.min(...open.map((node) => node.position.y)) - ROW_HEIGHT)
+    // Never reached by a trunk that climbs and comes back down to it.
+    expect(layout.skeleton.some((edge) => edge.from === 'math-fractions' || edge.to === 'math-fractions')).toBe(true)
+    expect(layout.trunks.flatMap((trunk) => trunk.branches.map((branch) => branch.to))).not.toContain('math-fractions')
   })
 
   it('counts lit stars per zone', () => {
@@ -376,7 +407,7 @@ describe('horizon chapters', () => {
     const chapter = nodeOf(layout, 'horizon-fourier')
     expect(chapter).toMatchObject({ kind: 'horizon', band: 'horizon', starCount: 0 })
     expect(chapter.row).toBeGreaterThan(Math.max(...layout.nodes.filter((node) => node.kind === 'zone').map((node) => node.row)))
-    expect(layout.relations).toContainEqual({ from: 'math-functions', to: 'horizon-fourier', broken: false })
+    expect(layout.relations).toContainEqual({ from: 'math-functions', to: 'horizon-fourier', broken: false, inverted: false })
     expect(layout.names.wide).toContain('horizon-fourier')
   })
 
