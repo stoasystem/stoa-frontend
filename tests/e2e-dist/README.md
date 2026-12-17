@@ -72,6 +72,15 @@ back reloads nothing, and offline it waits for the connection; a stylesheet
 that failed is put back before the next page that loads is shown, and failing
 again holds back no page that never failed on it (#272, #401, #447).
 
+`learningNetwork833.spec.ts`: the learning network's switch (#829). With
+`?network=1` and a backend that sends no `zones` (stoa-backend main today), the
+map says "not ready" and draws no constellation layout behind it; without the
+switch, or with `network=0`, the star map is unchanged. The network drawn from
+fixture zones cannot be served here until the OpenAPI document names those
+fields: the mock refuses properties the schema does not have. Drawing, touch,
+WebKit, keyboard and frame times are checked in the design preview instead, by
+`playwright.network833.config.ts` (#833, not in CI).
+
 `teacherPractice703.spec.ts`: a teacher picks a student from their own help
 requests and a topic from the catalog, by name, previews practice, unticks one
 exercise and assigns the other, then sees the student's Assignments with it

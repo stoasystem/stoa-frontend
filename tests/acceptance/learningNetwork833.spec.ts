@@ -1,3 +1,5 @@
+/// <reference lib="dom" />
+/// <reference lib="dom.iterable" />
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
@@ -350,4 +352,272 @@ test('frame times under CPU throttling, while dragging and pinching', async ({ p
   info.annotations.push({ type: 'frame times', description: JSON.stringify(report, null, 1) })
   if (SHOTS) writeFileSync(join(SHOTS, `${info.project.name}-frametimes.json`), JSON.stringify(report, null, 2))
   console.log(JSON.stringify(report, null, 2))
+})
+
+// ---- Selection, route, entering and the root fold (#830, #831, #832 as combined in #843) ----
+
+/** A zone node whose button is well inside the frame and clear of the zoom buttons. */
+async function pickZone(page: Page) {
+  return page.evaluate(() => {
+    const frame = document.querySelector('[data-learning-network-frame]')!.getBoundingClientRect()
+    const zoom = document.querySelector('[data-learning-network-zoom]')!.getBoundingClientRect()
+    const cx = frame.left + frame.width / 2
+    const cy = frame.top + frame.height / 2
+    const candidates = [...document.querySelectorAll<HTMLElement>('[data-network-node-kind="zone"]')]
+      .map((el) => {
+        const r = el.getBoundingClientRect()
+        return { id: el.dataset.networkNode!, x: r.left + r.width / 2, y: r.top + r.height / 2, r }
+      })
+      .filter(({ r }) => r.left > frame.left + 30 && r.right < frame.right - 30 && r.top > frame.top + 30 && r.bottom < frame.bottom - 30)
+      .filter(({ r }) => !(r.right > zoom.left - 10 && r.bottom > zoom.top - 10))
+      .sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))
+    return candidates[0] ? { id: candidates[0].id, x: candidates[0].x, y: candidates[0].y } : null
+  })
+}
+
+async function tapAt(page: Page, info: TestInfo, point: { x: number; y: number }) {
+  if (isPhone(info)) await page.touchscreen.tap(point.x, point.y)
+  else await page.mouse.click(point.x, point.y)
+}
+
+/** The app's own address: the preview carries it in `path`. */
+function appUrl(page: Page) {
+  const url = new URL(page.url())
+  return new URL(url.searchParams.get('path') ?? url.pathname + url.search, 'http://app.invalid')
+}
+
+/** Focusable controls of the network page that sit behind the entered zone's line. */
+const focusableBehindLine = (page: Page) =>
+  page.evaluate(() => {
+    const line = document.querySelector('[data-zone-line]')
+    const network = document.querySelector('[data-learning-network]')
+    if (!line || !network) return -1
+    return [...network.querySelectorAll<HTMLElement>('button, a[href], [tabindex]:not([tabindex="-1"])')].filter(
+      (el) => !line.contains(el) && !el.closest('[inert]') && !(el as HTMLButtonElement).disabled,
+    ).length
+  })
+
+/** The camera, read from the node buttons (fixed size, unlike a zone's glyph and name). */
+const cameraKey = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('[data-network-node]')]
+      .sort((a, b) => a.dataset.networkNode!.localeCompare(b.dataset.networkNode!))
+      .slice(0, 4)
+      .map((el) => `${el.dataset.networkNode}@${el.style.left},${el.style.top}`)
+      .join(' '),
+  )
+
+test('pointer: select → route → enter → star → back, and the root fold', async ({ page }, info) => {
+  const problems = watchProblems(page)
+  await page.goto(NETWORK + '&networkGaps=1')
+  await expect(page.locator('[data-learning-network-frame]')).toBeVisible()
+  test.skip((await page.locator('[data-network-node]').count()) === 0, 'needs #843 (selection and entering)')
+
+  const zone = await pickZone(page)
+  expect(zone).not.toBeNull()
+  info.annotations.push({ type: 'zone', description: zone!.id })
+
+  // First tap selects: route and card, the address unchanged.
+  const urlBefore = page.url()
+  await tapAt(page, info, zone!)
+  await expect(page.locator('[data-zone-card]')).toBeVisible()
+  await expect(page.locator('[data-route-lines]')).toBeAttached()
+  expect(page.url()).toBe(urlBefore)
+  expect(await layoutBreaks(page)).toEqual([])
+  const card = (await page.locator('[data-zone-card]').boundingBox())!
+  const vp = page.viewportSize()!
+  expect(card.x >= 0 && card.y >= 0 && card.x + card.width <= vp.width + 1 && card.y + card.height <= vp.height + 1).toBe(true)
+  await shot(page, info, '10-selected')
+
+  // Enter through the card.
+  const cameraAtEntry = await cameraKey(page)
+  const enter = page.locator('[data-zone-enter]')
+  if (isPhone(info)) await enter.tap()
+  else await enter.click()
+  await expect(page.locator('[data-zone-line]')).toBeVisible()
+  expect(appUrl(page).searchParams.get('zone')).toBe(zone!.id)
+  info.annotations.push({ type: 'focusable behind the zone line', description: String(await focusableBehindLine(page)) })
+  await shot(page, info, '11-entered')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
+
+  // A star, then back to the zone.
+  const star = page.locator('[data-zone-line-star]').first()
+  if ((await star.count()) > 0) {
+    if (isPhone(info)) await star.tap()
+    else await star.click()
+    await expect.poll(() => appUrl(page).pathname).toMatch(/^\/chapter\//)
+    await page.waitForTimeout(400)
+    await shot(page, info, '12-star')
+    const back = page.locator('[data-chapter-back]')
+    if ((await back.count()) > 0) {
+      info.annotations.push({ type: 'way back', description: `chapter back link: ${await back.innerText()}` })
+      if (isPhone(info)) await back.tap()
+      else await back.click()
+    } else {
+      info.annotations.push({ type: 'way back', description: 'no chapter back link rendered; browser back' })
+      await page.goBack()
+    }
+    await expect(page.locator('[data-zone-line]')).toBeVisible()
+  } else {
+    info.annotations.push({ type: 'star', description: 'zone has no star' })
+  }
+
+  // Out of the zone: the network, the camera where it was.
+  const leave = page.locator('[data-zone-line-leave]')
+  if (isPhone(info)) await leave.tap()
+  else await leave.click()
+  await expect(page.locator('[data-zone-line]')).toHaveCount(0)
+  await expect(page.locator('[data-learning-network-frame]')).toBeVisible()
+  expect(await cameraKey(page)).toBe(cameraAtEntry)
+  await shot(page, info, '13-back')
+
+  // A second tap on a selected zone enters; a tap on empty sky clears a selection.
+  // Selecting can move the camera (#830), so the second tap goes where the zone is now.
+  const again = await pickZone(page)
+  await tapAt(page, info, again!)
+  await expect(page.locator('[data-zone-card]')).toBeVisible()
+  await page.waitForTimeout(400)
+  const moved = await page.locator(`[data-network-node="${again!.id}"]`).boundingBox()
+  info.annotations.push({ type: 'camera moved on select', description: moved ? `${Math.round(moved.x + moved.width / 2 - again!.x)},${Math.round(moved.y + moved.height / 2 - again!.y)} px` : 'node off screen' })
+  await tapAt(page, info, { x: moved!.x + moved!.width / 2, y: moved!.y + moved!.height / 2 })
+  await expect(page.locator('[data-zone-line]')).toBeVisible()
+  await page.goBack()
+  await expect(page.locator('[data-zone-line]')).toHaveCount(0)
+
+  expect(problems).toEqual([])
+})
+
+test('the root fold opens and closes by tap or click', async ({ page }, info) => {
+  const problems = watchProblems(page)
+  await page.goto(NETWORK + '&networkGaps=1')
+  await expect(page.locator('[data-learning-network-frame]')).toBeVisible()
+  const fold = page.locator('[data-fold-toggle="root:math"]')
+  test.skip((await fold.count()) === 0, 'needs the root fold on the page (#832, combined in #843)')
+  const box = (await fold.boundingBox())!
+  info.annotations.push({ type: 'fold toggle', description: `${box.width}x${box.height} at ${Math.round(box.x)},${Math.round(box.y)}; label: ${await fold.getAttribute('aria-label')}` })
+  if (isPhone(info)) await fold.tap()
+  else await fold.click()
+  await expect(fold).toHaveAttribute('aria-expanded', 'true')
+  await page.waitForTimeout(300)
+  await shot(page, info, '14-fold-open')
+  expect(await layoutBreaks(page)).toEqual([])
+  await (isPhone(info) ? fold.tap() : fold.click())
+  await expect(fold).toHaveAttribute('aria-expanded', 'false')
+  expect(problems).toEqual([])
+})
+
+test('keyboard only: select → route → enter → star → back', async ({ page, browserName }, info) => {
+  test.skip(isPhone(info), 'keyboard is checked on desktop')
+  await page.goto(NETWORK + '&networkGaps=1')
+  await expect(page.locator('[data-learning-network-frame]')).toBeVisible()
+  test.skip((await page.locator('[data-network-node]').count()) === 0, 'needs #843 (selection and entering)')
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  const active = () =>
+    page.evaluate(() => {
+      const el = document.activeElement as HTMLElement
+      const r = el.getBoundingClientRect()
+      const style = getComputedStyle(el)
+      return {
+        what: `${el.tagName.toLowerCase()}${el.dataset.networkNode ? `[node=${el.dataset.networkNode}]` : ''}${el.hasAttribute('data-learning-network-frame') ? '[frame]' : ''}${el.closest('.sr-only') ? '[sr-only]' : ''}`,
+        label: (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 60),
+        size: `${Math.round(r.width)}x${Math.round(r.height)}`,
+        visibleRing: el.matches(':focus-visible') && !(style.outlineStyle === 'none' && style.boxShadow === 'none') && r.width > 2 && r.height > 2,
+      }
+    })
+
+  // Walk the whole tab order once and write it down.
+  await page.locator('body').focus()
+  const order: Awaited<ReturnType<typeof active>>[] = []
+  for (let i = 0; i < 120; i++) {
+    await page.keyboard.press(tab)
+    const here = await active()
+    if (order.length > 0 && here.what === order[0].what && here.label === order[0].label) break
+    order.push(here)
+  }
+  const nodeStops = order.filter((o) => o.what.includes('[node=')).length
+  const srStops = order.filter((o) => o.what.includes('[sr-only]'))
+  const invisible = order.filter((o) => !o.visibleRing)
+  info.annotations.push({ type: 'tab order', description: `${order.length} stops; ${nodeStops} node buttons; ${srStops.length} sr-only buttons; ${invisible.length} stops with no visible focus` })
+  info.annotations.push({ type: 'stops with no visible focus', description: invisible.map((o) => `${o.what} "${o.label}" ${o.size}`).slice(0, 12).join(' | ') })
+  if (SHOTS) writeFileSync(join(SHOTS, `${info.project.name}-tab-order.json`), JSON.stringify(order, null, 2))
+
+  // Select from the screen-reader list (the only keyboard way to select without entering).
+  const listButton = page.locator('.sr-only button[aria-pressed]').first()
+  await listButton.focus()
+  await page.keyboard.press('Enter')
+  await expect(listButton).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('[data-zone-card]')).toBeVisible()
+  await shot(page, info, '20-kbd-selected')
+  // Where is the focused list button on screen? (It sits in an .sr-only box.)
+  await listButton.focus()
+  const srBox = await listButton.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    let clip = ''
+    for (let a: Element | null = el; a; a = a.parentElement) {
+      const cs = getComputedStyle(a)
+      if (cs.clip !== 'auto' || cs.clipPath !== 'none') clip = `${a.className} clip=${cs.clip} clipPath=${cs.clipPath}`
+    }
+    return { rect: `${Math.round(r.width)}x${Math.round(r.height)}@${Math.round(r.left)},${Math.round(r.top)}`, clip }
+  })
+  info.annotations.push({ type: 'focused screen-reader list button', description: JSON.stringify(srBox) })
+  await shot(page, info, '21-kbd-focus-on-sr-button')
+  // Escape clears it from the frame; select again and enter with Enter on the frame.
+  await page.locator('[data-learning-network-frame]').focus()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('[data-zone-card]')).toHaveCount(0)
+  await listButton.focus()
+  await page.keyboard.press('Enter')
+  await page.locator('[data-learning-network-frame]').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('[data-zone-line]')).toBeVisible()
+  info.annotations.push({ type: 'focusable behind the zone line', description: String(await focusableBehindLine(page)) })
+  const inLine = await active()
+  info.annotations.push({ type: 'focus after entering', description: `${inLine.what} "${inLine.label}"` })
+
+  // Tab to the first star, Enter, then the chapter's back link.
+  for (let i = 0; i < 10; i++) {
+    await page.keyboard.press(tab)
+    if (await page.evaluate(() => document.activeElement?.hasAttribute('data-zone-line-star'))) break
+  }
+  const onStar = await active()
+  info.annotations.push({ type: 'first star by Tab', description: `${onStar.what} "${onStar.label}" ring=${onStar.visibleRing}` })
+  // #847: nothing behind the zone's line should take focus (WebKit's Tab goes there first).
+  expect.soft(await focusableBehindLine(page), '#847: focusable controls behind the zone line').toBe(0)
+  await page.locator('[data-zone-line-star]').first().focus()
+  await page.keyboard.press('Enter')
+  await expect.poll(() => appUrl(page).pathname).toMatch(/^\/chapter\//)
+  await page.waitForTimeout(400)
+  const back = page.locator('[data-chapter-back]')
+  if ((await back.count()) > 0) {
+    await back.focus()
+    await page.keyboard.press('Enter')
+  } else await page.goBack()
+  await expect(page.locator('[data-zone-line]')).toBeVisible()
+  const afterBack = await active()
+  info.annotations.push({ type: 'focus after back from star', description: `${afterBack.what} "${afterBack.label}"` })
+  // Escape leaves the zone.
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(300)
+  if ((await page.locator('[data-zone-line]').count()) > 0) {
+    info.annotations.push({ type: 'escape in zone line', description: 'Escape did not leave (focus outside the line?)' })
+    await page.locator('[data-zone-line-leave]').focus()
+    await page.keyboard.press('Enter')
+  }
+  await expect(page.locator('[data-zone-line]')).toHaveCount(0)
+  await page.waitForTimeout(300)
+  const afterLeave = await active()
+  info.annotations.push({ type: 'focus after leaving the zone', description: `${afterLeave.what} "${afterLeave.label}"` })
+  // #847: back on the network, focus should not fall to the top of the page.
+  expect.soft(afterLeave.what, '#847: focus after leaving the zone').not.toMatch(/^body/)
+
+  // Enter on a node button: what does it do?
+  const node = page.locator('[data-network-node-kind="zone"]').first()
+  await node.focus()
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(500)
+  const entered = (await page.locator('[data-zone-line]').count()) > 0
+  const selected = (await page.locator('[data-zone-card]').count()) > 0
+  info.annotations.push({ type: 'Enter on a node button', description: entered ? 'enters at once' : selected ? 'selects' : 'nothing' })
+  // #846: is a node selected (route and card) before it is entered, from the keyboard too?
+  expect.soft(entered ? 'enters at once' : selected ? 'selects' : 'nothing', '#846: Enter on a node button').toBe('selects')
 })

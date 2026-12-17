@@ -19,6 +19,9 @@
     "playwright.smoke.config.ts",
     "tests/smoke/**/*.ts",
     "playwright.dist.config.ts",
-    "tests/e2e-dist/**/*.ts"
+    "tests/e2e-dist/**/*.ts",
+    "vite.network833.config.ts",
+    "playwright.network833.config.ts",
+    "tests/acceptance/**/*.ts"
   ]
 }
