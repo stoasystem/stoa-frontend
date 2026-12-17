@@ -486,6 +486,35 @@
       "comesFrom_other": "builds on {{count}} areas",
       "leadsTo_one": "leads to {{count}} area",
       "leadsTo_other": "leads to {{count}} areas"
+    },
+    "lighthouse": {
+      "toggle": "My lighthouses",
+      "title": "Find a lighthouse with Murmi",
+      "later": "Maybe later",
+      "expand": "Keep chatting",
+      "current": "My lighthouses",
+      "remove": "Remove",
+      "removeLabel": "Remove lighthouse: {{name}}",
+      "log": "Chat with Murmi",
+      "opener": "Hi, I’m Murmi. What do you like doing, and what have you been curious about lately? I’ll help you find a lighthouse far out in the nebula.",
+      "openerHas": "You already have lighthouses: {{names}}. Want to swap one, add one, or talk about something else?",
+      "inputLabel": "Tell Murmi what you like",
+      "send": "Send",
+      "thinking": "Murmi is thinking…",
+      "set": "Set as lighthouse",
+      "setLabel": "Set as lighthouse: {{name}}",
+      "isSet": "Lighthouse",
+      "isSetLabel": "Already a lighthouse: {{name}}",
+      "horizon": "Horizon chapter",
+      "limit": "You can have two lighthouses at most. Remove one above first.",
+      "lit": "The {{name}} lighthouse is lit! Want another one, or a different one?",
+      "announceSet": "Lighthouse set: {{name}}. Its route now shows on the network.",
+      "announceRemoved": "Lighthouse removed: {{name}}.",
+      "overQuota": "Murmi has chatted a lot today and needs a rest. Come back later – your lighthouses and the network still work.",
+      "failed": "Murmi couldn’t answer just now.",
+      "retry": "Try again",
+      "saveFailed": "That lighthouse wasn’t saved. Please try again.",
+      "unknownTarget": "That place can’t be a lighthouse any more. Ask Murmi for another one."
     }
   }
 }
