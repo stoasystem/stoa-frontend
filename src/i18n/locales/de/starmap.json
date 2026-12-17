@@ -477,6 +477,23 @@
     "empty": {
       "title": "Das Lernnetz ist leer",
       "body": "Es gibt noch keine Sternbildbereiche zu zeigen."
+    },
+    "zone": {
+      "enter": "{{name}} öffnen: {{lit}} von {{total}} Sternen leuchten",
+      "leave": "Zurück zum Netz",
+      "order": "Sterne von {{name}}, in Lernreihenfolge",
+      "star": "{{n}}. {{name}}, {{state}}",
+      "empty": "Dieser Bereich hat auf deiner Karte noch keine Sterne.",
+      "unknown": "Bereich nicht gefunden"
+    },
+    "horizon": {
+      "button": "{{name}}, Horizontkapitel",
+      "kind": "Horizontkapitel · {{subject}}",
+      "close": "Schliessen",
+      "notEnterable": "Ein Kapitel weit voraus. Hier gibt es noch nichts zu üben, aber es kann dein Leuchtturm sein.",
+      "dependsOn": "Baut auf",
+      "setLighthouse": "Als Leuchtturm wählen",
+      "lighthouseSoon": "Leuchttürme mit Murmi wählen kommt bald."
     }
   }
 }

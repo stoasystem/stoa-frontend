@@ -492,6 +492,23 @@
     "empty": {
       "title": "Le réseau d’apprentissage est vide",
       "body": "Il n’y a encore aucune zone de constellation à afficher."
+    },
+    "zone": {
+      "enter": "Ouvrir {{name}} : {{lit}} étoiles allumées sur {{total}}",
+      "leave": "Retour au réseau",
+      "order": "Étoiles de {{name}}, dans l’ordre d’apprentissage",
+      "star": "{{n}}. {{name}}, {{state}}",
+      "empty": "Cette zone n’a pas encore d’étoiles sur ta carte.",
+      "unknown": "Zone introuvable"
+    },
+    "horizon": {
+      "button": "{{name}}, chapitre à l’horizon",
+      "kind": "Chapitre à l’horizon · {{subject}}",
+      "close": "Fermer",
+      "notEnterable": "Un chapitre loin devant. Il n’y a encore rien à exercer ici, mais il peut être ton phare.",
+      "dependsOn": "S’appuie sur",
+      "setLighthouse": "Choisir comme phare",
+      "lighthouseSoon": "Choisir ses phares avec Murmi arrive bientôt."
     }
   }
 }
