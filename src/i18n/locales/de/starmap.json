@@ -477,6 +477,38 @@
     "empty": {
       "title": "Das Lernnetz ist leer",
       "body": "Es gibt noch keine Sternbildbereiche zu zeigen."
+    },
+    "route": {
+      "goTo": "Zu {{name}}",
+      "close": "Schliessen",
+      "lit": "{{lit}} von {{total}} Sternen leuchten",
+      "comesFrom_one": "baut auf {{count}} Bereich auf",
+      "comesFrom_other": "baut auf {{count}} Bereichen auf",
+      "leadsTo_one": "führt zu {{count}} Bereich",
+      "leadsTo_other": "führt zu {{count}} Bereichen"
+    },
+    "zone": {
+      "enter": "{{name}} öffnen: {{lit}} von {{total}} Sternen leuchten",
+      "open": "Öffnen"
+    },
+    "horizon": {
+      "button": "{{name}}, Horizontkapitel",
+      "kind": "Horizontkapitel · {{subject}}",
+      "close": "Schliessen",
+      "notEnterable": "Ein Kapitel weit voraus. Hier gibt es noch nichts zu üben, aber es kann dein Leuchtturm sein.",
+      "dependsOn": "Baut auf",
+      "setLighthouse": "Als Leuchtturm wählen",
+      "lighthouseSoon": "Leuchttürme mit Murmi wählen kommt bald."
+    },
+    "showRoots": "Grundlagen von {{subject}} zeigen ({{count}})",
+    "hideRoots": "Grundlagen von {{subject}} ausblenden",
+    "rootPresumed": "{{name}}: frühere Schuljahre, gilt als beherrscht",
+    "rootLit": "{{name}}: alle Sterne leuchten",
+    "rootGap": "Lücke in den Grundlagen: {{evidence}}.",
+    "evidence": {
+      "wrong_answer": "falsch beantwortet",
+      "star_quiz_lost": "Sternquiz nicht bestanden",
+      "unlit_prerequisite": "ein begonnener Stern hat eine Voraussetzung, die noch nicht leuchtet"
     }
   }
 }

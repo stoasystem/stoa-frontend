@@ -34,14 +34,13 @@
  * and a double tap in the engine. The route follows what is chosen, never the zoom.
  */
 import * as Dialog from '@radix-ui/react-dialog'
-import { ArrowUp, ChevronLeft, Diff, Minus, Plus, RotateCcw, X } from 'lucide-react'
+import { ArrowUp, Diff, Minus, Plus, RotateCcw, X } from 'lucide-react'
 import { useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useTranslation, type UseTranslationResponse } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
-import { formattingLocale } from '@/i18n/languages'
 import { Fraction } from '@/components/common/Numerals'
-import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
-import { PlanetSwitcher, subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
+import { PlanetSwitcher } from '@/features/starmap/components/PlanetSwitcher'
+import { GalaxyLink, OVERLAY_LINK, STATUS_BUTTON, StatusTally, SubjectHeading } from '@/features/starmap/components/MapShellParts'
 import { STAR_CARD_PLACE, StarCard } from '@/features/starmap/components/StarCard'
 import { ConstellationIndex } from '@/features/starmap/components/ConstellationIndex'
 import { ConstellationSearch, FIND_BUTTON } from '@/features/starmap/components/ConstellationSearch'
@@ -88,7 +87,7 @@ const THEME_FALLBACK: StarMapTheme = {
 }
 
 /** The sky tokens as the canvas needs them, read where `data-surface="sky"` defines them. */
-function readTheme(element: Element): StarMapTheme {
+export function readTheme(element: Element): StarMapTheme {
   const style = getComputedStyle(element)
   const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback
   return {
@@ -331,11 +330,9 @@ function LegendHow({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
   )
 }
 
-const OVERLAY_LINK =
-  'inline-flex min-h-11 items-center text-on-sky hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
 export function StarMapView({ map, demo = false, target, path, marked, markCluster, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, status, onReplayTips, focusRegionId, onZoomLevelChange, onRegionFocus, aimRegionId, onJump, turnTo }: StarMapViewProps) {
-  const { t, i18n } = useTranslation('starmap')
+  const { t } = useTranslation('starmap')
   // The map's own links keep the query (`?points=`, the dev switches), as its
   // navigation does: a switch must hand the engine the same sky (#123).
   const { search: fullSearch, state: arrival, key: arrivalKey } = useLocation()
@@ -966,7 +963,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     arrived.current = { key: arrivalKey, card }
     card.focus({ preventScroll: true })
   })
-  const numberFormat = useMemo(() => new Intl.NumberFormat(formattingLocale(i18n.language)), [i18n.language])
   const mapPath = here(pathForTarget(subjectId, { layer: 'map' }))
   const subjects = map.subjects
   const activeSubject = subjects.findIndex((subject) => subject.subjectId === subjectId)
@@ -1095,17 +1091,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       /
     </span>
   )
-  const galaxyLink = (
-    <Link
-      to={here('/')}
-      aria-label={t('shell136.backToGalaxy')}
-      data-starmap-galaxy-link
-      className={cn(OVERLAY_LINK, 'shrink-0 gap-1 whitespace-nowrap text-[15px] font-bold text-[color:var(--on-sky-text-body)]')}
-    >
-      <ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />
-      <span aria-hidden="true">{t('shell136.galaxy')}</span>
-    </Link>
-  )
+  const galaxyLink = <GalaxyLink to={here('/')} />
   // 卡 139：手机第 1 级，学科名写在切换栏的当前行星上，标题只给读屏，下面一行是点亮数。
   const phoneWhole = !wide && target.layer === 'map' && level === 1
   const whereYouAre = (
@@ -1159,19 +1145,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       </div>
       {level === 1 || !shellNebula ? (
         wide && (
-          <div key={subjectId} data-step-dir={stepDir ?? undefined} data-subject-heading={subjectId} className="starmap-subject-in flex min-w-0 items-center gap-3.5">
-            <PlanetGlyph body={subjectPlanet(subjectId, map.subject.name)} size="64px" className="shrink-0" />
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <h1 className="m-0 t-title-1">{map.subject.name}</h1>
-              {notEnrolled}
-              <p className="m-0 flex flex-wrap items-baseline gap-x-1.5 t-meta">
-                <span className="sr-only">{t('summary.lit', { lit: map.summary.lit, total: map.summary.total })}</span>
-                <span aria-hidden="true" className="inline-flex items-baseline gap-1.5">
-                  <Fraction done={map.summary.lit} total={map.summary.total} />
-                </span>
-              </p>
-            </div>
-          </div>
+          <SubjectHeading subjectId={subjectId} name={map.subject.name} lit={map.summary.lit} total={map.summary.total} badge={notEnrolled} stepDir={stepDir} />
         )
       ) : (
         (wide || level === 2) && (
@@ -1195,26 +1169,11 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     ) : null
 
   // One status strip (card 136): the streak, what is due, the help and the zoom, in place of four corners.
-  const statusButton =
-    'relative inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-[color:var(--on-sky-plain)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+  const statusButton = STATUS_BUTTON
   const statusStrip = (
     <div data-starmap-status className="starmap-flat flex max-w-full items-center gap-1 rounded-[var(--corner-pill)] p-0.5">
       {/* 0 天不显示，与首页一致（卡 136 三轮）。 */}
-      {wide && (map.summary.streakDays > 0 || map.summary.score > 0) && (
-        <div data-starmap-tally className="flex items-center gap-3 px-3 text-[13px] font-bold">
-          {map.summary.streakDays > 0 && (
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[color:var(--shell136-gold)]">{t('summary.streak', { count: map.summary.streakDays })}</span>
-          )}
-          {/* A score only when there is one to show. The read model has no
-            * source for it yet (stoa-backend#59), and "0 Punkte" reads as
-            * a score the student earned rather than one nobody keeps. */}
-          {map.summary.score > 0 ? (
-            <span className="whitespace-nowrap text-[color:var(--on-sky-text-body)]">
-              {t('summary.score', { count: map.summary.score, formatted: numberFormat.format(map.summary.score) })}
-            </span>
-          ) : null}
-        </div>
-      )}
+      {wide && <StatusTally streakDays={map.summary.streakDays} score={map.summary.score} />}
       {status?.(wide)}
       {helpShown && (
         <Dialog.Trigger asChild>

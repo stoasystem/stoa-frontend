@@ -492,6 +492,40 @@
     "empty": {
       "title": "La rete di apprendimento è vuota",
       "body": "Non ci sono ancora aree di costellazione da mostrare."
+    },
+    "route": {
+      "goTo": "Vai a {{name}}",
+      "close": "Chiudi",
+      "lit": "{{lit}} stelle accese su {{total}}",
+      "comesFrom_one": "si basa su {{count}} area",
+      "comesFrom_many": "si basa su {{count}} aree",
+      "comesFrom_other": "si basa su {{count}} aree",
+      "leadsTo_one": "porta a {{count}} area",
+      "leadsTo_many": "porta a {{count}} aree",
+      "leadsTo_other": "porta a {{count}} aree"
+    },
+    "zone": {
+      "enter": "Apri {{name}}: {{lit}} stelle accese su {{total}}",
+      "open": "Apri"
+    },
+    "horizon": {
+      "button": "{{name}}, capitolo all’orizzonte",
+      "kind": "Capitolo all’orizzonte · {{subject}}",
+      "close": "Chiudi",
+      "notEnterable": "Un capitolo molto più avanti. Qui non c’è ancora niente da esercitare, ma può essere il tuo faro.",
+      "dependsOn": "Si basa su",
+      "setLighthouse": "Scegli come faro",
+      "lighthouseSoon": "Scegliere i fari con Murmi arriverà presto."
+    },
+    "showRoots": "Mostra le basi di {{subject}} ({{count}})",
+    "hideRoots": "Nascondi le basi di {{subject}}",
+    "rootPresumed": "{{name}}: anni scolastici precedenti, considerati acquisiti",
+    "rootLit": "{{name}}: tutte le stelle accese",
+    "rootGap": "Lacuna nelle basi: {{evidence}}.",
+    "evidence": {
+      "wrong_answer": "risposta sbagliata",
+      "star_quiz_lost": "quiz della stella non superato",
+      "unlit_prerequisite": "una stella iniziata ha un prerequisito non ancora acceso"
     }
   }
 }

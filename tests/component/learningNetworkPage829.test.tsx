@@ -12,7 +12,7 @@ import fixture from '../fixtures/learningNetwork828.json'
 import { layoutNetwork, type NetworkLayout } from '@/features/learningNetwork/layout/layoutNetwork'
 import type { NetworkZone, ZoneDependency } from '@/features/learningNetwork/layout/networkInput'
 import { networkSourceOf, type NetworkKnowledgeMap } from '@/features/learningNetwork/networkSource'
-import { networkSwitchOn } from '@/features/learningNetwork/networkSwitch'
+import { networkShown, networkSwitchOn } from '@/features/learningNetwork/networkSwitch'
 import { rootGapZoneIds } from '@/features/learningNetwork/rootGaps'
 import { SCHOOL_YEAR, schoolYearOf } from '@/features/learningNetwork/schoolYear'
 import { fitCamera, panBy, project, unproject, zoomAt, type Camera } from '@/features/learningNetwork/view/camera'
@@ -84,6 +84,16 @@ describe('the switch (#829)', () => {
     for (const search of ['', 'network=0', 'network=true', 'networks=1']) {
       expect(networkSwitchOn(new URLSearchParams(search))).toBe(false)
     }
+  })
+
+  it('shows the network on a subject’s own map only: a constellation, nebula or star stays the star map’s view', () => {
+    const on = new URLSearchParams('network=1')
+    expect(networkShown({ subjectId: 'math' }, on)).toBe(true)
+    expect(networkShown({ subjectId: 'math' }, new URLSearchParams())).toBe(false)
+    expect(networkShown({}, on)).toBe(false)
+    expect(networkShown({ subjectId: 'math', clusterId: 'math-functions' }, on)).toBe(false)
+    expect(networkShown({ subjectId: 'math', topicId: 't' }, on)).toBe(false)
+    expect(networkShown({ subjectId: 'math', topicId: 't', unitId: 'u' }, on)).toBe(false)
   })
 })
 
@@ -161,7 +171,7 @@ describe('reading the knowledge map', () => {
 })
 
 describe('the root-fold seam', () => {
-  it('names no gap until #832 lands', () => {
+  it('names no gap without evidence', () => {
     expect(rootGapZoneIds({ zones, stars: [], studentYear: 9 })).toEqual([])
   })
 })
@@ -234,6 +244,12 @@ describe('the drawing', () => {
           zones={source.zones}
           starStates={source.starStates}
           subjectNames={source.subjectNames}
+          // The zoom buttons live in the page's shell (the star map's status strip); a stand-in drives the same controls.
+          shell={({ zoom }) => (
+            <button type="button" onClick={zoom.zoomIn}>
+              Zoom in
+            </button>
+          )}
         />
       </I18nextProvider>,
     )

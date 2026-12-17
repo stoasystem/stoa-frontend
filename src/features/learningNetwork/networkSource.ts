@@ -11,13 +11,15 @@
  * The response is read defensively: an entry that does not have the shape
  * `networkInput.ts` copies from the backend's prose is skipped, not trusted.
  */
-import type { NetworkZone, StarSchoolYears, ZoneDependency, ZoneLocale } from '@/features/learningNetwork/layout/networkInput'
+import type { HorizonChapter, NetworkZone, StarSchoolYears, ZoneDependency, ZoneLocale } from '@/features/learningNetwork/layout/networkInput'
 import type { KnowledgeMapResponse, KnowledgeMapStar } from '@/types/practice'
 
 /** The knowledge map as it may arrive: today's fields, and the network's when the backend has them. */
 export type NetworkKnowledgeMap = KnowledgeMapResponse & {
   zones?: unknown
   zoneDependencies?: unknown
+  /** Provisional (#831): stoa-backend#754 has no shape yet; read as `networkInput.ts`'s `HorizonChapter`. */
+  horizonChapters?: unknown
   stars: (KnowledgeMapStar & { schoolYear?: number | null })[]
 }
 
@@ -28,6 +30,8 @@ export type NetworkSource =
       kind: 'ready'
       zones: NetworkZone[]
       zoneDependencies: ZoneDependency[]
+      /** Horizon chapters (#754), provisional; empty while the backend sends none. */
+      horizonChapters: HorizonChapter[]
       /** Empty when no star carries `schoolYear` (backend without #760). */
       starSchoolYears: StarSchoolYears
       litUnitIds: string[]
@@ -47,22 +51,34 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function zoneOf(value: unknown): NetworkZone | null {
-  if (!isRecord(value)) return null
-  const { zoneId, subjectId, names, unitIds, years } = value
-  if (typeof zoneId !== 'string' || !zoneId || typeof subjectId !== 'string' || !subjectId) return null
+function namesOf(names: unknown, id: string): NetworkZone['names'] {
   const namesRecord = isRecord(names) ? names : {}
-  const fallback = LOCALES.map((locale) => namesRecord[locale]).find((name): name is string => typeof name === 'string' && name !== '') ?? zoneId
-  const zoneNames = Object.fromEntries(
+  const fallback = LOCALES.map((locale) => namesRecord[locale]).find((name): name is string => typeof name === 'string' && name !== '') ?? id
+  return Object.fromEntries(
     LOCALES.map((locale) => {
       const name = namesRecord[locale]
       return [locale, typeof name === 'string' && name !== '' ? name : fallback]
     }),
   ) as NetworkZone['names']
+}
+
+function zoneOf(value: unknown): NetworkZone | null {
+  if (!isRecord(value)) return null
+  const { zoneId, subjectId, names, unitIds, years } = value
+  if (typeof zoneId !== 'string' || !zoneId || typeof subjectId !== 'string' || !subjectId) return null
+  const zoneNames = namesOf(names, zoneId)
   const units = Array.isArray(unitIds) ? unitIds.filter((id): id is string => typeof id === 'string') : []
   const range =
     isRecord(years) && typeof years.from === 'number' && typeof years.to === 'number' ? { from: years.from, to: years.to } : null
   return { zoneId, subjectId, names: zoneNames, unitIds: units, years: range }
+}
+
+function horizonChapterOf(value: unknown): HorizonChapter | null {
+  if (!isRecord(value)) return null
+  const { chapterId, subjectId, names, zoneIds } = value
+  if (typeof chapterId !== 'string' || !chapterId || typeof subjectId !== 'string' || !subjectId) return null
+  const zones = Array.isArray(zoneIds) ? zoneIds.filter((id): id is string => typeof id === 'string') : []
+  return { chapterId, subjectId, names: namesOf(names, chapterId), zoneIds: zones }
 }
 
 function dependencyOf(value: unknown): ZoneDependency | null {
@@ -82,6 +98,10 @@ export function networkSourceOf(sky: NetworkKnowledgeMap): NetworkSource {
     .map(dependencyOf)
     .filter((edge): edge is ZoneDependency => edge !== null)
 
+  const horizonChapters = Array.isArray(sky.horizonChapters)
+    ? (sky.horizonChapters as unknown[]).map(horizonChapterOf).filter((chapter): chapter is HorizonChapter => chapter !== null)
+    : []
+
   const stars = Array.isArray(sky.stars) ? sky.stars : []
   const starSchoolYears: Record<string, number> = {}
   for (const star of stars) {
@@ -91,6 +111,7 @@ export function networkSourceOf(sky: NetworkKnowledgeMap): NetworkSource {
     kind: 'ready',
     zones,
     zoneDependencies,
+    horizonChapters,
     starSchoolYears,
     litUnitIds: stars.filter((star) => star.state === 'lit').map((star) => star.unitId),
     starStates: new Map(stars.map((star) => [star.unitId, star.state])),
