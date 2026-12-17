@@ -14,11 +14,15 @@
  */
 import type { StarLook } from '@/features/starmap/model/starMap'
 
-/** A hub's radius, px: about a tenth of a column, kept between these. */
-export const HUB = { share: 0.1, min: 9, max: 15 } as const
+/**
+ * A hub's radius, px: a share of one row's height on screen, kept between
+ * these -- at most the star map's own constellation size (about 22 px), and
+ * small enough that a name fits under it before the next row.
+ */
+export const HUB = { share: 0.26, min: 9, max: 22 } as const
 
-export function hubRadius(columnPx: number): number {
-  return Math.max(HUB.min, Math.min(HUB.max, columnPx * HUB.share))
+export function hubRadius(rowPx: number): number {
+  return Math.max(HUB.min, Math.min(HUB.max, rowPx * HUB.share))
 }
 
 /** The gold arc of what is done, from the top, clockwise. */

@@ -33,6 +33,7 @@ import type { ChatMessage, Conversation, ConversationListResponse, ConversationS
 import type { NotificationPreferenceMatrix } from '@/types/notification'
 import type { ReviewCard, ReviewDueResponse, ReviewSummary } from '@/types/practice'
 import type { StudentProfile } from '@/types/student'
+import { SCHOOL_YEAR } from '@/features/learningNetwork/schoolYear'
 
 let language: SupportedLanguage = 'en'
 let data: DemoData = demoDataFor(language)
@@ -358,6 +359,17 @@ export function demoConversationList(): ConversationListResponse {
 }
 
 /**
+ * `&networkYear=9` (the learning network, #829): the demo student in that
+ * HarmoS school year, so the network's root fold and fog can be seen for a
+ * student lower down the school; the grade code of that year.
+ */
+function networkYearGrade(): string | null {
+  const year = Number(new URLSearchParams(window.location.search).get('networkYear'))
+  if (!Number.isInteger(year) || year <= 0) return null
+  return Object.entries(SCHOOL_YEAR).find(([, value]) => value === year)?.[0] ?? null
+}
+
+/**
  * The student's profile as the backend reads it back: the demo one, with what
  * /me and "About you" saved. A newcomer has said nothing yet (#591): no year
  * group and no subjects, so "About you" asks.
@@ -368,7 +380,7 @@ export function demoProfileNow(): StudentProfile {
     ...data.demoProfile,
     preferredAnswerLanguage: server.languageUnset ? null : data.demoProfile.preferredAnswerLanguage,
     answerStyle: answerStyle ?? data.demoProfile.answerStyle,
-    grade: grade ?? (server.newcomer ? '' : data.demoProfile.grade),
+    grade: networkYearGrade() ?? grade ?? (server.newcomer ? '' : data.demoProfile.grade),
     primarySubjects: primarySubjects ?? (server.newcomer ? [] : data.demoProfile.primarySubjects),
   }
 }

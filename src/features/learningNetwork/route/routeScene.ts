@@ -14,7 +14,8 @@
  * edge label wins, the one it had before first. When none is free,
  * `cameraForSelection` moves the camera so the route fits beside a dock.
  */
-import { COLUMN_WIDTH, type NetworkLayout, type Point } from '@/features/learningNetwork/layout/layoutNetwork'
+import { COLUMN_WIDTH, ROW_HEIGHT, type NetworkLayout, type Point } from '@/features/learningNetwork/layout/layoutNetwork'
+import { hubRadius } from '@/features/learningNetwork/view/HubGlyph'
 import { placeOf, type RouteLine, type SelectionRoute } from '@/features/learningNetwork/route/selectionRoute'
 import { clampScale, fitCamera, project, type Camera, type Insets, type Viewport } from '@/features/learningNetwork/view/camera'
 import { fitName } from '@/features/learningNetwork/view/names'
@@ -23,8 +24,13 @@ export type Rect = { x: number; y: number; width: number; height: number }
 
 /** Below this width the phone's budget and card apply (as the view's `PHONE_WIDTH`). */
 export const PHONE_WIDTH = 640
-/** A star glyph's box, in screen pixels. */
+/** A star glyph's smallest box, in screen pixels. */
 export const GLYPH_BOX = 22
+
+/** A hub's box on screen at a camera scale (`view/HubGlyph.tsx`), never under `GLYPH_BOX`. */
+export function glyphBoxAt(scale: number): number {
+  return Math.max(GLYPH_BOX, 2 * hubRadius(ROW_HEIGHT * scale))
+}
 /** Height of one name's box; its width comes from the text. */
 export const NAME_HEIGHT = 15
 /** Rough width of one character of a 12px name (as `names.ts`). */
@@ -187,8 +193,8 @@ export function routeWorldPoints(layout: NetworkLayout, route: SelectionRoute): 
 }
 
 /** Spots round a star a name may take, as the centre of the name's box (`w` its width). */
-function candidates(point: Point, w: number): Point[] {
-  const half = GLYPH_BOX / 2
+function candidates(point: Point, w: number, box = GLYPH_BOX): Point[] {
+  const half = box / 2
   const below = half + NAME_HEIGHT / 2 + 3
   const side = half + 6 + w / 2
   return [
@@ -325,18 +331,19 @@ export function routeScene(input: SceneInput): RouteScene {
   }
 
   // ---- names ----
-  const routeBoxes = [...points.entries()].map(([id, point]) => ({ id, rect: glyphRect(point, id === route.selected ? 32 : GLYPH_BOX) }))
+  const box = glyphBoxAt(camera.scale)
+  const routeBoxes = [...points.entries()].map(([id, point]) => ({ id, rect: glyphRect(point, id === route.selected ? box + 10 : box) }))
   const otherBoxes = input.glyphIds
     .filter((id) => !points.has(id))
     .map((id) => placeOf(layout, id))
     .filter((place): place is Point => place !== null)
-    .map((place) => glyphRect(at(place)))
+    .map((place) => glyphRect(at(place), box))
   const reserved = reservedRects(viewport)
   const names: PlacedName[] = []
   const place = (id: string, text: string, full: string, point: Point, route: boolean): boolean => {
     const width = textWidth(text)
     let best: { rect: Rect; cost: number } | null = null
-    candidates(point, width).forEach((centre, index) => {
+    candidates(point, width, box).forEach((centre, index) => {
       const rect = rectAround(centre, width)
       let cost = index
       if (!inside(rect, area)) cost += 5000

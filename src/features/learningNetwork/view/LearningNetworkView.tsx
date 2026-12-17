@@ -13,7 +13,9 @@
  * What is drawn, bottom to top:
  *   lanes      no panel: each subject's name over its column, as the map
  *              heads a sector;
- *   cloud      zones too far ahead: a dim dot under a soft haze, no name;
+ *   cloud      zones clearly above the student's year: in fog (`CloudFog`,
+ *              the map's own nebula painter), each a dim hint without a
+ *              name until the camera is close or a route names it;
  *   lines      root trunks, then the skeleton's dependency lines, then its
  *              anchors (dashed) -- the map's faint line, its gold only where
  *              both ends are lit;
@@ -58,6 +60,10 @@ import { GapRing, PresumedGlyph, zoneRootStanding } from '@/features/learningNet
 import { HubGlyph, hubRadius } from '@/features/learningNetwork/view/HubGlyph'
 import { PlanetHorizon } from '@/features/learningNetwork/view/PlanetHorizon'
 import { SkyField } from '@/features/learningNetwork/view/SkyField'
+import { CloudFog } from '@/features/learningNetwork/view/CloudFog'
+import { readTheme } from '@/features/starmap/components/StarMapView'
+import { flatInkOf } from '@/features/starmap/render/flatInk'
+import type { StarMapTheme } from '@/features/starmap/render/types'
 import type { RootStarStanding } from '@/features/learningNetwork/rootFold'
 import {
   boundsOf,
@@ -76,8 +82,8 @@ import type { StarLook } from '@/features/starmap/model/starMap'
 import type { SupportedLanguage } from '@/i18n/languages'
 import type { KnowledgeMapStar } from '@/types/practice'
 
-/** A cloud zone's haze radius, in world units. */
-const HAZE_RADIUS = 80
+/** Screen pixels a column must span before a zone in the fog shows its name. */
+const CLOUD_NAME_COLUMN_PX = 240
 /** Lanes other than the subject's are drawn quieter. */
 const OTHER_LANE_OPACITY = 0.55
 /** Names get a dark halo so a line under them does not cut through. */
@@ -148,15 +154,18 @@ function laneNameY(layout: NetworkLayout, laneId: string): number {
   return Math.max(fold?.position.y ?? 0, ...seen.map((node) => node.position.y)) + ROW_HEIGHT * 1.15
 }
 
-/** The world points the first view fits: the subject's lane and its name, without what is under the nebula. */
+/**
+ * The world points the first view fits: the subject's view band (with any
+ * root gap left out of the fold) and its root fold under it -- not the fog
+ * or the horizon above, not the other lanes, which sit off to the sides
+ * (the user, 2026-12-17). A subject with nothing in view fits its whole lane.
+ */
 function focusPoints(layout: NetworkLayout, subjectId: string): Point[] {
   const lane = layout.nodes.filter((node) => node.subjectId === subjectId)
-  const seen = lane.filter((node) => node.band !== 'cloud' && !node.folded)
+  const seen = lane.filter((node) => node.kind === 'zone' && (node.band === 'view' || (node.band === 'root' && !node.folded)))
   const points = (seen.length > 0 ? seen : lane).map((node) => node.position)
   const fold = layout.folds.find((candidate) => candidate.subjectId === subjectId)
   if (fold) points.push(fold.position)
-  const laneInfo = layout.lanes.find((candidate) => candidate.subjectId === subjectId)
-  if (laneInfo) points.push({ x: laneInfo.centerX, y: laneNameY(layout, subjectId) })
   return points.length > 0 ? points : layout.nodes.map((node) => node.position)
 }
 
@@ -179,6 +188,11 @@ export function LearningNetworkView({
   const frame = useRef<HTMLDivElement>(null)
   const [viewport, setViewport] = useState<Viewport | null>(null)
   const [camera, setCamera] = useState<Camera | null>(null)
+  /** The sky's tokens, for the fog's painter; read once the frame is there. */
+  const [theme, setTheme] = useState<StarMapTheme | null>(null)
+  useLayoutEffect(() => {
+    if (frame.current) setTheme({ ...readTheme(frame.current), flat: flatInkOf(frame.current) })
+  }, [])
   const pointers = useRef(new Map<number, Point>())
   const reducedMotion = usePrefersReducedMotion()
   /** The root folds the student has opened (#832), and the zones they show in place. */
@@ -340,7 +354,7 @@ export function LearningNetworkView({
   const laneOpacity = (id: string) => (id === subjectId ? 1 : OTHER_LANE_OPACITY)
   const laneTop = (laneId: string) => laneNameY(layout, laneId)
   /** A hub's radius on screen, px: it grows with the zoom, within bounds. */
-  const radius = hubRadius(COLUMN_WIDTH * (camera?.scale ?? 1))
+  const radius = hubRadius(ROW_HEIGHT * (camera?.scale ?? 1))
   const lookOf = (id: string): ZoneLook => {
     const fold = foldById.get(id)
     if (fold) {
@@ -440,13 +454,7 @@ export function LearningNetworkView({
         {viewport && <SkyField width={viewport.width} height={viewport.height} />}
         {camera && viewport && (
           <svg width={viewport.width} height={viewport.height} aria-hidden="true" focusable="false" className="relative block" data-learning-network-svg>
-            <defs>
-              <radialGradient id="learning-network-haze">
-                <stop offset="0%" stopColor="var(--planet-glint)" stopOpacity="0.06" />
-                <stop offset="60%" stopColor="var(--planet-glint)" stopOpacity="0.025" />
-                <stop offset="100%" stopColor="var(--planet-glint)" stopOpacity="0" />
-              </radialGradient>
-            </defs>
+            <CloudFog nodes={cloudNodes} at={at} scale={camera.scale} theme={theme} opacityOf={laneOpacity} />
 
             {/* lanes: no panel, the subject's name over its column, as the map heads a sector */}
             {layout.lanes.map((lane) => {
@@ -469,14 +477,20 @@ export function LearningNetworkView({
               )
             })}
 
-            {/* cloud: zones too far ahead */}
+            {/* cloud: zones clearly above the student's year, dim hints in the fog */}
             <g data-band="cloud">
               {cloudNodes.map((node) => {
                 const p = at(node.position)
+                const close = COLUMN_WIDTH * camera.scale >= CLOUD_NAME_COLUMN_PX
                 return (
-                  <g key={node.id} data-zone={node.id} opacity={laneOpacity(node.subjectId)}>
-                    <circle cx={p.x} cy={p.y} r={HAZE_RADIUS * camera.scale} fill="url(#learning-network-haze)" />
-                    <circle cx={p.x} cy={p.y} r={2.5} fill="var(--starmap-star-locked)" stroke="var(--starmap-line)" strokeWidth={0.8} />
+                  <g key={node.id} data-zone={node.id} opacity={laneOpacity(node.subjectId) * 0.8}>
+                    <circle cx={p.x} cy={p.y} r={Math.max(2, radius * 0.22)} fill="var(--starmap-star-ring)" opacity={0.45} />
+                    <circle cx={p.x} cy={p.y} r={radius * 0.7} fill="none" stroke="var(--starmap-line)" strokeWidth={0.8} strokeDasharray="1 3" opacity={0.6} />
+                    {close && (
+                      <text x={p.x} y={p.y + radius + 12} textAnchor="middle" {...LABEL} fontSize={11} fontStyle="italic" fill="var(--starmap-label-dim)">
+                        {fitName(nodeName(node), COLUMN_WIDTH * camera.scale)}
+                      </text>
+                    )}
                   </g>
                 )
               })}
