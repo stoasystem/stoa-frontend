@@ -401,7 +401,8 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
   ['GET', '/practice/curriculum/catalog', () => demo().demoChapter.catalog],
   // The sky beside the chapter (#501): what the map says of the demo knowledge point and its
   // small stars, at the page's star count. Loaded when asked: nothing of the app before interception.
-  // `networkData=1` (#829): with the zones and school years the learning network reads (`demo/learningNetwork.ts`).
+  // `networkData=1` (#829): with the zones and school years the learning network reads (`demo/learningNetwork.ts`);
+  // `networkGaps=1` (#832) adds a student with gaps in the roots.
   ['GET', '/practice/knowledge-map', async ({ query }) => {
     const sky = (await import('@/dev/preview/lighting')).demoKnowledgeMap(pageStarCount(), query.get('view') === 'skeleton' ? 'skeleton' : 'full')
     // Only for the network: the fixture's stars have no nebula of the demo sky, and the star map would trip on them.
@@ -411,7 +412,7 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
       import('@/dev/demo/learningNetwork'),
       import('@/features/learningNetwork/schoolYear'),
     ])
-    return withDemoNetwork(sky, schoolYearOf(demoProfileNow().grade))
+    return withDemoNetwork(sky, schoolYearOf(demoProfileNow().grade), { gaps: page.get('networkGaps') === '1' })
   }],
   // The stars around one in full (#503).
   ['GET', '/practice/knowledge-map/stars', async ({ query }) =>

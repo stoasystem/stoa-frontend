@@ -477,6 +477,16 @@
     "empty": {
       "title": "Das Lernnetz ist leer",
       "body": "Es gibt noch keine Sternbildbereiche zu zeigen."
+    },
+    "showRoots": "Grundlagen von {{subject}} zeigen ({{count}})",
+    "hideRoots": "Grundlagen von {{subject}} ausblenden",
+    "rootPresumed": "{{name}}: frühere Schuljahre, gilt als beherrscht",
+    "rootLit": "{{name}}: alle Sterne leuchten",
+    "rootGap": "Lücke in den Grundlagen: {{evidence}}.",
+    "evidence": {
+      "wrong_answer": "falsch beantwortet",
+      "star_quiz_lost": "Sternquiz nicht bestanden",
+      "unlit_prerequisite": "ein begonnener Stern hat eine Voraussetzung, die noch nicht leuchtet"
     }
   }
 }

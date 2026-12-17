@@ -12,9 +12,11 @@
  *   cloud      zones too far ahead: a dim dot under a soft haze, no name;
  *   lines      root trunks, then the skeleton's dependency lines, then its
  *              anchors (dashed) -- neutral colour, gold only for what is lit;
- *   root fold  one cluster per lane under it, with its count;
- *   nodes      view zones (and root gaps, once #832 names any) with the
- *              product's star glyphs; names within the budget (#828).
+ *   root fold  one cluster per lane under it, with its count; a button on it
+ *              opens it, showing its zones in place as presumed (#832);
+ *   nodes      view zones and root gaps with the product's star glyphs, a
+ *              gap inside a broken ring (`rootGlyphs.tsx`); names within the
+ *              budget (#828).
  *
  * Nothing moves by itself, so there is no animation to hold under reduced motion.
  */
@@ -25,6 +27,8 @@ import { COLUMN_WIDTH, ROW_HEIGHT } from '@/features/learningNetwork/layout/layo
 import type { NetworkZone } from '@/features/learningNetwork/layout/networkInput'
 import { zoneProgress } from '@/features/learningNetwork/networkSource'
 import { fitName } from '@/features/learningNetwork/view/names'
+import { GapRing, PresumedGlyph, zoneRootStanding } from '@/features/learningNetwork/view/rootGlyphs'
+import type { RootStarStanding } from '@/features/learningNetwork/rootFold'
 import {
   boundsOf,
   fitCamera,
@@ -63,7 +67,11 @@ type Props = {
   zones: readonly NetworkZone[]
   starStates: ReadonlyMap<string, KnowledgeMapStar['state']>
   subjectNames: ReadonlyMap<string, string>
+  /** Each root star's standing (#832); none means no root is a gap. */
+  rootStars?: ReadonlyMap<string, RootStarStanding>
 }
+
+const NO_ROOT_STARS: ReadonlyMap<string, RootStarStanding> = new Map()
 
 /**
  * Screen pixels kept free when fitting: room under the network for the Ask
@@ -97,12 +105,20 @@ function focusPoints(layout: NetworkLayout, subjectId: string): Point[] {
   return points.length > 0 ? points : layout.nodes.map((node) => node.position)
 }
 
-export function LearningNetworkView({ layout, subjectId, language, zones, starStates, subjectNames }: Props) {
+export function LearningNetworkView({ layout, subjectId, language, zones, starStates, subjectNames, rootStars = NO_ROOT_STARS }: Props) {
   const { t } = useTranslation('starmap')
   const frame = useRef<HTMLDivElement>(null)
   const [viewport, setViewport] = useState<Viewport | null>(null)
   const [camera, setCamera] = useState<Camera | null>(null)
   const pointers = useRef(new Map<number, Point>())
+  /** The root folds the student has opened (#832). */
+  const [openFolds, setOpenFolds] = useState<ReadonlySet<string>>(() => new Set())
+  const toggleFold = (id: string) =>
+    setOpenFolds((current) => {
+      const next = new Set(current)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
 
   const zoneById = useMemo(() => new Map(zones.map((zone) => [zone.zoneId, zone])), [zones])
   const nodeById = useMemo(() => new Map(layout.nodes.map((node) => [node.id, node])), [layout])
@@ -212,6 +228,13 @@ export function LearningNetworkView({ layout, subjectId, language, zones, starSt
   const shown = layout.nodes.filter((node) => !node.folded && node.kind === 'zone')
   const viewNodes = shown.filter((node) => node.band !== 'cloud')
   const cloudNodes = shown.filter((node) => node.band === 'cloud')
+  const openZoneIds = new Set(layout.folds.filter((fold) => openFolds.has(fold.id)).flatMap((fold) => fold.zoneIds))
+  const openRootNodes = layout.nodes.filter((node) => node.folded && openZoneIds.has(node.id))
+  const rootStandingOf = (node: NetworkNode) => zoneRootStanding(zoneById.get(node.id)?.unitIds ?? [], rootStars)
+  const evidenceText = (node: NetworkNode) => {
+    const standing = rootStandingOf(node)
+    return standing?.standing === 'gap' ? standing.evidence.map((kind) => t(`learningNetwork.evidence.${kind}`)).join(', ') : ''
+  }
   const laneOpacity = (id: string) => (id === subjectId ? 1 : OTHER_LANE_OPACITY)
   const topY = Math.max(0, ...layout.nodes.map((node) => node.position.y)) + ROW_HEIGHT / 2
 
@@ -338,7 +361,7 @@ export function LearningNetworkView({ layout, subjectId, language, zones, starSt
               const count = fold.zoneIds.length
               const dots = Math.min(count, 7)
               return (
-                <g key={fold.id} data-fold={fold.id} opacity={laneOpacity(fold.subjectId)}>
+                <g key={fold.id} data-fold={fold.id} data-fold-open={openFolds.has(fold.id)} opacity={laneOpacity(fold.subjectId)}>
                   <circle cx={p.x} cy={p.y} r={17} fill="var(--starmap-star-fill)" stroke="var(--line-progress)" strokeWidth={1.5} />
                   {Array.from({ length: dots }, (_, index) => {
                     const angle = (index / dots) * 2 * Math.PI - Math.PI / 2
@@ -354,14 +377,52 @@ export function LearningNetworkView({ layout, subjectId, language, zones, starSt
               )
             })}
 
+            {/* an opened root fold's zones, in place: presumed, or lit when every star is */}
+            <g data-band="root-open">
+              {openRootNodes.map((node) => {
+                const p = at(node.position)
+                const lit = rootStandingOf(node)?.standing === 'lit'
+                const half = GLYPH_SIZE / 2
+                return (
+                  <g key={node.id} data-zone={node.id} data-zone-band="root" data-zone-root={lit ? 'lit' : 'presumed'} opacity={laneOpacity(node.subjectId)}>
+                    {lit ? (
+                      <g transform={`translate(${(p.x - half).toFixed(1)},${(p.y - half).toFixed(1)})`}>
+                        <StarGlyph state="lit" size={GLYPH_SIZE} progress={1} />
+                      </g>
+                    ) : (
+                      <PresumedGlyph x={p.x} y={p.y} size={GLYPH_SIZE} />
+                    )}
+                    <text x={p.x} y={p.y + half + 12} textAnchor="middle" {...LABEL} fontSize={11} fill="var(--on-sky-text-body)">
+                      {fitName(nodeName(node), COLUMN_WIDTH * camera.scale)}
+                      <title>{nodeName(node)}</title>
+                    </text>
+                  </g>
+                )
+              })}
+            </g>
+
             {/* zones in view (and root gaps) */}
             <g data-band="view">
               {viewNodes.map((node) => {
                 const p = at(node.position)
                 const { look, progress } = zoneLook(zoneById.get(node.id), starStates)
                 const half = GLYPH_SIZE / 2
+                const gap = node.band === 'root' ? evidenceText(node) : ''
                 return (
-                  <g key={node.id} data-zone={node.id} data-zone-band={node.band} data-zone-look={look} opacity={laneOpacity(node.subjectId)}>
+                  <g
+                    key={node.id}
+                    data-zone={node.id}
+                    data-zone-band={node.band}
+                    data-zone-look={look}
+                    data-zone-root={gap ? 'gap' : undefined}
+                    opacity={laneOpacity(node.subjectId)}
+                  >
+                    {gap && (
+                      <>
+                        <GapRing x={p.x} y={p.y} radius={half + 5} />
+                        <title>{t('learningNetwork.rootGap', { name: nodeName(node), evidence: gap })}</title>
+                      </>
+                    )}
                     <g transform={`translate(${(p.x - half).toFixed(1)},${(p.y - half).toFixed(1)})`}>
                       <StarGlyph state={look} size={GLYPH_SIZE} progress={progress} />
                     </g>
@@ -377,6 +438,33 @@ export function LearningNetworkView({ layout, subjectId, language, zones, starSt
             </g>
           </svg>
         )}
+        {/* Open and close a root fold (#832): a real button over each fold's cluster. */}
+        {camera &&
+          viewport &&
+          layout.folds.map((fold) => {
+            const p = at(fold.position)
+            const open = openFolds.has(fold.id)
+            const label = open
+              ? t('learningNetwork.hideRoots', { subject: subjectName(fold.subjectId) })
+              : t('learningNetwork.showRoots', { subject: subjectName(fold.subjectId), count: fold.zoneIds.length })
+            return (
+              <button
+                key={fold.id}
+                type="button"
+                data-fold-toggle={fold.id}
+                aria-expanded={open}
+                aria-label={label}
+                title={label}
+                onClick={() => toggleFold(fold.id)}
+                style={{ left: p.x - 20, top: p.y - 20, opacity: laneOpacity(fold.subjectId) }}
+                className="absolute flex size-10 items-start justify-end rounded-full bg-transparent p-0 text-[13px] leading-none font-bold text-[color:var(--on-sky-text)] focus-visible:outline-2 focus-visible:outline-[color:var(--accent-on-sky)]"
+              >
+                <span aria-hidden="true" className="flex size-4 items-center justify-center rounded-full border border-[color:var(--sky-glass-border)] bg-[color:var(--sky-2)]">
+                  {open ? '−' : '+'}
+                </span>
+              </button>
+            )
+          })}
       </div>
 
       <div className="pointer-events-none absolute right-3 bottom-[calc(0.75rem+var(--page-bottom-inset,0px))] flex flex-col gap-2 max-sm:bottom-[calc(6rem+var(--page-bottom-inset,0px))]" data-learning-network-zoom>
@@ -409,12 +497,25 @@ export function LearningNetworkView({ layout, subjectId, language, zones, starSt
           return (
             <section key={lane.subjectId} aria-label={subjectName(lane.subjectId)}>
               {fold && <p>{t('learningNetwork.rootFold', { count: fold.zoneIds.length })}</p>}
+              {fold && openFolds.has(fold.id) && (
+                <ul>
+                  {openRootNodes
+                    .filter((node) => node.subjectId === lane.subjectId)
+                    .map((node) => (
+                      <li key={node.id}>{t(rootStandingOf(node)?.standing === 'lit' ? 'learningNetwork.rootLit' : 'learningNetwork.rootPresumed', { name: nodeName(node) })}</li>
+                    ))}
+                </ul>
+              )}
               <ul>
-                {inView.map((node) => (
-                  <li key={node.id}>
-                    {t('learningNetwork.zoneProgress', { name: nodeName(node), lit: node.litCount, total: node.starCount })}
-                  </li>
-                ))}
+                {inView.map((node) => {
+                  const gap = node.band === 'root' ? evidenceText(node) : ''
+                  return (
+                    <li key={node.id}>
+                      {t('learningNetwork.zoneProgress', { name: nodeName(node), lit: node.litCount, total: node.starCount })}
+                      {gap && ` ${t('learningNetwork.rootGap', { name: nodeName(node), evidence: gap })}`}
+                    </li>
+                  )
+                })}
               </ul>
             </section>
           )
