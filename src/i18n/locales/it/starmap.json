@@ -520,6 +520,16 @@
       "dependsOn": "Si basa su",
       "setLighthouse": "Scegli come faro",
       "lighthouseSoon": "Scegliere i fari con Murmi arriverà presto."
+    },
+    "showRoots": "Mostra le basi di {{subject}} ({{count}})",
+    "hideRoots": "Nascondi le basi di {{subject}}",
+    "rootPresumed": "{{name}}: anni scolastici precedenti, considerati acquisiti",
+    "rootLit": "{{name}}: tutte le stelle accese",
+    "rootGap": "Lacuna nelle basi: {{evidence}}.",
+    "evidence": {
+      "wrong_answer": "risposta sbagliata",
+      "star_quiz_lost": "quiz della stella non superato",
+      "unlit_prerequisite": "una stella iniziata ha un prerequisito non ancora acceso"
     }
   }
 }

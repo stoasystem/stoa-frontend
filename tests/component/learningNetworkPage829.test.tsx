@@ -161,7 +161,7 @@ describe('reading the knowledge map', () => {
 })
 
 describe('the root-fold seam', () => {
-  it('names no gap until #832 lands', () => {
+  it('names no gap without evidence', () => {
     expect(rootGapZoneIds({ zones, stars: [], studentYear: 9 })).toEqual([])
   })
 })

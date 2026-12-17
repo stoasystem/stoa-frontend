@@ -520,6 +520,16 @@
       "dependsOn": "S’appuie sur",
       "setLighthouse": "Choisir comme phare",
       "lighthouseSoon": "Choisir ses phares avec Murmi arrive bientôt."
+    },
+    "showRoots": "Afficher les bases de {{subject}} ({{count}})",
+    "hideRoots": "Masquer les bases de {{subject}}",
+    "rootPresumed": "{{name}} : années scolaires précédentes, considérées comme acquises",
+    "rootLit": "{{name}} : toutes les étoiles sont allumées",
+    "rootGap": "Lacune dans les bases : {{evidence}}.",
+    "evidence": {
+      "wrong_answer": "réponse fausse",
+      "star_quiz_lost": "quiz d’étoile non réussi",
+      "unlit_prerequisite": "une étoile commencée a un prérequis pas encore allumé"
     }
   }
 }

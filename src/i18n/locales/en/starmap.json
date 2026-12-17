@@ -503,6 +503,16 @@
       "dependsOn": "Builds on",
       "setLighthouse": "Set as lighthouse",
       "lighthouseSoon": "Choosing lighthouses with Murmi is coming soon."
+    },
+    "showRoots": "Show the foundations of {{subject}} ({{count}})",
+    "hideRoots": "Hide the foundations of {{subject}}",
+    "rootPresumed": "{{name}}: earlier school years, taken as mastered",
+    "rootLit": "{{name}}: every star lit",
+    "rootGap": "Gap in the foundations: {{evidence}}.",
+    "evidence": {
+      "wrong_answer": "answered wrong",
+      "star_quiz_lost": "star quiz not passed",
+      "unlit_prerequisite": "a star in progress has a prerequisite not lit yet"
     }
   }
 }
