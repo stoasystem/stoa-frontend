@@ -370,6 +370,8 @@ export function ConstellationTree({
   const horizonZones = new Map(horizons.map((h) => [h.chapterId, h.zoneIds]))
   const routes: { id: string; steps: RouteStep[] }[] = lighthouses.map((id) => ({ id, steps: lighthouseSteps(id, parentOf, reached, horizonZones) }))
   const onRoute = new Set(routes.flatMap((r) => r.steps.map((s) => s.to)))
+  // The constellation picked shows the way there from what is already reached, drawn like a lighthouse route.
+  const pickedRoute: RouteStep[] = picked && !lighthouses.includes(picked) ? lighthouseSteps(picked, parentOf, reached, horizonZones) : []
   const targets = useMemo(() => {
     const out = new Map<string, LighthouseTarget>()
     for (const n of layout.nodes) out.set(n.id, { name: name(n.id), kind: 'zone', subjectName })
@@ -394,16 +396,16 @@ export function ConstellationTree({
   const fogPoints = placed.nodes.filter((n) => n.band === 'fog' || n.band === 'horizon').map(centre)
   const fog = useFog(fogPoints, subjectId, theme)
 
+  // First click picks (names it, draws its route, offers to enter); a second click on it enters.
   const choose = (id: string) => {
-    const quiet = nodeOf.get(id)?.band === 'fog' || nodeOf.get(id)?.band === 'horizon'
     if (horizonById.has(id)) {
       setPicked(picked === id ? null : id)
       return
     }
-    if ((wide && !quiet) || picked === id) onOpen(id)
+    if (picked === id) onOpen(id)
     else setPicked(id)
   }
-  const open = picked && (!wide || nodeOf.get(picked)?.band === 'fog') && byId.get(picked) ? byId.get(picked) : undefined
+  const open = picked ? byId.get(picked) : undefined
   return (
     <div ref={frame} data-starmap-overlay data-constellation-tree className="starmap-tree pointer-events-auto absolute inset-x-0" style={{ top, height }}>
       {fog && (
@@ -448,7 +450,15 @@ export function ConstellationTree({
             return <RouteStepLine key={`${route.id}:${step.from}>${step.to}`} from={from} to={to} walked={reached(step.to)} flow={!reducedMotion} />
           }),
         )}
+        {pickedRoute.map((step) => {
+          const a = pointOf(step.from)
+          const b = pointOf(step.to)
+          if (!a || !b || (a.x === b.x && a.y === b.y)) return null
+          const [from, to] = branch(a, b, reachOf(step.from), figure * TREE.reach)
+          return <RouteStepLine key={`picked:${step.from}>${step.to}`} from={from} to={to} walked={reached(step.to)} flow={!reducedMotion} />
+        })}
       </svg>
+      {pickedRoute.length > 0 && <span hidden data-picked-route={pickedRoute.map((s) => s.to).join(' ')} />}
       <span className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: planet.x, top: planet.y }}>
         <PlanetGlyph body={subjectPlanet(subjectId, subjectName)} size={`${c.planet}px`} label={subjectName} />
       </span>

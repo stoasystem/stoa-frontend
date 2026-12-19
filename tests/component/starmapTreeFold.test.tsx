@@ -121,9 +121,14 @@ describe('the folded constellation tree', () => {
     expect(onOpen).toHaveBeenCalledWith('math-functions')
   })
 
-  it('opens a constellation in view at once on wide screens, as before', async () => {
+  it('picks a constellation in view on the first click and draws the way there; a second click enters it', async () => {
     const { onOpen } = draw({ year: 9, extras: { lighthouses: ['math-vectors'] } })
-    await userEvent.click(document.querySelector('[data-tree-node="math-equations"]')!)
+    const node = document.querySelector<HTMLElement>('[data-tree-node="math-equations"]')!
+    await userEvent.click(node)
+    expect(onOpen).not.toHaveBeenCalled()
+    expect(document.querySelector('[data-picked-route]')?.getAttribute('data-picked-route')?.split(' ')).toContain('math-equations')
+    expect(document.querySelector('[data-tree-open="math-equations"]')).not.toBeNull()
+    await userEvent.click(node)
     expect(onOpen).toHaveBeenCalledWith('math-equations')
   })
 

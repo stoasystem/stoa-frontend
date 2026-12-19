@@ -394,6 +394,9 @@ describe('the shell around the map (card 137)', () => {
       expect(node).toHaveAccessibleName(new RegExp(`^${map.nebulae.find((n) => n.topicId === node.dataset.treeNode)!.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, `))
     }
     const pick = nodes[0].dataset.treeNode!
+    // The first click picks it and draws the way there; the second enters.
+    await user.click(nodes[0])
+    expect(where()).not.toContain(pick)
     await user.click(nodes[0])
     await waitFor(() => expect(where()).toContain(pick))
   })
