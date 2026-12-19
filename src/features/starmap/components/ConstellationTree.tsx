@@ -425,8 +425,26 @@ export function ConstellationTree({
     else setPicked(id)
   }
   const open = picked ? byId.get(picked) : undefined
+  // Esc, or a click on empty sky, lets the pick go and the whole tree comes back.
+  useEffect(() => {
+    if (!picked) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPicked(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [picked])
   return (
-    <div ref={frame} data-starmap-overlay data-constellation-tree className="starmap-tree pointer-events-auto absolute inset-x-0" style={{ top, height }}>
+    <div
+      ref={frame}
+      data-starmap-overlay
+      data-constellation-tree
+      className="starmap-tree pointer-events-auto absolute inset-x-0"
+      style={{ top, height }}
+      onClick={(event) => {
+        if (picked && !(event.target as Element).closest('button, a, [role="dialog"]')) setPicked(null)
+      }}
+    >
       {fog && (
         // Clipped to the tree: the fog reaches past it, and an overflow would let a focus scroll the stage sideways.
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">

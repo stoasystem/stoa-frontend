@@ -137,6 +137,19 @@ describe('the folded constellation tree', () => {
     expect(onOpen).toHaveBeenCalledWith('math-equations')
   })
 
+  it('lets the pick go on Esc or a click on empty sky', async () => {
+    draw({ year: 9 })
+    const node = document.querySelector<HTMLElement>('[data-tree-node="math-equations"]')!
+    await userEvent.click(node)
+    expect(document.querySelector('[data-tree-faded]')).not.toBeNull()
+    await userEvent.keyboard('{Escape}')
+    expect(document.querySelector('[data-tree-faded]')).toBeNull()
+    expect(document.querySelector('[data-tree-open]')).toBeNull()
+    await userEvent.click(node)
+    await userEvent.click(document.querySelector<HTMLElement>('[data-constellation-tree] svg')!)
+    expect(document.querySelector('[data-tree-faded]')).toBeNull()
+  })
+
   it('looks as before without the page’s extras: nothing folded, nothing in fog, no Murmi', () => {
     draw({ year: 9, extras: null })
     expect(document.querySelector('[data-tree-foundations]')).toBeNull()
