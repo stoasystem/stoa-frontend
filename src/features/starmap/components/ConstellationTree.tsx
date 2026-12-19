@@ -64,6 +64,8 @@ export const TREE = {
   nameMax: 168,
   /** 迷雾里的星座多暗。 */
   fogOpacity: 0.42,
+  /** 选中一座时，不在它路线上的星座、枝条多暗。 */
+  pickFade: 0.18,
 } as const
 
 /** 树上的一座：一颗星。 */
@@ -372,6 +374,23 @@ export function ConstellationTree({
   const onRoute = new Set(routes.flatMap((r) => r.steps.map((s) => s.to)))
   // The constellation picked shows the way there from what is already reached, drawn like a lighthouse route.
   const pickedRoute: RouteStep[] = picked && !lighthouses.includes(picked) ? lighthouseSteps(picked, parentOf, reached, horizonZones) : []
+  // What stays bright while one is picked: it, the way there, and the branch it grows on down to the planet. The rest fades.
+  const onPicked = ((): Set<string> | null => {
+    if (!picked) return null
+    const keep = new Set<string>([picked, PLANET])
+    for (const step of routes.find((r) => r.id === picked)?.steps ?? pickedRoute) keep.add(step.from).add(step.to)
+    for (const id of [...keep]) {
+      let at = parentOf.get(id) ?? null
+      while (at !== null && !keep.has(at)) {
+        keep.add(at)
+        at = parentOf.get(at) ?? null
+      }
+    }
+    if ([...keep].some((id) => id === FOUNDATIONS || (treeIds.has(id) && bandOf(id) === 'folded'))) keep.add(FOUNDATIONS)
+    return keep
+  })()
+  const faded = (id: string) => onPicked !== null && !onPicked.has(id)
+  const fadeOf = (id: string) => (faded(id) ? TREE.pickFade : undefined)
   const targets = useMemo(() => {
     const out = new Map<string, LighthouseTarget>()
     for (const n of layout.nodes) out.set(n.id, { name: name(n.id), kind: 'zone', subjectName })
@@ -423,7 +442,11 @@ export function ConstellationTree({
       <svg aria-hidden="true" width={width} height={height} className="absolute inset-0 overflow-visible">
         {hasFoundations && (() => {
           const [from, to] = branch(planet, foundations, c.planet / 2 + TREE.ring)
-          return <Branch key={FOUNDATIONS} from={from} to={to} gold flow={false} />
+          return (
+            <g key={FOUNDATIONS} opacity={fadeOf(FOUNDATIONS)}>
+              <Branch from={from} to={to} gold flow={false} />
+            </g>
+          )
         })()}
         {placed.nodes.map((n) => {
           if (n.band === 'horizon') return null
@@ -433,7 +456,12 @@ export function ConstellationTree({
           const [from, to] = branch(start, centre(n), n.from ? figure * TREE.reach : c.planet / 2 + TREE.ring)
           const parentLit = n.from === FOUNDATIONS || !parent || (byId.get(parent.id)?.lit ?? 0) > 0 || parent.band === 'folded'
           const gold = ((p?.lit ?? 0) > 0 || n.band === 'folded') && parentLit
-          return <Branch key={n.id} from={from} to={to} gold={gold} dim={n.band === 'fog'} flow={!reducedMotion && n.id === homeId && !done(p)} />
+          const fade = faded(n.id) || faded(n.from ?? PLANET) ? TREE.pickFade : undefined
+          return (
+            <g key={n.id} opacity={fade}>
+              <Branch from={from} to={to} gold={gold} dim={n.band === 'fog'} flow={!reducedMotion && n.id === homeId && !done(p)} />
+            </g>
+          )
         })}
         {relatedRegion?.region.also.map((id) => {
           const from = pointOf(id)
@@ -447,7 +475,11 @@ export function ConstellationTree({
             const b = pointOf(step.to)
             if (!a || !b || (a.x === b.x && a.y === b.y)) return null
             const [from, to] = branch(a, b, reachOf(step.from), figure * TREE.reach)
-            return <RouteStepLine key={`${route.id}:${step.from}>${step.to}`} from={from} to={to} walked={reached(step.to)} flow={!reducedMotion} />
+            return (
+              <g key={`${route.id}:${step.from}>${step.to}`} opacity={picked && picked !== route.id ? TREE.pickFade : undefined}>
+                <RouteStepLine from={from} to={to} walked={reached(step.to)} flow={!reducedMotion} />
+              </g>
+            )
           }),
         )}
         {pickedRoute.map((step) => {
@@ -463,7 +495,7 @@ export function ConstellationTree({
         <PlanetGlyph body={subjectPlanet(subjectId, subjectName)} size={`${c.planet}px`} label={subjectName} />
       </span>
       {hasFoundations && (
-        <div className="absolute z-10" style={{ left: foundations.x - half, top: foundations.y - half, width: figure }}>
+        <div className="absolute z-10" data-tree-faded={faded(FOUNDATIONS) || undefined} style={{ left: foundations.x - half, top: foundations.y - half, width: figure, opacity: fadeOf(FOUNDATIONS) }}>
           <button
             type="button"
             data-tree-foundations={placed.folded}
@@ -516,8 +548,14 @@ export function ConstellationTree({
             <li
               key={n.id}
               data-tree-band={n.band}
+              data-tree-faded={(faded(n.id) && related !== n.id) || undefined}
               className={cn('absolute', (named || related === n.id) && 'z-10')}
-              style={{ left: at.x - half, top: at.y - half, width: figure, opacity: quiet && related !== n.id && !lighthouse ? TREE.fogOpacity : undefined }}
+              style={{
+                left: at.x - half,
+                top: at.y - half,
+                width: figure,
+                opacity: faded(n.id) && related !== n.id ? TREE.pickFade : quiet && related !== n.id && !lighthouse ? TREE.fogOpacity : undefined,
+              }}
             >
               <button
                 type="button"

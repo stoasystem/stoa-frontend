@@ -128,6 +128,11 @@ describe('the folded constellation tree', () => {
     expect(onOpen).not.toHaveBeenCalled()
     expect(document.querySelector('[data-picked-route]')?.getAttribute('data-picked-route')?.split(' ')).toContain('math-equations')
     expect(document.querySelector('[data-tree-open="math-equations"]')).not.toBeNull()
+    // Everything off its way fades; it and the way there stay bright.
+    const faded = [...document.querySelectorAll<HTMLElement>('[data-tree-faded]')].map((el) => el.querySelector<HTMLElement>('[data-tree-node]')?.dataset.treeNode ?? 'foundations')
+    expect(faded.length).toBeGreaterThan(0)
+    expect(faded).not.toContain('math-equations')
+    for (const id of document.querySelector('[data-picked-route]')!.getAttribute('data-picked-route')!.split(' ')) expect(faded).not.toContain(id)
     await userEvent.click(node)
     expect(onOpen).toHaveBeenCalledWith('math-equations')
   })
