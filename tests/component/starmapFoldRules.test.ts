@@ -3,7 +3,7 @@
  * the constellation tree extended in place of the learning-network page).
  */
 import { describe, expect, it } from 'vitest'
-import { foldConstellation, mainSchoolYear, type FoldStar } from '@/features/starmap/fold/constellationFold'
+import { foldConstellation, mainSchoolYear, type ConstellationBand, type FoldStar } from '@/features/starmap/fold/constellationFold'
 import { FOUNDATIONS, foldTree } from '@/features/starmap/fold/foldTree'
 import { schoolYearOf } from '@/features/starmap/fold/schoolYear'
 import { horizonChaptersOf } from '@/features/starmap/lighthouse/horizonChapters'
@@ -59,7 +59,7 @@ describe('the folded tree', () => {
     { id: 'kid', parent: 'old', x: -1, y: 2 },
     { id: 'far', parent: 'root', x: 1, y: 3 },
   ]
-  const band = (id: string) => (id === 'root' || id === 'old' ? 'folded' : id === 'far' ? 'fog' : 'view') as const
+  const band = (id: string): ConstellationBand => (id === 'root' || id === 'old' ? 'folded' : id === 'far' ? 'fog' : 'view')
 
   it('takes the folded ones out, hangs their children from Foundations and closes the rows they left', () => {
     const folded = foldTree(tree, band, false)

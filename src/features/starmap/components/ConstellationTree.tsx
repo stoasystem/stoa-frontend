@@ -465,7 +465,16 @@ export function ConstellationTree({
           >
             <FoundationsGlyph size={figure} count={placed.folded} />
           </button>
-          <span aria-hidden="true" className="starmap-tree-name starmap-tree-name-lit pointer-events-none absolute top-full left-1/2 mt-1 t-meta" data-edge={wide ? 'start' : undefined}>
+          <span
+            aria-hidden="true"
+            className={cn(
+              'starmap-tree-name starmap-tree-name-lit pointer-events-none absolute t-meta',
+              // Wide: under the glyph. Phones: beside it, off the planet below.
+              wide ? 'top-full left-1/2 mt-1' : 'top-1/2 left-full ml-2 -translate-y-1/2',
+            )}
+            data-edge={wide ? 'start' : undefined}
+            style={wide ? undefined : { transform: 'translateY(-50%)', marginBottom: 0 }}
+          >
             {t('tree.foundations', { count: placed.folded })}
           </span>
         </div>
@@ -480,7 +489,9 @@ export function ConstellationTree({
           const lighthouse = lighthouses.includes(n.id)
           const next = n.id === homeId && !done(p)
           const quiet = n.band === 'fog' || n.band === 'horizon'
-          const named = !quiet || lighthouse || related === n.id
+          // Wide: every constellation in view is named (the room the fold made). Phones keep card 140's rule -- the
+          // next one, the one picked -- and a lighthouse: a column is too narrow for every name.
+          const named = (!quiet && (wide || next)) || lighthouse || related === n.id
           const lit = p ? t('summary.lit', { lit: p.lit, total: p.total }) : ''
           const aria = horizon
             ? t('tree.horizon', { name: label })

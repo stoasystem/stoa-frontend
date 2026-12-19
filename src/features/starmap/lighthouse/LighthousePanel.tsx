@@ -245,14 +245,17 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
         data-lighthouse-toggle
         aria-expanded={open}
         aria-controls="starmap-lighthouse-guide"
+        // Phones: the sparkle and the count only, so the button keeps clear of the planet at the tree's foot.
+        aria-label={wide ? undefined : t('lighthouse.toggle')}
+        title={wide ? undefined : t('lighthouse.toggle')}
         onClick={() => (open ? close() : openPanel())}
         className={cn(
-          'starmap-flat absolute bottom-0 z-10 flex h-11 cursor-pointer items-center gap-2 rounded-[var(--corner-list)] px-3 text-[13px] font-bold text-[color:var(--on-sky-text)]',
-          wide ? 'right-[76px]' : 'right-16',
+          'starmap-flat absolute bottom-0 z-10 flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[var(--corner-list)] text-[13px] font-bold text-[color:var(--on-sky-text)]',
+          wide ? 'right-[76px] px-3' : 'right-16 min-w-11 px-2',
         )}
       >
         <Sparkle size={15} />
-        <span>{t('lighthouse.toggle')}</span>
+        {wide && <span>{t('lighthouse.toggle')}</span>}
         {lighthouses.length > 0 && <span className="text-[color:var(--on-sky-text-caption)]">{lighthouses.length}/{LIGHTHOUSE_MAX}</span>}
       </button>
 
