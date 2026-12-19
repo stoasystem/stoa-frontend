@@ -17,6 +17,7 @@
  * anything else.
  */
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Murmi } from '@/components/brand/Murmi'
 import { HISTORY_MAX, LIGHTHOUSE_MAX, LINE_MAX, STUDENT_TEXT_MAX, type ChatLine, type LighthouseSuggestion } from '@/features/starmap/lighthouse/contract'
@@ -74,9 +75,14 @@ type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   wide: boolean
+  /** The map's corner column: the toggle goes there as one more round icon button, styled like its neighbours. */
+  corner?: CornerSlot
 }
 
-export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenChange, wide }: Props) {
+/** Where the star map's corner buttons stand, and how they look. */
+export type CornerSlot = { host: HTMLElement | null; buttonClass: string }
+
+export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenChange, wide, corner }: Props) {
   const { t } = useTranslation('starmap')
   const server = useLighthouseServer()
   const nameOf = (id: string) => targets.get(id)?.name ?? id
@@ -239,25 +245,37 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
 
   return (
     <>
-      <button
-        ref={toggle}
-        type="button"
-        data-lighthouse-toggle
-        aria-expanded={open}
-        aria-controls="starmap-lighthouse-guide"
-        // Phones: the sparkle and the count only, so the button keeps clear of the planet at the tree's foot.
-        aria-label={wide ? undefined : t('lighthouse.toggle')}
-        title={wide ? undefined : t('lighthouse.toggle')}
-        onClick={() => (open ? close() : openPanel())}
-        className={cn(
-          'starmap-flat absolute bottom-0 z-10 flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[var(--corner-list)] text-[13px] font-bold text-[color:var(--on-sky-text)]',
-          wide ? 'right-[76px] px-3' : 'right-16 min-w-11 px-2',
-        )}
-      >
-        <Sparkle size={15} />
-        {wide && <span>{t('lighthouse.toggle')}</span>}
-        {lighthouses.length > 0 && <span className="text-[color:var(--on-sky-text-caption)]">{lighthouses.length}/{LIGHTHOUSE_MAX}</span>}
-      </button>
+      {(() => {
+        // An icon only, like the other corner buttons; the name is its label and tooltip, the count a small badge.
+        const label = lighthouses.length > 0 ? `${t('lighthouse.toggle')} (${lighthouses.length}/${LIGHTHOUSE_MAX})` : t('lighthouse.toggle')
+        const button = (
+          <button
+            ref={toggle}
+            type="button"
+            data-lighthouse-toggle
+            aria-expanded={open}
+            aria-controls="starmap-lighthouse-guide"
+            aria-label={label}
+            title={label}
+            onClick={() => (open ? close() : openPanel())}
+            className={cn(
+              'relative',
+              corner?.host
+                ? corner.buttonClass
+                : 'starmap-flat absolute right-16 bottom-0 z-10 grid size-11 cursor-pointer place-items-center rounded-full text-[color:var(--on-sky-plain)]',
+              open && 'text-[color:var(--shell136-gold)]',
+            )}
+          >
+            <Sparkle size={16} />
+            {lighthouses.length > 0 && (
+              <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-[color:var(--shell136-gold)] px-1 text-center text-[10px] leading-4 font-bold text-[color:var(--sky)]">
+                {lighthouses.length}
+              </span>
+            )}
+          </button>
+        )
+        return corner?.host ? createPortal(button, corner.host) : button
+      })()}
 
       <p className="sr-only" role="status" data-lighthouse-announce>
         {announcement}

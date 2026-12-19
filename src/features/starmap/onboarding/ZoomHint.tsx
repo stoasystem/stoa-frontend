@@ -87,9 +87,9 @@ export function useZoomHint(ownerId: string): ZoomHint {
 }
 
 /**
- * The line on screen, a flat card (card 136). Wide: bottom right, where the
- * zoom pair stood before it folded into the status strip. Phone: across the
- * bottom, wrapping to two lines if it must; the line is never drawn with a
+ * The line on screen, a flat card (card 136). Wide: bottom right, left of the
+ * zoom pair's lane. Phone: across the bottom between the help star's and the
+ * zoom pair's lanes, wrapping to two lines if it must; the line is never drawn with a
  * star chosen, so never over its sheet.
  */
 export function ZoomHintText({ line, wide, raised = false }: { line: ZoomHintLine | null; wide: boolean; raised?: boolean }) {
@@ -107,14 +107,15 @@ export function ZoomHintText({ line, wide, raised = false }: { line: ZoomHintLin
       aria-hidden={line === null ? true : undefined}
       className={cn(
         'pointer-events-none absolute flex',
-        // 卡 137：第 2/3 级底部有学习顺序条，提示站到它上面。
+        // 卡 137：第 2/3 级底部有学习顺序条，提示站到它上面。右下角的缩放按钮那条竖道让出来（卡 136 补）：
+        // 宽屏靠右站在它左边，手机两边各让一条，居中不偏。
         raised
           ? wide
-            ? 'right-6 bottom-[calc(var(--space-12)*2+var(--starmap-order-step)*1.5+var(--page-bottom-inset,0px))] max-w-[min(560px,calc(100%-48px))] justify-end'
-            : 'right-4 bottom-[calc(var(--space-12)*2+var(--starmap-order-step)*1.5+var(--page-bottom-inset,0px))] left-4 justify-center'
+            ? 'right-[calc(var(--space-24)+var(--starmap-zoom-lane))] bottom-[calc(var(--space-12)*2+var(--starmap-order-step)*1.5+var(--page-bottom-inset,0px))] max-w-[min(560px,calc(100%-48px-var(--starmap-zoom-lane)))] justify-end'
+            : 'inset-x-[calc(var(--space-16)+var(--starmap-zoom-lane))] bottom-[calc(var(--space-12)*2+var(--starmap-order-step)*1.5+var(--page-bottom-inset,0px))] justify-center'
           : wide
-          ? 'right-6 bottom-[calc(1.5rem+4px+var(--page-bottom-inset,0px))] max-w-[min(560px,calc(100%-48px))] justify-end'
-          : 'right-4 bottom-[calc(1rem+4px+var(--page-bottom-inset,0px))] left-4 justify-center',
+          ? 'right-[calc(var(--space-24)+var(--starmap-zoom-lane))] bottom-[calc(1.5rem+4px+var(--page-bottom-inset,0px))] max-w-[min(560px,calc(100%-48px-var(--starmap-zoom-lane)))] justify-end'
+          : 'inset-x-[calc(var(--space-16)+var(--starmap-zoom-lane))] bottom-[calc(1rem+4px+var(--page-bottom-inset,0px))] justify-center',
       )}
     >
       <p

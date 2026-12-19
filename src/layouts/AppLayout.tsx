@@ -30,6 +30,7 @@ import { SOURCE_LIST_QUERY, WIDE_QUERY, useMediaQuery } from '@/hooks/layout/use
 import { getDefaultRouteForRole } from '@/lib/authRoutes'
 import type { AppNavItem } from '@/lib/navigation'
 import { ShellCoverContext } from '@/layouts/shellCover'
+import { TopBarSlotContext } from '@/layouts/topBarSlot'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 
@@ -108,6 +109,8 @@ export function AppLayout({
   const items: readonly AppNavItem[] = navigation.kind === 'none' ? [] : navigation.items
   const activeIndex = activeNavIndex(items, location.pathname, user?.role, location.search)
   const [covered, setCovered] = useState(false)
+  // The bar's place left of the bell, for the page to fill (the star map's search).
+  const [topBarSlot, setTopBarSlot] = useState<HTMLElement | null>(null)
   const label = (item: AppNavItem) => t(item.labelKey ?? item.label, { defaultValue: item.label })
 
   const page = (
@@ -130,46 +133,49 @@ export function AppLayout({
 
   return (
     <ShellCoverContext.Provider value={setCovered}>
-      <div
-        data-app-shell
-        data-surface={surface === 'sky' ? 'sky' : undefined}
-        className={cn(
-          'flex flex-col',
-          surface === 'sky' ? 'bg-sky text-on-sky' : 'bg-ground text-ink',
-          bleed ? 'h-dvh overflow-hidden' : 'min-h-screen',
-        )}
-      >
-        <TopBar
-          covered={covered}
-          sky={surface === 'sky'}
-          seamless={seamlessBar}
-          homePath={homePath}
-          homeState={forcedChange ? location.state : undefined}
-          wide={wide}
-          bell={Boolean(user) && !forcedChange}
-          segments={
-            navigation.kind === 'segmented'
-              ? navigation.items.map((item) => ({ to: item.path, label: label(item) }))
-              : undefined
-          }
-          activeIndex={activeIndex}
-        />
-        {/* A student's or parent's usage period nearing its end or over (#616). */}
-        {user && !forcedChange && <UsagePeriodBanner sky={surface === 'sky'} />}
-        {navigation.kind === 'sourceList' ? (
-          <div className={cn('flex flex-1', roomForSourceList ? 'flex-row' : 'flex-col')}>
-            <SourceList
-              wide={roomForSourceList}
-              activeIndex={activeIndex}
-              items={navigation.items.map((item) => ({ to: item.path, label: label(item), icon: navIcons[item.icon] }))}
-            />
-            {page}
-          </div>
-        ) : (
-          <div className={cn('flex flex-1', bleed && 'min-h-0')}>{page}</div>
-        )}
-        <InternalDebugPanel />
-      </div>
+      <TopBarSlotContext.Provider value={topBarSlot}>
+        <div
+          data-app-shell
+          data-surface={surface === 'sky' ? 'sky' : undefined}
+          className={cn(
+            'flex flex-col',
+            surface === 'sky' ? 'bg-sky text-on-sky' : 'bg-ground text-ink',
+            bleed ? 'h-dvh overflow-hidden' : 'min-h-screen',
+          )}
+        >
+          <TopBar
+            covered={covered}
+            sky={surface === 'sky'}
+            seamless={seamlessBar}
+            homePath={homePath}
+            homeState={forcedChange ? location.state : undefined}
+            wide={wide}
+            bell={Boolean(user) && !forcedChange}
+            segments={
+              navigation.kind === 'segmented'
+                ? navigation.items.map((item) => ({ to: item.path, label: label(item) }))
+                : undefined
+            }
+            activeIndex={activeIndex}
+            slotRef={setTopBarSlot}
+          />
+          {/* A student's or parent's usage period nearing its end or over (#616). */}
+          {user && !forcedChange && <UsagePeriodBanner sky={surface === 'sky'} />}
+          {navigation.kind === 'sourceList' ? (
+            <div className={cn('flex flex-1', roomForSourceList ? 'flex-row' : 'flex-col')}>
+              <SourceList
+                wide={roomForSourceList}
+                activeIndex={activeIndex}
+                items={navigation.items.map((item) => ({ to: item.path, label: label(item), icon: navIcons[item.icon] }))}
+              />
+              {page}
+            </div>
+          ) : (
+            <div className={cn('flex flex-1', bleed && 'min-h-0')}>{page}</div>
+          )}
+          <InternalDebugPanel />
+        </div>
+      </TopBarSlotContext.Provider>
     </ShellCoverContext.Provider>
   )
 }

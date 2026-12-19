@@ -101,6 +101,7 @@ export function demoClusterMap(language: SupportedLanguage, subject: DemoCluster
   const bare: Star[] = base.map((s) => ({
     unitId: s.unitId,
     name: s.titles[language],
+    shortName: s.shortTitles?.[language] ?? null,
     nebulaId: s.topicId,
     order: s.order,
     state: 'ready',

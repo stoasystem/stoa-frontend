@@ -518,7 +518,8 @@ describe('keyboard across the seam (#120)', () => {
       </I18nextProvider>,
     )
     act(() => clock.advance(20))
-    for (const subject of map.subjects) {
+    // The subject in focus is the folded switcher's button (card 136), so only the others are links.
+    for (const subject of map.subjects.filter((s) => s.subjectId !== 'math')) {
       // The switcher's links, by their text (role queries over every star's link are slow).
       const links = [...view.container.querySelectorAll('a')].filter((a) => a.textContent === subject.name)
       expect(links.length).toBeGreaterThan(0)

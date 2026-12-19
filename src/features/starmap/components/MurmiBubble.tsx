@@ -131,13 +131,20 @@ export function dockedPlace(
   strict: Rect | null = null,
   rest: readonly Rect[] = [],
 ) {
-  // Along the bottom: below 60% of the map, or below half for one as wide as half the map (the
-  // carousel's card, which on a phone starts just above 60%); along the top: above 40%. A control
-  // between them is beside the bubble, which stops short of it.
-  const below = (rect: Rect) => rect.y0 > 0.6 * layer.height || (rect.y0 > 0.5 * layer.height && rect.x1 - rect.x0 > layer.width / 2)
+  // Along the bottom: its middle below 60% of the map; along the top: its middle above 40%. A
+  // control between them (a carousel's arrows, Ask's button on the edge) is beside the bubble,
+  // which stops short of it. By the middle, not the near edge (card 139): the carousel's card is
+  // tall and its top reaches above 60% on a phone, yet it stands on the bottom all the same; so does
+  // one starting below half and as wide as half the map. A layer-wide overlay (`inset-0`) has its
+  // middle at half and stays out of both.
+  const middle = (rect: Rect) => (rect.y0 + rect.y1) / 2
+  const below = (rect: Rect) => middle(rect) > 0.6 * layer.height || (rect.y0 > 0.5 * layer.height && rect.x1 - rect.x0 > layer.width / 2)
   const floor = Math.min(layer.height, ...controls.filter(below).map((rect) => rect.y0)) - GUTTER_PX
-  const ceiling = Math.max(0, ...controls.filter((rect) => rect.y1 < 0.4 * layer.height).map((rect) => rect.y1)) + GUTTER_PX
+  const ceiling = Math.max(0, ...controls.filter((rect) => middle(rect) < 0.4 * layer.height).map((rect) => rect.y1)) + GUTTER_PX
   const low = floor - box.height
+  // No room between them: it docks under the top controls and runs over the bottom ones, never
+  // up over the top ones or off the map.
+  const fits = low >= ceiling
   let coversStar = spot.y + spot.size / 2 + GUTTER_PX > low || (strict !== null && strict.y1 + GUTTER_PX > low && strict.y0 < floor)
   if (spot.name || rest.length > 0) {
     // A cluster (#769): its own name and stars first -- never docked over while a side keeps
@@ -155,12 +162,31 @@ export function dockedPlace(
     const first = top.findIndex((value, i) => value !== bottom[i])
     coversStar = first >= 0 && top[first] < bottom[first]
   }
-  const y = coversStar ? ceiling : low
-  const beside = controls.filter((rect) => rect.y0 < y + box.height && rect.y1 > y && rect.x0 > layer.width / 2)
-  const right = Math.min(layer.width, ...beside.map((rect) => rect.x0)) - GUTTER_PX / 2
-  const width = Math.min(layer.width - GUTTER_PX, right) - GUTTER_PX
-  return { x: GUTTER_PX, y, width, side: coversStar ? ('docked-top' as const) : ('docked-bottom' as const) }
+  if (!fits) coversStar = true
+  // Controls beside the bubble at a height, on either half (a carousel's two arrows): it stops
+  // short of them, GUTTER_PX / 2 off each, and never nearer the edge than GUTTER_PX.
+  const across = (y: number) => {
+    const meets = (rect: Rect) => rect.y0 < y + box.height && rect.y1 > y
+    const left = Math.max(GUTTER_PX, ...controls.filter((rect) => meets(rect) && rect.x1 <= layer.width / 2).map((rect) => rect.x1 + GUTTER_PX / 2))
+    const right = Math.min(layer.width - GUTTER_PX, ...controls.filter((rect) => meets(rect) && rect.x0 > layer.width / 2).map((rect) => rect.x0 - GUTTER_PX / 2))
+    return { x: left, width: right - left }
+  }
+  let top = coversStar
+  let span = across(coversStar ? ceiling : low)
+  // Squeezed between both sides' controls under DOCKED_MIN_WIDTH, it takes the other dock when
+  // that one is clear of them, star or not: a bubble too narrow to read is no help either way.
+  if (span.width < DOCKED_MIN_WIDTH && fits) {
+    const other = across(coversStar ? low : ceiling)
+    if (other.width >= DOCKED_MIN_WIDTH) {
+      top = !coversStar
+      span = other
+    }
+  }
+  return { x: span.x, y: top ? ceiling : low, width: span.width, side: top ? ('docked-top' as const) : ('docked-bottom' as const) }
 }
+
+/** Narrower than this between controls on both sides, a docked bubble moves to the other dock. */
+export const DOCKED_MIN_WIDTH = 260
 
 /**
  * The map's own controls over the canvas (the switcher, the way back, zoom,
@@ -168,7 +194,7 @@ export function dockedPlace(
  * #645), in the layer's CSS px: the bubble keeps clear of them, or on a
  * phone it lands under the switcher.
  */
-function controlsOver(root: HTMLElement, own: HTMLElement): Rect[] {
+function controlsOver(root: HTMLElement, own: HTMLElement, skip: string | null = null): Rect[] {
   const stage = root.parentElement
   if (!stage) return []
   const origin = root.getBoundingClientRect()
@@ -176,6 +202,7 @@ function controlsOver(root: HTMLElement, own: HTMLElement): Rect[] {
   const controls = [...stage.querySelectorAll<HTMLElement>('[data-starmap-overlay]'), ...document.querySelectorAll<HTMLElement>('[data-ask-docked]')]
   for (const control of controls) {
     if (control === own || own.contains(control) || control.contains(own)) continue
+    if (skip && control.matches(skip)) continue
     const box = control.getBoundingClientRect()
     if (box.width === 0 || box.height === 0) continue
     rects.push({ x0: box.left - origin.left, y0: box.top - origin.top, x1: box.right - origin.left, y1: box.bottom - origin.top })
@@ -288,7 +315,9 @@ export function MurmiBubble({
       arrived ||= inside && still >= SETTLE_FRAMES
       box.style.visibility = inside && arrived ? 'visible' : 'hidden'
       if (spot && inside && arrived) {
-        const controls = controlsOver(root, box)
+        const isDocked = width < DOCK_BELOW_PX
+        // 卡 138 补：贴边时不躲转盘的标题：标题跟着贴在上边的气泡往下让（setCarouselBubble），两边互相躲会来回推。
+        const controls = controlsOver(root, box, isDocked ? '[data-carousel-title]' : null)
         // Other stars on screen, glyph and name; the first named is kept clear before the rest.
         const boxOf = (other: string) => {
           const at = other === unitId ? null : locate(other)
@@ -300,7 +329,6 @@ export function MurmiBubble({
           .map((other) => (other === unitId ? undefined : locate(other)?.name))
           .filter((name): name is Rect => name !== undefined && name.x1 >= 0 && name.x0 <= width && name.y1 >= 0 && name.y0 <= height)
         const others = [...rest.filter((other): other is Rect => other !== null), ...names]
-        const isDocked = width < DOCK_BELOW_PX
         setDocked(isDocked)
         if (!isDocked) box.style.width = ''
         const size = { width: box.offsetWidth, height: box.offsetHeight }
@@ -460,7 +488,7 @@ export function MurmiBubble({
           {note && <p data-bubble-note className="m-0 pt-1 text-[12px] leading-4 text-[color:var(--on-sky-text-caption)]">{note}</p>}
           <div
             data-bubble-ways={stackDocked && docked ? 'stacked' : 'row'}
-            className={cn('flex gap-x-2 gap-y-1 pt-0.5', stackDocked && docked ? 'flex-col items-stretch' : 'flex-wrap items-center')}
+            className={cn('flex gap-2 pt-0.5', stackDocked && docked ? 'flex-col items-stretch' : 'flex-wrap items-center')}
           >
             {ways({ leave, docked, jumpFrom })}
           </div>

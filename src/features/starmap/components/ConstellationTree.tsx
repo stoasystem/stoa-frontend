@@ -14,7 +14,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronRight, GalleryHorizontal } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import { readTheme } from '@/features/starmap/components/StarMapView'
 import { subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
@@ -22,7 +22,7 @@ import { inRegion, subjectRegionProgress, type RegionProgress } from '@/features
 import { foldConstellations, type ConstellationBand } from '@/features/starmap/fold/constellationFold'
 import { FOUNDATIONS, foldTree, type PlacedNode } from '@/features/starmap/fold/foldTree'
 import { useMapExtras } from '@/features/starmap/fold/mapExtras'
-import { guideSeen, LighthousePanel, Sparkle, type LighthouseTarget } from '@/features/starmap/lighthouse/LighthousePanel'
+import { guideSeen, LighthousePanel, Sparkle, type CornerSlot, type LighthouseTarget } from '@/features/starmap/lighthouse/LighthousePanel'
 import { lighthouseSteps, PLANET, type RouteStep } from '@/features/starmap/lighthouse/treeRoute'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { CLOUD_REACH, paintNebulaCloud } from '@/features/starmap/render/galaxy'
@@ -280,7 +280,7 @@ export function ConstellationTree({
   bottom,
   reducedMotion,
   onOpen,
-  onCarousel,
+  corner,
 }: {
   map: StarMap
   subjectId: string
@@ -294,7 +294,8 @@ export function ConstellationTree({
   bottom: number
   reducedMotion: boolean
   onOpen: (regionId: string) => void
-  onCarousel: () => void
+  /** The map's corner column, for Murmi's lighthouse button. */
+  corner?: CornerSlot
 }) {
   const { t, i18n } = useTranslation('starmap')
   const language = (['de', 'en', 'fr', 'it'].includes(i18n.language) ? i18n.language : 'en') as SupportedLanguage
@@ -637,16 +638,6 @@ export function ConstellationTree({
           <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-[color:var(--shell136-gold)]" />
         </button>
       )}
-      <button
-        type="button"
-        data-tree-to-carousel
-        aria-label={t('tree.showCarousel')}
-        title={t('tree.showCarousel')}
-        onClick={onCarousel}
-        className={cn('starmap-flat absolute bottom-0 grid size-11 cursor-pointer place-items-center rounded-[var(--corner-list)] text-[color:var(--on-sky-plain)]', wide ? 'right-6' : 'right-3')}
-      >
-        <GalleryHorizontal aria-hidden="true" className="size-5" />
-      </button>
       {extras.provided && (
         <LighthousePanel
           targets={targets}
@@ -655,6 +646,7 @@ export function ConstellationTree({
           open={panelOpen}
           onOpenChange={setPanelOpen}
           wide={wide}
+          corner={corner}
         />
       )}
       {onRoute.size > 0 && <span hidden data-lighthouse-route={[...onRoute].join(' ')} />}

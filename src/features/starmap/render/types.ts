@@ -30,11 +30,8 @@ export type CanvasText = {
   startHere: string
   collected: string
   locked: string
-  lit: string
-  inProgress: string
-  ready: string
-  recommended: string
-  waiting: string
+  /** 卡 139 补：该去的那颗星名字前的「下一步：」。 */
+  next?: string
 }
 
 /** The connection lines' inks (#121), from the `--starmap-link-*` and `--starmap-bridge` sky tokens. */
@@ -73,11 +70,7 @@ export type StarMapTheme = {
   flat?: FlatInk
   /** 卡 137：标题、正文、数字三种字族（--font-heading / --font-body / --font-number）；缺省时渲染器从画布读。 */
   fonts?: { heading: string; body: string; number: string }
-  /** 卡 137：第 3 级星名下的状态行，照 t-meta（--type-meta-size / -line / -weight）；缺省时渲染器从画布读。 */
-  meta?: MetaType
 }
-
-export type MetaType = { px: number; line: number; weight: number }
 
 /** 卡 136 扁平星座的墨色，全部来自 --starmap-* 与 --planet-* token。 */
 export type FlatInk = {
@@ -160,6 +153,7 @@ export type SceneData = {
   recommendations?: readonly number[]
   /** Nebula index of every star. */
   nebula: Uint16Array
+  /** Each star's label as drawn: its short name where it has one, else its name (`starLabel`). */
   names: readonly string[]
   /** Each star's skills, lit or not (#9 point 10; `[]` until stoa-backend#58). */
   skills: readonly (readonly boolean[])[]
@@ -194,10 +188,10 @@ export type SceneData = {
   regionState?: Uint8Array
   /** 卡 137：每个天区的起点星下标；没有起点或起点卡在别的星座上为 -1。 */
   regionStart?: Int32Array
-  /** 卡 137：每颗星在所属星座里的序号，从 1 起，即学习顺序；没有为 0。 */
+  /** 卡 137：每颗星在所属星座里的星序，从 1 起，即学习顺序；没有为 0。不画出来，只给描金定方向。 */
   starNumber?: Uint16Array
-  /** 卡 137：分区标题与它的天区。 */
-  sectors?: readonly { name: string; nebulae: readonly number[] }[]
+  /** 卡 137 补：每个天区眼下该去的那颗星的下标（regions.ts 的 restingNext）；没有为 -1。对准它时只有这颗呼吸。 */
+  regionNext?: Int32Array
 }
 
 /** 一个星座图在场景里的样子：点的坐标是地图单位。 */
@@ -314,6 +308,25 @@ export type SceneFrame = {
   wholeMap?: boolean
   /** The star picked out (keyboard focus, the star layer), or -1. */
   focusStar: number
+  /**
+   * 卡 139 补：第 1 级（转盘正中的星座）与第 2 级（对准的星座）里眼下该去的那颗星（regions.ts 的 restingNext），
+   * 名字写成「下一步：名字」，以及它有多显；没有为 undefined。
+   */
+  nextName?: { star: number; alpha: number }
+  /**
+   * 卡 139 补：标签的网络字体（labelType.ts 的 watchLabelFont）：没到位（`ready` false）时不写标签；
+   * `epoch` 每变一次，量过的字宽作废。没有时当已到位。
+   */
+  labelFont?: { ready: boolean; epoch: number }
+  /**
+   * 卡 139 补：页面标题（星图上方的转盘标题）写着的那座的下标，没有为 -1 或不给：画布不写它的区名、
+   * 星座名与进度条。和页面显示标题的条件同源（引擎的第 1 级 + 转盘正中）。
+   */
+  titledNebula?: number
+  /** 卡 139 补：每个天区的悬停提亮（0..1，已缓动），只在星座天空里给。 */
+  figureGlow?: ArrayLike<number>
+  /** 卡 139 补：悬停提亮的星座名字是否也写出来（转盘上页面已经写了，不写）。 */
+  figureGlowNames?: boolean
   /** The nebula whose link has keyboard focus, drawn with a ring, or -1. */
   highlightNebula: number
   hoveredNebula?: number
@@ -393,6 +406,13 @@ export type SceneFrame = {
     flashes: readonly { star: number; t: number }[]
     /** 天区连线描金：collect 为星座收集完成，按星序逐段；t 为开始后的毫秒数。 */
     draws: readonly { nebula: number; ms: number; collect: boolean }[]
+    /**
+     * 卡 137 补：点亮一颗星后解锁的星：from 是点亮的那颗（没有为 -1），star 是解锁的那颗，ms 为开始后的毫秒数。
+     * 时间轴见 ATTN.unlock：亮起来之前它照旧画成等待中。
+     */
+    unlocks?: readonly { from: number; star: number; ms: number }[]
+    /** 卡 137 补：慢慢呼吸的那一颗（对准的星座眼下该去的星）；没有为 -1。 */
+    breathe?: number
     /** 卡 137：这一帧在动的常驻动效种类（constellation137.ts 的 liveKinds，限额 ATTN_MAX_LIVE）；其余画成静态。 */
     live?: readonly ('breathe' | 'guide' | 'mark')[]
   }
@@ -423,7 +443,17 @@ export type RenderStats = {
   /** The cluster ringed for a newcomer's first landing in the last frame (#769), or -1 / absent. */
   markCluster?: number
   /** Connection lines drawn in the last frame (#121). */
-  links?: { bridges: number; hints: number; lines: number; labels: number; dragLabels?: number; bridgeLabels?: number }
+  links?: {
+    bridges: number
+    hints: number
+    lines: number
+    labels: number
+    dragLabels?: number
+    bridgeLabels?: number
+    flows?: number
+    /** 卡 139 补：选中（或拖着）的星的关系弯线：哪几颗星、解锁还是先学、名字与它的框。 */
+    relations?: readonly { key: string; unlock: boolean; stars: readonly number[]; text: string | null; box: { x0: number; y0: number; x1: number; y1: number } | null }[]
+  }
   /**
    * A path found (#489), as drawn in the last frame: its lines (`curves` of
    * them bundled between nebulae, `sides` of them side branches shown for
@@ -482,7 +512,20 @@ export type RenderStats = {
  * px of the stage (both lines of a name in two), its alpha, whether a leader
  * ties it to its star and whether it sits on the opaque backing (#755).
  */
-export type StarNameBox = { star: number; x0: number; y0: number; x1: number; y1: number; alpha: number; leader: boolean; backed: boolean; /** 卡 137：第 3 级名字下的状态行。 */ status?: string }
+export type StarNameBox = {
+  star: number
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+  alpha: number
+  leader: boolean
+  backed: boolean
+  /** 卡 139 补：放不下全名，截到 22 个字符加省略号（悬停、聚焦时写全）。 */
+  cut?: boolean
+  /** 卡 139 补：写成「下一步：名字」的那一个；点它和点它的星一样。 */
+  next?: boolean
+}
 
 /** A name at the screen's edge as drawn (`RenderStats.edgeLabels`): its text, its box in CSS px of the stage, its alpha. */
 export type EdgeLabelBox = { text: string; x0: number; y0: number; x1: number; y1: number; alpha: number }

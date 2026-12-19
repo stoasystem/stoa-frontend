@@ -50,7 +50,6 @@ function draw({
       bottom={wide ? 600 : 700}
       reducedMotion
       onOpen={onOpen}
-      onCarousel={() => {}}
     />
   )
   const wrap = (children: ReactNode) =>
