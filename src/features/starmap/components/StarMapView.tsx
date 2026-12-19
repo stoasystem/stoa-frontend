@@ -88,7 +88,7 @@ const THEME_FALLBACK: StarMapTheme = {
 }
 
 /** The sky tokens as the canvas needs them, read where `data-surface="sky"` defines them. */
-function readTheme(element: Element): StarMapTheme {
+export function readTheme(element: Element): StarMapTheme {
   const style = getComputedStyle(element)
   const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback
   return {

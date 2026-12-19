@@ -122,6 +122,12 @@ async function start() {
       localStorage.removeItem(onceKey('galaxyBrighter', DEMO_STUDENT_ID))
     }
   }
+  {
+    // Murmi's lighthouse panel on the star map opens by itself once: seen, unless `guide=fresh` or `lighthouseGuide=fresh`.
+    const { GUIDE_SEEN_KEY } = await import('@/features/starmap/lighthouse/LighthousePanel')
+    if (guideFresh || new URLSearchParams(window.location.search).get('lighthouseGuide') === 'fresh') localStorage.removeItem(GUIDE_SEEN_KEY)
+    else localStorage.setItem(GUIDE_SEEN_KEY, '1')
+  }
   // `first-lit`: a newcomer's sky with the demo knowledge point's lessons all done -- the first star lit.
   if (surface?.demo === 'demo-point-finished' || surface?.demo === 'first-lit' || surface?.firstStarLit) finishDemoKnowledgePoint()
   if (surface?.demo === 'review-due') makeReviewDue()

@@ -627,6 +627,12 @@ export type KnowledgeMapResponse = {
     litAtSource?: 'observed' | 'backfilled' | 'quiz' | null
     /** When a lost star quiz can be taken again; null when it can now (stoa-backend#165). */
     starQuizRetryAt?: string | null
+    /** Its HarmoS school year (stoa-backend#751/#760); missing from a backend before it. */
+    schoolYear?: number | null
+    /** Questions answered wrong and not right since (stoa-backend#765); missing from a backend before it. */
+    wrongAnswers?: number
+    /** Lost a star quiz and not lit since (stoa-backend#765); missing from a backend before it. */
+    starQuizLost?: boolean
   }[]
   prerequisites: { from: string; to: string }[]
   summary: { lit: number; total: number; streakDays: number; score: number }

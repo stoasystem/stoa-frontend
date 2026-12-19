@@ -1,0 +1,182 @@
+/*
+ * The subject's constellation tree with its foundations folded, its far
+ * constellations in fog and the student's lighthouses (2026-12-17: the
+ * card-140 map extended in place of the learning-network page).
+ */
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
+import { I18nextProvider } from 'react-i18next'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeLighthouseServer, type FakeLighthouseServer } from '@/dev/demo/lighthouseChat'
+import { DEMO_HORIZON_CHAPTERS, withDemoYears } from '@/dev/demo/mapYears'
+import { demoKnowledgeMap } from '@/dev/preview/lighting'
+import { ConstellationTree } from '@/features/starmap/components/ConstellationTree'
+import { MapExtrasValue, type MapExtras } from '@/features/starmap/fold/mapExtras'
+import { GUIDE_SEEN_KEY } from '@/features/starmap/lighthouse/LighthousePanel'
+import { LighthouseServerProvider } from '@/features/starmap/lighthouse/lighthouseServer'
+import { projectStarMap } from '@/features/starmap/readModelSource'
+import i18n from '@/i18n'
+
+beforeAll(async () => {
+  await i18n.changeLanguage('en')
+})
+
+beforeEach(() => {
+  window.localStorage.removeItem(GUIDE_SEEN_KEY)
+})
+
+function mapFor(year: number, options: { gaps?: boolean; lit?: string[] } = {}) {
+  return projectStarMap(withDemoYears(demoKnowledgeMap(1000), year, options), { subjectId: 'math', language: 'en' })
+}
+
+function draw({
+  year = 9,
+  extras,
+  server = fakeLighthouseServer(),
+  onOpen = vi.fn(),
+  gaps = false,
+  wide = true,
+}: { year?: number; extras?: Partial<MapExtras> | null; server?: FakeLighthouseServer; onOpen?: (id: string) => void; gaps?: boolean; wide?: boolean } = {}) {
+  const tree = (
+    <ConstellationTree
+      map={mapFor(year, { gaps })}
+      subjectId="math"
+      subjectName="Mathematics"
+      homeId={null}
+      wide={wide}
+      width={wide ? 1280 : 375}
+      top={0}
+      bottom={wide ? 600 : 700}
+      reducedMotion
+      onOpen={onOpen}
+      onCarousel={() => {}}
+    />
+  )
+  const wrap = (children: ReactNode) =>
+    extras === null ? (
+      children
+    ) : (
+      <MapExtrasValue value={{ studentYear: year, lighthouses: [], horizonChapters: DEMO_HORIZON_CHAPTERS, provided: true, ...extras }}>
+        <LighthouseServerProvider value={server}>{children}</LighthouseServerProvider>
+      </MapExtrasValue>
+    )
+  render(<I18nextProvider i18n={i18n}>{wrap(tree)}</I18nextProvider>)
+  return { onOpen, server }
+}
+
+const bandOf = (id: string) => document.querySelector(`[data-tree-node="${id}"]`)?.closest('li')?.getAttribute('data-tree-band') ?? null
+const drawn = (band: string) => [...document.querySelectorAll(`li[data-tree-band="${band}"] [data-tree-node]`)].map((node) => node.getAttribute('data-tree-node'))
+
+describe('the folded constellation tree', () => {
+  it('folds the constellations below a year-9 student into Foundations, and opens them back on tap', async () => {
+    draw({ year: 9, extras: { lighthouses: ['math-vectors'] } })
+    const foundations = screen.getByRole('button', { name: /Show the foundations: \d+ constellations below your school year/ })
+    const count = Number(foundations.getAttribute('data-tree-foundations'))
+    expect(count).toBeGreaterThan(0)
+    expect(drawn('folded')).toEqual([])
+    expect(bandOf('math-integers')).toBeNull()
+    expect(bandOf('math-equations')).toBe('view')
+
+    await userEvent.click(foundations)
+    expect(foundations).toHaveAttribute('aria-expanded', 'true')
+    expect(drawn('folded')).toHaveLength(count)
+    expect(bandOf('math-integers')).toBe('folded')
+    expect(screen.getByRole('button', { name: /^Numbers, arithmetic and logic, below your school year/ })).toBeInTheDocument()
+  })
+
+  it('folds more for a year-11 student and leaves less in the fog', () => {
+    draw({ year: 9, extras: { lighthouses: ['math-vectors'] } })
+    const at9 = { folded: Number(document.querySelector('[data-tree-foundations]')?.getAttribute('data-tree-foundations')), fog: drawn('fog').length }
+    document.body.innerHTML = ''
+    draw({ year: 11, extras: { lighthouses: ['math-vectors'] } })
+    const at11 = { folded: Number(document.querySelector('[data-tree-foundations]')?.getAttribute('data-tree-foundations')), fog: drawn('fog').length }
+    expect(at11.folded).toBeGreaterThan(at9.folded)
+    expect(at11.fog).toBeLessThan(at9.fog)
+  })
+
+  it('keeps a constellation with an evidenced gap out of the fold, marked', () => {
+    draw({ year: 9, gaps: true, extras: { lighthouses: ['math-vectors'] } })
+    expect(bandOf('math-fractions')).toBe('gap')
+    const gap = document.querySelector('[data-tree-node="math-fractions"]')!
+    expect(gap.querySelector('[data-tree-gap]')).not.toBeNull()
+    expect(gap).toHaveAccessibleName(/gap in the foundations/)
+  })
+
+  it('draws a fogged constellation dim and unnamed; picking it names it, offers to open it, and draws its paths', async () => {
+    const { onOpen } = draw({ year: 9, extras: { lighthouses: ['math-vectors'] } })
+    expect(bandOf('math-functions')).toBe('fog')
+    const fogged = document.querySelector('[data-tree-node="math-functions"]')!.closest('li')!
+    expect(fogged.querySelector('.starmap-tree-name')).toBeNull()
+    expect(screen.getByRole('button', { name: /^Far ahead, in the fog: Functions, trigonometry and derivatives/ })).toBeInTheDocument()
+    // A constellation in view keeps its name on wide screens.
+    expect(document.querySelector('[data-tree-node="math-equations"]')!.closest('li')!.querySelector('.starmap-tree-name')).not.toBeNull()
+
+    const alsoBefore = document.querySelectorAll('.starmap-tree-also').length
+    await userEvent.click(within(fogged).getByRole('button'))
+    expect(onOpen).not.toHaveBeenCalled()
+    expect(fogged.querySelector('.starmap-tree-name')).toHaveTextContent('Functions, trigonometry and derivatives')
+    expect(document.querySelectorAll('.starmap-tree-also').length).toBeGreaterThan(alsoBefore)
+    await userEvent.click(document.querySelector('[data-tree-open="math-functions"]')!)
+    expect(onOpen).toHaveBeenCalledWith('math-functions')
+  })
+
+  it('opens a constellation in view at once on wide screens, as before', async () => {
+    const { onOpen } = draw({ year: 9, extras: { lighthouses: ['math-vectors'] } })
+    await userEvent.click(document.querySelector('[data-tree-node="math-equations"]')!)
+    expect(onOpen).toHaveBeenCalledWith('math-equations')
+  })
+
+  it('looks as before without the page’s extras: nothing folded, nothing in fog, no Murmi', () => {
+    draw({ year: 9, extras: null })
+    expect(document.querySelector('[data-tree-foundations]')).toBeNull()
+    expect(drawn('fog')).toEqual([])
+    expect(drawn('folded')).toEqual([])
+    expect(document.querySelector('[data-lighthouse-toggle]')).toBeNull()
+  })
+
+  it('shows no Murmi where the profile carries no lighthouses (a backend before stoa-backend#757)', () => {
+    draw({ year: 9, extras: { provided: false } })
+    expect(document.querySelector('[data-lighthouse-toggle]')).toBeNull()
+    expect(document.querySelector('[data-tree-foundations]')).not.toBeNull()
+  })
+})
+
+describe('lighthouses on the tree', () => {
+  it('marks a lighthouse, names it even in the fog, and draws its route from where the student is', () => {
+    draw({ year: 9, extras: { lighthouses: ['math-functions', 'horizon-math-linear-algebra'] } })
+    const mark = document.querySelector('[data-tree-node="math-functions"]')!
+    expect(mark.querySelector('[data-tree-lighthouse]')).not.toBeNull()
+    expect(mark).toHaveAccessibleName(/Lighthouse: Functions, trigonometry and derivatives/)
+    expect(mark.closest('li')!.querySelector('.starmap-tree-name')).toHaveTextContent('Functions, trigonometry and derivatives')
+    const route = document.querySelector('[data-lighthouse-route]')!.getAttribute('data-lighthouse-route')!.split(' ')
+    expect(route).toEqual(expect.arrayContaining(['math-functions', 'horizon-math-linear-algebra', 'math-vectors']))
+    expect(document.querySelectorAll('[data-lighthouse-step]').length).toBeGreaterThan(0)
+    // The horizon chapter is drawn past the tree, in the fog band.
+    expect(bandOf('horizon-math-linear-algebra')).toBe('horizon')
+    expect(screen.getByRole('button', { name: /^Horizon chapter: Linear algebra/ })).toBeInTheDocument()
+  })
+
+  it('Murmi opens by itself for a student with no lighthouse; a suggestion set becomes a lighthouse on the tree', async () => {
+    const server = fakeLighthouseServer()
+    draw({ year: 9, server })
+    const guide = await screen.findByRole('region', { name: 'Find a lighthouse with Murmi' })
+    await userEvent.type(within(guide).getByLabelText('Tell Murmi what you like'), 'I love music')
+    await userEvent.click(within(guide).getByRole('button', { name: 'Send' }))
+    const set = await within(guide).findByRole('button', { name: /^Set as lighthouse: / })
+    const id = set.closest('[data-lighthouse-card]')!.getAttribute('data-lighthouse-card')!
+    await userEvent.click(set)
+    await waitFor(() => expect(server.lighthouses).toEqual([id]))
+    expect(document.querySelector(`[data-tree-node="${id}"] [data-tree-lighthouse]`)).not.toBeNull()
+    expect(window.localStorage.getItem(GUIDE_SEEN_KEY)).toBe('1')
+  })
+
+  it('does not open by itself once put aside, and opens from its button', async () => {
+    window.localStorage.setItem(GUIDE_SEEN_KEY, '1')
+    draw({ year: 9 })
+    await act(async () => {})
+    expect(screen.queryByRole('region', { name: 'Find a lighthouse with Murmi' })).toBeNull()
+    fireEvent.click(document.querySelector('[data-lighthouse-toggle]')!)
+    expect(await screen.findByRole('region', { name: 'Find a lighthouse with Murmi' })).toBeInTheDocument()
+  })
+})

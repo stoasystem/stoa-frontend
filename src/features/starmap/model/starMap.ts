@@ -151,6 +151,12 @@ export type Star = {
   litAtSource?: 'observed' | 'backfilled' | 'quiz' | null
   /** When a lost star quiz can be taken again, ISO 8601; null or absent when it can now (stoa-backend#165). */
   starQuizRetryAt?: string | null
+  /** Its HarmoS school year (stoa-backend#751/#760); absent or null when the curriculum does not say. */
+  schoolYear?: number | null
+  /** Questions of it answered wrong and not right since (stoa-backend#765); a gap's evidence. */
+  wrongAnswers?: number
+  /** Lost a star quiz and not lit since, cooldown over or not (stoa-backend#765); a gap's evidence. */
+  starQuizLost?: boolean
   /**
    * The chapter of its star cluster's route this star sits in (#747, `route/chapters.ts`), set
    * where the sky is laid out as star clusters (`layoutClusteredSky`). Its presence marks such a
