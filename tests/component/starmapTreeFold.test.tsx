@@ -41,7 +41,8 @@ function draw({
   gaps = false,
   wide = true,
   map,
-}: { year?: number; extras?: Partial<MapExtras> | null; server?: FakeLighthouseServer; onOpen?: (id: string) => void; gaps?: boolean; wide?: boolean; map?: StarMap } = {}) {
+  width,
+}: { year?: number; extras?: Partial<MapExtras> | null; server?: FakeLighthouseServer; onOpen?: (id: string) => void; gaps?: boolean; wide?: boolean; map?: StarMap; width?: number } = {}) {
   const tree = (
     <ConstellationTree
       map={map ?? mapFor(year, { gaps })}
@@ -49,7 +50,7 @@ function draw({
       subjectName="Mathematics"
       homeId={null}
       wide={wide}
-      width={wide ? 1280 : 375}
+      width={width ?? (wide ? 1280 : 375)}
       top={0}
       bottom={wide ? 600 : 700}
       reducedMotion
@@ -239,5 +240,20 @@ describe('a prerequisite far above (ADR 0008 point 4)', () => {
     expect(far.map((g) => g.getAttribute('data-tree-branch'))).toEqual([pair!.child])
     expect(far[0].querySelector('g')!.getAttribute('stroke-dasharray')).toBe('6 6')
     expect(document.querySelectorAll('g[stroke-dasharray="6 6"]')).toHaveLength(1)
+  })
+})
+
+describe('the bar of the one picked', () => {
+  it('names under the bar make way while it is open, and come back when the pick goes', async () => {
+    // 1024 wide, as the preview's 1211-px window gives the tree: number systems is named in the corner the bar takes.
+    draw({ year: 9, width: 1024 })
+    const names = () => [...document.querySelectorAll('[data-tree-name]')].map((e) => e.getAttribute('data-tree-name'))
+    const before = names()
+    await userEvent.click(document.querySelector('[data-tree-node="math-statistics"]')!)
+    expect(document.querySelector('[data-tree-open="math-statistics"]')).not.toBeNull()
+    expect(names()).not.toContain('math-number-systems')
+    expect(names()).toContain('math-statistics')
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(names()).toEqual(before)
   })
 })

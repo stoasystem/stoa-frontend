@@ -70,6 +70,8 @@ export const TREE = {
   pickFade: 0.18,
   /** 卡 143：名字估宽（每字 px）、左右内边距、各样子的高、离星的距离；放不下时按优先级让位。 */
   name: { charPx: 7, padPx: 16, lineH: { next: 24, active: 26, done: 38, open: 22, later: 22 }, gapPx: 8 },
+  /** The bar for the one picked, at the tree's top: its height (min-h-11), and on wide its inset and widest. */
+  openBar: { h: 44, wideInset: 24, wideMax: 340, phoneInset: 12 },
 } as const
 
 /** 卡 143：树上名字的样子；顺序也是放不下时谁先留。 */
@@ -459,8 +461,31 @@ export function ConstellationTree({
   // 卡 143：每座都写短名；名字互相压到或压到别的星时，按 next、学习中、集齐、可学、推荐先学别处的顺序留，指到或选中的总写。
   const edgeOf = (at: Point) => (at.x < width * TREE.edge ? 'start' : at.x > width * (1 - TREE.edge) ? 'end' : undefined)
   const shown = new Set<string>()
+  // While one is picked, its bar sits at the top: a name it would cover makes way (the bar names the one picked).
+  const underBar = new Set<string>()
   {
     const N = TREE.name
+    const B = TREE.openBar
+    const nameBox = (n: PlacedNode, look: TreeLook): NameBox => {
+      const at = centre(n)
+      const w = short(n.id).length * N.charPx + N.padPx
+      const h = N.lineH[look]
+      const edge = edgeOf(at)
+      const x0 = edge === 'start' ? at.x - half : edge === 'end' ? at.x + half - w : at.x - w / 2
+      return { x0, y0: at.y - half - N.gapPx - h, x1: x0 + w, y1: at.y - half - N.gapPx }
+    }
+    const bar: NameBox | null =
+      picked && byId.has(picked)
+        ? wide
+          ? { x0: B.wideInset, y0: 0, x1: B.wideInset + Math.min(B.wideMax, width - 2 * B.wideInset), y1: B.h + N.gapPx }
+          : { x0: B.phoneInset, y0: 0, x1: width - B.phoneInset, y1: B.h + N.gapPx }
+        : null
+    if (bar) {
+      for (const n of placed.nodes) {
+        const p = byId.get(n.id)
+        if (overlaps(bar, nameBox(n, p ? treeLook(p, n.id === homeId && p.state !== 'done') : 'later'))) underBar.add(n.id)
+      }
+    }
     // Fog and horizon stay unnamed (a lighthouse or the one picked is named below anyway); the rest compete as card 143 says.
     const drawn = placed.nodes.filter((n) => n.band !== 'fog' && n.band !== 'horizon')
     const discs: NameBox[] = placed.nodes.map((n) => {
@@ -472,14 +497,10 @@ export function ConstellationTree({
       .filter((e): e is { n: PlacedNode; p: RegionProgress } => Boolean(e.p))
       .map((e) => ({ ...e, look: treeLook(e.p, e.n.id === homeId && e.p.state !== 'done') }))
       .sort((a, b) => Number(b.n.id === related) - Number(a.n.id === related) || LOOK_RANK[a.look] - LOOK_RANK[b.look])
-    const taken: NameBox[] = []
+    const taken: NameBox[] = bar ? [bar] : []
     for (const { n, look } of order) {
-      const at = centre(n)
-      const w = short(n.id).length * N.charPx + N.padPx
-      const h = N.lineH[look]
-      const edge = edgeOf(at)
-      const x0 = edge === 'start' ? at.x - half : edge === 'end' ? at.x + half - w : at.x - w / 2
-      const box = { x0, y0: at.y - half - N.gapPx - h, x1: x0 + w, y1: at.y - half - N.gapPx }
+      if (underBar.has(n.id)) continue
+      const box = nameBox(n, look)
       const clear = !taken.some((b) => overlaps(b, box)) && !discs.some((d) => overlaps(d, box))
       if (clear || n.id === related) {
         shown.add(n.id)
@@ -623,7 +644,7 @@ export function ConstellationTree({
           const next = n.id === homeId && !done(p)
           const quiet = n.band === 'fog' || n.band === 'horizon'
           // Card 143 decides which names fit; a lighthouse and the one picked are always named.
-          const named = shown.has(n.id) || lighthouse || related === n.id
+          const named = !underBar.has(n.id) && (shown.has(n.id) || lighthouse || related === n.id)
           const look = p ? treeLook(p, next) : 'later'
           const lit = p ? t('summary.lit', { lit: p.lit, total: p.total }) : ''
           const aria = horizon
