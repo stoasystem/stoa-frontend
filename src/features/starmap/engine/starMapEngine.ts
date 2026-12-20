@@ -2910,7 +2910,7 @@ export class StarMapEngine {
   private levelNow(): ZoomLevel {
     // 卡 139：取景为了整座星座都在可用区域里，倍率可能不到门槛：选中的星仍是第 3 级、选中的星座区仍是第 2 级，
     // 直到从取景处再拉远 LEVELS.hysteresis。
-    // 卡 137 补：先看这一条。星座区的取景常常正是最远的倍率（转盘的倍率），以前先按「最远一律第 1 级」判掉，
+    // 卡 137 补 / 卡 143：先看这一条。星座区（大星座）的取景常常正是最远的倍率（转盘的倍率），以前先按「最远一律第 1 级」判掉，
     // 刚落在星座区上时画布还当第 1 级，星名不出来，呼吸的星也不呼吸。
     const chosen = this.target.layer === 'star' ? 3 : this.target.layer === 'nebula' ? 2 : 1
     const held = chosen > 1 && this.figured && this.view.k >= this.chosenK() * (1 - LEVELS.hysteresis)
@@ -3119,8 +3119,8 @@ export class StarMapEngine {
       glyphSize,
       breath,
       starLabelAlpha: figured ? this.levelAmount : wholeView ? 0 : starNameAlpha(starPx),
-      // 卡 139 补：星座天空第 2 级只写关键星的名字，其余的放大到第 3 级才写（悬停、聚焦照旧）。
-      restStarNames: figured ? this.detailAmount : restStarNameAlpha(starPx),
+      // 卡 143：星座天空每颗星都写序号与短名（第 2 级起），取代卡 139 补「第 2 级只写关键星」；挤不下时按关键星、在学、点亮的先后让位。
+      restStarNames: figured ? 1 : restStarNameAlpha(starPx),
       hoveredStar: wholeView ? -1 : this.hoveredStar,
       pressedStar: this.pressedStar,
       starNameReach: figured ? undefined : { x: width * this.view.fx, y: height * this.view.fy, ...starNameReach(starPx, Math.min(width, height)) },

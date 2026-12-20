@@ -197,7 +197,8 @@ describe('卡 138 补：星座近景，行星换学科、星座名打开列表',
       expect(found).not.toBeNull()
       return found!
     })
-    const name = screen.getByRole('heading', { level: 1 }).textContent!
+    // 卡 143：标题写短名，全名在它的无障碍名里；星座列表按钮也说全名。
+    const name = screen.getByRole('heading', { level: 1 }).getAttribute('aria-label')!
     const index = within(heading).getByRole('button', { name: triggerName(name) })
     const planet = container.querySelector<HTMLElement>('[data-planet-toggle]')!
     expect(planet).not.toBeNull()

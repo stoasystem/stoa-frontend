@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { CLUSTER_TABLE } from '@/features/starmap/route/clusters'
+import { SHORT_NAMES } from '@/features/starmap/constellation/shortNames.data'
 import { nextSubject, regionById, regionProgress, subjectRegionProgress } from '@/features/starmap/constellation/regions'
 import { regionMembers } from '@/features/starmap/components/RegionShell'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
@@ -394,6 +395,14 @@ describe('the shell around the map (card 137)', () => {
       expect(node.querySelector('svg[data-state]')?.getAttribute('data-state')).toBe(progress.state)
       expect(node).toHaveAccessibleName(new RegExp(`^${map.nebulae.find((n) => n.topicId === node.dataset.treeNode)!.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, `))
     }
+    // 卡 143：节点下写短名，带学习状态的样子；推荐的那座一定写，全名留在无障碍名里。
+    const labels = [...tree.querySelectorAll<HTMLElement>('[data-tree-name]')]
+    expect(labels.length).toBeGreaterThan(1)
+    for (const label of labels) {
+      expect(label.textContent).toContain(SHORT_NAMES[label.dataset.treeName!]!.en!)
+      expect(['next', 'active', 'done', 'open', 'later']).toContain(label.dataset.look)
+    }
+    expect(labels.filter((label) => label.dataset.look === 'next')).toHaveLength(1)
     const pick = nodes[0].dataset.treeNode!
     // The first click picks it and draws the way there; the second enters.
     await user.click(nodes[0])

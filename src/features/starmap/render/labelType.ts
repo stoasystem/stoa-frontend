@@ -10,19 +10,21 @@
 export type LabelFace = { readonly px: number; readonly weight: number }
 
 export const LABEL_TYPE = {
-  /** 选中的、下一步的、在学的星名：15 / 600（近 M3 Title Small）。 */
-  strong: { px: 15, weight: 600 },
+  /** 选中的、下一步（推荐）的、在学的星名：卡 143 定为 13 / 700，与其余同号，只加粗。 */
+  strong: { px: 13, weight: 700 },
   /** 其余的星名：13 / 500。 */
   name: { px: 13, weight: 500 },
   /** 去向弯线在屏幕边上的名字：13 / 500。 */
   edge: { px: 13, weight: 500 },
-  /** 「下一步：」前缀：13 / 500，淡一级的字色。 */
-  prefix: { px: 13, weight: 500 },
-  /** 卡 140：星前的两位序号：12 / 500（数字字），淡一级的字色；与名字的间距。 */
-  number: { px: 12, weight: 500 },
+  /** 卡 143：推荐星名字胶囊后的「Next」小字：11 / 600，金色。 */
+  next: { px: 11, weight: 600 },
+  /** 卡 143：星前两位序号写在小圆片里：11 / 500（数字字）；与名字的间距。 */
+  number: { px: 11, weight: 500 },
   numberGapPx: 6,
-  /** 画布上任何文字都不小于这个字号。 */
+  /** 画布上的文字一般不小于这个字号（星座名的第二行等）。 */
   minPx: 12,
+  /** 卡 143 的序号圆片与「Next」小字是 11px：星名标签的字号下限。 */
+  floorPx: 11,
   /** 行高，字号的倍数。 */
   lineHeight: 1.35,
   /** 字下一圈天空色的描边：宽、不透明度；圆角连接。先画在字后面，像地图标注的挖空，穿过字的线在字处断开。 */
@@ -38,17 +40,17 @@ export const LABEL_TYPE = {
 } as const
 
 /** 等字体到位时探的字：星名用到的最重一档。 */
-export const LABEL_FONT_PROBE_PX = 14
-export const LABEL_FONT_PROBE_WEIGHT = 600
+export const LABEL_FONT_PROBE_PX = 13
+export const LABEL_FONT_PROBE_WEIGHT = 700
 
-/** Canvas 的 font 串：字重、字号（不小于 `minPx`）、字族。 */
+/** Canvas 的 font 串：字重、字号（不小于 `floorPx`）、字族。 */
 export function labelFont(face: LabelFace, family: string): string {
-  return `${face.weight} ${Math.max(LABEL_TYPE.minPx, face.px)}px ${family}`
+  return `${face.weight} ${Math.max(LABEL_TYPE.floorPx, face.px)}px ${family}`
 }
 
 /** 一行 `face` 字的行高，px。 */
 export function labelLineHeight(face: LabelFace): number {
-  return Math.round(Math.max(LABEL_TYPE.minPx, face.px) * LABEL_TYPE.lineHeight)
+  return Math.round(Math.max(LABEL_TYPE.floorPx, face.px) * LABEL_TYPE.lineHeight)
 }
 
 type Rgba = { r: number; g: number; b: number; a: number }

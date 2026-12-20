@@ -114,7 +114,7 @@ describe('the folded constellation tree', () => {
     const alsoBefore = document.querySelectorAll('.starmap-tree-also').length
     await userEvent.click(within(fogged).getByRole('button'))
     expect(onOpen).not.toHaveBeenCalled()
-    expect(fogged.querySelector('.starmap-tree-name')).toHaveTextContent('Functions, trigonometry and derivatives')
+    expect(fogged.querySelector('.starmap-tree-name')).toHaveTextContent(/^Functions$/) // card 143: the short name
     expect(document.querySelectorAll('.starmap-tree-also').length).toBeGreaterThan(alsoBefore)
     await userEvent.click(document.querySelector('[data-tree-open="math-functions"]')!)
     expect(onOpen).toHaveBeenCalledWith('math-functions')
@@ -170,7 +170,7 @@ describe('lighthouses on the tree', () => {
     const mark = document.querySelector('[data-tree-node="math-functions"]')!
     expect(mark.querySelector('[data-tree-lighthouse]')).not.toBeNull()
     expect(mark).toHaveAccessibleName(/Lighthouse: Functions, trigonometry and derivatives/)
-    expect(mark.closest('li')!.querySelector('.starmap-tree-name')).toHaveTextContent('Functions, trigonometry and derivatives')
+    expect(mark.closest('li')!.querySelector('.starmap-tree-name')).toHaveTextContent(/^Functions$/)
     const route = document.querySelector('[data-lighthouse-route]')!.getAttribute('data-lighthouse-route')!.split(' ')
     expect(route).toEqual(expect.arrayContaining(['math-functions', 'horizon-math-linear-algebra', 'math-vectors']))
     expect(document.querySelectorAll('[data-lighthouse-step]').length).toBeGreaterThan(0)

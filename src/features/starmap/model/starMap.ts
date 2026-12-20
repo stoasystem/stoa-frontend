@@ -103,6 +103,8 @@ export type KnowledgeSkill = {
 export type Nebula = {
   topicId: string
   name: string
+  /** 卡 143：画在星图与星座树上的短名；没有时用 name。 */
+  shortName?: string
   order: number
   subjectId?: string
 }
@@ -118,9 +120,10 @@ export type Star = {
   unitId: string
   name: string
   /**
-   * The short form of `name` drawn as the star's label on the canvas (`starLabel`); null or
-   * absent: none, the label is `name`. Everything else -- the card, the search, a screen
-   * reader, the relation rows -- says the full `name`.
+   * The short form of `name` drawn as the star's label on the canvas and the learning-order strip
+   * (`starLabel`, card 143); null or absent: none, the label is `name`. Everything else -- the card,
+   * the search, a screen reader, the relation rows -- says the full `name`. The backend's short name,
+   * replaced by the four-language one in `shortNames.data.ts` where that has one (card 143).
    */
   shortName?: string | null
   /** The topic this unit belongs to. */
@@ -272,7 +275,12 @@ export function subjectOfNebula(map: Pick<StarMap, 'nebulae' | 'subject'>, nebul
   return map.nebulae.find((nebula) => nebula.topicId === nebulaId)?.subjectId ?? map.subject.subjectId
 }
 
+/** 卡 143：星或星座区在图上写的名字：有短名写短名，否则写全名。 */
+export function shortNameOf(item: { name: string; shortName?: string | null }): string {
+  return item.shortName?.trim() || item.name
+}
+
 /** What the canvas writes beside a star: its short name where it has one, else its name. */
 export function starLabel(star: Pick<Star, 'name' | 'shortName'>): string {
-  return star.shortName?.trim() || star.name
+  return shortNameOf(star)
 }

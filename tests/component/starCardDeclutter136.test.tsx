@@ -23,7 +23,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
 import { StarMapView } from '@/features/starmap/components/StarMapView'
 import { projectStarMap } from '@/features/starmap/readModelSource'
-import { subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
+import { shortNameOf, subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { pathForTarget, type LayerTarget } from '@/features/starmap/view/layers'
 import i18n from '@/i18n'
 import de from '@/i18n/locales/de/starmap.json'
@@ -138,7 +138,9 @@ describe('the star map with a card open says each thing once (card 136 follow-up
     expect(card.querySelector('[data-star-back], [data-star-belongs]')).toBeNull()
     expect(card.textContent).not.toContain(nebula.name)
     const crumb = container.querySelector<HTMLAnchorElement>('[data-starmap-crumb-nebula]')!
-    expect(crumb.textContent).toBe(nebula.name)
+    // 卡 143：路径上的星座名写短名，全名在 title 里。
+    expect(crumb.textContent).toBe(shortNameOf(nebula))
+    expect(crumb.getAttribute('title')).toBe(nebula.name)
     const nebulaPath = pathForTarget(subjectOfNebula(map, nebula.topicId), { layer: 'nebula', nebulaId: nebula.topicId })
     expect(crumb.getAttribute('href')).toBe(nebulaPath)
     act(() => {
