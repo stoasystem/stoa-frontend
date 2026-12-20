@@ -567,9 +567,11 @@
   --starmap-switch-fade: 120ms;
   /* 星座页头的点亮分段条宽度（原学习顺序条的 2.4 步，条子去掉后单独留下）。 */
   --starmap-segments-width: 125px;
-  /* 卡 137 / 卡 140：星座近景底部的学习顺序条。 */
-  --starmap-order-width: 840px;
+  /* 卡 137 / 卡 140：星座近景底部的学习顺序条；卡 143 每格带短名，放宽到 1120。 */
+  --starmap-order-width: 1120px;
   --starmap-order-step: 52px;
+  /* 卡 143：手机学习顺序条每格带短名，比只有序号时宽 */
+  --starmap-order-label: 96px;
   --starmap-card-width: 360px;
   --starmap-top-line-fallback: 76px;
   /*

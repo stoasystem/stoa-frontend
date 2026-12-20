@@ -11,7 +11,7 @@ import { ChevronRight } from 'lucide-react'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import { subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import { subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
-import type { StarMap } from '@/features/starmap/model/starMap'
+import { shortNameOf, type StarMap } from '@/features/starmap/model/starMap'
 import { cn } from '@/lib/utils'
 
 /** 布局参数，CSS px。 */
@@ -37,7 +37,23 @@ export const TREE = {
   halo: 0.48,
   /** 离左右边多近时，名字改为贴边对齐，占树宽的比例。 */
   edge: 0.3,
+  /** 卡 143：名字估宽（每字 px）、左右内边距、各样子的高、离星的距离；放不下时按优先级让位。 */
+  name: { charPx: 7, padPx: 16, lineH: { next: 24, active: 26, done: 38, open: 22, later: 22 }, gapPx: 8 },
 } as const
+
+/** 卡 143：树上名字的样子；顺序也是放不下时谁先留。 */
+type TreeLook = 'next' | 'active' | 'done' | 'open' | 'later'
+const LOOK_RANK: Record<TreeLook, number> = { next: 0, active: 1, done: 2, open: 3, later: 4 }
+
+function treeLook(p: RegionProgress, next: boolean): TreeLook {
+  if (next) return 'next'
+  if (p.state === 'done') return 'done'
+  if (p.state === 'active' || p.state === 'started') return 'active'
+  return p.startBlockedBy ? 'later' : 'open'
+}
+
+type NameBox = { x0: number; y0: number; x1: number; y1: number }
+const overlaps = (a: NameBox, b: NameBox) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
 
 /** 树上的一座：一颗星。 */
 function TreeStar({ p, size }: { p: RegionProgress; size: number }) {
@@ -219,10 +235,44 @@ export function ConstellationTree({
   }
   const done = (p: RegionProgress | undefined) => p?.state === 'done'
   const relatedRegion = related ? byId.get(related) : undefined
-  const name = (id: string) => map.nebulae.find((n) => n.topicId === id)?.name ?? t(byId.get(id)?.region.nameKey ?? id)
+  const nebulaOf = (id: string) => map.nebulae.find((n) => n.topicId === id)
+  const name = (id: string) => nebulaOf(id)?.name ?? t(byId.get(id)?.region.nameKey ?? id)
+  const short = (id: string) => {
+    const nebula = nebulaOf(id)
+    return nebula ? shortNameOf(nebula) : name(id)
+  }
+  // 卡 143：每座都写短名；名字互相压到或压到别的星时，按 next、学习中、集齐、可学、推荐先学别处的顺序留，指到或选中的总写。
+  const edgeOf = (at: Point) => (at.x < width * TREE.edge ? 'start' : at.x > width * (1 - TREE.edge) ? 'end' : undefined)
+  const shown = new Set<string>()
+  {
+    const N = TREE.name
+    const discs: NameBox[] = layout.nodes.map((n) => {
+      const at = centre(n)
+      return { x0: at.x - half, y0: at.y - half, x1: at.x + half, y1: at.y + half }
+    })
+    const order = layout.nodes
+      .map((n) => ({ n, p: byId.get(n.id) }))
+      .filter((e): e is { n: TreeNode; p: RegionProgress } => Boolean(e.p))
+      .map((e) => ({ ...e, look: treeLook(e.p, e.n.id === homeId && e.p.state !== 'done') }))
+      .sort((a, b) => Number(b.n.id === related) - Number(a.n.id === related) || LOOK_RANK[a.look] - LOOK_RANK[b.look])
+    const taken: NameBox[] = []
+    for (const { n, look } of order) {
+      const at = centre(n)
+      const w = short(n.id).length * N.charPx + N.padPx
+      const h = N.lineH[look]
+      const edge = edgeOf(at)
+      const x0 = edge === 'start' ? at.x - half : edge === 'end' ? at.x + half - w : at.x - w / 2
+      const box = { x0, y0: at.y - half - N.gapPx - h, x1: x0 + w, y1: at.y - half - N.gapPx }
+      const clear = !taken.some((b) => overlaps(b, box)) && !discs.some((d) => overlaps(d, box))
+      if (clear || n.id === related) {
+        shown.add(n.id)
+        taken.push(box)
+      }
+    }
+  }
   const open = picked && !wide ? byId.get(picked) : undefined
   return (
-    <div data-starmap-overlay data-constellation-tree className="starmap-tree pointer-events-auto absolute inset-x-0" style={{ top, height }}>
+    <div data-starmap-overlay data-constellation-tree className="starmap-tree pointer-events-auto absolute inset-x-0 isolate" style={{ top, height }}>
       <svg aria-hidden="true" width={width} height={height} className="absolute inset-0 overflow-visible">
         {layout.nodes.map((n) => {
           const parent = n.parent ? nodeOf.get(n.parent) : undefined
@@ -250,7 +300,8 @@ export function ConstellationTree({
           const at = centre(n)
           const label = name(n.id)
           const next = n.id === homeId && !done(p)
-          const named = next || related === n.id
+          const named = shown.has(n.id)
+          const look = treeLook(p, next)
           return (
             <li key={n.id} className={cn('absolute', named && 'z-10')} style={{ left: at.x - half, top: at.y - half, width: c.figure }}>
               <button
@@ -273,10 +324,22 @@ export function ConstellationTree({
               {named && (
                 <span
                   aria-hidden="true"
-                  data-edge={at.x < width * TREE.edge ? 'start' : at.x > width * (1 - TREE.edge) ? 'end' : undefined}
-                  className={cn('starmap-tree-name pointer-events-none absolute bottom-full left-1/2 t-meta', next || done(p) ? 'starmap-tree-name-lit' : 'text-type-primary')}
+                  data-tree-name={n.id}
+                  data-look={look}
+                  data-edge={edgeOf(at)}
+                  className={cn('starmap-tree-name pointer-events-none absolute bottom-full left-1/2', `starmap-tree-name-${look}`)}
                 >
-                  {label}
+                  <span className="starmap-tree-name-text">{short(n.id)}</span>
+                  {look === 'done' && (
+                    <span className="starmap-tree-name-count t-number">
+                      {p.lit} / {p.total}
+                    </span>
+                  )}
+                  {look === 'active' && (
+                    <span className="starmap-tree-name-bar">
+                      <span style={{ width: `${p.total > 0 ? (p.lit / p.total) * 100 : 0}%` }} />
+                    </span>
+                  )}
                 </span>
               )}
             </li>
@@ -290,7 +353,7 @@ export function ConstellationTree({
           onClick={() => onOpen(open.region.regionId)}
           className="starmap-flat absolute inset-x-3 top-0 flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--corner-list)] px-3 py-1.5 text-left"
         >
-          <span className="min-w-0 flex-1 t-label t-clamp-1 text-type-primary">{name(open.region.regionId)}</span>
+          <span className="min-w-0 flex-1 t-label t-clamp-1 text-type-primary">{short(open.region.regionId)}</span>
           <span className="t-meta text-type-dim">
             {open.lit} / {open.total}
           </span>

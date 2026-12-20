@@ -3,6 +3,9 @@
  * /practice/knowledge-map/stars, localised like `name`, null or absent where the knowledge base
  * has none): the label drawn on the canvas only. The card, the search, a screen reader's links
  * and the relation rows keep the full `name`.
+ *
+ * Card 143: the four-language table (constellation/shortNames.data.ts) is the short name where it has
+ * one; the backend's is the fallback. The learning-order strip under the sky writes it too.
  */
 import { act, render, screen } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
@@ -13,6 +16,7 @@ import { StarMapView } from '@/features/starmap/components/StarMapView'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { starLabel, type StarMap } from '@/features/starmap/model/starMap'
 import { projectStarMap } from '@/features/starmap/readModelSource'
+import { SHORT_NAMES } from '@/features/starmap/constellation/shortNames.data'
 import type { SceneData } from '@/features/starmap/render/types'
 import { pathForTarget, type LayerTarget } from '@/features/starmap/view/layers'
 import i18n from '@/i18n'
@@ -48,13 +52,12 @@ describe('a star’s short name', () => {
     expect(starLabel({ name: 'Addition and subtraction up to 1000', shortName: '  ' })).toBe('Addition and subtraction up to 1000')
   })
 
-  it('comes through the read model to the star', () => {
+  it('comes through the read model to the star, the four-language table first (card 143)', () => {
     const { response, absent, none, short } = sky()
     const map = projectStarMap(response, { subjectId: 'math', language: 'en' })
     const byId = new Map(map.stars.map((star) => [star.unitId, star]))
-    expect(byId.get(short)!.shortName).toBe(response.stars.find((s) => s.unitId === short)!.shortName)
-    expect(byId.get(none)!.shortName).toBeNull()
-    expect(byId.get(absent)!.shortName).toBeUndefined()
+    // The table has every star of the demo sky: it wins over the backend's, and fills in where the backend has none.
+    for (const id of [short, none, absent]) expect(byId.get(id)!.shortName).toBe(SHORT_NAMES[id]!.en)
   })
 
   it('is what the canvas is handed to draw (and measure) beside each star', () => {
@@ -72,10 +75,10 @@ describe('a star’s short name', () => {
     const of = (unitId: string) => map.stars.find((s) => s.unitId === unitId)!
     // One label per star, each the star's short name where it has one.
     expect([...scene.names].sort()).toEqual(map.stars.map(starLabel).sort())
-    expect(scene.names).toContain(of(short).shortName)
-    expect(scene.names).not.toContain(of(short).name)
-    expect(scene.names).toContain(of(none).name)
-    expect(scene.names).toContain(of(absent).name)
+    for (const id of [short, none, absent]) {
+      expect(scene.names).toContain(of(id).shortName)
+      expect(scene.names).not.toContain(of(id).name)
+    }
   })
 })
 
@@ -118,6 +121,7 @@ describe('everything but the canvas keeps the full name', () => {
     expect(card).not.toBeNull()
     expect(card.textContent).toContain(star.name)
     expect(card.textContent).not.toContain(star.shortName!)
-    expect(screen.queryAllByText(star.shortName!)).toHaveLength(0)
+    // Card 143: only the learning-order strip under the sky writes the short name.
+    for (const each of screen.queryAllByText(star.shortName!)) expect(each.closest('[data-order-name]')).not.toBeNull()
   })
 })

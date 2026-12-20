@@ -19,6 +19,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 const TEXT: CanvasText = {
   startHere: 'Start here',
+  next: 'Next',
   collected: 'Collected',
   locked: 'Locked',
 }

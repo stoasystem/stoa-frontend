@@ -30,7 +30,7 @@ export type CanvasText = {
   startHere: string
   collected: string
   locked: string
-  /** 卡 139 补：该去的那颗星名字前的「下一步：」。 */
+  /** 卡 143：推荐星（与卡 139 补的下一步那颗）名字胶囊后的小字「Next」。 */
   next?: string
 }
 
@@ -57,6 +57,8 @@ export type StarMapTheme = {
   text: string
   textBody: string
   textCaption: string
+  /** 卡 143：未解锁星的名字，--on-sky-text-muted；缺省时用 textCaption。 */
+  textMuted?: string
   fontFamily: string
   /** The connection lines (#121); `LINK_INK` (render/links.ts) when absent. */
   links?: LinkInk

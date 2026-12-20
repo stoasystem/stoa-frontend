@@ -60,6 +60,8 @@ export function buildSearchIndex(map: Pick<StarMap, 'stars' | 'subjects' | 'subj
   const galaxyOf = new Map(galaxies.map((g) => [subjectKey(g.subjectId), g]))
   const entries: SearchEntry[] = []
   const regionInfo = new Map<string, { region: ConstellationRegion; constellation: string; subjectId: string; subjectName: string }>()
+  // 卡 143：短名也能搜到。
+  const nebulaShort = new Map(map.nebulae.flatMap((n) => (n.shortName ? [[n.topicId, n.shortName] as const] : [])))
   let order = 0
   for (const galaxy of galaxies) {
     for (const progress of subjectRegionProgress(map, galaxy.subjectId)) {
@@ -82,7 +84,7 @@ export function buildSearchIndex(map: Pick<StarMap, 'stars' | 'subjects' | 'subj
         started: progress.state !== 'untouched',
         order: order++,
         foldedName: foldText(name),
-        haystack: foldText([name, constellation, latin].join(' ')),
+        haystack: foldText([name, nebulaShort.get(region.regionId) ?? '', constellation, latin].join(' ')),
       })
     }
   }
@@ -113,7 +115,7 @@ export function buildSearchIndex(map: Pick<StarMap, 'stars' | 'subjects' | 'subj
       started: look === 'lit' || look === 'in_progress',
       order: 0,
       foldedName: foldText(star.name),
-      haystack: foldText(star.name),
+      haystack: foldText([star.name, star.shortName ?? ''].join(' ')),
     })
   }
   // 知识点的自然顺序：所在星座区的先后，再按星序。

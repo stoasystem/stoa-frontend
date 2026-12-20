@@ -18,20 +18,22 @@ const ON_SKY = { text: '#EDE9DE', textBody: 'rgba(255, 255, 255, 0.75)', textCap
 
 describe('the label type tokens', () => {
   it('sets the sizes, weights and line height of every canvas label in one place', () => {
-    expect(LABEL_TYPE.strong).toEqual({ px: 15, weight: 600 })
+    // 卡 143：推荐、在学、选中的星名与其余同号，只加粗；序号圆片与「Next」小字 11px。
+    expect(LABEL_TYPE.strong).toEqual({ px: 13, weight: 700 })
     expect(LABEL_TYPE.name).toEqual({ px: 13, weight: 500 })
     expect(LABEL_TYPE.edge).toEqual({ px: 13, weight: 500 })
-    expect(LABEL_TYPE.prefix).toEqual({ px: 13, weight: 500 })
+    expect(LABEL_TYPE.next).toEqual({ px: 11, weight: 600 })
+    expect(LABEL_TYPE.number).toEqual({ px: 11, weight: 500 })
     expect(LABEL_TYPE.lineHeight).toBe(1.35)
     expect(LABEL_TYPE.halo).toEqual({ widthPx: 4, alpha: 1 })
     expect(LABEL_TYPE.gapPx).toBe(10)
     expect(LABEL_TYPE.leaderBeyondPx).toBe(24)
-    expect(labelFont(LABEL_TYPE.strong, 'Nunito, sans-serif')).toBe('600 15px Nunito, sans-serif')
+    expect(labelFont(LABEL_TYPE.strong, 'Nunito, sans-serif')).toBe('700 13px Nunito, sans-serif')
     expect(labelLineHeight(LABEL_TYPE.name)).toBe(18)
   })
 
-  it('never goes below 12 px', () => {
-    expect(labelFont({ px: 10, weight: 500 }, 'Nunito')).toBe('500 12px Nunito')
+  it('never goes below 11 px (card 143: the number badge and the "Next" tag)', () => {
+    expect(labelFont({ px: 10, weight: 500 }, 'Nunito')).toBe('500 11px Nunito')
   })
 
   it('keeps every ink at 4.5:1 against the sky, dimmed or not', () => {
@@ -81,7 +83,7 @@ describe('waiting for the label font', () => {
     const onChange = vi.fn()
     const watch = watchLabelFont('Nunito, sans-serif', onChange, fake.fonts)
     expect(watch.ready).toBe(false)
-    expect(fake.loads).toEqual(['600 14px Nunito, sans-serif'])
+    expect(fake.loads).toEqual(['700 13px Nunito, sans-serif'])
     fake.finish()
     await Promise.resolve()
     await Promise.resolve()

@@ -1,6 +1,6 @@
 /*
- * 卡 139 补：第 1 级（转盘正中那座）与第 2 级（对准的星座）里，该去的那颗星（restingNext）名字写成「下一步：名字」，
- * 只写这一次（不再另写平常的名字）；点这行字和点星一样，打开那颗星的星卡。
+ * 卡 139 补：第 1 级（转盘正中那座）与第 2 级（对准的星座）里，该去的那颗星（restingNext）的名字一定写，只写这一次；
+ * 卡 143：名字套金色描边胶囊，胶囊后跟「Next」小字。点这行字和点星一样，打开那颗星的星卡。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
@@ -19,7 +19,7 @@ const TEXT: CanvasText = {
   startHere: 'Start here',
   collected: 'Collected',
   locked: 'Locked',
-  next: 'Next:',
+  next: 'Next',
 }
 
 function sky(width = 1280, height = 800) {
@@ -58,16 +58,16 @@ function expectNextLabel(s: ReturnType<typeof sky>) {
   const [box] = boxes
   const name = starLabel(s.stars[box.star])
   const texts = s.counter.texts!
-  // The prefix (muted) and the short name (bright), inside the label's box.
+  // The short name (in its pill) and the "Next" tag after it, inside the label's box.
   const inBox = (t: { x: number; y: number }) => t.x >= box.x0 - 1 && t.x <= box.x1 + 1 && t.y >= box.y0 - 1 && t.y <= box.y1 + 1
-  expect(texts.some((t) => t.text === 'Next:' && inBox(t))).toBe(true)
+  expect(texts.some((t) => t.text === 'Next' && inBox(t))).toBe(true)
   expect(texts.some((t) => t.text.trim().length > 0 && name.startsWith(t.text.trim().replace(/…$/, '')) && inBox(t))).toBe(true)
   // Never named a second time elsewhere.
   expect((s.real.stats.starNames ?? []).filter((each) => each.star === box.star)).toHaveLength(1)
   return box
 }
 
-describe('Next: <name> beside the breathing star (card 139 follow-up)', () => {
+describe('<name> Next beside the breathing star (card 139 follow-up, card 143 pill)', () => {
   it('at level 1 names the next star of the constellation in the middle of the carousel', () => {
     const s = sky()
     expect(s.engine.zoomLevel).toBe(1)

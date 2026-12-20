@@ -16,6 +16,7 @@ import type { Nebula, Star, StarMap } from '@/features/starmap/model/starMap'
 import { CLUSTER_TABLE, type ClusterDefinition } from '@/features/starmap/route/clusters'
 import { layoutClusteredSky, type ClusteredSky, type ClusterRegion } from '@/features/starmap/route/clusteredSky'
 import { CONSTELLATIONS, REGIONS_137, SECTORS_137 } from '@/features/starmap/constellation/constellationSky.data'
+import { SHORT_NAMES } from '@/features/starmap/constellation/shortNames.data'
 import type { ConstellationData, ConstellationFigure, FigurePoint, RegionData } from '@/features/starmap/constellation/constellationTypes'
 import type { SupportedLanguage } from '@/i18n/languages'
 import { inRegion, SUBJECT_CYCLE, subjectRegionProgress } from '@/features/starmap/constellation/regions'
@@ -297,7 +298,7 @@ export function layoutConstellationSky(
         constellationId: figure.data?.id ?? null,
         latin: figure.data?.la ?? null,
         name: figure.data?.names[language] ?? null,
-        topicName: figure.name,
+        topicName: SHORT_NAMES[figure.regionId]?.[language] ?? figure.name,
         points,
         segments: figure.segments,
         kinds: figure.kinds.length === figure.segments.length ? figure.kinds : undefined,
@@ -308,8 +309,13 @@ export function layoutConstellationSky(
     cursor += galaxy.w + gap
   }
 
-  const stars = base.stars.map((star, i) => ({ ...star, topicId: map.stars[i].nebulaId, ...(placedAt.get(star.unitId) ?? { x: star.x, y: star.y }) }))
-  const nebulae: Nebula[] = base.nebulae
+  const stars = base.stars.map((star, i) => ({
+    ...star,
+    topicId: map.stars[i].nebulaId,
+    ...(placedAt.get(star.unitId) ?? { x: star.x, y: star.y }),
+    ...withShort(star.unitId, language),
+  }))
+  const nebulae: Nebula[] = base.nebulae.map((nebula) => ({ ...nebula, ...withShort(nebula.topicId, language) }))
   return { ...base, nebulae, stars, regions: regionMap, unit: k, figures }
 }
 
@@ -468,4 +474,10 @@ export function carouselHome(map: Pick<StarMap, 'stars'>, subjectId: string): st
   // A recommended star the regions table does not list (the demo knowledge point) counts in the region it is laid out in.
   const pick = withStart.find((p) => recommended.some((star) => inRegion(star, p.region))) ?? withStart[0] ?? all[0]
   return pick.region.regionId
+}
+
+/** 卡 143：有这一语的短名才带上 shortName。 */
+function withShort(id: string, language: SupportedLanguage): { shortName?: string } {
+  const short = SHORT_NAMES[id]?.[language]
+  return short ? { shortName: short } : {}
 }
