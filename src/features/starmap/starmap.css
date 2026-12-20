@@ -311,13 +311,70 @@
   border-radius: var(--corner-list);
 }
 
+/* 卡 143：每座都写短名；状态只靠颜色、字重、细描边和小进度条区分，不发光不动。 */
 .starmap-tree-name {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--space-4) / 2);
   margin-bottom: calc(var(--space-4) * 2);
-  padding: 0 var(--space-4);
+  padding: calc(var(--space-4) / 2) var(--space-8);
   transform: translateX(-50%);
   white-space: nowrap;
   border-radius: var(--corner-pill);
   background: var(--sky);
+  color: var(--on-sky-text-body);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+  font-weight: var(--type-meta-weight);
+  animation: starmap-tree-name-in var(--starmap-switch-fade) linear both;
+}
+
+.starmap-tree-name-next {
+  color: var(--on-sky-text);
+  font-weight: var(--type-label-weight);
+  box-shadow: inset 0 0 0 1.5px var(--lit);
+}
+
+.starmap-tree-name-active {
+  color: var(--on-sky-text);
+  font-weight: var(--type-label-weight);
+}
+
+.starmap-tree-name-done {
+  color: var(--lit);
+}
+
+.starmap-tree-name-later {
+  color: var(--on-sky-text-muted);
+}
+
+.starmap-tree-name-count {
+  color: var(--on-sky-text-caption);
+  font-size: var(--type-meta-size);
+  line-height: 1;
+}
+
+.starmap-tree-name-bar {
+  display: block;
+  width: 100%;
+  min-width: calc(var(--space-24) * 2);
+  height: var(--rule-width);
+  border-radius: var(--corner-pill);
+  background: var(--rule);
+  overflow: hidden;
+}
+
+.starmap-tree-name-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--lit);
+}
+
+@keyframes starmap-tree-name-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .starmap-tree-name[data-edge='start'] {
@@ -331,12 +388,9 @@
   transform: none;
 }
 
-.starmap-tree-name-lit {
-  color: var(--lit);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .starmap-tree-next-live {
+  .starmap-tree-next-live,
+  .starmap-tree-name {
     animation: none;
   }
 }

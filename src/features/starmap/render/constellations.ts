@@ -441,6 +441,7 @@ export function drawHorizon(ctx: CanvasRenderingContext2D, scene: SceneData, fra
 export function canvasText(t: (key: string) => string): CanvasText {
   return {
     startHere: t('canvas137.startHere'),
+    next: t('canvas137.next'),
     collected: t('canvas137.collected'),
     locked: t('canvas137.locked'),
     lit: t('canvas137.state.lit'),

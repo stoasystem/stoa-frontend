@@ -566,8 +566,10 @@
   --starmap-switch-shift: 48px;
   --starmap-switch-fade: 120ms;
   --starmap-port-width: 236px;
-  --starmap-order-width: 840px;
+  --starmap-order-width: 1120px;
   --starmap-order-step: 52px;
+  /* 卡 143：手机学习顺序条每格带短名，比只有序号时宽 */
+  --starmap-order-label: 96px;
   --starmap-card-width: 360px;
   --starmap-top-line-fallback: 76px;
   /*

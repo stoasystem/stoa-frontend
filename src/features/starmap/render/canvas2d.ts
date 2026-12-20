@@ -175,6 +175,9 @@ export const START_GUIDE = { widthPx: 1.2, dash: [4, 5], lineAlpha: 0.7, gapPx: 
 /** 卡 137：星名前的两位序号：字号、与名字的间距、相对名字基线下移。 */
 export const STAR_NUMBER = { px: 11, gapPx: 6, dropPx: 1.5 } as const
 
+/** 卡 143：星座天空星名按状态区分：序号圆片、学习中的进度细线、推荐星的描边胶囊与其后的小字。CSS px。 */
+export const STAR_LABEL = { badgePad: 3, badgeLine: 1.2, badgeDash: [2, 2], underline: 2, underlineGap: 2, pillX: 8, pillY: 3, pillLine: 1.5, pillRadius: 999, nextGap: 6, nextPx: 11, nextWeight: 600, boldWeight: 700 } as const
+
 /** 卡 137：星座天空的星框下限，px；未解锁星座在全景里压暗到的程度。 */
 export const STAR_BOX = { min: 14, lockedDim: 0.55 } as const
 
@@ -1387,13 +1390,25 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       if (frame.starLabelAlpha > 0.01 || (drag && drag.amount > 0.01)) {
         // 卡 137：星座天空的星名用正文字，前面是两位序号（数字字）；手机第 2 级只写序号。
         const fonts137 = colours.fonts ?? { heading: colours.fontFamily, body: colours.fontFamily, number: colours.fontFamily }
-        const nameFont = () => (figured ? setFontFamily(13, 500, fonts137.body) : setFont(13, 500))
+        // 卡 143：星座天空每颗星都写短名，样式按状态：点亮金字、学习中加粗白字带进度线、推荐描边胶囊、可学浅白、未解锁暗字。
+        const recommendedOnly = new Set(scene.recommendations ?? [])
+        type Look = 'lit' | 'progress' | 'next' | 'ready' | 'waiting'
+        const lookOf = (i: number): Look =>
+          recommendedOnly.has(i) ? 'next' : state[i] === STATE_LIT ? 'lit' : state[i] === STATE_IN_PROGRESS ? 'progress' : state[i] === STATE_READY ? 'ready' : 'waiting'
+        const boldAt = (i: number) => figured && (lookOf(i) === 'next' || lookOf(i) === 'progress')
+        const nameFont = (i = -1) => (figured ? setFontFamily(13, boldAt(i) ? STAR_LABEL.boldWeight : 500, fonts137.body) : setFont(13, 500))
         nameFont()
         const numberOf = (i: number) => (figured && scene.starNumber && scene.starNumber[i] > 0 ? String(scene.starNumber[i]).padStart(2, '0') : '')
-        // 卡 140：星座天空平时只写序号；选中、指到、推荐与学习中的星才写名字。
-        const recommendedOnly = new Set(scene.recommendations ?? [])
-        const numbersOnlyAt = (i: number) =>
-          figured && i !== frame.focusStar && i !== hovered && !recommendedOnly.has(i) && state[i] !== STATE_IN_PROGRESS && grabbed(i) <= 0
+        const nextText = figured ? (frame.text?.next ?? '') : ''
+        const nextWidth = (() => {
+          if (!nextText) return 0
+          setFontFamily(STAR_LABEL.nextPx, STAR_LABEL.nextWeight, fonts137.body)
+          const w = ctx.measureText(nextText).width
+          nameFont()
+          return w
+        })()
+        /** 推荐星的名字两侧留出胶囊的内边距，后面再跟小字。 */
+        const pillRoom = (i: number) => (figured && lookOf(i) === 'next' ? STAR_LABEL.pillX * 2 + (nextWidth ? STAR_LABEL.nextGap + nextWidth : 0) : 0)
         // 卡 138 B：星座天空里星名与序号的背景色描边加宽，从字下穿过的连线在字处断开。
         const nameHalo = figured ? LINE_LOOK.labelHalo : 3
         const numberWidth = (text: string) => {
@@ -1401,7 +1416,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           setFontFamily(STAR_NUMBER.px, 500, fonts137.number)
           const w = ctx.measureText(text).width
           nameFont()
-          return w
+          // 卡 143：序号画在小圆片里。
+          return figured ? Math.max(w + 4, STAR_NUMBER.px + STAR_LABEL.badgePad * 2) : w
         }
         ctx.textAlign = 'center'
         ctx.textBaseline = 'top'
@@ -1474,10 +1490,13 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           const entry = fadeOf(`s${i}`)
           const number = numberOf(i)
           const numberW = numberWidth(number)
-          const textLines = numbersOnlyAt(i) && number ? [] : (starNameLines[i] ??= linesOf(scene.names[i]))
+          nameFont(i)
+          const textLines = (starNameLines[i] ??= linesOf(scene.names[i]))
           const numberRoom = number ? numberW + (textLines.length ? STAR_NUMBER.gapPx : 0) : 0
           // 卡 140：状态由星的画法表达，星名下不再写状态行。
-          const nameWidth = textLines.length === 0 ? numberW + 6 : (starNameWidths[i] ??= Math.max(...textLines.map((l) => ctx.measureText(l).width)) + 6 + numberRoom)
+          const textWidth = textLines.length === 0 ? 0 : Math.max(...textLines.map((l) => ctx.measureText(l).width))
+          const nameWidth = textLines.length === 0 ? numberW + 6 : (starNameWidths[i] ??= textWidth + 6 + numberRoom + pillRoom(i))
+          nameFont()
           // A name in two lines is placed as the box of both (#755).
           const nameH = nameHeight(Math.max(1, textLines.length))
           // Every star tries the four sides, then the corners (#755: so a nebula's ordinary stars find room as it opens;
@@ -1487,7 +1506,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           const boxes = [...aroundDiscWide(x[i], y[i], r, nameWidth, nameH, 3), ...aroundDiscWide(x[i], y[i], r, nameWidth, nameH, 3 + nameKeep.farGap)]
           // On a phone any star's name may insist, though never over a key star (#755).
           // 卡 137：手机第 2 级只写序号，序号小，换个位置总放得下，不压别的星。
-          const insistsHere = !(numbersOnlyAt(i) && number) && (insist || (narrow && nameKeep.narrowRestInsist))
+          const insistsHere = insist || (narrow && nameKeep.narrowRestInsist)
           let box: Box | null = null
           if (base >= 0.01 && placedNames < STAR_NAMES_AT_MOST) {
             const reachY = r + 3 + nameKeep.farGap + nameH
@@ -1521,7 +1540,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
               const at = box
               entry.backed = circles.some((c) => boxHitsCircle(at, c)) || lines.some((s) => boxHitsSegment(at, s)) || onGalaxyName(at)
             }
-            if (!box && figured && !(numbersOnlyAt(i) && number)) {
+            if (!box && figured) {
               // 卡 137：星座近景里每颗星都要有序号与名字：没有空位时可以压线（垫底），但不压别的星。
               const crossing = placeLabel(preferred, { boxes: placed, circles, segments: [] }, labelArea, theirs)
               if (crossing) {
@@ -1547,8 +1566,11 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           }
           const at = box ?? (entry.slot >= 0 && entry.slot < boxes.length ? boxes[entry.slot] : null)
           if (!at || entry.alpha <= 0.001) continue
-          const color =
-            state[i] === STATE_LIT || state[i] === STATE_IN_PROGRESS ? colours.text : state[i] === STATE_READY ? colours.textBody : colours.textCaption
+          const look = lookOf(i)
+          const muted = colours.textMuted ?? colours.textCaption
+          const color = figured
+            ? look === 'lit' ? colours.lit : look === 'progress' || look === 'next' ? colours.text : look === 'ready' ? colours.textBody : muted
+            : state[i] === STATE_LIT || state[i] === STATE_IN_PROGRESS ? colours.text : state[i] === STATE_READY ? colours.textBody : colours.textCaption
           const alpha = Math.min(1, base * entry.alpha * kept(i))
           // A name on the far ring, or nearer another star than its own, is tied to its star
           // by a thin leader (#755), drawn under the name so the name's backing ends it.
@@ -1578,13 +1600,69 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             ctx.fill()
           }
           if (number) {
-            // 序号在左，名字左对齐跟在后面。
+            // 序号在左的小圆片里，名字左对齐跟在后面。
             ctx.globalAlpha = alpha
+            const d = numberW
+            const cx = at.x0 + 3 + d / 2
+            const cy = at.y0 + 1 + nameHeight(1) / 2 - 1
+            ctx.beginPath()
+            ctx.arc(cx, cy, d / 2, 0, Math.PI * 2)
+            let ink = flatInk.labelDim
+            if (look === 'lit') {
+              ctx.fillStyle = colours.lit
+              ctx.fill()
+              ink = colours.sky
+            } else {
+              ctx.fillStyle = colours.sky
+              ctx.fill()
+              ctx.lineWidth = STAR_LABEL.badgeLine
+              ctx.strokeStyle = look === 'progress' || look === 'next' ? colours.lit : look === 'ready' ? colours.textCaption : muted
+              if (look === 'waiting') ctx.setLineDash([...STAR_LABEL.badgeDash])
+              ctx.stroke()
+              ctx.setLineDash([])
+              ink = look === 'progress' || look === 'next' ? colours.lit : look === 'ready' ? colours.textBody : muted
+            }
             setFontFamily(STAR_NUMBER.px, 500, fonts137.number)
+            ctx.textAlign = 'center'
+            ctx.textBaseline = 'middle'
+            ctx.fillStyle = ink
+            ctx.fillText(number, cx, cy + 0.5)
+            ctx.textBaseline = 'top'
             ctx.textAlign = 'left'
-            outlinedText(number, at.x0 + 3, at.y0 + 1 + STAR_NUMBER.dropPx, flatInk.labelDim, colours.sky, nameHalo)
-            nameFont()
             textX = at.x0 + 3 + numberRoom
+          }
+          nameFont(i)
+          if (figured && look === 'next' && textLines.length > 0) {
+            // 推荐星：名字套一圈金色细描边胶囊，后面跟「Next」小字。
+            const h = nameHeight(textLines.length)
+            ctx.globalAlpha = alpha
+            ctx.beginPath()
+            const px0 = textX
+            const pw = textWidth + STAR_LABEL.pillX * 2
+            if (typeof ctx.roundRect === 'function') ctx.roundRect(px0, at.y0 + 1 - STAR_LABEL.pillY, pw, h + STAR_LABEL.pillY, Math.min(STAR_LABEL.pillRadius, (h + STAR_LABEL.pillY) / 2))
+            else ctx.rect(px0, at.y0 + 1 - STAR_LABEL.pillY, pw, h + STAR_LABEL.pillY)
+            ctx.fillStyle = colours.sky
+            ctx.fill()
+            ctx.lineWidth = STAR_LABEL.pillLine
+            ctx.strokeStyle = colours.lit
+            ctx.stroke()
+            if (nextText) {
+              setFontFamily(STAR_LABEL.nextPx, STAR_LABEL.nextWeight, fonts137.body)
+              ctx.textAlign = 'left'
+              outlinedText(nextText, px0 + pw + STAR_LABEL.nextGap, at.y0 + 1 + (h - STAR_LABEL.nextPx) / 2 - 1, colours.lit, colours.sky, nameHalo)
+              nameFont(i)
+            }
+            textX += STAR_LABEL.pillX
+          }
+          if (figured && look === 'progress' && textLines.length > 0) {
+            // 学习中：最后一行字下一条细线，金色段按进度。
+            const lastW = ctx.measureText(textLines[textLines.length - 1]).width
+            const uy = at.y0 + 1 + (textLines.length - 1) * nameKeep.lineHeightPx + nameHeight(1) - 1 + STAR_LABEL.underlineGap
+            ctx.globalAlpha = alpha
+            ctx.fillStyle = muted
+            ctx.fillRect(textX, uy, lastW, STAR_LABEL.underline)
+            ctx.fillStyle = colours.lit
+            ctx.fillRect(textX, uy, lastW * Math.max(0, Math.min(1, scene.progress[i] ?? 0)), STAR_LABEL.underline)
           }
           if (entry.backed) {
             // The backing does the outline's work: the text alone over it (one stroke of text less a name).

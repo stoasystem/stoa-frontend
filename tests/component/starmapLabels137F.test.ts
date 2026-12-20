@@ -7,7 +7,7 @@ import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
 import { boxesOverlap } from '@/features/starmap/render/labels'
 import type { LayerTarget } from '@/features/starmap/view/layers'
-import { STATE_IN_PROGRESS, type SceneData, type SceneFrame, type StarMapRenderer } from '@/features/starmap/render/types'
+import { type SceneData, type SceneFrame, type StarMapRenderer } from '@/features/starmap/render/types'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { orderedStars } from '@/features/starmap/model/starMap'
 import { regionById } from '@/features/starmap/constellation/regions'
@@ -20,7 +20,7 @@ afterEach(() => vi.unstubAllGlobals())
 const W = 1440
 const H = 900
 
-function sky(size: { width: number; height: number } = { width: W, height: H }) {
+function sky(size: { width: number; height: number; top?: number; bottom?: number; inset?: number } = { width: W, height: H }, target: LayerTarget = { layer: 'map' }) {
   const counter: CanvasCounter = { drawImage: 0, filterSets: 0, texts: [], ops: [] }
   const real = createCanvas2DRenderer(fakeCanvas(counter), { createCanvas: (w, h) => fakeCanvas({ drawImage: 0, filterSets: 0 }, w, h) })!
   let scene: SceneData | null = null
@@ -53,8 +53,8 @@ function sky(size: { width: number; height: number } = { width: W, height: H }) 
     onRequestTarget: (target) => asked.push(target),
   })
   const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
-  engine.setViewport(size.width, size.height, 1, { top: 76, bottom: 110 })
-  engine.setData(map, { layer: 'map' })
+  engine.setViewport(size.width, size.height, 1, { top: size.top ?? 76, bottom: size.bottom ?? 110, ...(size.inset ? { panels: { port: 0, card: 0, inset: size.inset } } : {}) })
+  engine.setData(map, target)
   const settle = () => {
     for (let i = 0; i < 30; i += 1) clock.advance(100)
   }
@@ -79,9 +79,8 @@ function starsOf(s: Sky, nebulaId: string): { x: number; y: number }[] {
 }
 
 describe('星座近景的星名', () => {
-  // 卡 140：星座天空平时只写序号，选中、推荐与学习中的星才写名字；垫底只剩写了名字的星会有，
-  // 所以除了进星座，也选中一颗星飞进去，让选中星的名字有机会垫底。
-  it('每颗星都画两位序号；只有选中、推荐、学习中的星写名字；垫了底的名字，序号画在底之后', () => {
+  // 卡 143：星座天空每颗星都写短名，序号在前；除了进星座，也选中一颗星飞进去，让选中星的名字有机会垫底。
+  it('每颗星都画两位序号与名字；垫了底的名字，序号画在底之后', () => {
     let backed = 0
     let named = 0
     for (const size of [
@@ -98,8 +97,6 @@ describe('星座近景的星名', () => {
         else s.engine.setTarget({ layer, nebulaId: region, unitId: s.map.stars.find((each) => each.nebulaId === region)!.unitId })
         s.settle()
         const scene = s.scene()
-        const focus = s.frame().focusStar
-        const recommended = new Set(scene.recommendations ?? [])
         const names = s.stats().starNames ?? []
         expect(names.length).toBeGreaterThan(0)
         const ops = s.counter.ops!
@@ -108,8 +105,7 @@ describe('星座近景的星名', () => {
           const at = ops.indexOf(`text:${number}`)
           expect(at, `${scene.names[name.star]} 没有序号`).toBeGreaterThanOrEqual(0)
           const wrote = ops.some((op) => op.startsWith('text:') && op !== `text:${number}` && op.length > 7 && scene.names[name.star].startsWith(op.slice(5)))
-          const asked = name.star === focus || recommended.has(name.star) || scene.state[name.star] === STATE_IN_PROGRESS
-          expect(wrote, `${scene.names[name.star]} ${asked ? '该写名字' : '只该写序号'}`).toBe(asked)
+          expect(wrote, `${scene.names[name.star]} 该写名字`).toBe(true)
           if (wrote) named += 1
           if (!name.backed) continue
           backed += 1
@@ -226,5 +222,31 @@ describe('滚轮与级别', () => {
     expect(s.asked[0]).toEqual({ layer: 'map' })
     expect(s.engine.zoomLevel).toBe(1)
     s.engine.destroy()
+  })
+})
+
+describe('卡 143：进入任何一个星座都写星名', () => {
+  // 星多的星座取景时倍率可能已到最远，级别曾被判回第 1 级，星名与序号整片不画。
+  it('每个星座区在宽屏与手机上进入后都是第 2 级并画出星名', () => {
+    const missing: string[] = []
+    // 上下避让取真实页面的量级：宽屏上方是星座标题，下方是学习顺序栏与输入框。
+    for (const size of [
+      { width: W, height: H, top: 200, bottom: 180, inset: 60 },
+      { width: 1280, height: 800, top: 200, bottom: 180, inset: 60 },
+      { width: 1280, height: 800, top: 76, bottom: 110 },
+      { width: 390, height: 844, top: 144, bottom: 180, inset: 60 },
+    ]) {
+      const probe = sky(size)
+      const regions = [...new Set(probe.map.stars.map((star) => star.nebulaId))].filter((id) => regionById(id) !== null && (probe.map.figures ?? []).some((f) => f.nebulaId === id))
+      probe.engine.destroy()
+      for (const region of regions) {
+        // 直接打开星座的网址：数据与目标一起到。
+        const s = sky(size, { layer: 'nebula', nebulaId: region })
+        s.settle()
+        if (s.frame().starLabelAlpha < 0.99 || (s.stats().starNames ?? []).length === 0) missing.push(`${size.width}x${size.height}+${size.top}/${size.bottom}:${region}:${s.frame().starLabelAlpha.toFixed(2)}:${(s.stats().starNames ?? []).length}:${s.levels.join("")}`)
+        s.engine.destroy()
+      }
+    }
+    expect(missing).toEqual([])
   })
 })
