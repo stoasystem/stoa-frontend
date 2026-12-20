@@ -28,6 +28,16 @@ import type { LearningState } from '@/features/starmap/model/starMap'
 /** How many school years past the student's a constellation may be and still be in view. */
 export const FOG_YEARS_AHEAD = 2
 
+/**
+ * A prerequisite sitting more than `FOG_YEARS_AHEAD` years above the
+ * constellation that needs it (ADR 0008 point 4): the constellation is placed
+ * by its own year, and the dependency is still drawn, dashed. Unknown years
+ * say nothing.
+ */
+export function prerequisiteFarAhead(prerequisiteYear: number | null | undefined, year: number | null | undefined): boolean {
+  return typeof prerequisiteYear === 'number' && typeof year === 'number' && prerequisiteYear > year + FOG_YEARS_AHEAD
+}
+
 /** What the fold reads of a star; the evidence fields are absent on a backend without them. */
 export type FoldStar = {
   unitId: string

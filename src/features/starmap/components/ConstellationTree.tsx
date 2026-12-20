@@ -19,7 +19,7 @@ import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import { readTheme } from '@/features/starmap/components/StarMapView'
 import { subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import { inRegion, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
-import { foldConstellations, type ConstellationBand } from '@/features/starmap/fold/constellationFold'
+import { foldConstellations, prerequisiteFarAhead, type ConstellationBand } from '@/features/starmap/fold/constellationFold'
 import { FOUNDATIONS, foldTree, type PlacedNode } from '@/features/starmap/fold/foldTree'
 import { useMapExtras } from '@/features/starmap/fold/mapExtras'
 import { guideSeen, LighthousePanel, Sparkle, type CornerSlot, type LighthouseTarget } from '@/features/starmap/lighthouse/LighthousePanel'
@@ -43,6 +43,8 @@ export const TREE = {
   width: [0.6, 3.4] as const,
   alpha: [0.2, 0.95] as const,
   alsoDash: '2 5',
+  /** A branch whose prerequisite is more than two years above (ADR 0008 point 4). */
+  farDash: '6 6',
   flowSeconds: 2.4,
   ring: 6,
   /** 树枝两端离星中心多远，占节点边长的比例。 */
@@ -185,15 +187,33 @@ export function subjectTree(subjectId: string, regions: readonly { regionId: str
 
 type Point = { x: number; y: number }
 
-function Branch({ from, to, gold, flow, dim }: { from: Point; to: Point; gold: boolean; flow: boolean; dim?: boolean }) {
+function Branch({ from, to, gold, flow, dim, dashed }: { from: Point; to: Point; gold: boolean; flow: boolean; dim?: boolean; dashed?: boolean }) {
   const at = (t: number): Point => ({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t })
   return (
-    <g className={gold ? 'starmap-tree-branch-lit' : 'starmap-tree-branch'} strokeLinecap="round" opacity={dim ? TREE.fogOpacity : undefined}>
+    <g
+      className={gold ? 'starmap-tree-branch-lit' : 'starmap-tree-branch'}
+      strokeLinecap="round"
+      opacity={dim ? TREE.fogOpacity : undefined}
+      // A prerequisite far above (ADR 0008 point 4): the dependency stays, dashed, along one pattern over the whole branch.
+      strokeDasharray={dashed ? TREE.farDash : undefined}
+    >
       {Array.from({ length: TREE.steps }, (_, i) => {
         const a = at(i / TREE.steps)
         const b = at((i + 1) / TREE.steps)
         const mid = (i + 0.5) / TREE.steps
-        return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={TREE.width[0] + (TREE.width[1] - TREE.width[0]) * mid} opacity={TREE.alpha[0] + (TREE.alpha[1] - TREE.alpha[0]) * mid} />
+        const along = Math.hypot(a.x - from.x, a.y - from.y)
+        return (
+          <line
+            key={i}
+            x1={a.x}
+            y1={a.y}
+            x2={b.x}
+            y2={b.y}
+            strokeWidth={TREE.width[0] + (TREE.width[1] - TREE.width[0]) * mid}
+            opacity={TREE.alpha[0] + (TREE.alpha[1] - TREE.alpha[0]) * mid}
+            strokeDashoffset={dashed ? -along : undefined}
+          />
+        )
       })}
       {flow && (
         <circle r={TREE.width[1]} className="starmap-tree-flow">
@@ -527,9 +547,10 @@ export function ConstellationTree({
           const parentLit = n.from === FOUNDATIONS || !parent || (byId.get(parent.id)?.lit ?? 0) > 0 || parent.band === 'folded'
           const gold = ((p?.lit ?? 0) > 0 || n.band === 'folded') && parentLit
           const fade = faded(n.id) || faded(n.from ?? PLANET) ? TREE.pickFade : undefined
+          const dashed = parent !== undefined && prerequisiteFarAhead(folds.get(parent.id)?.mainYear, folds.get(n.id)?.mainYear)
           return (
-            <g key={n.id} opacity={fade}>
-              <Branch from={from} to={to} gold={gold} dim={n.band === 'fog'} flow={!reducedMotion && n.id === homeId && !done(p)} />
+            <g key={n.id} opacity={fade} data-tree-branch={n.id} data-tree-from={parent?.id} data-tree-far={dashed || undefined}>
+              <Branch from={from} to={to} gold={gold} dim={n.band === 'fog'} dashed={dashed} flow={!reducedMotion && n.id === homeId && !done(p)} />
             </g>
           )
         })}

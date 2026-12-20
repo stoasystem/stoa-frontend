@@ -3,7 +3,7 @@
  * constellations in fog and the student's lighthouses (2026-12-17: the
  * card-140 map extended in place of the learning-network page).
  */
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -12,9 +12,12 @@ import { fakeLighthouseServer, type FakeLighthouseServer } from '@/dev/demo/ligh
 import { DEMO_HORIZON_CHAPTERS, withDemoYears } from '@/dev/demo/mapYears'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { ConstellationTree } from '@/features/starmap/components/ConstellationTree'
+import { inRegion, regionById } from '@/features/starmap/constellation/regions'
+import { FOG_YEARS_AHEAD, prerequisiteFarAhead } from '@/features/starmap/fold/constellationFold'
 import { MapExtrasValue, type MapExtras } from '@/features/starmap/fold/mapExtras'
 import { GUIDE_SEEN_KEY } from '@/features/starmap/lighthouse/LighthousePanel'
 import { LighthouseServerProvider } from '@/features/starmap/lighthouse/lighthouseServer'
+import type { StarMap } from '@/features/starmap/model/starMap'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import i18n from '@/i18n'
 
@@ -37,10 +40,11 @@ function draw({
   onOpen = vi.fn(),
   gaps = false,
   wide = true,
-}: { year?: number; extras?: Partial<MapExtras> | null; server?: FakeLighthouseServer; onOpen?: (id: string) => void; gaps?: boolean; wide?: boolean } = {}) {
+  map,
+}: { year?: number; extras?: Partial<MapExtras> | null; server?: FakeLighthouseServer; onOpen?: (id: string) => void; gaps?: boolean; wide?: boolean; map?: StarMap } = {}) {
   const tree = (
     <ConstellationTree
-      map={mapFor(year, { gaps })}
+      map={map ?? mapFor(year, { gaps })}
       subjectId="math"
       subjectName="Mathematics"
       homeId={null}
@@ -200,5 +204,40 @@ describe('lighthouses on the tree', () => {
     expect(screen.queryByRole('region', { name: 'Find a lighthouse with Murmi' })).toBeNull()
     fireEvent.click(document.querySelector('[data-lighthouse-toggle]')!)
     expect(await screen.findByRole('region', { name: 'Find a lighthouse with Murmi' })).toBeInTheDocument()
+  })
+})
+
+describe('a prerequisite far above (ADR 0008 point 4)', () => {
+  it('counts as far only past the fog\u2019s two years, and only when both years are known', () => {
+    expect(FOG_YEARS_AHEAD).toBe(2)
+    expect(prerequisiteFarAhead(8, 5)).toBe(true)
+    expect(prerequisiteFarAhead(7, 5)).toBe(false)
+    expect(prerequisiteFarAhead(5, 8)).toBe(false)
+    expect(prerequisiteFarAhead(null, 5)).toBe(false)
+    expect(prerequisiteFarAhead(8, undefined)).toBe(false)
+  })
+
+  it('keeps the branch from such a prerequisite, dashed; the other branches stay solid', () => {
+    const base = mapFor(5)
+    draw({ year: 5, map: base })
+    const solid = [...document.querySelectorAll('[data-tree-branch]')]
+    expect(solid.length).toBeGreaterThan(0)
+    expect(document.querySelectorAll('[data-tree-far]')).toHaveLength(0)
+    const pair = solid.map((g) => ({ child: g.getAttribute('data-tree-branch')!, parent: g.getAttribute('data-tree-from') })).find((e) => e.parent)
+    expect(pair).toBeDefined()
+    cleanup()
+
+    // The prerequisite three years above the constellation that needs it.
+    const parent = regionById(pair!.parent!)!
+    const child = regionById(pair!.child)!
+    const map: StarMap = {
+      ...base,
+      stars: base.stars.map((star) => (inRegion(star, parent) ? { ...star, schoolYear: 9 } : inRegion(star, child) ? { ...star, schoolYear: 6 } : star)),
+    }
+    draw({ year: 5, map })
+    const far = [...document.querySelectorAll('[data-tree-far]')]
+    expect(far.map((g) => g.getAttribute('data-tree-branch'))).toEqual([pair!.child])
+    expect(far[0].querySelector('g')!.getAttribute('stroke-dasharray')).toBe('6 6')
+    expect(document.querySelectorAll('g[stroke-dasharray="6 6"]')).toHaveLength(1)
   })
 })
