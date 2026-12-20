@@ -42,17 +42,30 @@ function draw({
   wide = true,
   map,
   width,
-}: { year?: number; extras?: Partial<MapExtras> | null; server?: FakeLighthouseServer; onOpen?: (id: string) => void; gaps?: boolean; wide?: boolean; map?: StarMap; width?: number } = {}) {
+  homeId = null,
+  height,
+}: {
+  year?: number
+  extras?: Partial<MapExtras> | null
+  server?: FakeLighthouseServer
+  onOpen?: (id: string) => void
+  gaps?: boolean
+  wide?: boolean
+  map?: StarMap
+  width?: number
+  homeId?: string | null
+  height?: number
+} = {}) {
   const tree = (
     <ConstellationTree
       map={map ?? mapFor(year, { gaps })}
       subjectId="math"
       subjectName="Mathematics"
-      homeId={null}
+      homeId={homeId}
       wide={wide}
       width={width ?? (wide ? 1280 : 375)}
       top={0}
-      bottom={wide ? 600 : 700}
+      bottom={height ?? (wide ? 600 : 700)}
       reducedMotion
       onOpen={onOpen}
     />
@@ -255,5 +268,24 @@ describe('the bar of the one picked', () => {
     expect(names()).toContain('math-statistics')
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(names()).toEqual(before)
+  })
+})
+
+describe('the next one on a phone', () => {
+  // The preview's phone: the tree 375 × 468, the page's home (integers) folded into Foundations at year 9.
+  const phone = { year: 9, wide: false, width: 375, height: 468, homeId: 'math-integers' }
+
+  it('is picked among the constellations drawn when the page\u2019s home is folded away', () => {
+    draw(phone)
+    expect(document.querySelector('[data-tree-node="math-integers"]')).toBeNull()
+    const next = document.querySelector('[aria-current="step"]')
+    expect(next).not.toBeNull()
+    expect(['view', 'gap']).toContain(next!.closest('li')!.getAttribute('data-tree-band'))
+  })
+
+  it('is always named, though the column is too narrow for the names around it', () => {
+    draw(phone)
+    const id = document.querySelector('[aria-current="step"]')!.getAttribute('data-tree-node')
+    expect(document.querySelector(`[data-tree-name="${id}"]`)!.getAttribute('data-look')).toBe('next')
   })
 })

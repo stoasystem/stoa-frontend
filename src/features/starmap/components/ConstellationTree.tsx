@@ -363,6 +363,21 @@ export function ConstellationTree({
   const height = Math.max(0, bottom - top)
   const byId = new Map(progress.map((p) => [p.region.regionId, p]))
   const nodeOf = new Map(placed.nodes.map((n) => [n.id, n]))
+  // The page's home may sit in Foundations (below the student's year, folded away): the tree's next one is then
+  // picked among the constellations it draws, the way carouselHome picks -- in progress first, then the one with a
+  // recommended star, then the first with somewhere to start.
+  const home = ((): string | null => {
+    const drawnHere = (id: string) => ['view', 'gap'].includes(nodeOf.get(id)?.band ?? '')
+    if (homeId && drawnHere(homeId)) return homeId
+    const open = progress.filter((p) => drawnHere(p.region.regionId) && p.state !== 'done')
+    const withStart = open.filter((p) => p.startUnitId !== null)
+    const recommended = map.stars.filter((star) => star.recommendation)
+    const pick =
+      open.find((p) => p.state === 'active') ??
+      withStart.find((p) => recommended.some((star) => inRegion(star, p.region))) ??
+      withStart[0]
+    return pick?.region.regionId ?? null
+  })()
   const hasFoundations = placed.folded > 0
   const rise = hasFoundations ? TREE.foldRise : TREE.rootRise
   // across 是树的横向（列），along 是生长方向（行）：手机上是宽与高，宽屏对调。
@@ -458,7 +473,7 @@ export function ConstellationTree({
   const fogPoints = placed.nodes.filter((n) => n.band === 'fog' || n.band === 'horizon').map(centre)
   const fog = useFog(fogPoints, subjectId, theme)
 
-  // 卡 143：每座都写短名；名字互相压到或压到别的星时，按 next、学习中、集齐、可学、推荐先学别处的顺序留，指到或选中的总写。
+  // 卡 143：每座都写短名；名字互相压到或压到别的星时，按 next、学习中、集齐、可学、推荐先学别处的顺序留，指到或选中的、下一步那座总写。
   const edgeOf = (at: Point) => (at.x < width * TREE.edge ? 'start' : at.x > width * (1 - TREE.edge) ? 'end' : undefined)
   const shown = new Set<string>()
   // While one is picked, its bar sits at the top: a name it would cover makes way (the bar names the one picked).
@@ -483,7 +498,7 @@ export function ConstellationTree({
     if (bar) {
       for (const n of placed.nodes) {
         const p = byId.get(n.id)
-        if (overlaps(bar, nameBox(n, p ? treeLook(p, n.id === homeId && p.state !== 'done') : 'later'))) underBar.add(n.id)
+        if (overlaps(bar, nameBox(n, p ? treeLook(p, n.id === home && p.state !== 'done') : 'later'))) underBar.add(n.id)
       }
     }
     // Fog and horizon stay unnamed (a lighthouse or the one picked is named below anyway); the rest compete as card 143 says.
@@ -495,14 +510,15 @@ export function ConstellationTree({
     const order = drawn
       .map((n) => ({ n, p: byId.get(n.id) }))
       .filter((e): e is { n: PlacedNode; p: RegionProgress } => Boolean(e.p))
-      .map((e) => ({ ...e, look: treeLook(e.p, e.n.id === homeId && e.p.state !== 'done') }))
+      .map((e) => ({ ...e, look: treeLook(e.p, e.n.id === home && e.p.state !== 'done') }))
       .sort((a, b) => Number(b.n.id === related) - Number(a.n.id === related) || LOOK_RANK[a.look] - LOOK_RANK[b.look])
     const taken: NameBox[] = bar ? [bar] : []
     for (const { n, look } of order) {
       if (underBar.has(n.id)) continue
       const box = nameBox(n, look)
       const clear = !taken.some((b) => overlaps(b, box)) && !discs.some((d) => overlaps(d, box))
-      if (clear || n.id === related) {
+      // The next one is always named, on a phone too (card 140's rule, kept by the user on 2026-12-20): names around it make way.
+      if (clear || n.id === related || look === 'next') {
         shown.add(n.id)
         taken.push(box)
       }
@@ -571,7 +587,7 @@ export function ConstellationTree({
           const dashed = parent !== undefined && prerequisiteFarAhead(folds.get(parent.id)?.mainYear, folds.get(n.id)?.mainYear)
           return (
             <g key={n.id} opacity={fade} data-tree-branch={n.id} data-tree-from={parent?.id} data-tree-far={dashed || undefined}>
-              <Branch from={from} to={to} gold={gold} dim={n.band === 'fog'} dashed={dashed} flow={!reducedMotion && n.id === homeId && !done(p)} />
+              <Branch from={from} to={to} gold={gold} dim={n.band === 'fog'} dashed={dashed} flow={!reducedMotion && n.id === home && !done(p)} />
             </g>
           )
         })}
@@ -641,7 +657,7 @@ export function ConstellationTree({
           const at = centre(n)
           const label = name(n.id)
           const lighthouse = lighthouses.includes(n.id)
-          const next = n.id === homeId && !done(p)
+          const next = n.id === home && !done(p)
           const quiet = n.band === 'fog' || n.band === 'horizon'
           // Card 143 decides which names fit; a lighthouse and the one picked are always named.
           const named = !underBar.has(n.id) && (shown.has(n.id) || lighthouse || related === n.id)
