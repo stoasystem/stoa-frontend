@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { Fraction } from '@/components/common/Numerals'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
 import { regionById, regionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
-import { starLook, type Star, type StarMap } from '@/features/starmap/model/starMap'
+import { shortNameOf, starLook, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { cn } from '@/lib/utils'
 import '@/features/starmap/components/shell137.css'
 
@@ -42,12 +42,15 @@ export function RegionHeading({
   map,
   nebulaId,
   name,
+  fullName = name,
   wide,
   onGo,
 }: {
   map: StarMap
   nebulaId: string
+  /** 卡 143：标题写短名，悬停与读屏给全名。 */
   name: string
+  fullName?: string
   wide: boolean
   onGo: (nebulaId: string) => void
 }) {
@@ -57,9 +60,23 @@ export function RegionHeading({
   const progress = regionProgressOf(map, nebulaId)
   const blockedBy = progress?.startBlockedBy && progress.lit === 0 ? progress.startBlockedBy : null
   const blockedName = blockedBy ? (map.nebulae.find((n) => n.topicId === blockedBy)?.name ?? t(regionById(blockedBy)?.nameKey ?? blockedBy)) : null
+  const constellationKey = regionById(nebulaId)?.constellationNameKey
   return (
     <div data-region-heading={nebulaId} className="flex min-w-0 flex-col gap-1">
-      <h1 title={name} className="m-0 min-w-0 max-w-full t-title-1 t-name t-clamp-1">
+      {constellationKey && (
+        // 卡 143：真实星座名作眉题，冰蓝小字，前面一个小连线图标。
+        <p data-region-constellation className="m-0 inline-flex items-center gap-2 t-label text-[color:var(--starmap-ice)]">
+          <svg aria-hidden="true" viewBox="0 0 24 13" className="h-3 w-6 shrink-0">
+            <path d="M2 10 L8 4 L15 7 L22 2" fill="none" stroke="currentColor" strokeWidth="1.2" opacity="0.8" />
+            <circle cx="2" cy="10" r="1.5" fill="currentColor" />
+            <circle cx="8" cy="4" r="1.5" fill="currentColor" />
+            <circle cx="15" cy="7" r="1.5" fill="currentColor" />
+            <circle cx="22" cy="2" r="1.5" fill="currentColor" />
+          </svg>
+          {t(constellationKey)}
+        </p>
+      )}
+      <h1 title={fullName} aria-label={fullName} className="m-0 min-w-0 max-w-full t-title-1 t-name t-clamp-1">
         {name}
       </h1>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -146,7 +163,7 @@ export function LearningOrder({
         const look = starLook(star)
         const here = star.unitId === current
         return (
-          <li key={star.unitId} className={cn('relative flex justify-center', wide ? 'min-w-0 flex-1' : 'w-[var(--starmap-order-step)] shrink-0')}>
+          <li key={star.unitId} className={cn('relative flex justify-center', wide ? 'min-w-[var(--starmap-order-label)] flex-1' : 'w-[var(--starmap-order-label)] shrink-0')}>
             {i > 0 && <span aria-hidden="true" className="starmap-order-line" data-walked={star.state === 'lit' && stars[i - 1].state === 'lit' ? '' : undefined} />}
             <button
               type="button"
@@ -166,6 +183,10 @@ export function LearningOrder({
               </span>
               <span aria-hidden="true" className={cn('t-number', here || star.state === 'in_progress' ? 'text-type-primary' : 'text-type-dim')}>
                 {n}
+              </span>
+              {/* 卡 143：序号下写短名，最多两行；颜色随状态。 */}
+              <span aria-hidden="true" data-order-name className={cn('starmap-order-name t-clamp-2', `starmap-order-name-${star.state === 'lit' ? 'lit' : star.state === 'in_progress' || here ? 'on' : star.state === 'ready' ? 'ready' : 'waiting'}`)}>
+                {shortNameOf(star)}
               </span>
             </button>
           </li>
@@ -188,7 +209,8 @@ export function LearningOrder({
           : 'inset-x-0 bottom-[calc(var(--space-8)+var(--page-bottom-inset,0px))] rounded-none border-x-0 px-4 py-1.5',
       )}
     >
-      {wide ? <div className="min-w-0 flex-1">{items}</div> : <div className="min-w-0 flex-1 touch-pan-x overflow-x-auto [scrollbar-width:none]">{items}</div>}
+      {/* 卡 143：每项至少一个标签宽，单词不拆；放不下就横向滚动 */}
+      <div className="min-w-0 flex-1 touch-pan-x overflow-x-auto [scrollbar-width:none]">{items}</div>
     </nav>
   )
 }

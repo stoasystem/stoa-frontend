@@ -28,6 +28,8 @@ export const REGION_LOCKED = 4
 /** 卡 137：画布上的文字，四语，由页面从 starmap:canvas137 传入。 */
 export type CanvasText = {
   startHere: string
+  /** 卡 143：推荐星名字后的小字。 */
+  next: string
   collected: string
   locked: string
   lit: string
@@ -60,6 +62,8 @@ export type StarMapTheme = {
   text: string
   textBody: string
   textCaption: string
+  /** 卡 143：未解锁星的名字，--on-sky-text-muted；缺省时用 textCaption。 */
+  textMuted?: string
   fontFamily: string
   /** The connection lines (#121); `LINK_INK` (render/links.ts) when absent. */
   links?: LinkInk

@@ -103,6 +103,8 @@ export type KnowledgeSkill = {
 export type Nebula = {
   topicId: string
   name: string
+  /** 卡 143：画在星图与星座树上的短名；没有时用 name。 */
+  shortName?: string
   order: number
   subjectId?: string
 }
@@ -117,6 +119,8 @@ export type ChapterSummary = {
 export type Star = {
   unitId: string
   name: string
+  /** 卡 143：画在星图与学习顺序条上的短名；没有时用 name。 */
+  shortName?: string
   /** The topic this unit belongs to. */
   nebulaId: string
   order: number
@@ -258,4 +262,9 @@ export function nebulaCounts(stars: readonly Star[], nebulaId: string): { lit: n
 /** The galaxy (subject) a nebula belongs to; the map's own subject when the nebula does not say. */
 export function subjectOfNebula(map: Pick<StarMap, 'nebulae' | 'subject'>, nebulaId: string): string {
   return map.nebulae.find((nebula) => nebula.topicId === nebulaId)?.subjectId ?? map.subject.subjectId
+}
+
+/** 卡 143：星或星座区在图上写的名字。 */
+export function shortNameOf(item: { name: string; shortName?: string }): string {
+  return item.shortName || item.name
 }

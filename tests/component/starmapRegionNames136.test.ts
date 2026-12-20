@@ -141,7 +141,7 @@ describe('手机进入天区', () => {
       ),
     }
     const { scene, frame } = view(390, 844, edited, { layer: 'nebula', nebulaId: GEOMETRY })
-    const i = scene.names.findIndex((name, k) => name === leftmost.name && scene.nebulae[scene.nebula[k]].topicId === GEOMETRY)
+    const i = scene.names.findIndex((name, k) => name === (leftmost.shortName || leftmost.name) && scene.nebulae[scene.nebula[k]].topicId === GEOMETRY)
     expect(scene.state[i]).toBe(STATE_IN_PROGRESS)
     expect(frame.x[i]).toBeGreaterThanOrEqual(CLUSTER_FRAME.phone.padX - 0.5)
     expect(frame.x[i]).toBeLessThanOrEqual(390 - CLUSTER_FRAME.phone.padX + 0.5)

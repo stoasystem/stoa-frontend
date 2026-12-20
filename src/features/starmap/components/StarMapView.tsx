@@ -57,7 +57,7 @@ import { nebulaLabel, starLabel } from '@/features/starmap/components/labels'
 import { chainSteps } from '@/features/starmap/model/missingStars'
 import { nebulaLinks } from '@/features/starmap/model/links'
 import { animationFrameScheduler, StarMapEngine, type CarouselState, type FoundPath, type FrameScheduler, type NebulaDiscOnScreen, type StarOnScreen, type VisibleStar, type ZoomState } from '@/features/starmap/engine/starMapEngine'
-import { LEARNING_STATES, nebulaCounts, orderedNebulae, orderedStars, subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
+import { LEARNING_STATES, nebulaCounts, orderedNebulae, orderedStars, shortNameOf, subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { ZoomHintText, zoomHintLine, type ZoomGuide } from '@/features/starmap/onboarding/ZoomHint'
 import { createRenderer } from '@/features/starmap/render/createRenderer'
@@ -99,6 +99,7 @@ function readTheme(element: Element): StarMapTheme {
     text: read('--on-sky-text', THEME_FALLBACK.text),
     textBody: read('--on-sky-text-body', THEME_FALLBACK.textBody),
     textCaption: read('--on-sky-text-caption', THEME_FALLBACK.textCaption),
+    textMuted: read('--on-sky-text-muted', THEME_FALLBACK.textCaption),
     fontFamily: read('--font-system', THEME_FALLBACK.fontFamily),
     galaxyName: read('--starmap-galaxy-name', GALAXY_NAME_INK),
     rim: read('--starmap-rim', STAR_INK.rim),
@@ -1152,7 +1153,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
               title={currentNebula.name}
               className={cn(OVERLAY_LINK, 'min-w-0 max-w-full text-[15px] font-bold text-[color:var(--on-sky-text-body)]')}
             >
-              <span className="truncate">{currentNebula.name}</span>
+              <span className="truncate">{shortNameOf(currentNebula)}</span>
             </Link>
           </>
         )}
@@ -1176,7 +1177,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       ) : (
         (wide || level === 2) && (
           <div className="mt-1">
-            <RegionHeading map={map} nebulaId={shellNebula.topicId} name={shellNebula.name} wide={wide} onGo={goRegion} />
+            <RegionHeading map={map} nebulaId={shellNebula.topicId} name={shortNameOf(shellNebula)} fullName={shellNebula.name} wide={wide} onGo={goRegion} />
           </div>
         )
       )}

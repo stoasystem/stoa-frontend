@@ -664,7 +664,7 @@ export class StarMapEngine {
       recommended: -1,
       recommendations: [],
       nebula: new Uint16Array(count),
-      names: this.stars.map((star) => star.name),
+      names: this.stars.map((star) => star.shortName || star.name),
       skills: this.stars.map((star) => star.skills.map((skill) => skill.lit)),
       skillExtension: this.stars.map((star) => star.skills.map((skill) => skill.extension === true)),
       nebulae: nebulae.map((nebula) => {
@@ -2703,13 +2703,15 @@ export class StarMapEngine {
    * 卡 138 A：转盘上倍率不到转盘的 CAROUSEL.levelOut 倍也是第 1 级（手机上转盘的正中星座已接近贴合）。
    */
   private levelNow(): ZoomLevel {
-    if (this.view.k <= this.zoomLimits().min * 1.001) return 1
-    let level = zoomLevelFor(this.percentOf(), this.level)
-    if (level > 1 && this.carouselStep > 0 && this.view.k < this.carouselK() * CAROUSEL.levelOut * (this.level >= 2 ? 1 - LEVELS.hysteresis : 1)) level = 1
     // 卡 139：取景为了整座星座都在可用区域里，倍率可能不到门槛：选中的星仍是第 3 级、选中的星座区仍是第 2 级，
     // 直到从取景处再拉远 LEVELS.hysteresis。
+    // 卡 143：大星座取景时倍率可能已到最远，仍按选中的级别算，否则星名不出。
     const chosen = this.target.layer === 'star' ? 3 : this.target.layer === 'nebula' ? 2 : 1
-    if (level < chosen && this.figured && this.view.k >= this.chosenK() * (1 - LEVELS.hysteresis)) return chosen
+    const held = chosen > 1 && this.figured && this.view.k >= this.chosenK() * (1 - LEVELS.hysteresis)
+    if (this.view.k <= this.zoomLimits().min * 1.001) return held ? chosen : 1
+    let level = zoomLevelFor(this.percentOf(), this.level)
+    if (level > 1 && this.carouselStep > 0 && this.view.k < this.carouselK() * CAROUSEL.levelOut * (this.level >= 2 ? 1 - LEVELS.hysteresis : 1)) level = 1
+    if (level < chosen && held) return chosen
     return level
   }
 
