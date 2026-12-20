@@ -39,16 +39,19 @@ export const INDEX_COMPOSER_GAP = 12
 
 type Sector = { sector: string; nameKey: string; rows: RegionProgress[] }
 
-/** 按分区分组，组与组内都保持重组表顺序；没有星的区不列。 */
+/**
+ * 按分区分组，组按首次出现的次序、组内按重组表顺序；没有星的区不列。
+ * 一个分区的星座在表里不一定挨着（按依赖排时会交错），所以按分区收拢，不按相邻收拢——否则同一分区出现两次。
+ */
 export function indexSectors(map: Pick<StarMap, 'stars'>, subjectId: string): Sector[] {
-  const sectors: Sector[] = []
+  const sectors = new Map<string, Sector>()
   for (const row of subjectRegionProgress(map, subjectId)) {
     if (row.total === 0) continue
-    const last = sectors[sectors.length - 1]
-    if (last && last.sector === row.region.sector) last.rows.push(row)
-    else sectors.push({ sector: row.region.sector, nameKey: row.region.sectorNameKey, rows: [row] })
+    const sector = sectors.get(row.region.sector)
+    if (sector) sector.rows.push(row)
+    else sectors.set(row.region.sector, { sector: row.region.sector, nameKey: row.region.sectorNameKey, rows: [row] })
   }
-  return sectors
+  return [...sectors.values()]
 }
 
 export function ConstellationIndex({ map, subjectId, subjectName, wide, currentRegionId, onJump, name, title, after, align = 'end', className, rowClassName }: ConstellationIndexProps) {
