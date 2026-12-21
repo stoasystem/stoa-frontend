@@ -15,7 +15,7 @@ export const SHORT_NAMES: Readonly<Record<string, Partial<Record<SupportedLangua
   "math-functions-basics": {"en": "Functions", "de": "Funktionen", "fr": "Fonctions", "it": "Funzioni"},
   "math-sets-complex": {"en": "Complex numbers", "de": "Komplexe Zahlen", "fr": "Complexes", "it": "Complessi"},
   "math-calculus": {"en": "Derivatives", "de": "Ableitung", "fr": "Dérivées", "it": "Derivate"},
-  "math-trig-functions": {"en": "Sine & cosine", "de": "Sinus & Kosinus", "fr": "Sinus et cosinus", "it": "Seno e coseno"},
+  "math-trig-functions": {"en": "Sine & cosine", "de": "Sinus & Kosinus", "fr": "Sinus & cosinus", "it": "Seno & coseno"},
   "math-sequences": {"en": "Sequences", "de": "Folgen", "fr": "Suites", "it": "Successioni"},
   "math-plane-shapes": {"en": "Shapes", "de": "Figuren", "fr": "Figures", "it": "Figure"},
   "math-solids": {"en": "Solids", "de": "Körper", "fr": "Solides", "it": "Solidi"},
