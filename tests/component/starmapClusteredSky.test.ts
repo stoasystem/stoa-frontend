@@ -16,10 +16,10 @@ const map = demoClusterMap('en')
 const sky = layoutClusteredSky(map, 'en')
 
 describe('layoutClusteredSky on the mathematics knowledge base', () => {
-  it('makes the sixteen regions of the table the nebulae, named from it', () => {
+  it('makes the twenty-three regions of the table the nebulae, named from it', () => {
     const math = CLUSTER_TABLE.filter((d) => d.clusterId.startsWith('math-'))
     expect(sky.nebulae.map((n) => [n.topicId, n.name])).toEqual(math.map((d) => [d.clusterId, d.names.en]))
-    expect(sky.nebulae[0]).toMatchObject({ topicId: 'math-integers', name: 'Numbers, arithmetic and logic' })
+    expect(sky.nebulae[0]).toMatchObject({ topicId: 'math-counting-to-1000', name: 'Numbers to 1000: place value, adding and subtracting' })
     expect(sky.stars).toHaveLength(98)
     expect(new Set(sky.stars.map((s) => s.nebulaId))).toEqual(new Set(math.map((d) => d.clusterId)))
     // Only the nebula, the route chapter and the place change: the star is otherwise the same.
@@ -32,7 +32,7 @@ describe('layoutClusteredSky on the mathematics knowledge base', () => {
     // The language changes names only.
     const de = layoutClusteredSky(demoClusterMap('de'), 'de')
     expect(de.stars.map((s) => [s.unitId, s.x, s.y])).toEqual(sky.stars.map((s) => [s.unitId, s.x, s.y]))
-    expect(de.nebulae[0].name).toBe('Zahlen, Rechnen und Logik')
+    expect(de.nebulae[0].name).toBe('Zahlen bis 1000: Stellenwert, Plus und Minus')
     // The learning state moves nothing.
     const relit = layoutClusteredSky({ ...map, stars: map.stars.map((s, i) => ({ ...s, state: i % 2 ? ('lit' as const) : ('ready' as const) })) }, 'en')
     expect(relit.stars.map((s) => [s.unitId, s.x, s.y])).toEqual(sky.stars.map((s) => [s.unitId, s.x, s.y]))

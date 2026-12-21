@@ -84,8 +84,8 @@ describe('the leads in the sky', () => {
     const engine = new StarMapEngine({ renderer, theme: THEME, reducedMotion, scheduler: clock, now: clock.now, foveate: false, galaxy: true })
     const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
     engine.setViewport(1280, 744, 1, { top: 150, bottom: 178, panels: { card: 444, inset: 68 } })
-    const star = map.stars.find((each) => each.nebulaId === 'math-integers' && each.state === 'in_progress')!
-    engine.setData(map, { layer: 'star', nebulaId: 'math-integers', unitId: star.unitId })
+    const star = map.stars.find((each) => each.nebulaId === 'math-times-divide' && each.state === 'in_progress')!
+    engine.setData(map, { layer: 'star', nebulaId: 'math-times-divide', unitId: star.unitId })
     for (let i = 0; i < 40; i += 1) clock.advance(100)
     return { engine, renderer, clock }
   }

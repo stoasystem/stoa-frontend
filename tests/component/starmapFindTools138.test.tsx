@@ -177,7 +177,7 @@ describe('StarMapView 的右上角与读屏列表', () => {
     } as DOMRect)
     const clock = fakeClock()
     const map = projectStarMap(demoKnowledgeMap(1000), { subjectId, language: language as 'en' })
-    const view = wrap(<StarMapView map={map} target={layer === 'map' ? { layer: 'map' } : { layer: 'nebula', nebulaId: 'math-integers' }} onNavigate={onNavigate} onJump={onJump} scheduler={clock} createRendererFor={() => recordingRenderer()} />)
+    const view = wrap(<StarMapView map={map} target={layer === 'map' ? { layer: 'map' } : { layer: 'nebula', nebulaId: 'math-counting-to-1000' }} onNavigate={onNavigate} onJump={onJump} scheduler={clock} createRendererFor={() => recordingRenderer()} />)
     act(() => {
       for (let i = 0; i < 10; i += 1) clock.advance(50)
     })
@@ -213,10 +213,10 @@ describe('StarMapView 的右上角与读屏列表', () => {
     act(() => {
       fireEvent.click(container.querySelector<HTMLElement>('[data-starmap-search-button]')!)
     })
-    // 卡 140：整数区换成了蛇夫座。
+    // 卡 140：整数区换成了蛇夫座；#753 后蛇夫座是「数到一千」。
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'ophiuchus' } })
     fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' })
-    expect(onJump).toHaveBeenCalledWith({ subjectId: 'math', regionId: 'math-integers' })
+    expect(onJump).toHaveBeenCalledWith({ subjectId: 'math', regionId: 'math-counting-to-1000' })
   })
 
   it('在星座近景里，搜索框里的 Esc 只关搜索，不退出星座', () => {

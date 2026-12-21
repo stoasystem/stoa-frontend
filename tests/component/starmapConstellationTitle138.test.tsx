@@ -191,9 +191,9 @@ describe('卡 138 补：星座近景，行星换学科、星座名打开列表',
   it('行星（带小 ▾）打开学科切换；星座名连同 ▾ 打开星座列表，两者互不相干', async () => {
     stage(1440, 900)
     const user = userEvent.setup()
-    const { container } = await mount('/map/math/cluster/math-integers')
+    const { container } = await mount('/map/math/cluster/math-counting-to-1000')
     const heading = await waitFor(() => {
-      const found = container.querySelector<HTMLElement>('[data-region-heading="math-integers"]')
+      const found = container.querySelector<HTMLElement>('[data-region-heading="math-counting-to-1000"]')
       expect(found).not.toBeNull()
       return found!
     })
@@ -216,7 +216,7 @@ describe('卡 138 补：星座近景，行星换学科、星座名打开列表',
     expect(planet).toHaveAttribute('aria-expanded', 'false')
     const panel = document.getElementById(index.getAttribute('aria-controls')!)!
     expect(panel).toBeVisible()
-    expect(panel.querySelector('[aria-current="true"]')).toHaveAttribute('data-index-region', 'math-integers')
+    expect(panel.querySelector('[aria-current="true"]')).toHaveAttribute('data-index-region', 'math-counting-to-1000')
     await user.keyboard('{Escape}')
     expect(index).toHaveAttribute('aria-expanded', 'false')
     expect(index).toHaveFocus()

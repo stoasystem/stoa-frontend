@@ -97,7 +97,7 @@ describe('the star map with a card open says each thing once (card 136 follow-up
   // 卡 140：学习顺序条回来了（与画布上的序号同在），条上不写字，名字在 aria-label 上。
   it('the learning order strip is named for a screen reader and writes no "Left comes first"', () => {
     const map = mathSky()
-    const { container } = show(map, { layer: 'nebula', nebulaId: 'math-integers' }, 1280, 800)
+    const { container } = show(map, { layer: 'nebula', nebulaId: 'math-counting-to-1000' }, 1280, 800)
     const order = container.querySelector<HTMLElement>('[data-learning-order]')!
     expect(order).not.toBeNull()
     expect(order).toHaveAttribute('aria-label', en.shell137.order)
@@ -131,7 +131,7 @@ describe('the star map with a card open says each thing once (card 136 follow-up
 
   it('a wide card has no subtitle and no back row; the trail’s constellation crumb goes back', () => {
     const map = mathSky()
-    const star = map.stars.find((s) => s.nebulaId === 'math-integers')!
+    const star = map.stars.find((s) => s.nebulaId === 'math-counting-to-1000')!
     const nebula = map.nebulae.find((n) => n.topicId === star.nebulaId)!
     const { container, where } = show(map, { layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId }, 1280, 800)
     const card = container.querySelector<HTMLElement>('[data-star-card]')!
@@ -151,7 +151,7 @@ describe('the star map with a card open says each thing once (card 136 follow-up
 
   it('a phone’s sheet has no back row either; the crumb is at the top', () => {
     const map = mathSky()
-    const star = map.stars.find((s) => s.nebulaId === 'math-integers')!
+    const star = map.stars.find((s) => s.nebulaId === 'math-counting-to-1000')!
     const { container } = show(map, { layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId }, 390, 844)
     const sheet = container.querySelector<HTMLElement>('[data-star-sheet]')!
     expect(sheet).not.toBeNull()
@@ -162,7 +162,7 @@ describe('the star map with a card open says each thing once (card 136 follow-up
 
   it('folds the top right stack away while a wide card is open, and the card scrolls as one', () => {
     const map = mathSky()
-    const star = map.stars.find((s) => s.nebulaId === 'math-integers')!
+    const star = map.stars.find((s) => s.nebulaId === 'math-counting-to-1000')!
     const open = show(map, { layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId }, 1280, 800)
     const tools = open.container.querySelector<HTMLElement>('[data-starmap-top-tools]')!
     expect(tools.hidden).toBe(true)
@@ -187,7 +187,7 @@ describe('the star map with a card open says each thing once (card 136 follow-up
   describe('the focus, when the stack folds away under it', () => {
     function openFromStack(drop: boolean) {
       const map = mathSky()
-      const star = map.stars.find((s) => s.nebulaId === 'math-integers')!
+      const star = map.stars.find((s) => s.nebulaId === 'math-counting-to-1000')!
       const view = show(map, { layer: 'nebula', nebulaId: star.nebulaId }, 1280, 800)
       const tools = view.container.querySelector<HTMLElement>('[data-starmap-top-tools]')!
       // The constellation's name and its ▾ (the list).
@@ -220,7 +220,7 @@ describe('the star map with a card open says each thing once (card 136 follow-up
 
     it('leaves the focus alone when the card is opened from elsewhere', () => {
       const map = mathSky()
-      const star = map.stars.find((s) => s.nebulaId === 'math-integers')!
+      const star = map.stars.find((s) => s.nebulaId === 'math-counting-to-1000')!
       const view = show(map, { layer: 'nebula', nebulaId: star.nebulaId }, 1280, 800)
       const stage = view.container.querySelector<HTMLElement>('[data-starmap-stage]')!
       act(() => stage.focus())

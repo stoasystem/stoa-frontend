@@ -235,7 +235,7 @@ describe('卡 137 补：打开一个星座区的地址（第 2 级）就有星�
     { name: '375×812', width: 375, height: 768, bands: { top: 144, bottom: 148, sheet: 184, panels: { card: 0, inset: 80 } } },
   ]
   for (const page of pages) {
-    for (const nebulaId of ['math-functions', 'math-equations', 'math-integers']) {
+    for (const nebulaId of ['math-calculus', 'math-linear-equations', 'math-counting-to-1000', 'math-plane-shapes']) {
       it(`${page.name} ${nebulaId}：落地即第 2 级，星名写出来（卡 143：每颗星都写），名字不互相压，下一步那颗一定写`, () => {
         const s = sky(page, page.bands, { layer: 'nebula', nebulaId })
         const frame = s.frame()
