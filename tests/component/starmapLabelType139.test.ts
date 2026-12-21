@@ -107,7 +107,7 @@ describe('waiting for the label font', () => {
       engine.setViewport(1280, 800, 1, { top: 76, bottom: 110 })
       const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
       engine.setData(map, { layer: 'map' })
-      engine.focusRegion('math-integers')
+      engine.focusRegion('math-times-divide')
       for (let i = 0; i < 30; i += 1) clock.advance(100)
       expect(renderer.stats.starNames ?? []).toHaveLength(0)
       expect(counter.texts).toHaveLength(0)

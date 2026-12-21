@@ -28,7 +28,7 @@ beforeEach(() => vi.stubGlobal('Path2D', class {}))
 afterEach(() => vi.unstubAllGlobals())
 
 const MATH = REGIONS_137.filter((r) => r.subjectId === 'math').map((r) => r.regionId)
-const GEOMETRY = 'math-plane-geometry'
+const GEOMETRY = 'math-plane-shapes'
 
 type Fill = { x: number; y: number; w: number; h: number; style: string }
 

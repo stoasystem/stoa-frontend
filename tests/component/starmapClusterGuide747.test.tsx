@@ -260,8 +260,8 @@ describe('A. the panorama hint', () => {
   it('goes, remembered, with the first cluster opened', async () => {
     const { container } = await openAt('/map/math')
     await waitFor(() => expect(container.querySelector('[data-cluster-hint]')).not.toBeNull())
-    fireEvent.click(container.querySelector('[data-nebula-link="math-equations"]')!)
-    expect(where()).toBe('/map/math/cluster/math-equations')
+    fireEvent.click(container.querySelector('[data-nebula-link="math-linear-equations"]')!)
+    expect(where()).toBe('/map/math/cluster/math-linear-equations')
     expect(shownBefore('clusterHint', OWNER)).toBe(true)
   })
 
@@ -332,8 +332,8 @@ describe("B. a newcomer's first landing (#769)", () => {
     const user = userEvent.setup()
     const { container } = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(container)).not.toBeNull())
-    fireEvent.click(container.querySelector('[data-nebula-link="math-equations"]')!)
-    await waitFor(() => expect(where()).toBe('/map/math/cluster/math-equations'))
+    fireEvent.click(container.querySelector('[data-nebula-link="math-linear-equations"]')!)
+    await waitFor(() => expect(where()).toBe('/map/math/cluster/math-linear-equations'))
     expect(container.querySelector('[data-first-landing]')).toBeNull()
     await user.click(container.querySelector<HTMLElement>('[data-starmap-map-link]')!)
     await waitFor(() => expect(where()).toBe('/map/math'))

@@ -2,7 +2,7 @@
  * Star clusters in production (#747, ADR 0007): the read model places the
  * sky as a few large clusters, and a tap on the whole view opens a cluster
  * (zoomed in, stars and nebulae are chosen as before).
- * Card 137: the clusters are the constellation regions (16 in mathematics); a region's
+ * Card 137: the clusters are the constellation regions (23 in mathematics); a region's
  * address is the same map flown to it, with its heading and learning order, not a route scene;
  * an old cluster id redirects to its region.
  */
@@ -59,14 +59,14 @@ afterEach(async () => {
 })
 
 describe('the read model places the sky as star clusters', () => {
-  it('gathers mathematics into sixteen regions, every star in one, named in the language on screen', () => {
+  it('gathers mathematics into twenty-three regions, every star in one, named in the language on screen', () => {
     const map = projectStarMap(knowledgeBaseSky(), { subjectId: 'math', language: 'en' })
     expect(map.nebulae.map((nebula) => nebula.topicId)).toEqual(CLUSTERS)
     expect(map.stars).toHaveLength(98)
     expect(map.stars.every((star) => CLUSTERS.includes(star.nebulaId))).toBe(true)
-    expect(map.nebulae.slice(0, 4).map((nebula) => nebula.name)).toEqual(['Numbers, arithmetic and logic', 'Counting and combinatorics', 'Measures, perimeter and area', 'Shapes, position and transformations'])
+    expect(map.nebulae.slice(0, 4).map((nebula) => nebula.name)).toEqual(['Numbers to 1000: place value, adding and subtracting', 'Multiplying, dividing and the rules of arithmetic', 'Patterns, logic and counting', 'Quantities: length, weight, time and money'])
     const de = projectStarMap(knowledgeBaseSky(), { subjectId: 'math', language: 'de' })
-    expect(de.nebulae[0].name).toBe('Zahlen, Rechnen und Logik')
+    expect(de.nebulae[0].name).toBe('Zahlen bis 1000: Stellenwert, Plus und Minus')
   })
 
   it('draws the same picture whatever the student has lit', () => {
@@ -79,14 +79,14 @@ describe('the read model places the sky as star clusters', () => {
   it('finds a star from a link made with its topic, not its cluster (the chapter, Ask, a lighting)', () => {
     const map = projectStarMap(knowledgeBaseSky(), { subjectId: 'math', language: 'en' })
     const unitId = 'brueche-brueche-kuerzen-addieren-und-subtrahieren'
-    expect(resolveTarget(map, 'brueche', unitId)).toEqual({ layer: 'star', nebulaId: 'math-fractions', unitId })
-    expect(resolveTarget(map, 'math-fractions', unitId)).toEqual({ layer: 'star', nebulaId: 'math-fractions', unitId })
-    expect(resolveTarget(map, 'brueche', undefined)).toEqual({ layer: 'nebula', nebulaId: 'math-fractions' })
+    expect(resolveTarget(map, 'brueche', unitId)).toEqual({ layer: 'star', nebulaId: 'math-fractions-decimals', unitId })
+    expect(resolveTarget(map, 'math-fractions-decimals', unitId)).toEqual({ layer: 'star', nebulaId: 'math-fractions-decimals', unitId })
+    expect(resolveTarget(map, 'brueche', undefined)).toEqual({ layer: 'nebula', nebulaId: 'math-fractions-decimals' })
     // Card 137: a topic spread over several regions goes to the region of the star it names.
-    expect(resolveTarget(map, 'zahlen', 'zahlen-dezimalstellen-runden-und-ueberschlagen')).toEqual({ layer: 'star', nebulaId: 'math-fractions', unitId: 'zahlen-dezimalstellen-runden-und-ueberschlagen' })
-    expect(resolveTarget(map, 'zahlen', undefined)).toEqual({ layer: 'nebula', nebulaId: 'math-integers' })
+    expect(resolveTarget(map, 'zahlen', 'zahlen-dezimalstellen-runden-und-ueberschlagen')).toEqual({ layer: 'star', nebulaId: 'math-fractions-decimals', unitId: 'zahlen-dezimalstellen-runden-und-ueberschlagen' })
+    expect(resolveTarget(map, 'zahlen', undefined)).toEqual({ layer: 'nebula', nebulaId: 'math-counting-to-1000' })
     // A topic nobody knows, with a star that is there: that star's cluster.
-    expect(resolveTarget(map, 'trigonometry', 'geometrie-trigonometrie')).toEqual({ layer: 'star', nebulaId: 'math-plane-geometry', unitId: 'geometrie-trigonometrie' })
+    expect(resolveTarget(map, 'trigonometry', 'geometrie-trigonometrie')).toEqual({ layer: 'star', nebulaId: 'math-circles-similarity-trig', unitId: 'geometrie-trigonometrie' })
     expect(resolveTarget(map, 'nowhere', 'nobody')).toEqual({ layer: 'map' })
   })
 })
@@ -123,21 +123,21 @@ describe('a tap on the whole view', () => {
     const { engine, clock, asked, tapStar } = engineOn(opened)
     expect(engine.zoom.wholeView).toBe(true)
     // 卡 138 A：第 1 级是转盘，点正中那座才打开它。
-    engine.carouselTo('math-equations')
+    engine.carouselTo('math-linear-equations')
     clock.advance(600)
     tapStar(star)
-    expect(opened).toHaveBeenCalledWith('math-equations')
+    expect(opened).toHaveBeenCalledWith('math-linear-equations')
     expect(asked).toEqual([])
   })
 
   it('卡 138 A：点转盘两侧的星座是转过去，不打开', () => {
     const opened = vi.fn(() => true)
     const { engine, clock, asked, tapStar } = engineOn(opened)
-    engine.carouselTo('math-equations')
+    engine.carouselTo('math-linear-equations')
     clock.advance(600)
     // 右边紧挨的那座在正中右侧约一格宽处。
     const centre = engine.starOnScreen(star)!
-    const others = projectStarMap(knowledgeBaseSky(), { subjectId: 'math', language: 'en' }).stars.filter((s) => s.nebulaId !== 'math-equations')
+    const others = projectStarMap(knowledgeBaseSky(), { subjectId: 'math', language: 'en' }).stars.filter((s) => s.nebulaId !== 'math-linear-equations')
     const gap = (unitId: string) => {
       const at = engine.starOnScreen(unitId)!
       return Math.abs(at.x - 720 - 470) + Math.abs(at.y - centre.y)
@@ -168,10 +168,10 @@ describe('a tap on the whole view', () => {
 
   it('flies in as before on a page that opens no cluster', () => {
     const { engine, clock, asked, tapStar } = engineOn()
-    engine.carouselTo('math-equations')
+    engine.carouselTo('math-linear-equations')
     clock.advance(600)
     tapStar(star)
-    expect(asked[0]).toMatchObject({ nebulaId: 'math-equations' })
+    expect(asked[0]).toMatchObject({ nebulaId: 'math-linear-equations' })
   })
 })
 
@@ -223,16 +223,16 @@ describe('a region on the map route (card 137: no route scene, the same map flow
     const links = [...container.querySelectorAll<HTMLAnchorElement>('[data-nebula-link]')].map((link) => link.dataset.nebulaLink)
     expect(links).toEqual(CLUSTERS)
 
-    fireEvent.click(container.querySelector('[data-nebula-link="math-equations"]')!)
-    expect(where()).toBe('/map/math/cluster/math-equations')
+    fireEvent.click(container.querySelector('[data-nebula-link="math-linear-equations"]')!)
+    expect(where()).toBe('/map/math/cluster/math-linear-equations')
     // No route scene: the map itself, at the region's level, not out of reach.
     await waitFor(() => expect(container.querySelector('[data-starmap-stage]')).toHaveAttribute('data-layer', 'nebula'))
     expect(container.querySelector('[data-cluster-route], [data-cluster-scene]')).toBeNull()
     expect(container.querySelector('[data-starmap-stage]')!.closest('[inert]')).toBeNull()
-    expect(screen.getByRole('heading', { level: 1, name: 'Expressions, equations and inequalities' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Expressions and linear equations' })).toBeInTheDocument()
     // The learning order: the region's stars in the order the regroup table gives them.
     const order = [...container.querySelectorAll<HTMLElement>('[data-order-unit]')].map((b) => b.dataset.orderUnit)
-    const units = regionById('math-equations')!.units
+    const units = regionById('math-linear-equations')!.units
     expect(order).toEqual(units.filter((unitId) => order.includes(unitId)))
     expect(order.length).toBeGreaterThan(3)
   })
@@ -250,8 +250,8 @@ describe('a region on the map route (card 137: no route scene, the same map flow
 
   it('opens ?star= on that star, its card open; a star picked in the learning order opens that one', async () => {
     const user = userEvent.setup()
-    const units = regionById('math-integers')!.units
-    const { container } = await openAt(`/map/math/cluster/math-integers?star=${units[1]}`)
+    const units = regionById('math-counting-to-1000')!.units
+    const { container } = await openAt(`/map/math/cluster/math-counting-to-1000?star=${units[1]}`)
     await waitFor(() => expect(container.querySelector('[data-starmap-stage]')).toHaveAttribute('data-layer', 'star'))
     expect(container.querySelector(`[data-order-unit="${units[1]}"]`)).toBeNull()
     expect(screen.getByRole('article')).toBeInTheDocument()
@@ -260,7 +260,7 @@ describe('a region on the map route (card 137: no route scene, the same map flow
     await waitFor(() => expect(container.querySelector(`[data-order-unit="${units[2]}"]`)).not.toBeNull())
     expect(where()).not.toContain('star=')
     await user.click(container.querySelector<HTMLElement>(`[data-order-unit="${units[2]}"]`)!)
-    await waitFor(() => expect(where()).toBe(`/map/math/math-integers/${units[2]}`))
+    await waitFor(() => expect(where()).toBe(`/map/math/math-counting-to-1000/${units[2]}`))
   })
 
   it('says to learn another region first where nothing here can start yet, and goes there', async () => {
@@ -292,13 +292,13 @@ describe('a region on the map route (card 137: no route scene, the same map flow
   it('sends an old cluster id to its constellation region, or to the region of the star it names (card 137)', async () => {
     await openAt('/map/math/cluster/numbers')
     await act(async () => {})
-    expect(where()).toBe('/map/math/cluster/math-integers')
+    expect(where()).toBe('/map/math/cluster/math-counting-to-1000')
   })
 
   it('takes ?star= along to the region that holds it', async () => {
     const { container } = await openAt('/map/math/cluster/geometry?star=geometrie-trigonometrie')
     await act(async () => {})
-    expect(where()).toBe('/map/math/cluster/math-plane-geometry?star=geometrie-trigonometrie')
+    expect(where()).toBe('/map/math/cluster/math-circles-similarity-trig?star=geometrie-trigonometrie')
     await waitFor(() => expect(container.querySelector('[data-starmap-stage]')).toHaveAttribute('data-layer', 'star'))
     expect(screen.getByRole('article')).toBeInTheDocument()
   })
@@ -529,7 +529,7 @@ describe('the shell around the map (card 137)', () => {
   })
 
   it('has no subject buttons once a region is open', async () => {
-    const { container } = await mount('/map/math/cluster/math-equations')
+    const { container } = await mount('/map/math/cluster/math-linear-equations')
     await waitFor(() => expect(container.querySelector('[data-learning-order]')).not.toBeNull())
     expect(container.querySelector('[data-subject-step]')).toBeNull()
   })
@@ -537,7 +537,7 @@ describe('the shell around the map (card 137)', () => {
   // 卡 140：星座页两侧「来自哪里 / 通向哪里」栏已删，宽屏也不再有。
   it('has no sides of where a region comes from and leads to, even on a wide stage', async () => {
     wideStage()
-    const { container } = await mount('/map/math/cluster/math-equations')
+    const { container } = await mount('/map/math/cluster/math-linear-equations')
     await waitFor(() => expect(container.querySelector('[data-learning-order]')).not.toBeNull())
     expect(container.querySelector('[data-region-ports], [data-region-port-side], [data-region-port]')).toBeNull()
     expect(container.textContent).not.toMatch(/Where it comes from|Leads on to|prerequisites?\b/)
@@ -555,7 +555,7 @@ describe('the shell around the map (card 137)', () => {
     })
     expect(pill.textContent).toMatch(/^Start here: .+ · .+$/)
     await user.click(pill)
-    await waitFor(() => expect(where()).toMatch(/^\/map\/math\/cluster\/math-[a-z-]+\?star=/))
+    await waitFor(() => expect(where()).toMatch(/^\/map\/math\/cluster\/math-[a-z0-9-]+\?star=/))
     first.unmount()
     const again = await mount('/map/math', untouched)
     await act(async () => {})

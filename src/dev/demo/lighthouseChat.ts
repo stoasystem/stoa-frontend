@@ -34,7 +34,7 @@ type Interest = { words: string[]; targets: [string, string]; topic: Words; why:
 const INTERESTS: Interest[] = [
   {
     words: ['music', 'musik', 'musique', 'musica', 'song', 'lied', 'chanson', 'canzone', 'guitar', 'gitarre', 'guitare', 'chitarra', 'sound'],
-    targets: ['physics-waves-sound-light', 'math-functions'],
+    targets: ['physics-waves-sound-light', 'math-trig-functions'],
     topic: { de: 'Musik', en: 'music', fr: 'la musique', it: 'la musica' },
     why: {
       'physics-waves-sound-light': {
@@ -43,7 +43,7 @@ const INTERESTS: Interest[] = [
         fr: 'Chaque note est une vibration : ici, tu apprends comment naît le son.',
         it: 'Ogni nota è una vibrazione: qui impari come nasce il suono.',
       },
-      'math-functions': {
+      'math-trig-functions': {
         de: 'Mit Sinuskurven kann man Töne genau beschreiben.',
         en: 'Sine curves describe a musical note exactly.',
         fr: 'Les sinusoïdes décrivent exactement une note.',
@@ -91,20 +91,20 @@ const INTERESTS: Interest[] = [
   },
   {
     words: ['draw', 'zeichn', 'dessin', 'disegn', 'art', 'kunst', 'arte', 'build', 'bauen', 'construire', 'costruire'],
-    targets: ['math-conics', 'math-lines-circles'],
+    targets: ['math-analytic-geometry', 'math-circles-similarity-trig'],
     topic: { de: 'Zeichnen und Bauen', en: 'drawing and building', fr: 'le dessin et la construction', it: 'il disegno e le costruzioni' },
     why: {
-      'math-conics': {
+      'math-analytic-geometry': {
         de: 'Ellipsen und Parabeln stecken in Brücken und Bildern.',
         en: 'Ellipses and parabolas hide in bridges and pictures.',
         fr: 'Ellipses et paraboles se cachent dans les ponts et les images.',
         it: 'Ellissi e parabole si nascondono in ponti e quadri.',
       },
-      'math-lines-circles': {
-        de: 'Jede Linie und jeder Kreis als Gleichung.',
-        en: 'Every line and circle, as an equation.',
-        fr: 'Chaque droite et chaque cercle, en équation.',
-        it: 'Ogni retta e ogni cerchio, come equazione.',
+      'math-circles-similarity-trig': {
+        de: 'Mit ähnlichen Dreiecken misst man, was man nicht erreicht.',
+        en: 'Similar triangles measure what you cannot reach.',
+        fr: "Les triangles semblables mesurent ce qu'on ne peut atteindre.",
+        it: 'I triangoli simili misurano ciò che non si raggiunge.',
       },
     },
   },

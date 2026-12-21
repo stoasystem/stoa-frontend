@@ -78,11 +78,11 @@ describe('<name> Next beside the breathing star (card 139 follow-up, card 143 pi
 
   it('at level 2 names the next star of the focused constellation', () => {
     const s = sky()
-    s.engine.focusRegion('math-integers')
+    s.engine.focusRegion('math-times-divide')
     s.settle()
     expect(s.engine.zoomLevel).toBe(2)
     const box = expectNextLabel(s)
-    expect(s.stars[box.star].nebulaId).toBe('math-integers')
+    expect(s.stars[box.star].nebulaId).toBe('math-times-divide')
     s.engine.destroy()
   })
 
