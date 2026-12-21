@@ -23,7 +23,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/base'
 import { cn } from '@/lib/utils'
-import { primaryLook, STAR_TITLE_ID, StarCardBack, StarCardDetails, StarCardProgress, useStarCardAction, type StarCardProps } from '@/features/starmap/components/StarCard'
+import { primaryLook, STAR_TITLE_ID, StarCardDetails, StarCardProgress, useStarCardAction, type StarCardProps } from '@/features/starmap/components/StarCard'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
 import { starLook } from '@/features/starmap/model/starMap'
 import { SHEET } from '@/features/starmap/view/semanticZoom'
@@ -45,7 +45,6 @@ export function StarSheet({
   map,
   demo = false,
   star,
-  nebula,
   reducedMotion,
   onRest,
 }: StarCardProps & {
@@ -223,7 +222,7 @@ export function StarSheet({
               </button>
             </h1>
             <p className="m-0 truncate text-[13px] text-[color:var(--on-sky-text-body)]">
-              {t('star.inNebula', { nebula: nebula.name, state: t(`state.${star.state}`) })}
+              {t(`state.${star.state}`)}
             </p>
             <span id={hintId} hidden>
               {t('star.sheetDetails')}
@@ -246,7 +245,6 @@ export function StarSheet({
         className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain"
       >
         <div className="flex flex-col gap-3 px-[18px] pt-1 pb-[18px]">
-          <StarCardBack map={map} nebula={nebula} />
           <StarCardProgress star={star} demo={demo} />
           <StarCardDetails map={map} demo={demo} star={star} />
         </div>

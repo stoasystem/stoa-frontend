@@ -111,6 +111,22 @@ it('the cards\' wide band starts under the measured line too, never above 76', (
   expect(TOP_LINE_GAP).toBe(12)
 })
 
+it('the tools row wraps before it squeezes where you are (the review chip spilled the title under it at 1147)', () => {
+  const { line } = showNebula()
+  const classes = (el: Element | null) => (el?.getAttribute('class') ?? '').split(/\s+/)
+  // Room goes to the right column's narrowest first, then to where you are up to its natural width (at most half), then the rest to the tools.
+  expect(classes(line)).toEqual(expect.arrayContaining(['grid', 'grid-cols-[fit-content(50%)_minmax(min-content,1fr)]']))
+  const where = line.querySelector('[data-starmap-top-where]')
+  const tools = line.querySelector('[data-starmap-top-tools]')
+  expect(where?.contains(line.querySelector('[data-starmap-where]')!)).toBe(true)
+  expect(classes(tools)).not.toContain('shrink-0')
+  // The row wraps right-aligned, in order; the tally stacks before the strip leaves its column.
+  const row = line.querySelector('[data-starmap-tools-row]')
+  expect(classes(row)).toEqual(expect.arrayContaining(['flex-wrap', 'justify-end', 'max-w-full']))
+  expect(row?.querySelector('[data-starmap-status]')).not.toBeNull()
+  expect(classes(line.querySelector('[data-starmap-tally]'))).toContain('flex-wrap')
+})
+
 it('a line not laid out (no height) moves nothing', () => {
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(0)
   const { stage, lastBands } = showNebula()

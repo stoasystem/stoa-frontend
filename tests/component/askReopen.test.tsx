@@ -184,7 +184,8 @@ describe('the docked composer is the one way back into Ask', () => {
   it('arrows move through it, and Escape puts it away with the cursor back in the field', async () => {
     planet()
     await userEvent.click(dockedField())
-    await waitFor(() => expect(recent()!.querySelectorAll('[role=menuitem]')).toHaveLength(4))
+    // Three conversations, the ×, the whole list.
+    await waitFor(() => expect(recent()!.querySelectorAll('[role=menuitem]')).toHaveLength(5))
 
     await userEvent.keyboard('{ArrowDown}')
     expect(screen.getByRole('menuitem', { name: /Percentages/ })).toHaveFocus()
@@ -225,9 +226,37 @@ describe('the docked composer is the one way back into Ask', () => {
     await userEvent.click(dockedField())
 
     const menu = await screen.findByRole('menu')
-    expect(within(menu).getAllByRole('menuitem')).toHaveLength(1)
+    expect(within(menu).getAllByRole('menuitem')).toHaveLength(2)
     expect(within(menu).getByRole('menuitem', { name: /All conversations/ })).toBeInTheDocument()
+    // The × still puts it away, at the end of the pill's row.
+    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Close recent conversations' }))
+    expect(recent()).toBeNull()
+    expect(dockedField()).toHaveFocus()
   })
+
+  for (const width of [375, 1280]) {
+    it(`an × at its top right puts it away, the cursor back in the field, at ${width}`, async () => {
+      planet(width)
+      await userEvent.click(dockedField())
+      const menu = await screen.findByRole('menu')
+      await waitFor(() => expect(menu.querySelectorAll('[data-ask-recent-conversation]')).toHaveLength(3))
+      const close = within(menu).getByRole('menuitem', { name: 'Close recent conversations' })
+      expect(close).toHaveAttribute('data-ask-recent-close')
+      expect(close).toHaveStyle({ width: '40px', height: '40px' })
+      // An ×, not a chevron (the product owner's call).
+      expect(close.querySelector('svg.lucide-x')).not.toBeNull()
+      // In the card of conversations, in a column of its own beside the rows (their dates never run under it).
+      const card = menu.querySelector('[data-ask-recent-conversation]')!.parentElement!.parentElement!
+      expect(close.parentElement).toBe(card)
+      expect(card.lastElementChild).toBe(close)
+
+      await userEvent.click(close)
+      expect(recent()).toBeNull()
+      expect(surface()).toBeNull()
+      expect(dockedField()).toHaveFocus()
+      expect(dockedField()).toHaveAttribute('aria-expanded', 'false')
+    })
+  }
 
   it('Enter with nothing written still says what is missing, and opens nothing', async () => {
     planet()

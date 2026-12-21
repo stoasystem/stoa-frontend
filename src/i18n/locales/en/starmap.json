@@ -16,13 +16,9 @@
     "retry": "Try again"
   },
   "firstLanding": {
-    "title": "Start here: {{name}}",
-    "titleGrade": "For your year group, start here: {{name}}",
-    "body": "Every star is one thing to learn. Know all this already? Tell me where you are at school and I'll find your star.",
-    "start": "Start this star",
+    "carousel": "Each constellation is a chapter, and its stars are what you’ll learn. Start with the first one.",
     "later": "Look around first",
-    "findOwn": "Find my own star",
-    "legendHint": "A star’s colour and shape show where you are with it – on the whole star map, the little star at the top right explains them."
+    "findOwn": "Find my own star"
   },
   "findOwn": {
     "examples": {
@@ -70,7 +66,7 @@
   },
   "firstReveal": {
     "title": "Your first star is lit!",
-    "body": "It now shines gold on your star map. Next up: {{name}} – or pick any other star you like.",
+    "body": "When a whole constellation is lit, it goes into your collection. Next: {{name}}",
     "show": "Show me the next star",
     "later": "Got it"
   },
@@ -117,7 +113,6 @@
   },
   "nav": {
     "backToMap": "Back to the star map",
-    "backToNebula": "Back to {{nebula}}",
     "backToStar": "Back to {{name}}"
   },
   "nebula": {
@@ -131,11 +126,11 @@
   "star": {
     "progress": "{{percent}}% of lessons done",
     "lessons": "{{done}} of {{total}} lessons done",
+    "lessonsShort": "{{done}} of {{total}}",
     "quiz": {
       "take": "I know this – test me",
       "cooling": "You can take the test again from {{when}}.",
-      "litByQuiz": "Lit by passing the star quiz",
-      "alsoTest": "You can also test the whole star."
+      "litByQuiz": "Lit by passing the star quiz"
     },
     "unmet_one": "All lessons done: {{count}} exercise still to get right",
     "unmet_other": "All lessons done: {{count}} exercises still to get right",
@@ -148,7 +143,6 @@
     "prerequisites": "Best learned first",
     "start": "Start",
     "continue": "Continue",
-    "inNebula": "{{nebula}} · {{state}}",
     "review_one": "Review {{count}} exercise",
     "review_other": "Review {{count}} exercises",
     "reviewSoon": "Coming soon",
@@ -169,7 +163,8 @@
     "ready": "Ready to start"
   },
   "subjects": {
-    "label": "Subjects"
+    "label": "Subjects",
+    "change": "{{name}} – change subject"
   },
   "summary": {
     "lit": "{{lit}} of {{total}} lit",
@@ -198,21 +193,14 @@
     "hintBodyChanged": "Each area of the subject is now a real constellation. Zoom in with the scroll wheel or two fingers – or tap a constellation to see it up close.",
     "gotIt": "Got it",
     "close": "Close",
-    "startTitle": "Start in this constellation",
-    "startTitleGrade": "For your year group, start in this constellation",
-    "startBody": "Your first star, {{name}}, is here. Tap the constellation to bring it close.",
     "more": "More"
   },
   "shell136": {
     "galaxy": "Galaxy",
     "backToGalaxy": "Back to your galaxy",
-    "zoomMenu": "Zoom buttons",
     "quizNote": "Pass it and this star lights up",
     "reviewNote": "Due for review now",
-    "nextNote": "Next: {{title}}",
-    "keyReady": "Ready",
-    "keyWaiting": "Not yet",
-    "keyRecommended": "Recommended"
+    "nextNote": "Next: {{title}}"
   },
   "shell137": {
     "prevSubject": "Previous subject: {{name}}",
@@ -220,50 +208,24 @@
     "keysHint": "The ← → keys switch subjects too",
     "swipeHint": "Swipe sideways to switch subjects",
     "subjectAnnounce": "{{name}}, subject {{index}} of {{count}}",
-    "learnFirst": "Learn {{region}} first",
+    "learnFirst": "Recommended first: {{region}}",
     "level": "Level {{level}}",
     "order": "Learning order",
-    "orderNote": "Left comes first",
     "orderItem": "{{n}}. {{name}}, {{state}}",
-    "comesFrom": "Where it comes from",
-    "leadsTo": "Leads on to",
-    "fromNone": "A starting constellation: nothing to learn in another one first.",
-    "toNone": "Nothing in other constellations builds on this one yet.",
     "startHere": "Start here: {{region}} · {{star}}",
     "close": "Close",
     "practiseAgain": "Practise again",
-    "allLit": "all lit",
     "unlocks": "Unlocks next",
-    "starEyebrow": "Star {{n}} · {{state}}",
-    "litWord_one": "lit",
-    "litWord_other": "lit",
-    "collectedWord_one": "constellation collected",
-    "collectedWord_other": "constellations collected",
-    "moreFrom_one": "Comes from {{count}} more constellation",
-    "moreFrom_other": "Comes from {{count}} more constellations",
-    "moreTo_one": "Leads on to {{count}} more constellation",
-    "moreTo_other": "Leads on to {{count}} more constellations",
-    "portLinks_one": "{{count}} prerequisite",
-    "portLinks_other": "{{count}} prerequisites"
+    "starEyebrow": "Star {{n}} · {{state}}"
   },
   "solarSystem": {
     "title": "My sky",
     "planetLink": "{{subject}}, {{lit}} of {{total}} lit",
-    "lastHere": "Last time here",
     "startFrom": "Start with {{region}}",
     "notTaken": "Not taking this subject",
     "continueKicker": "Continue learning",
-    "planet": {
-      "earth": "Earth",
-      "mars": "Mars",
-      "jupiter": "Jupiter",
-      "saturn": "Saturn",
-      "moon": "Moon"
-    },
     "reviewDue_one": "{{count}} card due",
     "reviewDue_other": "{{count}} cards due",
-    "dueShort_one": "{{count}} due",
-    "dueShort_other": "{{count}} due",
     "reveal": {
       "title": "This is your galaxy.",
       "body": "Each planet is a subject; the sun shows how many stars you’ve lit in total."
@@ -373,12 +335,17 @@
       "Sct": "Scutum",
       "Lyr": "Lyra",
       "Cyg": "Cygnus",
-      "Del": "Delphinus"
+      "Del": "Delphinus",
+      "Ant": "Antlia",
+      "Aqr": "Aquarius",
+      "Cet": "Cetus",
+      "Dra": "Draco",
+      "Hya": "Hydra",
+      "Oph": "Ophiuchus"
     }
   },
   "collection137": {
     "title": "Constellation collection",
-    "lead": "Light every star of a constellation and it joins your collection.",
     "collectedUnit": "collected",
     "count": "{{done}} of {{total}} constellations collected",
     "summaryLit_one": "{{count}} star lit in all",
@@ -406,6 +373,7 @@
     "others": "Subjects not taken"
   },
   "canvas137": {
+    "next": "Next",
     "startHere": "Start here",
     "collected": "Collected",
     "locked": "Locked",
@@ -413,7 +381,6 @@
       "lit": "Lit",
       "inProgress": "In progress",
       "ready": "Ready to learn",
-      "recommended": "Recommended next",
       "waiting": "Not unlocked yet"
     }
   },
@@ -431,30 +398,18 @@
     "keys": "↑ ↓ to choose · Enter to go there"
   },
   "index138": {
-    "open": "Constellations",
+    "trigger": "{{name}} – all constellations",
     "label": "{{subject}}: constellations"
   },
   "carousel138": {
     "position": "{{sector}} · {{index}} / {{count}}",
     "prevRegion": "Previous constellation: {{name}}",
     "nextRegion": "Next constellation: {{name}}",
-    "start": "Start at {{n}}",
-    "continue": "Continue at {{n}}",
     "zoomIn": "See all stars",
-    "notEnrolled": "Not taken",
-    "hint": {
-      "done": "All stars lit",
-      "blocked": "Opens after {{region}}",
-      "active_one": "{{count}} star lit · you are at {{n}}",
-      "active_other": "{{count}} stars lit · you are at {{n}}",
-      "started_one": "{{count}} star lit",
-      "started_other": "{{count}} stars lit",
-      "untouched": "Not started yet"
-    }
+    "notEnrolled": "Not taken"
   },
   "contextTips": {
     "order": "Stars on the left come first. This bar is the learning order.",
-    "orderSides": "Stars on the left come first. This bar is the learning order; the sides show where this constellation comes from and where it leads.",
     "prerequisites": "The stars under ‘{{first}}’ prepare you for this one.",
     "prerequisitesNext": "The stars under ‘{{first}}’ prepare you for this one. ‘{{next}}’ shows where it leads.",
     "review": "Stars you’ve learned need a short review now and then. Tap here for a few questions and they stay lit.",
@@ -476,5 +431,46 @@
     "help": {
       "replay": "Show the tips again"
     }
+  },
+  "tree": {
+    "label": "Constellations of {{subject}}",
+    "showCarousel": "One constellation at a time",
+    "foundations": "Foundations ({{count}})",
+    "foundationsOpen": "Show the foundations: {{count}} constellations below your school year",
+    "foundationsClose": "Fold the foundations back",
+    "presumed": "{{name}}, below your school year",
+    "gap": "{{name}}, gap in the foundations: {{lit}} of {{total}} stars lit",
+    "fog": "Far ahead, in the fog: {{name}}",
+    "lighthouse": "Lighthouse: {{name}}",
+    "horizon": "Horizon chapter: {{name}}"
+  },
+  "lighthouse": {
+    "toggle": "My lighthouses",
+    "title": "Find a lighthouse with Murmi",
+    "later": "Maybe later",
+    "expand": "Keep chatting",
+    "current": "My lighthouses",
+    "remove": "Remove",
+    "removeLabel": "Remove lighthouse: {{name}}",
+    "log": "Chat with Murmi",
+    "opener": "Hi, I’m Murmi. What do you like doing, and what have you been curious about lately? I’ll help you find a lighthouse far out in the nebula.",
+    "openerHas": "You already have lighthouses: {{names}}. Want to swap one, add one, or talk about something else?",
+    "inputLabel": "Tell Murmi what you like",
+    "send": "Send",
+    "thinking": "Murmi is thinking…",
+    "set": "Set as lighthouse",
+    "setLabel": "Set as lighthouse: {{name}}",
+    "isSet": "Lighthouse",
+    "isSetLabel": "Already a lighthouse: {{name}}",
+    "horizon": "Horizon chapter",
+    "limit": "You can have two lighthouses at most. Remove one above first.",
+    "lit": "The {{name}} lighthouse is lit! Want another one, or a different one?",
+    "announceSet": "Lighthouse set: {{name}}. Its route now shows on the map.",
+    "announceRemoved": "Lighthouse removed: {{name}}.",
+    "overQuota": "Murmi has chatted a lot today and needs a rest. Come back later – your lighthouses and the map still work.",
+    "failed": "Murmi couldn’t answer just now.",
+    "retry": "Try again",
+    "saveFailed": "That lighthouse wasn’t saved. Please try again.",
+    "unknownTarget": "That place can’t be a lighthouse any more. Ask Murmi for another one."
   }
 }

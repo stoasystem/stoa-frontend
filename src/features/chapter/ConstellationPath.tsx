@@ -20,12 +20,18 @@ import type { CSSProperties, ReactNode } from 'react'
 import { Check, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { ICON } from '@/components/base/sizes'
+import { Button } from '@/components/base'
+import { CARD_BUTTON, CARD_BUTTON_CSS, CARD_BUTTON_VARS, ICON } from '@/components/base/sizes'
+import { Murmi } from '@/components/brand/Murmi'
 import { chapterPath, isOpenLesson, quizPath, type ChapterLesson } from '@/features/chapter/useChapter'
+import { WAY_TEXT } from '@/features/starmap/components/bubbleWays'
 import { cn } from '@/lib/utils'
 import '@/features/chapter/flightPath.css'
 
 type NodeState = 'done' | 'doing' | 'ready' | 'review'
+
+/** Murmi's line on a student's first chapter (`ChapterView`): said on the stop to go on from, done once that stop is clicked. */
+export type ChapterIntro = { line: string; done: () => void }
 
 /** More stops than this run down a column on a wide screen too: a climb that wide leaves no room for the cards. */
 export const CLIMB_MAX_STOPS = 5
@@ -112,6 +118,7 @@ function Stop({
   upNext,
   step,
   primary,
+  intro,
   leg,
 }: {
   unitId: string
@@ -120,6 +127,8 @@ function Stop({
   upNext: boolean
   step: number
   primary?: ReactNode
+  /** Murmi's first-visit line, on the stop to go on from; a click on that stop is its `done`. */
+  intro?: ChapterIntro
   /** The leg on to the next stop or the star; none after the last stop of a route with no star. */
   leg: 'walked' | 'ahead' | null
 }) {
@@ -127,6 +136,8 @@ function Stop({
   const state = nodeState(lesson, upNext)
   const status = upNext ? t('chapter.status.current') : t(`chapter.status.${lesson.status}`)
   const meta = t('chapter.lessonMeta', { minutes: lesson.estimatedMinutes ?? 10, count: lesson.exerciseCount })
+  const goOn = upNext && primary ? primary : null
+  const testOut = isOpenLesson(lesson.status)
 
   return (
     <li
@@ -137,7 +148,13 @@ function Stop({
     >
       {leg && <Leg walked={leg === 'walked'} />}
       <Disc state={state} number={number} />
-      <div className="flight-card">
+      <div className="flight-card" onClickCapture={upNext ? intro?.done : undefined}>
+        {upNext && intro && (
+          <div data-chapter-intro className="mb-1 flex min-w-0 items-end gap-2">
+            <Murmi mood="pointing" size={32} />
+            <p className="t-label flight-bubble min-w-0 text-type-gold">{intro.line}</p>
+          </div>
+        )}
         <Link
           to={chapterPath(unitId, lesson.id)}
           aria-current={upNext ? 'step' : undefined}
@@ -158,8 +175,21 @@ function Stop({
             {status}
           </span>
         </Link>
-        {upNext && primary && <div className="flight-action mt-2">{primary}</div>}
-        {isOpenLesson(lesson.status) && <TestOut unitId={unitId} lesson={lesson} />}
+        {/*
+          "Continue ›" and "Skip this lesson" in one row under the card's words, 8 apart, as the star
+          map's ways are; the skip goes under, at the left, when both do not fit. The row stands the
+          card's padding ÷ φ under the words (`CARD_BUTTON.gapAbove`, the card's own 4 included).
+        */}
+        {(goOn || testOut) && (
+          <div
+            data-flight-actions
+            className="flight-action flex flex-wrap items-center gap-2"
+            style={{ marginTop: `calc(${CARD_BUTTON.gapAbove}px - var(--space-4))` }}
+          >
+            {goOn}
+            {testOut && <TestOut unitId={unitId} lesson={lesson} />}
+          </div>
+        )}
       </div>
     </li>
   )
@@ -169,14 +199,28 @@ function Stop({
 function TestOut({ unitId, lesson }: { unitId: string; lesson: ChapterLesson }) {
   const { t } = useTranslation('chapter')
   return (
-    <Link
-      to={quizPath(unitId, lesson.id)}
-      data-test-out
-      aria-label={t('quiz.testOut.label', { title: lesson.title })}
-      className="t-meta flight-action inline-flex min-h-11 items-center gap-1 self-start font-bold text-[color:var(--on-sky-plain)] no-underline hover:opacity-70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-    >
-      {t('quiz.testOut.action')}
-    </Link>
+    // The sky's text button (Material 3's, 12 each side), beside "Continue ›" on the stop to go on from.
+    <Button
+      asChild
+      {...WAY_TEXT}
+      // Its words wrap on a card too narrow for them (the climb on a 1024 screen, in German) rather than overflow.
+      // Drawn with "Continue ›" as part of the card (`CARD_BUTTON`): the same label and height.
+      style={
+        {
+          ...WAY_TEXT.style,
+          ...CARD_BUTTON_VARS,
+          fontSize: 'var(--card-button-label)',
+          lineHeight: CARD_BUTTON_CSS.lineHeight,
+          height: 'auto',
+          minHeight: 'var(--card-button-height)',
+          '--touch-reach': 'max(0px, calc((44px - var(--card-button-height)) / 2))',
+        } as CSSProperties
+      }
+      className="max-w-full whitespace-normal text-left no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+      <Link to={quizPath(unitId, lesson.id)} data-test-out aria-label={t('quiz.testOut.label', { title: lesson.title })}>
+        {t('quiz.testOut.action')}
+      </Link>
+    </Button>
   )
 }
 
@@ -220,6 +264,7 @@ export function ConstellationPath({
   nextLessonId,
   label,
   primary,
+  intro,
   destination,
 }: {
   unitId: string
@@ -229,6 +274,8 @@ export function ConstellationPath({
   label?: string
   /** The page's one lit button, shown on the stop to go on from, or at the star once no stop is left. */
   primary?: ReactNode
+  /** Murmi's line on a student's first chapter, on the stop to go on from. */
+  intro?: ChapterIntro
   /** The star the route flies to. */
   destination?: { title: string; progress: number; lit: boolean }
 }) {
@@ -257,6 +304,7 @@ export function ConstellationPath({
               upNext={lesson.id === nextLessonId}
               step={count - index}
               primary={primary}
+              intro={intro}
               leg={index < count - 1 || destination ? (lesson.status === 'completed' ? 'walked' : 'ahead') : null}
             />
           ))}

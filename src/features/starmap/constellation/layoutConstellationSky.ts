@@ -6,7 +6,7 @@
  *     表外的知识点（后端新加的）先借界内暗星，再排在图形下方；表外的天区没有图形，星排成向日葵点阵。
  *   - 先用 layoutClusteredSky 得到天区、章节和 nebulaId，这些语义一律不变，只改坐标。
  *   - 星座只做等比缩放和平移，不旋转、不变形。同一学科的星座区按重组表的分区（sector）分组，
- *     按阅读顺序排进网格：一个分区放不进本行余下的格子就换行，分区开头的行上方留出分区标题的高度。
+ *     按阅读顺序排进网格：一个分区放不进本行余下的格子就换行（分区标题卡 138 补起不再画，也不留它的高度）。
  *     每格装得下它的天区圆，天区圆互不相交；学科之间照旧沿带子排开。
  *
  * 纯函数，同样的输入得到同样的天空；不看学习状态。
@@ -16,9 +16,10 @@ import type { Nebula, Star, StarMap } from '@/features/starmap/model/starMap'
 import { CLUSTER_TABLE, type ClusterDefinition } from '@/features/starmap/route/clusters'
 import { layoutClusteredSky, type ClusteredSky, type ClusterRegion } from '@/features/starmap/route/clusteredSky'
 import { CONSTELLATIONS, REGIONS_137, SECTORS_137 } from '@/features/starmap/constellation/constellationSky.data'
+import { SHORT_NAMES } from '@/features/starmap/constellation/shortNames.data'
 import type { ConstellationData, ConstellationFigure, FigurePoint, RegionData } from '@/features/starmap/constellation/constellationTypes'
 import type { SupportedLanguage } from '@/i18n/languages'
-import { SUBJECT_CYCLE, subjectRegionProgress } from '@/features/starmap/constellation/regions'
+import { inRegion, SUBJECT_CYCLE, subjectRegionProgress } from '@/features/starmap/constellation/regions'
 import { normalSubjectId } from '@/lib/subjects'
 
 /** 以相邻两颗星的典型间距为 1 的调参。 */
@@ -35,8 +36,6 @@ export const CONSTELLATION_SKY = {
   gapX: 2.4,
   /** 上下相邻两格之间。 */
   gapY: 1.4,
-  /** 分区开头的行上方留给分区标题的高度。 */
-  sectorRoom: 1.6,
   /** 图形放不下的知识点排成的行：间距与每行最多几颗。 */
   looseStep: 1,
   looseRow: 6,
@@ -66,6 +65,7 @@ type LocalFigure = {
   name: string
   points: FigurePoint[]
   segments: [number, number][]
+  kinds: number[]
   tethers: [number, number][]
   /** 图形外框，不含标签，左上角在 (0, 0)。 */
   w: number
@@ -91,6 +91,7 @@ function layoutFigure(regionId: string, name: string, units: readonly string[] |
   const points: FigurePoint[] = []
   const segments: [number, number][] = []
   const tethers: [number, number][] = []
+  const kinds: number[] = []
   const present = new Set(members.map((s) => s.unitId))
   const listed = new Set(units ?? [])
   const extras = members.filter((s) => !listed.has(s.unitId)).sort(byOrder)
@@ -102,15 +103,42 @@ function layoutFigure(regionId: string, name: string, units: readonly string[] |
     })
   } else {
     const lineCount = data.mag.length
+    // 卡 140：知识点按方案占指定的星，其余连线星是装饰星；孤星落在界内暗星的位置，不连线。
+    const starOf = region?.star
+    const at = new Map<number, string>()
+    const lone: string[] = []
+    ;(units ?? []).forEach((unitId, i) => {
+      const k = starOf ? starOf[i] : i
+      if (k >= 0 && k < lineCount) at.set(k, unitId)
+      else lone.push(unitId)
+    })
     for (let i = 0; i < lineCount; i += 1) {
-      const unitId = units?.[i]
+      const unitId = at.get(i)
       points.push({ x: data.stars[i * 2], y: data.stars[i * 2 + 1], mag: data.mag[i], unitId: unitId && present.has(unitId) ? unitId : null, kind: 'line' })
     }
+    lone.forEach((unitId, j) => {
+      const l = region?.lone ?? []
+      if (j * 3 + 2 >= l.length || !present.has(unitId)) return
+      points.push({ x: l[j * 3], y: l[j * 3 + 1], mag: l[j * 3 + 2], unitId, kind: 'field' })
+    })
+    const fieldFrom = points.length
     const borrowed = Math.min(data.fieldMag.length, extras.length)
     for (let i = 0; i < borrowed; i += 1) points.push({ x: data.field[i * 2], y: data.field[i * 2 + 1], mag: data.fieldMag[i], unitId: extras[i].unitId, kind: 'field' })
-    for (const line of data.lines) for (let k = 1; k < line.length; k += 1) segments.push([line[k - 1], line[k]])
+    if (region?.seq) {
+      const add = (flat: readonly number[], kind: number) => {
+        for (let k = 0; k + 1 < flat.length; k += 2) {
+          segments.push([flat[k], flat[k + 1]])
+          kinds.push(kind)
+        }
+      }
+      add(region.seq, 0)
+      add(region.shape, 1)
+      add(region.deco, 2)
+    } else {
+      for (const line of data.lines) for (let k = 1; k < line.length; k += 1) segments.push([line[k - 1], line[k]])
+    }
     // 借来的暗星挂到最近的连线星。
-    for (let f = lineCount; f < points.length; f += 1) {
+    for (let f = fieldFrom; f < points.length; f += 1) {
       let best = 0
       for (let l = 1; l < lineCount; l += 1) {
         if (Math.hypot(points[l].x - points[f].x, points[l].y - points[f].y) < Math.hypot(points[best].x - points[f].x, points[best].y - points[f].y)) best = l
@@ -154,16 +182,15 @@ function layoutFigure(regionId: string, name: string, units: readonly string[] |
     w = Math.max(w, side)
     h = Math.max(h, side)
   }
-  return { regionId, region, data, name, points, segments, tethers, w, h }
+  return { regionId, region, data, name, points, segments, kinds, tethers, w, h }
 }
 
 /**
  * 按分区排进网格：分区按给定顺序，放不进本行余下的格子就换行（本行为空时照排并折行）。
- * 返回每项的行列，以及哪些行是某个分区的开头。
+ * 返回每项的行列与行数。分区标题不再画在画布上（卡 138 补），行上方不再留它的高度。
  */
-export function sectorGrid(sectors: readonly (string | null)[], cols: number): { at: { row: number; col: number }[]; sectorRows: Set<number>; rows: number } {
+export function sectorGrid(sectors: readonly (string | null)[], cols: number): { at: { row: number; col: number }[]; rows: number } {
   const at: { row: number; col: number }[] = []
-  const sectorRows = new Set<number>()
   let row = 0
   let col = 0
   let i = 0
@@ -174,7 +201,6 @@ export function sectorGrid(sectors: readonly (string | null)[], cols: number): {
       row += 1
       col = 0
     }
-    sectorRows.add(row)
     for (let j = 0; j < run; j += 1) {
       if (col === cols) {
         row += 1
@@ -185,27 +211,26 @@ export function sectorGrid(sectors: readonly (string | null)[], cols: number): {
     }
     i += run
   }
-  return { at, sectorRows, rows: sectors.length === 0 ? 0 : row + 1 }
+  return { at, rows: sectors.length === 0 ? 0 : row + 1 }
 }
 
 /**
- * 一个学科的网格：格子一样大，宽取最宽的星座，高取最高的星座加标签；分区开头的行上方加 sectorRoom。
+ * 一个学科的网格：格子一样大，宽取最宽的星座，高取最高的星座加标签。
  * 格心相对网格左上角。
  */
 function gridOfFigures(figures: readonly LocalFigure[], cols: number) {
   const c = CONSTELLATION_SKY
-  const { at, sectorRows, rows } = sectorGrid(
+  const { at, rows } = sectorGrid(
     figures.map((f) => f.region?.sector ?? null),
     cols,
   )
   const cellW = Math.max(0, ...figures.map((f) => f.w))
   const cellH = Math.max(0, ...figures.map((f) => f.h)) + c.labelRoom
-  const room = (row: number) => (sectorRows.has(row) ? c.sectorRoom : 0)
   const top: number[] = []
   let y = 0
   for (let row = 0; row < rows; row += 1) {
-    top.push(y + room(row))
-    y += room(row) + cellH + c.gapY
+    top.push(y)
+    y += cellH + c.gapY
   }
   const centres = figures.map((_, i) => ({ x: c.gapX / 2 + at[i].col * (cellW + c.gapX) + cellW / 2, y: c.gapY / 2 + top[at[i].row] + cellH / 2 }))
   return { centres, w: cols * (cellW + c.gapX), h: y, cellW, cellH }
@@ -273,9 +298,10 @@ export function layoutConstellationSky(
         constellationId: figure.data?.id ?? null,
         latin: figure.data?.la ?? null,
         name: figure.data?.names[language] ?? null,
-        topicName: figure.name,
+        topicName: SHORT_NAMES[figure.regionId]?.[language] ?? figure.name,
         points,
         segments: figure.segments,
+        kinds: figure.kinds.length === figure.segments.length ? figure.kinds : undefined,
         tethers: figure.tethers,
         box: { x0: a.x, y0: a.y, x1: b.x, y1: b.y },
       })
@@ -283,13 +309,18 @@ export function layoutConstellationSky(
     cursor += galaxy.w + gap
   }
 
-  const stars = base.stars.map((star, i) => ({ ...star, topicId: map.stars[i].nebulaId, ...(placedAt.get(star.unitId) ?? { x: star.x, y: star.y }) }))
-  const nebulae: Nebula[] = base.nebulae
+  const stars = base.stars.map((star, i) => ({
+    ...star,
+    topicId: map.stars[i].nebulaId,
+    ...(placedAt.get(star.unitId) ?? { x: star.x, y: star.y }),
+    ...withShort(star.unitId, language),
+  }))
+  const nebulae: Nebula[] = base.nebulae.map((nebula) => ({ ...nebula, ...withShort(nebula.topicId, language) }))
   return { ...base, nebulae, stars, regions: regionMap, unit: k, figures }
 }
 
-/** 横屏时的重排：宽高倾向、格与格之间的留白（占格子宽高的比例，下方含标签）、分区标题的高度（占格高的比例）。 */
-export const LANDSCAPE_SKY = { aspect: 2.4, gapX: 0.7, gapY: 1.3, sectorRoom: 0.45, galaxyGap: 0.6 } as const
+/** 横屏时的重排：宽高倾向、格与格之间的留白（占格子宽高的比例，下方含标签）。 */
+export const LANDSCAPE_SKY = { aspect: 2.4, gapX: 0.7, gapY: 1.3, galaxyGap: 0.6 } as const
 
 type Arrangeable = Pick<StarMap, 'nebulae' | 'stars' | 'figures'>
 const arranged = new WeakMap<object, { figures: Arrangeable['figures']; stars: StarMap['stars']; moved: ConstellationFigure[] }>()
@@ -329,16 +360,15 @@ export function landscapeConstellationSky<T extends Arrangeable>(map: T): T {
     const cellW = Math.max(1e-6, ...own.map((b) => b.x1 - b.x0))
     const cellH = Math.max(1e-6, ...own.map((b) => b.y1 - b.y0))
     const cols = columnsFor(own.length, c.aspect)
-    const { at, sectorRows, rows } = sectorGrid(
+    const { at, rows } = sectorGrid(
       own.map((b) => sectorOf.get(b.id) ?? null),
       cols,
     )
     const stepX = cellW * (1 + c.gapX)
-    const room = (row: number) => (sectorRows.has(row) ? cellH * c.sectorRoom : 0)
-    const rowTop = Array.from({ length: rows }, (_, row) => Array.from({ length: row }, (_, r) => room(r) + cellH * (1 + c.gapY)).reduce((a, b) => a + b, 0))
+    const stepY = cellH * (1 + c.gapY)
     const w = cols * stepX - cellW * c.gapX
-    const h = rows === 0 ? 0 : rowTop[rows - 1] + room(rows - 1) + cellH
-    const centres = own.map((_, i) => ({ x: at[i].col * stepX + cellW / 2, y: rowTop[at[i].row] + room(at[i].row) + cellH / 2 }))
+    const h = rows === 0 ? 0 : (rows - 1) * stepY + cellH
+    const centres = own.map((_, i) => ({ x: at[i].col * stepX + cellW / 2, y: at[i].row * stepY + cellH / 2 }))
     return { own, centres, w, h }
   })
   // 学科之间：至少照旧，也不少于最宽学科的 galaxyGap，全景两侧不露出邻居。
@@ -439,8 +469,15 @@ export function carouselHome(map: Pick<StarMap, 'stars'>, subjectId: string): st
   if (all.length === 0) return null
   const active = all.find((p) => p.state === 'active')
   if (active) return active.region.regionId
-  const recommended = new Set(map.stars.filter((s) => s.recommendation).map((s) => s.unitId))
+  const recommended = map.stars.filter((s) => s.recommendation)
   const withStart = all.filter((p) => p.startUnitId !== null)
-  const pick = withStart.find((p) => p.region.units.some((unitId) => recommended.has(unitId))) ?? withStart[0] ?? all[0]
+  // A recommended star the regions table does not list (the demo knowledge point) counts in the region it is laid out in.
+  const pick = withStart.find((p) => recommended.some((star) => inRegion(star, p.region))) ?? withStart[0] ?? all[0]
   return pick.region.regionId
+}
+
+/** 卡 143：有这一语的短名才带上 shortName。 */
+function withShort(id: string, language: SupportedLanguage): { shortName?: string } {
+  const short = SHORT_NAMES[id]?.[language]
+  return short ? { shortName: short } : {}
 }

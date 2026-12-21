@@ -7,15 +7,17 @@
  * before, #747, #769), so the landing is not a flight into a nebula: the
  * camera stays on the whole view of the chosen subject's galaxy (the route
  * follows to that galaxy if it is not the one in focus), and Murmi stands
- * beside the region holding the recommended star (`cluster`). That one bubble
- * says where to begin and takes the place of the regions' hint for a
- * newcomer. The student opens the region themselves (`openCluster`, also the
- * carousel's primary button): the recommended one opens its scene on that
- * star (`clusterPath`), its card open and Murmi there (`useSceneLanding`);
- * another opens as any region does. Either way the landing is over: the sky
- * under the scene is marked as landed (`SceneLandingState`), so back from the
- * scene is the whole view and the landing is not decided again. Moving on (a
- * region, a star, another galaxy) ends it too.
+ * by the region holding the recommended star (`cluster`): on the subject's
+ * carousel, which rests on that region, beside the card's primary button
+ * (`CarouselLanding.tsx`). That one bubble says where to begin and takes the
+ * place of the regions' hint for a newcomer. The carousel's "Start" takes a
+ * newcomer straight into that star's chapter (`StarMapRoute`) and ends the
+ * landing here (`openCluster`, `leaving`). A region tapped on the whole view
+ * ends it too: the recommended one opens on that star (`clusterPath`), its
+ * card open; another opens as any region does. Either way the sky left behind
+ * is marked as landed (`SceneLandingState`), so back to it is the whole view
+ * and the landing is not decided again. Moving on (a region, a star, another
+ * galaxy) ends it too.
  *
  * A student who takes more than one subject is asked first (plan B): the
  * map stays on the galaxy until they answer, then Murmi goes to the answer's
@@ -47,19 +49,11 @@ const ANSWER_KEY = 'stoa.starmap.firstLanding.subject'
 /** "Not sure": the galaxy in focus. */
 const UNSURE = ''
 
-/** Router state of the sky once a newcomer's landing there is over (#747, #769): a cluster was opened from it. */
+/** Router state of the sky once a newcomer's landing there is over (#747, #769): a region or a chapter was opened from it. */
 export type SceneLandingState = { firstLandingSeen: string }
-/** Router state of that scene: opened from the sky (`ClusterSceneState`), as a newcomer's landing on this star. */
-export type SceneLandingSceneState = { fromSky: true; firstLanding: string }
 
 function sceneLandedIn(state: unknown): boolean {
   return typeof state === 'object' && state !== null && typeof (state as Partial<SceneLandingState>).firstLandingSeen === 'string'
-}
-
-/** The star a newcomer's landing opened a cluster's scene on, from the scene's router state. */
-export function sceneLandingStar(state: unknown): string | null {
-  const star = typeof state === 'object' && state !== null ? (state as Partial<SceneLandingSceneState>).firstLanding : undefined
-  return typeof star === 'string' ? star : null
 }
 
 function readTab(key: string): string | null {
@@ -84,8 +78,9 @@ export type FirstLanding = {
   /**
    * A cluster tapped on the whole view, or opened on `onStar` (the carousel's button): true when the
    * landing opened it (on its star), false to open it as usual. Either way the landing is over.
+   * `leaving`: the page goes elsewhere itself (a newcomer's "Start", into the chapter): the landing is only ended.
    */
-  openCluster: (clusterId: string, onStar?: string) => boolean
+  openCluster: (clusterId: string, onStar?: string, leaving?: boolean) => boolean
   /** "Look around first", or Escape: Murmi goes, the camera stays. */
   dismiss: () => void
   /** Plan B: the subjects to choose between, while the question is open. */
@@ -167,22 +162,23 @@ export function useFirstLanding(map: StarMap, target: LayerTarget, ownerId: stri
 
   /**
    * A cluster tapped on the whole view while the landing is up: the landing
-   * is over, and the sky under the scene marked as landed. The recommended
+   * is over, and the sky left behind marked as landed. The recommended
    * star's cluster opens on that star, its card open (true); another is left
    * to open as any cluster does (false). The carousel's primary button opens
    * the cluster on the star it names (`onStar`), which may be another of the
-   * cluster's stars: the scene opens there, and Murmi stands beside that one.
+   * cluster's stars. A newcomer's "Start" leaves for the chapter instead
+   * (`leaving`): the landing is only ended (false).
    */
   const openCluster = useCallback(
-    (clusterId: string, onStar?: string): boolean => {
+    (clusterId: string, onStar?: string, leaving = false): boolean => {
       if (!clusterStar) return false
       setLanding(null)
       const sky: SceneLandingState = { firstLandingSeen: clusterStar.unitId }
       // The galaxy's own route (from `/` too), so back from the scene names the subject, as the switcher does.
       void navigate({ pathname: pathForTarget(map.subject.subjectId, { layer: 'map' }), search }, { replace: true, state: sky })
-      if (clusterId !== clusterStar.nebulaId) return false
+      if (leaving || clusterId !== clusterStar.nebulaId) return false
       const unitId = onStar ?? clusterStar.unitId
-      const scene: SceneLandingSceneState = { fromSky: true, firstLanding: unitId }
+      const scene = { fromSky: true } as const
       const query = new URLSearchParams(search)
       query.set('star', unitId)
       void navigate({ pathname: clusterPath(subjectOfNebula(map, clusterStar.nebulaId), clusterStar.nebulaId), search: `?${query}` }, { state: scene })

@@ -286,6 +286,8 @@ describe('a period that has ended', () => {
 
     await waitFor(() => expect(docked).toBeDisabled())
     expect(docked).toHaveAccessibleDescription(`${PAUSED.en} ${ASK_PARENT.en}`)
+    // The field is shut: the round button beside it is the way to the old conversations.
+    expect(document.querySelector('[data-ask-docked] [data-ask-reopen]')).not.toBeNull()
   })
 
   it.each(['planet', 'stage'] as const)('leaves the docked composer on the %s alone while the period runs', async (where) => {
@@ -294,6 +296,8 @@ describe('a period that has ended', () => {
     await waitFor(() => expect(server.student.getStudentEntitlement).toHaveBeenCalled())
     expect(docked).toBeEnabled()
     expect(screen.queryByText(PAUSED.en)).not.toBeInTheDocument()
+    // The field itself is the way back (`AskRecent`), so no button beside it.
+    expect(document.querySelector('[data-ask-reopen]')).toBeNull()
   })
 
   it('writes German the Swiss way', () => {

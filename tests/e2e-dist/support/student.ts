@@ -125,6 +125,8 @@ export class StudentWorld {
       primarySubjects: this.primarySubjects,
       answerStyle: this.answerStyle,
       guardianStatus: 'linked',
+      // stoa-backend#757：灯塔目标，必填；这名学生还没设
+      lighthouses: [],
       createdAt: '2026-09-01T08:00:00Z',
       updatedAt: '2026-09-01T08:00:00Z',
       choices: { grade: GRADES, answerStyle: ANSWER_STYLES },

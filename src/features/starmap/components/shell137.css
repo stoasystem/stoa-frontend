@@ -47,7 +47,7 @@
   }
 }
 
-/* 学习顺序条：每颗星左侧一段线，两端都点亮时描金 */
+/* 学习顺序条：每颗星左侧一段线，两端都点亮时描金（卡 140 起与画布上的序号同在） */
 .starmap-order-line {
   position: absolute;
   /* 圆心：星的圆 44px 高 */
@@ -62,6 +62,35 @@
 
 .starmap-order-line[data-walked] {
   background: var(--line-lit);
+}
+
+/* 卡 143：学习顺序条的短名，状态只靠颜色与字重 */
+.starmap-order-name {
+  max-width: 100%;
+  padding-inline: var(--space-4);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+  font-weight: var(--type-meta-weight);
+  text-align: center;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+
+.starmap-order-name-lit {
+  color: var(--lit);
+}
+
+.starmap-order-name-on {
+  color: var(--on-sky-text);
+  font-weight: var(--type-label-weight);
+}
+
+.starmap-order-name-ready {
+  color: var(--on-sky-text-body);
+}
+
+.starmap-order-name-waiting {
+  color: var(--on-sky-text-muted);
 }
 
 /* 卡 137 拍板⑥：已点亮星的主按钮是描边，不是金色实底 */

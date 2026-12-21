@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
 import { AskHost } from '@/features/ask/AskHost'
 import type { AskRoute } from '@/features/ask/useAskController'
+import { MapExtrasProvider } from '@/features/starmap/fold/mapExtras'
 import { StarMapRoute } from '@/features/starmap/StarMapRoute'
 import { AppLayout } from '@/layouts/AppLayout'
 
@@ -12,7 +13,11 @@ export function PlanetScreen({ ask, children }: { ask?: AskRoute; children?: Rea
   return (
     <AppLayout bleed surface="sky" seamlessBar>
       <AskHost route={ask} browsingSubjectId={subjectId}>
-        {children ?? <StarMapRoute />}
+        {children ?? (
+          <MapExtrasProvider>
+            <StarMapRoute />
+          </MapExtrasProvider>
+        )}
       </AskHost>
     </AppLayout>
   )

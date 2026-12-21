@@ -19,7 +19,12 @@
  * (completed lessons, the lighting and its acknowledgement, #51, and Ask's
  * messages); `role=teacher`, `classroom=` and `mic=` set up the virtual
  * classroom (#696, see `classroom.ts`); `voice=on`, `voiceFails=`, `mic=` and
- * `role=parent` voice questions and the parent's switch for them (#697, see `voice.ts`). Moving around inside the page writes the route back to `path` (with
+ * `role=parent` voice questions and the parent's switch for them (#697, see `voice.ts`); `unlock=1` a star
+ * of Lines, angles, triangles and circles lit just now, to see the stars it unlocks light up (card 137,
+ * the `lighting-unlock` surface); `motion=full` or
+ * `motion=reduced` answer `prefers-reduced-motion` that way whatever the system says, to see the star
+ * map's motion (the unlock moment, the breathing star, card 137) on a machine set to reduce it, or
+ * its still look on one that is not. Moving around inside the page writes the route back to `path` (with
  * `signedIn=0` once signed out, and `lang` once the language changes), so a
  * reload stays where it was -- also back on the surface's own route.
  *
@@ -41,7 +46,9 @@ const path = params.get('path') ?? surface?.path(points) ?? '/'
 const signedIn = params.has('signedIn') ? params.get('signedIn') !== '0' : (surface?.signedIn ?? true)
 const language = params.get('lang')
 const longNames = params.get('longNames') === '1'
-const newcomer = params.get('newcomer') === '1' || surface?.demo === 'newcomer'
+// `newcomer=kb`: the newcomer on the knowledge base's own constellations, where the carousel's cards have "Start".
+const knowledgeBaseNewcomer = params.get('newcomer') === 'kb' || (params.get('newcomer') === null && surface?.sky === 'knowledge-base')
+const newcomer = params.get('newcomer') === '1' || knowledgeBaseNewcomer || surface?.demo === 'newcomer' || surface?.demo === 'first-lit'
 const aboutYouLater = params.get('aboutYou') === 'later' || surface?.aboutYou === 'later'
 const languageFirst = params.get('languageFirst') === '1' || surface?.languageFirst === true
 const guideFresh = params.get('guide') === 'fresh' || surface?.guide === 'fresh'
@@ -51,15 +58,35 @@ const tipsFresh = guideFresh || params.get('tips') === 'fresh'
 const fresh = params.get('fresh') === '1' || surface?.fresh === true
 // The practice stage's "stuck?" minute, shortened (read by `StageAskTip` from the address).
 const stuckAfter = !params.has('stuckAfter') && surface?.stuckAfter ? surface.stuckAfter : null
+const unlock = params.get('unlock') === '1' || surface?.unlock === true
 // Kept in the address: once the page moves, `path` replaces the surface, and a reload stays a newcomer's.
-if ((newcomer && !params.has('newcomer')) || (aboutYouLater && !params.has('aboutYou')) || (languageFirst && !params.has('languageFirst')) || (guideFresh && !params.has('guide')) || stuckAfter !== null) {
+if ((newcomer && !params.has('newcomer')) || (aboutYouLater && !params.has('aboutYou')) || (languageFirst && !params.has('languageFirst')) || (guideFresh && !params.has('guide')) || stuckAfter !== null || (unlock && !params.has('unlock'))) {
   const url = new URL(window.location.href)
-  if (newcomer) url.searchParams.set('newcomer', '1')
+  if (newcomer) url.searchParams.set('newcomer', knowledgeBaseNewcomer ? 'kb' : '1')
   if (guideFresh) url.searchParams.set('guide', 'fresh')
   if (aboutYouLater) url.searchParams.set('aboutYou', 'later')
   if (languageFirst) url.searchParams.set('languageFirst', '1')
   if (stuckAfter !== null) url.searchParams.set('stuckAfter', String(stuckAfter))
+  if (unlock) url.searchParams.set('unlock', '1')
   window.history.replaceState(null, '', url)
+}
+
+// `motion=full` / `motion=reduced`: prefers-reduced-motion answered as asked, before the app reads it.
+const motion = params.get('motion')
+if (motion === 'full' || motion === 'reduced') {
+  const systemMatch = window.matchMedia.bind(window)
+  window.matchMedia = (query: string) => {
+    const list = systemMatch(query)
+    if (!query.includes('prefers-reduced-motion')) return list
+    const matches = (motion === 'reduced') === /:\s*reduce\s*\)/.test(query)
+    return new Proxy(list, {
+      get: (target, key) => {
+        if (key === 'matches') return matches
+        const value: unknown = Reflect.get(target, key)
+        return typeof value === 'function' ? value.bind(target) : value
+      },
+    })
+  }
 }
 
 // For the screenshot script and the comparison page: what there is to open.
@@ -74,7 +101,7 @@ async function start() {
   await installInterception()
   const { LANGUAGE_STORAGE_KEY, isSupportedLanguage } = await import('@/i18n/languages')
   if (language && isSupportedLanguage(language)) localStorage.setItem(LANGUAGE_STORAGE_KEY, language)
-  const [, { default: i18n, i18nReady }, { demo, setDemoLanguage, resetDemoServer, startAsNewcomer, forgetDemoLanguage, finishDemoKnowledgePoint, makeReviewDue, makeReviewScheduled }] = await Promise.all([
+  const [, { default: i18n, i18nReady }, { demo, setDemoLanguage, resetDemoServer, startAsNewcomer, forgetDemoLanguage, finishDemoKnowledgePoint, makeReviewDue, makeReviewScheduled, saveDemoProfile, startOnKnowledgeBase }] = await Promise.all([
     import('../../index.css'),
     import('@/i18n'),
     import('@/dev/preview/demoSource'),
@@ -86,6 +113,9 @@ async function start() {
   setDemoLanguage(isSupportedLanguage(reading) ? reading : 'en')
   if (fresh) resetDemoServer()
   if (newcomer) startAsNewcomer(fresh)
+  if (knowledgeBaseNewcomer) startOnKnowledgeBase()
+  // A newcomer whose profile already says the year group (and mathematics): "About you" does not ask.
+  if (surface?.grade) saveDemoProfile({ grade: surface.grade, primarySubjects: ['math'] })
   if (languageFirst) forgetDemoLanguage(fresh)
   if (aboutYouLater) {
     // "About you" put off in this tab (#591), as its "Later" leaves it: the page's storage is the preview's own.
@@ -117,7 +147,14 @@ async function start() {
       localStorage.removeItem(onceKey('galaxyBrighter', DEMO_STUDENT_ID))
     }
   }
-  if (surface?.demo === 'demo-point-finished' || surface?.firstStarLit) finishDemoKnowledgePoint()
+  {
+    // Murmi's lighthouse panel on the star map opens by itself once: seen, unless `guide=fresh` or `lighthouseGuide=fresh`.
+    const { GUIDE_SEEN_KEY } = await import('@/features/starmap/lighthouse/LighthousePanel')
+    if (guideFresh || new URLSearchParams(window.location.search).get('lighthouseGuide') === 'fresh') localStorage.removeItem(GUIDE_SEEN_KEY)
+    else localStorage.setItem(GUIDE_SEEN_KEY, '1')
+  }
+  // `first-lit`: a newcomer's sky with the demo knowledge point's lessons all done -- the first star lit.
+  if (surface?.demo === 'demo-point-finished' || surface?.demo === 'first-lit' || surface?.firstStarLit) finishDemoKnowledgePoint()
   if (surface?.demo === 'review-due') makeReviewDue()
   if (surface?.demo === 'review-scheduled') makeReviewScheduled()
 
@@ -170,7 +207,7 @@ async function start() {
   createRoot(root).render(
     <StrictMode>
       <AppProviders>
-        <PreviewLighting longNames={longNames} newcomer={newcomer}>
+        <PreviewLighting longNames={longNames} newcomer={newcomer && !knowledgeBaseNewcomer}>
           <MemoryRouter initialEntries={[path]}>
             <AuthBootstrap />
             <PreviewChrome initialPath={path} open={surface?.open} focus={surface?.focus} pending={surface?.pending} readyWhen={surface?.readyWhen} />

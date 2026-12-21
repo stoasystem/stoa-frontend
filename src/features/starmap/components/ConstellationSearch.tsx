@@ -1,5 +1,7 @@
 /*
  * 卡 138 D：星图搜索。右上角的按钮或键盘 / 打开，Esc 关上，焦点回到按钮。
+ * 星图在应用外壳里时，按钮在顶部导航那一行（铃铛左边，`TopBarSlotContext`），面板仍在舞台里，
+ * 宽屏靠右贴在按钮下面。
  * 四科的星座与知识点一起搜，先星座后知识点，当前学科与已开始的在前；
  * ↑ ↓ 选、回车或点击跳过去，跳转只交给 onJump，镜头由页面去动。
  */
@@ -7,14 +9,16 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { Search, Star, Waypoints, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { TOUCH_REACH } from '@/components/base/Button'
 import { Fraction } from '@/components/common/Numerals'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { buildSearchIndex, jumpTargetOf, searchEntries, searchExamples, type JumpTarget, type SearchEntry } from '@/features/starmap/search/searchIndex'
 import { cn } from '@/lib/utils'
 
 /** 卡 139：星座列表与搜索按钮的样子，星图与首页同用。 */
+// Material 3's common button (M3_COMMON_BUTTON): 40 drawn, an 18 px icon 8 before a 14 px label, 16 each side; 44 to a finger (TOUCH_REACH).
 export const FIND_BUTTON =
-  'relative inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid border-[color:var(--shell136-line)] bg-[color:var(--shell136-panel)] p-0 text-[color:var(--on-sky-plain)] shadow-[var(--shell136-cast)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+  `${TOUCH_REACH} [--touch-reach:2px] inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid border-[color:var(--shell136-line)] bg-[color:var(--shell136-panel)] p-0 text-[color:var(--on-sky-plain)] shadow-[var(--shell136-cast)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`
 
 /** 先显示几条。 */
 export const SEARCH_FIRST_SHOWN = 8
@@ -29,6 +33,8 @@ export type ConstellationSearchProps = {
   getContainer?: () => HTMLElement | null
   /** 触发按钮的样式，与状态条一致。 */
   triggerClassName?: string
+  /** 按钮在哪：星图顶栏里（默认），或应用顶部导航那一行；后者宽屏面板靠右贴在按钮下面。 */
+  place?: 'stage' | 'topBar'
 }
 
 /** 焦点不在可输入的地方、也没有别的对话框开着时，/ 打开搜索。 */
@@ -39,9 +45,7 @@ function slashOpens(event: globalThis.KeyboardEvent): boolean {
   return true
 }
 
-const pad2 = (n: number) => String(n).padStart(2, '0')
-
-export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer, triggerClassName }: ConstellationSearchProps) {
+export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer, triggerClassName, place = 'stage' }: ConstellationSearchProps) {
   const { t } = useTranslation('starmap')
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -112,7 +116,7 @@ export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer
     }
   }
   const whereText = (entry: SearchEntry) =>
-    [entry.subjectName, entry.constellation, entry.ordinal !== null ? pad2(entry.ordinal) : null].filter((part) => part !== null).join(' · ')
+    [entry.subjectName, entry.constellation].filter(Boolean).join(' · ')
 
   const groups = [
     { kind: 'region' as const, label: t('search138.groupRegions'), Icon: Waypoints },
@@ -136,20 +140,13 @@ export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer
         <button
           type="button"
           data-starmap-search-button
+          data-search-place={place}
           aria-keyshortcuts="/"
-          aria-label={wide ? undefined : t('search138.open')}
-          title={wide ? undefined : t('search138.open')}
-          className={cn(triggerClassName, wide && 'h-11 w-auto gap-2 px-3.5')}
+          aria-label={t('search138.open')}
+          title={t('search138.open')}
+          className={cn(triggerClassName)}
         >
           <Search size={18} strokeWidth={1.8} aria-hidden="true" />
-          {wide && (
-            <>
-              <span className="t-label text-[color:var(--on-sky-plain)]">{t('search138.open')}</span>
-              <kbd aria-hidden="true" className="rounded-[var(--corner-seg)] border border-[color:var(--shell136-line-strong)] px-1.5 t-number text-type-dim">
-                /
-              </kbd>
-            </>
-          )}
         </button>
       </Dialog.Trigger>
       <Dialog.Portal container={container}>
@@ -164,9 +161,11 @@ export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer
           }}
           className={cn(
             'starmap-flat absolute z-30 flex flex-col overflow-hidden rounded-[var(--corner-card)] text-on-sky focus-visible:outline-none',
-            wide
-              ? 'left-1/2 top-[var(--starmap-search-top)] w-[var(--starmap-search-width)] max-h-[var(--starmap-search-max-height)] -translate-x-1/2'
-              : 'inset-x-3 top-3 max-h-[var(--starmap-search-max-height-phone)]',
+            !wide
+              ? 'inset-x-3 top-3 max-h-[var(--starmap-search-max-height-phone)]'
+              : place === 'topBar'
+                ? 'top-3 right-5 w-[var(--starmap-search-width)] max-h-[var(--starmap-search-max-height-phone)]'
+                : 'left-1/2 top-[var(--starmap-search-top)] w-[var(--starmap-search-width)] max-h-[var(--starmap-search-max-height)] -translate-x-1/2',
           )}
         >
           <Dialog.Title className="sr-only">{t('search138.label')}</Dialog.Title>

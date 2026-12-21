@@ -30,7 +30,8 @@
       "completed": "Completata",
       "current": "Prossima",
       "review": "Da ripassare"
-    }
+    },
+    "firstVisit": "Completa queste tappe e la stella si accende."
   },
   "quiz": {
     "askOff": "Durante il quiz Ask è disattivato.",

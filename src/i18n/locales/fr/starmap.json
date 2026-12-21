@@ -16,13 +16,9 @@
     "retry": "Réessayer"
   },
   "firstLanding": {
-    "title": "Commence ici : {{name}}",
-    "titleGrade": "Pour ton année scolaire, commence ici : {{name}}",
-    "body": "Chaque étoile est une chose à apprendre. Tu sais déjà tout ça ? Dis-moi où tu en es à l’école et je trouverai ton étoile.",
-    "start": "Commencer cette étoile",
+    "carousel": "Chaque constellation est un chapitre, et ses étoiles sont ce que tu vas apprendre. Commence par la première.",
     "later": "D’abord explorer",
-    "findOwn": "Trouver ma propre étoile",
-    "legendHint": "Couleur et forme d’une étoile montrent où tu en es – sur toute la carte du ciel, la petite étoile en haut à droite l’explique."
+    "findOwn": "Trouver ma propre étoile"
   },
   "findOwn": {
     "examples": {
@@ -70,7 +66,7 @@
   },
   "firstReveal": {
     "title": "Ta première étoile brille !",
-    "body": "Elle brille maintenant en or sur ta carte du ciel. Ensuite : {{name}} – ou choisis toi-même une autre étoile.",
+    "body": "Quand toute une constellation brille, elle rejoint ta collection. Ensuite : {{name}}",
     "show": "Voir l’étoile suivante",
     "later": "Compris"
   },
@@ -118,7 +114,6 @@
   },
   "nav": {
     "backToMap": "Retour à la carte du ciel",
-    "backToNebula": "Retour à {{nebula}}",
     "backToStar": "Retour à {{name}}"
   },
   "nebula": {
@@ -132,11 +127,11 @@
   "star": {
     "progress": "{{percent}} % des leçons faites",
     "lessons": "{{done}} leçons faites sur {{total}}",
+    "lessonsShort": "{{done}} sur {{total}}",
     "quiz": {
       "take": "Je sais déjà – teste-moi",
       "cooling": "Tu pourras refaire le test à partir de {{when}}.",
-      "litByQuiz": "Allumée en réussissant le test de l’étoile",
-      "alsoTest": "Tu peux aussi tester toute l’étoile."
+      "litByQuiz": "Allumée en réussissant le test de l’étoile"
     },
     "unmet_one": "Toutes les leçons sont faites : encore {{count}} exercice à réussir",
     "unmet_many": "Toutes les leçons sont faites : encore {{count}} exercices à réussir",
@@ -151,7 +146,6 @@
     "prerequisites": "À apprendre d’abord",
     "start": "Commencer",
     "continue": "Continuer",
-    "inNebula": "{{nebula}} · {{state}}",
     "review_one": "Réviser {{count}} exercice",
     "review_many": "Réviser {{count}} exercices",
     "review_other": "Réviser {{count}} exercices",
@@ -173,7 +167,8 @@
     "ready": "Prête à commencer"
   },
   "subjects": {
-    "label": "Matières"
+    "label": "Matières",
+    "change": "{{name}} – changer de matière"
   },
   "summary": {
     "lit": "{{lit}} sur {{total}} allumées",
@@ -204,21 +199,14 @@
     "hintBodyChanged": "Chaque domaine de la matière est maintenant une vraie constellation. Zoome avec la molette ou deux doigts – ou touche une constellation pour la voir de près.",
     "gotIt": "Compris",
     "close": "Fermer",
-    "startTitle": "Commence dans cette constellation",
-    "startTitleGrade": "Pour ton année scolaire, commence dans cette constellation",
-    "startBody": "Ta première étoile, {{name}}, est ici. Touche la constellation pour t’en approcher.",
     "more": "Plus"
   },
   "shell136": {
     "galaxy": "Galaxie",
     "backToGalaxy": "Retour à ta galaxie",
-    "zoomMenu": "Boutons de zoom",
     "quizNote": "Réussis-le et cette étoile s’allume",
     "reviewNote": "À réviser maintenant",
-    "nextNote": "Ensuite : {{title}}",
-    "keyReady": "Prête",
-    "keyWaiting": "Pas encore",
-    "keyRecommended": "Conseillée"
+    "nextNote": "Ensuite : {{title}}"
   },
   "shell137": {
     "prevSubject": "Matière précédente : {{name}}",
@@ -226,57 +214,25 @@
     "keysHint": "Les touches ← → changent aussi de matière",
     "swipeHint": "Glisse sur le côté pour changer de matière",
     "subjectAnnounce": "{{name}}, matière {{index}} sur {{count}}",
-    "learnFirst": "Apprends d’abord {{region}}",
+    "learnFirst": "Conseillé d’abord : {{region}}",
     "level": "Niveau {{level}}",
     "order": "Ordre d’apprentissage",
-    "orderNote": "À gauche d’abord",
     "orderItem": "{{n}}. {{name}}, {{state}}",
-    "comesFrom": "D’où ça vient",
-    "leadsTo": "Mène ensuite à",
-    "fromNone": "Une constellation de départ : rien à apprendre ailleurs avant.",
-    "toNone": "Aucune autre constellation ne s’appuie encore sur celle-ci.",
     "startHere": "Commence ici : {{region}} · {{star}}",
     "close": "Fermer",
     "practiseAgain": "S’entraîner encore",
-    "allLit": "toutes allumées",
     "unlocks": "Débloque ensuite",
-    "starEyebrow": "Étoile {{n}} · {{state}}",
-    "litWord_one": "allumée",
-    "litWord_many": "allumées",
-    "litWord_other": "allumées",
-    "collectedWord_one": "constellation réunie",
-    "collectedWord_many": "constellations réunies",
-    "collectedWord_other": "constellations réunies",
-    "moreFrom_one": "Vient encore de {{count}} autre constellation",
-    "moreFrom_many": "Vient encore de {{count}} autres constellations",
-    "moreFrom_other": "Vient encore de {{count}} autres constellations",
-    "moreTo_one": "Mène encore à {{count}} autre constellation",
-    "moreTo_many": "Mène encore à {{count}} autres constellations",
-    "moreTo_other": "Mène encore à {{count}} autres constellations",
-    "portLinks_one": "{{count}} prérequis",
-    "portLinks_many": "{{count}} prérequis",
-    "portLinks_other": "{{count}} prérequis"
+    "starEyebrow": "Étoile {{n}} · {{state}}"
   },
   "solarSystem": {
     "title": "Mon ciel",
     "planetLink": "{{subject}}, {{lit}} sur {{total}} allumées",
-    "lastHere": "Dernière visite",
     "startFrom": "Commence par {{region}}",
     "notTaken": "Matière non suivie",
     "continueKicker": "Reprendre",
-    "planet": {
-      "earth": "Terre",
-      "mars": "Mars",
-      "jupiter": "Jupiter",
-      "saturn": "Saturne",
-      "moon": "Lune"
-    },
     "reviewDue_one": "{{count}} carte à réviser",
     "reviewDue_many": "{{count}} cartes à réviser",
     "reviewDue_other": "{{count}} cartes à réviser",
-    "dueShort_one": "{{count}} à réviser",
-    "dueShort_many": "{{count}} à réviser",
-    "dueShort_other": "{{count}} à réviser",
     "reveal": {
       "title": "Voici ta galaxie.",
       "body": "Chaque planète est une matière ; le soleil montre combien d’étoiles tu as allumées en tout."
@@ -386,12 +342,17 @@
       "Sct": "Écu de Sobieski",
       "Lyr": "Lyre",
       "Cyg": "Cygne",
-      "Del": "Dauphin"
+      "Del": "Dauphin",
+      "Ant": "Machine pneumatique",
+      "Aqr": "Verseau",
+      "Cet": "Baleine",
+      "Dra": "Dragon",
+      "Hya": "Hydre",
+      "Oph": "Ophiuchus"
     }
   },
   "collection137": {
     "title": "Collection de constellations",
-    "lead": "Allume chaque étoile d’une constellation et elle rejoint ta collection.",
     "collectedUnit": "collectées",
     "count": "{{done}} constellations collectées sur {{total}}",
     "summaryLit_one": "{{count}} étoile allumée en tout",
@@ -422,6 +383,7 @@
     "others": "Matières non suivies"
   },
   "canvas137": {
+    "next": "Suivant",
     "startHere": "Commencer ici",
     "collected": "Collectée",
     "locked": "Verrouillée",
@@ -429,7 +391,6 @@
       "lit": "Allumée",
       "inProgress": "En cours",
       "ready": "Prête",
-      "recommended": "Conseillée ensuite",
       "waiting": "Pas encore ouverte"
     }
   },
@@ -448,32 +409,18 @@
     "keys": "↑ ↓ pour choisir · Entrée pour y aller"
   },
   "index138": {
-    "open": "Constellations",
+    "trigger": "{{name}} – toutes les constellations",
     "label": "{{subject}} : constellations"
   },
   "carousel138": {
     "position": "{{sector}} · {{index}} / {{count}}",
     "prevRegion": "Constellation précédente : {{name}}",
     "nextRegion": "Constellation suivante : {{name}}",
-    "start": "Commencer par {{n}}",
-    "continue": "Reprendre à {{n}}",
     "zoomIn": "Voir toutes les étoiles",
-    "notEnrolled": "Matière non suivie",
-    "hint": {
-      "done": "Toutes les étoiles sont allumées",
-      "blocked": "S’ouvre après {{region}}",
-      "active_one": "{{count}} étoile allumée · tu en es à {{n}}",
-      "active_other": "{{count}} étoiles allumées · tu en es à {{n}}",
-      "active_many": "{{count}} étoiles allumées · tu en es à {{n}}",
-      "started_one": "{{count}} étoile allumée",
-      "started_other": "{{count}} étoiles allumées",
-      "started_many": "{{count}} étoiles allumées",
-      "untouched": "Pas encore commencée"
-    }
+    "notEnrolled": "Matière non suivie"
   },
   "contextTips": {
     "order": "Les étoiles à gauche viennent d’abord. Cette barre, c’est l’ordre d’apprentissage.",
-    "orderSides": "Les étoiles à gauche viennent d’abord. Cette barre, c’est l’ordre d’apprentissage ; sur les côtés, tu vois d’où vient cette constellation et où elle mène.",
     "prerequisites": "Les étoiles sous « {{first}} » te préparent à celle-ci.",
     "prerequisitesNext": "Les étoiles sous « {{first}} » te préparent à celle-ci. « {{next}} » montre où elle mène.",
     "review": "Les étoiles apprises ont besoin d’une petite révision de temps en temps. Touche ici pour quelques questions, et elles restent allumées.",
@@ -496,5 +443,46 @@
     "help": {
       "replay": "Revoir les astuces"
     }
+  },
+  "tree": {
+    "label": "Constellations de {{subject}}",
+    "showCarousel": "Une constellation à la fois",
+    "foundations": "Bases ({{count}})",
+    "foundationsOpen": "Montrer les bases : {{count}} constellations sous ton année scolaire",
+    "foundationsClose": "Replier les bases",
+    "presumed": "{{name}}, sous ton année scolaire",
+    "gap": "{{name}}, lacune dans les bases : {{lit}} étoiles allumées sur {{total}}",
+    "fog": "Loin devant, dans le brouillard : {{name}}",
+    "lighthouse": "Phare : {{name}}",
+    "horizon": "Chapitre d’horizon : {{name}}"
+  },
+  "lighthouse": {
+    "toggle": "Mes phares",
+    "title": "Trouver un phare avec Murmi",
+    "later": "Plus tard",
+    "expand": "Continuer",
+    "current": "Mes phares",
+    "remove": "Retirer",
+    "removeLabel": "Retirer le phare : {{name}}",
+    "log": "Discussion avec Murmi",
+    "opener": "Salut, je suis Murmi. Qu’est-ce que tu aimes faire, et qu’est-ce qui t’intrigue ces temps ? Je t’aide à trouver un phare loin dans la nébuleuse.",
+    "openerHas": "Tu as déjà des phares : {{names}}. Tu veux en changer un, en ajouter un, ou parler d’autre chose ?",
+    "inputLabel": "Dis à Murmi ce que tu aimes",
+    "send": "Envoyer",
+    "thinking": "Murmi réfléchit…",
+    "set": "Choisir comme phare",
+    "setLabel": "Choisir comme phare : {{name}}",
+    "isSet": "Phare",
+    "isSetLabel": "Déjà un phare : {{name}}",
+    "horizon": "Chapitre de l’horizon",
+    "limit": "Tu peux avoir deux phares au plus. Retire d’abord un phare ci-dessus.",
+    "lit": "Le phare « {{name}} » est allumé ! Tu en veux un autre, ou un différent ?",
+    "announceSet": "Phare choisi : {{name}}. Son chemin s’affiche maintenant sur la carte.",
+    "announceRemoved": "Phare retiré : {{name}}.",
+    "overQuota": "Murmi a beaucoup discuté aujourd’hui et doit se reposer. Reviens plus tard : tes phares et la carte fonctionnent toujours.",
+    "failed": "Murmi n’a pas pu répondre pour l’instant.",
+    "retry": "Réessayer",
+    "saveFailed": "Le phare n’a pas été enregistré. Réessaie.",
+    "unknownTarget": "Cet endroit ne peut plus être un phare. Demande-en un autre à Murmi."
   }
 }

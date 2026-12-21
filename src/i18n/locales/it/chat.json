@@ -72,7 +72,8 @@
       "failed": "Non è stato possibile caricare le tue conversazioni.",
       "refreshFailed": "Non è stato possibile aggiornare le tue conversazioni. Resta visibile l’ultimo stato caricato.",
       "retry": "Riprova",
-      "untitled": "Nuova conversazione"
+      "untitled": "Nuova conversazione",
+      "closeRecent": "Chiudi le conversazioni recenti"
     },
     "empty": {
       "title": "Chiedi quello che vuoi",

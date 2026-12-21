@@ -119,16 +119,34 @@ describe('the student’s constellation album (cards 136, 137, 138)', () => {
     for (const card of near) expect(card.querySelector('[data-collection-go]')?.className).toContain('collection-link')
   })
 
-  it('names the starting star of a constellation not started, and where to go first when it waits on another', () => {
+  it('writes no explanations (card 139 follow-up): no lead under the title; the group headings are for a screen reader only', () => {
+    openMe('student')
+    const album = screen.getByRole('region', { name: c.title })
+    expect('lead' in c).toBe(false)
+    expect(album.querySelector('p')).toBeNull()
+    for (const name of [c.nearly, c.all.replace('{{count}}', '22'), enStarmap.collection139.others]) {
+      expect(within(album).getByRole('heading', { level: 2, name }).className, name).toBe('sr-only')
+    }
+    // The not-taken group set off by a line, not by a heading in sight.
+    expect(album.querySelector('[data-collection-subjects="others"]')!.className).toContain('border-t')
+  })
+
+  // Card 140: prerequisites only suggest; a constellation waits on its parent in the subject's tree.
+  it('names the starting star of a constellation not started, and where to go first when its parent is not collected', () => {
     const motion = unitsOf('physics-motion-energy')
-    const blocked = Object.fromEntries(unitsOf('physics-forces').map((u) => [u, { unlitPrerequisiteIds: [motion[0]] }]))
-    openMe('student', sky137(blocked))
+    const forcesUnits = unitsOf('physics-forces')
+    const waiting = Object.fromEntries(forcesUnits.map((u) => [u, { unlitPrerequisiteIds: [motion[0]] }]))
+    openMe('student', sky137(waiting))
     // Nothing started: the album's empty state says where to start and names the first star.
     expect(screen.getByRole('heading', { name: enStarmap.emptyStates.album.start })).toBeInTheDocument()
     expect(document.querySelector('[data-album-first="math-integers"]')).toHaveTextContent(`Start with Star ${unitsOf('math-integers')[0]}`)
+    // A root constellation: its stars' unlit prerequisites do not send it elsewhere.
     const forces = document.querySelector('[data-collection-cell="physics-forces"]')!
-    expect(forces.querySelector('[data-collection-blocked]')?.textContent).toBe('First Aquila')
-    expect(forces.getAttribute('href')).toBe(`/map/physics/cluster/physics-motion-energy?star=${motion[0]}`)
+    expect(forces.querySelector('[data-collection-blocked]')).toBeNull()
+    expect(forces.getAttribute('href')).toBe(`/map/physics/cluster/physics-forces?star=${forcesUnits[0]}`)
+    const motionCell = document.querySelector('[data-collection-cell="physics-motion-energy"]')!
+    expect(motionCell.querySelector('[data-collection-blocked]')?.textContent).toBe(`First ${enStarmap.regions137.constellations.Sge}`)
+    expect(motionCell.getAttribute('href')).toBe(`/map/physics/cluster/physics-forces?star=${forcesUnits[0]}`)
   })
 
   it('puts the student’s page on the sky', () => {
