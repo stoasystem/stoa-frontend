@@ -42,12 +42,12 @@ describe('星座列表的分区', () => {
       <I18nextProvider i18n={i18n}>
         <MemoryRouter>
           <div data-surface="sky">
-            <ConstellationIndex map={map} subjectId="math" subjectName="Mathematics" wide />
+            <ConstellationIndex map={map} subjectId="math" subjectName="Mathematics" wide name="Ophiuchus" title={<h2>Ophiuchus</h2>} />
           </div>
         </MemoryRouter>
       </I18nextProvider>,
     )
-    const button = screen.getByRole('button', { name: new RegExp(en.index138.open) })
+    const button = screen.getByRole('button', { name: en.index138.trigger.replace('{{name}}', 'Ophiuchus') })
     fireEvent.click(button)
     const panel = document.getElementById(button.getAttribute('aria-controls')!)!
 
