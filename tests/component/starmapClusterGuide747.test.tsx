@@ -329,13 +329,12 @@ describe("B. a newcomer's first landing (#769)", () => {
     expect(elsewhere.container.querySelector('[data-cluster-hint]')).toBeNull()
   })
 
-  it('"Find my own star" on the brought-close constellation offers the examples over Ask’s docked composer, nothing covering it (#788)', async () => {
+  it('"Find my own star" on the constellation\u2019s landing offers the examples over Ask\u2019s docked composer, nothing covering it (#788)', async () => {
     const { container } = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(container)).not.toBeNull())
-    fireEvent.click(container.querySelector('[data-nebula-link="math-shapes"]')!)
-    await waitFor(() => expect(container.querySelector('[data-first-landing]')).not.toBeNull())
-    // The bubble is laid out but kept hidden in jsdom, which places nothing.
-    fireEvent.click([...container.querySelector('[data-first-landing]')!.querySelectorAll('button')].find((button) => button.textContent === 'Find my own star')!)
+    // Since card 140 the choice stands on the landing itself: a tap on the
+    // constellation flies to its star with the card open and no Murmi over it.
+    fireEvent.click([...landing(container)!.querySelectorAll('button')].find((button) => button.textContent === 'Find my own star')!)
     // The close-up is the star map itself (card 137), not a scene laid over the page.
     expect(container.querySelector('[data-cluster-scene]')).toBeNull()
     expect(askFor(useAskStore.getState(), OWNER).examples?.length).toBeGreaterThan(0)
