@@ -133,7 +133,8 @@ describe('the demo knowledge point’s chapter', () => {
       subjectId: 'math',
       topicId: 'trigonometry',
       done: 1,
-      total: 4,
+      // The core only, as the star's card counts them.
+      total: 3,
       nextLessonId: lessonIds[1],
     })
     expect(result.current.chapter.lessons.map((lesson) => lesson.exerciseCount)).toEqual([3, 7, 3, 2])

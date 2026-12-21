@@ -35,7 +35,7 @@ import { ExerciseFigure } from '@/features/chapter/ExerciseFigure'
 import { StageWithAsk, STAGE_SIDE_QUERY } from '@/features/chapter/StageAsk'
 import type { StuckCue } from '@/features/chapter/StageAskTip'
 import { quizTroubleIsRestartable, quizTroubleKey } from '@/features/chapter/quiz'
-import { chapterPath, isOpenLesson, lessonAfter, QUIZ_MODE, useChapter, type Chapter } from '@/features/chapter/useChapter'
+import { chapterPath, coreLessonsOf, isOpenLesson, lessonAfter, QUIZ_MODE, useChapter, type Chapter } from '@/features/chapter/useChapter'
 import { useLessonRun, type LessonRun } from '@/features/chapter/useLessonRun'
 import { formatRetryAt, starQuizTroubleIsRestartable, starQuizTroubleKey, useStarQuizRun, type StarQuizRun } from '@/features/chapter/useStarQuizRun'
 import { recommendationReason } from '@/features/starmap/components/labels'
@@ -203,7 +203,7 @@ function LessonRunStage({
   const waiting = practice && !run.feedback ? `${practice.context.challengeId}:${run.wrong}` : null
   const stuck = useMemo<StuckCue>(() => ({ wrong: answeredWrong, waiting }), [answeredWrong, waiting])
 
-  const lessonNumber = chapter ? chapter.lessons.findIndex((item) => item.id === lesson.id) + 1 : 0
+  const lessonNumber = chapter ? coreLessonsOf(chapter.lessons).findIndex((item) => item.id === lesson.id) + 1 : 0
 
   return (
     <div ref={host} className="flex min-h-0 flex-1 flex-col">
@@ -334,6 +334,8 @@ function StageStrip({
   // The chapter's name is on the way back at the left; the centre says where in it (card 136).
   const where = [
     chapter && lessonNumber > 0 ? t('stage.lessonOf', { lesson: lessonNumber, lessons: chapter.total }) : null,
+    // An extension has no number: the count is of the core lessons.
+    chapter?.lessons.some((item) => item.id === lesson.id && item.extension) ? t('starmap:star.extension') : null,
     run.quiz ? t('quiz.label') : null,
     run.count > 0 && !run.finished && !run.failed ? t('stage.questionOf', { question: run.position, questions: run.count }) : null,
     // A skipped exercise come round again says so, beside its own number (#734, #729).
@@ -362,7 +364,7 @@ function StageStrip({
             aria-label={`${t('stage.youAreHere')}: ${chapterTitle}, ${t('chapter.lessons', { done: chapter.done, total: chapter.total })}`}
             className="inline-flex"
           >
-            <LessonDots chapter={chapter} lessonId={lesson.id} width={side ? Math.min(220, chapter.total * 48) : 150} />
+            <LessonDots chapter={chapter} lessonId={lesson.id} width={side ? Math.min(220, chapter.lessons.length * 48) : 150} />
           </span>
         )}
         <p className="t-meta m-0 truncate font-semibold">
@@ -855,7 +857,7 @@ function LessonDone({
   // This lesson is done now, whether or not the chapter was read since: when
   // that read fails, the chapter on hand is the one from before (#417).
   const done = chapter
-    ? chapter.done + (chapter.lessons.some((item) => item.id === lesson.id && item.status !== 'completed') ? 1 : 0)
+    ? chapter.done + (chapter.lessons.some((item) => item.id === lesson.id && !item.extension && item.status !== 'completed') ? 1 : 0)
     : 0
   const allDone = chapter ? chapter.total > 0 && done >= chapter.total : false
 
