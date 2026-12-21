@@ -77,8 +77,8 @@
      "prereq": false
     },
     {
-     "a": 5,
-     "b": 6,
+     "a": 6,
+     "b": 5,
      "kind": "seq",
      "prereq": true
     },
@@ -119,14 +119,14 @@
      "prereq": false
     },
     {
-     "a": 6,
-     "b": 7,
+     "a": 7,
+     "b": 6,
      "kind": "seq",
      "prereq": false
     },
     {
-     "a": 7,
-     "b": 8,
+     "a": 8,
+     "b": 7,
      "kind": "seq",
      "prereq": true
     }
@@ -268,14 +268,14 @@
    "stars": 12,
    "lines": [
     {
-     "a": 11,
-     "b": 10,
+     "a": 10,
+     "b": 11,
      "kind": "seq",
      "prereq": true
     },
     {
-     "a": 10,
-     "b": 1,
+     "a": 1,
+     "b": 10,
      "kind": "seq",
      "prereq": true
     },
@@ -316,8 +316,8 @@
      "prereq": false
     },
     {
-     "a": 1,
-     "b": 0,
+     "a": 0,
+     "b": 1,
      "kind": "seq",
      "prereq": true
     },
@@ -478,8 +478,8 @@
      "prereq": false
     },
     {
-     "a": 1,
-     "b": 0,
+     "a": 0,
+     "b": 1,
      "kind": "seq",
      "prereq": false
     }
@@ -578,26 +578,26 @@
      "prereq": false
     },
     {
-     "a": 1,
-     "b": 7,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
      "a": 7,
-     "b": 6,
+     "b": 1,
      "kind": "seq",
      "prereq": false
     },
     {
      "a": 6,
-     "b": 5,
+     "b": 7,
      "kind": "seq",
      "prereq": false
     },
     {
      "a": 5,
-     "b": 3,
+     "b": 6,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 5,
      "kind": "seq",
      "prereq": false
     },
@@ -620,8 +620,8 @@
      "prereq": false
     },
     {
-     "a": 3,
-     "b": 4,
+     "a": 4,
+     "b": 3,
      "kind": "seq",
      "prereq": false
     }
@@ -747,38 +747,38 @@
      "prereq": false
     },
     {
-     "a": 3,
-     "b": 4,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
      "a": 4,
-     "b": 5,
+     "b": 3,
      "kind": "seq",
      "prereq": false
     },
     {
      "a": 5,
-     "b": 6,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 6,
-     "b": 2,
+     "b": 4,
      "kind": "seq",
      "prereq": false
     },
     {
+     "a": 6,
+     "b": 5,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
      "a": 2,
-     "b": 1,
+     "b": 6,
      "kind": "seq",
      "prereq": false
     },
     {
      "a": 1,
-     "b": 0,
+     "b": 2,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 0,
+     "b": 1,
      "kind": "seq",
      "prereq": true
     },
@@ -963,20 +963,20 @@
      "prereq": false
     },
     {
-     "a": 1,
-     "b": 2,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
      "a": 2,
-     "b": 3,
+     "b": 1,
      "kind": "seq",
      "prereq": false
     },
     {
      "a": 3,
-     "b": 4,
+     "b": 2,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 3,
      "kind": "seq",
      "prereq": false
     },
@@ -1111,44 +1111,44 @@
    "stars": 13,
    "lines": [
     {
-     "a": 12,
-     "b": 11,
+     "a": 11,
+     "b": 12,
      "kind": "seq",
      "prereq": true
     },
     {
-     "a": 11,
-     "b": 10,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
      "a": 10,
-     "b": 7,
+     "b": 11,
      "kind": "seq",
      "prereq": false
     },
     {
      "a": 7,
-     "b": 3,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 3,
-     "b": 4,
+     "b": 10,
      "kind": "seq",
      "prereq": false
     },
     {
-     "a": 4,
-     "b": 5,
+     "a": 3,
+     "b": 7,
      "kind": "seq",
      "prereq": true
     },
     {
+     "a": 4,
+     "b": 3,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
      "a": 5,
-     "b": 6,
+     "b": 4,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 6,
+     "b": 5,
      "kind": "seq",
      "prereq": true
     },
@@ -1332,20 +1332,20 @@
    "stars": 4,
    "lines": [
     {
-     "a": 0,
-     "b": 1,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
      "a": 1,
-     "b": 2,
+     "b": 0,
      "kind": "seq",
      "prereq": true
     },
     {
      "a": 2,
-     "b": 3,
+     "b": 1,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 3,
+     "b": 2,
      "kind": "seq",
      "prereq": true
     }
@@ -1429,35 +1429,35 @@
     "math-linear-equations": 6,
     "math-rational-powers": 4
    },
-   "con": "Col",
-   "con_zh": "天鸽座",
-   "con_la": "Columba",
+   "con": "Vul",
+   "con_zh": "狐狸座",
+   "con_la": "Vulpecula",
    "old_con": null,
-   "vis": "part",
+   "vis": "full",
    "n": 5,
    "stars": 5,
    "lines": [
     {
-     "a": 0,
-     "b": 1,
-     "kind": "shape",
+     "a": 4,
+     "b": 3,
+     "kind": "seq",
      "prereq": true
     },
     {
-     "a": 1,
+     "a": 3,
      "b": 2,
      "kind": "seq",
      "prereq": true
     },
     {
      "a": 2,
-     "b": 3,
+     "b": 1,
      "kind": "seq",
      "prereq": false
     },
     {
      "a": 1,
-     "b": 4,
+     "b": 0,
      "kind": "seq",
      "prereq": true
     }
@@ -1480,7 +1480,7 @@
      "id": "gleichungen-binomische-formeln-und-faktorisieren",
      "title": "Binomische Formeln und Faktorisieren",
      "title_en": "Binomial formulas and factorising",
-     "star": 1,
+     "star": 3,
      "lone": null,
      "pre_in": [
       1
@@ -1509,7 +1509,7 @@
      "id": "zahlen-rechnen-mit-quadratwurzeln",
      "title": "Rechnen mit Quadratwurzeln",
      "title_en": "Calculating with square roots",
-     "star": 3,
+     "star": 1,
      "lone": null,
      "pre_in": [
       1
@@ -1558,20 +1558,14 @@
     "math-linear-equations": 6,
     "math-ratio-percent": 2
    },
-   "con": "Vul",
-   "con_zh": "狐狸座",
-   "con_la": "Vulpecula",
+   "con": "Pyx",
+   "con_zh": "罗盘座",
+   "con_la": "Pyxis",
    "old_con": null,
-   "vis": "full",
+   "vis": "part",
    "n": 4,
-   "stars": 5,
+   "stars": 4,
    "lines": [
-    {
-     "a": 4,
-     "b": 3,
-     "kind": "seq",
-     "prereq": true
-    },
     {
      "a": 3,
      "b": 2,
@@ -1582,12 +1576,12 @@
      "a": 2,
      "b": 1,
      "kind": "seq",
-     "prereq": false
+     "prereq": true
     },
     {
      "a": 1,
      "b": 0,
-     "kind": "deco",
+     "kind": "seq",
      "prereq": false
     }
    ],
@@ -1597,7 +1591,7 @@
      "id": "gleichungen-funktionsbegriff-und-darstellungen",
      "title": "Funktionsbegriff und Darstellungen",
      "title_en": "The function concept and representations",
-     "star": 4,
+     "star": 3,
      "lone": null,
      "pre_in": [],
      "pre_out": [],
@@ -1609,7 +1603,7 @@
      "id": "gleichungen-lineare-funktionen",
      "title": "Lineare Funktionen",
      "title_en": "Linear functions",
-     "star": 3,
+     "star": 2,
      "lone": null,
      "pre_in": [
       1
@@ -1623,7 +1617,7 @@
      "id": "gleichungen-quadratische-funktionen",
      "title": "Quadratische Funktionen",
      "title_en": "Quadratic functions",
-     "star": 2,
+     "star": 1,
      "lone": null,
      "pre_in": [
       2
@@ -1637,7 +1631,7 @@
      "id": "gleichungen-umgekehrt-proportionale-funktionen",
      "title": "Umgekehrt proportionale Funktionen",
      "title_en": "Inverse proportional functions",
-     "star": 1,
+     "star": 0,
      "lone": null,
      "pre_in": [
       1,
@@ -1648,9 +1642,7 @@
      "no_data": false
     }
    ],
-   "deco_stars": [
-    0
-   ]
+   "deco_stars": []
   },
   {
    "id": "math-sets-complex",
@@ -1798,8 +1790,8 @@
      "prereq": false
     },
     {
-     "a": 1,
-     "b": 2,
+     "a": 2,
+     "b": 1,
      "kind": "seq",
      "prereq": true
     },
@@ -1822,8 +1814,8 @@
      "prereq": false
     },
     {
-     "a": 14,
-     "b": 1,
+     "a": 1,
+     "b": 14,
      "kind": "seq",
      "prereq": true
     },
@@ -1946,14 +1938,14 @@
    "stars": 3,
    "lines": [
     {
-     "a": 0,
-     "b": 1,
+     "a": 1,
+     "b": 0,
      "kind": "seq",
      "prereq": true
     },
     {
-     "a": 1,
-     "b": 2,
+     "a": 2,
+     "b": 1,
      "kind": "seq",
      "prereq": true
     }
@@ -2109,50 +2101,50 @@
    "stars": 11,
    "lines": [
     {
-     "a": 0,
-     "b": 1,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
      "a": 1,
-     "b": 2,
+     "b": 0,
      "kind": "seq",
      "prereq": false
     },
     {
      "a": 2,
-     "b": 3,
+     "b": 1,
      "kind": "seq",
      "prereq": false
     },
     {
      "a": 3,
-     "b": 4,
+     "b": 2,
      "kind": "seq",
      "prereq": false
     },
     {
      "a": 4,
-     "b": 5,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 5,
-     "b": 6,
+     "b": 3,
      "kind": "seq",
      "prereq": false
     },
     {
+     "a": 5,
+     "b": 4,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
      "a": 6,
-     "b": 7,
+     "b": 5,
      "kind": "seq",
      "prereq": false
     },
     {
      "a": 7,
-     "b": 8,
+     "b": 6,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 8,
+     "b": 7,
      "kind": "seq",
      "prereq": true
     },
@@ -2368,20 +2360,20 @@
      "prereq": false
     },
     {
-     "a": 3,
-     "b": 2,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
      "a": 2,
-     "b": 1,
+     "b": 3,
      "kind": "seq",
      "prereq": false
     },
     {
      "a": 1,
-     "b": 0,
+     "b": 2,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 0,
+     "b": 1,
      "kind": "seq",
      "prereq": false
     }
@@ -2525,14 +2517,14 @@
      "prereq": false
     },
     {
-     "a": 4,
-     "b": 5,
+     "a": 5,
+     "b": 4,
      "kind": "seq",
      "prereq": true
     },
     {
-     "a": 5,
-     "b": 6,
+     "a": 6,
+     "b": 5,
      "kind": "seq",
      "prereq": true
     },
@@ -2549,14 +2541,14 @@
      "prereq": false
     },
     {
-     "a": 8,
-     "b": 9,
+     "a": 9,
+     "b": 8,
      "kind": "seq",
      "prereq": true
     },
     {
-     "a": 9,
-     "b": 4,
+     "a": 4,
+     "b": 9,
      "kind": "seq",
      "prereq": false
     }
@@ -2734,14 +2726,14 @@
      "prereq": false
     },
     {
-     "a": 5,
-     "b": 6,
+     "a": 6,
+     "b": 5,
      "kind": "seq",
      "prereq": false
     },
     {
-     "a": 6,
-     "b": 7,
+     "a": 7,
+     "b": 6,
      "kind": "seq",
      "prereq": false
     }
@@ -2846,8 +2838,8 @@
      "prereq": false
     },
     {
-     "a": 1,
-     "b": 2,
+     "a": 2,
+     "b": 1,
      "kind": "seq",
      "prereq": false
     },
@@ -2876,14 +2868,14 @@
      "prereq": false
     },
     {
-     "a": 2,
-     "b": 7,
+     "a": 7,
+     "b": 2,
      "kind": "seq",
      "prereq": true
     },
     {
-     "a": 7,
-     "b": 8,
+     "a": 8,
+     "b": 7,
      "kind": "seq",
      "prereq": true
     }
@@ -3285,14 +3277,14 @@
      "prereq": true
     },
     {
-     "a": 1,
-     "b": 0,
+     "a": 0,
+     "b": 1,
      "kind": "seq",
      "prereq": false
     },
     {
-     "a": 0,
-     "b": 2,
+     "a": 2,
+     "b": 0,
      "kind": "seq",
      "prereq": true
     }
@@ -3390,8 +3382,8 @@
    "stars": 5,
    "lines": [
     {
-     "a": 0,
-     "b": 1,
+     "a": 1,
+     "b": 0,
      "kind": "seq",
      "prereq": true
     },
@@ -3408,8 +3400,8 @@
      "prereq": true
     },
     {
-     "a": 1,
-     "b": 2,
+     "a": 2,
+     "b": 1,
      "kind": "seq",
      "prereq": true
     }
