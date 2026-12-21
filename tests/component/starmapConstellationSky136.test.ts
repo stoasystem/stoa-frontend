@@ -1,6 +1,6 @@
 /*
  * 卡 136：学科星图按真实星座布局（constellation/layoutConstellationSky.ts）。
- * 卡 137：天区换成 41 个星座区，知识点按星序落在连线星上；原「主题占星座、按学习顺序借暗星」
+ * 卡 137：天区换成 41 个星座区（#753 起 48 个，数学 23 座），知识点按星序落在连线星上；原「主题占星座、按学习顺序借暗星」
  * 与「天区圆互不相交」两条断言按新分组改写（理由见各条）。
  */
 import { readFileSync } from 'node:fs'
@@ -22,18 +22,18 @@ import type { Star, StarMap } from '@/features/starmap/model/starMap'
 const subjects = ['math', 'physics', 'german', 'english'] as const
 
 describe('星座数据', () => {
-  it('41 个星座区各占一个星座，四语名齐全，德语不写 ß', () => {
-    expect(REGIONS_137).toHaveLength(41)
-    expect(new Set(REGIONS_137.map((r) => r.constellation)).size).toBe(41)
-    expect(CONSTELLATIONS).toHaveLength(41)
+  it('48 个星座区各占一个星座，四语名齐全，德语不写 ß', () => {
+    expect(REGIONS_137).toHaveLength(48)
+    expect(new Set(REGIONS_137.map((r) => r.constellation)).size).toBe(48)
+    expect(CONSTELLATIONS).toHaveLength(48)
     for (const c of CONSTELLATIONS) {
       for (const lang of ['de', 'en', 'fr', 'it'] as const) expect(c.names[lang]).toBeTruthy()
       expect(c.names.de).not.toMatch(/ß/)
       expect(c.stars.length).toBe(c.mag.length * 2)
       for (const line of c.lines) for (const i of line) expect(i).toBeLessThan(c.mag.length)
     }
-    expect(constellationOf('math-shapes')?.id).toBe('LMi')
-    expect(constellationOf('math-shapes')?.names.de).toBe('Kleiner Löwe')
+    expect(constellationOf('math-patterns-logic')?.id).toBe('LMi')
+    expect(constellationOf('math-patterns-logic')?.names.de).toBe('Kleiner Löwe')
     expect(constellationOf('geometrie')).toBeNull()
   })
 })
@@ -145,12 +145,12 @@ describe('兜底', () => {
     const fresh = sky.figures.find((f) => f.topicId === 'neues-thema')!
     expect(fresh.constellationId).toBeNull()
     expect(fresh.segments).toEqual([])
-    // 表外的知识点没有先修：归主题的第一个星座区（brueche -> math-fractions），先借暗星再排在下方。
-    const lep = sky.figures.find((f) => f.nebulaId === 'math-fractions')!
-    expect(lep.constellationId).toBe(REGIONS_137.find((r) => r.regionId === 'math-fractions')!.constellation)
+    // 表外的知识点没有先修：归主题的第一个星座区（brueche -> math-fractions-decimals），先借暗星再排在下方。
+    const lep = sky.figures.find((f) => f.nebulaId === 'math-fractions-decimals')!
+    expect(lep.constellationId).toBe(REGIONS_137.find((r) => r.regionId === 'math-fractions-decimals')!.constellation)
     expect(lep.points.some((p) => p.kind === 'field' && p.unitId)).toBe(true)
     expect(lep.points.some((p) => p.kind === 'loose' && p.unitId)).toBe(true)
-    const region = REGIONS_137.find((r) => r.regionId === 'math-fractions')!
+    const region = REGIONS_137.find((r) => r.regionId === 'math-fractions-decimals')!
     expect(lep.points.filter((p) => p.unitId)).toHaveLength(map.stars.filter((s) => region.units.includes(s.unitId)).length + 30)
   })
 

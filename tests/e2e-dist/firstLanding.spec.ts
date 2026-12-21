@@ -13,7 +13,7 @@ type Region = { regionId: string; subjectId: string; topics: string[]; units: st
 // A constellation of the real regions' table, so the carousel's card has its "Start" (card 138 A).
 const data = readFileSync(new URL('../../src/features/starmap/constellation/constellationSky.data.ts', import.meta.url), 'utf8')
 const REGIONS = JSON.parse(/export const REGIONS_137[^=]*=\s*(\[.*?\])\s*$/ms.exec(data)![1]) as Region[]
-const INTEGERS = REGIONS.find((region) => region.regionId === 'math-integers')!
+const INTEGERS = REGIONS.find((region) => region.regionId === 'math-counting-to-1000')!
 const TOPIC = INTEGERS.topics[0]
 const [FIRST, SECOND] = INTEGERS.units
 const NAMES: Record<string, string> = { [FIRST]: 'Numbers to 20', [SECOND]: 'Adding to 10' }

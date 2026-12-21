@@ -368,18 +368,18 @@ describe('the way back from a chapter names the step up (card 136 review)', () =
   }
 
   it('goes to the star cluster its topic is gathered into, by the name the map shows', () => {
-    // 卡 137：星团换成星座区，brueche 归「Brüche, Dezimalzahlen und Prozente」。
-    expect(wayBackOf(chapter, sky, 'de')).toEqual({ to: '/map/math/math-fractions', name: 'Brüche, Dezimalzahlen und Prozente' })
-    expect(wayBackOf(chapter, sky, 'fr')?.name).toBe('Fractions, décimaux et pourcentages')
+    // 卡 137：星团换成星座区，brueche 归「Brüche und Dezimalzahlen」（#753 重分后）。
+    expect(wayBackOf(chapter, sky, 'de')).toEqual({ to: '/map/math/math-fractions-decimals', name: 'Brüche und Dezimalzahlen' })
+    expect(wayBackOf(chapter, sky, 'fr')?.name).toBe('Fractions et nombres décimaux')
   })
 
   it('卡 137：按知识点所在的星座区返回，不按主题的第一个区', () => {
-    // 属于 zahlen 主题、落在「分数、小数与百分数」区的知识点，不回「整数、四则与逻辑」；卡 140 重排后换了一颗。
+    // 属于 zahlen 主题、落在「分数与小数」区的知识点，不回「数到一千」；卡 140 重排后换了一颗。
     const decimals = { unitId: 'zahlen-dezimalstellen-runden-und-ueberschlagen', subjectId: 'math', topicId: 'zahlen' }
     const zahlen = { ...sky, stars: [{ unitId: decimals.unitId, nebulaId: 'zahlen' }], nebulae: [{ topicId: 'zahlen', name: 'Zahlen', subjectId: 'math' }] }
-    expect(wayBackOf(decimals, zahlen, 'de')).toEqual({ to: '/map/math/math-fractions', name: 'Brüche, Dezimalzahlen und Prozente' })
-    expect(wayBackOf(decimals, undefined, 'it')?.name).toBe('Frazioni, decimali e percentuali')
-    expect(wayBackOf({ ...decimals, unitId: 'zahlen-zahlenraum-bis-20' }, zahlen, 'de')?.to).toBe('/map/math/math-integers')
+    expect(wayBackOf(decimals, zahlen, 'de')).toEqual({ to: '/map/math/math-fractions-decimals', name: 'Brüche und Dezimalzahlen' })
+    expect(wayBackOf(decimals, undefined, 'it')?.name).toBe('Frazioni e numeri decimali')
+    expect(wayBackOf({ ...decimals, unitId: 'zahlen-zahlenraum-bis-20' }, zahlen, 'de')?.to).toBe('/map/math/math-counting-to-1000')
   })
 
   it('takes the topic the sky files the star under; a topic in no cluster is a region of its own', () => {
