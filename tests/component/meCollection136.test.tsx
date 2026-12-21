@@ -115,7 +115,7 @@ describe('the student’s constellation album (cards 136, 137, 138)', () => {
     const near = [...document.querySelectorAll<HTMLElement>('[data-collection-near]')]
     expect(near[0].dataset.collectionNear).toBe('math-fractions-decimals')
     expect(screen.getByRole('heading', { name: c.nearly })).toBeInTheDocument()
-    expect(within(near[0]).getByText('5 stars to go')).toBeInTheDocument()
+    expect(within(near[0]).getByText('3 stars to go')).toBeInTheDocument()
     for (const card of near) expect(card.querySelector('[data-collection-go]')?.className).toContain('collection-link')
   })
 

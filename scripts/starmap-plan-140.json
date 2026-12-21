@@ -25,7 +25,7 @@
    "con_la": "Ophiuchus",
    "old_con": null,
    "vis": "full",
-   "n": 7,
+   "n": 6,
    "stars": 16,
    "lines": [
     {
@@ -103,7 +103,7 @@
     {
      "a": 13,
      "b": 14,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     },
     {
@@ -217,18 +217,6 @@
      "pre_out": [],
      "moved": true,
      "no_data": false
-    },
-    {
-     "n": 7,
-     "id": "zahlen-u2",
-     "title": "Stellenwerte und Zahlenstrahl",
-     "title_en": "",
-     "star": 14,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": true,
-     "no_data": true
     }
    ],
    "deco_stars": [
@@ -240,6 +228,7 @@
     9,
     10,
     11,
+    14,
     15
    ]
   },
@@ -264,7 +253,7 @@
    "con_la": "Bootes",
    "old_con": null,
    "vis": "full",
-   "n": 5,
+   "n": 4,
    "stars": 12,
    "lines": [
     {
@@ -312,7 +301,7 @@
     {
      "a": 2,
      "b": 1,
-     "kind": "shape",
+     "kind": "deco",
      "prereq": false
     },
     {
@@ -402,21 +391,10 @@
      "pre_out": [],
      "moved": true,
      "no_data": false
-    },
-    {
-     "n": 5,
-     "id": "zahlen-u1",
-     "title": "Rechnen mit natürlichen Zahlen und Dezimalzahlen",
-     "title_en": "",
-     "star": 2,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": true,
-     "no_data": true
     }
    ],
    "deco_stars": [
+    2,
     3,
     4,
     5,
@@ -450,7 +428,7 @@
    "con_la": "Leo Minor",
    "old_con": null,
    "vis": "full",
-   "n": 5,
+   "n": 3,
    "stars": 5,
    "lines": [
     {
@@ -462,19 +440,19 @@
     {
      "a": 4,
      "b": 3,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 3,
      "b": 2,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 2,
      "b": 1,
-     "kind": "shape",
+     "kind": "deco",
      "prereq": false
     },
     {
@@ -520,33 +498,12 @@
      "pre_out": [],
      "moved": true,
      "no_data": false
-    },
-    {
-     "n": 4,
-     "id": "daten-u2",
-     "title": "Kombinatorik",
-     "title_en": "",
-     "star": 3,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": true,
-     "no_data": true
-    },
-    {
-     "n": 5,
-     "id": "zahlen-u4",
-     "title": "Muster und Folgen (auch arithmetische und geometrische Folgen)",
-     "title_en": "",
-     "star": 2,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": true,
-     "no_data": true
     }
    ],
-   "deco_stars": []
+   "deco_stars": [
+    2,
+    3
+   ]
   },
   {
    "id": "math-quantities",
@@ -568,7 +525,7 @@
    "con_la": "Aquila",
    "old_con": null,
    "vis": "full",
-   "n": 6,
+   "n": 3,
    "stars": 8,
    "lines": [
     {
@@ -578,21 +535,21 @@
      "prereq": false
     },
     {
+     "a": 1,
+     "b": 7,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
      "a": 7,
-     "b": 1,
-     "kind": "seq",
+     "b": 6,
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 6,
-     "b": 7,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 5,
-     "b": 6,
-     "kind": "seq",
+     "b": 5,
+     "kind": "deco",
      "prereq": false
     },
     {
@@ -616,7 +573,7 @@
     {
      "a": 1,
      "b": 3,
-     "kind": "shape",
+     "kind": "deco",
      "prereq": false
     },
     {
@@ -662,47 +619,14 @@
      "pre_out": [],
      "moved": true,
      "no_data": false
-    },
-    {
-     "n": 4,
-     "id": "groessen-u1",
-     "title": "Masseinheiten umrechnen (Länge, Fläche, Gewicht, Hohlmass)",
-     "title_en": "",
-     "star": 6,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": true,
-     "no_data": true
-    },
-    {
-     "n": 5,
-     "id": "groessen-u2",
-     "title": "Geld und Preise",
-     "title_en": "",
-     "star": 7,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": true,
-     "no_data": true
-    },
-    {
-     "n": 6,
-     "id": "groessen-u3",
-     "title": "Zeit, Geschwindigkeit und Weg (auch Uhrzeit, Kalender)",
-     "title_en": "",
-     "star": 1,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": true,
-     "no_data": true
     }
    ],
    "deco_stars": [
     0,
-    2
+    1,
+    2,
+    6,
+    7
    ]
   },
   {
@@ -731,7 +655,7 @@
    "con_la": "Crater",
    "old_con": null,
    "vis": "full",
-   "n": 7,
+   "n": 5,
    "stars": 9,
    "lines": [
     {
@@ -747,15 +671,15 @@
      "prereq": false
     },
     {
-     "a": 4,
-     "b": 3,
-     "kind": "seq",
+     "a": 3,
+     "b": 4,
+     "kind": "deco",
      "prereq": false
     },
     {
-     "a": 5,
-     "b": 4,
-     "kind": "seq",
+     "a": 4,
+     "b": 5,
+     "kind": "deco",
      "prereq": false
     },
     {
@@ -785,7 +709,7 @@
     {
      "a": 3,
      "b": 2,
-     "kind": "shape",
+     "kind": "deco",
      "prereq": false
     }
    ],
@@ -856,33 +780,11 @@
      "pre_out": [],
      "moved": true,
      "no_data": false
-    },
-    {
-     "n": 6,
-     "id": "brueche-u1",
-     "title": "Brüche verstehen und kürzen (auch Dezimalbrüche einführen)",
-     "title_en": "",
-     "star": 4,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": true,
-     "no_data": false
-    },
-    {
-     "n": 7,
-     "id": "zahlen-u3",
-     "title": "Teiler und Vielfache",
-     "title_en": "",
-     "star": 3,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": true,
-     "no_data": true
     }
    ],
    "deco_stars": [
+    3,
+    4,
     7,
     8
    ]
@@ -917,7 +819,7 @@
    "con_la": "Gemini",
    "old_con": null,
    "vis": "full",
-   "n": 6,
+   "n": 3,
    "stars": 12,
    "lines": [
     {
@@ -959,13 +861,13 @@
     {
      "a": 5,
      "b": 1,
-     "kind": "shape",
+     "kind": "deco",
      "prereq": false
     },
     {
-     "a": 2,
-     "b": 1,
-     "kind": "seq",
+     "a": 1,
+     "b": 2,
+     "kind": "deco",
      "prereq": false
     },
     {
@@ -978,13 +880,13 @@
      "a": 4,
      "b": 3,
      "kind": "seq",
-     "prereq": false
+     "prereq": true
     },
     {
      "a": 1,
      "b": 0,
-     "kind": "seq",
-     "prereq": true
+     "kind": "deco",
+     "prereq": false
     }
    ],
    "units": [
@@ -1002,22 +904,10 @@
     },
     {
      "n": 2,
-     "id": "brueche-u2",
-     "title": "Brüche rechnen",
-     "title_en": "",
-     "star": 3,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": true,
-     "no_data": false
-    },
-    {
-     "n": 3,
      "id": "prozentrechnung-prozente-und-prozentrechnung",
      "title": "Prozente und Prozentrechnung",
      "title_en": "Percentages and percentage calculation",
-     "star": 2,
+     "star": 3,
      "lone": null,
      "pre_in": [
       1
@@ -1027,39 +917,11 @@
      "no_data": false
     },
     {
-     "n": 4,
-     "id": "prozentrechnung-u1",
-     "title": "Prozentwert berechnen",
-     "title_en": "",
-     "star": 1,
-     "lone": null,
-     "pre_in": [
-      2
-     ],
-     "pre_out": [],
-     "moved": true,
-     "no_data": false
-    },
-    {
-     "n": 5,
-     "id": "prozentrechnung-u2",
-     "title": "Verhältnisse und Dreisatz (direkte und indirekte Proportionalität)",
-     "title_en": "",
-     "star": 0,
-     "lone": null,
-     "pre_in": [
-      4
-     ],
-     "pre_out": [],
-     "moved": true,
-     "no_data": false
-    },
-    {
-     "n": 6,
+     "n": 3,
      "id": "prozentrechnung-verhaeltnisse-und-proportionalitaet",
      "title": "Verhältnisse und Proportionalität",
      "title_en": "Ratios and proportionality",
-     "star": 5,
+     "star": 2,
      "lone": null,
      "pre_in": [
       1
@@ -1070,6 +932,9 @@
     }
    ],
    "deco_stars": [
+    0,
+    1,
+    5,
     6,
     7,
     8,
@@ -1107,38 +972,38 @@
    "con_la": "Virgo",
    "old_con": null,
    "vis": "full",
-   "n": 8,
+   "n": 6,
    "stars": 13,
    "lines": [
     {
-     "a": 11,
-     "b": 12,
-     "kind": "seq",
-     "prereq": true
+     "a": 12,
+     "b": 11,
+     "kind": "deco",
+     "prereq": false
     },
     {
-     "a": 10,
-     "b": 11,
-     "kind": "seq",
+     "a": 11,
+     "b": 10,
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 7,
      "b": 10,
      "kind": "seq",
-     "prereq": false
+     "prereq": true
     },
     {
      "a": 3,
      "b": 7,
      "kind": "seq",
-     "prereq": true
+     "prereq": false
     },
     {
      "a": 4,
      "b": 3,
      "kind": "seq",
-     "prereq": false
+     "prereq": true
     },
     {
      "a": 5,
@@ -1227,36 +1092,10 @@
     },
     {
      "n": 4,
-     "id": "gleichungen-u1",
-     "title": "Einfache Gleichungen lösen",
-     "title_en": "",
-     "star": 3,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": true,
-     "no_data": false
-    },
-    {
-     "n": 5,
-     "id": "gleichungen-u2",
-     "title": "Gleichungen aus Sachaufgaben",
-     "title_en": "",
-     "star": 7,
-     "lone": null,
-     "pre_in": [
-      4
-     ],
-     "pre_out": [],
-     "moved": true,
-     "no_data": false
-    },
-    {
-     "n": 6,
      "id": "gleichungen-lineare-gleichungssysteme",
      "title": "Lineare Gleichungssysteme",
      "title_en": "Systems of linear equations",
-     "star": 10,
+     "star": 3,
      "lone": null,
      "pre_in": [
       2,
@@ -1267,11 +1106,11 @@
      "no_data": false
     },
     {
-     "n": 7,
+     "n": 5,
      "id": "gleichungen-ungleichungen-und-ihre-eigenschaften",
      "title": "Ungleichungen und ihre Eigenschaften",
      "title_en": "Inequalities and their properties",
-     "star": 11,
+     "star": 7,
      "lone": null,
      "pre_in": [
       2
@@ -1281,16 +1120,16 @@
      "no_data": false
     },
     {
-     "n": 8,
+     "n": 6,
      "id": "gleichungen-lineare-ungleichungen-loesen-und-anwenden",
      "title": "Lineare Ungleichungen lösen und anwenden",
      "title_en": "Solving and applying linear inequalities",
-     "star": 12,
+     "star": 10,
      "lone": null,
      "pre_in": [
       2,
       3,
-      7
+      5
      ],
      "pre_out": [],
      "moved": true,
@@ -1302,7 +1141,9 @@
     1,
     2,
     8,
-    9
+    9,
+    11,
+    12
    ]
   },
   {
@@ -2097,7 +1938,7 @@
    "con_la": "Lepus",
    "old_con": null,
    "vis": "full",
-   "n": 11,
+   "n": 9,
    "stars": 11,
    "lines": [
     {
@@ -2151,13 +1992,13 @@
     {
      "a": 10,
      "b": 4,
-     "kind": "shape",
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 4,
      "b": 9,
-     "kind": "shape",
+     "kind": "deco",
      "prereq": false
     }
    ],
@@ -2287,33 +2128,12 @@
      "pre_out": [],
      "moved": true,
      "no_data": false
-    },
-    {
-     "n": 10,
-     "id": "geometrie-u1",
-     "title": "Fläche und Umfang",
-     "title_en": "",
-     "star": 9,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": true,
-     "no_data": false
-    },
-    {
-     "n": 11,
-     "id": "geometrie-u3",
-     "title": "Koordinaten und Abbildungen (Spiegelung, Drehung, Verschiebung)",
-     "title_en": "",
-     "star": 10,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": true,
-     "no_data": true
     }
    ],
-   "deco_stars": []
+   "deco_stars": [
+    9,
+    10
+   ]
   },
   {
    "id": "math-solids",
@@ -2338,7 +2158,7 @@
    "con_la": "Lynx",
    "old_con": null,
    "vis": "full",
-   "n": 4,
+   "n": 2,
    "stars": 7,
    "lines": [
     {
@@ -2360,15 +2180,15 @@
      "prereq": false
     },
     {
-     "a": 2,
-     "b": 3,
-     "kind": "seq",
+     "a": 3,
+     "b": 2,
+     "kind": "deco",
      "prereq": false
     },
     {
-     "a": 1,
-     "b": 2,
-     "kind": "seq",
+     "a": 2,
+     "b": 1,
+     "kind": "deco",
      "prereq": false
     },
     {
@@ -2402,33 +2222,11 @@
      "pre_out": [],
      "moved": false,
      "no_data": false
-    },
-    {
-     "n": 3,
-     "id": "geometrie-u2",
-     "title": "Volumen und Oberfläche (auch Satz des Pythagoras)",
-     "title_en": "",
-     "star": 2,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 4,
-     "id": "geometrie-u4",
-     "title": "Räumliches Vorstellen (Ansichten, Netze, Körper erkennen)",
-     "title_en": "",
-     "star": 3,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": false,
-     "no_data": true
     }
    ],
    "deco_stars": [
+    2,
+    3,
     4,
     5,
     6
@@ -3125,7 +2923,7 @@
    "con_la": "Camelopardalis",
    "old_con": null,
    "vis": "full",
-   "n": 5,
+   "n": 4,
    "stars": 8,
    "lines": [
     {
@@ -3167,7 +2965,7 @@
     {
      "a": 1,
      "b": 0,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     }
    ],
@@ -3224,21 +3022,10 @@
      "pre_out": [],
      "moved": true,
      "no_data": false
-    },
-    {
-     "n": 5,
-     "id": "daten-u1",
-     "title": "Durchschnitt und Diagramme",
-     "title_en": "",
-     "star": 0,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": true,
-     "no_data": true
     }
    ],
    "deco_stars": [
+    0,
     5,
     6,
     7
