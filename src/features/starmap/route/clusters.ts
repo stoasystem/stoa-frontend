@@ -39,13 +39,26 @@ export const CLUSTER_TABLE: readonly ClusterDefinition[] = REGIONS_137.map((regi
 
 /**
  * 卡 137 之前的星团 id 到新星座区：旧星团路线上第一颗星所在的区。
- * german-sentences 与 german-reading 恰好仍是星座区 id，不必重定向。
+ * german-sentences 与 german-reading 恰好仍是星座区 id，不必重定向；
+ * math-solids、math-vectors、math-sequences、math-statistics、math-probability 在 #753 后仍是星座区 id。
  */
 export const LEGACY_CLUSTER_REDIRECT: Readonly<Record<string, string>> = {
-  numbers: 'math-integers',
-  geometry: 'math-shapes',
-  algebra: 'math-equations',
-  data: 'math-statistics',
+  numbers: 'math-counting-to-1000',
+  geometry: 'math-plane-shapes',
+  algebra: 'math-linear-equations',
+  data: 'math-data-chance',
+  // #753 重分前的数学星座区：去它第一颗星现在所在的区。
+  'math-integers': 'math-counting-to-1000',
+  'math-counting': 'math-patterns-logic',
+  'math-measures': 'math-quantities',
+  'math-shapes': 'math-plane-shapes',
+  'math-fractions': 'math-fractions-decimals',
+  'math-number-systems': 'math-rational-powers',
+  'math-equations': 'math-linear-equations',
+  'math-plane-geometry': 'math-plane-shapes',
+  'math-lines-circles': 'math-analytic-geometry',
+  'math-conics': 'math-analytic-geometry',
+  'math-functions': 'math-functions-basics',
   'physics-mechanics': 'physics-forces',
   'physics-electricity': 'physics-circuits-magnetism',
   'physics-waves': 'physics-waves-sound-light',

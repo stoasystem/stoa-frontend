@@ -3,116 +3,30 @@
   "order": "组内推荐顺序：先修在前，尽量接上一颗的直接后继；依赖只是推荐，不锁",
   "lone": "知识点多于星座的星时，组内最无关联的放到星座旁做孤星，用星座界内真实暗星的位置，不连线，算进度",
   "deco": "知识点少于星时，多出的星做装饰：不算进度，整座星座学完时一起亮起",
-  "tree": "学科内每个星座挑一个依赖最多、层级更低的星座当父节点，组成树；其余依赖作为次要推荐"
+  "tree": "学科内每个星座挑一个依赖最多、层级更低的星座当父节点，组成树；其余依赖作为次要推荐",
+  "source753": "数学 23 座按 stoa-backend#753 的新分法：一座只讲一件事、跨度不超过三年；星座区与顺序取自后端 constellation_zones.json"
  },
  "regions": [
   {
-   "id": "math-integers",
-   "name": "整数、四则与逻辑",
+   "id": "math-counting-to-1000",
+   "name": "数到一千：位值与加减",
    "subject": "math",
    "sector": "数与运算",
+   "sectorId": "math-numbers",
+   "topics": [
+    "zahlen"
+   ],
    "level": 0,
    "parent": null,
-   "also": [
-    "math-equations",
-    "math-fractions"
-   ],
-   "needs": {
-    "math-equations": 1,
-    "math-fractions": 1
-   },
+   "also": [],
+   "needs": {},
    "con": "Oph",
    "con_zh": "蛇夫座",
    "con_la": "Ophiuchus",
-   "old_con": "Gem",
+   "old_con": null,
    "vis": "full",
-   "n": 14,
+   "n": 7,
    "stars": 16,
-   "seq_on": 13,
-   "seq_pairs": 13,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     61.28,
-     84.21,
-     3.32
-    ],
-    [
-     68.62,
-     46.24,
-     3.75
-    ],
-    [
-     71.92,
-     40.55,
-     2.76
-    ],
-    [
-     78.36,
-     16.0,
-     2.08
-    ],
-    [
-     106.44,
-     25.83,
-     3.19
-    ],
-    [
-     121.42,
-     85.69,
-     2.54
-    ],
-    [
-     97.31,
-     100.97,
-     2.43
-    ],
-    [
-     89.7,
-     129.0,
-     3.27
-    ],
-    [
-     86.63,
-     144.0,
-     4.28
-    ],
-    [
-     135.68,
-     68.43,
-     3.23
-    ],
-    [
-     138.72,
-     65.49,
-     2.73
-    ],
-    [
-     126.52,
-     48.25,
-     3.82
-    ],
-    [
-     125.4,
-     103.82,
-     4.29
-    ],
-    [
-     128.18,
-     109.43,
-     4.22
-    ],
-    [
-     130.08,
-     114.26,
-     4.48
-    ],
-    [
-     128.64,
-     124.51,
-     4.57
-    ]
-   ],
    "lines": [
     {
      "a": 0,
@@ -129,44 +43,50 @@
     {
      "a": 2,
      "b": 3,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 6,
-     "b": 2,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 3,
      "b": 4,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 4,
-     "b": 5,
-     "kind": "shape",
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 4,
      "b": 11,
-     "kind": "seq",
-     "prereq": true
+     "kind": "deco",
+     "prereq": false
     },
     {
-     "a": 6,
-     "b": 5,
-     "kind": "shape",
-     "prereq": true
+     "a": 11,
+     "b": 10,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 10,
+     "b": 9,
+     "kind": "deco",
+     "prereq": false
     },
     {
      "a": 9,
      "b": 5,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 6,
      "kind": "seq",
      "prereq": true
+    },
+    {
+     "a": 4,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
     },
     {
      "a": 5,
@@ -175,34 +95,10 @@
      "prereq": true
     },
     {
-     "a": 7,
-     "b": 6,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 8,
-     "b": 7,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 10,
-     "b": 9,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 11,
-     "b": 10,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
      "a": 12,
      "b": 13,
      "kind": "seq",
-     "prereq": false
+     "prereq": true
     },
     {
      "a": 13,
@@ -213,8 +109,26 @@
     {
      "a": 14,
      "b": 15,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 6,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 7,
      "kind": "seq",
      "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 8,
+     "kind": "seq",
+     "prereq": true
     }
    ],
    "units": [
@@ -227,7 +141,7 @@
      "lone": null,
      "pre_in": [],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
@@ -241,249 +155,331 @@
       1
      ],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
      "n": 3,
-     "id": "zahlen-einmaleins-und-teilen",
-     "title": "Einmaleins und Teilen",
-     "title_en": "Times tables and division",
-     "star": 6,
-     "lone": null,
-     "pre_in": [
-      2
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 4,
      "id": "zahlen-stellenwerte-und-zahlensysteme",
      "title": "Stellenwerte und Zahlensysteme",
      "title_en": "Place value and number systems",
-     "star": 2,
+     "star": 6,
      "lone": null,
      "pre_in": [
       1
      ],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 4,
+     "id": "zahlen-addition-und-subtraktion-bis-20",
+     "title": "Addition und Subtraktion bis 20",
+     "title_en": "Addition and subtraction up to 20",
+     "star": 5,
+     "lone": null,
+     "pre_in": [
+      2,
+      3
+     ],
+     "pre_out": [],
+     "moved": true,
      "no_data": false
     },
     {
      "n": 5,
-     "id": "zahlen-addition-und-subtraktion-bis-20",
-     "title": "Addition und Subtraktion bis 20",
-     "title_en": "Addition and subtraction up to 20",
-     "star": 3,
+     "id": "zahlen-plus-und-minus-bis-100",
+     "title": "Plus und Minus bis 100",
+     "title_en": "Addition and subtraction up to 100",
+     "star": 12,
      "lone": null,
      "pre_in": [
       2,
+      3,
       4
      ],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
      "n": 6,
-     "id": "zahlen-plus-und-minus-bis-100",
-     "title": "Plus und Minus bis 100",
-     "title_en": "Addition and subtraction up to 100",
-     "star": 4,
+     "id": "zahlen-plus-und-minus-bis-1000",
+     "title": "Plus und Minus bis 1000",
+     "title_en": "Addition and subtraction up to 1000",
+     "star": 13,
      "lone": null,
      "pre_in": [
-      2,
-      4,
+      3,
       5
      ],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
      "n": 7,
-     "id": "zahlen-mengenoperationen-und-logik",
-     "title": "Mengenoperationen und Logik",
-     "title_en": "Set operations and logic",
-     "star": 11,
-     "lone": null,
-     "pre_in": [
-      6
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 8,
-     "id": "zahlen-plus-und-minus-bis-1000",
-     "title": "Plus und Minus bis 1000",
-     "title_en": "Addition and subtraction up to 1000",
-     "star": 10,
-     "lone": null,
-     "pre_in": [
-      4,
-      6
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 9,
-     "id": "zahlen-rechengesetze-und-rechenreihenfolge",
-     "title": "Rechengesetze und Rechenreihenfolge",
-     "title_en": "Laws of arithmetic and order of operations",
-     "star": 9,
-     "lone": null,
-     "pre_in": [
-      3,
-      6
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 10,
-     "id": "zahlen-mehrstellig-multiplizieren-und-dividieren",
-     "title": "Mehrstellig multiplizieren und dividieren",
-     "title_en": "Multiplying and dividing larger numbers",
-     "star": 5,
-     "lone": null,
-     "pre_in": [
-      3,
-      8,
-      9
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 11,
-     "id": "zahlen-rechnen-mit-dezimalzahlen",
-     "title": "Rechnen mit Dezimalzahlen",
-     "title_en": "Calculating with decimals",
-     "star": 12,
-     "lone": null,
-     "pre_in": [
-      6,
-      9,
-      10
-     ],
-     "pre_out": [
-      {
-       "id": "gleichungen-ersetzen-und-groessenbeziehungen",
-       "title": "Word problems with substitution and quantity relations",
-       "region": "math-equations"
-      },
-      {
-       "id": "brueche-brueche-und-dezimalzahlen-verstehen",
-       "title": "Understanding fractions and decimals",
-       "region": "math-fractions"
-      }
-     ],
-     "moved": true,
-     "no_data": false
-    },
-    {
-     "n": 12,
-     "id": "zahlen-muster-und-knobelaufgaben",
-     "title": "Muster und Knobelaufgaben",
-     "title_en": "Patterns and puzzles",
-     "star": 13,
-     "lone": null,
-     "pre_in": [
-      2,
-      4,
-      9
-     ],
-     "pre_out": [],
-     "moved": true,
-     "no_data": false
-    },
-    {
-     "n": 13,
-     "id": "zahlen-u1",
-     "title": "Rechnen mit natürlichen Zahlen und Dezimalzahlen",
+     "id": "zahlen-u2",
+     "title": "Stellenwerte und Zahlenstrahl",
      "title_en": "",
      "star": 14,
      "lone": null,
      "pre_in": [],
      "pre_out": [],
-     "moved": false,
-     "no_data": true
-    },
-    {
-     "n": 14,
-     "id": "zahlen-u2",
-     "title": "Stellenwerte und Zahlenstrahl",
-     "title_en": "",
-     "star": 15,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": true
     }
    ],
    "deco_stars": [
     0,
-    1
+    1,
+    2,
+    3,
+    4,
+    9,
+    10,
+    11,
+    15
    ]
   },
   {
-   "id": "math-counting",
-   "name": "计数与组合",
+   "id": "math-times-divide",
+   "name": "乘法、除法与运算律",
    "subject": "math",
-   "sector": "数据与概率",
+   "sector": "数与运算",
+   "sectorId": "math-numbers",
+   "topics": [
+    "gleichungen",
+    "zahlen"
+   ],
    "level": 1,
-   "parent": "math-integers",
+   "parent": "math-counting-to-1000",
    "also": [],
    "needs": {
-    "math-integers": 1
+    "math-counting-to-1000": 4
    },
-   "con": "For",
-   "con_zh": "天炉座",
-   "con_la": "Fornax",
-   "old_con": "For",
+   "con": "Boo",
+   "con_zh": "牧夫座",
+   "con_la": "Bootes",
+   "old_con": null,
    "vis": "full",
-   "n": 3,
-   "stars": 3,
-   "seq_on": 2,
-   "seq_pairs": 2,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     16.0,
-     61.71,
-     3.8
-    ],
-    [
-     73.86,
-     98.29,
-     4.45
-    ],
-    [
-     184.0,
-     66.54,
-     4.68
-    ]
-   ],
+   "n": 5,
+   "stars": 12,
    "lines": [
     {
-     "a": 0,
+     "a": 11,
+     "b": 10,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 10,
      "b": 1,
      "kind": "seq",
      "prereq": true
     },
     {
      "a": 1,
+     "b": 6,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 4,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 3,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 3,
      "b": 2,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 1,
+     "kind": "shape",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 0,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 5,
+     "b": 7,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 9,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 9,
+     "b": 8,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 8,
+     "b": 7,
+     "kind": "deco",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "zahlen-einmaleins-und-teilen",
+     "title": "Einmaleins und Teilen",
+     "title_en": "Times tables and division",
+     "star": 0,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "zahlen-rechengesetze-und-rechenreihenfolge",
+     "title": "Rechengesetze und Rechenreihenfolge",
+     "title_en": "Laws of arithmetic and order of operations",
+     "star": 1,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "zahlen-mehrstellig-multiplizieren-und-dividieren",
+     "title": "Mehrstellig multiplizieren und dividieren",
+     "title_en": "Multiplying and dividing larger numbers",
+     "star": 10,
+     "lone": null,
+     "pre_in": [
+      1,
+      2
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 4,
+     "id": "gleichungen-ersetzen-und-groessenbeziehungen",
+     "title": "Sachaufgaben mit Ersetzen und Grössenbeziehungen",
+     "title_en": "Word problems with substitution and quantity relations",
+     "star": 11,
+     "lone": null,
+     "pre_in": [
+      1,
+      3
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 5,
+     "id": "zahlen-u1",
+     "title": "Rechnen mit natürlichen Zahlen und Dezimalzahlen",
+     "title_en": "",
+     "star": 2,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": true
+    }
+   ],
+   "deco_stars": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ]
+  },
+  {
+   "id": "math-patterns-logic",
+   "name": "规律、逻辑与计数",
+   "subject": "math",
+   "sector": "数与运算",
+   "sectorId": "math-numbers",
+   "topics": [
+    "daten",
+    "zahlen"
+   ],
+   "level": 2,
+   "parent": "math-counting-to-1000",
+   "also": [
+    "math-times-divide"
+   ],
+   "needs": {
+    "math-times-divide": 2,
+    "math-counting-to-1000": 3
+   },
+   "con": "LMi",
+   "con_zh": "小狮座",
+   "con_la": "Leo Minor",
+   "old_con": null,
+   "vis": "full",
+   "n": 5,
+   "stars": 5,
+   "lines": [
+    {
+     "a": 1,
+     "b": 4,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 3,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 2,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 1,
+     "kind": "shape",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 0,
      "kind": "seq",
      "prereq": false
     }
@@ -491,157 +487,105 @@
    "units": [
     {
      "n": 1,
-     "id": "daten-zaehlprinzipien-und-variationen",
-     "title": "Zählprinzipien und Variationen",
-     "title_en": "Counting principles and permutations",
+     "id": "zahlen-muster-und-knobelaufgaben",
+     "title": "Muster und Knobelaufgaben",
+     "title_en": "Patterns and puzzles",
      "star": 0,
      "lone": null,
      "pre_in": [],
-     "pre_out": [
-      {
-       "id": "zahlen-einmaleins-und-teilen",
-       "title": "Times tables and division",
-       "region": "math-integers"
-      }
-     ],
-     "moved": false,
+     "pre_out": [],
+     "moved": true,
      "no_data": false
     },
     {
      "n": 2,
-     "id": "daten-kombinationen-und-binomischer-lehrsatz",
-     "title": "Kombinationen und binomischer Lehrsatz",
-     "title_en": "Combinations and the binomial theorem",
+     "id": "daten-zaehlprinzipien-und-variationen",
+     "title": "Zählprinzipien und Variationen",
+     "title_en": "Counting principles and permutations",
      "star": 1,
      "lone": null,
-     "pre_in": [
-      1
-     ],
+     "pre_in": [],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
      "n": 3,
+     "id": "zahlen-mengenoperationen-und-logik",
+     "title": "Mengenoperationen und Logik",
+     "title_en": "Set operations and logic",
+     "star": 4,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 4,
      "id": "daten-u2",
      "title": "Kombinatorik",
+     "title_en": "",
+     "star": 3,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": true
+    },
+    {
+     "n": 5,
+     "id": "zahlen-u4",
+     "title": "Muster und Folgen (auch arithmetische und geometrische Folgen)",
      "title_en": "",
      "star": 2,
      "lone": null,
      "pre_in": [],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": true
     }
    ],
    "deco_stars": []
   },
   {
-   "id": "math-measures",
-   "name": "量、周长与面积",
+   "id": "math-quantities",
+   "name": "量与单位：长度、重量、时间、钱",
    "subject": "math",
-   "sector": "几何",
-   "level": 1,
-   "parent": "math-integers",
-   "also": [
-    "math-fractions"
+   "sector": "数与运算",
+   "sectorId": "math-numbers",
+   "topics": [
+    "groessen"
    ],
+   "level": 1,
+   "parent": "math-counting-to-1000",
+   "also": [],
    "needs": {
-    "math-integers": 5,
-    "math-fractions": 1
+    "math-counting-to-1000": 5
    },
    "con": "Aql",
    "con_zh": "天鹰座",
    "con_la": "Aquila",
-   "old_con": "Crt",
+   "old_con": null,
    "vis": "full",
-   "n": 7,
+   "n": 6,
    "stars": 8,
-   "seq_on": 6,
-   "seq_pairs": 6,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     87.45,
-     38.77,
-     2.72
-    ],
-    [
-     79.82,
-     50.59,
-     0.76
-    ],
-    [
-     155.26,
-     16.0,
-     2.99
-    ],
-    [
-     122.43,
-     89.6,
-     3.36
-    ],
-    [
-     155.36,
-     144.0,
-     3.43
-    ],
-    [
-     76.73,
-     103.91,
-     3.87
-    ],
-    [
-     44.64,
-     116.22,
-     3.24
-    ],
-    [
-     72.1,
-     67.24,
-     3.71
-    ]
-   ],
    "lines": [
     {
-     "a": 1,
-     "b": 0,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 2,
+     "a": 0,
      "b": 1,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 3,
-     "b": 1,
-     "kind": "shape",
-     "prereq": false
-    },
-    {
-     "a": 7,
-     "b": 1,
-     "kind": "shape",
-     "prereq": false
-    },
-    {
-     "a": 3,
-     "b": 2,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 3,
-     "b": 4,
      "kind": "deco",
      "prereq": false
     },
     {
-     "a": 5,
-     "b": 3,
+     "a": 1,
+     "b": 7,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 6,
      "kind": "seq",
      "prereq": false
     },
@@ -652,8 +596,32 @@
      "prereq": false
     },
     {
-     "a": 7,
-     "b": 6,
+     "a": 5,
+     "b": 3,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 3,
+     "kind": "shape",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 4,
      "kind": "seq",
      "prereq": false
     }
@@ -661,18 +629,42 @@
    "units": [
     {
      "n": 1,
-     "id": "groessen-u2",
-     "title": "Geld und Preise",
-     "title_en": "",
-     "star": 7,
+     "id": "groessen-gewicht-hohlmasse-und-geld",
+     "title": "Gewicht, Hohlmasse und Geld",
+     "title_en": "Weight, capacity and money",
+     "star": 4,
      "lone": null,
      "pre_in": [],
      "pre_out": [],
-     "moved": false,
-     "no_data": true
+     "moved": true,
+     "no_data": false
     },
     {
      "n": 2,
+     "id": "groessen-laengen-und-flaechen",
+     "title": "Längen und Flächen",
+     "title_en": "Length and area",
+     "star": 3,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "groessen-zeit-uhrzeit-und-zeitdauer",
+     "title": "Zeit: Uhrzeit, Zeiteinheiten und Zeitdauer",
+     "title_en": "Time: clock, units of time and duration",
+     "star": 5,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 4,
      "id": "groessen-u1",
      "title": "Masseinheiten umrechnen (Länge, Fläche, Gewicht, Hohlmass)",
      "title_en": "",
@@ -680,387 +672,91 @@
      "lone": null,
      "pre_in": [],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": true
-    },
-    {
-     "n": 3,
-     "id": "groessen-u3",
-     "title": "Zeit, Geschwindigkeit und Weg (auch Uhrzeit, Kalender)",
-     "title_en": "",
-     "star": 5,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": false,
-     "no_data": true
-    },
-    {
-     "n": 4,
-     "id": "groessen-laengen-und-flaechen",
-     "title": "Längen und Flächen",
-     "title_en": "Length and area",
-     "star": 3,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "zahlen-zahlenraum-bis-20",
-       "title": "Numbers up to 20",
-       "region": "math-integers"
-      }
-     ],
-     "moved": false,
-     "no_data": false
     },
     {
      "n": 5,
-     "id": "geometrie-u1",
-     "title": "Fläche und Umfang",
+     "id": "groessen-u2",
+     "title": "Geld und Preise",
      "title_en": "",
-     "star": 2,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "brueche-u2",
-       "title": "Brüche rechnen",
-       "region": "math-fractions"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 6,
-     "id": "groessen-gewicht-hohlmasse-und-geld",
-     "title": "Gewicht, Hohlmasse und Geld",
-     "title_en": "Weight, capacity and money",
-     "star": 1,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "zahlen-addition-und-subtraktion-bis-20",
-       "title": "Addition and subtraction up to 20",
-       "region": "math-integers"
-      },
-      {
-       "id": "zahlen-stellenwerte-und-zahlensysteme",
-       "title": "Place value and number systems",
-       "region": "math-integers"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 7,
-     "id": "groessen-zeit-uhrzeit-und-zeitdauer",
-     "title": "Zeit: Uhrzeit, Zeiteinheiten und Zeitdauer",
-     "title_en": "Time: clock, units of time and duration",
-     "star": 0,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "zahlen-stellenwerte-und-zahlensysteme",
-       "title": "Place value and number systems",
-       "region": "math-integers"
-      },
-      {
-       "id": "zahlen-plus-und-minus-bis-100",
-       "title": "Addition and subtraction up to 100",
-       "region": "math-integers"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    }
-   ],
-   "deco_stars": [
-    4
-   ]
-  },
-  {
-   "id": "math-shapes",
-   "name": "图形、位置与变换",
-   "subject": "math",
-   "sector": "几何",
-   "level": 1,
-   "parent": "math-integers",
-   "also": [
-    "math-plane-geometry"
-   ],
-   "needs": {
-    "math-plane-geometry": 2,
-    "math-integers": 1
-   },
-   "con": "LMi",
-   "con_zh": "小狮座",
-   "con_la": "Leo Minor",
-   "old_con": "LMi",
-   "vis": "full",
-   "n": 4,
-   "stars": 5,
-   "seq_on": 3,
-   "seq_pairs": 3,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     184.0,
-     63.94,
-     4.54
-    ],
-    [
-     114.65,
-     80.82,
-     4.49
-    ],
-    [
-     71.48,
-     65.61,
-     4.2
-    ],
-    [
-     16.0,
-     88.5,
-     3.79
-    ],
-    [
-     74.99,
-     96.06,
-     4.72
-    ]
-   ],
-   "lines": [
-    {
-     "a": 0,
-     "b": 1,
-     "kind": "deco",
-     "prereq": false
-    },
-    {
-     "a": 2,
-     "b": 1,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 1,
-     "b": 4,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 3,
-     "b": 2,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 3,
-     "b": 4,
-     "kind": "shape",
-     "prereq": false
-    }
-   ],
-   "units": [
-    {
-     "n": 1,
-     "id": "geometrie-lage-richtung-und-koordinaten",
-     "title": "Lage, Richtung und Koordinaten",
-     "title_en": "Position, direction and coordinates",
-     "star": 3,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "zahlen-zahlenraum-bis-20",
-       "title": "Numbers up to 20",
-       "region": "math-integers"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 2,
-     "id": "geometrie-verschiebung-und-drehung",
-     "title": "Verschiebung und Drehung",
-     "title_en": "Translation and rotation",
-     "star": 2,
-     "lone": null,
-     "pre_in": [
-      1
-     ],
-     "pre_out": [
-      {
-       "id": "geometrie-ebene-figuren-und-vielecke",
-       "title": "Plane shapes and polygons",
-       "region": "math-plane-geometry"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 3,
-     "id": "geometrie-achsen-und-punktsymmetrie",
-     "title": "Achsen- und Punktsymmetrie",
-     "title_en": "Line and point symmetry",
-     "star": 1,
-     "lone": null,
-     "pre_in": [
-      1
-     ],
-     "pre_out": [
-      {
-       "id": "geometrie-strecken-geraden-senkrechte-und-parallelen",
-       "title": "Segments, lines, perpendiculars and parallels",
-       "region": "math-plane-geometry"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 4,
-     "id": "geometrie-u3",
-     "title": "Koordinaten und Abbildungen (Spiegelung, Drehung, Verschiebung)",
-     "title_en": "",
-     "star": 4,
+     "star": 7,
      "lone": null,
      "pre_in": [],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
+     "no_data": true
+    },
+    {
+     "n": 6,
+     "id": "groessen-u3",
+     "title": "Zeit, Geschwindigkeit und Weg (auch Uhrzeit, Kalender)",
+     "title_en": "",
+     "star": 1,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
      "no_data": true
     }
    ],
    "deco_stars": [
-    0
+    0,
+    2
    ]
   },
   {
-   "id": "math-fractions",
-   "name": "分数、小数与百分数",
+   "id": "math-fractions-decimals",
+   "name": "分数与小数",
    "subject": "math",
    "sector": "数与运算",
+   "sectorId": "math-numbers",
+   "topics": [
+    "brueche",
+    "zahlen"
+   ],
    "level": 2,
-   "parent": "math-integers",
+   "parent": "math-times-divide",
    "also": [
-    "math-equations",
-    "math-measures",
-    "math-shapes"
+    "math-counting-to-1000",
+    "math-quantities"
    ],
    "needs": {
-    "math-integers": 6,
-    "math-equations": 3,
-    "math-measures": 2,
-    "math-shapes": 1
+    "math-times-divide": 7,
+    "math-quantities": 1,
+    "math-counting-to-1000": 2
    },
-   "con": "Gem",
-   "con_zh": "双子座",
-   "con_la": "Gemini",
-   "old_con": "Lep",
+   "con": "Crt",
+   "con_zh": "巨爵座",
+   "con_la": "Crater",
+   "old_con": null,
    "vis": "full",
-   "n": 11,
-   "stars": 12,
-   "seq_on": 10,
-   "seq_pairs": 10,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     69.86,
-     119.61,
-     3.58
-    ],
-    [
-     67.63,
-     83.2,
-     3.5
-    ],
-    [
-     92.34,
-     93.01,
-     4.01
-    ],
-    [
-     134.6,
-     120.14,
-     1.93
-    ],
-    [
-     123.0,
-     144.0,
-     3.35
-    ],
-    [
-     45.13,
-     49.31,
-     4.06
-    ],
-    [
-     31.73,
-     40.74,
-     1.16
-    ],
-    [
-     49.2,
-     16.0,
-     1.58
-    ],
-    [
-     82.4,
-     28.39,
-     4.41
-    ],
-    [
-     122.87,
-     62.18,
-     3.06
-    ],
-    [
-     155.77,
-     78.05,
-     2.87
-    ],
-    [
-     168.27,
-     77.18,
-     3.31
-    ]
-   ],
+   "n": 7,
+   "stars": 9,
    "lines": [
     {
-     "a": 0,
-     "b": 1,
+     "a": 8,
+     "b": 7,
      "kind": "deco",
      "prereq": false
     },
     {
-     "a": 2,
-     "b": 1,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 1,
-     "b": 5,
-     "kind": "seq",
+     "a": 7,
+     "b": 3,
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 3,
-     "b": 2,
+     "b": 4,
      "kind": "seq",
-     "prereq": true
+     "prereq": false
     },
     {
      "a": 4,
-     "b": 3,
+     "b": 5,
      "kind": "seq",
-     "prereq": true
+     "prereq": false
     },
     {
      "a": 5,
@@ -1070,38 +766,99 @@
     },
     {
      "a": 6,
-     "b": 7,
+     "b": 2,
      "kind": "seq",
      "prereq": false
     },
     {
-     "a": 7,
-     "b": 8,
+     "a": 2,
+     "b": 1,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 0,
      "kind": "seq",
      "prereq": true
     },
     {
-     "a": 8,
-     "b": 9,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 9,
-     "b": 10,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 10,
-     "b": 11,
-     "kind": "seq",
+     "a": 3,
+     "b": 2,
+     "kind": "shape",
      "prereq": false
     }
    ],
    "units": [
     {
      "n": 1,
+     "id": "brueche-brueche-und-dezimalzahlen-verstehen",
+     "title": "Brüche und Dezimalzahlen verstehen",
+     "title_en": "Understanding fractions and decimals",
+     "star": 0,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "zahlen-rechnen-mit-dezimalzahlen",
+     "title": "Rechnen mit Dezimalzahlen",
+     "title_en": "Calculating with decimals",
+     "star": 1,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "zahlen-dezimalstellen-runden-und-ueberschlagen",
+     "title": "Dezimalstellen, Runden und Überschlagen",
+     "title_en": "Decimal places, rounding and estimating",
+     "star": 2,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 4,
+     "id": "zahlen-teilbarkeit-primzahlen-ggt-kgv",
+     "title": "Teilbarkeit, Primzahlen, ggT und kgV",
+     "title_en": "Divisibility, primes, GCD and LCM",
+     "star": 6,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 5,
+     "id": "brueche-brueche-kuerzen-addieren-und-subtrahieren",
+     "title": "Brüche kürzen, addieren und subtrahieren",
+     "title_en": "Simplifying, adding and subtracting fractions",
+     "star": 5,
+     "lone": null,
+     "pre_in": [
+      1,
+      4
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 6,
      "id": "brueche-u1",
      "title": "Brüche verstehen und kürzen (auch Dezimalbrüche einführen)",
      "title_en": "",
@@ -1109,7 +866,138 @@
      "lone": null,
      "pre_in": [],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 7,
+     "id": "zahlen-u3",
+     "title": "Teiler und Vielfache",
+     "title_en": "",
+     "star": 3,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": true
+    }
+   ],
+   "deco_stars": [
+    7,
+    8
+   ]
+  },
+  {
+   "id": "math-ratio-percent",
+   "name": "分数乘除、比例与百分数",
+   "subject": "math",
+   "sector": "数与运算",
+   "sectorId": "math-numbers",
+   "topics": [
+    "brueche",
+    "prozentrechnung"
+   ],
+   "level": 5,
+   "parent": "math-fractions-decimals",
+   "also": [
+    "math-times-divide",
+    "math-linear-equations",
+    "math-plane-shapes",
+    "math-quantities"
+   ],
+   "needs": {
+    "math-fractions-decimals": 3,
+    "math-times-divide": 2,
+    "math-quantities": 1,
+    "math-plane-shapes": 1,
+    "math-linear-equations": 1
+   },
+   "con": "Gem",
+   "con_zh": "双子座",
+   "con_la": "Gemini",
+   "old_con": null,
+   "vis": "full",
+   "n": 6,
+   "stars": 12,
+   "lines": [
+    {
+     "a": 11,
+     "b": 10,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 10,
+     "b": 9,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 9,
+     "b": 8,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 8,
+     "b": 7,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 6,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 1,
+     "kind": "shape",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 3,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 4,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 0,
+     "kind": "seq",
+     "prereq": true
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "brueche-brueche-multiplizieren-und-dividieren",
+     "title": "Brüche multiplizieren und dividieren",
+     "title_en": "Multiplying and dividing fractions",
+     "star": 4,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
      "no_data": false
     },
     {
@@ -1119,284 +1007,329 @@
      "title_en": "",
      "star": 3,
      "lone": null,
-     "pre_in": [
-      1
-     ],
+     "pre_in": [],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
      "n": 3,
+     "id": "prozentrechnung-prozente-und-prozentrechnung",
+     "title": "Prozente und Prozentrechnung",
+     "title_en": "Percentages and percentage calculation",
+     "star": 2,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 4,
      "id": "prozentrechnung-u1",
      "title": "Prozentwert berechnen",
      "title_en": "",
-     "star": 2,
+     "star": 1,
      "lone": null,
      "pre_in": [
       2
      ],
      "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 4,
-     "id": "prozentrechnung-u2",
-     "title": "Verhältnisse und Dreisatz (direkte und indirekte Proportionalität)",
-     "title_en": "",
-     "star": 1,
-     "lone": null,
-     "pre_in": [
-      3
-     ],
-     "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
      "n": 5,
-     "id": "brueche-brueche-und-dezimalzahlen-verstehen",
-     "title": "Brüche und Dezimalzahlen verstehen",
-     "title_en": "Understanding fractions and decimals",
-     "star": 5,
+     "id": "prozentrechnung-u2",
+     "title": "Verhältnisse und Dreisatz (direkte und indirekte Proportionalität)",
+     "title_en": "",
+     "star": 0,
      "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "zahlen-einmaleins-und-teilen",
-       "title": "Times tables and division",
-       "region": "math-integers"
-      },
-      {
-       "id": "groessen-gewicht-hohlmasse-und-geld",
-       "title": "Weight, capacity and money",
-       "region": "math-measures"
-      }
+     "pre_in": [
+      4
      ],
-     "moved": false,
+     "pre_out": [],
+     "moved": true,
      "no_data": false
     },
     {
      "n": 6,
-     "id": "zahlen-dezimalstellen-runden-und-ueberschlagen",
-     "title": "Dezimalstellen, Runden und Überschlagen",
-     "title_en": "Decimal places, rounding and estimating",
-     "star": 6,
+     "id": "prozentrechnung-verhaeltnisse-und-proportionalitaet",
+     "title": "Verhältnisse und Proportionalität",
+     "title_en": "Ratios and proportionality",
+     "star": 5,
      "lone": null,
      "pre_in": [
-      5
+      1
      ],
-     "pre_out": [
-      {
-       "id": "zahlen-stellenwerte-und-zahlensysteme",
-       "title": "Place value and number systems",
-       "region": "math-integers"
-      },
-      {
-       "id": "zahlen-mehrstellig-multiplizieren-und-dividieren",
-       "title": "Multiplying and dividing larger numbers",
-       "region": "math-integers"
-      }
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ]
+  },
+  {
+   "id": "math-linear-equations",
+   "name": "代数式与一次方程",
+   "subject": "math",
+   "sector": "代数",
+   "sectorId": "math-algebra",
+   "topics": [
+    "gleichungen"
+   ],
+   "level": 4,
+   "parent": "math-times-divide",
+   "also": [
+    "math-rational-powers",
+    "math-fractions-decimals",
+    "math-patterns-logic",
+    "math-quantities"
+   ],
+   "needs": {
+    "math-fractions-decimals": 1,
+    "math-times-divide": 3,
+    "math-patterns-logic": 1,
+    "math-quantities": 1,
+    "math-rational-powers": 2
+   },
+   "con": "Vir",
+   "con_zh": "室女座",
+   "con_la": "Virgo",
+   "old_con": null,
+   "vis": "full",
+   "n": 8,
+   "stars": 13,
+   "lines": [
+    {
+     "a": 12,
+     "b": 11,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 11,
+     "b": 10,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 10,
+     "b": 7,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 3,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 3,
+     "b": 4,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 5,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 5,
+     "b": 6,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 9,
+     "b": 8,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 8,
+     "b": 7,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 0,
+     "kind": "deco",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "gleichungen-terme-aufstellen-und-berechnen",
+     "title": "Terme aufstellen und berechnen",
+     "title_en": "Writing and evaluating expressions",
+     "star": 6,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "gleichungen-lineare-gleichungen-loesen",
+     "title": "Lineare Gleichungen lösen",
+     "title_en": "Solving linear equations",
+     "star": 5,
+     "lone": null,
+     "pre_in": [
+      1
      ],
-     "moved": false,
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "gleichungen-sachaufgaben-mit-gleichungen",
+     "title": "Sachaufgaben mit Gleichungen",
+     "title_en": "Word problems with equations",
+     "star": 4,
+     "lone": null,
+     "pre_in": [
+      1,
+      2
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 4,
+     "id": "gleichungen-u1",
+     "title": "Einfache Gleichungen lösen",
+     "title_en": "",
+     "star": 3,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 5,
+     "id": "gleichungen-u2",
+     "title": "Gleichungen aus Sachaufgaben",
+     "title_en": "",
+     "star": 7,
+     "lone": null,
+     "pre_in": [
+      4
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 6,
+     "id": "gleichungen-lineare-gleichungssysteme",
+     "title": "Lineare Gleichungssysteme",
+     "title_en": "Systems of linear equations",
+     "star": 10,
+     "lone": null,
+     "pre_in": [
+      2,
+      3
+     ],
+     "pre_out": [],
+     "moved": true,
      "no_data": false
     },
     {
      "n": 7,
-     "id": "zahlen-teilbarkeit-primzahlen-ggt-kgv",
-     "title": "Teilbarkeit, Primzahlen, ggT und kgV",
-     "title_en": "Divisibility, primes, GCD and LCM",
-     "star": 7,
+     "id": "gleichungen-ungleichungen-und-ihre-eigenschaften",
+     "title": "Ungleichungen und ihre Eigenschaften",
+     "title_en": "Inequalities and their properties",
+     "star": 11,
      "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "zahlen-mehrstellig-multiplizieren-und-dividieren",
-       "title": "Multiplying and dividing larger numbers",
-       "region": "math-integers"
-      }
+     "pre_in": [
+      2
      ],
+     "pre_out": [],
      "moved": true,
      "no_data": false
     },
     {
      "n": 8,
-     "id": "brueche-brueche-kuerzen-addieren-und-subtrahieren",
-     "title": "Brüche kürzen, addieren und subtrahieren",
-     "title_en": "Simplifying, adding and subtracting fractions",
-     "star": 8,
+     "id": "gleichungen-lineare-ungleichungen-loesen-und-anwenden",
+     "title": "Lineare Ungleichungen lösen und anwenden",
+     "title_en": "Solving and applying linear inequalities",
+     "star": 12,
      "lone": null,
      "pre_in": [
-      5,
+      2,
+      3,
       7
      ],
-     "pre_out": [
-      {
-       "id": "zahlen-rechengesetze-und-rechenreihenfolge",
-       "title": "Laws of arithmetic and order of operations",
-       "region": "math-integers"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 9,
-     "id": "brueche-brueche-multiplizieren-und-dividieren",
-     "title": "Brüche multiplizieren und dividieren",
-     "title_en": "Multiplying and dividing fractions",
-     "star": 9,
-     "lone": null,
-     "pre_in": [
-      8
-     ],
-     "pre_out": [
-      {
-       "id": "gleichungen-ersetzen-und-groessenbeziehungen",
-       "title": "Word problems with substitution and quantity relations",
-       "region": "math-equations"
-      },
-      {
-       "id": "zahlen-rechnen-mit-dezimalzahlen",
-       "title": "Calculating with decimals",
-       "region": "math-integers"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 10,
-     "id": "prozentrechnung-prozente-und-prozentrechnung",
-     "title": "Prozente und Prozentrechnung",
-     "title_en": "Percentages and percentage calculation",
-     "star": 10,
-     "lone": null,
-     "pre_in": [
-      5,
-      9
-     ],
-     "pre_out": [
-      {
-       "id": "groessen-gewicht-hohlmasse-und-geld",
-       "title": "Weight, capacity and money",
-       "region": "math-measures"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 11,
-     "id": "prozentrechnung-verhaeltnisse-und-proportionalitaet",
-     "title": "Verhältnisse und Proportionalität",
-     "title_en": "Ratios and proportionality",
-     "star": 11,
-     "lone": null,
-     "pre_in": [
-      9
-     ],
-     "pre_out": [
-      {
-       "id": "gleichungen-lineare-gleichungen-loesen",
-       "title": "Solving linear equations",
-       "region": "math-equations"
-      },
-      {
-       "id": "gleichungen-ersetzen-und-groessenbeziehungen",
-       "title": "Word problems with substitution and quantity relations",
-       "region": "math-equations"
-      },
-      {
-       "id": "geometrie-lage-richtung-und-koordinaten",
-       "title": "Position, direction and coordinates",
-       "region": "math-shapes"
-      }
-     ],
-     "moved": false,
+     "pre_out": [],
+     "moved": true,
      "no_data": false
     }
    ],
    "deco_stars": [
-    0
+    0,
+    1,
+    2,
+    8,
+    9
    ]
   },
   {
-   "id": "math-number-systems",
-   "name": "数的性质与扩充",
+   "id": "math-rational-powers",
+   "name": "负数、有理数、乘方与根",
    "subject": "math",
    "sector": "数与运算",
+   "sectorId": "math-numbers",
+   "topics": [
+    "zahlen"
+   ],
    "level": 3,
-   "parent": "math-fractions",
+   "parent": "math-fractions-decimals",
    "also": [
-    "math-equations",
-    "math-integers",
-    "math-shapes"
+    "math-counting-to-1000"
    ],
    "needs": {
-    "math-fractions": 2,
-    "math-equations": 2,
-    "math-integers": 1,
-    "math-shapes": 1
+    "math-fractions-decimals": 2,
+    "math-counting-to-1000": 1
    },
-   "con": "Crt",
-   "con_zh": "巨爵座",
-   "con_la": "Crater",
-   "old_con": "Mon",
+   "con": "Scl",
+   "con_zh": "玉夫座",
+   "con_la": "Sculptor",
+   "old_con": null,
    "vis": "full",
-   "n": 8,
-   "stars": 9,
-   "seq_on": 7,
-   "seq_pairs": 7,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     34.32,
-     89.21,
-     5.17
-    ],
-    [
-     60.98,
-     100.2,
-     4.71
-    ],
-    [
-     107.24,
-     93.18,
-     4.06
-    ],
-    [
-     120.44,
-     64.79,
-     3.56
-    ],
-    [
-     165.68,
-     100.32,
-     4.08
-    ],
-    [
-     137.05,
-     144.0,
-     4.46
-    ],
-    [
-     110.73,
-     103.94,
-     5.08
-    ],
-    [
-     108.05,
-     26.28,
-     4.81
-    ],
-    [
-     78.84,
-     16.0,
-     4.7
-    ]
-   ],
+   "n": 4,
+   "stars": 4,
    "lines": [
     {
      "a": 0,
@@ -1413,44 +1346,8 @@
     {
      "a": 2,
      "b": 3,
-     "kind": "shape",
-     "prereq": false
-    },
-    {
-     "a": 2,
-     "b": 6,
      "kind": "seq",
      "prereq": true
-    },
-    {
-     "a": 4,
-     "b": 3,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 3,
-     "b": 7,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 5,
-     "b": 4,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 6,
-     "b": 5,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 7,
-     "b": 8,
-     "kind": "deco",
-     "prereq": false
     }
    ],
    "units": [
@@ -1459,27 +1356,11 @@
      "id": "zahlen-negative-und-rationale-zahlen",
      "title": "Negative und rationale Zahlen",
      "title_en": "Negative and rational numbers",
-     "star": 0,
+     "star": 3,
      "lone": null,
      "pre_in": [],
-     "pre_out": [
-      {
-       "id": "brueche-brueche-und-dezimalzahlen-verstehen",
-       "title": "Understanding fractions and decimals",
-       "region": "math-fractions"
-      },
-      {
-       "id": "zahlen-stellenwerte-und-zahlensysteme",
-       "title": "Place value and number systems",
-       "region": "math-integers"
-      },
-      {
-       "id": "zahlen-dezimalstellen-runden-und-ueberschlagen",
-       "title": "Decimal places, rounding and estimating",
-       "region": "math-fractions"
-      }
-     ],
-     "moved": false,
+     "pre_out": [],
+     "moved": true,
      "no_data": false
     },
     {
@@ -1487,13 +1368,13 @@
      "id": "zahlen-rechnen-mit-rationalen-zahlen",
      "title": "Rechnen mit rationalen Zahlen",
      "title_en": "Calculating with rational numbers",
-     "star": 1,
+     "star": 2,
      "lone": null,
      "pre_in": [
       1
      ],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
@@ -1501,13 +1382,13 @@
      "id": "zahlen-potenzen-und-potenzgesetze",
      "title": "Potenzen und Potenzgesetze",
      "title_en": "Powers and laws of exponents",
-     "star": 2,
+     "star": 1,
      "lone": null,
      "pre_in": [
       2
      ],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
@@ -1515,7 +1396,7 @@
      "id": "zahlen-wurzeln-und-reelle-zahlen",
      "title": "Wurzeln und reelle Zahlen",
      "title_en": "Roots and real numbers",
-     "star": 6,
+     "star": 0,
      "lone": null,
      "pre_in": [
       1,
@@ -1523,1613 +1404,190 @@
       3
      ],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
+    }
+   ],
+   "deco_stars": []
+  },
+  {
+   "id": "math-quadratics",
+   "name": "多项式与二次方程",
+   "subject": "math",
+   "sector": "代数",
+   "sectorId": "math-algebra",
+   "topics": [
+    "gleichungen",
+    "zahlen"
+   ],
+   "level": 5,
+   "parent": "math-linear-equations",
+   "also": [
+    "math-rational-powers"
+   ],
+   "needs": {
+    "math-linear-equations": 6,
+    "math-rational-powers": 4
+   },
+   "con": "Col",
+   "con_zh": "天鸽座",
+   "con_la": "Columba",
+   "old_con": null,
+   "vis": "part",
+   "n": 5,
+   "stars": 5,
+   "lines": [
+    {
+     "a": 0,
+     "b": 1,
+     "kind": "shape",
+     "prereq": true
     },
     {
-     "n": 5,
-     "id": "zahlen-mengen-und-teilmengen",
-     "title": "Mengen und Teilmengen",
-     "title_en": "Sets and subsets",
-     "star": 5,
-     "lone": null,
-     "pre_in": [
-      4
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
+     "a": 1,
+     "b": 2,
+     "kind": "seq",
+     "prereq": true
     },
     {
-     "n": 6,
-     "id": "zahlen-komplexe-zahlen",
-     "title": "Komplexe Zahlen",
-     "title_en": "Complex numbers",
+     "a": 2,
+     "b": 3,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 4,
+     "kind": "seq",
+     "prereq": true
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "gleichungen-rechnen-mit-polynomen",
+     "title": "Rechnen mit Polynomen",
+     "title_en": "Calculating with polynomials",
      "star": 4,
      "lone": null,
-     "pre_in": [
-      5
-     ],
-     "pre_out": [
-      {
-       "id": "geometrie-lage-richtung-und-koordinaten",
-       "title": "Position, direction and coordinates",
-       "region": "math-shapes"
-      }
-     ],
-     "moved": false,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
      "no_data": false
     },
     {
-     "n": 7,
+     "n": 2,
+     "id": "gleichungen-binomische-formeln-und-faktorisieren",
+     "title": "Binomische Formeln und Faktorisieren",
+     "title_en": "Binomial formulas and factorising",
+     "star": 1,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "gleichungen-bruchterme-und-bruchgleichungen",
+     "title": "Bruchterme und Bruchgleichungen",
+     "title_en": "Algebraic fractions and fractional equations",
+     "star": 2,
+     "lone": null,
+     "pre_in": [
+      1,
+      2
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 4,
      "id": "zahlen-rechnen-mit-quadratwurzeln",
      "title": "Rechnen mit Quadratwurzeln",
      "title_en": "Calculating with square roots",
      "star": 3,
      "lone": null,
      "pre_in": [
-      4
-     ],
-     "pre_out": [
-      {
-       "id": "gleichungen-lineare-ungleichungen-loesen-und-anwenden",
-       "title": "Solving and applying linear inequalities",
-       "region": "math-equations"
-      },
-      {
-       "id": "gleichungen-rechnen-mit-polynomen",
-       "title": "Calculating with polynomials",
-       "region": "math-equations"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 8,
-     "id": "zahlen-u3",
-     "title": "Teiler und Vielfache",
-     "title_en": "",
-     "star": 7,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": false,
-     "no_data": true
-    }
-   ],
-   "deco_stars": [
-    8
-   ]
-  },
-  {
-   "id": "math-equations",
-   "name": "式、方程与不等式",
-   "subject": "math",
-   "sector": "代数",
-   "level": 4,
-   "parent": "math-number-systems",
-   "also": [
-    "math-integers",
-    "math-fractions",
-    "math-measures"
-   ],
-   "needs": {
-    "math-integers": 6,
-    "math-number-systems": 6,
-    "math-fractions": 1,
-    "math-measures": 1
-   },
-   "con": "Vir",
-   "con_zh": "室女座",
-   "con_la": "Virgo",
-   "old_con": "Vir",
-   "vis": "full",
-   "n": 13,
-   "stars": 13,
-   "seq_on": 11,
-   "seq_pairs": 12,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     16.0,
-     72.46,
-     3.73
-    ],
-    [
-     58.0,
-     73.92,
-     4.23
-    ],
-    [
-     82.94,
-     81.85,
-     3.38
-    ],
-    [
-     105.71,
-     100.06,
-     4.38
-    ],
-    [
-     91.78,
-     120.89,
-     0.98
-    ],
-    [
-     44.76,
-     102.17,
-     4.07
-    ],
-    [
-     19.27,
-     101.32,
-     3.87
-    ],
-    [
-     131.83,
-     85.03,
-     2.74
-    ],
-    [
-     118.94,
-     67.11,
-     3.39
-    ],
-    [
-     112.78,
-     39.11,
-     2.85
-    ],
-    [
-     152.06,
-     82.16,
-     3.89
-    ],
-    [
-     179.62,
-     72.97,
-     3.59
-    ],
-    [
-     184.0,
-     54.67,
-     4.04
-    ]
-   ],
-   "lines": [
-    {
-     "a": 1,
-     "b": 0,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 2,
-     "b": 1,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 3,
-     "b": 2,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 4,
-     "b": 3,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 3,
-     "b": 7,
-     "kind": "shape",
-     "prereq": true
-    },
-    {
-     "a": 5,
-     "b": 4,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 6,
-     "b": 5,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 8,
-     "b": 7,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 7,
-     "b": 10,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 9,
-     "b": 8,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 10,
-     "b": 11,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 11,
-     "b": 12,
-     "kind": "seq",
-     "prereq": false
-    }
-   ],
-   "units": [
-    {
-     "n": 1,
-     "id": "gleichungen-u1",
-     "title": "Einfache Gleichungen lösen",
-     "title_en": "",
-     "star": 6,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "brueche-u2",
-       "title": "Brüche rechnen",
-       "region": "math-fractions"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 2,
-     "id": "gleichungen-u2",
-     "title": "Gleichungen aus Sachaufgaben",
-     "title_en": "",
-     "star": 5,
-     "lone": null,
-     "pre_in": [
       1
      ],
      "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 3,
-     "id": "gleichungen-ersetzen-und-groessenbeziehungen",
-     "title": "Sachaufgaben mit Ersetzen und Grössenbeziehungen",
-     "title_en": "Word problems with substitution and quantity relations",
-     "star": 4,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "zahlen-einmaleins-und-teilen",
-       "title": "Times tables and division",
-       "region": "math-integers"
-      },
-      {
-       "id": "zahlen-plus-und-minus-bis-1000",
-       "title": "Addition and subtraction up to 1000",
-       "region": "math-integers"
-      },
-      {
-       "id": "zahlen-mehrstellig-multiplizieren-und-dividieren",
-       "title": "Multiplying and dividing larger numbers",
-       "region": "math-integers"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 4,
-     "id": "gleichungen-terme-aufstellen-und-berechnen",
-     "title": "Terme aufstellen und berechnen",
-     "title_en": "Writing and evaluating expressions",
-     "star": 3,
-     "lone": null,
-     "pre_in": [
-      3
-     ],
-     "pre_out": [
-      {
-       "id": "zahlen-rechengesetze-und-rechenreihenfolge",
-       "title": "Laws of arithmetic and order of operations",
-       "region": "math-integers"
-      },
-      {
-       "id": "zahlen-muster-und-knobelaufgaben",
-       "title": "Patterns and puzzles",
-       "region": "math-integers"
-      }
-     ],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
      "n": 5,
-     "id": "gleichungen-lineare-gleichungen-loesen",
-     "title": "Lineare Gleichungen lösen",
-     "title_en": "Solving linear equations",
-     "star": 2,
-     "lone": null,
-     "pre_in": [
-      4
-     ],
-     "pre_out": [
-      {
-       "id": "zahlen-rechnen-mit-dezimalzahlen",
-       "title": "Calculating with decimals",
-       "region": "math-integers"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 6,
-     "id": "gleichungen-sachaufgaben-mit-gleichungen",
-     "title": "Sachaufgaben mit Gleichungen",
-     "title_en": "Word problems with equations",
-     "star": 1,
-     "lone": null,
-     "pre_in": [
-      3,
-      4,
-      5
-     ],
-     "pre_out": [
-      {
-       "id": "groessen-gewicht-hohlmasse-und-geld",
-       "title": "Weight, capacity and money",
-       "region": "math-measures"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 7,
-     "id": "gleichungen-lineare-gleichungssysteme",
-     "title": "Lineare Gleichungssysteme",
-     "title_en": "Systems of linear equations",
-     "star": 0,
-     "lone": null,
-     "pre_in": [
-      5,
-      6
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 8,
-     "id": "gleichungen-ungleichungen-und-ihre-eigenschaften",
-     "title": "Ungleichungen und ihre Eigenschaften",
-     "title_en": "Inequalities and their properties",
-     "star": 9,
-     "lone": null,
-     "pre_in": [
-      5
-     ],
-     "pre_out": [
-      {
-       "id": "zahlen-rechnen-mit-rationalen-zahlen",
-       "title": "Calculating with rational numbers",
-       "region": "math-number-systems"
-      },
-      {
-       "id": "zahlen-negative-und-rationale-zahlen",
-       "title": "Negative and rational numbers",
-       "region": "math-number-systems"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 9,
-     "id": "gleichungen-lineare-ungleichungen-loesen-und-anwenden",
-     "title": "Lineare Ungleichungen lösen und anwenden",
-     "title_en": "Solving and applying linear inequalities",
-     "star": 8,
-     "lone": null,
-     "pre_in": [
-      5,
-      6,
-      8
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 10,
-     "id": "gleichungen-rechnen-mit-polynomen",
-     "title": "Rechnen mit Polynomen",
-     "title_en": "Calculating with polynomials",
-     "star": 7,
-     "lone": null,
-     "pre_in": [
-      4
-     ],
-     "pre_out": [
-      {
-       "id": "zahlen-potenzen-und-potenzgesetze",
-       "title": "Powers and laws of exponents",
-       "region": "math-number-systems"
-      },
-      {
-       "id": "zahlen-rechnen-mit-rationalen-zahlen",
-       "title": "Calculating with rational numbers",
-       "region": "math-number-systems"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 11,
-     "id": "gleichungen-binomische-formeln-und-faktorisieren",
-     "title": "Binomische Formeln und Faktorisieren",
-     "title_en": "Binomial formulas and factorising",
-     "star": 10,
-     "lone": null,
-     "pre_in": [
-      10
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 12,
-     "id": "gleichungen-bruchterme-und-bruchgleichungen",
-     "title": "Bruchterme und Bruchgleichungen",
-     "title_en": "Algebraic fractions and fractional equations",
-     "star": 11,
-     "lone": null,
-     "pre_in": [
-      5,
-      10,
-      11
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 13,
      "id": "gleichungen-quadratische-gleichungen",
      "title": "Quadratische Gleichungen",
      "title_en": "Quadratic equations",
-     "star": 12,
-     "lone": null,
-     "pre_in": [
-      5,
-      6,
-      8,
-      11
-     ],
-     "pre_out": [
-      {
-       "id": "zahlen-wurzeln-und-reelle-zahlen",
-       "title": "Roots and real numbers",
-       "region": "math-number-systems"
-      },
-      {
-       "id": "zahlen-rechnen-mit-quadratwurzeln",
-       "title": "Calculating with square roots",
-       "region": "math-number-systems"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    }
-   ],
-   "deco_stars": []
-  },
-  {
-   "id": "math-plane-geometry",
-   "name": "线、角、三角形与圆",
-   "subject": "math",
-   "sector": "几何",
-   "level": 5,
-   "parent": "math-shapes",
-   "also": [
-    "math-equations",
-    "math-integers",
-    "math-number-systems",
-    "math-measures",
-    "math-fractions"
-   ],
-   "needs": {
-    "math-shapes": 5,
-    "math-equations": 4,
-    "math-integers": 3,
-    "math-number-systems": 2,
-    "math-measures": 1,
-    "math-fractions": 1
-   },
-   "con": "Cet",
-   "con_zh": "鲸鱼座",
-   "con_la": "Cetus",
-   "old_con": "CMa",
-   "vis": "full",
-   "n": 14,
-   "stars": 14,
-   "seq_on": 13,
-   "seq_pairs": 13,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     16.0,
-     45.75,
-     2.54
-    ],
-    [
-     35.67,
-     49.34,
-     3.47
-    ],
-    [
-     39.62,
-     61.35,
-     4.08
-    ],
-    [
-     60.35,
-     74.86,
-     5.5
-    ],
-    [
-     88.74,
-     105.06,
-     3.74
-    ],
-    [
-     95.96,
-     128.31,
-     3.49
-    ],
-    [
-     156.56,
-     139.25,
-     2.04
-    ],
-    [
-     184.0,
-     101.27,
-     3.56
-    ],
-    [
-     132.41,
-     105.14,
-     3.46
-    ],
-    [
-     116.77,
-     96.5,
-     3.6
-    ],
-    [
-     43.35,
-     39.61,
-     4.87
-    ],
-    [
-     51.33,
-     27.78,
-     4.3
-    ],
-    [
-     34.16,
-     20.75,
-     4.27
-    ],
-    [
-     18.84,
-     25.61,
-     4.71
-    ]
-   ],
-   "lines": [
-    {
-     "a": 0,
-     "b": 1,
-     "kind": "shape",
-     "prereq": false
-    },
-    {
-     "a": 0,
-     "b": 13,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 1,
-     "b": 2,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 10,
-     "b": 1,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 2,
-     "b": 3,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 3,
-     "b": 4,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 4,
-     "b": 5,
-     "kind": "shape",
-     "prereq": false
-    },
-    {
-     "a": 4,
-     "b": 9,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 6,
-     "b": 5,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 7,
-     "b": 6,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 8,
-     "b": 7,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 9,
-     "b": 8,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 11,
-     "b": 10,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 12,
-     "b": 11,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 13,
-     "b": 12,
-     "kind": "seq",
-     "prereq": true
-    }
-   ],
-   "units": [
-    {
-     "n": 1,
-     "id": "geometrie-ebene-figuren-und-vielecke",
-     "title": "Ebene Figuren und Vielecke",
-     "title_en": "Plane shapes and polygons",
      "star": 0,
      "lone": null,
-     "pre_in": [],
+     "pre_in": [
+      2,
+      4
+     ],
      "pre_out": [],
      "moved": true,
      "no_data": false
-    },
-    {
-     "n": 2,
-     "id": "geometrie-strecken-geraden-senkrechte-und-parallelen",
-     "title": "Strecken, Geraden, Senkrechte und Parallelen",
-     "title_en": "Segments, lines, perpendiculars and parallels",
-     "star": 13,
-     "lone": null,
-     "pre_in": [
-      1
-     ],
-     "pre_out": [
-      {
-       "id": "groessen-laengen-und-flaechen",
-       "title": "Length and area",
-       "region": "math-measures"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 3,
-     "id": "geometrie-dreiecke-und-winkelsummen",
-     "title": "Dreiecke und Winkelsummen",
-     "title_en": "Triangles and angle sums",
-     "star": 12,
-     "lone": null,
-     "pre_in": [
-      1,
-      2
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 4,
-     "id": "geometrie-umfang-und-flaeche-ebener-figuren",
-     "title": "Umfang und Fläche ebener Figuren",
-     "title_en": "Perimeter and area of plane shapes",
-     "star": 11,
-     "lone": null,
-     "pre_in": [
-      1,
-      2
-     ],
-     "pre_out": [
-      {
-       "id": "zahlen-plus-und-minus-bis-100",
-       "title": "Addition and subtraction up to 100",
-       "region": "math-integers"
-      },
-      {
-       "id": "zahlen-mehrstellig-multiplizieren-und-dividieren",
-       "title": "Multiplying and dividing larger numbers",
-       "region": "math-integers"
-      }
-     ],
-     "moved": true,
-     "no_data": false
-    },
-    {
-     "n": 5,
-     "id": "geometrie-winkel-messen-und-berechnen",
-     "title": "Winkel messen und berechnen",
-     "title_en": "Measuring and calculating angles",
-     "star": 10,
-     "lone": null,
-     "pre_in": [
-      2
-     ],
-     "pre_out": [
-      {
-       "id": "gleichungen-lineare-gleichungen-loesen",
-       "title": "Solving linear equations",
-       "region": "math-equations"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 6,
-     "id": "geometrie-kreis-umfang-flaeche-und-sektor",
-     "title": "Kreis: Umfang, Fläche und Sektor",
-     "title_en": "Circle: circumference, area and sector",
-     "star": 1,
-     "lone": null,
-     "pre_in": [
-      2,
-      4,
-      5
-     ],
-     "pre_out": [
-      {
-       "id": "gleichungen-ersetzen-und-groessenbeziehungen",
-       "title": "Word problems with substitution and quantity relations",
-       "region": "math-equations"
-      },
-      {
-       "id": "zahlen-rechnen-mit-dezimalzahlen",
-       "title": "Calculating with decimals",
-       "region": "math-integers"
-      }
-     ],
-     "moved": true,
-     "no_data": false
-    },
-    {
-     "n": 7,
-     "id": "geometrie-winkel-an-parallelen-und-beweise",
-     "title": "Winkel an Parallelen und geometrische Beweise",
-     "title_en": "Angles at parallel lines and geometric proofs",
-     "star": 2,
-     "lone": null,
-     "pre_in": [
-      2,
-      5
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 8,
-     "id": "geometrie-kongruenz-und-gleichschenklige-dreiecke",
-     "title": "Kongruenz und gleichschenklige Dreiecke",
-     "title_en": "Congruence and isosceles triangles",
-     "star": 3,
-     "lone": null,
-     "pre_in": [
-      3,
-      7
-     ],
-     "pre_out": [
-      {
-       "id": "geometrie-verschiebung-und-drehung",
-       "title": "Translation and rotation",
-       "region": "math-shapes"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 9,
-     "id": "geometrie-besondere-linien-inkreis-und-umkreis",
-     "title": "Besondere Linien im Dreieck, Inkreis und Umkreis",
-     "title_en": "Special lines in a triangle, incircle and circumcircle",
-     "star": 4,
-     "lone": null,
-     "pre_in": [
-      2,
-      3,
-      5,
-      8
-     ],
-     "pre_out": [
-      {
-       "id": "geometrie-achsen-und-punktsymmetrie",
-       "title": "Line and point symmetry",
-       "region": "math-shapes"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 10,
-     "id": "geometrie-rechtwinklige-dreiecke-und-pythagoras",
-     "title": "Rechtwinklige Dreiecke und Satz des Pythagoras",
-     "title_en": "Right triangles and the Pythagorean theorem",
-     "star": 9,
-     "lone": null,
-     "pre_in": [
-      3,
-      8
-     ],
-     "pre_out": [
-      {
-       "id": "zahlen-wurzeln-und-reelle-zahlen",
-       "title": "Roots and real numbers",
-       "region": "math-number-systems"
-      },
-      {
-       "id": "zahlen-rechnen-mit-quadratwurzeln",
-       "title": "Calculating with square roots",
-       "region": "math-number-systems"
-      },
-      {
-       "id": "gleichungen-binomische-formeln-und-faktorisieren",
-       "title": "Binomial formulas and factorising",
-       "region": "math-equations"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 11,
-     "id": "geometrie-kreissaetze-sehnen-tangenten-umfangswinkel",
-     "title": "Kreissätze: Sehnen, Tangenten und Umfangswinkel",
-     "title_en": "Circle theorems: chords, tangents and inscribed angles",
-     "star": 8,
-     "lone": null,
-     "pre_in": [
-      2,
-      3,
-      6,
-      8,
-      9,
-      10
-     ],
-     "pre_out": [
-      {
-       "id": "geometrie-verschiebung-und-drehung",
-       "title": "Translation and rotation",
-       "region": "math-shapes"
-      },
-      {
-       "id": "geometrie-achsen-und-punktsymmetrie",
-       "title": "Line and point symmetry",
-       "region": "math-shapes"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 12,
-     "id": "geometrie-parallelogramme-und-besondere-vierecke",
-     "title": "Parallelogramme und besondere Vierecke",
-     "title_en": "Parallelograms and special quadrilaterals",
-     "star": 7,
-     "lone": null,
-     "pre_in": [
-      1,
-      2,
-      7,
-      8,
-      10
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 13,
-     "id": "geometrie-aehnlichkeit-und-zentrische-streckung",
-     "title": "Ähnlichkeit und zentrische Streckung",
-     "title_en": "Similarity and dilation",
-     "star": 6,
-     "lone": null,
-     "pre_in": [
-      1,
-      7
-     ],
-     "pre_out": [
-      {
-       "id": "prozentrechnung-verhaeltnisse-und-proportionalitaet",
-       "title": "Ratios and proportionality",
-       "region": "math-fractions"
-      },
-      {
-       "id": "geometrie-lage-richtung-und-koordinaten",
-       "title": "Position, direction and coordinates",
-       "region": "math-shapes"
-      },
-      {
-       "id": "gleichungen-bruchterme-und-bruchgleichungen",
-       "title": "Algebraic fractions and fractional equations",
-       "region": "math-equations"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 14,
-     "id": "geometrie-trigonometrie",
-     "title": "Trigonometrie",
-     "title_en": "Trigonometry",
-     "star": 5,
-     "lone": null,
-     "pre_in": [
-      10,
-      13
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
     }
    ],
    "deco_stars": []
   },
   {
-   "id": "math-lines-circles",
-   "name": "直线与圆的方程",
-   "subject": "math",
-   "sector": "几何",
-   "level": 6,
-   "parent": "math-plane-geometry",
-   "also": [
-    "math-shapes"
-   ],
-   "needs": {
-    "math-plane-geometry": 3,
-    "math-shapes": 1
-   },
-   "con": "CVn",
-   "con_zh": "猎犬座",
-   "con_la": "Canes Venatici",
-   "old_con": "CVn",
-   "vis": "full",
-   "n": 2,
-   "stars": 2,
-   "seq_on": 1,
-   "seq_pairs": 1,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     16.0,
-     139.89,
-     2.89
-    ],
-    [
-     184.0,
-     20.11,
-     4.24
-    ]
-   ],
-   "lines": [
-    {
-     "a": 0,
-     "b": 1,
-     "kind": "seq",
-     "prereq": true
-    }
-   ],
-   "units": [
-    {
-     "n": 1,
-     "id": "geometrie-geraden-in-der-koordinatenebene",
-     "title": "Geraden in der Koordinatenebene",
-     "title_en": "Lines in the coordinate plane",
-     "star": 0,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "geometrie-rechtwinklige-dreiecke-und-pythagoras",
-       "title": "Right triangles and the Pythagorean theorem",
-       "region": "math-plane-geometry"
-      },
-      {
-       "id": "geometrie-lage-richtung-und-koordinaten",
-       "title": "Position, direction and coordinates",
-       "region": "math-shapes"
-      },
-      {
-       "id": "geometrie-strecken-geraden-senkrechte-und-parallelen",
-       "title": "Segments, lines, perpendiculars and parallels",
-       "region": "math-plane-geometry"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 2,
-     "id": "geometrie-kreisgleichungen-und-lage-zum-kreis",
-     "title": "Kreisgleichungen und Lage zum Kreis",
-     "title_en": "Circle equations and positions relative to a circle",
-     "star": 1,
-     "lone": null,
-     "pre_in": [
-      1
-     ],
-     "pre_out": [
-      {
-       "id": "geometrie-kreis-umfang-flaeche-und-sektor",
-       "title": "Circle: circumference, area and sector",
-       "region": "math-plane-geometry"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    }
-   ],
-   "deco_stars": []
-  },
-  {
-   "id": "math-solids",
-   "name": "立体与空间",
-   "subject": "math",
-   "sector": "几何",
-   "level": 6,
-   "parent": "math-plane-geometry",
-   "also": [
-    "math-measures",
-    "math-integers"
-   ],
-   "needs": {
-    "math-plane-geometry": 3,
-    "math-measures": 2,
-    "math-integers": 1
-   },
-   "con": "Lyn",
-   "con_zh": "天猫座",
-   "con_la": "Lynx",
-   "old_con": "Lyn",
-   "vis": "full",
-   "n": 6,
-   "stars": 7,
-   "seq_on": 5,
-   "seq_pairs": 5,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     32.57,
-     144.0,
-     3.14
-    ],
-    [
-     36.83,
-     132.81,
-     3.82
-    ],
-    [
-     57.38,
-     111.61,
-     3.96
-    ],
-    [
-     91.21,
-     107.3,
-     4.25
-    ],
-    [
-     135.37,
-     75.1,
-     4.61
-    ],
-    [
-     145.89,
-     26.99,
-     4.35
-    ],
-    [
-     167.43,
-     16.0,
-     4.44
-    ]
-   ],
-   "lines": [
-    {
-     "a": 0,
-     "b": 1,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 1,
-     "b": 2,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 2,
-     "b": 3,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 3,
-     "b": 4,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 4,
-     "b": 5,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 5,
-     "b": 6,
-     "kind": "deco",
-     "prereq": false
-    }
-   ],
-   "units": [
-    {
-     "n": 1,
-     "id": "geometrie-koerper-ansichten-und-netze",
-     "title": "Körper, Ansichten und Netze",
-     "title_en": "Solids, views and nets",
-     "star": 0,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "geometrie-ebene-figuren-und-vielecke",
-       "title": "Plane shapes and polygons",
-       "region": "math-plane-geometry"
-      },
-      {
-       "id": "zahlen-zahlenraum-bis-20",
-       "title": "Numbers up to 20",
-       "region": "math-integers"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 2,
-     "id": "geometrie-koerper-darstellen-projektionen-schraegbilder",
-     "title": "Körper darstellen: Projektionen und Schrägbilder",
-     "title_en": "Representing solids: projections and oblique drawings",
-     "star": 1,
-     "lone": null,
-     "pre_in": [
-      1
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 3,
-     "id": "geometrie-geraden-und-ebenen-im-raum",
-     "title": "Geraden und Ebenen im Raum",
-     "title_en": "Lines and planes in space",
-     "star": 2,
-     "lone": null,
-     "pre_in": [
-      1,
-      2
-     ],
-     "pre_out": [
-      {
-       "id": "geometrie-strecken-geraden-senkrechte-und-parallelen",
-       "title": "Segments, lines, perpendiculars and parallels",
-       "region": "math-plane-geometry"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 4,
-     "id": "geometrie-volumen-und-oberflaeche-von-koerpern",
-     "title": "Volumen und Oberfläche von Körpern",
-     "title_en": "Volume and surface area of solids",
-     "star": 3,
-     "lone": null,
-     "pre_in": [
-      1
-     ],
-     "pre_out": [
-      {
-       "id": "groessen-laengen-und-flaechen",
-       "title": "Length and area",
-       "region": "math-measures"
-      },
-      {
-       "id": "geometrie-umfang-und-flaeche-ebener-figuren",
-       "title": "Perimeter and area of plane shapes",
-       "region": "math-plane-geometry"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 5,
-     "id": "geometrie-u4",
-     "title": "Räumliches Vorstellen (Ansichten, Netze, Körper erkennen)",
-     "title_en": "",
-     "star": 4,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": false,
-     "no_data": true
-    },
-    {
-     "n": 6,
-     "id": "geometrie-u2",
-     "title": "Volumen und Oberfläche (auch Satz des Pythagoras)",
-     "title_en": "",
-     "star": 5,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "geometrie-u1",
-       "title": "Fläche und Umfang",
-       "region": "math-measures"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    }
-   ],
-   "deco_stars": [
-    6
-   ]
-  },
-  {
-   "id": "math-conics",
-   "name": "圆锥曲线",
-   "subject": "math",
-   "sector": "几何",
-   "level": 7,
-   "parent": "math-lines-circles",
-   "also": [],
-   "needs": {
-    "math-lines-circles": 1
-   },
-   "con": "CMi",
-   "con_zh": "小犬座",
-   "con_la": "Canis Minor",
-   "old_con": "CMi",
-   "vis": "full",
-   "n": 2,
-   "stars": 2,
-   "seq_on": 1,
-   "seq_pairs": 1,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     37.02,
-     144.0,
-     0.4
-    ],
-    [
-     162.98,
-     16.0,
-     2.89
-    ]
-   ],
-   "lines": [
-    {
-     "a": 0,
-     "b": 1,
-     "kind": "seq",
-     "prereq": true
-    }
-   ],
-   "units": [
-    {
-     "n": 1,
-     "id": "geometrie-ellipse",
-     "title": "Ellipse",
-     "title_en": "Ellipse",
-     "star": 0,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "geometrie-geraden-in-der-koordinatenebene",
-       "title": "Lines in the coordinate plane",
-       "region": "math-lines-circles"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 2,
-     "id": "geometrie-hyperbel-und-parabel",
-     "title": "Hyperbel und Parabel",
-     "title_en": "Hyperbola and parabola",
-     "star": 1,
-     "lone": null,
-     "pre_in": [
-      1
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    }
-   ],
-   "deco_stars": []
-  },
-  {
-   "id": "math-functions",
-   "name": "函数、三角与导数",
+   "id": "math-functions-basics",
+   "name": "函数入门：一次、二次与反比例",
    "subject": "math",
    "sector": "代数",
-   "level": 7,
-   "parent": "math-equations",
+   "sectorId": "math-algebra",
+   "topics": [
+    "gleichungen"
+   ],
+   "level": 6,
+   "parent": "math-linear-equations",
    "also": [
-    "math-number-systems",
-    "math-shapes",
-    "math-fractions",
-    "math-plane-geometry",
-    "math-lines-circles"
+    "math-plane-shapes",
+    "math-quadratics",
+    "math-ratio-percent"
    ],
    "needs": {
-    "math-equations": 9,
-    "math-number-systems": 4,
-    "math-shapes": 3,
-    "math-fractions": 2,
-    "math-plane-geometry": 2,
-    "math-lines-circles": 1
+    "math-plane-shapes": 3,
+    "math-quadratics": 3,
+    "math-linear-equations": 6,
+    "math-ratio-percent": 2
    },
-   "con": "Aqr",
-   "con_zh": "宝瓶座",
-   "con_la": "Aquarius",
-   "old_con": "Tau",
+   "con": "Vul",
+   "con_zh": "狐狸座",
+   "con_la": "Vulpecula",
+   "old_con": null,
    "vis": "full",
-   "n": 12,
-   "stars": 15,
-   "seq_on": 10,
-   "seq_pairs": 11,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     16.0,
-     113.42,
-     4.82
-    ],
-    [
-     37.26,
-     77.55,
-     4.41
-    ],
-    [
-     47.49,
-     124.89,
-     3.68
-    ],
-    [
-     61.8,
-     70.55,
-     3.73
-    ],
-    [
-     78.44,
-     41.03,
-     4.04
-    ],
-    [
-     84.87,
-     40.62,
-     3.65
-    ],
-    [
-     91.93,
-     46.0,
-     3.86
-    ],
-    [
-     107.57,
-     41.85,
-     2.95
-    ],
-    [
-     141.01,
-     63.13,
-     2.9
-    ],
-    [
-     106.4,
-     95.09,
-     4.29
-    ],
-    [
-     179.13,
-     78.49,
-     4.73
-    ],
-    [
-     184.0,
-     80.89,
-     3.78
-    ],
-    [
-     96.59,
-     71.11,
-     4.17
-    ],
-    [
-     88.36,
-     35.11,
-     4.8
-    ],
-    [
-     34.56,
-     121.33,
-     3.96
-    ]
-   ],
+   "n": 4,
+   "stars": 5,
    "lines": [
     {
-     "a": 0,
-     "b": 1,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 1,
-     "b": 2,
-     "kind": "deco",
-     "prereq": false
-    },
-    {
-     "a": 1,
+     "a": 4,
      "b": 3,
      "kind": "seq",
      "prereq": true
     },
     {
-     "a": 1,
-     "b": 14,
-     "kind": "deco",
-     "prereq": false
-    },
-    {
      "a": 3,
-     "b": 4,
+     "b": 2,
      "kind": "seq",
      "prereq": true
     },
     {
-     "a": 4,
-     "b": 5,
+     "a": 2,
+     "b": 1,
      "kind": "seq",
-     "prereq": true
+     "prereq": false
     },
     {
-     "a": 5,
-     "b": 6,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 5,
-     "b": 13,
+     "a": 1,
+     "b": 0,
      "kind": "deco",
-     "prereq": false
-    },
-    {
-     "a": 6,
-     "b": 7,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 7,
-     "b": 8,
-     "kind": "shape",
-     "prereq": false
-    },
-    {
-     "a": 7,
-     "b": 12,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 9,
-     "b": 8,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 8,
-     "b": 10,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 10,
-     "b": 11,
-     "kind": "seq",
      "prereq": false
     }
    ],
@@ -3139,32 +1597,11 @@
      "id": "gleichungen-funktionsbegriff-und-darstellungen",
      "title": "Funktionsbegriff und Darstellungen",
      "title_en": "The function concept and representations",
-     "star": 0,
+     "star": 4,
      "lone": null,
      "pre_in": [],
-     "pre_out": [
-      {
-       "id": "gleichungen-terme-aufstellen-und-berechnen",
-       "title": "Writing and evaluating expressions",
-       "region": "math-equations"
-      },
-      {
-       "id": "gleichungen-bruchterme-und-bruchgleichungen",
-       "title": "Algebraic fractions and fractional equations",
-       "region": "math-equations"
-      },
-      {
-       "id": "geometrie-lage-richtung-und-koordinaten",
-       "title": "Position, direction and coordinates",
-       "region": "math-shapes"
-      },
-      {
-       "id": "zahlen-rechnen-mit-quadratwurzeln",
-       "title": "Calculating with square roots",
-       "region": "math-number-systems"
-      }
-     ],
-     "moved": false,
+     "pre_out": [],
+     "moved": true,
      "no_data": false
     },
     {
@@ -3172,39 +1609,13 @@
      "id": "gleichungen-lineare-funktionen",
      "title": "Lineare Funktionen",
      "title_en": "Linear functions",
-     "star": 1,
+     "star": 3,
      "lone": null,
      "pre_in": [
       1
      ],
-     "pre_out": [
-      {
-       "id": "geometrie-verschiebung-und-drehung",
-       "title": "Translation and rotation",
-       "region": "math-shapes"
-      },
-      {
-       "id": "gleichungen-lineare-ungleichungen-loesen-und-anwenden",
-       "title": "Solving and applying linear inequalities",
-       "region": "math-equations"
-      },
-      {
-       "id": "gleichungen-lineare-gleichungssysteme",
-       "title": "Systems of linear equations",
-       "region": "math-equations"
-      },
-      {
-       "id": "prozentrechnung-verhaeltnisse-und-proportionalitaet",
-       "title": "Ratios and proportionality",
-       "region": "math-fractions"
-      },
-      {
-       "id": "gleichungen-lineare-gleichungen-loesen",
-       "title": "Solving linear equations",
-       "region": "math-equations"
-      }
-     ],
-     "moved": false,
+     "pre_out": [],
+     "moved": true,
      "no_data": false
     },
     {
@@ -3212,282 +1623,64 @@
      "id": "gleichungen-quadratische-funktionen",
      "title": "Quadratische Funktionen",
      "title_en": "Quadratic functions",
-     "star": 3,
+     "star": 2,
      "lone": null,
      "pre_in": [
       2
      ],
-     "pre_out": [
-      {
-       "id": "gleichungen-lineare-gleichungssysteme",
-       "title": "Systems of linear equations",
-       "region": "math-equations"
-      },
-      {
-       "id": "gleichungen-quadratische-gleichungen",
-       "title": "Quadratic equations",
-       "region": "math-equations"
-      }
-     ],
-     "moved": false,
+     "pre_out": [],
+     "moved": true,
      "no_data": false
     },
     {
      "n": 4,
-     "id": "gleichungen-funktionen-und-funktionsmodelle",
-     "title": "Funktionen und Funktionsmodelle",
-     "title_en": "Functions and function models",
-     "star": 4,
-     "lone": null,
-     "pre_in": [
-      1,
-      3
-     ],
-     "pre_out": [
-      {
-       "id": "zahlen-mengen-und-teilmengen",
-       "title": "Sets and subsets",
-       "region": "math-number-systems"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 5,
-     "id": "gleichungen-bogenmass-und-einheitskreis",
-     "title": "Bogenmass und Einheitskreis",
-     "title_en": "Radians and the unit circle",
-     "star": 5,
-     "lone": null,
-     "pre_in": [
-      4
-     ],
-     "pre_out": [
-      {
-       "id": "geometrie-trigonometrie",
-       "title": "Trigonometry",
-       "region": "math-plane-geometry"
-      },
-      {
-       "id": "geometrie-winkel-messen-und-berechnen",
-       "title": "Measuring and calculating angles",
-       "region": "math-plane-geometry"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 6,
-     "id": "gleichungen-trigonometrische-formeln",
-     "title": "Trigonometrische Formeln",
-     "title_en": "Trigonometric identities",
-     "star": 6,
-     "lone": null,
-     "pre_in": [
-      5
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 7,
-     "id": "gleichungen-trigonometrische-funktionen",
-     "title": "Trigonometrische Funktionen",
-     "title_en": "Trigonometric functions",
-     "star": 7,
-     "lone": null,
-     "pre_in": [
-      6
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 8,
      "id": "gleichungen-umgekehrt-proportionale-funktionen",
      "title": "Umgekehrt proportionale Funktionen",
      "title_en": "Inverse proportional functions",
-     "star": 12,
+     "star": 1,
      "lone": null,
      "pre_in": [
       1,
       2
      ],
-     "pre_out": [
-      {
-       "id": "prozentrechnung-verhaeltnisse-und-proportionalitaet",
-       "title": "Ratios and proportionality",
-       "region": "math-fractions"
-      },
-      {
-       "id": "geometrie-lage-richtung-und-koordinaten",
-       "title": "Position, direction and coordinates",
-       "region": "math-shapes"
-      },
-      {
-       "id": "gleichungen-lineare-gleichungen-loesen",
-       "title": "Solving linear equations",
-       "region": "math-equations"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 9,
-     "id": "gleichungen-eigenschaften-von-funktionen",
-     "title": "Eigenschaften von Funktionen",
-     "title_en": "Properties of functions",
-     "star": 9,
-     "lone": null,
-     "pre_in": [
-      3,
-      4
-     ],
-     "pre_out": [
-      {
-       "id": "gleichungen-ungleichungen-und-ihre-eigenschaften",
-       "title": "Inequalities and their properties",
-       "region": "math-equations"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 10,
-     "id": "gleichungen-ableitung-und-ableitungsregeln",
-     "title": "Ableitung und Ableitungsregeln",
-     "title_en": "The derivative and differentiation rules",
-     "star": 8,
-     "lone": null,
-     "pre_in": [
-      9
-     ],
-     "pre_out": [
-      {
-       "id": "geometrie-geraden-in-der-koordinatenebene",
-       "title": "Lines in the coordinate plane",
-       "region": "math-lines-circles"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 11,
-     "id": "gleichungen-monotonie-und-extremwerte",
-     "title": "Monotonie und Extremwerte",
-     "title_en": "Monotonicity and extrema",
-     "star": 10,
-     "lone": null,
-     "pre_in": [
-      10
-     ],
      "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 12,
-     "id": "gleichungen-exponential-und-logarithmusfunktionen",
-     "title": "Exponential- und Logarithmusfunktionen",
-     "title_en": "Exponential and logarithmic functions",
-     "star": 11,
-     "lone": null,
-     "pre_in": [
-      9
-     ],
-     "pre_out": [
-      {
-       "id": "zahlen-rechnen-mit-quadratwurzeln",
-       "title": "Calculating with square roots",
-       "region": "math-number-systems"
-      },
-      {
-       "id": "zahlen-potenzen-und-potenzgesetze",
-       "title": "Powers and laws of exponents",
-       "region": "math-number-systems"
-      }
-     ],
-     "moved": false,
+     "moved": true,
      "no_data": false
     }
    ],
    "deco_stars": [
-    2,
-    13,
-    14
+    0
    ]
   },
   {
-   "id": "math-vectors",
-   "name": "向量",
+   "id": "math-sets-complex",
+   "name": "集合与复数",
    "subject": "math",
-   "sector": "几何",
-   "level": 7,
-   "parent": "math-plane-geometry",
+   "sector": "代数",
+   "sectorId": "math-algebra",
+   "topics": [
+    "zahlen"
+   ],
+   "level": 4,
+   "parent": "math-plane-shapes",
    "also": [
-    "math-shapes",
-    "math-solids"
+    "math-rational-powers"
    ],
    "needs": {
-    "math-plane-geometry": 3,
-    "math-shapes": 2,
-    "math-solids": 2
+    "math-rational-powers": 1,
+    "math-plane-shapes": 1
    },
-   "con": "Scl",
-   "con_zh": "玉夫座",
-   "con_la": "Sculptor",
-   "old_con": "Tri",
+   "con": "CMi",
+   "con_zh": "小犬座",
+   "con_la": "Canis Minor",
+   "old_con": null,
    "vis": "full",
-   "n": 4,
-   "stars": 4,
-   "seq_on": 3,
-   "seq_pairs": 3,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     16.0,
-     58.85,
-     4.3
-    ],
-    [
-     134.94,
-     41.69,
-     4.59
-    ],
-    [
-     184.0,
-     78.6,
-     4.41
-    ],
-    [
-     158.44,
-     118.31,
-     4.38
-    ]
-   ],
+   "n": 2,
+   "stars": 2,
    "lines": [
     {
      "a": 0,
      "b": 1,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 1,
-     "b": 2,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 2,
-     "b": 3,
      "kind": "seq",
      "prereq": true
     }
@@ -3495,150 +1688,262 @@
    "units": [
     {
      "n": 1,
-     "id": "geometrie-vektoren-in-der-ebene",
-     "title": "Vektoren in der Ebene",
-     "title_en": "Vectors in the plane",
+     "id": "zahlen-mengen-und-teilmengen",
+     "title": "Mengen und Teilmengen",
+     "title_en": "Sets and subsets",
      "star": 0,
      "lone": null,
      "pre_in": [],
-     "pre_out": [
-      {
-       "id": "geometrie-lage-richtung-und-koordinaten",
-       "title": "Position, direction and coordinates",
-       "region": "math-shapes"
-      }
-     ],
-     "moved": false,
+     "pre_out": [],
+     "moved": true,
      "no_data": false
     },
     {
      "n": 2,
-     "id": "geometrie-vektoren-und-koordinaten-im-raum",
-     "title": "Vektoren und Koordinaten im Raum",
-     "title_en": "Vectors and coordinates in space",
+     "id": "zahlen-komplexe-zahlen",
+     "title": "Komplexe Zahlen",
+     "title_en": "Complex numbers",
      "star": 1,
      "lone": null,
      "pre_in": [
       1
      ],
-     "pre_out": [
-      {
-       "id": "geometrie-geraden-und-ebenen-im-raum",
-       "title": "Lines and planes in space",
-       "region": "math-solids"
-      },
-      {
-       "id": "geometrie-rechtwinklige-dreiecke-und-pythagoras",
-       "title": "Right triangles and the Pythagorean theorem",
-       "region": "math-plane-geometry"
-      },
-      {
-       "id": "geometrie-lage-richtung-und-koordinaten",
-       "title": "Position, direction and coordinates",
-       "region": "math-shapes"
-      }
-     ],
+     "pre_out": [],
      "moved": true,
-     "no_data": false
-    },
-    {
-     "n": 3,
-     "id": "geometrie-skalarprodukt-und-geometrie-mit-vektoren",
-     "title": "Skalarprodukt und Geometrie mit Vektoren",
-     "title_en": "Dot product and geometry with vectors",
-     "star": 2,
-     "lone": null,
-     "pre_in": [
-      1,
-      2
-     ],
-     "pre_out": [
-      {
-       "id": "geometrie-rechtwinklige-dreiecke-und-pythagoras",
-       "title": "Right triangles and the Pythagorean theorem",
-       "region": "math-plane-geometry"
-      },
-      {
-       "id": "geometrie-trigonometrie",
-       "title": "Trigonometry",
-       "region": "math-plane-geometry"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 4,
-     "id": "geometrie-lage-winkel-und-abstaende-mit-vektoren",
-     "title": "Lage, Winkel und Abstände mit Vektoren",
-     "title_en": "Position, angles and distances with vectors",
-     "star": 3,
-     "lone": null,
-     "pre_in": [
-      2,
-      3
-     ],
-     "pre_out": [
-      {
-       "id": "geometrie-geraden-und-ebenen-im-raum",
-       "title": "Lines and planes in space",
-       "region": "math-solids"
-      }
-     ],
-     "moved": false,
      "no_data": false
     }
    ],
    "deco_stars": []
   },
   {
-   "id": "math-sequences",
-   "name": "规律与数列",
+   "id": "math-calculus",
+   "name": "函数进阶与导数",
    "subject": "math",
-   "sector": "数与运算",
-   "level": 8,
-   "parent": "math-functions",
-   "also": [],
-   "needs": {
-    "math-functions": 2
-   },
-   "con": "Vul",
-   "con_zh": "狐狸座",
-   "con_la": "Vulpecula",
-   "old_con": "Vul",
-   "vis": "full",
-   "n": 4,
-   "stars": 5,
-   "seq_on": 3,
-   "seq_pairs": 3,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     16.0,
-     40.17,
-     4.5
-    ],
-    [
-     56.27,
-     42.64,
-     4.66
-    ],
-    [
-     76.67,
-     88.65,
-     4.57
-    ],
-    [
-     146.54,
-     80.67,
-     4.44
-    ],
-    [
-     184.0,
-     119.83,
-     4.76
-    ]
+   "sector": "代数",
+   "sectorId": "math-algebra",
+   "topics": [
+    "gleichungen"
    ],
+   "level": 9,
+   "parent": "math-functions-basics",
+   "also": [
+    "math-analytic-geometry",
+    "math-linear-equations",
+    "math-quadratics",
+    "math-rational-powers",
+    "math-sets-complex"
+   ],
+   "needs": {
+    "math-functions-basics": 3,
+    "math-linear-equations": 1,
+    "math-rational-powers": 1,
+    "math-quadratics": 1,
+    "math-sets-complex": 1,
+    "math-analytic-geometry": 1
+   },
+   "con": "Aqr",
+   "con_zh": "宝瓶座",
+   "con_la": "Aquarius",
+   "old_con": null,
+   "vis": "full",
+   "n": 5,
+   "stars": 15,
+   "lines": [
+    {
+     "a": 11,
+     "b": 10,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 10,
+     "b": 8,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 8,
+     "b": 7,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 6,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 4,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 3,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 1,
+     "kind": "shape",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 8,
+     "b": 9,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 12,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 13,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 14,
+     "b": 1,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 1,
+     "b": 0,
+     "kind": "shape",
+     "prereq": true
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "gleichungen-funktionen-und-funktionsmodelle",
+     "title": "Funktionen und Funktionsmodelle",
+     "title_en": "Functions and function models",
+     "star": 2,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "gleichungen-eigenschaften-von-funktionen",
+     "title": "Eigenschaften von Funktionen",
+     "title_en": "Properties of functions",
+     "star": 1,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "gleichungen-ableitung-und-ableitungsregeln",
+     "title": "Ableitung und Ableitungsregeln",
+     "title_en": "The derivative and differentiation rules",
+     "star": 14,
+     "lone": null,
+     "pre_in": [
+      2
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 4,
+     "id": "gleichungen-exponential-und-logarithmusfunktionen",
+     "title": "Exponential- und Logarithmusfunktionen",
+     "title_en": "Exponential and logarithmic functions",
+     "star": 0,
+     "lone": null,
+     "pre_in": [
+      2
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 5,
+     "id": "gleichungen-monotonie-und-extremwerte",
+     "title": "Monotonie und Extremwerte",
+     "title_en": "Monotonicity and extrema",
+     "star": 3,
+     "lone": null,
+     "pre_in": [
+      3
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ]
+  },
+  {
+   "id": "math-trig-functions",
+   "name": "三角函数",
+   "subject": "math",
+   "sector": "代数",
+   "sectorId": "math-algebra",
+   "topics": [
+    "gleichungen"
+   ],
+   "level": 10,
+   "parent": "math-plane-shapes",
+   "also": [
+    "math-calculus",
+    "math-circles-similarity-trig"
+   ],
+   "needs": {
+    "math-circles-similarity-trig": 1,
+    "math-plane-shapes": 1,
+    "math-calculus": 1
+   },
+   "con": "For",
+   "con_zh": "天炉座",
+   "con_la": "Fornax",
+   "old_con": null,
+   "vis": "full",
+   "n": 3,
+   "stars": 3,
    "lines": [
     {
      "a": 0,
@@ -3650,19 +1955,81 @@
      "a": 1,
      "b": 2,
      "kind": "seq",
-     "prereq": false
+     "prereq": true
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "gleichungen-bogenmass-und-einheitskreis",
+     "title": "Bogenmass und Einheitskreis",
+     "title_en": "Radians and the unit circle",
+     "star": 2,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
     },
     {
-     "a": 2,
-     "b": 3,
+     "n": 2,
+     "id": "gleichungen-trigonometrische-formeln",
+     "title": "Trigonometrische Formeln",
+     "title_en": "Trigonometric identities",
+     "star": 1,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "gleichungen-trigonometrische-funktionen",
+     "title": "Trigonometrische Funktionen",
+     "title_en": "Trigonometric functions",
+     "star": 0,
+     "lone": null,
+     "pre_in": [
+      2
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": []
+  },
+  {
+   "id": "math-sequences",
+   "name": "数列",
+   "subject": "math",
+   "sector": "代数",
+   "sectorId": "math-algebra",
+   "topics": [
+    "zahlen"
+   ],
+   "level": 10,
+   "parent": "math-calculus",
+   "also": [],
+   "needs": {
+    "math-calculus": 2
+   },
+   "con": "CVn",
+   "con_zh": "猎犬座",
+   "con_la": "Canes Venatici",
+   "old_con": null,
+   "vis": "full",
+   "n": 3,
+   "stars": 2,
+   "lines": [
+    {
+     "a": 0,
+     "b": 1,
      "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 3,
-     "b": 4,
-     "kind": "deco",
-     "prereq": false
+     "prereq": true
     }
    ],
    "units": [
@@ -3674,13 +2041,7 @@
      "star": 0,
      "lone": null,
      "pre_in": [],
-     "pre_out": [
-      {
-       "id": "gleichungen-funktionen-und-funktionsmodelle",
-       "title": "Functions and function models",
-       "region": "math-functions"
-      }
-     ],
+     "pre_out": [],
      "moved": false,
      "no_data": false
     },
@@ -3703,123 +2064,49 @@
      "id": "zahlen-geometrische-folgen",
      "title": "Geometrische Folgen",
      "title_en": "Geometric sequences",
-     "star": 2,
-     "lone": null,
+     "star": null,
+     "lone": [
+      -219.59,
+      -304.78,
+      4.68
+     ],
      "pre_in": [
       1
      ],
-     "pre_out": [
-      {
-       "id": "gleichungen-exponential-und-logarithmusfunktionen",
-       "title": "Exponential and logarithmic functions",
-       "region": "math-functions"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 4,
-     "id": "zahlen-u4",
-     "title": "Muster und Folgen (auch arithmetische und geometrische Folgen)",
-     "title_en": "",
-     "star": 3,
-     "lone": null,
-     "pre_in": [],
      "pre_out": [],
      "moved": false,
-     "no_data": true
+     "no_data": false
     }
    ],
-   "deco_stars": [
-    4
-   ]
+   "deco_stars": []
   },
   {
-   "id": "math-statistics",
-   "name": "统计",
+   "id": "math-plane-shapes",
+   "name": "平面图形：线、角、面积与对称",
    "subject": "math",
-   "sector": "数据与概率",
-   "level": 8,
-   "parent": "math-integers",
+   "sector": "几何",
+   "sectorId": "math-geometry",
+   "topics": [
+    "geometrie"
+   ],
+   "level": 2,
+   "parent": "math-counting-to-1000",
    "also": [
-    "math-probability",
-    "math-counting",
-    "math-functions"
+    "math-quantities",
+    "math-times-divide"
    ],
    "needs": {
-    "math-integers": 4,
-    "math-probability": 1,
-    "math-counting": 1,
-    "math-functions": 1
+    "math-counting-to-1000": 3,
+    "math-times-divide": 1,
+    "math-quantities": 1
    },
    "con": "Lep",
    "con_zh": "天兔座",
    "con_la": "Lepus",
-   "old_con": "Cam",
+   "old_con": null,
    "vis": "full",
-   "n": 9,
+   "n": 11,
    "stars": 11,
-   "seq_on": 8,
-   "seq_pairs": 8,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     16.0,
-     48.77,
-     4.67
-    ],
-    [
-     43.34,
-     38.88,
-     3.71
-    ],
-    [
-     70.24,
-     45.98,
-     3.55
-    ],
-    [
-     110.33,
-     80.74,
-     2.58
-    ],
-    [
-     165.88,
-     62.67,
-     3.29
-    ],
-    [
-     184.0,
-     135.54,
-     3.19
-    ],
-    [
-     122.5,
-     115.1,
-     2.81
-    ],
-    [
-     78.5,
-     134.97,
-     3.59
-    ],
-    [
-     59.5,
-     116.99,
-     3.76
-    ],
-    [
-     147.87,
-     26.84,
-     4.29
-    ],
-    [
-     166.01,
-     24.46,
-     4.36
-    ]
-   ],
    "lines": [
     {
      "a": 0,
@@ -3837,7 +2124,7 @@
      "a": 2,
      "b": 3,
      "kind": "seq",
-     "prereq": true
+     "prereq": false
     },
     {
      "a": 3,
@@ -3852,15 +2139,598 @@
      "prereq": true
     },
     {
+     "a": 5,
+     "b": 6,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 7,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 8,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 10,
+     "b": 4,
+     "kind": "shape",
+     "prereq": false
+    },
+    {
      "a": 4,
      "b": 9,
+     "kind": "shape",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "geometrie-ebene-figuren-und-vielecke",
+     "title": "Ebene Figuren und Vielecke",
+     "title_en": "Plane shapes and polygons",
+     "star": 8,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "geometrie-koerper-ansichten-und-netze",
+     "title": "Körper, Ansichten und Netze",
+     "title_en": "Solids, views and nets",
+     "star": 7,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "geometrie-lage-richtung-und-koordinaten",
+     "title": "Lage, Richtung und Koordinaten",
+     "title_en": "Position, direction and coordinates",
+     "star": 6,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 4,
+     "id": "geometrie-strecken-geraden-senkrechte-und-parallelen",
+     "title": "Strecken, Geraden, Senkrechte und Parallelen",
+     "title_en": "Segments, lines, perpendiculars and parallels",
+     "star": 5,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 5,
+     "id": "geometrie-umfang-und-flaeche-ebener-figuren",
+     "title": "Umfang und Fläche ebener Figuren",
+     "title_en": "Perimeter and area of plane shapes",
+     "star": 4,
+     "lone": null,
+     "pre_in": [
+      1,
+      4
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 6,
+     "id": "geometrie-verschiebung-und-drehung",
+     "title": "Verschiebung und Drehung",
+     "title_en": "Translation and rotation",
+     "star": 3,
+     "lone": null,
+     "pre_in": [
+      1,
+      3
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 7,
+     "id": "geometrie-winkel-messen-und-berechnen",
+     "title": "Winkel messen und berechnen",
+     "title_en": "Measuring and calculating angles",
+     "star": 2,
+     "lone": null,
+     "pre_in": [
+      4
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 8,
+     "id": "geometrie-achsen-und-punktsymmetrie",
+     "title": "Achsen- und Punktsymmetrie",
+     "title_en": "Line and point symmetry",
+     "star": 1,
+     "lone": null,
+     "pre_in": [
+      3,
+      4
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 9,
+     "id": "geometrie-dreiecke-und-winkelsummen",
+     "title": "Dreiecke und Winkelsummen",
+     "title_en": "Triangles and angle sums",
+     "star": 0,
+     "lone": null,
+     "pre_in": [
+      1,
+      4
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 10,
+     "id": "geometrie-u1",
+     "title": "Fläche und Umfang",
+     "title_en": "",
+     "star": 9,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 11,
+     "id": "geometrie-u3",
+     "title": "Koordinaten und Abbildungen (Spiegelung, Drehung, Verschiebung)",
+     "title_en": "",
+     "star": 10,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": true
+    }
+   ],
+   "deco_stars": []
+  },
+  {
+   "id": "math-solids",
+   "name": "立体：体积与投影",
+   "subject": "math",
+   "sector": "几何",
+   "sectorId": "math-geometry",
+   "topics": [
+    "geometrie"
+   ],
+   "level": 3,
+   "parent": "math-plane-shapes",
+   "also": [
+    "math-quantities"
+   ],
+   "needs": {
+    "math-plane-shapes": 3,
+    "math-quantities": 1
+   },
+   "con": "Lyn",
+   "con_zh": "天猫座",
+   "con_la": "Lynx",
+   "old_con": null,
+   "vis": "full",
+   "n": 4,
+   "stars": 7,
+   "lines": [
+    {
+     "a": 6,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 4,
      "kind": "deco",
      "prereq": false
     },
     {
      "a": 4,
+     "b": 3,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 2,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 1,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 0,
+     "kind": "seq",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "geometrie-volumen-und-oberflaeche-von-koerpern",
+     "title": "Volumen und Oberfläche von Körpern",
+     "title_en": "Volume and surface area of solids",
+     "star": 0,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": false,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "geometrie-koerper-darstellen-projektionen-schraegbilder",
+     "title": "Körper darstellen: Projektionen und Schrägbilder",
+     "title_en": "Representing solids: projections and oblique drawings",
+     "star": 1,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": false,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "geometrie-u2",
+     "title": "Volumen und Oberfläche (auch Satz des Pythagoras)",
+     "title_en": "",
+     "star": 2,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": false,
+     "no_data": false
+    },
+    {
+     "n": 4,
+     "id": "geometrie-u4",
+     "title": "Räumliches Vorstellen (Ansichten, Netze, Körper erkennen)",
+     "title_en": "",
+     "star": 3,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": false,
+     "no_data": true
+    }
+   ],
+   "deco_stars": [
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "math-triangles-proof",
+   "name": "三角形与证明：全等与勾股",
+   "subject": "math",
+   "sector": "几何",
+   "sectorId": "math-geometry",
+   "topics": [
+    "geometrie"
+   ],
+   "level": 6,
+   "parent": "math-plane-shapes",
+   "also": [
+    "math-quadratics",
+    "math-rational-powers"
+   ],
+   "needs": {
+    "math-plane-shapes": 11,
+    "math-quadratics": 2,
+    "math-rational-powers": 1
+   },
+   "con": "Cet",
+   "con_zh": "鲸鱼座",
+   "con_la": "Cetus",
+   "old_con": null,
+   "vis": "full",
+   "n": 5,
+   "stars": 14,
+   "lines": [
+    {
+     "a": 1,
      "b": 10,
      "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 10,
+     "b": 11,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 11,
+     "b": 12,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 12,
+     "b": 13,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 13,
+     "b": 0,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 0,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 3,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 4,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 5,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 5,
+     "b": 6,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 6,
+     "b": 7,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 8,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 8,
+     "b": 9,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 9,
+     "b": 4,
+     "kind": "seq",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "geometrie-winkel-an-parallelen-und-beweise",
+     "title": "Winkel an Parallelen und geometrische Beweise",
+     "title_en": "Angles at parallel lines and geometric proofs",
+     "star": 6,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "geometrie-kongruenz-und-gleichschenklige-dreiecke",
+     "title": "Kongruenz und gleichschenklige Dreiecke",
+     "title_en": "Congruence and isosceles triangles",
+     "star": 5,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "geometrie-besondere-linien-inkreis-und-umkreis",
+     "title": "Besondere Linien im Dreieck, Inkreis und Umkreis",
+     "title_en": "Special lines in a triangle, incircle and circumcircle",
+     "star": 4,
+     "lone": null,
+     "pre_in": [
+      2
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 4,
+     "id": "geometrie-rechtwinklige-dreiecke-und-pythagoras",
+     "title": "Rechtwinklige Dreiecke und Satz des Pythagoras",
+     "title_en": "Right triangles and the Pythagorean theorem",
+     "star": 9,
+     "lone": null,
+     "pre_in": [
+      2
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 5,
+     "id": "geometrie-parallelogramme-und-besondere-vierecke",
+     "title": "Parallelogramme und besondere Vierecke",
+     "title_en": "Parallelograms and special quadrilaterals",
+     "star": 8,
+     "lone": null,
+     "pre_in": [
+      1,
+      2,
+      4
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": [
+    0,
+    1,
+    2,
+    3,
+    7,
+    10,
+    11,
+    12,
+    13
+   ]
+  },
+  {
+   "id": "math-circles-similarity-trig",
+   "name": "圆、相似与三角学",
+   "subject": "math",
+   "sector": "几何",
+   "sectorId": "math-geometry",
+   "topics": [
+    "geometrie"
+   ],
+   "level": 7,
+   "parent": "math-plane-shapes",
+   "also": [
+    "math-triangles-proof",
+    "math-fractions-decimals",
+    "math-quadratics",
+    "math-ratio-percent",
+    "math-times-divide"
+   ],
+   "needs": {
+    "math-plane-shapes": 9,
+    "math-times-divide": 1,
+    "math-fractions-decimals": 1,
+    "math-triangles-proof": 5,
+    "math-quadratics": 1,
+    "math-ratio-percent": 1
+   },
+   "con": "Tau",
+   "con_zh": "金牛座",
+   "con_la": "Taurus",
+   "old_con": null,
+   "vis": "full",
+   "n": 4,
+   "stars": 12,
+   "lines": [
+    {
+     "a": 0,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 3,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 9,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 9,
+     "b": 10,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 10,
+     "b": 11,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 4,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 8,
+     "kind": "seq",
      "prereq": false
     },
     {
@@ -3873,22 +2743,313 @@
      "a": 6,
      "b": 7,
      "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 7,
-     "b": 8,
-     "kind": "seq",
      "prereq": false
     }
    ],
    "units": [
     {
      "n": 1,
-     "id": "daten-stichproben-und-stichprobenverfahren",
-     "title": "Stichproben und Stichprobenverfahren",
-     "title_en": "Samples and sampling methods",
+     "id": "geometrie-kreis-umfang-flaeche-und-sektor",
+     "title": "Kreis: Umfang, Fläche und Sektor",
+     "title_en": "Circle: circumference, area and sector",
+     "star": 7,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "geometrie-aehnlichkeit-und-zentrische-streckung",
+     "title": "Ähnlichkeit und zentrische Streckung",
+     "title_en": "Similarity and dilation",
+     "star": 6,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "geometrie-kreissaetze-sehnen-tangenten-umfangswinkel",
+     "title": "Kreissätze: Sehnen, Tangenten und Umfangswinkel",
+     "title_en": "Circle theorems: chords, tangents and inscribed angles",
+     "star": 5,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 4,
+     "id": "geometrie-trigonometrie",
+     "title": "Trigonometrie",
+     "title_en": "Trigonometry",
+     "star": 8,
+     "lone": null,
+     "pre_in": [
+      2
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    9,
+    10,
+    11
+   ]
+  },
+  {
+   "id": "math-analytic-geometry",
+   "name": "解析几何：直线、圆与圆锥曲线",
+   "subject": "math",
+   "sector": "几何",
+   "sectorId": "math-geometry",
+   "topics": [
+    "geometrie"
+   ],
+   "level": 8,
+   "parent": "math-plane-shapes",
+   "also": [
+    "math-circles-similarity-trig",
+    "math-triangles-proof"
+   ],
+   "needs": {
+    "math-plane-shapes": 2,
+    "math-triangles-proof": 1,
+    "math-circles-similarity-trig": 1
+   },
+   "con": "Cyg",
+   "con_zh": "天鹅座",
+   "con_la": "Cygnus",
+   "old_con": null,
+   "vis": "full",
+   "n": 4,
+   "stars": 9,
+   "lines": [
+    {
+     "a": 0,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 4,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 6,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 7,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 7,
+     "b": 8,
+     "kind": "seq",
+     "prereq": true
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "geometrie-geraden-in-der-koordinatenebene",
+     "title": "Geraden in der Koordinatenebene",
+     "title_en": "Lines in the coordinate plane",
+     "star": 8,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "geometrie-ellipse",
+     "title": "Ellipse",
+     "title_en": "Ellipse",
+     "star": 7,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "geometrie-hyperbel-und-parabel",
+     "title": "Hyperbel und Parabel",
+     "title_en": "Hyperbola and parabola",
+     "star": 2,
+     "lone": null,
+     "pre_in": [
+      2
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 4,
+     "id": "geometrie-kreisgleichungen-und-lage-zum-kreis",
+     "title": "Kreisgleichungen und Lage zum Kreis",
+     "title_en": "Circle equations and positions relative to a circle",
+     "star": 1,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": [
+    0,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "math-vectors",
+   "name": "向量与空间",
+   "subject": "math",
+   "sector": "几何",
+   "sectorId": "math-geometry",
+   "topics": [
+    "geometrie"
+   ],
+   "level": 8,
+   "parent": "math-plane-shapes",
+   "also": [
+    "math-triangles-proof",
+    "math-circles-similarity-trig",
+    "math-solids"
+   ],
+   "needs": {
+    "math-plane-shapes": 4,
+    "math-solids": 1,
+    "math-triangles-proof": 2,
+    "math-circles-similarity-trig": 1
+   },
+   "con": "Mon",
+   "con_zh": "麒麟座",
+   "con_la": "Monoceros",
+   "old_con": null,
+   "vis": "full",
+   "n": 5,
+   "stars": 9,
+   "lines": [
+    {
+     "a": 0,
+     "b": 1,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 2,
+     "b": 3,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 3,
+     "b": 4,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 2,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 6,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 7,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 8,
+     "kind": "deco",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "geometrie-geraden-und-ebenen-im-raum",
+     "title": "Geraden und Ebenen im Raum",
+     "title_en": "Lines and planes in space",
      "star": 0,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "geometrie-vektoren-in-der-ebene",
+     "title": "Vektoren in der Ebene",
+     "title_en": "Vectors in the plane",
+     "star": 1,
      "lone": null,
      "pre_in": [],
      "pre_out": [],
@@ -3896,56 +3057,25 @@
      "no_data": false
     },
     {
-     "n": 2,
-     "id": "daten-daten-ordnen-und-darstellen",
-     "title": "Daten ordnen und in Diagrammen darstellen",
-     "title_en": "Organising data and showing it in charts",
-     "star": 1,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "zahlen-stellenwerte-und-zahlensysteme",
-       "title": "Place value and number systems",
-       "region": "math-integers"
-      },
-      {
-       "id": "zahlen-zahlenraum-bis-20",
-       "title": "Numbers up to 20",
-       "region": "math-integers"
-      },
-      {
-       "id": "zahlen-plus-und-minus-bis-100",
-       "title": "Addition and subtraction up to 100",
-       "region": "math-integers"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
      "n": 3,
-     "id": "daten-mittelwert-median-und-modalwert",
-     "title": "Mittelwert, Median und Modalwert",
-     "title_en": "Mean, median and mode",
+     "id": "geometrie-vektoren-und-koordinaten-im-raum",
+     "title": "Vektoren und Koordinaten im Raum",
+     "title_en": "Vectors and coordinates in space",
      "star": 2,
      "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "zahlen-mehrstellig-multiplizieren-und-dividieren",
-       "title": "Multiplying and dividing larger numbers",
-       "region": "math-integers"
-      }
+     "pre_in": [
+      1,
+      2
      ],
+     "pre_out": [],
      "moved": false,
      "no_data": false
     },
     {
      "n": 4,
-     "id": "daten-diagramme-und-histogramme-lesen",
-     "title": "Diagramme und Histogramme lesen",
-     "title_en": "Reading charts and histograms",
+     "id": "geometrie-skalarprodukt-und-geometrie-mit-vektoren",
+     "title": "Skalarprodukt und Geometrie mit Vektoren",
+     "title_en": "Dot product and geometry with vectors",
      "star": 3,
      "lone": null,
      "pre_in": [
@@ -3958,175 +3088,211 @@
     },
     {
      "n": 5,
-     "id": "daten-statistische-untersuchungen-durchfuehren",
-     "title": "Statistische Untersuchungen durchführen",
-     "title_en": "Carrying out statistical investigations",
+     "id": "geometrie-lage-winkel-und-abstaende-mit-vektoren",
+     "title": "Lage, Winkel und Abstände mit Vektoren",
+     "title_en": "Position, angles and distances with vectors",
      "star": 4,
      "lone": null,
      "pre_in": [
       1,
-      2,
-      3
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 6,
-     "id": "daten-korrelation-und-lineare-regression",
-     "title": "Korrelation und lineare Regression",
-     "title_en": "Correlation and linear regression",
-     "star": 5,
-     "lone": null,
-     "pre_in": [
-      5
-     ],
-     "pre_out": [
-      {
-       "id": "gleichungen-lineare-funktionen",
-       "title": "Linear functions",
-       "region": "math-functions"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 7,
-     "id": "daten-streuung-quartile-und-boxplots",
-     "title": "Streuung, Quartile und Boxplots",
-     "title_en": "Spread, quartiles and box plots",
-     "star": 6,
-     "lone": null,
-     "pre_in": [
-      1,
-      3
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 8,
-     "id": "daten-zufallsvariablen-und-verteilungen",
-     "title": "Zufallsvariablen und Verteilungen",
-     "title_en": "Random variables and distributions",
-     "star": 7,
-     "lone": null,
-     "pre_in": [
       3,
-      4,
-      7
+      4
      ],
-     "pre_out": [
-      {
-       "id": "daten-ereignisse-und-mehrstufige-zufallsexperimente",
-       "title": "Events and multi-stage random experiments",
-       "region": "math-probability"
-      },
-      {
-       "id": "daten-kombinationen-und-binomischer-lehrsatz",
-       "title": "Combinations and the binomial theorem",
-       "region": "math-counting"
-      }
-     ],
-     "moved": true,
-     "no_data": false
-    },
-    {
-     "n": 9,
-     "id": "daten-u1",
-     "title": "Durchschnitt und Diagramme",
-     "title_en": "",
-     "star": 8,
-     "lone": null,
-     "pre_in": [],
      "pre_out": [],
      "moved": false,
-     "no_data": true
+     "no_data": false
     }
    ],
    "deco_stars": [
-    9,
-    10
+    5,
+    6,
+    7,
+    8
    ]
   },
   {
-   "id": "math-probability",
-   "name": "概率",
+   "id": "math-data-chance",
+   "name": "数据、平均数与可能性",
    "subject": "math",
    "sector": "数据与概率",
-   "level": 9,
-   "parent": "math-statistics",
+   "sectorId": "math-data",
+   "topics": [
+    "daten"
+   ],
+   "level": 2,
+   "parent": "math-counting-to-1000",
    "also": [
-    "math-fractions",
-    "math-integers"
+    "math-times-divide"
    ],
    "needs": {
-    "math-statistics": 2,
-    "math-fractions": 1,
-    "math-integers": 1
+    "math-counting-to-1000": 3,
+    "math-times-divide": 1
    },
-   "con": "Cnc",
-   "con_zh": "巨蟹座",
-   "con_la": "Cancer",
-   "old_con": "Cnc",
+   "con": "Cam",
+   "con_zh": "鹿豹座",
+   "con_la": "Camelopardalis",
+   "old_con": null,
    "vis": "full",
-   "n": 4,
-   "stars": 5,
-   "seq_on": 3,
-   "seq_pairs": 3,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     66.03,
-     126.71,
-     4.26
-    ],
-    [
-     88.36,
-     85.7,
-     3.94
-    ],
-    [
-     133.97,
-     144.0,
-     3.53
-    ],
-    [
-     90.58,
-     64.0,
-     4.66
-    ],
-    [
-     85.81,
-     16.0,
-     4.03
-    ]
-   ],
+   "n": 5,
+   "stars": 8,
    "lines": [
     {
-     "a": 0,
-     "b": 1,
-     "kind": "deco",
+     "a": 4,
+     "b": 3,
+     "kind": "seq",
      "prereq": false
     },
     {
-     "a": 1,
+     "a": 3,
      "b": 2,
      "kind": "seq",
      "prereq": true
     },
     {
-     "a": 3,
+     "a": 2,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 6,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 7,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 2,
      "b": 1,
      "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 0,
+     "kind": "seq",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "daten-daten-ordnen-und-darstellen",
+     "title": "Daten ordnen und in Diagrammen darstellen",
+     "title_en": "Organising data and showing it in charts",
+     "star": 4,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "daten-mittelwert-median-und-modalwert",
+     "title": "Mittelwert, Median und Modalwert",
+     "title_en": "Mean, median and mode",
+     "star": 3,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "daten-diagramme-und-histogramme-lesen",
+     "title": "Diagramme und Histogramme lesen",
+     "title_en": "Reading charts and histograms",
+     "star": 2,
+     "lone": null,
+     "pre_in": [
+      1,
+      2
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 4,
+     "id": "daten-zufall-und-wahrscheinlichkeit-einschaetzen",
+     "title": "Zufall und Wahrscheinlichkeit einschätzen",
+     "title_en": "Judging chance and probability",
+     "star": 1,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 5,
+     "id": "daten-u1",
+     "title": "Durchschnitt und Diagramme",
+     "title_en": "",
+     "star": 0,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": true
+    }
+   ],
+   "deco_stars": [
+    5,
+    6,
+    7
+   ]
+  },
+  {
+   "id": "math-statistics",
+   "name": "统计调查、离散与回归",
+   "subject": "math",
+   "sector": "数据与概率",
+   "sectorId": "math-data",
+   "topics": [
+    "daten"
+   ],
+   "level": 7,
+   "parent": "math-data-chance",
+   "also": [
+    "math-functions-basics"
+   ],
+   "needs": {
+    "math-data-chance": 3,
+    "math-functions-basics": 1
+   },
+   "con": "Tri",
+   "con_zh": "三角座",
+   "con_la": "Triangulum",
+   "old_con": null,
+   "vis": "full",
+   "n": 4,
+   "stars": 3,
+   "lines": [
+    {
+     "a": 2,
+     "b": 1,
+     "kind": "shape",
      "prereq": true
     },
     {
-     "a": 4,
-     "b": 3,
+     "a": 1,
+     "b": 0,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 0,
+     "b": 2,
      "kind": "seq",
      "prereq": true
     }
@@ -4134,88 +3300,191 @@
    "units": [
     {
      "n": 1,
-     "id": "daten-zufall-und-wahrscheinlichkeit-einschaetzen",
-     "title": "Zufall und Wahrscheinlichkeit einschätzen",
-     "title_en": "Judging chance and probability",
-     "star": 4,
+     "id": "daten-stichproben-und-stichprobenverfahren",
+     "title": "Stichproben und Stichprobenverfahren",
+     "title_en": "Samples and sampling methods",
+     "star": 2,
      "lone": null,
      "pre_in": [],
-     "pre_out": [
-      {
-       "id": "daten-daten-ordnen-und-darstellen",
-       "title": "Organising data and showing it in charts",
-       "region": "math-statistics"
-      }
-     ],
+     "pre_out": [],
      "moved": false,
      "no_data": false
     },
     {
      "n": 2,
-     "id": "daten-wahrscheinlichkeiten-berechnen",
-     "title": "Wahrscheinlichkeiten berechnen",
-     "title_en": "Calculating probabilities",
-     "star": 3,
+     "id": "daten-statistische-untersuchungen-durchfuehren",
+     "title": "Statistische Untersuchungen durchführen",
+     "title_en": "Carrying out statistical investigations",
+     "star": 0,
      "lone": null,
      "pre_in": [
       1
      ],
-     "pre_out": [
-      {
-       "id": "brueche-brueche-und-dezimalzahlen-verstehen",
-       "title": "Understanding fractions and decimals",
-       "region": "math-fractions"
-      },
-      {
-       "id": "daten-daten-ordnen-und-darstellen",
-       "title": "Organising data and showing it in charts",
-       "region": "math-statistics"
-      }
-     ],
+     "pre_out": [],
      "moved": false,
      "no_data": false
     },
     {
      "n": 3,
-     "id": "daten-ereignisse-und-mehrstufige-zufallsexperimente",
-     "title": "Ereignisse und mehrstufige Zufallsexperimente",
-     "title_en": "Events and multi-stage random experiments",
+     "id": "daten-streuung-quartile-und-boxplots",
+     "title": "Streuung, Quartile und Boxplots",
+     "title_en": "Spread, quartiles and box plots",
      "star": 1,
      "lone": null,
      "pre_in": [
-      1,
-      2
+      1
      ],
-     "pre_out": [
-      {
-       "id": "zahlen-mengenoperationen-und-logik",
-       "title": "Set operations and logic",
-       "region": "math-integers"
-      }
-     ],
+     "pre_out": [],
      "moved": false,
      "no_data": false
     },
     {
      "n": 4,
-     "id": "daten-bedingte-wahrscheinlichkeit-und-bayes",
-     "title": "Bedingte Wahrscheinlichkeit und Satz von Bayes",
-     "title_en": "Conditional probability and Bayes' theorem",
-     "star": 2,
-     "lone": null,
+     "id": "daten-korrelation-und-lineare-regression",
+     "title": "Korrelation und lineare Regression",
+     "title_en": "Correlation and linear regression",
+     "star": null,
+     "lone": [
+      39.94,
+      33.59,
+      4.84
+     ],
      "pre_in": [
-      1,
-      2,
-      3
+      2
      ],
      "pre_out": [],
      "moved": false,
      "no_data": false
     }
    ],
-   "deco_stars": [
-    0
-   ]
+   "deco_stars": []
+  },
+  {
+   "id": "math-probability",
+   "name": "概率计算与分布",
+   "subject": "math",
+   "sector": "数据与概率",
+   "sectorId": "math-data",
+   "topics": [
+    "daten"
+   ],
+   "level": 8,
+   "parent": "math-data-chance",
+   "also": [
+    "math-patterns-logic",
+    "math-fractions-decimals",
+    "math-statistics"
+   ],
+   "needs": {
+    "math-data-chance": 6,
+    "math-patterns-logic": 2,
+    "math-fractions-decimals": 1,
+    "math-statistics": 1
+   },
+   "con": "Cnc",
+   "con_zh": "巨蟹座",
+   "con_la": "Cancer",
+   "old_con": null,
+   "vis": "full",
+   "n": 5,
+   "stars": 5,
+   "lines": [
+    {
+     "a": 0,
+     "b": 1,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 1,
+     "b": 3,
+     "kind": "shape",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 4,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "kind": "seq",
+     "prereq": true
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "daten-wahrscheinlichkeiten-berechnen",
+     "title": "Wahrscheinlichkeiten berechnen",
+     "title_en": "Calculating probabilities",
+     "star": 2,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": false,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "daten-ereignisse-und-mehrstufige-zufallsexperimente",
+     "title": "Ereignisse und mehrstufige Zufallsexperimente",
+     "title_en": "Events and multi-stage random experiments",
+     "star": 1,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [],
+     "moved": false,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "daten-bedingte-wahrscheinlichkeit-und-bayes",
+     "title": "Bedingte Wahrscheinlichkeit und Satz von Bayes",
+     "title_en": "Conditional probability and Bayes' theorem",
+     "star": 0,
+     "lone": null,
+     "pre_in": [
+      1,
+      2
+     ],
+     "pre_out": [],
+     "moved": false,
+     "no_data": false
+    },
+    {
+     "n": 4,
+     "id": "daten-kombinationen-und-binomischer-lehrsatz",
+     "title": "Kombinationen und binomischer Lehrsatz",
+     "title_en": "Combinations and the binomial theorem",
+     "star": 3,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 5,
+     "id": "daten-zufallsvariablen-und-verteilungen",
+     "title": "Zufallsvariablen und Verteilungen",
+     "title_en": "Random variables and distributions",
+     "star": 4,
+     "lone": null,
+     "pre_in": [
+      2,
+      4
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": []
   },
   {
    "id": "english-culture",

@@ -31,13 +31,13 @@ export const DEMO_HORIZON_CHAPTERS = [
     chapterId: 'horizon-math-fourier-analysis',
     subjectId: 'math',
     names: { de: 'Fourier-Analyse', en: 'Fourier analysis', fr: 'Analyse de Fourier', it: 'Analisi di Fourier' },
-    zoneIds: ['math-functions', 'math-sequences'],
+    zoneIds: ['math-calculus', 'math-trig-functions', 'math-sequences'],
   },
   {
     chapterId: 'horizon-math-linear-algebra',
     subjectId: 'math',
     names: { de: 'Lineare Algebra', en: 'Linear algebra', fr: 'Algèbre linéaire', it: 'Algebra lineare' },
-    zoneIds: ['math-vectors', 'math-equations'],
+    zoneIds: ['math-vectors', 'math-linear-equations'],
   },
 ]
 
@@ -57,9 +57,9 @@ function stateFor(year: number | null, studentYear: number | null, index: number
 
 /** The gaps `mapGaps=1` puts in the roots: constellation -> what its first star carries. */
 const DEMO_GAPS: Record<string, Partial<Star>> = {
-  'math-fractions': { wrongAnswers: 2 },
-  'math-measures': { starQuizLost: true },
-  'math-shapes': { state: 'in_progress', unlitPrerequisiteIds: ['zahlen-zahlenraum-bis-20'] },
+  'math-fractions-decimals': { wrongAnswers: 2 },
+  'math-quantities': { starQuizLost: true },
+  'math-plane-shapes': { state: 'in_progress', unlitPrerequisiteIds: ['zahlen-zahlenraum-bis-20'] },
 }
 
 function withGaps(stars: Star[], studentYear: number | null): Star[] {
