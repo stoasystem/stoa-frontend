@@ -28,7 +28,8 @@ import { ASK_CAST, ASK_REOPEN } from '@/features/ask/askLayout'
  * press on the composer's field now offers the latest conversations and the
  * whole list (`AskRecent`). Paused, the field is shut, and this is the one way
  * to read the old conversations, so it stays for that. Beside the practice
- * stage's composer (`StageAsk`) it is unchanged.
+ * stage's composer (`StageAsk`) it went the same way, with the same paused
+ * exception (phone only: wide, the stage's edge tab below stays the way in).
  */
 export function AskReopen({
   onOpen,

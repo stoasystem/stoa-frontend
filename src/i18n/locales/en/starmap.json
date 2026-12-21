@@ -113,7 +113,6 @@
   },
   "nav": {
     "backToMap": "Back to the star map",
-    "backToNebula": "Back to {{nebula}}",
     "backToStar": "Back to {{name}}"
   },
   "nebula": {
@@ -164,7 +163,8 @@
     "ready": "Ready to start"
   },
   "subjects": {
-    "label": "Subjects"
+    "label": "Subjects",
+    "change": "{{name}} – change subject"
   },
   "summary": {
     "lit": "{{lit}} of {{total}} lit",
@@ -198,13 +198,9 @@
   "shell136": {
     "galaxy": "Galaxy",
     "backToGalaxy": "Back to your galaxy",
-    "zoomMenu": "Zoom buttons",
     "quizNote": "Pass it and this star lights up",
     "reviewNote": "Due for review now",
-    "nextNote": "Next: {{title}}",
-    "keyReady": "Ready",
-    "keyWaiting": "Not yet",
-    "keyRecommended": "Recommended"
+    "nextNote": "Next: {{title}}"
   },
   "shell137": {
     "prevSubject": "Previous subject: {{name}}",
@@ -228,17 +224,8 @@
     "startFrom": "Start with {{region}}",
     "notTaken": "Not taking this subject",
     "continueKicker": "Continue learning",
-    "planet": {
-      "earth": "Earth",
-      "mars": "Mars",
-      "jupiter": "Jupiter",
-      "saturn": "Saturn",
-      "moon": "Moon"
-    },
     "reviewDue_one": "{{count}} card due",
     "reviewDue_other": "{{count}} cards due",
-    "dueShort_one": "{{count}} due",
-    "dueShort_other": "{{count}} due",
     "reveal": {
       "title": "This is your galaxy.",
       "body": "Each planet is a subject; the sun shows how many stars you’ve lit in total."
@@ -359,7 +346,6 @@
   },
   "collection137": {
     "title": "Constellation collection",
-    "lead": "Light every star of a constellation and it joins your collection.",
     "collectedUnit": "collected",
     "count": "{{done}} of {{total}} constellations collected",
     "summaryLit_one": "{{count}} star lit in all",
@@ -395,7 +381,6 @@
       "lit": "Lit",
       "inProgress": "In progress",
       "ready": "Ready to learn",
-      "recommended": "Recommended next",
       "waiting": "Not unlocked yet"
     }
   },
@@ -413,26 +398,15 @@
     "keys": "↑ ↓ to choose · Enter to go there"
   },
   "index138": {
-    "open": "Constellations",
+    "trigger": "{{name}} – all constellations",
     "label": "{{subject}}: constellations"
   },
   "carousel138": {
     "position": "{{sector}} · {{index}} / {{count}}",
     "prevRegion": "Previous constellation: {{name}}",
     "nextRegion": "Next constellation: {{name}}",
-    "start": "Start at {{n}}",
-    "continue": "Continue at {{n}}",
     "zoomIn": "See all stars",
-    "notEnrolled": "Not taken",
-    "hint": {
-      "done": "All stars lit",
-      "blocked": "Opens after {{region}}",
-      "active_one": "{{count}} star lit · you are at {{n}}",
-      "active_other": "{{count}} stars lit · you are at {{n}}",
-      "started_one": "{{count}} star lit",
-      "started_other": "{{count}} stars lit",
-      "untouched": "Not started yet"
-    }
+    "notEnrolled": "Not taken"
   },
   "contextTips": {
     "order": "Stars on the left come first. This bar is the learning order.",
@@ -460,6 +434,43 @@
   },
   "tree": {
     "label": "Constellations of {{subject}}",
-    "showCarousel": "One constellation at a time"
+    "showCarousel": "One constellation at a time",
+    "foundations": "Foundations ({{count}})",
+    "foundationsOpen": "Show the foundations: {{count}} constellations below your school year",
+    "foundationsClose": "Fold the foundations back",
+    "presumed": "{{name}}, below your school year",
+    "gap": "{{name}}, gap in the foundations: {{lit}} of {{total}} stars lit",
+    "fog": "Far ahead, in the fog: {{name}}",
+    "lighthouse": "Lighthouse: {{name}}",
+    "horizon": "Horizon chapter: {{name}}"
+  },
+  "lighthouse": {
+    "toggle": "My lighthouses",
+    "title": "Find a lighthouse with Murmi",
+    "later": "Maybe later",
+    "expand": "Keep chatting",
+    "current": "My lighthouses",
+    "remove": "Remove",
+    "removeLabel": "Remove lighthouse: {{name}}",
+    "log": "Chat with Murmi",
+    "opener": "Hi, I’m Murmi. What do you like doing, and what have you been curious about lately? I’ll help you find a lighthouse far out in the nebula.",
+    "openerHas": "You already have lighthouses: {{names}}. Want to swap one, add one, or talk about something else?",
+    "inputLabel": "Tell Murmi what you like",
+    "send": "Send",
+    "thinking": "Murmi is thinking…",
+    "set": "Set as lighthouse",
+    "setLabel": "Set as lighthouse: {{name}}",
+    "isSet": "Lighthouse",
+    "isSetLabel": "Already a lighthouse: {{name}}",
+    "horizon": "Horizon chapter",
+    "limit": "You can have two lighthouses at most. Remove one above first.",
+    "lit": "The {{name}} lighthouse is lit! Want another one, or a different one?",
+    "announceSet": "Lighthouse set: {{name}}. Its route now shows on the map.",
+    "announceRemoved": "Lighthouse removed: {{name}}.",
+    "overQuota": "Murmi has chatted a lot today and needs a rest. Come back later – your lighthouses and the map still work.",
+    "failed": "Murmi couldn’t answer just now.",
+    "retry": "Try again",
+    "saveFailed": "That lighthouse wasn’t saved. Please try again.",
+    "unknownTarget": "That place can’t be a lighthouse any more. Ask Murmi for another one."
   }
 }

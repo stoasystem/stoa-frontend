@@ -206,12 +206,13 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
     const { preferredLocale, effectiveLocale, supportedLocales } = demo().demoStudent
     return { preferredLocale, effectiveLocale, supportedLocales, updatedAt: now() }
   }],
-  ['GET', '/students/me/profile', () => demoProfileNow()],
+  // With the lighthouses kept in `demo/lighthouseChat.ts` (stoa-backend#757 not merged).
+  ['GET', '/students/me/profile', async () => ({ ...demoProfileNow(), lighthouses: (await import('@/dev/demo/lighthouseChat')).demoLighthouses() })],
   // Kept, so the year group saved on /me or in "About you" is the one read back (#184, #591). As the
   // backend (stoa-backend#310): a year group is one of `choices.grade`, or "" for not said. The answer
   // style (stoa-backend#314, #597) is one of `choices.answerStyle`, "" saves `standard`. Any unknown
   // code refuses the whole request.
-  ['PATCH', '/students/me/profile', ({ body }) => {
+  ['PATCH', '/students/me/profile', async ({ body }) => {
     const grade = field<string>(body, 'grade')
     if (typeof grade === 'string' && grade.trim() !== '' && !DEMO_GRADE_CODES.includes(grade.trim())) {
       return refuse(422, 'profile_choice_unknown', 'Choose a year group from the list.')
@@ -221,12 +222,19 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
       return refuse(422, 'profile_choice_unknown', 'Choose an answer style from the list.')
     }
     const primarySubjects = field<string[]>(body, 'primarySubjects')
+    // As stoa-backend#757: the whole list, at most two.
+    const lighthouses = field<string[]>(body, 'lighthouses')
+    if (Array.isArray(lighthouses) && lighthouses.length > 2) return refuse(422, 'lighthouse_limit_exceeded', 'At most two lighthouses.')
+    if (Array.isArray(lighthouses)) {
+      const { saveDemoLighthouses } = await import('@/dev/demo/lighthouseChat')
+      saveDemoLighthouses(lighthouses.filter((id) => typeof id === 'string'))
+    }
     saveDemoProfile({
       answerStyle: typeof answerStyle === 'string' ? answerStyle || 'standard' : undefined,
       grade: typeof grade === 'string' ? grade.trim() : undefined,
       primarySubjects: Array.isArray(primarySubjects) ? primarySubjects.filter((id) => typeof id === 'string') : undefined,
     })
-    return demoProfileNow()
+    return { ...demoProfileNow(), lighthouses: (await import('@/dev/demo/lighthouseChat')).demoLighthouses() }
   }],
   // The plan and the usage period (stoa-backend#343): every page reads it for the reminder (#616),
   // and Ask takes questions only while it runs (#615). `?period=expired` shows both.
@@ -401,8 +409,35 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
   ['GET', '/practice/curriculum/catalog', () => demo().demoChapter.catalog],
   // The sky beside the chapter (#501): what the map says of the demo knowledge point and its
   // small stars, at the page's star count. Loaded when asked: nothing of the app before interception.
-  ['GET', '/practice/knowledge-map', async ({ query }) =>
-    (await import('@/dev/preview/lighting')).demoKnowledgeMap(pageStarCount(), query.get('view') === 'skeleton' ? 'skeleton' : 'full')],
+  // `mapYears=1`: with each star's school year (stoa-backend#760), for the map's fold, fog and lighthouses
+  // (`demo/mapYears.ts`); `mapYear=9` the demo student's year, `mapGaps=1` gaps in the roots, `mapLit=<id>,...` lit constellations.
+  ['GET', '/practice/knowledge-map', async ({ query }) => {
+    const sky = (await import('@/dev/preview/lighting')).demoKnowledgeMap(pageStarCount(), query.get('view') === 'skeleton' ? 'skeleton' : 'full')
+    const page = new URLSearchParams(window.location.search)
+    if (page.get('mapYears') !== '1') return sky
+    const [{ withDemoYears }, { schoolYearOf }] = await Promise.all([import('@/dev/demo/mapYears'), import('@/features/starmap/fold/schoolYear')])
+    return withDemoYears(sky, schoolYearOf(demoProfileNow().grade), {
+      gaps: page.get('mapGaps') === '1',
+      lit: (page.get('mapLit') ?? '').split(',').filter(Boolean),
+    })
+  }],
+  // Murmi's lighthouse chat (#834; stoa-backend#756 not merged): the keyword stand-in in `demo/lighthouseChat.ts`,
+  // from the candidates the server would build. `lighthouseChat=quota` or `=fail` answers as the server would.
+  ['POST', '/students/me/lighthouse-chat', async ({ body }) => {
+    const mode = new URLSearchParams(window.location.search).get('lighthouseChat')
+    if (mode === 'quota') return refuse(429, 'lighthouse_chat_daily_limit', 'Murmi has chatted enough for today.')
+    if (mode === 'fail') return refuse(503, 'lighthouse_chat_unavailable', 'The model did not answer.')
+    const [chat, lighting, years, { schoolYearOf }] = await Promise.all([
+      import('@/dev/demo/lighthouseChat'),
+      import('@/dev/preview/lighting'),
+      import('@/dev/demo/mapYears'),
+      import('@/features/starmap/fold/schoolYear'),
+    ])
+    const studentYear = schoolYearOf(demoProfileNow().grade)
+    const sky = years.withDemoYears(lighting.demoKnowledgeMap(pageStarCount(), 'full'), studentYear)
+    const candidates = await years.demoLighthouseCandidates(sky, studentYear, chat.demoLighthouses())
+    return chat.murmiReply(body as Parameters<typeof chat.murmiReply>[0], candidates)
+  }],
   // The stars around one in full (#503).
   ['GET', '/practice/knowledge-map/stars', async ({ query }) =>
     (await import('@/dev/preview/lighting')).demoKnowledgeStars(pageStarCount(), query.get('around'))],

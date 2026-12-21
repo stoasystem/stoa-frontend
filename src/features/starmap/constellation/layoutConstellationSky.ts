@@ -6,7 +6,7 @@
  *     表外的知识点（后端新加的）先借界内暗星，再排在图形下方；表外的天区没有图形，星排成向日葵点阵。
  *   - 先用 layoutClusteredSky 得到天区、章节和 nebulaId，这些语义一律不变，只改坐标。
  *   - 星座只做等比缩放和平移，不旋转、不变形。同一学科的星座区按重组表的分区（sector）分组，
- *     按阅读顺序排进网格：一个分区放不进本行余下的格子就换行，分区开头的行上方留出分区标题的高度。
+ *     按阅读顺序排进网格：一个分区放不进本行余下的格子就换行（分区标题卡 138 补起不再画，也不留它的高度）。
  *     每格装得下它的天区圆，天区圆互不相交；学科之间照旧沿带子排开。
  *
  * 纯函数，同样的输入得到同样的天空；不看学习状态。
@@ -36,8 +36,6 @@ export const CONSTELLATION_SKY = {
   gapX: 2.4,
   /** 上下相邻两格之间。 */
   gapY: 1.4,
-  /** 分区开头的行上方留给分区标题的高度。 */
-  sectorRoom: 1.6,
   /** 图形放不下的知识点排成的行：间距与每行最多几颗。 */
   looseStep: 1,
   looseRow: 6,
@@ -189,11 +187,10 @@ function layoutFigure(regionId: string, name: string, units: readonly string[] |
 
 /**
  * 按分区排进网格：分区按给定顺序，放不进本行余下的格子就换行（本行为空时照排并折行）。
- * 返回每项的行列，以及哪些行是某个分区的开头。
+ * 返回每项的行列与行数。分区标题不再画在画布上（卡 138 补），行上方不再留它的高度。
  */
-export function sectorGrid(sectors: readonly (string | null)[], cols: number): { at: { row: number; col: number }[]; sectorRows: Set<number>; rows: number } {
+export function sectorGrid(sectors: readonly (string | null)[], cols: number): { at: { row: number; col: number }[]; rows: number } {
   const at: { row: number; col: number }[] = []
-  const sectorRows = new Set<number>()
   let row = 0
   let col = 0
   let i = 0
@@ -204,7 +201,6 @@ export function sectorGrid(sectors: readonly (string | null)[], cols: number): {
       row += 1
       col = 0
     }
-    sectorRows.add(row)
     for (let j = 0; j < run; j += 1) {
       if (col === cols) {
         row += 1
@@ -215,27 +211,26 @@ export function sectorGrid(sectors: readonly (string | null)[], cols: number): {
     }
     i += run
   }
-  return { at, sectorRows, rows: sectors.length === 0 ? 0 : row + 1 }
+  return { at, rows: sectors.length === 0 ? 0 : row + 1 }
 }
 
 /**
- * 一个学科的网格：格子一样大，宽取最宽的星座，高取最高的星座加标签；分区开头的行上方加 sectorRoom。
+ * 一个学科的网格：格子一样大，宽取最宽的星座，高取最高的星座加标签。
  * 格心相对网格左上角。
  */
 function gridOfFigures(figures: readonly LocalFigure[], cols: number) {
   const c = CONSTELLATION_SKY
-  const { at, sectorRows, rows } = sectorGrid(
+  const { at, rows } = sectorGrid(
     figures.map((f) => f.region?.sector ?? null),
     cols,
   )
   const cellW = Math.max(0, ...figures.map((f) => f.w))
   const cellH = Math.max(0, ...figures.map((f) => f.h)) + c.labelRoom
-  const room = (row: number) => (sectorRows.has(row) ? c.sectorRoom : 0)
   const top: number[] = []
   let y = 0
   for (let row = 0; row < rows; row += 1) {
-    top.push(y + room(row))
-    y += room(row) + cellH + c.gapY
+    top.push(y)
+    y += cellH + c.gapY
   }
   const centres = figures.map((_, i) => ({ x: c.gapX / 2 + at[i].col * (cellW + c.gapX) + cellW / 2, y: c.gapY / 2 + top[at[i].row] + cellH / 2 }))
   return { centres, w: cols * (cellW + c.gapX), h: y, cellW, cellH }
@@ -324,8 +319,8 @@ export function layoutConstellationSky(
   return { ...base, nebulae, stars, regions: regionMap, unit: k, figures }
 }
 
-/** 横屏时的重排：宽高倾向、格与格之间的留白（占格子宽高的比例，下方含标签）、分区标题的高度（占格高的比例）。 */
-export const LANDSCAPE_SKY = { aspect: 2.4, gapX: 0.7, gapY: 1.3, sectorRoom: 0.45, galaxyGap: 0.6 } as const
+/** 横屏时的重排：宽高倾向、格与格之间的留白（占格子宽高的比例，下方含标签）。 */
+export const LANDSCAPE_SKY = { aspect: 2.4, gapX: 0.7, gapY: 1.3, galaxyGap: 0.6 } as const
 
 type Arrangeable = Pick<StarMap, 'nebulae' | 'stars' | 'figures'>
 const arranged = new WeakMap<object, { figures: Arrangeable['figures']; stars: StarMap['stars']; moved: ConstellationFigure[] }>()
@@ -365,16 +360,15 @@ export function landscapeConstellationSky<T extends Arrangeable>(map: T): T {
     const cellW = Math.max(1e-6, ...own.map((b) => b.x1 - b.x0))
     const cellH = Math.max(1e-6, ...own.map((b) => b.y1 - b.y0))
     const cols = columnsFor(own.length, c.aspect)
-    const { at, sectorRows, rows } = sectorGrid(
+    const { at, rows } = sectorGrid(
       own.map((b) => sectorOf.get(b.id) ?? null),
       cols,
     )
     const stepX = cellW * (1 + c.gapX)
-    const room = (row: number) => (sectorRows.has(row) ? cellH * c.sectorRoom : 0)
-    const rowTop = Array.from({ length: rows }, (_, row) => Array.from({ length: row }, (_, r) => room(r) + cellH * (1 + c.gapY)).reduce((a, b) => a + b, 0))
+    const stepY = cellH * (1 + c.gapY)
     const w = cols * stepX - cellW * c.gapX
-    const h = rows === 0 ? 0 : rowTop[rows - 1] + room(rows - 1) + cellH
-    const centres = own.map((_, i) => ({ x: at[i].col * stepX + cellW / 2, y: rowTop[at[i].row] + room(at[i].row) + cellH / 2 }))
+    const h = rows === 0 ? 0 : (rows - 1) * stepY + cellH
+    const centres = own.map((_, i) => ({ x: at[i].col * stepX + cellW / 2, y: at[i].row * stepY + cellH / 2 }))
     return { own, centres, w, h }
   })
   // 学科之间：至少照旧，也不少于最宽学科的 galaxyGap，全景两侧不露出邻居。

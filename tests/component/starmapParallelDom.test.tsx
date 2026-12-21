@@ -229,6 +229,8 @@ describe('the star layer is HTML', () => {
     const { container } = showMap({ layer: 'star', nebulaId: 'trigonometry', unitId: 'demo-sine-cosine' }, 10, sky10())
     expect(starLinks(container)).toHaveLength(0)
     const card = screen.getByRole('article', { name: 'Sine and cosine' })
+    // 卡 137：眉题写第几颗与状态。所属星座区那一行已删（卡 136 补）：顶上的路径写着它。
+    expect(within(card).queryByText('Trigonometry')).toBeNull()
     // 卡 140：星卡不再写所属星座；眉题的状态只给读屏。
     expect(card.querySelector('[data-star-belongs]')).toBeNull()
     expect(card.querySelector('[data-star-eyebrow="in_progress"]')).toHaveTextContent('In progress')
@@ -255,7 +257,8 @@ describe('the star layer is HTML', () => {
     showMap({ layer: 'star', nebulaId: 'optics', unitId: 'demo-refraction' }, 10, sky10('physics'))
     const card = screen.getByRole('article', { name: 'Refraction' })
     expect(within(card).getByRole('heading', { name: 'Best learned first' })).toBeInTheDocument()
-    expect(within(card).getByRole('link', { name: 'Sine and cosine' })).toHaveAttribute('href', '/map/math/trigonometry/demo-sine-cosine')
+    // The row's name says its state too (card 136 follow-up), the glyph shows it.
+    expect(within(card).getByRole('link', { name: 'Sine and cosine, In progress' })).toHaveAttribute('href', '/map/math/trigonometry/demo-sine-cosine')
     expect(within(card).getByRole('link', { name: 'Start' })).toHaveAttribute('href', '/chapter/demo-refraction')
   })
 
@@ -294,8 +297,11 @@ describe('the canvas pixel ratio', () => {
 describe('the subject switcher (#72 point 7)', () => {
   it('names the galaxy in focus and links to the others, which the map flies to', () => {
     showMap()
+    // Wide folds the switcher to the planet in focus (card 136): the button names it, the open list links the others.
+    const toggle = screen.getByRole('button', { name: 'Mathematics – change subject' })
+    fireEvent.click(toggle)
     const switcher = screen.getByRole('navigation', { name: 'Subjects' })
-    expect(within(switcher).getByRole('link', { name: 'Mathematics' })).toHaveAttribute('aria-current', 'page')
+    expect(within(switcher).queryByRole('link', { name: 'Mathematics' })).toBeNull()
     expect(within(switcher).getByRole('link', { name: 'Physics' })).toHaveAttribute('href', '/map/physics')
   })
 })

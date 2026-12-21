@@ -22,11 +22,6 @@ const TEXT: CanvasText = {
   next: 'Next',
   collected: 'Collected',
   locked: 'Locked',
-  lit: 'Lit',
-  inProgress: 'In progress',
-  ready: 'Ready to learn',
-  recommended: 'Recommended next',
-  waiting: 'Not unlocked yet',
 }
 
 function sky({ width = 1440, height = 900, reducedMotion = true, map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' }) }: { width?: number; height?: number; reducedMotion?: boolean; map?: StarMap } = {}) {
@@ -122,12 +117,17 @@ describe('第 3 级：星名下不写状态', () => {
     s.counter.texts!.length = 0
     s.engine.setCanvasText({ ...TEXT })
     s.clock.advance(100)
-    const names = s.real.stats.starNames ?? []
-    expect(names.length).toBeGreaterThan(0)
-    expect(names.filter((box) => box.status)).toEqual([])
-    const words = new Set([TEXT.lit, TEXT.inProgress, TEXT.ready, TEXT.recommended, TEXT.waiting])
-    expect(s.counter.texts!.length).toBeGreaterThan(0)
-    expect((s.counter.texts ?? []).filter((each) => words.has(each.text))).toEqual([])
+    const boxes = s.real.stats.starNames ?? []
+    expect(boxes.length).toBeGreaterThan(0)
+    const statusWords = ['Lit', 'In progress', 'Ready to learn', 'Recommended next', 'Not unlocked yet']
+    const texts = s.counter.texts ?? []
+    expect(texts.some((each) => statusWords.includes(each.text))).toBe(false)
+    for (const box of boxes) {
+      // 一行：盒子高就是一行的行高，盒里的字都在同一条基线上。
+      expect(box.y1 - box.y0).toBeLessThanOrEqual(21)
+      const inside = texts.filter((each) => each.x >= box.x0 - 1 && each.x <= box.x1 + 1 && each.y >= box.y0 && each.y <= box.y1)
+      expect(new Set(inside.map((each) => Math.round(each.y))).size).toBeLessThanOrEqual(1)
+    }
     s.engine.destroy()
   })
 })
@@ -146,6 +146,10 @@ describe('常驻动效限额', () => {
 
   it('画布上三类都在时，圈住的星座不再脉动', () => {
     const s = sky({ reducedMotion: false })
+    // 卡 137 补：呼吸的只有对准的星座里该去的那一颗：对准推荐星所在的星座（第 2 级），呼吸与推荐都在屏内。
+    const recommended = s.map.stars.find((star) => star.recommendation && star.nebulaId.startsWith('math-'))!
+    s.engine.focusRegion(recommended.nebulaId)
+    s.settle()
     const cluster = s.map.stars.find((star) => star.nebulaId.startsWith('math-'))!.nebulaId
     s.engine.setMarkedCluster(cluster)
     const alphas: number[] = []

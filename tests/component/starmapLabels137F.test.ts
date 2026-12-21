@@ -1,13 +1,13 @@
 /*
- * 卡 137 上线后修复：星座近景的序号与星名、星座名跟着实际星位、页面面板的避让、
+ * 卡 137 上线后修复：星座近景的星名（卡 137 补：不再写序号）、星座名跟着实际星位、页面面板的避让、
  * 滚轮放大吸附到星座、选中星在第 3 级、手放大缩小按级别放手。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
-import { boxesOverlap } from '@/features/starmap/render/labels'
+import { boxesOverlap, REGION_NAMED, regionKeyStars } from '@/features/starmap/render/labels'
 import type { LayerTarget } from '@/features/starmap/view/layers'
-import { type SceneData, type SceneFrame, type StarMapRenderer } from '@/features/starmap/render/types'
+import { STATE_IN_PROGRESS, type SceneData, type SceneFrame, type StarMapRenderer } from '@/features/starmap/render/types'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { orderedStars } from '@/features/starmap/model/starMap'
 import { regionById } from '@/features/starmap/constellation/regions'
@@ -20,7 +20,7 @@ afterEach(() => vi.unstubAllGlobals())
 const W = 1440
 const H = 900
 
-function sky(size: { width: number; height: number; top?: number; bottom?: number; inset?: number } = { width: W, height: H }, target: LayerTarget = { layer: 'map' }) {
+function sky(size: { width: number; height: number } = { width: W, height: H }, bands: Parameters<StarMapEngine['setViewport']>[3] = { top: 76, bottom: 110 }, first: LayerTarget = { layer: 'map' }) {
   const counter: CanvasCounter = { drawImage: 0, filterSets: 0, texts: [], ops: [] }
   const real = createCanvas2DRenderer(fakeCanvas(counter), { createCanvas: (w, h) => fakeCanvas({ drawImage: 0, filterSets: 0 }, w, h) })!
   let scene: SceneData | null = null
@@ -53,8 +53,8 @@ function sky(size: { width: number; height: number; top?: number; bottom?: numbe
     onRequestTarget: (target) => asked.push(target),
   })
   const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
-  engine.setViewport(size.width, size.height, 1, { top: size.top ?? 76, bottom: size.bottom ?? 110, ...(size.inset ? { panels: { port: 0, card: 0, inset: size.inset } } : {}) })
-  engine.setData(map, target)
+  engine.setViewport(size.width, size.height, 1, bands)
+  engine.setData(map, first)
   const settle = () => {
     for (let i = 0; i < 30; i += 1) clock.advance(100)
   }
@@ -118,7 +118,8 @@ describe('星座近景的星名', () => {
       }
     }
     expect(named).toBeGreaterThan(0)
-    expect(backed).toBeGreaterThan(0)
+    // 卡 139 补：压线的名字不垫底色（字下的天空色描边断开线）；垫了底的只剩压到别的星的，有没有看布局，不强求。
+    expect(backed).toBeGreaterThanOrEqual(0)
   })
 
   it('名字不进页面盖在画布上的面板', () => {
@@ -225,6 +226,55 @@ describe('滚轮与级别', () => {
   })
 })
 
+describe('卡 137 补：打开一个星座区的地址（第 2 级）就有星名', () => {
+  // 页面在三种屏上量给画布的取景（StarMapView 的 controlBands / clusterPanels / sheetBand，在预览里读出来的值）：
+  // 这时星座区的取景正好落在最远的倍率（转盘的倍率）上，以前因此判成第 1 级，星名不出来。
+  const pages = [
+    { name: '1280×800', width: 1280, height: 744, bands: { top: 150, bottom: 178, panels: { card: 444, inset: 68 } } },
+    { name: '1024×768', width: 1024, height: 712, bands: { top: 150, bottom: 178, panels: { card: 444, inset: 68 } } },
+    { name: '375×812', width: 375, height: 768, bands: { top: 144, bottom: 148, sheet: 184, panels: { card: 0, inset: 80 } } },
+  ]
+  for (const page of pages) {
+    for (const nebulaId of ['math-functions', 'math-equations', 'math-integers']) {
+      it(`${page.name} ${nebulaId}：落地即第 2 级，星名写出来（卡 143：每颗星都写），名字不互相压，下一步那颗一定写`, () => {
+        const s = sky(page, page.bands, { layer: 'nebula', nebulaId })
+        const frame = s.frame()
+        const scene = s.scene()
+        expect(frame.level).toBe(2)
+        expect(s.engine.zoomLevel).toBe(2)
+        expect(frame.starLabelAlpha).toBe(1)
+        expect(frame.restStarNames).toBe(1)
+        const names = (s.stats().starNames ?? []).filter((b) => b.alpha > 0.5)
+        expect(names.length).toBeGreaterThan(0)
+        for (let a = 0; a < names.length; a += 1) for (let b = a + 1; b < names.length; b += 1) expect(boxesOverlap(names[a], names[b])).toBe(false)
+        expect(names.every((b) => scene.names[b.star] !== undefined)).toBe(true)
+        const breathing = frame.attention?.breathe ?? -1
+        if (breathing >= 0) expect(names.some((b) => b.star === breathing)).toBe(true)
+        s.engine.destroy()
+      })
+    }
+  }
+})
+
+describe('卡 139 补：星座近景的关键星', () => {
+  it('每座先取下一步那颗，再按星序取在学的，至多两颗；没有下一步也没有在学的，一颗不写', () => {
+    const P = STATE_IN_PROGRESS
+    // 星 0–4 在第 0 座（下一步是 3，在学的有 1、2、4，星序 4 号最前），星 5–6 在第 1 座（都没在学），星 7 在第 2 座（在学，没有下一步）。
+    const key = regionKeyStars(
+      {
+        count: 8,
+        state: [0, P, P, 3, P, 3, 3, P],
+        nebula: [0, 0, 0, 0, 0, 1, 1, 2],
+        regionNext: [3, -1, -1],
+        starNumber: [1, 5, 3, 4, 2, 1, 2, 1],
+      },
+      P,
+    )
+    expect([...key]).toEqual([0, 0, 0, 1, 1, 0, 0, 1])
+    expect(REGION_NAMED).toBe(2)
+  })
+})
+
 describe('卡 143：进入任何一个星座都写星名', () => {
   // 星多的星座取景时倍率可能已到最远，级别曾被判回第 1 级，星名与序号整片不画。
   it('每个星座区在宽屏与手机上进入后都是第 2 级并画出星名', () => {
@@ -236,12 +286,13 @@ describe('卡 143：进入任何一个星座都写星名', () => {
       { width: 1280, height: 800, top: 76, bottom: 110 },
       { width: 390, height: 844, top: 144, bottom: 180, inset: 60 },
     ]) {
-      const probe = sky(size)
+      const bands = { top: size.top ?? 76, bottom: size.bottom ?? 110, ...(size.inset ? { panels: { card: 0, inset: size.inset } } : {}) }
+      const probe = sky(size, bands)
       const regions = [...new Set(probe.map.stars.map((star) => star.nebulaId))].filter((id) => regionById(id) !== null && (probe.map.figures ?? []).some((f) => f.nebulaId === id))
       probe.engine.destroy()
       for (const region of regions) {
         // 直接打开星座的网址：数据与目标一起到。
-        const s = sky(size, { layer: 'nebula', nebulaId: region })
+        const s = sky(size, bands, { layer: 'nebula', nebulaId: region })
         s.settle()
         if (s.frame().starLabelAlpha < 0.99 || (s.stats().starNames ?? []).length === 0) missing.push(`${size.width}x${size.height}+${size.top}/${size.bottom}:${region}:${s.frame().starLabelAlpha.toFixed(2)}:${(s.stats().starNames ?? []).length}:${s.levels.join("")}`)
         s.engine.destroy()

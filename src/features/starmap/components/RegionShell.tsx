@@ -1,14 +1,15 @@
 /*
- * 卡 137 星座近景（第 2、3 级）的 DOM 部分：页头、底部学习顺序条、
- * 缩放级别控件、「先学 <星座>」胶囊。画布上的星、连线与序号是 Z 包画的。
+ * 卡 137 星座近景（第 2、3 级）的 DOM 部分：页头、底部学习顺序条、缩放级别控件（卡 142：宽屏星座页唯一的缩放）与「先学 <星座>」胶囊（左右「从哪里来 / 学完通往」
+ * 侧栏已去掉，卡 139 补 / 卡 140）。画布上的星、连线与序号是 Z 包画的。
  * 第 2 级 = 对准一个星座区（nebula 层），第 3 级 = 选中其中一颗星（star 层，星卡打开）。
  */
 import { Minus, Plus } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Fraction } from '@/components/common/Numerals'
-import { StarGlyph } from '@/features/starmap/components/StarGlyph'
 import { regionById, regionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import { shortNameOf, starLook, type Star, type StarMap } from '@/features/starmap/model/starMap'
+import { StarGlyph } from '@/features/starmap/components/StarGlyph'
 import { cn } from '@/lib/utils'
 import '@/features/starmap/components/shell137.css'
 
@@ -45,6 +46,7 @@ export function RegionHeading({
   fullName = name,
   wide,
   onGo,
+  titleSlot,
 }: {
   map: StarMap
   nebulaId: string
@@ -53,6 +55,8 @@ export function RegionHeading({
   fullName?: string
   wide: boolean
   onGo: (nebulaId: string) => void
+  /** 卡 138 补：把标题包一层（星座名旁的 ▾ 打开星座列表）。 */
+  titleSlot?: (title: ReactNode) => ReactNode
 }) {
   const { t } = useTranslation('starmap')
   const members = regionMembers(map, nebulaId)
@@ -76,9 +80,12 @@ export function RegionHeading({
           {t(constellationKey)}
         </p>
       )}
-      <h1 title={fullName} aria-label={fullName} className="m-0 min-w-0 max-w-full t-title-1 t-name t-clamp-1">
-        {name}
-      </h1>
+      {/* 卡 143：标题写短名，悬停与读屏给全名；卡 138 补：标题外包一层（星座名旁的 ▾ 打开星座列表）。 */}
+      {(titleSlot ?? ((title: ReactNode) => title))(
+        <h1 title={fullName} aria-label={fullName} className="m-0 min-w-0 max-w-full t-title-1 t-name t-clamp-1">
+          {name}
+        </h1>,
+      )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span data-starmap-lit className="inline-flex items-baseline gap-1.5">
           <span className="sr-only">{t('summary.lit', { lit, total: members.length })}</span>
@@ -87,7 +94,7 @@ export function RegionHeading({
           </span>
         </span>
         {wide && members.length > 0 && members.length <= 24 && (
-          <span aria-hidden="true" data-region-segments className="t-segments w-[calc(var(--starmap-order-step)*2.4)]">
+          <span aria-hidden="true" data-region-segments className="t-segments w-[var(--starmap-segments-width)]">
             {members.map((s) => (
               <span key={s.unitId} data-on={s.state === 'lit' ? '' : undefined} />
             ))}
@@ -109,7 +116,7 @@ export function RegionHeading({
   )
 }
 
-/** 缩放级别控件：− 第 N 级 +。− 退一级；第 2 级的 + 选中该接着学的星，第 3 级的 + 放大画布。 */
+/** 缩放级别控件（卡 142：宽屏星座页只留它，右下那一对收起）：− 第 N 级 +。− 退一级；第 2 级的 + 选中该接着学的星，第 3 级的 + 放大画布。 */
 export function ZoomLevelControl({
   level,
   onOut,

@@ -10,13 +10,14 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
+import { starLabel } from '@/features/starmap/model/starMap'
 import { CLUSTER_FRAME } from '@/features/starmap/view/semanticZoom'
 import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
 import { figureBox } from '@/features/starmap/render/constellations'
 import { placeEdgeBox } from '@/features/starmap/render/links'
 import { STATE_IN_PROGRESS, type SceneData, type SceneFrame, type StarMapRenderer } from '@/features/starmap/render/types'
 import { landscapeConstellationSky, sectorGrid } from '@/features/starmap/constellation/layoutConstellationSky'
-import { REGIONS_137 } from '@/features/starmap/constellation/constellationSky.data'
+import { REGIONS_137, SECTORS_137 } from '@/features/starmap/constellation/constellationSky.data'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { sheetBand } from '@/features/starmap/view/layers'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
@@ -31,13 +32,14 @@ const GEOMETRY = 'math-plane-geometry'
 
 type Fill = { x: number; y: number; w: number; h: number; style: string }
 
-function recordingContext(fills: Fill[]) {
+function recordingContext(fills: Fill[], texts: string[] = []) {
   const store: Record<string | symbol, unknown> = { globalAlpha: 1, font: '' }
   return new Proxy(store, {
     get(target, prop) {
       if (prop in target) return target[prop]
       if (prop === 'createRadialGradient' || prop === 'createLinearGradient') return () => ({ addColorStop() {} })
       if (prop === 'measureText') return (text: string) => ({ width: 8 * String(text).length })
+      if (prop === 'fillText' || prop === 'strokeText') return (text: string) => texts.push(String(text))
       if (prop === 'fillRect') return (x: number, y: number, w: number, h: number) => fills.push({ x, y, w, h, style: String(target.fillStyle) })
       return () => undefined
     },
@@ -53,8 +55,9 @@ function recordingContext(fills: Fill[]) {
 
 function view(width: number, height: number, data: KnowledgeMapResponse, target: Parameters<StarMapEngine['setData']>[1] = { layer: 'map' }) {
   const fills: Fill[] = []
+  const texts: string[] = []
   const counter: CanvasCounter = { drawImage: 0, filterSets: 0, texts: [] }
-  const main = { width: 1, height: 1, getContext: () => recordingContext(fills) } as unknown as HTMLCanvasElement
+  const main = { width: 1, height: 1, getContext: () => recordingContext(fills, texts) } as unknown as HTMLCanvasElement
   const real = createCanvas2DRenderer(main, { createCanvas: (w, h) => fakeCanvas(counter, w, h) })!
   let frame: SceneFrame | null = null
   let scene: SceneData | null = null
@@ -75,8 +78,9 @@ function view(width: number, height: number, data: KnowledgeMapResponse, target:
   engine.setData(projectStarMap(data, { subjectId: 'math', language: 'de' }), target)
   for (let i = 0; i < 30; i += 1) clock.advance(100)
   fills.length = 0
+  texts.length = 0
   real.draw(frame!)
-  return { stats: real.stats, scene: scene!, frame: frame!, fills }
+  return { stats: real.stats, scene: scene!, frame: frame!, fills, texts }
 }
 
 describe('横屏重排', () => {
@@ -128,6 +132,22 @@ describe.each([
   })
 })
 
+// 卡 138 补：画布上不再写分区标题（大写的分区名与后面拉到行尾的细线），分区只在星座列表里分组。
+describe('分区标题', () => {
+  for (const [label, width, height, target] of [
+    ['宽屏转盘', 1440, 900, { layer: 'map' }],
+    ['手机转盘', 390, 844, { layer: 'map' }],
+    ['宽屏星座近景', 1440, 900, { layer: 'nebula', nebulaId: GEOMETRY }],
+  ] as const) {
+    it(`画布上不写（${label}）`, () => {
+      const { scene, texts } = view(width, height, demoKnowledgeMap(1000), target)
+      expect(scene).not.toHaveProperty('sectors')
+      const headings = SECTORS_137.map((s) => s.names.de.toLocaleUpperCase())
+      expect(texts.filter((text) => headings.includes(text))).toEqual([])
+    })
+  }
+})
+
 describe('手机进入天区', () => {
   it('学习中的星留在左右安全边以内', () => {
     const data = demoKnowledgeMap(1000)
@@ -141,7 +161,7 @@ describe('手机进入天区', () => {
       ),
     }
     const { scene, frame } = view(390, 844, edited, { layer: 'nebula', nebulaId: GEOMETRY })
-    const i = scene.names.findIndex((name, k) => name === (leftmost.shortName || leftmost.name) && scene.nebulae[scene.nebula[k]].topicId === GEOMETRY)
+    const i = scene.names.findIndex((name, k) => name === starLabel(leftmost) && scene.nebulae[scene.nebula[k]].topicId === GEOMETRY)
     expect(scene.state[i]).toBe(STATE_IN_PROGRESS)
     expect(frame.x[i]).toBeGreaterThanOrEqual(CLUSTER_FRAME.phone.padX - 0.5)
     expect(frame.x[i]).toBeLessThanOrEqual(390 - CLUSTER_FRAME.phone.padX + 0.5)

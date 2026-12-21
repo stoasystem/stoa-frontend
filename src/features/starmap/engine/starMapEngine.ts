@@ -36,7 +36,7 @@
  * pans; a drag is never a tap.
  */
 import { nebulaLinks, routeChapterIndices, starLinkIndices } from '@/features/starmap/model/links'
-import { orderedNebulae, orderedStars, STAR_LOOKS, starLook, type Star, type StarMap } from '@/features/starmap/model/starMap'
+import { orderedNebulae, orderedStars, STAR_LOOKS, starLabel, starLook, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { BREATHE, breathAt, easeStandard, motionPolicy, type MotionPolicy } from '@/features/starmap/motion/motionPolicy'
 import {
   REGION_ACTIVE,
@@ -44,8 +44,8 @@ import {
   REGION_LOCKED,
   REGION_STARTED,
   REGION_UNTOUCHED,
-  STATE_IN_PROGRESS,
   STATE_LIT,
+  STATE_WAITING,
   type CanvasText,
   type EdgeLabelBox,
   type SceneData,
@@ -54,9 +54,10 @@ import {
   type StarMapRenderer,
   type StarMapTheme,
 } from '@/features/starmap/render/types'
-import { regionById, regionProgress, type RegionState } from '@/features/starmap/constellation/regions'
+import { regionById, regionProgress, restingNext, type RegionState } from '@/features/starmap/constellation/regions'
 import { ATTN } from '@/lib/attention'
-import { liveKinds, type LiveKind } from '@/features/starmap/render/constellation137'
+import { liveKinds, unlockMs, type LiveKind } from '@/features/starmap/render/constellation137'
+import { unlockedBy } from '@/features/starmap/lighting/unlocked'
 import {
   baseScale,
   clampView,
@@ -93,6 +94,8 @@ import { createStarDrag, linkedStars, stepStarDrag, type StarDrag } from '@/feat
 import { shortestDx } from '@/features/starmap/render/links'
 import type { FindStarPath } from '@/features/starmap/model/missingStars'
 import { nebulaShade } from '@/features/starmap/render/galaxy'
+import { watchLabelFont } from '@/features/starmap/render/labelType'
+import { FIGURE_HOVER } from '@/features/starmap/render/constellations'
 import { clusterRoom, constellationView, framedView, hitsNebulaName, interpolateView, sameTarget, starPickRadius, viewForTarget, wholeNebulaView, type LayerTarget } from '@/features/starmap/view/layers'
 import {
   anchorAt,
@@ -233,7 +236,15 @@ const CAROUSEL_EASE = cubicBezier(CAROUSEL.turnEase)
 const REGION_STATE_INDEX: Record<RegionState, number> = { done: REGION_DONE, active: REGION_ACTIVE, started: REGION_STARTED, untouched: REGION_UNTOUCHED }
 
 type Transition =
-  | { kind: 'zoom'; startedAt: number; durationMs: number; flight: (t: number) => View; ease?: (t: number) => number }
+  | {
+      kind: 'zoom'
+      startedAt: number
+      durationMs: number
+      flight: (t: number) => View
+      ease?: (t: number) => number
+      /** Where a flight to a route's choice lands, asked again if the page area changes on the way (`setViewport`). */
+      aim?: () => View
+    }
   | { kind: 'crossfade'; startedAt: number; durationMs: number }
 
 type Pointer = { x: number; y: number }
@@ -474,6 +485,11 @@ export class StarMapEngine {
   private hoverPoint: Pointer | null = null
   /** That cluster, by index, or -1: drawn while stars are still too small to pick one by one. */
   private hoverRing = -1
+  /** 卡 139 补：鼠标悬停的星座（天区下标），没有为 -1；一次只有一座。 */
+  private hoverFigure = -1
+  /** 每个天区悬停提亮走到哪（0..1，线性；画时缓动），150 ms 走完，减少动效时一步到位。 */
+  private figureGlowAt = new Float32Array(0)
+  private figureGlow = new Float32Array(0)
   private pressedStar = -1
   /** The path to a star found from Ask (#489), by unit id, and how far it is drawn in (eased); kept while it eases out. */
   private path: FoundPath | null = null
@@ -517,6 +533,7 @@ export class StarMapEngine {
   private carouselStep = 0
   private carouselRoom: number = CAROUSEL.cardPx
   private carouselKeepout = { top: 0, bottom: 0 }
+  private carouselTitle = 0
   /** 卡 139 L：各座星的外接圆（落地金圈按它画）上下离格心最远多少，地图单位里取最大的一座。 */
   private carouselReach = 0
   private turnGoal = -1
@@ -529,6 +546,8 @@ export class StarMapEngine {
   private l3Pending: string | null = null
   /** 刚点亮的星的白闪、星座连线描金：开始的时间。 */
   private flashes: { star: number; at: number }[] = []
+  /** 卡 137 补：刚点亮的星解锁的星：from 点亮的那颗（没有为 -1），star 解锁的那颗，开始的时间。 */
+  private unlocks: { from: number; star: number; at: number }[] = []
   private draws: { nebula: number; at: number; collect: boolean }[] = []
   private canvasText: CanvasText | undefined
 
@@ -542,6 +561,25 @@ export class StarMapEngine {
     this.now = options.now ?? this.scheduler.now ?? (() => performance.now())
     this.policy = motionPolicy(options.reducedMotion)
     this.renderer.setTheme(options.theme)
+    this.watchLabelFont(options.theme.fontFamily)
+  }
+
+  /** 卡 139 补：标签的网络字体：到位之前不写标签；每到一种字重，量过的字宽作废、重画。 */
+  private labelFont = { family: '', ready: true, epoch: 0, stop: () => {} }
+
+  private watchLabelFont(family: string): void {
+    if (family === this.labelFont.family) return
+    this.labelFont.stop()
+    const font = { family, ready: true, epoch: this.labelFont.epoch, stop: () => {} }
+    const watch = watchLabelFont(family, () => {
+      if (this.labelFont !== font || this.destroyed) return
+      font.ready = true
+      font.epoch += 1
+      this.invalidate()
+    })
+    font.ready = watch.ready
+    font.stop = watch.stop
+    this.labelFont = font
   }
 
   // ---- inputs from React ------------------------------------------------
@@ -560,9 +598,10 @@ export class StarMapEngine {
       } else {
         // States, names or lines may have changed: draw them, but keep the view and any flight.
         const litBefore = this.litUnits()
+        const waitingBefore = this.waitingUnits()
         this.load(this.target, true, true)
         this.centred = centred
-        this.celebrate(litBefore)
+        this.celebrate(litBefore, waitingBefore)
       }
       if (target.layer !== 'map') {
         // A nebula or star lives under its own galaxy's route: the header names that galaxy now.
@@ -664,7 +703,8 @@ export class StarMapEngine {
       recommended: -1,
       recommendations: [],
       nebula: new Uint16Array(count),
-      names: this.stars.map((star) => star.shortName || star.name),
+      // The labels drawn on the canvas: a star's short name where it has one (the rest of the page says the full name).
+      names: this.stars.map(starLabel),
       skills: this.stars.map((star) => star.skills.map((skill) => skill.lit)),
       skillExtension: this.stars.map((star) => star.skills.map((skill) => skill.extension === true)),
       nebulae: nebulae.map((nebula) => {
@@ -801,6 +841,7 @@ export class StarMapEngine {
     scene.regionState = new Uint8Array(count)
     scene.regionStart = new Int32Array(count).fill(-1)
     scene.starNumber = new Uint16Array(scene.count)
+    scene.regionNext = new Int32Array(count).fill(-1)
     for (let n = 0; n < count; n += 1) {
       const nebula = scene.nebulae[n]
       if (regionById(nebula.topicId)) {
@@ -812,7 +853,8 @@ export class StarMapEngine {
         scene.regionState[n] = nebula.lit === nebula.total && nebula.total > 0 ? REGION_DONE : nebula.lit > 0 ? REGION_STARTED : REGION_UNTOUCHED
       }
     }
-    // 序号与学习顺序条、星卡的「第 n 颗」同一个次序：重组表的星序在前，表外落到本区的按 order 接在后面（RegionShell 的 regionMembers）。
+    // 星序：重组表的星序在前，表外落到本区的按 order 接在后面（RegionShell 的 regionMembers）。不画出来：描金按它定方向，
+    // 呼吸的那一颗（restingNext）按它挑。
     const byNebula = new Map<string, Star[]>()
     for (const star of map.stars) byNebula.set(star.nebulaId, [...(byNebula.get(star.nebulaId) ?? []), star])
     for (const [nebulaId, members] of byNebula) {
@@ -824,14 +866,10 @@ export class StarMapEngine {
         const i = starIndex.get(star.unitId)
         if (i !== undefined) scene.starNumber![i] = k + 1
       })
+      const n = this.nebulaIndex.get(nebulaId)
+      const next = restingNext(members)
+      if (n !== undefined && next) scene.regionNext[n] = starIndex.get(next.unitId) ?? -1
     }
-    const sectors = new Map<string, number[]>()
-    for (const figure of map.figures ?? []) {
-      const n = this.nebulaIndex.get(figure.nebulaId)
-      if (n === undefined || !figure.sectorName) continue
-      sectors.set(figure.sectorName, [...(sectors.get(figure.sectorName) ?? []), n])
-    }
-    scene.sectors = [...sectors].map(([name, nebulae]) => ({ name, nebulae }))
   }
 
   /** 点亮的星，按 unitId。 */
@@ -842,18 +880,39 @@ export class StarMapEngine {
     return lit
   }
 
-  /** 卡 137：同一张天空上新点亮的星白闪一次，它的星座连线描金；整座收集完成时按星序逐段描金。 */
-  private celebrate(before: ReadonlySet<string>) {
+  /** 画成等待中（前置未点亮）的星，按 unitId。 */
+  private waitingUnits(): Set<string> {
+    const waiting = new Set<string>()
+    const state = this.scene?.state
+    if (state) this.stars.forEach((star, i) => state[i] === STATE_WAITING && waiting.add(star.unitId))
+    return waiting
+  }
+
+  /**
+   * 卡 137：同一张天空上新点亮的星白闪一次，它的星座连线描金；整座收集完成时按星序逐段描金。
+   * 卡 137 补：它解锁的星（先修因此全部点亮、刚才还画成等待中的）随后亮起来，金线从它描过去（ATTN.unlock）。
+   * 每次点亮只播一次：下一次 setData 比的是这一次的状态。减少动态效果时都不播。
+   */
+  private celebrate(before: ReadonlySet<string>, waitingBefore: ReadonlySet<string> = new Set()) {
     const scene = this.scene
     if (!scene?.figures?.length || !this.drewFirstFrame || !this.policy.breathing) return
     const now = this.now()
     const nebulae = new Set<number>()
+    const lit = new Set<string>()
     this.stars.forEach((star, i) => {
       if (scene.state[i] !== STATE_LIT || before.has(star.unitId)) return
       this.flashes.push({ star: i, at: now })
       nebulae.add(scene.nebula[i])
+      lit.add(star.unitId)
     })
     for (const n of nebulae) this.draws.push({ nebula: n, at: now, collect: scene.regionState?.[n] === REGION_DONE })
+    if (this.map) {
+      for (const [unitId, by] of unlockedBy(this.map, lit)) {
+        const i = this.starIndex.get(unitId)
+        if (i === undefined || !waitingBefore.has(unitId) || scene.state[i] === STATE_WAITING) continue
+        this.unlocks.push({ from: this.starIndex.get(by) ?? -1, star: i, at: now })
+      }
+    }
     if (nebulae.size > 0) this.invalidate()
   }
 
@@ -876,17 +935,20 @@ export class StarMapEngine {
       this.transition = null
     } else if (motion === 'fly') {
       this.cancelGestures()
-      let to = this.viewFor(target)
-      // A star opens at least as close as the map already is.
-      if (target.layer === 'star') to = this.limit(this.keepStar(to, target))
-      let flightMs = target.layer === 'map' && target.flightMs ? target.flightMs : ZOOM.flightMs
-      // 卡 137：双击的星飞到第 3 级。
-      if (target.layer === 'star' && this.l3Pending === target.unitId) {
-        const n = this.nebulaIndex.get(target.nebulaId)
-        if (n !== undefined) to = this.limit({ ...to, k: Math.max(to.k, LEVELS.doubleTap * this.fitK(n)) })
-        flightMs = LEVELS.flyMs
+      const doubleTapped = target.layer === 'star' && this.l3Pending === target.unitId
+      const aim = () => {
+        let to = this.viewFor(target)
+        // A star opens at least as close as the map already is.
+        if (target.layer === 'star') to = this.limit(this.keepStar(to, target))
+        // 卡 137：双击的星飞到第 3 级。
+        if (doubleTapped) {
+          const n = this.nebulaIndex.get(target.nebulaId)
+          if (n !== undefined) to = this.limit({ ...to, k: Math.max(to.k, LEVELS.doubleTap * this.fitK(n)) })
+        }
+        return to
       }
-      this.panTo(to, flightMs)
+      const flightMs = doubleTapped ? LEVELS.flyMs : target.layer === 'map' && target.flightMs ? target.flightMs : ZOOM.flightMs
+      this.panTo(aim(), flightMs, aim)
     }
     this.l3Pending = null
     this.positionsStale = true
@@ -910,7 +972,6 @@ export class StarMapEngine {
       bands.top !== this.viewport.top ||
       bands.bottom !== this.viewport.bottom ||
       bands.sheet !== this.viewport.sheet ||
-      bands.panels?.port !== was?.port ||
       bands.panels?.card !== was?.card ||
       bands.panels?.inset !== was?.inset
     this.viewport = { width, height, top: bands.top, bottom: bands.bottom, sheet: bands.sheet, panels: bands.panels }
@@ -924,6 +985,17 @@ export class StarMapEngine {
     if (orientation !== this.orientation) {
       this.orientation = orientation
       if (this.source && (!this.sky || this.source.figures?.length)) this.load(this.target, false)
+    }
+    // 飞行途中页面区域变了（宽屏星卡关上、右上一列回来，顶线变高）：落点按新的区域重算，余下的时间飞过去。
+    // 不然落在旧区域的全景倍率上，新区域里那已比全景近，停在第 2 级，转盘不出来。
+    const flight = this.transition
+    if (changed && this.map && flight?.kind === 'zoom' && flight.aim && this.drewFirstFrame) {
+      const left = flight.startedAt + flight.durationMs - this.now()
+      if (left > 0) this.panTo(flight.aim(), left, flight.aim)
+      else {
+        this.transition = null
+        this.view = flight.aim()
+      }
     }
     if (changed && this.map && !this.transition) {
       const carousel = this.drewFirstFrame && this.carouselStep > 0 && this.target.layer === 'map' && this.level === 1
@@ -970,6 +1042,7 @@ export class StarMapEngine {
 
   setTheme(theme: StarMapTheme): void {
     this.renderer.setTheme(theme)
+    this.watchLabelFont(theme.fontFamily)
     this.invalidate()
   }
 
@@ -1147,6 +1220,13 @@ export class StarMapEngine {
     this.invalidate()
   }
 
+  /** 卡 138 补：正中星座上方标题块的高度，CSS px：正中星座框从它下面起。 */
+  setCarouselTitle(px: number): void {
+    const room = Math.max(0, Math.round(px))
+    if (room === this.carouselTitle) return
+    this.resettleCarousel(() => (this.carouselTitle = room))
+  }
+
   /** 卡 139 L：贴边的气泡（首次落地的公告）在舞台上的上下边，CSS px；正中星座框让出它，null 时收回。 */
   setCarouselBubble(bubble: { y0: number; y1: number } | null): void {
     const next = bubbleKeepout(this.viewport, this.carouselRoom, bubble && { y0: Math.round(bubble.y0), y1: Math.round(bubble.y1) })
@@ -1210,7 +1290,7 @@ export class StarMapEngine {
   }
 
   /** Move the view: a short flight, or a crossfade under reduced motion. */
-  private panTo(to: View, flightMs = this.policy.layerMs): void {
+  private panTo(to: View, flightMs = this.policy.layerMs, aim?: () => View): void {
     this.inertia.stop()
     this.zoomGlide = null
     const now = this.now()
@@ -1222,7 +1302,7 @@ export class StarMapEngine {
       this.view = to
     } else {
       const flight = interpolateView(this.view, to, Math.min(this.viewport.width, this.viewport.height), baseScale(this.viewport, this.bounds))
-      this.transition = { kind: 'zoom', startedAt: now, durationMs: flightMs, flight }
+      this.transition = { kind: 'zoom', startedAt: now, durationMs: flightMs, flight, aim }
     }
     this.positionsStale = true
   }
@@ -1425,21 +1505,108 @@ export class StarMapEngine {
   }
 
   /**
-   * The cursor over `(x, y)` for a mouse: `grab` over a star that can be
-   * dragged, `grabbing` while one is, else '' (the stage's own).
+   * The cursor over `(x, y)` for a mouse (卡 139 补): `pointer` over anything a click opens (a star, a
+   * constellation, "Next:", a cluster from far out) -- never a magnifier; `grab` over empty sky that can
+   * be panned (or the carousel turned), `grabbing` while the sky or a star is dragged, else ''.
    */
-  cursorAt(x: number, y: number): '' | 'pointer' | 'zoom-in' | 'grab' | 'grabbing' {
-    if (this.grab?.dragging) return 'grabbing'
+  cursorAt(x: number, y: number): '' | 'pointer' | 'grab' | 'grabbing' {
+    // 卡 139 补：拖着（星或天空）是 grabbing。
+    if (this.grab?.dragging || (this.dragging && this.pointers.size > 0)) return 'grabbing'
     if (this.pointers.size > 0) return ''
-    if (this.grabbable(x, y, 'mouse') >= 0) return 'grab'
-    if (this.carouselOn()) return this.hoverRingAt(x, y) >= 0 ? 'zoom-in' : this.carouselHit(x, y) >= 0 ? 'pointer' : ''
-    // From far out, a click on a cluster goes into it (#756): the magnifier says
-    // so, as its ring does (`hoverRingAt`), while no single star can be picked yet.
-    if (this.hoverRingAt(x, y) >= 0) return 'zoom-in'
+    // 卡 139 补：能点的（星座、星、「下一步：」、星团）一律是手指，星图上不再用放大镜（zoom-in）。
+    // 能拖动的星也是手指：按下拖开才是 grabbing。
+    if (this.clickableAt(x, y)) return 'pointer'
+    // 空的天空：能平移（或转转盘）才是 grab。
+    return this.canPan() ? 'grab' : ''
+  }
+
+  /** 卡 139 补：`(x, y)` 上有能点的东西：一颗星、「下一步：」、转盘上的星座、远处的星团、星座或天区。 */
+  private clickableAt(x: number, y: number): boolean {
+    if (this.grabbable(x, y, 'mouse') >= 0 || this.nextNameAt(x, y)) return true
+    if (this.carouselOn()) return this.carouselHit(x, y) >= 0
+    if (this.hoverRingAt(x, y) >= 0 || this.figureHoverAt(x, y) >= 0) return true
     // Everything on this map is reached by clicking it, and the pointer never
     // said so: over a star or a nebula the cursor stayed the arrow, so the
     // whole sky read as a picture rather than something to open.
-    return this.wouldChoose(x, y) ? 'pointer' : ''
+    // 空白处一点在星卡打开时是关掉它，那不算「能点的东西」：空白处照样是 grab。
+    return this.wouldChoose(x, y) && !this.emptySkyAt(x, y)
+  }
+
+  /** 空白处：既不在星上，也不在天区、星座名上（`wouldChoose` 在星卡打开时也把这里算作能点）。 */
+  private emptySkyAt(x: number, y: number): boolean {
+    if (this.nextNameAt(x, y) || this.pickStar(x, y) || this.beaconAt(x, y) || this.nebulaNameAt(x, y)) return false
+    return !(this.nebulaAt(x, y) ?? this.nearestStar(x, y, starPickRadius(this.glyphSize, this.zoom.pickable)))
+  }
+
+  /** 卡 139 补：拖动空白处会不会动：转盘上能转到别座，别处平移会改变视图（地图整张放得下时不会）。 */
+  private canPan(): boolean {
+    if (!this.map || this.viewport.width === 0 || this.transition) return false
+    if (this.carouselOn()) return this.nebulaIds.length > 1
+    const probe = 24
+    const moved = (v: View) => Math.abs(v.cx - this.view.cx) > 1e-6 || Math.abs(v.cy - this.view.cy) > 1e-6
+    return [
+      [probe, 0],
+      [-probe, 0],
+      [0, probe],
+      [0, -probe],
+    ].some(([dx, dy]) => moved(panBy(this.view, dx, dy, this.viewport, this.bounds, this.wrap)))
+  }
+
+  /**
+   * 卡 139 补：鼠标下的星座（天区下标），没有为 -1：星座天空里，指着它的星、连线或外框（留 28 px）时。
+   * 转盘上是转盘的命中；一次只算一座，取外框中心最近的。
+   */
+  private figureHoverAt(x: number, y: number): number {
+    if (!this.figured || !this.scene || this.pointers.size > 0) return -1
+    if (this.carouselOn()) return this.carouselHit(x, y)
+    const scene = this.scene
+    const star = this.hoverable(x, y)
+    if (star >= 0) return scene.nebula[star]
+    const boxes = new Map<number, { x0: number; y0: number; x1: number; y1: number }>()
+    for (let i = 0; i < scene.count; i += 1) {
+      const n = scene.nebula[i]
+      const b = boxes.get(n)
+      if (!b) boxes.set(n, { x0: this.x[i], y0: this.y[i], x1: this.x[i], y1: this.y[i] })
+      else boxes.set(n, { x0: Math.min(b.x0, this.x[i]), y0: Math.min(b.y0, this.y[i]), x1: Math.max(b.x1, this.x[i]), y1: Math.max(b.y1, this.y[i]) })
+    }
+    let best = -1
+    let bestGap = Infinity
+    for (const [n, b] of boxes) {
+      const pad = 28
+      if (x < b.x0 - pad || x > b.x1 + pad || y < b.y0 - pad || y > b.y1 + pad) continue
+      const d = Math.hypot((b.x0 + b.x1) / 2 - x, (b.y0 + b.y1) / 2 - y)
+      if (d < bestGap) {
+        best = n
+        bestGap = d
+      }
+    }
+    return best
+  }
+
+  /** 卡 139 补：悬停提亮往目标走一帧；还在走就要下一帧。 */
+  private stepFigureGlow(dt: number): boolean {
+    const count = this.nebulaIds.length
+    if (this.figureGlowAt.length !== count) {
+      this.figureGlowAt = new Float32Array(count)
+      this.figureGlow = new Float32Array(count)
+    }
+    const step = this.options.reducedMotion ? 1 : dt / FIGURE_HOVER.ms
+    let moving = false
+    for (let n = 0; n < count; n += 1) {
+      const goal = n === this.hoverFigure ? 1 : 0
+      const at = this.figureGlowAt[n]
+      const next = goal > at ? Math.min(goal, at + step) : Math.max(goal, at - step)
+      this.figureGlowAt[n] = next
+      // ease-in-out
+      this.figureGlow[n] = next * next * (3 - 2 * next)
+      if (next !== goal) moving = true
+    }
+    return moving
+  }
+
+  /** 卡 139 补：当前悬停提亮的星座（测试用），没有为 -1。 */
+  get hoveredFigure(): number {
+    return this.hoverFigure
   }
 
   /**
@@ -1482,7 +1649,7 @@ export class StarMapEngine {
   /** Whether a tap here would open something. The same reach `choose` uses. */
   private wouldChoose(x: number, y: number): boolean {
     if (!this.map || this.viewport.width === 0) return false
-    if (this.pickStar(x, y) || this.beaconAt(x, y)) return true
+    if (this.nextNameAt(x, y) || this.pickStar(x, y) || this.beaconAt(x, y)) return true
     const target = this.target
     const named = this.nebulaNameAt(x, y)
     if (named) return !(target.layer === 'nebula' && target.nebulaId === named)
@@ -1724,6 +1891,7 @@ export class StarMapEngine {
 
   destroy(): void {
     this.destroyed = true
+    this.labelFont.stop()
     if (this.handle !== null) this.scheduler.cancel(this.handle)
     this.handle = null
     this.renderer.destroy()
@@ -1936,7 +2104,7 @@ export class StarMapEngine {
   }
 
   private slot() {
-    return carouselSlot(this.viewport, this.carouselRoom, this.carouselKeepout)
+    return carouselSlot(this.viewport, this.carouselRoom, this.carouselKeepout, this.carouselTitle)
   }
 
   /** 卡 138 A：转盘的倍率：一格（每座适配进的格子）正好放进正中星座框。 */
@@ -2020,11 +2188,26 @@ export class StarMapEngine {
     this.turnTo(near !== from ? near : ringNeighbour(Array.from(this.regionCx), from, offset > 0 ? 1 : -1))
   }
 
+  /** 卡 138 A：转盘正中的那座（页面信息卡、标题写的就是它），没有为 -1。 */
+  private carouselCentre(): number {
+    return this.carouselStep > 0 ? (this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion()) : -1
+  }
+
+  /**
+   * 卡 139 补：页面在星图上方写着标题（DOM 的转盘标题，StarMapView 的 carouselUp）的那座，没有为 -1。
+   * 和页面同一个条件：对准学科（第 1 级、没有选中星座或星）、有转盘正中的那座。画布不再写它的区名、
+   * 星座名与进度条，免得一个名字写两遍；「下一步：」照写。
+   */
+  private titledRegion(): number {
+    if (this.level !== 1 || this.target.layer !== 'map' || !this.figured) return -1
+    return this.carouselCentre()
+  }
+
   /** 卡 138 A：转盘的状态变了就告诉页面。 */
   private emitCarousel() {
     const listener = this.options.onCarousel
     if (!listener) return
-    const n = this.carouselStep > 0 ? (this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion()) : -1
+    const n = this.carouselCentre()
     const xs = Array.from(this.regionCx)
     const state: CarouselState | null =
       n >= 0
@@ -2307,6 +2490,14 @@ export class StarMapEngine {
     return null
   }
 
+  /** 卡 139 补：「下一步：名字」画在 `(x, y)` 下的那颗星，或 null：点它打开那颗星的星卡，第 1 级也一样。 */
+  private nextNameAt(x: number, y: number): Star | null {
+    for (const box of this.renderer.stats.starNames ?? []) {
+      if (box.next && box.alpha > 0.05 && x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) return this.stars[box.star] ?? null
+    }
+    return null
+  }
+
   /** The star whose name is drawn under `(x, y)`, or -1 (#755: hovering a name lifts its star). */
   private starNameAt(x: number, y: number): number {
     for (const box of this.renderer.stats.starNames ?? []) {
@@ -2372,6 +2563,15 @@ export class StarMapEngine {
   /** A tap; a second one close by, soon after a first that chose nothing, zooms in ×2 around it. */
   private tap(x: number, y: number) {
     if (!this.map) return
+    // 卡 139 补：点「下一步：名字」打开那颗星的星卡（在转盘上也是，不只是进星座）。
+    const next = this.nextNameAt(x, y)
+    if (next) {
+      this.lastTap = null
+      const target = this.target
+      if (target.layer === 'star' && target.unitId === next.unitId) this.recentre()
+      else this.request({ layer: 'star', nebulaId: next.nebulaId, unitId: next.unitId }, 'fly')
+      return
+    }
     // 卡 138 A：转盘上点正中那座进第 2 级，点两侧的转过去；没有双击。
     if (this.carouselOn()) {
       this.lastTap = null
@@ -2461,10 +2661,12 @@ export class StarMapEngine {
     const star = under >= 0 || x === null ? under : this.starNameAt(x, y)
     this.hoverPoint = x === null ? null : { x, y }
     const ring = x === null ? -1 : this.hoverRingAt(x, y)
-    if (next === this.hoveredNebula && star === this.hoveredStar && ring === this.hoverRing) return
+    const figure = x === null ? -1 : this.figureHoverAt(x, y)
+    if (next === this.hoveredNebula && star === this.hoveredStar && ring === this.hoverRing && figure === this.hoverFigure) return
     this.hoveredNebula = next
     this.hoveredStar = star
     this.hoverRing = ring
+    this.hoverFigure = figure
     this.invalidate()
   }
 
@@ -2659,10 +2861,13 @@ export class StarMapEngine {
     }
 
     if (this.figured && this.attentionLive(now)) keepGoing = true
+    if (this.stepFigureGlow(dt)) keepGoing = true
 
     this.renderer.draw(this.frameState(t, crossfade, chosen, breath, now))
     // A name still fading in or out wants the next frame too.
     if (this.renderer.stats.settling) keepGoing = true
+    // 卡 139 补：屏内有去向线的虚线在流动（只在会动、页面看得见时画成流动的）。
+    if ((this.renderer.stats.links?.flows ?? 0) > 0 && this.policy.breathing && !this.paused) keepGoing = true
 
     if (!this.drewFirstFrame) {
       this.drewFirstFrame = true
@@ -2705,7 +2910,8 @@ export class StarMapEngine {
   private levelNow(): ZoomLevel {
     // 卡 139：取景为了整座星座都在可用区域里，倍率可能不到门槛：选中的星仍是第 3 级、选中的星座区仍是第 2 级，
     // 直到从取景处再拉远 LEVELS.hysteresis。
-    // 卡 143：大星座取景时倍率可能已到最远，仍按选中的级别算，否则星名不出。
+    // 卡 137 补 / 卡 143：先看这一条。星座区（大星座）的取景常常正是最远的倍率（转盘的倍率），以前先按「最远一律第 1 级」判掉，
+    // 刚落在星座区上时画布还当第 1 级，星名不出来，呼吸的星也不呼吸。
     const chosen = this.target.layer === 'star' ? 3 : this.target.layer === 'nebula' ? 2 : 1
     const held = chosen > 1 && this.figured && this.view.k >= this.chosenK() * (1 - LEVELS.hysteresis)
     if (this.view.k <= this.zoomLimits().min * 1.001) return held ? chosen : 1
@@ -2739,7 +2945,8 @@ export class StarMapEngine {
     if (!scene) return false
     this.flashes = this.flashes.filter((flash) => now - flash.at < ATTN.flare.duration)
     this.draws = this.draws.filter((draw) => now - draw.at < this.drawMs(draw))
-    if (this.flashes.length > 0 || this.draws.length > 0) return true
+    this.unlocks = this.unlocks.filter((unlock) => now - unlock.at < unlockMs(unlock.from >= 0))
+    if (this.flashes.length > 0 || this.draws.length > 0 || this.unlocks.length > 0) return true
     if (!this.policy.breathing || this.paused) return false
     return (this.live ?? []).some((kind) => kind !== 'mark')
   }
@@ -2750,14 +2957,37 @@ export class StarMapEngine {
     if (!scene) return []
     const { width, height } = this.viewport
     const seen = (i: number) => i >= 0 && this.x[i] > 0 && this.y[i] > 0 && this.x[i] < width && this.y[i] < height
-    let breathe = false
-    for (let i = 0; i < scene.count && !breathe; i += 1) if (scene.state[i] === STATE_IN_PROGRESS && seen(i)) breathe = true
+    const breathe = seen(this.breathingStar())
     let guide = (scene.recommendations ?? []).some(seen)
     if (!guide && this.level === 1 && scene.regionStart && scene.regionState) {
       for (let n = 0; n < scene.regionStart.length && !guide; n += 1) if (scene.regionState[n] === REGION_UNTOUCHED && seen(scene.regionStart[n])) guide = true
     }
     const mark = Boolean(this.markedCluster && this.nebulaIndex.has(this.markedCluster))
     return liveKinds({ breathe, guide, mark })
+  }
+
+  /**
+   * 卡 139 补：名字写成「下一步：…」的那颗：第 2 级是呼吸的那颗（对准的星座里该去的），第 1 级是转盘正中那座
+   * 里该去的；选中一颗星（第 3 级）后不写，随第 3 级淡出。星座锁着或全点亮了就没有。
+   */
+  private nextName(): { star: number; alpha: number } | undefined {
+    const next = this.scene?.regionNext
+    if (!next || !this.figured || this.target.layer === 'star') return undefined
+    if (this.level >= 2) {
+      const star = this.breathingStar()
+      return star >= 0 ? { star, alpha: this.levelAmount * (1 - this.detailAmount) } : undefined
+    }
+    // 第 1 级：页面标题写着的那座（转盘正中），转盘拉近了一点、还在第 1 级时也写。
+    const n = this.titledRegion()
+    const star = n >= 0 ? (next[n] ?? -1) : -1
+    return star >= 0 ? { star, alpha: 1 - this.levelAmount } : undefined
+  }
+
+  /** 卡 137 补：慢慢呼吸的那一颗：对准的星座（第 2、3 级）里眼下该去的星；第 1 级与没有时为 -1。 */
+  private breathingStar(): number {
+    const next = this.scene?.regionNext
+    if (!next || this.level < 2 || this.focusRegionIndex < 0) return -1
+    return next[this.focusRegionIndex] ?? -1
   }
 
   /** 一次描金要播多久：收集完成按星座的段数逐段，否则一次点亮的时长。 */
@@ -2889,12 +3119,15 @@ export class StarMapEngine {
       glyphSize,
       breath,
       starLabelAlpha: figured ? this.levelAmount : wholeView ? 0 : starNameAlpha(starPx),
+      // 卡 143：星座天空每颗星都写序号与短名（第 2 级起），取代卡 139 补「第 2 级只写关键星」；挤不下时按关键星、在学、点亮的先后让位。
       restStarNames: figured ? 1 : restStarNameAlpha(starPx),
       hoveredStar: wholeView ? -1 : this.hoveredStar,
       pressedStar: this.pressedStar,
       starNameReach: figured ? undefined : { x: width * this.view.fx, y: height * this.view.fy, ...starNameReach(starPx, Math.min(width, height)) },
-      // 卡 138 A：转盘上不写区名与分区标题，名字在信息卡里。
-      nebulaLabelAlpha: 1 - this.carouselAmount,
+      // 卡 138 A：转盘上不写区名（分区标题卡 138 补起不再画），名字在信息卡里（正中那座）与两侧箭头下（左右两座）。
+      // 转盘效果过半（carouselOn 起算的那一半）就一个字都不写：镜头停在转盘倍率稍外一点时，
+      // 1 - carouselAmount 会剩一层淡淡的「Trigonometry · 1 / 54」，正压在信息卡标题上面，像重影。
+      nebulaLabelAlpha: carouselLabelAlpha(this.carouselAmount),
       nebulaNames: this.nebulaNames,
       priorityNameAlpha: priorityName,
       lineReveal: lineReveal(starPx),
@@ -2902,8 +3135,14 @@ export class StarMapEngine {
       chosenNebula: chosen,
       wholeMap: target.layer === 'map',
       focusStar,
+      nextName: this.nextName(),
+      titledNebula: this.titledRegion(),
+      labelFont: { ready: this.labelFont.ready, epoch: this.labelFont.epoch },
       hoveredNebula: this.hoveredNebula,
       hoverRing: this.hoverRing,
+      figureGlow: this.figured ? this.figureGlow : undefined,
+      // 转盘上两侧有页面的名字按钮、正中有标题：悬停不在画布上再写名字。
+      figureGlowNames: this.figured && !this.carouselOn(),
       markCluster: this.markedCluster ? (this.nebulaIndex.get(this.markedCluster) ?? -1) : -1,
       markAlpha: this.markAlpha,
       highlightNebula: target.layer === 'star' ? -1 : this.focusNebula,
@@ -2929,6 +3168,8 @@ export class StarMapEngine {
               still: !this.policy.breathing,
               flashes: this.flashes.map((flash) => ({ star: flash.star, t: Math.min(1, (now - flash.at) / ATTN.flare.duration) })),
               draws: this.draws.map((draw) => ({ nebula: draw.nebula, ms: now - draw.at, collect: draw.collect })),
+              unlocks: this.unlocks.map((unlock) => ({ from: unlock.from, star: unlock.star, ms: now - unlock.at })),
+              breathe: this.breathingStar(),
               live: this.live ?? [],
             },
             text: this.canvasText,
@@ -2983,4 +3224,12 @@ export class StarMapEngine {
     for (let n = 0; n < this.nebulaX.length; n += 1) nebulae.push({ x: this.nebulaX[n], y: this.nebulaY[n], r: this.nebulaR[n] })
     listener(list, this.glyphSize, nebulae, this.zoom)
   }
+}
+
+/**
+ * 卡 138 A：区名随转盘淡出：转盘效果过半为 0（转盘上不写字），拉近到 0 时为 1，中间线性。
+ * 以前是 1 - amount，停在转盘倍率稍外时还剩一层淡字。
+ */
+export function carouselLabelAlpha(amount: number): number {
+  return Math.max(0, Math.min(1, 1 - 2 * amount))
 }
