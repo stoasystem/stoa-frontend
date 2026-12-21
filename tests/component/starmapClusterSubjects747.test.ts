@@ -26,9 +26,8 @@ describe('the cluster table', () => {
     const listed = CLUSTER_TABLE.flatMap((d) => d.unitIds ?? [])
     expect(new Set(listed).size).toBe(listed.length)
     for (const star of KNOWLEDGE_BASE) expect(CLUSTER_TABLE.filter((d) => d.unitIds?.includes(star.unitId)), star.unitId).toHaveLength(1)
-    // The table has 287 knowledge points; the knowledge base here lacks production's 19 overview units (`*-u1`...).
-    expect(listed).toHaveLength(287)
-    expect(listed.filter((unitId) => !subjectOfUnit.has(unitId)).every((unitId) => /-u\d$/.test(unitId))).toBe(true)
+    expect(listed).toHaveLength(268)
+    expect(listed.filter((unitId) => !subjectOfUnit.has(unitId))).toEqual([])
   })
 
   it('has region ids unique across subjects, none of them a topic id, and names only topics the knowledge base has', () => {

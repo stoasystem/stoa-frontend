@@ -1,6 +1,6 @@
 /*
  * 卡 137：48 个星座区（#753 起数学 23 座）的数据层与公共接口（constellation/regions.ts）。
- * 覆盖 287 个知识点、每个只在一个区、每个知识点占一颗连线星或孤星；四语名与数据一致；星座树；
+ * 覆盖 268 个知识点、每个只在一个区、每个知识点占一颗连线星或孤星；四语名与数据一致；星座树；
  * 起点规则、区状态、旧星团 id 的重定向、学科切换循环。
  */
 import { describe, expect, it } from 'vitest'
@@ -19,10 +19,10 @@ const LOCALES = { de, en, fr, it: it_ } as const
 describe('48 个星座区覆盖全部知识点', () => {
   const units = allRegions().flatMap((r) => r.units)
 
-  it('48 区、287 个知识点，每个只在一个区里', () => {
+  it('48 区、268 个知识点，每个只在一个区里', () => {
     expect(allRegions()).toHaveLength(48)
-    expect(units).toHaveLength(287)
-    expect(new Set(units).size).toBe(287)
+    expect(units).toHaveLength(268)
+    expect(new Set(units).size).toBe(268)
     for (const unitId of units) expect(regionOfUnit(unitId)?.units).toContain(unitId)
   })
 
