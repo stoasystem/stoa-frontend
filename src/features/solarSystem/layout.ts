@@ -10,16 +10,16 @@ import { ATTN } from '@/lib/attention'
 export const BOARD = { width: 1440, height: 720 } as const
 
 export const SOLAR = {
-  /** Orbit radii on the board, from the sun outwards; one per orbit slot: Mercury, Venus, Earth, Mars, Jupiter, Saturn (card 139). */
-  orbitRx: [160, 210, 270, 390, 530, 650],
+  /** Orbit radii on the board, from the sun outwards; one per orbit slot: Earth, Mars, Jupiter, Saturn. */
+  orbitRx: [270, 390, 530, 650],
   /** How flat an orbit is seen: ry = rx * this. */
   flat: 0.35,
   /** The plane's tilt, degrees. */
   tilt: -7,
   /** Where on its orbit each slot's planet sits, degrees; positive is in front of the sun. */
-  angle: [200, 50, 115, -38, 192, 40],
+  angle: [115, -38, 192, 40],
   /** Each slot's planet glyph on the board (the glyph's box; its body is 80/144 of it). */
-  glyph: [44, 60, 126, 84, 176, 168],
+  glyph: [126, 84, 176, 168],
   /** Subjects without a planet: moons on one orbit outside the planets, at these places in turn. */
   moon: { rx: 740, angle: [75, -122, 100], glyph: 72 },
   sun: 210,
@@ -39,10 +39,8 @@ export const PHONE = {
   below: 640,
   sun: 96,
   sunTop: 72,
-  glyph: [0, 0, 80, 64, 100, 108],
+  glyph: [80, 64, 100, 108],
   moon: 56,
-  /** 卡 139：水星、金星在手机上不占一行，画在太阳外两圈小环上：离太阳边多远、在环上的角度（0 为右、正为向下）、图形大小。 */
-  decor: { ring: [14, 34], angle: [158, 28], glyph: [18, 24] },
   /** Planet centres, as shares of the width, left and right. */
   side: [0.25, 0.75],
   /** Room kept under the planets: the dock and the continue card. */
@@ -58,9 +56,6 @@ export const PHONE = {
   /** 卡 139：一列放不下时，行星图形不小于这么大，各行按量到的名字块高度往下排，页面变长可滚动；行与行之间再留这么多。 */
   overflow: { glyph: 40, gap: 4 },
 } as const
-
-/** 卡 139：装饰行星的轨道槽，水星与金星。 */
-export const DECOR_ORBITS = [0, 1] as const
 
 /** An orbit slot's radius, place and glyph on the board; slots past the planets' are the moons'. */
 export function slot(orbit: number): { rx: number; angle: number; glyph: number; phoneGlyph: number } {
@@ -111,21 +106,7 @@ export function placeWide(orbits: readonly number[], width: number, height: numb
     const point = onOrbit(orbit, angle, scale)
     return { x: cx + point.x, y: cy + point.y, size: glyph * scale, front: point.y > 0 }
   })
-  const decor: Placed[] = DECOR_ORBITS.map((orbit) => {
-    const { angle, glyph } = slot(orbit)
-    const point = onOrbit(orbit, angle, scale)
-    return { x: cx + point.x, y: cy + point.y, size: glyph * scale, front: point.y > 0 }
-  })
-  return { scale, sun: { x: cx, y: cy, size: SOLAR.sun * scale }, planets, decor }
-}
-
-/** 卡 139：手机上水星、金星在太阳外的两圈小环上。 */
-export function phoneDecor(sun: { x: number; y: number; size: number }): Placed[] {
-  return DECOR_ORBITS.map((_, index) => {
-    const r = sun.size / 2 + PHONE.decor.ring[index]
-    const a = (PHONE.decor.angle[index] * Math.PI) / 180
-    return { x: sun.x + r * Math.cos(a), y: sun.y + r * Math.sin(a), size: PHONE.decor.glyph[index], front: true }
-  })
+  return { scale, sun: { x: cx, y: cy, size: SOLAR.sun * scale }, planets }
 }
 
 /**
@@ -144,7 +125,9 @@ export function placePhone(orbits: readonly number[], width: number, height: num
   const { sun, top, step } = column ? band(PHONE.tight.sun, PHONE.tight.gap) : roomy
   // A short screen draws the planets smaller rather than on top of each other.
   const fit = Math.min(1, Math.max(PHONE.minFit, step / PHONE.roomy))
-  const sizes = orbits.map((orbit) => (column ? Math.min(slot(orbit).phoneGlyph * fit, Math.max(step, PHONE.overflow.glyph)) : slot(orbit).phoneGlyph * fit))
+  // 一列时行星一样大：名字都从同一条竖线起，大行星的到期角标不会探进小行星那行的进度字上。
+  const columnSize = Math.min(Math.max(...orbits.map((orbit) => slot(orbit).phoneGlyph * fit)), Math.max(step, PHONE.overflow.glyph))
+  const sizes = orbits.map((orbit) => (column ? columnSize : slot(orbit).phoneGlyph * fit))
   const need = sizes.map((size, index) => Math.max(size, rows[index] ?? 0))
   const overflow = need.some((n) => n > step)
   const centres: number[] = []
@@ -161,7 +144,7 @@ export function placePhone(orbits: readonly number[], width: number, height: num
     front: true,
   }))
   const tall = overflow ? Math.max(height, y + PHONE.reserve + lift) : height
-  return { sun, planets, decor: phoneDecor(sun), dense: column, column, height: tall }
+  return { sun, planets, dense: column, column, height: tall }
 }
 
 /**

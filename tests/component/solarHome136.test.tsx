@@ -17,10 +17,15 @@ import { StarMapSourceContext, type StarMapSource } from '@/features/starmap/sta
 import { NOT_ENROLLED_DIM } from '@/features/starmap/view/sky'
 import { CONSTELLATIONS_PATH, MOON_ORBIT, continueTarget, homeKind, homeStartOf, planetsOf, reviewDueBySubject, reviewTarget, takenOf } from '@/features/solarSystem/solarHome'
 import { SolarSystemHome } from '@/features/solarSystem/SolarSystemHome'
-import { DECOR_ORBITS, placePhone, placeWide, slot } from '@/features/solarSystem/layout'
-import { DECOR_PLANETS, SOLAR_ORDER } from '@/features/solarSystem/subjectPlanet'
+import { TopBarSlotContext } from '@/layouts/topBarSlot'
+import { placePhone, placeWide, slot } from '@/features/solarSystem/layout'
+import { SOLAR_ORDER } from '@/features/solarSystem/subjectPlanet'
 import { jumpRoute } from '@/features/starmap/search/searchIndex'
 import i18n from '@/i18n'
+import de from '@/i18n/locales/de/starmap.json'
+import en from '@/i18n/locales/en/starmap.json'
+import fr from '@/i18n/locales/fr/starmap.json'
+import it_ from '@/i18n/locales/it/starmap.json'
 import { MapHomePage } from '@/pages/map/MapPages'
 import { studentQueryKeys } from '@/services/student/studentQueryKeys'
 import { useAuthStore } from '@/store/authStore'
@@ -53,13 +58,13 @@ afterEach(() => {
 })
 
 describe('the planets', () => {
-  it('are the subjects offered, inner to outer: Earth, Mars, Jupiter, Saturn on orbits 3 to 6 (card 139), then a moon for each subject without a planet', () => {
+  it('are the subjects offered, inner to outer: Earth, Mars, Jupiter, Saturn on orbits 1 to 4, then a moon for each subject without a planet', () => {
     const planets = planetsOf([galaxy('math'), galaxy('chemistry'), galaxy('english'), galaxy('physics'), galaxy('german'), galaxy('biology')])
     expect(planets.map((planet) => [planet.subjectId, planet.body, planet.orbit])).toEqual([
-      ['english', 'earth', 2],
-      ['german', 'mars', 3],
-      ['physics', 'jupiter', 4],
-      ['math', 'saturn', 5],
+      ['english', 'earth', 0],
+      ['german', 'mars', 1],
+      ['physics', 'jupiter', 2],
+      ['math', 'saturn', 3],
       ['chemistry', 'moon', MOON_ORBIT],
       ['biology', 'moon', MOON_ORBIT + 1],
     ])
@@ -77,10 +82,10 @@ describe('the planets', () => {
   it('draw a subject the student does not take on its own orbit, marked not taken (production: math and physics taken of four)', () => {
     const planets = planetsOf([galaxy('math'), galaxy('english', false), galaxy('physics'), galaxy('german', false)])
     expect(planets.map((planet) => [planet.body, planet.orbit, planet.taken])).toEqual([
-      ['earth', 2, false],
-      ['mars', 3, false],
-      ['jupiter', 4, true],
-      ['saturn', 5, true],
+      ['earth', 0, false],
+      ['mars', 1, false],
+      ['jupiter', 2, true],
+      ['saturn', 3, true],
     ])
     expect(takenOf(planets).map((planet) => planet.subjectId)).toEqual(['physics', 'math'])
   })
@@ -91,37 +96,34 @@ describe('the planets', () => {
   })
 })
 
-describe('the solar system order (card 139)', () => {
-  it('goes Mercury, Venus, Earth, Mars, Jupiter, Saturn from the sun out, the moon outside them all', () => {
-    expect(SOLAR_ORDER).toEqual(['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn'])
+describe('the solar system order', () => {
+  it('goes Earth, Mars, Jupiter, Saturn from the sun out, the moon outside them all; no Mercury or Venus', () => {
+    expect(SOLAR_ORDER).toEqual(['earth', 'mars', 'jupiter', 'saturn'])
     expect(MOON_ORBIT).toBe(SOLAR_ORDER.length)
     const radii = [...SOLAR_ORDER.keys()].map((orbit) => slot(orbit).rx)
-    expect([...radii].sort((a, b) => a - b)).toEqual(radii)
+    // The subject planets keep the radii they had beside the decorative pair.
+    expect(radii).toEqual([270, 390, 530, 650])
     expect(slot(MOON_ORBIT).rx).toBeGreaterThan(radii[radii.length - 1])
-    expect(DECOR_ORBITS.map((orbit) => SOLAR_ORDER[orbit])).toEqual([...DECOR_PLANETS])
+    expect(placeWide([0, 1, 2, 3], 1440, 836, 196)).not.toHaveProperty('decor')
+    expect(placePhone([0, 1, 2, 3], 390, 700)).not.toHaveProperty('decor')
   })
 
-  it('lays Mercury and Venus inside Earth, on a wide board and round the sun on a phone', () => {
-    const wide = placeWide([2, 3, 4, 5], 1440, 836, 196)
-    expect(wide.decor).toHaveLength(2)
-    const phone = placePhone([2, 3, 4, 5], 390, 700)
-    const reach = (p: { x: number; y: number }) => Math.hypot(p.x - phone.sun.x, p.y - phone.sun.y)
-    for (const decor of phone.decor) {
-      expect(reach(decor)).toBeGreaterThan(phone.sun.size / 2)
-      expect(reach(decor)).toBeLessThan(reach(phone.planets[0]))
-    }
-  })
-
-  it('draws Mercury and Venus as pictures only: no link, no name, nothing for a screen reader', () => {
+  it('draws only the subject planets and their own orbits: no decorative planet, one orbit per planet', () => {
     withSky(demoMap(), <SolarSystemHome />)
-    const decor = [...document.querySelectorAll<HTMLElement>('[data-solar-decor]')]
-    expect(decor.map((element) => element.getAttribute('data-solar-decor'))).toEqual(['mercury', 'venus'])
-    for (const element of decor) {
-      expect(element).toHaveAttribute('aria-hidden', 'true')
-      expect(element.querySelector('a, button, [tabindex]')).toBeNull()
-      expect(element.textContent).toBe('')
-    }
-    expect(document.querySelector('[data-solar-planet] [data-planet="mercury"], [data-solar-planet] [data-planet="venus"]')).toBeNull()
+    expect(document.querySelector('[data-solar-decor]')).toBeNull()
+    expect(document.querySelector('[data-planet="mercury"], [data-planet="venus"]')).toBeNull()
+  })
+})
+
+describe('the planets on a phone (card 139 follow-up)', () => {
+  it('at 375 x 812 with the continue card (no collection card), five planets in one column, 16 from the edge, one step apart, no scrolling', () => {
+    // 768 under the top bar; the continue card with its review row is 196 tall, 103 over the room it was set for.
+    const layout = placePhone([0, 1, 2, 3, 4], 375, 768, 103, [42, 42, 42, 42, 42])
+    expect(layout.column).toBe(true)
+    expect(layout.height).toBe(768)
+    for (const planet of layout.planets) expect(planet.x - planet.size / 2).toBeCloseTo(16)
+    const steps = layout.planets.slice(1).map((planet, index) => planet.y - layout.planets[index].y)
+    for (const step of steps) expect(step).toBeGreaterThanOrEqual(60)
   })
 })
 
@@ -141,6 +143,30 @@ describe('the search on the home (card 139)', () => {
     expect(hit).not.toBeNull()
     fireEvent.click(hit)
     expect(screen.getByTestId('where').textContent).toMatch(new RegExp(`^/map/${subjectOfNebula(map, star.nebulaId)}/cluster/`))
+  })
+
+  it('in the app shell sits in the top bar\'s place left of the bell, as on the star map: no floating copy, / opens it, its panel opens in the home', () => {
+    const slot = document.createElement('div')
+    slot.setAttribute('data-top-bar-slot-test', '')
+    document.body.appendChild(slot)
+    try {
+      withSky(demoMap(), <TopBarSlotContext.Provider value={slot}><SolarSystemHome /></TopBarSlotContext.Provider>)
+      expect(document.querySelector('[data-solar-search]')).toBeNull()
+      const button = slot.querySelector<HTMLElement>('[data-starmap-search-button]')!
+      expect(button).not.toBeNull()
+      expect(button).toHaveAttribute('data-search-place', 'topBar')
+      expect(document.querySelectorAll('[data-starmap-search-button]')).toHaveLength(1)
+      // 卡 140 减字：只有图标，名字在 aria-label 上，宽屏也一样。
+      expect(button.textContent).toBe('')
+      expect(button).toHaveAccessibleName('Search')
+      fireEvent.keyDown(document.body, { key: '/' })
+      const panel = document.querySelector<HTMLElement>('[data-starmap-search]')!
+      expect(panel).not.toBeNull()
+      expect(panel.closest('[data-solar-home]')).not.toBeNull()
+      expect(slot.contains(panel)).toBe(false)
+    } finally {
+      slot.remove()
+    }
   })
 
   it('works out the same address as the star map: a star opens its constellation on it, a constellation alone opens it', () => {
@@ -251,6 +277,31 @@ describe('on screen', () => {
     expect(screen.getByTestId('where').textContent).toBe('/map/math')
   })
 
+  it('writes under each planet its subject and "9 / 36" only: no planet name, no word "lit", no "Last time here"', () => {
+    useStarMapStore.setState({ lastSubjects: { 'student-1': 'math' } })
+    const map = demoMap()
+    withSky(map, <SolarSystemHome />)
+    for (const planet of planetsOf(map.subjects)) {
+      const link = document.querySelector<HTMLElement>(`[data-solar-planet="${planet.subjectId}"]`)!
+      const label = link.querySelector<HTMLElement>('.solar-label')!
+      expect(label.querySelector('.solar-name')!.textContent).toBe(planet.name)
+      const progress = label.querySelector<HTMLElement>('[data-solar-progress]')!
+      expect(progress.querySelector('[data-fraction]')).not.toBeNull()
+      expect(progress.textContent).toBe(`${planet.lit} / ${planet.total}`)
+      expect(label.textContent).not.toMatch(/\b(Earth|Mars|Jupiter|Saturn|Moon|lit)\b/)
+      // The link's name keeps the whole sentence.
+      expect(link.getAttribute('aria-label')).toContain(`${planet.name}, ${planet.lit} of ${planet.total} lit`)
+    }
+    expect(screen.queryByText('Last time here')).toBeNull()
+    // The planet last studied is still marked by its gold ring.
+    expect(document.querySelector('[data-solar-planet="math"] [data-solar-last-ring]')).not.toBeNull()
+    for (const locale of [de, en, fr, it_]) {
+      expect(locale.solarSystem).not.toHaveProperty('lastHere')
+      expect(locale.solarSystem).not.toHaveProperty('planet')
+      expect(Object.keys(locale.solarSystem).some((key) => key.startsWith('dueShort'))).toBe(false)
+    }
+  })
+
   it('draws every subject, and stays, for a student who takes one: the others dimmed, named not taken, still opening their sky', () => {
     const map = demoMap()
     const one = { ...map, subjects: map.subjects.map((candidate) => ({ ...candidate, enrolled: candidate.subjectId === 'math' })) }
@@ -328,8 +379,13 @@ describe('on screen, the day\'s other ways in', () => {
     expect(link.classList.contains('solar-primary')).toBe(false)
     expect(document.querySelectorAll('.solar-primary')).toHaveLength(1)
     expect(document.querySelectorAll('[data-solar-due="7"]')).toHaveLength(1)
-    // The planet's count says what it counts (card 136, Fable N7).
-    expect(document.querySelector('[data-solar-due="7"]')!.textContent).toBe('7 due')
+    // The planet's count is a badge on its top right, the number alone; its link's name says what it counts.
+    const badge = document.querySelector<HTMLElement>('[data-solar-due="7"]')!
+    expect(badge.textContent).toBe('7')
+    expect(badge).toHaveAttribute('aria-hidden', 'true')
+    expect(badge.classList.contains('solar-due-badge')).toBe(true)
+    expect(badge.closest('.solar-planet-glyph')).not.toBeNull()
+    expect(badge.closest('[data-solar-planet]')!.getAttribute('aria-label')).toContain('7 cards due for review')
   })
 
   it('no review link and no dot when nothing is due', () => {
@@ -357,7 +413,9 @@ describe('on screen, the day\'s other ways in', () => {
     // 卡 137：一颗没开始的学科直接进起点星；已开始的进它的星空。
     expect(homeStartOf(fifth, 'chemistry')).toBeNull()
     expect(moon.getAttribute('href')).toBe('/map/chemistry')
-    expect(moon.textContent).toContain('Moon')
+    // Drawn as the moon, named only by its subject (no "Moon" under it).
+    expect(moon.querySelector('[data-planet="moon"]')).not.toBeNull()
+    expect(moon.textContent).not.toContain('Moon')
   })
 })
 
@@ -436,7 +494,7 @@ describe('卡 137：首页动效与提醒', () => {
     const due = { ...map, stars: map.stars.map((candidate) => ({ ...candidate, reviewDue: candidate.unitId === star.unitId ? 3 : 0 })) }
     const first = withSky(due, <SolarSystemHome />)
     expect(document.querySelector('[data-solar-review] .attn-blink3')).not.toBeNull()
-    expect(document.querySelector('[data-solar-due] .attn-blink3')).not.toBeNull()
+    expect(document.querySelector('[data-solar-due].attn-blink3')).not.toBeNull()
     first.unmount()
     withSky(due, <SolarSystemHome />)
     expect(document.querySelector('[data-solar-review]')).not.toBeNull()

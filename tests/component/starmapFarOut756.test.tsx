@@ -3,7 +3,7 @@
  * (#756), whose line along the map's bottom went with the new onboarding:
  *
  *   E. from far out the mouse lights the cluster a click goes into, whole,
- *      under a magnifier; once stars can be picked, only a star answers;
+ *      under a pointing hand; once stars can be picked, only a star answers;
  *   F. the help dialog and the first reveal say a star may be chosen freely,
  *      in all four languages.
  */
@@ -59,7 +59,7 @@ describe('E. the mouse from far out', () => {
     return { clock, renderer, engine }
   }
 
-  it('lights the whole cluster a click goes into, under a magnifier, and only a star once stars can be picked', () => {
+  it('lights the whole cluster a click goes into, under a pointing hand, and only a star once stars can be picked', () => {
     const { clock, renderer, engine } = engineOn()
     expect(engine.zoom.pickable).toBe(false)
     const frame = renderer.last()
@@ -67,14 +67,14 @@ describe('E. the mouse from far out', () => {
     for (let i = 0; i < frame.x.length && !spot; i += 5) {
       const x = frame.x[i] + 10
       const y = frame.y[i]
-      if (engine.cursorAt(x, y) === 'zoom-in') spot = { x, y }
+      if (engine.cursorAt(x, y) === 'pointer') spot = { x, y }
     }
     expect(spot, 'nowhere on the panorama a click goes into a cluster').not.toBeNull()
     engine.hoverAt(spot!.x, spot!.y)
     clock.advance(20)
     expect(renderer.last().hoverRing).toBeGreaterThanOrEqual(0)
 
-    // Zoomed in until stars can be picked: no cluster ring, no magnifier.
+    // Zoomed in until stars can be picked: no cluster ring.
     for (let i = 0; i < 6; i += 1) {
       engine.step('in')
       clock.advance(1000)
@@ -83,7 +83,6 @@ describe('E. the mouse from far out', () => {
     engine.hoverAt(spot!.x, spot!.y)
     clock.advance(20)
     expect(renderer.last().hoverRing).toBe(-1)
-    expect(engine.cursorAt(spot!.x, spot!.y)).not.toBe('zoom-in')
     engine.hoverAt(null)
     clock.advance(20)
     expect(renderer.last().hoverRing).toBe(-1)

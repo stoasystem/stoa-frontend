@@ -25,14 +25,14 @@
  * A small star the point does not have, or one with no practice sets of its
  * own (a ZAP skill), leaves the whole chapter.
  */
-import { useCallback, useState, type ReactNode } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Murmi } from '@/components/brand/Murmi'
 import { Fraction } from '@/components/common/Numerals'
 import { Button } from '@/components/base'
-import { BUTTON_SIZES, ICON } from '@/components/base/sizes'
+import { CARD_BUTTON, CARD_BUTTON_CSS, CARD_BUTTON_VARS, cardButtonWidth, ICON, M3_COMMON_BUTTON, OPTICAL_PAD_TOP } from '@/components/base/sizes'
 import { ConstellationPath, type ChapterIntro } from '@/features/chapter/ConstellationPath'
 import { JumpTransition } from '@/features/chapter/JumpTransition'
 import { chapterPath, isOpenLesson, nextLessonOf, SKILL_PARAM, useChapter, type Chapter } from '@/features/chapter/useChapter'
@@ -91,7 +91,84 @@ function RouteHeader({ title, count, children }: { title: string; count: ReactNo
 
 /** The route's one lit button: gold, on its hard gold edge (card 136). */
 const LIT_BUTTON =
-  'w-full py-3 bg-lit hover:bg-[color-mix(in_srgb,var(--lit),black_8%)] shadow-[0_var(--press-depth)_0_var(--lit-deep)]'
+  'bg-lit hover:bg-[color-mix(in_srgb,var(--lit),black_8%)] shadow-[0_var(--press-depth)_0_var(--lit-deep)]'
+
+/**
+ * The route's one lit button ("Continue ›"), gold: the star map's way on
+ * (Material 3's filled button with a trailing chevron, reaching 44 on a touch
+ * screen), drawn as part of its lesson card (`CARD_BUTTON`): its label,
+ * height, chevron and width are shares of the card's inner width, so a zoom
+ * or a narrower card keeps the proportion. 1/φ² of the card wide, unless its
+ * label would not fit; then its content × φ. "Skip this lesson" stands beside
+ * it as a text button while both fit (`ConstellationPath`).
+ */
+function GoOn({ to, label, children }: { to: string; label: string; children: ReactNode }) {
+  const content = useRef<HTMLSpanElement>(null)
+  const [measured, setMeasured] = useState<{ content: number; inner: number; inCard: boolean } | null>(null)
+  useLayoutEffect(() => {
+    const node = content.current
+    const row = node?.closest('a')?.parentElement
+    if (!node || !row) return
+    // Layout widths (offsetWidth, clientWidth), not drawn ones: the same units under a zoom.
+    // The content is its natural width (scrollWidth), not what a narrow button squeezed it to.
+    const measure = () => {
+      const width = node.scrollWidth
+      if (width > 0) setMeasured({ content: width, inner: row.clientWidth, inCard: Boolean(row.closest('.flight-card')) })
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    observer.observe(row)
+    return () => observer.disconnect()
+  }, [])
+  const sized = measured ? cardButtonWidth(measured.inner, measured.content) : null
+  return (
+    <Button
+      asChild
+      variant="onSky"
+      size="regular"
+      lift="edge"
+      reach
+      data-flight-go-on
+      data-card-button={sized?.by}
+      className={LIT_BUTTON}
+      style={
+        {
+          ...CARD_BUTTON_VARS,
+          fontSize: 'var(--card-button-label)',
+          lineHeight: CARD_BUTTON_CSS.lineHeight,
+          height: 'var(--card-button-height)',
+          fontWeight: M3_COMMON_BUTTON.fontWeight,
+          paddingInline: CARD_BUTTON.sideMin,
+          // In a card, its share in `cqi` (the card is the container); at the star, which is
+          // no container, the same share of what was measured.
+          width: sized
+            ? sized.by === 'card'
+              ? measured?.inCard
+                ? 'var(--card-button-width)'
+                : `${sized.width}px`
+              : `min(100%, ${sized.width}px)`
+            : undefined,
+          '--touch-reach': 'max(0px, calc((44px - var(--card-button-height)) / 2))',
+        } as CSSProperties
+      }
+    >
+      <Link to={to} aria-label={label}>
+        <span ref={content} data-card-button-content className="inline-flex items-center" style={{ gap: CARD_BUTTON_CSS.gap }}>
+          {children}
+          {/* The face's middle, not the label's: Button lowers the label by `OPTICAL_PAD_TOP` / 2. */}
+          <ChevronRight
+            aria-hidden="true"
+            strokeWidth={1.8}
+            className="shrink-0"
+            style={{ width: CARD_BUTTON_CSS.icon, height: CARD_BUTTON_CSS.icon, marginTop: `calc(${OPTICAL_PAD_TOP} * -1)` }}
+          />
+        </span>
+      </Link>
+    </Button>
+  )
+}
 
 const plainOnSky =
   't-label inline-flex min-h-11 min-w-0 max-w-full items-center gap-1 self-start text-[color:var(--on-sky-plain)] no-underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
@@ -156,7 +233,8 @@ export function ChapterView({ unitId }: { unitId: string | undefined }) {
   return (
     <AppLayout surface="sky">
       <JumpTransition>
-        <div className="relative isolate mx-auto flex w-full max-w-[var(--constellation-page)] flex-col gap-4">
+        {/* Its blocks a section apart, 24 on a phone and 32 wide (`.chapter-page`, flightPath.css). */}
+        <div className="chapter-page relative isolate mx-auto flex w-full max-w-[var(--constellation-page)] flex-col">
           {query.status !== 'ready' ? (
             <ChapterState query={query} />
           ) : skill && query.chapter.lessons.some((lesson) => isPracticeSetOf(lesson.id, skill.skillId, query.chapter.practiceSets)) ? (
@@ -258,20 +336,23 @@ function ChapterBody({ chapter }: { chapter: Chapter }) {
 
   return (
     <>
-      <WayBack chapter={chapter} />
-
       <DistantPlanet subjectId={chapter.subjectId} />
 
-      <header>
-        <RouteHeader
-          title={chapter.title}
-          count={<RouteCount done={chapter.done} total={chapter.total} unit={t('chapter.listLabel')} caption={lessonsLabel} />}
-        />
-      </header>
+      {/* The way back and the heading: one group, tight inside (`.chapter-head`). */}
+      <div className="chapter-head">
+        <WayBack chapter={chapter} />
+        <header>
+          <RouteHeader
+            title={chapter.title}
+            count={<RouteCount done={chapter.done} total={chapter.total} unit={t('chapter.listLabel')} caption={lessonsLabel} />}
+          />
+        </header>
+      </div>
 
       {/* What is left, in Murmi's one line. The bar's semantics stay: a screen
         * reader still hears a progressbar with its value. */}
-      <div className="flex flex-wrap items-end gap-x-8 gap-y-1">
+      {/* Murmi's line and the stars to learn first: side by side wide, a section apart stacked. */}
+      <div className="chapter-standing flex flex-wrap items-end">
         {/* On a first chapter Murmi is on the route (`intro`): one Murmi; the bar stays for a screen reader. */}
         <div className={intro ? 'sr-only' : 'flex items-end gap-2'}>
           {!intro && <Murmi mood={whole ? 'cheering' : 'watching'} size={56} animated={whole} />}
@@ -323,11 +404,9 @@ function ChapterBody({ chapter }: { chapter: Chapter }) {
           destination={{ title: chapter.title, progress: chapter.total ? chapter.done / chapter.total : 0, lit }}
           primary={
             primary && (
-              <Button asChild lift variant="onSky" size="large" className={LIT_BUTTON} style={{ minHeight: BUTTON_SIZES.large.height, height: 'auto' }}>
-                <Link to={primary.to} aria-label={primary.label}>
-                  <span className="min-w-0 whitespace-normal leading-5 [overflow-wrap:anywhere]">{primary.short}</span>
-                </Link>
-              </Button>
+              <GoOn to={primary.to} label={primary.label}>
+                {primary.short}
+              </GoOn>
             )
           }
         />
@@ -358,23 +437,24 @@ function SkillBody({ chapter, skill }: { chapter: Chapter; skill: KnowledgeSkill
 
   return (
     <>
-      <WayBack chapter={chapter} />
-
       <DistantPlanet subjectId={chapter.subjectId} />
 
-      <header data-skill-page={skill.skillId}>
-        <RouteHeader title={skill.name} count={<RouteCount done={done} total={sets.length} unit={t('skill.sets')} caption={setsLabel} />}>
-          <p className="t-body m-0 inline-flex flex-wrap items-center gap-2">
-            <Link
-              to={chapterPath(chapter.unitId)}
-              className="text-[color:var(--on-sky-plain)] underline decoration-white/30 underline-offset-2 hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              {t('skill.inStar', { star: chapter.title })}
-            </Link>
-            {skill.extension && <ExtensionTag />}
-          </p>
-        </RouteHeader>
-      </header>
+      <div className="chapter-head">
+        <WayBack chapter={chapter} />
+        <header data-skill-page={skill.skillId}>
+          <RouteHeader title={skill.name} count={<RouteCount done={done} total={sets.length} unit={t('skill.sets')} caption={setsLabel} />}>
+            <p className="t-body m-0 inline-flex flex-wrap items-center gap-2">
+              <Link
+                to={chapterPath(chapter.unitId)}
+                className="text-[color:var(--on-sky-plain)] underline decoration-white/30 underline-offset-2 hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                {t('skill.inStar', { star: chapter.title })}
+              </Link>
+              {skill.extension && <ExtensionTag />}
+            </p>
+          </RouteHeader>
+        </header>
+      </div>
 
       <div className="flex items-end gap-2">
         <Murmi mood={lit ? 'delighted' : 'watching'} size={56} />
@@ -412,11 +492,9 @@ function SkillBody({ chapter, skill }: { chapter: Chapter; skill: KnowledgeSkill
         destination={{ title: skill.name, progress: sets.length ? done / sets.length : 0, lit }}
         primary={
           next && (
-            <Button asChild lift variant="onSky" size="large" className={LIT_BUTTON} style={{ minHeight: BUTTON_SIZES.large.height, height: 'auto' }}>
-              <Link to={chapterPath(chapter.unitId, next.id)} aria-label={t(done > 0 ? 'chapter.continue' : 'chapter.start', { title: next.title })}>
-                <span className="min-w-0 whitespace-normal leading-5 [overflow-wrap:anywhere]">{t(done > 0 ? 'route136.continue' : 'route136.start')}</span>
-              </Link>
-            </Button>
+            <GoOn to={chapterPath(chapter.unitId, next.id)} label={t(done > 0 ? 'chapter.continue' : 'chapter.start', { title: next.title })}>
+              {t(done > 0 ? 'route136.continue' : 'route136.start')}
+            </GoOn>
           )
         }
       />

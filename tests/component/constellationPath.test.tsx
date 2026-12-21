@@ -3,6 +3,7 @@ import path from 'node:path'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
+import { CARD_BUTTON, CARD_BUTTON_CSS, cardButtonWidth, PHI } from '@/components/base/sizes'
 import { wayBackOf } from '@/features/chapter/ChapterView'
 import { ConstellationPath } from '@/features/chapter/ConstellationPath'
 import type { ChapterLesson } from '@/features/chapter/useChapter'
@@ -177,11 +178,102 @@ describe('the constellation a chapter is drawn as', () => {
   it('measures nothing itself: every size comes from a token', () => {
     const { container } = draw()
 
-    const inline = [...container.querySelectorAll('[style]')].map((node) => node.getAttribute('style') ?? '')
+    // The buttons under a card are the shared buttons (Material 3's, sized in `sizes.ts`:
+    // `WAY_TEXT`, `GOLDEN_BUTTON`), not the route's geometry.
+    const inline = [...container.querySelectorAll('[style]')]
+      .filter((node) => !node.closest('[data-flight-actions] > *'))
+      .map((node) => node.getAttribute('style') ?? '')
     const sized = inline.filter((style) => /width|height|gap|margin/.test(style))
     expect(sized.length).toBeGreaterThan(0)
     for (const style of sized) {
       expect(style, `a measurement that is not a token: ${style}`).not.toMatch(/:\s*\d+(\.\d+)?(px|rem)/)
+    }
+  })
+})
+
+describe('room between the cards, and the row under one (card 136 follow-up)', () => {
+  const tokens = () => readFileSync(path.resolve(__dirname, '../../src/styles/brand-tokens.css'), 'utf8')
+
+  it('makes every card the container its buttons are measured against', () => {
+    expect(rule('.flight-card')).toMatch(/container-type: inline-size/)
+  })
+
+  it('keeps 20 between the cards on a phone and 24 on a wide screen, the leg and the star taking the same gap', () => {
+    expect(tokens()).toMatch(/--constellation-gap:\s*var\(--space-20\);/)
+    const css = readFileSync(path.resolve(__dirname, '../../src/features/chapter/flightPath.css'), 'utf8')
+    expect(css).toMatch(/@media \(min-width: 64rem\) \{\s*\.flight \{\s*--constellation-gap: var\(--space-24\);/)
+    expect(rule('.flight-stops')).toMatch(/gap: var\(--constellation-gap\)/)
+    // The leg reaches the next disc's middle across the gap, whatever it is.
+    expect(rule('.flight-leg')).toMatch(/bottom: calc\(\(var\(--constellation-gap\) \+ var\(--constellation-slot\) \/ 2\) \* -1\)/)
+    expect(rule('.flight-destination')).toMatch(/margin-top: var\(--constellation-gap\)/)
+  })
+
+  it('draws the button under a card as shares of the card, in the golden ratio', () => {
+    expect(PHI).toBeCloseTo(1.618, 3)
+    // 15 on the phone's 237 card: 6.33cqi, between 14 (0.875rem) and 16 (1rem).
+    expect(CARD_BUTTON_CSS.label).toBe('clamp(0.875rem, 6.329cqi, 1rem)')
+    // Its line label × φ, the button label × φ² (at most 44), the chevron 1.2em and 8/15em after the label.
+    expect(CARD_BUTTON_CSS.lineHeight).toBe('1.618')
+    expect(CARD_BUTTON_CSS.height).toBe('min(2.75rem, calc(var(--card-button-label) * 2.618))')
+    expect(CARD_BUTTON_CSS.icon).toBe('1.2em')
+    expect(CARD_BUTTON_CSS.gap).toBe('0.533em')
+    // At the phone's 15 that is a 24.3 line on a 39.3 button: the line 1/φ of it.
+    expect((15 * CARD_BUTTON.linePerLabel) / (15 * CARD_BUTTON.heightPerLabel)).toBeCloseTo(1 / PHI, 6)
+    // 16 at most: 41.9, under the 44 cap.
+    expect(16 * CARD_BUTTON.heightPerLabel).toBeLessThanOrEqual(CARD_BUTTON.heightMax)
+    // Across: 1/φ² of the card.
+    expect(CARD_BUTTON_CSS.width).toBe('38.197cqi')
+    expect(CARD_BUTTON.gapAbove).toBe(8)
+  })
+
+  it('takes the card\'s share across, unless the label would not fit in it; then its content × φ, at most the row', () => {
+    // A wide card (a column on a tablet): 1/φ² of it.
+    expect(cardButtonWidth(551, 92)).toEqual({ by: 'card', width: 551 / PHI ** 2 })
+    // The phone's card: 90.5 would not hold 88 with 12 each side.
+    expect(cardButtonWidth(237, 88)).toEqual({ by: 'content', width: 88 * PHI })
+    // A climb's narrow card: the content × φ is wider than the card, so the card.
+    expect(cardButtonWidth(125, 81)).toEqual({ by: 'content', width: 125 })
+    // Where the two meet: the share just holds the content and its 12s.
+    expect(cardButtonWidth(304, 92).by).toBe('card')
+    expect(cardButtonWidth(300, 92).by).toBe('content')
+  })
+
+  it('puts the way on and the skip in one wrapping row, 8 apart, the card padding ÷ φ under the words', () => {
+    const { container } = draw(LESSONS, 'l3', { primary: PRIMARY })
+    const row = container.querySelector<HTMLElement>('[data-flight-current] [data-flight-actions]')!
+    expect([...row.children].map((child) => (child.hasAttribute('data-primary') ? 'go on' : child.hasAttribute('data-test-out') ? 'skip' : '?'))).toEqual(['go on', 'skip'])
+    expect(row.className).toContain('flex-wrap')
+    expect(row.className).toContain('gap-2')
+    expect(row.style.marginTop).toBe('calc(8px - var(--space-4))')
+    const skip = row.querySelector<HTMLElement>('[data-test-out]')!
+    expect(skip).toHaveAttribute('data-variant', 'onSkyText')
+    // Drawn with "Continue ›" as part of the card: the same label and height, shares of the card.
+    expect(skip.style.minHeight).toBe('var(--card-button-height)')
+    expect(skip.style.fontSize).toBe('var(--card-button-label)')
+    expect(skip.style.getPropertyValue('--card-button-label')).toBe(CARD_BUTTON_CSS.label)
+    // On a card too narrow for its words, they wrap rather than overflow.
+    expect(skip.className).toContain('whitespace-normal')
+    // A stop with only the skip has it in the same row, at the same place.
+    const other = container.querySelector('[data-lesson-status="available"]:not([data-flight-current]) [data-flight-actions] > [data-test-out]')
+    expect(other).not.toBeNull()
+  })
+})
+
+describe("the chapter page's blocks a section apart (card 136 follow-up)", () => {
+  const css = () => readFileSync(path.resolve(__dirname, '../../src/features/chapter/flightPath.css'), 'utf8')
+
+  it('keeps 24 between the groups on a phone and 32 wide, tight inside a group, all from fixed tokens', () => {
+    expect(rule('.chapter-page')).toMatch(/--chapter-section: var\(--space-24\)/)
+    expect(rule('.chapter-page')).toMatch(/gap: var\(--chapter-section\)/)
+    expect(css()).toMatch(/@media \(min-width: 64rem\) \{\s*\.chapter-page \{\s*--chapter-section: var\(--space-32\);/)
+    expect(rule('.chapter-head')).toMatch(/gap: var\(--space-8\)/)
+    expect(rule('.chapter-standing')).toMatch(/row-gap: var\(--chapter-section\)/)
+    expect(rule('.chapter-standing')).toMatch(/column-gap: var\(--space-32\)/)
+  })
+
+  it('takes none of those gaps from the viewport or a width: no vw, vh, cqi or percentage', () => {
+    for (const selector of ['.chapter-page', '.chapter-head', '.chapter-standing', '.flight-stops', '.flight-destination']) {
+      expect(rule(selector), selector).not.toMatch(/gap[^;]*(vw|vh|vmin|vmax|cq[iwb]|%)/)
     }
   })
 })

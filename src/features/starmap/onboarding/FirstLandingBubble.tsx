@@ -13,6 +13,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/base'
+import { WAY_FIRST, WAY_TEXT } from '@/features/starmap/components/bubbleWays'
 import { MurmiBubble } from '@/features/starmap/components/MurmiBubble'
 import type { FrameScheduler, StarOnScreen } from '@/features/starmap/engine/starMapEngine'
 import type { Star } from '@/features/starmap/model/starMap'
@@ -51,10 +52,10 @@ export function FirstLandingBubble({ star, next, avoid, locate, watch, onDismiss
       stackDocked
       ways={({ leave }) => (
         <>
-          <Button asChild lift variant="onSky" size="small">
+          <Button asChild {...WAY_FIRST}>
             <Link to={next}>{t('firstReveal.show')}</Link>
           </Button>
-          <Button variant="onSkyPlain" size="small" onClick={leave}>
+          <Button {...WAY_TEXT} onClick={leave}>
             {t('firstReveal.later')}
           </Button>
         </>

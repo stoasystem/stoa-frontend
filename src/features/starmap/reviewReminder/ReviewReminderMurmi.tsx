@@ -16,6 +16,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import { Button } from '@/components/base'
+import { TOUCH_REACH } from '@/components/base/Button'
+import { WAY_FIRST, WAY_TEXT } from '@/features/starmap/components/bubbleWays'
 import { Murmi } from '@/components/brand/Murmi'
 import { MurmiBubble } from '@/features/starmap/components/MurmiBubble'
 import type { FrameScheduler, StarOnScreen } from '@/features/starmap/engine/starMapEngine'
@@ -63,13 +65,15 @@ export function ReviewReminderCorner({ mood, summary, ownerId, onOpen, compact =
   const blink = useOnceInSession('reviewDue', mood === 'calling')
   const figure = <Murmi mood={mood} size={28} animated={animated} facing="left" />
   const count = mood === 'calling' && compact ? (
-    <span aria-hidden="true" className="text-[13px] font-bold leading-none">
+    <span aria-hidden="true" className="text-[14px] font-medium leading-none">
       {summary.dueCount}
     </span>
   ) : null
-  const text = <span className={cn('min-w-0 text-[13px] font-bold leading-tight', compact && 'sr-only')}>{words}</span>
+  const text = <span className={cn('min-w-0 text-[14px] font-medium leading-tight', compact && 'sr-only')}>{words}</span>
   const shape = cn(
-    'inline-flex min-h-11 max-w-[240px] shrink-0 items-center gap-1.5 rounded-[var(--corner-pill)] py-0 text-on-sky',
+    // Gives way (its words onto two lines) only where a narrow wide stage has no room for the strip on one line.
+    // 38 inside the status strip's 1 px border: the strip, like the tools beside it, is 40.
+    'inline-flex min-h-[38px] max-w-[240px] items-center gap-1.5 rounded-[var(--corner-pill)] py-0 text-on-sky',
     compact ? 'pr-2 pl-1.5' : 'pr-3 pl-1.5',
     mood === 'calling' ? 'bg-[color:var(--shell136-gold-tint)] text-[color:var(--shell136-gold)]' : 'bg-transparent',
   )
@@ -83,7 +87,7 @@ export function ReviewReminderCorner({ mood, summary, ownerId, onOpen, compact =
           onClick={onOpen}
           title={compact ? words : undefined}
           data-attn-blink={blink ? '' : undefined}
-          className={cn(shape, blink && 'attn-blink3', 'cursor-pointer border-0 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring')}
+          className={cn(shape, TOUCH_REACH, '[--touch-reach:3px]', blink && 'attn-blink3', 'cursor-pointer border-0 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring')}
         >
           {figure}
           {count}
@@ -139,14 +143,13 @@ export function ReviewReminderBubble({ star, map, locate, watch, onDismiss, onWa
       scheduler={scheduler}
       ways={({ leave }) => (
         <>
-          <Button asChild lift variant="onSky" size="small">
+          <Button asChild {...WAY_FIRST}>
             <Link to={`/review/${encodeURIComponent(star.unitId)}`} state={reviewFrom} data-review-reminder-way="review">
               {t('star.review', { count: star.reviewDue })}
             </Link>
           </Button>
           <Button
-            variant="onSkyPlain"
-            size="small"
+            {...WAY_TEXT}
             data-review-reminder-way="got-it"
             onClick={() => {
               waving.current = true

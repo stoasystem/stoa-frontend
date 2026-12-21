@@ -18,7 +18,12 @@
  * (completed lessons, the lighting and its acknowledgement, #51, and Ask's
  * messages); `role=teacher`, `classroom=` and `mic=` set up the virtual
  * classroom (#696, see `classroom.ts`); `voice=on`, `voiceFails=`, `mic=` and
- * `role=parent` voice questions and the parent's switch for them (#697, see `voice.ts`). Moving around inside the page writes the route back to `path` (with
+ * `role=parent` voice questions and the parent's switch for them (#697, see `voice.ts`); `unlock=1` a star
+ * of Lines, angles, triangles and circles lit just now, to see the stars it unlocks light up (card 137,
+ * the `lighting-unlock` surface); `motion=full` or
+ * `motion=reduced` answer `prefers-reduced-motion` that way whatever the system says, to see the star
+ * map's motion (the unlock moment, the breathing star, card 137) on a machine set to reduce it, or
+ * its still look on one that is not. Moving around inside the page writes the route back to `path` (with
  * `signedIn=0` once signed out, and `lang` once the language changes), so a
  * reload stays where it was -- also back on the surface's own route.
  *
@@ -52,15 +57,35 @@ const tipsFresh = guideFresh || params.get('tips') === 'fresh'
 const fresh = params.get('fresh') === '1' || surface?.fresh === true
 // The practice stage's "stuck?" minute, shortened (read by `StageAskTip` from the address).
 const stuckAfter = !params.has('stuckAfter') && surface?.stuckAfter ? surface.stuckAfter : null
+const unlock = params.get('unlock') === '1' || surface?.unlock === true
 // Kept in the address: once the page moves, `path` replaces the surface, and a reload stays a newcomer's.
-if ((newcomer && !params.has('newcomer')) || (aboutYouLater && !params.has('aboutYou')) || (languageFirst && !params.has('languageFirst')) || (guideFresh && !params.has('guide')) || stuckAfter !== null) {
+if ((newcomer && !params.has('newcomer')) || (aboutYouLater && !params.has('aboutYou')) || (languageFirst && !params.has('languageFirst')) || (guideFresh && !params.has('guide')) || stuckAfter !== null || (unlock && !params.has('unlock'))) {
   const url = new URL(window.location.href)
   if (newcomer) url.searchParams.set('newcomer', knowledgeBaseNewcomer ? 'kb' : '1')
   if (guideFresh) url.searchParams.set('guide', 'fresh')
   if (aboutYouLater) url.searchParams.set('aboutYou', 'later')
   if (languageFirst) url.searchParams.set('languageFirst', '1')
   if (stuckAfter !== null) url.searchParams.set('stuckAfter', String(stuckAfter))
+  if (unlock) url.searchParams.set('unlock', '1')
   window.history.replaceState(null, '', url)
+}
+
+// `motion=full` / `motion=reduced`: prefers-reduced-motion answered as asked, before the app reads it.
+const motion = params.get('motion')
+if (motion === 'full' || motion === 'reduced') {
+  const systemMatch = window.matchMedia.bind(window)
+  window.matchMedia = (query: string) => {
+    const list = systemMatch(query)
+    if (!query.includes('prefers-reduced-motion')) return list
+    const matches = (motion === 'reduced') === /:\s*reduce\s*\)/.test(query)
+    return new Proxy(list, {
+      get: (target, key) => {
+        if (key === 'matches') return matches
+        const value: unknown = Reflect.get(target, key)
+        return typeof value === 'function' ? value.bind(target) : value
+      },
+    })
+  }
 }
 
 // For the screenshot script and the comparison page: what there is to open.
@@ -119,6 +144,12 @@ async function start() {
       localStorage.setItem(onceKey('galaxyReveal', DEMO_STUDENT_ID), '1')
       localStorage.removeItem(onceKey('galaxyBrighter', DEMO_STUDENT_ID))
     }
+  }
+  {
+    // Murmi's lighthouse panel on the star map opens by itself once: seen, unless `guide=fresh` or `lighthouseGuide=fresh`.
+    const { GUIDE_SEEN_KEY } = await import('@/features/starmap/lighthouse/LighthousePanel')
+    if (guideFresh || new URLSearchParams(window.location.search).get('lighthouseGuide') === 'fresh') localStorage.removeItem(GUIDE_SEEN_KEY)
+    else localStorage.setItem(GUIDE_SEEN_KEY, '1')
   }
   // `first-lit`: a newcomer's sky with the demo knowledge point's lessons all done -- the first star lit.
   if (surface?.demo === 'demo-point-finished' || surface?.demo === 'first-lit' || surface?.firstStarLit) finishDemoKnowledgePoint()

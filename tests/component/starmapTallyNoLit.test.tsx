@@ -46,7 +46,9 @@ it('on a wide stage the tally has the streak and no lit count; the where-you-are
   const lit = i18n.t('starmap:summary.lit', { lit: map.summary.lit, total: map.summary.total })
   const tally = page.querySelector<HTMLElement>('[data-starmap-tally]')
   expect(tally, 'the tally is drawn on a wide stage').not.toBeNull()
-  expect(tally!.textContent).toBe(i18n.t('starmap:summary.streak', { count: 3 }))
+  const streak = tally!.querySelector<HTMLElement>('[data-starmap-streak]')!
+  expect(streak.querySelector('.sr-only')?.textContent).toBe(i18n.t('starmap:summary.streak', { count: 3 }))
+  expect(tally!.children).toHaveLength(1)
   expect(tally!.textContent).not.toContain(lit)
 
   const topLine = page.querySelector('[data-starmap-stage] > [data-starmap-overlay]')!
@@ -61,4 +63,22 @@ it('keeps the score beside the streak when there is one', () => {
   expect(tally.children).toHaveLength(2)
   expect(tally.textContent).toContain(i18n.t('starmap:summary.streak', { count: 1 }))
   expect(tally.textContent).toMatch(/1\D?240 points/)
+})
+
+it('draws the streak and the score as an icon and a number, the words in a tooltip and for a screen reader (card 139 follow-up)', () => {
+  const { page } = showMap({ streakDays: 5, score: 1240 })
+  const streak = page.querySelector<HTMLElement>('[data-starmap-tally] [data-starmap-streak]')!
+  const score = page.querySelector<HTMLElement>('[data-starmap-tally] [data-starmap-score]')!
+  const streakWords = i18n.t('starmap:summary.streak', { count: 5 })
+  expect(streak.title).toBe(streakWords)
+  expect(streak.querySelector('.sr-only')?.textContent).toBe(streakWords)
+  expect(streak.querySelector('svg.lucide-flame')).not.toBeNull()
+  expect(streak.querySelector('[aria-hidden="true"]:not(svg)')?.textContent).toBe('5')
+  expect(score.title).toMatch(/^1\D?240 points$/)
+  expect(score.querySelector('.sr-only')?.textContent).toBe(score.title)
+  expect(score.querySelector('svg.lucide-sparkles')).not.toBeNull()
+  expect(score.querySelector('[aria-hidden="true"]:not(svg)')?.textContent).toMatch(/^1\D?240$/)
+  // Shown, only the numbers: no "day streak", no "points".
+  const shown = Array.from(page.querySelectorAll<HTMLElement>('[data-starmap-tally] [aria-hidden="true"]:not(svg)')).map((el) => el.textContent).join(' ')
+  expect(shown).not.toMatch(/streak|point/i)
 })

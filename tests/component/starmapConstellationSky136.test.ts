@@ -44,7 +44,9 @@ describe.each(subjects)('layoutConstellationSky：%s', (subject) => {
   const clustered = layoutClusteredSky(map, 'en')
 
   it('天区、nebulaId 与章节与星团布局一致，只换坐标', () => {
-    expect(sky.nebulae).toEqual(clustered.nebulae)
+    // 卡 143：星座天空给天区加了短名，其余不变
+    expect(sky.nebulae.map((n) => ({ ...n, shortName: undefined }))).toEqual(clustered.nebulae)
+    expect(sky.nebulae.every((n) => typeof n.shortName === 'string' && n.shortName.length > 0)).toBe(true)
     expect(sky.stars.map((s) => [s.unitId, s.nebulaId, s.routeChapterId])).toEqual(clustered.stars.map((s) => [s.unitId, s.nebulaId, s.routeChapterId]))
     expect(sky.stars.map((s) => s.topicId)).toEqual(map.stars.map((s) => s.nebulaId))
   })

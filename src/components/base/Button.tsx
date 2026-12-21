@@ -1,6 +1,6 @@
 import { Slot } from '@radix-ui/react-slot'
 import { forwardRef, type ButtonHTMLAttributes, type CSSProperties } from 'react'
-import { BUTTON_SIZES } from '@/components/base/sizes'
+import { BUTTON_SIZES, OPTICAL_PAD_TOP, TEXT_BUTTON_PADDING_X, TOUCH_TARGET } from '@/components/base/sizes'
 import { cn } from '@/lib/utils'
 
 /*
@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
  * choice is neutral. On the sky the filled button is white, and the plain one
  * is white at 85% -- nothing red or navy sits on the sky.
  */
-export type ButtonVariant = 'filled' | 'tinted' | 'plain' | 'gray' | 'onSky' | 'onSkyPlain'
+export type ButtonVariant = 'filled' | 'tinted' | 'plain' | 'gray' | 'onSky' | 'onSkyPlain' | 'onSkyText'
 export type ButtonSize = keyof typeof BUTTON_SIZES
 
 // Motion and states: hover / press 120 ms ease-out. Filled: darker accent;
@@ -23,7 +23,19 @@ const variantClasses: Record<ButtonVariant, string> = {
   onSky:
     'bg-[var(--on-sky-button)] text-[color:var(--on-sky-button-text)] hover:bg-[color-mix(in_srgb,var(--on-sky-button),black_8%)]',
   onSkyPlain: 'bg-transparent text-[color:var(--on-sky-plain)] hover:opacity-70 active:opacity-70',
+  // The second choice beside a white button on the sky: text with its padding, which a hover fills.
+  onSkyText:
+    'bg-transparent text-[color:var(--on-sky-plain)] hover:bg-[color-mix(in_srgb,var(--on-sky-plain)_12%,transparent)] active:bg-[color-mix(in_srgb,var(--on-sky-plain)_18%,transparent)]',
 }
+
+/*
+ * The hit area past the drawn button on a touch screen: an invisible
+ * ::before, so the button keeps the board's height and a finger still gets
+ * 44 (Sizes: the visible control may be smaller). `--touch-reach` is how far
+ * it reaches past each edge, set from the button's height.
+ */
+export const TOUCH_REACH =
+  "relative pointer-coarse:before:absolute pointer-coarse:before:-inset-[var(--touch-reach,0px)] pointer-coarse:before:content-['']"
 
 /*
  * The pressable solid (#125).
@@ -63,22 +75,31 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
    * student's own screens: the star map, the chapter and the practice stage.
    * Turning it on everywhere is this prop becoming the default.
    */
-  lift?: boolean
+  lift?: boolean | 'edge'
+  /** On a touch screen, reach past the drawn button to a 44 px target (`TOUCH_REACH`). */
+  reach?: boolean
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = 'filled', size = 'regular', asChild = false, fullWidth = false, lift = false, className, style, type, ...props },
+  { variant = 'filled', size = 'regular', asChild = false, fullWidth = false, lift = false, reach = false, className, style, type, ...props },
   ref,
 ) {
   const spec = BUTTON_SIZES[size]
   const plain = variant === 'plain' || variant === 'onSkyPlain'
-  const dimensions: CSSProperties = {
+  const dimensions: CSSProperties & { '--touch-reach'?: string } = {
     height: spec.height,
     // The board's height is what the button is; the floor is what it may not
     // go under, so a lifted `large` stays 50 and a lifted `regular` grows.
-    minHeight: lift ? 'var(--control-h-roomy)' : undefined,
+    // `lift="edge"` is the edge without the floor: the target comes from `reach`.
+    minHeight: lift === true ? 'var(--control-h-roomy)' : undefined,
     // A plain button is text: the board draws it with no padding at all.
-    paddingInline: plain ? 0 : spec.paddingX,
+    // The sky's text button keeps a padding for its hover to fill.
+    paddingInline: plain ? 0 : variant === 'onSkyText' ? TEXT_BUTTON_PADDING_X : spec.paddingX,
+    ...(reach ? { '--touch-reach': `${Math.max(0, (TOUCH_TARGET - spec.height) / 2)}px` } : {}),
+    // The label's capitals and baseline centred in the face, not Nunito's ascent and
+    // descent: they sat half a pixel high at 15 px (`OPTICAL_PAD_TOP`). The solid
+    // edge under a lifted button is a shadow outside the box, so the face is the box.
+    paddingBlockStart: OPTICAL_PAD_TOP,
     borderRadius: spec.radius,
     fontSize: spec.fontSize,
     ...style,
@@ -93,6 +114,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       data-variant={variant}
       data-size={size}
       data-lift={lift || undefined}
+      data-reach={reach || undefined}
       className={cn(
         'inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 border-0 font-semibold leading-none whitespace-nowrap no-underline',
         'transition-[background-color,opacity,transform,box-shadow] duration-[var(--motion-press)] ease-out',
@@ -103,6 +125,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         variantClasses[variant],
         lift && LIFT_EDGE[variant],
         lift && LIFT_EDGE[variant] && SINK,
+        reach && TOUCH_REACH,
+        // An icon beside the label stays in the face's middle: the label is lowered by
+        // `OPTICAL_PAD_TOP` / 2 (the padding below), the icon taken back up by as much.
+        '[&>svg]:mt-[-0.062em]',
         fullWidth && 'w-full',
         className,
       )}

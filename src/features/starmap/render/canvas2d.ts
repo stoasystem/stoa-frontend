@@ -8,11 +8,12 @@
  * differ star by star, and names placed clear of each other. Stars outside
  * the focus are never drawn one by one, and nothing is blurred per frame.
  */
-import { CHOSEN, crispWidth, DOT_CUT, dotBoxFor, FLAT_DOT, FLAT_GLYPH, GLYPH_LARGE, GLYPH_SMALL, HOVER, STAR_INK, STATE_GLYPH, WAITING_RING_ALPHA, PRESS, SMALL_CUT_BELOW, type DotCut, type GlyphCut } from '@/features/starmap/render/glyph'
-import { drawFigures, drawHorizon, figureBox, figureDrawnBox, figureNameAlpha, LINE_LOOK, lineScale, type FigureStats } from '@/features/starmap/render/constellations'
-import { FLAT_INK, flatInkOf, fontsOf, metaTypeOf } from '@/features/starmap/render/flatInk'
-import { drawFlashes, drawLineDraws, drawLiveMarks, drawStar, starReach } from '@/features/starmap/render/constellation137'
-import { aroundDiscWide, wrapWholeWords, backingBox, belongsTo, boxesOverlap, boxHitsCircle, boxHitsSegment, coversAny, keyStars, leaderLine, nearerStars, ownerUnclear, placeInsisting, placeLabel, wrapName, type Box, type Circle, type Segment } from '@/features/starmap/render/labels'
+import { CHOSEN, crispWidth, DOT_CUT, dotBoxFor, FLAT_DOT, FLAT_GLYPH, GLYPH_LARGE, GLYPH_SMALL, HOVER, STAR_INK, WAITING_RING_ALPHA, PRESS, SMALL_CUT_BELOW, type DotCut, type GlyphCut } from '@/features/starmap/render/glyph'
+import { drawFigures, drawHorizon, FIGURE_HOVER, figureBox, figureDrawnBox, figureNameAlpha, LINE_LOOK, lineScale, type FigureStats } from '@/features/starmap/render/constellations'
+import { FLAT_INK, flatInkOf, fontsOf } from '@/features/starmap/render/flatInk'
+import { haloInk, LABEL_TYPE, labelFont, labelLineHeight, readableInk, truncateLabel, type LabelFace } from '@/features/starmap/render/labelType'
+import { drawFlashes, drawLineDraws, drawLiveMarks, drawStar, drawUnlockIgnites, drawUnlockLines, markAmount, starReach, unlockLooks } from '@/features/starmap/render/constellation137'
+import { aroundDiscWide, wrapWholeWords, backingBox, belongsTo, boxesOverlap, boxHitsCircle, boxHitsSegment, coversAny, keyStars, leaderLine, nearerStars, ownerUnclear, placeInsisting, placeLabel, regionKeyStars, type Box, type Circle, type Segment } from '@/features/starmap/render/labels'
 import { DRAG, LANDING_MARK, panoramaDot, panoramaLook, ramp, reachFade, REVEAL, type Ramp } from '@/features/starmap/view/semanticZoom'
 import { createTileCache, nebulaStateKeys, tileKey, tileSizeFor, TILE_REACH, type TileCache } from '@/features/starmap/render/nebulaTiles'
 import { CLOUD_REACH, galaxyHazeAlpha, galaxyHazeBox, nebulaGlowAlpha, paintGalaxy, paintGalaxyHaze, paintNebulaCloud } from '@/features/starmap/render/galaxy'
@@ -22,7 +23,6 @@ import { paintStepBadges, placeStepBadges } from '@/features/starmap/render/path
 import { chainSteps } from '@/features/starmap/model/missingStars'
 import { sheetBand } from '@/features/starmap/view/layers'
 import { DRAW_THRESHOLD } from '@/features/starmap/view/foveation'
-import { ATTN } from '@/lib/attention'
 import type { Viewport } from '@/features/starmap/view/camera'
 import {
   STATE_IN_PROGRESS,
@@ -122,7 +122,7 @@ export function clusterAsDrawn(
  * no room for "NUMBERS AND OPERATIONS" in one line, and each name that found
  * no place was simply left out.
  */
-export const NEBULA_NAME_NARROW = { below: 560, px: 11, letterSpacing: '1px', lineHeight: 14, maxWidth: 120 } as const
+export const NEBULA_NAME_NARROW = { below: 560, px: 12, letterSpacing: '1px', lineHeight: 14, maxWidth: 120 } as const
 
 /**
  * 卡 136：星座天空的天区名块，CSS px。锚在天区包围盒正下方 gapPx 处，左右至少留 sidePx；
@@ -142,10 +142,8 @@ export const REGION_NAME = {
   reachScreens: 4,
   neighbourPx: 8,
   bandPx: 80,
-  /** 分区标题：眉题字，在分区第一行上沿之上 abovePx。 */
-  sector: { px: 11, tracking: 0.14, abovePx: 22, gapPx: 10, indentPx: 4 },
   lineGapPx: 3,
-  secondPx: 11,
+  secondPx: 12,
   secondLinePx: 14,
   barGapPx: 4,
   barPx: 3,
@@ -170,10 +168,14 @@ const STAR_NAMES_AT_MOST = REVEAL.starNamesAtMost
 /** 卡 137：星座名与星保持的距离，px。 */
 export const FIGURE_NAME = { starPadPx: 3 } as const
 
-export const START_GUIDE = { widthPx: 1.2, dash: [4, 5], lineAlpha: 0.7, gapPx: 6, px: 11, tracking: 0.1 } as const
+/** 卡 139 补：比这窄（CSS px）的舞台上，第 3 级选中星的相连星至多写最近的 `NARROW_LINKED_NAMES` 颗。 */
+export const NARROW_STAGE_PX = 600
+export const NARROW_LINKED_NAMES = 3
 
-/** 卡 137：星名前的两位序号：字号、与名字的间距、相对名字基线下移。 */
-export const STAR_NUMBER = { px: 11, gapPx: 6, dropPx: 1.5 } as const
+export const START_GUIDE = { widthPx: 1.2, dash: [4, 5], lineAlpha: 0.7, gapPx: 6, px: 12, tracking: 0.1 } as const
+
+/** 卡 143：星座天空星名按状态区分：序号圆片、学习中的进度细线、推荐星的描边胶囊与其后的小字。CSS px。 */
+export const STAR_LABEL = { badgePad: 3, badgeLine: 1.2, badgeDash: [2, 2], underline: 2, underlineGap: 2, pillX: 8, pillY: 3, pillLine: 1.5, pillRadius: 999, nextGap: 6, nextPx: LABEL_TYPE.next.px, nextWeight: LABEL_TYPE.next.weight, boldWeight: LABEL_TYPE.strong.weight } as const
 
 /** 卡 137：星座天空的星框下限，px；未解锁星座在全景里压暗到的程度。 */
 export const STAR_BOX = { min: 14, lockedDim: 0.55 } as const
@@ -344,6 +346,9 @@ export const HAZE = { core: 0.5, mid: 0.3, warmthBase: 0.03, warmthLit: 0.06 } a
  */
 export const EXTENSION_DOT = { darkScale: 0.75, darkAlpha: 0.35, glow: 2, glowBlur: 1.2, glowAlpha: 0.7 } as const
 
+/** 卡 139 补：星座名在星座下方占的高（间距 10 + 两行 32），去向名让开。 */
+const FIGURE_NAME_ROOM = 42
+
 export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canvas2DOptions = {}): StarMapRenderer | null {
   const context = canvas.getContext('2d', { alpha: false })
   if (!context) return null
@@ -375,6 +380,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
   const labelFades = new Map<string, LabelFade>()
   /** The stars named first (#138 B2: recommended, in progress, on the gold path), 1 each, per data. */
   let keyStar: Uint8Array = new Uint8Array(0)
+  /** 卡 139 补：星座近景里写名字的关键星（下一步那颗与在学的，每座至多两颗），per data. */
+  let regionKey: Uint8Array = new Uint8Array(0)
   /** A hovered star's name: how far it is in (0..1), fading in and out with `labelFadeMs` (#138 B2). */
   const hoverFades = new Map<number, number>()
   /** The glow between galaxies, dithered once per ink (#138). */
@@ -392,10 +399,10 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
   let labelFrame = 0
   /** A found path's step badges (#489): which spot round its star each took last frame, by star. */
   const stepSlots = new Map<number, number>()
-  /** Measured name widths, CSS px, per star and nebula of the current data. */
-  let starNameWidths: (number | undefined)[] = []
-  /** Star names as drawn: in up to two lines, cut only past them (#76, #144, #755). */
-  let starNameLines: (string[] | undefined)[] = []
+  /** 卡 139 补：量过的标签字宽，CSS px，按字型与文字；字体、主题、数据或屏宽变了就作废。 */
+  const labelWidths = new Map<string, number>()
+  /** The label font's `epoch` the widths above were measured in (`SceneFrame.labelFont`). */
+  let labelEpoch = -1
   /** Each nebula name as drawn, wide or narrow (`NEBULA_NAME_NARROW`): its lines and its width. */
   type NameForm = { lines: string[]; width: number; height: number }
   /** Each nebula's name as set: one line (on a phone already wrapped), and on a wide screen also in two lines. */
@@ -577,8 +584,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       const dprChanged = nextDpr !== dpr
       dpr = nextDpr
       // A star name's cut depends on the screen's width (#144).
-      starNameWidths = []
-      starNameLines = []
+      labelWidths.clear()
       canvas.width = Math.max(1, Math.round(next.width * dpr))
       canvas.height = Math.max(1, Math.round(next.height * dpr))
       if (dprChanged || !sprites) rebuild()
@@ -587,11 +593,10 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
 
     setTheme(next) {
       // 卡 136：扁平星座的墨色，主题没带时从画布所在的 sky 面读 token。
-      theme = { ...next, flat: next.flat ?? flatInkOf(canvas), fonts: next.fonts ?? fontsOf(canvas, next.fontFamily), meta: next.meta ?? metaTypeOf(canvas) }
+      theme = { ...next, flat: next.flat ?? flatInkOf(canvas), fonts: next.fonts ?? fontsOf(canvas, next.fontFamily) }
       galaxyNames.clear()
       galaxyNamesLeftOut = new Set()
-      starNameWidths = []
-      starNameLines = []
+      labelWidths.clear()
       nebulaNameWidths = []
       rebuild()
       paintSky()
@@ -607,12 +612,12 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       tilesFor = next.mapKey
       const sparse = Boolean(data?.galaxy)
       data = next
-      starNameWidths = []
-      starNameLines = []
+      labelWidths.clear()
       nebulaNameWidths = []
       labelFades.clear()
       hoverFades.clear()
       keyStar = keyStars(next, STATE_IN_PROGRESS)
+      regionKey = regionKeyStars(next, STATE_IN_PROGRESS)
       stateKeys = nebulaStateKeys(next.state, next.nebula, next.nebulae.length)
       stateKeysJoined = stateKeys.join('|')
       if (Boolean(next.galaxy) !== sparse) paintSky()
@@ -633,6 +638,15 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       const scene: SceneData = data
       const set = sprites
       stats.frames += 1
+      // 卡 139 补：标签的网络字体到位之前不写标签；每到一种字重，量过的字宽作废。
+      const labelsReady = frame.labelFont?.ready ?? true
+      const epoch = frame.labelFont?.epoch ?? 0
+      if (epoch !== labelEpoch) {
+        labelEpoch = epoch
+        labelWidths.clear()
+        nebulaNameWidths = []
+        galaxyNames.clear()
+      }
       stats.starDraws = 0
       stats.tileDraws = 0
       const { width, height } = viewport
@@ -731,7 +745,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         }
         lastLightKey = key
         // Far out, each galaxy's name, very faint, under its stars (#137 A3).
-        stats.galaxyNames = galaxyNames.draw(ctx, scene, frame, colours, dpr, galaxyNamesLeftOut)
+        stats.galaxyNames = labelsReady ? galaxyNames.draw(ctx, scene, frame, colours, dpr, galaxyNamesLeftOut) : 0
       }
 
       // Haze under every nebula (one sky: its cloud, above), and the blurred stars of those outside the focus.
@@ -881,7 +895,9 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       // 星座线单独收集：星名与星座名避开它，天区名不必（全景上它们细而密，天区名有描边）。
       const figureSegments: Segment[] = []
       // 卡 138 B：连线按星框缩放、对齐设备像素，在星外留缝。
-      const lineLook = { box: box137, dpr, reach: radiusOf }
+      // 卡 139 补：鼠标悬停的星座提亮（引擎已缓动）。
+      const glowOf = (n: number) => (frame.figureGlow ? frame.figureGlow[n] ?? 0 : 0)
+      const lineLook = { box: box137, dpr, reach: radiusOf, glow: glowOf }
       // 卡 138 A：转盘单独画的天区：连线与星画进离屏图，分辨率随虚化降低，放大贴回即是虚化（不靠 ctx.filter，Safari 也一样）。
       const drawCarousel = (car: NonNullable<SceneFrame['carousel']>, box: number, dimOf: (n: number) => number) => {
         const drawn: NonNullable<RenderStats['carousel']> = []
@@ -931,9 +947,10 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           o.clearRect(0, 0, w, h)
           o.setTransform(resolution, 0, 0, resolution, -bx0 * resolution, -by0 * resolution)
           const inner = dimOf(n)
-          const part = drawFigures(o, { ...scene, figures: own }, regionFrame, flatInk, () => inner, undefined, { box: reach, dpr: resolution, reach: (s: number) => radiusOf(s) * k })
+          const part = drawFigures(o, { ...scene, figures: own }, regionFrame, flatInk, () => inner, undefined, { box: reach, dpr: resolution, reach: (s: number) => radiusOf(s) * k, glow: glowOf })
           for (const key of Object.keys(lines) as (keyof FigureStats)[]) lines[key] += part[key]
-          for (const i of members) drawStar(o, x[i], y[i], reach, state[i], scene.reviewDue[i] === 1, inner, colours, flatInk)
+          const starInk = Math.min(1, inner * (1 + FIGURE_HOVER.alpha * glowOf(n)))
+          for (const i of members) drawStar(o, x[i], y[i], reach, state[i], scene.reviewDue[i] === 1, starInk, colours, flatInk)
           ctx.globalAlpha = car.alpha[n]
           ctx.imageSmoothingEnabled = true
           ctx.drawImage(off, 0, 0, w, h, bx0, by0, w / resolution, h / resolution)
@@ -953,6 +970,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       if (figured) {
         const k = lineScale(box137)
         drawLineDraws(ctx, scene, frame, colours, () => crispWidth(LINE_LOOK.lit * k, dpr), (i) => (i >= 0 ? radiusOf(i) : 0) + LINE_LOOK.gap * k)
+        // 卡 137 补：解锁的金线，从刚点亮的星描向它解锁的星。
+        drawUnlockLines(ctx, frame, colours, crispWidth(LINE_LOOK.lit * k, dpr), (i) => radiusOf(i) + LINE_LOOK.gap * k, { width, height })
       }
       const linkFrame = figured ? { ...frame, lineReveal: { bridges: 0, tiers: frame.lineReveal.tiers.map(() => 0) } } : frame
       // 卡 136：选中星的环与它下方的星名，去向名让开。
@@ -967,10 +986,22 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           { x0: fx - FOCUS_KEEP.nameHalfPx, y0: fy, x1: fx + FOCUS_KEEP.nameHalfPx, y1: fy + rr + FOCUS_KEEP.nameBelowPx },
         )
       }
-      stats.links = drawLinks(ctx, scene, linkFrame, colours, { segments, boxes: placed, labels: edgeLabels, stars: starsForEdges, keep: focusKeep }, {
+      // 卡 139 补：去向名排在屏幕边上，让开对准的星座的名字要落的地方（星座屏内部分的正下方）。
+      if (figured && frame.chosenNebula >= 0) {
+        for (const figure of scene.figures ?? []) {
+          if (figure.nebula !== frame.chosenNebula) continue
+          const own = figureDrawnBox(figure, frame)
+          if (own.x1 < 0 || own.x0 > width || own.y1 < 0 || own.y0 > height) continue
+          const below = own.y1 + starReach(box137, STATE_READY, true)
+          focusKeep.push({ x0: Math.max(0, own.x0), y0: below, x1: Math.min(width, own.x1), y1: below + FIGURE_NAME_ROOM })
+        }
+      }
+      const leadSegments: Segment[] = []
+      stats.links = drawLinks(ctx, scene, linkFrame, colours, { segments, boxes: placed, labels: edgeLabels, stars: starsForEdges, keep: focusKeep, curves: leadSegments }, {
         wrap: frame.galaxyShift !== undefined,
         glowSprite,
         look: figured ? { ...lineLook, ink: flatInk } : undefined,
+        ownNames: width < NARROW_STAGE_PX ? NARROW_LINKED_NAMES : Infinity,
       })
       // A path found (#489): its own layer over the lines, under the stars.
       const chainSegments: Segment[] = []
@@ -1029,6 +1060,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       // Stars in focus: dots on the whole map, glyphs zoomed in, crossfading between.
       // A dragged star is drawn last, over the stars it passes.
       const lastStar = drag ? drag.star : count - 1
+      // 卡 137 补：解锁的星亮起来之前仍是等待中的小点，亮起来时从小放大到原样。
+      const unlocking = figured ? unlockLooks(frame) : null
       for (let j = 0; j < count; j += 1) {
         const i = j < lastStar ? j : j === count - 1 ? lastStar : j + 1
         const a = starAlpha[i]
@@ -1037,8 +1070,13 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         const beacon = isBeacon(i)
         const breathing = breath && breath.index === i
         if (figured) {
-          const alpha = a * focus * lockedDim(scene.nebula[i]) * (i === pressedStar ? PRESS.alpha : 1) * (1 + (HOVER.alpha - 1) * lifted(i))
-          drawStar(ctx, x[i], y[i], box137 * grown(i) * sunk(i) * lift(i), state[i], scene.reviewDue[i] === 1, alpha, colours, flatInk, scene.progress[i], dpr)
+          const glow = 1 + FIGURE_HOVER.alpha * glowOf(scene.nebula[i])
+          const alpha = a * focus * lockedDim(scene.nebula[i]) * glow * (i === pressedStar ? PRESS.alpha : 1) * (1 + (HOVER.alpha - 1) * lifted(i))
+          const unlock = unlocking?.get(i)
+          const drawn = unlock?.waiting ? STATE_WAITING : state[i]
+          // 卡 139 补：悬停、选中落在星自己的那一圈上，不另加圆。
+          const mark = { hover: lifted(i), chosen: i === frame.focusStar, recommended: beacon }
+          drawStar(ctx, x[i], y[i], box137 * grown(i) * sunk(i) * lift(i) * (unlock?.grow ?? 1), drawn, scene.reviewDue[i] === 1, alpha, colours, flatInk, scene.progress[i], dpr, mark)
         } else if (glyphs > 0.01 || beacon) {
           const box = beacon ? beaconSize : frame.glyphSize
           const alpha = Math.min(1, a * (beacon ? 1 : glyphs) * (breathing ? breath.alpha : 1) * focus * (i === pressedStar ? PRESS.alpha : 1) * (1 + (HOVER.alpha - 1) * lifted(i)))
@@ -1085,14 +1123,14 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         }
         // The pointer's ring, and the open card's: a star says "this one" on
         // the star itself, not only by a name set down somewhere beside it.
-        const up = lifted(i)
+        const up = figured ? 0 : lifted(i)
         const r = radiusOf(i)
         if (up > 0.01) {
           const ring = HOVER.ring
           starRing(i, r * ring.gap + ring.pad, ring.width, colours.ice ?? STAR_INK.ice, ring.alpha * up * focus * a)
         }
-        if (i === frame.focusStar) {
-          // A lock-on: four arcs of gold light, and a faint ring inside them.
+        if (i === frame.focusStar && !figured) {
+          // A lock-on: four arcs of gold light, and a faint ring inside them (the constellation sky marks the star's own ring instead, card 139 follow-up).
           const ring = CHOSEN.ring
           const radius = r * ring.gap + ring.pad
           const span = (Math.PI * 2) / CHOSEN.arcs
@@ -1105,11 +1143,12 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         stats.starDraws += 1
       }
 
-      // 卡 137：常驻提醒（学习中的呼吸环、推荐的虚线环、第 1 级起点信标）与刚点亮的白闪。
+      // 卡 137：常驻提醒（对准的星座里该去的那一颗呼吸、推荐的虚线环、第 1 级起点信标）与刚点亮的白闪、解锁的星亮起来。
       if (figured) {
         const live = { breathe: [] as number[], recommended: [] as number[], beacons: [] as number[] }
-        const shown = (i: number) => i >= 0 && starAlpha[i] >= DRAW_THRESHOLD && visible(i)
-        for (let i = 0; i < count; i += 1) if (state[i] === STATE_IN_PROGRESS && shown(i)) live.breathe.push(i)
+        const shown = (i: number) => i >= 0 && i < count && starAlpha[i] >= DRAW_THRESHOLD && visible(i)
+        const breathing = frame.attention?.breathe ?? -1
+        if (shown(breathing) && !unlocking?.get(breathing)?.waiting) live.breathe.push(breathing)
         for (const i of beacons) if (shown(i)) live.recommended.push(i)
         const startShare = 1 - (frame.levelAmount ?? 0)
         if (startShare > 0.01 && scene.regionStart && scene.regionState) {
@@ -1118,8 +1157,9 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             if (scene.regionState[n] === REGION_UNTOUCHED && shown(i) && !beacons.has(i)) live.beacons.push(i)
           }
         }
-        drawLiveMarks(ctx, frame, colours, live, (i) => box137 * grown(i) * lift(i), (i) => starAlpha[i] * kept(i), startShare)
+        drawLiveMarks(ctx, frame, colours, live, (i) => box137 * grown(i) * lift(i), (i) => starAlpha[i] * kept(i), startShare, (i) => markAmount({ hover: lifted(i), chosen: i === frame.focusStar, recommended: true }), (i) => (unlocking?.get(i)?.waiting ? STATE_WAITING : state[i]))
         drawFlashes(ctx, frame, colours, () => box137)
+        drawUnlockIgnites(ctx, frame, colours, () => box137)
       }
       // Live marks (progress arcs, the recommendation, review pips, skills):
       // glyphs only; the recommended star has its ring at every zoom.
@@ -1250,8 +1290,14 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
 
       // 卡 136：进入天区后在每个星座下方写主题名与星座名（与星名一起避让）。
       const nameLines = figureSegments.length > 0 ? [...segments, ...figureSegments] : segments
+      // 卡 139 补：去向弯线让星名让开；星座名的位置（星座正下方）去向名与弯线已经让开，不再按弯线挪。
+      const starLines = leadSegments.length > 0 ? [...nameLines, ...leadSegments] : nameLines
       // 卡 137：星座名与第 1 级的区名互补，随级别交替。
-      const figureNames = figured ? figureNameAlpha(frame) * (frame.levelAmount ?? 1) : 0
+      const titled = figured ? frame.titledNebula ?? -1 : -1
+      // 卡 139 补：第 3 级选中星所在的星座不在画布上写名字（面包屑与星卡已经写了），随选中淡出。
+      const focusNebula = figured && frame.focusStar >= 0 ? scene.nebula[frame.focusStar] : -1
+      const focusQuiet = (n: number) => (n === focusNebula ? 1 - Math.min(1, frame.starFocus ?? 1) : 1)
+      const figureNames = figured && labelsReady ? figureNameAlpha(frame) * (frame.levelAmount ?? 1) : 0
       let figureLabels = 0
       const figureNameBoxes: { figure: number; x0: number; y0: number; x1: number; y1: number }[] = []
       // 名字不压星：屏上每颗星连同它的环。
@@ -1269,8 +1315,9 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         const area: Box =
           viewport.sheet !== undefined && (frame.starFocus ?? 0) > 0 ? { ...labelArea, y1: Math.min(labelArea.y1, height - viewport.sheet) } : labelArea
         for (const [f, figure] of scene.figures!.entries()) {
-          // 卡 140：进到哪一座，页头已写它的名字，画布上不重复。
-          if (figure.nebula === frame.chosenNebula) continue
+          // 卡 139 补：页面标题写着的那座（第 1 级转盘正中），画布不再写它的名字；
+          // 卡 140：进到哪一座（第 2、3 级），页头已写它的名字，画布上也不重复。
+          if (figure.nebula === titled || figure.nebula === frame.chosenNebula) continue
           // 锚在星座的实际星位上；放大到星座出了画面时只看画面里的那部分星。
           const whole = figureDrawnBox(figure, frame)
           if (whole.x1 < 0 || whole.x0 > width || whole.y1 < area.y0 || whole.y0 > area.y1) continue
@@ -1288,7 +1335,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           const second = figure.name ? `${figure.name} · ${lit}` : lit
           setFont(13, 700)
           const w1 = ctx.measureText(figure.topicName).width
-          setFont(11, 500)
+          setFont(LABEL_TYPE.minPx, 500)
           const w2 = ctx.measureText(second).width
           const w = Math.max(w1, w2) + 4
           const h = 32
@@ -1299,7 +1346,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           const mid = (left + right) / 2
           const xs = [mid - w / 2, left, right - w].map((x) => Math.max(area.x0 + gap, Math.min(area.x1 - gap - w, x)))
           // 框是星心连成的：上下再让出一颗星画出来的半径。
-          const reach = starReach(box137, STATE_IN_PROGRESS, true)
+          const reach = starReach(box137, STATE_READY, true)
           const below = box.y1 + reach + gap
           const inside = Math.min(box.y1 + reach, area.y1) - gap - h
           const above = box.y0 - reach - gap - h
@@ -1334,10 +1381,11 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           }
           const at = found ?? (entry.slot >= 0 ? spots[entry.slot] : null)
           if (!at || entry.alpha <= 0.001) continue
-          ctx.globalAlpha = Math.min(1, figureNames * entry.alpha * nebulaDim(figure.nebula))
+          ctx.globalAlpha = Math.min(1, figureNames * entry.alpha * nebulaDim(figure.nebula) * focusQuiet(figure.nebula))
+          if (ctx.globalAlpha <= 0.001) continue
           setFont(13, 700)
           outlinedText(figure.topicName, at.x0 + 2, at.y0, colours.text, colours.sky, 3)
-          setFont(11, 500)
+          setFont(LABEL_TYPE.minPx, 500)
           outlinedText(second, at.x0 + 2, at.y0 + 17, flatInk.constellationName, colours.sky, 3)
           figureLabels += 1
           figureNameBoxes.push({ figure: f, ...at })
@@ -1349,7 +1397,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       // 卡 137：第 2、3 级未开始星座的起点星旁写「从这里开始」：在它画出来的环外，避开别的星、连线与名字。
       const startShare = figured ? frame.levelAmount ?? 0 : 0
       const startLabels: { n: number; i: number; r: number; at: Box }[] = []
-      if (startShare > 0.01 && scene.regionStart && scene.regionState && frame.text?.startHere) {
+      if (labelsReady && startShare > 0.01 && scene.regionStart && scene.regionState && frame.text?.startHere) {
         const G = START_GUIDE
         const fonts = colours.fonts ?? { heading: colours.fontFamily, body: colours.fontFamily, number: colours.fontFamily }
         ctx.font = `700 ${G.px}px ${fonts.body}`
@@ -1360,11 +1408,9 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         for (let n = 0; n < scene.regionStart.length; n += 1) {
           const i = scene.regionStart[n]
           if (i < 0 || scene.regionState[n] !== REGION_UNTOUCHED || starAlpha[i] < DRAW_THRESHOLD || !visible(i)) continue
-          // 推荐星的虚线环、学习中的呼吸环都比星本身大：量到画出来的最外一圈。
+          // 量到它那一圈环（推荐的虚线环，或它自己的环）的外缘；呼吸只是一层淡金的面，不算。
           const size = box137 * grown(i) * lift(i)
-          const ring = beacons.has(i) ? STATE_GLYPH.recommended.ring * size + STATE_GLYPH.recommended.width * size : starReach(size, state[i], false)
-          const breathe = state[i] === STATE_IN_PROGRESS ? STATE_GLYPH.inProgress.ring * size * ATTN.breathe.scale : 0
-          const r = Math.max(ring, breathe) + G.gapPx
+          const r = starReach(size, state[i], beacons.has(i)) + G.gapPx
           const spots = aroundDiscWide(x[i], y[i], r, w, h, 0)
           const others = starDiscs.filter((c) => c.i !== i)
           const at =
@@ -1384,36 +1430,45 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       // Where each star name went, for the pointer (#755: hovering a name lifts its star).
       const starNameBoxes: StarNameBox[] = []
       stats.starNames = starNameBoxes
-      if (frame.starLabelAlpha > 0.01 || (drag && drag.amount > 0.01)) {
-        // 卡 137：星座天空的星名用正文字，前面是两位序号（数字字）；手机第 2 级只写序号。
+      // 卡 139 补：该去的那颗（第 1、2 级）写名字，第 1 级别的星不写名字时也写；卡 143：名字套胶囊、后跟「Next」。
+      const nextPrefix = frame.text?.next ?? ''
+      const nextAlpha = nextPrefix && frame.nextName && frame.nextName.star >= 0 && frame.nextName.star < count ? frame.nextName.alpha : 0
+      const nextI = nextAlpha > 0.01 ? frame.nextName!.star : -1
+      if ((frame.starLabelAlpha > 0.01 || (drag && drag.amount > 0.01) || nextI >= 0) && labelsReady) {
+        // 卡 139 补：星名的字型一处定（labelType.ts）：在学的、选中的、推荐与下一步的 13/700（卡 143），其余 13/500；一行，不写状态行
+        // （状态由星形说，星卡与可访问名里有）。字下一圈 3 px 的天空色描边，穿过的线在字处断开。
         const fonts137 = colours.fonts ?? { heading: colours.fontFamily, body: colours.fontFamily, number: colours.fontFamily }
-        const nameFont = () => (figured ? setFontFamily(13, 500, fonts137.body) : setFont(13, 500))
-        nameFont()
+        // 卡 143：星座天空每颗星都写序号与短名，样式按状态：点亮金字、学习中加粗白字带进度线、推荐（与下一步那颗）
+        // 描边胶囊后跟「Next」、可学浅白、未解锁暗字。字型、挖空描边、对比度、截断与排位仍按 labelType.ts。
+        const family = figured ? fonts137.body : colours.fontFamily
+        const recommendedStars = new Set(scene.recommendations ?? [])
+        type Look = 'lit' | 'progress' | 'next' | 'ready' | 'waiting'
+        const lookOf = (i: number): Look =>
+          i === nextI || (figured && recommendedStars.has(i)) ? 'next' : state[i] === STATE_LIT ? 'lit' : state[i] === STATE_IN_PROGRESS ? 'progress' : state[i] === STATE_READY ? 'ready' : 'waiting'
+        const faceOf = (i: number) => (i === frame.focusStar || lookOf(i) === 'next' || lookOf(i) === 'progress' ? LABEL_TYPE.strong : LABEL_TYPE.name)
+        const fontFor = (face: LabelFace) => labelFont(face, family)
+        const nextFont = fontFor(LABEL_TYPE.next)
+        const numberFont = labelFont(LABEL_TYPE.number, fonts137.number)
         const numberOf = (i: number) => (figured && scene.starNumber && scene.starNumber[i] > 0 ? String(scene.starNumber[i]).padStart(2, '0') : '')
-        // 卡 140：星座天空平时只写序号；选中、指到、推荐与学习中的星才写名字。
-        const recommendedOnly = new Set(scene.recommendations ?? [])
-        const numbersOnlyAt = (i: number) =>
-          figured && i !== frame.focusStar && i !== hovered && !recommendedOnly.has(i) && state[i] !== STATE_IN_PROGRESS && grabbed(i) <= 0
-        // 卡 138 B：星座天空里星名与序号的背景色描边加宽，从字下穿过的连线在字处断开。
-        const nameHalo = figured ? LINE_LOOK.labelHalo : 3
-        const numberWidth = (text: string) => {
-          if (!text) return 0
-          setFontFamily(STAR_NUMBER.px, 500, fonts137.number)
-          const w = ctx.measureText(text).width
-          nameFont()
+        const halo = haloInk(colours.sky)
+        ctx.textBaseline = 'middle'
+        const nameKeep = REVEAL.keyName
+        // A phone's stage (it has a sheet band) is narrow: a name is cut sooner there.
+        const narrow = viewport.sheet !== undefined
+        const widthOf = (text: string, font: string) => {
+          const key = `${font}|${text}`
+          let w = labelWidths.get(key)
+          if (w === undefined) {
+            ctx.font = font
+            w = ctx.measureText(text).width
+            labelWidths.set(key, w)
+          }
           return w
         }
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'top'
-        const nameKeep = REVEAL.keyName
-        // A phone's stage (it has a sheet band) is narrow: its names wrap narrower, in more lines (#755).
-        const narrow = viewport.sheet !== undefined
-        const lineCut = Math.min(narrow ? nameKeep.narrowLineWidthPx : nameKeep.lineWidthPx, width - nameKeep.sideMarginPx)
-        const wordCut = Math.min(nameKeep.maxWidthPx, width - nameKeep.sideMarginPx)
-        /** A name in its lines, in the names' font (#76: the longest of four languages; #755: two lines before a cut). */
-        const linesOf = (name: string) => wrapName(name, (t) => ctx.measureText(t).width, lineCut, narrow ? nameKeep.narrowLines : nameKeep.lines, wordCut)
-        /** A name's box height for `lines` lines. */
-        const nameHeight = (lines: number) => 17 + (lines - 1) * nameKeep.lineHeightPx
+        /** 卡 143：序号写在小圆片里，圆片的直径。 */
+        const badgeOf = (text: string) => (text ? Math.max(widthOf(text, numberFont) + 4, LABEL_TYPE.number.px + STAR_LABEL.badgePad * 2) : 0)
+        /** 卡 143：胶囊后的「Next」小字的宽。 */
+        const nextWidth = nextPrefix ? widthOf(nextPrefix, nextFont) : 0
         // The stars on screen, in a grid, so a name only checks its neighbours.
         const cell = 64
         const grid = new Map<number, number[]>()
@@ -1437,7 +1492,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             for (let cy = Math.floor((box.y0 - reachR) / cell); cy <= Math.floor((box.y1 + reachR) / cell); cy += 1) {
               for (const j of grid.get(cellKey(cx, cy)) ?? []) {
                 if (j === own) continue
-                const circle = { x: x[j], y: y[j], r: radiusOf(j) }
+                // 卡 139 补：选中的星按它的锁定环算，别的名字不压上去。
+                const circle = { x: x[j], y: y[j], r: j === frame.focusStar ? radiusOf(j) * CHOSEN.ring.gap + CHOSEN.ring.pad : radiusOf(j) }
                 all.push(circle)
                 if (insists(j)) keys.push(circle)
                 else others.push(circle)
@@ -1448,62 +1504,95 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         }
         const reach = frame.starNameReach
         const rest = frame.restStarNames ?? 1
+        const focus = frame.focusStar
         const candidates: { i: number; base: number; d: number; was: boolean; key: boolean; insist: boolean }[] = []
         for (const i of listed) {
           if (x[i] < 0 || y[i] < 0 || x[i] > width || y[i] > height) continue
           const d = reach ? Math.hypot(x[i] - reach.x, y[i] - reach.y) : 0
           // The dragged star keeps its name wherever the hand takes it (#136).
           const held = Boolean(drag && drag.star === i)
-          const key = keyStar[i] === 1 || i === frame.focusStar
+          // 卡 139 补：星座天空里的关键星只有下一步那颗与在学的（每座至多两颗）。
+          const key = (figured ? regionKey[i] === 1 : keyStar[i] === 1) || i === frame.focusStar
           // A key star by zoom; any other only as far as `restStarNames` lets it, while hovered,
           // or while linked to a dragged star (its names say what it connects to).
           const asked = Math.max(hoverFades.get(i) ?? 0, drag && drag.related[i] === 1 ? drag.amount : 0)
-          const share = held ? 1 : Math.max((key ? 1 : rest) * (reach ? reachFade(d, reach) : 1), asked)
-          const base = Math.max(frame.starLabelAlpha * share, grabbed(i))
+          // 卡 143：星座天空里别的星也写序号与短名（restStarNames 为 1）。
+          const keyShare = key ? 1 : rest
+          const share = held ? 1 : Math.max(keyShare * (reach ? reachFade(d, reach) : 1), asked)
+          const base = Math.max(frame.starLabelAlpha * share, grabbed(i), i === nextI ? nextAlpha : 0)
           const known = labelFades.get(`s${i}`)
           if (base < 0.01 && !(known && known.alpha > 0)) continue
-          candidates.push({ i, base, d, was: known?.placed ?? false, key: key || asked > 0, insist: insists(i) })
+          candidates.push({ i, base, d, was: known?.placed ?? false, key: key || asked > 0 || i === nextI, insist: insists(i) })
         }
         // The dragged star first, the focused and hovered stars next, then the key stars,
         // then the names already up (they keep their place), then by distance.
-        const first = (i: number) => (drag && drag.star === i ? -2 : i === frame.focusStar || i === hovered ? -1 : 0)
+        const first = (i: number) => (drag && drag.star === i ? -2 : i === frame.focusStar || i === hovered || i === nextI ? -1 : 0)
+        // 挤不下时先留下一步（呼吸的那颗）、在学的，再是点亮的。
+        const breathing = frame.attention?.breathe ?? -1
+        const relevance = (i: number) => (i === breathing ? 0 : state[i] === STATE_IN_PROGRESS ? 1 : state[i] === STATE_LIT ? 2 : 3)
         candidates.sort((a, b) =>
-          first(a.i) - first(b.i) || Number(b.key) - Number(a.key) || Number(b.was) - Number(a.was) || a.d - b.d)
+          first(a.i) - first(b.i) || Number(b.key) - Number(a.key) || relevance(a.i) - relevance(b.i) || Number(b.was) - Number(a.was) || a.d - b.d)
         let placedNames = 0
+        const gap = LABEL_TYPE.gapPx
         for (const { i, base, insist } of candidates) {
           const entry = fadeOf(`s${i}`)
+          const face = faceOf(i)
+          const font = fontFor(face)
+          const isNext = i === nextI
+          const fullName = scene.names[i] ?? ''
+          // Hovered, focused or held: the whole name, never cut.
+          const asked = i === hovered || i === frame.focusStar || Boolean(drag && drag.star === i)
+          // 卡 143：序号（圆片）在前，名字跟在后面；推荐的套胶囊、后跟「Next」。
           const number = numberOf(i)
-          const numberW = numberWidth(number)
-          const textLines = numbersOnlyAt(i) && number ? [] : (starNameLines[i] ??= linesOf(scene.names[i]))
-          const numberRoom = number ? numberW + (textLines.length ? STAR_NUMBER.gapPx : 0) : 0
-          // 卡 140：状态由星的画法表达，星名下不再写状态行。
-          const nameWidth = textLines.length === 0 ? numberW + 6 : (starNameWidths[i] ??= Math.max(...textLines.map((l) => ctx.measureText(l).width)) + 6 + numberRoom)
-          // A name in two lines is placed as the box of both (#755).
-          const nameH = nameHeight(Math.max(1, textLines.length))
-          // Every star tries the four sides, then the corners (#755: so a nebula's ordinary stars find room as it opens;
-          // a key star's lines often leave it on all four sides), then the same eight further out (#144 B5, #755).
-          // 卡 136：选中星的名字放在它的锁定环外，不被环的虚弧穿过。
+          const look = lookOf(i)
+          const pill = look === 'next'
+          const badgeW = badgeOf(number)
+          /** The label's parts for a name: the number badge, the name (in its pill) and the "Next" after it, and its width. */
+          const partsOf = (name: string) => {
+            const lead = number ? badgeW + LABEL_TYPE.numberGapPx : 0
+            const nameW = widthOf(name, font)
+            const pillW = pill ? STAR_LABEL.pillX * 2 + (nextWidth ? STAR_LABEL.nextGap + nextWidth : 0) : 0
+            return { name, numberW: lead, nameW, width: lead + nameW + pillW }
+          }
+          const nameH = labelLineHeight(face) + (pill ? STAR_LABEL.pillY : 0)
           const r = i === frame.focusStar ? radiusOf(i) * CHOSEN.ring.gap + CHOSEN.ring.pad : radiusOf(i)
-          const boxes = [...aroundDiscWide(x[i], y[i], r, nameWidth, nameH, 3), ...aroundDiscWide(x[i], y[i], r, nameWidth, nameH, 3 + nameKeep.farGap)]
+          /**
+           * Spots for a label `w` wide: right of the star, then left (both centred on it, `gap` from its rim),
+           * then above and below, then the four corners; then the same further out, where it gets a leader.
+           */
+          const spotsFor = (w: number) => {
+            const ring = (g: number) => {
+              const d = (r + g) * Math.SQRT1_2
+              return [
+                { x0: x[i] + r + g, y0: y[i] - nameH / 2, x1: x[i] + r + g + w, y1: y[i] + nameH / 2 },
+                { x0: x[i] - r - g - w, y0: y[i] - nameH / 2, x1: x[i] - r - g, y1: y[i] + nameH / 2 },
+                { x0: x[i] - w / 2, y0: y[i] - r - g - nameH, x1: x[i] + w / 2, y1: y[i] - r - g },
+                { x0: x[i] - w / 2, y0: y[i] + r + g, x1: x[i] + w / 2, y1: y[i] + r + g + nameH },
+                { x0: x[i] + d, y0: y[i] + d, x1: x[i] + d + w, y1: y[i] + d + nameH },
+                { x0: x[i] - d - w, y0: y[i] + d, x1: x[i] - d, y1: y[i] + d + nameH },
+                { x0: x[i] + d, y0: y[i] - d - nameH, x1: x[i] + d + w, y1: y[i] - d },
+                { x0: x[i] - d - w, y0: y[i] - d - nameH, x1: x[i] - d, y1: y[i] - d },
+              ]
+            }
+            return [...ring(gap), ...ring(LABEL_TYPE.leaderBeyondPx + nameKeep.farGap)]
+          }
           // On a phone any star's name may insist, though never over a key star (#755).
-          // 卡 137：手机第 2 级只写序号，序号小，换个位置总放得下，不压别的星。
-          const insistsHere = !(numbersOnlyAt(i) && number) && (insist || (narrow && nameKeep.narrowRestInsist))
-          let box: Box | null = null
-          if (base >= 0.01 && placedNames < STAR_NAMES_AT_MOST) {
-            const reachY = r + 3 + nameKeep.farGap + nameH
-            const region: Box = { x0: x[i] - nameWidth - reachY, y0: y[i] - reachY, x1: x[i] + nameWidth + reachY, y1: y[i] + reachY }
+          const insistsHere = insist || (narrow && nameKeep.narrowRestInsist)
+          /** Place a label `w` wide among the others; its box and whether it is backed, or null. */
+          const place = (w: number): { box: Box; boxes: Box[]; backed: boolean } | null => {
+            const boxes = spotsFor(w)
+            const reachY = r + LABEL_TYPE.leaderBeyondPx + nameKeep.farGap + nameH
+            const region: Box = { x0: x[i] - w - reachY, y0: y[i] - reachY, x1: x[i] + w + reachY, y1: y[i] + reachY }
             const around = near(region, i)
             const circles = around.all
             // Only the lines through the spots around this star can cross its name.
-            const lines = nameLines.filter((s) => Math.max(s.x0, s.x1) > region.x0 && Math.min(s.x0, s.x1) < region.x1 && Math.max(s.y0, s.y1) > region.y0 && Math.min(s.y0, s.y1) < region.y1)
+            const lines = starLines.filter((s) => Math.max(s.x0, s.x1) > region.x0 && Math.min(s.x0, s.x1) < region.x1 && Math.max(s.y0, s.y1) > region.y0 && Math.min(s.y0, s.y1) < region.y1)
             // The dragged star is held over the others, which step back, and its own lines
             // leave it every way: its name goes where it is least in the way (#136). A
             // hovered star's name was asked for: it may cross a line or a star too (#138 B2).
             const held = Boolean(drag && drag.star === i) || i === hovered
             const preferred = preferring(boxes, entry.slot)
-            // A name keeps to the side of its own star: nearer it than any other (#144 B5). Beside
-            // its star where another star is about as near, it could be either's: a free spot on
-            // the far ring, with its leader, is better (#755).
+            // A name keeps to the side of its own star: nearer it than any other (#144 B5).
             const own = { x: x[i], y: y[i] }
             const theirs = (b: Box) =>
               nearerStars(b, own, circles) * nameKeep.nearerStarCost +
@@ -1515,27 +1604,46 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
               ? placeLabel(preferred, { boxes: placed, circles, segments: [] }, labelArea, heldCost)
               : placeLabel(preferred, { boxes: placed, circles, segments: lines, covers: galaxyCovers }, labelArea, theirs)
             // A star's name may not sit on another star at all...
-            box = found && (held || !circles.some((c) => boxHitsCircle(found, c))) ? found : null
-            entry.backed = false
-            if (box && held) {
-              const at = box
-              entry.backed = circles.some((c) => boxHitsCircle(at, c)) || lines.some((s) => boxHitsSegment(at, s)) || onGalaxyName(at)
+            const box = found && (held || !circles.some((c) => boxHitsCircle(found, c))) ? found : null
+            if (box) return { box, boxes, backed: held && (circles.some((c) => boxHitsCircle(box, c)) || onGalaxyName(box)) }
+            // 卡 137：星座近景里每颗星都要有名字：没有空位时可以压线（字下的描边断开它），但不压别的星。
+            if (figured) {
+              // 卡 139 补：只在不碰别的星（及选中星的锁定环）的位置里挑。
+              const clear = preferred.filter((b) => !circles.some((c) => boxHitsCircle(b, c)))
+              const crossing = placeLabel(clear, { boxes: placed, circles, segments: [] }, labelArea, theirs)
+              if (crossing) return { box: crossing, boxes, backed: false }
             }
-            if (!box && figured && !(numbersOnlyAt(i) && number)) {
-              // 卡 137：星座近景里每颗星都要有序号与名字：没有空位时可以压线（垫底），但不压别的星。
-              const crossing = placeLabel(preferred, { boxes: placed, circles, segments: [] }, labelArea, theirs)
-              if (crossing) {
-                box = crossing
-                entry.backed = lines.some((s) => boxHitsSegment(crossing, s))
+            if (insistsHere) {
+              // ...unless it insists (#144 B5, B8): then over other stars or on a galaxy name, on the opaque backing.
+              // An ordinary star's name on a phone never over a key star.
+              const at = placeInsisting(preferred, placed, around.others, around.keys, lines, labelArea, theirs, galaxyCovers)
+              // 卡 139 补：不压选中星的锁定环。
+              const ring = focus >= 0 && focus !== i ? { x: x[focus], y: y[focus], r: radiusOf(focus) * CHOSEN.ring.gap + CHOSEN.ring.pad } : null
+              if (at && ring && boxHitsCircle(at, ring)) return null
+              if (at && (insist || !around.keys.some((c) => boxHitsCircle(at, c)))) return { box: at, boxes, backed: circles.some((c) => boxHitsCircle(at, c)) || onGalaxyName(at) }
+            }
+            return null
+          }
+          let parts = partsOf(fullName)
+          let boxes = spotsFor(parts.width + 4)
+          let box: Box | null = null
+          entry.backed = false
+          if (base >= 0.01 && placedNames < STAR_NAMES_AT_MOST) {
+            let got = place(parts.width + 4)
+            // 卡 139 补：放不下时，名字截到 22 个字符再试一次（悬停、聚焦时写全）。
+            const cut = truncateLabel(fullName)
+            if (!got && !asked && cut !== fullName) {
+              const shorter = partsOf(cut)
+              const again = place(shorter.width + 4)
+              if (again) {
+                got = again
+                parts = shorter
               }
             }
-            if (!box && insistsHere) {
-              // ...unless it insists (#144 B5, B8): then over other stars, across lines or on a
-              // galaxy name, on the opaque backing. An ordinary star's name on a phone never over a key star.
-              box = placeInsisting(preferred, placed, around.others, around.keys, lines, labelArea, theirs, galaxyCovers)
-              if (box && !insist && around.keys.some((c) => boxHitsCircle(box!, c))) box = null
-              const at = box
-              if (at) entry.backed = circles.some((c) => boxHitsCircle(at, c)) || lines.some((s) => boxHitsSegment(at, s)) || onGalaxyName(at)
+            if (got) {
+              box = got.box
+              boxes = got.boxes
+              entry.backed = got.backed
             }
           }
           settle(entry, box !== null)
@@ -1547,13 +1655,18 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           }
           const at = box ?? (entry.slot >= 0 && entry.slot < boxes.length ? boxes[entry.slot] : null)
           if (!at || entry.alpha <= 0.001) continue
-          const color =
-            state[i] === STATE_LIT || state[i] === STATE_IN_PROGRESS ? colours.text : state[i] === STATE_READY ? colours.textBody : colours.textCaption
-          const alpha = Math.min(1, base * entry.alpha * kept(i))
-          // A name on the far ring, or nearer another star than its own, is tied to its star
-          // by a thin leader (#755), drawn under the name so the name's backing ends it.
+          // 卡 143：字色按状态（星座天空：点亮金、在学与推荐白、可学浅白、未解锁暗）。
+          // 卡 139 补：字色不透明；星退后时向天空靠，但对天空的对比度不低于 4.5:1。透明度只用于淡入淡出。
+          const dim = colours.textMuted ?? colours.textCaption
+          const tone = figured
+            ? look === 'lit' ? colours.lit : look === 'progress' || look === 'next' ? colours.text : look === 'ready' ? colours.textBody : dim
+            : state[i] === STATE_LIT || state[i] === STATE_IN_PROGRESS || pill ? colours.text : state[i] === STATE_READY ? colours.textBody : colours.textCaption
+          const color = readableInk(tone, colours.sky, kept(i))
+          const muted = readableInk(dim, colours.sky, kept(i))
+          const alpha = Math.min(1, base * entry.alpha)
+          // 卡 139 补：引线只在名字被挪到外圈（离星缘超过 24 px）时画。
           const far = entry.slot >= 8
-          const leader = leaderLine(at, { x: x[i], y: y[i], r: radiusOf(i) }, near({ x0: at.x0 - cell / 2, y0: at.y0 - cell / 2, x1: at.x1 + cell / 2, y1: at.y1 + cell / 2 }, i).all, far, REVEAL.nameLeader.gapPx, REVEAL.nameLeader.minLengthPx, REVEAL.nameLeader.nearRatio)
+          const leader = far ? leaderLine(at, { x: x[i], y: y[i], r: radiusOf(i) }, [], true, REVEAL.nameLeader.gapPx, REVEAL.nameLeader.minLengthPx) : null
           if (leader) {
             ctx.globalAlpha = alpha * REVEAL.nameLeader.alpha
             ctx.strokeStyle = color
@@ -1564,11 +1677,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             ctx.lineTo(leader.x1, leader.y1)
             ctx.stroke()
           }
-          let textX = (at.x0 + at.x1) / 2
           if (entry.backed) {
-            // An opaque backing (#755; #144 B5's thin one hardly showed): the name reads over the
-            // star or the line under it, and the line breaks off at it.
-            // 卡 137：底先画，序号再画在底上；反过来底会把序号盖掉。
+            // An opaque backing (#755): the name reads over the star under it.
             const back = backingBox(at, nameKeep.backingPadPx)
             ctx.globalAlpha = alpha * nameKeep.backing
             ctx.fillStyle = colours.sky
@@ -1577,28 +1687,84 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             else ctx.rect(back.x0, back.y0, back.x1 - back.x0, back.y1 - back.y0)
             ctx.fill()
           }
+          ctx.globalAlpha = alpha
+          // 左齐（名字在星右）、右齐（在星左），在星上下时居中；垂直居中。
+          const midY = (at.y0 + at.y1) / 2
+          const textW = parts.width
+          const startX = at.x0 >= x[i] ? at.x0 + 2 : at.x1 <= x[i] ? at.x1 - 2 - textW : (at.x0 + at.x1 - textW) / 2
+          ctx.textAlign = 'left'
+          const ink = (text: string, tx: number, f: string, fill: string) => {
+            ctx.font = f
+            ctx.lineJoin = 'round'
+            if (!entry.backed) {
+              ctx.lineWidth = LABEL_TYPE.halo.widthPx
+              ctx.strokeStyle = halo
+              ctx.strokeText(text, tx, midY)
+            }
+            ctx.fillStyle = fill
+            ctx.fillText(text, tx, midY)
+          }
           if (number) {
-            // 序号在左，名字左对齐跟在后面。
-            ctx.globalAlpha = alpha
-            setFontFamily(STAR_NUMBER.px, 500, fonts137.number)
+            // 卡 143：序号在左的小圆片里：点亮的金底深字；在学与推荐金圈金字，可学浅圈，未解锁虚线圈。
+            const cx = startX + badgeW / 2
+            ctx.beginPath()
+            ctx.arc(cx, midY, badgeW / 2, 0, Math.PI * 2)
+            let numberInk: string
+            if (look === 'lit') {
+              ctx.fillStyle = colours.lit
+              ctx.fill()
+              numberInk = colours.sky
+            } else {
+              ctx.fillStyle = colours.sky
+              ctx.fill()
+              ctx.lineWidth = STAR_LABEL.badgeLine
+              ctx.strokeStyle = look === 'progress' || look === 'next' ? colours.lit : look === 'ready' ? colours.textCaption : muted
+              if (look === 'waiting') ctx.setLineDash([...STAR_LABEL.badgeDash])
+              ctx.stroke()
+              ctx.setLineDash([])
+              numberInk = readableInk(look === 'progress' || look === 'next' ? colours.lit : look === 'ready' ? colours.textBody : dim, colours.sky, kept(i))
+            }
+            ctx.font = numberFont
+            ctx.textAlign = 'center'
+            ctx.fillStyle = numberInk
+            ctx.fillText(number, cx, midY)
             ctx.textAlign = 'left'
-            outlinedText(number, at.x0 + 3, at.y0 + 1 + STAR_NUMBER.dropPx, flatInk.labelDim, colours.sky, nameHalo)
-            nameFont()
-            textX = at.x0 + 3 + numberRoom
           }
-          if (entry.backed) {
-            // The backing does the outline's work: the text alone over it (one stroke of text less a name).
-            ctx.globalAlpha = alpha
+          let nameX = startX + parts.numberW
+          if (pill) {
+            // 卡 143：推荐星（与下一步那颗）：名字套一圈金色细描边胶囊，后面跟「Next」小字。
+            const h = labelLineHeight(face) + STAR_LABEL.pillY
+            const pw = parts.nameW + STAR_LABEL.pillX * 2
+            ctx.beginPath()
+            if (typeof ctx.roundRect === 'function') ctx.roundRect(nameX, midY - h / 2, pw, h, Math.min(STAR_LABEL.pillRadius, h / 2))
+            else ctx.rect(nameX, midY - h / 2, pw, h)
+            ctx.fillStyle = colours.sky
+            ctx.fill()
+            ctx.lineWidth = STAR_LABEL.pillLine
+            ctx.strokeStyle = colours.lit
+            ctx.stroke()
+            if (nextPrefix) ink(nextPrefix, nameX + pw + STAR_LABEL.nextGap, nextFont, readableInk(colours.lit, colours.sky))
+            nameX += STAR_LABEL.pillX
+          }
+          if (figured && look === 'progress') {
+            // 卡 143：学习中：字下一条细线，金色段按进度。
+            const uy = midY + face.px / 2 + STAR_LABEL.underlineGap
+            ctx.fillStyle = muted
+            ctx.fillRect(nameX, uy, parts.nameW, STAR_LABEL.underline)
+            ctx.fillStyle = colours.lit
+            ctx.fillRect(nameX, uy, parts.nameW * Math.max(0, Math.min(1, scene.progress[i] ?? 0)), STAR_LABEL.underline)
+          }
+          // 胶囊自己有底，字下不再描边。
+          if (pill) {
+            ctx.font = font
             ctx.fillStyle = color
-            textLines.forEach((line, k) => ctx.fillText(line, textX, at.y0 + 1 + k * nameKeep.lineHeightPx))
-          } else {
-            ctx.globalAlpha = alpha
-            textLines.forEach((line, k) => outlinedText(line, textX, at.y0 + 1 + k * nameKeep.lineHeightPx, color, colours.sky, nameHalo))
-          }
-          ctx.textAlign = 'center'
-          starNameBoxes.push({ star: i, x0: at.x0, y0: at.y0, x1: at.x1, y1: at.y1, alpha, leader: leader !== null, backed: entry.backed })
+            ctx.fillText(parts.name, nameX, midY)
+          } else ink(parts.name, nameX, font, color)
+          starNameBoxes.push({ star: i, x0: at.x0, y0: at.y0, x1: at.x1, y1: at.y1, alpha, leader: leader !== null, backed: entry.backed, ...(isNext ? { next: true } : {}), ...(parts.name !== fullName ? { cut: true } : {}) })
           names.stars += 1
         }
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'top'
       }
 
       // A found path's step numbers (#489): placed after the star names, clear of them, of each
@@ -1635,7 +1801,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       // Each one drawn is handed back in `stats.nebulaNames`, so a tap on the
       // name opens that nebula (#125).
       const nebulaNameBoxes: NebulaNameBox[] = []
-      if (frame.nebulaLabelAlpha > 0.01) {
+      if (labelsReady && frame.nebulaLabelAlpha > 0.01) {
         const narrowNames = width < NEBULA_NAME_NARROW.below
         if (narrowNames) {
           setFont(NEBULA_NAME_NARROW.px, 600)
@@ -1653,10 +1819,17 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         const order: { n: number; base: number; was: boolean; d: number }[] = []
         for (let n = 0; n < nebulaCount; n += 1) {
           if (n === frame.chosenNebula) continue
+          // 卡 139 补：页面标题写着的那座不写区名、星座名与进度条：标题已经写了。
+          if (n === titled) {
+            labelFades.delete(`n${n}`)
+            continue
+          }
           // 卡 137：星座天空上下各多看一屏，手机全景竖着滚时名字已经在位。
           const reachY = figured ? REGION_NAME.reachScreens * height : 0
           if (nebulaX[n] < 0 || nebulaY[n] < -reachY || nebulaX[n] > width || nebulaY[n] > height + reachY) continue
-          const base = n === priority ? Math.max(nameOf(n), frame.priorityNameAlpha ?? 1) : nameOf(n)
+          // 卡 139 补：鼠标悬停的星座，名字原来藏着也写出来（转盘上不写：页面已经写了）。
+          const hover = figured && frame.figureGlowNames ? glowOf(n) : 0
+          const base = Math.max(hover, n === priority ? Math.max(nameOf(n), frame.priorityNameAlpha ?? 1) : nameOf(n))
           const known = labelFades.get(`n${n}`)
           if (base < 0.01 && !(known && known.alpha > 0)) continue
           order.push({ n, base, was: known?.placed ?? false, d: Math.hypot(nebulaX[n] - width / 2, nebulaY[n] - height / 2) })
@@ -1761,40 +1934,6 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           ctx.fillStyle = flatInk.progressFill
           ctx.fillRect(barX, barY, barW * block.share, R.barPx)
         }
-        // 卡 137：分区标题，在分区第一行星座的左上方，后面一条细线拉到这一行的末尾。
-        if (figured && scene.sectors?.length) {
-          const sectorAlpha = Math.min(1, frame.nebulaLabelAlpha * (1 - (frame.levelAmount ?? 0)))
-          if (sectorAlpha > 0.01) {
-            for (const sector of scene.sectors) {
-              const boxes = sector.nebulae.map((m) => regionBoxes[m]).filter((b): b is Box => b !== undefined)
-              if (boxes.length === 0) continue
-              const top = Math.min(...boxes.map((b) => b.y0))
-              const row = boxes.filter((b) => b.y0 - top < (b.y1 - b.y0) * 0.5)
-              const x0 = Math.max(R.sidePx, Math.min(...row.map((b) => b.x0)) - R.sector.indentPx)
-              const x1 = Math.min(width - R.sidePx, Math.max(...row.map((b) => b.x1)) + R.sector.indentPx)
-              const y = top - R.sector.abovePx
-              if (y < -R.sector.px || y > height || x1 < 0 || x0 > width) continue
-              setFontFamily(R.sector.px, 800, fonts.body)
-              setLetterSpacing(`${R.sector.tracking}em`)
-              const text = sector.name.toLocaleUpperCase()
-              const textWidth = ctx.measureText(text).width
-              ctx.textAlign = 'left'
-              ctx.globalAlpha = sectorAlpha
-              outlinedText(text, x0, y, flatInk.labelDim, colours.sky, 3)
-              const lineFrom = x0 + textWidth + R.sector.gapPx
-              if (x1 - lineFrom > R.sector.gapPx) {
-                ctx.strokeStyle = flatInk.line
-                ctx.lineWidth = 1
-                ctx.beginPath()
-                ctx.moveTo(lineFrom, y + R.sector.px / 2)
-                ctx.lineTo(x1, y + R.sector.px / 2)
-                ctx.stroke()
-              }
-              placed.push({ x0, y0: y - 2, x1: x0 + textWidth, y1: y + R.sector.px + 2 })
-            }
-            setLetterSpacing('0px')
-          }
-        }
         for (const { n, base } of order) {
           const entry = fadeOf(`n${n}`)
           if (figured) {
@@ -1811,7 +1950,9 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             }
             const at = box ?? (entry.slot >= 0 ? regionNameSpot(own, block, entry.slot) : null)
             if (!at || entry.alpha <= 0.001) continue
-            const nameAlpha = Math.min(1, frame.nebulaLabelAlpha * base * entry.alpha * nebulaDim(n))
+            const hovered = frame.figureGlowNames ? glowOf(n) : 0
+            const nameAlpha = Math.min(1, Math.max(frame.nebulaLabelAlpha * base, hovered) * entry.alpha * nebulaDim(n) * focusQuiet(n))
+            if (nameAlpha <= 0.001) continue
             paintRegionName(n, at, block, nameAlpha)
             nebulaNameBoxes.push({ nebula: n, x0: at.x0, y0: at.y0, x1: at.x1, y1: at.y1, alpha: nameAlpha })
             names.nebulae += 1
@@ -1978,7 +2119,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       // Where lines and bridges lead, named at the screen's edge: the topmost
       // layer, over every star and name (#138 D5). The renderer's second call
       // into render/links.ts; the names were placed by `drawLinks` above.
-      drawEdgeLabels(ctx, edgeLabels, colours)
+      if (labelsReady) drawEdgeLabels(ctx, edgeLabels, colours)
 
       // The frame before a layer change, fading out over this one.
       if (frame.crossfade > 0 && snapshotCanvas) {

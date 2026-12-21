@@ -27,6 +27,7 @@ import { Button } from '@/components/base'
 import { Murmi } from '@/components/brand/Murmi'
 import { forgetStuckTip, markStuckTipDone, stuckTipDone } from '@/features/ask/askGuide'
 import { ASK_CAST, ASK_REOPEN } from '@/features/ask/askLayout'
+import { WAY_FIRST } from '@/features/starmap/components/bubbleWays'
 import { useTipsReset } from '@/features/starmap/onboarding/shownOnce'
 import { useConversationsQuery } from '@/hooks/chat/useConversationsQuery'
 import { cn } from '@/lib/utils'
@@ -176,11 +177,12 @@ export function StageAskTipBubble({ edge, place = null, onDismiss }: { edge: boo
   const titleId = useId()
 
   // Escape waves Murmi away wherever focus is -- the tip does not take it -- and only Murmi:
-  // Ask's own Escape waits for the next press. Not while a dialog (Ask's sheet) is open.
+  // Ask's own Escape waits for the next press. Not while a dialog (Ask's sheet) is open, nor
+  // while the docked field's recent conversations (`AskRecent`) are: that Escape is theirs.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
-      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
+      if (document.querySelector('[role="dialog"][aria-modal="true"], [data-ask-recent]')) return
       event.stopPropagation()
       onDismiss()
     }
@@ -231,7 +233,7 @@ export function StageAskTipBubble({ edge, place = null, onDismiss }: { edge: boo
         </h2>
       </div>
       <div className="flex justify-end">
-        <Button variant="onSkyPlain" size="small" onClick={onDismiss}>
+        <Button {...WAY_FIRST} onClick={onDismiss}>
           {t('ask.stageTip.close')}
         </Button>
       </div>
