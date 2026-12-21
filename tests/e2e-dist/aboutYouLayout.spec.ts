@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs'
 import type { Locator, Page } from '@playwright/test'
 import type { MockBackend } from './support/backend'
 import { expect, test } from './support/fixtures'
+import { guideAlreadySeen } from './support/guide'
 import { signInAsStudent, signInOnTheMap } from './support/signIn'
 import { StudentWorld } from './support/student'
 
@@ -23,9 +25,8 @@ import { StudentWorld } from './support/student'
  * scroll it, and "Done" must be reachable.
  *
  * Since #643 no full key stays on the map at any width: a "?" opens it. Since
- * card 136 the "?" and the zoom (folded behind one button) stand in the status
- * strip at the top right, and a wide stage keeps a four-line key of the star
- * glyphs bottom left.
+ * card 136's follow-ups the help star stands bottom left, the zoom pair bottom
+ * right, and no key of glyphs stays on the map.
  */
 
 const VIEWPORTS = [
@@ -47,12 +48,14 @@ const LANGUAGES = [
 ] as const
 
 /**
- * In a nebula the wide top line says "Star map / <nebula> · 0 of 1 lit"
- * beside four subjects' switcher, and wraps where that leaves it too little
+ * In a nebula the wide top line used to say "Star map / <nebula> · 0 of 1 lit"
+ * beside four subjects' switcher, and wrapped where that left it too little
  * room: in French at 768-900 it ended at 83, under the card band's 76, with
- * "Carte du ciel" on three lines; it now takes a second row (down to 104) in
- * every language at 768-840. Short enough that the card fills its band, so
- * a band starting too high shows.
+ * "Carte du ciel" on three lines. Since card 136's follow-up (dce78324) the
+ * left keeps only the way back ("< Galaxy / <subject>"); the nebula's name and
+ * its count stand at the top right, after the subject's planet that opens the
+ * switch, with the tools row under them. Narrow wide stages are where the two
+ * columns are tightest.
  */
 const NEBULA_VIEWPORTS = [
   { width: 768, height: 560 },
@@ -67,46 +70,74 @@ async function intoNebula(page: Page) {
 }
 
 /**
- * A nebula's where-you-are line reads whole: "Star map" on one line (it
- * stood as "Carte / du / ciel" in French at 768-900), the lit count neither
- * cut nor under the subject switcher, and the nebula's whole name in its
- * title when it is cut short.
+ * A nebula's top line reads whole: the way back on the left on one line (it
+ * stood as "Carte / du / ciel" in French at 768-900); the nebula's count in
+ * the right column, in the nebula's heading, neither cut nor running out of
+ * that column, the stage, or into the way back, nor under the subject's
+ * planet before it; and the nebula's whole name in its title when it is cut
+ * short.
  */
 async function expectTopLineReads(page: Page) {
   const line = (await page.evaluate(`(() => {
     const stage = document.querySelector('[data-starmap-stage]')
-    const cell = stage.querySelector(':scope > [data-starmap-overlay] > *')
+    const overlay = stage.querySelector(':scope > [data-starmap-overlay]')
+    const where = overlay.querySelector('[data-starmap-top-where]').getBoundingClientRect()
+    const tools = overlay.querySelector('[data-starmap-top-tools]')
+    const column = tools.getBoundingClientRect()
     const label = stage.querySelector('[data-starmap-map-link] span')
     const lit = stage.querySelector('[data-starmap-lit]')
-    const name = stage.querySelector(':scope > [data-starmap-overlay] h1')
-    const switcher = cell.nextElementSibling.getBoundingClientRect()
+    const at = lit.getBoundingClientRect()
+    const planet = tools.querySelector('[data-planet-toggle]').getBoundingClientRect()
+    const meets = (r) => at.left < r.right && at.right > r.left && at.top < r.bottom && at.bottom > r.top
+    const name = tools.querySelector('[data-region-heading] h1')
     return {
       label: label.getBoundingClientRect().height,
       lineHeight: parseFloat(getComputedStyle(label).lineHeight),
+      litInHeading: Boolean(lit.closest('[data-region-heading]')) && tools.contains(lit),
       litClipped: lit.scrollWidth > lit.clientWidth + 0.5,
-      litRight: lit.getBoundingClientRect().right,
-      cellRight: cell.getBoundingClientRect().right,
-      litOverSwitcher: lit.getBoundingClientRect().right > switcher.left && lit.getBoundingClientRect().bottom > switcher.top && lit.getBoundingClientRect().top < switcher.bottom,
+      litLeft: at.left,
+      litRight: at.right,
+      columnLeft: column.left,
+      columnRight: column.right,
+      stageRight: stage.getBoundingClientRect().right,
+      litOverWhere: meets(where),
+      litOverPlanet: meets(planet),
       title: name.getAttribute('title'),
       name: name.textContent,
     }
-  })()`)) as { label: number; lineHeight: number; litClipped: boolean; litRight: number; cellRight: number; litOverSwitcher: boolean; title: string | null; name: string }
-  expect(Math.abs(line.label - line.lineHeight), `"Star map" on one line (${line.label} tall, a line is ${line.lineHeight})`).toBeLessThanOrEqual(1)
+  })()`)) as {
+    label: number
+    lineHeight: number
+    litInHeading: boolean
+    litClipped: boolean
+    litLeft: number
+    litRight: number
+    columnLeft: number
+    columnRight: number
+    stageRight: number
+    litOverWhere: boolean
+    litOverPlanet: boolean
+    title: string | null
+    name: string
+  }
+  expect(Math.abs(line.label - line.lineHeight), `the way back on one line (${line.label} tall, a line is ${line.lineHeight})`).toBeLessThanOrEqual(1)
+  expect(line.litInHeading, "the lit count is in the nebula's heading, top right").toBe(true)
   expect(line.litClipped, 'the lit count is not cut').toBe(false)
-  expect(line.litRight, 'the lit count stays in its column').toBeLessThanOrEqual(line.cellRight + 0.5)
-  expect(line.litOverSwitcher, 'the lit count is not under the subject switcher').toBe(false)
+  expect(line.litRight, 'the lit count stays in its column').toBeLessThanOrEqual(line.columnRight + 0.5)
+  expect(line.litLeft, 'the lit count stays in its column').toBeGreaterThanOrEqual(line.columnLeft - 0.5)
+  expect(line.litRight, 'the lit count stays on the stage').toBeLessThanOrEqual(line.stageRight + 0.5)
+  expect(line.litOverWhere, 'the lit count is not over the way back').toBe(false)
+  expect(line.litOverPlanet, "the lit count is not under the subject's planet").toBe(false)
   expect(line.title, 'the whole name in the title').toBe(line.name)
 }
 
 /** The map's controls the card must not cover, those drawn at this size. */
 const CONTROLS: Record<string, (page: Page) => Locator> = {
-  'the "?"': (page) => page.locator('[data-starmap-help-button]'),
+  'the help star': (page) => page.locator('[data-starmap-help-button]'),
   // Drawn on the map only while the usage period is paused (#615); a press on the composer is the way back otherwise.
   "Ask's button": (page) => page.locator('[data-ask-reopen]'),
   'the status strip': (page) => page.locator('[data-starmap-status]'),
-  'the zoom button': (page) => page.locator('[data-starmap-zoom-toggle]'),
   'the zoom pair': (page) => page.locator('[data-starmap-zoom]'),
-  'the glyph key': (page) => page.locator('[data-starmap-key]'),
   "Ask's docked composer": (page) => page.locator('[data-composer=docked]'),
   // The stage's first overlay: the where-you-are line, the subject switcher, the tally.
   'the top line': (page) => page.locator('[data-starmap-stage] > [data-starmap-overlay]').first().locator('> *'),
@@ -190,6 +221,14 @@ async function expectClearOfControls(page: Page, cardSelector: string, when: str
 /** A phone's touch target (`TOUCH_TARGET`, components/base/sizes.ts). */
 const TAP = 44
 
+/** The corner controls as drawn: the `regular` button's 40 (button/text ratio), reaching to `TAP` on a touch screen. */
+const DRAWN = 40
+
+/** What a tap must get on this page: `TAP` where the pointer is coarse (the invisible reach), else what is drawn. */
+async function tapFor(page: Page) {
+  return (await page.evaluate(`matchMedia('(pointer: coarse)').matches`)) ? TAP : DRAWN
+}
+
 /**
  * What a tap takes as `selector`'s button, in whole pixels: along the row and
  * the column through the middle of its drawn box, how many pixels hit it
@@ -210,68 +249,122 @@ async function hitSpan(page: Page, selector: string) {
 }
 
 /**
- * No full key on the map; the help star in the status strip at the top right
- * (card 136; #643 had it bottom left), a 44 px target (`TOUCH_TARGET`) at
- * every width, the star drawn smaller inside it. The zoom pair folds behind a
- * button beside it, as large, and unfolds in the strip, each button 44 px too.
- * A wide stage keeps the four glyphs' key bottom left; a phone has it in the
- * help only. "Wide" is the stage's own width (768); these viewports leave the
- * stage the whole width, so a viewport under 768 is a phone.
- *
- * Leaves the zoom pair unfolded, so the card is then checked against it too.
+ * No key on the map at all (card 136 follow-up): the help star bottom left,
+ * the zoom pair's mirror bottom right, each drawn 40 and a 44 px target on a
+ * touch screen (`TOUCH_TARGET`, an invisible ::before; a mouse gets what is drawn),
+ * the star drawn smaller inside its button. A phone has both too, standing
+ * over the carousel card that runs across the bottom (`placeCornerControl`);
+ * they step aside only while an onboarding card is up on a stage under 560
+ * (`zoomPairCorner136.test.ts`), and none is up here. "Wide" is the stage's
+ * own width (768); these viewports leave the stage the whole width, so a
+ * viewport under 768 is a phone.
  */
-async function expectHelpInTheStrip(page: Page, viewport: { width: number; height: number }) {
-  // The "Signed in" toast stands over the top for a few seconds; the strip is measured once it has gone.
+async function expectCornerControls(page: Page, viewport: { width: number; height: number }) {
+  // The "Signed in" toast stands over the top for a few seconds; the controls are measured once it has gone.
   await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 10_000 })
+  // On a phone the corners stand over the carousel card, which blinks out every few frames while the
+  // landing zoom plays (half a second, on main too); measured once the corners and the card hold still.
+  await holdStill(page, ['[data-starmap-help-button]', '[data-starmap-zoom]', '[data-carousel-card]', '[data-starmap-view-toggle]'])
   await expect(page.locator('[data-starmap-legend]')).toHaveCount(0)
+  await expect(page.locator('[data-starmap-key]'), 'no glyph key on the map').toHaveCount(0)
+  await expect(page.locator('[data-starmap-zoom-toggle]')).toHaveCount(0)
   const help = page.locator('[data-starmap-help-button]')
+  const pair = page.locator('[data-starmap-zoom]')
+  expect(await help.evaluate((el) => Boolean(el.closest('[data-starmap-status]'))), 'the help star is not in the strip').toBe(false)
+  expect(await pair.evaluate((el) => Boolean(el.closest('[data-starmap-status]'))), 'the zoom pair is not in the strip').toBe(false)
   await expect(help).toBeVisible()
   const box = (await help.boundingBox())!
-  const strip = (await page.locator('[data-starmap-status]').boundingBox())!
-  expect(await help.evaluate((el) => Boolean(el.closest('[data-starmap-status]'))), 'the "?" is in the status strip').toBe(true)
-  expect(box.x + box.width / 2, 'the "?" is on the right').toBeGreaterThan(viewport.width / 2)
-  expect(await help.evaluate((el) => el.closest('[data-starmap-stage]')!.querySelector(':scope > [data-starmap-overlay]')!.contains(el)), 'the "?" is in the top line').toBe(true)
-  expect(box.y + box.height, 'the "?" is in the top half').toBeLessThan(viewport.height / 2)
+  expect(box.x + box.width / 2, 'the help star is on the left').toBeLessThan(viewport.width / 2)
+  expect(box.y, 'the help star is in the bottom half').toBeGreaterThan(viewport.height / 2)
   const star = (await help.locator('svg').boundingBox())!
   expect(star.width, 'the star drawn smaller than its target').toBeLessThan(box.width)
-
+  const tap = await tapFor(page)
+  expect(box.width, 'the help star drawn 40').toBeCloseTo(DRAWN, 0)
   const reach = await hitSpan(page, '[data-starmap-help-button]')
-  expect(reach.width, 'the "?" takes a tap 44 px wide').toBeGreaterThanOrEqual(TAP)
-  expect(reach.height, 'the "?" takes a tap 44 px tall').toBeGreaterThanOrEqual(TAP)
-  expect(reach.width, 'a pointer finds the "?" where it is drawn').toBeLessThanOrEqual(box.width + 1)
-  expect(reach.height, 'a pointer finds the "?" where it is drawn').toBeLessThanOrEqual(box.height + 1)
+  expect(reach.width, `the help star takes a tap ${tap} px wide`).toBeGreaterThanOrEqual(tap)
+  expect(reach.height, `the help star takes a tap ${tap} px tall`).toBeGreaterThanOrEqual(tap)
+  expect(reach.width, 'a tap reaches no further than the target').toBeLessThanOrEqual(tap + 1)
+  expect(reach.height, 'a tap reaches no further than the target').toBeLessThanOrEqual(tap + 1)
 
-  const toggle = page.locator('[data-starmap-zoom-toggle]')
-  await expect(toggle).toBeVisible()
-  const folded = (await toggle.boundingBox())!
-  expect(Math.abs(folded.width - box.width), 'the zoom button as wide as the "?"').toBeLessThanOrEqual(0.5)
-  expect(Math.abs(folded.height - box.height), 'the zoom button as tall as the "?"').toBeLessThanOrEqual(0.5)
-  expect(Math.abs(folded.y + folded.height / 2 - (box.y + box.height / 2)), 'the zoom button level with the "?"').toBeLessThanOrEqual(1)
-  await expect(page.locator('[data-starmap-zoom]')).toBeHidden()
-  await toggle.click()
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-  await expect(page.locator('[data-starmap-zoom]')).toBeVisible()
-  for (const [name, selector] of [['zoom in', '[data-starmap-zoom] button:first-child'], ['zoom out', '[data-starmap-zoom] button:last-child']] as const) {
+  await expect(pair).toBeVisible()
+  const pairBox = (await pair.boundingBox())!
+  expect(pairBox.x + pairBox.width / 2, 'the zoom pair is on the right').toBeGreaterThan(viewport.width / 2)
+  expect(Math.abs(pairBox.y + pairBox.height - (box.y + box.height)), 'the pair and the star mirror each other').toBeLessThanOrEqual(3)
+  const zoomIn = (await page.locator('[data-starmap-zoom-step="in"]').boundingBox())!
+  const zoomOut = (await page.locator('[data-starmap-zoom-step="out"]').boundingBox())!
+  expect(zoomIn.y + zoomIn.height, '+ stands over -').toBeLessThanOrEqual(zoomOut.y + 0.5)
+  for (const [name, selector] of [['zoom in', '[data-starmap-zoom-step="in"]'], ['zoom out', '[data-starmap-zoom-step="out"]']] as const) {
     const span = await hitSpan(page, selector)
-    expect(span.width, `${name} takes a tap 44 px wide`).toBeGreaterThanOrEqual(TAP)
-    expect(span.height, `${name} takes a tap 44 px tall`).toBeGreaterThanOrEqual(TAP)
+    expect(span.width, `${name} takes a tap ${tap} px wide`).toBeGreaterThanOrEqual(tap)
+    expect(span.height, `${name} takes a tap ${tap} px tall`).toBeGreaterThanOrEqual(tap)
   }
-  const opened = (await page.locator('[data-starmap-status]').boundingBox())!
-  expect(opened.x + opened.width, 'the unfolded strip stays on the stage').toBeLessThanOrEqual(viewport.width + 0.5)
-  expect(Math.abs(opened.y - strip.y), 'the strip keeps its line as it unfolds').toBeLessThanOrEqual(1)
-
-  const key = page.locator('[data-starmap-key]')
+  await expectViewToggle(page, pairBox, box, tap)
   if (viewport.width < 768) {
-    await expect(key, 'no glyph key on a phone').toHaveCount(0)
-  } else {
-    await expect(key).toBeVisible()
-    // 卡 140：五种星态，与画布同形：点亮、学习中、可以学、推荐、该复习。依赖不再锁星，没有「未解锁」。
-    await expect(key.locator('li')).toHaveCount(5)
-    await expect(key.locator('[data-key-look="waiting"]')).toHaveCount(0)
-    const drawn = (await key.boundingBox())!
-    expect(drawn.x + drawn.width, 'the key is on the left').toBeLessThan(viewport.width / 2)
-    expect(drawn.y, 'the key is at the bottom').toBeGreaterThan(viewport.height / 2)
+    // The carousel card spans a phone's bottom: both corners stand over it, neither is under it.
+    // 卡 140：第 1 级默认是星座树，转盘（与它的卡）只在切过去时才有。
+    const cards = page.locator('[data-carousel-card]')
+    if ((await cards.count()) > 0) {
+      const card = (await cards.boundingBox())!
+      expect(box.y + box.height, 'the help star stands over the carousel card').toBeLessThanOrEqual(card.y + 0.5)
+      expect(pairBox.y + pairBox.height, 'the zoom pair stands over the carousel card').toBeLessThanOrEqual(card.y + 0.5)
+    }
   }
+}
+
+type Drawn = { x: number; y: number; width: number; height: number }
+
+/**
+ * 卡 140：星座树的「一次看一座」自成角上按钮，叠在缩放这一对上方（窄屏上方会压到树的一座时在它左边），
+ * 不压缩放、帮助星、Ask、轮播卡与树上的星座，点得到。转盘上没有它：返回 false。
+ */
+async function expectViewToggle(page: Page, pairBox: Drawn, box: Drawn, tap: number) {
+  const toggle = page.locator('[data-starmap-view-toggle]')
+  if ((await toggle.count()) === 0) return false
+  await expect(toggle).toBeVisible()
+  const t = (await toggle.boundingBox())!
+  const meets = (o: { x: number; y: number; width: number; height: number }) => t.x < o.x + o.width && o.x < t.x + t.width && t.y < o.y + o.height && o.y < t.y + t.height
+  expect(meets(pairBox), 'the view toggle and the zoom pair do not overlap').toBe(false)
+  const above = Math.abs(t.x - pairBox.x) <= 1
+  const gap = above ? pairBox.y - (t.y + t.height) : pairBox.x - (t.x + t.width)
+  expect(gap, 'the view toggle stands 8-12 px from the zoom pair').toBeGreaterThanOrEqual(8)
+  expect(gap, 'the view toggle stands 8-12 px from the zoom pair').toBeLessThanOrEqual(12)
+  if (!above) expect(Math.abs(t.y - pairBox.y), 'beside the pair, level with its top').toBeLessThanOrEqual(1)
+  expect(meets(box), 'the view toggle is clear of the help star').toBe(false)
+  for (const selector of ['[data-ask-docked]', '[data-carousel-card]', '[data-tree-node]']) {
+    for (const other of await page.locator(selector).all()) {
+      const o = await other.boundingBox()
+      if (o) expect(meets(o), `the view toggle is clear of ${selector}`).toBe(false)
+    }
+  }
+  const span = await hitSpan(page, '[data-tree-to-carousel]')
+  expect(span.width, `the view toggle takes a tap ${tap} px wide`).toBeGreaterThanOrEqual(tap)
+  expect(span.height, `the view toggle takes a tap ${tap} px tall`).toBeGreaterThanOrEqual(tap)
+  return true
+}
+
+/**
+ * Resolves once what `selectors` draw (their boxes, or their absence) has not
+ * changed for `frames` frames in a row; fails after `timeout` ms.
+ */
+async function holdStill(page: Page, selectors: string[], frames = 20, timeout = 5_000) {
+  const held = await page.evaluate(
+    `new Promise((resolve) => {
+      const selectors = ${JSON.stringify(selectors)}
+      const read = () => selectors.map((s) => { const e = document.querySelector(s); if (!e) return 'none'; const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(',') }).join('|')
+      const until = performance.now() + ${timeout}
+      let last = read(), still = 0
+      const tick = () => {
+        const now = read()
+        still = now === last ? still + 1 : 0
+        last = now
+        if (still >= ${frames}) resolve(true)
+        else if (performance.now() > until) resolve(false)
+        else requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })`,
+  )
+  expect(held, `${selectors.join(', ')} hold still for ${frames} frames`).toBe(true)
 }
 
 /** `target` is scrolled into view and is what the page has at its centre. */
@@ -309,9 +402,9 @@ test('a tap 4 px inside the edge of the phone\'s "?", off its star, still opens 
   const help = page.locator('[data-starmap-help-button]')
   await expect(help).toBeVisible()
   const box = (await help.boundingBox())!
-  // The whole 44 px target is drawn (card 136), the star smaller inside it.
-  expect(box.width, 'a 44 px target').toBeCloseTo(TAP, 0)
-  expect(box.height, 'a 44 px target').toBeCloseTo(TAP, 0)
+  // Drawn 40 (the regular button's height), the star smaller inside it; a touch screen reaches 44.
+  expect(box.width, 'drawn 40').toBeCloseTo(DRAWN, 0)
+  expect(box.height, 'drawn 40').toBeCloseTo(DRAWN, 0)
   const star = (await help.locator('svg').boundingBox())!
   expect(box.y + 4, 'the tap lands above the star').toBeLessThan(star.y)
   await expect(page.locator('[data-starmap-help-dialog]')).toHaveCount(0)
@@ -374,7 +467,7 @@ for (const language of LANGUAGES) {
 
     // Plan B's separate question is gone: "About you" asks which one to start with. The map's
     // controls are still checked where they stand, as they were beside the cards.
-    test(`the map's "?" and zoom stand in the status strip at ${size}, in ${language.locale}`, async ({ page, backend }) => {
+    test(`the map's help star and zoom stand in their corners at ${size}, in ${language.locale}`, async ({ page, backend }) => {
       const world = new StudentWorld(backend)
       world.locale = language.locale
       world.install()
@@ -382,7 +475,7 @@ for (const language of LANGUAGES) {
       await page.setViewportSize(viewport)
       await signInOnTheMap(page)
       await expect(page.locator('[data-about-you], [data-first-question]')).toHaveCount(0)
-      await expectHelpInTheStrip(page, viewport)
+      await expectCornerControls(page, viewport)
       await expectNoSidewaysScroll(page, viewport.width)
     })
   }
@@ -402,4 +495,71 @@ for (const language of LANGUAGES) {
       await expectTopLineReads(page)
     })
   }
+}
+
+// 卡 140：星座树（第 1 级默认）上，「一次看一座」与缩放这一对各占一处，互不相压（合并后它曾正好盖住「放大」）。
+// 数学是最大的一棵树：窄手机上它最右下的那一座伸进角上的按钮道。
+type Region = { regionId: string; subjectId: string; units: string[] }
+const REGIONS = JSON.parse(
+  /export const REGIONS_137[^=]*=\s*(\[.*?\])\s*$/ms.exec(readFileSync(new URL('../../src/features/starmap/constellation/constellationSky.data.ts', import.meta.url), 'utf8'))![1],
+) as Region[]
+
+function mathTree(backend: MockBackend) {
+  const math = REGIONS.filter((region) => region.subjectId === 'math')
+  const topicOf = (unitId: string) => unitId.split('-').slice(0, 2).join('-')
+  const stars = math.flatMap((region) =>
+    region.units.map((unitId, order) => ({
+      unitId,
+      name: unitId,
+      nebulaId: topicOf(unitId),
+      order,
+      state: 'ready',
+      progress: 0,
+      unmetExercises: 0,
+      reviewDue: 0,
+      recommendation: null,
+      x: 0.5,
+      y: 0.5,
+      skills: [],
+      chapter: { lessonCount: 2, lessonsDone: 0, nextLesson: null },
+    })),
+  )
+  const topics = [...new Set(stars.map((star) => star.nebulaId))]
+  backend.on('GET', '/practice/knowledge-map', () => ({
+    status: 200,
+    body: {
+      view: 'skeleton',
+      subjectId: 'math',
+      galaxies: [{ subjectId: 'math', name: 'Mathematics', lit: 0, total: stars.length, enrolled: true }],
+      nebulae: topics.map((topicId, order) => ({ topicId, name: topicId, order, subjectId: 'math' })),
+      stars,
+      prerequisites: [],
+      summary: { lit: 0, total: stars.length, streakDays: 0, score: 0 },
+    },
+  }))
+  backend.on('GET', '/practice/knowledge-map/stars', () => ({ status: 200, body: { subjectId: 'math', focus: stars[0].unitId, stars: [] } }))
+}
+
+for (const viewport of [
+  { width: 375, height: 812 },
+  { width: 360, height: 640 },
+  { width: 1280, height: 800 },
+  { width: 1440, height: 900 },
+]) {
+  test(`the tree's view toggle stands clear of the zoom pair at ${viewport.width} x ${viewport.height}`, async ({ page, backend }) => {
+    new StudentWorld(backend).install()
+    mathTree(backend)
+    await page.setViewportSize(viewport)
+    await guideAlreadySeen(page)
+    await signInOnTheMap(page)
+    await expect(page.locator('[data-constellation-tree]')).toBeVisible()
+    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 10_000 })
+    await holdStill(page, ['[data-starmap-help-button]', '[data-starmap-zoom]', '[data-starmap-view-toggle]'])
+    const pairBox = (await page.locator('[data-starmap-zoom]').boundingBox())!
+    const box = (await page.locator('[data-starmap-help-button]').boundingBox())!
+    expect(await expectViewToggle(page, pairBox, box, await tapFor(page)), 'the tree shows its view toggle').toBe(true)
+    // 「放大」点在正中点得到（合并后它被「一次看一座」盖住）。
+    const span = await hitSpan(page, '[data-starmap-zoom-step="in"]')
+    expect(span.width, 'zoom in is hit at its centre').toBeGreaterThan(0)
+  })
 }

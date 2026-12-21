@@ -18,7 +18,9 @@
  */
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
+import { M3_COMMON_BUTTON } from '@/components/base/sizes'
 import type { JumpState } from '@/features/chapter/jump'
+import { WAY_TEXT } from '@/features/starmap/components/bubbleWays'
 import { MurmiBubble } from '@/features/starmap/components/MurmiBubble'
 import type { FrameScheduler, StarOnScreen } from '@/features/starmap/engine/starMapEngine'
 
@@ -107,10 +109,12 @@ export function CarouselLandingBubble({ clusterId, onFindOwn, onDismiss, watch, 
       stackDocked
       ways={({ leave }) => (
         <>
-          {/* Outlined, as the card's "See all stars": the card's "Start" is the one filled button. */}
+          {/* Outlined, as the card's "See all stars": the card's "Start" is the one filled button. Material 3's
+              common button as the bubble's other ways (`bubbleWays.ts`), 24 each side as an outlined one is. */}
           <Button
+            {...WAY_TEXT}
             variant="onSkyPlain"
-            size="small"
+            style={{ ...WAY_TEXT.style, paddingInline: M3_COMMON_BUTTON.filledPaddingX }}
             className="border border-solid border-[color:var(--shell136-line-strong)]"
             onClick={() => {
               // Ask takes the focus first, so Murmi going does not hand it back to the map.
@@ -120,7 +124,7 @@ export function CarouselLandingBubble({ clusterId, onFindOwn, onDismiss, watch, 
           >
             {t('firstLanding.findOwn')}
           </Button>
-          <Button variant="onSkyPlain" size="small" onClick={leave}>
+          <Button {...WAY_TEXT} onClick={leave}>
             {t('firstLanding.later')}
           </Button>
         </>

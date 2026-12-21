@@ -10,9 +10,10 @@ import { StudentWorld } from './support/student'
  * the help star (#671) stood over the start of its third line (#686). jsdom
  * lays nothing out, so the boxes are compared in the built app. With cards due
  * for review, the corner Murmi and the zoom pair stand on the right of the same
- * band, and must keep clear of the notice too. Since card 136 the help star,
- * the zoom (folded behind one button, here unfolded) and the review Murmi
- * stand in the status strip at the top; the notice still must not reach them.
+ * band, and must keep clear of the notice too. Since card 136 the review
+ * Murmi stands in the status strip at the top; since its follow-ups the help
+ * star and the zoom pair are back in the bottom corners, over the carousel
+ * card; the notice still must not reach them.
  */
 
 const PHONES = [
@@ -49,13 +50,9 @@ for (const viewport of PHONES) {
     await signInExpired(page, backend, viewport)
 
     const notice = await box(page.locator('[data-ask-docked] [data-usage-period-paused]'), 'the paused notice')
-    // Unfolded first: the strip grows to the left, and everything in it is measured where it then stands.
-    await page.locator('[data-starmap-zoom-toggle]').click()
     const help = await box(page.locator('[data-starmap-help-button]'), 'the help star')
     // 卡 138 A：转盘信息卡上也有「Zoom in to see all stars」，按角色找会撞上，改按缩放组找。
     const zoom = await box(page.locator('[data-starmap-zoom]'), 'the zoom pair')
-    const toggle = await box(page.locator('[data-starmap-zoom-toggle]'), 'the zoom button')
-    expect(intersect(notice, toggle), `the notice ${JSON.stringify(notice)} and the zoom button ${JSON.stringify(toggle)}`).toBe(false)
     const reminder = await box(page.getByRole('button', { name: '3 cards due for review' }), 'the review Murmi')
 
     expect(intersect(notice, help), `the notice ${JSON.stringify(notice)} and the help star ${JSON.stringify(help)}`).toBe(false)

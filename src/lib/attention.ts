@@ -20,6 +20,11 @@ export const ATTN = {
   ripple: { period: 2800, ease: EASE_OUT_FAST, scale: 2.4, opacity: 0.9 },
   /** 刚点亮的星：白闪加光芒放射，只播一次。 */
   flare: { duration: 900, ease: EASE_STANDARD },
+  /**
+   * 卡 137 补：点亮一颗星后它解锁的星亮起来：等点亮的白闪过了最亮（delay），金线从点亮的星描向它（draw），
+   * 到了它亮起来（ignite：从等待的小点放大成它的样子，一圈金环向外散开）。只播一次。
+   */
+  unlock: { delay: 600, draw: 450, ignite: 900, ease: EASE_STANDARD },
   /** 星座收集完成：连线按星序逐段描金。 */
   collect: { step: 120 },
   /** 到期复习：闪三下后静止，同一会话不重复。 */

@@ -78,7 +78,7 @@ describe('the album with nothing collected yet', () => {
     openAlbum(sky137({ ...lightFirst('math-statistics', 7), ...lightFirst('math-shapes', 2), ...lightFirst('math-equations', 1) }))
     const section = document.querySelector('[data-album-empty]')!
     expect(section.getAttribute('data-album-empty')).toBe('closest')
-    expect(within(section as HTMLElement).getByRole('heading', { name: album.closest })).toBeInTheDocument()
+    expect(within(section as HTMLElement).getByRole('heading', { name: album.closest }).className).toBe('sr-only')
     const card = section.querySelector('[data-album-first]') as HTMLElement
     expect(card.getAttribute('data-album-first')).toBe('math-shapes')
     expect(card).toHaveTextContent('2 stars to go')

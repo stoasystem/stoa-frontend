@@ -58,12 +58,12 @@ function skyOf(language: keyof typeof SUBJECTS, count: number) {
 
 type Box = { planet: string; part: string; x: number; y: number; width: number; height: number }
 
-/** 每颗行星的名字、说明行与「上次学到」各自的框。 */
+/** 每颗行星的名字、进度行与到期角标各自的框。 */
 async function textBoxes(page: Page): Promise<Box[]> {
   const boxes: Box[] = []
   for (const planet of await page.locator('[data-solar-planet]').all()) {
     const id = (await planet.getAttribute('data-solar-planet')) ?? ''
-    for (const part of await planet.locator('.solar-name, .solar-caption, .solar-last').all()) {
+    for (const part of await planet.locator('.solar-name, .solar-caption, .solar-due-badge').all()) {
       const box = await part.boundingBox()
       if (box) boxes.push({ planet: id, part: (await part.getAttribute('class')) ?? '', ...box })
     }
@@ -98,9 +98,9 @@ for (const language of ['de', 'fr'] as const) {
             expect(meets(a, b), `${at}: ${a.planet} ${a.part} against ${b.planet} ${b.part}`).toBe(false)
           }
         }
-        // 说明行写全：点亮数与到期都在。
+        // 进度行只写「18 / 99」，不写行星名与「leuchten」。
         const captions = await page.locator('[data-solar-planet] .solar-caption').allTextContents()
-        for (const caption of captions) expect(caption, at).toMatch(/18 (von|sur) 99/)
+        for (const caption of captions) expect(caption, at).toBe('18 / 99')
       }
     })
   }

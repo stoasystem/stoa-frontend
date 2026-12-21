@@ -125,6 +125,53 @@ describe('首页的收藏卡', () => {
     expect(document.querySelectorAll('.solar-primary').length).toBeLessThanOrEqual(1)
   })
 
+  it('宽屏时「继续学习」卡与收藏卡同一行：同上沿同下沿、同内边距、同眉题样式，底行贴底；「继续」是 M3 常用按钮', () => {
+    for (const width of [1440, 1280]) {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+        x: 0, y: 0, left: 0, top: 0, width, height: 800, right: width, bottom: 800, toJSON: () => ({}),
+      } as DOMRect)
+      // 物理有一颗学到一半的星：「继续」去那里。
+      const view = home(sky137({ ...all('math-integers'), ...lightFirst('math-fractions', 3), 'physik-praxis-messen-energiesparen-steuern': 'in_progress' }))
+      const row = document.querySelector<HTMLElement>('[data-solar-cards]')!
+      expect(row, `${width}`).not.toBeNull()
+      const album = row.querySelector<HTMLElement>('[data-home-collection]')!
+      const cont = row.querySelector<HTMLElement>('[data-solar-continue]')!
+      // 两张卡都在这一行里，由行定位（行是 flex、align-items: stretch），不各自贴底。
+      expect(album.style.position).toBe('')
+      expect(cont.style.position).toBe('relative')
+      expect(cont.style.bottom).toBe('')
+      // 眉题同一个排版记号，且是各自卡片的第一行。
+      expect(cont.firstElementChild!.classList.contains('t-eyebrow')).toBe(true)
+      expect(album.querySelector('#home-collection-title')!.classList.contains('t-eyebrow')).toBe(true)
+      // 底行推到卡底。
+      expect(cont.querySelector('[data-solar-review]')?.classList.contains('mt-auto') ?? true).toBe(true)
+      expect(album.querySelector('[data-home-collection-link]')!.parentElement!.classList.contains('mt-auto')).toBe(true)
+      const button = cont.querySelector<HTMLElement>('[data-solar-continue-link]')!
+      expect(button.style.height).toBe('40px')
+      expect(button.style.fontSize).toBe('14px')
+      expect(button.style.fontWeight).toBe('500')
+      expect(button.style.paddingLeft).toBe('24px')
+      expect(button.style.paddingRight).toBe('24px')
+      view.unmount()
+    }
+  })
+
+  it('卡 139 补：手机上不放收藏卡，「继续学习」卡贴在 Ask 停靠栏上方 12；收藏册从标题「我的星空」进', () => {
+    for (const width of [375, 360]) {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+        x: 0, y: 0, left: 0, top: 0, width, height: 812, right: width, bottom: 812, toJSON: () => ({}),
+      } as DOMRect)
+      const view = home(sky137({ ...all('math-integers'), ...lightFirst('math-fractions', 3), 'physik-praxis-messen-energiesparen-steuern': 'in_progress' }))
+      expect(document.querySelector('[data-solar-home="phone"]'), `${width}`).not.toBeNull()
+      expect(document.querySelector('[data-home-collection]'), `${width}`).toBeNull()
+      const cont = document.querySelector<HTMLElement>('[data-solar-continue]')!
+      expect(cont.style.bottom).toBe('calc(var(--page-bottom-inset, 0px) + var(--space-12) + 0px)')
+      expect(document.querySelector('[data-solar-sun-link]')).toHaveAttribute('href', '/me/album')
+      view.unmount()
+    }
+  })
+
+
   it('新收集的徽章翻入只播一次；第一次来只记下不播', () => {
     const before = sky137({ ...all('math-integers'), 'physik-praxis-messen-energiesparen-steuern': 'in_progress' })
     const first = home(before)
