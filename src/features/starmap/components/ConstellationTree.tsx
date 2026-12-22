@@ -304,8 +304,8 @@ export function ConstellationTree({
   /** Asks the tree to pick this one (come over from the other subject, #868); a new `at` asks again. */
   pick?: { id: string; at: number } | null
   onPickTaken?: () => void
-  /** Goes to a constellation or horizon chapter of another subject, on that subject's map. */
-  onAcross?: (subjectId: string, id: string) => void
+  /** Goes to a constellation or horizon chapter of another subject, on that subject's map; without one, to the map alone. */
+  onAcross?: (subjectId: string, id?: string) => void
 }) {
   const { t, i18n } = useTranslation('starmap')
   const language = (['de', 'en', 'fr', 'it'].includes(i18n.language) ? i18n.language : 'en') as SupportedLanguage
@@ -499,7 +499,9 @@ export function ConstellationTree({
     const back = sky.fly(FOUNDATIONS, step.from)
     return back && `M${back.slice(1).split('L').reverse().join('L')}`
   }
-  const hintCaption = (kind: 'needs' | 'leads', link: TreeLink) => [t(kind === 'needs' ? 'tree.buildsOn' : 'tree.leadsTo'), link.subject?.name].filter(Boolean).join(' · ')
+  const hintCaption = (kind: 'needs' | 'leads', link: TreeLink) => link.several ? null : [t(kind === 'needs' ? 'tree.buildsOn' : 'tree.leadsTo'), link.subject?.name].filter(Boolean).join(' · ')
+  /** What a hint says large: the constellation, or how many of the other subject. */
+  const hintName = (kind: 'needs' | 'leads', link: TreeLink) => link.several ? t('tree.acrossSeveral', { relation: t(kind === 'needs' ? 'tree.buildsOn' : 'tree.leadsTo'), subject: link.label, count: link.several.count }) : link.label
   const homeRoute = home && !done(byId.get(home)) && !drawnSteps.some((step) => step.to === home) ? home : null
   const homeStep = drawnSteps.find((step) => step.to === home)
   const shipRoute = home && !done(byId.get(home)) ? (homeRoute ? sky.routes.get(home) : homeStep && sky.fly(homeStep.from, home)) : undefined
@@ -561,6 +563,12 @@ export function ConstellationTree({
   }
   const acrossBefore = picked ? (across.before.get(picked) ?? []).map(acrossLink) : []
   const acrossAfter = picked ? (across.after.get(picked) ?? []).map(acrossLink) : []
+  /** One hint for each other subject: several constellations of it are counted there, and named in the card. */
+  const bySubject = (links: readonly (TreeLink & { subjectId: string })[], kind: 'needs' | 'leads'): TreeLink[] =>
+    [...new Set(links.map((link) => link.subjectId))].map((subjectId) => {
+      const own = links.filter((link) => link.subjectId === subjectId)
+      return own.length === 1 ? own[0] : { id: `${kind}:${subjectId}`, label: own[0].subject!.name, known: false, subject: own[0].subject, several: { subjectId, count: own.length } }
+    })
   // What to learn first: a line for each route that comes in, what is folded away under the name of the glyph.
   const openNeeds = open ? directNeeds(open.region.regionId, needsOf) : []
   const openFirst: TreeLink[] = [
@@ -612,11 +620,11 @@ export function ConstellationTree({
         const way = outOfSight(id, from)
         return way ? [{ link: here(id), kind: 'leads' as const, way }] : []
       }),
-      ...acrossAfter.map((link) => ({ link, kind: 'leads' as const, way: 'across' as const })),
-      ...acrossBefore.map((link) => ({ link, kind: 'needs' as const, way: 'across' as const })),
+      ...bySubject(acrossAfter, 'leads').map((link) => ({ link, kind: 'leads' as const, way: 'across' as const })),
+      ...bySubject(acrossBefore, 'needs').map((link) => ({ link, kind: 'needs' as const, way: 'across' as const })),
     ]
     const wants = all.map(({ link, kind, way }): HintWant => {
-      const text = Math.max(textWidth(link.label, fontFamily), textWidth(hintCaption(kind, link), fontFamily) * 0.86)
+      const text = Math.max(textWidth(hintName(kind, link), fontFamily), textWidth(hintCaption(kind, link) ?? '', fontFamily) * 0.86)
       return {
         id: link.id,
         edge: way === 'down' || (way === 'across' && kind === 'needs') ? 'bottom' : 'top',
@@ -701,7 +709,7 @@ export function ConstellationTree({
   }, [picked, wide, view, sky])
   const goAcross = (id: string) => onAcross?.(acrossLink(id).subjectId, id)
   const hintLabel = (kind: 'needs' | 'leads', link: TreeLink) =>
-    `${t(kind === 'needs' ? 'tree.buildsOn' : 'tree.leadsTo')}: ${link.subject ? t('tree.inSubject', { name: link.label, subject: link.subject.name }) : link.label}`
+    `${t(kind === 'needs' ? 'tree.buildsOn' : 'tree.leadsTo')}: ${link.several ? t('tree.acrossSeveralLabel', { subject: link.label, count: link.several.count }) : link.subject ? t('tree.inSubject', { name: link.label, subject: link.subject.name }) : link.label}`
   const linkLines = (kind: 'needs' | 'leads', own: readonly TreeLink[], other: readonly TreeLink[]) =>
     own.length + other.length > 0 && (
       <div key={kind} role="group" aria-label={t(kind === 'needs' ? 'tree.buildsOn' : 'tree.leadsTo')} className={cn('flex flex-col', wide ? 'shrink-0' : 'min-w-0 flex-1')}>
@@ -948,7 +956,7 @@ export function ConstellationTree({
           <HintLines
             scroller={scroller}
             from={{ ...centre(picked!), r: planetR(picked!) + TREE.orbit + TREE.ring }}
-            hints={hints.filter((hint) => hint.way === 'across' && hint.kind === 'needs')}
+            hints={hints.filter((hint) => hint.way === 'across')}
             over={[...orbitNodes.map((node) => ({ box: node.id === picked ? { ...boxOf(node), top: centre(node.id).y + node.r, height: ORBIT.nameGap + node.name.height } : boxOf(node), weight: 2 })), ...(open ? [{ box: { ...openPlace, width: openWidth, height: openHeight }, weight: 6 }] : [])]}
             width={width}
             height={height + HINT_FOOT}
@@ -958,9 +966,11 @@ export function ConstellationTree({
               key={hint.link.id}
               hint={hint}
               caption={hintCaption(hint.kind, hint.link)}
+              name={hintName(hint.kind, hint.link)}
               label={hintLabel(hint.kind, hint.link)}
               onGo={(byKey) => {
-                if (hint.way === 'across') goAcross(hint.link.id)
+                if (hint.link.several) onAcross?.(hint.link.several.subjectId)
+                else if (hint.way === 'across') goAcross(hint.link.id)
                 else {
                   scrollTo(hint.link.id)
                   // The hint goes once it is in sight: the keyboard goes on from there.

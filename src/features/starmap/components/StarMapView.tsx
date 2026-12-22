@@ -183,7 +183,7 @@ export type StarMapViewProps = {
   treePick?: { id: string; at: number } | null
   onTreePicked?: () => void
   /** From the tree to a constellation or horizon chapter of another subject. */
-  onTreeAcross?: (subjectId: string, id: string) => void
+  onTreeAcross?: (subjectId: string, id?: string) => void
 }
 
 /**

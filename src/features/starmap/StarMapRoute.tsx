@@ -253,12 +253,12 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
     },
     [map, navigate, jumpSearch, clusterId, topicId],
   )
-  // From one subject's constellation tree to what it is tied to in another (#868): that subject's tree, with it picked.
+  // From one subject's constellation tree to what it is tied to in another (#868): that subject's tree, with it picked if it is one.
   const [treePick, setTreePick] = useState<{ id: string; at: number } | null>(null)
   const onTreePicked = useCallback(() => setTreePick(null), [])
   const onTreeAcross = useCallback(
-    (subject: string, id: string) => {
-      setTreePick({ id, at: Date.now() })
+    (subject: string, id?: string) => {
+      setTreePick(id ? { id, at: Date.now() } : null)
       navigate({ pathname: pathForTarget(subject, { layer: 'map' }), search: jumpSearch })
     },
     [navigate, jumpSearch],

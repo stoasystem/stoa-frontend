@@ -201,7 +201,7 @@ describe('across subjects (#868)', () => {
     for (const wide of [true, false]) {
       draw({ wide })
       pickOne('math-trig-functions')
-      for (const kind of wide ? ['leads', 'hint'] : ['leads']) expect(document.querySelector(`[data-tree-${kind}="physics-waves-sound-light"]`)).toHaveAccessibleName('Leads to: Waves & light, Physics')
+      expect(document.querySelector('[data-tree-leads="physics-waves-sound-light"]')).toHaveAccessibleName('Leads to: Waves & light, Physics')
       cleanup()
     }
   })
@@ -211,11 +211,26 @@ describe('across subjects (#868)', () => {
     pickOne('physics-waves-sound-light')
     const hint = document.querySelector<HTMLElement>('[data-tree-hint="math-trig-functions"]')!
     expect(parseFloat(hint.style.top)).toBeGreaterThanOrEqual(482)
-    const line = document.querySelector('[data-tree-hint-line="math-trig-functions"]')!
+    const line = document.querySelector('[data-tree-hint-line="math-trig-functions"] path')!
     expect(line).toHaveClass('starmap-tree-route')
     expect(line.getAttribute('d')).toMatch(/^M.+L/)
     // What it leads to has no such line.
     expect(document.querySelectorAll('[data-tree-hint-line]')).toHaveLength(1)
+  })
+
+  it('has one hint for several of the other subject, with their number and a way out to it, that goes to its map and picks none', async () => {
+    const { onAcross } = draw()
+    pickOne('math-trig-functions')
+    expect(document.querySelectorAll('[data-tree-hint-way="across"]')).toHaveLength(1)
+    const hint = document.querySelector<HTMLElement>('[data-tree-hint="leads:physics"]')!
+    expect(hint).toHaveTextContent('Leads to · Physics (3)')
+    expect(hint).toHaveAccessibleName('Leads to: 3 constellations in Physics')
+    expect(hint.style.top).toBe(`${EDGE_HINT.inset}px`)
+    expect(document.querySelector('[data-tree-hint-line="leads:physics"] .starmap-tree-way-out')!.getAttribute('d')).toMatch(/^M.+L/)
+    await userEvent.click(hint)
+    expect(onAcross.mock.calls).toEqual([['physics']])
+    // Each by its name is in the card.
+    expect(all('[data-tree-leads^="physics-"]', 'data-tree-leads')).toHaveLength(3)
   })
 
   it.each([[true], [false]])('lists what it builds on before what it leads to (wide: %s)', (wide) => {

@@ -21,6 +21,8 @@ export type TreeLink = {
   horizon?: boolean
   /** Set when it is in the other subject. */
   subject?: { name: string; body: PlanetBody }
+  /** Set when it stands for several of that subject at once, in a hint. */
+  several?: { subjectId: string; count: number }
 }
 
 /** The mark before a name: learnt gold, not yet an empty ring; a horizon chapter's spark; the other subject's planet. */
@@ -98,7 +100,7 @@ export type TreeHint = { link: TreeLink; kind: 'needs' | 'leads'; /** Across to 
 export const HINT_ROOM = 80
 export const HINT_HEIGHT = 44
 
-export function EdgeHint({ hint, caption, label, onGo }: { hint: TreeHint; caption: string; label: string; onGo: (byKey: boolean) => void }) {
+export function EdgeHint({ hint, caption, name, label, onGo }: { hint: TreeHint; caption: string | null; name: string; label: string; onGo: (byKey: boolean) => void }) {
   const Arrow = hint.way === 'across' ? ArrowUpRight : hint.way === 'up' ? ArrowUp : ArrowDown
   return (
     <button
@@ -114,15 +116,15 @@ export function EdgeHint({ hint, caption, label, onGo }: { hint: TreeHint; capti
         <LinkMark link={hint.link} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-[11px] leading-[14px] text-type-dim">{caption}</span>
-        <span className="truncate t-meta leading-[17px] text-type-primary">{hint.link.label}</span>
+        {caption !== null && <span className="truncate text-[11px] leading-[14px] text-type-dim">{caption}</span>}
+        <span className="truncate t-meta leading-[17px] text-type-primary">{name}</span>
       </span>
       <Arrow aria-hidden="true" className="size-4 shrink-0 text-[color:var(--starmap-ice)]" />
     </button>
   )
 }
 
-/** The way in from the other subject: dotted as every way in, from the hint on the ground to the picked planet, following the scroll. */
+/** Between the picked planet and the other subject's hints, following the scroll: dotted for the way in, whole with an arrowhead for the way out. */
 export function HintLines({ scroller, from, hints, over, width, height }: {
   scroller: RefObject<HTMLElement | null>
   /** The picked planet, and what its lines had better not cross, both as the tree has them, not as scrolled. */
@@ -144,9 +146,14 @@ export function HintLines({ scroller, from, hints, over, width, height }: {
   const seen = over.map(({ box, weight }) => ({ box: { ...box, top: box.top - top }, weight }))
   return (
     <svg aria-hidden="true" width={width} height={height} className="pointer-events-none absolute top-0 left-0 overflow-hidden">
-      {hints.map((hint) => (
-        <path key={hint.link.id} data-tree-hint-line={hint.link.id} d={hintLine({ ...from, y: from.y - top }, hint.box, seen)} fill="none" strokeLinecap="round" className="starmap-tree-route" />
-      ))}
+      {hints.map((hint) => {
+        const d = hintLine({ ...from, y: from.y - top }, hint.box, seen)
+        return (
+          <g key={hint.link.id} data-tree-hint-line={hint.link.id}>
+            {hint.kind === 'leads' ? <WayOut d={d} /> : <path d={d} fill="none" strokeLinecap="round" className="starmap-tree-route" />}
+          </g>
+        )
+      })}
     </svg>
   )
 }

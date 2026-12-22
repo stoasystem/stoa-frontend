@@ -48,13 +48,15 @@ export function placeHints(
 }
 
 /**
- * The line from a planet to a hint at the bottom edge: out to one side of the
- * planet and down onto the hint, or straight, whichever crosses the least of
- * `over`. An SVG path, empty where the two touch.
+ * The line from a planet to a hint: to the hint's near side where the two are
+ * level, else out to one side of the planet and up or down onto the hint, or
+ * straight, whichever crosses the least of `over`. An SVG path, empty where the two touch.
  */
 export function hintLine(from: { x: number; y: number; r: number }, hint: Box, over: readonly { box: Box; weight: number }[]): string {
-  const end = { x: Math.max(hint.left + 20, Math.min(hint.left + hint.width - 20, from.x)), y: hint.top - EDGE_HINT.lineGap }
-  const ends = [end, { x: hint.left + 24, y: end.y }, { x: hint.left + hint.width / 2, y: end.y }, { x: hint.left + hint.width - 24, y: end.y }]
+  const under = from.y > hint.top + hint.height / 2
+  const end = { x: Math.max(hint.left + 20, Math.min(hint.left + hint.width - 20, from.x)), y: under ? hint.top + hint.height + EDGE_HINT.lineGap : hint.top - EDGE_HINT.lineGap }
+  const level = Math.abs(from.y - hint.top - hint.height / 2) < hint.height / 2 + from.r && (from.x < hint.left || from.x > hint.left + hint.width)
+  const ends = level ? [{ x: from.x < hint.left ? hint.left - EDGE_HINT.lineGap : hint.left + hint.width + EDGE_HINT.lineGap, y: hint.top + hint.height / 2 }] : [end, { x: hint.left + 24, y: end.y }, { x: hint.left + hint.width / 2, y: end.y }, { x: hint.left + hint.width - 24, y: end.y }]
   let best: { d: string; cost: number } | null = null
   for (const to of ends) {
     for (const bend of [{ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }, { x: to.x, y: from.y }]) {
