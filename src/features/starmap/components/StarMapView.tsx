@@ -51,7 +51,9 @@ import { ConstellationSearch, FIND_BUTTON } from '@/features/starmap/components/
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { StarSheet } from '@/features/starmap/components/StarSheet'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
-import { LearningOrder, RegionHeading, regionMembers, regionProgressOf, withoutStar, ZoomLevelControl, type ZoomLevel } from '@/features/starmap/components/RegionShell'
+import { glowingNext } from '@/features/starmap/constellation/regions'
+import { ConstellationNav } from '@/features/starmap/components/ConstellationNav'
+import { RegionHeading, regionMembers, regionProgressOf, withoutStar, ZoomLevelControl, type ZoomLevel } from '@/features/starmap/components/RegionShell'
 import { subjectStepOf, useSubjectArrows, useSubjectStep } from '@/features/starmap/components/SubjectStep'
 import { Carousel } from '@/features/starmap/components/CarouselCard'
 import { ConstellationTree } from '@/features/starmap/components/ConstellationTree'
@@ -227,13 +229,12 @@ export function clusterPanels(wide: boolean, bottomInset: number, style: Pick<CS
 /**
  * The two bottom corners' controls, the help star bottom left and the zoom pair bottom right
  * (card 136 follow-ups), and what can cover their corners: the phone's carousel card (full
- * width), the learning order (full width on a phone; on a wide stage narrower than its 840 plus
- * margins, or beside the star card from the left edge; back with card 140) and the phone's star sheet. Whichever of
+ * width), the constellation bar of a close-up and the phone's star sheet. Whichever of
  * them reaches into a control's lane, the control stands 8 px over the highest; none does, it
  * keeps its place over the docked composer. Set on the element, not in state: it follows the
  * sheet and the card as they move, measured with the canvas keep-outs.
  */
-const ZOOM_FLOORS = '[data-carousel-card], [data-learning-order], [data-star-sheet]'
+const ZOOM_FLOORS = '[data-carousel-card], [data-constellation-nav], [data-star-sheet]'
 const ZOOM_FLOOR_GAP = 8
 /** The onboarding cards over the map, and the stage width under which one reaches the pair's lane (`CARD_BAND`). */
 const ONBOARDING_CARDS = '[data-about-you], [data-first-question]'
@@ -1001,6 +1002,20 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // The links, grouped by nebula in keyboard order.
   const size = starLinkSize(visible.glyph)
   const pickable = visible.zoom.pickable
+  // 读屏听不到路线与光晕：星座里的星按学习顺序列，发光的那颗读「下一步」。
+  const reading = useMemo(() => {
+    const place = new Map<string, number>()
+    const next = new Set<string>()
+    if (figuredSky) {
+      for (const nebula of nebulae) {
+        const members = regionMembers(map, nebula.topicId)
+        members.forEach((star, k) => place.set(star.unitId, k))
+        const glowing = glowingNext(members, regionProgressOf(map, nebula.topicId))
+        if (glowing) next.add(glowing.unitId)
+      }
+    }
+    return { place, next }
+  }, [figuredSky, map, nebulae])
   const visibleByNebula = useMemo(() => {
     const groups = new Map<string, VisibleStar[]>()
     for (const entry of visible.stars) {
@@ -1010,8 +1025,10 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       list.push(entry)
       groups.set(star.nebulaId, list)
     }
+    const at = (entry: VisibleStar) => reading.place.get(stars[entry.index].unitId) ?? 0
+    if (reading.place.size > 0) for (const list of groups.values()) list.sort((a, b) => at(a) - at(b))
     return groups
-  }, [visible, stars])
+  }, [visible, stars, reading])
 
   const measureFocusPill = (element: HTMLElement) => {
     if (!element.offsetWidth) return
@@ -1054,6 +1071,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // 卡 137：外壳讲的星座：路由选中的，全景上放大到第 2/3 级时是画布对准的那一个。
   const shellNebula = currentNebula ?? (level > 1 && canvasRegion ? nebulae.find((n) => n.topicId === canvasRegion) : undefined)
   const currentStar = target.layer === 'star' ? stars.find((s) => s.unitId === target.unitId) : undefined
+  // 换星座的导航：近景里一直在；滚轮放得更近、没打开星卡时也留着（手机只在第 2 级）。
+  const navUp = level === 2 || (wide && level === 3 && !currentStar)
   // Sent to a star from Ask (#487): its card takes the focus as it opens. The
   // card may be swapped once the stage has its size (the phone's sheet for the
   // wide card); the new one takes the focus over, if the old one still held it
@@ -1081,7 +1100,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
 
   // 卡 137：另一个星座区，飞过去（第 2 级）。
   const goRegion = (nebulaId: string) => chooseRef.current({ layer: 'nebula', nebulaId })
-  // 卡 137：第 2/3 级底部学习顺序条里的星，按学习顺序。
+  // 对准的星座里的星，按学习顺序。
   const regionStars = useMemo(() => (shellNebula ? regionMembers(map, shellNebula.topicId) : []), [map, shellNebula])
   // 第 2 级的 + 选中这个区接着学的星；第 3 级的 + 放大画布。− 退一级：第 3 级回到整座星座，第 2 级回全景。
   const zoomOut = () => {
@@ -1744,7 +1763,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                                 onBlur={() => focusStar(-1)}
                                 onKeyDown={stepStar}
                               >
-                                <span className="sr-only">{starLabel(t, star, pathSteps.get(star.unitId))}</span>
+                                <span className="sr-only">{starLabel(t, star, pathSteps.get(star.unitId), reading.next.has(star.unitId))}</span>
                               </a>
                             </li>
                           )
@@ -1889,20 +1908,11 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           />
         )}
 
-        {/* 卡 137 / 卡 140：第 2/3 级底部学习顺序条（宽屏第 3 级靠左，到星卡前止）。两侧的来处与去向栏已去掉。 */}
-        {shellNebula && (wide || level === 2) && (
-          <LearningOrder
-            stars={regionStars}
-            current={currentStar?.unitId ?? null}
-            wide={wide}
-            beside={level === 3 && Boolean(currentStar)}
-            reducedMotion={reducedMotion}
-            onPick={(star) => chooseRef.current({ layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId })}
-          />
-        )}
+        {/* 第 2 级底部：换到同一学科的别的星座。 */}
+        {shellNebula && navUp && <ConstellationNav map={map} regionId={shellNebula.topicId} wide={wide} stageWidth={stageSize.width} onGo={goRegion} />}
 
-        {/* What a tap does at this zoom (#756): one line along the bottom; up close above the learning order. */}
-        {stars.length > 0 && !carouselUp && <ZoomHintText line={zoomLine} wide={wide} raised={level > 1} />}
+        {/* What a tap does at this zoom (#756): one line along the bottom. */}
+        {stars.length > 0 && !carouselUp && <ZoomHintText line={zoomLine} wide={wide} raised={navUp} />}
 
         <p role="status" aria-live="polite" className="sr-only">
           {announcement}

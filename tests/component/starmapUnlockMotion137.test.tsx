@@ -210,15 +210,14 @@ describe('no ordinals in the star card', () => {
     )
   }
 
-  // 卡 140：眉题只写两位序号，状态给读屏（取代卡 137 补的「只写状态」）。
-  it('the eyebrow shows the step number only; the state is for a screen reader', () => {
+  it('the card writes no step number: which star of the constellation, and its state, are for a screen reader', () => {
     const map = mathMap()
     const going = map.stars.find((s) => s.state === 'in_progress') ?? map.stars[0]
     const { container } = inRouter(<StarCardEyebrow map={map} star={going} />)
     const eyebrow = container.querySelector('[data-star-eyebrow]')!
-    const shown = eyebrow.querySelector('[aria-hidden="true"]')!
-    expect(shown.textContent).toMatch(/^\d{2}$/)
-    expect(eyebrow.querySelector('.sr-only')!.textContent).toContain(i18n.t(`starmap:state.${going.state}`))
+    expect(eyebrow).toHaveClass('sr-only')
+    expect(eyebrow.textContent).toMatch(/\d/)
+    expect(eyebrow.textContent).toContain(i18n.t(`starmap:state.${going.state}`))
   })
 
   it('"Best learned first" and "Unlocks next" rows carry no number; another constellation keeps its name', () => {
