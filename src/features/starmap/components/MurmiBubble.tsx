@@ -20,7 +20,7 @@
  * a tap on the map that is not a drag.
  */
 import { X } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Murmi } from '@/components/brand/Murmi'
 import { cn } from '@/lib/utils'
@@ -409,7 +409,8 @@ export function MurmiBubble({
   // Escape sends Murmi away wherever focus is on the map -- the bubble does not take focus -- and
   // only Murmi: the map's own Escape waits for the next press. Not while a dialog (Ask's sheet,
   // the help) is open over the map: that Escape is the dialog's.
-  useEffect(() => {
+  // A layout effect: heard from the moment it shows, or an Escape in between would go to what is under it.
+  useLayoutEffect(() => {
     if (!placed || leaving) return
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return

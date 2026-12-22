@@ -95,9 +95,10 @@ describe('引擎的三级', () => {
     s.engine.destroy()
   })
 
-  it('最多放大到星座区铺满的 4 倍，之后是第 3 级', () => {
+  // 两颗、三颗、六颗：短路线很扁，光标在画面正中时离它的星有一段距离，也要一路放大到头。
+  it.each(['math-solids', 'math-plane-shapes', 'math-linear-equations'])('%s 最多放大到星座区铺满的 4 倍，之后是第 3 级', (regionId) => {
     const s = sky()
-    s.engine.focusRegion('math-plane-shapes')
+    s.engine.focusRegion(regionId)
     s.settle()
     for (let i = 0; i < 40; i += 1) {
       s.engine.wheelBy(-100, 720, 450)

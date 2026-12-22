@@ -4,7 +4,8 @@
  *
  * Both gates run the audit itself (tests/release/verify-release.test.mjs pins
  * the step). It asks the registry, and it says nothing about why a version is
- * in the lock. This pins the floors the ticket set, offline: axios 1.20.0, and
+ * in the lock. This pins the floors, offline: axios 1.22.0 (1.20.0 in the
+ * ticket; 1.7.6 to 1.20.0 then had GHSA-6746-99mh-37fc, fixed in 1.21.0), and
  * react-router with react-router-dom on one version, 7.18.2 or later.
  *
  * #454: react-router-dom is written down exactly, 7.18.4, not as a range. A
@@ -72,10 +73,10 @@ describe('#419: the lock carries the versions the audit cleared', () => {
     expect(atLeast('7.18.10', '7.18.2')).toBe(true)
   })
 
-  it('installs axios 1.20.0 or later, once', () => {
+  it('installs axios 1.22.0 or later, once', () => {
     const versions = lockedVersions('axios')
     expect(versions).toHaveLength(1)
-    expect(versions.filter((version) => !atLeast(version, '1.20.0'))).toEqual([])
+    expect(versions.filter((version) => !atLeast(version, '1.22.0'))).toEqual([])
   })
 
   it('installs react-router and react-router-dom on one version, 7.18.2 or later', () => {
