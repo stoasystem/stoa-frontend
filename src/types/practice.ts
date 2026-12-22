@@ -410,6 +410,8 @@ export type CurriculumLessonSummary = {
   rolloutState: CurriculumRolloutState
   exerciseCount: number
   source: string
+  /** Only on a lesson that deepens its unit: it does not count towards lighting the star. */
+  extension?: boolean
 }
 
 export type CurriculumExercise = {

@@ -425,7 +425,8 @@ function SkillBody({ chapter, skill }: { chapter: Chapter; skill: KnowledgeSkill
   const sky = useKnowledgeMapQuery().data
   const sets = chapter.lessons
     .filter((lesson) => isPracticeSetOf(lesson.id, skill.skillId, chapter.practiceSets))
-    .map((lesson) => ({ ...lesson, title: stageTitle(lesson.title, skill.name) }))
+    // The page itself says when the small star is an extension; its sets are numbered as any others.
+    .map((lesson) => ({ ...lesson, extension: undefined, title: stageTitle(lesson.title, skill.name) }))
   const done = sets.filter((lesson) => lesson.status === 'completed').length
   const nextId = nextLessonOf(sets)
   const next = sets.find((lesson) => lesson.id === nextId)
