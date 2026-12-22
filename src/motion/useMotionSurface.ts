@@ -17,6 +17,13 @@ export type MotionSurfaceOptions = {
    * `data-motion-part="anchor"`, or itself.
    */
   anchor?: string
+  /**
+   * `corner`: what is in it comes along with its top left corner, so its title
+   * is there from the first and the rest is uncovered to the right and below.
+   * For a `surface` that is read from the top and has no `anchor`. Without it
+   * the surface is uncovered where it stands, from the place nearest the origin.
+   */
+  lead?: 'corner'
   /** The dim or dims behind it, in their full colour; faded with it. */
   backdrop?: MotionTarget | readonly MotionTarget[]
   /** The page behind it, for a role that steps it back. */
@@ -103,14 +110,6 @@ export function useMotionSurface({ entrance = true, linger = false, ...options }
     },
     [engine],
   )
-
-  useEffect(() => {
-    const element = typeof surface === 'function' ? surface() : surface.current
-    if (!present || !element || typeof ResizeObserver === 'undefined') return
-    const size = new ResizeObserver(() => engine.remeasure())
-    size.observe(element)
-    return () => size.disconnect()
-  }, [present, role, engine, surface])
 
   const requestClose = useCallback(() => engine.requestClose(), [engine])
   const { dragHandle, surfaceProps } = useMemo(() => {
