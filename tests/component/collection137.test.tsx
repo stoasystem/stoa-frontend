@@ -73,14 +73,14 @@ describe('收藏的口径', () => {
     const sky = sky137({ ...all('math-counting-to-1000'), ...all('english-sounds') }, ['physics', 'math'])
     const collection = collectionOf(sky, sky.subjects)
     expect(collection.subjects.map((s) => s.planet.subjectId)).toEqual(['math', 'physics'])
-    expect([collection.done, collection.total]).toEqual([1, 29])
+    expect([collection.done, collection.total]).toEqual([1, 39])
     // 一个都没选时四科都算，与首页太阳一致。
     const none = sky137({}, [])
-    expect(collectionOf(none, none.subjects).total).toBe(48)
+    expect(collectionOf(none, none.subjects).total).toBe(70)
     // 地图里没有星的星座区不算。
     const vectors = new Set(unitsOf('math-vectors'))
     const fewer = { ...sky, stars: sky.stars.filter((star) => !vectors.has(star.unitId)) }
-    expect(collectionOf(fewer, fewer.subjects).total).toBe(28)
+    expect(collectionOf(fewer, fewer.subjects).total).toBe(38)
   })
 
   it('快收集到了按还差几颗排；首页徽章已收集的在前；下一个取差得最少的', () => {
@@ -103,9 +103,9 @@ describe('收藏的口径', () => {
     expect(badgeTarget(sky, regionProgress(sky, 'math-times-divide'))).toEqual({ to: `/map/math/cluster/math-times-divide?star=${unitsOf('math-times-divide')[0]}`, blockedBy: null })
     // 根星座：星上未点亮的先修不拦它。
     expect(badgeTarget(sky, regionProgress(sky, 'physics-forces'))).toEqual({ to: `/map/physics/cluster/physics-forces?star=${unitsOf('physics-forces')[0]}`, blockedBy: null })
-    // 父星座平面图形还没学完。
-    const plane = unitsOf('math-plane-shapes')
-    expect(badgeTarget(sky, regionProgress(sky, 'math-solids'))).toEqual({ to: `/map/math/cluster/math-plane-shapes?star=${plane[0]}`, blockedBy: 'math-plane-shapes' })
+    // 父星座「角与面积」还没学完。
+    const angles = unitsOf('math-angles-area')
+    expect(badgeTarget(sky, regionProgress(sky, 'math-solids'))).toEqual({ to: `/map/math/cluster/math-angles-area?star=${angles[0]}`, blockedBy: 'math-angles-area' })
   })
 })
 
@@ -113,7 +113,7 @@ describe('首页的收藏卡', () => {
   it('在右下，写已收集几座、五枚徽章、下一个还差几颗，文字链接打开收藏册', () => {
     home(sky137({ ...all('math-counting-to-1000'), ...lightFirst('math-fractions-decimals', 3), 'physik-praxis-messen-energiesparen-steuern': 'in_progress' }))
     const card = screen.getByRole('complementary', { name: c.title })
-    expect(within(card).getByLabelText('1 of 29 constellations collected')).toBeInTheDocument()
+    expect(within(card).getByLabelText('1 of 39 constellations collected')).toBeInTheDocument()
     expect(card.querySelectorAll('[data-collection-badge]')).toHaveLength(5)
     expect(card.querySelector('[data-collection-badge]')).toHaveAttribute('data-state', 'done')
     // 卡 140：「下一个」只给读屏。

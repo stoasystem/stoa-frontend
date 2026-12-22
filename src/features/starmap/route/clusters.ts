@@ -29,7 +29,7 @@ export type ClusterDefinition = {
   mainline?: readonly string[]
 }
 
-/** 卡 137：41 个星座区，即重组表的顺序；clusterId 就是 regionId。 */
+/** 70 个星座区，即重组表的顺序；clusterId 就是 regionId。 */
 export const CLUSTER_TABLE: readonly ClusterDefinition[] = REGIONS_137.map((region) => ({
   clusterId: region.regionId,
   topicIds: region.topics,
@@ -40,7 +40,8 @@ export const CLUSTER_TABLE: readonly ClusterDefinition[] = REGIONS_137.map((regi
 /**
  * 卡 137 之前的星团 id 到新星座区：旧星团路线上第一颗星所在的区。
  * german-sentences 与 german-reading 恰好仍是星座区 id，不必重定向；
- * math-solids、math-vectors、math-sequences、math-statistics、math-probability 在 #753 后仍是星座区 id。
+ * math-solids、math-vectors、math-sequences、math-statistics、math-probability 在 #753 后仍是星座区 id，
+ * math-conics 在 2026-12-22 拆细后又是星座区 id。拆细只加新 id，拆开的那座沿用旧 id，所以存下的灯塔和链接照样有效。
  */
 export const LEGACY_CLUSTER_REDIRECT: Readonly<Record<string, string>> = {
   numbers: 'math-counting-to-1000',
@@ -57,7 +58,6 @@ export const LEGACY_CLUSTER_REDIRECT: Readonly<Record<string, string>> = {
   'math-equations': 'math-linear-equations',
   'math-plane-geometry': 'math-plane-shapes',
   'math-lines-circles': 'math-analytic-geometry',
-  'math-conics': 'math-analytic-geometry',
   'math-functions': 'math-functions-basics',
   'physics-mechanics': 'physics-forces',
   'physics-electricity': 'physics-circuits-magnetism',

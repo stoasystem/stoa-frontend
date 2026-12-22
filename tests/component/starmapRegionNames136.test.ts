@@ -28,7 +28,7 @@ beforeEach(() => vi.stubGlobal('Path2D', class {}))
 afterEach(() => vi.unstubAllGlobals())
 
 const MATH = REGIONS_137.filter((r) => r.subjectId === 'math').map((r) => r.regionId)
-const GEOMETRY = 'math-plane-shapes'
+const GEOMETRY = 'math-triangles-proof'
 
 type Fill = { x: number; y: number; w: number; h: number; style: string }
 
@@ -116,7 +116,7 @@ describe('横屏重排', () => {
     const own = map.stars.flatMap((star, i) => (star.nebulaId === GEOMETRY ? [i] : []))
     const d = (stars: typeof map.stars, a: number, b: number) => Math.hypot(stars[a].x - stars[b].x, stars[a].y - stars[b].y)
     const ratio = d(wide.stars, own[0], own[1]) / d(map.stars, own[0], own[1])
-    expect(d(wide.stars, own[2], own[5]) / d(map.stars, own[2], own[5])).toBeCloseTo(ratio, 6)
+    expect(d(wide.stars, own[2], own[4]) / d(map.stars, own[2], own[4])).toBeCloseTo(ratio, 6)
   })
 })
 
