@@ -115,8 +115,8 @@ const withPoints = (path: string, points: StarCount) => `${path}?points=${points
 
 /** Physics, German and English: the knowledge base's other subjects, and the cluster each opens as an example. */
 const OTHER_SUBJECTS = [
-  { subject: 'physics', name: 'Physics', cluster: 'physics-motion-energy', clusterName: 'Motion, work and energy' },
-  { subject: 'german', name: 'German', cluster: 'german-sentences', clusterName: 'Sentences and the language system' },
+  { subject: 'physics', name: 'Physics', cluster: 'physics-motion-energy', clusterName: 'Motion and Newton' },
+  { subject: 'german', name: 'German', cluster: 'german-sentences', clusterName: 'Sentences and commas' },
   { subject: 'english', name: 'English', cluster: 'english-me-health', clusterName: 'Me, family and health' },
 ] as const
 

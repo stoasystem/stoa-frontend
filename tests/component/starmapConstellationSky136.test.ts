@@ -22,10 +22,10 @@ import type { Star, StarMap } from '@/features/starmap/model/starMap'
 const subjects = ['math', 'physics', 'german', 'english'] as const
 
 describe('星座数据', () => {
-  it('48 个星座区各占一个星座，四语名齐全，德语不写 ß', () => {
-    expect(REGIONS_137).toHaveLength(48)
-    expect(new Set(REGIONS_137.map((r) => r.constellation)).size).toBe(48)
-    expect(CONSTELLATIONS).toHaveLength(48)
+  it('70 个星座区各占一个星座，四语名齐全，德语不写 ß', () => {
+    expect(REGIONS_137).toHaveLength(70)
+    expect(new Set(REGIONS_137.map((r) => r.constellation)).size).toBe(70)
+    expect(CONSTELLATIONS).toHaveLength(70)
     for (const c of CONSTELLATIONS) {
       for (const lang of ['de', 'en', 'fr', 'it'] as const) expect(c.names[lang]).toBeTruthy()
       expect(c.names.de).not.toMatch(/ß/)

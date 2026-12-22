@@ -41,9 +41,9 @@ describe('layoutClusteredSky on the mathematics knowledge base', () => {
 
 describe('layoutClusteredSky on the other knowledge-base subjects (#747)', () => {
   it.each([
-    ['physics', 6, 35],
-    ['german', 8, 52],
-    ['english', 11, 83],
+    ['physics', 10, 35],
+    ['german', 11, 52],
+    ['english', 20, 83],
   ] as const)('makes %s the regions of the table, in its order', (subject, count, stars) => {
     const out = layoutClusteredSky(demoClusterMap('en', subject), 'en')
     const regions = CLUSTER_TABLE.filter((d) => d.clusterId.startsWith(`${subject}-`)).map((d) => d.clusterId)

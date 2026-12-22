@@ -4,7 +4,8 @@
   "lone": "知识点多于星座的星时，组内最无关联的放到星座旁做孤星，用星座界内真实暗星的位置，不连线，算进度",
   "deco": "知识点少于星时，多出的星做装饰：不算进度，整座星座学完时一起亮起",
   "tree": "学科内每个星座挑一个依赖最多、层级更低的星座当父节点，组成树；其余依赖作为次要推荐",
-  "source753": "数学 23 座按 stoa-backend#753 的新分法：一座只讲一件事、跨度不超过三年；星座区与顺序取自后端 constellation_zones.json"
+  "source753": "数学 23 座按 stoa-backend#753 的新分法：一座只讲一件事、跨度不超过三年；星座区与顺序取自后端 constellation_zones.json",
+  "finer": "2026-12-22 拆细：装得太多、名字太大的 12 座按学什么拆开，共 70 座；拆出来的一座沿用旧 id；分区、顺序取自后端 constellation_zones.json；新星座优先用北纬 47 度看得见的"
  },
  "regions": [
   {
@@ -803,9 +804,9 @@
    "parent": "math-fractions-decimals",
    "also": [
     "math-times-divide",
+    "math-quantities",
     "math-linear-equations",
-    "math-plane-shapes",
-    "math-quantities"
+    "math-plane-shapes"
    ],
    "needs": {
     "math-fractions-decimals": 3,
@@ -1389,14 +1390,16 @@
    "level": 6,
    "parent": "math-linear-equations",
    "also": [
-    "math-plane-shapes",
     "math-quadratics",
-    "math-ratio-percent"
+    "math-ratio-percent",
+    "math-plane-shapes",
+    "math-symmetry"
    ],
    "needs": {
-    "math-plane-shapes": 3,
+    "math-plane-shapes": 2,
     "math-quadratics": 3,
     "math-linear-equations": 6,
+    "math-symmetry": 1,
     "math-ratio-percent": 2
    },
    "con": "Pyx",
@@ -1549,21 +1552,20 @@
    "deco_stars": []
   },
   {
-   "id": "math-calculus",
-   "name": "函数进阶与导数",
+   "id": "math-exponentials",
+   "name": "指数与对数",
    "subject": "math",
    "sector": "代数",
    "sectorId": "math-algebra",
    "topics": [
     "gleichungen"
    ],
-   "level": 9,
+   "level": 7,
    "parent": "math-functions-basics",
    "also": [
-    "math-analytic-geometry",
     "math-linear-equations",
-    "math-quadratics",
     "math-rational-powers",
+    "math-quadratics",
     "math-sets-complex"
    ],
    "needs": {
@@ -1571,15 +1573,213 @@
     "math-linear-equations": 1,
     "math-rational-powers": 1,
     "math-quadratics": 1,
-    "math-sets-complex": 1,
-    "math-analytic-geometry": 1
+    "math-sets-complex": 1
+   },
+   "con": "Sco",
+   "con_zh": "天蝎座",
+   "con_la": "Scorpius",
+   "old_con": null,
+   "vis": "part",
+   "n": 3,
+   "stars": 14,
+   "lines": [
+    {
+     "a": 13,
+     "b": 11,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 11,
+     "b": 12,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 11,
+     "b": 10,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 10,
+     "b": 9,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 9,
+     "b": 8,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 8,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 6,
+     "b": 7,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 6,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 4,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 3,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 0,
+     "kind": "deco",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "gleichungen-funktionen-und-funktionsmodelle",
+     "title": "Funktionen und Funktionsmodelle",
+     "title_en": "Functions and function models",
+     "star": 6,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "gleichungen-funktionsbegriff-und-darstellungen",
+       "title": "Funktionsbegriff und Darstellungen",
+       "region": "math-functions-basics"
+      },
+      {
+       "id": "gleichungen-quadratische-funktionen",
+       "title": "Quadratische Funktionen",
+       "region": "math-functions-basics"
+      },
+      {
+       "id": "zahlen-mengen-und-teilmengen",
+       "title": "Mengen und Teilmengen",
+       "region": "math-sets-complex"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "gleichungen-eigenschaften-von-funktionen",
+     "title": "Eigenschaften von Funktionen",
+     "title_en": "Properties of functions",
+     "star": 7,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [
+      {
+       "id": "gleichungen-quadratische-funktionen",
+       "title": "Quadratische Funktionen",
+       "region": "math-functions-basics"
+      },
+      {
+       "id": "gleichungen-ungleichungen-und-ihre-eigenschaften",
+       "title": "Ungleichungen und ihre Eigenschaften",
+       "region": "math-linear-equations"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "gleichungen-exponential-und-logarithmusfunktionen",
+     "title": "Exponential- und Logarithmusfunktionen",
+     "title_en": "Exponential and logarithmic functions",
+     "star": 8,
+     "lone": null,
+     "pre_in": [
+      2
+     ],
+     "pre_out": [
+      {
+       "id": "zahlen-potenzen-und-potenzgesetze",
+       "title": "Potenzen und Potenzgesetze",
+       "region": "math-rational-powers"
+      },
+      {
+       "id": "zahlen-rechnen-mit-quadratwurzeln",
+       "title": "Rechnen mit Quadratwurzeln",
+       "region": "math-quadratics"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    9,
+    10,
+    11,
+    12,
+    13
+   ]
+  },
+  {
+   "id": "math-calculus",
+   "name": "导数",
+   "subject": "math",
+   "sector": "代数",
+   "sectorId": "math-algebra",
+   "topics": [
+    "gleichungen"
+   ],
+   "level": 9,
+   "parent": "math-exponentials",
+   "also": [
+    "math-analytic-geometry"
+   ],
+   "needs": {
+    "math-analytic-geometry": 1,
+    "math-exponentials": 1
    },
    "con": "Aqr",
    "con_zh": "宝瓶座",
    "con_la": "Aquarius",
    "old_con": null,
    "vis": "full",
-   "n": 5,
+   "n": 2,
    "stars": 15,
    "lines": [
     {
@@ -1597,8 +1797,8 @@
     {
      "a": 8,
      "b": 7,
-     "kind": "deco",
-     "prereq": false
+     "kind": "seq",
+     "prereq": true
     },
     {
      "a": 7,
@@ -1627,14 +1827,14 @@
     {
      "a": 3,
      "b": 1,
-     "kind": "shape",
+     "kind": "deco",
      "prereq": false
     },
     {
-     "a": 2,
-     "b": 1,
-     "kind": "seq",
-     "prereq": true
+     "a": 1,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
     },
     {
      "a": 8,
@@ -1655,37 +1855,48 @@
      "prereq": false
     },
     {
-     "a": 1,
-     "b": 14,
-     "kind": "seq",
-     "prereq": true
+     "a": 14,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
     },
     {
      "a": 1,
      "b": 0,
-     "kind": "shape",
-     "prereq": true
+     "kind": "deco",
+     "prereq": false
     }
    ],
    "units": [
     {
      "n": 1,
-     "id": "gleichungen-funktionen-und-funktionsmodelle",
-     "title": "Funktionen und Funktionsmodelle",
-     "title_en": "Functions and function models",
-     "star": 2,
+     "id": "gleichungen-ableitung-und-ableitungsregeln",
+     "title": "Ableitung und Ableitungsregeln",
+     "title_en": "The derivative and differentiation rules",
+     "star": 8,
      "lone": null,
      "pre_in": [],
-     "pre_out": [],
+     "pre_out": [
+      {
+       "id": "geometrie-geraden-in-der-koordinatenebene",
+       "title": "Geraden in der Koordinatenebene",
+       "region": "math-analytic-geometry"
+      },
+      {
+       "id": "gleichungen-eigenschaften-von-funktionen",
+       "title": "Eigenschaften von Funktionen",
+       "region": "math-exponentials"
+      }
+     ],
      "moved": true,
      "no_data": false
     },
     {
      "n": 2,
-     "id": "gleichungen-eigenschaften-von-funktionen",
-     "title": "Eigenschaften von Funktionen",
-     "title_en": "Properties of functions",
-     "star": 1,
+     "id": "gleichungen-monotonie-und-extremwerte",
+     "title": "Monotonie und Extremwerte",
+     "title_en": "Monotonicity and extrema",
+     "star": 7,
      "lone": null,
      "pre_in": [
       1
@@ -1693,61 +1904,22 @@
      "pre_out": [],
      "moved": true,
      "no_data": false
-    },
-    {
-     "n": 3,
-     "id": "gleichungen-ableitung-und-ableitungsregeln",
-     "title": "Ableitung und Ableitungsregeln",
-     "title_en": "The derivative and differentiation rules",
-     "star": 14,
-     "lone": null,
-     "pre_in": [
-      2
-     ],
-     "pre_out": [],
-     "moved": true,
-     "no_data": false
-    },
-    {
-     "n": 4,
-     "id": "gleichungen-exponential-und-logarithmusfunktionen",
-     "title": "Exponential- und Logarithmusfunktionen",
-     "title_en": "Exponential and logarithmic functions",
-     "star": 0,
-     "lone": null,
-     "pre_in": [
-      2
-     ],
-     "pre_out": [],
-     "moved": true,
-     "no_data": false
-    },
-    {
-     "n": 5,
-     "id": "gleichungen-monotonie-und-extremwerte",
-     "title": "Monotonie und Extremwerte",
-     "title_en": "Monotonicity and extrema",
-     "star": 3,
-     "lone": null,
-     "pre_in": [
-      3
-     ],
-     "pre_out": [],
-     "moved": true,
-     "no_data": false
     }
    ],
    "deco_stars": [
+    0,
+    1,
+    2,
+    3,
     4,
     5,
     6,
-    7,
-    8,
     9,
     10,
     11,
     12,
-    13
+    13,
+    14
    ]
   },
   {
@@ -1759,16 +1931,16 @@
    "topics": [
     "gleichungen"
    ],
-   "level": 10,
-   "parent": "math-plane-shapes",
+   "level": 8,
+   "parent": "math-angles-area",
    "also": [
-    "math-calculus",
+    "math-exponentials",
     "math-circles-similarity-trig"
    ],
    "needs": {
     "math-circles-similarity-trig": 1,
-    "math-plane-shapes": 1,
-    "math-calculus": 1
+    "math-angles-area": 1,
+    "math-exponentials": 1
    },
    "con": "For",
    "con_zh": "天炉座",
@@ -1844,11 +2016,11 @@
    "topics": [
     "zahlen"
    ],
-   "level": 10,
-   "parent": "math-calculus",
+   "level": 8,
+   "parent": "math-exponentials",
    "also": [],
    "needs": {
-    "math-calculus": 2
+    "math-exponentials": 2
    },
    "con": "CVn",
    "con_zh": "猎犬座",
@@ -1915,48 +2087,43 @@
   },
   {
    "id": "math-plane-shapes",
-   "name": "平面图形：线、角、面积与对称",
+   "name": "形状与位置",
    "subject": "math",
    "sector": "几何",
    "sectorId": "math-geometry",
    "topics": [
     "geometrie"
    ],
-   "level": 2,
+   "level": 1,
    "parent": "math-counting-to-1000",
-   "also": [
-    "math-quantities",
-    "math-times-divide"
-   ],
+   "also": [],
    "needs": {
-    "math-counting-to-1000": 3,
-    "math-times-divide": 1,
-    "math-quantities": 1
+    "math-counting-to-1000": 2
    },
    "con": "Lep",
    "con_zh": "天兔座",
    "con_la": "Lepus",
    "old_con": null,
    "vis": "full",
-   "n": 9,
+   "n": 3,
    "stars": 11,
    "lines": [
     {
+     "a": 0,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
      "a": 1,
-     "b": 0,
-     "kind": "seq",
+     "b": 2,
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 2,
-     "b": 1,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 3,
-     "b": 2,
-     "kind": "seq",
+     "b": 3,
+     "kind": "deco",
      "prereq": false
     },
     {
@@ -1972,22 +2139,22 @@
      "prereq": true
     },
     {
+     "a": 5,
+     "b": 6,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
      "a": 6,
-     "b": 5,
-     "kind": "seq",
+     "b": 7,
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 7,
-     "b": 6,
-     "kind": "seq",
+     "b": 8,
+     "kind": "deco",
      "prereq": false
-    },
-    {
-     "a": 8,
-     "b": 7,
-     "kind": "seq",
-     "prereq": true
     },
     {
      "a": 10,
@@ -2008,7 +2175,7 @@
      "id": "geometrie-ebene-figuren-und-vielecke",
      "title": "Ebene Figuren und Vielecke",
      "title_en": "Plane shapes and polygons",
-     "star": 8,
+     "star": 5,
      "lone": null,
      "pre_in": [],
      "pre_out": [],
@@ -2020,12 +2187,18 @@
      "id": "geometrie-koerper-ansichten-und-netze",
      "title": "Körper, Ansichten und Netze",
      "title_en": "Solids, views and nets",
-     "star": 7,
+     "star": 4,
      "lone": null,
      "pre_in": [
       1
      ],
-     "pre_out": [],
+     "pre_out": [
+      {
+       "id": "zahlen-zahlenraum-bis-20",
+       "title": "Zahlen bis 20",
+       "region": "math-counting-to-1000"
+      }
+     ],
      "moved": true,
      "no_data": false
     },
@@ -2034,19 +2207,146 @@
      "id": "geometrie-lage-richtung-und-koordinaten",
      "title": "Lage, Richtung und Koordinaten",
      "title_en": "Position, direction and coordinates",
-     "star": 6,
+     "star": 3,
      "lone": null,
      "pre_in": [],
-     "pre_out": [],
+     "pre_out": [
+      {
+       "id": "zahlen-zahlenraum-bis-20",
+       "title": "Zahlen bis 20",
+       "region": "math-counting-to-1000"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": [
+    0,
+    1,
+    2,
+    6,
+    7,
+    8,
+    9,
+    10
+   ]
+  },
+  {
+   "id": "math-angles-area",
+   "name": "角与面积",
+   "subject": "math",
+   "sector": "几何",
+   "sectorId": "math-geometry",
+   "topics": [
+    "geometrie"
+   ],
+   "level": 2,
+   "parent": "math-plane-shapes",
+   "also": [
+    "math-counting-to-1000",
+    "math-times-divide",
+    "math-quantities"
+   ],
+   "needs": {
+    "math-plane-shapes": 3,
+    "math-times-divide": 1,
+    "math-counting-to-1000": 1,
+    "math-quantities": 1
+   },
+   "con": "Nor",
+   "con_zh": "矩尺座",
+   "con_la": "Norma",
+   "old_con": null,
+   "vis": "none",
+   "n": 4,
+   "stars": 4,
+   "lines": [
+    {
+     "a": 0,
+     "b": 3,
+     "kind": "shape",
+     "prereq": true
+    },
+    {
+     "a": 0,
+     "b": 1,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 3,
+     "kind": "seq",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "geometrie-strecken-geraden-senkrechte-und-parallelen",
+     "title": "Strecken, Geraden, Senkrechte und Parallelen",
+     "title_en": "Segments, lines, perpendiculars and parallels",
+     "star": 0,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "geometrie-ebene-figuren-und-vielecke",
+       "title": "Ebene Figuren und Vielecke",
+       "region": "math-plane-shapes"
+      },
+      {
+       "id": "groessen-laengen-und-flaechen",
+       "title": "Längen und Flächen",
+       "region": "math-quantities"
+      }
+     ],
      "moved": true,
      "no_data": false
     },
     {
-     "n": 4,
-     "id": "geometrie-strecken-geraden-senkrechte-und-parallelen",
-     "title": "Strecken, Geraden, Senkrechte und Parallelen",
-     "title_en": "Segments, lines, perpendiculars and parallels",
-     "star": 5,
+     "n": 2,
+     "id": "geometrie-umfang-und-flaeche-ebener-figuren",
+     "title": "Umfang und Fläche ebener Figuren",
+     "title_en": "Perimeter and area of plane shapes",
+     "star": 1,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [
+      {
+       "id": "geometrie-ebene-figuren-und-vielecke",
+       "title": "Ebene Figuren und Vielecke",
+       "region": "math-plane-shapes"
+      },
+      {
+       "id": "zahlen-mehrstellig-multiplizieren-und-dividieren",
+       "title": "Mehrstellig multiplizieren und dividieren",
+       "region": "math-times-divide"
+      },
+      {
+       "id": "zahlen-plus-und-minus-bis-100",
+       "title": "Plus und Minus bis 100",
+       "region": "math-counting-to-1000"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "geometrie-winkel-messen-und-berechnen",
+     "title": "Winkel messen und berechnen",
+     "title_en": "Measuring and calculating angles",
+     "star": 2,
      "lone": null,
      "pre_in": [
       1
@@ -2056,83 +2356,123 @@
      "no_data": false
     },
     {
-     "n": 5,
-     "id": "geometrie-umfang-und-flaeche-ebener-figuren",
-     "title": "Umfang und Fläche ebener Figuren",
-     "title_en": "Perimeter and area of plane shapes",
-     "star": 4,
-     "lone": null,
-     "pre_in": [
-      1,
-      4
-     ],
-     "pre_out": [],
-     "moved": true,
-     "no_data": false
-    },
-    {
-     "n": 6,
-     "id": "geometrie-verschiebung-und-drehung",
-     "title": "Verschiebung und Drehung",
-     "title_en": "Translation and rotation",
+     "n": 4,
+     "id": "geometrie-dreiecke-und-winkelsummen",
+     "title": "Dreiecke und Winkelsummen",
+     "title_en": "Triangles and angle sums",
      "star": 3,
      "lone": null,
      "pre_in": [
-      1,
-      3
+      1
      ],
-     "pre_out": [],
+     "pre_out": [
+      {
+       "id": "geometrie-ebene-figuren-und-vielecke",
+       "title": "Ebene Figuren und Vielecke",
+       "region": "math-plane-shapes"
+      }
+     ],
      "moved": true,
      "no_data": false
+    }
+   ],
+   "deco_stars": []
+  },
+  {
+   "id": "math-symmetry",
+   "name": "对称与旋转",
+   "subject": "math",
+   "sector": "几何",
+   "sectorId": "math-geometry",
+   "topics": [
+    "geometrie"
+   ],
+   "level": 3,
+   "parent": "math-plane-shapes",
+   "also": [
+    "math-angles-area"
+   ],
+   "needs": {
+    "math-plane-shapes": 3,
+    "math-angles-area": 1
+   },
+   "con": "TrA",
+   "con_zh": "南三角座",
+   "con_la": "Triangulum Australe",
+   "old_con": null,
+   "vis": "none",
+   "n": 2,
+   "stars": 3,
+   "lines": [
+    {
+     "a": 0,
+     "b": 1,
+     "kind": "seq",
+     "prereq": false
     },
     {
-     "n": 7,
-     "id": "geometrie-winkel-messen-und-berechnen",
-     "title": "Winkel messen und berechnen",
-     "title_en": "Measuring and calculating angles",
-     "star": 2,
+     "a": 1,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 0,
+     "kind": "deco",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "geometrie-verschiebung-und-drehung",
+     "title": "Verschiebung und Drehung",
+     "title_en": "Translation and rotation",
+     "star": 0,
      "lone": null,
-     "pre_in": [
-      4
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "geometrie-ebene-figuren-und-vielecke",
+       "title": "Ebene Figuren und Vielecke",
+       "region": "math-plane-shapes"
+      },
+      {
+       "id": "geometrie-lage-richtung-und-koordinaten",
+       "title": "Lage, Richtung und Koordinaten",
+       "region": "math-plane-shapes"
+      }
      ],
-     "pre_out": [],
      "moved": true,
      "no_data": false
     },
     {
-     "n": 8,
+     "n": 2,
      "id": "geometrie-achsen-und-punktsymmetrie",
      "title": "Achsen- und Punktsymmetrie",
      "title_en": "Line and point symmetry",
      "star": 1,
      "lone": null,
-     "pre_in": [
-      3,
-      4
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "geometrie-lage-richtung-und-koordinaten",
+       "title": "Lage, Richtung und Koordinaten",
+       "region": "math-plane-shapes"
+      },
+      {
+       "id": "geometrie-strecken-geraden-senkrechte-und-parallelen",
+       "title": "Strecken, Geraden, Senkrechte und Parallelen",
+       "region": "math-angles-area"
+      }
      ],
-     "pre_out": [],
-     "moved": true,
-     "no_data": false
-    },
-    {
-     "n": 9,
-     "id": "geometrie-dreiecke-und-winkelsummen",
-     "title": "Dreiecke und Winkelsummen",
-     "title_en": "Triangles and angle sums",
-     "star": 0,
-     "lone": null,
-     "pre_in": [
-      1,
-      4
-     ],
-     "pre_out": [],
      "moved": true,
      "no_data": false
     }
    ],
    "deco_stars": [
-    9,
-    10
+    2
    ]
   },
   {
@@ -2145,12 +2485,14 @@
     "geometrie"
    ],
    "level": 3,
-   "parent": "math-plane-shapes",
+   "parent": "math-angles-area",
    "also": [
+    "math-plane-shapes",
     "math-quantities"
    ],
    "needs": {
-    "math-plane-shapes": 3,
+    "math-plane-shapes": 2,
+    "math-angles-area": 1,
     "math-quantities": 1
    },
    "con": "Lyn",
@@ -2242,13 +2584,17 @@
     "geometrie"
    ],
    "level": 6,
-   "parent": "math-plane-shapes",
+   "parent": "math-angles-area",
    "also": [
     "math-quadratics",
-    "math-rational-powers"
+    "math-symmetry",
+    "math-rational-powers",
+    "math-plane-shapes"
    ],
    "needs": {
-    "math-plane-shapes": 11,
+    "math-angles-area": 8,
+    "math-symmetry": 2,
+    "math-plane-shapes": 1,
     "math-quadratics": 2,
     "math-rational-powers": 1
    },
@@ -2445,21 +2791,25 @@
     "geometrie"
    ],
    "level": 7,
-   "parent": "math-plane-shapes",
+   "parent": "math-angles-area",
    "also": [
     "math-triangles-proof",
+    "math-plane-shapes",
+    "math-symmetry",
+    "math-times-divide",
     "math-fractions-decimals",
-    "math-quadratics",
     "math-ratio-percent",
-    "math-times-divide"
+    "math-quadratics"
    ],
    "needs": {
-    "math-plane-shapes": 9,
+    "math-angles-area": 5,
     "math-times-divide": 1,
     "math-fractions-decimals": 1,
+    "math-plane-shapes": 2,
     "math-triangles-proof": 5,
     "math-quadratics": 1,
-    "math-ratio-percent": 1
+    "math-ratio-percent": 1,
+    "math-symmetry": 2
    },
    "con": "Tau",
    "con_zh": "金牛座",
@@ -2603,7 +2953,7 @@
   },
   {
    "id": "math-analytic-geometry",
-   "name": "解析几何：直线、圆与圆锥曲线",
+   "name": "直线与圆的方程",
    "subject": "math",
    "sector": "几何",
    "sectorId": "math-geometry",
@@ -2611,14 +2961,16 @@
     "geometrie"
    ],
    "level": 8,
-   "parent": "math-plane-shapes",
+   "parent": "math-angles-area",
    "also": [
-    "math-circles-similarity-trig",
-    "math-triangles-proof"
+    "math-plane-shapes",
+    "math-triangles-proof",
+    "math-circles-similarity-trig"
    ],
    "needs": {
-    "math-plane-shapes": 2,
+    "math-plane-shapes": 1,
     "math-triangles-proof": 1,
+    "math-angles-area": 1,
     "math-circles-similarity-trig": 1
    },
    "con": "Cyg",
@@ -2626,7 +2978,7 @@
    "con_la": "Cygnus",
    "old_con": null,
    "vis": "full",
-   "n": 4,
+   "n": 2,
    "stars": 9,
    "lines": [
     {
@@ -2636,9 +2988,9 @@
      "prereq": false
     },
     {
-     "a": 2,
-     "b": 1,
-     "kind": "seq",
+     "a": 1,
+     "b": 2,
+     "kind": "deco",
      "prereq": false
     },
     {
@@ -2660,22 +3012,22 @@
      "prereq": false
     },
     {
-     "a": 3,
-     "b": 2,
+     "a": 2,
+     "b": 3,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 2,
+     "b": 7,
      "kind": "deco",
      "prereq": false
     },
     {
      "a": 7,
-     "b": 2,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 8,
-     "b": 7,
-     "kind": "seq",
-     "prereq": true
+     "b": 8,
+     "kind": "deco",
+     "prereq": false
     }
    ],
    "units": [
@@ -2684,47 +3036,121 @@
      "id": "geometrie-geraden-in-der-koordinatenebene",
      "title": "Geraden in der Koordinatenebene",
      "title_en": "Lines in the coordinate plane",
-     "star": 8,
+     "star": 2,
      "lone": null,
      "pre_in": [],
-     "pre_out": [],
+     "pre_out": [
+      {
+       "id": "geometrie-lage-richtung-und-koordinaten",
+       "title": "Lage, Richtung und Koordinaten",
+       "region": "math-plane-shapes"
+      },
+      {
+       "id": "geometrie-rechtwinklige-dreiecke-und-pythagoras",
+       "title": "Rechtwinklige Dreiecke und Satz des Pythagoras",
+       "region": "math-triangles-proof"
+      },
+      {
+       "id": "geometrie-strecken-geraden-senkrechte-und-parallelen",
+       "title": "Strecken, Geraden, Senkrechte und Parallelen",
+       "region": "math-angles-area"
+      }
+     ],
      "moved": true,
      "no_data": false
     },
     {
      "n": 2,
-     "id": "geometrie-ellipse",
-     "title": "Ellipse",
-     "title_en": "Ellipse",
-     "star": 7,
+     "id": "geometrie-kreisgleichungen-und-lage-zum-kreis",
+     "title": "Kreisgleichungen und Lage zum Kreis",
+     "title_en": "Circle equations and positions relative to a circle",
+     "star": 3,
      "lone": null,
      "pre_in": [
       1
      ],
-     "pre_out": [],
+     "pre_out": [
+      {
+       "id": "geometrie-kreis-umfang-flaeche-und-sektor",
+       "title": "Kreis: Umfang, Fläche und Sektor",
+       "region": "math-circles-similarity-trig"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": [
+    0,
+    1,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "id": "math-conics",
+   "name": "圆锥曲线",
+   "subject": "math",
+   "sector": "几何",
+   "sectorId": "math-geometry",
+   "topics": [
+    "geometrie"
+   ],
+   "level": 9,
+   "parent": "math-analytic-geometry",
+   "also": [],
+   "needs": {
+    "math-analytic-geometry": 1
+   },
+   "con": "Cir",
+   "con_zh": "圆规座",
+   "con_la": "Circinus",
+   "old_con": null,
+   "vis": "none",
+   "n": 2,
+   "stars": 3,
+   "lines": [
+    {
+     "a": 1,
+     "b": 2,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 1,
+     "b": 0,
+     "kind": "deco",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "geometrie-ellipse",
+     "title": "Ellipse",
+     "title_en": "Ellipse",
+     "star": 1,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "geometrie-geraden-in-der-koordinatenebene",
+       "title": "Geraden in der Koordinatenebene",
+       "region": "math-analytic-geometry"
+      }
+     ],
      "moved": true,
      "no_data": false
     },
     {
-     "n": 3,
+     "n": 2,
      "id": "geometrie-hyperbel-und-parabel",
      "title": "Hyperbel und Parabel",
      "title_en": "Hyperbola and parabola",
      "star": 2,
-     "lone": null,
-     "pre_in": [
-      2
-     ],
-     "pre_out": [],
-     "moved": true,
-     "no_data": false
-    },
-    {
-     "n": 4,
-     "id": "geometrie-kreisgleichungen-und-lage-zum-kreis",
-     "title": "Kreisgleichungen und Lage zum Kreis",
-     "title_en": "Circle equations and positions relative to a circle",
-     "star": 1,
      "lone": null,
      "pre_in": [
       1
@@ -2735,66 +3161,62 @@
     }
    ],
    "deco_stars": [
-    0,
-    3,
-    4,
-    5,
-    6
+    0
    ]
   },
   {
    "id": "math-vectors",
-   "name": "向量与空间",
+   "name": "向量：平面与空间",
    "subject": "math",
    "sector": "几何",
    "sectorId": "math-geometry",
    "topics": [
     "geometrie"
    ],
-   "level": 8,
+   "level": 7,
    "parent": "math-plane-shapes",
    "also": [
-    "math-triangles-proof",
-    "math-circles-similarity-trig",
-    "math-solids"
+    "math-angles-area",
+    "math-solids",
+    "math-triangles-proof"
    ],
    "needs": {
-    "math-plane-shapes": 4,
+    "math-plane-shapes": 3,
     "math-solids": 1,
-    "math-triangles-proof": 2,
-    "math-circles-similarity-trig": 1
+    "math-angles-area": 1,
+    "math-triangles-proof": 1
    },
    "con": "Mon",
    "con_zh": "麒麟座",
    "con_la": "Monoceros",
    "old_con": null,
    "vis": "full",
-   "n": 5,
+   "n": 3,
    "stars": 9,
    "lines": [
     {
      "a": 0,
      "b": 1,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     },
     {
-     "a": 1,
-     "b": 2,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
      "a": 2,
-     "b": 3,
+     "b": 1,
      "kind": "seq",
      "prereq": true
     },
     {
      "a": 3,
-     "b": 4,
+     "b": 2,
      "kind": "seq",
-     "prereq": true
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 4,
+     "kind": "deco",
+     "prereq": false
     },
     {
      "a": 2,
@@ -2824,26 +3246,48 @@
    "units": [
     {
      "n": 1,
-     "id": "geometrie-geraden-und-ebenen-im-raum",
-     "title": "Geraden und Ebenen im Raum",
-     "title_en": "Lines and planes in space",
-     "star": 0,
+     "id": "geometrie-vektoren-in-der-ebene",
+     "title": "Vektoren in der Ebene",
+     "title_en": "Vectors in the plane",
+     "star": 3,
      "lone": null,
      "pre_in": [],
-     "pre_out": [],
+     "pre_out": [
+      {
+       "id": "geometrie-lage-richtung-und-koordinaten",
+       "title": "Lage, Richtung und Koordinaten",
+       "region": "math-plane-shapes"
+      }
+     ],
      "moved": true,
      "no_data": false
     },
     {
      "n": 2,
-     "id": "geometrie-vektoren-in-der-ebene",
-     "title": "Vektoren in der Ebene",
-     "title_en": "Vectors in the plane",
-     "star": 1,
+     "id": "geometrie-geraden-und-ebenen-im-raum",
+     "title": "Geraden und Ebenen im Raum",
+     "title_en": "Lines and planes in space",
+     "star": 2,
      "lone": null,
      "pre_in": [],
-     "pre_out": [],
-     "moved": false,
+     "pre_out": [
+      {
+       "id": "geometrie-koerper-ansichten-und-netze",
+       "title": "Körper, Ansichten und Netze",
+       "region": "math-plane-shapes"
+      },
+      {
+       "id": "geometrie-koerper-darstellen-projektionen-schraegbilder",
+       "title": "Körper darstellen: Projektionen und Schrägbilder",
+       "region": "math-solids"
+      },
+      {
+       "id": "geometrie-strecken-geraden-senkrechte-und-parallelen",
+       "title": "Strecken, Geraden, Senkrechte und Parallelen",
+       "region": "math-angles-area"
+      }
+     ],
+     "moved": true,
      "no_data": false
     },
     {
@@ -2851,53 +3295,146 @@
      "id": "geometrie-vektoren-und-koordinaten-im-raum",
      "title": "Vektoren und Koordinaten im Raum",
      "title_en": "Vectors and coordinates in space",
-     "star": 2,
+     "star": 1,
      "lone": null,
      "pre_in": [
       1,
       2
      ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 4,
-     "id": "geometrie-skalarprodukt-und-geometrie-mit-vektoren",
-     "title": "Skalarprodukt und Geometrie mit Vektoren",
-     "title_en": "Dot product and geometry with vectors",
-     "star": 3,
-     "lone": null,
-     "pre_in": [
-      2,
-      3
+     "pre_out": [
+      {
+       "id": "geometrie-lage-richtung-und-koordinaten",
+       "title": "Lage, Richtung und Koordinaten",
+       "region": "math-plane-shapes"
+      },
+      {
+       "id": "geometrie-rechtwinklige-dreiecke-und-pythagoras",
+       "title": "Rechtwinklige Dreiecke und Satz des Pythagoras",
+       "region": "math-triangles-proof"
+      }
      ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 5,
-     "id": "geometrie-lage-winkel-und-abstaende-mit-vektoren",
-     "title": "Lage, Winkel und Abstände mit Vektoren",
-     "title_en": "Position, angles and distances with vectors",
-     "star": 4,
-     "lone": null,
-     "pre_in": [
-      1,
-      3,
-      4
-     ],
-     "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     }
    ],
    "deco_stars": [
+    0,
+    4,
     5,
     6,
     7,
     8
+   ]
+  },
+  {
+   "id": "math-dot-product",
+   "name": "数量积与距离",
+   "subject": "math",
+   "sector": "几何",
+   "sectorId": "math-geometry",
+   "topics": [
+    "geometrie"
+   ],
+   "level": 8,
+   "parent": "math-vectors",
+   "also": [
+    "math-triangles-proof",
+    "math-circles-similarity-trig"
+   ],
+   "needs": {
+    "math-triangles-proof": 1,
+    "math-circles-similarity-trig": 1,
+    "math-vectors": 4
+   },
+   "con": "Oct",
+   "con_zh": "南极座",
+   "con_la": "Octans",
+   "old_con": null,
+   "vis": "none",
+   "n": 2,
+   "stars": 3,
+   "lines": [
+    {
+     "a": 2,
+     "b": 0,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 0,
+     "b": 1,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "geometrie-skalarprodukt-und-geometrie-mit-vektoren",
+     "title": "Skalarprodukt und Geometrie mit Vektoren",
+     "title_en": "Dot product and geometry with vectors",
+     "star": 0,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "geometrie-rechtwinklige-dreiecke-und-pythagoras",
+       "title": "Rechtwinklige Dreiecke und Satz des Pythagoras",
+       "region": "math-triangles-proof"
+      },
+      {
+       "id": "geometrie-trigonometrie",
+       "title": "Trigonometrie",
+       "region": "math-circles-similarity-trig"
+      },
+      {
+       "id": "geometrie-vektoren-in-der-ebene",
+       "title": "Vektoren in der Ebene",
+       "region": "math-vectors"
+      },
+      {
+       "id": "geometrie-vektoren-und-koordinaten-im-raum",
+       "title": "Vektoren und Koordinaten im Raum",
+       "region": "math-vectors"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "geometrie-lage-winkel-und-abstaende-mit-vektoren",
+     "title": "Lage, Winkel und Abstände mit Vektoren",
+     "title_en": "Position, angles and distances with vectors",
+     "star": 1,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [
+      {
+       "id": "geometrie-geraden-und-ebenen-im-raum",
+       "title": "Geraden und Ebenen im Raum",
+       "region": "math-vectors"
+      },
+      {
+       "id": "geometrie-vektoren-und-koordinaten-im-raum",
+       "title": "Vektoren und Koordinaten im Raum",
+       "region": "math-vectors"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": [
+    2
    ]
   },
   {
@@ -3140,51 +3677,49 @@
   },
   {
    "id": "math-probability",
-   "name": "概率计算与分布",
+   "name": "算概率",
    "subject": "math",
    "sector": "数据与概率",
    "sectorId": "math-data",
    "topics": [
     "daten"
    ],
-   "level": 8,
+   "level": 3,
    "parent": "math-data-chance",
    "also": [
     "math-patterns-logic",
-    "math-fractions-decimals",
-    "math-statistics"
+    "math-fractions-decimals"
    ],
    "needs": {
-    "math-data-chance": 6,
-    "math-patterns-logic": 2,
-    "math-fractions-decimals": 1,
-    "math-statistics": 1
+    "math-data-chance": 3,
+    "math-patterns-logic": 1,
+    "math-fractions-decimals": 1
    },
    "con": "Cnc",
    "con_zh": "巨蟹座",
    "con_la": "Cancer",
    "old_con": null,
    "vis": "full",
-   "n": 5,
+   "n": 2,
    "stars": 5,
    "lines": [
     {
-     "a": 1,
-     "b": 0,
-     "kind": "seq",
-     "prereq": true
+     "a": 0,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
     },
     {
      "a": 1,
      "b": 3,
-     "kind": "shape",
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 3,
      "b": 4,
-     "kind": "seq",
-     "prereq": true
+     "kind": "deco",
+     "prereq": false
     },
     {
      "a": 2,
@@ -3202,8 +3737,24 @@
      "star": 2,
      "lone": null,
      "pre_in": [],
-     "pre_out": [],
-     "moved": false,
+     "pre_out": [
+      {
+       "id": "brueche-brueche-und-dezimalzahlen-verstehen",
+       "title": "Brüche und Dezimalzahlen verstehen",
+       "region": "math-fractions-decimals"
+      },
+      {
+       "id": "daten-daten-ordnen-und-darstellen",
+       "title": "Daten ordnen und in Diagrammen darstellen",
+       "region": "math-data-chance"
+      },
+      {
+       "id": "daten-zufall-und-wahrscheinlichkeit-einschaetzen",
+       "title": "Zufall und Wahrscheinlichkeit einschätzen",
+       "region": "math-data-chance"
+      }
+     ],
+     "moved": true,
      "no_data": false
     },
     {
@@ -3216,54 +3767,225 @@
      "pre_in": [
       1
      ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 3,
-     "id": "daten-bedingte-wahrscheinlichkeit-und-bayes",
-     "title": "Bedingte Wahrscheinlichkeit und Satz von Bayes",
-     "title_en": "Conditional probability and Bayes' theorem",
-     "star": 0,
-     "lone": null,
-     "pre_in": [
-      1,
-      2
+     "pre_out": [
+      {
+       "id": "daten-zufall-und-wahrscheinlichkeit-einschaetzen",
+       "title": "Zufall und Wahrscheinlichkeit einschätzen",
+       "region": "math-data-chance"
+      },
+      {
+       "id": "zahlen-mengenoperationen-und-logik",
+       "title": "Mengenoperationen und Logik",
+       "region": "math-patterns-logic"
+      }
      ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 4,
-     "id": "daten-kombinationen-und-binomischer-lehrsatz",
-     "title": "Kombinationen und binomischer Lehrsatz",
-     "title_en": "Combinations and the binomial theorem",
-     "star": 3,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": true,
-     "no_data": false
-    },
-    {
-     "n": 5,
-     "id": "daten-zufallsvariablen-und-verteilungen",
-     "title": "Zufallsvariablen und Verteilungen",
-     "title_en": "Random variables and distributions",
-     "star": 4,
-     "lone": null,
-     "pre_in": [
-      2,
-      4
-     ],
-     "pre_out": [],
      "moved": true,
      "no_data": false
     }
    ],
-   "deco_stars": []
+   "deco_stars": [
+    0,
+    3,
+    4
+   ]
+  },
+  {
+   "id": "math-distributions",
+   "name": "条件概率与分布",
+   "subject": "math",
+   "sector": "数据与概率",
+   "sectorId": "math-data",
+   "topics": [
+    "daten"
+   ],
+   "level": 8,
+   "parent": "math-probability",
+   "also": [
+    "math-data-chance",
+    "math-patterns-logic",
+    "math-statistics"
+   ],
+   "needs": {
+    "math-probability": 3,
+    "math-data-chance": 3,
+    "math-patterns-logic": 1,
+    "math-statistics": 1
+   },
+   "con": "Lup",
+   "con_zh": "豺狼座",
+   "con_la": "Lupus",
+   "old_con": null,
+   "vis": "part",
+   "n": 3,
+   "stars": 12,
+   "lines": [
+    {
+     "a": 11,
+     "b": 10,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 10,
+     "b": 9,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 9,
+     "b": 3,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 3,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 5,
+     "b": 4,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 6,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 7,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 8,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 8,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 0,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "daten-bedingte-wahrscheinlichkeit-und-bayes",
+     "title": "Bedingte Wahrscheinlichkeit und Satz von Bayes",
+     "title_en": "Conditional probability and Bayes' theorem",
+     "star": 5,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "daten-ereignisse-und-mehrstufige-zufallsexperimente",
+       "title": "Ereignisse und mehrstufige Zufallsexperimente",
+       "region": "math-probability"
+      },
+      {
+       "id": "daten-wahrscheinlichkeiten-berechnen",
+       "title": "Wahrscheinlichkeiten berechnen",
+       "region": "math-probability"
+      },
+      {
+       "id": "daten-zufall-und-wahrscheinlichkeit-einschaetzen",
+       "title": "Zufall und Wahrscheinlichkeit einschätzen",
+       "region": "math-data-chance"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "daten-kombinationen-und-binomischer-lehrsatz",
+     "title": "Kombinationen und binomischer Lehrsatz",
+     "title_en": "Combinations and the binomial theorem",
+     "star": 4,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "daten-zaehlprinzipien-und-variationen",
+       "title": "Zählprinzipien und Variationen",
+       "region": "math-patterns-logic"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "daten-zufallsvariablen-und-verteilungen",
+     "title": "Zufallsvariablen und Verteilungen",
+     "title_en": "Random variables and distributions",
+     "star": 3,
+     "lone": null,
+     "pre_in": [
+      2
+     ],
+     "pre_out": [
+      {
+       "id": "daten-diagramme-und-histogramme-lesen",
+       "title": "Diagramme und Histogramme lesen",
+       "region": "math-data-chance"
+      },
+      {
+       "id": "daten-ereignisse-und-mehrstufige-zufallsexperimente",
+       "title": "Ereignisse und mehrstufige Zufallsexperimente",
+       "region": "math-probability"
+      },
+      {
+       "id": "daten-mittelwert-median-und-modalwert",
+       "title": "Mittelwert, Median und Modalwert",
+       "region": "math-data-chance"
+      },
+      {
+       "id": "daten-streuung-quartile-und-boxplots",
+       "title": "Streuung, Quartile und Boxplots",
+       "region": "math-statistics"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": [
+    0,
+    1,
+    2,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ]
   },
   {
    "id": "english-culture",
@@ -3353,7 +4075,11 @@
      "no_data": true
     }
    ],
-   "deco_stars": []
+   "deco_stars": [],
+   "sectorId": "english-world",
+   "topics": [
+    "englisch-gesellschaft"
+   ]
   },
   {
    "id": "english-food",
@@ -3499,7 +4225,11 @@
      "no_data": false
     }
    ],
-   "deco_stars": []
+   "deco_stars": [],
+   "sectorId": "english-everyday",
+   "topics": [
+    "englisch-essen"
+   ]
   },
   {
    "id": "english-verbs",
@@ -3509,7 +4239,6 @@
    "level": 0,
    "parent": null,
    "also": [
-    "english-sentences",
     "english-food"
    ],
    "needs": {
@@ -3786,6 +4515,10 @@
    ],
    "deco_stars": [
     8
+   ],
+   "sectorId": "english-language",
+   "topics": [
+    "englisch-verben"
    ]
   },
   {
@@ -3876,121 +4609,239 @@
    ],
    "deco_stars": [
     2
+   ],
+   "sectorId": "english-language",
+   "topics": [
+    "englisch-woerter"
    ]
   },
   {
    "id": "english-daily-school",
-   "name": "日常与学校",
+   "name": "数字、日期与时间",
    "subject": "english",
    "sector": "我与日常",
    "level": 1,
    "parent": "english-verbs",
    "also": [],
    "needs": {
-    "english-verbs": 2
+    "english-verbs": 1
    },
    "con": "Hya",
    "con_zh": "长蛇座",
    "con_la": "Hydra",
-   "old_con": "Peg",
+   "old_con": null,
    "vis": "full",
-   "n": 14,
+   "n": 4,
    "stars": 18,
-   "seq_on": 13,
-   "seq_pairs": 13,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     16.0,
-     125.47,
-     4.42
-    ],
-    [
-     36.78,
-     113.12,
-     3.25
-    ],
-    [
-     57.34,
-     98.5,
-     2.99
-    ],
-    [
-     99.46,
-     111.62,
-     4.29
-    ],
-    [
-     106.92,
-     106.48,
-     3.54
-    ],
-    [
-     123.07,
-     75.86,
-     3.11
-    ],
-    [
-     133.41,
-     76.79,
-     3.83
-    ],
-    [
-     140.21,
-     68.61,
-     3.61
-    ],
-    [
-     148.61,
-     73.27,
-     4.11
-    ],
-    [
-     159.66,
-     62.27,
-     1.99
-    ],
-    [
-     154.4,
-     48.29,
-     3.9
-    ],
-    [
-     166.38,
-     42.1,
-     3.89
-    ],
-    [
-     175.48,
-     35.38,
-     3.11
-    ],
-    [
-     179.63,
-     34.53,
-     3.38
-    ],
-    [
-     184.0,
-     36.01,
-     4.14
-    ],
-    [
-     183.35,
-     40.57,
-     4.45
-    ],
-    [
-     181.2,
-     40.4,
-     4.3
-    ],
-    [
-     178.81,
-     35.64,
-     4.35
-    ]
+   "lines": [
+    {
+     "a": 13,
+     "b": 17,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 17,
+     "b": 16,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 16,
+     "b": 15,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 15,
+     "b": 14,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 14,
+     "b": 13,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 13,
+     "b": 12,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 12,
+     "b": 11,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 11,
+     "b": 10,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 10,
+     "b": 9,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 9,
+     "b": 8,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 8,
+     "b": 7,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 6,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 4,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 3,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 3,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 0,
+     "b": 1,
+     "kind": "seq",
+     "prereq": true
+    }
    ],
+   "units": [
+    {
+     "n": 1,
+     "id": "englisch-alltag-zahlen-und-ordnungszahlen",
+     "title": "Zahlen und Ordnungszahlen",
+     "title_en": "Numbers and ordinal numbers",
+     "star": 0,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "englisch-alltag-monate-und-datum",
+     "title": "Monate und Datum",
+     "title_en": "Months and dates",
+     "star": 1,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "englisch-alltag-uhrzeit-und-tagesablauf",
+     "title": "Uhrzeit und Tagesablauf",
+     "title_en": "Time and daily routine",
+     "star": 2,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": true
+    },
+    {
+     "n": 4,
+     "id": "englisch-alltag-wochentage-und-alltagstaetigkeiten",
+     "title": "Wochentage und Alltagstätigkeiten",
+     "title_en": "Days of the week and everyday activities",
+     "star": 3,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "englisch-verben-present-progressive-und-zukunft",
+       "title": "Present Progressive und die Zukunft",
+       "region": "english-verbs"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sectorId": "english-everyday",
+   "topics": [
+    "englisch-alltag",
+    "englisch-gesellschaft",
+    "englisch-schule"
+   ]
+  },
+  {
+   "id": "english-home",
+   "name": "家与衣服",
+   "subject": "english",
+   "sector": "我与日常",
+   "level": 1,
+   "parent": "english-verbs",
+   "also": [],
+   "needs": {
+    "english-verbs": 1
+   },
+   "con": "Eri",
+   "con_zh": "波江座",
+   "con_la": "Eridanus",
+   "old_con": null,
+   "vis": "part",
+   "n": 3,
+   "stars": 27,
    "lines": [
     {
      "a": 0,
@@ -4005,87 +4856,81 @@
      "prereq": false
     },
     {
-     "a": 2,
-     "b": 3,
+     "a": 3,
+     "b": 2,
      "kind": "seq",
-     "prereq": true
+     "prereq": false
     },
     {
-     "a": 3,
-     "b": 4,
+     "a": 4,
+     "b": 3,
      "kind": "seq",
      "prereq": false
     },
     {
      "a": 4,
      "b": 5,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 5,
      "b": 6,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 6,
      "b": 7,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 7,
      "b": 8,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 8,
      "b": 9,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 9,
      "b": 10,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 10,
      "b": 11,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 11,
      "b": 12,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 12,
      "b": 13,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 13,
      "b": 14,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 13,
-     "b": 17,
      "kind": "deco",
      "prereq": false
     },
     {
      "a": 14,
      "b": 15,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     },
     {
@@ -4099,198 +4944,491 @@
      "b": 17,
      "kind": "deco",
      "prereq": false
+    },
+    {
+     "a": 17,
+     "b": 18,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 18,
+     "b": 19,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 19,
+     "b": 20,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 20,
+     "b": 21,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 21,
+     "b": 22,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 22,
+     "b": 23,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 23,
+     "b": 24,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 24,
+     "b": 25,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 25,
+     "b": 26,
+     "kind": "deco",
+     "prereq": false
     }
    ],
    "units": [
     {
      "n": 1,
-     "id": "englisch-alltag-zahlen-und-ordnungszahlen",
-     "title": "Zahlen und Ordnungszahlen",
-     "title_en": "Numbers and ordinal numbers",
-     "star": 2,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 2,
-     "id": "englisch-alltag-monate-und-datum",
-     "title": "Monate und Datum",
-     "title_en": "Months and dates",
-     "star": 3,
-     "lone": null,
-     "pre_in": [
-      1
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 3,
-     "id": "englisch-schule-berufe-und-arbeitsorte",
-     "title": "Berufe und Arbeitsorte",
-     "title_en": "Jobs and workplaces",
+     "id": "englisch-alltag-farben-kleidung-und-besitz",
+     "title": "Farben, Kleidung und Besitz",
+     "title_en": "Colours, clothes and belongings",
      "star": 4,
      "lone": null,
      "pre_in": [],
      "pre_out": [],
-     "moved": false,
-     "no_data": true
-    },
-    {
-     "n": 4,
-     "id": "englisch-schule-berufsplaene-und-bewerbung",
-     "title": "Berufspläne und Bewerbung",
-     "title_en": "Career plans and job applications",
-     "star": 5,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": false,
-     "no_data": true
-    },
-    {
-     "n": 5,
-     "id": "englisch-alltag-farben-kleidung-und-besitz",
-     "title": "Farben, Kleidung und Besitz",
-     "title_en": "Colours, clothes and belongings",
-     "star": 6,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
-     "n": 6,
+     "n": 2,
      "id": "englisch-alltag-haus-zimmer-und-ortsangaben",
      "title": "Haus, Zimmer und Ortsangaben",
      "title_en": "House, rooms and places",
-     "star": 7,
+     "star": 3,
      "lone": null,
      "pre_in": [],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
-     "n": 7,
-     "id": "englisch-schule-lernmethoden-und-schulabschluss",
-     "title": "Lernmethoden und Schulabschluss",
-     "title_en": "Learning methods and leaving school",
-     "star": 8,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": false,
-     "no_data": true
-    },
-    {
-     "n": 8,
-     "id": "englisch-schule-orte-faecher-und-regeln-in-der-schule",
-     "title": "Orte, Fächer und Regeln in der Schule",
-     "title_en": "Places, subjects and rules at school",
-     "star": 9,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": false,
-     "no_data": true
-    },
-    {
-     "n": 9,
-     "id": "englisch-gesellschaft-regeln-in-schule-und-alltag",
-     "title": "Regeln in Schule und Alltag",
-     "title_en": "Rules at school and in everyday life",
-     "star": 10,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": false,
-     "no_data": true
-    },
-    {
-     "n": 10,
-     "id": "englisch-schule-schulalltag-kurse-und-clubs",
-     "title": "Schulalltag, Kurse und Clubs",
-     "title_en": "School life, courses and clubs",
-     "star": 11,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": false,
-     "no_data": true
-    },
-    {
-     "n": 11,
-     "id": "englisch-schule-schulzimmer-und-schulsachen",
-     "title": "Schulzimmer und Schulsachen",
-     "title_en": "Classroom and school things",
-     "star": 12,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": false,
-     "no_data": true
-    },
-    {
-     "n": 12,
-     "id": "englisch-alltag-uhrzeit-und-tagesablauf",
-     "title": "Uhrzeit und Tagesablauf",
-     "title_en": "Time and daily routine",
-     "star": 13,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": false,
-     "no_data": true
-    },
-    {
-     "n": 13,
-     "id": "englisch-alltag-wochentage-und-alltagstaetigkeiten",
-     "title": "Wochentage und Alltagstätigkeiten",
-     "title_en": "Days of the week and everyday activities",
-     "star": 14,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "englisch-verben-present-progressive-und-zukunft",
-       "title": "Present progressive and the future",
-       "region": "english-verbs"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 14,
+     "n": 3,
      "id": "englisch-alltag-von-frueher-erzaehlen",
      "title": "Von früher erzählen",
      "title_en": "Talking about the past",
-     "star": 15,
+     "star": 2,
      "lone": null,
      "pre_in": [],
      "pre_out": [
       {
        "id": "englisch-verben-perfekt-und-zeitformen-unterscheiden",
-       "title": "Present perfect, past perfect and choosing the tense",
+       "title": "Present Perfect, Past Perfect und die Wahl der Zeitform",
        "region": "english-verbs"
       }
      ],
-     "moved": false,
+     "moved": true,
      "no_data": false
     }
    ],
    "deco_stars": [
     0,
     1,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
     16,
-    17
-   ]
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26
+   ],
+   "topics": [
+    "englisch-alltag"
+   ],
+   "sectorId": "english-everyday"
+  },
+  {
+   "id": "english-school",
+   "name": "在学校",
+   "subject": "english",
+   "sector": "我与日常",
+   "level": 1,
+   "parent": "english-verbs",
+   "also": [],
+   "needs": {},
+   "con": "UMa",
+   "con_zh": "大熊座",
+   "con_la": "Ursa Maior",
+   "old_con": null,
+   "vis": "full",
+   "n": 4,
+   "stars": 20,
+   "lines": [
+    {
+     "a": 3,
+     "b": 4,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 5,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 3,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 0,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 7,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 11,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 11,
+     "b": 12,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 8,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 8,
+     "b": 9,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 8,
+     "b": 10,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 15,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 15,
+     "b": 14,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 13,
+     "b": 14,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 13,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 16,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 16,
+     "b": 17,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 17,
+     "b": 18,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 19,
+     "b": 17,
+     "kind": "deco",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "englisch-schule-schulzimmer-und-schulsachen",
+     "title": "Schulzimmer und Schulsachen",
+     "title_en": "Classroom and school things",
+     "star": 6,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": true
+    },
+    {
+     "n": 2,
+     "id": "englisch-schule-orte-faecher-und-regeln-in-der-schule",
+     "title": "Orte, Fächer und Regeln in der Schule",
+     "title_en": "Places, subjects and rules at school",
+     "star": 5,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": true
+    },
+    {
+     "n": 3,
+     "id": "englisch-schule-schulalltag-kurse-und-clubs",
+     "title": "Schulalltag, Kurse und Clubs",
+     "title_en": "School life, courses and clubs",
+     "star": 13,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": true
+    },
+    {
+     "n": 4,
+     "id": "englisch-gesellschaft-regeln-in-schule-und-alltag",
+     "title": "Regeln in Schule und Alltag",
+     "title_en": "Rules at school and in everyday life",
+     "star": 14,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": true
+    }
+   ],
+   "deco_stars": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "topics": [
+    "englisch-gesellschaft",
+    "englisch-schule"
+   ],
+   "sectorId": "english-everyday"
+  },
+  {
+   "id": "english-jobs",
+   "name": "职业与计划",
+   "subject": "english",
+   "sector": "我与日常",
+   "level": 2,
+   "parent": "english-school",
+   "also": [],
+   "needs": {},
+   "con": "Pup",
+   "con_zh": "船尾座",
+   "con_la": "Puppis",
+   "old_con": null,
+   "vis": "part",
+   "n": 3,
+   "stars": 11,
+   "lines": [
+    {
+     "a": 8,
+     "b": 7,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 6,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 4,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 3,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 0,
+     "b": 1,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 10,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 10,
+     "b": 9,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 9,
+     "b": 6,
+     "kind": "deco",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "englisch-schule-berufe-und-arbeitsorte",
+     "title": "Berufe und Arbeitsorte",
+     "title_en": "Jobs and workplaces",
+     "star": 0,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": true
+    },
+    {
+     "n": 2,
+     "id": "englisch-schule-berufsplaene-und-bewerbung",
+     "title": "Berufspläne und Bewerbung",
+     "title_en": "Career plans and job applications",
+     "star": 1,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": true
+    },
+    {
+     "n": 3,
+     "id": "englisch-schule-lernmethoden-und-schulabschluss",
+     "title": "Lernmethoden und Schulabschluss",
+     "title_en": "Learning methods and leaving school",
+     "star": 2,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": true
+    }
+   ],
+   "deco_stars": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "topics": [
+    "englisch-schule"
+   ],
+   "sectorId": "english-everyday"
   },
   {
    "id": "english-me-health",
@@ -4524,11 +5662,16 @@
      "no_data": false
     }
    ],
-   "deco_stars": []
+   "deco_stars": [],
+   "sectorId": "english-everyday",
+   "topics": [
+    "englisch-gesundheit",
+    "englisch-ich"
+   ]
   },
   {
    "id": "english-nature-science",
-   "name": "自然、科学与未来",
+   "name": "动物与天气",
    "subject": "english",
    "sector": "自然与世界",
    "level": 1,
@@ -4537,130 +5680,74 @@
     "english-sentences"
    ],
    "needs": {
-    "english-verbs": 2,
     "english-sentences": 1
    },
    "con": "Cap",
    "con_zh": "摩羯座",
    "con_la": "Capricornus",
-   "old_con": "Cap",
+   "old_con": null,
    "vis": "full",
-   "n": 10,
+   "n": 3,
    "stars": 10,
-   "seq_on": 9,
-   "seq_pairs": 9,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     16.0,
-     53.77,
-     2.85
-    ],
-    [
-     29.21,
-     57.2,
-     3.69
-    ],
-    [
-     62.42,
-     57.18,
-     4.28
-    ],
-    [
-     92.63,
-     59.73,
-     4.08
-    ],
-    [
-     184.0,
-     25.19,
-     3.58
-    ],
-    [
-     176.73,
-     42.59,
-     3.05
-    ],
-    [
-     160.99,
-     65.47,
-     4.77
-    ],
-    [
-     127.93,
-     122.2,
-     4.13
-    ],
-    [
-     117.7,
-     134.81,
-     4.12
-    ],
-    [
-     55.83,
-     100.67,
-     3.77
-    ]
-   ],
    "lines": [
     {
-     "a": 0,
-     "b": 1,
-     "kind": "shape",
-     "prereq": false
-    },
-    {
-     "a": 0,
-     "b": 9,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 2,
-     "b": 1,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 3,
-     "b": 2,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
      "a": 4,
-     "b": 3,
-     "kind": "seq",
+     "b": 5,
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 5,
-     "b": 4,
-     "kind": "seq",
+     "b": 6,
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 6,
-     "b": 5,
-     "kind": "seq",
+     "b": 7,
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 7,
-     "b": 6,
-     "kind": "seq",
+     "b": 8,
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 8,
-     "b": 7,
+     "b": 9,
      "kind": "seq",
-     "prereq": true
+     "prereq": false
     },
     {
      "a": 9,
-     "b": 8,
+     "b": 0,
      "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 0,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 3,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 4,
+     "kind": "deco",
      "prereq": false
     }
    ],
@@ -4670,73 +5757,448 @@
      "id": "englisch-natur-tiere",
      "title": "Tiere",
      "title_en": "Animals",
-     "star": 0,
+     "star": 8,
      "lone": null,
      "pre_in": [],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
      "n": 2,
-     "id": "englisch-gesellschaft-weltraum-und-raumfahrt",
-     "title": "Weltraum und Raumfahrt",
-     "title_en": "Space and space travel",
-     "star": 9,
-     "lone": null,
-     "pre_in": [
-      1
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 3,
      "id": "englisch-natur-wetter-und-jahreszeiten",
      "title": "Wetter und Jahreszeiten",
      "title_en": "Weather and seasons",
-     "star": 8,
+     "star": 9,
      "lone": null,
      "pre_in": [],
      "pre_out": [
       {
        "id": "englisch-saetze-aussagen-aufforderungen-und-ausrufe",
-       "title": "Statements, commands and exclamations",
+       "title": "Aussagen, Aufforderungen und Ausrufe",
        "region": "english-sentences"
       }
      ],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
-     "n": 4,
-     "id": "englisch-natur-umweltschutz-und-klima",
-     "title": "Umweltschutz und Klima",
-     "title_en": "Environmental protection and climate",
-     "star": 7,
-     "lone": null,
-     "pre_in": [
-      3
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 5,
+     "n": 3,
      "id": "englisch-natur-bauernhof-und-landwirtschaft",
      "title": "Bauernhof und Landwirtschaft",
      "title_en": "Farm and agriculture",
-     "star": 6,
+     "star": 0,
      "lone": null,
      "pre_in": [],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
+     "no_data": true
+    }
+   ],
+   "deco_stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sectorId": "english-world",
+   "topics": [
+    "englisch-gesellschaft",
+    "englisch-natur"
+   ]
+  },
+  {
+   "id": "english-environment",
+   "name": "保护自然",
+   "subject": "english",
+   "sector": "自然与世界",
+   "level": 2,
+   "parent": "english-nature-science",
+   "also": [
+    "english-verbs"
+   ],
+   "needs": {
+    "english-nature-science": 1,
+    "english-verbs": 1
+   },
+   "con": "Cen",
+   "con_zh": "半人马座",
+   "con_la": "Centaurus",
+   "old_con": null,
+   "vis": "part",
+   "n": 3,
+   "stars": 16,
+   "lines": [
+    {
+     "a": 13,
+     "b": 12,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 12,
+     "b": 11,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 11,
+     "b": 10,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 10,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 6,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 3,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 0,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 4,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 8,
+     "b": 7,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 9,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 11,
+     "b": 14,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 14,
+     "b": 15,
+     "kind": "deco",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "englisch-natur-umweltschutz-und-klima",
+     "title": "Umweltschutz und Klima",
+     "title_en": "Environmental protection and climate",
+     "star": 8,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "englisch-natur-wetter-und-jahreszeiten",
+       "title": "Wetter und Jahreszeiten",
+       "region": "english-nature-science"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "englisch-natur-naturparks-und-naturschutz",
+     "title": "Naturparks und Naturschutz",
+     "title_en": "Nature parks and conservation",
+     "star": 7,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
      "no_data": true
     },
     {
-     "n": 6,
+     "n": 3,
+     "id": "englisch-natur-unwetter-und-naturkatastrophen",
+     "title": "Unwetter und Naturkatastrophen",
+     "title_en": "Storms and natural disasters",
+     "star": 10,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "englisch-verben-simple-past-und-past-progressive",
+       "title": "Simple Past, Past Progressive und used to",
+       "region": "english-verbs"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "topics": [
+    "englisch-natur"
+   ],
+   "sectorId": "english-world"
+  },
+  {
+   "id": "english-space-inventions",
+   "name": "太空与发明",
+   "subject": "english",
+   "sector": "自然与世界",
+   "level": 2,
+   "parent": "english-verbs",
+   "also": [
+    "english-nature-science"
+   ],
+   "needs": {
+    "english-nature-science": 1,
+    "english-verbs": 1
+   },
+   "con": "Ori",
+   "con_zh": "猎户座",
+   "con_la": "Orion",
+   "old_con": null,
+   "vis": "full",
+   "n": 4,
+   "stars": 23,
+   "lines": [
+    {
+     "a": 0,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 3,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 4,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 6,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 14,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 22,
+     "b": 21,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 21,
+     "b": 20,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 20,
+     "b": 19,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 19,
+     "b": 18,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 18,
+     "b": 14,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 14,
+     "b": 15,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 15,
+     "b": 16,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 16,
+     "b": 17,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 12,
+     "b": 11,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 11,
+     "b": 7,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 6,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 13,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 13,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 9,
+     "b": 5,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 10,
+     "b": 9,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 9,
+     "b": 8,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 8,
+     "b": 7,
+     "kind": "deco",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "englisch-gesellschaft-weltraum-und-raumfahrt",
+     "title": "Weltraum und Raumfahrt",
+     "title_en": "Space and space travel",
+     "star": 10,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "englisch-natur-tiere",
+       "title": "Tiere",
+       "region": "english-nature-science"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "englisch-gesellschaft-erfindungen-und-leistungen",
+     "title": "Erfindungen und Leistungen",
+     "title_en": "Inventions and achievements",
+     "star": 9,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "englisch-verben-das-passiv",
+       "title": "Das Passiv",
+       "region": "english-verbs"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
      "id": "englisch-gesellschaft-leben-und-technik-der-zukunft",
      "title": "Leben und Technik der Zukunft",
      "title_en": "Life and technology in the future",
@@ -4744,71 +6206,47 @@
      "lone": null,
      "pre_in": [],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": true
     },
     {
-     "n": 7,
-     "id": "englisch-natur-naturparks-und-naturschutz",
-     "title": "Naturparks und Naturschutz",
-     "title_en": "Nature parks and conservation",
-     "star": 4,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": false,
-     "no_data": true
-    },
-    {
-     "n": 8,
+     "n": 4,
      "id": "englisch-gesellschaft-wissenschaftliche-forschung",
      "title": "Wissenschaftliche Forschung",
      "title_en": "Scientific research",
-     "star": 3,
+     "star": 6,
      "lone": null,
      "pre_in": [],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": true
-    },
-    {
-     "n": 9,
-     "id": "englisch-natur-unwetter-und-naturkatastrophen",
-     "title": "Unwetter und Naturkatastrophen",
-     "title_en": "Storms and natural disasters",
-     "star": 2,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "englisch-verben-simple-past-und-past-progressive",
-       "title": "Simple past, past progressive and used to",
-       "region": "english-verbs"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 10,
-     "id": "englisch-gesellschaft-erfindungen-und-leistungen",
-     "title": "Erfindungen und Leistungen",
-     "title_en": "Inventions and achievements",
-     "star": 1,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "englisch-verben-das-passiv",
-       "title": "The passive",
-       "region": "english-verbs"
-      }
-     ],
-     "moved": false,
-     "no_data": false
     }
    ],
-   "deco_stars": []
+   "deco_stars": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    7,
+    8,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "topics": [
+    "englisch-gesellschaft"
+   ],
+   "sectorId": "english-world"
   },
   {
    "id": "english-travel",
@@ -5004,119 +6442,63 @@
      "no_data": false
     }
    ],
-   "deco_stars": []
+   "deco_stars": [],
+   "sectorId": "english-out",
+   "topics": [
+    "englisch-unterwegs"
+   ]
   },
   {
    "id": "english-sentences",
-   "name": "句子与交流",
+   "name": "陈述与提问",
    "subject": "english",
    "sector": "发音与语法",
-   "level": 2,
+   "level": 1,
    "parent": "english-verbs",
    "also": [
-    "english-daily-school",
+    "english-home",
     "english-food",
-    "english-nature-science",
-    "english-word-classes"
+    "english-word-classes",
+    "english-daily-school",
+    "english-nature-science"
    ],
    "needs": {
-    "english-verbs": 5,
-    "english-daily-school": 3,
+    "english-verbs": 1,
+    "english-word-classes": 1,
+    "english-daily-school": 1,
+    "english-home": 2,
     "english-food": 1,
-    "english-nature-science": 1,
-    "english-word-classes": 1
+    "english-nature-science": 1
    },
    "con": "Dra",
    "con_zh": "天龙座",
    "con_la": "Draco",
-   "old_con": "Cep",
+   "old_con": null,
    "vis": "full",
-   "n": 13,
+   "n": 7,
    "stars": 15,
-   "seq_on": 12,
-   "seq_pairs": 12,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     31.74,
-     54.89,
-     3.84
-    ],
-    [
-     35.5,
-     70.78,
-     3.07
-    ],
-    [
-     51.72,
-     123.67,
-     3.73
-    ],
-    [
-     44.68,
-     143.88,
-     2.24
-    ],
-    [
-     61.04,
-     144.0,
-     2.79
-    ],
-    [
-     61.8,
-     132.62,
-     4.86
-    ],
-    [
-     57.95,
-     66.18,
-     4.22
-    ],
-    [
-     78.08,
-     93.1,
-     3.17
-    ],
-    [
-     97.63,
-     109.21,
-     2.73
-    ],
-    [
-     109.94,
-     119.11,
-     4.01
-    ],
-    [
-     127.75,
-     112.84,
-     3.29
-    ],
-    [
-     150.95,
-     76.44,
-     3.67
-    ],
-    [
-     158.11,
-     35.77,
-     3.85
-    ],
-    [
-     168.26,
-     16.0,
-     3.82
-    ],
-    [
-     59.87,
-     61.05,
-     3.55
-    ]
-   ],
    "lines": [
     {
-     "a": 0,
-     "b": 1,
+     "a": 3,
+     "b": 2,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 3,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 4,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 2,
      "kind": "deco",
      "prereq": false
     },
@@ -5124,7 +6506,7 @@
      "a": 2,
      "b": 1,
      "kind": "seq",
-     "prereq": true
+     "prereq": false
     },
     {
      "a": 1,
@@ -5133,33 +6515,45 @@
      "prereq": false
     },
     {
-     "a": 3,
-     "b": 2,
-     "kind": "shape",
+     "a": 6,
+     "b": 7,
+     "kind": "seq",
      "prereq": true
     },
     {
-     "a": 5,
-     "b": 2,
+     "a": 7,
+     "b": 8,
      "kind": "seq",
      "prereq": false
     },
     {
-     "a": 3,
-     "b": 4,
-     "kind": "seq",
-     "prereq": true
+     "a": 8,
+     "b": 9,
+     "kind": "deco",
+     "prereq": false
     },
     {
-     "a": 4,
-     "b": 5,
-     "kind": "seq",
-     "prereq": true
+     "a": 9,
+     "b": 10,
+     "kind": "deco",
+     "prereq": false
     },
     {
-     "a": 6,
-     "b": 7,
-     "kind": "seq",
+     "a": 10,
+     "b": 11,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 11,
+     "b": 12,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 12,
+     "b": 13,
+     "kind": "deco",
      "prereq": false
     },
     {
@@ -5169,40 +6563,10 @@
      "prereq": false
     },
     {
-     "a": 7,
-     "b": 8,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 8,
-     "b": 9,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 9,
-     "b": 10,
-     "kind": "seq",
+     "a": 1,
+     "b": 0,
+     "kind": "deco",
      "prereq": false
-    },
-    {
-     "a": 10,
-     "b": 11,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 11,
-     "b": 12,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 12,
-     "b": 13,
-     "kind": "seq",
-     "prereq": true
     }
    ],
    "units": [
@@ -5211,18 +6575,18 @@
      "id": "englisch-verben-be-have-und-simple-present",
      "title": "be, have und das Simple Present",
      "title_en": "be, have and the simple present",
-     "star": 3,
+     "star": 4,
      "lone": null,
      "pre_in": [],
      "pre_out": [
       {
        "id": "englisch-alltag-farben-kleidung-und-besitz",
-       "title": "Colours, clothes and belongings",
-       "region": "english-daily-school"
+       "title": "Farben, Kleidung und Besitz",
+       "region": "english-home"
       },
       {
        "id": "englisch-essen-lebensmittel-und-lieblingsessen",
-       "title": "Food and favourite meals",
+       "title": "Lebensmittel und Lieblingsessen",
        "region": "english-food"
       }
      ],
@@ -5231,87 +6595,10 @@
     },
     {
      "n": 2,
-     "id": "englisch-saetze-ja-nein-fragen-und-question-tags",
-     "title": "Ja/Nein-Fragen und Question Tags",
-     "title_en": "Yes/no questions and question tags",
-     "star": 4,
-     "lone": null,
-     "pre_in": [
-      1
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 3,
-     "id": "englisch-saetze-satzglieder-und-satzbau",
-     "title": "Satzglieder und Satzbau",
-     "title_en": "Sentence elements and structure",
-     "star": 5,
-     "lone": null,
-     "pre_in": [
-      1,
-      2
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 4,
-     "id": "englisch-saetze-nominalsaetze-und-indirekte-rede",
-     "title": "Nominalsätze und indirekte Rede",
-     "title_en": "Noun clauses and reported speech",
-     "star": 2,
-     "lone": null,
-     "pre_in": [
-      1
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 5,
-     "id": "englisch-saetze-relativsaetze-und-appositionssaetze",
-     "title": "Relativsätze und Appositionssätze",
-     "title_en": "Relative and appositive clauses",
-     "star": 1,
-     "lone": null,
-     "pre_in": [
-      4
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 6,
-     "id": "englisch-woerter-praepositionen-adverbien-und-verbindungswoerter",
-     "title": "Präpositionen, Adverbien und Verbindungswörter",
-     "title_en": "Prepositions, adverbs and linking words",
-     "star": 6,
-     "lone": null,
-     "pre_in": [
-      1
-     ],
-     "pre_out": [
-      {
-       "id": "englisch-alltag-haus-zimmer-und-ortsangaben",
-       "title": "House, rooms and places",
-       "region": "english-daily-school"
-      }
-     ],
-     "moved": true,
-     "no_data": false
-    },
-    {
-     "n": 7,
      "id": "englisch-woerter-this-these-und-plural-von-nomen",
      "title": "this, these und Plural von Nomen",
      "title_en": "this, these and plural nouns",
-     "star": 7,
+     "star": 3,
      "lone": null,
      "pre_in": [
       1
@@ -5319,7 +6606,7 @@
      "pre_out": [
       {
        "id": "englisch-natur-tiere",
-       "title": "Animals",
+       "title": "Tiere",
        "region": "english-nature-science"
       }
      ],
@@ -5327,270 +6614,601 @@
      "no_data": false
     },
     {
-     "n": 8,
-     "id": "englisch-saetze-fragen-mit-fragewoertern",
-     "title": "Fragen mit Fragewörtern",
-     "title_en": "Questions with question words",
-     "star": 8,
+     "n": 3,
+     "id": "englisch-woerter-praepositionen-adverbien-und-verbindungswoerter",
+     "title": "Präpositionen, Adverbien und Verbindungswörter",
+     "title_en": "Prepositions, adverbs and linking words",
+     "star": 2,
      "lone": null,
      "pre_in": [
-      1,
-      6,
-      7
+      1
      ],
      "pre_out": [
       {
-       "id": "englisch-alltag-zahlen-und-ordnungszahlen",
-       "title": "Numbers and ordinal numbers",
-       "region": "english-daily-school"
+       "id": "englisch-alltag-haus-zimmer-und-ortsangaben",
+       "title": "Haus, Zimmer und Ortsangaben",
+       "region": "english-home"
       }
      ],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
-     "n": 9,
-     "id": "englisch-saetze-aussagen-aufforderungen-und-ausrufe",
-     "title": "Aussagen, Aufforderungen und Ausrufe",
-     "title_en": "Statements, commands and exclamations",
-     "star": 9,
+     "n": 4,
+     "id": "englisch-saetze-ja-nein-fragen-und-question-tags",
+     "title": "Ja/Nein-Fragen und Question Tags",
+     "title_en": "Yes/no questions and question tags",
+     "star": 1,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 5,
+     "id": "englisch-saetze-fragen-mit-fragewoertern",
+     "title": "Fragen mit Fragewörtern",
+     "title_en": "Questions with question words",
+     "star": 6,
      "lone": null,
      "pre_in": [
       1,
       2,
-      8
+      3
      ],
-     "pre_out": [],
-     "moved": false,
+     "pre_out": [
+      {
+       "id": "englisch-alltag-zahlen-und-ordnungszahlen",
+       "title": "Zahlen und Ordnungszahlen",
+       "region": "english-daily-school"
+      }
+     ],
+     "moved": true,
      "no_data": false
     },
     {
-     "n": 10,
+     "n": 6,
+     "id": "englisch-saetze-aussagen-aufforderungen-und-ausrufe",
+     "title": "Aussagen, Aufforderungen und Ausrufe",
+     "title_en": "Statements, commands and exclamations",
+     "star": 7,
+     "lone": null,
+     "pre_in": [
+      1,
+      4,
+      5
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 7,
      "id": "englisch-kommunizieren-texte-verstehen-und-im-alltag-kommunizieren",
      "title": "Texte verstehen und im Alltag kommunizieren",
      "title_en": "Understanding texts and everyday communication",
-     "star": 10,
+     "star": 8,
+     "lone": null,
+     "pre_in": [
+      4
+     ],
+     "pre_out": [
+      {
+       "id": "englisch-verben-present-progressive-und-zukunft",
+       "title": "Present Progressive und die Zukunft",
+       "region": "english-verbs"
+      },
+      {
+       "id": "englisch-woerter-adjektive-steigerung-und-wortbildung",
+       "title": "Adjektive, Steigerung und Wortbildung",
+       "region": "english-word-classes"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": [
+    0,
+    5,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sectorId": "english-language",
+   "topics": [
+    "englisch-kommunizieren",
+    "englisch-saetze"
+   ]
+  },
+  {
+   "id": "english-linking",
+   "name": "连接句子",
+   "subject": "english",
+   "sector": "发音与语法",
+   "level": 2,
+   "parent": "english-sentences",
+   "also": [],
+   "needs": {
+    "english-sentences": 3
+   },
+   "con": "Psc",
+   "con_zh": "双鱼座",
+   "con_la": "Pisces",
+   "old_con": null,
+   "vis": "full",
+   "n": 3,
+   "stars": 22,
+   "lines": [
+    {
+     "a": 17,
+     "b": 18,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 18,
+     "b": 19,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 19,
+     "b": 17,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 17,
+     "b": 16,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 16,
+     "b": 15,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 14,
+     "b": 15,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 13,
+     "b": 14,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 13,
+     "b": 12,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 12,
+     "b": 11,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 11,
+     "b": 10,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 10,
+     "b": 9,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 9,
+     "b": 8,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 8,
+     "b": 7,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 6,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 20,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 20,
+     "b": 21,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 21,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 3,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 4,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 0,
+     "kind": "deco",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "englisch-saetze-satzglieder-und-satzbau",
+     "title": "Satzglieder und Satzbau",
+     "title_en": "Sentence elements and structure",
+     "star": 13,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "englisch-saetze-ja-nein-fragen-und-question-tags",
+       "title": "Ja/Nein-Fragen und Question Tags",
+       "region": "english-sentences"
+      },
+      {
+       "id": "englisch-verben-be-have-und-simple-present",
+       "title": "be, have und das Simple Present",
+       "region": "english-sentences"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "englisch-saetze-nominalsaetze-und-indirekte-rede",
+     "title": "Nominalsätze und indirekte Rede",
+     "title_en": "Noun clauses and reported speech",
+     "star": 14,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "englisch-verben-be-have-und-simple-present",
+       "title": "be, have und das Simple Present",
+       "region": "english-sentences"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "englisch-saetze-relativsaetze-und-appositionssaetze",
+     "title": "Relativsätze und Appositionssätze",
+     "title_en": "Relative and appositive clauses",
+     "star": 15,
+     "lone": null,
+     "pre_in": [
+      2
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "topics": [
+    "englisch-saetze"
+   ],
+   "sectorId": "english-language"
+  },
+  {
+   "id": "english-conditionals",
+   "name": "条件句与强调",
+   "subject": "english",
+   "sector": "发音与语法",
+   "level": 3,
+   "parent": "english-linking",
+   "also": [
+    "english-verbs",
+    "english-sentences"
+   ],
+   "needs": {
+    "english-verbs": 4,
+    "english-sentences": 1,
+    "english-linking": 1
+   },
+   "con": "Gru",
+   "con_zh": "天鹤座",
+   "con_la": "Grus",
+   "old_con": null,
+   "vis": "part",
+   "n": 3,
+   "stars": 9,
+   "lines": [
+    {
+     "a": 0,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 2,
+     "b": 4,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 3,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 3,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 8,
+     "b": 7,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 6,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "englisch-saetze-bedingung-gegensatz-und-zweck",
+     "title": "Bedingung, Gegensatz und Zweck",
+     "title_en": "Condition, contrast and purpose",
+     "star": 1,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "englisch-verben-infinitiv-und-gerundium",
+       "title": "Infinitiv und Gerundium",
+       "region": "english-verbs"
+      },
+      {
+       "id": "englisch-verben-present-progressive-und-zukunft",
+       "title": "Present Progressive und die Zukunft",
+       "region": "english-verbs"
+      },
+      {
+       "id": "englisch-woerter-praepositionen-adverbien-und-verbindungswoerter",
+       "title": "Präpositionen, Adverbien und Verbindungswörter",
+       "region": "english-sentences"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "englisch-saetze-irreale-bedingungen-und-konjunktiv",
+     "title": "Irreale Bedingungen und Konjunktiv",
+     "title_en": "Unreal conditionals and the subjunctive",
+     "star": 2,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [
+      {
+       "id": "englisch-verben-perfekt-und-zeitformen-unterscheiden",
+       "title": "Present Perfect, Past Perfect und die Wahl der Zeitform",
+       "region": "english-verbs"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "englisch-saetze-hervorhebung-inversion-und-ellipse",
+     "title": "Hervorhebung, Inversion und Ellipse",
+     "title_en": "Emphasis, inversion and ellipsis",
+     "star": 3,
      "lone": null,
      "pre_in": [
       2
      ],
      "pre_out": [
       {
-       "id": "englisch-woerter-adjektive-steigerung-und-wortbildung",
-       "title": "Adjectives, comparison and word formation",
-       "region": "english-word-classes"
+       "id": "englisch-saetze-relativsaetze-und-appositionssaetze",
+       "title": "Relativsätze und Appositionssätze",
+       "region": "english-linking"
       },
       {
-       "id": "englisch-verben-present-progressive-und-zukunft",
-       "title": "Present progressive and the future",
-       "region": "english-verbs"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 11,
-     "id": "englisch-saetze-bedingung-gegensatz-und-zweck",
-     "title": "Bedingung, Gegensatz und Zweck",
-     "title_en": "Condition, contrast and purpose",
-     "star": 11,
-     "lone": null,
-     "pre_in": [
-      6
-     ],
-     "pre_out": [
-      {
        "id": "englisch-verben-infinitiv-und-gerundium",
-       "title": "Infinitive and gerund",
-       "region": "english-verbs"
-      },
-      {
-       "id": "englisch-verben-present-progressive-und-zukunft",
-       "title": "Present progressive and the future",
+       "title": "Infinitiv und Gerundium",
        "region": "english-verbs"
       }
      ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 12,
-     "id": "englisch-saetze-irreale-bedingungen-und-konjunktiv",
-     "title": "Irreale Bedingungen und Konjunktiv",
-     "title_en": "Unreal conditionals and the subjunctive",
-     "star": 12,
-     "lone": null,
-     "pre_in": [
-      11
-     ],
-     "pre_out": [
-      {
-       "id": "englisch-verben-perfekt-und-zeitformen-unterscheiden",
-       "title": "Present perfect, past perfect and choosing the tense",
-       "region": "english-verbs"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 13,
-     "id": "englisch-saetze-hervorhebung-inversion-und-ellipse",
-     "title": "Hervorhebung, Inversion und Ellipse",
-     "title_en": "Emphasis, inversion and ellipsis",
-     "star": 13,
-     "lone": null,
-     "pre_in": [
-      5,
-      12
-     ],
-     "pre_out": [
-      {
-       "id": "englisch-verben-infinitiv-und-gerundium",
-       "title": "Infinitive and gerund",
-       "region": "english-verbs"
-      }
-     ],
-     "moved": false,
+     "moved": true,
      "no_data": false
     }
    ],
    "deco_stars": [
     0,
-    14
-   ]
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "topics": [
+    "englisch-saetze"
+   ],
+   "sectorId": "english-language"
   },
   {
    "id": "english-leisure",
-   "name": "休闲、节庆与参与",
+   "name": "运动与爱好",
    "subject": "english",
    "sector": "休闲与出行",
-   "level": 3,
+   "level": 2,
    "parent": "english-verbs",
    "also": [
     "english-sentences"
    ],
    "needs": {
-    "english-verbs": 3,
-    "english-sentences": 1
+    "english-sentences": 1,
+    "english-verbs": 1
    },
    "con": "Aur",
    "con_zh": "御夫座",
    "con_la": "Auriga",
-   "old_con": "Aur",
+   "old_con": null,
    "vis": "full",
-   "n": 9,
+   "n": 3,
    "stars": 9,
-   "seq_on": 8,
-   "seq_pairs": 8,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     123.39,
-     81.91,
-     3.69
-    ],
-    [
-     122.98,
-     68.4,
-     3.03
-    ],
-    [
-     109.7,
-     58.3,
-     0.08
-    ],
-    [
-     72.6,
-     61.95,
-     1.9
-    ],
-    [
-     68.58,
-     99.84,
-     2.65
-    ],
-    [
-     101.07,
-     144.0,
-     1.65
-    ],
-    [
-     131.42,
-     120.41,
-     2.69
-    ],
-    [
-     119.62,
-     81.35,
-     3.18
-    ],
-    [
-     77.65,
-     16.0,
-     3.72
-    ]
-   ],
    "lines": [
     {
-     "a": 1,
-     "b": 0,
+     "a": 3,
+     "b": 2,
      "kind": "seq",
      "prereq": false
     },
     {
      "a": 2,
-     "b": 1,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 3,
-     "b": 2,
-     "kind": "shape",
+     "b": 7,
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 7,
-     "b": 2,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 8,
-     "b": 2,
-     "kind": "shape",
-     "prereq": false
-    },
-    {
-     "a": 3,
-     "b": 4,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 8,
-     "b": 3,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 4,
-     "b": 5,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 5,
      "b": 6,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 6,
-     "b": 7,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 4,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 3,
      "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 8,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 8,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 0,
+     "kind": "deco",
      "prereq": false
     }
    ],
@@ -5600,29 +7218,351 @@
      "id": "englisch-freizeit-spielsachen-hobbys-und-faehigkeiten",
      "title": "Spielsachen, Hobbys und Fähigkeiten",
      "title_en": "Toys, hobbies and abilities",
-     "star": 8,
+     "star": 4,
      "lone": null,
      "pre_in": [],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
      "n": 2,
-     "id": "englisch-freizeit-musik-und-auffuehrungen",
-     "title": "Musik und Aufführungen",
-     "title_en": "Music and performances",
+     "id": "englisch-freizeit-das-wochenende",
+     "title": "Das Wochenende",
+     "title_en": "The weekend",
      "star": 3,
      "lone": null,
-     "pre_in": [
-      1
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "englisch-saetze-ja-nein-fragen-und-question-tags",
+       "title": "Ja/Nein-Fragen und Question Tags",
+       "region": "english-sentences"
+      },
+      {
+       "id": "englisch-verben-simple-past-und-past-progressive",
+       "title": "Simple Past, Past Progressive und used to",
+       "region": "english-verbs"
+      }
      ],
-     "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
      "n": 3,
+     "id": "englisch-freizeit-sport-und-wettkaempfe",
+     "title": "Sport und Wettkämpfe",
+     "title_en": "Sport and competitions",
+     "star": 2,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": true
+    }
+   ],
+   "deco_stars": [
+    0,
+    1,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sectorId": "english-out",
+   "topics": [
+    "englisch-freizeit",
+    "englisch-gesellschaft"
+   ]
+  },
+  {
+   "id": "english-media",
+   "name": "音乐、电影与书",
+   "subject": "english",
+   "sector": "休闲与出行",
+   "level": 3,
+   "parent": "english-verbs",
+   "also": [
+    "english-leisure"
+   ],
+   "needs": {
+    "english-verbs": 1,
+    "english-leisure": 1
+   },
+   "con": "CrA",
+   "con_zh": "南冕座",
+   "con_la": "Corona Australis",
+   "old_con": null,
+   "vis": "part",
+   "n": 3,
+   "stars": 8,
+   "lines": [
+    {
+     "a": 0,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 3,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 4,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 4,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 5,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 7,
+     "kind": "deco",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "englisch-freizeit-fernsehen-und-internet",
+     "title": "Fernsehen und Internet",
+     "title_en": "Television and the internet",
+     "star": 6,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": true
+    },
+    {
+     "n": 2,
+     "id": "englisch-freizeit-buecher-filme-und-science-fiction",
+     "title": "Bücher, Filme und Science-Fiction",
+     "title_en": "Books, films and science fiction",
+     "star": 5,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "englisch-verben-perfekt-und-zeitformen-unterscheiden",
+       "title": "Present Perfect, Past Perfect und die Wahl der Zeitform",
+       "region": "english-verbs"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "englisch-freizeit-musik-und-auffuehrungen",
+     "title": "Musik und Aufführungen",
+     "title_en": "Music and performances",
+     "star": 4,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "englisch-freizeit-spielsachen-hobbys-und-faehigkeiten",
+       "title": "Spielsachen, Hobbys und Fähigkeiten",
+       "region": "english-leisure"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": [
+    0,
+    1,
+    2,
+    3,
+    7
+   ],
+   "topics": [
+    "englisch-freizeit"
+   ],
+   "sectorId": "english-out"
+  },
+  {
+   "id": "english-festivals",
+   "name": "节日与帮助",
+   "subject": "english",
+   "sector": "休闲与出行",
+   "level": 1,
+   "parent": "english-verbs",
+   "also": [],
+   "needs": {
+    "english-verbs": 1
+   },
+   "con": "Per",
+   "con_zh": "英仙座",
+   "con_la": "Perseus",
+   "old_con": null,
+   "vis": "full",
+   "n": 3,
+   "stars": 23,
+   "lines": [
+    {
+     "a": 8,
+     "b": 7,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 6,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 4,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 3,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 3,
+     "b": 9,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 9,
+     "b": 10,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 10,
+     "b": 11,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 11,
+     "b": 12,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 12,
+     "b": 13,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 13,
+     "b": 14,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 14,
+     "b": 15,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 15,
+     "b": 16,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 16,
+     "b": 17,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 17,
+     "b": 18,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 18,
+     "b": 19,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 19,
+     "b": 20,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 20,
+     "b": 16,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 0,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 2,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 14,
+     "b": 21,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 21,
+     "b": 22,
+     "kind": "deco",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
      "id": "englisch-freizeit-partys-und-feste",
      "title": "Partys und Feste",
      "title_en": "Parties and celebrations",
@@ -5632,120 +7572,81 @@
      "pre_out": [
       {
        "id": "englisch-verben-present-progressive-und-zukunft",
-       "title": "Present progressive and the future",
+       "title": "Present Progressive und die Zukunft",
        "region": "english-verbs"
       }
      ],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
-     "n": 4,
+     "n": 2,
      "id": "englisch-freizeit-feste-und-traditionen",
      "title": "Feste und Traditionen",
      "title_en": "Festivals and traditions",
-     "star": 5,
+     "star": 3,
      "lone": null,
      "pre_in": [
-      3
+      1
      ],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
-     "n": 5,
-     "id": "englisch-freizeit-fernsehen-und-internet",
-     "title": "Fernsehen und Internet",
-     "title_en": "Television and the internet",
-     "star": 6,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": false,
-     "no_data": true
-    },
-    {
-     "n": 6,
+     "n": 3,
      "id": "englisch-gesellschaft-helfen-und-sich-engagieren",
      "title": "Helfen und sich engagieren",
      "title_en": "Helping and getting involved",
-     "star": 7,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": false,
-     "no_data": true
-    },
-    {
-     "n": 7,
-     "id": "englisch-freizeit-sport-und-wettkaempfe",
-     "title": "Sport und Wettkämpfe",
-     "title_en": "Sport and competitions",
      "star": 2,
      "lone": null,
      "pre_in": [],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": true
-    },
-    {
-     "n": 8,
-     "id": "englisch-freizeit-das-wochenende",
-     "title": "Das Wochenende",
-     "title_en": "The weekend",
-     "star": 1,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "englisch-saetze-ja-nein-fragen-und-question-tags",
-       "title": "Yes/no questions and question tags",
-       "region": "english-sentences"
-      },
-      {
-       "id": "englisch-verben-simple-past-und-past-progressive",
-       "title": "Simple past, past progressive and used to",
-       "region": "english-verbs"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 9,
-     "id": "englisch-freizeit-buecher-filme-und-science-fiction",
-     "title": "Bücher, Filme und Science-Fiction",
-     "title_en": "Books, films and science fiction",
-     "star": 0,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "englisch-verben-perfekt-und-zeitformen-unterscheiden",
-       "title": "Present perfect, past perfect and choosing the tense",
-       "region": "english-verbs"
-      }
-     ],
-     "moved": false,
-     "no_data": false
     }
    ],
-   "deco_stars": []
+   "deco_stars": [
+    0,
+    1,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "topics": [
+    "englisch-freizeit",
+    "englisch-gesellschaft"
+   ],
+   "sectorId": "english-out"
   },
   {
    "id": "english-sounds",
    "name": "字母与发音",
    "subject": "english",
    "sector": "发音与语法",
-   "level": 3,
+   "level": 2,
    "parent": "english-verbs",
    "also": [
     "english-sentences"
    ],
    "needs": {
-    "english-sentences": 1,
-    "english-verbs": 1
+    "english-verbs": 1,
+    "english-sentences": 1
    },
    "con": "Ari",
    "con_zh": "白羊座",
@@ -5867,7 +7768,11 @@
      "no_data": false
     }
    ],
-   "deco_stars": []
+   "deco_stars": [],
+   "sectorId": "english-language",
+   "topics": [
+    "englisch-laute"
+   ]
   },
   {
    "id": "german-letters-sounds",
@@ -6011,11 +7916,15 @@
      "no_data": true
     }
    ],
-   "deco_stars": []
+   "deco_stars": [],
+   "sectorId": "german-sentences-spelling",
+   "topics": [
+    "deutsch-rechtschreibung"
+   ]
   },
   {
    "id": "german-literature",
-   "name": "文学与修辞",
+   "name": "故事与神话",
    "subject": "german",
    "sector": "阅读与文学",
    "level": 0,
@@ -6025,85 +7934,10 @@
    "con": "Peg",
    "con_zh": "飞马座",
    "con_la": "Pegasus",
-   "old_con": "Boo",
+   "old_con": null,
    "vis": "full",
-   "n": 12,
+   "n": 4,
    "stars": 14,
-   "seq_on": 11,
-   "seq_pairs": 11,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     148.69,
-     17.77,
-     4.28
-    ],
-    [
-     116.71,
-     32.51,
-     2.93
-    ],
-    [
-     95.67,
-     41.97,
-     2.44
-    ],
-    [
-     30.5,
-     30.91,
-     2.07
-    ],
-    [
-     16.0,
-     95.25,
-     2.83
-    ],
-    [
-     92.68,
-     100.99,
-     2.49
-    ],
-    [
-     112.63,
-     115.25,
-     4.2
-    ],
-    [
-     118.53,
-     121.44,
-     3.41
-    ],
-    [
-     154.79,
-     142.23,
-     3.52
-    ],
-    [
-     184.0,
-     123.49,
-     2.38
-    ],
-    [
-     109.45,
-     58.27,
-     3.51
-    ],
-    [
-     113.04,
-     63.04,
-     3.97
-    ],
-    [
-     154.04,
-     53.71,
-     3.77
-    ],
-    [
-     177.19,
-     50.4,
-     4.14
-    ]
-   ],
    "lines": [
     {
      "a": 0,
@@ -6118,76 +7952,264 @@
      "prereq": false
     },
     {
-     "a": 2,
-     "b": 3,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 2,
-     "b": 5,
-     "kind": "shape",
-     "prereq": false
-    },
-    {
-     "a": 10,
-     "b": 2,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
      "a": 3,
-     "b": 4,
+     "b": 2,
      "kind": "seq",
      "prereq": true
     },
     {
      "a": 4,
-     "b": 5,
+     "b": 3,
      "kind": "seq",
      "prereq": false
     },
     {
      "a": 5,
-     "b": 6,
+     "b": 4,
      "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 5,
+     "b": 6,
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 6,
      "b": 7,
-     "kind": "seq",
-     "prereq": true
+     "kind": "deco",
+     "prereq": false
     },
     {
      "a": 7,
      "b": 8,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 8,
      "b": 9,
-     "kind": "seq",
-     "prereq": true
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 2,
+     "kind": "shape",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 10,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 10,
+     "b": 11,
+     "kind": "deco",
+     "prereq": false
     },
     {
      "a": 11,
-     "b": 10,
+     "b": 12,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 12,
+     "b": 13,
+     "kind": "deco",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "deutsch-literatur-erzaehlende-texte",
+     "title": "Märchen, Fabel, Sage und Kurzgeschichte",
+     "title_en": "Fairy tales, fables, legends and short stories",
+     "star": 5,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "deutsch-literatur-antike-mythen",
+     "title": "Antike Mythen und ihre Nachwirkung",
+     "title_en": "Ancient myths and their legacy",
+     "star": 4,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "deutsch-literatur-erzaehler",
+     "title": "Erzähler und Erzählperspektive",
+     "title_en": "Narrator and point of view",
+     "star": 3,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 4,
+     "id": "deutsch-literatur-erzaehltechnik",
+     "title": "Erzähltechnik",
+     "title_en": "Narrative technique",
+     "star": 2,
+     "lone": null,
+     "pre_in": [
+      3
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": [
+    0,
+    1,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sectorId": "german-reading-literature",
+   "topics": [
+    "deutsch-literatur",
+    "deutsch-wortschatz"
+   ]
+  },
+  {
+   "id": "german-poetry",
+   "name": "诗歌与文体",
+   "subject": "german",
+   "sector": "阅读与文学",
+   "level": 0,
+   "parent": null,
+   "also": [],
+   "needs": {},
+   "con": "And",
+   "con_zh": "仙女座",
+   "con_la": "Andromeda",
+   "old_con": null,
+   "vis": "full",
+   "n": 5,
+   "stars": 17,
+   "lines": [
+    {
+     "a": 1,
+     "b": 0,
      "kind": "seq",
      "prereq": true
     },
     {
-     "a": 12,
-     "b": 11,
+     "a": 2,
+     "b": 1,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 2,
+     "b": 3,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 4,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 2,
      "kind": "seq",
      "prereq": false
     },
     {
-     "a": 13,
-     "b": 12,
+     "a": 8,
+     "b": 7,
      "kind": "seq",
      "prereq": true
+    },
+    {
+     "a": 8,
+     "b": 9,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 8,
+     "b": 10,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 10,
+     "b": 11,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 13,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 13,
+     "b": 14,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 14,
+     "b": 15,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 15,
+     "b": 16,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 10,
+     "b": 12,
+     "kind": "deco",
+     "prereq": false
     }
    ],
    "units": [
@@ -6196,11 +8218,11 @@
      "id": "deutsch-literatur-gedichte",
      "title": "Gedichte: Vers, Strophe und Reim",
      "title_en": "Poems: line, stanza and rhyme",
-     "star": 13,
+     "star": 8,
      "lone": null,
      "pre_in": [],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
@@ -6208,43 +8230,17 @@
      "id": "deutsch-literatur-lyrik-formen",
      "title": "Metrum und Gedichtformen",
      "title_en": "Metre and verse forms",
-     "star": 12,
+     "star": 7,
      "lone": null,
      "pre_in": [
       1
      ],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
      "n": 3,
-     "id": "deutsch-literatur-erzaehlende-texte",
-     "title": "Märchen, Fabel, Sage und Kurzgeschichte",
-     "title_en": "Fairy tales, fables, legends and short stories",
-     "star": 11,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 4,
-     "id": "deutsch-literatur-antike-mythen",
-     "title": "Antike Mythen und ihre Nachwirkung",
-     "title_en": "Ancient myths and their legacy",
-     "star": 10,
-     "lone": null,
-     "pre_in": [
-      3
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 5,
      "id": "deutsch-wortschatz-redewendungen",
      "title": "Redewendungen und bildhafte Ausdrücke",
      "title_en": "Idioms and figurative expressions",
@@ -6252,113 +8248,163 @@
      "lone": null,
      "pre_in": [],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
-     "n": 6,
+     "n": 4,
      "id": "deutsch-literatur-stilmittel",
      "title": "Bildhafte Sprache und Stilmittel",
      "title_en": "Figurative language and stylistic devices",
-     "star": 3,
+     "star": 1,
      "lone": null,
      "pre_in": [
-      5
+      3
      ],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
-     "n": 7,
+     "n": 5,
      "id": "deutsch-literatur-rhetorik",
      "title": "Rhetorische Figuren",
      "title_en": "Rhetorical figures",
-     "star": 4,
+     "star": 0,
      "lone": null,
      "pre_in": [
-      6
+      4
      ],
      "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 8,
-     "id": "deutsch-literatur-drama",
-     "title": "Drama: Aufbau und Formen",
-     "title_en": "Drama: structure and forms",
-     "star": 5,
-     "lone": null,
-     "pre_in": [
-      3
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 9,
-     "id": "deutsch-literatur-erzaehler",
-     "title": "Erzähler und Erzählperspektive",
-     "title_en": "Narrator and point of view",
-     "star": 6,
-     "lone": null,
-     "pre_in": [
-      3
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 10,
-     "id": "deutsch-literatur-erzaehltechnik",
-     "title": "Erzähltechnik",
-     "title_en": "Narrative technique",
-     "star": 7,
-     "lone": null,
-     "pre_in": [
-      9
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 11,
-     "id": "deutsch-literatur-epochen-barock-klassik",
-     "title": "Literatur des 17. und 18. Jahrhunderts",
-     "title_en": "Literature of the 17th and 18th centuries",
-     "star": 8,
-     "lone": null,
-     "pre_in": [
-      1,
-      3
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 12,
-     "id": "deutsch-literatur-epochen-romantik-gegenwart",
-     "title": "Literatur vom 19. Jahrhundert bis heute",
-     "title_en": "Literature from the 19th century to today",
-     "star": 9,
-     "lone": null,
-     "pre_in": [
-      11
-     ],
-     "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     }
    ],
    "deco_stars": [
-    0,
-    1
-   ]
+    3,
+    4,
+    5,
+    6,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "topics": [
+    "deutsch-literatur",
+    "deutsch-wortschatz"
+   ],
+   "sectorId": "german-reading-literature"
+  },
+  {
+   "id": "german-epochs",
+   "name": "戏剧与时期",
+   "subject": "german",
+   "sector": "阅读与文学",
+   "level": 1,
+   "parent": "german-literature",
+   "also": [
+    "german-poetry"
+   ],
+   "needs": {
+    "german-literature": 2,
+    "german-poetry": 1
+   },
+   "con": "Cae",
+   "con_zh": "雕具座",
+   "con_la": "Caelum",
+   "old_con": null,
+   "vis": "part",
+   "n": 3,
+   "stars": 4,
+   "lines": [
+    {
+     "a": 3,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 1,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 0,
+     "kind": "seq",
+     "prereq": true
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "deutsch-literatur-drama",
+     "title": "Drama: Aufbau und Formen",
+     "title_en": "Drama: structure and forms",
+     "star": 2,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "deutsch-literatur-erzaehlende-texte",
+       "title": "Märchen, Fabel, Sage und Kurzgeschichte",
+       "region": "german-literature"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "deutsch-literatur-epochen-barock-klassik",
+     "title": "Literatur des 17. und 18. Jahrhunderts",
+     "title_en": "Literature of the 17th and 18th centuries",
+     "star": 1,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "deutsch-literatur-erzaehlende-texte",
+       "title": "Märchen, Fabel, Sage und Kurzgeschichte",
+       "region": "german-literature"
+      },
+      {
+       "id": "deutsch-literatur-gedichte",
+       "title": "Gedichte: Vers, Strophe und Reim",
+       "region": "german-poetry"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "deutsch-literatur-epochen-romantik-gegenwart",
+     "title": "Literatur vom 19. Jahrhundert bis heute",
+     "title_en": "Literature from the 19th century to today",
+     "star": 0,
+     "lone": null,
+     "pre_in": [
+      2
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": [
+    3
+   ],
+   "topics": [
+    "deutsch-literatur"
+   ],
+   "sectorId": "german-reading-literature"
   },
   {
    "id": "german-reading",
@@ -6531,7 +8577,11 @@
      "no_data": true
     }
    ],
-   "deco_stars": []
+   "deco_stars": [],
+   "sectorId": "german-reading-literature",
+   "topics": [
+    "deutsch-texte"
+   ]
   },
   {
    "id": "german-vocabulary-language",
@@ -6696,7 +8746,12 @@
      "no_data": true
     }
    ],
-   "deco_stars": []
+   "deco_stars": [],
+   "sectorId": "german-vocabulary",
+   "topics": [
+    "deutsch-sprache",
+    "deutsch-wortschatz"
+   ]
   },
   {
    "id": "german-word-classes",
@@ -6887,7 +8942,12 @@
      "no_data": false
     }
    ],
-   "deco_stars": []
+   "deco_stars": [],
+   "sectorId": "german-words",
+   "topics": [
+    "deutsch-formen",
+    "deutsch-woerter"
+   ]
   },
   {
    "id": "german-spelling-rules",
@@ -6991,7 +9051,11 @@
      "no_data": false
     }
    ],
-   "deco_stars": []
+   "deco_stars": [],
+   "sectorId": "german-sentences-spelling",
+   "topics": [
+    "deutsch-rechtschreibung"
+   ]
   },
   {
    "id": "german-verb-forms",
@@ -7118,133 +9182,87 @@
      "no_data": false
     }
    ],
-   "deco_stars": []
+   "deco_stars": [],
+   "sectorId": "german-words",
+   "topics": [
+    "deutsch-formen"
+   ]
   },
   {
    "id": "german-sentences",
-   "name": "句子与语言系统",
+   "name": "句型与逗号",
    "subject": "german",
    "sector": "句子与正字法",
-   "level": 2,
+   "level": 3,
    "parent": "german-word-classes",
    "also": [
-    "german-verb-forms"
+    "german-sentence-parts"
    ],
    "needs": {
-    "german-word-classes": 8,
-    "german-verb-forms": 1
+    "german-sentence-parts": 1,
+    "german-word-classes": 4
    },
    "con": "Leo",
    "con_zh": "狮子座",
    "con_la": "Leo",
-   "old_con": "Leo",
+   "old_con": null,
    "vis": "full",
-   "n": 9,
+   "n": 5,
    "stars": 9,
-   "seq_on": 8,
-   "seq_pairs": 8,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     184.0,
-     51.42,
-     2.97
-    ],
-    [
-     174.06,
-     39.21,
-     3.88
-    ],
-    [
-     143.55,
-     55.5,
-     3.43
-    ],
-    [
-     139.63,
-     76.06,
-     2.01
-    ],
-    [
-     67.02,
-     70.57,
-     2.56
-    ],
-    [
-     16.0,
-     101.07,
-     2.14
-    ],
-    [
-     65.12,
-     99.85,
-     3.33
-    ],
-    [
-     156.68,
-     120.79,
-     1.36
-    ],
-    [
-     157.27,
-     93.22,
-     3.48
-    ]
-   ],
    "lines": [
     {
-     "a": 1,
-     "b": 0,
+     "a": 7,
+     "b": 8,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 8,
+     "b": 3,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 3,
      "kind": "seq",
      "prereq": true
     },
     {
-     "a": 2,
-     "b": 1,
+     "a": 5,
+     "b": 4,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 5,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 6,
      "kind": "seq",
      "prereq": true
     },
     {
      "a": 3,
      "b": 2,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     },
     {
-     "a": 4,
-     "b": 3,
-     "kind": "shape",
+     "a": 2,
+     "b": 1,
+     "kind": "deco",
      "prereq": false
     },
     {
-     "a": 8,
-     "b": 3,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 4,
-     "b": 5,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 5,
-     "b": 6,
-     "kind": "seq",
+     "a": 1,
+     "b": 0,
+     "kind": "deco",
      "prereq": false
-    },
-    {
-     "a": 6,
-     "b": 7,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 7,
-     "b": 8,
-     "kind": "seq",
-     "prereq": true
     }
    ],
    "units": [
@@ -7253,11 +9271,11 @@
      "id": "deutsch-saetze-satzarten",
      "title": "Satzarten und Satzschlusszeichen",
      "title_en": "Sentence types and end punctuation",
-     "star": 4,
+     "star": 7,
      "lone": null,
      "pre_in": [],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
@@ -7265,13 +9283,13 @@
      "id": "deutsch-saetze-direkte-rede",
      "title": "Direkte und indirekte Rede",
      "title_en": "Direct and reported speech",
-     "star": 5,
+     "star": 6,
      "lone": null,
      "pre_in": [
       1
      ],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
@@ -7279,7 +9297,7 @@
      "id": "deutsch-saetze-komma",
      "title": "Kommaregeln",
      "title_en": "Comma rules",
-     "star": 6,
+     "star": 5,
      "lone": null,
      "pre_in": [
       1
@@ -7287,15 +9305,202 @@
      "pre_out": [
       {
        "id": "deutsch-woerter-verb",
-       "title": "Verbs: infinitive and finite form",
+       "title": "Verb: Grundform und Personalform",
        "region": "german-word-classes"
       }
      ],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
      "n": 4,
+     "id": "deutsch-saetze-haupt-nebensatz",
+     "title": "Hauptsatz und Nebensatz",
+     "title_en": "Main and subordinate clauses",
+     "star": 4,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "deutsch-saetze-verbale-teile",
+       "title": "Verbale Teile im Satz",
+       "region": "german-sentence-parts"
+      },
+      {
+       "id": "deutsch-woerter-partikel",
+       "title": "Partikeln: Präposition, Konjunktion und weitere",
+       "region": "german-word-classes"
+      },
+      {
+       "id": "deutsch-woerter-pronomen",
+       "title": "Pronomen und Artikel",
+       "region": "german-word-classes"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 5,
+     "id": "deutsch-sprache-sprachsystem",
+     "title": "Sprache als System",
+     "title_en": "Language as a system",
+     "star": 3,
+     "lone": null,
+     "pre_in": [
+      4
+     ],
+     "pre_out": [
+      {
+       "id": "deutsch-woerter-wortbausteine",
+       "title": "Wortstamm, Vor- und Nachsilben",
+       "region": "german-word-classes"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": [
+    0,
+    1,
+    2,
+    8
+   ],
+   "sectorId": "german-sentences-spelling",
+   "topics": [
+    "deutsch-saetze",
+    "deutsch-sprache"
+   ]
+  },
+  {
+   "id": "german-sentence-parts",
+   "name": "句子成分",
+   "subject": "german",
+   "sector": "句子与正字法",
+   "level": 2,
+   "parent": "german-word-classes",
+   "also": [
+    "german-verb-forms"
+   ],
+   "needs": {
+    "german-verb-forms": 1,
+    "german-word-classes": 4
+   },
+   "con": "Her",
+   "con_zh": "武仙座",
+   "con_la": "Hercules",
+   "old_con": null,
+   "vis": "full",
+   "n": 4,
+   "stars": 17,
+   "lines": [
+    {
+     "a": 8,
+     "b": 6,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 5,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 5,
+     "b": 9,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 9,
+     "b": 13,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 13,
+     "b": 14,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 14,
+     "b": 15,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 15,
+     "b": 16,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 4,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 9,
+     "b": 10,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 12,
+     "b": 11,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 11,
+     "b": 10,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 10,
+     "b": 4,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 3,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 0,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 6,
+     "kind": "seq",
+     "prereq": true
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
      "id": "deutsch-saetze-satzglieder-proben",
      "title": "Satzglieder und Proben",
      "title_en": "Sentence parts and tests",
@@ -7305,123 +9510,96 @@
      "pre_out": [
       {
        "id": "deutsch-woerter-verb",
-       "title": "Verbs: infinitive and finite form",
+       "title": "Verb: Grundform und Personalform",
        "region": "german-word-classes"
       }
      ],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
-     "n": 5,
+     "n": 2,
      "id": "deutsch-saetze-subjekt-objekte",
      "title": "Subjekt und Objekte",
      "title_en": "Subject and objects",
-     "star": 8,
+     "star": 6,
      "lone": null,
      "pre_in": [
-      4
+      1
      ],
      "pre_out": [
       {
        "id": "deutsch-formen-faelle",
-       "title": "The four cases",
+       "title": "Die vier Fälle",
        "region": "german-word-classes"
       }
      ],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
-     "n": 6,
+     "n": 3,
      "id": "deutsch-saetze-praepositionalgruppen",
      "title": "Präpositionalgruppen",
      "title_en": "Prepositional phrases",
-     "star": 3,
+     "star": 5,
      "lone": null,
      "pre_in": [
-      5
+      2
      ],
      "pre_out": [
       {
        "id": "deutsch-woerter-partikel",
-       "title": "Particles: prepositions, conjunctions and others",
+       "title": "Partikeln: Präposition, Konjunktion und weitere",
        "region": "german-word-classes"
       }
      ],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
-     "n": 7,
+     "n": 4,
      "id": "deutsch-saetze-verbale-teile",
      "title": "Verbale Teile im Satz",
      "title_en": "Verb parts in a sentence",
-     "star": 2,
+     "star": 9,
      "lone": null,
      "pre_in": [],
      "pre_out": [
       {
-       "id": "deutsch-woerter-verb",
-       "title": "Verbs: infinitive and finite form",
-       "region": "german-word-classes"
-      },
-      {
        "id": "deutsch-formen-praesens-praeteritum-perfekt",
-       "title": "Present, simple past and present perfect",
+       "title": "Präsens, Präteritum und Perfekt",
        "region": "german-verb-forms"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 8,
-     "id": "deutsch-saetze-haupt-nebensatz",
-     "title": "Hauptsatz und Nebensatz",
-     "title_en": "Main and subordinate clauses",
-     "star": 1,
-     "lone": null,
-     "pre_in": [
-      7
-     ],
-     "pre_out": [
-      {
-       "id": "deutsch-woerter-pronomen",
-       "title": "Pronouns and articles",
-       "region": "german-word-classes"
       },
       {
-       "id": "deutsch-woerter-partikel",
-       "title": "Particles: prepositions, conjunctions and others",
+       "id": "deutsch-woerter-verb",
+       "title": "Verb: Grundform und Personalform",
        "region": "german-word-classes"
       }
      ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 9,
-     "id": "deutsch-sprache-sprachsystem",
-     "title": "Sprache als System",
-     "title_en": "Language as a system",
-     "star": 0,
-     "lone": null,
-     "pre_in": [
-      8
-     ],
-     "pre_out": [
-      {
-       "id": "deutsch-woerter-wortbausteine",
-       "title": "Word stems, prefixes and suffixes",
-       "region": "german-word-classes"
-      }
-     ],
-     "moved": false,
+     "moved": true,
      "no_data": false
     }
    ],
-   "deco_stars": []
+   "deco_stars": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    8,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "topics": [
+    "deutsch-saetze"
+   ],
+   "sectorId": "german-sentences-spelling"
   },
   {
    "id": "physics-forces",
@@ -7430,9 +9608,7 @@
    "sector": "力学",
    "level": 0,
    "parent": null,
-   "also": [
-    "physics-motion-energy"
-   ],
+   "also": [],
    "needs": {
     "physics-motion-energy": 1
    },
@@ -7525,108 +9701,78 @@
    "deco_stars": [
     2,
     3
+   ],
+   "sectorId": "physics-mechanics",
+   "topics": [
+    "physik-mechanik"
    ]
   },
   {
    "id": "physics-motion-energy",
-   "name": "运动、功与能",
+   "name": "运动与牛顿",
    "subject": "physics",
    "sector": "力学",
    "level": 1,
    "parent": "physics-forces",
-   "also": [
-    "physics-heat"
-   ],
+   "also": [],
    "needs": {
-    "physics-forces": 3,
-    "physics-heat": 1
+    "physics-forces": 1
    },
    "con": "Cep",
    "con_zh": "仙王座",
    "con_la": "Cepheus",
-   "old_con": "Aql",
+   "old_con": null,
    "vis": "full",
-   "n": 11,
+   "n": 5,
    "stars": 10,
-   "seq_on": 9,
-   "seq_pairs": 9,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     143.9,
-     101.61,
-     4.21
-    ],
-    [
-     135.52,
-     111.14,
-     3.41
-    ],
-    [
-     112.3,
-     111.09,
-     2.45
-    ],
-    [
-     101.55,
-     65.13,
-     3.23
-    ],
-    [
-     57.39,
-     16.0,
-     3.21
-    ],
-    [
-     56.1,
-     87.05,
-     3.5
-    ],
-    [
-     61.1,
-     134.63,
-     4.07
-    ],
-    [
-     75.01,
-     137.5,
-     3.39
-    ],
-    [
-     71.14,
-     144.0,
-     4.18
-    ],
-    [
-     96.09,
-     134.67,
-     4.23
-    ]
-   ],
    "lines": [
     {
+     "a": 0,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
      "a": 1,
-     "b": 0,
-     "kind": "seq",
+     "b": 2,
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 2,
-     "b": 1,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 3,
-     "b": 2,
-     "kind": "shape",
-     "prereq": true
+     "b": 9,
+     "kind": "deco",
+     "prereq": false
     },
     {
      "a": 9,
-     "b": 2,
+     "b": 8,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 8,
+     "b": 7,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 6,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 5,
      "kind": "seq",
      "prereq": true
+    },
+    {
+     "a": 5,
+     "b": 4,
+     "kind": "seq",
+     "prereq": false
     },
     {
      "a": 4,
@@ -7636,38 +9782,14 @@
     },
     {
      "a": 3,
-     "b": 5,
+     "b": 2,
      "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 4,
-     "b": 5,
-     "kind": "shape",
-     "prereq": false
+     "prereq": true
     },
     {
      "a": 5,
-     "b": 6,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 6,
-     "b": 7,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 7,
-     "b": 8,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 8,
-     "b": 9,
-     "kind": "seq",
+     "b": 3,
+     "kind": "shape",
      "prereq": false
     }
    ],
@@ -7677,11 +9799,17 @@
      "id": "physik-praxis-messen-energiesparen-steuern",
      "title": "Messen, Energie sparen und Steuern in der Praxis",
      "title_en": "Measuring, saving energy and control in practice",
-     "star": 4,
+     "star": 6,
      "lone": null,
      "pre_in": [],
-     "pre_out": [],
-     "moved": false,
+     "pre_out": [
+      {
+       "id": "daten-mittelwert-median-und-modalwert",
+       "title": "Mittelwert, Median und Modalwert",
+       "region": "math-data-chance"
+      }
+     ],
+     "moved": true,
      "no_data": false
     },
     {
@@ -7689,13 +9817,19 @@
      "id": "physik-mechanik-bewegung-geschwindigkeit-und-beschleunigung",
      "title": "Bewegung, Geschwindigkeit und Beschleunigung",
      "title_en": "Motion, velocity and acceleration",
-     "star": 3,
+     "star": 5,
      "lone": null,
      "pre_in": [
       1
      ],
-     "pre_out": [],
-     "moved": false,
+     "pre_out": [
+      {
+       "id": "gleichungen-lineare-funktionen",
+       "title": "Lineare Funktionen",
+       "region": "math-functions-basics"
+      }
+     ],
+     "moved": true,
      "no_data": false
     },
     {
@@ -7703,13 +9837,18 @@
      "id": "physik-mechanik-kraefte-zusammensetzen-und-gleichgewicht",
      "title": "Kräfte zusammensetzen und Kräftegleichgewicht",
      "title_en": "Combining forces and equilibrium",
-     "star": 5,
+     "star": 4,
      "lone": null,
      "pre_in": [],
      "pre_out": [
       {
+       "id": "geometrie-parallelogramme-und-besondere-vierecke",
+       "title": "Parallelogramme und besondere Vierecke",
+       "region": "math-triangles-proof"
+      },
+      {
        "id": "physik-mechanik-masse-dichte-und-gewichtskraft",
-       "title": "Mass, density and weight",
+       "title": "Masse, Dichte und Gewichtskraft",
        "region": "physics-forces"
       }
      ],
@@ -7721,7 +9860,7 @@
      "id": "physik-mechanik-kraefte-elastische-kraft-und-reibung",
      "title": "Kräfte, elastische Kraft und Reibung",
      "title_en": "Forces, elastic force and friction",
-     "star": 6,
+     "star": 3,
      "lone": null,
      "pre_in": [
       3
@@ -7732,153 +9871,537 @@
     },
     {
      "n": 5,
-     "id": "physik-mechanik-arbeit-leistung-und-einfache-maschinen",
-     "title": "Arbeit, Leistung und einfache Maschinen",
-     "title_en": "Work, power and simple machines",
-     "star": 7,
-     "lone": null,
-     "pre_in": [
-      2,
-      3,
-      4
-     ],
-     "pre_out": [
-      {
-       "id": "physik-mechanik-masse-dichte-und-gewichtskraft",
-       "title": "Mass, density and weight",
-       "region": "physics-forces"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 6,
-     "id": "physik-mechanik-mechanische-energie-und-energieerhaltung",
-     "title": "Mechanische Energie und Energieerhaltung",
-     "title_en": "Mechanical energy and conservation of energy",
-     "star": 8,
-     "lone": null,
-     "pre_in": [
-      2,
-      4,
-      5
-     ],
-     "pre_out": [
-      {
-       "id": "physik-mechanik-masse-dichte-und-gewichtskraft",
-       "title": "Mass, density and weight",
-       "region": "physics-forces"
-      },
-      {
-       "id": "physik-waerme-teilchenmodell-temperatur-und-waerme",
-       "title": "Particle model, temperature and heat",
-       "region": "physics-heat"
-      }
-     ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 7,
      "id": "physik-mechanik-newtonsche-gesetze",
      "title": "Newtonsche Gesetze",
      "title_en": "Newton's laws",
-     "star": 9,
-     "lone": null,
-     "pre_in": [
-      2,
-      3,
-      4
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 8,
-     "id": "physik-mechanik-freier-fall-und-wurfbewegungen",
-     "title": "Freier Fall und Wurfbewegungen",
-     "title_en": "Free fall and projectile motion",
      "star": 2,
      "lone": null,
      "pre_in": [
       2,
-      7
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 9,
-     "id": "physik-mechanik-kreisbewegung-und-gravitation",
-     "title": "Kreisbewegung und Gravitation",
-     "title_en": "Circular motion and gravitation",
-     "star": 1,
-     "lone": null,
-     "pre_in": [
-      2,
-      7,
-      8
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 10,
-     "id": "physik-mechanik-mechanische-schwingungen",
-     "title": "Mechanische Schwingungen",
-     "title_en": "Mechanical oscillations",
-     "star": 0,
-     "lone": null,
-     "pre_in": [
       3,
-      4,
-      7
+      4
      ],
      "pre_out": [],
      "moved": true,
      "no_data": false
-    },
-    {
-     "n": 11,
-     "id": "physik-mechanik-impuls-und-stoesse",
-     "title": "Impuls und Stösse",
-     "title_en": "Momentum and collisions",
-     "star": null,
-     "lone": [
-      94.37,
-      120.96,
-      4.25
-     ],
-     "pre_in": [
-      2,
-      4,
-      6,
-      7
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
     }
    ],
-   "deco_stars": []
+   "deco_stars": [
+    0,
+    1,
+    7,
+    8,
+    9
+   ],
+   "sectorId": "physics-mechanics",
+   "topics": [
+    "physik-mechanik",
+    "physik-praxis"
+   ]
   },
   {
-   "id": "physics-heat",
-   "name": "热与物质",
+   "id": "physics-work-energy",
+   "name": "功与能",
    "subject": "physics",
-   "sector": "热学",
+   "sector": "力学",
    "level": 2,
    "parent": "physics-motion-energy",
    "also": [
     "physics-forces"
    ],
    "needs": {
+    "physics-motion-energy": 5,
     "physics-forces": 2,
-    "physics-motion-energy": 2
+    "physics-heat": 1
+   },
+   "con": "Tel",
+   "con_zh": "望远镜座",
+   "con_la": "Telescopium",
+   "old_con": null,
+   "vis": "none",
+   "n": 2,
+   "stars": 3,
+   "lines": [
+    {
+     "a": 2,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 0,
+     "b": 1,
+     "kind": "seq",
+     "prereq": true
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "physik-mechanik-arbeit-leistung-und-einfache-maschinen",
+     "title": "Arbeit, Leistung und einfache Maschinen",
+     "title_en": "Work, power and simple machines",
+     "star": 0,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "physik-mechanik-bewegung-geschwindigkeit-und-beschleunigung",
+       "title": "Bewegung, Geschwindigkeit und Beschleunigung",
+       "region": "physics-motion-energy"
+      },
+      {
+       "id": "physik-mechanik-kraefte-elastische-kraft-und-reibung",
+       "title": "Kräfte, elastische Kraft und Reibung",
+       "region": "physics-motion-energy"
+      },
+      {
+       "id": "physik-mechanik-kraefte-zusammensetzen-und-gleichgewicht",
+       "title": "Kräfte zusammensetzen und Kräftegleichgewicht",
+       "region": "physics-motion-energy"
+      },
+      {
+       "id": "physik-mechanik-masse-dichte-und-gewichtskraft",
+       "title": "Masse, Dichte und Gewichtskraft",
+       "region": "physics-forces"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "physik-mechanik-mechanische-energie-und-energieerhaltung",
+     "title": "Mechanische Energie und Energieerhaltung",
+     "title_en": "Mechanical energy and conservation of energy",
+     "star": 1,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [
+      {
+       "id": "physik-mechanik-bewegung-geschwindigkeit-und-beschleunigung",
+       "title": "Bewegung, Geschwindigkeit und Beschleunigung",
+       "region": "physics-motion-energy"
+      },
+      {
+       "id": "physik-mechanik-kraefte-elastische-kraft-und-reibung",
+       "title": "Kräfte, elastische Kraft und Reibung",
+       "region": "physics-motion-energy"
+      },
+      {
+       "id": "physik-mechanik-masse-dichte-und-gewichtskraft",
+       "title": "Masse, Dichte und Gewichtskraft",
+       "region": "physics-forces"
+      },
+      {
+       "id": "physik-waerme-teilchenmodell-temperatur-und-waerme",
+       "title": "Teilchenmodell, Temperatur und Wärme",
+       "region": "physics-heat"
+      },
+      {
+       "id": "zahlen-rechnen-mit-quadratwurzeln",
+       "title": "Rechnen mit Quadratwurzeln",
+       "region": "math-quadratics"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": [
+    2
+   ],
+   "topics": [
+    "physik-mechanik"
+   ],
+   "sectorId": "physics-mechanics"
+  },
+  {
+   "id": "physics-throws-orbits",
+   "name": "抛体与轨道",
+   "subject": "physics",
+   "sector": "力学",
+   "level": 3,
+   "parent": "physics-motion-energy",
+   "also": [
+    "physics-work-energy"
+   ],
+   "needs": {
+    "physics-motion-energy": 10,
+    "physics-work-energy": 1
+   },
+   "con": "Sgr",
+   "con_zh": "人马座",
+   "con_la": "Sagittarius",
+   "old_con": null,
+   "vis": "part",
+   "n": 4,
+   "stars": 25,
+   "lines": [
+    {
+     "a": 14,
+     "b": 9,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 9,
+     "b": 10,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 10,
+     "b": 11,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 11,
+     "b": 12,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 17,
+     "b": 16,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 16,
+     "b": 8,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 8,
+     "b": 7,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 11,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 0,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 2,
+     "b": 3,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 3,
+     "b": 4,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 5,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 5,
+     "b": 6,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 7,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 7,
+     "b": 10,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 10,
+     "b": 13,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 9,
+     "b": 13,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 8,
+     "b": 9,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 8,
+     "b": 15,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 15,
+     "b": 6,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 6,
+     "b": 18,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 18,
+     "b": 19,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 19,
+     "b": 20,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 20,
+     "b": 21,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 21,
+     "b": 22,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 18,
+     "b": 23,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 23,
+     "b": 24,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 24,
+     "b": 6,
+     "kind": "deco",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "physik-mechanik-freier-fall-und-wurfbewegungen",
+     "title": "Freier Fall und Wurfbewegungen",
+     "title_en": "Free fall and projectile motion",
+     "star": 16,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "geometrie-trigonometrie",
+       "title": "Trigonometrie",
+       "region": "math-circles-similarity-trig"
+      },
+      {
+       "id": "gleichungen-quadratische-funktionen",
+       "title": "Quadratische Funktionen",
+       "region": "math-functions-basics"
+      },
+      {
+       "id": "physik-mechanik-bewegung-geschwindigkeit-und-beschleunigung",
+       "title": "Bewegung, Geschwindigkeit und Beschleunigung",
+       "region": "physics-motion-energy"
+      },
+      {
+       "id": "physik-mechanik-newtonsche-gesetze",
+       "title": "Newtonsche Gesetze",
+       "region": "physics-motion-energy"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "physik-mechanik-kreisbewegung-und-gravitation",
+     "title": "Kreisbewegung und Gravitation",
+     "title_en": "Circular motion and gravitation",
+     "star": 8,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [
+      {
+       "id": "geometrie-kreis-umfang-flaeche-und-sektor",
+       "title": "Kreis: Umfang, Fläche und Sektor",
+       "region": "math-circles-similarity-trig"
+      },
+      {
+       "id": "gleichungen-bogenmass-und-einheitskreis",
+       "title": "Bogenmass und Einheitskreis",
+       "region": "math-trig-functions"
+      },
+      {
+       "id": "physik-mechanik-bewegung-geschwindigkeit-und-beschleunigung",
+       "title": "Bewegung, Geschwindigkeit und Beschleunigung",
+       "region": "physics-motion-energy"
+      },
+      {
+       "id": "physik-mechanik-newtonsche-gesetze",
+       "title": "Newtonsche Gesetze",
+       "region": "physics-motion-energy"
+      },
+      {
+       "id": "zahlen-potenzen-und-potenzgesetze",
+       "title": "Potenzen und Potenzgesetze",
+       "region": "math-rational-powers"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "physik-mechanik-mechanische-schwingungen",
+     "title": "Mechanische Schwingungen",
+     "title_en": "Mechanical oscillations",
+     "star": 9,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "gleichungen-trigonometrische-funktionen",
+       "title": "Trigonometrische Funktionen",
+       "region": "math-trig-functions"
+      },
+      {
+       "id": "physik-mechanik-kraefte-elastische-kraft-und-reibung",
+       "title": "Kräfte, elastische Kraft und Reibung",
+       "region": "physics-motion-energy"
+      },
+      {
+       "id": "physik-mechanik-kraefte-zusammensetzen-und-gleichgewicht",
+       "title": "Kräfte zusammensetzen und Kräftegleichgewicht",
+       "region": "physics-motion-energy"
+      },
+      {
+       "id": "physik-mechanik-newtonsche-gesetze",
+       "title": "Newtonsche Gesetze",
+       "region": "physics-motion-energy"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 4,
+     "id": "physik-mechanik-impuls-und-stoesse",
+     "title": "Impuls und Stösse",
+     "title_en": "Momentum and collisions",
+     "star": 13,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "gleichungen-lineare-gleichungssysteme",
+       "title": "Lineare Gleichungssysteme",
+       "region": "math-linear-equations"
+      },
+      {
+       "id": "physik-mechanik-bewegung-geschwindigkeit-und-beschleunigung",
+       "title": "Bewegung, Geschwindigkeit und Beschleunigung",
+       "region": "physics-motion-energy"
+      },
+      {
+       "id": "physik-mechanik-kraefte-elastische-kraft-und-reibung",
+       "title": "Kräfte, elastische Kraft und Reibung",
+       "region": "physics-motion-energy"
+      },
+      {
+       "id": "physik-mechanik-mechanische-energie-und-energieerhaltung",
+       "title": "Mechanische Energie und Energieerhaltung",
+       "region": "physics-work-energy"
+      },
+      {
+       "id": "physik-mechanik-newtonsche-gesetze",
+       "title": "Newtonsche Gesetze",
+       "region": "physics-motion-energy"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    10,
+    11,
+    12,
+    14,
+    15,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24
+   ],
+   "topics": [
+    "physik-mechanik"
+   ],
+   "sectorId": "physics-mechanics"
+  },
+  {
+   "id": "physics-heat",
+   "name": "热与物质",
+   "subject": "physics",
+   "sector": "热学",
+   "level": 3,
+   "parent": "physics-work-energy",
+   "also": [
+    "physics-forces"
+   ],
+   "needs": {
+    "physics-forces": 2,
+    "physics-work-energy": 2
    },
    "con": "Sct",
    "con_zh": "盾牌座",
@@ -8017,18 +10540,24 @@
      "no_data": false
     }
    ],
-   "deco_stars": []
+   "deco_stars": [],
+   "sectorId": "physics-heat",
+   "topics": [
+    "physik-waerme"
+   ]
   },
   {
    "id": "physics-waves-sound-light",
    "name": "振动、声与光",
    "subject": "physics",
    "sector": "波、声与光",
-   "level": 2,
+   "level": 4,
    "parent": "physics-motion-energy",
-   "also": [],
+   "also": [
+    "physics-throws-orbits"
+   ],
    "needs": {
-    "physics-motion-energy": 1
+    "physics-throws-orbits": 1
    },
    "con": "Lyr",
    "con_zh": "天琴座",
@@ -8190,90 +10719,70 @@
    ],
    "deco_stars": [
     1
+   ],
+   "sectorId": "physics-waves",
+   "topics": [
+    "physik-mechanik",
+    "physik-optik-akustik"
    ]
   },
   {
    "id": "physics-circuits-magnetism",
-   "name": "电路与电磁",
+   "name": "电流与电阻",
    "subject": "physics",
    "sector": "电与磁",
-   "level": 3,
+   "level": 5,
    "parent": "physics-waves-sound-light",
    "also": [
     "physics-motion-energy"
    ],
    "needs": {
-    "physics-motion-energy": 1,
-    "physics-waves-sound-light": 1
+    "physics-motion-energy": 1
    },
    "con": "CMa",
    "con_zh": "大犬座",
    "con_la": "Canis Maior",
-   "old_con": "Cyg",
+   "old_con": null,
    "vis": "full",
-   "n": 9,
+   "n": 4,
    "stars": 11,
-   "seq_on": 8,
-   "seq_pairs": 8,
-   "order_violations": 0,
-   "star_xy": [
-    [
-     50.86,
-     138.27,
-     2.45
-    ],
-    [
-     74.37,
-     116.86,
-     1.83
-    ],
-    [
-     82.51,
-     98.77,
-     3.02
-    ],
-    [
-     111.82,
-     48.97,
-     -1.44
-    ],
-    [
-     149.14,
-     58.81,
-     1.98
-    ],
-    [
-     93.38,
-     51.24,
-     4.36
-    ],
-    [
-     96.65,
-     16.0,
-     4.08
-    ],
-    [
-     80.48,
-     41.39,
-     4.11
-    ],
-    [
-     84.98,
-     127.45,
-     3.49
-    ],
-    [
-     89.83,
-     134.67,
-     1.5
-    ],
-    [
-     148.15,
-     144.0,
-     3.02
-    ]
-   ],
    "lines": [
+    {
+     "a": 3,
+     "b": 4,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 2,
+     "b": 3,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 1,
+     "b": 8,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 8,
+     "b": 9,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 9,
+     "b": 10,
+     "kind": "deco",
+     "prereq": false
+    },
     {
      "a": 0,
      "b": 1,
@@ -8281,63 +10790,27 @@
      "prereq": false
     },
     {
-     "a": 2,
-     "b": 1,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 1,
-     "b": 8,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
      "a": 3,
-     "b": 2,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 3,
-     "b": 4,
+     "b": 5,
      "kind": "deco",
      "prereq": false
     },
     {
      "a": 5,
-     "b": 3,
-     "kind": "seq",
-     "prereq": false
-    },
-    {
-     "a": 6,
-     "b": 5,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 7,
-     "b": 5,
-     "kind": "shape",
+     "b": 7,
+     "kind": "deco",
      "prereq": false
     },
     {
      "a": 7,
      "b": 6,
-     "kind": "seq",
-     "prereq": true
+     "kind": "deco",
+     "prereq": false
     },
     {
-     "a": 8,
-     "b": 9,
-     "kind": "seq",
-     "prereq": true
-    },
-    {
-     "a": 9,
-     "b": 10,
-     "kind": "seq",
+     "a": 6,
+     "b": 5,
+     "kind": "deco",
      "prereq": false
     }
    ],
@@ -8347,47 +10820,19 @@
      "id": "physik-elektrizitaet-ladung-strom-und-stromkreise",
      "title": "Ladung, Strom und Stromkreise",
      "title_en": "Charge, current and circuits",
-     "star": 7,
+     "star": 1,
      "lone": null,
      "pre_in": [],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
      "n": 2,
-     "id": "physik-elektrizitaet-magnetfeld-und-elektromagnet",
-     "title": "Magnetfeld und Elektromagnet",
-     "title_en": "Magnetic field and electromagnet",
-     "star": 6,
-     "lone": null,
-     "pre_in": [
-      1
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 3,
-     "id": "physik-elektrizitaet-kraefte-im-magnetfeld-und-elektromotor",
-     "title": "Kräfte im Magnetfeld und Elektromotor",
-     "title_en": "Forces in a magnetic field and the electric motor",
-     "star": 5,
-     "lone": null,
-     "pre_in": [
-      2
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 4,
      "id": "physik-elektrizitaet-widerstand-und-ohmsches-gesetz",
      "title": "Widerstand und ohmsches Gesetz",
      "title_en": "Resistance and Ohm's law",
-     "star": 3,
+     "star": 2,
      "lone": null,
      "pre_in": [
       1
@@ -8395,117 +10840,321 @@
      "pre_out": [
       {
        "id": "physik-praxis-messen-energiesparen-steuern",
-       "title": "Measuring, saving energy and control in practice",
+       "title": "Messen, Energie sparen und Steuern in der Praxis",
        "region": "physics-motion-energy"
+      },
+      {
+       "id": "prozentrechnung-verhaeltnisse-und-proportionalitaet",
+       "title": "Verhältnisse und Proportionalität",
+       "region": "math-ratio-percent"
       }
      ],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
-     "n": 5,
+     "n": 3,
      "id": "physik-elektrizitaet-elektrische-energie-leistung-und-haushalt",
      "title": "Elektrische Energie, Leistung und Haushalt",
      "title_en": "Electrical energy, power and the household",
-     "star": 2,
+     "star": 3,
      "lone": null,
      "pre_in": [
       1,
-      4
+      2
      ],
      "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     },
     {
-     "n": 6,
+     "n": 4,
      "id": "physik-elektrizitaet-schaltungen-und-innenwiderstand-berechnen",
      "title": "Schaltungen und Innenwiderstand berechnen",
      "title_en": "Calculating circuits and internal resistance",
-     "star": 1,
+     "star": 4,
      "lone": null,
      "pre_in": [
       1,
-      4,
-      5
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 7,
-     "id": "physik-elektrizitaet-elektromagnetische-induktion",
-     "title": "Elektromagnetische Induktion",
-     "title_en": "Electromagnetic induction",
-     "star": 8,
-     "lone": null,
-     "pre_in": [
       2,
-      3,
-      6
-     ],
-     "pre_out": [],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 8,
-     "id": "physik-elektrizitaet-elektromagnetische-wellen-und-nachrichtentechnik",
-     "title": "Elektromagnetische Wellen und Nachrichtentechnik",
-     "title_en": "Electromagnetic waves and communication technology",
-     "star": 9,
-     "lone": null,
-     "pre_in": [
-      3,
-      4,
-      7
+      3
      ],
      "pre_out": [
       {
-       "id": "physik-optik-akustik-ausbreitung-reflexion-und-brechung-des-lichts",
-       "title": "Propagation, reflection and refraction of light",
-       "region": "physics-waves-sound-light"
+       "id": "gleichungen-lineare-gleichungssysteme",
+       "title": "Lineare Gleichungssysteme",
+       "region": "math-linear-equations"
       }
      ],
-     "moved": false,
-     "no_data": false
-    },
-    {
-     "n": 9,
-     "id": "physik-elektrizitaet-wechselstrom-transformator-und-selbstinduktion",
-     "title": "Wechselstrom, Transformator und Selbstinduktion",
-     "title_en": "Alternating current, transformer and self-induction",
-     "star": 10,
-     "lone": null,
-     "pre_in": [
-      2,
-      5,
-      7
-     ],
-     "pre_out": [],
-     "moved": false,
+     "moved": true,
      "no_data": false
     }
    ],
    "deco_stars": [
     0,
-    4
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sectorId": "physics-electricity",
+   "topics": [
+    "physik-elektrizitaet"
    ]
+  },
+  {
+   "id": "physics-magnets",
+   "name": "磁铁与电动机",
+   "subject": "physics",
+   "sector": "电与磁",
+   "level": 6,
+   "parent": "physics-circuits-magnetism",
+   "also": [],
+   "needs": {
+    "physics-circuits-magnetism": 2
+   },
+   "con": "Mic",
+   "con_zh": "显微镜座",
+   "con_la": "Microscopium",
+   "old_con": null,
+   "vis": "part",
+   "n": 3,
+   "stars": 5,
+   "lines": [
+    {
+     "a": 3,
+     "b": 4,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 4,
+     "b": 0,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 0,
+     "b": 1,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 2,
+     "b": 3,
+     "kind": "deco",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "physik-elektrizitaet-magnetfeld-und-elektromagnet",
+     "title": "Magnetfeld und Elektromagnet",
+     "title_en": "Magnetic field and electromagnet",
+     "star": 0,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "physik-elektrizitaet-ladung-strom-und-stromkreise",
+       "title": "Ladung, Strom und Stromkreise",
+       "region": "physics-circuits-magnetism"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "physik-elektrizitaet-kraefte-im-magnetfeld-und-elektromotor",
+     "title": "Kräfte im Magnetfeld und Elektromotor",
+     "title_en": "Forces in a magnetic field and the electric motor",
+     "star": 1,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "physik-elektrizitaet-elektromagnetische-induktion",
+     "title": "Elektromagnetische Induktion",
+     "title_en": "Electromagnetic induction",
+     "star": 2,
+     "lone": null,
+     "pre_in": [
+      1,
+      2
+     ],
+     "pre_out": [
+      {
+       "id": "gleichungen-ableitung-und-ableitungsregeln",
+       "title": "Ableitung und Ableitungsregeln",
+       "region": "math-calculus"
+      },
+      {
+       "id": "physik-elektrizitaet-schaltungen-und-innenwiderstand-berechnen",
+       "title": "Schaltungen und Innenwiderstand berechnen",
+       "region": "physics-circuits-magnetism"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": [
+    3,
+    4
+   ],
+   "topics": [
+    "physik-elektrizitaet"
+   ],
+   "sectorId": "physics-electricity"
+  },
+  {
+   "id": "physics-ac-radio",
+   "name": "交流电与无线电波",
+   "subject": "physics",
+   "sector": "电与磁",
+   "level": 7,
+   "parent": "physics-magnets",
+   "also": [
+    "physics-circuits-magnetism",
+    "physics-waves-sound-light"
+   ],
+   "needs": {
+    "physics-magnets": 4,
+    "physics-circuits-magnetism": 2,
+    "physics-waves-sound-light": 1
+   },
+   "con": "Pic",
+   "con_zh": "绘架座",
+   "con_la": "Pictor",
+   "old_con": null,
+   "vis": "none",
+   "n": 2,
+   "stars": 3,
+   "lines": [
+    {
+     "a": 0,
+     "b": 1,
+     "kind": "seq",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "kind": "deco",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "physik-elektrizitaet-wechselstrom-transformator-und-selbstinduktion",
+     "title": "Wechselstrom, Transformator und Selbstinduktion",
+     "title_en": "Alternating current, transformer and self-induction",
+     "star": 0,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "gleichungen-trigonometrische-funktionen",
+       "title": "Trigonometrische Funktionen",
+       "region": "math-trig-functions"
+      },
+      {
+       "id": "physik-elektrizitaet-elektrische-energie-leistung-und-haushalt",
+       "title": "Elektrische Energie, Leistung und Haushalt",
+       "region": "physics-circuits-magnetism"
+      },
+      {
+       "id": "physik-elektrizitaet-elektromagnetische-induktion",
+       "title": "Elektromagnetische Induktion",
+       "region": "physics-magnets"
+      },
+      {
+       "id": "physik-elektrizitaet-magnetfeld-und-elektromagnet",
+       "title": "Magnetfeld und Elektromagnet",
+       "region": "physics-magnets"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "physik-elektrizitaet-elektromagnetische-wellen-und-nachrichtentechnik",
+     "title": "Elektromagnetische Wellen und Nachrichtentechnik",
+     "title_en": "Electromagnetic waves and communication technology",
+     "star": 1,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "physik-elektrizitaet-elektromagnetische-induktion",
+       "title": "Elektromagnetische Induktion",
+       "region": "physics-magnets"
+      },
+      {
+       "id": "physik-elektrizitaet-kraefte-im-magnetfeld-und-elektromotor",
+       "title": "Kräfte im Magnetfeld und Elektromotor",
+       "region": "physics-magnets"
+      },
+      {
+       "id": "physik-elektrizitaet-widerstand-und-ohmsches-gesetz",
+       "title": "Widerstand und ohmsches Gesetz",
+       "region": "physics-circuits-magnetism"
+      },
+      {
+       "id": "physik-optik-akustik-ausbreitung-reflexion-und-brechung-des-lichts",
+       "title": "Ausbreitung, Reflexion und Brechung des Lichts",
+       "region": "physics-waves-sound-light"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    }
+   ],
+   "deco_stars": [
+    2
+   ],
+   "topics": [
+    "physik-elektrizitaet"
+   ],
+   "sectorId": "physics-electricity"
   },
   {
    "id": "physics-fields-modern",
    "name": "电场与近代物理",
    "subject": "physics",
    "sector": "电与磁",
-   "level": 4,
-   "parent": "physics-motion-energy",
+   "level": 8,
+   "parent": "physics-work-energy",
    "also": [
-    "physics-circuits-magnetism"
+    "physics-throws-orbits",
+    "physics-motion-energy",
+    "physics-circuits-magnetism",
+    "physics-ac-radio"
    ],
    "needs": {
-    "physics-motion-energy": 7,
-    "physics-circuits-magnetism": 2
+    "physics-circuits-magnetism": 1,
+    "physics-throws-orbits": 2,
+    "physics-motion-energy": 1,
+    "physics-work-energy": 4,
+    "physics-ac-radio": 1
    },
    "con": "Del",
    "con_zh": "海豚座",
@@ -8681,24 +11330,22 @@
    ],
    "deco_stars": [
     0
+   ],
+   "sectorId": "physics-electricity",
+   "topics": [
+    "physik-elektrizitaet",
+    "physik-modern"
    ]
   }
  ],
  "summary": {
-  "deco": 63,
-  "prereq_on_line": 119,
-  "seq": 243,
-  "shape": 28,
-  "seq_pairs": 245,
-  "seq_on": 243,
-  "lone": 1,
-  "viol": 0,
-  "units": 287,
-  "regions": 41,
-  "changed": 14,
+  "seq": 196,
+  "shape": 13,
+  "units": 268,
+  "regions": 70,
   "roots": {
    "math": [
-    "math-integers"
+    "math-counting-to-1000"
    ],
    "english": [
     "english-culture",
@@ -8709,6 +11356,7 @@
    "german": [
     "german-letters-sounds",
     "german-literature",
+    "german-poetry",
     "german-reading",
     "german-vocabulary-language",
     "german-word-classes"
