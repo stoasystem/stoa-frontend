@@ -9,12 +9,12 @@
  *   - A planet's name stands under it. An orbit whose names do not fit side by
  *     side becomes two or more, taken in turns, so nothing runs sideways out of
  *     the stage; a stage too low for its orbits scrolls up.
- *   - A route lifts off (from the ground, or from the planet it builds on) and
+ *   - A route lifts off (from the ground, the Foundations station, or the planet it builds on) and
  *     comes in along the orbit. Of a few ways to fly it takes the one that
  *     passes over the fewest names and planets. Only a few are ever shown at once,
  *     so routes do not keep clear of each other.
  */
-import type { PlacedNode } from '@/features/starmap/fold/foldTree'
+import { FOUNDATIONS, type PlacedNode } from '@/features/starmap/fold/foldTree'
 
 export type Point = { x: number; y: number }
 
@@ -31,8 +31,8 @@ export type OrbitStage = {
   /** Kept free at the sides for the map's own buttons. */
   left: number
   right: number
-  /** The Foundations station over the middle of the ground, with its name: how high it reaches, how far it goes to each side. */
-  station: { up: number; left: number; right: number } | null
+  /** The Foundations station over the middle of the ground, with its name: how high it reaches, its radius, how far it goes to each side. */
+  station: { up: number; r: number; left: number; right: number } | null
 }
 
 export type OrbitLayout = {
@@ -43,7 +43,7 @@ export type OrbitLayout = {
   orbits: string[]
   /** The route to each planet from what it hangs from. */
   routes: Map<string, string>
-  /** A route between any two: null is the ground. */
+  /** A route between any two: null is the ground, `FOUNDATIONS` the station. */
   fly: (from: string | null, to: string) => string
 }
 
@@ -204,8 +204,9 @@ export function orbitLayout(nodes: readonly OrbitNode[], stage: OrbitStage): Orb
     const target = byId.get(to)
     const b = at.get(to)
     if (!target || !b) return []
-    const source = from === null ? undefined : byId.get(from)
-    const start = source && at.get(source.id)
+    const { station } = stage
+    const source = from === null ? undefined : from === FOUNDATIONS ? (station ?? undefined) : byId.get(from)
+    const start = from === null || !source ? undefined : from === FOUNDATIONS && station ? { x: stage.width / 2, y: height - station.up + station.r } : at.get(from)
     let best: { points: Point[]; cost: number } | null = null
     const starts = start ? [start] : [30, 54, 84, 120, 160].flatMap((d) => [-d, d]).map((d) => ({ x: b.x + d, y: height }))
     for (const a of starts) {
@@ -228,7 +229,7 @@ export function orbitLayout(nodes: readonly OrbitNode[], stage: OrbitStage): Orb
     return best?.points ?? []
   }
   const routes = new Map<string, string>()
-  const known = (id: string | null) => (id !== null && byId.has(id) ? id : null)
+  const known = (id: string | null) => (id !== null && (byId.has(id) || (id === FOUNDATIONS && stage.station !== null)) ? id : null)
   for (const node of nodes) {
     if (node.band === 'horizon') continue
     const points = way(known(node.from), node.id)
