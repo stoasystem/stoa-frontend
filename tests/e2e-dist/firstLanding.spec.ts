@@ -158,8 +158,12 @@ test('the first star lit: Murmi beside the next star, on the whole view', async 
   await expect(reveal).toBeVisible({ timeout: 15000 })
   await expect(reveal).toContainText(`When a whole constellation is lit, it goes into your collection. Next: ${NAMES[SECOND]}`)
   await expect(reveal.getByRole('link', { name: 'Show me the next star' })).toBeVisible()
+  // The constellation tree steps aside for it: nothing lies over the bubble.
+  await expect(page.locator('[data-constellation-tree]')).toHaveCount(0)
+  await reveal.getByRole('link', { name: 'Show me the next star' }).click({ trial: true })
   await reveal.getByRole('button', { name: 'Got it' }).click()
   await expect(reveal).toBeHidden()
+  await expect(page.locator('[data-constellation-tree]')).toBeVisible()
 })
 
 // "About you" (#591): a newcomer whose profile has no year group is asked it,
