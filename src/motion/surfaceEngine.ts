@@ -17,6 +17,7 @@ export type EngineOptions = {
   surface: MotionTarget
   origin?: MotionTarget
   anchor?: string
+  lead?: 'corner'
   backdrop?: MotionTarget | readonly MotionTarget[]
   behind?: MotionTarget
   entrance: boolean
@@ -108,6 +109,8 @@ export function createSurfaceEngine(
   const progress = createProgress({ onFrame: paint, onArrive: arrive })
   let scene: Scene | null = null
   let hairline: Animation | null = null
+  /** Watches the surface's size while it moves. */
+  let size: ResizeObserver | null = null
   let goal: Goal = 'open'
   let closing = false
   /** With no origin: px it was dragged down before it set out, and whether it follows a finger rather than fades. */
@@ -139,6 +142,7 @@ export function createSurfaceEngine(
       grows: spec().grows,
       radius: Number.parseFloat(look.borderTopLeftRadius) || 0,
       originRadius: from ? Number.parseFloat(getComputedStyle(from).borderTopLeftRadius) || 0 : 0,
+      corner: options().lead === 'corner',
     })
     const parts = (name: string) => Array.from(root.querySelectorAll<HTMLElement>(`[data-motion-part="${name}"]`))
     const matched = match ? root.querySelector<HTMLElement>(match) : null
@@ -175,22 +179,57 @@ export function createSurfaceEngine(
     }
   }
 
-  /** Ready to move: measured, and no other animation of its own in the way. False with no layout to measure. */
+  /**
+   * Ready to move: measured, and no other animation of its own in the way.
+   * False with no layout to measure. When another element has become the
+   * surface under way, that one goes on from the same progress.
+   */
   function begin(): boolean {
-    if (scene) return true
+    if (scene) {
+      const now = find(options().surface)
+      if (!now || now === scene.root) return true
+      drop()
+    }
     moving.clear()
     scene = measure()
     if (!scene) return false
     const { root } = scene
+    if (typeof ResizeObserver !== 'undefined') {
+      size = new ResizeObserver(remeasure)
+      size.observe(root)
+    }
     for (const animation of root.getAnimations?.() ?? []) {
       // Leaving during an entrance of its own (CSS): from about as far as that had come.
       const come = options().entrance ? null : animation.effect?.getComputedTiming().progress
       if (come) progress.hold(1 - (1 - come) ** 3)
       animation.cancel()
     }
-    root.setAttribute('data-motion-moving', spec().grows)
-    if (scene.growth) hairline = carryHairline(root, scene.growth.inset.top)
+    root.setAttribute('data-motion-moving', options().lead ?? spec().grows)
+    if (scene.growth && !options().lead) hairline = carryHairline(root, scene.growth.inset.top)
     return true
+  }
+
+  /** Its size changed under way (a keyboard, a rotation): the same progress, of the new way. */
+  function remeasure() {
+    const root = scene?.root
+    if (!scene || !root) return
+    const box = root.getBoundingClientRect()
+    const { width, height, growth } = scene
+    // A carried or drifting surface keeps its size too, so the size alone tells.
+    if (box.width === width && box.height === height) return
+    moving.clear()
+    const next = measure()
+    if (!next || (next.growth === null) !== (growth === null)) {
+      // Nowhere to measure, or another way altogether: there at once.
+      drag = null
+      progress.hold(goal === 'home' ? 0 : 1)
+      arrive()
+      return
+    }
+    scene = next
+    dropHairline()
+    if (next.growth && !options().lead) hairline = carryHairline(root, next.growth.inset.top)
+    paint()
   }
 
   /** Px below open. */
@@ -267,8 +306,7 @@ export function createSurfaceEngine(
     clearTimeout(waiting)
     progress.hold(1)
     const was = scene
-    dropHairline()
-    scene = null
+    drop()
     goal = 'open'
     dragged = 0
     held = false
@@ -287,8 +325,7 @@ export function createSurfaceEngine(
     clearTimeout(waiting)
     progress.hold(1)
     scene?.root.removeAttribute('data-motion-moving')
-    dropHairline()
-    scene = null
+    drop()
     goal = 'open'
     drag = null
     dragged = 0
@@ -296,6 +333,13 @@ export function createSurfaceEngine(
     moving.clear()
     receded.clear()
     setClosing(false)
+  }
+
+  function drop() {
+    size?.disconnect()
+    size = null
+    dropHairline()
+    scene = null
   }
 
   function dropHairline() {
@@ -404,11 +448,15 @@ export function createSurfaceEngine(
       drag = null
       clearTimeout(waiting)
       setClosing(false)
-      if (scene) {
+      const under = scene !== null
+      if (!begin()) {
+        if (under) reset()
+        return
+      }
+      if (under) {
         go('open', spec().open)
         return
       }
-      if (!begin()) return
       if (!animated || !options().entrance) {
         rest()
         return
@@ -435,28 +483,6 @@ export function createSurfaceEngine(
     },
     reset,
     isClosing: () => closing,
-    /** Its size changed under way (a keyboard, a rotation): the same progress, of the new way. */
-    remeasure() {
-      const root = scene?.root
-      if (!scene || !root) return
-      const box = root.getBoundingClientRect()
-      const { width, height, growth } = scene
-      // A carried or drifting surface keeps its size too, so the size alone tells.
-      if (box.width === width && box.height === height) return
-      moving.clear()
-      const next = measure()
-      if (!next || (next.growth === null) !== (growth === null)) {
-        // Nowhere to measure, or another way altogether: there at once.
-        drag = null
-        progress.hold(goal === 'home' ? 0 : 1)
-        arrive()
-        return
-      }
-      scene = next
-      dropHairline()
-      if (next.growth) hairline = carryHairline(root, next.growth.inset.top)
-      paint()
-    },
     pointerDown(event: PointerEvent<HTMLElement>) {
       // A button in the header is pressed, not dragged.
       if (!spec().drag || drag || event.button > 0) return

@@ -5,7 +5,8 @@ import type { MotionRoleSpec } from './roles'
  * and itself (1), from two rectangles. Nothing here touches the page.
  *
  * The surface is clipped, never scaled, so what is in it is not squashed. It
- * is carried as well only as far as its origin lies outside it.
+ * is carried as well only as far as its origin lies outside it, or, led by
+ * its corner, all the way: then what is in its top left is seen throughout.
  */
 export type Rect = { left: number; top: number; width: number; height: number }
 
@@ -35,6 +36,7 @@ export type Growth = {
   carry: { x: number; y: number }
   radius: number
   originRadius: number
+  corner: boolean
 }
 
 /** The way from `origin` to `surface`, or null when there is none to show: the origin gone, off screen, or out of an `edge` surface's reach. */
@@ -45,6 +47,7 @@ export function growthFrom({
   grows,
   radius,
   originRadius,
+  corner = false,
 }: {
   surface: Rect
   origin: Rect | null
@@ -52,6 +55,8 @@ export function growthFrom({
   grows: MotionRoleSpec['grows']
   radius: number
   originRadius: number
+  /** Its top left corner sets out from the origin's. */
+  corner?: boolean
 }): Growth | null {
   if (!origin || !(origin.width > 0) || !(origin.height > 0)) return null
   const seen =
@@ -60,8 +65,8 @@ export function growthFrom({
   const width = Math.min(origin.width, surface.width)
   const height = Math.min(origin.height, surface.height)
   // The place in the surface nearest to the origin; the rest of the way it is carried.
-  const left = clamp(origin.left + (origin.width - width) / 2, surface.left, surface.left + surface.width - width)
-  const top = clamp(origin.top + (origin.height - height) / 2, surface.top, surface.top + surface.height - height)
+  const left = corner ? surface.left : clamp(origin.left + (origin.width - width) / 2, surface.left, surface.left + surface.width - width)
+  const top = corner ? surface.top : clamp(origin.top + (origin.height - height) / 2, surface.top, surface.top + surface.height - height)
   const carry = { x: origin.left + (origin.width - width) / 2 - left, y: origin.top + (origin.height - height) / 2 - top }
   const inset = {
     top: top - surface.top,
@@ -70,7 +75,7 @@ export function growthFrom({
     bottom: surface.top + surface.height - top - height,
   }
   if (grows === 'edge' && (inset.top < LEAST_TRAVEL || Math.abs(carry.x) > STRAY || Math.abs(carry.y) > STRAY)) return null
-  return { grows, inset, carry, radius, originRadius: Math.min(originRadius, height / 2) }
+  return { grows, inset, carry, radius, originRadius: Math.min(originRadius, height / 2), corner }
 }
 
 /** The clip, its top edge, corners and place at `progress`; past 1 an `edge` surface is pulled up beyond open. */
@@ -96,7 +101,10 @@ export function growthAt(growth: Growth, progress: number, anchored = false) {
   const p = clamp(progress)
   const at = (px: number) => (px - ring) * (1 - p)
   // Only along a side that has arrived: elsewhere it would show what is still to be uncovered.
-  const bleed = (px: number) => BLEED * smoothstep(0.2, 0.6, p) * clamp(1 - Math.abs(at(px)) / 8)
+  // Led by its corner, two sides are there from the first; they wait for the
+  // others, or the corners between them would be square on the way.
+  const last = growth.corner ? Math.max(inset.right, inset.bottom) : 0
+  const bleed = (px: number) => BLEED * smoothstep(0.2, 0.6, p) * clamp(1 - Math.max(Math.abs(at(px)), Math.abs(at(last))) / 8)
   const side = (px: number) => `${at(px) - bleed(px)}px`
   const corner = mix(originRadius + ring, radius, p)
   const top = corner + bleed(inset.top)

@@ -13,6 +13,10 @@
 
 ## 接入
 
+**对话框不用接。** `src/components/ui/dialog.tsx` 已经接好：用 `Dialog` / `DialogTrigger` / `DialogContent`，就从触发按钮（没有 `DialogTrigger` 时是打开那一刻有焦点的元素）长出、收回，使用处照旧只管 `open`。它退场时继续显示最后一次打开的内容，父组件可以立刻清空状态；退场没走完又打开，算一个新的对话框，里面的表单从头来。
+
+自己做的浮层：
+
 ```tsx
 const motion = useMotionSurface({ role: 'surface', open, surface, origin, backdrop, onClose: () => setOpen(false) })
 
@@ -24,15 +28,20 @@ const motion = useMotionSurface({ role: 'surface', open, surface, origin, backdr
 )}
 ```
 
-- **关闭有两种。** 自己能决定何时关：调 `requestClose()`，走完动画才调一次 `onClose`，途中浮层仍是开着的。开关由父组件的 `open` 控制：加 `linger`，`open` 变 `false` 后浮层靠 `present` 多留一会儿自己走完。不加 `linger` 时，父组件关闭立即生效。
-- **来源**（`origin`）可以没有；找不到、滚出屏幕或够不着时自动改为淡入加 24px 位移。打开后会卸载的来源，要留一个同样位置的占位（例：`ComposerPlace`），并在 `motion.closing` 时把真的放回去。
+- **关闭有两种。** 自己能决定何时关：调 `requestClose()`，走完动画才调一次 `onClose`，途中浮层仍是开着的。开关由父组件的 `open` 控制：加 `linger`，`open` 变 `false` 后浮层靠 `present` 多留一会儿自己走完。不加 `linger` 时，父组件关闭立即生效。只由父组件关的浮层，`onClose` 不会被调用，给空函数即可。
+- **`linger` 只留住浮层，不留住内容。** 父组件关闭时常把内容一起清空，退场就成了空面板：要自己存着最后一次打开时的内容（例：`dialog.tsx` 的 `lastOpen`）。
+- **退场中浮层仍在页面上**，但 `surfaceProps` 让它不收点击、回车和提交。模态浮层还占着焦点、对读屏隐藏着页面，这两样要自己先放开（例：`dialog.tsx` 的 `useLetGoOfThePage`）。
+- **遮罩**（`backdrop`）由组件自己画到最终深浅（`MOTION_ROLES[role].dim`），动效层只改它的透明度；不要加 `backdrop-blur`，逐帧重算会卡。
+- **来源**（`origin`）给 ref 或函数，每次开、关时现查，所以关闭时可以返回 `null`；可以没有；找不到、滚出屏幕或够不着时自动改为淡入加 24px 位移。打开后会卸载的来源，要留一个同样位置的占位（例：`ComposerPlace`），并在 `motion.closing` 时把真的放回去。
+- **内容跟着哪里走**：默认浮层停在原位、从离来源最近的地方揭开。有标题、从上往下读的 `surface` 加 `lead: 'corner'`：内容随左上角一起移动，标题从头就在，右边和下边逐渐揭开。
+- **放在 portal 里**也行，浮层元素可以晚一次渲染才出现；途中换成另一个元素（换了 `key`）时，新的从同样的进度接着走。
 - **拖动**：把 `motion.dragHandle` 展开到把手上，仅 `sheet` 有效。`detent` 让它先停在较低的一档。
 - **浮层里有和来源一样的东西**（Ask 的输入框）：`anchor` 给它的选择器，两者全程对齐；其中逐个对应的小件标 `data-motion-twin`。
 - **`sheet` 的内容**用 `data-motion-part` 标明怎么跟着走：`edge` 标题栏随上沿走；`end` 贴着底部、被逐渐揭开；`start` 从顶部排起；`anchor` 与来源对齐的那一块。
 - **背后页面很重时**（星图），给 `behind` 那个元素常驻 `backfaceVisibility: 'hidden'`：否则开关时它临时升成独立图层，整页重绘一次，会卡约 100ms。
 - 浮层自己不要再有 CSS 进场动画；一定要保留时传 `entrance: false`，只接管退场。运动中浮层带 `clip-path`，静止后全部清除。
 
-例子：`src/features/ask/AskHost.tsx`、`src/features/chapter/StageAsk.tsx`；最小的受控浮层在 `tests/component/motionSurface.test.tsx`；手感在 `/src/dev/components.html` 的 Motion 一节。
+例子：`src/components/ui/dialog.tsx`（受控、portal、无 `anchor`）、`src/features/ask/AskHost.tsx`、`src/features/chapter/StageAsk.tsx`；最小的受控浮层在 `tests/component/motionSurface.test.tsx`；手感在 `/src/dev/components.html` 的 Motion 一节。
 
 ## 什么时候不加
 
