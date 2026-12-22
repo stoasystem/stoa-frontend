@@ -6,7 +6,7 @@
  * and the line is for a student past the bubble.
  */
 import { X } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
 import { Murmi } from '@/components/brand/Murmi'
@@ -60,7 +60,8 @@ export function GalaxyRevealBubble({ onDismiss }: { onDismiss: () => void }) {
     const timer = window.setTimeout(() => dismissRef.current(), reducedMotion ? REDUCED_EXIT_MS : BUBBLE_EXIT_MS)
     return () => window.clearTimeout(timer)
   }, [leaving, reducedMotion])
-  useEffect(() => {
+  // A layout effect: heard from the moment it shows, or an Escape in between would go to what is under it.
+  useLayoutEffect(() => {
     if (leaving) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
