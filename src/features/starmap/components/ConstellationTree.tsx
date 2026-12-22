@@ -25,6 +25,7 @@ import { FOUNDATIONS, foldTree } from '@/features/starmap/fold/foldTree'
 import { ORBIT, orbitLayout, type OrbitNode, type Point } from '@/features/starmap/fold/orbitLayout'
 import { useMapExtras } from '@/features/starmap/fold/mapExtras'
 import { guideSeen, LighthousePanel, Sparkle, type CornerSlot, type LighthouseTarget } from '@/features/starmap/lighthouse/LighthousePanel'
+import { lighthousePaths, stepKey } from '@/features/starmap/lighthouse/lighthousePaths'
 import { lighthouseRoute, lighthouseScroll } from '@/features/starmap/lighthouse/lighthouseRoute'
 import { PLANET, type RouteStep } from '@/features/starmap/lighthouse/treeRoute'
 import { shortNameOf, type StarMap } from '@/features/starmap/model/starMap'
@@ -456,13 +457,19 @@ export function ConstellationTree({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [picked])
+  const routeSteps = routes.flatMap((route) => route.steps.map((step) => ({ ...step, from: hidden(step.from) && step.from !== PLANET ? FOUNDATIONS : step.from, owner: route.id })))
+  // 两座灯塔共用的段只算一条；排法和路线没变就不重算（指到、选中不算）。
+  const routePaths = useMemo(
+    () => lighthousePaths(routeSteps, orbitNodes, sky.at, { width, height: sky.height, left: c.left, right: c.right, station }),
+    [sky, routeSteps.map(stepKey).join(' ')],
+  )
   // 平时只画通往下一座的航线；指到或选中一座时，另画它所依赖的每一座连过来的航线。
   const drawnSteps = [
-    ...routes.flatMap((route) => route.steps.map((step) => ({ ...step, from: hidden(step.from) && step.from !== PLANET ? FOUNDATIONS : step.from, owner: route.id }))),
+    ...routeSteps,
     ...pickedRoutes.map((step) => ({ ...step, owner: picked })),
     ...relatedRoutes.map((step) => ({ ...step, owner: related })),
   ].filter((step, i, all) => nodeOf.has(step.to) && !all.slice(i + 1).some((other) => other.from === step.from && other.to === step.to))
-  const pathOf = (step: RouteStep & { owner: string | null }) => (lighthouses.includes(step.owner!) ? sky.flyRound : sky.fly)(step.from, step.to)
+  const pathOf = (step: RouteStep) => routePaths.get(stepKey(step)) ?? sky.fly(step.from, step.to)
   const homeRoute = home && !done(byId.get(home)) && !drawnSteps.some((step) => step.to === home) ? home : null
   const homeStep = drawnSteps.find((step) => step.to === home)
   const shipRoute = home && !done(byId.get(home)) ? (homeRoute ? sky.routes.get(home) : homeStep && pathOf(homeStep)) : undefined
@@ -747,6 +754,7 @@ export function ConstellationTree({
           open={panelOpen}
           onOpenChange={setPanelOpen}
           wide={wide}
+          reducedMotion={reducedMotion}
           corner={corner}
         />
       )}

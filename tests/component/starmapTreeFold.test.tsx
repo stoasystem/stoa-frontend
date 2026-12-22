@@ -241,6 +241,14 @@ describe('lighthouses on the tree', () => {
     for (const [, id] of steps) expect(document.querySelector(`[data-tree-name="${id}"]`)).toHaveTextContent(/\w/)
   })
 
+  it('draws what two lighthouses’ routes share once', () => {
+    draw({ year: 9, gaps: true, extras: { lighthouses: ['math-trig-functions', 'math-vectors'] } })
+    const drawnSteps = [...document.querySelectorAll('[data-lighthouse-step]')].map((g) => g.closest('[data-tree-branch]')!).map((g) => `${g.getAttribute('data-tree-from')}>${g.getAttribute('data-tree-branch')}`)
+    expect(drawnSteps.sort()).toEqual(
+      ['@foundations>math-triangles-proof', 'math-triangles-proof>math-circles-similarity-trig', 'math-circles-similarity-trig>math-trig-functions', 'math-triangles-proof>math-vectors'].sort(),
+    )
+  })
+
   it.each([
     ['wide', { wide: true, width: 1280, height: 482 }],
     ['a phone', { wide: false, width: 375, height: 468 }],
@@ -258,6 +266,16 @@ describe('lighthouses on the tree', () => {
     await waitFor(() => expect(scroller.scrollTop).toBeLessThanOrEqual(top))
     expect(top + parseFloat(node.style.width)).toBeLessThan(scroller.scrollTop + size.height)
     await waitFor(() => expect(guide).toHaveAttribute('data-peek'))
+    // Less motion: on a phone it is Murmi alone at once; a tap opens the chat again.
+    if (size.wide) {
+      expect(guide).not.toHaveAttribute('data-tucked')
+      return
+    }
+    const murmi = await within(guide).findByRole('button', { name: 'Keep chatting' })
+    await waitFor(() => expect(murmi).toHaveAttribute('data-lighthouse-tucked'))
+    await waitFor(() => expect(murmi).toHaveFocus())
+    await userEvent.click(murmi)
+    expect(within(guide).getByLabelText('Tell Murmi what you like')).toBeInTheDocument()
   })
 
   it('does not open by itself once put aside, and opens from its button', async () => {
