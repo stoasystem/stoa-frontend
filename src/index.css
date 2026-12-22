@@ -442,9 +442,11 @@ pre {
 
 /*
  * Ask (#49). Motion and states: the desktop panel slides 40 px in from the
- * right and fades (280 ms), the phone sheet rises from the bottom (320 ms) over
- * a 25% dim, both on the standard curve; under reduced motion a 200 ms linear
- * crossfade replaces them. The page area beside the panel re-centres on the
+ * right and fades (280 ms), the full-screen sheet at /ask rises from the bottom
+ * (320 ms), both on the standard curve; under reduced motion a 200 ms linear
+ * crossfade replaces them. The sheet over the map or an exercise is not here:
+ * it opens out of the docked composer, and risen Ask goes back into it
+ * (`src/motion`). The page area beside the panel re-centres on the
  * same timing. Nothing here loops.
  */
 @keyframes ask-panel-in {

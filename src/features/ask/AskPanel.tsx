@@ -1,5 +1,5 @@
 import { ChevronLeft, History, Maximize2, Minimize2, Plus, X } from 'lucide-react'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type HTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { classroomPathFor } from '@/app/router/routeManifest'
@@ -80,6 +80,7 @@ export function AskPanel({
   subjectId,
   browsingSubjectId,
   headerHandle,
+  cursor,
   practice,
   onExpand,
   fullScreen,
@@ -101,6 +102,8 @@ export function AskPanel({
   browsingSubjectId?: string
   /** Pointer handlers that make the header the sheet's drag handle. */
   headerHandle?: HTMLAttributes<HTMLElement>
+  /** Shared with the docked composer Ask opens from, so the cursor goes with the text. */
+  cursor?: ComponentProps<typeof Composer>['cursor']
   /**
    * Beside the practice stage: the exercise on screen, whose ids go out with
    * the question as `practiceContext` (#56). Nothing of its wording does.
@@ -372,6 +375,7 @@ export function AskPanel({
       <div data-ask-main className="relative flex min-w-0 flex-1 flex-col">
       <header
         {...headerHandle}
+        data-motion-part="edge"
         className={cn('flex shrink-0 items-center gap-2.5 border-b border-separator', phone && 'touch-none')}
         style={
           phone
@@ -454,6 +458,7 @@ export function AskPanel({
       ) : (
         <div
           ref={listArea}
+          data-motion-part="start"
           className="flex min-h-0 flex-1 flex-col overflow-y-auto"
           style={{
             ...(phone
@@ -519,6 +524,7 @@ export function AskPanel({
       <div
         ref={composerArea}
         data-ask-composer-area
+        data-motion-part="anchor"
         className="shrink-0"
         style={phone ? { padding: '0 12px 34px' } : columnPadding(column, 0, 14, 16)}
       >
@@ -551,6 +557,7 @@ export function AskPanel({
         {quote && <PendingQuote quote={quote} onRemove={clearQuote} />}
         <Attachments view={attachments.view} />
         <Composer
+          cursor={cursor}
           value={draft}
           onChange={setDraft}
           onSubmit={submit}
@@ -829,6 +836,7 @@ function AskThread({
       )}
       <div
         ref={scroller}
+        data-motion-part="end"
         role="log"
         aria-label={t('ask.thread.label')}
         // An answer is written a few words at a time; read out whole, once

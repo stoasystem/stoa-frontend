@@ -1,0 +1,37 @@
+/*
+ * A surface of `useMotionSurface` while it moves, and only then. `edge` ones
+ * may be pulled past their own top, and their clip does all the cutting; the
+ * header and the part that matches the origin lie over what they uncover, on
+ * the surface's own ground (`--motion-ground`, read from it as it sets out).
+ */
+[data-motion-moving] {
+  transition: none !important;
+}
+[data-motion-moving="edge"] {
+  overflow: visible !important;
+}
+[data-motion-moving="edge"] :is([data-motion-part="edge"], [data-motion-part="anchor"]) {
+  z-index: 1;
+  background: var(--motion-ground);
+}
+/* Between whole pixels a hair of what is under it would show above and below the first of them. */
+[data-motion-moving="edge"] > [data-motion-part="edge"] {
+  box-shadow: 0 -2px 0 var(--motion-ground), 0 1px 0 var(--motion-ground);
+}
+/*
+ * The surface's own border along the edge the clip has brought down, so it is
+ * never seen cut open at the top (`carryHairline`).
+ */
+[data-motion-moving]::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: -1px -1px auto;
+  height: 32px;
+  border: 1px solid var(--motion-hairline, transparent);
+  border-bottom-width: 0;
+  border-radius: inherit;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  pointer-events: none;
+}
