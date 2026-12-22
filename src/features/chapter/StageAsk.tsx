@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Composer } from '@/components/base'
+import { ComposerPlace } from '@/components/base/ComposerPlace'
 import { UsagePeriodPausedNotice } from '@/components/usagePeriod/UsagePeriodRenewal'
 import { AskPanel } from '@/features/ask/AskPanel'
 import { AskRecent, recentFieldKeys } from '@/features/ask/AskRecent'
 import { AskReopen } from '@/features/ask/AskReopen'
 import {
   ASK_PANEL,
+  ASK_REOPEN,
   ASK_SHEET,
   ASK_SURFACE_BACKGROUND,
   askDim,
@@ -18,10 +20,9 @@ import { StageAskTipBubble, StageAskTipStatus, useEdgeTipPlace, useStageAskTip, 
 import { useAskController, type AskController } from '@/features/ask/useAskController'
 import { useAskKeyboard } from '@/features/ask/useAskKeyboard'
 import { useAskUsagePeriod } from '@/features/ask/useAskUsagePeriod'
-import { useSheetDrag } from '@/features/ask/useSheetDrag'
-import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { useMediaQuery } from '@/hooks/layout/useMediaQuery'
 import { useCoverShell } from '@/layouts/shellCover'
+import { useMotionSurface } from '@/motion'
 import { useAskStore } from '@/store/askStore'
 import { useVoiceQuestionInput } from '@/hooks/student/useVoiceQuestionInput'
 
@@ -31,6 +32,9 @@ import { useVoiceQuestionInput } from '@/hooks/student/useVoiceQuestionInput'
  * get the phone's arrangement: the composer under the stage and a sheet.
  */
 export const STAGE_SIDE_QUERY = '(min-width: 1024px)'
+
+/** The docked composer, or the place kept for it while the sheet is open. */
+const DOCKED = '[data-composer-place], [data-ask-docked] [data-composer]'
 
 const NOT_STUCK: StuckCue = { wrong: false, waiting: null }
 
@@ -93,7 +97,8 @@ export function useStageAskController(side: boolean, off = false): AskController
  *   the composer opens it too.
  * - narrow: the composer is docked under the stage; typing raises a 72% sheet
  *   over the dimmed, inert stage (and the bar), which keeps the keyboard in
- *   it, closes on Esc, a tap on the dim or a drag down.
+ *   it, closes on Esc, a tap on the dim or a drag down. It opens out of that
+ *   composer and goes back into it, as on the star map (`src/motion`).
  *
  * Ask knows the exercise on screen through `practice`: its three ids go out
  * with every question (#56). The panel and the sheet are light surfaces,
@@ -143,9 +148,10 @@ export function StageWithAsk({
   const usagePeriod = useAskUsagePeriod()
   const paused = usagePeriod.paused
   const sheet = open && !side
-  const reducedMotion = usePrefersReducedMotion()
   const surface = useRef<HTMLElement>(null)
   const host = useRef<HTMLDivElement>(null)
+  const page = useRef<HTMLDivElement>(null)
+  const backdrop = useRef<HTMLDivElement>(null)
   const docked = useRef<HTMLDivElement>(null)
   const wasOpen = useRef(open)
   const wasOff = useRef(off)
@@ -189,8 +195,21 @@ export function StageWithAsk({
     },
     [conversationId],
   )
-  const onKeyDown = useAskKeyboard(surface, { trap: sheet, active: open, onEscape: close })
-  const drag = useSheetDrag(surface, close)
+  // As on the star map: the student's own ways of closing the sheet take it
+  // back into the docked composer first.
+  const motion = useMotionSurface({
+    role: 'sheet',
+    open: sheet,
+    surface,
+    origin: () => page.current?.querySelector<HTMLElement>(DOCKED) ?? null,
+    anchor: '[data-composer]',
+    backdrop: [backdrop, () => document.querySelector<HTMLElement>('[data-top-bar-dim]')],
+    behind: page,
+    onClose: close,
+  })
+  const leave = sheet ? motion.requestClose : close
+  const panelController = useMemo(() => ({ ...controller, close: leave }), [controller, leave])
+  const onKeyDown = useAskKeyboard(surface, { trap: sheet, active: open, onEscape: leave })
 
   // A press on the docked field: the latest conversations, and the way to all
   // of them (`AskRecent`), as on the star map. The one chosen opens here.
@@ -228,6 +247,7 @@ export function StageWithAsk({
   return (
     <div ref={host} data-stage-host data-ask-guide={tipShown ? (side ? 'edge' : 'docked') : undefined} className="relative flex min-h-0 flex-1 overflow-hidden">
       <div
+        ref={page}
         data-surface="sky"
         data-stage-page
         data-stage-layout={side ? 'side' : 'phone'}
@@ -236,7 +256,15 @@ export function StageWithAsk({
       >
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>
         <StageAskTipStatus shown={tipShown} />
-        {!open && (
+        {/* The docked composer's room while the sheet is open, so the exercise behind it does not move. */}
+        {sheet && !motion.closing && (
+          <div data-ask-dock-room className="flex shrink-0 justify-center pb-[34px] sm:pb-[22px]">
+            <div data-stage-column className="flex w-full max-w-[var(--stage-column)]">
+              <ComposerPlace className="min-w-0 flex-1" style={{ marginRight: paused ? ASK_REOPEN.size + ASK_REOPEN.gap : undefined }} />
+            </div>
+          </div>
+        )}
+        {(!open || motion.closing) && (
           <div ref={docked} data-ask-docked data-surface="sky" className="flex shrink-0 justify-center pb-[34px] sm:pb-[22px]">
             {/* Same column and gutter as the question and its action row (chapter.css). */}
             <div data-stage-column className="flex w-full max-w-[var(--stage-column)] flex-col gap-1.5">
@@ -302,10 +330,10 @@ export function StageWithAsk({
 
       {sheet && (
         <div
+          ref={backdrop}
           data-ask-backdrop
-          data-ask-motion="dim"
           aria-hidden="true"
-          onClick={close}
+          onClick={leave}
           className="absolute inset-0"
           style={{ background: askDim(ASK_SHEET.dim) }}
         />
@@ -339,7 +367,7 @@ export function StageWithAsk({
             data-ask-surface="sheet"
             data-ask-entry="stage"
             data-ask-conversation={controller.conversationId ?? ''}
-            data-ask-motion="sheet"
+            {...motion.surfaceProps}
             onKeyDown={onKeyDown}
             data-surface="sky"
             className="absolute inset-x-0 bottom-0 flex flex-col overflow-hidden border-t border-[color:var(--float-border)] text-ink"
@@ -347,11 +375,9 @@ export function StageWithAsk({
               background: ASK_SURFACE_BACKGROUND.sheet,
               height: sheetHeightFor('stage'),
               borderRadius: `${ASK_SHEET.radius}px ${ASK_SHEET.radius}px 0 0`,
-              transform: drag.offset ? `translateY(${drag.offset}px)` : undefined,
-              transition: drag.dragging || reducedMotion ? 'none' : 'transform var(--motion-sheet) var(--ease-standard)',
             } as CSSProperties}
           >
-            <div {...drag.handle} className="flex shrink-0 touch-none justify-center pt-2">
+            <div {...motion.dragHandle} data-motion-part="edge" className="flex shrink-0 touch-none justify-center pt-2">
               <span
                 aria-hidden="true"
                 title={t('ask.grabber')}
@@ -361,11 +387,11 @@ export function StageWithAsk({
             </div>
             <div className="min-h-0 flex-1">
               <AskPanel
-                controller={controller}
+                controller={panelController}
                 layout="sheet"
                 subjectId={subjectId}
                 practice={practice}
-                headerHandle={drag.handle}
+                headerHandle={motion.dragHandle}
               />
             </div>
           </section>

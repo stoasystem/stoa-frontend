@@ -275,6 +275,7 @@ export function Composer({
       variant="tinted"
       disabled={disabled}
       data-composer-add
+      data-motion-twin="add"
     />
   )
   const add = actions.length > 0 && (
@@ -313,6 +314,7 @@ export function Composer({
       icon={ArrowUp}
       size={spec.send}
       glyph={spec.sendGlyph}
+      data-motion-twin="send"
       variant="filled"
       disabled={disabled}
       aria-disabled={canSend ? undefined : true}
@@ -378,6 +380,7 @@ export function Composer({
       aria-disabled={records && working ? true : undefined}
       onClick={pressMic}
       disabled={disabled}
+      data-motion-twin="mic"
       data-composer-mic={records ? 'voice' : 'dictation'}
       data-composer-mic-phase={records ? voiceState.phase : undefined}
     />
@@ -495,6 +498,7 @@ export function Composer({
         id={fieldId}
         ref={field}
         data-composer-field
+        data-motion-twin="field"
         rows={variant === 'docked' ? 1 : 3}
         value={value}
         placeholder={shownPlaceholder}

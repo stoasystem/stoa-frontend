@@ -87,6 +87,11 @@ conversation" opens it on that message, focused and in view, at 1280 and 375
 px with nothing running off the side (#704). `STOA_E2E_SHOTS=<dir>` saves the
 page before and after.
 
+`askMotion.spec.ts`: Ask's phone sheet on the star map opens out of the docked
+composer, comes back from a short drag and goes home on a long one; closed, the
+docked composer has the draft and the cursor. A desktop's risen Ask goes back
+into the composer too.
+
 `attachments.spec.ts`: a photo chosen in Ask is shrunk to a JPEG in the
 browser, goes up by intent, part URL, a PUT straight to S3 (answered in
 `support/uploads.ts`, which refuses a part whose SHA-256 is not the one signed

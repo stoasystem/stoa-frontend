@@ -372,6 +372,7 @@ export function AskPanel({
       <div data-ask-main className="relative flex min-w-0 flex-1 flex-col">
       <header
         {...headerHandle}
+        data-motion-part="edge"
         className={cn('flex shrink-0 items-center gap-2.5 border-b border-separator', phone && 'touch-none')}
         style={
           phone
@@ -454,6 +455,7 @@ export function AskPanel({
       ) : (
         <div
           ref={listArea}
+          data-motion-part="start"
           className="flex min-h-0 flex-1 flex-col overflow-y-auto"
           style={{
             ...(phone
@@ -519,6 +521,7 @@ export function AskPanel({
       <div
         ref={composerArea}
         data-ask-composer-area
+        data-motion-part="anchor"
         className="shrink-0"
         style={phone ? { padding: '0 12px 34px' } : columnPadding(column, 0, 14, 16)}
       >
@@ -829,6 +832,7 @@ function AskThread({
       )}
       <div
         ref={scroller}
+        data-motion-part="end"
         role="log"
         aria-label={t('ask.thread.label')}
         // An answer is written a few words at a time; read out whole, once
