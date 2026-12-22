@@ -47,6 +47,8 @@ export type OrbitLayout = {
   routes: Map<string, string>
   /** A route between any two: null is the ground, `FOUNDATIONS` the station. */
   fly: (from: string | null, to: string) => string
+  /** The way out from a planet to one it leads to (#867): also in one plain bow, whichever passes over the least. */
+  flyOut: (from: string, to: string) => string
 }
 
 export const ORBIT = {
@@ -61,7 +63,8 @@ export const ORBIT = {
   /** How far an orbit falls from the middle to the sides, share of the width. */
   fall: 0.08,
   fallMax: 84,
-  top: 12,
+  /** Over the highest planet: room for a way out to pass above it. */
+  top: 34,
   /** A route stops this far from a planet. */
   clear: 5,
 } as const
@@ -246,7 +249,16 @@ export function orbitLayout(nodes: readonly OrbitNode[], stage: OrbitStage): Orb
     }
     return points
   }
-  const way = (from: string | null, to: string): Point[] => {
+  /** One bow from a to b, `bend` of the distance to its left (or right, below 0). */
+  const bow = (a: Point, b: Point, ra: number, rb: number, bend: number): Point[] => {
+    const c = { x: (a.x + b.x) / 2 + (b.y - a.y) * bend * 2, y: (a.y + b.y) / 2 - (b.x - a.x) * bend * 2 }
+    return Array.from({ length: STEPS + 1 }, (_, i) => {
+      const t = i / STEPS
+      const mix = (k: 'x' | 'y') => (1 - t) * (1 - t) * a[k] + 2 * (1 - t) * t * c[k] + t * t * b[k]
+      return { x: mix('x'), y: mix('y') }
+    }).filter((p) => Math.hypot(p.x - a.x, p.y - a.y) > ra && Math.hypot(p.x - b.x, p.y - b.y) > rb)
+  }
+  const way = (from: string | null, to: string, bows = false): Point[] => {
     const target = byId.get(to)
     const b = at.get(to)
     if (!target || !b) return []
@@ -254,6 +266,15 @@ export function orbitLayout(nodes: readonly OrbitNode[], stage: OrbitStage): Orb
     const source = from === null ? undefined : from === FOUNDATIONS ? (station ?? undefined) : byId.get(from)
     const start = from === null || !source ? undefined : from === FOUNDATIONS && station ? { x: stage.width / 2, y: height - station.up + station.r } : at.get(from)
     let best: { points: Point[]; cost: number } | null = null
+    if (bows && start && source) {
+      for (const bend of [0, 0.06, -0.06, 0.12, -0.12, 0.2, -0.2, 0.3, -0.3, 0.42, -0.42]) {
+        const points = bow(start, b, source.r + ORBIT.clear, target.r + ORBIT.clear, bend)
+        if (points.length < 2) continue
+        const hits = points.reduce((sum, p) => sum + over(p, [from, to]) + (p.x < 6 || p.x > stage.width - 6 || p.y < 4 ? 4 : 0), 0)
+        const cost = hits * 4 + Math.abs(bend) * 12
+        if (!best || cost < best.cost) best = { points, cost }
+      }
+    }
     const starts = start ? [start] : [30, 54, 84, 120, 160].flatMap((d) => [-d, d]).map((d) => ({ x: b.x + d, y: height }))
     for (const a of starts) {
       if (a.x < 4 || a.x > stage.width - 4) continue
@@ -288,5 +309,9 @@ export function orbitLayout(nodes: readonly OrbitNode[], stage: OrbitStage): Orb
     const points = way(known(from), to)
     return points.length < 2 ? '' : lineOf(points)
   }
-  return { height, at, orbits: lines, routes, fly }
+  const flyOut = (from: string, to: string) => {
+    const points = way(known(from), to, true)
+    return points.length < 2 ? '' : lineOf(points)
+  }
+  return { height, at, orbits: lines, routes, fly, flyOut }
 }

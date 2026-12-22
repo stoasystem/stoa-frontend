@@ -253,6 +253,16 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
     },
     [map, navigate, jumpSearch, clusterId, topicId],
   )
+  // From one subject's constellation tree to what it is tied to in another (#868): that subject's tree, with it picked.
+  const [treePick, setTreePick] = useState<{ id: string; at: number } | null>(null)
+  const onTreePicked = useCallback(() => setTreePick(null), [])
+  const onTreeAcross = useCallback(
+    (subject: string, id: string) => {
+      setTreePick({ id, at: Date.now() })
+      navigate({ pathname: pathForTarget(subject, { layer: 'map' }), search: jumpSearch })
+    },
+    [navigate, jumpSearch],
+  )
   const startHere = useStartHere(map, ownerId, {
     blocked: provisional || sceneUp || routeTarget.layer !== 'map' || firstLandingUp || findStarUp || hintUp || Boolean(reminderBubble) || lightingBusy || Boolean(firstReveal.target),
   })
@@ -312,6 +322,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const sky = (
     <StarMapView demo={demo} map={stage.map} target={firstReveal.target ?? findStar.target ?? (reminderBubble ? reminder.target : null) ?? stage.target} path={findStar.path} marked={reminderBubble?.unitId ?? null} markCluster={landingRegion} treeAside={revealRegion !== null} onNavigate={onNavigate} land={stage.land} onFirstFrame={onFirstFrame} onCentreGalaxy={onCentreGalaxy} onOpenCluster={onOpenCluster} guide={zoomGuide} onEnterNebula={zoomWentIn} foveate={search.has('foveation') ? foveationFrom(search) : false}
       focusRegionId={viewRegionId} onZoomLevelChange={setCanvasLevel} aimRegionId={landingRegion ?? landedRegion ?? startHere.pick?.region.regionId ?? null} onJump={onJump} turnTo={turnTo}
+      treePick={treePick} onTreePicked={onTreePicked} onTreeAcross={onTreeAcross}
       onReplayTips={() => resetTips(ownerId)}
       // What is due sits in the map's status strip (card 136), not in a corner of its own.
       status={() =>

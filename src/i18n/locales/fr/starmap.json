@@ -501,6 +501,8 @@
     "showCarousel": "Une constellation à la fois",
     "foundations": "Bases ({{count}})",
     "buildsOn": "S’appuie sur",
+    "leadsTo": "Mène à",
+    "inSubject": "{{name}}, {{subject}}",
     "foundationsOpen": "Montrer les bases : {{count}} constellations sous ton année scolaire",
     "foundationsClose": "Replier les bases",
     "presumed": "{{name}}, sous ton année scolaire",

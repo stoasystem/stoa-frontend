@@ -489,6 +489,8 @@
     "showCarousel": "One constellation at a time",
     "foundations": "Foundations ({{count}})",
     "buildsOn": "Builds on",
+    "leadsTo": "Leads to",
+    "inSubject": "{{name}}, {{subject}}",
     "foundationsOpen": "Show the foundations: {{count}} constellations below your school year",
     "foundationsClose": "Fold the foundations back",
     "presumed": "{{name}}, below your school year",

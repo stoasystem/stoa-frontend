@@ -1,0 +1,117 @@
+/*
+ * The parts of the constellation tree that say what the picked constellation
+ * is tied to (#867, #868): the lines of its card, the way out drawn on the
+ * sky, and the hints at the edge for what is not in the picture. Where they
+ * stand is `ConstellationTree.tsx`'s; how far they reach, `fold/leadsTo.ts`'s.
+ */
+import { ArrowDown, ArrowUp, ArrowUpRight, ChevronRight } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
+import type { PlanetBody } from '@/features/solarSystem/planetArt'
+import type { Box } from '@/features/starmap/fold/edgeHints'
+import { Sparkle } from '@/features/starmap/lighthouse/LighthousePanel'
+import { cn } from '@/lib/utils'
+
+/** One end of a relation, as the card and the hints name it. */
+export type TreeLink = {
+  id: string
+  label: string
+  /** Learnt, or presumed so. */
+  known: boolean
+  horizon?: boolean
+  /** Set when it is in the other subject. */
+  subject?: { name: string; body: PlanetBody }
+}
+
+/** The mark before a name: learnt gold, not yet an empty ring; a horizon chapter's spark; the other subject's planet. */
+function LinkMark({ link }: { link: Pick<TreeLink, 'known' | 'horizon' | 'subject'> }) {
+  if (link.subject) return <PlanetGlyph body={link.subject.body} size="16px" />
+  if (link.horizon) return <Sparkle size={11} />
+  return <span aria-hidden="true" className={cn('mx-[5px] size-1.5 shrink-0 rounded-full', link.known ? 'bg-[color:var(--shell136-gold)]' : 'border border-[color:var(--line-ready)]')} />
+}
+
+/** A line of the card that goes to what it names; without `onGo` (the Foundations glyph) it only names it. */
+export function LinkLine({ link, height, onGo, label, ...data }: { link: TreeLink; height: number; onGo?: () => void; label?: string; 'data-tree-needs'?: string; 'data-tree-leads'?: string }) {
+  const inside = (
+    <>
+      <span className="grid w-4 shrink-0 place-items-center">
+        <LinkMark link={link} />
+      </span>
+      <span className="min-w-0 flex-1 truncate t-meta text-type-secondary">{link.label}</span>
+      {link.subject && <span className="shrink-0 t-meta text-type-dim">{link.subject.name}</span>}
+    </>
+  )
+  const look = 'flex w-full shrink-0 items-center gap-1.5 rounded-[var(--corner-list)] px-1'
+  if (!onGo) return <span {...data} className={look} style={{ height }}>{inside}</span>
+  return (
+    <button
+      {...data}
+      type="button"
+      onClick={onGo}
+      aria-label={label}
+      className={cn(look, 'cursor-pointer border-0 bg-transparent text-left hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring')}
+      style={{ height }}
+    >
+      {inside}
+      <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-type-dim" />
+    </button>
+  )
+}
+
+export function LinkHeading({ height, children }: { height: number; children: ReactNode }) {
+  return (
+    <span className="flex w-full shrink-0 items-center px-1 t-meta text-type-dim" style={{ height }}>
+      {children}
+    </span>
+  )
+}
+
+const HEAD = 15
+
+/** The way out to what a constellation leads to: a thin whole line with an arrowhead; the way in is dotted and has none. */
+export function WayOut({ d, far }: { d: string; far?: boolean }) {
+  const points = d.slice(1).split('L').map((pair) => pair.split(' ').map(Number))
+  if (points.length < 2) return null
+  const [x, y] = points[points.length - 1]
+  const [x0, y0] = points[Math.max(0, points.length - 4)]
+  return (
+    <g data-tree-way-out>
+      <path d={d} fill="none" strokeLinecap="round" className={cn('starmap-tree-way-out', far && 'starmap-tree-way-out-far')} />
+      <g transform={`translate(${x} ${y}) rotate(${(Math.atan2(y - y0, x - x0) * 180) / Math.PI})`}>
+        {/* The icon's point is at 15 of its 24. */}
+        <ChevronRight x={(-HEAD * 15) / 24} y={-HEAD / 2} width={HEAD} height={HEAD} className="starmap-tree-way-out-head" />
+      </g>
+    </g>
+  )
+}
+
+export type TreeHint = { link: TreeLink; kind: 'needs' | 'leads'; /** Across to the other subject, or a scroll up or down. */ way: 'across' | 'up' | 'down'; box: Box }
+
+/** What a hint takes across, besides its name: padding, mark, arrow and the gaps between them. */
+export const HINT_ROOM = 80
+/** A phone's hint is one line: the mark and the arrow say the rest, and it is read out in full. */
+export const HINT_HEIGHT = { wide: 44, phone: 34 } as const
+
+export function EdgeHint({ hint, caption, label, onGo }: { hint: TreeHint; caption: string | null; label: string; onGo: (byKey: boolean) => void }) {
+  const Arrow = hint.way === 'across' ? ArrowUpRight : hint.way === 'up' ? ArrowUp : ArrowDown
+  return (
+    <button
+      type="button"
+      data-tree-hint={hint.link.id}
+      data-tree-hint-way={hint.way}
+      aria-label={label}
+      onClick={(event) => onGo(event.detail === 0)}
+      className="starmap-flat pointer-events-auto absolute flex cursor-pointer items-center gap-1.5 rounded-[var(--corner-pill)] px-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      style={hint.box}
+    >
+      <span className="grid w-4 shrink-0 place-items-center">
+        <LinkMark link={hint.link} />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        {caption !== null && <span className="truncate text-[11px] leading-[14px] text-type-dim">{caption}</span>}
+        <span className="truncate t-meta leading-[17px] text-type-primary">{hint.link.label}</span>
+      </span>
+      <Arrow aria-hidden="true" className="size-4 shrink-0 text-[color:var(--starmap-ice)]" />
+    </button>
+  )
+}

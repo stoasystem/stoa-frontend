@@ -501,6 +501,8 @@
     "showCarousel": "Una costellazione alla volta",
     "foundations": "Basi ({{count}})",
     "buildsOn": "Si basa su",
+    "leadsTo": "Porta a",
+    "inSubject": "{{name}}, {{subject}}",
     "foundationsOpen": "Mostra le basi: {{count}} costellazioni sotto il tuo anno scolastico",
     "foundationsClose": "Richiudi le basi",
     "presumed": "{{name}}, sotto il tuo anno scolastico",
