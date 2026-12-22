@@ -456,6 +456,7 @@
     "label": "Constellations de {{subject}}",
     "showCarousel": "Une constellation à la fois",
     "foundations": "Bases ({{count}})",
+    "buildsOn": "S’appuie sur",
     "foundationsOpen": "Montrer les bases : {{count}} constellations sous ton année scolaire",
     "foundationsClose": "Replier les bases",
     "presumed": "{{name}}, sous ton année scolaire",

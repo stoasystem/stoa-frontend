@@ -444,6 +444,7 @@
     "label": "Sternbilder in {{subject}}",
     "showCarousel": "Ein Sternbild nach dem anderen",
     "foundations": "Grundlagen ({{count}})",
+    "buildsOn": "Baut auf",
     "foundationsOpen": "Grundlagen zeigen: {{count}} Sternbilder unter deinem Schuljahr",
     "foundationsClose": "Grundlagen wieder einklappen",
     "presumed": "{{name}}, unter deinem Schuljahr",
