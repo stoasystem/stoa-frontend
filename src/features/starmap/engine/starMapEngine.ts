@@ -2745,7 +2745,7 @@ export class StarMapEngine {
       }
     }
 
-    // 卡 137：三级缩放的级别、对准的星座区，以及星名序号的淡入。
+    // 卡 137：三级缩放的级别、对准的星座区，以及星名的淡入。
     if (this.figured) {
       this.updateLevel()
       const labelEase = 1 - Math.exp(-dt / LEVELS.labelMs)
@@ -3122,7 +3122,7 @@ export class StarMapEngine {
       glyphSize,
       breath,
       starLabelAlpha: figured ? this.levelAmount : wholeView ? 0 : starNameAlpha(starPx),
-      // 卡 143：星座天空每颗星都写序号与短名（第 2 级起），取代卡 139 补「第 2 级只写关键星」；挤不下时按关键星、在学、点亮的先后让位。
+      // 卡 143：星座天空每颗星都写短名（第 2 级起），取代卡 139 补「第 2 级只写关键星」；挤不下时按关键星、在学、点亮的先后让位。
       restStarNames: figured ? 1 : restStarNameAlpha(starPx),
       hoveredStar: wholeView ? -1 : this.hoveredStar,
       pressedStar: this.pressedStar,
