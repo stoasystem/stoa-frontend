@@ -73,9 +73,9 @@ afterEach(() => {
 
 describe('the album with nothing collected yet', () => {
   it('shows the constellation closest to collected; a tie goes by learning order, not by share', async () => {
-    // Quantities 1 of 3 (2 to go, 33 %) comes before Flat shapes 7 of 9 (2 to go, 78 %).
+    // Quantities 1 of 3 (2 to go, 33 %) comes before Triangles 3 of 5 (2 to go, 60 %).
     // Linear equations 1 of 6 is further off.
-    openAlbum(sky137({ ...lightFirst('math-plane-shapes', 7), ...lightFirst('math-quantities', 1), ...lightFirst('math-linear-equations', 1) }))
+    openAlbum(sky137({ ...lightFirst('math-triangles-proof', 3), ...lightFirst('math-quantities', 1), ...lightFirst('math-linear-equations', 1) }))
     const section = document.querySelector('[data-album-empty]')!
     expect(section.getAttribute('data-album-empty')).toBe('closest')
     expect(within(section as HTMLElement).getByRole('heading', { name: album.closest }).className).toBe('sr-only')

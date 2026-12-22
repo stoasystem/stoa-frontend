@@ -341,7 +341,8 @@ export function ContextTipBubble({ tip, anchor, around = [], sides, say, reveal 
   }, [leaving, reducedMotion, anchor])
 
   // Escape sends the tip away wherever focus is -- it takes none -- and only the tip. Not under a dialog.
-  useEffect(() => {
+  // A layout effect: heard from the moment the tip shows, or an Escape in between would go to the map.
+  useLayoutEffect(() => {
     if (!placed || leaving) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return

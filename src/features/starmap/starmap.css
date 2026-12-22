@@ -226,13 +226,60 @@
   stroke: var(--line-lit);
 }
 
-.starmap-tree-flow {
-  fill: var(--lit);
+.starmap-tree-branch-lit .starmap-tree-branch-glow {
+  stroke-width: calc(var(--space-4) + var(--tree-ring));
+  opacity: 0.14;
 }
 
-.starmap-tree-also {
+/* 学科行星上空的轨道。 */
+.starmap-tree-orbit {
   stroke: var(--accent-on-sky);
+  opacity: 0.1;
+}
+
+.starmap-tree-ship {
+  fill: var(--on-sky-text);
+}
+
+.starmap-tree-ship-window {
+  fill: var(--planet-neptune-base);
+}
+
+.starmap-tree-ship-trail {
+  stroke: var(--lit);
   stroke-width: var(--tree-ring);
+  stroke-linecap: round;
+}
+
+/* 每座是一颗星球：还没开始的淡一些，迷雾里的只剩灰影，学起来才是本来的颜色。 */
+.starmap-tree-planet-body {
+  filter: saturate(0.7) brightness(0.78);
+}
+
+.starmap-tree-planet[data-state='started'] .starmap-tree-planet-body,
+.starmap-tree-planet[data-state='active'] .starmap-tree-planet-body,
+.starmap-tree-planet[data-state='done'] .starmap-tree-planet-body,
+.starmap-tree-node:hover .starmap-tree-planet-body {
+  filter: none;
+}
+
+[data-tree-band='fog'] .starmap-tree-planet-body {
+  filter: saturate(0.3) brightness(0.8);
+}
+
+.starmap-tree-planet-halo {
+  fill: color-mix(in oklab, var(--lit) 18%, transparent);
+}
+
+.starmap-tree-planet-track,
+.starmap-tree-planet-fill {
+  fill: none;
+  stroke: var(--starmap-progress-track);
+  stroke-width: var(--tree-ring);
+}
+
+.starmap-tree-planet-fill {
+  stroke: var(--starmap-progress-fill);
   stroke-linecap: round;
 }
 
@@ -245,68 +292,14 @@
   animation: attn-spin var(--attn-turn-period, 12s) linear infinite;
 }
 
-.starmap-tree-star-halo {
-  fill: transparent;
-}
-
-.starmap-tree-star-track {
-  fill: none;
-  stroke: var(--starmap-progress-track);
-  stroke-width: var(--tree-ring);
-}
-
-.starmap-tree-star-fill {
-  fill: none;
-  stroke: var(--starmap-progress-fill);
-  stroke-width: var(--tree-ring);
-  stroke-linecap: round;
-}
-
-.starmap-tree-star-core {
-  fill: var(--sky-star-bright);
-}
-
-.starmap-tree-star[data-state='started'] .starmap-tree-star-core,
-.starmap-tree-star[data-state='active'] .starmap-tree-star-core {
-  fill: var(--lit-soft);
-}
-
-.starmap-tree-star[data-state='done'] .starmap-tree-star-core {
-  fill: var(--lit-core);
-}
-
-.starmap-tree-star[data-state='done'] .starmap-tree-star-halo {
-  fill: color-mix(in oklab, var(--lit) 22%, transparent);
-}
-
-.starmap-tree-star[data-state='done'] .starmap-tree-star-track {
-  stroke: var(--lit);
-}
-
-.starmap-tree-node:hover .starmap-tree-star-core {
-  fill: var(--lit-core);
-}
-
-.starmap-tree-bar {
-  height: var(--tree-bar);
-  margin-top: var(--space-4);
-  overflow: hidden;
-  border-radius: var(--corner-pill);
-  background: var(--starmap-progress-track);
-}
-
-.starmap-tree-bar > span {
-  background: var(--starmap-progress-fill);
-}
-
 .starmap-tree-node:focus-visible,
 .starmap-tree-node-chosen {
   outline: var(--tree-ring) solid var(--accent-on-sky);
-  outline-offset: var(--space-4);
-  border-radius: var(--corner-list);
+  outline-offset: 0;
+  border-radius: 50%;
 }
 
-/* 卡 143：每座都写短名；状态只靠颜色、字重、细描边和小进度条区分，不发光不动。底色盖住从名字后面平走过去的枝条。 */
+/* 卡 143：每座都写短名；状态只靠颜色、字重、细描边和小进度条区分，不发光不动。一圈天色的影子让它从轨道和航线上读得清。 */
 .starmap-tree-name {
   display: flex;
   flex-direction: column;
@@ -314,7 +307,8 @@
   width: max-content;
   padding: calc(var(--space-4) / 2) var(--space-8);
   border-radius: var(--corner-pill);
-  background: var(--sky);
+  text-align: center;
+  text-shadow: 0 0 var(--space-4) var(--sky), 0 0 var(--space-4) var(--sky), 0 0 var(--space-8) var(--sky);
   color: var(--on-sky-text-body);
   font-size: var(--type-meta-size);
   line-height: 1.2;
@@ -323,9 +317,8 @@
 }
 
 .starmap-tree-name-next {
-  color: var(--on-sky-text);
+  color: var(--lit);
   font-weight: var(--type-label-weight);
-  box-shadow: inset 0 0 0 1.5px var(--lit);
 }
 
 .starmap-tree-name-active {
@@ -342,43 +335,11 @@
 }
 
 .starmap-tree-name-text {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  overflow-wrap: break-word;
-  hyphens: auto;
-}
-
-/* 选中别处时只淡名字的字，底色留着，后面的枝条不会划过名字。 */
-[data-tree-band][data-tree-faded] .starmap-tree-name {
-  box-shadow: none;
+  white-space: nowrap;
 }
 
 [data-tree-band][data-tree-faded] .starmap-tree-name > * {
   opacity: 0.35;
-}
-
-.starmap-tree-name-count {
-  color: var(--on-sky-text-caption);
-  font-size: var(--type-meta-size);
-  line-height: 1;
-}
-
-.starmap-tree-name-bar {
-  display: block;
-  width: 100%;
-  min-width: calc(var(--space-24) * 2);
-  height: var(--rule-width);
-  border-radius: var(--corner-pill);
-  background: var(--rule);
-  overflow: hidden;
-}
-
-.starmap-tree-name-bar > span {
-  display: block;
-  height: 100%;
-  background: var(--lit);
 }
 
 @keyframes starmap-tree-name-in {
@@ -387,7 +348,7 @@
   }
 }
 
-/* 名字在星的右边；根基在宽屏上写在下面。 */
+/* 名字在星球下面；根基写在右边。 */
 .starmap-tree-name-beside {
   top: 50%;
   left: calc(100% + var(--space-4));
@@ -395,16 +356,19 @@
 }
 
 .starmap-tree-name-under {
-  top: 100%;
   left: 50%;
-  margin-top: var(--space-4);
   transform: translateX(-50%);
 }
 
-/* 手机：一列放不下就上下滚，两头淡出，表示还有。 */
+/* 轨道放不下就往上滚：上头淡出，表示还有；宽屏的滚动条细而暗，手机不画。 */
 .starmap-tree-scroll {
   scrollbar-width: none;
-  mask-image: linear-gradient(to bottom, transparent, black 12px, black calc(100% - 32px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, black 24px);
+}
+
+.starmap-tree-scroll-wide {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-ready) transparent;
 }
 
 /* 雾在树的边上化开，不留一道切边。 */
@@ -452,6 +416,12 @@
   stroke: var(--starmap-ice);
   stroke-width: calc(var(--tree-ring) * 2.2);
   stroke-dasharray: 0.1 9;
+}
+
+/* 前置比它本身还高两年以上（ADR 0008 第 4 点）：点划线。 */
+.starmap-tree-route.starmap-tree-route-far,
+.starmap-tree-route-walked.starmap-tree-route-far {
+  stroke-dasharray: 12 5 2 5;
 }
 
 .starmap-tree-route-walked {

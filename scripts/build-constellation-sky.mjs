@@ -64,7 +64,7 @@ for (const [subjectId, list] of Object.entries(regroup)) {
   if (order.length !== ids.length || order.includes(undefined)) throw new Error(`${subjectId} 有 ${order.length} 个分区，SECTOR_IDS 给了 ${ids.length} 个`)
   ids.forEach((id) => sectors.push({ id, subjectId, names: namesOf('sectors', id) }))
   for (const r of plan.filter((p) => p.subject === subjectId)) {
-    // #753 重分的数学星座区不在重组表里：分区与主题由计划自带。
+    // #753 重分与 2026-12-22 拆细的星座区不在重组表里：分区与主题由计划自带。
     const was = old.get(r.id) ?? (r.sectorId ? { sector_zh: r.sector, fromTopics: r.topics } : null)
     if (!was) throw new Error(`星座区 ${r.id} 不在重组表里`)
     const c = byId.get(r.con)

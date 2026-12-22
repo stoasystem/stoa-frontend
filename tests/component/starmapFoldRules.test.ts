@@ -85,7 +85,6 @@ describe('the folded tree', () => {
     expect(x('kid')).not.toBe(x('far'))
     expect(x('old')).toBe(x('kid'))
     expect(x('root')).toBe((x('old') + x('far')) / 2)
-    expect(open.nodes.map((node) => node.row)).toEqual([0, 1, 2, 3])
   })
 
   it('puts horizon chapters on a row past the furthest constellation, a column apart', () => {

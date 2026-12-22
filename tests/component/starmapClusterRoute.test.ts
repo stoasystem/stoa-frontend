@@ -220,8 +220,8 @@ describe('the real mathematics knowledge base', () => {
     for (const n of chips) if (n.kind === 'entrance') expect(n.sources.every((s) => s.clusterId === n.clusterId)).toBe(true)
   })
 
-  it('keeps the entrances of Analysing functions and derivatives few', () => {
-    const route = byId.get('math-calculus')!.route
+  it('keeps the entrances of Circles, similarity and trigonometry few', () => {
+    const route = byId.get('math-circles-similarity-trig')!.route
     expect(route.crossPrerequisites.total).toBeGreaterThan(5)
     expect(route.crossPrerequisites.shown).toBeLessThan(route.crossPrerequisites.total)
     // One chip per outside region, far fewer than the prerequisites they stand for.
