@@ -44,6 +44,12 @@ export type ChapterLesson = {
   status: ChapterLessonStatus
   estimatedMinutes?: number
   exerciseCount: number
+  /**
+   * Only on a lesson that deepens the point beside its core lessons: it lights
+   * nothing and is not counted (`Chapter.done`, `total`). A point whose every
+   * lesson is an extension lights from all of them, so there none is marked.
+   */
+  extension?: true
 }
 
 export type Chapter = {
@@ -52,7 +58,7 @@ export type Chapter = {
   subjectId: string
   topicId: string
   lessons: ChapterLesson[]
-  /** Lessons completed. */
+  /** Core lessons completed, of all core lessons: the count on the star's card. */
   done: number
   total: number
   /** The lesson to go on with: the one in progress, else the first open one. */
@@ -88,6 +94,11 @@ export function nextLessonOf(lessons: readonly ChapterLesson[]): string | null {
  */
 export function isOpenLesson(status: ChapterLessonStatus): boolean {
   return status === 'available' || status === 'current' || status === 'review'
+}
+
+/** The lessons the star lights from, which are the ones counted and numbered. */
+export function coreLessonsOf(lessons: readonly ChapterLesson[]): ChapterLesson[] {
+  return lessons.filter((lesson) => !lesson.extension)
 }
 
 /** The lesson after `lessonId` in the chapter that is not done yet, if any. */
@@ -159,11 +170,10 @@ export function useChapter(unitId: string | undefined, { waitForSkills = false }
     const roadmapUnit = roadmap.units.find((candidate) => candidate.id === unitId)
     if (!roadmapUnit) return { status: 'missing' }
 
-    const counts = new Map(
-      (catalog?.lessons ?? [])
-        .filter((lesson) => lesson.unitId === unitId)
-        .map((lesson) => [lesson.id, lesson.exerciseCount] as const),
+    const inCatalog = new Map(
+      (catalog?.lessons ?? []).filter((lesson) => lesson.unitId === unitId).map((lesson) => [lesson.id, lesson] as const),
     )
+    const hasCore = roadmapUnit.lessons.some((lesson) => !inCatalog.get(lesson.id)?.extension)
     const lessons = [...roadmapUnit.lessons]
       .sort((a, b) => a.order - b.order)
       .map<ChapterLesson>((lesson) => ({
@@ -172,8 +182,10 @@ export function useChapter(unitId: string | undefined, { waitForSkills = false }
         order: lesson.order,
         status: lesson.status === 'locked' ? 'available' : lesson.status,
         estimatedMinutes: lesson.estimatedMinutes,
-        exerciseCount: counts.get(lesson.id) ?? lesson.challengeCount,
+        exerciseCount: inCatalog.get(lesson.id)?.exerciseCount ?? lesson.challengeCount,
+        ...(hasCore && inCatalog.get(lesson.id)?.extension ? { extension: true as const } : {}),
       }))
+    const core = coreLessonsOf(lessons)
     return {
       status: 'ready',
       chapter: {
@@ -182,8 +194,8 @@ export function useChapter(unitId: string | undefined, { waitForSkills = false }
         subjectId: unit.subjectId,
         topicId: unit.topicId,
         lessons,
-        done: lessons.filter((lesson) => lesson.status === 'completed').length,
-        total: lessons.length,
+        done: core.filter((lesson) => lesson.status === 'completed').length,
+        total: core.length,
         nextLessonId: nextLessonOf(lessons),
         star: starState ? { state: starState, unmetExercises, unlitPrerequisites } : null,
         skills: skills ?? [],

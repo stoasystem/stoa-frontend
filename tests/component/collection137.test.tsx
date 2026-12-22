@@ -118,7 +118,7 @@ describe('首页的收藏卡', () => {
     expect(card.querySelector('[data-collection-badge]')).toHaveAttribute('data-state', 'done')
     // 卡 140：「下一个」只给读屏。
     const next = card.querySelector('[data-home-collection-next] .sr-only')
-    expect(next?.textContent).toBe(`Next: ${i18n.t(regionById('math-fractions-decimals')!.constellationNameKey)} · 4 stars to go`)
+    expect(next?.textContent).toBe(`Next: ${i18n.t(regionById('math-fractions-decimals')!.constellationNameKey)} · 2 stars to go`)
     expect(within(card).getByRole('link', { name: c.open })).toHaveAttribute('href', '/me/album')
     // 不加金色实底按钮：全屏金色主按钮只有「继续」那一个。
     expect(card.querySelector('.solar-primary')).toBeNull()

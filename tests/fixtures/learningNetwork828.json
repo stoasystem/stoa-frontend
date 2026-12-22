@@ -1,5 +1,5 @@
 {
-  "_about": "GET /practice/knowledge-map?view=skeleton (all subjects), run locally on stoa-backend with PR #758 (zones) and PR #760 (schoolYear) merged, seed data of 2026-12-16. Only the fields the learning-network layout reads are kept: zones, zoneDependencies and each star's schoolYear. Real data: 41 zones (33 in math, english and physics; the 8 german zones have no stars yet), 81 zone dependencies with 4 loops. Zones and zoneDependencies regenerated for the #753 mathematics re-cut (stoa-backend#768).",
+  "_about": "GET /practice/knowledge-map?view=skeleton (all subjects), run locally on stoa-backend with PR #758 (zones) and PR #760 (schoolYear) merged, seed data of 2026-12-16. Only the fields the learning-network layout reads are kept: zones, zoneDependencies and each star's schoolYear. Real data: 41 zones (33 in math, english and physics; the 8 german zones have no stars yet), 81 zone dependencies with 4 loops. Zones and zoneDependencies regenerated for the #753 mathematics re-cut (stoa-backend#768). The 19 placeholder stars retired by stoa-backend#753 were taken out on 2026-12-21.",
   "zones": [
     {
       "zoneId": "math-counting-to-1000",
@@ -16,8 +16,7 @@
         "zahlen-stellenwerte-und-zahlensysteme",
         "zahlen-addition-und-subtraktion-bis-20",
         "zahlen-plus-und-minus-bis-100",
-        "zahlen-plus-und-minus-bis-1000",
-        "zahlen-u2"
+        "zahlen-plus-und-minus-bis-1000"
       ],
       "years": {
         "from": 3,
@@ -37,8 +36,7 @@
         "zahlen-einmaleins-und-teilen",
         "zahlen-rechengesetze-und-rechenreihenfolge",
         "zahlen-mehrstellig-multiplizieren-und-dividieren",
-        "gleichungen-ersetzen-und-groessenbeziehungen",
-        "zahlen-u1"
+        "gleichungen-ersetzen-und-groessenbeziehungen"
       ],
       "years": {
         "from": 4,
@@ -57,9 +55,7 @@
       "unitIds": [
         "zahlen-muster-und-knobelaufgaben",
         "daten-zaehlprinzipien-und-variationen",
-        "zahlen-mengenoperationen-und-logik",
-        "daten-u2",
-        "zahlen-u4"
+        "zahlen-mengenoperationen-und-logik"
       ],
       "years": {
         "from": 4,
@@ -78,10 +74,7 @@
       "unitIds": [
         "groessen-gewicht-hohlmasse-und-geld",
         "groessen-laengen-und-flaechen",
-        "groessen-zeit-uhrzeit-und-zeitdauer",
-        "groessen-u1",
-        "groessen-u2",
-        "groessen-u3"
+        "groessen-zeit-uhrzeit-und-zeitdauer"
       ],
       "years": {
         "from": 3,
@@ -102,9 +95,7 @@
         "zahlen-rechnen-mit-dezimalzahlen",
         "zahlen-dezimalstellen-runden-und-ueberschlagen",
         "zahlen-teilbarkeit-primzahlen-ggt-kgv",
-        "brueche-brueche-kuerzen-addieren-und-subtrahieren",
-        "brueche-u1",
-        "zahlen-u3"
+        "brueche-brueche-kuerzen-addieren-und-subtrahieren"
       ],
       "years": {
         "from": 5,
@@ -122,10 +113,7 @@
       },
       "unitIds": [
         "brueche-brueche-multiplizieren-und-dividieren",
-        "brueche-u2",
         "prozentrechnung-prozente-und-prozentrechnung",
-        "prozentrechnung-u1",
-        "prozentrechnung-u2",
         "prozentrechnung-verhaeltnisse-und-proportionalitaet"
       ],
       "years": {
@@ -146,8 +134,6 @@
         "gleichungen-terme-aufstellen-und-berechnen",
         "gleichungen-lineare-gleichungen-loesen",
         "gleichungen-sachaufgaben-mit-gleichungen",
-        "gleichungen-u1",
-        "gleichungen-u2",
         "gleichungen-lineare-gleichungssysteme",
         "gleichungen-ungleichungen-und-ihre-eigenschaften",
         "gleichungen-lineare-ungleichungen-loesen-und-anwenden"
@@ -313,9 +299,7 @@
         "geometrie-verschiebung-und-drehung",
         "geometrie-winkel-messen-und-berechnen",
         "geometrie-achsen-und-punktsymmetrie",
-        "geometrie-dreiecke-und-winkelsummen",
-        "geometrie-u1",
-        "geometrie-u3"
+        "geometrie-dreiecke-und-winkelsummen"
       ],
       "years": {
         "from": 3,
@@ -333,9 +317,7 @@
       },
       "unitIds": [
         "geometrie-volumen-und-oberflaeche-von-koerpern",
-        "geometrie-koerper-darstellen-projektionen-schraegbilder",
-        "geometrie-u2",
-        "geometrie-u4"
+        "geometrie-koerper-darstellen-projektionen-schraegbilder"
       ],
       "years": {
         "from": 7,
@@ -437,8 +419,7 @@
         "daten-daten-ordnen-und-darstellen",
         "daten-mittelwert-median-und-modalwert",
         "daten-diagramme-und-histogramme-lesen",
-        "daten-zufall-und-wahrscheinlichkeit-einschaetzen",
-        "daten-u1"
+        "daten-zufall-und-wahrscheinlichkeit-einschaetzen"
       ],
       "years": {
         "from": 4,
@@ -1471,8 +1452,6 @@
     "brueche-brueche-kuerzen-addieren-und-subtrahieren": 5,
     "brueche-brueche-multiplizieren-und-dividieren": 8,
     "brueche-brueche-und-dezimalzahlen-verstehen": 5,
-    "brueche-u1": 8,
-    "brueche-u2": 8,
     "daten-bedingte-wahrscheinlichkeit-und-bayes": 12,
     "daten-daten-ordnen-und-darstellen": 4,
     "daten-diagramme-und-histogramme-lesen": 6,
@@ -1483,8 +1462,6 @@
     "daten-statistische-untersuchungen-durchfuehren": 9,
     "daten-stichproben-und-stichprobenverfahren": 9,
     "daten-streuung-quartile-und-boxplots": 10,
-    "daten-u1": 8,
-    "daten-u2": 8,
     "daten-wahrscheinlichkeiten-berechnen": 11,
     "daten-zaehlprinzipien-und-variationen": 5,
     "daten-zufall-und-wahrscheinlichkeit-einschaetzen": 7,
@@ -1594,10 +1571,6 @@
     "geometrie-skalarprodukt-und-geometrie-mit-vektoren": 12,
     "geometrie-strecken-geraden-senkrechte-und-parallelen": 5,
     "geometrie-trigonometrie": 11,
-    "geometrie-u1": 8,
-    "geometrie-u2": 8,
-    "geometrie-u3": 8,
-    "geometrie-u4": 8,
     "geometrie-umfang-und-flaeche-ebener-figuren": 5,
     "geometrie-vektoren-in-der-ebene": 12,
     "geometrie-vektoren-und-koordinaten-im-raum": 12,
@@ -1626,15 +1599,10 @@
     "gleichungen-terme-aufstellen-und-berechnen": 7,
     "gleichungen-trigonometrische-formeln": 12,
     "gleichungen-trigonometrische-funktionen": 12,
-    "gleichungen-u1": 8,
-    "gleichungen-u2": 8,
     "gleichungen-umgekehrt-proportionale-funktionen": 11,
     "gleichungen-ungleichungen-und-ihre-eigenschaften": 9,
     "groessen-gewicht-hohlmasse-und-geld": 3,
     "groessen-laengen-und-flaechen": 4,
-    "groessen-u1": 8,
-    "groessen-u2": 8,
-    "groessen-u3": 8,
     "groessen-zeit-uhrzeit-und-zeitdauer": 4,
     "physik-elektrizitaet-coulombsches-gesetz-und-elektrisches-feld": 12,
     "physik-elektrizitaet-elektrische-energie-leistung-und-haushalt": 11,
@@ -1672,8 +1640,6 @@
     "physik-waerme-teilchenmodell-temperatur-und-waerme": 10,
     "physik-waerme-thermodynamik-und-waermekraftmaschinen": 11,
     "prozentrechnung-prozente-und-prozentrechnung": 8,
-    "prozentrechnung-u1": 8,
-    "prozentrechnung-u2": 8,
     "prozentrechnung-verhaeltnisse-und-proportionalitaet": 8,
     "zahlen-addition-und-subtraktion-bis-20": 3,
     "zahlen-arithmetische-folgen": 12,
@@ -1697,10 +1663,6 @@
     "zahlen-rechnen-mit-rationalen-zahlen": 9,
     "zahlen-stellenwerte-und-zahlensysteme": 3,
     "zahlen-teilbarkeit-primzahlen-ggt-kgv": 7,
-    "zahlen-u1": 8,
-    "zahlen-u2": 8,
-    "zahlen-u3": 8,
-    "zahlen-u4": 8,
     "zahlen-wurzeln-und-reelle-zahlen": 9,
     "zahlen-zahlenraum-bis-20": 3
   }

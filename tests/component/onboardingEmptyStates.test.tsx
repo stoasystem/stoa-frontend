@@ -73,9 +73,9 @@ afterEach(() => {
 
 describe('the album with nothing collected yet', () => {
   it('shows the constellation closest to collected; a tie goes by learning order, not by share', async () => {
-    // Quantities 4 of 6 (2 to go, 67 %) comes before Flat shapes 9 of 11 (2 to go, 82 %).
-    // Linear equations 1 of 8 is further off.
-    openAlbum(sky137({ ...lightFirst('math-plane-shapes', 9), ...lightFirst('math-quantities', 4), ...lightFirst('math-linear-equations', 1) }))
+    // Quantities 1 of 3 (2 to go, 33 %) comes before Flat shapes 7 of 9 (2 to go, 78 %).
+    // Linear equations 1 of 6 is further off.
+    openAlbum(sky137({ ...lightFirst('math-plane-shapes', 7), ...lightFirst('math-quantities', 1), ...lightFirst('math-linear-equations', 1) }))
     const section = document.querySelector('[data-album-empty]')!
     expect(section.getAttribute('data-album-empty')).toBe('closest')
     expect(within(section as HTMLElement).getByRole('heading', { name: album.closest }).className).toBe('sr-only')
@@ -86,12 +86,12 @@ describe('the album with nothing collected yet', () => {
     expect(screen.queryByRole('heading', { name: en.collection137.nearly })).toBeNull()
 
     await userEvent.setup().click(card)
-    const next = unitsOf('math-quantities')[4]
+    const next = unitsOf('math-quantities')[1]
     expect(screen.getByTestId('where')).toHaveTextContent(clusterPath('math', 'math-quantities', next))
   })
 
   it('says one star or several, in each language', async () => {
-    openAlbum(sky137(lightFirst('math-quantities', 5)))
+    openAlbum(sky137(lightFirst('math-quantities', 2)))
     expect(document.querySelector('[data-album-first]')).toHaveTextContent('1 star to go')
     expect(document.querySelector('[data-album-first]')).not.toHaveTextContent('stars to go')
     await act(() => i18n.changeLanguage('de'))
