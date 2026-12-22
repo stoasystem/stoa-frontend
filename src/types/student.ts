@@ -44,6 +44,12 @@ export type StudentProfile = {
   updatedAt: string
   /** Missing only from a backend before stoa-backend#310. */
   choices?: ProfileChoices
+  /**
+   * The student's lighthouses on the star map: constellation or horizon
+   * chapter ids, at most two (stoa-backend#757). Missing from a backend
+   * before it; read through `lighthousesOf`, never trusted as is.
+   */
+  lighthouses?: string[]
 }
 
 /** Where a usage period stands (stoa-backend#239): `none` is an account no period was ever set for. */

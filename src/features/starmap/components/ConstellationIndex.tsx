@@ -1,10 +1,11 @@
 /*
- * 卡 138 D：当前学科的星座列表。搜索旁的按钮展开、再点或 Esc 收起，按分区列出每座的名字、
- * 星座名、已点亮/总数与进度条，当前那座高亮；点一项交给 onJump 跳到那座。
- * 宽屏是按钮下方的面板，手机是页头下方的全宽面板。
+ * 卡 138 D：当前学科的星座列表。卡 138 补起没有单独的「星座」按钮：星座名旁的 ▾ 打开它——
+ * 学科第 1 级是正中星座上方的标题，星座近景是右上角「你在哪」的标题。星座名连同 ▾ 是一个按钮，
+ * 再点、Esc 或点在外面收起（Esc 把焦点还给它）。按分区列出每座的名字、星座名、已点亮/总数与进度条，
+ * 当前那座高亮；点一项交给 onJump 跳到那座。宽屏是标题下方的面板（居中或靠右），手机是全宽面板。
  */
-import { ChevronDown, ListTree } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { ChevronDown } from 'lucide-react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Fraction } from '@/components/common/Numerals'
 import { subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
@@ -20,30 +21,66 @@ export type ConstellationIndexProps = {
   /** 当前所在的星座区，高亮。 */
   currentRegionId?: string | null
   onJump?: (target: JumpTarget) => void
-  triggerClassName?: string
+  /** 标题上写的星座区名：按钮的可读名是「名字 – 全部星座」。 */
+  name: string
+  /** 看得见的标题（h1 / h2）：▾ 跟在它后面，两者一起是按钮。 */
+  title: ReactNode
+  /** 标题下面一起的内容（第 1 级的星座名与进度），面板开在它下面。 */
+  after?: ReactNode
+  /** 宽屏面板对齐标题的哪边：第 1 级居中，右上角靠右。手机上面板总是全宽，贴着外面那层定位的容器。 */
+  align?: 'center' | 'end'
+  className?: string
+  /** 标题一行的排版（对齐、字色）。 */
+  rowClassName?: string
 }
+
+/** Between the open list's bottom and Ask's docked composer, CSS px (STAR_CARD_PLACE.bottom's 12). */
+export const INDEX_COMPOSER_GAP = 12
 
 type Sector = { sector: string; nameKey: string; rows: RegionProgress[] }
 
-/** 按分区分组，组与组内都保持重组表顺序；没有星的区不列。 */
+/**
+ * 按分区分组，组按首次出现的次序、组内按重组表顺序；没有星的区不列。
+ * 一个分区的星座在表里不一定挨着（按依赖排时会交错），所以按分区收拢，不按相邻收拢——否则同一分区出现两次。
+ */
 export function indexSectors(map: Pick<StarMap, 'stars'>, subjectId: string): Sector[] {
-  const sectors: Sector[] = []
+  const sectors = new Map<string, Sector>()
   for (const row of subjectRegionProgress(map, subjectId)) {
     if (row.total === 0) continue
-    const last = sectors[sectors.length - 1]
-    if (last && last.sector === row.region.sector) last.rows.push(row)
-    else sectors.push({ sector: row.region.sector, nameKey: row.region.sectorNameKey, rows: [row] })
+    const sector = sectors.get(row.region.sector)
+    if (sector) sector.rows.push(row)
+    else sectors.set(row.region.sector, { sector: row.region.sector, nameKey: row.region.sectorNameKey, rows: [row] })
   }
-  return sectors
+  return [...sectors.values()]
 }
 
-export function ConstellationIndex({ map, subjectId, subjectName, wide, currentRegionId, onJump, triggerClassName }: ConstellationIndexProps) {
+export function ConstellationIndex({ map, subjectId, subjectName, wide, currentRegionId, onJump, name, title, after, align = 'end', className, rowClassName }: ConstellationIndexProps) {
   const { t } = useTranslation('starmap')
   const [open, setOpen] = useState(false)
   const panelId = useId()
+  const panelRef = useRef<HTMLDivElement>(null)
+  // The room under the panel's top down to 12 px over Ask's docked composer (`--page-bottom-inset`, as
+  // STAR_CARD_PLACE.bottom), CSS px; null until measured. The list scrolls inside what is left.
+  const [room, setRoom] = useState<number | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const sectors = useMemo(() => indexSectors(map, subjectId), [map, subjectId])
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current
+    if (!open || !panel) return
+    const measure = () => {
+      const stage = panel.closest<HTMLElement>('[data-starmap-stage]')
+      if (!stage) return
+      const box = stage.getBoundingClientRect()
+      const inset = parseFloat(getComputedStyle(stage).getPropertyValue('--page-bottom-inset')) || 0
+      const top = panel.getBoundingClientRect().top
+      setRoom(box.height > 0 ? Math.max(0, Math.floor(box.bottom - inset - INDEX_COMPOSER_GAP - top)) : null)
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [open])
 
   // 点在列表与按钮之外收起。
   useEffect(() => {
@@ -56,7 +93,23 @@ export function ConstellationIndex({ map, subjectId, subjectName, wide, currentR
     return () => document.removeEventListener('pointerdown', onDown)
   }, [open])
 
-  if (sectors.length === 0) return null
+  const chevron = (
+    <ChevronDown
+      size={wide ? 20 : 18}
+      strokeWidth={1.8}
+      aria-hidden="true"
+      data-starmap-index-chevron
+      className={cn('shrink-0 text-[color:var(--on-sky-plain)] transition-transform motion-reduce:transition-none', open && 'rotate-180')}
+    />
+  )
+  // 没有可列的星座：标题照写，不带 ▾。
+  if (sectors.length === 0)
+    return (
+      <div data-starmap-index className={className}>
+        <div className={cn('flex min-w-0 max-w-full items-center', rowClassName)}>{title}</div>
+        {after}
+      </div>
+    )
 
   const close = () => {
     setOpen(false)
@@ -69,35 +122,44 @@ export function ConstellationIndex({ map, subjectId, subjectName, wide, currentR
       close()
     }
   }
+  const label = t('index138.trigger', { name })
 
   return (
-    <div ref={rootRef} data-starmap-index onKeyDown={onKey} className={cn(wide && 'relative')}>
-      <button
-        ref={buttonRef}
-        type="button"
-        data-starmap-index-button
-        aria-expanded={open}
-        aria-controls={panelId}
-        aria-label={wide ? undefined : t('index138.open')}
-        title={wide ? undefined : t('index138.open')}
-        onClick={() => setOpen((was) => !was)}
-        className={cn(triggerClassName, wide && 'h-11 w-auto gap-2 px-3.5', open && 'bg-[color:var(--shell136-chip)]')}
-      >
-        <ListTree size={18} strokeWidth={1.8} aria-hidden="true" />
-        {wide && (
-          <>
-            <span className="t-label text-[color:var(--on-sky-plain)]">{t('index138.open')}</span>
-            <ChevronDown size={16} strokeWidth={1.8} aria-hidden="true" className={cn('transition-transform motion-reduce:transition-none', open && 'rotate-180')} />
-          </>
-        )}
-      </button>
+    <div ref={rootRef} data-starmap-index data-starmap-index-open={open ? '' : undefined} onKeyDown={onKey} className={cn(wide && 'relative', className)}>
+      <div className={cn('group/index relative flex min-w-0 max-w-full items-center gap-1.5', rowClassName)}>
+        {title}
+        {chevron}
+        {/*
+          Laid over the title and its ▾, so the heading stays a heading: the name and the ▾ both open the list.
+          At least 44 tall on every pointer (a phone's title is shorter than that).
+        */}
+        <button
+          ref={buttonRef}
+          type="button"
+          data-starmap-index-button
+          aria-expanded={open}
+          aria-controls={panelId}
+          aria-label={label}
+          title={label}
+          onClick={() => setOpen((was) => !was)}
+          className={cn(
+            'absolute -inset-x-2 top-1/2 h-[calc(100%+8px)] min-h-11 -translate-y-1/2 cursor-pointer rounded-[var(--corner-card)] border border-solid border-transparent bg-transparent p-0',
+            'hover:border-[color:var(--shell136-line-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-expanded:border-[color:var(--shell136-line-strong)]',
+          )}
+        />
+      </div>
+      {after}
       <div
         id={panelId}
+        ref={panelRef}
         hidden={!open}
         data-starmap-index-panel
+        style={room === null ? undefined : { maxHeight: `min(var(${wide ? '--starmap-index-max-height' : '--starmap-index-max-height-phone'}), ${room}px)` }}
         className={cn(
-          'starmap-flat absolute top-full z-20 mt-2 overflow-y-auto overscroll-contain rounded-[var(--corner-card)] p-2 text-on-sky',
-          wide ? 'right-0 w-[var(--starmap-index-width)] max-h-[var(--starmap-index-max-height)]' : 'inset-x-0 max-h-[var(--starmap-index-max-height-phone)]',
+          'starmap-flat absolute top-full z-20 mt-2 overflow-y-auto text-left overscroll-contain rounded-[var(--corner-card)] p-2 text-on-sky',
+          wide
+            ? cn('w-[var(--starmap-index-width)] max-h-[var(--starmap-index-max-height)]', align === 'center' ? 'left-1/2 -translate-x-1/2' : 'right-0')
+            : 'inset-x-0 max-h-[var(--starmap-index-max-height-phone)]',
         )}
       >
         <h2 className="m-0 px-3 pt-2 pb-1 t-title-3">{t('index138.label', { subject: subjectName })}</h2>

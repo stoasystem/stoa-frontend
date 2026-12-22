@@ -14,8 +14,7 @@ import { fakeClock, recordingRenderer, THEME } from './starmapHarness'
 const DATA = demoKnowledgeMap(1000)
 const SUBJECTS = ['math', 'physics', 'german', 'english'] as const
 
-/** 实测（1440×900，界面英语）：侧栏 left-6 宽 236，星卡 right-6 宽 360，学习顺序条底边距 12、高 78；手机页头底在 218，路径行底在 140，顺序条底边距 8、高 73。 */
-const PORT_EDGE = 24 + 236
+/** 实测（1440×900，界面英语）：星卡 right-6 宽 360，学习顺序条底边距 12、高 78；手机页头底在 218，路径行底在 140，顺序条底边距 8、高 73。 */
 const CARD_EDGE = 24 + 360
 const ORDER_TOP = 12 + 78
 const PHONE_HEADING_BOTTOM = 218
@@ -27,23 +26,22 @@ const GLYPH = 12
 type Area = { left: number; top: number; right: number; bottom: number }
 
 const SIZES = [
-  { name: '1440×900', width: 1440, height: 900, phone: false, ports: true },
-  { name: '1280×800', width: 1280, height: 800, phone: false, ports: true },
-  { name: '1024×768', width: 1024, height: 768, phone: false, ports: false },
-  { name: '390×844', width: 390, height: 844, phone: true, ports: false },
+  { name: '1440×900', width: 1440, height: 900, phone: false },
+  { name: '1280×800', width: 1280, height: 800, phone: false },
+  { name: '1024×768', width: 1024, height: 768, phone: false },
+  { name: '390×844', width: 390, height: 844, phone: true },
 ] as const
 
 function freeArea(size: (typeof SIZES)[number], layer: 'nebula' | 'star'): Area {
   const { width, height } = size
   if (size.phone) return layer === 'nebula' ? { left: 0, top: PHONE_HEADING_BOTTOM, right: width, bottom: height - PHONE_ORDER_TOP } : { left: 0, top: PHONE_CRUMB_BOTTOM, right: width, bottom: height - sheetBand(0) }
-  const side = layer === 'nebula' && size.ports ? PORT_EDGE : 0
-  return { left: side, top: 76, right: width - (layer === 'star' ? CARD_EDGE : side), bottom: height - ORDER_TOP }
+  return { left: 0, top: 76, right: width - (layer === 'star' ? CARD_EDGE : 0), bottom: height - ORDER_TOP }
 }
 
 function engineFor(size: (typeof SIZES)[number], subjectId: string, target: Parameters<StarMapEngine['setData']>[1]) {
   const clock = fakeClock()
   const engine = new StarMapEngine({ renderer: recordingRenderer(), theme: THEME, reducedMotion: true, scheduler: clock, now: clock.now, foveate: false, galaxy: true })
-  const panels = { port: size.ports ? PORT_EDGE : 0, card: size.phone ? 0 : CARD_EDGE, inset: 0 }
+  const panels = { card: size.phone ? 0 : CARD_EDGE, inset: 0 }
   engine.setViewport(size.width, size.height, 1, size.phone ? { top: 112, bottom: 68, sheet: sheetBand(0), panels } : { top: 76, bottom: 110, panels })
   engine.setData(projectStarMap(DATA, { subjectId, language: 'en' }), target)
   for (let i = 0; i < 30; i += 1) clock.advance(100)

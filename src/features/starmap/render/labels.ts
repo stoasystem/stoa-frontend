@@ -202,38 +202,6 @@ export function cutToWidth(text: string, measure: (text: string) => number, max:
 }
 
 /**
- * A star's name set in lines (#755): one line while it fits `lineMax` px,
- * else broken between words into at most `maxLines` lines of `lineMax` px
- * each, so a long name (the longest of four languages is German's) reads in
- * full instead of being cut. A single word wider than `lineMax` keeps a line
- * of its own up to `wordMax` px. Only what still does not fit is cut, with an
- * ellipsis at the end of the last line.
- */
-export function wrapName(name: string, measure: (text: string) => number, lineMax: number, maxLines: number, wordMax = lineMax): string[] {
-  const text = name.trim().replace(/\s+/g, ' ')
-  if (measure(text) <= lineMax) return [text]
-  if (maxLines <= 1) return [cutToWidth(text, measure, Math.max(lineMax, wordMax))]
-  const lines: string[] = []
-  let line = ''
-  for (const word of text.split(' ')) {
-    if (line === '') line = word
-    else if (measure(`${line} ${word}`) <= lineMax) line = `${line} ${word}`
-    else {
-      lines.push(line)
-      line = word
-    }
-  }
-  lines.push(line)
-  /** A line of one word may run to `wordMax`; any other to `lineMax`. */
-  const fit = (l: string) => cutToWidth(l, measure, l.includes(' ') ? lineMax : Math.max(lineMax, wordMax))
-  if (lines.length <= maxLines) return lines.map(fit)
-  // More than fits: the last line takes the rest of the name, cut at its end.
-  const kept = lines.slice(0, maxLines - 1).map(fit)
-  const rest = cutToWidth(lines.slice(maxLines - 1).join(' '), measure, lineMax)
-  return [...kept, rest.endsWith('…') ? rest : `${rest}…`]
-}
-
-/**
  * The backing under a name that has to sit over a line or a star (#755): the
  * name's box (its text with 3 px either side and 2 px above and below) grown
  * so the text has `pad` px of backing all round.
@@ -287,6 +255,37 @@ export function leaderLine(box: Box, own: Circle, others: readonly Circle[], far
 export function belongsTo(box: Box, own: Circle, others: readonly Circle[]): boolean {
   return [[box.x0, box.y0], [box.x1, box.y0], [box.x0, box.y1], [box.x1, box.y1]].every(([x, y]) =>
     others.every((other) => Math.hypot(x - own.x, y - own.y) < Math.hypot(x - other.x, y - other.y)))
+}
+
+/** At the constellation layer (level 2) no more than this many stars of a constellation are named at once. */
+export const REGION_NAMED = 2
+
+/**
+ * 卡 139 补：星座近景（第 2 级）只给关键星写名字，每座至多 `REGION_NAMED` 颗：先是下一步那颗
+ * （呼吸的那颗，`regionNext`，即 regions.ts 的 restingNext），再是在学的，按星序。其余的悬停、聚焦、
+ * 点按或放大到第 3 级才写。
+ */
+export function regionKeyStars(
+  scene: { count: number; state: ArrayLike<number>; nebula: ArrayLike<number>; regionNext?: ArrayLike<number>; starNumber?: ArrayLike<number> },
+  inProgress: number,
+): Uint8Array {
+  const key = new Uint8Array(scene.count)
+  const named = new Map<number, number>()
+  const mark = (i: number) => {
+    const n = scene.nebula[i]
+    const had = named.get(n) ?? 0
+    if (key[i] === 1 || had >= REGION_NAMED) return
+    key[i] = 1
+    named.set(n, had + 1)
+  }
+  const next = scene.regionNext ?? []
+  for (let n = 0; n < next.length; n += 1) if (next[n] >= 0 && next[n] < scene.count) mark(next[n])
+  const learning: number[] = []
+  for (let i = 0; i < scene.count; i += 1) if (scene.state[i] === inProgress) learning.push(i)
+  const number = scene.starNumber
+  if (number) learning.sort((a, b) => (number[a] || Infinity) - (number[b] || Infinity) || a - b)
+  for (const i of learning) mark(i)
+  return key
 }
 
 /** What `keyStars` reads of a scene: its stars' states, its prerequisites and its recommended stars. */

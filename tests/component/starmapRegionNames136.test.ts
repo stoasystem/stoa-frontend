@@ -10,13 +10,14 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
+import { starLabel } from '@/features/starmap/model/starMap'
 import { CLUSTER_FRAME } from '@/features/starmap/view/semanticZoom'
 import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
 import { figureBox } from '@/features/starmap/render/constellations'
 import { placeEdgeBox } from '@/features/starmap/render/links'
 import { STATE_IN_PROGRESS, type SceneData, type SceneFrame, type StarMapRenderer } from '@/features/starmap/render/types'
-import { landscapeConstellationSky } from '@/features/starmap/constellation/layoutConstellationSky'
-import { REGIONS_137 } from '@/features/starmap/constellation/constellationSky.data'
+import { landscapeConstellationSky, sectorGrid } from '@/features/starmap/constellation/layoutConstellationSky'
+import { REGIONS_137, SECTORS_137 } from '@/features/starmap/constellation/constellationSky.data'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { sheetBand } from '@/features/starmap/view/layers'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
@@ -27,17 +28,18 @@ beforeEach(() => vi.stubGlobal('Path2D', class {}))
 afterEach(() => vi.unstubAllGlobals())
 
 const MATH = REGIONS_137.filter((r) => r.subjectId === 'math').map((r) => r.regionId)
-const GEOMETRY = 'math-plane-geometry'
+const GEOMETRY = 'math-plane-shapes'
 
 type Fill = { x: number; y: number; w: number; h: number; style: string }
 
-function recordingContext(fills: Fill[]) {
+function recordingContext(fills: Fill[], texts: string[] = []) {
   const store: Record<string | symbol, unknown> = { globalAlpha: 1, font: '' }
   return new Proxy(store, {
     get(target, prop) {
       if (prop in target) return target[prop]
       if (prop === 'createRadialGradient' || prop === 'createLinearGradient') return () => ({ addColorStop() {} })
       if (prop === 'measureText') return (text: string) => ({ width: 8 * String(text).length })
+      if (prop === 'fillText' || prop === 'strokeText') return (text: string) => texts.push(String(text))
       if (prop === 'fillRect') return (x: number, y: number, w: number, h: number) => fills.push({ x, y, w, h, style: String(target.fillStyle) })
       return () => undefined
     },
@@ -53,8 +55,9 @@ function recordingContext(fills: Fill[]) {
 
 function view(width: number, height: number, data: KnowledgeMapResponse, target: Parameters<StarMapEngine['setData']>[1] = { layer: 'map' }) {
   const fills: Fill[] = []
+  const texts: string[] = []
   const counter: CanvasCounter = { drawImage: 0, filterSets: 0, texts: [] }
-  const main = { width: 1, height: 1, getContext: () => recordingContext(fills) } as unknown as HTMLCanvasElement
+  const main = { width: 1, height: 1, getContext: () => recordingContext(fills, texts) } as unknown as HTMLCanvasElement
   const real = createCanvas2DRenderer(main, { createCanvas: (w, h) => fakeCanvas(counter, w, h) })!
   let frame: SceneFrame | null = null
   let scene: SceneData | null = null
@@ -75,12 +78,15 @@ function view(width: number, height: number, data: KnowledgeMapResponse, target:
   engine.setData(projectStarMap(data, { subjectId: 'math', language: 'de' }), target)
   for (let i = 0; i < 30; i += 1) clock.advance(100)
   fills.length = 0
+  texts.length = 0
   real.draw(frame!)
-  return { stats: real.stats, scene: scene!, frame: frame!, fills }
+  return { stats: real.stats, scene: scene!, frame: frame!, fills, texts }
 }
 
 describe('横屏重排', () => {
-  it('数学按分区排成三行：数与运算与代数、几何、数据与概率，天区内部只等比缩放', () => {
+  // 卡 140：星座区按星座树的学习顺序排，分区不再连成整段，原「数学三行：数与运算与代数、几何、数据与概率」
+  // 改为不变式：行号与 sectorGrid 按重组表顺序排出的一致，同一行从左到右按表序。
+  it('数学按重组表顺序与分区规则排进网格，天区内部只等比缩放', () => {
     const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'de' })
     const wide = landscapeConstellationSky(map)
     expect(landscapeConstellationSky(map).stars).toBe(wide.stars)
@@ -92,14 +98,17 @@ describe('横屏重排', () => {
       const b = boxOf(wide.figures!, id)
       rowOf.set(id, tops.findIndex((t) => Math.abs(t - Math.round(((b.y0 + b.y1) / 2) * 1e4)) <= 1))
     }
-    const sector = (id: string) => REGIONS_137.find((r) => r.regionId === id)!.sector
-    const rows = (s: string) => [...new Set(MATH.filter((id) => sector(id) === s).map((id) => rowOf.get(id)))]
-    expect(rows('math-numbers')).toEqual([0])
-    expect(rows('math-algebra')).toEqual([0])
-    expect(rows('math-geometry')).toEqual([1])
-    expect(rows('math-data')).toEqual([2])
+    const rows = MATH.map((id) => rowOf.get(id)!)
+    expect(rows.every((row) => row >= 0)).toBe(true)
+    expect(rows).toEqual([...rows].sort((a, b) => a - b))
+    const sectors = MATH.map((id) => REGIONS_137.find((r) => r.regionId === id)!.sector)
+    const fits = Array.from({ length: MATH.length }, (_, k) => k + 1).some((cols) => {
+      const grid = sectorGrid(sectors, cols).at.map((a) => a.row)
+      return grid.every((row, i) => row === rows[i])
+    })
+    expect(fits, rows.join(',')).toBe(true)
     // 同一行从左到右按重组表的顺序。
-    for (const row of [0, 1, 2]) {
+    for (const row of new Set(rows)) {
       const xs = MATH.filter((id) => rowOf.get(id) === row).map((id) => boxOf(wide.figures!, id).x0)
       expect(xs).toEqual([...xs].sort((a, b) => a - b))
     }
@@ -123,6 +132,22 @@ describe.each([
   })
 })
 
+// 卡 138 补：画布上不再写分区标题（大写的分区名与后面拉到行尾的细线），分区只在星座列表里分组。
+describe('分区标题', () => {
+  for (const [label, width, height, target] of [
+    ['宽屏转盘', 1440, 900, { layer: 'map' }],
+    ['手机转盘', 390, 844, { layer: 'map' }],
+    ['宽屏星座近景', 1440, 900, { layer: 'nebula', nebulaId: GEOMETRY }],
+  ] as const) {
+    it(`画布上不写（${label}）`, () => {
+      const { scene, texts } = view(width, height, demoKnowledgeMap(1000), target)
+      expect(scene).not.toHaveProperty('sectors')
+      const headings = SECTORS_137.map((s) => s.names.de.toLocaleUpperCase())
+      expect(texts.filter((text) => headings.includes(text))).toEqual([])
+    })
+  }
+})
+
 describe('手机进入天区', () => {
   it('学习中的星留在左右安全边以内', () => {
     const data = demoKnowledgeMap(1000)
@@ -136,7 +161,7 @@ describe('手机进入天区', () => {
       ),
     }
     const { scene, frame } = view(390, 844, edited, { layer: 'nebula', nebulaId: GEOMETRY })
-    const i = scene.names.findIndex((name, k) => name === leftmost.name && scene.nebulae[scene.nebula[k]].topicId === GEOMETRY)
+    const i = scene.names.findIndex((name, k) => name === starLabel(leftmost) && scene.nebulae[scene.nebula[k]].topicId === GEOMETRY)
     expect(scene.state[i]).toBe(STATE_IN_PROGRESS)
     expect(frame.x[i]).toBeGreaterThanOrEqual(CLUSTER_FRAME.phone.padX - 0.5)
     expect(frame.x[i]).toBeLessThanOrEqual(390 - CLUSTER_FRAME.phone.padX + 0.5)
@@ -174,7 +199,9 @@ describe.each([
   ['phone', 390, 844],
 ] as const)('星座名：%s', (_size, width, height) => {
   const bottom = width < 768 ? 68 : 110
-  it.each(['nebula', 'star'] as const)('进入天区（%s）后屏内每个星座都有名字，锚在它自己下方', (layer) => {
+  // 卡 140：打开的星座页头已写名字，画布上不再画它。原「锚在它自己下方」随之删去：
+  // 进入天区后屏内只剩打开的这一座，没有别的星座名可测。
+  it.each(['nebula', 'star'] as const)('进入天区（%s）后打开的星座不在画布上画名字', (layer) => {
     const data = demoKnowledgeMap(1000)
     const placed = projectStarMap(data, { subjectId: 'math', language: 'de' })
     const first = placed.stars.find((star) => star.nebulaId === GEOMETRY)!
@@ -182,29 +209,13 @@ describe.each([
     const { stats, scene, frame } = view(width, height, data, target)
     const named = new Map((stats.figureNameBoxes ?? []).map((box) => [box.figure, box]))
     const n = scene.nebulae.findIndex((nebula) => nebula.topicId === GEOMETRY)
-    const inView = scene.figures!.flatMap((figure, f) => {
-      const box = figureBox(figure, frame)
-      return figure.nebula === n && box.x1 > 0 && box.x0 < width && box.y1 > 0 && box.y0 < height - bottom ? [f] : []
-    })
-    expect(inView.length).toBeGreaterThan(0)
-    for (const f of inView) {
-      const label = named.get(f)
-      expect(label, scene.figures![f].name ?? '').toBeDefined()
+    const visible = (f: number) => {
       const box = figureBox(scene.figures![f], frame)
-      // 水平压在星座屏内的部分之下（只露出一角的星座，名字夹在屏边），竖直不在星座上沿之上。
-      const left = Math.max(0, box.x0)
-      const right = Math.min(width, box.x1)
-      const mid = (label!.x0 + label!.x1) / 2
-      if (right - left >= label!.x1 - label!.x0) {
-        expect(mid).toBeGreaterThanOrEqual(left - 0.5)
-        expect(mid).toBeLessThanOrEqual(right + 0.5)
-      } else {
-        expect(label!.x1).toBeGreaterThan(left)
-        expect(label!.x0).toBeLessThan(right)
-      }
-      expect(label!.y0).toBeGreaterThan(box.y0)
-      expect(label!.y1).toBeLessThanOrEqual(height)
+      return box.x1 > 0 && box.x0 < width && box.y1 > 0 && box.y0 < height - bottom
     }
+    const own = scene.figures!.flatMap((figure, f) => (figure.nebula === n && visible(f) ? [f] : []))
+    expect(own.length).toBeGreaterThan(0)
+    for (const f of own) expect(named.has(f), scene.figures![f].name ?? '').toBe(false)
   })
 })
 

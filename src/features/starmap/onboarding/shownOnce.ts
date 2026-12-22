@@ -1,6 +1,6 @@
 /*
  * Hints shown once per account (#747): the constellations' panorama hint,
- * the zoom hint's two lines (#756), each given up
+ * the zoom hint's two lines (#756) and the chapter's first-visit line, each given up
  * once its action was done, and the three contextual tips (`ContextTips.tsx`):
  * the learning order, a star's prerequisites, the first review due. Kept in localStorage, one key per account, like
  * the review reminder's day (`reviewReminder.ts`): a hint seen once is not
@@ -18,7 +18,8 @@ import { useEffect, useRef } from 'react'
 /**
  * The hints, by name: the panorama's "the map is in constellations now",
  * and the zoom hint's lines from far out ("tap a constellation") and up close
- * ("tap a star"); on the home, the galaxy shown to a newcomer once the first
+ * ("tap a star"); the chapter's "finish these stops" on a first visit
+ * (`chapterIntro`); on the home, the galaxy shown to a newcomer once the first
  * cards are done (`galaxyReveal`), and the line that it got brighter after
  * the first star lit (`galaxyBrighter`).
  */
@@ -31,6 +32,7 @@ export type OnceHint =
   | 'reviewTip'
   | 'galaxyReveal'
   | 'galaxyBrighter'
+  | 'chapterIntro'
 
 /** 卡 136 三轮：天区改画真实星座后公告换了文案，换键让每个人再看一次。 */
 const KEY_NAME: Record<OnceHint, string> = {
@@ -42,6 +44,7 @@ const KEY_NAME: Record<OnceHint, string> = {
   reviewTip: 'reviewTip',
   galaxyReveal: 'galaxyReveal',
   galaxyBrighter: 'galaxyBrighter',
+  chapterIntro: 'chapterIntro',
 }
 
 /** Every hint in the union, read off `KEY_NAME` so a new one needs no second list. */

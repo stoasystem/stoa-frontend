@@ -228,7 +228,8 @@ describe('C. on the map: far out, flown in, a star opened, a reload', () => {
         const y = frame.y[i] + dy
         if (x < 40 || y < 140 || x > 1240 || y > 660) continue
         fireEvent.pointerMove(stage, { pointerId: 1, clientX: x, clientY: y, buttons: 0, pointerType: 'mouse' })
-        if (stage.style.cursor === 'zoom-in') return { x, y, nebulaId: stars[i]?.nebulaId }
+        // 卡 139 补：能点的都是手指（不再是放大镜）；远处点下去就是进星团。
+        if (stage.style.cursor === 'pointer') return { x, y, nebulaId: stars[i]?.nebulaId }
       }
     }
     return null
@@ -433,9 +434,9 @@ describe('D. never with another bubble', () => {
     await waitFor(() => expect(view.container.querySelector('[data-cluster-hint]')).not.toBeNull())
     expect(hintLine()).toBeNull()
     fireEvent.click([...document.querySelectorAll<HTMLButtonElement>('[data-cluster-hint] button')].find((button) => button.textContent === en.clusterGuide.gotIt)!)
-    // 卡 138 A：星座天空第 1 级是转盘，缩放提示由信息卡上的「拉近看全部星」代替，不再写提示句。
+    // 卡 140：星座天空第 1 级是星座树，不写缩放提示句。
     await waitFor(() => expect(view.container.querySelector('[data-cluster-hint]')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
-    await waitFor(() => expect(view.container.querySelector('[data-carousel-zoom]')).not.toBeNull())
+    await waitFor(() => expect(view.container.querySelector('[data-constellation-tree]')).not.toBeNull())
     expect(hintLine()).toBeNull()
   })
 
@@ -445,8 +446,8 @@ describe('D. never with another bubble', () => {
     expect(hintLine()).toBeNull()
     fireEvent.click([...document.querySelectorAll<HTMLButtonElement>('[data-cluster-landing] button')].find((button) => button.textContent === en.firstLanding.later)!)
     await waitFor(() => expect(view.container.querySelector('[data-cluster-landing]')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
-    // 卡 138 A：缩放提示句由转盘信息卡上的「拉近看全部星」代替。
-    await waitFor(() => expect(view.container.querySelector('[data-carousel-zoom]')).not.toBeNull())
+    // 卡 140：落地结束回到星座树，不写缩放提示句。
+    await waitFor(() => expect(view.container.querySelector('[data-constellation-tree]')).not.toBeNull())
     expect(hintLine()).toBeNull()
     expect(view.container.querySelector('[data-cluster-hint]')).toBeNull()
   })
@@ -498,7 +499,7 @@ describe('E. the mouse from far out', () => {
     return { clock, renderer, engine }
   }
 
-  it('lights the whole cluster a click goes into, under a magnifier, and only a star once stars can be picked', () => {
+  it('lights the whole cluster a click goes into, under a pointing hand, and only a star once stars can be picked', () => {
     const { clock, renderer, engine } = engineOn()
     expect(engine.zoom.pickable).toBe(false)
     const frame = renderer.last()
@@ -506,7 +507,7 @@ describe('E. the mouse from far out', () => {
     for (let i = 0; i < frame.x.length && !spot; i += 5) {
       const x = frame.x[i] + 10
       const y = frame.y[i]
-      if (engine.cursorAt(x, y) === 'zoom-in') spot = { x, y }
+      if (engine.cursorAt(x, y) === 'pointer') spot = { x, y }
     }
     expect(spot, 'nowhere on the panorama a click goes into a cluster').not.toBeNull()
     engine.hoverAt(spot!.x, spot!.y)
@@ -522,7 +523,6 @@ describe('E. the mouse from far out', () => {
     engine.hoverAt(spot!.x, spot!.y)
     clock.advance(20)
     expect(renderer.last().hoverRing).toBe(-1)
-    expect(engine.cursorAt(spot!.x, spot!.y)).not.toBe('zoom-in')
     engine.hoverAt(null)
     clock.advance(20)
     expect(renderer.last().hoverRing).toBe(-1)
@@ -535,7 +535,7 @@ describe('E. the mouse from far out', () => {
 describe('F. the words, in four languages', () => {
   const locales = { de, en, fr, it: it_ } as const
 
-  it.each(Object.entries(locales))('%s: both lines for a mouse and for touch, the help dialog and the first reveal say a star may be chosen freely', (_, locale) => {
+  it.each(Object.entries(locales))('%s: both lines for a mouse and for touch, and the help dialog says a star may be chosen freely; the first reveal names the next star last', (_, locale) => {
     const lines = locale.zoomHint
     for (const key of ['cluster', 'clusterTouch', 'far', 'farTouch', 'near', 'nearTouch'] as const) {
       expect(lines[key], key).toBeTruthy()
@@ -543,8 +543,8 @@ describe('F. the words, in four languages', () => {
       expect(lines[key].length, key).toBeLessThanOrEqual(80)
     }
     expect(locale.legend.choose.length).toBeGreaterThan(40)
-    // The half sentence after the next star's name.
-    expect(locale.firstReveal.body).toMatch(/\{\{name\}\} – .+/)
+    // The first reveal says what a constellation lit whole becomes, then names the next star (2026-12 copy).
+    expect(locale.firstReveal.body).toMatch(/\{\{name\}\}$/)
   })
 
   it('every language says each line in its own words', () => {

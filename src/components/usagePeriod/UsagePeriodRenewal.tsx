@@ -40,21 +40,19 @@ export function UsagePeriodRenewalLine({
 
 /**
  * The period has ended: asking and asking a teacher are paused, history and
- * practice are not, and how to get it renewed. One paragraph; `id` for a
- * control it explains (`aria-describedby`).
+ * practice are not, and how to get it renewed. `id` for a control it explains
+ * (`aria-describedby`). 卡 141：页顶横幅已写明这些，这里只留给读屏。
  */
 export function UsagePeriodPausedNotice({
   entitlement,
   id,
-  className,
 }: {
   entitlement: Pick<StudentEntitlement, 'usagePeriod' | 'renewalContactEmail'>
   id?: string
-  className?: string
 }) {
   const { t } = useTranslation('common')
   return (
-    <p id={id} data-usage-period-paused className={className}>
+    <p id={id} data-usage-period-paused className="sr-only">
       {t('usagePeriod.paused')}{' '}
       <UsagePeriodRenewalLine
         paidBy={entitlement.usagePeriod.paidBy}

@@ -1,8 +1,9 @@
 /**
- * The star card's "Back" keeps the map's query (#146, round three C7 of
- * #142): `?points=` and the dev switches stay on the way back to the
- * nebula, on a wide screen's card and in a phone's sheet, and on the card's
- * links to the stars to light first.
+ * The way back from a star's card keeps the map's query (#146, round three C7
+ * of #142): `?points=` and the dev switches stay on the way back to the
+ * nebula, on a wide screen and a phone, and on the card's links to the stars
+ * to light first. Since card 136's follow-up the card has no back row of its
+ * own: the way back is the trail's constellation crumb at the top.
  */
 import { act, fireEvent, render } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
@@ -46,13 +47,14 @@ describe('the card keeps the map’s query (#146 C7)', () => {
   afterEach(() => vi.restoreAllMocks())
 
   for (const [label, width, height] of [['a wide screen’s card', 1280, 776], ['a phone’s sheet', 390, 844]] as const) {
-    it(`"Back" in ${label} goes to the nebula with the query kept`, () => {
+    it(`the constellation crumb over ${label} goes to the nebula with the query kept`, () => {
       const map = skyMap(1000, 'math')
       const star = map.stars.find((s) => subjectOfNebula(map, s.nebulaId) === 'math')!
       const { container, where } = showStar(map, star, width, height)
       const card = container.querySelector('article[aria-labelledby="starmap-star-title"]')!
       expect(card.hasAttribute('data-star-sheet')).toBe(width < 768)
-      const back = card.querySelector<HTMLAnchorElement>('a[data-star-back]')!
+      expect(card.querySelector('[data-star-back]')).toBeNull()
+      const back = container.querySelector<HTMLAnchorElement>('a[data-starmap-crumb-nebula]')!
       const nebulaPath = pathForTarget(subjectOfNebula(map, star.nebulaId), { layer: 'nebula', nebulaId: star.nebulaId })
       expect(back.getAttribute('href')).toBe(nebulaPath + QUERY)
       act(() => {

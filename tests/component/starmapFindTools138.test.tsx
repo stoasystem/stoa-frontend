@@ -124,12 +124,26 @@ describe('ConstellationSearch', () => {
 })
 
 describe('ConstellationIndex', () => {
-  it('按钮展开收起；按分区列出本学科的星座，当前那座标出；点一项跳过去', () => {
+  it('星座名连同 ▾ 是按钮，展开收起；按分区列出本学科的星座，当前那座标出；点一项跳过去', () => {
     const map = mathMap()
     const onJump = vi.fn()
     const regions = regionsOf('math')
-    wrap(<ConstellationIndex map={map} subjectId="math" subjectName="Mathematics" wide currentRegionId={regions[1].regionId} onJump={onJump} />)
-    const button = screen.getByRole('button', { name: new RegExp(en.index138.open) })
+    wrap(
+      <ConstellationIndex
+        map={map}
+        subjectId="math"
+        subjectName="Mathematics"
+        wide
+        currentRegionId={regions[1].regionId}
+        onJump={onJump}
+        name="Gemini"
+        title={<h2>Gemini</h2>}
+      />,
+    )
+    // The heading stays a heading; the button laid over it and its ▾ is named after it.
+    expect(screen.getByRole('heading', { name: 'Gemini' })).toBeInTheDocument()
+    const button = screen.getByRole('button', { name: en.index138.trigger.replace('{{name}}', 'Gemini') })
+    expect(button.parentElement!.querySelector('[data-starmap-index-chevron]')).not.toBeNull()
     expect(button).toHaveAttribute('aria-expanded', 'false')
     const panel = document.getElementById(button.getAttribute('aria-controls')!)!
     expect(panel).not.toBeVisible()
@@ -163,22 +177,25 @@ describe('StarMapView 的右上角与读屏列表', () => {
     } as DOMRect)
     const clock = fakeClock()
     const map = projectStarMap(demoKnowledgeMap(1000), { subjectId, language: language as 'en' })
-    const view = wrap(<StarMapView map={map} target={layer === 'map' ? { layer: 'map' } : { layer: 'nebula', nebulaId: 'math-integers' }} onNavigate={onNavigate} onJump={onJump} scheduler={clock} createRendererFor={() => recordingRenderer()} />)
+    const view = wrap(<StarMapView map={map} target={layer === 'map' ? { layer: 'map' } : { layer: 'nebula', nebulaId: 'math-counting-to-1000' }} onNavigate={onNavigate} onJump={onJump} scheduler={clock} createRendererFor={() => recordingRenderer()} />)
     act(() => {
       for (let i = 0; i < 10; i += 1) clock.advance(50)
     })
     return { ...view, map }
   }
 
-  it('缩放按钮换成 + − 图标，名字不变；放大镜只在搜索按钮上', () => {
+  it('缩放是右下角常驻的 + 与 −，没有折叠开关；放大镜只在搜索按钮上', () => {
     const { container } = showView('math', 'en')
-    const zoom = container.querySelector<HTMLElement>('[data-starmap-zoom-toggle]')!
-    expect(zoom).toHaveAttribute('aria-label', en.shell136.zoomMenu)
-    expect(zoom.querySelector('svg.lucide-diff')).not.toBeNull()
+    expect(container.querySelector('[data-starmap-zoom-toggle]')).toBeNull()
+    const zoom = container.querySelector<HTMLElement>('[data-starmap-zoom]')!
+    expect(zoom).toHaveAttribute('aria-label', en.zoom.group)
+    expect(zoom.querySelector('[data-starmap-zoom-step="in"] svg.lucide-plus')).not.toBeNull()
+    expect(zoom.querySelector('[data-starmap-zoom-step="out"] svg.lucide-minus')).not.toBeNull()
     expect(zoom.querySelector('svg.lucide-search')).toBeNull()
     const search = container.querySelector<HTMLElement>('[data-starmap-search-button]')!
     expect(search.querySelector('svg.lucide-search')).not.toBeNull()
-    expect(container.querySelector('[data-starmap-index-button]')).not.toBeNull()
+    // 卡 138 补：没有单独的「星座」按钮；星座列表在转盘标题的 ▾ 上（jsdom 里转盘不出现，就一个也没有）。
+    expect(container.querySelector('[data-starmap-tools-row] [data-starmap-index-button]')).toBeNull()
   })
 
   it('德语页的读屏星座列表只列德语的星座区', async () => {
@@ -196,9 +213,10 @@ describe('StarMapView 的右上角与读屏列表', () => {
     act(() => {
       fireEvent.click(container.querySelector<HTMLElement>('[data-starmap-search-button]')!)
     })
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'gemini' } })
+    // 卡 140：整数区换成了蛇夫座；#753 后蛇夫座是「数到一千」。
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'ophiuchus' } })
     fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' })
-    expect(onJump).toHaveBeenCalledWith({ subjectId: 'math', regionId: 'math-integers' })
+    expect(onJump).toHaveBeenCalledWith({ subjectId: 'math', regionId: 'math-counting-to-1000' })
   })
 
   it('在星座近景里，搜索框里的 Esc 只关搜索，不退出星座', () => {

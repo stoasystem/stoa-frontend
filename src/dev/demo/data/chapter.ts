@@ -531,6 +531,7 @@ export function demoCatalog(language: SupportedLanguage = 'en'): CurriculumCatal
       rolloutState: 'active',
       exerciseCount: EXERCISES[index].length,
       source: 'demo',
+      ...(DEMO_KNOWLEDGE_POINT.extensionLessons.some((set) => set.lessonId === lesson.lessonId) ? { extension: true } : {}),
     })),
     rolloutSubjects: [subjectId],
     includePreview: false,

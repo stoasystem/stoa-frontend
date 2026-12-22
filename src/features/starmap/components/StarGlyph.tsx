@@ -69,12 +69,17 @@ export function glyphShapes(state: StarLook, size: number, { recommended = false
     const arc = progressArc(progress)
     if (arc.to > arc.from) out.push({ part: 'arc', kind: 'circle', cx: 0, cy: 0, r, fill: 'none', stroke: LIT, strokeWidth: line(g.inProgress.width), sweep: arc.to - arc.from })
     out.push({ part: 'core', kind: 'circle', cx: 0, cy: 0, r: g.inProgress.core * size, fill: LIT })
+  } else if (state === 'ready' && recommended) {
+    // 卡 139 补：一颗星至多一圈环，推荐的那一圈是外面的金色虚线环；里面只有实心底与金芯（与画布同一套）。
+    out.push({ part: 'ring', kind: 'circle', cx: 0, cy: 0, r: Math.max(2, g.ready.ring * size), fill: STAR_FILL })
+    out.push({ part: 'core', kind: 'circle', cx: 0, cy: 0, r: g.inProgress.core * size, fill: LIT })
   } else if (state === 'ready') {
     out.push({ part: 'ring', kind: 'circle', cx: 0, cy: 0, r: Math.max(2, g.ready.ring * size), fill: STAR_FILL, stroke: WHITE, strokeWidth: line(g.ready.width) })
   } else {
     out.push({ part: 'dot', kind: 'circle', cx: 0, cy: 0, r: Math.max(1.5, g.waiting.dot * size), fill: LOCKED })
   }
-  if (recommended) {
+  // 学习中的星已有进度环，不再加虚线环。
+  if (recommended && state !== 'in_progress') {
     const r = g.recommended
     out.unshift({
       part: 'recommended',

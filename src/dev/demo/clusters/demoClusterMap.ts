@@ -55,11 +55,12 @@ const SUBJECT_NAMES: Record<DemoClusterSubject, Names> = {
  * is in progress unless the region is done. A region not listed is untouched.
  */
 const LIT_PER_CLUSTER: Record<string, number> = {
-  'math-integers': 7,
-  'math-fractions': 2,
-  'math-shapes': 5,
-  'math-measures': 3,
-  'math-equations': 2,
+  'math-counting-to-1000': 7,
+  'math-times-divide': 2,
+  'math-fractions-decimals': 2,
+  'math-plane-shapes': 5,
+  'math-quantities': 3,
+  'math-linear-equations': 2,
   'physics-motion-energy': 3,
   'physics-forces': 2,
   // Up to light's propagation, which Refraction (the demo sky's bridge star) builds on.
@@ -73,7 +74,7 @@ const LIT_PER_CLUSTER: Record<string, number> = {
   'english-daily-school': 4,
 }
 /** The cluster whose star in progress is the subject's recommendation. */
-const RECOMMENDED_IN: Record<DemoClusterSubject, string> = { math: 'math-integers', physics: 'physics-motion-energy', german: 'german-word-classes', english: 'english-me-health' }
+const RECOMMENDED_IN: Record<DemoClusterSubject, string> = { math: 'math-times-divide', physics: 'physics-motion-energy', german: 'german-word-classes', english: 'english-me-health' }
 
 /** The knowledge base's stars of one subject. */
 export function knowledgeBaseOf(subject: DemoClusterSubject): KnowledgeBaseStar[] {
@@ -101,6 +102,7 @@ export function demoClusterMap(language: SupportedLanguage, subject: DemoCluster
   const bare: Star[] = base.map((s) => ({
     unitId: s.unitId,
     name: s.titles[language],
+    shortName: s.shortTitles?.[language] ?? null,
     nebulaId: s.topicId,
     order: s.order,
     state: 'ready',

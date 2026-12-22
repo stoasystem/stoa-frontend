@@ -34,7 +34,17 @@ export type Surface = {
    */
   focus?: string
   /** The demo backend's state to start from, when it is not #116's opening state. */
-  demo?: 'demo-point-finished' | 'review-due' | 'review-scheduled' | 'newcomer'
+  demo?: 'demo-point-finished' | 'review-due' | 'review-scheduled' | 'newcomer' | 'first-lit'
+  /**
+   * A newcomer whose profile already holds this year group, with mathematics ticked: "About you"
+   * does not ask, and a secondary year lands on the demo knowledge point, which has a chapter.
+   */
+  grade?: string
+  /**
+   * `knowledge-base`: a newcomer's sky on the knowledge base's own constellations (`&newcomer=kb`),
+   * where the carousel's cards say "Start", instead of the demo sky laid out by the preview.
+   */
+  sky?: 'knowledge-base'
   /**
    * The newcomer's first star lit (the demo knowledge point's lessons done), the galaxy already
    * shown to them on the home and its "brighter" line not yet: step 8 of the home's first run.
@@ -59,6 +69,11 @@ export type Surface = {
    */
   fresh?: true
   /**
+   * Card 137 follow-up: a star that is not the student's first, lit just now and not celebrated yet,
+   * whose lighting unlocks the next star of its constellation (`&unlock=1`, `lighting.tsx`).
+   */
+  unlock?: true
+  /**
    * Seconds an exercise waits unanswered before the practice stage's "stuck?"
    * tip comes (`?stuckAfter=`, the minute shortened for screenshots).
    */
@@ -73,10 +88,11 @@ const { subjectId, unitId } = DEMO_KNOWLEDGE_POINT
 /**
  * The star cluster the demo knowledge point is in (#747): the demo backend
  * puts it in the knowledge base's Geometry (`withKnowledgeBase`), which
- * `route/clusters.ts` gathers into the region `math-plane-geometry` (card 137).
+ * `route/clusters.ts` gathers into the region `math-circles-similarity-trig`
+ * (card 137; the mathematics re-cut of stoa-backend#753).
  * Spelled out: no application module loads before the preview's interception.
  */
-const clusterId = 'math-plane-geometry'
+const clusterId = 'math-circles-similarity-trig'
 const [firstLesson] = DEMO_KNOWLEDGE_POINT.lessons
 /** The lesson the chapter goes on with: the first one not done when the preview opens. */
 const nextLesson = DEMO_KNOWLEDGE_POINT.lessons[DEMO_KNOWLEDGE_POINT.lessonsDone] ?? firstLesson
@@ -210,12 +226,12 @@ export const SURFACES: readonly Surface[] = [
     readyWhen: '[data-galaxy-brighter]',
   },
   // The first landing (plan A): a student who has not started anything lands on the whole
-  // view of the sky of clusters, Murmi beside the cluster that holds the recommended star
-  // (#769). A tap on that cluster opens its route scene on the star, its card open and Murmi
-  // there. "About you" put off, so it lands where the course starts.
+  // view, the carousel resting on the constellation that holds the recommended star, Murmi over
+  // the card's "Start" (2026-12). "About you" put off, so it lands where the course starts:
+  // "Integers", a placeholder with no chapter, whose "Start" opens its constellation instead.
   {
     id: 'map-newcomer',
-    label: 'Star map · newcomer, first landing beside the cluster to start in',
+    label: 'Star map · newcomer, first landing over the carousel card',
     path: (points) => withPoints('/map/math', points),
     signedIn: true,
     stars: true,
@@ -223,6 +239,46 @@ export const SURFACES: readonly Surface[] = [
     aboutYou: 'later',
     guide: 'fresh',
     readyWhen: '[data-cluster-landing] [data-shown]',
+  },
+  // The same landing for a newcomer whose year group starts on the demo knowledge point, which has
+  // a chapter: the card's "Start" goes straight into it (2026-12, step 4 to step 5).
+  {
+    id: 'map-newcomer-start',
+    label: 'Star map · newcomer, first landing whose "Start" opens the chapter',
+    path: (points) => withPoints('/map/math', points),
+    signedIn: true,
+    stars: true,
+    demo: 'newcomer',
+    grade: 'grade_9_secondary',
+    sky: 'knowledge-base',
+    guide: 'fresh',
+    readyWhen: '[data-cluster-landing] [data-shown]',
+  },
+  // A newcomer's first chapter: Murmi on the stop to go on from (2026-12, step 5).
+  {
+    id: 'chapter-first',
+    label: 'Chapter · first visit, Murmi on the current stop',
+    path: () => `/chapter/${unitId}`,
+    signedIn: true,
+    stars: false,
+    demo: 'newcomer',
+    grade: 'grade_9_secondary',
+    sky: 'knowledge-base',
+    guide: 'fresh',
+    readyWhen: '[data-chapter-intro]',
+  },
+  // The first star lit: back on the map from its last lesson, the flare, then the pull-back and
+  // Murmi beside the next star (2026-12, step 7).
+  {
+    id: 'first-reveal',
+    label: 'Star map · first star lit, Murmi beside the next one',
+    path: (points) => withPoints(`/map/${subjectId}/${clusterId}/${unitId}`, points),
+    signedIn: true,
+    stars: true,
+    demo: 'first-lit',
+    grade: 'grade_9_secondary',
+    sky: 'knowledge-base',
+    readyWhen: '[data-first-landing] [data-shown]',
   },
   // The whole first sign-in (docs/research/user-onboarding-design.md): the invitation link,
   // signing in, which subject school is on, and the first landing on "Integers", where the
@@ -260,14 +316,14 @@ export const SURFACES: readonly Surface[] = [
     readyWhen: '[data-review-reminder="sleeping"]',
   },
   // A constellation region's close-up (card 137): the same map flown to the region, its heading,
-  // learning order and where it comes from and leads to; Fractions on a star asked for.
+  // and where it comes from and leads to; Fractions on a star asked for.
   {
     id: 'map-cluster',
     label: 'Star map · close-up of Geometry',
     path: () => `/map/${subjectId}/cluster/${clusterId}`,
     signedIn: true,
     stars: false,
-    readyWhen: '[data-learning-order]',
+    readyWhen: '[data-region-heading]',
   },
   // The other subjects of the knowledge base (#747): the whole view of each, and one region's close-up.
   ...OTHER_SUBJECTS.flatMap(({ subject, name, cluster, clusterName }): Surface[] => [
@@ -278,13 +334,13 @@ export const SURFACES: readonly Surface[] = [
       path: () => `/map/${subject}/cluster/${cluster}`,
       signedIn: true,
       stars: false,
-      readyWhen: '[data-learning-order]',
+      readyWhen: '[data-region-heading]',
     },
   ]),
   {
     id: 'map-cluster-star',
     label: 'Star map · close-up of Fractions, decimals and percentages, a star asked for',
-    path: () => `/map/${subjectId}/cluster/math-fractions?star=brueche-brueche-kuerzen-addieren-und-subtrahieren`,
+    path: () => `/map/${subjectId}/cluster/math-fractions-decimals?star=brueche-brueche-kuerzen-addieren-und-subtrahieren`,
     signedIn: true,
     stars: false,
     readyWhen: '[data-star-card], [data-star-sheet]',
@@ -350,6 +406,19 @@ export const SURFACES: readonly Surface[] = [
     signedIn: true,
     stars: true,
     demo: 'demo-point-finished',
+    readyWhen: '[data-lighting="done"]',
+  },
+  {
+    // Card 137 follow-up: the order of a constellation told by motion. Lines, angles, triangles and
+    // circles opens with its first star lit just now (not the student's first star): the flare plays on
+    // it, then the star it unlocks lights up after it, the gold line drawn from one to the other.
+    id: 'lighting-unlock',
+    label: 'Lighting moment · a star unlocked',
+    path: (points) => withPoints(`/map/${subjectId}/math-circles-similarity-trig`, points),
+    signedIn: true,
+    stars: true,
+    fresh: true,
+    unlock: true,
     readyWhen: '[data-lighting="done"]',
   },
 ]

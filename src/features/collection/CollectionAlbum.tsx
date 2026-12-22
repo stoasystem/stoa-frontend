@@ -90,7 +90,8 @@ function FirstConstellation({ target, sky, subjectName }: { target: FirstTarget;
   const started = target.progress.state !== 'untouched'
   return (
     <div className="flex flex-col gap-[var(--space-12)]" data-album-empty={started ? 'closest' : 'start'}>
-      <h2 className="t-eyebrow m-0">{started ? t('emptyStates.album.closest') : t('emptyStates.album.start')}</h2>
+      {/* 卡 139 补：分组标题只给读屏，看的人靠卡片本身分组。 */}
+      <h2 className="sr-only">{started ? t('emptyStates.album.closest') : t('emptyStates.album.start')}</h2>
       <Link
         to={target.to}
         data-album-first={region.regionId}
@@ -195,7 +196,7 @@ function Album({ collection, sky, fresh, first }: { collection: Collection; sky:
         <FirstConstellation target={first} sky={sky} subjectName={subjectName(first.progress.region.subjectId)} />
       ) : picks.length > 0 && (
         <div className="flex flex-col gap-[var(--space-12)]">
-          <h2 className="t-eyebrow m-0">{started ? t('collection137.nearly') : t('collection137.startHere')}</h2>
+          <h2 className="sr-only">{started ? t('collection137.nearly') : t('collection137.startHere')}</h2>
           <ul className="m-0 grid list-none grid-cols-1 gap-[var(--space-16)] p-0 sm:grid-cols-3">
             {picks.map((progress) => (
               <NearCard key={progress.region.regionId} progress={progress} sky={sky} subjectName={subjectName(progress.region.subjectId)} />
@@ -203,9 +204,9 @@ function Album({ collection, sky, fresh, first }: { collection: Collection; sky:
           </ul>
         </div>
       )}
-      {/* 卡 139：「全部」与页头同一口径，只数在修学科；未选修的另起一组，不计数 */}
+      {/* 卡 139：「全部」与页头同一口径，只数在修学科；未选修的另起一组，不计数。卡 139 补：两组的标题只给读屏，未选修那组隔一条线。 */}
       <div className="collection-card gap-[var(--space-20)] py-[var(--space-20)]">
-        <h2 className="t-eyebrow m-0" data-collection-all={collection.total}>
+        <h2 className="sr-only" data-collection-all={collection.total}>
           {t('collection137.all', { count: collection.total })}
         </h2>
         <div className="collection-subjects" data-collection-subjects>
@@ -215,10 +216,10 @@ function Album({ collection, sky, fresh, first }: { collection: Collection; sky:
         </div>
         {collection.others.length > 0 && (
           <>
-            <h2 className="t-eyebrow m-0" data-collection-others>
+            <h2 className="sr-only" data-collection-others>
               {t('collection139.others')}
             </h2>
-            <div className="collection-subjects" data-collection-subjects="others">
+            <div className="collection-subjects border-t border-solid border-x-0 border-b-0 border-[color:var(--collection-line)] pt-[var(--space-20)]" data-collection-subjects="others">
               {collection.others.map((subject) => (
                 <SubjectBlock key={subject.planet.subjectId} subject={subject} sky={sky} fresh={fresh} />
               ))}
@@ -256,12 +257,9 @@ export function CollectionAlbum() {
   return (
     <section id={CONSTELLATIONS_SECTION_ID} aria-labelledby="me-collection-heading" data-me-collection className="collection-scope flex flex-col gap-[var(--space-20)]">
       <div className="flex flex-wrap items-end justify-between gap-[var(--space-12)]">
-        <div className="flex min-w-0 flex-col gap-[var(--space-4)]">
-          <h1 id="me-collection-heading" className="t-title-1 m-0">
-            {t('collection137.title')}
-          </h1>
-          <p className="t-body m-0">{t('collection137.lead')}</p>
-        </div>
+        <h1 id="me-collection-heading" className="t-title-1 m-0 min-w-0">
+          {t('collection137.title')}
+        </h1>
         {ready && (
           <div className="flex flex-col items-end gap-[var(--space-8)]" data-collection-total={collection.done}>
             <span aria-label={t('collection137.count', { done: collection.done, total: collection.total })}>

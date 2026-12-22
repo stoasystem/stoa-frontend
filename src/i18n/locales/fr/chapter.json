@@ -30,7 +30,8 @@
       "completed": "Terminée",
       "current": "À suivre",
       "review": "À revoir"
-    }
+    },
+    "firstVisit": "Termine ces étapes et l’étoile s’allume."
   },
   "quiz": {
     "askOff": "Ask est désactivé pendant le quiz.",
