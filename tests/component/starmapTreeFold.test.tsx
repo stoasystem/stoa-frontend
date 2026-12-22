@@ -127,7 +127,7 @@ describe('the folded constellation tree', () => {
     const fogged = document.querySelector('[data-tree-node="math-calculus"]')!.closest('li')!
     expect(fogged.querySelector('.starmap-tree-name')).toHaveTextContent(/^Derivatives$/) // card 143: the short name
     expect(Number(within(fogged).getByRole('button').style.opacity)).toBeLessThan(1)
-    expect(screen.getByRole('button', { name: /^Far ahead, in the fog: Analysing functions and derivatives/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Far ahead, in the fog: Derivatives/ })).toBeInTheDocument()
     expect(bandOf('math-rational-powers')).toBe('view')
     expect(document.querySelector('[data-tree-node="math-rational-powers"]')!.closest('li')!.querySelector('.starmap-tree-name')).not.toBeNull()
 
@@ -192,7 +192,7 @@ describe('lighthouses on the tree', () => {
     expect(bandOf('math-calculus')).toBe('fog')
     const mark = document.querySelector('[data-tree-node="math-calculus"]')!
     expect(mark.querySelector('[data-tree-lighthouse]')).not.toBeNull()
-    expect(mark).toHaveAccessibleName(/Lighthouse: Analysing functions and derivatives/)
+    expect(mark).toHaveAccessibleName(/Lighthouse: Derivatives/)
     expect(mark.closest('li')!.querySelector('.starmap-tree-name')).toHaveTextContent(/^Derivatives$/)
     const route = document.querySelector('[data-lighthouse-route]')!.getAttribute('data-lighthouse-route')!.split(' ')
     expect(route).toEqual(expect.arrayContaining(['math-calculus', 'horizon-math-linear-algebra', 'math-vectors']))
@@ -303,8 +303,8 @@ describe('planets and space routes over the subject (the user, 2026-12-22)', () 
     expect(document.querySelectorAll('[data-tree-ship]')).toHaveLength(1)
     const derivatives = document.querySelector('[data-tree-node="math-calculus"]')!
     fireEvent.focus(derivatives)
-    // Derivatives build on functions, functions on linear equations.
-    expect(new Set(drawnRoutes())).toEqual(new Set([next, 'math-linear-equations', 'math-functions-basics', 'math-calculus']))
+    // Derivatives build on exponentials, those on functions, functions on linear equations.
+    expect(new Set(drawnRoutes())).toEqual(new Set([next, 'math-linear-equations', 'math-functions-basics', 'math-exponentials', 'math-calculus']))
     fireEvent.blur(derivatives)
     expect(drawnRoutes()).toEqual([next])
   })

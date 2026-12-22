@@ -1,5 +1,5 @@
 {
-  "_about": "GET /practice/knowledge-map?view=skeleton (all subjects), run locally on stoa-backend with PR #758 (zones) and PR #760 (schoolYear) merged, seed data of 2026-12-16. Only the fields the learning-network layout reads are kept: zones, zoneDependencies and each star's schoolYear. Real data: 41 zones (33 in math, english and physics; the 8 german zones have no stars yet), 81 zone dependencies with 4 loops. Zones and zoneDependencies regenerated for the #753 mathematics re-cut (stoa-backend#768). The 19 placeholder stars retired by stoa-backend#753 were taken out on 2026-12-21.",
+  "_about": "GET /practice/knowledge-map?view=skeleton (all subjects), run locally on stoa-backend with PR #758 (zones) and PR #760 (schoolYear) merged, seed data of 2026-12-16. Only the fields the learning-network layout reads are kept: zones, zoneDependencies and each star's schoolYear. Real data: 41 zones (33 in math, english and physics; the 8 german zones have no stars yet), 81 zone dependencies with 4 loops. Zones and zoneDependencies regenerated for the #753 mathematics re-cut (stoa-backend#768). The 19 placeholder stars retired by stoa-backend#753 were taken out on 2026-12-21. Zones and zoneDependencies regenerated for the finer cut of 2026-12-22: 70 zones.",
   "zones": [
     {
       "zoneId": "math-counting-to-1000",
@@ -20,7 +20,7 @@
       ],
       "years": {
         "from": 3,
-        "to": 8
+        "to": 4
       }
     },
     {
@@ -40,7 +40,7 @@
       ],
       "years": {
         "from": 4,
-        "to": 8
+        "to": 5
       }
     },
     {
@@ -59,7 +59,7 @@
       ],
       "years": {
         "from": 4,
-        "to": 8
+        "to": 5
       }
     },
     {
@@ -78,7 +78,7 @@
       ],
       "years": {
         "from": 3,
-        "to": 8
+        "to": 4
       }
     },
     {
@@ -99,7 +99,7 @@
       ],
       "years": {
         "from": 5,
-        "to": 8
+        "to": 7
       }
     },
     {
@@ -223,19 +223,35 @@
       }
     },
     {
-      "zoneId": "math-calculus",
+      "zoneId": "math-exponentials",
       "subjectId": "math",
       "names": {
-        "de": "Funktionsuntersuchung und Ableitung",
-        "en": "Analysing functions and derivatives",
-        "fr": "Étude de fonctions et dérivées",
-        "it": "Studio di funzione e derivate"
+        "de": "Exponential und Logarithmus",
+        "en": "Exponentials and logs",
+        "fr": "Exponentielles et logarithmes",
+        "it": "Esponenziali e logaritmi"
       },
       "unitIds": [
         "gleichungen-funktionen-und-funktionsmodelle",
         "gleichungen-eigenschaften-von-funktionen",
+        "gleichungen-exponential-und-logarithmusfunktionen"
+      ],
+      "years": {
+        "from": 12,
+        "to": 12
+      }
+    },
+    {
+      "zoneId": "math-calculus",
+      "subjectId": "math",
+      "names": {
+        "de": "Ableitung",
+        "en": "Derivatives",
+        "fr": "Dérivées",
+        "it": "Derivate"
+      },
+      "unitIds": [
         "gleichungen-ableitung-und-ableitungsregeln",
-        "gleichungen-exponential-und-logarithmusfunktionen",
         "gleichungen-monotonie-und-extremwerte"
       ],
       "years": {
@@ -285,25 +301,57 @@
       "zoneId": "math-plane-shapes",
       "subjectId": "math",
       "names": {
-        "de": "Ebene Figuren: Linien, Winkel, Fläche und Symmetrie",
-        "en": "Flat shapes: lines, angles, area and symmetry",
-        "fr": "Figures planes : droites, angles, aire et symétrie",
-        "it": "Figure piane: rette, angoli, area e simmetria"
+        "de": "Formen und Lage",
+        "en": "Shapes and position",
+        "fr": "Formes et position",
+        "it": "Forme e posizione"
       },
       "unitIds": [
         "geometrie-ebene-figuren-und-vielecke",
         "geometrie-koerper-ansichten-und-netze",
-        "geometrie-lage-richtung-und-koordinaten",
-        "geometrie-strecken-geraden-senkrechte-und-parallelen",
-        "geometrie-umfang-und-flaeche-ebener-figuren",
-        "geometrie-verschiebung-und-drehung",
-        "geometrie-winkel-messen-und-berechnen",
-        "geometrie-achsen-und-punktsymmetrie",
-        "geometrie-dreiecke-und-winkelsummen"
+        "geometrie-lage-richtung-und-koordinaten"
       ],
       "years": {
         "from": 3,
-        "to": 8
+        "to": 3
+      }
+    },
+    {
+      "zoneId": "math-angles-area",
+      "subjectId": "math",
+      "names": {
+        "de": "Winkel und Fläche",
+        "en": "Angles and area",
+        "fr": "Angles et aires",
+        "it": "Angoli e aree"
+      },
+      "unitIds": [
+        "geometrie-strecken-geraden-senkrechte-und-parallelen",
+        "geometrie-umfang-und-flaeche-ebener-figuren",
+        "geometrie-winkel-messen-und-berechnen",
+        "geometrie-dreiecke-und-winkelsummen"
+      ],
+      "years": {
+        "from": 5,
+        "to": 6
+      }
+    },
+    {
+      "zoneId": "math-symmetry",
+      "subjectId": "math",
+      "names": {
+        "de": "Symmetrie und Drehung",
+        "en": "Symmetry and turns",
+        "fr": "Symétrie et rotation",
+        "it": "Simmetria e rotazione"
+      },
+      "unitIds": [
+        "geometrie-verschiebung-und-drehung",
+        "geometrie-achsen-und-punktsymmetrie"
+      ],
+      "years": {
+        "from": 5,
+        "to": 6
       }
     },
     {
@@ -369,16 +417,32 @@
       "zoneId": "math-analytic-geometry",
       "subjectId": "math",
       "names": {
-        "de": "Analytische Geometrie: Geraden, Kreise, Kegelschnitte",
-        "en": "Coordinate geometry: lines, circles and conics",
-        "fr": "Géométrie analytique : droites, cercles et coniques",
-        "it": "Geometria analitica: rette, circonferenze e coniche"
+        "de": "Geraden- und Kreisgleichungen",
+        "en": "Line and circle equations",
+        "fr": "Équations de droite et cercle",
+        "it": "Equazioni di rette e cerchi"
       },
       "unitIds": [
         "geometrie-geraden-in-der-koordinatenebene",
-        "geometrie-ellipse",
-        "geometrie-hyperbel-und-parabel",
         "geometrie-kreisgleichungen-und-lage-zum-kreis"
+      ],
+      "years": {
+        "from": 12,
+        "to": 12
+      }
+    },
+    {
+      "zoneId": "math-conics",
+      "subjectId": "math",
+      "names": {
+        "de": "Kegelschnitte",
+        "en": "Conic sections",
+        "fr": "Coniques",
+        "it": "Coniche"
+      },
+      "unitIds": [
+        "geometrie-ellipse",
+        "geometrie-hyperbel-und-parabel"
       ],
       "years": {
         "from": 12,
@@ -389,15 +453,31 @@
       "zoneId": "math-vectors",
       "subjectId": "math",
       "names": {
-        "de": "Vektoren und Raum",
-        "en": "Vectors and space",
-        "fr": "Vecteurs et espace",
-        "it": "Vettori e spazio"
+        "de": "Vektoren in Ebene und Raum",
+        "en": "Plane and space vectors",
+        "fr": "Vecteurs : plan et espace",
+        "it": "Vettori: piano e spazio"
       },
       "unitIds": [
-        "geometrie-geraden-und-ebenen-im-raum",
         "geometrie-vektoren-in-der-ebene",
-        "geometrie-vektoren-und-koordinaten-im-raum",
+        "geometrie-geraden-und-ebenen-im-raum",
+        "geometrie-vektoren-und-koordinaten-im-raum"
+      ],
+      "years": {
+        "from": 12,
+        "to": 12
+      }
+    },
+    {
+      "zoneId": "math-dot-product",
+      "subjectId": "math",
+      "names": {
+        "de": "Skalarprodukt und Abstand",
+        "en": "Dot product and distances",
+        "fr": "Produit scalaire et distances",
+        "it": "Prodotto scalare e distanze"
+      },
+      "unitIds": [
         "geometrie-skalarprodukt-und-geometrie-mit-vektoren",
         "geometrie-lage-winkel-und-abstaende-mit-vektoren"
       ],
@@ -423,7 +503,7 @@
       ],
       "years": {
         "from": 4,
-        "to": 8
+        "to": 7
       }
     },
     {
@@ -450,20 +530,36 @@
       "zoneId": "math-probability",
       "subjectId": "math",
       "names": {
-        "de": "Wahrscheinlichkeit und Verteilungen",
-        "en": "Probability and distributions",
-        "fr": "Probabilités et lois",
-        "it": "Probabilità e distribuzioni"
+        "de": "Chancen berechnen",
+        "en": "Working out chances",
+        "fr": "Calculer ses chances",
+        "it": "Calcolare le probabilità"
       },
       "unitIds": [
         "daten-wahrscheinlichkeiten-berechnen",
-        "daten-ereignisse-und-mehrstufige-zufallsexperimente",
+        "daten-ereignisse-und-mehrstufige-zufallsexperimente"
+      ],
+      "years": {
+        "from": 11,
+        "to": 11
+      }
+    },
+    {
+      "zoneId": "math-distributions",
+      "subjectId": "math",
+      "names": {
+        "de": "Bedingte Wahrscheinlichkeit und Verteilungen",
+        "en": "Conditional probability and distributions",
+        "fr": "Probabilités conditionnelles et lois",
+        "it": "Probabilità condizionata e distribuzioni"
+      },
+      "unitIds": [
         "daten-bedingte-wahrscheinlichkeit-und-bayes",
         "daten-kombinationen-und-binomischer-lehrsatz",
         "daten-zufallsvariablen-und-verteilungen"
       ],
       "years": {
-        "from": 11,
+        "from": 12,
         "to": 12
       }
     },
@@ -553,30 +649,78 @@
       "zoneId": "english-daily-school",
       "subjectId": "english",
       "names": {
-        "de": "Alltag und Schule",
-        "en": "Daily life and school",
-        "fr": "Quotidien et école",
-        "it": "Vita quotidiana e scuola"
+        "de": "Zahlen, Datum und Uhrzeit",
+        "en": "Numbers, dates and time",
+        "fr": "Nombres, dates et heure",
+        "it": "Numeri, date e ora"
       },
       "unitIds": [
         "englisch-alltag-zahlen-und-ordnungszahlen",
         "englisch-alltag-monate-und-datum",
-        "englisch-schule-berufe-und-arbeitsorte",
-        "englisch-schule-berufsplaene-und-bewerbung",
+        "englisch-alltag-uhrzeit-und-tagesablauf",
+        "englisch-alltag-wochentage-und-alltagstaetigkeiten"
+      ],
+      "years": {
+        "from": 5,
+        "to": 7
+      }
+    },
+    {
+      "zoneId": "english-home",
+      "subjectId": "english",
+      "names": {
+        "de": "Zuhause und Kleidung",
+        "en": "Home and clothes",
+        "fr": "Maison et vêtements",
+        "it": "Casa e vestiti"
+      },
+      "unitIds": [
         "englisch-alltag-farben-kleidung-und-besitz",
         "englisch-alltag-haus-zimmer-und-ortsangaben",
-        "englisch-schule-lernmethoden-und-schulabschluss",
-        "englisch-schule-orte-faecher-und-regeln-in-der-schule",
-        "englisch-gesellschaft-regeln-in-schule-und-alltag",
-        "englisch-schule-schulalltag-kurse-und-clubs",
-        "englisch-schule-schulzimmer-und-schulsachen",
-        "englisch-alltag-uhrzeit-und-tagesablauf",
-        "englisch-alltag-wochentage-und-alltagstaetigkeiten",
         "englisch-alltag-von-frueher-erzaehlen"
       ],
       "years": {
         "from": 5,
+        "to": 10
+      }
+    },
+    {
+      "zoneId": "english-school",
+      "subjectId": "english",
+      "names": {
+        "de": "In der Schule",
+        "en": "At school",
+        "fr": "À l'école",
+        "it": "A scuola"
+      },
+      "unitIds": [
+        "englisch-schule-schulzimmer-und-schulsachen",
+        "englisch-schule-orte-faecher-und-regeln-in-der-schule",
+        "englisch-schule-schulalltag-kurse-und-clubs",
+        "englisch-gesellschaft-regeln-in-schule-und-alltag"
+      ],
+      "years": {
+        "from": 5,
         "to": 12
+      }
+    },
+    {
+      "zoneId": "english-jobs",
+      "subjectId": "english",
+      "names": {
+        "de": "Berufe und Pläne",
+        "en": "Jobs and plans",
+        "fr": "Métiers et projets",
+        "it": "Lavori e progetti"
+      },
+      "unitIds": [
+        "englisch-schule-berufe-und-arbeitsorte",
+        "englisch-schule-berufsplaene-und-bewerbung",
+        "englisch-schule-lernmethoden-und-schulabschluss"
+      ],
+      "years": {
+        "from": 6,
+        "to": 11
       }
     },
     {
@@ -607,25 +751,57 @@
       "zoneId": "english-nature-science",
       "subjectId": "english",
       "names": {
-        "de": "Natur, Wissenschaft und Zukunft",
-        "en": "Nature, science and the future",
-        "fr": "Nature, science et avenir",
-        "it": "Natura, scienza e futuro"
+        "de": "Tiere und Wetter",
+        "en": "Animals and weather",
+        "fr": "Animaux et météo",
+        "it": "Animali e meteo"
       },
       "unitIds": [
         "englisch-natur-tiere",
-        "englisch-gesellschaft-weltraum-und-raumfahrt",
         "englisch-natur-wetter-und-jahreszeiten",
-        "englisch-natur-umweltschutz-und-klima",
-        "englisch-natur-bauernhof-und-landwirtschaft",
-        "englisch-gesellschaft-leben-und-technik-der-zukunft",
-        "englisch-natur-naturparks-und-naturschutz",
-        "englisch-gesellschaft-wissenschaftliche-forschung",
-        "englisch-natur-unwetter-und-naturkatastrophen",
-        "englisch-gesellschaft-erfindungen-und-leistungen"
+        "englisch-natur-bauernhof-und-landwirtschaft"
       ],
       "years": {
         "from": 5,
+        "to": 6
+      }
+    },
+    {
+      "zoneId": "english-environment",
+      "subjectId": "english",
+      "names": {
+        "de": "Natur schützen",
+        "en": "Protecting nature",
+        "fr": "Protéger la nature",
+        "it": "Proteggere la natura"
+      },
+      "unitIds": [
+        "englisch-natur-umweltschutz-und-klima",
+        "englisch-natur-naturparks-und-naturschutz",
+        "englisch-natur-unwetter-und-naturkatastrophen"
+      ],
+      "years": {
+        "from": 7,
+        "to": 10
+      }
+    },
+    {
+      "zoneId": "english-space-inventions",
+      "subjectId": "english",
+      "names": {
+        "de": "Weltraum und Erfindungen",
+        "en": "Space and inventions",
+        "fr": "Espace et inventions",
+        "it": "Spazio e invenzioni"
+      },
+      "unitIds": [
+        "englisch-gesellschaft-weltraum-und-raumfahrt",
+        "englisch-gesellschaft-erfindungen-und-leistungen",
+        "englisch-gesellschaft-leben-und-technik-der-zukunft",
+        "englisch-gesellschaft-wissenschaftliche-forschung"
+      ],
+      "years": {
+        "from": 8,
         "to": 12
       }
     },
@@ -656,28 +832,60 @@
       "zoneId": "english-sentences",
       "subjectId": "english",
       "names": {
-        "de": "Sätze und Kommunikation",
-        "en": "Sentences and communication",
-        "fr": "Phrases et communication",
-        "it": "Frasi e comunicazione"
+        "de": "Aussagen und Fragen",
+        "en": "Statements and questions",
+        "fr": "Phrases et questions",
+        "it": "Frasi e domande"
       },
       "unitIds": [
         "englisch-verben-be-have-und-simple-present",
-        "englisch-saetze-ja-nein-fragen-und-question-tags",
-        "englisch-saetze-satzglieder-und-satzbau",
-        "englisch-saetze-nominalsaetze-und-indirekte-rede",
-        "englisch-saetze-relativsaetze-und-appositionssaetze",
-        "englisch-woerter-praepositionen-adverbien-und-verbindungswoerter",
         "englisch-woerter-this-these-und-plural-von-nomen",
+        "englisch-woerter-praepositionen-adverbien-und-verbindungswoerter",
+        "englisch-saetze-ja-nein-fragen-und-question-tags",
         "englisch-saetze-fragen-mit-fragewoertern",
         "englisch-saetze-aussagen-aufforderungen-und-ausrufe",
-        "englisch-kommunizieren-texte-verstehen-und-im-alltag-kommunizieren",
+        "englisch-kommunizieren-texte-verstehen-und-im-alltag-kommunizieren"
+      ],
+      "years": {
+        "from": 5,
+        "to": 7
+      }
+    },
+    {
+      "zoneId": "english-linking",
+      "subjectId": "english",
+      "names": {
+        "de": "Sätze verbinden",
+        "en": "Linking clauses",
+        "fr": "Relier les phrases",
+        "it": "Collegare le frasi"
+      },
+      "unitIds": [
+        "englisch-saetze-satzglieder-und-satzbau",
+        "englisch-saetze-nominalsaetze-und-indirekte-rede",
+        "englisch-saetze-relativsaetze-und-appositionssaetze"
+      ],
+      "years": {
+        "from": 11,
+        "to": 11
+      }
+    },
+    {
+      "zoneId": "english-conditionals",
+      "subjectId": "english",
+      "names": {
+        "de": "If-Sätze und Betonung",
+        "en": "If-clauses and emphasis",
+        "fr": "Condition et emphase",
+        "it": "Condizionali ed enfasi"
+      },
+      "unitIds": [
         "englisch-saetze-bedingung-gegensatz-und-zweck",
         "englisch-saetze-irreale-bedingungen-und-konjunktiv",
         "englisch-saetze-hervorhebung-inversion-und-ellipse"
       ],
       "years": {
-        "from": 5,
+        "from": 10,
         "to": 12
       }
     },
@@ -685,24 +893,56 @@
       "zoneId": "english-leisure",
       "subjectId": "english",
       "names": {
-        "de": "Freizeit, Feste und Engagement",
-        "en": "Free time, festivals and helping out",
-        "fr": "Loisirs, fêtes et engagement",
-        "it": "Tempo libero, feste e impegno"
+        "de": "Sport und Hobbys",
+        "en": "Sport and hobbies",
+        "fr": "Sport et passe-temps",
+        "it": "Sport e hobby"
       },
       "unitIds": [
         "englisch-freizeit-spielsachen-hobbys-und-faehigkeiten",
-        "englisch-freizeit-musik-und-auffuehrungen",
-        "englisch-freizeit-partys-und-feste",
-        "englisch-freizeit-feste-und-traditionen",
-        "englisch-freizeit-fernsehen-und-internet",
-        "englisch-gesellschaft-helfen-und-sich-engagieren",
-        "englisch-freizeit-sport-und-wettkaempfe",
         "englisch-freizeit-das-wochenende",
-        "englisch-freizeit-buecher-filme-und-science-fiction"
+        "englisch-freizeit-sport-und-wettkaempfe"
       ],
       "years": {
         "from": 5,
+        "to": 9
+      }
+    },
+    {
+      "zoneId": "english-media",
+      "subjectId": "english",
+      "names": {
+        "de": "Musik, Film und Bücher",
+        "en": "Music, film and books",
+        "fr": "Musique, films et livres",
+        "it": "Musica, film e libri"
+      },
+      "unitIds": [
+        "englisch-freizeit-fernsehen-und-internet",
+        "englisch-freizeit-buecher-filme-und-science-fiction",
+        "englisch-freizeit-musik-und-auffuehrungen"
+      ],
+      "years": {
+        "from": 10,
+        "to": 11
+      }
+    },
+    {
+      "zoneId": "english-festivals",
+      "subjectId": "english",
+      "names": {
+        "de": "Feste und Helfen",
+        "en": "Festivals and helping",
+        "fr": "Fêtes et entraide",
+        "it": "Feste e aiuto"
+      },
+      "unitIds": [
+        "englisch-freizeit-partys-und-feste",
+        "englisch-freizeit-feste-und-traditionen",
+        "englisch-gesellschaft-helfen-und-sich-engagieren"
+      ],
+      "years": {
+        "from": 10,
         "to": 11
       }
     },
@@ -742,10 +982,34 @@
       "zoneId": "german-literature",
       "subjectId": "german",
       "names": {
-        "de": "Literatur und Rhetorik",
-        "en": "Literature and rhetoric",
-        "fr": "Littérature et rhétorique",
-        "it": "Letteratura e retorica"
+        "de": "Erzählungen und Mythen",
+        "en": "Stories and myths",
+        "fr": "Récits et mythes",
+        "it": "Racconti e miti"
+      },
+      "unitIds": [],
+      "years": null
+    },
+    {
+      "zoneId": "german-poetry",
+      "subjectId": "german",
+      "names": {
+        "de": "Gedichte und Stilmittel",
+        "en": "Poems and style",
+        "fr": "Poèmes et style",
+        "it": "Poesie e stile"
+      },
+      "unitIds": [],
+      "years": null
+    },
+    {
+      "zoneId": "german-epochs",
+      "subjectId": "german",
+      "names": {
+        "de": "Drama und Epochen",
+        "en": "Drama and periods",
+        "fr": "Théâtre et époques",
+        "it": "Teatro ed epoche"
       },
       "unitIds": [],
       "years": null
@@ -814,10 +1078,22 @@
       "zoneId": "german-sentences",
       "subjectId": "german",
       "names": {
-        "de": "Sätze und Sprachsystem",
-        "en": "Sentences and the language system",
-        "fr": "Phrases et système de la langue",
-        "it": "Frasi e sistema linguistico"
+        "de": "Satzarten und Komma",
+        "en": "Sentences and commas",
+        "fr": "Phrases et virgules",
+        "it": "Frasi e virgole"
+      },
+      "unitIds": [],
+      "years": null
+    },
+    {
+      "zoneId": "german-sentence-parts",
+      "subjectId": "german",
+      "names": {
+        "de": "Satzglieder",
+        "en": "Parts of a sentence",
+        "fr": "Fonctions dans la phrase",
+        "it": "Parti della frase"
       },
       "unitIds": [],
       "years": null
@@ -844,26 +1120,58 @@
       "zoneId": "physics-motion-energy",
       "subjectId": "physics",
       "names": {
-        "de": "Bewegung, Arbeit und Energie",
-        "en": "Motion, work and energy",
-        "fr": "Mouvement, travail et énergie",
-        "it": "Moto, lavoro ed energia"
+        "de": "Bewegung und Newton",
+        "en": "Motion and Newton",
+        "fr": "Mouvement et Newton",
+        "it": "Moto e Newton"
       },
       "unitIds": [
         "physik-praxis-messen-energiesparen-steuern",
         "physik-mechanik-bewegung-geschwindigkeit-und-beschleunigung",
         "physik-mechanik-kraefte-zusammensetzen-und-gleichgewicht",
         "physik-mechanik-kraefte-elastische-kraft-und-reibung",
+        "physik-mechanik-newtonsche-gesetze"
+      ],
+      "years": {
+        "from": 10,
+        "to": 10
+      }
+    },
+    {
+      "zoneId": "physics-work-energy",
+      "subjectId": "physics",
+      "names": {
+        "de": "Arbeit und Energie",
+        "en": "Work and energy",
+        "fr": "Travail et énergie",
+        "it": "Lavoro ed energia"
+      },
+      "unitIds": [
         "physik-mechanik-arbeit-leistung-und-einfache-maschinen",
-        "physik-mechanik-mechanische-energie-und-energieerhaltung",
-        "physik-mechanik-newtonsche-gesetze",
+        "physik-mechanik-mechanische-energie-und-energieerhaltung"
+      ],
+      "years": {
+        "from": 10,
+        "to": 10
+      }
+    },
+    {
+      "zoneId": "physics-throws-orbits",
+      "subjectId": "physics",
+      "names": {
+        "de": "Würfe und Kreisbahnen",
+        "en": "Throws and orbits",
+        "fr": "Chutes et orbites",
+        "it": "Lanci e orbite"
+      },
+      "unitIds": [
         "physik-mechanik-freier-fall-und-wurfbewegungen",
         "physik-mechanik-kreisbewegung-und-gravitation",
         "physik-mechanik-mechanische-schwingungen",
         "physik-mechanik-impuls-und-stoesse"
       ],
       "years": {
-        "from": 10,
+        "from": 12,
         "to": 12
       }
     },
@@ -912,21 +1220,53 @@
       "zoneId": "physics-circuits-magnetism",
       "subjectId": "physics",
       "names": {
-        "de": "Stromkreise und Magnetismus",
-        "en": "Circuits and magnetism",
-        "fr": "Circuits et magnétisme",
-        "it": "Circuiti e magnetismo"
+        "de": "Strom und Widerstand",
+        "en": "Current and resistance",
+        "fr": "Courant et résistance",
+        "it": "Corrente e resistenza"
       },
       "unitIds": [
         "physik-elektrizitaet-ladung-strom-und-stromkreise",
-        "physik-elektrizitaet-magnetfeld-und-elektromagnet",
-        "physik-elektrizitaet-kraefte-im-magnetfeld-und-elektromotor",
         "physik-elektrizitaet-widerstand-und-ohmsches-gesetz",
         "physik-elektrizitaet-elektrische-energie-leistung-und-haushalt",
-        "physik-elektrizitaet-schaltungen-und-innenwiderstand-berechnen",
-        "physik-elektrizitaet-elektromagnetische-induktion",
-        "physik-elektrizitaet-elektromagnetische-wellen-und-nachrichtentechnik",
-        "physik-elektrizitaet-wechselstrom-transformator-und-selbstinduktion"
+        "physik-elektrizitaet-schaltungen-und-innenwiderstand-berechnen"
+      ],
+      "years": {
+        "from": 11,
+        "to": 11
+      }
+    },
+    {
+      "zoneId": "physics-magnets",
+      "subjectId": "physics",
+      "names": {
+        "de": "Magnete und Motoren",
+        "en": "Magnets and motors",
+        "fr": "Aimants et moteurs",
+        "it": "Magneti e motori"
+      },
+      "unitIds": [
+        "physik-elektrizitaet-magnetfeld-und-elektromagnet",
+        "physik-elektrizitaet-kraefte-im-magnetfeld-und-elektromotor",
+        "physik-elektrizitaet-elektromagnetische-induktion"
+      ],
+      "years": {
+        "from": 11,
+        "to": 11
+      }
+    },
+    {
+      "zoneId": "physics-ac-radio",
+      "subjectId": "physics",
+      "names": {
+        "de": "Wechselstrom und Funkwellen",
+        "en": "Alternating current and radio waves",
+        "fr": "Courant alternatif et ondes radio",
+        "it": "Corrente alternata e onde radio"
+      },
+      "unitIds": [
+        "physik-elektrizitaet-wechselstrom-transformator-und-selbstinduktion",
+        "physik-elektrizitaet-elektromagnetische-wellen-und-nachrichtentechnik"
       ],
       "years": {
         "from": 11,
@@ -981,6 +1321,10 @@
     },
     {
       "from": "math-counting-to-1000",
+      "to": "math-angles-area"
+    },
+    {
+      "from": "math-counting-to-1000",
       "to": "math-data-chance"
     },
     {
@@ -1001,7 +1345,7 @@
     },
     {
       "from": "math-times-divide",
-      "to": "math-plane-shapes"
+      "to": "math-angles-area"
     },
     {
       "from": "math-times-divide",
@@ -1020,6 +1364,10 @@
       "to": "math-probability"
     },
     {
+      "from": "math-patterns-logic",
+      "to": "math-distributions"
+    },
+    {
       "from": "math-quantities",
       "to": "math-fractions-decimals"
     },
@@ -1033,7 +1381,7 @@
     },
     {
       "from": "math-quantities",
-      "to": "math-plane-shapes"
+      "to": "math-angles-area"
     },
     {
       "from": "math-quantities",
@@ -1061,15 +1409,7 @@
     },
     {
       "from": "math-ratio-percent",
-      "to": "math-linear-equations"
-    },
-    {
-      "from": "math-ratio-percent",
       "to": "math-functions-basics"
-    },
-    {
-      "from": "math-ratio-percent",
-      "to": "math-plane-shapes"
     },
     {
       "from": "math-ratio-percent",
@@ -1101,11 +1441,11 @@
     },
     {
       "from": "math-linear-equations",
-      "to": "math-calculus"
+      "to": "math-exponentials"
     },
     {
       "from": "math-linear-equations",
-      "to": "physics-motion-energy"
+      "to": "physics-throws-orbits"
     },
     {
       "from": "math-linear-equations",
@@ -1125,7 +1465,7 @@
     },
     {
       "from": "math-rational-powers",
-      "to": "math-calculus"
+      "to": "math-exponentials"
     },
     {
       "from": "math-rational-powers",
@@ -1133,7 +1473,7 @@
     },
     {
       "from": "math-rational-powers",
-      "to": "physics-motion-energy"
+      "to": "physics-throws-orbits"
     },
     {
       "from": "math-rational-powers",
@@ -1145,7 +1485,7 @@
     },
     {
       "from": "math-quadratics",
-      "to": "math-calculus"
+      "to": "math-exponentials"
     },
     {
       "from": "math-quadratics",
@@ -1157,7 +1497,7 @@
     },
     {
       "from": "math-quadratics",
-      "to": "physics-motion-energy"
+      "to": "physics-work-energy"
     },
     {
       "from": "math-quadratics",
@@ -1165,7 +1505,7 @@
     },
     {
       "from": "math-functions-basics",
-      "to": "math-calculus"
+      "to": "math-exponentials"
     },
     {
       "from": "math-functions-basics",
@@ -1177,31 +1517,39 @@
     },
     {
       "from": "math-functions-basics",
+      "to": "physics-throws-orbits"
+    },
+    {
+      "from": "math-functions-basics",
       "to": "physics-heat"
     },
     {
       "from": "math-sets-complex",
+      "to": "math-exponentials"
+    },
+    {
+      "from": "math-exponentials",
       "to": "math-calculus"
     },
     {
-      "from": "math-calculus",
+      "from": "math-exponentials",
       "to": "math-trig-functions"
     },
     {
-      "from": "math-calculus",
+      "from": "math-exponentials",
       "to": "math-sequences"
     },
     {
-      "from": "math-calculus",
-      "to": "physics-circuits-magnetism"
-    },
-    {
-      "from": "math-calculus",
+      "from": "math-exponentials",
       "to": "physics-fields-modern"
     },
     {
+      "from": "math-calculus",
+      "to": "physics-magnets"
+    },
+    {
       "from": "math-trig-functions",
-      "to": "physics-motion-energy"
+      "to": "physics-throws-orbits"
     },
     {
       "from": "math-trig-functions",
@@ -1209,7 +1557,7 @@
     },
     {
       "from": "math-trig-functions",
-      "to": "physics-circuits-magnetism"
+      "to": "physics-ac-radio"
     },
     {
       "from": "math-plane-shapes",
@@ -1225,7 +1573,11 @@
     },
     {
       "from": "math-plane-shapes",
-      "to": "math-trig-functions"
+      "to": "math-angles-area"
+    },
+    {
+      "from": "math-plane-shapes",
+      "to": "math-symmetry"
     },
     {
       "from": "math-plane-shapes",
@@ -1248,8 +1600,48 @@
       "to": "math-vectors"
     },
     {
-      "from": "math-plane-shapes",
+      "from": "math-angles-area",
+      "to": "math-trig-functions"
+    },
+    {
+      "from": "math-angles-area",
+      "to": "math-symmetry"
+    },
+    {
+      "from": "math-angles-area",
+      "to": "math-solids"
+    },
+    {
+      "from": "math-angles-area",
+      "to": "math-triangles-proof"
+    },
+    {
+      "from": "math-angles-area",
+      "to": "math-circles-similarity-trig"
+    },
+    {
+      "from": "math-angles-area",
+      "to": "math-analytic-geometry"
+    },
+    {
+      "from": "math-angles-area",
+      "to": "math-vectors"
+    },
+    {
+      "from": "math-angles-area",
       "to": "physics-waves-sound-light"
+    },
+    {
+      "from": "math-symmetry",
+      "to": "math-functions-basics"
+    },
+    {
+      "from": "math-symmetry",
+      "to": "math-triangles-proof"
+    },
+    {
+      "from": "math-symmetry",
+      "to": "math-circles-similarity-trig"
     },
     {
       "from": "math-solids",
@@ -1273,6 +1665,10 @@
     },
     {
       "from": "math-triangles-proof",
+      "to": "math-dot-product"
+    },
+    {
+      "from": "math-triangles-proof",
       "to": "physics-motion-energy"
     },
     {
@@ -1285,11 +1681,11 @@
     },
     {
       "from": "math-circles-similarity-trig",
-      "to": "math-vectors"
+      "to": "math-dot-product"
     },
     {
       "from": "math-circles-similarity-trig",
-      "to": "physics-motion-energy"
+      "to": "physics-throws-orbits"
     },
     {
       "from": "math-circles-similarity-trig",
@@ -1298,6 +1694,14 @@
     {
       "from": "math-analytic-geometry",
       "to": "math-calculus"
+    },
+    {
+      "from": "math-analytic-geometry",
+      "to": "math-conics"
+    },
+    {
+      "from": "math-vectors",
+      "to": "math-dot-product"
     },
     {
       "from": "math-data-chance",
@@ -1309,11 +1713,19 @@
     },
     {
       "from": "math-data-chance",
+      "to": "math-distributions"
+    },
+    {
+      "from": "math-data-chance",
       "to": "physics-motion-energy"
     },
     {
       "from": "math-statistics",
-      "to": "math-probability"
+      "to": "math-distributions"
+    },
+    {
+      "from": "math-probability",
+      "to": "math-distributions"
     },
     {
       "from": "english-food",
@@ -1333,11 +1745,19 @@
     },
     {
       "from": "english-verbs",
+      "to": "english-home"
+    },
+    {
+      "from": "english-verbs",
       "to": "english-me-health"
     },
     {
       "from": "english-verbs",
-      "to": "english-nature-science"
+      "to": "english-environment"
+    },
+    {
+      "from": "english-verbs",
+      "to": "english-space-inventions"
     },
     {
       "from": "english-verbs",
@@ -1349,7 +1769,19 @@
     },
     {
       "from": "english-verbs",
+      "to": "english-conditionals"
+    },
+    {
+      "from": "english-verbs",
       "to": "english-leisure"
+    },
+    {
+      "from": "english-verbs",
+      "to": "english-media"
+    },
+    {
+      "from": "english-verbs",
+      "to": "english-festivals"
     },
     {
       "from": "english-verbs",
@@ -1368,8 +1800,20 @@
       "to": "english-sentences"
     },
     {
+      "from": "english-home",
+      "to": "english-sentences"
+    },
+    {
       "from": "english-me-health",
       "to": "english-word-classes"
+    },
+    {
+      "from": "english-nature-science",
+      "to": "english-environment"
+    },
+    {
+      "from": "english-nature-science",
+      "to": "english-space-inventions"
     },
     {
       "from": "english-nature-science",
@@ -1385,6 +1829,14 @@
     },
     {
       "from": "english-sentences",
+      "to": "english-linking"
+    },
+    {
+      "from": "english-sentences",
+      "to": "english-conditionals"
+    },
+    {
+      "from": "english-sentences",
       "to": "english-leisure"
     },
     {
@@ -1392,24 +1844,20 @@
       "to": "english-sounds"
     },
     {
-      "from": "german-word-classes",
-      "to": "german-spelling-rules"
+      "from": "english-linking",
+      "to": "english-conditionals"
     },
     {
-      "from": "german-word-classes",
-      "to": "german-verb-forms"
-    },
-    {
-      "from": "german-word-classes",
-      "to": "german-sentences"
-    },
-    {
-      "from": "german-verb-forms",
-      "to": "german-sentences"
+      "from": "english-leisure",
+      "to": "english-media"
     },
     {
       "from": "physics-forces",
       "to": "physics-motion-energy"
+    },
+    {
+      "from": "physics-forces",
+      "to": "physics-work-energy"
     },
     {
       "from": "physics-forces",
@@ -1421,11 +1869,11 @@
     },
     {
       "from": "physics-motion-energy",
-      "to": "physics-heat"
+      "to": "physics-work-energy"
     },
     {
       "from": "physics-motion-energy",
-      "to": "physics-waves-sound-light"
+      "to": "physics-throws-orbits"
     },
     {
       "from": "physics-motion-energy",
@@ -1436,15 +1884,51 @@
       "to": "physics-fields-modern"
     },
     {
+      "from": "physics-work-energy",
+      "to": "physics-throws-orbits"
+    },
+    {
+      "from": "physics-work-energy",
+      "to": "physics-heat"
+    },
+    {
+      "from": "physics-work-energy",
+      "to": "physics-fields-modern"
+    },
+    {
+      "from": "physics-throws-orbits",
+      "to": "physics-waves-sound-light"
+    },
+    {
+      "from": "physics-throws-orbits",
+      "to": "physics-fields-modern"
+    },
+    {
       "from": "physics-heat",
-      "to": "physics-motion-energy"
+      "to": "physics-work-energy"
     },
     {
       "from": "physics-waves-sound-light",
-      "to": "physics-circuits-magnetism"
+      "to": "physics-ac-radio"
     },
     {
       "from": "physics-circuits-magnetism",
+      "to": "physics-magnets"
+    },
+    {
+      "from": "physics-circuits-magnetism",
+      "to": "physics-ac-radio"
+    },
+    {
+      "from": "physics-circuits-magnetism",
+      "to": "physics-fields-modern"
+    },
+    {
+      "from": "physics-magnets",
+      "to": "physics-ac-radio"
+    },
+    {
+      "from": "physics-ac-radio",
       "to": "physics-fields-modern"
     }
   ],

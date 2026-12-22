@@ -53,7 +53,7 @@ const INTERESTS: Interest[] = [
   },
   {
     words: ['space', 'weltall', 'espace', 'spazio', 'rocket', 'rakete', 'fusée', 'razzo', 'planet', 'star', 'stern', 'étoile', 'stella'],
-    targets: ['math-vectors', 'physics-motion-energy'],
+    targets: ['math-vectors', 'physics-throws-orbits'],
     topic: { de: 'das Weltall', en: 'space', fr: 'l’espace', it: 'lo spazio' },
     why: {
       'math-vectors': {
@@ -62,11 +62,11 @@ const INTERESTS: Interest[] = [
         fr: 'Les vecteurs disent où va une fusée.',
         it: 'Con i vettori si calcola dove va un razzo.',
       },
-      'physics-motion-energy': {
-        de: 'Wie viel Energie braucht ein Start? Das steht hier.',
-        en: 'How much energy does a launch take? It starts here.',
-        fr: 'Combien d’énergie faut-il pour décoller ? C’est ici.',
-        it: 'Quanta energia serve per un lancio? Si parte da qui.',
+      'physics-throws-orbits': {
+        de: 'Warum fällt ein Satellit nicht herunter? Das steht hier.',
+        en: 'Why does a satellite not fall down? You find out here.',
+        fr: 'Pourquoi un satellite ne tombe-t-il pas ? C’est ici.',
+        it: 'Perché un satellite non cade? Lo scopri qui.',
       },
     },
   },
@@ -91,10 +91,10 @@ const INTERESTS: Interest[] = [
   },
   {
     words: ['draw', 'zeichn', 'dessin', 'disegn', 'art', 'kunst', 'arte', 'build', 'bauen', 'construire', 'costruire'],
-    targets: ['math-analytic-geometry', 'math-circles-similarity-trig'],
+    targets: ['math-conics', 'math-circles-similarity-trig'],
     topic: { de: 'Zeichnen und Bauen', en: 'drawing and building', fr: 'le dessin et la construction', it: 'il disegno e le costruzioni' },
     why: {
-      'math-analytic-geometry': {
+      'math-conics': {
         de: 'Ellipsen und Parabeln stecken in Brücken und Bildern.',
         en: 'Ellipses and parabolas hide in bridges and pictures.',
         fr: 'Ellipses et paraboles se cachent dans les ponts et les images.',
