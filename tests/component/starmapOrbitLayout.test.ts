@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { FOUNDATIONS } from '@/features/starmap/fold/foldTree'
+import { REGIONS_137 } from '@/features/starmap/constellation/constellationSky.data'
+import { FOUNDATIONS, foldTree } from '@/features/starmap/fold/foldTree'
 import { ORBIT, orbitLayout, type OrbitNode, type OrbitStage } from '@/features/starmap/fold/orbitLayout'
 
 const node = (id: string, from: string | null = null, extra: Partial<OrbitNode> = {}): OrbitNode => ({
@@ -28,6 +29,47 @@ describe('the orbits over a subject', () => {
     expect(up('c')).toBeGreaterThan(up('b'))
     expect(up('fog')).toBeGreaterThan(up('c'))
     expect(up('beyond')).toBeGreaterThan(up('fog'))
+  })
+
+  it('stands over everything it builds on, not only what it hangs from', () => {
+    // `late` hangs from `a` but also builds on `c`, two orbits up; it is given before `c`.
+    const nodes = [node('a'), node('late', 'a', { needs: ['a', 'c'] }), node('b', 'a'), node('c', 'b')]
+    const { at } = orbitLayout(nodes, stage())
+    expect(at.get('late')!.y).toBeLessThan(at.get('c')!.y)
+  })
+
+  it.each(['math', 'physics', 'german', 'english'])('%s, as the courses stand: every prerequisite is on a lower orbit', (subjectId) => {
+    const regions = REGIONS_137.filter((region) => region.subjectId === subjectId)
+    const needs = new Map(regions.map((region) => [region.regionId, [...(region.parent ? [region.parent] : []), ...region.also].filter((id) => regions.some((r) => r.regionId === id))]))
+    const buildsOn = (id: string, other: string, seen = new Set<string>()): boolean =>
+      needs.get(id)!.some((need) => need === other || (!seen.has(need) && buildsOn(need, other, seen.add(need))))
+    const tree = foldTree(regions.map((region) => ({ id: region.regionId, parent: region.parent })), () => 'view', false)
+    const { at } = orbitLayout(tree.nodes.map((n) => node(n.id, n.from, { x: n.x, y: n.y, needs: needs.get(n.id) })), stage({ width: 1280 }))
+    let checked = 0
+    for (const [id, own] of needs) {
+      for (const need of own) {
+        // Two that build on each other cannot both be lower.
+        if (buildsOn(need, id)) continue
+        checked += 1
+        expect(at.get(id)!.y, `${need} under ${id}`).toBeLessThan(at.get(need)!.y)
+      }
+    }
+    expect(checked).toBeGreaterThan(0)
+  })
+
+  it('keeps what a planet hangs from under it when two build on each other, and settles the rest by the order given', () => {
+    const nodes = [node('a', null, { needs: ['b'] }), node('b', 'a'), node('c', null, { needs: ['d'] }), node('d', null, { needs: ['c'] })]
+    const { at } = orbitLayout(nodes, stage())
+    expect(at.get('b')!.y).toBeLessThan(at.get('a')!.y)
+    expect(at.get('c')!.y).toBeLessThan(at.get('d')!.y)
+  })
+
+  it('leaves a planet in view under the fog when only a side prerequisite is in it, and lifts it over the fog when it hangs from it', () => {
+    const fog = node('fog', null, { band: 'fog' })
+    const side = orbitLayout([node('a'), fog, node('b', 'a', { needs: ['fog'] })], stage())
+    expect(side.at.get('b')!.y).toBeGreaterThan(side.at.get('fog')!.y)
+    const hung = orbitLayout([node('a'), fog, node('b', 'fog')], stage())
+    expect(hung.at.get('b')!.y).toBeLessThan(hung.at.get('fog')!.y)
   })
 
   it.each([1360, 900, 375])('keeps every planet and name apart and inside a stage %i wide, higher when it must', (width) => {

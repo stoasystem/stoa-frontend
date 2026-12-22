@@ -53,7 +53,7 @@ export const LINE_LOOK = {
   keep: 0.3,
   /** 学习中那颗只上了一点课时，金段至少这么长，看得出方向。 */
   progressMin: 0.15,
-  /** 星名、序号的背景色描边宽，盖住从字下穿过的线。 */
+  /** 星名的背景色描边宽，盖住从字下穿过的线。 */
   labelHalo: 5,
   /** 卡 140：推荐路线从先到后由细暗到粗亮，分 steps 段过渡；光点沿通向下一颗的那段流动。 */
   route: { width: [0.35, 1.9] as Ramp, alpha: [0.25, 1] as Ramp, steps: 6, flowPeriod: 1800, flowDot: 1.5 },

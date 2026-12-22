@@ -368,7 +368,7 @@ export function ConstellationTree({
   }
   const orbitNodes: OrbitNode[] = placed.nodes.map(({ id, x, y, from, band }) => {
     const { width: nameWidth, height: nameHeight } = nameBox(short(id), c.name, fontFamily)
-    return { id, x, y, from, band, r: planetR(id) + TREE.orbit + TREE.ring, name: { width: nameWidth, height: nameHeight } }
+    return { id, x, y, from, band, r: planetR(id) + TREE.orbit + TREE.ring, name: { width: nameWidth, height: nameHeight }, needs: byId.get(id)?.region.also }
   })
   const maskId = `tree-names-${useId().replace(/:/g, '')}`
   const foundationsName = t('tree.foundations', { count: placed.folded })

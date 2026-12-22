@@ -23,6 +23,8 @@ export type OrbitNode = Pick<PlacedNode, 'id' | 'x' | 'y' | 'from' | 'band'> & {
   r: number
   /** The box its name takes under it. */
   name: { width: number; height: number }
+  /** Everything it builds on, not only what it hangs from: each stands on a lower orbit. */
+  needs?: readonly string[]
 }
 
 export type OrbitStage = {
@@ -68,17 +70,61 @@ const STEPS = 44
 const f = (v: number) => Math.round(v * 10) / 10
 const lineOf = (points: readonly Point[]) => `M${points.map((p) => `${f(p.x)} ${f(p.y)}`).join('L')}`
 
-/** Each node's orbit level, from 1: over what it builds on; the fog over all in view, the horizon over all. */
+/**
+ * What each node stands over: what it hangs from, and everything else it builds on.
+ *
+ * Left out: one in the fog under one in view (its school year places it, and its route is drawn dash-dotted),
+ * and one that itself builds on this node (the courses hold a few such loops): what a node hangs from wins,
+ * then the order given.
+ */
+function lowerOf(nodes: readonly OrbitNode[]): Map<string, string[]> {
+  const byId = new Map(nodes.map((node) => [node.id, node]))
+  const far = (id: string) => ['fog', 'horizon'].includes(byId.get(id)!.band)
+  const lower = new Map(nodes.map((node) => [node.id, node.from && byId.has(node.from) ? [node.from] : []]))
+  const standsOver = (id: string, other: string): boolean => {
+    const seen = new Set<string>()
+    const open = [id]
+    while (open.length > 0) {
+      const at = open.pop()!
+      if (at === other) return true
+      if (seen.has(at)) continue
+      seen.add(at)
+      open.push(...lower.get(at)!)
+    }
+    return false
+  }
+  for (const node of nodes) {
+    for (const need of node.needs ?? []) {
+      if (!byId.has(need) || lower.get(node.id)!.includes(need)) continue
+      if (far(need) && !far(node.id)) continue
+      if (!standsOver(need, node.id)) lower.get(node.id)!.push(need)
+    }
+  }
+  return lower
+}
+
+/** Each node's orbit level, from 1: over all it builds on; the fog over all in view, the horizon over all. */
 function levelsOf(nodes: readonly OrbitNode[]): Map<string, number> {
-  const level = new Map<string, number>()
-  const over = (node: OrbitNode) => (node.from ? (level.get(node.from) ?? 0) : 0) + 1
-  const far = (node: OrbitNode) => node.band === 'fog' || node.band === 'horizon'
-  for (const node of nodes) if (!far(node)) level.set(node.id, over(node))
-  const near = Math.max(0, ...level.values())
-  for (const node of nodes) if (node.band === 'fog') level.set(node.id, Math.max(near + 1, over(node)))
-  // One in view that builds on one in the fog still stands over it (parents come first).
-  for (const node of nodes) if (node.band !== 'horizon' && node.from) level.set(node.id, Math.max(level.get(node.id)!, over(node)))
-  const top = Math.max(0, ...level.values())
+  const byId = new Map(nodes.map((node) => [node.id, node]))
+  const lower = lowerOf(nodes)
+  const climb = (fogFloor: number) => {
+    const level = new Map<string, number>()
+    const of = (id: string): number => {
+      const known = level.get(id)
+      if (known !== undefined) return known
+      const own = Math.max(byId.get(id)!.band === 'fog' ? fogFloor : 1, ...lower.get(id)!.map((below) => of(below) + 1))
+      level.set(id, own)
+      return own
+    }
+    for (const node of nodes) of(node.id)
+    return level
+  }
+  // The fog starts over the highest in view that does not itself stand over the fog.
+  const overFog = (id: string): boolean => byId.get(id)!.band === 'fog' || lower.get(id)!.some(overFog)
+  const flat = climb(1)
+  const near = Math.max(0, ...nodes.filter((node) => node.band !== 'horizon' && !overFog(node.id)).map((node) => flat.get(node.id)!))
+  const level = climb(near + 1)
+  const top = Math.max(0, ...nodes.filter((node) => node.band !== 'horizon').map((node) => level.get(node.id)!))
   for (const node of nodes) if (node.band === 'horizon') level.set(node.id, top + 1)
   return level
 }
