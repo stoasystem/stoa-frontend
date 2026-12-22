@@ -376,7 +376,7 @@ describe('the shell around the map (card 137)', () => {
     await waitFor(() => expect(container.querySelector('[data-constellation-tree]')).toBeNull())
   }
 
-  it('卡 140：第 1 级是星座树，节点是星，状态随进度，点开进那座', async () => {
+  it('卡 140：第 1 级是星座树，节点是星球，状态随进度，点开进那座', async () => {
     wideStage()
     const user = userEvent.setup()
     const { container } = await mount('/map/math', fourSubjects())
@@ -392,7 +392,7 @@ describe('the shell around the map (card 137)', () => {
     for (const node of nodes) {
       const progress = regionProgress(map, node.dataset.treeNode!)
       expect(node.dataset.state).toBe(progress.state)
-      expect(node.querySelector('svg[data-state]')?.getAttribute('data-state')).toBe(progress.state)
+      expect(node.querySelector('.starmap-tree-planet')?.getAttribute('data-state')).toBe(progress.state)
       expect(node).toHaveAccessibleName(new RegExp(`^${map.nebulae.find((n) => n.topicId === node.dataset.treeNode)!.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, `))
     }
     // 卡 143：节点下写短名，带学习状态的样子；推荐的那座一定写，全名留在无障碍名里。
