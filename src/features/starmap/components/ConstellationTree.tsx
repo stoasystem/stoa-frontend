@@ -315,6 +315,9 @@ export function ConstellationTree({
   )
   const [hover, setHover] = useState<string | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
+  /** How far a tree that scrolls was scrolled when one was picked: its card opens in what is seen. */
+  const [seenFrom, setSeenFrom] = useState(0)
+  const scroller = useRef<HTMLDivElement>(null)
   const related = hover ?? picked
   const c = wide ? TREE.wide : TREE.phone
   const height = Math.max(0, bottom - top)
@@ -430,7 +433,10 @@ export function ConstellationTree({
       return
     }
     if (picked === id) onOpen(id)
-    else setPicked(id)
+    else {
+      setSeenFrom(scroller.current?.scrollTop ?? 0)
+      setPicked(id)
+    }
   }
   const open = picked ? byId.get(picked) : undefined
   // Esc, or a click on empty sky, lets the pick go and the whole tree comes back.
@@ -448,10 +454,10 @@ export function ConstellationTree({
     ...pickedRoutes.map((step) => ({ ...step, owner: picked })),
     ...relatedRoutes.map((step) => ({ ...step, owner: related })),
   ].filter((step, i, all) => nodeOf.has(step.to) && !all.slice(i + 1).some((other) => other.from === step.from && other.to === step.to))
-  const homeFrom = home ? (nodeOf.get(home)?.from ?? PLANET) : null
-  const homeRoute = home && !done(byId.get(home)) && !drawnSteps.some((step) => step.to === home && step.from === homeFrom) ? home : null
+  const homeRoute = home && !done(byId.get(home)) && !drawnSteps.some((step) => step.to === home) ? home : null
+  const homeStep = drawnSteps.find((step) => step.to === home)
+  const shipRoute = home && !done(byId.get(home)) ? (homeRoute ? sky.routes.get(home) : homeStep && sky.fly(homeStep.from, home)) : undefined
   // 往上滚的树从地面看起；下一座不在画面里时，滚到看得见它。
-  const scroller = useRef<HTMLDivElement>(null)
   const homeY = home ? centre(home).y : sky.height
   useLayoutEffect(() => {
     if (scroller.current) scroller.current.scrollTop = Math.min(sky.height - height, Math.max(0, homeY - height * 0.4))
@@ -468,36 +474,33 @@ export function ConstellationTree({
   ]
   const openLines = openStars.length + (openFirst.length > 0 ? openFirst.length + 1 : 0)
   const openHeight = TREE.openBar.height + (openLines > 0 ? openLines * TREE.openBar.line + TREE.openBar.pad : 0)
-  // The card stands over its planet, under its name or at a side: where it hides least of the way there.
+  // The card stands in what is seen, as near its planet as it can without hiding it, its name, or what comes in to it.
   const openPlace = ((): { left: number; top: number } => {
     if (!open || !openAt) return { left: 0, top: 0 }
     const id = open.region.regionId
     const r = planetR(id) + TREE.orbit + TREE.ring + TREE.openBar.gap
     const nameSize = nameBox(short(id), c.name, fontFamily)
     const aside = Math.max(r, nameSize.width / 2 + TREE.openBar.gap)
-    const fitX = (x: number) => Math.min(width - openWidth - TREE.openBar.inset, Math.max(TREE.openBar.inset, x))
-    const fitY = (y: number) => Math.max(0, Math.min(sky.height - openHeight, y))
-    const over = { left: fitX(openAt.x - openWidth / 2), top: openAt.y - r - openHeight }
-    const under = { left: over.left, top: fitY(openAt.y + r + ORBIT.nameGap + nameSize.height) }
-    // Beside it: level with it, or reaching up or down from it; then a little further off.
-    const beside = [0, 40].flatMap((off) =>
-      [openAt.y - openHeight / 2, openAt.y - openHeight + r, openAt.y - r].flatMap((y) => [
-        { left: openAt.x + aside + off, top: fitY(y) },
-        { left: openAt.x - aside - off - openWidth, top: fitY(y) },
-      ]),
-    )
-    const places = [...(over.top >= 0 ? [over] : []), under, ...beside.filter((place) => place.left >= TREE.openBar.inset && place.left + openWidth <= width - c.right)]
+    const [first, last] = [TREE.openBar.inset, width - openWidth - TREE.openBar.inset]
+    const [over, under] = [openAt.y - r - openHeight, openAt.y + r + ORBIT.nameGap + nameSize.height]
+    const lefts = [openAt.x - openWidth / 2, openAt.x + aside, openAt.x - aside - openWidth, openAt.x + aside + 40, openAt.x - aside - 40 - openWidth, first, last]
+    const tops = [over, under, openAt.y - openHeight / 2, ...Array.from({ length: Math.ceil(height / 24) }, (_, i) => seenFrom + i * 24)]
     const direct = pickedRoutes.filter((step) => step.to === id)
     const lines = direct.flatMap((step) => sky.fly(step.from, step.to).slice(1).split('L').map((pair) => pair.split(' ').map(Number)))
     const spots = pickedRoutes.flatMap((step) => {
       const at = nodeOf.has(step.from) ? centre(step.from) : step.from === FOUNDATIONS ? stationAt : null
-      return at ? [{ ...at, weight: step.to === id ? 40 : 10 }] : []
+      return at ? [{ ...at, weight: step.to === id ? 60 : 10 }] : []
     })
-    const hides = (place: { left: number; top: number }) => {
-      const covers = (x: number, y: number, pad: number) => x > place.left - pad && x < place.left + openWidth + pad && y > place.top - pad && y < place.top + openHeight + pad
-      return lines.filter(([x, y]) => covers(x, y, 2)).length + spots.reduce((sum, spot) => sum + (covers(spot.x, spot.y, 20) ? spot.weight : 0), 0)
+    spots.push({ ...openAt, weight: 200 }, { x: openAt.x, y: under - TREE.openBar.gap - nameSize.height / 2, weight: 60 })
+    const cost = ({ left, top }: { left: number; top: number }) => {
+      const covers = (x: number, y: number, pad: number) => x > left - pad && x < left + openWidth + pad && y > top - pad && y < top + openHeight + pad
+      const away = Math.hypot(Math.max(left - openAt.x, 0, openAt.x - left - openWidth), Math.max(top - openAt.y, 0, openAt.y - top - openHeight))
+      return lines.filter(([x, y]) => covers(x, y, 2)).length + spots.reduce((sum, spot) => sum + (covers(spot.x, spot.y, 16) ? spot.weight : 0), 0) + away / 6 + Math.max(0, away - 110) * 4
     }
-    return places.reduce((best, place) => (hides(place) < hides(best) ? place : best))
+    const places = tops
+      .map((top) => Math.round(Math.max(seenFrom, Math.min(seenFrom + height - openHeight, top))))
+      .flatMap((top) => lefts.map((left) => ({ left: Math.max(first, Math.min(last, left)), top })))
+    return places.reduce((best, place) => (cost(place) < cost(best) ? place : best))
   })()
   return (
     <div
@@ -568,9 +571,9 @@ export function ConstellationTree({
               )
             })}
             </g>
-            {home && sky.routes.has(home) && !done(byId.get(home)) && (
+            {home && shipRoute && (
               <g opacity={faded(home) ? TREE.pickFade : undefined}>
-                <Ship d={sky.routes.get(home)!} still={reducedMotion} />
+                <Ship d={shipRoute} still={reducedMotion} />
               </g>
             )}
           </svg>
