@@ -118,6 +118,8 @@ export function ClusterHintBubble({ clusterId, changed, onDismiss, subjectHint =
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
+      // Murmi's lighthouse panel is up and this waits behind it (starmap.css): Escape is the panel's.
+      if (document.querySelector('[data-lighthouse-guide]')) return
       event.stopPropagation()
       setLeaving(true)
     }

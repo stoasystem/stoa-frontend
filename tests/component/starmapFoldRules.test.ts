@@ -66,7 +66,7 @@ describe('the folded tree', () => {
     expect(folded.folded).toBe(2)
     expect(folded.nodes.map((node) => node.id)).toEqual(['kid', 'far'])
     expect(folded.nodes.find((node) => node.id === 'kid')).toMatchObject({ from: FOUNDATIONS, y: 0 })
-    expect(folded.nodes.find((node) => node.id === 'far')).toMatchObject({ from: FOUNDATIONS, y: 1, band: 'fog' })
+    expect(folded.nodes.find((node) => node.id === 'far')).toMatchObject({ from: FOUNDATIONS, y: 0, band: 'fog' })
   })
 
   it('draws the whole tree as it was once opened', () => {
@@ -75,8 +75,17 @@ describe('the folded tree', () => {
       ['root', 0, null],
       ['old', 1, 'root'],
       ['kid', 2, 'old'],
-      ['far', 3, 'root'],
+      ['far', 1, 'root'],
     ])
+  })
+
+  it('gives each leaf a line of its own and a parent the middle of its children', () => {
+    const open = foldTree(tree, band, true)
+    const x = (id: string) => open.nodes.find((node) => node.id === id)!.x
+    expect(x('kid')).not.toBe(x('far'))
+    expect(x('old')).toBe(x('kid'))
+    expect(x('root')).toBe((x('old') + x('far')) / 2)
+    expect(open.nodes.map((node) => node.row)).toEqual([0, 1, 2, 3])
   })
 
   it('puts horizon chapters on a row past the furthest constellation, a column apart', () => {
@@ -87,8 +96,8 @@ describe('the folded tree', () => {
     ])
     const horizons = placed.nodes.filter((node) => node.band === 'horizon')
     expect(horizons.map((node) => [node.id, node.x, node.y])).toEqual([
-      ['horizon-a', 1, 4],
-      ['horizon-b', 2, 4],
+      ['horizon-a', 1, 3],
+      ['horizon-b', 2, 3],
     ])
   })
 })
