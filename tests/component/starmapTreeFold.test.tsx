@@ -121,20 +121,19 @@ describe('the folded constellation tree', () => {
     expect(gap).toHaveAccessibleName(/gap in the foundations/)
   })
 
-  it('draws a fogged constellation dim and unnamed; picking it names it, offers to open it, and draws its paths', async () => {
+  it('draws a fogged constellation dim and named; picking it offers to open it, and draws its paths', async () => {
     const { onOpen } = draw({ year: 9, extras: { lighthouses: ['math-vectors'] } })
     expect(bandOf('math-calculus')).toBe('fog')
     const fogged = document.querySelector('[data-tree-node="math-calculus"]')!.closest('li')!
-    expect(fogged.querySelector('.starmap-tree-name')).toBeNull()
+    expect(fogged.querySelector('.starmap-tree-name')).toHaveTextContent(/^Derivatives$/) // card 143: the short name
+    expect(Number(within(fogged).getByRole('button').style.opacity)).toBeLessThan(1)
     expect(screen.getByRole('button', { name: /^Far ahead, in the fog: Analysing functions and derivatives/ })).toBeInTheDocument()
-    // A constellation in view keeps its name on wide screens.
     expect(bandOf('math-rational-powers')).toBe('view')
     expect(document.querySelector('[data-tree-node="math-rational-powers"]')!.closest('li')!.querySelector('.starmap-tree-name')).not.toBeNull()
 
     const alsoBefore = document.querySelectorAll('.starmap-tree-also').length
     await userEvent.click(within(fogged).getByRole('button'))
     expect(onOpen).not.toHaveBeenCalled()
-    expect(fogged.querySelector('.starmap-tree-name')).toHaveTextContent(/^Derivatives$/) // card 143: the short name
     expect(document.querySelectorAll('.starmap-tree-also').length).toBeGreaterThan(alsoBefore)
     await userEvent.click(document.querySelector('[data-tree-open="math-calculus"]')!)
     expect(onOpen).toHaveBeenCalledWith('math-calculus')
@@ -260,21 +259,46 @@ describe('a prerequisite far above (ADR 0008 point 4)', () => {
   })
 })
 
-describe('the bar of the one picked', () => {
-  it('names under the bar make way while it is open, and come back when the pick goes', async () => {
-    // 1024 wide, as the preview's 1211-px window gives the tree: fractions and decimals, the next step, is named in the corner the bar takes.
+describe('every constellation is named (the user, 2026-12-22)', () => {
+  const named = () => [...document.querySelectorAll('[data-tree-name]')].map((e) => e.getAttribute('data-tree-name'))
+  const nodes = () => [...document.querySelectorAll('[data-tree-node]')].map((e) => e.getAttribute('data-tree-node'))
+  const box = (id: string) => {
+    const li = document.querySelector<HTMLElement>(`[data-tree-node="${id}"]`)!.closest('li')!
+    return { left: parseFloat(li.style.left), top: parseFloat(li.style.top), size: parseFloat(li.style.width) }
+  }
+
+  it.each([
+    ['wide', { wide: true, width: 1280, height: 600 }],
+    ['a small laptop', { wide: true, width: 1024, height: 510 }],
+    ['a phone', { wide: false, width: 375, height: 468 }],
+  ])('on %s, folded and opened, and no name runs into another star', async (_, size) => {
+    draw({ year: 9, gaps: true, ...size })
+    for (const open of [false, true]) {
+      if (open) await userEvent.click(document.querySelector('[data-tree-foundations]')!)
+      expect(nodes().length).toBeGreaterThan(10)
+      expect(named()).toEqual(nodes())
+      for (const id of nodes()) {
+        const at = box(id!)
+        const from = at.left + at.size
+        const to = from + parseFloat(document.querySelector<HTMLElement>(`[data-tree-name="${id}"]`)!.style.maxWidth)
+        expect(to).toBeLessThanOrEqual(Number(document.querySelector('[data-tree-scroll] svg')!.getAttribute('width')))
+        for (const other of nodes()) {
+          const o = box(other!)
+          if (other === id || Math.abs(o.top - at.top) >= at.size / 2) continue
+          expect(o.left >= to || o.left + o.size <= from, `${id} runs into ${other}`).toBe(true)
+        }
+      }
+    }
+  })
+
+  it('keeps every name while one is picked; the bar stands before the first column', async () => {
     draw({ year: 9, width: 1024 })
-    const names = () => [...document.querySelectorAll('[data-tree-name]')].map((e) => e.getAttribute('data-tree-name'))
-    const before = names()
-    expect(before).toContain('math-fractions-decimals')
+    const before = named()
     await userEvent.click(document.querySelector('[data-tree-node="math-statistics"]')!)
-    expect(document.querySelector('[data-tree-open="math-statistics"]')).not.toBeNull()
-    expect(names()).not.toContain('math-fractions-decimals')
-    expect(names()).toContain('math-statistics')
-    fireEvent.keyDown(window, { key: 'Escape' })
-    // The constellation keeps its name while it holds the focus; once the focus moves on, the names are as before.
-    act(() => (document.activeElement as HTMLElement).blur())
-    expect(names()).toEqual(before)
+    const bar = document.querySelector<HTMLElement>('[data-tree-open="math-statistics"]')!
+    expect(named()).toEqual(before)
+    const firstColumn = Math.min(...nodes().map((id) => box(id!).left))
+    expect(parseFloat(bar.style.left) + parseFloat(bar.style.width)).toBeLessThanOrEqual(firstColumn)
   })
 })
 

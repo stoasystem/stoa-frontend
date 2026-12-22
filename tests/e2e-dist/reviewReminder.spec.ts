@@ -29,7 +29,11 @@ test('the star clusters hint comes first, and the review Murmi once it is waved 
   world.install()
   await signInOnTheMap(page)
 
+  // Murmi's lighthouse panel opens by itself for a student without a lighthouse: the hint waits until it is put aside.
   const hint = page.getByRole('complementary', { name: 'The star map now shows real constellations' })
+  await expect(page.locator('[data-lighthouse-guide]')).toBeVisible()
+  await expect(hint).toBeHidden()
+  await page.locator('[data-lighthouse-later]').click()
   await expect(hint).toBeVisible()
   await expect(page.getByRole('button', { name: '3 cards due for review' })).toHaveCount(0)
 

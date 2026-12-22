@@ -292,8 +292,8 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
           className={cn(
             'starmap-flat-bubble absolute z-20 flex flex-col gap-2.5 text-[color:var(--on-sky-text)]',
             wide
-              ? // wide: a narrow panel at the right, above the map's own buttons
-                'right-6 bottom-14 max-h-[calc(100%-3.5rem)] w-[min(360px,calc(100%-3rem))] px-4 py-3.5'
+              ? // wide: a narrow panel at the right, beside the map's own buttons
+                'right-24 bottom-14 max-h-[calc(100%-3.5rem)] w-[min(360px,calc(100%-7.5rem))] px-4 py-3.5'
               : // phone: a drawer from the bottom of the tree
                 'inset-x-0 bottom-0 max-h-full rounded-b-none px-3.5 pb-3',
           )}
