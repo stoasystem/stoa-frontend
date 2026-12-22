@@ -227,6 +227,39 @@ describe('lighthouses on the tree', () => {
     expect(window.localStorage.getItem(GUIDE_SEEN_KEY)).toBe('1')
   })
 
+  it('goes through the real prerequisites one by one, gold where they are lit, each of them named', () => {
+    draw({ year: 9, map: mapFor(9, { gaps: true, lit: ['math-triangles-proof'] }), extras: { lighthouses: ['math-trig-functions'] } })
+    const steps = [...document.querySelectorAll('[data-lighthouse-step]')].map((g) => {
+      const branch = g.closest('[data-tree-branch]')!
+      return [branch.getAttribute('data-tree-from'), branch.getAttribute('data-tree-branch'), g.getAttribute('data-lighthouse-step')]
+    })
+    expect(steps).toEqual([
+      ['@foundations', 'math-triangles-proof', 'walked'],
+      ['math-triangles-proof', 'math-circles-similarity-trig', 'ahead'],
+      ['math-circles-similarity-trig', 'math-trig-functions', 'ahead'],
+    ])
+    for (const [, id] of steps) expect(document.querySelector(`[data-tree-name="${id}"]`)).toHaveTextContent(/\w/)
+  })
+
+  it.each([
+    ['wide', { wide: true, width: 1280, height: 482 }],
+    ['a phone', { wide: false, width: 375, height: 468 }],
+  ])('scrolls the lighthouse just set into sight on %s, and folds the chat out of its way', async (_, size) => {
+    draw({ year: 9, gaps: true, ...size })
+    const scroller = document.querySelector<HTMLElement>('[data-tree-scroll]')!
+    const guide = await screen.findByRole('region', { name: 'Find a lighthouse with Murmi' })
+    await userEvent.type(within(guide).getByLabelText('Tell Murmi what you like'), 'I like music and sound')
+    await userEvent.click(within(guide).getByRole('button', { name: 'Send' }))
+    const set = await within(guide).findByRole('button', { name: /^Set as lighthouse: / })
+    const node = document.querySelector<HTMLElement>(`[data-tree-node="${set.closest('[data-lighthouse-card]')!.getAttribute('data-lighthouse-card')}"]`)!.closest('li')!
+    const top = parseFloat(node.style.top)
+    expect(top + parseFloat(node.style.width)).toBeLessThan(scroller.scrollTop) // above what is seen, before
+    await userEvent.click(set)
+    await waitFor(() => expect(scroller.scrollTop).toBeLessThanOrEqual(top))
+    expect(top + parseFloat(node.style.width)).toBeLessThan(scroller.scrollTop + size.height)
+    await waitFor(() => expect(guide).toHaveAttribute('data-peek'))
+  })
+
   it('does not open by itself once put aside, and opens from its button', async () => {
     window.localStorage.setItem(GUIDE_SEEN_KEY, '1')
     draw({ year: 9 })

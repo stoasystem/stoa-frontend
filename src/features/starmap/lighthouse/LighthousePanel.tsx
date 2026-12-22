@@ -207,10 +207,9 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
     markGuideSeen()
     add({ kind: 'murmi', text: t('lighthouse.lit', { name: nameOf(id) }) })
     setAnnouncement(t('lighthouse.announceSet', { name: nameOf(id) }))
-    if (!wide) {
-      setPeek(true)
-      window.setTimeout(() => expand.current?.focus({ preventScroll: true }), 0)
-    }
+    // Folded to its title line, so the way to the lighthouse is seen (#869).
+    setPeek(true)
+    window.setTimeout(() => expand.current?.focus({ preventScroll: true }), 0)
   }
 
   async function remove(id: string) {
@@ -293,14 +292,15 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
             'starmap-flat-bubble absolute z-20 flex flex-col gap-2.5 text-[color:var(--on-sky-text)]',
             wide
               ? // wide: a narrow panel at the right, beside the map's own buttons
-                'right-24 bottom-14 max-h-[calc(100%-3.5rem)] w-[min(360px,calc(100%-7.5rem))] px-4 py-3.5'
+                cn('right-24 bottom-14 max-h-[calc(100%-3.5rem)] px-4', peek ? 'w-auto py-2' : 'w-[min(360px,calc(100%-7.5rem))] py-3.5')
               : // phone: a drawer from the bottom of the tree
-                'inset-x-0 bottom-0 max-h-full rounded-b-none px-3.5 pb-3',
+                // (folded, it ends short of the corner buttons, which stand over it)
+                cn('inset-x-0 bottom-0 max-h-full rounded-b-none pl-3.5', peek ? 'py-2 pr-16' : 'pr-3.5 pb-3'),
           )}
         >
           <div className="flex items-center gap-2.5">
             <Murmi mood="waving" size={40} />
-            <h2 id="starmap-lighthouse-title" className="m-0 flex-1 text-[15px] leading-[1.35] font-semibold">
+            <h2 id="starmap-lighthouse-title" className={peek ? 'sr-only' : 'm-0 flex-1 text-[15px] leading-[1.35] font-semibold'}>
               {t('lighthouse.title')}
             </h2>
             {peek && (

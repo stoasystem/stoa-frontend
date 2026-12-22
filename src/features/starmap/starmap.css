@@ -408,6 +408,11 @@
   color: var(--starmap-ice);
 }
 
+/* 灯塔路线经过的每一座，名字都读得清，雾里的也是。 */
+.starmap-tree-name-on-route {
+  color: var(--on-sky-text);
+}
+
 .starmap-tree-foundations-halo {
   fill: color-mix(in oklab, var(--lit) 14%, transparent);
 }
@@ -436,6 +441,12 @@
   stroke: var(--starmap-ice);
   stroke-width: calc(var(--tree-ring) * 2.2);
   stroke-dasharray: 0.1 9;
+}
+
+/* 灯塔路线没走过的段落：冰蓝虚线（ADR 0008 第 7 点）。 */
+.starmap-tree-route.starmap-tree-route-lighthouse {
+  stroke-width: calc(var(--tree-ring) * 1.6);
+  stroke-dasharray: 7 7;
 }
 
 /* 前置比它本身还高两年以上（ADR 0008 第 4 点）：点划线。 */

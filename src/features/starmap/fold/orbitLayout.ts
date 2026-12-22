@@ -47,6 +47,8 @@ export type OrbitLayout = {
   routes: Map<string, string>
   /** A route between any two: null is the ground, `FOUNDATIONS` the station. */
   fly: (from: string | null, to: string) => string
+  /** The same, but it may also lift off aslant, to get round what stands in between: for a lighthouse's route, which is always there. */
+  flyRound: (from: string | null, to: string) => string
 }
 
 export const ORBIT = {
@@ -67,6 +69,11 @@ export const ORBIT = {
 } as const
 
 const STEPS = 44
+/** How far to the side a route that goes round may lift off, px. */
+const LEANS = [0, -40, 40, -80, 80, -130, 130, -190, 190]
+/** How steeply a route lifts off, as a share of the climb; one that goes round may also leave almost level. */
+const LIFTS = [0.3, 0.6, 0.9]
+const LIFTS_ROUND = [0.05, 0.15, ...LIFTS]
 const f = (v: number) => Math.round(v * 10) / 10
 const lineOf = (points: readonly Point[]) => `M${points.map((p) => `${f(p.x)} ${f(p.y)}`).join('L')}`
 
@@ -233,8 +240,8 @@ export function orbitLayout(nodes: readonly OrbitNode[], stage: OrbitStage): Orb
     }
     return hits
   }
-  const curve = (a: Point, b: Point, ra: number, rb: number, lift: number, reach: number): Point[] => {
-    const c1 = { x: a.x, y: a.y + (b.y - a.y) * lift }
+  const curve = (a: Point, b: Point, ra: number, rb: number, lift: number, reach: number, lean = 0): Point[] => {
+    const c1 = { x: a.x + lean, y: a.y + (b.y - a.y) * lift }
     const c2 = { x: b.x + reach, y: b.y + Math.sign(a.y - b.y) * 6 }
     const points: Point[] = []
     for (let i = 0; i <= STEPS; i += 1) {
@@ -246,7 +253,7 @@ export function orbitLayout(nodes: readonly OrbitNode[], stage: OrbitStage): Orb
     }
     return points
   }
-  const way = (from: string | null, to: string): Point[] => {
+  const way = (from: string | null, to: string, leans: readonly number[] = [0]): Point[] => {
     const target = byId.get(to)
     const b = at.get(to)
     if (!target || !b) return []
@@ -260,14 +267,16 @@ export function orbitLayout(nodes: readonly OrbitNode[], stage: OrbitStage): Orb
       const sides = start ? [-1, 1] : [Math.sign(a.x - b.x)]
       for (const sideways of sides) {
         for (const reach of start ? [28, 50, 80, 124] : [Math.abs(a.x - b.x) * 0.75]) {
-          for (const lift of [0.3, 0.6, 0.9]) {
-            const points = curve(a, b, source ? source.r + ORBIT.clear : 0, target.r + ORBIT.clear, lift, sideways * reach)
-            if (points.length < 2) continue
-            const hits = points.reduce((sum, p) => sum + over(p, [from, to]) + (p.x < 6 || p.x > stage.width - 6 ? 4 : p.x < lo - 14 || p.x > hi + 6 ? 0.4 : 0), 0)
-            // The way round is dearer than the straight one; toward the middle first, where the ground is.
-            const turn = start ? (Math.sign(a.x - b.x) === -sideways ? 3 : 0) + reach / 60 : Math.abs(a.x - b.x) / 40 + ((a.x - b.x) * (stage.width / 2 - b.x) < 0 ? 0.6 : 0)
-            const cost = hits * 4 + turn
-            if (!best || cost < best.cost) best = { points, cost }
+          for (const lift of leans.length > 1 ? LIFTS_ROUND : LIFTS) {
+            for (const lean of leans) {
+              const points = curve(a, b, source ? source.r + ORBIT.clear : 0, target.r + ORBIT.clear, lift, sideways * reach, lean)
+              if (points.length < 2) continue
+              const hits = points.reduce((sum, p) => sum + over(p, [from, to]) + (p.x < 6 || p.x > stage.width - 6 ? 4 : p.x < lo - 14 || p.x > hi + 6 ? 0.4 : 0), 0)
+              // The way round is dearer than the straight one; toward the middle first, where the ground is.
+              const turn = start ? (Math.sign(a.x - b.x) === -sideways ? 3 : 0) + reach / 60 : Math.abs(a.x - b.x) / 40 + ((a.x - b.x) * (stage.width / 2 - b.x) < 0 ? 0.6 : 0)
+              const cost = hits * 4 + turn + Math.abs(lean) / 40
+              if (!best || cost < best.cost) best = { points, cost }
+            }
           }
         }
       }
@@ -288,5 +297,14 @@ export function orbitLayout(nodes: readonly OrbitNode[], stage: OrbitStage): Orb
     const points = way(known(from), to)
     return points.length < 2 ? '' : lineOf(points)
   }
-  return { height, at, orbits: lines, routes, fly }
+  const round = new Map<string, string>()
+  const flyRound = (from: string | null, to: string) => {
+    const key = `${known(from) ?? ''}>${to}`
+    if (!round.has(key)) {
+      const points = way(known(from), to, LEANS)
+      round.set(key, points.length < 2 ? '' : lineOf(points))
+    }
+    return round.get(key)!
+  }
+  return { height, at, orbits: lines, routes, fly, flyRound }
 }
