@@ -1698,9 +1698,10 @@ export class StarMapEngine {
       this.zoomBy(-deltaY * ZOOM.wheelPerPx, slot.cx, slot.cy)
       return
     }
-    const [ax, ay] = deltaY < 0 && this.figured ? this.regionAnchor(x, y) : [x, y]
+    const [ax, ay, n] = deltaY < 0 && this.figured ? this.regionAnchor(x, y) : [x, y, -1]
     this.snapAfterGlide = deltaY < 0 && this.figured
-    if (ax !== x || ay !== y) this.snappedWheel = true
+    // 正在看的那座不算「朝最近的放大」：两三颗星的路线很扁，光标常在它旁边，放大几格不能又弹回第 2 级。
+    if ((ax !== x || ay !== y) && !(this.level >= 2 && n === this.nearestRegion())) this.snappedWheel = true
     this.zoomBy(-deltaY * ZOOM.wheelPerPx, ax, ay)
   }
 
@@ -1719,11 +1720,12 @@ export class StarMapEngine {
 
   /**
    * 卡 137：滚轮放大的锚点：光标在某个星座上（或离它不到 LEVELS.wheelSnap.nearPx）就是光标；
-   * 否则是离光标最近的星座的中心（夹进可用区域）。
+   * 否则是离光标最近的星座的中心（夹进可用区域）。第三项是那座星座，没有为 -1。
    */
-  private regionAnchor(x: number, y: number): [number, number] {
-    if (!this.map || this.viewport.width === 0) return [x, y]
+  private regionAnchor(x: number, y: number): [number, number, number] {
+    if (!this.map || this.viewport.width === 0) return [x, y, -1]
     let best: { x0: number; y0: number; x1: number; y1: number } | null = null
+    let bestN = -1
     let bestGap = Infinity
     for (let n = 0; n < this.regionBoxes.length; n += 1) {
       const box = this.regionOnScreen(n)
@@ -1731,15 +1733,16 @@ export class StarMapEngine {
       const gap = Math.hypot(Math.max(0, box.x0 - x, x - box.x1), Math.max(0, box.y0 - y, y - box.y1))
       if (gap < bestGap) {
         best = box
+        bestN = n
         bestGap = gap
       }
     }
-    if (!best || bestGap <= LEVELS.wheelSnap.nearPx) return [x, y]
+    if (!best || bestGap <= LEVELS.wheelSnap.nearPx) return [x, y, bestN]
     const top = this.viewport.top ?? 0
     const bottom = top + usableHeight(this.viewport)
     const cx = Math.max(0, Math.min(this.viewport.width, (best.x0 + best.x1) / 2))
     const cy = Math.max(top, Math.min(bottom, (best.y0 + best.y1) / 2))
-    return [cx, cy]
+    return [cx, cy, bestN]
   }
 
   /**
