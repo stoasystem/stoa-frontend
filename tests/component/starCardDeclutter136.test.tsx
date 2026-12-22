@@ -1,7 +1,7 @@
 /**
  * Card 136 follow-up: the star map with a star's card open was too busy.
  *
- * 1. The learning order strip keeps its heading, without "Left comes first".
+ * 1. No learning order strip: the glow on a star says which to learn.
  * 2. "Best learned first" no longer says "· all lit": each row's star glyph
  *    shows lit or not (the map's own StarGlyph), and its link name says the
  *    state for a screen reader.
@@ -94,15 +94,12 @@ beforeEach(async () => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('the star map with a card open says each thing once (card 136 follow-up)', () => {
-  // 卡 140：学习顺序条回来了（与画布上的序号同在），条上不写字，名字在 aria-label 上。
-  it('the learning order strip is named for a screen reader and writes no "Left comes first"', () => {
+  // 2026-12-22：先学哪颗由光晕说，近景里没有学习顺序条；底部只有换星座的导航。
+  it('a constellation close up has no learning order strip, only the bar to other constellations', () => {
     const map = mathSky()
     const { container } = show(map, { layer: 'nebula', nebulaId: 'math-counting-to-1000' }, 1280, 800)
-    const order = container.querySelector<HTMLElement>('[data-learning-order]')!
-    expect(order).not.toBeNull()
-    expect(order).toHaveAttribute('aria-label', en.shell137.order)
-    expect(order.textContent).not.toContain(en.shell137.order)
-    expect(order.textContent).not.toContain('Left comes first')
+    expect(container.querySelector('[data-learning-order]')).toBeNull()
+    expect(container.querySelector('[data-constellation-nav]')).toHaveAttribute('aria-label', en.constellationNav.label)
     for (const locale of [de, en, fr, it_]) {
       expect(locale.shell137).not.toHaveProperty('orderNote')
       expect(locale.shell137).not.toHaveProperty('allLit')

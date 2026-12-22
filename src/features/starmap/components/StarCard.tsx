@@ -87,23 +87,14 @@ function useMapPath() {
   return (path: string) => path + kept
 }
 
-/** 卡 137 星卡眉题：区里第几颗，进行中与已点亮为金色；卡 140：只写序号，状态给读屏。 */
+/** 星卡标题前给读屏的一句：区里第几颗、什么状态。眼睛看星的画法与它在路线上的位置，卡上不写序号。 */
 export function StarCardEyebrow({ map, star }: { map: StarMap; star: Star }) {
   const { t } = useTranslation('starmap')
   const index = regionMembers(map, star.nebulaId).findIndex((s) => s.unitId === star.unitId) + 1
   const state = star.recommendation && star.state === 'ready' ? t('marker.recommended') : t(`state.${star.state}`)
-  const warm = star.state === 'lit' || star.state === 'in_progress'
   return (
-    <p data-star-eyebrow={star.state} className={cn('m-0 t-eyebrow', warm ? 'text-type-gold' : 'text-type-secondary')}>
-      {/* 卡 140：眉题只写序号，状态看星的画法。 */}
-      {index > 0 ? (
-        <>
-          <span aria-hidden="true">{String(index).padStart(2, '0')}</span>
-          <span className="sr-only">{t('shell137.starEyebrow', { n: String(index).padStart(2, '0'), state })}</span>
-        </>
-      ) : (
-        state
-      )}
+    <p data-star-eyebrow={star.state} className="sr-only">
+      {index > 0 ? t('shell137.starEyebrow', { n: index, state }) : state}
     </p>
   )
 }
@@ -415,7 +406,7 @@ export function StarCardRelations({ map, star }: { map: StarMap; star: Star }) {
       })}
     </ul>
   )
-  // 卡 140：只列还没点亮的先学；全都点亮或只有「学完解锁」时不占地方，去向看学习顺序条。
+  // 卡 140：只列还没点亮的先学；全都点亮或只有「学完解锁」时不占地方，去向看路线。
   const waiting = before.filter((s) => s.state !== 'lit')
   if (waiting.length === 0) return null
   return (

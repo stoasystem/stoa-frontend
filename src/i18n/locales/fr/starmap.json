@@ -101,6 +101,7 @@
     "announce": "L’étoile {{name}} est allumée"
   },
   "marker": {
+    "next": "Suivant",
     "reason": {
       "inProgress": "Tu en étais là la dernière fois",
       "afterLit": "Dans la suite de {{name}}, que tu viens d’allumer",
@@ -216,8 +217,6 @@
     "subjectAnnounce": "{{name}}, matière {{index}} sur {{count}}",
     "learnFirst": "Conseillé d’abord : {{region}}",
     "level": "Niveau {{level}}",
-    "order": "Ordre d’apprentissage",
-    "orderItem": "{{n}}. {{name}}, {{state}}",
     "startHere": "Commence ici : {{region}} · {{star}}",
     "close": "Fermer",
     "practiseAgain": "S’entraîner encore",
@@ -435,8 +434,6 @@
     "others": "Matières non suivies"
   },
   "canvas137": {
-    "next": "Suivant",
-    "startHere": "Commencer ici",
     "collected": "Collectée",
     "locked": "Verrouillée",
     "state": {
@@ -471,8 +468,10 @@
     "zoomIn": "Voir toutes les étoiles",
     "notEnrolled": "Matière non suivie"
   },
+  "constellationNav": {
+    "label": "Changer de constellation"
+  },
   "contextTips": {
-    "order": "Les étoiles à gauche viennent d’abord. Cette barre, c’est l’ordre d’apprentissage.",
     "prerequisites": "Les étoiles sous « {{first}} » te préparent à celle-ci.",
     "prerequisitesNext": "Les étoiles sous « {{first}} » te préparent à celle-ci. « {{next}} » montre où elle mène.",
     "review": "Les étoiles apprises ont besoin d’une petite révision de temps en temps. Touche ici pour quelques questions, et elles restent allumées.",

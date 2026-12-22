@@ -101,6 +101,7 @@
     "announce": "{{name}} leuchtet jetzt"
   },
   "marker": {
+    "next": "Als Nächstes",
     "reason": {
       "inProgress": "Hier hast du zuletzt gelernt",
       "afterLit": "Weiter nach {{name}}: gerade von dir zum Leuchten gebracht",
@@ -210,8 +211,6 @@
     "subjectAnnounce": "{{name}}, Fach {{index}} von {{count}}",
     "learnFirst": "Empfohlen vorher: {{region}}",
     "level": "Stufe {{level}}",
-    "order": "Lernreihenfolge",
-    "orderItem": "{{n}}. {{name}}, {{state}}",
     "startHere": "Hier anfangen: {{region}} · {{star}}",
     "close": "Schliessen",
     "practiseAgain": "Nochmals üben",
@@ -425,8 +424,6 @@
     "others": "Nicht belegte Fächer"
   },
   "canvas137": {
-    "next": "Als Nächstes",
-    "startHere": "Hier beginnen",
     "collected": "Gesammelt",
     "locked": "Noch gesperrt",
     "state": {
@@ -460,8 +457,10 @@
     "zoomIn": "Alle Sterne ansehen",
     "notEnrolled": "Nicht belegt"
   },
+  "constellationNav": {
+    "label": "Sternbild wechseln"
+  },
   "contextTips": {
-    "order": "Sterne links kommen zuerst. Diese Leiste ist die Lernreihenfolge.",
     "prerequisites": "Die Sterne unter „{{first}}“ bereiten dich auf diesen hier vor.",
     "prerequisitesNext": "Die Sterne unter „{{first}}“ bereiten dich auf diesen hier vor. „{{next}}“ zeigt, wohin es weitergeht.",
     "review": "Gelernte Sterne brauchen ab und zu eine kurze Wiederholung. Tipp hier für ein paar Fragen, dann leuchten sie weiter.",

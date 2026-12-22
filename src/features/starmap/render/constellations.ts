@@ -476,9 +476,7 @@ export function drawHorizon(ctx: CanvasRenderingContext2D, scene: SceneData, fra
 /** 卡 137：画布上的四语文字，键在 starmap:canvas137。 */
 export function canvasText(t: (key: string) => string): CanvasText {
   return {
-    startHere: t('canvas137.startHere'),
     collected: t('canvas137.collected'),
     locked: t('canvas137.locked'),
-    next: t('canvas137.next'),
   }
 }

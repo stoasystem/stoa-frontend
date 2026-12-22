@@ -14,7 +14,6 @@ import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { onceKey } from '@/features/starmap/onboarding/shownOnce'
 import { M3_COMMON_BUTTON } from '@/components/base/sizes'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { regionById } from '@/features/starmap/constellation/regions'
@@ -45,8 +44,6 @@ beforeEach(async () => {
     isAuthenticated: true,
   })
   localStorage.setItem('stoa.starmap.constellationHint.u-1', '1')
-  // 卡 140：学习顺序条与它的一次性提示回来了；这里讲的是标题，提示先算看过。
-  localStorage.setItem(onceKey('orderTip', 'u-1'), '1')
   sessionStorage.clear()
 })
 
