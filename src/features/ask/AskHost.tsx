@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Composer } from '@/components/base'
+import { focusFieldAt, type ComposerCursor } from '@/components/base/composerCursor'
 import { ComposerPlace } from '@/components/base/ComposerPlace'
 import { Murmi } from '@/components/brand/Murmi'
 import { COMPOSER } from '@/components/base/sizes'
@@ -125,6 +126,7 @@ export function AskHost({
   const surface = useRef<HTMLElement>(null)
   const backdrop = useRef<HTMLDivElement>(null)
   const docked = useRef<HTMLDivElement>(null)
+  const cursor = useRef<ComposerCursor | null>(null)
   const wasOpen = useRef(open)
   const layout = wide ? 'panel' : 'sheet'
   const sheet = open && !wide
@@ -171,14 +173,17 @@ export function AskHost({
 
   // Closed again: the focus goes back to where Ask was opened from -- unless
   // closing it sent the student somewhere that took the focus itself (a star's
-  // card, from a card in Ask, #487).
+  // card, from a card in Ask, #487). To the student it is one field, so the
+  // cursor is where it was in Ask's.
   useEffect(() => {
     const lost = !document.activeElement || document.activeElement === document.body
-    if (wasOpen.current && !open && lost) docked.current?.querySelector<HTMLElement>('[data-composer-field]')?.focus()
+    const field = docked.current?.querySelector<HTMLTextAreaElement>('[data-composer-field]')
+    if (wasOpen.current && !open && lost && field) focusFieldAt(field, cursor.current)
     wasOpen.current = open
   }, [open])
 
-  // Opened: the cursor is in Ask's own composer, after what was typed -- and
+  // Opened: the cursor is in Ask's own composer, where it was in the docked one
+  // -- after what was typed, mostly -- and
   // after a picture chosen from the docked +, where the question comes next.
   // Raised again from beside the map (#660), the same: the expand button is
   // gone. Moved beside the map, it is the star's card that takes the focus.
@@ -186,9 +191,7 @@ export function AskHost({
     if (!open || beside) return
     const field = surface.current?.querySelector<HTMLTextAreaElement>('[data-composer-field]')
     if (!field || surface.current?.contains(document.activeElement)) return
-    field.focus()
-    const end = field.value.length
-    field.setSelectionRange?.(end, end)
+    focusFieldAt(field, cursor.current)
   }, [open, layout, beside])
 
   // Full screen (#676): risen, or the sheet from the planet; ended by closing
@@ -417,6 +420,7 @@ export function AskHost({
                   />
                 )}
                 <Composer
+                  cursor={cursor}
                   disabled={paused}
                   disabledPlaceholder={paused ? t('ask.pausedPlaceholder') : undefined}
                   describedBy={paused ? pausedNoticeId : undefined}
@@ -534,6 +538,7 @@ export function AskHost({
             >
               <AskPanel
                 controller={panelController}
+                cursor={cursor}
                 layout="panel"
                 browsingSubjectId={browsingSubjectId}
                 onExpand={beside ? expand : undefined}
@@ -580,6 +585,7 @@ export function AskHost({
               <div className="min-h-0 flex-1">
                 <AskPanel
                   controller={panelController}
+                  cursor={cursor}
                   layout="sheet"
                   browsingSubjectId={browsingSubjectId}
                   headerHandle={entry === 'planet' ? motion.dragHandle : undefined}

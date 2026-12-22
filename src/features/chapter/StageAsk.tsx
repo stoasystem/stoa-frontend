@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Composer } from '@/components/base'
+import { focusFieldAt, type ComposerCursor } from '@/components/base/composerCursor'
 import { ComposerPlace } from '@/components/base/ComposerPlace'
 import { UsagePeriodPausedNotice } from '@/components/usagePeriod/UsagePeriodRenewal'
 import { AskPanel } from '@/features/ask/AskPanel'
@@ -153,6 +154,7 @@ export function StageWithAsk({
   const page = useRef<HTMLDivElement>(null)
   const backdrop = useRef<HTMLDivElement>(null)
   const docked = useRef<HTMLDivElement>(null)
+  const cursor = useRef<ComposerCursor | null>(null)
   const wasOpen = useRef(open)
   const wasOff = useRef(off)
   const composing = useRef(false)
@@ -171,15 +173,11 @@ export function StageWithAsk({
     const switched = wasOff.current !== off
     wasOff.current = off
     if (switched) return
-    // Closed: back to the composer it was opened from.
-    if (closed) docked.current?.querySelector<HTMLElement>('[data-composer-field]')?.focus()
-    // Opened by the student (not on arrival): into Ask's own composer, after what was typed.
-    if (opened) {
-      const field = surface.current?.querySelector<HTMLTextAreaElement>('[data-composer-field]')
-      if (!field) return
-      field.focus()
-      field.setSelectionRange?.(field.value.length, field.value.length)
-    }
+    // Closed: back to the composer it was opened from. Opened by the student
+    // (not on arrival): into Ask's own. The cursor stays where it was in the text.
+    const now = closed ? docked.current : opened ? surface.current : null
+    const field = now?.querySelector<HTMLTextAreaElement>('[data-composer-field]')
+    if (field) focusFieldAt(field, cursor.current)
   }, [open, off])
 
   const setQuote = useAskQuoteStore((state) => state.setQuote)
@@ -286,6 +284,7 @@ export function StageWithAsk({
                 <AskRecent id={recentId} field={dockedField} onSelect={openRecent} onClose={closeRecent} />
               )}
               <Composer
+                cursor={cursor}
                 disabled={Boolean(off) || paused}
                 // A quiz in progress keeps its own line and placeholder; only the
                 // ended usage period says so in the field (#615).
@@ -356,7 +355,7 @@ export function StageWithAsk({
               background: ASK_SURFACE_BACKGROUND.panel,
             } as CSSProperties}
           >
-            <AskPanel controller={controller} layout="panel" subjectId={subjectId} practice={practice} />
+            <AskPanel controller={controller} cursor={cursor} layout="panel" subjectId={subjectId} practice={practice} />
           </aside>
         ) : (
           <section
@@ -388,6 +387,7 @@ export function StageWithAsk({
             <div className="min-h-0 flex-1">
               <AskPanel
                 controller={panelController}
+                cursor={cursor}
                 layout="sheet"
                 subjectId={subjectId}
                 practice={practice}

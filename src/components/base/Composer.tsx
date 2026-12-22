@@ -1,7 +1,8 @@
 import { ArrowUp, Camera, Image as ImageGlyph, LoaderCircle, Mic, Plus, Smartphone, Square, type LucideIcon } from 'lucide-react'
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconButton } from '@/components/base/IconButton'
+import { cursorOf, type ComposerCursor } from '@/components/base/composerCursor'
 import { COMPOSER } from '@/components/base/sizes'
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import { useVoiceRecording, type VoiceInput } from '@/components/base/useVoiceRecording'
@@ -67,6 +68,11 @@ export interface ComposerProps {
    * microphone, the microphone says how to dictate (`dictation`).
    */
   voice?: VoiceInput
+  /**
+   * Where this composer leaves its cursor when it goes, for another that takes
+   * its place (`focusFieldAt`); null if the cursor was never in it.
+   */
+  cursor?: RefObject<ComposerCursor | null>
   className?: string
 }
 
@@ -118,6 +124,7 @@ export function Composer({
   onCompositionEnd,
   dictation = false,
   voice,
+  cursor,
   className,
 }: ComposerProps) {
   const { t } = useTranslation('common')
@@ -131,6 +138,14 @@ export function Composer({
   const [dictationOpen, setDictationOpen] = useState(false)
   const mic = useRef<HTMLButtonElement>(null)
   const bubble = useRef<HTMLDivElement>(null)
+  const visited = useRef(false)
+  // In the layout phase the field is still on the page as this goes.
+  useLayoutEffect(
+    () => () => {
+      if (cursor) cursor.current = visited.current && field.current ? cursorOf(field.current) : null
+    },
+    [cursor],
+  )
   const valueNow = useRef(value)
   useEffect(() => {
     valueNow.current = value
@@ -499,6 +514,9 @@ export function Composer({
         ref={field}
         data-composer-field
         data-motion-twin="field"
+        onFocus={() => {
+          visited.current = true
+        }}
         rows={variant === 'docked' ? 1 : 3}
         value={value}
         placeholder={shownPlaceholder}

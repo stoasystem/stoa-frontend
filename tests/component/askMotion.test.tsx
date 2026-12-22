@@ -128,6 +128,28 @@ for (const [where, host] of Object.entries(hosts)) {
       }
     })
 
+    it('hands the cursor back where it was in the text, and on again when it reopens', async () => {
+      await open(host, 'Hello there')
+      await pass(800)
+      const close = async () => {
+        fireEvent.keyDown(document, { key: 'Escape' })
+        await pass(500)
+        expect(field(docked()!)).toHaveFocus()
+        return [field(docked()!).selectionStart, field(docked()!).selectionEnd]
+      }
+      expect(await close()).toEqual([11, 11])
+
+      // Typed in the middle: Ask opens there too, not after the text.
+      const dock = field(docked()!)
+      fireEvent.change(dock, { target: { value: 'HelXlo there', selectionStart: 4, selectionEnd: 4 } })
+      await pass(800)
+      expect([field(surface()!).selectionStart, field(surface()!).selectionEnd]).toEqual([4, 4])
+
+      // A selection too.
+      field(surface()!).setSelectionRange(2, 7)
+      expect(await close()).toEqual([2, 7])
+    })
+
     it('sends nothing on its way out', async () => {
       const create = server.conversations.createConversation
       await open(host)
@@ -185,6 +207,19 @@ for (const [where, host] of Object.entries(hosts)) {
 }
 
 describe('closing Ask over the star map', () => {
+  it('puts the cursor after the text when the text is not the one it was in', async () => {
+    await open(hosts['the star map'], 'Hello there')
+    await pass(800)
+    field(surface()!).setSelectionRange(3, 3)
+    act(() => {
+      useAskStore.getState().setDraft('u-1', 'Something else')
+      useAskStore.getState().close()
+    })
+    await pass(0)
+    expect(field(docked()!)).toHaveFocus()
+    expect(field(docked()!).selectionStart).toBe('Something else'.length)
+  })
+
   it('closes once, however many ways it is asked', async () => {
     await open(hosts['the star map'])
     await pass(800)

@@ -90,7 +90,8 @@ page before and after.
 `askMotion.spec.ts`: Ask's phone sheet on the star map opens out of the docked
 composer, comes back from a short drag and goes home on a long one; closed, the
 docked composer has the draft and the cursor. A desktop's risen Ask goes back
-into the composer too.
+into the composer too. Typing goes on where the cursor was, after closing and
+during it.
 
 `attachments.spec.ts`: a photo chosen in Ask is shrunk to a JPEG in the
 browser, goes up by intent, part URL, a PUT straight to S3 (answered in

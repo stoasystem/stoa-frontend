@@ -71,3 +71,50 @@ test('risen Ask goes back into the composer on a desktop', async ({ page, backen
   await expect(field(page, '[data-ask-docked]')).toBeFocused()
   await expect(field(page, '[data-ask-docked]')).toHaveValue('Why')
 })
+
+for (const { name, ...viewport } of [
+  { name: 'phone', width: 390, height: 844 },
+  { name: 'desktop', width: 1280, height: 800 },
+]) {
+  test(`typing goes on where it was after Ask is closed (${name})`, async ({ page, backend }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.setViewportSize(viewport)
+    new StudentWorld(backend).install()
+    await signInOnTheMap(page)
+    const closed = () => expect(page.locator('[data-ask-surface]')).toHaveCount(0)
+
+    await field(page, '[data-ask-docked]').click()
+    await page.keyboard.type('Hello there')
+    await settled(page)
+    await page.keyboard.press('Escape')
+    await closed()
+    await page.keyboard.type(' again')
+    await settled(page)
+    await expect(field(page, '[data-ask-surface]')).toHaveValue('Hello there again')
+
+    // In the middle of the text as well, on both ways.
+    for (let i = 0; i < ' there again'.length; i++) await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('Escape')
+    await closed()
+    await page.keyboard.type(' you')
+    await settled(page)
+    await expect(field(page, '[data-ask-surface]')).toHaveValue('Hello you there again')
+  })
+}
+
+test('nothing typed while the phone sheet goes home is lost', async ({ page, backend }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  new StudentWorld(backend).install()
+  await signInOnTheMap(page)
+  await field(page, '[data-ask-docked]').click()
+  await page.keyboard.type('Hello')
+  await settled(page)
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Space')
+  expect(await page.locator('[data-ask-surface][data-motion-moving]').count(), 'still on its way').toBe(1)
+  // Over the rest of the way and the landing; the first letter after it opens Ask again.
+  await page.keyboard.type('there, how are you', { delay: 25 })
+  await settled(page)
+  await expect(field(page, '[data-ask-surface]')).toHaveValue('Hello there, how are you')
+})
