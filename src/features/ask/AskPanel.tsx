@@ -15,7 +15,7 @@ import { AskMessage } from '@/features/ask/AskMessage'
 import { AskQuickReplies, quickRepliesPlace } from '@/features/ask/AskQuickReplies'
 import { AskTourBubble, AskTourStatus, useAskTour } from '@/features/ask/AskTour'
 import { askExamples } from '@/features/ask/askExamples'
-import { ASK_PANEL } from '@/features/ask/askLayout'
+import { ASK_PANEL, DOCKED_COMPOSER } from '@/features/ask/askLayout'
 import { TeacherHelpAction, TeacherHelpStatusCard } from '@/features/ask/teacherHelp/TeacherHelp'
 import { useTeacherHelp } from '@/features/ask/teacherHelp/useTeacherHelp'
 import type { AskController } from '@/features/ask/useAskController'
@@ -531,10 +531,10 @@ export function AskPanel({
         data-ask-composer-area
         data-motion-part="anchor"
         className="shrink-0"
-        // On a phone, clear of the home indicator where the device has one
-        // (its safe area), and 16 from the bottom where it has none, as on a
-        // wide screen; the 34 it was held at was an iPhone's indicator on every phone (#789).
-        style={phone ? { paddingTop: 0, paddingLeft: 12, paddingRight: 12, paddingBottom: PHONE_COMPOSER_BOTTOM } : columnPadding(column, 0, 14, 16)}
+        // On a phone, as high off the bottom as the docked composer it opens
+        // from (`DOCKED_COMPOSER.phone`): Ask's composer stands where that one
+        // stood (src/motion). A safe-area bottom (#789) has to move both at once.
+        style={phone ? { paddingTop: 0, paddingLeft: DOCKED_COMPOSER.phone.inset, paddingRight: DOCKED_COMPOSER.phone.inset, paddingBottom: DOCKED_COMPOSER.phone.bottom } : columnPadding(column, 0, 14, 16)}
       >
         {isStreaming && (
           <div className="flex justify-end pb-1">
@@ -652,9 +652,6 @@ const ASK_SIDEBAR_WIDTH = 340
 
 /** A quick reply carries no files (#682): those chosen wait for the student's own question. */
 const NO_FILES = { references: [], attachments: [], sent: () => {} }
-
-/** Under the phone's composer: the device's safe area, or 16 where it has none (#789). */
-const PHONE_COMPOSER_BOTTOM = 'max(16px, env(safe-area-inset-bottom, 0px))'
 
 /** The line under which the composer is paused once the usage period has ended (#615). */
 const USAGE_PERIOD_NOTICE_ID = 'ask-usage-period-paused'

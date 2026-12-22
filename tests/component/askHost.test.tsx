@@ -838,8 +838,8 @@ describe('full screen (#676)', () => {
 
     const area = sheet.querySelector<HTMLElement>('[data-ask-composer-area]')!
     expect([area.style.paddingTop, area.style.paddingLeft, area.style.paddingRight]).toEqual(['0px', '12px', '12px'])
-    // The device's own safe area, with 16 where there is none: not an iPhone's 34 on every phone (#789).
-    expect(area.style.paddingBottom).toBe('max(16px, env(safe-area-inset-bottom, 0px))')
+    // As high as the docked composer it opened from: one composer, in one place (src/motion).
+    expect(area.style.paddingBottom).toBe('34px')
   })
 
   it('takes the phone sheet to 100% and back to 72%', async () => {
