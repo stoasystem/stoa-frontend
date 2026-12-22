@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { FOUNDATIONS } from '@/features/starmap/fold/foldTree'
 import { ORBIT, orbitLayout, type OrbitNode, type OrbitStage } from '@/features/starmap/fold/orbitLayout'
 
 const node = (id: string, from: string | null = null, extra: Partial<OrbitNode> = {}): OrbitNode => ({
@@ -46,6 +47,16 @@ describe('the orbits over a subject', () => {
         expect(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top, `${a.id} over ${b.id}`).toBe(true)
       }
     }
+  })
+
+  it('flies from the Foundations station for what is folded away', () => {
+    const nodes = [node('a', FOUNDATIONS)]
+    const { routes, fly, height } = orbitLayout(nodes, stage({ station: { up: 45, r: 17, left: 17, right: 120 } }))
+    const [from] = ends(routes.get('a')!)
+    expect(Math.hypot(from[0] - 500, from[1] - (height - 28))).toBeLessThan(45)
+    expect(fly(FOUNDATIONS, 'a')).toBe(routes.get('a'))
+    // The station is the one place it can come from; with none drawn, it is the ground.
+    expect(ends(orbitLayout(nodes, stage()).routes.get('a')!)[0][1]).toBe(600)
   })
 
   it('flies from the ground, or from the planet it builds on, and stops short of the one it reaches', () => {

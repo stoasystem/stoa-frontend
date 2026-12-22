@@ -438,6 +438,12 @@
   stroke-dasharray: 0.1 9;
 }
 
+/* 前置比它本身还高两年以上（ADR 0008 第 4 点）：点划线。 */
+.starmap-tree-route.starmap-tree-route-far,
+.starmap-tree-route-walked.starmap-tree-route-far {
+  stroke-dasharray: 12 5 2 5;
+}
+
 .starmap-tree-route-walked {
   stroke: var(--lit);
   stroke-width: calc(var(--tree-ring) * 2);
