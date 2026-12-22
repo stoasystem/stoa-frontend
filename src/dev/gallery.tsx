@@ -14,10 +14,11 @@
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Bell, BookOpen, Globe, Lightbulb, Plus, UserRound, X } from 'lucide-react'
-import { StrictMode, useState, type ReactNode } from 'react'
+import { StrictMode, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { takePageOffline } from '@/dev/preview/offline'
+import type { MotionRole } from '@/motion'
 import type { UserRole } from '@/types/user'
 
 const params = new URLSearchParams(window.location.search)
@@ -29,6 +30,7 @@ async function start() {
   const [, { i18nReady }] = await Promise.all([import('../index.css'), import('@/i18n')])
   await i18nReady
   const base = await import('@/components/base')
+  const { MOTION_ROLES, useMotionSurface } = await import('@/motion')
   const { AppLayout } = await import('@/layouts/AppLayout')
   const { useAuthStore } = await import('@/store/authStore')
   // Voice questions (#697): the stand-in microphone, and a transcription that answers after a moment.
@@ -94,6 +96,49 @@ async function start() {
           ) : undefined
         }
       />
+    )
+  }
+
+  // Each role of src/motion, out of its button and back, and with no origin.
+  function MotionDemo({ role: motionRole, from }: { role: MotionRole; from: boolean }) {
+    const [open, setOpen] = useState(false)
+    const surface = useRef<HTMLDivElement>(null)
+    const origin = useRef<HTMLButtonElement>(null)
+    const backdrop = useRef<HTMLDivElement>(null)
+    const motion = useMotionSurface({ role: motionRole, open, surface, origin: from ? origin : undefined, backdrop, linger: true, onClose: () => setOpen(false) })
+    const sheet = motionRole === 'sheet'
+    return (
+      <>
+        <button
+          ref={origin}
+          type="button"
+          onClick={() => setOpen(true)}
+          className={sheet && from ? 'fixed inset-x-3 bottom-8 z-10 h-[46px] rounded-full border border-separator bg-surface text-ink' : 'h-10 rounded-[10px] border border-separator bg-surface px-4 text-ink'}
+        >
+          {motionRole}{from ? '' : ', no origin'}
+        </button>
+        {motion.present && (
+          <>
+            <div ref={backdrop} onClick={motion.requestClose} className="fixed inset-0 z-40" style={{ background: `rgb(0 0 0 / ${MOTION_ROLES[motionRole].dim})` }} />
+            <div
+              ref={surface}
+              role="dialog"
+              aria-label={motionRole}
+              {...motion.surfaceProps}
+              className={`fixed z-50 flex flex-col overflow-hidden border border-separator bg-surface text-ink ${sheet ? 'inset-x-0 bottom-0 h-[72%] rounded-t-[20px]' : 'left-1/2 top-1/2 w-[min(420px,calc(100%-32px))] -translate-x-1/2 -translate-y-1/2 rounded-[16px] shadow-lg'}`}
+            >
+              <div {...motion.dragHandle} data-motion-part="edge" className="flex shrink-0 touch-none items-center justify-between border-b border-separator p-4">
+                <strong>{motionRole}</strong>
+                <IconButton label="Close" icon={X} size={30} variant="gray" onClick={motion.requestClose} />
+              </div>
+              <div data-motion-part="start" className="flex flex-col items-start gap-3 p-4">
+                <p className="m-0">Asked to close, it goes home first. Closed by its parent, it sees itself out.</p>
+                <Button variant="tinted" onClick={() => setOpen(false)}>Close from the parent</Button>
+              </div>
+            </div>
+          </>
+        )}
+      </>
     )
   }
 
@@ -246,6 +291,14 @@ async function start() {
               <ComposerDemo variant="docked" disabled />
               <div data-surface="sky" className="rounded-[12px] bg-sky px-3 py-2.5">
                 <ComposerDemo variant="docked" disabled />
+              </div>
+            </Section>
+            <Section title="Motion" note="src/motion: the pill at the bottom opens the sheet, dragged down to close; docs/agents/motion.md">
+              <div className="flex flex-wrap gap-3 pb-20">
+                <MotionDemo role="sheet" from />
+                <MotionDemo role="sheet" from={false} />
+                <MotionDemo role="surface" from />
+                <MotionDemo role="surface" from={false} />
               </div>
             </Section>
           </div>
