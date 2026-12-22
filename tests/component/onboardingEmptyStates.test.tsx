@@ -73,25 +73,25 @@ afterEach(() => {
 
 describe('the album with nothing collected yet', () => {
   it('shows the constellation closest to collected; a tie goes by learning order, not by share', async () => {
-    // Shapes 2 of 4 (2 to go, 50 %) comes before Statistics 7 of 9 (2 to go, 78 %).
-    // Equations 1 of 13 is further off.
-    openAlbum(sky137({ ...lightFirst('math-statistics', 7), ...lightFirst('math-shapes', 2), ...lightFirst('math-equations', 1) }))
+    // Quantities 1 of 3 (2 to go, 33 %) comes before Triangles 3 of 5 (2 to go, 60 %).
+    // Linear equations 1 of 6 is further off.
+    openAlbum(sky137({ ...lightFirst('math-triangles-proof', 3), ...lightFirst('math-quantities', 1), ...lightFirst('math-linear-equations', 1) }))
     const section = document.querySelector('[data-album-empty]')!
     expect(section.getAttribute('data-album-empty')).toBe('closest')
     expect(within(section as HTMLElement).getByRole('heading', { name: album.closest }).className).toBe('sr-only')
     const card = section.querySelector('[data-album-first]') as HTMLElement
-    expect(card.getAttribute('data-album-first')).toBe('math-shapes')
+    expect(card.getAttribute('data-album-first')).toBe('math-quantities')
     expect(card).toHaveTextContent('2 stars to go')
     // The "almost collected" row it replaces is gone: the empty state is the one guide.
     expect(screen.queryByRole('heading', { name: en.collection137.nearly })).toBeNull()
 
     await userEvent.setup().click(card)
-    const next = unitsOf('math-shapes')[2]
-    expect(screen.getByTestId('where')).toHaveTextContent(clusterPath('math', 'math-shapes', next))
+    const next = unitsOf('math-quantities')[1]
+    expect(screen.getByTestId('where')).toHaveTextContent(clusterPath('math', 'math-quantities', next))
   })
 
   it('says one star or several, in each language', async () => {
-    openAlbum(sky137(lightFirst('math-shapes', 3)))
+    openAlbum(sky137(lightFirst('math-quantities', 2)))
     expect(document.querySelector('[data-album-first]')).toHaveTextContent('1 star to go')
     expect(document.querySelector('[data-album-first]')).not.toHaveTextContent('stars to go')
     await act(() => i18n.changeLanguage('de'))
@@ -104,21 +104,21 @@ describe('the album with nothing collected yet', () => {
   })
 
   it('with nothing started at all, points at the recommended start and its star', async () => {
-    const star = unitsOf('math-equations')[0]
+    const star = unitsOf('math-linear-equations')[0]
     openAlbum(sky137({ [star]: { recommendation: { source: 'system', reason: 'start' } } }))
     const section = document.querySelector('[data-album-empty]')!
     expect(section.getAttribute('data-album-empty')).toBe('start')
     expect(within(section as HTMLElement).getByRole('heading', { name: album.start })).toBeInTheDocument()
     const card = section.querySelector('[data-album-first]') as HTMLElement
-    expect(card.getAttribute('data-album-first')).toBe('math-equations')
+    expect(card.getAttribute('data-album-first')).toBe('math-linear-equations')
     expect(card).toHaveTextContent(`Start with Star ${star}`)
-    expect(card).toHaveTextContent(`${unitsOf('math-equations').length} stars to go`)
+    expect(card).toHaveTextContent(`${unitsOf('math-linear-equations').length} stars to go`)
     await userEvent.setup().click(card)
-    expect(screen.getByTestId('where')).toHaveTextContent(clusterPath('math', 'math-equations', star))
+    expect(screen.getByTestId('where')).toHaveTextContent(clusterPath('math', 'math-linear-equations', star))
   })
 
   it('once one constellation is collected, the album keeps its usual "almost collected" row', () => {
-    openAlbum(sky137({ ...lightFirst('math-integers', unitsOf('math-integers').length), ...lightFirst('math-fractions', 2) }))
+    openAlbum(sky137({ ...lightFirst('math-counting-to-1000', unitsOf('math-counting-to-1000').length), ...lightFirst('math-fractions-decimals', 2) }))
     expect(document.querySelector('[data-album-empty]')).toBeNull()
     expect(screen.getByRole('heading', { name: en.collection137.nearly })).toBeInTheDocument()
   })

@@ -187,7 +187,7 @@ describe("B. the bubble over the carousel's card keeps clear of the constellatio
   it('left of the primary button at 1280 x 800, level with it, whichever constellation it is', () => {
     const view = wholeView(1280, 800)
     const placed = placeFor(view, { width: 1280, height: 800 }, 236, { width: 320, height: 96 }, false)
-    expect(placed.length).toBe(16)
+    expect(placed.length).toBe(29)
     for (const each of placed) {
       expect(each.bubble.x1, `${each.clusterId}: left of the button`).toBeLessThanOrEqual(each.spot.x)
       expect(each.bubble.y0 < each.spot.y + 100 && each.spot.y + 100 < each.bubble.y1, `${each.clusterId}: level with the button`).toBe(true)
@@ -199,7 +199,7 @@ describe("B. the bubble over the carousel's card keeps clear of the constellatio
   it('across the map just above the card at 375 x 812, whichever constellation it is', () => {
     const view = wholeView(375, 812)
     const placed = placeFor(view, { width: 375, height: 812 }, 330, { width: 343, height: 150 }, true)
-    expect(placed.length).toBe(16)
+    expect(placed.length).toBe(29)
     for (const each of placed) {
       expect(each.bubble).toMatchObject({ x0: 16, x1: 359 })
       expect(each.bubble.y1, `${each.clusterId}: above the card`).toBeLessThanOrEqual(each.spot.y)

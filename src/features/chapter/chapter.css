@@ -211,21 +211,23 @@
   box-shadow: inset 0 var(--constellation-hairline) 0 var(--constellation-card-edge);
 }
 
+[data-stage-page] [data-ask-dock-room],
 [data-stage-page] [data-ask-docked] {
   padding-inline: var(--stage-gutter);
   padding-top: var(--space-8);
 }
 
 /* Under the action row the composer keeps clear of the lit button's pressed edge. */
+[data-stage-page]:has([data-stage-action-bar]) [data-ask-dock-room],
 [data-stage-page]:has([data-stage-action-bar]) [data-ask-docked] {
   padding-top: calc(var(--space-16) + var(--press-depth));
 }
 
-/* With Ask open its composer is not docked here, so the row keeps its own room at the bottom. */
+/* With Ask open beside it its composer is not docked here, so the row keeps its own room at the bottom. */
 [data-stage-page]:not(:has([data-ask-docked])) [data-stage-action-bar='side'] {
   padding-bottom: var(--space-24);
 }
 
-[data-stage-page]:not(:has([data-ask-docked])) [data-stage-action-bar='phone'] {
+[data-stage-page]:not(:has([data-ask-docked], [data-ask-dock-room])) [data-stage-action-bar='phone'] {
   padding-bottom: var(--space-16);
 }

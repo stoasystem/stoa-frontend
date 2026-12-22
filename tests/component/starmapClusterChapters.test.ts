@@ -50,17 +50,17 @@ describe('the chapters of mathematics', () => {
   })
 
   it('names chapters from a table in the language asked for', () => {
-    const plane = clusters.find((c) => c.clusterId === 'math-plane-geometry')!
-    const second = plane.route.mainline[4]
+    const zone = clusters.find((c) => c.clusterId === 'math-triangles-proof')!
+    const second = zone.route.mainline[4]
     const table = {
-      'math-plane-geometry': [
-        { chapterId: 'lines', start: plane.route.mainline[0], names: { de: 'Linien', en: 'Lines', fr: 'Droites', it: 'Rette' } },
+      'math-triangles-proof': [
+        { chapterId: 'lines', start: zone.route.mainline[0], names: { de: 'Linien', en: 'Lines', fr: 'Droites', it: 'Rette' } },
         { chapterId: 'triangles', start: second, names: { de: 'Dreiecke', en: 'Triangles', fr: 'Triangles', it: 'Triangoli' } },
       ],
     }
-    expect(chaptersOf(plane.route, 'math-plane-geometry', 'en', table).map((c) => c.name)).toEqual(['Lines', 'Triangles'])
-    expect(chaptersOf(plane.route, 'math-plane-geometry', 'de', table)[1].name).toBe('Dreiecke')
-    expectCover(chaptersOf(plane.route, 'math-plane-geometry', 'en', table), plane.route)
+    expect(chaptersOf(zone.route, 'math-triangles-proof', 'en', table).map((c) => c.name)).toEqual(['Lines', 'Triangles'])
+    expect(chaptersOf(zone.route, 'math-triangles-proof', 'de', table)[1].name).toBe('Dreiecke')
+    expectCover(chaptersOf(zone.route, 'math-triangles-proof', 'en', table), zone.route)
   })
 })
 

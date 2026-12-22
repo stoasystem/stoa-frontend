@@ -17,7 +17,7 @@ import { fakeCanvas, fakeClock, THEME, type CanvasCounter } from './starmapHarne
 beforeEach(() => vi.stubGlobal('Path2D', class {}))
 afterEach(() => vi.unstubAllGlobals())
 
-const REGION = 'math-integers'
+const REGION = 'math-angles-area'
 
 function chosen(width: number, height: number) {
   const counter: CanvasCounter = { drawImage: 0, filterSets: 0, texts: [], strokes: [], ops: [] }

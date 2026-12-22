@@ -5,22 +5,28 @@
  *
  * Folded (`constellationFold.ts`): the constellations below the student's
  * year with no evidenced gap go into one "Foundations" glyph by the planet.
- * A constellation whose parent is folded hangs from that glyph. The rows the
- * folded ones left are taken out -- the first row still drawn moves down to
- * the root -- so what is left has the room (spread). Opened, the tree is
- * drawn whole as it was, the folded ones marked as presumed.
+ * A constellation whose parent is folded hangs from that glyph. Opened, the
+ * tree is drawn whole, the folded ones marked as presumed.
  *
- * Fog: drawn where they are, as dim hints (the tree keeps its shape). The
- * horizon chapters sit on a row of their own past the furthest constellation,
- * each across from the middle of the constellations it builds on, at least a
- * column apart, in the fog.
+ * Placed (2026-12-22, the user: tidier, and every constellation named): a
+ * tidy tree of what is drawn, so folding leaves no holes. `y` is how many
+ * branches it sits from the start; `x` is its place across, a slot of its own
+ * for each leaf and a parent in the middle of its children. The planets are
+ * put on their orbits from this order (`orbitLayout.ts`).
+ *
+ * The horizon chapters sit on a level of their own past the furthest
+ * constellation, each across from the middle of the constellations it builds
+ * on, at least a slot apart, in the fog.
  */
 import type { ConstellationBand } from '@/features/starmap/fold/constellationFold'
 
 /** The Foundations glyph's id where a node hangs from it. */
 export const FOUNDATIONS = '@foundations'
 
-export type TreeInput = { id: string; parent: string | null; x: number; y: number }
+export type TreeInput = { id: string; parent: string | null }
+
+/** Slots left free between two families that hang from the start. */
+export const FAMILY_GAP = 0.5
 
 export type PlacedNode = {
   id: string
@@ -35,8 +41,6 @@ export type FoldedTree = {
   nodes: PlacedNode[]
   /** How many constellations the Foundations glyph holds; 0 draws no glyph. */
   folded: number
-  /** The tallest row drawn, for the row height. */
-  tallest: number
 }
 
 export function foldTree(
@@ -49,14 +53,33 @@ export function foldTree(
   const folded = tree.filter((node) => bandOf(node.id) === 'folded')
   const hide = !open && folded.length > 0
   const shown = hide ? tree.filter((node) => bandOf(node.id) !== 'folded') : [...tree]
-  const shift = hide && shown.length > 0 ? Math.min(...shown.map((node) => node.y)) : 0
   const fromOf = (node: TreeInput): string | null => {
     if (!node.parent || !byId.has(node.parent)) return null
     return hide && bandOf(node.parent) === 'folded' ? FOUNDATIONS : node.parent
   }
-  const nodes: PlacedNode[] = shown.map((node) => ({ id: node.id, x: node.x, y: node.y - shift, from: fromOf(node), band: bandOf(node.id) }))
+  const drawnIds = new Set(shown.map((node) => node.id))
+  const kids = new Map<string | null, TreeInput[]>()
+  for (const node of shown) {
+    const parent = node.parent && drawnIds.has(node.parent) ? node.parent : null
+    kids.set(parent, [...(kids.get(parent) ?? []), node])
+  }
+  const nodes: PlacedNode[] = []
+  let slot = 0
+  const place = (node: TreeInput, y: number): number => {
+    const placed: PlacedNode = { id: node.id, x: 0, y, from: fromOf(node), band: bandOf(node.id) }
+    nodes.push(placed)
+    const across = (kids.get(node.id) ?? []).map((kid) => place(kid, y + 1))
+    placed.x = across.length > 0 ? (across[0] + across[across.length - 1]) / 2 : slot++
+    return placed.x
+  }
+  let family = false
+  for (const root of kids.get(null) ?? []) {
+    const grows = kids.has(root.id)
+    if (nodes.length > 0 && (grows || family)) slot += FAMILY_GAP
+    family = grows
+    place(root, 0)
+  }
   const at = new Map(nodes.map((node) => [node.id, node]))
-  // Past the furthest constellation, on a row of their own, across from the middle of what they build on, a column apart.
   const beyond = Math.max(0, ...nodes.map((node) => node.y)) + 1
   const placedHorizons = horizons
     .map((horizon) => {
@@ -67,5 +90,5 @@ export function foldTree(
     .sort((a, b) => a.x - b.x)
   for (let i = 1; i < placedHorizons.length; i += 1) placedHorizons[i].x = Math.max(placedHorizons[i].x, placedHorizons[i - 1].x + 1)
   for (const horizon of placedHorizons) nodes.push({ id: horizon.id, x: horizon.x, y: beyond, from: null, band: 'horizon' })
-  return { nodes, folded: folded.length, tallest: Math.max(0, ...nodes.map((node) => node.y)) }
+  return { nodes, folded: folded.length }
 }

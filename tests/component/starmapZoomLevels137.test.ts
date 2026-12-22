@@ -80,12 +80,12 @@ describe('引擎的三级', () => {
   it('全景是第 1 级；对准星座区到第 2 级并报出区；回全景报 null 与 1', () => {
     const s = sky()
     expect(s.engine.zoomLevel).toBe(1)
-    s.engine.focusRegion('math-plane-geometry')
+    s.engine.focusRegion('math-plane-shapes')
     s.settle()
     expect(s.engine.zoomLevel).toBe(2)
     expect(s.engine.zoom.percent).toBeCloseTo(1, 1)
     expect(s.levels[s.levels.length - 1]).toBe(2)
-    expect(s.regions[s.regions.length - 1]).toBe('math-plane-geometry')
+    expect(s.regions[s.regions.length - 1]).toBe('math-plane-shapes')
     expect(s.frame().level).toBe(2)
     s.engine.toOverview()
     s.settle()
@@ -95,9 +95,10 @@ describe('引擎的三级', () => {
     s.engine.destroy()
   })
 
-  it('最多放大到星座区铺满的 4 倍，之后是第 3 级', () => {
+  // 两颗、三颗、六颗：短路线很扁，光标在画面正中时离它的星有一段距离，也要一路放大到头。
+  it.each(['math-solids', 'math-plane-shapes', 'math-linear-equations'])('%s 最多放大到星座区铺满的 4 倍，之后是第 3 级', (regionId) => {
     const s = sky()
-    s.engine.focusRegion('math-plane-geometry')
+    s.engine.focusRegion(regionId)
     s.settle()
     for (let i = 0; i < 40; i += 1) {
       s.engine.wheelBy(-100, 720, 450)
@@ -129,7 +130,7 @@ describe('引擎的三级', () => {
 
   it('第 2 级横滑是平移，转盘不转', () => {
     const s = sky()
-    s.engine.focusRegion('math-plane-geometry')
+    s.engine.focusRegion('math-plane-shapes')
     s.settle()
     s.engine.swipeBy(LEVELS.wheelSwipe.px * 3)
     s.settle()
@@ -158,8 +159,8 @@ describe('画布上的星座区数据', () => {
     })
     expect(untouched).toBeGreaterThan(0)
     // 卡 137 I：与学习顺序条、星卡同一个次序（regionMembers：重组表星序），不是 unit.order。
-    const inGeometry = regionMembers(s.map, 'math-plane-geometry')
-    expect(inGeometry.map((star) => star.unitId)).not.toEqual(orderedStars(s.map).filter((star) => star.nebulaId === 'math-plane-geometry').map((star) => star.unitId))
+    const inGeometry = regionMembers(s.map, 'math-plane-shapes')
+    expect(inGeometry.map((star) => star.unitId)).not.toEqual(orderedStars(s.map).filter((star) => star.nebulaId === 'math-plane-shapes').map((star) => star.unitId))
     inGeometry.forEach((star, k) => expect(scene.starNumber![ordered.findIndex((each) => each.unitId === star.unitId)]).toBe(k + 1))
     s.engine.destroy()
   })

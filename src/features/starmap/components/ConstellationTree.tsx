@@ -1,31 +1,34 @@
 /*
- * 卡 140 原型：第 1 级的学科星座树。一个学科的星座从学科行星长成一棵树（手机往上长；宽屏的舞台扁，
- * 同一套摆位转 90° 往右长），树枝是主依赖，
- * 从细暗到粗亮表示先后；次要依赖只在指到或选中一座时显示。依赖只是推荐，哪一座都能点开。
- * 平时只写推荐那一座的名字，其余指到或选中才写。
- * 树上每一座画成一颗星：星的大小随知识点数，外圈是进度，学完整颗点亮；点开才是星座图。
+ * 卡 140：第 1 级的学科星座树。选中一座时，它的次要依赖也亮着，不连线；依赖只是推荐，哪一座都能点开。
+ * 2026-12-22（用户：树像个大括号；知识是各个星球，连接线是宇宙的航线）：
+ *   - 脚下就是这一科的行星。每座是它上空轨道上的一颗星球，越往后的知识轨道越高（`fold/orbitLayout.ts`），名字都写在星球下面。
+ *   - 连线是航线：从地面（或它的前置星球）起飞，沿轨道靠过去。平时只画通往下一座的那条，带着小飞船（用户：线全画出来太乱）；
+ *     指到或选中一座，才画出它一路的来路。灯塔是学生自己定的，它的路线一直在。
+ *   - 星球大小随知识点数，外圈是进度；没开始的颜色淡，学起来才亮。宽屏和手机同一种画法，放不下就往上滚。
  *
  * 2026-12-17（用户：在这张图上展开、折叠、加灯塔，不另做页面）：
- *   - 折叠：低于学生学年、没有缺口证据的星座收进行星旁的一个「根基」（`fold/constellationFold.ts`），
- *     点开才画回原位；它们空出的行让给余下的星座（`fold/foldTree.ts`），余下的都写名字。
- *   - 迷雾：高出学年两年以上的星座留在原位，暗着、不写名字，铺一层星图自己的星云画法；
- *     选中或指到才写名字。通向它们（或收进根基的）的线照样能画。
- *   - 灯塔（#834）：最多两座，沿树枝从学生走到的地方画到灯塔；Murmi 的面板在右下角。
+ *   - 折叠：低于学生学年、没有缺口证据的星座收进贴着地面的「根基」（`fold/constellationFold.ts`），点开才画回来。
+ *   - 迷雾：高出学年两年以上的星座暗着，名字用淡色照写，铺一层星图自己的星云画法。指到或选中时，通向它们的航线照样画。
+ *   - 灯塔（#834）：最多两座，沿航线从学生走到的地方画到灯塔；Murmi 的面板在右下角。
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronRight } from 'lucide-react'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
+import type { PlanetBody } from '@/features/solarSystem/planetArt'
 import { readTheme } from '@/features/starmap/components/StarMapView'
 import { subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import { inRegion, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import { foldConstellations, prerequisiteFarAhead, type ConstellationBand } from '@/features/starmap/fold/constellationFold'
-import { FOUNDATIONS, foldTree, type PlacedNode } from '@/features/starmap/fold/foldTree'
+import { dependencyRoutes, directNeeds } from '@/features/starmap/fold/dependencies'
+import { FOUNDATIONS, foldTree } from '@/features/starmap/fold/foldTree'
+import { ORBIT, orbitLayout, type OrbitNode, type Point } from '@/features/starmap/fold/orbitLayout'
 import { useMapExtras } from '@/features/starmap/fold/mapExtras'
 import { guideSeen, LighthousePanel, Sparkle, type CornerSlot, type LighthouseTarget } from '@/features/starmap/lighthouse/LighthousePanel'
 import { lighthouseSteps, PLANET, type RouteStep } from '@/features/starmap/lighthouse/treeRoute'
 import { shortNameOf, type StarMap } from '@/features/starmap/model/starMap'
 import { CLOUD_REACH, paintNebulaCloud } from '@/features/starmap/render/galaxy'
+import { watchLabelFont } from '@/features/starmap/render/labelType'
 import type { SceneData, StarMapTheme } from '@/features/starmap/render/types'
 import { GALAXY_COLOURS, type Rgb } from '@/features/starmap/view/semanticZoom'
 import type { SupportedLanguage } from '@/i18n/languages'
@@ -34,49 +37,74 @@ import { cn } from '@/lib/utils'
 
 /** 布局参数，CSS px。 */
 export const TREE = {
-  wide: { figure: 64, planet: 48, maxWidth: 0, foot: 24, head: 64 },
-  phone: { figure: 46, planet: 28, maxWidth: 480, foot: 6, head: 28 },
-  /** 根离行星多远（以行为单位）。 */
-  rootRise: 0.7,
-  /** 树枝分成几段过渡，线宽与不透明度从先到后。 */
-  steps: 8,
-  width: [0.6, 3.4] as const,
-  alpha: [0.2, 0.95] as const,
-  alsoDash: '2 5',
-  /** A branch whose prerequisite is more than two years above (ADR 0008 point 4). */
-  farDash: '6 6',
-  flowSeconds: 2.4,
-  ring: 6,
-  /** 树枝两端离星中心多远，占节点边长的比例。 */
-  reach: 0.42,
-  /** 星核半径占节点边长的比例，随知识点数在两端之间取。 */
-  core: [0.1, 0.2] as const,
-  coreUnits: [2, 14] as const,
-  /** 进度圈半径与光晕半径，占节点边长的比例。 */
-  orbit: 0.36,
-  halo: 0.48,
-  /** 离左右边多近时，名字改为贴边对齐，占树宽的比例。 */
-  edge: 0.3,
-  /** 有根基时根离行星多远（行），根基本身在多远。 */
-  foldRise: 1.35,
-  foundationsAt: 0.6,
-  /** 星的边长不超过列宽的这个比例，名字不超过一行（宽屏）或一列（手机）宽。 */
-  figureShare: 0.62,
-  figureMin: 34,
-  nameMax: 168,
+  /** 星球半径随知识点数在两端之间取；两边给地图自己的按钮留多宽；名字最宽多少。 */
+  wide: { planet: [15, 23], left: 76, right: 78, name: 128 },
+  phone: { planet: [12, 17], left: 10, right: 62, name: 92 },
+  planetUnits: [2, 9] as const,
+  /** 迷雾里的星球是平常的几分大；地平线章节的半径。 */
+  fogScale: 0.72,
+  horizon: 11,
+  /** 进度圈在星球外多远，圈外再留多少。 */
+  orbit: 4,
+  ring: 2.5,
+  /** `PlanetGlyph` 的画框是星球半径的几倍。 */
+  art: 3.6,
+  /** 根基那座小站：半径、离地多高。 */
+  station: { r: 17, up: 28 },
+  /** 点得到的最小边长。 */
+  hit: 44,
+  branchWidth: 1.6,
+  aheadDash: '5 6',
+  fogDash: '1 7',
+  /** A route whose prerequisite is more than two years above (ADR 0008 point 4). */
+  farDash: '12 5 2 5',
+  shipSeconds: 7,
+  flowSeconds: 3.6,
   /** 迷雾里的星座多暗。 */
-  fogOpacity: 0.42,
-  /** 选中一座时，不在它路线上的星座、枝条多暗。 */
+  fogOpacity: 0.5,
+  /** 选中一座时，不在它路线上的星座、航线多暗。 */
   pickFade: 0.18,
-  /** 卡 143：名字估宽（每字 px）、左右内边距、各样子的高、离星的距离；放不下时按优先级让位。 */
-  name: { charPx: 7, padPx: 16, lineH: { next: 24, active: 26, done: 38, open: 22, later: 22 }, gapPx: 8 },
-  /** The bar for the one picked, at the tree's top: its height (min-h-11), and on wide its inset and widest. */
-  openBar: { h: 44, wideInset: 24, wideMax: 340, phoneInset: 12 },
+  /** 选中一座时，直接前置之前的那些航线多暗。 */
+  backFade: 0.4,
+  /** 名字的字号、最粗的字重、行高、左右与上下内边距。 */
+  name: { size: 13, weight: 700, line: 15.6, padX: 16, padY: 4 },
+  /** 选中那座的「进入」栏：在它的星球上方。 */
+  /** 进入条：头一行高 `height`，下面每个知识点一行高 `line`，末尾留 `pad`。 */
+  openBar: { width: 230, height: 44, gap: 8, inset: 12, line: 22, pad: 8 },
 } as const
 
-/** 卡 143：树上名字的样子；顺序也是放不下时谁先留。 */
+/** 每座换着用的星球（这一科自己的行星除外）；步长与个数互质，相邻的不重样。 */
+const BODIES: readonly PlanetBody[] = ['venus', 'neptune', 'mars', 'uranus', 'jupiter', 'mercury', 'earth', 'pluto', 'moon', 'saturn']
+const BODY_STEP = 5
+
+let probe: CanvasRenderingContext2D | null | undefined
+/** 一行名字多宽，CSS px，按最粗的写法量；量不了时按字数估。 */
+function textWidth(text: string, fontFamily: string | undefined): number {
+  if (probe === undefined) probe = document.createElement('canvas').getContext('2d')
+  const { size, weight } = TREE.name
+  if (probe && fontFamily) {
+    probe.font = `${weight} ${size}px ${fontFamily}`
+    const measured = probe.measureText(text)?.width
+    if (measured !== undefined) return measured
+  }
+  return text.length * size * 0.6
+}
+
+/** 名字写成哪几行、占多大一块：先写一行，超过 `most` 就在最匀称的空格处折成两行；词不从中间断。 */
+function nameBox(text: string, most: number, fontFamily: string | undefined): { lines: string[]; width: number; height: number } {
+  const { line, padX, padY } = TREE.name
+  const widthOf = (lines: readonly string[]) => Math.max(...lines.map((one) => textWidth(one, fontFamily)))
+  const words = text.split(/\s+/)
+  let lines = [text]
+  if (widthOf(lines) + padX > most && words.length > 1) {
+    const cuts = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')])
+    lines = cuts.reduce((best, cut) => (widthOf(cut) < widthOf(best) ? cut : best))
+  }
+  return { lines, width: Math.ceil(widthOf(lines)) + padX, height: Math.ceil(lines.length * line + padY) }
+}
+
+/** 卡 143：树上名字的样子。 */
 type TreeLook = 'next' | 'active' | 'done' | 'open' | 'later'
-const LOOK_RANK: Record<TreeLook, number> = { next: 0, active: 1, done: 2, open: 3, later: 4 }
 
 function treeLook(p: RegionProgress, next: boolean): TreeLook {
   if (next) return 'next'
@@ -85,158 +113,84 @@ function treeLook(p: RegionProgress, next: boolean): TreeLook {
   return p.startBlockedBy ? 'later' : 'open'
 }
 
-type NameBox = { x0: number; y0: number; x1: number; y1: number }
-const overlaps = (a: NameBox, b: NameBox) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
-
-/** 树上的一座：一颗星。 */
-function TreeStar({ p, size }: { p: RegionProgress; size: number }) {
-  const [lo, hi] = TREE.coreUnits
-  const k = Math.min(1, Math.max(0, (p.total - lo) / (hi - lo)))
-  const core = size * (TREE.core[0] + (TREE.core[1] - TREE.core[0]) * k)
-  const orbit = size * TREE.orbit
-  const share = p.lit / Math.max(1, p.total)
+/** 树上的一座：一颗星球，外圈是进度。 */
+function TreePlanet({ p, r, body }: { p: RegionProgress; r: number; body: PlanetBody }) {
+  const orbit = r + TREE.orbit
+  const side = 2 * (orbit + TREE.ring)
   const len = 2 * Math.PI * orbit
-  const m = size / 2
+  const share = p.lit / Math.max(1, p.total)
   return (
-    <svg aria-hidden="true" width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="starmap-tree-star block overflow-visible" data-state={p.state}>
-      <circle cx={m} cy={m} r={size * TREE.halo} className="starmap-tree-star-halo" />
-      <circle cx={m} cy={m} r={orbit} className="starmap-tree-star-track" />
-      {share > 0 && (
-        <circle cx={m} cy={m} r={orbit} className="starmap-tree-star-fill" strokeDasharray={`${len * share} ${len}`} transform={`rotate(-90 ${m} ${m})`} />
-      )}
-      <circle cx={m} cy={m} r={core} className="starmap-tree-star-core" />
-    </svg>
+    <span aria-hidden="true" className="starmap-tree-planet absolute top-1/2 left-1/2 block -translate-x-1/2 -translate-y-1/2" data-state={p.state} style={{ width: side, height: side }}>
+      <svg width={side} height={side} viewBox={`${-side / 2} ${-side / 2} ${side} ${side}`} className="absolute inset-0 overflow-visible">
+        {p.state === 'done' && <circle r={orbit + TREE.ring + 2} className="starmap-tree-planet-halo" />}
+        {share > 0 && <circle r={orbit} className="starmap-tree-planet-track" />}
+        {share > 0 && <circle r={orbit} className="starmap-tree-planet-fill" strokeDasharray={`${len * share} ${len}`} transform="rotate(-90)" />}
+      </svg>
+      <span className="starmap-tree-planet-body absolute top-1/2 left-1/2 block -translate-x-1/2 -translate-y-1/2" style={{ width: r * TREE.art, height: r * TREE.art }}>
+        <PlanetGlyph body={body} size={`${r * TREE.art}px`} />
+      </span>
+    </span>
   )
 }
 
-/**
- * 设计稿手工摆位：x 以列宽为单位、相对中线；y 以行为单位，0 是根。w 是整棵树的列数，ys 是行高倍数。
- * 键是星座区 id 去掉学科前缀。
- */
-export const TREE_POSITIONS: Readonly<Record<string, { w: number; ys: number; at: Readonly<Record<string, readonly [number, number]>> }>> = {
-  math: {
-    w: 4.7,
-    ys: 1,
-    at: {
-      integers: [0, 0], counting: [-1.9, 0.85], fractions: [-0.95, 1.05], shapes: [0.75, 1.05], measures: [1.8, 0.85],
-      'number-systems': [-1.45, 2.05], equations: [-1.0, 3.05], 'plane-geometry': [1.05, 2.75],
-      'lines-circles': [0.55, 3.9], solids: [1.8, 3.75], functions: [-1.45, 4.15], sequences: [-1.1, 5.35],
-      statistics: [-0.25, 4.7], probability: [0, 5.85], conics: [0.6, 5.0], vectors: [1.5, 4.85],
-    },
-  },
-  english: {
-    w: 4.9,
-    ys: 1.7,
-    at: {
-      verbs: [0.1, 0], food: [-1.15, -0.1], culture: [-2.0, 0.05], 'word-classes': [1.6, -0.05], 'me-health': [1.95, 0.85],
-      'daily-school': [-1.7, 0.9], 'nature-science': [-0.8, 1.15], travel: [1.0, 0.6], sentences: [0.2, 1.95],
-      leisure: [1.0, 2.4], sounds: [-0.6, 2.55],
-    },
-  },
-  german: {
-    w: 5.3,
-    ys: 2.1,
-    at: {
-      'word-classes': [0, 0], 'letters-sounds': [-1.2, -0.05], 'vocabulary-language': [1.2, -0.05], reading: [-2.2, 0.25],
-      literature: [2.2, 0.25], 'spelling-rules': [-0.8, 1.0], 'verb-forms': [0.8, 1.0], sentences: [0, 1.9],
-    },
-  },
-  physics: {
-    w: 2.5,
-    ys: 1.6,
-    at: {
-      forces: [0, 0], 'motion-energy': [0, 1.0], heat: [-0.7, 1.9], 'waves-sound-light': [0.65, 1.85],
-      'circuits-magnetism': [0.7, 2.9], 'fields-modern': [-0.35, 3.3],
-    },
-  },
-}
-
-export type TreeNode = { id: string; parent: string | null; x: number; y: number }
-
-/** 没有手工摆位时的整齐树：叶子依次占一列，父节点在子节点正中；x 相对中线，y 是深度。 */
-export function treeLayout(regions: readonly { regionId: string; parent: string | null }[]): { nodes: TreeNode[]; w: number; ys: number } {
-  const ids = new Set(regions.map((r) => r.regionId))
-  const children = new Map<string | null, string[]>()
-  for (const r of regions) {
-    const parent = r.parent && ids.has(r.parent) ? r.parent : null
-    children.set(parent, [...(children.get(parent) ?? []), r.regionId])
-  }
-  const nodes: TreeNode[] = []
-  let next = 0
-  const place = (id: string, parent: string | null, depth: number): number => {
-    const at = (children.get(id) ?? []).map((kid) => place(kid, id, depth + 1))
-    const x = at.length > 0 ? (at[0] + at[at.length - 1]) / 2 : next++
-    nodes.push({ id, parent, x, y: depth })
-    return x
-  }
-  for (const root of children.get(null) ?? []) place(root, null, 0)
-  const mid = (Math.max(1, next) - 1) / 2
-  return { nodes: nodes.map((n) => ({ ...n, x: n.x - mid })), w: Math.max(1, next), ys: 1 }
-}
-
-/** 一个学科的树：有手工摆位且每座都摆了就用它，否则用整齐树。 */
-export function subjectTree(subjectId: string, regions: readonly { regionId: string; parent: string | null }[]): { nodes: TreeNode[]; w: number; ys: number } {
-  const hand = TREE_POSITIONS[subjectId]
-  const short = (id: string) => id.slice(subjectId.length + 1)
-  if (!hand || regions.some((r) => !hand.at[short(r.regionId)])) return treeLayout(regions)
-  const ids = new Set(regions.map((r) => r.regionId))
-  return {
-    nodes: regions.map((r) => ({ id: r.regionId, parent: r.parent && ids.has(r.parent) ? r.parent : null, x: hand.at[short(r.regionId)][0], y: hand.at[short(r.regionId)][1] })),
-    w: hand.w,
-    ys: hand.ys,
-  }
-}
-
-type Point = { x: number; y: number }
-
-function Branch({ from, to, gold, flow, dim, dashed }: { from: Point; to: Point; gold: boolean; flow: boolean; dim?: boolean; dashed?: boolean }) {
-  const at = (t: number): Point => ({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t })
+/** 一条航线。 */
+function SpaceRoute({ d, gold, dim, far }: { d: string; gold: boolean; dim?: boolean; far?: boolean }) {
   return (
     <g
       className={gold ? 'starmap-tree-branch-lit' : 'starmap-tree-branch'}
       strokeLinecap="round"
       opacity={dim ? TREE.fogOpacity : undefined}
-      // A prerequisite far above (ADR 0008 point 4): the dependency stays, dashed, along one pattern over the whole branch.
-      strokeDasharray={dashed ? TREE.farDash : undefined}
+      // A prerequisite far above (ADR 0008 point 4): the dependency stays, dash and dot.
+      strokeDasharray={far ? TREE.farDash : gold ? undefined : dim ? TREE.fogDash : TREE.aheadDash}
     >
-      {Array.from({ length: TREE.steps }, (_, i) => {
-        const a = at(i / TREE.steps)
-        const b = at((i + 1) / TREE.steps)
-        const mid = (i + 0.5) / TREE.steps
-        const along = Math.hypot(a.x - from.x, a.y - from.y)
-        return (
-          <line
-            key={i}
-            x1={a.x}
-            y1={a.y}
-            x2={b.x}
-            y2={b.y}
-            strokeWidth={TREE.width[0] + (TREE.width[1] - TREE.width[0]) * mid}
-            opacity={TREE.alpha[0] + (TREE.alpha[1] - TREE.alpha[0]) * mid}
-            strokeDashoffset={dashed ? -along : undefined}
-          />
-        )
-      })}
-      {flow && (
-        <circle r={TREE.width[1]} className="starmap-tree-flow">
-          <animateMotion dur={`${TREE.flowSeconds}s`} repeatCount="indefinite" path={`M${from.x} ${from.y}L${to.x} ${to.y}`} />
+      {gold && <path d={d} fill="none" className="starmap-tree-branch-glow" />}
+      <path d={d} fill="none" strokeWidth={TREE.branchWidth} />
+    </g>
+  )
+}
+
+/** 飞往下一座的小飞船：沿航线飞过去，到了再从头来；减弱动效时停在半路。 */
+function Ship({ d, still }: { d: string; still: boolean }) {
+  const points = d.slice(1).split('L').map((pair) => pair.split(' ').map(Number))
+  const i = Math.max(1, Math.floor(points.length * 0.55))
+  if (points.length < 2) return null
+  const [[x0, y0], [x, y]] = [points[i - 1], points[i]]
+  return (
+    <g data-tree-ship transform={still ? `translate(${x} ${y}) rotate(${(Math.atan2(y - y0, x - x0) * 180) / Math.PI})` : undefined}>
+      {!still && (
+        <>
+          <animateMotion dur={`${TREE.shipSeconds}s`} repeatCount="indefinite" rotate="auto" path={d} calcMode="linear" keyPoints="0;1;1" keyTimes="0;0.85;1" />
+          <animate attributeName="opacity" dur={`${TREE.shipSeconds}s`} repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.1;0.75;0.85;1" />
+        </>
+      )}
+      <path d="M-16 0H-8" className="starmap-tree-ship-trail" />
+      <path d="M10 0C6 -4 -1 -4.5 -5 -3.4L-8.5 -6.5 -7.5 0 -8.5 6.5 -5 3.4C-1 4.5 6 4 10 0Z" className="starmap-tree-ship" />
+      <circle cx="2.5" cy="0" r="1.6" className="starmap-tree-ship-window" />
+    </g>
+  )
+}
+
+/** 一段灯塔路线：走过的金色实线，没走过的冰蓝虚线加流动光点（减弱动效下不动）。 */
+function RouteStepLine({ d, walked, flow, far }: { d: string; walked: boolean; flow: boolean; far?: boolean }) {
+  return (
+    <g data-lighthouse-step={walked ? 'walked' : 'ahead'} strokeLinecap="round">
+      <path d={d} fill="none" className={cn(walked ? 'starmap-tree-route-walked' : 'starmap-tree-route', far && 'starmap-tree-route-far')} />
+      {!walked && flow && (
+        <circle r={TREE.branchWidth * 1.7} className="starmap-tree-route-flow">
+          <animateMotion dur={`${TREE.flowSeconds}s`} repeatCount="indefinite" path={d} />
         </circle>
       )}
     </g>
   )
 }
 
-/** 一段灯塔路线：走过的金色实线，没走过的冰蓝虚线加流动光点（减弱动效下不动）。 */
-function RouteStepLine({ from, to, walked, flow }: { from: Point; to: Point; walked: boolean; flow: boolean }) {
+/** 选中后卡片里的一行：学会了的带金点。 */
+function CardLine({ on, text, ...data }: { on: boolean; text: string; 'data-tree-holds'?: string; 'data-tree-needs'?: string }) {
   return (
-    <g data-lighthouse-step={walked ? 'walked' : 'ahead'} strokeLinecap="round">
-      <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} className={walked ? 'starmap-tree-route-walked' : 'starmap-tree-route'} />
-      {!walked && flow && (
-        <circle r={TREE.width[1] * 0.8} className="starmap-tree-route-flow">
-          <animateMotion dur={`${TREE.flowSeconds * 1.5}s`} repeatCount="indefinite" path={`M${from.x} ${from.y}L${to.x} ${to.y}`} />
-        </circle>
-      )}
-    </g>
+    <span {...data} className="flex w-full items-center gap-2" style={{ height: TREE.openBar.line }}>
+      <span aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full', on ? 'bg-[color:var(--shell136-gold)]' : 'border border-[color:var(--line-ready)]')} />
+      <span className="min-w-0 flex-1 truncate t-meta text-type-secondary">{text}</span>
+    </span>
   )
 }
 
@@ -246,8 +200,8 @@ function FoundationsGlyph({ size, count }: { size: number; count: number }) {
   const dots = Math.min(7, Math.max(3, count))
   return (
     <svg aria-hidden="true" width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="starmap-tree-foundations block overflow-visible">
-      <circle cx={m} cy={m} r={size * TREE.halo} className="starmap-tree-foundations-halo" />
-      <circle cx={m} cy={m} r={size * TREE.orbit} className="starmap-tree-foundations-ring" />
+      <circle cx={m} cy={m} r={size * 0.48} className="starmap-tree-foundations-halo" />
+      <circle cx={m} cy={m} r={size * 0.36} className="starmap-tree-foundations-ring" />
       {Array.from({ length: dots }, (_, i) => {
         const a = (i / dots) * Math.PI * 2 - Math.PI / 2
         return <circle key={i} cx={m + Math.cos(a) * size * 0.19} cy={m + Math.sin(a) * size * 0.19} r={size * 0.055} className="starmap-tree-foundations-dot" />
@@ -257,15 +211,15 @@ function FoundationsGlyph({ size, count }: { size: number; count: number }) {
 }
 
 /** 地平线章节：没有星，画成一道冰蓝虚线环，中间一颗四芒。 */
-function HorizonGlyph({ size }: { size: number }) {
+function HorizonGlyph({ size, r }: { size: number; r: number }) {
   const m = size / 2
   return (
     <span aria-hidden="true" className="relative block" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="absolute inset-0 overflow-visible">
-        <circle cx={m} cy={m} r={size * TREE.orbit} className="starmap-tree-horizon-ring" />
+        <circle cx={m} cy={m} r={r} className="starmap-tree-horizon-ring" />
       </svg>
       <span className="absolute inset-0 grid place-items-center">
-        <Sparkle size={size * 0.38} />
+        <Sparkle size={r * 1.1} />
       </span>
     </span>
   )
@@ -339,13 +293,16 @@ export function ConstellationTree({
   const language = (['de', 'en', 'fr', 'it'].includes(i18n.language) ? i18n.language : 'en') as SupportedLanguage
   const extras = useMapExtras()
   const progress = useMemo(() => subjectRegionProgress(map, subjectId).filter((p) => p.total > 0), [map, subjectId])
-  const layout = useMemo(() => subjectTree(progress[0]?.region.subjectId ?? subjectId, progress.map((p) => p.region)), [progress, subjectId])
+  const layout = useMemo(() => {
+    const ids = new Set(progress.map((p) => p.region.regionId))
+    return progress.map(({ region }) => ({ id: region.regionId, parent: region.parent && ids.has(region.parent) ? region.parent : null }))
+  }, [progress])
   const folds = useMemo(
     () => foldConstellations(progress.map((p) => ({ regionId: p.region.regionId, stars: map.stars.filter((star) => inRegion(star, p.region)) })), extras.studentYear),
     [progress, map.stars, extras.studentYear],
   )
   const bandOf = (id: string): ConstellationBand => folds.get(id)?.band ?? 'view'
-  const treeIds = useMemo(() => new Set(layout.nodes.map((n) => n.id)), [layout])
+  const treeIds = useMemo(() => new Set(layout.map((n) => n.id)), [layout])
   const subjectKey = normalSubjectId(subjectId) ?? subjectId
   const horizons = useMemo(
     () => extras.horizonChapters.filter((h) => (normalSubjectId(h.subjectId) ?? h.subjectId) === subjectKey && h.zoneIds.some((id) => treeIds.has(id))),
@@ -353,11 +310,14 @@ export function ConstellationTree({
   )
   const [foundationsOpen, setFoundationsOpen] = useState(false)
   const placed = useMemo(
-    () => foldTree(layout.nodes, (id) => folds.get(id)?.band ?? 'view', foundationsOpen, horizons.map((h) => ({ id: h.chapterId, zoneIds: h.zoneIds }))),
+    () => foldTree(layout, (id) => folds.get(id)?.band ?? 'view', foundationsOpen, horizons.map((h) => ({ id: h.chapterId, zoneIds: h.zoneIds }))),
     [layout, folds, foundationsOpen, horizons],
   )
   const [hover, setHover] = useState<string | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
+  /** How far a tree that scrolls was scrolled when one was picked: its card opens in what is seen. */
+  const [seenFrom, setSeenFrom] = useState(0)
+  const scroller = useRef<HTMLDivElement>(null)
   const related = hover ?? picked
   const c = wide ? TREE.wide : TREE.phone
   const height = Math.max(0, bottom - top)
@@ -378,42 +338,16 @@ export function ConstellationTree({
       withStart[0]
     return pick?.region.regionId ?? null
   })()
+  const frame = useRef<HTMLDivElement>(null)
+  const [theme, setTheme] = useState<StarMapTheme | null>(null)
+  useEffect(() => {
+    if (frame.current) setTheme(readTheme(frame.current))
+  }, [])
+  const fontFamily = theme?.fontFamily
+  // 字体晚到时重画一次，名字按真字体再量。
+  const [, remeasure] = useState(0)
+  useEffect(() => (fontFamily ? watchLabelFont(fontFamily, () => remeasure((n) => n + 1)).stop : undefined), [fontFamily])
   const hasFoundations = placed.folded > 0
-  const rise = hasFoundations ? TREE.foldRise : TREE.rootRise
-  // across 是树的横向（列），along 是生长方向（行）：手机上是宽与高，宽屏对调。
-  const across = wide ? height : Math.min(width, c.maxWidth)
-  const along = wide ? width : height
-  const colRaw = (across - c.figure - (wide ? TREE.ring * 4 : 0)) / Math.max(1, layout.w - 1)
-  const figure = Math.round(Math.max(TREE.figureMin, Math.min(c.figure, colRaw * TREE.figureShare)))
-  const col = (across - figure - (wide ? TREE.ring * 4 : 0)) / Math.max(1, layout.w - 1)
-  const tallest = placed.tallest * layout.ys
-  const ground = c.foot + c.planet
-  const row = (along - ground - c.head - figure / 2) / (tallest + rise)
-  const toPoint = (a: number, b: number): Point => (wide ? { x: b, y: height / 2 + a } : { x: width / 2 + a, y: height - b })
-  const centre = (n: PlacedNode): Point => toPoint(n.x * col, ground + (n.y * layout.ys + rise) * row)
-  const planet: Point = wide ? { x: c.foot + c.planet / 2, y: height / 2 } : { x: width / 2, y: height - c.foot - c.planet / 2 }
-  const foundations = toPoint(0, ground + TREE.foundationsAt * row)
-  const half = figure / 2
-  // 一个 id 画在哪：画着的星座；收进根基的画在根基；行星。
-  const pointOf = (id: string): Point | null => {
-    if (id === PLANET) return planet
-    if (id === FOUNDATIONS) return foundations
-    const n = nodeOf.get(id)
-    if (n) return centre(n)
-    return hasFoundations && bandOf(id) === 'folded' ? foundations : null
-  }
-  const reachOf = (id: string) => (id === PLANET ? c.planet / 2 + TREE.ring : figure * TREE.reach)
-  // 树枝两端各退到星座图外。
-  const branch = (from: Point, to: Point, fromReach: number, toReach = figure * TREE.reach): [Point, Point] => {
-    const d = Math.hypot(to.x - from.x, to.y - from.y) || 1
-    const ux = (to.x - from.x) / d
-    const uy = (to.y - from.y) / d
-    const a = Math.min(fromReach, d * 0.4)
-    const b = Math.min(toReach, d * 0.4)
-    return [{ x: from.x + ux * a, y: from.y + uy * a }, { x: to.x - ux * b, y: to.y - uy * b }]
-  }
-  const done = (p: RegionProgress | undefined) => p?.state === 'done'
-  const relatedRegion = related ? byId.get(related) : undefined
   const horizonById = new Map(horizons.map((h) => [h.chapterId, h]))
   const nebulaOf = (id: string) => map.nebulae.find((n) => n.topicId === id)
   const name = (id: string) => horizonById.get(id)?.names[language] ?? nebulaOf(id)?.name ?? t(byId.get(id)?.region.nameKey ?? id)
@@ -421,37 +355,61 @@ export function ConstellationTree({
     const nebula = nebulaOf(id)
     return nebula ? shortNameOf(nebula) : name(id)
   }
+  // 每座是哪颗星球：按这一科里的次序定，折叠、换语言都不变。
+  const ownBody = subjectPlanet(subjectId, subjectName)
+  const bodies = BODIES.filter((body) => body !== ownBody)
+  const bodyOf = new Map(progress.map((p, i) => [p.region.regionId, bodies[(i * BODY_STEP) % bodies.length]]))
+  const planetR = (id: string): number => {
+    const p = byId.get(id)
+    if (!p) return TREE.horizon
+    const [lo, hi] = TREE.planetUnits
+    const r = c.planet[0] + (c.planet[1] - c.planet[0]) * Math.min(1, Math.max(0, (p.total - lo) / (hi - lo)))
+    return Math.round(bandOf(id) === 'fog' ? r * TREE.fogScale : r)
+  }
+  const orbitNodes: OrbitNode[] = placed.nodes.map(({ id, x, y, from, band }) => {
+    const { width: nameWidth, height: nameHeight } = nameBox(short(id), c.name, fontFamily)
+    return { id, x, y, from, band, r: planetR(id) + TREE.orbit + TREE.ring, name: { width: nameWidth, height: nameHeight }, needs: byId.get(id)?.region.also }
+  })
+  const maskId = `tree-names-${useId().replace(/:/g, '')}`
+  const foundationsName = t('tree.foundations', { count: placed.folded })
+  const station = hasFoundations
+    ? { up: TREE.station.up + TREE.station.r, r: TREE.station.r, left: TREE.station.r, right: TREE.station.r + TREE.name.padX + textWidth(foundationsName, fontFamily) }
+    : null
+  const layoutKey = JSON.stringify([orbitNodes, width, height, wide, station])
+  // 挑航线要比对每一座的位置；只在排法真的变了时重算（指到、选中不算）。
+  const sky = useMemo(
+    () => orbitLayout(orbitNodes, { width, height, left: c.left, right: c.right, station }),
+    [layoutKey],
+  )
+  const centre = (id: string): Point => sky.at.get(id) ?? { x: 0, y: 0 }
+  const stationAt: Point = { x: width / 2, y: sky.height - TREE.station.up }
+  const done = (p: RegionProgress | undefined) => p?.state === 'done'
 
   // 灯塔：资料里的（或刚存的），只认这张图上有的。
   const [held, setHeld] = useState<string[] | null>(null)
   const lighthouses = (held ?? [...extras.lighthouses]).filter((id) => treeIds.has(id) || horizonById.has(id))
-  const parentOf = useMemo(() => new Map(layout.nodes.map((n) => [n.id, n.parent])), [layout])
+  const parentOf = useMemo(() => new Map(layout.map((n) => [n.id, n.parent])), [layout])
   const reached = (id: string) => done(byId.get(id)) || bandOf(id) === 'folded'
   const horizonZones = new Map(horizons.map((h) => [h.chapterId, h.zoneIds]))
   const routes: { id: string; steps: RouteStep[] }[] = lighthouses.map((id) => ({ id, steps: lighthouseSteps(id, parentOf, reached, horizonZones) }))
   const onRoute = new Set(routes.flatMap((r) => r.steps.map((s) => s.to)))
-  // The constellation picked shows the way there from what is already reached, drawn like a lighthouse route.
-  const pickedRoute: RouteStep[] = picked && !lighthouses.includes(picked) ? lighthouseSteps(picked, parentOf, reached, horizonZones) : []
-  // What stays bright while one is picked: it, the way there, and the branch it grows on down to the planet. The rest fades.
-  const onPicked = ((): Set<string> | null => {
-    if (!picked) return null
-    const keep = new Set<string>([picked, PLANET])
-    for (const step of routes.find((r) => r.id === picked)?.steps ?? pickedRoute) keep.add(step.from).add(step.to)
-    for (const id of [...keep]) {
-      let at = parentOf.get(id) ?? null
-      while (at !== null && !keep.has(at)) {
-        keep.add(at)
-        at = parentOf.get(at) ?? null
-      }
-    }
-    if ([...keep].some((id) => id === FOUNDATIONS || (treeIds.has(id) && bandOf(id) === 'folded'))) keep.add(FOUNDATIONS)
-    return keep
-  })()
+  // Picked or pointed at: a route from each thing it builds on, followed back to what is already reached.
+  const hidden = (id: string) => !nodeOf.has(id)
+  const needsOf = (id: string): readonly string[] => {
+    const zones = horizonZones.get(id)
+    if (zones) return zones.filter((zone) => treeIds.has(zone))
+    const region = byId.get(id)?.region
+    return region ? [...(parentOf.get(id) ? [parentOf.get(id)!] : []), ...region.also].filter((need) => treeIds.has(need)) : []
+  }
+  const upOf = (id: string) => parentOf.get(id) ?? null
+  const relatedRoutes: RouteStep[] = related ? dependencyRoutes(related, needsOf, upOf, reached, hidden) : []
+  const pickedRoutes: RouteStep[] = picked === related ? relatedRoutes : picked ? dependencyRoutes(picked, needsOf, upOf, reached, hidden) : []
+  // What stays bright while one is picked: it and the way there. The rest fades.
+  const onPicked = picked ? new Set<string>([picked, ...pickedRoutes.flatMap((step) => [step.from, step.to])]) : null
   const faded = (id: string) => onPicked !== null && !onPicked.has(id)
-  const fadeOf = (id: string) => (faded(id) ? TREE.pickFade : undefined)
   const targets = useMemo(() => {
     const out = new Map<string, LighthouseTarget>()
-    for (const n of layout.nodes) out.set(n.id, { name: name(n.id), kind: 'zone', subjectName })
+    for (const n of layout) out.set(n.id, { name: name(n.id), kind: 'zone', subjectName })
     for (const h of horizons) out.set(h.chapterId, { name: h.names[language], kind: 'horizon', subjectName })
     return out
   }, [layout, horizons, language, subjectName, map.nebulae])
@@ -465,65 +423,9 @@ export function ConstellationTree({
     if (offer && !guideSeen()) setPanelOpen(true)
   }, [extras.provided, offer])
 
-  const frame = useRef<HTMLDivElement>(null)
-  const [theme, setTheme] = useState<StarMapTheme | null>(null)
-  useEffect(() => {
-    if (frame.current) setTheme(readTheme(frame.current))
-  }, [])
-  const fogPoints = placed.nodes.filter((n) => n.band === 'fog' || n.band === 'horizon').map(centre)
+  const fogPoints = placed.nodes.filter((n) => n.band === 'fog' || n.band === 'horizon').map((n) => centre(n.id))
   const fog = useFog(fogPoints, subjectId, theme)
 
-  // 卡 143：每座都写短名；名字互相压到或压到别的星时，按 next、学习中、集齐、可学、推荐先学别处的顺序留，指到或选中的、下一步那座总写。
-  const edgeOf = (at: Point) => (at.x < width * TREE.edge ? 'start' : at.x > width * (1 - TREE.edge) ? 'end' : undefined)
-  const shown = new Set<string>()
-  // While one is picked, its bar sits at the top: a name it would cover makes way (the bar names the one picked).
-  const underBar = new Set<string>()
-  {
-    const N = TREE.name
-    const B = TREE.openBar
-    const nameBox = (n: PlacedNode, look: TreeLook): NameBox => {
-      const at = centre(n)
-      const w = short(n.id).length * N.charPx + N.padPx
-      const h = N.lineH[look]
-      const edge = edgeOf(at)
-      const x0 = edge === 'start' ? at.x - half : edge === 'end' ? at.x + half - w : at.x - w / 2
-      return { x0, y0: at.y - half - N.gapPx - h, x1: x0 + w, y1: at.y - half - N.gapPx }
-    }
-    const bar: NameBox | null =
-      picked && byId.has(picked)
-        ? wide
-          ? { x0: B.wideInset, y0: 0, x1: B.wideInset + Math.min(B.wideMax, width - 2 * B.wideInset), y1: B.h + N.gapPx }
-          : { x0: B.phoneInset, y0: 0, x1: width - B.phoneInset, y1: B.h + N.gapPx }
-        : null
-    if (bar) {
-      for (const n of placed.nodes) {
-        const p = byId.get(n.id)
-        if (overlaps(bar, nameBox(n, p ? treeLook(p, n.id === home && p.state !== 'done') : 'later'))) underBar.add(n.id)
-      }
-    }
-    // Fog and horizon stay unnamed (a lighthouse or the one picked is named below anyway); the rest compete as card 143 says.
-    const drawn = placed.nodes.filter((n) => n.band !== 'fog' && n.band !== 'horizon')
-    const discs: NameBox[] = placed.nodes.map((n) => {
-      const at = centre(n)
-      return { x0: at.x - half, y0: at.y - half, x1: at.x + half, y1: at.y + half }
-    })
-    const order = drawn
-      .map((n) => ({ n, p: byId.get(n.id) }))
-      .filter((e): e is { n: PlacedNode; p: RegionProgress } => Boolean(e.p))
-      .map((e) => ({ ...e, look: treeLook(e.p, e.n.id === home && e.p.state !== 'done') }))
-      .sort((a, b) => Number(b.n.id === related) - Number(a.n.id === related) || LOOK_RANK[a.look] - LOOK_RANK[b.look])
-    const taken: NameBox[] = bar ? [bar] : []
-    for (const { n, look } of order) {
-      if (underBar.has(n.id)) continue
-      const box = nameBox(n, look)
-      const clear = !taken.some((b) => overlaps(b, box)) && !discs.some((d) => overlaps(d, box))
-      // The next one is always named, on a phone too (card 140's rule, kept by the user on 2026-12-20): names around it make way.
-      if (clear || n.id === related || look === 'next') {
-        shown.add(n.id)
-        taken.push(box)
-      }
-    }
-  }
   // First click picks (names it, draws its route, offers to enter); a second click on it enters.
   const choose = (id: string) => {
     if (horizonById.has(id)) {
@@ -531,7 +433,10 @@ export function ConstellationTree({
       return
     }
     if (picked === id) onOpen(id)
-    else setPicked(id)
+    else {
+      setSeenFrom(scroller.current?.scrollTop ?? 0)
+      setPicked(id)
+    }
   }
   const open = picked ? byId.get(picked) : undefined
   // Esc, or a click on empty sky, lets the pick go and the whole tree comes back.
@@ -543,6 +448,60 @@ export function ConstellationTree({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [picked])
+  // 平时只画通往下一座的航线；指到或选中一座时，另画它所依赖的每一座连过来的航线。
+  const drawnSteps = [
+    ...routes.flatMap((route) => route.steps.map((step) => ({ ...step, from: hidden(step.from) && step.from !== PLANET ? FOUNDATIONS : step.from, owner: route.id }))),
+    ...pickedRoutes.map((step) => ({ ...step, owner: picked })),
+    ...relatedRoutes.map((step) => ({ ...step, owner: related })),
+  ].filter((step, i, all) => nodeOf.has(step.to) && !all.slice(i + 1).some((other) => other.from === step.from && other.to === step.to))
+  const homeRoute = home && !done(byId.get(home)) && !drawnSteps.some((step) => step.to === home) ? home : null
+  const homeStep = drawnSteps.find((step) => step.to === home)
+  const shipRoute = home && !done(byId.get(home)) ? (homeRoute ? sky.routes.get(home) : homeStep && sky.fly(homeStep.from, home)) : undefined
+  // 往上滚的树从地面看起；下一座不在画面里时，滚到看得见它。
+  const homeY = home ? centre(home).y : sky.height
+  useLayoutEffect(() => {
+    if (scroller.current) scroller.current.scrollTop = Math.min(sky.height - height, Math.max(0, homeY - height * 0.4))
+  }, [sky.height, height, homeY])
+  const openAt = open ? centre(open.region.regionId) : null
+  const openWidth = Math.min(TREE.openBar.width, width - 2 * TREE.openBar.inset)
+  // What it holds, by name, so its short name never has to say it all (the user, 2026-12-22).
+  const openStars = open ? open.region.units.flatMap((unitId) => map.stars.find((star) => star.unitId === unitId) ?? []) : []
+  // What to learn first: a line for each route that comes in, what is folded away under the name of the glyph.
+  const openNeeds = open ? directNeeds(open.region.regionId, needsOf) : []
+  const openFirst = [
+    ...openNeeds.filter((id) => !hidden(id)).map((id) => ({ id, label: short(id), known: reached(id) })),
+    ...(openNeeds.some(hidden) ? [{ id: FOUNDATIONS, label: foundationsName, known: true }] : []),
+  ]
+  const openLines = openStars.length + (openFirst.length > 0 ? openFirst.length + 1 : 0)
+  const openHeight = TREE.openBar.height + (openLines > 0 ? openLines * TREE.openBar.line + TREE.openBar.pad : 0)
+  // The card stands in what is seen, as near its planet as it can without hiding it, its name, or what comes in to it.
+  const openPlace = ((): { left: number; top: number } => {
+    if (!open || !openAt) return { left: 0, top: 0 }
+    const id = open.region.regionId
+    const r = planetR(id) + TREE.orbit + TREE.ring + TREE.openBar.gap
+    const nameSize = nameBox(short(id), c.name, fontFamily)
+    const aside = Math.max(r, nameSize.width / 2 + TREE.openBar.gap)
+    const [first, last] = [TREE.openBar.inset, width - openWidth - TREE.openBar.inset]
+    const [over, under] = [openAt.y - r - openHeight, openAt.y + r + ORBIT.nameGap + nameSize.height]
+    const lefts = [openAt.x - openWidth / 2, openAt.x + aside, openAt.x - aside - openWidth, openAt.x + aside + 40, openAt.x - aside - 40 - openWidth, first, last]
+    const tops = [over, under, openAt.y - openHeight / 2, ...Array.from({ length: Math.ceil(height / 24) }, (_, i) => seenFrom + i * 24)]
+    const direct = pickedRoutes.filter((step) => step.to === id)
+    const lines = direct.flatMap((step) => sky.fly(step.from, step.to).slice(1).split('L').map((pair) => pair.split(' ').map(Number)))
+    const spots = pickedRoutes.flatMap((step) => {
+      const at = nodeOf.has(step.from) ? centre(step.from) : step.from === FOUNDATIONS ? stationAt : null
+      return at ? [{ ...at, weight: step.to === id ? 60 : 10 }] : []
+    })
+    spots.push({ ...openAt, weight: 200 }, { x: openAt.x, y: under - TREE.openBar.gap - nameSize.height / 2, weight: 60 })
+    const cost = ({ left, top }: { left: number; top: number }) => {
+      const covers = (x: number, y: number, pad: number) => x > left - pad && x < left + openWidth + pad && y > top - pad && y < top + openHeight + pad
+      const away = Math.hypot(Math.max(left - openAt.x, 0, openAt.x - left - openWidth), Math.max(top - openAt.y, 0, openAt.y - top - openHeight))
+      return lines.filter(([x, y]) => covers(x, y, 2)).length + spots.reduce((sum, spot) => sum + (covers(spot.x, spot.y, 16) ? spot.weight : 0), 0) + away / 6 + Math.max(0, away - 110) * 4
+    }
+    const places = tops
+      .map((top) => Math.round(Math.max(seenFrom, Math.min(seenFrom + height - openHeight, top))))
+      .flatMap((top) => lefts.map((left) => ({ left: Math.max(first, Math.min(last, left)), top })))
+    return places.reduce((best, place) => (cost(place) < cost(best) ? place : best))
+  })()
   return (
     <div
       ref={frame}
@@ -554,207 +513,204 @@ export function ConstellationTree({
         if (picked && !(event.target as Element).closest('button, a, [role="dialog"]')) setPicked(null)
       }}
     >
-      {fog && (
-        // Clipped to the tree: the fog reaches past it, and an overflow would let a focus scroll the stage sideways.
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-          <img
-            alt=""
-            data-tree-fog
-            src={fog.href}
-            className="absolute max-w-none opacity-35"
-            style={{ left: fog.centre.x - fog.size / 2, top: fog.centre.y - fog.size / 2, width: fog.size, height: fog.size }}
-          />
-        </div>
-      )}
-      <svg aria-hidden="true" width={width} height={height} className="absolute inset-0 overflow-visible">
-        {hasFoundations && (() => {
-          const [from, to] = branch(planet, foundations, c.planet / 2 + TREE.ring)
-          return (
-            <g key={FOUNDATIONS} opacity={fadeOf(FOUNDATIONS)}>
-              <Branch from={from} to={to} gold flow={false} />
+      <div
+        ref={scroller}
+        data-tree-scroll
+        className={cn('absolute inset-0 overscroll-contain', wide && 'starmap-tree-scroll-wide', sky.height > height && 'starmap-tree-scroll touch-pan-y overflow-x-hidden overflow-y-auto')}
+      >
+        <div className="relative" style={{ width, height: sky.height }}>
+          {fog && (
+            // Clipped to the tree: the fog reaches past it, and an overflow would let a focus scroll the stage sideways.
+            <div aria-hidden="true" className="starmap-tree-fog pointer-events-none absolute inset-0 overflow-hidden">
+              <img
+                alt=""
+                data-tree-fog
+                src={fog.href}
+                className="absolute max-w-none opacity-10"
+                style={{ left: fog.centre.x - fog.size / 2, top: fog.centre.y - fog.size / 2, width: fog.size, height: fog.size }}
+              />
+            </div>
+          )}
+          <svg aria-hidden="true" width={width} height={sky.height} className="absolute inset-0">
+            {/* 轨道和航线在名字处断开，像地图上的线让开地名。 */}
+            <mask id={maskId} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={sky.height}>
+              <rect width={width} height={sky.height} fill="white" />
+              {orbitNodes.map((n) => {
+                const at = centre(n.id)
+                const inner = n.name.width - TREE.name.padX / 2
+                return <rect key={n.id} x={at.x - inner / 2} y={at.y + n.r + ORBIT.nameGap} width={inner} height={n.name.height} rx={6} fill="black" />
+              })}
+            </mask>
+            <g mask={`url(#${maskId})`}>
+            {sky.orbits.map((d) => (
+              <path key={d} d={d} fill="none" className="starmap-tree-orbit" />
+            ))}
+            {placed.nodes.map((n) => {
+              const d = sky.routes.get(n.id)
+              if (!d || n.id !== homeRoute) return null
+              const p = byId.get(n.id)
+              const parent = n.from && n.from !== FOUNDATIONS ? nodeOf.get(n.from) : undefined
+              const parentLit = !parent || (byId.get(parent.id)?.lit ?? 0) > 0 || parent.band === 'folded'
+              const gold = (p?.lit ?? 0) > 0 && parentLit
+              const far = parent !== undefined && prerequisiteFarAhead(folds.get(parent.id)?.mainYear, folds.get(n.id)?.mainYear)
+              return (
+                <g key={n.id} opacity={picked ? TREE.pickFade : undefined} data-tree-branch={n.id} data-tree-from={n.from ?? undefined} data-tree-far={far || undefined}>
+                  <SpaceRoute d={d} gold={gold} far={far} />
+                </g>
+              )
+            })}
+            {drawnSteps.map((step) => {
+              const far = prerequisiteFarAhead(folds.get(step.from)?.mainYear, folds.get(step.to)?.mainYear)
+              const own = step.owner === picked || step.owner === related
+              // What comes straight before it is bright; the way further back is only hinted at.
+              const back = own && step.to !== step.owner && !lighthouses.includes(step.owner!)
+              return (
+                <g key={`${step.from}>${step.to}`} opacity={picked && !own ? TREE.pickFade : back ? TREE.backFade : undefined} data-tree-back={back || undefined} data-tree-branch={step.to} data-tree-from={step.from} data-tree-far={far || undefined}>
+                  <RouteStepLine d={sky.fly(step.from, step.to)} walked={reached(step.to)} flow={!reducedMotion && !back} far={far} />
+                </g>
+              )
+            })}
             </g>
-          )
-        })()}
-        {placed.nodes.map((n) => {
-          if (n.band === 'horizon') return null
-          const p = byId.get(n.id)
-          const parent = n.from && n.from !== FOUNDATIONS ? nodeOf.get(n.from) : undefined
-          const start = n.from === FOUNDATIONS ? foundations : parent ? centre(parent) : planet
-          const [from, to] = branch(start, centre(n), n.from ? figure * TREE.reach : c.planet / 2 + TREE.ring)
-          const parentLit = n.from === FOUNDATIONS || !parent || (byId.get(parent.id)?.lit ?? 0) > 0 || parent.band === 'folded'
-          const gold = ((p?.lit ?? 0) > 0 || n.band === 'folded') && parentLit
-          const fade = faded(n.id) || faded(n.from ?? PLANET) ? TREE.pickFade : undefined
-          const dashed = parent !== undefined && prerequisiteFarAhead(folds.get(parent.id)?.mainYear, folds.get(n.id)?.mainYear)
-          return (
-            <g key={n.id} opacity={fade} data-tree-branch={n.id} data-tree-from={parent?.id} data-tree-far={dashed || undefined}>
-              <Branch from={from} to={to} gold={gold} dim={n.band === 'fog'} dashed={dashed} flow={!reducedMotion && n.id === home && !done(p)} />
-            </g>
-          )
-        })}
-        {relatedRegion?.region.also.map((id) => {
-          const from = pointOf(id)
-          const to = pointOf(relatedRegion.region.regionId)
-          if (!from || !to) return null
-          return <line key={id} x1={from.x} y1={from.y} x2={to.x} y2={to.y} className="starmap-tree-also" strokeDasharray={TREE.alsoDash} />
-        })}
-        {routes.flatMap((route) =>
-          route.steps.map((step) => {
-            const a = pointOf(step.from)
-            const b = pointOf(step.to)
-            if (!a || !b || (a.x === b.x && a.y === b.y)) return null
-            const [from, to] = branch(a, b, reachOf(step.from), figure * TREE.reach)
-            return (
-              <g key={`${route.id}:${step.from}>${step.to}`} opacity={picked && picked !== route.id ? TREE.pickFade : undefined}>
-                <RouteStepLine from={from} to={to} walked={reached(step.to)} flow={!reducedMotion} />
+            {home && shipRoute && (
+              <g opacity={faded(home) ? TREE.pickFade : undefined}>
+                <Ship d={shipRoute} still={reducedMotion} />
               </g>
-            )
-          }),
-        )}
-        {pickedRoute.map((step) => {
-          const a = pointOf(step.from)
-          const b = pointOf(step.to)
-          if (!a || !b || (a.x === b.x && a.y === b.y)) return null
-          const [from, to] = branch(a, b, reachOf(step.from), figure * TREE.reach)
-          return <RouteStepLine key={`picked:${step.from}>${step.to}`} from={from} to={to} walked={reached(step.to)} flow={!reducedMotion} />
-        })}
-      </svg>
-      {pickedRoute.length > 0 && <span hidden data-picked-route={pickedRoute.map((s) => s.to).join(' ')} />}
-      <span className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: planet.x, top: planet.y }}>
-        <PlanetGlyph body={subjectPlanet(subjectId, subjectName)} size={`${c.planet}px`} label={subjectName} />
-      </span>
-      {hasFoundations && (
-        <div className="absolute z-10" data-tree-faded={faded(FOUNDATIONS) || undefined} style={{ left: foundations.x - half, top: foundations.y - half, width: figure, opacity: fadeOf(FOUNDATIONS) }}>
-          <button
-            type="button"
-            data-tree-foundations={placed.folded}
-            aria-expanded={foundationsOpen}
-            aria-label={foundationsOpen ? t('tree.foundationsClose') : t('tree.foundationsOpen', { count: placed.folded })}
-            onClick={() => setFoundationsOpen((value) => !value)}
-            className={cn('starmap-tree-node relative block cursor-pointer border-0 bg-transparent p-0', foundationsOpen && 'starmap-tree-node-chosen')}
-            style={{ width: figure, height: figure }}
-          >
-            <FoundationsGlyph size={figure} count={placed.folded} />
-          </button>
-          <span
-            aria-hidden="true"
-            className={cn(
-              'starmap-tree-name starmap-tree-name-lit pointer-events-none absolute t-meta',
-              // Wide: under the glyph. Phones: beside it, off the planet below.
-              wide ? 'top-full left-1/2 mt-1' : 'top-1/2 left-full ml-2 -translate-y-1/2',
             )}
-            data-edge={wide ? 'start' : undefined}
-            style={wide ? undefined : { transform: 'translateY(-50%)', marginBottom: 0 }}
-          >
-            {t('tree.foundations', { count: placed.folded })}
-          </span>
-        </div>
-      )}
-      <ul aria-label={t('tree.label', { subject: subjectName })} className="m-0 list-none p-0">
-        {placed.nodes.map((n) => {
-          const horizon = horizonById.get(n.id)
-          const p = byId.get(n.id)
-          if (!p && !horizon) return null
-          const at = centre(n)
-          const label = name(n.id)
-          const lighthouse = lighthouses.includes(n.id)
-          const next = n.id === home && !done(p)
-          const quiet = n.band === 'fog' || n.band === 'horizon'
-          // Card 143 decides which names fit; a lighthouse and the one picked are always named.
-          const named = !underBar.has(n.id) && (shown.has(n.id) || lighthouse || related === n.id)
-          const look = p ? treeLook(p, next) : 'later'
-          const lit = p ? t('summary.lit', { lit: p.lit, total: p.total }) : ''
-          const aria = horizon
-            ? t('tree.horizon', { name: label })
-            : n.band === 'fog'
-              ? t('tree.fog', { name: `${label}, ${lit}` })
-              : n.band === 'gap'
-                ? t('tree.gap', { name: label, lit: p!.lit, total: p!.total })
-                : n.band === 'folded'
-                  ? `${t('tree.presumed', { name: label })}, ${lit}`
-                  : `${label}, ${lit}`
-          return (
-            <li
-              key={n.id}
-              data-tree-band={n.band}
-              data-tree-faded={(faded(n.id) && related !== n.id) || undefined}
-              className={cn('absolute', (named || related === n.id) && 'z-10')}
-              style={{
-                left: at.x - half,
-                top: at.y - half,
-                width: figure,
-                opacity: faded(n.id) && related !== n.id ? TREE.pickFade : quiet && related !== n.id && !lighthouse ? TREE.fogOpacity : undefined,
-              }}
-            >
+          </svg>
+          {pickedRoutes.length > 0 && <span hidden data-picked-route={[...new Set(pickedRoutes.map((s) => s.to))].join(' ')} />}
+          {hasFoundations && (
+            <div className="absolute z-10" data-tree-faded={faded(FOUNDATIONS) || undefined} style={{ left: stationAt.x - TREE.station.r, top: stationAt.y - TREE.station.r, width: 2 * TREE.station.r, opacity: faded(FOUNDATIONS) ? TREE.pickFade : undefined }}>
               <button
                 type="button"
-                data-tree-node={n.id}
-                data-state={p?.state ?? 'untouched'}
-                aria-label={lighthouse ? `${aria}. ${t('tree.lighthouse', { name: label })}` : aria}
-                aria-current={next ? 'step' : undefined}
-                aria-pressed={quiet ? related === n.id : undefined}
-                onClick={() => choose(n.id)}
-                onPointerEnter={(event) => event.pointerType === 'mouse' && setHover(n.id)}
-                onPointerLeave={() => setHover(null)}
-                onFocus={() => wide && setHover(n.id)}
-                onBlur={() => setHover(null)}
-                className={cn(
-                  'starmap-tree-node relative block cursor-pointer border-0 bg-transparent p-0',
-                  related === n.id && 'starmap-tree-node-chosen',
-                  n.band === 'folded' && 'starmap-tree-node-presumed',
-                )}
-                style={{ width: figure, height: figure }}
+                data-tree-foundations={placed.folded}
+                aria-expanded={foundationsOpen}
+                aria-label={foundationsOpen ? t('tree.foundationsClose') : t('tree.foundationsOpen', { count: placed.folded })}
+                onClick={() => setFoundationsOpen((value) => !value)}
+                className={cn('starmap-tree-node relative block cursor-pointer border-0 bg-transparent p-0', foundationsOpen && 'starmap-tree-node-chosen')}
+                style={{ width: 2 * TREE.station.r, height: 2 * TREE.station.r }}
               >
-                {next && <span aria-hidden="true" className={cn('starmap-tree-next absolute', !reducedMotion && 'starmap-tree-next-live')} style={{ inset: -TREE.ring }} />}
-                {n.band === 'gap' && <span aria-hidden="true" data-tree-gap className="starmap-tree-gap absolute" style={{ inset: -TREE.ring }} />}
-                {p ? <TreeStar p={p} size={figure} /> : <HorizonGlyph size={figure} />}
-                {lighthouse && (
-                  <span aria-hidden="true" data-tree-lighthouse className="absolute -top-1 -right-1">
-                    <Sparkle size={Math.max(14, figure * 0.32)} />
-                  </span>
-                )}
+                <FoundationsGlyph size={2 * TREE.station.r} count={placed.folded} />
               </button>
-              {named && (
-                <span
-                  aria-hidden="true"
-                  data-tree-name={n.id}
-                  data-look={look}
-                  data-edge={edgeOf(at)}
-                  className={cn('starmap-tree-name pointer-events-none absolute bottom-full left-1/2', `starmap-tree-name-${look}`, lighthouse && look !== 'next' && look !== 'done' && 'starmap-tree-name-lighthouse')}
+              <span aria-hidden="true" className="starmap-tree-name starmap-tree-name-lit starmap-tree-name-beside pointer-events-none absolute t-meta">
+                {foundationsName}
+              </span>
+            </div>
+          )}
+          <ul aria-label={t('tree.label', { subject: subjectName })} className="m-0 list-none p-0">
+            {placed.nodes.map((n) => {
+              const horizon = horizonById.get(n.id)
+              const p = byId.get(n.id)
+              if (!p && !horizon) return null
+              const at = centre(n.id)
+              const r = planetR(n.id)
+              const side = Math.max(TREE.hit, 2 * (r + TREE.orbit + TREE.ring))
+              const ringInset = side / 2 - (r + TREE.orbit + TREE.ring + 2)
+              const label = name(n.id)
+              const lighthouse = lighthouses.includes(n.id)
+              const next = n.id === home && !done(p)
+              const quiet = n.band === 'fog' || n.band === 'horizon'
+              const look = p ? treeLook(p, next) : 'later'
+              const lit = p ? t('summary.lit', { lit: p.lit, total: p.total }) : ''
+              const aria = horizon
+                ? t('tree.horizon', { name: label })
+                : n.band === 'fog'
+                  ? t('tree.fog', { name: `${label}, ${lit}` })
+                  : n.band === 'gap'
+                    ? t('tree.gap', { name: label, lit: p!.lit, total: p!.total })
+                    : n.band === 'folded'
+                      ? `${t('tree.presumed', { name: label })}, ${lit}`
+                      : `${label}, ${lit}`
+              return (
+                <li
+                  key={n.id}
+                  data-tree-band={n.band}
+                  data-tree-faded={(faded(n.id) && related !== n.id) || undefined}
+                  className="absolute z-10"
+                  style={{ left: at.x - side / 2, top: at.y - side / 2, width: side }}
                 >
-                  <span className="starmap-tree-name-text">{short(n.id)}</span>
-                  {p && look === 'done' && (
-                    <span className="starmap-tree-name-count t-number">
-                      {p.lit} / {p.total}
+                  <button
+                    type="button"
+                    data-tree-node={n.id}
+                    data-state={p?.state ?? 'untouched'}
+                    aria-label={lighthouse ? `${aria}. ${t('tree.lighthouse', { name: label })}` : aria}
+                    aria-current={next ? 'step' : undefined}
+                    aria-pressed={quiet ? related === n.id : undefined}
+                    onClick={() => choose(n.id)}
+                    onPointerEnter={(event) => event.pointerType === 'mouse' && setHover(n.id)}
+                    onPointerLeave={() => setHover(null)}
+                    onFocus={() => wide && setHover(n.id)}
+                    onBlur={() => setHover(null)}
+                    className={cn(
+                      'starmap-tree-node relative block cursor-pointer border-0 bg-transparent p-0',
+                      related === n.id && 'starmap-tree-node-chosen',
+                      n.band === 'folded' && 'starmap-tree-node-presumed',
+                    )}
+                    style={{ width: side, height: side, opacity: faded(n.id) && related !== n.id ? TREE.pickFade : quiet && related !== n.id && !lighthouse ? TREE.fogOpacity : undefined }}
+                  >
+                    {next && <span aria-hidden="true" className={cn('starmap-tree-next absolute', !reducedMotion && 'starmap-tree-next-live')} style={{ inset: ringInset }} />}
+                    {n.band === 'gap' && <span aria-hidden="true" data-tree-gap className="starmap-tree-gap absolute" style={{ inset: ringInset }} />}
+                    {p ? <TreePlanet p={p} r={r} body={bodyOf.get(n.id) ?? 'moon'} /> : <HorizonGlyph size={side} r={r} />}
+                    {lighthouse && (
+                      <span aria-hidden="true" data-tree-lighthouse className="absolute -top-1 -right-1">
+                        <Sparkle size={16} />
+                      </span>
+                    )}
+                  </button>
+                  <span
+                    aria-hidden="true"
+                    data-tree-name={n.id}
+                    data-look={look}
+                    style={{ top: side / 2 + r + TREE.orbit + TREE.ring + ORBIT.nameGap }}
+                    className={cn('starmap-tree-name starmap-tree-name-under pointer-events-none absolute', `starmap-tree-name-${look}`, lighthouse && look !== 'next' && look !== 'done' && 'starmap-tree-name-lighthouse')}
+                  >
+                    <span className="starmap-tree-name-text">
+                      {nameBox(short(n.id), c.name, fontFamily).lines.map((one, i) => (
+                        <span key={i} className="block">
+                          {i > 0 && ' '}
+                          {one}
+                        </span>
+                      ))}
                     </span>
-                  )}
-                  {p && look === 'active' && (
-                    <span className="starmap-tree-name-bar">
-                      <span style={{ width: `${p.total > 0 ? (p.lit / p.total) * 100 : 0}%` }} />
-                    </span>
-                  )}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+          {open && openAt && (
+            <button
+              type="button"
+              data-tree-open={open.region.regionId}
+              onClick={() => onOpen(open.region.regionId)}
+              className="starmap-flat absolute z-20 flex cursor-pointer flex-col rounded-[var(--corner-list)] px-3 text-left"
+              style={{
+                left: openPlace.left,
+                top: openPlace.top,
+                width: openWidth,
+                height: openHeight,
+              }}
+            >
+              <span className="flex w-full shrink-0 items-center gap-2" style={{ height: TREE.openBar.height }}>
+                <span className="min-w-0 flex-1 t-label t-clamp-2 leading-tight text-type-primary">{short(open.region.regionId)}</span>
+                <span className="t-meta text-type-dim">
+                  {open.lit} / {open.total}
+                </span>
+                <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-[color:var(--shell136-gold)]" />
+              </span>
+              {openStars.map((star) => (
+                <CardLine key={star.unitId} data-tree-holds={star.unitId} on={star.state === 'lit'} text={shortNameOf(star)} />
+              ))}
+              {openFirst.length > 0 && (
+                <span className="flex w-full items-center t-meta text-type-dim" style={{ height: TREE.openBar.line }}>
+                  {t('tree.buildsOn')}
                 </span>
               )}
-            </li>
-          )
-        })}
-      </ul>
-      {open && (
-        <button
-          type="button"
-          data-tree-open={open.region.regionId}
-          onClick={() => onOpen(open.region.regionId)}
-          className={cn(
-            'starmap-flat absolute top-0 z-20 flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--corner-list)] px-3 py-1.5 text-left',
-            wide ? 'left-6 w-[min(340px,calc(100%-3rem))]' : 'inset-x-3',
+              {openFirst.map((need) => (
+                <CardLine key={need.id} data-tree-needs={need.id} on={need.known} text={need.label} />
+              ))}
+            </button>
           )}
-        >
-          <span className="min-w-0 flex-1 t-label t-clamp-1 text-type-primary">{short(open.region.regionId)}</span>
-          <span className="t-meta text-type-dim">
-            {open.lit} / {open.total}
-          </span>
-          <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-[color:var(--shell136-gold)]" />
-        </button>
-      )}
+        </div>
+      </div>
       {extras.provided && (
         <LighthousePanel
           targets={targets}

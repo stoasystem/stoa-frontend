@@ -534,11 +534,11 @@ describe('reduced motion', () => {
     expect(screen.getByRole('dialog', { name: 'Ask' }).style.transition).toBe('none')
   })
 
-  it('springs back with the sheet motion otherwise', async () => {
+  it('eases between its two heights otherwise; the drag back is the motion layer’s spring', async () => {
     show({ width: 375 })
     await userEvent.type(dockedField(), 'W')
 
-    expect(screen.getByRole('dialog', { name: 'Ask' }).style.transition).toContain('transform')
+    expect(screen.getByRole('dialog', { name: 'Ask' }).style.transition).toContain('height')
   })
 })
 

@@ -88,10 +88,11 @@ const { subjectId, unitId } = DEMO_KNOWLEDGE_POINT
 /**
  * The star cluster the demo knowledge point is in (#747): the demo backend
  * puts it in the knowledge base's Geometry (`withKnowledgeBase`), which
- * `route/clusters.ts` gathers into the region `math-plane-geometry` (card 137).
+ * `route/clusters.ts` gathers into the region `math-circles-similarity-trig`
+ * (card 137; the mathematics re-cut of stoa-backend#753).
  * Spelled out: no application module loads before the preview's interception.
  */
-const clusterId = 'math-plane-geometry'
+const clusterId = 'math-circles-similarity-trig'
 const [firstLesson] = DEMO_KNOWLEDGE_POINT.lessons
 /** The lesson the chapter goes on with: the first one not done when the preview opens. */
 const nextLesson = DEMO_KNOWLEDGE_POINT.lessons[DEMO_KNOWLEDGE_POINT.lessonsDone] ?? firstLesson
@@ -114,8 +115,8 @@ const withPoints = (path: string, points: StarCount) => `${path}?points=${points
 
 /** Physics, German and English: the knowledge base's other subjects, and the cluster each opens as an example. */
 const OTHER_SUBJECTS = [
-  { subject: 'physics', name: 'Physics', cluster: 'physics-motion-energy', clusterName: 'Motion, work and energy' },
-  { subject: 'german', name: 'German', cluster: 'german-sentences', clusterName: 'Sentences and the language system' },
+  { subject: 'physics', name: 'Physics', cluster: 'physics-motion-energy', clusterName: 'Motion and Newton' },
+  { subject: 'german', name: 'German', cluster: 'german-sentences', clusterName: 'Sentences and commas' },
   { subject: 'english', name: 'English', cluster: 'english-me-health', clusterName: 'Me, family and health' },
 ] as const
 
@@ -339,7 +340,7 @@ export const SURFACES: readonly Surface[] = [
   {
     id: 'map-cluster-star',
     label: 'Star map · close-up of Fractions, decimals and percentages, a star asked for',
-    path: () => `/map/${subjectId}/cluster/math-fractions?star=brueche-brueche-kuerzen-addieren-und-subtrahieren`,
+    path: () => `/map/${subjectId}/cluster/math-fractions-decimals?star=brueche-brueche-kuerzen-addieren-und-subtrahieren`,
     signedIn: true,
     stars: false,
     readyWhen: '[data-star-card], [data-star-sheet]',
@@ -413,7 +414,7 @@ export const SURFACES: readonly Surface[] = [
     // it, then the star it unlocks lights up after it, the gold line drawn from one to the other.
     id: 'lighting-unlock',
     label: 'Lighting moment · a star unlocked',
-    path: (points) => withPoints(`/map/${subjectId}/math-plane-geometry`, points),
+    path: (points) => withPoints(`/map/${subjectId}/math-circles-similarity-trig`, points),
     signedIn: true,
     stars: true,
     fresh: true,

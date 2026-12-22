@@ -497,6 +497,55 @@ describe('the chapter', () => {
     expect(within(rows[2]).getByRole('link', { name: 'Skip this lesson: Equations with brackets' })).toHaveAttribute('href', '/chapter/u-5/l-3?mode=quiz')
   })
 
+  describe('with a lesson that only deepens the point', () => {
+    const marking = (...ids: string[]) => ({
+      ...catalog,
+      lessons: catalog.lessons.map((lesson) => (ids.includes(lesson.id) ? { ...lesson, extension: true } : lesson)),
+    })
+    const stops = () => [...document.querySelectorAll('[data-chapter-lessons] > li')]
+
+    it('counts the core lessons only, as the star card does, and marks the extension instead of numbering it', async () => {
+      vi.mocked(getCurriculumCatalog).mockResolvedValue(marking('l-2'))
+      open('/chapter/u-5')
+      const bar = await screen.findByRole('progressbar')
+      expect(bar).toHaveAttribute('aria-valuetext', '1 of 2 lessons done')
+      expect(stops().map((stop) => stop.querySelector('a')!.textContent)).toEqual([
+        expect.stringContaining('Lesson 1: What an equation says'),
+        expect.stringContaining('Extension: Balancing both sides'),
+        expect.stringContaining('Lesson 2: Equations with brackets'),
+      ])
+      expect(stops().map((stop) => stop.querySelector('[data-skill-extension]') !== null)).toEqual([false, true, false])
+    })
+
+    it('is whole once the core is done, with the extension still open', async () => {
+      completed = new Set(['l-1', 'l-2'])
+      vi.mocked(getCurriculumCatalog).mockResolvedValue(marking('l-3'))
+      open('/chapter/u-5')
+      expect(await screen.findByRole('progressbar')).toHaveAttribute('aria-valuetext', '2 of 2 lessons done')
+      expect(document.querySelector('[data-flight-current]')?.textContent).toContain('Equations with brackets')
+    })
+
+    it('counts every lesson of a point that has nothing but extensions, which lights from all of them', async () => {
+      vi.mocked(getCurriculumCatalog).mockResolvedValue(marking('l-1', 'l-2', 'l-3'))
+      open('/chapter/u-5')
+      expect(await screen.findByRole('progressbar')).toHaveAttribute('aria-valuetext', '1 of 3 lessons done')
+      expect(document.querySelector('[data-skill-extension]')).toBeNull()
+    })
+
+    it('says "Extension" on the stage in place of a number, and does not move the count when done', async () => {
+      vi.mocked(getCurriculumCatalog).mockResolvedValue(marking('l-2'))
+      open('/chapter/u-5/l-2')
+      await waitFor(() => expect(document.querySelector('[data-stage-strip]')?.textContent).toMatch(/Extension · Question 1 of 2/i))
+      expect(document.querySelector('[data-stage-strip]')?.textContent).not.toMatch(/Lesson \d/)
+      await userEvent.click(await screen.findByRole('radio', { name: /x = 5/ }))
+      await userEvent.click(screen.getByRole('button', { name: 'Check answer' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Next question' }))
+      await userEvent.type(await screen.findByRole('textbox', { name: 'Your answer' }), '3{Enter}')
+      await userEvent.click(await screen.findByRole('button', { name: 'Finish lesson' }))
+      expect(await screen.findByText('1 of 2 lessons in Linear equations done')).toBeInTheDocument()
+    })
+  })
+
   it('says so when the unit is not in the catalog', async () => {
     open('/chapter/u-404')
 

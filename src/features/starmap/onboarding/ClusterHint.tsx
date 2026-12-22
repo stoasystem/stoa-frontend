@@ -24,7 +24,7 @@
  * are never two bubbles in a row.
  */
 import { X } from 'lucide-react'
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
 import { WAY_FIRST } from '@/features/starmap/components/bubbleWays'
@@ -113,11 +113,14 @@ export function ClusterHintBubble({ clusterId, changed, onDismiss, subjectHint =
     const timer = window.setTimeout(() => dismissRef.current(), reducedMotion ? REDUCED_EXIT_MS : BUBBLE_EXIT_MS)
     return () => window.clearTimeout(timer)
   }, [leaving, reducedMotion])
-  useEffect(() => {
+  // A layout effect: heard from the moment it shows, or an Escape in between would go to what is under it.
+  useLayoutEffect(() => {
     if (leaving) return
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
+      // Murmi's lighthouse panel is up and this waits behind it (starmap.css): Escape is the panel's.
+      if (document.querySelector('[data-lighthouse-guide]')) return
       event.stopPropagation()
       setLeaving(true)
     }

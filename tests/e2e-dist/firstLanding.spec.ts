@@ -13,7 +13,7 @@ type Region = { regionId: string; subjectId: string; topics: string[]; units: st
 // A constellation of the real regions' table, so the carousel's card has its "Start" (card 138 A).
 const data = readFileSync(new URL('../../src/features/starmap/constellation/constellationSky.data.ts', import.meta.url), 'utf8')
 const REGIONS = JSON.parse(/export const REGIONS_137[^=]*=\s*(\[.*?\])\s*$/ms.exec(data)![1]) as Region[]
-const INTEGERS = REGIONS.find((region) => region.regionId === 'math-integers')!
+const INTEGERS = REGIONS.find((region) => region.regionId === 'math-counting-to-1000')!
 const TOPIC = INTEGERS.topics[0]
 const [FIRST, SECOND] = INTEGERS.units
 const NAMES: Record<string, string> = { [FIRST]: 'Numbers to 20', [SECOND]: 'Adding to 10' }
@@ -158,8 +158,12 @@ test('the first star lit: Murmi beside the next star, on the whole view', async 
   await expect(reveal).toBeVisible({ timeout: 15000 })
   await expect(reveal).toContainText(`When a whole constellation is lit, it goes into your collection. Next: ${NAMES[SECOND]}`)
   await expect(reveal.getByRole('link', { name: 'Show me the next star' })).toBeVisible()
+  // The constellation tree steps aside for it: nothing lies over the bubble.
+  await expect(page.locator('[data-constellation-tree]')).toHaveCount(0)
+  await reveal.getByRole('link', { name: 'Show me the next star' }).click({ trial: true })
   await reveal.getByRole('button', { name: 'Got it' }).click()
   await expect(reveal).toBeHidden()
+  await expect(page.locator('[data-constellation-tree]')).toBeVisible()
 })
 
 // "About you" (#591): a newcomer whose profile has no year group is asked it,

@@ -17,14 +17,15 @@
  * hues. Sizes are tokens; nothing here is a measurement.
  */
 import type { CSSProperties, ReactNode } from 'react'
-import { Check, Star } from 'lucide-react'
+import { Check, Plus, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/base'
 import { CARD_BUTTON, CARD_BUTTON_CSS, CARD_BUTTON_VARS, ICON } from '@/components/base/sizes'
 import { Murmi } from '@/components/brand/Murmi'
-import { chapterPath, isOpenLesson, quizPath, type ChapterLesson } from '@/features/chapter/useChapter'
+import { chapterPath, coreLessonsOf, isOpenLesson, quizPath, type ChapterLesson } from '@/features/chapter/useChapter'
 import { WAY_TEXT } from '@/features/starmap/components/bubbleWays'
+import { ExtensionTag } from '@/features/starmap/components/SkillHints'
 import { cn } from '@/lib/utils'
 import '@/features/chapter/flightPath.css'
 
@@ -62,9 +63,10 @@ const RING: Partial<Record<NodeState, string>> = {
   review: 'var(--constellation-ring)',
 }
 
-function NodeFace({ state, number }: { state: NodeState; number: number }) {
+function NodeFace({ state, number }: { state: NodeState; number: number | null }) {
   if (state === 'done') return <Check size={ICON.chip} strokeWidth={3} aria-hidden="true" />
   if (state === 'review') return <Star size={ICON.chip} strokeWidth={2} aria-hidden="true" />
+  if (number === null) return <Plus size={ICON.chip} strokeWidth={2} aria-hidden="true" />
   return <>{number}</>
 }
 
@@ -84,7 +86,7 @@ function Leg({ walked }: { walked: boolean }) {
   )
 }
 
-function Disc({ state, number }: { state: NodeState; number: number }) {
+function Disc({ state, number }: { state: NodeState; number: number | null }) {
   const size = state === 'doing' ? 'var(--constellation-node-current)' : 'var(--constellation-node)'
   return (
     <span className="flight-slot" aria-hidden="true">
@@ -123,7 +125,8 @@ function Stop({
 }: {
   unitId: string
   lesson: ChapterLesson
-  number: number
+  /** Its place among the core lessons; null on an extension, which is not counted. */
+  number: number | null
   upNext: boolean
   step: number
   primary?: ReactNode
@@ -160,11 +163,17 @@ function Stop({
           aria-current={upNext ? 'step' : undefined}
           className="flight-stop-link flex min-w-0 flex-col gap-0.5 rounded-[var(--r-control)] text-left text-inherit no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          <span aria-hidden="true" className="t-eyebrow">
-            {t('chapter.lessonNumber', { number })}
-          </span>
+          {number === null ? (
+            <span aria-hidden="true">
+              <ExtensionTag />
+            </span>
+          ) : (
+            <span aria-hidden="true" className="t-eyebrow">
+              {t('chapter.lessonNumber', { number })}
+            </span>
+          )}
           <span className="t-title-3 t-name t-clamp-2" title={lesson.title}>
-            <span className="sr-only">{t('chapter.lessonNumber', { number })}: </span>
+            <span className="sr-only">{number === null ? t('starmap:star.extension') : t('chapter.lessonNumber', { number })}: </span>
             {lesson.title}
           </span>
           <span className="t-meta">{meta}</span>
@@ -282,6 +291,7 @@ export function ConstellationPath({
   const { t } = useTranslation('chapter')
   const upNextShown = lessons.some((lesson) => lesson.id === nextLessonId)
   const count = lessons.length
+  const core = coreLessonsOf(lessons)
   return (
     <section
       aria-labelledby="chapter-lessons-heading"
@@ -300,7 +310,7 @@ export function ConstellationPath({
               key={lesson.id}
               unitId={unitId}
               lesson={lesson}
-              number={index + 1}
+              number={lesson.extension ? null : core.indexOf(lesson) + 1}
               upNext={lesson.id === nextLessonId}
               step={count - index}
               primary={primary}
