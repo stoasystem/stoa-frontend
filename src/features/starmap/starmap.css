@@ -371,6 +371,15 @@
   mask-image: linear-gradient(to bottom, transparent, black 24px);
 }
 
+.starmap-tree-scroll.starmap-tree-scroll-picked {
+  mask-image: linear-gradient(to bottom, transparent, black 8px);
+}
+
+/* 手机卡片装不下时，底边淡出，表示还能滚。 */
+.starmap-tree-card-more {
+  mask-image: linear-gradient(to top, transparent, black 28px);
+}
+
 .starmap-tree-scroll-wide {
   scrollbar-width: thin;
   scrollbar-color: var(--line-ready) transparent;

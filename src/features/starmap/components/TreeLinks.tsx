@@ -5,10 +5,10 @@
  * stand is `ConstellationTree.tsx`'s; how far they reach, `fold/leadsTo.ts`'s.
  */
 import { ArrowDown, ArrowUp, ArrowUpRight, ChevronRight } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode, type RefObject } from 'react'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import type { PlanetBody } from '@/features/solarSystem/planetArt'
-import type { Box } from '@/features/starmap/fold/edgeHints'
+import { hintLine, type Box } from '@/features/starmap/fold/edgeHints'
 import { Sparkle } from '@/features/starmap/lighthouse/LighthousePanel'
 import { cn } from '@/lib/utils'
 
@@ -31,14 +31,21 @@ function LinkMark({ link }: { link: Pick<TreeLink, 'known' | 'horizon' | 'subjec
 }
 
 /** A line of the card that goes to what it names; without `onGo` (the Foundations glyph) it only names it. */
-export function LinkLine({ link, height, onGo, label, ...data }: { link: TreeLink; height: number; onGo?: () => void; label?: string; 'data-tree-needs'?: string; 'data-tree-leads'?: string }) {
+export function LinkLine({ link, height, stacked = false, onGo, label, ...data }: { link: TreeLink; height: number; /** In half a card: the name on two lines, or the subject under it. */ stacked?: boolean; onGo?: () => void; label?: string; 'data-tree-needs'?: string; 'data-tree-leads'?: string }) {
   const inside = (
     <>
       <span className="grid w-4 shrink-0 place-items-center">
         <LinkMark link={link} />
       </span>
-      <span className="min-w-0 flex-1 truncate t-meta text-type-secondary">{link.label}</span>
-      {link.subject && <span className="shrink-0 t-meta text-type-dim">{link.subject.name}</span>}
+      {stacked ? (
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className={cn('t-meta leading-[15px] text-type-secondary', link.subject ? 'truncate' : 't-clamp-2')}>{link.label}</span>
+          {link.subject && <span className="truncate text-[11px] leading-[14px] text-type-dim">{link.subject.name}</span>}
+        </span>
+      ) : (
+        <span className="min-w-0 flex-1 truncate t-meta text-type-secondary">{link.label}</span>
+      )}
+      {link.subject && !stacked && <span className="shrink-0 t-meta text-type-dim">{link.subject.name}</span>}
     </>
   )
   const look = 'flex w-full shrink-0 items-center gap-1.5 rounded-[var(--corner-list)] px-1'
@@ -53,7 +60,7 @@ export function LinkLine({ link, height, onGo, label, ...data }: { link: TreeLin
       style={{ height }}
     >
       {inside}
-      <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-type-dim" />
+      {!stacked && <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-type-dim" />}
     </button>
   )
 }
@@ -89,10 +96,9 @@ export type TreeHint = { link: TreeLink; kind: 'needs' | 'leads'; /** Across to 
 
 /** What a hint takes across, besides its name: padding, mark, arrow and the gaps between them. */
 export const HINT_ROOM = 80
-/** A phone's hint is one line: the mark and the arrow say the rest, and it is read out in full. */
-export const HINT_HEIGHT = { wide: 44, phone: 34 } as const
+export const HINT_HEIGHT = 44
 
-export function EdgeHint({ hint, caption, label, onGo }: { hint: TreeHint; caption: string | null; label: string; onGo: (byKey: boolean) => void }) {
+export function EdgeHint({ hint, caption, label, onGo }: { hint: TreeHint; caption: string; label: string; onGo: (byKey: boolean) => void }) {
   const Arrow = hint.way === 'across' ? ArrowUpRight : hint.way === 'up' ? ArrowUp : ArrowDown
   return (
     <button
@@ -108,10 +114,39 @@ export function EdgeHint({ hint, caption, label, onGo }: { hint: TreeHint; capti
         <LinkMark link={hint.link} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        {caption !== null && <span className="truncate text-[11px] leading-[14px] text-type-dim">{caption}</span>}
+        <span className="truncate text-[11px] leading-[14px] text-type-dim">{caption}</span>
         <span className="truncate t-meta leading-[17px] text-type-primary">{hint.link.label}</span>
       </span>
       <Arrow aria-hidden="true" className="size-4 shrink-0 text-[color:var(--starmap-ice)]" />
     </button>
+  )
+}
+
+/** The way in from the other subject: dotted as every way in, from the hint on the ground to the picked planet, following the scroll. */
+export function HintLines({ scroller, from, hints, over, width, height }: {
+  scroller: RefObject<HTMLElement | null>
+  /** The picked planet, and what its lines had better not cross, both as the tree has them, not as scrolled. */
+  from: { x: number; y: number; r: number }
+  hints: readonly TreeHint[]
+  over: readonly { box: Box; weight: number }[]
+  width: number
+  height: number
+}) {
+  const [top, setTop] = useState(() => scroller.current?.scrollTop ?? 0)
+  useEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    const read = () => setTop(el.scrollTop)
+    read()
+    el.addEventListener('scroll', read, { passive: true })
+    return () => el.removeEventListener('scroll', read)
+  }, [scroller])
+  const seen = over.map(({ box, weight }) => ({ box: { ...box, top: box.top - top }, weight }))
+  return (
+    <svg aria-hidden="true" width={width} height={height} className="pointer-events-none absolute top-0 left-0 overflow-hidden">
+      {hints.map((hint) => (
+        <path key={hint.link.id} data-tree-hint-line={hint.link.id} d={hintLine({ ...from, y: from.y - top }, hint.box, seen)} fill="none" strokeLinecap="round" className="starmap-tree-route" />
+      ))}
+    </svg>
   )
 }

@@ -70,6 +70,9 @@ export const ORBIT = {
 } as const
 
 const STEPS = 44
+/** Narrower than this a way out only bows a little. */
+const NARROW = 600
+const STRAY = 56
 const f = (v: number) => Math.round(v * 10) / 10
 const lineOf = (points: readonly Point[]) => `M${points.map((p) => `${f(p.x)} ${f(p.y)}`).join('L')}`
 
@@ -266,12 +269,18 @@ export function orbitLayout(nodes: readonly OrbitNode[], stage: OrbitStage): Orb
     const source = from === null ? undefined : from === FOUNDATIONS ? (station ?? undefined) : byId.get(from)
     const start = from === null || !source ? undefined : from === FOUNDATIONS && station ? { x: stage.width / 2, y: height - station.up + station.r } : at.get(from)
     let best: { points: Point[]; cost: number } | null = null
+    // A way out ends in an arrowhead: its end must not be under a name.
+    const arrives = (points: readonly Point[]) => (bows ? points.slice(-4).reduce((sum, p) => sum + over(p, [from, to]), 0) * 12 : 0)
+    // Nor may it sweep far out to a side: on a phone it would leave the stage and not be seen to arrive.
+    const strays = (points: readonly Point[], a: Point, z: Point) =>
+      bows && stage.width < NARROW ? Math.max(0, ...points.map((p) => Math.max(Math.min(a.x, z.x) - p.x, p.x - Math.max(a.x, z.x)) - STRAY)) * 2 : 0
+    const weight = bows && stage.width < NARROW ? 9 : 4
     if (bows && start && source) {
-      for (const bend of [0, 0.06, -0.06, 0.12, -0.12, 0.2, -0.2, 0.3, -0.3, 0.42, -0.42]) {
+      for (const bend of [0, 0.06, -0.06, 0.12, -0.12, 0.2, -0.2, ...(stage.width < NARROW ? [] : [0.3, -0.3, 0.42, -0.42])]) {
         const points = bow(start, b, source.r + ORBIT.clear, target.r + ORBIT.clear, bend)
         if (points.length < 2) continue
         const hits = points.reduce((sum, p) => sum + over(p, [from, to]) + (p.x < 6 || p.x > stage.width - 6 || p.y < 4 ? 4 : 0), 0)
-        const cost = hits * 4 + Math.abs(bend) * 12
+        const cost = hits * weight + Math.abs(bend) * 12 + arrives(points) + strays(points, start, b)
         if (!best || cost < best.cost) best = { points, cost }
       }
     }
@@ -280,14 +289,17 @@ export function orbitLayout(nodes: readonly OrbitNode[], stage: OrbitStage): Orb
       if (a.x < 4 || a.x > stage.width - 4) continue
       const sides = start ? [-1, 1] : [Math.sign(a.x - b.x)]
       for (const sideways of sides) {
-        for (const reach of start ? [28, 50, 80, 124] : [Math.abs(a.x - b.x) * 0.75]) {
-          for (const lift of [0.3, 0.6, 0.9]) {
-            const points = curve(a, b, source ? source.r + ORBIT.clear : 0, target.r + ORBIT.clear, lift, sideways * reach)
+        for (const reach of start ? (bows ? [28, 50, 80, 100, 124] : [28, 50, 80, 124]) : [Math.abs(a.x - b.x) * 0.75]) {
+          for (const lift of bows ? [0.1, 0.3, 0.6, 0.9] : [0.3, 0.6, 0.9]) {
+            const whole = curve(a, b, source ? source.r + ORBIT.clear : 0, target.r + ORBIT.clear, lift, sideways * reach)
+            // A way out stops where it first reaches the planet, not round its far side.
+            const gap = bows ? whole.findIndex((p, i) => i > 0 && Math.hypot(p.x - whole[i - 1].x, p.y - whole[i - 1].y) > target.r) : -1
+            const points = gap > 0 ? whole.slice(0, gap) : whole
             if (points.length < 2) continue
             const hits = points.reduce((sum, p) => sum + over(p, [from, to]) + (p.x < 6 || p.x > stage.width - 6 ? 4 : p.x < lo - 14 || p.x > hi + 6 ? 0.4 : 0), 0)
             // The way round is dearer than the straight one; toward the middle first, where the ground is.
             const turn = start ? (Math.sign(a.x - b.x) === -sideways ? 3 : 0) + reach / 60 : Math.abs(a.x - b.x) / 40 + ((a.x - b.x) * (stage.width / 2 - b.x) < 0 ? 0.6 : 0)
-            const cost = hits * 4 + turn
+            const cost = hits * weight + turn + arrives(points) + (start ? strays(points, start, b) : 0)
             if (!best || cost < best.cost) best = { points, cost }
           }
         }
