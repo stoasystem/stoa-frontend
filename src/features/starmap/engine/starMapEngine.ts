@@ -3069,7 +3069,7 @@ export class StarMapEngine {
     return liveKinds({ breathe, flow, guide, mark })
   }
 
-  /** #872：光这会儿该不该沿路线走：对准了一座，没有开星卡，画面没有在飞、在缩放。 */
+  /** #872：光这会儿该不该沿路线走：对准了一座，没有开星卡，画面没有在飞、在缩放，也不在演点亮。 */
   private flowWanted(): boolean {
     return (
       this.focusRegionIndex >= 0 &&
@@ -3079,7 +3079,9 @@ export class StarMapEngine {
       !this.paused &&
       this.transition?.kind !== 'zoom' &&
       !this.zoomGlide &&
-      !(this.pinch && !this.pinch.ended)
+      !(this.pinch && !this.pinch.ended) &&
+      // 刚点亮的那一下（白闪、描金、解锁）先演完。
+      this.flashes.length + this.draws.length + this.unlocks.length === 0
     )
   }
 

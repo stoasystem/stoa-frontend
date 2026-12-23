@@ -565,8 +565,11 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       dpr = nextDpr
       // A star name's cut depends on the screen's width (#144).
       labelWidths.clear()
-      canvas.width = Math.max(1, Math.round(next.width * dpr))
-      canvas.height = Math.max(1, Math.round(next.height * dpr))
+      // Setting either clears the canvas, even to the size it has, and the screen shows it empty until
+      // the next frame is drawn: a card closing or the header changing only moves the bands (#873).
+      const [w, h] = [Math.max(1, Math.round(next.width * dpr)), Math.max(1, Math.round(next.height * dpr))]
+      if (canvas.width !== w) canvas.width = w
+      if (canvas.height !== h) canvas.height = h
       if (dprChanged || !sprites) rebuild()
       paintSky()
     },
@@ -1555,9 +1558,10 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             // A held name may sit on a galaxy name too (on its backing), but rather not.
             const heldCost = (b: Box) => theirs(b) + (onGalaxyName(b) ? nameKeep.galaxyNameCost : 0)
             // First the spots free of stars, lines and galaxy names...
-            const found = held
-              ? placeLabel(preferred, { boxes: placed, circles, segments: [] }, nameArea, heldCost)
-              : placeLabel(preferred, { boxes: placed, circles, segments: lines, covers: galaxyCovers }, nameArea, theirs)
+            const free = () => placeLabel(preferred, { boxes: placed, circles, segments: lines, covers: galaxyCovers }, nameArea, theirs)
+            const over = () => placeLabel(preferred, { boxes: placed, circles, segments: [] }, nameArea, heldCost)
+            // #872：星座天空里悬停的星（刚点开的，指针还在上面）也先让开线，没有空位才压。
+            const found = held ? ((figured && !(drag && drag.star === i) ? free() : null) ?? over()) : free()
             // A star's name may not sit on another star at all...
             const box = found && (held || !circles.some((c) => boxHitsCircle(found, c))) ? found : null
             if (box) return { box, boxes, backed: held && (circles.some((c) => boxHitsCircle(box, c)) || onGalaxyName(box)) }

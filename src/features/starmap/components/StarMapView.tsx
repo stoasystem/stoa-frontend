@@ -253,9 +253,10 @@ export function zoneBand(stage: HTMLElement, wide: boolean, headBottom: number):
   if (wide) return {}
   const head = headBottom > 0 && stage.querySelector('[data-starmap-phone-top] [data-region-heading]') ? headBottom : undefined
   if (!nav) return { head }
-  const bottom = origin.bottom
-  const tops = boxes('[data-constellation-nav], [data-starmap-help-corner]').map((box) => box.top)
-  return { head, nav: tops.length > 0 ? Math.ceil(bottom - Math.min(...tops)) : undefined }
+  if (nav.height === 0) return { head }
+  // 帮助圆钮停在导航上方；星卡收起时它还在往下落，所以按停稳的位置算，不量它这一刻在哪。
+  const help = Math.max(0, ...boxes('[data-starmap-help-corner]').map((box) => box.height + ZOOM_FLOOR_GAP))
+  return { head, nav: Math.ceil(origin.bottom - nav.top + help) }
 }
 
 /**

@@ -127,6 +127,22 @@ describe('the unlock moment on the canvas', () => {
     s.engine.destroy()
   })
 
+  it('the light along the route waits while a star lights up, and goes on after it (#872)', () => {
+    const { from, before, after } = lightingPair(mathMap())
+    const s = engineOn(before, false)
+    s.engine.focusRegion(after.stars.find((st) => st.unitId === from)!.nebulaId)
+    s.settle()
+    expect(s.frame().attention?.live).toContain('flow')
+    s.engine.setData(after, { layer: 'map' })
+    s.clock.advance(16)
+    s.clock.advance(16)
+    expect(s.frame().attention?.flashes.length).toBeGreaterThan(0)
+    expect(s.frame().attention?.live).not.toContain('flow')
+    s.settle()
+    expect(s.frame().attention?.live).toContain('flow')
+    s.engine.destroy()
+  })
+
   it('times the moment from ATTN.unlock: line, then ignite', () => {
     expect(unlockPhase(0, true)).toEqual({ line: 0, ignite: -1 })
     expect(unlockPhase(ATTN.unlock.delay + ATTN.unlock.draw / 2, true).line).toBeCloseTo(0.5)
@@ -256,5 +272,25 @@ describe('the unlock line only between two stars on screen', () => {
     expect(strokes([100, 300], [100, 300])).toBe(1)
     expect(strokes([100, 1400], [100, 300])).toBe(0)
     expect(strokes([-20, 300], [100, 300])).toBe(0)
+  })
+})
+
+describe('a new layout of the same size (#873)', () => {
+  it('leaves the canvas its picture: setting the size, even to the same, would clear it', () => {
+    const counter: CanvasCounter = { drawImage: 0, filterSets: 0, texts: [] }
+    const canvas = fakeCanvas(counter)
+    const set: string[] = []
+    const size = { width: 1, height: 1 }
+    for (const side of ['width', 'height'] as const)
+      Object.defineProperty(canvas, side, { get: () => size[side], set: (value: number) => void (set.push(side), (size[side] = value)) })
+    const renderer = createCanvas2DRenderer(canvas, { createCanvas: (w, h) => fakeCanvas(counter, w, h) })!
+    const viewport = { width: 375, height: 768 }
+    renderer.resize(viewport, 2)
+    expect(size).toEqual({ width: 750, height: 1536 })
+    set.length = 0
+    renderer.resize({ ...viewport }, 2)
+    expect(set).toEqual([])
+    renderer.resize({ ...viewport, height: 600 }, 2)
+    expect(set).toEqual(['height'])
   })
 })
