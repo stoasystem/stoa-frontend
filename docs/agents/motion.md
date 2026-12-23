@@ -8,12 +8,15 @@
 | --- | --- | --- |
 | `sheet` | 手机底部弹层 | 从下方的来源元素向上长开，能往下拖着关，背后页面略退、压暗 25% |
 | `surface` | 从触发元素长出的浮层（对话框、盖在页面上的面板） | 四边一起展开，压暗 35%，不能拖 |
+| `menu` | 高频的小浮层（下拉菜单、星图搜索） | 同 `surface`，快一倍，不压暗页面；用键盘打开、选择或关闭时立即出现、消失 |
 
 参数全在 `src/motion/roles.ts`，要调手感只改那里。弹簧没有固定时长；`--motion-*`（`brand-tokens.css`）仍管普通的 CSS 过渡，减弱动效的时长也取自那里的 `--motion-reduced`。
 
 ## 接入
 
 **对话框不用接。** `src/components/ui/dialog.tsx` 已经接好：用 `Dialog` / `DialogTrigger` / `DialogContent`，就从触发按钮（没有 `DialogTrigger` 时是打开那一刻有焦点的元素）长出、收回，使用处照旧只管 `open`。它退场时继续显示最后一次打开的内容，父组件可以立刻清空状态；退场没走完又打开，算一个新的对话框，里面的表单从头来。
+
+**菜单也不用接。** 用 `src/components/ui/dropdown-menu.tsx` 的 `DropdownMenu` / `DropdownMenuTrigger`，加 `DropdownMenuContent`（带样式）或 `DropdownMenuPanel`（不带样式，自己给类名）；里面的菜单项可以直接用 Radix 的。不要再直接用 Radix 的 `Root` / `Content`。二级菜单不加动效。
 
 自己做的浮层：
 
@@ -29,24 +32,31 @@ const motion = useMotionSurface({ role: 'surface', open, surface, origin, backdr
 ```
 
 - **关闭有两种。** 自己能决定何时关：调 `requestClose()`，走完动画才调一次 `onClose`，途中浮层仍是开着的。开关由父组件的 `open` 控制：加 `linger`，`open` 变 `false` 后浮层靠 `present` 多留一会儿自己走完。不加 `linger` 时，父组件关闭立即生效。只由父组件关的浮层，`onClose` 不会被调用，给空函数即可。
+- **关闭要立刻生效、又要看得到退场**：`linger: 'copy'`。`open` 一变 `false`，浮层就照常卸载，焦点归还、跳转、选中的动作都不等动画；退场的是一份不能点、读屏看不到的副本（`data-motion-copy`），再打开时从它的进度接着走。渲染条件就是 `open`，浮层上用返回的 `surfaceRef`（不传 `surface`）；有遮罩时，遮罩和浮层放在同一个一起卸载的父元素里。副本里没有 `<canvas>` 画的内容。非模态的面板、菜单、Radix 自己管理挂载的浮层用这种。
 - **`linger` 只留住浮层，不留住内容。** 父组件关闭时常把内容一起清空，退场就成了空面板：要自己存着最后一次打开时的内容（例：`dialog.tsx` 的 `lastOpen`）。
 - **退场中浮层仍在页面上**，但 `surfaceProps` 让它不收点击、回车和提交。模态浮层还占着焦点、对读屏隐藏着页面，这两样要自己先放开（例：`dialog.tsx` 的 `useLetGoOfThePage`）。
 - **遮罩**（`backdrop`）由组件自己画到最终深浅（`MOTION_ROLES[role].dim`），动效层只改它的透明度；不要加 `backdrop-blur`，逐帧重算会卡。
 - **来源**（`origin`）给 ref 或函数，每次开、关时现查，所以关闭时可以返回 `null`；可以没有；找不到、滚出屏幕或够不着时自动改为淡入加 24px 位移。打开后会卸载的来源，要留一个同样位置的占位（例：`ComposerPlace`），并在 `motion.closing` 时把真的放回去。
 - **内容跟着哪里走**：默认浮层停在原位、从离来源最近的地方揭开。有标题、从上往下读的 `surface` 加 `lead: 'corner'`：内容随左上角一起移动，标题从头就在，右边和下边逐渐揭开。
 - **放在 portal 里**也行，浮层元素可以晚一次渲染才出现；途中换成另一个元素（换了 `key`）时，新的从同样的进度接着走。
-- **拖动**：把 `motion.dragHandle` 展开到把手上，仅 `sheet` 有效。`detent` 让它先停在较低的一档。
+- **没有来源的底部弹层**（来源是画布上的一颗星）：`origin: 'bottom'`，从自己的下边沿长高，下边不动。浮层要固定在底部、`overflow: hidden`，高度由类名给（`h-full`），不要写行内 `height`。
+- **由别的库摆位置**（Radix 菜单的 popper）：`placedLate`，等它摆好、第一次绘制之前再测量。
+- **拖动**：把 `motion.dragHandle` 展开到把手上，仅 `sheet` 有效。`detent` 让它先停在较低的一档，父组件再按那一档排版。`levels` 是能上下来回拖的两档：`low` / `high` 两个高度、现在在哪一档 `at`、松手后停哪档 `onSettle`；`at` 改变时高度自己过渡，从低档再往下拖就关闭。有 `levels` 的把手上可以有按钮，轻点仍是点击，拖完那一下不算点击。例：`src/features/starmap/components/StarSheet.tsx`，外层元素给出停稳后的高度，里层元素才是会动的那个。
 - **浮层里有和来源一样的东西**（Ask 的输入框）：`anchor` 给它的选择器，两者全程对齐；其中逐个对应的小件标 `data-motion-twin`。
 - **`sheet` 的内容**用 `data-motion-part` 标明怎么跟着走：`edge` 标题栏随上沿走；`end` 贴着底部、被逐渐揭开；`start` 从顶部排起；`anchor` 与来源对齐的那一块。
 - **背后页面很重时**（星图），给 `behind` 那个元素常驻 `backfaceVisibility: 'hidden'`：否则开关时它临时升成独立图层，整页重绘一次，会卡约 100ms。
 - 浮层自己不要再有 CSS 进场动画；一定要保留时传 `entrance: false`，只接管退场。运动中浮层带 `clip-path`，静止后全部清除。
 
-例子：`src/components/ui/dialog.tsx`（受控、portal、无 `anchor`）、`src/features/ask/AskHost.tsx`、`src/features/chapter/StageAsk.tsx`；最小的受控浮层在 `tests/component/motionSurface.test.tsx`；手感在 `/src/dev/components.html` 的 Motion 一节。
+例子：`src/components/ui/dialog.tsx`（受控、portal、无 `anchor`）、`src/features/ask/AskHost.tsx`、`src/features/chapter/StageAsk.tsx`；副本退场的面板 `src/components/notifications/NotificationCenter.tsx`；最小的受控浮层在 `tests/component/motionSurface.test.tsx`；手感在 `/src/dev/components.html` 的 Motion 一节。
 
 ## 什么时候不加
 
-高频操作（换题、切标签、勾选）、键盘触发的切换、练习里的对错反馈前后：立即生效，或只用按压反馈。动效要说明「从哪来、到哪去」；说明不了的就不加。
+高频操作（换题、切标签、勾选）、键盘触发的切换、练习里的对错反馈前后：立即生效，或只用按压反馈。动效要说明「从哪来、到哪去」；说明不了的就不加。边打字边变的结果列表也不加：只有面板本身开、关时动。
 
 ## 减弱动效
 
 由 hook 统一处理，组件不用判断：开关都是 200ms 线性淡入淡出，没有位移、缩放和背后后退；拖动仍然跟手。没有布局（jsdom）或标签页在后台时立即完成。测试里要看过程，用 `tests/fakes/layout.ts`。这台 Windows 若关了系统动画，浏览器会报告减弱动效，截图时显式指定 `reducedMotion: 'no-preference'`。
+
+## 守卫
+
+`tests/component/motionGuard.test.ts`（随 `npm test` 进两道门禁）和 `npm run check:motion` 跑 `scripts/check-motion.mjs`，在 `src/`（除 `src/motion`、`src/dev`）里拦新增的：写死的动画时长、自定义 `cubic-bezier`、`@keyframes`、浮层自写的进退场、绕过 `@/motion` 的导入、`element.animate()`。已有的记在 `scripts/motion-baseline.json`，按文件和内容记，只减不增；改掉一处后跑 `node scripts/check-motion.mjs --prune`。内容动画（角色、提醒、星星呼吸）在脚本的 `CONTENT_ANIMATIONS` 里写名字和理由；单个误报在那一行写 `motion-ok: <理由>`。

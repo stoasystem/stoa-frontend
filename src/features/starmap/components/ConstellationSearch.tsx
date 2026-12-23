@@ -7,13 +7,14 @@
  */
 import * as Dialog from '@radix-ui/react-dialog'
 import { Search, Star, Waypoints, X } from 'lucide-react'
-import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TOUCH_REACH } from '@/components/base/Button'
 import { Fraction } from '@/components/common/Numerals'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { buildSearchIndex, jumpTargetOf, searchEntries, searchExamples, type JumpTarget, type SearchEntry } from '@/features/starmap/search/searchIndex'
 import { cn } from '@/lib/utils'
+import { useMotionSurface } from '@/motion'
 
 /** 卡 139：星座列表与搜索按钮的样子，星图与首页同用。 */
 // Material 3's common button (M3_COMMON_BUTTON): 40 drawn, an 18 px icon 8 before a 14 px label, 16 each side; 44 to a finger (TOUCH_REACH).
@@ -51,6 +52,11 @@ export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const [showAll, setShowAll] = useState(false)
+  // 面板从搜索按钮长出、收回；用 / 打开、用回车或 Esc 关上时立即出现、消失。结果列表随打字变化，不加动画。
+  // 关上的那一刻面板就不在了（退场的是一份副本），焦点归还和镜头跳转都不等它。
+  const button = useRef<HTMLButtonElement>(null)
+  const scrim = useRef<HTMLDivElement>(null)
+  const motion = useMotionSurface({ role: 'menu', lead: 'corner', open, origin: button, backdrop: scrim, linger: 'copy', onClose: () => {} })
   const baseId = useId()
   const listId = `${baseId}-list`
   const optionId = (index: number) => `${baseId}-opt-${index}`
@@ -138,6 +144,7 @@ export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer
     <Dialog.Root open={open} onOpenChange={changeOpen}>
       <Dialog.Trigger asChild>
         <button
+          ref={button}
           type="button"
           data-starmap-search-button
           data-search-place={place}
@@ -150,8 +157,9 @@ export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer
         </button>
       </Dialog.Trigger>
       <Dialog.Portal container={container}>
-        <Dialog.Overlay className="absolute inset-0 z-30 bg-[color:var(--starmap-search-scrim)]" />
+        <Dialog.Overlay ref={scrim} className="absolute inset-0 z-30 bg-[color:var(--starmap-search-scrim)]" />
         <Dialog.Content
+          ref={motion.surfaceRef}
           data-starmap-overlay
           data-starmap-search
           onKeyDown={(event) => event.stopPropagation()}

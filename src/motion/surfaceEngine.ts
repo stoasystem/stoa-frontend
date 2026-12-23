@@ -1,9 +1,11 @@
 import { flushSync } from 'react-dom'
-import type { PointerEvent, RefObject } from 'react'
-import { dismisses, DRAG_SLOP, offsetFor, pullFor, releaseSpeed, trackSample, type DragSample } from './drag'
+import type { PointerEvent, RefObject, SyntheticEvent } from 'react'
+import { takeCopy, type Copy } from './copy'
+import { dismisses, DRAG_SLOP, offsetFor, pullFor, releaseSpeed, settleLevel, trackSample, type DragSample } from './drag'
+import { lastInputWasKey } from './input'
 import { createProgress } from './progress'
 import { MOTION_ROLES, type MotionRole, type MotionRoleSpec, type Spring } from './roles'
-import { clamp, DRIFT, growthAt, growthFrom, partsAt, presence, type Growth } from './shape'
+import { clamp, DRIFT, growthAt, growthFrom, partsAt, presence, smoothstep, type Growth } from './shape'
 
 /** An element, by ref or looked up when it is needed. */
 export type MotionTarget = RefObject<HTMLElement | null> | (() => HTMLElement | null)
@@ -11,27 +13,49 @@ export type MotionTarget = RefObject<HTMLElement | null> | (() => HTMLElement | 
 /** Why it closes: it is home, or its component went while it was on the way. */
 export type CloseReason = 'arrived' | 'unmounted'
 
+/**
+ * The two heights a sheet rests at. Its parent lays it out at the one it is
+ * `at`, the bottom staying put; in between, its height is the motion's.
+ */
+export type Levels = {
+  /** px. */
+  low: number
+  high: number
+  at: 'low' | 'high'
+  /** A drag let go settles there: `at` is to say so now. */
+  onSettle: (level: 'low' | 'high') => void
+}
+
 export type EngineOptions = {
   role: MotionRole
   open: boolean
   surface: MotionTarget
-  origin?: MotionTarget
+  origin?: MotionTarget | 'bottom'
   anchor?: string
   lead?: 'corner'
   backdrop?: MotionTarget | readonly MotionTarget[]
   behind?: MotionTarget
   entrance: boolean
+  linger: boolean | 'copy'
   detent?: { fraction: number; onReach: () => void }
+  levels?: Levels
   reducedMotion: boolean
   onClose: (reason: CloseReason) => void
 }
 
 const find = (target: MotionTarget | undefined) => (!target ? null : typeof target === 'function' ? target() : target.current)
 
+const dimsOf = (backdrop: EngineOptions['backdrop']) =>
+  (!backdrop ? [] : Array.isArray(backdrop) ? (backdrop as readonly MotionTarget[]) : [backdrop as MotionTarget])
+    .map(find)
+    .filter((dim) => dim !== null)
+
 /** `--motion-reduced`: the linear crossfade that stands in for all of it. */
 function reducedMs() {
-  const value = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--motion-reduced'))
-  return Number.isFinite(value) ? value : 200
+  const said = getComputedStyle(document.documentElement).getPropertyValue('--motion-reduced').trim()
+  const value = Number.parseFloat(said)
+  // The build writes `200ms` as `.2s`.
+  return Number.isFinite(value) ? value * (/[\d.]s$/.test(said) ? 1000 : 1) : 200
 }
 
 /** Inline styles painted over the component's own, and put back as they were. */
@@ -58,6 +82,8 @@ type Scene = {
   width: number
   height: number
   growth: Growth | null
+  /** From its top to the bottom of the screen: what a drag of a low sheet is judged by. */
+  fall: number
   /** The surface's own transform, which the motion's goes in front of. */
   base: string
   ground: string
@@ -74,6 +100,9 @@ type Scene = {
 
 /** How long a parent asked to close may take before the surface comes back. */
 const PARENT_MS = 600
+
+/** How far a surface led by its corner has come when it is off what opened it, and takes the pointer. */
+const CLEAR_OF_ORIGIN = 0.9
 
 /** The hairline can be carried this far above the surface's own top (px): more than any role gives. */
 const HAIRLINE_ABOVE = 100
@@ -93,6 +122,25 @@ function carryHairline(root: HTMLElement, travel: number): Animation | null {
   return line
 }
 
+/** For what measures around it once CSS transitions have ended: it has arrived, or a copy has taken its place. */
+const tellSettled = (element: HTMLElement | null | undefined) => element?.dispatchEvent(new Event('transitionend', { bubbles: true }))
+
+/** A mouse may be off the handle with its first move, before it has been dragged far enough to be held. */
+function holdOnceOutside(handle: HTMLElement, id: number) {
+  const press = new AbortController()
+  const { signal } = press
+  const over = () => press.abort()
+  document.addEventListener(
+    'pointermove',
+    ({ pointerId, target }) => {
+      if (pointerId === id && !(target instanceof Node && handle.contains(target))) handle.setPointerCapture?.(id)
+    },
+    { signal },
+  )
+  document.addEventListener('pointerup', over, { signal })
+  document.addEventListener('pointercancel', over, { signal })
+}
+
 type Goal = 'open' | 'home' | 'detent'
 
 /**
@@ -108,6 +156,17 @@ export function createSurfaceEngine(
   const receded = createPaint()
   const progress = createProgress({ onFrame: paint, onArrive: arrive })
   let scene: Scene | null = null
+  /** What sees itself out for a surface that is off the page, and one taken in case it is asked to. */
+  let copy: Copy | null = null
+  let taken: Copy | null = null
+  /** Its dims, whose refs are let go of before the surface's is. */
+  let dims: HTMLElement[] = []
+  /** The height between its `levels`: 0 the low one, 1 the high one. */
+  const level = createProgress({ onFrame: paintHeight, onArrive: levelArrived })
+  /** Its height, while that is the motion's. */
+  const sized = createPaint()
+  let levelGoal: number | null = null
+  let levelSpan = 0
   let hairline: Animation | null = null
   /** Watches the surface's size while it moves. */
   let size: ResizeObserver | null = null
@@ -118,21 +177,34 @@ export function createSurfaceEngine(
   let held = false
   /** Waiting for the parent to act on `onClose`. */
   let waiting: ReturnType<typeof setTimeout> | undefined
-  let drag: { id: number; from: number; pull: number; moved: number; samples: DragSample[]; height: number } | null = null
+  let drag: { id: number; from: number; pull: number; moved: number; samples: DragSample[]; height: number; fromLow: boolean } | null = null
+  let draggedLast = false
 
   const spec = (): MotionRoleSpec => MOTION_ROLES[options().role]
-  const travel = () => (scene?.growth && !options().reducedMotion ? scene.growth.inset.top : (scene?.height ?? 0))
+  /** It grows out of its own bottom edge, by its height. */
+  const rises = () => options().origin === 'bottom' && !options().reducedMotion
+  /** As high as it is when open, or on its way between its levels. */
+  const fullHeight = () => {
+    const { levels } = options()
+    return levels && !copy ? levels.low + (levels.high - levels.low) * level.value : (scene?.height ?? 0)
+  }
+  const travel = () => {
+    if (rises()) return fullHeight()
+    return scene?.growth && !options().reducedMotion ? scene.growth.inset.top : (scene?.height ?? 0)
+  }
+  const surfaceNow = () => copy?.surface ?? find(options().surface)
+  const slop = () => (options().levels && spec().drag?.tapSlop) || DRAG_SLOP
   const give = () => (options().detent ? 0 : (spec().drag?.give ?? 0))
 
   function measure(): Scene | null {
-    const { surface, origin, anchor: match, behind } = options()
-    const root = find(surface)
+    const { origin, anchor: match, behind } = options()
+    const root = surfaceNow()
     if (!root) return null
     // As laid out, not as painted.
     receded.clear()
     const box = root.getBoundingClientRect()
     if (!(box.width > 0) || !(box.height > 0)) return null
-    const from = find(origin)
+    const from = origin === 'bottom' ? null : find(origin)
     const home = from?.isConnected ? from.getBoundingClientRect() : null
     const look = getComputedStyle(root)
     const growth = growthFrom({
@@ -166,6 +238,7 @@ export function createSurfaceEngine(
       width: box.width,
       height: box.height,
       growth,
+      fall: Math.max(box.height, window.innerHeight - box.top),
       base: look.transform === 'none' ? '' : look.transform,
       ground: look.backgroundColor,
       hairline: Number.parseFloat(look.borderTopWidth) > 0 ? look.borderTopColor : 'transparent',
@@ -186,7 +259,7 @@ export function createSurfaceEngine(
    */
   function begin(): boolean {
     if (scene) {
-      const now = find(options().surface)
+      const now = surfaceNow()
       if (!now || now === scene.root) return true
       drop()
     }
@@ -204,7 +277,7 @@ export function createSurfaceEngine(
       if (come) progress.hold(1 - (1 - come) ** 3)
       animation.cancel()
     }
-    root.setAttribute('data-motion-moving', options().lead ?? spec().grows)
+    root.setAttribute('data-motion-moving', rises() ? 'height' : (options().lead ?? spec().grows))
     if (scene.growth && !options().lead) hairline = carryHairline(root, scene.growth.inset.top)
     return true
   }
@@ -212,7 +285,7 @@ export function createSurfaceEngine(
   /** Its size changed under way (a keyboard, a rotation): the same progress, of the new way. */
   function remeasure() {
     const root = scene?.root
-    if (!scene || !root) return
+    if (!scene || !root || rises()) return
     const box = root.getBoundingClientRect()
     const { width, height, growth } = scene
     // A carried or drifting surface keeps its size too, so the size alone tells.
@@ -235,6 +308,7 @@ export function createSurfaceEngine(
   /** Px below open. */
   function offset() {
     if (!held && options().reducedMotion) return dragged
+    if (rises()) return (1 - progress.value) * travel()
     if (!held && !scene?.growth) return dragged + (1 - progress.value) * DRIFT
     return (1 - progress.value) * travel()
   }
@@ -249,6 +323,8 @@ export function createSurfaceEngine(
   function paint() {
     if (!scene) return
     const { root, growth, base } = scene
+    // Carried over what was pressed: letting go there, or a second press, is still for that.
+    root.toggleAttribute('data-motion-passing', options().linger === 'copy' && options().lead === 'corner' && progress.value < CLEAR_OF_ORIGIN)
     const { reducedMotion, anchor, backdrop, behind } = options()
     const role = spec()
     const p = progress.value
@@ -258,7 +334,10 @@ export function createSurfaceEngine(
       moving.set(element, 'transform', `translate(${x}px, ${y}px) ${after}`)
     }
     let openness = clamp(p)
-    if (reducedMotion || !growth) {
+    if (rises()) {
+      moving.set(root, 'opacity', String(smoothstep(0, 0.2, p)))
+      paintHeight()
+    } else if (reducedMotion || !growth) {
       // Fades where it stands; a finger still carries it.
       moving.set(root, 'will-change', 'transform, opacity')
       moving.set(root, 'transform', down === 0 ? base : `translate(0px, ${down}px) ${base}`)
@@ -293,9 +372,8 @@ export function createSurfaceEngine(
         for (const start of scene.starts) move(start, 0, parts.start)
       }
     }
-    for (const target of !backdrop ? [] : Array.isArray(backdrop) ? (backdrop as readonly MotionTarget[]) : [backdrop as MotionTarget]) {
-      const dim = find(target)
-      for (const animation of dim?.getAnimations?.() ?? []) animation.cancel()
+    for (const dim of copy?.dims ?? dimsOf(backdrop)) {
+      for (const animation of dim.getAnimations?.() ?? []) animation.cancel()
       moving.set(dim, 'opacity', String(openness))
     }
     recede(role, find(behind), openness)
@@ -311,11 +389,13 @@ export function createSurfaceEngine(
     dragged = 0
     held = false
     moving.clear()
+    if (!level.running) sized.clear()
     if (!was) return
     recede(spec(), find(options().behind), 1, false)
     // Where it is now, before its transitions are given back.
     void was.root.offsetHeight
     was.root.removeAttribute('data-motion-moving')
+    was.root.removeAttribute('data-motion-passing')
     // What placed itself by a part that was moving looks again.
     for (const part of [...was.ends, ...was.starts]) part.dispatchEvent(new Event('scroll'))
   }
@@ -324,7 +404,11 @@ export function createSurfaceEngine(
   function reset() {
     clearTimeout(waiting)
     progress.hold(1)
+    level.hold(level.value)
+    sized.clear()
+    dropCopy()
     scene?.root.removeAttribute('data-motion-moving')
+    scene?.root.removeAttribute('data-motion-passing')
     drop()
     goal = 'open'
     drag = null
@@ -340,6 +424,13 @@ export function createSurfaceEngine(
     size = null
     dropHairline()
     scene = null
+  }
+
+  function dropCopy() {
+    const home = copy?.surface.parentElement
+    copy?.remove()
+    copy = null
+    tellSettled(home)
   }
 
   function dropHairline() {
@@ -359,6 +450,7 @@ export function createSurfaceEngine(
       goal = 'open'
       if (options().open) flushSync(() => options().onClose('arrived'))
       if (!options().open) {
+        if (copy) reset()
         tell.gone()
         return
       }
@@ -409,7 +501,7 @@ export function createSurfaceEngine(
 
   function goHome(by: Spring, speed?: number) {
     if (begin()) setClosing(true)
-    if (scene && held && (!scene.growth || options().reducedMotion)) {
+    if (scene && held && !rises() && (!scene.growth || options().reducedMotion)) {
       // Dragged with nowhere to go home to: it fades from there.
       dragged = offset()
       held = false
@@ -419,19 +511,43 @@ export function createSurfaceEngine(
     go('home', by, speed)
   }
 
+  /** As it lies there without the motion, and what dims the page behind it. */
+  function copyOf(element: HTMLElement) {
+    moving.clear()
+    element.removeAttribute('data-motion-moving')
+    element.removeAttribute('data-motion-passing')
+    return takeCopy(element, dims.filter((dim) => dim.isConnected))
+  }
+
   function release(event: PointerEvent<HTMLElement>, cancelled: boolean) {
     const rules = spec().drag
     if (!drag || drag.id !== event.pointerId || !rules) return
-    const { samples, moved, height } = drag
+    const { samples, moved, height, fromLow } = drag
+    const { levels } = options()
     drag = null
-    if (cancelled || moved < DRAG_SLOP) {
+    if (cancelled || moved < slop()) {
       // A press, not a drag: on to where it was going.
+      if (levels) toLevel(levels.at === 'high' ? 1 : 0)
       if (goal !== 'open' || progress.value !== 1) go(goal, spec().settle, 0)
       return
     }
     const down = scene ? offset() : dragged
     const speed = releaseSpeed(samples, event.timeStamp, rules.restMs)
     const way = Math.max(1, travel())
+    if (levels) {
+      draggedLast = true
+      // Flicked down from the higher one it stops at the lower; dragged well past that, it closes.
+      if (down > 0 && dismisses({ offset: down, speed: fromLow ? speed : 0, moved, height: scene?.fall ?? height }, rules)) {
+        goHome(spec().settle, -speed / way)
+        return
+      }
+      const span = levels.high - levels.low
+      const next = down > 0 ? 'low' : settleLevel(level.value * span, span, speed, rules.flick)
+      toLevel(next === 'high' ? 1 : 0, span > 0 ? -speed / span : 0)
+      if (scene || dragged) go('open', spec().settle, Math.min(-speed / way, Math.max(0, 1 - progress.value) * spec().settle.pace))
+      if (next !== levels.at) flushSync(() => levels.onSettle(next))
+      return
+    }
     if (!dismisses({ offset: down, speed, moved, height }, rules)) {
       // With the finger's speed, but not past open.
       go('open', spec().settle, Math.min(-speed / way, Math.max(0, 1 - progress.value) * spec().settle.pace))
@@ -442,12 +558,56 @@ export function createSurfaceEngine(
     }
   }
 
+  function paintHeight() {
+    const down = scene && rises() ? Math.max(0, offset()) : 0
+    sized.set(surfaceNow(), 'height', `${fullHeight() - down}px`)
+  }
+
+  function levelArrived() {
+    if (!scene) sized.clear()
+    tellSettled(find(options().surface))
+  }
+
+  function toLevel(to: number, speed?: number) {
+    levelGoal = to
+    const box = find(options().surface)?.getBoundingClientRect()
+    if (options().reducedMotion || !box || !(box.height > 0) || level.value === to) {
+      level.hold(to)
+      levelArrived()
+      return
+    }
+    level.to(to, spec().settle, speed)
+    if (level.running) paintHeight()
+  }
+
   return {
+    /** Laid out at its other level, or at the same one of another height: on from the height it has. */
+    level() {
+      const { levels, open } = options()
+      if (!levels) return
+      const span = levels.high - levels.low
+      const to = levels.at === 'high' ? 1 : 0
+      if (!open || levelGoal === null) {
+        // Nobody has seen it at another.
+        levelGoal = to
+        level.hold(to)
+      } else if (!drag) {
+        if (span > 0 && levelSpan > 0 && span !== levelSpan) level.hold((level.value * levelSpan) / span)
+        if (!level.running || levelGoal !== to) toLevel(to, level.speed)
+      }
+      levelSpan = span
+    },
     /** Open: from its origin, or, `at rest`, simply there. Turned round if it was on its way out. */
     enter(animated: boolean) {
       drag = null
+      dims = dimsOf(options().backdrop)
       clearTimeout(waiting)
       setClosing(false)
+      if (spec().byKey === 'instant' && lastInputWasKey()) {
+        reset()
+        return
+      }
+      dropCopy()
       const under = scene !== null
       if (!begin()) {
         if (under) reset()
@@ -481,38 +641,91 @@ export function createSurfaceEngine(
       drag = null
       goHome(spec().close)
     },
+    /** Its element, just before it is off the page: for a surface that leaves as a copy. */
+    detach(element: HTMLElement) {
+      if (options().linger === 'copy' && !copy) taken = copyOf(element)
+    },
+    /** Closed by the parent, and off the page with this commit: a copy of it sees itself out. */
+    leaveAsCopy() {
+      const element = find(options().surface)
+      // Home already: this is the parent acting on `onClose`.
+      const home = scene !== null && progress.value === 0
+      const left = home || (spec().byKey === 'instant' && lastInputWasKey()) ? null : element ? copyOf(element) : taken
+      taken = null
+      drag = null
+      if (!left) {
+        reset()
+        return
+      }
+      // A library takes its own off the page a moment after the parent has closed it, still before paint.
+      queueMicrotask(() => {
+        if (options().open) return
+        if (!left.place()) {
+          reset()
+          return
+        }
+        copy = left
+        sized.clear()
+        goHome(spec().close)
+        tellSettled(left.surface)
+      })
+    },
     reset,
     isClosing: () => closing,
     pointerDown(event: PointerEvent<HTMLElement>) {
       // A button in the header is pressed, not dragged.
       if (!spec().drag || drag || event.button > 0) return
-      if ((event.target as HTMLElement).closest('button, a, textarea, input, select')) return
+      // One with levels may be dragged by a button too: its name, which opens and closes it.
+      const { levels } = options()
+      if ((event.target as HTMLElement).closest(levels ? 'a, textarea, input, select' : 'button, a, textarea, input, select')) return
+      draggedLast = false
       const at = scene ? offset() : 0
       if (scene) progress.hold(progress.value)
+      if (levels) level.hold(level.value)
+      // With levels, up from the lower one is less than none.
+      const from = levels ? at - level.value * (levels.high - levels.low) : at
       drag = {
         id: event.pointerId,
         from: event.clientY,
-        pull: pullFor(at, give()),
+        pull: levels ? from : pullFor(from, give()),
         moved: 0,
-        samples: [{ at: event.timeStamp, offset: at }],
+        samples: [{ at: event.timeStamp, offset: from }],
         height: find(options().surface)?.getBoundingClientRect().height ?? 0,
+        fromLow: level.value === 0,
       }
-      event.currentTarget.setPointerCapture?.(event.pointerId)
+      // Held from the start, a press would no longer be a click on what it was on.
+      if (!levels) event.currentTarget.setPointerCapture?.(event.pointerId)
+      else holdOnceOutside(event.currentTarget, event.pointerId)
     },
     pointerMove(event: PointerEvent<HTMLElement>) {
       const rules = spec().drag
+      const { levels } = options()
       if (!drag || drag.id !== event.pointerId || !rules) return
       const distance = event.clientY - drag.from
       if (distance === 0 && drag.moved === 0) return
       drag.moved = Math.max(drag.moved, Math.abs(distance))
       // On its way out, only a real drag catches it; a press lets it go on.
-      if (closing && drag.moved < DRAG_SLOP) return
+      if ((closing || levels) && drag.moved < slop()) return
+      const pull = drag.pull + distance
+      if (levels) {
+        event.currentTarget.setPointerCapture?.(event.pointerId)
+        const span = levels.high - levels.low
+        const up = Math.min(span, Math.max(0, -pull))
+        level.hold(span > 0 ? up / span : 0)
+        paintHeight()
+        if (!scene && pull <= 0) {
+          drag.samples = trackSample(drag.samples, { at: event.timeStamp, offset: 0 - up }, rules.restMs)
+          return
+        }
+      }
       const measured = begin()
       goal = 'open'
       setClosing(false)
       held = true
-      const down = offsetFor(drag.pull + distance, measured && scene?.growth ? travel() : Number.POSITIVE_INFINITY, give())
-      drag.samples = trackSample(drag.samples, { at: event.timeStamp, offset: down }, rules.restMs)
+      const way = measured && (scene?.growth || rises()) ? travel() : Number.POSITIVE_INFINITY
+      const down = offsetFor(levels ? Math.max(0, pull) : pull, way, give())
+      const offsetNow = levels && pull < 0 ? Math.max(pull, levels.low - levels.high) : down
+      drag.samples = trackSample(drag.samples, { at: event.timeStamp, offset: offsetNow }, rules.restMs)
       if (measured) {
         progress.hold(1 - down / Math.max(1, travel()))
         paint()
@@ -524,5 +737,12 @@ export function createSurfaceEngine(
     },
     pointerUp: (event: PointerEvent<HTMLElement>) => release(event, false),
     pointerCancel: (event: PointerEvent<HTMLElement>) => release(event, true),
+    /** The click a browser sends after a drag is none. */
+    click(event: SyntheticEvent) {
+      if (!draggedLast) return
+      draggedLast = false
+      event.preventDefault()
+      event.stopPropagation()
+    },
   }
 }

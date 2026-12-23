@@ -48,3 +48,9 @@ export function dismisses(
   if (moved >= FLICK_MIN && Math.abs(speed) > rules.flick) return speed > 0
   return height > 0 && offset > height * rules.dismissFraction
 }
+
+/** Which of its two heights a surface let go between them settles at: `up` px over the lower one, a flick up or down first, else the nearer. */
+export function settleLevel(up: number, span: number, speed: number, flick: number): 'low' | 'high' {
+  if (Math.abs(speed) > flick) return speed > 0 ? 'low' : 'high'
+  return up > span / 2 ? 'high' : 'low'
+}

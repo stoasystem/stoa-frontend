@@ -2,7 +2,7 @@ import * as Menu from '@radix-ui/react-dropdown-menu'
 import { Check, ChevronDown, Languages } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ICON, TOUCH_TARGET } from '@/components/base/sizes'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuPanel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { languageNameKeys, useChangeLanguage } from '@/hooks/i18n/useChangeLanguage'
 import { languageOptions, supportedLanguages, type SupportedLanguage } from '@/i18n/languages'
 import { cn } from '@/lib/utils'
@@ -168,8 +168,8 @@ function SkyLanguageMenu({ className }: { className?: string }) {
   const currentLanguage = languageOptions.find((language) => language.code === current) ?? languageOptions[0]
 
   return (
-    <Menu.Root>
-      <Menu.Trigger
+    <DropdownMenu>
+      <DropdownMenuTrigger
         className={cn(
           'inline-flex cursor-pointer items-center justify-center gap-1 border-0 bg-transparent px-2 text-[15px] font-semibold text-[color:var(--on-sky-plain)] transition-opacity duration-[var(--motion-press)] ease-out hover:opacity-70',
           className,
@@ -184,27 +184,25 @@ function SkyLanguageMenu({ className }: { className?: string }) {
       >
         <span translate="no" className="notranslate">{currentLanguage.shortLabel}</span>
         <ChevronDown aria-hidden="true" size={16} strokeWidth={ICON.stroke} />
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Content align="end" sideOffset={6} collisionPadding={8} className={SKY_MENU_PANEL}>
-          <Menu.RadioGroup value={current}>
-            {supportedLanguages.map((code) => (
-              <Menu.RadioItem
-                key={code}
-                value={code}
-                lang={code}
-                onSelect={() => changeLanguage(code)}
-                className={SKY_MENU_ITEM}
-              >
-                <span className="flex-1">{t(languageNameKeys[code])}</span>
-                <Menu.ItemIndicator>
-                  <Check aria-hidden="true" size={16} strokeWidth={ICON.stroke} className="text-accent" />
-                </Menu.ItemIndicator>
-              </Menu.RadioItem>
-            ))}
-          </Menu.RadioGroup>
-        </Menu.Content>
-      </Menu.Portal>
-    </Menu.Root>
+      </DropdownMenuTrigger>
+      <DropdownMenuPanel align="end" sideOffset={6} collisionPadding={8} className={SKY_MENU_PANEL}>
+        <Menu.RadioGroup value={current}>
+          {supportedLanguages.map((code) => (
+            <Menu.RadioItem
+              key={code}
+              value={code}
+              lang={code}
+              onSelect={() => changeLanguage(code)}
+              className={SKY_MENU_ITEM}
+            >
+              <span className="flex-1">{t(languageNameKeys[code])}</span>
+              <Menu.ItemIndicator>
+                <Check aria-hidden="true" size={16} strokeWidth={ICON.stroke} className="text-accent" />
+              </Menu.ItemIndicator>
+            </Menu.RadioItem>
+          ))}
+        </Menu.RadioGroup>
+      </DropdownMenuPanel>
+    </DropdownMenu>
   )
 }

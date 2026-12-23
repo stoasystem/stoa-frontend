@@ -479,10 +479,6 @@ export const SHEET = {
   clearancePx: 16,
   /** Expanded: at most this share of the stage's height. */
   expandedMax: 0.55,
-  /** A press on the sheet's head that moves less than this is a tap (it toggles), not a drag. */
-  tapSlopPx: 6,
-  /** Let go faster than this (px/ms) up or down, the sheet follows the flick; slower, it settles at the nearer state. */
-  flickSpeed: 0.4,
 } as const
 
 /**

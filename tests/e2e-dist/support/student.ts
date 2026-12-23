@@ -40,6 +40,8 @@ export type Conversation = { id: string; subject: string | null; grade: string; 
  * is still being written.
  */
 export class StudentWorld {
+  /** The map has a second star, "Adding fractions", beside the one it always has. */
+  secondStar = false
   readonly conversations = new Map<string, Conversation>()
   readonly commands = new Map<string, Command>()
   /** Answers finish on their own after this many reads of their progress, unless held. */
@@ -300,6 +302,8 @@ export class StudentWorld {
       skills: [],
       chapter: this.newcomer ? { lessonCount: 2, lessonsDone: 0, nextLesson: null } : { lessonCount: 2, lessonsDone: 1, nextLesson: null },
     }
+    // Beside it in the same constellation, for a world that needs a second star.
+    const adding = { ...reducing, unitId: 'adding', name: 'Adding fractions', order: 1, state: 'ready', progress: 0, recommendation: null, x: 0.75 }
     this.backend.on('GET', '/practice/review/summary', ({ headers }) =>
       headers.authorization === `Bearer ${ACCESS_TOKEN}` ? { status: 200, body: this.reviewSummary } : { status: 401, body: { detail: 'Not authenticated' } },
     )
@@ -308,7 +312,10 @@ export class StudentWorld {
       body: {
         subjectId: 'math',
         focus: 'reducing',
-        stars: [{ ...reducing, relation: 'focus', prerequisiteUnitIds: [], practiceSets: [] }],
+        stars: [
+          { ...reducing, relation: 'focus', prerequisiteUnitIds: [], practiceSets: [] },
+          ...(this.secondStar ? [{ ...adding, relation: 'nebula', prerequisiteUnitIds: [], practiceSets: [] }] : []),
+        ],
       },
     }))
     // Read when asked: "About you" saves a year group, and the sky read again recommends by it.
@@ -323,7 +330,7 @@ export class StudentWorld {
         subjectId: 'math',
         galaxies: [{ subjectId: 'math', name: 'Mathematics', lit: 0, total: 1, enrolled: true }],
         nebulae: [{ topicId: 'fractions', name: 'Fractions', order: 0, subjectId: 'math' }],
-        stars: [graded()],
+        stars: this.secondStar ? [graded(), adding] : [graded()],
         prerequisites: [],
         summary: { lit: 0, total: 1, streakDays: 0, score: 0 },
       },
