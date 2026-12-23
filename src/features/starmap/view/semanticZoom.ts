@@ -131,6 +131,8 @@ export const CLUSTER_FRAME = {
   phone: {
     /** 含选中星的锁定环。 */
     padX: 40,
+    /** 星名离画面左右边至少这么远，同页头与底部控件的边距。 */
+    edgePx: 16,
     padTop: 20,
     padBottom: 40,
     navPx: 134,
