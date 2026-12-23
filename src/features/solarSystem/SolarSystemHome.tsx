@@ -6,21 +6,28 @@
  * share lit drawn as a gold arc round it; a planet opens its own sky
  * (`/map/:subjectId`). "Continue" leads to the star the student was last on.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { ChevronRight, Flame } from 'lucide-react'
-import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAskUsagePeriod } from '@/features/ask/useAskUsagePeriod'
 import { chapterPath } from '@/features/chapter/useChapter'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { useStarMapSource } from '@/features/starmap/starMapSource'
 import { DEFAULT_SUBJECT_ID, DEMO_STAR_COUNT, fixtureSizeFrom, useStarMap } from '@/features/starmap/useStarMap'
 import { subjectOfNebula } from '@/features/starmap/model/starMap'
-import { clusterPath, pathForTarget } from '@/features/starmap/view/layers'
+import { isWide, pathForTarget, type CarouselWish } from '@/features/starmap/view/layers'
+import { useTopBarSlot } from '@/layouts/topBarSlot'
 import { NOT_ENROLLED_DIM } from '@/features/starmap/view/sky'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
+import { Fraction } from '@/components/common/Numerals'
+import { TOUCH_REACH } from '@/components/base/Button'
+import { M3_COMMON_BUTTON } from '@/components/base/sizes'
 import type { ReviewReturnState } from '@/features/starmap/view/reviewReturn'
 import { PHONE, SOLAR, keepInside, placePhone, placeWide, slot, swayEnds, type Placed } from '@/features/solarSystem/layout'
+import { ConstellationSearch, FIND_BUTTON } from '@/features/starmap/components/ConstellationSearch'
+import { jumpRoute, type JumpTarget } from '@/features/starmap/search/searchIndex'
 import {
   CONSTELLATIONS_PATH,
   continueTarget,
@@ -29,11 +36,15 @@ import {
   planetsOf,
   reviewDueBySubject,
   reviewTarget,
+  startSubjectOf,
   takenOf,
   type ContinueTarget,
   type HomeStart,
   type Planet,
 } from '@/features/solarSystem/solarHome'
+import { BrighterLine, GalaxyRevealBubble, HomeCards } from '@/features/solarSystem/HomeFirstRun'
+import { useHomeFirstRun } from '@/features/solarSystem/useHomeFirstRun'
+import { isNewcomer } from '@/features/starmap/onboarding/firstLanding'
 import { swayPeriod, useMotionPaused, useOnceInSession } from '@/lib/attention'
 import { collectionOf } from '@/features/collection/collection'
 import { HomeCollectionCard } from '@/features/collection/HomeCollectionCard'
@@ -49,6 +60,16 @@ const CARD_WIDTH = 336
 const CARD_WIDE_ABOVE = 440
 /** 卡 137：收藏卡在右下，宽的时候与继续卡对称；放不下这么宽就不放，比这宽才写徽章下的星座名。 */
 const ALBUM = { wide: 420, min: 300, named: 400 }
+/** 「继续」按钮：与星图上的按钮同一 M3 常用按钮，40 高、14/500、两侧 24；触屏点击区伸到 44。 */
+const PRIMARY_SIZE: CSSProperties = {
+  height: M3_COMMON_BUTTON.height,
+  paddingLeft: M3_COMMON_BUTTON.filledPaddingX,
+  paddingRight: M3_COMMON_BUTTON.filledPaddingX,
+  fontSize: M3_COMMON_BUTTON.fontSize,
+  lineHeight: `${M3_COMMON_BUTTON.lineHeight}px`,
+  fontWeight: M3_COMMON_BUTTON.fontWeight,
+  ['--touch-reach' as string]: `${(44 - M3_COMMON_BUTTON.height) / 2}px`,
+}
 
 function useBoxSize() {
   const ref = useRef<HTMLDivElement>(null)
@@ -123,7 +144,13 @@ export function SolarSystemHome() {
   const planets = useMemo(() => planetsOf(map.subjects), [map.subjects])
   // "Continue", the review link and the sun count the subjects taken, as the collection on /me does.
   const taken = useMemo(() => takenOf(planets), [planets])
-  const next = useMemo(() => continueTarget(map, taken, last), [map, taken, last])
+  // A new student's first steps (the cards, the galaxy shown, and after the first star lit).
+  const run = useHomeFirstRun(map, ownerId)
+  const named = run.aboutYou.subjects
+  const startSubject = useMemo(() => startSubjectOf(map, planets, named), [map, planets, named])
+  // A newcomer has no subject last opened: "Continue learning" starts where the galaxy points to.
+  const newcomer = isNewcomer(map)
+  const next = useMemo(() => continueTarget(map, taken, last ?? (newcomer ? (startSubject ?? undefined) : undefined)), [map, taken, last, newcomer, startSubject])
   const review = useMemo(() => reviewTarget(map, taken), [map, taken])
   const due = useMemo(() => reviewDueBySubject(map), [map])
   const starts = useMemo(() => new Map(planets.map((planet) => [planet.subjectId, homeStartOf(map, planet.subjectId)])), [map, planets])
@@ -156,72 +183,114 @@ export function SolarSystemHome() {
   const cardBox = useHeight()
   const albumBox = useHeight()
   const gutter = SOLAR_GUTTER
-  // 收藏卡：手机在继续卡下面；宽屏在右下，与继续卡对称；右边放不下时（平板竖屏一档）也叠在继续卡下面。
+  // 收藏卡：宽屏在右下，与继续卡对称；右边放不下时（平板竖屏一档）叠在继续卡下面。手机上不放（卡 139 补）：
+  // 行星一列需要那块地方；收藏册仍从标题「我的星空」和「我」页进得去。
   const sideRoom = box.width - CARD_WIDE_ABOVE - 3 * gutter
   const stacked = !phone && !beside && sideRoom < ALBUM.min
-  const albumWidth = phone ? box.width : beside ? CARD_WIDTH : stacked ? Math.min(CARD_WIDE_ABOVE, box.width - 2 * gutter) : Math.min(ALBUM.wide, sideRoom)
-  const album = collection.total > 0 && box.width > 0 && albumWidth >= ALBUM.min
-  const albumRoom = (phone || stacked) && album && albumBox.height > 0 ? albumBox.height + gutter / 2 : 0
+  const albumWidth = beside ? CARD_WIDTH : stacked ? Math.min(CARD_WIDE_ABOVE, box.width - 2 * gutter) : Math.min(ALBUM.wide, sideRoom)
+  const album = !phone && collection.total > 0 && box.width > 0 && albumWidth >= ALBUM.min
+  const albumRoom = stacked && album && albumBox.height > 0 ? albumBox.height + gutter / 2 : 0
+  // Side by side on a wide screen: the continue card and the collection share one row.
+  const paired = !phone && !stacked && (card || album)
   const tallest = Math.max(card ? cardBox.height : 0, album && !phone && !stacked ? albumBox.height : 0)
   const grown = card || (album && !phone && !stacked) ? Math.min(SOLAR.card.growMax, Math.max(0, tallest - (beside ? SOLAR.card.beside : SOLAR.card.above))) : 0
   const reserve = ((card || album) && !beside ? SOLAR.reserve.above : SOLAR.reserve.beside) + lift + grown + (stacked && card ? albumRoom : 0)
-  const layout = phone ? placePhone(orbits, box.width, box.height, lift + grown + albumRoom) : placeWide(orbits, box.width, box.height, reserve)
+  // 卡 139：手机上量每颗行星名字块的高度，一列放不下就往下排、页面滚动。
+  const [rows, setRows] = useState<number[]>([])
+  const onRow = useCallback((index: number, height: number) => {
+    setRows((before) => {
+      if (before[index] === height) return before
+      const after = [...before]
+      after[index] = height
+      return after
+    })
+  }, [])
+  const sectionRef = useRef<HTMLElement>(null)
+  const layout = phone ? placePhone(orbits, box.width, box.height, lift + grown, rows) : placeWide(orbits, box.width, box.height, reserve)
   const scale = 'scale' in layout ? layout.scale : 1
   const dense = 'dense' in layout && layout.dense
   const column = 'column' in layout && layout.column
-  const lastOrbit = planets.find((planet) => planet.subjectId === next?.subjectId)?.orbit ?? null
+  // While the galaxy is shown to a newcomer, the start beacon is the one call on it: no "last time here";
+  // nor for a newcomer who has opened no subject yet, as there was no last time.
+  const lastSubject = run.revealing || (newcomer && !last) ? null : (next?.subjectId ?? null)
+  const lastOrbit = planets.find((planet) => planet.subjectId === lastSubject)?.orbit ?? null
+  const finishReveal = run.revealing ? run.finishReveal : undefined
 
   return (
-    <section data-solar-home={phone ? 'phone' : 'wide'} data-attn-paused={paused || undefined} aria-labelledby="solar-title">
+    <section ref={sectionRef} data-solar-home={phone ? 'phone' : 'wide'} data-solar-first-run={run.stage ?? undefined} data-attn-paused={paused || undefined} aria-labelledby="solar-title">
       {/* Drawn unmeasured too: the heading must be there when focus arrives (#406). */}
-      <div ref={box.ref} className="absolute inset-0">
-        <Orbits phone={phone} sun={layout.sun} planets={layout.planets} orbits={orbits} scale={scale} hot={hot} last={lastOrbit} />
-        <SunTitle sun={layout.sun} lit={lit} total={total} streak={map.summary.streakDays} />
-        {planets.map((planet, index) => (
-          <PlanetLink
-            key={planet.subjectId}
-            planet={planet}
-            placed={layout.planets[index]}
-            phone={phone}
-            side={column || index % 2 === 0 ? 'left' : 'right'}
-            last={next?.subjectId === planet.subjectId}
-            due={due.get(planet.subjectId) ?? 0}
-            dense={dense}
-            centreY={layout.sun.y}
-            sway={phone || still ? null : swayEnds(planet.orbit, scale)}
-            still={still}
-            blink={blink}
-            start={starts.get(planet.subjectId) ?? null}
-            room={box.width}
-            onHot={setHot}
-          />
-        ))}
-        <div aria-hidden="true" className="solar-orbs" />
-        {card && (
-          <ContinueCard
-            next={next}
-            review={review}
-            planet={next ? planets.find((planet) => planet.subjectId === next.subjectId) : undefined}
-            sky={map}
-            boxRef={cardBox.ref}
-            blink={blink}
-            phone={phone}
-            beside={beside}
-            lift={lift + albumRoom}
-          />
-        )}
-        {album && (
-          <HomeCollectionCard
-            collection={collection}
-            sky={map}
-            fresh={fresh}
-            phone={phone}
-            compact={phone || albumWidth < ALBUM.named}
-            boxRef={albumBox.ref}
-            style={{ position: 'absolute', zIndex: 4, ...albumPlace(phone, beside, lift, albumWidth, stacked) }}
-          />
-        )}
+      <div ref={box.ref} data-solar-box className={phone ? 'absolute inset-0 overflow-y-auto overscroll-contain' : 'absolute inset-0'} data-solar-scroll={phone || undefined}>
+        <div className="relative w-full" style={{ height: 'height' in layout ? layout.height : '100%' }}>
+          <Orbits phone={phone} sun={layout.sun} planets={layout.planets} orbits={orbits} scale={scale} hot={hot} last={lastOrbit} />
+          <SunTitle sun={layout.sun} lit={lit} total={total} streak={map.summary.streakDays} grow={run.brighter} />
+          {planets.map((planet, index) => (
+            <PlanetLink
+              key={planet.subjectId}
+              planet={planet}
+              placed={layout.planets[index]}
+              phone={phone}
+              side={column || index % 2 === 0 ? 'left' : 'right'}
+              last={lastSubject === planet.subjectId}
+              beacon={run.revealing && startSubject === planet.subjectId}
+              onChoose={finishReveal}
+              due={due.get(planet.subjectId) ?? 0}
+              dense={dense}
+              centreY={layout.sun.y}
+              sway={phone || still ? null : swayEnds(planet.orbit, scale)}
+              still={still}
+              blink={blink}
+              start={starts.get(planet.subjectId) ?? null}
+              room={box.width}
+              onHot={setHot}
+              onRow={(height) => onRow(index, height)}
+            />
+          ))}
+          <div aria-hidden="true" className="solar-orbs" />
+          <HomeSearch map={map} subjectId={next?.subjectId ?? taken[0]?.subjectId ?? map.subject.subjectId} width={box.width} getContainer={() => sectionRef.current} />
+          {(() => {
+            const continueCard = card && (
+              <ContinueCard
+                next={next}
+                review={review}
+                planet={next ? planets.find((planet) => planet.subjectId === next.subjectId) : undefined}
+                sky={map}
+                boxRef={cardBox.ref}
+                blink={blink}
+                phone={phone}
+                beside={beside}
+                lift={lift + (stacked ? albumRoom : 0)}
+                inRow={paired}
+                onChoose={finishReveal}
+                brighter={run.brighter ? run.dismissBrighter : undefined}
+              />
+            )
+            const albumCard = album && (
+              <HomeCollectionCard
+                collection={collection}
+                sky={map}
+                fresh={fresh}
+                compact={albumWidth < ALBUM.named}
+                boxRef={albumBox.ref}
+                style={paired ? { width: albumWidth, marginLeft: 'auto' } : { position: 'absolute', zIndex: 4, ...albumPlace(beside, lift, albumWidth, stacked) }}
+              />
+            )
+            // Side by side, the two cards are one row: the same top and foot, as tall as the taller.
+            return paired ? (
+              <div data-solar-cards className="solar-cards" style={{ bottom: beside ? 'var(--space-20)' : `calc(var(--page-bottom-inset, 0px) + var(--space-16) + ${lift}px)` }}>
+                {continueCard}
+                {albumCard}
+              </div>
+            ) : (
+              <>
+                {continueCard}
+                {albumCard}
+              </>
+            )
+          })()}
+        </div>
       </div>
+      <HomeCards run={run} galaxies={map.subjects} />
+      {run.revealing && <GalaxyRevealBubble onDismiss={run.finishReveal} />}
     </section>
   )
 }
@@ -229,9 +298,8 @@ export function SolarSystemHome() {
 /** 卡 137：卡片离屏幕边的距离，即 --space-24。 */
 const SOLAR_GUTTER = 24
 
-function albumPlace(phone: boolean, beside: boolean, lift: number, width: number, stacked: boolean) {
+function albumPlace(beside: boolean, lift: number, width: number, stacked: boolean) {
   if (stacked) return { left: 'var(--space-24)', bottom: `calc(var(--page-bottom-inset, 0px) + var(--space-16) + ${lift}px)`, width }
-  if (phone) return { left: 'var(--space-12)', right: 'var(--space-12)', bottom: `calc(var(--page-bottom-inset, 0px) + var(--space-12) + ${lift}px)` }
   if (beside) return { right: 'var(--space-24)', bottom: 'var(--space-20)', width }
   return { right: 'var(--space-24)', bottom: `calc(var(--page-bottom-inset, 0px) + var(--space-16) + ${lift}px)`, width }
 }
@@ -306,7 +374,7 @@ function Orbits({
 const LAST_RING = { r: 56, still: 63 }
 
 /** A planet's glyph with its share lit as a gold arc round it; the planet last studied ripples a gold ring (card 137). */
-function Lit({ body, size, share, last, still }: { body: Planet['body'] | 'sun'; size: number; share: number; last?: boolean; still?: boolean }) {
+function Lit({ body, size, share, last, still, badge, beacon, grow }: { body: Planet['body'] | 'sun'; size: number; share: number; last?: boolean; still?: boolean; badge?: ReactNode; beacon?: boolean; grow?: boolean }) {
   // Round the body, clear of the sun's rays.
   const r = body === 'sun' ? 62 : 48
   return (
@@ -314,19 +382,34 @@ function Lit({ body, size, share, last, still }: { body: Planet['body'] | 'sun';
       <PlanetGlyph body={body} size={`${size}px`} />
       <svg aria-hidden="true" viewBox="-72 -72 144 144" width={size} height={size} data-solar-ring={Math.round(share * 100)}>
         <circle className="solar-ring-track" r={r} />
-        {share > 0 && <circle className="solar-ring-lit" r={r} pathLength={100} strokeDasharray={`${share * 100} 100`} transform="rotate(-90)" />}
+        {share > 0 && (
+          <circle className={grow ? 'solar-ring-lit solar-ring-grow' : 'solar-ring-lit'} data-solar-ring-grow={grow || undefined} r={r} pathLength={100} strokeDasharray={`${share * 100} 100`} transform="rotate(-90)" />
+        )}
         {last && (
           <g data-solar-last-ring={still ? 'still' : 'ripple'}>
             <circle className="solar-last-ring" r={LAST_RING.r} />
             {still ? <circle className="solar-last-ring" r={LAST_RING.still} /> : <circle className="solar-last-ring attn-ripple" r={LAST_RING.r} />}
           </g>
         )}
+        {/* The start beacon of the motion library (卡 137): two thin rings going out; reduced motion keeps one, still. */}
+        {beacon && (
+          <g data-solar-beacon>
+            <circle className="solar-last-ring attn-beacon" data-attn-ring="1" r={LAST_RING.r} />
+            <circle className="solar-last-ring attn-beacon" data-attn-ring="2" r={LAST_RING.r} />
+          </g>
+        )}
       </svg>
+      {badge && (
+        // On the progress ring at its top right (45°), whatever the planet's size.
+        <span className="solar-due-anchor" style={{ left: size / 2 + (size * r * Math.SQRT1_2) / 144, top: size / 2 - (size * r * Math.SQRT1_2) / 144 }}>
+          {badge}
+        </span>
+      )}
     </span>
   )
 }
 
-function SunTitle({ sun, lit, total, streak }: { sun: { x: number; y: number; size: number }; lit: number; total: number; streak: number }) {
+function SunTitle({ sun, lit, total, streak, grow = false }: { sun: { x: number; y: number; size: number }; lit: number; total: number; streak: number; grow?: boolean }) {
   const { t } = useTranslation('starmap')
   const title = t('solarSystem.title')
   const count = t('summary.lit', { lit, total })
@@ -343,7 +426,7 @@ function SunTitle({ sun, lit, total, streak }: { sun: { x: number; y: number; si
       <span className="flex flex-col items-center text-center">
         <h1 id="solar-title" className="solar-title solar-label">{title}</h1>
         <span className="solar-tags">
-          <span className="solar-caption solar-label" data-solar-total>{count}</span>
+          <span className={grow ? 'solar-caption solar-label attn-pop' : 'solar-caption solar-label'} data-solar-total>{count}</span>
           {streak > 0 && (
             <span id="solar-streak" className="solar-streak" data-solar-streak={streak}>
               <Flame aria-hidden="true" className="solar-streak-icon" />
@@ -353,9 +436,35 @@ function SunTitle({ sun, lit, total, streak }: { sun: { x: number; y: number; si
         </span>
       </span>
       <span data-solar-sun>
-        <Lit body="sun" size={sun.size} share={total > 0 ? lit / total : 0} />
+        <Lit body="sun" size={sun.size} share={total > 0 ? lit / total : 0} grow={grow} />
       </span>
     </Link>
+  )
+}
+
+/**
+ * 卡 139：首页的搜索，与星图同一个组件、同一个索引、同一个 / 快捷键；选中跳到那一科的星座或知识点。
+ * 在应用外壳里，按钮与星图一样在顶栏那一行（铃铛左边，`TopBarSlotContext`），宽窄也按星图的 `isWide`；
+ * 面板开在首页里、按钮下方。没有外壳时（测试、预览台）画在首页右上角。
+ */
+function HomeSearch({ map, subjectId, width, getContainer }: { map: Parameters<typeof ConstellationSearch>[0]['map']; subjectId: string; width: number; getContainer: () => HTMLElement | null }) {
+  const slot = useTopBarSlot()
+  const navigate = useNavigate()
+  const { search } = useLocation()
+  const onJump = useCallback(
+    (target: JumpTarget) => {
+      const { to, state } = jumpRoute(map, target, search)
+      navigate(to, { state })
+    },
+    [map, navigate, search],
+  )
+  const wide = width === 0 || isWide({ width, height: 0 })
+  const tool = <ConstellationSearch map={map} subjectId={subjectId} wide={wide} onJump={onJump} getContainer={getContainer} triggerClassName={FIND_BUTTON} place={slot ? 'topBar' : 'stage'} />
+  if (slot) return createPortal(tool, slot)
+  return (
+    <div data-solar-search className="solar-search">
+      {tool}
+    </div>
   )
 }
 
@@ -365,6 +474,8 @@ function PlanetLink({
   phone,
   side,
   last,
+  beacon,
+  onChoose,
   due,
   dense,
   centreY,
@@ -374,12 +485,17 @@ function PlanetLink({
   start,
   room,
   onHot,
+  onRow,
 }: {
   planet: Planet
   placed: Placed
   phone: boolean
   side: 'left' | 'right'
   last: boolean
+  /** The planet a new student is pointed to while the galaxy is shown to them. */
+  beacon: boolean
+  /** Chosen while the galaxy is shown to a new student: that step is over. */
+  onChoose?: () => void
   due: number
   dense: boolean
   centreY: number
@@ -390,6 +506,8 @@ function PlanetLink({
   /** 首页的宽度，px：宽屏时名字不伸出它。 */
   room: number
   onHot: (orbit: number | null) => void
+  /** 卡 139：名字块的高度，px。 */
+  onRow: (height: number) => void
 }) {
   const { t } = useTranslation('starmap')
   // 卡 137：宽屏的名字居中在行星下，伸出屏幕边时整块横移回来，行星不动。
@@ -399,27 +517,23 @@ function PlanetLink({
     const width = labelRef.current?.offsetWidth ?? 0
     const next = phone ? 0 : keepInside(placed.x, width, room, SOLAR_GUTTER / 2)
     if (Math.abs(next - shift) > 0.5) setShift(next)
+    if (phone) onRow(labelRef.current?.offsetHeight ?? 0)
   })
-  const name = t(`solarSystem.planet.${planet.body}`)
   const lit = t('solarSystem.planetLink', { subject: planet.name, lit: planet.lit, total: planet.total })
   const startWith = start ? t('solarSystem.startFrom', { region: t(start.regionNameKey) }) : null
   const parts = [lit, planet.taken ? null : t('solarSystem.notTaken'), startWith, due > 0 ? t('marker.reviewDue', { count: due }) : null]
   const label = parts.filter(Boolean).join('. ')
-  const lastTag = last ? <span className="solar-last">{t('solarSystem.lastHere')}</span> : null
-  const startTag = startWith ? (
-    <span className="solar-start" data-solar-start={start?.star.unitId}>
-      {startWith}
-    </span>
-  ) : null
-  const dueTag =
+  // 卡 140：「从哪开始」由行星的光环表达，不再写字（链接的名字里仍说）。
+  // Cards due: a count on the planet's top right (the link's name says it in words); the gold ring marks the planet last studied.
+  const dueBadge =
     due > 0 ? (
-      <span className="solar-due" data-solar-due={due}>
-        <span aria-hidden="true" className={blink ? 'solar-due-dot attn-blink3' : 'solar-due-dot'} />
-        {t('solarSystem.dueShort', { count: due })}
+      <span aria-hidden="true" className={blink ? 'solar-due-badge attn-blink3' : 'solar-due-badge'} data-solar-due={due}>
+        {due}
       </span>
     ) : null
-  // 0 进度的学科直接进起点星所在的星座近景。
-  const to = start ? clusterPath(planet.subjectId, start.regionId, start.star.unitId) : pathForTarget(planet.subjectId, { layer: 'map' })
+  // 卡 139：进学科第 1 级转盘；0 进度的学科转盘停在起点星所在的星座。
+  const to = pathForTarget(planet.subjectId, { layer: 'map' })
+  const wish: CarouselWish | undefined = start ? { carouselTo: start.regionId } : undefined
   const hot = {
     onPointerEnter: () => onHot(planet.orbit),
     onPointerLeave: () => onHot(null),
@@ -446,35 +560,27 @@ function PlanetLink({
     <div className="solar-body" style={{ transform: `translate(${placed.x}px, ${placed.y}px)`, zIndex: placed.y >= centreY ? 3 : 1 }}>
       <Link
         to={to}
+        state={wish}
         {...hot}
         aria-label={label}
         data-solar-planet={planet.subjectId}
         data-planet-body={planet.body}
         data-solar-taken={planet.taken}
+        data-solar-recommended={beacon || undefined}
+        onClick={onChoose}
         className="solar-planet"
-        style={{ flexDirection: beside, transform: offset, width: 'max-content', ...swayStyle, ...(planet.taken ? null : ({ '--solar-dim': NOT_ENROLLED_DIM } as CSSProperties)) }}
+        style={{ flexDirection: beside, transform: offset, width: 'max-content', maxWidth: phone && dense ? room - 2 * PHONE.tight.left : undefined, ...swayStyle, ...(planet.taken ? null : ({ '--solar-dim': NOT_ENROLLED_DIM } as CSSProperties)) }}
       >
         {/* 卡 137：摆动的是链接里的图形与字，链接本身不动，点击目标保持稳定。 */}
         <span className={sway ? 'solar-planet-inner solar-sway' : 'solar-planet-inner'} data-solar-sway={sway ? true : undefined}>
-          <Lit body={planet.body} size={placed.size} share={litShare(planet)} last={last} still={still} />
+          <Lit body={planet.body} size={placed.size} share={litShare(planet)} last={last} still={still} badge={dueBadge} beacon={beacon} />
           {/* A --sky outline round the letters, so an orbit passing behind stops at the strokes. */}
           <span ref={labelRef} data-solar-shift={shift ? Math.round(shift) : undefined} style={shift ? { transform: `translateX(${shift}px)` } : undefined} data-solar-dense={dense || undefined} className={`solar-label flex flex-col ${phone ? (side === 'left' ? 'items-start' : 'items-end text-right') : 'items-center text-center'}`}>
-            {dense ? (
-              <span className="solar-name-row">
-                <h2 className="solar-name">{planet.name}</h2>
-                {lastTag}
-              </span>
-            ) : (
-              <h2 className="solar-name">{planet.name}</h2>
-            )}
-            <span className="solar-caption">
-              {name} · {t('summary.lit', { lit: planet.lit, total: planet.total })}
-              {/* Tight between planets: the count goes at the end of this line. */}
-              {dense && dueTag}
+            <h2 className="solar-name">{planet.name}</h2>
+            {/* Its progress as on the star map, "9 / 36"; the words are in the link's name. */}
+            <span className="solar-caption" data-solar-progress>
+              <Fraction done={planet.lit} total={planet.total} />
             </span>
-            {!dense && lastTag}
-            {startTag}
-            {!dense && dueTag}
           </span>
         </span>
       </Link>
@@ -494,6 +600,9 @@ function ContinueCard({
   phone,
   beside,
   lift,
+  inRow,
+  onChoose,
+  brighter,
 }: {
   next: ContinueTarget | null
   review: ContinueTarget | null
@@ -504,17 +613,27 @@ function ContinueCard({
   phone: boolean
   beside: boolean
   lift: number
+  /** In the wide row beside the collection card: the row places it. */
+  inRow: boolean
+  /** Chosen while the galaxy is shown to a new student: that step is over. */
+  onChoose?: () => void
+  /** Back after the first star lit: the line over the card, and how it goes. */
+  brighter?: () => void
 }) {
   const { t } = useTranslation('starmap')
-  const place = phone
+  const place: CSSProperties = inRow
+    ? { position: 'relative', width: beside ? CARD_WIDTH : CARD_WIDE_ABOVE }
+    : phone
     ? { left: 'var(--space-12)', right: 'var(--space-12)', bottom: `calc(var(--page-bottom-inset, 0px) + var(--space-12) + ${lift}px)` }
     : beside
       ? { left: 'var(--space-24)', bottom: 'var(--space-20)', width: CARD_WIDTH }
       : { left: 'var(--space-24)', bottom: `calc(var(--page-bottom-inset, 0px) + var(--space-16) + ${lift}px)`, width: CARD_WIDE_ABOVE }
   const reviewLink = review && <ReviewLink review={review} sky={sky} blink={blink} />
+  const line = brighter && <BrighterLine onDismiss={brighter} />
   if (!next) {
     return (
-      <aside ref={boxRef} data-solar-continue className="solar-card" style={{ ...place, zIndex: 4 }}>
+      <aside ref={boxRef} data-solar-continue className="solar-card" style={{ ...place, zIndex: 4 }} onClickCapture={brighter}>
+        {line}
         {reviewLink}
       </aside>
     )
@@ -524,21 +643,27 @@ function ContinueCard({
   const to = lessonCount > 0 ? chapterPath(star.unitId) : pathForTarget(next.subjectId, { layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId })
   const started = lessonsDone > 0 || star.progress > 0 || star.state === 'in_progress'
   const button = (
-    <Link to={to} className={beside ? 'solar-primary mt-[var(--space-8)]' : 'solar-primary'} data-solar-continue-link aria-describedby="solar-continue-title">
+    <Link to={to} onClick={onChoose} className={beside ? `solar-primary ${TOUCH_REACH} mt-[var(--space-8)]` : `solar-primary ${TOUCH_REACH}`} style={PRIMARY_SIZE} data-solar-continue-link aria-describedby="solar-continue-title">
       {started ? t('star.continue') : t('star.start')}
     </Link>
   )
   // Beside the dock: the button under the words. Above it: one row, the button at its end. The review link under both.
   return (
-    <aside ref={boxRef} data-solar-continue aria-labelledby="solar-continue-title" className="solar-card" style={{ ...place, zIndex: 4 }}>
+    <aside ref={boxRef} data-solar-continue aria-labelledby="solar-continue-title" className="solar-card" style={{ ...place, zIndex: 4 }} onClickCapture={brighter}>
+      {line}
+      {/* The eyebrow on the card's first line, as the collection card's beside it. */}
+      <span className="t-eyebrow solar-card-kicker">{t('solarSystem.continueKicker')}</span>
       <div className="solar-card-row">
         {planet && <PlanetGlyph body={planet.body} size="var(--control-h-roomy)" className={beside ? 'shrink-0 self-start' : 'shrink-0'} />}
         <span className="flex min-w-0 flex-1 flex-col items-start gap-[var(--space-4)]">
-          <span className="solar-card-kicker">{t('solarSystem.continueKicker')}</span>
           <h2 id="solar-continue-title" className="solar-card-title solar-clip">{star.name}</h2>
+          {/* 卡 141：可见只写「4 of 6」，学科与完整说法留给读屏。 */}
           <span className="solar-caption solar-wrap">
-            {planet?.name}
-            {lessonCount > 0 && ` · ${t('star.lessons', { done: lessonsDone, total: lessonCount })}`}
+            <span className="sr-only">
+              {planet?.name}
+              {lessonCount > 0 && ` · ${t('star.lessons', { done: lessonsDone, total: lessonCount })}`}
+            </span>
+            {lessonCount > 0 && <span aria-hidden="true">{t('star.lessonsShort', { done: lessonsDone, total: lessonCount })}</span>}
           </span>
           {beside && button}
         </span>
@@ -556,7 +681,7 @@ function ReviewLink({ review, sky, blink }: { review: ContinueTarget; sky: Sky; 
   // The review's way back is to this star, as from the star's card (#411).
   const reviewFrom: ReviewReturnState = { star: pathForTarget(subjectOfNebula(sky, star.nebulaId), { layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId }) }
   return (
-    <Link to={`/review/${encodeURIComponent(star.unitId)}`} state={reviewFrom} className="solar-review" data-solar-review={star.reviewDue}>
+    <Link to={`/review/${encodeURIComponent(star.unitId)}`} state={reviewFrom} className="solar-review mt-auto" data-solar-review={star.reviewDue}>
       <span aria-hidden="true" className={blink ? 'solar-due-dot attn-blink3' : 'solar-due-dot'} />
       <span className="solar-review-words">
         {t('solarSystem.reviewDue', { count: star.reviewDue })}

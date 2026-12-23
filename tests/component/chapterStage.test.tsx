@@ -19,6 +19,7 @@ import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { PHI } from '@/components/base/sizes'
 import { useAskQuoteStore } from '@/features/ask/practiceContext'
 import { jumpFrameAt, JUMP, JUMP_MS } from '@/features/chapter/jump'
 import { chipTop } from '@/features/chapter/QuoteSelection'
@@ -431,10 +432,38 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 
 describe('the chapter', () => {
+  for (const [inner, by, width] of [
+    [400, 'card', 'var(--card-button-width)'],
+    [237, 'content', `min(100%, ${90 * PHI}px)`],
+  ] as const) {
+    it(`sizes "Continue ›" from its card: ${by} on a card ${inner} wide`, async () => {
+      // jsdom has no layout: the content (label, gap, chevron) is 90 here, the row (the card's inside) `inner`.
+      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.hasAttribute('data-card-button-content') ? 90 : 0
+      })
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.hasAttribute('data-flight-actions') ? inner : 0
+      })
+      open('/chapter/u-5')
+      const goOn = await screen.findByRole('link', { name: 'Continue: Balancing both sides' })
+      await waitFor(() => expect(goOn).toHaveAttribute('data-card-button', by))
+      expect(goOn.style.width).toBe(width)
+      // Its label and height are shares of the card too (`CARD_BUTTON_CSS`).
+      expect(goOn.style.fontSize).toBe('var(--card-button-label)')
+      expect(goOn.style.height).toBe('var(--card-button-height)')
+      expect(goOn.style.getPropertyValue('--card-button-width')).toBe('38.197cqi')
+    })
+  }
+
   it('lists the lessons in their order, with how far the student is', async () => {
     open('/chapter/u-5')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Linear equations' })).toBeInTheDocument()
+    // The way back and the heading one group; Murmi's line and the route their own (flightPath.css).
+    const head = screen.getByRole('heading', { level: 1, name: 'Linear equations' }).closest('.chapter-head')!
+    expect(head.querySelector('[data-chapter-back]')).not.toBeNull()
+    expect(head.parentElement).toHaveClass('chapter-page')
+    expect(document.querySelector('.chapter-page > .chapter-standing')).not.toBeNull()
     expect(getPracticeRoadmap).toHaveBeenCalledWith('math', 'algebra')
     const rows = within(document.querySelector<HTMLElement>('[data-chapter-lessons]')!).getAllByRole('listitem')
     expect(rows.map((row) => row.textContent)).toEqual([
@@ -455,12 +484,66 @@ describe('the chapter', () => {
     const progress = screen.getByRole('progressbar', { name: 'Chapter progress' })
     expect(progress).toHaveAttribute('aria-valuenow', '33')
     // One lit button: on with the lesson in progress.
-    expect(screen.getByRole('link', { name: 'Continue: Balancing both sides' })).toHaveAttribute('href', '/chapter/u-5/l-2')
+    const goOn = screen.getByRole('link', { name: 'Continue: Balancing both sides' })
+    expect(goOn).toHaveAttribute('href', '/chapter/u-5/l-2')
+    // Not stretched across the card; its sizes are the card's shares (CARD_BUTTON), measured once laid out.
+    expect(goOn.style.lineHeight).toBe('1.618')
+    expect(goOn.querySelector('[data-card-button-content] svg.lucide-chevron-right')).not.toBeNull()
+    expect(goOn.className).not.toContain('w-full')
     expect(within(rows[2]).getByRole('link', { name: /^Lesson 3:/ })).toHaveAttribute('href', '/chapter/u-5/l-3')
     expect(within(rows[1]).getByRole('link', { name: /^Lesson 2:/ })).toHaveAttribute('aria-current', 'step')
     // A lesson open to the student can be tested out of; a done one cannot (a locked one neither, #96).
     expect(within(rows[0]).queryByRole('link', { name: /^Skip this lesson/ })).not.toBeInTheDocument()
     expect(within(rows[2]).getByRole('link', { name: 'Skip this lesson: Equations with brackets' })).toHaveAttribute('href', '/chapter/u-5/l-3?mode=quiz')
+  })
+
+  describe('with a lesson that only deepens the point', () => {
+    const marking = (...ids: string[]) => ({
+      ...catalog,
+      lessons: catalog.lessons.map((lesson) => (ids.includes(lesson.id) ? { ...lesson, extension: true } : lesson)),
+    })
+    const stops = () => [...document.querySelectorAll('[data-chapter-lessons] > li')]
+
+    it('counts the core lessons only, as the star card does, and marks the extension instead of numbering it', async () => {
+      vi.mocked(getCurriculumCatalog).mockResolvedValue(marking('l-2'))
+      open('/chapter/u-5')
+      const bar = await screen.findByRole('progressbar')
+      expect(bar).toHaveAttribute('aria-valuetext', '1 of 2 lessons done')
+      expect(stops().map((stop) => stop.querySelector('a')!.textContent)).toEqual([
+        expect.stringContaining('Lesson 1: What an equation says'),
+        expect.stringContaining('Extension: Balancing both sides'),
+        expect.stringContaining('Lesson 2: Equations with brackets'),
+      ])
+      expect(stops().map((stop) => stop.querySelector('[data-skill-extension]') !== null)).toEqual([false, true, false])
+    })
+
+    it('is whole once the core is done, with the extension still open', async () => {
+      completed = new Set(['l-1', 'l-2'])
+      vi.mocked(getCurriculumCatalog).mockResolvedValue(marking('l-3'))
+      open('/chapter/u-5')
+      expect(await screen.findByRole('progressbar')).toHaveAttribute('aria-valuetext', '2 of 2 lessons done')
+      expect(document.querySelector('[data-flight-current]')?.textContent).toContain('Equations with brackets')
+    })
+
+    it('counts every lesson of a point that has nothing but extensions, which lights from all of them', async () => {
+      vi.mocked(getCurriculumCatalog).mockResolvedValue(marking('l-1', 'l-2', 'l-3'))
+      open('/chapter/u-5')
+      expect(await screen.findByRole('progressbar')).toHaveAttribute('aria-valuetext', '1 of 3 lessons done')
+      expect(document.querySelector('[data-skill-extension]')).toBeNull()
+    })
+
+    it('says "Extension" on the stage in place of a number, and does not move the count when done', async () => {
+      vi.mocked(getCurriculumCatalog).mockResolvedValue(marking('l-2'))
+      open('/chapter/u-5/l-2')
+      await waitFor(() => expect(document.querySelector('[data-stage-strip]')?.textContent).toMatch(/Extension · Question 1 of 2/i))
+      expect(document.querySelector('[data-stage-strip]')?.textContent).not.toMatch(/Lesson \d/)
+      await userEvent.click(await screen.findByRole('radio', { name: /x = 5/ }))
+      await userEvent.click(screen.getByRole('button', { name: 'Check answer' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Next question' }))
+      await userEvent.type(await screen.findByRole('textbox', { name: 'Your answer' }), '3{Enter}')
+      await userEvent.click(await screen.findByRole('button', { name: 'Finish lesson' }))
+      expect(await screen.findByText('1 of 2 lessons in Linear equations done')).toBeInTheDocument()
+    })
   })
 
   it('says so when the unit is not in the catalog', async () => {
@@ -640,12 +723,53 @@ describe('the practice stage', () => {
     for (const line of Object.values(said)) expect(screen.queryByText(line)).not.toBeInTheDocument()
   })
 
-  it('keeps the way back into Ask beside the composer, off the exercise, on a phone (#180)', async () => {
+  it('on a phone, a press on the docked field is the way back to a conversation, with no round button beside it (#180, #645)', async () => {
+    vi.mocked(getConversations).mockResolvedValue({
+      items: [{ id: 'c-old', title: 'Old chat', subject: 'math', grade: '8', updatedAt: '2026-09-28T10:00:00.000Z' }],
+    } as Awaited<ReturnType<typeof getConversations>>)
+    vi.mocked(getConversation).mockResolvedValue(emptyThread('c-old'))
     open('/chapter/u-5/l-2', { width: 375 })
     await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
-    const back = document.querySelector<HTMLElement>('[data-ask-reopen]')!
-    expect(document.querySelector('[data-ask-docked]')!.contains(back)).toBe(true)
-    expect(back.className).not.toContain('absolute')
+    expect(document.querySelector('[data-ask-reopen]')).toBeNull()
+    expect(document.querySelector('[data-ask-recent]')).toBeNull()
+    expect(dockedField()).toHaveAttribute('aria-expanded', 'false')
+
+    await userEvent.click(dockedField())
+    expect(dockedField()).toHaveAttribute('aria-expanded', 'true')
+    const menu = screen.getByRole('menu')
+    expect(document.querySelector('[data-ask-docked]')!.contains(menu)).toBe(true)
+    // Nothing opened yet: the press only offers.
+    expect(screen.queryByRole('dialog', { name: 'Ask' })).toBeNull()
+    await userEvent.click(await within(menu).findByRole('menuitem', { name: /Old chat/ }))
+
+    const sheet = screen.getByRole('dialog', { name: 'Ask' })
+    expect(sheet).toHaveAttribute('data-ask-conversation', 'c-old')
+    // Opened beside the exercise, not left open over the map.
+    expect(useAskStore.getState().open).toBe(false)
+  })
+
+  it('the recent conversations go from their × or on Escape, the cursor back in the docked field', async () => {
+    open('/chapter/u-5/l-2', { width: 375 })
+    await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+    await userEvent.click(dockedField())
+    await userEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Close recent conversations' }))
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(dockedField()).toHaveFocus()
+
+    await userEvent.click(dockedField())
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(dockedField()).toHaveFocus()
+    expect(screen.queryByRole('dialog', { name: 'Ask' })).toBeNull()
+  })
+
+  it('on a phone, "All conversations" from the docked field opens the list', async () => {
+    open('/chapter/u-5/l-2', { width: 375 })
+    await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+    await userEvent.click(dockedField())
+    await userEvent.click(screen.getByRole('menuitem', { name: /All conversations/ }))
+    expect(screen.getByRole('dialog', { name: 'Ask' })).toHaveAttribute('data-ask-conversation', '')
   })
 
   it('sets formulas in the feedback as maths, and does not say "Correct" twice (#180)', async () => {
@@ -1041,13 +1165,9 @@ describe('Ask beside the stage', () => {
     expectPracticeContext(body.practiceContext, 'ch-1')
     expectNoExerciseWords(JSON.stringify(body))
 
-    // A student new to Ask: with the question sent and the composer empty,
-    // Ask's first-time tour (#677) points at the +. The first Escape ends it,
-    // the next closes Ask.
-    await waitFor(() => expect(sheet.querySelector('[data-ask-tour-bubble="add"]')).not.toBeNull())
-    await userEvent.keyboard('{Escape}')
+    // Ask's first-time tour (#677) no longer points at the composer: with no
+    // answer under the question yet, Escape closes Ask at once.
     expect(sheet.querySelector('[data-ask-tour-bubble]')).toBeNull()
-    expect(screen.getByRole('dialog', { name: 'Ask' })).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('dialog', { name: 'Ask' })).not.toBeInTheDocument()
     expect(stage()).not.toHaveAttribute('inert')

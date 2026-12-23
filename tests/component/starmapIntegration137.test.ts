@@ -1,5 +1,5 @@
 /*
- * 卡 137 集成收尾：零进度学科全景对准推荐星座、第 3 级星名下的状态行、常驻动效限额。
+ * 卡 137 集成收尾：零进度学科全景对准推荐星座、第 3 级星名下的状态行（卡 140 删去）、常驻动效限额。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
@@ -18,14 +18,8 @@ beforeEach(() => vi.stubGlobal('Path2D', class {}))
 afterEach(() => vi.unstubAllGlobals())
 
 const TEXT: CanvasText = {
-  startHere: 'Start here',
   collected: 'Collected',
   locked: 'Locked',
-  lit: 'Lit',
-  inProgress: 'In progress',
-  ready: 'Ready to learn',
-  recommended: 'Recommended next',
-  waiting: 'Not unlocked yet',
 }
 
 function sky({ width = 1440, height = 900, reducedMotion = true, map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' }) }: { width?: number; height?: number; reducedMotion?: boolean; map?: StarMap } = {}) {
@@ -74,9 +68,10 @@ describe('零进度学科：全景对准推荐星座', () => {
     s.engine.destroy()
   })
 
+  // 卡 138 A：第 1 级是转盘，对准就是转过去；已停在正中的那座不动。
   it('星座已整个在画面里时不动', () => {
     const s = sky()
-    const regionId = s.map.stars.find((star) => star.nebulaId.startsWith('math-'))!.nebulaId
+    const regionId = s.engine.carouselRegion!
     const before = s.frame().x.slice()
     s.engine.aimRegion(regionId)
     s.settle()
@@ -105,12 +100,12 @@ describe('零进度学科：全景对准推荐星座', () => {
   })
 })
 
-describe('第 3 级：星名下一行状态', () => {
-  it('选中一颗星飞到第 3 级后，它的名字下写出状态', () => {
+// 卡 140：状态改由星的画法表达，星名下不再写状态行；原「第 3 级名字下写出状态」反过来断言。
+describe('第 3 级：星名下不写状态', () => {
+  it('选中一颗星飞到第 3 级后，星名下没有状态行，画布上也不出现状态词', () => {
     const s = sky()
     s.engine.focusRegion('math-plane-geometry')
     s.settle()
-    expect(s.real.stats.starNames?.some((box) => box.status)).toBe(false)
     for (let i = 0; i < 30; i += 1) {
       s.engine.wheelBy(-100, 720, 450)
       s.clock.advance(60)
@@ -120,13 +115,17 @@ describe('第 3 级：星名下一行状态', () => {
     s.counter.texts!.length = 0
     s.engine.setCanvasText({ ...TEXT })
     s.clock.advance(100)
-    const withStatus = (s.real.stats.starNames ?? []).filter((box) => box.status)
-    expect(withStatus.length).toBeGreaterThan(0)
-    const words = new Set(Object.values(TEXT))
-    for (const box of withStatus) expect(words.has(box.status!)).toBe(true)
-    // 画出来了，在名字下方。
-    const drawn = (s.counter.texts ?? []).filter((each) => each.text === withStatus[0].status)
-    expect(drawn.some((each) => each.y > withStatus[0].y0 + 10 && each.y < withStatus[0].y1)).toBe(true)
+    const boxes = s.real.stats.starNames ?? []
+    expect(boxes.length).toBeGreaterThan(0)
+    const statusWords = ['Lit', 'In progress', 'Ready to learn', 'Recommended next', 'Not unlocked yet']
+    const texts = s.counter.texts ?? []
+    expect(texts.some((each) => statusWords.includes(each.text))).toBe(false)
+    for (const box of boxes) {
+      // 一行：盒子高就是一行的行高，盒里的字都在同一条基线上。
+      expect(box.y1 - box.y0).toBeLessThanOrEqual(21)
+      const inside = texts.filter((each) => each.x >= box.x0 - 1 && each.x <= box.x1 + 1 && each.y >= box.y0 && each.y <= box.y1)
+      expect(new Set(inside.map((each) => Math.round(each.y))).size).toBeLessThanOrEqual(1)
+    }
     s.engine.destroy()
   })
 })
@@ -145,6 +144,10 @@ describe('常驻动效限额', () => {
 
   it('画布上三类都在时，圈住的星座不再脉动', () => {
     const s = sky({ reducedMotion: false })
+    // 卡 137 补：呼吸的只有对准的星座里该去的那一颗：对准推荐星所在的星座（第 2 级），呼吸与推荐都在屏内。
+    const recommended = s.map.stars.find((star) => star.recommendation && star.nebulaId.startsWith('math-'))!
+    s.engine.focusRegion(recommended.nebulaId)
+    s.settle()
     const cluster = s.map.stars.find((star) => star.nebulaId.startsWith('math-'))!.nebulaId
     s.engine.setMarkedCluster(cluster)
     const alphas: number[] = []

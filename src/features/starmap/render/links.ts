@@ -31,6 +31,7 @@
  * drawn. With `wrap`, every shape is also drawn one band to the left and
  * right, where the other copies are.
  */
+import { haloInk, LABEL_TYPE, labelFont, readableInk, truncateLabel } from '@/features/starmap/render/labelType'
 import { STAR_LOOKS } from '@/features/starmap/model/starMap'
 import { linkWeight } from '@/features/starmap/model/links'
 import {
@@ -50,7 +51,9 @@ import { boxesOverlap, boxHitsCircle, edgeSpots, placeLabel, type Box, type Circ
 import { ditherHaze } from '@/features/starmap/render/galaxy'
 import { seededRandom } from '@/features/starmap/layout/layout'
 import { PANORAMA, REVEAL } from '@/features/starmap/view/semanticZoom'
-import type { LinkInk, SceneData, SceneFrame, StarMapTheme } from '@/features/starmap/render/types'
+import type { FlatInk, LinkInk, SceneData, SceneFrame, StarMapTheme } from '@/features/starmap/render/types'
+import { LINE_LOOK, lineScale, segmentLine } from '@/features/starmap/render/constellations'
+import { crispWidth } from '@/features/starmap/render/glyph'
 import {
   bundleCubic,
   bundlePoint,
@@ -138,7 +141,15 @@ const DRAG_LINE_INK = 1.4
  * #121). `bridgeLabels`: off-screen ends of a focused nebula's bridges to
  * other galaxies named at the edge (#138 D3).
  */
-export type LinkStats = { bridges: number; hints: number; lines: number; labels: number; dragLabels: number; bridgeLabels: number }
+export type LinkStats = {
+  bridges: number
+  hints: number
+  lines: number
+  labels: number
+  dragLabels: number
+  bridgeLabels: number
+  flows: number
+}
 
 /** A name at the screen's edge (or beside a line): where its text goes, the box it holds, how strongly it is drawn. */
 export type EdgeLabel = { text: string; x: number; y: number; box: Box; alpha: number }
@@ -158,7 +169,15 @@ export type EdgeStars = { key: readonly Circle[]; other: readonly Circle[] }
  * the stars an edge name avoids (#144 B4), asked for only when a name is
  * placed; absent, edge names ignore the stars.
  */
-export type LinkObstacles = { segments: Segment[]; boxes: Box[]; labels?: EdgeLabel[]; stars?: () => EdgeStars; keep?: readonly Box[] }
+export type LinkObstacles = {
+  segments: Segment[]
+  boxes: Box[]
+  labels?: EdgeLabel[]
+  stars?: () => EdgeStars
+  keep?: readonly Box[]
+  /** Where the leads' curves (`layoutLeads`) run, if apart from `segments`. */
+  curves?: Segment[]
+}
 
 /** 卡 136：选中星的环与星名留出的地方，边上的去向名不压上去；星名框按星下方这么宽、这么高估。 */
 export const FOCUS_KEEP = { nameHalfPx: 90, nameBelowPx: 36, sideSteps: [16, 40, 64] } as const
@@ -200,6 +219,13 @@ export type LinkOptions = {
    * Absent, or null: the plain gradient.
    */
   glowSprite?: (ink: string) => CanvasImageSource | null
+  /**
+   * 卡 139 L：星座天空里先修连线照星座连线的画法（卡 138 B）：星框、设备像素比、每颗星伸出多远、墨色。
+   * 给出时两层描边、在星外留缝、按两端星的状态着色；不给时照旧。
+   */
+  look?: { box: number; dpr?: number; reach: (star: number) => number; ink: FlatInk }
+  /** 卡 139 补：L3 至多写几颗同座相连星的名字（窄舞台），更远的同座关系并成一条带名字的线。 */
+  ownNames?: number
 }
 
 /** Size (px) of the dithered glow sprite between galaxies. */
@@ -262,18 +288,19 @@ export function arrowFor(dx: number, dy: number): string {
   return dy < 0 ? (dx < 0 ? '↖' : '↗') : (dx < 0 ? '↙' : '↘')
 }
 
-const LABEL_FONT = (theme: StarMapTheme) => `500 12px ${theme.fontFamily}`
+/** 卡 139 补：屏幕边上的名字（去向弯线的、拖动时去处的）照 labelType.ts 的 edge 字型：正文字族 13 / 500。 */
+const LABEL_FONT = (theme: StarMapTheme) => labelFont(LABEL_TYPE.edge, theme.fonts?.body ?? theme.fontFamily)
 
-/** Paint one edge name: a patch of sky, the text outlined in it. */
+/** Paint one edge name: a patch of sky, the text over a sky halo, in an ink that keeps 4.5:1 against the sky. */
 function paintEdgeLabel(ctx: CanvasRenderingContext2D, label: EdgeLabel, theme: StarMapTheme) {
   ctx.globalAlpha = label.alpha
   ctx.fillStyle = theme.sky
   ctx.fillRect(label.box.x0, label.box.y0, label.box.x1 - label.box.x0, label.box.y1 - label.box.y0)
   ctx.lineJoin = 'round'
-  ctx.lineWidth = 3
-  ctx.strokeStyle = theme.sky
+  ctx.lineWidth = LABEL_TYPE.halo.widthPx
+  ctx.strokeStyle = haloInk(theme.sky)
   ctx.strokeText(label.text, label.x, label.y)
-  ctx.fillStyle = theme.textBody
+  ctx.fillStyle = readableInk(theme.textBody, theme.sky)
   ctx.fillText(label.text, label.x, label.y)
 }
 
@@ -298,6 +325,14 @@ export function drawEdgeLabels(ctx: CanvasRenderingContext2D, labels: readonly E
 function emitLabel(ctx: CanvasRenderingContext2D, label: EdgeLabel, theme: StarMapTheme, obstacles: LinkObstacles) {
   if (obstacles.labels) obstacles.labels.push(label)
   else paintEdgeLabel(ctx, label, theme)
+}
+
+/**
+ * 卡 139 补：屏幕边上的一个去处名：名字和星名一样截到 22 个字符（labelType.ts），
+ * 跨学科时后面照写「 · 学科」，去处在哪个学科总读得到。
+ */
+function edgeName(name: string, subject: string | undefined): string {
+  return `${truncateLabel(name)}${subject ? ` · ${subject}` : ''}`
 }
 
 /** `text` cut with an ellipsis to fit `max` px in the context's font. */
@@ -429,6 +464,57 @@ function fade(color: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, a * alpha))})`
 }
 
+/**
+ * 卡 139 L：一条先修连线照卡 138 B 的线条语言画：底层背景色描边，上层颜色按两端星的状态：
+ * 有未解锁一端暗灰，可学亮灰，点亮通往学习中淡金底上金段按进度推进，两端点亮金。
+ * 任何状态都是点线，比星座连线细一档（LINE_LOOK.link），不会被看成星座本身。线从 p 那端画起，画了 length，整段长 full。
+ */
+function strokeStarLine(
+  ctx: CanvasRenderingContext2D,
+  scene: SceneData,
+  line: StarLine,
+  p: number,
+  ink: FlatInk,
+  paint: (colour: string) => string | CanvasGradient,
+  lw: (px: number) => number,
+  k: number,
+  at: { x0: number; y0: number; ux: number; uy: number; length: number; full: number },
+) {
+  const { x0, y0, ux, uy, length, full } = at
+  const run = (from: number, to: number) => {
+    ctx.beginPath()
+    ctx.moveTo(x0 + ux * from, y0 + uy * from)
+    ctx.lineTo(x0 + ux * to, y0 + uy * to)
+    ctx.stroke()
+  }
+  const thin = (px: number) => lw(px * LINE_LOOK.link.share)
+  const state = segmentLine(scene.state, scene.progress, line.from, line.to)
+  ctx.setLineDash([])
+  ctx.strokeStyle = paint(ink.lineHalo)
+  ctx.lineWidth = thin(LINE_LOOK.halo)
+  run(0, length)
+  ctx.setLineDash(LINE_LOOK.link.dash.map((d) => d * k))
+  if (state.look === 'progress') {
+    ctx.strokeStyle = paint(ink.lineProgress)
+    ctx.lineWidth = thin(LINE_LOOK.progressTrack)
+    run(0, length)
+    // 金段从点亮的一端起占整段的 fraction；从 p 画起时点亮的一端可能在远端。
+    const litAtP = state.towardA ? p !== line.from : p === line.from
+    const [from, to] = litAtP ? [0, state.fraction * full] : [(1 - state.fraction) * full, full]
+    const a = Math.max(0, from)
+    const b = Math.min(length, to)
+    if (b > a) {
+      ctx.strokeStyle = paint(ink.lineWalked)
+      ctx.lineWidth = thin(LINE_LOOK.progress)
+      run(a, b)
+    }
+    return
+  }
+  ctx.strokeStyle = paint(state.look === 'lit' ? ink.lineWalked : state.look === 'ready' ? ink.lineReady : ink.lineLocked)
+  ctx.lineWidth = thin(state.look === 'lit' ? LINE_LOOK.lit : state.look === 'ready' ? LINE_LOOK.ready : LINE_LOOK.locked)
+  run(0, length)
+}
+
 const inkOf = (ink: LinkInk, tier: LinkTier) =>
   tier === TIER_RECOMMENDED ? ink.recommended : tier === 2 ? ink.inProgress : tier === 3 ? ink.walked : ink.waiting
 
@@ -445,7 +531,7 @@ export function drawLinks(
   obstacles: LinkObstacles,
   options: LinkOptions = {},
 ): LinkStats {
-  const stats: LinkStats = { bridges: 0, hints: 0, lines: 0, labels: 0, dragLabels: 0, bridgeLabels: 0 }
+  const stats: LinkStats = { bridges: 0, hints: 0, lines: 0, labels: 0, dragLabels: 0, bridgeLabels: 0, flows: 0 }
   const ink = theme.links ?? LINK_INK
   const data = prepare(scene)
   const { width, height } = frame.viewport
@@ -592,7 +678,7 @@ export function drawLinks(
         ctx.font = LABEL_FONT(theme)
         ctx.textBaseline = 'middle'
         ctx.textAlign = 'center'
-        const text = `${arrowFor(ex - fx, ey - fy)} ${scene.nebulae[far].name}${subject ? ` · ${subject}` : ''}`
+        const text = `${arrowFor(ex - fx, ey - fy)} ${edgeName(scene.nebulae[far].name, subject)}`
         const own = { x: fx, y: fy, r: frame.nebulaR[focus] * 1.05 + 6 }
         const label = placeAtEdge(ctx, text, fx, fy, ex - fx, ey - fy, frame, obstacles, Math.min(1, strength / BRIDGE_FOCUSED), own)
         if (label) {
@@ -608,6 +694,10 @@ export function drawLinks(
   const anyLines = view.tiers.some((tier) => tier > 0.001) || (view.star > 0.001 && view.focusStar >= 0) || drag > 0.001
   if (anyLines) {
     const trim = Math.max(frame.glyphSize * 0.5, frame.dotRadius * 2) + 2
+    const flat = options.look
+    const lk = flat ? lineScale(flat.box) : 1
+    const lw = (px: number) => crispWidth(px * lk, flat?.dpr)
+    const endTrim = (star: number) => (flat ? flat.reach(star) + LINE_LOOK.gap * lk : trim)
     const fadeOf = (n: number) => Math.max(LINE.fadeMin, (frame.nebulaR[n] ?? 0) * LINE.fade)
     /** Other nebulae a drawn line from the chosen one leads to: the strongest line to each, and (focused) where it runs. */
     const leadsTo = new Map<number, { strength: number; along: { x: number; y: number; ux: number; uy: number; d: number } | null }>()
@@ -615,6 +705,8 @@ export function drawLinks(
     const web = waitingWebHint(frame) * (1 - giveWay)
     for (const line of data.lines) {
       if (onPath?.has(`${line.from}:${line.to}`)) continue
+      // 卡 142：星座天空里不画先修虚线，星座内的连接由星座线表达，去向看第 1 级的树。
+      if (figuredSky) continue
       const look = starLineLook(line, lineView)
       const { reach, lit } = look
       // The waiting web far out: tier 4 where neither the bridges nor the focus rule reach it (not a quiet line, #747).
@@ -643,46 +735,52 @@ export function drawLinks(
         const qx = px + shortestDx(scene.mapX[p], scene.mapX[q]) * band + (offX ? offX[q] - offX[p] : 0)
         const qy = frame.y[q]
         const d = Math.hypot(qx - px, qy - py)
-        if (d <= trim * 2) continue
+        const trimP = endTrim(p)
+        const trimQ = endTrim(q)
+        if (d <= trimP + trimQ) continue
         const ux = (qx - px) / d
         const uy = (qy - py) / d
-        const full = d - trim * 2
+        const full = d - trimP - trimQ
         const fadeLength = fadeOf(pNebula)
         const length = leaves ? Math.min(full, fadeLength + reach * Math.max(0, full - fadeLength)) : full
         const color = inkOf(ink, line.tier)
         const lineWidth = LINE.width[line.tier]
         let seen = false
         for (const k of periods) {
-          const x0 = px + ux * trim + k * band
-          const y0 = py + uy * trim
+          const x0 = px + ux * trimP + k * band
+          const y0 = py + uy * trimP
           const x1 = x0 + ux * length
           const y1 = y0 + uy * length
           if (!onScreen(x0, y0, x1, y1, 8)) continue
           const faded = leaves && reach < 0.999
-          let stroke: string | CanvasGradient = color
-          if (faded) {
+          const paint = (colour: string): string | CanvasGradient => {
+            if (!faded) return colour
             const gradient = ctx.createLinearGradient(x0, y0, x1, y1)
-            gradient.addColorStop(0, fade(color, 1))
-            gradient.addColorStop(1, fade(color, reach))
-            stroke = gradient
+            gradient.addColorStop(0, fade(colour, 1))
+            gradient.addColorStop(1, fade(colour, reach))
+            return gradient
           }
-          // 卡 136：扁平，不画发光底。跨学科先修线是细虚线；星座天空里学习路线由星座连线承担，先修线一律细虚线。
-          const thin = line.crossSubject === true || figuredSky
-          ctx.setLineDash(line.tier === TIER_WAITING || thin ? [...(thin ? LINE.crossDash : LINE.dash)] : [])
-          ctx.strokeStyle = stroke
           ctx.globalAlpha = Math.min(1, strength)
-          ctx.lineWidth = thin ? LINE.crossWidth : lineWidth
-          ctx.beginPath()
-          ctx.moveTo(x0, y0)
-          ctx.lineTo(x1, y1)
-          ctx.stroke()
+          if (flat) {
+            strokeStarLine(ctx, scene, line, p, flat.ink, paint, lw, lk, { x0, y0, ux, uy, length, full })
+          } else {
+            // 卡 136：扁平，不画发光底。跨学科先修线是细虚线；星座天空里学习路线由星座连线承担，先修线一律细虚线。
+            const thin = line.crossSubject === true || figuredSky
+            ctx.setLineDash(line.tier === TIER_WAITING || thin ? [...(thin ? LINE.crossDash : LINE.dash)] : [])
+            ctx.strokeStyle = paint(color)
+            ctx.lineWidth = thin ? LINE.crossWidth : lineWidth
+            ctx.beginPath()
+            ctx.moveTo(x0, y0)
+            ctx.lineTo(x1, y1)
+            ctx.stroke()
+          }
           if (lit > 0.001) {
             // A dragged star's line lights up whatever its tier: a bright solid
             // stroke over it (gold into the recommended star), eased in and out.
             ctx.setLineDash([])
             ctx.strokeStyle = line.tier === TIER_RECOMMENDED ? fade(ink.recommended, 1) : fade(ink.inProgress, DRAG_LINE_INK)
             ctx.globalAlpha = Math.min(1, lit)
-            ctx.lineWidth = DRAG_LINE_WIDTH
+            ctx.lineWidth = flat ? lw(LINE_LOOK.lit) : DRAG_LINE_WIDTH
             ctx.beginPath()
             ctx.moveTo(x0, y0)
             ctx.lineTo(x1, y1)
@@ -718,7 +816,8 @@ export function drawLinks(
     // One set of names at a time: the nebulae's in the first half of the
     // emphasis, the dragged star's destinations in the second, never both.
     const labelAlpha = Math.max(view.tiers[1] ?? 0, view.star) * Math.max(0, Math.min(1, 1 - 2 * drag))
-    if (leadsTo.size > 0 && labelAlpha > 0.01 && view.chosen >= 0) {
+    // 卡 140：星座天空不写别处星座的名字，去向看第 1 级的树。
+    if (!figuredSky && leadsTo.size > 0 && labelAlpha > 0.01 && view.chosen >= 0) {
       const top = frame.viewport.top ?? 0
       const bottom = height - (frame.viewport.bottom ?? 0)
       const area: Box = { x0: 0, y0: top, x1: width, y1: bottom }
@@ -743,7 +842,7 @@ export function drawLinks(
           // The star layer: the name rides on the star's own line, near the star -- the
           // screen's edge may be under the star's card.
           const t = Math.min(along.d * 0.5, 200)
-          text = `${arrowFor(along.ux, along.uy)} ${scene.nebulae[n].name}${subject ? ` · ${subject}` : ''}`
+          text = `${arrowFor(along.ux, along.uy)} ${edgeName(scene.nebulae[n].name, subject)}`
           const side = along.ux < 0 ? 1 : -1
           const beside = (off: number) => ({ x: along.x + along.ux * t - along.uy * off, y: along.y + along.uy * t + along.ux * off })
           at = beside(16 * side)
@@ -761,7 +860,7 @@ export function drawLinks(
           const hitY = dy > 0 ? (bottom - 24 - cy) / dy : dy < 0 ? (top + 16 - cy) / dy : Infinity
           const hit = Math.min(hitX, hitY)
           if (!(hit > 0) || !Number.isFinite(hit)) continue
-          text = `${arrowFor(dx, dy)} ${scene.nebulae[n].name}${subject ? ` · ${subject}` : ''}`
+          text = `${arrowFor(dx, dy)} ${edgeName(scene.nebulae[n].name, subject)}`
           at = { x: cx + dx * hit, y: cy + dy * hit }
           horizontal = hitY <= hitX
         }
@@ -778,13 +877,133 @@ export function drawLinks(
     // A dragged star's linked stars off screen (#136 D6): they move too, their
     // lines run to the edge, and the edge names where they lead -- the
     // nebula, and its subject when that is another one ("↗ Waves · Physics").
-    if (drag > 0.5 && frame.drag) {
+    // 卡 142：星座天空里不画先修线，拖星时也不画它通往别处的线（卡 139 补：不再有拖动时的亮白直线）。
+    if (drag > 0.5 && frame.drag && !(flat && figuredSky)) {
       stats.dragLabels = drawDragDestinations(ctx, scene, frame, theme, data.galaxyOf, obstacles, Math.min(1, 2 * drag - 1))
     }
   }
 
   ctx.restore()
   return stats
+}
+
+/**
+ * 卡 139 补：选中星通往画面外别的星座的线（去向线）。每个去处一条二次贝塞尔弯线，从星连到它在屏幕边上的名字；
+ * 都往同一侧弯（行进方向的左侧），弯多少挑第一个不穿过名字、别的星和别的去向线的；名字沿屏幕边排开，彼此不压，
+ * 离屏幕边至少 `margin`。虚线慢慢朝去处流动（`flowPxPerS`），减少动态时不动。
+ */
+export const LEAD = { margin: 16, bows: [0.16, 0.26, 0.36, 0.08], flowPxPerS: 14, samples: 16, clearPx: 6, endGap: 4 } as const
+
+export type LeadInput = { key: number; x: number; y: number; ux: number; uy: number; half: number }
+export type LeadLayout = { key: number; box: Box; curve: { x0: number; y0: number; cx: number; cy: number; x1: number; y1: number } }
+
+const inside = (x: number, y: number, area: Box) => x >= area.x0 && x <= area.x1 && y >= area.y0 && y <= area.y1
+
+/** A point of a quadratic curve at `t`. */
+export function quadAt(c: LeadLayout['curve'], t: number): { x: number; y: number } {
+  const u = 1 - t
+  return { x: u * u * c.x0 + 2 * u * t * c.cx + t * t * c.x1, y: u * u * c.y0 + 2 * u * t * c.cy + t * t * c.y1 }
+}
+
+/**
+ * Where each lead's name goes and how its curve runs. `area` is the room between the page's
+ * controls; the names keep `LEAD.margin` inside it and clear of `obstacles` (placed names, the
+ * page's panels, the key stars), and their boxes and the curves go into `obstacles`.
+ */
+export function layoutLeads(leads: readonly LeadInput[], area: Box, obstacles: LinkObstacles, circles: readonly Circle[], walls: readonly Box[] = []): LeadLayout[] {
+  const m = LEAD.margin
+  // edgeSpots keeps a box 12 inside the area it is given across, 2 up and down: the rest makes the margin.
+  const room: Box = { x0: area.x0 + m - 12, y0: area.y0 + m - 2, x1: area.x1 - m + 12, y1: area.y1 - m + 2 }
+  const inner: Box = { x0: area.x0 + m, y0: area.y0 + m, x1: area.x1 - m, y1: area.y1 - m }
+  const order = [...leads].sort((a, b) => Math.atan2(a.uy, a.ux) - Math.atan2(b.uy, b.ux) || a.key - b.key)
+  const curves: { x: number; y: number }[][] = []
+  const out: LeadLayout[] = []
+  for (const lead of order) {
+    const hitX = lead.ux > 0 ? (inner.x1 - lead.x) / lead.ux : lead.ux < 0 ? (inner.x0 - lead.x) / lead.ux : Infinity
+    const hitY = lead.uy > 0 ? (inner.y1 - lead.y) / lead.uy : lead.uy < 0 ? (inner.y0 - lead.y) / lead.uy : Infinity
+    let hit = Math.min(hitX, hitY)
+    if (!(hit > 0) || !Number.isFinite(hit)) continue
+    let horizontal = hitY <= hitX
+    // A panel of the page's (the star's card) in the way: its face is the edge, the name `margin` short of it.
+    let inset = { x: 0, y: 0 }
+    for (const wall of walls) {
+      const entry = rayEntry(lead, wall)
+      if (!entry || entry.t >= hit) continue
+      hit = entry.t
+      horizontal = entry.horizontal
+      inset = horizontal ? { x: 0, y: -Math.sign(lead.uy) * (m + 12) } : { x: -Math.sign(lead.ux) * (m + lead.half), y: 0 }
+    }
+    const box = placeEdgeBox(edgeSpots(lead.x + lead.ux * hit + inset.x, lead.y + lead.uy * hit + inset.y, lead.half, room, horizontal), obstacles, room)
+    if (!box) continue
+    // The curve ends just short of the name's side that faces the star.
+    const midX = (box.x0 + box.x1) / 2
+    const midY = (box.y0 + box.y1) / 2
+    const end = horizontal
+      ? { x: midX, y: lead.uy < 0 ? box.y1 + LEAD.endGap : box.y0 - LEAD.endGap }
+      : { x: lead.ux > 0 ? box.x0 - LEAD.endGap : box.x1 + LEAD.endGap, y: midY }
+    const dx = end.x - lead.x
+    const dy = end.y - lead.y
+    const length = Math.hypot(dx, dy)
+    if (length < 1) continue
+    // Always to the left of the way it goes; how far, the first that runs clear.
+    // The places kept clear, but the one round the star it starts from.
+    const avoid = [...obstacles.boxes, ...(obstacles.keep ?? []).filter((kept) => !inside(lead.x, lead.y, kept))]
+    const nx = -dy / length
+    const ny = dx / length
+    const tries = [...LEAD.bows.map((b) => b), ...LEAD.bows.map((b) => -b)]
+    let best: { curve: LeadLayout['curve']; cost: number } | null = null
+    for (const [k, bow] of tries.entries()) {
+      const curve = { x0: lead.x, y0: lead.y, cx: (lead.x + end.x) / 2 + nx * bow * length, cy: (lead.y + end.y) / 2 + ny * bow * length, x1: end.x, y1: end.y }
+      // Bowing the other way only to get clear: it costs a little, so it never wins a tie.
+      const cost = leadCost(curve, box, avoid, circles, curves) + (k >= LEAD.bows.length ? 0.5 : 0)
+      if (!best || cost < best.cost) best = { curve, cost }
+      if (cost === 0) break
+    }
+    const curve = best!.curve
+    const points = Array.from({ length: LEAD.samples + 1 }, (_, i) => quadAt(curve, i / LEAD.samples))
+    curves.push(points)
+    for (let i = 1; i < points.length; i += 1) (obstacles.curves ?? obstacles.segments).push({ x0: points[i - 1].x, y0: points[i - 1].y, x1: points[i].x, y1: points[i].y })
+    out.push({ key: lead.key, box, curve })
+  }
+  return out
+}
+
+/** Where a ray from a lead first enters `wall`, and whether through its top or bottom face; null if it misses. */
+function rayEntry(lead: LeadInput, wall: Box): { t: number; horizontal: boolean } | null {
+  let enter = -Infinity
+  let leave = Infinity
+  let horizontal = false
+  for (const [p, d, lo, hi, flat] of [
+    [lead.x, lead.ux, wall.x0, wall.x1, false],
+    [lead.y, lead.uy, wall.y0, wall.y1, true],
+  ] as const) {
+    if (Math.abs(d) < 1e-9) {
+      if (p < lo || p > hi) return null
+      continue
+    }
+    const a = (lo - p) / d
+    const b = (hi - p) / d
+    const near = Math.min(a, b)
+    if (near > enter) {
+      enter = near
+      horizontal = flat
+    }
+    leave = Math.min(leave, Math.max(a, b))
+  }
+  return enter > 0 && enter <= leave ? { t: enter, horizontal } : null
+}
+
+/** How much a curve runs through: placed names but its own, stars, other curves (point by point). */
+function leadCost(curve: LeadLayout['curve'], own: Box, boxes: readonly Box[], circles: readonly Circle[], curves: readonly { x: number; y: number }[][]): number {
+  let cost = 0
+  const pad = LEAD.clearPx
+  for (let i = 1; i < LEAD.samples; i += 1) {
+    const p = quadAt(curve, i / LEAD.samples)
+    for (const b of boxes) if (b !== own && p.x > b.x0 - pad && p.x < b.x1 + pad && p.y > b.y0 - pad && p.y < b.y1 + pad) cost += 1
+    for (const c of circles) if (Math.hypot(p.x - c.x, p.y - c.y) < c.r + pad) cost += 1
+    for (const other of curves) if (other.some((q) => Math.hypot(p.x - q.x, p.y - q.y) < pad)) cost += 1
+  }
+  return cost
 }
 
 /** A path found (#489): its two kinds of line, the arrow on the chain, and the glow round a missing star. */
@@ -1031,11 +1250,11 @@ function drawDragDestinations(
   for (const [key, { dx, dy, star }] of [...nearest].sort((a, b) => a[1].d - b[1].d || a[0] - b[0])) {
     let name: string
     if (key < 0) {
-      name = scene.names[star]
+      name = truncateLabel(scene.names[star])
     } else {
       const ga = galaxyOf[key]
       const subject = ga >= 0 && ga !== galaxyOf[own] ? scene.galaxies?.[ga]?.name : undefined
-      name = `${scene.nebulae[key].name}${subject ? ` · ${subject}` : ''}`
+      name = `${edgeName(scene.nebulae[key].name, subject)}`
     }
     const label = placeAtEdge(ctx, `${arrowFor(dx, dy)} ${name}`, gx, gy, dx, dy, frame, obstacles, alpha, held)
     if (!label) continue
@@ -1044,3 +1263,4 @@ function drawDragDestinations(
   }
   return drawn
 }
+

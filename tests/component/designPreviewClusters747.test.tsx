@@ -3,7 +3,7 @@
  * backend's `GET /practice/knowledge-map` has the real mathematics knowledge
  * base, which the production read model gathers into the constellation
  * regions of card 137, and the demo knowledge point -- the one star with a
- * chapter -- is in "Lines, angles, triangles and circles", mathematics'
+ * chapter -- is in "Circles, similarity and trigonometry", mathematics'
  * recommendation, so that region's route opens on a star whose
  * "Start practising" opens a real chapter.
  */
@@ -24,6 +24,7 @@ import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { SURFACES } from '@/dev/preview/surfaces'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { CLUSTER_TABLE, clustersOf } from '@/features/starmap/route/clusters'
+import { regionById } from '@/features/starmap/constellation/regions'
 import { resolveTarget } from '@/features/starmap/view/layers'
 
 vi.mock('@/services/analytics/analyticsClient', () => ({ trackEvent: vi.fn() }))
@@ -38,13 +39,13 @@ describe('the design preview star map (#747)', () => {
   const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
   const clusters = clustersOf(map, 'en')
 
-  it('is mathematics in sixteen constellation regions', () => {
+  it('is mathematics in twenty-three constellation regions', () => {
     expect(clusters.map((cluster) => cluster.clusterId)).toEqual(regionsOf('math'))
     expect(clusters.reduce((sum, cluster) => sum + cluster.total, 0)).toBe(99)
   })
 
-  it('opens Lines, angles, triangles and circles on the demo knowledge point, which has a chapter', () => {
-    const geometry = clusters.find((cluster) => cluster.clusterId === 'math-plane-geometry')!
+  it('opens Circles, similarity and trigonometry on the demo knowledge point, which has a chapter', () => {
+    const geometry = clusters.find((cluster) => cluster.clusterId === 'math-circles-similarity-trig')!
     expect(geometry.next?.unitId).toBe(DEMO_KNOWLEDGE_POINT.unitId)
     expect(geometry.next?.chapter.lessonCount).toBeGreaterThan(0)
   })
@@ -55,7 +56,9 @@ describe('the design preview star map (#747)', () => {
     expect(of('physics').reduce((sum, cluster) => sum + cluster.total, 0)).toBe(36)
     // Refraction, the demo sky's star that builds on the demo knowledge point, joins Oscillations, sound and light.
     const waves = of('physics').find((cluster) => cluster.clusterId === 'physics-waves-sound-light')!
-    expect(waves.total).toBe(7)
+    // 卡 140 重排后该区有几颗按表算，再加上 Refraction 一颗。
+    expect(waves.total).toBe(regionById('physics-waves-sound-light')!.units.length + 1)
+    expect(waves.stars.some((star) => star.unitId === DEMO_BRIDGE_STAR)).toBe(true)
     expect(of('german').map((cluster) => cluster.clusterId)).toEqual(regionsOf('german'))
     expect(of('english').map((cluster) => cluster.clusterId)).toEqual(regionsOf('english'))
     expect(of('chemistry').map((cluster) => cluster.clusterId)).toContain('reactions')
@@ -124,7 +127,7 @@ describe('the design preview mounts the production star map source (#747)', () =
     await waitFor(() => expect(container.querySelector('[data-starmap-stage]')).not.toBeNull())
     expect(container.querySelector('[data-starmap-empty]')).toBeNull()
     const clusters = [...container.querySelectorAll<HTMLElement>('[data-nebula-link]')].map((link) => link.dataset.nebulaLink)
-    expect(clusters).toEqual(expect.arrayContaining(['math-integers', 'math-plane-geometry', 'math-equations', 'math-statistics']))
+    expect(clusters).toEqual(expect.arrayContaining(['math-counting-to-1000', 'math-circles-similarity-trig', 'math-linear-equations', 'math-statistics']))
   })
 
   it.each(['physics', 'german', 'english'])('opens the %s surfaces: the whole view of its clusters, and a region close up (card 137)', async (subject) => {
@@ -163,7 +166,7 @@ describe('the design preview mounts the production star map source (#747)', () =
 
     const scene = SURFACES.find((s) => s.id === `map-cluster-${subject}`)!
     const opened = mount(scene.path(1000))
-    await waitFor(() => expect(opened.container.querySelector('[data-learning-order]')).not.toBeNull())
+    await waitFor(() => expect(opened.container.querySelector('[data-region-heading]')).not.toBeNull())
     const [, , , , clusterId] = scene.path(1000).split('/')
     expect(own).toContain(clusterId)
     opened.unmount()

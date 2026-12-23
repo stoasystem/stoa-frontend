@@ -1,17 +1,14 @@
 /*
- * 卡 137 星座近景（第 2、3 级）的 DOM 部分：页头、底部学习顺序条、左右「从哪里来 / 学完通往」侧栏、
- * 缩放级别控件、「先学 <星座>」胶囊。画布上的星、连线与序号是 Z 包画的。
+ * 卡 137 星座近景（第 2、3 级）的 DOM 部分：页头、缩放级别控件（卡 142：宽屏星座页唯一的缩放）与「先学 <星座>」胶囊（左右「从哪里来 / 学完通往」
+ * 侧栏已去掉，卡 139 补 / 卡 140）。画布上的星、连线与序号是 Z 包画的。
  * 第 2 级 = 对准一个星座区（nebula 层），第 3 级 = 选中其中一颗星（star 层，星卡打开）。
  */
 import { Minus, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Fraction } from '@/components/common/Numerals'
-import { StarGlyph } from '@/features/starmap/components/StarGlyph'
 import { regionById, regionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
-import type { ConstellationFigure } from '@/features/starmap/constellation/constellationTypes'
-import { starLook, type Star, type StarMap } from '@/features/starmap/model/starMap'
-import { cn } from '@/lib/utils'
+import type { Star, StarMap } from '@/features/starmap/model/starMap'
 import '@/features/starmap/components/shell137.css'
 
 /** 查询串去掉 star 参数（星座区地址专用），其余照留。 */
@@ -39,118 +36,63 @@ export function regionProgressOf(map: Pick<StarMap, 'stars'>, nebulaId: string):
   return regionById(nebulaId) ? regionProgress(map, nebulaId) : null
 }
 
-export type RegionPort = { nebulaId: string; name: string; links: number; figure: ConstellationFigure | null }
-
-/**
- * 跨区的先修关系：「从哪里来」是本区星的先修所在的别的区，「学完通往」是以本区星为先修的别的区。
- * 按先修条数从多到少，同数按天区顺序。
- */
-export function regionPorts(map: Pick<StarMap, 'stars' | 'nebulae' | 'prerequisites' | 'figures'>, nebulaId: string): { from: RegionPort[]; to: RegionPort[] } {
-  const nebulaOf = new Map(map.stars.map((s) => [s.unitId, s.nebulaId]))
-  const from = new Map<string, number>()
-  const to = new Map<string, number>()
-  for (const { from: a, to: b } of map.prerequisites) {
-    const na = nebulaOf.get(a)
-    const nb = nebulaOf.get(b)
-    if (!na || !nb || na === nb) continue
-    if (nb === nebulaId) from.set(na, (from.get(na) ?? 0) + 1)
-    if (na === nebulaId) to.set(nb, (to.get(nb) ?? 0) + 1)
-  }
-  const order = new Map(map.nebulae.map((n) => [n.topicId, n.order]))
-  const ports = (counts: Map<string, number>) =>
-    [...counts]
-      .map(([id, links]): RegionPort => ({
-        nebulaId: id,
-        name: map.nebulae.find((n) => n.topicId === id)?.name ?? id,
-        links,
-        figure: map.figures?.find((f) => f.topicId === id) ?? null,
-      }))
-      .sort((a, b) => b.links - a.links || (order.get(a.nebulaId) ?? 0) - (order.get(b.nebulaId) ?? 0))
-  return { from: ports(from), to: ports(to) }
-}
-
-/** 星座图的小样：连线与星，点亮的金色。 */
-export function MiniFigure({ figure, stars, size = 44 }: { figure: ConstellationFigure; stars: ReadonlyMap<string, Star>; size?: number }) {
-  const { x0, y0, x1, y1 } = figure.box
-  const span = Math.max(x1 - x0, y1 - y0) || 1
-  const pad = span * 0.12
-  const points = figure.points
-  const lit = (i: number) => {
-    const unitId = points[i]?.unitId
-    return unitId ? stars.get(unitId)?.state === 'lit' : false
-  }
-  const r = span / 28
-  return (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox={`${x0 + (x1 - x0) / 2 - span / 2 - pad} ${y0 + (y1 - y0) / 2 - span / 2 - pad} ${span + pad * 2} ${span + pad * 2}`}
-      className="shrink-0"
-      data-mini-figure={figure.topicId}
-    >
-      {figure.segments.map(([a, b], k) => (
-        <line
-          key={k}
-          x1={points[a].x}
-          y1={points[a].y}
-          x2={points[b].x}
-          y2={points[b].y}
-          stroke={lit(a) && lit(b) ? 'var(--starmap-line-lit)' : 'var(--starmap-line)'}
-          strokeWidth={span / 60}
-        />
-      ))}
-      {points.map((p, i) =>
-        p.kind === 'line' ? <circle key={i} cx={p.x} cy={p.y} r={p.unitId ? r : r * 0.6} fill={lit(i) ? 'var(--starmap-lit-core)' : 'var(--starmap-figure-dot)'} /> : null,
-      )}
-    </svg>
-  )
-}
-
 /** 第 2/3 级的页头：星座本名与分区（眉题）、星座区名、点亮进度与分段条、要先去别处时的胶囊。 */
 export function RegionHeading({
   map,
   nebulaId,
   name,
+  fullName = name,
   wide,
   onGo,
+  titleSlot,
 }: {
   map: StarMap
   nebulaId: string
+  /** 卡 143：标题写短名，悬停与读屏给全名。 */
   name: string
+  fullName?: string
   wide: boolean
   onGo: (nebulaId: string) => void
+  /** 卡 138 补：把标题包一层（星座名旁的 ▾ 打开星座列表）。 */
+  titleSlot?: (title: ReactNode) => ReactNode
 }) {
   const { t } = useTranslation('starmap')
   const members = regionMembers(map, nebulaId)
   const lit = members.filter((s) => s.state === 'lit').length
-  const figure = map.figures?.find((f) => f.topicId === nebulaId) ?? null
-  const constellation = figure?.name && figure.latin && figure.name !== figure.latin ? `${figure.name} · ${figure.latin}` : (figure?.name ?? figure?.latin ?? null)
   const progress = regionProgressOf(map, nebulaId)
   const blockedBy = progress?.startBlockedBy && progress.lit === 0 ? progress.startBlockedBy : null
   const blockedName = blockedBy ? (map.nebulae.find((n) => n.topicId === blockedBy)?.name ?? t(regionById(blockedBy)?.nameKey ?? blockedBy)) : null
+  const constellationKey = regionById(nebulaId)?.constellationNameKey
   return (
     <div data-region-heading={nebulaId} className="flex min-w-0 flex-col gap-1">
-      {(constellation || figure?.sectorName) && (
-        <p data-region-eyebrow className="m-0 t-eyebrow t-clamp-1 text-type-secondary">
-          {constellation}
-          {constellation && figure?.sectorName && <span aria-hidden="true"> / </span>}
-          {figure?.sectorName}
+      {constellationKey && (
+        // 卡 143：真实星座名作眉题，冰蓝小字，前面一个小连线图标。
+        <p data-region-constellation className="m-0 inline-flex items-center gap-2 t-label text-[color:var(--starmap-ice)]">
+          <svg aria-hidden="true" viewBox="0 0 24 13" className="h-3 w-6 shrink-0">
+            <path d="M2 10 L8 4 L15 7 L22 2" fill="none" stroke="currentColor" strokeWidth="1.2" opacity="0.8" />
+            <circle cx="2" cy="10" r="1.5" fill="currentColor" />
+            <circle cx="8" cy="4" r="1.5" fill="currentColor" />
+            <circle cx="15" cy="7" r="1.5" fill="currentColor" />
+            <circle cx="22" cy="2" r="1.5" fill="currentColor" />
+          </svg>
+          {t(constellationKey)}
         </p>
       )}
-      <h1 title={name} className={cn('m-0 min-w-0 max-w-full t-title-1 t-name', wide ? 't-clamp-2' : 't-clamp-1')}>
-        {name}
-      </h1>
+      {/* 卡 143：标题写短名，悬停与读屏给全名；卡 138 补：标题外包一层（星座名旁的 ▾ 打开星座列表）。 */}
+      {(titleSlot ?? ((title: ReactNode) => title))(
+        <h1 title={fullName} aria-label={fullName} className="m-0 min-w-0 max-w-full t-title-1 t-name t-clamp-1">
+          {name}
+        </h1>,
+      )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span data-starmap-lit className="inline-flex items-baseline gap-1.5">
           <span className="sr-only">{t('summary.lit', { lit, total: members.length })}</span>
           <span aria-hidden="true" className="inline-flex items-baseline gap-1.5">
             <Fraction done={lit} total={members.length} />
-            <span className="t-meta">{t('shell137.litWord', { count: members.length })}</span>
           </span>
         </span>
         {wide && members.length > 0 && members.length <= 24 && (
-          <span aria-hidden="true" data-region-segments className="t-segments w-[calc(var(--starmap-order-step)*2.4)]">
+          <span aria-hidden="true" data-region-segments className="t-segments w-[var(--starmap-segments-width)]">
             {members.map((s) => (
               <span key={s.unitId} data-on={s.state === 'lit' ? '' : undefined} />
             ))}
@@ -172,7 +114,7 @@ export function RegionHeading({
   )
 }
 
-/** 缩放级别控件：− 第 N 级 +。− 退一级；第 2 级的 + 选中该接着学的星，第 3 级的 + 放大画布。 */
+/** 缩放级别控件（卡 142：宽屏星座页只留它，右下那一对收起）：− 第 N 级 +。− 退一级；第 2 级的 + 选中该接着学的星，第 3 级的 + 放大画布。 */
 export function ZoomLevelControl({
   level,
   onOut,
@@ -196,145 +138,6 @@ export function ZoomLevelControl({
       <button type="button" aria-label={t('zoom.in')} title={t('zoom.in')} onClick={onIn} disabled={inDisabled} className={button}>
         <Plus size={18} strokeWidth={1.8} aria-hidden="true" />
       </button>
-    </div>
-  )
-}
-
-/** 底部学习顺序条：区内的星按序，已点亮的之间连金线；点一颗选中它。手机上横向滑动。 */
-export function LearningOrder({
-  stars,
-  current,
-  wide,
-  beside = false,
-  reducedMotion,
-  onPick,
-}: {
-  stars: readonly Star[]
-  current: string | null
-  wide: boolean
-  /** 宽屏第 3 级：星卡在右边，条子靠左，到星卡前止。 */
-  beside?: boolean
-  reducedMotion: boolean
-  onPick: (star: Star) => void
-}) {
-  const { t } = useTranslation('starmap')
-  if (stars.length === 0) return null
-  const items = (
-    <ol data-learning-order-list className={cn('m-0 flex list-none items-start p-0', !wide && 'min-w-max')}>
-      {stars.map((star, i) => {
-        const n = String(i + 1).padStart(2, '0')
-        const look = starLook(star)
-        const here = star.unitId === current
-        return (
-          <li key={star.unitId} className={cn('relative flex justify-center', wide ? 'min-w-0 flex-1' : 'w-[var(--starmap-order-step)] shrink-0')}>
-            {i > 0 && <span aria-hidden="true" className="starmap-order-line" data-walked={star.state === 'lit' && stars[i - 1].state === 'lit' ? '' : undefined} />}
-            <button
-              type="button"
-              data-order-unit={star.unitId}
-              data-order-state={star.recommendation ? 'recommended' : look}
-              aria-current={here ? 'step' : undefined}
-              aria-label={t('shell137.orderItem', { n: i + 1, name: star.name, state: t(`state.${star.state}`) })}
-              onClick={() => onPick(star)}
-              className="relative flex min-h-11 min-w-11 cursor-pointer flex-col items-center gap-0.5 border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              <span className="relative inline-flex size-11 items-center justify-center rounded-full" style={here ? { background: 'var(--shell136-chip)' } : undefined}>
-                {star.state === 'in_progress' && (
-                  // 进行中：呼吸环动内层，按钮本身不动
-                  <span aria-hidden="true" data-order-breathe className={cn('absolute inset-2 rounded-full border-2 border-solid border-[color:var(--lit)]', !reducedMotion && 'attn-breathe')} />
-                )}
-                <StarGlyph state={look} size={22} progress={star.progress} recommended={Boolean(star.recommendation)} reviewDue={star.reviewDue > 0} />
-              </span>
-              <span aria-hidden="true" className={cn('t-number', here || star.state === 'in_progress' ? 'text-type-primary' : 'text-type-dim')}>
-                {n}
-              </span>
-            </button>
-          </li>
-        )
-      })}
-    </ol>
-  )
-  return (
-    <nav
-      data-starmap-overlay
-      data-canvas-keepout
-      data-learning-order
-      aria-label={t('shell137.order')}
-      className={cn(
-        'starmap-flat pointer-events-auto absolute flex items-center gap-3.5',
-        wide && beside
-          ? 'right-[calc(var(--space-24)+var(--starmap-card-width)+var(--space-16))] bottom-[calc(var(--space-12)+var(--page-bottom-inset,0px))] left-6 rounded-[var(--corner-card)] px-5 py-2'
-          : wide
-          ? 'bottom-[calc(var(--space-12)+var(--page-bottom-inset,0px))] left-1/2 w-[min(var(--starmap-order-width),calc(100%-var(--space-48)*2))] -translate-x-1/2 rounded-[var(--corner-card)] px-5 py-2'
-          : 'inset-x-0 bottom-[calc(var(--space-8)+var(--page-bottom-inset,0px))] rounded-none border-x-0 px-4 py-1.5',
-      )}
-    >
-      {wide && (
-        <div className="flex w-28 shrink-0 flex-col">
-          <span className="t-eyebrow text-type-secondary">{t('shell137.order')}</span>
-          <span className="t-meta text-type-dim">{t('shell137.orderNote')}</span>
-        </div>
-      )}
-      {wide ? <div className="min-w-0 flex-1">{items}</div> : <div className="min-w-0 flex-1 touch-pan-x overflow-x-auto [scrollbar-width:none]">{items}</div>}
-    </nav>
-  )
-}
-
-function PortList({ title, ports, empty, more, map, onGo }: { title: string; ports: RegionPort[]; empty: string; more: (count: number) => string; map: StarMap; onGo: (nebulaId: string) => void }) {
-  const { t } = useTranslation('starmap')
-  const shown = ports.slice(0, 5)
-  const stars = new Map(map.stars.map((s) => [s.unitId, s]))
-  return (
-    <section className="flex flex-col gap-2.5">
-      <h2 className="m-0 t-eyebrow text-type-secondary">{title}</h2>
-      {shown.length === 0 ? (
-        <p className="m-0 rounded-[var(--corner-list)] border border-dashed border-[color:var(--shell136-line-strong)] bg-[color:var(--shell136-panel)] p-3.5 t-meta text-type-secondary">{empty}</p>
-      ) : (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
-          {shown.map((port) => (
-            <li key={port.nebulaId}>
-              <button
-                type="button"
-                data-region-port={port.nebulaId}
-                onClick={() => onGo(port.nebulaId)}
-                className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-[var(--corner-list)] border border-dashed border-[color:var(--shell136-line-strong)] bg-[color:var(--shell136-panel)] px-2.5 py-2 text-left hover:border-[color:var(--shell136-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                {port.figure ? <MiniFigure figure={port.figure} stars={stars} /> : null}
-                <span className="flex min-w-0 flex-col">
-                  <span className="t-label t-clamp-2 text-type-primary">{port.name}</span>
-                  <span className="t-meta text-type-dim">
-                    {port.figure?.name ? `${port.figure.name} · ` : ''}
-                    {t('shell137.portLinks', { count: port.links })}
-                  </span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {ports.length > shown.length && <p className="m-0 t-meta text-type-dim">{more(ports.length - shown.length)}</p>}
-    </section>
-  )
-}
-
-/** 左「从哪里来」、右「学完通往」：宽屏第 2 级才有。 */
-export function RegionPorts({ map, nebulaId, onGo }: { map: StarMap; nebulaId: string; onGo: (nebulaId: string) => void }) {
-  const { t } = useTranslation('starmap')
-  const { from, to } = regionPorts(map, nebulaId)
-  const side = (place: string, children: ReactNode) => (
-    <div data-starmap-overlay data-canvas-keepout className={cn('pointer-events-auto absolute top-[calc(var(--starmap-top-line,var(--starmap-top-line-fallback))+var(--space-24))] w-[var(--starmap-port-width)]', place)}>
-      {children}
-    </div>
-  )
-  return (
-    <div data-region-ports={nebulaId}>
-      {side(
-        'left-6',
-        <PortList title={t('shell137.comesFrom')} ports={from} empty={t('shell137.fromNone')} more={(count) => t('shell137.moreFrom', { count })} map={map} onGo={onGo} />,
-      )}
-      {side(
-        'right-6',
-        <PortList title={t('shell137.leadsTo')} ports={to} empty={t('shell137.toNone')} more={(count) => t('shell137.moreTo', { count })} map={map} onGo={onGo} />,
-      )}
     </div>
   )
 }

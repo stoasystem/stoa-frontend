@@ -220,8 +220,8 @@ describe('the real mathematics knowledge base', () => {
     for (const n of chips) if (n.kind === 'entrance') expect(n.sources.every((s) => s.clusterId === n.clusterId)).toBe(true)
   })
 
-  it('keeps the entrances of Functions, trigonometry and derivatives few', () => {
-    const route = byId.get('math-functions')!.route
+  it('keeps the entrances of Circles, similarity and trigonometry few', () => {
+    const route = byId.get('math-circles-similarity-trig')!.route
     expect(route.crossPrerequisites.total).toBeGreaterThan(5)
     expect(route.crossPrerequisites.shown).toBeLessThan(route.crossPrerequisites.total)
     // One chip per outside region, far fewer than the prerequisites they stand for.
@@ -247,7 +247,7 @@ describe('the real mathematics knowledge base', () => {
   })
 
   it('suggests the recommended star in its cluster, and a star to go on with in every other', () => {
-    expect(byId.get('math-integers')!.next?.recommendation).not.toBeNull()
+    expect(byId.get('math-times-divide')!.next?.recommendation).not.toBeNull()
     for (const cluster of clusters) {
       if (cluster.lit === cluster.total) expect(cluster.next, cluster.clusterId).toBeNull()
       else if (cluster.stars.some((s) => s.state === 'in_progress')) expect(cluster.next?.state, cluster.clusterId).toBe('in_progress')

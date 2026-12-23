@@ -16,13 +16,9 @@
     "retry": "Riprova"
   },
   "firstLanding": {
-    "title": "Inizia da qui: {{name}}",
-    "titleGrade": "Per il tuo anno scolastico, inizia da qui: {{name}}",
-    "body": "Ogni stella è una cosa da imparare. Sai già tutto questo? Dimmi a che punto siete a scuola e troverò la tua stella.",
-    "start": "Inizia questa stella",
+    "carousel": "Ogni costellazione è un capitolo e le sue stelle sono ciò che imparerai. Inizia dalla prima.",
     "later": "Prima dai un’occhiata",
-    "findOwn": "Trova la mia stella",
-    "legendHint": "Il colore e la forma di una stella mostrano a che punto sei – la stellina in basso a sinistra te lo spiega quando vuoi."
+    "findOwn": "Trova la mia stella"
   },
   "findOwn": {
     "examples": {
@@ -49,11 +45,6 @@
       }
     }
   },
-  "firstQuestion": {
-    "title": "Quale materia stai facendo adesso a scuola?",
-    "body": "Murmi ti porta a una buona prima stella.",
-    "unsure": "Non lo so"
-  },
   "languageFirst": {
     "title": "In che lingua vuoi imparare?",
     "why": "Ti parlo e rispondo alle tue domande in questa lingua. Puoi cambiarla quando vuoi in «Io».",
@@ -70,11 +61,12 @@
     "done": "Fatto",
     "saving": "Salvataggio…",
     "later": "Più tardi",
-    "saveFailed": "Non è stato salvato. Riprova, oppure scegli «Più tardi» e continua."
+    "saveFailed": "Non è stato salvato. Riprova, oppure scegli «Più tardi» e continua.",
+    "startWith": "Da quale vuoi iniziare?"
   },
   "firstReveal": {
     "title": "La tua prima stella è accesa!",
-    "body": "Ora brilla d’oro sulla tua mappa stellare. Poi: {{name}} – oppure scegli tu un’altra stella.",
+    "body": "Quando un’intera costellazione è accesa, entra nella tua collezione. Prossima: {{name}}",
     "show": "Mostra la prossima stella",
     "later": "Capito"
   },
@@ -109,6 +101,7 @@
     "announce": "La stella {{name}} è accesa"
   },
   "marker": {
+    "next": "Prossimo",
     "reason": {
       "inProgress": "L’ultima volta hai studiato qui",
       "afterLit": "Dopo {{name}}, che hai appena acceso",
@@ -122,7 +115,6 @@
   },
   "nav": {
     "backToMap": "Torna alla mappa stellare",
-    "backToNebula": "Torna a {{nebula}}",
     "backToStar": "Torna a {{name}}"
   },
   "nebula": {
@@ -136,11 +128,11 @@
   "star": {
     "progress": "{{percent}}% delle lezioni svolte",
     "lessons": "{{done}} lezioni svolte su {{total}}",
+    "lessonsShort": "{{done}} di {{total}}",
     "quiz": {
       "take": "Lo so già – mettimi alla prova",
       "cooling": "Potrai rifare il test da {{when}}.",
-      "litByQuiz": "Accesa superando il test della stella",
-      "alsoTest": "Puoi anche testare tutta la stella."
+      "litByQuiz": "Accesa superando il test della stella"
     },
     "unmet_one": "Tutte le lezioni svolte: ancora {{count}} esercizio da risolvere correttamente",
     "unmet_many": "Tutte le lezioni svolte: ancora {{count}} esercizi da risolvere correttamente",
@@ -155,7 +147,6 @@
     "prerequisites": "Da imparare prima",
     "start": "Inizia",
     "continue": "Continua",
-    "inNebula": "{{nebula}} · {{state}}",
     "review_one": "Ripassa {{count}} esercizio",
     "review_many": "Ripassa {{count}} esercizi",
     "review_other": "Ripassa {{count}} esercizi",
@@ -177,7 +168,8 @@
     "ready": "Pronta per iniziare"
   },
   "subjects": {
-    "label": "Materie"
+    "label": "Materie",
+    "change": "{{name}} – cambia materia"
   },
   "summary": {
     "lit": "{{lit}} su {{total}} accese",
@@ -196,8 +188,8 @@
   "zoomHint": {
     "cluster": "Fai clic su una costellazione per avvicinarla – o scorri per ingrandire.",
     "clusterTouch": "Tocca una costellazione per avvicinarla – o pizzica per ingrandire.",
-    "far": "Fai clic su un ammasso per volarci dentro – o scorri per ingrandire.",
-    "farTouch": "Tocca un ammasso per volarci dentro – o pizzica per ingrandire.",
+    "far": "Fai clic su una costellazione per volarci dentro – o scorri per ingrandire.",
+    "farTouch": "Tocca una costellazione per volarci dentro – o pizzica per ingrandire.",
     "near": "Fai clic su una stella per aprirla · scorri indietro per tutto il cielo.",
     "nearTouch": "Tocca una stella per aprirla · pizzica per tornare a tutto il cielo."
   },
@@ -208,21 +200,14 @@
     "hintBodyChanged": "Ogni ambito della materia ora è una vera costellazione. Ingrandisci con la rotellina o con due dita – oppure tocca una costellazione per vederla da vicino.",
     "gotIt": "Capito",
     "close": "Chiudi",
-    "startTitle": "Inizia da questa costellazione",
-    "startTitleGrade": "Per la tua classe, inizia da questa costellazione",
-    "startBody": "La tua prima stella, {{name}}, è qui. Tocca la costellazione per avvicinarla.",
     "more": "Altro"
   },
   "shell136": {
     "galaxy": "Galassia",
     "backToGalaxy": "Torna alla tua galassia",
-    "zoomMenu": "Pulsanti dello zoom",
     "quizNote": "Superalo e questa stella si accende",
     "reviewNote": "Da ripassare ora",
-    "nextNote": "Poi: {{title}}",
-    "keyReady": "Pronta",
-    "keyWaiting": "Non ancora",
-    "keyRecommended": "Consigliata"
+    "nextNote": "Poi: {{title}}"
   },
   "shell137": {
     "prevSubject": "Materia precedente: {{name}}",
@@ -230,100 +215,100 @@
     "keysHint": "Anche i tasti ← → cambiano materia",
     "swipeHint": "Scorri di lato per cambiare materia",
     "subjectAnnounce": "{{name}}, materia {{index}} di {{count}}",
-    "learnFirst": "Prima impara {{region}}",
+    "learnFirst": "Consigliato prima: {{region}}",
     "level": "Livello {{level}}",
-    "order": "Ordine di studio",
-    "orderNote": "Prima a sinistra",
-    "orderItem": "{{n}}. {{name}}, {{state}}",
-    "comesFrom": "Da dove viene",
-    "leadsTo": "Porta poi a",
-    "fromNone": "Una costellazione di partenza: prima non serve imparare niente altrove.",
-    "toNone": "Nessun’altra costellazione si basa ancora su questa.",
     "startHere": "Comincia da qui: {{region}} · {{star}}",
     "close": "Chiudi",
     "practiseAgain": "Esercitati di nuovo",
-    "allLit": "tutte accese",
     "unlocks": "Sblocca poi",
-    "starEyebrow": "Stella {{n}} · {{state}}",
-    "litWord_one": "accesa",
-    "litWord_many": "accese",
-    "litWord_other": "accese",
-    "collectedWord_one": "costellazione raccolta",
-    "collectedWord_many": "costellazioni raccolte",
-    "collectedWord_other": "costellazioni raccolte",
-    "moreFrom_one": "Viene ancora da {{count}} altra costellazione",
-    "moreFrom_many": "Viene ancora da {{count}} altre costellazioni",
-    "moreFrom_other": "Viene ancora da {{count}} altre costellazioni",
-    "moreTo_one": "Porta ancora a {{count}} altra costellazione",
-    "moreTo_many": "Porta ancora a {{count}} altre costellazioni",
-    "moreTo_other": "Porta ancora a {{count}} altre costellazioni",
-    "portLinks_one": "{{count}} prerequisito",
-    "portLinks_many": "{{count}} prerequisiti",
-    "portLinks_other": "{{count}} prerequisiti"
+    "starEyebrow": "Stella {{n}} · {{state}}"
   },
   "solarSystem": {
     "title": "Il mio cielo",
     "planetLink": "{{subject}}, {{lit}} su {{total}} accese",
-    "lastHere": "L’ultima volta qui",
     "startFrom": "Inizia da {{region}}",
     "notTaken": "Materia non seguita",
     "continueKicker": "Continua a imparare",
-    "planet": {
-      "earth": "Terra",
-      "mars": "Marte",
-      "jupiter": "Giove",
-      "saturn": "Saturno",
-      "moon": "Luna"
-    },
     "reviewDue_one": "{{count}} scheda da ripassare",
     "reviewDue_many": "{{count}} schede da ripassare",
     "reviewDue_other": "{{count}} schede da ripassare",
-    "dueShort_one": "{{count}} da ripassare",
-    "dueShort_many": "{{count}} da ripassare",
-    "dueShort_other": "{{count}} da ripassare"
+    "reveal": {
+      "title": "Questa è la tua galassia.",
+      "body": "Ogni pianeta è una materia; il sole mostra quante stelle hai acceso in tutto."
+    },
+    "brighter": "La tua galassia è diventata un po’ più luminosa. La prossima volta riparti da «Continua a imparare»."
   },
   "regions137": {
     "regions": {
-      "math-integers": "Numeri, calcolo e logica",
-      "math-fractions": "Frazioni, decimali e percentuali",
-      "math-number-systems": "Divisibilità e insiemi numerici",
-      "math-sequences": "Regolarità e successioni",
-      "math-equations": "Espressioni, equazioni e disequazioni",
-      "math-functions": "Funzioni, trigonometria e derivate",
-      "math-measures": "Grandezze, perimetro e area",
-      "math-shapes": "Figure, posizione e trasformazioni",
-      "math-plane-geometry": "Rette, angoli, triangoli e cerchi",
-      "math-solids": "Solidi e spazio",
-      "math-lines-circles": "Equazioni di rette e circonferenze",
+      "math-counting-to-1000": "Numeri fino a 1000: valore posizionale, addizione e sottrazione",
+      "math-times-divide": "Moltiplicazione, divisione e regole di calcolo",
+      "math-patterns-logic": "Regolarità, logica e conteggio",
+      "math-quantities": "Grandezze: lunghezza, peso, tempo e denaro",
+      "math-fractions-decimals": "Frazioni e numeri decimali",
+      "math-ratio-percent": "Calcolo con frazioni, proporzioni e percentuali",
+      "math-linear-equations": "Espressioni ed equazioni di primo grado",
+      "math-rational-powers": "Numeri negativi, potenze e radici",
+      "math-quadratics": "Polinomi ed equazioni di secondo grado",
+      "math-functions-basics": "Funzioni: lineari, quadratiche e di proporzionalità inversa",
+      "math-sets-complex": "Insiemi e numeri complessi",
+      "math-exponentials": "Esponenziali e logaritmi",
+      "math-calculus": "Derivate",
+      "math-trig-functions": "Funzioni trigonometriche",
+      "math-sequences": "Successioni",
+      "math-plane-shapes": "Forme e posizione",
+      "math-angles-area": "Angoli e aree",
+      "math-symmetry": "Simmetria e rotazione",
+      "math-solids": "Solidi: volume e rappresentazione",
+      "math-triangles-proof": "Triangoli e dimostrazioni: congruenza e Pitagora",
+      "math-circles-similarity-trig": "Cerchio, similitudine e trigonometria",
+      "math-analytic-geometry": "Equazioni di rette e cerchi",
       "math-conics": "Coniche",
-      "math-vectors": "Vettori",
-      "math-statistics": "Statistica",
-      "math-counting": "Conteggio e combinatoria",
-      "math-probability": "Probabilità",
-      "english-sounds": "Alfabeto e pronuncia",
-      "english-word-classes": "Parti del discorso",
-      "english-verbs": "Verbi e tempi",
-      "english-sentences": "Frasi e comunicazione",
-      "english-me-health": "Io, la famiglia e la salute",
-      "english-food": "Cibo e acquisti",
-      "english-daily-school": "Vita quotidiana e scuola",
-      "english-leisure": "Tempo libero, feste e impegno",
-      "english-travel": "Spostamenti e viaggi",
-      "english-nature-science": "Natura, scienza e futuro",
+      "math-vectors": "Vettori: piano e spazio",
+      "math-dot-product": "Prodotto scalare e distanze",
+      "math-data-chance": "Dati, medie e caso",
+      "math-statistics": "Statistica: indagini, dispersione e regressione",
+      "math-probability": "Calcolare le probabilità",
+      "math-distributions": "Probabilità condizionata e distribuzioni",
       "english-culture": "Storie, arte e patrimonio",
-      "german-word-classes": "Parti del discorso e casi",
-      "german-verb-forms": "Forme verbali",
-      "german-sentences": "Frasi e sistema linguistico",
+      "english-food": "Cibo e acquisti",
+      "english-verbs": "Verbi e tempi",
+      "english-word-classes": "Parti del discorso",
+      "english-daily-school": "Numeri, date e ora",
+      "english-home": "Casa e vestiti",
+      "english-school": "A scuola",
+      "english-jobs": "Lavori e progetti",
+      "english-me-health": "Io, la famiglia e la salute",
+      "english-nature-science": "Animali e meteo",
+      "english-environment": "Proteggere la natura",
+      "english-space-inventions": "Spazio e invenzioni",
+      "english-travel": "Spostamenti e viaggi",
+      "english-sentences": "Frasi e domande",
+      "english-linking": "Collegare le frasi",
+      "english-conditionals": "Condizionali ed enfasi",
+      "english-leisure": "Sport e hobby",
+      "english-media": "Musica, film e libri",
+      "english-festivals": "Feste e aiuto",
+      "english-sounds": "Alfabeto e pronuncia",
       "german-letters-sounds": "Lettere e suoni",
-      "german-spelling-rules": "Regole ortografiche",
+      "german-literature": "Racconti e miti",
+      "german-poetry": "Poesie e stile",
+      "german-epochs": "Teatro ed epoche",
       "german-reading": "Comprensione del testo",
-      "german-literature": "Letteratura e retorica",
       "german-vocabulary-language": "Campi lessicali e uso della lingua",
-      "physics-motion-energy": "Moto, lavoro ed energia",
+      "german-word-classes": "Parti del discorso e casi",
+      "german-spelling-rules": "Regole ortografiche",
+      "german-verb-forms": "Forme verbali",
+      "german-sentences": "Frasi e virgole",
+      "german-sentence-parts": "Parti della frase",
       "physics-forces": "Forze ed equilibrio",
+      "physics-motion-energy": "Moto e Newton",
+      "physics-work-energy": "Lavoro ed energia",
+      "physics-throws-orbits": "Lanci e orbite",
       "physics-heat": "Calore e materia",
       "physics-waves-sound-light": "Oscillazioni, suono e luce",
-      "physics-circuits-magnetism": "Circuiti e magnetismo",
+      "physics-circuits-magnetism": "Corrente e resistenza",
+      "physics-magnets": "Magneti e motori",
+      "physics-ac-radio": "Corrente alternata e onde radio",
       "physics-fields-modern": "Campi elettrici e fisica moderna"
     },
     "sectors": {
@@ -385,12 +370,40 @@
       "Sct": "Scudo",
       "Lyr": "Lira",
       "Cyg": "Cigno",
-      "Del": "Delfino"
+      "Del": "Delfino",
+      "Ant": "Macchina Pneumatica",
+      "Aqr": "Acquario",
+      "Cet": "Balena",
+      "Dra": "Dragone",
+      "Hya": "Idra",
+      "Oph": "Ofiuco",
+      "Pyx": "Bussola",
+      "And": "Andromeda",
+      "UMa": "Orsa Maggiore",
+      "Ori": "Orione",
+      "Per": "Perseo",
+      "Psc": "Pesci",
+      "Her": "Ercole",
+      "Oct": "Ottante",
+      "Lup": "Lupo",
+      "Nor": "Squadra",
+      "TrA": "Triangolo Australe",
+      "Sco": "Scorpione",
+      "Cir": "Compasso",
+      "Eri": "Eridano",
+      "Pup": "Poppa",
+      "Gru": "Gru",
+      "Cen": "Centauro",
+      "CrA": "Corona Australe",
+      "Tel": "Telescopio",
+      "Sgr": "Sagittario",
+      "Mic": "Microscopio",
+      "Pic": "Pittore",
+      "Cae": "Bulino"
     }
   },
   "collection137": {
     "title": "Collezione di costellazioni",
-    "lead": "Accendi ogni stella di una costellazione ed entrerà nella tua collezione.",
     "collectedUnit": "raccolte",
     "count": "{{done}} costellazioni raccolte su {{total}}",
     "summaryLit_one": "{{count}} stella accesa in tutto",
@@ -414,16 +427,118 @@
     "subject": "{{subject}}: {{done}} costellazioni raccolte su {{total}}",
     "none": "Le tue materie non hanno ancora costellazioni."
   },
+  "collection138": {
+    "notTaken": "Materia non seguita"
+  },
+  "collection139": {
+    "others": "Materie non seguite"
+  },
   "canvas137": {
-    "startHere": "Inizia da qui",
     "collected": "Raccolta",
     "locked": "Bloccata",
     "state": {
       "lit": "Accesa",
       "inProgress": "In corso",
       "ready": "Pronta",
-      "recommended": "Consigliata dopo",
       "waiting": "Non ancora aperta"
     }
+  },
+  "search138": {
+    "open": "Cerca",
+    "label": "Cerca costellazioni e punti di conoscenza",
+    "placeholder": "Costellazione o punto di conoscenza",
+    "groupRegions": "Costellazioni",
+    "groupUnits": "Punti di conoscenza",
+    "empty": "Nessun risultato per «{{query}}».",
+    "count_one": "{{count}} risultato",
+    "count_many": "{{count}} risultati",
+    "count_other": "{{count}} risultati",
+    "shownOf": "{{shown}} mostrati su {{count}}",
+    "showAll": "Mostra tutti ({{count}})",
+    "keys": "↑ ↓ per scegliere · Invio per andarci"
+  },
+  "index138": {
+    "trigger": "{{name}} – tutte le costellazioni",
+    "label": "{{subject}}: costellazioni"
+  },
+  "carousel138": {
+    "position": "{{sector}} · {{index}} / {{count}}",
+    "prevRegion": "Costellazione precedente: {{name}}",
+    "nextRegion": "Costellazione successiva: {{name}}",
+    "zoomIn": "Vedi tutte le stelle",
+    "notEnrolled": "Materia non seguita"
+  },
+  "constellationNav": {
+    "label": "Cambia costellazione"
+  },
+  "contextTips": {
+    "prerequisites": "Le stelle sotto «{{first}}» ti preparano a questa.",
+    "prerequisitesNext": "Le stelle sotto «{{first}}» ti preparano a questa. «{{next}}» mostra dove porta.",
+    "review": "Le stelle che hai imparato hanno bisogno ogni tanto di un breve ripasso. Tocca qui per qualche domanda e restano accese.",
+    "gotIt": "Ho capito"
+  },
+  "emptyStates": {
+    "album": {
+      "closest": "La tua prima costellazione è vicina",
+      "start": "Raccogli la tua prima costellazione",
+      "toGo_one": "Ancora {{count}} stella",
+      "toGo_many": "Ancora {{count}} stelle",
+      "toGo_other": "Ancora {{count}} stelle",
+      "startAt": "Inizia da {{star}}",
+      "go": "Vai lì"
+    },
+    "search": {
+      "examples": "Per esempio",
+      "try": "Cerca {{term}}"
+    },
+    "help": {
+      "replay": "Mostra di nuovo i suggerimenti"
+    }
+  },
+  "tree": {
+    "label": "Costellazioni di {{subject}}",
+    "showCarousel": "Una costellazione alla volta",
+    "foundations": "Basi ({{count}})",
+    "buildsOn": "Si basa su",
+    "leadsTo": "Porta a",
+    "inSubject": "{{name}}, {{subject}}",
+    "acrossSeveral": "{{relation}} · {{subject}} ({{count}})",
+    "acrossSeveralLabel": "{{count}} costellazioni in {{subject}}",
+    "foundationsOpen": "Mostra le basi: {{count}} costellazioni sotto il tuo anno scolastico",
+    "foundationsClose": "Richiudi le basi",
+    "presumed": "{{name}}, sotto il tuo anno scolastico",
+    "gap": "{{name}}, lacuna nelle basi: {{lit}} stelle accese su {{total}}",
+    "fog": "Lontano, nella nebbia: {{name}}",
+    "lighthouse": "Faro: {{name}}",
+    "horizon": "Capitolo d’orizzonte: {{name}}"
+  },
+  "lighthouse": {
+    "toggle": "I miei fari",
+    "title": "Trova un faro con Murmi",
+    "later": "Più tardi",
+    "expand": "Continua",
+    "current": "I miei fari",
+    "remove": "Togli",
+    "removeLabel": "Togli il faro: {{name}}",
+    "log": "Chat con Murmi",
+    "opener": "Ciao, sono Murmi. Che cosa ti piace fare, e che cosa ti incuriosisce in questo periodo? Ti aiuto a trovare un faro lontano nella nebulosa.",
+    "openerHas": "Hai già dei fari: {{names}}. Vuoi cambiarne uno, aggiungerne uno o parlare d’altro?",
+    "inputLabel": "Racconta a Murmi che cosa ti piace",
+    "send": "Invia",
+    "thinking": "Murmi sta pensando…",
+    "set": "Scegli come faro",
+    "setLabel": "Scegli come faro: {{name}}",
+    "isSet": "Faro",
+    "isSetLabel": "Già un faro: {{name}}",
+    "horizon": "Capitolo dell’orizzonte",
+    "limit": "Puoi avere al massimo due fari. Prima togline uno qui sopra.",
+    "lit": "Il faro «{{name}}» è acceso! Ne vuoi un altro, o uno diverso?",
+    "announceSet": "Faro scelto: {{name}}. Il suo percorso ora appare sulla mappa.",
+    "announceRemoved": "Faro tolto: {{name}}.",
+    "overQuota": "Murmi ha chiacchierato molto oggi e ha bisogno di una pausa. Torna più tardi: i tuoi fari e la mappa funzionano ancora.",
+    "failed": "Murmi non è riuscito a rispondere adesso.",
+    "retry": "Riprova",
+    "saveFailed": "Il faro non è stato salvato. Riprova.",
+    "unknownTarget": "Questo posto non può più essere un faro. Chiedine un altro a Murmi."
   }
 }

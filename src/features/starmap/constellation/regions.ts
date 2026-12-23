@@ -15,7 +15,7 @@ export type ConstellationRegion = {
   regionId: string
   /** 学科 id：math、english、physics、german。 */
   subjectId: string
-  /** 分区 id，全景按它分组并显示分区标题。 */
+  /** 分区 id：网格按它分组换行，星座列表按它分组。 */
   sector: string
   /** 分区名的 i18n 键。 */
   sectorNameKey: string
@@ -27,8 +27,12 @@ export type ConstellationRegion = {
   constellationNameKey: string
   /** 知识点 unitId，按星序：第 i 个落在星座第 i 颗连线星上，也是学习顺序。 */
   units: string[]
-  /** 连线星比知识点多出的空星数，空星不可点。 */
+  /** 连线星比知识点多出的装饰星数，不算进度。 */
   spare: number
+  /** 卡 140：学科内星座树的父星座，根为 null；also 是次要的推荐先学。 */
+  parent: string | null
+  also: readonly string[]
+  level: number
 }
 
 const lineStars = new Map(CONSTELLATIONS.map((c) => [c.id, c.mag.length]))
@@ -43,7 +47,10 @@ const ALL: readonly ConstellationRegion[] = REGIONS_137.map(
     nameKey: `starmap:regions137.regions.${r.regionId}`,
     constellationNameKey: `starmap:regions137.constellations.${r.constellation}`,
     units: [...r.units],
-    spare: (lineStars.get(r.constellation) ?? r.units.length) - r.units.length,
+    spare: Math.max(0, (lineStars.get(r.constellation) ?? r.units.length) - r.star.filter((i) => i >= 0).length),
+    parent: r.parent,
+    also: r.also,
+    level: r.level,
   }),
 )
 const byId = new Map(ALL.map((r) => [r.regionId, r]))
@@ -53,7 +60,7 @@ for (const r of ALL) bySubject.set(r.subjectId, [...(bySubject.get(r.subjectId) 
 
 const subjectKey = (subjectId: string) => normalSubjectId(subjectId) ?? subjectId
 
-/** 全部 41 个星座区，按重组表顺序。 */
+/** 全部 70 个星座区，按重组表顺序。 */
 export function allRegions(): readonly ConstellationRegion[] {
   return ALL
 }
@@ -93,8 +100,19 @@ export type RegionProgress = {
   nextUnitId: string | null
 }
 
-/** 地图里属于本区的星：表里的按星序，表外落到本区的（star.nebulaId 为区 id）按 order 接在后面。 */
-function membersOf(map: Pick<StarMap, 'stars'>, region: ConstellationRegion): Star[] {
+/**
+ * 这颗星是否属于这个区：重组表里列着它，或者表里没有它、它已经布局在这个区（nebulaId 是区 id），
+ * 与 membersOf 同一条规则。演示知识点这类不在表里的星，靠后一条找到自己的区。
+ */
+export function inRegion(star: Pick<Star, 'unitId' | 'nebulaId'>, region: ConstellationRegion): boolean {
+  return region.units.includes(star.unitId) || (star.nebulaId === region.regionId && !byUnit.has(star.unitId))
+}
+
+/**
+ * 地图里属于本区的星：表里的按星序，表外落到本区的（star.nebulaId 为区 id）按 order 接在后面。
+ * 进度按它计数；要列出这些星的地方也用它，不要用 region.units（那里没有表外的，数目会对不上，#874）。
+ */
+export function membersOf(map: Pick<StarMap, 'stars'>, region: ConstellationRegion): Star[] {
   const place = new Map(region.units.map((unitId, i) => [unitId, i]))
   const listed: Star[] = []
   const extra: Star[] = []
@@ -113,24 +131,37 @@ function progressOf(map: Pick<StarMap, 'stars'>, region: ConstellationRegion): R
   const total = members.length
   const unlit = members.filter((s) => s.state !== 'lit')
   const state: RegionState = total > 0 && lit === total ? 'done' : members.some((s) => s.state === 'in_progress') ? 'active' : lit > 0 ? 'started' : 'untouched'
-  const start = unlit.find((s) => s.unlitPrerequisiteIds.length === 0) ?? null
-  let blockedBy: string | null = null
-  if (!start && unlit.length > 0) {
-    const regionOfStar = new Map(map.stars.map((s) => [s.unitId, s.nebulaId]))
-    const elsewhere = (unitId: string) => {
-      const id = byUnit.get(unitId)?.regionId ?? (byId.has(regionOfStar.get(unitId) ?? '') ? regionOfStar.get(unitId)! : null)
-      return id && id !== region.regionId ? id : null
-    }
-    for (const star of unlit) {
-      blockedBy = star.unlitPrerequisiteIds.map(elsewhere).find((id) => id !== null) ?? null
-      if (blockedBy) break
-    }
-  }
-  // 卡在本区自己身上（数据成环）时，仍给按星序第一颗未点亮的作起点。
-  const startUnitId = start?.unitId ?? (blockedBy ? null : (unlit[0]?.unitId ?? null))
+  // 卡 140：依赖只是推荐，不锁。起点就是按序第一颗未点亮的；父星座没学完时给一个「推荐先学」。
+  const parent = region.parent ? byId.get(region.parent) : undefined
+  const parentDone = !parent || membersOf(map, parent).every((s) => s.state === 'lit')
+  const blockedBy = parent && !parentDone && unlit.length > 0 ? parent.regionId : null
+  const startUnitId = unlit[0]?.unitId ?? null
   const next =
     unlit.find((s) => s.recommendation !== null) ?? unlit.find((s) => s.state === 'in_progress') ?? (startUnitId ? unlit.find((s) => s.unitId === startUnitId) : undefined) ?? unlit[0] ?? null
   return { region, lit, total, state, startUnitId, startBlockedBy: blockedBy, nextUnitId: next?.unitId ?? null }
+}
+
+/**
+ * 卡 137 补：星座里眼下该去的那一颗，画布上只有它慢慢呼吸（代替星序号、「从这里开始」与学习顺序条）。
+ * members 按星序给（regionMembers）。学习中的在先（按星序第一颗），没有就是推荐的未点亮星，
+ * 再没有就是先修都已点亮的第一颗未点亮星（起点）；全部点亮或都还卡在先修上为 null。
+ */
+export function restingNext<S extends Pick<Star, 'state' | 'recommendation' | 'unlitPrerequisiteIds'>>(members: readonly S[]): S | null {
+  return (
+    members.find((s) => s.state === 'in_progress') ??
+    members.find((s) => s.state !== 'lit' && s.recommendation !== null) ??
+    members.find((s) => s.state === 'ready' && s.unlitPrerequisiteIds.length === 0) ??
+    null
+  )
+}
+
+/**
+ * 画布上发光的那一颗：`restingNext`；每颗都还有前置没学完、星座又没开始时是起点星
+ * （先学别的星座只是推荐，不锁）。全点亮了为 null。
+ * 画布与读屏用的是同一颗。
+ */
+export function glowingNext<S extends Pick<Star, 'unitId' | 'state' | 'recommendation' | 'unlitPrerequisiteIds'>>(members: readonly S[], progress: RegionProgress | null): S | null {
+  return restingNext(members) ?? (progress?.state === 'untouched' ? (members.find((s) => s.unitId === progress.startUnitId) ?? null) : null)
 }
 
 /**

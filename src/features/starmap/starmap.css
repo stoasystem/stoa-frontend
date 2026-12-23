@@ -130,7 +130,27 @@
   animation: starmap-first-landing-out 160ms var(--ease-out) both;
 }
 
+/*
+ * A contextual tip on a phone (`ContextTips.tsx`, `clears`): the controls it would
+ * otherwise stand over step aside while it is up -- faded out, no taps -- and come back with it gone.
+ */
+[data-tip-cleared] {
+  opacity: 0;
+  pointer-events: none;
+  /* Hidden once faded: out of the Tab order too. */
+  visibility: hidden;
+  transition:
+    opacity var(--motion-panel) var(--ease-standard),
+    visibility 0s linear var(--motion-panel);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  [data-tip-cleared] {
+    transition:
+      opacity var(--motion-reduced) linear,
+      visibility 0s linear var(--motion-reduced);
+  }
+
   .starmap-first-landing[data-shown] {
     animation: starmap-first-landing-fade var(--motion-reduced) linear both;
   }
@@ -160,17 +180,18 @@
   --shell136-chip: var(--on-sky-selected);
 }
 
+/* 卡 138 B：上沿 1px 亮边、外沿 1px 深边，再加硬阴影，不再是单色淡灰边。 */
 .starmap-flat {
   background: var(--shell136-panel);
-  border: 1px solid var(--shell136-line);
-  box-shadow: var(--shell136-cast);
+  border: 1px solid var(--edge-lo);
+  box-shadow: inset 0 1px 0 var(--edge-hi), var(--shell136-cast);
 }
 
 /* Murmi's one line: a flat bubble whose corner nearest Murmi is the tail. */
 .starmap-flat-bubble {
   background: var(--shell136-panel);
-  border: 1px solid var(--shell136-line);
-  box-shadow: var(--shell136-cast);
+  border: 1px solid var(--edge-lo);
+  box-shadow: inset 0 1px 0 var(--edge-hi), var(--shell136-cast);
   border-radius: var(--corner-card) var(--corner-card) var(--corner-card) var(--space-4);
 }
 
@@ -193,4 +214,286 @@
 /* 卡 137：公告卡在时，怎么换学科写在卡里，卡外那一行不再压着卡。 */
 [data-starmap-stage]:has([data-cluster-hint]) [data-subject-step-hint] {
   display: none;
+}
+
+/* 卡 140 原型：第 1 级的学科星座树。 */
+.starmap-tree {
+  --tree-ring: calc(var(--space-4) * 0.375);
+  --tree-bar: calc(var(--space-4) * 0.75);
+  background: var(--sky);
+}
+
+.starmap-tree-branch path {
+  stroke: var(--line-ready);
+}
+
+.starmap-tree-branch-lit path {
+  stroke: var(--line-lit);
+}
+
+.starmap-tree-branch-lit .starmap-tree-branch-glow {
+  stroke-width: calc(var(--space-4) + var(--tree-ring));
+  opacity: 0.14;
+}
+
+/* 学科行星上空的轨道。 */
+.starmap-tree-orbit {
+  stroke: var(--accent-on-sky);
+  opacity: 0.1;
+}
+
+.starmap-tree-ship {
+  fill: var(--on-sky-text);
+}
+
+.starmap-tree-ship-window {
+  fill: var(--planet-neptune-base);
+}
+
+.starmap-tree-ship-trail {
+  stroke: var(--lit);
+  stroke-width: var(--tree-ring);
+  stroke-linecap: round;
+}
+
+/* 每座是一颗星球：还没开始的淡一些，迷雾里的只剩灰影，学起来才是本来的颜色。 */
+.starmap-tree-planet-body {
+  filter: saturate(0.7) brightness(0.78);
+}
+
+.starmap-tree-planet[data-state='started'] .starmap-tree-planet-body,
+.starmap-tree-planet[data-state='active'] .starmap-tree-planet-body,
+.starmap-tree-planet[data-state='done'] .starmap-tree-planet-body,
+.starmap-tree-node:hover .starmap-tree-planet-body {
+  filter: none;
+}
+
+[data-tree-band='fog'] .starmap-tree-planet-body {
+  filter: saturate(0.3) brightness(0.8);
+}
+
+.starmap-tree-planet-halo {
+  fill: color-mix(in oklab, var(--lit) 18%, transparent);
+}
+
+.starmap-tree-planet-track,
+.starmap-tree-planet-fill {
+  fill: none;
+  stroke: var(--starmap-progress-track);
+  stroke-width: var(--tree-ring);
+}
+
+.starmap-tree-planet-fill {
+  stroke: var(--starmap-progress-fill);
+  stroke-linecap: round;
+}
+
+.starmap-tree-next {
+  border: var(--tree-ring) dashed var(--lit);
+  border-radius: 50%;
+}
+
+.starmap-tree-next-live {
+  animation: attn-spin var(--attn-turn-period, 12s) linear infinite;
+}
+
+.starmap-tree-node:focus-visible,
+.starmap-tree-node-chosen {
+  outline: var(--tree-ring) solid var(--accent-on-sky);
+  outline-offset: 0;
+  border-radius: 50%;
+}
+
+/* 卡 143：每座都写短名；状态只靠颜色、字重、细描边和小进度条区分，不发光不动。一圈天色的影子让它从轨道和航线上读得清。 */
+.starmap-tree-name {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-4) / 2);
+  width: max-content;
+  padding: calc(var(--space-4) / 2) var(--space-8);
+  border-radius: var(--corner-pill);
+  text-align: center;
+  text-shadow: 0 0 var(--space-4) var(--sky), 0 0 var(--space-4) var(--sky), 0 0 var(--space-8) var(--sky);
+  color: var(--on-sky-text-body);
+  font-size: var(--type-meta-size);
+  line-height: 1.2;
+  font-weight: var(--type-meta-weight);
+  animation: starmap-tree-name-in var(--starmap-switch-fade) linear both;
+}
+
+.starmap-tree-name-next {
+  color: var(--lit);
+  font-weight: var(--type-label-weight);
+}
+
+.starmap-tree-name-active {
+  color: var(--on-sky-text);
+  font-weight: var(--type-label-weight);
+}
+
+.starmap-tree-name-done {
+  color: var(--lit);
+}
+
+.starmap-tree-name-later {
+  color: var(--on-sky-text-caption);
+}
+
+.starmap-tree-name-text {
+  white-space: nowrap;
+}
+
+[data-tree-band][data-tree-faded] .starmap-tree-name > * {
+  opacity: 0.35;
+}
+
+@keyframes starmap-tree-name-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 名字在星球下面；根基写在右边。 */
+.starmap-tree-name-beside {
+  top: 50%;
+  left: calc(100% + var(--space-4));
+  transform: translateY(-50%);
+}
+
+.starmap-tree-name-under {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* 轨道放不下就往上滚：上头淡出，表示还有；宽屏的滚动条细而暗，手机不画。 */
+.starmap-tree-scroll {
+  scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, transparent, black 24px);
+}
+
+.starmap-tree-scroll.starmap-tree-scroll-picked {
+  mask-image: linear-gradient(to bottom, transparent, black 8px);
+}
+
+/* 手机卡片装不下时，底边淡出，表示还能滚。 */
+.starmap-tree-card-more {
+  mask-image: linear-gradient(to top, transparent, black 28px);
+}
+
+.starmap-tree-scroll-wide {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-ready) transparent;
+}
+
+/* 星座树在时，星座提示卡叠在树上面、让开右边的按钮列；Murmi 的灯塔面板开着时先等它。 */
+[data-starmap-stage]:has([data-constellation-tree]) [data-cluster-hint] {
+  z-index: 10;
+}
+
+@media (min-width: 768px) {
+  [data-starmap-stage]:has([data-constellation-tree]) [data-cluster-hint] > aside {
+    right: calc(var(--space-24) * 4);
+  }
+}
+
+[data-starmap-stage]:has([data-lighthouse-guide]) [data-cluster-hint] {
+  display: none;
+}
+
+/* 雾在树的边上化开，不留一道切边。 */
+.starmap-tree-fog {
+  mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .starmap-tree-next-live,
+  .starmap-tree-name {
+    animation: none;
+  }
+}
+
+/* 2026-12-17：星座树的根基、缺口、迷雾与灯塔路线。 */
+.starmap-tree-name-lighthouse {
+  color: var(--starmap-ice);
+}
+
+/* 灯塔路线经过的每一座，名字都读得清，雾里的也是。 */
+.starmap-tree-name-on-route {
+  color: var(--on-sky-text);
+}
+
+.starmap-tree-foundations-halo {
+  fill: color-mix(in oklab, var(--lit) 14%, transparent);
+}
+
+.starmap-tree-foundations-ring {
+  fill: none;
+  stroke: var(--lit);
+  stroke-width: var(--tree-ring);
+  stroke-dasharray: 3 4;
+}
+
+.starmap-tree-foundations-dot {
+  fill: var(--lit-core);
+}
+
+.starmap-tree-node-presumed {
+  opacity: 0.62;
+}
+
+.starmap-tree-gap {
+  border: var(--tree-ring) dotted var(--starmap-ice);
+  border-radius: 50%;
+}
+
+.starmap-tree-route {
+  stroke: var(--starmap-ice);
+  stroke-width: calc(var(--tree-ring) * 2.2);
+  stroke-dasharray: 0.1 9;
+}
+
+/* 灯塔路线没走过的段落：冰蓝虚线（ADR 0008 第 7 点）。 */
+.starmap-tree-route.starmap-tree-route-lighthouse {
+  stroke-width: calc(var(--tree-ring) * 1.6);
+  stroke-dasharray: 7 7;
+}
+
+/* 前置比它本身还高两年以上（ADR 0008 第 4 点）：点划线。 */
+.starmap-tree-route.starmap-tree-route-far,
+.starmap-tree-route-walked.starmap-tree-route-far {
+  stroke-dasharray: 12 5 2 5;
+}
+
+.starmap-tree-route-walked {
+  stroke: var(--lit);
+  stroke-width: calc(var(--tree-ring) * 2);
+}
+
+/* 去路（#867）：带箭头的细实线；来路是点线。冷色，学过了也不变金。 */
+.starmap-tree-way-out,
+.starmap-tree-way-out-head {
+  stroke: color-mix(in oklab, var(--starmap-ice) 72%, var(--on-sky-text));
+}
+
+.starmap-tree-way-out {
+  stroke-width: calc(var(--tree-ring) * 1.3);
+}
+
+.starmap-tree-way-out-far {
+  stroke-dasharray: 12 5 2 5;
+}
+
+.starmap-tree-way-out-head {
+  stroke-width: 3.4;
+}
+
+.starmap-tree-route-flow {
+  fill: var(--starmap-ice);
+}
+
+.starmap-tree-horizon-ring {
+  fill: none;
+  stroke: var(--starmap-ice);
+  stroke-width: calc(var(--tree-ring) * 0.8);
+  stroke-dasharray: 2 5;
 }

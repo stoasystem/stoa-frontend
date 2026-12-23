@@ -17,7 +17,9 @@ import {
   type RealtimeNotificationStatus,
   useRealtimeNotifications,
 } from '@/hooks/notifications/useRealtimeNotifications'
+import { useBothRefs } from '@/components/ui/useBothRefs'
 import { cn } from '@/lib/utils'
+import { useMotionSurface } from '@/motion'
 import { useAuthStore } from '@/store/authStore'
 import type { NotificationEvent } from '@/types/notification'
 
@@ -63,6 +65,10 @@ export function NotificationCenter({
   const shell = useRef<HTMLDivElement>(null)
   const bell = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
+  // Out of the bell and back into it. Closed, the panel is gone at once: focus
+  // is on the bell, or the page it opened, while a copy of it goes home.
+  const motion = useMotionSurface({ role: 'surface', lead: 'corner', open, origin: bell, linger: 'copy', onClose: () => {} })
+  const panelRef = useBothRefs<HTMLDivElement>(motion.surfaceRef, panel)
   const itemButtons = useRef(new Map<string, HTMLButtonElement>())
   // The item being archived and the list as it stood then: once the item is
   // gone, focus goes on to a neighbour in that list still there (#410).
@@ -163,16 +169,21 @@ export function NotificationCenter({
       })
     }
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      // One key closes one thing: not this under a dialog that is over it, nor
+      // the page's own (the map goes back to its overview) with this.
+      const over = event.target instanceof Element && event.target.closest('[role="dialog"]')
+      if (over && over !== panel.current) return
+      event.preventDefault()
       setOpen(false)
       bell.current?.focus()
     }
 
     document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('keydown', onKeyDown, true)
     return () => {
       document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('keydown', onKeyDown, true)
     }
   }, [open])
 
@@ -211,7 +222,7 @@ export function NotificationCenter({
         // left of the screen and lost its first letters (#162). There it spans
         // the screen inside the gutters instead; wider, it hangs off the bell.
         <div
-          ref={panel}
+          ref={panelRef}
           id={panelId}
           tabIndex={-1}
           role="dialog"

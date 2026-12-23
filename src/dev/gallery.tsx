@@ -14,10 +14,11 @@
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Bell, BookOpen, Globe, Lightbulb, Plus, UserRound, X } from 'lucide-react'
-import { StrictMode, useState, type ReactNode } from 'react'
+import { StrictMode, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { takePageOffline } from '@/dev/preview/offline'
+import type { MotionRole } from '@/motion'
 import type { UserRole } from '@/types/user'
 
 const params = new URLSearchParams(window.location.search)
@@ -29,6 +30,8 @@ async function start() {
   const [, { i18nReady }] = await Promise.all([import('../index.css'), import('@/i18n')])
   await i18nReady
   const base = await import('@/components/base')
+  const { MOTION_ROLES, useMotionSurface } = await import('@/motion')
+  const { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } = await import('@/components/ui/dropdown-menu')
   const { AppLayout } = await import('@/layouts/AppLayout')
   const { useAuthStore } = await import('@/store/authStore')
   // Voice questions (#697): the stand-in microphone, and a transcription that answers after a moment.
@@ -94,6 +97,95 @@ async function start() {
           ) : undefined
         }
       />
+    )
+  }
+
+  // Each role of src/motion, out of its button and back, and with no origin.
+  function MotionDemo({ role: motionRole, from }: { role: MotionRole; from: boolean }) {
+    const [open, setOpen] = useState(false)
+    const surface = useRef<HTMLDivElement>(null)
+    const origin = useRef<HTMLButtonElement>(null)
+    const backdrop = useRef<HTMLDivElement>(null)
+    const motion = useMotionSurface({ role: motionRole, open, surface, origin: from ? origin : undefined, backdrop, linger: true, onClose: () => setOpen(false) })
+    const sheet = motionRole === 'sheet'
+    return (
+      <>
+        <button
+          ref={origin}
+          type="button"
+          onClick={() => setOpen(true)}
+          className={sheet && from ? 'fixed inset-x-3 bottom-8 z-10 h-[46px] rounded-full border border-separator bg-surface text-ink' : 'h-10 rounded-[10px] border border-separator bg-surface px-4 text-ink'}
+        >
+          {motionRole}{from ? '' : ', no origin'}
+        </button>
+        {motion.present && (
+          <>
+            <div ref={backdrop} onClick={motion.requestClose} className="fixed inset-0 z-40" style={{ background: `rgb(0 0 0 / ${MOTION_ROLES[motionRole].dim})` }} />
+            <div
+              ref={surface}
+              role="dialog"
+              aria-label={motionRole}
+              {...motion.surfaceProps}
+              className={`fixed z-50 flex flex-col overflow-hidden border border-separator bg-surface text-ink ${sheet ? 'inset-x-0 bottom-0 h-[72%] rounded-t-[20px]' : 'left-1/2 top-1/2 w-[min(420px,calc(100%-32px))] -translate-x-1/2 -translate-y-1/2 rounded-[16px] shadow-lg'}`}
+            >
+              <div {...motion.dragHandle} data-motion-part="edge" className="flex shrink-0 touch-none items-center justify-between border-b border-separator p-4">
+                <strong>{motionRole}</strong>
+                <IconButton label="Close" icon={X} size={30} variant="gray" onClick={motion.requestClose} />
+              </div>
+              <div data-motion-part="start" className="flex flex-col items-start gap-3 p-4">
+                <p className="m-0">Asked to close, it goes home first. Closed by its parent, it sees itself out.</p>
+                <Button variant="tinted" onClick={() => setOpen(false)}>Close from the parent</Button>
+              </div>
+            </div>
+          </>
+        )}
+      </>
+    )
+  }
+
+  // A panel that is gone at once and leaves a copy to go home; and a sheet with two heights, out of its own bottom.
+  function CopyDemo() {
+    const [open, setOpen] = useState(false)
+    const origin = useRef<HTMLButtonElement>(null)
+    const motion = useMotionSurface({ role: 'surface', lead: 'corner', open, origin, linger: 'copy', onClose: () => {} })
+    return (
+      <div className="relative">
+        <button ref={origin} type="button" onClick={() => setOpen(!open)} className="h-10 rounded-[10px] border border-separator bg-surface px-4 text-ink">panel, copy</button>
+        {open && (
+          <div ref={motion.surfaceRef} role="dialog" aria-label="panel" className="absolute top-12 left-0 z-30 w-[280px] rounded-[12px] border border-separator bg-surface p-4 text-ink shadow-lg">
+            <strong>Closed at once</strong>
+            <p className="m-0">What goes back into the button is a copy.</p>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  function LevelsDemo() {
+    const [open, setOpen] = useState(false)
+    const [at, setAt] = useState<'low' | 'high'>('low')
+    const motion = useMotionSurface({
+      role: 'sheet',
+      open,
+      origin: 'bottom',
+      linger: 'copy',
+      levels: { low: 76, high: 260, at, onSettle: setAt },
+      onClose: () => setOpen(false),
+    })
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(!open)} className="h-10 rounded-[10px] border border-separator bg-surface px-4 text-ink">sheet, two heights</button>
+        {open && (
+          <div className="fixed inset-x-3 bottom-24 z-30 mx-auto max-w-[420px]" style={{ height: at === 'high' ? 260 : 76 }} {...motion.surfaceProps}>
+            <div ref={motion.surfaceRef} className="absolute inset-x-0 bottom-0 h-full overflow-hidden rounded-[16px] border border-separator bg-surface text-ink">
+              <div {...motion.dragHandle} onClick={() => setAt(at === 'high' ? 'low' : 'high')} className="flex h-[74px] cursor-grab touch-none items-center px-4">
+                <strong>Drag, or tap</strong>
+              </div>
+              <p className="m-0 px-4">Up to the higher one, down to the lower one, and down again to close.</p>
+            </div>
+          </div>
+        )}
+      </>
     )
   }
 
@@ -246,6 +338,22 @@ async function start() {
               <ComposerDemo variant="docked" disabled />
               <div data-surface="sky" className="rounded-[12px] bg-sky px-3 py-2.5">
                 <ComposerDemo variant="docked" disabled />
+              </div>
+            </Section>
+            <Section title="Motion" note="src/motion: the pill at the bottom opens the sheet, dragged down to close; docs/agents/motion.md">
+              <div className="flex flex-wrap gap-3 pb-20">
+                <MotionDemo role="sheet" from />
+                <MotionDemo role="sheet" from={false} />
+                <MotionDemo role="surface" from />
+                <MotionDemo role="surface" from={false} />
+                <DropdownMenu>
+                  <DropdownMenuTrigger className="h-10 rounded-[10px] border border-separator bg-surface px-4 text-ink">menu</DropdownMenuTrigger>
+                  <DropdownMenuContent align="start">
+                    {['Rename', 'Duplicate', 'Archive'].map((item) => <DropdownMenuItem key={item}>{item}</DropdownMenuItem>)}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <CopyDemo />
+                <LevelsDemo />
               </div>
             </Section>
           </div>

@@ -5,15 +5,21 @@
  *   1. the invitation link: choose a password, date of birth
  *   2. sign in
  *   3. plan B: which subject is school on now
- *   4. plan A: the first landing on the whole view, Murmi beside the
- *      cluster that holds "Integers", where the course starts (#769)
- *   5. that cluster opened: its route on "Integers", Murmi there
- *   6. "Got it": Murmi goes, the card stays
+ *   4. plan A: the first landing on the whole view, the carousel on the
+ *      constellation that holds "Integers", where the course starts, Murmi
+ *      over the card's "Start" (2026-12)
+ *   5. "Look around first": Murmi goes, the card stays
  *
- * The first star has no chapter in the preview, so the chapter, the first
- * lighting and the reveal are not in this walk-through.
+ * "Integers" has no chapter in the preview, so its "Start" opens the
+ * constellation. `--start` records the rest on a newcomer whose year group
+ * starts on the demo knowledge point, which has one (the `map-newcomer-start`,
+ * `chapter-first` and `first-reveal` surfaces):
  *
- *   node scripts/record-onboarding.mjs --base http://127.0.0.1:5173 [--lang en] [--phone] [--reduced]
+ *   6. the same landing, "Start" on the demo knowledge point's constellation
+ *   7. "Start": straight into the chapter, Murmi on the stop to go on from
+ *   8. the first star lit: the whole view, Murmi beside the next star
+ *
+ *   node scripts/record-onboarding.mjs --base http://127.0.0.1:5173 [--lang en] [--phone] [--reduced] [--start]
  *
  * `--reduced` records it as a student who asked for less motion
  * (prefers-reduced-motion): crossfades instead of flights.
@@ -37,6 +43,7 @@ const base = arg('base', 'http://127.0.0.1:5173')
 const lang = arg('lang', 'en')
 const phone = args.includes('--phone')
 const reduced = args.includes('--reduced')
+const start = args.includes('--start')
 const viewport = phone ? { width: 390, height: 844 } : { width: 1280, height: 800 }
 const out = path.resolve('.codex-screenshots', 'onboarding', `${lang}-${phone ? 'phone' : 'desktop'}${reduced ? '-reduced' : ''}`)
 await mkdir(out, { recursive: true })
@@ -110,20 +117,30 @@ await page.locator('[data-first-question]').waitFor({ timeout: 15000 })
 await step('question', '3 · Which subject is school on? (plan B)', 2600)
 await page.locator('[data-first-question] [data-subject="math"]').click()
 
-// 4. Plan A: the first landing on the whole view, Murmi beside the cluster to start in (#769).
+// 4. Plan A: the first landing on the whole view, Murmi over the carousel card's "Start" (2026-12).
 await page.locator('[data-cluster-landing] [data-shown]').waitFor({ timeout: 15000 })
-await step('landing', '4 · First landing: the whole view, Murmi beside the cluster to start in', 3200)
-// 5. A tap on that cluster: its route scene on the recommended star, its card open, Murmi there.
-const cluster = await page.locator('[data-cluster-landing]').getAttribute('data-cluster-landing')
-await page.locator(`[data-nebula-link="${cluster}"]`).focus()
-await page.keyboard.press('Enter')
-await page.locator('[data-scene-landing]').waitFor({ timeout: 15000 })
-await step('scene', '5 · The cluster opened: its route on the recommended star, Murmi there', 3200)
-// 6. "Got it": Murmi goes, the star's card stays. The first star ("Integers", where the
-// course starts) is a placeholder in the preview, with no chapter to start.
-await page.locator('[data-scene-landing] button').last().click()
-await page.locator('[data-scene-landing]').waitFor({ state: 'detached' })
-await step('look-around', '6 · Got it: Murmi goes, the card stays', 1800)
+await step('landing', '4 · First landing: the carousel on the constellation to start in, Murmi over "Start"', 3200)
+// 5. "Look around first": Murmi goes, the card stays. "Integers" is a placeholder in the preview,
+// with no chapter to start.
+await page.locator('[data-cluster-landing] button').last().click()
+await page.locator('[data-cluster-landing]').waitFor({ state: 'detached' })
+await step('look-around', '5 · Look around first: Murmi goes, the card stays', 1800)
+
+if (start) {
+  // 6. The same landing for a year group that starts on the demo knowledge point, which has a chapter.
+  await page.goto(`${base}/src/dev/preview.html?surface=map-newcomer-start&lang=${lang}&fresh=1`)
+  await page.locator('[data-cluster-landing] [data-shown]').waitFor({ timeout: 15000 })
+  await step('landing-start', '6 · First landing: Murmi over the card\'s "Start"', 3200)
+  // 7. "Start": straight into the chapter. The preview's sky is the knowledge base's, whose stars have
+  // no demo chapter, so the chapter's first visit is shown on the demo knowledge point's.
+  await page.goto(`${base}/src/dev/preview.html?surface=chapter-first&lang=${lang}&fresh=1`)
+  await page.locator('[data-chapter-intro]').waitFor({ timeout: 15000 })
+  await step('chapter', '7 · The chapter: Murmi on the stop to go on from', 3200)
+  // 8. The first star lit: the flare, then the whole view, Murmi beside the next star.
+  await page.goto(`${base}/src/dev/preview.html?surface=first-reveal&lang=${lang}&fresh=1`)
+  await page.locator('[data-first-landing] [data-shown]').waitFor({ timeout: 20000 })
+  await step('first-lit', '8 · The first star lit: Murmi beside the next one', 3600)
+}
 
 const video = page.video()
 await context.close()

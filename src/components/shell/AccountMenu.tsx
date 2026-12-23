@@ -7,6 +7,7 @@ import { navAreaForRole } from '@/app/router/routeManifest'
 import { Avatar, type AvatarSize } from '@/components/base/Avatar'
 import { ACCOUNT_MENU, ICON, TOUCH_TARGET } from '@/components/base/sizes'
 import { accountMenuFor } from '@/components/shell/accountMenuTargets'
+import { DropdownMenu, DropdownMenuPanel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useSignOut } from '@/hooks/auth/useSignOut'
 import { languageNameKeys, useChangeLanguage } from '@/hooks/i18n/useChangeLanguage'
 import { supportedLanguages } from '@/i18n/languages'
@@ -126,8 +127,8 @@ export function AccountMenu({
     : { sideOffset: 6, width: undefined }
 
   return (
-    <Menu.Root onOpenChange={(open) => !open && setLanguagesOpen(false)}>
-      <Menu.Trigger asChild>
+    <DropdownMenu onOpenChange={(open) => !open && setLanguagesOpen(false)}>
+      <DropdownMenuTrigger asChild>
         <button
           type="button"
           aria-label={t('accountMenu.open')}
@@ -141,11 +142,10 @@ export function AccountMenu({
             <Avatar name={user.name} size={avatarSize} />
           </span>
         </button>
-      </Menu.Trigger>
+      </DropdownMenuTrigger>
       <ItemHeight.Provider value={itemHeight}>
       <ChosePage.Provider value={() => (openedPage.current = true)}>
-      <Menu.Portal>
-        <Menu.Content
+        <DropdownMenuPanel
           align="end"
           sideOffset={8}
           collisionPadding={8}
@@ -268,10 +268,9 @@ export function AccountMenu({
               {t('actions.logOut')}
             </ItemBody>
           </Menu.Item>
-        </Menu.Content>
-      </Menu.Portal>
+        </DropdownMenuPanel>
       </ChosePage.Provider>
       </ItemHeight.Provider>
-    </Menu.Root>
+    </DropdownMenu>
   )
 }

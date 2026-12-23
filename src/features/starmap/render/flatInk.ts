@@ -2,7 +2,7 @@
  * 卡 136 扁平星座的墨色。真源是 brand-tokens.css 里 [data-surface="sky"] 的 --starmap-* 与
  * --planet-* token；这里的 FLAT_INK 只是读不到 token 时（测试、离屏）的同值兜底，测试钉住两边相等。
  */
-import type { FlatInk, MetaType } from '@/features/starmap/render/types'
+import type { FlatInk } from '@/features/starmap/render/types'
 
 
 export const FLAT_INK: FlatInk = {
@@ -21,6 +21,11 @@ export const FLAT_INK: FlatInk = {
   progressFill: 'rgb(212, 176, 106)',
   starLocked: 'rgb(95, 101, 120)',
   labelDim: 'rgb(138, 144, 166)',
+  lineWalked: 'rgb(212, 176, 106)',
+  lineProgress: 'rgba(212, 176, 106, 0.32)',
+  lineReady: 'rgb(141, 147, 168)',
+  lineLocked: 'rgb(95, 101, 120)',
+  lineHalo: 'rgb(11, 14, 23)',
   planets: {
     saturn: { base: 'rgb(214, 190, 142)', light: 'rgb(234, 219, 182)', dark: 'rgb(172, 146, 100)', band: 'rgb(196, 169, 122)' },
     jupiter: { base: 'rgb(207, 160, 119)', light: 'rgb(230, 205, 175)', dark: 'rgb(156, 110, 74)', band: 'rgb(184, 132, 88)' },
@@ -47,6 +52,11 @@ export const FLAT_TOKENS: Record<Exclude<keyof FlatInk, 'planets'>, string> = {
   progressFill: '--starmap-progress-fill',
   starLocked: '--starmap-star-locked',
   labelDim: '--starmap-label-dim',
+  lineWalked: '--line-lit',
+  lineProgress: '--line-progress',
+  lineReady: '--line-ready',
+  lineLocked: '--line-locked',
+  lineHalo: '--line-halo',
 }
 
 /** 从 sky 面上的元素读墨色，读不到的用 FLAT_INK。 */
@@ -77,14 +87,22 @@ export function fontsOf(element: unknown, fallback: string): { heading: string; 
   return { heading: read('--font-heading') || fallback, body: read('--font-body') || fallback, number: read('--font-number') || fallback }
 }
 
-/** 卡 137：t-meta 的字号、行高与字重，从画布所在元素的 CSS 变量读；读不到时用 brand-tokens 的桌面值。 */
-export function metaTypeOf(element: unknown): MetaType {
-  const read = (name: string) => {
-    if (typeof Element === 'undefined' || !(element instanceof Element) || typeof getComputedStyle !== 'function') return NaN
-    return parseFloat(getComputedStyle(element).getPropertyValue(name))
+/** `#RRGGBB`, `#RGB`, `rgb()` or `rgba()` with its alpha multiplied by `alpha`. */
+export function withAlpha(color: string, alpha: number): string {
+  const value = color.trim()
+  let r = 255
+  let g = 255
+  let b = 255
+  let a = 1
+  if (value.startsWith('#')) {
+    const hex = value.length === 4 ? value.replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3') : value
+    r = parseInt(hex.slice(1, 3), 16)
+    g = parseInt(hex.slice(3, 5), 16)
+    b = parseInt(hex.slice(5, 7), 16)
+  } else {
+    const parts = value.match(/[\d.]+/g)?.map(Number) ?? []
+    if (parts.length >= 3) [r, g, b] = parts
+    if (parts.length >= 4) a = parts[3]
   }
-  const or = (value: number, fallback: number) => (Number.isFinite(value) && value > 0 ? value : fallback)
-  return { px: or(read('--type-meta-size'), META_FALLBACK.px), line: or(read('--type-meta-line'), META_FALLBACK.line), weight: or(read('--type-meta-weight'), META_FALLBACK.weight) }
+  return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, a * alpha))})`
 }
-
-export const META_FALLBACK: MetaType = { px: 13, line: 18, weight: 400 }

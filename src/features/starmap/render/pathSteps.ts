@@ -19,8 +19,8 @@ import type { StarMapTheme } from '@/features/starmap/render/types'
 
 /** A badge: its text's size (px, bold), its height, the room either side of the number, how far off the glyph, and the far ring's extra distance. */
 export const STEP = {
-  font: 11,
-  height: 16,
+  font: 12,
+  height: 17,
   padX: 4,
   gap: 2,
   far: 9,

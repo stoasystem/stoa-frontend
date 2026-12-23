@@ -7,6 +7,9 @@
  *   top     the where-you-are line and the subject switcher, and on a wide
  *           stage the tally (the streak, and the score when there is one):
  *           down to 95 px on a phone (100 in a nebula), 64 on a wide stage.
+ *           Since card 139 a phone's top takes up to three rows (the way
+ *           back and the tools, the planets, the lit count) and the stage
+ *           measures it as on a wide one: the band starts 12 px under it.
  *           The band starts at 104 and 76, under the design preview's "Demo"
  *           line when the stage has one (`--starmap-notice-height`,
  *           `DEMO_NOTICE_HEIGHT`). On a wide stage a nebula's line takes a
@@ -20,15 +23,24 @@
  *           when that is lower than 76: the stage measures it and hands it
  *           down as `--starmap-top-line` (`controlBands`, which keeps the map
  *           itself under it the same way).
- *   bottom  the "?" bottom left, 40 tall (a zoom button's size): 16 px up on
- *           a phone, 24 px up on a wide stage (no always-on legend there
- *           since #643, it was 89 tall); both over Ask's docked composer
- *           (`--page-bottom-inset`). The band ends 12 px over the "?". The
- *           zoom pair, bottom right, is taller (about 74), but on a wide
- *           stage a card (at most 400 wide, centred on a stage at least 768
- *           wide) ends 120 px or more short of it. Under 560 the card is wide
- *           enough to reach the phone's zoom pair: the band ends 12 px over
- *           the pair there (#645).
+ *   bottom  the bottom corners' controls since card 136's follow-ups, both
+ *           over Ask's docked composer (`--page-bottom-inset`), 16 px up on a
+ *           phone and 24 on a wide stage: the help star bottom left (48 tall,
+ *           a 44 button on its pill; it replaced the "?", 40, and no key of
+ *           glyphs stays on the map any more) and its mirror, the zoom pair
+ *           bottom right (+ over -, 92). Each keeps a lane 48 wide at its
+ *           edge. A card is at most 400 wide and centred: on a wide stage (at
+ *           least 768) it ends 160 px or more short of either lane, and from
+ *           560 up 56 or more, so there the band only has to end over the
+ *           help star's height: 52 px over the corners' offset, kept as it
+ *           was (the star's top is 48 up, under the band's end). Under 560 the
+ *           card reaches both lanes, and both controls stand over the phone's
+ *           carousel card, the constellation bar or the star sheet when those
+ *           cover their corner, as high as half the stage: rather than end
+ *           the band over them (a card 127 tall at 375 x 667), they step
+ *           aside while a card is up (`placeCornerControl`). The band still
+ *           ends 86 px over the composer there, as when the zoom pair stood
+ *           under it (#645).
  *
  * The card is at most the band's height and scrolls inside itself when it is
  * taller (375 x 667, a laptop at 1280 x 640). The card, not the band: the band
@@ -41,7 +53,7 @@
  * stage's size, and the band asks it.
  */
 
-/** Over the whole stage, above the "?" and the zoom pair (`z-10`); the help dialog (`z-20`) still covers it. */
+/** Over the whole stage, above the help star and the zoom pair (`z-10`); the help dialog (`z-20`) still covers it. */
 export const CARD_FRAME = 'pointer-events-none absolute inset-0 z-10 @container'
 
 /**
@@ -50,8 +62,8 @@ export const CARD_FRAME = 'pointer-events-none absolute inset-0 z-10 @container'
  *
  * A phone kept 72 px on the right, for Ask's button on the right edge and the
  * zoom pair under it; the button is in the docked composer's row now. Under
- * 560 the card (400 at most) is wide enough to reach the zoom pair, so the
- * band ends 12 px over the pair (74 tall) rather than over the "?".
+ * 560 the band still ends 86 px over the composer, where the pair (74 tall
+ * then) once stood; both corners' controls step aside while a card is up there.
  */
 export const CARD_BAND =
-  'absolute inset-x-0 top-[calc(104px+var(--starmap-notice-height,0px))] bottom-[calc(1rem+var(--page-bottom-inset,0px)+52px)] max-[559px]:bottom-[calc(1rem+var(--page-bottom-inset,0px)+86px)] flex items-center justify-center px-4 @min-[768px]:top-[max(calc(76px+var(--starmap-notice-height,0px)),calc(var(--starmap-top-line,0px)+12px))] @min-[768px]:bottom-[calc(1.5rem+var(--page-bottom-inset,0px)+52px)]'
+  'absolute inset-x-0 top-[max(calc(104px+var(--starmap-notice-height,0px)),calc(var(--starmap-top-line,0px)+12px))] bottom-[calc(1rem+var(--page-bottom-inset,0px)+52px)] max-[559px]:bottom-[calc(1rem+var(--page-bottom-inset,0px)+86px)] flex items-center justify-center px-4 @min-[768px]:top-[max(calc(76px+var(--starmap-notice-height,0px)),calc(var(--starmap-top-line,0px)+12px))] @min-[768px]:bottom-[calc(1.5rem+var(--page-bottom-inset,0px)+52px)]'

@@ -202,38 +202,6 @@ export function cutToWidth(text: string, measure: (text: string) => number, max:
 }
 
 /**
- * A star's name set in lines (#755): one line while it fits `lineMax` px,
- * else broken between words into at most `maxLines` lines of `lineMax` px
- * each, so a long name (the longest of four languages is German's) reads in
- * full instead of being cut. A single word wider than `lineMax` keeps a line
- * of its own up to `wordMax` px. Only what still does not fit is cut, with an
- * ellipsis at the end of the last line.
- */
-export function wrapName(name: string, measure: (text: string) => number, lineMax: number, maxLines: number, wordMax = lineMax): string[] {
-  const text = name.trim().replace(/\s+/g, ' ')
-  if (measure(text) <= lineMax) return [text]
-  if (maxLines <= 1) return [cutToWidth(text, measure, Math.max(lineMax, wordMax))]
-  const lines: string[] = []
-  let line = ''
-  for (const word of text.split(' ')) {
-    if (line === '') line = word
-    else if (measure(`${line} ${word}`) <= lineMax) line = `${line} ${word}`
-    else {
-      lines.push(line)
-      line = word
-    }
-  }
-  lines.push(line)
-  /** A line of one word may run to `wordMax`; any other to `lineMax`. */
-  const fit = (l: string) => cutToWidth(l, measure, l.includes(' ') ? lineMax : Math.max(lineMax, wordMax))
-  if (lines.length <= maxLines) return lines.map(fit)
-  // More than fits: the last line takes the rest of the name, cut at its end.
-  const kept = lines.slice(0, maxLines - 1).map(fit)
-  const rest = cutToWidth(lines.slice(maxLines - 1).join(' '), measure, lineMax)
-  return [...kept, rest.endsWith('…') ? rest : `${rest}…`]
-}
-
-/**
  * The backing under a name that has to sit over a line or a star (#755): the
  * name's box (its text with 3 px either side and 2 px above and below) grown
  * so the text has `pad` px of backing all round.
@@ -289,6 +257,37 @@ export function belongsTo(box: Box, own: Circle, others: readonly Circle[]): boo
     others.every((other) => Math.hypot(x - own.x, y - own.y) < Math.hypot(x - other.x, y - other.y)))
 }
 
+/** At the constellation layer (level 2) no more than this many stars of a constellation are named at once. */
+export const REGION_NAMED = 2
+
+/**
+ * 卡 139 补：星座近景（第 2 级）只给关键星写名字，每座至多 `REGION_NAMED` 颗：先是下一步那颗
+ * （呼吸的那颗，`regionNext`，即 regions.ts 的 restingNext），再是在学的，按星序。其余的悬停、聚焦、
+ * 点按或放大到第 3 级才写。
+ */
+export function regionKeyStars(
+  scene: { count: number; state: ArrayLike<number>; nebula: ArrayLike<number>; regionNext?: ArrayLike<number>; starNumber?: ArrayLike<number> },
+  inProgress: number,
+): Uint8Array {
+  const key = new Uint8Array(scene.count)
+  const named = new Map<number, number>()
+  const mark = (i: number) => {
+    const n = scene.nebula[i]
+    const had = named.get(n) ?? 0
+    if (key[i] === 1 || had >= REGION_NAMED) return
+    key[i] = 1
+    named.set(n, had + 1)
+  }
+  const next = scene.regionNext ?? []
+  for (let n = 0; n < next.length; n += 1) if (next[n] >= 0 && next[n] < scene.count) mark(next[n])
+  const learning: number[] = []
+  for (let i = 0; i < scene.count; i += 1) if (scene.state[i] === inProgress) learning.push(i)
+  const number = scene.starNumber
+  if (number) learning.sort((a, b) => (number[a] || Infinity) - (number[b] || Infinity) || a - b)
+  for (const i of learning) mark(i)
+  return key
+}
+
 /** What `keyStars` reads of a scene: its stars' states, its prerequisites and its recommended stars. */
 export type KeyStarScene = {
   count: number
@@ -322,35 +321,45 @@ export function keyStars(scene: KeyStarScene, inProgress: number): Uint8Array {
 }
 
 /**
- * 卡 137：按词折行，放不下的长词断开加连字符（hyphens: auto 的画布版）；最多 maxLines 行，
- * 超出的最后一行截断加省略号。
+ * 卡 138 B：只在词与词之间折行，不拆单词；最多 maxLines 行。fits 为 false 表示有词比 max 宽、
+ * 或行数超了：那个词截断加省略号，超出的最后一行截断加省略号。
  */
-export function wrapBreaking(text: string, measure: (line: string) => number, max: number, maxLines = Infinity): string[] {
+export function wrapWords(text: string, measure: (line: string) => number, max: number, maxLines = Infinity): { lines: string[]; fits: boolean } {
   const words = text.trim().replace(/\s+/g, ' ').split(' ')
-  const pieces: string[] = []
-  for (const word of words) {
-    if (measure(word) <= max) {
-      pieces.push(word)
-      continue
-    }
-    let rest = word
-    while (measure(rest) > max && rest.length > 3) {
-      let cut = rest.length - 1
-      while (cut > 2 && measure(`${rest.slice(0, cut)}-`) > max) cut -= 1
-      pieces.push(`${rest.slice(0, cut)}-`)
-      rest = rest.slice(cut)
-    }
-    pieces.push(rest)
-  }
+  let fits = true
   const lines: string[] = []
-  for (const piece of pieces) {
+  for (const word of words) {
     const last = lines.length - 1
-    const joined = last >= 0 && !lines[last].endsWith('-') ? `${lines[last]} ${piece}` : null
-    if (joined !== null && measure(joined) <= max) lines[last] = joined
-    else lines.push(piece)
+    if (last >= 0 && measure(`${lines[last]} ${word}`) <= max) lines[last] = `${lines[last]} ${word}`
+    else lines.push(word)
   }
-  if (lines.length <= maxLines) return lines
-  const kept = lines.slice(0, maxLines - 1)
-  const tail = cutToWidth(lines.slice(maxLines - 1).join(' ').replace(/- /g, ''), measure, max)
-  return [...kept, tail.endsWith('…') ? tail : `${tail.replace(/-$/, '')}…`]
+  const out = lines.map((line) => {
+    if (measure(line) <= max) return line
+    fits = false
+    return cutToWidth(line, measure, max)
+  })
+  if (out.length <= maxLines) return { lines: out, fits }
+  const kept = out.slice(0, maxLines - 1)
+  const tail = cutToWidth(lines.slice(maxLines - 1).join(' '), measure, max, true)
+  return { lines: [...kept, tail], fits: false }
+}
+
+/**
+ * 卡 138 B：名字按 sizes 依次试字号（大到小），取第一个整词放得下的；都放不下时用最小号并截断。
+ * measureAt(px) 返回该字号下的量宽函数。
+ */
+export function wrapWholeWords(
+  text: string,
+  measureAt: (px: number) => (line: string) => number,
+  sizes: readonly number[],
+  max: number,
+  maxLines = Infinity,
+): { lines: string[]; px: number } {
+  let result = { lines: [text], px: sizes[0] }
+  for (const px of sizes) {
+    const wrapped = wrapWords(text, measureAt(px), max, maxLines)
+    result = { lines: wrapped.lines, px }
+    if (wrapped.fits) break
+  }
+  return result
 }

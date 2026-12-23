@@ -10,8 +10,8 @@ import { ATTN } from '@/lib/attention'
 export const BOARD = { width: 1440, height: 720 } as const
 
 export const SOLAR = {
-  /** Orbit radii on the board, from the sun outwards; one per orbit slot. */
-  orbitRx: [260, 390, 530, 650],
+  /** Orbit radii on the board, from the sun outwards; one per orbit slot: Earth, Mars, Jupiter, Saturn. */
+  orbitRx: [270, 390, 530, 650],
   /** How flat an orbit is seen: ry = rx * this. */
   flat: 0.35,
   /** The plane's tilt, degrees. */
@@ -53,6 +53,8 @@ export const PHONE = {
   dense: 64,
   /** A short screen with that many planets: a smaller sun, and the planets in one column at the left edge, their names the width of the screen beside them. */
   tight: { sun: 64, gap: 40, left: 16 },
+  /** 卡 139：一列放不下时，行星图形不小于这么大，各行按量到的名字块高度往下排，页面变长可滚动；行与行之间再留这么多。 */
+  overflow: { glyph: 40, gap: 4 },
 } as const
 
 /** An orbit slot's radius, place and glyph on the board; slots past the planets' are the moons'. */
@@ -107,28 +109,42 @@ export function placeWide(orbits: readonly number[], width: number, height: numb
   return { scale, sun: { x: cx, y: cy, size: SOLAR.sun * scale }, planets }
 }
 
-export function placePhone(orbits: readonly number[], width: number, height: number, lift = 0) {
-  const rows = (sunSize: number, gap: number) => {
+/**
+ * 卡 139：rows 是量到的每颗行星名字块的高度。等分的一格放不下某一行时，各行按实际高度往下排，
+ * height 随之变长，首页在手机上滚动，继续卡与收藏卡跟着下移。
+ */
+export function placePhone(orbits: readonly number[], width: number, height: number, lift = 0, rows: readonly number[] = []) {
+  const band = (sunSize: number, gap: number) => {
     const sun = { x: width / 2, y: PHONE.sunTop + sunSize / 2, size: sunSize }
     const top = sun.y + gap
     const bottom = Math.max(top, height - PHONE.reserve - lift)
     return { sun, top, step: orbits.length > 0 ? (bottom - top) / orbits.length : 0 }
   }
-  const roomy = rows(PHONE.sun, PHONE.gap)
+  const roomy = band(PHONE.sun, PHONE.gap)
   const column = roomy.step < PHONE.dense
-  const { sun, top, step } = column ? rows(PHONE.tight.sun, PHONE.tight.gap) : roomy
+  const { sun, top, step } = column ? band(PHONE.tight.sun, PHONE.tight.gap) : roomy
   // A short screen draws the planets smaller rather than on top of each other.
   const fit = Math.min(1, Math.max(PHONE.minFit, step / PHONE.roomy))
-  const planets: Placed[] = orbits.map((orbit, index) => {
-    const size = column ? Math.min(slot(orbit).phoneGlyph * fit, step) : slot(orbit).phoneGlyph * fit
-    return {
-      x: column ? PHONE.tight.left + size / 2 : width * PHONE.side[index % 2],
-      y: top + step * (index + 0.5),
-      size,
-      front: true,
-    }
-  })
-  return { sun, planets, dense: column, column }
+  // 一列时行星一样大：名字都从同一条竖线起，大行星的到期角标不会探进小行星那行的进度字上。
+  const columnSize = Math.min(Math.max(...orbits.map((orbit) => slot(orbit).phoneGlyph * fit)), Math.max(step, PHONE.overflow.glyph))
+  const sizes = orbits.map((orbit) => (column ? columnSize : slot(orbit).phoneGlyph * fit))
+  const need = sizes.map((size, index) => Math.max(size, rows[index] ?? 0))
+  const overflow = need.some((n) => n > step)
+  const centres: number[] = []
+  let y = top
+  for (const n of need) {
+    const room = overflow ? n + PHONE.overflow.gap : step
+    centres.push(y + room / 2)
+    y += room
+  }
+  const planets: Placed[] = sizes.map((size, index) => ({
+    x: column ? PHONE.tight.left + size / 2 : width * PHONE.side[index % 2],
+    y: centres[index],
+    size,
+    front: true,
+  }))
+  const tall = overflow ? Math.max(height, y + PHONE.reserve + lift) : height
+  return { sun, planets, dense: column, column, height: tall }
 }
 
 /**

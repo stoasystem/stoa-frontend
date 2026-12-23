@@ -16,13 +16,9 @@
     "retry": "Réessayer"
   },
   "firstLanding": {
-    "title": "Commence ici : {{name}}",
-    "titleGrade": "Pour ton année scolaire, commence ici : {{name}}",
-    "body": "Chaque étoile est une chose à apprendre. Tu sais déjà tout ça ? Dis-moi où tu en es à l’école et je trouverai ton étoile.",
-    "start": "Commencer cette étoile",
+    "carousel": "Chaque constellation est un chapitre, et ses étoiles sont ce que tu vas apprendre. Commence par la première.",
     "later": "D’abord explorer",
-    "findOwn": "Trouver ma propre étoile",
-    "legendHint": "La couleur et la forme d’une étoile montrent où tu en es – la petite étoile en bas à gauche te l’explique à tout moment."
+    "findOwn": "Trouver ma propre étoile"
   },
   "findOwn": {
     "examples": {
@@ -49,11 +45,6 @@
       }
     }
   },
-  "firstQuestion": {
-    "title": "Quelle matière travailles-tu en ce moment à l’école ?",
-    "body": "Murmi t’emmène vers une bonne première étoile.",
-    "unsure": "Je ne sais pas"
-  },
   "languageFirst": {
     "title": "Dans quelle langue veux-tu apprendre ?",
     "why": "Je te parle et je réponds à tes questions dans cette langue. Tu peux la changer à tout moment dans « Moi ».",
@@ -70,11 +61,12 @@
     "done": "C’est bon",
     "saving": "Enregistrement…",
     "later": "Plus tard",
-    "saveFailed": "Ça n’a pas été enregistré. Réessaie, ou choisis « Plus tard » pour continuer."
+    "saveFailed": "Ça n’a pas été enregistré. Réessaie, ou choisis « Plus tard » pour continuer.",
+    "startWith": "Par laquelle veux-tu commencer ?"
   },
   "firstReveal": {
     "title": "Ta première étoile brille !",
-    "body": "Elle brille maintenant en or sur ta carte du ciel. Ensuite : {{name}} – ou choisis toi-même une autre étoile.",
+    "body": "Quand toute une constellation brille, elle rejoint ta collection. Ensuite : {{name}}",
     "show": "Voir l’étoile suivante",
     "later": "Compris"
   },
@@ -109,6 +101,7 @@
     "announce": "L’étoile {{name}} est allumée"
   },
   "marker": {
+    "next": "Suivant",
     "reason": {
       "inProgress": "Tu en étais là la dernière fois",
       "afterLit": "Dans la suite de {{name}}, que tu viens d’allumer",
@@ -122,7 +115,6 @@
   },
   "nav": {
     "backToMap": "Retour à la carte du ciel",
-    "backToNebula": "Retour à {{nebula}}",
     "backToStar": "Retour à {{name}}"
   },
   "nebula": {
@@ -136,11 +128,11 @@
   "star": {
     "progress": "{{percent}} % des leçons faites",
     "lessons": "{{done}} leçons faites sur {{total}}",
+    "lessonsShort": "{{done}} sur {{total}}",
     "quiz": {
       "take": "Je sais déjà – teste-moi",
       "cooling": "Tu pourras refaire le test à partir de {{when}}.",
-      "litByQuiz": "Allumée en réussissant le test de l’étoile",
-      "alsoTest": "Tu peux aussi tester toute l’étoile."
+      "litByQuiz": "Allumée en réussissant le test de l’étoile"
     },
     "unmet_one": "Toutes les leçons sont faites : encore {{count}} exercice à réussir",
     "unmet_many": "Toutes les leçons sont faites : encore {{count}} exercices à réussir",
@@ -155,7 +147,6 @@
     "prerequisites": "À apprendre d’abord",
     "start": "Commencer",
     "continue": "Continuer",
-    "inNebula": "{{nebula}} · {{state}}",
     "review_one": "Réviser {{count}} exercice",
     "review_many": "Réviser {{count}} exercices",
     "review_other": "Réviser {{count}} exercices",
@@ -177,7 +168,8 @@
     "ready": "Prête à commencer"
   },
   "subjects": {
-    "label": "Matières"
+    "label": "Matières",
+    "change": "{{name}} – changer de matière"
   },
   "summary": {
     "lit": "{{lit}} sur {{total}} allumées",
@@ -196,8 +188,8 @@
   "zoomHint": {
     "cluster": "Clique sur une constellation pour t’en approcher – ou fais défiler pour zoomer.",
     "clusterTouch": "Touche une constellation pour t’en approcher – ou pince pour zoomer.",
-    "far": "Clique sur un amas pour plonger dedans – ou fais défiler pour zoomer.",
-    "farTouch": "Touche un amas pour plonger dedans – ou pince pour zoomer.",
+    "far": "Clique sur une constellation pour plonger dedans – ou fais défiler pour zoomer.",
+    "farTouch": "Touche une constellation pour plonger dedans – ou pince pour zoomer.",
     "near": "Clique sur une étoile pour l’ouvrir · fais défiler pour revoir tout le ciel.",
     "nearTouch": "Touche une étoile pour l’ouvrir · pince pour revoir tout le ciel."
   },
@@ -208,21 +200,14 @@
     "hintBodyChanged": "Chaque domaine de la matière est maintenant une vraie constellation. Zoome avec la molette ou deux doigts – ou touche une constellation pour la voir de près.",
     "gotIt": "Compris",
     "close": "Fermer",
-    "startTitle": "Commence dans cette constellation",
-    "startTitleGrade": "Pour ton année scolaire, commence dans cette constellation",
-    "startBody": "Ta première étoile, {{name}}, est ici. Touche la constellation pour t’en approcher.",
     "more": "Plus"
   },
   "shell136": {
     "galaxy": "Galaxie",
     "backToGalaxy": "Retour à ta galaxie",
-    "zoomMenu": "Boutons de zoom",
     "quizNote": "Réussis-le et cette étoile s’allume",
     "reviewNote": "À réviser maintenant",
-    "nextNote": "Ensuite : {{title}}",
-    "keyReady": "Prête",
-    "keyWaiting": "Pas encore",
-    "keyRecommended": "Conseillée"
+    "nextNote": "Ensuite : {{title}}"
   },
   "shell137": {
     "prevSubject": "Matière précédente : {{name}}",
@@ -230,100 +215,100 @@
     "keysHint": "Les touches ← → changent aussi de matière",
     "swipeHint": "Glisse sur le côté pour changer de matière",
     "subjectAnnounce": "{{name}}, matière {{index}} sur {{count}}",
-    "learnFirst": "Apprends d’abord {{region}}",
+    "learnFirst": "Conseillé d’abord : {{region}}",
     "level": "Niveau {{level}}",
-    "order": "Ordre d’apprentissage",
-    "orderNote": "À gauche d’abord",
-    "orderItem": "{{n}}. {{name}}, {{state}}",
-    "comesFrom": "D’où ça vient",
-    "leadsTo": "Mène ensuite à",
-    "fromNone": "Une constellation de départ : rien à apprendre ailleurs avant.",
-    "toNone": "Aucune autre constellation ne s’appuie encore sur celle-ci.",
     "startHere": "Commence ici : {{region}} · {{star}}",
     "close": "Fermer",
     "practiseAgain": "S’entraîner encore",
-    "allLit": "toutes allumées",
     "unlocks": "Débloque ensuite",
-    "starEyebrow": "Étoile {{n}} · {{state}}",
-    "litWord_one": "allumée",
-    "litWord_many": "allumées",
-    "litWord_other": "allumées",
-    "collectedWord_one": "constellation réunie",
-    "collectedWord_many": "constellations réunies",
-    "collectedWord_other": "constellations réunies",
-    "moreFrom_one": "Vient encore de {{count}} autre constellation",
-    "moreFrom_many": "Vient encore de {{count}} autres constellations",
-    "moreFrom_other": "Vient encore de {{count}} autres constellations",
-    "moreTo_one": "Mène encore à {{count}} autre constellation",
-    "moreTo_many": "Mène encore à {{count}} autres constellations",
-    "moreTo_other": "Mène encore à {{count}} autres constellations",
-    "portLinks_one": "{{count}} prérequis",
-    "portLinks_many": "{{count}} prérequis",
-    "portLinks_other": "{{count}} prérequis"
+    "starEyebrow": "Étoile {{n}} · {{state}}"
   },
   "solarSystem": {
     "title": "Mon ciel",
     "planetLink": "{{subject}}, {{lit}} sur {{total}} allumées",
-    "lastHere": "Dernière visite",
     "startFrom": "Commence par {{region}}",
     "notTaken": "Matière non suivie",
     "continueKicker": "Reprendre",
-    "planet": {
-      "earth": "Terre",
-      "mars": "Mars",
-      "jupiter": "Jupiter",
-      "saturn": "Saturne",
-      "moon": "Lune"
-    },
     "reviewDue_one": "{{count}} carte à réviser",
     "reviewDue_many": "{{count}} cartes à réviser",
     "reviewDue_other": "{{count}} cartes à réviser",
-    "dueShort_one": "{{count}} à réviser",
-    "dueShort_many": "{{count}} à réviser",
-    "dueShort_other": "{{count}} à réviser"
+    "reveal": {
+      "title": "Voici ta galaxie.",
+      "body": "Chaque planète est une matière ; le soleil montre combien d’étoiles tu as allumées en tout."
+    },
+    "brighter": "Ta galaxie brille un peu plus. La prochaine fois, continue avec « Reprendre »."
   },
   "regions137": {
     "regions": {
-      "math-integers": "Nombres, calcul et logique",
-      "math-fractions": "Fractions, décimaux et pourcentages",
-      "math-number-systems": "Divisibilité et ensembles de nombres",
-      "math-sequences": "Régularités et suites",
-      "math-equations": "Expressions, équations et inéquations",
-      "math-functions": "Fonctions, trigonométrie et dérivées",
-      "math-measures": "Grandeurs, périmètre et aire",
-      "math-shapes": "Figures, position et transformations",
-      "math-plane-geometry": "Droites, angles, triangles et cercles",
-      "math-solids": "Solides et espace",
-      "math-lines-circles": "Équations de droites et de cercles",
+      "math-counting-to-1000": "Nombres jusqu'à 1000 : valeur de position, addition et soustraction",
+      "math-times-divide": "Multiplication, division et règles de calcul",
+      "math-patterns-logic": "Régularités, logique et dénombrement",
+      "math-quantities": "Grandeurs : longueur, masse, temps et argent",
+      "math-fractions-decimals": "Fractions et nombres décimaux",
+      "math-ratio-percent": "Calcul de fractions, proportions et pourcentages",
+      "math-linear-equations": "Expressions et équations du premier degré",
+      "math-rational-powers": "Nombres négatifs, puissances et racines",
+      "math-quadratics": "Polynômes et équations du second degré",
+      "math-functions-basics": "Fonctions : affines, carrées et inverses",
+      "math-sets-complex": "Ensembles et nombres complexes",
+      "math-exponentials": "Exponentielles et logarithmes",
+      "math-calculus": "Dérivées",
+      "math-trig-functions": "Fonctions trigonométriques",
+      "math-sequences": "Suites",
+      "math-plane-shapes": "Formes et position",
+      "math-angles-area": "Angles et aires",
+      "math-symmetry": "Symétrie et rotation",
+      "math-solids": "Solides : volume et représentation",
+      "math-triangles-proof": "Triangles et démonstrations : congruence et Pythagore",
+      "math-circles-similarity-trig": "Cercle, similitude et trigonométrie",
+      "math-analytic-geometry": "Équations de droite et cercle",
       "math-conics": "Coniques",
-      "math-vectors": "Vecteurs",
-      "math-statistics": "Statistique",
-      "math-counting": "Dénombrement et combinatoire",
-      "math-probability": "Probabilités",
-      "english-sounds": "Alphabet et prononciation",
-      "english-word-classes": "Classes de mots",
-      "english-verbs": "Verbes et temps",
-      "english-sentences": "Phrases et communication",
-      "english-me-health": "Moi, la famille et la santé",
-      "english-food": "Nourriture et achats",
-      "english-daily-school": "Quotidien et école",
-      "english-leisure": "Loisirs, fêtes et engagement",
-      "english-travel": "Déplacements et voyages",
-      "english-nature-science": "Nature, science et avenir",
+      "math-vectors": "Vecteurs : plan et espace",
+      "math-dot-product": "Produit scalaire et distances",
+      "math-data-chance": "Données, moyennes et hasard",
+      "math-statistics": "Statistique : enquêtes, dispersion et régression",
+      "math-probability": "Calculer ses chances",
+      "math-distributions": "Probabilités conditionnelles et lois",
       "english-culture": "Récits, art et patrimoine",
-      "german-word-classes": "Classes de mots et cas",
-      "german-verb-forms": "Formes verbales",
-      "german-sentences": "Phrases et système de la langue",
+      "english-food": "Nourriture et achats",
+      "english-verbs": "Verbes et temps",
+      "english-word-classes": "Classes de mots",
+      "english-daily-school": "Nombres, dates et heure",
+      "english-home": "Maison et vêtements",
+      "english-school": "À l'école",
+      "english-jobs": "Métiers et projets",
+      "english-me-health": "Moi, la famille et la santé",
+      "english-nature-science": "Animaux et météo",
+      "english-environment": "Protéger la nature",
+      "english-space-inventions": "Espace et inventions",
+      "english-travel": "Déplacements et voyages",
+      "english-sentences": "Phrases et questions",
+      "english-linking": "Relier les phrases",
+      "english-conditionals": "Condition et emphase",
+      "english-leisure": "Sport et passe-temps",
+      "english-media": "Musique, films et livres",
+      "english-festivals": "Fêtes et entraide",
+      "english-sounds": "Alphabet et prononciation",
       "german-letters-sounds": "Lettres et sons",
-      "german-spelling-rules": "Règles d’orthographe",
+      "german-literature": "Récits et mythes",
+      "german-poetry": "Poèmes et style",
+      "german-epochs": "Théâtre et époques",
       "german-reading": "Compréhension écrite",
-      "german-literature": "Littérature et rhétorique",
       "german-vocabulary-language": "Champs lexicaux et usage de la langue",
-      "physics-motion-energy": "Mouvement, travail et énergie",
+      "german-word-classes": "Classes de mots et cas",
+      "german-spelling-rules": "Règles d’orthographe",
+      "german-verb-forms": "Formes verbales",
+      "german-sentences": "Phrases et virgules",
+      "german-sentence-parts": "Fonctions dans la phrase",
       "physics-forces": "Forces et équilibre",
+      "physics-motion-energy": "Mouvement et Newton",
+      "physics-work-energy": "Travail et énergie",
+      "physics-throws-orbits": "Chutes et orbites",
       "physics-heat": "Chaleur et matière",
       "physics-waves-sound-light": "Oscillations, son et lumière",
-      "physics-circuits-magnetism": "Circuits et magnétisme",
+      "physics-circuits-magnetism": "Courant et résistance",
+      "physics-magnets": "Aimants et moteurs",
+      "physics-ac-radio": "Courant alternatif et ondes radio",
       "physics-fields-modern": "Champs électriques et physique moderne"
     },
     "sectors": {
@@ -385,12 +370,40 @@
       "Sct": "Écu de Sobieski",
       "Lyr": "Lyre",
       "Cyg": "Cygne",
-      "Del": "Dauphin"
+      "Del": "Dauphin",
+      "Ant": "Machine pneumatique",
+      "Aqr": "Verseau",
+      "Cet": "Baleine",
+      "Dra": "Dragon",
+      "Hya": "Hydre",
+      "Oph": "Ophiuchus",
+      "Pyx": "Boussole",
+      "And": "Andromède",
+      "UMa": "Grande Ourse",
+      "Ori": "Orion",
+      "Per": "Persée",
+      "Psc": "Poissons",
+      "Her": "Hercule",
+      "Oct": "Octant",
+      "Lup": "Loup",
+      "Nor": "Règle",
+      "TrA": "Triangle austral",
+      "Sco": "Scorpion",
+      "Cir": "Compas",
+      "Eri": "Éridan",
+      "Pup": "Poupe",
+      "Gru": "Grue",
+      "Cen": "Centaure",
+      "CrA": "Couronne australe",
+      "Tel": "Télescope",
+      "Sgr": "Sagittaire",
+      "Mic": "Microscope",
+      "Pic": "Peintre",
+      "Cae": "Burin"
     }
   },
   "collection137": {
     "title": "Collection de constellations",
-    "lead": "Allume chaque étoile d’une constellation et elle rejoint ta collection.",
     "collectedUnit": "collectées",
     "count": "{{done}} constellations collectées sur {{total}}",
     "summaryLit_one": "{{count}} étoile allumée en tout",
@@ -414,16 +427,118 @@
     "subject": "{{subject}} : {{done}} constellations collectées sur {{total}}",
     "none": "Tes matières n’ont pas encore de constellations."
   },
+  "collection138": {
+    "notTaken": "Matière non suivie"
+  },
+  "collection139": {
+    "others": "Matières non suivies"
+  },
   "canvas137": {
-    "startHere": "Commencer ici",
     "collected": "Collectée",
     "locked": "Verrouillée",
     "state": {
       "lit": "Allumée",
       "inProgress": "En cours",
       "ready": "Prête",
-      "recommended": "Conseillée ensuite",
       "waiting": "Pas encore ouverte"
     }
+  },
+  "search138": {
+    "open": "Rechercher",
+    "label": "Rechercher des constellations et des notions",
+    "placeholder": "Constellation ou notion",
+    "groupRegions": "Constellations",
+    "groupUnits": "Notions",
+    "empty": "Aucun résultat pour « {{query}} ».",
+    "count_one": "{{count}} résultat",
+    "count_many": "{{count}} résultats",
+    "count_other": "{{count}} résultats",
+    "shownOf": "{{shown}} affichés sur {{count}}",
+    "showAll": "Tout afficher ({{count}})",
+    "keys": "↑ ↓ pour choisir · Entrée pour y aller"
+  },
+  "index138": {
+    "trigger": "{{name}} – toutes les constellations",
+    "label": "{{subject}} : constellations"
+  },
+  "carousel138": {
+    "position": "{{sector}} · {{index}} / {{count}}",
+    "prevRegion": "Constellation précédente : {{name}}",
+    "nextRegion": "Constellation suivante : {{name}}",
+    "zoomIn": "Voir toutes les étoiles",
+    "notEnrolled": "Matière non suivie"
+  },
+  "constellationNav": {
+    "label": "Changer de constellation"
+  },
+  "contextTips": {
+    "prerequisites": "Les étoiles sous « {{first}} » te préparent à celle-ci.",
+    "prerequisitesNext": "Les étoiles sous « {{first}} » te préparent à celle-ci. « {{next}} » montre où elle mène.",
+    "review": "Les étoiles apprises ont besoin d’une petite révision de temps en temps. Touche ici pour quelques questions, et elles restent allumées.",
+    "gotIt": "Compris"
+  },
+  "emptyStates": {
+    "album": {
+      "closest": "Ta première constellation est proche",
+      "start": "Collectionne ta première constellation",
+      "toGo_one": "Encore {{count}} étoile",
+      "toGo_many": "Encore {{count}} étoiles",
+      "toGo_other": "Encore {{count}} étoiles",
+      "startAt": "Commence par {{star}}",
+      "go": "Y aller"
+    },
+    "search": {
+      "examples": "Par exemple",
+      "try": "Rechercher {{term}}"
+    },
+    "help": {
+      "replay": "Revoir les astuces"
+    }
+  },
+  "tree": {
+    "label": "Constellations de {{subject}}",
+    "showCarousel": "Une constellation à la fois",
+    "foundations": "Bases ({{count}})",
+    "buildsOn": "S’appuie sur",
+    "leadsTo": "Mène à",
+    "inSubject": "{{name}}, {{subject}}",
+    "acrossSeveral": "{{relation}} · {{subject}} ({{count}})",
+    "acrossSeveralLabel": "{{count}} constellations, {{subject}}",
+    "foundationsOpen": "Montrer les bases : {{count}} constellations sous ton année scolaire",
+    "foundationsClose": "Replier les bases",
+    "presumed": "{{name}}, sous ton année scolaire",
+    "gap": "{{name}}, lacune dans les bases : {{lit}} étoiles allumées sur {{total}}",
+    "fog": "Loin devant, dans le brouillard : {{name}}",
+    "lighthouse": "Phare : {{name}}",
+    "horizon": "Chapitre d’horizon : {{name}}"
+  },
+  "lighthouse": {
+    "toggle": "Mes phares",
+    "title": "Trouver un phare avec Murmi",
+    "later": "Plus tard",
+    "expand": "Continuer",
+    "current": "Mes phares",
+    "remove": "Retirer",
+    "removeLabel": "Retirer le phare : {{name}}",
+    "log": "Discussion avec Murmi",
+    "opener": "Salut, je suis Murmi. Qu’est-ce que tu aimes faire, et qu’est-ce qui t’intrigue ces temps ? Je t’aide à trouver un phare loin dans la nébuleuse.",
+    "openerHas": "Tu as déjà des phares : {{names}}. Tu veux en changer un, en ajouter un, ou parler d’autre chose ?",
+    "inputLabel": "Dis à Murmi ce que tu aimes",
+    "send": "Envoyer",
+    "thinking": "Murmi réfléchit…",
+    "set": "Choisir comme phare",
+    "setLabel": "Choisir comme phare : {{name}}",
+    "isSet": "Phare",
+    "isSetLabel": "Déjà un phare : {{name}}",
+    "horizon": "Chapitre de l’horizon",
+    "limit": "Tu peux avoir deux phares au plus. Retire d’abord un phare ci-dessus.",
+    "lit": "Le phare « {{name}} » est allumé ! Tu en veux un autre, ou un différent ?",
+    "announceSet": "Phare choisi : {{name}}. Son chemin s’affiche maintenant sur la carte.",
+    "announceRemoved": "Phare retiré : {{name}}.",
+    "overQuota": "Murmi a beaucoup discuté aujourd’hui et doit se reposer. Reviens plus tard : tes phares et la carte fonctionnent toujours.",
+    "failed": "Murmi n’a pas pu répondre pour l’instant.",
+    "retry": "Réessayer",
+    "saveFailed": "Le phare n’a pas été enregistré. Réessaie.",
+    "unknownTarget": "Cet endroit ne peut plus être un phare. Demande-en un autre à Murmi."
   }
 }
