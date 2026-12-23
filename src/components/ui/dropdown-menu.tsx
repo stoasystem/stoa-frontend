@@ -1,10 +1,82 @@
 import * as React from 'react'
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
 import { Check, ChevronRight, Circle } from 'lucide-react'
+import { useBothRefs } from '@/components/ui/useBothRefs'
 import { cn } from '@/lib/utils'
+import { useMotionSurface } from '@/motion'
 
-export const DropdownMenu = DropdownMenuPrimitive.Root
-export const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger
+type MenuMotion = { trigger: React.RefObject<HTMLButtonElement | null>; surfaceRef: (element: HTMLElement | null) => void }
+
+const MenuMotionContext = React.createContext<MenuMotion | null>(null)
+
+function useMenuMotion() {
+  const motion = React.useContext(MenuMotionContext)
+  if (!motion) throw new Error('The parts of a menu go inside <DropdownMenu>.')
+  return motion
+}
+
+/**
+ * Radix's menu, out of the corner of its button and back (`src/motion`, role
+ * `menu`, docs/agents/motion.md). Every menu uses these three, with items of
+ * its own or the ones below; a submenu is simply there.
+ *
+ * For Radix the menu is gone the moment it closes, so an item acts, and focus
+ * goes back, without waiting: a copy of the menu is what sees itself out. With
+ * a key it opens and closes at once.
+ */
+export function DropdownMenu({
+  open: given,
+  defaultOpen = false,
+  onOpenChange,
+  children,
+  ...props
+}: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Root>) {
+  const [own, setOwn] = React.useState(defaultOpen)
+  const open = given ?? own
+  const trigger = React.useRef<HTMLButtonElement>(null)
+  const { surfaceRef } = useMotionSurface({
+    role: 'menu',
+    lead: 'corner',
+    open,
+    origin: trigger,
+    linger: 'copy',
+    placedLate: true,
+    // `open` decides; the motion never asks.
+    onClose: () => {},
+  })
+  return (
+    <MenuMotionContext.Provider value={React.useMemo(() => ({ trigger, surfaceRef }), [surfaceRef])}>
+      <DropdownMenuPrimitive.Root
+        {...props}
+        open={open}
+        onOpenChange={(next) => {
+          setOwn(next)
+          onOpenChange?.(next)
+        }}
+      >
+        {children}
+      </DropdownMenuPrimitive.Root>
+    </MenuMotionContext.Provider>
+  )
+}
+
+export const DropdownMenuTrigger = React.forwardRef<
+  React.ElementRef<typeof DropdownMenuPrimitive.Trigger>,
+  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Trigger>
+>((props, ref) => <DropdownMenuPrimitive.Trigger ref={useBothRefs(useMenuMotion().trigger, ref)} {...props} />)
+DropdownMenuTrigger.displayName = DropdownMenuPrimitive.Trigger.displayName
+
+/** The menu itself, with no look of its own. */
+export const DropdownMenuPanel = React.forwardRef<
+  React.ElementRef<typeof DropdownMenuPrimitive.Content>,
+  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
+>((props, ref) => (
+  <DropdownMenuPrimitive.Portal>
+    <DropdownMenuPrimitive.Content ref={useBothRefs<HTMLDivElement>(useMenuMotion().surfaceRef, ref)} {...props} />
+  </DropdownMenuPrimitive.Portal>
+))
+DropdownMenuPanel.displayName = 'DropdownMenuPanel'
+
 export const DropdownMenuGroup = DropdownMenuPrimitive.Group
 export const DropdownMenuPortal = DropdownMenuPrimitive.Portal
 export const DropdownMenuSub = DropdownMenuPrimitive.Sub
@@ -14,14 +86,12 @@ export const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
 >(({ className, sideOffset = 4, ...props }, ref) => (
-  <DropdownMenuPrimitive.Portal>
-    <DropdownMenuPrimitive.Content
-      ref={ref}
-      sideOffset={sideOffset}
-      className={cn('z-50 min-w-32 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md', className)}
-      {...props}
-    />
-  </DropdownMenuPrimitive.Portal>
+  <DropdownMenuPanel
+    ref={ref}
+    sideOffset={sideOffset}
+    className={cn('z-50 min-w-32 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md', className)}
+    {...props}
+  />
 ))
 DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName
 

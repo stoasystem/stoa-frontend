@@ -22,6 +22,8 @@ export type DragRules = {
   restMs: number
   /** The most it gives when pulled past open (px); less than its header is high. */
   give: number
+  /** What it is dragged by is also tapped, where it has `levels`: less than this (px) is that tap. */
+  tapSlop: number
 }
 
 export type MotionRoleSpec = {
@@ -39,6 +41,8 @@ export type MotionRoleSpec = {
   /** How far the page behind steps back: a share of its size. */
   recede: number
   drag: DragRules | null
+  /** `instant`: opened or closed with a key, it is simply there or gone. For what is used many times a day. */
+  byKey?: 'instant'
 }
 
 export const MOTION_ROLES = {
@@ -50,7 +54,7 @@ export const MOTION_ROLES = {
     settle: { pace: 0.02, tail: 0.012 },
     dim: 0.25,
     recede: 0.04,
-    drag: { dismissFraction: 0.25, flick: 0.4, restMs: 80, give: 44 },
+    drag: { dismissFraction: 0.25, flick: 0.4, restMs: 80, give: 44, tapSlop: 6 },
   },
   /** A floating surface out of what opened it: a dialog, a panel over the page. */
   surface: {
@@ -61,6 +65,17 @@ export const MOTION_ROLES = {
     dim: 0.35,
     recede: 0,
     drag: null,
+  },
+  /** Small, close by and often: a menu under its button. Twice as quick as a `surface`, and the page stays as it is. */
+  menu: {
+    grows: 'rect',
+    open: { pace: 0.034, tail: 0.02 },
+    close: { pace: 0.046, tail: 0.05 },
+    settle: { pace: 0.034, tail: 0.02 },
+    dim: 0,
+    recede: 0,
+    drag: null,
+    byKey: 'instant',
   },
 } as const satisfies Record<string, MotionRoleSpec>
 
