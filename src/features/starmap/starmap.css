@@ -366,6 +366,15 @@
   mask-image: linear-gradient(to bottom, transparent, black 24px);
 }
 
+.starmap-tree-scroll.starmap-tree-scroll-picked {
+  mask-image: linear-gradient(to bottom, transparent, black 8px);
+}
+
+/* 手机卡片装不下时，底边淡出，表示还能滚。 */
+.starmap-tree-card-more {
+  mask-image: linear-gradient(to top, transparent, black 28px);
+}
+
 .starmap-tree-scroll-wide {
   scrollbar-width: thin;
   scrollbar-color: var(--line-ready) transparent;
@@ -427,6 +436,24 @@
 .starmap-tree-route-walked {
   stroke: var(--lit);
   stroke-width: calc(var(--tree-ring) * 2);
+}
+
+/* 去路（#867）：带箭头的细实线；来路是点线。冷色，学过了也不变金。 */
+.starmap-tree-way-out,
+.starmap-tree-way-out-head {
+  stroke: color-mix(in oklab, var(--starmap-ice) 72%, var(--on-sky-text));
+}
+
+.starmap-tree-way-out {
+  stroke-width: calc(var(--tree-ring) * 1.3);
+}
+
+.starmap-tree-way-out-far {
+  stroke-dasharray: 12 5 2 5;
+}
+
+.starmap-tree-way-out-head {
+  stroke-width: 3.4;
 }
 
 .starmap-tree-route-flow {

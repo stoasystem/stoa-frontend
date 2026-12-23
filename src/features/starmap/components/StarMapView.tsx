@@ -173,6 +173,11 @@ export type StarMapViewProps = {
   onJump?: (target: JumpTarget) => void
   /** 卡 138 A：转盘转到这个星座区（onJump 的落点）；at 变了就再转一次。 */
   turnTo?: { regionId: string; at: number } | null
+  /** The constellation tree picks this one, come over from another subject (#868). */
+  treePick?: { id: string; at: number } | null
+  onTreePicked?: () => void
+  /** From the tree to a constellation or horizon chapter of another subject. */
+  onTreeAcross?: (subjectId: string, id?: string) => void
 }
 
 /**
@@ -402,7 +407,7 @@ function LegendHow({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
 const OVERLAY_LINK =
   'inline-flex min-h-11 items-center text-on-sky hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
-export function StarMapView({ map, demo = false, target, path, marked, markCluster, treeAside = false, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, foveate, scheduler, createRendererFor, overlay, status, onReplayTips, focusRegionId, onZoomLevelChange, onRegionFocus, aimRegionId, onJump, turnTo }: StarMapViewProps) {
+export function StarMapView({ map, demo = false, target, path, marked, markCluster, treeAside = false, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, foveate, scheduler, createRendererFor, overlay, status, onReplayTips, focusRegionId, onZoomLevelChange, onRegionFocus, aimRegionId, onJump, turnTo, treePick, onTreePicked, onTreeAcross }: StarMapViewProps) {
   const { t, i18n } = useTranslation('starmap')
   // The map's own links keep the query (`?points=`, the dev switches), as its
   // navigation does: a switch must hand the engine the same sky (#123).
@@ -1820,6 +1825,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
               if (!openCluster(id)) engineRef.current?.focusRegion(id)
             }}
             corner={{ host: cornerSlot, buttonClass: statusButton }}
+            pick={treePick}
+            onPickTaken={onTreePicked}
+            onAcross={onTreeAcross}
           />
         )}
         {/* 卡 140：从星座树换到转盘（一次看一座）；自成一个角上按钮，叠在缩放这一对之上（`stackOverCorner`）。 */}

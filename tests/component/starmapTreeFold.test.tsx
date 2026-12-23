@@ -327,7 +327,7 @@ describe('planets and space routes over the subject (the user, 2026-12-22)', () 
     draw({ year: 9, width: 1024 })
     const before = named()
     await userEvent.click(document.querySelector('[data-tree-node="math-statistics"]')!)
-    const bar = document.querySelector<HTMLElement>('[data-tree-open="math-statistics"]')!
+    const bar = document.querySelector<HTMLElement>('[data-tree-card="math-statistics"]')!
     expect(named()).toEqual(before)
     const at = box('math-statistics')
     const [left, top, width] = [parseFloat(bar.style.left), parseFloat(bar.style.top), parseFloat(bar.style.width)]

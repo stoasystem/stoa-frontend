@@ -21,6 +21,7 @@ npm run dev -- --host 127.0.0.1 --port 5173
 
 - `surface`：见下表；与 `path` 同给时 `path` 优先。
 - `points`：演示天空 `src/dev/demo/sky/demoSky.ts` 的星数 `10` / `1000` / `2000`，默认 1000，只影响化学；数学、物理、德语、英语一律是真实知识库（98 / 35 / 52 / 83 点，数学加演示知识点、物理加「Refraction」，#747，见下文「星团」）。
+- 数学与物理之间的跨学科前置（#868）一直都在：`src/dev/demo/clusters/crossSubject.ts` 抄自后端的 28 条。看法：`path=/map/physics&mapYears=1&mapYear=9` 选中「Waves & light」，或 `path=/map/math` 选中「Sine & cosine」。
 - `lang`：`de` / `en` / `fr` / `it`；不给时按浏览器语言。界面文字和演示内容（章节、对话、通知、星名）同一种语言；在 /me 或账号菜单改语言后，后续请求也按新语言作答。
 - `signedIn=0`：以未登录访客打开（`login` 默认如此）。
 - `longNames=1`：（仍是星团以前的演示天空，经预览自己的星图数据源，见下文「星团」）星云用四语里最长的名字（经预览自己的星图覆盖，`withLongNebulaNames`）；全景只画悬停的那团星云名，放大后（#134 按星云屏上大小淡入）才看得到。
