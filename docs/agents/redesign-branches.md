@@ -77,7 +77,11 @@ gh pr create --base main
 
 - 门禁要在 PR 的**最新提交**上跑完并且是绿的，再合。`main` 的分支保护要求 `Redesign gate` 通过，管理员也不例外。
   仍然**不要用 `gh pr merge --auto`**：门禁一绿它就合入并部署，等不到下面说的审计和用户确认。
-  门禁测的是合并提交，`main` 移动时不会重新触发；`main` 在这期间变过的话，先重跑一次（Actions 里 Re-run，或推一次 head）。
+  门禁测的是合并提交，`main` 移动时不会重新触发；`main` 在这期间变过的话，
+  把 `main` 合进分支、推一次 head（或触发新的 PR 事件，例如关掉再打开）。Actions 里的 Re-run 不行：它
+  [沿用原来的 `GITHUB_SHA`](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)，测的还是旧的合并提交。
+- 同一提交再跑一次时（Re-run all，或改 PR 标题、描述），`Redesign gate` 要等前面的 job 全部结束才会创建，这期间旧的绿
+  可能仍算数。**等整个运行结束再合**，不要只看 `Redesign gate` 的颜色。
 - 碰到红线（认证、路由守卫、发布投递与工作流、写入边界、密钥等）的改动，合并前必须有不共享上下文的独立审计，
   结论贴在 PR 上，写改动的人不能自审。
 - 合入 `main` 即部署生产，每次都要先得到用户确认。部署跑完后再关票。
