@@ -8,13 +8,13 @@
  * differ star by star, and names placed clear of each other. Stars outside
  * the focus are never drawn one by one, and nothing is blurred per frame.
  */
-import { CHOSEN, crispWidth, DOT_CUT, dotBoxFor, FLAT_DOT, FLAT_GLYPH, GLYPH_LARGE, GLYPH_SMALL, HOVER, STAR_INK, WAITING_RING_ALPHA, PRESS, SMALL_CUT_BELOW, type DotCut, type GlyphCut } from '@/features/starmap/render/glyph'
+import { CHOSEN, crispWidth, DOT_CUT, dotBoxFor, FLAT_DOT, FLAT_GLYPH, GLYPH_LARGE, GLYPH_SMALL, HOVER, STAR_INK, WAITING_RING_ALPHA, PRESS, SMALL_CUT_BELOW, STATE_GLYPH, type DotCut, type GlyphCut } from '@/features/starmap/render/glyph'
 import { drawFigures, drawHorizon, FIGURE_HOVER, figureBox, figureDrawnBox, figureNameAlpha, LINE_LOOK, lineScale, type FigureStats } from '@/features/starmap/render/constellations'
 import { FLAT_INK, flatInkOf, fontsOf, withAlpha } from '@/features/starmap/render/flatInk'
 import { haloInk, LABEL_TYPE, labelFont, labelLineHeight, readableInk, truncateLabel, type LabelFace } from '@/features/starmap/render/labelType'
-import { drawFlashes, drawLineDraws, drawLiveMarks, drawStar, drawUnlockIgnites, drawUnlockLines, markAmount, starReach, unlockLooks } from '@/features/starmap/render/constellation137'
+import { drawFlashes, drawLineDraws, drawLiveMarks, drawStar, drawUnlockIgnites, drawUnlockLines, markAmount, sparklePath, starReach, unlockLooks } from '@/features/starmap/render/constellation137'
 import { aroundDiscWide, wrapWholeWords, backingBox, belongsTo, boxesOverlap, boxHitsCircle, coversAny, keyStars, leaderLine, nearerStars, ownerUnclear, placeInsisting, placeLabel, regionKeyStars, type Box, type Circle, type Segment } from '@/features/starmap/render/labels'
-import { SAMPLE } from '@/features/starmap/sample872'
+import { FLOW_COST, FLOW_INK, SAMPLE } from '@/features/starmap/sample872'
 import { CLUSTER_FRAME, DRAG, LANDING_MARK, panoramaDot, panoramaLook, ramp, reachFade, REVEAL, type Ramp } from '@/features/starmap/view/semanticZoom'
 import { createTileCache, nebulaStateKeys, tileKey, tileSizeFor, TILE_REACH, type TileCache } from '@/features/starmap/render/nebulaTiles'
 import { CLOUD_REACH, galaxyHazeAlpha, galaxyHazeBox, nebulaGlowAlpha, paintGalaxy, paintGalaxyHaze, paintNebulaCloud } from '@/features/starmap/render/galaxy'
@@ -878,7 +878,14 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       // 卡 138 B：连线按星框缩放、对齐设备像素，在星外留缝。
       // 卡 139 补：鼠标悬停的星座提亮（引擎已缓动）。
       const glowOf = (n: number) => (frame.figureGlow ? frame.figureGlow[n] ?? 0 : 0)
-      const lineLook = { box: box137, dpr, reach: radiusOf, glow: glowOf }
+      // 样稿（#872）：光到了点亮的星（四芒，没有环）：星芒从里往外透一层冷白，金色仍在底下。
+      const sparkle = (c: CanvasRenderingContext2D, i: number, energy: number) => {
+        c.globalAlpha = energy * 0.75
+        c.fillStyle = FLOW_INK.core
+        sparklePath(c, x[i], y[i], STATE_GLYPH.lit.tip * box137 * (0.62 + 0.5 * energy), STATE_GLYPH.lit.waist * 0.8)
+        c.fill()
+      }
+      const lineLook = { box: box137, dpr, reach: radiusOf, glow: glowOf, sparkle }
       // 卡 138 A：转盘单独画的天区：连线与星画进离屏图，分辨率随虚化降低，放大贴回即是虚化（不靠 ctx.filter，Safari 也一样）。
       const drawCarousel = (car: NonNullable<SceneFrame['carousel']>, box: number, dimOf: (n: number) => number) => {
         const drawn: NonNullable<RenderStats['carousel']> = []
@@ -1141,6 +1148,13 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         drawLiveMarks(ctx, frame, colours, live, (i) => box137 * grown(i) * lift(i), (i) => starAlpha[i] * kept(i), startShare, (i) => markAmount({ hover: lifted(i), chosen: i === frame.focusStar, recommended: true }), (i) => (unlocking?.get(i)?.waiting ? STATE_WAITING : state[i]))
         drawFlashes(ctx, frame, colours, () => box137)
         drawUnlockIgnites(ctx, frame, colours, () => box137)
+        const lights = frame.attention?.flow?.lights
+        if (lights && lights.size > 0 && !frame.attention?.still) {
+          const began = performance.now()
+          for (const light of lights.values()) light.draw(ctx, { ink: FLOW_INK, scale: lineScale(box137) })
+          FLOW_COST.ms += performance.now() - began
+          FLOW_COST.frames += 1
+        }
       }
       // Live marks (progress arcs, the recommendation, review pips, skills):
       // glyphs only; the recommended star has its ring at every zoom.

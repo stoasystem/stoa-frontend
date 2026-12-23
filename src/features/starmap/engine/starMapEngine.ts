@@ -56,6 +56,8 @@ import {
 } from '@/features/starmap/render/types'
 import { regionById, glowingNext, regionProgress, type RegionState } from '@/features/starmap/constellation/regions'
 import { ATTN } from '@/lib/attention'
+import { SAMPLE } from '@/features/starmap/sample872'
+import { createLightFlow, type LightFlow } from '@/motion'
 import { liveKinds, unlockMs, type LiveKind } from '@/features/starmap/render/constellation137'
 import { unlockedBy } from '@/features/starmap/lighting/unlocked'
 import {
@@ -505,6 +507,8 @@ export class StarMapEngine {
   /** 卡 137：三级缩放的级别、对准的星座区、文字显出量。 */
   private level: ZoomLevel = 1
   private focusRegionIndex = -1
+  /** 样稿（#872）：各座学习路线上的光；离开的那座自己收住、淡出，状态留着，回来接着走。 */
+  private readonly lights = new Map<number, LightFlow>()
   private keepOut: readonly { x0: number; y0: number; x1: number; y1: number }[] = []
   /** 卡 137：这次滚轮放大是朝最近的星座去的：停下时再看一眼画面里有没有星。 */
   private snapAfterGlide = false
@@ -2869,6 +2873,7 @@ export class StarMapEngine {
     }
 
     if (this.figured && this.attentionLive(now)) keepGoing = true
+    if (this.stepLights(dt, moving)) keepGoing = true
     if (this.stepFigureGlow(dt)) keepGoing = true
 
     this.renderer.draw(this.frameState(t, crossfade, chosen, breath, now))
@@ -2996,6 +3001,20 @@ export class StarMapEngine {
     const next = this.scene?.regionNext
     if (!next || this.level < 2 || this.focusRegionIndex < 0) return -1
     return next[this.focusRegionIndex] ?? -1
+  }
+
+  /**
+   * 样稿（#872）：路线上的光走一步。只有对准的那座在走；选中一颗星时停在最近的一站，换座、退回总览时边收边淡。
+   * 缩放、平移不打断它：它记的是走到第几站，跟着路线一起动。减弱动效时没有光（画箭头），页面不可见时停在原处。
+   */
+  private stepLights(dt: number, moving: boolean): boolean {
+    if (!SAMPLE.flow || !this.figured || !this.policy.breathing) return false
+    if (this.paused) return false
+    const focus = this.level >= 2 ? this.focusRegionIndex : -1
+    if (focus >= 0 && !this.lights.has(focus) && !moving && this.target.layer !== 'star') this.lights.set(focus, createLightFlow(SAMPLE.flow))
+    let live = false
+    for (const [n, light] of this.lights) if (light.step(dt, n === focus && this.target.layer !== 'star', n !== focus)) live = true
+    return live
   }
 
   /** 一次描金要播多久：收集完成按星座的段数逐段，否则一次点亮的时长。 */
@@ -3178,6 +3197,7 @@ export class StarMapEngine {
               draws: this.draws.map((draw) => ({ nebula: draw.nebula, ms: now - draw.at, collect: draw.collect })),
               unlocks: this.unlocks.map((unlock) => ({ from: unlock.from, star: unlock.star, ms: now - unlock.at })),
               breathe: this.breathingStar(),
+              flow: SAMPLE.flow ? { focus: this.level >= 2 ? this.focusRegionIndex : -1, lights: this.lights } : undefined,
               live: this.live ?? [],
             },
             text: this.canvasText,

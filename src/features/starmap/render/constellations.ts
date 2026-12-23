@@ -14,6 +14,7 @@ import { ramp, type Ramp } from '@/features/starmap/view/semanticZoom'
 import { planetOrMoon } from '@/features/solarSystem/subjectPlanet'
 import { crispWidth } from '@/features/starmap/render/glyph'
 import { SAMPLE } from '@/features/starmap/sample872'
+import { drawRouteArrows } from '@/motion'
 
 /** 线宽与点的大小，CSS px；zoom 是星的字形大小（glyphSize）。 */
 export const FIGURE_LOOK = {
@@ -228,7 +229,7 @@ export function drawFigures(
   ink: FlatInk,
   dim: (nebula: number) => number,
   segments?: { x0: number; y0: number; x1: number; y1: number }[],
-  look?: { box?: number; dpr?: number; reach?: (star: number) => number; glow?: (nebula: number) => number },
+  look?: { box?: number; dpr?: number; reach?: (star: number) => number; glow?: (nebula: number) => number; sparkle?: (ctx: CanvasRenderingContext2D, star: number, energy: number) => void },
 ): FigureStats {
   const stats: FigureStats = { figures: 0, segments: 0, litSegments: 0, dots: 0, tethers: 0 }
   const figures = scene.figures
@@ -265,6 +266,12 @@ export function drawFigures(
     const endOf = (i: number) => (starOf(i) >= 0 ? reach(starOf(i)) : dotRadius(figure, i)) + gap
     type Drawn = Segment4 & { look: LineLook; fraction: number; kind: number; next: boolean }
     const drawn: Drawn[] = []
+    // 样稿（#872）：每段画出来的线，按学习顺序，交给光流。
+    const lights = frame.attention?.flow
+    const light = lights?.lights.get(figure.nebula)
+    const flow = lights && (light || lights.focus === figure.nebula) && figure.kind[0] === 0 ? lights : undefined
+    const legs: SamplePt[][] = []
+    const legLooks: LineLook[] = []
     const wraps: { pieces: SamplePt[][]; look: LineLook; fraction: number; next: boolean }[] = []
     // 卡 140：整座学完时装饰星与装饰线一起亮起；下一颗是按序号第一颗未点亮的。
     let members = 0
@@ -292,6 +299,8 @@ export function drawFigures(
         const pieces = wrapPieces(px, py, a, b, endOf(a), endOf(b), k)
         wraps.push({ pieces, look: line.look, fraction: line.towardA ? 0 : line.fraction, next: nextStar >= 0 && starOf(b) === nextStar && line.look !== 'lit' })
         segments?.push(...slicePieces(pieces, 0, 1))
+        legs.push(pieces.flat())
+        legLooks.push(line.look)
         stats.segments += 1
         if (line.look === 'lit') stats.litSegments += 1
         continue
@@ -301,6 +310,8 @@ export function drawFigures(
       const fraction = line.towardA && routed ? 0 : line.fraction
       drawn.push({ ...cut, look: line.look, fraction, kind, next: routed && kind === 0 && nextStar >= 0 && starOf(b) === nextStar && line.look !== 'lit' })
       segments?.push(cut)
+      legs.push([{ x: cut.x0, y: cut.y0 }, { x: cut.x1, y: cut.y1 }])
+      legLooks.push(line.look)
       stats.segments += 1
       if (line.look === 'lit') stats.litSegments += 1
     }
@@ -358,7 +369,7 @@ export function drawFigures(
       ctx.setLineDash([])
       ctx.fillStyle = ink.lineWalked
       for (const d of main) {
-        if (!d.next) continue
+        if (!d.next || flow) continue
         ctx.globalAlpha = alpha * (moving ? Math.sin(t * Math.PI) : 1)
         ctx.beginPath()
         ctx.arc(d.x0 + (d.x1 - d.x0) * t, d.y0 + (d.y1 - d.y0) * t, R.flowDot * k, 0, Math.PI * 2)
@@ -393,17 +404,29 @@ export function drawFigures(
       // 箭头：形状同寻路的箭头（links.ts strokeArrow）。A 在回折线正中，B 在两小段的头上。
       const heads = SAMPLE.wrap === 'B' ? wrap.pieces.map((p) => ({ ...p[1], ux: 1, uy: 0 })) : slicePieces(wrap.pieces, 0.495, 0.505).slice(0, 1).map((s) => ({ x: s.x1, y: s.y1, ux: Math.sign(s.x1 - s.x0), uy: 0 }))
       const s = 5 * k
-      stroke(heads.flatMap((h) => {
+      if (!SAMPLE.flow) stroke(heads.flatMap((h) => {
         const tip = { x: h.x + h.ux * (SAMPLE.wrap === 'B' ? 0 : s * 0.6), y: h.y }
         return [-1, 1].map((side) => ({ x0: tip.x - h.ux * s * 1.2, y0: tip.y + side * s, x1: tip.x, y1: tip.y }))
       }), colour, wide(1.8), [], 0.9)
-      if (wrap.next) {
+      if (wrap.next && !flow) {
         const at = slicePieces(wrap.pieces, SAMPLE.wrap === 'B' ? 0.75 : 0.7, 1)[0]
         ctx.fillStyle = ink.lineWalked
         ctx.globalAlpha = alpha
         ctx.beginPath()
         ctx.arc(at.x0, at.y0, R.flowDot * k, 0, Math.PI * 2)
         ctx.fill()
+      }
+    }
+    if (flow && legs.length === n - 1 && n > 1) {
+      if (frame.attention!.still) {
+        if (flow.focus === figure.nebula) drawRouteArrows(ctx, { legs }, (leg) => (legLooks[leg] === 'lit' ? ink.lineWalked : ink.starRing), { scale: k, alpha })
+      } else if (light) {
+        const next = nextStar < 0 ? -1 : Array.from(figure.star).indexOf(nextStar)
+        light.lay({
+          legs,
+          current: next,
+          stops: Array.from({ length: n }, (_, i) => ({ x: px[i], y: py[i], r: Math.max(2, reach(starOf(i)) - 2 * k), ring: scene.state[starOf(i)] !== STATE_LIT, busy: i === next, paint: look?.sparkle ? (c: CanvasRenderingContext2D, energy: number) => look.sparkle!(c, starOf(i), energy) : undefined })),
+        })
       }
     }
     // 点亮的借星挂到最近的连线星。

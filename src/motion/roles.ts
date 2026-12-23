@@ -65,3 +65,66 @@ export const MOTION_ROLES = {
 } as const satisfies Record<string, MotionRoleSpec>
 
 export type MotionRole = keyof typeof MOTION_ROLES
+
+/**
+ * How light runs along a route from stop to stop, to say what comes first
+ * (`lightFlow.ts`). A page picks a role, as with a surface; the numbers live
+ * here. The light is on springs too: each leg it sets off, gathers speed and
+ * slows into the next stop, which takes it in and lets it out again.
+ */
+export type LightRoleSpec = {
+  /** `drop`: a small light that the stops catch. `swell`: the line itself swells as the light passes and never quite stops. */
+  shape: 'drop' | 'swell'
+  /** One leg of ordinary length. A longer one takes longer, though not in proportion. */
+  travel: Spring
+  /** A stop taking the light in, round its rim, before it lets it go. */
+  catch: Spring
+  /** The first stop gathering its light. */
+  gather: Spring
+  /** Before the first run, once the page is still (ms). */
+  settle: number
+  /** Between two runs (ms). */
+  rest: number
+  /** What follows the first whole run: the whole run again, or only the leg that leads to the stop at hand. */
+  then: 'again' | 'current'
+  /** How bright it gets, 0..1. */
+  light: number
+}
+
+export const LIGHT_ROLES = {
+  /** One light handed from stop to stop to the end, then again after a rest. */
+  relay: {
+    shape: 'drop',
+    travel: { pace: 0.0112, tail: 0.06 },
+    catch: { pace: 0.024, tail: 0.08 },
+    gather: { pace: 0.0105, tail: 0.06 },
+    settle: 350,
+    rest: 2200,
+    then: 'again',
+    light: 0.9,
+  },
+  /** The route breathes: a swell passes down the line, slower at each stop. */
+  swell: {
+    shape: 'swell',
+    travel: { pace: 0.0062, tail: 0.3 },
+    catch: { pace: 0.03, tail: 0.1 },
+    gather: { pace: 0.0105, tail: 0.06 },
+    settle: 350,
+    rest: 1800,
+    then: 'again',
+    light: 0.8,
+  },
+  /** The whole route once on arrival; from then on only the hand-over to the stop at hand, now and then. */
+  guide: {
+    shape: 'drop',
+    travel: { pace: 0.0112, tail: 0.06 },
+    catch: { pace: 0.024, tail: 0.08 },
+    gather: { pace: 0.0105, tail: 0.06 },
+    settle: 350,
+    rest: 2800,
+    then: 'current',
+    light: 0.9,
+  },
+} as const satisfies Record<string, LightRoleSpec>
+
+export type LightRole = keyof typeof LIGHT_ROLES

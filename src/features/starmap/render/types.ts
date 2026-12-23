@@ -7,6 +7,7 @@
  * frame if the phones in #44 miss the budget (degrade order: breathing, then
  * glow, then WebGL).
  */
+import type { LightFlow } from '@/motion'
 import type { Viewport } from '@/features/starmap/view/camera'
 import type { Rgb } from '@/features/starmap/view/semanticZoom'
 
@@ -412,6 +413,8 @@ export type SceneFrame = {
     unlocks?: readonly { from: number; star: number; ms: number }[]
     /** 卡 137 补：慢慢呼吸的那一颗（对准的星座眼下该去的星）；没有为 -1。 */
     breathe?: number
+    /** 样稿（#872）：各座路线上的光（按天区下标），画线时把路线交给它，画完星再画它；focus 是对准的那座。 */
+    flow?: { focus: number; lights: ReadonlyMap<number, LightFlow> }
     /** 卡 137：这一帧在动的常驻动效种类（constellation137.ts 的 liveKinds，限额 ATTN_MAX_LIVE）；其余画成静态。 */
     live?: readonly ('breathe' | 'guide' | 'mark')[]
   }
