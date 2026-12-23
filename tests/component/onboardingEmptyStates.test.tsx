@@ -165,7 +165,7 @@ describe('the search, open and empty', () => {
 
 describe('"Show the tips again"', () => {
   it('clears exactly this account’s one-time tips', () => {
-    expect(ONCE_HINTS).toEqual(expect.arrayContaining(['orderTip', 'prerequisitesTip', 'reviewTip', 'chapterIntro', 'galaxyReveal', 'galaxyBrighter']))
+    expect(ONCE_HINTS).toEqual(expect.arrayContaining(['prerequisitesTip', 'reviewTip', 'chapterIntro', 'galaxyReveal', 'galaxyBrighter']))
     // The old cluster and zoom hints are gone (cleanup card): nothing of theirs is reset any more.
     expect((ONCE_HINTS as string[]).filter((hint) => /cluster|zoom/i.test(hint))).toEqual([])
     for (const hint of ONCE_HINTS) {
@@ -185,8 +185,8 @@ describe('"Show the tips again"', () => {
   })
 
   it('brings a tip on screen back without a reload', () => {
-    markShown('orderTip', 'u-1')
-    const { result } = renderHook(() => useContextTip('orderTip', 'u-1'))
+    markShown('prerequisitesTip', 'u-1')
+    const { result } = renderHook(() => useContextTip('prerequisitesTip', 'u-1'))
     expect(result.current.pending).toBe(false)
     act(() => resetTips('u-2'))
     expect(result.current.pending).toBe(false)

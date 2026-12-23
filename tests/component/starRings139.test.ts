@@ -33,6 +33,7 @@ function recorder() {
     arc(_x: number, _y: number, r: number) {
       last = r
     },
+    createRadialGradient: () => ({ addColorStop() {} }),
     moveTo() {},
     lineTo() {},
     closePath() {},
@@ -91,9 +92,16 @@ describe('one ring per star (card 139 follow-up)', () => {
 
   it.each([false, true])('breathing draws no ring, only a soft glow (reduced motion: %s)', (still) => {
     const { ctx, stroked, filled } = recorder()
-    drawLiveMarks(ctx, frame(still), THEME, { breathe: [0], recommended: [], beacons: [] }, () => 40, () => 1)
+    drawLiveMarks(ctx, frame(still), THEME, { breathe: [0], recommended: [], beacons: [] }, () => 40, () => 1, 1, () => 0, () => STATE_IN_PROGRESS)
     expect(stroked).toHaveLength(0)
     expect(filled.length).toBeGreaterThan(0)
+  })
+
+  it('the star to learn next, ready to learn: its own ring turns gold, no second ring', () => {
+    const { ctx, stroked } = recorder()
+    drawLiveMarks(ctx, frame(true), THEME, { breathe: [0], recommended: [], beacons: [] }, () => 40, () => 1, 1, () => 0, () => STATE_READY)
+    expect(stroked.map((s) => s.r)).toEqual([STATE_GLYPH.ready.ring * 40])
+    expect(ctx.strokeStyle).toBe(THEME.lit)
   })
 
   it('the recommended dashed ring is not drawn on a star in progress, and is on one ready to learn', () => {

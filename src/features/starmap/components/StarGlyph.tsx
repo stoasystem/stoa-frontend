@@ -1,5 +1,5 @@
 /*
- * 星的字形（SVG），用于图例、星卡、学习顺序条等 DOM 里的星。卡 137 与画布同源：
+ * 星的字形（SVG），用于图例、星卡等 DOM 里的星。卡 137 与画布同源：
  * 尺寸一律从 glyph.ts 的 STATE_GLYPH 按框边长换算，画法照 constellation137.ts 的 drawStar。
  *
  *   未解锁    小灰点

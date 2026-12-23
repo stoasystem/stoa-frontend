@@ -1,4 +1,4 @@
-/* 卡 137 星图外壳：切换学科的平移过渡，学习顺序条的连线。参数都在 brand-tokens.css 的 --starmap-* 段。 */
+/* 卡 137 星图外壳：切换学科的平移过渡。参数都在 brand-tokens.css 的 --starmap-* 段。 */
 
 /* 换学科：页头从按下的方向平移进来；减少动态效果时只淡入 */
 .starmap-subject-in[data-step-dir='1'] {
@@ -45,52 +45,6 @@
   .starmap-subject-in[data-step-dir='-1'] {
     animation: starmap-subject-fade var(--starmap-switch-fade) linear both;
   }
-}
-
-/* 学习顺序条：每颗星左侧一段线，两端都点亮时描金（卡 140 起与画布上的序号同在） */
-.starmap-order-line {
-  position: absolute;
-  /* 圆心：星的圆 44px 高 */
-  top: calc(var(--space-24) - var(--space-4) / 2);
-  right: 50%;
-  width: 100%;
-  /* 卡 138 B：与画布连线同一套墨色，没走过的是 2px 低对比分隔 */
-  height: var(--rule-width);
-  margin-top: calc(var(--rule-width) / -2);
-  background: var(--rule);
-}
-
-.starmap-order-line[data-walked] {
-  background: var(--line-lit);
-}
-
-/* 卡 143：学习顺序条的短名，状态只靠颜色与字重 */
-.starmap-order-name {
-  max-width: 100%;
-  padding-inline: var(--space-4);
-  font-size: var(--type-meta-size);
-  line-height: var(--type-meta-line);
-  font-weight: var(--type-meta-weight);
-  text-align: center;
-  hyphens: auto;
-  overflow-wrap: break-word;
-}
-
-.starmap-order-name-lit {
-  color: var(--lit);
-}
-
-.starmap-order-name-on {
-  color: var(--on-sky-text);
-  font-weight: var(--type-label-weight);
-}
-
-.starmap-order-name-ready {
-  color: var(--on-sky-text-body);
-}
-
-.starmap-order-name-waiting {
-  color: var(--on-sky-text-muted);
 }
 
 /* 卡 137 拍板⑥：已点亮星的主按钮是描边，不是金色实底 */

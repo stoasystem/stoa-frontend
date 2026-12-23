@@ -172,11 +172,11 @@ afterEach(() => {
 
 describe('shown once, per account', () => {
   it('remembers a hint per account, and treats storage that throws as not shown yet', () => {
-    expect(shownBefore('orderTip', OWNER)).toBe(false)
-    markShown('orderTip', OWNER)
-    expect(localStorage.getItem(onceKey('orderTip', OWNER))).toBe('1')
-    expect(shownBefore('orderTip', OWNER)).toBe(true)
-    expect(shownBefore('orderTip', 'someone-else')).toBe(false)
+    expect(shownBefore('prerequisitesTip', OWNER)).toBe(false)
+    markShown('prerequisitesTip', OWNER)
+    expect(localStorage.getItem(onceKey('prerequisitesTip', OWNER))).toBe('1')
+    expect(shownBefore('prerequisitesTip', OWNER)).toBe(true)
+    expect(shownBefore('prerequisitesTip', 'someone-else')).toBe(false)
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('blocked')
     })

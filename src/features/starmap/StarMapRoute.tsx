@@ -94,7 +94,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const routeTarget = asked
   // 画布只在对准星座区本身时飞到第 2 级；带 ?star= 时由选中的星带到第 3 级。
   const viewRegionId = focusRegionId !== null && asked.layer === 'nebula' ? focusRegionId : null
-  // 公告只属于全景：第 2/3 级底部有学习顺序条，公告会压住它
+  // 公告只属于全景：第 2 级底部有星座导航，公告会压住它
   const [canvasLevel, setCanvasLevel] = useState<1 | 2 | 3>(1)
   // The first landing is the whole view's: a region's address is past it.
   const sceneUp = clusterId !== undefined
@@ -243,7 +243,6 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   }, [landingRegion])
   // Contextual tips, once per account each, the first time the student gets there (`ContextTips.tsx`):
   // after every first-run screen, Murmi bubble, lighting moment and the start-here line; one at a time.
-  const orderTip = useContextTip('orderTip', ownerId)
   const prerequisitesTip = useContextTip('prerequisitesTip', ownerId)
   const reviewTip = useContextTip('reviewTip', ownerId)
   const tipsHeld =
@@ -255,11 +254,9 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
     ? null
     : reviewTip.pending && viewLevel === 1 && reminderCorner === 'calling' && reminder.mostDue
       ? 'reviewTip'
-      : orderTip.pending && viewLevel === 2
-        ? 'orderTip'
-        : prerequisitesTip.pending && tipStar && starRelations(map, tipStar).before.length > 0
-          ? 'prerequisitesTip'
-          : null
+      : prerequisitesTip.pending && tipStar && starRelations(map, tipStar).before.length > 0
+        ? 'prerequisitesTip'
+        : null
   const openReview = reminder.open
   const reviewTipDone = reviewTip.done
   // A tap on the chip the review tip points at: it has been read.
@@ -318,16 +315,6 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
           {startHere.pick && <StartHere key={startHere.pick.region.regionId} pick={startHere.pick} subjectId={map.subject.subjectId} onDismiss={startHere.dismiss} />}
           {reminderBubble && (
             <ReviewReminderBubble key={reminderBubble.unitId} star={reminderBubble} map={map} locate={locate} watch={watch} onDismiss={reminder.close} onWave={reminder.wave} />
-          )}
-          {contextTip === 'orderTip' && (
-            <ContextTipBubble
-              tip="orderTip"
-              anchor="[data-learning-order]"
-              sides={['above']}
-              say={() => t('contextTips.order')}
-              watch={watch}
-              onDismiss={orderTip.done}
-            />
           )}
           {contextTip === 'prerequisitesTip' && tipStar && (
             <ContextTipBubble

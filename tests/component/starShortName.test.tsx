@@ -5,7 +5,7 @@
  * and the relation rows keep the full `name`.
  *
  * Card 143: the four-language table (constellation/shortNames.data.ts) is the short name where it has
- * one; the backend's is the fallback. The learning-order strip under the sky writes it too.
+ * one; the backend's is the fallback.
  */
 import { act, render, screen } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
@@ -121,7 +121,7 @@ describe('everything but the canvas keeps the full name', () => {
     expect(card).not.toBeNull()
     expect(card.textContent).toContain(star.name)
     expect(card.textContent).not.toContain(star.shortName!)
-    // Card 143: only the learning-order strip under the sky writes the short name.
-    for (const each of screen.queryAllByText(star.shortName!)) expect(each.closest('[data-order-name]')).not.toBeNull()
+    // Card 143: the card never does, nor anything around it.
+    expect(screen.queryAllByText(star.shortName!)).toHaveLength(0)
   })
 })

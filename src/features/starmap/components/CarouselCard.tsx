@@ -21,6 +21,7 @@ import { subjectOfNebula, type Star, type StarMap } from '@/features/starmap/mod
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { clusterPath } from '@/features/starmap/view/layers'
 import { cn } from '@/lib/utils'
+import { dotLook, groupBySector } from '@/features/starmap/components/constellationDots'
 
 
 type Neighbour = { regionId: string; label: string; aria: string; otherSubject: boolean }
@@ -264,27 +265,10 @@ function CarouselDots({ progress, current }: { progress: RegionProgress[]; curre
         <span key={group[0].region.regionId} className="flex items-center gap-1.5">
           {group.map((p) => {
             const here = p.region.regionId === current
-            const look: CSSProperties = here
-              ? { background: 'var(--shell136-gold)' }
-              : p.state === 'done'
-                ? { background: 'var(--shell136-gold)', opacity: 0.8 }
-                : p.state === 'untouched'
-                  ? { boxShadow: 'inset 0 0 0 1.5px var(--starmap-label-dim)' }
-                  : { boxShadow: 'inset 0 0 0 1.5px var(--shell136-gold)' }
-            return <span key={p.region.regionId} data-dot={p.region.regionId} data-here={here || undefined} className={cn('block rounded-full', here ? 'size-3' : 'size-2')} style={look} />
+            return <span key={p.region.regionId} data-dot={p.region.regionId} data-here={here || undefined} className={cn('block rounded-full', here ? 'size-3' : 'size-2')} style={dotLook(p, here)} />
           })}
         </span>
       ))}
     </div>
   )
-}
-
-function groupBySector(progress: RegionProgress[]): RegionProgress[][] {
-  const groups: RegionProgress[][] = []
-  for (const p of progress) {
-    const last = groups[groups.length - 1]
-    if (last && last[0].region.sector === p.region.sector) last.push(p)
-    else groups.push([p])
-  }
-  return groups
 }

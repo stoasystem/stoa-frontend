@@ -135,7 +135,7 @@ async function start() {
       else localStorage.setItem(onceKey(hint, DEMO_STUDENT_ID), '1')
     }
     // The contextual tips: with `guide=fresh`, or `tips=fresh` on their own.
-    for (const hint of ['orderTip', 'prerequisitesTip', 'reviewTip'] as const) {
+    for (const hint of ['prerequisitesTip', 'reviewTip'] as const) {
       if (tipsFresh) localStorage.removeItem(onceKey(hint, DEMO_STUDENT_ID))
       else localStorage.setItem(onceKey(hint, DEMO_STUDENT_ID), '1')
     }

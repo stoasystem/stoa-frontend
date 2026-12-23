@@ -139,7 +139,7 @@ function progressOf(map: Pick<StarMap, 'stars'>, region: ConstellationRegion): R
 }
 
 /**
- * 卡 137 补：星座里眼下该去的那一颗，画布上只有它慢慢呼吸（代替星序号与学习顺序条）。
+ * 卡 137 补：星座里眼下该去的那一颗，画布上只有它慢慢呼吸（代替星序号、「从这里开始」与学习顺序条）。
  * members 按星序给（regionMembers）。学习中的在先（按星序第一颗），没有就是推荐的未点亮星，
  * 再没有就是先修都已点亮的第一颗未点亮星（起点）；全部点亮或都还卡在先修上为 null。
  */
@@ -150,6 +150,15 @@ export function restingNext<S extends Pick<Star, 'state' | 'recommendation' | 'u
     members.find((s) => s.state === 'ready' && s.unlitPrerequisiteIds.length === 0) ??
     null
   )
+}
+
+/**
+ * 画布上发光的那一颗：`restingNext`；每颗都还有前置没学完、星座又没开始时是起点星
+ * （先学别的星座只是推荐，不锁）。全点亮了为 null。
+ * 画布与读屏用的是同一颗。
+ */
+export function glowingNext<S extends Pick<Star, 'unitId' | 'state' | 'recommendation' | 'unlitPrerequisiteIds'>>(members: readonly S[], progress: RegionProgress | null): S | null {
+  return restingNext(members) ?? (progress?.state === 'untouched' ? (members.find((s) => s.unitId === progress.startUnitId) ?? null) : null)
 }
 
 /**

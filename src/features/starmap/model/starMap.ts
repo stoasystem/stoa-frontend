@@ -120,7 +120,7 @@ export type Star = {
   unitId: string
   name: string
   /**
-   * The short form of `name` drawn as the star's label on the canvas and the learning-order strip
+   * The short form of `name` drawn as the star's label on the canvas
    * (`starLabel`, card 143); null or absent: none, the label is `name`. Everything else -- the card,
    * the search, a screen reader, the relation rows -- says the full `name`. The backend's short name,
    * replaced by the four-language one in `shortNames.data.ts` where that has one (card 143).

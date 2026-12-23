@@ -1,7 +1,7 @@
 /*
  * Hints shown once per account (#747): the chapter's first-visit line, given up
- * once its action was done, the home's galaxy lines, and the three contextual tips (`ContextTips.tsx`):
- * the learning order, a star's prerequisites, the first review due. Kept in localStorage, one key per account, like
+ * once its action was done, the home's galaxy lines, and the two contextual tips (`ContextTips.tsx`):
+ * a star's prerequisites, the first review due. Kept in localStorage, one key per account, like
  * the review reminder's day (`reviewReminder.ts`): a hint seen once is not
  * shown again on this browser, whoever else signs in on it sees their own.
  * Storage refused or missing (a private window, blocked site data) is
@@ -21,7 +21,6 @@ import { useEffect, useRef } from 'react'
  * the first star lit (`galaxyBrighter`).
  */
 export type OnceHint =
-  | 'orderTip'
   | 'prerequisitesTip'
   | 'reviewTip'
   | 'galaxyReveal'
@@ -30,7 +29,6 @@ export type OnceHint =
 
 /** The storage key's name of each hint, under `stoa.starmap.`. */
 const KEY_NAME: Record<OnceHint, string> = {
-  orderTip: 'orderTip',
   prerequisitesTip: 'prerequisitesTip',
   reviewTip: 'reviewTip',
   galaxyReveal: 'galaxyReveal',

@@ -35,7 +35,7 @@
  *           help star's height: 52 px over the corners' offset, kept as it
  *           was (the star's top is 48 up, under the band's end). Under 560 the
  *           card reaches both lanes, and both controls stand over the phone's
- *           carousel card, the learning order or the star sheet when those
+ *           carousel card, the constellation bar or the star sheet when those
  *           cover their corner, as high as half the stage: rather than end
  *           the band over them (a card 127 tall at 375 x 667), they step
  *           aside while a card is up (`placeCornerControl`). The band still

@@ -31,8 +31,8 @@ const panel = createRef<HTMLDivElement>()
 const BUBBLES: { name: string; shown: string; bubble: (onDismiss: () => void) => ReactNode }[] = [
   {
     name: 'a contextual tip',
-    shown: '[data-tip="orderTip"] [data-shown]',
-    bubble: (onDismiss) => <ContextTipBubble tip="orderTip" anchor="[data-anchor]" sides={['above']} say={() => 'words'} onDismiss={onDismiss} />,
+    shown: '[data-tip="reviewTip"] [data-shown]',
+    bubble: (onDismiss) => <ContextTipBubble tip="reviewTip" anchor="[data-anchor]" sides={['above']} say={() => 'words'} onDismiss={onDismiss} />,
   },
   {
     name: "Murmi's bubble by a star",
