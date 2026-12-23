@@ -9,6 +9,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { DEMO_HORIZON_CHAPTERS, withDemoYears } from '@/dev/demo/mapYears'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { ConstellationTree } from '@/features/starmap/components/ConstellationTree'
+import { HINT_HEIGHT } from '@/features/starmap/components/TreeLinks'
 import { regionById, regionOfUnit, regionsOf } from '@/features/starmap/constellation/regions'
 import { directNeeds } from '@/features/starmap/fold/dependencies'
 import { EDGE_HINT, placeHints } from '@/features/starmap/fold/edgeHints'
@@ -225,7 +226,8 @@ describe('across subjects (#868)', () => {
     const hint = document.querySelector<HTMLElement>('[data-tree-hint="leads:physics"]')!
     expect(hint).toHaveTextContent('Leads to · Physics (3)')
     expect(hint).toHaveAccessibleName('Leads to: 3 constellations in Physics')
-    expect(hint.style.top).toBe(`${EDGE_HINT.inset}px`)
+    // Along the top edge: its first row, or the next where a name is in the way.
+    expect([0, 1].map((row) => `${EDGE_HINT.inset + row * (HINT_HEIGHT + EDGE_HINT.gap)}px`)).toContain(hint.style.top)
     expect(document.querySelector('[data-tree-hint-line="leads:physics"] .starmap-tree-way-out')!.getAttribute('d')).toMatch(/^M.+L/)
     await userEvent.click(hint)
     expect(onAcross.mock.calls).toEqual([['physics']])
