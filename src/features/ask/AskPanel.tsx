@@ -22,6 +22,7 @@ import type { AskController } from '@/features/ask/useAskController'
 import { useAskConversation } from '@/features/ask/useAskConversation'
 import { useAskUsagePeriod } from '@/features/ask/useAskUsagePeriod'
 import { useAskQuestion } from '@/features/ask/question/useAskQuestion'
+import { useLatestFirst } from '@/features/ask/latestFirst'
 import {
   makeQuote,
   quoteBelongs,
@@ -817,6 +818,10 @@ function AskThread({
     const node = scroller.current
     if (node) atBottom.current = node.scrollHeight - node.scrollTop - node.clientHeight < STICK_TO_BOTTOM_PX
   }
+  // Opened again on a long conversation: the latest entries first, the
+  // earlier ones once Ask has opened (`useLatestFirst`). After the effect
+  // above, so it starts from the thread's end.
+  const start = useLatestFirst(scroller, entries.length)
   const announcement = useFinishedReplyAnnouncement(messages, conversationQuery.isSuccess, {
     teacher: help.teacherName?.trim() || t('ask.thread.teacherFallback'),
   })
@@ -870,7 +875,7 @@ function AskThread({
             </Button>
           </div>
         ) : null}
-        {entries.map((entry) => entry.kind === 'lit' ? (
+        {entries.slice(start).map((entry) => entry.kind === 'lit' ? (
           <AskLitCard key={`lit:${entry.moment.unitId}`} moment={entry.moment} />
         ) : (
           <AskMessage

@@ -251,6 +251,10 @@ export function StageWithAsk({
         data-stage-layout={side ? 'side' : 'phone'}
         inert={sheet || undefined}
         className="relative flex min-w-0 flex-1 flex-col bg-sky text-on-sky"
+        // Always a layer of its own on a phone, where it steps back behind the
+        // sheet: becoming one then paints and rasters the whole exercise anew,
+        // holding the frame the sheet opens in (as the star map's, `AskHost`).
+        style={side ? undefined : { backfaceVisibility: 'hidden' }}
       >
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>
         <StageAskTipStatus shown={tipShown} />
