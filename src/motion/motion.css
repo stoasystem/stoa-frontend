@@ -20,9 +20,11 @@
 }
 /*
  * The surface's own border along the edge the clip has brought down, so it is
- * never seen cut open at the top (`carryHairline`).
+ * never seen cut open at the top (`carryHairline`). One led by its corner
+ * keeps its own top edge and has none: in a surface that scrolls, the line's
+ * overhang would bring up a scroll bar.
  */
-[data-motion-moving]::after {
+[data-motion-moving]:not([data-motion-moving="corner"])::after {
   content: "";
   position: absolute;
   z-index: 2;

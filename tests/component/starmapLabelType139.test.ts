@@ -22,7 +22,6 @@ describe('the label type tokens', () => {
     expect(LABEL_TYPE.strong).toEqual({ px: 13, weight: 700 })
     expect(LABEL_TYPE.name).toEqual({ px: 13, weight: 500 })
     expect(LABEL_TYPE.edge).toEqual({ px: 13, weight: 500 })
-    expect(LABEL_TYPE.next).toEqual({ px: 11, weight: 600 })
     expect(LABEL_TYPE.lineHeight).toBe(1.35)
     expect(LABEL_TYPE.halo).toEqual({ widthPx: 4, alpha: 1 })
     expect(LABEL_TYPE.gapPx).toBe(10)

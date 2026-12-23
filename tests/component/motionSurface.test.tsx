@@ -14,12 +14,14 @@ import { fakeLayout } from '../fakes/layout'
 let layout: ReturnType<typeof fakeLayout>
 const onClose = vi.fn()
 let setOpen: (open: boolean) => void
+/** Has another element be the surface. */
+let become: (which: string) => void
 
 function reduce(reduced: boolean) {
   window.matchMedia = ((query: string) => ({ matches: reduced && query.includes('reduced-motion'), media: query, addEventListener() {}, removeEventListener() {} })) as never
 }
 
-function Surface({ role, linger, trigger = true, refuse, portal }: { role: MotionRole; linger?: boolean; trigger?: boolean; refuse?: boolean; portal?: boolean }) {
+function Surface({ role, lead, linger, trigger = true, refuse, portal }: { role: MotionRole; lead?: 'corner'; linger?: boolean; trigger?: boolean; refuse?: boolean; portal?: boolean }) {
   const [open, set] = useState(false)
   setOpen = set
   const surface = useRef<HTMLDivElement>(null)
@@ -27,6 +29,8 @@ function Surface({ role, linger, trigger = true, refuse, portal }: { role: Motio
   const dim = useRef<HTMLDivElement>(null)
   const page = useRef<HTMLDivElement>(null)
   const [typed, setTyped] = useState('')
+  const [which, setWhich] = useState('one')
+  become = setWhich
   const motion = useMotionSurface({
     role,
     open,
@@ -35,13 +39,14 @@ function Surface({ role, linger, trigger = true, refuse, portal }: { role: Motio
     backdrop: dim,
     behind: page,
     linger,
+    lead,
     onClose: (reason) => {
       onClose(reason)
       if (!refuse) set(false)
     },
   })
   const element = motion.present && (
-    <div ref={surface} role="dialog" data-closing={motion.closing || undefined} {...motion.surfaceProps}>
+    <div key={which} ref={surface} role="dialog" data-closing={motion.closing || undefined} {...motion.surfaceProps}>
       <div data-testid="handle" {...motion.dragHandle} />
       <input aria-label="Name" value={typed} onChange={(event) => setTyped(event.target.value)} />
       <button type="button" onClick={() => setTyped('pressed')}>Press</button>
@@ -268,6 +273,60 @@ it('opens out of its origin from a portal too, before anything is painted', asyn
   act(() => setOpen(true))
   await act(async () => {})
   expect(top()).toBeCloseTo(528, 0)
+})
+
+it('led by its corner, is carried from the origin and uncovered to the right and below', async () => {
+  layout.boxes['[data-origin]'] = [12, 764, 100, 46]
+  render(<Surface role="surface" lead="corner" linger />)
+  act(() => setOpen(true))
+  expect(surface()!.style.transform.trim()).toBe('translate(12px, 528px)')
+  expect(surface()!.style.clipPath).toMatch(/^inset\(0px 290px 562px 0px /)
+  await pass(100)
+  // Its corners stay round: no room for a shadow while two sides are still cut.
+  expect(surface()!.style.clipPath).toMatch(/^inset\(0px /)
+  expect(surface()).toHaveAttribute('data-motion-moving', 'corner')
+  await pass(700)
+  expect(surface()!.getAttribute('style') ?? '').toBe('')
+})
+
+it('goes on from the same progress when another element becomes the surface under way', async () => {
+  render(<Surface role="surface" linger />)
+  act(() => setOpen(true))
+  await pass(800)
+  const first = surface()
+  act(() => setOpen(false))
+  await pass(90)
+  const at = top()
+  act(() => {
+    become('another')
+    setOpen(true)
+  })
+  expect(surface()).not.toBe(first)
+  expect(Math.abs(top() - at)).toBeLessThan(2)
+  await pass(800)
+  expect(surface()!.getAttribute('style') ?? '').toBe('')
+})
+
+it('follows a change of its size under way, in a portal too', async () => {
+  const watched: { element: Element; tell: () => void }[] = []
+  const real = globalThis.ResizeObserver
+  globalThis.ResizeObserver = class {
+    constructor(private readonly tell: () => void) {}
+    observe(element: Element) { watched.push({ element, tell: this.tell }) }
+    unobserve() {}
+    disconnect() {}
+  } as never
+  try {
+    render(<Surface role="surface" linger portal />)
+    act(() => setOpen(true))
+    await pass(100)
+    const at = top()
+    layout.boxes['[role=dialog]'] = [0, 36, 390, 808]
+    watched.filter(({ element }) => element === surface()).forEach(({ tell }) => tell())
+    expect(top()).toBeGreaterThan(at + 40)
+  } finally {
+    globalThis.ResizeObserver = real
+  }
 })
 
 describe('dragging a sheet', () => {

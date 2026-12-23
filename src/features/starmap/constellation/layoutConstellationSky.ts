@@ -92,7 +92,7 @@ function layoutFigure(regionId: string, name: string, units: readonly string[] |
       points.push({ x: Math.cos(i * GOLDEN_ANGLE) * r, y: Math.sin(i * GOLDEN_ANGLE) * r, mag: 4, unitId: unit.unitId, kind: 'loose' })
     })
   } else {
-    // 与底部的学习顺序条同一个次序（RegionShell 的 regionMembers）：表里的在前，表外的按 order 接在后面。
+    // 次序即 RegionShell 的 regionMembers：表里的在前，表外的按 order 接在后面。
     const place = new Map((units ?? []).map((unitId, i) => [unitId, i]))
     const inOrder = [...members].sort((a, b) => (place.get(a.unitId) ?? Infinity) - (place.get(b.unitId) ?? Infinity) || byOrder(a, b))
     const row = perRow(inOrder.length)

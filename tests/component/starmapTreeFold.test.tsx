@@ -241,6 +241,21 @@ describe('lighthouses on the tree', () => {
     for (const [, id] of steps) expect(document.querySelector(`[data-tree-name="${id}"]`)).toHaveTextContent(/\w/)
   })
 
+  it('picked on a lighthouse’s route: dotted in, whole with an arrowhead out, the rest of the routes dashed (#867)', async () => {
+    draw({ year: 9, gaps: true, extras: { lighthouses: ['math-trig-functions', 'math-vectors'] } })
+    const dashed = (id: string) => document.querySelector(`[data-tree-branch="${id}"] path`)!.classList.contains('starmap-tree-route-lighthouse')
+    const line = (selector: string) => document.querySelector(`${selector} path`)!.getAttribute('d')
+    expect(['math-circles-similarity-trig', 'math-trig-functions', 'math-vectors'].map(dashed)).toEqual([true, true, true])
+    const before = line('[data-tree-branch="math-trig-functions"]')
+    await userEvent.click(document.querySelector('[data-tree-node="math-circles-similarity-trig"]')!)
+    expect(dashed('math-circles-similarity-trig')).toBe(false)
+    expect(document.querySelector('[data-tree-branch="math-trig-functions"]')).toBeNull()
+    expect(document.querySelector('[data-tree-out="math-trig-functions"] [data-tree-way-out]')).not.toBeNull()
+    expect(['math-triangles-proof', 'math-vectors'].map(dashed)).toEqual([true, true])
+    // Where it was a lighthouse's step, only how it is drawn changes, not where it goes.
+    expect(line('[data-tree-out="math-trig-functions"]')).toBe(before)
+  })
+
   it('draws what two lighthouses’ routes share once', () => {
     draw({ year: 9, gaps: true, extras: { lighthouses: ['math-trig-functions', 'math-vectors'] } })
     const drawnSteps = [...document.querySelectorAll('[data-lighthouse-step]')].map((g) => g.closest('[data-tree-branch]')!).map((g) => `${g.getAttribute('data-tree-from')}>${g.getAttribute('data-tree-branch')}`)
@@ -266,6 +281,8 @@ describe('lighthouses on the tree', () => {
     await waitFor(() => expect(scroller.scrollTop).toBeLessThanOrEqual(top))
     expect(top + parseFloat(node.style.width)).toBeLessThan(scroller.scrollTop + size.height)
     await waitFor(() => expect(guide).toHaveAttribute('data-peek'))
+    // What was picked before lets go: the tree goes to the lighthouse.
+    expect(document.querySelector('[data-tree-card]')).toBeNull()
     // Less motion: on a phone it is Murmi alone at once; a tap opens the chat again.
     if (size.wide) {
       expect(guide).not.toHaveAttribute('data-tucked')
@@ -274,6 +291,14 @@ describe('lighthouses on the tree', () => {
     const murmi = await within(guide).findByRole('button', { name: 'Keep chatting' })
     await waitFor(() => expect(murmi).toHaveAttribute('data-lighthouse-tucked'))
     await waitFor(() => expect(murmi).toHaveFocus())
+    // It makes room for the card of one that is picked.
+    const other = document.querySelector('[data-tree-node="math-circles-similarity-trig"]')!
+    await userEvent.click(other)
+    expect(document.querySelector('[data-tree-card]')).not.toBeNull()
+    expect(guide).toHaveClass('invisible')
+    await userEvent.keyboard('{Escape}')
+    expect(document.querySelector('[data-tree-card]')).toBeNull()
+    expect(guide).not.toHaveClass('invisible')
     await userEvent.click(murmi)
     expect(within(guide).getByLabelText('Tell Murmi what you like')).toBeInTheDocument()
   })
@@ -378,7 +403,7 @@ describe('planets and space routes over the subject (the user, 2026-12-22)', () 
     draw({ year: 9, width: 1024 })
     const before = named()
     await userEvent.click(document.querySelector('[data-tree-node="math-statistics"]')!)
-    const bar = document.querySelector<HTMLElement>('[data-tree-open="math-statistics"]')!
+    const bar = document.querySelector<HTMLElement>('[data-tree-card="math-statistics"]')!
     expect(named()).toEqual(before)
     const at = box('math-statistics')
     const [left, top, width] = [parseFloat(bar.style.left), parseFloat(bar.style.top), parseFloat(bar.style.width)]

@@ -56,10 +56,10 @@ describe('the zoom pair in its corner (card 136, follow-up)', () => {
 
   it('takes the highest of the floors in its lane, and leaves one beside it out', () => {
     const { root, zoom } = stageWith(phone, pair, [
-      ['data-learning-order', { left: 0, top: 700, width: 390, height: 80 }],
+      ['data-constellation-nav', { left: 0, top: 700, width: 390, height: 80 }],
       ['data-star-sheet', { left: 0, top: 620, width: 390, height: 224 }],
-      // A wide stage's centred order, short of the lane: not a floor.
-      ['data-learning-order', { left: 40, top: 500, width: 200, height: 80 }],
+      // A wide stage's centred bar, short of the lane: not a floor.
+      ['data-constellation-nav', { left: 40, top: 500, width: 200, height: 80 }],
     ])
     placeCornerControl(root, zoom)
     expect(zoom.style.bottom).toBe(`${844 - 620 + 8}px`)

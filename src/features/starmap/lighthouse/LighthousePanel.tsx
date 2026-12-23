@@ -76,6 +76,8 @@ type Props = {
   onOpenChange: (open: boolean) => void
   wide: boolean
   reducedMotion: boolean
+  /** A constellation is picked: the folded chat makes room for its card. */
+  aside?: boolean
   /** The map's corner column: the toggle goes there as one more round icon button, styled like its neighbours. */
   corner?: CornerSlot
 }
@@ -86,7 +88,7 @@ export type CornerSlot = { host: HTMLElement | null; buttonClass: string }
 /** How long the folded chat stays on a phone once a lighthouse is set: the scroll to it, then four seconds. */
 export const TUCK_MS = 4600
 
-export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenChange, wide, reducedMotion, corner }: Props) {
+export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenChange, wide, reducedMotion, aside = false, corner }: Props) {
   const { t } = useTranslation('starmap')
   const server = useLighthouseServer()
   const nameOf = (id: string) => targets.get(id)?.name ?? id
@@ -321,6 +323,7 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
           onKeyDown={onKeyDown}
           className={cn(
             'starmap-flat-bubble absolute z-20 flex flex-col gap-2.5 text-[color:var(--on-sky-text)]',
+            peek && aside && 'invisible',
             wide
               ? // wide: a narrow panel at the right, beside the map's own buttons
                 cn('right-24 bottom-14 max-h-[calc(100%-3.5rem)] px-4', peek ? 'w-auto py-2' : 'w-[min(360px,calc(100%-7.5rem))] py-3.5')
