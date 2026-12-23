@@ -9,7 +9,7 @@
  * 2026-12-17（用户：在这张图上展开、折叠、加灯塔，不另做页面）：
  *   - 折叠：低于学生学年、没有缺口证据的星座收进贴着地面的「根基」（`fold/constellationFold.ts`），点开才画回来。
  *   - 迷雾：高出学年两年以上的星座暗着，名字用淡色照写，铺一层星图自己的星云画法。指到或选中时，通向它们的航线照样画。
- *   - 灯塔（#834）：最多两座，沿航线从学生走到的地方画到灯塔；Murmi 的面板在右下角。
+ *   - 灯塔（#834）：最多两座，沿真实的前置一座一座画到灯塔（`lighthouse/lighthouseRoute.ts`，#869），刚设好时滚到看得见它；Murmi 的面板在右下角。
  *
  * 选中时也画去路（#867，`fold/leadsTo.ts`）：来路是点线，去路是带箭头的细实线，一律冷色；卡片在「Builds on」之外列「Leads to」，
  * 每一项都能点过去。宽屏上，滚出画面的去路、另一学科的前置与去路（#868）在画面边缘有带名字的指向（`fold/edgeHints.ts`）；
@@ -32,7 +32,9 @@ import { crossSubjectLinks, leadsTo } from '@/features/starmap/fold/leadsTo'
 import { ORBIT, orbitLayout, type OrbitNode, type Point } from '@/features/starmap/fold/orbitLayout'
 import { useMapExtras } from '@/features/starmap/fold/mapExtras'
 import { guideSeen, LighthousePanel, Sparkle, type CornerSlot, type LighthouseTarget } from '@/features/starmap/lighthouse/LighthousePanel'
-import { lighthouseSteps, PLANET, type RouteStep } from '@/features/starmap/lighthouse/treeRoute'
+import { lighthousePaths, stepKey } from '@/features/starmap/lighthouse/lighthousePaths'
+import { lighthouseRoute, lighthouseScroll } from '@/features/starmap/lighthouse/lighthouseRoute'
+import { PLANET, type RouteStep } from '@/features/starmap/lighthouse/treeRoute'
 import { shortNameOf, type StarMap } from '@/features/starmap/model/starMap'
 import { CLOUD_REACH, paintNebulaCloud } from '@/features/starmap/render/galaxy'
 import { watchLabelFont } from '@/features/starmap/render/labelType'
@@ -67,6 +69,8 @@ export const TREE = {
   farDash: '12 5 2 5',
   shipSeconds: 7,
   flowSeconds: 3.6,
+  /** 刚设好的灯塔停在画面上沿下面多远（上沿有一段淡出）。 */
+  lighthouseTop: 36,
   /** 迷雾里的星座多暗。 */
   fogOpacity: 0.5,
   /** 选中一座时，不在它路线上的星座、航线多暗。 */
@@ -178,10 +182,10 @@ function Ship({ d, still }: { d: string; still: boolean }) {
 }
 
 /** 一段灯塔路线：走过的金色实线，没走过的冰蓝虚线加流动光点（减弱动效下不动）。 */
-function RouteStepLine({ d, walked, flow, far }: { d: string; walked: boolean; flow: boolean; far?: boolean }) {
+function RouteStepLine({ d, walked, flow, far, lighthouse }: { d: string; walked: boolean; flow: boolean; far?: boolean; lighthouse?: boolean }) {
   return (
     <g data-lighthouse-step={walked ? 'walked' : 'ahead'} strokeLinecap="round">
-      <path d={d} fill="none" className={cn(walked ? 'starmap-tree-route-walked' : 'starmap-tree-route', far && 'starmap-tree-route-far')} />
+      <path d={d} fill="none" className={cn(walked ? 'starmap-tree-route-walked' : 'starmap-tree-route', lighthouse && !walked && 'starmap-tree-route-lighthouse', far && 'starmap-tree-route-far')} />
       {!walked && flow && (
         <circle r={TREE.branchWidth * 1.7} className="starmap-tree-route-flow">
           <animateMotion dur={`${TREE.flowSeconds}s`} repeatCount="indefinite" path={d} />
@@ -416,12 +420,12 @@ export function ConstellationTree({
 
   // 灯塔：资料里的（或刚存的），只认这张图上有的。
   const [held, setHeld] = useState<string[] | null>(null)
+  /** The lighthouse just set here: the tree scrolls to it. */
+  const [lookAt, setLookAt] = useState<string | null>(null)
   const lighthouses = (held ?? [...extras.lighthouses]).filter((id) => treeIds.has(id) || horizonById.has(id))
   const parentOf = useMemo(() => new Map(layout.map((n) => [n.id, n.parent])), [layout])
   const reached = (id: string) => done(byId.get(id)) || bandOf(id) === 'folded'
   const horizonZones = new Map(horizons.map((h) => [h.chapterId, h.zoneIds]))
-  const routes: { id: string; steps: RouteStep[] }[] = lighthouses.map((id) => ({ id, steps: lighthouseSteps(id, parentOf, reached, horizonZones) }))
-  const onRoute = new Set(routes.flatMap((r) => r.steps.map((s) => s.to)))
   // Picked or pointed at: a route from each thing it builds on, followed back to what is already reached.
   const hidden = (id: string) => !nodeOf.has(id)
   const needsOf = (id: string): readonly string[] => {
@@ -431,6 +435,11 @@ export function ConstellationTree({
     return region ? [...(parentOf.get(id) ? [parentOf.get(id)!] : []), ...region.also].filter((need) => treeIds.has(need)) : []
   }
   const upOf = (id: string) => parentOf.get(id) ?? null
+  const routes: { id: string; steps: RouteStep[] }[] = lighthouses.map((id) => ({
+    id,
+    steps: lighthouseRoute(id, { needs: needsOf, parentOf: upOf }, (at) => bandOf(at) === 'folded', horizonById.has(id)),
+  }))
+  const onRoute = new Set(routes.flatMap((r) => r.steps.map((s) => s.to)))
   const relatedRoutes: RouteStep[] = related ? dependencyRoutes(related, needsOf, upOf, reached, hidden) : []
   const pickedRoutes: RouteStep[] = picked === related ? relatedRoutes : picked ? dependencyRoutes(picked, needsOf, upOf, reached, hidden) : []
   // The first hop on from the picked one: a line out to each, unless the line in already joins the two.
@@ -464,13 +473,15 @@ export function ConstellationTree({
 
   // First click picks (names it, draws its route, offers to enter); a second click on it enters.
   const choose = (id: string) => {
+    // A glide to a lighthouse just set stops here: the card and the lines are placed by what is seen now.
+    const from = scroller.current?.scrollTop ?? 0
+    if (scroller.current) scroller.current.scrollTop = from
     if (horizonById.has(id)) {
       setPicked(picked === id ? null : id)
       return
     }
     if (picked === id) onOpen(id)
     else {
-      const from = scroller.current?.scrollTop ?? 0
       setSeenFrom(from)
       setHintsFrom(from)
       setPicked(id)
@@ -486,15 +497,23 @@ export function ConstellationTree({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [picked])
+  const routeSteps = routes.flatMap((route) => route.steps.map((step) => ({ ...step, from: hidden(step.from) && step.from !== PLANET ? FOUNDATIONS : step.from, owner: route.id })))
+  // 两座灯塔共用的段只算一条；排法和路线没变就不重算（指到、选中不算）。
+  const routePaths = useMemo(
+    () => lighthousePaths(routeSteps, orbitNodes, sky.at, { width, height: sky.height, left: c.left, right: c.right, station }),
+    [sky, routeSteps.map(stepKey).join(' ')],
+  )
   // 平时只画通往下一座的航线；指到或选中一座时，另画它所依赖的每一座连过来的航线。
   const drawnSteps = [
-    ...routes.flatMap((route) => route.steps.map((step) => ({ ...step, from: hidden(step.from) && step.from !== PLANET ? FOUNDATIONS : step.from, owner: route.id }))),
+    ...routeSteps,
     ...pickedRoutes.map((step) => ({ ...step, owner: picked })),
     ...relatedRoutes.map((step) => ({ ...step, owner: related })),
     ...outSteps.map((step) => ({ ...step, owner: picked, out: true })),
   ].filter((step, i, all) => (nodeOf.has(step.to) || ('out' in step && hasFoundations)) && !all.slice(i + 1).some((other) => other.from === step.from && other.to === step.to))
-  /** The line of a step. One out to the Foundations glyph flies the way in from it, the other way round. */
+  /** The line of a step: a lighthouse's route keeps its own when picked. One out to the Foundations glyph flies the way in from it, the other way round. */
   const flown = (step: RouteStep): string => {
+    const route = routePaths.get(stepKey(step))
+    if (route) return route
     if (step.to !== FOUNDATIONS) return step.from === picked && pickedLeads.includes(step.to) ? sky.flyOut(step.from, step.to) : sky.fly(step.from, step.to)
     const back = sky.fly(FOUNDATIONS, step.from)
     return back && `M${back.slice(1).split('L').reverse().join('L')}`
@@ -504,12 +523,26 @@ export function ConstellationTree({
   const hintName = (kind: 'needs' | 'leads', link: TreeLink) => link.several ? t('tree.acrossSeveral', { relation: t(kind === 'needs' ? 'tree.buildsOn' : 'tree.leadsTo'), subject: link.label, count: link.several.count }) : link.label
   const homeRoute = home && !done(byId.get(home)) && !drawnSteps.some((step) => step.to === home) ? home : null
   const homeStep = drawnSteps.find((step) => step.to === home)
-  const shipRoute = home && !done(byId.get(home)) ? (homeRoute ? sky.routes.get(home) : homeStep && sky.fly(homeStep.from, home)) : undefined
+  const shipRoute = home && !done(byId.get(home)) ? (homeRoute ? sky.routes.get(home) : homeStep && flown(homeStep)) : undefined
   // 往上滚的树从地面看起；下一座不在画面里时，滚到看得见它。
   const homeY = home ? centre(home).y : sky.height
+  const lookAtScroll = useRef<number | null>(null)
+  lookAtScroll.current =
+    lookAt !== null && lighthouses.includes(lookAt) && nodeOf.has(lookAt)
+      ? lighthouseScroll(centre(lookAt).y - planetR(lookAt) - TREE.orbit - TREE.ring - TREE.lighthouseTop, height, sky.height)
+      : null
   useLayoutEffect(() => {
-    if (scroller.current) scroller.current.scrollTop = Math.min(sky.height - height, Math.max(0, homeY - height * 0.4))
+    // Once a lighthouse is set, it is what the tree keeps in sight when the stage changes size.
+    if (scroller.current) scroller.current.scrollTop = lookAtScroll.current ?? Math.min(sky.height - height, Math.max(0, homeY - height * 0.4))
   }, [sky.height, height, homeY])
+  // Just set: the tree scrolls to it, with as much of the way there as fits below.
+  useEffect(() => {
+    const element = scroller.current
+    const to = lookAtScroll.current
+    if (!element || lookAt === null || to === null) return
+    if (reducedMotion || !element.scrollTo) element.scrollTop = to
+    else element.scrollTo({ top: to, behavior: 'smooth' })
+  }, [lookAt, reducedMotion])
   /** Scrolls to where it is well in sight; says how far that is. */
   const scrollTo = (id: string): number => {
     const to = Math.max(0, Math.min(sky.height - height, centre(id).y - height * 0.45))
@@ -782,7 +815,8 @@ export function ConstellationTree({
         }}
         className={cn('absolute inset-0 overscroll-contain', wide && 'starmap-tree-scroll-wide', picked && 'starmap-tree-scroll-picked', scrolls && 'starmap-tree-scroll touch-pan-y overflow-x-hidden overflow-y-auto')}
       >
-        <div className="relative" style={{ width, height: sky.height + height - view }}>
+        {/* Never wider than what is seen beside a scrollbar: a focus would scroll the difference sideways. */}
+        <div className="relative max-w-full overflow-x-clip" style={{ width, height: sky.height + height - view }}>
           {fog && (
             // Clipped to the tree: the fog reaches past it, and an overflow would let a focus scroll the stage sideways.
             <div aria-hidden="true" className="starmap-tree-fog pointer-events-none absolute inset-0 overflow-hidden">
@@ -828,6 +862,8 @@ export function ConstellationTree({
               const own = step.owner === picked || step.owner === related
               // What comes straight before it is bright; the way further back is only hinted at.
               const back = own && step.to !== step.owner && !lighthouses.includes(step.owner!)
+              // Further back than what comes straight before it, a lighthouse's route stays dashed.
+              const onLighthouse = lighthouses.includes(step.owner!) || (back && routePaths.has(stepKey(step)))
               if ('out' in step) {
                 return (
                   <g key={`${step.from}>${step.to}`} data-tree-out={step.to} data-tree-from={step.from} data-tree-far={far || undefined}>
@@ -837,7 +873,7 @@ export function ConstellationTree({
               }
               return (
                 <g key={`${step.from}>${step.to}`} opacity={picked && !own ? TREE.pickFade : back ? TREE.backFade : undefined} data-tree-back={back || undefined} data-tree-branch={step.to} data-tree-from={step.from} data-tree-far={far || undefined}>
-                  <RouteStepLine d={sky.fly(step.from, step.to)} walked={reached(step.to)} flow={!reducedMotion && !back} far={far} />
+                  <RouteStepLine d={flown(step)} walked={reached(step.to)} flow={!reducedMotion && !back} far={far} lighthouse={onLighthouse} />
                 </g>
               )
             })}
@@ -907,7 +943,8 @@ export function ConstellationTree({
                     aria-current={next ? 'step' : undefined}
                     aria-pressed={quiet ? related === n.id : undefined}
                     onClick={() => choose(n.id)}
-                    onPointerEnter={(event) => event.pointerType === 'mouse' && setHover(n.id)}
+                    // Moved onto, not scrolled under a pointer that stands still (the tree scrolls to a lighthouse just set).
+                    onPointerMove={(event) => event.pointerType === 'mouse' && setHover(n.id)}
                     onPointerLeave={() => setHover(null)}
                     onFocus={() => wide && setHover(n.id)}
                     onBlur={() => setHover(null)}
@@ -932,7 +969,7 @@ export function ConstellationTree({
                     data-tree-name={n.id}
                     data-look={look}
                     style={{ top: side / 2 + r + TREE.orbit + TREE.ring + ORBIT.nameGap }}
-                    className={cn('starmap-tree-name starmap-tree-name-under pointer-events-none absolute', `starmap-tree-name-${look}`, lighthouse && look !== 'next' && look !== 'done' && 'starmap-tree-name-lighthouse')}
+                    className={cn('starmap-tree-name starmap-tree-name-under pointer-events-none absolute', `starmap-tree-name-${look}`, look !== 'next' && look !== 'done' && (lighthouse ? 'starmap-tree-name-lighthouse' : onRoute.has(n.id) && 'starmap-tree-name-on-route'))}
                   >
                     <span className="starmap-tree-name-text">
                       {nameBox(short(n.id), c.name, fontFamily).lines.map((one, i) => (
@@ -985,10 +1022,18 @@ export function ConstellationTree({
         <LighthousePanel
           targets={targets}
           lighthouses={lighthouses}
-          onSaved={setHeld}
+          onSaved={(saved) => {
+            setHeld(saved)
+            const added = saved.find((id) => !lighthouses.includes(id)) ?? null
+            setLookAt(added)
+            // The tree goes to the new one: what was picked lets go, with its card and its own scroll.
+            if (added) setPicked(null)
+          }}
           open={panelOpen}
           onOpenChange={setPanelOpen}
           wide={wide}
+          reducedMotion={reducedMotion}
+          aside={picked !== null}
           corner={corner}
         />
       )}

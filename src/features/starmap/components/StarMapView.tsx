@@ -1495,7 +1495,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       {topBarSlot && searchTool && createPortal(searchTool, topBarSlot)}
       <div
         ref={stageRef}
-        className="absolute inset-0 touch-none overflow-hidden outline-none select-none [-webkit-touch-callout:none]"
+        // `clip`, not `hidden`: the hidden links of stars past the edge make it wider, and a focus would scroll the whole stage sideways (#869).
+        className="absolute inset-0 touch-none overflow-clip outline-none select-none [-webkit-touch-callout:none]"
         data-starmap-stage
         data-layer={target.layer}
         style={
