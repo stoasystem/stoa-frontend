@@ -15,7 +15,8 @@ import { PLANET, type RouteStep } from '@/features/starmap/lighthouse/treeRoute'
 
 type Needs = (id: string) => readonly string[]
 
-function allBefore(id: string, needs: Needs): Set<string> {
+/** Everything `id` builds on, however far back; itself too when that comes round to it. */
+export function allBefore(id: string, needs: Needs): Set<string> {
   const seen = new Set<string>()
   const open = [...needs(id)]
   while (open.length > 0) {

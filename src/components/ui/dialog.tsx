@@ -2,6 +2,7 @@ import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useBothRefs } from '@/components/ui/useBothRefs'
 import { cn } from '@/lib/utils'
 import { useMotionSurface } from '@/motion'
 
@@ -218,18 +219,6 @@ function useLetGoOfThePage(surface: React.RefObject<HTMLElement | null>, closing
     return () => document.removeEventListener('focusin', note, true)
   }, [closing, surface])
   return placed
-}
-
-/** One callback ref for a ref of our own and one the caller may give. */
-function useBothRefs<T>(own: React.RefObject<T | null>, given: React.ForwardedRef<T>) {
-  return React.useCallback(
-    (node: T | null) => {
-      own.current = node
-      if (typeof given === 'function') given(node)
-      else if (given) given.current = node
-    },
-    [own, given],
-  )
 }
 
 /** Focuses `element` if it is still on the page and enabled, and says whether it took. */

@@ -9,6 +9,10 @@ import { StarMapView } from '@/features/starmap/components/StarMapView'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import i18n from '@/i18n'
+import de from '@/i18n/locales/de/starmap.json'
+import en from '@/i18n/locales/en/starmap.json'
+import fr from '@/i18n/locales/fr/starmap.json'
+import it_ from '@/i18n/locales/it/starmap.json'
 import { fakeClock, recordingRenderer } from './starmapHarness'
 
 afterEach(() => {
@@ -16,7 +20,7 @@ afterEach(() => {
 })
 
 describe('外壳的级别', () => {
-  it('全景上滚轮放大进第 2 级以上：外壳换成画布对准的星座，页头、级别（卡 142：宽屏星座页唯一的缩放）与换星座的导航都在，换学科的两侧按钮收起', () => {
+  it('全景上滚轮放大进第 2 级以上：外壳换成画布对准的星座，页头与换星座的导航都在，缩放按钮与换学科的两侧按钮收起；「回到整座」飞回去（#873）', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
       x: 0, y: 0, left: 0, top: 0, width: 1440, height: 900, right: 1440, bottom: 900, toJSON: () => ({}),
     } as DOMRect)
@@ -35,7 +39,8 @@ describe('外壳的级别', () => {
       for (let i = 0; i < 20; i += 1) clock.advance(50)
     })
     const root = view.container
-    expect(root.querySelector('[data-zoom-level]')).toBeNull()
+    expect(root.querySelector('[data-starmap-zoom]')).not.toBeNull()
+    expect(root.querySelector('[data-starmap-whole]')).toBeNull()
     expect(root.querySelector('[data-region-heading]')).toBeNull()
     expect(root.querySelector('[data-subject-heading]')).not.toBeNull()
     const stage = root.querySelector<HTMLElement>('[data-starmap-stage]')!
@@ -46,14 +51,38 @@ describe('外壳的级别', () => {
     act(() => {
       for (let i = 0; i < 40; i += 1) clock.advance(100)
     })
-    // 第 2 级以上：页头换成星座的；卡 142：「− Level +」是宽屏星座页唯一的缩放，右下那一对收起。
-    const level = root.querySelector('[data-zoom-level]')
-    expect(level).not.toBeNull()
-    expect(Number(level!.getAttribute('data-zoom-level'))).toBeGreaterThanOrEqual(2)
+    // 第 2 级以上：页头换成星座的；右下那一对缩放收起（#873）。
     expect(root.querySelector('[data-starmap-zoom]')).toBeNull()
     expect(root.querySelector('[data-region-heading]')).not.toBeNull()
     expect(root.querySelector('[data-constellation-nav]')).not.toBeNull()
     expect(root.querySelector('[data-subject-heading]')).toBeNull()
     expect(root.querySelector('[data-subject-edges]')).toBeNull()
+    // 放大过了整座：键盘够得着、有名字的一枚按钮；按下回到整座，它收起，焦点落在星图上而不是页面上。
+    const back = root.querySelector<HTMLButtonElement>('[data-starmap-whole] button')!
+    expect(back).toHaveAccessibleName(en.zoom.whole)
+    expect(back.tabIndex).toBe(0)
+    back.focus()
+    expect(back).toHaveFocus()
+    fireEvent.click(back)
+    act(() => {
+      for (let i = 0; i < 20; i += 1) clock.advance(50)
+    })
+    expect(root.querySelector('[data-starmap-whole]')).toBeNull()
+    expect(root.querySelector('[data-region-heading]')).not.toBeNull()
+    expect(stage).toHaveFocus()
+    // 键盘 + 再放大，它又出来。
+    for (let i = 0; i < 3; i += 1) {
+      fireEvent.keyDown(stage, { key: '+' })
+      act(() => {
+        for (let j = 0; j < 12; j += 1) clock.advance(50)
+      })
+    }
+    expect(root.querySelector('[data-starmap-whole] button')).not.toBeNull()
+  })
+
+  it('「回到整座」四种语言都有自己的名字', () => {
+    const names = [de, en, fr, it_].map((locale) => locale.zoom.whole)
+    expect(new Set(names).size).toBe(4)
+    for (const name of names) expect(name.trim()).not.toBe('')
   })
 })

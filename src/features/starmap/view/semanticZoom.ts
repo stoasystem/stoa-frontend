@@ -131,15 +131,23 @@ export const CLUSTER_FRAME = {
   phone: {
     /** 含选中星的锁定环。 */
     padX: 40,
+    /** 星名离画面左右边至少这么远，同页头与底部控件的边距。 */
+    edgePx: 16,
     padTop: 20,
     padBottom: 40,
     navPx: 134,
     /** 顶部控件下的路径行，第 2 级再加星座页头。 */
     crumbPx: 36,
     headingPx: 80,
+    /** #873：量到页头下沿时，第一行的星在它下面这么远，星名写在星上方也不碰页头。 */
+    headPadPx: 44,
+    /** #873：路线占满页头与星座导航之间，行距最多拉到这么高，两行的路线才还读得出是一条。 */
+    rowPx: 240,
   },
   /** 星座最长边在屏上最多 basePx + perStarPx × 星数：两三颗星的小星座也读得出是星座，不是几个散点。 */
   span: { basePx: 260, perStarPx: 48 },
+  /** #873：舞台比这矮（手机横放）就用页头旁边那一块，四边各让出 pad。 */
+  aside: { belowPx: 440, padX: 48, padTop: 32, padBottom: 24 },
   /** 可用区域再挤也至少留这么宽、高。 */
   leastPx: 120,
 } as const
@@ -477,10 +485,6 @@ export const SHEET = {
   clearancePx: 16,
   /** Expanded: at most this share of the stage's height. */
   expandedMax: 0.55,
-  /** A press on the sheet's head that moves less than this is a tap (it toggles), not a drag. */
-  tapSlopPx: 6,
-  /** Let go faster than this (px/ms) up or down, the sheet follows the flick; slower, it settles at the nearer state. */
-  flickSpeed: 0.4,
 } as const
 
 /**

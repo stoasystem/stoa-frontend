@@ -177,7 +177,8 @@
   "zoom": {
     "group": "Zoom",
     "in": "Hineinzoomen",
-    "out": "Herauszoomen"
+    "out": "Herauszoomen",
+    "whole": "Zurück zum ganzen Sternbild"
   },
   "clusterGuide": {
     "gotIt": "Verstanden",
@@ -197,7 +198,6 @@
     "swipeHint": "Zur Seite wischen, um das Fach zu wechseln",
     "subjectAnnounce": "{{name}}, Fach {{index}} von {{count}}",
     "learnFirst": "Empfohlen vorher: {{region}}",
-    "level": "Stufe {{level}}",
     "startHere": "Hier anfangen: {{region}} · {{star}}",
     "close": "Schliessen",
     "practiseAgain": "Nochmals üben",

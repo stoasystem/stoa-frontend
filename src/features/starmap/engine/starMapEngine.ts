@@ -56,6 +56,7 @@ import {
 } from '@/features/starmap/render/types'
 import { regionById, glowingNext, regionProgress, type RegionState } from '@/features/starmap/constellation/regions'
 import { ATTN } from '@/lib/attention'
+import { createLightFlow, type LightFlow } from '@/motion'
 import { liveKinds, unlockMs, type LiveKind } from '@/features/starmap/render/constellation137'
 import { unlockedBy } from '@/features/starmap/lighting/unlocked'
 import {
@@ -109,6 +110,7 @@ import {
   nebulaNameAlpha,
   ramp,
   LANDING_MARK,
+  CLUSTER_FRAME,
   REVEAL,
   skillAlpha,
   starFocusAmount,
@@ -177,6 +179,8 @@ export type ZoomState = {
   /** 卡 137：三级缩放的级别与倍率（1 = 当前对准的星座贴合画面）；没有星座图的天空恒为 1 级、倍率 0。 */
   level: ZoomLevel
   percent: number
+  /** #873：放大离开了整座星座，又没有开着星卡：页面给出「回到整座」。 */
+  beyond: boolean
 }
 
 /**
@@ -519,6 +523,14 @@ export class StarMapEngine {
   private detailAmount = 0
   /** 每个天区的星座外框连同它的星，地图单位；没有星座图的为 null。 */
   private regionBoxes: ({ x0: number; y0: number; x1: number; y1: number } | null)[] = []
+  /** 每个天区路线的行距，与首尾两行相隔多远，地图单位；只有一行（或没有路线）为 0。每颗星所在的行离首尾两行正中多远。 */
+  private rowGap = new Float32Array(0)
+  private rowSpan = new Float32Array(0)
+  private rowOff = new Float32Array(0)
+  /** #873：手机上每个天区的行距拉开几倍（一行之内的起伏不变），路线占满页头与星座导航之间；1 为布局原样。 */
+  private stretch = new Float32Array(0)
+  /** #872：学习路线上的光，按天区 id：换数据（点亮了一颗）不从头走，离开久了再回来才重走。 */
+  private lights = new Map<string, LightFlow>()
   /** 每个天区贴合画面的 k，按视口缓存。 */
   private fitCache = new Map<number, number>()
   /** 卡 139：选中的星座区或星取景时的倍率，按选择缓存；与 fitCache 一同作废。 */
@@ -655,6 +667,7 @@ export class StarMapEngine {
     this.stars = orderedStars(map)
     this.starIndex = new Map(this.stars.map((star, index) => [star.unitId, index]))
     const nebulae = orderedNebulae(map).filter((nebula) => map.stars.some((star) => star.nebulaId === nebula.topicId))
+    const idsBefore = this.nebulaIds
     this.nebulaIds = nebulae.map((nebula) => nebula.topicId)
     this.nebulaIndex = new Map(this.nebulaIds.map((id, index) => [id, index]))
     this.discs = nebulaDiscs(map)
@@ -791,6 +804,25 @@ export class StarMapEngine {
       const box = this.regionBoxes[n]
       return box ? (box.y0 + box.y1) / 2 : (this.discs.get(nebula.topicId)?.y ?? 0.5)
     })
+    this.rowGap = new Float32Array(nebulaCount)
+    this.rowSpan = new Float32Array(nebulaCount)
+    this.rowOff = new Float32Array(count)
+    for (const route of scene.figures ?? []) {
+      if (route.segKind === undefined) continue
+      // 每颗星所在的行，按那一行第一颗的 y。
+      let row = route.mapY[0]
+      const rows = Array.from(route.mapY, (y, i) => (row = i > 0 && route.mapX[i] < route.mapX[i - 1] ? y : row))
+      const last = rows[rows.length - 1]
+      if (!(last > rows[0])) continue
+      this.rowGap[route.nebula] = rows.find((y) => y > rows[0])! - rows[0]
+      this.rowSpan[route.nebula] = last - rows[0]
+      route.star.forEach((star, i) => {
+        if (star >= 0) this.rowOff[star] = rows[i] - (rows[0] + last) / 2
+      })
+    }
+    // 换数据（点亮了一颗）时不从头拉开。
+    const stretched = new Map(idsBefore.map((id, n) => [id, this.stretch[n]]))
+    this.stretch = Float32Array.from(this.nebulaIds, (id) => stretched.get(id) ?? 1)
     this.carouselReach = 0
     nebulae.forEach((nebula, n) => {
       const own = map.stars.filter((star) => star.nebulaId === nebula.topicId)
@@ -925,10 +957,13 @@ export class StarMapEngine {
   setTarget(target: LayerTarget): void {
     if (!this.map || sameTarget(target, this.target)) return
     const previous = this.target
+    const seatedK = this.chosenK()
     this.target = target
     this.released = ''
-    const asked = this.requested && sameTarget(this.requested.target, target) ? this.requested.motion : null
+    let asked = this.requested && sameTarget(this.requested.target, target) ? this.requested.motion : null
     this.requested = null
+    // #873：手机上星卡收起，页头与导航回来了，画面要让给它们：回到整座；自己又放大过的不动。
+    if (this.figured && this.phone() && previous.layer === 'star' && target.layer === 'nebula' && target.nebulaId === previous.nebulaId && this.view.k <= seatedK * 1.02) asked = 'fly'
     const motion: ChoiceMotion = asked ?? (letsGo(previous, target) ? 'stay' : 'fly')
     if (!this.drewFirstFrame || this.viewport.width === 0) {
       this.view = this.viewFor(target)
@@ -973,7 +1008,12 @@ export class StarMapEngine {
       bands.bottom !== this.viewport.bottom ||
       bands.sheet !== this.viewport.sheet ||
       bands.panels?.card !== was?.card ||
-      bands.panels?.inset !== was?.inset
+      bands.panels?.inset !== was?.inset ||
+      bands.panels?.head !== was?.head ||
+      bands.panels?.nav !== was?.nav ||
+      (['left', 'top', 'right', 'bottom'] as const).some((side) => bands.panels?.aside?.[side] !== was?.aside?.[side])
+    // #873：手机上停在整座星座：页头、导航量出来了或变高了（「先学」胶囊换行），跟着重新取景。
+    const seated = changed && this.drewFirstFrame && !this.transition && this.phone() && this.level === 2 && this.focusRegionIndex >= 0 && Math.abs(this.percentOf() - 1) < 0.02 ? this.focusRegionIndex : -1
     this.viewport = { width, height, top: bands.top, bottom: bands.bottom, sheet: bands.sheet, panels: bands.panels }
     this.renderer.resize(this.viewport, dpr)
     if (changed) {
@@ -1002,6 +1042,7 @@ export class StarMapEngine {
       const n = carousel ? (this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion()) : -1
       // 卡 138 A：转盘换了尺寸仍停在原来那座。
       this.view = n >= 0 ? this.carouselView(n) : this.drewFirstFrame ? this.limit(this.ringSafe(clampView(this.view, this.bounds, this.wrap))) : this.viewFor(this.target)
+      if (seated >= 0 && this.phone()) this.focusRegion(this.nebulaIds[seated] ?? null)
     }
     this.positionsStale = true
     this.invalidate()
@@ -1010,6 +1051,7 @@ export class StarMapEngine {
 
   setReducedMotion(reduced: boolean): void {
     this.policy = motionPolicy(reduced)
+    if (reduced) this.lights.clear()
     if (!this.policy.inertia) {
       this.inertia.stop()
       // A zoom on its way arrives at once.
@@ -1032,7 +1074,11 @@ export class StarMapEngine {
   setPaused(paused: boolean): void {
     if (paused === this.paused) return
     this.paused = paused
-    if (paused) this.inertia.stop()
+    if (paused) {
+      this.inertia.stop()
+      // A hidden page draws no frames: the lights are told here that nobody is looking.
+      for (const light of this.lights.values()) light.step(this.now(), false)
+    }
     this.invalidate()
   }
 
@@ -1127,10 +1173,9 @@ export class StarMapEngine {
     if (!regionId || !this.map || this.viewport.width === 0) return
     const n = this.nebulaIndex.get(regionId)
     if (n === undefined) return
-    const view = this.figuredNebulaView(regionId, Infinity, 0)
-    if (!view) return
+    const aim = () => this.limit(this.onRing(this.figuredNebulaView(regionId, Infinity, 0) ?? this.view))
     this.cancelGestures()
-    this.panTo(this.limit(this.onRing(view)), ZOOM.flightMs)
+    this.panTo(aim(), ZOOM.flightMs, aim)
     this.invalidate()
   }
 
@@ -1858,7 +1903,18 @@ export class StarMapEngine {
     const figured = this.figured
     const pickable = figured ? this.level >= 2 : starPx >= REVEAL.starsPickableFrom && ramp(this.view.k / min, REVEAL.dotsPastPanorama) >= 0.5
     const wholeView = figured ? this.level === 1 : this.view.k < min * REVEAL.panoramaBand
-    return { starPx, band: zoomBand(starPx), atMin: this.view.k <= min * 1.001, atMax: this.view.k >= max * 0.999, pickable, wholeView, level: this.level, percent: this.percentOf() }
+    return { starPx, band: zoomBand(starPx), atMin: this.view.k <= min * 1.001, atMax: this.view.k >= max * 0.999, pickable, wholeView, level: this.level, percent: this.percentOf(), beyond: this.beyondWhole() }
+  }
+
+  /** #873：放大到第 3 级，或倍率超过贴合且整座已不全在取景区里；星卡开着时不算（关卡就回来）。 */
+  private beyondWhole(): boolean {
+    if (!this.figured || this.level < 2 || this.target.layer === 'star' || this.focusRegionIndex < 0) return false
+    if (this.level === 3) return true
+    if (this.percentOf() < 1.02) return false
+    const box = this.regionOnScreen(this.focusRegionIndex)
+    const room = clusterRoom(this.viewport, 'nebula')
+    const f = this.phone() ? CLUSTER_FRAME.phone : CLUSTER_FRAME.wide
+    return box !== null && (box.x0 < room.left - f.padX / 2 || box.x1 > room.right + f.padX / 2 || box.y0 < room.top - f.padTop || box.y1 > room.bottom + f.padBottom)
   }
 
   /** The zoom's limits now: the panorama (and the ring's least zoom), and a star glyph of `ZOOM.maxGlyph` px. */
@@ -1924,7 +1980,25 @@ export class StarMapEngine {
   private keepStar(to: View, target: Extract<LayerTarget, { layer: 'star' }>): View {
     if (this.view.k <= to.k) return to
     const star = this.figured ? this.map?.stars.find((s) => s.unitId === target.unitId) : undefined
-    return star ? { ...to, cx: nearestCopy(star.x, this.view.cx, this.wrap), cy: star.y, k: this.view.k } : { ...to, k: this.view.k }
+    return star ? { ...to, cx: nearestCopy(star.x, this.view.cx, this.wrap), cy: this.stretchedY(star.unitId, star.y), k: this.view.k } : { ...to, k: this.view.k }
+  }
+
+  /** #873：天区 n 此刻该竖向拉开几倍：手机进了星座，几行的路线占满取景区的高，行距不超过 rowPx。 */
+  private stretchGoal(n: number): number {
+    const box = this.regionBoxes[n]
+    const [gap, span] = [this.rowGap[n], this.rowSpan[n]]
+    if (!box || !(gap > 0) || this.level < 2 || !this.phone()) return 1
+    const star = this.target.layer === 'star' && this.nebulaIds[n] === this.target.nebulaId
+    const room = clusterRoom(this.viewport, star ? 'star' : 'nebula')
+    const scale = baseScale(this.viewport, this.bounds) * (star ? this.chosenK() : this.fitK(n))
+    const spare = room.bottom - room.top - (box.y1 - box.y0) * scale
+    return Math.max(1, Math.min(1 + spare / (span * scale), CLUSTER_FRAME.phone.rowPx / (gap * scale)))
+  }
+
+  /** 这颗星行距拉开后画在哪（地图单位的 y）。 */
+  private stretchedY(unitId: string, y: number): number {
+    const i = this.starIndex.get(unitId)
+    return i === undefined || !this.scene ? y : y + this.rowOff[i] * (this.stretchGoal(this.scene.nebula[i]) - 1)
   }
 
   /** 卡 139：选中的星座区或星取景时的倍率；没有选中为 Infinity。 */
@@ -2755,6 +2829,24 @@ export class StarMapEngine {
       if ((this.levelAmount > 0 && this.levelAmount < 1) || (this.detailAmount > 0 && this.detailAmount < 1)) keepGoing = true
     }
 
+    // #873：手机上路线竖向拉开，进出星座、星卡开合时缓过去。
+    if (this.figured) {
+      const settle = this.drewFirstFrame && this.policy.inertia ? 1 - Math.exp(-dt / EMPHASIS_MS) : 1
+      for (let n = 0; n < this.stretch.length; n += 1) {
+        const goal = Math.fround(this.stretchGoal(n)) // 与 Float32Array 里的值同精度，才停得下来
+        if (this.stretch[n] === goal) continue
+        const next = this.stretch[n] + (goal - this.stretch[n]) * settle
+        this.stretch[n] = Math.abs(goal - next) < 0.002 ? goal : next
+        this.positionsStale = true
+        moving = true
+        keepGoing = true
+      }
+      const n = this.focusRegionIndex
+      const box = n >= 0 && this.stretch[n] > 1 ? this.regionBoxes[n] : null
+      const half = box ? (box.y1 - box.y0 + this.rowSpan[n] * (this.stretch[n] - 1)) / 2 : 0
+      this.bounds.reachY = box ? [Math.min(this.bounds.minY, this.regionCy[n] - half), Math.max(this.bounds.maxY, this.regionCy[n] + half)] : undefined
+    }
+
     // Where everything is on screen, and what is in focus.
     const t = transformOf(this.view, this.viewport, this.bounds)
     const scene = this.scene
@@ -2788,11 +2880,17 @@ export class StarMapEngine {
     }
     for (let i = 0; i < scene.count; i += 1) {
       this.x[i] = t.ox + (scene.mapX[i] + shiftOf(scene.nebula[i])) * t.scale
-      this.y[i] = t.oy + scene.mapY[i] * t.scale
-      this.starAlpha[i] = this.sharpness[scene.nebula[i]]
+      this.y[i] = t.oy + (scene.mapY[i] + this.rowOff[i] * (this.stretch[scene.nebula[i]] - 1)) * t.scale
+      // 矮屏上只留对准的那座（canvas2d 的 besides）。
+      this.starAlpha[i] = this.sharpness[scene.nebula[i]] * (this.viewport.panels?.aside && this.focusRegionIndex >= 0 && scene.nebula[i] !== this.focusRegionIndex ? 1 - this.levelAmount : 1)
     }
     // 卡 138 A：第 1 级转盘，按离正中的距离挪动每个天区。
-    this.carouselAmount = this.carouselAmountNow()
+    // 手机上整座星座的取景只比转盘近一点点，单看倍率转盘还没退场，左右两座会缩小了露在屏幕边上（#876）：
+    // 进到第 2 级就让它随级别退完，画布上只剩这一座。宽屏进星座时倍率已经拉开，照旧。
+    const zoneAmount = this.phone() ? this.levelAmount : 0
+    this.carouselAmount = this.carouselAmountNow() * (1 - zoneAmount)
+    // 退场途中星还在挪：停下来再把星位告诉页面。
+    if (this.carouselAmount > 0 && zoneAmount > 0 && zoneAmount < 1) moving = true
     this.applyCarousel(t, shiftOf)
     // 卡 137：滚轮放大停下时，按这一帧的星位看画面里还有没有星。
     if (this.glideEnded) {
@@ -2863,6 +2961,7 @@ export class StarMapEngine {
       keepGoing = true
     }
 
+    if (this.figured && this.stepLights(now)) keepGoing = true
     if (this.figured && this.attentionLive(now)) keepGoing = true
     if (this.stepFigureGlow(dt)) keepGoing = true
 
@@ -2966,7 +3065,38 @@ export class StarMapEngine {
       for (let n = 0; n < scene.regionStart.length && !guide; n += 1) if (scene.regionState[n] === REGION_UNTOUCHED && seen(scene.regionStart[n])) guide = true
     }
     const mark = Boolean(this.markedCluster && this.nebulaIndex.has(this.markedCluster))
-    return liveKinds({ breathe, guide, mark })
+    const flow = this.flowWanted() && !this.lights.get(this.nebulaIds[this.focusRegionIndex])?.finished
+    return liveKinds({ breathe, flow, guide, mark })
+  }
+
+  /** #872：光这会儿该不该沿路线走：对准了一座，没有开星卡，画面没有在飞、在缩放，也不在演点亮。 */
+  private flowWanted(): boolean {
+    return (
+      this.focusRegionIndex >= 0 &&
+      this.level >= 2 &&
+      this.target.layer !== 'star' &&
+      this.policy.breathing &&
+      !this.paused &&
+      this.transition?.kind !== 'zoom' &&
+      !this.zoomGlide &&
+      !(this.pinch && !this.pinch.ended) &&
+      // 刚点亮的那一下（白闪、描金、解锁）先演完。
+      this.flashes.length + this.draws.length + this.unlocks.length === 0
+    )
+  }
+
+  /** #872：对准的那座的光往前走一步，别的各自收到最近一站、淡出。要不要下一帧。 */
+  private stepLights(now: number): boolean {
+    if (!this.policy.breathing) return false
+    const focus = this.level >= 2 ? this.nebulaIds[this.focusRegionIndex] : undefined
+    if (focus !== undefined && !this.lights.has(focus)) this.lights.set(focus, createLightFlow('guide'))
+    let going = false
+    for (const [id, light] of this.lights) {
+      const here = id === focus
+      const wanted = here && this.flowWanted() && (light.finished || (this.live ?? []).includes('flow'))
+      if (light.step(now, wanted, !here)) going = true
+    }
+    return going
   }
 
   /**
@@ -3173,6 +3303,7 @@ export class StarMapEngine {
               draws: this.draws.map((draw) => ({ nebula: draw.nebula, ms: now - draw.at, collect: draw.collect })),
               unlocks: this.unlocks.map((unlock) => ({ from: unlock.from, star: unlock.star, ms: now - unlock.at })),
               breathe: this.breathingStar(),
+              flow: { focus: this.level >= 2 ? this.focusRegionIndex : -1, lights: new Map([...this.lights].map(([id, light]) => [this.nebulaIndex.get(id) ?? -1, light])) },
               live: this.live ?? [],
             },
             text: this.canvasText,

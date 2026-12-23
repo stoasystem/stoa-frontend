@@ -183,7 +183,8 @@
   "zoom": {
     "group": "Zoom",
     "in": "Zoomer",
-    "out": "Dézoomer"
+    "out": "Dézoomer",
+    "whole": "Revenir à toute la constellation"
   },
   "clusterGuide": {
     "gotIt": "Compris",
@@ -203,7 +204,6 @@
     "swipeHint": "Glisse sur le côté pour changer de matière",
     "subjectAnnounce": "{{name}}, matière {{index}} sur {{count}}",
     "learnFirst": "Conseillé d’abord : {{region}}",
-    "level": "Niveau {{level}}",
     "startHere": "Commence ici : {{region}} · {{star}}",
     "close": "Fermer",
     "practiseAgain": "S’entraîner encore",

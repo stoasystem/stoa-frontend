@@ -31,6 +31,7 @@ async function start() {
   await i18nReady
   const base = await import('@/components/base')
   const { MOTION_ROLES, useMotionSurface } = await import('@/motion')
+  const { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } = await import('@/components/ui/dropdown-menu')
   const { AppLayout } = await import('@/layouts/AppLayout')
   const { useAuthStore } = await import('@/store/authStore')
   // Voice questions (#697): the stand-in microphone, and a transcription that answers after a moment.
@@ -137,6 +138,52 @@ async function start() {
               </div>
             </div>
           </>
+        )}
+      </>
+    )
+  }
+
+  // A panel that is gone at once and leaves a copy to go home; and a sheet with two heights, out of its own bottom.
+  function CopyDemo() {
+    const [open, setOpen] = useState(false)
+    const origin = useRef<HTMLButtonElement>(null)
+    const motion = useMotionSurface({ role: 'surface', lead: 'corner', open, origin, linger: 'copy', onClose: () => {} })
+    return (
+      <div className="relative">
+        <button ref={origin} type="button" onClick={() => setOpen(!open)} className="h-10 rounded-[10px] border border-separator bg-surface px-4 text-ink">panel, copy</button>
+        {open && (
+          <div ref={motion.surfaceRef} role="dialog" aria-label="panel" className="absolute top-12 left-0 z-30 w-[280px] rounded-[12px] border border-separator bg-surface p-4 text-ink shadow-lg">
+            <strong>Closed at once</strong>
+            <p className="m-0">What goes back into the button is a copy.</p>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  function LevelsDemo() {
+    const [open, setOpen] = useState(false)
+    const [at, setAt] = useState<'low' | 'high'>('low')
+    const motion = useMotionSurface({
+      role: 'sheet',
+      open,
+      origin: 'bottom',
+      linger: 'copy',
+      levels: { low: 76, high: 260, at, onSettle: setAt },
+      onClose: () => setOpen(false),
+    })
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(!open)} className="h-10 rounded-[10px] border border-separator bg-surface px-4 text-ink">sheet, two heights</button>
+        {open && (
+          <div className="fixed inset-x-3 bottom-24 z-30 mx-auto max-w-[420px]" style={{ height: at === 'high' ? 260 : 76 }} {...motion.surfaceProps}>
+            <div ref={motion.surfaceRef} className="absolute inset-x-0 bottom-0 h-full overflow-hidden rounded-[16px] border border-separator bg-surface text-ink">
+              <div {...motion.dragHandle} onClick={() => setAt(at === 'high' ? 'low' : 'high')} className="flex h-[74px] cursor-grab touch-none items-center px-4">
+                <strong>Drag, or tap</strong>
+              </div>
+              <p className="m-0 px-4">Up to the higher one, down to the lower one, and down again to close.</p>
+            </div>
+          </div>
         )}
       </>
     )
@@ -299,6 +346,14 @@ async function start() {
                 <MotionDemo role="sheet" from={false} />
                 <MotionDemo role="surface" from />
                 <MotionDemo role="surface" from={false} />
+                <DropdownMenu>
+                  <DropdownMenuTrigger className="h-10 rounded-[10px] border border-separator bg-surface px-4 text-ink">menu</DropdownMenuTrigger>
+                  <DropdownMenuContent align="start">
+                    {['Rename', 'Duplicate', 'Archive'].map((item) => <DropdownMenuItem key={item}>{item}</DropdownMenuItem>)}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <CopyDemo />
+                <LevelsDemo />
               </div>
             </Section>
           </div>

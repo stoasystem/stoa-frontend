@@ -351,10 +351,16 @@ export function clusterRoom(viewport: Viewport, chosen: 'nebula' | 'star'): Clea
     const [t, b] = lower - upper >= least ? [upper, lower] : [(upper + lower - least) / 2, (upper + lower + least) / 2]
     return { left: l, top: t, right: r, bottom: b }
   }
+  if (chosen === 'nebula' && panels.aside) {
+    const { left, right, top: upper, bottom } = panels.aside
+    const f = CLUSTER_FRAME.aside
+    return fit(left + f.padX, upper + f.padTop, right - f.padX, bottom - f.padBottom)
+  }
   if (viewport.sheet !== undefined) {
     const f = CLUSTER_FRAME.phone
-    const upper = top + f.crumbPx + (chosen === 'nebula' ? f.headingPx : 0)
-    const lower = height - (chosen === 'star' ? viewport.sheet : panels.inset + f.navPx)
+    // 量到的页头下沿：第一行让得远一点，名字写得下。
+    const upper = chosen === 'star' ? top + f.crumbPx : panels.head !== undefined ? panels.head + f.headPadPx - f.padTop : top + f.crumbPx + f.headingPx
+    const lower = height - (chosen === 'star' ? viewport.sheet : (panels.nav ?? panels.inset + f.navPx))
     return fit(f.padX, upper + f.padTop, width - f.padX, lower - f.padBottom)
   }
   const f = CLUSTER_FRAME.wide

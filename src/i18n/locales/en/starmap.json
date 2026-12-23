@@ -177,7 +177,8 @@
   "zoom": {
     "group": "Zoom",
     "in": "Zoom in",
-    "out": "Zoom out"
+    "out": "Zoom out",
+    "whole": "Back to the whole constellation"
   },
   "clusterGuide": {
     "gotIt": "Got it",
@@ -197,7 +198,6 @@
     "swipeHint": "Swipe sideways to switch subjects",
     "subjectAnnounce": "{{name}}, subject {{index}} of {{count}}",
     "learnFirst": "Recommended first: {{region}}",
-    "level": "Level {{level}}",
     "startHere": "Start here: {{region}} · {{star}}",
     "close": "Close",
     "practiseAgain": "Practise again",

@@ -488,6 +488,8 @@
    */
   --starmap-rim: rgb(168, 150, 255);
   --starmap-ice: rgb(196, 220, 255);
+  /* The light that runs along a learning route (#872): its head; the tail is --starmap-ice. */
+  --starmap-flow: rgb(238, 245, 255);
 
   /*
    * The connection lines by tier (#121; render/links.ts keeps the same values

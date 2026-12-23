@@ -7,6 +7,7 @@
  * frame if the phones in #44 miss the budget (degrade order: breathing, then
  * glow, then WebGL).
  */
+import type { LightFlow } from '@/motion'
 import type { Viewport } from '@/features/starmap/view/camera'
 import type { Rgb } from '@/features/starmap/view/semanticZoom'
 
@@ -102,6 +103,8 @@ export type FlatInk = {
   lineReady: string
   lineLocked: string
   lineHalo: string
+  /** 沿学习路线走的光（光头，冷白）；它的尾巴用 --starmap-ice。经过金线也不变色：金色只说学过（#872）。 */
+  flow: string
   /** 每个学科的行星色：base, light, dark, band。 */
   planets: Record<string, { base: string; light: string; dark: string; band: string }>
 }
@@ -412,8 +415,10 @@ export type SceneFrame = {
     unlocks?: readonly { from: number; star: number; ms: number }[]
     /** 卡 137 补：慢慢呼吸的那一颗（对准的星座眼下该去的星）；没有为 -1。 */
     breathe?: number
+    /** #872：学习路线上的光，按天区下标；画线时把路线交给它（lay），画完星再画它。focus 是对准的那座，没有为 -1。 */
+    flow?: { focus: number; lights: ReadonlyMap<number, LightFlow> }
     /** 卡 137：这一帧在动的常驻动效种类（constellation137.ts 的 liveKinds，限额 ATTN_MAX_LIVE）；其余画成静态。 */
-    live?: readonly ('breathe' | 'guide' | 'mark')[]
+    live?: readonly ('breathe' | 'flow' | 'guide' | 'mark')[]
   }
   text?: CanvasText
   /** 卡 137：页面盖在画布上的面板（星座导航、提示），CSS px；名字不进这些框。 */

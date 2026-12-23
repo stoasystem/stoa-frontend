@@ -7,7 +7,7 @@ import type { Spring } from './roles'
  */
 
 /** The longest step of one frame (ms), so a slow frame slows the motion rather than skip its way. */
-const LONGEST_FRAME = 48
+export const LONGEST_FRAME = 48
 
 /** One step of `dt` ms towards `goal`: aims past it and stops on it, with no overshoot and no long creep. */
 export function stepSpring(value: number, velocity: number, goal: number, spring: Spring, dt: number) {
@@ -78,6 +78,10 @@ export function createProgress({ onFrame, onArrive }: { onFrame: () => void; onA
   return {
     get value() {
       return value
+    },
+    /** 1/ms. */
+    get speed() {
+      return velocity
     },
     get running() {
       return pace !== null
