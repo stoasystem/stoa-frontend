@@ -14,7 +14,7 @@ import { FLAT_INK, flatInkOf, fontsOf, withAlpha } from '@/features/starmap/rend
 import { haloInk, LABEL_TYPE, labelFont, labelLineHeight, readableInk, truncateLabel, type LabelFace } from '@/features/starmap/render/labelType'
 import { drawFlashes, drawLineDraws, drawLiveMarks, drawStar, drawUnlockIgnites, drawUnlockLines, markAmount, starReach, unlockLooks } from '@/features/starmap/render/constellation137'
 import { aroundDiscWide, wrapWholeWords, backingBox, belongsTo, boxesOverlap, boxHitsCircle, coversAny, keyStars, leaderLine, nearerStars, ownerUnclear, placeInsisting, placeLabel, regionKeyStars, type Box, type Circle, type Segment } from '@/features/starmap/render/labels'
-import { DRAG, LANDING_MARK, panoramaDot, panoramaLook, ramp, reachFade, REVEAL, type Ramp } from '@/features/starmap/view/semanticZoom'
+import { CLUSTER_FRAME, DRAG, LANDING_MARK, panoramaDot, panoramaLook, ramp, reachFade, REVEAL, type Ramp } from '@/features/starmap/view/semanticZoom'
 import { createTileCache, nebulaStateKeys, tileKey, tileSizeFor, TILE_REACH, type TileCache } from '@/features/starmap/render/nebulaTiles'
 import { CLOUD_REACH, galaxyHazeAlpha, galaxyHazeBox, nebulaGlowAlpha, paintGalaxy, paintGalaxyHaze, paintNebulaCloud } from '@/features/starmap/render/galaxy'
 import { createGalaxyNames } from '@/features/starmap/render/galaxyNames'
@@ -1405,6 +1405,9 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         const nameKeep = REVEAL.keyName
         // A phone's stage (it has a sheet band) is narrow: a name is cut sooner there.
         const narrow = viewport.sheet !== undefined
+        // 手机的星座近景里，名字离左右两边至少和页面别的内容一样远（#876）。
+        const zoneNames = figured && narrow
+        const nameArea: Box = zoneNames ? { ...labelArea, x0: labelArea.x0 + CLUSTER_FRAME.phone.edgePx, x1: labelArea.x1 - CLUSTER_FRAME.phone.edgePx } : labelArea
         const widthOf = (text: string, font: string) => {
           const key = `${font}|${text}`
           let w = labelWidths.get(key)
@@ -1497,13 +1500,15 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
            * then above and below, then the four corners; then the same further out, where it gets a leader.
            */
           const spotsFor = (w: number) => {
+            // 手机的星座近景：上下两处的名字放不下时沿横向挪进画面，不贴边也不出边（#876）。
+            const mid = zoneNames ? Math.max(nameArea.x0, Math.min(nameArea.x1 - w, x[i] - w / 2)) : x[i] - w / 2
             const ring = (g: number) => {
               const d = (r + g) * Math.SQRT1_2
               return [
                 { x0: x[i] + r + g, y0: y[i] - nameH / 2, x1: x[i] + r + g + w, y1: y[i] + nameH / 2 },
                 { x0: x[i] - r - g - w, y0: y[i] - nameH / 2, x1: x[i] - r - g, y1: y[i] + nameH / 2 },
-                { x0: x[i] - w / 2, y0: y[i] - r - g - nameH, x1: x[i] + w / 2, y1: y[i] - r - g },
-                { x0: x[i] - w / 2, y0: y[i] + r + g, x1: x[i] + w / 2, y1: y[i] + r + g + nameH },
+                { x0: mid, y0: y[i] - r - g - nameH, x1: mid + w, y1: y[i] - r - g },
+                { x0: mid, y0: y[i] + r + g, x1: mid + w, y1: y[i] + r + g + nameH },
                 { x0: x[i] + d, y0: y[i] + d, x1: x[i] + d + w, y1: y[i] + d + nameH },
                 { x0: x[i] - d - w, y0: y[i] + d, x1: x[i] - d, y1: y[i] + d + nameH },
                 { x0: x[i] + d, y0: y[i] - d - nameH, x1: x[i] + d + w, y1: y[i] - d },
@@ -1537,8 +1542,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             const heldCost = (b: Box) => theirs(b) + (onGalaxyName(b) ? nameKeep.galaxyNameCost : 0)
             // First the spots free of stars, lines and galaxy names...
             const found = held
-              ? placeLabel(preferred, { boxes: placed, circles, segments: [] }, labelArea, heldCost)
-              : placeLabel(preferred, { boxes: placed, circles, segments: lines, covers: galaxyCovers }, labelArea, theirs)
+              ? placeLabel(preferred, { boxes: placed, circles, segments: [] }, nameArea, heldCost)
+              : placeLabel(preferred, { boxes: placed, circles, segments: lines, covers: galaxyCovers }, nameArea, theirs)
             // A star's name may not sit on another star at all...
             const box = found && (held || !circles.some((c) => boxHitsCircle(found, c))) ? found : null
             if (box) return { box, boxes, backed: held && (circles.some((c) => boxHitsCircle(box, c)) || onGalaxyName(box)) }
@@ -1546,13 +1551,13 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             if (figured) {
               // 卡 139 补：只在不碰别的星（及选中星的锁定环）的位置里挑。
               const clear = preferred.filter((b) => !circles.some((c) => boxHitsCircle(b, c)))
-              const crossing = placeLabel(clear, { boxes: placed, circles, segments: [] }, labelArea, theirs)
+              const crossing = placeLabel(clear, { boxes: placed, circles, segments: [] }, nameArea, theirs)
               if (crossing) return { box: crossing, boxes, backed: false }
             }
             if (insistsHere) {
               // ...unless it insists (#144 B5, B8): then over other stars or on a galaxy name, on the opaque backing.
               // An ordinary star's name on a phone never over a key star.
-              const at = placeInsisting(preferred, placed, around.others, around.keys, lines, labelArea, theirs, galaxyCovers)
+              const at = placeInsisting(preferred, placed, around.others, around.keys, lines, nameArea, theirs, galaxyCovers)
               // 卡 139 补：不压选中星的锁定环。
               const ring = focus >= 0 && focus !== i ? { x: x[focus], y: y[focus], r: radiusOf(focus) * CHOSEN.ring.gap + CHOSEN.ring.pad } : null
               if (at && ring && boxHitsCircle(at, ring)) return null

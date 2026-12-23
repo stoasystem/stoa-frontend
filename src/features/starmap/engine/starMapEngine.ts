@@ -2792,7 +2792,12 @@ export class StarMapEngine {
       this.starAlpha[i] = this.sharpness[scene.nebula[i]]
     }
     // 卡 138 A：第 1 级转盘，按离正中的距离挪动每个天区。
-    this.carouselAmount = this.carouselAmountNow()
+    // 手机上整座星座的取景只比转盘近一点点，单看倍率转盘还没退场，左右两座会缩小了露在屏幕边上（#876）：
+    // 进到第 2 级就让它随级别退完，画布上只剩这一座。宽屏进星座时倍率已经拉开，照旧。
+    const zoneAmount = this.phone() ? this.levelAmount : 0
+    this.carouselAmount = this.carouselAmountNow() * (1 - zoneAmount)
+    // 退场途中星还在挪：停下来再把星位告诉页面。
+    if (this.carouselAmount > 0 && zoneAmount > 0 && zoneAmount < 1) moving = true
     this.applyCarousel(t, shiftOf)
     // 卡 137：滚轮放大停下时，按这一帧的星位看画面里还有没有星。
     if (this.glideEnded) {
