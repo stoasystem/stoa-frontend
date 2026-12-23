@@ -11,6 +11,7 @@
  *
  * 不画模糊、光晕和渐变。
  */
+import { withAlpha } from '@/features/starmap/render/flatInk'
 import { ATTN, ATTN_MAX_LIVE } from '@/lib/attention'
 import { BREATHE, cubicBezier } from '@/features/starmap/motion/motionPolicy'
 import { crispWidth, progressArc, STATE_GLYPH } from '@/features/starmap/render/glyph'
@@ -25,7 +26,6 @@ export function easeOf(css: string): (t: number) => number {
 }
 
 const beaconEase = easeOf(ATTN.beacon.ease)
-const sparkEase = easeOf(ATTN.spark.ease)
 const flareEase = easeOf(ATTN.flare.ease)
 const unlockEase = easeOf(ATTN.unlock.ease)
 
@@ -189,6 +189,8 @@ export function dashedRing(state: number): boolean {
 const BREATHE_GLOW = 0.16
 /** 减少动态时呼吸停在这一处（0..1 的涨落）。 */
 const BREATHE_STILL = 0.6
+/** 该去的那颗的光晕：半径（星环的倍数，至少 minPx）、呼吸时胀到几倍、最暗与最亮的不透明度。 */
+const NEXT_GLOW = { reach: 3, minPx: 26, scale: 1.18, dim: 0.16, bright: 0.5 } as const
 
 /** 画布上常驻动效的种类，按优先级：学习中的呼吸、推荐与起点信标、首次落地圈住的星座。 */
 export const LIVE_KINDS = ['breathe', 'guide', 'mark'] as const
@@ -234,12 +236,25 @@ export function drawLiveMarks(
     const box = boxOf(i)
     const base = STATE_GLYPH.inProgress.ring * box
     const a = alphaOf(i)
-    // 卡 139 补：只有一层淡金的面，不描环（星自己的那一圈已经在）；静态时停在一半大小、一半深浅。
+    // 一团淡金的光晕，慢慢亮起又暗下（2026-12-22 产品负责人：先学哪颗由光说，不写字）；静态时停在一半多一点。
     const swell = stillBreathe ? BREATHE_STILL : 0.5 - 0.5 * Math.cos(phase(time, BREATHE.periodMs) * Math.PI * 2)
-    const r = base * (1 + (ATTN.breathe.scale - 1) * swell)
-    ctx.globalAlpha = a * BREATHE_GLOW * (stillBreathe ? 1 : swell)
+    const r = Math.max(NEXT_GLOW.minPx, base * NEXT_GLOW.reach) * (1 + (NEXT_GLOW.scale - 1) * swell)
+    const glow = ctx.createRadialGradient(x[i], y[i], base * 0.6, x[i], y[i], r)
+    glow.addColorStop(0, theme.lit)
+    glow.addColorStop(0.35, withAlpha(theme.lit, 0.42))
+    glow.addColorStop(1, withAlpha(theme.lit, 0))
+    ctx.globalAlpha = a * (NEXT_GLOW.dim + (NEXT_GLOW.bright - NEXT_GLOW.dim) * swell)
+    ctx.fillStyle = glow
     circle(ctx, x[i], y[i], r)
     ctx.fill()
+    ctx.fillStyle = theme.lit
+    // 可以学的星那一圈本是白的：该去的这颗染成金色。
+    if (stateOf(i) === STATE_READY) {
+      ctx.globalAlpha = a * (0.75 + 0.25 * swell)
+      ctx.lineWidth = stroke(STATE_GLYPH.ready.width, box)
+      circle(ctx, x[i], y[i], STATE_GLYPH.ready.ring * box)
+      ctx.stroke()
+    }
   }
   for (const i of marks.recommended) {
     const box = boxOf(i)
@@ -257,17 +272,6 @@ export function drawLiveMarks(
       ctx.arc(x[i], y[i], r, turn, turn + Math.PI * 2)
       ctx.stroke()
       ctx.setLineDash([])
-    }
-    if (!stillGuide) {
-      // 每个周期闪一次四芒光：0 → 1 → 0。
-      const p = phase(time, ATTN.spark.period) * ATTN.spark.period
-      if (p < ATTN.spark.flash) {
-        const half = ATTN.spark.flash / 2
-        const amount = sparkEase(p < half ? p / half : (ATTN.spark.flash - p) / half)
-        ctx.globalAlpha = a * amount
-        sparklePath(ctx, x[i], y[i], r * 1.45, 0.12)
-        ctx.fill()
-      }
     }
   }
   for (const i of marks.beacons) {

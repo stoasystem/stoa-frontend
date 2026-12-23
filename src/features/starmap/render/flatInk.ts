@@ -87,3 +87,22 @@ export function fontsOf(element: unknown, fallback: string): { heading: string; 
   return { heading: read('--font-heading') || fallback, body: read('--font-body') || fallback, number: read('--font-number') || fallback }
 }
 
+/** `#RRGGBB`, `#RGB`, `rgb()` or `rgba()` with its alpha multiplied by `alpha`. */
+export function withAlpha(color: string, alpha: number): string {
+  const value = color.trim()
+  let r = 255
+  let g = 255
+  let b = 255
+  let a = 1
+  if (value.startsWith('#')) {
+    const hex = value.length === 4 ? value.replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3') : value
+    r = parseInt(hex.slice(1, 3), 16)
+    g = parseInt(hex.slice(3, 5), 16)
+    b = parseInt(hex.slice(5, 7), 16)
+  } else {
+    const parts = value.match(/[\d.]+/g)?.map(Number) ?? []
+    if (parts.length >= 3) [r, g, b] = parts
+    if (parts.length >= 4) a = parts[3]
+  }
+  return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, a * alpha))})`
+}

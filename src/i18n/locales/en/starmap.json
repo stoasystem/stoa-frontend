@@ -101,6 +101,7 @@
     "announce": "{{name}} is lit"
   },
   "marker": {
+    "next": "Next",
     "reason": {
       "inProgress": "Where you left off last time",
       "afterLit": "Follows on from {{name}}, which you just lit",
@@ -210,8 +211,6 @@
     "subjectAnnounce": "{{name}}, subject {{index}} of {{count}}",
     "learnFirst": "Recommended first: {{region}}",
     "level": "Level {{level}}",
-    "order": "Learning order",
-    "orderItem": "{{n}}. {{name}}, {{state}}",
     "startHere": "Start here: {{region}} · {{star}}",
     "close": "Close",
     "practiseAgain": "Practise again",
@@ -425,8 +424,6 @@
     "others": "Subjects not taken"
   },
   "canvas137": {
-    "next": "Next",
-    "startHere": "Start here",
     "collected": "Collected",
     "locked": "Locked",
     "state": {
@@ -460,8 +457,10 @@
     "zoomIn": "See all stars",
     "notEnrolled": "Not taken"
   },
+  "constellationNav": {
+    "label": "Switch constellation"
+  },
   "contextTips": {
-    "order": "Stars on the left come first. This bar is the learning order.",
     "prerequisites": "The stars under ‘{{first}}’ prepare you for this one.",
     "prerequisitesNext": "The stars under ‘{{first}}’ prepare you for this one. ‘{{next}}’ shows where it leads.",
     "review": "Stars you’ve learned need a short review now and then. Tap here for a few questions and they stay lit.",
@@ -489,6 +488,10 @@
     "showCarousel": "One constellation at a time",
     "foundations": "Foundations ({{count}})",
     "buildsOn": "Builds on",
+    "leadsTo": "Leads to",
+    "inSubject": "{{name}}, {{subject}}",
+    "acrossSeveral": "{{relation}} · {{subject}} ({{count}})",
+    "acrossSeveralLabel": "{{count}} constellations in {{subject}}",
     "foundationsOpen": "Show the foundations: {{count}} constellations below your school year",
     "foundationsClose": "Fold the foundations back",
     "presumed": "{{name}}, below your school year",

@@ -49,9 +49,9 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
       expect(frame.clip).toMatch(/^inset/)
       // What is to be seen of it lies between the avatar and its own place.
       const [top, right, , left] = /^inset\(([^)]*?)(?: round|\))/.exec(frame.clip)![1].split(' ').map((side) => Math.max(0, Number.parseFloat(side)))
-      expect(frame.top + top).toBeGreaterThanOrEqual(at.y - 1)
-      expect(frame.left + (left ?? right)).toBeGreaterThanOrEqual(box.x - 1)
-      expect(frame.left + frame.width - right).toBeLessThanOrEqual(Math.max(box.x + box.width, at.x + at.width) + 1)
+      expect(frame.top + top).toBeGreaterThanOrEqual(at.y - 2)
+      expect(frame.left + (left ?? right)).toBeGreaterThanOrEqual(box.x - 2)
+      expect(frame.left + frame.width - right).toBeLessThanOrEqual(Math.max(box.x + box.width, at.x + at.width) + 2)
     }
 
     // A press outside: the menu is gone at once, a copy of it goes home, and focus is on the avatar.

@@ -27,11 +27,8 @@ export const REGION_LOCKED = 4
 
 /** 卡 137：画布上的文字，四语，由页面从 starmap:canvas137 传入。 */
 export type CanvasText = {
-  startHere: string
   collected: string
   locked: string
-  /** 卡 143：推荐星（与卡 139 补的下一步那颗）名字胶囊后的小字「Next」。 */
-  next?: string
 }
 
 /** The connection lines' inks (#121), from the `--starmap-link-*` and `--starmap-bridge` sky tokens. */
@@ -419,7 +416,7 @@ export type SceneFrame = {
     live?: readonly ('breathe' | 'guide' | 'mark')[]
   }
   text?: CanvasText
-  /** 卡 137：页面盖在画布上的面板（侧栏、学习顺序条、提示），CSS px；名字不进这些框。 */
+  /** 卡 137：页面盖在画布上的面板（星座导航、提示），CSS px；名字不进这些框。 */
   keepOut?: readonly { x0: number; y0: number; x1: number; y1: number }[]
   /**
    * 卡 138 A：第 1 级转盘，按天区下标。shown 为 1 的天区不走常规画法（引擎已把它的星的 starAlpha 置 0），
@@ -470,8 +467,6 @@ export type RenderStats = {
   figureNames?: number
   /** 卡 136：上一帧每个星座名的框与它所属星座的序号，CSS px。 */
   figureNameBoxes?: readonly { figure: number; x0: number; y0: number; x1: number; y1: number }[]
-  /** 卡 137：「从这里开始」排在哪：起点星下标与框。 */
-  startLabels?: readonly { star: number; x0: number; y0: number; x1: number; y1: number }[]
   horizon?: string | null
   /** Galaxy names drawn in the last frame (#137; one sky, far out). */
   galaxyNames?: number

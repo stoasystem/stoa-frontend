@@ -54,7 +54,7 @@ import {
   type StarMapRenderer,
   type StarMapTheme,
 } from '@/features/starmap/render/types'
-import { regionById, regionProgress, restingNext, type RegionState } from '@/features/starmap/constellation/regions'
+import { regionById, glowingNext, regionProgress, type RegionState } from '@/features/starmap/constellation/regions'
 import { ATTN } from '@/lib/attention'
 import { liveKinds, unlockMs, type LiveKind } from '@/features/starmap/render/constellation137'
 import { unlockedBy } from '@/features/starmap/lighting/unlocked'
@@ -854,7 +854,7 @@ export class StarMapEngine {
       }
     }
     // 星序：重组表的星序在前，表外落到本区的按 order 接在后面（RegionShell 的 regionMembers）。不画出来：描金按它定方向，
-    // 呼吸的那一颗（restingNext）按它挑。
+    // 呼吸的那一颗（glowingNext）按它挑。
     const byNebula = new Map<string, Star[]>()
     for (const star of map.stars) byNebula.set(star.nebulaId, [...(byNebula.get(star.nebulaId) ?? []), star])
     for (const [nebulaId, members] of byNebula) {
@@ -867,7 +867,7 @@ export class StarMapEngine {
         if (i !== undefined) scene.starNumber![i] = k + 1
       })
       const n = this.nebulaIndex.get(nebulaId)
-      const next = restingNext(members)
+      const next = glowingNext(members, regionById(nebulaId) ? regionProgress(map, nebulaId) : null)
       if (n !== undefined && next) scene.regionNext[n] = starIndex.get(next.unitId) ?? -1
     }
   }
@@ -2792,7 +2792,12 @@ export class StarMapEngine {
       this.starAlpha[i] = this.sharpness[scene.nebula[i]]
     }
     // 卡 138 A：第 1 级转盘，按离正中的距离挪动每个天区。
-    this.carouselAmount = this.carouselAmountNow()
+    // 手机上整座星座的取景只比转盘近一点点，单看倍率转盘还没退场，左右两座会缩小了露在屏幕边上（#876）：
+    // 进到第 2 级就让它随级别退完，画布上只剩这一座。宽屏进星座时倍率已经拉开，照旧。
+    const zoneAmount = this.phone() ? this.levelAmount : 0
+    this.carouselAmount = this.carouselAmountNow() * (1 - zoneAmount)
+    // 退场途中星还在挪：停下来再把星位告诉页面。
+    if (this.carouselAmount > 0 && zoneAmount > 0 && zoneAmount < 1) moving = true
     this.applyCarousel(t, shiftOf)
     // 卡 137：滚轮放大停下时，按这一帧的星位看画面里还有没有星。
     if (this.glideEnded) {
