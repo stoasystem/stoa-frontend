@@ -14,6 +14,7 @@ import { FLAT_INK, flatInkOf, fontsOf, withAlpha } from '@/features/starmap/rend
 import { haloInk, LABEL_TYPE, labelFont, labelLineHeight, readableInk, truncateLabel, type LabelFace } from '@/features/starmap/render/labelType'
 import { drawFlashes, drawLineDraws, drawLiveMarks, drawStar, drawUnlockIgnites, drawUnlockLines, markAmount, starReach, unlockLooks } from '@/features/starmap/render/constellation137'
 import { aroundDiscWide, wrapWholeWords, backingBox, belongsTo, boxesOverlap, boxHitsCircle, coversAny, keyStars, leaderLine, nearerStars, ownerUnclear, placeInsisting, placeLabel, regionKeyStars, type Box, type Circle, type Segment } from '@/features/starmap/render/labels'
+import { SAMPLE } from '@/features/starmap/sample872'
 import { CLUSTER_FRAME, DRAG, LANDING_MARK, panoramaDot, panoramaLook, ramp, reachFade, REVEAL, type Ramp } from '@/features/starmap/view/semanticZoom'
 import { createTileCache, nebulaStateKeys, tileKey, tileSizeFor, TILE_REACH, type TileCache } from '@/features/starmap/render/nebulaTiles'
 import { CLOUD_REACH, galaxyHazeAlpha, galaxyHazeBox, nebulaGlowAlpha, paintGalaxy, paintGalaxyHaze, paintNebulaCloud } from '@/features/starmap/render/galaxy'
@@ -1522,6 +1523,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           /** Place a label `w` wide among the others; its box and whether it is backed, or null. */
           const place = (w: number): { box: Box; boxes: Box[]; backed: boolean } | null => {
             const boxes = spotsFor(w)
+            // 样稿 C：手机上名字一律在星的右边，排成好读的一列。
+            if (SAMPLE.wrap === 'C' && zoneNames && boxes[0].x1 <= nameArea.x1) return { box: boxes[0], boxes, backed: false }
             const reachY = r + LABEL_TYPE.leaderBeyondPx + nameKeep.farGap + nameH
             const region: Box = { x0: x[i] - w - reachY, y0: y[i] - reachY, x1: x[i] + w + reachY, y1: y[i] + reachY }
             const around = near(region, i)

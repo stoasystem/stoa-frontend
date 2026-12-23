@@ -13,6 +13,7 @@ import { STATE_IN_PROGRESS, STATE_LIT, STATE_WAITING, type CanvasText, type Flat
 import { ramp, type Ramp } from '@/features/starmap/view/semanticZoom'
 import { planetOrMoon } from '@/features/solarSystem/subjectPlanet'
 import { crispWidth } from '@/features/starmap/render/glyph'
+import { SAMPLE } from '@/features/starmap/sample872'
 
 /** 线宽与点的大小，CSS px；zoom 是星的字形大小（glyphSize）。 */
 export const FIGURE_LOOK = {
@@ -264,6 +265,7 @@ export function drawFigures(
     const endOf = (i: number) => (starOf(i) >= 0 ? reach(starOf(i)) : dotRadius(figure, i)) + gap
     type Drawn = Segment4 & { look: LineLook; fraction: number; kind: number; next: boolean }
     const drawn: Drawn[] = []
+    const wraps: { pieces: SamplePt[][]; look: LineLook; fraction: number; next: boolean }[] = []
     // 卡 140：整座学完时装饰星与装饰线一起亮起；下一颗是按序号第一颗未点亮的。
     let members = 0
     let unlit = 0
@@ -286,6 +288,14 @@ export function drawFigures(
       const line = segmentLine(scene.state, scene.progress, starOf(a), starOf(b))
       // 金段从点亮的一端画向学习中那颗：towardA 时把 a、b 对调。推荐路线始终从先到后。
       const [from, to] = line.towardA && !routed ? [b, a] : [a, b]
+      if ((SAMPLE.wrap === 'A' || SAMPLE.wrap === 'B') && px[b] < px[a] - 1) {
+        const pieces = wrapPieces(px, py, a, b, endOf(a), endOf(b), k)
+        wraps.push({ pieces, look: line.look, fraction: line.towardA ? 0 : line.fraction, next: nextStar >= 0 && starOf(b) === nextStar && line.look !== 'lit' })
+        segments?.push(...slicePieces(pieces, 0, 1))
+        stats.segments += 1
+        if (line.look === 'lit') stats.litSegments += 1
+        continue
+      }
       const cut = trimSegment(px[from], py[from], px[to], py[to], endOf(from), endOf(to))
       if (!cut) continue
       const fraction = line.towardA && routed ? 0 : line.fraction
@@ -366,6 +376,36 @@ export function drawFigures(
       )
       stroke(of('lit'), ink.lineWalked, wide(LINE_LOOK.lit))
     }
+    for (const wrap of wraps) {
+      const R = LINE_LOOK.route
+      const lit = wrap.look === 'lit'
+      const colour = lit ? ink.lineWalked : ink.lineReady
+      const base = lit ? LINE_LOOK.lit : LINE_LOOK.ready
+      stroke(slicePieces(wrap.pieces, 0, 1), ink.lineHalo, wide(LINE_LOOK.halo))
+      const steps = SAMPLE.wrap === 'B' ? 1 : 36
+      ctx.lineCap = SAMPLE.wrap === 'B' ? 'round' : 'butt'
+      for (let step = 0; step < steps; step += 1) {
+        const mid = SAMPLE.wrap === 'B' ? 0.75 : (step + 0.5) / steps
+        stroke(slicePieces(wrap.pieces, step / steps, Math.min(1, (step + 1.05) / steps)), colour, wide(base * (R.width[0] + (R.width[1] - R.width[0]) * mid)), [], R.alpha[0] + (R.alpha[1] - R.alpha[0]) * mid)
+      }
+      ctx.lineCap = 'round'
+      if (wrap.fraction > 0) stroke(slicePieces(wrap.pieces, 0, wrap.fraction), ink.lineWalked, wide(LINE_LOOK.progress))
+      // 箭头：形状同寻路的箭头（links.ts strokeArrow）。A 在回折线正中，B 在两小段的头上。
+      const heads = SAMPLE.wrap === 'B' ? wrap.pieces.map((p) => ({ ...p[1], ux: 1, uy: 0 })) : slicePieces(wrap.pieces, 0.495, 0.505).slice(0, 1).map((s) => ({ x: s.x1, y: s.y1, ux: Math.sign(s.x1 - s.x0), uy: 0 }))
+      const s = 5 * k
+      stroke(heads.flatMap((h) => {
+        const tip = { x: h.x + h.ux * (SAMPLE.wrap === 'B' ? 0 : s * 0.6), y: h.y }
+        return [-1, 1].map((side) => ({ x0: tip.x - h.ux * s * 1.2, y0: tip.y + side * s, x1: tip.x, y1: tip.y }))
+      }), colour, wide(1.8), [], 0.9)
+      if (wrap.next) {
+        const at = slicePieces(wrap.pieces, SAMPLE.wrap === 'B' ? 0.75 : 0.7, 1)[0]
+        ctx.fillStyle = ink.lineWalked
+        ctx.globalAlpha = alpha
+        ctx.beginPath()
+        ctx.arc(at.x0, at.y0, R.flowDot * k, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
     // 点亮的借星挂到最近的连线星。
     ctx.setLineDash([...FIGURE_LOOK.tetherDash])
     ctx.lineWidth = crispWidth(1, dpr)
@@ -422,6 +462,51 @@ export function drawFigures(
   return stats
 }
 
+type SamplePt = { x: number; y: number }
+
+/** 样稿（#872）：下一行行首在左边时，这一段怎么画。A 一条圆角回折线；B 行尾、行首各一小段。 */
+function wrapPieces(px: Float32Array, py: Float32Array, a: number, b: number, endA: number, endB: number, k: number): SamplePt[][] {
+  if (SAMPLE.wrap === 'B') {
+    const len = 15 * k
+    return [
+      [{ x: px[a] + endA, y: py[a] }, { x: px[a] + endA + len, y: py[a] }],
+      [{ x: px[b] - endB - len, y: py[b] }, { x: px[b] - endB, y: py[b] }],
+    ]
+  }
+  // 两行之间的空当：上一行最低的星与下一行最高的星正中。
+  let low = py[a]
+  for (let i = a; i > 0 && px[i - 1] < px[i]; i -= 1) low = Math.max(low, py[i - 1])
+  const mid = (low + py[b]) / 2
+  const r = Math.min(18 * k, Math.abs(mid - py[a] - endA) * 0.8, Math.abs(py[b] - endB - mid) * 0.8, Math.abs(px[a] - px[b]) / 2)
+  const out: SamplePt[] = [{ x: px[a], y: py[a] + endA }]
+  const corner = (cx: number, cy: number, x0: number, y0: number, x1: number, y1: number) => {
+    for (let q = 0; q <= 8; q += 1) {
+      const t = q / 8
+      out.push({ x: (1 - t) ** 2 * x0 + 2 * t * (1 - t) * cx + t * t * x1, y: (1 - t) ** 2 * y0 + 2 * t * (1 - t) * cy + t * t * y1 })
+    }
+  }
+  corner(px[a], mid, px[a], mid - r, px[a] - r, mid)
+  corner(px[b], mid, px[b] + r, mid, px[b], mid + r)
+  out.push({ x: px[b], y: py[b] - endB })
+  return [out]
+}
+
+/** 折线按总长取 [t0, t1] 那一截，拆成线段。 */
+function slicePieces(pieces: readonly SamplePt[][], t0: number, t1: number): { x0: number; y0: number; x1: number; y1: number }[] {
+  const segs = pieces.flatMap((p) => p.slice(1).map((q, i) => ({ x0: p[i].x, y0: p[i].y, x1: q.x, y1: q.y })))
+  const total = segs.reduce((sum, s) => sum + Math.hypot(s.x1 - s.x0, s.y1 - s.y0), 0)
+  const out: { x0: number; y0: number; x1: number; y1: number }[] = []
+  let at = 0
+  for (const s of segs) {
+    const d = Math.hypot(s.x1 - s.x0, s.y1 - s.y0)
+    const u0 = Math.max(0, (t0 * total - at) / (d || 1))
+    const u1 = Math.min(1, (t1 * total - at) / (d || 1))
+    if (d > 0 && u1 > u0) out.push({ x0: s.x0 + (s.x1 - s.x0) * u0, y0: s.y0 + (s.y1 - s.y0) * u0, x1: s.x0 + (s.x1 - s.x0) * u1, y1: s.y0 + (s.y1 - s.y0) * u1 })
+    at += d
+  }
+  return out
+}
+
 /** 视口中央是哪个学科（galaxy 下标），没有为 -1。 */
 export function centreGalaxy(scene: SceneData, frame: SceneFrame): number {
   const galaxies = scene.galaxies ?? []
@@ -444,7 +529,8 @@ export function centreGalaxy(scene: SceneData, frame: SceneFrame): number {
 /** 学科视图底部的行星地平线；返回画的是哪颗行星。 */
 export function drawHorizon(ctx: CanvasRenderingContext2D, scene: SceneData, frame: SceneFrame, ink: FlatInk): string | null {
   if (!scene.figures?.length || frame.pastPanorama === undefined) return null
-  const alpha = 1 - ramp(frame.pastPanorama, HORIZON.out)
+  // 样稿 C：一行铺开时倍率更大，行星地平线照旧留着。
+  const alpha = SAMPLE.wrap === 'C' ? 1 : 1 - ramp(frame.pastPanorama, HORIZON.out)
   if (alpha <= 0.01) return null
   const g = centreGalaxy(scene, frame)
   if (g < 0) return null

@@ -19,6 +19,7 @@ import type { Star, StarMap } from '@/features/starmap/model/starMap'
 import { clusterIdOf } from '@/features/starmap/route/clusters'
 import { baseScale, overviewView, usableHeight, type Bounds, type View, type Viewport } from '@/features/starmap/view/camera'
 import { CLUSTER_FRAME, SHEET, ZOOM } from '@/features/starmap/view/semanticZoom'
+import { SAMPLE } from '@/features/starmap/sample872'
 import type { NebulaDisc } from '@/features/starmap/view/geometry'
 
 export type LayerTarget =
@@ -355,6 +356,8 @@ export function clusterRoom(viewport: Viewport, chosen: 'nebula' | 'star'): Clea
     const f = CLUSTER_FRAME.phone
     const upper = top + f.crumbPx + (chosen === 'nebula' ? f.headingPx : 0)
     const lower = height - (chosen === 'star' ? viewport.sheet : panels.inset + f.navPx)
+    // 样稿：右下角没有缩放钮了，下边只让出星座导航与左下角的钮。
+    if (SAMPLE.tall && chosen === 'nebula') return fit(f.padX, upper - 28 + SAMPLE.drop, width - f.padX, lower - 8)
     return fit(f.padX, upper + f.padTop, width - f.padX, lower - f.padBottom)
   }
   const f = CLUSTER_FRAME.wide
@@ -378,7 +381,7 @@ export function constellationView(
   const w = Math.max(1e-6, box.x1 - box.x0)
   const h = Math.max(1e-6, box.y1 - box.y0)
   const fit = Math.min((room.right - room.left) / (w * base), (room.bottom - room.top) / (h * base))
-  const span = (CLUSTER_FRAME.span.basePx + CLUSTER_FRAME.span.perStarPx * starCount) / (Math.max(w, h) * base)
+  const span = ((CLUSTER_FRAME.span.basePx + CLUSTER_FRAME.span.perStarPx * starCount) * (SAMPLE.wrap === 'C' || (SAMPLE.tall && SAMPLE.phone) ? 2 : 1)) / (Math.max(w, h) * base)
   return {
     cx: (box.x0 + box.x1) / 2,
     cy: (box.y0 + box.y1) / 2,

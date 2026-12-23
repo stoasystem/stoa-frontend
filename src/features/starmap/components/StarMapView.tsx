@@ -34,7 +34,8 @@
  * and a double tap in the engine. The route follows what is chosen, never the zoom.
  */
 import * as Dialog from '@radix-ui/react-dialog'
-import { ArrowUp, ChevronLeft, Flame, GalleryHorizontal, Minus, Plus, RotateCcw, Sparkles, X } from 'lucide-react'
+import { SAMPLE } from '@/features/starmap/sample872'
+import { ArrowUp, ChevronLeft, Flame, GalleryHorizontal, Minimize2, Minus, Plus, RotateCcw, Sparkles, X } from 'lucide-react'
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useTranslation, type UseTranslationResponse } from 'react-i18next'
 import { createPortal } from 'react-dom'
@@ -1120,7 +1121,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   }
   // 卡 142：宽屏星座页（第 2、3 级）只留「− Level +」这一个缩放，右下角那一对在这里收起。
   const zoomLevel =
-    wide && level > 1 && shellNebula ? (
+    wide && level > 1 && shellNebula && !SAMPLE.ctrl ? (
       <ZoomLevelControl
         level={level === 3 ? 3 : 2}
         onOut={zoomOut}
@@ -1866,7 +1867,14 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           After the constellation tree in the DOM: the tree's box reaches the corner and would cover it.
           Card 142: not on a wide constellation page, where "− Level +" at the top is the only zoom.
         */}
-        {stars.length > 0 && !zoomLevel && (
+        {SAMPLE.ctrl === 'fit' && level === 3 && shellNebula && !currentStar && (
+          <div data-starmap-overlay data-canvas-keepout className={cn('starmap-flat pointer-events-auto absolute flex flex-col items-center rounded-full p-0.5', wide ? 'right-6 bottom-[calc(1.5rem+64px+var(--page-bottom-inset,0px))]' : 'right-4 bottom-[calc(1rem+90px+var(--page-bottom-inset,0px))]')}>
+            <button type="button" data-fit-whole aria-label={t('zoom.out')} title={t('zoom.out')} onClick={zoomOut} className={statusButton}>
+              <Minimize2 size={18} strokeWidth={1.8} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+        {stars.length > 0 && !zoomLevel && !(SAMPLE.ctrl && level > 1 && shellNebula) && (
           <div
             ref={zoomPairRef}
             data-starmap-overlay

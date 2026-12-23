@@ -21,6 +21,7 @@ import type { ConstellationData, ConstellationFigure, FigurePoint, RegionData } 
 import type { SupportedLanguage } from '@/i18n/languages'
 import { inRegion, SUBJECT_CYCLE, subjectRegionProgress } from '@/features/starmap/constellation/regions'
 import { normalSubjectId } from '@/lib/subjects'
+import { SAMPLE, TALL } from '@/features/starmap/sample872'
 
 /** 以相邻两颗星的典型间距为 1 的调参。 */
 export const CONSTELLATION_SKY = {
@@ -95,12 +96,19 @@ function layoutFigure(regionId: string, name: string, units: readonly string[] |
     // 次序即 RegionShell 的 regionMembers：表里的在前，表外的按 order 接在后面。
     const place = new Map((units ?? []).map((unitId, i) => [unitId, i]))
     const inOrder = [...members].sort((a, b) => (place.get(a.unitId) ?? Infinity) - (place.get(b.unitId) ?? Infinity) || byOrder(a, b))
-    const row = perRow(inOrder.length)
+    const oneLine = SAMPLE.wrap === 'C'
+    const winding = oneLine && SAMPLE.phone
+    const row = oneLine ? Math.max(1, inOrder.length) : perRow(inOrder.length)
+    const rows = Math.ceil(inOrder.length / row)
+    // 手机满高：行距按可用高度分，每行不超过 maxRow。
+    const unit = Math.max(c.size, (row - 1) * c.route.stepX) / TALL.w
+    const stepY = SAMPLE.tall && SAMPLE.phone && rows > 1 ? Math.max(c.route.stepY, Math.min(TALL.maxRow, TALL.h / (rows - 1)) * unit) : c.route.stepY
     inOrder.forEach((star, i) => {
       const line = Math.floor(i / row)
       const along = i % row
-      const col = line % 2 === 0 ? along : row - 1 - along
-      points.push({ x: col * c.route.stepX, y: line * c.route.stepY + (col % 2) * c.route.wave, mag: 3, unitId: star.unitId, kind: 'line' })
+      const col = SAMPLE.wrap !== '' || line % 2 === 0 ? along : row - 1 - along
+      if (winding) points.push({ x: (i % 2) * Math.min(1.7, (70 / TALL.h) * 1.25 * (inOrder.length - 1)), y: i * 1.25, mag: 3, unitId: star.unitId, kind: 'line' })
+      else points.push({ x: col * c.route.stepX, y: line * stepY + (col % 2) * c.route.wave * (oneLine ? 1.6 : 1), mag: 3, unitId: star.unitId, kind: 'line' })
       if (i > 0) segments.push([i - 1, i])
     })
   }
@@ -109,10 +117,11 @@ function layoutFigure(regionId: string, name: string, units: readonly string[] |
   const right = Math.max(...points.map((p) => p.x))
   const low = Math.max(...points.map((p) => p.y))
   // 至少一个小星座那么大，星居中；否则一两颗星的天区没有尺寸，对准它时会无限放大。
-  const w = Math.max(c.size, right - x0)
+  // 样稿 B：手机上行尾、行首的线头要在画面里，两边各多留一点。
+  const w = Math.max(c.size, right - x0) + (SAMPLE.wrap === 'B' && SAMPLE.phone ? 0.7 : 0)
   const h = Math.max(data ? c.route.least : c.size, low - y0)
   for (const p of points) {
-    p.x += (w - (right - x0)) / 2 - x0
+    p.x += (w - (right - x0)) / 2 - x0 - (data && SAMPLE.wrap === 'C' && SAMPLE.phone ? (46 / TALL.h) * 1.25 * Math.max(1, points.length - 1) : 0)
     p.y += (h - (low - y0)) / 2 - y0
   }
   return { regionId, region, data, name, points, segments, kinds: segments.map(() => 0), tethers: [], w, h }
