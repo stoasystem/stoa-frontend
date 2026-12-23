@@ -101,7 +101,7 @@ export const LIGHT_ROLES = {
     settle: 350,
     rest: 2200,
     then: 'again',
-    light: 0.9,
+    light: 1,
   },
   /** The route breathes: a swell passes down the line, slower at each stop. */
   swell: {
@@ -123,7 +123,7 @@ export const LIGHT_ROLES = {
     settle: 350,
     rest: 2800,
     then: 'current',
-    light: 0.9,
+    light: 1,
   },
 } as const satisfies Record<string, LightRoleSpec>
 

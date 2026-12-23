@@ -45,7 +45,9 @@ function along(leg: Leg, d: number) {
 /** 光离开一站后，那一站和那段线的余亮各留多久，ms（时间常数）。 */
 const AFTER = { stop: 300, line: 420 } as const
 /** 水滴的尾巴：拖着最近这么多 ms 走过的路，不长过一段的这一份。 */
-const TAIL = { ms: 105, share: 0.55 } as const
+const TAIL = { ms: 190, share: 0.7 } as const
+/** 光头与尾巴的个头；手机上要一眼看得见。 */
+const DROP = { head: 3.4, tail: 5.2, halo: 11 } as const
 const FAR = 20000
 
 type Phase = { is: 'rest'; left: number } | { is: 'gather' | 'catch'; x: number; v: number } | { is: 'travel'; x: number; v: number; goal: 0 | 1 }
@@ -201,7 +203,7 @@ export function createLightFlow(role: LightRole) {
         if (g < 0.02 || spec.shape === 'swell') return
         const leg = legs[i]
         const upTo = travelling && at === i ? travelling.x * leg.total : leg.total
-        for (let q = 0; q < 6; q += 1) strand(leg, (upTo * q) / 6, (upTo * (q + 1)) / 6, 1.1 * scale, strength * 0.42 * g * ((q + 1) / 6), ink.glow)
+        for (let q = 0; q < 6; q += 1) strand(leg, (upTo * q) / 6, (upTo * (q + 1)) / 6, 2 * scale, strength * 0.6 * g * ((q + 1) / 6), ink.glow)
       })
       // 站的余亮与接住：光从进来的那一侧沿环两边绕过去，在出口合拢，再放出去。
       const rim = (stop: number, from: number, x: number, a: number, width: number) => {
@@ -263,13 +265,22 @@ export function createLightFlow(role: LightRole) {
             const u1 = (q + 1) / n
             const a0 = clamp((head - back * tail * (1 - u0)) / leg.total) * leg.total
             const a1 = clamp((head - back * tail * (1 - u1)) / leg.total) * leg.total
-            strand(leg, Math.min(a0, a1), Math.max(a0, a1), (0.5 + 2.9 * u1 ** 1.5) * slim * scale, strength * (0.08 + 0.85 * u1 ** 1.7), u1 > 0.7 ? ink.core : ink.glow)
+            strand(leg, Math.min(a0, a1), Math.max(a0, a1), (0.8 + DROP.tail * u1 ** 1.5) * slim * scale, strength * (0.12 + 0.88 * u1 ** 1.5), u1 > 0.7 ? ink.core : ink.glow)
           }
           const p = along(leg, head)
+          // 光头外一小圈柔光：只够把它从线上托出来，不成光晕。
+          const halo = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, DROP.halo * scale)
+          halo.addColorStop(0, ink.glow)
+          halo.addColorStop(1, 'rgba(0,0,0,0)')
+          ctx.globalAlpha = Math.min(1, strength) * 0.55
+          ctx.fillStyle = halo
+          ctx.beginPath()
+          ctx.arc(p.x, p.y, DROP.halo * scale, 0, Math.PI * 2)
+          ctx.fill()
           ctx.globalAlpha = Math.min(1, strength)
           ctx.fillStyle = ink.core
           ctx.beginPath()
-          ctx.ellipse(p.x, p.y, (1.7 + Math.min(1.4, speed * 1.6)) * scale, 1.75 * slim * scale, Math.atan2(p.uy, p.ux), 0, Math.PI * 2)
+          ctx.ellipse(p.x, p.y, (DROP.head + Math.min(2.6, speed * 3)) * scale, DROP.head * slim * scale, Math.atan2(p.uy, p.ux), 0, Math.PI * 2)
           ctx.fill()
         }
       }
