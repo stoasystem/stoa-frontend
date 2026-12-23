@@ -12,7 +12,7 @@
  *   - 灯塔（#834）：最多两座，沿真实的前置一座一座画到灯塔（`lighthouse/lighthouseRoute.ts`，#869），刚设好时滚到看得见它；Murmi 的面板在右下角。
  *
  * 选中时也画去路（#867，`fold/leadsTo.ts`）：来路是点线，去路是带箭头的细实线，一律冷色；卡片在「Builds on」之外列「Leads to」，
- * 每一项都能点过去。宽屏上，滚出画面的去路、另一学科的前置与去路（#868）在画面边缘有带名字的指向（`fold/edgeHints.ts`）；
+ * 每一项都能点过去。宽屏上，滚出画面的去路、滚出画面又画在它上方的前置（#870）、另一学科的前置与去路（#868）在画面边缘有带名字的指向（`fold/edgeHints.ts`）；
  * 手机上卡片一直贴着底边、已经全列出来，不再画指向。
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -27,12 +27,12 @@ import { inRegion, membersOf, regionById, regionProgress, subjectRegionProgress,
 import { foldConstellations, prerequisiteFarAhead, type ConstellationBand } from '@/features/starmap/fold/constellationFold'
 import { dependencyRoutes, directNeeds } from '@/features/starmap/fold/dependencies'
 import { placeHints, type Box, type HintWant } from '@/features/starmap/fold/edgeHints'
+import { flightPaths, stepKey } from '@/features/starmap/fold/flightPaths'
 import { FOUNDATIONS, foldTree } from '@/features/starmap/fold/foldTree'
 import { crossSubjectLinks, leadsTo } from '@/features/starmap/fold/leadsTo'
 import { ORBIT, orbitLayout, type OrbitNode, type Point } from '@/features/starmap/fold/orbitLayout'
 import { useMapExtras } from '@/features/starmap/fold/mapExtras'
 import { guideSeen, LighthousePanel, Sparkle, type CornerSlot, type LighthouseTarget } from '@/features/starmap/lighthouse/LighthousePanel'
-import { lighthousePaths, stepKey } from '@/features/starmap/lighthouse/lighthousePaths'
 import { lighthouseRoute, lighthouseScroll } from '@/features/starmap/lighthouse/lighthouseRoute'
 import { PLANET, type RouteStep } from '@/features/starmap/lighthouse/treeRoute'
 import { shortNameOf, type StarMap } from '@/features/starmap/model/starMap'
@@ -65,7 +65,7 @@ export const TREE = {
   branchWidth: 1.6,
   aheadDash: '5 6',
   fogDash: '1 7',
-  /** A route whose prerequisite is more than two years above (ADR 0008 point 4). */
+  /** A route whose prerequisite is more than two years above (ADR 0008 point 4), or stands higher than what needs it (#870). */
   farDash: '12 5 2 5',
   shipSeconds: 7,
   flowSeconds: 3.6,
@@ -401,7 +401,7 @@ export function ConstellationTree({
   }
   const orbitNodes: OrbitNode[] = placed.nodes.map(({ id, x, y, from, band }) => {
     const { width: nameWidth, height: nameHeight } = nameBox(short(id), c.name, fontFamily)
-    return { id, x, y, from, band, r: planetR(id) + TREE.orbit + TREE.ring, name: { width: nameWidth, height: nameHeight }, needs: byId.get(id)?.region.also }
+    return { id, x, y, from, band, r: planetR(id) + TREE.orbit + TREE.ring, name: { width: nameWidth, height: nameHeight }, needs: byId.get(id)?.region.also ?? horizonById.get(id)?.zoneIds }
   })
   const maskId = `tree-names-${useId().replace(/:/g, '')}`
   const foundationsName = t('tree.foundations', { count: placed.folded })
@@ -414,6 +414,7 @@ export function ConstellationTree({
     () => orbitLayout(orbitNodes, { width, height, left: c.left, right: c.right, station }),
     [layoutKey],
   )
+  const flights = useMemo(() => flightPaths(orbitNodes, sky.at, { width, height: sky.height, left: c.left, right: c.right, station }), [sky])
   const centre = (id: string): Point => sky.at.get(id) ?? { x: 0, y: 0 }
   const stationAt: Point = { x: width / 2, y: sky.height - TREE.station.up }
   const done = (p: RegionProgress | undefined) => p?.state === 'done'
@@ -499,10 +500,16 @@ export function ConstellationTree({
   }, [picked])
   const routeSteps = routes.flatMap((route) => route.steps.map((step) => ({ ...step, from: hidden(step.from) && step.from !== PLANET ? FOUNDATIONS : step.from, owner: route.id })))
   // 两座灯塔共用的段只算一条；排法和路线没变就不重算（指到、选中不算）。
-  const routePaths = useMemo(
-    () => lighthousePaths(routeSteps, orbitNodes, sky.at, { width, height: sky.height, left: c.left, right: c.right, station }),
-    [sky, routeSteps.map(stepKey).join(' ')],
-  )
+  const keysOf = (steps: readonly RouteStep[]) => steps.map(stepKey).join(' ')
+  const routePaths = useMemo(() => flights(routeSteps), [flights, keysOf(routeSteps)])
+  // The ways in and out keep off the lighthouses' lines, and those out off those in: so pointing at one and picking it
+  // draw the same ways in. One out to the Foundations glyph flies the way in from it, the other way round.
+  const unflown = (steps: readonly RouteStep[]) => steps.filter((step) => !routePaths.has(stepKey(step)))
+  const [relatedSteps, pickedSteps] = [unflown(relatedRoutes), unflown(pickedRoutes)]
+  const relatedPaths = useMemo(() => flights(relatedSteps, routePaths), [routePaths, keysOf(relatedSteps)])
+  const pickedPaths = useMemo(() => (picked === related ? relatedPaths : flights(pickedSteps, routePaths)), [routePaths, relatedPaths, picked === related, keysOf(pickedSteps)])
+  const leadSteps = unflown(outSteps).map((step) => (step.to === FOUNDATIONS ? { from: FOUNDATIONS, to: step.from } : step))
+  const leadPaths = useMemo(() => flights(leadSteps, new Map([...routePaths, ...pickedPaths])), [routePaths, pickedPaths, keysOf(leadSteps)])
   // 平时只画通往下一座的航线；指到或选中一座时，另画它所依赖的每一座连过来的航线。
   const drawnSteps = [
     ...routeSteps,
@@ -510,20 +517,29 @@ export function ConstellationTree({
     ...relatedRoutes.map((step) => ({ ...step, owner: related })),
     ...outSteps.map((step) => ({ ...step, owner: picked, out: true })),
   ].filter((step, i, all) => (nodeOf.has(step.to) || ('out' in step && hasFoundations)) && !all.slice(i + 1).some((other) => other.from === step.from && other.to === step.to))
-  /** The line of a step: a lighthouse's route keeps its own when picked. One out to the Foundations glyph flies the way in from it, the other way round. */
+  /** A prerequisite drawn over what needs it (ADR 0008: in the fog under one in view, or the two need each other). */
+  const above = (from: string, to: string) => nodeOf.has(from) && nodeOf.has(to) && centre(from).y <= centre(to).y
+  /** Its line is dash and dot: the prerequisite is far ahead by its year, or stands higher than what needs it. */
+  const farStep = ({ from, to }: RouteStep) => prerequisiteFarAhead(folds.get(from)?.mainYear, folds.get(to)?.mainYear) || above(from, to)
+  /** The line of a step: a lighthouse's route keeps its own when picked. */
   const flown = (step: RouteStep): string => {
-    const route = routePaths.get(stepKey(step))
-    if (route) return route
-    if (step.to !== FOUNDATIONS) return step.from === picked && pickedLeads.includes(step.to) ? sky.flyOut(step.from, step.to) : sky.fly(step.from, step.to)
-    const back = sky.fly(FOUNDATIONS, step.from)
-    return back && `M${back.slice(1).split('L').reverse().join('L')}`
+    const key = stepKey(step)
+    const path = routePaths.get(key) ?? (step.from === picked ? leadPaths.get(key) : undefined) ?? pickedPaths.get(key) ?? relatedPaths.get(key)
+    if (path || step.to !== FOUNDATIONS) return path ?? ''
+    const back = leadPaths.get(stepKey({ from: FOUNDATIONS, to: step.from }))
+    return back ? `M${back.slice(1).split('L').reverse().join('L')}` : ''
   }
   const hintCaption = (kind: 'needs' | 'leads', link: TreeLink) => link.several ? null : [t(kind === 'needs' ? 'tree.buildsOn' : 'tree.leadsTo'), link.subject?.name].filter(Boolean).join(' · ')
   /** What a hint says large: the constellation, or how many of the other subject. */
   const hintName = (kind: 'needs' | 'leads', link: TreeLink) => link.several ? t('tree.acrossSeveral', { relation: t(kind === 'needs' ? 'tree.buildsOn' : 'tree.leadsTo'), subject: link.label, count: link.several.count }) : link.label
   const homeRoute = home && !done(byId.get(home)) && !drawnSteps.some((step) => step.to === home) ? home : null
   const homeStep = drawnSteps.find((step) => step.to === home)
-  const shipRoute = home && !done(byId.get(home)) ? (homeRoute ? sky.routes.get(home) : homeStep && flown(homeStep)) : undefined
+  const homeFrom = homeRoute === null ? null : (nodeOf.get(homeRoute)?.from ?? PLANET)
+  const homePath = useMemo(
+    () => (homeRoute === null || homeFrom === null ? undefined : [...flights([{ from: homeFrom, to: homeRoute }], routePaths).values()][0]),
+    [routePaths, homeRoute, homeFrom],
+  )
+  const shipRoute = homeRoute ? homePath : homeStep && !done(byId.get(home!)) ? flown(homeStep) : undefined
   // 往上滚的树从地面看起；下一座不在画面里时，滚到看得见它。
   const homeY = home ? centre(home).y : sky.height
   const lookAtScroll = useRef<number | null>(null)
@@ -626,7 +642,7 @@ export function ConstellationTree({
   /** How much of the tree is seen: on a phone the card stands along its foot. */
   const view = !wide && open ? Math.max(0, height - openHeight - TREE.openBar.gap) : height
   const scrolls = sky.height > view
-  // The hints at the edge: what the picked one leads to that is scrolled out of sight, and the other subject's.
+  // The hints at the edge: what the picked one leads to that is scrolled out of sight, what it builds on that is so over it, and the other subject's.
   const outOfSight = (id: string, from: number): 'up' | 'down' | null => {
     const node = orbitNodes.find((n) => n.id === id)
     if (!node || !scrolls) return null
@@ -636,7 +652,11 @@ export function ConstellationTree({
     return top < from ? 'up' : 'down'
   }
   const drawnLeads = pickedLeads.filter((id) => !hidden(id))
-  const outKey = (from: number) => drawnLeads.map((id) => outOfSight(id, from) ?? '-').join()
+  // One it builds on is looked for below: a hint says where one is that stands above, out of sight.
+  const drawnNeedsAbove = pickedRoutes.filter((step) => step.to === picked && above(step.from, step.to)).map((step) => step.from)
+  // Out of sight once its planet is, or under the fade along the top edge: the line then ends in nothing seen.
+  const needsUp = (from: number) => (scrolls ? drawnNeedsAbove.filter((id) => centre(id).y < from + 2 * TREE.openBar.inset) : [])
+  const outKey = (from: number) => [...drawnLeads.map((id) => outOfSight(id, from) ?? '-'), ...needsUp(from)].join()
   /** What a planet takes with its name, and the Foundations station with its. */
   const boxOf = (node: OrbitNode): Box => {
     const at = centre(node.id)
@@ -654,6 +674,7 @@ export function ConstellationTree({
         const way = outOfSight(id, from)
         return way ? [{ link: here(id), kind: 'leads' as const, way }] : []
       }),
+      ...needsUp(from).map((id) => ({ link: here(id), kind: 'needs' as const, way: 'up' as const })),
       ...bySubject(acrossAfter, 'leads').map((link) => ({ link, kind: 'leads' as const, way: 'across' as const })),
       ...bySubject(acrossBefore, 'needs').map((link) => ({ link, kind: 'needs' as const, way: 'across' as const })),
     ]
@@ -845,13 +866,13 @@ export function ConstellationTree({
               <path key={d} d={d} fill="none" className="starmap-tree-orbit" />
             ))}
             {placed.nodes.map((n) => {
-              const d = sky.routes.get(n.id)
+              const d = homePath
               if (!d || n.id !== homeRoute) return null
               const p = byId.get(n.id)
               const parent = n.from && n.from !== FOUNDATIONS ? nodeOf.get(n.from) : undefined
               const parentLit = !parent || (byId.get(parent.id)?.lit ?? 0) > 0 || parent.band === 'folded'
               const gold = (p?.lit ?? 0) > 0 && parentLit
-              const far = parent !== undefined && prerequisiteFarAhead(folds.get(parent.id)?.mainYear, folds.get(n.id)?.mainYear)
+              const far = parent !== undefined && farStep({ from: parent.id, to: n.id })
               return (
                 <g key={n.id} opacity={picked ? TREE.pickFade : undefined} data-tree-branch={n.id} data-tree-from={n.from ?? undefined} data-tree-far={far || undefined}>
                   <SpaceRoute d={d} gold={gold} far={far} />
@@ -859,7 +880,7 @@ export function ConstellationTree({
               )
             })}
             {drawnSteps.map((step) => {
-              const far = prerequisiteFarAhead(folds.get(step.from)?.mainYear, folds.get(step.to)?.mainYear)
+              const far = farStep(step)
               const own = step.owner === picked || step.owner === related
               // What comes straight before it is bright; the way further back is only hinted at.
               const back = own && step.to !== step.owner && !lighthouses.includes(step.owner!)
