@@ -50,3 +50,7 @@ const motion = useMotionSurface({ role: 'surface', open, surface, origin, backdr
 ## 减弱动效
 
 由 hook 统一处理，组件不用判断：开关都是 200ms 线性淡入淡出，没有位移、缩放和背后后退；拖动仍然跟手。没有布局（jsdom）或标签页在后台时立即完成。测试里要看过程，用 `tests/fakes/layout.ts`。这台 Windows 若关了系统动画，浏览器会报告减弱动效，截图时显式指定 `reducedMotion: 'no-preference'`。
+
+## 守卫
+
+`tests/component/motionGuard.test.ts`（随 `npm test` 进两道门禁）和 `npm run check:motion` 跑 `scripts/check-motion.mjs`，在 `src/`（除 `src/motion`、`src/dev`）里拦新增的：写死的动画时长、自定义 `cubic-bezier`、`@keyframes`、浮层自写的进退场、绕过 `@/motion` 的导入、`element.animate()`。已有的记在 `scripts/motion-baseline.json`，按文件和内容记，只减不增；改掉一处后跑 `node scripts/check-motion.mjs --prune`。内容动画（角色、提醒、星星呼吸）在脚本的 `CONTENT_ANIMATIONS` 里写名字和理由；单个误报在那一行写 `motion-ok: <理由>`。
