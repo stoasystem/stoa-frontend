@@ -27,12 +27,19 @@ gh pr create --base main
 ## 门禁
 
 `.github/workflows/redesign-gate.yml` 对 base 为 `main`（以及将来的 `redesign/cute`）的每个 PR
-依次跑，任何一步红都不能合：
+并行跑下面几个 job，任何一个红都不能合：
 
-```
-lint → typecheck → check:api-contract → check:untranslated → check:contrast
-→ test → test:release → publisher 测试 → build → dist e2e
-```
+| job | 跑什么 |
+| --- | --- |
+| `checks` | 依赖审计 → lint → typecheck → check:api-contract → check:untranslated → check:eszett → check:contrast → test:release → verify-release 单跑 → publisher 测试 |
+| `unit` | `npm test`，切 2 片 |
+| `e2e` | build → 装 Chromium → dist e2e，切 2 片，每片自己 build |
+| `gate` | 汇总：上面每个 job 都是 success 才绿，失败、取消、跳过都算红 |
+
+- 汇总 job 的名字必须是 `Redesign gate`，一字不差：`main` 的分支保护按这个名字要求检查通过，改了名，PR 就一直等一个
+  不会来的检查。它写着 `if: always()`，因为 GitHub 把被跳过的必需检查当作通过。
+- 加新 job 时，把它加进 `gate` 的 `needs`，否则它红了也拦不住合并。改片数时，`matrix.shard` 和命令里的 `/2` 一起改。
+  这几条都由 `tests/release/verify-release.test.mjs` 钉着。
 
 与 `deploy-production.yml` 的门同源（同样的 action 版本、Node 22、`npm ci` 参数，API 契约同样实时拉
 `stoa-backend` main 的路由清单）。dist e2e（[#29](https://github.com/stoasystem/stoa-frontend/issues/29)）打刚 build 出来的 dist，后端是 mock，
@@ -68,9 +75,9 @@ lint → typecheck → check:api-contract → check:untranslated → check:contr
 
 ## 合并
 
-- 门禁要在 PR 的**最新提交**上跑完并且是绿的，再合。仓库没有设必需检查，所以**不要用 `gh pr merge --auto`**：
-  它会立刻合入，不等门禁。门禁测的是合并提交，`main` 移动时不会重新触发；`main` 在这期间变过的话，
-  先重跑一次（Actions 里 Re-run，或推一次 head）。
+- 门禁要在 PR 的**最新提交**上跑完并且是绿的，再合。`main` 的分支保护要求 `Redesign gate` 通过，管理员也不例外。
+  仍然**不要用 `gh pr merge --auto`**：门禁一绿它就合入并部署，等不到下面说的审计和用户确认。
+  门禁测的是合并提交，`main` 移动时不会重新触发；`main` 在这期间变过的话，先重跑一次（Actions 里 Re-run，或推一次 head）。
 - 碰到红线（认证、路由守卫、发布投递与工作流、写入边界、密钥等）的改动，合并前必须有不共享上下文的独立审计，
   结论贴在 PR 上，写改动的人不能自审。
 - 合入 `main` 即部署生产，每次都要先得到用户确认。部署跑完后再关票。
