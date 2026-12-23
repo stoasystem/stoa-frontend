@@ -233,7 +233,7 @@ export function clusterPanels(wide: boolean, bottomInset: number, style: Pick<CS
  * keeps its place over the docked composer. Set on the element, not in state: it follows the
  * sheet and the card as they move, measured with the canvas keep-outs.
  */
-const ZOOM_FLOORS = '[data-carousel-card], [data-learning-order], [data-star-sheet]'
+const ZOOM_FLOORS = '[data-carousel-card], [data-learning-order], [data-star-sheet], [data-star-sheet] > *, [data-starmap-overlay] > [data-motion-copy]'
 const ZOOM_FLOOR_GAP = 8
 /** The onboarding cards over the map, and the stage width under which one reaches the pair's lane (`CARD_BAND`). */
 const ONBOARDING_CARDS = '[data-about-you], [data-first-question]'
@@ -1764,13 +1764,13 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           </p>
         )}
 
-        {currentStar && currentNebula && (
+        {(!wide || (currentStar && currentNebula)) && (
           <div data-starmap-overlay ref={cardRef}>
-            {wide ? (
-              <StarCard demo={demo} map={map} star={currentStar} nebula={currentNebula} reducedMotion={reducedMotion} />
+            {!wide ? (
+              // There with no star too, to see itself out.
+              <StarSheet demo={demo} map={map} star={currentNebula && currentStar ? currentStar : null} reducedMotion={reducedMotion} onClose={letGo} onRest={setSheetRest} />
             ) : (
-              // Each star opens its sheet collapsed (#139).
-              <StarSheet key={currentStar.unitId} demo={demo} map={map} star={currentStar} nebula={currentNebula} reducedMotion={reducedMotion} onRest={setSheetRest} />
+              currentStar && currentNebula && <StarCard demo={demo} map={map} star={currentStar} nebula={currentNebula} reducedMotion={reducedMotion} />
             )}
           </div>
         )}
