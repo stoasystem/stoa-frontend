@@ -79,6 +79,10 @@ export function createProgress({ onFrame, onArrive }: { onFrame: () => void; onA
     get value() {
       return value
     },
+    /** 1/ms. */
+    get speed() {
+      return velocity
+    },
     get running() {
       return pace !== null
     },
