@@ -23,7 +23,7 @@ import type { PlanetBody } from '@/features/solarSystem/planetArt'
 import { readTheme } from '@/features/starmap/components/StarMapView'
 import { subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import { EdgeHint, HINT_HEIGHT, HINT_ROOM, HintLines, LinkHeading, LinkLine, WayOut, type TreeHint, type TreeLink } from '@/features/starmap/components/TreeLinks'
-import { inRegion, regionById, regionProgress, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
+import { inRegion, membersOf, regionById, regionProgress, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import { foldConstellations, prerequisiteFarAhead, type ConstellationBand } from '@/features/starmap/fold/constellationFold'
 import { dependencyRoutes, directNeeds } from '@/features/starmap/fold/dependencies'
 import { placeHints, type Box, type HintWant } from '@/features/starmap/fold/edgeHints'
@@ -575,7 +575,8 @@ export function ConstellationTree({
   const openAt = open ? centre(open.region.regionId) : null
   const openWidth = wide ? Math.min(TREE.openBar.width, width - 2 * TREE.openBar.inset) : width - c.left - c.right
   // What it holds, by name, so its short name never has to say it all (the user, 2026-12-22).
-  const openStars = open ? open.region.units.flatMap((unitId) => map.stars.find((star) => star.unitId === unitId) ?? []) : []
+  // The same stars its fraction counts (#874).
+  const openStars = open ? membersOf(map, open.region) : []
   // The other subject's constellations it is tied to (#868).
   const across = useMemo(() => crossSubjectLinks(map, extras.horizonChapters), [map, extras.horizonChapters])
   const here = (id: string): TreeLink => ({ id, label: short(id), known: reached(id), horizon: horizonById.has(id) })
