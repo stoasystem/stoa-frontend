@@ -65,6 +65,40 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
   })
 }
 
+for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+  test(`the notifications open out of the bell and go back, at ${viewport.width}`, async ({ page, backend }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.setViewportSize(viewport)
+    new StudentWorld(backend).install()
+    await signInAsStudent(page)
+    await watch(page)
+    const bell = page.getByRole('button', { name: /^Notifications/ }).first()
+    const panel = page.getByRole('dialog', { name: 'Notifications' })
+    await bell.click()
+    await expect(page.locator('[data-notification-panel]:not([data-motion-moving])')).toBeVisible()
+    const box = (await panel.boundingBox())!
+    expect((await seen(page)).filter((frame) => frame.clip).length).toBeGreaterThan(3)
+
+    await page.keyboard.press('Escape')
+    await expect(panel).toHaveCount(0)
+    await expect(bell).toBeFocused()
+    await expect(page.locator('[data-motion-copy]')).toHaveCount(0)
+    const closing = await seen(page)
+    expect(closing.length).toBeGreaterThan(2)
+    // The copy starts where the panel was, though the bar around it is blurred.
+    expect(Math.abs(closing[0].width - box.width)).toBeLessThanOrEqual(1)
+    expect(Math.abs(closing[0].top - box.y)).toBeLessThanOrEqual(24)
+
+    // The bell again and again: it ends open, once.
+    for (let press = 0; press < 5; press += 1) {
+      await bell.click()
+      await page.waitForTimeout(50)
+    }
+    await expect(page.locator('[data-notification-panel]:not([data-motion-moving])')).toHaveCount(1)
+    await expect(page.locator('[data-motion-copy]')).toHaveCount(0)
+  })
+}
+
 test('with the keyboard a menu is simply there and gone, and pressed again and again it ends open', async ({ page, backend }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.setViewportSize({ width: 1280, height: 800 })
