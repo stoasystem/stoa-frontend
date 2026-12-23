@@ -30,8 +30,10 @@ const find = (target: MotionTarget | undefined) => (!target ? null : typeof targ
 
 /** `--motion-reduced`: the linear crossfade that stands in for all of it. */
 function reducedMs() {
-  const value = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--motion-reduced'))
-  return Number.isFinite(value) ? value : 200
+  const said = getComputedStyle(document.documentElement).getPropertyValue('--motion-reduced').trim()
+  const value = Number.parseFloat(said)
+  // The build writes `200ms` as `.2s`.
+  return Number.isFinite(value) ? value * (/[\d.]s$/.test(said) ? 1000 : 1) : 200
 }
 
 /** Inline styles painted over the component's own, and put back as they were. */
