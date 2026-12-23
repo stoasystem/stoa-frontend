@@ -469,9 +469,8 @@ function StarQuizEntry({ star }: { star: Star }) {
  * (`--page-bottom-inset`). It hangs from the top of that band, as tall as its content (card 136 follow-up: while it is
  * open the top right's stack folds away, so the band is the whole right
  * column); taller than it, the card scrolls as one, no scroll inside it. The card is open
- * only on a wide constellation page, where card 142 keeps the "− Level +" control at the
- * top as the only zoom (the corner pair folds away there): the card keeps the stage's own
- * 24 px margin on the right.
+ * only on a wide constellation page, which has no zoom buttons (#873): the card keeps the
+ * stage's own 24 px margin on the right.
  */
 /** The zoom pair's lane: 48 wide and 12 to spare, `--starmap-zoom-lane` in the tokens. */
 export const ZOOM_LANE = 60

@@ -8,11 +8,11 @@
  * differ star by star, and names placed clear of each other. Stars outside
  * the focus are never drawn one by one, and nothing is blurred per frame.
  */
-import { CHOSEN, crispWidth, DOT_CUT, dotBoxFor, FLAT_DOT, FLAT_GLYPH, GLYPH_LARGE, GLYPH_SMALL, HOVER, STAR_INK, WAITING_RING_ALPHA, PRESS, SMALL_CUT_BELOW, type DotCut, type GlyphCut } from '@/features/starmap/render/glyph'
+import { CHOSEN, crispWidth, DOT_CUT, dotBoxFor, FLAT_DOT, FLAT_GLYPH, GLYPH_LARGE, GLYPH_SMALL, HOVER, STAR_INK, WAITING_RING_ALPHA, PRESS, SMALL_CUT_BELOW, STATE_GLYPH, type DotCut, type GlyphCut } from '@/features/starmap/render/glyph'
 import { drawFigures, drawHorizon, FIGURE_HOVER, figureBox, figureDrawnBox, figureNameAlpha, LINE_LOOK, lineScale, type FigureStats } from '@/features/starmap/render/constellations'
 import { FLAT_INK, flatInkOf, fontsOf, withAlpha } from '@/features/starmap/render/flatInk'
 import { haloInk, LABEL_TYPE, labelFont, labelLineHeight, readableInk, truncateLabel, type LabelFace } from '@/features/starmap/render/labelType'
-import { drawFlashes, drawLineDraws, drawLiveMarks, drawStar, drawUnlockIgnites, drawUnlockLines, markAmount, starReach, unlockLooks } from '@/features/starmap/render/constellation137'
+import { drawFlashes, drawLineDraws, drawLiveMarks, drawStar, drawUnlockIgnites, drawUnlockLines, markAmount, sparklePath, starReach, unlockLooks } from '@/features/starmap/render/constellation137'
 import { aroundDiscWide, wrapWholeWords, backingBox, belongsTo, boxesOverlap, boxHitsCircle, coversAny, keyStars, leaderLine, nearerStars, ownerUnclear, placeInsisting, placeLabel, regionKeyStars, type Box, type Circle, type Segment } from '@/features/starmap/render/labels'
 import { CLUSTER_FRAME, DRAG, LANDING_MARK, panoramaDot, panoramaLook, ramp, reachFade, REVEAL, type Ramp } from '@/features/starmap/view/semanticZoom'
 import { createTileCache, nebulaStateKeys, tileKey, tileSizeFor, TILE_REACH, type TileCache } from '@/features/starmap/render/nebulaTiles'
@@ -645,9 +645,11 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       const onScreen = (px: number, py: number, r: number) => px + r > 0 && py + r > 0 && px - r < width && py - r < height
       // Around a chosen nebula the others step back; `chosenAmount` and `nebulaLift` ease it in and out (#134).
       const chosenAmount = frame.chosenAmount ?? (frame.chosenNebula >= 0 ? 1 : 0)
+      // #873：矮屏上路线在页头旁边的一小块里（panels.aside），旁边的星座会压到页头和路线上：进了星座就让它们退掉。
+      const besides = (n: number) => viewport.panels?.aside !== undefined && (frame.attention?.flow?.focus ?? -1) >= 0 && n !== frame.attention!.flow!.focus
       const nebulaDim = (n: number) => {
         const lift = frame.nebulaLift ? frame.nebulaLift[n] ?? 0 : n === frame.chosenNebula ? 1 : 0
-        return 1 - (1 - Math.max(frame.dim, 0.6)) * chosenAmount * (1 - lift)
+        return (1 - (1 - Math.max(frame.dim, 0.6)) * chosenAmount * (1 - lift)) * (besides(n) ? 1 - (frame.levelAmount ?? 0) : 1)
       }
       const tileOf = (n: number, reach: number) => {
         const nebula = scene.nebulae[n]
@@ -843,7 +845,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       const placed: Box[] = []
       // The phone's zoom buttons (#76, #144): no name goes under them. With a star
       // chosen they move up into the top band, and the sheet has the bottom.
-      if (viewport.sheet !== undefined && !((frame.starFocus ?? 0) > 0)) {
+      // A constellation has none (#873); what stands over it is in `keepOut`.
+      if (viewport.sheet !== undefined && !figured && !((frame.starFocus ?? 0) > 0)) {
         const corner = REVEAL.phoneZoomCorner
         const inset = Math.max(0, viewport.sheet - sheetBand(0))
         placed.push({ x0: width - corner.width, y0: height - inset - corner.height, x1: width, y1: height })
@@ -877,7 +880,14 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       // 卡 138 B：连线按星框缩放、对齐设备像素，在星外留缝。
       // 卡 139 补：鼠标悬停的星座提亮（引擎已缓动）。
       const glowOf = (n: number) => (frame.figureGlow ? frame.figureGlow[n] ?? 0 : 0)
-      const lineLook = { box: box137, dpr, reach: radiusOf, glow: glowOf }
+      // #872：光到了点亮的星（四芒，没有环）：里面透出一层冷白，金色仍在底下。
+      const sparkle = (c: CanvasRenderingContext2D, i: number, energy: number) => {
+        c.globalAlpha = energy * 0.75
+        c.fillStyle = flatInk.flow
+        sparklePath(c, x[i], y[i], STATE_GLYPH.lit.tip * box137 * (0.62 + 0.5 * energy), STATE_GLYPH.lit.waist * 0.8)
+        c.fill()
+      }
+      const lineLook = { box: box137, dpr, reach: radiusOf, glow: glowOf, sparkle }
       // 卡 138 A：转盘单独画的天区：连线与星画进离屏图，分辨率随虚化降低，放大贴回即是虚化（不靠 ctx.filter，Safari 也一样）。
       const drawCarousel = (car: NonNullable<SceneFrame['carousel']>, box: number, dimOf: (n: number) => number) => {
         const drawn: NonNullable<RenderStats['carousel']> = []
@@ -885,7 +895,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         for (let n = 0; n < nebulaCount; n += 1) {
           if (car.shown[n] !== 1 || car.alpha[n] < 0.01) continue
           const k = car.scale[n]
-          const regionFrame: SceneFrame = { ...frame, ox: car.ox[n], oy: car.oy[n], scale: frame.scale * k, glyphSize: frame.glyphSize * k }
+          // 光流不在转盘的离屏图上走（那里的坐标不是画面的）。
+          const regionFrame: SceneFrame = { ...frame, attention: frame.attention && { ...frame.attention, flow: undefined }, ox: car.ox[n], oy: car.oy[n], scale: frame.scale * k, glyphSize: frame.glyphSize * k }
           const own = scene.figures!.filter((f) => f.nebula === n)
           const members: number[] = []
           for (let i = 0; i < count; i += 1) if (scene.nebula[i] === n) members.push(i)
@@ -949,9 +960,9 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       // 卡 137：刚点亮的星所在星座、收集完成的星座，金线描一遍。
       if (figured) {
         const k = lineScale(box137)
-        drawLineDraws(ctx, scene, frame, colours, () => crispWidth(LINE_LOOK.lit * k, dpr), (i) => (i >= 0 ? radiusOf(i) : 0) + LINE_LOOK.gap * k)
+        drawLineDraws(ctx, scene, frame, colours, () => crispWidth(LINE_LOOK.lit * k, dpr), (i) => (i >= 0 ? radiusOf(i) : 0) + LINE_LOOK.gap * k, k)
         // 卡 137 补：解锁的金线，从刚点亮的星描向它解锁的星。
-        drawUnlockLines(ctx, frame, colours, crispWidth(LINE_LOOK.lit * k, dpr), (i) => radiusOf(i) + LINE_LOOK.gap * k, { width, height })
+        drawUnlockLines(ctx, scene, frame, colours, crispWidth(LINE_LOOK.lit * k, dpr), (i) => radiusOf(i) + LINE_LOOK.gap * k, { width, height }, k)
       }
       const linkFrame = figured ? { ...frame, lineReveal: { bridges: 0, tiers: frame.lineReveal.tiers.map(() => 0) } } : frame
       // 卡 136：选中星的环与它下方的星名，去向名让开。
@@ -1140,6 +1151,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         drawLiveMarks(ctx, frame, colours, live, (i) => box137 * grown(i) * lift(i), (i) => starAlpha[i] * kept(i), startShare, (i) => markAmount({ hover: lifted(i), chosen: i === frame.focusStar, recommended: true }), (i) => (unlocking?.get(i)?.waiting ? STATE_WAITING : state[i]))
         drawFlashes(ctx, frame, colours, () => box137)
         drawUnlockIgnites(ctx, frame, colours, () => box137)
+        for (const light of frame.attention?.flow?.lights.values() ?? []) light.draw(ctx, { ink: { core: flatInk.flow, glow: colours.ice ?? STAR_INK.ice }, scale: lineScale(box137) })
       }
       // Live marks (progress arcs, the recommendation, review pips, skills):
       // glyphs only; the recommended star has its ring at every zoom.
@@ -1238,7 +1250,9 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       // controls: the placer only considers spots inside this area. A name
       // that gains or loses its place fades in or out (`labelFadeMs`) instead
       // of blinking, and keeps its place and side while it can.
-      const labelArea: Box = { x0: 0, y0: viewport.top ?? 0, x1: width, y1: height - (viewport.bottom ?? 0) }
+      // #873：矮屏上路线在页头旁边，名字也只在那一块里。
+      const asideArea = viewport.panels?.aside
+      const labelArea: Box = asideArea ? { x0: asideArea.left, y0: asideArea.top, x1: asideArea.right, y1: asideArea.bottom } : { x0: 0, y0: viewport.top ?? 0, x1: width, y1: height - (viewport.bottom ?? 0) }
       // The galaxy names' letters, while clearly drawn: a name keeps off them if it has
       // anywhere else to go, and sits on its dark backing if it must sit there.
       const galaxyCovers: readonly Box[] = scene.galaxy ? galaxyNames.boxes : []
@@ -1297,7 +1311,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         for (const [f, figure] of scene.figures!.entries()) {
           // 卡 139 补：页面标题写着的那座（第 1 级转盘正中），画布不再写它的名字；
           // 卡 140：进到哪一座（第 2、3 级），页头已写它的名字，画布上也不重复。
-          if (figure.nebula === titled || figure.nebula === frame.chosenNebula) continue
+          if (figure.nebula === titled || figure.nebula === frame.chosenNebula || besides(figure.nebula)) continue
           // 锚在星座的实际星位上；放大到星座出了画面时只看画面里的那部分星。
           const whole = figureDrawnBox(figure, frame)
           if (whole.x1 < 0 || whole.x0 > width || whole.y1 < area.y0 || whole.y0 > area.y1) continue

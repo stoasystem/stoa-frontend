@@ -49,6 +49,28 @@ const motion = useMotionSurface({ role: 'surface', open, surface, origin, backdr
 
 例子：`src/components/ui/dialog.tsx`（受控、portal、无 `anchor`）、`src/features/ask/AskHost.tsx`、`src/features/chapter/StageAsk.tsx`；副本退场的面板 `src/components/notifications/NotificationCenter.tsx`；最小的受控浮层在 `tests/component/motionSurface.test.tsx`；手感在 `/src/dev/components.html` 的 Motion 一节。
 
+## 沿路线走的光
+
+画布上一条有先后的路线，用光从一站递到下一站，说明先学哪个：`createLightFlow('guide')`（`src/motion/lightFlow.ts`）。组件只选角色名、给出路线；快慢、停留、光的大小都在 `roles.ts` 的 `LIGHT_ROLES`。
+
+```ts
+const light = createLightFlow('guide')
+// 每帧：
+const more = light.step(now, wanted)     // wanted：这会儿该不该走；返回还要不要下一帧
+light.lay({ legs, current, stops })      // 这一帧路线画在哪
+light.draw(ctx, { ink, scale })          // 画完各站之后
+```
+
+- `legs[i]` 是第 i 站到第 i+1 站画出来的线，一串点；弯线先取成点。`current` 是正在学的那一站，没有给 -1。`stops` 可以不给，光照样走，只是没有「接住」。
+- **它自己决定走哪段**：先完整走一遍，再隔几秒从上一站往 `current` 递一次；没有 `current` 就走完一遍停下（`finished`）。
+- **打断**：把 `wanted` 传成 `false`，它带着现有速度收到最近一站，不要自己隐藏或重置它。路线要离开画面时第三个参数传 `true`，边收边淡。再传 `true` 就接着走；隔了 `away` 才从头走。
+- **页面隐藏**时不会再有帧，要自己调一次 `step(now, false)`，它才知道离开了多久。
+- 它是常驻动效，占 `ATTN_MAX_LIVE` 的一个名额：同一画面上别超出。
+- **减弱动效**时不要 `step`，改画 `drawRouteArrows(ctx, legs, colourOf)`：每段正中一个小箭头。
+- 颜色用 `--starmap-flow`（光头）与 `--starmap-ice`（尾巴、余辉）；不要用金色，金色只表示学过。
+
+例子：`src/features/starmap/engine/starMapEngine.ts` 的 `stepLights`，`src/features/starmap/render/constellations.ts` 里的 `lay`。
+
 ## 什么时候不加
 
 高频操作（换题、切标签、勾选）、键盘触发的切换、练习里的对错反馈前后：立即生效，或只用按压反馈。动效要说明「从哪来、到哪去」；说明不了的就不加。边打字边变的结果列表也不加：只有面板本身开、关时动。

@@ -249,7 +249,7 @@ describe('the unlock line only between two stars on screen', () => {
       },
     }) as unknown as CanvasRenderingContext2D
     const frame = { x: Float32Array.from(x), y: Float32Array.from(y), attention: { time: 0, still: false, flashes: [], draws: [], unlocks: [{ from: 0, star: 1, ms: ATTN.unlock.delay + ATTN.unlock.draw / 2 }] } } as unknown as SceneFrame
-    drawUnlockLines(ctx, frame, { lit: '#fc0' } as never, 2, () => 4, { width: 800, height: 600 })
+    drawUnlockLines(ctx, {}, frame, { lit: '#fc0' } as never, 2, () => 4, { width: 800, height: 600 })
     return count
   }
   it('draws it when both ends are on screen, and not when the unlocked star is off it', () => {
