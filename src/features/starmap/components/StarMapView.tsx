@@ -30,11 +30,13 @@
  * trail back (galaxy, subject, nebula), and the subjects are planets beside it.
  *
  * The zoom is continuous (#134): the wheel and trackpad scroll by how far
- * they scroll, the + / - keys and the bottom right buttons by ×1.5, a pinch
- * and a double tap in the engine. The route follows what is chosen, never the zoom.
+ * they scroll, the + / - keys and the overview's bottom right buttons by ×1.5, a pinch
+ * and a double tap in the engine. In a constellation (#873) there are no zoom
+ * buttons: once zoomed in past the whole of it, one button goes back to it.
+ * The route follows what is chosen, never the zoom.
  */
 import * as Dialog from '@radix-ui/react-dialog'
-import { ArrowUp, ChevronLeft, Flame, GalleryHorizontal, Minus, Plus, RotateCcw, Sparkles, X } from 'lucide-react'
+import { ArrowUp, ChevronLeft, Flame, GalleryHorizontal, Minimize2, Minus, Plus, RotateCcw, Sparkles, X } from 'lucide-react'
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useTranslation, type UseTranslationResponse } from 'react-i18next'
 import { createPortal } from 'react-dom'
@@ -53,7 +55,7 @@ import { StarSheet } from '@/features/starmap/components/StarSheet'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
 import { glowingNext } from '@/features/starmap/constellation/regions'
 import { ConstellationNav } from '@/features/starmap/components/ConstellationNav'
-import { RegionHeading, regionMembers, regionProgressOf, withoutStar, ZoomLevelControl, type ZoomLevel } from '@/features/starmap/components/RegionShell'
+import { RegionHeading, regionMembers, regionProgressOf, withoutStar, type ZoomLevel } from '@/features/starmap/components/RegionShell'
 import { subjectStepOf, useSubjectArrows, useSubjectStep } from '@/features/starmap/components/SubjectStep'
 import { Carousel } from '@/features/starmap/components/CarouselCard'
 import { ConstellationTree } from '@/features/starmap/components/ConstellationTree'
@@ -75,7 +77,7 @@ import type { ClusterPanels } from '@/features/starmap/view/camera'
 import { nebulaDiscs } from '@/features/starmap/view/geometry'
 import { arrowDirection, courseNebulae, nearestInDirection } from '@/features/starmap/view/keyboardOrder'
 import { isWide, nebulaFocusSpot, NEBULA_FOCUS_HEIGHT, outerTarget, pathForTarget, sheetBand, starHintSpot, starLinkSize, type LayerTarget, type StarCardFocus } from '@/features/starmap/view/layers'
-import { bubbleKeepout, CAROUSEL, carouselSlot, CHOICE, SHEET, ZOOM } from '@/features/starmap/view/semanticZoom'
+import { bubbleKeepout, CAROUSEL, carouselSlot, CHOICE, CLUSTER_FRAME, SHEET, ZOOM } from '@/features/starmap/view/semanticZoom'
 import { ringNeighbour, SKY_WRAP } from '@/features/starmap/view/sky'
 import { cn } from '@/lib/utils'
 import '@/features/starmap/starmap.css'
@@ -229,6 +231,32 @@ export function clusterPanels(wide: boolean, bottomInset: number, style: Pick<CS
   const px = (name: string) => parseFloat(style.getPropertyValue(name)) || 0
   const card = wide ? STAR_CARD_PLACE.right + px('--starmap-card-width') : 0
   return { card: Math.round(card), inset: Math.round(bottomInset) }
+}
+
+/**
+ * #873：手机第 2 级的路线占满页头与底部之间，两边都从画出来的量：页头连同「先学」胶囊的下沿，
+ * 星座导航与它上面那枚帮助钮的上沿（`ClusterPanels.head`、`nav`）。还没排版（jsdom、页头还是第 1 级的）时不给。
+ * 舞台很矮（手机横放）时页头底下没有地方：给出页头旁边、第一行控件与导航之间的那一块（`aside`），宽屏的布局也一样。
+ */
+export function zoneBand(stage: HTMLElement, wide: boolean, headBottom: number): Pick<ClusterPanels, 'head' | 'nav' | 'aside'> {
+  const origin = stage.getBoundingClientRect()
+  const nav = stage.querySelector('[data-constellation-nav]')?.getBoundingClientRect()
+  // 左边：宽屏是路径，手机是星座页头；右边：宽屏是右上那一叠，手机到画布边。
+  const boxes = (selector: string) => [...stage.querySelectorAll(selector)].map((element) => element.getBoundingClientRect()).filter((box) => box.width > 0 && box.height > 0)
+  const before = boxes(wide ? '[data-starmap-top-where] [data-starmap-where]' : '[data-starmap-phone-top] [data-region-heading]')
+  const after = wide ? boxes('[data-starmap-top-tools] > *') : []
+  if (origin.height < CLUSTER_FRAME.aside.belowPx && nav && nav.height > 0 && before.length > 0) {
+    const left = Math.max(...before.map((box) => box.right)) - origin.left
+    const right = Math.min(origin.right, ...after.map((box) => box.left)) - origin.left
+    return { aside: { left: Math.round(left), right: Math.round(right), top: 0, bottom: Math.round(nav.top - origin.top) } }
+  }
+  if (wide) return {}
+  const head = headBottom > 0 && stage.querySelector('[data-starmap-phone-top] [data-region-heading]') ? headBottom : undefined
+  if (!nav) return { head }
+  if (nav.height === 0) return { head }
+  // 帮助圆钮停在导航上方；星卡收起时它还在往下落，所以按停稳的位置算，不量它这一刻在哪。
+  const help = Math.max(0, ...boxes('[data-starmap-help-corner]').map((box) => box.height + ZOOM_FLOOR_GAP))
+  return { head, nav: Math.ceil(origin.bottom - nav.top + help) }
 }
 
 /**
@@ -433,7 +461,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     glyph: 12,
     nebulae: [],
     focus: null,
-    zoom: { starPx: 0, band: 'panorama', atMin: true, atMax: false, pickable: false, wholeView: true, level: 1, percent: 0 },
+    zoom: { starPx: 0, band: 'panorama', atMin: true, atMax: false, pickable: false, wholeView: true, level: 1, percent: 0, beyond: false },
   })
   const cardRef = useRef<HTMLDivElement>(null)
   // The phone's star sheet at rest: how tall (#139). The way back to the star sits above it.
@@ -592,7 +620,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       engine.setViewport(Math.round(rect.width), Math.round(rect.height), canvasPixelRatio(), {
         ...controlBands(isWideNow, bottomInset, demo, topLineNow.current),
         sheet: isWideNow ? undefined : sheetBand(bottomInset),
-        panels: clusterPanels(isWideNow, bottomInset, style),
+        panels: { ...clusterPanels(isWideNow, bottomInset, style), ...zoneBand(stage, isWideNow, topLineNow.current) },
       })
       setWide(isWideNow)
       setStageSize({ width: Math.round(rect.width), height: Math.round(rect.height), bottomInset })
@@ -1105,37 +1133,14 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
 
   // 卡 137：另一个星座区，飞过去（第 2 级）。
   const goRegion = (nebulaId: string) => chooseRef.current({ layer: 'nebula', nebulaId })
-  // 对准的星座里的星，按学习顺序。
-  const regionStars = useMemo(() => (shellNebula ? regionMembers(map, shellNebula.topicId) : []), [map, shellNebula])
-  // 第 2 级的 + 选中这个区接着学的星；第 3 级的 + 放大画布。− 退一级：第 3 级回到整座星座，第 2 级回全景。
-  const zoomOut = () => {
-    const engine = engineRef.current
-    if (level === 3 && shellNebula) {
-      if (target.layer === 'star') letGo()
-      engine?.focusRegion(shellNebula.topicId)
-      return
-    }
-    if (target.layer === 'map') engine?.toOverview()
-    else letGo()
-  }
-  // 卡 142：宽屏星座页（第 2、3 级）只留「− Level +」这一个缩放，右下角那一对在这里收起。
-  const zoomLevel =
-    wide && level > 1 && shellNebula ? (
-      <ZoomLevelControl
-        level={level === 3 ? 3 : 2}
-        onOut={zoomOut}
-        onIn={() => {
-          if (level === 3) {
-            engineRef.current?.step('in')
-            return
-          }
-          const nextId = regionProgressOf(map, shellNebula.topicId)?.nextUnitId
-          const star = regionStars.find((s) => s.unitId === nextId) ?? regionStars.find((s) => s.state !== 'lit') ?? regionStars[0]
-          if (star) chooseRef.current({ layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId })
-        }}
-        inDisabled={level === 3 ? visible.zoom.atMax : regionStars.length === 0}
-      />
-    ) : null
+  // #873：星座里没有缩放按钮；放大离开整座、又没开星卡时，右下角给一枚「回到整座」。
+  const inZone = figuredSky && level > 1 && shellNebula !== undefined
+  const backToWhole = inZone && !currentStar && visible.zoom.beyond
+  // 手机上路线占满页头与底部之间：页头换成星座的、导航出现时重新量一次。
+  const zoneId = shellNebula?.topicId
+  useLayoutEffect(() => {
+    remeasure.current?.()
+  }, [wide, navUp, zoneId, helpShown])
   // 卡 138 A：转盘在第 1 级对准学科时出现；信息卡的高度交给画布，正中星座框让出它。
   const carouselUp = figuredSky && target.layer === 'map' && level === 1 && stars.length > 0 && carousel !== null
   // 卡 140：第 1 级默认是学科星座树，可切回转盘；?view=carousel 直接进转盘。
@@ -1397,7 +1402,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   )
   const tallyShown = wide && (map.summary.streakDays > 0 || map.summary.score > 0)
   const cardOpenWide = wide && Boolean(currentStar && currentNebula)
-  // A card opened from inside the stack (Level +, a star picked from the search; the constellation list on the name's ▾) hides the control the
+  // A card opened from inside the stack (a star picked from the search; the constellation list on the name's ▾) hides the control the
   // focus was on: the focus goes to the card, not to the page. Again a frame later, for a dialog that
   // hands the focus back to its trigger (now hidden) as it closes. The card closed and the stack back,
   // the focus returns to that control, if nothing else has it.
@@ -1580,7 +1585,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
               >
                 {subjectFold}
                 <div data-starmap-tools-row className="flex max-w-full flex-wrap items-center justify-end gap-2">
-                  {zoomLevel}
                   {findTools}
                   {statusStrip}
                 </div>
@@ -1864,9 +1868,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           tap and + / - zoom too; these two are the way with one pointer or one
           finger and no gesture (WCAG 2.5.1). Disabled at either end of the zoom.
           After the constellation tree in the DOM: the tree's box reaches the corner and would cover it.
-          Card 142: not on a wide constellation page, where "− Level +" at the top is the only zoom.
+          Not in a constellation (#873), nor beside an open card: it fits the screen as it is, and the way back once zoomed in is below.
         */}
-        {stars.length > 0 && !zoomLevel && (
+        {stars.length > 0 && !inZone && !cardOpenWide && (
           <div
             ref={zoomPairRef}
             data-starmap-overlay
@@ -1893,6 +1897,33 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 {direction === 'in' ? <Plus size={18} strokeWidth={1.8} aria-hidden="true" /> : <Minus size={18} strokeWidth={1.8} aria-hidden="true" />}
               </button>
             ))}
+          </div>
+        )}
+
+        {backToWhole && (
+          <div
+            ref={zoomPairRef}
+            data-starmap-overlay
+            data-canvas-keepout
+            data-starmap-whole
+            className={cn(
+              'starmap-flat pointer-events-auto absolute flex w-[var(--starmap-zoom-width)] justify-center rounded-[var(--corner-pill)] p-0.5',
+              wide ? 'right-6 bottom-[calc(1.5rem+var(--page-bottom-inset,0px))]' : 'right-4 bottom-[calc(1rem+var(--page-bottom-inset,0px))]',
+            )}
+          >
+            <button
+              type="button"
+              aria-label={t('zoom.whole')}
+              title={t('zoom.whole')}
+              onClick={() => {
+                engineRef.current?.focusRegion(shellNebula.topicId)
+                // It goes once the whole constellation is back: the focus waits on the map, not on the page.
+                stageRef.current?.focus({ preventScroll: true })
+              }}
+              className={statusButton}
+            >
+              <Minimize2 size={18} strokeWidth={1.8} aria-hidden="true" />
+            </button>
           </div>
         )}
 

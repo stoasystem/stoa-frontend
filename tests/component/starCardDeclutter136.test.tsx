@@ -171,13 +171,11 @@ describe('the star map with a card open says each thing once (card 136 follow-up
 
     const closed = show(map, { layer: 'nebula', nebulaId: star.nebulaId }, 1280, 800)
     expect(closed.container.querySelector('[data-star-card]')).toBeNull()
-    // Card 142: the "− Level +" control is in the tools row, the wide constellation page's only zoom.
-    expect(closed.container.querySelector('[data-starmap-tools-row] [data-zoom-level]')).not.toBeNull()
-    expect(closed.container.querySelector('[data-starmap-zoom]')).toBeNull()
+    // #873: no zoom buttons in a constellation, and no way back while the whole of it is on screen.
+    expect(closed.container.querySelector('[data-starmap-zoom], [data-starmap-whole]')).toBeNull()
     // The constellation list opens from the ▾ by the constellation's name in the stack, not from a button in the tools row.
     expect(closed.container.querySelector('[data-starmap-tools-row] [data-starmap-index-button]')).toBeNull()
     expect(closed.container.querySelector('[data-starmap-top-tools] [data-region-heading] [data-starmap-index-button]')).not.toBeNull()
-    for (const locale of [de, en, fr, it_]) expect(locale.shell137).toHaveProperty('level')
     expect(closed.container.querySelector<HTMLElement>('[data-starmap-top-tools]')!.hidden).toBe(false)
   })
 

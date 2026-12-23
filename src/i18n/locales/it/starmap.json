@@ -183,7 +183,8 @@
   "zoom": {
     "group": "Zoom",
     "in": "Ingrandisci",
-    "out": "Riduci"
+    "out": "Riduci",
+    "whole": "Torna a tutta la costellazione"
   },
   "zoomHint": {
     "cluster": "Fai clic su una costellazione per avvicinarla – o scorri per ingrandire.",
@@ -216,7 +217,6 @@
     "swipeHint": "Scorri di lato per cambiare materia",
     "subjectAnnounce": "{{name}}, materia {{index}} di {{count}}",
     "learnFirst": "Consigliato prima: {{region}}",
-    "level": "Livello {{level}}",
     "startHere": "Comincia da qui: {{region}} · {{star}}",
     "close": "Chiudi",
     "practiseAgain": "Esercitati di nuovo",

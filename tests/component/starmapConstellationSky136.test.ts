@@ -64,7 +64,7 @@ describe.each(subjects)('layoutConstellationSky：%s', (subject) => {
 
   // 2026-12-22 产品负责人：星座里先学哪颗看不出来。知识点不再占真实星座的连线星，也没有装饰星；
   // 原「保持真实形状」「占方案指定的连线星」两条随之改写。
-  it('一座星座就是一条学习路线：只有知识点，按学习顺序相连，每颗的下一颗就在旁边', () => {
+  it('一座星座就是一条学习路线：只有知识点，按学习顺序相连，每一行都从左到右（#872）', () => {
     const { route } = CONSTELLATION_SKY
     for (const figure of sky.figures) {
       const region = REGIONS_137.find((r) => r.regionId === figure.nebulaId)!
@@ -80,17 +80,17 @@ describe.each(subjects)('layoutConstellationSky：%s', (subject) => {
       figure.points.forEach((p, i) => {
         const next = figure.points[i + 1]
         if (!next) return
-        // 同一行走一步，或者原地折到下一行；从不往回跳。
-        const dx = Math.abs(next.x - p.x) / unit
+        // 同一行向右走一步，或者回到左端起下一行。
+        const dx = (next.x - p.x) / unit
         const dy = (next.y - p.y) / unit
-        if (dx < 1e-6) expect(dy, figure.nebulaId).toBeCloseTo(route.stepY, 6)
-        else {
+        if (dx > 0) {
           expect(dx, figure.nebulaId).toBeCloseTo(route.stepX, 6)
           expect(Math.abs(dy), figure.nebulaId).toBeCloseTo(route.wave, 6)
+        } else {
+          expect(next.x, figure.nebulaId).toBeCloseTo(figure.points[0].x, 6)
+          expect(dy, figure.nebulaId).toBeGreaterThan(route.stepY - route.wave - 1e-6)
         }
       })
-      // 第一行从左往右。
-      if (figure.points.length > 1) expect(figure.points[1].x, figure.nebulaId).toBeGreaterThan(figure.points[0].x)
       expect(figure.sector).toBe(region.sector)
       expect(figure.sectorName).toBeTruthy()
     }

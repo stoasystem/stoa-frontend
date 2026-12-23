@@ -26,6 +26,7 @@ export const FLAT_INK: FlatInk = {
   lineReady: 'rgb(141, 147, 168)',
   lineLocked: 'rgb(95, 101, 120)',
   lineHalo: 'rgb(11, 14, 23)',
+  flow: 'rgb(238, 245, 255)',
   planets: {
     saturn: { base: 'rgb(214, 190, 142)', light: 'rgb(234, 219, 182)', dark: 'rgb(172, 146, 100)', band: 'rgb(196, 169, 122)' },
     jupiter: { base: 'rgb(207, 160, 119)', light: 'rgb(230, 205, 175)', dark: 'rgb(156, 110, 74)', band: 'rgb(184, 132, 88)' },
@@ -57,6 +58,7 @@ export const FLAT_TOKENS: Record<Exclude<keyof FlatInk, 'planets'>, string> = {
   lineReady: '--line-ready',
   lineLocked: '--line-locked',
   lineHalo: '--line-halo',
+  flow: '--starmap-flow',
 }
 
 /** 从 sky 面上的元素读墨色，读不到的用 FLAT_INK。 */
