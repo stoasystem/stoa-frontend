@@ -998,6 +998,8 @@ describe('skipping inside a lesson', () => {
 describe('what a quiz turns off', () => {
   it('has no hints, no skip, and Ask off with a reason, on a wide screen', async () => {
     open('/chapter/u-5/l-2')
+    // Closed on arrival since card 136; the tab on the stage's edge opens it.
+    await user.click(await screen.findByRole('button', { name: /^Ask: / }))
     expect(await screen.findByRole('complementary', { name: 'Ask' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Hint' })).toBeInTheDocument()
     for (let n = 1; n <= 6; n += 1) await skip()
@@ -1008,6 +1010,7 @@ describe('what a quiz turns off', () => {
     expect(screen.queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Short quiz' })).not.toBeInTheDocument()
     expect(screen.queryByRole('complementary', { name: 'Ask' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Ask: / })).not.toBeInTheDocument()
     const composer = within(document.querySelector<HTMLElement>('[data-ask-docked]')!).getByRole('textbox')
     expect(composer).toBeDisabled()
     expect(composer).toHaveAccessibleDescription('Ask is off during the quiz.')
@@ -1031,7 +1034,8 @@ describe('what a quiz turns off', () => {
 
     await user.click(screen.getByRole('button', { name: 'Continue' }))
     await passQuiz()
-    expect(await screen.findByRole('complementary', { name: 'Ask' })).toBeInTheDocument()
+    // Switched on again, Ask is as on arrival: closed, its tab back on the edge.
+    expect(await screen.findByRole('button', { name: /^Ask: / })).toBeInTheDocument()
   })
 
   it('keeps the phone composer disabled and never raises the sheet during the quiz', async () => {

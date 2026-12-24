@@ -2,15 +2,18 @@
  * The first landing (plan A of docs/research/user-onboarding-design.md):
  *
  *   - a newcomer (nothing lit, nothing in progress) arriving on the galaxy
- *     lands on the recommended star's nebula seen whole, and the route
- *     follows, carrying the landing to the page it mounts;
- *   - a student who has started something, or chose a nebula or star
+ *     stays on the whole view, Murmi beside the region holding the
+ *     recommended star (the rest of that flow: starmapClusterGuide747);
+ *   - a student who has started something, or chose a region or star
  *     themself, opens as before;
  *   - a newcomer who takes more than one subject is asked which one school
  *     is on first (plan B), and lands on that galaxy's recommended star;
  *   - "Look around first" sends Murmi away for this tab and keeps the camera;
- *   - the first star lit is the only one lit: the reveal's signal;
- *   - on a phone the bubble docks across the map, clear of its controls;
+ *   - the first star lit is the only one lit: the reveal's signal; on the
+ *     constellation sky too, where Murmi says the first star is lit, what a
+ *     whole constellation becomes, and which star is next;
+ *   - the landing's bubble stands over the carousel card's primary button;
+ *   - on a phone the bubbles dock across the map, clear of its controls;
  *   - the design preview's newcomer sky is a true newcomer's sky.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react'
@@ -23,12 +26,12 @@ import { DEMO_KNOWLEDGE_POINT } from '@/dev/demo/sky/demoSky'
 import { asNewcomer } from '@/dev/demo/sky/newcomer'
 import { firstLandingFor, isFirstLit, isNewcomer, startableSubjects } from '@/features/starmap/onboarding/firstLanding'
 import { BUBBLE_EXIT_MS, dockedPlace, FirstLandingBubble } from '@/features/starmap/onboarding/FirstLandingBubble'
+import { CarouselLandingBubble, carouselPrimarySpot, jumpFromCarousel, placeOverCard } from '@/features/starmap/onboarding/CarouselLanding'
 import { useFirstLanding, type FirstLanding } from '@/features/starmap/onboarding/useFirstLanding'
 import { REVEAL_FLIGHT_MS, REVEAL_HOLD_MS, useFirstReveal, type FirstReveal } from '@/features/starmap/onboarding/useFirstReveal'
-import { FirstSubjectQuestion } from '@/features/starmap/onboarding/FirstSubjectQuestion'
 import { framedView } from '@/features/starmap/view/layers'
 import { FLARE_MS, FLARE_PEAK_MS } from '@/features/starmap/lighting/flare'
-import { ZOOM } from '@/features/starmap/view/semanticZoom'
+import { layoutConstellationSky } from '@/features/starmap/constellation/layoutConstellationSky'
 import { subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { resolveTarget, type LayerTarget } from '@/features/starmap/view/layers'
 import i18n from '@/i18n'
@@ -104,6 +107,12 @@ describe("the design preview's newcomer sky", () => {
   })
 })
 
+/** The sky as production lays out every sky (卡 136/137): constellation regions, every star with its route chapter. */
+const asRegions = (map: StarMap): StarMap => {
+  const sky = layoutConstellationSky(map, 'en', { seed: 116 })
+  return { ...map, nebulae: sky.nebulae, stars: sky.stars, figures: sky.figures }
+}
+
 function Probe({ map, ownerId = 'student-1', out }: { map: StarMap; ownerId?: string; out: { current: FirstLanding | null; path: string; state: unknown; go?: NavigateFunction } }) {
   const location = useLocation()
   out.go = useNavigate()
@@ -117,47 +126,38 @@ function Probe({ map, ownerId = 'student-1', out }: { map: StarMap; ownerId?: st
 
 const probe = () => ({ current: null as FirstLanding | null, path: '', state: null as unknown, go: undefined as NavigateFunction | undefined })
 
-describe('on the route', () => {
-  it('puts the route right to the nebula, carrying the landing to the page it mounts', () => {
+describe('on the whole view', () => {
+  it('stands Murmi beside the region of the recommended star, the route staying on the galaxy', () => {
     answeredMath()
-    const map = newcomerMap()
+    const map = asRegions(newcomerMap())
     const out = probe()
     render(
       <MemoryRouter initialEntries={['/map/math']}>
         <Probe map={map} out={out} />
       </MemoryRouter>,
     )
-    expect(out.path).toBe(`/map/math/${START_TOPIC}`)
-    expect(out.state).toEqual({ firstLanding: START })
-    expect(out.current?.target).toEqual({ layer: 'nebula', nebulaId: START_TOPIC, whole: { star: START } })
-    expect(out.current?.star?.unitId).toBe(START)
-
-    // The nebula's page, mounted afresh with the state the galaxy's left it.
-    const again = probe()
-    render(
-      <MemoryRouter initialEntries={[{ pathname: `/map/math/${START_TOPIC}`, state: { firstLanding: START } }]}>
-        <Probe map={map} out={again} />
-      </MemoryRouter>,
-    )
-    expect(again.current?.target).toEqual({ layer: 'nebula', nebulaId: START_TOPIC, whole: { star: START } })
-    expect(again.current?.star?.unitId).toBe(START)
+    expect(out.path).toBe('/map/math')
+    expect(out.current?.cluster?.star.unitId).toBe(START)
+    expect(out.current?.cluster?.clusterId).toBe(map.stars.find((star) => star.unitId === START)!.nebulaId)
   })
 
-  it('opens a nebula reached any other way as before', () => {
+  it('leaves a region reached any other way as it is', () => {
+    const map = asRegions(newcomerMap())
+    const region = map.stars.find((star) => star.unitId === START)!.nebulaId
     const out = probe()
     render(
-      <MemoryRouter initialEntries={[`/map/math/${START_TOPIC}`]}>
-        <Probe map={newcomerMap()} out={out} />
+      <MemoryRouter initialEntries={[`/map/math/${region}`]}>
+        <Probe map={map} out={out} />
       </MemoryRouter>,
     )
-    expect(out.current?.target).toEqual({ layer: 'nebula', nebulaId: START_TOPIC })
-    expect(out.current?.star).toBeNull()
+    expect(out.current?.cluster).toBeNull()
+    expect(out.current?.asking).toBeNull()
   })
 
-  it('sends Murmi away for this tab and this account, the camera staying where it is', () => {
+  it('sends Murmi away for this tab and this account', () => {
     answeredMath()
     answeredMath('student-2')
-    const map = newcomerMap()
+    const map = asRegions(newcomerMap())
     const out = probe()
     render(
       <MemoryRouter initialEntries={['/map/math']}>
@@ -165,8 +165,8 @@ describe('on the route', () => {
       </MemoryRouter>,
     )
     act(() => out.current?.dismiss())
-    expect(out.current?.star).toBeNull()
-    expect(out.current?.target).toEqual({ layer: 'nebula', nebulaId: START_TOPIC, whole: { star: START } })
+    expect(out.current?.cluster).toBeNull()
+    expect(out.path).toBe('/map/math')
 
     const later = probe()
     render(
@@ -174,8 +174,7 @@ describe('on the route', () => {
         <Probe map={map} out={later} />
       </MemoryRouter>,
     )
-    expect(later.path).toBe('/map/math')
-    expect(later.current?.star).toBeNull()
+    expect(later.current?.cluster).toBeNull()
 
     const someoneElse = probe()
     render(
@@ -183,77 +182,13 @@ describe('on the route', () => {
         <Probe map={map} ownerId="student-2" out={someoneElse} />
       </MemoryRouter>,
     )
-    expect(someoneElse.current?.star?.unitId).toBe(START)
-  })
-})
-
-describe('going back out after the landing (#467 audit)', () => {
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
-  const landedOn = () => {
-    answeredMath()
-    const out = probe()
-    render(
-      <MemoryRouter initialEntries={['/map/math']}>
-        <Probe map={newcomerMap()} out={out} />
-      </MemoryRouter>,
-    )
-    expect(out.path).toBe(`/map/math/${START_TOPIC}`)
-    return out
-  }
-
-  it('lets the way back to the galaxy stay on the galaxy, and ends the landing', () => {
-    const out = landedOn()
-    act(() => {
-      void out.go!('/map/math')
-    })
-    expect(out.path).toBe('/map/math')
-    expect(out.current?.target).toEqual({ layer: 'map' })
-    expect(out.current?.star).toBeNull()
-  })
-
-  it('lets the switcher fly to another galaxy after "Look around first"', () => {
-    const out = landedOn()
-    act(() => out.current?.dismiss())
-    act(() => {
-      void out.go!('/map/physics')
-    })
-    expect(out.path).toBe('/map/physics')
-    expect(out.current?.target).toEqual({ layer: 'map' })
-  })
-
-  it("after plan B's flight, lets the student back out too", () => {
-    vi.useFakeTimers()
-    const out = probe()
-    render(
-      <MemoryRouter initialEntries={['/map/math']}>
-        <Probe map={newcomerMap()} out={out} />
-      </MemoryRouter>,
-    )
-    act(() => out.current?.choose('math'))
-    act(() => {
-      vi.advanceTimersByTime(ZOOM.flightMs + 100)
-    })
-    expect(out.path).toBe(`/map/math/${START_TOPIC}`)
-    act(() => {
-      void out.go!('/map/math')
-    })
-    act(() => {
-      vi.advanceTimersByTime(ZOOM.flightMs + 100)
-    })
-    expect(out.path).toBe('/map/math')
+    expect(someoneElse.current?.cluster?.star.unitId).toBe(START)
   })
 })
 
 describe('plan B, the question', () => {
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
   it('asks a newcomer who takes more than one subject, the route staying on the galaxy', () => {
-    const map = newcomerMap()
+    const map = asRegions(newcomerMap())
     expect(startableSubjects(map).map((galaxy) => galaxy.subjectId)).toEqual(['math', 'physics'])
     const out = probe()
     render(
@@ -262,33 +197,26 @@ describe('plan B, the question', () => {
       </MemoryRouter>,
     )
     expect(out.current?.asking?.map((galaxy) => galaxy.subjectId)).toEqual(['math', 'physics'])
-    expect(out.current?.target).toEqual({ layer: 'map' })
+    expect(out.current?.cluster).toBeNull()
     expect(out.path).toBe('/map/math')
   })
 
-  it("flies to the answer's recommended star, and the route follows once the flight is over", () => {
-    vi.useFakeTimers()
-    const map = newcomerMap()
-    const physics = map.stars.find((star) => star.recommendation && subjectOfNebula(map, star.nebulaId) === 'physics')!
+  it("goes to the answer's recommended star, and remembers the answer for this tab", () => {
+    const map = asRegions(newcomerMap())
     const out = probe()
     render(
       <MemoryRouter initialEntries={['/map/math']}>
         <Probe map={map} out={out} />
       </MemoryRouter>,
     )
-    act(() => out.current?.choose('physics'))
+    act(() => out.current?.choose('math'))
     expect(out.current?.asking).toBeNull()
-    expect(out.current?.target).toEqual({ layer: 'nebula', nebulaId: physics.nebulaId, whole: { star: physics.unitId } })
-    expect(out.path).toBe('/map/math')
-    act(() => {
-      vi.advanceTimersByTime(ZOOM.flightMs + 100)
-    })
-    expect(out.path).toBe(`/map/physics/${physics.nebulaId}`)
-    expect(sessionStorage.getItem(`${ANSWER_KEY}.student-1`)).toBe('physics')
+    expect(out.current?.cluster?.star.unitId).toBe(START)
+    expect(sessionStorage.getItem(`${ANSWER_KEY}.student-1`)).toBe('math')
   })
 
   it('lands "Not sure" on the galaxy in focus', () => {
-    const map = newcomerMap()
+    const map = asRegions(newcomerMap())
     const out = probe()
     render(
       <MemoryRouter initialEntries={['/map/math']}>
@@ -296,7 +224,7 @@ describe('plan B, the question', () => {
       </MemoryRouter>,
     )
     act(() => out.current?.choose(null))
-    expect(out.current?.target).toEqual({ layer: 'nebula', nebulaId: START_TOPIC, whole: { star: START } })
+    expect(out.current?.cluster?.star.unitId).toBe(START)
   })
 })
 
@@ -328,33 +256,6 @@ function RevealProbe({ map, out }: { map: StarMap; out: { current: FirstReveal |
   out.path = location.pathname
   return null
 }
-
-describe('the question card', () => {
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
-  it('fades before the answer goes, and takes one answer only', () => {
-    vi.useFakeTimers()
-    const answers: (string | null)[] = []
-    render(
-      <I18nextProvider i18n={i18n}>
-        <FirstSubjectQuestion subjects={startableSubjects(newcomerMap())} onChoose={(id) => answers.push(id)} />
-      </I18nextProvider>,
-    )
-    // Asking a newcomer: Murmi waves, and moves (#592).
-    expect(document.querySelector('[data-first-question] [data-murmi]')).toHaveAttribute('data-murmi', 'waving')
-    expect(document.querySelector('[data-first-question] [data-murmi]')).toHaveAttribute('data-murmi-animated')
-    fireEvent.click(screen.getByRole('button', { name: 'Mathematics' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Physics' }))
-    expect(answers).toEqual([])
-    expect(document.querySelector('[data-first-question] [data-leaving]')).not.toBeNull()
-    act(() => {
-      vi.advanceTimersByTime(BUBBLE_EXIT_MS)
-    })
-    expect(answers).toEqual(['math'])
-  })
-})
 
 describe('framing the reveal', () => {
   const viewport = { width: 1000, height: 800 }
@@ -473,15 +374,97 @@ describe('the reveal', () => {
   })
 })
 
-describe('the bubble', () => {
-  it('says where to start, leads into the chapter, and goes on "Look around first" or Escape', () => {
-    const star = newcomerMap().stars.find((candidate) => candidate.unitId === KP)!
+describe('the first reveal on a constellation sky (2026-12)', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('pulls back once the first flare is over, Murmi beside the next star, on the sky as production lays it out', () => {
+    vi.useFakeTimers()
+    const map = asRegions(newcomerMap(1000, ALL_LESSONS))
+    const lit = map.stars.find((star) => star.unitId === KP)!
+    const out = { current: null as FirstReveal | null, path: '', revealed: [] as string[] }
+    render(
+      <MemoryRouter initialEntries={[`/map/math/${lit.nebulaId}/${KP}`]}>
+        <RevealProbe map={map} out={out} />
+      </MemoryRouter>,
+    )
+    act(() => out.current?.onReveal(KP))
+    act(() => {
+      vi.advanceTimersByTime(FLARE_MS - FLARE_PEAK_MS + REVEAL_HOLD_MS)
+    })
+    const next = map.stars.find((star) => star.recommendation && subjectOfNebula(map, star.nebulaId) === 'math')!
+    expect(next.unitId).not.toBe(KP)
+    expect(out.path).toBe('/map/math')
+    expect(out.current?.target).toEqual({ layer: 'map', fly: true, frame: [KP, next.unitId], flightMs: REVEAL_FLIGHT_MS })
+    expect(out.current?.star?.unitId).toBe(next.unitId)
+    // The next star's own route: its constellation region, as production names it.
+    expect(out.current?.next).toBe(`/map/math/${next.nebulaId}/${next.unitId}`)
+  })
+
+  it('frames the star just lit and the next one, both on screen, on the constellation sky', () => {
+    const map = asRegions(newcomerMap(1000, ALL_LESSONS))
+    const next = map.stars.find((star) => star.recommendation && subjectOfNebula(map, star.nebulaId) === 'math')!
+    const clock = fakeClock()
+    const engine = new StarMapEngine({ renderer: recordingRenderer(), theme: THEME, reducedMotion: false, scheduler: clock, now: clock.now, galaxy: true })
+    engine.setViewport(1280, 800, 1, { top: 108, bottom: 164 })
+    engine.setData(map, { layer: 'map', fly: true, frame: [KP, next.unitId], flightMs: REVEAL_FLIGHT_MS })
+    for (let i = 0; i < 30; i += 1) clock.advance(100)
+    for (const unitId of [KP, next.unitId]) {
+      const spot = engine.starOnScreen(unitId)!
+      expect(spot, unitId).not.toBeNull()
+      expect(spot.x).toBeGreaterThan(0)
+      expect(spot.x).toBeLessThan(1280)
+      expect(spot.y).toBeGreaterThan(108)
+      expect(spot.y).toBeLessThan(800 - 164)
+    }
+    engine.destroy()
+  })
+
+  it('says the first star is lit, what a whole constellation becomes, and which star is next, in all four languages', async () => {
+    const map = asRegions(newcomerMap(1000, ALL_LESSONS))
+    const next = map.stars.find((star) => star.recommendation && subjectOfNebula(map, star.nebulaId) === 'math')!
+    const expected = {
+      en: ['Your first star is lit!', `When a whole constellation is lit, it goes into your collection. Next: ${next.name}`],
+      de: ['Dein erster Stern leuchtet!', `Wenn ein ganzes Sternbild leuchtet, kommt es in deine Sammlung. Als Nächstes: ${next.name}`],
+      fr: ['Ta première étoile brille !', `Quand toute une constellation brille, elle rejoint ta collection. Ensuite : ${next.name}`],
+      it: ['La tua prima stella è accesa!', `Quando un’intera costellazione è accesa, entra nella tua collezione. Prossima: ${next.name}`],
+    } as const
+    for (const [lang, [title, body]] of Object.entries(expected)) {
+      await i18n.changeLanguage(lang)
+      const view = render(
+        <I18nextProvider i18n={i18n}>
+          <MemoryRouter>
+            <FirstLandingBubble star={next} next={`/map/math/${next.nebulaId}/${next.unitId}`} avoid={[KP]} locate={() => null} onDismiss={() => {}} scheduler={fakeClock()} />
+          </MemoryRouter>
+        </I18nextProvider>,
+      )
+      const bubble = document.querySelector('[data-first-landing]')!
+      expect(bubble.querySelector('h2')?.textContent, lang).toBe(title)
+      expect(bubble.textContent, lang).toContain(body)
+      expect(bubble.querySelector('a')?.getAttribute('href'), lang).toBe(`/map/math/${next.nebulaId}/${next.unitId}`)
+      view.unmount()
+    }
+    await i18n.changeLanguage('en')
+  })
+})
+
+describe('the first-lit bubble', () => {
+  const nextStar = () => newcomerMap(1000, ALL_LESSONS).stars.find((star) => star.recommendation && star.state === 'ready')!
+
+  it('leads to the next star, and goes on "Got it" or Escape, handing focus to its star', () => {
+    const star = nextStar()
     const clock = fakeClock()
     let dismissed = 0
     render(
       <I18nextProvider i18n={i18n}>
         <MemoryRouter>
-          <FirstLandingBubble star={star} locate={() => ({ x: 100, y: 100, size: 20 })} onDismiss={() => (dismissed += 1)} scheduler={clock} />
+          <div data-stage tabIndex={-1}>
+            <a href="#star" data-unit={star.unitId}>
+              {star.name}
+            </a>
+            <FirstLandingBubble star={star} next="/next" locate={() => ({ x: 100, y: 100, size: 20 })} onDismiss={() => (dismissed += 1)} scheduler={clock} />
+          </div>
         </MemoryRouter>
       </I18nextProvider>,
     )
@@ -493,44 +476,11 @@ describe('the bubble', () => {
     expect(layer.querySelector('[data-shown]')).not.toBeNull()
     // Still since it was placed: the bubble stops asking for frames (#330 M4).
     expect(clock.pending).toBe(0)
-    expect(screen.getByRole('heading', { name: `Start here: ${star.name}` })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Start this star' }).getAttribute('href')).toBe(`/chapter/${KP}`)
-    // Waved away: it fades first, then goes.
-    vi.useFakeTimers()
-    fireEvent.click(screen.getByRole('button', { name: 'Look around first' }))
-    expect(dismissed).toBe(0)
-    expect(layer.querySelector('[data-leaving]')).not.toBeNull()
-    act(() => {
-      vi.advanceTimersByTime(BUBBLE_EXIT_MS)
-    })
-    expect(dismissed).toBe(1)
-    vi.useRealTimers()
-  })
-
-  it('goes on Escape wherever focus is on the map, says it arrived, and hands focus to its star (#467 audit)', () => {
-    const star = newcomerMap().stars.find((candidate) => candidate.unitId === KP)!
-    const clock = fakeClock()
-    let dismissed = 0
-    render(
-      <I18nextProvider i18n={i18n}>
-        <MemoryRouter>
-          <div data-stage tabIndex={-1}>
-            <a href="#star" data-unit={KP}>
-              {star.name}
-            </a>
-            <FirstLandingBubble star={star} locate={() => ({ x: 100, y: 100, size: 20 })} onDismiss={() => (dismissed += 1)} scheduler={clock} />
-          </div>
-        </MemoryRouter>
-      </I18nextProvider>,
-    )
-    const layer = document.querySelector<HTMLElement>('[data-first-landing]')!
-    Object.defineProperty(layer, 'clientWidth', { value: 1024 })
-    Object.defineProperty(layer, 'clientHeight', { value: 700 })
-    act(() => clock.advance(500))
-    expect(screen.getByRole('status').textContent).toBe(`Start here: ${star.name}`)
+    expect(screen.getByRole('status').textContent).toBe('Your first star is lit!')
+    expect(screen.getByRole('link', { name: 'Show me the next star' }).getAttribute('href')).toBe('/next')
+    expect(screen.getByRole('button', { name: 'Got it' })).toBeTruthy()
 
     vi.useFakeTimers()
-    // Focus is not in the bubble: Escape still sends Murmi away.
     ;(document.activeElement as HTMLElement | null)?.blur()
     fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(layer.querySelector('[data-leaving]')).not.toBeNull()
@@ -538,66 +488,17 @@ describe('the bubble', () => {
       vi.advanceTimersByTime(BUBBLE_EXIT_MS)
     })
     expect(dismissed).toBe(1)
-    expect(document.activeElement?.getAttribute('data-unit')).toBe(KP)
+    expect(document.activeElement?.getAttribute('data-unit')).toBe(star.unitId)
     vi.useRealTimers()
   })
 
-  it("offers no way in to a star with no chapter (the design preview's placeholders)", () => {
-    const star = newcomerMap().stars.find((candidate) => candidate.unitId === START)!
-    render(
-      <I18nextProvider i18n={i18n}>
-        <MemoryRouter>
-          <FirstLandingBubble star={star} startable={false} locate={() => null} onDismiss={() => {}} scheduler={fakeClock()} />
-        </MemoryRouter>
-      </I18nextProvider>,
-    )
-    // Not placed yet (no star on screen), so read the markup rather than what a reader is given.
-    const bubble = document.querySelector('[data-first-landing]')!
-    expect(bubble.querySelector('a[href^="/chapter/"]')).toBeNull()
-    expect([...bubble.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['Look around first'])
-  })
-
-  it('says once, on the first landing only, what a star’s look means and where the help star is (#643), in all four languages', async () => {
-    const star = newcomerMap().stars.find((candidate) => candidate.unitId === KP)!
-    for (const lang of ['en', 'de', 'fr', 'it'] as const) {
-      await i18n.changeLanguage(lang)
-      const hint = i18n.getFixedT(lang, 'starmap')('firstLanding.legendHint')
-      expect(hint, lang).not.toBe('firstLanding.legendHint')
-      // One short sentence that points at the help star, bottom left; no longer a "?".
-      expect(hint, lang).not.toContain('?')
-      expect(hint.length, lang).toBeLessThan(130)
-      if (lang !== 'en') expect(hint, lang).not.toBe(i18n.getFixedT('en', 'starmap')('firstLanding.legendHint'))
-      const first = render(
-        <I18nextProvider i18n={i18n}>
-          <MemoryRouter>
-            <FirstLandingBubble star={star} locate={() => null} onDismiss={() => {}} scheduler={fakeClock()} />
-          </MemoryRouter>
-        </I18nextProvider>,
-      )
-      expect(document.querySelector('[data-first-landing] [data-bubble-note]')?.textContent, lang).toBe(hint)
-      first.unmount()
-      // After the first lighting (`next`), Murmi says something else: no hint again.
-      const reveal = render(
-        <I18nextProvider i18n={i18n}>
-          <MemoryRouter>
-            <FirstLandingBubble star={star} next={`/star/${KP}`} locate={() => null} onDismiss={() => {}} scheduler={fakeClock()} />
-          </MemoryRouter>
-        </I18nextProvider>,
-      )
-      expect(document.querySelector('[data-first-landing] [data-bubble-note]'), lang).toBeNull()
-      reveal.unmount()
-    }
-    await i18n.changeLanguage('en')
-  })
-
   it('arrives only once its star has stopped moving: never mid-flight', () => {
-    const star = newcomerMap().stars.find((candidate) => candidate.unitId === KP)!
     const clock = fakeClock()
     let x = 0
     render(
       <I18nextProvider i18n={i18n}>
         <MemoryRouter>
-          <FirstLandingBubble star={star} locate={() => ({ x: (x += 5), y: 100, size: 20 })} onDismiss={() => {}} scheduler={clock} />
+          <FirstLandingBubble star={nextStar()} next="/next" locate={() => ({ x: (x += 5), y: 100, size: 20 })} onDismiss={() => {}} scheduler={clock} />
         </MemoryRouter>
       </I18nextProvider>,
     )
@@ -622,5 +523,83 @@ describe('the bubble', () => {
 
     const low = dockedPlace({ x: 280, y: 480, size: 20 }, { height: 150 }, layer, controls)
     expect(low).toMatchObject({ side: 'docked-top', x: 16, y: 132 + 16 })
+
+    // The carousel's card (2026-12): across the map from just under 60% down, the bubble stands on it.
+    const card = { x0: 16, y0: 440, x1: 359, y1: 700 }
+    expect(dockedPlace({ x: 187, y: 200, size: 20 }, { height: 150 }, layer, [...controls, card])).toMatchObject({ side: 'docked-bottom', y: 440 - 16 - 150 })
+  })
+})
+
+describe("the landing's bubble over the carousel's card (2026-12)", () => {
+  it('stands left of the primary button on a wide map, level with it, clear of the constellation', () => {
+    const spot = { x: 560, y: 560, size: 0, left: 520, middle: 660 }
+    expect(placeOverCard(spot, { width: 320, height: 96 }, { width: 1280, height: 800 }, false)).toEqual({ x: 520 - 12 - 320, y: 660 - 48, side: 'left' })
+    // Kept above the map's bottom edge.
+    expect(placeOverCard({ ...spot, middle: 780 }, { width: 320, height: 96 }, { width: 1280, height: 800 }, false).y).toBe(800 - 16 - 96)
+    // Clear of the stars' legend in the corner; a legend it would cover sends it above the card.
+    expect(placeOverCard({ ...spot, legend: { x0: 16, y0: 580, x1: 170, y1: 700 } }, { width: 320, height: 96 }, { width: 1280, height: 800 }, false).side).toBe('left')
+    expect(placeOverCard({ ...spot, legend: { x0: 16, y0: 580, x1: 220, y1: 700 } }, { width: 320, height: 96 }, { width: 1280, height: 800 }, false)).toEqual({ x: 400, y: 560 - 12 - 96, side: 'above' })
+  })
+
+  it('stands just above the card, centred on its button, where there is no room beside it; across the map on a phone', () => {
+    const spot = { x: 560, y: 560, size: 0 }
+    // No room left of the button: above the card.
+    expect(placeOverCard({ ...spot, left: 300, middle: 660 }, { width: 320, height: 96 }, { width: 1280, height: 800 }, false).side).toBe('above')
+    expect(placeOverCard(spot, { width: 320, height: 96 }, { width: 1280, height: 800 }, false)).toEqual({ x: 400, y: 560 - 12 - 96, side: 'above' })
+    // Kept inside the map near its edge.
+    expect(placeOverCard({ ...spot, x: 40 }, { width: 320, height: 96 }, { width: 1280, height: 800 }, false).x).toBe(16)
+    expect(placeOverCard({ x: 187, y: 480, size: 0 }, { width: 343, height: 150 }, { width: 375, height: 812 }, true)).toEqual({ x: 16, y: 480 - 12 - 150, width: 343, side: 'docked-bottom' })
+  })
+
+  it('points at the card’s primary button, in the stage’s coordinates, and only on its own constellation', () => {
+    const rect = (left: number, top: number, width: number, height: number) => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }) as DOMRect
+    const view = render(
+      <div data-starmap-stage>
+        <div data-carousel-card data-carousel-region="numbers">
+          <button type="button" data-carousel-primary="start">
+            Start 01
+          </button>
+        </div>
+      </div>,
+    )
+    vi.spyOn(view.container.querySelector<HTMLElement>('[data-starmap-stage]')!, 'getBoundingClientRect').mockReturnValue(rect(100, 50, 1280, 800))
+    vi.spyOn(view.container.querySelector<HTMLElement>('[data-carousel-card]')!, 'getBoundingClientRect').mockReturnValue(rect(500, 610, 420, 220))
+    vi.spyOn(view.container.querySelector<HTMLElement>('[data-carousel-primary]')!, 'getBoundingClientRect').mockReturnValue(rect(520, 760, 180, 48))
+    expect(carouselPrimarySpot('numbers')).toEqual({ x: 520 + 90 - 100, y: 610 - 50, size: 0, left: 520 - 100, middle: 784 - 50, legend: null })
+    expect(carouselPrimarySpot('shapes')).toBeNull()
+    expect(jumpFromCarousel('numbers')).toEqual({ jump: { x: 610, y: 784 } })
+    vi.restoreAllMocks()
+  })
+
+  it('says what a constellation is, and goes on "Look around first" or Escape', () => {
+    const clock = fakeClock()
+    let dismissed = 0
+    render(
+      <I18nextProvider i18n={i18n}>
+        <MemoryRouter>
+          <CarouselLandingBubble clusterId="numbers" locate={() => ({ x: 560, y: 560, size: 0 })} onFindOwn={() => {}} onDismiss={() => (dismissed += 1)} scheduler={clock} />
+        </MemoryRouter>
+      </I18nextProvider>,
+    )
+    const layer = document.querySelector<HTMLElement>('[data-cluster-landing]')!
+    Object.defineProperty(layer, 'clientWidth', { value: 1280 })
+    Object.defineProperty(layer, 'clientHeight', { value: 800 })
+    act(() => clock.advance(500))
+    expect(layer.querySelector('[data-shown]')).not.toBeNull()
+    expect(layer.querySelector<HTMLElement>('aside')!.dataset.side).toBe('above')
+    expect(screen.getByRole('status').textContent).toBe('Each constellation is a chapter, and its stars are what you’ll learn. Start with the first one.')
+    vi.useFakeTimers()
+    fireEvent.click(screen.getByRole('button', { name: 'Look around first' }))
+    act(() => {
+      vi.advanceTimersByTime(BUBBLE_EXIT_MS)
+    })
+    expect(dismissed).toBe(1)
+    vi.useRealTimers()
+  })
+
+  it('has its line in all four languages, each in its own words', () => {
+    const lines = (['en', 'de', 'fr', 'it'] as const).map((lang) => i18n.getFixedT(lang, 'starmap')('firstLanding.carousel'))
+    expect(lines.every((line) => line !== 'firstLanding.carousel' && line.length < 120)).toBe(true)
+    expect(new Set(lines).size).toBe(4)
   })
 })

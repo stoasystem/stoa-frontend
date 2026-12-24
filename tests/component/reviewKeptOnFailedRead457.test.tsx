@@ -94,11 +94,13 @@ describe('a review read again in the background (#457)', () => {
     const user = userEvent.setup()
     const client = open()
 
-    await screen.findByText('Was ist 1/2 + 1/4?')
-    const [choice, typed] = screen.getAllByRole('article')
+    // One question at a time (card 136): the prompt is also in the queue.
+    await screen.findAllByText('Was ist 1/2 + 1/4?')
+    const [choice, typed] = document.querySelectorAll<HTMLElement>('[data-review-card]')
     await user.click(within(choice).getByRole('radio', { name: '3/4' }))
     await user.click(within(choice).getByRole('button', { name: enChapter.stage.check }))
     await within(choice).findByText('Richtig! Gut gemacht.')
+    await user.click(within(choice).getByRole('button', { name: enPractice.review136.next }))
     await user.type(within(typed).getByRole('textbox'), '7')
 
     await readEverythingAgain(client)
@@ -106,7 +108,7 @@ describe('a review read again in the background (#457)', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(enPractice.review.refreshFailed)
     expect(screen.queryByText(enPractice.review.loadFailed)).toBeNull()
-    expect(screen.getAllByRole('article')).toHaveLength(2)
+    expect(document.querySelectorAll('[data-review-card]')).toHaveLength(2)
     expect(within(choice).getByText('Richtig! Gut gemacht.')).toBeInTheDocument()
     expect(within(typed).getByRole('textbox')).toHaveValue('7')
     expect(within(typed).getByRole('button', { name: enChapter.stage.check })).toBeEnabled()

@@ -4,6 +4,8 @@
  * bottom tab bar; a segmented control for a teacher or parent, a source list
  * for an administrator, nothing beside the logo for a student.
  */
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -337,6 +339,9 @@ describe('the sky', () => {
     const header = bar().closest('[data-top-bar]') as HTMLElement
     expect(header).toHaveAttribute('data-surface', 'sky')
     expect(header.style.background).toContain('var(--sky)')
+    // Card 136: flat, solid sky, no translucency and no blur.
+    expect(header.style.background).not.toContain('color-mix')
+    expect(header.style.backdropFilter).toBe('')
     // The logo is the white one, the bell and the avatar read the bar's sky values …
     expect(header.querySelector('img[alt="STOA"]')).toHaveAttribute('data-logo-variant', 'light')
     expect(header.querySelector('[data-account-trigger]')).toHaveAttribute('data-bar-control')
@@ -347,8 +352,66 @@ describe('the sky', () => {
     expect(document.querySelector('[data-surface="sky"]')).toBeNull()
     const header = bar().closest('[data-top-bar]') as HTMLElement
     expect(header.style.background).toBe('var(--bar)')
+    expect(header.style.backdropFilter).toBe('blur(var(--bar-blur))')
     // The website's logo is white; on the light bar it is taken to black.
     expect(header.querySelector('img[alt="STOA"]')).toHaveAttribute('data-logo-variant', 'dark')
     expect(header.querySelector('[data-bar-control]')).toBeNull()
+  })
+})
+
+// Card 136: every --sky ground carries the board's starfield, flat and from tokens.
+describe('the sky backdrop', () => {
+  const css = readFileSync(path.resolve(__dirname, '../../src/index.css'), 'utf8')
+  const start = css.indexOf('[data-surface="sky"].bg-sky {')
+  const rule = css.slice(start, css.indexOf('}', start))
+  const declaration = (name: string) => rule.match(new RegExp(`${name}:([^;]+);`))![1]
+  function layers(value: string) {
+    const out = ['']
+    let depth = 0
+    for (const ch of value) {
+      if (ch === ',' && depth === 0) out.push('')
+      else {
+        depth += ch === '(' ? 1 : ch === ')' ? -1 : 0
+        out[out.length - 1] += ch
+      }
+    }
+    return out.map((layer) => layer.trim())
+  }
+
+  it('paints sparse stars and two quiet discs, each layer sized', () => {
+    expect(start).toBeGreaterThanOrEqual(0)
+    const images = layers(declaration('background-image'))
+    const sizes = layers(declaration('background-size'))
+    expect(images.length).toBeGreaterThan(20)
+    expect(sizes).toHaveLength(images.length)
+    // One plain band over the content column; every other layer is a star or a disc.
+    expect(images.filter((layer) => !layer.startsWith('radial-gradient('))).toHaveLength(1)
+  })
+
+  it('keeps the stars out of the content column: a plain --sky band over them, under the discs', () => {
+    const images = layers(declaration('background-image'))
+    const band = images.findIndex((layer) => layer.startsWith('linear-gradient('))
+    expect(band).toBe(2)
+    expect(images[band]).toContain('var(--sky-star-clear)')
+    expect(images[band]).toMatch(/var\(--sky\) 0, var\(--sky\) calc/)
+    expect(images.slice(band + 1).every((layer) => layer.startsWith('radial-gradient(') && !layer.includes('circle'))).toBe(true)
+  })
+
+  it('tiles the stars at two coprime sizes, so no repeat shows', () => {
+    const sizes = layers(declaration('background-size')).slice(3)
+    expect(new Set(sizes)).toEqual(new Set(['var(--sky-star-tile)', 'var(--sky-star-tile-b)']))
+    const tokens = readFileSync(path.resolve(__dirname, '../../src/styles/brand-tokens.css'), 'utf8')
+    const side = (name: string) => Number(tokens.match(new RegExp(`${name}: (\\d+)px`))![1])
+    const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a)
+    expect(gcd(side('--sky-star-tile'), side('--sky-star-tile-b'))).toBe(1)
+  })
+
+  it('lets the solar home keep its whole sky, its discs drawn above the names', () => {
+    const home = css.slice(css.indexOf(':has([data-solar-home])'))
+    expect(home.slice(0, home.indexOf('}'))).toMatch(/--sky-star-clear: 0px;[\s\S]*--sky-orb-paint: transparent;/)
+  })
+
+  it('names no colour and blurs nothing', () => {
+    expect(rule).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|blur/i)
   })
 })

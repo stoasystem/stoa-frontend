@@ -14,6 +14,8 @@ test('a student signs in, lands on the star map, and stays signed in across a re
 
   await expect(page.getByRole('heading', { name: STAR_MAP_HEADING })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Your question' })).toBeVisible()
+  // A student who has started lands on the solar system (card 136): one planet, and it opens its sky.
+  await expect(page.getByRole('link', { name: 'Mathematics, 0 of 1 lit' })).toHaveAttribute('href', '/map/math')
   expect(await page.evaluate(() => sessionStorage.getItem('stoa_tab_access_token'))).toBe(ACCESS_TOKEN)
 
   const sessionReads = backend.callsTo('GET', '/auth/me').length
@@ -167,10 +169,15 @@ test('once the usage period has ended, the question box is greyed and says why, 
 
   const docked = page.getByRole('textbox', { name: 'Your question' })
   await expect(docked).toBeDisabled()
-  await expect(page.getByText('Your usage period has ended: asking questions and asking a teacher are paused.', { exact: false })).toBeVisible()
-  await expect(page.locator('[data-usage-period-paused]').getByText('Ask a parent to renew it.')).toBeVisible()
-  // The usage period reminder at the top says it too (#616).
-  await expect(page.getByRole('complementary', { name: 'Usage period' })).toContainText('Ask a parent to renew it.')
+  // 卡 141：看得见的只有页顶横幅一条；提问框处的说明只给读屏，经 aria-describedby 读出。
+  const banner = page.getByRole('complementary', { name: 'Usage period' })
+  await expect(banner).toContainText('Your usage period has ended: asking questions and asking a teacher are paused.')
+  await expect(banner).toContainText('Ask a parent to renew it.')
+  await expect(page.locator('[data-usage-period-paused]')).toHaveClass(/\bsr-only\b/)
+  await expect(docked).toHaveAccessibleDescription(/asking questions and asking a teacher are paused/)
+  await banner.getByRole('button', { name: 'Hide until next time' }).click()
+  await expect(banner).toHaveCount(0)
+  await expect(docked).toBeDisabled()
 
   // Ask still opens, on the conversations, with its own composer greyed.
   await page.goto('/ask')

@@ -61,7 +61,7 @@ test('a page opened from the foot of a long one starts at its top, its heading i
 // A full-height page leaves the document nothing to scroll, so the browser
 // puts it at the top by itself; checked here because its bar is sticky inside
 // a box of the screen's height, and must still be drawn at the top.
-test('the star map, a full-height page, opens with its bar and heading on the screen', async ({ page, backend }) => {
+test('home (the solar system since card 136), a full-height page, opens with its bar and heading on the screen', async ({ page, backend }) => {
   new StudentWorld(backend).install()
   await page.setViewportSize(DESKTOP)
   await signInAsStudent(page)

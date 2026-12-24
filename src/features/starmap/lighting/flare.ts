@@ -6,8 +6,11 @@
  *   600 ms         ignition: a white-gold bloom swells from the star;
  *   768 ms         the brightest moment (`FLARE_PEAK_MS`): the bloom at its
  *                  fullest -- under it the star turns lit gold (#140);
- *   600 - 2000 ms  a ring of light spreads and thins out, a four-point
- *                  glint turns a little and fades, eight motes drift out.
+ *   600 - 2000 ms  a ring spreads and thins out, a four-point glint
+ *                  turns a little and fades, eight motes drift out.
+ *
+ * Flat (card 136): solid discs and hard-edged strokes, no gradient, no
+ * additive blending.
  *
  * Pure: the same time gives the same frame, so a test can draw any instant.
  * Colours are the sky's `--lit` and `--lit-core` tokens.
@@ -45,7 +48,6 @@ export function drawFlare(
 ): boolean {
   if (elapsed >= FLARE_MS || elapsed < 0) return elapsed < 0
   ctx.save()
-  ctx.globalCompositeOperation = 'lighter'
 
   // Gathering: sparks spiral in and fade into the star.
   if (elapsed < GATHER_MS) {
@@ -107,16 +109,10 @@ function dot(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, col
   ctx.fill()
 }
 
+/** 扁平的点亮：金色实心盘加亮芯，不用渐变。 */
 function glow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, colors: FlareColors, alpha: number) {
-  const gradient = ctx.createRadialGradient(x, y, 0, x, y, r)
-  gradient.addColorStop(0, colors.core)
-  gradient.addColorStop(0.25, colors.lit)
-  gradient.addColorStop(1, 'rgba(0, 0, 0, 0)')
-  ctx.globalAlpha = clamp01(alpha)
-  ctx.fillStyle = gradient
-  ctx.beginPath()
-  ctx.arc(x, y, r, 0, Math.PI * 2)
-  ctx.fill()
+  dot(ctx, x, y, r * 0.42, colors.lit, alpha * 0.55)
+  dot(ctx, x, y, r * 0.16, colors.core, alpha)
 }
 
 function ray(
@@ -129,17 +125,12 @@ function ray(
   colors: FlareColors,
   alpha: number,
 ) {
-  const dx = Math.cos(angle)
-  const dy = Math.sin(angle)
-  const gradient = ctx.createLinearGradient(x, y, x + dx * length, y + dy * length)
-  gradient.addColorStop(0, colors.core)
-  gradient.addColorStop(1, 'rgba(0, 0, 0, 0)')
   ctx.globalAlpha = clamp01(alpha)
-  ctx.fillStyle = gradient
+  ctx.strokeStyle = colors.core
+  ctx.lineWidth = Math.max(0.75, width * 0.5)
+  ctx.lineCap = 'round'
   ctx.beginPath()
-  ctx.moveTo(x - dy * width, y + dx * width)
-  ctx.lineTo(x + dx * length, y + dy * length)
-  ctx.lineTo(x + dy * width, y - dx * width)
-  ctx.closePath()
-  ctx.fill()
+  ctx.moveTo(x, y)
+  ctx.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length)
+  ctx.stroke()
 }

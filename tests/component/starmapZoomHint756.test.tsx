@@ -40,7 +40,6 @@ import { StarMapRoute } from '@/features/starmap/StarMapRoute'
 import { StarMapSourceContext, type StarMapSource } from '@/features/starmap/starMapSource'
 import type { LayerTarget } from '@/features/starmap/view/layers'
 import { REVEAL } from '@/features/starmap/view/semanticZoom'
-import { asNewcomer } from '@/dev/demo/sky/newcomer'
 import { readDemoStarMap } from '@/dev/demo/sky/source'
 import i18n from '@/i18n'
 import { getKnowledgeMap, getReviewSummary } from '@/services/practice/practiceApi'
@@ -229,7 +228,8 @@ describe('C. on the map: far out, flown in, a star opened, a reload', () => {
         const y = frame.y[i] + dy
         if (x < 40 || y < 140 || x > 1240 || y > 660) continue
         fireEvent.pointerMove(stage, { pointerId: 1, clientX: x, clientY: y, buttons: 0, pointerType: 'mouse' })
-        if (stage.style.cursor === 'zoom-in') return { x, y, nebulaId: stars[i]?.nebulaId }
+        // 卡 139 补：能点的都是手指（不再是放大镜）；远处点下去就是进星团。
+        if (stage.style.cursor === 'pointer') return { x, y, nebulaId: stars[i]?.nebulaId }
       }
     }
     return null
@@ -238,7 +238,7 @@ describe('C. on the map: far out, flown in, a star opened, a reload', () => {
   it('says "tap a cluster" far out, "tap any star" once flown in, nothing once a star is open, nor after a reload', () => {
     const { clock, renderer, map, stage, container, unmount } = show()
     expect(hintLine()?.dataset.zoomHint).toBe('far')
-    expect(hintLine()).toHaveTextContent('Click a cluster to fly into it')
+    expect(hintLine()).toHaveTextContent('Click a constellation to fly into it')
 
     const spot = intoCluster(stage, renderer, map)
     expect(spot, 'no point on the panorama goes into a cluster').not.toBeNull()
@@ -292,13 +292,13 @@ describe('C. on the map: far out, flown in, a star opened, a reload', () => {
 
 describe('D. never with another bubble', () => {
   const source: StarMapSource = { read: readDemoStarMap, demo: false }
-  const newcomer: StarMapSource = { read: (options) => asNewcomer(readDemoStarMap(options) as StarMap), demo: false }
 
   beforeEach(() => {
     stageRect()
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
-    // The clusters' panorama hint seen: each test brings the bubble it is about.
+    // The clusters' panorama hint and the contextual tips seen: each test brings the bubble it is about.
     markShown('clusterHint', OWNER)
+    for (const tip of ['prerequisitesTip', 'reviewTip'] as const) markShown(tip, OWNER)
   })
 
   function mountRoute(entry: string | { pathname: string; state?: unknown } = '/map/math', from: StarMapSource = source) {
@@ -354,20 +354,6 @@ describe('D. never with another bubble', () => {
     expect(hintLine()).toBeNull()
     act(() => confirm.current(false))
     await waitFor(() => expect(hintLine()).not.toBeNull())
-  })
-
-  it('waits for the first landing’s bubble', async () => {
-    sessionStorage.setItem(`stoa.starmap.firstLanding.subject.${OWNER}`, 'math')
-    mountRoute('/map/math', newcomer)
-    await waitFor(() => expect(document.querySelector('[data-first-landing]')).not.toBeNull())
-    // Landed in a nebula, its stars big enough to pick: the second line would show, but Murmi has the map.
-    await waitFor(() => expect(document.querySelector('[data-starmap-stage]')).toHaveAttribute('data-zoom-band', 'star'), { timeout: 3000 })
-    expect(hintLine()).toBeNull()
-    // "Look around first" (the bubble is laid out but kept hidden in jsdom, which places nothing).
-    const later = [...document.querySelectorAll<HTMLButtonElement>('[data-first-landing] button')].find((button) => button.textContent === en.firstLanding.later)!
-    fireEvent.click(later)
-    await waitFor(() => expect(document.querySelector('[data-first-landing]')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
-    await waitFor(() => expect(hintLine()?.dataset.zoomHint).toBe('near'))
   })
 
   it('waits for the first reveal: its flight out and Murmi beside the next star', async () => {
@@ -448,7 +434,10 @@ describe('D. never with another bubble', () => {
     await waitFor(() => expect(view.container.querySelector('[data-cluster-hint]')).not.toBeNull())
     expect(hintLine()).toBeNull()
     fireEvent.click([...document.querySelectorAll<HTMLButtonElement>('[data-cluster-hint] button')].find((button) => button.textContent === en.clusterGuide.gotIt)!)
-    await waitFor(() => expect(hintLine()).not.toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    // 卡 140：星座天空第 1 级是星座树，不写缩放提示句。
+    await waitFor(() => expect(view.container.querySelector('[data-cluster-hint]')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    await waitFor(() => expect(view.container.querySelector('[data-constellation-tree]')).not.toBeNull())
+    expect(hintLine()).toBeNull()
   })
 
   it('waits for a newcomer’s landing on a sky of clusters (#769), and comes once it goes, with no hint between', async () => {
@@ -457,7 +446,9 @@ describe('D. never with another bubble', () => {
     expect(hintLine()).toBeNull()
     fireEvent.click([...document.querySelectorAll<HTMLButtonElement>('[data-cluster-landing] button')].find((button) => button.textContent === en.firstLanding.later)!)
     await waitFor(() => expect(view.container.querySelector('[data-cluster-landing]')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
-    await waitFor(() => expect(hintLine()?.dataset.zoomHint).toBe('cluster'))
+    // 卡 140：落地结束回到星座树，不写缩放提示句。
+    await waitFor(() => expect(view.container.querySelector('[data-constellation-tree]')).not.toBeNull())
+    expect(hintLine()).toBeNull()
     expect(view.container.querySelector('[data-cluster-hint]')).toBeNull()
   })
 })
@@ -508,7 +499,7 @@ describe('E. the mouse from far out', () => {
     return { clock, renderer, engine }
   }
 
-  it('lights the whole cluster a click goes into, under a magnifier, and only a star once stars can be picked', () => {
+  it('lights the whole cluster a click goes into, under a pointing hand, and only a star once stars can be picked', () => {
     const { clock, renderer, engine } = engineOn()
     expect(engine.zoom.pickable).toBe(false)
     const frame = renderer.last()
@@ -516,7 +507,7 @@ describe('E. the mouse from far out', () => {
     for (let i = 0; i < frame.x.length && !spot; i += 5) {
       const x = frame.x[i] + 10
       const y = frame.y[i]
-      if (engine.cursorAt(x, y) === 'zoom-in') spot = { x, y }
+      if (engine.cursorAt(x, y) === 'pointer') spot = { x, y }
     }
     expect(spot, 'nowhere on the panorama a click goes into a cluster').not.toBeNull()
     engine.hoverAt(spot!.x, spot!.y)
@@ -532,7 +523,6 @@ describe('E. the mouse from far out', () => {
     engine.hoverAt(spot!.x, spot!.y)
     clock.advance(20)
     expect(renderer.last().hoverRing).toBe(-1)
-    expect(engine.cursorAt(spot!.x, spot!.y)).not.toBe('zoom-in')
     engine.hoverAt(null)
     clock.advance(20)
     expect(renderer.last().hoverRing).toBe(-1)
@@ -545,7 +535,7 @@ describe('E. the mouse from far out', () => {
 describe('F. the words, in four languages', () => {
   const locales = { de, en, fr, it: it_ } as const
 
-  it.each(Object.entries(locales))('%s: both lines for a mouse and for touch, the help dialog and the first reveal say a star may be chosen freely', (_, locale) => {
+  it.each(Object.entries(locales))('%s: both lines for a mouse and for touch, and the help dialog says a star may be chosen freely; the first reveal names the next star last', (_, locale) => {
     const lines = locale.zoomHint
     for (const key of ['cluster', 'clusterTouch', 'far', 'farTouch', 'near', 'nearTouch'] as const) {
       expect(lines[key], key).toBeTruthy()
@@ -553,8 +543,8 @@ describe('F. the words, in four languages', () => {
       expect(lines[key].length, key).toBeLessThanOrEqual(80)
     }
     expect(locale.legend.choose.length).toBeGreaterThan(40)
-    // The half sentence after the next star's name.
-    expect(locale.firstReveal.body).toMatch(/\{\{name\}\} – .+/)
+    // The first reveal says what a constellation lit whole becomes, then names the next star (2026-12 copy).
+    expect(locale.firstReveal.body).toMatch(/\{\{name\}\}$/)
   })
 
   it('every language says each line in its own words', () => {

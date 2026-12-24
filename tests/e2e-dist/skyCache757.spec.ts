@@ -1,7 +1,7 @@
 import type { MockBackend } from './support/backend'
 import { expect, test } from './support/fixtures'
 import { guideAlreadySeen } from './support/guide'
-import { signInAsStudent } from './support/signIn'
+import { signInOnTheMap } from './support/signIn'
 import { StudentWorld } from './support/student'
 
 // The star map on a return visit (#757). The skeleton can take a couple of seconds on a slow
@@ -25,7 +25,7 @@ test('back on the map, the last sky is drawn before the skeleton comes, and the 
   const world = new StudentWorld(backend)
   world.install()
   await guideAlreadySeen(page)
-  await signInAsStudent(page)
+  await signInOnTheMap(page)
   await expect(page.locator('[data-starmap-stage]')).toBeVisible()
   // Kept for the account, for next time.
   await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('stoa.starmap.sky.')).length)).toBe(1)
@@ -50,7 +50,7 @@ test('on a galaxy’s own address, with nothing kept, the stars around are asked
   const world = new StudentWorld(backend)
   world.install()
   await guideAlreadySeen(page)
-  await signInAsStudent(page)
+  await signInOnTheMap(page)
   await expect(page.locator('[data-starmap-stage]')).toBeVisible()
   // Nothing kept: as on a first visit.
   await page.evaluate(() => {
@@ -76,7 +76,7 @@ test('signing out leaves no sky behind', async ({ page, backend }) => {
   const world = new StudentWorld(backend)
   world.install()
   await guideAlreadySeen(page)
-  await signInAsStudent(page)
+  await signInOnTheMap(page)
   await expect(page.locator('[data-starmap-stage]')).toBeVisible()
   await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('stoa.starmap.sky.')).length)).toBe(1)
 

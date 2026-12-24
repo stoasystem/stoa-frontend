@@ -82,8 +82,16 @@ const Stage = () => (
 )
 const sentTo = () => streamConversationMessage.mock.calls.map(([call]) => call.conversationId)
 
+/** Ask starts closed beside the exercise (card 136): the tab on the stage's edge opens it. */
+async function openBesideStage() {
+  if (!screen.queryByRole('complementary', { name: 'Ask' })) {
+    await userEvent.click(await screen.findByRole('button', { name: /^Ask: / }))
+  }
+  return within(screen.getByRole('complementary', { name: 'Ask' }))
+}
+
 async function sendFromPanel() {
-  const panel = within(screen.getByRole('complementary', { name: 'Ask' }))
+  const panel = await openBesideStage()
   await userEvent.click(panel.getByRole('textbox'))
   await userEvent.keyboard('{Enter}')
   await waitFor(() => expect(createConversation).toHaveBeenCalledTimes(1))
@@ -161,11 +169,12 @@ describe('a question held back from POST /conversations', () => {
     useAskQuoteStore.setState({ quote: exerciseQuote() })
     act(() => useAskStore.getState().setDraft('u-1', 'Why subtract 3 first?'))
     mount(<Stage />)
-    const panel = within(screen.getByRole('complementary', { name: 'Ask' }))
-    await panel.findByText('Old chat')
+    const panel = await openBesideStage()
     await sendFromPanel()
 
-    await userEvent.click(panel.getByText('Old chat'))
+    // Earlier conversations are behind the history button in the panel's header.
+    await userEvent.click(panel.getByRole('button', { name: 'Earlier conversations' }))
+    await userEvent.click(await panel.findByText('Old chat'))
     await waitFor(() => expect(useAskStore.getState().conversationId).toBe('old'))
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 20))

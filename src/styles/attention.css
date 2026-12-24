@@ -1,0 +1,191 @@
+/*
+ * 提醒动效的 DOM 类（卡 137）。时长与幅度读 brand-tokens.css 的 --attn-*，
+ * 与 src/lib/attention.ts 同源。只动 transform 与 opacity；
+ * 减少动态效果时一律不动，改成静态加粗环。
+ * 类加在环或点本身：SVG 图形或 HTML 元素都可以。
+ */
+.attn-breathe,
+.attn-ripple,
+.attn-beacon,
+.attn-spark,
+.attn-turn,
+.attn-sun,
+.attn-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* 进行中：金环向外呼吸 */
+.attn-breathe {
+  animation: attn-breathe var(--attn-breathe-period) var(--attn-breathe-ease) infinite;
+}
+
+@keyframes attn-breathe {
+  from {
+    transform: scale(1);
+    opacity: var(--attn-breathe-opacity);
+  }
+  to {
+    transform: scale(var(--attn-breathe-scale));
+    opacity: 0;
+  }
+}
+
+/* 上次学到：金环扩散后消失，后三成时间留空 */
+.attn-ripple {
+  animation: attn-ripple var(--attn-ripple-period) var(--attn-ripple-ease) infinite;
+}
+
+@keyframes attn-ripple {
+  0% {
+    transform: scale(1);
+    opacity: var(--attn-ripple-opacity);
+  }
+  70%,
+  100% {
+    transform: scale(var(--attn-ripple-scale));
+    opacity: 0;
+  }
+}
+
+/* 推荐下一颗：虚线环缓转 */
+.attn-turn {
+  animation: attn-spin var(--attn-turn-period) linear infinite;
+}
+
+/* 首页太阳光芒层 */
+.attn-sun {
+  animation: attn-spin var(--attn-sun-period) linear infinite;
+}
+
+@keyframes attn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 推荐下一颗：每个周期闪一次，闪占 flash / period = 0.5 / 6 */
+.attn-spark {
+  opacity: 0;
+  animation: attn-spark var(--attn-spark-period) var(--attn-spark-ease) infinite;
+}
+
+@keyframes attn-spark {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  4.1667% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  8.3333%,
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* 到期复习：闪三下后静止 */
+.attn-blink3 {
+  animation: attn-blink var(--attn-blink-duration) ease-in-out var(--attn-blink-count);
+}
+
+@keyframes attn-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: var(--attn-blink-dim);
+  }
+}
+
+/* 新通知：弹入一次 */
+.attn-pop {
+  animation: attn-pop var(--attn-pop-duration) var(--attn-pop-ease) both;
+}
+
+@keyframes attn-pop {
+  from {
+    transform: scale(var(--attn-pop-from));
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* 起点信标：中心点脉冲，两圈细环错开半个周期向外 */
+.attn-beacon {
+  animation: attn-beacon var(--attn-beacon-period) var(--attn-beacon-ease) infinite;
+}
+
+.attn-beacon[data-attn-ring='2'] {
+  animation-delay: calc(var(--attn-beacon-period) / -2);
+}
+
+.attn-beacon[data-attn-dot] {
+  animation-name: attn-beacon-dot;
+  animation-timing-function: ease-in-out;
+}
+
+@keyframes attn-beacon {
+  from {
+    transform: scale(1);
+    opacity: var(--attn-beacon-opacity);
+  }
+  to {
+    transform: scale(var(--attn-beacon-scale));
+    opacity: 0;
+  }
+}
+
+@keyframes attn-beacon-dot {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(var(--attn-beacon-dot));
+  }
+}
+
+/* 离开视口或页面隐藏时，容器挂 data-attn-paused，常驻动效停下 */
+[data-attn-paused] :is(.attn-breathe, .attn-ripple, .attn-turn, .attn-sun, .attn-spark, .attn-beacon) {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .attn-breathe,
+  .attn-ripple,
+  .attn-beacon,
+  .attn-spark,
+  .attn-turn,
+  .attn-sun,
+  .attn-blink3,
+  .attn-pop {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  /* 常驻的环：SVG 描边加粗；HTML 元素外加一圈金色描边。一次性的闪与弹入直接停在终态 */
+  .attn-breathe,
+  .attn-ripple,
+  .attn-beacon {
+    stroke-width: var(--attn-still-stroke);
+  }
+
+  :is(.attn-breathe, .attn-ripple, .attn-beacon):not(svg *) {
+    outline: var(--attn-still-stroke) solid var(--lit, currentColor);
+    outline-offset: var(--attn-still-gap);
+  }
+
+  /* 信标的第二圈与闪光在静止时没有意义 */
+  .attn-beacon[data-attn-ring='2'],
+  .attn-spark {
+    opacity: 0;
+  }
+}

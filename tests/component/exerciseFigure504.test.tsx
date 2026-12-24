@@ -4,7 +4,9 @@
  * before drawing it, and draws nodes, not text parsed again. These pin what
  * comes through, what does not, and how the figure is named and sized.
  */
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import path from 'node:path'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
@@ -99,10 +101,12 @@ describe('cleanFigure', () => {
     expect(figure.svg.querySelector('line')).toHaveAttribute('marker-end', 'url(#p-arrow)')
   })
 
-  it('scales by its viewBox, as wide as drawn and never wider than the column', () => {
+  it('scales by its viewBox, and hands the paper the width it was drawn at', () => {
     const { svg } = cleanFigure(CONE, 'p-')!
-    expect(svg.style.width).toBe('100%')
-    expect(svg.style.maxWidth).toBe('240px')
+    // The paper's CSS sizes it from this (hotspots.css); nothing inline overrides that.
+    expect(svg.style.getPropertyValue('--figure-width')).toBe('240px')
+    expect(svg.style.width).toBe('')
+    expect(svg.style.maxWidth).toBe('')
     expect(svg.style.height).toBe('auto')
     expect(svg.style.aspectRatio).toBe('240 / 120')
   })
@@ -110,7 +114,7 @@ describe('cleanFigure', () => {
   it('gives a figure drawn with a size only a viewBox to scale by', () => {
     const { svg } = cleanFigure(`<svg xmlns="${SVG}" width="300" height="150"><rect width="10" height="10"/></svg>`, 'p-')!
     expect(svg).toHaveAttribute('viewBox', '0 0 300 150')
-    expect(svg.style.maxWidth).toBe('300px')
+    expect(svg.style.getPropertyValue('--figure-width')).toBe('300px')
   })
 
   it('drops script, handlers, links, embedded documents, styles and outside references', () => {
@@ -218,11 +222,35 @@ describe('ExerciseFigure', () => {
     expect(document.querySelector('[data-exercise-figure]')).toHaveAttribute('aria-hidden', 'true')
   })
 
-  it('is on white with dark ink, in the dark sky too', () => {
+  it('is on light paper with dark ink, in the dark sky too, hugging its drawing', () => {
     render(<ExerciseFigure svg={CONE} />)
     const paper = document.querySelector('[data-exercise-figure]')!
-    expect(paper.className).toMatch(/\bbg-white\b/)
-    expect(paper.className).toContain('text-[#1D1D1F]')
+    expect(paper.className).toContain('bg-[color:var(--paper)]')
+    expect(paper.className).toContain('text-[color:var(--paper-ink)]')
+    // Sized to the drawing, not stretched across the column.
+    expect(paper.className).toMatch(/\bw-fit\b/)
+    expect(paper.className).toMatch(/\bmax-w-full\b/)
+  })
+
+  it('keeps the paper light, its ink dark, and sets the words in the app’s face (hotspots.css)', () => {
+    const css = readFileSync(path.resolve(__dirname, '../../src/features/chapter/hotspots.css'), 'utf8')
+    const value = (name: string) => new RegExp(`${name}:\\s*(#[0-9A-Fa-f]{6});`).exec(css)?.[1]
+    const luminance = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((at) => {
+        const c = parseInt(hex.slice(at, at + 2), 16) / 255
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const contrast = (a: string, b: string) => {
+      const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p)
+      return (x + 0.05) / (y + 0.05)
+    }
+    const paper = value('--paper')!
+    for (const ink of ['--paper-ink', '--paper-axis', '--paper-own', '--paper-pending', '--paper-right', '--paper-wrong', '--paper-wrong-ring', '--paper-pick']) {
+      expect(contrast(paper, value(ink)!), ink).toBeGreaterThanOrEqual(4.5)
+    }
+    expect(css).toMatch(/\[data-exercise-figure\] > svg:not\(\[font-family\]\) \{\s*font-family: var\(--font-body/)
   })
 
   it('keeps two figures’ markers apart on one page', () => {

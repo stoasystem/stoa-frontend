@@ -18,7 +18,7 @@
 import type { Star, StarMap } from '@/features/starmap/model/starMap'
 import { clusterIdOf } from '@/features/starmap/route/clusters'
 import { baseScale, overviewView, usableHeight, type Bounds, type View, type Viewport } from '@/features/starmap/view/camera'
-import { SHEET, ZOOM } from '@/features/starmap/view/semanticZoom'
+import { CLUSTER_FRAME, LEVELS, SHEET, ZOOM } from '@/features/starmap/view/semanticZoom'
 import type { NebulaDisc } from '@/features/starmap/view/geometry'
 
 export type LayerTarget =
@@ -213,8 +213,8 @@ export function resolveTarget(map: StarMap, topicId: string | undefined, unitId:
   const named = unitId ? map.stars.find((candidate) => candidate.unitId === unitId) : undefined
   // The map's nebulae are star clusters (#747), and a link made from the
   // backend's own topic (the chapter, Ask, a lighting) names the topic: its
-  // cluster is meant, else the cluster of the star it names.
-  const nebulaId = [topicId, clusterIdOf(topicId)].find(hasStars) ?? named?.nebulaId
+  // cluster is meant, else the cluster of the star it names. 卡 137：一个主题分在几个星座区，点名的星在哪个区就去哪个区。
+  const nebulaId = (named && hasStars(named.nebulaId) ? named.nebulaId : undefined) ?? [topicId, clusterIdOf(topicId)].find(hasStars) ?? named?.nebulaId
   if (!nebulaId) return { layer: 'map' }
   const star = named?.nebulaId === nebulaId ? named : undefined
   if (!star) return { layer: 'nebula', nebulaId }
@@ -233,6 +233,9 @@ export function outerTarget(target: LayerTarget): LayerTarget {
  * where the student reads on, not the map under it.
  */
 export type StarCardFocus = { focusStarCard: string }
+
+/** 卡 139：导航状态：进学科第 1 级时转盘停在这个星座区（首页行星带着推荐起点那座）。 */
+export type CarouselWish = { carouselTo: string }
 
 /** The route a choice lives at (#72 point 8). */
 export function pathForTarget(subjectId: string, target: LayerTarget): string {
@@ -333,6 +336,119 @@ export function nebulaFocusSpot(
 
 /** The part of the stage where the map can be seen on the star layer: inside the page's controls, beside the card or above the sheet. */
 export type ClearArea = { left: number; top: number; right: number; bottom: number }
+
+/**
+ * 卡 139：星座近景里整座星座可以落的区域，舞台 CSS px，已扣掉星名余量。
+ * 第 2 级（nebula）扣星座导航（两侧栏已去掉，卡 139 补），第 3 级（star）扣右侧星卡；手机第 2 级扣页头与星座导航，第 3 级扣星卡抽屉。
+ */
+export function clusterRoom(viewport: Viewport, chosen: 'nebula' | 'star'): ClearArea {
+  const { width, height } = viewport
+  const panels = viewport.panels ?? { card: 0, inset: 0 }
+  const top = viewport.top ?? 0
+  const least = CLUSTER_FRAME.leastPx
+  const fit = (left: number, upper: number, right: number, lower: number): ClearArea => {
+    const [l, r] = right - left >= least ? [left, right] : [(left + right - least) / 2, (left + right + least) / 2]
+    const [t, b] = lower - upper >= least ? [upper, lower] : [(upper + lower - least) / 2, (upper + lower + least) / 2]
+    return { left: l, top: t, right: r, bottom: b }
+  }
+  if (chosen === 'nebula' && panels.aside) {
+    const { left, right, top: upper, bottom } = panels.aside
+    const f = CLUSTER_FRAME.aside
+    return fit(left + f.padX, upper + f.padTop, right - f.padX, bottom - f.padBottom)
+  }
+  if (viewport.sheet !== undefined) {
+    const f = CLUSTER_FRAME.phone
+    // 量到的页头下沿：第一行让得远一点，名字写得下。
+    const upper = chosen === 'star' ? top + f.crumbPx : panels.head !== undefined ? panels.head + f.headPadPx - f.padTop : top + f.crumbPx + f.headingPx
+    const lower = height - (chosen === 'star' ? viewport.sheet : (panels.nav ?? panels.inset + f.navPx))
+    if (chosen === 'nebula' && panels.head !== undefined && panels.nav !== undefined) {
+      const spare = lower - panels.head
+      const roomy = Math.max(0, Math.min(1, (spare - f.tight[0]) / (f.tight[1] - f.tight[0])))
+      const mix = (from: number, to: number) => from + (to - from) * roomy
+      const [t, b] = [panels.head + mix(f.tightTop, f.headPadPx), lower - mix(f.tightBottom, f.padBottom)]
+      const sides = fit(f.padX, t, width - f.padX, b)
+      // 再挤也不越过页头与底部：leastPx 会把它撑出去。
+      return b > t ? { ...sides, top: t, bottom: b } : sides
+    }
+    return fit(f.padX, upper + f.padTop, width - f.padX, lower - f.padBottom)
+  }
+  const f = CLUSTER_FRAME.wide
+  const card = chosen === 'star' && panels.card > 0 ? panels.card + f.sideGapPx : 0
+  return fit(f.padX, top + f.padTop, width - card - f.padX, height - panels.inset - f.navPx - f.padBottom)
+}
+
+/**
+ * 放大停下时该把画面挪开多少，让星不被浮层或画布边遮住一截（`LEVELS.clear`）：遮住的最少，其次挪得最少；
+ * 挪了也不会更少就是 null。原本看得见的星不能为此挪出画面，原本就在画面外的不管。
+ */
+export function shiftClear(
+  stars: readonly { x: number; y: number; r: number }[],
+  covers: readonly { x0: number; y0: number; x1: number; y1: number }[],
+  stage: { width: number; height: number },
+): { dx: number; dy: number } | null {
+  const { most, step, pad } = LEVELS.clear
+  const look = (x: number, y: number, r: number): 'clear' | 'hidden' | 'off' => {
+    if (x + r <= 0 || y + r <= 0 || x - r >= stage.width || y - r >= stage.height) return 'off'
+    const room = r + pad
+    if (x < room || y < room || x > stage.width - room || y > stage.height - room) return 'hidden'
+    const covered = covers.some((b) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1)) < room)
+    return covered ? 'hidden' : 'clear'
+  }
+  const before = stars.map((star) => look(star.x, star.y, star.r))
+  let fewest = before.filter((state) => state === 'hidden').length
+  if (fewest === 0) return null
+  let best: { dx: number; dy: number } | null = null
+  let nearest = Infinity
+  for (let dx = -most; dx <= most; dx += step) {
+    for (let dy = -most; dy <= most; dy += step) {
+      const far = Math.hypot(dx, dy)
+      if (far > most) continue
+      let lost = 0
+      stars.forEach((star, i) => {
+        const state = look(star.x + dx, star.y + dy, star.r)
+        if (state === 'hidden' || (state === 'off' && before[i] !== 'off')) lost += 1
+      })
+      if (lost < fewest || (lost === fewest && best !== null && far < nearest)) {
+        fewest = lost
+        best = { dx, dy }
+        nearest = far
+      }
+    }
+  }
+  return best
+}
+
+/** 画布太矮，三行的路线排不开：手机按 `phone.compactBelowPx`，宽屏按页头旁边那一块（`aside`）的门槛。 */
+export function compactRoutes(viewport: Viewport): boolean {
+  if (viewport.height <= 0) return false
+  return viewport.height < (viewport.sheet !== undefined ? CLUSTER_FRAME.phone.compactBelowPx : CLUSTER_FRAME.aside.belowPx)
+}
+
+/**
+ * 卡 139：一座星座在 room 里的视图：外接框等比缩放居中，不超过 `CLUSTER_FRAME.span` 给星数定的最长边，
+ * 但不低于 floor（放得进 room 时）。
+ */
+export function constellationView(
+  box: { x0: number; y0: number; x1: number; y1: number },
+  starCount: number,
+  room: ClearArea,
+  viewport: Viewport,
+  bounds: Bounds,
+  floor = 0,
+): View {
+  const base = baseScale(viewport, bounds)
+  const w = Math.max(1e-6, box.x1 - box.x0)
+  const h = Math.max(1e-6, box.y1 - box.y0)
+  const fit = Math.min((room.right - room.left) / (w * base), (room.bottom - room.top) / (h * base))
+  const span = (CLUSTER_FRAME.span.basePx + CLUSTER_FRAME.span.perStarPx * starCount) / (Math.max(w, h) * base)
+  return {
+    cx: (box.x0 + box.x1) / 2,
+    cy: (box.y0 + box.y1) / 2,
+    k: Math.min(fit, Math.max(span, floor)),
+    fx: viewport.width > 0 ? (room.left + room.right) / 2 / viewport.width : 0.5,
+    fy: viewport.height > 0 ? (room.top + room.bottom) / 2 / viewport.height : 0.5,
+  }
+}
 
 /**
  * The star layer's way back (#132): once the focused star is panned out of

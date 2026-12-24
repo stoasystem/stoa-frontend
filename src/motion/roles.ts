@@ -1,0 +1,125 @@
+/**
+ * How surfaces move, by what they are for. A component picks a role; the
+ * numbers live here and nowhere else.
+ *
+ * These are springs, so they have a pace rather than a duration: a surface
+ * caught halfway or thrown by a finger takes the time its distance and speed
+ * ask for. The `--motion-*` tokens (brand-tokens.css) stay the timings of
+ * everything that is a plain CSS transition; let run undisturbed, `sheet`
+ * opens in about `--motion-sheet`. Reduced motion takes `--motion-reduced`
+ * from there for every role.
+ */
+
+/** Critically damped: `pace` in 1/ms, and `tail`, how far past the goal it aims, so it arrives rather than creeps. */
+export type Spring = { pace: number; tail: number }
+
+export type DragRules = {
+  /** Let go further down than this share of the surface's height, it closes. */
+  dismissFraction: number
+  /** Faster than this (px/ms) is a flick, and its direction decides. */
+  flick: number
+  /** A finger still for this long (ms) before it lifts did not flick. */
+  restMs: number
+  /** The most it gives when pulled past open (px); less than its header is high. */
+  give: number
+  /** What it is dragged by is also tapped, where it has `levels`: less than this (px) is that tap. */
+  tapSlop: number
+}
+
+export type MotionRoleSpec = {
+  /**
+   * `edge`: stands on the bottom of the screen and opens by its top edge, which
+   * a finger can hold. `rect`: opens on all sides at once.
+   */
+  grows: 'edge' | 'rect'
+  open: Spring
+  close: Spring
+  /** On from a drag, with the finger's own speed. */
+  settle: Spring
+  /** How dark the page behind gets: the share of the dim's colour. The caller paints it, this fades it. */
+  dim: number
+  /** How far the page behind steps back: a share of its size. */
+  recede: number
+  drag: DragRules | null
+  /** `instant`: opened or closed with a key, it is simply there or gone. For what is used many times a day. */
+  byKey?: 'instant'
+}
+
+export const MOTION_ROLES = {
+  /** A sheet from the bottom of a phone, dragged down to close. */
+  sheet: {
+    grows: 'edge',
+    open: { pace: 0.0168, tail: 0.012 },
+    close: { pace: 0.0262, tail: 0.034 },
+    settle: { pace: 0.02, tail: 0.012 },
+    dim: 0.25,
+    recede: 0.04,
+    drag: { dismissFraction: 0.25, flick: 0.4, restMs: 80, give: 44, tapSlop: 6 },
+  },
+  /** A floating surface out of what opened it: a dialog, a panel over the page. */
+  surface: {
+    grows: 'rect',
+    open: { pace: 0.0168, tail: 0.012 },
+    close: { pace: 0.0262, tail: 0.034 },
+    settle: { pace: 0.02, tail: 0.012 },
+    dim: 0.35,
+    recede: 0,
+    drag: null,
+  },
+  /** Small, close by and often: a menu under its button. Twice as quick as a `surface`, and the page stays as it is. */
+  menu: {
+    grows: 'rect',
+    open: { pace: 0.034, tail: 0.02 },
+    close: { pace: 0.046, tail: 0.05 },
+    settle: { pace: 0.034, tail: 0.02 },
+    dim: 0,
+    recede: 0,
+    drag: null,
+    byKey: 'instant',
+  },
+} as const satisfies Record<string, MotionRoleSpec>
+
+export type MotionRole = keyof typeof MOTION_ROLES
+
+/**
+ * How light runs along a route from stop to stop, to say what comes first
+ * (`lightFlow.ts`). On springs too: on each leg it sets off, gathers speed and
+ * slows into the next stop, which takes it in and lets it go again.
+ */
+export type LightRoleSpec = {
+  /** One leg of ordinary length. */
+  travel: Spring
+  /** A stop taking the light in, round its rim. */
+  catch: Spring
+  /** The first stop gathering its light. */
+  gather: Spring
+  /** Stopped before halfway it turns back, unless it is faster than this (1/ms). */
+  pastTurning: number
+  /** Before the first run, once the page is still (ms). */
+  settle: number
+  /** Between two runs (ms). */
+  rest: number
+  /** Not wanted for longer than this (ms), it runs the whole route again. */
+  away: number
+  /** How long a stop and a line stay lit behind it (time constants, ms). */
+  after: { stop: number; line: number }
+  /** The light itself, px. The tail is the way of the last `ms`, at most this `share` of the leg. */
+  drop: { head: number; halo: number; tail: { width: number; ms: number; share: number } }
+}
+
+export const LIGHT_ROLES = {
+  /** The whole route once on arrival; from then on only the hand-over to the stop at hand, now and then. */
+  guide: {
+    travel: { pace: 0.0112, tail: 0.06 },
+    catch: { pace: 0.024, tail: 0.08 },
+    gather: { pace: 0.0105, tail: 0.06 },
+    pastTurning: 0.0015,
+    settle: 350,
+    rest: 2800,
+    away: 20_000,
+    after: { stop: 300, line: 420 },
+    drop: { head: 3.4, halo: 11, tail: { width: 5.2, ms: 190, share: 0.7 } },
+  },
+} as const satisfies Record<string, LightRoleSpec>
+
+export type LightRole = keyof typeof LIGHT_ROLES

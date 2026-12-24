@@ -835,6 +835,7 @@
         "curriculum_capability_required": "Ihrem Konto fehlt die Lehrplan-Berechtigung für diese Aktion.",
         "stale_pointer": "In der Zwischenzeit wurde eine andere Version veröffentlicht. Laden Sie die Arbeitsliste neu und prüfen Sie die aktuelle Version.",
         "active_assignments_block_archive": "Diese Lektion ist noch Lernenden zugewiesen und kann noch nicht archiviert werden.",
+        "live_version_blocks_archive": "Diese Version ist live und wird von Lernenden gelesen. Nehmen Sie die Lektion offline oder veröffentlichen Sie eine andere Version, bevor Sie diese archivieren.",
         "curriculum_version_not_found": "Diese Version existiert nicht mehr. Laden Sie die Arbeitsliste neu.",
         "curriculum_unit_not_found": "Diese Lehrplaneinheit existiert nicht mehr. Laden Sie die Arbeitsliste neu.",
         "validation_failed": "Der Inhalt hat die Validierung nicht bestanden. Starten Sie die Validierung, um die betroffenen Felder zu sehen.",

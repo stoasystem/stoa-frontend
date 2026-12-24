@@ -19,7 +19,14 @@
  * fits between them. `sheet`, on a phone: how far up from the bottom the
  * collapsed star sheet reaches (#139); a chosen star is framed above it.
  */
-export type Viewport = { width: number; height: number; top?: number; bottom?: number; sheet?: number }
+export type Viewport = { width: number; height: number; top?: number; bottom?: number; sheet?: number; panels?: ClusterPanels }
+
+/**
+ * 卡 139：星座近景盖在画布上的面板，CSS px： * 右侧星卡连同它离屏边的距离（手机为 0）、页面底部输入框占的高度。
+ * 手机第 2 级另有量到的页头下沿（离画布上沿）与星座导航上沿（离画布下沿），路线占满两者之间（#873）；没量到时按 CLUSTER_FRAME.phone 估。
+ * aside：矮屏（手机横放）页头底下没有地方，路线改在页头旁边：量到的那一块，离画布左、上、右、下的位置。
+ */
+export type ClusterPanels = { card: number; inset: number; head?: number; nav?: number; aside?: { left: number; top: number; right: number; bottom: number } }
 
 /** The height left for the map between the page's own controls. */
 export function usableHeight({ height, top = 0, bottom = 0 }: Viewport): number {
@@ -34,8 +41,11 @@ export type View = {
   fy: number
 }
 
-/** The part of the map that holds anything, in map units. */
-export type Bounds = { minX: number; minY: number; maxX: number; maxY: number }
+/**
+ * The part of the map that holds anything, in map units. `reachY`: how far up and down the focus point
+ * may go, where a constellation is drawn taller than laid out (#873); absent, `minY` to `maxY`.
+ */
+export type Bounds = { minX: number; minY: number; maxX: number; maxY: number; reachY?: readonly [number, number] }
 
 export const UNIT_BOUNDS: Bounds = { minX: 0, minY: 0, maxX: 1, maxY: 1 }
 
@@ -101,10 +111,11 @@ export function nearestCopy(x: number, ref: number, wrap: number): number {
  * On a ring only `cy` is bounded; `cx` may run on round it.
  */
 export function clampView(view: View, bounds: Bounds, wrap = 0): View {
+  const [top, bottom] = bounds.reachY ?? [bounds.minY, bounds.maxY]
   return {
     ...view,
     cx: wrap > 0 ? view.cx : Math.min(bounds.maxX, Math.max(bounds.minX, view.cx)),
-    cy: Math.min(bounds.maxY, Math.max(bounds.minY, view.cy)),
+    cy: Math.min(bottom, Math.max(top, view.cy)),
   }
 }
 

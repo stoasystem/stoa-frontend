@@ -31,7 +31,7 @@
  * the demo knowledge point's lessons completed on the page) does it put a
  * star map source of its own in front of the app's: the demo sky as it was
  * before star clusters -- for `newcomer` gathered into star clusters as
- * production lays every sky out (`layoutClusteredSky`), so the first landing
+ * production lays every sky out (`layoutConstellationSky`), so the first landing
  * opens a cluster's route scene as it does for a real newcomer (#747).
  */
 import type { TFunction } from 'i18next'
@@ -45,25 +45,48 @@ import {
   demoLanguage,
   demoReviewState,
   demoServerVersion,
+  newcomerOnKnowledgeBase,
   onDemoServerChange,
   unacknowledgedLit,
 } from '@/dev/preview/demoSource'
 import { withKnowledgeBase } from '@/dev/demo/clusters/demoClusterMap'
 import { asNewcomer } from '@/dev/demo/sky/newcomer'
-import { layoutClusteredSky } from '@/features/starmap/route/clusteredSky'
+import { layoutConstellationSky } from '@/features/starmap/constellation/layoutConstellationSky'
+import { allRegions } from '@/features/starmap/constellation/regions'
 import type { SupportedLanguage } from '@/i18n/languages'
 import { readDemoStarMap } from '@/dev/demo/sky/source'
-import { LightingEventSourceContext, type LightingEventSource } from '@/features/starmap/lighting/lightingEvents'
+import { LightingEventSourceContext, type LightingEventSource, type LitEvent } from '@/features/starmap/lighting/lightingEvents'
 import { orderedStars, subjectOfNebula, type Nebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { StarMapSourceContext, type FixtureSize, type StarMapSource } from '@/features/starmap/starMapSource'
 import type { KnowledgeMapNeighbour, KnowledgeMapNeighbourhood, KnowledgeMapResponse } from '@/types/practice'
 
+const UNLOCK_KNOWN: { events: LitEvent[] } = { events: [] }
+
 export const demoLightingSource: LightingEventSource = {
-  unacknowledged: async () => unacknowledgedLit(),
-  acknowledge: async (unitIds) => acknowledgeLit(unitIds),
-  subscribe: onDemoServerChange,
+  unacknowledged: async () => [...unacknowledgedLit(), ...unlockEvents()],
+  acknowledge: async (unitIds) => {
+    if (unitIds.includes(UNLOCK_PREVIEW_STAR) && !unlockShown) {
+      unlockShown = true
+      for (const listener of unlockListeners) listener()
+    }
+    acknowledgeLit(unitIds)
+  },
+  subscribe: (onChange) => {
+    unlockListeners.add(onChange)
+    const stop = onDemoServerChange(onChange)
+    return () => {
+      unlockListeners.delete(onChange)
+      stop()
+    }
+  },
   // The demo backend's state is at hand: the map draws the point in progress from its first frame (#140).
-  known: () => unacknowledgedLit(),
+  // The same array while nothing changed: `useLightingStage` reads it as a store snapshot.
+  known: () => {
+    const events = [...unacknowledgedLit(), ...unlockEvents()]
+    const same = events.length === UNLOCK_KNOWN.events.length && events.every((event, i) => event.unitId === UNLOCK_KNOWN.events[i].unitId && event.litAt === UNLOCK_KNOWN.events[i].litAt)
+    if (!same) UNLOCK_KNOWN.events = events
+    return UNLOCK_KNOWN.events
+  },
 }
 
 /** `map` as the demo backend would send it after the lessons completed so far. */
@@ -225,18 +248,90 @@ function demoFollowedSky(size: FixtureSize): KnowledgeMapResponse {
   // Mathematics, physics, German and English are the real knowledge base, which the read model gathers into star clusters (#747).
   const sky = withKnowledgeBase(demoSky(size, demoLanguage()), demoLanguage())
   const subjectId = DEMO_KNOWLEDGE_POINT.subjectId
-  const map = withDemoReviews(demoStarMapOverride(
-    {
-      subject: { subjectId, name: sky.galaxies.find((galaxy) => galaxy.subjectId === subjectId)?.name ?? subjectId },
-      nebulae: sky.nebulae,
-      stars: sky.stars,
-      prerequisites: sky.prerequisites,
-      summary: sky.summary,
-      subjects: sky.galaxies,
-    },
-    size,
-  ))
-  return { subjectId, galaxies: map.subjects, nebulae: sky.nebulae, stars: map.stars, prerequisites: map.prerequisites, summary: map.summary }
+  const base: StarMap = {
+    subject: { subjectId, name: sky.galaxies.find((galaxy) => galaxy.subjectId === subjectId)?.name ?? subjectId },
+    nebulae: sky.nebulae,
+    stars: sky.stars,
+    prerequisites: sky.prerequisites,
+    summary: sky.summary,
+    subjects: sky.galaxies,
+  }
+  // `&newcomer=kb`: the newcomer's sky on the knowledge base's own constellations.
+  const map = newcomerOnKnowledgeBase()
+    ? asNewcomer(base, completedLessons(), demoLanguage(), demoGradeNow())
+    : withDemoReviews(demoStarMapOverride(base, size))
+  return withUnlockPreview(withAlbumPreview({ subjectId, galaxies: map.subjects, nebulae: sky.nebulae, stars: map.stars, prerequisites: map.prerequisites, summary: map.summary }))
+}
+
+/**
+ * `&unlock=1` (the `lighting-unlock` surface, card 137 follow-up): a star that is not the student's
+ * first, lit just now, whose lighting unlocks the next star of its constellation -- the map's unlock
+ * moment. The sky says it is lit (and the star it unlocks no longer waits on it); the lighting source
+ * below says it has not been celebrated yet, until the moment has been shown on this page.
+ */
+export const UNLOCK_PREVIEW_STAR = 'geometrie-strecken-geraden-senkrechte-und-parallelen'
+const unlockPreview = () => new URLSearchParams(window.location.search).get('unlock') === '1'
+const unlockSkies = new WeakMap<KnowledgeMapResponse['stars'], KnowledgeMapResponse['stars']>()
+let unlockShown = false
+
+function withUnlockPreview(sky: KnowledgeMapResponse): KnowledgeMapResponse {
+  if (!unlockPreview() || !sky.stars.some((star) => star.unitId === UNLOCK_PREVIEW_STAR)) return sky
+  // The same array for the same sky, so the engine keeps its tiles.
+  let stars = unlockSkies.get(sky.stars)
+  if (!stars) {
+    stars = sky.stars.map((star) =>
+      star.unitId === UNLOCK_PREVIEW_STAR
+        ? { ...star, state: 'lit' as const, progress: 1, recommendation: null }
+        : star.unlitPrerequisiteIds?.includes(UNLOCK_PREVIEW_STAR)
+          ? { ...star, unlitPrerequisiteIds: star.unlitPrerequisiteIds.filter((id) => id !== UNLOCK_PREVIEW_STAR) }
+          : star,
+    )
+    unlockSkies.set(sky.stars, stars)
+  }
+  return { ...sky, stars }
+}
+
+/** The unlock preview's lighting event, until it has been shown (then acknowledged, for this page load). */
+function unlockEvents(): LitEvent[] {
+  return unlockPreview() && !unlockShown ? [{ unitId: UNLOCK_PREVIEW_STAR, litAt: new Date(0).toISOString(), litAtSource: 'observed' }] : []
+}
+const unlockListeners = new Set<() => void>()
+
+const albumSkies = new WeakMap<KnowledgeMapResponse['stars'], { mode: string; stars: KnowledgeMapResponse['stars'] }>()
+
+/**
+ * `&album=near` / `&album=start`: the album's empty states, on the demo sky. `near`: every
+ * constellation the demo student has collected loses its last star, so none is collected
+ * and the closest shows; `start`: nothing lit, nothing in progress, no recommendation, so
+ * the album points at the first start. Only the preview reads it; the same array for the
+ * same sky, so the engine keeps its tiles.
+ */
+function withAlbumPreview(sky: KnowledgeMapResponse): KnowledgeMapResponse {
+  const mode = new URLSearchParams(window.location.search).get('album')
+  if (mode !== 'near' && mode !== 'start') return sky
+  const known = albumSkies.get(sky.stars)
+  let stars = known?.mode === mode ? known.stars : null
+  if (!stars) {
+    if (mode === 'start') {
+      stars = sky.stars.map((star) => ({ ...star, state: 'ready' as const, progress: 0, recommendation: null }))
+    } else {
+      const byId = new Map(sky.stars.map((star) => [star.unitId, star]))
+      const dim = new Set<string>()
+      for (const region of allRegions()) {
+        const members = region.units.filter((unitId) => byId.has(unitId))
+        if (members.length > 0 && members.every((unitId) => byId.get(unitId)!.state === 'lit')) dim.add(members[members.length - 1])
+      }
+      stars = sky.stars.map((star) => (dim.has(star.unitId) ? { ...star, state: 'ready' as const, progress: 0 } : star))
+    }
+    albumSkies.set(sky.stars, { mode, stars })
+  }
+  const litIn = (subjectId: string) => stars.filter((star) => star.state === 'lit' && sky.nebulae.find((n) => n.topicId === star.nebulaId)?.subjectId === subjectId).length
+  return {
+    ...sky,
+    stars,
+    galaxies: sky.galaxies.map((galaxy) => ({ ...galaxy, lit: litIn(galaxy.subjectId) })),
+    summary: { ...sky.summary, lit: stars.filter((star) => star.state === 'lit').length },
+  }
 }
 
 const longNebulae = new WeakMap<Nebula[], { t: TFunction<'starmap'>; nebulae: Nebula[] }>()
@@ -262,9 +357,9 @@ function asClusters(map: StarMap, language: SupportedLanguage): StarMap {
   const known = clustered.get(map.stars) ?? new Map<string, StarMap>()
   clustered.set(map.stars, known)
   const hit = known.get(language)
-  if (hit) return { ...map, nebulae: hit.nebulae, stars: hit.stars }
-  const sky = layoutClusteredSky(map, language, { seed: 116 })
-  const made = { ...map, nebulae: sky.nebulae, stars: sky.stars }
+  if (hit) return { ...map, nebulae: hit.nebulae, stars: hit.stars, figures: hit.figures }
+  const sky = layoutConstellationSky(map, language, { seed: 116 })
+  const made = { ...map, nebulae: sky.nebulae, stars: sky.stars, figures: sky.figures }
   known.set(language, made)
   return made
 }

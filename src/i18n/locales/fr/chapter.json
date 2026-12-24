@@ -30,7 +30,8 @@
       "completed": "Terminée",
       "current": "À suivre",
       "review": "À revoir"
-    }
+    },
+    "firstVisit": "Termine ces étapes et l’étoile s’allume."
   },
   "quiz": {
     "askOff": "Ask est désactivé pendant le quiz.",
@@ -207,5 +208,14 @@
       "outOfOrder": "Cette réponse concernait une autre question.",
       "notStarted": "Le test de l’étoile n’a pas pu démarrer. Vérifie ta connexion et réessaie."
     }
+  },
+  "route136": {
+    "eyebrow": "Ta route vers cette étoile",
+    "destination": "Arrivée",
+    "continue": "Continuer",
+    "start": "Commencer"
+  },
+  "stage136": {
+    "halo": "{{right}} sur {{count}} questions justes"
   }
 }

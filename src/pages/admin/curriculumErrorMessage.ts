@@ -20,6 +20,7 @@ const CODE_KEYS = {
   curriculum_capability_required: 'curriculum.errors.code.curriculum_capability_required',
   stale_pointer: 'curriculum.errors.code.stale_pointer',
   active_assignments_block_archive: 'curriculum.errors.code.active_assignments_block_archive',
+  live_version_blocks_archive: 'curriculum.errors.code.live_version_blocks_archive',
   curriculum_version_not_found: 'curriculum.errors.code.curriculum_version_not_found',
   curriculum_unit_not_found: 'curriculum.errors.code.curriculum_unit_not_found',
   validation_failed: 'curriculum.errors.code.validation_failed',

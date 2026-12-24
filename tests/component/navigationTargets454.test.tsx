@@ -422,8 +422,9 @@ describe('#454: the real redirects and links keep hostile ids on this site', () 
 
     // Each click lands where the router reads its link (`/chapter/..` is `/`):
     // it was taken, not refused. The chapter goes by the jump, StarCard's own navigate().
-    const action = { lit: 'open', in_progress: 'continue' }[star.state as string] ?? 'start'
-    fireEvent.click(screen.getByRole('link', { name: i18n.t(`starmap:star.${action}`) }))
+    // Card 137: a lit star's main button is Practise again.
+    const action = { lit: 'shell137.practiseAgain', in_progress: 'star.continue' }[star.state as string] ?? 'star.start'
+    fireEvent.click(screen.getByRole('link', { name: i18n.t(`starmap:${action}`) }))
     expect(where()).toBe(resolvePath(`/chapter/${encodeURIComponent(unitId)}`).pathname)
 
     fireEvent.click(screen.getByRole('link', { name: i18n.t('starmap:star.review', { count: 2 }) }))

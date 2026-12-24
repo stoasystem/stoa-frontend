@@ -182,6 +182,8 @@ describe('Ask leaves the messages alone (#416)', () => {
       )
     }
     show(<Lesson />, 1280)
+    // Beside the exercise Ask starts closed (card 136): its tab on the edge opens it.
+    await userEvent.click(screen.getByRole('button', { name: /^Ask: / }))
     await settled()
 
     await userEvent.type(screen.getByRole('textbox', { name: 'Answer' }), '0,5')

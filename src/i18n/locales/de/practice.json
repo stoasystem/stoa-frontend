@@ -44,7 +44,10 @@
     "automationExplanation": {
       "teacherApproved": "Deine Lehrperson hat eine Übung zu {{topic}} freigegeben, passend zu deinen letzten Lernsignalen.",
       "reviewed": "Zu {{topic}} wurde eine geprüfte Übung vorbereitet, passend zu deinen letzten Lernsignalen."
-    }
+    },
+    "linkLoading": "Wird gesucht…",
+    "linkFailed": "Der Weg zu dieser Übung konnte nicht geladen werden.",
+    "linkRetry": "Noch einmal versuchen"
   },
   "correct": "Richtig",
   "curriculumRollout": {
@@ -236,5 +239,14 @@
     "activeSubjects": "Aktive Fächer",
     "chatMessages": "Chat-Nachrichten",
     "teacherHelp": "Hilfe von Lehrpersonen"
+  },
+  "review136": {
+    "dueOfTotal": "Diese Runde: {{shown}} von {{total}} fälligen Fragen",
+    "queueLabel": "Fällige Fragen",
+    "position": "Frage {{number}}",
+    "right": "richtig beantwortet",
+    "wrong": "falsch beantwortet",
+    "open": "noch nicht beantwortet",
+    "next": "Nächste Frage"
   }
 }

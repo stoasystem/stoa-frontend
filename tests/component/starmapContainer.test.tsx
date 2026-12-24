@@ -16,6 +16,8 @@ import { fakeClock, fakeContext, recordingRenderer, skyMap } from './starmapHarn
 
 let size = { width: 843, height: 700 }
 let resize: (() => void) | null = null
+// Every live observer, as a browser has them: a resize reaches all of them, not only the last one made.
+const observers = new Set<{ callback: () => void }>()
 
 beforeEach(async () => {
   await i18n.changeLanguage('en')
@@ -24,12 +26,18 @@ beforeEach(async () => {
   vi.stubGlobal(
     'ResizeObserver',
     class {
+      callback: () => void
       constructor(callback: () => void) {
-        resize = callback
+        this.callback = callback
+        resize = () => observers.forEach((observer) => observer.callback())
       }
-      observe() {}
+      observe() {
+        observers.add(this)
+      }
       unobserve() {}
-      disconnect() {}
+      disconnect() {
+        observers.delete(this)
+      }
     },
   )
   vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(2)
@@ -45,6 +53,7 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   resize = null
+  observers.clear()
 })
 
 function mountInBlock() {

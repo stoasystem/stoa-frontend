@@ -361,7 +361,7 @@ describe('only drawing comes from the cache', () => {
     await act(async () => pending.answer(returning()))
     // The server's sky: a student who has started. The hint for a returning student, never the landing.
     await waitFor(() => expect(container.querySelector('[data-cluster-hint]')).not.toBeNull())
-    expect(container.querySelector('[data-cluster-hint]')!.textContent).not.toContain('Your stars are in clusters now')
+    expect(container.querySelector('[data-cluster-hint]')!.textContent).not.toContain('Each area is a constellation')
     expect(container.querySelector('[data-scene-landing], [data-first-landing]')).toBeNull()
     expect(screen.getByTestId('where').textContent).toBe('/map/math')
   })

@@ -89,7 +89,8 @@ export type AttachmentsView = {
   /** Where the phone's card puts the start of a fresh code, for `usePhone`. */
   phoneStart: { current: (() => void) | null }
   add: (chosen: readonly File[]) => void
-  adopt: (upload: ValidatedUpload) => void
+  /** True once the photo is in the tray; false when there was no room for it. */
+  adopt: (upload: ValidatedUpload) => boolean
   remove: (localId: string) => void
 }
 
@@ -301,16 +302,16 @@ export function useAttachments({
   /**
    * A photo already up and passed, which the student chose to add: the one a
    * phone sent by QR (#514). It joins the tray ready, once, if there is room.
+   * True when it is in the tray now; false when there was no room, which the
+   * phone's card says while it keeps the photo (#788).
    */
   const adopt = useCallback(
     (upload: ValidatedUpload) => {
-      if (held.current.some((draft) => draft.uploadId === upload.uploadId)) return
-      if (held.current.length >= ATTACHMENTS_PER_MESSAGE) {
-        setOverflow(true)
-        return
-      }
+      if (held.current.some((draft) => draft.uploadId === upload.uploadId)) return true
+      if (held.current.length >= ATTACHMENTS_PER_MESSAGE) return false
       setOverflow(false)
       write([...held.current, { localId: nextLocalId(), state: 'ready', ...upload }])
+      return true
     },
     [write],
   )

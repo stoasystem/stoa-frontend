@@ -16,6 +16,9 @@
  * a name takes a corner or its two-line form off the letters where one is
  * free, and only where none is does the galaxy name step out of the picture,
  * whole (the page's heading names the subject too). Never partly covered.
+ *
+ * Card 137: the clusters are the constellation regions; the bottom row is the data sector,
+ * and the name of the report's cluster is now that of Statistics.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
@@ -131,30 +134,22 @@ describe('#764: on the whole view no cluster name covers a galaxy name', () => {
     ['1280', 1280, 800],
   ] as const)('no cluster name and no backing lies on a galaxy name’s letters: %s', (_size, width, height) => {
     const { names, letters, fills } = wholeView(width, height)
-    const data = names.find((name) => name.topic === 'data')
-    // The name the report was about is drawn (it is a tap target)...
-    expect(data?.text).toBe('Data and probability')
-    // ...and neither it nor any other cluster name, nor any backing, is on letters that are drawn.
+    // 卡 138 A：全景是转盘，区名在信息卡里，画布上不写；原先断言统计区的名字写出，现改为一个都不写。
+    expect(names).toEqual([])
+    // Neither it nor any other cluster name, nor any backing, is on letters that are drawn.
     for (const name of names) expect(letters.filter((letters) => boxesOverlap(letters, name)), name.text).toEqual([])
     for (const fill of fills) expect(letters.some((letters) => boxesOverlap(letters, fill))).toBe(false)
   })
 
-  it('at 1024 x 768 the name finds a free spot: the galaxy name stays, every cluster is named', () => {
-    const { names, letters, leftOut, math } = wholeView(1024, 768)
-    expect(leftOut).toEqual([])
-    expect(letters.length).toBeGreaterThan(0)
-    expect(leftOut).not.toContain(math)
-    const mathTopics = ['numbers', 'zahlen-own-cluster', 'geometry', 'algebra', 'data']
-    expect(names.filter((name) => mathTopics.includes(name.topic)).map((name) => name.topic).sort()).toEqual([...mathTopics].sort())
-  })
-
-  it('on a phone, where the bottom row has no spot off the letters, the galaxy name is left out whole, not covered', () => {
-    const { names, leftOut, math, letters, galaxyNames } = wholeView(375, 812)
-    expect(leftOut).toContain(math)
-    // Its letters are no longer drawn at all (no other galaxy's name is in view on a phone).
-    expect(letters).toEqual([])
+  // 卡 136：星座天空不画学科大字（学科名在页头）。卡 138 A：转盘上区名也不写，名字在信息卡里。
+  it.each([
+    ['1024', 1024, 768],
+    ['phone', 375, 812],
+  ] as const)('no galaxy name and no region name is drawn on the carousel: %s', (_size, width, height) => {
+    const { names, letters, galaxyNames } = wholeView(width, height)
     expect(galaxyNames).toBe(0)
-    expect(names.map((name) => name.topic)).toContain('data')
+    expect(letters).toEqual([])
+    expect(names).toEqual([])
   })
 })
 

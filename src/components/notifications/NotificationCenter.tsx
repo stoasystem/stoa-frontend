@@ -17,6 +17,9 @@ import {
   type RealtimeNotificationStatus,
   useRealtimeNotifications,
 } from '@/hooks/notifications/useRealtimeNotifications'
+import { useBothRefs } from '@/components/ui/useBothRefs'
+import { cn } from '@/lib/utils'
+import { useMotionSurface } from '@/motion'
 import { useAuthStore } from '@/store/authStore'
 import type { NotificationEvent } from '@/types/notification'
 
@@ -36,6 +39,9 @@ const ROLES_WITH_OWN_SUBTITLE = new Set([
 function subtitleKey(role: string | undefined): string {
   return role && ROLES_WITH_OWN_SUBTITLE.has(role) ? `notifications.subtitleByRole.${role}` : 'notifications.subtitle'
 }
+
+// The secondary badge is drawn in the old light brand tint; on the dark panel it takes the panel's fill.
+const skyQuietBadge = 'border-hairline bg-fill text-ink'
 
 const connectionKeys: Record<RealtimeNotificationStatus, string> = {
   disabled: 'notifications.connection.checking',
@@ -59,6 +65,10 @@ export function NotificationCenter({
   const shell = useRef<HTMLDivElement>(null)
   const bell = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
+  // Out of the bell and back into it. Closed, the panel is gone at once: focus
+  // is on the bell, or the page it opened, while a copy of it goes home.
+  const motion = useMotionSurface({ role: 'surface', lead: 'corner', open, origin: bell, linger: 'copy', onClose: () => {} })
+  const panelRef = useBothRefs<HTMLDivElement>(motion.surfaceRef, panel)
   const itemButtons = useRef(new Map<string, HTMLButtonElement>())
   // The item being archived and the list as it stood then: once the item is
   // gone, focus goes on to a neighbour in that list still there (#410).
@@ -79,6 +89,9 @@ export function NotificationCenter({
   // plural form.
   const unread = unreadCount.data ?? 0
   const unreadCopy = { count: unread, replace: { count: unread > 99 ? '99+' : String(unread) } }
+  // 卡 137：未读数涨了，红点重新弹入一次。
+  const [dot, setDot] = useState({ seen: unread, pops: 0 })
+  if (dot.seen !== unread) setDot({ seen: unread, pops: dot.pops + (unread > dot.seen ? 1 : 0) })
   const RealtimeIcon = realtime.status === 'offline' ? WifiOff : Radio
   const targetOf = (event: NotificationEvent) => (role ? notificationTargetPath(event, role) : null)
 
@@ -134,16 +147,21 @@ export function NotificationCenter({
       })
     }
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      // One key closes one thing: not this under a dialog that is over it, nor
+      // the page's own (the map goes back to its overview) with this.
+      const over = event.target instanceof Element && event.target.closest('[role="dialog"]')
+      if (over && over !== panel.current) return
+      event.preventDefault()
       setOpen(false)
       bell.current?.focus()
     }
 
     document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('keydown', onKeyDown, true)
     return () => {
       document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('keydown', onKeyDown, true)
     }
   }, [open])
 
@@ -168,7 +186,7 @@ export function NotificationCenter({
         data-bar-control={onSky || undefined}
         badge={
           unread > 0 ? (
-            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
+            <span key={dot.pops} className="attn-pop absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent" data-bell-dot aria-hidden="true" />
           ) : undefined
         }
       />
@@ -178,13 +196,17 @@ export function NotificationCenter({
         // left of the screen and lost its first letters (#162). There it spans
         // the screen inside the gutters instead; wider, it hangs off the bell.
         <div
-          ref={panel}
+          ref={panelRef}
           id={panelId}
           tabIndex={-1}
           role="dialog"
           aria-label={t('notifications.title')}
           data-notification-panel
-          className="fixed inset-x-4 top-14 z-50 rounded-lg border border-border/80 bg-card p-3 shadow-[var(--platform-shadow-soft)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-[22rem]"
+          // Over the sky it is a dark flat card with the hard offset cast (card 136).
+          className={cn(
+            'fixed inset-x-4 top-14 z-50 rounded-lg border border-border/80 bg-card p-3 sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-[22rem]',
+            onSky ? 'text-ink shadow-[var(--shadow-hard)]' : 'shadow-[var(--platform-shadow-soft)]',
+          )}
         >
           <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
             <div className="min-w-40 flex-1">
@@ -196,12 +218,14 @@ export function NotificationCenter({
             <div className="flex flex-wrap items-center gap-2">
               <Badge
                 variant={realtime.isLive ? 'default' : 'secondary'}
-                className="inline-flex items-center gap-1 text-left"
+                className={cn('inline-flex items-center gap-1 text-left', onSky && !realtime.isLive && skyQuietBadge)}
               >
                 <RealtimeIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>{t(connectionKeys[realtime.status])}</span>
               </Badge>
-              <Badge variant="secondary">{t('notifications.unread', unreadCopy)}</Badge>
+              <Badge variant="secondary" className={cn(onSky && skyQuietBadge)}>
+                {t('notifications.unread', unreadCopy)}
+              </Badge>
             </div>
           </div>
           <div className="mt-3 max-h-80 space-y-2 overflow-y-auto">

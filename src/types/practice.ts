@@ -410,6 +410,8 @@ export type CurriculumLessonSummary = {
   rolloutState: CurriculumRolloutState
   exerciseCount: number
   source: string
+  /** Only on a lesson that deepens its unit: it does not count towards lighting the star. */
+  extension?: boolean
 }
 
 export type CurriculumExercise = {
@@ -572,6 +574,12 @@ export type KnowledgeMapResponse = {
   stars: {
     unitId: string
     name: string
+    /**
+     * A short form of `name` for the star's label on the map, localised like
+     * it. Null or absent where the knowledge base has none (older stars, a
+     * backend before it): the label is then `name`.
+     */
+    shortName?: string | null
     nebulaId: string
     order: number
     /**
@@ -627,6 +635,12 @@ export type KnowledgeMapResponse = {
     litAtSource?: 'observed' | 'backfilled' | 'quiz' | null
     /** When a lost star quiz can be taken again; null when it can now (stoa-backend#165). */
     starQuizRetryAt?: string | null
+    /** Its HarmoS school year (stoa-backend#751/#760); missing from a backend before it. */
+    schoolYear?: number | null
+    /** Questions answered wrong and not right since (stoa-backend#765); missing from a backend before it. */
+    wrongAnswers?: number
+    /** Lost a star quiz and not lit since (stoa-backend#765); missing from a backend before it. */
+    starQuizLost?: boolean
   }[]
   prerequisites: { from: string; to: string }[]
   summary: { lit: number; total: number; streakDays: number; score: number }

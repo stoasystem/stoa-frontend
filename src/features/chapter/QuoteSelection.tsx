@@ -1,3 +1,4 @@
+import { ASK_CAST } from '@/features/ask/askLayout'
 import { Quote } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
@@ -131,7 +132,7 @@ export function QuoteSelection({
         left: quotable.left,
         height: CHIP_HEIGHT,
         padding: '0 12px',
-        boxShadow: 'var(--shadow-float)',
+        boxShadow: ASK_CAST,
       }}
     >
       <button

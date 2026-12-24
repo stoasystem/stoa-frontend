@@ -1,25 +1,29 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Composer } from '@/components/base'
+import { focusFieldAt, type ComposerCursor } from '@/components/base/composerCursor'
+import { ComposerPlace } from '@/components/base/ComposerPlace'
 import { UsagePeriodPausedNotice } from '@/components/usagePeriod/UsagePeriodRenewal'
 import { AskPanel } from '@/features/ask/AskPanel'
+import { ASK_RECENT_STAND, AskRecent, recentFieldKeys } from '@/features/ask/AskRecent'
 import { AskReopen } from '@/features/ask/AskReopen'
 import {
   ASK_PANEL,
+  ASK_REOPEN,
   ASK_SHEET,
   ASK_SURFACE_BACKGROUND,
+  askDim,
   sheetHeightFor,
 } from '@/features/ask/askLayout'
 import { clearAskQuote, useAskQuoteStore, type AskPractice } from '@/features/ask/practiceContext'
 import { QuoteSelection } from '@/features/chapter/QuoteSelection'
-import { StageAskTipBubble, StageAskTipStatus, useStageAskTip } from '@/features/chapter/StageAskTip'
+import { StageAskTipBubble, StageAskTipStatus, useEdgeTipPlace, useStageAskTip, type StuckCue } from '@/features/chapter/StageAskTip'
 import { useAskController, type AskController } from '@/features/ask/useAskController'
 import { useAskKeyboard } from '@/features/ask/useAskKeyboard'
 import { useAskUsagePeriod } from '@/features/ask/useAskUsagePeriod'
-import { useSheetDrag } from '@/features/ask/useSheetDrag'
-import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { useMediaQuery } from '@/hooks/layout/useMediaQuery'
 import { useCoverShell } from '@/layouts/shellCover'
+import { useMotionSurface } from '@/motion'
 import { useAskStore } from '@/store/askStore'
 import { useVoiceQuestionInput } from '@/hooks/student/useVoiceQuestionInput'
 
@@ -30,25 +34,31 @@ import { useVoiceQuestionInput } from '@/hooks/student/useVoiceQuestionInput'
  */
 export const STAGE_SIDE_QUERY = '(min-width: 1024px)'
 
+/** The docked composer, or the place kept for it while the sheet is open. */
+const DOCKED = '[data-composer-place], [data-ask-docked] [data-composer]'
+
+const NOT_STUCK: StuckCue = { wrong: false, waiting: null }
+
 /**
  * Ask beside the stage, driven like Ask anywhere else (`useAskController`):
  * the conversation and the draft are the student's one Ask, so a conversation
  * begun beside an exercise is the same one on the map afterwards. Only whether
- * it is open belongs to the stage -- open beside the exercise on a wide
- * screen, docked under it on a phone -- and opening a conversation here does
+ * it is open belongs to the stage, and it starts closed at every width (card
+ * 136): the exercise has the stage, and Ask is a tab on its edge on a wide
+ * screen, the composer under it on a phone. Opening a conversation here does
  * not leave Ask open over the map.
  */
 export function useStageAskController(side: boolean, off = false): AskController {
   const base = useAskController()
   const storeClose = useAskStore((state) => state.close)
-  const [open, setOpen] = useState(side && !off)
+  const [open, setOpen] = useState(false)
   const [was, setWas] = useState({ side, off })
-  // Widening opens the panel beside the exercise; narrowing docks it again
-  // rather than turning it into a sheet over the exercise. Ask switched off
-  // (a quiz) closes it; switched on again, it is as on arrival.
+  // Narrowing docks it again rather than turning it into a sheet over the
+  // exercise, and widening does not open it. Ask switched off (a quiz)
+  // closes it; switched on again, it is as on arrival: closed.
   if (side !== was.side || off !== was.off) {
     setWas({ side, off })
-    setOpen(side && !off)
+    setOpen(false)
   }
   const { setDraft, select: baseSelect, open: planetOpen } = base
 
@@ -83,11 +93,13 @@ export function useStageAskController(side: boolean, off = false): AskController
 /**
  * The practice stage with Ask beside it (#12 points 4 and 6, #13 point 1).
  *
- * - wide: the stage and a 420 Ask panel side by side, open from the start;
- *   closing it docks the composer under the stage, typing opens it again.
+ * - wide: closed on arrival (card 136): the composer is docked under the
+ *   stage and a tab on its right edge opens a 420 panel beside it; typing in
+ *   the composer opens it too.
  * - narrow: the composer is docked under the stage; typing raises a 72% sheet
  *   over the dimmed, inert stage (and the bar), which keeps the keyboard in
- *   it, closes on Esc, a tap on the dim or a drag down.
+ *   it, closes on Esc, a tap on the dim or a drag down. It opens out of that
+ *   composer and goes back into it, as on the star map (`src/motion`).
  *
  * Ask knows the exercise on screen through `practice`: its three ids go out
  * with every question (#56). The panel and the sheet are light surfaces,
@@ -97,20 +109,32 @@ export function useStageAskController(side: boolean, off = false): AskController
  * `off` (the short quiz, `quiz.ts`): the panel and the sheet are closed and
  * the docked composer is disabled, with `off` as the one-line reason.
  *
- * The first time a student new to Ask is here (#586), Murmi points at Ask
- * once, and its way to add a photo is highlighted (`StageAskTip.tsx`); not
- * during a quiz, nor over the phone's sheet, nor while Ask's own first-time
- * tour (#677) is on its composer -- after it, without the photo point.
+ * Closed, a conversation is found again from the docked composer, as on the
+ * star map: a press on its field offers the latest conversations and the way
+ * to all of them (`AskRecent`), and the one chosen opens beside the exercise.
+ * The round `AskReopen` button at the end of the composer's row went for the
+ * same reason it went from the map (it and the composer were two ways into
+ * the same thread); it stays only while the usage period is paused (#615),
+ * when the field is shut and it is the one way to read old conversations. On
+ * a wide screen the tab on the stage's right edge is unchanged.
+ *
+ * A student new to Ask who seems stuck -- a first wrong answer, or a minute
+ * without answering (`stuck`) -- is shown once where Ask is (#586,
+ * `StageAskTip.tsx`): beside the edge tab on a wide screen, over the docked
+ * composer on a phone; not during a quiz, nor while Ask is open.
  */
 export function StageWithAsk({
   children,
   practice,
   subjectId,
   off,
+  stuck = NOT_STUCK,
 }: {
   children: ReactNode
   practice?: AskPractice
   subjectId?: string
+  /** How the student is getting on with the exercise, for the "stuck?" tip. */
+  stuck?: StuckCue
   /** Why Ask is off right now, if it is. */
   off?: string
 }) {
@@ -120,20 +144,25 @@ export function StageWithAsk({
   const { open, close } = controller
   const voice = useVoiceQuestionInput()
   // The usage period has ended (#615): the docked composer is greyed and says
-  // why; the conversation still opens from the reopen button beside it.
+  // why; on a phone the conversations still open from the reopen button beside
+  // it, on a wide screen from the tab on the stage's edge.
   const usagePeriod = useAskUsagePeriod()
   const paused = usagePeriod.paused
   const sheet = open && !side
-  const reducedMotion = usePrefersReducedMotion()
   const surface = useRef<HTMLElement>(null)
   const host = useRef<HTMLDivElement>(null)
+  const page = useRef<HTMLDivElement>(null)
+  const backdrop = useRef<HTMLDivElement>(null)
   const docked = useRef<HTMLDivElement>(null)
+  const cursor = useRef<ComposerCursor | null>(null)
   const wasOpen = useRef(open)
   const wasOff = useRef(off)
   const composing = useRef(false)
   useCoverShell(sheet)
-  const tip = useStageAskTip(Boolean(off))
-  const tipShown = tip.shown && !sheet
+  const tip = useStageAskTip({ off: Boolean(off), open, cue: stuck })
+  const tipShown = tip.shown
+  // By the edge tab, clear of the exercise's column (its answers stay pressable).
+  const tipPlace = useEdgeTipPlace(host, tipShown && side)
 
   useEffect(() => {
     const opened = !wasOpen.current && open
@@ -144,15 +173,11 @@ export function StageWithAsk({
     const switched = wasOff.current !== off
     wasOff.current = off
     if (switched) return
-    // Closed: back to the composer it was opened from.
-    if (closed) docked.current?.querySelector<HTMLElement>('[data-composer-field]')?.focus()
-    // Opened by the student (not on arrival): into Ask's own composer, after what was typed.
-    if (opened) {
-      const field = surface.current?.querySelector<HTMLTextAreaElement>('[data-composer-field]')
-      if (!field) return
-      field.focus()
-      field.setSelectionRange?.(field.value.length, field.value.length)
-    }
+    // Closed: back to the composer it was opened from. Opened by the student
+    // (not on arrival): into Ask's own. The cursor stays where it was in the text.
+    const now = closed ? docked.current : opened ? surface.current : null
+    const field = now?.querySelector<HTMLTextAreaElement>('[data-composer-field]')
+    if (field) focusFieldAt(field, cursor.current)
   }, [open, off])
 
   const setQuote = useAskQuoteStore((state) => state.setQuote)
@@ -168,11 +193,55 @@ export function StageWithAsk({
     },
     [conversationId],
   )
-  const onKeyDown = useAskKeyboard(surface, { trap: sheet, active: open, onEscape: close })
-  const drag = useSheetDrag(surface, close)
+  // As on the star map: the student's own ways of closing the sheet take it
+  // back into the docked composer first.
+  const motion = useMotionSurface({
+    role: 'sheet',
+    open: sheet,
+    surface,
+    origin: () => page.current?.querySelector<HTMLElement>(DOCKED) ?? null,
+    anchor: '[data-composer]',
+    backdrop: [backdrop, () => document.querySelector<HTMLElement>('[data-top-bar-dim]')],
+    behind: page,
+    onClose: close,
+  })
+  const leave = sheet ? motion.requestClose : close
+  const panelController = useMemo(() => ({ ...controller, close: leave }), [controller, leave])
+  const onKeyDown = useAskKeyboard(surface, { trap: sheet, active: open, onEscape: leave })
+
+  // A press on the docked field: the latest conversations, and the way to all
+  // of them (`AskRecent`), as on the star map. The one chosen opens here.
+  const [recentOpen, setRecentOpen] = useState(false)
+  const recentId = useId()
+  const dockedField = useCallback(() => docked.current?.querySelector<HTMLElement>('[data-composer-field]') ?? null, [])
+  const { select, reopen } = controller
+  const openRecent = useCallback(
+    (id: string | null) => {
+      setRecentOpen(false)
+      select(id)
+      reopen()
+    },
+    [select, reopen],
+  )
+  const closeRecent = useCallback(
+    (refocus: boolean) => {
+      setRecentOpen(false)
+      if (refocus) dockedField()?.focus()
+    },
+    [dockedField],
+  )
+  // The microphone's bubble stands in the same place (#789): one at a time, as on the star map.
+  const [micBubble, setMicBubble] = useState(false)
+  const onMicBubble = useCallback((shown: boolean) => {
+    setMicBubble(shown)
+    if (shown) setRecentOpen(false)
+  }, [])
+  // Gone with Ask open, during a quiz, or with the period paused (the field is shut).
+  const recentShown = recentOpen && !open && !off && !paused && !micBubble
 
   const onDockedChange = useCallback(
     (value: string) => {
+      setRecentOpen(false)
       if (value.trim().length > 0 && !composing.current) controller.openWithDraft(value)
       else controller.setDraft(value)
     },
@@ -180,19 +249,34 @@ export function StageWithAsk({
   )
 
   return (
-    <div ref={host} data-stage-host data-ask-guide={(tipShown && tip.photo) || undefined} className="relative flex min-h-0 flex-1 overflow-hidden">
+    <div ref={host} data-stage-host data-ask-guide={tipShown ? (side ? 'edge' : 'docked') : undefined} className="relative flex min-h-0 flex-1 overflow-hidden">
       <div
+        ref={page}
         data-surface="sky"
         data-stage-page
+        data-stage-layout={side ? 'side' : 'phone'}
         inert={sheet || undefined}
         className="relative flex min-w-0 flex-1 flex-col bg-sky text-on-sky"
+        // Always a layer of its own on a phone, where it steps back behind the
+        // sheet: becoming one then paints and rasters the whole exercise anew,
+        // holding the frame the sheet opens in (as the star map's, `AskHost`).
+        style={side ? undefined : { backfaceVisibility: 'hidden' }}
       >
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>
-        <StageAskTipStatus shown={tipShown} photo={tip.photo} />
-        {!open && (
-          <div ref={docked} data-ask-docked className="flex shrink-0 justify-center px-3 pt-2 pb-[34px] sm:px-6 sm:pb-[22px]">
-            <div className="flex w-full max-w-[640px] flex-col gap-1.5">
-              {tipShown && <StageAskTipBubble beside={false} onDismiss={tip.dismiss} photo={tip.photo} />}
+        <StageAskTipStatus shown={tipShown} />
+        {/* The docked composer's room while the sheet is open, so the exercise behind it does not move. */}
+        {sheet && !motion.closing && (
+          <div data-ask-dock-room className="flex shrink-0 justify-center pb-[34px] sm:pb-[22px]">
+            <div data-stage-column className="flex w-full max-w-[var(--stage-column)]">
+              <ComposerPlace className="min-w-0 flex-1" style={{ marginRight: paused ? ASK_REOPEN.size + ASK_REOPEN.gap : undefined }} />
+            </div>
+          </div>
+        )}
+        {(!open || motion.closing) && (
+          <div ref={docked} data-ask-docked data-surface="sky" className="flex shrink-0 justify-center pb-[34px] sm:pb-[22px]">
+            {/* Same column and gutter as the question and its action row (chapter.css). */}
+            <div data-stage-column className="flex w-full max-w-[var(--stage-column)] flex-col gap-1.5">
+              {tipShown && !side && <StageAskTipBubble edge={false} onDismiss={tip.dismiss} />}
               {off && (
                 <p data-ask-off id="stage-ask-off" className="m-0 text-center text-[13px] text-[color:var(--on-sky-text-body)]">
                   {off}
@@ -202,12 +286,13 @@ export function StageWithAsk({
                 <UsagePeriodPausedNotice
                   id="stage-ask-paused"
                   entitlement={usagePeriod.entitlement}
-                  className="m-0 text-center text-[13px] text-[color:var(--on-sky-text-body)] [&_a]:text-[color:var(--on-sky-plain)]"
                 />
               )}
               <div className="flex items-center gap-2">
-              <div className="min-w-0 flex-1">
+              <div className={`relative min-w-0 flex-1 ${ASK_RECENT_STAND}`}>
+              <AskRecent open={recentShown} id={recentId} field={dockedField} onSelect={openRecent} onClose={closeRecent} />
               <Composer
+                cursor={cursor}
                 disabled={Boolean(off) || paused}
                 // A quiz in progress keeps its own line and placeholder; only the
                 // ended usage period says so in the field (#615).
@@ -223,27 +308,44 @@ export function StageWithAsk({
                   if (value.trim().length > 0) controller.openWithDraft(value)
                 }}
                 onSubmit={(value) => controller.openWithDraft(value)}
+                onFieldClick={() => {
+                  if (!micBubble) setRecentOpen(true)
+                }}
+                onFieldKeyDown={(event) => {
+                  if (recentShown) recentFieldKeys(event, recentId, () => setRecentOpen(false))
+                }}
+                fieldPopup={off || paused ? undefined : { id: recentId, expanded: recentShown }}
                 dictation
                 voice={voice}
+                onBubbleChange={onMicBubble}
                 label={t('ask.composerLabel')}
                 placeholder={t('ask.practice.placeholder')}
               />
               </div>
-              {!off && <AskReopen onOpen={controller.reopen} resuming={controller.conversationId !== null} />}
+              {/* Only while the period is paused: the field is shut, and this is the way to the old conversations (#615). */}
+              {!off && !side && paused && <AskReopen onOpen={controller.reopen} resuming={controller.conversationId !== null} />}
               </div>
             </div>
           </div>
         )}
       </div>
 
+      {/* The way into Ask on a wide screen while it is closed: a tab on the stage's right edge. */}
+      {side && !open && !off && (
+        <div className="absolute top-1/2 right-0 z-10 flex -translate-y-1/2 items-center gap-3">
+          {tipShown && <StageAskTipBubble edge place={tipPlace} onDismiss={tip.dismiss} />}
+          <AskReopen edge onOpen={controller.reopen} resuming={controller.conversationId !== null} />
+        </div>
+      )}
+
       {sheet && (
         <div
+          ref={backdrop}
           data-ask-backdrop
-          data-ask-motion="dim"
           aria-hidden="true"
-          onClick={close}
+          onClick={leave}
           className="absolute inset-0"
-          style={{ background: `rgba(0, 0, 0, ${ASK_SHEET.dim})` }}
+          style={{ background: askDim(ASK_SHEET.dim) }}
         />
       )}
 
@@ -258,14 +360,13 @@ export function StageWithAsk({
             data-ask-motion="panel"
             onKeyDown={onKeyDown}
             data-surface="sky"
-            className="relative shrink-0 border-l border-[color:var(--float-border)] text-ink backdrop-blur-[var(--sky-glass-blur)]"
+            className="relative shrink-0 border-l border-[color:var(--float-border)] text-ink"
             style={{
               width: ASK_PANEL.width,
               background: ASK_SURFACE_BACKGROUND.panel,
             } as CSSProperties}
           >
-            <AskPanel controller={controller} layout="panel" subjectId={subjectId} practice={practice} />
-            {tipShown && <StageAskTipBubble beside onDismiss={tip.dismiss} photo={tip.photo} />}
+            <AskPanel controller={controller} cursor={cursor} layout="panel" subjectId={subjectId} practice={practice} />
           </aside>
         ) : (
           <section
@@ -276,20 +377,17 @@ export function StageWithAsk({
             data-ask-surface="sheet"
             data-ask-entry="stage"
             data-ask-conversation={controller.conversationId ?? ''}
-            data-ask-motion="sheet"
+            {...motion.surfaceProps}
             onKeyDown={onKeyDown}
             data-surface="sky"
-            className="absolute inset-x-0 bottom-0 flex flex-col overflow-hidden text-ink backdrop-blur-[var(--sky-glass-blur)]"
+            className="absolute inset-x-0 bottom-0 flex flex-col overflow-hidden border-t border-[color:var(--float-border)] text-ink"
             style={{
               background: ASK_SURFACE_BACKGROUND.sheet,
               height: sheetHeightFor('stage'),
               borderRadius: `${ASK_SHEET.radius}px ${ASK_SHEET.radius}px 0 0`,
-              boxShadow: '0 -10px 40px rgba(0, 0, 0, 0.35)',
-              transform: drag.offset ? `translateY(${drag.offset}px)` : undefined,
-              transition: drag.dragging || reducedMotion ? 'none' : 'transform var(--motion-sheet) var(--ease-standard)',
             } as CSSProperties}
           >
-            <div {...drag.handle} className="flex shrink-0 touch-none justify-center pt-2">
+            <div {...motion.dragHandle} data-motion-part="edge" className="flex shrink-0 touch-none justify-center pt-2">
               <span
                 aria-hidden="true"
                 title={t('ask.grabber')}
@@ -299,11 +397,12 @@ export function StageWithAsk({
             </div>
             <div className="min-h-0 flex-1">
               <AskPanel
-                controller={controller}
+                controller={panelController}
+                cursor={cursor}
                 layout="sheet"
                 subjectId={subjectId}
                 practice={practice}
-                headerHandle={drag.handle}
+                headerHandle={motion.dragHandle}
               />
             </div>
           </section>

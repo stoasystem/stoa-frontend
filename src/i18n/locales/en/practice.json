@@ -44,7 +44,10 @@
     "automationExplanation": {
       "teacherApproved": "Teacher-approved practice was assigned for {{topic}} based on recent learning signals.",
       "reviewed": "Reviewed practice was prepared for {{topic}} based on recent learning signals."
-    }
+    },
+    "linkLoading": "Finding where this is…",
+    "linkFailed": "The way to this practice could not be loaded.",
+    "linkRetry": "Try again"
   },
   "correct": "Correct",
   "curriculumRollout": {
@@ -236,5 +239,14 @@
     "activeSubjects": "Active subjects",
     "chatMessages": "Chat messages",
     "teacherHelp": "Teacher help"
+  },
+  "review136": {
+    "dueOfTotal": "This round: {{shown}} of {{total}} due questions",
+    "queueLabel": "Questions due",
+    "position": "Question {{number}}",
+    "right": "answered right",
+    "wrong": "answered wrong",
+    "open": "not answered yet",
+    "next": "Next question"
   }
 }

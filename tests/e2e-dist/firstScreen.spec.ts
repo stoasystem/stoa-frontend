@@ -2,7 +2,7 @@ import type { Page, Request } from '@playwright/test'
 import type { MockBackend } from './support/backend'
 import { expect, test } from './support/fixtures'
 import { WEB_ORIGIN } from './support/origins'
-import { signInAsStudent } from './support/signIn'
+import { signInOnTheMap } from './support/signIn'
 import { StudentWorld } from './support/student'
 import { ADMIN, signInAt, StaffWorld, TEACHER } from './support/staff'
 
@@ -39,7 +39,7 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 /** Signed in on the star map, with nothing of it still on its way. */
 async function onTheMap(page: Page, backend: MockBackend) {
   new StudentWorld(backend).install()
-  await signInAsStudent(page)
+  await signInOnTheMap(page)
   await expect(page.getByRole('heading', { name: 'Mathematics' })).toBeVisible()
   await page.waitForLoadState('networkidle')
 }

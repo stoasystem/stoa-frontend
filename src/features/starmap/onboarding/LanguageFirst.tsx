@@ -46,9 +46,8 @@ export function LanguageFirst({ chosen, saving, onPick, onConfirm }: LanguageFir
       <section
         data-starmap-overlay
         aria-labelledby={titleId}
-        className="starmap-first-landing pointer-events-auto w-[min(400px,100%)] rounded-[var(--corner-card)] border border-solid border-[color:var(--sky-glass-border)] px-5 py-4 text-on-sky"
+        className="starmap-first-landing pointer-events-auto w-[min(400px,100%)] starmap-flat-bubble px-5 py-4 text-on-sky"
         data-shown
-        style={{ background: 'var(--sky-glass)', backdropFilter: 'blur(var(--sky-glass-blur))', WebkitBackdropFilter: 'blur(var(--sky-glass-blur))' }}
       >
         <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
           <div className="flex items-start gap-3">

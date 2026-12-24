@@ -16,8 +16,8 @@ import { StudentAssignmentsPage } from '@/pages/learning/StudentAssignmentsPage'
 import { ApiError } from '@/services/api/httpClient'
 import type { LearningAssignment } from '@/types/learningOperations'
 
-vi.mock('@/layouts/DashboardLayout', () => ({
-  DashboardLayout: ({ children }: { children: ReactNode }) => <>{children}</>,
+vi.mock('@/layouts/AppLayout', () => ({
+  AppLayout: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
 const SERVER_PROSE = 'Assignments service is unavailable'

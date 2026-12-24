@@ -158,7 +158,7 @@ export function createFakeAskServer(): FakeAskServer {
         const summary: ConversationSummary = {
           id,
           title: payload.initialMessage ?? 'New conversation',
-          subject: payload.subject,
+          subject: payload.subject ?? null,
           grade: payload.grade,
           updatedAt: new Date().toISOString(),
         }

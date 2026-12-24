@@ -1,5 +1,5 @@
-import { ChevronLeft, Maximize2, Minimize2, X } from 'lucide-react'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes } from 'react'
+import { ChevronLeft, History, Maximize2, Minimize2, Plus, X } from 'lucide-react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type HTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { classroomPathFor } from '@/app/router/routeManifest'
@@ -14,13 +14,15 @@ import { AskLitCard } from '@/features/ask/AskLitCard'
 import { AskMessage } from '@/features/ask/AskMessage'
 import { AskQuickReplies, quickRepliesPlace } from '@/features/ask/AskQuickReplies'
 import { AskTourBubble, AskTourStatus, useAskTour } from '@/features/ask/AskTour'
-import { ASK_PANEL } from '@/features/ask/askLayout'
+import { askExamples } from '@/features/ask/askExamples'
+import { ASK_PANEL, DOCKED_COMPOSER } from '@/features/ask/askLayout'
 import { TeacherHelpAction, TeacherHelpStatusCard } from '@/features/ask/teacherHelp/TeacherHelp'
 import { useTeacherHelp } from '@/features/ask/teacherHelp/useTeacherHelp'
 import type { AskController } from '@/features/ask/useAskController'
 import { useAskConversation } from '@/features/ask/useAskConversation'
 import { useAskUsagePeriod } from '@/features/ask/useAskUsagePeriod'
 import { useAskQuestion } from '@/features/ask/question/useAskQuestion'
+import { useLatestFirst } from '@/features/ask/latestFirst'
 import {
   makeQuote,
   quoteBelongs,
@@ -43,15 +45,28 @@ import { useAuthStore } from '@/store/authStore'
 import { useVoiceQuestionInput } from '@/hooks/student/useVoiceQuestionInput'
 import { litMomentsFor, useLitMoments, type LitMoment } from '@/store/litMomentsStore'
 import { learningSubjectOptions } from '@/types/learningProfile'
-import { QUOTE_MAX_LENGTH, type ChatMessage } from '@/types/chat'
+import { QUOTE_MAX_LENGTH, type ChatMessage, type ConversationSummary } from '@/types/chat'
 
 export type AskLayout = 'panel' | 'sheet'
 
-/** The subject a new conversation is about: the planet's, else the student's first, else maths. */
-function subjectFor(subjectId: string | undefined, primarySubject: string | undefined) {
-  const known = (id: string | undefined) =>
-    id ? learningSubjectOptions.find((option) => id.toLowerCase().includes(option.id))?.id : undefined
-  return known(subjectId) ?? known(primarySubject) ?? learningSubjectOptions[0].id
+/** The subject an id names, among those STOA teaches. */
+function knownSubject(id: string | undefined) {
+  return id ? learningSubjectOptions.find((option) => id.toLowerCase().includes(option.id))?.id : undefined
+}
+
+/**
+ * The subject a new conversation keeps to: the one its place belongs to
+ * (an exercise, a lesson), else none -- a question asked from the star map
+ * is answered whatever subject it is about, not only the galaxy's on screen
+ * (stoa-backend#729).
+ */
+export function conversationSubjectFor(subjectId: string | undefined): string | null {
+  return knownSubject(subjectId) ?? null
+}
+
+/** The subject the questions offered on an empty list are about: the one at hand, else the student's first, else maths. */
+function suggestionSubjectFor(subjectId: string | undefined, primarySubject: string | undefined) {
+  return knownSubject(subjectId) ?? knownSubject(primarySubject) ?? learningSubjectOptions[0].id
 }
 
 /**
@@ -64,7 +79,9 @@ export function AskPanel({
   controller,
   layout,
   subjectId,
+  browsingSubjectId,
   headerHandle,
+  cursor,
   practice,
   onExpand,
   fullScreen,
@@ -73,9 +90,21 @@ export function AskPanel({
 }: {
   controller: AskController
   layout: AskLayout
+  /**
+   * The subject a new conversation keeps to, where Ask belongs to one (the
+   * practice stage, a lesson). Left out, a new conversation is for any
+   * subject (stoa-backend#729).
+   */
   subjectId?: string
+  /**
+   * The galaxy on screen behind Ask on the star map: only what the questions
+   * offered on an empty list are about. A conversation is not kept to it.
+   */
+  browsingSubjectId?: string
   /** Pointer handlers that make the header the sheet's drag handle. */
   headerHandle?: HTMLAttributes<HTMLElement>
+  /** Shared with the docked composer Ask opens from, so the cursor goes with the text. */
+  cursor?: ComponentProps<typeof Composer>['cursor']
   /**
    * Beside the practice stage: the exercise on screen, whose ids go out with
    * the question as `practiceContext` (#56). Nothing of its wording does.
@@ -116,7 +145,21 @@ export function AskPanel({
   const ask = useAskConversation(conversationId)
   const { sendStreamingMessage, isStreaming, conversation } = ask
   const phone = layout === 'sheet'
-  const subject = subjectFor(subjectId, profile?.primarySubjects?.[0])
+  // Beside the practice stage (card 136) Ask opens on the conversation at hand,
+  // or a fresh one; the list of earlier ones is behind a button in the header
+  // rather than standing in the panel.
+  const historyBehindIcon = controller.entry === 'stage' && !pinned
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const showList = !conversationId && (!historyBehindIcon || historyOpen)
+  const pick = (id: string) => {
+    setHistoryOpen(false)
+    select(id)
+  }
+  // Wide full screen with a conversation open (card 136): the conversations
+  // stand in a column of their own at the left, the thread on the right.
+  const sidebar = Boolean(column) && Boolean(conversationId) && !pinned
+  const subject = conversationSubjectFor(subjectId)
+  const suggestionSubject = suggestionSubjectFor(subjectId ?? browsingSubjectId, profile?.primarySubjects?.[0])
   // Where the question goes -- the open conversation, a new one, or the one a
   // refusal left behind -- and under which key, is the question module's (#562).
   const question = useAskQuestion({
@@ -130,6 +173,11 @@ export function AskPanel({
   // readable and an answer being written finishes, but nothing new is asked.
   const usagePeriod = useAskUsagePeriod()
   const paused = usagePeriod.paused
+  // The open conversation could not be read at all (offline, gone, not this
+  // student's): the thread says so with "Try again", and nothing is sent into
+  // what could not be read (#788). A read again that fails over messages
+  // already on screen keeps the composer: those are still there to answer.
+  const unreadable = conversationId !== null && ask.conversationQuery.isError && !ask.conversationQuery.data
 
   // Whether this panel is still on screen when the conversation comes back,
   // and still on the list rather than in a conversation the student opened
@@ -234,7 +282,7 @@ export function AskPanel({
 
   function submit(value: string) {
     const content = value.trim()
-    if (!content || paused) return
+    if (!content || paused || unreadable) return
     // Pressing send while a file is still going up is held by the composer's
     // `busy`, which says so; `take()` is the second lock, so a question can
     // never leave without the file it was written for. A file that waited past
@@ -265,7 +313,6 @@ export function AskPanel({
   useEffect(() => {
     quickReply.current = (reply, keyboard) => {
       if (paused || !question.canAsk()) return
-      tour.composerUsed()
       void question.ask({ content: reply, files: NO_FILES, practice })
       if (keyboard) composerArea.current?.querySelector('textarea')?.focus()
     }
@@ -288,15 +335,25 @@ export function AskPanel({
     if (taken) askPending.current(taken)
   }, [pending, takesPending, ownerId])
 
-  // The first time Ask opens for a student new to it (#677): Murmi points at
-  // the microphone, the + and "Ask a teacher", one at a time (`AskTour.tsx`).
+  // The first time Ask opens for a student new to it (#677): once the first
+  // answer is there, Murmi points at "Ask a teacher" under it (`AskTour.tsx`).
   const root = useRef<HTMLDivElement>(null)
   const tour = useAskTour({ root, ownerId, conversations: conversationsQuery.data?.items, draft, off: paused })
-  const camera = Boolean(attachments.sources.takePhoto)
   // The room the thread or the list keeps at its end while Murmi's bubble
   // stands over it, so nothing in them is left under the bubble.
   const [bubbleRoom, setBubbleRoom] = useState(0)
   const tourRoom = tour.step ? bubbleRoom : 0
+
+  // No conversation yet: examples for the exercise on screen or the subject; a tap sends one.
+  const startState = (
+    <StartEmptyState
+      subject={suggestionSubject}
+      exercise={practice !== undefined}
+      voice={voice !== undefined}
+      onAsk={askRecommended}
+      disabled={question.starting || paused}
+    />
+  )
 
   // Named as the list names it until it is read itself, so the title the
   // keyboard lands on says which conversation opened, not "Ask" (#452).
@@ -312,9 +369,19 @@ export function AskPanel({
       : t('ask.listSubtitle')
 
   return (
-    <div ref={root} data-ask-tour={tour.step ?? undefined} className="relative flex h-full min-h-0 flex-col">
+    <div ref={root} data-ask-tour={tour.step ?? undefined} className="relative flex h-full min-h-0">
+      {sidebar && (
+        <AskSidebar
+          conversations={conversationsQuery.data?.items ?? []}
+          selectedId={conversationId}
+          onSelect={pick}
+          onNew={() => select(null)}
+        />
+      )}
+      <div data-ask-main className="relative flex min-w-0 flex-1 flex-col">
       <header
         {...headerHandle}
+        data-motion-part="edge"
         className={cn('flex shrink-0 items-center gap-2.5 border-b border-separator', phone && 'touch-none')}
         style={
           phone
@@ -322,7 +389,7 @@ export function AskPanel({
             : { height: ASK_PANEL.headerHeight, ...columnPadding(column, 0, 18, 0, { right: 12 }) }
         }
       >
-        {conversationId && !pinned && (
+        {conversationId && !pinned && !historyBehindIcon && !sidebar && (
           <IconButton
             label={t('ask.back')}
             icon={ChevronLeft}
@@ -345,6 +412,25 @@ export function AskPanel({
               ? t('ask.presence.online', { count: availability.availableTeachers })
               : t('ask.presence.offline')}
           </span>
+        )}
+        {historyBehindIcon && (
+          <IconButton
+            label={t('ask136.history')}
+            icon={History}
+            size={30}
+            hitSize={phone ? 44 : undefined}
+            variant="gray"
+            aria-pressed={showList}
+            data-ask-history-toggle
+            onClick={() => {
+              if (conversationId) {
+                setHistoryOpen(true)
+                select(null)
+              } else {
+                setHistoryOpen(!historyOpen)
+              }
+            }}
+          />
         )}
         {onExpand && <IconButton label={t('ask.expand')} icon={Maximize2} size={30} variant="gray" onClick={onExpand} />}
         {fullScreen && (
@@ -378,6 +464,7 @@ export function AskPanel({
       ) : (
         <div
           ref={listArea}
+          data-motion-part="start"
           className="flex min-h-0 flex-1 flex-col overflow-y-auto"
           style={{
             ...(phone
@@ -410,16 +497,21 @@ export function AskPanel({
               </Button>
             </div>
           ) : (conversationsQuery.data?.items.length ?? 0) === 0 ? (
-            <RecommendedEmptyState
-              subject={subject}
-              onAsk={(recommended) => {
-                tour.composerUsed()
-                askRecommended(recommended)
-              }}
-              disabled={question.starting || paused}
-            />
+            startState
+          ) : showList ? (
+            <>
+              {historyBehindIcon && (
+                <div className="px-1.5 pb-1">
+                  <Button variant="plain" size="small" data-ask-new-conversation onClick={() => setHistoryOpen(false)}>
+                    <Plus size={16} aria-hidden="true" />
+                    {t('ask136.newConversation')}
+                  </Button>
+                </div>
+              )}
+              <AskConversationList conversations={conversationsQuery.data?.items ?? []} onSelect={pick} />
+            </>
           ) : (
-            <AskConversationList conversations={conversationsQuery.data?.items ?? []} onSelect={(id) => select(id)} />
+            startState
           )}
           {/* Here before it has anything to say, so what it says is read (#408). */}
           <div role="status" data-ask-starting>
@@ -438,8 +530,12 @@ export function AskPanel({
       <div
         ref={composerArea}
         data-ask-composer-area
+        data-motion-part="anchor"
         className="shrink-0"
-        style={phone ? { padding: '0 12px 34px' } : columnPadding(column, 0, 14, 16)}
+        // On a phone, as high off the bottom as the docked composer it opens
+        // from (`DOCKED_COMPOSER.phone`): Ask's composer stands where that one
+        // stood (src/motion). A safe-area bottom (#789) has to move both at once.
+        style={phone ? { paddingTop: 0, paddingLeft: DOCKED_COMPOSER.phone.inset, paddingRight: DOCKED_COMPOSER.phone.inset, paddingBottom: DOCKED_COMPOSER.phone.bottom } : columnPadding(column, 0, 14, 16)}
       >
         {isStreaming && (
           <div className="flex justify-end pb-1">
@@ -465,12 +561,12 @@ export function AskPanel({
           <UsagePeriodPausedNotice
             id={USAGE_PERIOD_NOTICE_ID}
             entitlement={usagePeriod.entitlement}
-            className="m-0 pb-1 text-[13px] text-[color:var(--on-sky-text-body)] [&_a]:text-[color:var(--on-sky-plain)]"
           />
         )}
         {quote && <PendingQuote quote={quote} onRemove={clearQuote} />}
         <Attachments view={attachments.view} />
         <Composer
+          cursor={cursor}
           value={draft}
           onChange={setDraft}
           onSubmit={submit}
@@ -482,8 +578,8 @@ export function AskPanel({
           label={t('ask.composerLabel')}
           placeholder={practice ? t('ask.practice.placeholder') : t('ask.placeholder')}
           busy={isStreaming || question.starting || attachments.busy}
-          disabled={paused}
-          disabledPlaceholder={paused ? t('ask.pausedPlaceholder') : undefined}
+          disabled={paused || unreadable}
+          disabledPlaceholder={paused ? t('ask.pausedPlaceholder') : unreadable ? t('ask.thread.unreadablePlaceholder') : undefined}
           describedBy={
             [
               paused && usagePeriod.entitlement ? USAGE_PERIOD_NOTICE_ID : null,
@@ -494,10 +590,9 @@ export function AskPanel({
           }
         />
       </div>
-      <AskTourStatus step={tour.step} camera={camera} voice={Boolean(voice)} />
-      {tour.step && (
-        <AskTourBubble root={root} step={tour.step} camera={camera} voice={Boolean(voice)} onNext={tour.next} onSkip={tour.skip} onRoom={setBubbleRoom} />
-      )}
+      </div>
+      <AskTourStatus step={tour.step} />
+      {tour.step && <AskTourBubble root={root} step={tour.step} onDismiss={tour.dismiss} onRoom={setBubbleRoom} />}
     </div>
   )
 }
@@ -521,6 +616,40 @@ function columnPadding(
   const side = column ? `max(${gutter}px, calc((100% - ${column}px) / 2))` : gutter
   return { paddingTop: top, paddingBottom: bottom, paddingLeft: side, paddingRight: right === gutter ? side : right }
 }
+
+/**
+ * The conversations beside the open one in wide full screen (card 136, the
+ * Ask board): a way to a new one on top, then the list grouped by when.
+ */
+function AskSidebar({
+  conversations,
+  selectedId,
+  onSelect,
+  onNew,
+}: {
+  conversations: readonly ConversationSummary[]
+  selectedId: string | null
+  onSelect: (conversationId: string) => void
+  onNew: () => void
+}) {
+  const { t } = useTranslation('chat')
+  return (
+    <div
+      data-ask-sidebar
+      className="flex shrink-0 flex-col gap-1 overflow-y-auto border-r border-separator bg-[color:var(--ground)]"
+      style={{ width: ASK_SIDEBAR_WIDTH, padding: '20px 16px' }}
+    >
+      <Button variant="gray" size="regular" fullWidth onClick={onNew} data-ask-new-conversation>
+        <Plus size={18} aria-hidden="true" />
+        {t('ask136.newConversation')}
+      </Button>
+      <AskConversationList conversations={conversations} onSelect={onSelect} selectedId={selectedId} grouped />
+    </div>
+  )
+}
+
+/** The conversations' column in wide full screen: the Ask board's 340. */
+const ASK_SIDEBAR_WIDTH = 340
 
 /** A quick reply carries no files (#682): those chosen wait for the student's own question. */
 const NO_FILES = { references: [], attachments: [], sent: () => {} }
@@ -556,18 +685,28 @@ function PendingQuote({ quote, onRemove }: { quote: AskQuote; onRemove: () => vo
   )
 }
 
-/** No conversation yet: one of the questions offered is about the point recommended now. */
-function RecommendedEmptyState({
+/**
+ * No conversation yet: three examples for where Ask was opened from -- the
+ * exercise on screen, else the subject, whose first example is the point
+ * recommended now when there is one (`askExamples`).
+ */
+function StartEmptyState({
   subject,
+  exercise,
+  voice,
   onAsk,
   disabled,
 }: {
   subject: string
+  exercise: boolean
+  voice: boolean
   onAsk: (question: string) => void
   disabled: boolean
 }) {
+  const { t } = useTranslation('chat')
   const { recommendations } = useRecommendationsQuery(subject)
-  return <AskEmptyState recommendedPoint={recommendations[0]?.label} onAsk={onAsk} disabled={disabled} />
+  const suggestions = askExamples(t, { exercise, subject, recommendedPoint: recommendations[0]?.label })
+  return <AskEmptyState suggestions={suggestions} voice={voice} onAsk={onAsk} disabled={disabled} />
 }
 
 function AskThread({
@@ -687,6 +826,10 @@ function AskThread({
     const node = scroller.current
     if (node) atBottom.current = node.scrollHeight - node.scrollTop - node.clientHeight < STICK_TO_BOTTOM_PX
   }
+  // Opened again on a long conversation: the latest entries first, the
+  // earlier ones once Ask has opened (`useLatestFirst`). After the effect
+  // above, so it starts from the thread's end.
+  const start = useLatestFirst(scroller, entries.length)
   const announcement = useFinishedReplyAnnouncement(messages, conversationQuery.isSuccess, {
     teacher: help.teacherName?.trim() || t('ask.thread.teacherFallback'),
   })
@@ -706,6 +849,7 @@ function AskThread({
       )}
       <div
         ref={scroller}
+        data-motion-part="end"
         role="log"
         aria-label={t('ask.thread.label')}
         // An answer is written a few words at a time; read out whole, once
@@ -739,7 +883,7 @@ function AskThread({
             </Button>
           </div>
         ) : null}
-        {entries.map((entry) => entry.kind === 'lit' ? (
+        {entries.slice(start).map((entry) => entry.kind === 'lit' ? (
           <AskLitCard key={`lit:${entry.moment.unitId}`} moment={entry.moment} />
         ) : (
           <AskMessage

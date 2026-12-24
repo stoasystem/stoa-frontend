@@ -38,6 +38,8 @@
  */
 
 /** The three learning states, in priority order (#9 point 7); nothing is locked (ADR 0004). */
+import type { ConstellationFigure } from '@/features/starmap/constellation/constellationTypes'
+
 export const LEARNING_STATES = ['lit', 'in_progress', 'ready'] as const
 export type LearningState = (typeof LEARNING_STATES)[number]
 
@@ -53,7 +55,7 @@ export const STAR_LOOKS = ['lit', 'in_progress', 'ready', 'waiting'] as const
 export type StarLook = (typeof STAR_LOOKS)[number]
 
 export function starLook(star: Pick<Star, 'state' | 'unlitPrerequisiteIds'>): StarLook {
-  return star.state === 'ready' && star.unlitPrerequisiteIds.length > 0 ? 'waiting' : star.state
+  return star.state
 }
 
 /**
@@ -101,6 +103,8 @@ export type KnowledgeSkill = {
 export type Nebula = {
   topicId: string
   name: string
+  /** 卡 143：画在星图与星座树上的短名；没有时用 name。 */
+  shortName?: string
   order: number
   subjectId?: string
 }
@@ -115,6 +119,13 @@ export type ChapterSummary = {
 export type Star = {
   unitId: string
   name: string
+  /**
+   * The short form of `name` drawn as the star's label on the canvas
+   * (`starLabel`, card 143); null or absent: none, the label is `name`. Everything else -- the card,
+   * the search, a screen reader, the relation rows -- says the full `name`. The backend's short name,
+   * replaced by the four-language one in `shortNames.data.ts` where that has one (card 143).
+   */
+  shortName?: string | null
   /** The topic this unit belongs to. */
   nebulaId: string
   order: number
@@ -149,12 +160,20 @@ export type Star = {
   litAtSource?: 'observed' | 'backfilled' | 'quiz' | null
   /** When a lost star quiz can be taken again, ISO 8601; null or absent when it can now (stoa-backend#165). */
   starQuizRetryAt?: string | null
+  /** Its HarmoS school year (stoa-backend#751/#760); absent or null when the curriculum does not say. */
+  schoolYear?: number | null
+  /** Questions of it answered wrong and not right since (stoa-backend#765); a gap's evidence. */
+  wrongAnswers?: number
+  /** Lost a star quiz and not lit since, cooldown over or not (stoa-backend#765); a gap's evidence. */
+  starQuizLost?: boolean
   /**
    * The chapter of its star cluster's route this star sits in (#747, `route/chapters.ts`), set
    * where the sky is laid out as star clusters (`layoutClusteredSky`). Its presence marks such a
    * sky: the lines between chapters and between clusters are then drawn for a star in focus only.
    */
   routeChapterId?: string
+  /** 卡 136：它所属的主题，即天区化之前的 nebulaId；星座布局才给。 */
+  topicId?: string
 }
 
 /** `from` is best lit before `to` (stoa-backend#56); it does not lock `to` (ADR 0004). Units, not topics. */
@@ -182,6 +201,8 @@ export type StarMap = {
   summary: { lit: number; total: number; streakDays: number; score: number }
   /** Every subject in the sky, this one included, for the switcher (#72 point 7). */
   subjects: Galaxy[]
+  /** 卡 136：每个主题的星座图，坐标与星同一套；星座布局才给。 */
+  figures?: readonly ConstellationFigure[]
 }
 
 /** A nebula of the sky, which names the galaxy (subject) it belongs to. */
@@ -252,4 +273,14 @@ export function nebulaCounts(stars: readonly Star[], nebulaId: string): { lit: n
 /** The galaxy (subject) a nebula belongs to; the map's own subject when the nebula does not say. */
 export function subjectOfNebula(map: Pick<StarMap, 'nebulae' | 'subject'>, nebulaId: string): string {
   return map.nebulae.find((nebula) => nebula.topicId === nebulaId)?.subjectId ?? map.subject.subjectId
+}
+
+/** 卡 143：星或星座区在图上写的名字：有短名写短名，否则写全名。 */
+export function shortNameOf(item: { name: string; shortName?: string | null }): string {
+  return item.shortName?.trim() || item.name
+}
+
+/** What the canvas writes beside a star: its short name where it has one, else its name. */
+export function starLabel(star: Pick<Star, 'name' | 'shortName'>): string {
+  return shortNameOf(star)
 }

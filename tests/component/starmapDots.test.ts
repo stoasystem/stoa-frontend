@@ -41,10 +41,10 @@ const NAMES: Record<number, string> = { [STATE_LIT]: 'lit', [STATE_IN_PROGRESS]:
  * discs of light (filled with a gradient: an orb or a glow) and stroked
  * rings, with their radii.
  */
-type Mark = { star: boolean; discs: number[]; lights: number[]; rings: { r: number; width: number }[] }
+type Mark = { star: boolean; discs: number[]; lights: number[]; rings: { r: number; width: number }[]; fills: string[] }
 
 function markOf(state: number, part: 'both' | 'glow' | 'core' = 'both'): Mark {
-  const mark: Mark = { star: false, discs: [], lights: [], rings: [] }
+  const mark: Mark = { star: false, discs: [], lights: [], rings: [], fills: [] }
   let radius = 0
   let lineWidth = 0
   let fillStyle: unknown = ''
@@ -76,7 +76,10 @@ function markOf(state: number, part: 'both' | 'glow' | 'core' = 'both'): Mark {
     fill: (path?: unknown) => {
       if (path) mark.star = true
       else if (gradients.has(fillStyle)) mark.lights.push(radius)
-      else mark.discs.push(radius)
+      else {
+        mark.discs.push(radius)
+        mark.fills.push(String(fillStyle))
+      }
     },
     stroke: () => mark.rings.push({ r: radius, width: lineWidth }),
   } as unknown as CanvasRenderingContext2D
@@ -85,39 +88,37 @@ function markOf(state: number, part: 'both' | 'glow' | 'core' = 'both'): Mark {
 }
 
 describe('D1: every state is its own figure at dot scale', () => {
+  // 卡 136：扁平图例。点亮是实心金芯外加一圈色块；学习中是金芯套金环；未点亮是深色实心加白环；等待前置是一个细环。
   it('each state draws a mark, and no two states draw the same one', () => {
     const marks = STATES.map((state) => markOf(state, 'core'))
     for (const [i, mark] of marks.entries()) {
-      expect(mark.star || mark.lights.length > 0 || mark.rings.length > 0, `${NAMES[STATES[i]]} draws nothing`).toBe(true)
+      expect(mark.discs.length > 0 || mark.rings.length > 0, `${NAMES[STATES[i]]} draws nothing`).toBe(true)
     }
-    const signature = (m: Mark) => `${m.star ? 'rays' : '-'}/${m.lights.length > 0 ? 'orb' : '-'}/${m.rings.length > 0 ? 'ring' : '-'}`
+    const signature = (m: Mark) => `${m.discs.length}/${m.rings.length}/${m.fills.join(',')}`
     const signatures = marks.map(signature)
-    expect(new Set(signatures).size, `figures: ${signatures.join(', ')}`).toBe(STATES.length)
+    expect(new Set(signatures).size, `figures: ${signatures.join(' | ')}`).toBe(STATES.length)
   })
 
-  it('the figures are the legend’s: an orb with rays, an orb in a ring, a bare orb, a bare ring', () => {
+  it('the figures are the flat legend’s: a core in a disc, a core in a ring, a filled ring, a bare ring (card 136)', () => {
     const [lit, inProgress, ready, locked] = STATES.map((state) => markOf(state, 'core'))
-    expect(lit.star).toBe(true)
-    expect(lit.lights).toHaveLength(1)
+    expect(lit.discs).toHaveLength(2)
     expect(lit.rings).toHaveLength(0)
-    expect(inProgress.star).toBe(false)
-    expect(inProgress.lights).toHaveLength(1)
+    expect(inProgress.discs).toHaveLength(1)
     expect(inProgress.rings).toHaveLength(1)
-    expect(ready.star).toBe(false)
-    expect(ready.lights).toHaveLength(1)
-    expect(ready.rings).toHaveLength(0)
-    expect(locked.star).toBe(false)
-    expect(locked.lights).toHaveLength(0)
+    expect(inProgress.rings[0].r).toBeGreaterThan(inProgress.discs[0])
+    expect(ready.discs).toHaveLength(1)
+    expect(ready.rings).toHaveLength(1)
+    expect(ready.fills[0]).not.toBe(inProgress.fills[0])
+    expect(locked.discs).toHaveLength(0)
     expect(locked.rings).toHaveLength(1)
   })
 
-  it('only a lit or in-progress dot glows, and the glow can be faded on its own (#137 A2)', () => {
-    expect(markOf(STATE_LIT, 'glow').lights.length).toBeGreaterThan(0)
-    expect(markOf(STATE_IN_PROGRESS, 'glow').lights.length).toBeGreaterThan(0)
-    expect(markOf(STATE_READY, 'glow').lights).toHaveLength(0)
-    expect(markOf(STATE_WAITING, 'glow').lights).toHaveLength(0)
-    // Without its glow a lit dot keeps only its own orb, no light wider than it.
-    expect(Math.max(...markOf(STATE_LIT, 'core').lights)).toBeLessThanOrEqual(DOT_CUT.lit.orb)
+  it('no dot glows: nothing is a gradient, and the glow part draws nothing (card 136)', () => {
+    for (const state of STATES) {
+      expect(markOf(state, 'both').lights, NAMES[state]).toHaveLength(0)
+      const glow = markOf(state, 'glow')
+      expect(glow.discs.length + glow.rings.length + glow.lights.length, NAMES[state]).toBe(0)
+    }
   })
 
   it('every state stays in its box, and only the hollow one is small', () => {
@@ -300,24 +301,19 @@ describe('D5: the locked web is hinted only where nothing else reaches it', () =
     expect(WAITING_WEB).toBeLessThan(1)
   })
 
-  it('on the real map it puts lines on the panorama that nothing drew before', () => {
+  // 卡 140：先修只是推荐，starLook 不再给出 waiting，真实地图上没有锁住的星，
+  // 原「提示网在全景上多画出线」改为：没有 waiting 的星，提示网一条线也不添。
+  it('on the real map no star is locked, so the hint adds no lines', () => {
     const s = panorama()
     const frame = s.frame()
-    expect(frame.lineReveal.bridges).toBe(0) // A sparse map's farthest zoom is already past the bridges.
+    expect(frame.lineReveal.bridges).toBe(0)
     expect(frame.dotBlend).toBe(1)
-    expect(frame.focusStar).toBe(-1) // Nothing in focus: the only rule that drew tier 4 before.
-    const waiting = s.map.prerequisites.filter(({ from, to }) => {
-      const lookOf = (id: string) => {
-        const star = s.map.stars.find((candidate) => candidate.unitId === id)
-        return star && starLook(star)
-      }
-      return lookOf(from) === 'waiting' || lookOf(to) === 'waiting'
-    })
-    expect(waiting.length, 'the fixture has prerequisites into waiting stars to draw').toBeGreaterThan(0)
-    const withWeb = s.real.stats.links!.lines
-    // The same frame with the dots gone is the same frame without the hint.
+    expect(frame.focusStar).toBe(-1)
+    expect(s.map.prerequisites.length).toBeGreaterThan(0)
+    expect(s.map.stars.filter((star) => starLook(star) === 'waiting')).toEqual([])
+    const withHint = s.real.stats.links!.lines
     s.real.draw({ ...frame, dotBlend: 0 })
-    expect(withWeb).toBeGreaterThan(s.real.stats.links!.lines)
+    expect(withHint).toBe(s.real.stats.links!.lines)
   })
 })
 

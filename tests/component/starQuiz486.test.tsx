@@ -351,15 +351,12 @@ describe('「我会了，测一下」 on the star’s card', () => {
     expect(within(card).getByRole('link', { name: 'I know this – test me' })).toBeInTheDocument()
   })
 
-  it('tells a star with every lesson done and exercises still wrong that it can test the whole star', () => {
+  it('tells a star with every lesson done and exercises still wrong what is left, and the quiz row is the way to test the whole star', () => {
+    // Card 140: no extra line for it, the quiz row under the gold button says it.
     const card = showCard(star({ state: 'in_progress', unmetExercises: 3, chapter: { lessonCount: 4, lessonsDone: 4, nextLesson: null } }))
     expect(within(card).getByText('All lessons done: 3 exercises still to get right')).toBeInTheDocument()
-    expect(within(card).getByText('You can also test the whole star.')).toBeInTheDocument()
-  })
-
-  it('does not say so while lessons are left', () => {
-    const card = showCard(star({ state: 'in_progress', unmetExercises: 3, chapter: { lessonCount: 4, lessonsDone: 2, nextLesson: null } }))
-    expect(within(card).queryByText('You can also test the whole star.')).toBeNull()
+    expect(within(card).getByText('I know this – test me').closest('a')).toHaveAttribute('href', '/star-quiz/u-5')
+    expect(card.querySelector('[data-star-quiz-also]')).toBeNull()
   })
 })
 
@@ -450,6 +447,32 @@ describe('taking the star quiz', () => {
     expect(await screen.findByText('Correct')).toBeInTheDocument()
     expect(seen.answers.map((sent) => sent.exerciseId)).toEqual(['sq-e1', 'sq-e1'])
     expect(hearts()).toHaveAttribute('data-quiz-hearts', '2')
+  })
+})
+
+describe('the halo round the star (card 136)', () => {
+  const halo = () => document.querySelector<HTMLElement>('[data-star-quiz-halo]')!
+  const arcs = () => [...halo().querySelectorAll('circle[data-arc]')].map((arc) => arc.getAttribute('data-arc'))
+
+  it('has one arc for each question on this paper, not a fixed six, and lights one for each answer right', async () => {
+    rules.size = 4
+    open('/star-quiz/u-5')
+    await onScreen()
+    expect(halo()).toHaveAttribute('data-segments', '4')
+    expect(arcs()).toEqual(['now', 'dark', 'dark', 'dark'])
+    expect(halo()).toHaveAccessibleName('0 of 4 questions right')
+
+    await answerRight()
+    await onScreen()
+    expect(halo()).toHaveAttribute('data-lit', '1')
+    expect(arcs()).toEqual(['lit', 'now', 'dark', 'dark'])
+
+    // A wrong answer moves on without lighting its arc.
+    await answerWrong()
+    await onScreen()
+    expect(halo()).toHaveAttribute('data-lit', '1')
+    expect(arcs()).toEqual(['lit', 'dark', 'now', 'dark'])
+    expect(halo()).toHaveAccessibleName('1 of 4 questions right')
   })
 })
 

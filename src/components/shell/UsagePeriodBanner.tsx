@@ -24,8 +24,8 @@ import { useUsagePeriodBannerStore } from '@/store/usagePeriodBannerStore'
 /*
  * The usage period reminder at the top of every page (#616): a student's or a
  * parent's, from seven days before the last day and once it is over. It says
- * which account, which day and whom to ask for more time; the Ask box says
- * what an expired period stops (#615). Closing it hides it for this visit.
+ * which account, which day and whom to ask for more time. 卡 141：期满后学生只看这一条，
+ * 它同时写明提问暂停、历史与练习照常；提问框处的说明只留给读屏。Closing it hides it for this visit.
  *
  * Nothing is shown while the period is read or when it cannot be: the
  * reminder is not worth an error on every page.
@@ -48,9 +48,10 @@ function StudentUsagePeriodBanner({ sky }: { sky: boolean }) {
   return (
     <Banner
       sky={sky}
+      compact
       dismissKey={`${userId}#${noticeSignature([notice])}`}
       tone={notice.kind}
-      lines={[noticeText(t, 'usagePeriodBanner.student', notice)]}
+      lines={[notice.kind === 'expired' ? t('usagePeriod.paused') : noticeText(t, 'usagePeriodBanner.student', notice)]}
       renewal={
         <UsagePeriodRenewalLine
           paidBy={entitlement.usagePeriod.paidBy}
@@ -110,6 +111,7 @@ function parentNoticeText(t: TFunction, entry: ParentNotice) {
 
 function Banner({
   sky,
+  compact = false,
   dismissKey,
   tone,
   lines,
@@ -117,6 +119,8 @@ function Banner({
 }: {
   /** Over a sky page: the strip is the sky too, as the bar above it is (#183 review). */
   sky: boolean
+  /** A student's: one flat line under the bar, Murmi small (card 136). */
+  compact?: boolean
   dismissKey: string
   tone: PeriodNotice['kind']
   lines: string[]
@@ -131,6 +135,7 @@ function Banner({
   return (
     <aside
       data-usage-period-banner={tone}
+      data-banner-compact={compact || undefined}
       data-surface={sky ? 'sky' : undefined}
       aria-label={t('usagePeriodBanner.label')}
       className={cn(
@@ -140,7 +145,7 @@ function Banner({
           : 'border-hairline bg-surface text-ink',
       )}
     >
-      <div className="mx-auto flex w-full max-w-6xl items-start gap-3 px-4 py-3">
+      <div className={cn('mx-auto flex w-full max-w-6xl gap-3 px-4', compact ? 'items-center py-0' : 'items-start py-3')}>
         {/*
           Murmi comes with the banner (#616): an hourglass while the period runs
           out, a letter held out once it is over -- for a parent, the most urgent
@@ -151,16 +156,22 @@ function Banner({
           key={dismissKey}
           mood={tone === 'expired' ? 'letter' : 'hourglass'}
           entrance
-          size={40}
-          className="-my-1"
+          size={compact ? 28 : 40}
+          className={compact ? undefined : '-my-1'}
         />
-        <div className="min-w-0 flex-1 space-y-1 text-sm leading-6" role="status">
+        <div
+          className={cn(
+            'min-w-0 flex-1',
+            compact ? 'flex flex-wrap items-baseline gap-x-2 text-[13px] leading-5' : 'space-y-1 text-sm leading-6',
+          )}
+          role="status"
+        >
           {lines.map((line) => (
-            <p key={line} className="font-semibold">
+            <p key={line} className="m-0 font-semibold">
               {line}
             </p>
           ))}
-          <p className={sky ? 'text-[color:var(--on-sky-text-body)]' : 'text-caption'}>{renewal}</p>
+          <p className={cn('m-0', sky ? 'text-[color:var(--on-sky-text-body)]' : 'text-caption')}>{renewal}</p>
         </div>
         {/* A 44 target around a 28 face (Sizes), drawn in the strip's own colours. */}
         <button
@@ -168,7 +179,10 @@ function Banner({
           aria-label={close}
           title={close}
           onClick={() => dismiss(dismissKey)}
-          className="group -my-2 -mr-2 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 focus-visible:outline-none"
+          className={cn(
+            'group -mr-2 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 focus-visible:outline-none',
+            !compact && '-my-2',
+          )}
         >
           <span
             aria-hidden="true"

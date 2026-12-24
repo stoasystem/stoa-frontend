@@ -415,9 +415,9 @@ describe('card 125: a nebula name is something a pointer can hit', () => {
     const x = (box!.x0 + box!.x1) / 2
     const y = (box!.y0 + box!.y1) / 2
 
-    // Stars too small to pick one by one, a click goes into the nebula: the magnifier says so (#756).
+    // Stars too small to pick one by one, a click goes into the nebula: the pointing hand says so (#756; card 139: never a magnifier).
     expect(s.engine.zoom.pickable).toBe(false)
-    expect(s.engine.cursorAt(x, y)).toBe('zoom-in')
+    expect(s.engine.cursorAt(x, y)).toBe('pointer')
     s.engine.pointerDown(1, x, y)
     s.engine.pointerUp(1, x, y)
 
@@ -438,7 +438,8 @@ describe('card 125: a nebula name is something a pointer can hit', () => {
     const y = (box.y0 + box.y1) / 2
 
     s.real.stats.nebulaNames = []
-    expect(s.engine.cursorAt(x, y)).toBe('')
+    // 卡 139 补：空的天空能拖时是 grab，总之不是「能点」的手指。
+    expect(s.engine.cursorAt(x, y)).not.toBe('pointer')
     s.engine.pointerDown(1, x, y)
     s.engine.pointerUp(1, x, y)
 

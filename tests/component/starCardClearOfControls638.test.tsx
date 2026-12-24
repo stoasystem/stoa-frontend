@@ -5,14 +5,16 @@
  * stage, as tall as its details: its "Weiter" went under the docked Ask
  * composer (a press on its left half sent the draft) and the zoom pair sat
  * over its lower right corner. The card now keeps to the band between the
- * page's controls -- under the top line, over the docked composer, left of
- * the zoom pair -- and, taller than that band, scrolls its details while the
- * action stays in sight.
+ * page's controls -- under the top line, over the docked composer. A constellation
+ * has no zoom buttons (#873), so the card keeps the stage's own 24 px
+ * margin on the right. A card 136 follow-up has the
+ * card fill that whole band (the top right's stack folds away while it is
+ * open) and, taller than it, scroll as one: no scroll region inside it.
  *
  * jsdom lays nothing out, so the band is read off the card's own style and
- * the zoom pair's classes; the preview check in the PR is the layout itself.
+ * the controls in the DOM; the preview check in the PR is the layout itself.
  */
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, within } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -46,13 +48,6 @@ function showAt(width: number, height: number) {
   return view
 }
 
-/** A Tailwind spacing class's px: `right-6` is 24, `p-[3px]` is 3. */
-function spacing(className: string, prefix: string): number {
-  const match = new RegExp(`(?:^|\\s)${prefix}-(\\[(\\d+)px\\]|(\\d+(?:\\.\\d+)?))(?:\\s|$)`).exec(className)
-  if (!match) throw new Error(`no ${prefix}-* in "${className}"`)
-  return match[2] !== undefined ? Number(match[2]) : Number(match[3]) * 4
-}
-
 describe('the wide star card keeps clear of the floating controls (#638)', () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -65,51 +60,48 @@ describe('the wide star card keeps clear of the floating controls (#638)', () =>
     // No longer centred on the whole stage, whatever its height.
     expect(card.className).not.toContain('top-1/2')
     expect(card.className).not.toContain('-translate-y-1/2')
-    // Inset top and bottom to the band, centred in it by its auto margins, as tall as its content.
+    // Hangs from the band's top, as tall as its content, capped at the band (card 136 follow-up:
+    // a short star's card no longer stands half empty).
     expect(card.className).toContain('absolute')
-    expect(card.className).toContain('my-auto')
+    expect(card.className).not.toContain('my-auto')
     expect(card.className).toContain('h-fit')
+    expect(card.style.bottom).toBe('')
+    expect(card.style.maxHeight).toContain('100%')
     expect(STAR_CARD_PLACE.bottom).toBe('calc(var(--page-bottom-inset, 0px) + 12px)')
     expect(STAR_CARD_PLACE.top).toContain('var(--starmap-top-line, 0px) + 12px')
     expect(STAR_CARD_PLACE.top).toContain('76px + var(--starmap-notice-height, 0px)')
     // The style carries the band (jsdom may drop a max() it cannot parse; the constant above is what is set).
     expect(card.getAttribute('style')).toContain('--page-bottom-inset')
-    expect(card.getAttribute('style')).toContain('max-height: calc(100%')
     view.unmount()
   })
 
-  it('stands left of the zoom pair, with room between', () => {
+  it('keeps the stage’s margin on the right: a constellation has no zoom buttons (#873)', () => {
     const view = showAt(1280, 800)
     const card = view.container.querySelector<HTMLElement>('[data-star-card]')!
-    const zoom = screen.getByRole('group', { name: en.zoom.group })
-    // The zoom pair: its right inset, its padding and border, a 32 px button.
-    const zoomRight = spacing(zoom.className, 'right')
-    const pad = spacing(zoom.className, 'p')
-    for (const button of within(zoom).getAllByRole('button')) expect(button.className).toContain('size-8')
-    expect(zoom.className).toContain('border ')
-    const zoomLeftEdge = zoomRight + pad * 2 + 2 + 32
-    expect(zoomRight).toBe(24)
-    expect(zoomLeftEdge).toBe(64)
-    expect(card.style.right).toBe(`${STAR_CARD_PLACE.right}px`)
-    expect(STAR_CARD_PLACE.right - zoomLeftEdge).toBeGreaterThanOrEqual(12)
+    expect(STAR_CARD_PLACE.right).toBe(24)
+    expect(card.style.right).toBe('24px')
+    // Neither the zoom pair nor the way back to the whole constellation stands beside the card.
+    expect(view.container.querySelector('[data-starmap-whole]')).toBeNull()
+    expect(view.container.querySelector('[data-starmap-zoom]')).toBeNull()
+    expect(within(view.container).queryByRole('group', { name: en.zoom.group })).toBeNull()
     view.unmount()
   })
 
-  it('scrolls its details when taller than the band, and keeps its action out of the scroll', () => {
+  it('scrolls as one when taller than the band, its name and gold button first', () => {
     const view = showAt(1280, 800)
     const card = view.container.querySelector<HTMLElement>('[data-star-card]')!
-    const scroll = card.querySelector<HTMLElement>('[data-star-card-scroll]')!
-    expect(scroll.className).toContain('overflow-y-auto')
-    expect(scroll.className).toContain('min-h-0')
-    // The card itself does not scroll: the action under the details stays in sight.
-    expect(card.className).not.toContain('overflow-y-auto')
+    // The card itself is the one scroll region (card 136 follow-up): nothing inside scrolls on its own.
+    expect(card.className).toContain('overflow-y-auto')
+    expect(card.querySelector('[data-star-card-scroll]')).toBeNull()
+    expect(card.querySelector('[class*="overflow-y-auto"]')).toBeNull()
     const action = card.querySelector<HTMLElement>('[data-star-card-action]')
     expect(action, 'the test star has a chapter to go on with').not.toBeNull()
-    expect(scroll.contains(action)).toBe(false)
-    expect(action!.className).toContain('shrink-0')
     expect(within(action!).getByRole('link')).toBeTruthy()
-    // The name and the way back are in the scrolling part, above the action.
-    expect(scroll.querySelector('h1')).not.toBeNull()
+    // The name comes first, then the gold button; no way back of its own (the trail's crumb is that).
+    const head = card.querySelector<HTMLElement>('[data-star-card-head]')!
+    expect(head.querySelector('h1')).not.toBeNull()
+    expect(card.querySelector('a[data-star-back]')).toBeNull()
+    expect(head.compareDocumentPosition(action!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     view.unmount()
   })
 })

@@ -88,6 +88,8 @@ function openMe(role: UserRole = 'student') {
 }
 
 const deleteButton = () => screen.getByRole('button', { name: copy.submit })
+// 卡 138：学生的 /me 上注销先收成一个链接，点开才有确认输入。
+const opener = () => screen.getByRole('button', { name: copy.open })
 
 beforeAll(() => mswServer.listen({ onUnhandledRequest: 'error' }))
 beforeEach(async () => {
@@ -121,6 +123,13 @@ describe('deleting the account on /me (#651)', () => {
     // Only a parent reads about children.
     expect(screen.queryByText(copy.parentLinks)).toBeNull()
 
+    // Folded until asked for: the field is not on screen before the link is used.
+    expect(opener()).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByLabelText(confirmLabel)).not.toBeVisible()
+    await user.click(opener())
+    expect(opener()).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByLabelText(confirmLabel)).toBeVisible()
+
     expect(deleteButton()).toBeDisabled()
     const field = screen.getByLabelText(confirmLabel)
     await user.type(field, 'lina.meier@example.co')
@@ -141,6 +150,7 @@ describe('deleting the account on /me (#651)', () => {
     const seen = backend(accepted)
     openMe()
 
+    await user.click(opener())
     await user.type(screen.getByLabelText(confirmLabel), EMAIL.toUpperCase())
     await user.click(deleteButton())
 
@@ -162,6 +172,7 @@ describe('deleting the account on /me (#651)', () => {
     )
     openMe()
 
+    await user.click(opener())
     await user.type(screen.getByLabelText(confirmLabel), EMAIL)
     await user.click(deleteButton())
 
@@ -180,5 +191,13 @@ describe('deleting the account on /me (#651)', () => {
 
     expect(screen.getByText(copy.parentLinks_formal)).toBeInTheDocument()
     expect(screen.getByText(copy.consequences_formal)).toBeInTheDocument()
+  })
+
+  it('keeps the field open, with no link to fold it, on every page but a student\'s /me', () => {
+    backend(accepted)
+    openMe('admin')
+
+    expect(screen.queryByRole('button', { name: copy.open })).toBeNull()
+    expect(screen.getByLabelText(confirmLabel)).toBeVisible()
   })
 })

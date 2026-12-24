@@ -330,6 +330,8 @@ test('a stylesheet that failed after the reader went back is put back when the m
   // asks for it itself, and waits for it.
   await page.getByRole('link', { name: 'STOA home' }).click()
   await expect(page.getByRole('heading', MAP_HEADING)).toBeVisible()
+  // Home is the solar system (card 136): the planet opens the map, whose nebula links need the stylesheet.
+  await page.getByRole('link', { name: /^Mathematics, / }).click()
   await expect(page.locator('.starmap-nebula-link').first()).toHaveCSS('clip-path', STYLED_NEBULA_LINK)
   expect(stylesheet.requests(), 'the stylesheet, asked for again').toBe(2)
   expect(documents()).toBe(0)

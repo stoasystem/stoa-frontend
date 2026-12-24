@@ -44,7 +44,7 @@
       "start": "Frage einsprechen",
       "stop": "Aufnahme beenden",
       "listening": "Ich höre zu …",
-      "stopHint": "Fertig? Drück nochmals auf das Mikrofon. Nach einer Minute hört die Aufnahme von selbst auf.",
+      "stopHint": "Fertig? Drück nochmals auf das Mikrofon. Nach 20 Sekunden hört die Aufnahme von selbst auf.",
       "privacy": "STOA macht aus deiner Aufnahme Text und speichert die Aufnahme nicht.",
       "transcribing": "Ich schreibe auf, was du gesagt hast …",
       "sendAgain": "Nochmals versuchen",
@@ -55,7 +55,7 @@
         "notAllowed": "Fragen mit der Stimme sind für dich gerade nicht eingeschaltet. Du kannst deine Frage tippen oder diktieren.",
         "unsupported": "Dieser Browser nimmt in einem Format auf, das STOA nicht in Text umwandeln kann. Tippe deine Frage oder diktiere sie.",
         "tooLarge": "Die Aufnahme ist zu gross. Sag deine Frage etwas kürzer und versuch es nochmals.",
-        "tooLong": "Die Aufnahme ist länger als eine Minute. Sag deine Frage etwas kürzer und versuch es nochmals.",
+        "tooLong": "Die Aufnahme ist länger als 20 Sekunden. Sag deine Frage etwas kürzer und versuch es nochmals.",
         "unreadable": "Die Aufnahme liess sich nicht lesen. Versuch es nochmals.",
         "silent": "Ich habe nichts gehört. Sprich etwas näher am Mikrofon und versuch es nochmals.",
         "dailyLimit": "Für heute hast du alle Fragen mit der Stimme gebraucht. Morgen geht es wieder, bis dahin kannst du tippen.",
@@ -158,6 +158,7 @@
     },
     "deleteAccount": {
       "heading": "Konto löschen",
+      "open": "Mein Konto löschen",
       "consequences": "Das Löschen deines Kontos lässt sich nicht rückgängig machen. Dein Lernverlauf, dein Fortschritt und deine Gespräche werden mit ihm gelöscht.",
       "consequences_formal": "Das Löschen Ihres Kontos lässt sich nicht rückgängig machen. Ihr Lernverlauf, Ihr Fortschritt und Ihre Gespräche werden mit ihm gelöscht.",
       "parentLinks": "Auch die Verknüpfungen mit deinen Kindern werden aufgehoben.",
@@ -493,6 +494,9 @@
     "unavailable": "Status nicht verfügbar"
   },
   "studentRoutes": {
+    "album": {
+      "title": "Sternbild-Sammlung"
+    },
     "ask": {
       "title": "Fragen"
     },
@@ -608,5 +612,9 @@
     "grade_secondary_i": "Sekundarstufe I (Schuljahr nicht angegeben)",
     "grade_secondary_ii": "Sekundarstufe II (Gymnasium, Mittelschule)",
     "notSet": "Klasse nicht angegeben"
+  },
+  "me136": {
+    "loading": "Dein Himmel wird geladen ...",
+    "failed": "Deine Sternkarte konnte nicht geladen werden, darum fehlt deine Sammlung."
   }
 }

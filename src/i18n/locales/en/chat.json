@@ -72,14 +72,42 @@
       "failed": "Your conversations could not be loaded.",
       "refreshFailed": "Your conversations could not be refreshed. Showing what was loaded before.",
       "retry": "Try again",
-      "untitled": "New conversation"
+      "untitled": "New conversation",
+      "closeRecent": "Close recent conversations"
     },
     "empty": {
       "title": "Ask anything",
       "suggestionsLabel": "Suggested questions",
       "point": "Explain {{point}} to me",
-      "check": "How can I check my answer myself?",
-      "practice": "Give me a practice question"
+      "more": "You can also send a photo or file with +.",
+      "moreVoice": "You can also send a photo or file with +, or tap the mic to talk.",
+      "exercise": {
+        "explain": "I don't get this exercise. Can you explain it?",
+        "hint": "Can you give me a small hint?",
+        "start": "How do I start with this one?"
+      },
+      "subject": {
+        "math": {
+          "first": "Can you explain fractions to me?",
+          "check": "How can I check my answer myself?",
+          "practise": "Give me a maths question to practise"
+        },
+        "physics": {
+          "first": "What is the difference between speed and acceleration?",
+          "check": "How can I check my answer myself?",
+          "practise": "Give me a physics question to practise"
+        },
+        "german": {
+          "first": "When do I write \"das\" and when \"dass\"?",
+          "check": "Can you check a sentence for me?",
+          "practise": "Give me a German exercise to practise"
+        },
+        "english": {
+          "first": "When do I use the present perfect?",
+          "check": "Can you check a sentence for me?",
+          "practise": "Give me an English exercise to practise"
+        }
+      }
     },
     "thread": {
       "label": "Messages",
@@ -98,7 +126,8 @@
       "startFailed": "The conversation could not be started. Try again.",
       "answerFailed": "The explanation could not be prepared right now. Please try again or ask a teacher.",
       "dailyLimit": "You have used all your messages for today. Come back tomorrow, or ask a teacher if you need help now.",
-      "weeklyAllowance": "This week’s AI allowance is used up. It comes back next Monday (Zurich time). Ask a teacher if you need help now."
+      "weeklyAllowance": "This week’s AI allowance is used up. It comes back next Monday (Zurich time). Ask a teacher if you need help now.",
+      "unreadablePlaceholder": "Load the conversation again to keep asking"
     },
     "answer": {
       "steps": "Steps",
@@ -150,7 +179,7 @@
         "expired": "No teacher was free in time"
       },
       "body": {
-        "pending": "A teacher will reply in this conversation. Keep going in the meantime.",
+        "pending": "A teacher will reply in this conversation.",
         "waiting_no_teacher": "Your request stays open. As soon as a teacher is free, they will take it and reply in this conversation.",
         "assigned": "Their reply will appear in this conversation.",
         "in_progress": "Their replies appear in this conversation.",
@@ -192,7 +221,8 @@
         "left_other": "{{count}} left this week",
         "usedUp": "Used up this week. Available again next week.",
         "classroomUpgrade": "Available with the Online classroom option.",
-        "notIncluded": "Not switched on for you yet."
+        "notIncluded": "Not switched on for you yet.",
+        "seesConversation": "The teacher will see this conversation."
       },
       "classroom": {
         "waiting": "You chose the online classroom. Once a teacher accepts your request, you can enter it here.",
@@ -209,14 +239,19 @@
           "continue": "Continue",
           "withoutMic": "Enter without microphone",
           "cancel": "Not now"
-        }
+        },
+        "offline": "Your request stays open. Once a teacher is back and accepts it, you can enter the online classroom here.",
+        "assignedTitle": "Your request went to {{name}}",
+        "assigned": "Once {{name}} accepts it, you can enter the online classroom here."
       },
       "remainingByMode": {
         "line": "This week: {{list}}",
         "left_one": "{{mode}} {{count}} left",
         "left_other": "{{mode}} {{count}} left",
         "upgrade": "{{mode}} with the Online classroom option"
-      }
+      },
+      "offlineTitle": "No teacher is online right now",
+      "waitingNote": "We'll let you know when a teacher picks it up – you can keep working in the meantime."
     },
     "practice": {
       "subtitle": "Knows the question you are on",
@@ -284,7 +319,9 @@
       "failed": "The photo did not arrive. Make a new code and try again.",
       "expired": "This code has expired. Make a new one.",
       "newCode": "New code",
-      "tryAgain": "Try again"
+      "tryAgain": "Try again",
+      "noRoom": "There is no room for this photo: a question takes up to {{count}} files. Remove one below, then add the photo.",
+      "lost": "We can’t check right now whether your phone has sent the photo. Check your internet connection, then try again."
     },
     "teacherImages": {
       "label": "Pictures from the teacher",
@@ -303,19 +340,12 @@
       "placeholderPhone": "What to practise?"
     },
     "stageTip": {
-      "title": "Stuck? Ask me here.",
-      "body": "You can also take a photo of your working or a homework problem and send it to me.",
+      "title": "Stuck? Ask me – you can also send me a photo.",
       "close": "Got it"
     },
     "tour": {
       "label": "Murmi’s tip",
-      "mic": "Rather talk than type? The microphone shows you how to dictate your question.",
-      "micVoice": "Rather talk than type? Press the microphone, say your question and press it again. It appears in the field, and you send it yourself.",
-      "add": "With + you can send me a photo or a file of your problem.",
-      "addCamera": "With + you can send me a photo or a file of your problem, or take one with the camera.",
-      "teacher": "Want a real teacher to look at it? Tap “{{action}}” under my answer.",
-      "next": "Next",
-      "skip": "Skip",
+      "teacher": "Didn't help? A real teacher can take a look.",
       "done": "Got it"
     }
   },
@@ -369,5 +399,11 @@
       "readOnly": "The student’s conversation with the assistant, read-only.",
       "empty": "No messages yet."
     }
+  },
+  "ask136": {
+    "handle": "Ask",
+    "history": "Earlier conversations",
+    "newConversation": "New conversation",
+    "today": "Today"
   }
 }

@@ -44,7 +44,7 @@
       "start": "Di’ la tua domanda",
       "stop": "Ferma la registrazione",
       "listening": "Ti ascolto …",
-      "stopHint": "Finito? Premi di nuovo il microfono. Dopo un minuto la registrazione si ferma da sola.",
+      "stopHint": "Finito? Premi di nuovo il microfono. Dopo 20 secondi la registrazione si ferma da sola.",
       "privacy": "STOA trasforma la tua registrazione in testo e non conserva la registrazione.",
       "transcribing": "Scrivo quello che hai detto …",
       "sendAgain": "Riprova",
@@ -55,7 +55,7 @@
         "notAllowed": "Le domande a voce non sono attive per te in questo momento. Puoi scrivere o dettare la tua domanda.",
         "unsupported": "Questo browser registra in un formato che STOA non riesce a trasformare in testo. Scrivi la tua domanda o dettala.",
         "tooLarge": "La registrazione è troppo grande. Di’ la tua domanda un po’ più in breve e riprova.",
-        "tooLong": "La registrazione dura più di un minuto. Di’ la tua domanda un po’ più in breve e riprova.",
+        "tooLong": "La registrazione dura più di 20 secondi. Di’ la tua domanda un po’ più in breve e riprova.",
         "unreadable": "Non è stato possibile leggere la registrazione. Riprova.",
         "silent": "Non ho sentito niente. Parla un po’ più vicino al microfono e riprova.",
         "dailyLimit": "Per oggi hai usato tutte le domande a voce. Domani potrai di nuovo; fino ad allora puoi scrivere.",
@@ -158,6 +158,7 @@
     },
     "deleteAccount": {
       "heading": "Elimina account",
+      "open": "Elimina il mio account",
       "consequences": "L’eliminazione del tuo account è definitiva. Il tuo storico di apprendimento, i tuoi progressi e le tue conversazioni vengono eliminati insieme all’account.",
       "consequences_formal": "L’eliminazione del tuo account è definitiva. Il tuo storico di apprendimento, i tuoi progressi e le tue conversazioni vengono eliminati insieme all’account.",
       "parentLinks": "Anche i collegamenti con i tuoi figli vengono rimossi.",
@@ -493,6 +494,9 @@
     "unavailable": "Stato non disponibile"
   },
   "studentRoutes": {
+    "album": {
+      "title": "Collezione di costellazioni"
+    },
     "ask": {
       "title": "Domanda"
     },
@@ -612,5 +616,9 @@
     "grade_secondary_i": "Scuola media (anno non indicato)",
     "grade_secondary_ii": "Scuola media superiore (liceo)",
     "notSet": "Anno non indicato"
+  },
+  "me136": {
+    "loading": "Caricamento del tuo cielo ...",
+    "failed": "Non è stato possibile caricare la tua mappa stellare, quindi la collezione non è visibile."
   }
 }

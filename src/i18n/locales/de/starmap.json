@@ -16,13 +16,9 @@
     "retry": "Erneut versuchen"
   },
   "firstLanding": {
-    "title": "Hier anfangen: {{name}}",
-    "titleGrade": "Für deine Klassenstufe fängst du hier an: {{name}}",
-    "body": "Jeder Stern ist etwas zum Lernen. Kannst du das schon? Sag mir, wo ihr in der Schule gerade seid, dann finde ich deinen Stern.",
-    "start": "Mit diesem Stern beginnen",
+    "carousel": "Jedes Sternbild ist ein Kapitel, und seine Sterne sind das, was du lernst. Fang mit dem ersten an.",
     "later": "Erst umschauen",
-    "findOwn": "Meinen eigenen Stern finden",
-    "legendHint": "Farbe und Form eines Sterns zeigen, wo du bei ihm stehst – der kleine Stern unten links erklärt dir das jederzeit."
+    "findOwn": "Meinen eigenen Stern finden"
   },
   "findOwn": {
     "examples": {
@@ -49,11 +45,6 @@
       }
     }
   },
-  "firstQuestion": {
-    "title": "Welches Fach hast du gerade in der Schule?",
-    "body": "Murmi bringt dich dort zu einem guten ersten Stern.",
-    "unsure": "Weiss nicht"
-  },
   "languageFirst": {
     "title": "In welcher Sprache möchtest du lernen?",
     "why": "In dieser Sprache rede ich mit dir und beantworte deine Fragen. Du kannst sie jederzeit unter «Ich» ändern.",
@@ -70,11 +61,12 @@
     "done": "Fertig",
     "saving": "Wird gespeichert …",
     "later": "Später",
-    "saveFailed": "Das wurde nicht gespeichert. Versuch es noch einmal oder mach mit «Später» weiter."
+    "saveFailed": "Das wurde nicht gespeichert. Versuch es noch einmal oder mach mit «Später» weiter.",
+    "startWith": "Womit möchtest du anfangen?"
   },
   "firstReveal": {
     "title": "Dein erster Stern leuchtet!",
-    "body": "Er leuchtet jetzt golden auf deiner Sternkarte. Als Nächstes: {{name}} – oder such dir selbst einen anderen Stern aus.",
+    "body": "Wenn ein ganzes Sternbild leuchtet, kommt es in deine Sammlung. Als Nächstes: {{name}}",
     "show": "Nächsten Stern zeigen",
     "later": "Alles klar"
   },
@@ -101,7 +93,7 @@
     "keys": "Tasten: Pfeile zum Nächsten in dieser Richtung, Tab folgt dem Kurs, + und − zoomen.",
     "label": "Was die Sterne bedeuten",
     "pointer": "Ziehen verschiebt, Scrollen oder Zwei-Finger-Zoom zoomt. Einen Stern wählen zeigt sein Kapitel; ihn gedrückt ziehen (am Touchscreen erst halten) zeigt, womit er zusammenhängt.",
-    "choose": "In der Gesamtansicht zeigt dir ein Tipp auf einen Sternhaufen seine Lernroute, etwas näher fliegst du hinein. Von nahem kannst du jeden Stern öffnen – der goldene Weg ist nur ein Vorschlag.",
+    "choose": "In der Gesamtansicht holt dich ein Tipp auf ein Sternbild nah heran; scroll oder zoom tiefer, bis du jeden Stern lesen kannst. Öffne den Stern, den du willst – der goldene Weg ist nur ein Vorschlag.",
     "reviewDue": "Wiederholung fällig",
     "waiting": "Baut auf Sternen auf, die noch nicht leuchten"
   },
@@ -109,6 +101,7 @@
     "announce": "{{name}} leuchtet jetzt"
   },
   "marker": {
+    "next": "Als Nächstes",
     "reason": {
       "inProgress": "Hier hast du zuletzt gelernt",
       "afterLit": "Weiter nach {{name}}: gerade von dir zum Leuchten gebracht",
@@ -120,9 +113,7 @@
     "reviewDue_other": "{{count}} Karten zur Wiederholung fällig"
   },
   "nav": {
-    "map": "Sternkarte",
     "backToMap": "Zurück zur Sternkarte",
-    "backToNebula": "Zurück zu {{nebula}}",
     "backToStar": "Zurück zu {{name}}"
   },
   "nebula": {
@@ -136,11 +127,11 @@
   "star": {
     "progress": "{{percent}} % der Lektionen erledigt",
     "lessons": "{{done}} von {{total}} Lektionen erledigt",
+    "lessonsShort": "{{done}} von {{total}}",
     "quiz": {
       "take": "Ich kann das – teste mich",
       "cooling": "Ab {{when}} kannst du den Test wieder machen.",
-      "litByQuiz": "Durch den Sterntest zum Leuchten gebracht",
-      "alsoTest": "Du kannst auch den ganzen Stern testen."
+      "litByQuiz": "Durch den Sterntest zum Leuchten gebracht"
     },
     "unmet_one": "Alle Lektionen erledigt: noch {{count}} Aufgabe richtig zu lösen",
     "unmet_other": "Alle Lektionen erledigt: noch {{count}} Aufgaben richtig zu lösen",
@@ -153,8 +144,6 @@
     "prerequisites": "Am besten zuerst lernen",
     "start": "Starten",
     "continue": "Weiter",
-    "open": "Kapitel öffnen",
-    "inNebula": "{{nebula}} · {{state}}",
     "review_one": "{{count}} Aufgabe wiederholen",
     "review_other": "{{count}} Aufgaben wiederholen",
     "reviewSoon": "Bald verfügbar",
@@ -175,7 +164,8 @@
     "ready": "Bereit zum Start"
   },
   "subjects": {
-    "label": "Fächer"
+    "label": "Fächer",
+    "change": "{{name}} – Fach wechseln"
   },
   "summary": {
     "lit": "{{lit}} von {{total}} leuchten",
@@ -187,56 +177,356 @@
   "zoom": {
     "group": "Zoom",
     "in": "Hineinzoomen",
-    "out": "Herauszoomen"
+    "out": "Herauszoomen",
+    "whole": "Zurück zum ganzen Sternbild"
   },
   "zoomHint": {
-    "cluster": "Klick auf einen Sternhaufen für seine Lernroute – oder scroll hinein.",
-    "clusterTouch": "Tipp auf einen Sternhaufen für seine Lernroute – oder zoom hinein.",
-    "far": "Klick auf einen Sternhaufen, um hineinzufliegen – oder scroll hinein.",
-    "farTouch": "Tipp auf einen Sternhaufen, um hineinzufliegen – oder zoom hinein.",
+    "cluster": "Klick auf ein Sternbild, um es heranzuholen – oder scroll hinein.",
+    "clusterTouch": "Tipp auf ein Sternbild, um es heranzuholen – oder zoom mit zwei Fingern hinein.",
+    "far": "Klick auf ein Sternbild, um hineinzufliegen – oder scroll hinein.",
+    "farTouch": "Tipp auf ein Sternbild, um hineinzufliegen – oder zoom hinein.",
     "near": "Klick auf einen Stern, um ihn zu öffnen · scroll zurück zum ganzen Himmel.",
     "nearTouch": "Tipp auf einen Stern, um ihn zu öffnen · zoom zurück zum ganzen Himmel."
   },
-  "clusters": {
-    "routeLabel": "Lernweg: {{name}}",
-    "dragHint": "Wische oder ziehe zur Seite, um dem Weg zu folgen.",
-    "legendMain": "Hauptweg",
-    "legendBranch": "Seitenweg",
-    "legendEntrance": "Aus einem anderen Sternhaufen",
-    "entranceLabel": "Aus {{clusters}}",
-    "entranceCount_one": "{{count}} Stern",
-    "entranceCount_other": "{{count}} Sterne",
-    "entranceTitle": "Baut auf anderen Sternhaufen auf",
-    "neededFor": "Hilft bei: {{names}}",
-    "inCluster": "in {{cluster}}",
-    "practise": "Üben beginnen",
-    "recommended": "Als Nächstes auf deinem Weg",
-    "close": "Schliessen",
-    "chapterNumber": "Kapitel {{number}}",
-    "chapterOf": "Kapitel {{number}} · {{name}}",
-    "chapterProgress": "{{lit}} / {{total}} leuchten"
-  },
   "clusterGuide": {
-    "hintTitle": "Deine Sterne sind jetzt in Sternhaufen",
-    "hintTitleChanged": "Die Sternkarte sieht jetzt anders aus",
-    "hintBody": "Jeder Sternhaufen ist ein Bereich des Fachs. Tipp auf einen Sternhaufen, dann siehst du seine Lernroute.",
-    "hintBodyChanged": "Deine Sterne sind jetzt in Sternhaufen sortiert, einer pro Bereich. Tipp auf einen Sternhaufen, dann siehst du seine Lernroute.",
+    "hintTitle": "Jeder Bereich ist ein Sternbild",
+    "hintTitleChanged": "Die Sternkarte zeigt jetzt echte Sternbilder",
+    "hintBody": "Jeder Bereich des Fachs ist ein echtes Sternbild. Zoome mit dem Mausrad oder zwei Fingern hinein – oder tipp auf ein Sternbild, dann siehst du es aus der Nähe.",
+    "hintBodyChanged": "Jeder Bereich des Fachs ist jetzt ein echtes Sternbild. Zoome mit dem Mausrad oder zwei Fingern hinein – oder tipp auf ein Sternbild, dann siehst du es aus der Nähe.",
     "gotIt": "Verstanden",
     "close": "Schliessen",
-    "landingTitle": "Hier anfangen: {{name}}",
-    "landingBody": "Deine Route durch {{cluster}} geht von links nach rechts. Tipp auf der Karte auf «{{action}}», dann geht’s los.",
-    "startTitle": "Fang in diesem Sternhaufen an",
-    "startTitleGrade": "Für deine Klassenstufe: Fang in diesem Sternhaufen an",
-    "startBody": "Dein erster Stern, {{name}}, ist hier. Tipp auf den Sternhaufen, dann siehst du seine Lernroute.",
-    "tourLabel": "So liest du die Lernroute",
-    "tourStep": "{{step}} von {{count}}",
-    "tourMainTitle": "Folge der Hauptroute",
-    "tourMainBody": "Lern entlang der Hauptroute von links nach rechts: Das ist die Reihenfolge, die ich dir empfehle.",
-    "tourChapterTitle": "Kapitel",
-    "tourChapterBody": "Tipp auf ein Kapitel, dann siehst du, welche Sterne darin noch vor dir liegen.",
-    "tourEntranceTitle": "Aus anderen Sternhaufen",
-    "tourEntranceBody": "Die kommen aus anderen Sternhaufen: Das brauchst du hier.",
-    "next": "Weiter",
-    "replay": "So liest du diese Karte"
+    "more": "Mehr"
+  },
+  "shell136": {
+    "galaxy": "Galaxie",
+    "backToGalaxy": "Zurück zu deiner Galaxie",
+    "quizNote": "Bestehst du ihn, leuchtet dieser Stern",
+    "reviewNote": "Jetzt zum Wiederholen fällig",
+    "nextNote": "Als Nächstes: {{title}}"
+  },
+  "shell137": {
+    "prevSubject": "Vorheriges Fach: {{name}}",
+    "nextSubject": "Nächstes Fach: {{name}}",
+    "keysHint": "Mit den Tasten ← → wechselst du auch das Fach",
+    "swipeHint": "Zur Seite wischen, um das Fach zu wechseln",
+    "subjectAnnounce": "{{name}}, Fach {{index}} von {{count}}",
+    "learnFirst": "Empfohlen vorher: {{region}}",
+    "startHere": "Hier anfangen: {{region}} · {{star}}",
+    "close": "Schliessen",
+    "practiseAgain": "Nochmals üben",
+    "unlocks": "Danach freigeschaltet",
+    "starEyebrow": "Stern {{n}} · {{state}}"
+  },
+  "solarSystem": {
+    "title": "Mein Sternenhimmel",
+    "planetLink": "{{subject}}, {{lit}} von {{total}} leuchten",
+    "startFrom": "Beginne mit {{region}}",
+    "notTaken": "Nicht belegt",
+    "continueKicker": "Weiterlernen",
+    "reviewDue_one": "{{count}} Karte fällig",
+    "reviewDue_other": "{{count}} Karten fällig",
+    "reveal": {
+      "title": "Das ist deine Galaxie.",
+      "body": "Jeder Planet ist ein Fach; die Sonne zeigt, wie viele Sterne bei dir insgesamt schon leuchten."
+    },
+    "brighter": "Deine Galaxie leuchtet jetzt ein bisschen heller. Mach nächstes Mal bei «Weiterlernen» weiter."
+  },
+  "regions137": {
+    "regions": {
+      "math-counting-to-1000": "Zahlen bis 1000: Stellenwert, Plus und Minus",
+      "math-times-divide": "Mal, geteilt und Rechengesetze",
+      "math-patterns-logic": "Muster, Logik und Zählen",
+      "math-quantities": "Grössen: Länge, Gewicht, Zeit und Geld",
+      "math-fractions-decimals": "Brüche und Dezimalzahlen",
+      "math-ratio-percent": "Bruchrechnen, Verhältnisse und Prozente",
+      "math-linear-equations": "Terme und lineare Gleichungen",
+      "math-rational-powers": "Negative Zahlen, Potenzen und Wurzeln",
+      "math-quadratics": "Polynome und quadratische Gleichungen",
+      "math-functions-basics": "Funktionen: linear, quadratisch, umgekehrt proportional",
+      "math-sets-complex": "Mengen und komplexe Zahlen",
+      "math-exponentials": "Exponential und Logarithmus",
+      "math-calculus": "Ableitung",
+      "math-trig-functions": "Trigonometrische Funktionen",
+      "math-sequences": "Folgen",
+      "math-plane-shapes": "Formen und Lage",
+      "math-angles-area": "Winkel und Fläche",
+      "math-symmetry": "Symmetrie und Drehung",
+      "math-solids": "Körper: Volumen und Darstellung",
+      "math-triangles-proof": "Dreiecke und Beweise: Kongruenz und Pythagoras",
+      "math-circles-similarity-trig": "Kreis, Ähnlichkeit und Trigonometrie",
+      "math-analytic-geometry": "Geraden- und Kreisgleichungen",
+      "math-conics": "Kegelschnitte",
+      "math-vectors": "Vektoren in Ebene und Raum",
+      "math-dot-product": "Skalarprodukt und Abstand",
+      "math-data-chance": "Daten, Mittelwerte und Zufall",
+      "math-statistics": "Statistik: Erhebung, Streuung und Regression",
+      "math-probability": "Chancen berechnen",
+      "math-distributions": "Bedingte Wahrscheinlichkeit und Verteilungen",
+      "english-culture": "Geschichten, Kunst und Kulturerbe",
+      "english-food": "Essen und Einkaufen",
+      "english-verbs": "Verben und Zeitformen",
+      "english-word-classes": "Wortarten",
+      "english-daily-school": "Zahlen, Datum und Uhrzeit",
+      "english-home": "Zuhause und Kleidung",
+      "english-school": "In der Schule",
+      "english-jobs": "Berufe und Pläne",
+      "english-me-health": "Ich, Familie und Gesundheit",
+      "english-nature-science": "Tiere und Wetter",
+      "english-environment": "Natur schützen",
+      "english-space-inventions": "Weltraum und Erfindungen",
+      "english-travel": "Unterwegs und Reisen",
+      "english-sentences": "Aussagen und Fragen",
+      "english-linking": "Sätze verbinden",
+      "english-conditionals": "If-Sätze und Betonung",
+      "english-leisure": "Sport und Hobbys",
+      "english-media": "Musik, Film und Bücher",
+      "english-festivals": "Feste und Helfen",
+      "english-sounds": "Alphabet und Aussprache",
+      "german-letters-sounds": "Buchstaben und Laute",
+      "german-literature": "Erzählungen und Mythen",
+      "german-poetry": "Gedichte und Stilmittel",
+      "german-epochs": "Drama und Epochen",
+      "german-reading": "Leseverstehen",
+      "german-vocabulary-language": "Wortfelder und Sprachgebrauch",
+      "german-word-classes": "Wortarten und Fälle",
+      "german-spelling-rules": "Rechtschreibregeln",
+      "german-verb-forms": "Verbformen",
+      "german-sentences": "Satzarten und Komma",
+      "german-sentence-parts": "Satzglieder",
+      "physics-forces": "Kräfte und Gleichgewicht",
+      "physics-motion-energy": "Bewegung und Newton",
+      "physics-work-energy": "Arbeit und Energie",
+      "physics-throws-orbits": "Würfe und Kreisbahnen",
+      "physics-heat": "Wärme und Materie",
+      "physics-waves-sound-light": "Schwingungen, Schall und Licht",
+      "physics-circuits-magnetism": "Strom und Widerstand",
+      "physics-magnets": "Magnete und Motoren",
+      "physics-ac-radio": "Wechselstrom und Funkwellen",
+      "physics-fields-modern": "Elektrische Felder und moderne Physik"
+    },
+    "sectors": {
+      "math-numbers": "Zahlen und Operationen",
+      "math-algebra": "Algebra",
+      "math-geometry": "Geometrie",
+      "math-data": "Daten und Wahrscheinlichkeit",
+      "english-language": "Aussprache und Grammatik",
+      "english-everyday": "Ich und mein Alltag",
+      "english-out": "Freizeit und Reisen",
+      "english-world": "Natur und Welt",
+      "german-words": "Wörter und Formen",
+      "german-sentences-spelling": "Sätze und Rechtschreibung",
+      "german-reading-literature": "Lesen und Literatur",
+      "german-vocabulary": "Wortschatz und Sprache",
+      "physics-mechanics": "Mechanik",
+      "physics-heat": "Wärmelehre",
+      "physics-waves": "Wellen, Schall und Licht",
+      "physics-electricity": "Elektrizität und Magnetismus"
+    },
+    "constellations": {
+      "Gem": "Zwillinge",
+      "Lep": "Hase",
+      "Mon": "Einhorn",
+      "Vul": "Fuchs",
+      "Vir": "Jungfrau",
+      "Tau": "Stier",
+      "Crt": "Becher",
+      "LMi": "Kleiner Löwe",
+      "CMa": "Grosser Hund",
+      "Lyn": "Luchs",
+      "CVn": "Jagdhunde",
+      "CMi": "Kleiner Hund",
+      "Tri": "Dreieck",
+      "Cam": "Giraffe",
+      "For": "Chemischer Ofen",
+      "Cnc": "Krebs",
+      "Ari": "Widder",
+      "Scl": "Bildhauer",
+      "Lac": "Eidechse",
+      "Cep": "Kepheus",
+      "PsA": "Südlicher Fisch",
+      "Cas": "Kassiopeia",
+      "Peg": "Pegasus",
+      "Aur": "Fuhrmann",
+      "UMi": "Kleiner Bär",
+      "Cap": "Steinbock",
+      "Equ": "Füllen",
+      "CrB": "Nördliche Krone",
+      "Sex": "Sextant",
+      "Leo": "Löwe",
+      "Crv": "Rabe",
+      "Com": "Haar der Berenike",
+      "Lib": "Waage",
+      "Boo": "Bärenhüter",
+      "Ser": "Schlange",
+      "Aql": "Adler",
+      "Sge": "Pfeil",
+      "Sct": "Schild",
+      "Lyr": "Leier",
+      "Cyg": "Schwan",
+      "Del": "Delphin",
+      "Ant": "Luftpumpe",
+      "Aqr": "Wassermann",
+      "Cet": "Walfisch",
+      "Dra": "Drache",
+      "Hya": "Wasserschlange",
+      "Oph": "Schlangenträger",
+      "Pyx": "Kompass",
+      "And": "Andromeda",
+      "UMa": "Grosser Bär",
+      "Ori": "Orion",
+      "Per": "Perseus",
+      "Psc": "Fische",
+      "Her": "Herkules",
+      "Oct": "Oktant",
+      "Lup": "Wolf",
+      "Nor": "Winkelmass",
+      "TrA": "Südliches Dreieck",
+      "Sco": "Skorpion",
+      "Cir": "Zirkel",
+      "Eri": "Eridanus",
+      "Pup": "Achterdeck",
+      "Gru": "Kranich",
+      "Cen": "Kentaur",
+      "CrA": "Südliche Krone",
+      "Tel": "Teleskop",
+      "Sgr": "Schütze",
+      "Mic": "Mikroskop",
+      "Pic": "Maler",
+      "Cae": "Grabstichel"
+    }
+  },
+  "collection137": {
+    "title": "Sternbild-Sammlung",
+    "collectedUnit": "gesammelt",
+    "count": "{{done}} von {{total}} Sternbildern gesammelt",
+    "summaryLit_one": "{{count}} Stern leuchtet insgesamt",
+    "summaryLit_other": "{{count}} Sterne leuchten insgesamt",
+    "next_one": "Als Nächstes: {{name}} · noch {{count}} Stern",
+    "next_other": "Als Nächstes: {{name}} · noch {{count}} Sterne",
+    "open": "Sammlung öffnen",
+    "nearly": "Fast gesammelt",
+    "startHere": "Hier beginnen",
+    "left_one": "Noch {{count}} Stern",
+    "left_other": "Noch {{count}} Sterne",
+    "light": "Zum Leuchten bringen",
+    "startAt": "Beginne bei {{star}}",
+    "firstLearn": "Zuerst {{name}}",
+    "all": "Alle {{count}} Sternbilder",
+    "badge": "{{name}}, {{lit}} von {{total}} Sternen leuchten",
+    "badgeDone": "{{name}}, gesammelt",
+    "subject": "{{subject}}: {{done}} von {{total}} Sternbildern gesammelt",
+    "none": "Für deine Fächer gibt es noch keine Sternbilder."
+  },
+  "collection138": {
+    "notTaken": "Nicht belegt"
+  },
+  "collection139": {
+    "others": "Nicht belegte Fächer"
+  },
+  "canvas137": {
+    "collected": "Gesammelt",
+    "locked": "Noch gesperrt",
+    "state": {
+      "lit": "Leuchtet",
+      "inProgress": "In Arbeit",
+      "ready": "Bereit",
+      "waiting": "Noch nicht frei"
+    }
+  },
+  "search138": {
+    "open": "Suchen",
+    "label": "Sternbilder und Wissenspunkte suchen",
+    "placeholder": "Sternbild oder Wissenspunkt",
+    "groupRegions": "Sternbilder",
+    "groupUnits": "Wissenspunkte",
+    "empty": "Keine Treffer für «{{query}}».",
+    "count_one": "{{count}} Treffer",
+    "count_other": "{{count}} Treffer",
+    "shownOf": "{{shown}} von {{count}} angezeigt",
+    "showAll": "Alle {{count}} anzeigen",
+    "keys": "↑ ↓ auswählen · Enter zum Öffnen"
+  },
+  "index138": {
+    "trigger": "{{name}} – alle Sternbilder",
+    "label": "{{subject}}: Sternbilder"
+  },
+  "carousel138": {
+    "position": "{{sector}} · {{index}} / {{count}}",
+    "prevRegion": "Vorheriges Sternbild: {{name}}",
+    "nextRegion": "Nächstes Sternbild: {{name}}",
+    "zoomIn": "Alle Sterne ansehen",
+    "notEnrolled": "Nicht belegt"
+  },
+  "constellationNav": {
+    "label": "Sternbild wechseln"
+  },
+  "contextTips": {
+    "prerequisites": "Die Sterne unter „{{first}}“ bereiten dich auf diesen hier vor.",
+    "prerequisitesNext": "Die Sterne unter „{{first}}“ bereiten dich auf diesen hier vor. „{{next}}“ zeigt, wohin es weitergeht.",
+    "review": "Gelernte Sterne brauchen ab und zu eine kurze Wiederholung. Tipp hier für ein paar Fragen, dann leuchten sie weiter.",
+    "gotIt": "Verstanden"
+  },
+  "emptyStates": {
+    "album": {
+      "closest": "Dein erstes Sternbild ist nah",
+      "start": "Sammle dein erstes Sternbild",
+      "toGo_one": "Noch {{count}} Stern",
+      "toGo_other": "Noch {{count}} Sterne",
+      "startAt": "Beginne mit {{star}}",
+      "go": "Hinfliegen"
+    },
+    "search": {
+      "examples": "Zum Beispiel",
+      "try": "Nach {{term}} suchen"
+    },
+    "help": {
+      "replay": "Tipps noch einmal zeigen"
+    }
+  },
+  "tree": {
+    "label": "Sternbilder in {{subject}}",
+    "showCarousel": "Ein Sternbild nach dem anderen",
+    "foundations": "Grundlagen ({{count}})",
+    "buildsOn": "Baut auf",
+    "leadsTo": "Führt zu",
+    "inSubject": "{{name}}, {{subject}}",
+    "acrossSeveral": "{{relation}} · {{subject}} ({{count}})",
+    "acrossSeveralLabel": "{{count}} Sternbilder in {{subject}}",
+    "foundationsOpen": "Grundlagen zeigen: {{count}} Sternbilder unter deinem Schuljahr",
+    "foundationsClose": "Grundlagen wieder einklappen",
+    "presumed": "{{name}}, unter deinem Schuljahr",
+    "gap": "{{name}}, Lücke in den Grundlagen: {{lit}} von {{total}} Sternen leuchten",
+    "fog": "Weit voraus, im Nebel: {{name}}",
+    "lighthouse": "Leuchtturm: {{name}}",
+    "horizon": "Horizont-Kapitel: {{name}}"
+  },
+  "lighthouse": {
+    "toggle": "Meine Leuchttürme",
+    "title": "Mit Murmi einen Leuchtturm finden",
+    "later": "Später",
+    "expand": "Weiterreden",
+    "current": "Meine Leuchttürme",
+    "remove": "Entfernen",
+    "removeLabel": "Leuchtturm entfernen: {{name}}",
+    "log": "Gespräch mit Murmi",
+    "opener": "Hallo, ich bin Murmi. Was machst du gern, und worauf bist du in letzter Zeit neugierig? Ich helfe dir, weit draussen im Nebel einen Leuchtturm zu finden.",
+    "openerHas": "Du hast schon Leuchttürme: {{names}}. Möchtest du einen tauschen, einen dazunehmen oder über etwas anderes reden?",
+    "inputLabel": "Erzähl Murmi, was du magst",
+    "send": "Senden",
+    "thinking": "Murmi überlegt…",
+    "set": "Als Leuchtturm setzen",
+    "setLabel": "Als Leuchtturm setzen: {{name}}",
+    "isSet": "Leuchtturm",
+    "isSetLabel": "Schon ein Leuchtturm: {{name}}",
+    "horizon": "Horizont-Kapitel",
+    "limit": "Du kannst höchstens zwei Leuchttürme haben. Entferne zuerst oben einen.",
+    "lit": "Der Leuchtturm «{{name}}» leuchtet! Möchtest du noch einen oder einen anderen?",
+    "announceSet": "Leuchtturm gesetzt: {{name}}. Sein Weg ist jetzt auf der Karte zu sehen.",
+    "announceRemoved": "Leuchtturm entfernt: {{name}}.",
+    "overQuota": "Murmi hat heute schon viel geplaudert und braucht eine Pause. Komm später wieder – deine Leuchttürme und die Karte funktionieren weiter.",
+    "failed": "Murmi konnte gerade nicht antworten.",
+    "retry": "Nochmals versuchen",
+    "saveFailed": "Der Leuchtturm wurde nicht gespeichert. Versuch es nochmals.",
+    "unknownTarget": "Dieser Ort kann kein Leuchtturm mehr sein. Frag Murmi nach einem anderen."
   }
 }

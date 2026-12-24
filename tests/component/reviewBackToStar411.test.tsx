@@ -14,7 +14,8 @@ import { subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { pathForTarget } from '@/features/starmap/view/layers'
 import { reviewReturnPath } from '@/features/starmap/view/reviewReturn'
 import i18n from '@/i18n'
-import enPractice from '@/i18n/locales/en/practice.json'
+import enChat from '@/i18n/locales/en/chat.json'
+import enStarmap from '@/i18n/locales/en/starmap.json'
 import { ReviewPage } from '@/pages/review/ReviewPage'
 import { skyMap } from './starmapHarness'
 
@@ -54,7 +55,8 @@ function show(initial: Parameters<typeof MemoryRouter>[0]['initialEntries']) {
   return { star, path }
 }
 
-const backLink = () => screen.getByRole('link', { name: enPractice.review.backToMap })
+// Card 136: "‹ the level above", the star's subject, or the galaxy.
+const backLink = (name: string = enStarmap.shell136.galaxy) => screen.getByRole('link', { name })
 
 beforeAll(async () => {
   await i18n.changeLanguage('en')
@@ -68,8 +70,8 @@ describe('the review opened from a star (#411)', () => {
     fireEvent.click(screen.getByRole('link', { name: i18n.t('starmap:star.review', { count: 2 }) }))
     expect(where()).toBe(`/review/${encodeURIComponent(star.unitId)}`)
 
-    expect(backLink()).toHaveAttribute('href', path + QUERY)
-    fireEvent.click(backLink())
+    expect(backLink(enChat.subjects.math)).toHaveAttribute('href', path + QUERY)
+    fireEvent.click(backLink(enChat.subjects.math))
     expect(where()).toBe(path + QUERY)
   })
 

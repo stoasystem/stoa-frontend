@@ -17,6 +17,7 @@ import { AppRoutes } from '@/app/router/AppRoutes'
 import i18n from '@/i18n'
 import enAuth from '@/i18n/locales/en/auth.json'
 import enCommon from '@/i18n/locales/en/common.json'
+import enStarmap from '@/i18n/locales/en/starmap.json'
 import { type CurrentUser, useAuthStore } from '@/store/authStore'
 import type { UserRole } from '@/types/user'
 import { mswServer } from '../mswServer'
@@ -391,6 +392,15 @@ describe('changing the password on /me', () => {
 
     await waitFor(() => expect(screen.getByRole('heading', { name: enCommon.me.password.heading })).toHaveFocus())
     expect(pathname).toBe('/me')
+  })
+
+  // Card 138: the collection has its own page; old links and bookmarks to /me#sternbilder follow it there.
+  it('takes /me#sternbilder to the collection of constellations on /me/album', async () => {
+    backend()
+    openAt('/me#sternbilder')
+
+    expect(await screen.findByRole('heading', { level: 1, name: enStarmap.collection137.title })).toBeInTheDocument()
+    expect(pathname).toBe('/me/album')
   })
 })
 

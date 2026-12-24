@@ -1,29 +1,41 @@
 /*
- * A chapter's lessons as a constellation (step 4 of the combined design).
+ * A chapter's lessons as the route flown to its star (card 136; step 4 of the
+ * combined design before it).
  *
- * The list this replaces was correct and read as a list: a progress bar, a
- * button, and rows. What it never showed was being partway along something.
- * Here the lessons are stars and the line between them is lit as far as the
- * student has come, so the shape of the chapter — what is behind, what is
- * next, how much is left — is the first thing seen rather than a percentage.
+ * Each lesson is a stop on the way, and the knowledge point itself is the end
+ * of the route: finish it and the point becomes one lit star on the map. The
+ * leg behind the student is solid gold, the leg ahead dashed and dark, so what
+ * is behind, what is next and how much is left is the first thing seen.
  *
- * It is the same metaphor as the map one level up, not a second one borrowed
- * from somewhere else: finish the constellation and this knowledge point
- * becomes one lit star up there. That is why the walked line is the same gold
- * as a lit star, and why the end of the path is the point itself.
+ * On a phone the stops run down a column; on a wide screen, with few enough
+ * stops to fit, they climb towards the star (`flightPath.css`). The stop to go
+ * on from is larger and carries the one lit button the page hands it, and the
+ * skip link (#81).
  *
- * Every state is told by shape as well as by colour — filled, ringed, outlined
- * — so it survives being read by someone who cannot separate the hues.
- * Sizes and timings are tokens; nothing here is a measurement.
+ * Every state is told by shape as well as by colour -- filled, ringed,
+ * outlined -- so it survives being read by someone who cannot separate the
+ * hues. Sizes are tokens; nothing here is a measurement.
  */
-import { Check, Star } from 'lucide-react'
+import type { CSSProperties, ReactNode } from 'react'
+import { Check, Plus, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { ICON } from '@/components/base/sizes'
-import { chapterPath, isOpenLesson, quizPath, type ChapterLesson } from '@/features/chapter/useChapter'
+import { Button } from '@/components/base'
+import { CARD_BUTTON, CARD_BUTTON_CSS, CARD_BUTTON_VARS, ICON } from '@/components/base/sizes'
+import { Murmi } from '@/components/brand/Murmi'
+import { chapterPath, coreLessonsOf, isOpenLesson, quizPath, type ChapterLesson } from '@/features/chapter/useChapter'
+import { WAY_TEXT } from '@/features/starmap/components/bubbleWays'
+import { ExtensionTag } from '@/features/starmap/components/SkillHints'
 import { cn } from '@/lib/utils'
+import '@/features/chapter/flightPath.css'
 
 type NodeState = 'done' | 'doing' | 'ready' | 'review'
+
+/** Murmi's line on a student's first chapter (`ChapterView`): said on the stop to go on from, done once that stop is clicked. */
+export type ChapterIntro = { line: string; done: () => void }
+
+/** More stops than this run down a column on a wide screen too: a climb that wide leaves no room for the cards. */
+export const CLIMB_MAX_STOPS = 5
 
 function nodeState(lesson: ChapterLesson, upNext: boolean): NodeState {
   if (lesson.status === 'completed') return 'done'
@@ -31,137 +43,164 @@ function nodeState(lesson: ChapterLesson, upNext: boolean): NodeState {
   return upNext || lesson.status === 'current' ? 'doing' : 'ready'
 }
 
-/** Filled gold, filled blue, outlined, gold-outlined — in that order of reading. */
+/** Filled gold, gold-ringed, outlined, gold-outlined -- in that order of reading. */
 const DISC: Record<NodeState, string> = {
-  done: 'bg-lit text-[color:var(--on-sky-button-text)] shadow-[0_var(--press-depth)_0_var(--lit-deep)]',
-  doing:
-    'bg-[color:var(--accent-on-sky)] text-[color:var(--on-accent-on-sky)] shadow-[0_var(--press-depth)_0_rgba(0,0,0,0.45)]',
-  ready: 'border-solid border-white/75 text-on-sky',
-  review: 'border-solid border-[color:var(--lit)] text-[color:var(--lit)]',
+  done: 'bg-lit text-[color:var(--on-sky-button-text)]',
+  doing: 'border-solid border-[color:var(--lit)] bg-[color:var(--sky)] text-[color:var(--lit)]',
+  ready: 'border-solid border-[color:var(--on-sky-text-body)] bg-[color:var(--sky)] text-on-sky',
+  review: 'border-solid border-[color:var(--lit)] bg-[color:var(--sky)] text-[color:var(--lit)]',
 }
 
 /**
  * The outline width, as a value rather than a class.
  *
- * `border-[var(--token)]` compiles to a border *colour*, not a width: the two
- * outlined states shipped with no ring at all, and only the colour classes
- * made it look deliberate. A width the component sets itself cannot be read
- * as the other property.
+ * `border-[var(--token)]` compiles to a border *colour*, not a width: the
+ * outlined states once shipped with no ring at all.
  */
 const RING: Partial<Record<NodeState, string>> = {
+  doing: 'var(--constellation-ring)',
   ready: 'var(--constellation-ring)',
   review: 'var(--constellation-ring)',
 }
 
-function NodeFace({ state, number }: { state: NodeState; number: number }) {
-  if (state === 'done') return <Check size={ICON.rowLeading} strokeWidth={2.5} aria-hidden="true" />
+function NodeFace({ state, number }: { state: NodeState; number: number | null }) {
+  if (state === 'done') return <Check size={ICON.chip} strokeWidth={3} aria-hidden="true" />
   if (state === 'review') return <Star size={ICON.chip} strokeWidth={2} aria-hidden="true" />
+  if (number === null) return <Plus size={ICON.chip} strokeWidth={2} aria-hidden="true" />
   return <>{number}</>
 }
 
-/**
- * The line from one lesson down to the next.
- *
- * It is drawn by the row, not by the node, and reaches to the row's own bottom
- * edge: a lesson that can be tested out of carries a second line of text under
- * it, and a line measured from the node stopped short of the next star with
- * the skip link sitting in the break.
- */
-function Thread({ walked }: { walked: boolean }) {
+/** The leg to the next stop: solid gold behind the student, dashed ahead. */
+function Leg({ walked }: { walked: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className="absolute"
+      className="flight-leg"
+      data-flight-leg={walked ? 'walked' : 'ahead'}
       style={{
-        left: 'calc(var(--constellation-gutter) / 2)',
-        marginLeft: 'calc(var(--constellation-line) / -2)',
-        top: 'calc(var(--constellation-node) / 2)',
-        bottom: 'calc((var(--constellation-gap) + var(--constellation-node) / 2) * -1)',
-        width: 'var(--constellation-line)',
-        background: walked ? 'var(--constellation-walked)' : 'var(--constellation-ahead)',
+        background: walked
+          ? 'var(--constellation-walked)'
+          : 'repeating-linear-gradient(var(--flight-dash-angle), var(--constellation-ahead) 0 var(--constellation-dash), transparent 0 calc(var(--constellation-dash) * 2))',
       }}
     />
   )
 }
 
-/** One lesson. */
-function Node({
+function Disc({ state, number }: { state: NodeState; number: number | null }) {
+  const size = state === 'doing' ? 'var(--constellation-node-current)' : 'var(--constellation-node)'
+  return (
+    <span className="flight-slot" aria-hidden="true">
+      {state === 'doing' && (
+        <span
+          data-constellation-pulse
+          className="absolute rounded-full border-solid border-[color:var(--constellation-current-ring)]"
+          style={{
+            width: 'calc(var(--constellation-node-current) + var(--constellation-ring) * 4)',
+            height: 'calc(var(--constellation-node-current) + var(--constellation-ring) * 4)',
+            borderWidth: 'var(--constellation-ring)',
+          }}
+        />
+      )}
+      <span
+        className={cn('t-number relative inline-flex items-center justify-center rounded-full', DISC[state])}
+        data-node-state={state}
+        style={{ width: size, height: size, borderWidth: RING[state] }}
+      >
+        <NodeFace state={state} number={number} />
+      </span>
+    </span>
+  )
+}
+
+/** One stop: its disc on the route, and its card. */
+function Stop({
   unitId,
   lesson,
   number,
   upNext,
+  step,
+  primary,
+  intro,
+  leg,
 }: {
   unitId: string
   lesson: ChapterLesson
-  number: number
+  /** Its place among the core lessons; null on an extension, which is not counted. */
+  number: number | null
   upNext: boolean
+  step: number
+  primary?: ReactNode
+  /** Murmi's first-visit line, on the stop to go on from; a click on that stop is its `done`. */
+  intro?: ChapterIntro
+  /** The leg on to the next stop or the star; none after the last stop of a route with no star. */
+  leg: 'walked' | 'ahead' | null
 }) {
   const { t } = useTranslation('chapter')
   const state = nodeState(lesson, upNext)
   const status = upNext ? t('chapter.status.current') : t(`chapter.status.${lesson.status}`)
   const meta = t('chapter.lessonMeta', { minutes: lesson.estimatedMinutes ?? 10, count: lesson.exerciseCount })
+  const goOn = upNext && primary ? primary : null
+  const testOut = isOpenLesson(lesson.status)
 
-  const body = (
-    <>
-      <span
-        className="relative flex shrink-0 items-center justify-center"
-        style={{ width: 'var(--constellation-gutter)', height: 'var(--constellation-node)' }}
-      >
-        {state === 'doing' && (
-          <span
-            aria-hidden="true"
-            data-constellation-pulse
-            className="absolute rounded-full border-[var(--constellation-line)] border-[color:var(--accent-on-sky)] motion-safe:animate-[constellation-pulse_var(--constellation-pulse)_ease-out_infinite]"
-            style={{ width: 'var(--constellation-node)', height: 'var(--constellation-node)' }}
-          />
-        )}
-        <span
-          aria-hidden="true"
-          className={cn(
-            'relative z-[1] inline-flex items-center justify-center rounded-full text-[17px] font-extrabold',
-            DISC[state],
-          )}
-          data-node-state={state}
-          style={{
-            width: 'var(--constellation-node)',
-            height: 'var(--constellation-node)',
-            borderWidth: RING[state],
-          }}
-        >
-          <NodeFace state={state} number={number} />
-        </span>
-      </span>
-
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-2 text-left">
-        <span className="text-[16px] leading-[1.3] font-bold text-on-sky">
-          <span className="sr-only">{t('chapter.lessonNumber', { number })}: </span>
-          {lesson.title}
-        </span>
-        <span className="text-[13px] leading-[1.35] text-[color:var(--on-sky-text-body)]">{meta}</span>
-        <span className="text-[13px] leading-[1.35] text-[color:var(--on-sky-text-caption)]" data-lesson-status-label>
-          {status}
-        </span>
-      </span>
-    </>
-  )
-
-  // `items-start`, not `items-center`: the line below reaches down by half a
-  // node, which is only where the next node's middle is if the node sits at a
-  // known height in its row rather than floating in the middle of whatever
-  // text happens to be beside it.
-  const row = 'flex min-w-0 items-start gap-3 text-inherit no-underline'
   return (
-    <Link
-      to={chapterPath(unitId, lesson.id)}
-      className={cn(
-        row,
-        'rounded-[var(--r-control)] transition-colors duration-[var(--motion-press)] ease-out',
-        'hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-      )}
-      aria-current={upNext ? 'step' : undefined}
+    <li
+      data-lesson-status={lesson.status}
+      data-flight-current={upNext ? '' : undefined}
+      className="flight-stop"
+      style={{ '--flight-step': step } as CSSProperties}
     >
-      {body}
-    </Link>
+      {leg && <Leg walked={leg === 'walked'} />}
+      <Disc state={state} number={number} />
+      <div className="flight-card" onClickCapture={upNext ? intro?.done : undefined}>
+        {upNext && intro && (
+          <div data-chapter-intro className="mb-1 flex min-w-0 items-end gap-2">
+            <Murmi mood="pointing" size={32} />
+            <p className="t-label flight-bubble min-w-0 text-type-gold">{intro.line}</p>
+          </div>
+        )}
+        <Link
+          to={chapterPath(unitId, lesson.id)}
+          aria-current={upNext ? 'step' : undefined}
+          className="flight-stop-link flex min-w-0 flex-col gap-0.5 rounded-[var(--r-control)] text-left text-inherit no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          {number === null ? (
+            <span aria-hidden="true">
+              <ExtensionTag />
+            </span>
+          ) : (
+            <span aria-hidden="true" className="t-eyebrow">
+              {t('chapter.lessonNumber', { number })}
+            </span>
+          )}
+          <span className="t-title-3 t-name t-clamp-2" title={lesson.title}>
+            <span className="sr-only">{number === null ? t('starmap:star.extension') : t('chapter.lessonNumber', { number })}: </span>
+            {lesson.title}
+          </span>
+          <span className="t-meta">{meta}</span>
+          <span
+            className={cn('t-meta font-bold', state === 'done' || state === 'doing' ? 'text-type-gold' : 'text-type-dim')}
+            data-lesson-status-label
+          >
+            {status}
+          </span>
+        </Link>
+        {/*
+          "Continue ›" and "Skip this lesson" in one row under the card's words, 8 apart, as the star
+          map's ways are; the skip goes under, at the left, when both do not fit. The row stands the
+          card's padding ÷ φ under the words (`CARD_BUTTON.gapAbove`, the card's own 4 included).
+        */}
+        {(goOn || testOut) && (
+          <div
+            data-flight-actions
+            className="flight-action flex flex-wrap items-center gap-2"
+            style={{ marginTop: `calc(${CARD_BUTTON.gapAbove}px - var(--space-4))` }}
+          >
+            {goOn}
+            {testOut && <TestOut unitId={unitId} lesson={lesson} />}
+          </div>
+        )}
+      </div>
+    </li>
   )
 }
 
@@ -169,14 +208,62 @@ function Node({
 function TestOut({ unitId, lesson }: { unitId: string; lesson: ChapterLesson }) {
   const { t } = useTranslation('chapter')
   return (
-    <Link
-      to={quizPath(unitId, lesson.id)}
-      data-test-out
-      aria-label={t('quiz.testOut.label', { title: lesson.title })}
-      className="ml-[var(--constellation-gutter)] inline-flex min-h-11 items-center gap-1 text-[13px] font-bold text-[color:var(--on-sky-plain)] no-underline hover:opacity-70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-    >
-      {t('quiz.testOut.action')}
-    </Link>
+    // The sky's text button (Material 3's, 12 each side), beside "Continue ›" on the stop to go on from.
+    <Button
+      asChild
+      {...WAY_TEXT}
+      // Its words wrap on a card too narrow for them (the climb on a 1024 screen, in German) rather than overflow.
+      // Drawn with "Continue ›" as part of the card (`CARD_BUTTON`): the same label and height.
+      style={
+        {
+          ...WAY_TEXT.style,
+          ...CARD_BUTTON_VARS,
+          fontSize: 'var(--card-button-label)',
+          lineHeight: CARD_BUTTON_CSS.lineHeight,
+          height: 'auto',
+          minHeight: 'var(--card-button-height)',
+          '--touch-reach': 'max(0px, calc((44px - var(--card-button-height)) / 2))',
+        } as CSSProperties
+      }
+      className="max-w-full whitespace-normal text-left no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+      <Link to={quizPath(unitId, lesson.id)} data-test-out aria-label={t('quiz.testOut.label', { title: lesson.title })}>
+        {t('quiz.testOut.action')}
+      </Link>
+    </Button>
+  )
+}
+
+/** The end of the route: the knowledge point, its ring as full as the route is flown. */
+function Destination({ title, progress, lit, children }: { title: string; progress: number; lit: boolean; children?: ReactNode }) {
+  const { t } = useTranslation('chapter')
+  const filled = Math.round(Math.max(0, Math.min(1, progress)) * 100)
+  return (
+    <div className="flight-destination" data-flight-destination={lit ? 'lit' : 'dark'}>
+      <span className="flex justify-center">
+        <svg className="flight-star" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+          <circle cx="50" cy="50" r="46" fill="none" stroke="var(--constellation-ahead)" strokeWidth="5" />
+          <circle
+            cx="50"
+            cy="50"
+            r="46"
+            fill="none"
+            stroke="var(--lit)"
+            strokeWidth="5"
+            strokeLinecap="round"
+            pathLength={100}
+            strokeDasharray={`${filled} 100`}
+            transform="rotate(-90 50 50)"
+            data-flight-star-ring={filled}
+          />
+          <circle cx="50" cy="50" r="22" fill={lit ? 'var(--lit)' : 'var(--sky-2)'} stroke="var(--lit)" strokeWidth="4" />
+        </svg>
+      </span>
+      <div className="flex min-w-0 flex-col gap-1">
+        <span className="t-eyebrow text-type-gold">{t('route136.destination')}</span>
+        <span className="t-title-3 t-name">{title}</span>
+        {children && <div className="flight-action mt-2">{children}</div>}
+      </div>
+    </div>
   )
 }
 
@@ -185,37 +272,59 @@ export function ConstellationPath({
   lessons,
   nextLessonId,
   label,
+  primary,
+  intro,
+  destination,
 }: {
   unitId: string
   lessons: readonly ChapterLesson[]
   nextLessonId: string | null | undefined
   /** The list's heading: the chapter's lessons, or a small star's practice sets (#501). */
   label?: string
+  /** The page's one lit button, shown on the stop to go on from, or at the star once no stop is left. */
+  primary?: ReactNode
+  /** Murmi's line on a student's first chapter, on the stop to go on from. */
+  intro?: ChapterIntro
+  /** The star the route flies to. */
+  destination?: { title: string; progress: number; lit: boolean }
 }) {
   const { t } = useTranslation('chapter')
+  const upNextShown = lessons.some((lesson) => lesson.id === nextLessonId)
+  const count = lessons.length
+  const core = coreLessonsOf(lessons)
   return (
-    <section aria-labelledby="chapter-lessons-heading">
-      <h2
-        id="chapter-lessons-heading"
-        className="m-0 uppercase text-[color:var(--on-sky-text-caption)]"
-        style={{ font: 'var(--t-section)', letterSpacing: 'var(--t-section-tracking)' }}
-      >
+    <section
+      aria-labelledby="chapter-lessons-heading"
+      className="flight"
+      data-flight-layout={count <= CLIMB_MAX_STOPS ? 'climb' : 'column'}
+      style={{ '--flight-count': count } as CSSProperties}
+    >
+      {/* The route says what it is; the heading is for a screen reader. */}
+      <h2 id="chapter-lessons-heading" className="sr-only">
         {label ?? t('chapter.listLabel')}
       </h2>
-      <ol
-        data-chapter-lessons
-        data-constellation
-        className="m-0 flex list-none flex-col p-0"
-        style={{ gap: 'var(--constellation-gap)', marginTop: 'var(--constellation-gap)' }}
-      >
-        {lessons.map((lesson, index) => (
-          <li key={lesson.id} data-lesson-status={lesson.status} className="relative flex flex-col">
-            {index < lessons.length - 1 && <Thread walked={lesson.status === 'completed'} />}
-            <Node unitId={unitId} lesson={lesson} number={index + 1} upNext={lesson.id === nextLessonId} />
-            {isOpenLesson(lesson.status) && <TestOut unitId={unitId} lesson={lesson} />}
-          </li>
-        ))}
-      </ol>
+      <div className="flight-track">
+        <ol data-chapter-lessons data-constellation className="flight-stops">
+          {lessons.map((lesson, index) => (
+            <Stop
+              key={lesson.id}
+              unitId={unitId}
+              lesson={lesson}
+              number={lesson.extension ? null : core.indexOf(lesson) + 1}
+              upNext={lesson.id === nextLessonId}
+              step={count - index}
+              primary={primary}
+              intro={intro}
+              leg={index < count - 1 || destination ? (lesson.status === 'completed' ? 'walked' : 'ahead') : null}
+            />
+          ))}
+        </ol>
+        {destination && (
+          <Destination title={destination.title} progress={destination.progress} lit={destination.lit}>
+            {!upNextShown ? primary : null}
+          </Destination>
+        )}
+      </div>
     </section>
   )
 }

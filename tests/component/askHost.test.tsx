@@ -16,7 +16,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -88,15 +88,18 @@ function show({
   direct,
   shell = false,
   reducedMotion = false,
+  browsing,
 }: {
   width: number
   direct?: string | null
   shell?: boolean
   reducedMotion?: boolean
+  /** The galaxy on screen behind Ask, as `PlanetScreen` passes it from the route. */
+  browsing?: string
 }) {
   emulateWidth(width, { reducedMotion })
   const host = (
-    <AskHost route={direct === undefined ? undefined : { conversationId: direct }}>
+    <AskHost route={direct === undefined ? undefined : { conversationId: direct }} browsingSubjectId={browsing}>
       <Planet />
     </AskHost>
   )
@@ -160,6 +163,17 @@ describe('Ask from the planet', () => {
     expect(dockedField()).toHaveAccessibleName('Your question')
   })
 
+  it('docks on Ask’s own dark surface, not as a white field on the sky (card 136)', () => {
+    for (const width of [1280, 390]) {
+      show({ width })
+      const docked = document.querySelector<HTMLElement>('[data-ask-docked]')!
+      // brand-tokens.css remaps the light names for this pair, as it does for the panel.
+      expect(docked).toHaveAttribute('data-surface', 'sky')
+      expect(docked).not.toHaveAttribute('data-ask-surface')
+      cleanup()
+    }
+  })
+
   it('rises from the docked composer on a desktop, centred and as wide as it, over a dimmed planet (#660)', async () => {
     show({ width: 1280 })
 
@@ -168,7 +182,8 @@ describe('Ask from the planet', () => {
     const risen = screen.getByRole('dialog', { name: 'Ask' })
     expect(risen).toHaveAttribute('aria-modal', 'true')
     expect(risen).toHaveAttribute('data-ask-surface', 'rise')
-    expect(risen).toHaveAttribute('data-ask-motion', 'rise')
+    // Its motion is `src/motion`'s (`askMotion.test.tsx`), not an animation of its own.
+    expect(risen).not.toHaveAttribute('data-ask-motion')
     // The composer's width and line: 640 at most, centred, its bottom where the composer stood.
     expect(risen.style.maxWidth).toBe('640px')
     expect(risen.style.marginLeft).toBe('auto')
@@ -520,11 +535,11 @@ describe('reduced motion', () => {
     expect(screen.getByRole('dialog', { name: 'Ask' }).style.transition).toBe('none')
   })
 
-  it('springs back with the sheet motion otherwise', async () => {
+  it('eases between its two heights otherwise; the drag back is the motion layer’s spring', async () => {
     show({ width: 375 })
     await userEvent.type(dockedField(), 'W')
 
-    expect(screen.getByRole('dialog', { name: 'Ask' }).style.transition).toContain('transform')
+    expect(screen.getByRole('dialog', { name: 'Ask' }).style.transition).toContain('height')
   })
 })
 
@@ -539,14 +554,17 @@ describe('the first question of a new conversation', () => {
   })
 
   it('goes out with the conversation, and its answer is waited for rather than sent again', async () => {
-    show({ width: 1280 })
+    // On the English galaxy: the question is a maths one, and the conversation
+    // is kept to no subject, so it is answered (stoa-backend#729).
+    show({ width: 1280, browsing: 'english' })
     await userEvent.type(dockedField(), 'What is a prime?')
     const panel = within(surface()!)
 
     await userEvent.type(panel.getByRole('textbox', { name: 'Your question' }), '{Enter}')
 
     expect(server.conversations.createConversation).toHaveBeenCalledTimes(1)
-    expect(server.conversations.createConversation.mock.calls[0][0]).toMatchObject({ subject: 'math', initialMessage: 'What is a prime?' })
+    expect(server.conversations.createConversation.mock.calls[0][0]).toMatchObject({ initialMessage: 'What is a prime?' })
+    expect(server.conversations.createConversation.mock.calls[0][0]).not.toHaveProperty('subject')
     expect(await panel.findByText('What is a prime?', { selector: 'div' })).toBeInTheDocument()
     expect(JSON.parse(sessionStorage.getItem('stoa_pending_chat_message:c-new') ?? '{}')).toMatchObject({
       idempotencyKey: 'initial-c-new',
@@ -691,20 +709,6 @@ describe('beside the map, after a star was followed from Ask (#660)', () => {
   })
 })
 
-describe('the rise from the docked composer, in motion (#660)', () => {
-  const css = readFileSync('src/index.css', 'utf8')
-
-  it('grows up from the composer and fades in', () => {
-    expect(css).toMatch(/\[data-ask-motion="rise"\]\s*\{\s*animation: ask-rise-in /)
-    expect(css).toMatch(/@keyframes ask-rise-in \{\s*from \{\s*opacity: 0;\s*clip-path: inset\(calc\(100% - 46px\)/)
-  })
-
-  it('is a crossfade under reduced motion, as the panel and the sheet are', () => {
-    const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)', css.indexOf('ask-rise-in')))
-    expect(reduced).toMatch(/^@media \(prefers-reduced-motion: reduce\) \{\s*\[data-ask-motion\] \{\s*animation: ask-fade-in /)
-  })
-})
-
 describe('full screen (#676)', () => {
   const toggle = (within_: HTMLElement, name: 'Full screen' | 'Leave full screen') =>
     within(within_).getByRole('button', { name })
@@ -772,6 +776,31 @@ describe('full screen (#676)', () => {
     expect(sides(header)).toEqual(['18px', '12px'])
   })
 
+  it('puts the conversations in a column of their own beside the open one, grouped by when (card 136)', async () => {
+    show({ width: 1280 })
+    await userEvent.type(dockedField(), 'W')
+    const risen = screen.getByRole('dialog', { name: 'Ask' })
+    await userEvent.click(await within(risen).findByRole('button', { name: /Linear equations/ }))
+    // Risen, the thread alone.
+    expect(risen.querySelector('[data-ask-sidebar]')).toBeNull()
+
+    await userEvent.click(toggle(risen, 'Full screen'))
+    const sidebar = risen.querySelector<HTMLElement>('[data-ask-sidebar]')!
+    expect(sidebar).not.toBeNull()
+    const open = within(sidebar).getByRole('button', { name: /Linear equations/ })
+    expect(open).toHaveAttribute('aria-current', 'true')
+    expect(within(sidebar).getByRole('heading', { level: 3 }).textContent).toBe(
+      new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(new Date('2026-09-20T10:00:00.000Z')),
+    )
+    // The thread is still there beside it, and the way back to the list is the column itself.
+    expect(within(risen).getByRole('log')).toBeInTheDocument()
+    expect(within(risen).queryByRole('button', { name: 'All conversations' })).toBeNull()
+
+    await userEvent.click(within(sidebar).getByRole('button', { name: 'New conversation' }))
+    expect(risen.querySelector('[data-ask-sidebar]')).toBeNull()
+    expect(useAskStore.getState().conversationId).toBeNull()
+  })
+
   it('keeps the list to the column too, and the panel beside the map to its gutters', async () => {
     show({ width: 1280 })
     await userEvent.type(dockedField(), 'W')
@@ -794,7 +823,10 @@ describe('full screen (#676)', () => {
 
     await userEvent.click(toggle(sheet, 'Full screen'))
 
-    expect(sheet.querySelector<HTMLElement>('[data-ask-composer-area]')!.style.padding).toBe('0px 12px 34px')
+    const area = sheet.querySelector<HTMLElement>('[data-ask-composer-area]')!
+    expect([area.style.paddingTop, area.style.paddingLeft, area.style.paddingRight]).toEqual(['0px', '12px', '12px'])
+    // As high as the docked composer it opened from: one composer, in one place (src/motion).
+    expect(area.style.paddingBottom).toBe('34px')
   })
 
   it('takes the phone sheet to 100% and back to 72%', async () => {
@@ -919,5 +951,19 @@ describe('full screen (#676)', () => {
       expect(chat.ask.fullScreen.enter, language).toBeTruthy()
       expect(chat.ask.fullScreen.leave, language).toBeTruthy()
     }
+  })
+})
+describe('a conversation of no particular subject (stoa-backend#729)', () => {
+  it('is listed and opens under its own title', async () => {
+    const any = { id: 'c-any', title: 'Why is 7 prime?', subject: null, grade: '8', updatedAt: '2026-09-21T10:00:00.000Z' }
+    server.seed({ conversations: [{ ...any, messages: [] }], list: [any] })
+    show({ width: 1280, browsing: 'english' })
+    await userEvent.type(dockedField(), 'W')
+    const panel = screen.getByRole('dialog', { name: 'Ask' })
+
+    await userEvent.click(await within(panel).findByRole('button', { name: /Why is 7 prime\?/ }))
+
+    expect(await within(panel).findByRole('heading', { name: 'Why is 7 prime?' })).toBeInTheDocument()
+    expect(surface()).toHaveAttribute('data-ask-conversation', 'c-any')
   })
 })

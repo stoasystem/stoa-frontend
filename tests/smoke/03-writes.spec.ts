@@ -163,6 +163,10 @@ test.describe('item 5: a student with no year group (#50)', { tag: ['@item5'] },
     await signIn(page, 'agent')
     await page.goto(ASK)
     const hint = page.getByRole('link', { name: anyLanguage('chat', 'gradeMissingHint') })
+    // A blank year group also brings the first-run "About you" card over the page; "Later" puts it away for this tab.
+    const later = page.getByRole('button', { name: anyLanguage('starmap', 'aboutYou.later') })
+    await expect(hint.or(later).first(), 'the blank-grade hint or the About-you card').toBeVisible({ timeout: 15_000 })
+    if (await later.isVisible()) await later.click()
     await expect(hint, 'the blank-grade hint').toBeVisible({ timeout: 15_000 })
     await hint.click()
     await expect(page).toHaveURL((url) => url.pathname === '/me' && url.hash === '#me-grade')
@@ -505,7 +509,8 @@ test.describe('answers', { tag: ['@generation'] }, () => {
     }
     expect(creates, 'the page sent the question once').toBe(1)
     expect(sends, 'nothing was sent after the question').toBe(0)
-    expect.soft(seen.subject, 'Ask opened the conversation in maths').toBe('math')
+    // #818: a new conversation from Ask is not tied to the subject on screen.
+    expect.soft(seen.subject ?? null, 'Ask opened the conversation with no subject').toBeNull()
     expect.soft(seen.acceptLanguage?.slice(0, 2).toLowerCase(), 'student@ reads the app in its account language')
       .toBe(accountLanguage.slice(0, 2).toLowerCase())
     expect.soft(problems, 'keyword screen (a person still reads the answer)').toEqual([])

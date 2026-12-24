@@ -27,7 +27,8 @@
       "completed": "Done",
       "current": "Up next",
       "review": "Review"
-    }
+    },
+    "firstVisit": "Finish these stops and the star lights up."
   },
   "quiz": {
     "askOff": "Ask is off during the quiz.",
@@ -201,5 +202,14 @@
       "outOfOrder": "That answer was for a different question.",
       "notStarted": "The star quiz could not be started. Check your connection and try again."
     }
+  },
+  "route136": {
+    "eyebrow": "Your route to this star",
+    "destination": "Destination",
+    "continue": "Continue",
+    "start": "Start"
+  },
+  "stage136": {
+    "halo": "{{right}} of {{count}} questions right"
   }
 }

@@ -1,6 +1,6 @@
 /**
  * Extension small stars on the canvas (#501): dark, a smaller and fainter ring
- * than a core one; lit, a gold dot with a glow of its own. Drawn into a
+ * than a core one; lit, a gold dot with a flat disc of its own (card 136: no glow). Drawn into a
  * recording context at the demo knowledge point's star layer, where its three
  * small stars show (one of them an extension).
  */
@@ -77,11 +77,14 @@ describe('extension small stars on the canvas (#501)', () => {
     expect(near(plain.arcs, plain.dot * EXTENSION_DOT.darkScale)).toBe(false)
   })
 
-  it('give a lit extension small star a glow a lit core one does not have', () => {
+  // 卡 136：扁平化后不再用光晕，点亮的拓展小星外加一圈硬边色块。
+  it('give a lit extension small star a flat disc round it that a lit core one does not have (card 136)', () => {
     const map = skyMap(10)
     const extension = draw(withSkills(map, (isExtension) => ({ lit: isExtension })))
     const core = draw(withSkills(map, (isExtension) => ({ lit: isExtension, extension: false })))
 
-    expect(extension.gradients).toBeGreaterThan(core.gradients)
+    expect(near(extension.arcs, extension.dot * EXTENSION_DOT.glow)).toBe(true)
+    expect(near(core.arcs, core.dot * EXTENSION_DOT.glow)).toBe(false)
+    expect(extension.gradients).toBe(0)
   })
 })

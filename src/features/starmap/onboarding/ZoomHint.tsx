@@ -1,5 +1,5 @@
 /*
- * The zoom hint (#756): one line beside the zoom buttons that says what a tap
+ * The zoom hint (#756): one line along the map's bottom that says what a tap
  * does at the zoom the student is at, because the rule changes with it
  * (`StarMapEngine.choose`).
  *
@@ -24,7 +24,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ZoomState } from '@/features/starmap/engine/starMapEngine'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
-import { markShown, shownBefore } from '@/features/starmap/onboarding/shownOnce'
+import { markShown, shownBefore, useTipsReset } from '@/features/starmap/onboarding/shownOnce'
 import type { LayerTarget } from '@/features/starmap/view/layers'
 import { TOUCH_QUERY, useMediaQuery } from '@/hooks/layout/useMediaQuery'
 import { cn } from '@/lib/utils'
@@ -65,6 +65,7 @@ export function useZoomHint(ownerId: string): ZoomHint {
   const read = (id: string) => ({ ownerId: id, far: shownBefore('zoomHintFar', id), near: shownBefore('zoomHintNear', id) })
   const [done, setDone] = useState(() => read(ownerId))
   if (done.ownerId !== ownerId) setDone(read(ownerId))
+  useTipsReset(ownerId, () => setDone(read(ownerId)))
   const wentIn = useCallback(() => {
     markShown('zoomHintFar', ownerId)
     setDone((old) => (old.far ? old : { ...old, far: true }))
@@ -85,19 +86,13 @@ export function useZoomHint(ownerId: string): ZoomHint {
   return { guide, wentIn, chose }
 }
 
-const GLASS = {
-  background: 'var(--sky-glass)',
-  backdropFilter: 'blur(var(--sky-glass-blur))',
-  WebkitBackdropFilter: 'blur(var(--sky-glass-blur))',
-} as const
-
 /**
- * The line on screen. Wide: left of the zoom pair, level with its lower
- * button. Phone: along the bottom between the help star and the zoom
- * buttons' corner (`REVEAL.phoneZoomCorner`), wrapping to two lines if it
- * must; the line is never drawn with a star chosen, so never over its sheet.
+ * The line on screen, a flat card (card 136). Wide: bottom right, left of the
+ * zoom pair's lane. Phone: across the bottom between the help star's and the
+ * zoom pair's lanes, wrapping to two lines if it must; the line is never drawn with a
+ * star chosen, so never over its sheet.
  */
-export function ZoomHintText({ line, wide }: { line: ZoomHintLine | null; wide: boolean }) {
+export function ZoomHintText({ line, wide, raised = false }: { line: ZoomHintLine | null; wide: boolean; raised?: boolean }) {
   const { t } = useTranslation('starmap')
   const touch = useMediaQuery(TOUCH_QUERY)
   const reducedMotion = usePrefersReducedMotion()
@@ -112,21 +107,27 @@ export function ZoomHintText({ line, wide }: { line: ZoomHintLine | null; wide: 
       aria-hidden={line === null ? true : undefined}
       className={cn(
         'pointer-events-none absolute flex',
-        wide
-          ? 'right-[76px] bottom-[calc(1.5rem+4px+var(--page-bottom-inset,0px))] max-w-[min(560px,calc(100%-140px))] justify-end'
-          : 'right-[66px] bottom-[calc(1rem+4px+var(--page-bottom-inset,0px))] left-[56px] justify-center',
+        // 卡 137：第 2 级底部有星座导航，提示站到它上面。右下角的缩放按钮那条竖道让出来（卡 136 补）：
+        // 宽屏靠右站在它左边，手机两边各让一条，居中不偏。
+        raised
+          ? wide
+            ? 'right-[calc(var(--space-24)+var(--starmap-zoom-lane))] bottom-[calc(var(--space-12)*2+var(--starmap-nav-step)*1.5+var(--page-bottom-inset,0px))] max-w-[min(560px,calc(100%-48px-var(--starmap-zoom-lane)))] justify-end'
+            : 'inset-x-[calc(var(--space-16)+var(--starmap-zoom-lane))] bottom-[calc(var(--space-12)*2+var(--starmap-nav-step)*1.5+var(--page-bottom-inset,0px))] justify-center'
+          : wide
+          ? 'right-[calc(var(--space-24)+var(--starmap-zoom-lane))] bottom-[calc(1.5rem+4px+var(--page-bottom-inset,0px))] max-w-[min(560px,calc(100%-48px-var(--starmap-zoom-lane)))] justify-end'
+          : 'inset-x-[calc(var(--space-16)+var(--starmap-zoom-lane))] bottom-[calc(1rem+4px+var(--page-bottom-inset,0px))] justify-center',
       )}
     >
       <p
+        data-canvas-keepout={line === null ? undefined : ''}
         data-zoom-hint={line ?? undefined}
         className={cn(
-          'm-0 rounded-[14px] border border-solid border-[color:var(--sky-glass-border)] px-3 py-1.5 text-[color:var(--on-sky-text-body)] transition-opacity starting:opacity-0',
+          'starmap-flat m-0 rounded-[var(--corner-list)] px-3 py-1.5 text-[color:var(--on-sky-text-body)] transition-opacity starting:opacity-0',
           // Wide: one line where it fits, else two. Phone: two lines at most in the map's bottom band (`controlBands`).
           wide ? 'text-right text-[13px] leading-snug' : 'text-center text-[12px] leading-tight',
           line === null ? 'opacity-0' : 'opacity-100',
           reducedMotion ? 'duration-200 ease-linear' : 'duration-[var(--motion-panel)] ease-[var(--ease-out)]',
         )}
-        style={GLASS}
       >
         {t(key)}
       </p>

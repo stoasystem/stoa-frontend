@@ -106,7 +106,17 @@ export function recordingRenderer(): RecordingRenderer {
   return renderer
 }
 
-export type CanvasCounter = { drawImage: number; filterSets: number; texts?: { text: string; x: number; y: number }[] }
+export type CanvasCounter = {
+  drawImage: number
+  filterSets: number
+  texts?: { text: string; x: number; y: number }[]
+  /** 卡 139 补：字下的描边（strokeText）：文字、线宽、颜色。 */
+  strokes?: { text: string; x: number; y: number; lineWidth: number; strokeStyle: string }[]
+  /** 卡 137：画的次序：'fill' 与 'text:<字>'。 */
+  ops?: string[]
+  /** 卡 139 补：每一笔路径：直线（moveTo→lineTo）或二次曲线（moveTo→quadraticCurveTo）。 */
+  paths?: { kind: 'line' | 'quad'; x0: number; y0: number; x1: number; y1: number }[]
+}
 
 /** A 2D context that accepts every call, counts `drawImage`, and counts any `filter` set. */
 export function fakeContext(counter: CanvasCounter) {
@@ -118,7 +128,28 @@ export function fakeContext(counter: CanvasCounter) {
       if (prop === 'createRadialGradient' || prop === 'createLinearGradient') return () => gradient
       if (prop === 'measureText') return (text: string) => ({ width: 7 * String(text).length })
       if (prop === 'drawImage') return () => (counter.drawImage += 1)
-      if (prop === 'fillText') return (text: string, x: number, y: number) => counter.texts?.push({ text, x, y })
+      if (prop === 'fillText')
+        return (text: string, x: number, y: number) => {
+          counter.texts?.push({ text, x, y })
+          counter.ops?.push(`text:${text}`)
+        }
+      if (prop === 'strokeText')
+        return (text: string, x: number, y: number) => {
+          counter.strokes?.push({ text, x, y, lineWidth: Number(target.lineWidth), strokeStyle: String(target.strokeStyle) })
+          counter.ops?.push(`halo:${text}`)
+        }
+      if (prop === 'fill') return () => counter.ops?.push('fill')
+      if (prop === 'moveTo')
+        return (x: number, y: number) => {
+          target.__at = { x, y }
+        }
+      if (prop === 'lineTo' || prop === 'quadraticCurveTo')
+        return (...args: number[]) => {
+          const at = (target.__at as { x: number; y: number } | undefined) ?? { x: NaN, y: NaN }
+          const [x1, y1] = args.slice(-2)
+          counter.paths?.push({ kind: prop === 'lineTo' ? 'line' : 'quad', x0: at.x, y0: at.y, x1, y1 })
+          target.__at = { x: x1, y: y1 }
+        }
       return () => undefined
     },
     set(target, prop, value) {

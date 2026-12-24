@@ -43,16 +43,17 @@ function showAt(width: number, height: number, target: LayerTarget = { layer: 'm
  * How far a button's invisible `::before` reaches past its drawn box, px, read
  * off its Tailwind classes (`before:-inset-1.5`, `before:-top-[11px]`, ...).
  */
-function reach(element: HTMLElement): { top: number; right: number; bottom: number; left: number } {
-  const out = { top: 0, right: 0, bottom: 0, left: 0 }
-  const px = (value: string) => (value === 'px' ? 1 : value.startsWith('[') ? Number.parseFloat(value.slice(1)) : Number(value) * 4)
-  for (const name of element.className.split(/\s+/)) {
-    const match = /^before:-(inset|inset-x|inset-y|top|right|bottom|left)-(px|[\d.]+|\[\d+px\])$/.exec(name)
-    if (!match) continue
-    const sides = { inset: ['top', 'right', 'bottom', 'left'], 'inset-x': ['left', 'right'], 'inset-y': ['top', 'bottom'] }[match[1]] ?? [match[1]]
-    for (const side of sides) out[side as keyof typeof out] = px(match[2])
-  }
-  return out
+/**
+ * How far a control reaches past what is drawn, on a touch screen only: an
+ * invisible ::before under `pointer-coarse:` (TOUCH_REACH), `--touch-reach`
+ * past each edge. A mouse gets no reach: no bare `before:` class.
+ */
+function touchReach(element: HTMLElement): number {
+  const names = element.className.split(/\s+/)
+  expect(names.filter((name) => name.includes('before:') && !name.startsWith('pointer-coarse:')), 'no reach for a mouse').toEqual([])
+  if (!names.includes("pointer-coarse:before:content-['']")) return 0
+  const match = names.map((name) => /^\[--touch-reach:(\d+)px\]$/.exec(name)).find(Boolean)
+  return match ? Number(match[1]) : 0
 }
 
 /** Every string in a locale bundle, with its key. */
@@ -139,7 +140,8 @@ describe('the "?" (#146 C15, wide screens too since #643)', () => {
       const dialog = screen.getByRole('dialog', { name: bundle.help.open })
       // The legend's words: states, markers, pointer, keys.
       for (const state of ['lit', 'in_progress', 'ready'] as const) expect(within(dialog).getByText(bundle.state[state])).toBeTruthy()
-      expect(within(dialog).getByText(bundle.legend.waiting)).toBeTruthy()
+      // 卡 140：先修只是推荐，图例不再有「先修未点亮」。
+      expect(within(dialog).queryByText(bundle.legend.waiting)).toBeNull()
       expect(within(dialog).getByText(bundle.marker.recommended)).toBeTruthy()
       expect(within(dialog).getByText(bundle.legend.reviewDue)).toBeTruthy()
       expect(within(dialog).getByText(bundle.legend.label)).toBeTruthy()
@@ -206,55 +208,68 @@ describe('the wide screen’s "?" (#643)', () => {
     await i18n.changeLanguage('en')
   })
 
-  it('stands bottom left in place of the legend, on the zoom pair’s line, a pale-gold star in a target as large as a zoom button', () => {
+  it('stands bottom left (card 136 follow-up), a pale-gold star drawn 40 with a 44 px touch target, the zoom pair’s mirror', async () => {
     const view = showAt(1280, 800)
     expect(view.container.querySelector('[data-starmap-legend]'), 'no always-on legend').toBeNull()
     expect(view.container.querySelector('[data-legend-pointer]'), 'nothing of the legend on the map').toBeNull()
     const button = screen.getByRole('button', { name: en.help.open })
-    // A star, not a "?" in a glass box: drawn smaller than its 32 px target, in the paler lit gold.
+    // A star, not a "?" in a glass box: drawn smaller than its target, in the paler lit gold.
     const star = button.querySelector('svg[data-starmap-help-star]')!
     expect(star).not.toBeNull()
     expect(star.getAttribute('aria-hidden')).toBe('true')
     expect(star.getAttribute('class')).toContain('size-[21px]')
     expect(button.className).toContain('text-[color:var(--lit-soft)]')
-    expect(button.parentElement!.className, 'no glass box around it').not.toContain('backdrop-blur')
-    expect(button.className).toContain('size-8')
-    expect(button.className).not.toContain('size-11')
-    expect(button.className, 'no reach past what is drawn for a mouse').not.toContain('before:')
-    for (const zoomButton of within(screen.getByRole('group', { name: en.zoom.group })).getAllByRole('button')) {
-      expect(zoomButton.className).toContain('size-8')
-      expect(zoomButton.className).not.toContain('before:')
+    // Drawn 40 (the regular button's height); a finger reaches 2 past each edge, to 44.
+    expect(button.className).toContain('size-10')
+    expect(touchReach(button)).toBe(2)
+    // Bottom left over the docked composer, out of the status strip: the zoom pair's mirror, the same pill.
+    expect(button.closest('[data-starmap-status]')).toBeNull()
+    const corner = button.closest<HTMLElement>('[data-starmap-help-corner]')!
+    expect(corner).toHaveAttribute('data-starmap-overlay')
+    expect(corner).toHaveAttribute('data-canvas-keepout')
+    expect(corner.className).toContain('starmap-flat')
+    expect(corner.className).not.toContain('backdrop-blur')
+    expect(corner.className).toContain('left-6')
+    expect(corner.className).toContain('bottom-[calc(1.5rem+var(--page-bottom-inset,0px))]')
+    expect(corner.className).toContain('w-[var(--starmap-zoom-width)]')
+    // The zoom pair is always there, bottom right (card 136, follow-up), 44 px too.
+    const pair = screen.getByRole('group', { name: en.zoom.group })
+    expect(pair.contains(button)).toBe(false)
+    expect(pair.className).toContain('right-6')
+    expect(pair.className).toContain('bottom-[calc(1.5rem+var(--page-bottom-inset,0px))]')
+    expect(pair.className).toContain('flex-col')
+    expect(pair).toHaveAttribute('data-starmap-overlay')
+    expect(pair).toHaveAttribute('data-canvas-keepout')
+    expect(pair.querySelector('[aria-expanded]')).toBeNull()
+    for (const zoomButton of within(pair).getAllByRole('button')) {
+      expect(zoomButton.className).toContain('size-10')
+      expect(touchReach(zoomButton)).toBe(2)
     }
-    // 4 px higher than the zoom pair's frame (its 1 px border and 3 px padding): level with the lower zoom button.
-    const frame = button.parentElement!
-    expect(frame.className).toContain('left-6')
-    expect(frame.className).toContain('bottom-[calc(1.5rem+4px+var(--page-bottom-inset,0px))]')
-    const zoom = screen.getByRole('group', { name: en.zoom.group })
-    expect(zoom.className).toContain('bottom-[calc(1.5rem+var(--page-bottom-inset,0px))]')
+    // 4 apart: each 2 px reach meets the other's in the middle, neither over the other.
+    expect(pair.className).toContain('gap-1')
     view.unmount()
   })
 
-  it('is drawn on a phone as on a wide stage, with the zoom pair, and each reaches 44 px for a finger', () => {
+  it('is drawn on a phone as on a wide stage, each control 40 drawn and 44 for a finger', async () => {
     const view = showAt(390, 844)
     const button = screen.getByRole('button', { name: en.help.open })
-    const [zoomIn, zoomOut] = within(screen.getByRole('group', { name: en.zoom.group })).getAllByRole('button')
+    const pair = screen.getByRole('group', { name: en.zoom.group })
+    const [zoomIn, zoomOut] = within(pair).getAllByRole('button')
+    // + above -, bottom right over the docked composer.
+    expect([zoomIn, zoomOut].map((control) => control.getAttribute('aria-label'))).toEqual([en.zoom.in, en.zoom.out])
+    expect(pair.className).toContain('right-4')
+    expect(pair.className).toContain('bottom-[calc(1rem+var(--page-bottom-inset,0px))]')
     for (const control of [button, zoomIn, zoomOut]) {
-      expect(control.className).toContain('size-8')
-      expect(control.className).not.toContain('size-11')
+      expect(control.className, control.getAttribute('aria-label')!).toContain('size-10')
+      expect(40 + 2 * touchReach(control), control.getAttribute('aria-label')!).toBe(44)
     }
+    // Bottom left, the pair's mirror: the same offset over the composer.
+    const corner = button.closest<HTMLElement>('[data-starmap-help-corner]')!
+    expect(corner.className).toContain('left-4')
+    expect(corner.className).toContain('bottom-[calc(1rem+var(--page-bottom-inset,0px))]')
+    expect(button.closest('[data-starmap-status]')).toBeNull()
+    expect(pair.closest('[data-starmap-status]')).toBeNull()
     expect(button.querySelector('svg[data-starmap-help-star]')?.getAttribute('class')).toContain('size-[21px]')
-    // The invisible reach around each 32 px button (jsdom lays nothing out, so read it off the classes).
-    expect(reach(button)).toEqual({ top: 6, right: 6, bottom: 6, left: 6 })
-    // The zoom pair stands 2 px apart: each reaches to the middle of the gap and makes up the rest outside.
-    expect(reach(zoomIn)).toEqual({ top: 11, right: 6, bottom: 1, left: 6 })
-    expect(reach(zoomOut)).toEqual({ top: 1, right: 6, bottom: 11, left: 6 })
-    for (const control of [button, zoomIn, zoomOut]) {
-      const r = reach(control)
-      expect(32 + r.left + r.right, control.getAttribute('aria-label')!).toBeGreaterThanOrEqual(44)
-      expect(32 + r.top + r.bottom, control.getAttribute('aria-label')!).toBeGreaterThanOrEqual(44)
-      expect(control.className).toContain('relative')
-      expect(control.className).toContain("before:content-['']")
-    }
     view.unmount()
   })
 
@@ -265,18 +280,22 @@ describe('the wide screen’s "?" (#643)', () => {
     view.unmount()
   })
 
-  it('opens the key and how to move, in a panel by the "?", not across the stage', async () => {
+  it('opens the key and how to move, in a panel over the star bottom left, not across the stage', async () => {
     const view = showAt(1280, 800)
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: en.help.open }))
     const dialog = screen.getByRole('dialog', { name: en.help.open })
     for (const state of ['lit', 'in_progress', 'ready'] as const) expect(within(dialog).getByText(en.state[state])).toBeTruthy()
-    expect(within(dialog).getByText(en.legend.waiting)).toBeTruthy()
+    expect(within(dialog).queryByText(en.legend.waiting)).toBeNull()
     expect(within(dialog).getByText(en.legend.reviewDue)).toBeTruthy()
     expect(within(dialog).getByRole('heading', { name: en.legend.label })).toBeTruthy()
     expect(within(dialog).getByRole('heading', { name: en.legend.howLabel })).toBeTruthy()
     expect(dialog.querySelector('[data-legend-pointer]')).not.toBeNull()
+    // Over the star bottom left, as high as the room under the top line (card 136 follow-up).
     expect(dialog.className).toContain('left-6')
+    expect(dialog.className).toContain('var(--starmap-help-top')
+    expect(dialog.className).toContain('max-h-[calc(100%-var(--starmap-top-line,76px)')
+    expect(dialog.className).toContain('starmap-flat')
     expect(dialog.className).toMatch(/w-\[min\(460px/)
     expect(dialog.className).not.toContain('inset-x-3')
     expect(dialog.className).toContain('overflow-y-auto')
@@ -307,10 +326,10 @@ describe('the wide screen’s "?" (#643)', () => {
     view.unmount()
   })
 
-  it('leaves the map a band below that clears the "?" and the zoom pair, not the old legend’s', () => {
-    // "?" 24 px up and 40 tall (a zoom button's size); zoom pair 24 px up and about 74 tall.
+  it('leaves the map a band below that clears the help star, not the old legend’s', () => {
+    // The help star 24 px up and 48 tall on its pill. The zoom pair (92) keeps to its 48 px lane at the edge.
     const { bottom } = controlBands(true)
-    expect(bottom).toBeGreaterThanOrEqual(24 + 74 + 8)
+    expect(bottom).toBeGreaterThanOrEqual(24 + 48 + 8)
     expect(bottom).toBeLessThan(164)
   })
 })
