@@ -89,11 +89,6 @@ for (const [label, viewport] of [['desktop', DESKTOP], ['phone', PHONE]] as cons
       status: 200,
       raw: { contentType: 'image/png', bytes: picture },
     }))
-    backend.on('GET', '/practice/curriculum/catalog', () => ({
-      status: 200,
-      body: { subjects: [], topics: [], units: [], lessons: [], rolloutSubjects: [], includePreview: true, source: 'e2e' },
-    }))
-
     await signInAt(page, TEACHER, `/teacher/requests/${REQUEST_ID}`)
 
     const table = page.getByRole('region', { name: 'Preparation' })

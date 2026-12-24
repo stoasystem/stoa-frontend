@@ -161,6 +161,8 @@
       "open": "Mein Konto löschen",
       "consequences": "Das Löschen deines Kontos lässt sich nicht rückgängig machen. Dein Lernverlauf, dein Fortschritt und deine Gespräche werden mit ihm gelöscht.",
       "consequences_formal": "Das Löschen Ihres Kontos lässt sich nicht rückgängig machen. Ihr Lernverlauf, Ihr Fortschritt und Ihre Gespräche werden mit ihm gelöscht.",
+      "consequencesTeacher": "Das Löschen deines Kontos lässt sich nicht rückgängig machen. Dein Profil wird gelöscht, mit deinen Fächern und Zeitfenstern. Offene Hilfeanfragen, die du angenommen hast, warten danach auf eine andere Lehrperson. Deine gesendeten Antworten bleiben mit deinem Namen in den Gesprächen der Lernenden.",
+      "consequencesTeacher_formal": "Das Löschen Ihres Kontos lässt sich nicht rückgängig machen. Ihr Profil wird gelöscht, mit Ihren Fächern und Zeitfenstern. Offene Hilfeanfragen, die Sie angenommen haben, warten danach auf eine andere Lehrperson. Ihre gesendeten Antworten bleiben mit Ihrem Namen in den Gesprächen der Lernenden.",
       "parentLinks": "Auch die Verknüpfungen mit deinen Kindern werden aufgehoben.",
       "parentLinks_formal": "Auch die Verknüpfungen mit Ihren Kindern werden aufgehoben.",
       "confirmLabel": "Gib zur Bestätigung {{word}} ein",

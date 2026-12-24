@@ -5,9 +5,8 @@
   "markResolved": "Mark resolved",
   "notes": "Teacher notes",
   "availability": {
-    "eyebrow": "Teacher operations",
     "title": "Availability",
-    "description": "Set availability and subjects so support requests can be routed clearly.",
+    "description": "Switch help requests on or off, and set your subjects and weekly hours.",
     "loadFailed": "Your availability couldn’t be loaded.",
     "dispatch": {
       "title": "Taking help requests",
@@ -19,10 +18,9 @@
       "explain": {
         "unset": "Start now, or save your subjects and hours below: that starts it too.",
         "available": "While you’re online, students can see you and new help requests can be sent to you.",
-        "paused": "Students don’t see you, and no new help requests are sent to you. STOA also pauses you when you don’t accept a help request sent to you in time."
+        "paused": "Students don’t see you, and you get no new help requests. STOA also pauses you if you don’t accept a request in time."
       },
-      "online": "You only count as online while STOA is open in your browser. About 5 minutes after you close it, students no longer see you.",
-      "hoursAreNotStatus": "The weekly hours below don’t switch this on or off.",
+      "rules": "You’re online only while STOA is open; about 5 minutes after you close it, students no longer see you. The weekly hours below don’t change this.",
       "action": {
         "start": "Start taking requests",
         "resume": "Resume taking requests",
@@ -33,7 +31,7 @@
     },
     "editor": {
       "subjects": "Subjects",
-      "weeklySlots": "Weekly slots",
+      "weeklySlots": "Weekly hours",
       "day": "Day",
       "start": "Start",
       "end": "End",
@@ -53,25 +51,11 @@
         "biology": "Biology",
         "german": "German"
       }
-    },
-    "summary": {
-      "title": "Current availability",
-      "subjects": "Subjects: {{subjects}}",
-      "noSubjects": "none selected",
-      "status": "Status: {{status}}",
-      "statusName": {
-        "unset": "not started",
-        "available": "taking requests",
-        "paused": "paused"
-      }
     }
   },
   "detail": {
     "title": "Help Request",
-    "description": "Review the student's context and record the teacher follow-up.",
     "backLabel": "Requests",
-    "breadcrumbRoot": "Teacher",
-    "breadcrumbFallback": "Request detail",
     "loadFailed": "Failed to load request.",
     "outOfReach": {
       "title": "This request is no longer open to you",
@@ -81,7 +65,8 @@
     "updateFailed": "Failed to update status.",
     "changedElsewhere": "Another teacher has taken this request, or it has changed. It has been reloaded — please check where it stands now.",
     "replyTitle": "Teacher reply",
-    "replyDescription": "Record the intervention, next step, or follow-up the student needs.",
+    "replyDescription": "The student reads your reply in their conversation.",
+    "earlierReplies": "Earlier replies",
     "requestSummary": "The request",
     "conversation_one": "Whole conversation ({{count}} message)",
     "conversation_other": "Whole conversation ({{count}} messages)",
@@ -94,7 +79,6 @@
     "reportContent": "Report content",
     "reportStudentContent": "Report student content",
     "reportContext": "Send this request context to the internal moderation queue.",
-    "noNotes": "No teacher notes yet.",
     "replyPaused": "This request could not be refreshed just now. Your draft is kept; you can send it once the connection is back.",
     "attachments": {
       "label": "Attachments",
@@ -126,33 +110,21 @@
     }
   },
   "profile": {
-    "eyebrow": "Teacher account",
     "title": "Teacher Profile",
-    "description": "Your account details and the teaching coverage students are matched against.",
+    "description": "Your account, what you teach and your notifications.",
     "loadFailed": "Failed to load teacher profile.",
-    "email": "Email",
-    "teacherId": "Teacher ID",
-    "statusTitle": "Account status",
-    "statusDescription": "Operational state and latest profile update.",
-    "statusLabel": "Status",
-    "lastUpdated": "Last updated",
-    "notProvided": "Not provided",
-    "coverageTitle": "Teaching coverage",
-    "coverageDescription": "What students are routed to you for, and when.",
+    "accountTitle": "Account",
+    "teachingTitle": "Teaching",
     "subjects": "Subjects",
     "noSubjects": "No subjects set yet, so no students can be routed to you.",
-    "weeklyAvailability": "Weekly availability",
+    "weeklyAvailability": "Weekly hours",
     "noWeeklyHours": "No weekly hours set.",
+    "changeAvailability": "Change subjects and hours",
+    "paused": "Paused",
     "accountStatus": {
       "active": "Active",
       "paused": "Paused",
       "pending_review": "Pending review"
-    },
-    "availabilityStatus": {
-      "available": "Available for students",
-      "busy": "Currently busy",
-      "unavailable": "Not accepting students",
-      "paused": "Paused"
     },
     "notifications": {
       "title": "Notification settings",
@@ -181,12 +153,10 @@
       "within_target": "Within target",
       "at_risk": "At risk",
       "breached": "Overdue",
-      "unknown": "No response time recorded",
       "elapsed": "{{elapsed}} (target: {{target}})",
       "target": "Target {{target}}"
     },
     "firstAction": "First teacher action: {{time}}",
-    "firstActionNone": "First teacher action: not recorded yet",
     "statsLoadFailed": "The figures could not be loaded."
   },
   "prep": {
@@ -248,7 +218,7 @@
     "source": "Source: {{source}}",
     "library": "Practice Library",
     "path": "Practice Path",
-    "title": "The student requested support after practising this step.",
+    "title": "The exercise they asked from",
     "topic": "Topic",
     "attempts": "Attempts",
     "answer": "Student answer",
@@ -256,8 +226,7 @@
     "hint": "Hint viewed",
     "yes": "Yes",
     "no": "No",
-    "question": "Question",
-    "help": "Learning context helps you see where the student got stuck before joining the request."
+    "question": "Question"
   },
   "moderationReport": {
     "title": "Report content",
@@ -360,7 +329,6 @@
     }
   },
   "assignPractice": {
-    "eyebrow": "Practice",
     "title": "Recommend practice",
     "description": "Choose a student you have helped and what to practise. Tick the exercises you want and assign them: they appear under the student's Assignments.",
     "entry": {
@@ -378,7 +346,6 @@
       "hint": "Students whose help request you hold, or resolved in the last 14 days.",
       "loading": "Loading your students…",
       "failed": "Your students could not be loaded",
-      "failedBody": "Please reload the page in a moment.",
       "none": "Once you take a student's help request, you can recommend practice to them here.",
       "fromRequest": "The student from your help request"
     },

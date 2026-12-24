@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next'
+import { Group } from '@/components/base'
 import { formattingLocale } from '@/i18n/languages'
 import { HelpRequestAttachments } from '@/components/teacher/HelpRequestAttachments'
 import { RichTeacherReply } from '@/components/teacher/RichTeacherReply'
 import type { TeacherHelpRequestNote } from '@/types/teacher'
 
+/** The replies already sent, under the one being written; nothing while there are none. */
 export function TeacherRequestTimeline({
   requestId,
   notes,
@@ -13,29 +15,27 @@ export function TeacherRequestTimeline({
   notes: TeacherHelpRequestNote[]
 }) {
   const { t, i18n } = useTranslation('teacher')
-
-  if (notes.length === 0) {
-    return (
-      <div className="rounded-md border bg-card p-4 text-sm text-muted-foreground">
-        {t('detail.noNotes')}
-      </div>
-    )
-  }
+  if (notes.length === 0) return null
 
   return (
-    <div className="space-y-3">
+    <Group title={t('detail.earlierReplies')}>
       {notes.map((note) => (
-        <article key={note.id} className="rounded-md border bg-card p-4">
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm font-medium">{note.teacher.name}</p>
-            <time className="text-xs text-muted-foreground">{new Date(note.createdAt).toLocaleString(formattingLocale(i18n.resolvedLanguage))}</time>
+        <article key={note.id} className="px-4 py-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+            <p className="m-0 text-[15px] font-medium text-ink">{note.teacher.name}</p>
+            <time dateTime={note.createdAt} className="text-[13px] text-caption">
+              {new Date(note.createdAt).toLocaleString(formattingLocale(i18n.resolvedLanguage), {
+                dateStyle: 'short',
+                timeStyle: 'short',
+              })}
+            </time>
           </div>
-          <div className="mt-3">
+          <div className="mt-2">
             <RichTeacherReply content={note.richContent} fallback={note.note} />
             <HelpRequestAttachments requestId={requestId} attachments={note.attachments} byTeacher />
           </div>
         </article>
       ))}
-    </div>
+    </Group>
   )
 }
