@@ -241,11 +241,20 @@ describe('the steps', () => {
     await settle()
     press('data-guide-back')
     expect(q('[data-guide-bubble]')!.textContent).toContain(en.guide.steps.map.card.title)
+    // The words of the card it goes to, and those only: not the ones for a card with nothing on it, while it opens.
+    const bare: string[] = []
+    const watch = new MutationObserver(() => {
+      const text = q('[data-guide-bubble]')?.textContent ?? ''
+      if (text.includes(en.guide.steps.map.card.body)) bare.push(text)
+    })
+    watch.observe(document.body, { subtree: true, childList: true, characterData: true })
     const been: number[] = []
     const stop = useGuideStore.subscribe(({ run }) => run?.phase === 'step' && been.at(-1) !== run.index && been.push(run.index))
     press('data-guide-next')
     await waitFor(() => expect(been).toEqual([3, 2, 3]), { timeout: 8000 })
     stop()
+    watch.disconnect()
+    expect(bare).toEqual([])
     await at('map.light')
     await settle(200)
     expect(useGuideStore.getState()).toMatchObject({ run: { index: 3 }, coming: null, after: null })

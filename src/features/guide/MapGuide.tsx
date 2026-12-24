@@ -303,7 +303,7 @@ export function MapGuide({ guide, place, hidden = false, subjectName, nextStar, 
   if (!id || !step || shown?.phase !== 'step') return null
 
   // The card says only what it has: a first chapter builds on nothing.
-  const variant = id === 'map.card' ? (cardVariant() ?? (pending ? lastCard : '')) : ''
+  const variant = id === 'map.card' ? (cardVariant() ?? lastCard) : ''
   return (
     <GuideStep
       run={shown}
