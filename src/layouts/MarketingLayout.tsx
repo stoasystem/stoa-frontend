@@ -70,7 +70,7 @@ export function MarketingLayout({
   footerBottomStyle?: CSSProperties
 }) {
   return (
-    <div className={cn('premium-shell min-h-screen text-foreground', className)}>
+    <div className={cn('premium-shell min-h-dvh text-foreground', className)}>
       {hideHeader ? null : <MarketingHeader />}
       <main>{children}</main>
       <MarketingFooter

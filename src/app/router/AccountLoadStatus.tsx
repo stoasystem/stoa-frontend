@@ -26,14 +26,14 @@ export function AccountLoadStatus() {
   // read ever starts from an error with data (PR #296 audit).
   if (!read.isError || read.fetchStatus !== 'idle') {
     return (
-      <div role="status" className="flex min-h-screen items-center justify-center bg-ground text-sm text-caption">
+      <div role="status" className="flex min-h-dvh items-center justify-center bg-ground text-sm text-caption">
         {t('status.loadingAccount')}
       </div>
     )
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-ground px-4">
+    <div className="flex min-h-dvh items-center justify-center bg-ground px-4">
       <div role="alert" className="flex max-w-sm flex-col items-center gap-4 text-center">
         <p className="text-sm text-ink">
           {t('status.loadFailedAccount', { context: addressContext(readTabAccount()?.role) })}
