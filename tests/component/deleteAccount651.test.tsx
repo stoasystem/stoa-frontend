@@ -190,7 +190,10 @@ describe('deleting the account on /me (#651)', () => {
     openMe('parent')
 
     expect(screen.getByText(copy.parentLinks_formal)).toBeInTheDocument()
-    expect(screen.getByText(copy.consequences_formal)).toBeInTheDocument()
+    // A parent has no learning history of their own (#790): what goes is what the
+    // backend deletes for them, the reports made for them.
+    expect(screen.getByText(copy.consequencesParent_formal)).toBeInTheDocument()
+    expect(screen.queryByText(copy.consequences_formal)).not.toBeInTheDocument()
   })
 
   it('keeps the field open, with no link to fold it, on every page but a student\'s /me', () => {

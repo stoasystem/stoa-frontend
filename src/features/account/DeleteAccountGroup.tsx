@@ -78,7 +78,9 @@ function DeleteAccountForm({ user, collapsible }: { user: CurrentUser; collapsib
         <p className="m-0 text-[15px] leading-[1.45] text-ink">
           {user.role === 'teacher'
             ? t('me.deleteAccount.consequencesTeacher', { context })
-            : t('me.deleteAccount.consequences', { context })}
+            : user.role === 'parent'
+              ? t('me.deleteAccount.consequencesParent', { context })
+              : t('me.deleteAccount.consequences', { context })}
         </p>
         {user.role === 'parent' && (
           <p className="m-0 text-[15px] leading-[1.45] text-ink">{t('me.deleteAccount.parentLinks', { context })}</p>

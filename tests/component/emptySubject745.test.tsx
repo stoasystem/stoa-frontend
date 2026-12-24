@@ -122,9 +122,9 @@ describe('parent pages', () => {
       <I18nextProvider i18n={i18n}>
         <ChildLearningHistoryList
           items={[
-            { id: '1', title: 'Frage', summary: 'Eine Frage', subject: null, createdAt: '2026-11-20T10:00:00Z' },
-            { id: '2', title: 'Frage', summary: 'Noch eine', subject: 'astronomy', createdAt: '2026-11-20T11:00:00Z' },
-            { id: '3', title: 'Frage', summary: 'Und eine', subject: 'math', createdAt: '2026-11-20T12:00:00Z' },
+            { id: '1', type: 'question', title: 'Frage', summary: 'Eine Frage', subject: null, createdAt: '2026-11-20T10:00:00Z' },
+            { id: '2', type: 'question', title: 'Frage', summary: 'Noch eine', subject: 'astronomy', createdAt: '2026-11-20T11:00:00Z' },
+            { id: '3', type: 'question', title: 'Frage', summary: 'Und eine', subject: 'math', createdAt: '2026-11-20T12:00:00Z' },
           ]}
         />
       </I18nextProvider>,
