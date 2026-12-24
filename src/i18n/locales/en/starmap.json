@@ -528,5 +528,155 @@
     "retry": "Try again",
     "saveFailed": "That lighthouse wasn’t saved. Please try again.",
     "unknownTarget": "That place can’t be a lighthouse any more. Ask Murmi for another one."
+  },
+  "guide": {
+    "next": "Next",
+    "back": "Back",
+    "skip": "Skip",
+    "step": "{{step}} of {{count}}",
+    "announce": "Step {{step}} of {{count}}: {{title}}. {{body}}",
+    "tab": "First tap “{{tab}}”.",
+    "openChat": "First open the chat with the button at the top.",
+    "ask": {
+      "title": "Continue with the next part?",
+      "body": "Next: {{stage}}.",
+      "yes": "Yes",
+      "no": "Not now"
+    },
+    "later": {
+      "title": "Come back any time",
+      "body": "You can carry on any time from the star at the bottom left.",
+      "ok": "OK",
+      "bodyAway": "You can carry on any time from the star at the bottom left of the star map.",
+      "doneTitle": "You have seen the whole guide!",
+      "done": "You can see every part again from the star at the bottom left of the star map."
+    },
+    "menu": {
+      "title": "Murmi’s guide",
+      "continue": "Continue where I left off",
+      "start": "Start",
+      "replay": "Replay",
+      "done": "done"
+    },
+    "stages": {
+      "map": "The star map",
+      "ask": "Asking a question",
+      "classroom": "A teacher and the classroom",
+      "advanced": "Whiteboard and reviews"
+    },
+    "steps": {
+      "map": {
+        "tree": {
+          "title": "Every planet is a chapter",
+          "body": "The ones closest to the ground come first."
+        },
+        "next": {
+          "title": "Your next chapter",
+          "body": "The little ship is flying to it. Tap the planet."
+        },
+        "card": {
+          "title": "One chapter, up close",
+          "body": "Open it to see what’s inside.",
+          "bodyNeeds": "“{{needs}}” is good to know first. Open it to see what’s inside.",
+          "bodyLeads": "“{{leads}}” shows where it takes you. Open it to see what’s inside.",
+          "bodyNeedsLeads": "“{{needs}}” is good to know first, “{{leads}}” shows where it takes you. Now open it."
+        },
+        "light": {
+          "title": "Follow the light",
+          "body": "Go from left to right. Tap a star."
+        },
+        "star": {
+          "title": "Learning starts here",
+          "body": "Press this button whenever you’re ready. Or carry on with me first."
+        },
+        "back": {
+          "title": "Back to the star map",
+          "body": "“{{subject}}” takes you back to all the chapters."
+        },
+        "lighthouse": {
+          "title": "Pick a far-off goal",
+          "body": "Choose something far away and I’ll draw the way to it."
+        }
+      },
+      "ask": {
+        "field": {
+          "title": "Ask your question",
+          "body": "Click here and type your question. You send it yourself with the arrow.",
+          "bodyTouch": "Tap here and type your question. You send it yourself with the arrow."
+        },
+        "mic": {
+          "title": "Ask by voice",
+          "body": "Press the microphone and say your question. It appears in the field."
+        },
+        "add": {
+          "title": "Add a picture",
+          "body": "Press + to add a picture of your task."
+        },
+        "sources": {
+          "title": "Photo, file or phone",
+          "body": "Take a photo, choose a file, or send one from your phone."
+        }
+      },
+      "classroom": {
+        "teacher": {
+          "title": "Ask a teacher",
+          "body": "Under my answer you can ask a real teacher."
+        },
+        "ways": {
+          "title": "Text or classroom",
+          "body": "The teacher answers in writing, or meets you in an online classroom."
+        },
+        "try": {
+          "title": "Try the classroom",
+          "body": "Next opens a demo classroom. There is no teacher, nothing is sent."
+        },
+        "chat": {
+          "title": "Write to the teacher",
+          "body": "Send any message. The demo teacher answers."
+        },
+        "board": {
+          "title": "The whiteboard",
+          "body": "You and the teacher draw here. Try a line."
+        },
+        "leave": {
+          "title": "Leave the classroom",
+          "body": "“{{leave}}” takes you back to the star map."
+        }
+      },
+      "advanced": {
+        "review": {
+          "title": "Reviews",
+          "body": "When reviews are due, I sit at the top of the map. Tap me there."
+        },
+        "mistakes": {
+          "title": "Your mistakes",
+          "body": "Questions you got wrong come back. Open them with “Review” on a star’s card."
+        },
+        "open": {
+          "title": "Whiteboard tools",
+          "body": "Next opens the demo classroom for the drawing tools."
+        },
+        "pen": {
+          "title": "Pen and colour",
+          "body": "Pick a colour and draw a line."
+        },
+        "eraser": {
+          "title": "Eraser",
+          "body": "Pick the eraser and rub something out."
+        },
+        "clear": {
+          "title": "Clear the board",
+          "body": "This wipes the whole board."
+        },
+        "photo": {
+          "title": "Photo of a task",
+          "body": "Put a photo of your task on the board."
+        },
+        "mark": {
+          "title": "Mark it",
+          "body": "Pick the pen and circle what you need help with."
+        }
+      }
+    }
   }
 }
