@@ -26,7 +26,7 @@ import { DEMO_KNOWLEDGE_POINT } from '@/dev/demo/sky/demoSky'
 import { asNewcomer } from '@/dev/demo/sky/newcomer'
 import { firstLandingFor, isFirstLit, isNewcomer, startableSubjects } from '@/features/starmap/onboarding/firstLanding'
 import { BUBBLE_EXIT_MS, dockedPlace, FirstLandingBubble } from '@/features/starmap/onboarding/FirstLandingBubble'
-import { CarouselLandingBubble, carouselPrimarySpot, jumpFromCarousel, placeOverCard } from '@/features/starmap/onboarding/CarouselLanding'
+import { CarouselLandingBubble, carouselPrimarySpot, placeOverCard } from '@/features/starmap/onboarding/CarouselLanding'
 import { useFirstLanding, type FirstLanding } from '@/features/starmap/onboarding/useFirstLanding'
 import { REVEAL_FLIGHT_MS, REVEAL_HOLD_MS, useFirstReveal, type FirstReveal } from '@/features/starmap/onboarding/useFirstReveal'
 import { framedView } from '@/features/starmap/view/layers'
@@ -567,7 +567,6 @@ describe("the landing's bubble over the carousel's card (2026-12)", () => {
     vi.spyOn(view.container.querySelector<HTMLElement>('[data-carousel-primary]')!, 'getBoundingClientRect').mockReturnValue(rect(520, 760, 180, 48))
     expect(carouselPrimarySpot('numbers')).toEqual({ x: 520 + 90 - 100, y: 610 - 50, size: 0, left: 520 - 100, middle: 784 - 50, legend: null })
     expect(carouselPrimarySpot('shapes')).toBeNull()
-    expect(jumpFromCarousel('numbers')).toEqual({ jump: { x: 610, y: 784 } })
     vi.restoreAllMocks()
   })
 

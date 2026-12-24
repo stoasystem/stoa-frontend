@@ -14,14 +14,14 @@
  *   reduced motion.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PHI } from '@/components/base/sizes'
 import { useAskQuoteStore } from '@/features/ask/practiceContext'
-import { jumpFrameAt, JUMP, JUMP_MS } from '@/features/chapter/jump'
+import { backToCard } from '@/features/chapter/chapterFrom'
 import { chipTop } from '@/features/chapter/QuoteSelection'
 import { StarCard } from '@/features/starmap/components/StarCard'
 import { skyMap } from './starmapHarness'
@@ -1379,29 +1379,17 @@ describe('where 「问这段」 sits', () => {
   })
 })
 
-describe('the jump from a star', () => {
-  it('keeps its timing: bloom 120, streaks 300, settle 140, once', () => {
-    expect(JUMP).toEqual({ bloomMs: 120, streaksMs: 300, settleMs: 140 })
-    expect(JUMP_MS).toBe(560)
-    const start = jumpFrameAt(0)
-    expect(start.veil).toBe(1)
-    expect(start.streakAlpha).toBe(0)
-    expect(jumpFrameAt(JUMP.bloomMs).bloom).toBeGreaterThan(start.bloom)
-    expect(jumpFrameAt(JUMP.bloomMs + JUMP.streaksMs).streak).toBeCloseTo(1)
-    const end = jumpFrameAt(JUMP_MS)
-    expect(end.veil).toBe(0)
-    expect(end.bloomAlpha).toBe(0)
-    expect(end.streakAlpha).toBe(0)
-  })
+describe('from a star and back', () => {
+  const card = { chapterFrom: { star: '/map/math/trig/u-5?points=9', constellation: '/map/math/trig?points=9', lit: false } }
 
-  it('leaves the star with where it was', async () => {
+  it('leaves the card with where it is open, and where its constellation is', async () => {
     emulate(1280)
     const map = skyMap(10)
     const star = map.stars.find((candidate) => candidate.unitId === 'demo-sine-cosine')!
     const nebula = map.nebulae.find((candidate) => candidate.topicId === star.nebulaId)!
     render(
       <I18nextProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/map/math/trigonometry/demo-sine-cosine']}>
+        <MemoryRouter initialEntries={['/map/math/trigonometry/demo-sine-cosine?points=10']}>
           <Routes>
             <Route path="/map/*" element={<StarCard map={map} star={star} nebula={nebula} reducedMotion={false} />} />
             <Route path="*" element={null} />
@@ -1414,69 +1402,53 @@ describe('the jump from a star', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Continue' }))
 
     expect(screen.getByTestId('where')).toHaveTextContent('/chapter/demo-sine-cosine')
-    expect(JSON.parse(screen.getByTestId('where').dataset.state ?? 'null')).toEqual({ jump: { x: 0, y: 0 } })
+    expect(JSON.parse(screen.getByTestId('where').dataset.state ?? 'null')).toEqual({
+      chapterFrom: { star: '/map/math/trigonometry/demo-sine-cosine?points=10', constellation: `/map/math/${star.nebulaId}?points=10`, lit: false },
+    })
   })
 
-  it('plays once on a canvas over the chapter, then forgets it was asked to', async () => {
-    const context = new Proxy(
-      {},
-      {
-        get: (_target, name) =>
-          name === 'createRadialGradient' ? () => ({ addColorStop: () => {} }) : typeof name === 'string' ? vi.fn() : undefined,
-      },
-    )
-    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(context as unknown as CanvasRenderingContext2D)
-    open({ pathname: '/chapter/u-5', state: { jump: { x: 200, y: 300 } } })
-
-    expect(document.querySelector('[data-jump-canvas]')).not.toBeNull()
-    expect(document.querySelector('[data-jump-canvas]')).toHaveAttribute('aria-hidden', 'true')
-    // The state is dropped, so going back or reloading does not jump again.
-    await vi.waitFor(() => expect(screen.getByTestId('where').dataset.state).toBe('null'))
-    await vi.waitFor(() => expect(document.querySelector('[data-jump-canvas]')).toBeNull(), { timeout: 2000 })
-    expect(await screen.findByRole('heading', { level: 1, name: 'Linear equations' })).toBeInTheDocument()
-  })
-
-  it('covers the chapter from the first paint, before any animation frame', async () => {
-    const fillRect = vi.fn()
-    const context = new Proxy(
-      {},
-      {
-        get: (_target, name) =>
-          name === 'fillRect'
-            ? fillRect
-            : name === 'createRadialGradient'
-              ? () => ({ addColorStop: () => {} })
-              : typeof name === 'string'
-                ? vi.fn()
-                : undefined,
-      },
-    )
-    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(context as unknown as CanvasRenderingContext2D)
-    // No animation frame ever runs.
-    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1)
-    open({ pathname: '/chapter/u-5', state: { jump: { x: 200, y: 300 } } })
-
-    expect(document.querySelector('[data-jump-canvas]')).not.toBeNull()
-    // The sky veil of frame 0 is already drawn over the whole window.
-    expect(fillRect).toHaveBeenCalledWith(0, 0, window.innerWidth, window.innerHeight)
+  it('goes back to the card it came from, under the same name', async () => {
+    star = { state: 'in_progress', unmetExercises: 2 }
+    open({ pathname: '/chapter/u-5', state: card })
     await screen.findByRole('heading', { level: 1, name: 'Linear equations' })
-  })
-
-  it('becomes a crossfade under reduced motion, with nothing drawn', async () => {
-    open({ pathname: '/chapter/u-5', state: { jump: { x: 200, y: 300 } } }, { reducedMotion: true })
-
-    expect(await screen.findByRole('heading', { level: 1, name: 'Linear equations' })).toBeInTheDocument()
-    expect(document.querySelector('[data-jump="crossfade"]')).toHaveAttribute('data-chapter-motion', 'crossfade')
-    expect(document.querySelector('[data-jump-canvas]')).toBeNull()
-    expect(HTMLCanvasElement.prototype.getContext).not.toHaveBeenCalled()
-  })
-
-  it('does not play for a chapter opened from a link', async () => {
+    const back = document.querySelector('[data-chapter-back]')
+    expect(back).toHaveAttribute('href', card.chapterFrom.star)
+    const named = back?.textContent
+    cleanup()
     open('/chapter/u-5')
+    await screen.findByRole('heading', { level: 1, name: 'Linear equations' })
+    expect(document.querySelector('[data-chapter-back]')).toHaveTextContent(named!)
+    expect(document.querySelector('[data-chapter-back]')).not.toHaveAttribute('href', card.chapterFrom.star)
+  })
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Linear equations' })).toBeInTheDocument()
-    expect(document.querySelector('[data-jump]')).toBeNull()
-    expect(document.querySelector('[data-jump-canvas]')).toBeNull()
+  it('goes back to the constellation once the star was lit here, and to the card if it was lit before', async () => {
+    star = { state: 'lit', unmetExercises: 0 }
+    open({ pathname: '/chapter/u-5', state: card })
+    await screen.findByRole('heading', { level: 1, name: 'Linear equations' })
+    expect(document.querySelector('[data-chapter-back]')).toHaveAttribute('href', card.chapterFrom.constellation)
+    cleanup()
+    open({ pathname: '/chapter/u-5', state: { chapterFrom: { ...card.chapterFrom, lit: true } } })
+    await screen.findByRole('heading', { level: 1, name: 'Linear equations' })
+    expect(document.querySelector('[data-chapter-back]')).toHaveAttribute('href', card.chapterFrom.star)
+  })
+
+  it('takes no other address from the state', () => {
+    for (const bad of ['https://evil.example/map/', '//evil.example', '/me', 3, null]) {
+      expect(backToCard({ chapterFrom: { ...card.chapterFrom, star: bad } }, false)).toBeNull()
+      expect(backToCard({ chapterFrom: { ...card.chapterFrom, constellation: bad } }, true)).toBeNull()
+    }
+    expect(backToCard(null, false)).toBeNull()
+  })
+
+  it('stands the star in the heading, out of a screen reader’s way, as full as the route', async () => {
+    completed = new Set(['l-1'])
+    open('/chapter/u-5')
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Linear equations' })
+    const inHeading = heading.closest('header')!.querySelector('[data-chapter-star]')!
+    expect(inHeading).toHaveAttribute('aria-hidden', 'true')
+    const ring = (root: Element) => root.querySelector('[data-flight-star-ring]')?.getAttribute('data-flight-star-ring')
+    expect(ring(inHeading)).toBe('33')
+    expect(ring(document.querySelector('[data-flight-destination]')!)).toBe('33')
   })
 })
 

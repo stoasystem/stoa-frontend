@@ -4,6 +4,7 @@ import { PageSkeleton } from '@/components/common/PageSkeleton'
 import { AppRoutes } from '@/app/router/AppRoutes'
 import { AuthBootstrap } from '@/app/router/AuthBootstrap'
 import { RouteArrival } from '@/app/router/RouteArrival'
+import { PassageHost } from '@/motion'
 import { RoleSwitcher } from '@/components/dev/RoleSwitcher'
 import { PageViewTracker } from '@/services/analytics/PageViewTracker'
 import { KnowledgeMapSourceProvider } from '@/features/starmap/readModelSource'
@@ -26,13 +27,16 @@ export function AppRouter() {
           * for the first time is celebrated once. The design preview builds its
           * own tree and supplies the demo source there. */}
         <LightingEventsProvider>
-          {/* #406: focus and a spoken name for each page the reader moves to. */}
-          <RouteArrival>
-            {/* Every page is loaded on demand, so one boundary covers them all. */}
-            <Suspense fallback={<PageSkeleton rows={4} />}>
-              <AppRoutes />
-            </Suspense>
-          </RouteArrival>
+          {/* Over the routes, so the way from one page into another outlives both (docs/agents/motion.md). */}
+          <PassageHost>
+            {/* #406: focus and a spoken name for each page the reader moves to. */}
+            <RouteArrival>
+              {/* Every page is loaded on demand, so one boundary covers them all. */}
+              <Suspense fallback={<PageSkeleton rows={4} />}>
+                <AppRoutes />
+              </Suspense>
+            </RouteArrival>
+          </PassageHost>
         </LightingEventsProvider>
       </KnowledgeMapSourceProvider>
     </BrowserRouter>

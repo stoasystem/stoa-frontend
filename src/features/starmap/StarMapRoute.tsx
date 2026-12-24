@@ -26,7 +26,9 @@ import { useLightingStage } from '@/features/starmap/lighting/useLightingStage'
 import { FindStarBubble } from '@/features/starmap/findStar/FindStarBubble'
 import { useFindStar } from '@/features/starmap/findStar/useFindStar'
 import { chapterPath } from '@/features/chapter/useChapter'
-import { CarouselLandingBubble, jumpFromCarousel } from '@/features/starmap/onboarding/CarouselLanding'
+import { useStarFlight } from '@/features/chapter/flight/useStarFlight'
+import { usePassageRunning } from '@/motion'
+import { CarouselLandingBubble } from '@/features/starmap/onboarding/CarouselLanding'
 import { ClusterHintBubble, useClusterHint } from '@/features/starmap/onboarding/ClusterHint'
 import { isNewcomer } from '@/features/starmap/onboarding/firstLanding'
 import { FirstLandingBubble } from '@/features/starmap/onboarding/FirstLandingBubble'
@@ -59,6 +61,9 @@ export type ClusterSceneState = { fromSky: true }
 
 export function StarMapRoute({ relations = false, longNames = false }: { relations?: boolean; longNames?: boolean } = {}) {
   const { t, i18n } = useTranslation('starmap')
+  const flight = useStarFlight()
+  // On the way back from a chapter: what the map plays on arrival waits until it is there.
+  const arriving = usePassageRunning()
   const params = useParams()
   const [search] = useSearchParams()
   const location = useLocation()
@@ -173,7 +178,8 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
         if (openLandingCluster(id, star, intoChapter)) return
       }
       if (intoChapter) {
-        navigate(chapterPath(starting.unitId), { state: jumpFromCarousel(id) })
+        flight(starting.unitId)()
+        navigate(chapterPath(starting.unitId))
         return
       }
       const state: ClusterSceneState = { fromSky: true }
@@ -181,7 +187,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
       if (star) query.set('star', star)
       navigate({ pathname: clusterPath(subjectOfNebula(map, id), id), search: star ? `?${query}` : location.search }, { state })
     },
-    [navigate, map, demo, location.search, zoomWentIn, landingCluster, openLandingCluster],
+    [navigate, map, demo, location.search, zoomWentIn, landingCluster, openLandingCluster, flight],
   )
   const firstDismiss = first.dismiss
   const dismissLanding = useCallback(() => {
@@ -329,7 +335,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
       }
       overlay={(locate, watch) => (
         <>
-          <LightingOverlay map={map} locate={locate} watch={watch} onReveal={firstReveal.onReveal} onBusy={setLightingBusy} />
+          {!arriving && <LightingOverlay map={map} locate={locate} watch={watch} onReveal={firstReveal.onReveal} onBusy={setLightingBusy} />}
           {hint.clusterId && canvasLevel === 1 && <ClusterHintBubble key={hint.clusterId} clusterId={hint.clusterId} changed={hint.changed} onDismiss={hint.dismiss} subjectHint={false} />}
           {first.cluster && !findStar.path && (
             <CarouselLandingBubble
