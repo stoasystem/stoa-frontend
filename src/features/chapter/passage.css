@@ -1,0 +1,19 @@
+/*
+ * The reading text over a question (stoa-backend#807) scrolls in its own box:
+ * at most two fifths of the window, so the question under it stays in view.
+ */
+[data-passage-text] {
+  max-height: min(40dvh, 420px);
+  overscroll-behavior: contain;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+[data-passage-text][hidden] {
+  display: none;
+}
+
+/* More of the text is below the edge: the last lines fade towards it. */
+[data-passage-text][data-more-below] {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), rgb(0 0 0 / 0.15));
+}

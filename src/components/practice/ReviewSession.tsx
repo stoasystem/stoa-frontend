@@ -35,6 +35,7 @@ import { Numerals } from '@/components/common/Numerals'
 import { answerFilled } from '@/components/practice/practiceLessonReducer'
 import { AnswerInput, BankText, bodyOnSky, drawnOnGrid, FeedbackCard, figureChoices, glass, type AnswerValue } from '@/features/chapter/answerControls'
 import { ExerciseFigure } from '@/features/chapter/ExerciseFigure'
+import { ExercisePassage } from '@/features/chapter/ExercisePassage'
 import { GridDrawingFigure } from '@/features/chapter/GridDrawingInput'
 import { MathRenderer } from '@/components/ui/MathRenderer'
 import { submitChallengeAnswer } from '@/services/practice/practiceApi'
@@ -397,6 +398,7 @@ function ReviewQuestion({
       className="flex flex-col gap-4 rounded-[var(--corner-card)] border px-[18px] py-5 text-on-sky shadow-[var(--shadow-hard)]"
       style={glass}
     >
+      {card.passage && <ExercisePassage passage={card.passage} subjectId={card.subjectId} />}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p id={promptId} className="m-0 min-w-0 flex-1 text-[17px] font-semibold leading-[1.4] text-on-sky">
           <BankText>{card.prompt}</BankText>
