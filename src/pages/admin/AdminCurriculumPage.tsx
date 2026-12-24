@@ -60,7 +60,7 @@ const starterManifest = JSON.stringify(
         subjectId: 'math',
         topicId: 'linear-equations',
         gradeLevel: 'lower_secondary',
-        publish: true,
+        publish: false,
         expectedPublishedVersionId: null,
         rollbackHint: 'restore previous published pointer',
         exercises: [

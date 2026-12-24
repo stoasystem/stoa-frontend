@@ -835,6 +835,7 @@
         "curriculum_capability_required": "Your account does not have the curriculum permission this action needs.",
         "stale_pointer": "Someone else published a different version in the meantime. Reload the worklist and check the current version.",
         "active_assignments_block_archive": "This lesson is still assigned to students and cannot be archived yet.",
+        "live_version_blocks_archive": "This version is live and students are reading it. Take the lesson offline or publish another version before archiving this one.",
         "curriculum_version_not_found": "This version no longer exists. Reload the worklist.",
         "curriculum_unit_not_found": "This curriculum unit no longer exists. Reload the worklist.",
         "validation_failed": "The content did not pass validation. Run the validation to see which fields are affected.",
