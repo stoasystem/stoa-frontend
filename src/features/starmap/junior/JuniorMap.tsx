@@ -132,9 +132,11 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
       const scroller = page.current
       // On a small screen the page scrolls: out of sight, it waits.
       if (!at || !scroller || at.y < scroller.scrollTop || at.y > scroller.scrollTop + scroller.clientHeight) return null
-      return { x: at.x, y: at.y, size: at.r * 1.2 }
+      // Its label keeps clear of the names.
+      const keepClear = plan.stops.map(({ x, y, r }, i) => ({ x0: x - (sizes[i]?.width ?? 0) / 2, x1: x + (sizes[i]?.width ?? 0) / 2, y0: y + r, y1: y + r + 5 + (sizes[i]?.height ?? 0) }))
+      return { x: at.x, y: at.y, size: at.r * 1.2, keepClear }
     },
-    [plan, order, regionOf],
+    [plan, order, regionOf, sizes],
   )
   const at = roles.indexOf('current')
   useJuniorLight(canvas, plan, { width: sky.width, height: sky.height, current: at, still, held: paused || busy || waitingRegionId !== null })
@@ -154,7 +156,7 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
     }
     const due = mostDueStar({ stars: map.stars.filter((star) => subjectOfNebula(map, star.nebulaId) === subjectId) })
     if (due) return { title: t('junior.allLit'), line: t('solarSystem.junior.again', { star: shortNameOf(due) }), action: { label: t('solarSystem.junior.repeat'), ...reviewWay({ subjectId, star: due }, map) } }
-    return { title: t('junior.allLit'), line: t('junior.lookAround'), action: { label: t('junior.wholeSky'), ...wholeSky } }
+    return { title: t('junior.allLit'), line: t('junior.lookAround'), action: { label: t('solarSystem.junior.start'), ...wholeSky } }
   })()
 
   const learned = stops.filter(({ progress }) => progress.state === 'done').length
@@ -215,7 +217,7 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
             style={{ paddingBottom: `calc(var(--page-bottom-inset, 0px) + var(--space-12) + ${notice}px)` }}
           >
             <MurmiSays mood="pointing" {...says} />
-            {!corner && (
+            {box.width > 0 && !corner && (
               <div className="mt-2 flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
                 {reminder && <div className="mr-auto flex">{reminder}</div>}
                 {wholeLink}
@@ -247,7 +249,9 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
               ))}
             </ol>
           </div>
-          <LightingOverlay map={map} locate={locate} onReveal={onReveal} onBusy={setBusy} />
+          <div className="pointer-events-none absolute inset-0 z-5">
+            <LightingOverlay map={map} locate={locate} onReveal={onReveal} onBusy={setBusy} />
+          </div>
         </div>
       </div>
       {corner && (

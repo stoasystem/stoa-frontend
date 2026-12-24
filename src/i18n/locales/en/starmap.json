@@ -568,7 +568,7 @@
     "started": "{{name}}: started, {{lit}} of {{total}} stars lit",
     "again": "{{name}}: practise this again",
     "ahead": "{{name}}: still to come",
-    "review_one": "Practise {{count}} card again",
-    "review_other": "Practise {{count}} cards again"
+    "review_one": "Practise {{count}} card",
+    "review_other": "Practise {{count}} cards"
   }
 }

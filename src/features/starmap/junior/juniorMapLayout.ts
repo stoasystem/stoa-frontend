@@ -36,7 +36,7 @@ const NAME_GAP = 5
 const RIM = 5
 const EDGE = 12
 
-const PHONE = { small: 25, large: 50, most: 1.45, columns: [0.24, 0.76], middle: 0.5, step: 1.5, gap: 8, slack: 26 } as const
+const PHONE = { small: 25, large: 50, most: 1.45, least: 0.82, columns: [0.24, 0.76], middle: 0.5, step: 1.5, gap: 8, slack: 26 } as const
 const WIDE = {
   small: 48,
   large: 102,
@@ -159,7 +159,7 @@ function placePhone(stops: readonly LayoutStop[], width: number, height: number,
   }
   let scale: number = PHONE.most
   let fit = at(scale, 0)
-  while (fit.bottom > height && scale > 1) fit = at((scale = Math.max(1, scale - 0.05)), 0)
+  while (fit.bottom > height && scale > PHONE.least) fit = at((scale = Math.max(PHONE.least, scale - 0.05)), 0)
   // Room left over goes between the rows.
   if (fit.bottom < height) {
     const free = at(scale, Math.min(PHONE.slack, (height - fit.bottom) / 2))

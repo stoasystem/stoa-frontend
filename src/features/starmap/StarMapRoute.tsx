@@ -326,14 +326,19 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   // Nor on a sky not confirmed yet (#757): nothing guiding shows on the last sky kept.
   const zoomGuide = pathUp || provisional || sceneUp || firstLandingUp || findStarUp || hintUp || reminderBubble || lightingBusy || firstReveal.target || contextTip ? null : zoomHint.guide
 
-  // From the path to the whole map and back it is one page to the router: the focus is looked after here.
+  // The path and the map are one page to the router: between them the pressed link is gone, and the focus is
+  // looked after here -- on the way back from where it went, or on the way there again.
   const wasPath = useRef(pathUp)
   useEffect(() => {
     if (wasPath.current === pathUp) return
     wasPath.current = pathUp
-    const active = document.activeElement
-    if (active !== null && active !== document.body) return
-    document.querySelector<HTMLElement>(pathUp ? '[data-junior-whole]' : '[data-junior-back]')?.focus({ preventScroll: true })
+    // The next frame: the path places its way to the whole map once it knows its size.
+    const handle = requestAnimationFrame(() => {
+      const active = document.activeElement
+      if (active !== null && active !== document.body) return
+      document.querySelector<HTMLElement>(pathUp ? '[data-junior-whole]' : '[data-junior-back], [data-starmap-map-link]')?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(handle)
   }, [pathUp])
 
   if (status === 'pending') return <StarMapLoading />
