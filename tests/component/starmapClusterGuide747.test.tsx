@@ -37,6 +37,7 @@ import type { KnowledgeMapResponse } from '@/types/practice'
 import type { StudentProfile } from '@/types/student'
 import { createFakeAskServer, type FakeAskServer } from '../fakes/askServer'
 import { GRADES } from '../fakes/profileChoices'
+import { guideAlreadyOver } from '../fakes/guide'
 
 vi.mock('@/services/analytics/analyticsClient', () => ({ trackEvent: vi.fn() }))
 vi.mock('@/services/practice/practiceApi', async (importOriginal) => ({
@@ -166,6 +167,7 @@ beforeEach(async () => {
     accessToken: 'token',
     isAuthenticated: true,
   })
+  guideAlreadyOver(OWNER)
 })
 
 afterEach(() => {

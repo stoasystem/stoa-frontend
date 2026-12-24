@@ -27,6 +27,7 @@ import { getKnowledgeMap } from '@/services/practice/practiceApi'
 import { useAuthStore } from '@/store/authStore'
 import type { KnowledgeMapResponse } from '@/types/practice'
 import { fakeClock, recordingRenderer, THEME } from './starmapHarness'
+import { guideAlreadyOver } from '../fakes/guide'
 
 vi.mock('@/services/analytics/analyticsClient', () => ({ trackEvent: vi.fn() }))
 vi.mock('@/services/practice/practiceApi', async (importOriginal) => ({
@@ -51,6 +52,7 @@ const CLUSTERS = CLUSTER_TABLE.filter((d) => d.clusterId.startsWith('math-')).ma
 
 beforeEach(async () => {
   await i18n.changeLanguage('en')
+  guideAlreadyOver('u-1')
 })
 
 afterEach(async () => {

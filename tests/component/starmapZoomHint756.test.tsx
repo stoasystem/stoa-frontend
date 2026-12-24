@@ -48,6 +48,7 @@ import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
 import type { KnowledgeMapResponse } from '@/types/practice'
 import { useAuthStore } from '@/store/authStore'
 import { fakeClock, recordingRenderer, skyMap, THEME } from './starmapHarness'
+import { guideAlreadyOver } from '../fakes/guide'
 
 vi.mock('@/services/practice/practiceApi', async (original) => ({
   ...(await original<typeof import('@/services/practice/practiceApi')>()),
@@ -89,6 +90,7 @@ beforeEach(async () => {
   vi.mocked(getReviewSummary).mockReset()
   vi.mocked(getReviewSummary).mockResolvedValue({ dueCount: 0, scheduledCount: 0, nextDueAt: '' })
   reveal.fake = null
+  guideAlreadyOver(OWNER)
 })
 
 afterEach(() => {
