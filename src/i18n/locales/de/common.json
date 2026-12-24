@@ -33,6 +33,15 @@
       "empty": "Schreib zuerst deine Frage, dann senden.",
       "busy": "Das wird noch gesendet. Versuch es gleich noch einmal."
     },
+    "choices": {
+      "photo": "Foto",
+      "talk": "Sprechen",
+      "write": "Schreiben",
+      "stop": "Stopp",
+      "stopHint": "Fertig? Drück auf «Stopp». Nach 20 Sekunden hört die Aufnahme von selbst auf.",
+      "draftWaiting": "dein Text wartet noch",
+      "back": "Zurück zur Auswahl"
+    },
     "dictation": {
       "label": "Mit der Stimme fragen",
       "windows": "Lieber sprechen? Drück Win + H und sag deine Frage.",

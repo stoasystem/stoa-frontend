@@ -33,6 +33,15 @@
       "empty": "Écris d’abord ta question, puis envoie-la.",
       "busy": "C’est encore en cours d’envoi. Réessaie dans un instant."
     },
+    "choices": {
+      "photo": "Photo",
+      "talk": "Parler",
+      "write": "Écrire",
+      "stop": "Stop",
+      "stopHint": "Fini ? Appuie sur « Stop ». L’enregistrement s’arrête tout seul après 20 secondes.",
+      "draftWaiting": "ton texte est toujours là",
+      "back": "Retour aux choix"
+    },
     "dictation": {
       "label": "Poser ta question à voix haute",
       "windows": "Tu préfères parler ? Appuie sur Win + H et dis ta question.",

@@ -3,6 +3,7 @@
  * Components and Sizes, for looking at side by side with them (#18). Dev
  * server only: open /src/dev/components.html. `?view=shell` shows the app shell
  * on a light page, `?view=sky` over the sky; `&role=` picks the account.
+ * `?view=junior` shows the primary tier's shared parts (#902, `juniorParts.tsx`).
  *
  * Offline like the design preview (#135): `takePageOffline()` gives the page
  * its own empty in-memory storage and answers every backend request from the
@@ -452,13 +453,19 @@ async function start() {
     )
   }
 
+  const { JuniorParts } = await import('@/dev/juniorParts')
+  const language = params.get('lang') ?? 'en'
+  if (view === 'junior') await (await import('@/i18n')).default.changeLanguage(language)
+
   const root = document.getElementById('root')
   if (!root) return
   createRoot(root).render(
     <StrictMode>
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <BrowserRouter>
-          {view === 'components' ? <Components /> : <ShellPage sky={view === 'sky'} />}
+          {view === 'junior' ? (
+            <JuniorParts language={language} only={params.get('case')} voice={galleryVoice} />
+          ) : view === 'components' ? <Components /> : <ShellPage sky={view === 'sky'} />}
         </BrowserRouter>
       </QueryClientProvider>
     </StrictMode>,
