@@ -182,7 +182,8 @@ describe('Ask from the planet', () => {
     const risen = screen.getByRole('dialog', { name: 'Ask' })
     expect(risen).toHaveAttribute('aria-modal', 'true')
     expect(risen).toHaveAttribute('data-ask-surface', 'rise')
-    expect(risen).toHaveAttribute('data-ask-motion', 'rise')
+    // Its motion is `src/motion`'s (`askMotion.test.tsx`), not an animation of its own.
+    expect(risen).not.toHaveAttribute('data-ask-motion')
     // The composer's width and line: 640 at most, centred, its bottom where the composer stood.
     expect(risen.style.maxWidth).toBe('640px')
     expect(risen.style.marginLeft).toBe('auto')
@@ -708,20 +709,6 @@ describe('beside the map, after a star was followed from Ask (#660)', () => {
   })
 })
 
-describe('the rise from the docked composer, in motion (#660)', () => {
-  const css = readFileSync('src/index.css', 'utf8')
-
-  it('grows up from the composer and fades in', () => {
-    expect(css).toMatch(/\[data-ask-motion="rise"\]\s*\{\s*animation: ask-rise-in /)
-    expect(css).toMatch(/@keyframes ask-rise-in \{\s*from \{\s*opacity: 0;\s*clip-path: inset\(calc\(100% - 46px\)/)
-  })
-
-  it('is a crossfade under reduced motion, as the panel and the sheet are', () => {
-    const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)', css.indexOf('ask-rise-in')))
-    expect(reduced).toMatch(/^@media \(prefers-reduced-motion: reduce\) \{\s*\[data-ask-motion\] \{\s*animation: ask-fade-in /)
-  })
-})
-
 describe('full screen (#676)', () => {
   const toggle = (within_: HTMLElement, name: 'Full screen' | 'Leave full screen') =>
     within(within_).getByRole('button', { name })
@@ -836,7 +823,10 @@ describe('full screen (#676)', () => {
 
     await userEvent.click(toggle(sheet, 'Full screen'))
 
-    expect(sheet.querySelector<HTMLElement>('[data-ask-composer-area]')!.style.padding).toBe('0px 12px 34px')
+    const area = sheet.querySelector<HTMLElement>('[data-ask-composer-area]')!
+    expect([area.style.paddingTop, area.style.paddingLeft, area.style.paddingRight]).toEqual(['0px', '12px', '12px'])
+    // As high as the docked composer it opened from: one composer, in one place (src/motion).
+    expect(area.style.paddingBottom).toBe('34px')
   })
 
   it('takes the phone sheet to 100% and back to 72%', async () => {
@@ -963,7 +953,6 @@ describe('full screen (#676)', () => {
     }
   })
 })
-
 describe('a conversation of no particular subject (stoa-backend#729)', () => {
   it('is listed and opens under its own title', async () => {
     const any = { id: 'c-any', title: 'Why is 7 prime?', subject: null, grade: '8', updatedAt: '2026-09-21T10:00:00.000Z' }

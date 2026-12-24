@@ -7,7 +7,7 @@ import { Murmi } from '@/components/brand/Murmi'
 import { COMPOSER } from '@/components/base/sizes'
 import { UsagePeriodPausedNotice } from '@/components/usagePeriod/UsagePeriodRenewal'
 import { AskPanel } from '@/features/ask/AskPanel'
-import { AskRecent, recentFieldKeys } from '@/features/ask/AskRecent'
+import { ASK_RECENT_STAND, AskRecent, recentFieldKeys } from '@/features/ask/AskRecent'
 import { AskReopen } from '@/features/ask/AskReopen'
 import { useClearOfControls } from '@/features/ask/clearOfControls'
 import { AskMakeWayContext } from '@/features/ask/askMakeWay'
@@ -159,7 +159,9 @@ export function AskHost({
   const examplesLabel = useId()
   const page = useRef<HTMLDivElement>(null)
   const examplesArea = useRef<HTMLDivElement>(null)
-  useClearOfControls(examplesArea, page, offering)
+  // The microphone's bubble over the docked field (#789): the examples wait under it.
+  const [micBubble, setMicBubble] = useState(false)
+  useClearOfControls(examplesArea, page, offering && !micBubble)
   useEffect(() => {
     if (open) endExamples()
   }, [open, endExamples])
@@ -213,8 +215,8 @@ export function AskHost({
     anchor: '[data-composer]',
     backdrop: [backdrop, () => document.querySelector<HTMLElement>('[data-top-bar-dim]')],
     behind: page,
-    // Risen, it comes up as it always has (`ask-rise-in`).
-    entrance: !wide,
+    // At /ask it is the page's own, there from the start.
+    entrance: entry !== 'direct',
     // Dragged down from full screen, the sheet goes back to 72% first.
     detent: sheet && fullScreen ? { fraction: ASK_FULL_SCREEN.lowered, onReach: fullScreenState.leave } : undefined,
     // Gone from /ask meanwhile: closing would leave the page it went to.
@@ -244,8 +246,16 @@ export function AskHost({
     },
     [dockedField],
   )
+  // The microphone's bubble stands over the field where the latest
+  // conversations and the examples do (#789): one at a time. The microphone
+  // pressed puts the conversations away; while its bubble is up, a press on
+  // the field does not bring them, and the examples wait under it.
+  const onMicBubble = useCallback((shown: boolean) => {
+    setMicBubble(shown)
+    if (shown) setRecentOpen(false)
+  }, [])
   // Gone with Ask open, or with the period paused (the field is shut then).
-  const recentShown = recentOpen && !open && !paused
+  const recentShown = recentOpen && !open && !paused && !micBubble
 
   // An input method (Chinese, Japanese, a dead key for an accent) is still
   // composing while its first characters arrive; opening Ask then would move
@@ -358,11 +368,11 @@ export function AskHost({
               }
             >
               <div
-                className={wide ? 'relative col-start-2 min-w-0' : 'relative min-w-0 flex-1'}
+                className={`relative min-w-0 ${wide ? 'col-start-2' : 'flex-1'} ${ASK_RECENT_STAND}`}
                 data-ask-guide={offering || undefined}
                 onKeyDown={onDockedKeyDown}
               >
-                {offering && (
+                {offering && !micBubble && (
                   // Out of the flow, so the dock's box stays the composer's; the
                   // band itself lets taps through to the map, its examples take them.
                   <div
@@ -410,9 +420,7 @@ export function AskHost({
                     </ul>
                   </div>
                 )}
-                {recentShown && (
-                  <AskRecent id={recentId} field={dockedField} onSelect={openRecent} onClose={closeRecent} />
-                )}
+                <AskRecent open={recentShown} id={recentId} field={dockedField} onSelect={openRecent} onClose={closeRecent} />
                 {paused && usagePeriod.entitlement && (
                   <UsagePeriodPausedNotice
                     id={pausedNoticeId}
@@ -432,7 +440,7 @@ export function AskHost({
                   onCompositionEnd={onDockedCompositionEnd}
                   onSubmit={(value) => controller.openWithDraft(value)}
                   onFieldClick={() => {
-                    if (!offering) setRecentOpen(true)
+                    if (!offering && !micBubble) setRecentOpen(true)
                   }}
                   onFieldKeyDown={(event) => {
                     if (recentShown) recentFieldKeys(event, recentId, () => setRecentOpen(false))
@@ -443,6 +451,7 @@ export function AskHost({
                   onPhone={offered.phone ? () => handOver({ kind: 'phone' }) : undefined}
                   dictation
                   voice={voice}
+                  onBubbleChange={onMicBubble}
                   label={t('ask.composerLabel')}
                   placeholder={
                     offering
@@ -473,7 +482,6 @@ export function AskHost({
           <div
             ref={backdrop}
             data-ask-backdrop
-            data-ask-motion={rise ? 'dim' : undefined}
             aria-hidden="true"
             onClick={leave}
             className="absolute inset-0"
@@ -494,7 +502,7 @@ export function AskHost({
               data-ask-surface={rise ? 'rise' : 'panel'}
               data-ask-entry={entry}
               data-ask-conversation={controller.conversationId ?? ''}
-              data-ask-motion={rise ? 'rise' : 'panel'}
+              data-ask-motion={rise ? undefined : 'panel'}
               data-ask-full-screen={fullScreen || undefined}
               {...motion.surfaceProps}
               onKeyDown={onKeyDown}

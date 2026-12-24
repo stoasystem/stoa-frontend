@@ -5,7 +5,7 @@ import { focusFieldAt, type ComposerCursor } from '@/components/base/composerCur
 import { ComposerPlace } from '@/components/base/ComposerPlace'
 import { UsagePeriodPausedNotice } from '@/components/usagePeriod/UsagePeriodRenewal'
 import { AskPanel } from '@/features/ask/AskPanel'
-import { AskRecent, recentFieldKeys } from '@/features/ask/AskRecent'
+import { ASK_RECENT_STAND, AskRecent, recentFieldKeys } from '@/features/ask/AskRecent'
 import { AskReopen } from '@/features/ask/AskReopen'
 import {
   ASK_PANEL,
@@ -230,8 +230,14 @@ export function StageWithAsk({
     },
     [dockedField],
   )
+  // The microphone's bubble stands in the same place (#789): one at a time, as on the star map.
+  const [micBubble, setMicBubble] = useState(false)
+  const onMicBubble = useCallback((shown: boolean) => {
+    setMicBubble(shown)
+    if (shown) setRecentOpen(false)
+  }, [])
   // Gone with Ask open, during a quiz, or with the period paused (the field is shut).
-  const recentShown = recentOpen && !open && !off && !paused
+  const recentShown = recentOpen && !open && !off && !paused && !micBubble
 
   const onDockedChange = useCallback(
     (value: string) => {
@@ -251,6 +257,10 @@ export function StageWithAsk({
         data-stage-layout={side ? 'side' : 'phone'}
         inert={sheet || undefined}
         className="relative flex min-w-0 flex-1 flex-col bg-sky text-on-sky"
+        // Always a layer of its own on a phone, where it steps back behind the
+        // sheet: becoming one then paints and rasters the whole exercise anew,
+        // holding the frame the sheet opens in (as the star map's, `AskHost`).
+        style={side ? undefined : { backfaceVisibility: 'hidden' }}
       >
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>
         <StageAskTipStatus shown={tipShown} />
@@ -279,10 +289,8 @@ export function StageWithAsk({
                 />
               )}
               <div className="flex items-center gap-2">
-              <div className="relative min-w-0 flex-1">
-              {recentShown && (
-                <AskRecent id={recentId} field={dockedField} onSelect={openRecent} onClose={closeRecent} />
-              )}
+              <div className={`relative min-w-0 flex-1 ${ASK_RECENT_STAND}`}>
+              <AskRecent open={recentShown} id={recentId} field={dockedField} onSelect={openRecent} onClose={closeRecent} />
               <Composer
                 cursor={cursor}
                 disabled={Boolean(off) || paused}
@@ -300,13 +308,16 @@ export function StageWithAsk({
                   if (value.trim().length > 0) controller.openWithDraft(value)
                 }}
                 onSubmit={(value) => controller.openWithDraft(value)}
-                onFieldClick={() => setRecentOpen(true)}
+                onFieldClick={() => {
+                  if (!micBubble) setRecentOpen(true)
+                }}
                 onFieldKeyDown={(event) => {
                   if (recentShown) recentFieldKeys(event, recentId, () => setRecentOpen(false))
                 }}
                 fieldPopup={off || paused ? undefined : { id: recentId, expanded: recentShown }}
                 dictation
                 voice={voice}
+                onBubbleChange={onMicBubble}
                 label={t('ask.composerLabel')}
                 placeholder={t('ask.practice.placeholder')}
               />

@@ -849,6 +849,7 @@
         "curriculum_capability_required": "Il tuo account non ha l’autorizzazione al programma necessaria per questa azione.",
         "stale_pointer": "Nel frattempo è stata pubblicata un’altra versione. Ricarica la lista di lavoro e controlla la versione attuale.",
         "active_assignments_block_archive": "Questa lezione è ancora assegnata ad allievi e non può ancora essere archiviata.",
+        "live_version_blocks_archive": "Questa versione è online e gli allievi la stanno leggendo. Metti la lezione offline o pubblica un’altra versione prima di archiviare questa.",
         "curriculum_version_not_found": "Questa versione non esiste più. Ricarica la lista di lavoro.",
         "curriculum_unit_not_found": "Questa unità del programma non esiste più. Ricarica la lista di lavoro.",
         "validation_failed": "Il contenuto non ha superato la validazione. Avvia la validazione per vedere i campi interessati.",

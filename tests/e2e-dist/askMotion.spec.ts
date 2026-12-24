@@ -59,17 +59,105 @@ test('the phone sheet grows from the composer, follows the finger, and goes home
   expect(await page.locator('[data-ask-page]').evaluate((element) => element.style.transform)).toBe('')
 })
 
-test('risen Ask goes back into the composer on a desktop', async ({ page, backend }) => {
+type Risen = { top: number; bottom: number; clip: string; opacity: number; dim: number }
+/** Records risen Ask frame by frame, as it is drawn: where its top edge is seen, and how dark the map is. */
+async function watchRisen(page: Page) {
+  await page.evaluate(`
+    window.__risen = []
+    const look = () => {
+      const one = document.querySelector('[data-ask-surface="rise"]')
+      if (one) {
+        const drawn = getComputedStyle(one)
+        const cut = drawn.clipPath.startsWith('inset(') ? drawn.clipPath.slice(6).split(' round ')[0].split(' ').map(parseFloat) : [0]
+        const box = one.getBoundingClientRect()
+        window.__risen.push({
+          top: box.top + Math.max(0, cut[0]), bottom: box.bottom, clip: drawn.clipPath, opacity: Number(drawn.opacity),
+          dim: Number(getComputedStyle(document.querySelector('[data-ask-backdrop]')).opacity),
+        })
+      }
+      requestAnimationFrame(look)
+    }
+    look()
+  `)
+}
+const risen = (page: Page) => page.evaluate<Risen[]>('window.__risen.splice(0)')
+
+test('risen Ask grows out of the composer on a desktop and goes back into it', async ({ page, backend }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.setViewportSize({ width: 1280, height: 800 })
   new StudentWorld(backend).install()
   await signInOnTheMap(page)
-  await field(page, '[data-ask-docked]').fill('Why')
-  await expect(page.locator('[data-ask-surface="rise"]')).toBeVisible()
+  const dock = (await page.locator('[data-ask-docked] [data-composer]').boundingBox())!
+  await watchRisen(page)
+
+  await field(page, '[data-ask-docked]').click()
+  await page.keyboard.type('Why is that so', { delay: 15 })
+  await settled(page)
+  await expect(field(page, '[data-ask-surface]')).toHaveValue('Why is that so')
+  await expect(field(page, '[data-ask-surface]')).toBeFocused()
+  const place = (await page.locator('[data-ask-surface]').boundingBox())!
+  const opening = await risen(page)
+  // Seen low over the composer first, then on the way, only ever upwards, the map darkening with it.
+  expect(opening[0].top).toBeGreaterThan(dock.y - 200)
+  expect(opening.filter((frame) => frame.top > place.y + 20 && frame.top < dock.y - 20).length).toBeGreaterThan(3)
+  for (const [index, frame] of opening.entries()) if (index) expect(frame.top).toBeLessThanOrEqual(opening[index - 1].top + 0.5)
+  expect(opening[0].dim).toBeLessThan(0.5)
+  expect(opening[opening.length - 1]).toMatchObject({ clip: 'none', opacity: 1, dim: 1 })
+
   await page.keyboard.press('Escape')
   await expect(page.locator('[data-ask-surface]')).toHaveCount(0)
   await expect(field(page, '[data-ask-docked]')).toBeFocused()
-  await expect(field(page, '[data-ask-docked]')).toHaveValue('Why')
+  await expect(field(page, '[data-ask-docked]')).toHaveValue('Why is that so')
+  expect((await risen(page)).filter((frame) => frame.top > place.y + 20).length).toBeGreaterThan(3)
+})
+
+test('risen Ask closed halfway up turns round there', async ({ page, backend }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  new StudentWorld(backend).install()
+  await signInOnTheMap(page)
+  await watchRisen(page)
+  // Closed from the page itself, on the way: halfway is over before a key sent from here arrives.
+  await page.evaluate(`
+    const look = () => {
+      const one = document.querySelector('[data-ask-surface="rise"]')
+      const cut = one && parseFloat(one.style.clipPath.slice(6))
+      if (cut > 100 && cut < 500) document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      else requestAnimationFrame(look)
+    }
+    look()
+  `)
+  await field(page, '[data-ask-docked]').click()
+  await page.keyboard.type('W')
+  await expect.poll(() => page.evaluate('window.__risen.length')).toBeGreaterThan(3)
+  await expect(page.locator('[data-ask-surface]')).toHaveCount(0)
+  await expect(field(page, '[data-ask-docked]')).toBeFocused()
+  await expect(field(page, '[data-ask-docked]')).toHaveValue('W')
+  const tops = (await risen(page)).map((frame) => frame.top)
+  const highest = tops.indexOf(Math.min(...tops))
+  // It never got there, and went down again from where it was.
+  expect(tops[highest]).toBeGreaterThan(120)
+  expect(tops.length - highest).toBeGreaterThan(3)
+  for (let index = highest + 1; index < tops.length; index += 1) expect(tops[index]).toBeGreaterThanOrEqual(tops[index - 1] - 0.5)
+})
+
+test('risen Ask fades with less motion asked for, and at /ask is simply there', async ({ page, backend }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  new StudentWorld(backend).install()
+  await signInOnTheMap(page)
+  await watchRisen(page)
+  await field(page, '[data-ask-docked]').fill('Why')
+  await settled(page)
+  const fading = await risen(page)
+  expect(fading.every((frame) => frame.clip === 'none')).toBe(true)
+  expect(fading.filter((frame) => frame.opacity > 0.05 && frame.opacity < 0.95).length).toBeGreaterThan(3)
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/ask')
+  await watchRisen(page)
+  await settled(page)
+  expect((await risen(page)).every((frame) => frame.clip === 'none' && frame.opacity === 1 && frame.dim === 1)).toBe(true)
 })
 
 for (const { name, ...viewport } of [

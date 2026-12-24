@@ -4,9 +4,9 @@ import type { BreadcrumbItem } from '@/components/common/Breadcrumbs'
 
 /*
  * A child's pages opened from Reports carry `?from=reports` (#411): the bar
- * keeps Reports lit (its manifest entry's `from`), the breadcrumb starts at
- * Reports, and Back leads there, not to Overview or the child's summary. A
- * page opened from Overview, or with no marker, is Overview's, as before.
+ * keeps Reports lit (its manifest entry's `from`) and the breadcrumb, the one
+ * way back (#790), starts at Reports. A page opened from Overview, or with no
+ * marker, is Overview's; the root is called what that page is titled.
  */
 export const FROM_REPORTS = 'reports'
 const REPORTS_PATH = '/parent/reports'
@@ -20,12 +20,12 @@ export function useReportsTrail() {
   const { t } = useTranslation('parent')
   const [params] = useSearchParams()
   const onTrail = params.get('from') === FROM_REPORTS
-  const reports = { label: t('reports.title'), to: REPORTS_PATH }
+  const root: BreadcrumbItem = onTrail
+    ? { label: t('reports.title'), to: REPORTS_PATH }
+    : { label: t('dashboardTitle'), to: '/parent' }
   return {
-    /** The breadcrumb's first item: Reports, or the page's own. */
-    root: (own: BreadcrumbItem): BreadcrumbItem => (onTrail ? reports : own),
-    /** Where Back leads: Reports, or the page's own way. */
-    back: (own: { label: string; to: string }) => (onTrail ? reports : own),
+    /** The breadcrumb's first item: Reports, or the Overview. */
+    root,
     /** A link to another of the child's pages, kept on the trail. */
     keep: (path: string) => (onTrail ? fromReports(path) : path),
   }

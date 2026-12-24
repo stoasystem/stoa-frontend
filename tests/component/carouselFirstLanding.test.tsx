@@ -144,7 +144,7 @@ describe('the carousel’s primary button during a newcomer’s first landing', 
     const primary = card.querySelector<HTMLButtonElement>('[data-carousel-primary="start"]')
     expect(primary, 'a newcomer is offered to start').not.toBeNull()
     const map = demoClusterMap('en')
-    const startUnitId = regionProgress({ ...map, stars: map.stars.map((star) => ({ ...star, state: 'ready' as const })) }, card.dataset.carouselRegion!).startUnitId!
+    const startUnitId = regionProgress({ ...map, stars: map.stars.map((star) => ({ ...star, state: 'ready' as const })) }, card.dataset.carouselRegion!).nextUnitId!
 
     act(() => {
       fireEvent.click(primary!)
@@ -239,8 +239,8 @@ describe('the carousel’s primary button names its star to the page', () => {
     const newcomer = { ...map, stars: map.stars.map((star) => ({ ...star, state: 'ready' as const, progress: 0 })) }
     const laid = layoutConstellationSky(newcomer, 'en', { seed: 116 })
     const full: StarMap = { ...newcomer, nebulae: laid.nebulae, stars: laid.stars, figures: laid.figures }
-    const regionId = full.nebulae.find((nebula) => regionById(nebula.topicId) && regionProgress(full, nebula.topicId).startUnitId)!.topicId
-    return { map: full, regionId, startUnitId: regionProgress(full, regionId).startUnitId! }
+    const regionId = full.nebulae.find((nebula) => regionById(nebula.topicId) && regionProgress(full, nebula.topicId).nextUnitId)!.topicId
+    return { map: full, regionId, startUnitId: regionProgress(full, regionId).nextUnitId! }
   }
 
   function mount(map: StarMap, regionId: string, onOpen?: (regionId: string, unitId: string) => boolean) {
@@ -249,7 +249,7 @@ describe('the carousel’s primary button names its star to the page', () => {
         <MemoryRouter initialEntries={['/map/math?points=10']}>
           <Where />
           <Routes>
-            <Route path="*" element={<Carousel map={map} regionId={regionId} prevId={null} nextId={null} wide slotY={200} titleTop={120} onTurn={() => {}} onTurnTo={() => {}} onZoomIn={() => {}} onOpen={onOpen} />} />
+            <Route path="*" element={<Carousel map={map} regionId={regionId} prevId={null} nextId={null} wide slotY={200} titleTop={120} onTurn={() => {}} onZoomIn={() => {}} onOpen={onOpen} />} />
           </Routes>
         </MemoryRouter>
       </I18nextProvider>,

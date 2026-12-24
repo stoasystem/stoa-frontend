@@ -111,8 +111,7 @@ describe.each(SCREENS)('路线占满手机画布：%s', (_, screen) => {
           const star = members.find((i) => i !== leg.from && i !== leg.to && Math.hypot(frame.x[i] - p.x, frame.y[i] - p.y) < r)
           const name = names.find((n) => p.x > n.x0 && p.x < n.x1 && p.y > n.y0 && p.y < n.y1)
           if (star !== undefined) wrong.push(`${regionId}: 「${scene.names[leg.from]}」出发的线穿过「${scene.names[star]}」`)
-          // 320 宽、三行的星座名字放不下时仍会压线（名字有描边，画在线上面）；星和星名都还在。
-          if (name && screen.width > 320) wrong.push(`${regionId}: 「${scene.names[leg.from]}」出发的线穿过名字「${scene.names[name.star]}」`)
+          if (name) wrong.push(`${regionId}: 「${scene.names[leg.from]}」出发的线穿过名字「${scene.names[name.star]}」`)
           if (star !== undefined || name) break
         }
       }

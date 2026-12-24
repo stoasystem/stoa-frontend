@@ -407,7 +407,6 @@
     "left_many": "Encore {{count}} étoiles",
     "light": "Allumer",
     "startAt": "Commence par {{star}}",
-    "firstLearn": "D’abord {{name}}",
     "all": "Les {{count}} constellations",
     "badge": "{{name}}, {{lit}} étoiles allumées sur {{total}}",
     "badgeDone": "{{name}}, collectée",
@@ -422,7 +421,6 @@
   },
   "canvas137": {
     "collected": "Collectée",
-    "locked": "Verrouillée",
     "state": {
       "lit": "Allumée",
       "inProgress": "En cours",

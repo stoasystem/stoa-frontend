@@ -53,13 +53,12 @@ import { ConstellationSearch, FIND_BUTTON } from '@/features/starmap/components/
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { StarSheet } from '@/features/starmap/components/StarSheet'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
-import { glowingNext } from '@/features/starmap/constellation/regions'
+import { nextStarOf } from '@/features/starmap/constellation/regions'
 import { ConstellationNav } from '@/features/starmap/components/ConstellationNav'
-import { RegionHeading, regionMembers, regionProgressOf, withoutStar, type ZoomLevel } from '@/features/starmap/components/RegionShell'
+import { RegionHeading, regionMembers, withoutStar, type ZoomLevel } from '@/features/starmap/components/RegionShell'
 import { subjectStepOf, useSubjectArrows, useSubjectStep } from '@/features/starmap/components/SubjectStep'
 import { Carousel } from '@/features/starmap/components/CarouselCard'
 import { ConstellationTree } from '@/features/starmap/components/ConstellationTree'
-import { carouselHome } from '@/features/starmap/constellation/layoutConstellationSky'
 import { nebulaLabel, starLabel } from '@/features/starmap/components/labels'
 import { chainSteps } from '@/features/starmap/model/missingStars'
 import { nebulaLinks } from '@/features/starmap/model/links'
@@ -75,7 +74,7 @@ import type { StarMapRenderer, StarMapTheme } from '@/features/starmap/render/ty
 import type { ClusterPanels } from '@/features/starmap/view/camera'
 import { nebulaDiscs } from '@/features/starmap/view/geometry'
 import { arrowDirection, courseNebulae, nearestInDirection } from '@/features/starmap/view/keyboardOrder'
-import { isWide, nebulaFocusSpot, NEBULA_FOCUS_HEIGHT, outerTarget, pathForTarget, sheetBand, starHintSpot, starLinkSize, type LayerTarget, type StarCardFocus } from '@/features/starmap/view/layers'
+import { compactRoutes, isWide, nebulaFocusSpot, NEBULA_FOCUS_HEIGHT, outerTarget, pathForTarget, sheetBand, starHintSpot, starLinkSize, type LayerTarget, type StarCardFocus } from '@/features/starmap/view/layers'
 import { bubbleKeepout, CAROUSEL, carouselSlot, CHOICE, CLUSTER_FRAME, SHEET, ZOOM } from '@/features/starmap/view/semanticZoom'
 import { ringNeighbour, SKY_WRAP } from '@/features/starmap/view/sky'
 import { cn } from '@/lib/utils'
@@ -175,6 +174,8 @@ export type StarMapViewProps = {
   onJump?: (target: JumpTarget) => void
   /** 卡 138 A：转盘转到这个星座区（onJump 的落点）；at 变了就再转一次。 */
   turnTo?: { regionId: string; at: number } | null
+  /** The constellation of a star waiting for its lighting moment: the carousel stands on it, unless `turnTo` asks for another. */
+  waitingRegionId?: string | null
   /** The constellation tree picks this one, come over from another subject (#868). */
   treePick?: { id: string; at: number } | null
   onTreePicked?: () => void
@@ -247,7 +248,8 @@ export function zoneBand(stage: HTMLElement, wide: boolean, headBottom: number):
   if (!nav) return { head }
   if (nav.height === 0) return { head }
   // 帮助圆钮停在导航上方；星卡收起时它还在往下落，所以按停稳的位置算，不量它这一刻在哪。
-  const help = Math.max(0, ...boxes('[data-starmap-help-corner]').map((box) => box.height + ZOOM_FLOOR_GAP))
+  // 矮的竖屏上它在右上角（`helpUp`），不占底下。
+  const help = Math.max(0, ...boxes('[data-starmap-help-corner]:not([data-help-up])').map((box) => box.height + ZOOM_FLOOR_GAP))
   return { head, nav: Math.ceil(origin.bottom - nav.top + help) }
 }
 
@@ -435,7 +437,7 @@ function LegendHow({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
 const OVERLAY_LINK =
   'inline-flex min-h-11 items-center text-on-sky hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
-export function StarMapView({ map, demo = false, target, path, marked, markCluster, treeAside = false, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, foveate, scheduler, createRendererFor, overlay, status, onReplayTips, focusRegionId, onZoomLevelChange, onRegionFocus, aimRegionId, onJump, turnTo, treePick, onTreePicked, onTreeAcross }: StarMapViewProps) {
+export function StarMapView({ map, demo = false, target, path, marked, markCluster, treeAside = false, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, foveate, scheduler, createRendererFor, overlay, status, onReplayTips, focusRegionId, onZoomLevelChange, onRegionFocus, aimRegionId, onJump, turnTo, waitingRegionId, treePick, onTreePicked, onTreeAcross }: StarMapViewProps) {
   const { t, i18n } = useTranslation('starmap')
   // The map's own links keep the query (`?points=`, the dev switches), as its
   // navigation does: a switch must hand the engine the same sky (#123).
@@ -685,7 +687,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       // 第 1 级（全景）画着行星地平线：两个角上的按钮停在它之上。
       const horizon = engine.zoom.level === 1
       placeCornerControl(stage, zoomPairRef.current, horizon)
-      placeCornerControl(stage, helpCornerRef.current, horizon)
+      if (helpCornerRef.current?.hasAttribute('data-help-up')) helpCornerRef.current.removeAttribute('style')
+      else placeCornerControl(stage, helpCornerRef.current, horizon)
       stackOverCorner(stage, viewToggleRef.current, zoomPairRef.current)
       // The help dialog opens over the star, wherever it stands (`--starmap-help-top`, its top over the stage's bottom).
       const star = helpCornerRef.current?.getBoundingClientRect()
@@ -1034,7 +1037,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       for (const nebula of nebulae) {
         const members = regionMembers(map, nebula.topicId)
         members.forEach((star, k) => place.set(star.unitId, k))
-        const glowing = glowingNext(members, regionProgressOf(map, nebula.topicId))
+        const glowing = nextStarOf(members)
         if (glowing) next.add(glowing.unitId)
       }
     }
@@ -1127,16 +1130,24 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // #873：星座里没有缩放按钮；放大离开整座、又没开星卡时，右下角给一枚「回到整座」。
   const inZone = figuredSky && level > 1 && shellNebula !== undefined
   const backToWhole = inZone && !currentStar && visible.zoom.beyond
+  // 矮的竖屏手机：帮助钮停在导航上方要让整条路线短一截，星座里改放右上角，和「返回」同一行。
+  const helpUp = !wide && inZone && stageSize.height >= CLUSTER_FRAME.aside.belowPx && compactRoutes({ ...stageSize, sheet: 0 })
   // 手机上路线占满页头与底部之间：页头换成星座的、导航出现时重新量一次。
   const zoneId = shellNebula?.topicId
   useLayoutEffect(() => {
     remeasure.current?.()
-  }, [wide, navUp, zoneId, helpShown])
+  }, [wide, navUp, zoneId, helpShown, helpUp])
   // 卡 138 A：转盘在第 1 级对准学科时出现；信息卡的高度交给画布，正中星座框让出它。
   const carouselUp = figuredSky && target.layer === 'map' && level === 1 && stars.length > 0 && carousel !== null
   // 卡 140：第 1 级默认是学科星座树，可切回转盘；?view=carousel 直接进转盘。
   const [treeOff, setTreeOff] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') === 'carousel')
   const treeUp = carouselUp && !treeOff && !markCluster && !treeAside
+  // The lighting moment plays once its star is on the canvas, so the carousel stands there, behind the tree too. Only the
+  // camera: the next step stays what `nextStepOf` says, and may be another constellation (#908).
+  const standOn = !turnTo && target.layer === 'map' && level === 1 ? (waitingRegionId ?? null) : null
+  useEffect(() => {
+    if (standOn) engineRef.current?.standOnWaiting(standOn, treeUp)
+  }, [standOn, treeUp])
   const treeBand = useMemo(() => {
     const bands = controlBands(wide, stageSize.bottomInset, demo, topLine)
     return { top: bands.top + (wide ? TREE_BAND.wideTop : TREE_BAND.phoneTop), bottom: stageSize.height - bands.bottom + (wide ? TREE_BAND.wideBottom : 0) }
@@ -1373,6 +1384,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // so the subject's planet before it does.
   const subjectFold = (
     <SubjectFold
+      keepOut={inZone}
       label={t('subjects.label')}
       items={subjects.map((subject) => ({ to: here(pathForTarget(subject.subjectId, { layer: 'map' })), label: subject.name, key: subject.subjectId, subjectId: subject.subjectId }))}
       activeIndex={activeSubject}
@@ -1551,7 +1563,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             // grows taller instead, and `--starmap-top-line` follows it.
             <div ref={topLineRef} data-starmap-overlay className={`pointer-events-none absolute inset-x-6 ${TOP_LINE_LAYER} top-[calc(1rem+var(--starmap-notice-height,0px))] grid grid-cols-[fit-content(50%)_minmax(min-content,1fr)] items-start gap-4`}>
               <div data-starmap-top-where className="pointer-events-auto min-w-0">
-                <div ref={trailRef} data-starmap-where className="flex w-max max-w-full min-w-0 flex-col">
+                <div ref={trailRef} data-starmap-where data-canvas-keepout={inZone ? '' : undefined} className="flex w-max max-w-full min-w-0 flex-col">
                   {trail}
                 </div>
               </div>
@@ -1575,7 +1587,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 className="pointer-events-auto flex min-w-0 flex-col items-end gap-2"
               >
                 {subjectFold}
-                <div data-starmap-tools-row className="flex max-w-full flex-wrap items-center justify-end gap-2">
+                <div data-starmap-tools-row data-canvas-keepout={inZone ? '' : undefined} className="flex max-w-full flex-wrap items-center justify-end gap-2">
                   {findTools}
                   {statusStrip}
                 </div>
@@ -1616,9 +1628,10 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
               data-starmap-overlay
               data-canvas-keepout
               data-starmap-help-corner
+              data-help-up={helpUp ? '' : undefined}
               className={cn(
                 'starmap-flat pointer-events-auto absolute flex w-[var(--starmap-zoom-width)] justify-center rounded-[var(--corner-pill)] p-0.5',
-                wide ? 'left-6 bottom-[calc(1.5rem+var(--page-bottom-inset,0px))]' : 'left-4 bottom-[calc(1rem+var(--page-bottom-inset,0px))]',
+                helpUp ? 'right-4 top-[calc(0.5rem+var(--starmap-notice-height,0px))]' : wide ? 'left-6 bottom-[calc(1.5rem+var(--page-bottom-inset,0px))]' : 'left-4 bottom-[calc(1rem+var(--page-bottom-inset,0px))]',
               )}
             >
               <Dialog.Trigger asChild>
@@ -1820,7 +1833,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             map={map}
             subjectId={map.subject.subjectId}
             subjectName={map.subject.name}
-            homeId={carouselHome(map, map.subject.subjectId)}
             wide={wide}
             width={stageSize.width}
             top={treeBand.top}
@@ -1926,7 +1938,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             wide={wide}
             slotY={slotY}
             onTurn={turn}
-            onTurnTo={(id) => engineRef.current?.carouselTo(id)}
             onZoomIn={(id) => {
               if (!openCluster(id)) engineRef.current?.focusRegion(id)
             }}

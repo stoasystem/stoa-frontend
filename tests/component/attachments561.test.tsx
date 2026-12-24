@@ -533,17 +533,46 @@ describe('a photo from the phone', () => {
     expect(states()).toEqual(['ready'])
   })
 
-  it('is left out, and said, when the tray is full', async () => {
+  it('waits on its card while the tray is full, said there, and joins once a file is removed (#788)', async () => {
     const tray = renderAttachments({ phone: 'c1' })
     await tray.choose(Array.from({ length: ATTACHMENTS_PER_MESSAGE }, (_, index) => photo(`p${index}.png`)))
     expect(screen.queryByRole('alert')).toBeNull()
 
-    await addFromPhone(tray)
+    act(() => tray.hook().sources.usePhone?.())
+    const card = await screen.findByRole('region', { name: chat.ask.phone.label })
+    await within(card).findByRole('img', { name: chat.ask.phone.photoAlt })
 
-    expect(rows()).toHaveLength(ATTACHMENTS_PER_MESSAGE)
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      chat.ask.attachments.errors.tooMany.replace('{{count}}', String(ATTACHMENTS_PER_MESSAGE)),
+    // The photo is not lost with the card: the card stays, says why, and "Add photo" waits.
+    expect(within(card).getByRole('alert')).toHaveTextContent(
+      chat.ask.phone.noRoom.replace('{{count}}', String(ATTACHMENTS_PER_MESSAGE)),
     )
+    const add = within(card).getByRole('button', { name: chat.ask.phone.add })
+    expect(add).toBeDisabled()
+    expect(rows()).toHaveLength(ATTACHMENTS_PER_MESSAGE)
+
+    act(() => tray.hook().view.remove(tray.hook().view.drafts[0].localId))
+    await waitFor(() => expect(add).toBeEnabled())
+    expect(within(card).queryByRole('alert')).toBeNull()
+    await userEvent.click(add)
+
+    expect(screen.queryByRole('region', { name: chat.ask.phone.label })).toBeNull()
+    expect(rows()).toHaveLength(ATTACHMENTS_PER_MESSAGE)
+    expect(screen.getByText('phone-photo.jpg')).toBeInTheDocument()
+  })
+
+  it('is never dropped by the tray it could not join', () => {
+    const tray = renderAttachments({ phone: 'c1' })
+    let joined = true
+    act(() => {
+      for (let index = 0; index < ATTACHMENTS_PER_MESSAGE; index += 1) {
+        tray.hook().view.adopt({ uploadId: `up-${index}`, expiresAt: minutesFromNow(30), filename: `p${index}.jpg`, mimeType: 'image/jpeg', sizeBytes: 1 })
+      }
+    })
+    act(() => {
+      joined = tray.hook().view.adopt({ uploadId: 'up-more', expiresAt: minutesFromNow(30), filename: 'more.jpg', mimeType: 'image/jpeg', sizeBytes: 1 })
+    })
+    expect(joined).toBe(false)
+    expect(rows()).toHaveLength(ATTACHMENTS_PER_MESSAGE)
   })
 })
 

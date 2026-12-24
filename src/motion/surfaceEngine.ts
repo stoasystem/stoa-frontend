@@ -609,16 +609,18 @@ export function createSurfaceEngine(
       }
       dropCopy()
       const under = scene !== null
+      if (!under && (!animated || !options().entrance)) {
+        // There already, or coming in by its own CSS: that is not touched.
+        rest()
+        if (surfaceNow()?.getBoundingClientRect().height) recede(spec(), find(options().behind), 1, false)
+        return
+      }
       if (!begin()) {
         if (under) reset()
         return
       }
       if (under) {
         go('open', spec().open)
-        return
-      }
-      if (!animated || !options().entrance) {
-        rest()
         return
       }
       progress.hold(0)

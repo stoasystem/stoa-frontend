@@ -14,7 +14,7 @@ import { fakeCanvas, fakeClock, THEME, type CanvasCounter } from './starmapHarne
 beforeEach(() => vi.stubGlobal('Path2D', class {}))
 afterEach(() => vi.unstubAllGlobals())
 
-const TEXT: CanvasText = { collected: 'Collected', locked: 'Locked' }
+const TEXT: CanvasText = { collected: 'Collected' }
 
 function sky(width: number, height: number) {
   const counter: CanvasCounter = { drawImage: 0, filterSets: 0, texts: [] }

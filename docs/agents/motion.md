@@ -45,9 +45,9 @@ const motion = useMotionSurface({ role: 'surface', open, surface, origin, backdr
 - **浮层里有和来源一样的东西**（Ask 的输入框）：`anchor` 给它的选择器，两者全程对齐；其中逐个对应的小件标 `data-motion-twin`。
 - **`sheet` 的内容**用 `data-motion-part` 标明怎么跟着走：`edge` 标题栏随上沿走；`end` 贴着底部、被逐渐揭开；`start` 从顶部排起；`anchor` 与来源对齐的那一块。
 - **背后页面很重时**（星图），给 `behind` 那个元素常驻 `backfaceVisibility: 'hidden'`：否则开关时它临时升成独立图层，整页重绘一次，会卡约 100ms。
-- 浮层自己不要再有 CSS 进场动画；一定要保留时传 `entrance: false`，只接管退场。运动中浮层带 `clip-path`，静止后全部清除。
+- 打开时就该在那儿的浮层（链接直接进入、页面一来就开着），传 `entrance: false`：直接出现，只有退场归动效层。浮层自己不要再有 CSS 进场动画；一定要保留时也传它，动效层不碰那段动画。运动中浮层带 `clip-path`，静止后全部清除。
 
-例子：`src/components/ui/dialog.tsx`（受控、portal、无 `anchor`）、`src/features/ask/AskHost.tsx`、`src/features/chapter/StageAsk.tsx`；副本退场的面板 `src/components/notifications/NotificationCenter.tsx`；最小的受控浮层在 `tests/component/motionSurface.test.tsx`；手感在 `/src/dev/components.html` 的 Motion 一节。
+例子：`src/components/ui/dialog.tsx`（受控、portal、无 `anchor`）、`src/features/ask/AskHost.tsx`、`src/features/chapter/StageAsk.tsx`；副本退场的面板 `src/components/notifications/NotificationCenter.tsx`；紧贴来源、从它背后升起的列表，且要给别的东西让位时撤掉副本（`linger` 改回 `false`）`src/features/ask/AskRecent.tsx`；最小的受控浮层在 `tests/component/motionSurface.test.tsx`；手感在 `/src/dev/components.html` 的 Motion 一节。
 
 ## 沿路线走的光
 

@@ -1,17 +1,21 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Group, Pill } from '@/components/base'
 import { formattingLocale } from '@/i18n/languages'
 import { HelpRequestAttachments } from '@/components/teacher/HelpRequestAttachments'
 import { HelpRequestStatusBadge } from '@/components/teacher/HelpRequestStatusBadge'
 import { ModerationReportDialog } from '@/components/moderation/ModerationReportDialog'
 import { TeacherPrepTable } from '@/components/teacher/TeacherPrepTable'
 import { TeacherSlaBadge } from '@/components/teacher/TeacherSlaBadge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { MathRenderer } from '@/components/ui/MathRenderer'
-import { getHelpRequestWhere } from '@/lib/displayLabels'
 import type { TeacherHelpMessage, TeacherHelpRequestDetail } from '@/types/teacher'
 import { helpModeOf, isOpenHelpRequest } from '@/types/teacherHelp'
 
+/**
+ * The request as the student left it: how it stands, their question, the
+ * preparation table, and the whole conversation folded under it. Whose it is
+ * stands above it, as the page's title.
+ */
 export function HelpRequestDetailCard({ request }: { request: TeacherHelpRequestDetail }) {
   const { t, i18n } = useTranslation('teacher')
   // The whole conversation is folded: the preparation table above it is what
@@ -37,111 +41,100 @@ export function HelpRequestDetailCard({ request }: { request: TeacherHelpRequest
           timeStyle: 'short',
         }),
       })
-    : t('requests.firstActionNone')
+    : null
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle>{request.student.name}</CardTitle>
-            {/* The subject arrives as its id (`math`) or null; the rest of the
-              * app calls it Mathematik. Same row wording as the request list. */}
-            <p className="mt-1 text-sm text-muted-foreground">
-              {getHelpRequestWhere(request.subject, request.student.grade, t)}
-            </p>
-            {/* The request list leaves this out of its rows; it lives here. */}
-            <p className="mt-1 text-xs text-muted-foreground" data-first-action>
-              {firstAction}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {/* A finished request has no target left to miss; as on its row in
-              * the list, the badge only shows while it is open (#162). */}
-            {isOpenHelpRequest(request.status) && <TeacherSlaBadge sla={request.sla} />}
-            {/* How the student asked to be helped (#705); an older request is a text answer. */}
-            <span
-              data-help-mode={helpModeOf(request)}
-              className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium text-foreground"
-            >
-              {t(`helpMode.${helpModeOf(request)}`)}
-            </span>
-            <HelpRequestStatusBadge status={request.status} />
-          </div>
+    <Group title={t('detail.requestSummary')}>
+      <div className="flex flex-col gap-2 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <HelpRequestStatusBadge status={request.status} />
+          {/* How the student asked to be helped (#705); an older request is a text answer. */}
+          <Pill tone={helpModeOf(request) === 'classroom' ? 'accent' : 'neutral'}>
+            <span data-help-mode={helpModeOf(request)}>{t(`helpMode.${helpModeOf(request)}`)}</span>
+          </Pill>
+          {/* A finished request has no target left to miss; as on its row in
+            * the list, the pill only shows while it is open (#162). */}
+          {isOpenHelpRequest(request.status) && <TeacherSlaBadge sla={request.sla} />}
         </div>
-      </CardHeader>
-      <CardContent className="space-y-3">
+        {/* The message itself is the student's own words: served, not
+          * translated, its formulas drawn as maths as Ask draws them for the
+          * student, the rest as typed (#183). */}
         {request.requestMessage && (
-          <div className="rounded-md bg-secondary p-3">
-            <p className="text-xs uppercase text-muted-foreground">{t('detail.requestSummary')}</p>
-            {/* The message itself is the student's own words: served, not translated. */}
-            <p className="mt-2 text-sm leading-6">{request.requestMessage}</p>
-          </div>
+          <p data-request-message className="m-0 whitespace-pre-wrap break-words text-[15px] leading-6 text-ink">
+            <MathRenderer plain>{request.requestMessage}</MathRenderer>
+          </p>
         )}
-        <TeacherPrepTable request={request} onShowMessage={showMessage} />
-        {messages.length > 0 && (
-          <details
-            data-conversation
-            open={conversationOpen}
-            onToggle={(event) => setConversationOpen(event.currentTarget.open)}
-            className="rounded-md border border-border/70"
-          >
-            <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-foreground">
-              {t('detail.conversation', { count: messages.length })}
-            </summary>
-            <div className="space-y-3 border-t border-border/70 p-3">
-              {messages.map((message) => (
-                <div
-                  key={message.id}
-                  id={messageAnchor(message.id)}
-                  tabIndex={-1}
-                  data-message-id={message.id}
-                  data-shown-message={message.id === shownMessage ? true : undefined}
-                  className={[
-                    message.role === 'student'
-                      ? 'rounded-md border border-primary/30 bg-primary/5 p-3'
-                      : 'rounded-md border p-3',
-                    message.id === shownMessage ? 'ring-2 ring-primary ring-offset-2' : '',
-                  ].join(' ')}
-                >
-                  <p className="text-xs uppercase text-muted-foreground">
-                    {t(`detail.roles.${message.role}`, { defaultValue: message.role })}
+        {/* The request list leaves this out of its rows; it lives here. */}
+        {firstAction && (
+          <p className="m-0 text-[13px] text-caption" data-first-action>
+            {firstAction}
+          </p>
+        )}
+      </div>
+      <TeacherPrepTable request={request} onShowMessage={showMessage} />
+      {messages.length > 0 && (
+        <details
+          data-conversation
+          open={conversationOpen}
+          onToggle={(event) => setConversationOpen(event.currentTarget.open)}
+        >
+          <summary className="cursor-pointer px-4 py-3 text-[15px] font-medium text-ink focus-visible:-outline-offset-2">
+            {t('detail.conversation', { count: messages.length })}
+          </summary>
+          <div className="space-y-3 border-t border-hairline p-4">
+            {messages.map((message) => (
+              <div
+                key={message.id}
+                id={messageAnchor(message.id)}
+                tabIndex={-1}
+                data-message-id={message.id}
+                data-shown-message={message.id === shownMessage ? true : undefined}
+                className={[
+                  message.role === 'student'
+                    ? 'rounded-md border border-primary/30 bg-primary/5 p-3'
+                    : 'rounded-md border p-3',
+                  message.id === shownMessage ? 'ring-2 ring-primary ring-offset-2' : '',
+                ].join(' ')}
+              >
+                <p className="m-0 text-[13px] text-caption">
+                  {t(`detail.roles.${message.role}`, { defaultValue: message.role })}
+                </p>
+                {/* Served by the backend, in whatever language it wrote it. The
+                  * assistant's answer is Markdown with formulas, drawn as Ask
+                  * draws it for the student, line breaks kept (#545). */}
+                {message.role === 'assistant' ? (
+                  <p data-assistant-answer className="mt-2 whitespace-pre-wrap break-words text-sm leading-6">
+                    <MathRenderer>{message.content}</MathRenderer>
                   </p>
-                  {/* Served by the backend, in whatever language it wrote it. The
-                    * assistant's answer is Markdown with formulas, drawn as Ask
-                    * draws it for the student, line breaks kept (#545). */}
-                  {message.role === 'assistant' ? (
-                    <p data-assistant-answer className="mt-2 whitespace-pre-wrap break-words text-sm leading-6">
-                      <MathRenderer>{message.content}</MathRenderer>
-                    </p>
-                  ) : (
-                    <p className="mt-2 text-sm leading-6">{message.content}</p>
-                  )}
-                  <HelpRequestAttachments
-                    requestId={request.requestId}
-                    attachments={message.attachments}
-                    byTeacher={message.role === 'teacher'}
-                  />
-                  {(message.role === 'student' || message.role === 'assistant') && (
-                    <div className="mt-2 border-t pt-2">
-                      <ModerationReportDialog
-                        questionId={request.requestId}
-                        surface={message.role === 'assistant' ? 'ai_answer' : 'question'}
-                        triggerLabel={t(
-                          message.role === 'student' ? 'detail.reportStudentContent' : 'detail.reportContent',
-                        )}
-                        contextLabel={t('detail.reportContext')}
-                        defaultReason={message.role === 'assistant' ? 'incorrect_answer' : 'other'}
-                      />
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </details>
-        )}
-      </CardContent>
-    </Card>
+                ) : (
+                  <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6">
+                    <MathRenderer plain>{message.content}</MathRenderer>
+                  </p>
+                )}
+                <HelpRequestAttachments
+                  requestId={request.requestId}
+                  attachments={message.attachments}
+                  byTeacher={message.role === 'teacher'}
+                />
+                {(message.role === 'student' || message.role === 'assistant') && (
+                  <div className="mt-2 border-t pt-2">
+                    <ModerationReportDialog
+                      questionId={request.requestId}
+                      surface={message.role === 'assistant' ? 'ai_answer' : 'question'}
+                      triggerLabel={t(
+                        message.role === 'student' ? 'detail.reportStudentContent' : 'detail.reportContent',
+                      )}
+                      contextLabel={t('detail.reportContext')}
+                      defaultReason={message.role === 'assistant' ? 'incorrect_answer' : 'other'}
+                    />
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
+    </Group>
   )
 }
 

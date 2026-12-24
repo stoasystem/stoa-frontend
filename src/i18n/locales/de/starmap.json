@@ -397,7 +397,6 @@
     "left_other": "Noch {{count}} Sterne",
     "light": "Zum Leuchten bringen",
     "startAt": "Beginne bei {{star}}",
-    "firstLearn": "Zuerst {{name}}",
     "all": "Alle {{count}} Sternbilder",
     "badge": "{{name}}, {{lit}} von {{total}} Sternen leuchten",
     "badgeDone": "{{name}}, gesammelt",
@@ -412,7 +411,6 @@
   },
   "canvas137": {
     "collected": "Gesammelt",
-    "locked": "Noch gesperrt",
     "state": {
       "lit": "Leuchtet",
       "inProgress": "In Arbeit",

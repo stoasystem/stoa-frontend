@@ -5,8 +5,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { TeacherSubjectSelector } from '@/components/teacher/TeacherSubjectSelector'
 import { useUpdateTeacherWeeklyAvailabilityMutation } from '@/hooks/teacher/useUpdateTeacherWeeklyAvailabilityMutation'
+import { TEACHER_SURFACE } from '@/components/teacher/surface'
 import { slotProblem } from '@/lib/availabilitySlots'
 import { normalTeacherSubjects } from '@/lib/subjects'
+import { cn } from '@/lib/utils'
 import { WEEKDAYS, weekdayName } from '@/lib/weekdays'
 import type { TeacherWeeklyAvailability, TeacherAvailabilitySlot } from '@/types/teacherAvailability'
 
@@ -45,7 +47,7 @@ export function TeacherAvailabilityEditor({ availability }: { availability: Teac
 
   return (
     <form
-      className="space-y-6 rounded-lg border bg-card p-5"
+      className={cn(TEACHER_SURFACE, 'space-y-6 sm:p-5')}
       noValidate
       onSubmit={(event) => {
         event.preventDefault()

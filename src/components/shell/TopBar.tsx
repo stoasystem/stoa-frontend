@@ -126,7 +126,6 @@ export function TopBar({
         <div
           aria-hidden="true"
           data-top-bar-dim
-          data-ask-motion="dim"
           className="pointer-events-none absolute inset-0"
           style={{ background: 'rgba(0, 0, 0, 0.25)' }}
         />

@@ -407,7 +407,6 @@
     "left_many": "Ancora {{count}} stelle",
     "light": "Accendi",
     "startAt": "Inizia da {{star}}",
-    "firstLearn": "Prima {{name}}",
     "all": "Tutte le {{count}} costellazioni",
     "badge": "{{name}}, {{lit}} stelle accese su {{total}}",
     "badgeDone": "{{name}}, raccolta",
@@ -422,7 +421,6 @@
   },
   "canvas137": {
     "collected": "Raccolta",
-    "locked": "Bloccata",
     "state": {
       "lit": "Accesa",
       "inProgress": "In corso",

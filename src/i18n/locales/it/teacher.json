@@ -5,9 +5,8 @@
   "markResolved": "Segna risolta",
   "notes": "Note dell’insegnante",
   "availability": {
-    "eyebrow": "Area insegnante",
     "title": "Disponibilità",
-    "description": "Imposta disponibilità e materie così che le richieste possano essere indirizzate con chiarezza.",
+    "description": "Attiva o metti in pausa le richieste di aiuto, e imposta le tue materie e fasce orarie settimanali.",
     "loadFailed": "Non è stato possibile caricare la tua disponibilità.",
     "dispatch": {
       "title": "Accettare richieste di aiuto",
@@ -19,10 +18,9 @@
       "explain": {
         "unset": "Inizia ora, oppure salva qui sotto le tue materie e fasce orarie: anche così inizi.",
         "available": "Finché sei online, gli studenti ti vedono e possono esserti assegnate nuove richieste di aiuto.",
-        "paused": "Gli studenti non ti vedono e non ti vengono assegnate nuove richieste di aiuto. STOA ti mette in pausa anche se non accetti in tempo una richiesta di aiuto assegnata a te."
+        "paused": "Gli studenti non ti vedono e non ricevi nuove richieste di aiuto. STOA ti mette in pausa anche se non accetti una richiesta in tempo."
       },
-      "online": "Sei online solo finché STOA è aperto nel tuo browser. Circa 5 minuti dopo averlo chiuso, gli studenti non ti vedono più.",
-      "hoursAreNotStatus": "Le fasce orarie settimanali qui sotto non lo attivano né lo disattivano.",
+      "rules": "Sei online solo finché STOA è aperto; circa 5 minuti dopo averlo chiuso, gli studenti non ti vedono più. Le fasce orarie settimanali qui sotto non cambiano nulla.",
       "action": {
         "start": "Inizia ad accettare richieste",
         "resume": "Riprendi ad accettare richieste",
@@ -53,25 +51,11 @@
         "biology": "Biologia",
         "german": "Tedesco"
       }
-    },
-    "summary": {
-      "title": "Disponibilità attuale",
-      "subjects": "Materie: {{subjects}}",
-      "noSubjects": "nessuna selezionata",
-      "status": "Stato: {{status}}",
-      "statusName": {
-        "unset": "non ancora iniziato",
-        "available": "accetta richieste",
-        "paused": "in pausa"
-      }
     }
   },
   "detail": {
     "title": "Richiesta di aiuto",
-    "description": "Rivedi il contesto dello studente e registra il follow-up dell’insegnante.",
     "backLabel": "Richieste",
-    "breadcrumbRoot": "Insegnante",
-    "breadcrumbFallback": "Dettaglio richiesta",
     "loadFailed": "Impossibile caricare la richiesta.",
     "outOfReach": {
       "title": "Questa richiesta non è più aperta per te",
@@ -81,7 +65,8 @@
     "updateFailed": "Impossibile aggiornare lo stato.",
     "changedElsewhere": "Un altro insegnante ha preso questa richiesta, oppure è cambiata. L’abbiamo ricaricata: controlla a che punto è.",
     "replyTitle": "Risposta dell’insegnante",
-    "replyDescription": "Registra l’intervento, il passo successivo o il follow-up di cui lo studente ha bisogno.",
+    "replyDescription": "Lo studente legge la tua risposta nella sua conversazione.",
+    "earlierReplies": "Risposte precedenti",
     "requestSummary": "La richiesta",
     "conversation_one": "Conversazione completa ({{count}} messaggio)",
     "conversation_many": "Conversazione completa ({{count}} messaggi)",
@@ -95,7 +80,6 @@
     "reportContent": "Segnala il contenuto",
     "reportStudentContent": "Segnala il messaggio dello studente",
     "reportContext": "Invia il contesto di questa richiesta alla moderazione interna.",
-    "noNotes": "Ancora nessuna nota dell’insegnante.",
     "replyPaused": "Al momento non è possibile aggiornare la richiesta. La tua bozza resta salvata: potrai inviarla appena la connessione torna.",
     "attachments": {
       "label": "Allegati",
@@ -127,33 +111,21 @@
     }
   },
   "profile": {
-    "eyebrow": "Account insegnante",
     "title": "Profilo insegnante",
-    "description": "I dati del tuo account e la copertura didattica in base alla quale ti vengono assegnati gli studenti.",
+    "description": "Il tuo account, il tuo insegnamento e le tue notifiche.",
     "loadFailed": "Impossibile caricare il profilo insegnante.",
-    "email": "Email",
-    "teacherId": "ID insegnante",
-    "statusTitle": "Stato account",
-    "statusDescription": "Stato operativo e ultimo aggiornamento del profilo.",
-    "statusLabel": "Stato",
-    "lastUpdated": "Ultimo aggiornamento",
-    "notProvided": "Non indicato",
-    "coverageTitle": "Copertura didattica",
-    "coverageDescription": "Per cosa ti vengono indirizzati gli studenti e quando.",
+    "accountTitle": "Account",
+    "teachingTitle": "Insegnamento",
     "subjects": "Materie",
     "noSubjects": "Nessuna materia impostata, quindi nessuno studente può esserti assegnato.",
     "weeklyAvailability": "Disponibilità settimanale",
     "noWeeklyHours": "Nessun orario settimanale impostato.",
+    "changeAvailability": "Modifica materie e orari",
+    "paused": "In pausa",
     "accountStatus": {
       "active": "Attivo",
       "paused": "In pausa",
       "pending_review": "Revisione in attesa"
-    },
-    "availabilityStatus": {
-      "available": "Disponibile per gli studenti",
-      "busy": "Al momento occupato",
-      "unavailable": "Non accetta studenti",
-      "paused": "In pausa"
     },
     "notifications": {
       "title": "Impostazioni delle notifiche",
@@ -182,12 +154,10 @@
       "within_target": "Nei tempi",
       "at_risk": "A rischio",
       "breached": "In ritardo",
-      "unknown": "Nessun tempo di risposta registrato",
       "elapsed": "{{elapsed}} (obiettivo: {{target}})",
       "target": "Obiettivo {{target}}"
     },
     "firstAction": "Prima azione del docente: {{time}}",
-    "firstActionNone": "Prima azione del docente: non ancora registrata",
     "statsLoadFailed": "Non è stato possibile caricare i dati."
   },
   "prep": {
@@ -251,7 +221,7 @@
     "source": "Fonte: {{source}}",
     "library": "Biblioteca di esercizi",
     "path": "Percorso di apprendimento",
-    "title": "L’allievo ha chiesto aiuto dopo essersi esercitato su questo passo.",
+    "title": "L’esercizio in questione",
     "topic": "Argomento",
     "attempts": "Tentativi",
     "answer": "Risposta dell’allievo",
@@ -259,8 +229,7 @@
     "hint": "Suggerimento visto",
     "yes": "Sì",
     "no": "No",
-    "question": "Domanda",
-    "help": "Il contesto di apprendimento vi mostra dove l’allievo si è bloccato prima che prendiate la richiesta."
+    "question": "Domanda"
   },
   "moderationReport": {
     "title": "Segnala contenuto",
@@ -364,7 +333,6 @@
     }
   },
   "assignPractice": {
-    "eyebrow": "Esercizi",
     "title": "Consiglia esercizi",
     "description": "Scegli un allievo che hai aiutato e cosa deve esercitare. Spunta gli esercizi che vuoi e assegnali: compaiono tra i compiti dell’allievo.",
     "entry": {
@@ -382,7 +350,6 @@
       "hint": "Gli allievi di cui gestisci la richiesta di aiuto, o l’hai risolta negli ultimi 14 giorni.",
       "loading": "Caricamento dei tuoi allievi…",
       "failed": "Non è stato possibile caricare i tuoi allievi",
-      "failedBody": "Ricarica la pagina tra un momento.",
       "none": "Appena prendi in carico la richiesta di aiuto di un allievo, qui puoi consigliargli degli esercizi.",
       "fromRequest": "L’allievo della tua richiesta di aiuto"
     },

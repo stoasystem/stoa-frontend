@@ -36,7 +36,6 @@ export type Growth = {
   carry: { x: number; y: number }
   radius: number
   originRadius: number
-  corner: boolean
 }
 
 /** The way from `origin` to `surface`, or null when there is none to show: the origin gone, off screen, or out of an `edge` surface's reach. */
@@ -75,7 +74,7 @@ export function growthFrom({
     bottom: surface.top + surface.height - top - height,
   }
   if (grows === 'edge' && (inset.top < LEAST_TRAVEL || Math.abs(carry.x) > STRAY || Math.abs(carry.y) > STRAY)) return null
-  return { grows, inset, carry, radius, originRadius: Math.min(originRadius, height / 2), corner }
+  return { grows, inset, carry, radius, originRadius: Math.min(originRadius, height / 2) }
 }
 
 /** The clip, its top edge, corners and place at `progress`; past 1 an `edge` surface is pulled up beyond open. */
@@ -100,20 +99,22 @@ export function growthAt(growth: Growth, progress: number, anchored = false) {
   }
   const p = clamp(progress)
   const at = (px: number) => (px - ring) * (1 - p)
-  // Only along a side that has arrived: elsewhere it would show what is still to be uncovered.
-  // Led by its corner, two sides are there from the first; they wait for the
-  // others, or the corners between them would be square on the way.
-  const last = growth.corner ? Math.max(inset.right, inset.bottom) : 0
-  const bleed = (px: number) => BLEED * smoothstep(0.2, 0.6, p) * clamp(1 - Math.max(Math.abs(at(px)), Math.abs(at(last))) / 8)
-  const side = (px: number) => `${at(px) - bleed(px)}px`
+  // Only once the others are there too: beside a side still on its way it
+  // would show what is still to be uncovered, and the corners would be square.
+  const below = BLEED * smoothstep(0.2, 0.6, p) * clamp(1 - Math.abs(at(Math.max(inset.right, inset.bottom, inset.left))) / 8)
+  // With only the top edge still to come, the shadow below need not wait for
+  // it, or it would jump out at the end; the sides and the top do, to the last
+  // pixel, or the surface's own border would stand up past that edge.
+  const bleed = below * clamp(1 - Math.abs(at(inset.top)))
+  const side = (px: number) => `${at(px) - bleed}px`
   const corner = mix(originRadius + ring, radius, p)
-  const top = corner + bleed(inset.top)
-  const bottom = corner + bleed(inset.bottom)
+  const top = corner + bleed
+  const bottom = Math.max(0, top - (below - bleed))
   return {
     wide: p,
     top: at(inset.top),
     carry: { x: carry.x * (1 - p), y: carry.y * (1 - p) },
-    clipPath: `inset(${side(inset.top)} ${side(inset.right)} ${side(inset.bottom)} ${side(inset.left)} round ${top}px ${top}px ${bottom}px ${bottom}px)`,
+    clipPath: `inset(${side(inset.top)} ${side(inset.right)} ${at(inset.bottom) - below}px ${side(inset.left)} round ${top}px ${top}px ${bottom}px ${bottom}px)`,
   }
 }
 

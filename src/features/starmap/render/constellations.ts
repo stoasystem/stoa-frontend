@@ -314,7 +314,7 @@ export function drawFigures(
   frame: SceneFrame,
   ink: FlatInk,
   dim: (nebula: number) => number,
-  segments?: { x0: number; y0: number; x1: number; y1: number }[],
+  segments?: { x0: number; y0: number; x1: number; y1: number; arrow?: boolean }[],
   look?: { box?: number; dpr?: number; reach?: (star: number) => number; glow?: (nebula: number) => number; sparkle?: (ctx: CanvasRenderingContext2D, star: number, energy: number) => void },
 ): FigureStats {
   const stats: FigureStats = { figures: 0, segments: 0, litSegments: 0, dots: 0, tethers: 0 }
@@ -353,20 +353,18 @@ export function drawFigures(
     const endOf = (i: number) => (starOf(i) >= 0 ? reach(starOf(i)) : dotRadius(figure, i)) + gap
     type Drawn = { points: PathPoint[]; look: LineLook; fraction: number; kind: number; next: boolean }
     const drawn: Drawn[] = []
-    // 卡 140：整座学完时装饰星与装饰线一起亮起；下一颗是按序号第一颗未点亮的。
+    // 卡 140：整座学完时装饰星与装饰线一起亮起。
     let members = 0
     let unlit = 0
-    let nextStar = -1
     for (let i = 0; i < n; i += 1) {
       const st = starOf(i)
       if (st < 0) continue
       members += 1
-      if (scene.state[st] === STATE_LIT) continue
-      unlit += 1
-      const rank = scene.starNumber?.[st] ?? 0
-      if (nextStar < 0 || rank < (scene.starNumber?.[nextStar] ?? 0)) nextStar = st
+      if (scene.state[st] !== STATE_LIT) unlit += 1
     }
     const done = members > 0 && unlit === 0
+    // 下一颗与光晕、星名、转盘按钮同一颗（#908）；场景没给时为 -1，不画引路的光点。
+    const nextStar = scene.regionNext?.[figure.nebula] ?? -1
     const routed = figure.segKind !== undefined
     for (let s = 0; s + 1 < figure.segments.length; s += 2) {
       const a = figure.segments[s]
@@ -419,10 +417,9 @@ export function drawFigures(
       const focused = flow?.focus === figure.nebula
       const legs = main.map((d) => d.points)
       if (light) {
-        // 眼下该去的那颗（金色光晕在它身上）；没有时是第一颗没点亮的，全点亮了没有。
+        // 眼下该去的那颗（金色光晕在它身上）；全点亮了没有。
         const at = Array.from({ length: n }, (_, i) => starOf(i))
-        const hand = at.indexOf(frame.attention!.breathe ?? -1)
-        const current = done ? -1 : hand >= 0 ? hand : at.indexOf(nextStar)
+        const current = nextStar >= 0 ? at.indexOf(nextStar) : -1
         light.lay({
           legs,
           current,
@@ -442,7 +439,7 @@ export function drawFigures(
           const path = measurePath(leg)
           const p = pathAt(path, path.total / 2)
           const half = ARROW_KEEP * k
-          segments?.push({ x0: p.x - p.uy * half, y0: p.y + p.ux * half, x1: p.x + p.uy * half, y1: p.y - p.ux * half })
+          segments?.push({ x0: p.x - p.uy * half, y0: p.y + p.ux * half, x1: p.x + p.uy * half, y1: p.y - p.ux * half, arrow: true })
         }
       } else if (!focused) {
         // 光点沿通向下一颗的那段流动；减少动态效果时停在中点。
@@ -578,6 +575,5 @@ export function drawHorizon(ctx: CanvasRenderingContext2D, scene: SceneData, fra
 export function canvasText(t: (key: string) => string): CanvasText {
   return {
     collected: t('canvas137.collected'),
-    locked: t('canvas137.locked'),
   }
 }

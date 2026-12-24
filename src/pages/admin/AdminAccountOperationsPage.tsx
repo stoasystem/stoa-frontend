@@ -931,7 +931,7 @@ function AdminAccountOperationsDetail({ data }: { data: AdminAccountOperations }
         <FactCard title={t('accountOperations.facts.usageRows')} value={String(data.usage.length)} detail={data.usage.some((item) => item.unreconciled) ? t('accountOperations.facts.reconciliationPending') : t('accountOperations.facts.usageMatched')} />
       </div>
 
-      <VerificationRecoveryEvidence parent={data.parent} children={data.children} admin />
+      <VerificationRecoveryEvidence parent={data.parent} children={data.children} />
 
       <BillingEvidence data={data} />
 
