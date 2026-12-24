@@ -50,41 +50,6 @@
     "linkRetry": "Try again"
   },
   "correct": "Correct",
-  "curriculumRollout": {
-    "title": "Curriculum rollout",
-    "description": "Active curriculum coverage, lesson bank depth, and progress signals.",
-    "teacherTitle": "Curriculum context",
-    "teacherDescription": "Teacher-visible curriculum coverage for the current request subject.",
-    "teacherContext": "Teacher preview",
-    "studentContext": "Curriculum",
-    "loading": "Loading curriculum coverage...",
-    "error": "Curriculum coverage is unavailable right now.",
-    "refreshFailed": "Curriculum coverage could not be refreshed. Showing what was loaded before.",
-    "heading": "Math, physics, German, and English rollout",
-    "subheading": "Active content is shown in normal student flows. Draft, reviewed, and archived content remains hidden unless an authorized teacher or admin previews it.",
-    "units": "Units",
-    "lessons": "Lessons",
-    "exercises": "Exercises",
-    "rolloutSubjects": "Rollout subjects",
-    "allActiveGrades": "All active grades",
-    "progressSignals": "Progress signals",
-    "completedLessons": "Completed lessons",
-    "weakAreas": "Weak curriculum areas",
-    "noWeakAreaEvidence": "No weak area evidence yet.",
-    "lessonBankSample": "Lesson bank sample",
-    "exerciseCount_one": "{{count}} exercise",
-    "exerciseCount_other": "{{count}} exercises",
-    "source": {
-      "practice_backfill": "From the practice bank"
-    },
-    "rolloutState": {
-      "seed": "Seed",
-      "draft": "Draft",
-      "reviewed": "Reviewed",
-      "active": "Active",
-      "archived": "Archived"
-    }
-  },
   "dashboard": {
     "planTitle": "What your plan allows",
     "familyAccess": "Family access",
@@ -236,7 +201,6 @@
   "title": "Practice",
   "tryAgain": "Try again",
   "ui": {
-    "activeSubjects": "Active subjects",
     "chatMessages": "Chat messages",
     "teacherHelp": "Teacher help"
   },

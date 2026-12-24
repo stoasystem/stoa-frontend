@@ -50,41 +50,6 @@
     "linkRetry": "Noch einmal versuchen"
   },
   "correct": "Richtig",
-  "curriculumRollout": {
-    "title": "Fächer und Lehrplan",
-    "description": "Aktive Lehrplanabdeckung, Umfang der Aufgabenbank und Fortschrittssignale.",
-    "teacherTitle": "Lehrplan-Kontext",
-    "teacherDescription": "Für Lehrkräfte sichtbare Lehrplanabdeckung für das aktuelle Anfragefach.",
-    "teacherContext": "Lehrpersonen-Vorschau",
-    "studentContext": "Lehrplan",
-    "loading": "Lehrplanabdeckung wird geladen...",
-    "error": "Lehrplanabdeckung ist derzeit nicht verfügbar.",
-    "refreshFailed": "Die Lehrplanabdeckung konnte nicht aktualisiert werden. Angezeigt wird der zuletzt geladene Stand.",
-    "heading": "Verfügbar: Mathematik, Physik, Deutsch und Englisch",
-    "subheading": "Aktive Inhalte werden im normalen Schülerablauf angezeigt. Entwürfe, geprüfte und archivierte Inhalte bleiben verborgen, sofern nicht eine autorisierte Lehrkraft oder ein Admin sie in der Vorschau ansieht.",
-    "units": "Einheiten",
-    "lessons": "Lektionen",
-    "exercises": "Aufgaben",
-    "rolloutSubjects": "Verfügbare Fächer",
-    "allActiveGrades": "Alle aktiven Klassenstufen",
-    "progressSignals": "Fortschrittssignale",
-    "completedLessons": "Abgeschlossene Lektionen",
-    "weakAreas": "Schwache Lehrplanbereiche",
-    "noWeakAreaEvidence": "Noch keine Hinweise auf Schwachstellen.",
-    "lessonBankSample": "Beispiel aus der Lektionsbank",
-    "exerciseCount_one": "{{count}} Aufgabe",
-    "exerciseCount_other": "{{count}} Aufgaben",
-    "source": {
-      "practice_backfill": "Aus der Übungsbank"
-    },
-    "rolloutState": {
-      "seed": "Grundlage",
-      "draft": "Entwurf",
-      "reviewed": "Geprüft",
-      "active": "Aktiv",
-      "archived": "Archiviert"
-    }
-  },
   "dashboard": {
     "planTitle": "Was dein Abo erlaubt",
     "familyAccess": "Familienzugang",
@@ -236,7 +201,6 @@
   "title": "Üben",
   "tryAgain": "Noch einmal versuchen",
   "ui": {
-    "activeSubjects": "Aktive Fächer",
     "chatMessages": "Chat-Nachrichten",
     "teacherHelp": "Hilfe von Lehrpersonen"
   },

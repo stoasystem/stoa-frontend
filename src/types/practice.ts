@@ -441,17 +441,6 @@ export type CurriculumCatalog = {
   source: string
 }
 
-export type CurriculumProgressSummary = {
-  studentId: string
-  subjectId?: string | null
-  completedLessons: number
-  completedLessonIds: string[]
-  mistakeCount: number
-  studyStreak: number
-  practisedToday: boolean
-  source: string
-}
-
 export type PracticeTeacherHelpRequest = {
   subjectId: string
   gradeLevel?: string

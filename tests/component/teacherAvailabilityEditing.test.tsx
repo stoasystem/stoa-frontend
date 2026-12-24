@@ -10,6 +10,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TeacherAvailabilityEditor } from '@/components/teacher/TeacherAvailabilityEditor'
 import i18n from '@/i18n'
@@ -38,7 +39,9 @@ const update = vi.mocked(availabilityApi.updateTeacherWeeklyAvailability)
 function renderWith(children: ReactNode, client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   render(
     <I18nextProvider i18n={i18n}>
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      <QueryClientProvider client={client}>
+        <MemoryRouter>{children}</MemoryRouter>
+      </QueryClientProvider>
     </I18nextProvider>,
   )
   return client
@@ -183,7 +186,7 @@ describe('the new keys exist in all four languages', () => {
       'availability.editor.endBeforeStart',
       'availability.editor.saveFailed',
       'availability.editor.subjectNames.german',
-      'profile.availabilityStatus.paused',
+      'profile.paused',
     ]) {
       // Read from the language itself, so the English fallback can't answer for it.
       expect(i18n.getResource(language, 'teacher', key), `${language} ${key}`).toEqual(expect.any(String))

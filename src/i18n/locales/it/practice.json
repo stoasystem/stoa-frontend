@@ -50,42 +50,6 @@
     "linkRetry": "Riprova"
   },
   "correct": "Corretto",
-  "curriculumRollout": {
-    "title": "Materie e curriculum",
-    "description": "Copertura attiva del curriculum, ampiezza della banca lezioni e segnali di progresso.",
-    "teacherTitle": "Contesto del curriculum",
-    "teacherDescription": "Copertura del curriculum visibile all'insegnante per la materia della richiesta corrente.",
-    "teacherContext": "Anteprima insegnante",
-    "studentContext": "Curriculum",
-    "loading": "Caricamento della copertura del curriculum...",
-    "error": "La copertura del curriculum non è disponibile al momento.",
-    "refreshFailed": "Non è stato possibile aggiornare la copertura del curriculum. Resta visibile l'ultimo stato caricato.",
-    "heading": "Disponibili: matematica, fisica, tedesco e inglese",
-    "subheading": "I contenuti attivi vengono mostrati nei normali percorsi degli studenti. I contenuti in bozza, revisionati o archiviati restano nascosti, salvo anteprima da parte di un insegnante o amministratore autorizzato.",
-    "units": "Unità",
-    "lessons": "Lezioni",
-    "exercises": "Esercizi",
-    "rolloutSubjects": "Materie disponibili",
-    "allActiveGrades": "Tutte le classi attive",
-    "progressSignals": "Segnali di progresso",
-    "completedLessons": "Lezioni completate",
-    "weakAreas": "Aree deboli del curriculum",
-    "noWeakAreaEvidence": "Nessuna evidenza di aree deboli per ora.",
-    "lessonBankSample": "Esempio dalla banca lezioni",
-    "exerciseCount_one": "{{count}} esercizio",
-    "exerciseCount_many": "{{count}} esercizi",
-    "exerciseCount_other": "{{count}} esercizi",
-    "source": {
-      "practice_backfill": "Dalla banca degli esercizi"
-    },
-    "rolloutState": {
-      "seed": "Base",
-      "draft": "Bozza",
-      "reviewed": "Verificato",
-      "active": "Attivo",
-      "archived": "Archiviato"
-    }
-  },
   "dashboard": {
     "planTitle": "Cosa consente il tuo piano",
     "familyAccess": "Accesso famiglia",
@@ -242,7 +206,6 @@
   "title": "Esercitati",
   "tryAgain": "Riprova",
   "ui": {
-    "activeSubjects": "Materie attive",
     "chatMessages": "Messaggi in chat",
     "teacherHelp": "Aiuto dell’insegnante"
   },

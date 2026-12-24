@@ -50,42 +50,6 @@
     "linkRetry": "Réessayer"
   },
   "correct": "Correct",
-  "curriculumRollout": {
-    "title": "Matières et programme",
-    "description": "Couverture active du programme, profondeur de la banque de leçons et signaux de progression.",
-    "teacherTitle": "Contexte du programme",
-    "teacherDescription": "Couverture du programme visible par l'enseignant pour la matière de la demande en cours.",
-    "teacherContext": "Aperçu enseignant",
-    "studentContext": "Programme",
-    "loading": "Chargement de la couverture du programme...",
-    "error": "La couverture du programme n'est pas disponible pour le moment.",
-    "refreshFailed": "La couverture du programme n'a pas pu être actualisée. Le dernier état chargé reste affiché.",
-    "heading": "Disponible : mathématiques, physique, allemand et anglais",
-    "subheading": "Le contenu actif est affiché dans les parcours normaux des élèves. Le contenu en brouillon, relu ou archivé reste masqué, sauf aperçu par un enseignant ou un administrateur autorisé.",
-    "units": "Unités",
-    "lessons": "Leçons",
-    "exercises": "Exercices",
-    "rolloutSubjects": "Matières disponibles",
-    "allActiveGrades": "Tous les niveaux actifs",
-    "progressSignals": "Signaux de progression",
-    "completedLessons": "Leçons terminées",
-    "weakAreas": "Points faibles du programme",
-    "noWeakAreaEvidence": "Aucun point faible identifié pour l'instant.",
-    "lessonBankSample": "Aperçu de la banque de leçons",
-    "exerciseCount_one": "{{count}} exercice",
-    "exerciseCount_many": "{{count}} exercices",
-    "exerciseCount_other": "{{count}} exercices",
-    "source": {
-      "practice_backfill": "Depuis la banque d'exercices"
-    },
-    "rolloutState": {
-      "seed": "Base",
-      "draft": "Brouillon",
-      "reviewed": "Vérifié",
-      "active": "Actif",
-      "archived": "Archivé"
-    }
-  },
   "dashboard": {
     "planTitle": "Ce que permet ton abonnement",
     "familyAccess": "Accès famille",
@@ -242,7 +206,6 @@
   "title": "S’entraîner",
   "tryAgain": "Réessayer",
   "ui": {
-    "activeSubjects": "Matières actives",
     "chatMessages": "Messages du chat",
     "teacherHelp": "Aide d’un enseignant"
   },
