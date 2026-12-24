@@ -88,7 +88,7 @@ describe('one ring per star (card 139 follow-up)', () => {
   })
 
   const frame = (still: boolean) =>
-    ({ x: Float32Array.from([10]), y: Float32Array.from([10]), attention: { time: 700, still, flashes: [], draws: [], unlocks: [] } }) as unknown as SceneFrame
+    ({ x: Float32Array.from([10]), y: Float32Array.from([10]), attention: { time: 700, still, draws: [], unlocks: [] } }) as unknown as SceneFrame
 
   it.each([false, true])('breathing draws no ring, only a soft glow (reduced motion: %s)', (still) => {
     const { ctx, stroked, filled } = recorder()
