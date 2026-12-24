@@ -3,6 +3,7 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { LoadingState } from '@/components/common/LoadingState'
 import { PageContainer } from '@/components/common/PageContainer'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { AssignmentExplanationCard, assignmentLink, type AssignmentLinkPending } from '@/features/assignments/AssignmentExplanationCard'
 import { useMyAssignmentsQuery } from '@/hooks/learning/useLearningOperationsQueries'
@@ -59,6 +60,11 @@ export function StudentAssignmentsPage() {
             <ErrorState
               title={t('assignments.failed')}
               message={toUserFacingError(assignmentsQuery.error, t('assignments.failedBody'))}
+              action={
+                <Button type="button" variant="onSkyPlain" onClick={() => void assignmentsQuery.refetch()}>
+                  {t('starmap:skyError.retry')}
+                </Button>
+              }
             />
           )}
           {assignments.length === 0 && assignmentsQuery.isSuccess && (
