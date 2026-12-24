@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import type { MockBackend } from './backend'
-import { ANSWER_STYLES, GRADES } from '../../fakes/profileChoices'
+import { ANSWER_STYLES, GRADES, INTERFACE_MODES } from '../../fakes/profileChoices'
 
 export const STUDENT = {
   id: 'e2e-student-1',
@@ -118,6 +118,9 @@ export class StudentWorld {
 
   /** `GET /students/me/profile`, with the year groups (stoa-backend#310) and answer styles (stoa-backend#314) to choose from. */
   profile() {
+    // The interface mode (#901), only where the contract has it, so either side may merge first.
+    // Once stoa-backend#803 is on its main, drop this check and always send both.
+    const hasInterfaceMode = this.backend.contract.declares('StudentProfileResponse', 'interfaceMode')
     return {
       id: 'e2e-profile-1',
       userId: STUDENT.id,
@@ -126,12 +129,13 @@ export class StudentWorld {
       grade: this.grade,
       primarySubjects: this.primarySubjects,
       answerStyle: this.answerStyle,
+      ...(hasInterfaceMode ? { interfaceMode: 'auto' } : {}),
       guardianStatus: 'linked',
       // stoa-backend#757：灯塔目标，必填；这名学生还没设
       lighthouses: [],
       createdAt: '2026-09-01T08:00:00Z',
       updatedAt: '2026-09-01T08:00:00Z',
-      choices: { grade: GRADES, answerStyle: ANSWER_STYLES },
+      choices: { grade: GRADES, answerStyle: ANSWER_STYLES, ...(hasInterfaceMode ? { interfaceMode: INTERFACE_MODES } : {}) },
     }
   }
 
