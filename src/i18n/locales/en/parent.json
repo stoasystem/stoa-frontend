@@ -139,7 +139,6 @@
       "recovery": "Recovery",
       "resend": "Resend",
       "resendCount": "Times sent",
-      "updated": "Updated",
       "lastResend": "Last resend",
       "policy": "Policy",
       "requested": "Requested",
@@ -207,7 +206,7 @@
     },
     "yourAccount": "Your account",
     "linked": "Linked",
-    "nextStep": "Next step: {{step}}",
+    "verifyContact": "To sort this out, contact STOA: <email>{{email}}</email>",
     "billing": "Billing",
     "billingDetail": "{{tier}} plan",
     "plan": "Plan"

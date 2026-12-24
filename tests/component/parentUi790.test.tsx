@@ -252,7 +252,7 @@ describe('1. account and family', () => {
     expect(within(row).getByText(enParent.accountOps.usageUnavailable)).toBeInTheDocument()
     expect(row.querySelector('[data-tone]')).toHaveTextContent(enParent.accountOps.states.verified)
     // Nothing to do, so no next step.
-    expect(row).not.toHaveTextContent('Next step')
+    expect(row.querySelector('[data-verify-contact]')).toBeNull()
   })
 
   for (const [language, parent] of Object.entries(PARENT)) {
@@ -294,9 +294,9 @@ describe('1. account and family', () => {
     expect(screen.getAllByText('rita@example.ch')).toHaveLength(1)
   })
 
-  it('shows how the verification stands only while there is something to do', () => {
+  it('tells a family with an unverified email whom to write to, and nothing of how the code stands', () => {
     const { unmount } = openAccount()
-    expect(document.querySelector('[data-sign-in-details]')).toBeNull()
+    expect(document.querySelector('[data-verify-contact]')).toBeNull()
     unmount()
 
     const pending = {
@@ -308,12 +308,24 @@ describe('1. account and family', () => {
       resendAllowed: true,
       emailVerificationResendCount: 2,
     }
-    state.reads.account = read(accountOps({ parent: { userId: 'parent-1', name: '', email: 'rita@example.ch', role: 'parent', verification: pending } }))
+    const parent = { userId: 'parent-1', name: '', email: 'rita@example.ch', role: 'parent', verification: pending }
+    const [child] = accountOps().children
+    state.reads.account = read(
+      accountOps({ parent, children: [{ ...child, profile: { ...child.profile, verification: pending } }] }),
+    )
     openAccount()
-    expect(screen.getByText(`Next step: ${enParent.accountOps.states.resend_verification_code}`)).toBeInTheDocument()
-    const details = document.querySelector('[data-sign-in-details]') as HTMLElement
-    expect(within(details).getByText(enParent.accountOps.states.pending_email_verification)).toBeInTheDocument()
-    expect(within(details).getByText('2')).toBeInTheDocument()
+    const signIn = screen.getByText(enParent.accountOps.evidence.ownTitle).closest('[data-row]') as HTMLElement
+    const childRow = document.querySelector('[data-child-operations-row]') as HTMLElement
+    for (const row of [signIn, childRow]) {
+      expect(within(row).getByText(enParent.accountOps.states.pending_verification)).toBeInTheDocument()
+      expect(row).toHaveTextContent('To sort this out, contact STOA: info@stoaedu.ch')
+      expect(within(row).getByRole('link', { name: 'info@stoaedu.ch' })).toHaveAttribute('href', 'mailto:info@stoaedu.ch')
+    }
+    // No button here sends a code, and its state is the operator's.
+    const { states, evidence } = enParent.accountOps
+    for (const operator of [states.resend_verification_code, states.pending_email_verification, states.resend_available, evidence.resendCount]) {
+      expect(screen.queryByText(operator, { exact: false })).not.toBeInTheDocument()
+    }
   })
 
   it('keeps the account number when the account cannot be read', () => {

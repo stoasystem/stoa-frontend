@@ -1,6 +1,5 @@
-import type { TFunction } from 'i18next'
 import { AlertTriangle, CheckCircle2, Hash, Mail, ShieldAlert } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { Group, Pill, Row } from '@/components/base'
 import { PageSkeleton } from '@/components/common/PageSkeleton'
 import {
@@ -17,8 +16,8 @@ import { ParentNotificationSettingsCard } from '@/components/parent/ParentNotifi
 import { ParentPage } from '@/components/parent/ParentPage'
 import { GroupText, Wrapped } from '@/components/parent/rowText'
 import { DeleteAccountGroup } from '@/features/account/DeleteAccountGroup'
-import { formattingLocale } from '@/i18n/languages'
 import { useParentAccountOperationsQuery } from '@/hooks/parent/useParentAccountOperationsQuery'
+import { buildContactMailtoHref, stoaContactInfo } from '@/lib/brandContact'
 import { useAuthStore } from '@/store/authStore'
 import type {
   AccountOperationsChild,
@@ -84,9 +83,6 @@ function OwnAccount({ data }: { data: ParentAccountOperations | undefined }) {
           * <Row title={t('accountOps.billing')} trailing={formatStatus(data.billing.status)}
           *   subtitle={t('accountOps.billingDetail', { tier: formatStatus(data.billing.subscriptionTier) })} /> */}
         {data && <SignInRow parent={data.parent} />}
-        {data && needsVerification(data.parent.verification) && (
-          <SignInDetails verification={data.parent.verification} />
-        )}
       </Group>
     </div>
   )
@@ -138,16 +134,30 @@ function VerificationPill({ verification }: { verification: AccountOperationsVer
   return <Pill tone={needsVerification(verification) ? 'gold' : 'neutral'}>{getAccountStateLabel(status, t)}</Pill>
 }
 
-/** "Next step: …" for an unverified email, or null when there is none. */
-function nextStep(verification: AccountOperationsVerification | undefined, t: TFunction) {
-  const action = verification?.supportAction
-  if (!needsVerification(verification) || !action || action === 'none') return null
-  return t('parent:accountOps.nextStep', { step: getAccountStateLabel(action, t) })
+/**
+ * What a family can do about an unverified email: write to STOA (#790). The
+ * backend's own next step ("send the code again") has no button here: the code
+ * is sent and entered only on the sign-in page, for an account it turned away.
+ */
+function VerifyContact({ verification }: { verification: AccountOperationsVerification | undefined }) {
+  const { t } = useTranslation('parent')
+  if (!needsVerification(verification)) return null
+  return (
+    <Wrapped className="mt-0.5">
+      <span data-verify-contact>
+        <Trans
+          t={t}
+          i18nKey="accountOps.verifyContact"
+          values={{ email: stoaContactInfo.email }}
+          components={{ email: <a href={buildContactMailtoHref()} className="underline underline-offset-2" /> }}
+        />
+      </span>
+    </Wrapped>
+  )
 }
 
 function SignInRow({ parent }: { parent: AccountOperationsProfile }) {
   const { t } = useTranslation('parent')
-  const step = nextStep(parent.verification, t)
   const unverified = needsVerification(parent.verification)
   return (
     <Row
@@ -157,41 +167,12 @@ function SignInRow({ parent }: { parent: AccountOperationsProfile }) {
         <>
           <Wrapped>{parent.email}</Wrapped>
           {unverified && <VerificationPill verification={parent.verification} />}
-          {step && <Wrapped className="mt-0.5 font-medium text-ink">{step}</Wrapped>}
+          <VerifyContact verification={parent.verification} />
         </>
       }
       trailing={unverified ? undefined : <VerificationPill verification={parent.verification} />}
     />
   )
-}
-
-/** How the verification stands, drawn only while there is something to do about it (#790). */
-function SignInDetails({ verification }: { verification: AccountOperationsVerification | undefined }) {
-  const { t, i18n } = useTranslation('parent')
-  const updated = verification?.emailVerificationLastResendAt ?? verification?.emailVerifiedAt
-  const items = [
-    ['activation', getAccountStateLabel(verification?.accountActivationStatus, t)],
-    ['recovery', getAccountStateLabel(verification?.supportRecoveryState, t)],
-    ['resend', t(verification?.resendAllowed ? 'accountOps.evidence.resendAllowed' : 'accountOps.evidence.resendNotAvailable')],
-    ['resendCount', String(verification?.emailVerificationResendCount ?? 0)],
-    ['updated', formatMoment(updated, i18n.resolvedLanguage) ?? t('accountOps.evidence.noDate')],
-  ] as const
-  return (
-    <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 px-4 py-3 sm:grid-cols-3" data-sign-in-details>
-      {items.map(([key, value]) => (
-        <div key={key}>
-          <dt className="text-[13px] text-caption">{t(`accountOps.evidence.${key}`)}</dt>
-          <dd className="m-0 text-[15px] text-ink">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
-
-function formatMoment(value: string | null | undefined, locale: string | undefined) {
-  const date = value ? new Date(value) : null
-  if (!date || Number.isNaN(date.getTime())) return null
-  return new Intl.DateTimeFormat(formattingLocale(locale), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(date)
 }
 
 function Children({ accounts }: { accounts: AccountOperationsChild[] }) {
@@ -212,7 +193,6 @@ function ChildAccountRow({ child }: { child: AccountOperationsChild }) {
   const verification = child.profile.verification ?? child.verification
   // The name over the email, or the email alone: never the same address twice (#790).
   const name = child.profile.name?.trim()
-  const step = nextStep(verification, t)
   const unverified = needsVerification(verification)
   const link = child.binding.status === 'active' ? t('accountOps.linked') : getAccountStateLabel(child.binding.status, t)
 
@@ -236,7 +216,7 @@ function ChildAccountRow({ child }: { child: AccountOperationsChild }) {
             {/* Card 007: frozen. To unfreeze, restore the child's plan:
               * <Wrapped>{t('accountOps.plan')}: {formatStatus(child.entitlement?.effectivePlan)}</Wrapped> */}
             {unverified && <VerificationPill verification={verification} />}
-            {step && <Wrapped className="mt-0.5 font-medium text-ink">{step}</Wrapped>}
+            <VerifyContact verification={verification} />
           </>
         }
         trailing={unverified ? undefined : <VerificationPill verification={verification} />}

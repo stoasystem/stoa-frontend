@@ -9,13 +9,11 @@ import type { AccountOperationsChild, AccountOperationsProfile, AccountOperation
 type VerificationRecoveryEvidenceProps = {
   parent: AccountOperationsProfile
   children: AccountOperationsChild[]
-  admin?: boolean
 }
 
 export function VerificationRecoveryEvidence({
   parent,
   children,
-  admin = false,
 }: VerificationRecoveryEvidenceProps) {
   const { t } = useTranslation('parent')
 
@@ -30,7 +28,6 @@ export function VerificationRecoveryEvidence({
           name={parent.name}
           email={parent.email}
           verification={parent.verification}
-          admin={admin}
         />
         {children.map((child) => (
           <VerificationRow
@@ -39,7 +36,6 @@ export function VerificationRecoveryEvidence({
             name={child.profile.name}
             email={child.profile.email}
             verification={child.profile.verification ?? child.verification}
-            admin={admin}
           />
         ))}
       </CardContent>
@@ -52,13 +48,11 @@ function VerificationRow({
   name,
   email,
   verification,
-  admin,
 }: {
   label: string
   name?: string | null
   email: string
   verification?: AccountOperationsVerification
-  admin: boolean
 }) {
   const { t, i18n } = useTranslation('parent')
   const date = (value?: string | null) => formatDate(value, i18n.resolvedLanguage, t)
@@ -84,16 +78,14 @@ function VerificationRow({
         />
         <EvidenceItem label={t('accountOps.evidence.resendCount')} value={String(verification?.emailVerificationResendCount ?? 0)} />
         <EvidenceItem
-          label={t(admin ? 'accountOps.evidence.lastResend' : 'accountOps.evidence.updated')}
+          label={t('accountOps.evidence.lastResend')}
           value={date(verification?.emailVerificationLastResendAt ?? verification?.emailVerifiedAt)}
         />
       </div>
-      {admin && (
-        <div className="mt-3 grid gap-3 md:grid-cols-2">
-          <EvidenceItem label={t('accountOps.evidence.policy')} value={getAccountStateLabel(verification?.emailVerificationPolicy, t)} />
-          <EvidenceItem label={t('accountOps.evidence.requested')} value={date(verification?.emailVerificationRequestedAt)} />
-        </div>
-      )}
+      <div className="mt-3 grid gap-3 md:grid-cols-2">
+        <EvidenceItem label={t('accountOps.evidence.policy')} value={getAccountStateLabel(verification?.emailVerificationPolicy, t)} />
+        <EvidenceItem label={t('accountOps.evidence.requested')} value={date(verification?.emailVerificationRequestedAt)} />
+      </div>
     </div>
   )
 }

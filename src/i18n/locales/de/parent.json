@@ -139,7 +139,6 @@
       "recovery": "Wiederherstellung",
       "resend": "Erneut senden",
       "resendCount": "Bereits gesendet",
-      "updated": "Aktualisiert",
       "lastResend": "Zuletzt gesendet",
       "policy": "Richtlinie",
       "requested": "Angefordert",
@@ -207,7 +206,7 @@
     },
     "yourAccount": "Ihr Konto",
     "linked": "Verknüpft",
-    "nextStep": "Nächster Schritt: {{step}}",
+    "verifyContact": "Um das zu klären, schreiben Sie STOA: <email>{{email}}</email>",
     "billing": "Abrechnung",
     "billingDetail": "Plan {{tier}}",
     "plan": "Plan"

@@ -56,7 +56,7 @@ const BACKEND_STATE_CODES = [
 
 const EVIDENCE_LABELS = [
   'title', 'parent', 'child', 'status', 'activation', 'recovery', 'resend',
-  'resendCount', 'updated', 'lastResend', 'policy', 'requested',
+  'resendCount', 'lastResend', 'policy', 'requested',
   'resendAllowed', 'resendNotAvailable', 'noDate',
 ]
 

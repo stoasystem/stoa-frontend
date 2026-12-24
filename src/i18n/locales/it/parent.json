@@ -139,7 +139,6 @@
       "recovery": "Recupero",
       "resend": "Nuovo invio",
       "resendCount": "Invii effettuati",
-      "updated": "Aggiornato",
       "lastResend": "Ultimo invio",
       "policy": "Regola",
       "requested": "Richiesto",
@@ -207,7 +206,7 @@
     },
     "yourAccount": "Il suo account",
     "linked": "Collegato",
-    "nextStep": "Prossimo passo: {{step}}",
+    "verifyContact": "Per risolvere, scriva a STOA: <email>{{email}}</email>",
     "billing": "Fatturazione",
     "billingDetail": "Piano {{tier}}",
     "plan": "Piano"
