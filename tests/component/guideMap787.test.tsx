@@ -249,7 +249,7 @@ describe('the steps', () => {
     })
     watch.observe(document.body, { subtree: true, childList: true, characterData: true })
     const been: number[] = []
-    const stop = useGuideStore.subscribe(({ run }) => run?.phase === 'step' && been.at(-1) !== run.index && been.push(run.index))
+    const stop = useGuideStore.subscribe(({ run }) => run?.phase === 'step' && been[been.length - 1] !== run.index && been.push(run.index))
     press('data-guide-next')
     await waitFor(() => expect(been).toEqual([3, 2, 3]), { timeout: 8000 })
     stop()

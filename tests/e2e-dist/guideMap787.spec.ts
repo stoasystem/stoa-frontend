@@ -300,6 +300,7 @@ test('the student’s own taps move the guide on, and Back leads back the same w
 /** Every frame of the bubble: which step, where its corners are, how much of it is there. */
 const WATCH_BUBBLE = `(() => {
   const frames = (window.bubbleFrames = [])
+  const starRings = (window.starRings = [])
   let known = null
   let elements = 0
   const look = (at) => {
@@ -311,6 +312,11 @@ const WATCH_BUBBLE = `(() => {
       const foot = bubble.querySelector('[data-motion-plate="end"]').getBoundingClientRect().bottom
       frames.push({ at, step: bubble.dataset.guideBubble, x, y, foot, opacity: Number(style.opacity), elements })
     }
+    const ringed = document.querySelector('a[data-unit][data-guide-target]')
+    if (ringed) {
+      const box = ringed.getBoundingClientRect()
+      starRings.push({ x: box.x + box.width / 2, y: box.y + box.height / 2 })
+    } else if (starRings.length > 0) starRings.push(null)
     requestAnimationFrame(look)
   }
   requestAnimationFrame(look)
@@ -353,6 +359,13 @@ for (const { name, size } of [
       const straight = Math.hypot(last.x - first.x, Math.min(Math.abs(last.y - first.y), Math.abs(last.foot - first.foot)))
       expect(moved.reduce((sum, px) => sum + px, 0) - straight, `${where}: straight there`).toBeLessThan(24)
     }
+    // A star is ringed where it is drawn, or not yet: the ring never stands in the sky while the route makes room.
+    const rings = (await page.evaluate('window.starRings')) as ({ x: number; y: number } | null)[]
+    expect(rings.filter((ring) => ring !== null).length, 'the star is ringed').toBeGreaterThan(0)
+    rings.slice(1).forEach((ring, i) => {
+      const before = rings[i]
+      if (ring && before) expect(Math.hypot(ring.x - before.x, ring.y - before.y), 'a ringed star stays put').toBeLessThan(3)
+    })
     // And home, into the star.
     await page.keyboard.press('Escape')
     await expectClear(page, 'talk.later')

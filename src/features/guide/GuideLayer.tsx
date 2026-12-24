@@ -25,7 +25,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Murmi } from '@/components/brand/Murmi'
-import type { GuideBubbleProps } from '@/features/guide/GuideBubble'
+import type { GuideBubbleProps, GuideTarget } from '@/features/guide/GuideBubble'
 import { around, boxesOf, cardsNow, comeOver, dockPlace, drawnAll, inTheWay, placeGuide, settleTree, standsClear, steppingAside, stillGood } from '@/features/guide/guidePlace'
 import { murmiFacing } from '@/features/starmap/components/MurmiBubble'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
@@ -81,13 +81,29 @@ function createRing() {
     }
     for (const el of els) {
       if (ringed.includes(el)) continue
+      // From nothing, so it fades in: not from the outline's own colour, that of the text.
+      el.style.transitionProperty = 'none'
       el.dataset.guideRing = ''
-      // From nothing, so it fades in.
       void el.offsetWidth
+      el.style.transitionProperty = ''
       el.dataset.guideTarget = ''
     }
     ringed = els
   }
+}
+
+/** Not a frame longer: what is ringed is about to be drawn elsewhere. */
+function dropRing(ring: (els: readonly HTMLElement[]) => void) {
+  const now = [...document.querySelectorAll<HTMLElement>('[data-guide-target]')]
+  ring([])
+  for (const el of now) delete el.dataset.guideRing
+}
+
+/** A star's link is put where the star is drawn only once the camera rests: until then a ring on it would stand in the empty sky. */
+function onItsMark(target: GuideTarget | null): boolean {
+  if (!target?.at || target.els.length === 0) return true
+  const link = target.els[0].getBoundingClientRect()
+  return Math.hypot(link.left + link.width / 2 - target.at.left - target.at.width / 2, link.top + link.height / 2 - target.at.top - target.at.height / 2) < 3
 }
 
 /** Exactly these step aside; the ones before come back. */
@@ -154,6 +170,8 @@ function Bubble({ says, live, onGone }: { says: GuideBubbleProps; live: boolean;
     let last: { stage: string; left: number; bottom: number } | null = null
     /** This step's, begun anew with each. */
     let step = begin('')
+    /** What is ringed is a star, drawn on the canvas. */
+    let starRinged = false
 
     function begin(of: string) {
       return { of, key: '', still: 0, dockKey: '', dockStill: 0, seenAt: performance.now(), missingAt: null as number | null, settled: false, scrolls: 0, shift: undefined as number | undefined, placed: false, moved: false, overAt: null as number | null }
@@ -196,6 +214,8 @@ function Bubble({ says, live, onGone }: { says: GuideBubbleProps; live: boolean;
         return false
       }
       if (says.pending) {
+        if (starRinged) dropRing(ring)
+        starRinged = false
         step = begin(says.id)
         return false
       }
@@ -225,6 +245,11 @@ function Bubble({ says, live, onGone }: { says: GuideBubbleProps; live: boolean;
       const dockKey = JSON.stringify([docked, size])
       step.dockStill = dockKey === step.dockKey ? step.dockStill + 1 : 0
       step.dockKey = dockKey
+      const ringed = onItsMark(target) ? els : []
+      if (step.placed && target?.at) {
+        if (ringed.length > 0) ring(ringed)
+        else dropRing(ring)
+      }
       if (step.placed && !step.moved && !resized) return step.still < STILL_FRAMES
 
       // A dock is known before what the step is about has come to rest; not with the tree still to be scrolled for it.
@@ -272,7 +297,10 @@ function Bubble({ says, live, onGone }: { says: GuideBubbleProps; live: boolean;
 
       // All of it sets out together.
       stepAside(gone)
-      ring(els)
+      // The star is about to move over with the route: ringed once it is there.
+      if (starRinged && !target?.at) dropRing(ring)
+      ring(ringed)
+      starRinged = Boolean(target?.at)
       says.onSetOff?.(size.height)
       if (at) setFacing(murmiFacing(at.left + at.width / 2, place.left))
       const { cameFrom, arrived } = useGuideStore.getState()
