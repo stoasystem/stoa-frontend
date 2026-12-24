@@ -96,7 +96,7 @@ describe('the drag', () => {
 })
 
 describe('the shape between two rectangles', () => {
-  it('lets the shadow out only with every side in place, so no corner is square on the way', () => {
+  it('with only its top on the way lets the shadow below out early, and beside it at the very end, so no corner up there is square', () => {
     // As wide as its origin, over it: only the top has a way to go.
     const growth = growthFrom({
       surface: { left: 320, top: 80, width: 640, height: 698 },
@@ -107,10 +107,14 @@ describe('the shape between two rectangles', () => {
       originRadius: 23,
     })!
     for (const progress of [0.3, 0.6, 0.9]) {
-      const [, sides] = /^inset\(\S+ (\S+ \S+ \S+) round/.exec(growthAt(growth, progress).clipPath)!
-      expect(sides.split(' ').map(Number.parseFloat).map(Math.abs)).toEqual([0, 0, 0])
+      const [top, right, bottom, left] = growthAt(growth, progress).clipPath.slice('inset('.length).split(' ').map(Number.parseFloat)
+      expect([right, left].map(Math.abs)).toEqual([0, 0])
+      // The top edge is where the motion has it, not ahead of it.
+      expect(top).toBeCloseTo(652 * (1 - progress), 6)
+      expect(bottom).toBeLessThan(-2)
     }
-    expect(growthAt(growth, 1).clipPath).toBe('inset(-40px -40px -40px -40px round 60px)')
+    expect(growthAt(growth, 0.6).clipPath).toMatch(/ -40px \S+ round/)
+    expect(growthAt(growth, 1).clipPath).toBe('inset(-40px -40px -40px -40px round 60px 60px 60px 60px)')
   })
 
   const viewport = { width: 390, height: 844 }

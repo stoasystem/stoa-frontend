@@ -99,19 +99,22 @@ export function growthAt(growth: Growth, progress: number, anchored = false) {
   }
   const p = clamp(progress)
   const at = (px: number) => (px - ring) * (1 - p)
-  // Only once all four sides have arrived: before that it would show what is
-  // still to be uncovered, and beside a side that is still on its way the
-  // corners would be square, with the surface's own border standing up there.
-  const last = Math.max(inset.top, inset.right, inset.bottom, inset.left)
-  const bleed = BLEED * smoothstep(0.2, 0.6, p) * clamp(1 - Math.abs(at(last)) / 8)
+  // Only once the others are there too: beside a side still on its way it
+  // would show what is still to be uncovered, and the corners would be square.
+  const below = BLEED * smoothstep(0.2, 0.6, p) * clamp(1 - Math.abs(at(Math.max(inset.right, inset.bottom, inset.left))) / 8)
+  // With only the top edge still to come, the shadow below need not wait for
+  // it, or it would jump out at the end; the sides and the top do, to the last
+  // pixel, or the surface's own border would stand up past that edge.
+  const bleed = below * clamp(1 - Math.abs(at(inset.top)))
   const side = (px: number) => `${at(px) - bleed}px`
   const corner = mix(originRadius + ring, radius, p)
-  const round = corner + bleed
+  const top = corner + bleed
+  const bottom = Math.max(0, top - (below - bleed))
   return {
     wide: p,
     top: at(inset.top),
     carry: { x: carry.x * (1 - p), y: carry.y * (1 - p) },
-    clipPath: `inset(${side(inset.top)} ${side(inset.right)} ${side(inset.bottom)} ${side(inset.left)} round ${round}px)`,
+    clipPath: `inset(${side(inset.top)} ${side(inset.right)} ${at(inset.bottom) - below}px ${side(inset.left)} round ${top}px ${top}px ${bottom}px ${bottom}px)`,
   }
 }
 
