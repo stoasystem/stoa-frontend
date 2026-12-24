@@ -106,7 +106,7 @@ describe('the folded constellation tree', () => {
     expect(foundations).toHaveAttribute('aria-expanded', 'true')
     expect(drawn('folded')).toHaveLength(count)
     expect(bandOf('math-counting-to-1000')).toBe('folded')
-    expect(screen.getByRole('button', { name: /^Numbers to 1000: place value, adding and subtracting, below your school year/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Numbers to 1000, below your school year/ })).toBeInTheDocument()
   })
 
   it('folds more for a year-11 student and leaves less in the fog', () => {
