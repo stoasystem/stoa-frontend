@@ -96,6 +96,23 @@ describe('the drag', () => {
 })
 
 describe('the shape between two rectangles', () => {
+  it('lets the shadow out only with every side in place, so no corner is square on the way', () => {
+    // As wide as its origin, over it: only the top has a way to go.
+    const growth = growthFrom({
+      surface: { left: 320, top: 80, width: 640, height: 698 },
+      origin: { left: 320, top: 732, width: 640, height: 46 },
+      viewport: { width: 1280, height: 800 },
+      grows: 'rect',
+      radius: 20,
+      originRadius: 23,
+    })!
+    for (const progress of [0.3, 0.6, 0.9]) {
+      const [, sides] = /^inset\(\S+ (\S+ \S+ \S+) round/.exec(growthAt(growth, progress).clipPath)!
+      expect(sides.split(' ').map(Number.parseFloat).map(Math.abs)).toEqual([0, 0, 0])
+    }
+    expect(growthAt(growth, 1).clipPath).toBe('inset(-40px -40px -40px -40px round 60px)')
+  })
+
   const viewport = { width: 390, height: 844 }
   const box = { left: 0, top: 236, width: 390, height: 608 }
   const dock = { left: 12, top: 764, width: 366, height: 46 }

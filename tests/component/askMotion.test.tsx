@@ -264,23 +264,6 @@ describe('closing Ask over the star map', () => {
     expect(document.querySelector<HTMLElement>('[data-ask-page]')!.style.transform).toBe('')
   })
 
-  it('on a desktop goes back into the docked composer as well', async () => {
-    width = 1280
-    layout.boxes['[data-composer-place]'] = [75, 732, 640, 46]
-    await open(hosts['the star map'])
-    // Risen as it always was: its way up is CSS.
-    expect(surface()).toHaveAttribute('data-ask-motion', 'rise')
-    expect(surface()!.style.clipPath).toBe('')
-    fireEvent.keyDown(document, { key: 'Escape' })
-    await pass(80)
-    expect(top()).toBeGreaterThan(50)
-    expect(docked()).not.toBeNull()
-    expect(close).not.toHaveBeenCalled()
-    await pass(400)
-    expect(surface()).toBeNull()
-    expect(field(docked()!)).toHaveFocus()
-  })
-
   it('from full screen on a phone, a drag down goes to 72% first', async () => {
     await open(hosts['the star map'])
     await pass(800)
@@ -298,5 +281,104 @@ describe('closing Ask over the star map', () => {
     expect(surface()!.style.height).toBe('72%')
     expect(surface()!.style.clipPath).toBe('')
     expect(close).not.toHaveBeenCalled()
+  })
+})
+
+describe('Ask risen over the star map on a desktop', () => {
+  beforeEach(() => {
+    width = 1280
+    layout.boxes['[data-ask-surface="panel"]'] = [860, 0, 420, 800]
+    layout.boxes['[data-composer-place]'] = [75, 732, 640, 46]
+  })
+  const dim = () => Number(document.querySelector<HTMLElement>('[data-ask-backdrop]')!.style.opacity || 1)
+  const atRest = () => {
+    expect(surface()!.style.clipPath).toBe('')
+    expect(surface()!.style.opacity).toBe('')
+    expect(surface()!.querySelector<HTMLElement>('[data-ask-composer-area]')!.style.transform).toBe('')
+    expect(dim()).toBe(1)
+  }
+
+  it('opens out of the docked composer, the dim with it, what was typed and the cursor in it', async () => {
+    await open(hosts['the star map'])
+    expect(surface()).toHaveAttribute('data-ask-surface', 'rise')
+    expect(top()).toBeGreaterThan(600)
+    expect(dim()).toBe(0)
+    expect(field(surface()!)).toHaveValue('Why')
+    expect(field(surface()!)).toHaveFocus()
+    await pass(100)
+    expect(top()).toBeGreaterThan(50)
+    expect(top()).toBeLessThan(600)
+    await pass(800)
+    atRest()
+  })
+
+  it('goes back into it, and closed halfway up turns round there', async () => {
+    await open(hosts['the star map'])
+    await pass(100)
+    const at = top()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await pass(80)
+    expect(top()).toBeGreaterThan(at)
+    expect(docked()).not.toBeNull()
+    expect(close).not.toHaveBeenCalled()
+    await pass(400)
+    expect(close).toHaveBeenCalledTimes(1)
+    expect(surface()).toBeNull()
+    expect(field(docked()!)).toHaveFocus()
+    expect(field(docked()!)).toHaveValue('Why')
+  })
+
+  it('fades both ways under reduced motion', async () => {
+    reduced = true
+    await open(hosts['the star map'])
+    await pass(100)
+    expect(surface()!.style.clipPath).toBe('')
+    expect(Number(surface()!.style.opacity)).toBeGreaterThan(0.2)
+    expect(Number(surface()!.style.opacity)).toBeLessThan(0.8)
+    await pass(200)
+    atRest()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await pass(100)
+    expect(Number(surface()!.style.opacity)).toBeLessThan(0.8)
+    await pass(200)
+    expect(surface()).toBeNull()
+  })
+
+  it('is simply there at /ask, and goes home from there', async () => {
+    render(
+      <I18nextProvider i18n={i18n}>
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <MemoryRouter initialEntries={['/ask']}>
+            <AskServerProvider value={server}><AskHost route={{ conversationId: null }}><p>Planet</p></AskHost></AskServerProvider>
+          </MemoryRouter>
+        </QueryClientProvider>
+      </I18nextProvider>,
+    )
+    atRest()
+    await pass(40)
+    atRest()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await pass(60)
+    expect(top()).toBeGreaterThan(20)
+  })
+
+  it('moved beside the map on its way up it is the panel at once, and raised from there comes out of the composer', async () => {
+    await open(hosts['the star map'])
+    await pass(60)
+    const same = surface()
+    act(() => useAskStore.getState().moveBeside('u-1', null))
+    expect(surface()).toBe(same)
+    expect(surface()).toHaveAttribute('data-ask-motion', 'panel')
+    expect(surface()!.style.clipPath).toBe('')
+    expect(surface()!.style.opacity).toBe('')
+    expect(surface()).not.toHaveAttribute('data-motion-moving')
+    await pass(500)
+    act(() => useAskStore.getState().expand())
+    expect(surface()).toBe(same)
+    expect(surface()).not.toHaveAttribute('data-ask-motion')
+    expect(top()).toBeGreaterThan(600)
+    await pass(800)
+    atRest()
+    expect(field(surface()!)).toHaveValue('Why')
   })
 })

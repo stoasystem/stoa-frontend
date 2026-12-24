@@ -182,7 +182,8 @@ describe('Ask from the planet', () => {
     const risen = screen.getByRole('dialog', { name: 'Ask' })
     expect(risen).toHaveAttribute('aria-modal', 'true')
     expect(risen).toHaveAttribute('data-ask-surface', 'rise')
-    expect(risen).toHaveAttribute('data-ask-motion', 'rise')
+    // Its motion is `src/motion`'s (`askMotion.test.tsx`), not an animation of its own.
+    expect(risen).not.toHaveAttribute('data-ask-motion')
     // The composer's width and line: 640 at most, centred, its bottom where the composer stood.
     expect(risen.style.maxWidth).toBe('640px')
     expect(risen.style.marginLeft).toBe('auto')
@@ -705,20 +706,6 @@ describe('beside the map, after a star was followed from Ask (#660)', () => {
     expect(sheet).toHaveAttribute('data-ask-surface', 'sheet')
     expect(sheet.style.height).toBe('72%')
     expect(screen.queryByRole('button', { name: 'Show bigger' })).toBeNull()
-  })
-})
-
-describe('the rise from the docked composer, in motion (#660)', () => {
-  const css = readFileSync('src/index.css', 'utf8')
-
-  it('grows up from the composer and fades in', () => {
-    expect(css).toMatch(/\[data-ask-motion="rise"\]\s*\{\s*animation: ask-rise-in /)
-    expect(css).toMatch(/@keyframes ask-rise-in \{\s*from \{\s*opacity: 0;\s*clip-path: inset\(calc\(100% - 46px\)/)
-  })
-
-  it('is a crossfade under reduced motion, as the panel and the sheet are', () => {
-    const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)', css.indexOf('ask-rise-in')))
-    expect(reduced).toMatch(/^@media \(prefers-reduced-motion: reduce\) \{\s*\[data-ask-motion\] \{\s*animation: ask-fade-in /)
   })
 })
 

@@ -444,9 +444,9 @@ pre {
  * Ask (#49). Motion and states: the desktop panel slides 40 px in from the
  * right and fades (280 ms), the full-screen sheet at /ask rises from the bottom
  * (320 ms), both on the standard curve; under reduced motion a 200 ms linear
- * crossfade replaces them. The sheet over the map or an exercise is not here:
- * it opens out of the docked composer, and risen Ask goes back into it
- * (`src/motion`). The page area beside the panel re-centres on the
+ * crossfade replaces them. The sheet over the map or an exercise and
+ * Ask risen over the map are not here: they open out of the docked composer
+ * and go back into it, and take their dims with them (`src/motion`). The page area beside the panel re-centres on the
  * same timing. Nothing here loops.
  */
 @keyframes ask-panel-in {
@@ -460,22 +460,6 @@ pre {
     transform: translateY(100%);
   }
 }
-/*
- * Risen over the map on a desktop (#660): Ask grows up from the docked
- * composer's height (`COMPOSER.docked`, 46) to its own and fades in, on the
- * sheet's timing. Clipped rather than scaled, so nothing in it is drawn
- * squashed on the way. Reduced motion: the crossfade below.
- */
-@keyframes ask-rise-in {
-  from {
-    opacity: 0;
-    clip-path: inset(calc(100% - 46px) 0 0 0 round 20px);
-  }
-  to {
-    opacity: 1;
-    clip-path: inset(0 0 0 0 round 20px);
-  }
-}
 @keyframes ask-fade-in {
   from {
     opacity: 0;
@@ -486,12 +470,6 @@ pre {
 }
 [data-ask-motion="sheet"] {
   animation: ask-sheet-in var(--motion-sheet) var(--ease-standard);
-}
-[data-ask-motion="rise"] {
-  animation: ask-rise-in var(--motion-sheet) var(--ease-standard);
-}
-[data-ask-motion="dim"] {
-  animation: ask-fade-in var(--motion-sheet) var(--ease-standard);
 }
 [data-ask-page] {
   transition: right var(--motion-panel) var(--ease-standard);
