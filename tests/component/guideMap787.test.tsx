@@ -16,6 +16,7 @@ import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
+import { GuideLayer } from '@/features/guide/GuideLayer'
 import { readGuideProgress, writeGuideProgress } from '@/features/guide/guideProgress'
 import { regionById } from '@/features/starmap/constellation/regions'
 import { MapExtrasValue } from '@/features/starmap/fold/mapExtras'
@@ -107,6 +108,7 @@ function mount({ newcomer = true, lighthouses = true } = {}) {
               <Route path="/chapter/:unitId" element={<p data-chapter-page />} />
               <Route path="/elsewhere" element={<p data-elsewhere />} />
             </Routes>
+            <GuideLayer />
           </MemoryRouter>
           </MapExtrasValue>
         </KnowledgeMapSourceProvider>
@@ -212,6 +214,26 @@ describe('the steps', () => {
     press('data-guide-ok')
     await waitFor(() => expect(step()).toBeNull())
   }, 40_000)
+
+  it('is one bubble all the way, the button pressed keeping the focus, over the routes and back again', async () => {
+    mount()
+    await at('map.tree')
+    const bubble = q('[data-guide-bubble]')!
+    const button = q('[data-guide-next]')!
+    button.focus()
+    for (const id of ['map.next', 'map.card', 'map.light', 'map.star', 'map.back', 'map.lighthouse']) {
+      await settle()
+      press('data-guide-next')
+      await at(id)
+      expect(q('[data-guide-bubble]')).toBe(bubble)
+      expect(document.activeElement).toBe(button)
+    }
+    // Back into the constellation: another route once more.
+    press('data-guide-back')
+    await at('map.back')
+    expect(q('[data-guide-bubble]')).toBe(bubble)
+    expect(bubble.contains(document.activeElement)).toBe(true)
+  })
 
   it('the student’s own taps move it on: another planet than the next, its card, a star, the way back, the lighthouse', async () => {
     mount()

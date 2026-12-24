@@ -1,27 +1,11 @@
 /*
  * The ways on inside Murmi's bubble on a guide step (#787): Skip, Back and
- * Next, and the dots that say how far along the stage is. Next hands focus on
- * to the next step's own Next once that bubble has arrived (the bubble does
- * not take focus by itself: it is not a dialog).
+ * Next, and the dots that say how far along the stage is. They are the same
+ * buttons from step to step, so the one pressed keeps the focus.
  */
-import { useCallback, useRef, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
 import { WAY_FIRST, WAY_TEXT } from '@/features/starmap/components/bubbleWays'
-
-/** Next or Back was pressed from a bubble: the next bubble, once placed, takes the focus. */
-let handingOn = false
-
-/** The primary button's ref, and what the bubble calls once placed: focus comes to it if it was handed on. */
-export function useGuideFocus() {
-  const primary = useRef<HTMLButtonElement>(null)
-  const placed = useCallback(() => {
-    if (!handingOn) return
-    handingOn = false
-    primary.current?.focus({ preventScroll: true })
-  }, [])
-  return { primary, placed }
-}
 
 export function GuideDots({ index, count }: { index: number; count: number }) {
   const { t } = useTranslation('starmap')
@@ -41,16 +25,14 @@ export function GuideDots({ index, count }: { index: number; count: number }) {
 
 export function GuideWays({
   canBack,
-  primary,
   onBack,
   onNext,
   onSkip,
 }: {
   canBack: boolean
-  primary: RefObject<HTMLButtonElement | null>
   onBack: () => void
   onNext: () => void
-  /** Skip ends the stage (the bubble fades first). */
+  /** Skip ends the stage. */
   onSkip: () => void
 }) {
   const { t } = useTranslation('starmap')
@@ -64,22 +46,16 @@ export function GuideWays({
           <Button
             {...WAY_TEXT}
             data-guide-back
-            onClick={() => {
-              handingOn = true
-              onBack()
-            }}
+            onClick={onBack}
           >
             {t('guide.back')}
           </Button>
         )}
         <Button
           {...WAY_FIRST}
-          ref={primary}
           data-guide-next
-          onClick={() => {
-            handingOn = true
-            onNext()
-          }}
+          data-guide-first
+          onClick={onNext}
         >
           {t('guide.next')}
         </Button>

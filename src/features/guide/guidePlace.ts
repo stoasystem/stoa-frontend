@@ -52,10 +52,10 @@ const CARDS = '[data-tree-card], [data-star-card], [data-star-sheet]'
 
 type Weighted = { box: Box; weight: number }
 
-/** Whether an element is drawn: in the page, with a size, under nothing hidden. */
+/** Whether an element is drawn: in the page, with a size, under nothing hidden. What has stepped aside for the bubble is: it comes back as that goes on. */
 export function drawn(el: Element | null | undefined): el is HTMLElement {
   if (!(el instanceof HTMLElement) || !el.isConnected) return false
-  if (el.closest('[hidden], [inert], [data-away], [data-tip-cleared]')) return false
+  if (el.closest('[hidden], [inert], [data-away]')) return false
   const box = el.getBoundingClientRect()
   return box.width > 0 && box.height > 0
 }
@@ -86,14 +86,14 @@ const grown = (box: Box, by: number): Box => ({ left: box.left - by, top: box.to
 const gapTo = (a: Box, b: Box): number =>
   Math.max(0, a.left - b.left - b.width, b.left - a.left - a.width, a.top - b.top - b.height, b.top - a.top - a.height)
 
-/** What is on the page now, by how much the bubble keeps off it. `own`: the guide's own layer; `stars`: a constellation's, drawn on the canvas. */
-export function inTheWay(own: Element, els: readonly Element[], stars: readonly Box[]): Weighted[] {
+/** What is on the page now, by how much the bubble keeps off it. `own`: the guide's own layer; `stars`: a constellation's, drawn on the canvas; `gone`: about to step aside. */
+export function inTheWay(own: Element, els: readonly Element[], stars: readonly Box[], gone: readonly Element[] = []): Weighted[] {
   const target = around(boxesOf(els))
   const window_ = { width: window.innerWidth, height: window.innerHeight }
   const seen = (box: Box) => box.left < window_.width && box.top < window_.height && box.left + box.width > 0 && box.top + box.height > 0
   const all: Weighted[] = stars.filter(seen).map((box) => ({ box, weight: WEIGHT.star }))
   for (const control of drawnAll(CONTROLS)) {
-    if (own.contains(control) || control.matches('[data-constellation-tree]')) continue
+    if (own.contains(control) || gone.includes(control) || control.matches('[data-constellation-tree]')) continue
     const box = boxOf(control)
     // A layer over the whole stage is not a control.
     if (!seen(box) || (!control.matches(CARDS) && box.width * box.height > window_.width * window_.height * 0.6)) continue
@@ -161,7 +161,7 @@ export function dockPlace(dock: Dock, target: Box | null, size: { width: number;
   return at(centred(box.left + box.width / 2), box.top - DOCK_GAP - size.height)
 }
 
-const meets = (a: Box, b: Box): boolean => a.left < b.left + b.width && a.left + a.width > b.left && a.top < b.top + b.height && a.top + a.height > b.top
+export const meets = (a: Box, b: Box): boolean => a.left < b.left + b.width && a.left + a.width > b.left && a.top < b.top + b.height && a.top + a.height > b.top
 
 /** Whether a bubble there is over nothing it must keep off: anything weighing `from` or more. */
 export function standsClear(bubble: Box, target: Box | null, clear: readonly Box[], way: readonly Weighted[], from: number = NEVER): boolean {
@@ -191,11 +191,11 @@ const SETTLE = { scroll: 96, nudge: 32, shift: 28, step: 2, cut: 1000, cutPlanet
  * its planet, and from parting the two: a
  * scroll of the tree (`by`) and a move of the bubble away from its dock
  * (`shift`), the least of both. `reveal`: what is pointed at is brought to the
- * middle of what the bubble leaves.
+ * middle of what the bubble leaves. `stays`: the bubble is up already, moved by that much from its dock.
  */
-export function settleTree(bubble: Box, dock: Dock, els: readonly HTMLElement[], reveal: boolean): { scroller: HTMLElement | null; by: number; shift: number } {
+export function settleTree(bubble: Box, dock: Dock, els: readonly HTMLElement[], reveal: boolean, stays?: number): { scroller: HTMLElement | null; by: number; shift: number } {
   const scroller = drawnAll('[data-tree-scroll]')[0]
-  if (!scroller) return { scroller: null, by: 0, shift: 0 }
+  if (!scroller) return { scroller: null, by: 0, shift: stays ?? 0 }
   const view = boxOf(scroller)
   // Over an open card, its planet is what is kept whole in sight, in the little room there is.
   const card = drawnAll('[data-tree-card]')[0]
@@ -213,11 +213,12 @@ export function settleTree(bubble: Box, dock: Dock, els: readonly HTMLElement[],
   const wish = reveal && pointed ? pointed.top + pointed.height / 2 - (dock === 'header' ? (bubble.top + bubble.height + floor) / 2 : (view.top + bubble.top) / 2) : 0
   const from = Math.max(least, Math.min(most, wish))
   const away = dock === 'header' ? 1 : -1
-  let best = { scroller, by: from, shift: 0 }
+  let best = { scroller, by: from, shift: stays ?? 0 }
   let cost = Infinity
   // The tree has scrolled itself for what an open card is about: no more than a nudge.
   const reach = card ? SETTLE.nudge : SETTLE.scroll
-  for (let shift = 0; shift <= (dock === 'composer' ? 0 : SETTLE.shift); shift += SETTLE.step) {
+  const [first, furthest] = stays === undefined ? [0, dock === 'composer' ? 0 : SETTLE.shift] : [Math.abs(stays), Math.abs(stays)]
+  for (let shift = first; shift <= furthest; shift += SETTLE.step) {
     const stood = { ...bubble, top: bubble.top + away * shift }
     for (let d = -reach; d <= reach; d += SETTLE.step) {
       const by = from + d
@@ -248,6 +249,12 @@ export function stillGood(bubble: Box, target: Box, clear: readonly Box[], way: 
   if (bubble.top < EDGE || bubble.top + bubble.height > window.innerHeight - EDGE || gapTo(target, bubble) > BESIDE || !standsClear(bubble, target, clear, way, WEIGHT.star)) return false
   return !treeWays().some(({ points }) => points.some((p) => p.x > bubble.left && p.x < bubble.left + bubble.width && p.y > bubble.top && p.y < bubble.top + bubble.height))
 }
+
+/** Whether something laid over the page since -- a card, a sheet, Ask's bar -- is where the bubble stands. */
+export const comeOver = (bubble: Box, own: Element): boolean => boxesOf([...drawnAll(CARDS), ...[composer() ?? []].flat()].filter((el) => !own.contains(el))).some((box) => meets(bubble, box))
+
+/** The cards open now: a place is only good for as long as they stay as they are. */
+export const cardsNow = (): Box[] => boxesOf(drawnAll(CARDS))
 
 /** The bubble's top left corner, for a `size` bubble pointing at `target` (null: nothing to point at, nor a bar to stand over: the bottom left corner). */
 export function placeGuide({ target, clear, size, way }: { target: Box | null; clear: readonly Box[]; size: { width: number; height: number }; way: readonly Weighted[] }): { left: number; top: number } {

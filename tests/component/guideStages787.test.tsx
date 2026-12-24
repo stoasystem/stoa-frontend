@@ -27,6 +27,7 @@ import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEMO_CLASSROOM_PATH } from '@/app/router/routeManifest'
+import { GuideLayer } from '@/features/guide/GuideLayer'
 import { AskHost } from '@/features/ask/AskHost'
 import { AskServerProvider } from '@/features/ask/server/askServer'
 import { emitDemoClassroomEvent } from '@/features/classroom/demo/demoEvents'
@@ -114,6 +115,7 @@ function mount(path: string, extra?: ReactNode) {
               <Route path={DEMO_CLASSROOM_PATH} element={<DemoClassroomPage />} />
             </Routes>
             <Where />
+            <GuideLayer />
           </MemoryRouter>
         </AskServerProvider>
       </QueryClientProvider>

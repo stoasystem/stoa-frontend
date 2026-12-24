@@ -296,3 +296,71 @@ test('the student’s own taps move the guide on, and Back leads back the same w
   await page.keyboard.press('Escape')
   await expectClear(page, 'talk.later')
 })
+
+/** Every frame of the bubble: which step, where its corners are, how much of it is there. */
+const WATCH_BUBBLE = `(() => {
+  const frames = (window.bubbleFrames = [])
+  let known = null
+  let elements = 0
+  const look = (at) => {
+    const bubble = document.querySelector('[data-guide-layer] aside')
+    if (bubble && getComputedStyle(bubble).visibility !== 'hidden') {
+      if (bubble !== known) { known = bubble; elements++ }
+      const style = getComputedStyle(bubble)
+      const { e: x, f: y } = new DOMMatrix(style.transform)
+      const foot = bubble.querySelector('[data-motion-plate="end"]').getBoundingClientRect().bottom
+      frames.push({ at, step: bubble.dataset.guideBubble, x, y, foot, opacity: Number(style.opacity), elements })
+    }
+    requestAnimationFrame(look)
+  }
+  requestAnimationFrame(look)
+})()`
+type Frame = { at: number; step: string; x: number; y: number; foot: number; opacity: number; elements: number }
+
+for (const { name, size } of [
+  { name: 'wide', size: { width: 1440, height: 900 } },
+  { name: 'phone', size: { width: 390, height: 844 } },
+]) {
+  test(`from step to step the one bubble stays in sight and makes one move, on Back too (${name})`, async ({ page, backend }) => {
+    await page.setViewportSize(size)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.addInitScript(WATCH_BUBBLE)
+    await toTheMap(page, backend)
+    await expectClear(page, 'map.tree')
+    for (const [way, id] of [['next', 'map.next'], ['next', 'map.card'], ['next', 'map.light'], ['back', 'map.card'], ['next', 'map.light'], ['next', 'map.star']] as const) {
+      await page.evaluate('window.bubbleFrames.length = 0')
+      await page.locator(`[data-guide-${way}]`).click()
+      await expectClear(page, id)
+      const frames = (await page.evaluate('window.bubbleFrames')) as Frame[]
+      const where = `${id} (${way})`
+      expect(new Set(frames.map((f) => f.elements)).size, `${where}: one element`).toBe(1)
+      expect(Math.min(...frames.map((f) => f.opacity)), `${where}: never fades`).toBe(1)
+      // The edge that moves less: words of another length move one of the two, where it stands.
+      const moved = frames.slice(1).map((f, i) => Math.hypot(f.x - frames[i].x, Math.min(Math.abs(f.y - frames[i].y), Math.abs(f.foot - frames[i].foot))))
+      moved.forEach((px, i) => {
+        // At most what the motion's fastest point over the whole window makes in that time.
+        const time = Math.min(50, Math.max(17, frames[i + 1].at - frames[i].at))
+        expect(px, `${where}: no jump, ${Math.round(time)} ms`).toBeLessThan(9 * time)
+      })
+      let moves = 0
+      let still = 10
+      for (const px of moved) {
+        if (px > 0.5 && still >= 6) moves += 1
+        still = px > 0.5 ? 0 : still + 1
+      }
+      expect(moves, `${where}: moves`).toBeLessThanOrEqual(1)
+      const [first, last] = [frames[0], frames[frames.length - 1]]
+      const straight = Math.hypot(last.x - first.x, Math.min(Math.abs(last.y - first.y), Math.abs(last.foot - first.foot)))
+      expect(moved.reduce((sum, px) => sum + px, 0) - straight, `${where}: straight there`).toBeLessThan(24)
+    }
+    // And home, into the star.
+    await page.keyboard.press('Escape')
+    await expectClear(page, 'talk.later')
+    await page.evaluate('window.bubbleFrames.length = 0')
+    await page.locator('[data-guide-ok]').click()
+    await expect(page.locator('[data-guide-layer]')).toHaveCount(0)
+    const star = await page.locator('[data-starmap-help-button]').boundingBox()
+    const last = ((await page.evaluate('window.bubbleFrames')) as Frame[]).at(-1)!
+    if (star) expect(Math.hypot(last.x - star.x, last.y - star.y)).toBeLessThan(60)
+  })
+}

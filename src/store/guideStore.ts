@@ -13,6 +13,7 @@
  */
 import { create } from 'zustand'
 import { guideReducer, NO_PROGRESS, type GuideEvent, type GuideState } from '@/features/guide/guideModel'
+import type { GuideBubbleProps } from '@/features/guide/GuideBubble'
 import { readGuideProgress, writeGuideProgress } from '@/features/guide/guideProgress'
 
 type GuideStore = GuideState & {
@@ -21,12 +22,20 @@ type GuideStore = GuideState & {
   /** A screen that shows the guide is up for this account: its progress is read, unless it is here already. */
   enter: (ownerId: string) => void
   dispatch: (event: GuideEvent) => void
+  /** What the bubble comes out of next: the star whose menu started it, or, started by itself, the first thing it points at. */
+  cameFrom: 'star' | 'target' | null
+  /** The bubble is up: from here on it is only coming back. */
+  arrived: () => void
 }
 
 export const useGuideStore = create<GuideStore>((set, get) => ({
   ownerId: null,
   run: null,
   progress: NO_PROGRESS,
+  cameFrom: null,
+  arrived: () => {
+    if (get().cameFrom !== null) set({ cameFrom: null })
+  },
   enter: (ownerId) => {
     if (get().ownerId !== ownerId) set({ ownerId, run: null, progress: readGuideProgress(ownerId) })
   },
@@ -36,11 +45,19 @@ export const useGuideStore = create<GuideStore>((set, get) => ({
     const next = guideReducer({ run, progress }, event)
     if (next.run === run && next.progress === progress) return
     if (next.progress !== progress) writeGuideProgress(ownerId, next.progress)
-    set({ run: next.run, progress: next.progress })
+    const started = event.type === 'start' || event.type === 'continue'
+    set({ run: next.run, progress: next.progress, ...(started && run === null ? { cameFrom: event.type === 'start' && event.auto ? 'target' : 'star' } : {}) })
   },
 }))
 
+/**
+ * What the guide's one bubble says now, by the screen the student is on
+ * (`GuideBubble`), for the layer above all screens that shows it
+ * (`GuideLayer`). None for a moment as one screen gives way to another.
+ */
+export const useGuideBubble = create<{ bubble: GuideBubbleProps | null }>(() => ({ bubble: null }))
+
 /** Nothing running, no account's progress read: on signing out. */
 export function resetGuide() {
-  useGuideStore.setState({ ownerId: null, run: null, progress: NO_PROGRESS })
+  useGuideStore.setState({ ownerId: null, run: null, progress: NO_PROGRESS, cameFrom: null })
 }

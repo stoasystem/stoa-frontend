@@ -16,7 +16,7 @@
  * the student is and what they pick is `useMapGuide`'s; the rest of what they
  * do is heard here (`useDoings`): only listened to, nothing done for them.
  */
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { DEMO_CLASSROOM_PATH } from '@/app/router/routeManifest'
@@ -207,15 +207,17 @@ export function MapGuide({ guide, place, hidden = false, subjectName, nextStar, 
     return { ...target, stars: stars.flatMap((unitId) => starBox(unitId) ?? []) }
   }
   const id = run?.phase === 'step' && step && on ? `${run.stage}.${step.id}` : null
-  const [height, setHeight] = useState(0)
   const talks = run !== null && run.phase !== 'step'
   const at = hidden || place.screen !== 'zone' ? null : talks ? (place.star ? 'sheet' : 'help') : id === 'map.light' ? 'composer' : id === 'map.star' ? 'sheet' : id === 'map.back' ? 'header' : id && !place.star ? 'composer' : null
+  // The route makes room as the bubble sets out for its place there, and has it all back once that is elsewhere.
+  const onSetOff = (height: number) => onRoom?.(at && height > 0 && docksHere() ? { at, height } : null)
+  const over = run === null || hidden
   useEffect(() => {
-    onRoom?.(at && height > 0 && docksHere() ? { at, height } : null)
-  }, [onRoom, at, height])
+    if (over) onRoom?.(null)
+  }, [onRoom, over])
   if (!run || hidden) return null
   if (run.phase !== 'step') {
-    return <GuideTalk key={run.phase} run={run} onHeight={setHeight} onAnswer={(yes) => dispatch({ type: 'answer', yes })} onClose={() => dispatch({ type: 'close' })} />
+    return <GuideTalk key={run.phase} run={run} onSetOff={onSetOff} onAnswer={(yes) => dispatch({ type: 'answer', yes })} onClose={() => dispatch({ type: 'close' })} />
   }
   if (!id || !step) return null
 
@@ -257,7 +259,7 @@ export function MapGuide({ guide, place, hidden = false, subjectName, nextStar, 
       figure={FIGURES[id]}
       reveal={id === 'map.tree' || id === 'map.next'}
       dock={(found) => (docksHere() || run.stage === 'ask' ? DOCKS[id] : undefined) ?? (found ? null : 'composer')}
-      onHeight={setHeight}
+      onSetOff={onSetOff}
       words={{ subject: subjectName, needs: t('tree.buildsOn'), leads: t('tree.leadsTo') }}
       variant={variant}
       onNext={onNext}

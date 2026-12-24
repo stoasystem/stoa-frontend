@@ -1,6 +1,6 @@
 # 动效：`src/motion`
 
-浮层从哪里来，就收回哪里去；途中随时能接住、能反向。这些能力在 `src/motion/`，组件只用一个 hook：`useMotionSurface`。只从 `@/motion` 导入，不要引里面的文件，也不要在组件里另写弹簧、毫秒数或进退场关键帧。
+浮层从哪里来，就收回哪里去；途中随时能接住、能反向。这些能力在 `src/motion/`，组件用 `useMotionSurface`；一直开着、从一处走到另一处的浮层用 `useTravellingSurface`。只从 `@/motion` 导入，不要引里面的文件，也不要在组件里另写弹簧、毫秒数或进退场关键帧。
 
 ## 选哪个角色
 
@@ -47,7 +47,33 @@ const motion = useMotionSurface({ role: 'surface', open, surface, origin, backdr
 - **背后页面很重时**（星图），给 `behind` 那个元素常驻 `backfaceVisibility: 'hidden'`：否则开关时它临时升成独立图层，整页重绘一次，会卡约 100ms。
 - 打开时就该在那儿的浮层（链接直接进入、页面一来就开着），传 `entrance: false`：直接出现，只有退场归动效层。浮层自己不要再有 CSS 进场动画；一定要保留时也传它，动效层不碰那段动画。运动中浮层带 `clip-path`，静止后全部清除。
 
-例子：`src/components/ui/dialog.tsx`（受控、portal、无 `anchor`）、`src/features/ask/AskHost.tsx`、`src/features/chapter/StageAsk.tsx`；副本退场的面板 `src/components/notifications/NotificationCenter.tsx`；紧贴来源、从它背后升起的列表，且要给别的东西让位时撤掉副本（`linger` 改回 `false`）`src/features/ask/AskRecent.tsx`；最小的受控浮层在 `tests/component/motionSurface.test.tsx`；手感在 `/src/dev/components.html` 的 Motion 一节。
+例子：`src/components/ui/dialog.tsx`（受控、portal、无 `anchor`）、`src/features/ask/AskHost.tsx`、`src/features/chapter/StageAsk.tsx`；副本退场的面板 `src/components/notifications/NotificationCenter.tsx`；紧贴来源、从它背后升起的列表，且要给别的东西让位时撤掉副本（`linger` 改回 `false`）`src/features/ask/AskRecent.tsx`；最小的受控浮层在 `tests/component/motionSurface.test.tsx`；跟着走的浮层在 `tests/component/motionTravel.test.tsx`；手感在 `/src/dev/components.html` 的 Motion 一节。
+
+## 跟着内容走的浮层
+
+一个浮层要陪着用户看好几处（Murmi 的引导气泡）时，不要每一步换一个新浮层淡入淡出。始终用同一个元素，让它从旧位置走到新位置：`useTravellingSurface({ role: 'companion' })`。参数在 `roles.ts` 的 `TRAVEL_ROLES`。
+
+```tsx
+const { surfaceRef, traveller } = useTravellingSurface({ role: 'companion' })
+traveller.to({ left, top }, { origin, up })  // 窗口坐标；第一次从 origin 长出来，之后就是走过去
+traveller.home(star, done)                   // 收回 star 里；给 null 就淡出
+
+<aside ref={surfaceRef} className="fixed top-0 left-0 w-[360px]">
+  <div data-motion-plate="top" className="底色、边框、圆角、投影" />
+  <div data-motion-plate="end" className="同上" />
+  <div className="relative">
+    <div data-motion-part="words" className="relative"><MotionSwap id={step}>…</MotionSwap></div>
+    <div data-motion-part="end" className="relative">按钮</div>
+  </div>
+</aside>
+```
+
+- **在弹簧上的是看得见的那个框**（左、上、宽、高），不是一段进度。长出、走动、收回途中随时可以再调 `to` 或 `home`：从当前位置、带着当前速度接着走，组件不用管打断。
+- **位置由组件算，一次移动只调一次 `to`。** 目标还在动（镜头在飞、列表在滚、卡片正打开）时先不调，浮层停在原处；停稳了再走。逐帧调就成了追着跑。要一起动的（让位的按钮、圈住目标的环、腾出空间的画面）和 `to` 写在同一刻。
+- **内容马上换**：`MotionSwap` 换 `id` 时，旧的淡出、新的淡入，位置和大小都不变，旧的立刻点不到也读不到。`id` 不变就是同一份内容在更新：每一步都有的按钮不要换 `id`，焦点才留得住。
+- **高度跟着变**：新内容更高时当场长高，`up` 表示下沿不动、往上长；更矮时等下次出发再收。不缩放：底色是两块 `data-motion-plate` 错开，按钮那行（`end`）跟着下沿走。
+- 跨路由也要同一个元素，就把它挂在路由外面，由各页面告诉它说什么（例：`src/features/guide/GuideLayer.tsx`，挂在 `AppProviders`）。
+- `traveller.place` 是它所在或正要去的位置，`traveller.size` 是排好版的大小。
 
 ## 沿路线走的光
 
@@ -77,7 +103,7 @@ light.draw(ctx, { ink, scale })          // 画完各站之后
 
 ## 减弱动效
 
-由 hook 统一处理，组件不用判断：开关都是 200ms 线性淡入淡出，没有位移、缩放和背后后退；拖动仍然跟手。没有布局（jsdom）或标签页在后台时立即完成。测试里要看过程，用 `tests/fakes/layout.ts`。这台 Windows 若关了系统动画，浏览器会报告减弱动效，截图时显式指定 `reducedMotion: 'no-preference'`。
+由 hook 统一处理，组件不用判断：`useTravellingSurface` 直接出现在新位置，200ms 淡入；其余开关都是 200ms 线性淡入淡出，没有位移、缩放和背后后退；拖动仍然跟手。没有布局（jsdom）或标签页在后台时立即完成。测试里要看过程，用 `tests/fakes/layout.ts`。这台 Windows 若关了系统动画，浏览器会报告减弱动效，截图时显式指定 `reducedMotion: 'no-preference'`。
 
 ## 守卫
 

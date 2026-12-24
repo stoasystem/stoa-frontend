@@ -1,10 +1,14 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { useEffect, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Toaster } from 'sonner'
 import { queryClient } from '@/app/query/queryClient'
 import { useBackgroundHeartbeat } from '@/hooks/notifications/useBackgroundHeartbeat'
 import { captureAttributionFromUrl } from '@/lib/utm'
+import { useGuideStore } from '@/store/guideStore'
+
+/** Murmi's guide's one bubble (#787): above the routes, so it stays as they change. Loaded once the guide first runs. */
+const GuideLayer = lazy(() => import('@/features/guide/GuideLayer').then((module) => ({ default: module.GuideLayer })))
 
 type AppProvidersProps = {
   children: ReactNode
@@ -12,6 +16,9 @@ type AppProvidersProps = {
 
 export function AppProviders({ children }: AppProvidersProps) {
   const { i18n } = useTranslation()
+  const guided = useGuideStore((state) => state.run !== null)
+  const [guide, setGuide] = useState(guided)
+  if (guided && !guide) setGuide(true)
 
   useEffect(() => {
     captureAttributionFromUrl()
@@ -47,6 +54,11 @@ export function AppProviders({ children }: AppProvidersProps) {
   return (
     <QueryClientProvider client={queryClient}>
       {children}
+      {guide && (
+        <Suspense fallback={null}>
+          <GuideLayer />
+        </Suspense>
+      )}
       <Toaster position="top-center" richColors />
     </QueryClientProvider>
   )

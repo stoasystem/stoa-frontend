@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GuideBubble, type GuideBubbleProps, type GuideTarget } from '@/features/guide/GuideBubble'
 import { canGoBack, currentStep, stageOf, type GuideRun } from '@/features/guide/guideModel'
-import { GuideDots, GuideWays, useGuideFocus } from '@/features/guide/GuideWays'
+import { GuideDots, GuideWays } from '@/features/guide/GuideWays'
 import { TOUCH_QUERY, useMediaQuery } from '@/hooks/layout/useMediaQuery'
 
 export function GuideStep({
@@ -12,7 +12,7 @@ export function GuideStep({
   figure,
   reveal,
   dock,
-  onHeight,
+  onSetOff,
   words,
   variant = '',
   onNext,
@@ -25,7 +25,7 @@ export function GuideStep({
   figure?: (found: boolean) => ReactNode
   reveal?: boolean
   dock?: GuideBubbleProps['dock']
-  onHeight?: GuideBubbleProps['onHeight']
+  onSetOff?: GuideBubbleProps['onSetOff']
   /** Values for the step's words. */
   words?: Record<string, string>
   /** Which of the step's bodies is said (`body<variant>`), where what is on screen decides. */
@@ -37,7 +37,6 @@ export function GuideStep({
 }) {
   const { t, i18n } = useTranslation('starmap')
   const touch = useMediaQuery(TOUCH_QUERY)
-  const { primary, placed } = useGuideFocus()
   const step = currentStep(run)
   if (!step) return null
   const count = stageOf(run.stage).steps.length
@@ -54,13 +53,12 @@ export function GuideStep({
       find={find}
       reveal={reveal}
       dock={dock}
-      onHeight={onHeight}
+      onSetOff={onSetOff}
       onAbsent={onAbsent}
       overAsk={step.surface === 'ask'}
       aside={<GuideDots index={run.index} count={count} />}
-      onPlaced={placed}
       onLeave={onSkip}
-      ways={({ leave }) => <GuideWays canBack={canGoBack(run)} primary={primary} onBack={onBack} onNext={onNext} onSkip={leave} />}
+      ways={{ kind: 'step', buttons: <GuideWays canBack={canGoBack(run)} onBack={onBack} onNext={onNext} onSkip={onSkip} /> }}
     />
   )
 }

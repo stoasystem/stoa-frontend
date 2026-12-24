@@ -4,6 +4,7 @@ import { takeCopy, type Copy } from './copy'
 import { dismisses, DRAG_SLOP, offsetFor, pullFor, releaseSpeed, settleLevel, trackSample, type DragSample } from './drag'
 import { lastInputWasKey } from './input'
 import { createProgress } from './progress'
+import { createPaint, reducedMs } from './paint'
 import { MOTION_ROLES, type MotionRole, type MotionRoleSpec, type Spring } from './roles'
 import { clamp, DRIFT, growthAt, growthFrom, partsAt, presence, smoothstep, type Growth } from './shape'
 
@@ -49,32 +50,6 @@ const dimsOf = (backdrop: EngineOptions['backdrop']) =>
   (!backdrop ? [] : Array.isArray(backdrop) ? (backdrop as readonly MotionTarget[]) : [backdrop as MotionTarget])
     .map(find)
     .filter((dim) => dim !== null)
-
-/** `--motion-reduced`: the linear crossfade that stands in for all of it. */
-function reducedMs() {
-  const said = getComputedStyle(document.documentElement).getPropertyValue('--motion-reduced').trim()
-  const value = Number.parseFloat(said)
-  // The build writes `200ms` as `.2s`.
-  return Number.isFinite(value) ? value * (/[\d.]s$/.test(said) ? 1000 : 1) : 200
-}
-
-/** Inline styles painted over the component's own, and put back as they were. */
-function createPaint() {
-  const kept = new Map<HTMLElement, Map<string, string>>()
-  return {
-    set(element: HTMLElement | null | undefined, name: string, value: string) {
-      if (!element) return
-      const before = kept.get(element) ?? new Map<string, string>()
-      kept.set(element, before)
-      if (!before.has(name)) before.set(name, element.style.getPropertyValue(name))
-      element.style.setProperty(name, value)
-    },
-    clear() {
-      for (const [element, before] of kept) for (const [name, value] of before) element.style.setProperty(name, value)
-      kept.clear()
-    },
-  }
-}
 
 /** The surface as measured when it sets out. */
 type Scene = {
