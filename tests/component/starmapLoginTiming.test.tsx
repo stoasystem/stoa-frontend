@@ -12,7 +12,6 @@ import i18n from '@/i18n'
 import { MapHomePage } from '@/pages/map/MapPages'
 import { trackEvent } from '@/services/analytics/analyticsClient'
 import { useAuthStore } from '@/store/authStore'
-import { withProfileRead } from '../fakes/studentProfile'
 
 vi.mock('@/services/analytics/analyticsClient', () => ({ trackEvent: vi.fn() }))
 vi.mock('@/components/notifications/NotificationCenter', () => ({ NotificationCenter: () => null }))
@@ -46,7 +45,7 @@ afterEach(() => {
 function landOnMap() {
   render(
     <I18nextProvider i18n={i18n}>
-      <QueryClientProvider client={withProfileRead(new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } }))}>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } })}>
         <MemoryRouter initialEntries={['/']}>
           <Routes>
             <Route path="/" element={<MapHomePage />} />

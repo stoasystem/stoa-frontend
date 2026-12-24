@@ -95,7 +95,7 @@ export function JuniorHome({ map, run, ownerId }: { map: StarMap; run: HomeFirst
       const { to, state } = reviewWay(review, map)
       return { mood: 'waving', title, line: t('solarSystem.junior.again', { star: shortNameOf(review.star) }), action: { label: t('solarSystem.junior.repeat'), to, state } }
     }
-    return { mood: 'waving', title, line: t('solarSystem.junior.pick'), action: { label: t('solarSystem.junior.album'), to: CONSTELLATIONS_PATH } }
+    return { mood: 'waving', title, line: t('solarSystem.junior.look'), action: { label: t('solarSystem.junior.album'), to: CONSTELLATIONS_PATH } }
   })()
 
   return (

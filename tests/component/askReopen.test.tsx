@@ -23,7 +23,6 @@ import i18n from '@/i18n'
 import { resetAsk, useAskStore } from '@/store/askStore'
 import { type CurrentUser, useAuthStore } from '@/store/authStore'
 import { createFakeAskServer, type FakeAskServer } from '../fakes/askServer'
-import { withProfileRead } from '../fakes/studentProfile'
 
 // What a picked file goes through on its way up is askAttachments'; here it
 // only has to arrive in Ask's tray, so the upload is answered and held.
@@ -73,7 +72,7 @@ function emulateWidth(width: number, touch = width < 768) {
 
 function planet(width = 1280, touch?: boolean) {
   emulateWidth(width, touch)
-  const client = withProfileRead(new QueryClient({ defaultOptions: { queries: { retry: false } } }))
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={client}>

@@ -49,7 +49,6 @@ import { type CurrentUser, useAuthStore } from '@/store/authStore'
 import type { ConversationSummary } from '@/types/chat'
 import { createFakeAskServer, type FakeAskServer } from '../fakes/askServer'
 import { fakeClock } from './starmapHarness'
-import { withProfileRead } from '../fakes/studentProfile'
 
 const OWNER = 'u-1'
 const KP = DEMO_KNOWLEDGE_POINT.unitId
@@ -69,7 +68,7 @@ function emulate({ wide = true, reducedMotion = false } = {}) {
 }
 
 function mount(node: ReactNode) {
-  const client = withProfileRead(new QueryClient({ defaultOptions: { queries: { retry: false } } }))
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const wrap = (inner: ReactNode) => (
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={client}>

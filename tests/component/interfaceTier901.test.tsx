@@ -1,8 +1,9 @@
 /**
  * Which interface tier a student gets (#901, ADR 0009): their own choice
  * first, then the year group -- written and tested here, but off until #900,
- * so nobody's screen changes. While the profile is on its way the answer is
- * `reading`, never a tier.
+ * so nobody's screen changes. Before the profile is here the answer is the tier
+ * this browser remembers (#903); without one, `full` while the year group has
+ * no say and `reading` once it does.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
@@ -11,7 +12,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEMO_GRADE_CODES } from '@/dev/demo/data/student'
 import { demoProfileNow } from '@/dev/preview/demoSource'
 import { AskServerProvider } from '@/features/ask/server/askServer'
-import { interfaceTierOf, useInterfaceTier } from '@/features/interfaceTier/interfaceTier'
+import { interfaceTierOf, tierToDraw, useInterfaceTier } from '@/features/interfaceTier/interfaceTier'
+import { forgetTiers, readTier, writeTier } from '@/lib/tierMemory'
 import { studentQueryKeys } from '@/services/student/studentQueryKeys'
 import { useAuthStore, type CurrentUser, type UserRole } from '@/store/authStore'
 import type { InterfaceMode, StudentProfile } from '@/types/student'
@@ -64,6 +66,57 @@ describe('until #900 turns rule 2 on', () => {
   })
 })
 
+describe('the tier to draw before the profile is here', () => {
+  const before = { profile: undefined, read: false, remembered: null }
+
+  it('once the year group has a say: still reading, rather than one tier and then the other', () => {
+    expect(tierToDraw(before, BY_GRADE)).toBe('reading')
+    expect(tierToDraw({ ...before, read: true }, BY_GRADE)).toBe('full')
+    expect(tierToDraw({ ...before, profile: { grade: 'grade_4_primary' } }, BY_GRADE)).toBe('simple')
+  })
+
+  it('until then: full', () => {
+    expect(tierToDraw(before)).toBe('full')
+  })
+
+  it.each([true, false])('is the remembered one, whether that is on or off (%s)', (followsGrade) => {
+    for (const remembered of ['simple', 'full'] as const) expect(tierToDraw({ ...before, remembered }, followsGrade)).toBe(remembered)
+  })
+})
+
+describe('what a browser remembers', () => {
+  it('is per account, and gone on signing out or when another account signs in', () => {
+    writeTier('a', 'simple', false)
+    writeTier('b', 'simple', false)
+    useAuthStore.getState().setAuth({ id: 'b', email: 'b@t', name: 'B', role: 'student' } as never, 'token-b', 'refresh-b')
+    expect(readTier('a', false)).toBeNull()
+    expect(readTier('b', false)).toBe('simple')
+    useAuthStore.getState().clearAuth()
+    expect(readTier('b', false)).toBeNull()
+  })
+
+  it('from before the year group had a say does not count after', () => {
+    writeTier('a', 'full', false)
+    expect(readTier('a', true)).toBeNull()
+  })
+
+  it.each(['nonsense', '1', 'null', '{"tier":"huge","byGrade":false}'])('that does not read (%s) is no memory', (stored) => {
+    localStorage.setItem('stoa.interface-tier.a', stored)
+    expect(readTier('a', false)).toBeNull()
+  })
+
+  it('with storage refused is nothing, and breaks nothing', () => {
+    const refuse = () => {
+      throw new Error('refused')
+    }
+    const spies = (['getItem', 'setItem', 'key'] as const).map((name) => vi.spyOn(Storage.prototype, name).mockImplementation(refuse))
+    expect(() => writeTier('a', 'simple', false)).not.toThrow()
+    expect(readTier('a', false)).toBeNull()
+    expect(() => forgetTiers()).not.toThrow()
+    spies.forEach((spy) => spy.mockRestore())
+  })
+})
+
 describe('useInterfaceTier', () => {
   const read = vi.fn<() => Promise<StudentProfile>>()
   let client: QueryClient
@@ -102,12 +155,49 @@ describe('useInterfaceTier', () => {
   })
   afterEach(() => useAuthStore.setState({ isAuthenticated: false, user: null }))
 
-  it('says it is still reading, then the tier: never one tier and then the other', async () => {
-    read.mockResolvedValue(simple)
+  it('with nothing remembered is full at once while the profile is read: nobody waits for the interface they always had', async () => {
+    read.mockResolvedValue({ grade: 'grade_8_secondary' } as StudentProfile)
     const { result, answers } = show()
-    expect(result.current).toBe('reading')
-    await waitFor(() => expect(result.current).toBe('simple'))
-    expect(answers).toEqual(['reading', 'simple'])
+    expect(result.current).toBe('full')
+    await waitFor(() => expect(readTier('u-1', false)).toBe('full'))
+    expect(answers).toEqual(['full'])
+  })
+
+  it('remembers the tier: the next load has it before the profile is read, and never the other', async () => {
+    read.mockResolvedValue(simple)
+    const first = show()
+    await waitFor(() => expect(first.result.current).toBe('simple'))
+    first.unmount()
+
+    client.clear()
+    const next = show()
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(client.getQueryData(studentQueryKeys.profile())).toBe(simple))
+    expect(next.answers).toEqual(['simple'])
+  })
+
+  it('goes over to what the profile says when that was changed on another device, once, and remembers it', async () => {
+    writeTier('u-1', 'simple', false)
+    read.mockResolvedValue({ ...simple, interfaceMode: 'full' })
+    const { result, answers } = show()
+    expect(result.current).toBe('simple')
+    await waitFor(() => expect(result.current).toBe('full'))
+    expect(answers).toEqual(['simple', 'full'])
+    expect(readTier('u-1', false)).toBe('full')
+  })
+
+  it('stays with what it remembers when the profile cannot be read', async () => {
+    writeTier('u-1', 'simple', false)
+    read.mockRejectedValue(new Error('503'))
+    const { answers } = show()
+    await waitFor(() => expect(client.getQueryState(studentQueryKeys.profile())?.status).toBe('error'))
+    expect(answers).toEqual(['simple'])
+  })
+
+  it("does not take another account's", () => {
+    writeTier('u-2', 'simple', false)
+    read.mockReturnValue(new Promise(() => {}))
+    expect(show().answers).toEqual(['full'])
   })
 
   it('has the tier at once when the profile was read before', () => {
@@ -129,7 +219,7 @@ describe('useInterfaceTier', () => {
 
     await act(async () => arrive(simple))
     await waitFor(() => expect(result.current).toBe('simple'))
-    expect(answers).toEqual(['reading', 'full', 'simple'])
+    expect(answers).toEqual(['full', 'simple'])
   })
 
   it.each(['teacher', 'parent', 'admin'] as const)('is full for a %s, whose profile is not asked for', (role) => {

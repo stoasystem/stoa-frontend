@@ -242,6 +242,7 @@
       "again": "Do you still know this? {{star}}",
       "repeat": "Practise again",
       "pick": "Pick a planet.",
+      "look": "Take a look at your constellations.",
       "album": "Constellations",
       "retry": "Try again",
       "failed": {

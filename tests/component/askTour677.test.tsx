@@ -29,7 +29,6 @@ import { resetAsk, useAskStore } from '@/store/askStore'
 import { type CurrentUser, useAuthStore } from '@/store/authStore'
 import type { ChatMessage, ConversationSummary } from '@/types/chat'
 import { createFakeAskServer, type FakeAskServer } from '../fakes/askServer'
-import { withProfileRead } from '../fakes/studentProfile'
 
 const OWNER = 'u-1'
 const EXAMPLE = "We're doing sine and cosine at school"
@@ -50,7 +49,7 @@ function emulate({ wide = true, reducedMotion = false } = {}) {
 }
 
 function mount(node: ReactNode) {
-  const client = withProfileRead(new QueryClient({ defaultOptions: { queries: { retry: false } } }))
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={client}>

@@ -30,7 +30,6 @@ import { type CurrentUser, useAuthStore } from '@/store/authStore'
 import type { ChatMessage, Conversation } from '@/types/chat'
 import type { StudentUsagePeriod } from '@/types/student'
 import { createFakeAskServer, type FakeAskServer } from '../fakes/askServer'
-import { withProfileRead } from '../fakes/studentProfile'
 
 let server: FakeAskServer
 
@@ -103,7 +102,7 @@ function openDocked(where: 'planet' | 'stage') {
     removeListener: () => {},
     dispatchEvent: () => false,
   })) as typeof window.matchMedia
-  const client = withProfileRead(new QueryClient({ defaultOptions: { queries: { retry: false } } }))
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={client}>
@@ -127,7 +126,7 @@ function openDocked(where: 'planet' | 'stage') {
 }
 
 function openAsk(conversationId: string | null = 'c1') {
-  const client = withProfileRead(new QueryClient({ defaultOptions: { queries: { retry: false } } }))
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={client}>

@@ -25,6 +25,7 @@ import i18n from '@/i18n'
 import en from '@/i18n/locales/en/starmap.json'
 import { MapHomePage } from '@/pages/map/MapPages'
 import { updateStudentProfile } from '@/services/student/studentApi'
+import { writeTier } from '@/lib/tierMemory'
 import { useAskStore } from '@/store/askStore'
 import { useAuthStore } from '@/store/authStore'
 import { useStarMapStore } from '@/store/starMapStore'
@@ -75,7 +76,7 @@ function Where() {
 }
 const where = () => screen.getByTestId('where').textContent
 
-/** `/`, as the student gets it; `profile: null` is one still being read. */
+/** `/`, as the student gets it; `profile: null` is one never answered. */
 function open(source: StarMap | StarMapSource, profile: Partial<StudentProfile> | null = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity, enabled: profile === null ? false : undefined }, mutations: { retry: false } } })
   if (profile) withProfileRead(client, studentProfile({ grade: 'grade_4_primary', interfaceMode: 'simple', ...profile }))
@@ -189,7 +190,7 @@ describe('what Murmi says', () => {
 
   it('with nothing next and nothing due points at the collection', () => {
     open(allLit(demoMap()))
-    expect(says()).toHaveTextContent(words.pick)
+    expect(says()).toHaveTextContent(words.look)
     expect(within(says()).getByRole('link', { name: words.album })).toHaveAttribute('href', CONSTELLATIONS_PATH)
   })
 
@@ -273,24 +274,43 @@ describe("Ask's dock", () => {
 })
 
 describe('the tier', () => {
-  it('while it is read, draws neither home and neither dock', () => {
+  it('while it is not known, draws neither home and neither dock', () => {
+    useAuthStore.setState({ user: null })
     open(demoMap(), null)
     expect(document.querySelector('[data-solar-loading]')).not.toBeNull()
     expect(document.querySelector('[data-solar-home], [data-ask-docked]')).toBeNull()
     expect(document.querySelector('[data-composer-place]')).not.toBeNull()
   })
 
-  it('once read, hands the focus a page change left on the page to the home\'s heading, and takes it from nowhere else', () => {
+  it('nobody waits for: with the profile not answered, the full home and its composer are there on the first draw', () => {
+    open(demoMap(), null)
+    expect(document.querySelector('[data-solar-home="wide"]')).not.toBeNull()
+    expect(document.querySelector('[data-ask-docked] [data-composer="docked"]')).not.toBeNull()
+    expect(document.querySelector('[data-solar-loading]')).toBeNull()
+  })
+
+  it('remembered as the primary one, is that on the first draw too', () => {
+    writeTier(OWNER, 'simple', false)
+    open(demoMap(), null)
+    expect(document.querySelector('[data-junior-home]')).not.toBeNull()
+    expect(document.querySelector('[data-ask-docked] [data-composer-choice="write"]')).not.toBeNull()
+  })
+
+  it('once known, hands the focus a page change left on the page to the home\'s heading, and takes it from nowhere else', () => {
     for (const [arrived, tag] of [[true, 'H1'], [false, 'BODY']] as const) {
-      const { client, sky } = open(demoMap(), null)
+      const user = useAuthStore.getState().user
+      useAuthStore.setState({ user: null })
+      const { client } = open(demoMap(), null)
       const main = document.querySelector<HTMLElement>('main')!
       if (arrived) {
         main.setAttribute('tabindex', '-1')
         main.setAttribute('data-route-focus', '')
         main.focus()
       }
-      act(() => void withProfileRead(client, studentProfile({ interfaceMode: 'simple' })))
-      sky(demoMap())
+      act(() => {
+        withProfileRead(client, studentProfile({ interfaceMode: 'simple' }))
+        useAuthStore.setState({ user })
+      })
       expect(document.querySelector('[data-junior-home]')).not.toBeNull()
       expect(document.activeElement?.tagName).toBe(tag)
       cleanup()
