@@ -184,7 +184,7 @@ export function steppingAside(bubble: Box, els: readonly Element[]): HTMLElement
 const TREE_FADE = 8
 
 /** How far the tree may be scrolled for the bubble, and how far a bubble that is not on Ask's bar may move from its dock, CSS px. */
-const SETTLE = { scroll: 96, nudge: 32, shift: 28, step: 2, cut: 1000, cutPlanet: 100, parted: 40, hidden: 5000, moved: 3 } as const
+const SETTLE = { scroll: 96, nudge: 32, shift: 28, step: 2, cut: 1000, cutPlanet: 100, parted: 40, covered: 0.3, hidden: 5000, moved: 3 } as const
 
 /**
  * What keeps a docked bubble from cutting a planet's name in half -- and then
@@ -205,7 +205,7 @@ export function settleTree(bubble: Box, dock: Dock, els: readonly HTMLElement[],
   const pointed = around(boxesOf(mine.flatMap((el) => [el, ...drawnAll(`[data-tree-name="${CSS.escape(el.dataset.treeNode ?? '')}"]`)])))
   const planets = [...scroller.querySelectorAll<HTMLElement>('[data-tree-node]')].map((node) => ({
     boxes: boxesOf([node, ...drawnAll(`[data-tree-name="${CSS.escape(node.dataset.treeNode ?? '')}"]`)]),
-    // What an open card's planet is tied to, which the step talks about: not under the bubble at all.
+    // What an open card's planet is tied to, which the step talks about: not under the bubble either, though better there than cut in half.
     tied: card !== undefined && !node.closest('[data-tree-faded]'),
   }))
   const others = planets.flatMap(({ boxes, tied }) => [...boxes.map((box, i) => ({ box, tied, weight: i === 0 ? SETTLE.cutPlanet : SETTLE.cut })), ...(boxes.length > 1 && !card ? [{ box: around(boxes)!, tied, weight: SETTLE.parted }] : [])]).filter(({ box }) => box.width > 0)
@@ -231,7 +231,8 @@ export function settleTree(bubble: Box, dock: Dock, els: readonly HTMLElement[],
         // What the tree's own edges leave of it.
         const [top, bottom] = [Math.max(box.top, view.top), Math.min(box.top + box.height, view.top + view.height)]
         if (bottom <= top || !meets(grown(stood, 2), { ...box, top, height: bottom - top })) continue
-        if (tied || top < stood.top - 1 || bottom > stood.top + stood.height + 1 || box.left < stood.left || box.left + box.width > stood.left + stood.width) now += weight
+        if (top < stood.top - 1 || bottom > stood.top + stood.height + 1 || box.left < stood.left || box.left + box.width > stood.left + stood.width) now += weight
+        else if (tied) now += weight * SETTLE.covered
       }
       if (now < cost) [best, cost] = [{ scroller, by, shift: away * shift }, now]
     }
