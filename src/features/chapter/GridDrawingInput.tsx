@@ -243,8 +243,8 @@ function focusVisible(element: Element) {
 }
 
 const tool =
-  'inline-flex min-h-11 items-center gap-1.5 rounded-[12px] border px-3 text-[15px] font-medium text-on-sky focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-40'
-const resting = 'border-[color:var(--on-sky-field-rule)] bg-[color:var(--node-fill)]'
+  'inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[12px] border px-3 text-[15px] font-medium text-on-sky focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40'
+const resting = 'border-[color:var(--on-sky-field-rule)] bg-[color:var(--node-fill)] hover:border-[color:var(--on-sky-plain)]'
 
 export function GridDrawingInput({
   grid,
@@ -602,7 +602,7 @@ export function GridDrawingInput({
                     setPending([])
                     commit(item.remove(), t('stage.grid.removed', { name: item.what }))
                   }}
-                  className="inline-flex size-11 items-center justify-center rounded-[12px] text-[color:var(--on-sky-text-body)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-40"
+                  className="inline-flex size-11 cursor-pointer items-center justify-center rounded-[12px] text-[color:var(--on-sky-text-body)] hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40"
                 >
                   <X size={18} aria-hidden="true" />
                 </button>
