@@ -256,7 +256,9 @@ describe('TextField (the page field: 38, radius 10, 12 inside, text 15)', () => 
     render(<TextField label="Current password" hint="Six digits" type="password" />)
     const input = screen.getByLabelText('Current password')
 
-    expect(input.getAttribute('style')).toBe('height: 38px; border-radius: 10px; padding-inline: 12px; font-size: 15px;')
+    expect(input.getAttribute('style')).toBe('height: 38px; border-radius: 10px; padding-inline: 12px;')
+    // 16 on a phone, or iOS Safari zooms the page into the field.
+    expect(input).toHaveClass('text-[15px]', 'max-sm:text-[16px]')
     expect(input).toHaveClass('bg-fill')
     expect(input).toHaveAccessibleDescription('Six digits')
   })

@@ -50,7 +50,7 @@ export function AccountLoadStatus() {
         role="status"
         data-surface={sky ? 'sky' : undefined}
         className={cn(
-          'flex min-h-screen items-center justify-center text-sm',
+          'flex min-h-dvh items-center justify-center text-sm',
           sky ? 'bg-sky text-[color:var(--on-sky-text-body)]' : 'bg-ground text-caption',
         )}
       >
@@ -62,7 +62,7 @@ export function AccountLoadStatus() {
   return (
     <div
       data-surface={sky ? 'sky' : undefined}
-      className={cn('flex min-h-screen items-center justify-center px-4', sky ? 'bg-sky' : 'bg-ground')}
+      className={cn('flex min-h-dvh items-center justify-center px-4', sky ? 'bg-sky' : 'bg-ground')}
     >
       <div role="alert" className="flex max-w-sm flex-col items-center gap-4 text-center">
         <p className={cn('text-sm', sky ? 'text-on-sky' : 'text-ink')}>
