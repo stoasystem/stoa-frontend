@@ -18,7 +18,7 @@
 import type { Star, StarMap } from '@/features/starmap/model/starMap'
 import { clusterIdOf } from '@/features/starmap/route/clusters'
 import { baseScale, overviewView, usableHeight, type Bounds, type View, type Viewport } from '@/features/starmap/view/camera'
-import { CLUSTER_FRAME, SHEET, ZOOM } from '@/features/starmap/view/semanticZoom'
+import { CLUSTER_FRAME, LEVELS, SHEET, ZOOM } from '@/features/starmap/view/semanticZoom'
 import type { NebulaDisc } from '@/features/starmap/view/geometry'
 
 export type LayerTarget =
@@ -361,11 +361,67 @@ export function clusterRoom(viewport: Viewport, chosen: 'nebula' | 'star'): Clea
     // 量到的页头下沿：第一行让得远一点，名字写得下。
     const upper = chosen === 'star' ? top + f.crumbPx : panels.head !== undefined ? panels.head + f.headPadPx - f.padTop : top + f.crumbPx + f.headingPx
     const lower = height - (chosen === 'star' ? viewport.sheet : (panels.nav ?? panels.inset + f.navPx))
+    if (chosen === 'nebula' && panels.head !== undefined && panels.nav !== undefined) {
+      const spare = lower - panels.head
+      const roomy = Math.max(0, Math.min(1, (spare - f.tight[0]) / (f.tight[1] - f.tight[0])))
+      const mix = (from: number, to: number) => from + (to - from) * roomy
+      const [t, b] = [panels.head + mix(f.tightTop, f.headPadPx), lower - mix(f.tightBottom, f.padBottom)]
+      const sides = fit(f.padX, t, width - f.padX, b)
+      // 再挤也不越过页头与底部：leastPx 会把它撑出去。
+      return b > t ? { ...sides, top: t, bottom: b } : sides
+    }
     return fit(f.padX, upper + f.padTop, width - f.padX, lower - f.padBottom)
   }
   const f = CLUSTER_FRAME.wide
   const card = chosen === 'star' && panels.card > 0 ? panels.card + f.sideGapPx : 0
   return fit(f.padX, top + f.padTop, width - card - f.padX, height - panels.inset - f.navPx - f.padBottom)
+}
+
+/**
+ * 放大停下时该把画面挪开多少，让星不被浮层或画布边遮住一截（`LEVELS.clear`）：遮住的最少，其次挪得最少；
+ * 挪了也不会更少就是 null。原本看得见的星不能为此挪出画面，原本就在画面外的不管。
+ */
+export function shiftClear(
+  stars: readonly { x: number; y: number; r: number }[],
+  covers: readonly { x0: number; y0: number; x1: number; y1: number }[],
+  stage: { width: number; height: number },
+): { dx: number; dy: number } | null {
+  const { most, step, pad } = LEVELS.clear
+  const look = (x: number, y: number, r: number): 'clear' | 'hidden' | 'off' => {
+    if (x + r <= 0 || y + r <= 0 || x - r >= stage.width || y - r >= stage.height) return 'off'
+    const room = r + pad
+    if (x < room || y < room || x > stage.width - room || y > stage.height - room) return 'hidden'
+    const covered = covers.some((b) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1)) < room)
+    return covered ? 'hidden' : 'clear'
+  }
+  const before = stars.map((star) => look(star.x, star.y, star.r))
+  let fewest = before.filter((state) => state === 'hidden').length
+  if (fewest === 0) return null
+  let best: { dx: number; dy: number } | null = null
+  let nearest = Infinity
+  for (let dx = -most; dx <= most; dx += step) {
+    for (let dy = -most; dy <= most; dy += step) {
+      const far = Math.hypot(dx, dy)
+      if (far > most) continue
+      let lost = 0
+      stars.forEach((star, i) => {
+        const state = look(star.x + dx, star.y + dy, star.r)
+        if (state === 'hidden' || (state === 'off' && before[i] !== 'off')) lost += 1
+      })
+      if (lost < fewest || (lost === fewest && best !== null && far < nearest)) {
+        fewest = lost
+        best = { dx, dy }
+        nearest = far
+      }
+    }
+  }
+  return best
+}
+
+/** 画布太矮，三行的路线排不开：手机按 `phone.compactBelowPx`，宽屏按页头旁边那一块（`aside`）的门槛。 */
+export function compactRoutes(viewport: Viewport): boolean {
+  if (viewport.height <= 0) return false
+  return viewport.height < (viewport.sheet !== undefined ? CLUSTER_FRAME.phone.compactBelowPx : CLUSTER_FRAME.aside.belowPx)
 }
 
 /**

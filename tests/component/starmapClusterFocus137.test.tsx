@@ -277,9 +277,10 @@ describe('a region on the map route (card 137: no route scene, the same map flow
       expect(found).not.toBeNull()
       return found!
     })
-    const other = map.nebulae.find((n) => n.topicId === region.startBlockedBy)!.name
+    const other = map.nebulae.find((n) => n.topicId === region.startBlockedBy)!
     // 卡 140：先修只是推荐，不锁。
-    expect(pill).toHaveTextContent(i18n.t('starmap:shell137.learnFirst', { region: other }))
+    expect(pill).toHaveTextContent(i18n.t('starmap:shell137.learnFirst', { region: other.shortName ?? other.name }))
+    expect(pill).toHaveAccessibleName(i18n.t('starmap:shell137.learnFirst', { region: other.name }))
     await user.click(pill)
     await waitFor(() => expect(where()).toBe(`/map/math/${region.startBlockedBy}`))
   })

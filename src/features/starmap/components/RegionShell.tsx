@@ -61,7 +61,9 @@ export function RegionHeading({
   const lit = members.filter((s) => s.state === 'lit').length
   const progress = regionProgressOf(map, nebulaId)
   const blockedBy = progress?.startBlockedBy && progress.lit === 0 ? progress.startBlockedBy : null
-  const blockedName = blockedBy ? (map.nebulae.find((n) => n.topicId === blockedBy)?.name ?? t(regionById(blockedBy)?.nameKey ?? blockedBy)) : null
+  const blockedFull = blockedBy ? (map.nebulae.find((n) => n.topicId === blockedBy)?.name ?? t(regionById(blockedBy)?.nameKey ?? blockedBy)) : null
+  // 同标题：写短名，悬停与读屏给全名。全名在窄手机上要折成三行。
+  const blockedName = blockedBy ? (map.nebulae.find((n) => n.topicId === blockedBy)?.shortName ?? blockedFull) : null
   const constellationKey = regionById(nebulaId)?.constellationNameKey
   return (
     <div data-region-heading={nebulaId} data-canvas-keepout={wide ? undefined : ''} className={cn('flex min-w-0 flex-col gap-1', !wide && 'w-fit max-w-full')}>
@@ -84,8 +86,10 @@ export function RegionHeading({
           {name}
         </h1>,
       )}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span data-starmap-lit className="inline-flex items-baseline gap-1.5">
+      {/* 最窄的手机上「先学」胶囊和点亮数同一行：另起一行要吃掉路线近一半的高。 */}
+      {/* 手机横放（宽屏布局、画布很矮）时路线排在标题左边：胶囊另起一行，标题块不把路线挤没。 */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 max-[359px]:flex-nowrap [@media(min-width:768px)_and_(max-height:495px)]:max-w-60">
+        <span data-starmap-lit className="inline-flex shrink-0 items-baseline gap-1.5">
           <span className="sr-only">{t('summary.lit', { lit, total: members.length })}</span>
           <span aria-hidden="true" className="inline-flex items-baseline gap-1.5">
             <Fraction done={lit} total={members.length} />
@@ -102,10 +106,12 @@ export function RegionHeading({
           <button
             type="button"
             data-learn-first={blockedBy}
+            title={blockedFull ?? undefined}
+            aria-label={t('shell137.learnFirst', { region: blockedFull })}
             onClick={() => onGo(blockedBy)}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--corner-pill)] border border-dashed border-[color:var(--shell136-line-strong)] bg-[color:var(--shell136-panel)] px-3 t-label text-type-primary hover:border-[color:var(--shell136-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 rounded-[var(--corner-pill)] border border-dashed border-[color:var(--shell136-line-strong)] bg-[color:var(--shell136-panel)] px-3 t-label text-type-primary hover:border-[color:var(--shell136-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            <span aria-hidden="true" className="size-2 rounded-full bg-[color:var(--shell136-gold)]" />
+            <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-[color:var(--shell136-gold)]" />
             {t('shell137.learnFirst', { region: blockedName })}
           </button>
         )}

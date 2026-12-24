@@ -314,7 +314,7 @@ export function drawFigures(
   frame: SceneFrame,
   ink: FlatInk,
   dim: (nebula: number) => number,
-  segments?: { x0: number; y0: number; x1: number; y1: number }[],
+  segments?: { x0: number; y0: number; x1: number; y1: number; arrow?: boolean }[],
   look?: { box?: number; dpr?: number; reach?: (star: number) => number; glow?: (nebula: number) => number; sparkle?: (ctx: CanvasRenderingContext2D, star: number, energy: number) => void },
 ): FigureStats {
   const stats: FigureStats = { figures: 0, segments: 0, litSegments: 0, dots: 0, tethers: 0 }
@@ -442,7 +442,7 @@ export function drawFigures(
           const path = measurePath(leg)
           const p = pathAt(path, path.total / 2)
           const half = ARROW_KEEP * k
-          segments?.push({ x0: p.x - p.uy * half, y0: p.y + p.ux * half, x1: p.x + p.uy * half, y1: p.y - p.ux * half })
+          segments?.push({ x0: p.x - p.uy * half, y0: p.y + p.ux * half, x1: p.x + p.uy * half, y1: p.y - p.ux * half, arrow: true })
         }
       } else if (!focused) {
         // 光点沿通向下一颗的那段流动；减少动态效果时停在中点。

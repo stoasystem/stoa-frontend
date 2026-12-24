@@ -76,7 +76,7 @@ import type { StarMapRenderer, StarMapTheme } from '@/features/starmap/render/ty
 import type { ClusterPanels } from '@/features/starmap/view/camera'
 import { nebulaDiscs } from '@/features/starmap/view/geometry'
 import { arrowDirection, courseNebulae, nearestInDirection } from '@/features/starmap/view/keyboardOrder'
-import { isWide, nebulaFocusSpot, NEBULA_FOCUS_HEIGHT, outerTarget, pathForTarget, sheetBand, starHintSpot, starLinkSize, type LayerTarget, type StarCardFocus } from '@/features/starmap/view/layers'
+import { compactRoutes, isWide, nebulaFocusSpot, NEBULA_FOCUS_HEIGHT, outerTarget, pathForTarget, sheetBand, starHintSpot, starLinkSize, type LayerTarget, type StarCardFocus } from '@/features/starmap/view/layers'
 import { bubbleKeepout, CAROUSEL, carouselSlot, CHOICE, CLUSTER_FRAME, SHEET, ZOOM } from '@/features/starmap/view/semanticZoom'
 import { ringNeighbour, SKY_WRAP } from '@/features/starmap/view/sky'
 import { cn } from '@/lib/utils'
@@ -255,7 +255,8 @@ export function zoneBand(stage: HTMLElement, wide: boolean, headBottom: number):
   if (!nav) return { head }
   if (nav.height === 0) return { head }
   // 帮助圆钮停在导航上方；星卡收起时它还在往下落，所以按停稳的位置算，不量它这一刻在哪。
-  const help = Math.max(0, ...boxes('[data-starmap-help-corner]').map((box) => box.height + ZOOM_FLOOR_GAP))
+  // 矮的竖屏上它在右上角（`helpUp`），不占底下。
+  const help = Math.max(0, ...boxes('[data-starmap-help-corner]:not([data-help-up])').map((box) => box.height + ZOOM_FLOOR_GAP))
   return { head, nav: Math.ceil(origin.bottom - nav.top + help) }
 }
 
@@ -694,7 +695,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       // 第 1 级（全景）画着行星地平线：两个角上的按钮停在它之上。
       const horizon = engine.zoom.level === 1
       placeCornerControl(stage, zoomPairRef.current, horizon)
-      placeCornerControl(stage, helpCornerRef.current, horizon)
+      if (helpCornerRef.current?.hasAttribute('data-help-up')) helpCornerRef.current.removeAttribute('style')
+      else placeCornerControl(stage, helpCornerRef.current, horizon)
       stackOverCorner(stage, viewToggleRef.current, zoomPairRef.current)
       // The help dialog opens over the star, wherever it stands (`--starmap-help-top`, its top over the stage's bottom).
       const star = helpCornerRef.current?.getBoundingClientRect()
@@ -1136,11 +1138,13 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // #873：星座里没有缩放按钮；放大离开整座、又没开星卡时，右下角给一枚「回到整座」。
   const inZone = figuredSky && level > 1 && shellNebula !== undefined
   const backToWhole = inZone && !currentStar && visible.zoom.beyond
+  // 矮的竖屏手机：帮助钮停在导航上方要让整条路线短一截，星座里改放右上角，和「返回」同一行。
+  const helpUp = !wide && inZone && stageSize.height >= CLUSTER_FRAME.aside.belowPx && compactRoutes({ ...stageSize, sheet: 0 })
   // 手机上路线占满页头与底部之间：页头换成星座的、导航出现时重新量一次。
   const zoneId = shellNebula?.topicId
   useLayoutEffect(() => {
     remeasure.current?.()
-  }, [wide, navUp, zoneId, helpShown])
+  }, [wide, navUp, zoneId, helpShown, helpUp])
   // 卡 138 A：转盘在第 1 级对准学科时出现；信息卡的高度交给画布，正中星座框让出它。
   const carouselUp = figuredSky && target.layer === 'map' && level === 1 && stars.length > 0 && carousel !== null
   // 卡 140：第 1 级默认是学科星座树，可切回转盘；?view=carousel 直接进转盘。
@@ -1382,6 +1386,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // so the subject's planet before it does.
   const subjectFold = (
     <SubjectFold
+      keepOut={inZone}
       label={t('subjects.label')}
       items={subjects.map((subject) => ({ to: here(pathForTarget(subject.subjectId, { layer: 'map' })), label: subject.name, key: subject.subjectId, subjectId: subject.subjectId }))}
       activeIndex={activeSubject}
@@ -1560,7 +1565,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             // grows taller instead, and `--starmap-top-line` follows it.
             <div ref={topLineRef} data-starmap-overlay className={`pointer-events-none absolute inset-x-6 ${TOP_LINE_LAYER} top-[calc(1rem+var(--starmap-notice-height,0px))] grid grid-cols-[fit-content(50%)_minmax(min-content,1fr)] items-start gap-4`}>
               <div data-starmap-top-where className="pointer-events-auto min-w-0">
-                <div ref={trailRef} data-starmap-where className="flex w-max max-w-full min-w-0 flex-col">
+                <div ref={trailRef} data-starmap-where data-canvas-keepout={inZone ? '' : undefined} className="flex w-max max-w-full min-w-0 flex-col">
                   {trail}
                 </div>
               </div>
@@ -1584,7 +1589,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 className="pointer-events-auto flex min-w-0 flex-col items-end gap-2"
               >
                 {subjectFold}
-                <div data-starmap-tools-row className="flex max-w-full flex-wrap items-center justify-end gap-2">
+                <div data-starmap-tools-row data-canvas-keepout={inZone ? '' : undefined} className="flex max-w-full flex-wrap items-center justify-end gap-2">
                   {findTools}
                   {statusStrip}
                 </div>
@@ -1625,9 +1630,10 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
               data-starmap-overlay
               data-canvas-keepout
               data-starmap-help-corner
+              data-help-up={helpUp ? '' : undefined}
               className={cn(
                 'starmap-flat pointer-events-auto absolute flex w-[var(--starmap-zoom-width)] justify-center rounded-[var(--corner-pill)] p-0.5',
-                wide ? 'left-6 bottom-[calc(1.5rem+var(--page-bottom-inset,0px))]' : 'left-4 bottom-[calc(1rem+var(--page-bottom-inset,0px))]',
+                helpUp ? 'right-4 top-[calc(0.5rem+var(--starmap-notice-height,0px))]' : wide ? 'left-6 bottom-[calc(1.5rem+var(--page-bottom-inset,0px))]' : 'left-4 bottom-[calc(1rem+var(--page-bottom-inset,0px))]',
               )}
             >
               <Dialog.Trigger asChild>
