@@ -628,7 +628,7 @@
         },
         "try": {
           "title": "Try the classroom",
-          "body": "Next opens a demo classroom. There is no teacher, nothing is sent."
+          "body": "Next opens a demo classroom. No teacher is there and nothing is sent."
         },
         "chat": {
           "title": "Write to the teacher",

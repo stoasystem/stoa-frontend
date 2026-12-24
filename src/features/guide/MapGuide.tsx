@@ -16,17 +16,18 @@
  * the student is and what they pick is `useMapGuide`'s; the rest of what they
  * do is heard here (`useDoings`): only listened to, nothing done for them.
  */
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { DEMO_CLASSROOM_PATH } from '@/app/router/routeManifest'
 import type { GuideTarget } from '@/features/guide/GuideBubble'
 import { ReviewButtonFigure, ReviewReminderFigure, TeacherButtonFigure, TeacherWaysFigure } from '@/features/guide/GuideFigures'
 import { currentStep, isOn, type GuideAction } from '@/features/guide/guideModel'
-import { boxesOf, drawnAll } from '@/features/guide/guidePlace'
+import { boxesOf, docksHere, drawnAll, type Dock } from '@/features/guide/guidePlace'
 import { GuideStep } from '@/features/guide/GuideStep'
 import { GuideTalk } from '@/features/guide/GuideTalk'
 import type { MapGuideState, MapPlace } from '@/features/guide/useMapGuide'
+import type { GuideRoom } from '@/features/starmap/components/StarMapView'
 import type { Box } from '@/features/starmap/fold/edgeHints'
 import { useGuideStore } from '@/store/guideStore'
 
@@ -107,6 +108,21 @@ function targetOf(stage: string, step: string, next: string | null, chosen: () =
   }
 }
 
+/** A step's one place on a phone, and Ask's on a wide screen too; the others stand over Ask's bar, unless what they point at is on screen elsewhere. */
+const DOCKS: Record<string, Dock> = {
+  'map.tree': 'header',
+  'map.next': 'header',
+  'map.card': 'header',
+  'map.light': 'composer',
+  'map.star': 'sheet',
+  'map.back': 'header',
+  'map.lighthouse': 'above',
+  'ask.field': 'composer',
+  'ask.mic': 'composer',
+  'ask.add': 'composer',
+  'ask.sources': 'composer',
+}
+
 /** Steps passed where there is nothing to point at: no microphone on this device, no lighthouses for this student. */
 const PASSES = new Set(['ask.mic', 'ask.add', 'map.lighthouse'])
 
@@ -172,9 +188,11 @@ export type MapGuideProps = {
   onPickOnTree: () => void
   /** Into the constellation the student was last in, on the star they had chosen. */
   onLastConstellation: () => void
+  /** What the bubble takes of a phone's constellation, for the route to lay itself out clear of; null: nothing. */
+  onRoom?: (room: GuideRoom | null) => void
 }
 
-export function MapGuide({ guide, place, hidden = false, subjectName, nextStar, starBox, stars, onChooseStar, onCloseStar, onUnpick, onPickOnTree, onLastConstellation }: MapGuideProps) {
+export function MapGuide({ guide, place, hidden = false, subjectName, nextStar, starBox, stars, onChooseStar, onCloseStar, onUnpick, onPickOnTree, onLastConstellation, onRoom }: MapGuideProps) {
   const { t } = useTranslation('starmap')
   const { run } = guide
   const dispatch = useGuideStore((state) => state.dispatch)
@@ -188,13 +206,19 @@ export function MapGuide({ guide, place, hidden = false, subjectName, nextStar, 
     if (!target || place.screen !== 'zone') return target
     return { ...target, stars: stars.flatMap((unitId) => starBox(unitId) ?? []) }
   }
+  const id = run?.phase === 'step' && step && on ? `${run.stage}.${step.id}` : null
+  const [height, setHeight] = useState(0)
+  const talks = run !== null && run.phase !== 'step'
+  const at = hidden || place.screen !== 'zone' ? null : talks ? (place.star ? 'sheet' : 'help') : id === 'map.light' ? 'composer' : id === 'map.star' ? 'sheet' : id === 'map.back' ? 'header' : id && !place.star ? 'composer' : null
+  useEffect(() => {
+    onRoom?.(at && height > 0 && docksHere() ? { at, height } : null)
+  }, [onRoom, at, height])
   if (!run || hidden) return null
   if (run.phase !== 'step') {
-    return <GuideTalk key={run.phase} run={run} onAnswer={(yes) => dispatch({ type: 'answer', yes })} onClose={() => dispatch({ type: 'close' })} />
+    return <GuideTalk key={run.phase} run={run} onHeight={setHeight} onAnswer={(yes) => dispatch({ type: 'answer', yes })} onClose={() => dispatch({ type: 'close' })} />
   }
-  if (!step || !on) return null
+  if (!id || !step) return null
 
-  const id = `${run.stage}.${step.id}`
   const next = () => dispatch({ type: 'next' })
   const onNext = () => {
     switch (step.nextPerforms) {
@@ -232,6 +256,8 @@ export function MapGuide({ guide, place, hidden = false, subjectName, nextStar, 
       find={find}
       figure={FIGURES[id]}
       reveal={id === 'map.tree' || id === 'map.next'}
+      dock={(found) => (docksHere() || run.stage === 'ask' ? DOCKS[id] : undefined) ?? (found ? null : 'composer')}
+      onHeight={setHeight}
       words={{ subject: subjectName, needs: t('tree.buildsOn'), leads: t('tree.leadsTo') }}
       variant={variant}
       onNext={onNext}

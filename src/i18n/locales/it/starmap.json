@@ -573,7 +573,7 @@
     "stages": {
       "map": "La mappa stellare",
       "ask": "Fare una domanda",
-      "classroom": "Docente e aula",
+      "classroom": "Insegnante e classe online",
       "advanced": "Lavagna e ripasso"
     },
     "steps": {
@@ -635,12 +635,12 @@
           "body": "Sotto la mia risposta puoi chiedere a un vero insegnante."
         },
         "ways": {
-          "title": "Testo o aula",
-          "body": "L’insegnante risponde per iscritto o ti incontra in un’aula online."
+          "title": "Testo o classe online",
+          "body": "L’insegnante risponde per iscritto o ti incontra in una classe online."
         },
         "try": {
-          "title": "Prova l’aula",
-          "body": "Avanti apre un’aula demo. Nessun insegnante, non si invia nulla."
+          "title": "Prova la classe",
+          "body": "Avanti apre una classe dimostrativa. Non c’è nessun insegnante e non si invia nulla."
         },
         "chat": {
           "title": "Scrivi all’insegnante",
@@ -651,7 +651,7 @@
           "body": "Qui disegnate insieme. Prova a tracciare una linea."
         },
         "leave": {
-          "title": "Lascia l’aula",
+          "title": "Esci dalla classe",
           "body": "«{{leave}}» ti riporta alla mappa stellare."
         }
       },
@@ -666,7 +666,7 @@
         },
         "open": {
           "title": "Strumenti della lavagna",
-          "body": "Avanti apre l’aula demo per gli strumenti di disegno."
+          "body": "Avanti apre la classe dimostrativa per gli strumenti di disegno."
         },
         "pen": {
           "title": "Penna e colore",

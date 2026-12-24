@@ -24,7 +24,7 @@ import type { GuideStageId } from '@/features/guide/guideModel'
 import { MapGuide } from '@/features/guide/MapGuide'
 import { useMapGuide, type MapPlace } from '@/features/guide/useMapGuide'
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { StarMapView } from '@/features/starmap/components/StarMapView'
+import { StarMapView, type GuideRoom } from '@/features/starmap/components/StarMapView'
 import { regionMembers, regionProgressOf } from '@/features/starmap/components/RegionShell'
 import { glowingNext } from '@/features/starmap/constellation/regions'
 import { LightingOverlay } from '@/features/starmap/lighting/LightingOverlay'
@@ -138,6 +138,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
     ready: firstRun === 'clear' && status === 'success' && !provisional && !lightingBusy,
     place,
   })
+  const [guideRoom, setGuideRoom] = useState<GuideRoom | null>(null)
   // Its map part walked to the end, there is nothing left for the landing and the constellations' hint to say.
   const toldAll = guide.progress.done.includes('map')
   const first = useFirstLanding(map, stage.target, ownerId, { hold: firstRun !== 'clear' || sceneUp || provisional || guide.on || toldAll, subjects: chosenSubject })
@@ -374,7 +375,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
       focusRegionId={viewRegionId} onZoomLevelChange={setCanvasLevel} onRegionFocus={setSeenRegion} aimRegionId={landingRegion ?? landedRegion ?? startHere.pick?.region.regionId ?? null} onJump={onJump} turnTo={turnTo}
       treePick={treePick} onTreePicked={onTreePicked} onTreeAcross={onTreeAcross}
       onTreePickChange={setPicked}
-      guided={guide.on ? { tree: guide.onTree } : null}
+      guided={guide.on ? { tree: guide.onTree, room: guideRoom } : null}
       guideMenu={
         student
           ? (close) => (
@@ -502,6 +503,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
           const half = spot.size / 2 + 4
           return { left: origin.left + spot.x - 40, top: origin.top + spot.y - half, width: 160, height: 2 * half }
         }}
+        onRoom={setGuideRoom}
         onChooseStar={(unitId) => {
           const star = map.stars.find((s) => s.unitId === unitId)
           if (star) onNavigate({ layer: 'star', nebulaId: star.nebulaId, unitId })

@@ -9,9 +9,17 @@
  *   - off the names beside what it points at, and off what a picked
  *     constellation is tied to;
  *   - then off the other planets, stars and names, and as near as that allows.
+ *
+ * On a phone there is one place per step instead, a dock (`Dock`): under the
+ * page's top rows, over Ask's bar, over a star's sheet or over what it points
+ * at. In a constellation the route lays itself out clear of it (`guideBand`,
+ * StarMapView); the corner buttons in its way step aside (`steppingAside`); on
+ * the tree a small scroll keeps it from cutting a name in half (`settleTree`).
+ * On a wide screen a step with nothing to point at stands over Ask's bar.
  */
 import { placeCard } from '@/features/starmap/fold/cardPlace'
 import type { Box } from '@/features/starmap/fold/edgeHints'
+import { CLUSTER_FRAME } from '@/features/starmap/view/semanticZoom'
 
 /** From the window's edges, CSS px. */
 export const EDGE = 12
@@ -47,7 +55,7 @@ type Weighted = { box: Box; weight: number }
 /** Whether an element is drawn: in the page, with a size, under nothing hidden. */
 export function drawn(el: Element | null | undefined): el is HTMLElement {
   if (!(el instanceof HTMLElement) || !el.isConnected) return false
-  if (el.closest('[hidden], [inert], [data-away]')) return false
+  if (el.closest('[hidden], [inert], [data-away], [data-tip-cleared]')) return false
   const box = el.getBoundingClientRect()
   return box.width > 0 && box.height > 0
 }
@@ -123,7 +131,114 @@ function treeWays(): { points: { x: number; y: number }[]; weight: number }[] {
   })
 }
 
-/** The bubble's top left corner, for a `size` bubble pointing at `target` (null: nothing to point at, the bottom left corner). */
+/** A phone, upright: the bubble has one place per step. */
+export const docksHere = (): boolean => window.innerWidth < 768 && window.innerHeight >= CLUSTER_FRAME.aside.belowPx
+
+/** `above`: what it points at; `aboveOrUnder`: the same, or under the top rows where that is up there with them. */
+export type Dock = 'header' | 'composer' | 'sheet' | 'above' | 'aboveOrUnder'
+
+const DOCK_GAP = CLUSTER_FRAME.phone.guideGapPx
+
+/** Ask's bar: in Ask once it is open, else the docked one. */
+const composer = (): HTMLElement | undefined => drawnAll('[data-ask-surface] [data-ask-composer-area]')[0] ?? drawnAll('[data-ask-docked] [data-composer]')[0]
+
+/** Where a bubble of this size stands in its dock; null where what it docks at is not on the page, or has no room there. */
+export function dockPlace(dock: Dock, target: Box | null, size: { width: number; height: number }): { left: number; top: number } | null {
+  const centred = (middle: number) => Math.round(Math.max(EDGE, Math.min(window.innerWidth - EDGE - size.width, middle - size.width / 2)))
+  const at = (left: number, top: number) => (top >= EDGE && top + size.height <= window.innerHeight - EDGE ? { left, top: Math.round(top) } : null)
+  const mid = window.innerWidth / 2
+  if (dock === 'above' || dock === 'aboveOrUnder') {
+    if (!target) return null
+    return dock === 'aboveOrUnder' && target.top < window.innerHeight / 3 ? dockPlace('header', target, size) : at(centred(mid), target.top - DOCK_GAP - size.height)
+  }
+  if (dock === 'header') {
+    const rows = around(boxesOf(drawnAll('[data-starmap-phone-top]')))
+    return rows && at(centred(mid), rows.top + rows.height + DOCK_GAP)
+  }
+  const under = dock === 'sheet' ? drawnAll('[data-star-sheet]')[0] : composer()
+  if (!under) return null
+  const box = boxOf(under)
+  return at(centred(box.left + box.width / 2), box.top - DOCK_GAP - size.height)
+}
+
+const meets = (a: Box, b: Box): boolean => a.left < b.left + b.width && a.left + a.width > b.left && a.top < b.top + b.height && a.top + a.height > b.top
+
+/** Whether a bubble there is over nothing it must keep off: anything weighing `from` or more. */
+export function standsClear(bubble: Box, target: Box | null, clear: readonly Box[], way: readonly Weighted[], from: number = NEVER): boolean {
+  return ![...(target ? [target] : []), ...clear].some((box) => meets(bubble, box)) && !way.some(({ box, weight }) => weight >= from && meets(bubble, box))
+}
+
+/** The map's corner buttons, by corner. */
+const CORNERS = ['[data-starmap-help-corner]', '[data-starmap-view-toggle], [data-starmap-zoom], [data-starmap-whole]', '[data-constellation-nav]']
+
+/** The corner buttons that step aside for a docked bubble: a corner with one in its way, unless what it points at is there. */
+export function steppingAside(bubble: Box, els: readonly Element[]): HTMLElement[] {
+  return CORNERS.flatMap((corner) => {
+    const controls = [...document.querySelectorAll<HTMLElement>(corner)]
+    if (controls.some((control) => els.some((el) => control.contains(el)))) return []
+    return controls.some((control) => meets(grown(bubble, DOCK_GAP), boxOf(control))) ? controls : []
+  })
+}
+
+/** The tree fades out over this much at its foot and top, CSS px. */
+const TREE_FADE = 8
+
+/** How far the tree may be scrolled for the bubble, and how far a bubble that is not on Ask's bar may move from its dock, CSS px. */
+const SETTLE = { scroll: 96, shift: 28, step: 2, cut: 1000, hidden: 5000, moved: 3 } as const
+
+/**
+ * What keeps a docked bubble from cutting a planet or its name in half: a
+ * scroll of the tree (`by`) and a move of the bubble away from its dock
+ * (`shift`), the least of both. `reveal`: what is pointed at is brought to the
+ * middle of what the bubble leaves.
+ */
+export function settleTree(bubble: Box, dock: Dock, els: readonly HTMLElement[], reveal: boolean): { scroller: HTMLElement | null; by: number; shift: number } {
+  const scroller = drawnAll('[data-tree-scroll]')[0]
+  if (!scroller) return { scroller: null, by: 0, shift: 0 }
+  const view = boxOf(scroller)
+  // Its foot fades: what is pointed at stands over that.
+  const floor = Math.min(composer()?.getBoundingClientRect().top ?? Infinity, view.top + view.height) - TREE_FADE
+  const mine = els.filter((el) => scroller.contains(el))
+  const pointed = around(boxesOf(mine.flatMap((el) => [el, ...drawnAll(`[data-tree-name="${CSS.escape(el.dataset.treeNode ?? '')}"]`)])))
+  const others = boxesOf([...scroller.querySelectorAll('[data-tree-name], [data-tree-node]')]).filter((box) => box.width > 0)
+  const [least, most] = [-scroller.scrollTop, scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop]
+  const wish = reveal && pointed ? pointed.top + pointed.height / 2 - (dock === 'header' ? (bubble.top + bubble.height + floor) / 2 : (view.top + bubble.top) / 2) : 0
+  const from = Math.max(least, Math.min(most, wish))
+  const away = dock === 'header' ? 1 : -1
+  let best = { scroller, by: from, shift: 0 }
+  let cost = Infinity
+  for (let shift = 0; shift <= (dock === 'composer' ? 0 : SETTLE.shift); shift += SETTLE.step) {
+    const stood = { ...bubble, top: bubble.top + away * shift }
+    for (let d = -SETTLE.scroll; d <= SETTLE.scroll; d += SETTLE.step) {
+      const by = from + d
+      if (by < least || by > most) continue
+      let now = Math.abs(d) + shift * SETTLE.moved
+      if (now >= cost) continue
+      const moved = (box: Box): Box => ({ ...box, top: box.top - by })
+      if (pointed && (meets(grown(stood, DOCK_GAP), moved(pointed)) || pointed.top - by < view.top || pointed.top + pointed.height - by > floor)) now += SETTLE.hidden
+      for (const other of others) {
+        const box = moved(other)
+        // What the tree's own edges leave of it.
+        const [top, bottom] = [Math.max(box.top, view.top), Math.min(box.top + box.height, view.top + view.height)]
+        if (bottom <= top || !meets(grown(stood, 2), { ...box, top, height: bottom - top })) continue
+        if (top < stood.top - 1 || bottom > stood.top + stood.height + 1 || box.left < stood.left || box.left + box.width > stood.left + stood.width) now += SETTLE.cut
+      }
+      if (now < cost) [best, cost] = [{ scroller, by, shift: away * shift }, now]
+    }
+  }
+  return best
+}
+
+/** The furthest a bubble may be from what it points at and still be read as its, CSS px. */
+const BESIDE = 160
+
+/** Whether the place it had (its lower edge kept) is still a good one for what it points at now. */
+export function stillGood(bubble: Box, target: Box, clear: readonly Box[], way: readonly Weighted[]): boolean {
+  if (bubble.top < EDGE || bubble.top + bubble.height > window.innerHeight - EDGE || gapTo(target, bubble) > BESIDE || !standsClear(bubble, target, clear, way, WEIGHT.star)) return false
+  return !treeWays().some(({ points }) => points.some((p) => p.x > bubble.left && p.x < bubble.left + bubble.width && p.y > bubble.top && p.y < bubble.top + bubble.height))
+}
+
+/** The bubble's top left corner, for a `size` bubble pointing at `target` (null: nothing to point at, nor a bar to stand over: the bottom left corner). */
 export function placeGuide({ target, clear, size, way }: { target: Box | null; clear: readonly Box[]; size: { width: number; height: number }; way: readonly Weighted[] }): { left: number; top: number } {
   const at = target ?? { left: EDGE, top: window.innerHeight - EDGE, width: 0, height: 0 }
   const never = [...(target ? [target] : []), ...clear].map((box) => ({ box: grown(box, ROOM), weight: NEVER }))

@@ -1,7 +1,7 @@
 /* One step of Murmi's guide (#787): its words, its dots and ways on, in the guide's bubble. */
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { GuideBubble, type GuideTarget } from '@/features/guide/GuideBubble'
+import { GuideBubble, type GuideBubbleProps, type GuideTarget } from '@/features/guide/GuideBubble'
 import { canGoBack, currentStep, stageOf, type GuideRun } from '@/features/guide/guideModel'
 import { GuideDots, GuideWays, useGuideFocus } from '@/features/guide/GuideWays'
 import { TOUCH_QUERY, useMediaQuery } from '@/hooks/layout/useMediaQuery'
@@ -11,6 +11,8 @@ export function GuideStep({
   find,
   figure,
   reveal,
+  dock,
+  onHeight,
   words,
   variant = '',
   onNext,
@@ -22,6 +24,8 @@ export function GuideStep({
   find: () => GuideTarget | null
   figure?: (found: boolean) => ReactNode
   reveal?: boolean
+  dock?: GuideBubbleProps['dock']
+  onHeight?: GuideBubbleProps['onHeight']
   /** Values for the step's words. */
   words?: Record<string, string>
   /** Which of the step's bodies is said (`body<variant>`), where what is on screen decides. */
@@ -49,6 +53,8 @@ export function GuideStep({
       figure={figure}
       find={find}
       reveal={reveal}
+      dock={dock}
+      onHeight={onHeight}
       onAbsent={onAbsent}
       overAsk={step.surface === 'ask'}
       aside={<GuideDots index={run.index} count={count} />}

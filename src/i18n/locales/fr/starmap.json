@@ -573,7 +573,7 @@
     "stages": {
       "map": "La carte du ciel",
       "ask": "Poser une question",
-      "classroom": "Enseignant et salle de classe",
+      "classroom": "Enseignant et classe en ligne",
       "advanced": "Tableau blanc et révisions"
     },
     "steps": {
@@ -635,12 +635,12 @@
           "body": "Sous ma réponse, tu peux demander à un vrai enseignant."
         },
         "ways": {
-          "title": "Texte ou salle de classe",
-          "body": "L’enseignant répond par écrit ou te retrouve dans une salle de classe en ligne."
+          "title": "Texte ou classe en ligne",
+          "body": "L’enseignant répond par écrit ou te retrouve dans une classe en ligne."
         },
         "try": {
-          "title": "Essaie la salle de classe",
-          "body": "Suivant ouvre une salle de démo. Pas d’enseignant, rien n’est envoyé."
+          "title": "Essaie la classe",
+          "body": "Suivant ouvre une classe de démonstration. Il n’y a pas d’enseignant et rien n’est envoyé."
         },
         "chat": {
           "title": "Écris à l’enseignant",
@@ -651,7 +651,7 @@
           "body": "Ici, on dessine à deux. Essaie un trait."
         },
         "leave": {
-          "title": "Quitter la salle",
+          "title": "Quitter la classe",
           "body": "« {{leave}} » te ramène à la carte du ciel."
         }
       },
@@ -666,7 +666,7 @@
         },
         "open": {
           "title": "Outils du tableau",
-          "body": "Suivant ouvre la salle de démo pour les outils de dessin."
+          "body": "Suivant ouvre la classe de démonstration pour les outils de dessin."
         },
         "pen": {
           "title": "Stylo et couleur",

@@ -190,8 +190,8 @@ export type StarMapViewProps = {
   onTreeAcross?: (subjectId: string, id?: string) => void
   /** Which constellation is picked on the tree, its card open. */
   onTreePickChange?: (id: string | null) => void
-  /** Murmi's guide is up (#787): nothing opens by itself. `tree`: it talks about the tree, which is shown. */
-  guided?: { tree: boolean } | null
+  /** Murmi's guide is up (#787): nothing opens by itself. `tree`: it talks about the tree, which is shown; `room`: what its bubble takes of a phone's constellation. */
+  guided?: { tree: boolean; room?: GuideRoom | null } | null
   /** The guide's stages, in the help star's panel; `close` shuts it. */
   guideMenu?: (close: () => void) => ReactNode
 }
@@ -264,6 +264,27 @@ export function zoneBand(stage: HTMLElement, wide: boolean, headBottom: number):
   // 矮的竖屏上它在右上角（`helpUp`），不占底下。
   const help = Math.max(0, ...boxes('[data-starmap-help-corner]:not([data-help-up])').map((box) => box.height + ZOOM_FLOOR_GAP))
   return { head, nav: Math.ceil(origin.bottom - nav.top + help) }
+}
+
+/** Where Murmi's guide bubble is docked in a phone's constellation (#787), and how tall it is. */
+export type GuideRoom = { at: 'header' | 'composer' | 'sheet' | 'help'; height: number }
+
+/**
+ * #787：引导气泡算页头或底部控件的一份。给出它留下的上沿（从舞台顶量）与下沿（从舞台底量），和它自己占的那一条。
+ */
+export function guideBand(stage: HTMLElement, room: GuideRoom, bottomInset: number, headBottom: number): { guide: { top: number; bottom: number }; own: { y0: number; y1: number } } {
+  const origin = stage.getBoundingClientRect()
+  const gap = CLUSTER_FRAME.phone.guideGapPx
+  const nav = stage.querySelector('[data-constellation-nav]')?.getBoundingClientRect()
+  const sheet = sheetBand(bottomInset) - SHEET.clearancePx
+  const corner = stage.querySelector('[data-starmap-help-corner]:not([data-help-up])')?.getBoundingClientRect()
+  if (room.at === 'header' || (room.at === 'help' && !corner)) {
+    const top = headBottom + gap
+    return { guide: { top: top + room.height, bottom: Math.ceil(nav && nav.height > 0 ? origin.bottom - nav.top : sheet) }, own: { y0: top, y1: top + room.height } }
+  }
+  const under = room.at === 'sheet' ? sheet : room.at === 'help' && corner ? origin.bottom - corner.top : bottomInset
+  const bottom = Math.ceil(under + gap + room.height)
+  return { guide: { top: headBottom, bottom }, own: { y0: origin.height - bottom, y1: origin.height - bottom + room.height } }
 }
 
 /**
@@ -505,6 +526,11 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     return box && box.width > 0 ? box.right : null
   }, [])
   const [topLine, setTopLine] = useState(0)
+  const guideRoom = guided?.room ?? null
+  const guideRoomNow = useRef(guideRoom)
+  useLayoutEffect(() => {
+    guideRoomNow.current = guideRoom
+  })
   const topLineNow = useRef(0)
   const remeasure = useRef<(() => void) | null>(null)
 
@@ -627,7 +653,11 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       engine.setViewport(Math.round(rect.width), Math.round(rect.height), canvasPixelRatio(), {
         ...controlBands(isWideNow, bottomInset, demo, topLineNow.current),
         sheet: isWideNow ? undefined : sheetBand(bottomInset),
-        panels: { ...clusterPanels(isWideNow, bottomInset, style), ...zoneBand(stage, isWideNow, topLineNow.current) },
+        panels: {
+          ...clusterPanels(isWideNow, bottomInset, style),
+          ...zoneBand(stage, isWideNow, topLineNow.current),
+          ...(guideRoomNow.current && !isWideNow ? { guide: guideBand(stage, guideRoomNow.current, bottomInset, topLineNow.current).guide } : {}),
+        },
       })
       setWide(isWideNow)
       setStageSize({ width: Math.round(rect.width), height: Math.round(rect.height), bottomInset })
@@ -709,10 +739,14 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       if (star && star.height > 0) stage.style.setProperty('--starmap-help-top', `${Math.round(stage.getBoundingClientRect().bottom - star.top)}px`)
       const origin = stage.getBoundingClientRect()
       const pad = KEEP_OUT_PAD
-      const boxes = [...stage.querySelectorAll<HTMLElement>('[data-canvas-keepout]')]
+      const boxes = [...stage.querySelectorAll<HTMLElement>('[data-canvas-keepout]:not([data-tip-cleared])')]
         .map((element) => element.getBoundingClientRect())
         .filter((rect) => rect.width > 0 && rect.height > 0)
         .map((rect) => ({ x0: rect.left - origin.left - pad, y0: rect.top - origin.top - pad, x1: rect.right - origin.left + pad, y1: rect.bottom - origin.top + pad }))
+      if (guideRoom && !wide) {
+        const { own } = guideBand(stage, guideRoom, stageSize.bottomInset, topLine)
+        boxes.push({ x0: 0, y0: own.y0 - pad, x1: origin.width, y1: own.y1 + pad })
+      }
       engine.setKeepOut(boxes)
     }
     measure()
@@ -1150,7 +1184,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const zoneId = shellNebula?.topicId
   useLayoutEffect(() => {
     remeasure.current?.()
-  }, [wide, navUp, zoneId, helpShown, helpUp])
+  }, [wide, navUp, zoneId, helpShown, helpUp, guideRoom?.at, guideRoom?.height])
   // 卡 138 A：转盘在第 1 级对准学科时出现；信息卡的高度交给画布，正中星座框让出它。
   const carouselUp = figuredSky && target.layer === 'map' && level === 1 && stars.length > 0 && carousel !== null
   // 卡 140：第 1 级默认是学科星座树，可切回转盘；?view=carousel 直接进转盘。

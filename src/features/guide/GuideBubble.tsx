@@ -10,6 +10,11 @@
  * points at has stopped moving (a camera flight, a card sliding in), and then
  * follows it.
  *
+ * On a phone it stands in a dock (`dock`, `Dock`) and the corner buttons there
+ * step aside for as long as it does, as for the map's tips (`data-tip-cleared`,
+ * starmap.css). Elsewhere it keeps the place it has from step to step while
+ * that is still a good one.
+ *
  * It waits, unseen, under a dialog of the student's own (the help, the
  * search, Ask risen over the map, the lighthouse chat): one thing at a time.
  *
@@ -18,10 +23,10 @@
  * the map's other Murmi bubbles do (`.starmap-first-landing`,
  * `.starmap-flat-bubble`); with reduced motion it only fades.
  */
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { Murmi } from '@/components/brand/Murmi'
-import { around, boxesOf, drawnAll, EDGE, inTheWay, placeGuide } from '@/features/guide/guidePlace'
+import { around, boxesOf, dockPlace, drawnAll, EDGE, inTheWay, placeGuide, settleTree, standsClear, steppingAside, stillGood, type Dock } from '@/features/guide/guidePlace'
 import { BUBBLE_EXIT_MS, DOCK_BELOW_PX, murmiFacing, REDUCED_EXIT_MS } from '@/features/starmap/components/MurmiBubble'
 import type { Box } from '@/features/starmap/fold/edgeHints'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
@@ -69,6 +74,10 @@ export type GuideBubbleProps = {
   find: () => GuideTarget | null
   /** What it points at may be scrolled out of sight: brought in as the step begins. */
   reveal?: boolean
+  /** Its one place, given whether what it points at is on screen; null: beside that, wherever there is room. */
+  dock?: (found: boolean) => Dock | null
+  /** Its height, for what makes room for it. */
+  onHeight?: (height: number) => void
   /** The step is passed when there is nothing to point at (a device with no microphone). */
   onAbsent?: () => void
   /** The step is on Ask, or stands over it: Ask open does not hide it. */
@@ -82,17 +91,32 @@ export type GuideBubbleProps = {
   onPlaced?: () => void
 }
 
+/** Kept from one step's bubble to the next: where the last stood, and what stepped aside for it. */
+type Kept = { last: { stage: string; left: number; bottom: number } | null; aside: Set<HTMLElement> }
+
+/** Exactly these step aside; the ones before come back. */
+function stepAside(kept: Kept, controls: readonly HTMLElement[]) {
+  for (const control of kept.aside) if (!controls.includes(control)) delete control.dataset.tipCleared
+  for (const control of controls) control.dataset.tipCleared = ''
+  kept.aside = new Set(controls)
+}
+
 export function GuideBubble(props: GuideBubbleProps) {
+  const kept = useRef<Kept>({ last: null, aside: new Set() })
+  useEffect(() => {
+    const held = kept.current
+    return () => stepAside(held, [])
+  }, [])
   if (typeof document === 'undefined') return null
   return createPortal(
     <div data-guide-layer={props.id} data-surface="sky" className="pointer-events-none fixed inset-0 z-[70]">
-      <Bubble key={props.id} {...props} />
+      <Bubble key={props.id} {...props} kept={kept} />
     </div>,
     document.body,
   )
 }
 
-function Bubble({ id, title, body, announce, figure, find, reveal, onAbsent, overAsk = false, aside, ways, onLeave, onPlaced }: GuideBubbleProps) {
+function Bubble({ id, title, body, announce, figure, find, reveal, dock, onHeight, onAbsent, overAsk = false, aside, ways, onLeave, onPlaced, kept }: GuideBubbleProps & { kept: RefObject<Kept> }) {
   const titleId = useId()
   const box = useRef<HTMLElement>(null)
   const reducedMotion = usePrefersReducedMotion()
@@ -101,9 +125,9 @@ function Bubble({ id, title, body, announce, figure, find, reveal, onAbsent, ove
   const [note, setNote] = useState<string | undefined>(undefined)
   const [facing, setFacing] = useState<'left' | 'right'>('right')
   const [leaving, setLeaving] = useState(false)
-  const latest = useRef({ find, onAbsent, onLeave, onPlaced })
+  const latest = useRef({ find, dock, onHeight, onAbsent, onLeave, onPlaced })
   useLayoutEffect(() => {
-    latest.current = { find, onAbsent, onLeave, onPlaced }
+    latest.current = { find, dock, onHeight, onAbsent, onLeave, onPlaced }
   })
 
   useEffect(() => {
@@ -116,7 +140,8 @@ function Bubble({ id, title, body, announce, figure, find, reveal, onAbsent, ove
     let last = ''
     let up = false
     let placed = false
-    let revealed = !reveal
+    let settled = false
+    let shift = 0
     let seenAt: number | null = null
     let missingAt: number | null = null
     let ringed: readonly HTMLElement[] = []
@@ -140,6 +165,7 @@ function Bubble({ id, title, body, announce, figure, find, reveal, onAbsent, ove
       const now = performance.now()
       if (covered(overAsk)) {
         ring([])
+        stepAside(kept.current, [])
         show(false)
         seenAt = missingAt = null
         still = 0
@@ -155,25 +181,48 @@ function Bubble({ id, title, body, announce, figure, find, reveal, onAbsent, ove
         }
       } else missingAt = null
       const els = target?.els ?? []
-      if (!revealed && els.length > 0) {
-        revealed = true
-        els[0].scrollIntoView?.({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' })
-      }
       setFound(els.length > 0)
       setNote(target?.note)
       const at = around(boxesOf(els))
       bubble.style.width = window.innerWidth < DOCK_BELOW_PX ? `${window.innerWidth - 2 * EDGE}px` : ''
       const size = { width: bubble.offsetWidth, height: bubble.offsetHeight }
-      const way = inTheWay(layer, els, target?.stars ?? [])
+      latest.current.onHeight?.(size.height)
       const clear = target?.clear ?? []
-      const key = JSON.stringify([at, size, clear, way], (_, value: unknown) => (typeof value === 'number' ? Math.round(value / 2) : value))
+      const dock = latest.current.dock?.(els.length > 0) ?? null
+      // Its dock, with what is in the way there gone; not a dock over something it must keep off.
+      let docked = dock && dockPlace(dock, at, size)
+      if (docked) docked.top += shift
+      stepAside(kept.current, docked ? steppingAside({ ...docked, ...size }, els) : [])
+      let way = inTheWay(layer, els, target?.stars ?? [])
+      if (docked && !standsClear({ ...docked, ...size }, at, clear, way) && (settled || !reveal)) {
+        docked = null
+        stepAside(kept.current, [])
+        way = inTheWay(layer, els, target?.stars ?? [])
+      }
+      const key = JSON.stringify([at, size, clear, way, docked], (_, value: unknown) => (typeof value === 'number' ? Math.round(value / 2) : value))
       const moved = key !== last
       last = key
       still = moved ? 0 : still + 1
       seenAt ??= now
       if (!up && still < STILL_FRAMES && now - seenAt < SETTLE_MS) return true
+      if (!settled) {
+        settled = true
+        const tree = dock && docked ? settleTree({ ...docked, ...size }, dock, els, reveal === true) : null
+        if (tree?.scroller && (Math.abs(tree.by) >= 1 || tree.shift !== 0)) {
+          shift = tree.shift
+          tree.scroller.scrollBy?.({ top: tree.by, behavior: reducedMotion ? 'auto' : 'smooth' })
+          still = 0
+          seenAt = now
+          return true
+        }
+        if (!tree && reveal) els[0]?.scrollIntoView?.({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' })
+      }
       if (moved || !up) {
-        const place = placeGuide({ target: at, clear, size, way })
+        const stage = id.split('.')[0]
+        const { last: before } = kept.current
+        const again = before?.stage === stage && at ? { left: before.left, top: before.bottom - size.height } : null
+        const place = docked ?? (again && at && stillGood({ ...again, ...size }, at, clear, way) ? again : placeGuide({ target: at, clear, size, way }))
+        kept.current.last = { stage, left: place.left, bottom: place.top + size.height }
         bubble.style.transform = `translate(${place.left}px, ${place.top}px)`
         if (at) setFacing(murmiFacing(at.left + at.width / 2, place.left))
         ring(els)
@@ -197,7 +246,7 @@ function Bubble({ id, title, body, announce, figure, find, reveal, onAbsent, ove
       document.removeEventListener('scroll', again, { capture: true })
       ring([])
     }
-  }, [overAsk, reveal, reducedMotion])
+  }, [id, kept, overAsk, reveal, reducedMotion])
 
   const leave = useCallback(() => setLeaving(true), [])
   useEffect(() => {

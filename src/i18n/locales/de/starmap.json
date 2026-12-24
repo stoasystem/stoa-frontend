@@ -628,11 +628,11 @@
         },
         "try": {
           "title": "Klassenzimmer ausprobieren",
-          "body": "Weiter öffnet ein Demo-Klassenzimmer. Ohne Lehrperson, nichts wird gesendet."
+          "body": "Weiter öffnet ein Demo-Klassenzimmer. Es ist keine Lehrperson da, und nichts wird gesendet."
         },
         "chat": {
           "title": "Schreib der Lehrperson",
-          "body": "Schick irgendeine Nachricht. Die Demo-Lehrkraft antwortet."
+          "body": "Schick irgendeine Nachricht. Die Demo-Lehrperson antwortet."
         },
         "board": {
           "title": "Das Whiteboard",

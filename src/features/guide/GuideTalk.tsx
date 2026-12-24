@@ -2,8 +2,8 @@
  * Murmi between the guide's stages (#787), wherever the stage ended, by the
  * star in the star map's bottom-left corner (the guide's menu,
  * `GuideMenu.tsx`) or, with no star on screen -- a star's card is open, the
- * demo classroom -- in the bottom-left corner of the page, saying that the
- * star is on the star map:
+ * demo classroom -- over the card or Ask's bar, or in the page's bottom-left
+ * corner, saying that the star is on the star map:
  *
  *   - ask:   on to the next part? Yes starts it; Not now has Murmi say where
  *            to come back.
@@ -19,7 +19,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
 import { GuideBubble } from '@/features/guide/GuideBubble'
 import type { GuideRun } from '@/features/guide/guideModel'
-import { drawnAll } from '@/features/guide/guidePlace'
+import { docksHere, drawnAll } from '@/features/guide/guidePlace'
 import { WAY_FIRST, WAY_TEXT } from '@/features/starmap/components/bubbleWays'
 
 /** The help star's button, which the talk stands by. */
@@ -27,7 +27,7 @@ const STAR = '[data-starmap-help-button]'
 
 type Talk = Extract<GuideRun, { phase: 'ask' | 'later' }>
 
-export function GuideTalk({ run, onAnswer, onClose }: { run: Talk; onAnswer: (yes: boolean) => void; onClose: () => void }) {
+export function GuideTalk({ run, onAnswer, onClose, onHeight }: { run: Talk; onHeight?: (height: number) => void; onAnswer: (yes: boolean) => void; onClose: () => void }) {
   const { t } = useTranslation('starmap')
   const kind = run.phase === 'ask' ? 'ask' : run.reason === 'done' ? 'done' : 'later'
   // No star to point at here: the words say it is on the star map.
@@ -47,6 +47,9 @@ export function GuideTalk({ run, onAnswer, onClose }: { run: Talk; onAnswer: (ye
       title={title}
       body={body}
       find={() => ({ els: drawnAll(STAR).slice(0, 1) })}
+      // On a phone right over the star, or under the top rows where the star is up there.
+      dock={(found) => (found ? (docksHere() ? 'aboveOrUnder' : null) : docksHere() && drawnAll('[data-star-sheet]').length > 0 ? 'sheet' : 'composer')}
+      onHeight={onHeight}
       overAsk
       // Waved away with Escape: an ask is a No, and its "later" follows; a "later" is heard.
       onLeave={run.phase === 'ask' ? () => onAnswer(false) : onClose}

@@ -153,6 +153,8 @@ export const CLUSTER_FRAME = {
     tightBottom: 42,
     /** 高不够时行距最多压到布局的这一份，不靠缩窄整座来省高：横向窄了名字更没处放。 */
     leastRow: 0.7,
+    /** #787：Murmi 的引导气泡停靠时，离页头、星卡或输入框这么远。 */
+    guideGapPx: 10,
     /** 画布比这矮：三行排不开，改成两行、每行最多四颗（`compactConstellationSky`）。 */
     compactBelowPx: 640,
   },
