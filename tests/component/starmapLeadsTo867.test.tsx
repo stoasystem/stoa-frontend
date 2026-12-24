@@ -41,7 +41,7 @@ function draw({ subject = 'math', wide = true, height = wide ? 482 : 468, ...pro
   const tree = (more: Partial<Parameters<typeof ConstellationTree>[0]> = {}) => (
     <I18nextProvider i18n={i18n}>
       <MapExtrasValue value={{ studentYear: 9, lighthouses: [], horizonChapters: DEMO_HORIZON_CHAPTERS, provided: false }}>
-        <ConstellationTree map={map} subjectId={subject} subjectName={NAMES[subject]} homeId={null} wide={wide} width={wide ? 1280 : 375} top={0} bottom={height} reducedMotion onOpen={vi.fn()} onAcross={onAcross} {...props} {...more} />
+        <ConstellationTree map={map} subjectId={subject} subjectName={NAMES[subject]} wide={wide} width={wide ? 1280 : 375} top={0} bottom={height} reducedMotion onOpen={vi.fn()} onAcross={onAcross} {...props} {...more} />
       </MapExtrasValue>
     </I18nextProvider>
   )
@@ -221,6 +221,8 @@ describe('across subjects (#868)', () => {
 
   it('has one hint for several of the other subject, with their number and a way out to it, that goes to its map and picks none', async () => {
     const { onAcross } = draw()
+    // Scrolled to where the top edge is free; where the tree opens follows the next step.
+    document.querySelector('[data-tree-scroll]')!.scrollTop = 100
     pickOne('math-trig-functions')
     expect(document.querySelectorAll('[data-tree-hint-way="across"]')).toHaveLength(1)
     const hint = document.querySelector<HTMLElement>('[data-tree-hint="leads:physics"]')!

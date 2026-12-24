@@ -19,7 +19,6 @@ afterEach(() => vi.unstubAllGlobals())
 
 const TEXT: CanvasText = {
   collected: 'Collected',
-  locked: 'Locked',
 }
 
 function sky({ width = 1440, height = 900, reducedMotion = true, map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' }) }: { width?: number; height?: number; reducedMotion?: boolean; map?: StarMap } = {}) {

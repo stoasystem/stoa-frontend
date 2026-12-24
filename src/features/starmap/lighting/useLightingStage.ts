@@ -48,6 +48,8 @@ export type LightingStage = {
   reveal: (unitId: string) => void
   /** Where a choice made on the map lands, decided before it flies: a waiting point's star, its nebula seen whole. */
   land: (next: LayerTarget) => LayerTarget
+  /** The nebula of the point whose moment comes next in the subject in focus: the carousel stands on it, or the moment never plays. */
+  waitingNebulaId: string | null
 }
 
 const NOTHING_WAITS = ''
@@ -144,6 +146,14 @@ export function useLightingStage(map: StarMap, target: LayerTarget, { hold = fal
     const waiting = (some: string[]) => new Set(some.map((entry) => entry.replace(WAS_RECOMMENDED, '')).filter((id) => !revealed.has(id)))
     return { held: waiting(entries), recommended: waiting(entries.filter((entry) => entry.endsWith(WAS_RECOMMENDED))) }
   }, [key, revealed])
+  // In the source's order, as the overlay takes them.
+  const waitingNebulaId = useMemo(() => {
+    for (const { unitId } of held.size > 0 ? (source.known?.() ?? []) : []) {
+      const star = held.has(unitId) ? map.stars.find((other) => other.unitId === unitId && other.state === 'lit') : undefined
+      if (star && subjectOfNebula(map, star.nebulaId) === map.subject.subjectId) return star.nebulaId
+    }
+    return null
+  }, [source, held, map])
   const shown = useMemo(() => presentHeld(map, held, recommended), [map, held, recommended])
 
   // On arrival: the route's star waits to be celebrated, so its nebula seen whole instead.
@@ -194,5 +204,5 @@ export function useLightingStage(map: StarMap, target: LayerTarget, { hold = fal
     [map, held, target],
   )
 
-  return { map: shown, target: landed ? landing.target : target, reveal, land }
+  return { map: shown, target: landed ? landing.target : target, reveal, land, waitingNebulaId }
 }

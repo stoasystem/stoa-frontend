@@ -3,7 +3,7 @@
  * 只算在修学科，与首页太阳的总数同一口径（takenOf）。
  * 卡 138：未选修的学科放在 others，收藏册照样列出，但不计入总数。
  */
-import { SUBJECT_CYCLE, regionProgress, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
+import { SUBJECT_CYCLE, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import type { Galaxy, LearningState, StarMap } from '@/features/starmap/model/starMap'
 import { clusterPath } from '@/features/starmap/view/layers'
 import { homeStartOf, planetsOf, takenOf, type Planet } from '@/features/solarSystem/solarHome'
@@ -67,9 +67,9 @@ export function nearlyDone(regions: readonly RegionProgress[], count = 3): Regio
     .slice(0, count)
 }
 
-/** 下一个要收的星座：快收集到了的第一个；一个都没动时取第一个有起点的。 */
+/** 下一个要收的星座：快收集到了的第一个；一个都没动时取第一个没收齐的。 */
 export function nextToCollect(regions: readonly RegionProgress[]): RegionProgress | null {
-  return nearlyDone(regions, 1)[0] ?? regions.find((r) => r.state !== 'done' && r.startUnitId) ?? regions.find((r) => r.state !== 'done') ?? null
+  return nearlyDone(regions, 1)[0] ?? regions.find((r) => r.state !== 'done') ?? null
 }
 
 /**
@@ -100,21 +100,9 @@ export function starStates(sky: Sky, region: RegionProgress['region']): Learning
   return region.units.map((unitId) => byId.get(unitId) ?? 'ready')
 }
 
-export type BadgeTarget = { to: string; blockedBy: string | null }
-
-/**
- * 徽章点了去哪：收齐的进星座近景；没收齐的进近景并选中接着学的星；
- * 一颗没动、起点又卡在别的星座上时，进那个星座的起点。
- */
-export function badgeTarget(sky: Sky, progress: RegionProgress): BadgeTarget {
-  const { region } = progress
-  if (progress.state === 'done') return { to: clusterPath(region.subjectId, region.regionId), blockedBy: null }
-  if (progress.startBlockedBy && progress.state === 'untouched') {
-    const first = regionProgress(sky, progress.startBlockedBy)
-    return { to: clusterPath(first.region.subjectId, first.region.regionId, first.startUnitId ?? first.nextUnitId), blockedBy: progress.startBlockedBy }
-  }
-  const star = progress.state === 'untouched' ? (progress.startUnitId ?? progress.nextUnitId) : (progress.nextUnitId ?? progress.startUnitId)
-  return { to: clusterPath(region.subjectId, region.regionId, star), blockedBy: null }
+/** 徽章点了去哪：点哪座开哪座的近景，没收齐的选中它的下一颗。 */
+export function badgeTarget({ region, nextUnitId }: RegionProgress): string {
+  return clusterPath(region.subjectId, region.regionId, nextUnitId)
 }
 
 export type FirstTarget = { progress: RegionProgress; to: string; startName: string | null }
@@ -125,7 +113,7 @@ export type FirstTarget = { progress: RegionProgress; to: string; startName: str
  */
 export function firstTargetOf(map: Pick<StarMap, 'stars' | 'nebulae' | 'subject'>, collection: Collection, lastSubject?: string): FirstTarget | null {
   const closest = closestToCollect(collection.regions)
-  if (closest) return { progress: closest, to: badgeTarget(map, closest).to, startName: null }
+  if (closest) return { progress: closest, to: badgeTarget(closest), startName: null }
   const taken = collection.subjects.map((s) => s.planet.subjectId)
   const order = lastSubject && taken.includes(lastSubject) ? [lastSubject, ...taken.filter((id) => id !== lastSubject)] : taken
   for (const subjectId of order) {
@@ -135,7 +123,7 @@ export function firstTargetOf(map: Pick<StarMap, 'stars' | 'nebulae' | 'subject'
   }
   const next = nextToCollect(collection.regions)
   if (!next) return null
-  const startName = next.state === 'untouched' && next.startUnitId ? (map.stars.find((s) => s.unitId === next.startUnitId)?.name ?? null) : null
-  return { progress: next, to: badgeTarget(map, next).to, startName }
+  const startName = next.state === 'untouched' ? (map.stars.find((s) => s.unitId === next.nextUnitId)?.name ?? null) : null
+  return { progress: next, to: badgeTarget(next), startName }
 }
 
