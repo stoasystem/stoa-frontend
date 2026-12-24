@@ -290,6 +290,12 @@ export function orient(map: StarMap, orientation: Orientation, compact = false):
 
 const FIGURE_KIND = { line: 0, field: 1, loose: 2 } as const
 
+/** How far the star at `i` is as the scene draws it, and whether it is drawn in progress at all. */
+function progressIn(scene: SceneData | null, i: number | undefined): { from: number; started: boolean } {
+  const started = i !== undefined && scene?.state[i] === STATE_IN_PROGRESS
+  return { from: started ? scene.progress[i] : 0, started }
+}
+
 /** 卡 136：整幅取景时星的字形不小于 leastGlyph，CSS px。卡 139：取景边距改在 `CLUSTER_FRAME`。 */
 export const FIGURED_NEBULA = { leastGlyph: 22 } as const
 
@@ -560,7 +566,7 @@ export class StarMapEngine {
   /** 双击的星：它的路由到达时飞到第 3 级。 */
   private l3Pending: string | null = null
   /** 正在点亮的星：开始的时间、点亮前的真实进度，以及开始时在呼吸的那颗。 */
-  private ignitions: { unitId: string; at: number; from: number; breathed: string | null }[] = []
+  private ignitions: { unitId: string; at: number; from: number; started: boolean; breathed: string | null }[] = []
   /** 点亮途中页头变矮（「先学」胶囊收起），正中星座框跟着挪：离新位置还差多少 px，从何时起滑过去。 */
   private slotSlide: { dy: number; at: number } | null = null
   /** 卡 137 补：刚点亮的星解锁的星：from 点亮的那颗（没有为 -1），star 解锁的那颗，开始的时间。 */
@@ -617,9 +623,10 @@ export class StarMapEngine {
         const litBefore = this.litUnits()
         const waitingBefore = this.waitingUnits()
         const breathedBefore = this.stars[this.breathingStar()]?.unitId ?? null
+        const [sceneBefore, indexBefore] = [this.scene, this.starIndex]
         this.load(this.target, true, true)
         this.centred = centred
-        this.celebrate(litBefore, waitingBefore, breathedBefore)
+        this.celebrate(litBefore, waitingBefore, breathedBefore, (unitId) => progressIn(sceneBefore, indexBefore.get(unitId)))
       }
       if (target.layer !== 'map') {
         // A nebula or star lives under its own galaxy's route: the header names that galaxy now.
@@ -936,8 +943,7 @@ export class StarMapEngine {
     this.ignitions = this.ignitions.filter((ignition) => ignition.unitId !== unitId)
     const i = this.starIndex.get(unitId)
     if (at !== null && i !== undefined && this.scene && this.scene.state[i] !== STATE_LIT && this.policy.breathing) {
-      const from = this.scene.state[i] === STATE_IN_PROGRESS ? this.scene.progress[i] : 0
-      this.ignitions.push({ unitId, at, from, breathed: this.stars[this.breathingStar()]?.unitId ?? null })
+      this.ignitions.push({ unitId, at, ...progressIn(this.scene, i), breathed: this.stars[this.breathingStar()]?.unitId ?? null })
     }
     this.invalidate()
   }
@@ -948,7 +954,7 @@ export class StarMapEngine {
    * 卡 137 补：它解锁的星（先修因此全部点亮、刚才还画成等待中的）随后亮起来，金线从它描过去（ATTN.unlock）。
    * 每次点亮只播一次：下一次 setData 比的是这一次的状态。减少动态效果时都不播。
    */
-  private celebrate(before: ReadonlySet<string>, waitingBefore: ReadonlySet<string> = new Set(), breathed: string | null = null) {
+  private celebrate(before: ReadonlySet<string>, waitingBefore: ReadonlySet<string> = new Set(), breathed: string | null = null, was: (unitId: string) => { from: number; started: boolean } = () => ({ from: 0, started: false })) {
     const scene = this.scene
     if (!scene?.figures?.length || !this.drewFirstFrame || !this.policy.breathing) return
     const now = this.now()
@@ -958,7 +964,7 @@ export class StarMapEngine {
     this.stars.forEach((star, i) => {
       if (scene.state[i] !== STATE_LIT || before.has(star.unitId)) return
       let ignition = this.ignitions.find((one) => one.unitId === star.unitId)
-      if (!ignition) this.ignitions.push((ignition = { unitId: star.unitId, at: now - IGNITE_ROLES.star.peak, from: 1, breathed }))
+      if (!ignition) this.ignitions.push((ignition = { unitId: star.unitId, at: now - IGNITE_ROLES.star.peak, ...was(star.unitId), breathed }))
       nebulae.set(scene.nebula[i], Math.max(nebulae.get(scene.nebula[i]) ?? 0, ignition.at + igniteMs('star')))
       lit.add(star.unitId)
     })
@@ -3378,7 +3384,7 @@ export class StarMapEngine {
             attention: {
               time: now,
               still: !this.policy.breathing,
-              ignitions: this.ignitions.map((ignition) => ({ star: this.starIndex.get(ignition.unitId) ?? -1, ms: now - ignition.at, from: ignition.from })),
+              ignitions: this.ignitions.map((ignition) => ({ star: this.starIndex.get(ignition.unitId) ?? -1, ms: now - ignition.at, from: ignition.from, started: ignition.started })),
               draws: this.draws.map((draw) => ({ nebula: draw.nebula, ms: now - draw.at })),
               unlocks: this.unlocks.map((unlock) => ({ from: unlock.from, star: unlock.star, ms: now - unlock.at })),
               breathe: this.breathingStar(),

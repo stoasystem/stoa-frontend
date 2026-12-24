@@ -3,7 +3,8 @@
  * into the core, the core grows into the lit star, and only then does the line that leads to it turn gold.
  *
  *   - One clock and a pure function of it (`igniteAt`), so nothing jumps where the star's state changes under it.
- *   - Gold on the learning route means learned: a leg is gold when the star it leads INTO is lit, whatever the one before.
+ *   - A leg of the learning route is gold when the star it leads INTO is lit, whatever the one before. From a lit star
+ *     towards one in progress it is gold as far as that star has got, and lighting up goes on from there.
  *   - The map keeps the light along the route away until it is over, and says nothing of it under reduced motion.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -125,10 +126,10 @@ describe('gold on the learning route (2026-12-24)', () => {
   })
 
   /** Three stars in a row on a route, drawn for real: which legs carry gold, by where along x. */
-  function goldOf(state: number[], ignitions?: { star: number; ms: number; from: number }[]) {
+  function goldOf(state: number[], ignitions?: { star: number; ms: number; from: number; started: boolean }[]) {
     const n = state.length
     const gold: [number, number][] = []
-    const hue = (colour: string) => withAlpha(colour, 1).replace(/,[^,]*$/, '')
+    const hue = (colour: string) => (/^(#|rgb)/.test(colour) ? withAlpha(colour, 1).replace(/,[^,]*$/, '') : colour)
     let xs: number[] = []
     const styles: Record<string, unknown> = {}
     const note = (style: unknown) => {
@@ -143,6 +144,7 @@ describe('gold on the learning route (2026-12-24)', () => {
         if (key === 'moveTo' || key === 'lineTo') return (x: number) => xs.push(x)
         if (key === 'quadraticCurveTo') return (_a: number, _b: number, x: number) => xs.push(x)
         if (key === 'fill') return () => note(target.fillStyle)
+        if (key === 'stroke') return () => note({ hue: hue(String(target.strokeStyle)) })
         if (key === 'createLinearGradient' || key === 'createRadialGradient')
           return () => {
             const ink = { hue: '', addColorStop: (_at: number, colour: string) => (ink.hue = colour.replace(/,[^,]*$/, '')) }
@@ -174,19 +176,48 @@ describe('gold on the learning route (2026-12-24)', () => {
     return Array.from({ length: n - 1 }, (_, leg) => share(gold, leg))
   }
 
-  it('drawn: the leg into a lit star is gold with an unlearned star before it, and the leg out of it is not', () => {
-    const gold = goldOf([STATE_READY, STATE_LIT, STATE_IN_PROGRESS])
+  it('drawn: the leg into a lit star is gold with an unlearned star before it, and the leg out of it to an unlearned one is not', () => {
+    const gold = goldOf([STATE_READY, STATE_LIT, STATE_READY])
     expect(gold[0]).toBeGreaterThan(150)
-    expect(gold[1]).toBe(0) // in progress is not learned: no gold towards it yet
+    expect(gold[1]).toBe(0)
   })
 
-  it('drawn while the star lights up: grey until it has its shape, then gold from the star before, bit by bit', () => {
-    const at = (ms: number) => goldOf([STATE_READY, STATE_LIT, STATE_READY], [{ star: 1, ms, from: 1 }])[0]
+  it('drawn at rest: from a lit star towards one in progress, gold as far as that one has got; not from an unlit star', () => {
+    const [half, further] = goldOf([STATE_LIT, STATE_IN_PROGRESS, STATE_IN_PROGRESS])
+    expect(half).toBeGreaterThan(60)
+    expect(half).toBeLessThan(140)
+    expect(further).toBe(0)
+  })
+
+  const lighting = (previous: number, started: boolean) => (ms: number) => goldOf([previous, ms < SPEC.peak && started ? STATE_IN_PROGRESS : STATE_LIT, STATE_READY], [{ star: 1, ms, from: started ? 0.5 : 0, started }])[0]
+
+  it('drawn while the star lights up with an unlit star before it: grey until it has its shape, then gold bit by bit from that star', () => {
+    const at = lighting(STATE_READY, true)
     expect(at(SPEC.peak)).toBe(0)
     expect(at(SPEC.line[0])).toBe(0)
     const half = at((SPEC.line[0] + SPEC.line[1]) / 2)
     expect(half).toBeGreaterThan(60)
     expect(half).toBeLessThan(140)
+    expect(at(SPEC.line[1])).toBeGreaterThan(150)
+  })
+
+  it('drawn while the star lights up with a lit star before it: the gold already there stays, and goes on to the end from where it was', () => {
+    const at = lighting(STATE_LIT, true)
+    const rest = goldOf([STATE_LIT, STATE_IN_PROGRESS, STATE_READY])[0]
+    let last = 0
+    for (let ms = 0; ms <= SPEC.line[1]; ms += 20) {
+      const now = at(ms)
+      if (ms <= SPEC.line[0]) expect(now, `at ${ms}`).toBeCloseTo(rest, 3) // through the moment it is told lit, too
+      expect(now, `at ${ms}`).toBeGreaterThanOrEqual(last)
+      if (last > 0) expect(now - last, `at ${ms}`).toBeLessThan(12)
+      last = now
+    }
+    expect(last).toBeGreaterThan(150)
+  })
+
+  it('a star lit without having been started had no gold on its leg: it is filled from the lit star before', () => {
+    const at = lighting(STATE_LIT, false)
+    expect(at(SPEC.peak)).toBe(0)
     expect(at(SPEC.line[1])).toBeGreaterThan(150)
   })
 })
@@ -277,6 +308,8 @@ describe('the map lighting a star up', () => {
     s.clock.advance(17)
     expect(s.attention().ignitions![0].ms).toBeGreaterThanOrEqual(SPEC.peak)
     expect(s.attention().ignitions![0].ms).toBeLessThan(SPEC.peak + 40)
+    expect(s.attention().ignitions![0].from).toBeCloseTo(0.6) // where the gold on its leg goes on from
+    expect(s.attention().ignitions![0].started).toBe(true)
     s.engine.destroy()
   })
 

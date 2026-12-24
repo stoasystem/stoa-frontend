@@ -404,8 +404,8 @@ export type SceneFrame = {
   attention?: {
     time: number
     still: boolean
-    /** 正在点亮的星（render/ignition.ts）：ms 为开始后的毫秒数（还没开始为负），from 是点亮前的真实进度。 */
-    ignitions?: readonly { star: number; ms: number; from: number }[]
+    /** 正在点亮的星（render/ignition.ts）：ms 为开始后的毫秒数（还没开始为负），from 是点亮前的真实进度，started：点亮前画成学习中（通到它的线可能已有一截金色）。 */
+    ignitions?: readonly { star: number; ms: number; from: number; started?: boolean }[]
     /** 星座收集完成，连线按星序逐段描金；ms 为开始后的毫秒数（等那颗星点亮完，之前为负）。 */
     draws: readonly { nebula: number; ms: number }[]
     /**
