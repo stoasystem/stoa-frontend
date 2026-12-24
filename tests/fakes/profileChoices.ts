@@ -25,3 +25,10 @@ export const ANSWER_STYLES: { code: string; label: string }[] = [
   { code: 'encouraging', label: 'Patient and encouraging' },
   { code: 'vivid', label: 'With comparisons and examples' },
 ]
+
+/** `choices.interfaceMode` as the backend sends it in English (stoa-backend#803), in its order. */
+export const INTERFACE_MODES: { code: string; label: string }[] = [
+  { code: 'auto', label: 'Automatic, by year group' },
+  { code: 'simple', label: 'Simple' },
+  { code: 'full', label: 'Full' },
+]
