@@ -227,6 +227,82 @@ describe('lighthouses on the tree', () => {
     expect(window.localStorage.getItem(GUIDE_SEEN_KEY)).toBe('1')
   })
 
+  it('goes through the real prerequisites one by one, gold where they are lit, each of them named', () => {
+    draw({ year: 9, map: mapFor(9, { gaps: true, lit: ['math-triangles-proof'] }), extras: { lighthouses: ['math-trig-functions'] } })
+    const steps = [...document.querySelectorAll('[data-lighthouse-step]')].map((g) => {
+      const branch = g.closest('[data-tree-branch]')!
+      return [branch.getAttribute('data-tree-from'), branch.getAttribute('data-tree-branch'), g.getAttribute('data-lighthouse-step')]
+    })
+    expect(steps).toEqual([
+      ['@foundations', 'math-triangles-proof', 'walked'],
+      ['math-triangles-proof', 'math-circles-similarity-trig', 'ahead'],
+      ['math-circles-similarity-trig', 'math-trig-functions', 'ahead'],
+    ])
+    for (const [, id] of steps) expect(document.querySelector(`[data-tree-name="${id}"]`)).toHaveTextContent(/\w/)
+  })
+
+  it('picked on a lighthouse’s route: dotted in, whole with an arrowhead out, the rest of the routes dashed (#867)', async () => {
+    draw({ year: 9, gaps: true, extras: { lighthouses: ['math-trig-functions', 'math-vectors'] } })
+    const dashed = (id: string) => document.querySelector(`[data-tree-branch="${id}"] path`)!.classList.contains('starmap-tree-route-lighthouse')
+    const line = (selector: string) => document.querySelector(`${selector} path`)!.getAttribute('d')
+    expect(['math-circles-similarity-trig', 'math-trig-functions', 'math-vectors'].map(dashed)).toEqual([true, true, true])
+    const before = line('[data-tree-branch="math-trig-functions"]')
+    await userEvent.click(document.querySelector('[data-tree-node="math-circles-similarity-trig"]')!)
+    expect(dashed('math-circles-similarity-trig')).toBe(false)
+    expect(document.querySelector('[data-tree-branch="math-trig-functions"]')).toBeNull()
+    expect(document.querySelector('[data-tree-out="math-trig-functions"] [data-tree-way-out]')).not.toBeNull()
+    expect(['math-triangles-proof', 'math-vectors'].map(dashed)).toEqual([true, true])
+    // Where it was a lighthouse's step, only how it is drawn changes, not where it goes.
+    expect(line('[data-tree-out="math-trig-functions"]')).toBe(before)
+  })
+
+  it('draws what two lighthouses’ routes share once', () => {
+    draw({ year: 9, gaps: true, extras: { lighthouses: ['math-trig-functions', 'math-vectors'] } })
+    const drawnSteps = [...document.querySelectorAll('[data-lighthouse-step]')].map((g) => g.closest('[data-tree-branch]')!).map((g) => `${g.getAttribute('data-tree-from')}>${g.getAttribute('data-tree-branch')}`)
+    expect(drawnSteps.sort()).toEqual(
+      ['@foundations>math-triangles-proof', 'math-triangles-proof>math-circles-similarity-trig', 'math-circles-similarity-trig>math-trig-functions', 'math-triangles-proof>math-vectors'].sort(),
+    )
+  })
+
+  it.each([
+    ['wide', { wide: true, width: 1280, height: 482 }],
+    ['a phone', { wide: false, width: 375, height: 468 }],
+  ])('scrolls the lighthouse just set into sight on %s, and folds the chat out of its way', async (_, size) => {
+    draw({ year: 9, gaps: true, ...size })
+    const scroller = document.querySelector<HTMLElement>('[data-tree-scroll]')!
+    const guide = await screen.findByRole('region', { name: 'Find a lighthouse with Murmi' })
+    await userEvent.type(within(guide).getByLabelText('Tell Murmi what you like'), 'I like music and sound')
+    await userEvent.click(within(guide).getByRole('button', { name: 'Send' }))
+    const set = await within(guide).findByRole('button', { name: /^Set as lighthouse: / })
+    const node = document.querySelector<HTMLElement>(`[data-tree-node="${set.closest('[data-lighthouse-card]')!.getAttribute('data-lighthouse-card')}"]`)!.closest('li')!
+    const top = parseFloat(node.style.top)
+    expect(top + parseFloat(node.style.width)).toBeLessThan(scroller.scrollTop) // above what is seen, before
+    await userEvent.click(set)
+    await waitFor(() => expect(scroller.scrollTop).toBeLessThanOrEqual(top))
+    expect(top + parseFloat(node.style.width)).toBeLessThan(scroller.scrollTop + size.height)
+    await waitFor(() => expect(guide).toHaveAttribute('data-peek'))
+    // What was picked before lets go: the tree goes to the lighthouse.
+    expect(document.querySelector('[data-tree-card]')).toBeNull()
+    // Less motion: on a phone it is Murmi alone at once; a tap opens the chat again.
+    if (size.wide) {
+      expect(guide).not.toHaveAttribute('data-tucked')
+      return
+    }
+    const murmi = await within(guide).findByRole('button', { name: 'Keep chatting' })
+    await waitFor(() => expect(murmi).toHaveAttribute('data-lighthouse-tucked'))
+    await waitFor(() => expect(murmi).toHaveFocus())
+    // It makes room for the card of one that is picked.
+    const other = document.querySelector('[data-tree-node="math-circles-similarity-trig"]')!
+    await userEvent.click(other)
+    expect(document.querySelector('[data-tree-card]')).not.toBeNull()
+    expect(guide).toHaveClass('invisible')
+    await userEvent.keyboard('{Escape}')
+    expect(document.querySelector('[data-tree-card]')).toBeNull()
+    expect(guide).not.toHaveClass('invisible')
+    await userEvent.click(murmi)
+    expect(within(guide).getByLabelText('Tell Murmi what you like')).toBeInTheDocument()
+  })
+
   it('does not open by itself once put aside, and opens from its button', async () => {
     window.localStorage.setItem(GUIDE_SEEN_KEY, '1')
     draw({ year: 9 })
@@ -327,7 +403,7 @@ describe('planets and space routes over the subject (the user, 2026-12-22)', () 
     draw({ year: 9, width: 1024 })
     const before = named()
     await userEvent.click(document.querySelector('[data-tree-node="math-statistics"]')!)
-    const bar = document.querySelector<HTMLElement>('[data-tree-open="math-statistics"]')!
+    const bar = document.querySelector<HTMLElement>('[data-tree-card="math-statistics"]')!
     expect(named()).toEqual(before)
     const at = box('math-statistics')
     const [left, top, width] = [parseFloat(bar.style.left), parseFloat(bar.style.top), parseFloat(bar.style.width)]

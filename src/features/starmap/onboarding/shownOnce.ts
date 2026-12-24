@@ -1,8 +1,8 @@
 /*
  * Hints shown once per account (#747): the constellations' panorama hint,
  * the zoom hint's two lines (#756) and the chapter's first-visit line, each given up
- * once its action was done, and the three contextual tips (`ContextTips.tsx`):
- * the learning order, a star's prerequisites, the first review due. Kept in localStorage, one key per account, like
+ * once its action was done, and the two contextual tips (`ContextTips.tsx`):
+ * a star's prerequisites, the first review due. Kept in localStorage, one key per account, like
  * the review reminder's day (`reviewReminder.ts`): a hint seen once is not
  * shown again on this browser, whoever else signs in on it sees their own.
  * Storage refused or missing (a private window, blocked site data) is
@@ -27,7 +27,6 @@ export type OnceHint =
   | 'clusterHint'
   | 'zoomHintFar'
   | 'zoomHintNear'
-  | 'orderTip'
   | 'prerequisitesTip'
   | 'reviewTip'
   | 'galaxyReveal'
@@ -39,7 +38,6 @@ const KEY_NAME: Record<OnceHint, string> = {
   clusterHint: 'constellationHint',
   zoomHintFar: 'zoomHintFar',
   zoomHintNear: 'zoomHintNear',
-  orderTip: 'orderTip',
   prerequisitesTip: 'prerequisitesTip',
   reviewTip: 'reviewTip',
   galaxyReveal: 'galaxyReveal',

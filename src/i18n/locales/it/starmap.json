@@ -101,6 +101,7 @@
     "announce": "La stella {{name}} è accesa"
   },
   "marker": {
+    "next": "Prossimo",
     "reason": {
       "inProgress": "L’ultima volta hai studiato qui",
       "afterLit": "Dopo {{name}}, che hai appena acceso",
@@ -182,7 +183,8 @@
   "zoom": {
     "group": "Zoom",
     "in": "Ingrandisci",
-    "out": "Riduci"
+    "out": "Riduci",
+    "whole": "Torna a tutta la costellazione"
   },
   "zoomHint": {
     "cluster": "Fai clic su una costellazione per avvicinarla – o scorri per ingrandire.",
@@ -215,9 +217,6 @@
     "swipeHint": "Scorri di lato per cambiare materia",
     "subjectAnnounce": "{{name}}, materia {{index}} di {{count}}",
     "learnFirst": "Consigliato prima: {{region}}",
-    "level": "Livello {{level}}",
-    "order": "Ordine di studio",
-    "orderItem": "{{n}}. {{name}}, {{state}}",
     "startHere": "Comincia da qui: {{region}} · {{star}}",
     "close": "Chiudi",
     "practiseAgain": "Esercitati di nuovo",
@@ -435,8 +434,6 @@
     "others": "Materie non seguite"
   },
   "canvas137": {
-    "next": "Prossimo",
-    "startHere": "Inizia da qui",
     "collected": "Raccolta",
     "locked": "Bloccata",
     "state": {
@@ -471,8 +468,10 @@
     "zoomIn": "Vedi tutte le stelle",
     "notEnrolled": "Materia non seguita"
   },
+  "constellationNav": {
+    "label": "Cambia costellazione"
+  },
   "contextTips": {
-    "order": "Le stelle a sinistra vengono prima. Questa barra è l’ordine di studio.",
     "prerequisites": "Le stelle sotto «{{first}}» ti preparano a questa.",
     "prerequisitesNext": "Le stelle sotto «{{first}}» ti preparano a questa. «{{next}}» mostra dove porta.",
     "review": "Le stelle che hai imparato hanno bisogno ogni tanto di un breve ripasso. Tocca qui per qualche domanda e restano accese.",
@@ -501,6 +500,10 @@
     "showCarousel": "Una costellazione alla volta",
     "foundations": "Basi ({{count}})",
     "buildsOn": "Si basa su",
+    "leadsTo": "Porta a",
+    "inSubject": "{{name}}, {{subject}}",
+    "acrossSeveral": "{{relation}} · {{subject}} ({{count}})",
+    "acrossSeveralLabel": "{{count}} costellazioni in {{subject}}",
     "foundationsOpen": "Mostra le basi: {{count}} costellazioni sotto il tuo anno scolastico",
     "foundationsClose": "Richiudi le basi",
     "presumed": "{{name}}, sotto il tuo anno scolastico",

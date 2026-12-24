@@ -75,6 +75,9 @@ type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   wide: boolean
+  reducedMotion: boolean
+  /** A constellation is picked: the folded chat makes room for its card. */
+  aside?: boolean
   /** The map's corner column: the toggle goes there as one more round icon button, styled like its neighbours. */
   corner?: CornerSlot
 }
@@ -82,7 +85,10 @@ type Props = {
 /** Where the star map's corner buttons stand, and how they look. */
 export type CornerSlot = { host: HTMLElement | null; buttonClass: string }
 
-export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenChange, wide, corner }: Props) {
+/** How long the folded chat stays on a phone once a lighthouse is set: the scroll to it, then four seconds. */
+export const TUCK_MS = 4600
+
+export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenChange, wide, reducedMotion, aside = false, corner }: Props) {
   const { t } = useTranslation('starmap')
   const server = useLighthouseServer()
   const nameOf = (id: string) => targets.get(id)?.name ?? id
@@ -96,11 +102,14 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
   const [note, setNote] = useState('')
   const [announcement, setAnnouncement] = useState('')
   const [peek, setPeek] = useState(false)
+  /** On a phone the folded chat shrinks on to Murmi alone, so the whole way is seen. */
+  const [tucked, setTucked] = useState(false)
   const nextKey = useRef(1)
   const pending = useRef<AbortController | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
   const expand = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLElement>(null)
   const log = useRef<HTMLDivElement>(null)
   const focusInput = useRef(false)
 
@@ -132,6 +141,23 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
   }, [entries, busy])
 
   useEffect(() => () => pending.current?.abort(), [])
+
+  useEffect(() => {
+    if (!open || !peek || wide) return
+    const timer = window.setTimeout(
+      () => {
+        // Focus on the line that goes moves to Murmi, not to the page.
+        const held = panel.current?.contains(document.activeElement)
+        setTucked(true)
+        if (held) window.setTimeout(() => expand.current?.focus({ preventScroll: true }), 0)
+      },
+      reducedMotion ? 0 : TUCK_MS,
+    )
+    return () => {
+      window.clearTimeout(timer)
+      setTucked(false)
+    }
+  }, [open, peek, wide, reducedMotion])
 
   const history = (list: Entry[]): ChatLine[] =>
     list
@@ -207,10 +233,9 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
     markGuideSeen()
     add({ kind: 'murmi', text: t('lighthouse.lit', { name: nameOf(id) }) })
     setAnnouncement(t('lighthouse.announceSet', { name: nameOf(id) }))
-    if (!wide) {
-      setPeek(true)
-      window.setTimeout(() => expand.current?.focus({ preventScroll: true }), 0)
-    }
+    // Folded to its title line, so the way to the lighthouse is seen (#869).
+    setPeek(true)
+    window.setTimeout(() => expand.current?.focus({ preventScroll: true }), 0)
   }
 
   async function remove(id: string) {
@@ -225,6 +250,11 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
     focusInput.current = true
     setPeek(false)
     onOpenChange(true)
+  }
+
+  function unfold() {
+    setPeek(false)
+    window.setTimeout(() => input.current?.focus({ preventScroll: true }), 0)
   }
 
   function close() {
@@ -283,47 +313,68 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
 
       {open && (
         <section
+          ref={panel}
           id="starmap-lighthouse-guide"
           data-lighthouse-guide
           data-peek={peek || undefined}
+          data-tucked={tucked || undefined}
           aria-labelledby="starmap-lighthouse-title"
           aria-busy={busy}
           onKeyDown={onKeyDown}
           className={cn(
             'starmap-flat-bubble absolute z-20 flex flex-col gap-2.5 text-[color:var(--on-sky-text)]',
+            peek && aside && 'invisible',
             wide
               ? // wide: a narrow panel at the right, beside the map's own buttons
-                'right-24 bottom-14 max-h-[calc(100%-3.5rem)] w-[min(360px,calc(100%-7.5rem))] px-4 py-3.5'
+                cn('right-24 bottom-14 max-h-[calc(100%-3.5rem)] px-4', peek ? 'w-auto py-2' : 'w-[min(360px,calc(100%-7.5rem))] py-3.5')
               : // phone: a drawer from the bottom of the tree
-                'inset-x-0 bottom-0 max-h-full rounded-b-none px-3.5 pb-3',
+                // (folded, a bar that ends before the corner buttons, then Murmi alone)
+                tucked
+                ? 'bottom-1 left-3 rounded-full!'
+                : peek
+                  ? 'right-17 bottom-1 left-3 py-1.5 pr-1.5 pl-3'
+                  : 'inset-x-0 bottom-0 max-h-full rounded-b-none px-3.5 pb-3',
           )}
         >
           <div className="flex items-center gap-2.5">
-            <Murmi mood="waving" size={40} />
-            <h2 id="starmap-lighthouse-title" className="m-0 flex-1 text-[15px] leading-[1.35] font-semibold">
-              {t('lighthouse.title')}
-            </h2>
-            {peek && (
+            {tucked ? (
               <button
                 ref={expand}
                 type="button"
-                onClick={() => {
-                  setPeek(false)
-                  window.setTimeout(() => input.current?.focus({ preventScroll: true }), 0)
-                }}
+                data-lighthouse-tucked
+                aria-label={t('lighthouse.expand')}
+                title={t('lighthouse.expand')}
+                onClick={unfold}
+                className="grid size-12 cursor-pointer place-items-center rounded-full"
+              >
+                <Murmi mood="waving" size={36} />
+              </button>
+            ) : (
+              <Murmi mood="waving" size={40} />
+            )}
+            <h2 id="starmap-lighthouse-title" className={peek ? 'sr-only' : 'm-0 flex-1 text-[15px] leading-[1.35] font-semibold'}>
+              {t('lighthouse.title')}
+            </h2>
+            {peek && !tucked && (
+              <button
+                ref={expand}
+                type="button"
+                onClick={unfold}
                 className="h-8 rounded-[var(--corner-list)] px-2 text-[13px] font-bold whitespace-nowrap text-[color:var(--on-sky-plain)]"
               >
                 {t('lighthouse.expand')}
               </button>
             )}
-            <button
-              type="button"
-              data-lighthouse-later
-              onClick={close}
-              className="h-8 rounded-[var(--corner-list)] px-2 text-[13px] font-bold whitespace-nowrap text-[color:var(--on-sky-plain)]"
-            >
-              {t('lighthouse.later')}
-            </button>
+            {!tucked && (
+              <button
+                type="button"
+                data-lighthouse-later
+                onClick={close}
+                className="h-8 rounded-[var(--corner-list)] px-2 text-[13px] font-bold whitespace-nowrap text-[color:var(--on-sky-plain)]"
+              >
+                {t('lighthouse.later')}
+              </button>
+            )}
           </div>
 
           {!peek && (

@@ -339,7 +339,7 @@ export type ClearArea = { left: number; top: number; right: number; bottom: numb
 
 /**
  * 卡 139：星座近景里整座星座可以落的区域，舞台 CSS px，已扣掉星名余量。
- * 第 2 级（nebula）扣学习顺序条（两侧栏已去掉，卡 139 补），第 3 级（star）扣右侧星卡；手机第 2 级扣页头与顺序条，第 3 级扣星卡抽屉。
+ * 第 2 级（nebula）扣星座导航（两侧栏已去掉，卡 139 补），第 3 级（star）扣右侧星卡；手机第 2 级扣页头与星座导航，第 3 级扣星卡抽屉。
  */
 export function clusterRoom(viewport: Viewport, chosen: 'nebula' | 'star'): ClearArea {
   const { width, height } = viewport
@@ -351,15 +351,21 @@ export function clusterRoom(viewport: Viewport, chosen: 'nebula' | 'star'): Clea
     const [t, b] = lower - upper >= least ? [upper, lower] : [(upper + lower - least) / 2, (upper + lower + least) / 2]
     return { left: l, top: t, right: r, bottom: b }
   }
+  if (chosen === 'nebula' && panels.aside) {
+    const { left, right, top: upper, bottom } = panels.aside
+    const f = CLUSTER_FRAME.aside
+    return fit(left + f.padX, upper + f.padTop, right - f.padX, bottom - f.padBottom)
+  }
   if (viewport.sheet !== undefined) {
     const f = CLUSTER_FRAME.phone
-    const upper = top + f.crumbPx + (chosen === 'nebula' ? f.headingPx : 0)
-    const lower = height - (chosen === 'star' ? viewport.sheet : panels.inset + f.orderPx)
+    // 量到的页头下沿：第一行让得远一点，名字写得下。
+    const upper = chosen === 'star' ? top + f.crumbPx : panels.head !== undefined ? panels.head + f.headPadPx - f.padTop : top + f.crumbPx + f.headingPx
+    const lower = height - (chosen === 'star' ? viewport.sheet : (panels.nav ?? panels.inset + f.navPx))
     return fit(f.padX, upper + f.padTop, width - f.padX, lower - f.padBottom)
   }
   const f = CLUSTER_FRAME.wide
   const card = chosen === 'star' && panels.card > 0 ? panels.card + f.sideGapPx : 0
-  return fit(f.padX, top + f.padTop, width - card - f.padX, height - panels.inset - f.orderPx - f.padBottom)
+  return fit(f.padX, top + f.padTop, width - card - f.padX, height - panels.inset - f.navPx - f.padBottom)
 }
 
 /**

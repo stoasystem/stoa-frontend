@@ -100,7 +100,6 @@ export type RegionProgress = {
   nextUnitId: string | null
 }
 
-/** 地图里属于本区的星：表里的按星序，表外落到本区的（star.nebulaId 为区 id）按 order 接在后面。 */
 /**
  * 这颗星是否属于这个区：重组表里列着它，或者表里没有它、它已经布局在这个区（nebulaId 是区 id），
  * 与 membersOf 同一条规则。演示知识点这类不在表里的星，靠后一条找到自己的区。
@@ -109,7 +108,11 @@ export function inRegion(star: Pick<Star, 'unitId' | 'nebulaId'>, region: Conste
   return region.units.includes(star.unitId) || (star.nebulaId === region.regionId && !byUnit.has(star.unitId))
 }
 
-function membersOf(map: Pick<StarMap, 'stars'>, region: ConstellationRegion): Star[] {
+/**
+ * 地图里属于本区的星：表里的按星序，表外落到本区的（star.nebulaId 为区 id）按 order 接在后面。
+ * 进度按它计数；要列出这些星的地方也用它，不要用 region.units（那里没有表外的，数目会对不上，#874）。
+ */
+export function membersOf(map: Pick<StarMap, 'stars'>, region: ConstellationRegion): Star[] {
   const place = new Map(region.units.map((unitId, i) => [unitId, i]))
   const listed: Star[] = []
   const extra: Star[] = []
@@ -139,7 +142,7 @@ function progressOf(map: Pick<StarMap, 'stars'>, region: ConstellationRegion): R
 }
 
 /**
- * 卡 137 补：星座里眼下该去的那一颗，画布上只有它慢慢呼吸（代替星序号与学习顺序条）。
+ * 卡 137 补：星座里眼下该去的那一颗，画布上只有它慢慢呼吸（代替星序号、「从这里开始」与学习顺序条）。
  * members 按星序给（regionMembers）。学习中的在先（按星序第一颗），没有就是推荐的未点亮星，
  * 再没有就是先修都已点亮的第一颗未点亮星（起点）；全部点亮或都还卡在先修上为 null。
  */
@@ -150,6 +153,15 @@ export function restingNext<S extends Pick<Star, 'state' | 'recommendation' | 'u
     members.find((s) => s.state === 'ready' && s.unlitPrerequisiteIds.length === 0) ??
     null
   )
+}
+
+/**
+ * 画布上发光的那一颗：`restingNext`；每颗都还有前置没学完、星座又没开始时是起点星
+ * （先学别的星座只是推荐，不锁）。全点亮了为 null。
+ * 画布与读屏用的是同一颗。
+ */
+export function glowingNext<S extends Pick<Star, 'unitId' | 'state' | 'recommendation' | 'unlitPrerequisiteIds'>>(members: readonly S[], progress: RegionProgress | null): S | null {
+  return restingNext(members) ?? (progress?.state === 'untouched' ? (members.find((s) => s.unitId === progress.startUnitId) ?? null) : null)
 }
 
 /**

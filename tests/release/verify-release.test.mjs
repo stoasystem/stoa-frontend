@@ -129,6 +129,11 @@ function harness(overrides = {}) {
   }
 }
 
+// A workflow line that sets `if` or `continue-on-error`, at the given indent
+// (any, by default). YAML also takes the key in quotes, or a space before the colon.
+const setsKey = (keys, indent = '\\s*') => new RegExp(`^${indent}(- )?(?<quote>["']?)(${keys})\\k<quote>\\s*:`)
+const SOFTENING = 'if|continue-on-error'
+
 async function expectPolicyFailure(promise, code) {
   await assert.rejects(
     promise,
@@ -157,10 +162,10 @@ test('the production deploy gate runs this file by itself, ahead of the publish 
   while (stepStart > 0 && !isStepStart(verifyJob[stepStart])) stepStart -= 1
   const stepEnd = verifyJob.findIndex((line, index) => index > stepStart && isStepStart(line))
   const step = verifyJob.slice(stepStart, stepEnd < 0 ? undefined : stepEnd)
-  const softening = /^\s*(- )?(if|continue-on-error):/
+  const softening = setsKey(SOFTENING)
   assert.ok(!step.some((line) => softening.test(line)), 'the verifier step has no `if:` or `continue-on-error:`')
   assert.ok(
-    !verifyJob.some((line) => /^ {4}(if|continue-on-error):/.test(line)),
+    !verifyJob.some((line) => setsKey(SOFTENING, ' {4}').test(line)),
     'the verify job has no `if:` or `continue-on-error:`',
   )
   const deploy = lines.slice(jobAt('deploy'))
@@ -171,40 +176,76 @@ test('the production deploy gate runs this file by itself, ahead of the publish 
 // Neither gate collects tests/release by glob: a file runs only if
 // `test:release` names it or a workflow step runs it by itself. The development
 // startup bypass check sat here unrun by either gate until #321. A step only
-// counts if it is in the job that gates (not the publish job) and nothing on
-// the step or the job can skip it or let its failure through.
+// counts if it is in a job that gates (not the publish job) and nothing on
+// the step or the job can skip it or let its failure through. The PR gate is
+// split into parallel jobs: the ones that gate are those its summary job needs.
 const GATES = [
-  { workflow: 'deploy-production.yml', job: 'verify' },
-  { workflow: 'redesign-gate.yml', job: 'gate' },
+  { workflow: 'deploy-production.yml', gatingJobs: () => ['verify'] },
+  { workflow: 'redesign-gate.yml', gatingJobs: (workflow) => neededJobs(workflow, 'gate') },
 ]
 
-function gatingRuns(workflow, job) {
+const readWorkflow = (name) => readFile(path.join(repoRoot, '.github/workflows', name), 'utf8')
+const isCode = (line) => line.trim() !== '' && !/^\s*#/.test(line)
+
+// Every job's lines, by id. Line-based, so a job key written in a way this
+// does not read fails here instead of going unseen.
+function jobsOf(workflow) {
   const lines = workflow.split(/\r?\n/)
-  const jobAt = lines.findIndex((line) => line === `  ${job}:`)
-  assert.ok(jobAt >= 0, `the workflow has a ${job} job`)
-  const nextJob = lines.findIndex((line, index) => index > jobAt && /^ {2}[A-Za-z][\w-]*:\s*$/.test(line))
-  const jobLines = lines.slice(jobAt, nextJob < 0 ? undefined : nextJob)
+  const jobsAt = lines.indexOf('jobs:')
+  assert.ok(jobsAt >= 0, 'the workflow has jobs')
+  const jobs = new Map()
+  let current
+  for (const line of lines.slice(jobsAt + 1).filter(isCode)) {
+    assert.match(line, /^ {2}/, 'jobs is the last top-level key')
+    if (/^ {2}\S/.test(line)) {
+      const key = /^ {2}([A-Za-z][\w-]*):\s*$/.exec(line)
+      assert.ok(key, `a job key this test can read: ${line}`)
+      current = []
+      jobs.set(key[1], current)
+    }
+    assert.ok(current, 'the first line under jobs is a job key')
+    current.push(line)
+  }
+  return jobs
+}
+
+function neededJobs(workflow, job) {
+  const needs = (jobsOf(workflow).get(job) ?? []).flatMap((line) => /^ {4}needs: \[(.+)\]\s*$/.exec(line)?.[1] ?? [])
+  assert.equal(needs.length, 1, `the ${job} job lists its needs as [a, b]`)
+  return needs[0].split(',').map((name) => name.trim())
+}
+
+function gatingRuns(workflow, job) {
+  const jobLines = jobsOf(workflow).get(job)
+  assert.ok(jobLines, `the workflow has a ${job} job`)
   assert.ok(
-    !jobLines.some((line) => /^ {4}(if|continue-on-error):/.test(line)),
+    !jobLines.some((line) => setsKey(SOFTENING, ' {4}').test(line)),
     `the ${job} job has no \`if:\` or \`continue-on-error:\``,
   )
   const starts = jobLines.flatMap((line, index) => (/^ {6}- /.test(line) ? [index] : []))
   return starts
     .map((at, index) => jobLines.slice(at, starts[index + 1]))
-    .filter((step) => !step.some((line) => /^ {6}(- )?(if|continue-on-error):/.test(line) || /^ {8}(if|continue-on-error):/.test(line)))
-    .flatMap((step) => step.flatMap((line) => {
+    .filter((step) => !step.some((line) => setsKey(SOFTENING, '( {6}| {8})').test(line)))
+    .flatMap((step) => step.flatMap((line, index) => {
       const run = /^\s+(?:- )?run: (.+?)\s*$/.exec(line)
-      return run ? [run[1]] : []
+      if (!run) return []
+      // A block script: the lines below it, without their indent.
+      if (run[1] === '|') {
+        const below = step.slice(index + 1)
+        const end = below.findIndex((next) => !next.startsWith(' '.repeat(10)))
+        return [below.slice(0, end < 0 ? undefined : end).map((next) => next.slice(10)).join('\n')]
+      }
+      return [run[1]]
     }))
 }
 
 test('every release test runs in both gates', async () => {
   const packageJson = JSON.parse(await readFile(path.join(repoRoot, 'package.json'), 'utf8'))
   const listed = packageJson.scripts['test:release'].split(/\s+/)
-  const gates = await Promise.all(GATES.map(async ({ workflow, job }) => ({
-    name: `${workflow} ${job}`,
-    runs: gatingRuns(await readFile(path.join(repoRoot, '.github/workflows', workflow), 'utf8'), job),
-  })))
+  const gates = await Promise.all(GATES.map(async ({ workflow, gatingJobs }) => {
+    const text = await readWorkflow(workflow)
+    return { name: workflow, runs: gatingJobs(text).flatMap((job) => gatingRuns(text, job)) }
+  }))
   const files = (await readdir(path.join(repoRoot, 'tests/release')))
     .filter((name) => name.endsWith('.test.mjs'))
     .map((name) => `tests/release/${name}`)
@@ -227,11 +268,139 @@ test('every release test runs in both gates', async () => {
 const PRODUCTION_AUDIT = 'npm audit --omit=dev --audit-level=high'
 
 test('both gates fail on a high advisory in a production dependency', async () => {
-  for (const { workflow, job } of GATES) {
-    const runs = gatingRuns(await readFile(path.join(repoRoot, '.github/workflows', workflow), 'utf8'), job)
+  for (const { workflow, gatingJobs } of GATES) {
+    const text = await readWorkflow(workflow)
+    const runs = gatingJobs(text).flatMap((job) => gatingRuns(text, job))
     assert.ok(runs.length > 0, `no steps read from ${workflow}, so this proves nothing`)
-    assert.ok(runs.includes(PRODUCTION_AUDIT), `${workflow} ${job} runs \`${PRODUCTION_AUDIT}\` as a step that can fail it`)
+    assert.ok(runs.includes(PRODUCTION_AUDIT), `${workflow} runs \`${PRODUCTION_AUDIT}\` as a step that can fail it`)
   }
+})
+
+// main's branch protection requires one check, by name: the PR gate's summary
+// job. GitHub counts a skipped required check as passed, so that job has to run
+// whatever became of the others, and fail unless every one of them succeeded.
+test('the PR gate has one summary job, named as branch protection requires, that needs every other job', async () => {
+  const workflow = await readWorkflow('redesign-gate.yml')
+  const jobs = jobsOf(workflow)
+  const named = [...jobs].filter(([, lines]) => lines.some((line) => /^ {4}name: Redesign gate$/.test(line)))
+  assert.deepEqual(named.map(([job]) => job), ['gate'], 'only the summary job is named exactly `Redesign gate`')
+
+  const others = [...jobs.keys()].filter((job) => job !== 'gate')
+  assert.ok(others.length > 0, 'no other jobs found, so this proves nothing')
+  assert.deepEqual(neededJobs(workflow, 'gate').sort(), others.sort(), 'gate needs every other job')
+  // Asserts that no needed job has an `if:` or `continue-on-error:`.
+  for (const job of others) assert.ok(gatingRuns(workflow, job).length > 0, `${job} runs something`)
+  assert.ok(
+    !workflow.split(/\r?\n/).some((line) => setsKey('continue-on-error').test(line)),
+    'nothing in the PR gate lets a failure through',
+  )
+})
+
+// Exactly as written, so `|| true` is seen; gatingRuns leaves out a step with
+// an `if:` or `continue-on-error:`. The other commands are pinned by the audit,
+// release test and shard tests around this one.
+test('the PR gate runs each static check and the build as steps that can fail it', async () => {
+  const workflow = await readWorkflow('redesign-gate.yml')
+  const expected = {
+    checks: [
+      'npm run lint',
+      'npm run typecheck',
+      [
+        'curl -fsSL -o /tmp/route-inventory.json \\',
+        '  https://raw.githubusercontent.com/stoasystem/stoa-backend/main/docs/security/route-authorization-inventory.json',
+        'npm run check:api-contract -- --inventory /tmp/route-inventory.json',
+      ].join('\n'),
+      'npm run check:untranslated',
+      'npm run check:eszett',
+      'npm run check:contrast',
+    ],
+    e2e: ['npm run build'],
+  }
+  for (const [job, commands] of Object.entries(expected)) {
+    const runs = gatingRuns(workflow, job)
+    assert.deepEqual(commands.filter((command) => !runs.includes(command)), [], `${job} runs every one of these`)
+  }
+})
+
+test('the PR gate\'s summary job always runs and passes only when every job succeeded', async () => {
+  const workflow = await readWorkflow('redesign-gate.yml')
+  const lines = jobsOf(workflow).get('gate')
+  assert.deepEqual(
+    lines.filter((line) => setsKey('if').test(line)),
+    ['    if: always()'],
+    'the job always runs, and no step has a condition of its own',
+  )
+  assert.equal(lines.filter((line) => /^ {6}- /.test(line)).length, 1, 'the job is one step')
+  assert.ok(lines.includes('          NEEDS: ${{ toJSON(needs) }}'), 'the results reach the script through the environment')
+  assert.ok(lines.includes('        shell: node {0}'), 'the script is run by Node')
+
+  // The script itself, run as the runner does: written to a file whose name
+  // has no extension.
+  const runAt = lines.indexOf('        run: |')
+  assert.ok(runAt >= 0, 'the step has a script')
+  const body = lines.slice(runAt + 1)
+  assert.ok(body.length > 0 && body.every((line) => line.startsWith(' '.repeat(10))), 'the script is the last thing in the job')
+  const script = body.map((line) => line.slice(10)).join('\n')
+  assert.ok(!script.includes('${{'), 'no expression is pasted into the script')
+
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'stoa-redesign-gate-'))
+  try {
+    const file = path.join(directory, 'step')
+    await writeFile(file, script)
+    const passes = (needs) => {
+      const env = { ...process.env }
+      delete env.NEEDS
+      if (needs !== undefined) env.NEEDS = typeof needs === 'string' ? needs : JSON.stringify(needs, null, 2)
+      const run = spawnSync(process.execPath, [file], { env, encoding: 'utf8' })
+      assert.equal(run.error, undefined)
+      return run.status === 0
+    }
+    const jobs = neededJobs(workflow, 'gate')
+    const results = (changes = {}) => Object.fromEntries(
+      jobs.map((job) => [job, { result: 'success', outputs: {}, ...changes[job] }]),
+    )
+    assert.ok(passes(results()), 'every job succeeded')
+    for (const job of jobs) {
+      for (const result of ['failure', 'cancelled', 'skipped', '', null]) {
+        assert.ok(!passes(results({ [job]: { result } })), `${job} is ${JSON.stringify(result)}`)
+      }
+    }
+    assert.ok(!passes(results(Object.fromEntries(jobs.map((job) => [job, { result: 'skipped' }])))), 'every job was skipped')
+    assert.ok(!passes({}), 'no results')
+    assert.ok(!passes(''), 'empty results')
+    assert.ok(!passes(undefined), 'results missing')
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('the PR gate runs every shard of the unit tests and the dist e2e', async () => {
+  const workflow = await readWorkflow('redesign-gate.yml')
+  for (const [job, command] of [['unit', 'npm test'], ['e2e', 'npm run test:e2e:dist']]) {
+    const lines = jobsOf(workflow).get(job)
+    assert.ok(lines, `the workflow has a ${job} job`)
+    const strategyAt = lines.indexOf('    strategy:')
+    assert.ok(strategyAt >= 0, `${job} has a matrix`)
+    const after = lines.slice(strategyAt + 1)
+    const strategy = after.slice(0, after.findIndex((line) => /^ {4}\S/.test(line)))
+    // Nothing else in the block: an `exclude:` would drop a shard.
+    assert.deepEqual(strategy.slice(0, 2), ['      fail-fast: false', '      matrix:'])
+    assert.equal(strategy.length, 3, `${job}'s matrix is the shard list and nothing else`)
+    const shards = /^ {8}shard: \[(.+)\]$/.exec(strategy[2])?.[1].split(',').map(Number)
+    assert.ok(shards, `${job} lists its shards as [1, 2]`)
+
+    const runs = gatingRuns(workflow, job)
+    const total = shards.length
+    assert.deepEqual(shards, Array.from({ length: total }, (_, index) => index + 1), `${job} runs shards 1 to ${total}`)
+    assert.deepEqual(
+      runs.filter((run) => run.startsWith(command)),
+      [`${command} -- --shard=\${{ matrix.shard }}/${total}`],
+      `${job} splits \`${command}\` into as many shards as it runs`,
+    )
+  }
+  const e2e = gatingRuns(workflow, 'e2e')
+  const buildAt = e2e.indexOf('npm run build')
+  assert.ok(buildAt >= 0 && buildAt < e2e.findIndex((run) => run.startsWith('npm run test:e2e:dist')), 'each e2e shard builds dist first')
 })
 
 test('package scripts and schema define one closed five-step Web gate', async () => {

@@ -298,7 +298,7 @@ describe('D. never with another bubble', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
     // The clusters' panorama hint and the contextual tips seen: each test brings the bubble it is about.
     markShown('clusterHint', OWNER)
-    for (const tip of ['orderTip', 'prerequisitesTip', 'reviewTip'] as const) markShown(tip, OWNER)
+    for (const tip of ['prerequisitesTip', 'reviewTip'] as const) markShown(tip, OWNER)
   })
 
   function mountRoute(entry: string | { pathname: string; state?: unknown } = '/map/math', from: StarMapSource = source) {

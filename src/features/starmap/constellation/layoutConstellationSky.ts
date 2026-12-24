@@ -77,7 +77,7 @@ const perRow = (n: number) => Math.ceil(n / Math.ceil(n / CONSTELLATION_SKY.rout
  * 一个星座区的学习路线，左上角在 (0, 0)，单位是星间距。
  *
  * 2026-12-22 产品负责人：星座里先学哪颗看不出来。知识点不再迁就真实星座的图形，也不再画装饰星：
- * 按学习顺序从左到右排，相邻两颗连线；一行放不下就像蛇一样折回来，下一颗总在上一颗旁边。
+ * 按学习顺序排，相邻两颗连线；每一行都从左到右，一行放不下就回到左端起下一行（#872）。
  */
 function layoutFigure(regionId: string, name: string, units: readonly string[] | undefined, members: readonly Star[]): LocalFigure {
   const c = CONSTELLATION_SKY
@@ -92,14 +92,13 @@ function layoutFigure(regionId: string, name: string, units: readonly string[] |
       points.push({ x: Math.cos(i * GOLDEN_ANGLE) * r, y: Math.sin(i * GOLDEN_ANGLE) * r, mag: 4, unitId: unit.unitId, kind: 'loose' })
     })
   } else {
-    // 与底部的学习顺序条同一个次序（RegionShell 的 regionMembers）：表里的在前，表外的按 order 接在后面。
+    // 次序即 RegionShell 的 regionMembers：表里的在前，表外的按 order 接在后面。
     const place = new Map((units ?? []).map((unitId, i) => [unitId, i]))
     const inOrder = [...members].sort((a, b) => (place.get(a.unitId) ?? Infinity) - (place.get(b.unitId) ?? Infinity) || byOrder(a, b))
     const row = perRow(inOrder.length)
     inOrder.forEach((star, i) => {
       const line = Math.floor(i / row)
-      const along = i % row
-      const col = line % 2 === 0 ? along : row - 1 - along
+      const col = i % row
       points.push({ x: col * c.route.stepX, y: line * c.route.stepY + (col % 2) * c.route.wave, mag: 3, unitId: star.unitId, kind: 'line' })
       if (i > 0) segments.push([i - 1, i])
     })
