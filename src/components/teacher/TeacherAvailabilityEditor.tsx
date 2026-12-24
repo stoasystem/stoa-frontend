@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label'
 import { TeacherSubjectSelector } from '@/components/teacher/TeacherSubjectSelector'
 import { useUpdateTeacherWeeklyAvailabilityMutation } from '@/hooks/teacher/useUpdateTeacherWeeklyAvailabilityMutation'
 import { TEACHER_SURFACE } from '@/components/teacher/surface'
-import { slotProblem } from '@/lib/availabilitySlots'
+import { inWeekOrder, slotProblem } from '@/lib/availabilitySlots'
 import { normalTeacherSubjects } from '@/lib/subjects'
 import { cn } from '@/lib/utils'
 import { WEEKDAYS, weekdayName } from '@/lib/weekdays'
@@ -17,7 +17,8 @@ export function TeacherAvailabilityEditor({ availability }: { availability: Teac
   // Stored subjects as ids; any outside the five stay offered after unticking.
   const [storedSubjects, setStoredSubjects] = useState(() => normalTeacherSubjects(availability.subjects))
   const [subjects, setSubjects] = useState(storedSubjects)
-  const [weeklyAvailability, setWeeklyAvailability] = useState(availability.weeklyAvailability)
+  // Put in week order as it is loaded and never while it is edited: a slot must not move under the teacher's hand.
+  const [weeklyAvailability, setWeeklyAvailability] = useState(() => inWeekOrder(availability.weeklyAvailability))
   const [showProblems, setShowProblems] = useState(false)
   const updateMutation = useUpdateTeacherWeeklyAvailabilityMutation()
 
@@ -31,7 +32,7 @@ export function TeacherAvailabilityEditor({ availability }: { availability: Teac
     setShownStored(stored)
     setStoredSubjects(normal)
     setSubjects(normal)
-    setWeeklyAvailability(availability.weeklyAvailability)
+    setWeeklyAvailability(inWeekOrder(availability.weeklyAvailability))
     setShowProblems(false)
   }
 

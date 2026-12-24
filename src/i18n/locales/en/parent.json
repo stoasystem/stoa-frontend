@@ -74,6 +74,8 @@
     "starAnswersNone": "No exercise has been answered right yet.",
     "starAnswersIndependent": "On their own: {{count}}",
     "starAnswersAskedAi": "After asking AI: {{count}}",
+    "starAnswersShowAll": "Show all ({{count}})",
+    "starAnswersShowFewer": "Show fewer",
     "weakTopics": "Weak topics",
     "noWeakTopics": "No weak topics were flagged yet.",
     "recentActivity": "Recent activity",

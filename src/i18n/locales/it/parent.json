@@ -74,6 +74,8 @@
     "starAnswersNone": "Nessun esercizio è ancora stato risolto correttamente.",
     "starAnswersIndependent": "In autonomia: {{count}}",
     "starAnswersAskedAi": "Dopo aver chiesto all’IA: {{count}}",
+    "starAnswersShowAll": "Mostra tutte ({{count}})",
+    "starAnswersShowFewer": "Mostra meno",
     "weakTopics": "Argomenti deboli",
     "noWeakTopics": "Non è ancora stato segnalato alcun argomento debole.",
     "recentActivity": "Attività recente",

@@ -122,6 +122,7 @@ function demoPeriod(): DemoPeriod & { paidBy: 'self' | 'parent' } {
     case 'soon': return { endsAt: zurichDayFromToday(3), state: 'active', daysLeft: 3, paidBy: 'parent' }
     case 'today': return { endsAt: zurichDayFromToday(0), state: 'active', daysLeft: 0, paidBy: 'parent' }
     case 'expired': return { endsAt: zurichDayFromToday(-2), state: 'expired', daysLeft: 0, paidBy: 'self' }
+    case 'own': return { endsAt: zurichDayFromToday(120), state: 'active', daysLeft: 120, paidBy: 'self' }
     default: return { endsAt: zurichDayFromToday(120), state: 'active', daysLeft: 120, paidBy: 'parent' }
   }
 }
@@ -263,7 +264,7 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
     const student = demo().demoStudent
     return {
       own: { endsAt: zurichDayFromToday(120), state: 'active', daysLeft: 120 },
-      children: [{ studentId: student.id, name: student.name, endsAt, state, paidBy: daysLeft >= 120 ? 'you' : 'other_parent' }],
+      children: [{ studentId: student.id, name: student.name, endsAt, state, paidBy: demoPeriodSetting() === 'own' ? 'self' : daysLeft >= 120 ? 'you' : 'other_parent' }],
       renewalContactEmail: RENEWAL_CONTACT_EMAIL,
     }
   }],
