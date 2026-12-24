@@ -14,7 +14,9 @@
  * stored a language, to see the language first (#627); `guide=fresh` the
  * constellations' hint not seen yet (#747), nor the
  * zoom hint's lines (#756; without it all count as seen), nor the contextual
- * tips (`tips=fresh` for those alone); `stuckAfter=<seconds>` shortens the
+ * tips (`tips=fresh` for those alone); `guideStage=auto` Murmi's guide never started, so it starts by itself
+ * for a newcomer (without it it counts as started), `guideStage=<stage>[.<step>]` that stage of it, at that step (#787);
+ * `stuckAfter=<seconds>` shortens the
  * minute before the practice stage's "stuck?" tip; `fresh=1` forgets what the demo backend kept in this tab
  * (completed lessons, the lighting and its acknowledgement, #51, and Ask's
  * messages); `role=teacher`, `classroom=` and `mic=` set up the virtual
@@ -54,16 +56,19 @@ const languageFirst = params.get('languageFirst') === '1' || surface?.languageFi
 const guideFresh = params.get('guide') === 'fresh' || surface?.guide === 'fresh'
 // The star map's contextual tips not seen yet, and nothing else of the guide (`ContextTips.tsx`).
 const tipsFresh = guideFresh || params.get('tips') === 'fresh'
+// Murmi's guide (#787): never started, or a stage started once a screen that shows it is up.
+const guideStage = params.get('guideStage') ?? surface?.guideStage ?? null
 // The demo backend from its opening state: `fresh=1`, or a surface that needs it (#747).
 const fresh = params.get('fresh') === '1' || surface?.fresh === true
 // The practice stage's "stuck?" minute, shortened (read by `StageAskTip` from the address).
 const stuckAfter = !params.has('stuckAfter') && surface?.stuckAfter ? surface.stuckAfter : null
 const unlock = params.get('unlock') === '1' || surface?.unlock === true
 // Kept in the address: once the page moves, `path` replaces the surface, and a reload stays a newcomer's.
-if ((newcomer && !params.has('newcomer')) || (aboutYouLater && !params.has('aboutYou')) || (languageFirst && !params.has('languageFirst')) || (guideFresh && !params.has('guide')) || stuckAfter !== null || (unlock && !params.has('unlock'))) {
+if ((newcomer && !params.has('newcomer')) || (aboutYouLater && !params.has('aboutYou')) || (languageFirst && !params.has('languageFirst')) || (guideFresh && !params.has('guide')) || (guideStage && !params.has('guideStage')) || stuckAfter !== null || (unlock && !params.has('unlock'))) {
   const url = new URL(window.location.href)
   if (newcomer) url.searchParams.set('newcomer', knowledgeBaseNewcomer ? 'kb' : '1')
   if (guideFresh) url.searchParams.set('guide', 'fresh')
+  if (guideStage) url.searchParams.set('guideStage', guideStage)
   if (aboutYouLater) url.searchParams.set('aboutYou', 'later')
   if (languageFirst) url.searchParams.set('languageFirst', '1')
   if (stuckAfter !== null) url.searchParams.set('stuckAfter', String(stuckAfter))
@@ -145,6 +150,27 @@ async function start() {
     if (surface?.firstStarLit) {
       localStorage.setItem(onceKey('galaxyReveal', DEMO_STUDENT_ID), '1')
       localStorage.removeItem(onceKey('galaxyBrighter', DEMO_STUDENT_ID))
+    }
+  }
+  {
+    // Murmi's guide (#787): started already, unless `guideStage` asks for it.
+    const [{ guideKey }, { GUIDE_STAGE_IDS, stageOf }, { useGuideStore }, { DEMO_STUDENT_ID }] = await Promise.all([
+      import('@/features/guide/guideProgress'),
+      import('@/features/guide/guideModel'),
+      import('@/store/guideStore'),
+      import('@/dev/demo/data/student'),
+    ])
+    if (guideStage === 'auto') localStorage.removeItem(guideKey(DEMO_STUDENT_ID))
+    else localStorage.setItem(guideKey(DEMO_STUDENT_ID), JSON.stringify({ done: [], started: true, resume: null }))
+    const [stageName, stepName] = (guideStage ?? '').split('.')
+    const stage = GUIDE_STAGE_IDS.find((id) => id === stageName)
+    if (stage) {
+      const index = Math.max(0, stageOf(stage).steps.findIndex((step) => step.id === stepName))
+      const stop = useGuideStore.subscribe((state) => {
+        if (state.ownerId === null) return
+        stop()
+        queueMicrotask(() => useGuideStore.getState().dispatch({ type: 'start', stage, index }))
+      })
     }
   }
   {
