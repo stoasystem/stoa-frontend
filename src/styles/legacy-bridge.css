@@ -6,7 +6,7 @@
  * shadcn's `hsl(var(--border))`) in some 80 files. Rather than rewrite pages
  * that later slices restyle anyway, each old name here holds the triplet of
  * the canvas token it now means, so every existing page already renders in
- * Graphite and navy, with no burgundy.
+ * Graphite and Enzian blue, with no burgundy.
  *
  * Nothing new may use these names. A slice that restyles a page drops its uses;
  * when nothing reads a name any more, delete it here. This file is not the
@@ -23,9 +23,9 @@
   --legacy-fill: 240 12.2% 92%;              /* --fill #E8E8ED */
   --legacy-separator: 240 5.9% 83.3%;        /* --separator #D2D2D7 */
   --legacy-hairline: 240 10.6% 90.8%;        /* --hairline #E5E5EA */
-  --legacy-accent: 225 49.6% 24.1%;          /* --accent #1F2E5C */
-  --legacy-accent-pressed: 227 57.4% 18.4%;  /* --accent-pressed #14204A */
-  --legacy-accent-tint: 221 57.1% 94.5%;     /* --accent-tint #E9EEF9 */
+  --legacy-accent: 230.3 79.6% 55.9%;        /* --accent #3552E8 */
+  --legacy-accent-pressed: 230.4 66.8% 46.1%; /* --accent-pressed #2740C4 */
+  --legacy-accent-tint: 229.1 100% 95.7%;    /* --accent-tint #E9EDFF */
   --legacy-green: 145 46.4% 32.9%;           /* --green #2D7B4E */
   --legacy-green-tint: 145 31.6% 92.5%;      /* --green-tint #E6F2EB */
   --legacy-gold: 38 76.8% 27.1%;             /* --gold #7A5410 */
@@ -42,7 +42,7 @@
   --font-input: var(--font-system);
   --font-label: var(--font-system);
 
-  /* The old brand palette. "Burgundy" is the navy accent now: the colour moved, the name did not. */
+  /* The old brand palette. "Burgundy" is the Enzian accent now: the colour moved, the name did not. */
   --stoa-brand-burgundy: var(--legacy-accent);
   --stoa-brand-burgundy-strong: var(--legacy-accent-pressed);
   --stoa-brand-burgundy-soft: var(--legacy-accent-tint);
