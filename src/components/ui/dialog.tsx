@@ -181,7 +181,7 @@ export const DialogContent = React.forwardRef<
         }}
       >
         {children}
-        <DialogPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 transition-opacity hover:opacity-100 focus-visible:opacity-100">
+        <DialogPrimitive.Close className="absolute right-0.5 top-0.5 inline-flex size-11 cursor-pointer items-center justify-center rounded-sm opacity-70 transition-opacity hover:opacity-100 focus-visible:opacity-100">
           <X className="h-4 w-4" />
           <span className="sr-only">{t('a11y.close')}</span>
         </DialogPrimitive.Close>
