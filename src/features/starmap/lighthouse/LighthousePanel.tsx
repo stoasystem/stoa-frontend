@@ -23,7 +23,9 @@ import { Murmi } from '@/components/brand/Murmi'
 import { HISTORY_MAX, LIGHTHOUSE_MAX, LINE_MAX, STUDENT_TEXT_MAX, type ChatLine, type LighthouseSuggestion } from '@/features/starmap/lighthouse/contract'
 import { useLighthouseServer } from '@/features/starmap/lighthouse/lighthouseServer'
 import { sparklePoints } from '@/features/starmap/components/StarGlyph'
+import { useBothRefs } from '@/components/ui/useBothRefs'
 import { cn } from '@/lib/utils'
+import { useMotionSurface } from '@/motion'
 
 /** Set once the guide was offered and put aside (or a lighthouse was set). */
 export const GUIDE_SEEN_KEY = 'stoa:starmap:lighthouse-guide-seen'
@@ -122,6 +124,20 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
   const toggle = useRef<HTMLButtonElement>(null)
   const expand = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLElement>(null)
+  /** Opened with its button; the time it opens by itself it is simply there. */
+  const [asked, setAsked] = useState(false)
+  // Out of its button, or on a phone up from the bottom, and back. Closed, it is gone at once: focus is on the
+  // button while a copy goes home. Folded to its line, it only goes.
+  const motion = useMotionSurface({
+    role: wide ? 'surface' : 'sheet',
+    lead: wide ? 'corner' : undefined,
+    open,
+    origin: wide ? toggle : 'bottom',
+    entrance: asked,
+    linger: peek ? false : 'copy',
+    onClose: () => {},
+  })
+  const panelRef = useBothRefs<HTMLElement>(motion.surfaceRef, panel)
   const log = useRef<HTMLDivElement>(null)
   const focusInput = useRef(false)
 
@@ -261,6 +277,7 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
   function openPanel() {
     focusInput.current = true
     setPeek(false)
+    setAsked(true)
     onOpenChange(true)
   }
 
@@ -325,7 +342,7 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
 
       {open && (
         <section
-          ref={panel}
+          ref={panelRef}
           id="starmap-lighthouse-guide"
           data-lighthouse-guide
           data-peek={peek || undefined}
@@ -345,7 +362,7 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
                 ? 'bottom-1 left-3 rounded-full!'
                 : peek
                   ? 'right-17 bottom-1 left-3 py-1.5 pr-1.5 pl-3'
-                  : 'inset-x-0 bottom-0 max-h-full rounded-b-none px-3.5 pb-3',
+                  : 'inset-x-0 bottom-0 max-h-full rounded-b-none px-3.5 pb-3 data-[motion-moving]:overflow-hidden',
           )}
         >
           <div className="flex items-center gap-2.5">
