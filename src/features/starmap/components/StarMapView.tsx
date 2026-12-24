@@ -165,8 +165,8 @@ export type StarMapViewProps = {
   status?: (wide: boolean) => ReactNode
   /** "Show the tips again" in the help star's dialog: forgets this account's one-time tips. The dialog closes after it. */
   onReplayTips?: () => void
-  /** Drawn above the canvas, below the controls: the lighting layer (#51), told where a star -- or, by its id, a nebula -- is drawn. */
-  overlay?: (locate: (unitId: string) => StarOnScreen | null, watch: (listener: () => void) => () => void) => ReactNode
+  /** Drawn above the canvas, below the controls: the lighting layer (#51), told where a star -- or, by its id, a nebula -- is drawn, and the way to have a star light up in its place (the engine's `ignite`). */
+  overlay?: (locate: (unitId: string) => StarOnScreen | null, watch: (listener: () => void) => () => void, ignite: (unitId: string, at: number | null) => void) => ReactNode
   /** 卡 137：非空时镜头飞到这个星座区的第 2 级。 */
   focusRegionId?: string | null
   /** 卡 137：缩放级别变了（1 全景、2 星座、3 细看）。 */
@@ -989,6 +989,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   }, [])
   // A star, else a nebula by its id: the panorama hint stands beside a star cluster (#747).
   const locateStar = useCallback((id: string) => engineRef.current?.starOnScreen(id) ?? engineRef.current?.nebulaOnScreen(id) ?? null, [])
+  const igniteStar = useCallback((unitId: string, at: number | null) => engineRef.current?.ignite(unitId, at), [])
   const focusNebula = useCallback((index: number) => engineRef.current?.setFocusNebula(index), [])
 
   // Tab follows the course: galaxy by galaxy, then nebula by nebula (#141).
@@ -1540,7 +1541,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         onKeyDown={onKeyDown}
       >
         <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 block h-full w-full" />
-        {overlay?.(locateStar, watchMap)}
+        {overlay?.(locateStar, watchMap, igniteStar)}
 
         {demo && (
           // A line of text on the sky, no rule under it: bar, notice and subject row are one sky (#649).

@@ -9,10 +9,11 @@
  * the focus are never drawn one by one, and nothing is blurred per frame.
  */
 import { CHOSEN, crispWidth, DOT_CUT, dotBoxFor, FLAT_DOT, FLAT_GLYPH, GLYPH_LARGE, GLYPH_SMALL, HOVER, STAR_INK, WAITING_RING_ALPHA, PRESS, SMALL_CUT_BELOW, STATE_GLYPH, type DotCut, type GlyphCut } from '@/features/starmap/render/glyph'
+import { drawIgnition, drawIgnitionGlow, ignitionLooks, ignitionReach } from '@/features/starmap/render/ignition'
 import { drawFigures, drawHorizon, FIGURE_HOVER, figureBox, figureDrawnBox, figureNameAlpha, LINE_LOOK, lineScale, type FigureStats } from '@/features/starmap/render/constellations'
 import { FLAT_INK, flatInkOf, fontsOf, withAlpha } from '@/features/starmap/render/flatInk'
 import { haloInk, LABEL_TYPE, labelFont, labelLineHeight, readableInk, truncateLabel, type LabelFace } from '@/features/starmap/render/labelType'
-import { drawFlashes, drawLineDraws, drawLiveMarks, drawStar, drawUnlockIgnites, drawUnlockLines, markAmount, sparklePath, starReach, unlockLooks } from '@/features/starmap/render/constellation137'
+import { drawLineDraws, drawLiveMarks, drawStar, drawUnlockIgnites, drawUnlockLines, markAmount, sparklePath, starReach, unlockLooks } from '@/features/starmap/render/constellation137'
 import { aroundDiscWide, wrapWholeWords, backingBox, belongsTo, boxesOverlap, boxHitsCircle, boxHitsSegment, coversAny, keyStars, leaderLine, nearerStars, ownerUnclear, placeInsisting, placeLabel, placeTogether, regionKeyStars, type Box, type Circle, type Segment, type Spot } from '@/features/starmap/render/labels'
 import { CLUSTER_FRAME, DRAG, LANDING_MARK, panoramaDot, panoramaLook, ramp, reachFade, REVEAL, type Ramp } from '@/features/starmap/view/semanticZoom'
 import { createTileCache, nebulaStateKeys, tileKey, tileSizeFor, TILE_REACH, type TileCache } from '@/features/starmap/render/nebulaTiles'
@@ -624,13 +625,16 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       // Another map (subject, orientation, layout): none of its tiles may
       // come from the last one. The same map with a star lit: the tile keys
       // repaint exactly the nebulae whose stars changed state.
-      if (next.mapKey !== tilesFor) tiles.clear()
+      // The same map keeps its names up too: a star lit is no reason for every name to come in again.
+      if (next.mapKey !== tilesFor) {
+        tiles.clear()
+        labelFades.clear()
+      }
       tilesFor = next.mapKey
       const sparse = Boolean(data?.galaxy)
       data = next
       labelWidths.clear()
       nebulaNameWidths = []
-      labelFades.clear()
       hoverFades.clear()
       keyStar = keyStars(next, STATE_IN_PROGRESS)
       regionKey = regionKeyStars(next, STATE_IN_PROGRESS)
@@ -845,7 +849,9 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       const glyphR = Math.max(frame.glyphSize * 0.42, frame.dotRadius * 2)
       // 卡 137：星座天空的星按六种状态画形状，框不小于 STAR_BOX.min。
       const box137 = Math.max(STAR_BOX.min, frame.glyphSize)
-      const radiusOf = (i: number) => (figured ? starReach(box137, state[i], isBeacon(i)) : isBeacon(i) ? beaconSize * 0.45 : glyphR)
+      // 正在点亮的星：从进度环在原位变成四芒星，画它、量它都按这一刻的样子。
+      const igniting = ignitionLooks(frame)
+      const radiusOf = (i: number) => (figured ? (igniting.has(i) ? ignitionReach(igniting.get(i)!, box137) : starReach(box137, state[i], isBeacon(i))) : isBeacon(i) ? beaconSize * 0.45 : glyphR)
       // 未解锁的星座在全景里整座压暗。
       const lockedDim = (n: number) => (scene.regionState?.[n] === REGION_LOCKED ? 1 - (1 - STAR_BOX.lockedDim) * (1 - (frame.levelAmount ?? 0)) : 1)
       /**
@@ -977,7 +983,16 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           const part = drawFigures(o, { ...scene, figures: own }, regionFrame, flatInk, () => inner, undefined, { box: reach, dpr: resolution, reach: (s: number) => radiusOf(s) * k, glow: glowOf })
           for (const key of Object.keys(lines) as (keyof FigureStats)[]) lines[key] += part[key]
           const starInk = Math.min(1, inner * (1 + FIGURE_HOVER.alpha * glowOf(n)))
-          for (const i of members) drawStar(o, x[i], y[i], reach, state[i], scene.reviewDue[i] === 1, starInk, colours, flatInk)
+          for (const i of members) {
+            const look = igniting.get(i)
+            if (!look) {
+              drawStar(o, x[i], y[i], reach, state[i], scene.reviewDue[i] === 1, starInk, colours, flatInk)
+              continue
+            }
+            // 光晕画在主画布上：离屏图只比星座大一圈，会把它裁成方的。
+            drawIgnitionGlow(ctx, x[i], y[i], reach, look, starInk * car.alpha[n], colours)
+            drawIgnition(o, x[i], y[i], reach, look, scene.reviewDue[i] === 1, starInk, colours, flatInk)
+          }
           ctx.globalAlpha = car.alpha[n]
           ctx.imageSmoothingEnabled = true
           ctx.drawImage(off, 0, 0, w, h, bx0, by0, w / resolution, h / resolution)
@@ -1103,7 +1118,12 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           const drawn = unlock?.waiting ? STATE_WAITING : state[i]
           // 卡 139 补：悬停、选中落在星自己的那一圈上，不另加圆。
           const mark = { hover: lifted(i), chosen: i === frame.focusStar, recommended: beacon }
-          drawStar(ctx, x[i], y[i], box137 * grown(i) * sunk(i) * lift(i) * (unlock?.grow ?? 1), drawn, scene.reviewDue[i] === 1, alpha, colours, flatInk, scene.progress[i], dpr, mark)
+          const box = box137 * grown(i) * sunk(i) * lift(i) * (unlock?.grow ?? 1)
+          const look = igniting.get(i)
+          if (look) {
+            drawIgnitionGlow(ctx, x[i], y[i], box, look, alpha, colours)
+            drawIgnition(ctx, x[i], y[i], box, look, scene.reviewDue[i] === 1, alpha, colours, flatInk, dpr, mark)
+          } else drawStar(ctx, x[i], y[i], box, drawn, scene.reviewDue[i] === 1, alpha, colours, flatInk, scene.progress[i], dpr, mark)
         } else if (glyphs > 0.01 || beacon) {
           const box = beacon ? beaconSize : frame.glyphSize
           const alpha = Math.min(1, a * (beacon ? 1 : glyphs) * (breathing ? breath.alpha : 1) * focus * (i === pressedStar ? PRESS.alpha : 1) * (1 + (HOVER.alpha - 1) * lifted(i)))
@@ -1170,7 +1190,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         stats.starDraws += 1
       }
 
-      // 卡 137：常驻提醒（对准的星座里该去的那一颗呼吸、推荐的虚线环、第 1 级起点信标）与刚点亮的白闪、解锁的星亮起来。
+      // 卡 137：常驻提醒（对准的星座里该去的那一颗呼吸、推荐的虚线环、第 1 级起点信标）与解锁的星亮起来。
       if (figured) {
         const live = { breathe: [] as number[], recommended: [] as number[], beacons: [] as number[] }
         const shown = (i: number) => i >= 0 && i < count && starAlpha[i] >= DRAW_THRESHOLD && visible(i)
@@ -1184,8 +1204,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             if (scene.regionState[n] === REGION_UNTOUCHED && shown(i) && !beacons.has(i)) live.beacons.push(i)
           }
         }
-        drawLiveMarks(ctx, frame, colours, live, (i) => box137 * grown(i) * lift(i), (i) => starAlpha[i] * kept(i), startShare, (i) => markAmount({ hover: lifted(i), chosen: i === frame.focusStar, recommended: true }), (i) => (unlocking?.get(i)?.waiting ? STATE_WAITING : state[i]))
-        drawFlashes(ctx, frame, colours, () => box137)
+        drawLiveMarks(ctx, frame, colours, live, (i) => box137 * grown(i) * lift(i), (i) => starAlpha[i] * kept(i) * (i === breathing ? frame.attention?.breatheShare ?? 1 : 1), startShare, (i) => markAmount({ hover: lifted(i), chosen: i === frame.focusStar, recommended: true }), (i) => (unlocking?.get(i)?.waiting ? STATE_WAITING : state[i]))
         drawUnlockIgnites(ctx, frame, colours, () => box137)
         for (const light of frame.attention?.flow?.lights.values() ?? []) light.draw(ctx, { ink: { core: flatInk.flow, glow: colours.ice ?? STAR_INK.ice }, scale: lineScale(box137) })
       }
