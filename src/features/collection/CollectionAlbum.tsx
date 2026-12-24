@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { ChevronRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Fraction } from '@/components/common/Numerals'
+import { Button } from '@/components/ui/button'
 import { ConstellationBadge, MiniConstellation } from '@/features/collection/ConstellationBadge'
 import { badgeTarget, collectionOf, firstTargetOf, nearlyDone, starStates, type Collection, type FirstTarget, type SubjectCollection } from '@/features/collection/collection'
 import { useNewlyCollected } from '@/features/collection/useNewlyCollected'
@@ -168,8 +169,11 @@ function SubjectBlock({ subject, sky, fresh }: { subject: SubjectCollection; sky
         <h3 id={`collection-subject-${planet.subjectId}`} className="t-title-3 m-0">
           {planet.name}
         </h3>
-        <span aria-label={t('collection137.subject', { subject: planet.name, done, total: regions.length })}>
-          <Fraction done={done} total={regions.length} />
+        <span>
+          <span className="sr-only">{t('collection137.subject', { subject: planet.name, done, total: regions.length })}</span>
+          <span aria-hidden="true">
+            <Fraction done={done} total={regions.length} />
+          </span>
         </span>
         {!planet.taken && (
           <span className="collection-tag t-meta" data-collection-not-taken>
@@ -236,7 +240,7 @@ export function CollectionAlbum() {
   const { t } = useTranslation(['starmap', 'common'])
   const [search] = useSearchParams()
   const map = useStarMap(DEFAULT_SUBJECT_ID, fixtureSizeFrom(search, DEMO_STAR_COUNT))
-  const { status = 'success', arrive } = useStarMapSource()
+  const { status = 'success', retry, arrive } = useStarMapSource()
   // 卡 139：练习后回到收藏册，同星图与首页一样重读天空。
   useEffect(() => arrive?.(), [arrive])
   const ownerId = useAuthStore((state) => state.user?.id) ?? 'demo'
@@ -249,8 +253,18 @@ export function CollectionAlbum() {
   const first = useMemo(() => (ready && collection.done === 0 ? firstTargetOf(map, collection, lastSubject) : null), [ready, collection, map, lastSubject])
 
   let body: ReactNode
-  if (status === 'pending') body = <p className="t-body m-0">{t('common:me136.loading')}</p>
-  else if (status === 'error') body = <p className="t-body m-0">{t('common:me136.failed')}</p>
+  if (status === 'pending') body = <p role="status" className="t-body m-0">{t('common:me136.loading')}</p>
+  else if (status === 'error')
+    body = (
+      <div className="flex flex-col items-start gap-[var(--space-12)]">
+        <p role="alert" className="t-body m-0">{t('common:me136.failed')}</p>
+        {retry && (
+          <Button type="button" variant="onSkyPlain" onClick={retry}>
+            {t('skyError.retry')}
+          </Button>
+        )}
+      </div>
+    )
   else if (!ready) body = <p className="t-body m-0">{t('collection137.none')}</p>
   else body = <Album collection={collection} sky={map} fresh={fresh} first={first} />
 
@@ -262,8 +276,11 @@ export function CollectionAlbum() {
         </h1>
         {ready && (
           <div className="flex flex-col items-end gap-[var(--space-8)]" data-collection-total={collection.done}>
-            <span aria-label={t('collection137.count', { done: collection.done, total: collection.total })}>
-              <Fraction done={collection.done} total={collection.total} className="t-number-lg" />
+            <span>
+              <span className="sr-only">{t('collection137.count', { done: collection.done, total: collection.total })}</span>
+              <span aria-hidden="true">
+                <Fraction done={collection.done} total={collection.total} className="t-number-lg" />
+              </span>
             </span>
             <span className="t-meta">{t('collection137.summaryLit', { count: collection.lit })}</span>
           </div>
