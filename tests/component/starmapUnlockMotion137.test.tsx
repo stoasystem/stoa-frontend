@@ -2,7 +2,7 @@
  * 卡 137 补：星图不再写学习顺序的序号，也没有底部的学习顺序条；先后由动效说。
  *
  *   - 点亮一颗星后，它解锁的星（先修因此全部点亮）随后亮起来，金线从它描过去；每次点亮只播一次。
- *   - 平时对准一个星座时，只有眼下该去的那一颗慢慢呼吸：学习中的在先，否则推荐的，否则起点。
+ *   - 平时对准一个星座时，只有眼下该去的那一颗慢慢呼吸：推荐的在先，否则学习中的，否则第一颗没点亮的。
  *   - 减少动态效果：不播，呼吸画成静态的环。
  *   - 星卡眉题、「先学 / 学完解锁」的行里都不写序号。
  */
@@ -19,7 +19,7 @@ import { orderedStars, type Star, type StarMap } from '@/features/starmap/model/
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { regionMembers } from '@/features/starmap/components/RegionShell'
-import { restingNext } from '@/features/starmap/constellation/regions'
+import { nextStarOf } from '@/features/starmap/constellation/regions'
 import { unlockedBy } from '@/features/starmap/lighting/unlocked'
 import { presentHeld } from '@/features/starmap/lighting/useLightingStage'
 import { StarCardEyebrow, StarCardRelations } from '@/features/starmap/components/StarCard'
@@ -173,17 +173,16 @@ describe('the one star that breathes', () => {
     ...over,
   })
 
-  it('in progress first, else the recommended one, else the first that can start', () => {
+  it('the recommended one, else the one in progress, else the first not lit, whatever it waits on', () => {
     const lit = star({ unitId: 'a', state: 'lit' })
     const waiting = star({ unitId: 'b', unlitPrerequisiteIds: ['a0'] })
     const ready = star({ unitId: 'c' })
     const recommended = star({ unitId: 'd', recommendation: { source: 'system' } })
     const going = star({ unitId: 'e', state: 'in_progress' })
-    expect(restingNext([lit, waiting, ready, recommended, going])?.unitId).toBe('e')
-    expect(restingNext([lit, waiting, ready, recommended])?.unitId).toBe('d')
-    expect(restingNext([lit, waiting, ready])?.unitId).toBe('c')
-    expect(restingNext([lit, waiting])).toBeNull()
-    expect(restingNext([lit])).toBeNull()
+    expect(nextStarOf([lit, waiting, ready, recommended, going])?.unitId).toBe('d')
+    expect(nextStarOf([lit, waiting, ready, going])?.unitId).toBe('e')
+    expect(nextStarOf([lit, waiting, ready])?.unitId).toBe('b')
+    expect(nextStarOf([lit])).toBeNull()
   })
 
   it('only that star of the region in focus breathes; on the whole view none does', () => {
@@ -193,7 +192,7 @@ describe('the one star that breathes', () => {
     const region = map.stars.find((st) => st.recommendation && st.nebulaId.startsWith('math-'))!.nebulaId
     s.engine.focusRegion(region)
     s.settle()
-    const next = restingNext(regionMembers(map, region))!
+    const next = nextStarOf(regionMembers(map, region))!
     expect(s.frame().attention?.breathe).toBe(indexOf(map, next.unitId))
     expect(s.frame().attention?.live).toContain('breathe')
     s.engine.destroy()
@@ -206,7 +205,7 @@ describe('the one star that breathes', () => {
     s.engine.focusRegion(region)
     s.settle()
     expect(s.frame().attention?.still).toBe(true)
-    expect(s.frame().attention?.breathe).toBe(indexOf(map, restingNext(regionMembers(map, region))!.unitId))
+    expect(s.frame().attention?.breathe).toBe(indexOf(map, nextStarOf(regionMembers(map, region))!.unitId))
     s.engine.destroy()
   })
 

@@ -41,7 +41,6 @@ import { BREATHE, breathAt, easeStandard, motionPolicy, type MotionPolicy } from
 import {
   REGION_ACTIVE,
   REGION_DONE,
-  REGION_LOCKED,
   REGION_STARTED,
   REGION_UNTOUCHED,
   STATE_LIT,
@@ -54,7 +53,7 @@ import {
   type StarMapRenderer,
   type StarMapTheme,
 } from '@/features/starmap/render/types'
-import { regionById, glowingNext, regionProgress, type RegionState } from '@/features/starmap/constellation/regions'
+import { nextStarOf, regionById, regionProgress, type RegionState } from '@/features/starmap/constellation/regions'
 import { ATTN } from '@/lib/attention'
 import { createLightFlow, type LightFlow } from '@/motion'
 import { liveKinds, starReach, unlockMs, type LiveKind } from '@/features/starmap/render/constellation137'
@@ -880,15 +879,14 @@ export class StarMapEngine {
       const nebula = scene.nebulae[n]
       if (regionById(nebula.topicId)) {
         const progress = regionProgress(map, nebula.topicId)
-        const locked = progress.state === 'untouched' && progress.startUnitId === null && progress.startBlockedBy !== null
-        scene.regionState[n] = locked ? REGION_LOCKED : REGION_STATE_INDEX[progress.state]
-        scene.regionStart[n] = progress.startUnitId ? (starIndex.get(progress.startUnitId) ?? -1) : -1
+        scene.regionState[n] = REGION_STATE_INDEX[progress.state]
+        scene.regionStart[n] = progress.nextUnitId ? (starIndex.get(progress.nextUnitId) ?? -1) : -1
       } else {
         scene.regionState[n] = nebula.lit === nebula.total && nebula.total > 0 ? REGION_DONE : nebula.lit > 0 ? REGION_STARTED : REGION_UNTOUCHED
       }
     }
     // 星序：重组表的星序在前，表外落到本区的按 order 接在后面（RegionShell 的 regionMembers）。不画出来：描金按它定方向，
-    // 呼吸的那一颗（glowingNext）按它挑。
+    // 呼吸的那一颗（nextStarOf）按它挑。
     const byNebula = new Map<string, Star[]>()
     for (const star of map.stars) byNebula.set(star.nebulaId, [...(byNebula.get(star.nebulaId) ?? []), star])
     for (const [nebulaId, members] of byNebula) {
@@ -901,7 +899,7 @@ export class StarMapEngine {
         if (i !== undefined) scene.starNumber![i] = k + 1
       })
       const n = this.nebulaIndex.get(nebulaId)
-      const next = glowingNext(members, regionById(nebulaId) ? regionProgress(map, nebulaId) : null)
+      const next = nextStarOf(members)
       if (n !== undefined && next) scene.regionNext[n] = starIndex.get(next.unitId) ?? -1
     }
   }
@@ -2232,7 +2230,7 @@ export class StarMapEngine {
     return this.ringSafe({ cx: nearestCopy(this.regionCx[n] ?? 0.5, this.view.cx, this.wrap), cy: this.regionCy[n] ?? 0.5, k: this.carouselK(), fx: slot.cx / width, fy: height > 0 ? slot.cy / height : 0.5 })
   }
 
-  /** 卡 138 A：这个学科转盘该停哪座：跳转要的、镜头已在这科里的那座，否则推荐星座。 */
+  /** 卡 138 A：这个学科转盘该停哪座：跳转要的、镜头已在这科里的那座，否则下一步所在的那座。 */
   private carouselRegionFor(subjectId: string): number {
     const inSubject = (n: number) => n >= 0 && this.skyGalaxies[this.nebulaGalaxy[n]]?.subjectId === subjectId
     const wish = this.carouselWish !== null ? (this.nebulaIndex.get(this.carouselWish) ?? -1) : -1
@@ -3129,7 +3127,7 @@ export class StarMapEngine {
 
   /**
    * 卡 139 补：名字写成「下一步：…」的那颗：第 2 级是呼吸的那颗（对准的星座里该去的），第 1 级是转盘正中那座
-   * 里该去的；选中一颗星（第 3 级）后不写，随第 3 级淡出。星座锁着或全点亮了就没有。
+   * 里该去的；选中一颗星（第 3 级）后不写，随第 3 级淡出。全点亮了就没有。
    */
   private nextName(): { star: number; alpha: number } | undefined {
     const next = this.scene?.regionNext

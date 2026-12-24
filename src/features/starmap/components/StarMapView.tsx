@@ -53,13 +53,12 @@ import { ConstellationSearch, FIND_BUTTON } from '@/features/starmap/components/
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { StarSheet } from '@/features/starmap/components/StarSheet'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
-import { glowingNext } from '@/features/starmap/constellation/regions'
+import { nextStarOf } from '@/features/starmap/constellation/regions'
 import { ConstellationNav } from '@/features/starmap/components/ConstellationNav'
-import { RegionHeading, regionMembers, regionProgressOf, withoutStar, type ZoomLevel } from '@/features/starmap/components/RegionShell'
+import { RegionHeading, regionMembers, withoutStar, type ZoomLevel } from '@/features/starmap/components/RegionShell'
 import { subjectStepOf, useSubjectArrows, useSubjectStep } from '@/features/starmap/components/SubjectStep'
 import { Carousel } from '@/features/starmap/components/CarouselCard'
 import { ConstellationTree } from '@/features/starmap/components/ConstellationTree'
-import { carouselHome } from '@/features/starmap/constellation/layoutConstellationSky'
 import { nebulaLabel, starLabel } from '@/features/starmap/components/labels'
 import { chainSteps } from '@/features/starmap/model/missingStars'
 import { nebulaLinks } from '@/features/starmap/model/links'
@@ -1045,7 +1044,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       for (const nebula of nebulae) {
         const members = regionMembers(map, nebula.topicId)
         members.forEach((star, k) => place.set(star.unitId, k))
-        const glowing = glowingNext(members, regionProgressOf(map, nebula.topicId))
+        const glowing = nextStarOf(members)
         if (glowing) next.add(glowing.unitId)
       }
     }
@@ -1836,7 +1835,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             map={map}
             subjectId={map.subject.subjectId}
             subjectName={map.subject.name}
-            homeId={carouselHome(map, map.subject.subjectId)}
             wide={wide}
             width={stageSize.width}
             top={treeBand.top}
@@ -1942,7 +1940,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             wide={wide}
             slotY={slotY}
             onTurn={turn}
-            onTurnTo={(id) => engineRef.current?.carouselTo(id)}
             onZoomIn={(id) => {
               if (!openCluster(id)) engineRef.current?.focusRegion(id)
             }}

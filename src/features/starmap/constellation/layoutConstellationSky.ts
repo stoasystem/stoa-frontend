@@ -19,7 +19,7 @@ import { CONSTELLATIONS, REGIONS_137, SECTORS_137 } from '@/features/starmap/con
 import { SHORT_NAMES } from '@/features/starmap/constellation/shortNames.data'
 import type { ConstellationData, ConstellationFigure, FigurePoint, RegionData } from '@/features/starmap/constellation/constellationTypes'
 import type { SupportedLanguage } from '@/i18n/languages'
-import { inRegion, SUBJECT_CYCLE, subjectRegionProgress } from '@/features/starmap/constellation/regions'
+import { nextStepOf, SUBJECT_CYCLE, subjectRegionProgress } from '@/features/starmap/constellation/regions'
 import { normalSubjectId } from '@/lib/subjects'
 
 /** 以相邻两颗星的典型间距为 1 的调参。 */
@@ -427,20 +427,11 @@ export function carouselConstellationSky<T extends Arrangeable>(map: T): T {
   return { ...map, stars, figures: moved }
 }
 
-/**
- * 卡 138 A：进学科时转盘停在哪座：有学习中的星的那座，否则同卡 137 的起点星座
- * （放着推荐星且有起点的那座，否则按顺序第一个有起点的），都没有就第一座。没有星座区为 null。
- */
-export function carouselHome(map: Pick<StarMap, 'stars'>, subjectId: string): string | null {
-  const all = subjectRegionProgress(map, subjectId).filter((p) => p.total > 0)
-  if (all.length === 0) return null
-  const active = all.find((p) => p.state === 'active')
-  if (active) return active.region.regionId
-  const recommended = map.stars.filter((s) => s.recommendation)
-  const withStart = all.filter((p) => p.startUnitId !== null)
-  // A recommended star the regions table does not list (the demo knowledge point) counts in the region it is laid out in.
-  const pick = withStart.find((p) => recommended.some((star) => inRegion(star, p.region))) ?? withStart[0] ?? all[0]
-  return pick.region.regionId
+/** 卡 138 A：进学科时转盘停在哪座：这一科的下一步所在的那座；全部点亮了停在第一座，没有就为 null。 */
+export function carouselHome(map: Pick<StarMap, 'stars' | 'nebulae' | 'subject'>, subjectId: string): string | null {
+  const step = nextStepOf(map, subjectId)
+  if (step) return step.region?.regionId ?? step.star.nebulaId
+  return subjectRegionProgress(map, subjectId).find((p) => p.total > 0)?.region.regionId ?? null
 }
 
 /** 卡 143：有这一语的短名才带上 shortName。 */
