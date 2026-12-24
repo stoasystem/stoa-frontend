@@ -7,7 +7,7 @@ import { Murmi } from '@/components/brand/Murmi'
 import { COMPOSER } from '@/components/base/sizes'
 import { UsagePeriodPausedNotice } from '@/components/usagePeriod/UsagePeriodRenewal'
 import { AskPanel } from '@/features/ask/AskPanel'
-import { AskRecent, recentFieldKeys } from '@/features/ask/AskRecent'
+import { ASK_RECENT_STAND, AskRecent, recentFieldKeys } from '@/features/ask/AskRecent'
 import { AskReopen } from '@/features/ask/AskReopen'
 import { useClearOfControls } from '@/features/ask/clearOfControls'
 import { AskMakeWayContext } from '@/features/ask/askMakeWay'
@@ -368,7 +368,7 @@ export function AskHost({
               }
             >
               <div
-                className={wide ? 'relative col-start-2 min-w-0' : 'relative min-w-0 flex-1'}
+                className={`relative min-w-0 ${wide ? 'col-start-2' : 'flex-1'} ${ASK_RECENT_STAND}`}
                 data-ask-guide={offering || undefined}
                 onKeyDown={onDockedKeyDown}
               >
@@ -420,9 +420,7 @@ export function AskHost({
                     </ul>
                   </div>
                 )}
-                {recentShown && (
-                  <AskRecent id={recentId} field={dockedField} onSelect={openRecent} onClose={closeRecent} />
-                )}
+                <AskRecent open={recentShown} id={recentId} field={dockedField} onSelect={openRecent} onClose={closeRecent} />
                 {paused && usagePeriod.entitlement && (
                   <UsagePeriodPausedNotice
                     id={pausedNoticeId}
