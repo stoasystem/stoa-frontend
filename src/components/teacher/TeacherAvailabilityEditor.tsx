@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -41,7 +41,21 @@ export function TeacherAvailabilityEditor({ availability }: { availability: Teac
     )
   }
 
+  // The button pressed can go with its row, and the keyboard with it: once the
+  // row is gone, the focus is on the row now in its place, else the one before
+  // it, else on the way to add one.
+  const removeButtons = useRef<(HTMLButtonElement | null)[]>([])
+  const addButton = useRef<HTMLButtonElement>(null)
+  const removedAt = useRef<number | null>(null)
+  useEffect(() => {
+    if (removedAt.current === null) return
+    const next = Math.min(removedAt.current, weeklyAvailability.length - 1)
+    removedAt.current = null
+    ;(removeButtons.current[next] ?? addButton.current)?.focus()
+  }, [weeklyAvailability])
+
   function removeSlot(index: number) {
+    removedAt.current = index
     setWeeklyAvailability((slots) => slots.filter((_, slotIndex) => slotIndex !== index))
   }
 
@@ -101,6 +115,9 @@ export function TeacherAvailabilityEditor({ availability }: { availability: Teac
                   />
                 </div>
                 <Button
+                  ref={(element) => {
+                    removeButtons.current[index] = element
+                  }}
                   type="button"
                   variant="outline"
                   aria-label={t('availability.editor.removeSlotLabel', { day, start: slot.startTime, end: slot.endTime })}
@@ -118,6 +135,7 @@ export function TeacherAvailabilityEditor({ availability }: { availability: Teac
           )
         })}
         <Button
+          ref={addButton}
           type="button"
           variant="outline"
           onClick={() => setWeeklyAvailability((slots) => [...slots, { dayOfWeek: 'friday', startTime: '16:00', endTime: '18:00' }])}
