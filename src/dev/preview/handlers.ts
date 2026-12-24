@@ -46,6 +46,7 @@ import {
   saveDemoOwnAvailability,
   TEACHER_JOINS_AFTER_MS,
 } from '@/dev/preview/classroom'
+import { demoTeacherProfile, demoTeacherRequest, demoTeacherRequests, demoTeacherStats } from '@/dev/preview/teacher'
 import {
   demoChildLearningProfile,
   demoChildSummary,
@@ -381,7 +382,11 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
   // The teacher's own subjects, hours and status (#768, `?teacherDispatch=`).
   ['GET', '/teachers/me/availability', () => demoOwnAvailability()],
   ['PATCH', '/teachers/me/availability', ({ body }) => saveDemoOwnAvailability(body)],
-  ['GET', '/teachers/me/help-requests/:id', ({ params }) => demoTeacherRequestDetail(params.id)],
+  // Their list, numbers and profile (`teacher.ts`).
+  ['GET', '/teachers/me/help-requests', () => demoTeacherRequests()],
+  ['GET', '/teachers/me/stats', () => demoTeacherStats()],
+  ['GET', '/teachers/me/profile', () => demoTeacherProfile()],
+  ['GET', '/teachers/me/help-requests/:id', ({ params }) => demoTeacherRequest(params.id)],
   // Accepting it, then replying (#705, stoa-backend#479): a reply to a request
   // only offered is refused as the backend refuses it.
   ['PATCH', '/teachers/me/help-requests/:id', ({ params, body }) => {
@@ -390,7 +395,7 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
     const detail = changed && demoTeacherRequestDetail(params.id)
     return detail && {
       requestId: detail.requestId, conversationId: detail.conversationId, studentName: detail.student.name,
-      subject: detail.subject, grade: 'Grade 9', status: detail.status, createdAt: now(),
+      subject: detail.subject, grade: detail.student.grade, status: detail.status, createdAt: now(),
     }
   }],
   ['POST', '/teachers/me/help-requests/:id/notes', ({ params, body }) => {
