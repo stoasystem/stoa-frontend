@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TeacherAvailabilityEditor } from '@/components/teacher/TeacherAvailabilityEditor'
-import { TeacherAvailabilitySummary } from '@/components/teacher/TeacherAvailabilitySummary'
 import { TeacherDispatchStatusCard } from '@/components/teacher/TeacherDispatchStatusCard'
+import { TeacherLoadError } from '@/components/teacher/TeacherLoadError'
+import { TEACHER_PAGE } from '@/components/teacher/surface'
 import { PageContainer } from '@/components/common/PageContainer'
 import { PageHeader } from '@/components/common/PageHeader'
 import { PageSkeleton } from '@/components/common/PageSkeleton'
@@ -20,24 +21,20 @@ export function TeacherAvailabilityPage() {
 
   return (
     <DashboardLayout>
-      <PageContainer className="p-0">
+      <PageContainer className={TEACHER_PAGE}>
         <PageHeader
-          eyebrow={t('availability.eyebrow')}
           title={t('availability.title')}
           description={t('availability.description')}
         />
         {availabilityQuery.isLoading && <PageSkeleton rows={4} />}
         {availabilityQuery.isError && (
-          <p role="alert" className="text-sm text-destructive">{t('availability.loadFailed')}</p>
+          <TeacherLoadError message={t('availability.loadFailed')} query={availabilityQuery} />
         )}
         {availabilityQuery.data && (
           <div className="space-y-6">
             {/* First on the page: a teacher sent here by the bell sees at once whether they take requests (#768). */}
             <TeacherDispatchStatusCard status={availabilityQuery.data.status} />
-            <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
-              <TeacherAvailabilityEditor availability={availabilityQuery.data} />
-              <TeacherAvailabilitySummary availability={availabilityQuery.data} />
-            </div>
+            <TeacherAvailabilityEditor availability={availabilityQuery.data} />
           </div>
         )}
       </PageContainer>

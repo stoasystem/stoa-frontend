@@ -163,6 +163,8 @@
       "consequences_formal": "L’eliminazione del tuo account è definitiva. Il tuo storico di apprendimento, i tuoi progressi e le tue conversazioni vengono eliminati insieme all’account.",
       "consequencesParent": "L’eliminazione del tuo account è definitiva. I report settimanali creati per te vengono eliminati insieme all’account.",
       "consequencesParent_formal": "L’eliminazione del tuo account è definitiva. I report settimanali creati per te vengono eliminati insieme all’account.",
+      "consequencesTeacher": "L’eliminazione del tuo account è definitiva. Il tuo profilo viene eliminato, con le tue materie e fasce orarie. Le richieste di aiuto aperte che hai accettato tornano in attesa di un altro insegnante. Le risposte che hai inviato restano, con il tuo nome, nelle conversazioni degli studenti.",
+      "consequencesTeacher_formal": "L’eliminazione del tuo account è definitiva. Il tuo profilo viene eliminato, con le tue materie e fasce orarie. Le richieste di aiuto aperte che hai accettato tornano in attesa di un altro insegnante. Le risposte che hai inviato restano, con il tuo nome, nelle conversazioni degli studenti.",
       "parentLinks": "Anche i collegamenti con i tuoi figli vengono rimossi. I loro account e i loro progressi restano.",
       "parentLinks_formal": "Anche i collegamenti con i tuoi figli vengono rimossi. I loro account e i loro progressi restano.",
       "confirmLabel": "Per confermare, digita {{word}}",

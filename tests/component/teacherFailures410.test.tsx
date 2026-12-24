@@ -110,7 +110,8 @@ describe('a status change that fails', () => {
     await act(async () => finish({ requestId: 'r1', status: 'in_progress' }))
 
     await waitFor(() => expect(document.activeElement).toHaveAttribute('tabindex', '-1'))
-    expect(document.activeElement).toHaveTextContent('Lea')
+    // The request's card, which opens with where the request stands (the name is the page's title).
+    expect(document.activeElement).toHaveTextContent(de.detail.requestSummary)
     expect(screen.queryByRole('alert')).toBeNull()
   })
 })

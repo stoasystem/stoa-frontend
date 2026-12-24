@@ -163,6 +163,8 @@
       "consequences_formal": "La suppression de votre compte est définitive. Votre historique d’apprentissage, votre progression et vos conversations sont supprimés avec lui.",
       "consequencesParent": "La suppression de ton compte est définitive. Les rapports hebdomadaires créés pour toi sont supprimés avec lui.",
       "consequencesParent_formal": "La suppression de votre compte est définitive. Les rapports hebdomadaires créés pour vous sont supprimés avec lui.",
+      "consequencesTeacher": "La suppression de ton compte est définitive. Ton profil est supprimé, avec tes matières et tes créneaux. Les demandes d’aide ouvertes que tu as acceptées attendent alors un autre enseignant. Les réponses que tu as envoyées restent, avec ton nom, dans les conversations des élèves.",
+      "consequencesTeacher_formal": "La suppression de votre compte est définitive. Votre profil est supprimé, avec vos matières et vos créneaux. Les demandes d’aide ouvertes que vous avez acceptées attendent alors un autre enseignant. Les réponses que vous avez envoyées restent, avec votre nom, dans les conversations des élèves.",
       "parentLinks": "Les liens avec tes enfants prennent fin eux aussi. Leurs comptes et leurs progrès sont conservés.",
       "parentLinks_formal": "Les liens avec vos enfants prennent fin eux aussi. Leurs comptes et leurs progrès sont conservés.",
       "confirmLabel": "Pour confirmer, saisis {{word}}",

@@ -1,60 +1,49 @@
-import { BookOpenCheck, CheckCircle2 } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Group } from '@/components/base'
+import { MathRenderer } from '@/components/ui/MathRenderer'
 import type { PracticeTeacherRequestContext } from '@/types/practice'
 
-export function PracticeRequestContextCard({
-  context,
-}: {
-  context: PracticeTeacherRequestContext
-}) {
+/** The exercise the student asked from: its question, what they answered, how often they tried. */
+export function PracticeRequestContextCard({ context }: { context: PracticeTeacherRequestContext }) {
   const { t } = useTranslation('teacher')
   return (
-    <Card className="border-primary/15 bg-card/95">
-      <CardHeader>
-        <div className="flex items-center gap-3">
-          <div className="rounded-md bg-[hsl(var(--stoa-brand-burgundy-soft))] p-2 text-primary">
-            <BookOpenCheck className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div>
-            <p className="brand-section-kicker">
-              {t('practiceContext.source', {
-                source: context.source === 'question-bank' ? t('practiceContext.library') : t('practiceContext.path'),
-              })}
-            </p>
-            <CardTitle className="text-xl">{t('practiceContext.title')}</CardTitle>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid gap-3 md:grid-cols-2">
-          <ContextItem label={t('practiceContext.topic')} value={context.topic} />
-          <ContextItem label={t('practiceContext.attempts')} value={`${context.attempts}`} />
-          <ContextItem label={t('practiceContext.answer')} value={context.studentAnswer || t('practiceContext.notRecorded')} />
-          <ContextItem label={t('practiceContext.hint')} value={context.hintViewed ? t('practiceContext.yes') : t('practiceContext.no')} />
-        </div>
-        {context.challengePrompt && (
-          <div className="rounded-md border bg-[hsl(var(--platform-surface-app))] p-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">{t('practiceContext.question')}</p>
-            <p className="mt-2 text-sm leading-6">{context.challengePrompt}</p>
-          </div>
-        )}
-        <div className="flex gap-2 rounded-md border bg-[hsl(var(--platform-surface-app))] p-3 text-sm leading-6 text-muted-foreground">
-          <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-          <p>
-            {t('practiceContext.help')}
-          </p>
-        </div>
-      </CardContent>
-    </Card>
+    <Group title={t('practiceContext.title')}>
+      <div className="px-4 py-3">
+        <p className="m-0 text-[13px] text-caption">
+          {t('practiceContext.source', {
+            source: context.source === 'question-bank' ? t('practiceContext.library') : t('practiceContext.path'),
+          })}
+        </p>
+        <dl className="m-0 mt-1 divide-y divide-hairline">
+          <Fact label={t('practiceContext.topic')}>{context.topic}</Fact>
+          {context.challengePrompt && (
+            <Fact label={t('practiceContext.question')}>
+              <MathRenderer plain>{context.challengePrompt}</MathRenderer>
+            </Fact>
+          )}
+          <Fact label={t('practiceContext.answer')}>
+            {context.studentAnswer ? (
+              <MathRenderer plain>{context.studentAnswer}</MathRenderer>
+            ) : (
+              t('practiceContext.notRecorded')
+            )}
+          </Fact>
+          <Fact label={t('practiceContext.attempts')}>{context.attempts}</Fact>
+          <Fact label={t('practiceContext.hint')}>
+            {context.hintViewed ? t('practiceContext.yes') : t('practiceContext.no')}
+          </Fact>
+        </dl>
+      </div>
+    </Group>
   )
 }
 
-function ContextItem({ label, value }: { label: string; value: string }) {
+function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="rounded-md border bg-[hsl(var(--platform-surface-app))] p-3">
-      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">{label}</p>
-      <p className="mt-1 text-sm font-semibold">{value}</p>
+    <div className="grid gap-0.5 py-2.5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
+      <dt className="text-[13px] leading-6 text-caption">{label}</dt>
+      <dd className="m-0 min-w-0 whitespace-pre-wrap break-words text-sm leading-6 text-ink">{children}</dd>
     </div>
   )
 }

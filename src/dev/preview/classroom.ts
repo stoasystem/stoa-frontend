@@ -47,15 +47,18 @@ export const classroomUnavailable = () => setting('classroom') === 'unavailable'
 /** How long the demo teacher takes to take a request asked for on this page. */
 export const TEACHER_JOINS_AFTER_MS = 8_000
 
+// The language of the link: signing in takes the account's own, which would undo `lang=de`.
+const teacherLanguage = setting('lang') ?? 'en'
+
 /** The demo teacher, signed in with `?role=teacher`. */
 export const demoTeacher: User = {
   id: 'demo-teacher-1',
   name: DEMO_TEACHER_NAME,
   email: 'anna.brunner@example.com',
   role: 'teacher',
-  preferredLanguage: 'en',
-  preferredLocale: 'en',
-  effectiveLocale: 'en',
+  preferredLanguage: teacherLanguage,
+  preferredLocale: teacherLanguage,
+  effectiveLocale: teacherLanguage,
   supportedLocales: ['de', 'en', 'fr', 'it'],
   emailVerificationStatus: 'verified',
   emailVerificationRequired: false,
@@ -141,7 +144,7 @@ export function demoTeacherRequestDetail(requestId: string): TeacherHelpRequestD
   return {
     requestId,
     conversationId: DEMO_HELP_CONVERSATION_ID,
-    student: { id: student.id, name: student.name, grade: 'Grade 9' },
+    student: { id: student.id, name: student.name, grade: 'grade_9_secondary' },
     // `helpSubject=none`: a request with no subject, which reader endpoints send as null (stoa-backend#637, #745).
     subject: setting('helpSubject') === 'none' ? null : 'math',
     status: state.status,

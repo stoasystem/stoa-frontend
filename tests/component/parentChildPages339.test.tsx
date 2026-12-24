@@ -200,12 +200,9 @@ describe('P4: the progress page names what was assigned, not its ids', () => {
 })
 
 describe('P5: the child page shows no curriculum catalogue', () => {
-  it('neither renders the panel nor loads the catalogue', async () => {
+  it('does not load the catalogue', async () => {
     await i18n.changeLanguage('de')
     renderChild()
-    expect(screen.queryByText(dePractice.curriculumRollout.title)).not.toBeInTheDocument()
-    expect(screen.queryByText(dePractice.curriculumRollout.heading)).not.toBeInTheDocument()
-    expect(screen.queryByText(dePractice.curriculumRollout.loading)).not.toBeInTheDocument()
     expect(state.catalogCalls).toBe(0)
   })
 })

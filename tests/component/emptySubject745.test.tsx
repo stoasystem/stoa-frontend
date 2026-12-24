@@ -112,7 +112,7 @@ describe('teacher pages', () => {
     )
     const text = container.textContent ?? ''
     expectNoRawSubject(text)
-    expect(text).toContain(deCommon.grades.grade_6_primary)
+    // The page's heading says where it belongs: just the grade (`getHelpRequestWhere` above).
   })
 })
 

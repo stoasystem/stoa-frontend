@@ -1,28 +1,27 @@
-import {
-  CalendarDays,
-  Clock,
-  GraduationCap,
-  Mail,
-  ShieldCheck,
-  UserRound,
-  type LucideIcon,
-} from 'lucide-react'
+import type { ReactNode } from 'react'
+import { CalendarDays } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import type { TFunction } from 'i18next'
-import { formattingLocale } from '@/i18n/languages'
+import { Group, Pill, Row } from '@/components/base'
 import { PageContainer } from '@/components/common/PageContainer'
 import { PageHeader } from '@/components/common/PageHeader'
 import { PageSkeleton } from '@/components/common/PageSkeleton'
-import { Badge } from '@/components/ui/badge'
+import { TeacherLoadError } from '@/components/teacher/TeacherLoadError'
 import { TeacherNotificationSettingsCard } from '@/components/teacher/TeacherNotificationSettingsCard'
+import { TEACHER_PAGE } from '@/components/teacher/surface'
 import { DeleteAccountGroup } from '@/features/account/DeleteAccountGroup'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useTeacherProfileQuery } from '@/hooks/teacher/useTeacherProfileQuery'
+import { formattingLocale } from '@/i18n/languages'
 import { DashboardLayout } from '@/layouts/DashboardLayout'
 import { normalTeacherSubjects, teacherSubjectLabel } from '@/lib/subjects'
+import { cn } from '@/lib/utils'
 import { WEEKDAYS, weekdayName } from '@/lib/weekdays'
 import type { TeacherProfile } from '@/types/teacher'
 
+/*
+ * The teacher's own account, as grouped lists like the student's /me: who
+ * they are, what they teach (changed on Availability, one row away), their
+ * notifications, and deleting the account last (#651).
+ */
 export function TeacherProfilePage() {
   const { t } = useTranslation('teacher')
   const profileQuery = useTeacherProfileQuery()
@@ -30,165 +29,89 @@ export function TeacherProfilePage() {
 
   return (
     <DashboardLayout>
-      <PageContainer className="space-y-7 p-0">
-        <PageHeader
-          eyebrow={t('profile.eyebrow')}
-          title={t('profile.title')}
-          description={t('profile.description')}
-        />
+      <PageContainer className={cn(TEACHER_PAGE, 'space-y-7')}>
+        <PageHeader title={t('profile.title')} description={t('profile.description')} />
         {profileQuery.isLoading && <PageSkeleton rows={4} />}
-        {profileQuery.isError && (
-          <p role="alert" className="text-sm text-destructive">{t('profile.loadFailed')}</p>
-        )}
+        {profileQuery.isError && <TeacherLoadError message={t('profile.loadFailed')} query={profileQuery} />}
         {profile && (
-          <section className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-            <IdentityCard profile={profile} />
-            <StatusCard profile={profile} />
-            <CoverageCard profile={profile} />
-          </section>
+          <>
+            <Group title={t('profile.accountTitle')}>
+              <Row
+                leading={{ kind: 'avatar', name: profile.name }}
+                title={profile.name}
+                subtitle={profile.email}
+                // Said only when it is something other than an account in use.
+                trailing={
+                  profile.accountStatus !== 'active' ? (
+                    <Pill tone="gold">
+                      {t(`profile.accountStatus.${profile.accountStatus}`, { defaultValue: profile.accountStatus })}
+                    </Pill>
+                  ) : undefined
+                }
+              />
+            </Group>
+            <TeachingGroup profile={profile} />
+          </>
         )}
         {/* Not behind the profile: the settings are read on their own. */}
         <TeacherNotificationSettingsCard />
-        {/* A teacher's account page: deleting the account sits last, as on /me (#651). */}
         <DeleteAccountGroup />
       </PageContainer>
     </DashboardLayout>
   )
 }
 
-function IdentityCard({ profile }: { profile: TeacherProfile }) {
-  const { t } = useTranslation('teacher')
-
-  return (
-    <Card className="border-primary/15 bg-[linear-gradient(135deg,hsl(var(--stoa-brand-card))_0%,hsl(var(--stoa-brand-burgundy-soft)_/_0.42)_100%)] shadow-[var(--platform-shadow-soft)]">
-      <CardHeader>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <p className="brand-section-kicker">{t('profile.eyebrow')}</p>
-            <CardTitle className="mt-2 text-3xl">{profile.name}</CardTitle>
-          </div>
-          <Badge variant="secondary">
-            {t(`profile.availabilityStatus.${profile.availabilityStatus}`, {
-              defaultValue: profile.availabilityStatus,
-            })}
-          </Badge>
-        </div>
-      </CardHeader>
-      <CardContent className="grid gap-3 sm:grid-cols-2">
-        <ProfileDetail icon={Mail} label={t('profile.email')} value={profile.email} />
-        <ProfileDetail icon={UserRound} label={t('profile.teacherId')} value={profile.userId} />
-      </CardContent>
-    </Card>
-  )
-}
-
-function StatusCard({ profile }: { profile: TeacherProfile }) {
+function TeachingGroup({ profile }: { profile: TeacherProfile }) {
   const { t, i18n } = useTranslation('teacher')
+  const subjects = normalTeacherSubjects(profile.subjects)
 
   return (
-    <Card className="border-border/70 bg-card/90 shadow-[var(--platform-shadow-card)]">
-      <CardHeader>
-        <CardTitle className="text-base">{t('profile.statusTitle')}</CardTitle>
-        <CardDescription>{t('profile.statusDescription')}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <ProfileDetail
-          icon={ShieldCheck}
-          label={t('profile.statusLabel')}
-          value={t(`profile.accountStatus.${profile.accountStatus}`, {
-            defaultValue: profile.accountStatus,
-          })}
-        />
-        <ProfileDetail
-          icon={CalendarDays}
-          label={t('profile.lastUpdated')}
-          value={formatDate(profile.updatedAt, i18n.language, t)}
-        />
-      </CardContent>
-    </Card>
-  )
-}
-
-function CoverageCard({ profile }: { profile: TeacherProfile }) {
-  const { t, i18n } = useTranslation('teacher')
-
-  return (
-    <Card className="border-border/70 bg-card/90 shadow-[var(--platform-shadow-card)] lg:col-span-2">
-      <CardHeader>
-        <CardTitle className="text-base">{t('profile.coverageTitle')}</CardTitle>
-        <CardDescription>{t('profile.coverageDescription')}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="rounded-md border border-border/70 bg-[hsl(var(--platform-surface-app))] p-3">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-            <GraduationCap className="h-4 w-4 text-primary" aria-hidden="true" />
-            {t('profile.subjects')}
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {profile.subjects.length === 0 && (
-              <p className="text-sm text-muted-foreground">{t('profile.noSubjects')}</p>
-            )}
-            {normalTeacherSubjects(profile.subjects).map((subject) => (
-              <Badge className="max-w-full break-words" variant="outline" key={subject}>
-                {teacherSubjectLabel(subject, t)}
-              </Badge>
+    <Group title={t('profile.teachingTitle')}>
+      <Fact label={t('profile.subjects')}>
+        {subjects.length === 0 ? (
+          <p className="m-0">{t('profile.noSubjects')}</p>
+        ) : (
+          <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+            {subjects.map((subject) => (
+              <li key={subject} className="flex">
+                <Pill tone="neutral">{teacherSubjectLabel(subject, t)}</Pill>
+              </li>
             ))}
-          </div>
-        </div>
-        <div className="rounded-md border border-border/70 bg-[hsl(var(--platform-surface-app))] p-3">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-            <Clock className="h-4 w-4 text-primary" aria-hidden="true" />
-            {t('profile.weeklyAvailability')}
-          </div>
-          <div className="mt-3 space-y-2">
-            {profile.weeklyAvailability.length === 0 && (
-              <p className="text-sm text-muted-foreground">{t('profile.noWeeklyHours')}</p>
-            )}
+          </ul>
+        )}
+      </Fact>
+      <Fact label={t('profile.weeklyAvailability')}>
+        {profile.weeklyAvailability.length === 0 ? (
+          <p className="m-0">{t('profile.noWeeklyHours')}</p>
+        ) : (
+          <ul className="m-0 list-none space-y-0.5 p-0">
             {profile.weeklyAvailability.map((slot) => (
-              <p
-                className="text-sm font-semibold text-foreground"
-                key={`${slot.dayOfWeek}-${slot.startTime}-${slot.endTime}`}
-              >
+              <li key={`${slot.dayOfWeek}-${slot.startTime}-${slot.endTime}`}>
                 {formatWeekday(slot.dayOfWeek, i18n.language)} · {slot.startTime}–{slot.endTime}
-              </p>
+              </li>
             ))}
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+          </ul>
+        )}
+      </Fact>
+      <Row
+        to="/teacher/availability"
+        leading={{ kind: 'icon', icon: CalendarDays }}
+        title={t('profile.changeAvailability')}
+        // A paused teacher gets no requests (#768): said beside the way to switch it back.
+        trailing={profile.availabilityStatus === 'paused' ? <Pill tone="gold">{t('profile.paused')}</Pill> : undefined}
+      />
+    </Group>
   )
 }
 
-function ProfileDetail({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: LucideIcon
-  label: string
-  value: string
-}) {
+/** A row that shows all it holds: a `Row` cuts its subtitle, and hours cut off are hours not said. */
+function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex gap-3 rounded-md border border-border/70 bg-[hsl(var(--platform-surface-app))] p-3">
-      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[hsl(var(--stoa-brand-burgundy-soft))] text-primary">
-        <Icon className="h-4 w-4" aria-hidden="true" />
-      </div>
-      <div className="min-w-0">
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">{label}</p>
-        <p className="mt-1 break-words text-sm font-semibold text-foreground">{value}</p>
-      </div>
+    <div className="grid gap-1 px-4 py-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4">
+      <p className="m-0 text-[15px] leading-[1.45] font-medium text-ink">{label}</p>
+      <div className="min-w-0 text-[15px] leading-[1.45] text-caption">{children}</div>
     </div>
   )
-}
-
-function formatDate(value: string | undefined, language: string, t: TFunction) {
-  if (!value) return t('profile.notProvided')
-
-  return new Intl.DateTimeFormat(formattingLocale(language), {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  }).format(new Date(value))
 }
 
 // The editor saves `monday`…`sunday`; older rows may carry 0–6 from Sunday

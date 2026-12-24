@@ -185,16 +185,18 @@ describe('a teacher\'s Requests', () => {
     expect(within(atRisk).getByText('At risk')).toHaveAttribute('data-tone', 'gold')
     expect(within(breached).getByText('Overdue')).toHaveAttribute('data-tone', 'danger')
 
-    // Every priority is named, not only high; the trailing pill is for wide screens.
-    const pill = within(breached).getByText('Low priority', { selector: '[data-tone]' })
-    expect(pill).toHaveClass('hidden', 'sm:inline-flex')
+    // A priority that is not the everyday one is marked; the everyday one is not.
+    const pill = within(breached).getByText('Low priority')
     expect(pill).toHaveAttribute('data-tone', 'neutral')
-    // On a phone the priority and a short time lead the subtitle instead.
-    const phoneMeta = breached.querySelector('[data-phone-meta]')
-    expect(phoneMeta).toHaveClass('sm:hidden')
-    expect(phoneMeta?.querySelector('time')).toHaveAttribute('dateTime', '2026-09-28T08:00:00Z')
-    expect(phoneMeta).toHaveTextContent(/^Low · /)
-    expect(atRisk.querySelector('[data-phone-meta]')).not.toHaveTextContent(/Low|Normal|High/)
+    expect(atRisk).not.toHaveTextContent(/priority/)
+    // On a phone the pills and a short time stand on their own line under the
+    // text, so the name and the question keep the row's width.
+    const time = breached.querySelector('[data-phone-time]')
+    expect(time).toHaveClass('lg:hidden')
+    expect(time).toHaveAttribute('dateTime', '2026-09-28T08:00:00Z')
+    expect(time?.parentElement).toContainElement(pill)
+    expect(time?.parentElement?.parentElement).toHaveClass('flex-col', 'lg:flex-row')
+    expect(breached.querySelector('[data-row-subtitle]')).not.toContainElement(time as HTMLElement)
   })
 })
 
@@ -213,9 +215,9 @@ describe('a teacher\'s request detail', () => {
     expect(document.querySelector('[data-first-action]')).toHaveTextContent(/^First teacher action: .*\d/)
   })
 
-  it('says when no teacher has acted yet', () => {
+  it('leaves the line out while no teacher has acted yet', () => {
     renderAs('teacher', '/teacher/requests/r-1', <HelpRequestDetailCard request={detail} />)
-    expect(document.querySelector('[data-first-action]')).toHaveTextContent('First teacher action: not recorded yet')
+    expect(document.querySelector('[data-first-action]')).toBeNull()
   })
 })
 

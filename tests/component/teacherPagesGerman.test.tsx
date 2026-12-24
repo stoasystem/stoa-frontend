@@ -1,7 +1,7 @@
 /**
  * The teacher pages the #162 walkthrough found in English (app-planet,
  * 2026-10-10) and main had not reached yet: the availability editor with its
- * subject options and summary, the reply composer and the practice context
+ * subject options, the reply composer and the practice context
  * (the AI teacher tools are gone since #704). Rendered in German, with every
  * new key checked in all four languages.
  */
@@ -12,7 +12,6 @@ import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { PracticeRequestContextCard } from '@/components/teacher/PracticeRequestContextCard'
-import { TeacherAvailabilitySummary } from '@/components/teacher/TeacherAvailabilitySummary'
 import { TeacherReplyComposer } from '@/features/teacherReply/TeacherReplyComposer'
 import { useTeacherReply } from '@/features/teacherReply/useTeacherReply'
 import { TeacherSubjectSelector } from '@/components/teacher/TeacherSubjectSelector'
@@ -36,17 +35,6 @@ beforeEach(async () => {
 })
 
 describe('the teacher pages in German', () => {
-  it('shows availability with German weekdays and subject names', () => {
-    render(wrap(
-      <TeacherAvailabilitySummary
-        availability={{ subjects: ['math'], weeklyAvailability: [{ dayOfWeek: 'friday', startTime: '16:00', endTime: '18:00' }] } as never}
-      />,
-    ))
-    expect(screen.getByText('Aktuelle Verfügbarkeit')).toBeInTheDocument()
-    expect(screen.getByText('Fächer: Mathematik')).toBeInTheDocument()
-    expect(screen.getByText('Freitag: 16:00–18:00')).toBeInTheDocument()
-  })
-
   it('reads the subject options in German and keeps the values it sends', async () => {
     const changes: string[][] = []
     render(wrap(<TeacherSubjectSelector selectedSubjects={[]} onChange={(next) => changes.push(next)} />))
@@ -84,7 +72,7 @@ describe('the new teacher keys exist in all four languages', () => {
   }
 
   it('availability, reply and practice context', () => {
-    const groups = ['availability.editor', 'availability.summary', 'reply', 'practiceContext']
+    const groups = ['availability.editor', 'reply', 'practiceContext']
     const keys = groups.flatMap((group) =>
       leaves(group.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], deTeacher), group),
     )

@@ -66,13 +66,12 @@ describe('the three states', () => {
     renderPage()
     const card = await statusCard()
     expect(card.getByRole('status')).toHaveTextContent('Sie sind pausiert')
-    expect(card.getByText(/Lernende sehen Sie nicht, und Ihnen werden keine neuen Hilfeanfragen zugewiesen\./)).toBeInTheDocument()
+    expect(card.getByText(/Lernende sehen Sie nicht, und Sie erhalten keine neuen Hilfeanfragen\./)).toBeInTheDocument()
     expect(card.getByRole('button', { name: 'Wieder Anfragen annehmen' })).toBeEnabled()
     // Above the form: the first thing a teacher sent here by the bell sees.
     const form = screen.getByRole('button', { name: 'Verfügbarkeit speichern' })
     expect(card.getByRole('button', { name: 'Wieder Anfragen annehmen' }).compareDocumentPosition(form))
       .toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(screen.getByText('Status: pausiert')).toBeInTheDocument()
   })
 
   it('available: says students see them only while STOA is open, and offers to pause', async () => {
@@ -80,10 +79,9 @@ describe('the three states', () => {
     renderPage()
     const card = await statusCard()
     expect(card.getByRole('status')).toHaveTextContent('Sie nehmen Anfragen an')
-    expect(card.getByText(/Etwa 5 Minuten nach dem Schliessen sehen Lernende Sie nicht mehr\./)).toBeInTheDocument()
-    expect(card.getByText('Die wöchentlichen Zeitfenster unten schalten das nicht ein oder aus.')).toBeInTheDocument()
+    expect(card.getByText(/etwa 5 Minuten nach dem Schliessen sehen Lernende Sie nicht mehr\./)).toBeInTheDocument()
+    expect(card.getByText(/Die wöchentlichen Zeitfenster unten ändern daran nichts\./)).toBeInTheDocument()
     expect(card.getByRole('button', { name: 'Pausieren' })).toBeEnabled()
-    expect(screen.getByText('Status: nimmt Anfragen an')).toBeInTheDocument()
   })
 
   it('never set: not taking requests yet, and saving subjects or hours starts it too', async () => {
@@ -93,7 +91,6 @@ describe('the three states', () => {
     expect(card.getByRole('status')).toHaveTextContent('Sie nehmen noch keine Anfragen an')
     expect(card.getByText(/speichern Sie unten Ihre Fächer und Zeitfenster/)).toBeInTheDocument()
     expect(card.getByRole('button', { name: 'Anfragen annehmen' })).toBeEnabled()
-    expect(screen.getByText('Status: noch nicht gestartet')).toBeInTheDocument()
   })
 })
 
@@ -107,7 +104,6 @@ describe('switching', () => {
     expect(patch).toHaveBeenCalledTimes(1)
     expect(patch).toHaveBeenCalledWith('/teachers/me/availability', { status: 'available' })
     expect(card.getByRole('button', { name: 'Pausieren' })).toBeInTheDocument()
-    expect(screen.getByText('Status: nimmt Anfragen an')).toBeInTheDocument()
   })
 
   it('pauses with PATCH { status: "paused" } alone', async () => {
@@ -185,17 +181,12 @@ describe('the copy', () => {
     'availability.dispatch.explain.unset',
     'availability.dispatch.explain.available',
     'availability.dispatch.explain.paused',
-    'availability.dispatch.online',
-    'availability.dispatch.hoursAreNotStatus',
+    'availability.dispatch.rules',
     'availability.dispatch.action.start',
     'availability.dispatch.action.resume',
     'availability.dispatch.action.pause',
     'availability.dispatch.saving',
     'availability.dispatch.saveFailed',
-    'availability.summary.status',
-    'availability.summary.statusName.unset',
-    'availability.summary.statusName.available',
-    'availability.summary.statusName.paused',
   ]
 
   it.each(['de', 'en', 'fr', 'it'])('is there in %s', (language) => {

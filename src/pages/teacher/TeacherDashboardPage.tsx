@@ -6,7 +6,9 @@ import { PageContainer } from '@/components/common/PageContainer'
 import { PageHeader } from '@/components/common/PageHeader'
 import { HelpRequestList } from '@/components/teacher/HelpRequestList'
 import { TeacherDashboardSkeleton } from '@/components/teacher/TeacherDashboardSkeleton'
+import { TeacherLoadError } from '@/components/teacher/TeacherLoadError'
 import { TeacherStatsCards } from '@/components/teacher/TeacherStatsCards'
+import { TEACHER_PAGE } from '@/components/teacher/surface'
 import { TEACHER_PRACTICE_PATH } from '@/features/assignPractice/practicePath'
 import {
   TeacherRequestFilters,
@@ -21,6 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useTeacherHelpRequestsQuery } from '@/hooks/teacher/useTeacherHelpRequestsQuery'
 import { useTeacherStatsQuery } from '@/hooks/teacher/useTeacherStatsQuery'
 import { DashboardLayout } from '@/layouts/DashboardLayout'
+import { isOpenHelpRequest } from '@/types/teacherHelp'
 
 export function TeacherDashboardPage() {
   const { t } = useTranslation('teacher')
@@ -29,19 +32,24 @@ export function TeacherDashboardPage() {
   const [filter, setFilter] = useState<TeacherRequestFilter>('all')
   const requests = requestsQuery.data?.items ?? []
   const filteredRequests = useMemo(
-    () => (filter === 'all' ? requests : requests.filter((request) => request.status === filter)),
+    () =>
+      filter === 'all'
+        ? // The server sorts by when a request came in, whatever became of it.
+          // What still waits comes first here; within each part its order stays.
+          [...requests].sort((a, b) => Number(isOpenHelpRequest(b.status)) - Number(isOpenHelpRequest(a.status)))
+        : requests.filter((request) => request.status === filter),
     [filter, requests],
   )
 
   return (
     <DashboardLayout>
-      <PageContainer className="max-w-[920px] p-0">
+      <PageContainer className={TEACHER_PAGE}>
         <PageHeader
           title={t('dashboardTitle')}
           description={t('dashboardDescription')}
         />
         {requestsQuery.isLoading && <TeacherDashboardSkeleton showHeader={false} />}
-        {requestsQuery.isError && <p role="alert" className="text-sm text-red">{t('loadRequestsFailed')}</p>}
+        {requestsQuery.isError && <TeacherLoadError message={t('loadRequestsFailed')} query={requestsQuery} />}
         {requestsQuery.data && (
           <div className="flex flex-col gap-[22px]">
             {/* Card 020: the classroom queue is withdrawn until it has a backend.

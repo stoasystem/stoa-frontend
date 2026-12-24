@@ -321,7 +321,7 @@ describe('the teacher’s list', () => {
     status: 'pending', createdAt: '2026-11-17T10:00:00Z', mode,
   })
 
-  it('marks each request’s mode, an older one as text', () => {
+  it('marks only the classroom: a text answer is the usual, and what an older one is', () => {
     render(
       <I18nextProvider i18n={i18n}>
         <MemoryRouter>
@@ -332,8 +332,6 @@ describe('the teacher’s list', () => {
     const modes = [...document.querySelectorAll('[data-help-mode]')].map((node) => [node.getAttribute('data-help-mode'), node.textContent])
     expect(modes).toEqual([
       ['classroom', de.helpMode.classroom],
-      ['text', de.helpMode.text],
-      ['text', de.helpMode.text],
     ])
   })
 })
