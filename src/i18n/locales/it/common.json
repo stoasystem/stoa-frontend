@@ -161,8 +161,10 @@
       "open": "Elimina il mio account",
       "consequences": "L’eliminazione del tuo account è definitiva. Il tuo storico di apprendimento, i tuoi progressi e le tue conversazioni vengono eliminati insieme all’account.",
       "consequences_formal": "L’eliminazione del tuo account è definitiva. Il tuo storico di apprendimento, i tuoi progressi e le tue conversazioni vengono eliminati insieme all’account.",
-      "parentLinks": "Anche i collegamenti con i tuoi figli vengono rimossi.",
-      "parentLinks_formal": "Anche i collegamenti con i tuoi figli vengono rimossi.",
+      "consequencesParent": "L’eliminazione del tuo account è definitiva. I report settimanali creati per te vengono eliminati insieme all’account.",
+      "consequencesParent_formal": "L’eliminazione del tuo account è definitiva. I report settimanali creati per te vengono eliminati insieme all’account.",
+      "parentLinks": "Anche i collegamenti con i tuoi figli vengono rimossi. I loro account e i loro progressi restano.",
+      "parentLinks_formal": "Anche i collegamenti con i tuoi figli vengono rimossi. I loro account e i loro progressi restano.",
       "confirmLabel": "Per confermare, digita {{word}}",
       "confirmLabel_formal": "Per confermare, digita {{word}}",
       "fallbackWord": "elimina",
@@ -342,10 +344,10 @@
       "title": "Cambia la password"
     },
     "childHistory": {
-      "title": "Cronologia di apprendimento del figlio"
+      "title": "Storico di apprendimento"
     },
     "childProgress": {
-      "title": "Spiegazioni delle assegnazioni"
+      "title": "Esercizi"
     },
     "childReport": {
       "title": "Report settimanale"

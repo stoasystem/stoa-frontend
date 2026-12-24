@@ -161,8 +161,10 @@
       "open": "Mein Konto löschen",
       "consequences": "Das Löschen deines Kontos lässt sich nicht rückgängig machen. Dein Lernverlauf, dein Fortschritt und deine Gespräche werden mit ihm gelöscht.",
       "consequences_formal": "Das Löschen Ihres Kontos lässt sich nicht rückgängig machen. Ihr Lernverlauf, Ihr Fortschritt und Ihre Gespräche werden mit ihm gelöscht.",
-      "parentLinks": "Auch die Verknüpfungen mit deinen Kindern werden aufgehoben.",
-      "parentLinks_formal": "Auch die Verknüpfungen mit Ihren Kindern werden aufgehoben.",
+      "consequencesParent": "Das Löschen deines Kontos lässt sich nicht rückgängig machen. Die für dich erstellten Wochenberichte werden mit ihm gelöscht.",
+      "consequencesParent_formal": "Das Löschen Ihres Kontos lässt sich nicht rückgängig machen. Die für Sie erstellten Wochenberichte werden mit ihm gelöscht.",
+      "parentLinks": "Auch die Verknüpfungen mit deinen Kindern werden aufgehoben. Deren Konten und deren Lernfortschritt bleiben bestehen.",
+      "parentLinks_formal": "Auch die Verknüpfungen mit Ihren Kindern werden aufgehoben. Deren Konten und deren Lernfortschritt bleiben bestehen.",
       "confirmLabel": "Gib zur Bestätigung {{word}} ein",
       "confirmLabel_formal": "Geben Sie zur Bestätigung {{word}} ein",
       "fallbackWord": "löschen",
@@ -342,10 +344,10 @@
       "title": "Passwort ändern"
     },
     "childHistory": {
-      "title": "Lernverlauf des Kindes"
+      "title": "Lernverlauf"
     },
     "childProgress": {
-      "title": "Erklärungen zu Aufgaben"
+      "title": "Übungen"
     },
     "childReport": {
       "title": "Wochenbericht"

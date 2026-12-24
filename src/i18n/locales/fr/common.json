@@ -161,8 +161,10 @@
       "open": "Supprimer mon compte",
       "consequences": "La suppression de ton compte est définitive. Ton historique d’apprentissage, ta progression et tes conversations sont supprimés avec lui.",
       "consequences_formal": "La suppression de votre compte est définitive. Votre historique d’apprentissage, votre progression et vos conversations sont supprimés avec lui.",
-      "parentLinks": "Les liens avec tes enfants prennent fin eux aussi.",
-      "parentLinks_formal": "Les liens avec vos enfants prennent fin eux aussi.",
+      "consequencesParent": "La suppression de ton compte est définitive. Les rapports hebdomadaires créés pour toi sont supprimés avec lui.",
+      "consequencesParent_formal": "La suppression de votre compte est définitive. Les rapports hebdomadaires créés pour vous sont supprimés avec lui.",
+      "parentLinks": "Les liens avec tes enfants prennent fin eux aussi. Leurs comptes et leurs progrès sont conservés.",
+      "parentLinks_formal": "Les liens avec vos enfants prennent fin eux aussi. Leurs comptes et leurs progrès sont conservés.",
       "confirmLabel": "Pour confirmer, saisis {{word}}",
       "confirmLabel_formal": "Pour confirmer, saisissez {{word}}",
       "fallbackWord": "supprimer",
@@ -342,10 +344,10 @@
       "title": "Changer le mot de passe"
     },
     "childHistory": {
-      "title": "Historique d’apprentissage de l’enfant"
+      "title": "Historique d’apprentissage"
     },
     "childProgress": {
-      "title": "Explications des activités"
+      "title": "Exercices"
     },
     "childReport": {
       "title": "Rapport hebdomadaire"

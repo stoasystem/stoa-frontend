@@ -161,8 +161,10 @@
       "open": "Delete my account",
       "consequences": "Deleting your account can't be undone. Your learning history, your progress and your conversations are deleted with it.",
       "consequences_formal": "Deleting your account can't be undone. Your learning history, your progress and your conversations are deleted with it.",
-      "parentLinks": "The links to your children end as well.",
-      "parentLinks_formal": "The links to your children end as well.",
+      "consequencesParent": "Deleting your account can’t be undone. The weekly reports made for you are deleted with it.",
+      "consequencesParent_formal": "Deleting your account can’t be undone. The weekly reports made for you are deleted with it.",
+      "parentLinks": "The links to your children end as well. Their accounts and their learning progress stay.",
+      "parentLinks_formal": "The links to your children end as well. Their accounts and their learning progress stay.",
       "confirmLabel": "To confirm, type {{word}}",
       "confirmLabel_formal": "To confirm, type {{word}}",
       "fallbackWord": "delete",
@@ -342,10 +344,10 @@
       "title": "Change your password"
     },
     "childHistory": {
-      "title": "Child learning history"
+      "title": "Learning history"
     },
     "childProgress": {
-      "title": "Assignment explanations"
+      "title": "Practice"
     },
     "childReport": {
       "title": "Weekly report"
