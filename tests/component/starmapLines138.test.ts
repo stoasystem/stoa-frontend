@@ -159,6 +159,37 @@ describe('连线按两端状态分画法', () => {
   })
 })
 
+describe('引路的光点走向下一颗（#908）', () => {
+  /** 静止时光点停在一段的正中；星 i 在 x = 50 + 100i。 */
+  const dotsAt = (states: number[], regionNext?: Int32Array) => {
+    const { scene: base, frame } = scene(states, states.map((s) => (s === STATE_LIT ? 1 : 0)))
+    const figures = base.figures!.map((figure) => ({ ...figure, segKind: new Uint8Array(states.length - 1) }))
+    const starNumber = Uint16Array.from(states, (_, i) => i + 1)
+    const { ctx } = recorder()
+    let at = 0
+    const dots: number[] = []
+    // 推荐路线是渐变的带子，记录器没有的画法在这里补空。
+    const canvas = new Proxy(Object.assign(ctx, { arc: (x: number) => { at = x }, fill: () => { if (ctx.fillStyle === FLAT_INK.lineWalked) dots.push(at) } }), {
+      get: (own, key) => (key in own ? own[key as keyof typeof own] : () => ({ addColorStop() {} })),
+    })
+    drawFigures(canvas, { ...base, figures, starNumber, regionNext }, frame, FLAT_INK, () => 1, undefined, { box: 25, reach: () => 8 })
+    return dots
+  }
+
+  it('推荐的那颗不紧跟在点亮的后面：光点在通向它的那段，不在通向第一颗未点亮的那段', () => {
+    const states = [STATE_LIT, STATE_READY, STATE_READY, STATE_WAITING]
+    const dots = dotsAt(states, Int32Array.of(2))
+    expect(dots).toHaveLength(1)
+    expect(dots[0]).toBeCloseTo(200)
+    expect(dotsAt(states, Int32Array.of(1))[0]).toBeCloseTo(100)
+  })
+
+  it('没有下一颗、或场景没给时不画光点', () => {
+    expect(dotsAt([STATE_LIT, STATE_LIT], Int32Array.of(-1))).toEqual([])
+    expect(dotsAt([STATE_LIT, STATE_READY])).toEqual([])
+  })
+})
+
 describe('学习中的星画进度弧', () => {
   it('从正上方顺时针，弧长 = progress，夹在 0..1', () => {
     expect(progressArc(0.25)).toEqual({ from: -Math.PI / 2, to: 0 })

@@ -41,7 +41,6 @@ import { BREATHE, breathAt, easeStandard, motionPolicy, type MotionPolicy } from
 import {
   REGION_ACTIVE,
   REGION_DONE,
-  REGION_LOCKED,
   REGION_STARTED,
   REGION_UNTOUCHED,
   STATE_IN_PROGRESS,
@@ -55,7 +54,7 @@ import {
   type StarMapRenderer,
   type StarMapTheme,
 } from '@/features/starmap/render/types'
-import { regionById, glowingNext, regionProgress, type RegionState } from '@/features/starmap/constellation/regions'
+import { nextStarOf, regionById, regionProgress, type RegionState } from '@/features/starmap/constellation/regions'
 import { ATTN } from '@/lib/attention'
 import { createLightFlow, IGNITE_ROLES, igniteAt, igniteMs, type LightFlow } from '@/motion'
 import { liveKinds, starReach, unlockMs, type LiveKind } from '@/features/starmap/render/constellation137'
@@ -559,6 +558,8 @@ export class StarMapEngine {
   private carouselReach = 0
   private turnGoal = -1
   private carouselWish: string | null = null
+  /** 学生自己转过转盘（换学科时清掉）：之后等着点亮的星不再把它转走。 */
+  private carouselTurned = false
   private carouselSent = ''
   /** 这一帧的转盘效果（1 = 完整转盘，0 = 没有），以及按天区的样子，交给渲染器。 */
   private carouselAmount = 0
@@ -639,6 +640,7 @@ export class StarMapEngine {
         if (this.figured && !target.frame && this.viewport.width > 0) {
           // 卡 138 A：换到另一科的那座（跳转要的，否则它的推荐星座），转过去。
           this.centred = map.subject.subjectId
+          this.carouselTurned = false
           this.turnTo(this.carouselRegionFor(map.subject.subjectId))
           this.invalidate()
           return
@@ -891,15 +893,14 @@ export class StarMapEngine {
       const nebula = scene.nebulae[n]
       if (regionById(nebula.topicId)) {
         const progress = regionProgress(map, nebula.topicId)
-        const locked = progress.state === 'untouched' && progress.startUnitId === null && progress.startBlockedBy !== null
-        scene.regionState[n] = locked ? REGION_LOCKED : REGION_STATE_INDEX[progress.state]
-        scene.regionStart[n] = progress.startUnitId ? (starIndex.get(progress.startUnitId) ?? -1) : -1
+        scene.regionState[n] = REGION_STATE_INDEX[progress.state]
+        scene.regionStart[n] = progress.nextUnitId ? (starIndex.get(progress.nextUnitId) ?? -1) : -1
       } else {
         scene.regionState[n] = nebula.lit === nebula.total && nebula.total > 0 ? REGION_DONE : nebula.lit > 0 ? REGION_STARTED : REGION_UNTOUCHED
       }
     }
     // 星序：重组表的星序在前，表外落到本区的按 order 接在后面（RegionShell 的 regionMembers）。不画出来：描金按它定方向，
-    // 呼吸的那一颗（glowingNext）按它挑。
+    // 呼吸的那一颗（nextStarOf）按它挑。
     const byNebula = new Map<string, Star[]>()
     for (const star of map.stars) byNebula.set(star.nebulaId, [...(byNebula.get(star.nebulaId) ?? []), star])
     for (const [nebulaId, members] of byNebula) {
@@ -912,7 +913,7 @@ export class StarMapEngine {
         if (i !== undefined) scene.starNumber![i] = k + 1
       })
       const n = this.nebulaIndex.get(nebulaId)
-      const next = glowingNext(members, regionById(nebulaId) ? regionProgress(map, nebulaId) : null)
+      const next = nextStarOf(members)
       if (n !== undefined && next) scene.regionNext[n] = starIndex.get(next.unitId) ?? -1
     }
   }
@@ -1257,6 +1258,7 @@ export class StarMapEngine {
     if (!this.carouselOn()) return
     const from = this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion()
     if (from < 0) return
+    this.carouselTurned = true
     this.turnTo(ringNeighbour(Array.from(this.regionCx), from, dir))
   }
 
@@ -1271,6 +1273,12 @@ export class StarMapEngine {
       return
     }
     this.turnTo(n)
+  }
+
+  /** 转盘停到有星等着点亮的那座（#908）。covered：星座树盖着转盘，学生看不见它动；看得见、又自己转过的不动。 */
+  standOnWaiting(regionId: string, covered: boolean): void {
+    if ((this.carouselTurned && !covered) || (this.drewFirstFrame && this.carouselRegion === regionId)) return
+    this.carouselTo(regionId)
   }
 
   /** 卡 138 A：信息卡顶到舞台底的高度，CSS px：正中星座框让出它。 */
@@ -1355,6 +1363,7 @@ export class StarMapEngine {
     this.focusNebula = index
     if (index >= 0 && this.carouselOn()) {
       // 卡 138 A：键盘落到一个星座区上，转盘转到它。
+      this.carouselTurned = true
       if (index !== (this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion())) this.turnTo(index)
     } else if (index >= 0 && this.scene && this.target.layer !== 'star' && this.viewport.width > 0) {
       const nebula = this.scene.nebulae[index]
@@ -1522,6 +1531,7 @@ export class StarMapEngine {
     const dy = y - this.dragging.y
     // 卡 138 A：第 1 级横向拖动是转转盘，正中附近手指下的星座跟着手走；竖向不动。
     if (this.carouselOn()) {
+      this.carouselTurned = true
       this.swipe ??= { from: this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion() }
       this.turnGoal = -1
       const slotPx = Math.max(1, carouselLook(1, this.slot(), this.phone()).dx)
@@ -2270,7 +2280,7 @@ export class StarMapEngine {
     return this.ringSafe({ cx: nearestCopy(this.regionCx[n] ?? 0.5, this.view.cx, this.wrap), cy: this.regionCy[n] ?? 0.5, k: this.carouselK(), fx: slot.cx / width, fy: height > 0 ? slot.cy / height : 0.5 })
   }
 
-  /** 卡 138 A：这个学科转盘该停哪座：跳转要的、镜头已在这科里的那座，否则推荐星座。 */
+  /** 卡 138 A：这个学科转盘该停哪座：跳转要的、镜头已在这科里的那座，否则下一步所在的那座。 */
   private carouselRegionFor(subjectId: string): number {
     const inSubject = (n: number) => n >= 0 && this.skyGalaxies[this.nebulaGalaxy[n]]?.subjectId === subjectId
     const wish = this.carouselWish !== null ? (this.nebulaIndex.get(this.carouselWish) ?? -1) : -1
@@ -2720,6 +2730,7 @@ export class StarMapEngine {
       const n = this.carouselHit(x, y)
       if (n < 0) return
       const centre = this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion()
+      this.carouselTurned = true
       if (n !== centre) this.turnTo(n)
       else if (!this.options.onOpenCluster?.(this.nebulaIds[n])) this.request({ layer: 'nebula', nebulaId: this.nebulaIds[n] }, 'fly')
       return
@@ -3175,7 +3186,7 @@ export class StarMapEngine {
 
   /**
    * 卡 139 补：名字写成「下一步：…」的那颗：第 2 级是呼吸的那颗（对准的星座里该去的），第 1 级是转盘正中那座
-   * 里该去的；选中一颗星（第 3 级）后不写，随第 3 级淡出。星座锁着或全点亮了就没有。
+   * 里该去的；选中一颗星（第 3 级）后不写，随第 3 级淡出。全点亮了就没有。
    */
   private nextName(): { star: number; alpha: number } | undefined {
     const next = this.scene?.regionNext

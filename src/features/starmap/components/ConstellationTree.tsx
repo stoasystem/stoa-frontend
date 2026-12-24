@@ -23,7 +23,7 @@ import type { PlanetBody } from '@/features/solarSystem/planetArt'
 import { readTheme } from '@/features/starmap/components/StarMapView'
 import { subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import { EdgeHint, HINT_HEIGHT, HINT_ROOM, HintLines, LinkHeading, LinkLine, WayOut, type TreeHint, type TreeLink } from '@/features/starmap/components/TreeLinks'
-import { inRegion, membersOf, regionById, regionProgress, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
+import { inRegion, membersOf, nextStepOf, regionById, regionProgress, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import { CARD_COST, cardHeight, inSight, placeCard, scrollStops, type Tied } from '@/features/starmap/fold/cardPlace'
 import { foldConstellations, prerequisiteFarAhead, type ConstellationBand } from '@/features/starmap/fold/constellationFold'
 import { dependencyRoutes, directNeeds } from '@/features/starmap/fold/dependencies'
@@ -122,7 +122,7 @@ function treeLook(p: RegionProgress, next: boolean): TreeLook {
   if (next) return 'next'
   if (p.state === 'done') return 'done'
   if (p.state === 'active' || p.state === 'started') return 'active'
-  return p.startBlockedBy ? 'later' : 'open'
+  return p.learnFirst ? 'later' : 'open'
 }
 
 /** 树上的一座：一颗星球，外圈是进度。 */
@@ -292,7 +292,6 @@ export function ConstellationTree({
   map,
   subjectId,
   subjectName,
-  homeId,
   wide,
   width,
   top,
@@ -307,8 +306,6 @@ export function ConstellationTree({
   map: StarMap
   subjectId: string
   subjectName: string
-  /** 推荐接着学的那一座。 */
-  homeId: string | null
   wide: boolean
   width: number
   /** 树占的竖向范围，舞台 CSS px。 */
@@ -369,21 +366,14 @@ export function ConstellationTree({
   const height = Math.max(0, bottom - top)
   const byId = new Map(progress.map((p) => [p.region.regionId, p]))
   const nodeOf = new Map(placed.nodes.map((n) => [n.id, n]))
-  // The page's home may sit in Foundations (below the student's year, folded away): the tree's next one is then
-  // picked among the constellations it draws, the way carouselHome picks -- in progress first, then the one with a
-  // recommended star, then the first with somewhere to start.
-  const home = ((): string | null => {
-    const drawnHere = (id: string) => ['view', 'gap'].includes(nodeOf.get(id)?.band ?? '')
-    if (homeId && drawnHere(homeId)) return homeId
-    const open = progress.filter((p) => drawnHere(p.region.regionId) && p.state !== 'done')
-    const withStart = open.filter((p) => p.startUnitId !== null)
-    const recommended = map.stars.filter((star) => star.recommendation)
-    const pick =
-      open.find((p) => p.state === 'active') ??
-      withStart.find((p) => recommended.some((star) => inRegion(star, p.region))) ??
-      withStart[0]
-    return pick?.region.regionId ?? null
-  })()
+  // Folded away since (Foundations closed, or the recommendation moved on and left it): no longer picked or pointed at.
+  // One still to be unfolded waits in `goingTo`, not here.
+  if (picked !== null && !nodeOf.has(picked)) setPicked(null)
+  if (hover !== null && !nodeOf.has(hover)) setHover(null)
+  // The subject's next step. The one with the recommendation is always drawn (`foldConstellation`); without a
+  // recommendation it may be folded away, and then there is no ship until Foundations is opened.
+  const step = nextStepOf(map, subjectId)?.region?.regionId
+  const home = step && nodeOf.has(step) ? step : null
   const frame = useRef<HTMLDivElement>(null)
   const [theme, setTheme] = useState<StarMapTheme | null>(null)
   useEffect(() => {
@@ -545,14 +535,14 @@ export function ConstellationTree({
   const hintCaption = (kind: 'needs' | 'leads', link: TreeLink) => link.several ? null : [t(kind === 'needs' ? 'tree.buildsOn' : 'tree.leadsTo'), link.subject?.name].filter(Boolean).join(' · ')
   /** What a hint says large: the constellation, or how many of the other subject. */
   const hintName = (kind: 'needs' | 'leads', link: TreeLink) => link.several ? t('tree.acrossSeveral', { relation: t(kind === 'needs' ? 'tree.buildsOn' : 'tree.leadsTo'), subject: link.label, count: link.several.count }) : link.label
-  const homeRoute = home && !done(byId.get(home)) && !drawnSteps.some((step) => step.to === home) ? home : null
+  const homeRoute = home && !drawnSteps.some((step) => step.to === home) ? home : null
   const homeStep = drawnSteps.find((step) => step.to === home)
   const homeFrom = homeRoute === null ? null : (nodeOf.get(homeRoute)?.from ?? PLANET)
   const homePath = useMemo(
     () => (homeRoute === null || homeFrom === null ? undefined : [...flights([{ from: homeFrom, to: homeRoute }], routePaths).values()][0]),
     [routePaths, homeRoute, homeFrom],
   )
-  const shipRoute = homeRoute ? homePath : homeStep && !done(byId.get(home!)) ? flown(homeStep) : undefined
+  const shipRoute = homeRoute ? homePath : homeStep ? flown(homeStep) : undefined
   // 往上滚的树从地面看起；下一座不在画面里时，滚到看得见它。
   const homeY = home ? centre(home).y : sky.height
   const lookAtScroll = useRef<number | null>(null)

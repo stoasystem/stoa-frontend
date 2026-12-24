@@ -319,6 +319,8 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const sky = (
     <StarMapView demo={demo} map={stage.map} target={firstReveal.target ?? findStar.target ?? (reminderBubble ? reminder.target : null) ?? stage.target} path={findStar.path} marked={reminderBubble?.unitId ?? null} markCluster={landingRegion} treeAside={revealRegion !== null} onNavigate={onNavigate} land={stage.land} onFirstFrame={onFirstFrame} onCentreGalaxy={onCentreGalaxy} onOpenCluster={onOpenCluster} guide={zoomGuide} onEnterNebula={zoomWentIn} foveate={search.has('foveation') ? foveationFrom(search) : false}
       focusRegionId={viewRegionId} onZoomLevelChange={setCanvasLevel} aimRegionId={landingRegion ?? landedRegion ?? startHere.pick?.region.regionId ?? null} onJump={onJump} turnTo={turnTo}
+      // Not while a moment is on: the flare stays with its star, the next one's turn comes after it.
+      waitingRegionId={lightingBusy ? null : stage.waitingNebulaId}
       treePick={treePick} onTreePicked={onTreePicked} onTreeAcross={onTreeAcross}
       onReplayTips={() => resetTips(ownerId)}
       // What is due sits in the map's status strip (card 136), not in a corner of its own.

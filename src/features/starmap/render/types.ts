@@ -19,17 +19,15 @@ export const STATE_IN_PROGRESS = 1
 export const STATE_READY = 2
 export const STATE_WAITING = 3
 
-/** 卡 137：星座的状态，按 regions.ts 的 RegionState；locked 是一颗都没动且起点卡在别的星座上。 */
+/** 卡 137：星座的状态，按 regions.ts 的 RegionState。 */
 export const REGION_DONE = 0
 export const REGION_ACTIVE = 1
 export const REGION_STARTED = 2
 export const REGION_UNTOUCHED = 3
-export const REGION_LOCKED = 4
 
 /** 卡 137：画布上的文字，四语，由页面从 starmap:canvas137 传入。 */
 export type CanvasText = {
   collected: string
-  locked: string
 }
 
 /** The connection lines' inks (#121), from the `--starmap-link-*` and `--starmap-bridge` sky tokens. */
@@ -188,11 +186,11 @@ export type SceneData = {
   figures?: readonly SceneFigure[]
   /** 卡 137：每个天区的星座状态（REGION_*）。 */
   regionState?: Uint8Array
-  /** 卡 137：每个天区的起点星下标；没有起点或起点卡在别的星座上为 -1。 */
+  /** 卡 137：每个天区的下一颗的下标，还没开始的星座在第 1 级用它作起点信标；没有为 -1。 */
   regionStart?: Int32Array
   /** 卡 137：每颗星在所属星座里的星序，从 1 起，即学习顺序；没有为 0。不画出来，只给描金定方向。 */
   starNumber?: Uint16Array
-  /** 卡 137 补：每个天区眼下该去的那颗星的下标（regions.ts 的 restingNext）；没有为 -1。对准它时只有这颗呼吸。 */
+  /** 卡 137 补：每个天区眼下该去的那颗星的下标（regions.ts 的 nextStarOf）；没有为 -1。对准它时只有这颗呼吸。 */
   regionNext?: Int32Array
 }
 
@@ -311,7 +309,7 @@ export type SceneFrame = {
   /** The star picked out (keyboard focus, the star layer), or -1. */
   focusStar: number
   /**
-   * 卡 139 补：第 1 级（转盘正中的星座）与第 2 级（对准的星座）里眼下该去的那颗星（regions.ts 的 restingNext），
+   * 卡 139 补：第 1 级（转盘正中的星座）与第 2 级（对准的星座）里眼下该去的那颗星（regions.ts 的 nextStarOf），
    * 名字写成「下一步：名字」，以及它有多显；没有为 undefined。
    */
   nextName?: { star: number; alpha: number }

@@ -10,7 +10,7 @@ import { Fraction } from '@/components/common/Numerals'
 import { ConstellationBadge, MiniConstellation } from '@/features/collection/ConstellationBadge'
 import { badgeTarget, collectionOf, firstTargetOf, nearlyDone, starStates, type Collection, type FirstTarget, type SubjectCollection } from '@/features/collection/collection'
 import { useNewlyCollected } from '@/features/collection/useNewlyCollected'
-import { regionById, type RegionProgress } from '@/features/starmap/constellation/regions'
+import type { RegionProgress } from '@/features/starmap/constellation/regions'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { useStarMapSource } from '@/features/starmap/starMapSource'
 import { DEFAULT_SUBJECT_ID, DEMO_STAR_COUNT, fixtureSizeFrom, useStarMap } from '@/features/starmap/useStarMap'
@@ -35,24 +35,23 @@ function Segments({ done, total }: { done: number; total: number }) {
 /** 快收集到了：不够三张时用推荐的起点补上，一颗都没动时整段就是「从这里开始」。 */
 function picksOf(collection: Collection): { started: boolean; picks: RegionProgress[] } {
   const near = nearlyDone(collection.regions, 3)
-  const fill = collection.regions.filter((r) => r.state === 'untouched' && r.startUnitId && !near.includes(r))
+  const fill = collection.regions.filter((r) => r.state === 'untouched' && !near.includes(r))
   // 每个学科先给一个起点，再按顺序补。
   const firsts = collection.subjects.map((s) => fill.find((r) => r.region.subjectId === s.planet.subjectId)).filter((r): r is RegionProgress => Boolean(r))
   const rest = fill.filter((r) => !firsts.includes(r))
   return { started: near.length > 0, picks: [...near, ...firsts, ...rest].slice(0, 3) }
 }
 
+/** 还没开始的星座从哪颗星开始：它的下一颗的名字。 */
+function startNameOf(sky: Sky, { state, nextUnitId }: RegionProgress): string | undefined {
+  return state === 'untouched' ? sky.stars.find((s) => s.unitId === nextUnitId)?.name : undefined
+}
+
 function NearCard({ progress, sky, subjectName }: { progress: RegionProgress; sky: Sky; subjectName: string }) {
   const { t } = useTranslation('starmap')
   const { region, lit, total, state } = progress
-  const target = badgeTarget(sky, progress)
-  const startName = state === 'untouched' && progress.startUnitId ? sky.stars.find((s) => s.unitId === progress.startUnitId)?.name : undefined
-  const blocked = target.blockedBy ? regionById(target.blockedBy) : null
-  const hint = blocked
-    ? t('collection137.firstLearn', { name: t(blocked.constellationNameKey) })
-    : startName
-      ? t('collection137.startAt', { star: startName })
-      : t('collection137.left', { count: total - lit })
+  const startName = startNameOf(sky, progress)
+  const hint = startName ? t('collection137.startAt', { star: startName }) : t('collection137.left', { count: total - lit })
   return (
     <li className="collection-card min-w-0 pb-[var(--space-8)]" data-collection-near={region.regionId} data-state={state}>
       <div className="flex items-center gap-[var(--space-12)]">
@@ -74,7 +73,7 @@ function NearCard({ progress, sky, subjectName }: { progress: RegionProgress; sk
         <span className="t-meta min-w-0" data-collection-hint>
           {hint}
         </span>
-        <Link to={target.to} className="collection-link t-label" data-collection-go aria-label={`${t('collection137.light')}: ${t(region.nameKey)}`}>
+        <Link to={badgeTarget(progress)} className="collection-link t-label" data-collection-go aria-label={`${t('collection137.light')}: ${t(region.nameKey)}`}>
           {t('collection137.light')}
           <ChevronRight aria-hidden="true" className="collection-chevron" />
         </Link>
@@ -128,29 +127,21 @@ function FirstConstellation({ target, sky, subjectName }: { target: FirstTarget;
 function WallCell({ progress, sky, fresh }: { progress: RegionProgress; sky: Sky; fresh: boolean }) {
   const { t } = useTranslation('starmap')
   const { region, lit, total, state } = progress
-  const target = badgeTarget(sky, progress)
   const name = t(region.constellationNameKey)
-  const blocked = target.blockedBy ? regionById(target.blockedBy) : null
-  const startName = state === 'untouched' && progress.startUnitId ? sky.stars.find((s) => s.unitId === progress.startUnitId)?.name : undefined
+  const startName = startNameOf(sky, progress)
   const parts = [
     state === 'done' ? t('collection137.badgeDone', { name }) : t('collection137.badge', { name, lit, total }),
     t(region.nameKey),
-    blocked ? t('collection137.firstLearn', { name: t(blocked.constellationNameKey) }) : startName ? t('collection137.startAt', { star: startName }) : null,
+    startName ? t('collection137.startAt', { star: startName }) : null,
   ]
   const tone = state === 'done' ? 'text-type-gold' : lit > 0 ? 'text-type-primary' : 'text-type-dim'
   return (
     <li>
-      <Link to={target.to} className="collection-cell" aria-label={parts.filter(Boolean).join('. ')} title={t(region.nameKey)} data-collection-cell={region.regionId}>
+      <Link to={badgeTarget(progress)} className="collection-cell" aria-label={parts.filter(Boolean).join('. ')} title={t(region.nameKey)} data-collection-cell={region.regionId}>
         <ConstellationBadge progress={progress} states={starStates(sky, region)} fresh={fresh} />
         <span className="collection-cell-words">
           <span className={`t-meta t-clamp-1 max-w-full font-bold ${tone}`}>{name}</span>
-          {blocked ? (
-            <span className="t-meta t-clamp-1 max-w-full text-type-dim" data-collection-blocked={blocked.regionId}>
-              {t('collection137.firstLearn', { name: t(blocked.constellationNameKey) })}
-            </span>
-          ) : (
-            <Fraction done={lit} total={total} />
-          )}
+          <Fraction done={lit} total={total} />
         </span>
       </Link>
     </li>

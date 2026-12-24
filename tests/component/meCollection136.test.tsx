@@ -131,8 +131,8 @@ describe('the student’s constellation album (cards 136, 137, 138)', () => {
     expect(album.querySelector('[data-collection-subjects="others"]')!.className).toContain('border-t')
   })
 
-  // Card 140: prerequisites only suggest; a constellation waits on its parent in the subject's tree.
-  it('names the starting star of a constellation not started, and where to go first when its parent is not collected', () => {
+  // #908: a badge opens its own constellation, its parent in the subject's tree collected or not.
+  it('names the starting star of a constellation not started, and opens the one tapped though its parent is not collected', () => {
     const motion = unitsOf('physics-motion-energy')
     const forcesUnits = unitsOf('physics-forces')
     const waiting = Object.fromEntries(forcesUnits.map((u) => [u, { unlitPrerequisiteIds: [motion[0]] }]))
@@ -142,11 +142,11 @@ describe('the student’s constellation album (cards 136, 137, 138)', () => {
     expect(document.querySelector('[data-album-first="math-counting-to-1000"]')).toHaveTextContent(`Start with Star ${unitsOf('math-counting-to-1000')[0]}`)
     // A root constellation: its stars' unlit prerequisites do not send it elsewhere.
     const forces = document.querySelector('[data-collection-cell="physics-forces"]')!
-    expect(forces.querySelector('[data-collection-blocked]')).toBeNull()
     expect(forces.getAttribute('href')).toBe(`/map/physics/cluster/physics-forces?star=${forcesUnits[0]}`)
     const motionCell = document.querySelector('[data-collection-cell="physics-motion-energy"]')!
-    expect(motionCell.querySelector('[data-collection-blocked]')?.textContent).toBe(`First ${enStarmap.regions137.constellations.Sge}`)
-    expect(motionCell.getAttribute('href')).toBe(`/map/physics/cluster/physics-forces?star=${forcesUnits[0]}`)
+    expect(motionCell.getAttribute('aria-label')).toContain(`Start at Star ${motion[0]}`)
+    expect(motionCell.querySelector('[data-fraction]')).not.toBeNull()
+    expect(motionCell.getAttribute('href')).toBe(`/map/physics/cluster/physics-motion-energy?star=${motion[0]}`)
   })
 
   it('puts the student’s page on the sky', () => {

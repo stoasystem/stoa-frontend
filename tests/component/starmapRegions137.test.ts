@@ -1,7 +1,7 @@
 /*
  * 卡 137：70 个星座区（#753 起数学重分，2026-12-22 拆细）的数据层与公共接口（constellation/regions.ts）。
  * 覆盖 268 个知识点、每个只在一个区、每个知识点占一颗连线星或孤星；四语名与数据一致；星座树；
- * 起点规则、区状态、旧星团 id 的重定向、学科切换循环。
+ * 下一颗的规则、区状态、旧星团 id 的重定向、学科切换循环。
  */
 import { describe, expect, it } from 'vitest'
 import { demoClusterMap, knowledgeBaseOf } from '@/dev/demo/clusters/demoClusterMap'
@@ -90,20 +90,19 @@ const PARABOLA = 'geometrie-hyperbel-und-parabel'
 const LINES = 'geometrie-geraden-in-der-koordinatenebene'
 const CONICS = 'math-conics'
 
-describe('星座区进度：状态与起点', () => {
-  it('起点是按星序第一颗先修都已点亮的星', () => {
+describe('星座区进度：状态与下一颗', () => {
+  it('没动过的区，下一颗是按星序第一颗', () => {
     const p = regionProgress({ stars: [star(PARABOLA, 'ready', [ELLIPSE]), star(ELLIPSE, 'ready')] }, CONICS)
-    expect(p).toMatchObject({ lit: 0, total: 2, state: 'untouched', startUnitId: ELLIPSE, startBlockedBy: null, nextUnitId: ELLIPSE })
+    expect(p).toMatchObject({ lit: 0, total: 2, state: 'untouched', nextUnitId: ELLIPSE, learnFirst: null })
   })
 
-  it('依赖只是推荐：父星座没学完时起点照旧，另指出推荐先学的父星座；学完就不再指', () => {
+  it('依赖只是推荐：父星座没学完时下一颗照旧，另指出推荐先学的父星座；学完就不再指', () => {
     const p = regionProgress({ stars: [star(ELLIPSE, 'ready', [LINES]), star(PARABOLA, 'ready', [ELLIPSE]), star(LINES, 'ready')] }, CONICS)
     expect(regionById(CONICS)!.parent).toBe('math-analytic-geometry')
-    expect(p.startUnitId).toBe(ELLIPSE)
-    expect(p.startBlockedBy).toBe('math-analytic-geometry')
+    expect(p.learnFirst).toBe('math-analytic-geometry')
     expect(p.nextUnitId).toBe(ELLIPSE)
     const done = regionProgress({ stars: [star(ELLIPSE, 'ready'), star(PARABOLA, 'ready', [ELLIPSE]), star(LINES, 'lit')] }, CONICS)
-    expect(done).toMatchObject({ startUnitId: ELLIPSE, startBlockedBy: null })
+    expect(done).toMatchObject({ nextUnitId: ELLIPSE, learnFirst: null })
   })
 
   it('星座树：每科有根，父星座同科、层级比父大、沿父链无环', () => {
@@ -120,23 +119,25 @@ describe('星座区进度：状态与起点', () => {
     for (const s of SUBJECT_CYCLE) expect(regionsOf(s).some((r) => r.parent === null), s).toBe(true)
   })
 
-  it('先修在本区里成环时，仍以星序第一颗作起点', () => {
+  it('先修在本区里成环时，下一颗仍是星序第一颗', () => {
     const p = regionProgress({ stars: [star(ELLIPSE, 'ready', [PARABOLA]), star(PARABOLA, 'ready', [ELLIPSE])] }, CONICS)
-    expect(p).toMatchObject({ startUnitId: ELLIPSE, startBlockedBy: null })
+    expect(p).toMatchObject({ nextUnitId: ELLIPSE, learnFirst: null })
   })
 
   it('状态：全亮 done，有学习中 active，亮了一部分 started，没动 untouched', () => {
     const at = (a: Star['state'], b: Star['state']) => regionProgress({ stars: [star(ELLIPSE, a), star(PARABOLA, b)] }, CONICS)
-    expect(at('lit', 'lit')).toMatchObject({ state: 'done', lit: 2, startUnitId: null, nextUnitId: null })
+    expect(at('lit', 'lit')).toMatchObject({ state: 'done', lit: 2, nextUnitId: null })
     expect(at('lit', 'in_progress').state).toBe('active')
     expect(at('lit', 'ready').state).toBe('started')
     expect(at('ready', 'ready').state).toBe('untouched')
   })
 
-  it('接着学：推荐的优先，其次学习中的，再次起点', () => {
+  it('接着学：推荐的优先，其次学习中的，再次第一颗没点亮的，前置未点亮也不跳过', () => {
     const recommendation = { reason: 'x' } as unknown as Star['recommendation']
     expect(regionProgress({ stars: [star(ELLIPSE, 'ready'), star(PARABOLA, 'ready', [], { recommendation })] }, CONICS).nextUnitId).toBe(PARABOLA)
     expect(regionProgress({ stars: [star(ELLIPSE, 'ready'), star(PARABOLA, 'in_progress')] }, CONICS).nextUnitId).toBe(PARABOLA)
+    expect(regionProgress({ stars: [star(ELLIPSE, 'in_progress'), star(PARABOLA, 'ready', [], { recommendation })] }, CONICS).nextUnitId).toBe(PARABOLA)
+    expect(regionProgress({ stars: [star(ELLIPSE, 'ready', [LINES]), star(PARABOLA, 'ready')] }, CONICS).nextUnitId).toBe(ELLIPSE)
   })
 
   it('读模型原样与已布局的地图结果相同；未知区抛错', () => {
