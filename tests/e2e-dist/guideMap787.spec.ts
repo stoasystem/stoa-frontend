@@ -327,7 +327,7 @@ for (const { name, size } of [
     await page.addInitScript(WATCH_BUBBLE)
     await toTheMap(page, backend)
     await expectClear(page, 'map.tree')
-    for (const [way, id] of [['next', 'map.next'], ['next', 'map.card'], ['next', 'map.light'], ['back', 'map.card'], ['next', 'map.light'], ['next', 'map.star']] as const) {
+    for (const [way, id] of [['next', 'map.next'], ['next', 'map.card'], ['next', 'map.light'], ['back', 'map.card'], ['next', 'map.light'], ['next', 'map.star'], ['next', 'map.back'], ['next', 'map.lighthouse']] as const) {
       await page.evaluate('window.bubbleFrames.length = 0')
       await page.locator(`[data-guide-${way}]`).click()
       await expectClear(page, id)
@@ -342,13 +342,13 @@ for (const { name, size } of [
         const time = Math.min(50, Math.max(17, frames[i + 1].at - frames[i].at))
         expect(px, `${where}: no jump, ${Math.round(time)} ms`).toBeLessThan(9 * time)
       })
-      let moves = 0
+      const moves: string[] = []
       let still = 10
-      for (const px of moved) {
-        if (px > 0.5 && still >= 6) moves += 1
+      moved.forEach((px, i) => {
+        if (px > 0.5 && still >= 6) moves.push(`${Math.round(frames[i].at - frames[0].at)} ms, from ${Math.round(frames[i].x)} ${Math.round(frames[i].y)}`)
         still = px > 0.5 ? 0 : still + 1
-      }
-      expect(moves, `${where}: moves`).toBeLessThanOrEqual(1)
+      })
+      expect(moves.length, `${where}: moves: ${moves.join('; ')}`).toBeLessThanOrEqual(1)
       const [first, last] = [frames[0], frames[frames.length - 1]]
       const straight = Math.hypot(last.x - first.x, Math.min(Math.abs(last.y - first.y), Math.abs(last.foot - first.foot)))
       expect(moved.reduce((sum, px) => sum + px, 0) - straight, `${where}: straight there`).toBeLessThan(24)
@@ -359,8 +359,8 @@ for (const { name, size } of [
     await page.evaluate('window.bubbleFrames.length = 0')
     await page.locator('[data-guide-ok]').click()
     await expect(page.locator('[data-guide-layer]')).toHaveCount(0)
-    const star = await page.locator('[data-starmap-help-button]').boundingBox()
+    const star = (await page.locator('[data-starmap-help-button]').boundingBox())!
     const last = ((await page.evaluate('window.bubbleFrames')) as Frame[]).at(-1)!
-    if (star) expect(Math.hypot(last.x - star.x, last.y - star.y)).toBeLessThan(60)
+    expect(Math.hypot(last.x - star.x, last.y - star.y)).toBeLessThan(60)
   })
 }

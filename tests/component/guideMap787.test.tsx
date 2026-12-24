@@ -235,6 +235,22 @@ describe('the steps', () => {
     expect(bubble.contains(document.activeElement)).toBe(true)
   })
 
+  it('answers a press at once, before the screen it leads to is there; one pressed on the way is done on arrival', async () => {
+    mount()
+    await walkTo('map.light')
+    await settle()
+    press('data-guide-back')
+    expect(q('[data-guide-bubble]')!.textContent).toContain(en.guide.steps.map.card.title)
+    const been: number[] = []
+    const stop = useGuideStore.subscribe(({ run }) => run?.phase === 'step' && been.at(-1) !== run.index && been.push(run.index))
+    press('data-guide-next')
+    await waitFor(() => expect(been).toEqual([3, 2, 3]), { timeout: 8000 })
+    stop()
+    await at('map.light')
+    await settle(200)
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 3 }, coming: null, after: null })
+  })
+
   it('the student’s own taps move it on: another planet than the next, its card, a star, the way back, the lighthouse', async () => {
     mount()
     await walkTo('map.next')

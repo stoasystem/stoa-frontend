@@ -122,11 +122,14 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const chosenSubject = useMemo(() => [map.subject.subjectId], [map.subject.subjectId])
   // Murmi's guide (#787): where the student is in it, and whether everything else that would speak here waits for it.
   const [picked, setPicked] = useState<string | null>(null)
+  // Back from a constellation to its card on the tree, which opens once the tree is there: as good as picked until then.
+  const [picking, setPicking] = useState<string | null>(null)
+  if (picked !== null && picking !== null) setPicking(null)
   const [seenRegion, setSeenRegion] = useState<string | null>(null)
   const regionId = focusRegionId ?? (routeTarget.layer === 'map' ? seenRegion : routeTarget.nebulaId)
   const place = useMemo<MapPlace>(
-    () => ({ screen: !sceneUp && routeTarget.layer === 'map' && canvasLevel === 1 ? 'tree' : 'zone', picked, star: routeTarget.layer === 'star' ? routeTarget.unitId : null }),
-    [sceneUp, routeTarget, canvasLevel, picked],
+    () => ({ screen: !sceneUp && routeTarget.layer === 'map' && canvasLevel === 1 ? 'tree' : 'zone', picked: picked ?? picking, star: routeTarget.layer === 'star' ? routeTarget.unitId : null }),
+    [sceneUp, routeTarget, canvasLevel, picked, picking],
   )
   // A lighting moment on the map: the guide and the clusters' hint wait for it (#747).
   const [lightingBusy, setLightingBusy] = useState(false)
@@ -511,8 +514,14 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
         onCloseStar={() => {
           if (regionId !== null) onNavigate({ layer: 'nebula', nebulaId: regionId })
         }}
-        onUnpick={() => setTreePick({ id: null, at: Date.now() })}
-        onPickOnTree={() => setTreePick({ id: regionId, at: Date.now() })}
+        onUnpick={() => {
+          setPicking(null)
+          setTreePick({ id: null, at: Date.now() })
+        }}
+        onPickOnTree={() => {
+          setPicking(regionId)
+          setTreePick({ id: regionId, at: Date.now() })
+        }}
         onLastConstellation={() => {
           if (lastPlace) onNavigate(lastPlace)
         }}

@@ -14,6 +14,8 @@ import { useGuideBubble } from '@/store/guideStore'
 export type GuideTarget = {
   /** Ringed. */
   els: readonly HTMLElement[]
+  /** Where that is, in the window's px, when the elements are only put there a moment later: a star, drawn on the canvas. */
+  at?: Box | null
   /** Kept clear of as well, in the window's px: a planet's name, the chosen star. */
   clear?: readonly Box[]
   /** Kept off where there is another place: a constellation's stars. */
@@ -47,6 +49,8 @@ export type GuideBubbleProps = {
   aside?: ReactNode
   /** Its buttons. The same `kind` from one step to the next are the same buttons; the first choice is `data-guide-first`. */
   ways: { kind: string; buttons: ReactNode }
+  /** The screen it is about is still on its way: its words are there, the bubble stays where it is. */
+  pending?: boolean
   /** Escape. */
   onLeave: () => void
 }

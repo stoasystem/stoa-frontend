@@ -13,6 +13,7 @@ export function GuideStep({
   reveal,
   dock,
   onSetOff,
+  pending,
   words,
   variant = '',
   onNext,
@@ -26,6 +27,7 @@ export function GuideStep({
   reveal?: boolean
   dock?: GuideBubbleProps['dock']
   onSetOff?: GuideBubbleProps['onSetOff']
+  pending?: boolean
   /** Values for the step's words. */
   words?: Record<string, string>
   /** Which of the step's bodies is said (`body<variant>`), where what is on screen decides. */
@@ -55,6 +57,7 @@ export function GuideStep({
       dock={dock}
       onSetOff={onSetOff}
       onAbsent={onAbsent}
+      pending={pending}
       overAsk={step.surface === 'ask'}
       aside={<GuideDots index={run.index} count={count} />}
       onLeave={onSkip}

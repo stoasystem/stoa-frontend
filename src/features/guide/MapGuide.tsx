@@ -16,7 +16,7 @@
  * the student is and what they pick is `useMapGuide`'s; the rest of what they
  * do is heard here (`useDoings`): only listened to, nothing done for them.
  */
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { DEMO_CLASSROOM_PATH } from '@/app/router/routeManifest'
@@ -53,6 +53,13 @@ function lowestRow(): HTMLElement[] {
 /** The planet the ship flies to, else the first there is. */
 function nextNode(): HTMLElement | undefined {
   return drawnAll(`${NODE}[aria-current="step"]`)[0] ?? lowestRow()[0]
+}
+
+/** A star's link where the star is drawn now: `starBox` has the star in the middle of its height, 40 from its left. */
+function tapBox(star: Box | null, link: HTMLElement): Box | null {
+  if (!star) return null
+  const { width, height } = link.getBoundingClientRect()
+  return { left: star.left + 40 - width / 2, top: star.top + star.height / 2 - height / 2, width, height }
 }
 
 /** Ask's controls, in Ask once it is open, else on the docked bar. */
@@ -134,6 +141,17 @@ const FIGURES: Record<string, (found: boolean) => ReactNode> = {
   'advanced.mistakes': () => <ReviewButtonFigure />,
 }
 
+/** A press for a step on another screen has led nowhere after this long, ms. */
+const LED_NOWHERE_MS = 4000
+
+/** What the open card has, as the name of the body that speaks of it; null with none open. */
+function cardVariant(): string | null {
+  const card = document.querySelector('[data-tree-card]')
+  return card && `${card.querySelector('[data-tree-needs]') ? 'Needs' : ''}${card.querySelector('[data-tree-leads]') ? 'Leads' : ''}`
+}
+/** The one of the last card open: Back goes to it, and says so before it is there. */
+let lastCard = ''
+
 /** What the student does on the page, while a step is up. */
 function useDoings(active: boolean) {
   useEffect(() => {
@@ -198,15 +216,33 @@ export function MapGuide({ guide, place, hidden = false, subjectName, nextStar, 
   const dispatch = useGuideStore((state) => state.dispatch)
   const navigate = useNavigate()
   const location = useLocation()
-  const step = currentStep(run)
-  const on = step !== null && isOn(step.surface, place.screen)
-  useDoings(on)
+  const here = currentStep(run)
+  useDoings(here !== null && isOn(here.surface, place.screen))
+  // Pressed for a step on another screen: that one's words already, until the student is there.
+  const coming = useGuideStore((state) => state.coming)
+  const expect = useGuideStore((state) => state.expect)
+  const press = useGuideStore((state) => state.press)
+  const pending = coming !== null && run?.phase === 'step' && coming !== run.index
+  const shown = pending ? { ...run, index: coming } : run
+  const step = currentStep(shown)
+  const on = pending || (step !== null && isOn(step.surface, place.screen))
+  useEffect(() => {
+    if (!pending) return
+    // The press led nowhere after all: back to what is so.
+    const timer = window.setTimeout(() => expect(null), LED_NOWHERE_MS)
+    return () => window.clearTimeout(timer)
+  }, [pending, coming, expect])
   const find = () => {
     const target = targetOf(run?.stage ?? '', step?.id ?? '', nextStar, () => (place.star ? starBox(place.star) : null))
     if (!target || place.screen !== 'zone') return target
+    if (step?.id === 'light' && nextStar) target.at = tapBox(starBox(nextStar), target.els[0])
     return { ...target, stars: stars.flatMap((unitId) => starBox(unitId) ?? []) }
   }
   const id = run?.phase === 'step' && step && on ? `${run.stage}.${step.id}` : null
+  useEffect(() => {
+    const variant = id === 'map.card' ? cardVariant() : null
+    if (variant !== null) lastCard = variant
+  })
   const talks = run !== null && run.phase !== 'step'
   const at = hidden || place.screen !== 'zone' ? null : talks ? (place.star ? 'sheet' : 'help') : id === 'map.light' ? 'composer' : id === 'map.star' ? 'sheet' : id === 'map.back' ? 'header' : id && !place.star ? 'composer' : null
   // The route makes room as the bubble sets out for its place there, and has it all back once that is elsewhere.
@@ -215,14 +251,11 @@ export function MapGuide({ guide, place, hidden = false, subjectName, nextStar, 
   useEffect(() => {
     if (over) onRoom?.(null)
   }, [onRoom, over])
-  if (!run || hidden) return null
-  if (run.phase !== 'step') {
-    return <GuideTalk key={run.phase} run={run} onSetOff={onSetOff} onAnswer={(yes) => dispatch({ type: 'answer', yes })} onClose={() => dispatch({ type: 'close' })} />
-  }
-  if (!id || !step) return null
-
   const next = () => dispatch({ type: 'next' })
   const onNext = () => {
+    if (run?.phase !== 'step' || !step) return
+    if (pending) return press('next')
+    if (step.nextPerforms) expect(run.index + 1)
     switch (step.nextPerforms) {
       case 'pickConstellation':
         return place.picked ? next() : nextNode()?.click()
@@ -240,6 +273,9 @@ export function MapGuide({ guide, place, hidden = false, subjectName, nextStar, 
   }
   // Back shows the step before as it was: the card open or not, the tree or the constellation.
   const onBack = () => {
+    if (run?.phase !== 'step') return
+    if (pending) return press('back')
+    if (id === 'map.light' || id === 'map.lighthouse') expect(run.index - 1)
     if (id === 'map.light') {
       onPickOnTree()
       return drawnAll(BACK)[0]?.click()
@@ -249,12 +285,29 @@ export function MapGuide({ guide, place, hidden = false, subjectName, nextStar, 
     if (id === 'map.star') onCloseStar()
     dispatch({ type: 'back' })
   }
+  // What was pressed on the way here, now that the step is.
+  const ways = useRef({ next: onNext, back: onBack })
+  useLayoutEffect(() => {
+    ways.current = { next: onNext, back: onBack }
+  })
+  useEffect(() => {
+    const { after } = useGuideStore.getState()
+    if (!after || pending || id === null || (id === 'map.card' && cardVariant() === null)) return
+    press(null)
+    if (performance.now() - after.at < LED_NOWHERE_MS) ways.current[after.way]()
+  })
+  if (!run || hidden) return null
+  if (run.phase !== 'step') {
+    return <GuideTalk key={run.phase} run={run} onSetOff={onSetOff} onAnswer={(yes) => dispatch({ type: 'answer', yes })} onClose={() => dispatch({ type: 'close' })} />
+  }
+  if (!id || !step || shown?.phase !== 'step') return null
+
   // The card says only what it has: a first chapter builds on nothing.
-  const card = id === 'map.card' ? document.querySelector('[data-tree-card]') : null
-  const variant = card ? `${card.querySelector('[data-tree-needs]') ? 'Needs' : ''}${card.querySelector('[data-tree-leads]') ? 'Leads' : ''}` : ''
+  const variant = id === 'map.card' ? (cardVariant() ?? (pending ? lastCard : '')) : ''
   return (
     <GuideStep
-      run={run}
+      run={shown}
+      pending={pending}
       find={find}
       figure={FIGURES[id]}
       reveal={id === 'map.tree' || id === 'map.next'}

@@ -24,6 +24,16 @@ type GuideStore = GuideState & {
   dispatch: (event: GuideEvent) => void
   /** What the bubble comes out of next: the star whose menu started it, or, started by itself, the first thing it points at. */
   cameFrom: 'star' | 'target' | null
+  /**
+   * The step a press leads to by way of another screen (into a constellation,
+   * back to the tree), until the student is there and the run is too: its words
+   * answer the press.
+   */
+  coming: number | null
+  expect: (index: number | null) => void
+  /** Next or Back pressed while that is on its way, and when (`performance.now`): done once there. */
+  after: { way: 'next' | 'back'; at: number } | null
+  press: (way: 'next' | 'back' | null) => void
   /** The bubble is up: from here on it is only coming back. */
   arrived: () => void
 }
@@ -33,6 +43,14 @@ export const useGuideStore = create<GuideStore>((set, get) => ({
   run: null,
   progress: NO_PROGRESS,
   cameFrom: null,
+  coming: null,
+  expect: (index) => {
+    if (get().coming !== index) set({ coming: index })
+  },
+  after: null,
+  press: (way) => {
+    if (way || get().after) set({ after: way && { way, at: performance.now() } })
+  },
   arrived: () => {
     if (get().cameFrom !== null) set({ cameFrom: null })
   },
@@ -46,7 +64,7 @@ export const useGuideStore = create<GuideStore>((set, get) => ({
     if (next.run === run && next.progress === progress) return
     if (next.progress !== progress) writeGuideProgress(ownerId, next.progress)
     const started = event.type === 'start' || event.type === 'continue'
-    set({ run: next.run, progress: next.progress, ...(started && run === null ? { cameFrom: event.type === 'start' && event.auto ? 'target' : 'star' } : {}) })
+    set({ run: next.run, progress: next.progress, ...(next.run === run ? {} : { coming: null }), ...(started && run === null ? { cameFrom: event.type === 'start' && event.auto ? 'target' : 'star' } : {}) })
   },
 }))
 
@@ -59,5 +77,5 @@ export const useGuideBubble = create<{ bubble: GuideBubbleProps | null }>(() => 
 
 /** Nothing running, no account's progress read: on signing out. */
 export function resetGuide() {
-  useGuideStore.setState({ ownerId: null, run: null, progress: NO_PROGRESS, cameFrom: null })
+  useGuideStore.setState({ ownerId: null, run: null, progress: NO_PROGRESS, cameFrom: null, coming: null, after: null })
 }

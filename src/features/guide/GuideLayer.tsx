@@ -195,6 +195,10 @@ function Bubble({ says, live, onGone }: { says: GuideBubbleProps; live: boolean;
         step = begin(says.id)
         return false
       }
+      if (says.pending) {
+        step = begin(says.id)
+        return false
+      }
       const target = says.find()
       if (!target) {
         step.missingAt ??= now
@@ -207,12 +211,13 @@ function Bubble({ says, live, onGone }: { says: GuideBubbleProps; live: boolean;
       const els = target?.els ?? []
       setFound(els.length > 0)
       setNote(target?.note)
-      const at = around(boxesOf(els))
+      const at = target?.at ?? around(boxesOf(els))
       const { size } = traveller
       const clear = target?.clear ?? []
       const dock = says.dock?.(els.length > 0) ?? null
       const docked = dock && dockPlace(dock, at, size)
-      const key = JSON.stringify([at, size, clear, docked, cardsNow()], (_, value: unknown) => (typeof value === 'number' ? Math.round(value / 2) : value))
+      // The stars too: in a constellation their links are only put in place once the camera rests, and look still until then.
+      const key = JSON.stringify([at, size, clear, docked, cardsNow(), target?.stars], (_, value: unknown) => (typeof value === 'number' ? Math.round(value / 2) : value))
       const changed = key !== step.key
       step.key = key
       step.still = changed ? 0 : step.still + 1
@@ -309,7 +314,7 @@ function Bubble({ says, live, onGone }: { says: GuideBubbleProps; live: boolean;
       stepAside([])
     }
   }, [traveller])
-  useEffect(() => wake.current(), [id, live, running])
+  useEffect(() => wake.current(), [id, live, running, says.pending])
 
   // Escape is Skip wherever the focus is, and only that: not the map's or Ask's too. A menu open over the page has it first.
   useLayoutEffect(() => {
