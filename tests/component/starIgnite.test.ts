@@ -366,9 +366,12 @@ describe('the map lighting a star up', () => {
   })
 
   it('on the overview, a header that gets shorter meanwhile slides the star over instead of hopping it', () => {
-    const { unit, before, after } = sky()
+    const { nebulaId, unit, before, after } = sky()
     const jumpOf = (lighting: boolean) => {
       const s = engineOn(before, null)
+      // The carousel stands on the constellation whose star is waiting (#908), as the page has it.
+      s.engine.standOnWaiting(nebulaId, false)
+      s.clock.advance(4000)
       const i = orderedStars(before).findIndex((star) => star.unitId === unit)
       const y = () => s.renderer.last().y[i]
       if (lighting) s.engine.ignite(unit, s.clock.now())
