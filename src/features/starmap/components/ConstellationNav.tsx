@@ -30,15 +30,17 @@ export function ConstellationNav({ map, regionId, wide, stageWidth, onGo }: { ma
     const Chevron = side === 'prev' ? ChevronLeft : ChevronRight
     // 头尾没有下一座时留着位置，圆点不挪。
     if (!to) return <span aria-hidden="true" className="min-w-0 flex-1" />
-    return (
+    const button = (
       <button
         type="button"
+        data-canvas-keepout={row ? '' : undefined}
         data-constellation-step={side}
         aria-label={t(side === 'prev' ? 'carousel138.prevRegion' : 'carousel138.nextRegion', { name: t(to.region.nameKey) })}
         onClick={() => onGo(to.region.regionId)}
         className={cn(
-          't-meta flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-[var(--corner-pill)] border-0 bg-transparent px-2 text-type-secondary hover:text-on-sky focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+          't-meta pointer-events-auto flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 rounded-[var(--corner-pill)] border-0 bg-transparent px-2 text-type-secondary hover:text-on-sky focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
           side === 'prev' ? 'justify-end text-right' : 'flex-row-reverse justify-end text-left',
+          row ? 'max-w-full' : 'flex-1',
           !row && (side === 'prev' ? 'flex-row justify-start text-left' : 'justify-start text-right'),
         )}
       >
@@ -46,9 +48,11 @@ export function ConstellationNav({ map, regionId, wide, stageWidth, onGo }: { ma
         <span className="min-w-0 truncate">{shortOf(to)}</span>
       </button>
     )
+    // 一行时按钮只占自己的字宽：两侧的空处留给画布，放大后落在那里的星看得见也点得到。
+    return row ? <div className={cn('flex min-w-0 flex-1', side === 'prev' && 'justify-end')}>{button}</div> : button
   }
   const dots = (
-    <div data-constellation-dots aria-hidden={wide ? undefined : true} className="flex shrink-0 items-center justify-center">
+    <div data-constellation-dots data-canvas-keepout={row ? '' : undefined} aria-hidden={wide ? undefined : true} className="pointer-events-auto flex shrink-0 items-center justify-center">
       {groupBySector(all).map((group, g) => (
         <Fragment key={group[0].region.regionId}>
           {g > 0 && <span aria-hidden="true" className={wide ? 'w-2' : 'w-1'} />}
@@ -78,12 +82,12 @@ export function ConstellationNav({ map, regionId, wide, stageWidth, onGo }: { ma
   return (
     <nav
       data-starmap-overlay
-      data-canvas-keepout
+      data-canvas-keepout={row ? undefined : ''}
       data-constellation-nav
       aria-label={t('constellationNav.label')}
       className={cn(
-        'pointer-events-auto absolute flex',
-        row ? 'items-center gap-2' : 'flex-col gap-0',
+        'absolute flex',
+        row ? 'pointer-events-none items-center gap-2' : 'pointer-events-auto flex-col gap-0',
         // 停在 Ask 输入框之上，也停在行星地平线之上。
         wide
           ? 'bottom-[max(calc(var(--space-12)+var(--page-bottom-inset,0px)),calc(var(--starmap-horizon,0px)+var(--space-12)))] left-1/2 w-[min(1120px,calc(100%-9rem))] -translate-x-1/2'

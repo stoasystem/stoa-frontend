@@ -57,7 +57,7 @@ import {
 import { regionById, glowingNext, regionProgress, type RegionState } from '@/features/starmap/constellation/regions'
 import { ATTN } from '@/lib/attention'
 import { createLightFlow, type LightFlow } from '@/motion'
-import { liveKinds, unlockMs, type LiveKind } from '@/features/starmap/render/constellation137'
+import { liveKinds, starReach, unlockMs, type LiveKind } from '@/features/starmap/render/constellation137'
 import { unlockedBy } from '@/features/starmap/lighting/unlocked'
 import {
   baseScale,
@@ -88,7 +88,7 @@ import {
   skyGalaxies,
   type SkyGalaxy,
 } from '@/features/starmap/view/sky'
-import { CAROUSEL_SKY, carouselConstellationSky, carouselHome } from '@/features/starmap/constellation/layoutConstellationSky'
+import { CAROUSEL_SKY, carouselConstellationSky, carouselHome, compactConstellationSky } from '@/features/starmap/constellation/layoutConstellationSky'
 import type { ConstellationFigure } from '@/features/starmap/constellation/constellationTypes'
 import { createInertia, type Inertia } from '@/features/starmap/view/inertia'
 import { createStarDrag, linkedStars, stepStarDrag, type StarDrag } from '@/features/starmap/view/starDrag'
@@ -97,7 +97,7 @@ import type { FindStarPath } from '@/features/starmap/model/missingStars'
 import { nebulaShade } from '@/features/starmap/render/galaxy'
 import { watchLabelFont } from '@/features/starmap/render/labelType'
 import { FIGURE_HOVER } from '@/features/starmap/render/constellations'
-import { clusterRoom, constellationView, framedView, hitsNebulaName, interpolateView, sameTarget, starPickRadius, viewForTarget, wholeNebulaView, type LayerTarget } from '@/features/starmap/view/layers'
+import { clusterRoom, compactRoutes, constellationView, framedView, hitsNebulaName, interpolateView, sameTarget, shiftClear, starPickRadius, viewForTarget, wholeNebulaView, type LayerTarget } from '@/features/starmap/view/layers'
 import {
   anchorAt,
   bubbleKeepout,
@@ -249,7 +249,7 @@ type Transition =
       /** Where a flight to a route's choice lands, asked again if the page area changes on the way (`setViewport`). */
       aim?: () => View
     }
-  | { kind: 'crossfade'; startedAt: number; durationMs: number }
+  | { kind: 'crossfade'; startedAt: number; durationMs: number; aim?: () => View }
 
 type Pointer = { x: number; y: number }
 
@@ -280,9 +280,9 @@ export function orientationFor(width: number, height: number): Orientation {
  * turned a quarter clockwise, (x, y) -> (1 - y, x), which keeps it inside
  * [0, 1] and keeps it the same map every time.
  */
-export function orient(map: StarMap, orientation: Orientation): StarMap {
+export function orient(map: StarMap, orientation: Orientation, compact = false): StarMap {
   // 卡 136：真实星座不能转歪，带星座图的天空不旋转。卡 138 A：横竖屏都排成转盘的一条带子。
-  if (map.figures?.length) return carouselConstellationSky(map)
+  if (map.figures?.length) return carouselConstellationSky(compact ? compactConstellationSky(map) : map)
   if (orientation === 'landscape') return map
   return { ...map, stars: map.stars.map((star) => ({ ...star, x: 1 - star.y, y: star.x })) }
 }
@@ -394,6 +394,8 @@ export class StarMapEngine {
   /** The map as the read model sent it, and as drawn (turned for a portrait viewport). */
   private source: StarMap | null = null
   private orientation: Orientation = 'landscape'
+  /** 画布太矮，三行的路线改排成两行（`compactRoutes`）。 */
+  private compact = false
   private map: StarMap | null = null
   private stars: Star[] = []
   /** Each star's index in `stars`, by unit id. */
@@ -606,7 +608,7 @@ export class StarMapEngine {
     if (this.sky && this.map && previous && skyLayoutKey(previous) === skyLayoutKey(map)) {
       const centred = this.centred
       if (previous.stars === map.stars && previous.nebulae === map.nebulae && previous.prerequisites === map.prerequisites) {
-        this.map = map.figures?.length ? orient(map, this.orientation) : map
+        this.map = map.figures?.length ? orient(map, this.orientation, this.compact) : map
       } else {
         // States, names or lines may have changed: draw them, but keep the view and any flight.
         const litBefore = this.litUnits()
@@ -662,7 +664,7 @@ export class StarMapEngine {
     const sky = this.options.galaxy === true && source.nebulae.some((nebula) => nebula.subjectId !== undefined)
     this.sky = sky
     // One sky is never turned: a portrait screen sees a narrower window of the same band.
-    const map = sky && !source.figures?.length ? source : orient(source, this.orientation)
+    const map = sky && !source.figures?.length ? source : orient(source, this.orientation, this.compact)
     this.map = map
     this.stars = orderedStars(map)
     this.starIndex = new Map(this.stars.map((star, index) => [star.unitId, index]))
@@ -1022,8 +1024,10 @@ export class StarMapEngine {
     }
     // A portrait page area gets the map turned a quarter, so it fills the screen.
     const orientation = orientationFor(width, height)
-    if (orientation !== this.orientation) {
+    const compact = compactRoutes(this.viewport)
+    if (orientation !== this.orientation || compact !== this.compact) {
       this.orientation = orientation
+      this.compact = compact
       if (this.source && (!this.sky || this.source.figures?.length)) this.load(this.target, false)
     }
     // 飞行途中页面区域变了（宽屏星卡关上、右上一列回来，顶线变高）：落点按新的区域重算，余下的时间飞过去。
@@ -1036,6 +1040,10 @@ export class StarMapEngine {
         this.transition = null
         this.view = flight.aim()
       }
+    }
+    // 减少动态效果时没有飞行，直接换到落点再交叉淡入：淡入途中页头量出来了，落点同样重算。
+    if (changed && this.map && flight?.kind === 'crossfade' && flight.aim) {
+      this.view = flight.aim()
     }
     if (changed && this.map && !this.transition) {
       const carousel = this.drewFirstFrame && this.carouselStep > 0 && this.target.layer === 'map' && this.level === 1
@@ -1342,7 +1350,7 @@ export class StarMapEngine {
     if (!this.drewFirstFrame || this.policy.layerTransition === 'crossfade') {
       if (this.drewFirstFrame) {
         this.renderer.snapshot()
-        this.transition = { kind: 'crossfade', startedAt: now, durationMs: this.policy.layerMs }
+        this.transition = { kind: 'crossfade', startedAt: now, durationMs: this.policy.layerMs, aim }
       }
       this.view = to
     } else {
@@ -1510,6 +1518,8 @@ export class StarMapEngine {
         if (this.policy.inertia && !this.paused && now - pinch.at < PINCH_HOLD_MS && Math.abs(pinch.velocity) > ZOOM.pinchRestSpeed) {
           this.glideZoom(pinch.velocity * ZOOM.pinchDecayMs, pinch.x, pinch.y, ZOOM.pinchDecayMs)
         }
+        // 松手就停的双指缩放没有后面的滑行，也算停下。
+        if (!this.zoomGlide) this.glideEnded = true
       }
       if (this.pointers.size === 0) this.pinch = null
       this.invalidate()
@@ -1811,6 +1821,21 @@ export class StarMapEngine {
     this.focusRegion(this.nebulaIds[n] ?? null)
   }
 
+  /**
+   * 放大停下时，这座星座里有星被浮层（右上角的胶囊、返回、导航、输入框……）或画布边遮住一截：
+   * 挪开一点让出来（`shiftClear`）。用手拖到哪里就是哪里，不挪。
+   */
+  private keepClear(): void {
+    const n = this.focusRegionIndex
+    const scene = this.scene
+    if (!this.figured || !scene || this.level < 2 || n < 0 || this.target.layer === 'star' || this.transition || this.pointers.size > 0) return
+    const { width, height, panels } = this.viewport
+    const stars: { x: number; y: number; r: number }[] = []
+    for (let i = 0; i < scene.count; i += 1) if (scene.nebula[i] === n) stars.push({ x: this.x[i], y: this.y[i], r: starReach(this.glyphSize, scene.state[i], false) })
+    const shift = shiftClear(stars, [...this.keepOut, { x0: 0, y0: height - (panels?.inset ?? 0), x1: width, y1: height }], { width, height })
+    if (shift) this.panTo(panBy(this.view, shift.dx, shift.dy, this.viewport, this.bounds, this.wrap), LEVELS.flyMs)
+  }
+
   /** The zoom buttons and keys: ×1.5 in or out around what is worth looking at. */
   step(direction: 'in' | 'out'): void {
     const log = Math.log2(ZOOM.buttonStep) * (direction === 'in' ? 1 : -1)
@@ -1992,7 +2017,7 @@ export class StarMapEngine {
     const room = clusterRoom(this.viewport, star ? 'star' : 'nebula')
     const scale = baseScale(this.viewport, this.bounds) * (star ? this.chosenK() : this.fitK(n))
     const spare = room.bottom - room.top - (box.y1 - box.y0) * scale
-    return Math.max(1, Math.min(1 + spare / (span * scale), CLUSTER_FRAME.phone.rowPx / (gap * scale)))
+    return Math.max(star ? 1 : CLUSTER_FRAME.phone.leastRow, Math.min(1 + spare / (span * scale), CLUSTER_FRAME.phone.rowPx / (gap * scale)))
   }
 
   /** 这颗星行距拉开后画在哪（地图单位的 y）。 */
@@ -2133,7 +2158,9 @@ export class StarMapEngine {
       }
       if (xs.length === 0) return null
       const box = { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }
-      const view = constellationView(box, count, room, this.viewport, this.bounds, floor)
+      // 手机上行距能压（stretchGoal）：先按压到底的高取景，不为高度把整座缩窄。
+      const give = this.phone() && chosen === 'nebula' ? (this.rowSpan[this.nebulaIndex.get(nebulaId) ?? -1] ?? 0) * (1 - CLUSTER_FRAME.phone.leastRow) : 0
+      const view = constellationView({ ...box, y0: box.y0 + give / 2, y1: box.y1 - give / 2 }, count, room, this.viewport, this.bounds, floor)
       return { ...view, k: Math.min(k, view.k) }
     }
     const whole = frame(figures, own, own.length)
@@ -2898,8 +2925,9 @@ export class StarMapEngine {
       if (this.snapAfterGlide) {
         this.snapAfterGlide = false
         this.keepRegionInView()
-        if (this.transition) keepGoing = true
       }
+      this.keepClear()
+      if (this.transition) keepGoing = true
     }
     // The one exception: the recommended star is the student's way in, so it
     // is drawn, and breathes, even inside a blurred nebula -- one sprite.

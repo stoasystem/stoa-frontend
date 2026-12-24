@@ -375,6 +375,11 @@
   mask-image: linear-gradient(to bottom, transparent, black 8px);
 }
 
+/* 手机：树停在卡片上沿，两头都淡出。 */
+.starmap-tree-scroll.starmap-tree-scroll-over-card {
+  mask-image: linear-gradient(to bottom, transparent, black 8px, black calc(100% - 8px), transparent);
+}
+
 /* 手机卡片装不下时，底边淡出，表示还能滚。 */
 .starmap-tree-card-more {
   mask-image: linear-gradient(to top, transparent, black 28px);

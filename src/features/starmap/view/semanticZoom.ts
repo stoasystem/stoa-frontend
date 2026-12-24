@@ -109,6 +109,8 @@ export const LEVELS = {
   wheelSnap: { nearPx: 24 },
   /** 选中一颗星飞到的倍率：第 3 级，比门槛多留一点回差。 */
   star: 1.6,
+  /** 放大停下时有星被浮层或画布边遮住一部分，就把画面挪开至多 most px 让出来；按 step px 试，星外再留 pad px。 */
+  clear: { most: 160, step: 8, pad: 4 },
 } as const
 
 export type ZoomLevel = 1 | 2 | 3
@@ -143,6 +145,16 @@ export const CLUSTER_FRAME = {
     headPadPx: 44,
     /** #873：路线占满页头与星座导航之间，行距最多拉到这么高，两行的路线才还读得出是一条。 */
     rowPx: 240,
+    /**
+     * 页头与底部之间只剩 tight[0] px 时，上下只留 tightTop、tightBottom（名字改写在星的另一侧）；到 tight[1] px 留足 headPadPx 与 padBottom。
+     */
+    tight: [180, 280] as Ramp,
+    tightTop: 30,
+    tightBottom: 42,
+    /** 高不够时行距最多压到布局的这一份，不靠缩窄整座来省高：横向窄了名字更没处放。 */
+    leastRow: 0.7,
+    /** 画布比这矮：三行排不开，改成两行、每行最多四颗（`compactConstellationSky`）。 */
+    compactBelowPx: 640,
   },
   /** 星座最长边在屏上最多 basePx + perStarPx × 星数：两三颗星的小星座也读得出是星座，不是几个散点。 */
   span: { basePx: 260, perStarPx: 48 },
