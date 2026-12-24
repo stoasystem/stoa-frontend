@@ -71,6 +71,25 @@ light.draw(ctx, { ink, scale })          // 画完各站之后
 
 例子：`src/features/starmap/engine/starMapEngine.ts` 的 `stepLights`，`src/features/starmap/render/constellations.ts` 里的 `lay`。
 
+## 进度环变成完成的标记
+
+一个画成进度环的东西学完了，就在原位变过去：环从真实进度走满，收进圆芯，圆芯长成新形状，通到它的线随后描上色。`igniteAt('star', ms, from)`（`src/motion/ignite.ts`）是时间的纯函数，同一毫秒总得到同一个画面，调用方只需记住从何时开始；各段的窗口都在 `roles.ts` 的 `IGNITE_ROLES`。
+
+```ts
+const look = igniteAt('star', now - at, from) // from：点亮前的真实进度 0..1；at 可以在将来
+look.ring   // 环走到哪   look.fold  // 环收进圆芯多少   look.core  // 圆芯多大
+look.shape  // 圆芯长成新形状多少   look.glow // 背后暖光多亮   look.line  // 通到它的线描了多少
+igniteWords('star', now - at) // 旁边那句话的不透明度
+```
+
+- **只画一层**：播放时用它代替原来那颗星，不要叠在上面。开头等于「学习中」的画法，结尾等于「已点亮」的画法。
+- **在 `peak` 那一刻换数据**：计数、名字变金都在这时；画面照旧按同一个 `at` 往下走，不要重新开始。
+- 线、名字与它的距离用 `ignitionReach`，跟着形状变，不要按状态一下子换。
+- 播放时别让 `createLightFlow` 走（`wanted` 传 `false`），两束光不同时出现。
+- **减弱动效**时不调用，直接画完成的样子。
+
+例子：`src/features/starmap/render/ignition.ts`（画），`src/features/starmap/engine/starMapEngine.ts` 的 `ignite`（计时），`src/features/starmap/lighting/LightingOverlay.tsx`（何时开始、旁边那句话）。
+
 ## 什么时候不加
 
 高频操作（换题、切标签、勾选）、键盘触发的切换、练习里的对错反馈前后：立即生效，或只用按压反馈。动效要说明「从哪来、到哪去」；说明不了的就不加。边打字边变的结果列表也不加：只有面板本身开、关时动。
