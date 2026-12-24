@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
 import { useLocation } from 'react-router-dom'
-import { createPassage, type Passage } from './passage'
+import { createPassage, type Passage, type PassageEnd } from './passage'
 
 const PassageContext = createContext<ReturnType<typeof createPassage> | null>(null)
 
@@ -37,10 +37,10 @@ export function usePassage(): Passage | null {
 
 const never = () => () => {}
 
-/** Whether a passage is on its way: what a page plays on arrival waits for it. */
-export function usePassageRunning(): boolean {
+/** Whether a passage is on its way to `end`: what the page there plays on arrival waits for it. Only that page is drawn again for it. */
+export function usePassageTo(end: PassageEnd): boolean {
   const passage = useContext(PassageContext)
-  return useSyncExternalStore(passage?.subscribe ?? never, () => passage?.running ?? false, () => false)
+  return useSyncExternalStore(passage?.subscribe ?? never, () => passage?.heading === end, () => false)
 }
 
 /** For a page at one end of a passage: says it is there, each time it is drawn, and that it is about to go, while it is still in the document. */

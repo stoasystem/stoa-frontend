@@ -64,6 +64,7 @@ export function starFlight(unitId: string, from: string, { layers, giveUp }: Pas
   let pose = base
   let awake = false
   let fading = false
+  let resting = false
   let flying: [HTMLElement, number][] = []
   /** The address it is to go to next: another map than the one left has nothing to do with the picture. */
   let asked = from
@@ -122,6 +123,7 @@ export function starFlight(unitId: string, from: string, { layers, giveUp }: Pas
   function clearLayers() {
     awake = false
     fading = false
+    if (resting) liveMap()?.rest((resting = false))
     flying = []
     near?.hide()
     copy?.remove()
@@ -270,6 +272,8 @@ export function starFlight(unitId: string, from: string, { layers, giveUp }: Pas
     },
     reach(to, reduced) {
       if (to !== goal) landed = false
+      // While the student is on the way out the map is nobody's: left drawing it would take the chapter's time.
+      if (resting !== (to === 1)) liveMap()?.rest((resting = to === 1))
       goal = to
       if (to === 1) return chapter && page?.isConnected ? 1 : reduced ? 1 : HELD_IN
       if (!landed && liveMap()?.settled()) {

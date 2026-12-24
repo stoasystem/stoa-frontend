@@ -3,7 +3,7 @@ export { LIGHT_ROLES, MOTION_ROLES, type LightRole, type MotionRole } from './ro
 export type { MotionTarget } from './surfaceEngine'
 export { createLightFlow, drawRouteArrows, type LightFlow, type LightInk, type LightRoute, type RouteStop } from './lightFlow'
 export { measurePath, pathAt, pathBetween, type MeasuredPath, type PathPoint } from './path'
-export { PassageHost, usePassage, usePassagePage, usePassageRunning } from './PassageHost'
+export { PassageHost, usePassage, usePassagePage, usePassageTo } from './PassageHost'
 export type { Passage, PassageControls, PassageEnd, PassageScene } from './passage'
 export { takeCopy, type Copy } from './copy'
 export { createPaint } from './paint'

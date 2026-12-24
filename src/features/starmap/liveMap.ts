@@ -9,6 +9,8 @@ export type LiveMap = {
   where: (unitId: string) => StarOnScreen | null
   /** A picture of it as it is, with everything but this star; null if the star is not to be seen. */
   take: (unitId: string) => MapPicture | null
+  /** Not to be seen for now: whole again in one more frame, and nothing moves on it until it is wanted. */
+  rest: (resting: boolean) => void
 }
 
 /** The map's page, by the name a passage knows it (`usePassagePage`). */

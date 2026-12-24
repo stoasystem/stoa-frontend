@@ -57,6 +57,7 @@ export function createPassage(role: PassageRole, layersOf: () => PassageLayers |
   let scene: PassageScene | null = null
   let phase: 'rest' | 'moving' | 'fading' = 'rest'
   let goal: PassageEnd = 0
+  let said: PassageEnd | null = null
   let aimed: number | null = null
   let waiting = 0
   let polling = 0
@@ -78,8 +79,10 @@ export function createPassage(role: PassageRole, layersOf: () => PassageLayers |
   const calm = () => reduced?.matches ?? false
 
   function enter(next: typeof phase) {
-    if (phase === next) return
+    const heading = next === 'rest' ? null : goal
+    if (phase === next && heading === said) return
     phase = next
+    said = heading
     for (const listener of [...listeners]) listener()
   }
 
@@ -239,6 +242,10 @@ export function createPassage(role: PassageRole, layersOf: () => PassageLayers |
     },
     leaving: (name: string, element: HTMLElement) => scene?.leaving(name, element),
     drop,
+    /** The end it is on its way to, or null. */
+    get heading() {
+      return said
+    },
     get running() {
       return phase !== 'rest'
     },

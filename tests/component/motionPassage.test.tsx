@@ -7,7 +7,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useReducer, useRef } from 'react'
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PassageHost, usePassage, usePassagePage, usePassageRunning, type PassageControls, type PassageEnd, type PassageScene } from '@/motion'
+import { PassageHost, usePassage, usePassagePage, usePassageTo, type PassageControls, type PassageEnd, type PassageScene } from '@/motion'
 
 /** What the scene was asked, and what the test lets it do. */
 let seen: { p: number; presence: number }[]
@@ -43,7 +43,7 @@ const scene = ({ layers }: PassageControls): PassageScene => {
 function Page({ name, to }: { name: string; to: string[] }) {
   const root = useRef<HTMLDivElement>(null)
   const passage = usePassage()
-  const running = usePassageRunning()
+  const running = usePassageTo(name === 'b' ? 1 : 0)
   const [, again] = useReducer((n: number) => n + 1, 0)
   usePassagePage(name, root)
   return (
@@ -264,6 +264,8 @@ describe('a passage from one page to another', () => {
     await pass(1200)
     expect(document.querySelector('main')).not.toHaveAttribute('data-running')
     expect(events).toContain('leaving a')
+    go('/a')
+    expect(document.querySelector('main')).toHaveAttribute('data-running')
     expect(events).toContain('page b')
   })
 })

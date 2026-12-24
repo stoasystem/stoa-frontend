@@ -92,7 +92,7 @@ usePassagePage('chapter', rootRef)
 - **真元素上的样式**一律经 `createPaint()` 写，`rest` / `drop` 时 `clear()`，页面就和没演过一样。
 - **到了一端**，1 那头留着返回要用的东西，0 那头整段作废。返回时 `wake` 说还能不能演：窗口变了、东西变了，就返回 `false`。
 - 切到后台、窗口改变大小、去了别的页面：立即结束。减弱动效：`frame` 只会收到两端的进度，`presence` 先到 0 再回 1，总共 200 ms；途中改设置也对。
-- 页面到达时自己要播的东西（星图的点亮）等 `usePassageRunning()` 变成 `false`。
+- 页面到达时自己要播的东西（星图的点亮）等 `usePassageTo(0)` 变成 `false`（参数是这一页在哪一端）。
 
 参数在 `roles.ts` 的 `PASSAGE_ROLES`。测试：`tests/component/motionPassage.test.tsx`（进度）、`tests/e2e-dist/starFlight.spec.ts`（真布局，动画时钟由测试拨动）。
 

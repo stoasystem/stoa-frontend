@@ -27,7 +27,7 @@ import { FindStarBubble } from '@/features/starmap/findStar/FindStarBubble'
 import { useFindStar } from '@/features/starmap/findStar/useFindStar'
 import { chapterPath } from '@/features/chapter/useChapter'
 import { useStarFlight } from '@/features/chapter/flight/useStarFlight'
-import { usePassageRunning } from '@/motion'
+import { usePassageTo } from '@/motion'
 import { CarouselLandingBubble } from '@/features/starmap/onboarding/CarouselLanding'
 import { ClusterHintBubble, useClusterHint } from '@/features/starmap/onboarding/ClusterHint'
 import { isNewcomer } from '@/features/starmap/onboarding/firstLanding'
@@ -63,7 +63,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const { t, i18n } = useTranslation('starmap')
   const flight = useStarFlight()
   // On the way back from a chapter: what the map plays on arrival waits until it is there.
-  const arriving = usePassageRunning()
+  const arriving = usePassageTo(0)
   const params = useParams()
   const [search] = useSearchParams()
   const location = useLocation()

@@ -611,15 +611,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       onCarousel: setCarousel,
     })
     engineRef.current = engine
-    const release = setLiveMap({
-      stage,
-      settled() {
-        engine.finishReveals()
-        return engine.settled
-      },
-      where: (id) => engine.starOnScreen(id),
-      take: (id) => takePicture(canvas, { width: stage.clientWidth, height: stage.clientHeight }, readTheme(stage).sky, engine, id),
-    })
 
     // Follow the page area's own size, not the window's: it narrows when the
     // Ask panel opens beside it (#49).
@@ -674,9 +665,11 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     stage.addEventListener('wheel', onWheel, { passive: false })
 
     // Nothing moves by itself while the map cannot be used: an ancestor is
-    // `inert` (the phone's Ask sheet is open, #49) or the tab is hidden.
+    // `inert` (the phone's Ask sheet is open, #49), the tab is hidden, or a
+    // chapter is opening from it (`away`).
+    let away = false
     const syncPaused = () => {
-      engine.setPaused(Boolean(stage.closest('[inert]')) || document.hidden)
+      engine.setPaused(away || Boolean(stage.closest('[inert]')) || document.hidden)
       for (const listener of [...watchers.current]) listener()
     }
     const inertWatch = new MutationObserver(syncPaused)
@@ -685,6 +678,19 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     }
     document.addEventListener('visibilitychange', syncPaused)
     syncPaused()
+    const release = setLiveMap({
+      stage,
+      settled() {
+        engine.finishReveals()
+        return engine.settled
+      },
+      where: (id) => engine.starOnScreen(id),
+      take: (id) => takePicture(canvas, { width: stage.clientWidth, height: stage.clientHeight }, readTheme(stage).sky, engine, id),
+      rest(resting) {
+        away = resting
+        syncPaused()
+      },
+    })
 
     return () => {
       release()
