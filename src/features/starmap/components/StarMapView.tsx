@@ -37,10 +37,10 @@
  */
 import * as Dialog from '@radix-ui/react-dialog'
 import { ArrowUp, ChevronLeft, Flame, GalleryHorizontal, Minimize2, Minus, Plus, RotateCcw, Sparkles, X } from 'lucide-react'
-import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { useTranslation, type UseTranslationResponse } from 'react-i18next'
 import { createPortal } from 'react-dom'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, type To } from 'react-router-dom'
 import { TOUCH_REACH } from '@/components/base/Button'
 import { formattingLocale } from '@/i18n/languages'
 import { useTopBarSlot } from '@/layouts/topBarSlot'
@@ -59,6 +59,7 @@ import { RegionHeading, regionMembers, withoutStar, type ZoomLevel } from '@/fea
 import { subjectStepOf, useSubjectArrows, useSubjectStep } from '@/features/starmap/components/SubjectStep'
 import { Carousel } from '@/features/starmap/components/CarouselCard'
 import { ConstellationTree } from '@/features/starmap/components/ConstellationTree'
+import { withWholeSky } from '@/features/starmap/junior/wholeSky'
 import { nebulaLabel, starLabel } from '@/features/starmap/components/labels'
 import { chainSteps } from '@/features/starmap/model/missingStars'
 import { nebulaLinks } from '@/features/starmap/model/links'
@@ -189,6 +190,8 @@ export type StarMapViewProps = {
   onTreePicked?: () => void
   /** From the tree to a constellation or horizon chapter of another subject. */
   onTreeAcross?: (subjectId: string, id?: string) => void
+  /** The primary tier's way back to its path of five (#904), in place of the way to the galaxy while the whole subject is in view. */
+  pathBack?: { to: To; onClick: (event: MouseEvent) => void }
 }
 
 /**
@@ -445,7 +448,7 @@ function LegendHow({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
 const OVERLAY_LINK =
   'inline-flex min-h-11 items-center text-on-sky hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
-export function StarMapView({ map, demo = false, target, path, marked, markCluster, treeAside = false, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, status, onReplayTips, focusRegionId, onZoomLevelChange, onRegionFocus, aimRegionId, onJump, turnTo, waitingRegionId, treePick, onTreePicked, onTreeAcross }: StarMapViewProps) {
+export function StarMapView({ map, demo = false, target, path, marked, markCluster, treeAside = false, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, status, onReplayTips, focusRegionId, onZoomLevelChange, onRegionFocus, aimRegionId, onJump, turnTo, waitingRegionId, treePick, onTreePicked, onTreeAcross, pathBack }: StarMapViewProps) {
   const { t, i18n } = useTranslation('starmap')
   // The map's own links keep the query (`?points=`, the dev switches), as its
   // navigation does: a switch must hand the engine the same sky (#123).
@@ -1258,9 +1261,21 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       /
     </span>
   )
-  const galaxyLink = (
+  // The primary tier's whole map (#904): the way back is to the path it was opened from.
+  const galaxyLink = pathBack && target.layer === 'map' && level === 1 ? (
     <Link
-      to={here('/')}
+      to={pathBack.to}
+      onClick={pathBack.onClick}
+      aria-label={t('junior.backToPath')}
+      data-junior-back
+      className={cn(OVERLAY_LINK, 'shrink-0 gap-1 whitespace-nowrap text-[15px] font-bold text-[color:var(--on-sky-text-body)]')}
+    >
+      <ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />
+      <span aria-hidden="true">{t('junior.myPath')}</span>
+    </Link>
+  ) : (
+    <Link
+      to={'/' + withWholeSky(search, false)}
       aria-label={t('shell136.backToGalaxy')}
       data-starmap-galaxy-link
       className={cn(OVERLAY_LINK, 'shrink-0 gap-1 whitespace-nowrap text-[15px] font-bold text-[color:var(--on-sky-text-body)]')}

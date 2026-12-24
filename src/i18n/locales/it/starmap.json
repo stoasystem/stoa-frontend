@@ -562,5 +562,28 @@
     "retry": "Riprova",
     "saveFailed": "Il faro non è stato salvato. Riprova.",
     "unknownTarget": "Questo posto non può più essere un faro. Chiedine un altro a Murmi."
+  },
+  "junior": {
+    "path": "Il tuo percorso: {{subject}}",
+    "starsLeft_one": "Ancora {{count}} stella su questo pianeta.",
+    "starsLeft_many": "Ancora {{count}} stelle su questo pianeta.",
+    "starsLeft_other": "Ancora {{count}} stelle su questo pianeta.",
+    "tricky": "Era difficile. Riprova!",
+    "allLit": "Qui brillano tutte le stelle!",
+    "lookAround": "Guarda tutto il cielo.",
+    "wholeSky": "Vedi tutto il cielo",
+    "myPath": "Il mio percorso",
+    "backToPath": "Torna al mio percorso",
+    "learnedOf_one": "Pianeti imparati: {{done}} su {{count}}",
+    "learnedOf_many": "Pianeti imparati: {{done}} su {{count}}",
+    "learnedOf_other": "Pianeti imparati: {{done}} su {{count}}",
+    "learned": "{{name}}: imparato",
+    "current": "{{name}}: sei qui, stelle accese: {{lit}} su {{total}}",
+    "started": "{{name}}: iniziato, stelle accese: {{lit}} su {{total}}",
+    "again": "{{name}}: da ripassare",
+    "ahead": "{{name}}: più avanti",
+    "review_one": "{{count}} scheda da ripassare",
+    "review_many": "{{count}} schede da ripassare",
+    "review_other": "{{count}} schede da ripassare"
   }
 }

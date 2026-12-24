@@ -1,0 +1,351 @@
+/*
+ * A subject's star map in the primary tier (ADR 0009, #904): one path of at
+ * most five constellations (`juniorPath.ts`), and Murmi saying which one is
+ * next, with the one button into it. Every other constellation is on the whole
+ * map, one press away; nothing is locked (ADR 0004).
+ *
+ * Learned, being learned and still to come differ without their colours: a
+ * full ring with a tick; larger, with the ring as far as it is; smaller and
+ * dim, at the end of a dotted line. Gold is for what is learned only (ADR 0008).
+ *
+ * The student's lighting moment and the reviews due are here as on the whole
+ * map: a star lit a moment ago is celebrated on its constellation, and that
+ * constellation is on the path for it; Murmi's reminder keeps its place under
+ * the subject. What is inside a constellation is the star map's own.
+ */
+import { Check, ChevronLeft, RotateCcw } from 'lucide-react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useLocation } from 'react-router-dom'
+import { MurmiSays, type MurmiSaysAction } from '@/components/brand/MurmiSays'
+import { useAskUsagePeriod } from '@/features/ask/useAskUsagePeriod'
+import { reviewWay } from '@/features/solarSystem/continueWay'
+import { useBoxSize, useDockNotice, useHeight } from '@/features/solarSystem/homeBox'
+import { HomeSearch } from '@/features/solarSystem/homeParts'
+import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
+import type { PlanetBody } from '@/features/solarSystem/planetArt'
+import { subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
+import { regionPlanets } from '@/features/starmap/constellation/regionPlanets'
+import { regionProgress, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
+import { useMapExtras } from '@/features/starmap/fold/mapExtras'
+import { JUNIOR_MAP_PHONE_BELOW, nameRooms, planJuniorMap, type NameSize } from '@/features/starmap/junior/juniorMapLayout'
+import { juniorPath, type JuniorStop } from '@/features/starmap/junior/juniorPath'
+import { useJuniorLight } from '@/features/starmap/junior/useJuniorLight'
+import { withWholeSky, type FromJuniorPath } from '@/features/starmap/junior/wholeSky'
+import { LightingOverlay } from '@/features/starmap/lighting/LightingOverlay'
+import { shortNameOf, subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
+import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
+import { HORIZON, horizonCircle } from '@/features/starmap/render/constellations'
+import { ReviewReminderCorner } from '@/features/starmap/reviewReminder/ReviewReminderMurmi'
+import { mostDueStar } from '@/features/starmap/reviewReminder/reviewReminder'
+import { clusterPath, pathForTarget } from '@/features/starmap/view/layers'
+import { useMotionPaused } from '@/lib/attention'
+import type { ReviewSummary } from '@/types/practice'
+import '@/features/starmap/junior/junior.css'
+
+/** From here on the way to the whole sky has the corner; below, a row of its own over the dock. */
+const CORNER_FROM = 1100
+/** Between the lowest name and Murmi. */
+const UNDER = 10
+
+export type JuniorMapProps = {
+  /** The sky as it is. */
+  map: StarMap
+  /** The sky as it is drawn: a star waiting for its lighting moment not lit yet (`useLightingStage`). */
+  shown: StarMap
+  /** The constellation of the star whose moment comes next, if any. */
+  waitingRegionId: string | null
+  ownerId: string
+  /** The reviews due, while Murmi calls. */
+  review: { summary: ReviewSummary; onOpen?: () => void } | null
+  onReveal: (unitId: string) => void
+  onShown: () => void
+}
+
+export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReveal, onShown }: JuniorMapProps) {
+  const { t } = useTranslation('starmap')
+  const { search } = useLocation()
+  const { studentYear } = useMapExtras()
+  const subjectId = map.subject.subjectId
+  useEffect(() => onShown(), [onShown])
+
+  // Once a moment has been here its constellation stays, so the path does not change under it.
+  const [celebrated, setCelebrated] = useState<{ subjectId: string; regionId: string } | null>(null)
+  if (waitingRegionId && (celebrated?.regionId !== waitingRegionId || celebrated.subjectId !== subjectId)) setCelebrated({ subjectId, regionId: waitingRegionId })
+  const keep = waitingRegionId ?? (celebrated?.subjectId === subjectId ? celebrated.regionId : null)
+  const path = useMemo(() => juniorPath(map, subjectId, studentYear, keep), [map, subjectId, studentYear, keep])
+  const bodies = useMemo(
+    () => regionPlanets(subjectRegionProgress(map, subjectId).filter((p) => p.total > 0).map((p) => p.region.regionId), subjectPlanet(subjectId, map.subject.name)),
+    [map, subjectId],
+  )
+  const stops = path.stops.map((stop) => ({ ...stop, progress: regionProgress(shown, stop.regionId) }))
+  const nameOf = ({ regionId, progress }: { regionId: string; progress: RegionProgress }) => {
+    const nebula = map.nebulae.find((one) => one.topicId === regionId)
+    return nebula ? shortNameOf(nebula) : t(progress.region.nameKey)
+  }
+
+  const section = useRef<HTMLElement>(null)
+  const page = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const list = useRef<HTMLOListElement>(null)
+  const box = useBoxSize()
+  const sky = useBoxSize()
+  const head = useHeight()
+  const foot = useHeight()
+  // What the path has without the page scrolling; not its own box's height, which grows with it.
+  const room = Math.max(0, box.height - foot.height - UNDER)
+  const phone = sky.width < JUNIOR_MAP_PHONE_BELOW
+  const still = usePrefersReducedMotion()
+  const paused = useMotionPaused(page)
+  const { paused: askPaused } = useAskUsagePeriod()
+  const notice = useDockNotice(page, askPaused && box.width > 0)
+
+  // The names as the browser sets them: the planets make room for as many lines as each takes.
+  const roles = path.stops.map((stop) => stop.role)
+  const rooms = nameRooms(roles, sky.width)
+  const [sizes, setSizes] = useState<readonly NameSize[]>([])
+  const measure = useCallback(() => {
+    const now = [...(list.current?.querySelectorAll<HTMLElement>('[data-junior-name]') ?? [])].map((name) => ({ width: name.offsetWidth, height: name.offsetHeight }))
+    setSizes((was) => (was.length === now.length && was.every((size, i) => size.width === now[i].width && size.height === now[i].height) ? was : now))
+  }, [])
+  const asWritten = JSON.stringify([stops.map(nameOf), rooms])
+  useLayoutEffect(measure, [measure, asWritten])
+  useEffect(() => {
+    // The font may come after the names were first set.
+    const fonts = (document as Document & { fonts?: FontFaceSet }).fonts
+    fonts?.addEventListener?.('loadingdone', measure)
+    return () => fonts?.removeEventListener?.('loadingdone', measure)
+  }, [measure])
+  const planKey = JSON.stringify([roles, stops.map((_, i) => sizes[i] ?? { width: rooms[i], height: 24 }), path.before, path.after, sky.width, room, head.height])
+  const plan = useMemo(() => {
+    const [as, names, before, after, width, height, top] = JSON.parse(planKey) as [typeof roles, NameSize[], boolean, boolean, number, number, number]
+    return planJuniorMap(as.map((role, i) => ({ role, name: names[i] })), { before, after }, { width, height, top })
+  }, [planKey])
+
+  // The lighting moment: on the constellation of its star.
+  const [busy, setBusy] = useState(false)
+  const regionOf = useMemo(() => new Map(map.stars.map((star) => [star.unitId, star.nebulaId])), [map])
+  const order = path.stops.map((stop) => stop.regionId).join(' ')
+  const locate = useCallback(
+    (unitId: string) => {
+      const at = plan.stops[order.split(' ').indexOf(regionOf.get(unitId) ?? '')]
+      const scroller = page.current
+      // On a small screen the page scrolls: out of sight, it waits.
+      if (!at || !scroller || at.y < scroller.scrollTop || at.y > scroller.scrollTop + scroller.clientHeight) return null
+      return { x: at.x, y: at.y, size: at.r * 1.2 }
+    },
+    [plan, order, regionOf],
+  )
+  const at = roles.indexOf('current')
+  useJuniorLight(canvas, plan, { width: sky.width, height: sky.height, current: at, still, held: paused || busy || waitingRegionId !== null })
+
+  const wholeSky = { to: pathForTarget(subjectId, { layer: 'map' }) + withWholeSky(search, true), state: { fromJuniorPath: true } satisfies FromJuniorPath }
+  const into = (regionId: string) => ({ to: clusterPath(subjectId, regionId) + search, state: { fromSky: true } })
+  const says = ((): { title: string; line: string; action: MurmiSaysAction } => {
+    const current = stops[at]
+    if (current) {
+      const { lit, total, state } = current.progress
+      const started = lit > 0 || state === 'active'
+      return {
+        title: t(started ? 'solarSystem.junior.underWay' : 'solarSystem.junior.nextUp', { star: nameOf(current) }),
+        line: current.gap ? t('junior.tricky') : t('junior.starsLeft', { count: total - lit }),
+        action: { label: t(started ? 'solarSystem.junior.goOn' : 'solarSystem.junior.start'), ...into(current.regionId) },
+      }
+    }
+    const due = mostDueStar({ stars: map.stars.filter((star) => subjectOfNebula(map, star.nebulaId) === subjectId) })
+    if (due) return { title: t('junior.allLit'), line: t('solarSystem.junior.again', { star: shortNameOf(due) }), action: { label: t('solarSystem.junior.repeat'), ...reviewWay({ subjectId, star: due }, map) } }
+    return { title: t('junior.allLit'), line: t('junior.lookAround'), action: { label: t('junior.wholeSky'), ...wholeSky } }
+  })()
+
+  const learned = stops.filter(({ progress }) => progress.state === 'done').length
+  const ownBody = subjectPlanet(subjectId, map.subject.name)
+  const corner = box.width >= CORNER_FROM
+  const reminder = review && <ReviewReminderCorner mood="calling" summary={review.summary} ownerId={ownerId} onOpen={review.onOpen} words={t('junior.review', { count: review.summary.dueCount })} />
+  const wholeLink = (
+    <Link {...wholeSky} data-junior-whole className="junior-whole starmap-flat">
+      {t('junior.wholeSky')}
+    </Link>
+  )
+
+  return (
+    <section
+      ref={section}
+      data-junior-map={phone ? 'phone' : 'wide'}
+      data-attn-paused={paused || undefined}
+      aria-label={t('junior.path', { subject: map.subject.name })}
+      className="absolute inset-0 isolate overflow-hidden text-[color:var(--on-sky-text)]"
+    >
+      <div ref={box.ref} className="pointer-events-none absolute inset-0">
+        {box.width > 0 && <Ground body={ownBody} width={box.width} height={box.height} />}
+      </div>
+      <div ref={page} data-junior-page className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain">
+        <div className="relative flex min-h-full flex-col">
+          <div ref={head.ref} className="absolute inset-x-0 top-0 z-4 flex items-start justify-between gap-3 px-4 pt-1 pb-3 sm:px-6 sm:pt-4 sm:pb-4">
+            <Link
+              to={'/' + withWholeSky(search, false)}
+              aria-label={t('shell136.backToGalaxy')}
+              data-starmap-galaxy-link
+              className="inline-flex min-h-11 shrink-0 items-center gap-1 text-[15px] font-bold whitespace-nowrap text-[color:var(--on-sky-text-body)] hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />
+              <span aria-hidden="true">{t('shell136.galaxy')}</span>
+            </Link>
+            <div className="flex min-w-0 flex-col items-end gap-2">
+              <div className="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
+                <PlanetGlyph body={ownBody} size={phone ? '48px' : '72px'} className="-my-2 shrink-0" />
+                <div className="min-w-0">
+                  <h1 className="junior-subject">{map.subject.name}</h1>
+                  <p className="m-0 mt-1.5 flex gap-1.5">
+                    <span className="sr-only">{t('junior.learnedOf', { count: stops.length, done: learned })}</span>
+                    {stops.map(({ regionId, role, progress }) => (
+                      <span key={regionId} aria-hidden="true" data-junior-dot={progress.state === 'done' ? 'learned' : role === 'next' ? 'next' : 'current'} className="junior-dot" />
+                    ))}
+                  </p>
+                </div>
+              </div>
+              {corner && reminder}
+            </div>
+          </div>
+
+          {/* Read and reached first after where you are, drawn under the path. */}
+          <div
+            ref={foot.ref}
+            data-junior-says
+            className="relative z-4 order-last mx-auto w-full max-w-[640px] px-3"
+            style={{ paddingBottom: `calc(var(--page-bottom-inset, 0px) + var(--space-12) + ${notice}px)` }}
+          >
+            <MurmiSays mood="pointing" {...says} />
+            {!corner && (
+              <div className="mt-2 flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+                {reminder && <div className="mr-auto flex">{reminder}</div>}
+                {wholeLink}
+              </div>
+            )}
+          </div>
+          <div ref={sky.ref} className="relative flex-1" style={{ minHeight: plan.height + UNDER }}>
+            {sky.width > 0 && (
+              <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full overflow-visible">
+                {plan.before && <path className="junior-line" data-junior-line="walked" d={lineOf(plan.before)} />}
+                {plan.legs.map((leg, i) => (
+                  <path key={path.stops[i + 1].regionId} className="junior-line" data-junior-line={path.stops[i + 1].role === 'next' ? 'ahead' : 'walked'} d={lineOf(leg)} />
+                ))}
+                {plan.after && <path className="junior-line" data-junior-line="ahead" d={lineOf(plan.after)} />}
+              </svg>
+            )}
+            <canvas ref={canvas} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" />
+            <ol ref={list} className="m-0 list-none p-0">
+              {stops.map((stop, i) => (
+                <Stop
+                  key={stop.regionId}
+                  stop={stop}
+                  name={nameOf(stop)}
+                  body={bodies.get(stop.regionId) ?? 'moon'}
+                  placed={plan.stops[i]}
+                  room={rooms[i]}
+                  way={into(stop.regionId)}
+                />
+              ))}
+            </ol>
+          </div>
+          <LightingOverlay map={map} locate={locate} onReveal={onReveal} onBusy={setBusy} />
+        </div>
+      </div>
+      {corner && (
+        <div className="absolute right-6 z-4 flex" style={{ bottom: `calc(var(--page-bottom-inset, 0px) + var(--space-12) + ${notice}px)` }}>
+          {wholeLink}
+        </div>
+      )}
+      <HomeSearch map={map} subjectId={subjectId} width={box.width} getContainer={() => section.current} />
+    </section>
+  )
+}
+
+const lineOf = (points: readonly { x: number; y: number }[]) => points.map(({ x, y }, i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')
+
+/** The planet across, of its progress ring; with no ring to leave room for, more. */
+const BODY_SHARE = { learned: 0.7, current: 0.74, next: 0.84 } as const
+/** `PlanetGlyph` draws a body of 40 in a box of 144. */
+const GLYPH_OF_BODY = 1.8
+/** Two have rings of their own, which stay inside the progress ring. */
+const RINGED: Partial<Record<PlanetBody, number>> = { saturn: 0.78, uranus: 0.88 }
+
+function Stop({
+  stop,
+  name,
+  body,
+  placed,
+  room,
+  way,
+}: {
+  stop: JuniorStop & { progress: RegionProgress }
+  name: string
+  body: PlanetBody
+  placed: { x: number; y: number; r: number }
+  room: number
+  way: { to: string; state: unknown }
+}) {
+  const { t } = useTranslation('starmap')
+  const { role, gap, regionId, progress } = stop
+  const { lit, total, state } = progress
+  const done = state === 'done'
+  const { x, y, r } = placed
+  const size = 2 * r
+  const glyph = size * BODY_SHARE[role] * GLYPH_OF_BODY * (RINGED[body] ?? 1)
+  const stroke = role === 'current' ? 9 : 5
+  const ring = role !== 'next' || lit > 0
+  const said = done ? 'junior.learned' : role === 'current' ? 'junior.current' : gap ? 'junior.again' : lit > 0 ? 'junior.started' : 'junior.ahead'
+  return (
+    <li className="absolute" style={{ left: x, top: y - r }}>
+      <Link
+        {...way}
+        data-nebula-link={regionId}
+        data-junior-stop={role}
+        data-junior-state={state}
+        aria-current={role === 'current' ? 'step' : undefined}
+        aria-label={t(said, { name, lit, total })}
+        className="junior-stop"
+      >
+        <span className="relative block" style={{ width: size, height: size }}>
+          <span className="junior-body absolute" style={{ inset: (size - glyph) / 2 }}>
+            <PlanetGlyph body={body} size={`${glyph}px`} />
+          </span>
+          {ring && (
+            <svg aria-hidden="true" width={size} height={size} viewBox={`${-r} ${-r} ${size} ${size}`} className="absolute inset-0 overflow-visible">
+              <circle className="junior-ring" r={r - stroke / 2} strokeWidth={stroke} />
+              {lit > 0 && <circle className="junior-ring-lit" r={r - stroke / 2} strokeWidth={stroke} pathLength={100} strokeDasharray={`${(lit / Math.max(1, total)) * 100} 100`} transform="rotate(-90)" />}
+            </svg>
+          )}
+          {(done || gap) && (
+            <span aria-hidden="true" data-junior-badge={done ? 'learned' : 'again'} className="junior-badge" style={{ left: r * (1 + Math.SQRT1_2), top: r * (1 - Math.SQRT1_2) }}>
+              {done ? <Check size={14} strokeWidth={3.4} /> : <RotateCcw size={14} strokeWidth={2.8} />}
+            </span>
+          )}
+        </span>
+        <span data-junior-name className="junior-name" style={{ maxWidth: room }}>
+          {name}
+        </span>
+      </Link>
+    </li>
+  )
+}
+
+/** The subject's own planet at the foot of the page, as on its star map (`drawHorizon`). */
+function Ground({ body, width, height }: { body: PlanetBody; width: number; height: number }) {
+  const { cx, cy, r, rise } = horizonCircle(width, height)
+  const down = rise * 0.12
+  const discs = [
+    [r + HORIZON.rim, 'dark', 0],
+    [r, 'light', 0],
+    [r, 'base', down],
+    [r - rise * 0.4, 'band', down],
+    [r - rise * 0.62, 'base', down],
+    [r - rise * 0.8, 'dark', down],
+  ] as const
+  return (
+    <svg aria-hidden="true" data-junior-ground={body} width={width} height={height} className="block">
+      {discs.map(([radius, tone, drop], i) => (
+        <circle key={i} cx={cx} cy={cy + drop} r={radius} style={{ fill: `var(--planet-${body}-${tone})` }} />
+      ))}
+    </svg>
+  )
+}
