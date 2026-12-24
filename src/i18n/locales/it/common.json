@@ -33,6 +33,15 @@
       "empty": "Scrivi prima la tua domanda, poi invia.",
       "busy": "È ancora in invio. Riprova tra un attimo."
     },
+    "choices": {
+      "photo": "Foto",
+      "talk": "Parla",
+      "write": "Scrivi",
+      "stop": "Stop",
+      "stopHint": "Finito? Premi «Stop». Dopo 20 secondi la registrazione si ferma da sola.",
+      "draftWaiting": "il tuo testo è ancora qui",
+      "back": "Torna alla scelta"
+    },
     "dictation": {
       "label": "Fai la domanda a voce",
       "windows": "Preferisci parlare? Premi Win + H e di’ la tua domanda.",
