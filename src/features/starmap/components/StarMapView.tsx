@@ -53,13 +53,12 @@ import { ConstellationSearch, FIND_BUTTON } from '@/features/starmap/components/
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { StarSheet } from '@/features/starmap/components/StarSheet'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
-import { glowingNext } from '@/features/starmap/constellation/regions'
+import { nextStarOf } from '@/features/starmap/constellation/regions'
 import { ConstellationNav } from '@/features/starmap/components/ConstellationNav'
-import { RegionHeading, regionMembers, regionProgressOf, withoutStar, type ZoomLevel } from '@/features/starmap/components/RegionShell'
+import { RegionHeading, regionMembers, withoutStar, type ZoomLevel } from '@/features/starmap/components/RegionShell'
 import { subjectStepOf, useSubjectArrows, useSubjectStep } from '@/features/starmap/components/SubjectStep'
 import { Carousel } from '@/features/starmap/components/CarouselCard'
 import { ConstellationTree } from '@/features/starmap/components/ConstellationTree'
-import { carouselHome } from '@/features/starmap/constellation/layoutConstellationSky'
 import { nebulaLabel, starLabel } from '@/features/starmap/components/labels'
 import { chainSteps } from '@/features/starmap/model/missingStars'
 import { nebulaLinks } from '@/features/starmap/model/links'
@@ -185,6 +184,8 @@ export type StarMapViewProps = {
   onJump?: (target: JumpTarget) => void
   /** 卡 138 A：转盘转到这个星座区（onJump 的落点）；at 变了就再转一次。 */
   turnTo?: { regionId: string; at: number } | null
+  /** The constellation of a star waiting for its lighting moment: the carousel stands on it, unless `turnTo` asks for another. */
+  waitingRegionId?: string | null
   /** The constellation tree picks this one, come over from another subject (#868). */
   treePick?: { id: string; at: number } | null
   onTreePicked?: () => void
@@ -446,7 +447,7 @@ function LegendHow({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
 const OVERLAY_LINK =
   'inline-flex min-h-11 items-center text-on-sky hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
-export function StarMapView({ map, demo = false, target, path, marked, markCluster, treeAside = false, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, status, onReplayTips, focusRegionId, onZoomLevelChange, onRegionFocus, aimRegionId, onJump, turnTo, treePick, onTreePicked, onTreeAcross }: StarMapViewProps) {
+export function StarMapView({ map, demo = false, target, path, marked, markCluster, treeAside = false, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, status, onReplayTips, focusRegionId, onZoomLevelChange, onRegionFocus, aimRegionId, onJump, turnTo, waitingRegionId, treePick, onTreePicked, onTreeAcross }: StarMapViewProps) {
   const { t, i18n } = useTranslation('starmap')
   // The map's own links keep the query (`?points=`, the dev switches), as its
   // navigation does: a switch must hand the engine the same sky (#123).
@@ -1065,7 +1066,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       for (const nebula of nebulae) {
         const members = regionMembers(map, nebula.topicId)
         members.forEach((star, k) => place.set(star.unitId, k))
-        const glowing = glowingNext(members, regionProgressOf(map, nebula.topicId))
+        const glowing = nextStarOf(members)
         if (glowing) next.add(glowing.unitId)
       }
     }
@@ -1170,6 +1171,12 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // 卡 140：第 1 级默认是学科星座树，可切回转盘；?view=carousel 直接进转盘。
   const [treeOff, setTreeOff] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') === 'carousel')
   const treeUp = carouselUp && !treeOff && !markCluster && !treeAside
+  // The lighting moment plays once its star is on the canvas, so the carousel stands there, behind the tree too. Only the
+  // camera: the next step stays what `nextStepOf` says, and may be another constellation (#908).
+  const standOn = !turnTo && target.layer === 'map' && level === 1 ? (waitingRegionId ?? null) : null
+  useEffect(() => {
+    if (standOn) engineRef.current?.standOnWaiting(standOn, treeUp)
+  }, [standOn, treeUp])
   const treeBand = useMemo(() => {
     const bands = controlBands(wide, stageSize.bottomInset, demo, topLine)
     return { top: bands.top + (wide ? TREE_BAND.wideTop : TREE_BAND.phoneTop), bottom: stageSize.height - bands.bottom + (wide ? TREE_BAND.wideBottom : 0) }
@@ -1856,7 +1863,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             map={map}
             subjectId={map.subject.subjectId}
             subjectName={map.subject.name}
-            homeId={carouselHome(map, map.subject.subjectId)}
             wide={wide}
             width={stageSize.width}
             top={treeBand.top}
@@ -1962,7 +1968,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             wide={wide}
             slotY={slotY}
             onTurn={turn}
-            onTurnTo={(id) => engineRef.current?.carouselTo(id)}
             onZoomIn={(id) => {
               if (!openCluster(id)) engineRef.current?.focusRegion(id)
             }}

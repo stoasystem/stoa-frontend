@@ -53,7 +53,7 @@ export function HomeCollectionCard({
           return (
             <li key={progress.region.regionId} className="min-w-0">
               <Link
-                to={badgeTarget(sky, progress).to}
+                to={badgeTarget(progress)}
                 aria-label={label}
                 data-home-collection-badge={progress.region.regionId}
                 className="collection-cell min-w-0"
