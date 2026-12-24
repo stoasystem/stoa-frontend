@@ -47,10 +47,7 @@ import {
   TEACHER_JOINS_AFTER_MS,
 } from '@/dev/preview/classroom'
 import {
-  demoChildLearningProfile,
-  demoChildSummary,
   demoChildVoiceQuestions,
-  demoParentChildren,
   demoParentNow,
   demoStudentVoiceQuestions,
   demoTranscription,
@@ -63,7 +60,10 @@ import {
   demoChildProgress,
   demoChildReport,
   demoChildReportForWeek,
+  demoChildLearningProfile,
+  demoChildSummary,
   demoParentAccountOperations,
+  demoParentChildren,
   demoParentReadFails,
 } from '@/dev/preview/parent'
 import { DEMO_TEACHER_NAME } from '@/dev/demo/data'

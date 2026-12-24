@@ -22,9 +22,7 @@
  * sets is the one the student reads, for as long as the page is open.
  */
 import { DEMO_STUDENT_ID } from '@/dev/demo/data/student'
-import { demo, demoLanguage } from '@/dev/preview/demoSource'
-import type { LearningProfile } from '@/types/learningProfile'
-import type { ChildLearningSummary, ParentChild } from '@/types/parent'
+import { demoLanguage } from '@/dev/preview/demoSource'
 import type { User } from '@/types/user'
 
 const setting = (name: string) => new URLSearchParams(window.location.search).get(name)
@@ -156,35 +154,6 @@ export async function demoTranscription(body: unknown): Promise<{ text: string }
     }
   }
   return { text: SAID[demoLanguage()] ?? SAID.en }
-}
-
-/** The demo student as their parent sees them. */
-export function demoParentChildren(): { items: ParentChild[] } {
-  const student = demo().demoStudent
-  return {
-    items: [
-      { id: DEMO_STUDENT_ID, userId: DEMO_STUDENT_ID, name: student.name, email: student.email, grade: null, subjects: ['math'], relationship: 'parent' },
-    ],
-  }
-}
-
-export function demoChildSummary(childId: string): ChildLearningSummary | null {
-  if (childId !== DEMO_STUDENT_ID) return null
-  return {
-    student: { id: DEMO_STUDENT_ID, name: demo().demoStudent.name, grade: null },
-    questionsAskedThisWeek: 4,
-    aiResolvedThisWeek: 3,
-    teacherHelpRequestsThisWeek: 1,
-    practiceLessonsCompletedThisWeek: 2,
-    weakTopics: [],
-    recentActivity: [],
-    starAnswers: [],
-  }
-}
-
-export function demoChildLearningProfile(childId: string): LearningProfile | null {
-  if (childId !== DEMO_STUDENT_ID) return null
-  return { studentId: DEMO_STUDENT_ID, subjects: [], subjectActivity: [], weakTopics: [], strengthTopics: [], updatedAt: new Date().toISOString() }
 }
 
 /**
