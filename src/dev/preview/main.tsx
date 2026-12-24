@@ -8,7 +8,8 @@
  *
  * `surface` is one of `surfaces.ts`; `path` opens any route instead;
  * `points` (10 / 1000 / 2000) sizes the star map; `lang` (de / en / fr / it)
- * the language; `longNames=1` gives the star map's nebulae long names, to
+ * the language; `tier` (simple / full) the interface tier the demo student
+ * chose (ADR 0009); `longNames=1` gives the star map's nebulae long names, to
  * check labels; `newcomer=1` gives the sky of a student who has not started
  * anything, to see the first landing; `languageFirst=1` an account that never
  * stored a language, to see the language first (#627); `guide=fresh` the
