@@ -77,7 +77,7 @@ function ParentUsagePeriodBanner({ sky }: { sky: boolean }) {
       dismissKey={`${userId}#${noticeSignature(notices)}`}
       tone={anyExpired ? 'expired' : 'endsSoon'}
       lines={notices.map((entry) => parentNoticeText(t, entry))}
-      renewal={<ParentRenewalLine t={t} i18nKey="usagePeriodBanner.renew" email={query.data?.renewalContactEmail ?? ''} />}
+      renewal={<ParentRenewalLine t={t} i18nKey="usagePeriodBanner.renew" fallbackKey="usagePeriodBanner.renewNoEmail" email={query.data?.renewalContactEmail ?? ''} />}
     />
   )
 }

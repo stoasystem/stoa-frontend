@@ -12,6 +12,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '@/i18n'
 import { LearningProfileHeader } from '@/components/learning/LearningProfileHeader'
+import { getTopicLabel } from '@/lib/displayLabels'
 import { ChildSummaryPage } from '@/pages/parent/ChildSummaryPage'
 import type { LearningProfile } from '@/types/learningProfile'
 import type { ChildLearningSummary } from '@/types/parent'
@@ -117,10 +118,11 @@ describe('subject names on the parent child page come from the subject id (#639)
     renderChildPage()
 
     for (const name of names) {
-      expect(screen.getByText(name, { selector: 'p' })).toBeInTheDocument()
+      expect(screen.getByText(name, { selector: '[data-row] span' })).toBeInTheDocument()
     }
     // The weak-topic row reads "<subject> · <date>", not " · <date>".
-    const row = screen.getByText('fractions').closest('div')!.parentElement!
+    // The label is an id, so it reads as the topic's name (#790).
+    const row = screen.getByText(getTopicLabel('fractions', i18n.t)).closest<HTMLElement>('[data-row]')!
     expect(within(row).getByText(new RegExp(`^${names[0]} · `))).toBeInTheDocument()
   })
 
@@ -137,7 +139,7 @@ describe('subject names on the parent child page come from the subject id (#639)
       },
     }
     renderChildPage()
-    expect(screen.getByText('Chemistry', { selector: 'p' })).toBeInTheDocument()
+    expect(screen.getByText('Chemistry', { selector: '[data-row] span' })).toBeInTheDocument()
   })
 
   it('still honours a labelKey when the API does send one', async () => {

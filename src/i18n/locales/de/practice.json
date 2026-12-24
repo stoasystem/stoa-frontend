@@ -69,21 +69,20 @@
     "description": "Konto-, Familien-, Abrechnungs- und Lernkontext, damit die STOA-Unterstützung stimmt.",
     "loadFailed": "Profil konnte nicht geladen werden.",
     "notProvided": "Nicht angegeben",
-    "weakTopicEvidence": "Belege für schwache Themen",
-    "noWeakTopics": "Für schwache Themen liegen noch nicht genügend Belege vor.",
-    "signals_one": "{{count}} Signal",
-    "signals_other": "{{count}} Signale",
-    "freshness": "Aktualität des Profils",
-    "freshnessBody": "Am {{date}} aus Fragen, Eskalationen an Lehrpersonen und Übungsbelegen aktualisiert.",
-    "feedback": "Rückmeldung",
+    "signals_one": "{{count}}-mal aufgefallen",
+    "signals_other": "{{count}}-mal aufgefallen",
     "email": "E-Mail",
-    "loadingSignals": "Lernsignale werden geladen …",
-    "signalsUnavailable": "Lernsignale sind gerade nicht verfügbar.",
-    "signalsRefreshFailed": "Die Lernsignale konnten nicht aktualisiert werden. Angezeigt wird der zuletzt geladene Stand.",
-    "rolloutCore": "Volle Unterstützung im Fach",
-    "rolloutFoundation": "Grundlegende Unterstützung im Profil",
+    "loadingSignals": "Fächer werden geladen …",
+    "signalsUnavailable": "Die Fächer können gerade nicht angezeigt werden.",
+    "signalsRefreshFailed": "Das konnte nicht aktualisiert werden. Angezeigt wird der zuletzt geladene Stand.",
     "noScore": "Keine Bewertung",
-    "questionsAsked": "Gestellte Fragen"
+    "asOf": "Stand: {{date}}",
+    "noActivity": "Noch nichts gefragt",
+    "feedbackScore": "Antworten bewertet mit {{score}}",
+    "questionCount_one": "{{count}} Frage gestellt",
+    "questionCount_other": "{{count}} Fragen gestellt",
+    "teacherHelpCount_one": "{{count}}-mal Hilfe einer Lehrperson",
+    "teacherHelpCount_other": "{{count}}-mal Hilfe einer Lehrperson"
   },
   "progress": {
     "subjectActive": "Aktiv",
@@ -201,8 +200,7 @@
   "title": "Üben",
   "tryAgain": "Noch einmal versuchen",
   "ui": {
-    "chatMessages": "Chat-Nachrichten",
-    "teacherHelp": "Hilfe von Lehrpersonen"
+    "chatMessages": "Chat-Nachrichten"
   },
   "review136": {
     "dueOfTotal": "Diese Runde: {{shown}} von {{total}} fälligen Fragen",

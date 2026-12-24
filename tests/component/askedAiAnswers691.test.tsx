@@ -164,10 +164,10 @@ describe('the child page splits right answers by whether AI was asked', () => {
       }
       renderChild()
       const card = within(screen.getByRole('heading', { name: parent.summary.starAnswers }).closest('[data-child-star-answers]') as HTMLElement)
-      const fractions = card.getByText('Fractions').closest('li') as HTMLElement
+      const fractions = card.getByText('Fractions').closest('[data-row]') as HTMLElement
       expect(fractions).toHaveTextContent(fill(parent.summary.starAnswersIndependent, 3))
       expect(fractions).toHaveTextContent(fill(parent.summary.starAnswersAskedAi, 1))
-      const angles = card.getByText('Angles').closest('li') as HTMLElement
+      const angles = card.getByText('Angles').closest('[data-row]') as HTMLElement
       expect(angles).toHaveTextContent(fill(parent.summary.starAnswersIndependent, 0))
       expect(angles).toHaveTextContent(fill(parent.summary.starAnswersAskedAi, 2))
       expect(document.body.textContent).not.toContain('{{count}}')
