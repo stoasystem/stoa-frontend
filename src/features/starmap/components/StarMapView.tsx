@@ -184,10 +184,16 @@ export type StarMapViewProps = {
   /** 卡 138 A：转盘转到这个星座区（onJump 的落点）；at 变了就再转一次。 */
   turnTo?: { regionId: string; at: number } | null
   /** The constellation tree picks this one, come over from another subject (#868). */
-  treePick?: { id: string; at: number } | null
+  treePick?: { id: string | null; at: number } | null
   onTreePicked?: () => void
   /** From the tree to a constellation or horizon chapter of another subject. */
   onTreeAcross?: (subjectId: string, id?: string) => void
+  /** Which constellation is picked on the tree, its card open. */
+  onTreePickChange?: (id: string | null) => void
+  /** Murmi's guide is up (#787): nothing opens by itself. `tree`: it talks about the tree, which is shown. */
+  guided?: { tree: boolean } | null
+  /** The guide's stages, in the help star's panel; `close` shuts it. */
+  guideMenu?: (close: () => void) => ReactNode
 }
 
 /**
@@ -444,7 +450,7 @@ function LegendHow({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
 const OVERLAY_LINK =
   'inline-flex min-h-11 items-center text-on-sky hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
-export function StarMapView({ map, demo = false, target, path, marked, markCluster, treeAside = false, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, status, onReplayTips, focusRegionId, onZoomLevelChange, onRegionFocus, aimRegionId, onJump, turnTo, treePick, onTreePicked, onTreeAcross }: StarMapViewProps) {
+export function StarMapView({ map, demo = false, target, path, marked, markCluster, treeAside = false, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, status, onReplayTips, focusRegionId, onZoomLevelChange, onRegionFocus, aimRegionId, onJump, turnTo, treePick, onTreePicked, onTreeAcross, onTreePickChange, guided = null, guideMenu }: StarMapViewProps) {
   const { t, i18n } = useTranslation('starmap')
   // The map's own links keep the query (`?points=`, the dev switches), as its
   // navigation does: a switch must hand the engine the same sky (#123).
@@ -1149,7 +1155,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const carouselUp = figuredSky && target.layer === 'map' && level === 1 && stars.length > 0 && carousel !== null
   // 卡 140：第 1 级默认是学科星座树，可切回转盘；?view=carousel 直接进转盘。
   const [treeOff, setTreeOff] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') === 'carousel')
-  const treeUp = carouselUp && !treeOff && !markCluster && !treeAside
+  const treeUp = carouselUp && (guided?.tree || (!treeOff && !markCluster && !treeAside))
   const treeBand = useMemo(() => {
     const bands = controlBands(wide, stageSize.bottomInset, demo, topLine)
     return { top: bands.top + (wide ? TREE_BAND.wideTop : TREE_BAND.phoneTop), bottom: stageSize.height - bands.bottom + (wide ? TREE_BAND.wideBottom : 0) }
@@ -1686,6 +1692,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                     </button>
                   </Dialog.Close>
                 </div>
+                {guideMenu?.(() => setHelpOpen(false))}
                 <h3 className="m-0 text-[13px] font-semibold text-on-sky">{t('legend.label')}</h3>
                 <LegendBody t={t} />
                 {onReplayTips && (
@@ -1849,6 +1856,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             pick={treePick}
             onPickTaken={onTreePicked}
             onAcross={onTreeAcross}
+            onPickChange={onTreePickChange}
+            quiet={guided !== null}
           />
         )}
         {/* 卡 140：从星座树换到转盘（一次看一座）；自成一个角上按钮，叠在缩放这一对之上（`stackOverCorner`）。 */}
@@ -1859,14 +1868,17 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             data-canvas-keepout
             data-starmap-view-toggle
             className={cn(
-              'starmap-flat pointer-events-auto absolute flex w-[var(--starmap-zoom-width)] flex-col items-center rounded-[var(--corner-pill)] p-0.5',
+              'starmap-flat pointer-events-auto absolute flex w-[var(--starmap-zoom-width)] flex-col items-center rounded-[var(--corner-pill)] p-0.5 not-has-[button]:hidden',
               wide ? 'right-6' : 'right-4',
             )}
           >
             <div ref={setCornerSlot} data-starmap-corner-slot className="contents" />
-            <button type="button" data-tree-to-carousel aria-label={t('tree.showCarousel')} title={t('tree.showCarousel')} onClick={() => setTreeOff(true)} className={statusButton}>
-              <GalleryHorizontal size={18} strokeWidth={1.8} aria-hidden="true" />
-            </button>
+            {/* Not while the guide talks about the tree: it stays. */}
+            {!guided?.tree && (
+              <button type="button" data-tree-to-carousel aria-label={t('tree.showCarousel')} title={t('tree.showCarousel')} onClick={() => setTreeOff(true)} className={statusButton}>
+                <GalleryHorizontal size={18} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            )}
           </div>
         )}
         {/*

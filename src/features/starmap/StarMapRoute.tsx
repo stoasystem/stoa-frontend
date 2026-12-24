@@ -16,11 +16,17 @@
  * region chosen opens `/map/:subjectId/cluster/:clusterId`: the same map,
  * flown to that region (`route/clusterFocus.ts`), `?star=` with that star's card.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
+import { GuideMenu } from '@/features/guide/GuideMenu'
+import type { GuideStageId } from '@/features/guide/guideModel'
+import { MapGuide } from '@/features/guide/MapGuide'
+import { useMapGuide, type MapPlace } from '@/features/guide/useMapGuide'
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { StarMapView } from '@/features/starmap/components/StarMapView'
+import { regionMembers, regionProgressOf } from '@/features/starmap/components/RegionShell'
+import { glowingNext } from '@/features/starmap/constellation/regions'
 import { LightingOverlay } from '@/features/starmap/lighting/LightingOverlay'
 import { useLightingStage } from '@/features/starmap/lighting/useLightingStage'
 import { FindStarBubble } from '@/features/starmap/findStar/FindStarBubble'
@@ -38,6 +44,7 @@ import { useZoomHint } from '@/features/starmap/onboarding/ZoomHint'
 import { ContextTipBubble, useContextTip } from '@/features/starmap/onboarding/ContextTips'
 import { starRelations } from '@/features/starmap/components/StarCard'
 import { resetTips } from '@/features/starmap/onboarding/shownOnce'
+import type { StarOnScreen } from '@/features/starmap/engine/starMapEngine'
 import { starBox } from '@/features/starmap/components/MurmiBubble'
 import { ReviewReminderBubble, ReviewReminderCorner } from '@/features/starmap/reviewReminder/ReviewReminderMurmi'
 import { useReviewReminder } from '@/features/starmap/reviewReminder/useReviewReminder'
@@ -52,6 +59,7 @@ import { defaultSubject, useStarMapSource } from '@/features/starmap/starMapSour
 import { isSupportedLanguage } from '@/i18n/languages'
 import { useAskStore } from '@/store/askStore'
 import { useAuthStore } from '@/store/authStore'
+import { useGuideStore } from '@/store/guideStore'
 import { useStarMapStore } from '@/store/starMapStore'
 
 /** Navigation state of a region opened from the whole view: the sky is the entry before it in the history. */
@@ -112,7 +120,27 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   // the home, or here) with Murmi beside it, and after the first lighting sees the galaxy (plan A).
   // Not under a cluster's route scene either: the landing is the map's, and the map is not on screen.
   const chosenSubject = useMemo(() => [map.subject.subjectId], [map.subject.subjectId])
-  const first = useFirstLanding(map, stage.target, ownerId, { hold: firstRun !== 'clear' || sceneUp || provisional, subjects: chosenSubject })
+  // Murmi's guide (#787): where the student is in it, and whether everything else that would speak here waits for it.
+  const [picked, setPicked] = useState<string | null>(null)
+  const [seenRegion, setSeenRegion] = useState<string | null>(null)
+  const regionId = focusRegionId ?? (routeTarget.layer === 'map' ? seenRegion : routeTarget.nebulaId)
+  const place = useMemo<MapPlace>(
+    () => ({ screen: !sceneUp && routeTarget.layer === 'map' && canvasLevel === 1 ? 'tree' : 'zone', picked, star: routeTarget.layer === 'star' ? routeTarget.unitId : null }),
+    [sceneUp, routeTarget, canvasLevel, picked],
+  )
+  // A lighting moment on the map: the guide and the clusters' hint wait for it (#747).
+  const [lightingBusy, setLightingBusy] = useState(false)
+  const guide = useMapGuide({
+    ownerId,
+    student,
+    newcomer: isNewcomer(map),
+    loaded: status === 'success',
+    ready: firstRun === 'clear' && status === 'success' && !provisional && !lightingBusy,
+    place,
+  })
+  // Its map part walked to the end, there is nothing left for the landing and the constellations' hint to say.
+  const toldAll = guide.progress.done.includes('map')
+  const first = useFirstLanding(map, stage.target, ownerId, { hold: firstRun !== 'clear' || sceneUp || provisional || guide.on || toldAll, subjects: chosenSubject })
   const firstReveal = useFirstReveal(map, stage.target, stage.reveal)
   // A star found from Ask with stars missing on the way: the path to it, and Murmi beside it (#489).
   const findStar = useFindStar(map)
@@ -120,8 +148,6 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const offerExamples = useAskStore((state) => state.offerExamples)
   // Reviews due: Murmi whistles in a corner, and a tap flies to the star with the most cards due (#593).
   const reminder = useReviewReminder(map, ownerId, student, { hold: provisional })
-  // A lighting moment on the map: the clusters' hint waits for it (#747).
-  const [lightingBusy, setLightingBusy] = useState(false)
   // A star picked -- by a tap, a link, a hint, a card from Ask -- loads its small stars if it has none yet;
   // with none picked, the stars around where the student last practised in the galaxy in focus (#503).
   // Before the sky is here, the star the route names: read beside the skeleton, the same read as after it (#757).
@@ -156,7 +182,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   // A newcomer's landing on a sky of clusters (#769) stands in for the hint: once it is over, so is the hint.
   const hintDone = useRef<() => void>(() => {})
   const zoomWentIn = zoomHint.wentIn
-  const landingCluster = first.cluster
+  const landingCluster = guide.on ? null : first.cluster
   const openLandingCluster = first.openCluster
   // `star`: opened on that star (the carousel's primary button), its card open.
   // A newcomer's "Start" there goes straight into that star's chapter instead, the landing over.
@@ -214,19 +240,23 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
 
   // Neither a skeleton nor an error is the first screen a student signing in waits for: the clock runs on.
   // One Murmi bubble on the map at a time: the reminder gives way to the first landing and to finding a star.
-  const firstLandingUp = Boolean((first.cluster && !findStar.path) || (firstReveal.star && firstReveal.next))
-  const findStarUp = Boolean(findStar.star && findStar.first && !firstReveal.target)
+  // None at all under the guide, which is the one bubble then.
+  const landingUp = !guide.on && Boolean(first.cluster && !findStar.path)
+  const revealUp = !guide.on && Boolean(firstReveal.star && firstReveal.next)
+  const revealTarget = guide.on ? null : firstReveal.target
+  const firstLandingUp = landingUp || revealUp
+  const findStarUp = !guide.on && Boolean(findStar.star && findStar.first && !revealTarget)
   // The star clusters' hint (#747): once per account, on the whole view, after every first-run screen and Murmi above.
   const hint = useClusterHint(map, ownerId, {
     hold: provisional,
-    blocked: routeTarget.layer !== 'map' || firstLandingUp || findStarUp || lightingBusy || Boolean(firstReveal.target),
+    blocked: guide.on || toldAll || routeTarget.layer !== 'map' || firstLandingUp || findStarUp || lightingBusy || Boolean(revealTarget),
   })
   const hintUp = hint.clusterId !== null
   useEffect(() => {
     hintOpened.current = hintUp ? hint.opened : () => {}
     hintDone.current = hint.dismiss
   }, [hintUp, hint.opened, hint.dismiss])
-  const reminderBubble = !firstLandingUp && !findStarUp && !hintUp ? reminder.star : null
+  const reminderBubble = !guide.on && !firstLandingUp && !findStarUp && !hintUp ? reminder.star : null
   // Not with a star chosen either: its card or sheet has that side of the map.
   const reminderCorner = !firstLandingUp && !findStarUp && !hintUp && !reminder.star && routeTarget.layer !== 'star' ? reminder.mood : null
   // 卡 137：一个学科一颗都没开始时，首次进全景提示从哪个星座的哪颗星开始；首次落地与 Murmi 在时让路。
@@ -254,7 +284,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
     [map, navigate, jumpSearch, clusterId, topicId],
   )
   // From one subject's constellation tree to what it is tied to in another (#868): that subject's tree, with it picked if it is one.
-  const [treePick, setTreePick] = useState<{ id: string; at: number } | null>(null)
+  const [treePick, setTreePick] = useState<{ id: string | null; at: number } | null>(null)
   const onTreePicked = useCallback(() => setTreePick(null), [])
   const onTreeAcross = useCallback(
     (subject: string, id?: string) => {
@@ -264,16 +294,16 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
     [navigate, jumpSearch],
   )
   const startHere = useStartHere(map, ownerId, {
-    blocked: provisional || sceneUp || routeTarget.layer !== 'map' || firstLandingUp || findStarUp || hintUp || Boolean(reminderBubble) || lightingBusy || Boolean(firstReveal.target),
+    blocked: guide.on || provisional || sceneUp || routeTarget.layer !== 'map' || firstLandingUp || findStarUp || hintUp || Boolean(reminderBubble) || lightingBusy || Boolean(revealTarget),
   })
   // The first star lit, back on the whole view: the carousel turns to the next star's constellation, Murmi beside that star.
-  const revealRegion = canvasLevel === 1 && firstReveal.star && firstReveal.next ? firstReveal.star.nebulaId : null
+  const revealRegion = canvasLevel === 1 && revealUp && firstReveal.star ? firstReveal.star.nebulaId : null
   useEffect(() => {
     if (revealRegion) setTurnTo({ regionId: revealRegion, at: Date.now() })
   }, [revealRegion])
   // The landing's constellation: ringed on the canvas, and the carousel turned to it, its card's "Start" the way in.
   // Once the landing has stood there, the carousel stays when it goes ("Look around first" moves nothing).
-  const landingRegion = first.cluster && !findStar.path ? first.cluster.clusterId : null
+  const landingRegion = landingUp && first.cluster ? first.cluster.clusterId : null
   const [landedRegion, setLandedRegion] = useState<string | null>(null)
   if (landingRegion && landingRegion !== landedRegion) setLandedRegion(landingRegion)
   // The landing wins over the constellation the home's planet asked for (card 139): Murmi stands on its card.
@@ -285,7 +315,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const prerequisitesTip = useContextTip('prerequisitesTip', ownerId)
   const reviewTip = useContextTip('reviewTip', ownerId)
   const tipsHeld =
-    !student || provisional || firstLandingUp || findStarUp || hintUp || Boolean(reminderBubble) || lightingBusy || Boolean(firstReveal.target) || Boolean(startHere.pick)
+    guide.on || !student || provisional || firstLandingUp || findStarUp || hintUp || Boolean(reminderBubble) || lightingBusy || Boolean(revealTarget) || Boolean(startHere.pick)
   // The level the map shows: a star chosen is level 3, a region asked for at least level 2 while the camera flies there.
   const viewLevel = routeTarget.layer === 'star' ? 3 : routeTarget.layer === 'nebula' ? Math.max(2, canvasLevel) : canvasLevel
   const tipStar = routeTarget.layer === 'star' ? map.stars.find((star) => star.unitId === routeTarget.unitId) : undefined
@@ -305,7 +335,30 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   }, [contextTip, reviewTipDone, openReview])
   // The zoom hint's line (#756) waits for every first-run screen, Murmi bubble, tip and lighting moment above.
   // Nor on a sky not confirmed yet (#757): nothing guiding shows on the last sky kept.
-  const zoomGuide = provisional || sceneUp || firstLandingUp || findStarUp || hintUp || reminderBubble || lightingBusy || firstReveal.target || contextTip ? null : zoomHint.guide
+  const zoomGuide = guide.on || provisional || sceneUp || firstLandingUp || findStarUp || hintUp || reminderBubble || lightingBusy || revealTarget || contextTip ? null : zoomHint.guide
+
+  // The guide's own ways about the map: the star it lights the way to, and back to what was open.
+  const nextStar = useMemo(() => {
+    if (regionId === null) return null
+    const members = regionMembers(map, regionId)
+    return (glowingNext(members, regionProgressOf(map, regionId)) ?? members[0])?.unitId ?? null
+  }, [map, regionId])
+  const located = useRef<Locate | null>(null)
+  const [lastPlace, setLastPlace] = useState<LayerTarget | null>(null)
+  if (routeTarget.layer !== 'map' && routeTarget !== lastPlace) setLastPlace(routeTarget)
+  const guideDo = useGuideStore((state) => state.dispatch)
+  // The map's part begins at the tree: asked for from inside a constellation, once the student is back there.
+  const [starting, setStarting] = useState(false)
+  useEffect(() => {
+    if (!starting || place.screen !== 'tree') return
+    setStarting(false)
+    guideDo({ type: 'start', stage: 'map' })
+  }, [starting, place.screen, guideDo])
+  const startGuide = (id: GuideStageId) => {
+    if (id !== 'map') return guideDo({ type: 'start', stage: id })
+    if (place.screen !== 'tree') onNavigate({ layer: 'map' })
+    setStarting(true)
+  }
 
   if (status === 'pending') return <StarMapLoading />
   if (status === 'error') return <StarMapError onRetry={retry} />
@@ -317,9 +370,28 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   }
 
   const sky = (
-    <StarMapView demo={demo} map={stage.map} target={firstReveal.target ?? findStar.target ?? (reminderBubble ? reminder.target : null) ?? stage.target} path={findStar.path} marked={reminderBubble?.unitId ?? null} markCluster={landingRegion} treeAside={revealRegion !== null} onNavigate={onNavigate} land={stage.land} onFirstFrame={onFirstFrame} onCentreGalaxy={onCentreGalaxy} onOpenCluster={onOpenCluster} guide={zoomGuide} onEnterNebula={zoomWentIn} foveate={search.has('foveation') ? foveationFrom(search) : false}
-      focusRegionId={viewRegionId} onZoomLevelChange={setCanvasLevel} aimRegionId={landingRegion ?? landedRegion ?? startHere.pick?.region.regionId ?? null} onJump={onJump} turnTo={turnTo}
+    <StarMapView demo={demo} map={stage.map} target={revealTarget ?? findStar.target ?? (reminderBubble ? reminder.target : null) ?? stage.target} path={findStar.path} marked={reminderBubble?.unitId ?? null} markCluster={landingRegion} treeAside={revealRegion !== null} onNavigate={onNavigate} land={stage.land} onFirstFrame={onFirstFrame} onCentreGalaxy={onCentreGalaxy} onOpenCluster={onOpenCluster} guide={zoomGuide} onEnterNebula={zoomWentIn} foveate={search.has('foveation') ? foveationFrom(search) : false}
+      focusRegionId={viewRegionId} onZoomLevelChange={setCanvasLevel} onRegionFocus={setSeenRegion} aimRegionId={landingRegion ?? landedRegion ?? startHere.pick?.region.regionId ?? null} onJump={onJump} turnTo={turnTo}
       treePick={treePick} onTreePicked={onTreePicked} onTreeAcross={onTreeAcross}
+      onTreePickChange={setPicked}
+      guided={guide.on ? { tree: guide.onTree } : null}
+      guideMenu={
+        student
+          ? (close) => (
+              <GuideMenu
+                progress={guide.progress}
+                onStart={(id) => {
+                  close()
+                  startGuide(id)
+                }}
+                onContinue={() => {
+                  close()
+                  guideDo({ type: 'continue' })
+                }}
+              />
+            )
+          : undefined
+      }
       onReplayTips={() => resetTips(ownerId)}
       // What is due sits in the map's status strip (card 136), not in a corner of its own.
       status={() =>
@@ -330,8 +402,9 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
       overlay={(locate, watch) => (
         <>
           <LightingOverlay map={map} locate={locate} watch={watch} onReveal={firstReveal.onReveal} onBusy={setLightingBusy} />
+          <KeepLocate locate={locate} into={located} />
           {hint.clusterId && canvasLevel === 1 && <ClusterHintBubble key={hint.clusterId} clusterId={hint.clusterId} changed={hint.changed} onDismiss={hint.dismiss} subjectHint={false} />}
-          {first.cluster && !findStar.path && (
+          {landingUp && first.cluster && (
             <CarouselLandingBubble
               key={first.cluster.clusterId}
               clusterId={first.cluster.clusterId}
@@ -340,10 +413,10 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
               onDismiss={dismissLanding}
             />
           )}
-          {firstReveal.star && firstReveal.next && (
+          {revealUp && firstReveal.star && firstReveal.next && (
             <FirstLandingBubble key={firstReveal.star.unitId} star={firstReveal.star} next={firstReveal.next} avoid={firstReveal.lit ? [firstReveal.lit] : undefined} locate={locate} watch={watch} onDismiss={firstReveal.dismiss} />
           )}
-          {findStar.star && findStar.first && !firstReveal.target && (
+          {findStarUp && findStar.star && findStar.first && (
             <FindStarBubble
               key={`${findStar.star.unitId}:${findStar.first.unitId}`}
               star={findStar.star}
@@ -413,8 +486,50 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
       <div className="flex h-full min-h-0 w-full flex-1 flex-col">
         {sky}
       </div>
+      {/* Beside the map, not in it: a tap in the bubble is not a tap on the sky. */}
+      <MapGuide
+        guide={guide}
+        place={place}
+        hidden={lightingBusy}
+        subjectName={map.subject.name}
+        nextStar={nextStar}
+        stars={regionId === null ? [] : regionMembers(map, regionId).map((star) => star.unitId)}
+        starBox={(unitId) => {
+          const spot = located.current?.(unitId)
+          const origin = document.querySelector('[data-starmap-stage]')?.getBoundingClientRect()
+          if (!spot || !origin) return null
+          // In a constellation a star's name is over, under or to the right of it.
+          const half = spot.size / 2 + 4
+          return { left: origin.left + spot.x - 40, top: origin.top + spot.y - half, width: 160, height: 2 * half }
+        }}
+        onChooseStar={(unitId) => {
+          const star = map.stars.find((s) => s.unitId === unitId)
+          if (star) onNavigate({ layer: 'star', nebulaId: star.nebulaId, unitId })
+        }}
+        onCloseStar={() => {
+          if (regionId !== null) onNavigate({ layer: 'nebula', nebulaId: regionId })
+        }}
+        onUnpick={() => setTreePick({ id: null, at: Date.now() })}
+        onPickOnTree={() => setTreePick({ id: regionId, at: Date.now() })}
+        onLastConstellation={() => {
+          if (lastPlace) onNavigate(lastPlace)
+        }}
+      />
     </div>
   )
+}
+
+type Locate = (id: string) => StarOnScreen | null
+
+/** Where the map draws a star, for the guide's bubble, which stands outside the map. */
+function KeepLocate({ locate, into }: { locate: Locate; into: RefObject<Locate | null> }) {
+  useEffect(() => {
+    into.current = locate
+    return () => {
+      into.current = null
+    }
+  }, [locate, into])
+  return null
 }
 
 /** The sky is still on the wire (#329): the dark it will be drawn on, and a word for a screen reader. */

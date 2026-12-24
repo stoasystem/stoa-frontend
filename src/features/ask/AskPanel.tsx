@@ -43,6 +43,7 @@ import { cn } from '@/lib/utils'
 import { askFor, useAskStore } from '@/store/askStore'
 import { useAuthStore } from '@/store/authStore'
 import { useVoiceQuestionInput } from '@/hooks/student/useVoiceQuestionInput'
+import { useGuideStore } from '@/store/guideStore'
 import { litMomentsFor, useLitMoments, type LitMoment } from '@/store/litMomentsStore'
 import { learningSubjectOptions } from '@/types/learningProfile'
 import { QUOTE_MAX_LENGTH, type ChatMessage, type ConversationSummary } from '@/types/chat'
@@ -338,7 +339,9 @@ export function AskPanel({
   // The first time Ask opens for a student new to it (#677): once the first
   // answer is there, Murmi points at "Ask a teacher" under it (`AskTour.tsx`).
   const root = useRef<HTMLDivElement>(null)
-  const tour = useAskTour({ root, ownerId, conversations: conversationsQuery.data?.items, draft, off: paused })
+  // Not while Murmi's guide is up (#787), which has its own say about Ask: the tour waits for the next time.
+  const guided = useGuideStore((state) => state.run !== null)
+  const tour = useAskTour({ root, ownerId, conversations: conversationsQuery.data?.items, draft, off: paused || guided })
   // The room the thread or the list keeps at its end while Murmi's bubble
   // stands over it, so nothing in them is left under the bubble.
   const [bubbleRoom, setBubbleRoom] = useState(0)
