@@ -26,6 +26,7 @@ import i18n from '@/i18n'
 import { resetAsk, useAskStore } from '@/store/askStore'
 import { type CurrentUser, useAuthStore } from '@/store/authStore'
 import { createFakeAskServer } from '../fakes/askServer'
+import { withProfileRead } from '../fakes/studentProfile'
 
 const OWNER = 'u-1'
 
@@ -65,7 +66,7 @@ function emulatePhone() {
 }
 
 function mount(node: ReactNode) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const client = withProfileRead(new QueryClient({ defaultOptions: { queries: { retry: false } } }))
   return render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={client}>

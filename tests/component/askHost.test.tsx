@@ -16,7 +16,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -30,6 +30,7 @@ import { ApiError } from '@/services/api/httpClient'
 import { ASK_STORAGE_KEY, readPersistedAsk, resetAsk, useAskStore } from '@/store/askStore'
 import { type CurrentUser, useAuthStore } from '@/store/authStore'
 import { createFakeAskServer, type FakeAskServer } from '../fakes/askServer'
+import { withProfileRead } from '../fakes/studentProfile'
 
 vi.mock('@/services/auth/authApi', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/auth/authApi')>()),
@@ -103,7 +104,7 @@ function show({
       <Planet />
     </AskHost>
   )
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const client = withProfileRead(new QueryClient({ defaultOptions: { queries: { retry: false } } }))
   const at = direct === undefined ? '/planet/math' : direct === null ? '/ask' : `/ask/${direct}`
   render(
     <I18nextProvider i18n={i18n}>
@@ -461,6 +462,8 @@ describe('signing out', () => {
       })
     })
 
+    // Ben's own profile is read first: until then the dock is only its place (#903).
+    await waitFor(() => expect(document.querySelector('[data-ask-docked]')).not.toBeNull())
     expect(surface()).toBeNull()
     expect(dockedField()).toHaveValue('')
     expect(useAskStore.getState().draft).toBe('')

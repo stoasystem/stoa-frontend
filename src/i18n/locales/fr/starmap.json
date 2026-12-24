@@ -236,7 +236,30 @@
       "title": "Voici ta galaxie.",
       "body": "Chaque planète est une matière ; le soleil montre combien d’étoiles tu as allumées en tout."
     },
-    "brighter": "Ta galaxie brille un peu plus. La prochaine fois, continue avec « Reprendre »."
+    "brighter": "Ta galaxie brille un peu plus. La prochaine fois, continue avec « Reprendre ».",
+    "junior": {
+      "hello": "Salut {{name}} !",
+      "helloNoName": "Salut !",
+      "nextUp": "Et maintenant : {{star}}",
+      "underWay": "Tu en es à : {{star}}",
+      "start": "C’est parti",
+      "goOn": "Continuer",
+      "reveal": "Chaque planète est une matière. On commence par : {{subject}}.",
+      "brighter": "Ta galaxie brille plus fort !",
+      "again": "Tu t’en souviens ? {{star}}",
+      "repeat": "Réviser",
+      "pick": "Choisis une planète.",
+      "album": "Constellations",
+      "retry": "Réessayer",
+      "failed": {
+        "title": "Je ne vois pas les étoiles.",
+        "line": "Réessaie dans un instant."
+      },
+      "empty": {
+        "title": "Il n’y a encore rien ici.",
+        "line": "Reviens plus tard."
+      }
+    }
   },
   "regions137": {
     "regions": {

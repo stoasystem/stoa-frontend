@@ -34,7 +34,7 @@ export interface ComposerProps {
    * where there is no camera to open.
    */
   onPhone?: () => void
-  /** A press on the field itself, by pointer: not focus, which a script or Tab also gives. */
+  /** A press on the field itself, by pointer, or with `choices` on "Write", which opens it: not focus, which a script or Tab also gives. */
   onFieldClick?: () => void
   /** Keys on the field, before the composer's own; `preventDefault` keeps them from it. */
   onFieldKeyDown?: (event: KeyboardEvent<HTMLTextAreaElement>) => void
@@ -658,7 +658,10 @@ export function Composer({
               label={t('composer.choices.write')}
               note={empty ? undefined : t('composer.choices.draftWaiting')}
               disabled={disabled}
-              onClick={openField}
+              onClick={() => {
+                openField()
+                onFieldClick?.()
+              }}
               data-composer-choice="write"
             />
           </>
