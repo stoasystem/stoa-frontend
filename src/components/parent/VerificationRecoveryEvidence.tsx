@@ -10,22 +10,19 @@ type VerificationRecoveryEvidenceProps = {
   parent: AccountOperationsProfile
   children: AccountOperationsChild[]
   admin?: boolean
-  /** The card's heading; a parent's own page names it as theirs (#790). */
-  title?: string
 }
 
 export function VerificationRecoveryEvidence({
   parent,
   children,
   admin = false,
-  title,
 }: VerificationRecoveryEvidenceProps) {
   const { t } = useTranslation('parent')
 
   return (
     <Card className="brand-rule">
       <CardHeader>
-        <CardTitle className="text-base">{title ?? t('accountOps.evidence.title')}</CardTitle>
+        <CardTitle className="text-base">{t('accountOps.evidence.title')}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <VerificationRow

@@ -105,22 +105,23 @@
     "description": "Contexte de compte, de famille, de facturation et d’apprentissage utilisé pour que l’aide STOA reste juste.",
     "loadFailed": "Échec du chargement du profil.",
     "notProvided": "Non renseigné",
-    "weakTopicEvidence": "Indices de thèmes faibles",
-    "noWeakTopics": "Aucun thème faible ne réunit encore assez d’indices.",
-    "signals_one": "{{count}} signal",
-    "signals_many": "{{count}} signaux",
-    "signals_other": "{{count}} signaux",
-    "freshness": "Fraîcheur du profil",
-    "freshnessBody": "Mis à jour le {{date}} à partir des questions, des escalades vers un enseignant et des preuves de pratique.",
-    "feedback": "Retour",
+    "signals_one": "Apparu {{count}} fois",
+    "signals_many": "Apparu {{count}} fois",
+    "signals_other": "Apparu {{count}} fois",
     "email": "E-mail",
-    "loadingSignals": "Chargement des signaux d’apprentissage…",
-    "signalsUnavailable": "Les signaux d’apprentissage sont indisponibles pour le moment.",
-    "signalsRefreshFailed": "Les signaux d’apprentissage n’ont pas pu être actualisés. Le dernier état chargé reste affiché.",
-    "rolloutCore": "Accompagnement complet de la matière",
-    "rolloutFoundation": "Accompagnement de base dans le profil",
+    "loadingSignals": "Chargement des matières…",
+    "signalsUnavailable": "Les matières ne peuvent pas être affichées pour le moment.",
+    "signalsRefreshFailed": "Actualisation impossible. Le dernier état chargé reste affiché.",
     "noScore": "Aucune note",
-    "questionsAsked": "Questions posées"
+    "asOf": "État au {{date}}",
+    "noActivity": "Rien demandé pour l’instant",
+    "feedbackScore": "Réponses notées {{score}}",
+    "questionCount_one": "{{count}} question posée",
+    "questionCount_many": "{{count}} questions posées",
+    "questionCount_other": "{{count}} questions posées",
+    "teacherHelpCount_one": "Aide d’un enseignant {{count}} fois",
+    "teacherHelpCount_many": "Aide d’un enseignant {{count}} fois",
+    "teacherHelpCount_other": "Aide d’un enseignant {{count}} fois"
   },
   "progress": {
     "subjectActive": "Actif",
@@ -243,8 +244,7 @@
   "tryAgain": "Réessayer",
   "ui": {
     "activeSubjects": "Matières actives",
-    "chatMessages": "Messages du chat",
-    "teacherHelp": "Aide d’un enseignant"
+    "chatMessages": "Messages du chat"
   },
   "review136": {
     "dueOfTotal": "Cette série : {{shown}} des {{total}} questions à revoir",

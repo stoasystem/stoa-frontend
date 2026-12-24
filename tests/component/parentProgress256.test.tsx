@@ -105,7 +105,7 @@ describe('#256.1: the child progress page', () => {
     }
     wrap('/parent/reports', <ParentReportsPage />)
 
-    const link = screen.getByRole('link', { name: new RegExp(enParent.reports.progressLink) })
+    const link = screen.getByRole('link', { name: new RegExp(enParent.progress.title) })
     // Marked as opened from Reports (#411).
     expect(link).toHaveAttribute('href', '/parent/children/child-1/progress?from=reports')
   })
@@ -126,9 +126,9 @@ describe('#256.1: the child progress page', () => {
       }
       wrap('/parent/children/child-1/progress', <ParentChildProgressPage />, '/parent/children/:childId/progress')
 
-      expect(screen.getByText(practice.assignments.status.assigned)).toBeInTheDocument()
-      expect(screen.getByText(practice.assignments.status.completed)).toBeInTheDocument()
-      expect(screen.getByText(practice.assignments.status.unknown)).toBeInTheDocument()
+      expect(screen.getByText(practice.assignments.status.assigned, { selector: '[data-tone]' })).toBeInTheDocument()
+      expect(screen.getByText(practice.assignments.status.completed, { selector: '[data-tone]' })).toBeInTheDocument()
+      expect(screen.getByText(practice.assignments.status.unknown, { selector: '[data-tone]' })).toBeInTheDocument()
       expect(screen.queryByText('assigned')).not.toBeInTheDocument()
       expect(screen.queryByText('queued_by_server')).not.toBeInTheDocument()
       expect(screen.getByText(parent.progress.activeAssignments)).toBeInTheDocument()
@@ -150,28 +150,17 @@ describe('#256.1: the child progress page', () => {
   }
 })
 
-describe('#256.2: the reports page child count', () => {
-  const count = () => screen.queryByText(enParent.reports.children)
-
-  it('is not shown while the children load', () => {
-    state.children = { isLoading: true, isError: false, data: undefined }
+// The count itself is gone (#790); what #256 was about still holds: no figure
+// beside a page that is loading, failed or empty.
+describe('#256.2: the reports page shows no made-up zero', () => {
+  it.each([
+    ['while the children load', { isLoading: true, isError: false, data: undefined }],
+    ['after they fail to load', { isLoading: false, isError: true, data: undefined }],
+    ['with no child', { isLoading: false, isError: false, data: { items: [] } }],
+  ])('%s', (_when, children) => {
+    state.children = children
     wrap('/parent/reports', <ParentReportsPage />)
-    expect(count()).not.toBeInTheDocument()
     expect(screen.queryByText('0')).not.toBeInTheDocument()
-  })
-
-  it('is not shown after they fail to load', () => {
-    state.children = { isLoading: false, isError: true, data: undefined }
-    wrap('/parent/reports', <ParentReportsPage />)
-    expect(screen.getByText(enParent.loadChildrenFailed)).toBeInTheDocument()
-    expect(count()).not.toBeInTheDocument()
-    expect(screen.queryByText('0')).not.toBeInTheDocument()
-  })
-
-  it('is shown once they have loaded, including a real zero', () => {
-    state.children = { isLoading: false, isError: false, data: { items: [] } }
-    wrap('/parent/reports', <ParentReportsPage />)
-    expect(count()).toBeInTheDocument()
-    expect(screen.getByText('0')).toBeInTheDocument()
+    expect(Boolean(screen.queryByText(enParent.loadChildrenFailed))).toBe(children.isError)
   })
 })

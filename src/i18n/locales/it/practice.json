@@ -105,22 +105,23 @@
     "description": "Contesto di account, famiglia, fatturazione e apprendimento usato per mantenere accurato il supporto STOA.",
     "loadFailed": "Caricamento del profilo non riuscito.",
     "notProvided": "Non indicato",
-    "weakTopicEvidence": "Indizi sugli argomenti deboli",
-    "noWeakTopics": "Nessun argomento debole ha ancora indizi sufficienti.",
-    "signals_one": "{{count}} segnale",
-    "signals_many": "{{count}} segnali",
-    "signals_other": "{{count}} segnali",
-    "freshness": "Aggiornamento del profilo",
-    "freshnessBody": "Aggiornato il {{date}} da domande, escalation agli insegnanti e prove di esercitazione.",
-    "feedback": "Riscontro",
+    "signals_one": "Emerso {{count}} volta",
+    "signals_many": "Emerso {{count}} volte",
+    "signals_other": "Emerso {{count}} volte",
     "email": "E-mail",
-    "loadingSignals": "Caricamento dei segnali di apprendimento…",
-    "signalsUnavailable": "I segnali di apprendimento non sono disponibili al momento.",
-    "signalsRefreshFailed": "Non è stato possibile aggiornare i segnali di apprendimento. Resta visibile l’ultimo stato caricato.",
-    "rolloutCore": "Supporto completo della materia",
-    "rolloutFoundation": "Supporto di base nel profilo",
+    "loadingSignals": "Caricamento delle materie…",
+    "signalsUnavailable": "Al momento non è possibile mostrare le materie.",
+    "signalsRefreshFailed": "Aggiornamento non riuscito. Resta visibile l’ultimo stato caricato.",
     "noScore": "Nessun punteggio",
-    "questionsAsked": "Domande fatte"
+    "asOf": "Aggiornato al {{date}}",
+    "noActivity": "Ancora nessuna domanda",
+    "feedbackScore": "Risposte valutate {{score}}",
+    "questionCount_one": "{{count}} domanda posta",
+    "questionCount_many": "{{count}} domande poste",
+    "questionCount_other": "{{count}} domande poste",
+    "teacherHelpCount_one": "Aiuto di un insegnante {{count}} volta",
+    "teacherHelpCount_many": "Aiuto di un insegnante {{count}} volte",
+    "teacherHelpCount_other": "Aiuto di un insegnante {{count}} volte"
   },
   "progress": {
     "subjectActive": "Attivo",
@@ -243,8 +244,7 @@
   "tryAgain": "Riprova",
   "ui": {
     "activeSubjects": "Materie attive",
-    "chatMessages": "Messaggi in chat",
-    "teacherHelp": "Aiuto dell’insegnante"
+    "chatMessages": "Messaggi in chat"
   },
   "review136": {
     "dueOfTotal": "Questo giro: {{shown}} delle {{total}} domande da ripassare",

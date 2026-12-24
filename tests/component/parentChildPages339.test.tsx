@@ -158,7 +158,7 @@ afterAll(async () => {
 })
 
 describe('P4: the progress page names what was assigned, not its ids', () => {
-  for (const [language, { parent, practice, chat }] of Object.entries(LANGUAGES)) {
+  for (const [language, { practice, chat }] of Object.entries(LANGUAGES)) {
     it(`in ${language}`, async () => {
       await i18n.changeLanguage(language)
       state.progress = {
@@ -180,8 +180,9 @@ describe('P4: the progress page names what was assigned, not its ids', () => {
 
       expect(screen.getByText(practice.assignments.untitled)).toBeInTheDocument()
       expect(body).not.toContain('9f1c2e4a')
-      expect(screen.getByText(`${chat.subjects.math} / Linear equations, ${practice.progress.topicNames.brueche}`)).toBeInTheDocument()
-      expect(screen.getByText(`${chat.subjects.math} / ${parent.progress.topicPending}`)).toBeInTheDocument()
+      expect(screen.getByText(`${chat.subjects.math} · Linear equations, ${practice.progress.topicNames.brueche}`)).toBeInTheDocument()
+      // No topic: the subject alone, not "topic pending" (#790).
+      expect(screen.getByText(chat.subjects.math)).toBeInTheDocument()
       expect(body).not.toContain('linear-equations')
       expect(body).not.toMatch(/\bmath\b/)
 
@@ -191,7 +192,8 @@ describe('P4: the progress page names what was assigned, not its ids', () => {
       } else {
         expect(body).not.toContain('reviewed curriculum exercise')
         expect(body).not.toContain(UNKNOWN_REASON)
-        expect(screen.getByText(parent.progress.defaultExplanation)).toBeInTheDocument()
+        // No reason of the page's own in its place (#790): the row ends at its subject.
+        expect(screen.getByText('Fractions').closest('[data-row]')).toHaveTextContent(new RegExp(`^Fractions${chat.subjects.math}`))
       }
     })
   }
@@ -210,7 +212,7 @@ describe('P5: the child page shows no curriculum catalogue', () => {
 
 describe('P6: the child page names weak topics', () => {
   const weakCard = (parent: typeof enParent) =>
-    screen.getByText(parent.summary.weakTopics).closest('.stoa-card') as HTMLElement
+    screen.getByText(parent.summary.weakTopics).closest('section') as HTMLElement
 
   for (const [language, { parent, chat, practice }] of Object.entries(LANGUAGES)) {
     it(`from the summary's ids in ${language}`, async () => {
@@ -246,21 +248,20 @@ describe('P6: the child page names weak topics', () => {
       },
     }
     renderChild()
-    // The learning profile's card lists them, once: the summary's second card is
-    // not drawn beside it (#790).
-    expect(screen.queryByText(deParent.summary.weakTopics)).not.toBeInTheDocument()
+    // Listed once: the summary's own list is not drawn beside the profile's (#790).
+    expect(screen.getAllByText(deParent.summary.weakTopics)).toHaveLength(1)
     expect(screen.getAllByText('Bruchrechnen')).toHaveLength(1)
     expect(screen.getAllByText('Satz des pythagoras')).toHaveLength(1)
     expect(screen.queryByText('satz-des-pythagoras')).not.toBeInTheDocument()
   })
 })
 
-describe('P7: the subject card counts questions asked', () => {
+describe('P7: the subject row counts questions asked', () => {
   for (const [language, { practice }] of Object.entries(LANGUAGES)) {
     it(`in ${language}`, async () => {
       await i18n.changeLanguage(language)
-      render(<LearningProfileSignals title="t" description="d" profile={PROFILE} isLoading={false} isError={false} />)
-      expect(screen.getByText(practice.profile.questionsAsked)).toBeInTheDocument()
+      render(<LearningProfileSignals profile={PROFILE} isLoading={false} isError={false} />)
+      expect(screen.getByText(new RegExp(`^${i18n.t('practice:profile.questionCount', { count: 5 })}`))).toBeInTheDocument()
       expect(screen.queryByText(practice.set.metricQuestions)).not.toBeInTheDocument()
     })
   }
@@ -270,7 +271,7 @@ describe('P8: the child pages lead to each other', () => {
   it('the child page links to the progress page', async () => {
     await i18n.changeLanguage('de')
     renderChild()
-    expect(screen.getByRole('link', { name: deParent.summary.progressLink }))
+    expect(screen.getByRole('link', { name: deParent.progress.title }))
       .toHaveAttribute('href', '/parent/children/child-1/progress')
   })
 
@@ -281,7 +282,6 @@ describe('P8: the child pages lead to each other', () => {
       const crumbs = within(screen.getByRole('navigation'))
       expect(crumbs.getByRole('link', { name: 'Nina Vogt' })).toHaveAttribute('href', '/parent/children/child-1')
       expect(crumbs.getByRole('link', { name: deParent.dashboardTitle })).toHaveAttribute('href', '/parent')
-      expect(screen.getByRole('link', { name: deParent.childSummary })).toHaveAttribute('href', '/parent/children/child-1')
       expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
     })
   }

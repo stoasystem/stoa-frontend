@@ -236,9 +236,16 @@ describe('a parent\'s Overview and Reports', () => {
       ['Needs attention', 'gold'],
     ],
     [
-      { state: 'blocked', blockers: ['no_linked_children'], warnings: ['usage_unreconciled'] },
+      { state: 'blocked', blockers: ['no_linked_children'], warnings: ['child_email_unverified'] },
       'Blocked (2 items): No linked child account',
       ['Blocked', 'danger'],
+    ],
+    // STOA checks a usage count itself: it neither raises the state nor counts (#790).
+    [{ state: 'attention', blockers: [], warnings: ['usage_unreconciled'] }, 'Ready · 2 linked children', null],
+    [
+      { state: 'attention', blockers: [], warnings: ['usage_unreconciled', 'parent_email_unverified'] },
+      'Needs attention: Parent email needs verification',
+      ['Needs attention', 'gold'],
     ],
     // Billing is frozen (card 007): its codes count, but are never named.
     [{ state: 'attention', blockers: [], warnings: ['billing_inactive'] }, 'Needs attention: Open for details', ['Needs attention', 'gold']],

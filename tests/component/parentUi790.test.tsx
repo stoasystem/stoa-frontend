@@ -17,6 +17,11 @@
  * 5. The voice switch said "off by default" while on, in the browser's date
  *    format; the renewal line linked an empty `mailto:`; no failed parent page
  *    could be read again; the Overview's skeleton was a three-column grid.
+ *
+ * Then the structure (2026-12): seven pages in two styles and two widths, two
+ * ways back, up to three names for one page, cards inside cards, copy that
+ * sold the product to someone using it, and a count STOA checks itself raised
+ * as the parent's problem.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
@@ -28,7 +33,9 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import i18n from '@/i18n'
 import { AccountMenu } from '@/components/shell/AccountMenu'
 import { ChildVoiceQuestionsCard } from '@/components/parent/ChildVoiceQuestionsCard'
+import { parentSupportState } from '@/components/parent/accountOperationsView'
 import { ParentDashboardSkeleton } from '@/components/parent/ParentDashboardSkeleton'
+import { practiceReason } from '@/components/parent/practiceReason'
 import { ParentRenewalLine } from '@/components/usagePeriod/ParentRenewalLine'
 import { UsagePeriodRenewalLine } from '@/components/usagePeriod/UsagePeriodRenewal'
 import deCommon from '@/i18n/locales/de/common.json'
@@ -238,17 +245,14 @@ afterAll(async () => {
 const openAccount = () => at('/parent/account-operations', '/parent/account-operations', <ParentAccountOperationsPage />)
 
 describe('1. account and family', () => {
-  it('draws as many columns as it has cards', () => {
+  it('says a child once: linked, what is used, verified', () => {
     openAccount()
-    const facts = document.querySelector('[data-account-facts]') as HTMLElement
-    expect(facts.children).toHaveLength(2)
-    expect(facts.className).toContain('sm:grid-cols-2')
-    expect(facts.className).not.toMatch(/grid-cols-3/)
-
-    const row = document.querySelector('[data-child-operations-row] .grid') as HTMLElement
-    // The name and four figures, and a template of the name plus four.
-    expect(row.children).toHaveLength(5)
-    expect(row.className).toContain('repeat(4,')
+    const row = document.querySelector('[data-child-operations-row]') as HTMLElement
+    expect(within(row).getByText(enParent.accountOps.linked)).toBeInTheDocument()
+    expect(within(row).getByText(enParent.accountOps.usageUnavailable)).toBeInTheDocument()
+    expect(row.querySelector('[data-tone]')).toHaveTextContent(enParent.accountOps.states.verified)
+    // Nothing to do, so no next step.
+    expect(row).not.toHaveTextContent('Next step')
   })
 
   for (const [language, parent] of Object.entries(PARENT)) {
@@ -278,11 +282,9 @@ describe('1. account and family', () => {
 
   it('shows each child’s verification once, and an email without a name once', () => {
     openAccount()
-    // The verification card is the parent's own; the child's is on the child's row.
-    const evidence = screen.getByText(enParent.accountOps.evidence.ownTitle).closest('.stoa-card') as HTMLElement
-    expect(within(evidence).queryByText(enParent.accountOps.evidence.child)).not.toBeInTheDocument()
-    expect(evidence).not.toHaveTextContent('nina@example.ch')
-    expect(evidence).toHaveTextContent('rita@example.ch')
+    const signIn = screen.getByText(enParent.accountOps.evidence.ownTitle).closest('[data-row]') as HTMLElement
+    expect(signIn).toHaveTextContent('rita@example.ch')
+    expect(signIn.querySelector('[data-tone]')).toHaveTextContent(enParent.accountOps.states.verified)
     expect(screen.getAllByText('nina@example.ch')).toHaveLength(1)
   })
 
@@ -292,24 +294,71 @@ describe('1. account and family', () => {
     expect(screen.getAllByText('rita@example.ch')).toHaveLength(1)
   })
 
-  it('puts the email settings and deleting the account before the details', () => {
+  it('shows how the verification stands only while there is something to do', () => {
+    const { unmount } = openAccount()
+    expect(document.querySelector('[data-sign-in-details]')).toBeNull()
+    unmount()
+
+    const pending = {
+      emailVerificationStatus: 'pending_verification',
+      emailVerificationRequired: true,
+      accountActivationStatus: 'pending_email_verification',
+      supportRecoveryState: 'resend_available',
+      supportAction: 'resend_verification_code',
+      resendAllowed: true,
+      emailVerificationResendCount: 2,
+    }
+    state.reads.account = read(accountOps({ parent: { userId: 'parent-1', name: '', email: 'rita@example.ch', role: 'parent', verification: pending } }))
     openAccount()
-    const settings = screen.getByText(enParent.notificationSettings.title)
-    const remove = document.querySelector('[data-delete-account]') as HTMLElement
-    const details = screen.getByText(enParent.accountOps.childOperations)
-    const usage = screen.getByText(enParent.accountOps.usageSummary)
-    expect(settings.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(remove.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(remove.compareDocumentPosition(usage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByText(`Next step: ${enParent.accountOps.states.resend_verification_code}`)).toBeInTheDocument()
+    const details = document.querySelector('[data-sign-in-details]') as HTMLElement
+    expect(within(details).getByText(enParent.accountOps.states.pending_email_verification)).toBeInTheDocument()
+    expect(within(details).getByText('2')).toBeInTheDocument()
   })
 
-  it('leads back to the Overview', () => {
+  it('keeps the account number when the account cannot be read', () => {
+    state.reads.account = { isLoading: false, isError: true, data: undefined, refetch: vi.fn() }
     openAccount()
-    // The breadcrumb and the Back button.
-    const links = screen.getAllByRole('link', { name: enParent.dashboardTitle })
-    expect(links).toHaveLength(2)
-    for (const link of links) expect(link).toHaveAttribute('href', '/parent')
-    expect(within(screen.getByRole('navigation')).getByRole('link')).toHaveAttribute('href', '/parent')
+    expect(screen.getByTestId('parent-account-number')).toHaveTextContent('P-4711')
+  })
+
+  it('goes from the account to the children, the usage, the email settings, and ends at deleting it (#651)', () => {
+    openAccount()
+    const order = [
+      screen.getByText(enParent.accountOps.yourAccount),
+      screen.getByText(enParent.accountOps.childOperations),
+      screen.getByText(enParent.accountOps.usageSummary),
+      screen.getByText(enParent.notificationSettings.title),
+      document.querySelector('[data-delete-account]') as HTMLElement,
+    ]
+    for (let index = 1; index < order.length; index += 1) {
+      expect(order[index - 1].compareDocumentPosition(order[index]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+    expect(order[4].nextElementSibling).toBeNull()
+  })
+
+  it('does not hand a parent what STOA is still checking', () => {
+    const checking = { state: 'attention', blockers: [], warnings: ['usage_unreconciled'] }
+    expect(parentSupportState(checking)).toEqual({ state: 'ready', blockers: [], warnings: [] })
+    expect(parentSupportState({ ...checking, warnings: ['usage_unreconciled', 'child_email_unverified'] })).toEqual({
+      state: 'attention',
+      blockers: [],
+      warnings: ['child_email_unverified'],
+    })
+    expect(parentSupportState({ state: 'blocked', blockers: ['parent_email_unverified'], warnings: ['usage_unreconciled'] })).toEqual({
+      state: 'blocked',
+      blockers: ['parent_email_unverified'],
+      warnings: [],
+    })
+    // A state with no reason given stays as sent.
+    expect(parentSupportState({ state: 'attention', blockers: [], warnings: [] }).state).toBe('attention')
+
+    state.reads.account = read(accountOps({ supportState: checking }))
+    openAccount()
+    expect(screen.getByText(enParent.accountOps.ready)).toBeInTheDocument()
+    expect(screen.queryByText(enParent.overview.state.attention)).not.toBeInTheDocument()
+    // The usage row itself still says so.
+    expect(screen.getAllByText(enParent.accountOps.reconciling).length).toBeGreaterThan(0)
   })
 
   for (const [language, parent] of Object.entries(PARENT)) {
@@ -345,14 +394,34 @@ describe('1. account and family', () => {
   }
 })
 
-describe('2. practice progress lists the focus areas it counts', () => {
+describe('2. the practice page lists the weak topics it counts', () => {
   it('names each one, by its label or its topic in words', () => {
     at('/parent/children/child-1/progress', '/parent/children/:childId/progress', <ParentChildProgressPage />)
-    const list = document.querySelector('[data-focus-areas]') as HTMLElement
+    const list = document.querySelector('[data-weak-areas]') as HTMLElement
     expect(within(list).getByText('Adding fractions')).toBeInTheDocument()
     expect(within(list).getByText('Linear equations')).toBeInTheDocument()
     expect(within(list).queryByText('linear-equations')).not.toBeInTheDocument()
-    expect(within(list).getAllByRole('listitem')).toHaveLength(2)
+    expect(Array.from(list.querySelectorAll('[data-row]'))).toHaveLength(2)
+  })
+
+  it('gives a reason only where the backend gives one', () => {
+    const t = i18n.getFixedT('en') as TFunction
+    const reason = (rationale: string | null) => practiceReason({ rationale }, t)
+    expect(reason('Teacher-approved practice was assigned for linear-equations based on recent learning signals.')).toBe(
+      'A teacher approved this practice on Linear equations.',
+    )
+    expect(reason('Assigned from reviewed curriculum exercise.')).toBeTruthy()
+    // These would fit any exercise.
+    for (const empty of [
+      null,
+      '',
+      'Teacher-approved practice was assigned for the current learning target based on recent learning signals.',
+      'Reviewed practice was prepared for fractions based on recent learning signals.',
+      'Continue with one short reviewed practice item to keep learning memory fresh.',
+      'Recommendations are based on recent learning and assignment signals.',
+    ]) {
+      expect(reason(empty), String(empty)).toBeNull()
+    }
   })
 })
 
@@ -361,25 +430,40 @@ describe('3. the child page', () => {
 
   it('lists the weak topics once', () => {
     openChild()
-    expect(screen.queryByText(enParent.summary.weakTopics)).not.toBeInTheDocument()
+    expect(screen.getAllByText(enParent.summary.weakTopics)).toHaveLength(1)
     expect(screen.getAllByText('Bruchrechnen')).toHaveLength(1)
   })
 
   it("still lists the summary's weak topics when the profile has none", () => {
     state.reads.profile = read({ ...PROFILE, weakTopics: [] })
     openChild()
-    expect(document.querySelector('[data-summary-weak-topics]')).toHaveTextContent('Bruchrechnen')
+    const weak = document.querySelector('[data-weak-topics]')
+    expect(weak).toHaveTextContent('Bruchrechnen')
+    expect(weak).not.toHaveTextContent(enParent.summary.noWeakTopics)
   })
 
   it("keeps the week's four figures together", () => {
     openChild()
     const week = document.querySelector('[data-week-stats]') as HTMLElement
-    expect(within(week).getByText(enParent.summary.thisWeek)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: enParent.summary.thisWeek })).toBeInTheDocument()
     expect(within(week).getAllByText(/^\d+$/).map((node) => node.textContent)).toEqual(['3', '2', '4', '1'])
     expect(within(week).getByText(enParent.summary.teacherHelp)).toBeInTheDocument()
-    // No second card for it at the foot of the page.
-    expect(screen.getAllByText(enParent.summary.teacherHelpDescription)).toHaveLength(1)
-    expect(within(week).getByText(enParent.summary.teacherHelpDescription)).toBeInTheDocument()
+  })
+
+  it('folds what happens to a recording, and keeps the switch, its state and the privacy notice in view', async () => {
+    vi.spyOn(httpClient, 'get').mockResolvedValue({ data: { studentId: 'child-1', allowed: false } })
+    openChild()
+    const processing = await screen.findByText(enParent.voiceQuestions.processing)
+    const fold = processing.closest('details') as HTMLDetailsElement
+    expect(fold.open).toBe(false)
+    expect(within(fold).getByText(enParent.voiceQuestions.processingTitle)).toBeVisible()
+    for (const outside of [
+      screen.getByRole('switch', { name: enParent.voiceQuestions.label }),
+      screen.getByText(enParent.voiceQuestions.off),
+      screen.getByRole('link', { name: enParent.voiceQuestions.privacyLink }),
+    ]) {
+      expect(fold.contains(outside)).toBe(false)
+    }
   })
 })
 
@@ -400,6 +484,11 @@ describe('4. the weekly report', () => {
     openReport()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Weekly report for Nina Vogt')
     expect(screen.queryAllByText(enParent.weeklyReport, { exact: true })).toHaveLength(1) // the breadcrumb only
+  })
+
+  it('says the week once', () => {
+    openReport()
+    expect(document.body.textContent?.match(/23 Nov/g)).toHaveLength(1)
   })
 
   it('opens the week before and comes back to the latest', () => {
@@ -494,7 +583,7 @@ describe('5. the voice switch, the renewal line, retries and the skeleton', () =
       expect(status.tagName).toBe('DIV')
       expect(status.children.length).toBeGreaterThan(1)
       // Inside the page's PageContainer, as every other parent page.
-      expect(container.firstElementChild?.className).toContain('max-w-6xl')
+      expect(container.firstElementChild?.className).toContain('max-w-[880px]')
       expect(container.firstElementChild?.contains(status)).toBe(true)
       unmount()
     }
@@ -505,4 +594,60 @@ describe('5. the voice switch, the renewal line, retries and the skeleton', () =
     expect(container.innerHTML).not.toMatch(/grid-cols/)
     expect(container.querySelectorAll('[data-skeleton-row]').length).toBeGreaterThan(0)
   })
+})
+
+describe('6. one frame, one name per page', () => {
+  const child = '/parent/children/child-1'
+  const pattern = '/parent/children/:childId'
+  const PAGES = (parent: typeof enParent): Array<[string, string, ReactNode, string[]]> => [
+    ['/parent', '/parent', <ParentDashboardPage key="o" />, []],
+    ['/parent/reports', '/parent/reports', <ParentReportsPage key="r" />, []],
+    ['/parent/account-operations', '/parent/account-operations', <ParentAccountOperationsPage key="a" />, [parent.accountOps.title]],
+    [child, pattern, <ChildSummaryPage key="s" />, ['Nina Vogt']],
+    [`${child}/report`, `${pattern}/report`, <ChildReportPage key="w" />, ['Nina Vogt', parent.weeklyReport]],
+    [`${child}/progress`, `${pattern}/progress`, <ParentChildProgressPage key="p" />, ['Nina Vogt', parent.progress.title]],
+    [`${child}/history`, `${pattern}/history`, <ChildLearningHistoryPage key="h" />, ['Nina Vogt', parent.history.title]],
+  ]
+
+  it('every page has the same width, one h1, and the breadcrumb as its one way back', () => {
+    for (const [path, route, page, trail] of PAGES(enParent)) {
+      const { container, unmount } = at(path, route, page)
+      expect(container.firstElementChild?.className, path).toContain('max-w-[880px]')
+      expect(screen.getAllByRole('heading', { level: 1 }), path).toHaveLength(1)
+      const crumbs = screen.queryByRole('navigation', { name: enCommon.a11y.breadcrumb })
+      expect(crumbs ? Array.from(crumbs.querySelectorAll('li')).map((item) => item.textContent) : [], path).toEqual(
+        trail.length > 0 ? [enParent.dashboardTitle, ...trail] : [],
+      )
+      if (trail.length > 0) {
+        const ways = screen.getAllByRole('link', { name: enParent.dashboardTitle })
+        expect(ways, path).toHaveLength(1)
+        expect(ways[0]).toHaveAttribute('href', '/parent')
+      }
+      unmount()
+    }
+  })
+
+  for (const [language, parent] of Object.entries(PARENT)) {
+    it(`calls a page the same in its links, its breadcrumb and the tab, in ${language}`, async () => {
+      await i18n.changeLanguage(language)
+      const { routes } = COMMON[language as keyof typeof COMMON]
+      expect(routes.childProgress.title).toBe(parent.progress.title)
+      expect(routes.childHistory.title).toBe(parent.history.title)
+      expect(routes.childReport.title).toBe(parent.weeklyReport)
+      expect(routes.childSummary.title).toBe(parent.childSummary)
+
+      const childPage = at(child, pattern, <ChildSummaryPage />)
+      for (const [name, page] of [[parent.weeklyReport, 'report'], [parent.history.title, 'history'], [parent.progress.title, 'progress']]) {
+        expect(screen.getByRole('link', { name })).toHaveAttribute('href', `${child}/${page}`)
+      }
+      childPage.unmount()
+
+      state.reads.children = read({ items: [{ id: 'child-1', name: 'Nina Vogt', grade: null, subjects: [] }] })
+      at('/parent/reports', '/parent/reports', <ParentReportsPage />)
+      expect(document.querySelectorAll('a[data-row]')).toHaveLength(3)
+      for (const name of [parent.childSummary, parent.weeklyReport, parent.progress.title]) {
+        expect(screen.getByText(name)).toBeInTheDocument()
+      }
+    })
+  }
 })

@@ -302,14 +302,14 @@ describe('a parent with no linked child', () => {
     expect(screen.getByText(enParent.noChildrenNotice.hint)).toBeInTheDocument()
   })
 
-  // The line above the empty state used to tell a parent to open a report, on
-  // a page that had just said there was none to open.
-  it('does not tell them to open a report that does not exist', async () => {
+  // A line above the empty state used to tell a parent to open a report, on a
+  // page that had just said there was none to open.
+  it('offers no report to open', async () => {
     signIn('parent', { accountNumber: 'E26-0001' })
     wrap('/parent/reports', <ParentReportsPage />)
 
     expect(await screen.findByText(enParent.reports.noChildren)).toBeInTheDocument()
-    expect(screen.queryByText(enParent.reports.studentReportsDescription)).toBeNull()
+    expect(document.querySelector('a[data-row]')).toBeNull()
   })
 
   it('says how it will be found instead when the account has no number yet', async () => {
@@ -327,7 +327,7 @@ describe('a parent with no linked child', () => {
     signIn('parent', { accountNumber: 'E26-0001' })
     wrap('/parent/reports', <ParentReportsPage />)
 
-    expect(await screen.findByText(enParent.reports.studentReportsDescription)).toBeInTheDocument()
+    expect(await screen.findByText(enParent.weeklyReport)).toBeInTheDocument()
     expect(screen.queryByText(enParent.noChildrenNotice.body)).toBeNull()
     expect(screen.queryByTestId('parent-account-number')).toBeNull()
   })

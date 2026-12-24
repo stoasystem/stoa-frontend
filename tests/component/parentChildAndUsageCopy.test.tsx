@@ -177,11 +177,11 @@ describe('the child page', () => {
   it('names its two buttons in German', () => {
     renderChildPage()
 
-    expect(screen.getByRole('link', { name: deParent.summary.weeklyReportLink })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: deParent.weeklyReport })).toHaveAttribute(
       'href',
       '/parent/children/child-1/report',
     )
-    expect(screen.getByRole('link', { name: deParent.summary.learningHistoryLink })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: deParent.history.title })).toHaveAttribute(
       'href',
       '/parent/children/child-1/history',
     )
@@ -193,7 +193,8 @@ describe('the child page', () => {
     renderChildPage()
 
     expect(screen.getByText(deParent.activityTypes.practice_mistake)).toBeInTheDocument()
-    expect(screen.getByText(deParent.activityTypes.teacher_help)).toBeInTheDocument()
+    // The week's figure of the same name is not a row.
+    expect(screen.getByText(deParent.activityTypes.teacher_help, { selector: '[data-row] span' })).toBeInTheDocument()
     expect(screen.getByText(deParent.activityTypes.unknown)).toBeInTheDocument()
     expect(screen.getByText('Mathematik')).toBeInTheDocument()
     expect(screen.getByText('Physik')).toBeInTheDocument()
@@ -207,8 +208,8 @@ describe('the child page', () => {
     await i18n.changeLanguage('fr')
     renderChildPage()
 
-    expect(screen.getByRole('link', { name: frParent.summary.weeklyReportLink })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: frParent.summary.learningHistoryLink })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: frParent.weeklyReport })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: frParent.history.title })).toBeInTheDocument()
     expect(screen.getByText(frParent.activityTypes.practice_mistake)).toBeInTheDocument()
     expect(screen.getByText('Mathématiques')).toBeInTheDocument()
     expectNoCode('practice_mistake')
@@ -240,9 +241,7 @@ describe('the usage cards on the parent account page', () => {
     expect(screen.getByText(deParent.accountOps.usageActions.question_submission)).toBeInTheDocument()
     expect(screen.getByText('Tageslimit für den 18.10.2026')).toBeInTheDocument()
     expect(
-      screen.getByText(
-        deParent.accountOps.support.replace('{{action}}', deParent.accountOps.usageSupportActions.review_stale_counter),
-      ),
+      screen.getByText(deParent.accountOps.usageSupportActions.review_stale_counter),
     ).toBeInTheDocument()
     expectNoCode('question_submission')
     expectNoCode('review_stale_counter')
@@ -255,9 +254,7 @@ describe('the usage cards on the parent account page', () => {
     expect(screen.getByText(deParent.accountOps.usageActions.unknown)).toBeInTheDocument()
     expect(screen.getByText(deParent.accountOps.quotaPeriodUnknown)).toBeInTheDocument()
     expect(
-      screen.getByText(
-        deParent.accountOps.support.replace('{{action}}', deParent.accountOps.usageSupportActions.unknown),
-      ),
+      screen.getByText(deParent.accountOps.usageSupportActions.unknown),
     ).toBeInTheDocument()
     expectNoCode('something_new')
     expectNoCode('escalate_somewhere')
@@ -271,9 +268,7 @@ describe('the usage cards on the parent account page', () => {
     expect(screen.getByText(itParent.accountOps.usageActions.question_submission)).toBeInTheDocument()
     expect(screen.getByText('Limite giornaliero del 18 ott 2026')).toBeInTheDocument()
     expect(
-      screen.getByText(
-        itParent.accountOps.support.replace('{{action}}', itParent.accountOps.usageSupportActions.review_stale_counter),
-      ),
+      screen.getByText(itParent.accountOps.usageSupportActions.review_stale_counter),
     ).toBeInTheDocument()
     expectNoCode('question_submission')
   })

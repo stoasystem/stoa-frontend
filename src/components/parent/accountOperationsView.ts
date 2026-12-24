@@ -1,5 +1,6 @@
 import { formattingLocale } from '@/i18n/languages'
 import type { TFunction } from 'i18next'
+import type { AccountOperationsSupportState } from '@/types/parentAccountOperations'
 
 export function formatStatus(value: string | null | undefined) {
   return String(value || 'unknown')
@@ -50,6 +51,26 @@ export function getIssueLabel(code: string, t: TFunction) {
   const key = code.startsWith('child_binding_') ? 'child_binding' : code
   const translated = t(`parent:overview.issues.${key}`, { defaultValue: '' })
   return translated || formatStatus(code)
+}
+
+/*
+ * The account's state as its parent reads it (#790). The backend warns of a
+ * usage count that does not add up yet (`usage_unreconciled`); STOA checks
+ * that itself and a parent can do nothing about it, so for them it raises
+ * nothing: the usage row alone says the count is being checked. The
+ * administrator's page reads the state as sent.
+ */
+const CHECKED_BY_STOA = new Set(['usage_unreconciled'])
+
+export function parentSupportState(sent: AccountOperationsSupportState): AccountOperationsSupportState {
+  const forParent = (code: string) => !CHECKED_BY_STOA.has(code)
+  const blockers = sent.blockers.filter(forParent)
+  const warnings = sent.warnings.filter(forParent)
+  const left = blockers.length + warnings.length
+  const dropped = left < sent.blockers.length + sent.warnings.length
+  if (sent.state === 'blocked' && (!dropped || left > 0)) return { state: 'blocked', blockers, warnings }
+  if (left > 0) return { state: 'attention', blockers, warnings }
+  return { state: dropped ? 'ready' : sent.state, blockers, warnings }
 }
 
 /*

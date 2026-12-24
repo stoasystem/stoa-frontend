@@ -104,21 +104,20 @@
     "description": "Account, family, billing, and learning context used to keep STOA support accurate.",
     "loadFailed": "Failed to load profile.",
     "notProvided": "Not provided",
-    "weakTopicEvidence": "Weak topic evidence",
-    "noWeakTopics": "No weak topics have enough evidence yet.",
-    "signals_one": "{{count}} signal",
-    "signals_other": "{{count}} signals",
-    "freshness": "Profile freshness",
-    "freshnessBody": "Updated {{date}} from questions, teacher escalation, and practice evidence.",
-    "feedback": "Feedback",
+    "signals_one": "Came up once",
+    "signals_other": "Came up {{count}} times",
     "email": "Email",
-    "loadingSignals": "Loading learning signals...",
-    "signalsUnavailable": "Learning signals are unavailable right now.",
-    "signalsRefreshFailed": "Learning signals could not be refreshed. Showing what was loaded before.",
-    "rolloutCore": "Core subject support",
-    "rolloutFoundation": "Foundation profile support",
+    "loadingSignals": "Loading subjects...",
+    "signalsUnavailable": "Subjects can’t be shown right now.",
+    "signalsRefreshFailed": "This could not be refreshed. Showing what was loaded before.",
     "noScore": "No score",
-    "questionsAsked": "Questions asked"
+    "asOf": "As of {{date}}",
+    "noActivity": "Nothing asked yet",
+    "feedbackScore": "Answers rated {{score}}",
+    "questionCount_one": "{{count}} question asked",
+    "questionCount_other": "{{count}} questions asked",
+    "teacherHelpCount_one": "Teacher helped once",
+    "teacherHelpCount_other": "Teacher helped {{count}} times"
   },
   "progress": {
     "subjectActive": "Active",
@@ -237,8 +236,7 @@
   "tryAgain": "Try again",
   "ui": {
     "activeSubjects": "Active subjects",
-    "chatMessages": "Chat messages",
-    "teacherHelp": "Teacher help"
+    "chatMessages": "Chat messages"
   },
   "review136": {
     "dueOfTotal": "This round: {{shown}} of {{total}} due questions",

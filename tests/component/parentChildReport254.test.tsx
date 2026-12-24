@@ -230,7 +230,8 @@ describe('a pending or failed report shows only its status (#338)', () => {
     } satisfies ParentChildReportState
     renderPage()
 
-    expect(screen.getByText(new RegExp(`^${deParent.report.weekOf.split('{{')[0]}`))).toBeInTheDocument()
+    // The week stays readable, in the switcher (#790).
+    expect(document.querySelector('[data-report-weeks] [aria-current]')).toHaveTextContent(formatDate('2026-10-05'))
     expect(screen.getByText(deParent.report.status[status])).toBeInTheDocument()
     expect(screen.getByText(status === 'pending' ? deParent.report.pendingNote : deParent.report.failedNote)).toBeInTheDocument()
 

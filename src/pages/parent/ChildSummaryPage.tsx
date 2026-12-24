@@ -1,24 +1,20 @@
 import type { TFunction } from 'i18next'
+import { FileText, History, ListChecks } from 'lucide-react'
 import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { BackButton } from '@/components/common/BackButton'
-import { Breadcrumbs } from '@/components/common/Breadcrumbs'
+import { Group, Row } from '@/components/base'
 import { LoadingState } from '@/components/common/LoadingState'
-import { PageActions } from '@/components/common/PageActions'
-import { PageContainer } from '@/components/common/PageContainer'
-import { ParentLoadError } from '@/components/parent/ParentLoadError'
-import { ChildStarAnswersCard } from '@/components/parent/ChildStarAnswersCard'
-import { ChildSummaryHeader } from '@/components/parent/ChildSummaryHeader'
-import { ChildVoiceQuestionsCard } from '@/components/parent/ChildVoiceQuestionsCard'
-import { getActivityTypeLabel } from '@/components/parent/activityLabels'
 import { LearningProfileSignals } from '@/components/learning/LearningProfileSignals'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { ActivityRow } from '@/components/parent/ActivityRow'
+import { ChildStarAnswersCard } from '@/components/parent/ChildStarAnswersCard'
+import { ChildVoiceQuestionsCard } from '@/components/parent/ChildVoiceQuestionsCard'
+import { ParentLoadError } from '@/components/parent/ParentLoadError'
+import { ParentPage } from '@/components/parent/ParentPage'
+import { GroupStats, GroupText } from '@/components/parent/rowText'
 import { useChildLearningProfileQuery } from '@/hooks/parent/useChildLearningProfileQuery'
 import { useChildLearningSummaryQuery } from '@/hooks/parent/useChildLearningSummaryQuery'
 import { useReportsTrail } from '@/hooks/parent/useReportsTrail'
-import { DashboardLayout } from '@/layouts/DashboardLayout'
-import { getSubjectLabel, getTopicLabel } from '@/lib/displayLabels'
-import type { LearningProfile } from '@/types/learningProfile'
+import { getGradeLabel, getSubjectLabel, getTopicLabel } from '@/lib/displayLabels'
 import type { ChildLearningSummary } from '@/types/parent'
 
 /**
@@ -34,134 +30,95 @@ function readableTopic(value: string, t: TFunction) {
 }
 
 /*
- * The summary's weak topics, for when the learning profile has none to show.
- * The profile's card (LearningProfileSignals) lists its own labelled topics;
- * a second card drawing the same list beneath it said everything twice
- * (#790), so the summary's list is drawn only when the profile's is empty.
+ * One child, for their parent (#790): the week's figures, the way to the
+ * child's three other pages, what they got right, their subjects and weak
+ * topics, what they did last, and the one setting a parent has here.
  */
-function fallbackWeakTopics(profile: LearningProfile | undefined, summary: ChildLearningSummary, t: TFunction) {
-  if (profile && profile.weakTopics.length > 0) return []
-  return [...new Set(summary.weakTopics.map((value) => readableTopic(value, t)).filter(Boolean))]
-}
-
 export function ChildSummaryPage() {
-  const { t: tParent } = useTranslation('parent')
+  const { t } = useTranslation('parent')
   const { childId } = useParams()
   const summaryQuery = useChildLearningSummaryQuery(childId)
   const learningProfileQuery = useChildLearningProfileQuery(childId)
   const summary = summaryQuery.data
-  const weakTopics = summary && !learningProfileQuery.isLoading ? fallbackWeakTopics(learningProfileQuery.data, summary, tParent) : []
-  // Opened from Reports, it leads back there (#411).
-  const trail = useReportsTrail()
 
   return (
-    <DashboardLayout>
-      <PageContainer className="p-0">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <Breadcrumbs
-            items={[
-              trail.root({ label: tParent('summary.breadcrumbRoot'), to: '/parent' }),
-              { label: summary?.student.name ?? tParent('childSummary') },
-            ]}
+    <ParentPage
+      // The page keeps a heading while the child loads or fails to (#339).
+      title={summary?.student.name ?? t('childSummary')}
+      description={summary ? (getGradeLabel(summary.student.grade, t) ?? t('reports.gradeNotSet')) : undefined}
+      trail={[{ label: summary?.student.name ?? t('childSummary') }]}
+    >
+      {summaryQuery.isLoading && <LoadingState message={t('summary.loading')} />}
+      {summaryQuery.isError && (
+        <ParentLoadError message={t('summary.loadFailed')} onRetry={() => summaryQuery.refetch()} />
+      )}
+      {summary && (
+        <>
+          <WeekFigures summary={summary} />
+          <ChildPages childId={summary.student.id} />
+          <ChildStarAnswersCard starAnswers={summary.starAnswers} />
+          {/* The profile's topics carry a subject and a date; the summary's own
+            * list is drawn only when the profile has none, so nothing is said twice. */}
+          <LearningProfileSignals
+            profile={learningProfileQuery.data}
+            isLoading={learningProfileQuery.isLoading}
+            isError={learningProfileQuery.isError}
+            otherWeakTopics={[...new Set(summary.weakTopics.map((value) => readableTopic(value, t)).filter(Boolean))]}
           />
-          <PageActions secondary={<BackButton {...trail.back({ label: tParent('summary.backLabel'), to: '/parent' })} />} />
-        </div>
-        {/* The page keeps a heading while the child loads or fails to (#339). */}
-        {!summary && <h1 className="text-2xl font-semibold">{tParent('childSummary')}</h1>}
-        {summaryQuery.isLoading && <LoadingState message={tParent('summary.loading')} />}
-        {summaryQuery.isError && (
-          <ParentLoadError message={tParent('summary.loadFailed')} onRetry={() => summaryQuery.refetch()} />
-        )}
-        {summary && (
-          <>
-            <ChildSummaryHeader summary={summary} />
-            {/* The week's four figures, one group (#790: the fourth stood alone at the foot of the page). */}
-            <section className="space-y-3" data-week-stats>
-              <h2 className="text-lg font-semibold">{tParent('summary.thisWeek')}</h2>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                {
-                  label: tParent('summary.questionsAsked'),
-                  value: String(summary.questionsAskedThisWeek),
-                  description: tParent('summary.questionsAskedDescription'),
-                },
-                {
-                  label: tParent('summary.aiResolved'),
-                  value: String(summary.aiResolvedThisWeek),
-                  description: tParent('summary.aiResolvedDescription'),
-                },
-                {
-                  label: tParent('summary.practiceCompleted'),
-                  value: String(summary.practiceLessonsCompletedThisWeek),
-                  description: tParent('summary.practiceCompletedDescription'),
-                },
-                {
-                  label: tParent('summary.teacherHelp'),
-                  value: String(summary.teacherHelpRequestsThisWeek),
-                  description: tParent('summary.teacherHelpDescription'),
-                },
-              ].map((stat) => (
-                <Card key={stat.label}>
-                  <CardContent className="p-4">
-                    <p className="text-sm text-muted-foreground">{stat.label}</p>
-                    <p className="mt-2 text-2xl font-semibold">{stat.value}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{stat.description}</p>
-                  </CardContent>
-                </Card>
-              ))}
-              </div>
-            </section>
-            <ChildStarAnswersCard starAnswers={summary.starAnswers} />
-            <LearningProfileSignals
-              title={tParent('summary.subjectProfile')}
-              description={tParent('summary.subjectProfileDescription')}
-              profile={learningProfileQuery.data}
-              isLoading={learningProfileQuery.isLoading}
-              isError={learningProfileQuery.isError}
-            />
-            <div className={weakTopics.length > 0 ? 'grid gap-4 lg:grid-cols-2' : 'grid gap-4'}>
-              {weakTopics.length > 0 && (
-                <Card data-summary-weak-topics>
-                  <CardHeader>
-                    <CardTitle className="text-lg">{tParent('summary.weakTopics')}</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-2">
-                    {weakTopics.map((topic) => (
-                      <p key={topic} className="text-sm">
-                        {topic}
-                      </p>
-                    ))}
-                  </CardContent>
-                </Card>
-              )}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">{tParent('summary.recentActivity')}</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  {summary.recentActivity.length === 0 && (
-                    <p className="text-sm text-muted-foreground">{tParent('summary.noRecentActivity')}</p>
-                  )}
-                  {summary.recentActivity.map((activity) => (
-                    <div key={activity.id} className="rounded-md border p-3">
-                      <p className="text-sm font-medium">{activity.title}</p>
-                      <p className="mt-1 text-xs uppercase tracking-[0.08em] text-primary">
-                        {getActivityTypeLabel(activity.type, tParent)}
-                      </p>
-                      {getSubjectLabel(activity.subject, tParent) && (
-                        <p className="mt-1 text-sm text-muted-foreground">{getSubjectLabel(activity.subject, tParent)}</p>
-                      )}
-                      <p className="mt-2 text-sm leading-6">{activity.summary}</p>
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-            </div>
-            {/* The child's settings (#697): asking by voice, off until a parent allows it. */}
-            {childId && <ChildVoiceQuestionsCard childId={childId} childName={summary.student.name} />}
-          </>
-        )}
-      </PageContainer>
-    </DashboardLayout>
+          <Group title={t('summary.recentActivity')}>
+            {summary.recentActivity.length === 0 && <GroupText>{t('summary.noRecentActivity')}</GroupText>}
+            {summary.recentActivity.map((activity) => (
+              <ActivityRow key={activity.id} activity={activity} />
+            ))}
+          </Group>
+          {/* The child's settings (#697): asking by voice, off until a parent allows it. */}
+          {childId && <ChildVoiceQuestionsCard childId={childId} childName={summary.student.name} />}
+        </>
+      )}
+    </ParentPage>
+  )
+}
+
+function WeekFigures({ summary }: { summary: ChildLearningSummary }) {
+  const { t } = useTranslation('parent')
+  return (
+    <Group title={t('summary.thisWeek')}>
+      <div data-week-stats>
+        <GroupStats
+          items={[
+            { key: 'questions', value: summary.questionsAskedThisWeek, label: t('summary.questionsAsked') },
+            { key: 'ai', value: summary.aiResolvedThisWeek, label: t('summary.aiResolved') },
+            { key: 'practice', value: summary.practiceLessonsCompletedThisWeek, label: t('summary.practiceCompleted') },
+            { key: 'teacher', value: summary.teacherHelpRequestsThisWeek, label: t('summary.teacherHelp') },
+          ]}
+        />
+      </div>
+    </Group>
+  )
+}
+
+/** The child's other pages, each under the name it has there. */
+function ChildPages({ childId }: { childId: string }) {
+  const { t } = useTranslation('parent')
+  // Opened from Reports, the child's other pages are still Reports' (#411).
+  const { keep } = useReportsTrail()
+  return (
+    <Group>
+      <Row
+        to={keep(`/parent/children/${childId}/report`)}
+        leading={{ kind: 'icon', icon: FileText, tone: 'accent' }}
+        title={t('weeklyReport')}
+      />
+      <Row
+        to={keep(`/parent/children/${childId}/history`)}
+        leading={{ kind: 'icon', icon: History }}
+        title={t('history.title')}
+      />
+      <Row
+        to={keep(`/parent/children/${childId}/progress`)}
+        leading={{ kind: 'icon', icon: ListChecks }}
+        title={t('progress.title')}
+      />
+    </Group>
   )
 }

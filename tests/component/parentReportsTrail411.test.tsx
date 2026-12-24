@@ -103,12 +103,11 @@ function renderAt(path: string) {
 
 const segments = () => within(screen.getByRole('navigation', { name: enCommon.navigation.primary }))
 const lit = () => segments().getAllByRole('link').filter((link) => link.getAttribute('aria-current') === 'page').map((link) => link.textContent)
-const crumbs = () => within(screen.getByRole('navigation', { name: enCommon.a11y.breadcrumb }))
-/** The page's own Back, not the bar's segment or a breadcrumb of the same name. */
+const crumbs = () => within(screen.getByRole('navigation', { name: i18n.t('common:a11y.breadcrumb') }))
+/** The breadcrumb is the one way back (#790): no link outside a nav repeats it. */
 const back = (name: string) => {
-  const links = screen.getAllByRole('link', { name }).filter((link) => !link.closest('nav'))
-  expect(links).toHaveLength(1)
-  return links[0]
+  expect(screen.queryAllByRole('link', { name }).filter((link) => !link.closest('nav'))).toHaveLength(0)
+  return crumbs().getByRole('link', { name })
 }
 const row = (title: string) => screen.getByRole('link', { name: new RegExp(`^${title}`) })
 
@@ -125,7 +124,7 @@ afterEach(() => useAuthStore.setState({ user: null, accessToken: null, isAuthent
 describe('a child’s page opened from Reports (#411)', () => {
   it.each([
     { title: enParent.weeklyReport, path: '/parent/children/child-1/report' },
-    { title: enParent.reports.progressLink, path: '/parent/children/child-1/progress' },
+    { title: enParent.progress.title, path: '/parent/children/child-1/progress' },
   ])('$title keeps Reports lit, starts the breadcrumb there and leads back there', ({ title, path }) => {
     renderAt('/parent/reports')
     expect(lit()).toEqual([enCommon.navigation.reports])
@@ -150,7 +149,7 @@ describe('a child’s page opened from Reports (#411)', () => {
   it('the child’s summary too, and its links keep the trail', () => {
     renderAt('/parent/reports')
 
-    fireEvent.click(row(enParent.reports.summary))
+    fireEvent.click(row(enParent.childSummary))
     expect(where()).toBe('/parent/children/child-1?from=reports')
     expect(lit()).toEqual([enCommon.navigation.reports])
     expect(crumbs().getByRole('link', { name: enParent.reports.title })).toHaveAttribute('href', '/parent/reports')
@@ -161,11 +160,11 @@ describe('a child’s page opened from Reports (#411)', () => {
       expect(link, page).toHaveAttribute('href', `/parent/children/child-1/${page}?from=reports`)
     }
 
-    fireEvent.click(screen.getByRole('link', { name: enParent.summary.learningHistoryLink }))
+    fireEvent.click(screen.getByRole('link', { name: enParent.history.title }))
     expect(lit()).toEqual([enCommon.navigation.reports])
     expect(crumbs().getByRole('link', { name: enParent.reports.title })).toHaveAttribute('href', '/parent/reports')
-    // The history is reached from the summary only: Back stays the summary, on the trail.
-    expect(back(enParent.childSummary)).toHaveAttribute('href', '/parent/children/child-1?from=reports')
+    // The history is reached from the summary only: the child stays in the trail.
+    expect(back(SUMMARY.student.name)).toHaveAttribute('href', '/parent/children/child-1?from=reports')
   })
 
   it('says Back in the reader’s language', async () => {
@@ -182,15 +181,15 @@ describe('a child’s page opened from Overview stays Overview’s', () => {
 
     expect(lit()).toEqual([enCommon.navigation.overview])
     expect(crumbs().getByRole('link', { name: enParent.dashboardTitle })).toHaveAttribute('href', '/parent')
-    expect(back(enParent.childSummary)).toHaveAttribute('href', '/parent/children/child-1')
+    expect(back(SUMMARY.student.name)).toHaveAttribute('href', '/parent/children/child-1')
   })
 
   it('the summary', () => {
     renderAt('/parent/children/child-1')
 
     expect(lit()).toEqual([enCommon.navigation.overview])
-    expect(back(enParent.summary.backLabel)).toHaveAttribute('href', '/parent')
-    expect(screen.getByRole('link', { name: enParent.summary.weeklyReportLink })).toHaveAttribute(
+    expect(back(enParent.dashboardTitle)).toHaveAttribute('href', '/parent')
+    expect(screen.getByRole('link', { name: enParent.weeklyReport })).toHaveAttribute(
       'href',
       '/parent/children/child-1/report',
     )
