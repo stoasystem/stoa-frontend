@@ -93,19 +93,18 @@ describe('收藏的口径', () => {
     expect(badges).toHaveLength(5)
   })
 
-  // 卡 140：先修只是推荐，不锁；没开始的星座在星座树上的父星座没学完时，先去父星座的起点。
-  it('徽章去处：收齐进近景，没开始进起点星，父星座没学完时去父星座的起点', () => {
+  // #908：点哪座开哪座，父星座没学完也一样。
+  it('徽章去处：收齐进近景，没收齐选中它的下一颗，父星座没学完也不跳走', () => {
     const motion = unitsOf('physics-motion-energy')
     const waiting = Object.fromEntries(unitsOf('physics-forces').map((u) => [u, { unlitPrerequisiteIds: [motion[0]] }]))
     const sky = sky137({ ...all('math-counting-to-1000'), ...waiting })
-    expect(badgeTarget(sky, regionProgress(sky, 'math-counting-to-1000'))).toEqual({ to: '/map/math/cluster/math-counting-to-1000', blockedBy: null })
+    expect(badgeTarget(regionProgress(sky, 'math-counting-to-1000'))).toBe('/map/math/cluster/math-counting-to-1000')
     // 父星座「数到一千」已收齐。
-    expect(badgeTarget(sky, regionProgress(sky, 'math-times-divide'))).toEqual({ to: `/map/math/cluster/math-times-divide?star=${unitsOf('math-times-divide')[0]}`, blockedBy: null })
+    expect(badgeTarget(regionProgress(sky, 'math-times-divide'))).toBe(`/map/math/cluster/math-times-divide?star=${unitsOf('math-times-divide')[0]}`)
     // 根星座：星上未点亮的先修不拦它。
-    expect(badgeTarget(sky, regionProgress(sky, 'physics-forces'))).toEqual({ to: `/map/physics/cluster/physics-forces?star=${unitsOf('physics-forces')[0]}`, blockedBy: null })
+    expect(badgeTarget(regionProgress(sky, 'physics-forces'))).toBe(`/map/physics/cluster/physics-forces?star=${unitsOf('physics-forces')[0]}`)
     // 父星座「角与面积」还没学完。
-    const angles = unitsOf('math-angles-area')
-    expect(badgeTarget(sky, regionProgress(sky, 'math-solids'))).toEqual({ to: `/map/math/cluster/math-angles-area?star=${angles[0]}`, blockedBy: 'math-angles-area' })
+    expect(badgeTarget(regionProgress(sky, 'math-solids'))).toBe(`/map/math/cluster/math-solids?star=${unitsOf('math-solids')[0]}`)
   })
 })
 

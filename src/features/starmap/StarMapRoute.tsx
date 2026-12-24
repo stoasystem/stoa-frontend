@@ -25,8 +25,8 @@ import { MapGuide } from '@/features/guide/MapGuide'
 import { useMapGuide, type MapPlace } from '@/features/guide/useMapGuide'
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { StarMapView, type GuideRoom } from '@/features/starmap/components/StarMapView'
-import { regionMembers, regionProgressOf } from '@/features/starmap/components/RegionShell'
-import { glowingNext } from '@/features/starmap/constellation/regions'
+import { regionMembers } from '@/features/starmap/components/RegionShell'
+import { nextStarOf } from '@/features/starmap/constellation/regions'
 import { LightingOverlay } from '@/features/starmap/lighting/LightingOverlay'
 import { useLightingStage } from '@/features/starmap/lighting/useLightingStage'
 import { FindStarBubble } from '@/features/starmap/findStar/FindStarBubble'
@@ -345,7 +345,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const nextStar = useMemo(() => {
     if (regionId === null) return null
     const members = regionMembers(map, regionId)
-    return (glowingNext(members, regionProgressOf(map, regionId)) ?? members[0])?.unitId ?? null
+    return (nextStarOf(members) ?? members[0])?.unitId ?? null
   }, [map, regionId])
   const located = useRef<Locate | null>(null)
   const [lastPlace, setLastPlace] = useState<LayerTarget | null>(null)
@@ -376,6 +376,8 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const sky = (
     <StarMapView demo={demo} map={stage.map} target={revealTarget ?? findStar.target ?? (reminderBubble ? reminder.target : null) ?? stage.target} path={findStar.path} marked={reminderBubble?.unitId ?? null} markCluster={landingRegion} treeAside={revealRegion !== null} onNavigate={onNavigate} land={stage.land} onFirstFrame={onFirstFrame} onCentreGalaxy={onCentreGalaxy} onOpenCluster={onOpenCluster} guide={zoomGuide} onEnterNebula={zoomWentIn} foveate={search.has('foveation') ? foveationFrom(search) : false}
       focusRegionId={viewRegionId} onZoomLevelChange={setCanvasLevel} onRegionFocus={setSeenRegion} aimRegionId={landingRegion ?? landedRegion ?? startHere.pick?.region.regionId ?? null} onJump={onJump} turnTo={turnTo}
+      // Not while a moment is on: the flare stays with its star, the next one's turn comes after it.
+      waitingRegionId={lightingBusy ? null : stage.waitingNebulaId}
       treePick={treePick} onTreePicked={onTreePicked} onTreeAcross={onTreeAcross}
       onTreePickChange={setPicked}
       guided={guide.on ? { tree: guide.onTree, room: guideRoom } : null}

@@ -269,22 +269,22 @@ describe('a region on the map route (card 137: no route scene, the same map flow
     for (const { from, to } of fresh.prerequisites) if (ids.has(from)) waiting.set(to, [...(waiting.get(to) ?? []), from])
     const blocked = { ...fresh, stars: fresh.stars.map((star) => ({ ...star, unlitPrerequisiteIds: waiting.get(star.unitId) ?? [] })) }
     const map = projectStarMap(blocked, { subjectId: 'math', language: 'en' })
-    const region = CLUSTERS.map((id) => regionProgress(map, id)).find((p) => p.startBlockedBy !== null)!
+    const region = CLUSTERS.map((id) => regionProgress(map, id)).find((p) => p.learnFirst !== null)!
     expect(region).toBeDefined()
     vi.mocked(getKnowledgeMap).mockResolvedValue(blocked)
     const user = userEvent.setup()
     const { container } = await openAt(`/map/math/cluster/${region.region.regionId}`)
     const pill = await waitFor(() => {
-      const found = container.querySelector<HTMLElement>(`[data-learn-first="${region.startBlockedBy}"]`)
+      const found = container.querySelector<HTMLElement>(`[data-learn-first="${region.learnFirst}"]`)
       expect(found).not.toBeNull()
       return found!
     })
-    const other = map.nebulae.find((n) => n.topicId === region.startBlockedBy)!
+    const other = map.nebulae.find((n) => n.topicId === region.learnFirst)!
     // 卡 140：先修只是推荐，不锁。
     expect(pill).toHaveTextContent(i18n.t('starmap:shell137.learnFirst', { region: other.shortName ?? other.name }))
     expect(pill).toHaveAccessibleName(i18n.t('starmap:shell137.learnFirst', { region: other.name }))
     await user.click(pill)
-    await waitFor(() => expect(where()).toBe(`/map/math/${region.startBlockedBy}`))
+    await waitFor(() => expect(where()).toBe(`/map/math/${region.learnFirst}`))
   })
 
   it('sends an old cluster id to its constellation region, or to the region of the star it names (card 137)', async () => {
@@ -484,10 +484,9 @@ describe('the shell around the map (card 137)', () => {
     const progress = regionProgress(map, regionId)
     const primary = card.querySelector<HTMLElement>('[data-carousel-primary]')!
     const kind = primary.dataset.carouselPrimary
-    expect(kind).toBe(progress.state === 'done' ? 'again' : progress.state === 'untouched' ? (progress.startUnitId ? 'start' : 'blocked') : 'continue')
-    const unitId = kind === 'start' ? progress.startUnitId : progress.nextUnitId
+    expect(kind).toBe(progress.state === 'done' ? 'again' : progress.state === 'untouched' ? 'start' : 'continue')
     await user.click(primary)
-    if (kind === 'start' || kind === 'continue') await waitFor(() => expect(where()).toBe(`/map/math/cluster/${regionId}?star=${unitId}`))
+    if (kind === 'start' || kind === 'continue') await waitFor(() => expect(where()).toBe(`/map/math/cluster/${regionId}?star=${progress.nextUnitId}`))
   })
 
   it('卡 138 补：星座区名与「星座名、进度格、点亮数」一行在正中星座上方；底部的卡只剩按钮与圆点。分区与第几座只留给读屏，没有金色状态句', async () => {
