@@ -91,6 +91,23 @@ if (dom) {
   }
 }
 
+// jsdom counts animation frame timestamps from the moment its window was made;
+// the global performance.now() is Node's, which started earlier: 1.5 s earlier
+// in a file run alone, more on a busy machine. A browser has one clock, and
+// starMapEngine counts on it: it starts a transition at performance.now() and
+// moves it on with frame timestamps, so here each one lasted the gap longer.
+// Add the gap back. The frames are still jsdom's: one timestamp for all the
+// callbacks of a frame, and handles cancelAnimationFrame knows. Fake timers and
+// stubs replace this function like any other.
+if (dom) {
+  const requestFrame = dom.requestAnimationFrame.bind(dom)
+  const gap = dom.performance.timeOrigin - performance.timeOrigin
+  const onPerformanceClock: typeof requestAnimationFrame = (callback) =>
+    requestFrame((timestamp) => callback(timestamp + gap))
+  dom.requestAnimationFrame = onPerformanceClock
+  globalThis.requestAnimationFrame = onPerformanceClock
+}
+
 // jsdom implements neither, and Radix/scroll-area primitives touch both.
 globalThis.ResizeObserver ??= class {
   observe() {}
