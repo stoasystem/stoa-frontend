@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
+import { MathRenderer } from '@/components/ui/MathRenderer'
 import type { ChatMessage } from '@/types/chat'
 
 /** The most an answer offers (stoa-backend#443); more from a misbehaving server are not shown. */
@@ -57,7 +58,8 @@ export const AskQuickReplies = memo(function AskQuickReplies({
           // As tall as its words: a long reply wraps inside the button.
           style={{ height: 'auto', minHeight: 32, paddingBlock: 7 }}
         >
-          {reply}
+          {/* Its formulas typeset, as in the answer above it (#788); it still goes out as written. */}
+          <MathRenderer plain>{reply}</MathRenderer>
         </Button>
       ))}
     </div>

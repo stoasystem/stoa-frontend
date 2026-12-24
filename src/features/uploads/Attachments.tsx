@@ -4,7 +4,7 @@ import { AttachmentTray, type TrayCopy } from '@/features/uploads/AttachmentTray
 import { PhoneUploadCard } from '@/features/uploads/PhoneUploadCard'
 import type { AttachmentsView } from '@/features/uploads/useAttachments'
 import { usePhoneUploadCode } from '@/features/uploads/usePhoneUploadCode'
-import { ACCEPT_ATTRIBUTE, CAMERA_ACCEPT_ATTRIBUTE, IMAGE_ACCEPT_ATTRIBUTE } from '@/services/files/uploadLimits'
+import { ACCEPT_ATTRIBUTE, ATTACHMENTS_PER_MESSAGE, CAMERA_ACCEPT_ATTRIBUTE, IMAGE_ACCEPT_ATTRIBUTE } from '@/services/files/uploadLimits'
 
 /**
  * The files waiting to go out with the next message, where the composer puts
@@ -120,7 +120,7 @@ function NeedsText() {
 function PhoneEntry({ view, conversationId }: { view: AttachmentsView; conversationId: string | null }) {
   const phoneCode = usePhoneUploadCode(conversationId)
   const { phoneStart, adopt } = view
-  const { start, close } = phoneCode
+  const { start, close, retry } = phoneCode
   useEffect(() => {
     phoneStart.current = start
     return () => {
@@ -132,12 +132,15 @@ function PhoneEntry({ view, conversationId }: { view: AttachmentsView; conversat
   return (
     <PhoneUploadCard
       view={phoneCode.view}
+      // Only once it is in the tray does the card go: refused for want of room, the
+      // photo stays here until a file is removed (#788), rather than being lost with the card.
       onAdd={(upload) => {
-        adopt(upload)
-        close()
+        if (adopt(upload)) close()
       }}
       onRenew={start}
+      onRetry={retry}
       onClose={close}
+      noRoom={view.drafts.length >= ATTACHMENTS_PER_MESSAGE}
     />
   )
 }

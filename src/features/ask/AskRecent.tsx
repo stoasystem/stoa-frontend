@@ -27,8 +27,9 @@ const CLOSE_SIZE = 40
  * arrows, Tab and Shift+Tab move through it; Escape puts it away and the
  * keyboard back in the field. Over the composer, its width, as the "Find my
  * own star" examples stand (#586); it is gone again as soon as the student
- * types, chooses, or presses anywhere else. An × at its top right
- * corner puts it away, the keyboard back in the composer it rose from:
+ * types, chooses, or presses anywhere else, and gives way to the
+ * microphone's bubble, which stands in the same place (#789). An × at its top
+ * right corner puts it away, the keyboard back in the composer it rose from:
  * the way to put it away that can be seen. It has a column of its own, so the
  * rows' dates never run under it.
  */

@@ -69,6 +69,13 @@ export interface ComposerProps {
    */
   voice?: VoiceInput
   /**
+   * The microphone's bubble over the field -- how to dictate, or where a
+   * voice question stands -- has opened or gone. A host that stands its own
+   * popup in the same place (Ask's latest conversations, #789) keeps the two
+   * from lying on top of each other.
+   */
+  onBubbleChange?: (open: boolean) => void
+  /**
    * Where this composer leaves its cursor when it goes, for another that takes
    * its place (`focusFieldAt`); null if the cursor was never in it.
    */
@@ -124,6 +131,7 @@ export function Composer({
   onCompositionEnd,
   dictation = false,
   voice,
+  onBubbleChange,
   cursor,
   className,
 }: ComposerProps) {
@@ -402,6 +410,15 @@ export function Composer({
   )
   /** Why the microphone says how to dictate, when it would have recorded. */
   const blockedNote = voice && micBlocked ? t('composer.voice.failed.micBlocked') : null
+  // Told to the host as it opens and goes, so its own popup over the field gives way (#789).
+  const bubbleOpen = Boolean(voiceOpen || (!records && dictationOpen && (platform || blockedNote)))
+  const bubbleChange = useRef(onBubbleChange)
+  useEffect(() => {
+    bubbleChange.current = onBubbleChange
+  })
+  useEffect(() => {
+    bubbleChange.current?.(bubbleOpen)
+  }, [bubbleOpen])
   const dictationBubble = !records && dictationOpen && (platform || blockedNote) && (
     <div
       ref={bubble}

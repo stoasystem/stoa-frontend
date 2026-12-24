@@ -836,7 +836,10 @@ describe('full screen (#676)', () => {
 
     await userEvent.click(toggle(sheet, 'Full screen'))
 
-    expect(sheet.querySelector<HTMLElement>('[data-ask-composer-area]')!.style.padding).toBe('0px 12px 34px')
+    const area = sheet.querySelector<HTMLElement>('[data-ask-composer-area]')!
+    expect([area.style.paddingTop, area.style.paddingLeft, area.style.paddingRight]).toEqual(['0px', '12px', '12px'])
+    // As high as the docked composer it opened from: one composer, in one place (src/motion).
+    expect(area.style.paddingBottom).toBe('34px')
   })
 
   it('takes the phone sheet to 100% and back to 72%', async () => {
@@ -963,7 +966,6 @@ describe('full screen (#676)', () => {
     }
   })
 })
-
 describe('a conversation of no particular subject (stoa-backend#729)', () => {
   it('is listed and opens under its own title', async () => {
     const any = { id: 'c-any', title: 'Why is 7 prime?', subject: null, grade: '8', updatedAt: '2026-09-21T10:00:00.000Z' }
