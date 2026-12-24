@@ -13,7 +13,7 @@
  *
  * 选中时也画去路（#867，`fold/leadsTo.ts`）：来路是点线，去路是带箭头的细实线，一律冷色；卡片在「Builds on」之外列「Leads to」，
  * 每一项都能点过去。宽屏上，滚出画面的去路、滚出画面又画在它上方的前置（#870）、另一学科的前置与去路（#868）在画面边缘有带名字的指向（`fold/edgeHints.ts`）；
- * 手机上卡片一直贴着底边、已经全列出来，不再画指向。
+ * 手机上卡片一直贴着底边、已经全列出来，不再画指向。卡片摆在哪、多高：`fold/cardPlace.ts`（#875）。
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -24,9 +24,10 @@ import { readTheme } from '@/features/starmap/components/StarMapView'
 import { subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import { EdgeHint, HINT_HEIGHT, HINT_ROOM, HintLines, LinkHeading, LinkLine, WayOut, type TreeHint, type TreeLink } from '@/features/starmap/components/TreeLinks'
 import { inRegion, membersOf, regionById, regionProgress, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
+import { CARD_COST, cardHeight, inSight, placeCard, scrollStops, type Tied } from '@/features/starmap/fold/cardPlace'
 import { foldConstellations, prerequisiteFarAhead, type ConstellationBand } from '@/features/starmap/fold/constellationFold'
 import { dependencyRoutes, directNeeds } from '@/features/starmap/fold/dependencies'
-import { placeHints, type Box, type HintWant } from '@/features/starmap/fold/edgeHints'
+import { hintLine, placeHints, type Box, type HintWant } from '@/features/starmap/fold/edgeHints'
 import { flightPaths, stepKey } from '@/features/starmap/fold/flightPaths'
 import { FOUNDATIONS, foldTree } from '@/features/starmap/fold/foldTree'
 import { crossSubjectLinks, leadsTo } from '@/features/starmap/fold/leadsTo'
@@ -79,9 +80,9 @@ export const TREE = {
   backFade: 0.4,
   /** 名字的字号、最粗的字重、行高、左右与上下内边距。 */
   name: { size: 13, weight: 700, line: 15.6, padX: 16, padY: 4 },
-  /** 选中那座的「进入」栏：宽屏在它的星球旁边；手机放不下，贴着树的底边，树在它上面滚。 */
-  /** 进入条：头一行高 `height`，下面每个知识点一行高 `line`，来路和去路每项一行高 `link`，末尾留 `pad`；画面装不下就在里面滚。 */
-  openBar: { width: 236, height: 44, gap: 8, inset: 12, line: 22, pad: 8, link: { wide: 26, phone: 36 } },
+  /** 选中那座的「进入」栏：宽屏在它的星球旁边；手机放不下，贴着树的底边，树停在它上沿、在它上面滚（#875）。 */
+  /** 进入条：头一行高 `height`，下面每个知识点一行高 `line`，来路和去路每项一行高 `link`，末尾留 `pad`；画面装不下就在里面滚，手机上露出下一项的 `peek`。 */
+  openBar: { width: 236, height: 44, gap: 8, inset: 12, line: 22, pad: 8, peek: 14, link: { wide: 26, phone: 36 } },
 } as const
 
 /** 每座换着用的星球（这一科自己的行星除外）；步长与个数互质，相邻的不重样。 */
@@ -234,6 +235,18 @@ function HorizonGlyph({ size, r }: { size: number; r: number }) {
       </span>
     </span>
   )
+}
+
+/** The points a line was drawn through, and enough between them that none goes unseen past a corner. */
+function pointsOf(d: string): Point[] {
+  if (d === '') return []
+  const points = d.slice(1).split('L').map((pair) => pair.split(' ').map(Number)).map(([x, y]) => ({ x, y }))
+  return points.flatMap((p, i) => {
+    if (i === 0) return [p]
+    const before = points[i - 1]
+    const parts = Math.max(1, Math.ceil(Math.hypot(p.x - before.x, p.y - before.y) / 6))
+    return Array.from({ length: parts }, (_, k) => ({ x: before.x + ((p.x - before.x) * (k + 1)) / parts, y: before.y + ((p.y - before.y) * (k + 1)) / parts }))
+  })
 }
 
 /** How far under the tree, on the ground, a hint to what comes before stands. */
@@ -638,9 +651,38 @@ export function ConstellationTree({
     openStars.length * lineHeight +
     [beforeCount, afterCount].reduce((sum, count) => sum + (count > 0 ? lineHeight + count * linkHeight : 0), 0) +
     (openStars.length + beforeCount + afterCount > 0 ? cardPad : 0)
-  const openHeight = Math.min(openFull, Math.round(height * (wide ? 0.9 : 0.4)))
+  /** What a planet takes with its name, and the Foundations station with its. */
+  const boxOf = (node: OrbitNode): Box => {
+    const at = centre(node.id)
+    const half = Math.max(node.r, node.name.width / 2)
+    return { left: at.x - half, top: at.y - node.r, width: 2 * half, height: 2 * node.r + ORBIT.nameGap + node.name.height }
+  }
+  const stationBox = (one: { left: number; right: number }): Box => ({ left: stationAt.x - one.left, top: stationAt.y - TREE.station.r, width: one.left + one.right, height: 2 * TREE.station.r })
+  const openMost = Math.min(openFull, Math.round(height * (wide ? 0.9 : 0.4)))
+  // What the picked one is tied to straight, as drawn: on a phone what it leads to counts for more.
+  const directSteps = pickedRoutes.filter((step) => step.to === picked)
+  const tiedBox = (id: string): Box | null => {
+    if (id === FOUNDATIONS) return station && stationBox(station)
+    const node = orbitNodes.find((n) => n.id === id)
+    return node ? boxOf(node) : null
+  }
+  const tiedBoxes: Tied[] = picked
+    ? [
+        { id: picked, worth: 1000 },
+        ...outSteps.map((step) => ({ id: step.to, worth: 10 })),
+        ...directSteps.map((step) => ({ id: step.from, worth: 3 })),
+      ].flatMap(({ id, worth }) => {
+        const box = tiedBox(id)
+        return box ? [{ box, worth }] : []
+      })
+    : []
+  const viewOver = (card: number) => Math.max(0, height - card - TREE.openBar.gap)
+  // A phone's card gives up rows, down to one, where that shows more of them over it (#875); the next row peeks out, faded.
+  const rows = Math.max(beforeCount, afterCount)
+  const phoneHeights = [openMost, ...Array.from({ length: Math.max(0, rows - 1) }, (_, i) => headHeight + lineHeight + (rows - 1 - i) * linkHeight + TREE.openBar.peek).filter((one) => one < openMost)]
+  const phoneHeight = useMemo(() => (wide || !open ? openMost : cardHeight(phoneHeights, tiedBoxes, sky.height, viewOver)), [wide, picked, openMost, phoneHeights.join(), sky, foundationsOpen])
   /** How much of the tree is seen: on a phone the card stands along its foot. */
-  const view = !wide && open ? Math.max(0, height - openHeight - TREE.openBar.gap) : height
+  const view = !wide && open ? viewOver(phoneHeight) : height
   const scrolls = sky.height > view
   // The hints at the edge: what the picked one leads to that is scrolled out of sight, what it builds on that is so over it, and the other subject's.
   const outOfSight = (id: string, from: number): 'up' | 'down' | null => {
@@ -657,13 +699,6 @@ export function ConstellationTree({
   // Out of sight once its planet is, or under the fade along the top edge: the line then ends in nothing seen.
   const needsUp = (from: number) => (scrolls ? drawnNeedsAbove.filter((id) => centre(id).y < from + 2 * TREE.openBar.inset) : [])
   const outKey = (from: number) => [...drawnLeads.map((id) => outOfSight(id, from) ?? '-'), ...needsUp(from)].join()
-  /** What a planet takes with its name, and the Foundations station with its. */
-  const boxOf = (node: OrbitNode): Box => {
-    const at = centre(node.id)
-    const half = Math.max(node.r, node.name.width / 2)
-    return { left: at.x - half, top: at.y - node.r, width: 2 * half, height: 2 * node.r + ORBIT.nameGap + node.name.height }
-  }
-  const stationBox = (one: { left: number; right: number }): Box => ({ left: stationAt.x - one.left, top: stationAt.y - TREE.station.r, width: one.left + one.right, height: 2 * TREE.station.r })
   /** Every hint and its place, scrolled this far; off the card where it already has its own. */
   const hintsAt = (from: number, card: { left: number; top: number } | null): TreeHint[] => {
     if (!wide || !picked || !nodeOf.has(picked)) return []
@@ -693,7 +728,7 @@ export function ConstellationTree({
     if (card) keep.push({ box: { left: card.left, top: card.top - from, width: openWidth, height: openHeight }, weight: 1000 })
     for (const node of orbitNodes) {
       const box = boxOf(node)
-      keep.push({ box: { ...box, top: box.top - from }, weight: node.id === picked ? 900 : onPicked?.has(node.id) ? 300 : 24 })
+      keep.push({ box: { ...box, top: box.top - from }, weight: node.id === picked ? 900 : onPicked?.has(node.id) ? 300 : 60 })
     }
     if (station) keep.push({ box: { ...stationBox(station), top: stationBox(station).top - from }, weight: onPicked?.has(FOUNDATIONS) ? 300 : 40 })
     for (const step of drawnSteps) {
@@ -707,57 +742,51 @@ export function ConstellationTree({
   // The card gives way to the hints as they are when one is picked; as the tree scrolls, they give way to it.
   const firstHints = useMemo(() => hintsAt(seenFrom, null), [hintsKey, seenFrom, sky])
   // The card stands in what is seen, as near its planet as it can without hiding it, its name, or what comes in to it.
-  const openPlace = ((): { left: number; top: number } => {
-    if (!open || !openAt || !wide) return { left: 0, top: 0 }
+  const straightLines = [...directSteps, ...outSteps].map((step) => pointsOf(flown(step)))
+  /** What a line to a hint had better not cross: the planets, and the names. */
+  const hintOver = orbitNodes.map((node) => ({ box: node.id === picked ? { ...boxOf(node), top: centre(node.id).y + node.r, height: ORBIT.nameGap + node.name.height } : boxOf(node), weight: onPicked?.has(node.id) ? 10 : 2 }))
+  const placeKey = JSON.stringify([hintsKey, seenFrom, openMost, beforeCount, afterCount])
+  const openPlace = useMemo((): { left: number; top: number; height: number } => {
+    if (!open || !openAt || !wide) return { left: 0, top: 0, height: phoneHeight }
     const id = open.region.regionId
     const r = planetR(id) + TREE.orbit + TREE.ring + TREE.openBar.gap
     const nameSize = nameBox(short(id), c.name, fontFamily)
-    const aside = Math.max(r, nameSize.width / 2 + TREE.openBar.gap)
-    const [first, last] = [TREE.openBar.inset, width - openWidth - TREE.openBar.inset]
-    // Where the tree scrolls its top edge fades out.
-    const highest = seenFrom + (scrolls ? TREE.openBar.inset * 2 : 0)
-    const [over, under] = [openAt.y - r - openHeight, openAt.y + r + ORBIT.nameGap + nameSize.height]
-    const lefts = [openAt.x - openWidth / 2, openAt.x + aside, openAt.x - aside - openWidth, ...[40, 70, 100].flatMap((more) => [openAt.x + aside + more, openAt.x - aside - more - openWidth]), first, last]
-    const tops = [over, under, openAt.y - openHeight / 2, ...Array.from({ length: Math.ceil(height / 24) }, (_, i) => seenFrom + i * 24)]
-    const direct = pickedRoutes.filter((step) => step.to === id)
-    const lines = [...direct, ...outSteps].flatMap((step) => flown(step).slice(1).split('L').map((pair) => pair.split(' ').map(Number)))
-    // Never over the picked one; hardly over the names and planets it is tied to, further back rather than those.
-    const tied = new Set([...direct.map((step) => step.from), ...outSteps.map((step) => step.to)])
-    const clear = [
-      ...orbitNodes.filter((node) => onPicked?.has(node.id)).map((node) => ({ box: boxOf(node), weight: node.id === id ? 2000 : tied.has(node.id) ? 260 : 30 })),
-      ...(station && onPicked?.has(FOUNDATIONS) ? [{ box: stationBox(station), weight: tied.has(FOUNDATIONS) ? 60 : 10 }] : []),
-      ...firstHints.map(({ box }) => ({ box: { ...box, top: box.top + seenFrom }, weight: 15 })),
-    ]
-    const cost = ({ left, top }: { left: number; top: number }) => {
-      const covers = (x: number, y: number, pad: number) => x > left - pad && x < left + openWidth + pad && y > top - pad && y < top + openHeight + pad
-      const away = Math.hypot(Math.max(left - openAt.x, 0, openAt.x - left - openWidth), Math.max(top - openAt.y, 0, openAt.y - top - openHeight))
-      return lines.filter(([x, y]) => covers(x, y, 2)).length * 4 + clear.reduce((sum, { box, weight }) => sum + (left < box.left + box.width + 6 && left + openWidth > box.left - 6 && top < box.top + box.height + 6 && top + openHeight > box.top - 6 ? weight : 0), 0) + away / 6 + Math.max(0, away - 110) * 4
-    }
-    const places = tops
-      .map((top) => Math.round(Math.max(highest, Math.min(seenFrom + height - openHeight, top))))
-      .flatMap((top) => lefts.map((left) => ({ left: Math.max(first, Math.min(last, left)), top })))
-    return places.reduce((best, place) => (cost(place) < cost(best) ? place : best))
-  })()
+    const tied = new Set([...directSteps.map((step) => step.from), ...outSteps.map((step) => step.to)])
+    // The lines to the other subject's hints come down (or up) beside the planet: the card leaves them room.
+    const toHints = firstHints
+      .filter((hint) => hint.way === 'across')
+      .map(({ box }) => pointsOf(hintLine({ ...openAt, r: r - TREE.openBar.gap }, { ...box, top: box.top + seenFrom }, hintOver, straightLines)))
+    const least = headHeight + 5 * lineHeight
+    return placeCard({
+      planet: openAt,
+      beside: { aside: Math.max(r, nameSize.width / 2 + TREE.openBar.gap), over: r, under: r + ORBIT.nameGap + nameSize.height },
+      width: openWidth,
+      heights: [openMost, ...[0.8, 0.6].map((share) => Math.round(openMost * share)).filter((one) => one >= least)],
+      // Off the map's own buttons at the right; where the tree scrolls its top edge fades out.
+      room: { left: TREE.openBar.inset, right: width - c.right, top: seenFrom + (scrolls ? TREE.openBar.inset * 2 : 0), bottom: seenFrom + height },
+      boxes: [
+        ...orbitNodes.map((node) => ({ box: boxOf(node), weight: node.id === id ? CARD_COST.picked : tied.has(node.id) ? CARD_COST.tied : onPicked?.has(node.id) ? CARD_COST.onWay : CARD_COST.other })),
+        ...(station ? [{ box: stationBox(station), weight: tied.has(FOUNDATIONS) ? CARD_COST.tied : onPicked?.has(FOUNDATIONS) ? CARD_COST.onWay : CARD_COST.other }] : []),
+        ...firstHints.map(({ box }) => ({ box: { ...box, top: box.top + seenFrom }, weight: CARD_COST.hint })),
+      ],
+      lines: [
+        ...straightLines.map((points) => ({ points, weight: CARD_COST.line })),
+        ...toHints.map((points) => ({ points, weight: CARD_COST.hintLine })),
+        ...pickedRoutes.filter((step) => step.to !== id).map((step) => ({ points: pointsOf(flown(step)), weight: CARD_COST.back })),
+      ],
+    })
+  }, [placeKey, sky, pickedPaths, leadPaths])
+  const openHeight = openPlace.height
   const hints = useMemo(() => hintsAt(hintsFrom, open && wide ? openPlace : null), [hintsKey, hintsFrom, sky, openPlace.left, openPlace.top, openHeight])
-  // On a phone the card stands over the tree's foot: the tree scrolls to where the one just picked is clear of it, with
+  // On a phone the card stands under the tree: the tree scrolls to where the one just picked is clear of it, with
   // as many of those it is tied to in sight as fit, what it leads to first; no further than that takes.
   useLayoutEffect(() => {
     const node = orbitNodes.find((n) => n.id === picked)
     if (wide || !node || !scroller.current) return
     const from = scroller.current.scrollTop
     const last = Math.max(0, sky.height - view)
-    const inSight = (id: string, at: number) => {
-      const one = orbitNodes.find((n) => n.id === id)
-      if (!one) return false
-      const { top, height: tall } = boxOf(one)
-      return top >= at + (at > 0 ? 8 : 0) && top + tall <= at + view
-    }
-    const worth = (at: number) =>
-      (inSight(node.id, at) ? 1000 : 0) +
-      outSteps.filter((step) => inSight(step.to, at)).length * 10 +
-      pickedRoutes.filter((step) => step.to === picked && inSight(step.from, at)).length * 3 -
-      Math.abs(at - from) / 1000
-    const to = [from, ...Array.from({ length: Math.ceil(last / 6) + 1 }, (_, i) => Math.min(last, i * 6))].reduce((best, at) => (worth(at) > worth(best) ? at : best))
+    const worth = (at: number) => inSight(tiedBoxes, at, view) - Math.abs(at - from) / 1000
+    const to = [Math.min(from, last), ...scrollStops(sky.height, view)].reduce((best, at) => (worth(at) > worth(best) ? at : best))
     if (to === from) return
     scroller.current.scrollTo?.({ top: to, behavior: reducedMotion ? 'auto' : 'smooth' })
     setHintsFrom(to)
@@ -795,7 +824,7 @@ export function ConstellationTree({
     <div
       data-tree-card={open.region.regionId}
       className="starmap-flat absolute z-20 flex flex-col overflow-hidden rounded-[var(--corner-list)] px-2"
-      style={{ ...(wide ? openPlace : { left: c.left, bottom: 0 }), width: openWidth, height: openHeight }}
+      style={{ ...(wide ? { left: openPlace.left, top: openPlace.top } : { left: c.left, bottom: 0 }), width: openWidth, height: openHeight }}
     >
       <button
         type="button"
@@ -810,7 +839,7 @@ export function ConstellationTree({
         </span>
         <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-[color:var(--shell136-gold)]" />
       </button>
-      <div className={cn('flex min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:thin]', wide ? 'flex-col' : 'items-start gap-2', !wide && openFull > openHeight && 'starmap-tree-card-more')}>
+      <div className={cn('flex min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:thin]', wide ? 'flex-col' : 'items-start gap-2', openFull > openHeight && 'starmap-tree-card-more')}>
         {wide && holds}
         {before}
         {after}
@@ -835,10 +864,12 @@ export function ConstellationTree({
           const from = event.currentTarget.scrollTop
           if (picked && outKey(from) !== outKey(hintsFrom)) setHintsFrom(from)
         }}
-        className={cn('absolute inset-0 overscroll-contain', wide && 'starmap-tree-scroll-wide', picked && 'starmap-tree-scroll-picked', scrolls && 'starmap-tree-scroll touch-pan-y overflow-x-hidden overflow-y-auto')}
+        // A phone's card stands under the tree, not over it: what is further down is a scroll away, not behind the card.
+        style={view < height ? { bottom: height - view - TREE.openBar.gap } : undefined}
+        className={cn('absolute inset-0 overscroll-contain', view < height && 'starmap-tree-scroll-over-card', wide && 'starmap-tree-scroll-wide', picked && 'starmap-tree-scroll-picked', scrolls && 'starmap-tree-scroll touch-pan-y overflow-x-hidden overflow-y-auto')}
       >
         {/* Never wider than what is seen beside a scrollbar: a focus would scroll the difference sideways. */}
-        <div className="relative max-w-full overflow-x-clip" style={{ width, height: sky.height + height - view }}>
+        <div className="relative max-w-full overflow-x-clip" style={{ width, height: sky.height + (view < height ? TREE.openBar.gap : 0) }}>
           {fog && (
             // Clipped to the tree: the fog reaches past it, and an overflow would let a focus scroll the stage sideways.
             <div aria-hidden="true" className="starmap-tree-fog pointer-events-none absolute inset-0 overflow-hidden">
@@ -1016,7 +1047,8 @@ export function ConstellationTree({
             scroller={scroller}
             from={{ ...centre(picked!), r: planetR(picked!) + TREE.orbit + TREE.ring }}
             hints={hints.filter((hint) => hint.way === 'across')}
-            over={[...orbitNodes.map((node) => ({ box: node.id === picked ? { ...boxOf(node), top: centre(node.id).y + node.r, height: ORBIT.nameGap + node.name.height } : boxOf(node), weight: 2 })), ...(open ? [{ box: { ...openPlace, width: openWidth, height: openHeight }, weight: 6 }] : [])]}
+            lines={straightLines}
+            over={[...hintOver, ...(open ? [{ box: { ...openPlace, width: openWidth, height: openHeight }, weight: 6 }] : [])]}
             width={width}
             height={height + HINT_FOOT}
           />
