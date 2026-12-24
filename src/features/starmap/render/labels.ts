@@ -15,7 +15,8 @@ import { REVEAL } from '@/features/starmap/view/semanticZoom'
 
 export type Box = { x0: number; y0: number; x1: number; y1: number }
 export type Circle = { x: number; y: number; r: number }
-export type Segment = { x0: number; y0: number; x1: number; y1: number }
+/** arrow：减弱动效时学习路线正中的小箭头，不是线。 */
+export type Segment = { x0: number; y0: number; x1: number; y1: number; arrow?: boolean }
 
 export function boxesOverlap(a: Box, b: Box): boolean {
   return a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0
@@ -255,6 +256,46 @@ export function leaderLine(box: Box, own: Circle, others: readonly Circle[], far
 export function belongsTo(box: Box, own: Circle, others: readonly Circle[]): boolean {
   return [[box.x0, box.y0], [box.x1, box.y0], [box.x0, box.y1], [box.x1, box.y1]].every(([x, y]) =>
     others.every((other) => Math.hypot(x - own.x, y - own.y) < Math.hypot(x - other.x, y - other.y)))
+}
+
+/** One place a name could take: `cost` says how good it is beside its own star, before the other names are looked at. */
+export type Spot = { box: Box; cost: number }
+
+/**
+ * A constellation's names placed together, not one after another: the choice of one spot each
+ * that costs least in all, no two touching. One at a time, an early name takes the only spot a
+ * later one had. A name with no spot left is null. Gives the best found within `budget` steps.
+ */
+export function placeTogether<T extends Spot>(names: readonly (readonly T[])[], budget = 50000): (T | null)[] {
+  const skip = 1e4
+  const spots = names.map((own) => [...own].sort((a, b) => a.cost - b.cost))
+  // Fewest choices first: a dead end shows early.
+  const order = spots.map((_, i) => i).sort((a, b) => spots[a].length - spots[b].length || a - b)
+  const least = new Float64Array(order.length + 1)
+  for (let k = order.length - 1; k >= 0; k -= 1) least[k] = least[k + 1] + (spots[order[k]][0]?.cost ?? skip)
+  const now: (T | null)[] = names.map(() => null)
+  let best = [...now]
+  let bestCost = Number.POSITIVE_INFINITY
+  let steps = 0
+  const go = (k: number, cost: number) => {
+    if (cost + least[k] >= bestCost || steps > budget) return
+    if (k === order.length) {
+      best = [...now]
+      bestCost = cost
+      return
+    }
+    const i = order[k]
+    for (const spot of spots[i]) {
+      steps += 1
+      if (order.slice(0, k).some((j) => now[j] !== null && boxesOverlap(now[j]!.box, spot.box))) continue
+      now[i] = spot
+      go(k + 1, cost + spot.cost)
+    }
+    now[i] = null
+    go(k + 1, cost + skip)
+  }
+  go(0, 0)
+  return best
 }
 
 /** At the constellation layer (level 2) no more than this many stars of a constellation are named at once. */

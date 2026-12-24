@@ -26,8 +26,8 @@ import { normalSubjectId } from '@/lib/subjects'
 export const CONSTELLATION_SKY = {
   /** 一个天区至少这么宽。 */
   size: 4,
-  /** 学习路线：一行最多几颗（手机上再多，名字就写到别的星旁边去了），左右、上下的间距，隔一颗下沉多少，至少多高。 */
-  route: { row: 3, stepX: 2, stepY: 1.3, wave: 0.35, least: 1.6 },
+  /** 学习路线：一行最多几颗（手机上再多，名字就写到别的星旁边去了），矮屏上三行排不开时一行几颗，左右、上下的间距，隔一颗下沉多少，至少多高。 */
+  route: { row: 3, compactRow: 4, stepX: 2, stepY: 1.3, wave: 0.35, least: 1.6 },
   /** 一个星座下方留给星座区名、星座名与进度条的高度。 */
   labelRoom: 4.5,
   /** 左右相邻两格之间，容得下比星座宽的区名。 */
@@ -71,7 +71,14 @@ const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5))
 const byOrder = (a: Star, b: Star) => a.order - b.order || (a.unitId < b.unitId ? -1 : a.unitId > b.unitId ? 1 : 0)
 
 /** 每行几颗：放得下就一行，否则折行，行与行差不多长。 */
-const perRow = (n: number) => Math.ceil(n / Math.ceil(n / CONSTELLATION_SKY.route.row))
+const perRow = (n: number, most: number = CONSTELLATION_SKY.route.row) => Math.ceil(n / Math.ceil(n / most))
+
+/** 路线上第 i 颗（从 0 起）的位置，单位是星间距；row 是每行几颗。 */
+function routeSpot(i: number, row: number): Point {
+  const { stepX, stepY, wave } = CONSTELLATION_SKY.route
+  const col = i % row
+  return { x: col * stepX, y: Math.floor(i / row) * stepY + (col % 2) * wave }
+}
 
 /**
  * 一个星座区的学习路线，左上角在 (0, 0)，单位是星间距。
@@ -97,9 +104,7 @@ function layoutFigure(regionId: string, name: string, units: readonly string[] |
     const inOrder = [...members].sort((a, b) => (place.get(a.unitId) ?? Infinity) - (place.get(b.unitId) ?? Infinity) || byOrder(a, b))
     const row = perRow(inOrder.length)
     inOrder.forEach((star, i) => {
-      const line = Math.floor(i / row)
-      const col = i % row
-      points.push({ x: col * c.route.stepX, y: line * c.route.stepY + (col % 2) * c.route.wave, mag: 3, unitId: star.unitId, kind: 'line' })
+      points.push({ ...routeSpot(i, row), mag: 3, unitId: star.unitId, kind: 'line' })
       if (i > 0) segments.push([i - 1, i])
     })
   }
@@ -249,6 +254,36 @@ export function layoutConstellationSky(
   }))
   const nebulae: Nebula[] = base.nebulae.map((nebula) => ({ ...nebula, ...withShort(nebula.topicId, language) }))
   return { ...base, nebulae, stars, regions: regionMap, unit: k, figures }
+}
+
+const compacted = new WeakMap<object, { figures: Arrangeable['figures']; stars: StarMap['stars']; moved: ConstellationFigure[] }>()
+
+/**
+ * 矮屏（手机横放、最小的竖屏）的天空：三行以上的路线改成每行最多 `route.compactRow` 颗，少一行；
+ * 每行仍从左到右、次序不变，图形的中心不动。两行以内的不变。
+ */
+export function compactConstellationSky<T extends Arrangeable>(map: T): T {
+  if (!map.figures?.length || map.stars.length === 0) return map
+  const known = compacted.get(map.stars)
+  if (known && known.figures === map.figures) return { ...map, stars: known.stars, figures: known.moved }
+  const { route, size } = CONSTELLATION_SKY
+  const placedAt = new Map<string, Point>()
+  const moved = map.figures.map((figure) => {
+    const n = figure.points.length
+    if (figure.segments.length !== n - 1 || n <= route.row * 2) return figure
+    const row = perRow(n, route.compactRow)
+    const unit = (figure.points[1].x - figure.points[0].x) / route.stepX
+    const spots = figure.points.map((_, i) => routeSpot(i, row))
+    const [w, h] = [Math.max(...spots.map((p) => p.x)), Math.max(...spots.map((p) => p.y))]
+    const [cx, cy] = [(figure.box.x0 + figure.box.x1) / 2, (figure.box.y0 + figure.box.y1) / 2]
+    const [halfW, halfH] = [Math.max(size, w) / 2, Math.max(route.least, h) / 2]
+    const points = figure.points.map((p, i) => ({ ...p, x: cx + (spots[i].x - w / 2) * unit, y: cy + (spots[i].y - h / 2) * unit }))
+    for (const p of points) if (p.unitId) placedAt.set(p.unitId, { x: p.x, y: p.y })
+    return { ...figure, points, box: { x0: cx - halfW * unit, y0: cy - halfH * unit, x1: cx + halfW * unit, y1: cy + halfH * unit } }
+  })
+  const stars = map.stars.map((star) => ({ ...star, ...placedAt.get(star.unitId) }))
+  compacted.set(map.stars, { figures: map.figures, stars, moved })
+  return { ...map, stars, figures: moved }
 }
 
 /** 横屏时的重排：宽高倾向、格与格之间的留白（占格子宽高的比例，下方含标签）。 */
