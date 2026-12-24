@@ -551,6 +551,8 @@ export class StarMapEngine {
   private carouselReach = 0
   private turnGoal = -1
   private carouselWish: string | null = null
+  /** 学生自己转过转盘（换学科时清掉）：之后等着点亮的星不再把它转走。 */
+  private carouselTurned = false
   private carouselSent = ''
   /** 这一帧的转盘效果（1 = 完整转盘，0 = 没有），以及按天区的样子，交给渲染器。 */
   private carouselAmount = 0
@@ -627,6 +629,7 @@ export class StarMapEngine {
         if (this.figured && !target.frame && this.viewport.width > 0) {
           // 卡 138 A：换到另一科的那座（跳转要的，否则它的推荐星座），转过去。
           this.centred = map.subject.subjectId
+          this.carouselTurned = false
           this.turnTo(this.carouselRegionFor(map.subject.subjectId))
           this.invalidate()
           return
@@ -1223,6 +1226,7 @@ export class StarMapEngine {
     if (!this.carouselOn()) return
     const from = this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion()
     if (from < 0) return
+    this.carouselTurned = true
     this.turnTo(ringNeighbour(Array.from(this.regionCx), from, dir))
   }
 
@@ -1237,6 +1241,12 @@ export class StarMapEngine {
       return
     }
     this.turnTo(n)
+  }
+
+  /** 转盘停到有星等着点亮的那座（#908）。covered：星座树盖着转盘，学生看不见它动；看得见、又自己转过的不动。 */
+  standOnWaiting(regionId: string, covered: boolean): void {
+    if ((this.carouselTurned && !covered) || (this.drewFirstFrame && this.carouselRegion === regionId)) return
+    this.carouselTo(regionId)
   }
 
   /** 卡 138 A：信息卡顶到舞台底的高度，CSS px：正中星座框让出它。 */
@@ -1321,6 +1331,7 @@ export class StarMapEngine {
     this.focusNebula = index
     if (index >= 0 && this.carouselOn()) {
       // 卡 138 A：键盘落到一个星座区上，转盘转到它。
+      this.carouselTurned = true
       if (index !== (this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion())) this.turnTo(index)
     } else if (index >= 0 && this.scene && this.target.layer !== 'star' && this.viewport.width > 0) {
       const nebula = this.scene.nebulae[index]
@@ -1488,6 +1499,7 @@ export class StarMapEngine {
     const dy = y - this.dragging.y
     // 卡 138 A：第 1 级横向拖动是转转盘，正中附近手指下的星座跟着手走；竖向不动。
     if (this.carouselOn()) {
+      this.carouselTurned = true
       this.swipe ??= { from: this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion() }
       this.turnGoal = -1
       const slotPx = Math.max(1, carouselLook(1, this.slot(), this.phone()).dx)
@@ -2680,6 +2692,7 @@ export class StarMapEngine {
       const n = this.carouselHit(x, y)
       if (n < 0) return
       const centre = this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion()
+      this.carouselTurned = true
       if (n !== centre) this.turnTo(n)
       else if (!this.options.onOpenCluster?.(this.nebulaIds[n])) this.request({ layer: 'nebula', nebulaId: this.nebulaIds[n] }, 'fly')
       return
