@@ -19,7 +19,6 @@ import { AppLayout } from '@/layouts/AppLayout'
  * shadow, the inner boxes without their outlines.
  */
 const flatCards = [
-  '[&_.stoa-card]:rounded-[var(--corner-card)]',
   '[&_.stoa-card]:shadow-[var(--shadow-hard)]',
   '[&_.stoa-card_.rounded-md.border]:border-transparent',
   '[&_.stoa-card_.rounded-md.border]:bg-fill',
