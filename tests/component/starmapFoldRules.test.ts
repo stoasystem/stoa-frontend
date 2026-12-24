@@ -42,6 +42,15 @@ describe('a constellation’s band', () => {
     expect(foldConstellation('a', [star(12)], 9).band).toBe('fog')
   })
 
+  it('keeps the constellation holding the recommendation in view, whatever its year; a gap stays a gap (#908)', () => {
+    const recommendation = { source: 'system' }
+    expect(foldConstellation('a', [star(5), star(5, { recommendation })], 9).band).toBe('view')
+    expect(foldConstellation('a', [star(12, { recommendation })], 9).band).toBe('view')
+    expect(foldConstellation('a', [star(5, { recommendation, wrongAnswers: 1 })], 9).band).toBe('gap')
+    // On a lit star it says nothing.
+    expect(foldConstellation('a', [star(5, { recommendation, state: 'lit' })], 9).band).toBe('folded')
+  })
+
   it('leaves the map as it was without years (a backend before stoa-backend#760) or without the student’s year', () => {
     expect(foldConstellation('a', [star(null)], 9).band).toBe('view')
     expect(foldConstellation('a', [star(3)], null).band).toBe('view')

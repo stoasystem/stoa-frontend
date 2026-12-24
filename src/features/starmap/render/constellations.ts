@@ -353,20 +353,18 @@ export function drawFigures(
     const endOf = (i: number) => (starOf(i) >= 0 ? reach(starOf(i)) : dotRadius(figure, i)) + gap
     type Drawn = { points: PathPoint[]; look: LineLook; fraction: number; kind: number; next: boolean }
     const drawn: Drawn[] = []
-    // 卡 140：整座学完时装饰星与装饰线一起亮起；下一颗是按序号第一颗未点亮的。
+    // 卡 140：整座学完时装饰星与装饰线一起亮起。
     let members = 0
     let unlit = 0
-    let nextStar = -1
     for (let i = 0; i < n; i += 1) {
       const st = starOf(i)
       if (st < 0) continue
       members += 1
-      if (scene.state[st] === STATE_LIT) continue
-      unlit += 1
-      const rank = scene.starNumber?.[st] ?? 0
-      if (nextStar < 0 || rank < (scene.starNumber?.[nextStar] ?? 0)) nextStar = st
+      if (scene.state[st] !== STATE_LIT) unlit += 1
     }
     const done = members > 0 && unlit === 0
+    // 下一颗与光晕、星名、转盘按钮同一颗（#908）；场景没给时为 -1，不画引路的光点。
+    const nextStar = scene.regionNext?.[figure.nebula] ?? -1
     const routed = figure.segKind !== undefined
     for (let s = 0; s + 1 < figure.segments.length; s += 2) {
       const a = figure.segments[s]
@@ -419,10 +417,9 @@ export function drawFigures(
       const focused = flow?.focus === figure.nebula
       const legs = main.map((d) => d.points)
       if (light) {
-        // 眼下该去的那颗（金色光晕在它身上）；没有时是第一颗没点亮的，全点亮了没有。
+        // 眼下该去的那颗（金色光晕在它身上）；全点亮了没有。
         const at = Array.from({ length: n }, (_, i) => starOf(i))
-        const hand = at.indexOf(frame.attention!.breathe ?? -1)
-        const current = done ? -1 : hand >= 0 ? hand : at.indexOf(nextStar)
+        const current = nextStar >= 0 ? at.indexOf(nextStar) : -1
         light.lay({
           legs,
           current,
@@ -578,6 +575,5 @@ export function drawHorizon(ctx: CanvasRenderingContext2D, scene: SceneData, fra
 export function canvasText(t: (key: string) => string): CanvasText {
   return {
     collected: t('canvas137.collected'),
-    locked: t('canvas137.locked'),
   }
 }

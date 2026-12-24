@@ -101,7 +101,7 @@ describe.each(SCREENS)('星座里的名字放得下：%s', (_, screen) => {
     for (const subjectId of ['math', 'physics', 'english', 'german']) {
       const map = projectStarMap(demoKnowledgeMap(1000), { subjectId, language })
       for (const { regionId } of REGIONS_137.filter((r) => r.subjectId === subjectId)) {
-        if (screen.chip && !regionProgress(map, regionId).startBlockedBy) continue
+        if (screen.chip && !regionProgress(map, regionId).learnFirst) continue
         const sky = open(map, regionId, screen)
         const [scene, frame, names, members] = [sky.scene(), sky.frame(), sky.names(), sky.members()]
         sky.engine.destroy()

@@ -433,7 +433,6 @@
     "left_other": "{{count}} stars to go",
     "light": "Light it up",
     "startAt": "Start at {{star}}",
-    "firstLearn": "First {{name}}",
     "all": "All {{count}} constellations",
     "badge": "{{name}}, {{lit}} of {{total}} stars lit",
     "badgeDone": "{{name}}, collected",
@@ -448,7 +447,6 @@
   },
   "canvas137": {
     "collected": "Collected",
-    "locked": "Locked",
     "state": {
       "lit": "Lit",
       "inProgress": "In progress",

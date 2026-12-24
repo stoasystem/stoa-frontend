@@ -27,7 +27,7 @@ function draw(response: Response, subject: string) {
   render(
     <I18nextProvider i18n={i18n}>
       <MapExtrasValue value={{ studentYear: null, lighthouses: [], horizonChapters: [], provided: false }}>
-        <ConstellationTree map={map} subjectId={subject} subjectName={subject} homeId={null} wide width={1280} top={0} bottom={800} reducedMotion onOpen={vi.fn()} />
+        <ConstellationTree map={map} subjectId={subject} subjectName={subject} wide width={1280} top={0} bottom={800} reducedMotion onOpen={vi.fn()} />
       </MapExtrasValue>
     </I18nextProvider>,
   )
