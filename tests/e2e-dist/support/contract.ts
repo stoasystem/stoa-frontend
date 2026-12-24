@@ -142,6 +142,13 @@ export class Contract {
     return schema.enum
   }
 
+  /** Whether a named object schema has this property: for a field the backend is about to add. */
+  declares(name: string, property: string): boolean {
+    const schema = this.doc.components.schemas[name] as { properties?: Record<string, Json> } | undefined
+    if (!schema?.properties) throw new Error(`the backend's OpenAPI document has no object ${name}`)
+    return property in schema.properties
+  }
+
   private check(key: string, schema: Json, body: unknown): string | null {
     let validate = this.compiled.get(key)
     if (!validate) {
