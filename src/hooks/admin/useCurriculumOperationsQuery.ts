@@ -154,11 +154,10 @@ export function useApplyCurriculumMigrationMutation() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: CurriculumMigrationApplyInput) => applyCurriculumMigration(input),
-    // An apply writes versions, live pointers and audit entries for any lesson
-    // in the manifest, so everything the console has read may be out of date:
-    // with `publish: true` the worklist kept the old live version and the next
-    // publish was refused with stale_pointer. The backend writes one row at a
-    // time, so a refusal part-way leaves the earlier rows written (#404).
+    // An apply writes draft versions and audit entries for any lesson in the
+    // manifest, so everything the console has read may be out of date. It puts
+    // nothing live (stoa-backend#785). The backend writes one row at a time, so
+    // a refusal part-way leaves the earlier rows written (#404).
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: adminQueryKeys.curriculumAll() })
     },
