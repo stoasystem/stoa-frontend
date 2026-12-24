@@ -136,7 +136,7 @@ describe('the unlock moment on the canvas', () => {
     s.engine.setData(after, { layer: 'map' })
     s.clock.advance(16)
     s.clock.advance(16)
-    expect(s.frame().attention?.flashes.length).toBeGreaterThan(0)
+    expect(s.frame().attention?.ignitions?.length).toBeGreaterThan(0)
     expect(s.frame().attention?.live).not.toContain('flow')
     s.settle()
     expect(s.frame().attention?.live).toContain('flow')
@@ -151,14 +151,14 @@ describe('the unlock moment on the canvas', () => {
     expect(unlockMs(true)).toBe(ATTN.unlock.delay + ATTN.unlock.draw + ATTN.unlock.ignite)
   })
 
-  it('with reduced motion plays nothing: no flash, no unlock, and the star is simply ready', () => {
+  it('with reduced motion plays nothing: no star lighting up, no unlock, and the star is simply ready', () => {
     const { to, before, after } = lightingPair(mathMap())
     const s = engineOn(before, true)
     s.engine.setData(after, { layer: 'map' })
     s.clock.advance(16)
     expect(s.frame().attention?.still).toBe(true)
     expect(s.frame().attention?.unlocks ?? []).toEqual([])
-    expect(s.frame().attention?.flashes ?? []).toEqual([])
+    expect(s.frame().attention?.ignitions ?? []).toEqual([])
     expect(unlockLooks(s.frame()).get(indexOf(after, to))).toBeUndefined()
     s.engine.destroy()
   })
@@ -211,7 +211,7 @@ describe('the one star that breathes', () => {
   })
 
   it('a star unlocked and not lit up yet is drawn waiting', () => {
-    const looks = unlockLooks({ attention: { time: 0, still: false, flashes: [], draws: [], unlocks: [{ from: 1, star: 2, ms: 10 }] } })
+    const looks = unlockLooks({ attention: { time: 0, still: false, draws: [], unlocks: [{ from: 1, star: 2, ms: 10 }] } })
     expect(looks.get(2)?.waiting).toBe(true)
     expect(STATE_WAITING).toBe(3)
   })
@@ -264,7 +264,7 @@ describe('the unlock line only between two stars on screen', () => {
         return true
       },
     }) as unknown as CanvasRenderingContext2D
-    const frame = { x: Float32Array.from(x), y: Float32Array.from(y), attention: { time: 0, still: false, flashes: [], draws: [], unlocks: [{ from: 0, star: 1, ms: ATTN.unlock.delay + ATTN.unlock.draw / 2 }] } } as unknown as SceneFrame
+    const frame = { x: Float32Array.from(x), y: Float32Array.from(y), attention: { time: 0, still: false, draws: [], unlocks: [{ from: 0, star: 1, ms: ATTN.unlock.delay + ATTN.unlock.draw / 2 }] } } as unknown as SceneFrame
     drawUnlockLines(ctx, {}, frame, { lit: '#fc0' } as never, 2, () => 4, { width: 800, height: 600 })
     return count
   }
