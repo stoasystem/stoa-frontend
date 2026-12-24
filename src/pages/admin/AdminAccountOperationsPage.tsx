@@ -663,7 +663,7 @@ function BillingRecoveryDetail({
               disabled={rechecking}
               onClick={onRecheck}
             >
-              <RefreshCw className={`mr-2 h-4 w-4 ${rechecking ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <RefreshCw className={`mr-2 h-4 w-4 ${rechecking ? 'motion-safe:animate-spin' : ''}`} aria-hidden="true" />
               {rechecking ? t('accountOperations.recovery.rechecking') : t('accountOperations.recovery.recheck')}
             </Button>
           </div>
