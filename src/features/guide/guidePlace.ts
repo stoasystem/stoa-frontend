@@ -184,11 +184,11 @@ export function steppingAside(bubble: Box, els: readonly Element[]): HTMLElement
 const TREE_FADE = 8
 
 /** How far the tree may be scrolled for the bubble, and how far a bubble that is not on Ask's bar may move from its dock, CSS px. */
-const SETTLE = { scroll: 96, shift: 28, step: 2, cut: 1000, parted: 40, hidden: 5000, moved: 3 } as const
+const SETTLE = { scroll: 96, nudge: 32, shift: 28, step: 2, cut: 1000, cutPlanet: 100, parted: 40, hidden: 5000, moved: 3 } as const
 
 /**
- * What keeps a docked bubble from cutting a planet or its name in half, or
- * parting the two where it can: a
+ * What keeps a docked bubble from cutting a planet's name in half -- and then
+ * its planet, and from parting the two: a
  * scroll of the tree (`by`) and a move of the bubble away from its dock
  * (`shift`), the least of both. `reveal`: what is pointed at is brought to the
  * middle of what the bubble leaves.
@@ -197,34 +197,41 @@ export function settleTree(bubble: Box, dock: Dock, els: readonly HTMLElement[],
   const scroller = drawnAll('[data-tree-scroll]')[0]
   if (!scroller) return { scroller: null, by: 0, shift: 0 }
   const view = boxOf(scroller)
-  // Its foot fades: what is pointed at stands over that.
-  const floor = Math.min(composer()?.getBoundingClientRect().top ?? Infinity, view.top + view.height) - TREE_FADE
-  const mine = els.filter((el) => scroller.contains(el))
+  // Over an open card, its planet is what is kept whole in sight, in the little room there is.
+  const card = drawnAll('[data-tree-card]')[0]
+  // The tree's foot fades: what is pointed at stands over that.
+  const floor = Math.min(composer()?.getBoundingClientRect().top ?? Infinity, view.top + view.height) - (card ? 0 : TREE_FADE)
+  const mine = card ? drawnAll(`[data-tree-node="${CSS.escape(card.dataset.treeCard ?? '')}"]`) : els.filter((el) => scroller.contains(el))
   const pointed = around(boxesOf(mine.flatMap((el) => [el, ...drawnAll(`[data-tree-name="${CSS.escape(el.dataset.treeNode ?? '')}"]`)])))
-  const planets = [...scroller.querySelectorAll<HTMLElement>('[data-tree-node]')].map((node) => boxesOf([node, ...drawnAll(`[data-tree-name="${CSS.escape(node.dataset.treeNode ?? '')}"]`)]))
-  const others = planets.flatMap((boxes) => [...boxes.map((box) => ({ box, weight: SETTLE.cut })), ...(boxes.length > 1 ? [{ box: around(boxes)!, weight: SETTLE.parted }] : [])]).filter(({ box }) => box.width > 0)
-  // Over an open card the tree has scrolled itself for what the card is about.
-  const [least, most] = drawnAll('[data-tree-card]').length > 0 ? [0, 0] : [-scroller.scrollTop, scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop]
+  const planets = [...scroller.querySelectorAll<HTMLElement>('[data-tree-node]')].map((node) => ({
+    boxes: boxesOf([node, ...drawnAll(`[data-tree-name="${CSS.escape(node.dataset.treeNode ?? '')}"]`)]),
+    // What an open card's planet is tied to, which the step talks about: not under the bubble at all.
+    tied: card !== undefined && !node.closest('[data-tree-faded]'),
+  }))
+  const others = planets.flatMap(({ boxes, tied }) => [...boxes.map((box, i) => ({ box, tied, weight: i === 0 ? SETTLE.cutPlanet : SETTLE.cut })), ...(boxes.length > 1 && !card ? [{ box: around(boxes)!, tied, weight: SETTLE.parted }] : [])]).filter(({ box }) => box.width > 0)
+  const [least, most] = [-scroller.scrollTop, scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop]
   const wish = reveal && pointed ? pointed.top + pointed.height / 2 - (dock === 'header' ? (bubble.top + bubble.height + floor) / 2 : (view.top + bubble.top) / 2) : 0
   const from = Math.max(least, Math.min(most, wish))
   const away = dock === 'header' ? 1 : -1
   let best = { scroller, by: from, shift: 0 }
   let cost = Infinity
+  // The tree has scrolled itself for what an open card is about: no more than a nudge.
+  const reach = card ? SETTLE.nudge : SETTLE.scroll
   for (let shift = 0; shift <= (dock === 'composer' ? 0 : SETTLE.shift); shift += SETTLE.step) {
     const stood = { ...bubble, top: bubble.top + away * shift }
-    for (let d = -SETTLE.scroll; d <= SETTLE.scroll; d += SETTLE.step) {
+    for (let d = -reach; d <= reach; d += SETTLE.step) {
       const by = from + d
       if (by < least || by > most) continue
       let now = Math.abs(d) + shift * SETTLE.moved
       if (now >= cost) continue
       const moved = (box: Box): Box => ({ ...box, top: box.top - by })
-      if (pointed && (meets(grown(stood, DOCK_GAP), moved(pointed)) || pointed.top - by < view.top || pointed.top + pointed.height - by > floor)) now += SETTLE.hidden
-      for (const { box: other, weight } of others) {
+      if (pointed && (meets(grown(stood, card ? 0 : DOCK_GAP), moved(pointed)) || pointed.top - by < view.top || pointed.top + pointed.height - by > floor)) now += SETTLE.hidden
+      for (const { box: other, tied, weight } of others) {
         const box = moved(other)
         // What the tree's own edges leave of it.
         const [top, bottom] = [Math.max(box.top, view.top), Math.min(box.top + box.height, view.top + view.height)]
         if (bottom <= top || !meets(grown(stood, 2), { ...box, top, height: bottom - top })) continue
-        if (top < stood.top - 1 || bottom > stood.top + stood.height + 1 || box.left < stood.left || box.left + box.width > stood.left + stood.width) now += weight
+        if (tied || top < stood.top - 1 || bottom > stood.top + stood.height + 1 || box.left < stood.left || box.left + box.width > stood.left + stood.width) now += weight
       }
       if (now < cost) [best, cost] = [{ scroller, by, shift: away * shift }, now]
     }

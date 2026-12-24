@@ -49,6 +49,8 @@ export type GuideTarget = {
 const STILL_FRAMES = 8
 /** The longest it waits for that, ms: something on the map may never rest. */
 const SETTLE_MS = 1500
+/** How many times the tree is scrolled for it, at most, before it comes. */
+const SETTLE_TRIES = 3
 /** How often a page at rest is looked at again, ms. */
 const LOOK_AGAIN_MS = 200
 /** What a step points at not found for this long, ms: passed, or the bubble comes without it. */
@@ -140,6 +142,7 @@ function Bubble({ id, title, body, announce, figure, find, reveal, dock, onHeigh
     let last = ''
     let up = false
     let placed = false
+    let settling = 0
     let settled = false
     let shift = 0
     let seenAt: number | null = null
@@ -207,8 +210,11 @@ function Bubble({ id, title, body, announce, figure, find, reveal, dock, onHeigh
       if (!up && still < STILL_FRAMES && now - seenAt < SETTLE_MS) return true
       if (!settled) {
         settled = true
-        const tree = dock && docked ? settleTree({ ...docked, ...size }, dock, els, reveal === true) : null
-        if (tree?.scroller && (Math.abs(tree.by) >= 1 || tree.shift !== 0)) {
+        const tree = dock && docked ? settleTree({ ...docked, top: docked.top - shift, ...size }, dock, els, reveal === true && settling === 0) : null
+        if (tree?.scroller && (Math.abs(tree.by) >= 1 || tree.shift !== shift)) {
+          // Looked at once more when it rests: the tree may have been on its way somewhere itself.
+          settling += 1
+          settled = settling >= SETTLE_TRIES
           shift = tree.shift
           tree.scroller.scrollBy?.({ top: tree.by, behavior: reducedMotion ? 'auto' : 'smooth' })
           still = 0
