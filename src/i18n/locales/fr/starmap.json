@@ -589,9 +589,9 @@
         "card": {
           "title": "Un chapitre de près",
           "body": "Ouvre-le pour voir ce qu’il contient.",
-          "bodyNeeds": "« {{needs}} » : utile à savoir avant. Ouvre-le pour voir ce qu’il contient.",
-          "bodyLeads": "« {{leads}} » : là où il te mène. Ouvre-le pour voir ce qu’il contient.",
-          "bodyNeedsLeads": "« {{needs}} » : utile à savoir avant ; « {{leads}} » : là où il te mène. Ouvre-le maintenant."
+          "bodyNeeds": "« {{needs}} » : utile à savoir avant. Ouvre-le pour voir ce qu’il contient.",
+          "bodyLeads": "« {{leads}} » : là où il te mène. Ouvre-le pour voir ce qu’il contient.",
+          "bodyNeedsLeads": "« {{needs}} » : utile à savoir avant ; « {{leads}} » : là où il te mène. Ouvre-le maintenant."
         },
         "light": {
           "title": "Suis la lumière",
