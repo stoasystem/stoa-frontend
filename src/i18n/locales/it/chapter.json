@@ -11,7 +11,7 @@
     "lessonMeta_many": "{{minutes}} min · {{count}} esercizi",
     "lessonMeta_other": "{{minutes}} min · {{count}} esercizi",
     "lessonNumber": "Lezione {{number}}",
-    "lessons": "{{done}} lezioni su {{total}} completate",
+    "lessons": "Lezioni completate: {{done}} su {{total}}",
     "listLabel": "Lezioni",
     "lit": "Questo punto di conoscenza è acceso.",
     "loading": "Caricamento del capitolo…",
@@ -34,7 +34,7 @@
     "firstVisit": "Completa queste tappe e la stella si accende."
   },
   "quiz": {
-    "askOff": "Durante il quiz Ask è disattivato.",
+    "askOff": "Durante il quiz non puoi fare domande.",
     "continue": "Continua",
     "drawing": "Stiamo preparando il tuo quiz…",
     "failed": {
@@ -84,10 +84,10 @@
       "backToChapter": "Torna al capitolo",
       "next": "Lezione successiva: {{title}}",
       "nextStar": "Prossima stella: {{name}}",
-      "progress": "{{done}} lezioni su {{total}} completate in {{chapter}}",
+      "progress": "Lezioni completate in {{chapter}}: {{done}} su {{total}}",
       "testedOut": "La lezione conta come completata. La stella si accende quando ogni esercizio di questo capitolo è stato risolto correttamente almeno una volta.",
       "title": "Lezione completata",
-      "toMap": "Guarda sulla mappa delle stelle"
+      "toMap": "Guarda sulla mappa stellare"
     },
     "empty": "Questa lezione non ha ancora esercizi.",
     "explainPlaceholder": "Scrivi la tua spiegazione",
@@ -173,7 +173,7 @@
     "lit": "Questa piccola stella è accesa.",
     "progress": "Progresso della piccola stella",
     "sets": "Serie di esercizi",
-    "setsDone": "{{done}} serie su {{total}} svolte",
+    "setsDone": "Serie svolte: {{done}} su {{total}}",
     "toGo_one": "Ancora {{count}} serie.",
     "toGo_many": "Ancora {{count}} serie.",
     "toGo_other": "Ancora {{count}} serie."

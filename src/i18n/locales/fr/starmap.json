@@ -127,7 +127,7 @@
   },
   "star": {
     "progress": "{{percent}} % des leçons faites",
-    "lessons": "{{done}} leçons faites sur {{total}}",
+    "lessons": "Leçons faites : {{done}} sur {{total}}",
     "lessonsShort": "{{done}} sur {{total}}",
     "quiz": {
       "take": "Je sais déjà – teste-moi",
@@ -405,7 +405,7 @@
   "collection137": {
     "title": "Collection de constellations",
     "collectedUnit": "collectées",
-    "count": "{{done}} constellations collectées sur {{total}}",
+    "count": "Constellations collectées : {{done}} sur {{total}}",
     "summaryLit_one": "{{count}} étoile allumée en tout",
     "summaryLit_other": "{{count}} étoiles allumées en tout",
     "summaryLit_many": "{{count}} étoiles allumées en tout",
@@ -422,9 +422,9 @@
     "startAt": "Commence par {{star}}",
     "firstLearn": "D’abord {{name}}",
     "all": "Les {{count}} constellations",
-    "badge": "{{name}}, {{lit}} étoiles allumées sur {{total}}",
+    "badge": "{{name}}, étoiles allumées : {{lit}} sur {{total}}",
     "badgeDone": "{{name}}, collectée",
-    "subject": "{{subject}} : {{done}} constellations collectées sur {{total}}",
+    "subject": "{{subject}}, constellations collectées : {{done}} sur {{total}}",
     "none": "Tes matières n’ont pas encore de constellations."
   },
   "collection138": {
@@ -507,7 +507,7 @@
     "foundationsOpen": "Montrer les bases : {{count}} constellations sous ton année scolaire",
     "foundationsClose": "Replier les bases",
     "presumed": "{{name}}, sous ton année scolaire",
-    "gap": "{{name}}, lacune dans les bases : {{lit}} étoiles allumées sur {{total}}",
+    "gap": "{{name}}, lacune dans les bases, étoiles allumées : {{lit}} sur {{total}}",
     "fog": "Loin devant, dans le brouillard : {{name}}",
     "lighthouse": "Phare : {{name}}",
     "horizon": "Chapitre d’horizon : {{name}}"
