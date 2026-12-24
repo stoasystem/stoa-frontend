@@ -96,7 +96,7 @@ function seen(points: readonly Point[], box: Box): number {
   return length
 }
 /** Whether two lines cross. */
-function cross(one: readonly Point[], other: readonly Point[]): boolean {
+export function cross(one: readonly Point[], other: readonly Point[]): boolean {
   const side = (a: Point, b: Point, p: Point) => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
   for (let i = 1; i < one.length; i += 1) {
     const [a, b] = [one[i - 1], one[i]]

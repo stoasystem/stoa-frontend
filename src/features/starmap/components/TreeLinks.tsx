@@ -9,6 +9,7 @@ import { useEffect, useState, type ReactNode, type RefObject } from 'react'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import type { PlanetBody } from '@/features/solarSystem/planetArt'
 import { hintLine, type Box } from '@/features/starmap/fold/edgeHints'
+import type { Point } from '@/features/starmap/fold/orbitLayout'
 import { Sparkle } from '@/features/starmap/lighthouse/LighthousePanel'
 import { cn } from '@/lib/utils'
 
@@ -125,12 +126,14 @@ export function EdgeHint({ hint, caption, name, label, onGo }: { hint: TreeHint;
 }
 
 /** Between the picked planet and the other subject's hints, following the scroll: dotted for the way in, whole with an arrowhead for the way out. */
-export function HintLines({ scroller, from, hints, over, width, height }: {
+export function HintLines({ scroller, from, hints, over, lines, width, height }: {
   scroller: RefObject<HTMLElement | null>
   /** The picked planet, and what its lines had better not cross, both as the tree has them, not as scrolled. */
   from: { x: number; y: number; r: number }
   hints: readonly TreeHint[]
   over: readonly { box: Box; weight: number }[]
+  /** The picked one's own lines, which these had better not cross. */
+  lines: readonly (readonly Point[])[]
   width: number
   height: number
 }) {
@@ -144,10 +147,11 @@ export function HintLines({ scroller, from, hints, over, width, height }: {
     return () => el.removeEventListener('scroll', read)
   }, [scroller])
   const seen = over.map(({ box, weight }) => ({ box: { ...box, top: box.top - top }, weight }))
+  const drawn = lines.map((line) => line.map(({ x, y }) => ({ x, y: y - top })))
   return (
     <svg aria-hidden="true" width={width} height={height} className="pointer-events-none absolute top-0 left-0 overflow-hidden">
       {hints.map((hint) => {
-        const d = hintLine({ ...from, y: from.y - top }, hint.box, seen)
+        const d = hintLine({ ...from, y: from.y - top }, hint.box, seen, drawn)
         return (
           <g key={hint.link.id} data-tree-hint-line={hint.link.id}>
             {hint.kind === 'leads' ? <WayOut d={d} /> : <path d={d} fill="none" strokeLinecap="round" className="starmap-tree-route" />}
