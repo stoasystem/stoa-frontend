@@ -100,7 +100,7 @@ function across(a: PlacedStop, b: PlacedStop): PathPoint[] {
 function upAndIn(a: PlacedStop, b: PlacedStop): PathPoint[] {
   const from = { x: a.x, y: a.y - a.r - RIM }
   const to = { x: b.x + Math.sign(a.x - b.x) * (b.r + RIM), y: b.y }
-  const k = 0.6
+  const k = 0.7
   return curve(from, { x: from.x, y: from.y + (to.y - from.y) * k }, { x: to.x + (from.x - to.x) * k, y: to.y }, to)
 }
 
