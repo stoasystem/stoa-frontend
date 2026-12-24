@@ -198,7 +198,8 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
             </Link>
             <div className="flex min-w-0 flex-col items-end gap-2">
               <div className="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
-                <PlanetGlyph body={ownBody} size={phone ? '48px' : '72px'} className="-my-2 shrink-0" />
+                {/* The narrowest phones have room for the subject's name only; its planet is at the foot of the page. */}
+                <PlanetGlyph body={ownBody} size={phone ? '48px' : '72px'} className="-my-2 shrink-0 max-[359px]:hidden" />
                 <div className="min-w-0">
                   <h1 className="junior-subject">{map.subject.name}</h1>
                   <p className="m-0 mt-1.5 flex gap-1.5">
