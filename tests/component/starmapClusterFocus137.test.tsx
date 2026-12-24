@@ -444,14 +444,21 @@ describe('the shell around the map (card 137)', () => {
     const card = () => container.querySelector<HTMLElement>('[data-carousel-card]')
     await waitFor(() => expect(card()).not.toBeNull())
     const step = () => container.querySelector<HTMLElement>('[data-carousel-step="next"]')!
-    for (let i = 0; i < 40 && step().dataset.carouselSubject === undefined; i += 1) {
-      const before = card()!.dataset.carouselRegion
-      await user.click(step())
-      await waitFor(() => expect(card()!.dataset.carouselRegion).not.toBe(before))
-    }
+    // 从倒数第二座开始，只转一下就到最后一座：一座座转完整科要十秒。用标题里的星座列表跳过去。
+    const map = projectStarMap(fourSubjects(), { subjectId: 'math', language: 'en' })
+    const ring = subjectRegionProgress(map, 'math').filter((p) => p.total > 0).map((p) => p.region.regionId)
+    const [start, last] = ring.slice(-2)
+    await user.click(container.querySelector<HTMLElement>('[data-carousel-title] [data-starmap-index-button]')!)
+    await user.click(container.querySelector<HTMLElement>(`[data-carousel-title] [data-index-region="${start}"]`)!)
+    await waitFor(() => expect(card()!.dataset.carouselRegion).toBe(start))
+    // 还没到最后一座：后一个按钮仍是本科的下一座。
+    expect(step().dataset.carouselSubject).toBeUndefined()
+    expect(step().dataset.carouselTo).toBe(last)
+    await user.click(step())
+    await waitFor(() => expect(card()!.dataset.carouselRegion).toBe(last))
     const subject = step().dataset.carouselSubject!
     expect(subject).toBe(nextSubject('math', 1, ids))
-    const name = projectStarMap(fourSubjects(), { subjectId: 'math', language: 'en' }).subjects.find((g) => g.subjectId === subject)!.name
+    const name = map.subjects.find((g) => g.subjectId === subject)!.name
     expect(step().getAttribute('aria-label')).toBe(i18n.t('starmap:shell137.nextSubject', { name }))
     const firstOfNext = step().dataset.carouselTo!
     expect(regionById(firstOfNext)?.subjectId).toBe(subject)
