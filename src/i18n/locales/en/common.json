@@ -33,6 +33,15 @@
       "empty": "Write your question first, then send.",
       "busy": "This is still going out. Try again in a moment."
     },
+    "choices": {
+      "photo": "Photo",
+      "talk": "Talk",
+      "write": "Write",
+      "stop": "Stop",
+      "stopHint": "Done? Press “Stop”. The recording stops by itself after 20 seconds.",
+      "draftWaiting": "your text is still here",
+      "back": "Back to the choices"
+    },
     "dictation": {
       "label": "Ask by voice",
       "windows": "Rather talk? Press Win + H and say your question.",
