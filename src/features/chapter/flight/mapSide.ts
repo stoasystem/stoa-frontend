@@ -81,7 +81,10 @@ export function mapSide(map: LiveMap, unitId: string): MapSide | null {
   function moved(element: HTMLElement): Moved {
     const style = getComputedStyle(element)
     const [x = '0px', y = '0px'] = style.translate && style.translate !== 'none' ? style.translate.split(' ') : []
-    return { element, base: Number(style.opacity) || 0, translate: [x, y] }
+    const base = Number(style.opacity) || 0
+    // Drawn frame by frame: a transition of its own would trail behind.
+    element.style.transition = 'none'
+    return { element, base, translate: [x, y] }
   }
 
   function collect(surface: HTMLElement) {
@@ -105,8 +108,9 @@ export function mapSide(map: LiveMap, unitId: string): MapSide | null {
   const put = ({ element, base, translate }: Moved, alpha: number, y = 0, x = 0) => {
     const seen = base * clamp(alpha)
     paint.set(element, 'visibility', seen > 0.002 ? 'inherit' : 'hidden')
+    // Too: what is inside may say it is visible itself (Murmi's bubble), and show through a hidden parent.
+    paint.set(element, 'opacity', seen > 0.998 ? '1' : seen > 0.002 ? seen.toFixed(4) : '0')
     if (seen <= 0.002) return
-    paint.set(element, 'opacity', seen > 0.998 ? '1' : seen.toFixed(4))
     paint.set(element, 'translate', x || y || translate[0] !== '0px' || translate[1] !== '0px' ? `calc(${translate[0]} + ${x.toFixed(2)}px) calc(${translate[1]} + ${y.toFixed(2)}px)` : 'none')
   }
 

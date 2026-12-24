@@ -121,6 +121,7 @@ export function chapterSide(root: HTMLElement): ChapterSide | null {
       if (!on) return
       for (const { element, when: window, base, grows } of parts) {
         const [from, to] = window
+        set(element, 'transition', 'none')
         if (grows) {
           // Solid first, then to its size: the line never shows through it.
           set(element, 'opacity', seen(base * smoothstep(from, from + 0.05, p)))
