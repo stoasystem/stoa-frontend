@@ -96,6 +96,27 @@ describe('the drag', () => {
 })
 
 describe('the shape between two rectangles', () => {
+  it('with only its top on the way lets the shadow below out early, and beside it at the very end, so no corner up there is square', () => {
+    // As wide as its origin, over it: only the top has a way to go.
+    const growth = growthFrom({
+      surface: { left: 320, top: 80, width: 640, height: 698 },
+      origin: { left: 320, top: 732, width: 640, height: 46 },
+      viewport: { width: 1280, height: 800 },
+      grows: 'rect',
+      radius: 20,
+      originRadius: 23,
+    })!
+    for (const progress of [0.3, 0.6, 0.9]) {
+      const [top, right, bottom, left] = growthAt(growth, progress).clipPath.slice('inset('.length).split(' ').map(Number.parseFloat)
+      expect([right, left].map(Math.abs)).toEqual([0, 0])
+      // The top edge is where the motion has it, not ahead of it.
+      expect(top).toBeCloseTo(652 * (1 - progress), 6)
+      expect(bottom).toBeLessThan(-2)
+    }
+    expect(growthAt(growth, 0.6).clipPath).toMatch(/ -40px \S+ round/)
+    expect(growthAt(growth, 1).clipPath).toBe('inset(-40px -40px -40px -40px round 60px 60px 60px 60px)')
+  })
+
   const viewport = { width: 390, height: 844 }
   const box = { left: 0, top: 236, width: 390, height: 608 }
   const dock = { left: 12, top: 764, width: 366, height: 46 }

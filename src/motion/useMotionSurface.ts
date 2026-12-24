@@ -34,7 +34,11 @@ export type MotionSurfaceOptions = {
   backdrop?: MotionTarget | readonly MotionTarget[]
   /** The page behind it, for a role that steps it back. */
   behind?: MotionTarget
-  /** False for a surface with an entrance of its own in CSS: only the way out is this one's. */
+  /**
+   * False for one that is simply there when it opens: it was open from the
+   * start, or it has an entrance of its own in CSS, which is let run. Its way
+   * out is this one's all the same.
+   */
   entrance?: boolean
   /** Dragged down, it stops here first instead of closing: `fraction` of its height lower. The parent then lays it out so. */
   detent?: { fraction: number; onReach: () => void }

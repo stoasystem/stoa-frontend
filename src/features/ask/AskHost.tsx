@@ -215,8 +215,8 @@ export function AskHost({
     anchor: '[data-composer]',
     backdrop: [backdrop, () => document.querySelector<HTMLElement>('[data-top-bar-dim]')],
     behind: page,
-    // Risen, it comes up as it always has (`ask-rise-in`).
-    entrance: !wide,
+    // At /ask it is the page's own, there from the start.
+    entrance: entry !== 'direct',
     // Dragged down from full screen, the sheet goes back to 72% first.
     detent: sheet && fullScreen ? { fraction: ASK_FULL_SCREEN.lowered, onReach: fullScreenState.leave } : undefined,
     // Gone from /ask meanwhile: closing would leave the page it went to.
@@ -482,7 +482,6 @@ export function AskHost({
           <div
             ref={backdrop}
             data-ask-backdrop
-            data-ask-motion={rise ? 'dim' : undefined}
             aria-hidden="true"
             onClick={leave}
             className="absolute inset-0"
@@ -503,7 +502,7 @@ export function AskHost({
               data-ask-surface={rise ? 'rise' : 'panel'}
               data-ask-entry={entry}
               data-ask-conversation={controller.conversationId ?? ''}
-              data-ask-motion={rise ? 'rise' : 'panel'}
+              data-ask-motion={rise ? undefined : 'panel'}
               data-ask-full-screen={fullScreen || undefined}
               {...motion.surfaceProps}
               onKeyDown={onKeyDown}
