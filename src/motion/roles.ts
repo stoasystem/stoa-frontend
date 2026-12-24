@@ -123,3 +123,16 @@ export const LIGHT_ROLES = {
 } as const satisfies Record<string, LightRoleSpec>
 
 export type LightRole = keyof typeof LIGHT_ROLES
+
+/** From one page into another and back (`passage.ts`): the progress between the two, 0 the page left and 1 the page gone to. */
+export type PassageRoleSpec = { in: Spring; out: Spring }
+
+export const PASSAGE_ROLES = {
+  /** Into one of the things a page shows, until that thing is the page. Back is quicker: the way is known. */
+  dive: {
+    in: { pace: 0.0098, tail: 0.012 },
+    out: { pace: 0.0126, tail: 0.012 },
+  },
+} as const satisfies Record<string, PassageRoleSpec>
+
+export type PassageRole = keyof typeof PASSAGE_ROLES
