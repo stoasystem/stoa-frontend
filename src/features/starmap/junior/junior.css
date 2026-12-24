@@ -162,3 +162,12 @@
     transition: none;
   }
 }
+
+/* Even a star's short name may be wider than a phone: its label takes a second line here. */
+.junior-moment [data-lighting-caption],
+.junior-moment [data-lighting-label] {
+  max-width: min(280px, calc(100% - 24px));
+  border-radius: 16px;
+  text-wrap: balance;
+  white-space: normal;
+}

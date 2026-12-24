@@ -11,6 +11,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
 import { regionById, subjectRegionProgress } from '@/features/starmap/constellation/regions'
+import { MapExtrasProvider } from '@/features/starmap/fold/mapExtras'
 import { LightingEventsProvider } from '@/features/starmap/lighting/readModelLighting'
 import { onceKey } from '@/features/starmap/onboarding/shownOnce'
 import { KnowledgeMapSourceProvider } from '@/features/starmap/readModelSource'
@@ -128,7 +129,9 @@ async function open(sky: Sky | 'fails', { at = ['/map/math'], profile = {} }: { 
       <QueryClientProvider client={client}>
         <LightingEventsProvider>
           <KnowledgeMapSourceProvider>
-            <RouterProvider router={router} />
+            <MapExtrasProvider>
+              <RouterProvider router={router} />
+            </MapExtrasProvider>
           </KnowledgeMapSourceProvider>
         </LightingEventsProvider>
       </QueryClientProvider>

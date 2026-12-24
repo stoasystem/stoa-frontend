@@ -132,11 +132,15 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
       const scroller = page.current
       // On a small screen the page scrolls: out of sight, it waits.
       if (!at || !scroller || at.y < scroller.scrollTop || at.y > scroller.scrollTop + scroller.clientHeight) return null
-      // Its label keeps clear of the names.
-      const keepClear = plan.stops.map(({ x, y, r }, i) => ({ x0: x - (sizes[i]?.width ?? 0) / 2, x1: x + (sizes[i]?.width ?? 0) / 2, y0: y + r, y1: y + r + 5 + (sizes[i]?.height ?? 0) }))
+      // Its label keeps clear of everything written: the names, where you are, Murmi. A planet it may cover.
+      const keepClear = [
+        ...plan.stops.map(({ x, y, r }, i) => ({ x0: x - (sizes[i]?.width ?? 0) / 2, x1: x + (sizes[i]?.width ?? 0) / 2, y0: y + r, y1: y + r + 5 + (sizes[i]?.height ?? 0) })),
+        { x0: 0, x1: sky.width, y0: 0, y1: head.height },
+        { x0: 0, x1: sky.width, y0: sky.height, y1: sky.height + foot.height },
+      ]
       return { x: at.x, y: at.y, size: at.r * 1.2, keepClear }
     },
-    [plan, order, regionOf, sizes],
+    [plan, order, regionOf, sizes, sky.width, sky.height, head.height, foot.height],
   )
   const at = roles.indexOf('current')
   useJuniorLight(canvas, plan, { width: sky.width, height: sky.height, current: at, still, held: paused || busy || waitingRegionId !== null })
@@ -249,8 +253,8 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
               ))}
             </ol>
           </div>
-          <div className="pointer-events-none absolute inset-0 z-5">
-            <LightingOverlay map={map} locate={locate} onReveal={onReveal} onBusy={setBusy} />
+          <div className="junior-moment pointer-events-none absolute inset-0 z-5">
+            <LightingOverlay map={map} locate={locate} onReveal={onReveal} onBusy={setBusy} shortNames />
           </div>
         </div>
       </div>
