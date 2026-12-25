@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { withDemoYears } from '@/dev/demo/mapYears'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { carouselConstellationSky } from '@/features/starmap/constellation/layoutConstellationSky'
-import { SUBJECT_CYCLE, subjectRegionProgress } from '@/features/starmap/constellation/regions'
+import { nextStepOf, numberedRegions, SUBJECT_CYCLE, subjectRegionProgress } from '@/features/starmap/constellation/regions'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { routeProgress, routesOf } from '@/features/starmap/routes/subjectRoutes'
 
@@ -31,5 +31,16 @@ describe('the constellations in the order of their numbers', () => {
     const across = [...own].sort((a, b) => a.box.x0 + a.box.x1 - b.box.x0 - b.box.x1).map((figure) => figure.nebulaId)
     expect(across.length).toBeGreaterThan(3)
     expect(across).toEqual(numbered.filter((id) => across.includes(id)))
+  })
+
+  it.each(SUBJECT_CYCLE)('%s: with nothing recommended, the next step is the first number not learnt', (subjectId) => {
+    const map = mapOf(subjectId)
+    const numbered = routeProgress(map, subjectId).flatMap(({ rows }) => rows.map((row) => row.region.regionId))
+    expect(numberedRegions(subjectId).map((region) => region.regionId).filter((id) => numbered.includes(id))).toEqual(numbered)
+    for (const learnt of [0, 1, 2, 3]) {
+      const done = new Set(numbered.slice(0, learnt))
+      const stars = map.stars.map((star) => ({ ...star, recommendation: null, state: done.has(star.nebulaId) ? ('lit' as const) : ('ready' as const) }))
+      expect(nextStepOf({ ...map, stars }, subjectId)?.region?.regionId).toBe(numbered[learnt])
+    }
   })
 })

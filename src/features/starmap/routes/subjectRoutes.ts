@@ -14,70 +14,10 @@
  *   - German's vocabulary is a sector of a single constellation: it is on the route of the words,
  *     after the words' own.
  */
-import { SECTORS_137 } from '@/features/starmap/constellation/constellationSky.data'
-import { regionsOf, subjectRegionProgress, type ConstellationRegion, type RegionProgress } from '@/features/starmap/constellation/regions'
-import { allBefore } from '@/features/starmap/fold/dependencies'
+import { regionsOf, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import type { RouteStep } from '@/features/starmap/lighthouse/treeRoute'
 import type { StarMap } from '@/features/starmap/model/starMap'
-
-export type SubjectRoute = {
-  /** The sector's id; the subject's where it is all one route. */
-  id: string
-  /** The i18n key of its name; null where the subject is one route and needs none. */
-  nameKey: string | null
-  /** Its constellations in the order they are learnt: the first is number 1. */
-  regionIds: readonly string[]
-}
-
-/** Subjects drawn as one route, whatever their sectors. */
-const ONE_ROUTE: ReadonlySet<string> = new Set(['physics'])
-
-/** Sectors that are no route of their own, and the one whose route they are on: after its own constellations, and under its name. */
-const JOINS: Readonly<Record<string, string>> = { 'german-vocabulary': 'german-words' }
-
-type Region = Pick<ConstellationRegion, 'regionId' | 'subjectId' | 'sector' | 'sectorNameKey' | 'parent' | 'also'>
-
-/** Everything a constellation needs straight, by the table. */
-export function tableNeeds(region: Pick<Region, 'parent' | 'also'>): string[] {
-  return [...(region.parent ? [region.parent] : []), ...region.also]
-}
-
-/** `ids`, each after all of them it builds on, else in the order given. */
-export function learningOrder(ids: readonly string[], needs: (id: string) => readonly string[]): string[] {
-  const own = new Set(ids)
-  const waitsFor = new Map(ids.map((id) => [id, [...allBefore(id, needs)].filter((need) => need !== id && own.has(need))]))
-  const out: string[] = []
-  const left = [...ids]
-  while (left.length > 0) {
-    const at = left.findIndex((id) => waitsFor.get(id)!.every((need) => out.includes(need)))
-    out.push(...left.splice(Math.max(0, at), 1))
-  }
-  return out
-}
-
-/** The routes a list of regions falls into, in the order the course gives its sectors. */
-export function routesFrom(regions: readonly Region[]): SubjectRoute[] {
-  const byId = new Map(regions.map((region) => [region.regionId, region]))
-  const needs = (id: string) => {
-    const region = byId.get(id)
-    return region ? tableNeeds(region) : []
-  }
-  const groups = new Map<string, Region[]>()
-  for (const region of regions) {
-    const id = ONE_ROUTE.has(region.subjectId) ? region.subjectId : (JOINS[region.sector] ?? region.sector)
-    groups.set(id, [...(groups.get(id) ?? []), region])
-  }
-  const place = (id: string) => SECTORS_137.findIndex((sector) => sector.id === id)
-  return [...groups].sort(([a], [b]) => place(a) - place(b)).map(([id, all]) => {
-    const joined = (region: Region) => Number(region.sector in JOINS)
-    const own = [...all].sort((a, b) => joined(a) - joined(b))
-    return {
-      id,
-      nameKey: ONE_ROUTE.has(own[0].subjectId) ? null : own[0].sectorNameKey,
-      regionIds: learningOrder(own.map((region) => region.regionId), needs),
-    }
-  })
-}
+import { allBefore, routesFrom, type SubjectRoute } from '@/features/starmap/routes/routeOrder'
 
 /** A subject's routes; none for a subject without constellations. */
 export function routesOf(subjectId: string): SubjectRoute[] {

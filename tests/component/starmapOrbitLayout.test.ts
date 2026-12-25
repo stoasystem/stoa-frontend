@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { regionById } from '@/features/starmap/constellation/regions'
 import { foldTree } from '@/features/starmap/fold/foldTree'
 import { ORBIT, orbitLayout, type OrbitNode, type OrbitStage } from '@/features/starmap/fold/orbitLayout'
-import { routesOf, tableNeeds } from '@/features/starmap/routes/subjectRoutes'
+import { tableNeeds } from '@/features/starmap/routes/routeOrder'
+import { routesOf } from '@/features/starmap/routes/subjectRoutes'
 
 const node = (id: string, from: string | null = null, extra: Partial<OrbitNode> = {}): OrbitNode => ({
   id,

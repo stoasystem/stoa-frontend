@@ -4,10 +4,10 @@
  */
 import { describe, expect, it } from 'vitest'
 import { regionById, regionsOf, SUBJECT_CYCLE } from '@/features/starmap/constellation/regions'
-import { allBefore } from '@/features/starmap/fold/dependencies'
 import { PLANET } from '@/features/starmap/lighthouse/treeRoute'
 import { ROUTE_BAR, routeBarHeight, routeBarRows, type RouteButton } from '@/features/starmap/routes/RouteBar'
-import { learningOrder, orderConflicts, pathComesFrom, pathGoesOn, routesFrom, routesOf, tableNeeds } from '@/features/starmap/routes/subjectRoutes'
+import { allBefore, learningOrder, routesFrom, tableNeeds } from '@/features/starmap/routes/routeOrder'
+import { orderConflicts, pathComesFrom, pathGoesOn, routesOf } from '@/features/starmap/routes/subjectRoutes'
 
 const needs = (id: string) => tableNeeds(regionById(id)!)
 

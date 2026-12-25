@@ -3,7 +3,7 @@
  * ADR 0009), and where they stand: pure functions, no page.
  */
 import { describe, expect, it } from 'vitest'
-import { subjectRegionProgress } from '@/features/starmap/constellation/regions'
+import { numberedRegions } from '@/features/starmap/constellation/regions'
 import { JUNIOR_MAP_PHONE_BELOW, nameRooms, planJuniorMap, type LayoutStop } from '@/features/starmap/junior/juniorMapLayout'
 import { juniorPath, type JuniorRole } from '@/features/starmap/junior/juniorPath'
 import { cameFromJuniorPath, wantsWholeSky, withWholeSky } from '@/features/starmap/junior/wholeSky'
@@ -12,7 +12,7 @@ import type { Star, StarMap } from '@/features/starmap/model/starMap'
 type Sky = Pick<StarMap, 'stars' | 'nebulae' | 'subject'>
 type Of = { lit?: 'all' | 'some'; year?: number | null; next?: boolean; over?: Partial<Star> }
 
-const ORDER = subjectRegionProgress({ stars: [] }, 'math').map(({ region }) => region)
+const ORDER = numberedRegions('math')
 const id = (index: number) => ORDER[index].regionId
 
 /** A subject of the first `count` constellations, each star of a constellation alike; `next` puts the recommendation on it. */
