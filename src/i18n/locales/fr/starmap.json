@@ -266,6 +266,7 @@
       "math-calculus": "Dérivées",
       "math-trig-functions": "Fonctions trigonométriques",
       "math-sequences": "Suites",
+      "math-integral": "Calcul intégral",
       "math-plane-shapes": "Formes et position",
       "math-angles-area": "Angles et aires",
       "math-symmetry": "Symétrie et rotation",
@@ -410,7 +411,8 @@
       "Sgr": "Sagittaire",
       "Mic": "Microscope",
       "Pic": "Peintre",
-      "Cae": "Burin"
+      "Cae": "Burin",
+      "Col": "Colombe"
     }
   },
   "collection137": {

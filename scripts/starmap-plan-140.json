@@ -5,7 +5,8 @@
   "deco": "知识点少于星时，多出的星做装饰：不算进度，整座星座学完时一起亮起",
   "tree": "学科内每个星座挑一个依赖最多、层级更低的星座当父节点，组成树；其余依赖作为次要推荐",
   "source753": "数学 23 座按 stoa-backend#753 的新分法：一座只讲一件事、跨度不超过三年；星座区与顺序取自后端 constellation_zones.json",
-  "finer": "2026-12-22 拆细：装得太多、名字太大的 12 座按学什么拆开，共 70 座；拆出来的一座沿用旧 id；分区、顺序取自后端 constellation_zones.json；新星座优先用北纬 47 度看得见的"
+  "finer": "2026-12-22 拆细：装得太多、名字太大的 12 座按学什么拆开，共 70 座；拆出来的一座沿用旧 id；分区、顺序取自后端 constellation_zones.json；新星座优先用北纬 47 度看得见的",
+  "integral807": "2026-12-25 积分自成一座（stoa-backend#807）：新增天鸽座，共 71 座；导数那座添第三颗星"
  },
  "regions": [
   {
@@ -1772,14 +1773,14 @@
    ],
    "needs": {
     "math-analytic-geometry": 1,
-    "math-exponentials": 1
+    "math-exponentials": 2
    },
    "con": "Aqr",
    "con_zh": "宝瓶座",
    "con_la": "Aquarius",
    "old_con": null,
    "vis": "full",
-   "n": 2,
+   "n": 3,
    "stars": 15,
    "lines": [
     {
@@ -1803,8 +1804,8 @@
     {
      "a": 7,
      "b": 6,
-     "kind": "deco",
-     "prereq": false
+     "kind": "seq",
+     "prereq": true
     },
     {
      "a": 6,
@@ -1904,6 +1905,26 @@
      "pre_out": [],
      "moved": true,
      "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "gleichungen-ableiten-und-optimieren",
+     "title": "Ableiten und optimieren",
+     "title_en": "Differentiating and optimising",
+     "star": 6,
+     "lone": null,
+     "pre_in": [
+      2
+     ],
+     "pre_out": [
+      {
+       "id": "gleichungen-exponential-und-logarithmusfunktionen",
+       "title": "Exponential- und Logarithmusfunktionen",
+       "region": "math-exponentials"
+      }
+     ],
+     "moved": false,
+     "no_data": false
     }
    ],
    "deco_stars": [
@@ -1913,7 +1934,6 @@
     3,
     4,
     5,
-    6,
     9,
     10,
     11,
@@ -2084,6 +2104,102 @@
     }
    ],
    "deco_stars": []
+  },
+  {
+   "id": "math-integral",
+   "name": "积分",
+   "subject": "math",
+   "sector": "代数",
+   "sectorId": "math-algebra",
+   "topics": [
+    "gleichungen"
+   ],
+   "level": 10,
+   "parent": "math-calculus",
+   "also": [
+    "math-trig-functions"
+   ],
+   "needs": {
+    "math-calculus": 1,
+    "math-trig-functions": 1
+   },
+   "con": "Col",
+   "con_zh": "天鸽座",
+   "con_la": "Columba",
+   "old_con": null,
+   "vis": "part",
+   "n": 2,
+   "stars": 5,
+   "lines": [
+    {
+     "a": 0,
+     "b": 1,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "kind": "seq",
+     "prereq": true
+    },
+    {
+     "a": 2,
+     "b": 3,
+     "kind": "deco",
+     "prereq": false
+    },
+    {
+     "a": 1,
+     "b": 4,
+     "kind": "deco",
+     "prereq": false
+    }
+   ],
+   "units": [
+    {
+     "n": 1,
+     "id": "gleichungen-integral-und-stammfunktion",
+     "title": "Integral und Stammfunktion",
+     "title_en": "Integrals and antiderivatives",
+     "star": 1,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "gleichungen-ableiten-und-optimieren",
+       "title": "Ableiten und optimieren",
+       "region": "math-calculus"
+      },
+      {
+       "id": "gleichungen-trigonometrische-funktionen",
+       "title": "Trigonometrische Funktionen",
+       "region": "math-trig-functions"
+      }
+     ],
+     "moved": false,
+     "no_data": false
+    },
+    {
+     "n": 2,
+     "id": "gleichungen-hauptsatz-und-anwendungen",
+     "title": "Hauptsatz und Anwendungen",
+     "title_en": "The fundamental theorem and its uses",
+     "star": 2,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [],
+     "moved": false,
+     "no_data": false
+    }
+   ],
+   "deco_stars": [
+    0,
+    3,
+    4
+   ]
   },
   {
    "id": "math-plane-shapes",
@@ -11339,10 +11455,10 @@
   }
  ],
  "summary": {
-  "seq": 196,
+  "seq": 198,
   "shape": 13,
-  "units": 268,
-  "regions": 70,
+  "units": 271,
+  "regions": 71,
   "roots": {
    "math": [
     "math-counting-to-1000"
