@@ -74,9 +74,7 @@ describe('the constellation a chapter is drawn as', () => {
     // says nothing about where the student is.
     const { container } = draw()
 
-    const lines = [...container.querySelectorAll('[data-constellation] span[aria-hidden="true"]')]
-      .filter((node) => (node as HTMLElement).style.background)
-      .map((node) => (node as HTMLElement).style.background)
+    const lines = [...container.querySelectorAll<HTMLElement>('[data-flight-leg] > span')].map((node) => node.style.background)
 
     expect(lines[0]).toContain('--constellation-walked')
     expect(lines[1]).toContain('--constellation-walked')
@@ -144,9 +142,7 @@ describe('the constellation a chapter is drawn as', () => {
     const { container } = draw()
 
     const row = container.querySelector('[data-lesson-status="available"]')!
-    const thread = [...row.children].find(
-      (node) => node instanceof HTMLElement && node.style.background,
-    ) as HTMLElement
+    const thread = [...row.children].find((node) => node.hasAttribute('data-flight-leg')) as HTMLElement
 
     expect(thread, 'the line is not a child of the row').toBeDefined()
     expect(thread.classList.contains('flight-leg')).toBe(true)

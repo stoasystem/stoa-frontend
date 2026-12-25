@@ -65,6 +65,12 @@
   bottom: calc((var(--constellation-gap) + var(--constellation-slot) / 2) * -1);
   width: var(--constellation-line);
   --flight-dash-angle: 180deg;
+  overflow: hidden;
+}
+
+.flight-leg-line {
+  position: absolute;
+  inset: 0;
 }
 
 .flight-card {
@@ -170,13 +176,16 @@
     top: calc(var(--constellation-slot) / 2 - var(--flight-rise) - var(--constellation-line) / 2);
     bottom: auto;
     height: calc(var(--flight-rise) + var(--constellation-line));
+    --flight-dash-angle: 90deg;
+  }
+
+  .flight[data-flight-layout='climb'] .flight-leg-line {
     clip-path: polygon(
       0 calc(100% - var(--constellation-line)),
       100% 0,
       100% var(--constellation-line),
       0 100%
     );
-    --flight-dash-angle: 90deg;
   }
 
   .flight[data-flight-layout='climb'] .flight-destination {
@@ -213,10 +222,52 @@
 }
 
 .chapter-head {
+  /* As wide as the route, and asked the same question: is there room to climb. */
+  container-type: inline-size;
   display: flex;
   min-width: 0;
   flex-direction: column;
   gap: var(--space-8);
+}
+
+/*
+ * The star in the heading: over the route's own column of stops, its middle on
+ * the title's first line, the words beside it. A route that climbs ends in the
+ * same star, large, so there it is not said twice -- but on a window too low to
+ * show that end at once.
+ */
+.chapter-title {
+  --chapter-star: 44px;
+  display: grid;
+  grid-template-columns: var(--constellation-gutter) minmax(0, 1fr);
+  column-gap: var(--space-4);
+}
+
+.chapter-title-star {
+  width: var(--chapter-star);
+  height: var(--chapter-star);
+  justify-self: center;
+  margin-top: calc(var(--type-eyebrow-line) + var(--space-8) + (var(--type-display-line) - var(--chapter-star)) / 2);
+}
+
+@container (min-width: 900px) {
+  .chapter-title[data-chapter-title='climb'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chapter-title[data-chapter-title='climb'] > .chapter-title-star {
+    display: none;
+  }
+}
+
+@media (max-height: 33rem) {
+  .chapter-title.chapter-title {
+    grid-template-columns: var(--constellation-gutter) minmax(0, 1fr);
+  }
+
+  .chapter-title.chapter-title > .chapter-title-star.chapter-title-star {
+    display: block;
+  }
 }
 
 .chapter-standing {

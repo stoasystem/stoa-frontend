@@ -75,6 +75,12 @@ export class StudentWorld {
    */
   reviewSummary = { dueCount: 0, scheduledCount: 0, nextDueAt: '2026-09-29T08:00:00Z' }
   /**
+   * The star "Reducing fractions" (its chapter is `installChapter`): lit, and not yet seen lit on the
+   * map until the map says so (`acknowledged-lit`, #342).
+   */
+  starLit = false
+  private starSeenLit = false
+  /**
    * `usagePeriod` of `GET /students/me/entitlement` (stoa-backend#343): running, paid by a parent,
    * unless a test ends it. Ended (`expired`, or `none` for no period), Ask takes no new question (#615).
    */
@@ -145,6 +151,7 @@ export class StudentWorld {
     const denied = { status: 401, body: { detail: 'Not authenticated' } }
     this.installAskSurroundings()
     this.installKnowledgeMap()
+    this.installChapter()
 
     b.on('POST', '/auth/login', ({ body }) => {
       const { email, password } = body as { email: string; password: string }
@@ -290,7 +297,7 @@ export class StudentWorld {
    * of every star, and the few stars around one in full (#503).
    */
   private installKnowledgeMap() {
-    const reducing = {
+    const halfway = {
       unitId: 'reducing',
       name: 'Reducing fractions',
       nebulaId: 'fractions',
@@ -307,6 +314,9 @@ export class StudentWorld {
       chapter: this.newcomer ? { lessonCount: 2, lessonsDone: 0, nextLesson: null } : { lessonCount: 2, lessonsDone: 1, nextLesson: null },
     }
     // Beside it in the same constellation, for a world that needs a second star.
+    const reducing = halfway
+    const own = () =>
+      this.starLit ? { ...halfway, state: 'lit', progress: 1, litAt: '2026-09-29T08:00:00Z', litAtSource: 'observed', unmetExercises: 0, recommendation: null, chapter: { lessonCount: 2, lessonsDone: 2, nextLesson: null } } : halfway
     const adding = { ...reducing, unitId: 'adding', name: 'Adding fractions', order: 1, state: 'ready', progress: 0, recommendation: null, x: 0.75 }
     this.backend.on('GET', '/practice/review/summary', ({ headers }) =>
       headers.authorization === `Bearer ${ACCESS_TOKEN}` ? { status: 200, body: this.reviewSummary } : { status: 401, body: { detail: 'Not authenticated' } },
@@ -317,7 +327,7 @@ export class StudentWorld {
         subjectId: 'math',
         focus: 'reducing',
         stars: [
-          { ...reducing, relation: 'focus', prerequisiteUnitIds: [], practiceSets: [] },
+          { ...own(), relation: 'focus', prerequisiteUnitIds: [], practiceSets: [] },
           ...(this.secondStar ? [{ ...adding, relation: 'nebula', prerequisiteUnitIds: [], practiceSets: [] }] : []),
         ],
       },
@@ -326,7 +336,7 @@ export class StudentWorld {
     const graded = () =>
       this.newcomer && GRADES.some((choice) => choice.code === this.grade)
         ? { ...reducing, recommendation: { source: 'system', reason: 'grade', relatedUnitId: null } }
-        : reducing
+        : own()
     this.backend.on('GET', '/practice/knowledge-map', () => ({
       status: 200,
       body: {
@@ -336,8 +346,77 @@ export class StudentWorld {
         nebulae: [{ topicId: 'fractions', name: 'Fractions', order: 0, subjectId: 'math' }],
         stars: this.secondStar ? [graded(), adding] : [graded()],
         prerequisites: [],
-        summary: { lit: 0, total: 1, streakDays: 0, score: 0 },
+        summary: { lit: this.starLit ? 1 : 0, total: 1, streakDays: 0, score: 0 },
+        ...(this.starLit && !this.starSeenLit ? { unacknowledgedLit: ['reducing'] } : {}),
       },
+    }))
+    this.backend.on('POST', '/practice/knowledge-map/acknowledged-lit', ({ body }) => {
+      this.starSeenLit = true
+      return { status: 200, body: { acknowledged: (body as { unitIds: string[] }).unitIds } }
+    })
+  }
+
+  /** The chapters behind the stars: a star's open card reads them ahead, so every world has them. */
+  private installChapter() {
+    const units = [
+      { id: 'reducing', title: 'Reducing fractions', order: 0 },
+      { id: 'adding', title: 'Adding fractions', order: 1 },
+    ]
+    const lessonsOf = (unitId: string) => [1, 2].map((n) => ({ id: `${unitId}-${n}`, title: `Step ${n}`, order: n, unitId }))
+    const place = { subjectId: 'math', gradeLevel: '8', topicId: 'fractions' }
+    this.backend.on('GET', '/practice/curriculum/catalog', () => ({
+      status: 200,
+      body: {
+        subjects: [],
+        topics: [],
+        units: units.map((unit) => ({ ...place, ...unit, description: '', rolloutState: 'active' })),
+        lessons: units.flatMap((unit) =>
+          lessonsOf(unit.id).map(({ id, title, unitId }) => ({ ...place, id, unitId, title, objective: '', difficulty: 'intro', estimatedMinutes: 5, rolloutState: 'active', exerciseCount: 1, source: 'e2e' })),
+        ),
+        rolloutSubjects: ['math'],
+        includePreview: false,
+        source: 'e2e',
+      },
+    }))
+    this.backend.on('GET', '/practice/{subject_id}/{topic_id}/roadmap', () => ({
+      status: 200,
+      body: {
+        ...place,
+        topic: { id: 'fractions', subjectId: 'math', gradeLevel: '8', title: 'Fractions', description: '', progress: 0 },
+        progress: 0,
+        currentLessonId: 'reducing-2',
+        units: units.map((unit) => ({
+          ...unit,
+          description: '',
+          lessons: lessonsOf(unit.id).map((lesson) => ({
+            ...place,
+            ...lesson,
+            status: unit.id === 'reducing' && (lesson.order === 1 || this.starLit) ? 'completed' : lesson.order === 2 && unit.id === 'reducing' ? 'current' : 'available',
+            estimatedMinutes: 5,
+            challengeCount: 1,
+          })),
+        })),
+      },
+    }))
+    // One exercise each; the last one of "Reducing fractions" lights it.
+    const exercise = (lessonId: string) => ({ ...place, challengeId: `${lessonId}-e1`, lessonId, unitId: lessonId.slice(0, -2), topic: 'Fractions' })
+    this.backend.on('GET', '/practice/lessons/{lesson_id}', ({ pathname }) => {
+      const id = pathname.split('/')[3]
+      return {
+        status: 200,
+        body: {
+          ...place, id, unitId: id.slice(0, -2), title: `Step ${id.slice(-1)}`, topic: 'Fractions', difficulty: 'intro', status: 'available', estimatedMinutes: 5,
+          challenges: [{ ...exercise(id), type: 'multiple_choice', prompt: 'Pick B', options: ['A', 'B'], hintAvailable: false }],
+        },
+      }
+    })
+    this.backend.on('POST', '/practice/challenges/{challenge_id}/answer', ({ pathname }) => {
+      if (pathname.includes('reducing-2')) this.starLit = true
+      return { status: 200, body: { attemptId: 'a1', challengeId: pathname.split('/')[3], correct: true, standardAnswer: 'B', explanation: 'B is right.', feedback: 'Right.', retryAllowed: false, attemptsRemaining: 0 } }
+    })
+    this.backend.on('POST', '/practice/lessons/{lesson_id}/complete', ({ pathname }) => ({
+      status: 200,
+      body: { ...place, lessonId: pathname.split('/')[3], correctCount: 1, totalCount: 1, progressPoints: 10, studyStreak: 1, timeSpentSeconds: 30, mistakes: [] },
     }))
   }
 

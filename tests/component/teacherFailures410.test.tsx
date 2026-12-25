@@ -34,6 +34,11 @@ vi.mock('@/services/teacher/teacherApi', async (orig) => ({
   updateTeacherHelpRequestStatus: vi.fn(),
   addTeacherHelpRequestNote: vi.fn(),
 }))
+// The profile page reads these on its own and has an alert of its own for them: left waiting, so only the profile's shows.
+vi.mock('@/services/notifications/notificationApi', async (orig) => ({
+  ...(await orig<typeof import('@/services/notifications/notificationApi')>()),
+  getNotificationPreferences: () => new Promise(() => {}),
+}))
 vi.mock('@/hooks/practice/useCurriculumCatalogQuery', () => ({
   useCurriculumCatalogQuery: () => ({ data: undefined, isLoading: false, isError: false }),
 }))

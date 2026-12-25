@@ -112,6 +112,15 @@ async function start() {
   const reading = i18n.resolvedLanguage ?? i18n.language
   setDemoLanguage(isSupportedLanguage(reading) ? reading : 'en')
   if (fresh) resetDemoServer()
+  {
+    // The demo student's tier as on a return visit, so the preview does not open in the other one until the profile is read (#903).
+    const [{ rememberTier }, { demoProfileNow }, { DEMO_STUDENT_ID }] = await Promise.all([
+      import('@/features/interfaceTier/interfaceTier'),
+      import('@/dev/preview/demoSource'),
+      import('@/dev/demo/data/student'),
+    ])
+    rememberTier(DEMO_STUDENT_ID, demoProfileNow())
+  }
   if (newcomer) startAsNewcomer(fresh)
   if (knowledgeBaseNewcomer) startOnKnowledgeBase()
   // A newcomer whose profile already says the year group (and mathematics): "About you" does not ask.
@@ -167,6 +176,7 @@ async function start() {
     { AppRoutes },
     { AuthBootstrap },
     { RouteArrival },
+    { PassageHost },
     { PageSkeleton },
     { useAuthStore },
     { PreviewChrome },
@@ -181,6 +191,7 @@ async function start() {
       import('@/app/router/AppRoutes'),
       import('@/app/router/AuthBootstrap'),
       import('@/app/router/RouteArrival'),
+      import('@/motion'),
       import('@/components/common/PageSkeleton'),
       import('@/store/authStore'),
       import('@/dev/preview/PreviewChrome'),
@@ -213,14 +224,16 @@ async function start() {
             {/* The star map reads the demo backend through the production source, as AppRouter mounts it (#747);
               * it yields to PreviewLighting's own sky under `newcomer` / `longNames`. */}
             <KnowledgeMapSourceProvider>
-              <RouteArrival>
-                <Suspense fallback={<PageSkeleton rows={4} />}>
-                  {/* The classroom's voice is a stand-in here: nothing joins a real room (#696). */}
-                  <ClassroomVoiceProvider value={previewVoiceConnector}>
-                    <AppRoutes />
-                  </ClassroomVoiceProvider>
-                </Suspense>
-              </RouteArrival>
+              <PassageHost>
+                <RouteArrival>
+                  <Suspense fallback={<PageSkeleton rows={4} />}>
+                    {/* The classroom's voice is a stand-in here: nothing joins a real room (#696). */}
+                    <ClassroomVoiceProvider value={previewVoiceConnector}>
+                      <AppRoutes />
+                    </ClassroomVoiceProvider>
+                  </Suspense>
+                </RouteArrival>
+              </PassageHost>
             </KnowledgeMapSourceProvider>
           </MemoryRouter>
         </PreviewLighting>

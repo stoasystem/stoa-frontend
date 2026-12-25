@@ -3,6 +3,7 @@
  *
  *   连线      卡 138 B：底层一道背景色粗描边，上层细线，在星外留缝不穿星；两端都点亮实金，
  *             通往学习中那颗淡金底上实金按进度推进，可学亮灰实线，有未解锁一端暗灰点线。
+ *             学习路线多一条规则（legIsGold）：进入点亮的星的那一段是金色，不管前一颗。
  *   学习路线  每行从左到右；换行的那一段从行尾向下，沿两行之间的空当绕回左端（routeLeg，#872）。
  *             对准的星座上，光沿它走一遍、再递给眼下那颗（src/motion 的 guide）；减少动态效果时每段一个箭头。
  *   连线星    不是知识点的连线星画成小暗点；借来的暗星未点亮时是虚线小圈，点亮后用细虚线挂到最近的连线星。
@@ -16,7 +17,7 @@ import { ramp, type Ramp } from '@/features/starmap/view/semanticZoom'
 import { planetOrMoon } from '@/features/solarSystem/subjectPlanet'
 import { crispWidth } from '@/features/starmap/render/glyph'
 import { withAlpha } from '@/features/starmap/render/flatInk'
-import { drawRouteArrows, measurePath, pathAt, pathBetween, type PathPoint } from '@/motion'
+import { drawRouteArrows, igniteAt, measurePath, pathAt, pathBetween, type PathPoint } from '@/motion'
 
 /** 线宽与点的大小，CSS px；zoom 是星的字形大小（glyphSize）。 */
 export const FIGURE_LOOK = {
@@ -94,6 +95,14 @@ export function segmentLine(
   return { look: 'ready', fraction: 0, towardA: false }
 }
 
+/**
+ * 学习路线上的一段是不是整段金色（产品负责人 2026-12-24）：通到的那颗点亮了就是，不管前一颗。
+ * 第一颗没有通进来的段。其余照 segmentLine：从点亮的一颗通往学习中那颗，按进度描一截。
+ */
+export function legIsGold(state: ArrayLike<number>, to: number): boolean {
+  return to >= 0 && state[to] === STATE_LIT
+}
+
 /** 卡 138 B：线宽随星框缩放的倍数。 */
 export function lineScale(box: number): number {
   const [lo, hi] = LINE_LOOK.scale
@@ -113,6 +122,11 @@ export function trimSegment(ax: number, ay: number, bx: number, by: number, ra: 
   const uy = (by - ay) / d
   return { x0: ax + ux * ra * f, y0: ay + uy * ra * f, x1: bx - ux * rb * f, y1: by - uy * rb * f }
 }
+
+/** 一条线上从 from 到 to 那一截（按长度的比例），粗细明暗也只取那一截。 */
+const cutRamp = ([a, b]: Ramp, from: number, to: number): Ramp => [a + (b - a) * from, a + (b - a) * to]
+
+const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
 type Segment4 = { x0: number; y0: number; x1: number; y1: number }
 
@@ -351,7 +365,9 @@ export function drawFigures(
     for (let i = 0; i < n; i += 1) [px[i], py[i]] = figurePoint(figure, i, frame)
     const starOf = (i: number) => figure.star[i]
     const endOf = (i: number) => (starOf(i) >= 0 ? reach(starOf(i)) : dotRadius(figure, i)) + gap
-    type Drawn = { points: PathPoint[]; look: LineLook; fraction: number; kind: number; next: boolean }
+    const igniting = new Map((frame.attention?.ignitions ?? []).map((ignition) => [ignition.star, ignition]))
+    // turn：学习中的那一截金色（粗细一致）变成整段金色（由细到粗）走了多少，0..1；只有正在点亮时不是 0。
+    type Drawn = { points: PathPoint[]; look: LineLook; fraction: number; turn: number; kind: number; next: boolean }
     const drawn: Drawn[] = []
     // 卡 140：整座学完时装饰星与装饰线一起亮起。
     let members = 0
@@ -370,13 +386,24 @@ export function drawFigures(
       const a = figure.segments[s]
       const b = figure.segments[s + 1]
       const kind = figure.segKind?.[s / 2] ?? 0
-      const line = segmentLine(scene.state, scene.progress, starOf(a), starOf(b))
+      let line = segmentLine(scene.state, scene.progress, starOf(a), starOf(b))
+      let turn = 0
+      if (routed && kind === 0) {
+        const ignition = igniting.get(starOf(b))
+        if (ignition) {
+          // 通到的那颗正在点亮：等它变成四芒星，从已有的那一截金色接着描到头；没有那一截就从前一颗描起。
+          const drawnLine = igniteAt('star', ignition.ms).line
+          const had = ignition.started ? segmentLine([scene.state[starOf(a)] ?? -1, STATE_IN_PROGRESS], [0, ignition.from], 0, 1).fraction : 0
+          line = { look: 'progress', fraction: had + (1 - had) * drawnLine, towardA: false }
+          turn = had > 0 ? drawnLine : 1
+        } else if (legIsGold(scene.state, starOf(b))) line = { look: 'lit', fraction: 1, towardA: false }
+      }
       // 金段从点亮的一端画向学习中那颗：towardA 时把 a、b 对调。推荐路线始终从先到后。
       const [from, to] = line.towardA && !routed ? [b, a] : [a, b]
       const points = routeLeg(figure, px, py, from, to, endOf(from), endOf(to), k)
       if (!points) continue
-      const fraction = line.towardA && routed ? 0 : line.fraction
-      drawn.push({ points, look: line.look, fraction, kind, next: routed && kind === 0 && nextStar >= 0 && starOf(b) === nextStar && line.look !== 'lit' })
+      const fraction = line.fraction
+      drawn.push({ points, look: line.look, fraction, turn, kind, next: routed && kind === 0 && nextStar >= 0 && starOf(b) === nextStar && line.look !== 'lit' })
       segments?.push(...segmentsOf(points))
       stats.segments += 1
       if (line.look === 'lit') stats.litSegments += 1
@@ -403,14 +430,27 @@ export function drawFigures(
       stroke(faint.filter((d) => !gold.includes(d)), ink.lineReady, wide(LINE_LOOK.locked * LINE_LOOK.faint.width), [], LINE_LOOK.faint.alpha)
       stroke(gold, ink.lineWalked, wide(LINE_LOOK.locked * LINE_LOOK.faint.width), [], LINE_LOOK.faint.done)
       // 推荐路线：从先到后由细暗到粗亮。
-      const taper = (list: readonly Drawn[], colour: string, base: number) => {
-        ctx.globalAlpha = alpha
-        const width = R.width.map((share) => Math.max(1 / (dpr || 1), base * share * k) + FIGURE_HOVER.widthPx * glow) as unknown as Ramp
-        for (const d of list) drawTaper(ctx, d.points, colour, width, R.alpha)
+      const taper = (list: readonly Drawn[], colour: string, base: number, from = 0, to = 1, share = 1, even = 0) => {
+        if (to - from < 0.001 || share <= 0) return
+        ctx.globalAlpha = alpha * share
+        // even：离粗细明暗一致的那一截（学习中的金色）还有多近。
+        const width = R.width.map((s) => mix(Math.max(1 / (dpr || 1), base * s * k) + FIGURE_HOVER.widthPx * glow, wide(LINE_LOOK.progress), even)) as unknown as Ramp
+        const ink = R.alpha.map((a) => mix(a, 1, even)) as unknown as Ramp
+        for (const d of list) {
+          const path = from > 0 || to < 1 ? measurePath(d.points) : null
+          drawTaper(ctx, path ? pathBetween(path, path.total * from, path.total * to) : d.points, colour, cutRamp(width, from, to), cutRamp(ink, from, to))
+        }
       }
-      taper([...of('ready'), ...of('locked'), ...of('progress')], ink.lineReady, LINE_LOOK.ready)
+      const turning = main.filter((d) => d.turn > 0)
+      const going = of('progress').filter((d) => d.turn === 0)
+      taper([...of('ready'), ...of('locked'), ...going], ink.lineReady, LINE_LOOK.ready)
+      for (const d of turning) {
+        taper([d], ink.lineReady, LINE_LOOK.ready, 0, d.fraction, 1 - d.turn)
+        taper([d], ink.lineReady, LINE_LOOK.ready, d.fraction, 1)
+      }
       taper(of('lit'), ink.lineWalked, LINE_LOOK.lit)
-      stroke(walkedOf(of('progress')), ink.lineWalked, wide(LINE_LOOK.progress))
+      for (const d of turning) taper([d], ink.lineWalked, LINE_LOOK.lit, 0, d.fraction, 1, 1 - d.turn)
+      stroke(walkedOf(going), ink.lineWalked, wide(LINE_LOOK.progress))
       ctx.setLineDash([])
       const flow = frame.attention?.flow
       const light = flow?.lights.get(figure.nebula)
