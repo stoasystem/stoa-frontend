@@ -10,7 +10,7 @@ import { I18nextProvider } from 'react-i18next'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
-import { regionById, subjectRegionProgress } from '@/features/starmap/constellation/regions'
+import { numberedRegions, regionById } from '@/features/starmap/constellation/regions'
 import { MapExtrasProvider } from '@/features/starmap/fold/mapExtras'
 import { LightingEventsProvider } from '@/features/starmap/lighting/readModelLighting'
 import { onceKey } from '@/features/starmap/onboarding/shownOnce'
@@ -40,7 +40,7 @@ vi.mock('@/services/practice/practiceApi', async (original) => ({
 
 const OWNER = 'student-junior-map'
 const words = en.junior
-const PLACES = subjectRegionProgress({ stars: [] }, 'math').map(({ region }) => region.regionId)
+const PLACES = numberedRegions('math').map((region) => region.regionId)
 const LEARNED = PLACES.slice(0, 3)
 const NEXT = PLACES[3]
 /** Not among the five. */
@@ -161,7 +161,7 @@ describe('the path', () => {
       'Patterns & logic: learned',
       `Quantities: you are here, 0 of ${unitsOf(NEXT).length} stars lit`,
       'Fractions: still to come',
-      'Ratios & percent: still to come',
+      'Powers & roots: still to come',
     ])
     expect(stops().map((stop) => stop.getAttribute('aria-current'))).toEqual([null, null, 'step', null, null])
     // And in shapes: a tick, a larger one, a dotted line to those to come.

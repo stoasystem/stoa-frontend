@@ -19,6 +19,7 @@ import { orderedStars, type Star, type StarMap } from '@/features/starmap/model/
 import { startHereOf } from '@/features/starmap/onboarding/StartHere'
 import type { SceneData } from '@/features/starmap/render/types'
 import i18n from '@/i18n'
+import { onEveryRoute } from './starmapTreeRoutes'
 import { lightFirst, sky137, unitsOf, type StarPatch } from '../fakes/constellationSky137'
 import { fakeClock, recordingRenderer, THEME } from './starmapHarness'
 
@@ -61,7 +62,7 @@ function treeOf(map: StarMap): { next: string | null; bands: Map<string, string>
   )
   const ships = container.querySelectorAll('[data-tree-ship]').length
   const next = container.querySelector('[aria-current="step"]')?.getAttribute('data-tree-node') ?? null
-  const bands = new Map([...container.querySelectorAll('li[data-tree-band]')].map((li) => [li.querySelector('[data-tree-node]')!.getAttribute('data-tree-node')!, li.getAttribute('data-tree-band')!]))
+  const bands = new Map(onEveryRoute(() => [...container.querySelectorAll('li[data-tree-band]')].map((li) => [li.querySelector('[data-tree-node]')!.getAttribute('data-tree-node')!, li.getAttribute('data-tree-band')!] as const), container).flat())
   expect(ships).toBe(next === null ? 0 : 1)
   unmount()
   return { next, bands }
@@ -99,7 +100,7 @@ function glowsOf(map: StarMap): Map<string, string> {
   return glows
 }
 
-/** 对准这座时，读屏念「下一步」（带推荐标记的念「推荐下一步」）的那几颗。 */
+/** 落到这座的地面上时（#859），读屏念「当前一步」的那几处，土拨鼠也站在那里。 */
 function saidNextIn(map: StarMap, regionId: string): string[] {
   const clock = fakeClock()
   const { container, unmount } = render(
@@ -115,9 +116,8 @@ function saidNextIn(map: StarMap, regionId: string): string[] {
     for (let i = 0; i < 20; i += 1) clock.advance(50)
   })
   const own = new Set(map.stars.filter((star) => star.nebulaId === regionId).map((star) => star.unitId))
-  const words = ['next', 'recommended'].map((key) => `, ${i18n.t(`starmap:marker.${key}`)}`)
-  const said = [...container.querySelectorAll<HTMLElement>('a[data-unit]')]
-    .filter((a) => own.has(a.dataset.unit!) && words.some((word) => a.textContent!.includes(word)))
+  const said = [...container.querySelectorAll<HTMLElement>('button[data-unit]')]
+    .filter((a) => own.has(a.dataset.unit!) && a.getAttribute('aria-current') === 'step')
     .map((a) => a.dataset.unit!)
   unmount()
   return said

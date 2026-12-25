@@ -21,7 +21,8 @@
  * A horizon chapter has the way to each constellation it builds on, and a last
  * step from there.
  */
-import { allBefore, directNeeds } from '@/features/starmap/fold/dependencies'
+import { directNeeds } from '@/features/starmap/fold/dependencies'
+import { allBefore } from '@/features/starmap/routes/routeOrder'
 import { PLANET, type RouteStep } from '@/features/starmap/lighthouse/treeRoute'
 
 export type Course = {

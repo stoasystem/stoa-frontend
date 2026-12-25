@@ -4,7 +4,8 @@
  * geometry is `surfaceGeometry.ts`'s; how it looks is docs/adr/0008 and the
  * drawings approved on #859.
  */
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useRef, type ReactNode } from 'react'
+import { Crafts, LandingClouds, LandingGround, LandingSpace } from '@/features/starmap/surface/LandingScene'
 import { goldShare, UNTOUCHED, type PlaceProgress } from '@/features/starmap/surface/progress'
 import type { SurfaceInput } from '@/features/starmap/surface/geometry/types'
 import { SurfaceAloft, SurfaceGround } from '@/features/starmap/surface/SurfaceGround'
@@ -13,6 +14,7 @@ import { SurfacePlaceButton } from '@/features/starmap/surface/SurfacePlaceButto
 import { SurfaceRoute } from '@/features/starmap/surface/SurfaceRoute'
 import { SurfaceSky } from '@/features/starmap/surface/SurfaceSky'
 import { surfacePlanetOf } from '@/features/starmap/surface/themes'
+import { useLanding } from '@/features/starmap/surface/useLanding'
 import '@/features/starmap/surface/surface.css'
 
 export type PlanetSurfaceProps = Omit<SurfaceInput, 'planet'> & {
@@ -27,9 +29,15 @@ export type PlanetSurfaceProps = Omit<SurfaceInput, 'planet'> & {
   onSelect: (id: string) => void
   /** Over the sky, and scrolls away with the ground: the header. */
   children?: ReactNode
+  /** Comes down to the planet first, about three seconds; read when it mounts. Any press, key or turn of the wheel skips the rest. */
+  landing?: boolean
+  /** Once, when the landing is over: at its end, at a skip, or at once where there is none to see (reduced motion, a page in the background). */
+  onLanded?: () => void
 }
 
-export function PlanetSurface({ subjectId, name, places, progress, selectedId, currentId, onSelect, width, height, layout, reserved, children }: PlanetSurfaceProps) {
+export function PlanetSurface({ subjectId, name, places, progress, selectedId, currentId, onSelect, width, height, layout, reserved, children, landing = false, onLanded }: PlanetSurfaceProps) {
+  const root = useRef<HTMLDivElement>(null)
+  const flying = useLanding(root, landing, onLanded)
   const planet = surfacePlanetOf(subjectId)
   // By value: a parent that builds its places anew on every render does not make the ground be worked out again.
   const key = JSON.stringify({ places, planet, width, height, layout, reserved } satisfies SurfaceInput)
@@ -38,9 +46,13 @@ export function PlanetSurface({ subjectId, name, places, progress, selectedId, c
   const at = (id: string) => progress[id] ?? UNTOUCHED
   const phone = layout === 'phone'
   const top = Math.round(horizon.y - horizon.r)
+  const routes = legs.map((leg) => (
+    <SurfaceRoute key={leg.to} leg={leg} from={sites[leg.to - 1]} to={sites[leg.to]} thick={phone ? 1 : 1.25} gold={goldShare(at(sites[leg.to - 1].id), at(sites[leg.to].id))} />
+  ))
   return (
-    <div className="planet-surface" data-surface="sky" data-planet={planet} data-archipelago={geometry.archipelago || undefined} style={{ width, height }}>
+    <div ref={root} className="planet-surface" data-surface="sky" data-planet={planet} data-archipelago={geometry.archipelago || undefined} data-landing={flying || undefined} style={{ width, height }}>
       <SurfaceSky planet={planet} width={width} height={height} phone={phone} top={top} bottom={Math.round(top + (phone ? (26 * width) / 390 : (96 * width) / 1440))} />
+      {flying ? <LandingSpace subjectId={subjectId} planet={planet} width={width} height={height} phone={phone} /> : null}
       {/* A place reached by keyboard comes to rest clear of the header and of what lies over the foot. */}
       <div className="planet-surface__scroll" style={{ scrollPaddingTop: Math.min(reserved.top, 72), scrollPaddingBottom: reserved.bottom }}>
         <div style={{ position: 'relative', width, height: geometry.height }}>
@@ -56,11 +68,11 @@ export function PlanetSurface({ subjectId, name, places, progress, selectedId, c
             focusable="false"
           >
             <SurfaceGround planet={planet} geometry={geometry} />
-            {legs.map((leg) => (
-              <SurfaceRoute key={leg.to} leg={leg} from={sites[leg.to - 1]} to={sites[leg.to]} thick={phone ? 1 : 1.25} gold={goldShare(at(sites[leg.to - 1].id), at(sites[leg.to].id))} />
-            ))}
-            <SurfaceAloft planet={planet} geometry={geometry} />
+            {routes}
+            <SurfaceAloft planet={planet} geometry={geometry} crafts={!landing} />
           </svg>
+          {flying ? <LandingGround planet={planet} geometry={geometry} screen={height} routes={routes} /> : null}
+          {landing ? <Crafts planet={planet} geometry={geometry} flying={flying} /> : null}
           {children}
           <ol className="planet-surface__places" aria-label={name}>
             {sites.map((site, i) => (
@@ -79,6 +91,7 @@ export function PlanetSurface({ subjectId, name, places, progress, selectedId, c
           </ol>
         </div>
       </div>
+      {flying ? <LandingClouds width={width} height={height} phone={phone} /> : null}
     </div>
   )
 }

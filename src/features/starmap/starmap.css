@@ -231,6 +231,31 @@
   opacity: 0.14;
 }
 
+/* 星座在航线上的编号（#859）：冷色小圆片，不用金色。 */
+.starmap-tree-number {
+  border: 1px solid var(--line-ready);
+  border-radius: 50%;
+  background: var(--sky);
+  color: var(--on-sky-text);
+  font-size: 11px;
+  font-weight: var(--type-label-weight);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 下一步所在的那条航线：与星球外那圈同一个记号。 */
+.starmap-route-next {
+  fill: none;
+  stroke: var(--lit);
+  stroke-width: var(--tree-ring, 1.5px);
+  stroke-dasharray: 2.5 2;
+}
+
+/* Under a phone's open lighthouse chat the map's corner buttons come up to where the route buttons are: these step aside until it is folded. What they announce stays. */
+:has([data-lighthouse-drawer]) > [data-route-bar] > div {
+  visibility: hidden;
+}
+
 /* 学科行星上空的轨道。 */
 .starmap-tree-orbit {
   stroke: var(--accent-on-sky);

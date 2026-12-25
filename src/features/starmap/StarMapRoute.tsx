@@ -230,19 +230,21 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   )
   // Back from a scene, focus goes back to the cluster it opened, when nothing else has it.
   const openedCluster = useRef<string | null>(null)
+  const openRegion = clusterId ?? (routeTarget.layer === 'map' ? null : routeTarget.nebulaId)
   useEffect(() => {
-    if (clusterId) {
-      openedCluster.current = clusterId
+    if (openRegion) {
+      openedCluster.current = openRegion
       return
     }
     const opened = openedCluster.current
     openedCluster.current = null
     if (!opened) return
-    const link = document.querySelector<HTMLElement>(`[data-nebula-link="${CSS.escape(opened)}"]`)
+    const id = CSS.escape(opened)
+    const link = document.querySelector<HTMLElement>(`[data-tree-node="${id}"]`) ?? document.querySelector<HTMLElement>(`[data-nebula-link="${id}"]`)
     const active = document.activeElement
     // 卡 137：回到全景时焦点可能落在舞台上（点掉的链接已不在了），一样交还给那个星座。
     if (link && (active === null || active === document.body || active.matches('[data-starmap-stage]'))) link.focus({ preventScroll: true })
-  }, [clusterId])
+  }, [openRegion])
 
   // Panned to another galaxy: the route (and with it the header and the switcher) follows, in place.
   const onCentreGalaxy = useCallback(
@@ -270,6 +272,8 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
     const wish = (location.state as Partial<CarouselWish> | null)?.carouselTo
     return typeof wish === 'string' ? { regionId: wish, at: 0 } : null
   })
+  // From one subject's constellation tree to what it is tied to in another (#868), or from the search: that subject's tree, with it picked if it is one.
+  const [treePick, setTreePick] = useState<{ id: string | null; at: number } | null>(null)
   const onJump = useCallback(
     (jump: JumpTarget) => {
       const { regionId } = jump
@@ -283,11 +287,10 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
         navigate({ pathname: pathForTarget(subject, { layer: 'map' }), search: kept })
       }
       setTurnTo({ regionId, at: Date.now() })
+      if (tier === 'full') setTreePick({ id: regionId, at: Date.now() })
     },
-    [map, navigate, kept, clusterId, topicId],
+    [map, navigate, kept, clusterId, topicId, tier],
   )
-  // From one subject's constellation tree to what it is tied to in another (#868): that subject's tree, with it picked if it is one.
-  const [treePick, setTreePick] = useState<{ id: string | null; at: number } | null>(null)
   const onTreePicked = useCallback(() => setTreePick(null), [])
   const onTreeAcross = useCallback(
     (subject: string, id?: string) => {

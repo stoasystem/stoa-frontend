@@ -15,13 +15,14 @@ import { Button } from '@/components/base'
 import { M3_COMMON_BUTTON } from '@/components/base/sizes'
 import { WAY_FIRST, WAY_TEXT } from '@/features/starmap/components/bubbleWays'
 import { Fraction } from '@/components/common/Numerals'
-import { regionById, regionProgress, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
+import { regionById, regionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import { regionMembers, withoutStar } from '@/features/starmap/components/RegionShell'
 import { subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { clusterPath } from '@/features/starmap/view/layers'
 import { cn } from '@/lib/utils'
-import { dotLook, groupBySector } from '@/features/starmap/components/constellationDots'
+import { dotLook } from '@/features/starmap/components/constellationDots'
+import { routeProgress, type RouteProgress } from '@/features/starmap/routes/subjectRoutes'
 
 
 type Neighbour = { regionId: string; label: string; aria: string; otherSubject: boolean }
@@ -65,9 +66,9 @@ export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, o
   const members = regionMembers(map, regionId)
   const progress = region ? regionProgress(map, regionId) : null
   const lit = members.filter((s) => s.state === 'lit').length
-  // 位置：本学科在天空里有星的星座区，按学习顺序。
-  const inSubject = subjectRegionProgress(map, subjectId).filter((p) => p.total > 0)
-  const index = inSubject.findIndex((p) => p.region.regionId === regionId)
+  // 位置：它在哪条航线、是那条上的第几座，与星座树上的编号同一个数（#859）。
+  const routes = routeProgress(map, subjectId)
+  const own = routes.find(({ route }) => route.regionIds.includes(regionId))
   const name = region ? t(region.nameKey) : (nebula?.name ?? regionId)
   const subjectName = (id: string) => map.subjects.find((s) => s.subjectId === id)?.name ?? id
 
@@ -153,9 +154,9 @@ export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, o
         )}
         style={{ top: titleTop }}
       >
-        {region && index >= 0 && (
+        {region && own && (
           <p data-carousel-position className="sr-only">
-            {t('carousel138.position', { sector: t(region.sectorNameKey), index: index + 1, count: inSubject.length })}
+            {t('carousel138.position', { sector: own.route.nameKey ? t(own.route.nameKey) : subjectName(subjectId), index: own.route.regionIds.indexOf(regionId) + 1, count: own.route.regionIds.length })}
           </p>
         )}
         <ConstellationIndex
@@ -234,7 +235,7 @@ export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, o
             {t('carousel138.zoomIn')}
           </Button>
         </div>
-        <CarouselDots progress={inSubject} current={regionId} />
+        <CarouselDots routes={routes} current={regionId} />
       </div>
     </>
   )
@@ -246,13 +247,13 @@ function segmentStyle(star: Star): CSSProperties {
   return { background: 'var(--shell136-line-strong)' }
 }
 
-/** 位置圆点：一座一个，按分区分组；正中那座大一号，收集完实心，学了一部分空心金圈。只给眼睛看，位置读屏读卡上的第几座。 */
-function CarouselDots({ progress, current }: { progress: RegionProgress[]; current: string }) {
+/** 位置圆点：一座一个，按航线分组；正中那座大一号，收集完实心，学了一部分空心金圈。只给眼睛看，位置读屏读卡上的第几座。 */
+function CarouselDots({ routes, current }: { routes: RouteProgress[]; current: string }) {
   return (
     <div aria-hidden="true" data-carousel-dots className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-      {groupBySector(progress).map((group) => (
-        <span key={group[0].region.regionId} className="flex items-center gap-1.5">
-          {group.map((p) => {
+      {routes.map(({ route, rows }) => (
+        <span key={route.id} className="flex items-center gap-1.5">
+          {rows.map((p) => {
             const here = p.region.regionId === current
             return <span key={p.region.regionId} data-dot={p.region.regionId} data-here={here || undefined} className={cn('block rounded-full', here ? 'size-3' : 'size-2')} style={dotLook(p, here)} />
           })}

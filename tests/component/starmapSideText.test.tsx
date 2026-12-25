@@ -10,15 +10,15 @@ import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { regionMembers } from '@/features/starmap/components/RegionShell'
 import { STAR_TITLE_ID } from '@/features/starmap/components/StarCard'
 import { StarMapView } from '@/features/starmap/components/StarMapView'
-import { subjectRegionProgress } from '@/features/starmap/constellation/regions'
 import { projectStarMap } from '@/features/starmap/readModelSource'
+import { routeProgress } from '@/features/starmap/routes/subjectRoutes'
 import type { LayerTarget } from '@/features/starmap/view/layers'
 import i18n from '@/i18n'
 import { fakeLayout } from '../fakes/layout'
 import { fakeClock, recordingRenderer } from './starmapHarness'
 
 const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
-const regions = subjectRegionProgress(map, 'math').filter((p) => p.total > 0).map((p) => p.region.regionId)
+const regions = routeProgress(map, 'math').flatMap(({ rows }) => rows.map((p) => p.region.regionId))
 const HERE = 'math-circles-similarity-trig'
 const at = regions.indexOf(HERE)
 const stars = regionMembers(map, HERE)
@@ -38,6 +38,7 @@ beforeEach(async () => {
   layout = fakeLayout({
     '[data-star-card]': [900, 90, 360, 400],
     '[data-starmap-top-tools], [data-starmap-top-tools] *': [1000, 16, 250, 120],
+    '[data-starmap-top-where], [data-starmap-top-where] *': [24, 16, 300, 120],
     '[data-starmap-trail], [data-starmap-trail] *': [24, 16, 300, 40],
     '[data-constellation-nav] *': [300, 700, 120, 44],
     '[data-starmap-stage], [data-starmap-stage] canvas': [0, 0, 1280, 800],
@@ -142,7 +143,9 @@ describe('the star card', () => {
     // Only its lower edge is on the way.
     expect(card()!.style.clipPath).toMatch(/^inset\(0px 0px \d/)
     expect(card()!.style.transform).toBe('')
-    expect($('[data-motion-copy] [data-region-heading]')).not.toBeNull()
+    // The name of the constellation is at the left, over its ground, and stays (#859).
+    expect($('[data-motion-copy] [data-starmap-tools-row]')).not.toBeNull()
+    expect($('[data-motion-copy] [data-region-heading]')).toBeNull()
     expect(x(layer('[data-starmap-crumb-nebula]', 'in'))).toBeGreaterThan(0)
     await pass(1000)
     expect(card()!.style.clipPath).toBe('')

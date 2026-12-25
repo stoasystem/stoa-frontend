@@ -19,7 +19,8 @@ import { CONSTELLATIONS, REGIONS_137, SECTORS_137 } from '@/features/starmap/con
 import { SHORT_NAMES } from '@/features/starmap/constellation/shortNames.data'
 import type { ConstellationData, ConstellationFigure, FigurePoint, RegionData } from '@/features/starmap/constellation/constellationTypes'
 import type { SupportedLanguage } from '@/i18n/languages'
-import { nextStepOf, SUBJECT_CYCLE, subjectRegionProgress } from '@/features/starmap/constellation/regions'
+import { nextStepOf, SUBJECT_CYCLE } from '@/features/starmap/constellation/regions'
+import { routeProgress, routesOf } from '@/features/starmap/routes/subjectRoutes'
 import { normalSubjectId } from '@/lib/subjects'
 
 /** 以相邻两颗星的典型间距为 1 的调参。 */
@@ -364,7 +365,7 @@ export function landscapeConstellationSky<T extends Arrangeable>(map: T): T {
 }
 
 /**
- * 卡 138 A：转盘的天空。各学科按 SUBJECT_CYCLE 排成一条带子，学科里的星座区按重组表顺序（学习顺序）
+ * 卡 138 A：转盘的天空。各学科按 SUBJECT_CYCLE 排成一条带子，学科里的星座区一条航线接一条、按编号的次序（#859）
  * 一座一格；每座按自己的外框等比缩放进同样大的格子（宽高比同正中星座框），不再共用最大天区的格子。
  * 相邻两座的格心相距 step 个格宽，学科之间多空 subjectGap 座，首尾相接处也一样，转到头时邻科不露出来。
  */
@@ -390,7 +391,10 @@ export function carouselConstellationSky<T extends Arrangeable>(map: T): T {
   for (const star of map.stars) grow(star.nebulaId, star.x, star.y, star.x, star.y)
   for (const figure of map.figures) if (boxes.has(figure.nebulaId)) grow(figure.nebulaId, figure.box.x0, figure.box.y0, figure.box.x1, figure.box.y1)
   const rank = new Map(map.nebulae.map((n, i) => [n.topicId, i]))
-  const all = [...boxes.values()].sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity))
+  // 不在任何航线上的天区（没有星座区的学科）按原来的次序接在后面。
+  const number = new Map(SUBJECT_CYCLE.flatMap((subject) => routesOf(subject).flatMap((route) => route.regionIds)).map((id, i) => [id, i]))
+  const placeOf = (id: string) => number.get(id) ?? number.size + (rank.get(id) ?? rank.size)
+  const all = [...boxes.values()].sort((a, b) => placeOf(a.id) - placeOf(b.id))
   const cycle: readonly string[] = SUBJECT_CYCLE
   const firstSeen = [...new Set(all.map((b) => b.subject))]
   const place = (subject: string) => {
@@ -431,7 +435,7 @@ export function carouselConstellationSky<T extends Arrangeable>(map: T): T {
 export function carouselHome(map: Pick<StarMap, 'stars' | 'nebulae' | 'subject'>, subjectId: string): string | null {
   const step = nextStepOf(map, subjectId)
   if (step) return step.region?.regionId ?? step.star.nebulaId
-  return subjectRegionProgress(map, subjectId).find((p) => p.total > 0)?.region.regionId ?? null
+  return routeProgress(map, subjectId)[0]?.rows[0].region.regionId ?? null
 }
 
 /** 卡 143：有这一语的短名才带上 shortName。 */

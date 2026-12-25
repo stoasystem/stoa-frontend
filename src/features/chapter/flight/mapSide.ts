@@ -51,6 +51,9 @@ export function mapSide(map: LiveMap, unitId: string): MapSide | null {
   // Not the sky (that is the picture), and not the links that stand in for the stars.
   for (const canvas of copy.surface.querySelectorAll('canvas')) canvas.remove()
   copy.surface.querySelector('[data-nebula]')?.closest('nav')?.remove()
+  // Nor the ground of a constellation: the picture is a copy of it already. Its header stays.
+  for (const part of copy.surface.querySelectorAll('.planet-surface__sky, .planet-surface__ground, .planet-surface__places, .planet-landing')) part.remove()
+  for (const part of copy.surface.querySelectorAll<HTMLElement>('.planet-surface')) part.style.background = 'none'
   const twin = copy.surface.querySelector<HTMLElement>('[data-starmap-stage]')
   for (let ground: HTMLElement | null = twin; ground; ground = ground.parentElement) ground.style.background = 'none'
   // The search stands in the bar, which stays: only the other page's has none.

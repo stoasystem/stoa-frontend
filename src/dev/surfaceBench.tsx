@@ -10,11 +10,13 @@
  *   select=<n>               the n-th place picked, from 1; 0 for none
  *   bare=1                   without this page's own controls
  *   card=0                   without the stand-ins for header, card and ask bar
+ *   landing=1                comes down to the planet first; "Land again" plays it once more
+ *   at=<ms>                  with landing: stopped at that moment
  *
  * Offline like the other benches (`takePageOffline()`, #135). Not a product
  * screen, so its words are not translated.
  */
-import { StrictMode, useState } from 'react'
+import { StrictMode, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { takePageOffline } from '@/dev/preview/offline'
 import type { ProgressExample } from '@/dev/surfaceData'
@@ -25,6 +27,9 @@ const lang = (params.get('lang') ?? 'en') as SupportedLanguage
 const example = (params.get('progress') ?? 'start') as ProgressExample
 const [width, height] = (params.get('size') ?? '1440x900').split('x').map(Number)
 const overview = params.get('overview')
+
+const landing = params.get('landing') === '1'
+const at = params.get('at')
 
 const SIZES = ['1440x900', '1280x800', '1024x768', '390x844', '360x640']
 const SUBJECTS = ['math', 'english', 'german', 'physics']
@@ -61,7 +66,7 @@ async function start() {
     )
   }
 
-  function Controls() {
+  function Controls({ onLand }: { onLand: () => void }) {
     return (
       <div className="flex flex-wrap gap-4 p-3 text-sm">
         {overview ? (
@@ -75,6 +80,11 @@ async function start() {
         <button type="button" className="underline" onClick={() => go({ overview: overview ? null : region.subjectId })}>
           {overview ? 'One constellation' : 'All of this subject'}
         </button>
+        {overview ? null : (
+          <button type="button" className="underline" onClick={onLand}>
+            {landing && at === null ? 'Land again' : 'Land'}
+          </button>
+        )}
       </div>
     )
   }
@@ -111,8 +121,20 @@ async function start() {
     const name = constellationName(shown.id, lang)
     const furnished = params.get('card') !== '0' && !still
     const phone = width < 768
+    const lands = landing && !still
+    const [landed, setLanded] = useState(!lands)
+    const box = useRef<HTMLDivElement>(null)
+    // Every beat of the landing is an animation of the browser's own, on one clock: all of them stopped at one moment are that frame.
+    useEffect(() => {
+      if (!lands || at === null) return
+      for (const animation of box.current?.getAnimations({ subtree: true }) ?? []) {
+        if (animation.id !== 'landing') continue
+        animation.pause()
+        animation.currentTime = Number(at)
+      }
+    }, [lands])
     return (
-      <div className="relative" style={{ width, height }}>
+      <div ref={box} className="relative" data-landed={landed || undefined} style={{ width, height }}>
         <PlanetSurface
           {...canvasOf(width, height)}
           subjectId={shown.subjectId}
@@ -122,10 +144,12 @@ async function start() {
           selectedId={still ? null : selected}
           currentId={currentId}
           onSelect={setSelected}
+          landing={lands}
+          onLanded={() => setLanded(true)}
         >
           <Header name={name} learned={places.filter(({ id }) => progress[id].state === 'lit').length} total={places.length} />
         </PlanetSurface>
-        {furnished && selected ? (
+        {furnished && landed && selected ? (
           <Slab style={phone ? { left: 12, right: 12, bottom: 72, height: 88 } : { right: 24, top: 236, width: 340, height: 320 }}>{places.find(({ id }) => id === selected)?.name ?? ''}</Slab>
         ) : null}
         {furnished ? <Slab style={phone ? { left: 12, right: 12, bottom: 12, height: 48 } : { left: '27.8%', right: '27.8%', bottom: 20, height: 48 }}>Ask</Slab> : null}
@@ -153,10 +177,21 @@ async function start() {
     )
   }
 
+  function Bench() {
+    const [turn, setTurn] = useState(0)
+    // From a still picture the address changes, so that it can be passed on; after that it only plays again.
+    const land = () => (landing && at === null ? setTurn(turn + 1) : go({ landing: '1', at: null }))
+    return (
+      <>
+        {params.get('bare') === '1' ? null : <Controls onLand={land} />}
+        {overview ? <Overview subject={overview} /> : <Ground key={turn} shown={region} />}
+      </>
+    )
+  }
+
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      {params.get('bare') === '1' ? null : <Controls />}
-      {overview ? <Overview subject={overview} /> : <Ground shown={region} />}
+      <Bench />
     </StrictMode>,
   )
 }

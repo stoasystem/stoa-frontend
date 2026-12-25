@@ -10,6 +10,7 @@
  */
 import { CONSTELLATIONS, REGIONS_137 } from '@/features/starmap/constellation/constellationSky.data'
 import { subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
+import { routesFrom } from '@/features/starmap/routes/routeOrder'
 import { normalSubjectId } from '@/lib/subjects'
 
 /** 一个星座区。名字都是 i18n 键（带命名空间，可直接交给 t）。 */
@@ -141,11 +142,18 @@ export function nextStarOf<S extends Pick<Star, 'state' | 'recommendation'>>(mem
   return members.find(isRecommended) ?? members.find((s) => s.state === 'in_progress') ?? members.find((s) => s.state !== 'lit') ?? null
 }
 
+/** 一个学科的星座区，一条航线接一条，按编号的次序：学生在图上看到的先后。 */
+const byNumber = new Map([...bySubject].map(([key, regions]) => [key, routesFrom(regions).flatMap(({ regionIds }) => regionIds.map((id) => byId.get(id)!))]))
+export function numberedRegions(subjectId: string): readonly ConstellationRegion[] {
+  return byNumber.get(subjectKey(subjectId)) ?? []
+}
+
 /** region 为 null：这颗星不在任何星座区里（没有星座区的学科）。 */
 export type NextStep = { region: ConstellationRegion | null; star: Star }
 
 /**
- * 一个学科的下一步：推荐标记所在的那座和它的下一颗；没有推荐标记时是重组表里第一座没学完的。
+ * 一个学科的下一步：推荐标记所在的那座和它的下一颗；没有推荐标记时按航线和编号的次序（#859）
+ * 取第一座没学完的。
  * 全部点亮为 null。没有星座区的学科，在它全部的星里按同一条规则取。
  */
 export function nextStepOf(map: Pick<StarMap, 'stars' | 'nebulae' | 'subject'>, subjectId: string): NextStep | null {
@@ -156,7 +164,7 @@ export function nextStepOf(map: Pick<StarMap, 'stars' | 'nebulae' | 'subject'>, 
     const region = regionOfStar(recommended)
     return { region, star: (region && nextStarOf(membersOf(map, region))) ?? recommended }
   }
-  for (const region of bySubject.get(key) ?? []) {
+  for (const region of numberedRegions(subjectId)) {
     const star = nextStarOf(membersOf(map, region))
     if (star) return { region, star }
   }

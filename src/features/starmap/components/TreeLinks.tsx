@@ -20,6 +20,8 @@ export type TreeLink = {
   /** Learnt, or presumed so. */
   known: boolean
   horizon?: boolean
+  /** The name of the route it is on, where that is not the one shown (#859). */
+  route?: string
   /** Set when it is in the other subject. */
   subject?: { name: string; body: PlanetBody }
   /** Set when it stands for several of that subject at once, in a hint. */
@@ -64,6 +66,25 @@ export function LinkLine({ link, height, stacked = false, onGo, label, ...data }
     >
       {inside}
       {!stacked && <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-type-dim" />}
+    </button>
+  )
+}
+
+/** What it is tied to on another route, as one sentence: no line is drawn there, this is the way over. */
+export function RouteLine({ link, height, text, onGo, ...data }: { link: TreeLink; height: number; text: string; onGo: () => void; 'data-tree-needs-elsewhere'?: string; 'data-tree-leads-elsewhere'?: string }) {
+  return (
+    <button
+      {...data}
+      type="button"
+      onClick={onGo}
+      className="flex w-full shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--corner-list)] border-0 bg-transparent px-1 text-left hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      style={{ height }}
+    >
+      <span className="grid w-4 shrink-0 place-items-center">
+        <LinkMark link={link} />
+      </span>
+      <span className="min-w-0 flex-1 t-meta leading-[17px] text-type-secondary">{text}</span>
+      <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-type-dim" />
     </button>
   )
 }

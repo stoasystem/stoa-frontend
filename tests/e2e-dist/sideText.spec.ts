@@ -61,13 +61,13 @@ for (const [name, size] of [
     const planet = await drawn(page, PLANET)
     await hold(page)
     await page.locator('[data-constellation-step="next"]').click()
-    await step(page, 60)
+    await step(page, 20)
     const [old, fresh] = [(await drawn(page, OUT))!, (await drawn(page, IN))!]
     expect(old.x).toBeLessThan(home.x)
     expect(old.opacity).toBeGreaterThan(0)
     expect(old.opacity).toBeLessThan(1)
     expect(Math.min(old.opacity, fresh.opacity)).toBeLessThan(0.3)
-    await step(page, 60)
+    await step(page, 80)
     const midway = (await drawn(page, IN))!
     const beside = await drawn(page, PLANET)
     await step(page, 1200)
@@ -112,7 +112,9 @@ test('the star card, wide: it takes the place of the stack, and gives it back', 
   await expect(page.locator(`${CARD} [data-star-primary]`)).toBeEnabled()
   await expect(page.locator(`${TOOLS}:not([data-motion-copy])`)).toBeHidden()
   await step(page, 40)
-  await expect(page.locator('[data-motion-copy] [data-region-heading]')).toHaveCount(1)
+  // The constellation's name is at the left, over its ground, and stays: only the tools make way (#859).
+  await expect(page.locator('[data-motion-copy] [data-starmap-tools-row]')).toHaveCount(1)
+  await expect(page.locator('[data-motion-copy] [data-region-heading]')).toHaveCount(0)
   await step(page, 60)
   await expect(page.locator(CARD)).toHaveCSS('clip-path', /inset/)
   // It is measured where it will be, from the first.

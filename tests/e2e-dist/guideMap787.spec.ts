@@ -19,51 +19,17 @@ import { StudentWorld } from './support/student'
 type Box = { x: number; y: number; width: number; height: number }
 const meets = (a: Box, b: Box) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
 
-/** The constellation is only on the canvas: the texts and lines drawn on it in its last frame, in the canvas's px. */
-const WATCH_CANVAS = `(() => {
-  const seen = (window.lastDrawn = { frame: 0, names: [], lines: [] })
-  const pen = CanvasRenderingContext2D.prototype
-  const place = (context, x, y) => {
-    const m = context.getTransform()
-    const ratio = window.devicePixelRatio || 1
-    return { x: (m.a * x + m.e) / ratio, y: (m.d * y + m.f) / ratio }
-  }
-  const watch = (method, note) => {
-    const draw = pen[method]
-    pen[method] = function (...args) {
-      if (this.canvas.isConnected && this.globalAlpha > 0.05) {
-        const frame = document.timeline.currentTime
-        if (frame !== seen.frame) Object.assign(seen, { frame, names: [], lines: [] })
-        note(this, ...args)
-      }
-      return draw.apply(this, args)
-    }
-  }
-  let from = null
-  watch('fillText', (context, text, x, y) => {
-    const { width, actualBoundingBoxAscent: up, actualBoundingBoxDescent: down } = context.measureText(text)
-    const left = context.textAlign === 'center' ? x - width / 2 : context.textAlign === 'right' || context.textAlign === 'end' ? x - width : x
-    seen.names.push({ ...place(context, left, y - up), width, height: up + down })
-  })
-  watch('moveTo', (context, x, y) => (from = place(context, x, y)))
-  watch('lineTo', (context, x, y) => {
-    const to = place(context, x, y)
-    if (from) seen.lines.push({ from, to })
-    from = to
-  })
-})()`
-
-/** A line ends this far from its star's middle: this much round every point of the route covers the stars too. */
-const STAR = 16
-
-/** The constellation as drawn now, in the window's px: its stars' names, and its route with the stars on it. */
-async function drawnZone(page: Page) {
-  const stage = (await page.locator('[data-starmap-stage]').boundingBox())!
-  const { names, lines } = (await page.evaluate('window.lastDrawn')) as { names: Box[]; lines: { from: { x: number; y: number }; to: { x: number; y: number } }[] }
-  const route = lines.flatMap(({ from, to }) =>
-    [0, 0.25, 0.5, 0.75, 1].map((t) => ({ x: stage.x + from.x + (to.x - from.x) * t - STAR, y: stage.y + from.y + (to.y - from.y) * t - STAR, width: 2 * STAR, height: 2 * STAR })),
-  )
-  return { names: names.map((name) => ({ ...name, x: stage.x + name.x, y: stage.y + name.y })), route }
+/** The constellation is its planet's ground (#859), which scrolls: the places that stay under the bubble however far it is scrolled, and how many there are. */
+async function groundUnder(page: Page, bubble: Box) {
+  const { reach, places } = await page.locator('.planet-surface__scroll').evaluate((scroller) => ({
+    reach: scroller.scrollHeight - scroller.clientHeight,
+    places: Array.from(scroller.querySelectorAll<HTMLElement>('button[data-unit]')).map((place) => {
+      const { x, y, width, height } = place.getBoundingClientRect()
+      return { name: place.textContent, box: { x, y: y + scroller.scrollTop, width, height } }
+    }),
+  }))
+  const covered = places.filter(({ box }) => meets(bubble, box) && meets(bubble, { ...box, y: box.y - reach })).map(({ name }) => name)
+  return { count: places.length, covered }
 }
 
 /** The planets' names the bubble cuts in half, of what the tree shows of them. */
@@ -163,10 +129,9 @@ async function expectClear(page: Page, id: string, target = true) {
   if (width < 768) {
     expect(await cutNames(page, box), `${id}: planets’ names cut in half`).toEqual([])
     if (['map.light', 'map.star', 'map.back'].includes(id)) {
-      const zone = await drawnZone(page)
-      expect(zone.route.length, `${id}: the route is drawn`).toBeGreaterThan(20)
-      expect(zone.names.length, `${id}: all six names are drawn`).toBeGreaterThanOrEqual(6)
-      for (const [what, boxes] of Object.entries(zone)) expect(boxes.filter((other) => meets(box, other)), `${id}: ${what} under the bubble`).toEqual([])
+      const { count, covered } = await groundUnder(page, box)
+      expect(count, `${id}: all six places are there`).toBeGreaterThanOrEqual(6)
+      expect(covered, `${id}: places that cannot be scrolled clear of the bubble`).toEqual([])
     }
   }
   await expect(page.locator('[data-cluster-landing], [data-context-tip], [data-start-here]')).toHaveCount(0)
@@ -180,7 +145,6 @@ async function toTheMap(page: Page, backend: MockBackend, locale: 'en' | 'de' = 
   world.locale = locale
   world.install()
   serveNewSky(backend)
-  await page.addInitScript(WATCH_CANVAS)
   await signInAsStudent(page, { guide: 'fresh' })
   await page.locator('[data-solar-planet="math"]').click()
   await expect(page).toHaveURL('/map/math')
@@ -317,7 +281,7 @@ const WATCH_BUBBLE = `(() => {
       const foot = bubble.querySelector('[data-motion-plate="end"]').getBoundingClientRect().bottom
       frames.push({ at, step: bubble.dataset.guideBubble, x, y, foot, opacity: Number(style.opacity), elements })
     }
-    const ringed = document.querySelector('a[data-unit][data-guide-target]')
+    const ringed = document.querySelector('[data-unit][data-guide-target]')
     if (ringed) {
       const box = ringed.getBoundingClientRect()
       starRings.push({ x: box.x + box.width / 2, y: box.y + box.height / 2 })

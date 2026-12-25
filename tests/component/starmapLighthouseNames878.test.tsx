@@ -16,6 +16,7 @@ import { GUIDE_SEEN_KEY } from '@/features/starmap/lighthouse/LighthousePanel'
 import { LighthouseServerProvider } from '@/features/starmap/lighthouse/lighthouseServer'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import i18n from '@/i18n'
+import { onEveryRoute, showRoute } from './starmapTreeRoutes'
 
 const SUBJECTS = ['math', 'physics', 'german', 'english'] as const
 const LANGUAGES = ['de', 'en', 'fr', 'it'] as const
@@ -45,14 +46,15 @@ function draw(subjectId: string, language: Language, lighthouses: string[] = [])
 
 /** The name under each planet, by id. */
 const planetNames = (container: HTMLElement) =>
-  new Map([...container.querySelectorAll('[data-tree-name]')].map((node) => [node.getAttribute('data-tree-name')!, node.textContent!]))
+  new Map(onEveryRoute((route) => [...container.querySelectorAll('[data-tree-name]')].map((node) => [node.getAttribute('data-tree-name')!, { name: node.textContent!, route }] as const), container).flat())
 
 describe('a lighthouse has the name of its planet (#878)', () => {
   describe.each(SUBJECTS)('%s', (subjectId) => {
     it.each(LANGUAGES)('in %s, every one', async (language) => {
       await i18n.changeLanguage(language)
       const { container, server } = draw(subjectId, language)
-      const names = planetNames(container)
+      const planets = planetNames(container)
+      const names = new Map([...planets].map(([id, { name }]) => [id, name]))
       const ids = [...names.keys()]
       const horizons = DEMO_HORIZON_CHAPTERS.filter((chapter) => chapter.subjectId === subjectId).map((chapter) => chapter.chapterId)
       expect([...ids].sort()).toEqual([...regionsOf(subjectId).map((region) => region.regionId), ...horizons].sort())
@@ -76,13 +78,14 @@ describe('a lighthouse has the name of its planet (#878)', () => {
 
       // The planet for a screen reader, and the card of the one picked.
       for (const id of ids) {
+        showRoute(planets.get(id)!.route, container)
         const node = container.querySelector(`[data-tree-node="${id}"]`)!
         expect(node.getAttribute('aria-label')).toContain(names.get(id))
         fireEvent.click(node)
         const open = container.querySelector(`[data-tree-open="${id}"]`)
         if (!horizons.includes(id)) expect(open!.querySelector('span')!.textContent).toBe(names.get(id))
-        for (const link of container.querySelectorAll('[data-tree-needs], [data-tree-leads]')) {
-          const to = link.getAttribute('data-tree-needs') ?? link.getAttribute('data-tree-leads')!
+        for (const link of container.querySelectorAll('[data-tree-needs], [data-tree-leads], [data-tree-needs-elsewhere], [data-tree-leads-elsewhere]')) {
+          const to = ['needs', 'leads', 'needs-elsewhere', 'leads-elsewhere'].map((key) => link.getAttribute(`data-tree-${key}`)).find(Boolean)!
           if (names.has(to)) expect(link).toHaveTextContent(names.get(to)!)
         }
       }
@@ -98,6 +101,7 @@ describe('a lighthouse has the name of its planet (#878)', () => {
         )
         for (const [i, id] of pair.entries()) {
           expect(tags[i].querySelector('button')).toHaveAccessibleName(i18n.t('starmap:lighthouse.removeLabel', { name: names.get(id) }))
+          showRoute(planets.get(id)!.route, set)
           expect(set.querySelector(`[data-tree-node="${id}"]`)!.getAttribute('aria-label')).toContain(i18n.t('starmap:tree.lighthouse', { name: names.get(id) }))
         }
         cleanup()
@@ -113,7 +117,7 @@ describe('a lighthouse has the name of its planet (#878)', () => {
   ] as const)('the one of the report, in %s: %s', async (language, name) => {
     await i18n.changeLanguage(language)
     const { container } = draw('math', language, ['math-trig-functions'])
-    expect(planetNames(container).get('math-trig-functions')).toBe(name)
+    expect(planetNames(container).get('math-trig-functions')!.name).toBe(name)
     expect(container.querySelector('[data-lighthouse-current] li span')!.textContent).toBe(name)
   })
 })
