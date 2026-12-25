@@ -69,7 +69,10 @@ export function ConstellationNav({ map, regionId, wide, stageWidth, onGo }: { ma
                 aria-current={here ? 'true' : undefined}
                 title={shortOf(p)}
                 onClick={() => !here && onGo(p.region.regionId)}
-                className="flex h-11 w-5 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 transition-transform hover:scale-150 focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none"
+                className={cn(
+                  'flex h-11 w-5 items-center justify-center rounded-full border-0 bg-transparent p-0 transition-transform focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none',
+                  here ? 'cursor-default' : 'cursor-pointer hover:scale-150',
+                )}
               >
                 {dot}
               </button>

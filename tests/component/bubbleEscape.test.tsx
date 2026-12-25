@@ -13,7 +13,6 @@ import { AskTourBubble } from '@/features/ask/AskTour'
 import { StageAskTipBubble } from '@/features/chapter/StageAskTip'
 import { GalaxyRevealBubble } from '@/features/solarSystem/HomeFirstRun'
 import { MurmiBubble } from '@/features/starmap/components/MurmiBubble'
-import { ClusterHintBubble } from '@/features/starmap/onboarding/ClusterHint'
 import { ContextTipBubble } from '@/features/starmap/onboarding/ContextTips'
 import i18n from '@/i18n'
 
@@ -41,11 +40,6 @@ const BUBBLES: { name: string; shown: string; bubble: (onDismiss: () => void) =>
     bubble: (onDismiss) => (
       <MurmiBubble unitId="u1" marker="data-test-murmi" title="words" ways={() => null} locate={() => ({ x: 0, y: 0, size: 4 })} onDismiss={onDismiss} />
     ),
-  },
-  {
-    name: 'the cluster hint',
-    shown: '[data-cluster-hint] [data-shown]',
-    bubble: (onDismiss) => <ClusterHintBubble clusterId="c1" changed={false} onDismiss={onDismiss} />,
   },
   {
     name: "the home's galaxy bubble",

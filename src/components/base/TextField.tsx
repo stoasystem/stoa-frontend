@@ -12,7 +12,8 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
 /*
  * Components board, "Fields and composer": a field is a fill, not a bordered
  * box. It takes the page search field's measure (Sizes: 38 high, radius 10,
- * 12 inside, text 15), with its label above it in the section style.
+ * 12 inside, text 15), with its label above it in the section style. On a
+ * phone the text is 16: iOS Safari zooms the page into a smaller field.
  */
 export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextField(
   { label, hint, id, className, style, 'aria-describedby': describedBy, ...props },
@@ -32,12 +33,11 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
         ref={ref}
         id={inputId}
         aria-describedby={describedByIds}
-        className="min-w-0 border-0 bg-fill text-ink placeholder:text-caption"
+        className="min-w-0 border-0 bg-fill text-[15px] text-ink max-sm:text-[16px] placeholder:text-caption"
         style={{
           height: TEXT_FIELD.height,
           borderRadius: TEXT_FIELD.radius,
           paddingInline: TEXT_FIELD.paddingX,
-          fontSize: TEXT_FIELD.fontSize,
           ...style,
         }}
         {...props}

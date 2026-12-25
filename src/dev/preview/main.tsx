@@ -13,8 +13,7 @@
  * check labels; `newcomer=1` gives the sky of a student who has not started
  * anything, to see the first landing; `languageFirst=1` an account that never
  * stored a language, to see the language first (#627); `guide=fresh` the
- * constellations' hint not seen yet (#747), nor the
- * zoom hint's lines (#756; without it all count as seen), nor the contextual
+ * home's galaxy lines not seen yet (without it they count as seen), nor the contextual
  * tips (`tips=fresh` for those alone); `stuckAfter=<seconds>` shortens the
  * minute before the practice stage's "stuck?" tip; `fresh=1` forgets what the demo backend kept in this tab
  * (completed lessons, the lighting and its acknowledgement, #51, and Ask's
@@ -130,10 +129,9 @@ async function start() {
   // done at once, as finishing them on the page would leave the demo backend.
   ;(window as Window & { __stoaPreviewDemo?: unknown }).__stoaPreviewDemo = { finishDemoKnowledgePoint }
   {
-    // The constellations' hint (#747), the zoom hint's two lines (#756), and the home's galaxy
-    // shown to a newcomer and its line after the first star lit: seen, unless the surface asks for them.
+    // The home's galaxy shown to a newcomer and its line after the first star lit: seen, unless the surface asks for them.
     const [{ onceKey }, { DEMO_STUDENT_ID }] = await Promise.all([import('@/features/starmap/onboarding/shownOnce'), import('@/dev/demo/data/student')])
-    for (const hint of ['clusterHint', 'zoomHintFar', 'zoomHintNear', 'galaxyReveal', 'galaxyBrighter'] as const) {
+    for (const hint of ['galaxyReveal', 'galaxyBrighter'] as const) {
       if (guideFresh) localStorage.removeItem(onceKey(hint, DEMO_STUDENT_ID))
       else localStorage.setItem(onceKey(hint, DEMO_STUDENT_ID), '1')
     }

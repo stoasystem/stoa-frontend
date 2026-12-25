@@ -22,6 +22,15 @@
 import { subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import type { LayerTarget } from '@/features/starmap/view/layers'
 
+/**
+ * Whether the sky is laid out in regions (`layoutClusteredSky`, and the constellation sky built on it,
+ * give every star its route chapter). The first landing stays on such a sky's whole view, the carousel
+ * turned to the recommended star's constellation; a sky without them (the older demo sky) has none of it.
+ */
+export function isClusterSky(map: Pick<StarMap, 'stars'>): boolean {
+  return map.stars.some((star) => star.routeChapterId !== undefined)
+}
+
 /** Nothing lit, nothing in progress: the student has not started anything yet. */
 export function isNewcomer(map: Pick<StarMap, 'stars'>): boolean {
   return map.stars.length > 0 && map.stars.every((star) => star.state === 'ready')

@@ -45,7 +45,7 @@ export function ParentAccountOperationsPage() {
       description={t('accountOps.description')}
       trail={[{ label: t('accountOps.title') }]}
     >
-      {query.isLoading && <PageSkeleton rows={3} />}
+      {query.isLoading && <PageSkeleton rows={3} header={false} />}
       {query.isError && (
         <ParentLoadError message={t('accountOps.loadFailed')} onRetry={() => query.refetch()} />
       )}

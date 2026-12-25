@@ -2,7 +2,6 @@ import type { Page } from '@playwright/test'
 import type { MockBackend } from './support/backend'
 import { HOLDABLE_CLOCK } from './support/clock'
 import { expect, test } from './support/fixtures'
-import { guideAlreadySeen } from './support/guide'
 import { signInAsStudent } from './support/signIn'
 import { StudentWorld } from './support/student'
 
@@ -27,7 +26,6 @@ async function openTheStar(page: Page, backend: MockBackend, { size = WIDE, redu
   await page.addInitScript({ content: HOLDABLE_CLOCK })
   await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' })
   await page.setViewportSize(size)
-  await guideAlreadySeen(page)
   await signInAsStudent(page)
   await page.goto(STAR)
   await expect(page.locator('[data-star-primary]').first()).toBeVisible()

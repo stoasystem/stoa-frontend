@@ -189,8 +189,6 @@ describe('a region on the map route (card 137: no route scene, the same map flow
       accessToken: 'token',
       isAuthenticated: true,
     })
-    // The clusters' hint (#747) has its own tests (starmapClusterGuide747).
-    localStorage.setItem('stoa.starmap.constellationHint.u-1', '1')
   })
 
   async function openAt(path: string) {
