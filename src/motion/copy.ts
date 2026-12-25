@@ -10,9 +10,24 @@ export type Copy = { surface: HTMLElement; dims: HTMLElement[]; place: (into?: H
 
 type Still = { element: HTMLElement; box: DOMRect; layer: string }
 
+let copies = 0
+
 function still(source: HTMLElement): Still {
   const element = source.cloneNode(true) as HTMLElement
-  for (const part of [element, ...element.querySelectorAll('[id]')]) part.removeAttribute('id')
+  const drawn = Array.from(element.querySelectorAll('svg [id]'))
+  for (const part of [element, ...element.querySelectorAll('[id]:not(svg *)')]) part.removeAttribute('id')
+  // A drawing goes on using its own clips and gradients: under names of its own, the original may be hidden by now.
+  if (drawn.length > 0) {
+    const names = new Map(drawn.map((part) => [part.id, `${part.id}-copy${(copies += 1)}`]))
+    for (const part of drawn) part.id = names.get(part.id)!
+    for (const part of element.querySelectorAll('svg, svg *')) {
+      for (const { name, value } of Array.from(part.attributes)) {
+        const used = /^(?:url\(["']?)?#([^"')]+)/.exec(value)?.[1]
+        const now = used === undefined ? undefined : names.get(used)
+        if (used !== undefined && now) part.setAttribute(name, value.replace(`#${used}`, `#${now}`))
+      }
+    }
+  }
   element.removeAttribute('role')
   element.setAttribute('aria-hidden', 'true')
   element.setAttribute('data-motion-copy', '')

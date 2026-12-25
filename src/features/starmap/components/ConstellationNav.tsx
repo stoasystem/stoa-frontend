@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import { shortNameOf, subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { cn } from '@/lib/utils'
+import { MotionAside, MotionGlide, MotionSwap } from '@/motion'
 import { dotLook, groupBySector } from '@/features/starmap/components/constellationDots'
 
 /** 一行排得下圆点（数学 28 座）与两边名字的最小舞台宽。 */
@@ -19,6 +20,7 @@ export function ConstellationNav({ map, regionId, wide, stageWidth, onGo }: { ma
   const all = subjectRegionProgress(map, subjectOfNebula(map, regionId)).filter((p) => p.total > 0)
   const index = all.findIndex((p) => p.region.regionId === regionId)
   if (index < 0 || all.length < 2) return null
+  const order = all.map((p) => p.region.regionId)
   // 名字与圆点排得进一行时一行，否则圆点一行、名字一行（手机、平板）。
   const row = wide && stageWidth >= ONE_ROW_PX
   const shortOf = (p: RegionProgress) => {
@@ -28,9 +30,8 @@ export function ConstellationNav({ map, regionId, wide, stageWidth, onGo }: { ma
   const step = (side: 'prev' | 'next') => {
     const to = all[index + (side === 'prev' ? -1 : 1)]
     const Chevron = side === 'prev' ? ChevronLeft : ChevronRight
-    // 头尾没有下一座时留着位置，圆点不挪。
-    if (!to) return <span aria-hidden="true" className="min-w-0 flex-1" />
-    const button = (
+    const id = to?.region.regionId ?? ''
+    const button = to && (
       <button
         type="button"
         data-canvas-keepout={row ? '' : undefined}
@@ -40,16 +41,30 @@ export function ConstellationNav({ map, regionId, wide, stageWidth, onGo }: { ma
         className={cn(
           't-meta pointer-events-auto flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 rounded-[var(--corner-pill)] border-0 bg-transparent px-2 text-type-secondary hover:text-on-sky focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
           side === 'prev' ? 'justify-end text-right' : 'flex-row-reverse justify-end text-left',
-          row ? 'max-w-full' : 'flex-1',
+          row ? 'max-w-full' : 'w-full',
           !row && (side === 'prev' ? 'flex-row justify-start text-left' : 'justify-start text-right'),
         )}
       >
-        <Chevron size={18} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
-        <span className="min-w-0 truncate">{shortOf(to)}</span>
+        {/* 名字换了长短，箭头滑到新的位置；名字朝画布移动的那边换。 */}
+        <MotionGlide as="span" id={id} role="heading" className="flex shrink-0">
+          <Chevron size={18} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
+        </MotionGlide>
+        <span className="relative block min-w-0">
+          <MotionSwap id={id} role="heading" order={order} className="truncate">
+            {shortOf(to)}
+          </MotionSwap>
+        </span>
       </button>
     )
     // 一行时按钮只占自己的字宽：两侧的空处留给画布，放大后落在那里的星看得见也点得到。
-    return row ? <div className={cn('flex min-w-0 flex-1', side === 'prev' && 'justify-end')}>{button}</div> : button
+    // 头尾没有下一座时按钮淡出，位置留着，圆点不挪。
+    return (
+      <div className={cn('flex min-w-0 flex-1', row && side === 'prev' && 'justify-end')}>
+        <MotionAside away={!to} role="heading" className={cn('flex min-w-0', row ? 'max-w-full' : 'flex-1')}>
+          {button}
+        </MotionAside>
+      </div>
+    )
   }
   const dots = (
     <div data-constellation-dots data-canvas-keepout={row ? '' : undefined} aria-hidden={wide ? undefined : true} className="pointer-events-auto flex shrink-0 items-center justify-center">
