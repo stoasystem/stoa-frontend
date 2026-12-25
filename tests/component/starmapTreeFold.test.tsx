@@ -34,6 +34,12 @@ function mapFor(year: number, options: { gaps?: boolean; lit?: string[] } = {}) 
   return projectStarMap(withDemoYears(demoKnowledgeMap(1000), year, options), { subjectId: 'math', language: 'en' })
 }
 
+/** `map` with the last star of multiplying and dividing (below year 9) not lit: a foundation left unfinished, without evidence of a gap. */
+function withUnfinishedTimes(map: StarMap): StarMap {
+  const last = regionById('math-times-divide')!.units.slice(-1)[0]
+  return { ...map, stars: map.stars.map((star) => (star.unitId === last ? { ...star, state: 'ready', progress: 0 } : star)) }
+}
+
 /** What a constellation needs by the table: what it hangs from, and the others. */
 const needsOf = (id: string): readonly string[] => {
   const region = regionById(id)
@@ -420,7 +426,7 @@ describe('one picked that is folded away', () => {
   const holder = stars.find((star) => star.recommendation && star.state !== 'lit')!.nebulaId
   /** Year 9's map with the recommendation on a star of this constellation instead. */
   const recommending = (id: string): StarMap => {
-    const map = mapFor(9)
+    const map = withUnfinishedTimes(mapFor(9))
     const unit = map.stars.find((star) => star.nebulaId === id && star.state !== 'lit')!.unitId
     return { ...map, stars: map.stars.map((star) => ({ ...star, recommendation: star.unitId === unit ? { source: 'system' as const } : null })) }
   }
@@ -457,7 +463,7 @@ describe('one picked that is folded away', () => {
 })
 
 describe('the next one on a phone', () => {
-  // The preview's phone: the tree 375 × 468. At year 9 the first unfinished constellation (multiplying and dividing) is folded into Foundations.
+  // The preview's phone: the tree 375 × 468. At year 9 multiplying and dividing is folded into Foundations.
   const phone = { year: 9, wide: false, width: 375, height: 468 }
 
   it('is the one holding the recommendation, drawn whatever its year', () => {
@@ -470,7 +476,7 @@ describe('the next one on a phone', () => {
   })
 
   it('without a recommendation is the first unfinished one: no ship while it is folded away, there once Foundations is opened', async () => {
-    const map = mapFor(9)
+    const map = withUnfinishedTimes(mapFor(9))
     draw({ ...phone, map: { ...map, stars: map.stars.map((star) => ({ ...star, recommendation: null })) } })
     expect(document.querySelector('[data-tree-node="math-times-divide"]')).toBeNull()
     expect(document.querySelector('[data-tree-ship]')).toBeNull()
