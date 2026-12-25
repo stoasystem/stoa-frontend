@@ -11,6 +11,8 @@
  *     stoa-backend#811) the first of the table goes first and what then stands
  *     the wrong way round is told by `orderConflicts`.
  *   - Physics has ten constellations and two sectors of a single one: it is one route.
+ *   - German's vocabulary is a sector of a single constellation: it is on the route of the words,
+ *     after the words' own.
  */
 import { SECTORS_137 } from '@/features/starmap/constellation/constellationSky.data'
 import { regionsOf, type ConstellationRegion } from '@/features/starmap/constellation/regions'
@@ -28,6 +30,9 @@ export type SubjectRoute = {
 
 /** Subjects drawn as one route, whatever their sectors. */
 const ONE_ROUTE: ReadonlySet<string> = new Set(['physics'])
+
+/** Sectors that are no route of their own, and the one whose route they are on: after its own constellations, and under its name. */
+const JOINS: Readonly<Record<string, string>> = { 'german-vocabulary': 'german-words' }
 
 type Region = Pick<ConstellationRegion, 'regionId' | 'subjectId' | 'sector' | 'sectorNameKey' | 'parent' | 'also'>
 
@@ -58,15 +63,19 @@ export function routesFrom(regions: readonly Region[]): SubjectRoute[] {
   }
   const groups = new Map<string, Region[]>()
   for (const region of regions) {
-    const id = ONE_ROUTE.has(region.subjectId) ? region.subjectId : region.sector
+    const id = ONE_ROUTE.has(region.subjectId) ? region.subjectId : (JOINS[region.sector] ?? region.sector)
     groups.set(id, [...(groups.get(id) ?? []), region])
   }
   const place = (id: string) => SECTORS_137.findIndex((sector) => sector.id === id)
-  return [...groups].sort(([a], [b]) => place(a) - place(b)).map(([id, own]) => ({
-    id,
-    nameKey: ONE_ROUTE.has(own[0].subjectId) ? null : own[0].sectorNameKey,
-    regionIds: learningOrder(own.map((region) => region.regionId), needs),
-  }))
+  return [...groups].sort(([a], [b]) => place(a) - place(b)).map(([id, all]) => {
+    const joined = (region: Region) => Number(region.sector in JOINS)
+    const own = [...all].sort((a, b) => joined(a) - joined(b))
+    return {
+      id,
+      nameKey: ONE_ROUTE.has(own[0].subjectId) ? null : own[0].sectorNameKey,
+      regionIds: learningOrder(own.map((region) => region.regionId), needs),
+    }
+  })
 }
 
 /** A subject's routes; none for a subject without constellations. */

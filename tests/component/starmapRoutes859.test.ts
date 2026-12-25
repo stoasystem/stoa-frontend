@@ -30,10 +30,12 @@ describe('the routes of a subject', () => {
     expect(checked).toBeGreaterThan(3)
   })
 
-  it('are the sectors, in the course’s order; physics is one', () => {
+  it('are the sectors, in the course’s order; physics is one, and German’s vocabulary is with its words', () => {
     expect(routesOf('math').map((route) => [route.id, route.regionIds.length])).toEqual([['math-numbers', 8], ['math-algebra', 8], ['math-geometry', 10], ['math-data', 4]])
     expect(routesOf('english').map((route) => [route.id, route.regionIds.length])).toEqual([['english-language', 6], ['english-everyday', 6], ['english-out', 4], ['english-world', 4]])
-    expect(routesOf('german').map((route) => [route.id, route.regionIds.length])).toEqual([['german-words', 2], ['german-sentences-spelling', 4], ['german-reading-literature', 4], ['german-vocabulary', 1]])
+    expect(routesOf('german').map((route) => [route.id, route.regionIds.length])).toEqual([['german-words', 3], ['german-sentences-spelling', 4], ['german-reading-literature', 4]])
+    expect(routesOf('german')[0].regionIds).toEqual(['german-word-classes', 'german-verb-forms', 'german-vocabulary-language'])
+    expect(routesOf('german')[0].nameKey).toBe('starmap:regions137.sectors.german-words')
     expect(routesOf('physics').map((route) => [route.id, route.nameKey, route.regionIds.length])).toEqual([['physics', null, 10]])
     expect(routesOf('chemistry')).toEqual([])
   })
