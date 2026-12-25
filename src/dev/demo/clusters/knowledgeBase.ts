@@ -2981,8 +2981,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "physik-mechanik-arbeit-leistung-und-einfache-maschinen",
       "physik-mechanik-bewegung-geschwindigkeit-und-beschleunigung",
       "physik-mechanik-kraefte-elastische-kraft-und-reibung",
-      "physik-mechanik-masse-dichte-und-gewichtskraft",
-      "physik-waerme-teilchenmodell-temperatur-und-waerme"
+      "physik-mechanik-masse-dichte-und-gewichtskraft"
     ]
   },
   {
@@ -6040,9 +6039,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Les adjectifs",
       "it": "Gli aggettivi"
     },
-    "prerequisites": [
-      "englisch-ich-aussehen-und-koerpersprache"
-    ]
+    "prerequisites": []
   },
   {
     "unitId": "englisch-woerter-praepositionen-adverbien-und-verbindungswoerter",

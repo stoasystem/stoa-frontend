@@ -67,7 +67,7 @@ const lineOf = (points: readonly Point[]) => `M${points.map((p) => `${f(p.x)} ${
  * What each node stands over: what it hangs from, and everything else it builds on.
  *
  * Left out: one in the fog under one in view (its school year places it, and its route is drawn dash-dotted),
- * and one that itself builds on this node (the courses hold a few such loops): what a node hangs from wins,
+ * and one that itself builds on this node (no course holds such a loop since stoa-backend#811): what a node hangs from wins,
  * then the order given.
  */
 function lowerOf(nodes: readonly OrbitNode[]): Map<string, string[]> {

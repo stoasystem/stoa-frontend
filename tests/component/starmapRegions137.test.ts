@@ -13,6 +13,7 @@ import de from '@/i18n/locales/de/starmap.json'
 import en from '@/i18n/locales/en/starmap.json'
 import fr from '@/i18n/locales/fr/starmap.json'
 import it_ from '@/i18n/locales/it/starmap.json'
+import network from '../fixtures/learningNetwork828.json'
 
 const LOCALES = { de, en, fr, it: it_ } as const
 
@@ -57,6 +58,16 @@ describe('70 个星座区覆盖全部知识点', () => {
         const holding = allRegions().filter((r) => r.units.includes(unit.unitId))
         expect(holding.map((r) => r.subjectId), unit.unitId).toEqual([subject])
       }
+    }
+  })
+
+  it('每个区的名字、知识点和次序，与后端的区表一致', () => {
+    expect(network.zones.map((z) => z.zoneId).sort()).toEqual(allRegions().map((r) => r.regionId).sort())
+    for (const zone of network.zones) {
+      const region = REGIONS_137.find((r) => r.regionId === zone.zoneId)!
+      expect(region.names, zone.zoneId).toEqual(zone.names)
+      // 样本里没有德语的星，德语的区是空的。
+      if (zone.subjectId !== 'german') expect(region.units, zone.zoneId).toEqual(zone.unitIds)
     }
   })
 
@@ -117,6 +128,21 @@ describe('星座区进度：状态与下一颗', () => {
       for (const id of r.also) expect(regionById(id)?.subjectId, `${r.regionId} also ${id}`).toBe(r.subjectId)
     }
     for (const s of SUBJECT_CYCLE) expect(regionsOf(s).some((r) => r.parent === null), s).toBe(true)
+  })
+
+  it('连同次要依赖（also）也没有环：父星座与 also 的层级都比自己低，层级是其中最高的加一（stoa-backend#811）', () => {
+    for (const r of allRegions()) {
+      const before = [...(r.parent ? [r.parent] : []), ...r.also]
+      expect(new Set(before).size, r.regionId).toBe(before.length)
+      expect(r.level, r.regionId).toBe(before.length === 0 ? 0 : 1 + Math.max(...before.map((id) => regionById(id)!.level)))
+    }
+  })
+
+  it('英语和物理的星座树与后端的区间依赖一致：真正需要的都是父星座或 also，also 里没有多出来的', () => {
+    for (const r of [...regionsOf('english'), ...regionsOf('physics')]) {
+      const needs = network.zoneDependencies.filter((d) => d.to === r.regionId && regionById(d.from)!.subjectId === r.subjectId).map((d) => d.from)
+      expect([...r.also].sort(), r.regionId).toEqual(needs.filter((id) => id !== r.parent).sort())
+    }
   })
 
   it('先修在本区里成环时，下一颗仍是星序第一颗', () => {

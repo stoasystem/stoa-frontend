@@ -5,7 +5,8 @@
   "deco": "知识点少于星时，多出的星做装饰：不算进度，整座星座学完时一起亮起",
   "tree": "学科内每个星座挑一个依赖最多、层级更低的星座当父节点，组成树；其余依赖作为次要推荐",
   "source753": "数学 23 座按 stoa-backend#753 的新分法：一座只讲一件事、跨度不超过三年；星座区与顺序取自后端 constellation_zones.json",
-  "finer": "2026-12-22 拆细：装得太多、名字太大的 12 座按学什么拆开，共 70 座；拆出来的一座沿用旧 id；分区、顺序取自后端 constellation_zones.json；新星座优先用北纬 47 度看得见的"
+  "finer": "2026-12-22 拆细：装得太多、名字太大的 12 座按学什么拆开，共 70 座；拆出来的一座沿用旧 id；分区、顺序取自后端 constellation_zones.json；新星座优先用北纬 47 度看得见的",
+  "noLoops": "2026-12-25 英语、物理的星座区不再互相依赖（stoa-backend#811）：六颗星换区，删两条星前置；also 是父星座以外全部真实需要的星座区，层级 = 1 + 父与 also 里最高的一层"
  },
  "regions": [
   {
@@ -4088,21 +4089,17 @@
    "sector": "我与日常",
    "level": 0,
    "parent": null,
-   "also": [
-    "english-verbs"
-   ],
-   "needs": {
-    "english-verbs": 1
-   },
+   "also": [],
+   "needs": {},
    "con": "Cas",
    "con_zh": "仙后座",
    "con_la": "Cassiopeia",
    "old_con": "Cas",
    "vis": "full",
-   "n": 5,
+   "n": 4,
    "stars": 5,
-   "seq_on": 4,
-   "seq_pairs": 4,
+   "seq_on": 3,
+   "seq_pairs": 3,
    "order_violations": 0,
    "star_xy": [
     [
@@ -4153,7 +4150,7 @@
     {
      "a": 3,
      "b": 4,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     }
    ],
@@ -4205,27 +4202,11 @@
      "pre_out": [],
      "moved": false,
      "no_data": false
-    },
-    {
-     "n": 5,
-     "id": "englisch-essen-produkte-wert-und-konsum",
-     "title": "Produkte, Wert und Konsum",
-     "title_en": "Products, value and consumption",
-     "star": 4,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "englisch-verben-das-passiv",
-       "title": "The passive",
-       "region": "english-verbs"
-      }
-     ],
-     "moved": false,
-     "no_data": false
     }
    ],
-   "deco_stars": [],
+   "deco_stars": [
+    4
+   ],
    "sectorId": "english-everyday",
    "topics": [
     "englisch-essen"
@@ -4236,8 +4217,8 @@
    "name": "动词与时态",
    "subject": "english",
    "sector": "发音与语法",
-   "level": 0,
-   "parent": null,
+   "level": 2,
+   "parent": "english-sentences",
    "also": [
     "english-food"
    ],
@@ -4528,12 +4509,8 @@
    "sector": "发音与语法",
    "level": 0,
    "parent": null,
-   "also": [
-    "english-me-health"
-   ],
-   "needs": {
-    "english-me-health": 1
-   },
+   "also": [],
+   "needs": {},
    "con": "Ant",
    "con_zh": "唧筒座",
    "con_la": "Antlia",
@@ -4596,13 +4573,7 @@
      "star": 1,
      "lone": null,
      "pre_in": [],
-     "pre_out": [
-      {
-       "id": "englisch-ich-aussehen-und-koerpersprache",
-       "title": "Appearance and body language",
-       "region": "english-me-health"
-      }
-     ],
+     "pre_out": [],
      "moved": false,
      "no_data": false
     }
@@ -4620,18 +4591,16 @@
    "name": "数字、日期与时间",
    "subject": "english",
    "sector": "我与日常",
-   "level": 1,
-   "parent": "english-verbs",
+   "level": 0,
+   "parent": null,
    "also": [],
-   "needs": {
-    "english-verbs": 1
-   },
+   "needs": {},
    "con": "Hya",
    "con_zh": "长蛇座",
    "con_la": "Hydra",
    "old_con": null,
    "vis": "full",
-   "n": 4,
+   "n": 3,
    "stars": 18,
    "lines": [
     {
@@ -4727,7 +4696,7 @@
     {
      "a": 2,
      "b": 3,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     },
     {
@@ -4781,27 +4750,10 @@
      "pre_out": [],
      "moved": true,
      "no_data": true
-    },
-    {
-     "n": 4,
-     "id": "englisch-alltag-wochentage-und-alltagstaetigkeiten",
-     "title": "Wochentage und Alltagstätigkeiten",
-     "title_en": "Days of the week and everyday activities",
-     "star": 3,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "englisch-verben-present-progressive-und-zukunft",
-       "title": "Present Progressive und die Zukunft",
-       "region": "english-verbs"
-      }
-     ],
-     "moved": true,
-     "no_data": false
     }
    ],
    "deco_stars": [
+    3,
     4,
     5,
     6,
@@ -4829,18 +4781,16 @@
    "name": "家与衣服",
    "subject": "english",
    "sector": "我与日常",
-   "level": 1,
-   "parent": "english-verbs",
+   "level": 0,
+   "parent": null,
    "also": [],
-   "needs": {
-    "english-verbs": 1
-   },
+   "needs": {},
    "con": "Eri",
    "con_zh": "波江座",
    "con_la": "Eridanus",
    "old_con": null,
    "vis": "part",
-   "n": 3,
+   "n": 2,
    "stars": 27,
    "lines": [
     {
@@ -4858,7 +4808,7 @@
     {
      "a": 3,
      "b": 2,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     },
     {
@@ -5024,29 +4974,12 @@
      "pre_out": [],
      "moved": true,
      "no_data": false
-    },
-    {
-     "n": 3,
-     "id": "englisch-alltag-von-frueher-erzaehlen",
-     "title": "Von früher erzählen",
-     "title_en": "Talking about the past",
-     "star": 2,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "englisch-verben-perfekt-und-zeitformen-unterscheiden",
-       "title": "Present Perfect, Past Perfect und die Wahl der Zeitform",
-       "region": "english-verbs"
-      }
-     ],
-     "moved": true,
-     "no_data": false
     }
    ],
    "deco_stars": [
     0,
     1,
+    2,
     5,
     6,
     7,
@@ -5080,8 +5013,8 @@
    "name": "在学校",
    "subject": "english",
    "sector": "我与日常",
-   "level": 1,
-   "parent": "english-verbs",
+   "level": 0,
+   "parent": null,
    "also": [],
    "needs": {},
    "con": "UMa",
@@ -5298,7 +5231,7 @@
    "name": "职业与计划",
    "subject": "english",
    "sector": "我与日常",
-   "level": 2,
+   "level": 1,
    "parent": "english-school",
    "also": [],
    "needs": {},
@@ -5435,7 +5368,7 @@
    "name": "我、家人与健康",
    "subject": "english",
    "sector": "我与日常",
-   "level": 1,
+   "level": 3,
    "parent": "english-word-classes",
    "also": [
     "english-verbs"
@@ -5563,7 +5496,7 @@
      "pre_in": [],
      "pre_out": [],
      "moved": false,
-     "no_data": false
+     "no_data": true
     },
     {
      "n": 2,
@@ -5671,23 +5604,19 @@
   },
   {
    "id": "english-nature-science",
-   "name": "动物与天气",
+   "name": "动物与农场",
    "subject": "english",
    "sector": "自然与世界",
-   "level": 1,
-   "parent": "english-verbs",
-   "also": [
-    "english-sentences"
-   ],
-   "needs": {
-    "english-sentences": 1
-   },
+   "level": 0,
+   "parent": null,
+   "also": [],
+   "needs": {},
    "con": "Cap",
    "con_zh": "摩羯座",
    "con_la": "Capricornus",
    "old_con": null,
    "vis": "full",
-   "n": 3,
+   "n": 2,
    "stars": 10,
    "lines": [
     {
@@ -5723,7 +5652,7 @@
     {
      "a": 9,
      "b": 0,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     },
     {
@@ -5766,28 +5695,10 @@
     },
     {
      "n": 2,
-     "id": "englisch-natur-wetter-und-jahreszeiten",
-     "title": "Wetter und Jahreszeiten",
-     "title_en": "Weather and seasons",
-     "star": 9,
-     "lone": null,
-     "pre_in": [],
-     "pre_out": [
-      {
-       "id": "englisch-saetze-aussagen-aufforderungen-und-ausrufe",
-       "title": "Aussagen, Aufforderungen und Ausrufe",
-       "region": "english-sentences"
-      }
-     ],
-     "moved": true,
-     "no_data": false
-    },
-    {
-     "n": 3,
      "id": "englisch-natur-bauernhof-und-landwirtschaft",
      "title": "Bauernhof und Landwirtschaft",
      "title_en": "Farm and agriculture",
-     "star": 0,
+     "star": 9,
      "lone": null,
      "pre_in": [],
      "pre_out": [],
@@ -5796,6 +5707,7 @@
     }
    ],
    "deco_stars": [
+    0,
     1,
     2,
     3,
@@ -5815,21 +5727,21 @@
    "name": "保护自然",
    "subject": "english",
    "sector": "自然与世界",
-   "level": 2,
-   "parent": "english-nature-science",
+   "level": 3,
+   "parent": "english-verbs",
    "also": [
-    "english-verbs"
+    "english-sentences"
    ],
    "needs": {
-    "english-nature-science": 1,
-    "english-verbs": 1
+    "english-verbs": 2,
+    "english-sentences": 1
    },
    "con": "Cen",
    "con_zh": "半人马座",
    "con_la": "Centaurus",
    "old_con": null,
    "vis": "part",
-   "n": 3,
+   "n": 5,
    "stars": 16,
    "lines": [
     {
@@ -5839,15 +5751,15 @@
      "prereq": false
     },
     {
-     "a": 12,
-     "b": 11,
-     "kind": "deco",
+     "a": 11,
+     "b": 12,
+     "kind": "seq",
      "prereq": false
     },
     {
-     "a": 11,
-     "b": 10,
-     "kind": "deco",
+     "a": 10,
+     "b": 11,
+     "kind": "seq",
      "prereq": false
     },
     {
@@ -5902,7 +5814,7 @@
      "a": 8,
      "b": 7,
      "kind": "seq",
-     "prereq": false
+     "prereq": true
     },
     {
      "a": 7,
@@ -5926,17 +5838,17 @@
    "units": [
     {
      "n": 1,
-     "id": "englisch-natur-umweltschutz-und-klima",
-     "title": "Umweltschutz und Klima",
-     "title_en": "Environmental protection and climate",
+     "id": "englisch-natur-wetter-und-jahreszeiten",
+     "title": "Wetter und Jahreszeiten",
+     "title_en": "Weather and seasons",
      "star": 8,
      "lone": null,
      "pre_in": [],
      "pre_out": [
       {
-       "id": "englisch-natur-wetter-und-jahreszeiten",
-       "title": "Wetter und Jahreszeiten",
-       "region": "english-nature-science"
+       "id": "englisch-saetze-aussagen-aufforderungen-und-ausrufe",
+       "title": "Aussagen, Aufforderungen und Ausrufe",
+       "region": "english-sentences"
       }
      ],
      "moved": true,
@@ -5944,10 +5856,24 @@
     },
     {
      "n": 2,
+     "id": "englisch-natur-umweltschutz-und-klima",
+     "title": "Umweltschutz und Klima",
+     "title_en": "Environmental protection and climate",
+     "star": 7,
+     "lone": null,
+     "pre_in": [
+      1
+     ],
+     "pre_out": [],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
      "id": "englisch-natur-naturparks-und-naturschutz",
      "title": "Naturparks und Naturschutz",
      "title_en": "Nature parks and conservation",
-     "star": 7,
+     "star": 10,
      "lone": null,
      "pre_in": [],
      "pre_out": [],
@@ -5955,17 +5881,35 @@
      "no_data": true
     },
     {
-     "n": 3,
+     "n": 4,
      "id": "englisch-natur-unwetter-und-naturkatastrophen",
      "title": "Unwetter und Naturkatastrophen",
      "title_en": "Storms and natural disasters",
-     "star": 10,
+     "star": 11,
      "lone": null,
      "pre_in": [],
      "pre_out": [
       {
        "id": "englisch-verben-simple-past-und-past-progressive",
        "title": "Simple Past, Past Progressive und used to",
+       "region": "english-verbs"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 5,
+     "id": "englisch-essen-produkte-wert-und-konsum",
+     "title": "Produkte, Wert und Konsum",
+     "title_en": "Products, value and consumption",
+     "star": 12,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "englisch-verben-das-passiv",
+       "title": "The passive",
        "region": "english-verbs"
       }
      ],
@@ -5982,8 +5926,6 @@
     5,
     6,
     9,
-    11,
-    12,
     13,
     14,
     15
@@ -5998,7 +5940,7 @@
    "name": "太空与发明",
    "subject": "english",
    "sector": "自然与世界",
-   "level": 2,
+   "level": 3,
    "parent": "english-verbs",
    "also": [
     "english-nature-science"
@@ -6253,21 +6195,21 @@
    "name": "出行与旅行",
    "subject": "english",
    "sector": "休闲与出行",
-   "level": 1,
+   "level": 3,
    "parent": "english-verbs",
    "also": [],
    "needs": {
-    "english-verbs": 1
+    "english-verbs": 2
    },
    "con": "UMi",
    "con_zh": "小熊座",
    "con_la": "Ursa Minor",
    "old_con": "UMi",
    "vis": "full",
-   "n": 7,
+   "n": 8,
    "stars": 7,
    "seq_on": 6,
-   "seq_pairs": 6,
+   "seq_pairs": 7,
    "order_violations": 0,
    "star_xy": [
     [
@@ -6440,6 +6382,28 @@
      ],
      "moved": false,
      "no_data": false
+    },
+    {
+     "n": 8,
+     "id": "englisch-alltag-von-frueher-erzaehlen",
+     "title": "Von früher erzählen",
+     "title_en": "Talking about the past",
+     "star": null,
+     "lone": [
+      77.98,
+      0.89,
+      4.24
+     ],
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "englisch-verben-perfekt-und-zeitformen-unterscheiden",
+       "title": "Present Perfect, Past Perfect und die Wahl der Zeitform",
+       "region": "english-verbs"
+      }
+     ],
+     "moved": true,
+     "no_data": false
     }
    ],
    "deco_stars": [],
@@ -6454,17 +6418,13 @@
    "subject": "english",
    "sector": "发音与语法",
    "level": 1,
-   "parent": "english-verbs",
+   "parent": "english-home",
    "also": [
-    "english-home",
     "english-food",
-    "english-word-classes",
     "english-daily-school",
     "english-nature-science"
    ],
    "needs": {
-    "english-verbs": 1,
-    "english-word-classes": 1,
     "english-daily-school": 1,
     "english-home": 2,
     "english-food": 1,
@@ -6475,7 +6435,7 @@
    "con_la": "Draco",
    "old_con": null,
    "vis": "full",
-   "n": 7,
+   "n": 6,
    "stars": 15,
    "lines": [
     {
@@ -6523,7 +6483,7 @@
     {
      "a": 7,
      "b": 8,
-     "kind": "seq",
+     "kind": "deco",
      "prereq": false
     },
     {
@@ -6684,36 +6644,12 @@
      "pre_out": [],
      "moved": true,
      "no_data": false
-    },
-    {
-     "n": 7,
-     "id": "englisch-kommunizieren-texte-verstehen-und-im-alltag-kommunizieren",
-     "title": "Texte verstehen und im Alltag kommunizieren",
-     "title_en": "Understanding texts and everyday communication",
-     "star": 8,
-     "lone": null,
-     "pre_in": [
-      4
-     ],
-     "pre_out": [
-      {
-       "id": "englisch-verben-present-progressive-und-zukunft",
-       "title": "Present Progressive und die Zukunft",
-       "region": "english-verbs"
-      },
-      {
-       "id": "englisch-woerter-adjektive-steigerung-und-wortbildung",
-       "title": "Adjektive, Steigerung und Wortbildung",
-       "region": "english-word-classes"
-      }
-     ],
-     "moved": true,
-     "no_data": false
     }
    ],
    "deco_stars": [
     0,
     5,
+    8,
     9,
     10,
     11,
@@ -7134,21 +7070,21 @@
    "name": "运动与爱好",
    "subject": "english",
    "sector": "休闲与出行",
-   "level": 2,
+   "level": 3,
    "parent": "english-verbs",
    "also": [
     "english-sentences"
    ],
    "needs": {
     "english-sentences": 1,
-    "english-verbs": 1
+    "english-verbs": 2
    },
    "con": "Aur",
    "con_zh": "御夫座",
    "con_la": "Auriga",
    "old_con": null,
    "vis": "full",
-   "n": 3,
+   "n": 4,
    "stars": 9,
    "lines": [
     {
@@ -7178,7 +7114,7 @@
     {
      "a": 5,
      "b": 4,
-     "kind": "deco",
+     "kind": "seq",
      "prereq": false
     },
     {
@@ -7218,7 +7154,7 @@
      "id": "englisch-freizeit-spielsachen-hobbys-und-faehigkeiten",
      "title": "Spielsachen, Hobbys und Fähigkeiten",
      "title_en": "Toys, hobbies and abilities",
-     "star": 4,
+     "star": 5,
      "lone": null,
      "pre_in": [],
      "pre_out": [],
@@ -7227,6 +7163,24 @@
     },
     {
      "n": 2,
+     "id": "englisch-alltag-wochentage-und-alltagstaetigkeiten",
+     "title": "Wochentage und Alltagstätigkeiten",
+     "title_en": "Days of the week and everyday activities",
+     "star": 4,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "englisch-verben-present-progressive-und-zukunft",
+       "title": "Present Progressive und die Zukunft",
+       "region": "english-verbs"
+      }
+     ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
      "id": "englisch-freizeit-das-wochenende",
      "title": "Das Wochenende",
      "title_en": "The weekend",
@@ -7249,7 +7203,7 @@
      "no_data": false
     },
     {
-     "n": 3,
+     "n": 4,
      "id": "englisch-freizeit-sport-und-wettkaempfe",
      "title": "Sport und Wettkämpfe",
      "title_en": "Sport and competitions",
@@ -7264,7 +7218,6 @@
    "deco_stars": [
     0,
     1,
-    5,
     6,
     7,
     8
@@ -7280,7 +7233,7 @@
    "name": "音乐、电影与书",
    "subject": "english",
    "sector": "休闲与出行",
-   "level": 3,
+   "level": 4,
    "parent": "english-verbs",
    "also": [
     "english-leisure"
@@ -7407,18 +7360,23 @@
    "name": "节日与帮助",
    "subject": "english",
    "sector": "休闲与出行",
-   "level": 1,
+   "level": 3,
    "parent": "english-verbs",
-   "also": [],
+   "also": [
+    "english-sentences",
+    "english-word-classes"
+   ],
    "needs": {
-    "english-verbs": 1
+    "english-verbs": 2,
+    "english-sentences": 1,
+    "english-word-classes": 1
    },
    "con": "Per",
    "con_zh": "英仙座",
    "con_la": "Perseus",
    "old_con": null,
    "vis": "full",
-   "n": 3,
+   "n": 4,
    "stars": 23,
    "lines": [
     {
@@ -7536,9 +7494,9 @@
      "prereq": false
     },
     {
-     "a": 1,
-     "b": 2,
-     "kind": "deco",
+     "a": 2,
+     "b": 1,
+     "kind": "seq",
      "prereq": false
     },
     {
@@ -7604,11 +7562,38 @@
      "pre_out": [],
      "moved": true,
      "no_data": true
+    },
+    {
+     "n": 4,
+     "id": "englisch-kommunizieren-texte-verstehen-und-im-alltag-kommunizieren",
+     "title": "Texte verstehen und im Alltag kommunizieren",
+     "title_en": "Understanding texts and everyday communication",
+     "star": 1,
+     "lone": null,
+     "pre_in": [],
+     "pre_out": [
+      {
+       "id": "englisch-saetze-ja-nein-fragen-und-question-tags",
+       "title": "Ja/Nein-Fragen und Question Tags",
+       "region": "english-sentences"
+      },
+      {
+       "id": "englisch-verben-present-progressive-und-zukunft",
+       "title": "Present Progressive und die Zukunft",
+       "region": "english-verbs"
+      },
+      {
+       "id": "englisch-woerter-adjektive-steigerung-und-wortbildung",
+       "title": "Adjektive, Steigerung und Wortbildung",
+       "region": "english-word-classes"
+      }
+     ],
+     "moved": true,
+     "no_data": false
     }
    ],
    "deco_stars": [
     0,
-    1,
     5,
     6,
     7,
@@ -7639,7 +7624,7 @@
    "name": "字母与发音",
    "subject": "english",
    "sector": "发音与语法",
-   "level": 2,
+   "level": 3,
    "parent": "english-verbs",
    "also": [
     "english-sentences"
@@ -9609,18 +9594,16 @@
    "level": 0,
    "parent": null,
    "also": [],
-   "needs": {
-    "physics-motion-energy": 1
-   },
+   "needs": {},
    "con": "Sge",
    "con_zh": "天箭座",
    "con_la": "Sagitta",
    "old_con": "Sge",
    "vis": "full",
-   "n": 2,
+   "n": 3,
    "stars": 4,
-   "seq_on": 1,
-   "seq_pairs": 1,
+   "seq_on": 2,
+   "seq_pairs": 2,
    "order_violations": 0,
    "star_xy": [
     [
@@ -9654,8 +9637,8 @@
     {
      "a": 1,
      "b": 2,
-     "kind": "deco",
-     "prereq": false
+     "kind": "seq",
+     "prereq": true
     },
     {
      "a": 1,
@@ -9679,9 +9662,9 @@
     },
     {
      "n": 2,
-     "id": "physik-mechanik-druck-und-auftrieb",
-     "title": "Druck und Auftrieb",
-     "title_en": "Pressure and buoyancy",
+     "id": "physik-mechanik-kraefte-zusammensetzen-und-gleichgewicht",
+     "title": "Kräfte zusammensetzen und Kräftegleichgewicht",
+     "title_en": "Combining forces and equilibrium",
      "star": 1,
      "lone": null,
      "pre_in": [
@@ -9689,17 +9672,31 @@
      ],
      "pre_out": [
       {
-       "id": "physik-mechanik-kraefte-zusammensetzen-und-gleichgewicht",
-       "title": "Combining forces and equilibrium",
-       "region": "physics-motion-energy"
+       "id": "geometrie-parallelogramme-und-besondere-vierecke",
+       "title": "Parallelogramme und besondere Vierecke",
+       "region": "math-triangles-proof"
       }
      ],
+     "moved": true,
+     "no_data": false
+    },
+    {
+     "n": 3,
+     "id": "physik-mechanik-druck-und-auftrieb",
+     "title": "Druck und Auftrieb",
+     "title_en": "Pressure and buoyancy",
+     "star": 2,
+     "lone": null,
+     "pre_in": [
+      1,
+      2
+     ],
+     "pre_out": [],
      "moved": false,
      "no_data": false
     }
    ],
    "deco_stars": [
-    2,
     3
    ],
    "sectorId": "physics-mechanics",
@@ -9716,14 +9713,14 @@
    "parent": "physics-forces",
    "also": [],
    "needs": {
-    "physics-forces": 1
+    "physics-forces": 2
    },
    "con": "Cep",
    "con_zh": "仙王座",
    "con_la": "Cepheus",
    "old_con": null,
    "vis": "full",
-   "n": 5,
+   "n": 4,
    "stars": 10,
    "lines": [
     {
@@ -9783,14 +9780,14 @@
     {
      "a": 3,
      "b": 2,
-     "kind": "seq",
-     "prereq": true
+     "kind": "deco",
+     "prereq": false
     },
     {
      "a": 5,
      "b": 3,
      "kind": "shape",
-     "prereq": false
+     "prereq": true
     }
    ],
    "units": [
@@ -9834,21 +9831,16 @@
     },
     {
      "n": 3,
-     "id": "physik-mechanik-kraefte-zusammensetzen-und-gleichgewicht",
-     "title": "Kräfte zusammensetzen und Kräftegleichgewicht",
-     "title_en": "Combining forces and equilibrium",
+     "id": "physik-mechanik-kraefte-elastische-kraft-und-reibung",
+     "title": "Kräfte, elastische Kraft und Reibung",
+     "title_en": "Forces, elastic force and friction",
      "star": 4,
      "lone": null,
      "pre_in": [],
      "pre_out": [
       {
-       "id": "geometrie-parallelogramme-und-besondere-vierecke",
-       "title": "Parallelogramme und besondere Vierecke",
-       "region": "math-triangles-proof"
-      },
-      {
-       "id": "physik-mechanik-masse-dichte-und-gewichtskraft",
-       "title": "Masse, Dichte und Gewichtskraft",
+       "id": "physik-mechanik-kraefte-zusammensetzen-und-gleichgewicht",
+       "title": "Kräfte zusammensetzen und Kräftegleichgewicht",
        "region": "physics-forces"
       }
      ],
@@ -9857,31 +9849,22 @@
     },
     {
      "n": 4,
-     "id": "physik-mechanik-kraefte-elastische-kraft-und-reibung",
-     "title": "Kräfte, elastische Kraft und Reibung",
-     "title_en": "Forces, elastic force and friction",
-     "star": 3,
-     "lone": null,
-     "pre_in": [
-      3
-     ],
-     "pre_out": [],
-     "moved": true,
-     "no_data": false
-    },
-    {
-     "n": 5,
      "id": "physik-mechanik-newtonsche-gesetze",
      "title": "Newtonsche Gesetze",
      "title_en": "Newton's laws",
-     "star": 2,
+     "star": 3,
      "lone": null,
      "pre_in": [
       2,
-      3,
-      4
+      3
      ],
-     "pre_out": [],
+     "pre_out": [
+      {
+       "id": "physik-mechanik-kraefte-zusammensetzen-und-gleichgewicht",
+       "title": "Kräfte zusammensetzen und Kräftegleichgewicht",
+       "region": "physics-forces"
+      }
+     ],
      "moved": true,
      "no_data": false
     }
@@ -9889,6 +9872,7 @@
    "deco_stars": [
     0,
     1,
+    2,
     7,
     8,
     9
@@ -9910,9 +9894,8 @@
     "physics-forces"
    ],
    "needs": {
-    "physics-motion-energy": 5,
-    "physics-forces": 2,
-    "physics-heat": 1
+    "physics-motion-energy": 4,
+    "physics-forces": 3
    },
    "con": "Tel",
    "con_zh": "望远镜座",
@@ -9958,7 +9941,7 @@
       {
        "id": "physik-mechanik-kraefte-zusammensetzen-und-gleichgewicht",
        "title": "Kräfte zusammensetzen und Kräftegleichgewicht",
-       "region": "physics-motion-energy"
+       "region": "physics-forces"
       },
       {
        "id": "physik-mechanik-masse-dichte-und-gewichtskraft",
@@ -9996,11 +9979,6 @@
        "region": "physics-forces"
       },
       {
-       "id": "physik-waerme-teilchenmodell-temperatur-und-waerme",
-       "title": "Teilchenmodell, Temperatur und Wärme",
-       "region": "physics-heat"
-      },
-      {
        "id": "zahlen-rechnen-mit-quadratwurzeln",
        "title": "Rechnen mit Quadratwurzeln",
        "region": "math-quadratics"
@@ -10026,11 +10004,13 @@
    "level": 3,
    "parent": "physics-motion-energy",
    "also": [
-    "physics-work-energy"
+    "physics-work-energy",
+    "physics-forces"
    ],
    "needs": {
-    "physics-motion-energy": 10,
-    "physics-work-energy": 1
+    "physics-motion-energy": 9,
+    "physics-work-energy": 1,
+    "physics-forces": 1
    },
    "con": "Sgr",
    "con_zh": "人马座",
@@ -10311,7 +10291,7 @@
       {
        "id": "physik-mechanik-kraefte-zusammensetzen-und-gleichgewicht",
        "title": "Kräfte zusammensetzen und Kräftegleichgewicht",
-       "region": "physics-motion-energy"
+       "region": "physics-forces"
       },
       {
        "id": "physik-mechanik-newtonsche-gesetze",
@@ -11145,16 +11125,16 @@
    "parent": "physics-work-energy",
    "also": [
     "physics-throws-orbits",
-    "physics-motion-energy",
+    "physics-forces",
     "physics-circuits-magnetism",
     "physics-ac-radio"
    ],
    "needs": {
     "physics-circuits-magnetism": 1,
     "physics-throws-orbits": 2,
-    "physics-motion-energy": 1,
     "physics-work-energy": 4,
-    "physics-ac-radio": 1
+    "physics-ac-radio": 1,
+    "physics-forces": 1
    },
    "con": "Del",
    "con_zh": "海豚座",
@@ -11253,7 +11233,7 @@
       {
        "id": "physik-mechanik-kraefte-zusammensetzen-und-gleichgewicht",
        "title": "Combining forces and equilibrium",
-       "region": "physics-motion-energy"
+       "region": "physics-forces"
       }
      ],
      "moved": false,
@@ -11339,7 +11319,7 @@
   }
  ],
  "summary": {
-  "seq": 196,
+  "seq": 195,
   "shape": 13,
   "units": 268,
   "regions": 70,
@@ -11349,8 +11329,11 @@
    ],
    "english": [
     "english-culture",
+    "english-daily-school",
     "english-food",
-    "english-verbs",
+    "english-home",
+    "english-nature-science",
+    "english-school",
     "english-word-classes"
    ],
    "german": [

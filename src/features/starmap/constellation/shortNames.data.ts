@@ -179,7 +179,7 @@ export const SHORT_NAMES: Readonly<Record<string, Partial<Record<SupportedLangua
   "englisch-gesundheit-sport-und-gesunde-gewohnheiten": {"en": "Healthy habits", "de": "Gesund leben", "fr": "Habitudes saines", "it": "Abitudini sane"},
   "englisch-ich-personen-und-charakter-beschreiben": {"en": "Character", "de": "Charakter", "fr": "Caractère", "it": "Carattere"},
   "englisch-ich-frueher-und-heute": {"en": "Then & now", "de": "Früher & heute", "fr": "Avant et maintenant", "it": "Ieri e oggi"},
-  "english-nature-science": {"en": "Animals & weather", "de": "Tiere & Wetter", "fr": "Animaux et météo", "it": "Animali e meteo"},
+  "english-nature-science": {"en": "Animals & farm", "de": "Tiere & Bauernhof", "fr": "Animaux et ferme", "it": "Animali e fattoria"},
   "english-environment": {"en": "Protecting nature", "de": "Natur schützen", "fr": "Protéger la nature", "it": "Proteggere la natura"},
   "english-space-inventions": {"en": "Space & inventions", "de": "Weltraum & Erfindungen", "fr": "Espace et inventions", "it": "Spazio e invenzioni"},
   "englisch-natur-tiere": {"en": "Animals", "de": "Tiere", "fr": "Animaux", "it": "Animali"},

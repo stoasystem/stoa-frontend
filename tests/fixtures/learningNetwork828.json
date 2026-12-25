@@ -1,5 +1,5 @@
 {
-  "_about": "GET /practice/knowledge-map?view=skeleton (all subjects), run locally on stoa-backend with PR #758 (zones) and PR #760 (schoolYear) merged, seed data of 2026-12-16. Only the fields the learning-network layout reads are kept: zones, zoneDependencies and each star's schoolYear. Real data: 41 zones (33 in math, english and physics; the 8 german zones have no stars yet), 81 zone dependencies with 4 loops. Zones and zoneDependencies regenerated for the #753 mathematics re-cut (stoa-backend#768). The 19 placeholder stars retired by stoa-backend#753 were taken out on 2026-12-21. Zones and zoneDependencies regenerated for the finer cut of 2026-12-22: 70 zones.",
+  "_about": "GET /practice/knowledge-map?view=skeleton (all subjects), run locally on stoa-backend with PR #758 (zones) and PR #760 (schoolYear) merged, seed data of 2026-12-16. Only the fields the learning-network layout reads are kept: zones, zoneDependencies and each star's schoolYear. Real data: 41 zones (33 in math, english and physics; the 8 german zones have no stars yet), 81 zone dependencies with 4 loops. Zones and zoneDependencies regenerated for the #753 mathematics re-cut (stoa-backend#768). The 19 placeholder stars retired by stoa-backend#753 were taken out on 2026-12-21. Zones and zoneDependencies regenerated for the finer cut of 2026-12-22: 70 zones. Zones and zoneDependencies regenerated for stoa-backend#811 (2026-12-24): six stars in other zones, two star prerequisites gone, no loops left.",
   "zones": [
     {
       "zoneId": "math-counting-to-1000",
@@ -595,12 +595,11 @@
         "englisch-essen-einkaufen-und-taschengeld",
         "englisch-essen-essen-anbieten-und-bestellen",
         "englisch-essen-kochen-und-esskultur",
-        "englisch-essen-lebensmittel-und-lieblingsessen",
-        "englisch-essen-produkte-wert-und-konsum"
+        "englisch-essen-lebensmittel-und-lieblingsessen"
       ],
       "years": {
         "from": 5,
-        "to": 11
+        "to": 10
       }
     },
     {
@@ -657,8 +656,7 @@
       "unitIds": [
         "englisch-alltag-zahlen-und-ordnungszahlen",
         "englisch-alltag-monate-und-datum",
-        "englisch-alltag-uhrzeit-und-tagesablauf",
-        "englisch-alltag-wochentage-und-alltagstaetigkeiten"
+        "englisch-alltag-uhrzeit-und-tagesablauf"
       ],
       "years": {
         "from": 5,
@@ -676,12 +674,11 @@
       },
       "unitIds": [
         "englisch-alltag-farben-kleidung-und-besitz",
-        "englisch-alltag-haus-zimmer-und-ortsangaben",
-        "englisch-alltag-von-frueher-erzaehlen"
+        "englisch-alltag-haus-zimmer-und-ortsangaben"
       ],
       "years": {
         "from": 5,
-        "to": 10
+        "to": 5
       }
     },
     {
@@ -751,14 +748,13 @@
       "zoneId": "english-nature-science",
       "subjectId": "english",
       "names": {
-        "de": "Tiere und Wetter",
-        "en": "Animals and weather",
-        "fr": "Animaux et météo",
-        "it": "Animali e meteo"
+        "de": "Tiere und Bauernhof",
+        "en": "Animals and the farm",
+        "fr": "Les animaux et la ferme",
+        "it": "Gli animali e la fattoria"
       },
       "unitIds": [
         "englisch-natur-tiere",
-        "englisch-natur-wetter-und-jahreszeiten",
         "englisch-natur-bauernhof-und-landwirtschaft"
       ],
       "years": {
@@ -776,13 +772,15 @@
         "it": "Proteggere la natura"
       },
       "unitIds": [
+        "englisch-natur-wetter-und-jahreszeiten",
         "englisch-natur-umweltschutz-und-klima",
         "englisch-natur-naturparks-und-naturschutz",
-        "englisch-natur-unwetter-und-naturkatastrophen"
+        "englisch-natur-unwetter-und-naturkatastrophen",
+        "englisch-essen-produkte-wert-und-konsum"
       ],
       "years": {
-        "from": 7,
-        "to": 10
+        "from": 6,
+        "to": 11
       }
     },
     {
@@ -821,7 +819,8 @@
         "englisch-unterwegs-orte-in-der-stadt-und-wege",
         "englisch-unterwegs-reisen-planen-und-sehenswuerdigkeiten",
         "englisch-unterwegs-verkehrsmittel-und-schulweg",
-        "englisch-unterwegs-von-ausfluegen-und-ferien-erzaehlen"
+        "englisch-unterwegs-von-ausfluegen-und-ferien-erzaehlen",
+        "englisch-alltag-von-frueher-erzaehlen"
       ],
       "years": {
         "from": 5,
@@ -843,12 +842,11 @@
         "englisch-woerter-praepositionen-adverbien-und-verbindungswoerter",
         "englisch-saetze-ja-nein-fragen-und-question-tags",
         "englisch-saetze-fragen-mit-fragewoertern",
-        "englisch-saetze-aussagen-aufforderungen-und-ausrufe",
-        "englisch-kommunizieren-texte-verstehen-und-im-alltag-kommunizieren"
+        "englisch-saetze-aussagen-aufforderungen-und-ausrufe"
       ],
       "years": {
         "from": 5,
-        "to": 7
+        "to": 5
       }
     },
     {
@@ -900,6 +898,7 @@
       },
       "unitIds": [
         "englisch-freizeit-spielsachen-hobbys-und-faehigkeiten",
+        "englisch-alltag-wochentage-und-alltagstaetigkeiten",
         "englisch-freizeit-das-wochenende",
         "englisch-freizeit-sport-und-wettkaempfe"
       ],
@@ -939,10 +938,11 @@
       "unitIds": [
         "englisch-freizeit-partys-und-feste",
         "englisch-freizeit-feste-und-traditionen",
-        "englisch-gesellschaft-helfen-und-sich-engagieren"
+        "englisch-gesellschaft-helfen-und-sich-engagieren",
+        "englisch-kommunizieren-texte-verstehen-und-im-alltag-kommunizieren"
       ],
       "years": {
-        "from": 10,
+        "from": 7,
         "to": 11
       }
     },
@@ -1109,6 +1109,7 @@
       },
       "unitIds": [
         "physik-mechanik-masse-dichte-und-gewichtskraft",
+        "physik-mechanik-kraefte-zusammensetzen-und-gleichgewicht",
         "physik-mechanik-druck-und-auftrieb"
       ],
       "years": {
@@ -1128,7 +1129,6 @@
       "unitIds": [
         "physik-praxis-messen-energiesparen-steuern",
         "physik-mechanik-bewegung-geschwindigkeit-und-beschleunigung",
-        "physik-mechanik-kraefte-zusammensetzen-und-gleichgewicht",
         "physik-mechanik-kraefte-elastische-kraft-und-reibung",
         "physik-mechanik-newtonsche-gesetze"
       ],
@@ -1669,7 +1669,7 @@
     },
     {
       "from": "math-triangles-proof",
-      "to": "physics-motion-energy"
+      "to": "physics-forces"
     },
     {
       "from": "math-circles-similarity-trig",
@@ -1737,18 +1737,6 @@
     },
     {
       "from": "english-verbs",
-      "to": "english-food"
-    },
-    {
-      "from": "english-verbs",
-      "to": "english-daily-school"
-    },
-    {
-      "from": "english-verbs",
-      "to": "english-home"
-    },
-    {
-      "from": "english-verbs",
       "to": "english-me-health"
     },
     {
@@ -1762,10 +1750,6 @@
     {
       "from": "english-verbs",
       "to": "english-travel"
-    },
-    {
-      "from": "english-verbs",
-      "to": "english-sentences"
     },
     {
       "from": "english-verbs",
@@ -1793,7 +1777,7 @@
     },
     {
       "from": "english-word-classes",
-      "to": "english-sentences"
+      "to": "english-festivals"
     },
     {
       "from": "english-daily-school",
@@ -1802,14 +1786,6 @@
     {
       "from": "english-home",
       "to": "english-sentences"
-    },
-    {
-      "from": "english-me-health",
-      "to": "english-word-classes"
-    },
-    {
-      "from": "english-nature-science",
-      "to": "english-environment"
     },
     {
       "from": "english-nature-science",
@@ -1825,7 +1801,7 @@
     },
     {
       "from": "english-sentences",
-      "to": "english-nature-science"
+      "to": "english-environment"
     },
     {
       "from": "english-sentences",
@@ -1838,6 +1814,10 @@
     {
       "from": "english-sentences",
       "to": "english-leisure"
+    },
+    {
+      "from": "english-sentences",
+      "to": "english-festivals"
     },
     {
       "from": "english-sentences",
@@ -1861,11 +1841,15 @@
     },
     {
       "from": "physics-forces",
+      "to": "physics-throws-orbits"
+    },
+    {
+      "from": "physics-forces",
       "to": "physics-heat"
     },
     {
-      "from": "physics-motion-energy",
-      "to": "physics-forces"
+      "from": "physics-forces",
+      "to": "physics-fields-modern"
     },
     {
       "from": "physics-motion-energy",
@@ -1878,10 +1862,6 @@
     {
       "from": "physics-motion-energy",
       "to": "physics-circuits-magnetism"
-    },
-    {
-      "from": "physics-motion-energy",
-      "to": "physics-fields-modern"
     },
     {
       "from": "physics-work-energy",
@@ -1902,10 +1882,6 @@
     {
       "from": "physics-throws-orbits",
       "to": "physics-fields-modern"
-    },
-    {
-      "from": "physics-heat",
-      "to": "physics-work-energy"
     },
     {
       "from": "physics-waves-sound-light",
