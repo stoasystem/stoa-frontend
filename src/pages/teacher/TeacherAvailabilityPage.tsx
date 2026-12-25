@@ -26,7 +26,7 @@ export function TeacherAvailabilityPage() {
           title={t('availability.title')}
           description={t('availability.description')}
         />
-        {availabilityQuery.isLoading && <PageSkeleton rows={4} />}
+        {availabilityQuery.isLoading && <PageSkeleton rows={4} header={false} />}
         {availabilityQuery.isError && (
           <TeacherLoadError message={t('availability.loadFailed')} query={availabilityQuery} />
         )}

@@ -43,7 +43,7 @@ export function ChildVoiceQuestionsCard({ childId, childName }: { childId: strin
             <span role="status">{t('voiceQuestions.loading')}</span>
           </GroupText>
         )}
-        {query.isError && (
+        {query.isError && !query.data && (
           <GroupText className="text-red">
             <span role="alert">{t('voiceQuestions.loadFailed')}</span>
           </GroupText>

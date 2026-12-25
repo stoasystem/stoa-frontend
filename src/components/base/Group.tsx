@@ -73,6 +73,12 @@ export interface RowProps {
    * teacher's queue). From `lg` up it stands on the right as on any row.
    */
   stackTrailing?: boolean
+  /**
+   * The trailing part is text of any length (an email address): it gives way and
+   * is cut with an ellipsis, and the title keeps its place. Off for a pill or a
+   * toggle, which must not shrink.
+   */
+  shrinkTrailing?: boolean
   className?: string
 }
 
@@ -102,7 +108,7 @@ function Leading({ leading }: { leading: RowLeading }) {
   )
 }
 
-export function Row({ title, subtitle, leading, trailing, to, onSelect, compact, subtitleLines = 1, stackTrailing = false, className }: RowProps) {
+export function Row({ title, subtitle, leading, trailing, to, onSelect, compact, subtitleLines = 1, stackTrailing = false, shrinkTrailing = false, className }: RowProps) {
   const navigates = Boolean(to || onSelect)
   const style: CSSProperties = {
     minHeight: rowHeight({ leading, subtitle, compact }),
@@ -111,7 +117,7 @@ export function Row({ title, subtitle, leading, trailing, to, onSelect, compact,
     gap: ROW.gap,
   }
   const text = (
-    <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
+    <span className={cn('flex flex-col gap-0.5 text-left', shrinkTrailing ? 'shrink-0' : 'min-w-0 flex-1')}>
       <span className="truncate text-[15px] leading-[1.35] font-medium text-ink">{title}</span>
       {subtitle && (
         <span
@@ -138,7 +144,12 @@ export function Row({ title, subtitle, leading, trailing, to, onSelect, compact,
         text
       )}
       {((trailing && !stacked) || navigates) && (
-        <span className="flex shrink-0 items-center gap-2.5 text-[15px] text-caption">
+        <span
+          className={cn(
+            'flex items-center gap-2.5 text-[15px] text-caption',
+            shrinkTrailing ? 'ml-auto min-w-0' : 'shrink-0',
+          )}
+        >
           {!stacked && trailing}
           {navigates && (
             <ChevronRight aria-hidden="true" data-chevron size={ICON.rowLeading} strokeWidth={1.8} className="text-tertiary" />

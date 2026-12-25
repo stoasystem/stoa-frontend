@@ -127,7 +127,7 @@
   },
   "star": {
     "progress": "{{percent}}% delle lezioni svolte",
-    "lessons": "{{done}} lezioni svolte su {{total}}",
+    "lessons": "Lezioni svolte: {{done}} su {{total}}",
     "lessonsShort": "{{done}} di {{total}}",
     "quiz": {
       "take": "Lo so già – mettimi alla prova",
@@ -405,7 +405,7 @@
   "collection137": {
     "title": "Collezione di costellazioni",
     "collectedUnit": "raccolte",
-    "count": "{{done}} costellazioni raccolte su {{total}}",
+    "count": "Costellazioni raccolte: {{done}} su {{total}}",
     "summaryLit_one": "{{count}} stella accesa in tutto",
     "summaryLit_other": "{{count}} stelle accese in tutto",
     "summaryLit_many": "{{count}} stelle accese in tutto",
@@ -421,9 +421,9 @@
     "light": "Accendi",
     "startAt": "Inizia da {{star}}",
     "all": "Tutte le {{count}} costellazioni",
-    "badge": "{{name}}, {{lit}} stelle accese su {{total}}",
+    "badge": "{{name}}, stelle accese: {{lit}} su {{total}}",
     "badgeDone": "{{name}}, raccolta",
-    "subject": "{{subject}}: {{done}} costellazioni raccolte su {{total}}",
+    "subject": "{{subject}}, costellazioni raccolte: {{done}} su {{total}}",
     "none": "Le tue materie non hanno ancora costellazioni."
   },
   "collection138": {
@@ -505,7 +505,7 @@
     "foundationsOpen": "Mostra le basi: {{count}} costellazioni sotto il tuo anno scolastico",
     "foundationsClose": "Richiudi le basi",
     "presumed": "{{name}}, sotto il tuo anno scolastico",
-    "gap": "{{name}}, lacuna nelle basi: {{lit}} stelle accese su {{total}}",
+    "gap": "{{name}}, lacuna nelle basi, stelle accese: {{lit}} su {{total}}",
     "fog": "Lontano, nella nebbia: {{name}}",
     "lighthouse": "Faro: {{name}}",
     "horizon": "Capitolo d’orizzonte: {{name}}"
