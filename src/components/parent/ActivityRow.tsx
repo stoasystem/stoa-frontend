@@ -6,7 +6,7 @@ import { getSubjectLabel } from '@/lib/displayLabels'
 import { formatDateTime } from '@/lib/formatDateTime'
 import type { ParentChildActivity } from '@/types/parent'
 
-/** One thing the child did, the same on the child page and in the learning history (#790). */
+/** One thing the child did, in the learning history (#790). */
 export function ActivityRow({ activity }: { activity: ParentChildActivity }) {
   const { t } = useTranslation('parent')
   const subject = getSubjectLabel(activity.subject, t)

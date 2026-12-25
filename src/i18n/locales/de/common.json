@@ -365,6 +365,12 @@
     "childReport": {
       "title": "Wochenbericht"
     },
+    "childSettings": {
+      "title": "Einstellungen"
+    },
+    "childTopics": {
+      "title": "Themen und Sterne"
+    },
     "childSummary": {
       "title": "Kindübersicht"
     },

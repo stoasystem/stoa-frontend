@@ -16,6 +16,7 @@
   "loadReportFailed": "Impossibile caricare il report.",
   "nextAction": "Prossima azione consigliata",
   "history": {
+    "latest": "Ultima voce: {{date}}",
     "description": "Qui vede brevi riassunti, non le chat stesse.",
     "loading": "Caricamento dello storico...",
     "loadFailed": "Impossibile caricare lo storico.",
@@ -78,8 +79,6 @@
     "starAnswersShowFewer": "Mostra meno",
     "weakTopics": "Argomenti deboli",
     "noWeakTopics": "Non è ancora stato segnalato alcun argomento debole.",
-    "recentActivity": "Attività recente",
-    "noRecentActivity": "Non è ancora disponibile alcuna attività recente.",
     "teacherHelp": "Supporto insegnante",
     "subjects": "Materie"
   },
@@ -212,6 +211,28 @@
     "billing": "Fatturazione",
     "billingDetail": "Piano {{tier}}",
     "plan": "Piano"
+  },
+  "topics": {
+    "title": "Argomenti e stelle",
+    "titleFor": "Argomenti e stelle di {{name}}",
+    "description": "Che cosa è difficile per suo figlio, le sue domande e ciò che ha risolto correttamente.",
+    "loading": "Caricamento degli argomenti…",
+    "loadFailed": "Impossibile caricare gli argomenti.",
+    "weakCount_one": "{{count}} argomento debole",
+    "weakCount_many": "{{count}} argomenti deboli",
+    "weakCount_other": "{{count}} argomenti deboli",
+    "starCount_one": "{{count}} stella",
+    "starCount_many": "{{count}} stelle",
+    "starCount_other": "{{count}} stelle"
+  },
+  "settings": {
+    "title": "Impostazioni",
+    "titleFor": "Impostazioni per {{name}}",
+    "description": "Che cosa decide lei per suo figlio in STOA.",
+    "loading": "Caricamento delle impostazioni…",
+    "loadFailed": "Impossibile caricare le impostazioni.",
+    "voiceOn": "Domande a voce: attive",
+    "voiceOff": "Domande a voce: disattivate"
   },
   "progress": {
     "title": "Esercizi",

@@ -8,7 +8,8 @@
  *
  *   ?parentFails=<page>   that page's read fails until "Try again":
  *                         `account`, `report`, `progress`, `history`,
- *                         `summary`, `children`
+ *                         `summary`, `children`, `profile` (weak topics and
+ *                         subjects), `voice`
  *   ?parentEmpty=1        a child who has not started: no grade, no figures,
  *                         empty lists, no report yet
  *   ?parentStars=few      two stars with answers instead of the 128 of a child
@@ -42,13 +43,15 @@ const TOPICS = {
 }
 
 /*
- * `?parentFails=<page>`: the first read of that page fails, the next goes
- * through, so the error's "Try again" can be seen working.
+ * `?parentFails=<page>`: that page's read fails twice -- the app reads a failed
+ * one again by itself, once -- and the next goes through, so the error's
+ * "Try again" can be seen working.
  */
-const failedOnce = new Set<string>()
+const failures = new Map<string, number>()
 export function demoParentReadFails(page: string): boolean {
-  if (setting('parentFails') !== page || failedOnce.has(page)) return false
-  failedOnce.add(page)
+  const failed = failures.get(page) ?? 0
+  if (setting('parentFails') !== page || failed >= 2) return false
+  failures.set(page, failed + 1)
   return true
 }
 
@@ -110,7 +113,8 @@ export function demoChildSummary(childId: string): ChildLearningSummary | null {
     aiResolvedThisWeek: empty ? 0 : 7,
     teacherHelpRequestsThisWeek: empty ? 0 : 1,
     practiceLessonsCompletedThisWeek: empty ? 0 : 3,
-    weakTopics: empty ? [] : [TOPICS.fractions()],
+    // The profile's, by name: the backend takes both from one list.
+    weakTopics: empty ? [] : [TOPICS.fractions(), TOPICS.refraction()],
     recentActivity: recentActivity(),
     starAnswers: empty
       ? []

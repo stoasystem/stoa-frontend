@@ -22,6 +22,11 @@
  * ways back, up to three names for one page, cards inside cards, copy that
  * sold the product to someone using it, and a count STOA checks itself raised
  * as the parent's problem.
+ *
+ * Then the child page again (2026-12-25): everything about a child stood on it.
+ * It is the week's figures and five ways on; the weak topics, subjects and
+ * stars have a page, the voice switch another, and what the child did last is
+ * the learning history's.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
@@ -48,12 +53,15 @@ import itCommon from '@/i18n/locales/it/common.json'
 import itParent from '@/i18n/locales/it/parent.json'
 import { ChildLearningHistoryPage } from '@/pages/parent/ChildLearningHistoryPage'
 import { ChildReportPage } from '@/pages/parent/ChildReportPage'
+import { ChildSettingsPage } from '@/pages/parent/ChildSettingsPage'
 import { ChildSummaryPage } from '@/pages/parent/ChildSummaryPage'
+import { ChildTopicsPage } from '@/pages/parent/ChildTopicsPage'
 import { ParentAccountOperationsPage } from '@/pages/parent/ParentAccountOperationsPage'
 import { ParentChildProgressPage } from '@/pages/parent/ParentChildProgressPage'
 import { ParentDashboardPage } from '@/pages/parent/ParentDashboardPage'
 import { ParentReportsPage } from '@/pages/parent/ParentReportsPage'
 import { httpClient } from '@/services/api/httpClient'
+import { parentQueryKeys } from '@/services/parent/parentQueryKeys'
 import { getChildReportForWeek } from '@/services/parent/parentReportApi'
 import { useAuthStore, type CurrentUser } from '@/store/authStore'
 import type { ParentAccountOperations } from '@/types/parentAccountOperations'
@@ -407,14 +415,14 @@ describe('1. account and family', () => {
   }
 })
 
-describe('2. the practice page lists the weak topics it counts', () => {
-  it('names each one, by its label or its topic in words', () => {
+describe('2. the practice page', () => {
+  it('leaves the weak topics to Topics and stars, and says how many are there', () => {
     at('/parent/children/child-1/progress', '/parent/children/:childId/progress', <ParentChildProgressPage />)
-    const list = document.querySelector('[data-weak-areas]') as HTMLElement
-    expect(within(list).getByText('Adding fractions')).toBeInTheDocument()
-    expect(within(list).getByText('Linear equations')).toBeInTheDocument()
-    expect(within(list).queryByText('linear-equations')).not.toBeInTheDocument()
-    expect(Array.from(list.querySelectorAll('[data-row]'))).toHaveLength(2)
+    expect(screen.queryByText('Adding fractions')).not.toBeInTheDocument()
+    expect(screen.queryByText(enParent.summary.weakTopics)).not.toBeInTheDocument()
+    const link = screen.getByRole('link', { name: new RegExp(enParent.topics.title) })
+    expect(link).toHaveAttribute('href', '/parent/children/child-1/topics')
+    expect(link).toHaveTextContent('2 weak topics')
   })
 
   it('gives a reason only where the backend gives one', () => {
@@ -438,18 +446,127 @@ describe('2. the practice page lists the weak topics it counts', () => {
   })
 })
 
-describe('3. the child page', () => {
+describe('3. the child page and the pages it leads to', () => {
   const openChild = () => at('/parent/children/child-1', '/parent/children/:childId', <ChildSummaryPage />)
+  const openTopics = () => at('/parent/children/child-1/topics', '/parent/children/:childId/topics', <ChildTopicsPage />)
+  const openSettings = () => at('/parent/children/child-1/settings', '/parent/children/:childId/settings', <ChildSettingsPage />)
+  const links = () => Array.from(document.querySelectorAll('a[data-row]')).map((row) => row.getAttribute('href'))
+  const FULL = {
+    ...SUMMARY,
+    weakTopics: ['bruchrechnen', 'Winkel'],
+    recentActivity: [
+      { id: 'a1', type: 'question', title: 'How do I add 1/3?', summary: '', subject: 'math', createdAt: '2026-12-20T10:00:00Z' },
+      { id: 'a2', type: 'report', title: 'Weekly report available', summary: '', subject: null, createdAt: '2026-12-14T06:00:00Z' },
+    ],
+    starAnswers: [{ unitId: 'u1', title: 'Fractions', independent: 3, askedAi: 0 }],
+  }
 
-  it('lists the weak topics once', () => {
+  it('is the figures and five ways on, and nothing else', async () => {
+    const get = vi.spyOn(httpClient, 'get')
+    state.reads.summary = read(FULL)
     openChild()
-    expect(screen.getAllByText(enParent.summary.weakTopics)).toHaveLength(1)
+    expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual(['Nina Vogt', enParent.summary.thisWeek])
+    expect(links()).toEqual(['report', 'topics', 'history', 'progress', 'settings'].map((page) => `/parent/children/child-1/${page}`))
+    expect(document.querySelectorAll('[data-row]')).toHaveLength(5)
+    for (const moved of ['Fractions', 'How do I add 1/3?', enParent.summary.weakTopics, enParent.summary.subjects, enParent.voiceQuestions.label]) {
+      expect(screen.queryByText(moved), moved).not.toBeInTheDocument()
+    }
+    // The line under the settings names what is there and reads nothing for it.
+    expect(get).not.toHaveBeenCalled()
+  })
+
+  for (const [language, parent] of Object.entries(PARENT)) {
+    it(`says under a name only what the summary holds, in ${language}`, async () => {
+      await i18n.changeLanguage(language)
+      state.reads.summary = read(FULL)
+      const { unmount } = openChild()
+      const row = (title: string) => screen.getByText(title).closest('[data-row]') as HTMLElement
+      expect(row(parent.topics.title)).toHaveTextContent(
+        `${parent.topics.weakCount_other.replace('{{count}}', '2')} · ${parent.topics.starCount_one.replace('{{count}}', '1')}`,
+      )
+      expect(row(parent.history.title)).toHaveTextContent(parent.history.latest.split('{{')[0].trim())
+      expect(row(parent.history.title)).toHaveTextContent('20')
+      expect(row(parent.settings.title)).toHaveTextContent(parent.voiceQuestions.title)
+      unmount()
+
+      // Not started, or a backend that sends no stars: no line rather than a zero.
+      state.reads.summary = read({ ...SUMMARY, weakTopics: [], starAnswers: undefined })
+      openChild()
+      expect(row(parent.topics.title).textContent).toBe(parent.topics.title)
+      expect(row(parent.history.title).textContent).toBe(parent.history.title)
+    })
+  }
+
+  it('does not wait for the learning profile', () => {
+    state.reads.profile = { isLoading: true, isError: false, data: undefined, refetch: vi.fn() }
+    openChild()
+    expect(links()).toHaveLength(5)
+  })
+
+  it('says whether voice is on once the settings have been read', () => {
+    const client = new QueryClient()
+    client.setQueryData(parentQueryKeys.childVoiceQuestions('child-1'), { studentId: 'child-1', allowed: true })
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={['/parent/children/child-1']}>
+          <Routes>
+            <Route path="/parent/children/:childId" element={<ChildSummaryPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    expect(screen.getByRole('link', { name: new RegExp(`^${enParent.settings.title}`) })).toHaveTextContent(enParent.settings.voiceOn)
+  })
+
+  it('topics: the weak topics, the subjects, then the stars, each once', () => {
+    state.reads.summary = read(FULL)
+    openTopics()
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
+      enParent.summary.weakTopics,
+      enParent.summary.subjects,
+      enParent.summary.starAnswers,
+    ])
     expect(screen.getAllByText('Bruchrechnen')).toHaveLength(1)
+    expect(screen.getByText('Fractions')).toBeInTheDocument()
+  })
+
+  it('topics: every weak topic sent, all ten of them', () => {
+    const weakTopics = Array.from({ length: 10 }, (_, index) => ({ subject: 'math', topicId: `t${index}`, label: `Weak topic ${index}`, count: 1, evidenceQuestionIds: [] }))
+    state.reads.profile = read({ ...PROFILE, weakTopics })
+    openTopics()
+    expect(document.querySelectorAll('[data-weak-topics] [data-row]')).toHaveLength(10)
+  })
+
+  it('topics: a failed profile can be read again, with the stars still there', () => {
+    const refetch = vi.fn()
+    state.reads.summary = read(FULL)
+    state.reads.profile = { isLoading: false, isError: true, data: undefined, refetch }
+    openTopics()
+    expect(screen.getByText('Fractions')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: enCommon.actions.tryAgain }))
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('topics: says so for a child who has not started', () => {
+    state.reads.summary = read({ ...SUMMARY, weakTopics: [], starAnswers: [] })
+    state.reads.profile = read({ ...PROFILE, weakTopics: [] })
+    openTopics()
+    expect(screen.getByText(enParent.summary.noWeakTopics)).toBeInTheDocument()
+    expect(screen.getByText(enParent.summary.starAnswersNone)).toBeInTheDocument()
+  })
+
+  it('settings: a switch that could not be read can be read again', async () => {
+    const get = vi.spyOn(httpClient, 'get').mockRejectedValueOnce(new Error('down')).mockResolvedValue({ data: { studentId: 'child-1', allowed: false } })
+    openSettings()
+    expect(await screen.findByRole('alert')).toHaveTextContent(enParent.voiceQuestions.loadFailed)
+    fireEvent.click(screen.getByRole('button', { name: enCommon.actions.tryAgain }))
+    expect(await screen.findByRole('switch', { name: enParent.voiceQuestions.label })).toHaveAttribute('aria-checked', 'false')
+    expect(get).toHaveBeenCalledTimes(2)
   })
 
   it("still lists the summary's weak topics when the profile has none", () => {
     state.reads.profile = read({ ...PROFILE, weakTopics: [] })
-    openChild()
+    openTopics()
     const weak = document.querySelector('[data-weak-topics]')
     expect(weak).toHaveTextContent('Bruchrechnen')
     expect(weak).not.toHaveTextContent(enParent.summary.noWeakTopics)
@@ -465,7 +582,7 @@ describe('3. the child page', () => {
 
   it('folds what happens to a recording, and keeps the switch, its state and the privacy notice in view', async () => {
     vi.spyOn(httpClient, 'get').mockResolvedValue({ data: { studentId: 'child-1', allowed: false } })
-    openChild()
+    openSettings()
     const processing = await screen.findByText(enParent.voiceQuestions.processing)
     const fold = processing.closest('details') as HTMLDetailsElement
     expect(fold.open).toBe(false)
@@ -583,6 +700,8 @@ describe('5. the voice switch, the renewal line, retries and the skeleton', () =
     ['Account and family', 'account', '/parent/account-operations', '/parent/account-operations', <ParentAccountOperationsPage key="a" />],
     ['practice progress', 'progress', '/parent/children/child-1/progress', '/parent/children/:childId/progress', <ParentChildProgressPage key="p" />],
     ['child summary', 'summary', '/parent/children/child-1', '/parent/children/:childId', <ChildSummaryPage key="s" />],
+    ['topics and stars', 'summary', '/parent/children/child-1/topics', '/parent/children/:childId/topics', <ChildTopicsPage key="t" />],
+    ['settings', 'summary', '/parent/children/child-1/settings', '/parent/children/:childId/settings', <ChildSettingsPage key="e" />],
     ['learning history', 'history', '/parent/children/child-1/history', '/parent/children/:childId/history', <ChildLearningHistoryPage key="h" />],
     ['weekly report', 'report', '/parent/children/child-1/report', '/parent/children/:childId/report', <ChildReportPage key="w" />],
   ]
@@ -631,6 +750,8 @@ describe('6. one frame, one name per page', () => {
     [child, pattern, <ChildSummaryPage key="s" />, ['Nina Vogt']],
     [`${child}/report`, `${pattern}/report`, <ChildReportPage key="w" />, ['Nina Vogt', parent.weeklyReport]],
     [`${child}/progress`, `${pattern}/progress`, <ParentChildProgressPage key="p" />, ['Nina Vogt', parent.progress.title]],
+    [`${child}/topics`, `${pattern}/topics`, <ChildTopicsPage key="t" />, ['Nina Vogt', parent.topics.title]],
+    [`${child}/settings`, `${pattern}/settings`, <ChildSettingsPage key="e" />, ['Nina Vogt', parent.settings.title]],
     [`${child}/history`, `${pattern}/history`, <ChildLearningHistoryPage key="h" />, ['Nina Vogt', parent.history.title]],
   ]
 
@@ -659,11 +780,13 @@ describe('6. one frame, one name per page', () => {
       expect(routes.childProgress.title).toBe(parent.progress.title)
       expect(routes.childHistory.title).toBe(parent.history.title)
       expect(routes.childReport.title).toBe(parent.weeklyReport)
+      expect(routes.childTopics.title).toBe(parent.topics.title)
+      expect(routes.childSettings.title).toBe(parent.settings.title)
       expect(routes.childSummary.title).toBe(parent.childSummary)
 
       const childPage = at(child, pattern, <ChildSummaryPage />)
-      for (const [name, page] of [[parent.weeklyReport, 'report'], [parent.history.title, 'history'], [parent.progress.title, 'progress']]) {
-        expect(screen.getByRole('link', { name })).toHaveAttribute('href', `${child}/${page}`)
+      for (const [name, page] of [[parent.weeklyReport, 'report'], [parent.topics.title, 'topics'], [parent.history.title, 'history'], [parent.progress.title, 'progress'], [parent.settings.title, 'settings']]) {
+        expect(screen.getByText(name).closest('a')).toHaveAttribute('href', `${child}/${page}`)
       }
       childPage.unmount()
 

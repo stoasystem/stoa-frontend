@@ -16,6 +16,7 @@
   "loadReportFailed": "Bericht konnte nicht geladen werden.",
   "nextAction": "Empfohlener nächster Schritt",
   "history": {
+    "latest": "Neuester Eintrag: {{date}}",
     "description": "Sie sehen hier kurze Zusammenfassungen, nicht die Chats selbst.",
     "loading": "Verlauf wird geladen...",
     "loadFailed": "Verlauf konnte nicht geladen werden.",
@@ -78,8 +79,6 @@
     "starAnswersShowFewer": "Weniger anzeigen",
     "weakTopics": "Schwache Themen",
     "noWeakTopics": "Es wurden noch keine schwachen Themen markiert.",
-    "recentActivity": "Letzte Aktivität",
-    "noRecentActivity": "Es ist noch keine Aktivität verfügbar.",
     "teacherHelp": "Hilfe durch Lehrperson",
     "subjects": "Fächer"
   },
@@ -212,6 +211,26 @@
     "billing": "Abrechnung",
     "billingDetail": "Plan {{tier}}",
     "plan": "Plan"
+  },
+  "topics": {
+    "title": "Themen und Sterne",
+    "titleFor": "Themen und Sterne von {{name}}",
+    "description": "Was Ihrem Kind schwerfällt, wonach es gefragt und was es richtig gelöst hat.",
+    "loading": "Themen werden geladen …",
+    "loadFailed": "Die Themen konnten nicht geladen werden.",
+    "weakCount_one": "{{count}} schwaches Thema",
+    "weakCount_other": "{{count}} schwache Themen",
+    "starCount_one": "{{count}} Stern",
+    "starCount_other": "{{count}} Sterne"
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "titleFor": "Einstellungen für {{name}}",
+    "description": "Was Sie in STOA für Ihr Kind festlegen.",
+    "loading": "Einstellungen werden geladen …",
+    "loadFailed": "Die Einstellungen konnten nicht geladen werden.",
+    "voiceOn": "Fragen mit der Stimme: ein",
+    "voiceOff": "Fragen mit der Stimme: aus"
   },
   "progress": {
     "title": "Übungen",

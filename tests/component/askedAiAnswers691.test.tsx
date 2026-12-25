@@ -4,7 +4,7 @@
  * - A lesson answer names the Ask conversation open beside the exercise, so
  *   the backend can tell a right answer after asking about it from one the
  *   student found alone. With no conversation open it sends nothing for it.
- * - The parent's child page shows, per star, the exercises answered right on
+ * - The parent's Topics and stars page shows, per star, the exercises answered right on
  *   the child's own and those answered right after asking AI, in all four
  *   languages, and still draws when the backend sends no `starAnswers`.
  */
@@ -20,7 +20,7 @@ import enParent from '@/i18n/locales/en/parent.json'
 import frParent from '@/i18n/locales/fr/parent.json'
 import itParent from '@/i18n/locales/it/parent.json'
 import { useLessonRun } from '@/features/chapter/useLessonRun'
-import { ChildSummaryPage } from '@/pages/parent/ChildSummaryPage'
+import { ChildTopicsPage } from '@/pages/parent/ChildTopicsPage'
 import { submitChallengeAnswer } from '@/services/practice/practiceApi'
 import { useAskStore } from '@/store/askStore'
 import { useAuthStore } from '@/store/authStore'
@@ -44,8 +44,6 @@ vi.mock('@/layouts/DashboardLayout', () => ({
 vi.mock('@/hooks/parent/useChildLearningSummaryQuery', () => ({
   useChildLearningSummaryQuery: () => state.summary,
 }))
-// The child's voice question switch (#697) has its own test (voiceQuestion697).
-vi.mock('@/components/parent/ChildVoiceQuestionsCard', () => ({ ChildVoiceQuestionsCard: () => <div data-testid="voice-questions" /> }))
 vi.mock('@/hooks/parent/useChildLearningProfileQuery', () => ({
   useChildLearningProfileQuery: () => ({ isLoading: false, isError: false, data: undefined }),
 }))
@@ -132,9 +130,9 @@ const initialLanguage = i18n.language
 
 function renderChild() {
   return render(
-    <MemoryRouter initialEntries={['/parent/children/child-1']}>
+    <MemoryRouter initialEntries={['/parent/children/child-1/topics']}>
       <Routes>
-        <Route path="/parent/children/:childId" element={<ChildSummaryPage />} />
+        <Route path="/parent/children/:childId/topics" element={<ChildTopicsPage />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -144,7 +142,7 @@ function fill(template: string, count: number) {
   return template.replace('{{count}}', String(count))
 }
 
-describe('the child page splits right answers by whether AI was asked', () => {
+describe('the topics page splits right answers by whether AI was asked', () => {
   afterAll(async () => {
     await i18n.changeLanguage(initialLanguage)
   })
@@ -221,26 +219,19 @@ describe('the child page splits right answers by whether AI was asked', () => {
     expect(document.querySelector('[data-child-star-answers] button')).toBeNull()
   })
 
-  it('comes after the weak topics and the recent activity, before the voice switch', async () => {
+  it('comes last, after the weak topics', async () => {
     await i18n.changeLanguage('en')
     state.summary = { isLoading: false, isError: false, data: { ...SUMMARY, weakTopics: ['Angles'], starAnswers: stars(6) } }
     renderChild()
-    const order = [
-      screen.getByRole('heading', { name: enParent.summary.weakTopics }),
-      screen.getByRole('heading', { name: enParent.summary.recentActivity }),
-      screen.getByRole('heading', { name: enParent.summary.starAnswers }),
-      screen.getByTestId('voice-questions'),
-    ]
-    for (let index = 1; index < order.length; index += 1) {
-      expect(order[index - 1].compareDocumentPosition(order[index]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    }
+    const headings = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
+    expect(headings).toEqual([enParent.summary.weakTopics, enParent.summary.starAnswers])
   })
 
   it('draws the page without the card when the backend sends no starAnswers', async () => {
     await i18n.changeLanguage('en')
     state.summary = { isLoading: false, isError: false, data: SUMMARY }
     renderChild()
-    expect(screen.getByRole('heading', { name: 'Nina Vogt' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Topics and stars for Nina Vogt' })).toBeInTheDocument()
     expect(screen.queryByText(enParent.summary.starAnswers)).not.toBeInTheDocument()
     expect(document.querySelector('[data-child-star-answers]')).toBeNull()
   })
