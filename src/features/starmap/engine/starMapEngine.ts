@@ -156,6 +156,8 @@ export type StarOnScreen = {
   keepClear?: readonly { x0: number; y0: number; x1: number; y1: number }[]
   /** A cluster's own name as drawn in the same frame, CSS px (#769): a bubble beside it never covers it. */
   name?: { x0: number; y0: number; x1: number; y1: number }
+  /** There, but not to be seen: its planet on the constellation tree scrolled away, or under a card. */
+  hidden?: boolean
 }
 
 /** How a star and its name were drawn (`drawWithout`), CSS px: what draws it from there sets out from the same look. */
@@ -473,6 +475,8 @@ export class StarMapEngine {
   private handle: number | null = null
   private lastFrameAt: number | null = null
   private drewFirstFrame = false
+  /** The stars' places are those of a frame: false from a new sky (`load`) until the next one. */
+  private placed = false
   /** The next frame brings every reveal to where it is to be, instead of on its way there (`finishReveals`). */
   private atOnce = false
   private destroyed = false
@@ -794,6 +798,7 @@ export class StarMapEngine {
     scene.recommended = this.recommendedBy.get(map.subject.subjectId) ?? scene.recommendations?.[0] ?? -1
     if (scene.figures?.length) this.regionScene(map, scene, starIndex)
     this.scene = scene
+    this.placed = false
     this.x = new Float32Array(count)
     this.y = new Float32Array(count)
     this.starAlpha = new Float32Array(count)
@@ -2025,15 +2030,15 @@ export class StarMapEngine {
     return this.zoomLimits()
   }
 
-  /** Where `unitId`'s star was drawn in the last frame; null before one, or for a star not on this map (#51). */
+  /** Where `unitId`'s star was drawn in the last frame; null before one (also after new data), or for a star not on this map (#51). */
   starOnScreen(unitId: string): StarOnScreen | null {
-    const index = this.drewFirstFrame ? (this.starIndex.get(unitId) ?? -1) : -1
+    const index = this.placed ? (this.starIndex.get(unitId) ?? -1) : -1
     return index < 0 ? null : { x: this.x[index], y: this.y[index], size: this.glyphSize, keepClear: this.renderer.stats.edgeLabels }
   }
 
   /** Where `topicId`'s nebula (a star cluster, #747) was drawn in the last frame, its disc as the size; null before one or for none. */
   nebulaOnScreen(topicId: string): StarOnScreen | null {
-    const index = this.drewFirstFrame ? (this.nebulaIndex.get(topicId) ?? -1) : -1
+    const index = this.placed ? (this.nebulaIndex.get(topicId) ?? -1) : -1
     if (index < 0) return null
     // Its name as drawn, for a bubble beside it to keep clear of (#769).
     const drawn = (this.renderer.stats.nebulaNames ?? []).find((box) => box.nebula === index && box.alpha > 0.05)
@@ -3157,6 +3162,7 @@ export class StarMapEngine {
     // 卡 139 补：屏内有去向线的虚线在流动（只在会动、页面看得见时画成流动的）。
     if ((this.renderer.stats.links?.flows ?? 0) > 0 && this.policy.breathing && !this.paused) keepGoing = true
 
+    this.placed = true
     if (!this.drewFirstFrame) {
       this.drewFirstFrame = true
       this.options.onFirstFrame?.()

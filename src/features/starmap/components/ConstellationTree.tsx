@@ -15,7 +15,7 @@
  * 每一项都能点过去。宽屏上，滚出画面的去路、滚出画面又画在它上方的前置（#870）、另一学科的前置与去路（#868）在画面边缘有带名字的指向（`fold/edgeHints.ts`）；
  * 手机上卡片一直贴着底边、已经全列出来，不再画指向。卡片摆在哪、多高：`fold/cardPlace.ts`（#875）。
  */
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronRight } from 'lucide-react'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
@@ -37,6 +37,8 @@ import { useMapExtras } from '@/features/starmap/fold/mapExtras'
 import { guideSeen, LighthousePanel, Sparkle, type CornerSlot, type LighthouseTarget } from '@/features/starmap/lighthouse/LighthousePanel'
 import { lighthouseRoute, lighthouseScroll } from '@/features/starmap/lighthouse/lighthouseRoute'
 import { PLANET, type RouteStep } from '@/features/starmap/lighthouse/treeRoute'
+import type { StarOnScreen } from '@/features/starmap/engine/starMapEngine'
+import { GLOW_REACH, usePlanetGlow } from '@/features/starmap/lighting/usePlanetGlow'
 import { shortNameOf, type StarMap } from '@/features/starmap/model/starMap'
 import { CLOUD_REACH, paintNebulaCloud } from '@/features/starmap/render/galaxy'
 import { watchLabelFont } from '@/features/starmap/render/labelType'
@@ -249,6 +251,15 @@ function pointsOf(d: string): Point[] {
 /** How far under the tree, on the ground, a hint to what comes before stands. */
 const HINT_FOOT = HINT_HEIGHT + 8
 
+/** A star's lighting moment on the tree, for the lighting layer over it: on its constellation's planet, or on Foundations while that is folded away. */
+export type TreeMoments = {
+  /** Where that planet is, stage CSS px; `hidden` while it is scrolled away or something lies over it. Null when it is not on the tree. */
+  locate: (unitId: string) => StarOnScreen | null
+  ignite: (unitId: string, at: number | null) => void
+}
+/** How soon a planet found under something is looked for again, ms: what lay over it can go without the tree hearing. */
+const COVERED_AGAIN_MS = 500
+
 const NO_COLOUR: Rgb = [201, 199, 192]
 const FOG_TILE = 512
 
@@ -285,6 +296,14 @@ function useFog(points: readonly Point[], subjectId: string, theme: StarMapTheme
   }, [key, subjectId, theme])
 }
 
+/** Whether something of the map's own lies over the planet (or Foundations) `id` at this place of the tree: a card, a panel, a button. */
+function coveredAt(tree: HTMLElement, id: string, x: number, y: number): boolean {
+  const { left, top } = tree.getBoundingClientRect()
+  const over = document.elementFromPoint?.(left + x, top + y)
+  if (!over || !(tree.closest('[data-starmap-stage]') ?? tree).contains(over)) return false
+  return !over.closest(id === FOUNDATIONS ? '[data-tree-foundations]' : `[data-tree-node="${CSS.escape(id)}"]`)
+}
+
 export function ConstellationTree({
   map,
   subjectId,
@@ -299,6 +318,8 @@ export function ConstellationTree({
   pick,
   onPickTaken,
   onAcross,
+  moments,
+  onMoved,
   onPickChange,
   quiet = false,
 }: {
@@ -319,6 +340,9 @@ export function ConstellationTree({
   onPickTaken?: () => void
   /** Goes to a constellation or horizon chapter of another subject, on that subject's map; without one, to the map alone. */
   onAcross?: (subjectId: string, id?: string) => void
+  moments?: Ref<TreeMoments>
+  /** The tree scrolled or changed: what waits for a planet to come in sight looks again. */
+  onMoved?: () => void
   /** Told which constellation is picked, its card open; null once it is let go or the tree has gone. */
   onPickChange?: (id: string | null) => void
   /** Murmi's guide is up (#787): the lighthouse chat does not open by itself, and makes room for it. */
@@ -798,6 +822,57 @@ export function ConstellationTree({
     scroller.current.scrollTo?.({ top: to, behavior: reducedMotion ? 'auto' : 'smooth' })
     setHintsFrom(to)
   }, [picked, wide, view, sky])
+  // Where a star's lighting moment plays: its planet, in the tree's own px. Its light ends above the tree's foot, which would cut it off.
+  const planetOf = (unitId: string) => {
+    const star = map.stars.find((one) => one.unitId === unitId)
+    const id = star && progress.find((p) => inRegion(star, p.region))?.region.regionId
+    const folded = id !== undefined && !nodeOf.has(id)
+    if (!id || (folded && !(hasFoundations && bandOf(id) === 'folded'))) return null
+    const at = folded ? stationAt : centre(id)
+    const r = folded ? TREE.station.r : planetR(id) + TREE.orbit + TREE.ring
+    return { id: folded ? FOUNDATIONS : id, ...at, r, size: Math.min(r * 1.2, (sky.height - at.y) / GLOW_REACH) }
+  }
+  const coveredAgain = useRef<number | undefined>(undefined)
+  const locate = (unitId: string): StarOnScreen | null => {
+    const at = planetOf(unitId)
+    const box = frame.current
+    if (!at || !box) return null
+    const from = scroller.current?.scrollTop ?? 0
+    const y = at.y - from
+    const away = y - at.r / 2 < 0 || y + at.r / 2 > view
+    const covered = !away && coveredAt(box, at.id, at.x, y)
+    if (covered) coveredAgain.current ??= window.setTimeout(() => {
+      coveredAgain.current = undefined
+      onMoved?.()
+    }, COVERED_AGAIN_MS)
+    const rect = (one: Box, down: number) => ({ x0: one.left, y0: top + one.top - down, x1: one.left + one.width, y1: top + one.top + one.height - down })
+    const own = box.getBoundingClientRect()
+    const stage = box.closest('[data-starmap-stage]') ?? box
+    const keepClear = [
+      // The other planets with their names; its own name only: the label stands beside its planet.
+      ...orbitNodes.map((node) => {
+        const one = boxOf(node)
+        return rect(node.id === at.id ? { ...one, top: centre(node.id).y + node.r, height: ORBIT.nameGap + node.name.height } : one, from)
+      }),
+      ...(station ? [rect(stationBox(station), from)] : []),
+      // The map's title and buttons, and what is open on the tree.
+      ...[...stage.querySelectorAll('[data-canvas-keepout], [data-starmap-where], [data-tree-card], [data-lighthouse-guide]')].map((one) => {
+        const { left, top: up, width: w, height: h } = one.getBoundingClientRect()
+        return rect({ left: left - own.left, top: up - own.top, width: w, height: h }, 0)
+      }),
+    ]
+    return { x: at.x, y: top + y, size: at.size, hidden: away || covered, keepClear }
+  }
+  const latest = useRef({ planetOf, locate })
+  latest.current = { planetOf, locate }
+  const glow = useRef<HTMLDivElement>(null)
+  const ignite = usePlanetGlow(
+    glow,
+    useCallback((unitId: string) => latest.current.planetOf(unitId), []),
+  )
+  useImperativeHandle(moments, () => ({ locate: (unitId) => latest.current.locate(unitId), ignite }), [ignite])
+  useEffect(() => onMoved?.())
+  useEffect(() => () => window.clearTimeout(coveredAgain.current), [])
   const goAcross = (id: string) => onAcross?.(acrossLink(id).subjectId, id)
   const hintLabel = (kind: 'needs' | 'leads', link: TreeLink) =>
     `${t(kind === 'needs' ? 'tree.buildsOn' : 'tree.leadsTo')}: ${link.several ? t('tree.acrossSeveralLabel', { subject: link.label, count: link.several.count }) : link.subject ? t('tree.inSubject', { name: link.label, subject: link.subject.name }) : link.label}`
@@ -868,6 +943,7 @@ export function ConstellationTree({
         ref={scroller}
         data-tree-scroll
         onScroll={(event) => {
+          onMoved?.()
           const from = event.currentTarget.scrollTop
           if (picked && outKey(from) !== outKey(hintsFrom)) setHintsFrom(from)
         }}
@@ -944,6 +1020,7 @@ export function ConstellationTree({
               </g>
             )}
           </svg>
+          <div ref={glow} aria-hidden="true" data-tree-glow className="planet-glow" />
           {pickedRoutes.length > 0 && <span hidden data-picked-route={[...new Set(pickedRoutes.map((s) => s.to))].join(' ')} />}
           {hasFoundations && (
             <div className="absolute z-10" data-tree-faded={faded(FOUNDATIONS) || undefined} style={{ left: stationAt.x - TREE.station.r, top: stationAt.y - TREE.station.r, width: 2 * TREE.station.r, opacity: faded(FOUNDATIONS) ? TREE.pickFade : undefined }}>
