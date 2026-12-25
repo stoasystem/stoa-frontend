@@ -42,6 +42,8 @@ export type Conversation = { id: string; subject: string | null; grade: string; 
 export class StudentWorld {
   /** The map has a second star, "Adding fractions", beside the one it always has. */
   secondStar = false
+  /** The map has two constellations of the app's own table as well, side by side. */
+  neighbours = false
   readonly conversations = new Map<string, Conversation>()
   readonly commands = new Map<string, Command>()
   /** Answers finish on their own after this many reads of their progress, unless held. */
@@ -318,6 +320,12 @@ export class StudentWorld {
     const own = () =>
       this.starLit ? { ...halfway, state: 'lit', progress: 1, litAt: '2026-09-29T08:00:00Z', litAtSource: 'observed', unmetExercises: 0, recommendation: null, chapter: { lessonCount: 2, lessonsDone: 2, nextLesson: null } } : halfway
     const adding = { ...reducing, unitId: 'adding', name: 'Adding fractions', order: 1, state: 'ready', progress: 0, recommendation: null, x: 0.75 }
+    const neighbours = [
+      { topicId: 'math-circles-similarity-trig', name: 'Circles and trigonometry', stars: ['Circles', 'Similarity', 'Sine'] },
+      { topicId: 'math-analytic-geometry', name: 'Line and circle equations', stars: ['Line equations', 'Circle equations'] },
+    ]
+    const beside = () => (this.neighbours ? neighbours : [])
+    const neighbourStars = () => beside().flatMap(({ topicId, stars }) => stars.map((name, order) => ({ ...adding, unitId: name.toLowerCase().replace(' ', '-'), name, nebulaId: topicId, order })))
     this.backend.on('GET', '/practice/review/summary', ({ headers }) =>
       headers.authorization === `Bearer ${ACCESS_TOKEN}` ? { status: 200, body: this.reviewSummary } : { status: 401, body: { detail: 'Not authenticated' } },
     )
@@ -343,8 +351,8 @@ export class StudentWorld {
         view: 'skeleton',
         subjectId: 'math',
         galaxies: [{ subjectId: 'math', name: 'Mathematics', lit: 0, total: 1, enrolled: true }],
-        nebulae: [{ topicId: 'fractions', name: 'Fractions', order: 0, subjectId: 'math' }],
-        stars: this.secondStar ? [graded(), adding] : [graded()],
+        nebulae: [{ topicId: 'fractions', name: 'Fractions', order: 0, subjectId: 'math' }, ...beside().map(({ topicId, name }, i) => ({ topicId, name, order: i + 1, subjectId: 'math' }))],
+        stars: [graded(), ...(this.secondStar ? [adding] : []), ...neighbourStars()],
         prerequisites: [],
         summary: { lit: this.starLit ? 1 : 0, total: 1, streakDays: 0, score: 0 },
         ...(this.starLit && !this.starSeenLit ? { unacknowledgedLit: ['reducing'] } : {}),

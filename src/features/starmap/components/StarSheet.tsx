@@ -30,11 +30,11 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/base'
 import { cn } from '@/lib/utils'
-import { primaryLook, STAR_TITLE_ID, StarCardDetails, StarCardProgress, useStarCardAction, type StarCardProps } from '@/features/starmap/components/StarCard'
+import { primaryLook, STAR_TITLE_ID, StarCardDetails, StarCardProgress, useFocusStays, useStarCardAction, type StarCardProps } from '@/features/starmap/components/StarCard'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
 import { starLook } from '@/features/starmap/model/starMap'
 import { SHEET } from '@/features/starmap/view/semanticZoom'
-import { useMotionSurface } from '@/motion'
+import { MotionSwap, useMotionSurface } from '@/motion'
 
 export type SheetState = 'collapsed' | 'expanded'
 
@@ -88,9 +88,13 @@ export function StarSheet({ map, demo = false, star, reducedMotion, onClose, onR
     if (open) restRef.current?.(restPx, state)
   }, [open, restPx, state])
 
+  const sheet = useRef<HTMLElement>(null)
+  useFocusStays(sheet, star?.unitId ?? '')
+
   if (!star) return null
   return (
     <article
+      ref={sheet}
       aria-labelledby={STAR_TITLE_ID}
       // Focusable from code: a star asked for from Ask opens with its sheet focused (#487).
       tabIndex={-1}
@@ -102,17 +106,18 @@ export function StarSheet({ map, demo = false, star, reducedMotion, onClose, onR
     >
       {/* Its own corners and ink: the copy that sees itself out has no article around it. */}
       <div ref={motion.surfaceRef} className="starmap-flat absolute inset-x-0 bottom-0 flex h-full flex-col overflow-hidden rounded-[var(--corner-card)] text-on-sky">
-        <StarSheetBody
-          key={star.unitId}
-          map={map}
-          demo={demo}
-          star={star}
-          reducedMotion={reducedMotion}
-          state={state}
-          setState={setState}
-          setExpandedPx={setExpandedPx}
-          dragHandle={motion.dragHandle}
-        />
+        <MotionSwap id={star.unitId} role="card" className="flex h-full w-full flex-col">
+          <StarSheetBody
+            map={map}
+            demo={demo}
+            star={star}
+            reducedMotion={reducedMotion}
+            state={state}
+            setState={setState}
+            setExpandedPx={setExpandedPx}
+            dragHandle={motion.dragHandle}
+          />
+        </MotionSwap>
       </div>
     </article>
   )
@@ -142,7 +147,8 @@ function StarSheetBody({
 
   const measure = useCallback(() => {
     const content = details.current
-    if (!content) return
+    // On its way out, it says nothing about the sheet any more.
+    if (!content || content.closest('[data-motion-swap="out"]')) return
     const room = (content.closest<HTMLElement>('[data-star-sheet]')?.offsetParent as HTMLElement | null)?.clientHeight ?? 0
     const natural = SHEET.collapsedPx + content.scrollHeight
     const most = room > 0 ? Math.max(SHEET.collapsedPx, Math.floor(room * SHEET.expandedMax)) : natural

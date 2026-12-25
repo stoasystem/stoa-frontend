@@ -174,6 +174,27 @@ export function routeLeg(figure: Pick<SceneFigure, 'mapX' | 'segKind'>, px: Arra
   return points
 }
 const CORNER_STEPS = 10
+
+/** 从第 from 个点沿画出来的线走到第 to 个点，经过哪几颗星（含两端，步数最少的一条）；没有连着为 null。装饰线不算路。 */
+export function routeWay(figure: Pick<SceneFigure, 'star' | 'segments' | 'segKind'>, from: number, to: number): number[] | null {
+  const came = new Map<number, number>([[from, from]])
+  const queue = [from]
+  for (const at of queue) {
+    if (at === to) break
+    for (let s = 0; s * 2 + 1 < figure.segments.length; s += 1) {
+      if (figure.segKind?.[s] === 2) continue
+      const [a, b] = [figure.segments[s * 2], figure.segments[s * 2 + 1]]
+      const next = a === at ? b : b === at ? a : -1
+      if (next < 0 || came.has(next) || figure.star[next] < 0) continue
+      came.set(next, at)
+      queue.push(next)
+    }
+  }
+  if (!came.has(to)) return null
+  const way = [to]
+  while (way[0] !== from) way.unshift(came.get(way[0])!)
+  return way
+}
 /** 减少动态效果时的箭头，名字离它的中心至少这么远（× lineScale），CSS px。 */
 const ARROW_KEEP = 8
 
@@ -263,6 +284,18 @@ export function figurePoint(figure: SceneFigure, k: number, frame: Pick<SceneFra
   if (star >= 0) return [frame.x[star], frame.y[star]]
   const shift = figure.galaxy >= 0 ? (frame.galaxyShift?.[figure.galaxy] ?? 0) : 0
   return [frame.ox + (figure.mapX[k] + shift) * frame.scale, frame.oy + figure.mapY[k] * frame.scale]
+}
+
+/** 一座星座的连线画在哪，不画：按 `frame` 里的星位与 `box` 的星大小，与 `drawFigures` 收集的一致（排星名用）。 */
+export function figureLines(figure: SceneFigure, frame: Pick<SceneFrame, 'x' | 'y' | 'ox' | 'oy' | 'scale' | 'galaxyShift'>, box: number, reach: (star: number) => number) {
+  const k = lineScale(box)
+  const at = Array.from(figure.star, (_, i) => figurePoint(figure, i, frame))
+  const [px, py] = [at.map(([x]) => x), at.map(([, y]) => y)]
+  const endOf = (i: number) => (figure.star[i] >= 0 ? reach(figure.star[i]) : 0) + LINE_LOOK.gap * k
+  return Array.from({ length: figure.segments.length >> 1 }, (_, s) => {
+    const [a, b] = [figure.segments[s * 2], figure.segments[s * 2 + 1]]
+    return segmentsOf(routeLeg(figure, px, py, a, b, endOf(a), endOf(b), k) ?? [])
+  }).flat()
 }
 
 /** 星座在屏幕上的外框。 */

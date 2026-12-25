@@ -1,3 +1,5 @@
+import { settleWithin } from './settle'
+
 /**
  * What is left to see of a surface that is off the page already: a still copy,
  * out of reach of the pointer, the keyboard and a screen reader. The surface
@@ -20,6 +22,7 @@ function still(source: HTMLElement): Still {
 
 /** Takes it while `surface` is still on the page, where it lies and without the motion's own styles. Null with no layout. */
 export function takeCopy(surface: HTMLElement, dims: readonly HTMLElement[]): Copy | null {
+  settleWithin(surface)
   const top = still(surface)
   if (!(top.box.width > 0) || !(top.box.height > 0)) return null
   const all = [...dims.map(still), top]

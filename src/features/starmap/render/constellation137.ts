@@ -14,7 +14,7 @@
 import { withAlpha } from '@/features/starmap/render/flatInk'
 import { ATTN, ATTN_MAX_LIVE } from '@/lib/attention'
 import { BREATHE, cubicBezier } from '@/features/starmap/motion/motionPolicy'
-import type { PathPoint } from '@/motion'
+import { smoothstep, type PathPoint, type RouteMark } from '@/motion'
 import { crispWidth, progressArc, STATE_GLYPH } from '@/features/starmap/render/glyph'
 import { figurePoint, pathShare, routeLeg, segmentLook, trimSegment } from '@/features/starmap/render/constellations'
 import { STATE_IN_PROGRESS, STATE_LIT, STATE_READY, type FlatInk, type SceneData, type SceneFigure, type SceneFrame, type StarMapTheme } from '@/features/starmap/render/types'
@@ -145,25 +145,101 @@ export function drawStar(
   }
   // 点亮的、未解锁的星自己没有环：悬停、选中时画一圈细环（选中金，悬停白），在它画出来的外缘外。
   if (state !== STATE_IN_PROGRESS && state !== STATE_READY && emphasis > 0.01) {
-    ctx.globalAlpha = Math.min(1, alpha) * emphasis
-    ctx.strokeStyle = mark.chosen ? theme.lit : theme.text
+    // 选中淡入淡出时，金环盖在悬停的白环上。
+    const chosen = Math.max(0, Math.min(1, mark.chosen))
+    const hover = Math.min(1, mark.hover) * MARK.hover * (1 - chosen)
     ctx.lineWidth = crispWidth(stroke(MARK.thinRing, box), dpr)
-    circle(ctx, x, y, starReach(box, state, false) + MARK.thinGap * box)
-    ctx.stroke()
+    circle(ctx, x, y, thinRingRadius(box, state))
+    for (const [colour, share] of [[theme.text, hover], [theme.lit, chosen]] as const) {
+      if (share <= 0.01) continue
+      ctx.globalAlpha = Math.min(1, alpha) * share
+      ctx.strokeStyle = colour
+      ctx.stroke()
+    }
     ctx.globalAlpha = Math.min(1, alpha)
   }
 }
 
-/** 卡 139 补：悬停（hover，0..1）与选中（chosen）怎么落在星自己的那一圈上；recommended 时那一圈是虚线环。 */
-export type StarMark = { hover: number; chosen: boolean; recommended: boolean }
-const NO_MARK: StarMark = { hover: 0, chosen: false, recommended: false }
+/** 卡 139 补：悬停（hover，0..1）与选中（chosen，0..1）怎么落在星自己的那一圈上；recommended 时那一圈是虚线环。 */
+export type StarMark = { hover: number; chosen: number; recommended: boolean }
+const NO_MARK: StarMark = { hover: 0, chosen: 0, recommended: false }
 
 /** 加粗到几倍、提亮多少；没有环的星画的细环的线宽与离外缘的距离（按框的比例）。悬停只走一半。 */
 export const MARK = { thicken: 1.7, brighten: 0.45, thinRing: 0.05, thinGap: 0.08, hover: 0.5 } as const
 
 /** 这一圈加强多少：选中 1，悬停最多 MARK.hover。 */
 export function markAmount(mark: StarMark): number {
-  return Math.max(mark.chosen ? 1 : 0, Math.min(1, mark.hover) * MARK.hover)
+  return Math.max(Math.min(1, mark.chosen), Math.min(1, mark.hover) * MARK.hover)
+}
+
+/** 没有环的星（点亮的、未解锁的）选中时那圈细环的半径。 */
+const thinRingRadius = (box: number, state: number) => starReach(box, state, false) + MARK.thinGap * box
+
+/** 选中一颗星时标出它的那一圈：半径、线宽、是不是白的；own：就是它自己的环加粗，不是另画的细环。 */
+export function chosenLook(box: number, state: number, recommended: boolean, dpr?: number): { r: number; width: number; white: boolean; own: boolean } {
+  const g = STATE_GLYPH
+  const thick = (share: number) => crispWidth(stroke(share, box) * MARK.thicken, dpr)
+  if (state === STATE_IN_PROGRESS) return { r: g.inProgress.ring * box, width: thick(g.inProgress.width), white: false, own: true }
+  if (state === STATE_READY && recommended) return { r: g.recommended.ring * box, width: thick(g.recommended.width), white: false, own: true }
+  if (state === STATE_READY) return { r: Math.max(2, g.ready.ring * box), width: thick(g.ready.width), white: true, own: true }
+  return { r: thinRingRadius(box, state), width: crispWidth(stroke(MARK.thinRing, box), dpr), white: false, own: false }
+}
+
+export type TravellingRing = { x: number; y: number; r: number; width: number; white: number; alpha: number }
+
+/**
+ * 选中的那一圈此刻在哪（卡 139 补的样子，2026-12-25 起会走）：停在星上时是那颗星自己的标记（chosen 的值）；
+ * 在路上是一圈环，样子从来处的渐变成去处的。自己有环的星，环走近时接过去：环淡掉，它自己的那圈加粗。
+ */
+export function chosenRings(marks: readonly RouteMark<number>[], lookOf: (star: number) => ReturnType<typeof chosenLook>, at: { x: ArrayLike<number>; y: ArrayLike<number> }): { chosen: Map<number, number>; rings: TravellingRing[] } {
+  const chosen = new Map<number, number>()
+  const rings: TravellingRing[] = []
+  const most = (star: number, value: number) => chosen.set(star, Math.max(chosen.get(star) ?? 0, value))
+  for (const mark of marks) {
+    if (!mark.at) {
+      most(mark.goal, mark.seen)
+      continue
+    }
+    const ring: TravellingRing = { ...mark.at, r: 0, width: 0, white: 0, alpha: mark.seen }
+    for (const [star, share] of mark.looks) {
+      const look = lookOf(star)
+      ring.r += look.r * share
+      ring.width += look.width * share
+      if (look.white) ring.white += share
+    }
+    let taken = 0
+    for (const star of mark.homes) {
+      const look = lookOf(star)
+      if (!look.own) continue
+      const near = 1 - smoothstep(0, look.r * 1.6, Math.hypot(ring.x - at.x[star], ring.y - at.y[star]))
+      taken = Math.max(taken, near)
+      most(star, near * mark.seen)
+    }
+    ring.alpha *= 1 - taken
+    rings.push(ring)
+  }
+  return { chosen, rings }
+}
+
+/** 路上的那一圈，画在星之上。 */
+export function drawChosenRings(ctx: CanvasRenderingContext2D, rings: readonly TravellingRing[], theme: StarMapTheme) {
+  if (rings.length === 0) return
+  ctx.save()
+  ctx.setLineDash([])
+  for (const ring of rings) {
+    if (ring.alpha < 0.01) continue
+    circle(ctx, ring.x, ring.y, ring.r)
+    ctx.globalAlpha = ring.alpha
+    ctx.lineWidth = ring.width
+    ctx.strokeStyle = theme.lit
+    ctx.stroke()
+    if (ring.white > 0.01) {
+      ctx.globalAlpha = ring.alpha * Math.min(1, ring.white)
+      ctx.strokeStyle = theme.text
+      ctx.stroke()
+    }
+  }
+  ctx.restore()
 }
 
 /**
