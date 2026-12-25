@@ -4,12 +4,15 @@ import { Card, CardContent } from '@/components/ui/card'
 
 type TeacherDashboardSkeletonProps = {
   showHeader?: boolean
+  /** What a screen reader hears; "Loading dashboard" where the page is not one. */
+  label?: string
 }
 
-export function TeacherDashboardSkeleton({ showHeader = true }: TeacherDashboardSkeletonProps) {
+export function TeacherDashboardSkeleton({ showHeader = true, label }: TeacherDashboardSkeletonProps) {
   const { t } = useTranslation('common')
+  const loading = label ?? t('a11y.loadingDashboard')
   return (
-    <div className="space-y-6" role="status" aria-label={t('a11y.loadingDashboard')}>
+    <div className="space-y-6" role="status" aria-label={loading}>
       {showHeader && (
         <div className="space-y-3">
           <Skeleton className="h-7 w-52" />
@@ -29,7 +32,7 @@ export function TeacherDashboardSkeleton({ showHeader = true }: TeacherDashboard
           </Card>
         ))}
       </div>
-      <span className="sr-only">{t('a11y.loadingDashboard')}</span>
+      <span className="sr-only">{loading}</span>
     </div>
   )
 }

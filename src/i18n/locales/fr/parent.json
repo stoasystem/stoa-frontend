@@ -74,6 +74,8 @@
     "starAnswersNone": "Aucun exercice n’a encore été réussi.",
     "starAnswersIndependent": "En autonomie : {{count}}",
     "starAnswersAskedAi": "Après avoir demandé à l’IA : {{count}}",
+    "starAnswersShowAll": "Tout afficher ({{count}})",
+    "starAnswersShowFewer": "Afficher moins",
     "weakTopics": "Sujets à travailler",
     "noWeakTopics": "Aucun sujet à travailler n’a encore été signalé.",
     "recentActivity": "Activité récente",

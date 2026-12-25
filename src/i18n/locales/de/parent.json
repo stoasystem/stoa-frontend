@@ -74,6 +74,8 @@
     "starAnswersNone": "Noch keine Aufgabe richtig gelöst.",
     "starAnswersIndependent": "Selbstständig: {{count}}",
     "starAnswersAskedAi": "Nach Frage an die KI: {{count}}",
+    "starAnswersShowAll": "Alle anzeigen ({{count}})",
+    "starAnswersShowFewer": "Weniger anzeigen",
     "weakTopics": "Schwache Themen",
     "noWeakTopics": "Es wurden noch keine schwachen Themen markiert.",
     "recentActivity": "Letzte Aktivität",
