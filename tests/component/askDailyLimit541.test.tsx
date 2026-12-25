@@ -36,7 +36,7 @@ const LIMIT_WORDS = {
   de: 'Deine Nachrichten für heute sind aufgebraucht. Komm morgen wieder, oder frag eine Lehrperson, wenn du jetzt Hilfe brauchst.',
   en: 'You have used all your messages for today. Come back tomorrow, or ask a teacher if you need help now.',
   fr: 'Tu as utilisé tous tes messages pour aujourd’hui. Reviens demain, ou demande à un enseignant si tu as besoin d’aide maintenant.',
-  it: 'Hai usato tutti i tuoi messaggi di oggi. Torna domani, oppure chiedi a un docente se hai bisogno di aiuto adesso.',
+  it: 'Hai usato tutti i tuoi messaggi di oggi. Torna domani, oppure chiedi a un insegnante se hai bisogno di aiuto adesso.',
 } as const
 
 const GENERAL_FAILURE = 'The explanation could not be prepared right now. Please try again or ask a teacher.'

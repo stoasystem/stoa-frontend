@@ -127,7 +127,7 @@
   },
   "star": {
     "progress": "{{percent}} % des leçons faites",
-    "lessons": "{{done}} leçons faites sur {{total}}",
+    "lessons": "Leçons faites : {{done}} sur {{total}}",
     "lessonsShort": "{{done}} sur {{total}}",
     "quiz": {
       "take": "Je sais déjà – teste-moi",
@@ -186,22 +186,9 @@
     "out": "Dézoomer",
     "whole": "Revenir à toute la constellation"
   },
-  "zoomHint": {
-    "cluster": "Clique sur une constellation pour t’en approcher – ou fais défiler pour zoomer.",
-    "clusterTouch": "Touche une constellation pour t’en approcher – ou pince pour zoomer.",
-    "far": "Clique sur une constellation pour plonger dedans – ou fais défiler pour zoomer.",
-    "farTouch": "Touche une constellation pour plonger dedans – ou pince pour zoomer.",
-    "near": "Clique sur une étoile pour l’ouvrir · fais défiler pour revoir tout le ciel.",
-    "nearTouch": "Touche une étoile pour l’ouvrir · pince pour revoir tout le ciel."
-  },
   "clusterGuide": {
-    "hintTitle": "Chaque domaine est une constellation",
-    "hintTitleChanged": "La carte montre maintenant de vraies constellations",
-    "hintBody": "Chaque domaine de la matière est une vraie constellation. Zoome avec la molette ou deux doigts – ou touche une constellation pour la voir de près.",
-    "hintBodyChanged": "Chaque domaine de la matière est maintenant une vraie constellation. Zoome avec la molette ou deux doigts – ou touche une constellation pour la voir de près.",
     "gotIt": "Compris",
-    "close": "Fermer",
-    "more": "Plus"
+    "close": "Fermer"
   },
   "shell136": {
     "galaxy": "Galaxie",
@@ -236,7 +223,31 @@
       "title": "Voici ta galaxie.",
       "body": "Chaque planète est une matière ; le soleil montre combien d’étoiles tu as allumées en tout."
     },
-    "brighter": "Ta galaxie brille un peu plus. La prochaine fois, continue avec « Reprendre »."
+    "brighter": "Ta galaxie brille un peu plus. La prochaine fois, continue avec « Reprendre ».",
+    "junior": {
+      "hello": "Salut {{name}} !",
+      "helloNoName": "Salut !",
+      "nextUp": "Et maintenant : {{star}}",
+      "underWay": "Tu en es à : {{star}}",
+      "start": "C’est parti",
+      "goOn": "Continuer",
+      "reveal": "Chaque planète est une matière. On commence par : {{subject}}.",
+      "brighter": "Ta galaxie brille plus fort !",
+      "again": "Tu t’en souviens ? {{star}}",
+      "repeat": "Réviser",
+      "pick": "Choisis une planète.",
+      "look": "Regarde tes constellations.",
+      "album": "Constellations",
+      "retry": "Réessayer",
+      "failed": {
+        "title": "Je ne vois pas les étoiles.",
+        "line": "Réessaie dans un instant."
+      },
+      "empty": {
+        "title": "Il n’y a encore rien ici.",
+        "line": "Reviens plus tard."
+      }
+    }
   },
   "regions137": {
     "regions": {
@@ -405,7 +416,7 @@
   "collection137": {
     "title": "Collection de constellations",
     "collectedUnit": "collectées",
-    "count": "{{done}} constellations collectées sur {{total}}",
+    "count": "Constellations collectées : {{done}} sur {{total}}",
     "summaryLit_one": "{{count}} étoile allumée en tout",
     "summaryLit_other": "{{count}} étoiles allumées en tout",
     "summaryLit_many": "{{count}} étoiles allumées en tout",
@@ -420,11 +431,10 @@
     "left_many": "Encore {{count}} étoiles",
     "light": "Allumer",
     "startAt": "Commence par {{star}}",
-    "firstLearn": "D’abord {{name}}",
     "all": "Les {{count}} constellations",
-    "badge": "{{name}}, {{lit}} étoiles allumées sur {{total}}",
+    "badge": "{{name}}, étoiles allumées : {{lit}} sur {{total}}",
     "badgeDone": "{{name}}, collectée",
-    "subject": "{{subject}} : {{done}} constellations collectées sur {{total}}",
+    "subject": "{{subject}}, constellations collectées : {{done}} sur {{total}}",
     "none": "Tes matières n’ont pas encore de constellations."
   },
   "collection138": {
@@ -435,7 +445,6 @@
   },
   "canvas137": {
     "collected": "Collectée",
-    "locked": "Verrouillée",
     "state": {
       "lit": "Allumée",
       "inProgress": "En cours",
@@ -507,7 +516,7 @@
     "foundationsOpen": "Montrer les bases : {{count}} constellations sous ton année scolaire",
     "foundationsClose": "Replier les bases",
     "presumed": "{{name}}, sous ton année scolaire",
-    "gap": "{{name}}, lacune dans les bases : {{lit}} étoiles allumées sur {{total}}",
+    "gap": "{{name}}, lacune dans les bases, étoiles allumées : {{lit}} sur {{total}}",
     "fog": "Loin devant, dans le brouillard : {{name}}",
     "lighthouse": "Phare : {{name}}",
     "horizon": "Chapitre d’horizon : {{name}}"
@@ -540,5 +549,28 @@
     "retry": "Réessayer",
     "saveFailed": "Le phare n’a pas été enregistré. Réessaie.",
     "unknownTarget": "Cet endroit ne peut plus être un phare. Demande-en un autre à Murmi."
+  },
+  "junior": {
+    "path": "Ton chemin : {{subject}}",
+    "starsLeft_one": "Encore {{count}} étoile sur cette planète.",
+    "starsLeft_many": "Encore {{count}} étoiles sur cette planète.",
+    "starsLeft_other": "Encore {{count}} étoiles sur cette planète.",
+    "tricky": "C’était difficile. Essaie encore une fois !",
+    "allLit": "Toutes les étoiles brillent ici !",
+    "lookAround": "Regarde tout le ciel.",
+    "wholeSky": "Voir tout le ciel",
+    "myPath": "Mon chemin",
+    "backToPath": "Retour à mon chemin",
+    "learnedOf_one": "Planètes apprises : {{done}} sur {{count}}",
+    "learnedOf_many": "Planètes apprises : {{done}} sur {{count}}",
+    "learnedOf_other": "Planètes apprises : {{done}} sur {{count}}",
+    "learned": "{{name}} : appris",
+    "current": "{{name}} : tu es ici, étoiles allumées : {{lit}} sur {{total}}",
+    "started": "{{name}} : commencé, étoiles allumées : {{lit}} sur {{total}}",
+    "again": "{{name}} : à refaire",
+    "ahead": "{{name}} : à venir",
+    "review_one": "{{count}} carte à revoir",
+    "review_many": "{{count}} cartes à revoir",
+    "review_other": "{{count}} cartes à revoir"
   }
 }

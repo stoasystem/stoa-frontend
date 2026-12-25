@@ -3,7 +3,7 @@
  * 名字旁的 ▾ 与名字一起是按钮，打开全部星座的列表（ConstellationIndex）；名字下面一行是星座名、进度格与点亮数。
  * 转盘转到哪座，标题就写哪座：位置不动（正中星座总在舞台正中），框的高度交给画布，星座让出它。
  * 底部的信息卡只剩一个主按钮和「拉近看全部星」与位置圆点；两侧转动按钮（下面写下一座的名字，转到头写下一科）。
- * 分区与第几座只给读屏（眼睛看圆点）；卡住的原因在「先学 X」、学到哪颗在「从 08 继续」里。
+ * 分区与第几座只给读屏（眼睛看圆点）。
  * 画布上不再写区名，名字只在标题里。
  */
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -35,7 +35,6 @@ export type CarouselProps = {
   /** 正中星座框的竖向中心，舞台 CSS px：两侧按钮对齐它。 */
   slotY: number
   onTurn: (dir: 1 | -1) => void
-  onTurnTo: (regionId: string) => void
   onZoomIn: (regionId: string) => void
   /**
    * 主按钮打开这座星座、停在这颗星：走页面点开星座的同一条路（首次落地、星座提示、缩放提示的记账），
@@ -50,15 +49,13 @@ export type CarouselProps = {
   onJump?: (target: JumpTarget) => void
 }
 
-/** 卡上的主按钮：全部点亮、卡在别的星座、学习中、点亮过一些、还没开始。 */
+/** 卡上的主按钮：全部点亮的再练一遍；其余去这座的下一颗，动过的写「继续」，没动过的写「开始」。 */
 function cardAction(progress: RegionProgress, members: Star[]) {
   if (progress.state === 'done') return { kind: 'again' as const, unitId: members[0]?.unitId ?? null }
-  if (progress.startUnitId === null && progress.startBlockedBy !== null) return { kind: 'blocked' as const, unitId: null, blockedBy: progress.startBlockedBy }
-  if (progress.state === 'untouched') return { kind: 'start' as const, unitId: progress.startUnitId }
-  return { kind: 'continue' as const, unitId: progress.nextUnitId }
+  return { kind: progress.state === 'untouched' ? ('start' as const) : ('continue' as const), unitId: progress.nextUnitId }
 }
 
-export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, onTurnTo, onZoomIn, onOpen, cardRef, titleTop, titleRef, onJump }: CarouselProps) {
+export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, onZoomIn, onOpen, cardRef, titleTop, titleRef, onJump }: CarouselProps) {
   const { t } = useTranslation('starmap')
   const navigate = useNavigate()
   const { search } = useLocation()
@@ -89,21 +86,13 @@ export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, o
   const next = neighbour(nextId, 1)
 
   const action = progress ? cardAction(progress, members) : null
-  const blockedName = action?.kind === 'blocked' ? (regionById(action.blockedBy)?.nameKey ?? null) : null
   const primaryLabel = !action
     ? null
     : action.kind === 'again'
       ? t('shell137.practiseAgain')
-      : action.kind === 'blocked'
-        ? t('shell137.learnFirst', { region: blockedName ? t(blockedName) : '' })
-        : t(action.kind === 'start' ? 'star.start' : 'star.continue')
+      : t(action.kind === 'start' ? 'star.start' : 'star.continue')
   const primary = () => {
-    if (!action) return
-    if (action.kind === 'blocked') {
-      onTurnTo(action.blockedBy)
-      return
-    }
-    if (action.unitId && !onOpen?.(regionId, action.unitId)) navigate(clusterPath(subjectId, regionId, action.unitId) + withoutStar(search).replace(/^\?/, '&'), { state: { fromSky: true } })
+    if (action?.unitId && !onOpen?.(regionId, action.unitId)) navigate(clusterPath(subjectId, regionId, action.unitId) + withoutStar(search).replace(/^\?/, '&'), { state: { fromSky: true } })
   }
 
   const arrow = (side: 'prev' | 'next', to: Neighbour | null) => {

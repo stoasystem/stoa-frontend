@@ -49,7 +49,6 @@ function draw({
   wide = true,
   map,
   width,
-  homeId = null,
   height,
 }: {
   year?: number
@@ -60,7 +59,6 @@ function draw({
   wide?: boolean
   map?: StarMap
   width?: number
-  homeId?: string | null
   height?: number
 } = {}) {
   const tree = (
@@ -68,7 +66,6 @@ function draw({
       map={map ?? mapFor(year, { gaps })}
       subjectId="math"
       subjectName="Mathematics"
-      homeId={homeId}
       wide={wide}
       width={width ?? (wide ? 1280 : 375)}
       top={0}
@@ -106,7 +103,7 @@ describe('the folded constellation tree', () => {
     expect(foundations).toHaveAttribute('aria-expanded', 'true')
     expect(drawn('folded')).toHaveLength(count)
     expect(bandOf('math-counting-to-1000')).toBe('folded')
-    expect(screen.getByRole('button', { name: /^Numbers to 1000: place value, adding and subtracting, below your school year/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Numbers to 1000, below your school year/ })).toBeInTheDocument()
   })
 
   it('folds more for a year-11 student and leaves less in the fog', () => {
@@ -418,16 +415,70 @@ describe('planets and space routes over the subject (the user, 2026-12-22)', () 
   })
 })
 
-describe('the next one on a phone', () => {
-  // The preview's phone: the tree 375 × 468, the page's home (numbers to 1000) folded into Foundations at year 9.
-  const phone = { year: 9, wide: false, width: 375, height: 468, homeId: 'math-counting-to-1000' }
+describe('one picked that is folded away', () => {
+  const stars = mapFor(9).stars
+  const holder = stars.find((star) => star.recommendation && star.state !== 'lit')!.nebulaId
+  /** Year 9's map with the recommendation on a star of this constellation instead. */
+  const recommending = (id: string): StarMap => {
+    const map = mapFor(9)
+    const unit = map.stars.find((star) => star.nebulaId === id && star.state !== 'lit')!.unitId
+    return { ...map, stars: map.stars.map((star) => ({ ...star, recommendation: star.unitId === unit ? { source: 'system' as const } : null })) }
+  }
+  const tree = (map: StarMap) => (
+    <I18nextProvider i18n={i18n}>
+      <MapExtrasValue value={{ studentYear: 9, lighthouses: [], horizonChapters: [], provided: false }}>
+        <ConstellationTree map={map} subjectId="math" subjectName="Mathematics" wide width={1280} top={0} bottom={600} reducedMotion onOpen={vi.fn()} />
+      </MapExtrasValue>
+    </I18nextProvider>
+  )
+  const cards = () => document.querySelectorAll('[data-tree-card], [data-tree-faded]').length
 
-  it('is picked among the constellations drawn when the page\u2019s home is folded away', () => {
-    draw(phone)
-    expect(document.querySelector('[data-tree-node="math-counting-to-1000"]')).toBeNull()
-    const next = document.querySelector('[aria-current="step"]')
-    expect(next).not.toBeNull()
-    expect(['view', 'gap']).toContain(next!.closest('li')!.getAttribute('data-tree-band'))
+  it('lets go when the recommendation that kept it drawn moves on', async () => {
+    const { rerender } = render(tree(recommending('math-times-divide')))
+    await userEvent.click(document.querySelector('[data-tree-node="math-times-divide"]')!)
+    expect(document.querySelector('[data-tree-card="math-times-divide"]')).not.toBeNull()
+    expect(document.querySelector('[data-tree-faded]')).not.toBeNull()
+
+    rerender(tree(recommending(holder)))
+    expect(document.querySelector('[data-tree-node="math-times-divide"]')).toBeNull()
+    expect(cards()).toBe(0)
+  })
+
+  it('lets go when Foundations is closed over it', async () => {
+    render(tree(recommending(holder)))
+    await userEvent.click(document.querySelector('[data-tree-foundations]')!)
+    await userEvent.click(document.querySelector('[data-tree-node="math-times-divide"]')!)
+    expect(cards()).toBeGreaterThan(1)
+
+    await userEvent.click(document.querySelector('[data-tree-foundations]')!)
+    expect(document.querySelector('[data-tree-node="math-times-divide"]')).toBeNull()
+    expect(cards()).toBe(0)
+  })
+})
+
+describe('the next one on a phone', () => {
+  // The preview's phone: the tree 375 × 468. At year 9 the first unfinished constellation (multiplying and dividing) is folded into Foundations.
+  const phone = { year: 9, wide: false, width: 375, height: 468 }
+
+  it('is the one holding the recommendation, drawn whatever its year', () => {
+    const map = mapFor(9)
+    const recommended = map.stars.find((star) => star.recommendation && star.state !== 'lit')!
+    draw({ ...phone, map })
+    const next = document.querySelector('[aria-current="step"]')!
+    expect(next.getAttribute('data-tree-node')).toBe(recommended.nebulaId)
+    expect(next.closest('li')).toHaveAttribute('data-tree-band', 'view')
+  })
+
+  it('without a recommendation is the first unfinished one: no ship while it is folded away, there once Foundations is opened', async () => {
+    const map = mapFor(9)
+    draw({ ...phone, map: { ...map, stars: map.stars.map((star) => ({ ...star, recommendation: null })) } })
+    expect(document.querySelector('[data-tree-node="math-times-divide"]')).toBeNull()
+    expect(document.querySelector('[data-tree-ship]')).toBeNull()
+    expect(document.querySelector('[aria-current="step"]')).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: /Show the foundations/ }))
+    expect(document.querySelectorAll('[data-tree-ship]')).toHaveLength(1)
+    expect(document.querySelector('[aria-current="step"]')).toHaveAttribute('data-tree-node', 'math-times-divide')
   })
 
   it('is always named, though the column is too narrow for the names around it', () => {

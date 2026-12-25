@@ -60,7 +60,7 @@ export function RegionHeading({
   const members = regionMembers(map, nebulaId)
   const lit = members.filter((s) => s.state === 'lit').length
   const progress = regionProgressOf(map, nebulaId)
-  const blockedBy = progress?.startBlockedBy && progress.lit === 0 ? progress.startBlockedBy : null
+  const blockedBy = progress && progress.lit === 0 ? progress.learnFirst : null
   const blockedFull = blockedBy ? (map.nebulae.find((n) => n.topicId === blockedBy)?.name ?? t(regionById(blockedBy)?.nameKey ?? blockedBy)) : null
   // 同标题：写短名，悬停与读屏给全名。全名在窄手机上要折成三行。
   const blockedName = blockedBy ? (map.nebulae.find((n) => n.topicId === blockedBy)?.shortName ?? blockedFull) : null

@@ -47,7 +47,7 @@ const ALLOWANCE_WORDS = {
   de: 'Dein KI-Kontingent für diese Woche ist aufgebraucht. Es ist nächsten Montag (Zürcher Zeit) wieder da. Frag eine Lehrperson, wenn du jetzt Hilfe brauchst.',
   en: 'This week’s AI allowance is used up. It comes back next Monday (Zurich time). Ask a teacher if you need help now.',
   fr: 'Ton quota d’IA pour cette semaine est épuisé. Il revient lundi prochain (heure de Zurich). Demande à un enseignant si tu as besoin d’aide maintenant.',
-  it: 'La tua quota di IA per questa settimana è esaurita. Torna lunedì prossimo (ora di Zurigo). Chiedi a un docente se hai bisogno di aiuto adesso.',
+  it: 'La tua quota di IA per questa settimana è esaurita. Torna lunedì prossimo (ora di Zurigo). Chiedi a un insegnante se hai bisogno di aiuto adesso.',
 } as const
 
 type Language = keyof typeof ALLOWANCE_WORDS

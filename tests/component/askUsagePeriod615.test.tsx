@@ -44,7 +44,7 @@ const PAUSED = {
   de: 'Deine Nutzungsdauer ist abgelaufen: Fragen stellen und eine Lehrperson fragen sind pausiert. Verlauf und Üben gehen wie gewohnt weiter.',
   en: 'Your usage period has ended: asking questions and asking a teacher are paused. Your history and practice work as usual.',
   fr: 'Ta période d’utilisation est terminée : poser des questions et demander à un enseignant sont en pause. L’historique et les exercices restent disponibles.',
-  it: 'Il tuo periodo di utilizzo è terminato: fare domande e chiedere a un docente sono in pausa. La cronologia e gli esercizi restano disponibili.',
+  it: 'Il tuo periodo di utilizzo è terminato: fare domande e chiedere a un insegnante sono in pausa. La cronologia e gli esercizi restano disponibili.',
 } as const
 type Language = keyof typeof PAUSED
 const languages = Object.keys(PAUSED) as Language[]

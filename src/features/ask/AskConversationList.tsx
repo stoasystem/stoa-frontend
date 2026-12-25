@@ -132,6 +132,7 @@ export function AskEmptyState({
             <Button
               variant="tinted"
               size={simple ? 'regular' : 'small'}
+              reach
               // A long example (German on a phone) wraps rather than lose its end: it is the question sent.
               className="max-w-full whitespace-normal text-center leading-snug"
               style={{ height: 'auto', ...(simple ? { minHeight: 48, fontSize: 17, paddingBlock: 10 } : { minHeight: BUTTON_SIZES.small.height, paddingBlock: 7 }) }}

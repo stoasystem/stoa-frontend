@@ -24,6 +24,21 @@ import type { ChatMessage, ChatStreamEvent, Conversation, StructuredAnswer } fro
 import type { StudentProfile } from '@/types/student'
 import { createFakeAskServer, type FakeAskServer } from '../fakes/askServer'
 
+// Until the year group has a say (#900) nobody waits for the profile; from then on Ask is `reading` until it is here.
+const yearGroup = vi.hoisted(() => ({ hasASay: false }))
+vi.mock('@/features/interfaceTier/interfaceTier', async (orig) => {
+  const real = await orig<typeof import('@/features/interfaceTier/interfaceTier')>()
+  const { useStudentProfileQuery } = await import('@/hooks/student/useStudentProfileQuery')
+  return {
+    ...real,
+    useInterfaceTier: () => {
+      const tier = real.useInterfaceTier()
+      const { isFetched } = useStudentProfileQuery({ enabled: true })
+      return yearGroup.hasASay && !isFetched ? 'reading' : tier
+    },
+  }
+})
+
 let server: FakeAskServer
 
 const SECTIONS: StructuredAnswer = {
@@ -94,6 +109,7 @@ beforeEach(async () => {
     isAuthenticated: true,
   })
   resetAsk()
+  yearGroup.hasASay = false
   localStorage.clear()
   server = createFakeAskServer()
   tier('simple')
@@ -393,6 +409,7 @@ describe('what does not change', () => {
   it('opens at the end of the thread when the tier is known only after the messages', async () => {
     // The tour's own room at the end would scroll there too.
     setAskTourProgress('u-1', 'done')
+    yearGroup.hasASay = true
     const release = server.holdNext('getStudentProfile')
     tier('full')
     readBack([question, answer()])
@@ -408,6 +425,7 @@ describe('what does not change', () => {
   })
 
   it('draws neither tier until it is known which', async () => {
+    yearGroup.hasASay = true
     const release = server.holdNext('getStudentProfile')
     noteWaiting('u-1', 'a1')
     readBack([question, answer()])

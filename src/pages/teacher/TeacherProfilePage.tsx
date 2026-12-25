@@ -31,7 +31,7 @@ export function TeacherProfilePage() {
     <DashboardLayout>
       <PageContainer className={cn(TEACHER_PAGE, 'space-y-7')}>
         <PageHeader title={t('profile.title')} description={t('profile.description')} />
-        {profileQuery.isLoading && <PageSkeleton rows={4} />}
+        {profileQuery.isLoading && <PageSkeleton rows={4} header={false} />}
         {profileQuery.isError && <TeacherLoadError message={t('profile.loadFailed')} query={profileQuery} />}
         {profile && (
           <>

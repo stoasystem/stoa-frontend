@@ -95,7 +95,7 @@ export const AskMessage = memo(function AskMessage({
           <div className="flex items-center gap-3 text-[13px]">
             <span className="text-red">{t('ask.thread.notSent')}</span>
             {onRetry && (
-              <Button variant="plain" size="small" onClick={() => onRetry(message.id)}>
+              <Button variant="plain" size="small" reach onClick={() => onRetry(message.id)}>
                 {t('ask.thread.sendAgain')}
               </Button>
             )}

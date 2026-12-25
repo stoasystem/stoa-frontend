@@ -180,22 +180,9 @@
     "out": "Herauszoomen",
     "whole": "Zurück zum ganzen Sternbild"
   },
-  "zoomHint": {
-    "cluster": "Klick auf ein Sternbild, um es heranzuholen – oder scroll hinein.",
-    "clusterTouch": "Tipp auf ein Sternbild, um es heranzuholen – oder zoom mit zwei Fingern hinein.",
-    "far": "Klick auf ein Sternbild, um hineinzufliegen – oder scroll hinein.",
-    "farTouch": "Tipp auf ein Sternbild, um hineinzufliegen – oder zoom hinein.",
-    "near": "Klick auf einen Stern, um ihn zu öffnen · scroll zurück zum ganzen Himmel.",
-    "nearTouch": "Tipp auf einen Stern, um ihn zu öffnen · zoom zurück zum ganzen Himmel."
-  },
   "clusterGuide": {
-    "hintTitle": "Jeder Bereich ist ein Sternbild",
-    "hintTitleChanged": "Die Sternkarte zeigt jetzt echte Sternbilder",
-    "hintBody": "Jeder Bereich des Fachs ist ein echtes Sternbild. Zoome mit dem Mausrad oder zwei Fingern hinein – oder tipp auf ein Sternbild, dann siehst du es aus der Nähe.",
-    "hintBodyChanged": "Jeder Bereich des Fachs ist jetzt ein echtes Sternbild. Zoome mit dem Mausrad oder zwei Fingern hinein – oder tipp auf ein Sternbild, dann siehst du es aus der Nähe.",
     "gotIt": "Verstanden",
-    "close": "Schliessen",
-    "more": "Mehr"
+    "close": "Schliessen"
   },
   "shell136": {
     "galaxy": "Galaxie",
@@ -229,7 +216,31 @@
       "title": "Das ist deine Galaxie.",
       "body": "Jeder Planet ist ein Fach; die Sonne zeigt, wie viele Sterne bei dir insgesamt schon leuchten."
     },
-    "brighter": "Deine Galaxie leuchtet jetzt ein bisschen heller. Mach nächstes Mal bei «Weiterlernen» weiter."
+    "brighter": "Deine Galaxie leuchtet jetzt ein bisschen heller. Mach nächstes Mal bei «Weiterlernen» weiter.",
+    "junior": {
+      "hello": "Hallo {{name}}!",
+      "helloNoName": "Hallo!",
+      "nextUp": "Als Nächstes: {{star}}",
+      "underWay": "Du bist gerade bei: {{star}}",
+      "start": "Los geht’s",
+      "goOn": "Weitermachen",
+      "reveal": "Jeder Planet ist ein Fach. Wir fangen mit {{subject}} an.",
+      "brighter": "Deine Galaxie leuchtet heller!",
+      "again": "Weisst du das noch? {{star}}",
+      "repeat": "Wiederholen",
+      "pick": "Such dir einen Planeten aus.",
+      "look": "Schau dir deine Sternbilder an.",
+      "album": "Sternbilder",
+      "retry": "Nochmals",
+      "failed": {
+        "title": "Ich sehe die Sterne gerade nicht.",
+        "line": "Versuch es gleich nochmals."
+      },
+      "empty": {
+        "title": "Hier ist noch nichts.",
+        "line": "Schau später nochmals vorbei."
+      }
+    }
   },
   "regions137": {
     "regions": {
@@ -410,7 +421,6 @@
     "left_other": "Noch {{count}} Sterne",
     "light": "Zum Leuchten bringen",
     "startAt": "Beginne bei {{star}}",
-    "firstLearn": "Zuerst {{name}}",
     "all": "Alle {{count}} Sternbilder",
     "badge": "{{name}}, {{lit}} von {{total}} Sternen leuchten",
     "badgeDone": "{{name}}, gesammelt",
@@ -425,7 +435,6 @@
   },
   "canvas137": {
     "collected": "Gesammelt",
-    "locked": "Noch gesperrt",
     "state": {
       "lit": "Leuchtet",
       "inProgress": "In Arbeit",
@@ -528,5 +537,25 @@
     "retry": "Nochmals versuchen",
     "saveFailed": "Der Leuchtturm wurde nicht gespeichert. Versuch es nochmals.",
     "unknownTarget": "Dieser Ort kann kein Leuchtturm mehr sein. Frag Murmi nach einem anderen."
+  },
+  "junior": {
+    "path": "Dein Weg in {{subject}}",
+    "starsLeft_one": "Noch {{count}} Stern auf diesem Planeten.",
+    "starsLeft_other": "Noch {{count}} Sterne auf diesem Planeten.",
+    "tricky": "Das war knifflig. Versuch es nochmals!",
+    "allLit": "Hier leuchten alle Sterne!",
+    "lookAround": "Schau dir den ganzen Himmel an.",
+    "wholeSky": "Ganzer Himmel",
+    "myPath": "Mein Weg",
+    "backToPath": "Zurück zu meinem Weg",
+    "learnedOf_one": "{{done}} von {{count}} Planet gelernt",
+    "learnedOf_other": "{{done}} von {{count}} Planeten gelernt",
+    "learned": "{{name}}: gelernt",
+    "current": "{{name}}: hier bist du, {{lit}} von {{total}} Sternen leuchten",
+    "started": "{{name}}: angefangen, {{lit}} von {{total}} Sternen leuchten",
+    "again": "{{name}}: nochmals üben",
+    "ahead": "{{name}}: kommt noch",
+    "review_one": "{{count}} Karte wiederholen",
+    "review_other": "{{count}} Karten wiederholen"
   }
 }

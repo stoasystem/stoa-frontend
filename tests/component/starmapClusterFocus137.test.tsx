@@ -189,8 +189,6 @@ describe('a region on the map route (card 137: no route scene, the same map flow
       accessToken: 'token',
       isAuthenticated: true,
     })
-    // The clusters' hint (#747) has its own tests (starmapClusterGuide747).
-    localStorage.setItem('stoa.starmap.constellationHint.u-1', '1')
   })
 
   async function openAt(path: string) {
@@ -267,22 +265,22 @@ describe('a region on the map route (card 137: no route scene, the same map flow
     for (const { from, to } of fresh.prerequisites) if (ids.has(from)) waiting.set(to, [...(waiting.get(to) ?? []), from])
     const blocked = { ...fresh, stars: fresh.stars.map((star) => ({ ...star, unlitPrerequisiteIds: waiting.get(star.unitId) ?? [] })) }
     const map = projectStarMap(blocked, { subjectId: 'math', language: 'en' })
-    const region = CLUSTERS.map((id) => regionProgress(map, id)).find((p) => p.startBlockedBy !== null)!
+    const region = CLUSTERS.map((id) => regionProgress(map, id)).find((p) => p.learnFirst !== null)!
     expect(region).toBeDefined()
     vi.mocked(getKnowledgeMap).mockResolvedValue(blocked)
     const user = userEvent.setup()
     const { container } = await openAt(`/map/math/cluster/${region.region.regionId}`)
     const pill = await waitFor(() => {
-      const found = container.querySelector<HTMLElement>(`[data-learn-first="${region.startBlockedBy}"]`)
+      const found = container.querySelector<HTMLElement>(`[data-learn-first="${region.learnFirst}"]`)
       expect(found).not.toBeNull()
       return found!
     })
-    const other = map.nebulae.find((n) => n.topicId === region.startBlockedBy)!
+    const other = map.nebulae.find((n) => n.topicId === region.learnFirst)!
     // 卡 140：先修只是推荐，不锁。
     expect(pill).toHaveTextContent(i18n.t('starmap:shell137.learnFirst', { region: other.shortName ?? other.name }))
     expect(pill).toHaveAccessibleName(i18n.t('starmap:shell137.learnFirst', { region: other.name }))
     await user.click(pill)
-    await waitFor(() => expect(where()).toBe(`/map/math/${region.startBlockedBy}`))
+    await waitFor(() => expect(where()).toBe(`/map/math/${region.learnFirst}`))
   })
 
   it('sends an old cluster id to its constellation region, or to the region of the star it names (card 137)', async () => {
@@ -389,9 +387,9 @@ describe('the shell around the map (card 137)', () => {
       const progress = regionProgress(map, node.dataset.treeNode!)
       expect(node.dataset.state).toBe(progress.state)
       expect(node.querySelector('.starmap-tree-planet')?.getAttribute('data-state')).toBe(progress.state)
-      expect(node).toHaveAccessibleName(new RegExp(`^${map.nebulae.find((n) => n.topicId === node.dataset.treeNode)!.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, `))
+      expect(node).toHaveAccessibleName(new RegExp(`^${SHORT_NAMES[node.dataset.treeNode!]!.en!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, `))
     }
-    // 卡 143：节点下写短名，带学习状态的样子；推荐的那座一定写，全名留在无障碍名里。
+    // 卡 143：节点下写短名，带学习状态的样子；推荐的那座一定写。读屏听到的是同一个名字（#878）。
     const labels = [...tree.querySelectorAll<HTMLElement>('[data-tree-name]')]
     expect(labels.length).toBeGreaterThan(1)
     for (const label of labels) {
@@ -482,10 +480,9 @@ describe('the shell around the map (card 137)', () => {
     const progress = regionProgress(map, regionId)
     const primary = card.querySelector<HTMLElement>('[data-carousel-primary]')!
     const kind = primary.dataset.carouselPrimary
-    expect(kind).toBe(progress.state === 'done' ? 'again' : progress.state === 'untouched' ? (progress.startUnitId ? 'start' : 'blocked') : 'continue')
-    const unitId = kind === 'start' ? progress.startUnitId : progress.nextUnitId
+    expect(kind).toBe(progress.state === 'done' ? 'again' : progress.state === 'untouched' ? 'start' : 'continue')
     await user.click(primary)
-    if (kind === 'start' || kind === 'continue') await waitFor(() => expect(where()).toBe(`/map/math/cluster/${regionId}?star=${unitId}`))
+    if (kind === 'start' || kind === 'continue') await waitFor(() => expect(where()).toBe(`/map/math/cluster/${regionId}?star=${progress.nextUnitId}`))
   })
 
   it('卡 138 补：星座区名与「星座名、进度格、点亮数」一行在正中星座上方；底部的卡只剩按钮与圆点。分区与第几座只留给读屏，没有金色状态句', async () => {

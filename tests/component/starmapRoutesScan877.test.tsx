@@ -10,8 +10,9 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { DEMO_HORIZON_CHAPTERS, withDemoYears } from '@/dev/demo/mapYears'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { ConstellationTree, TREE } from '@/features/starmap/components/ConstellationTree'
-import { regionById } from '@/features/starmap/constellation/regions'
+import { inRegion, regionById, regionsOf } from '@/features/starmap/constellation/regions'
 import { allBefore } from '@/features/starmap/fold/dependencies'
+import { foldConstellation } from '@/features/starmap/fold/constellationFold'
 import { FOUNDATIONS } from '@/features/starmap/fold/foldTree'
 import { MapExtrasValue } from '@/features/starmap/fold/mapExtras'
 import { ORBIT } from '@/features/starmap/fold/orbitLayout'
@@ -31,12 +32,24 @@ const STAGES = { wide: { width: 1440, height: 582 }, phone: { width: 375, height
 type Size = keyof typeof STAGES
 type Drawn = { id: string; band: string; x: number; y: number; r: number; name: { left: number; right: number; top: number; bottom: number } }
 
-function draw(subjectId: string, year: number, size: Size, { lighthouses = [] as string[], height = STAGES[size].height as number, language = 'en' as Lang } = {}) {
+/** The subject's sky for a student of `year`; `recommended`: its recommendation moved to that constellation's first star. */
+function skyOf(subjectId: string, year: number, { language = 'en' as Lang, recommended = null as string | null } = {}) {
   const map = projectStarMap(withDemoYears(demoKnowledgeMap(1000), year), { subjectId, language })
+  if (!recommended) return map
+  const region = regionById(recommended)!
+  const first = map.stars.find((star) => inRegion(star, region))!.unitId
+  return {
+    ...map,
+    stars: map.stars.map((star) => ({ ...star, ...(star.unitId === first ? { state: 'ready' as const, recommendation: { source: 'system' as const } } : { recommendation: null }) })),
+  }
+}
+
+function draw(subjectId: string, year: number, size: Size, { lighthouses = [] as string[], height = STAGES[size].height as number, language = 'en' as Lang, recommended = null as string | null } = {}) {
+  const map = skyOf(subjectId, year, { language, recommended })
   const { container } = render(
     <I18nextProvider i18n={i18n}>
       <MapExtrasValue value={{ studentYear: year, lighthouses, horizonChapters: DEMO_HORIZON_CHAPTERS, provided: false }}>
-        <ConstellationTree map={map} subjectId={subjectId} subjectName={subjectId} homeId={null} wide={size === 'wide'} width={STAGES[size].width} top={0} bottom={height} reducedMotion onOpen={vi.fn()} onAcross={vi.fn()} />
+        <ConstellationTree map={map} subjectId={subjectId} subjectName={subjectId} wide={size === 'wide'} width={STAGES[size].width} top={0} bottom={height} reducedMotion onOpen={vi.fn()} onAcross={vi.fn()} />
       </MapExtrasValue>
     </I18nextProvider>,
   )
@@ -173,24 +186,31 @@ describe('the lines of the star map, over the whole demo sky (#877)', () => {
   })
 })
 
+/** Checks that every prerequisite drawn stands lower, but for the two exceptions of ADR 0008; how many there are. */
+function lowerFirst(all: readonly Drawn[], when: string): number {
+  const nodes = new Map(all.map((node) => [node.id, node]))
+  let checked = 0
+  for (const node of nodes.values()) {
+    for (const need of new Set(needsOf(node.id))) {
+      const below = nodes.get(need)
+      if (!below) continue
+      const hangs = regionById(node.id)?.parent === need
+      if (!hangs && below.band === 'fog' && !['fog', 'horizon'].includes(node.band)) continue
+      if (!hangs && allBefore(need, needsOf).has(node.id)) continue
+      checked += 1
+      expect(below.y, `${when}: ${need} under ${node.id}`).toBeGreaterThan(node.y)
+    }
+  }
+  return checked
+}
+
 describe('what comes before stands lower (#870)', () => {
   it.each(SUBJECTS)('%s, every year, wide and phone: but for a side prerequisite in the fog, and two that need each other', (subjectId) => {
     let checked = 0
     for (const size of ['wide', 'phone'] as const) {
       for (const height of [STAGES[size].height, 1000]) {
         for (const year of YEARS) {
-          const nodes = new Map(drawnIn(draw(subjectId, year, size, { height })).map((node) => [node.id, node]))
-          for (const node of nodes.values()) {
-            for (const need of new Set(needsOf(node.id))) {
-              const below = nodes.get(need)
-              if (!below) continue
-              const hangs = regionById(node.id)?.parent === need
-              if (!hangs && below.band === 'fog' && !['fog', 'horizon'].includes(node.band)) continue
-              if (!hangs && allBefore(need, needsOf).has(node.id)) continue
-              checked += 1
-              expect(below.y, `year ${year}, ${size} ${height}: ${need} under ${node.id}`).toBeGreaterThan(node.y)
-            }
-          }
+          checked += lowerFirst(drawnIn(draw(subjectId, year, size, { height })), `year ${year}, ${size} ${height}`)
           cleanup()
         }
       }
@@ -222,4 +242,36 @@ describe('what comes before stands lower (#870)', () => {
     fireEvent.click(container.querySelector('[data-tree-node="physics-waves-sound-light"]')!)
     expect(container.querySelector('[data-tree-hint="physics-throws-orbits"]')).toBeNull()
   })
+})
+
+describe('the recommendation in what would be Foundations or fog (#908)', () => {
+  it.each(SUBJECTS.filter((subjectId) => subjectId !== 'german').flatMap((subjectId) => (['wide', 'phone'] as const).map((size) => [subjectId, size] as const)))(
+    '%s, %s: it is drawn in view with the ship on its way there, and the lines and the orbits hold',
+    { timeout: 120_000 },
+    (subjectId, size) => {
+      const bad: string[] = []
+      let count = 0
+      for (const year of [3, 6, 9, 11]) {
+        const plain = skyOf(subjectId, year)
+        for (const region of regionsOf(subjectId)) {
+          const stars = plain.stars.filter((star) => inRegion(star, region)).map((star) => ({ ...star, recommendation: null }))
+          if (!['folded', 'fog'].includes(foldConstellation(region.regionId, stars, year).band)) continue
+          const when = `year ${year}, ${region.regionId} recommended`
+          const container = draw(subjectId, year, size, { recommended: region.regionId })
+          const nodes = drawnIn(container)
+          expect(nodes.find((node) => node.id === region.regionId)?.band, when).toBe('view')
+          expect(container.querySelector('[aria-current="step"]'), when).toHaveAttribute('data-tree-node', region.regionId)
+          expect(container.querySelectorAll('[data-tree-ship]'), when).toHaveLength(1)
+          lowerFirst(nodes, when)
+          bad.push(...look(container, nodes, when).bad)
+          fireEvent.click(container.querySelector(`[data-tree-node="${region.regionId}"]`)!)
+          bad.push(...look(container, nodes, `${when} and picked`).bad)
+          cleanup()
+          count += 1
+        }
+      }
+      expect(bad).toEqual([])
+      expect(count).toBeGreaterThan(10)
+    },
+  )
 })

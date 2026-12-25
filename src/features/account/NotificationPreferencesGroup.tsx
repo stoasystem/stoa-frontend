@@ -41,8 +41,17 @@ export function NotificationPreferencesGroup() {
   return (
     <div className="flex flex-col gap-2">
       <Group title={t('me.notifications.heading')}>
-        {query.isLoading && <Row compact title={t('me.notifications.loading')} />}
-        {query.isError && <Row compact title={t('me.notifications.unavailable')} />}
+        {/* The row as it will stand, so the card hardly grows when the switch comes. */}
+        {query.isLoading &&
+          categories.map((category) => (
+            <Row
+              key={category}
+              title={t(`me.notifications.categories.${category}.title`)}
+              subtitle={t('me.notifications.loading')}
+            />
+          ))}
+        {/* A read that fails later keeps the switch it already has. */}
+        {query.isError && !query.data && <Row compact title={t('me.notifications.unavailable')} />}
         {query.data &&
           categories.map((category) => {
             const enabled = query.data.preferences[category]?.in_app !== false

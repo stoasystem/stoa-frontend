@@ -180,22 +180,9 @@
     "out": "Zoom out",
     "whole": "Back to the whole constellation"
   },
-  "zoomHint": {
-    "cluster": "Click a constellation to bring it close – or scroll to zoom in.",
-    "clusterTouch": "Tap a constellation to bring it close – or pinch to zoom in.",
-    "far": "Click a constellation to fly into it – or scroll to zoom in.",
-    "farTouch": "Tap a constellation to fly into it – or pinch to zoom in.",
-    "near": "Click any star to open it · scroll out for the whole sky.",
-    "nearTouch": "Tap any star to open it · pinch out for the whole sky."
-  },
   "clusterGuide": {
-    "hintTitle": "Each area is a constellation",
-    "hintTitleChanged": "The star map now shows real constellations",
-    "hintBody": "Each area of the subject is a real constellation. Zoom in with the scroll wheel or two fingers – or tap a constellation to see it up close.",
-    "hintBodyChanged": "Each area of the subject is now a real constellation. Zoom in with the scroll wheel or two fingers – or tap a constellation to see it up close.",
     "gotIt": "Got it",
-    "close": "Close",
-    "more": "More"
+    "close": "Close"
   },
   "shell136": {
     "galaxy": "Galaxy",
@@ -229,7 +216,31 @@
       "title": "This is your galaxy.",
       "body": "Each planet is a subject; the sun shows how many stars you’ve lit in total."
     },
-    "brighter": "Your galaxy got a little brighter. Next time, pick up from ‘Continue learning’."
+    "brighter": "Your galaxy got a little brighter. Next time, pick up from ‘Continue learning’.",
+    "junior": {
+      "hello": "Hi {{name}}!",
+      "helloNoName": "Hi!",
+      "nextUp": "Next up: {{star}}",
+      "underWay": "You’re working on: {{star}}",
+      "start": "Let’s go",
+      "goOn": "Keep going",
+      "reveal": "Each planet is a subject. Let’s start with {{subject}}.",
+      "brighter": "Your galaxy shines brighter!",
+      "again": "Do you still know this? {{star}}",
+      "repeat": "Practise again",
+      "pick": "Pick a planet.",
+      "look": "Take a look at your constellations.",
+      "album": "Constellations",
+      "retry": "Try again",
+      "failed": {
+        "title": "I can’t see the stars right now.",
+        "line": "Try again in a moment."
+      },
+      "empty": {
+        "title": "There’s nothing here yet.",
+        "line": "Come back later."
+      }
+    }
   },
   "regions137": {
     "regions": {
@@ -410,7 +421,6 @@
     "left_other": "{{count}} stars to go",
     "light": "Light it up",
     "startAt": "Start at {{star}}",
-    "firstLearn": "First {{name}}",
     "all": "All {{count}} constellations",
     "badge": "{{name}}, {{lit}} of {{total}} stars lit",
     "badgeDone": "{{name}}, collected",
@@ -425,7 +435,6 @@
   },
   "canvas137": {
     "collected": "Collected",
-    "locked": "Locked",
     "state": {
       "lit": "Lit",
       "inProgress": "In progress",
@@ -528,5 +537,25 @@
     "retry": "Try again",
     "saveFailed": "That lighthouse wasn’t saved. Please try again.",
     "unknownTarget": "That place can’t be a lighthouse any more. Ask Murmi for another one."
+  },
+  "junior": {
+    "path": "Your path in {{subject}}",
+    "starsLeft_one": "{{count}} star left on this planet.",
+    "starsLeft_other": "{{count}} stars left on this planet.",
+    "tricky": "This one was tricky. Let’s try it again.",
+    "allLit": "You’ve lit every star here!",
+    "lookAround": "Take a look at the whole sky.",
+    "wholeSky": "See the whole sky",
+    "myPath": "My path",
+    "backToPath": "Back to my path",
+    "learnedOf_one": "{{done}} of {{count}} planet learned",
+    "learnedOf_other": "{{done}} of {{count}} planets learned",
+    "learned": "{{name}}: learned",
+    "current": "{{name}}: you are here, {{lit}} of {{total}} stars lit",
+    "started": "{{name}}: started, {{lit}} of {{total}} stars lit",
+    "again": "{{name}}: practise this again",
+    "ahead": "{{name}}: still to come",
+    "review_one": "Practise {{count}} card",
+    "review_other": "Practise {{count}} cards"
   }
 }

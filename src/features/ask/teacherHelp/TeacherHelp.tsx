@@ -176,20 +176,21 @@ export function TeacherHelpStatusCard({
                 ref={confirmButton}
                 variant="tinted"
                 size="small"
+                reach
                 onClick={withdraw.onWithdraw}
                 disabled={withdraw.withdrawing}
                 aria-busy={withdraw.withdrawing || undefined}
               >
                 {withdraw.withdrawing ? t('ask.help.withdraw.withdrawing') : t('ask.help.withdraw.yes')}
               </Button>
-              <Button variant="plain" size="small" onClick={() => ask(false)} disabled={withdraw.withdrawing}>
+              <Button variant="plain" size="small" reach onClick={() => ask(false)} disabled={withdraw.withdrawing}>
                 {t('ask.help.withdraw.keep')}
               </Button>
             </div>
           </div>
         ) : (
           <div>
-            <Button ref={askButton} variant="plain" size="small" onClick={() => ask(true)}>
+            <Button ref={askButton} variant="plain" size="small" reach onClick={() => ask(true)}>
               {t('ask.help.withdraw.action')}
             </Button>
           </div>
@@ -202,7 +203,7 @@ export function TeacherHelpStatusCard({
       )}
       {ended && onNewConversation && (
         <div>
-          <Button variant="plain" size="small" onClick={onNewConversation}>
+          <Button variant="plain" size="small" reach onClick={onNewConversation}>
             {t('ask.help.newConversation')}
           </Button>
         </div>
@@ -284,7 +285,7 @@ function ClassroomEntry({ onEnter }: { onEnter: () => void }) {
           </p>
           <div className="flex flex-wrap gap-2">
             {step === 'denied' ? (
-              <Button ref={firstButton} variant="tinted" size="small" onClick={onEnter} data-enter-without-mic>
+              <Button ref={firstButton} variant="tinted" size="small" reach onClick={onEnter} data-enter-without-mic>
                 {t('ask.help.classroom.mic.withoutMic')}
               </Button>
             ) : (
@@ -292,6 +293,7 @@ function ClassroomEntry({ onEnter }: { onEnter: () => void }) {
                 ref={firstButton}
                 variant="tinted"
                 size="small"
+                reach
                 onClick={() => void askThenEnter()}
                 disabled={step === 'asking'}
                 aria-busy={step === 'asking' || undefined}
@@ -300,7 +302,7 @@ function ClassroomEntry({ onEnter }: { onEnter: () => void }) {
                 {t('ask.help.classroom.mic.continue')}
               </Button>
             )}
-            <Button variant="plain" size="small" onClick={putAway} disabled={step === 'asking'}>
+            <Button variant="plain" size="small" reach onClick={putAway} disabled={step === 'asking'}>
               {t('ask.help.classroom.mic.cancel')}
             </Button>
           </div>
@@ -496,7 +498,7 @@ export function TeacherHelpAction({
                   }}
                   className={cn(
                     'flex min-h-[44px] items-start gap-2.5 border border-[color:var(--card-border)] text-left transition-colors',
-                    available ? 'bg-surface hover:bg-fill' : 'cursor-not-allowed bg-fill',
+                    available ? 'cursor-pointer bg-surface hover:bg-fill' : 'cursor-not-allowed bg-fill',
                   )}
                   style={{ padding: '10px 12px', borderRadius: ROW.tileRadius }}
                 >
@@ -524,7 +526,7 @@ export function TeacherHelpAction({
             })}
           </div>
           <div>
-            <Button variant="plain" size="small" onClick={() => open(false)}>
+            <Button variant="plain" size="small" reach onClick={() => open(false)}>
               {t('ask.help.mode.cancel')}
             </Button>
           </div>

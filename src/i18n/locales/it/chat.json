@@ -124,9 +124,9 @@
       "stop": "Smetti di aspettare",
       "starting": "Avvio della conversazione…",
       "startFailed": "Non è stato possibile avviare la conversazione. Riprova.",
-      "answerFailed": "Al momento non è stato possibile preparare la spiegazione. Riprova o chiedi a un docente.",
-      "dailyLimit": "Hai usato tutti i tuoi messaggi di oggi. Torna domani, oppure chiedi a un docente se hai bisogno di aiuto adesso.",
-      "weeklyAllowance": "La tua quota di IA per questa settimana è esaurita. Torna lunedì prossimo (ora di Zurigo). Chiedi a un docente se hai bisogno di aiuto adesso.",
+      "answerFailed": "Al momento non è stato possibile preparare la spiegazione. Riprova o chiedi a un insegnante.",
+      "dailyLimit": "Hai usato tutti i tuoi messaggi di oggi. Torna domani, oppure chiedi a un insegnante se hai bisogno di aiuto adesso.",
+      "weeklyAllowance": "La tua quota di IA per questa settimana è esaurita. Torna lunedì prossimo (ora di Zurigo). Chiedi a un insegnante se hai bisogno di aiuto adesso.",
       "unreadablePlaceholder": "Ricarica la conversazione per continuare a fare domande"
     },
     "junior": {
@@ -219,7 +219,7 @@
         "status": "Richiesta",
         "body": "Le risposte di un insegnante appaiono in questa conversazione."
       },
-      "usagePeriodPaused": "Il tuo periodo di utilizzo è terminato, quindi per ora non puoi chiedere a un docente.",
+      "usagePeriodPaused": "Il tuo periodo di utilizzo è terminato, quindi per ora non puoi chiedere a un insegnante.",
       "mode": {
         "choose": "Come deve aiutarti l’insegnante?",
         "text": "Risposta scritta",
@@ -338,7 +338,7 @@
       "lost": "Al momento non si riesce a controllare se il tuo telefono ha inviato la foto. Controlla la connessione a internet, poi riprova."
     },
     "teacherImages": {
-      "label": "Immagini del docente",
+      "label": "Immagini dell’insegnante",
       "alt": "Immagine di {{teacher}}: {{name}}",
       "open": "Ingrandisci immagine: {{name}}",
       "loading": "Caricamento immagine…",

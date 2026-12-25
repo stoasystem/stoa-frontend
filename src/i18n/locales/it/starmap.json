@@ -127,7 +127,7 @@
   },
   "star": {
     "progress": "{{percent}}% delle lezioni svolte",
-    "lessons": "{{done}} lezioni svolte su {{total}}",
+    "lessons": "Lezioni svolte: {{done}} su {{total}}",
     "lessonsShort": "{{done}} di {{total}}",
     "quiz": {
       "take": "Lo so già – mettimi alla prova",
@@ -186,22 +186,9 @@
     "out": "Riduci",
     "whole": "Torna a tutta la costellazione"
   },
-  "zoomHint": {
-    "cluster": "Fai clic su una costellazione per avvicinarla – o scorri per ingrandire.",
-    "clusterTouch": "Tocca una costellazione per avvicinarla – o pizzica per ingrandire.",
-    "far": "Fai clic su una costellazione per volarci dentro – o scorri per ingrandire.",
-    "farTouch": "Tocca una costellazione per volarci dentro – o pizzica per ingrandire.",
-    "near": "Fai clic su una stella per aprirla · scorri indietro per tutto il cielo.",
-    "nearTouch": "Tocca una stella per aprirla · pizzica per tornare a tutto il cielo."
-  },
   "clusterGuide": {
-    "hintTitle": "Ogni ambito è una costellazione",
-    "hintTitleChanged": "La mappa ora mostra vere costellazioni",
-    "hintBody": "Ogni ambito della materia è una vera costellazione. Ingrandisci con la rotellina o con due dita – oppure tocca una costellazione per vederla da vicino.",
-    "hintBodyChanged": "Ogni ambito della materia ora è una vera costellazione. Ingrandisci con la rotellina o con due dita – oppure tocca una costellazione per vederla da vicino.",
     "gotIt": "Capito",
-    "close": "Chiudi",
-    "more": "Altro"
+    "close": "Chiudi"
   },
   "shell136": {
     "galaxy": "Galassia",
@@ -236,7 +223,31 @@
       "title": "Questa è la tua galassia.",
       "body": "Ogni pianeta è una materia; il sole mostra quante stelle hai acceso in tutto."
     },
-    "brighter": "La tua galassia è diventata un po’ più luminosa. La prossima volta riparti da «Continua a imparare»."
+    "brighter": "La tua galassia è diventata un po’ più luminosa. La prossima volta riparti da «Continua a imparare».",
+    "junior": {
+      "hello": "Ciao {{name}}!",
+      "helloNoName": "Ciao!",
+      "nextUp": "Ora tocca a: {{star}}",
+      "underWay": "Stai lavorando su: {{star}}",
+      "start": "Si parte",
+      "goOn": "Continua",
+      "reveal": "Ogni pianeta è una materia. Iniziamo da: {{subject}}.",
+      "brighter": "La tua galassia brilla di più!",
+      "again": "Te lo ricordi? {{star}}",
+      "repeat": "Ripassa",
+      "pick": "Scegli un pianeta.",
+      "look": "Guarda le tue costellazioni.",
+      "album": "Costellazioni",
+      "retry": "Riprova",
+      "failed": {
+        "title": "Non riesco a vedere le stelle.",
+        "line": "Riprova tra un attimo."
+      },
+      "empty": {
+        "title": "Qui non c’è ancora niente.",
+        "line": "Torna più tardi."
+      }
+    }
   },
   "regions137": {
     "regions": {
@@ -405,7 +416,7 @@
   "collection137": {
     "title": "Collezione di costellazioni",
     "collectedUnit": "raccolte",
-    "count": "{{done}} costellazioni raccolte su {{total}}",
+    "count": "Costellazioni raccolte: {{done}} su {{total}}",
     "summaryLit_one": "{{count}} stella accesa in tutto",
     "summaryLit_other": "{{count}} stelle accese in tutto",
     "summaryLit_many": "{{count}} stelle accese in tutto",
@@ -420,11 +431,10 @@
     "left_many": "Ancora {{count}} stelle",
     "light": "Accendi",
     "startAt": "Inizia da {{star}}",
-    "firstLearn": "Prima {{name}}",
     "all": "Tutte le {{count}} costellazioni",
-    "badge": "{{name}}, {{lit}} stelle accese su {{total}}",
+    "badge": "{{name}}, stelle accese: {{lit}} su {{total}}",
     "badgeDone": "{{name}}, raccolta",
-    "subject": "{{subject}}: {{done}} costellazioni raccolte su {{total}}",
+    "subject": "{{subject}}, costellazioni raccolte: {{done}} su {{total}}",
     "none": "Le tue materie non hanno ancora costellazioni."
   },
   "collection138": {
@@ -435,7 +445,6 @@
   },
   "canvas137": {
     "collected": "Raccolta",
-    "locked": "Bloccata",
     "state": {
       "lit": "Accesa",
       "inProgress": "In corso",
@@ -507,7 +516,7 @@
     "foundationsOpen": "Mostra le basi: {{count}} costellazioni sotto il tuo anno scolastico",
     "foundationsClose": "Richiudi le basi",
     "presumed": "{{name}}, sotto il tuo anno scolastico",
-    "gap": "{{name}}, lacuna nelle basi: {{lit}} stelle accese su {{total}}",
+    "gap": "{{name}}, lacuna nelle basi, stelle accese: {{lit}} su {{total}}",
     "fog": "Lontano, nella nebbia: {{name}}",
     "lighthouse": "Faro: {{name}}",
     "horizon": "Capitolo d’orizzonte: {{name}}"
@@ -540,5 +549,28 @@
     "retry": "Riprova",
     "saveFailed": "Il faro non è stato salvato. Riprova.",
     "unknownTarget": "Questo posto non può più essere un faro. Chiedine un altro a Murmi."
+  },
+  "junior": {
+    "path": "Il tuo percorso: {{subject}}",
+    "starsLeft_one": "Ancora {{count}} stella su questo pianeta.",
+    "starsLeft_many": "Ancora {{count}} stelle su questo pianeta.",
+    "starsLeft_other": "Ancora {{count}} stelle su questo pianeta.",
+    "tricky": "Era difficile. Riprova!",
+    "allLit": "Qui brillano tutte le stelle!",
+    "lookAround": "Guarda tutto il cielo.",
+    "wholeSky": "Vedi tutto il cielo",
+    "myPath": "Il mio percorso",
+    "backToPath": "Torna al mio percorso",
+    "learnedOf_one": "Pianeti imparati: {{done}} su {{count}}",
+    "learnedOf_many": "Pianeti imparati: {{done}} su {{count}}",
+    "learnedOf_other": "Pianeti imparati: {{done}} su {{count}}",
+    "learned": "{{name}}: imparato",
+    "current": "{{name}}: sei qui, stelle accese: {{lit}} su {{total}}",
+    "started": "{{name}}: iniziato, stelle accese: {{lit}} su {{total}}",
+    "again": "{{name}}: da ripassare",
+    "ahead": "{{name}}: più avanti",
+    "review_one": "{{count}} scheda da ripassare",
+    "review_many": "{{count}} schede da ripassare",
+    "review_other": "{{count}} schede da ripassare"
   }
 }

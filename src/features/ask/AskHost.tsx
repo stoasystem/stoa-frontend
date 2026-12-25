@@ -27,6 +27,7 @@ import { useAskController, type AskRoute } from '@/features/ask/useAskController
 import { useAskFullScreen } from '@/features/ask/useAskFullScreen'
 import { useAskKeyboard } from '@/features/ask/useAskKeyboard'
 import { useAskUsagePeriod } from '@/features/ask/useAskUsagePeriod'
+import { useInterfaceTier } from '@/features/interfaceTier/interfaceTier'
 import { WIDE_QUERY, useMediaQuery } from '@/hooks/layout/useMediaQuery'
 import { useCoverShell } from '@/layouts/shellCover'
 import { useMotionSurface } from '@/motion'
@@ -104,6 +105,13 @@ const DOCKED = '[data-composer-place], [data-ask-docked] [data-composer]'
  * over the composer without taking the page's own controls from under it:
  * narrowed to the room between the map's "?" and zoom pair, wrapping, and
  * only the examples themselves take a tap (#598).
+ *
+ * In the primary tier (ADR 0009, #903) the docked composer is the three ways to
+ * ask as big buttons (`Composer`'s `choices`), taller than the field: the page
+ * keeps that much clear. "Write" is the press on the field there: it opens the
+ * field with the latest conversations over it, and is what takes the focus
+ * where the field would. While the tier is read the dock is its place alone,
+ * unseen, so one composer is not drawn and then the other.
  */
 export function AskHost({
   children,
@@ -121,6 +129,8 @@ export function AskHost({
 }) {
   const { t } = useTranslation('chat')
   const wide = useMediaQuery(WIDE_QUERY)
+  const tier = useInterfaceTier()
+  const choices = tier === 'simple'
   const controller = useAskController(route)
   const { open, entry, close } = controller
   const surface = useRef<HTMLElement>(null)
@@ -167,7 +177,8 @@ export function AskHost({
   }, [open, endExamples])
   useEffect(() => () => useAskStore.getState().endExamples(), [])
   useEffect(() => {
-    if (offering) docked.current?.querySelector<HTMLElement>('[data-composer-field]')?.focus({ preventScroll: true })
+    const field = offering && docked.current?.querySelector<HTMLTextAreaElement>('[data-composer-field]')
+    if (field) focusFieldAt(field, null, { preventScroll: true })
   }, [offering])
   const onDockedKeyDown = (event: KeyboardEvent) => {
     if (offering && event.key === 'Escape') endExamples()
@@ -320,14 +331,15 @@ export function AskHost({
             // Always a layer of its own on a phone, where it steps back behind the
             // sheet: becoming one then paints the whole map anew, a 100 ms stall.
             backfaceVisibility: wide ? undefined : 'hidden',
-            '--page-bottom-inset': `${(wide ? DOCKED_COMPOSER.desktop.bottom : DOCKED_COMPOSER.phone.bottom) + COMPOSER.docked.height}px`,
+            '--page-bottom-inset': `${(wide ? DOCKED_COMPOSER.desktop.bottom : DOCKED_COMPOSER.phone.bottom) + (choices ? COMPOSER.choices : COMPOSER.docked).height}px`,
           } as CSSProperties}
         >
           {children}
           {/* Where the docked composer stands, for Ask to open from and go back to. */}
-          {modal && !motion.closing && (
+          {((modal && !motion.closing) || (!open && tier === 'reading')) && (
             <ComposerPlace
               adds
+              choices={choices ? (controller.draft.trim() ? 'writing' : 'choosing') : undefined}
               className="absolute mx-auto"
               style={{
                 left: (wide ? ASK_RISE.inset : DOCKED_COMPOSER.phone.inset) + (paused && wide ? reopenRoom : 0),
@@ -338,7 +350,7 @@ export function AskHost({
             />
           )}
           {/* Back under Ask while it goes home, so its last frame and the page after it are one picture. */}
-          {(!open || motion.closing) && (
+          {(!open || motion.closing) && tier !== 'reading' && (
             <div
               ref={docked}
               data-ask-docked
@@ -428,6 +440,7 @@ export function AskHost({
                   />
                 )}
                 <Composer
+                  choices={choices}
                   cursor={cursor}
                   disabled={paused}
                   disabledPlaceholder={paused ? t('ask.pausedPlaceholder') : undefined}
