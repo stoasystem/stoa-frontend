@@ -20,6 +20,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { withoutStar } from '@/features/starmap/components/RegionShell'
 import { StarMapView } from '@/features/starmap/components/StarMapView'
 import { LightingOverlay } from '@/features/starmap/lighting/LightingOverlay'
 import { useLightingStage } from '@/features/starmap/lighting/useLightingStage'
@@ -61,6 +62,8 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const [search] = useSearchParams()
   const location = useLocation()
   const navigate = useNavigate()
+  // `?star=` belongs to the region address alone: closed or left, the card must not come back from a later address (#923).
+  const kept = withoutStar(location.search)
   const ownerId = useAuthStore((state) => state.user?.id) ?? 'demo'
   const student = useAuthStore((state) => state.user?.role === 'student')
   const lastSubject = useStarMapStore((state) => state.lastSubjects[ownerId])
@@ -140,9 +143,9 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   // A nebula or star lives under its own galaxy's route: one sky, so it may be another subject's.
   const onNavigate = useCallback(
     (next: LayerTarget) => {
-      navigate({ pathname: pathForTarget(next.layer === 'map' ? map.subject.subjectId : subjectOfNebula(map, next.nebulaId), next), search: location.search })
+      navigate({ pathname: pathForTarget(next.layer === 'map' ? map.subject.subjectId : subjectOfNebula(map, next.nebulaId), next), search: kept })
     },
-    [navigate, map, location.search],
+    [navigate, map, kept],
   )
   // A star cluster chosen on the whole view (#747): its route scene, over the map; the sky stays the step back.
   const landingCluster = first.cluster
@@ -163,11 +166,11 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
         return
       }
       const state: ClusterSceneState = { fromSky: true }
-      const query = new URLSearchParams(location.search)
+      const query = new URLSearchParams(kept)
       if (star) query.set('star', star)
-      navigate({ pathname: clusterPath(subjectOfNebula(map, id), id), search: star ? `?${query}` : location.search }, { state })
+      navigate({ pathname: clusterPath(subjectOfNebula(map, id), id), search: star ? `?${query}` : kept }, { state })
     },
-    [navigate, map, demo, location.search, landingCluster, openLandingCluster],
+    [navigate, map, demo, kept, landingCluster, openLandingCluster],
   )
   // Back from a scene, focus goes back to the cluster it opened, when nothing else has it.
   const openedCluster = useRef<string | null>(null)
@@ -188,9 +191,9 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   // Panned to another galaxy: the route (and with it the header and the switcher) follows, in place.
   const onCentreGalaxy = useCallback(
     (id: string) => {
-      if (id !== map.subject.subjectId) navigate({ pathname: pathForTarget(id, { layer: 'map' }), search: location.search }, { replace: true })
+      if (id !== map.subject.subjectId) navigate({ pathname: pathForTarget(id, { layer: 'map' }), search: kept }, { replace: true })
     },
-    [navigate, map.subject.subjectId, location.search],
+    [navigate, map.subject.subjectId, kept],
   )
 
   // Neither a skeleton nor an error is the first screen a student signing in waits for: the clock runs on.
@@ -207,22 +210,21 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
     const wish = (location.state as Partial<CarouselWish> | null)?.carouselTo
     return typeof wish === 'string' ? { regionId: wish, at: 0 } : null
   })
-  const jumpSearch = location.search
   const onJump = useCallback(
     (jump: JumpTarget) => {
       const { regionId } = jump
       const subject = map.subjects.some((s) => s.subjectId === jump.subjectId) ? jump.subjectId : subjectOfNebula(map, regionId)
       if (jump.unitId) {
-        const { to, state } = jumpRoute(map, jump, jumpSearch)
+        const { to, state } = jumpRoute(map, jump, kept)
         navigate(to, { state })
         return
       }
       if (clusterId !== undefined || topicId !== undefined || subject !== map.subject.subjectId) {
-        navigate({ pathname: pathForTarget(subject, { layer: 'map' }), search: jumpSearch })
+        navigate({ pathname: pathForTarget(subject, { layer: 'map' }), search: kept })
       }
       setTurnTo({ regionId, at: Date.now() })
     },
-    [map, navigate, jumpSearch, clusterId, topicId],
+    [map, navigate, kept, clusterId, topicId],
   )
   // From one subject's constellation tree to what it is tied to in another (#868): that subject's tree, with it picked if it is one.
   const [treePick, setTreePick] = useState<{ id: string; at: number } | null>(null)
@@ -230,9 +232,9 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const onTreeAcross = useCallback(
     (subject: string, id?: string) => {
       setTreePick(id ? { id, at: Date.now() } : null)
-      navigate({ pathname: pathForTarget(subject, { layer: 'map' }), search: jumpSearch })
+      navigate({ pathname: pathForTarget(subject, { layer: 'map' }), search: kept })
     },
-    [navigate, jumpSearch],
+    [navigate, kept],
   )
   const startHere = useStartHere(map, ownerId, {
     blocked: provisional || sceneUp || routeTarget.layer !== 'map' || firstLandingUp || findStarUp || Boolean(reminderBubble) || lightingBusy || Boolean(firstReveal.target),
