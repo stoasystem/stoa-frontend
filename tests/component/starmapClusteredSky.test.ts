@@ -16,11 +16,11 @@ const map = demoClusterMap('en')
 const sky = layoutClusteredSky(map, 'en')
 
 describe('layoutClusteredSky on the mathematics knowledge base', () => {
-  it('makes the twenty-three regions of the table the nebulae, named from it', () => {
+  it('makes the thirty regions of the table the nebulae, named from it', () => {
     const math = CLUSTER_TABLE.filter((d) => d.clusterId.startsWith('math-'))
     expect(sky.nebulae.map((n) => [n.topicId, n.name])).toEqual(math.map((d) => [d.clusterId, d.names.en]))
     expect(sky.nebulae[0]).toMatchObject({ topicId: 'math-counting-to-1000', name: 'Numbers to 1000: place value, adding and subtracting' })
-    expect(sky.stars).toHaveLength(98)
+    expect(sky.stars).toHaveLength(101)
     expect(new Set(sky.stars.map((s) => s.nebulaId))).toEqual(new Set(math.map((d) => d.clusterId)))
     // Only the nebula, the route chapter and the place change: the star is otherwise the same.
     const before = map.stars.find((s) => s.unitId === sky.stars[0].unitId)!

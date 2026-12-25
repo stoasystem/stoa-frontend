@@ -259,6 +259,7 @@
       "math-calculus": "Ableitung",
       "math-trig-functions": "Trigonometrische Funktionen",
       "math-sequences": "Folgen",
+      "math-integral": "Integralrechnung",
       "math-plane-shapes": "Formen und Lage",
       "math-angles-area": "Winkel und Fläche",
       "math-symmetry": "Symmetrie und Drehung",
@@ -403,7 +404,8 @@
       "Sgr": "Schütze",
       "Mic": "Mikroskop",
       "Pic": "Maler",
-      "Cae": "Grabstichel"
+      "Cae": "Grabstichel",
+      "Col": "Taube"
     }
   },
   "collection137": {

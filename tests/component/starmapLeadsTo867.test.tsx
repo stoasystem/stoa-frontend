@@ -222,7 +222,7 @@ describe('across subjects (#868)', () => {
   it('has one hint for several of the other subject, with their number and a way out to it, that goes to its map and picks none', async () => {
     const { onAcross } = draw()
     // Scrolled to where the top edge is free; where the tree opens follows the next step.
-    document.querySelector('[data-tree-scroll]')!.scrollTop = 100
+    document.querySelector('[data-tree-scroll]')!.scrollTop = 120
     pickOne('math-trig-functions')
     expect(document.querySelectorAll('[data-tree-hint-way="across"]')).toHaveLength(1)
     const hint = document.querySelector<HTMLElement>('[data-tree-hint="leads:physics"]')!

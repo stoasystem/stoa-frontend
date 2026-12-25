@@ -259,6 +259,7 @@
       "math-calculus": "Derivatives",
       "math-trig-functions": "Trigonometric functions",
       "math-sequences": "Sequences",
+      "math-integral": "Integral calculus",
       "math-plane-shapes": "Shapes and position",
       "math-angles-area": "Angles and area",
       "math-symmetry": "Symmetry and turns",
@@ -403,7 +404,8 @@
       "Sgr": "Sagittarius",
       "Mic": "Microscopium",
       "Pic": "Pictor",
-      "Cae": "Caelum"
+      "Cae": "Caelum",
+      "Col": "Columba"
     }
   },
   "collection137": {

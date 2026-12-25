@@ -1,6 +1,6 @@
 /**
  * A student's constellation collection (card 136; since card 137 the album of
- * the 70 constellations; since card 138 its own page, /me/album): the
+ * the 71 constellations; since card 138 its own page, /me/album): the
  * constellations almost collected and a badge for every constellation of every
  * subject, the subjects not taken marked as such, read from the sky the map
  * reads. /me and /me/album switch between them with two links in the header.
@@ -81,14 +81,14 @@ describe('the student’s constellation album (cards 136, 137, 138)', () => {
     const subjects = album.querySelectorAll<HTMLElement>('[data-collection-subject]')
     expect([...subjects].map((node) => node.dataset.collectionSubject)).toEqual(['math', 'physics', 'english', 'german'])
     expect(subjects[0].querySelector('[data-planet]')).toHaveAttribute('data-planet', 'saturn')
-    expect(within(album).getAllByText('Mathematics: 1 of 29 constellations collected').length).toBeGreaterThan(0)
+    expect(within(album).getAllByText('Mathematics: 1 of 30 constellations collected').length).toBeGreaterThan(0)
     // The tag only on the two not taken, each in its own subject's block.
     const tagged = [...subjects].filter((node) => within(node).queryByText(enStarmap.collection138.notTaken))
     expect(tagged.map((node) => node.dataset.collectionSubject)).toEqual(['english', 'german'])
-    // Math 29 and physics 10: 39, as the home's sun counts, not the 70 of every subject.
-    expect(within(album).getByText('1 of 39 constellations collected')).toBeInTheDocument()
+    // Math 30 and physics 10: 40, as the home's sun counts, not the 71 of every subject.
+    expect(within(album).getByText('1 of 40 constellations collected')).toBeInTheDocument()
     // 卡 139：「全部」与页头同一口径；未选修的另起一组，不计数。
-    expect(within(album).getByRole('heading', { level: 2, name: c.all.replace('{{count}}', '39') })).toBeInTheDocument()
+    expect(within(album).getByRole('heading', { level: 2, name: c.all.replace('{{count}}', '40') })).toBeInTheDocument()
     const others = album.querySelector<HTMLElement>('[data-collection-subjects="others"]')!
     expect([...others.querySelectorAll<HTMLElement>('[data-collection-subject]')].map((node) => node.dataset.collectionSubject)).toEqual(['english', 'german'])
     expect(within(album).getByRole('heading', { level: 2, name: enStarmap.collection139.others })).toBeInTheDocument()
@@ -97,7 +97,7 @@ describe('the student’s constellation album (cards 136, 137, 138)', () => {
   it('draws a badge for every constellation of every subject, and opens the collected one’s close view', () => {
     openMe('student')
     const cells = document.querySelectorAll<HTMLAnchorElement>('[data-collection-cell]')
-    expect(cells).toHaveLength(70)
+    expect(cells).toHaveLength(71)
     // A subject not taken still shows its badges, not dimmed as a whole.
     expect(document.querySelectorAll('[data-collection-wall="english"] [data-collection-cell]').length).toBeGreaterThan(0)
     expect(document.querySelector('[data-collection-subject="english"]')).not.toHaveStyle({ opacity: '0.7' })
@@ -124,7 +124,7 @@ describe('the student’s constellation album (cards 136, 137, 138)', () => {
     const album = screen.getByRole('region', { name: c.title })
     expect('lead' in c).toBe(false)
     expect(album.querySelector('p')).toBeNull()
-    for (const name of [c.nearly, c.all.replace('{{count}}', '39'), enStarmap.collection139.others]) {
+    for (const name of [c.nearly, c.all.replace('{{count}}', '40'), enStarmap.collection139.others]) {
       expect(within(album).getByRole('heading', { level: 2, name }).className, name).toBe('sr-only')
     }
     // The not-taken group set off by a line, not by a heading in sight.
