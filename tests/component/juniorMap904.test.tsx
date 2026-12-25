@@ -301,6 +301,8 @@ describe('a star just lit', () => {
     await open({ waiting: unit, next: null })
     await waitFor(() => expect($('[data-lighting]')).toHaveAttribute('data-lighting', 'playing'), { timeout: 4000 })
     expect(dots()).toContain(NEXT)
+    // The light comes up behind its planet.
+    await waitFor(() => expect(Number($('[data-junior-glow]')!.style.opacity)).toBeGreaterThan(0.3), { timeout: 4000 })
     await waitFor(() => expect($('[data-lighting-announcer]')).not.toBeEmptyDOMElement(), { timeout: 4000 })
   })
 

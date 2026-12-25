@@ -123,3 +123,48 @@ export const LIGHT_ROLES = {
 } as const satisfies Record<string, LightRoleSpec>
 
 export type LightRole = keyof typeof LIGHT_ROLES
+
+/**
+ * How a mark drawn as a progress ring becomes the finished mark, in place
+ * (`ignite.ts`): the ring runs full, closes into the core, the core grows into
+ * the new shape, and then the line that leads to it fills. Played once and
+ * never turned round, so these are windows on one clock (ms from its start,
+ * `[from, to]`), each eased at both ends; they overlap, so nothing waits for
+ * what came before to stop.
+ */
+export type IgniteRoleSpec = {
+  /** The ring, from where the progress really was to full. */
+  ring: Window
+  /** The full ring drawing in to the core. */
+  fold: Window
+  /** The core taking the ring in: it swells to `swell` times its size. */
+  take: Window
+  swell: number
+  /** The core becoming the finished shape. */
+  shape: Window
+  /** The warm light behind it: up, at its fullest at `peak`, and away again. */
+  glow: { up: Window; away: Window; strength: number }
+  /** The line that leads to it, from the stop before. */
+  line: Window
+  /** The brightest moment: from here on it is the finished mark, and what counts it may say so. */
+  peak: number
+  /** What is written beside it: when it comes in, and when it goes. Longer than the rest: it has to be read. */
+  words: { in: Window; out: Window }
+}
+type Window = readonly [from: number, to: number]
+
+export const IGNITE_ROLES = {
+  star: {
+    ring: [0, 300],
+    fold: [260, 540],
+    take: [400, 540],
+    swell: 1.3,
+    shape: [540, 860],
+    glow: { up: [120, 540], away: [640, 1400], strength: 0.72 },
+    line: [820, 1400],
+    peak: 540,
+    words: { in: [540, 840], out: [2000, 2600] },
+  },
+} as const satisfies Record<string, IgniteRoleSpec>
+
+export type IgniteRole = keyof typeof IGNITE_ROLES

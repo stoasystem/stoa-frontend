@@ -30,6 +30,7 @@ import { regionProgress, subjectRegionProgress, type RegionProgress } from '@/fe
 import { useMapExtras } from '@/features/starmap/fold/mapExtras'
 import { JUNIOR_MAP_PHONE_BELOW, nameRooms, planJuniorMap, type NameSize } from '@/features/starmap/junior/juniorMapLayout'
 import { juniorPath, type JuniorStop } from '@/features/starmap/junior/juniorPath'
+import { useJuniorIgnite } from '@/features/starmap/junior/useJuniorIgnite'
 import { useJuniorLight } from '@/features/starmap/junior/useJuniorLight'
 import { withWholeSky, type FromJuniorPath } from '@/features/starmap/junior/wholeSky'
 import { LightingOverlay } from '@/features/starmap/lighting/LightingOverlay'
@@ -142,6 +143,8 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
     },
     [plan, order, regionOf, sizes, sky.width, sky.height, head.height, foot.height],
   )
+  const glow = useRef<HTMLDivElement>(null)
+  const ignite = useJuniorIgnite(glow, locate)
   const at = roles.indexOf('current')
   useJuniorLight(canvas, plan, { width: sky.width, height: sky.height, current: at, still, held: paused || busy || waitingRegionId !== null })
 
@@ -240,6 +243,7 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
               </svg>
             )}
             <canvas ref={canvas} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" />
+            <div ref={glow} aria-hidden="true" data-junior-glow className="junior-glow" />
             <ol ref={list} className="m-0 list-none p-0">
               {stops.map((stop, i) => (
                 <Stop
@@ -255,7 +259,7 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
             </ol>
           </div>
           <div className="junior-moment pointer-events-none absolute inset-0 z-5">
-            <LightingOverlay map={map} locate={locate} onReveal={onReveal} onBusy={setBusy} shortNames />
+            <LightingOverlay map={map} locate={locate} ignite={ignite} onReveal={onReveal} onBusy={setBusy} shortNames />
           </div>
         </div>
       </div>

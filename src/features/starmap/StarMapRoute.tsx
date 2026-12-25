@@ -354,9 +354,9 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
           <ReviewReminderCorner key={reminderCorner} mood={reminderCorner} summary={reminder.summary} ownerId={ownerId} onOpen={reminder.mostDue ? onOpenReview : undefined} compact />
         ) : null
       }
-      overlay={(locate, watch) => (
+      overlay={(locate, watch, ignite) => (
         <>
-          <LightingOverlay map={map} locate={locate} watch={watch} onReveal={firstReveal.onReveal} onBusy={setLightingBusy} />
+          <LightingOverlay map={map} locate={locate} watch={watch} ignite={ignite} onReveal={firstReveal.onReveal} onBusy={setLightingBusy} />
           {first.cluster && !findStar.path && (
             <CarouselLandingBubble
               key={first.cluster.clusterId}

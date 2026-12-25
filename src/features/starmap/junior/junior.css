@@ -64,6 +64,17 @@
   display: block;
 }
 
+/* The light behind the planet whose star is lighting up (`useJuniorIgnite.ts`). */
+.junior-glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--lit) 35%, color-mix(in srgb, var(--lit) 42%, transparent) 58%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
 .junior-stop[data-junior-stop='next'][data-junior-state='untouched'] .junior-body {
   filter: saturate(0.7) brightness(0.78);
 }

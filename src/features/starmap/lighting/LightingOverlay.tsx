@@ -7,14 +7,15 @@
  *     celebrated; the backfill's never are. A point waits until the map it
  *     is on is open and draws it lit.
  *   - It waits until the star is on screen: in the galaxy in focus, inside
- *     the map's frame. Then the animation (`flare.ts`) runs on this layer's
- *     own canvas, above the map's, following the star while the map
- *     settles. With reduced motion there is none: the star simply is lit,
+ *     the map's frame. Then the star lights up in its own place, drawn by
+ *     the map itself (`ignite`, `render/ignition.ts`); this layer keeps the
+ *     moment's clock (`flare.ts`) and writes its title beside the star. With
+ *     reduced motion there is no animation: the star simply is lit,
  *     and a small still label beside it says "<name> is lit" for
  *     `STILL_LABEL_MS`, then goes -- at once, without fading (#140 F3).
- *     The flare's title and that label sit below the star unless that covers
+ *     The title and that label sit below the star unless that covers
  *     a name at the screen's edge; then they go where it does not (#145 C14).
- *   - The star turns lit gold under the flare's brightest moment, not before
+ *   - The star counts as lit from the moment's brightest instant, not before
  *     (#140 F1): until then the map draws it as it was (`useLightingStage.ts`),
  *     and this layer says when (`onReveal`) -- with reduced motion, as it
  *     is shown.
@@ -32,16 +33,17 @@ import { Murmi } from '@/components/brand/Murmi'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { animationFrameScheduler, type FrameScheduler, type StarOnScreen } from '@/features/starmap/engine/starMapEngine'
-import { drawFlare, flareBase, FLARE_MS, FLARE_PEAK_MS } from '@/features/starmap/lighting/flare'
+import { flareBase, FLARE_END_MS, FLARE_PEAK_MS } from '@/features/starmap/lighting/flare'
 import { placeBesideStar, type LabelSide } from '@/features/starmap/lighting/labelPlace'
 import { isCelebrated, useLightingEventSource, type LitEvent } from '@/features/starmap/lighting/lightingEvents'
 import { shortNameOf, subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
+import { igniteWords } from '@/motion'
 import { askFor, useAskStore } from '@/store/askStore'
 import { useAuthStore } from '@/store/authStore'
 import { useLitMomentsStore } from '@/store/litMomentsStore'
 
-/** Time for the map to finish arriving (a layer flight) before the flare starts. */
+/** Time for the map to finish arriving (a layer flight) before the star lights up. */
 export const SETTLE_MS = 450
 
 /** With reduced motion, how long the still "<name> is lit" label stays beside the star (#140 F3). */
@@ -59,6 +61,11 @@ export type LightingOverlayProps = {
    * every frame (#330 M4). Without it, every frame.
    */
   watch?: (listener: () => void) => () => void
+  /**
+   * Has the map light `unitId`'s star up in its place from `at` (the frame clock's time, a little ahead); null calls it
+   * off, the star is as it was. Without it only the title and the change of state are seen.
+   */
+  ignite?: (unitId: string, at: number | null) => void
   /** The star may be drawn lit now: the flare's brightest moment, or the moment shown without one (#140). */
   onReveal?: (unitId: string) => void
   /** Told whether a moment is on (its flare playing, or its still label up): other hints keep away (#747). */
@@ -69,13 +76,13 @@ export type LightingOverlayProps = {
   scheduler?: FrameScheduler
 }
 
-export function LightingOverlay({ map, locate, watch, onReveal, onBusy, shortNames = false, scheduler = animationFrameScheduler }: LightingOverlayProps) {
+export function LightingOverlay({ map, locate, watch, ignite, onReveal, onBusy, shortNames = false, scheduler = animationFrameScheduler }: LightingOverlayProps) {
   const { t } = useTranslation('starmap')
   const source = useLightingEventSource()
   const reducedMotion = usePrefersReducedMotion()
   const ownerId = useAuthStore((state) => state.user?.id)
   const addMoment = useLitMomentsStore((state) => state.add)
-  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const layerRef = useRef<HTMLDivElement>(null)
   const captionRef = useRef<HTMLParagraphElement>(null)
   const stillRef = useRef<HTMLParagraphElement>(null)
   const revealRef = useRef(onReveal)
@@ -137,13 +144,8 @@ export function LightingOverlay({ map, locate, watch, onReveal, onBusy, shortNam
   // with reduced motion, only say it). Acknowledged once it has been shown, never before: a star
   // panned away, a map left mid-flare or another galaxy flown to leaves it for next time.
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!current || !canvas) return
-    const ctx = canvas.getContext('2d')
-    const colors = {
-      lit: getComputedStyle(canvas).getPropertyValue('--lit').trim() || '#F2C572',
-      core: getComputedStyle(canvas).getPropertyValue('--lit-core').trim() || '#FFF8EA',
-    }
+    const layer = layerRef.current
+    if (!current || !layer) return
     const { event, star, subjectId } = current
     let startAt: number | null = null
     let handle: number | null = null
@@ -158,17 +160,16 @@ export function LightingOverlay({ map, locate, watch, onReveal, onBusy, shortNam
     }
 
     // Under the phone's Ask sheet the map is `inert` (#49): there, as in a hidden tab, nobody sees a flare (#330 M3).
-    const covered = () => document.hidden || canvas.closest('[inert]') !== null
+    const covered = () => document.hidden || layer.closest('[inert]') !== null
     const onScreen = (spot: StarOnScreen | null): spot is StarOnScreen => {
-      const width = canvas.clientWidth
-      const height = canvas.clientHeight
+      const width = layer.clientWidth
+      const height = layer.clientHeight
       return spot !== null && !covered() && width > 0 && height > 0 && spot.x >= 0 && spot.x <= width && spot.y >= 0 && spot.y <= height
     }
 
     const end = (seen: boolean) => {
       if (finished) return
       finished = true
-      ctx?.clearRect(0, 0, canvas.width, canvas.height)
       if (captionRef.current) captionRef.current.style.opacity = '0'
       if (seen) {
         reveal()
@@ -180,6 +181,7 @@ export function LightingOverlay({ map, locate, watch, onReveal, onBusy, shortNam
         }
         setShown((count) => count + 1)
       } else {
+        ignite?.(event.unitId, null)
         handled.current.delete(event.unitId)
       }
       setPlaying(false)
@@ -208,32 +210,21 @@ export function LightingOverlay({ map, locate, watch, onReveal, onBusy, shortNam
           return end(true)
         }
         startAt = at + SETTLE_MS
+        ignite?.(event.unitId, startAt)
         setPlaying(true)
       }
       // Covered mid-flare: before its brightest moment it was not seen, so it
       // comes back; after it, it was, and nothing more is played underneath.
       if (covered()) return end(revealed)
-      const width = canvas.clientWidth
-      const height = canvas.clientHeight
-      const ratio = Math.min(2, window.devicePixelRatio || 1)
-      if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
-        canvas.width = Math.round(width * ratio)
-        canvas.height = Math.round(height * ratio)
-      }
       const elapsed = at - startAt
-      // Under the bloom at its fullest, the star turns gold.
+      // Its light at its fullest, the ring all in: from here it is a lit star.
       if (elapsed >= FLARE_PEAK_MS) reveal()
-      if (ctx) {
-        ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-        ctx.clearRect(0, 0, width, height)
-        if (spot) drawFlare(ctx, elapsed, spot.x, spot.y, flareBase(spot.size), colors)
-      }
       const caption = captionRef.current
       if (caption && spot) {
-        side = place(caption, spot, flareBase(spot.size) * 1.6 + 12, width, height, side)
-        caption.style.opacity = String(captionOpacity(elapsed))
+        side = place(caption, spot, flareBase(spot.size) * 1.6 + 12, layer.clientWidth, layer.clientHeight, side)
+        caption.style.opacity = String(igniteWords('star', elapsed))
       }
-      if (elapsed >= FLARE_MS + 600) return end(true)
+      if (elapsed >= FLARE_END_MS) return end(true)
       handle = scheduler.request(frame)
     }
     handle = scheduler.request(frame)
@@ -241,9 +232,11 @@ export function LightingOverlay({ map, locate, watch, onReveal, onBusy, shortNam
       if (handle !== null) scheduler.cancel(handle)
       unwatch?.()
       // Left before it was shown: not acknowledged, so it comes back.
-      if (!finished) handled.current.delete(event.unitId)
+      if (finished) return
+      handled.current.delete(event.unitId)
+      if (startAt !== null && !revealed) ignite?.(event.unitId, null)
     }
-  }, [current, locate, watch, scheduler, reducedMotion, source, ownerId, addMoment, shortNames, t])
+  }, [current, locate, watch, ignite, scheduler, reducedMotion, source, ownerId, addMoment, shortNames, t])
 
   // The still label (reduced motion): beside its star while the star is on screen -- it moves
   // only when the map is moved -- and gone after STILL_LABEL_MS, at once.
@@ -285,8 +278,7 @@ export function LightingOverlay({ map, locate, watch, onReveal, onBusy, shortNam
 
   const phase = playing ? 'playing' : shown > 0 ? 'done' : 'idle'
   return (
-    <div data-lighting={phase} className="pointer-events-none absolute inset-0">
-      <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 block h-full w-full" />
+    <div ref={layerRef} data-lighting={phase} className="pointer-events-none absolute inset-0">
       {playing && current && (
         // Seen, not read: the live region below says it.
         <p
@@ -296,7 +288,7 @@ export function LightingOverlay({ map, locate, watch, onReveal, onBusy, shortNam
           className="absolute left-0 top-0 m-0 flex items-center gap-1.5 whitespace-nowrap rounded-full border border-solid border-[color:var(--sky-glass-border)] py-1 pl-1.5 pr-3 text-[13px] font-bold text-on-sky"
           style={{ opacity: 0, background: 'var(--sky-glass)', backdropFilter: 'blur(var(--sky-glass-blur))', WebkitBackdropFilter: 'blur(var(--sky-glass-blur))' }}
         >
-          {/* The one place Murmi is delighted. The star's own flare is already
+          {/* The one place Murmi is delighted. The star lighting up is already
             * on screen; this is the character noticing it, not a second
             * celebration. The caption's placement measures this element, so the
             * figure goes inside it rather than beside it. */}
@@ -333,12 +325,4 @@ function place(element: HTMLElement, spot: StarOnScreen, gap: number, width: num
   element.style.transform = `translate(${at.x}px, ${at.y}px)`
   element.dataset.side = at.side
   return at.side
-}
-
-/** The caption comes in with the ignition and leaves after the flare. */
-function captionOpacity(elapsed: number): number {
-  if (elapsed < 600) return 0
-  if (elapsed < 900) return (elapsed - 600) / 300
-  if (elapsed < FLARE_MS) return 1
-  return Math.max(0, 1 - (elapsed - FLARE_MS) / 600)
 }
