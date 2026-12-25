@@ -29,7 +29,7 @@ export function ConstellationNav({ map, regionId, wide, stageWidth, onGo, ground
   const index = all.findIndex((p) => p.region.regionId === regionId)
   if (index < 0 || all.length < 2) return null
   // 名字与圆点排得进一行时一行，否则圆点一行、名字一行（手机、平板）。
-  const need = ground ? HELP_LANE_PX + ground.right + all.length * DOT_PX + groupBySector(all).length * GROUP_GAP_PX + NAMES_PX : ONE_ROW_PX
+  const need = ground ? HELP_LANE_PX + ground.right + all.length * DOT_PX + routes.length * GROUP_GAP_PX + NAMES_PX : ONE_ROW_PX
   // 手机横放：地面只剩窄窄一条，圆点让出来，只留两边的名字。
   const bare = Boolean(ground?.short)
   const row = bare || (wide && stageWidth >= need)
