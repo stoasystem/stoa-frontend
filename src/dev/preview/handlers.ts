@@ -315,8 +315,8 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
   ['GET', '/parents/me/children/:id/reports/:week', ({ params }) => (demoParentReadFails('report') ? unavailable() : demoChildReportForWeek(params.id, params.week))],
   ['GET', '/parents/me/children/:id/history', ({ params }) => (demoParentReadFails('history') ? unavailable() : demoChildHistory(params.id))],
   ['GET', '/adaptive/parents/me/children/:id/progress', ({ params }) => (demoParentReadFails('progress') ? unavailable() : demoChildProgress(params.id))],
-  ['GET', '/parents/me/children/:id/learning-profile', ({ params }) => demoChildLearningProfile(params.id)],
-  ['GET', '/parents/me/children/:id/voice-questions', ({ params }) => demoChildVoiceQuestions(params.id)],
+  ['GET', '/parents/me/children/:id/learning-profile', ({ params }) => (demoParentReadFails('profile') ? unavailable() : demoChildLearningProfile(params.id))],
+  ['GET', '/parents/me/children/:id/voice-questions', ({ params }) => (demoParentReadFails('voice') ? unavailable() : demoChildVoiceQuestions(params.id))],
   ['PUT', '/parents/me/children/:id/voice-questions', ({ params, body }) => {
     const saved = setDemoChildVoiceQuestions(params.id, body)
     return saved === 'invalid' ? refuse(422, 'validation_error', 'allowed must be true or false') : saved

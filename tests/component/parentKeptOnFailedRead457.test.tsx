@@ -151,7 +151,7 @@ describe('a child’s learning signals read again (#457)', () => {
   function signals(props: { profile?: LearningProfile; isError: boolean }) {
     render(
       <I18nextProvider i18n={i18n}>
-        <LearningProfileSignals isLoading={false} {...props} />
+        <LearningProfileSignals isLoading={false} onRetry={() => {}} {...props} />
       </I18nextProvider>,
     )
   }

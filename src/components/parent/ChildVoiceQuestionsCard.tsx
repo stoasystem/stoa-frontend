@@ -1,9 +1,10 @@
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, RotateCcw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Group, Row } from '@/components/base'
 import { Toggle } from '@/components/base/Toggle'
 import { GroupText, Wrapped } from '@/components/parent/rowText'
+import { Button } from '@/components/ui/button'
 import { formattingLocale } from '@/i18n/languages'
 import { useChildVoiceQuestionsQuery, useSetChildVoiceQuestionsMutation } from '@/hooks/parent/useChildVoiceQuestions'
 
@@ -44,8 +45,12 @@ export function ChildVoiceQuestionsCard({ childId, childName }: { childId: strin
           </GroupText>
         )}
         {query.isError && !query.data && (
-          <GroupText className="text-red">
-            <span role="alert">{t('voiceQuestions.loadFailed')}</span>
+          <GroupText className="space-y-2 text-red">
+            <p role="alert" className="m-0">{t('voiceQuestions.loadFailed')}</p>
+            <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()} data-parent-retry>
+              <RotateCcw aria-hidden="true" className="h-4 w-4" />
+              {t('common:actions.tryAgain')}
+            </Button>
           </GroupText>
         )}
         {setting && (

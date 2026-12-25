@@ -253,6 +253,8 @@ const ParentDashboardPage = lazyPage('ParentDashboardPage', () => import('@/page
 const ParentAccountOperationsPage = lazyPage('ParentAccountOperationsPage', () => import('@/pages/parent/ParentAccountOperationsPage'))
 const ParentReportsPage = lazyPage('ParentReportsPage', () => import('@/pages/parent/ParentReportsPage'))
 const ChildSummaryPage = lazyPage('ChildSummaryPage', () => import('@/pages/parent/ChildSummaryPage'))
+const ChildTopicsPage = lazyPage('ChildTopicsPage', () => import('@/pages/parent/ChildTopicsPage'))
+const ChildSettingsPage = lazyPage('ChildSettingsPage', () => import('@/pages/parent/ChildSettingsPage'))
 const ParentChildProgressPage = lazyPage('ParentChildProgressPage', () => import('@/pages/parent/ParentChildProgressPage'))
 const ChildReportPage = lazyPage('ChildReportPage', () => import('@/pages/parent/ChildReportPage'))
 const ChildLearningHistoryPage = lazyPage('ChildLearningHistoryPage', () => import('@/pages/parent/ChildLearningHistoryPage'))
@@ -420,6 +422,8 @@ export const pageRoutes: readonly PageRoute[] = [
     meta: { module: 'Parent', status: 'core', purpose: 'Parent report hub for weekly and monthly child reports.' },
   },
   { path: '/parent/children/:childId', access: PARENT, page: ChildSummaryPage, titleKey: 'routes.childSummary.title', meta: { module: 'Parent', status: 'core', purpose: 'Child summary detail.' } },
+  { path: '/parent/children/:childId/topics', access: PARENT, page: ChildTopicsPage, titleKey: 'routes.childTopics.title', meta: { module: 'Parent', status: 'core', purpose: 'Weak topics, subjects and right answers by star.' } },
+  { path: '/parent/children/:childId/settings', access: PARENT, page: ChildSettingsPage, titleKey: 'routes.childSettings.title', meta: { module: 'Parent', status: 'core', purpose: 'What a parent decides for the child: asking by voice.' } },
   { path: '/parent/children/:childId/progress', access: PARENT, page: ParentChildProgressPage, titleKey: 'routes.childProgress.title', meta: { module: 'Parent', status: 'core', purpose: 'Child progress.' } },
   { path: '/parent/children/:childId/report', access: PARENT, page: ChildReportPage, titleKey: 'routes.childReport.title', meta: { module: 'Parent', status: 'core', purpose: 'Weekly child report.' } },
   { path: '/parent/children/:childId/history', access: PARENT, page: ChildLearningHistoryPage, titleKey: 'routes.childHistory.title', meta: { module: 'Parent', status: 'core', purpose: 'Child learning history.' } },
@@ -698,9 +702,40 @@ export function teacherPathForLegacyAddress(pathname: string | undefined): strin
 
 const toTeacher = ({ pathname }: LegacyRedirectInput) => teacherPathForLegacyAddress(pathname)
 
+/*
+ * The weekly report email links `/parent/children/<id>/reports/<week>`
+ * (stoa-backend `_parent_portal_link`), an address no page ever answered; the
+ * report page names the week in its query. The emails already sent keep their
+ * link, so it forwards. The week is its Monday, `YYYY-MM-DD`.
+ */
+const REPORT_WEEK = /^\d{4}-\d{2}-\d{2}$/
+
+/** A day the calendar has: `2026-02-31` has the shape, but no report. */
+function isCalendarDay(value: string): boolean {
+  if (!REPORT_WEEK.test(value)) return false
+  const day = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(value)
+}
+
+/**
+ * A child's weekly report, `/parent/children/<id>/report?week=<Monday>`; the
+ * latest one when the week is not a day, and the parent's home when there is
+ * no id. A child's id has a conversation id's shape.
+ */
+export function childReportPathFor(childId: unknown, week?: unknown): string {
+  const id = typeof childId === 'string' ? childId.trim() : ''
+  if (!CONVERSATION_ID.test(id)) return roleHomePaths.parent
+  const day = typeof week === 'string' ? week.trim() : ''
+  const report = `/parent/children/${encodeURIComponent(id)}/report`
+  return isCalendarDay(day) ? `${report}?week=${encodeURIComponent(day)}` : report
+}
+
+const toChildReport = ({ params }: LegacyRedirectInput) => childReportPathFor(params.childId, params.week)
+
 export const legacyRedirects: readonly LegacyRedirect[] = [
   { from: '/planet/*', to: toMap, access: STUDENT, carryContext: true, decision: '#72 §8' },
   { from: `${LEGACY_TEACHER_HOME}/*`, to: toTeacher, access: TEACHER, carryContext: true, decision: '#69 §1' },
+  { from: '/parent/children/:childId/reports/:week', to: toChildReport, access: PARENT, decision: '#790' },
   { from: '/learn/*', to: '/', access: STUDENT, decision: '#13 §2' },
   { from: '/dashboard', to: '/', access: STUDENT, decision: '#13 §2' },
   { from: '/practice/*', to: '/', access: STUDENT, decision: '#13 §2' },

@@ -16,6 +16,7 @@
   "loadReportFailed": "Failed to load report.",
   "nextAction": "Recommended next action",
   "history": {
+    "latest": "Latest entry: {{date}}",
     "description": "You see short summaries here, not the chats themselves.",
     "loading": "Loading history...",
     "loadFailed": "Failed to load history.",
@@ -78,8 +79,6 @@
     "starAnswersShowFewer": "Show fewer",
     "weakTopics": "Weak topics",
     "noWeakTopics": "No weak topics were flagged yet.",
-    "recentActivity": "Recent activity",
-    "noRecentActivity": "No recent activity is available yet.",
     "teacherHelp": "Teacher help",
     "subjects": "Subjects"
   },
@@ -212,6 +211,26 @@
     "billing": "Billing",
     "billingDetail": "{{tier}} plan",
     "plan": "Plan"
+  },
+  "topics": {
+    "title": "Topics and stars",
+    "titleFor": "Topics and stars for {{name}}",
+    "description": "What your child finds hard, what they asked about, and what they answered right.",
+    "loading": "Loading topics...",
+    "loadFailed": "Failed to load the topics.",
+    "weakCount_one": "{{count}} weak topic",
+    "weakCount_other": "{{count}} weak topics",
+    "starCount_one": "{{count}} star",
+    "starCount_other": "{{count}} stars"
+  },
+  "settings": {
+    "title": "Settings",
+    "titleFor": "Settings for {{name}}",
+    "description": "What you decide for your child in STOA.",
+    "loading": "Loading settings...",
+    "loadFailed": "Failed to load the settings.",
+    "voiceOn": "Asking by voice: on",
+    "voiceOff": "Asking by voice: off"
   },
   "progress": {
     "title": "Practice",

@@ -13,7 +13,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '@/i18n'
 import { LearningProfileHeader } from '@/components/learning/LearningProfileHeader'
 import { getTopicLabel } from '@/lib/displayLabels'
-import { ChildSummaryPage } from '@/pages/parent/ChildSummaryPage'
+import { ChildTopicsPage } from '@/pages/parent/ChildTopicsPage'
 import type { LearningProfile } from '@/types/learningProfile'
 import type { ChildLearningSummary } from '@/types/parent'
 
@@ -28,8 +28,6 @@ vi.mock('@/layouts/DashboardLayout', () => ({
 vi.mock('@/hooks/parent/useChildLearningSummaryQuery', () => ({
   useChildLearningSummaryQuery: () => state.summary,
 }))
-// The child's voice question switch (#697) has its own test (voiceQuestion697).
-vi.mock('@/components/parent/ChildVoiceQuestionsCard', () => ({ ChildVoiceQuestionsCard: () => null }))
 vi.mock('@/hooks/parent/useChildLearningProfileQuery', () => ({
   useChildLearningProfileQuery: () => state.profile,
 }))
@@ -88,11 +86,11 @@ const WIRE_PROFILE = {
 
 const initialLanguage = i18n.language
 
-function renderChildPage() {
+function renderTopicsPage() {
   return render(
-    <MemoryRouter initialEntries={['/parent/children/child-1']}>
+    <MemoryRouter initialEntries={['/parent/children/child-1/topics']}>
       <Routes>
-        <Route path="/parent/children/:childId" element={<ChildSummaryPage />} />
+        <Route path="/parent/children/:childId/topics" element={<ChildTopicsPage />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -107,7 +105,7 @@ afterAll(async () => {
   await i18n.changeLanguage(initialLanguage)
 })
 
-describe('subject names on the parent child page come from the subject id (#639)', () => {
+describe('subject names on the parent’s topics page come from the subject id (#639)', () => {
   it.each([
     { language: 'de', names: ['Mathematik', 'Physik', 'Deutsch', 'Englisch'] },
     { language: 'en', names: ['Mathematics', 'Physics', 'German', 'English'] },
@@ -115,7 +113,7 @@ describe('subject names on the parent child page come from the subject id (#639)
     { language: 'it', names: ['Matematica', 'Fisica', 'Tedesco', 'Inglese'] },
   ])('names every subject card and the weak topic’s subject in $language', async ({ language, names }) => {
     await i18n.changeLanguage(language)
-    renderChildPage()
+    renderTopicsPage()
 
     for (const name of names) {
       expect(screen.getByText(name, { selector: '[data-row] span' })).toBeInTheDocument()
@@ -138,7 +136,7 @@ describe('subject names on the parent child page come from the subject id (#639)
         weakTopics: [],
       },
     }
-    renderChildPage()
+    renderTopicsPage()
     expect(screen.getByText('Chemistry', { selector: '[data-row] span' })).toBeInTheDocument()
   })
 

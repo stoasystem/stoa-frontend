@@ -16,6 +16,7 @@
   "loadReportFailed": "Impossible de charger le rapport.",
   "nextAction": "Prochaine action recommandée",
   "history": {
+    "latest": "Dernière entrée : {{date}}",
     "description": "Vous voyez ici de courts résumés, pas les conversations elles-mêmes.",
     "loading": "Chargement de l’historique...",
     "loadFailed": "Impossible de charger l’historique.",
@@ -78,8 +79,6 @@
     "starAnswersShowFewer": "Afficher moins",
     "weakTopics": "Sujets à travailler",
     "noWeakTopics": "Aucun sujet à travailler n’a encore été signalé.",
-    "recentActivity": "Activité récente",
-    "noRecentActivity": "Aucune activité récente n’est encore disponible.",
     "teacherHelp": "Aide enseignant",
     "subjects": "Matières"
   },
@@ -212,6 +211,28 @@
     "billing": "Facturation",
     "billingDetail": "Formule {{tier}}",
     "plan": "Formule"
+  },
+  "topics": {
+    "title": "Sujets et étoiles",
+    "titleFor": "Sujets et étoiles de {{name}}",
+    "description": "Ce qui est difficile pour votre enfant, ses questions et ce qu’il a réussi.",
+    "loading": "Chargement des sujets…",
+    "loadFailed": "Les sujets n’ont pas pu être chargés.",
+    "weakCount_one": "{{count}} sujet à travailler",
+    "weakCount_many": "{{count}} sujets à travailler",
+    "weakCount_other": "{{count}} sujets à travailler",
+    "starCount_one": "{{count}} étoile",
+    "starCount_many": "{{count}} étoiles",
+    "starCount_other": "{{count}} étoiles"
+  },
+  "settings": {
+    "title": "Paramètres",
+    "titleFor": "Paramètres pour {{name}}",
+    "description": "Ce que vous décidez pour votre enfant dans STOA.",
+    "loading": "Chargement des paramètres…",
+    "loadFailed": "Les paramètres n’ont pas pu être chargés.",
+    "voiceOn": "Questions à voix haute : activées",
+    "voiceOff": "Questions à voix haute : désactivées"
   },
   "progress": {
     "title": "Exercices",

@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next'
+import { Star } from 'lucide-react'
 import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Group, Pill, Row, type PillTone } from '@/components/base'
@@ -19,29 +20,6 @@ import type { LearningAssignment, ParentProgressResponse } from '@/types/learnin
 function familyTarget(assignment: LearningAssignment, t: TFunction) {
   const topics = assignment.topicIds.map((topicId) => getTopicLabel(topicId, t)).join(', ')
   return [getSubjectLabel(assignment.subject, t), topics].filter(Boolean).join(' · ')
-}
-
-/*
- * The child's weak topics as a parent reads them (#790): each weak topic of the
- * learning memory (`weakAreas`: subject, topicId, label, ...), named by its
- * label or, without one, by the topic's words -- never an id -- with the
- * subject beside it. One entry per topic.
- */
-function readableWeakAreas(areas: Array<Record<string, unknown>>, t: TFunction) {
-  const seen = new Set<string>()
-  const result: Array<{ key: string; topic: string; subject: string }> = []
-  areas.forEach((area, index) => {
-    const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
-    const topicId = text(area.topicId) || text(area.topic_id)
-    const topic = text(area.label) || (topicId ? getTopicLabel(topicId, t) : '')
-    if (!topic) return
-    const subject = getSubjectLabel(text(area.subject), t)
-    const key = `${subject}|${topic}`
-    if (seen.has(key)) return
-    seen.add(key)
-    result.push({ key: `${key}|${index}`, topic, subject })
-  })
-  return result
 }
 
 // The same statuses the student's assignment list names (practice namespace);
@@ -116,14 +94,15 @@ export function ParentChildProgressPage() {
           onRetry={() => progressQuery.refetch()}
         />
       )}
-      {progress && <Practice progress={progress} />}
+      {progress && <Practice progress={progress} childId={childId} />}
     </ParentPage>
   )
 }
 
-function Practice({ progress }: { progress: ParentProgressResponse }) {
+function Practice({ progress, childId }: { progress: ParentProgressResponse; childId: string | undefined }) {
   const { t } = useTranslation('parent')
-  const weakAreas = readableWeakAreas(progress.weakAreas, t)
+  const { keep } = useReportsTrail()
+  const weakTopics = progress.weakAreas.length
 
   return (
     <>
@@ -132,7 +111,6 @@ function Practice({ progress }: { progress: ParentProgressResponse }) {
           items={[
             { key: 'assigned', value: progress.assignedPracticeCount, label: t('progress.assignedPractice') },
             { key: 'completed', value: progress.completedPracticeCount, label: t('progress.completedPractice') },
-            { key: 'weak', value: weakAreas.length, label: t('summary.weakTopics') },
           ]}
         />
       </Group>
@@ -148,15 +126,17 @@ function Practice({ progress }: { progress: ParentProgressResponse }) {
           <FamilyAssignmentRow key={assignment.assignmentId} assignment={assignment} />
         ))}
       </Group>
-      {/* The figure above counts these; the list was never drawn (#790). */}
-      <div data-weak-areas>
-        <Group title={t('summary.weakTopics')}>
-          {weakAreas.length === 0 && <GroupText>{t('summary.noWeakTopics')}</GroupText>}
-          {weakAreas.map((area) => (
-            <Row key={area.key} title={<Wrapped>{area.topic}</Wrapped>} subtitle={area.subject || undefined} />
-          ))}
+      {/* The weak topics are listed there, the same ten as `weakAreas`. */}
+      {childId && (
+        <Group>
+          <Row
+            to={keep(`/parent/children/${childId}/topics`)}
+            leading={{ kind: 'icon', icon: Star }}
+            title={t('topics.title')}
+            subtitle={weakTopics > 0 ? t('topics.weakCount', { count: weakTopics }) : undefined}
+          />
         </Group>
-      </div>
+      )}
     </>
   )
 }

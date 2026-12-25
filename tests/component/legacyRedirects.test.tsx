@@ -4,12 +4,16 @@
  * here rather than read from the manifest, so deleting a redirect there turns
  * its test red instead of taking the test with it.
  */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, render } from '@testing-library/react'
+import { RouterProvider, createMemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import '@/i18n'
+import { AppRoutes } from '@/app/router/AppRoutes'
 import { mapPathForLegacyPlanet } from '@/app/router/routeManifest'
 import { getPostLoginPath } from '@/lib/authRoutes'
 import type { UserRole } from '@/types/user'
-import { ALL_VIEWERS, openAs } from './routeHarness'
+import { ALL_VIEWERS, openAs, signInAs } from './routeHarness'
 
 vi.mock('@/app/router/lazyPage', () => import('./lazyPageStub'))
 
@@ -222,6 +226,75 @@ describe('a teacher recommends practice on their own page (#703)', () => {
       const landed = openAs(viewer, '/teacher/learning-automation')
       expect(landed.pathname).toBe(viewer === 'anonymous' ? '/login' : '/forbidden')
     }
+  })
+})
+
+/*
+ * The weekly report email's button (#790). Its address never had a page, so
+ * every parent who followed it met the 404; the emails already sent keep it.
+ */
+describe("the weekly report email's link opens that week's report", () => {
+  const link = '/parent/children/c-1/reports/2026-12-14'
+  const report = { pathname: '/parent/children/c-1/report', search: '?week=2026-12-14', page: 'ChildReportPage' }
+
+  it('for a signed-in parent', () => {
+    expect(openAs('parent', link)).toMatchObject(report)
+  })
+
+  it('takes the place of the old address in the history', async () => {
+    signInAs('parent')
+    const router = createMemoryRouter([{ path: '*', element: <AppRoutes /> }], {
+      initialEntries: ['/parent', link],
+      initialIndex: 1,
+    })
+    const view = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    )
+    expect(router.state.location).toMatchObject({ pathname: report.pathname, search: report.search })
+
+    // One step back is the page before the link, not the link again.
+    await act(() => router.navigate(-1))
+    expect(router.state.location.pathname).toBe('/parent')
+    view.unmount()
+  })
+
+  it.each([
+    // What the backend writes for a week it does not know.
+    'unknown',
+    '2026-W51',
+    '2026-12',
+    '2026-13-01',
+    '2026-02-31',
+    '..%2F..',
+    '%3Fweek=2026-12-14',
+    '2026-12-14%26from=reports',
+  ])("opens the child's latest report when the week is %s", (week) => {
+    expect(openAs('parent', `/parent/children/c-1/reports/${week}`)).toMatchObject({ ...report, search: '' })
+  })
+
+  it.each(['%2E%2E', 'a%2Fb', '%3Cscript%3E'])("opens the parent's home when the child is %s", (child) => {
+    expect(openAs('parent', `/parent/children/${child}/reports/2026-12-14`)).toMatchObject({
+      pathname: '/parent',
+      search: '',
+      page: 'ParentDashboardPage',
+    })
+  })
+
+  it('brings a signed-out parent to the same report after the sign-in', () => {
+    const { pathname, state } = openAs('anonymous', link)
+    expect(pathname).toBe('/login')
+
+    const back = getPostLoginPath({ role: 'parent' }, { search: '', state })
+    expect(openAs('parent', back)).toMatchObject(report)
+  })
+
+  it.each(ALL_VIEWERS.filter((viewer) => viewer !== 'parent'))('treats %s as the report page does', (viewer) => {
+    const landed = openAs(viewer, link)
+    const page = openAs(viewer, `${report.pathname}${report.search}`)
+    expect(landed).toMatchObject({ pathname: page.pathname, page: page.page })
+    expect(landed.pathname).toBe(viewer === 'anonymous' ? '/login' : '/forbidden')
   })
 })
 
