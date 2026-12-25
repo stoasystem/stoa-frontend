@@ -1,0 +1,10 @@
+/* The light behind the planet whose star is lighting up (`usePlanetGlow.ts`), drawn under the planets. */
+.planet-glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--lit) 35%, color-mix(in srgb, var(--lit) 42%, transparent) 58%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}

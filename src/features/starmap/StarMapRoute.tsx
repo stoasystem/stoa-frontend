@@ -360,9 +360,9 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
           <ReviewReminderCorner key={reminderCorner} mood={reminderCorner} summary={reminder.summary} ownerId={ownerId} onOpen={reminder.mostDue ? onOpenReview : undefined} compact />
         ) : null
       }
-      overlay={(locate, watch, ignite) => (
+      overlay={(locate, watch, ignite, treeUp) => (
         <>
-          {!arriving && <LightingOverlay map={map} locate={locate} watch={watch} ignite={ignite} onReveal={firstReveal.onReveal} onBusy={setLightingBusy} />}
+          {!arriving && <LightingOverlay map={map} locate={locate} watch={watch} ignite={ignite} onReveal={firstReveal.onReveal} onBusy={setLightingBusy} shortNames={treeUp} raised={treeUp} />}
           {first.cluster && !findStar.path && (
             <CarouselLandingBubble
               key={first.cluster.clusterId}

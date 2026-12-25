@@ -30,10 +30,10 @@ import { regionProgress, subjectRegionProgress, type RegionProgress } from '@/fe
 import { useMapExtras } from '@/features/starmap/fold/mapExtras'
 import { JUNIOR_MAP_PHONE_BELOW, nameRooms, planJuniorMap, type NameSize } from '@/features/starmap/junior/juniorMapLayout'
 import { juniorPath, type JuniorStop } from '@/features/starmap/junior/juniorPath'
-import { useJuniorIgnite } from '@/features/starmap/junior/useJuniorIgnite'
 import { useJuniorLight } from '@/features/starmap/junior/useJuniorLight'
 import { withWholeSky, type FromJuniorPath } from '@/features/starmap/junior/wholeSky'
 import { LightingOverlay } from '@/features/starmap/lighting/LightingOverlay'
+import { usePlanetGlow } from '@/features/starmap/lighting/usePlanetGlow'
 import { shortNameOf, subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { HORIZON, horizonCircle } from '@/features/starmap/render/constellations'
@@ -144,7 +144,7 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
     [plan, order, regionOf, sizes, sky.width, sky.height, head.height, foot.height],
   )
   const glow = useRef<HTMLDivElement>(null)
-  const ignite = useJuniorIgnite(glow, locate)
+  const ignite = usePlanetGlow(glow, locate)
   const at = roles.indexOf('current')
   useJuniorLight(canvas, plan, { width: sky.width, height: sky.height, current: at, still, held: paused || busy || waitingRegionId !== null })
 
@@ -243,7 +243,7 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
               </svg>
             )}
             <canvas ref={canvas} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" />
-            <div ref={glow} aria-hidden="true" data-junior-glow className="junior-glow" />
+            <div ref={glow} aria-hidden="true" data-junior-glow className="planet-glow" />
             <ol ref={list} className="m-0 list-none p-0">
               {stops.map((stop, i) => (
                 <Stop

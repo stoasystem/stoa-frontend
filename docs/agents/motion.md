@@ -113,7 +113,7 @@ igniteWords('star', now - at) // 旁边那句话的不透明度
 - 播放时别让 `createLightFlow` 走（`wanted` 传 `false`），两束光不同时出现。
 - **减弱动效**时不调用，直接画完成的样子。
 
-例子：`src/features/starmap/render/ignition.ts`（画），`src/features/starmap/engine/starMapEngine.ts` 的 `ignite`（计时），`src/features/starmap/lighting/LightingOverlay.tsx`（何时开始、旁边那句话）。
+例子：`src/features/starmap/render/ignition.ts`（画），`src/features/starmap/engine/starMapEngine.ts` 的 `ignite`（计时），`src/features/starmap/lighting/LightingOverlay.tsx`（何时开始、旁边那句话）。画面上只有星座的行星、看不到那颗星时（学科星座树、小学档的路），光从行星背后亮起：`usePlanetGlow`（`src/features/starmap/lighting/usePlanetGlow.ts`）加类名 `.planet-glow`，行星的进度环在 `peak` 那一刻收进这颗星。
 
 ## 什么时候不加
 

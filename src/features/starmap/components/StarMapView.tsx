@@ -58,7 +58,7 @@ import { ConstellationNav } from '@/features/starmap/components/ConstellationNav
 import { RegionHeading, regionMembers, withoutStar, type ZoomLevel } from '@/features/starmap/components/RegionShell'
 import { subjectStepOf, useSubjectArrows, useSubjectStep } from '@/features/starmap/components/SubjectStep'
 import { Carousel } from '@/features/starmap/components/CarouselCard'
-import { ConstellationTree } from '@/features/starmap/components/ConstellationTree'
+import { ConstellationTree, type TreeMoments } from '@/features/starmap/components/ConstellationTree'
 import { withWholeSky } from '@/features/starmap/junior/wholeSky'
 import { nebulaLabel, starLabel } from '@/features/starmap/components/labels'
 import { chainSteps } from '@/features/starmap/model/missingStars'
@@ -159,8 +159,8 @@ export type StarMapViewProps = {
   status?: (wide: boolean) => ReactNode
   /** "Show the tips again" in the help star's dialog: forgets this account's one-time tips. The dialog closes after it. */
   onReplayTips?: () => void
-  /** Drawn above the canvas, below the controls: the lighting layer (#51), told where a star -- or, by its id, a nebula -- is drawn, and the way to have a star light up in its place (the engine's `ignite`). */
-  overlay?: (locate: (unitId: string) => StarOnScreen | null, watch: (listener: () => void) => () => void, ignite: (unitId: string, at: number | null) => void) => ReactNode
+  /** Drawn above the canvas, below the controls: the lighting layer (#51), told where a star -- or, by its id, a nebula -- is drawn, and the way to have a star light up in its place (the engine's `ignite`). With the constellation tree over the canvas (`treeUp`), a star's place is its planet's there. */
+  overlay?: (locate: (unitId: string) => StarOnScreen | null, watch: (listener: () => void) => () => void, ignite: (unitId: string, at: number | null) => void, treeUp: boolean) => ReactNode
   /** 卡 137：非空时镜头飞到这个星座区的第 2 级。 */
   focusRegionId?: string | null
   /** 卡 137：缩放级别变了（1 全景、2 星座、3 细看）。 */
@@ -1002,9 +1002,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       watchers.current.delete(listener)
     }
   }, [])
-  // A star, else a nebula by its id: what a bubble or tip stands beside.
-  const locateStar = useCallback((id: string) => engineRef.current?.starOnScreen(id) ?? engineRef.current?.nebulaOnScreen(id) ?? null, [])
-  const igniteStar = useCallback((unitId: string, at: number | null) => engineRef.current?.ignite(unitId, at), [])
+  const onTreeMoved = useCallback(() => {
+    for (const listener of [...watchers.current]) listener()
+  }, [])
   const focusNebula = useCallback((index: number) => engineRef.current?.setFocusNebula(index), [])
 
   // Tab follows the course: galaxy by galaxy, then nebula by nebula (#141).
@@ -1162,10 +1162,21 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     remeasure.current?.()
   }, [wide, navUp, zoneId, helpShown, helpUp])
   // 卡 138 A：转盘在第 1 级对准学科时出现；信息卡的高度交给画布，正中星座框让出它。
-  const carouselUp = figuredSky && target.layer === 'map' && level === 1 && stars.length > 0 && carousel !== null
+  const overview = figuredSky && target.layer === 'map' && level === 1
+  const carouselUp = overview && stars.length > 0 && carousel !== null
   // 卡 140：第 1 级默认是学科星座树，可切回转盘；?view=carousel 直接进转盘。
   const [treeOff, setTreeOff] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') === 'carousel')
-  const treeUp = carouselUp && !treeOff && !markCluster && !treeAside
+  // Before the first frame the tree is not there yet, but no star may light up under it.
+  const treeDue = overview && !treeOff && !markCluster && !treeAside
+  const treeUp = carouselUp && treeDue
+  const treeMoments = useRef<TreeMoments>(null)
+  // A star, else a nebula by its id: what a bubble or tip stands beside. Under the tree the canvas is not to be seen:
+  // the star is where its planet is. Another view, other functions: a moment on its way starts again in the new one.
+  const locateStar = useCallback(
+    (id: string) => (treeDue ? treeMoments.current?.locate(id) : engineRef.current?.starOnScreen(id)) ?? engineRef.current?.nebulaOnScreen(id) ?? null,
+    [treeDue],
+  )
+  const igniteStar = useCallback((unitId: string, at: number | null) => (treeDue ? treeMoments.current : engineRef.current)?.ignite(unitId, at), [treeDue])
   // The lighting moment plays once its star is on the canvas, so the carousel stands there, behind the tree too. Only the
   // camera: the next step stays what `nextStepOf` says, and may be another constellation (#908).
   const standOn = !turnTo && target.layer === 'map' && level === 1 ? (waitingRegionId ?? null) : null
@@ -1574,7 +1585,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         onKeyDown={onKeyDown}
       >
         <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 block h-full w-full" />
-        {overlay?.(locateStar, watchMap, igniteStar)}
+        {overlay?.(locateStar, watchMap, igniteStar, treeUp)}
 
         {demo && (
           // A line of text on the sky, no rule under it: bar, notice and subject row are one sky (#649).
@@ -1882,6 +1893,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             pick={treePick}
             onPickTaken={onTreePicked}
             onAcross={onTreeAcross}
+            moments={treeMoments}
+            onMoved={onTreeMoved}
           />
         )}
         {/* 卡 140：从星座树换到转盘（一次看一座）；自成一个角上按钮，叠在缩放这一对之上（`stackOverCorner`）。 */}
