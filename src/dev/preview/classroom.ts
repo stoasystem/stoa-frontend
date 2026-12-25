@@ -90,12 +90,27 @@ export function demoClassroomPass(board: string): ClassroomPass {
  */
 let demoRequest: { status: TeacherHelpStatus; notes: TeacherHelpRequestNote[] } | null = null
 
+/** `teacherReplies=several`: three replies in the order of their random ids, as the backend sends them. */
+function earlierReplies(): TeacherHelpRequestNote[] {
+  const today = (hours: number, minutes: number, seconds = 0) => {
+    const at = new Date()
+    at.setHours(hours, minutes, seconds, 0)
+    return at.toISOString()
+  }
+  const teacher = { id: demoTeacher.id, name: demoTeacher.name }
+  return [
+    { id: 'demo-reply-1c', note: 'Second: now read the height of the point off the circle.', createdAt: today(9, 35, 40), teacher, richContent: null },
+    { id: 'demo-reply-7e', note: 'Third: does it work for 60 degrees too? Tell me what you get.', createdAt: today(12, 48), teacher, richContent: null },
+    { id: 'demo-reply-b2', note: 'First: draw the unit circle and mark the angle.', createdAt: today(9, 35, 5), teacher, richContent: null },
+  ]
+}
+
 function demoRequestState() {
   if (!demoRequest) {
     const asked = setting('teacherRequest')
     const status: TeacherHelpStatus =
       asked === 'offered' ? 'pending' : asked === 'withdrawn' || asked === 'expired' ? asked : 'in_progress'
-    demoRequest = { status, notes: [] }
+    demoRequest = { status, notes: setting('teacherReplies') === 'several' ? earlierReplies() : [] }
   }
   return demoRequest
 }
@@ -214,7 +229,13 @@ export function demoOwnAvailability(): TeacherWeeklyAvailability {
     const asked = setting('teacherDispatch')
     ownAvailability = {
       subjects: ['math', 'physics'],
-      weeklyAvailability: [{ dayOfWeek: 'saturday', startTime: '10:00', endTime: '12:00' }],
+      // As they were added, not in week order: the pages put them in it.
+      weeklyAvailability: [
+        { dayOfWeek: 'friday', startTime: '16:00', endTime: '18:00' },
+        { dayOfWeek: 'saturday', startTime: '10:00', endTime: '12:00' },
+        { dayOfWeek: 'thursday', startTime: '17:30', endTime: '19:00' },
+        { dayOfWeek: 'thursday', startTime: '09:00', endTime: '11:00' },
+      ],
       status: asked === 'paused' ? 'paused' : asked === 'unset' ? null : 'available',
     }
   }

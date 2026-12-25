@@ -12,6 +12,7 @@ import { DeleteAccountGroup } from '@/features/account/DeleteAccountGroup'
 import { useTeacherProfileQuery } from '@/hooks/teacher/useTeacherProfileQuery'
 import { formattingLocale } from '@/i18n/languages'
 import { DashboardLayout } from '@/layouts/DashboardLayout'
+import { inWeekOrder } from '@/lib/availabilitySlots'
 import { normalTeacherSubjects, teacherSubjectLabel } from '@/lib/subjects'
 import { cn } from '@/lib/utils'
 import { WEEKDAYS, weekdayName } from '@/lib/weekdays'
@@ -85,7 +86,7 @@ function TeachingGroup({ profile }: { profile: TeacherProfile }) {
           <p className="m-0">{t('profile.noWeeklyHours')}</p>
         ) : (
           <ul className="m-0 list-none space-y-0.5 p-0">
-            {profile.weeklyAvailability.map((slot) => (
+            {inWeekOrder(profile.weeklyAvailability).map((slot) => (
               <li key={`${slot.dayOfWeek}-${slot.startTime}-${slot.endTime}`}>
                 {formatWeekday(slot.dayOfWeek, i18n.language)} · {slot.startTime}–{slot.endTime}
               </li>
@@ -96,7 +97,8 @@ function TeachingGroup({ profile }: { profile: TeacherProfile }) {
       <Row
         to="/teacher/availability"
         leading={{ kind: 'icon', icon: CalendarDays }}
-        title={t('profile.changeAvailability')}
+        // Wraps rather than cut, beside "Paused" on a phone.
+        title={<span className="whitespace-normal">{t('profile.changeAvailability')}</span>}
         // A paused teacher gets no requests (#768): said beside the way to switch it back.
         trailing={profile.availabilityStatus === 'paused' ? <Pill tone="gold">{t('profile.paused')}</Pill> : undefined}
       />
