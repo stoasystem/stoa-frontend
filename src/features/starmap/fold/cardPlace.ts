@@ -40,7 +40,7 @@ const STEP = 24
 
 export type CardPlace = { left: number; top: number; height: number }
 
-export function placeCard({ planet, beside, width, heights, room, boxes, lines }: {
+export function placeCard({ planet, beside, width, heights, room, boxes, lines, step = STEP }: {
   planet: Point
   /** How far from the planet's middle its card may start: to the side, over it, under it with its name. */
   beside: { aside: number; over: number; under: number }
@@ -51,17 +51,19 @@ export function placeCard({ planet, beside, width, heights, room, boxes, lines }
   room: { left: number; right: number; top: number; bottom: number }
   boxes: readonly { box: Box; weight: number }[]
   lines: readonly { points: readonly Point[]; weight: number }[]
+  /** How closely the places in between are tried, px. */
+  step?: number
 }): CardPlace {
   const [first, last] = [room.left, Math.max(room.left, room.right - width)]
   const lefts = new Set([planet.x - width / 2, planet.x + beside.aside, planet.x - beside.aside - width].map((left) => Math.round(Math.max(first, Math.min(last, left)))))
-  for (let left = first; left < last; left += STEP) lefts.add(Math.round(left))
+  for (let left = first; left < last; left += step) lefts.add(Math.round(left))
   lefts.add(Math.round(last))
   let best: CardPlace = { left: first, top: room.top, height: heights[0] }
   let least = Infinity
   for (const height of heights) {
     const lowest = Math.max(room.top, room.bottom - height)
     const tops = new Set([planet.y - beside.over - height, planet.y + beside.under, planet.y - height / 2].map((top) => Math.round(Math.max(room.top, Math.min(lowest, top)))))
-    for (let top = room.top; top < lowest; top += STEP) tops.add(Math.round(top))
+    for (let top = room.top; top < lowest; top += step) tops.add(Math.round(top))
     tops.add(Math.round(lowest))
     for (const top of tops) {
       for (const left of lefts) {

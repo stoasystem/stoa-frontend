@@ -21,6 +21,7 @@ import i18n from '@/i18n'
 import { getKnowledgeMap, getReviewSummary } from '@/services/practice/practiceApi'
 import { useAuthStore } from '@/store/authStore'
 import type { KnowledgeMapResponse } from '@/types/practice'
+import { guideAlreadyOver } from '../fakes/guide'
 
 vi.mock('@/services/practice/practiceApi', async (original) => ({
   ...(await original<typeof import('@/services/practice/practiceApi')>()),
@@ -44,6 +45,7 @@ beforeEach(async () => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   vi.mocked(getReviewSummary).mockReset()
   vi.mocked(getReviewSummary).mockResolvedValue({ dueCount: 0, scheduledCount: 0, nextDueAt: '' })
+  guideAlreadyOver(OWNER)
 })
 
 afterEach(() => {

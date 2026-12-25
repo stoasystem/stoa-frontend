@@ -320,6 +320,8 @@ export function ConstellationTree({
   onAcross,
   moments,
   onMoved,
+  onPickChange,
+  quiet = false,
 }: {
   map: StarMap
   subjectId: string
@@ -333,14 +335,18 @@ export function ConstellationTree({
   onOpen: (regionId: string) => void
   /** The map's corner column, for Murmi's lighthouse button. */
   corner?: CornerSlot
-  /** Asks the tree to pick this one (come over from the other subject, #868); a new `at` asks again. */
-  pick?: { id: string; at: number } | null
+  /** Asks the tree to pick this one (come over from the other subject, #868), or with a null id to let go; a new `at` asks again. */
+  pick?: { id: string | null; at: number } | null
   onPickTaken?: () => void
   /** Goes to a constellation or horizon chapter of another subject, on that subject's map; without one, to the map alone. */
   onAcross?: (subjectId: string, id?: string) => void
   moments?: Ref<TreeMoments>
   /** The tree scrolled or changed: what waits for a planet to come in sight looks again. */
   onMoved?: () => void
+  /** Told which constellation is picked, its card open; null once it is let go or the tree has gone. */
+  onPickChange?: (id: string | null) => void
+  /** Murmi's guide is up (#787): the lighthouse chat does not open by itself, and makes room for it. */
+  quiet?: boolean
 }) {
   const { t, i18n } = useTranslation('starmap')
   const language = (['de', 'en', 'fr', 'it'].includes(i18n.language) ? i18n.language : 'en') as SupportedLanguage
@@ -488,8 +494,14 @@ export function ConstellationTree({
   useEffect(() => {
     if (!extras.provided || offered.current) return
     offered.current = true
+    // Under Murmi's guide, which shows the button itself: not on this visit.
+    if (quiet) return
     if (offer && !guideSeen()) setPanelOpen(true)
-  }, [extras.provided, offer])
+  }, [extras.provided, offer, quiet])
+  // The guide starting finds it open: it makes room. Opened under the guide, by the student, it stays.
+  useEffect(() => {
+    if (quiet) setPanelOpen(false)
+  }, [quiet])
 
   const fogPoints = placed.nodes.filter((n) => n.band === 'fog' || n.band === 'horizon').map((n) => centre(n.id))
   const fog = useFog(fogPoints, subjectId, theme)
@@ -511,6 +523,11 @@ export function ConstellationTree({
     }
   }
   const open = picked ? byId.get(picked) : undefined
+  const openId = open?.region.regionId ?? null
+  useEffect(() => {
+    onPickChange?.(openId)
+    return () => onPickChange?.(null)
+  }, [openId, onPickChange])
   // Esc, or a click on empty sky, lets the pick go and the whole tree comes back.
   useEffect(() => {
     if (!picked) return
@@ -592,7 +609,12 @@ export function ConstellationTree({
   const goTo = (id: string, focus = true) => setGoingTo({ id, focus })
   const pickAt = pick?.at
   useLayoutEffect(() => {
-    if (!pick || !(treeIds.has(pick.id) || horizonById.has(pick.id))) return
+    if (pick && pick.id === null) {
+      setPicked(null)
+      onPickTaken?.()
+      return
+    }
+    if (!pick?.id || !(treeIds.has(pick.id) || horizonById.has(pick.id))) return
     goTo(pick.id)
     onPickTaken?.()
   }, [pickAt, treeIds, horizons])

@@ -1060,7 +1060,9 @@ export class StarMapEngine {
   /** The page area's size (it narrows when Ask's panel opens, #49): the view keeps its place, within the zoom's limits. */
   setViewport(width: number, height: number, dpr: number, bands: { top?: number; bottom?: number; sheet?: number; panels?: ClusterPanels } = {}): void {
     const was = this.viewport.panels
+    const guided = bands.panels?.guide?.top !== was?.guide?.top || bands.panels?.guide?.bottom !== was?.guide?.bottom
     const changed =
+      guided ||
       width !== this.viewport.width ||
       height !== this.viewport.height ||
       bands.top !== this.viewport.top ||
@@ -1111,6 +1113,12 @@ export class StarMapEngine {
       // 卡 138 A：转盘换了尺寸仍停在原来那座。
       this.view = n >= 0 ? this.carouselView(n) : this.drewFirstFrame ? this.limit(this.ringSafe(clampView(this.view, this.bounds, this.wrap))) : this.viewFor(this.target)
       if (seated >= 0 && this.phone()) this.focusRegion(this.nebulaIds[seated] ?? null)
+    }
+    // #787：引导气泡来了、换了地方或走了：整座星座滑到剩下的地方里，不跳。
+    if (guided && this.map && this.drewFirstFrame && this.phone() && this.target.layer !== 'map' && !this.transition?.aim) {
+      const target = this.target
+      const aim = () => (target.layer === 'star' ? this.limit(this.keepStar(this.viewFor(target), target)) : this.viewFor(target))
+      this.panTo(aim(), ZOOM.flightMs, aim)
     }
     this.positionsStale = true
     this.invalidate()
@@ -1321,15 +1329,21 @@ export class StarMapEngine {
     // 卡 139：正飞向转盘（从星座近景回学科第 1 级）时框变了：改飞到新框，否则落在旧倍率上、停在第 2 级。
     const flight = this.transition?.kind === 'zoom' ? this.transition : null
     const toCarousel = Boolean(flight && this.map && this.carouselStep > 0 && this.target.layer === 'map' && !this.target.frame && Math.abs(flight.flight(1).k / this.carouselK() - 1) < 1e-6)
+    // #787：转到一半框变了（手机上公告一出来，框就小一截）：眼前的倍率按同一比例跟着变。不然它一时比新框大出许多，
+    // 被当成拉近到第 2 级，页面收起信息卡和公告，框又变回去，两级来回闪。
+    const onCarousel = Boolean(this.map && this.drewFirstFrame && this.carouselStep > 0 && this.target.layer === 'map' && this.level === 1)
+    const was = onCarousel ? this.carouselK() : 0
+    const fading = onCarousel && this.transition?.kind === 'crossfade' && Math.abs(this.view.k / was - 1) < 1e-6
     change()
     // 卡 139：星座近景的倍率不低于转盘，转盘框变了一并重算。
     this.fitCache.clear()
     this.chosenFit = null
-    if (settled) {
+    if (settled || fading) {
       const n = this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion()
       if (n >= 0) this.view = this.carouselView(n)
       this.positionsStale = true
     } else if (toCarousel && flight) {
+      if (onCarousel && was > 0) this.view = { ...this.view, k: (this.view.k * this.carouselK()) / was }
       const n = this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion(flight.flight(1))
       if (n >= 0) {
         const left = Math.max(1, flight.startedAt + flight.durationMs - this.now())
@@ -2135,7 +2149,8 @@ export class StarMapEngine {
    * 现在拉得比取景近时，改为这颗星落在取景区中间。
    */
   private keepStar(to: View, target: Extract<LayerTarget, { layer: 'star' }>): View {
-    if (this.view.k <= to.k) return to
+    // #787：引导气泡在时要看得见整条路线。
+    if (this.view.k <= to.k || (this.phone() && this.viewport.panels?.guide)) return to
     const star = this.figured ? this.map?.stars.find((s) => s.unitId === target.unitId) : undefined
     return star ? { ...to, cx: nearestCopy(star.x, this.view.cx, this.wrap), cy: this.stretchedY(star.unitId, star.y), k: this.view.k } : { ...to, k: this.view.k }
   }
@@ -2149,7 +2164,7 @@ export class StarMapEngine {
     const room = clusterRoom(this.viewport, star ? 'star' : 'nebula')
     const scale = baseScale(this.viewport, this.bounds) * (star ? this.chosenK() : this.fitK(n))
     const spare = room.bottom - room.top - (box.y1 - box.y0) * scale
-    return Math.max(star ? 1 : CLUSTER_FRAME.phone.leastRow, Math.min(1 + spare / (span * scale), CLUSTER_FRAME.phone.rowPx / (gap * scale)))
+    return Math.max(star && !this.viewport.panels?.guide ? 1 : CLUSTER_FRAME.phone.leastRow, Math.min(1 + spare / (span * scale), CLUSTER_FRAME.phone.rowPx / (gap * scale)))
   }
 
   /** 这颗星行距拉开后画在哪（地图单位的 y）。 */
@@ -2291,7 +2306,7 @@ export class StarMapEngine {
       if (xs.length === 0) return null
       const box = { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }
       // 手机上行距能压（stretchGoal）：先按压到底的高取景，不为高度把整座缩窄。
-      const give = this.phone() && chosen === 'nebula' ? (this.rowSpan[this.nebulaIndex.get(nebulaId) ?? -1] ?? 0) * (1 - CLUSTER_FRAME.phone.leastRow) : 0
+      const give = this.phone() && (chosen === 'nebula' || this.viewport.panels?.guide) ? (this.rowSpan[this.nebulaIndex.get(nebulaId) ?? -1] ?? 0) * (1 - CLUSTER_FRAME.phone.leastRow) : 0
       const view = constellationView({ ...box, y0: box.y0 + give / 2, y1: box.y1 - give / 2 }, count, room, this.viewport, this.bounds, floor)
       return { ...view, k: Math.min(k, view.k) }
     }
