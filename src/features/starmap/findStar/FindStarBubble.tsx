@@ -11,6 +11,7 @@ import { Link } from 'react-router-dom'
 import { Button } from '@/components/base'
 import { WAY_FIRST, WAY_TEXT } from '@/features/starmap/components/bubbleWays'
 import { chapterPath, starQuizPath } from '@/features/chapter/useChapter'
+import { useStarFlight } from '@/features/chapter/flight/useStarFlight'
 import { MurmiBubble } from '@/features/starmap/components/MurmiBubble'
 import type { FrameScheduler, StarOnScreen } from '@/features/starmap/engine/starMapEngine'
 import type { Star } from '@/features/starmap/model/starMap'
@@ -33,6 +34,7 @@ export type FindStarBubbleProps = {
 
 export function FindStarBubble({ star, first, path = [], startable = () => true, locate, watch, onDismiss, scheduler }: FindStarBubbleProps) {
   const { t } = useTranslation('starmap')
+  const flight = useStarFlight()
   const firstChapter = chapterPath(first.unitId)
   const starChapter = chapterPath(star.unitId)
   return (
@@ -50,12 +52,12 @@ export function FindStarBubble({ star, first, path = [], startable = () => true,
       watch={watch}
       onDismiss={onDismiss}
       scheduler={scheduler}
-      ways={({ jumpFrom }) => (
+      ways={() => (
         <>
           {startable(first) && (
             <>
               <Button asChild {...WAY_FIRST}>
-                <Link to={firstChapter} onClick={jumpFrom(first.unitId, firstChapter)} data-find-star-way="start">
+                <Link to={firstChapter} onClick={flight(first.unitId)} data-find-star-way="start">
                   {t('findStar.start', { name: first.name })}
                 </Link>
               </Button>
@@ -68,7 +70,7 @@ export function FindStarBubble({ star, first, path = [], startable = () => true,
           )}
           {startable(star) && (
             <Button asChild {...WAY_TEXT}>
-              <Link to={starChapter} onClick={jumpFrom(star.unitId, starChapter)} data-find-star-way="direct">
+              <Link to={starChapter} onClick={flight(star.unitId)} data-find-star-way="direct">
                 {t('findStar.direct', { name: star.name })}
               </Link>
             </Button>

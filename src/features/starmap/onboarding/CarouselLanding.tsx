@@ -19,7 +19,6 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
 import { M3_COMMON_BUTTON } from '@/components/base/sizes'
-import type { JumpState } from '@/features/chapter/jump'
 import { WAY_TEXT } from '@/features/starmap/components/bubbleWays'
 import { MurmiBubble } from '@/features/starmap/components/MurmiBubble'
 import type { FrameScheduler, StarOnScreen } from '@/features/starmap/engine/starMapEngine'
@@ -51,13 +50,6 @@ export function carouselPrimarySpot(regionId: string): CardSpot | null {
   const key = stage.querySelector<HTMLElement>('[data-starmap-key]')?.getBoundingClientRect()
   const legend = key && key.width > 0 && key.height > 0 ? { x0: key.left - origin.left, y0: key.top - origin.top, x1: key.right - origin.left, y1: key.bottom - origin.top } : null
   return { x: at.left + at.width / 2 - origin.left, y: box.top - origin.top, size: 0, left: at.left - origin.left, middle: at.top + at.height / 2 - origin.top, legend }
-}
-
-/** Into the chapter by the jump (#50 point 5) from the middle of the card's primary button, as from a star. */
-export function jumpFromCarousel(regionId: string): JumpState | undefined {
-  const button = document.querySelector<HTMLElement>(`[data-carousel-card][data-carousel-region="${CSS.escape(regionId)}"] [data-carousel-primary]`)
-  const at = button?.getBoundingClientRect()
-  return at ? { jump: { x: at.left + at.width / 2, y: at.top + at.height / 2 } } : undefined
 }
 
 /**

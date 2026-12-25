@@ -176,6 +176,7 @@ async function start() {
     { AppRoutes },
     { AuthBootstrap },
     { RouteArrival },
+    { PassageHost },
     { PageSkeleton },
     { useAuthStore },
     { PreviewChrome },
@@ -190,6 +191,7 @@ async function start() {
       import('@/app/router/AppRoutes'),
       import('@/app/router/AuthBootstrap'),
       import('@/app/router/RouteArrival'),
+      import('@/motion'),
       import('@/components/common/PageSkeleton'),
       import('@/store/authStore'),
       import('@/dev/preview/PreviewChrome'),
@@ -222,14 +224,16 @@ async function start() {
             {/* The star map reads the demo backend through the production source, as AppRouter mounts it (#747);
               * it yields to PreviewLighting's own sky under `newcomer` / `longNames`. */}
             <KnowledgeMapSourceProvider>
-              <RouteArrival>
-                <Suspense fallback={<PageSkeleton rows={4} />}>
-                  {/* The classroom's voice is a stand-in here: nothing joins a real room (#696). */}
-                  <ClassroomVoiceProvider value={previewVoiceConnector}>
-                    <AppRoutes />
-                  </ClassroomVoiceProvider>
-                </Suspense>
-              </RouteArrival>
+              <PassageHost>
+                <RouteArrival>
+                  <Suspense fallback={<PageSkeleton rows={4} />}>
+                    {/* The classroom's voice is a stand-in here: nothing joins a real room (#696). */}
+                    <ClassroomVoiceProvider value={previewVoiceConnector}>
+                      <AppRoutes />
+                    </ClassroomVoiceProvider>
+                  </Suspense>
+                </RouteArrival>
+              </PassageHost>
             </KnowledgeMapSourceProvider>
           </MemoryRouter>
         </PreviewLighting>
