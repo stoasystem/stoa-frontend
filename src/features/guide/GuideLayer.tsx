@@ -165,6 +165,8 @@ function Bubble({ says, live, onGone }: { says: GuideBubbleProps; live: boolean;
     let last: { stage: string; left: number; bottom: number } | null = null
     /** This step's, begun anew with each. */
     let step = begin('')
+    /** The tree as last seen: put up again, or given its size only then, it has gone back to where it starts. */
+    let tree: { el: HTMLElement; size: string; since: number } | null = null
     /** What is ringed is a star, drawn on the canvas. */
     let starRinged = false
 
@@ -234,6 +236,19 @@ function Bubble({ says, live, onGone }: { says: GuideBubbleProps; live: boolean;
       const docked = dock && dockPlace(dock, at, size)
       // The stars too: in a constellation their links are only put in place once the camera rests, and look still until then.
       const key = JSON.stringify([at, size, clear, docked, cardsNow(), target?.stars], (_, value: unknown) => (typeof value === 'number' ? Math.round(value / 2) : value))
+      const treeNow = drawnAll('[data-tree-scroll]')[0]
+      const treeSize = treeNow ? `${treeNow.clientHeight}/${treeNow.scrollHeight}` : ''
+      if (treeNow && (tree?.el !== treeNow || (tree.size !== treeSize && now - tree.since < SETTLE_MS))) {
+        // The bubble may be up before the tree is: its names are kept whole from here on.
+        if (step.settled) {
+          step.settled = false
+          step.scrolls = 0
+          step.still = 0
+          if (step.placed) step.moved = true
+          else step.shift = undefined
+        }
+        tree = { el: treeNow, size: treeSize, since: tree?.el === treeNow ? tree.since : now }
+      }
       const changed = key !== step.key
       step.key = key
       step.still = changed ? 0 : step.still + 1
@@ -260,13 +275,13 @@ function Bubble({ says, live, onGone }: { says: GuideBubbleProps; live: boolean;
       if (!ready) return true
 
       if (docked && dock && !step.settled && !pushed) {
-        const tree = settleTree({ ...docked, ...size }, dock, els, says.reveal === true && step.scrolls === 0, step.shift)
-        step.shift = tree.shift
+        const settled = settleTree({ ...docked, ...size }, dock, els, says.reveal === true && step.scrolls === 0, step.shift)
+        step.shift = settled.shift
         step.scrolls += 1
-        const scrolls = tree.scroller !== null && Math.abs(tree.by) >= 1
+        const scrolls = settled.scroller !== null && Math.abs(settled.by) >= 1
         // Looked at once more when it rests: the tree may have been on its way somewhere itself.
         step.settled = !scrolls || step.scrolls >= SETTLE_TRIES
-        if (scrolls) tree.scroller?.scrollBy?.({ top: tree.by, behavior: reducedMotion ? 'auto' : 'smooth' })
+        if (scrolls) settled.scroller?.scrollBy?.({ top: settled.by, behavior: reducedMotion ? 'auto' : 'smooth' })
       } else if (!docked && says.reveal && step.scrolls === 0 && !pushed) {
         step.scrolls += 1
         els[0]?.scrollIntoView?.({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' })
