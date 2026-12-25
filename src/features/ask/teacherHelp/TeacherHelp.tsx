@@ -402,6 +402,7 @@ export function TeacherHelpAction({
   suggested = false,
   blockedKey,
   errorKey,
+  large = false,
 }: {
   onRequest: (mode: HelpMode) => void
   requesting: boolean
@@ -418,6 +419,12 @@ export function TeacherHelpAction({
   blockedKey?: string | null
   /** Why the last request was refused (`chat` key). */
   errorKey?: string | null
+  /**
+   * The simple tier's (#905): a larger button in the middle of a row that is
+   * always in sight, so a suggested teacher takes no card and no line of
+   * counts there: the two ways say theirs once it is pressed.
+   */
+  large?: boolean
 }) {
   const { t } = useTranslation('chat')
   const blocked = Boolean(blockedKey)
@@ -446,7 +453,8 @@ export function TeacherHelpAction({
     setChoosing(false)
     onRequest(mode)
   }
-  const remaining = !blockedNote && suggested && support ? remainingLine(t, support) : null
+  const card = suggested && !large
+  const remaining = !blockedNote && card && support ? remainingLine(t, support) : null
 
   return (
     <div
@@ -454,11 +462,12 @@ export function TeacherHelpAction({
       data-help-suggested={suggested || undefined}
       data-help-blocked={blocked || undefined}
       className={cn(
-        'flex flex-col items-start gap-1',
-        suggested && 'gap-2 self-stretch border border-[color:var(--card-border)] bg-surface',
+        'flex flex-col gap-1',
+        large && !choosing ? 'items-center text-center' : 'items-start',
+        card && 'gap-2 self-stretch border border-[color:var(--card-border)] bg-surface',
         choosing && 'self-stretch',
       )}
-      style={suggested ? { padding: '10px 12px', borderRadius: ROW.groupRadius } : undefined}
+      style={card ? { padding: '10px 12px', borderRadius: ROW.groupRadius } : undefined}
     >
       {suggested && <p className="text-[14px] font-semibold leading-[1.35] text-ink">{t('ask.help.suggested')}</p>}
       {choosing ? (
@@ -526,7 +535,8 @@ export function TeacherHelpAction({
         <Button
           ref={askButton}
           variant={suggested ? 'tinted' : 'plain'}
-          size="small"
+          size={large ? 'regular' : 'small'}
+          style={large ? { height: 44, fontSize: 17 } : undefined}
           onClick={() => open(true)}
           disabled={requesting || blocked}
           aria-busy={requesting || undefined}

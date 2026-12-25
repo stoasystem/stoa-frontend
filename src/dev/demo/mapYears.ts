@@ -10,6 +10,11 @@
  * up from their year against the demo student's: earlier years lit, their own
  * year half begun, later ones ready. Their names are their ids made readable.
  *
+ * The stars the demo sky has are lit in every constellation below the demo
+ * student's year (its main year, as the map folds them), so an older student
+ * has learnt their foundations (#879); a recommendation left on one of them
+ * moves on to the first constellation of their year or later.
+ *
  * `mapGaps=1` makes the demo student new to the platform with gaps in the
  * roots: nothing lit below their year, a wrong answer in fractions
  * (stoa-backend#765's `wrongAnswers`), a lost star quiz in measures
@@ -24,6 +29,9 @@
  * yet), so a horizon lighthouse can be seen.
  */
 import fixture from '../../../tests/fixtures/learningNetwork828.json'
+import { isRecommended, membersOf, nextStarOf, regionOfUnit, regionsOf } from '@/features/starmap/constellation/regions'
+import { mainSchoolYear } from '@/features/starmap/fold/constellationFold'
+import type { Star as MapStar } from '@/features/starmap/model/starMap'
 import type { KnowledgeMapResponse, KnowledgeMapStar } from '@/types/practice'
 
 type FixtureZone = (typeof fixture.zones)[number]
@@ -72,6 +80,34 @@ function withGaps(stars: Star[], studentYear: number | null): Star[] {
     const fresh = below && star.state === 'lit' ? { ...star, state: 'ready' as const } : star
     const zoneId = firstOf.get(star.unitId)
     return zoneId && DEMO_GAPS[zoneId] ? { ...fresh, ...DEMO_GAPS[zoneId] } : fresh
+  })
+}
+
+/** Every constellation below the student's year lit (but for `except`, where `mapNext` puts the next step), each subject's recommendation on something still to learn. */
+function withFoundationsLearnt(sky: readonly Star[], subjectIds: readonly string[], studentYear: number, except: ReadonlySet<string>): Star[] {
+  // The demo sky never says `locked`; the read model's type still allows it.
+  const stars = sky as (Star & MapStar)[]
+  const lit = new Set<string>()
+  const next = new Map<string, Star['recommendation']>()
+  for (const subjectId of subjectIds) {
+    const regions = regionsOf(subjectId).map((region) => {
+      const members = membersOf({ stars }, region)
+      const year = mainSchoolYear(members)
+      return { members, below: year !== null && year < studentYear }
+    })
+    const learnt = regions.filter((r) => r.below).flatMap((r) => r.members).filter((star) => !except.has(star.unitId))
+    for (const star of learnt) lit.add(star.unitId)
+    const moved = learnt.find(isRecommended)
+    const to = moved && regions.filter((r) => !r.below).map((r) => nextStarOf(r.members)).find((star) => star !== null)
+    if (to) next.set(to.unitId, { source: 'system', reason: 'in_progress', relatedUnitId: null })
+  }
+  return stars.map((star): Star => {
+    const unlitPrerequisiteIds = star.unlitPrerequisiteIds?.filter((id) => !lit.has(id))
+    if (lit.has(star.unitId)) {
+      return { ...star, state: 'lit', progress: 1, unmetExercises: 0, unlitPrerequisiteIds: [], recommendation: null, chapter: { ...star.chapter, lessonsDone: star.chapter.lessonCount, nextLesson: null } }
+    }
+    const recommendation = next.get(star.unitId)
+    return recommendation ? { ...star, state: 'in_progress', progress: star.progress || 1 / 3, unlitPrerequisiteIds, recommendation } : { ...star, unlitPrerequisiteIds }
   })
 }
 
@@ -126,9 +162,16 @@ export function withDemoYears(
   const all = [...sky.stars.map((star) => ({ ...star, schoolYear: years[star.unitId] ?? null })), ...added]
   const litUnits = new Set((fixture.zones as FixtureZone[]).filter((zone) => lit.includes(zone.zoneId)).flatMap((zone) => zone.unitIds))
   const begun = fresh ? all.map((star) => ({ ...star, state: 'ready' as const, progress: 0, reviewDue: 0, chapter: { ...star.chapter, lessonsDone: 0 } })) : all
-  const lighted = (gaps ? withGaps(begun, studentYear) : begun).map((star) => (litUnits.has(star.unitId) ? { ...star, state: 'lit' as const } : star))
+  // Gaps and a fresh start are both of a student who has not learnt their foundations here.
+  const unlearnt = fresh || gaps || studentYear === null
+  const nextUnits: readonly string[] = (fixture.zones as FixtureZone[]).find((zone) => zone.zoneId === next)?.unitIds ?? []
+  const subjectIds = sky.galaxies.map((galaxy) => galaxy.subjectId)
+  const learnt = unlearnt ? begun : withFoundationsLearnt(begun, subjectIds, studentYear, new Set(nextUnits))
+  const lighted = (gaps ? withGaps(begun, studentYear) : learnt).map((star) => (litUnits.has(star.unitId) ? { ...star, state: 'lit' as const } : star))
   const stars = withNext(sky, lighted, next, fresh)
-  return { ...sky, stars, horizonChapters: DEMO_HORIZON_CHAPTERS } as KnowledgeMapResponse
+  const subjectOf = (star: Star) => regionOfUnit(star.unitId)?.subjectId ?? sky.nebulae.find((nebula) => nebula.topicId === star.nebulaId)?.subjectId
+  const galaxies = sky.galaxies.map((galaxy) => ({ ...galaxy, lit: stars.filter((star) => star.state === 'lit' && subjectOf(star) === galaxy.subjectId).length }))
+  return { ...sky, galaxies, stars, horizonChapters: DEMO_HORIZON_CHAPTERS } as KnowledgeMapResponse
 }
 
 /**

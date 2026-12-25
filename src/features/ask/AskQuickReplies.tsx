@@ -34,12 +34,15 @@ export const AskQuickReplies = memo(function AskQuickReplies({
   replies,
   disabled,
   onReply,
+  large = false,
 }: {
   replies: readonly string[]
   /** A question is on its way, or asking is paused (#615): none can be pressed. */
   disabled: boolean
   /** `keyboard`: pressed with Enter or Space rather than a pointer. */
   onReply: (reply: string, keyboard: boolean) => void
+  /** The simple tier's (#905). */
+  large?: boolean
 }) {
   const { t } = useTranslation('chat')
   return (
@@ -57,7 +60,7 @@ export const AskQuickReplies = memo(function AskQuickReplies({
           // Outlined in Ask's blue, flat (card 136): what to say next, not a second send button.
           className="max-w-full whitespace-normal break-words border border-solid border-[color:color-mix(in_srgb,var(--accent)_55%,transparent)] bg-transparent text-left leading-[1.3] text-ink hover:bg-fill"
           // As tall as its words: a long reply wraps inside the button.
-          style={{ height: 'auto', minHeight: 32, paddingBlock: 7 }}
+          style={large ? { height: 'auto', minHeight: 48, fontSize: 17, paddingInline: 16, paddingBlock: 10 } : { height: 'auto', minHeight: 32, paddingBlock: 7 }}
         >
           {/* Its formulas typeset, as in the answer above it (#788); it still goes out as written. */}
           <MathRenderer plain>{reply}</MathRenderer>

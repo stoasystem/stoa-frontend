@@ -31,8 +31,8 @@ function readableTopic(value: string, t: TFunction) {
 
 /*
  * One child, for their parent (#790): the week's figures, the way to the
- * child's three other pages, what they got right, their subjects and weak
- * topics, what they did last, and the one setting a parent has here.
+ * child's three other pages, their subjects and weak topics, what they did
+ * last, what they got right by star, and the one setting a parent has here.
  */
 export function ChildSummaryPage() {
   const { t } = useTranslation('parent')
@@ -56,7 +56,6 @@ export function ChildSummaryPage() {
         <>
           <WeekFigures summary={summary} />
           <ChildPages childId={summary.student.id} />
-          <ChildStarAnswersCard starAnswers={summary.starAnswers} />
           {/* The profile's topics carry a subject and a date; the summary's own
             * list is drawn only when the profile has none, so nothing is said twice. */}
           <LearningProfileSignals
@@ -71,6 +70,8 @@ export function ChildSummaryPage() {
               <ActivityRow key={activity.id} activity={activity} />
             ))}
           </Group>
+          {/* After what is short and changes weekly: this list grows with every star. */}
+          <ChildStarAnswersCard starAnswers={summary.starAnswers} />
           {/* The child's settings (#697): asking by voice, off until a parent allows it. */}
           {childId && <ChildVoiceQuestionsCard childId={childId} childName={summary.student.name} />}
         </>

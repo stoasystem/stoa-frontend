@@ -214,7 +214,7 @@ describe('the first question of a new conversation (#788)', () => {
       server.refuseNextWith(dailyLimit(), 'createConversation')
       const panel = openAsk(null)
 
-      await userEvent.type(panel.getByRole('textbox', { name: i18n.t('chat:ask.composerLabel') }), 'Why both sides?{Enter}')
+      await userEvent.type(await panel.findByRole('textbox', { name: i18n.t('chat:ask.composerLabel') }), 'Why both sides?{Enter}')
       await advance(1100)
 
       expect(await panel.findByRole('alert')).toHaveTextContent(LIMIT_WORDS[language])

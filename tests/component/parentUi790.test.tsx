@@ -73,7 +73,7 @@ vi.mock('@/layouts/DashboardLayout', () => ({
 vi.mock('@/services/analytics/analyticsClient', () => ({ trackEvent: vi.fn() }))
 vi.mock('@/hooks/parent/useParentChildrenQuery', () => ({ useParentChildrenQuery: () => state.reads.children }))
 vi.mock('@/hooks/parent/useParentAccountOperationsQuery', () => ({ useParentAccountOperationsQuery: () => state.reads.account }))
-vi.mock('@/hooks/parent/useParentUsagePeriodQuery', () => ({ useParentUsagePeriodQuery: () => read() }))
+vi.mock('@/hooks/parent/useParentUsagePeriodQuery', () => ({ useParentUsagePeriodQuery: () => state.reads.period }))
 vi.mock('@/hooks/parent/useChildReportQuery', () => ({
   useChildReportQuery: () => state.reads.report,
   useChildReportForWeekQuery: (_childId: string, week: string | null) => {
@@ -209,6 +209,7 @@ beforeEach(async () => {
   state.weekAsked = []
   state.reads = {
     children: read({ items: [] }),
+    period: read(),
     account: read(accountOps()),
     report: read({ status: 'available', report: report() }),
     weekReport: read({ status: 'missing', report: null }),
@@ -547,6 +548,18 @@ describe('5. the voice switch, the renewal line, retries and the skeleton', () =
     // en-CH, not the browser's en-US "November 10, 2026".
     expect(changed).toHaveTextContent('10 November 2026')
     expect(document.querySelector('[data-child-voice-questions-state]')).toHaveTextContent(enParent.voiceQuestions.on)
+  })
+
+  it('wraps a period with who pays for it, rather than cutting it on a phone', async () => {
+    await i18n.changeLanguage('de')
+    state.reads.period = read({
+      own: { endsAt: '2027-12-15', state: 'active', daysLeft: 300 },
+      children: [{ studentId: 'child-1', name: 'Nina Vogt', endsAt: '2027-12-15', state: 'active', paidBy: 'self' }],
+      renewalContactEmail: '',
+    })
+    at('/parent', '/parent', <ParentDashboardPage />)
+    const line = screen.getByText(new RegExp(deParent.overview.period.paidBy.self))
+    expect(line).toHaveClass('whitespace-normal')
   })
 
   it('does not link an empty address', () => {

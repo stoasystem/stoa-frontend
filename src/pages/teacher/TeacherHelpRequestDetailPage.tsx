@@ -132,7 +132,7 @@ export function TeacherHelpRequestDetailPage() {
             ) : undefined
           }
         />
-        {requestQuery.isLoading && <TeacherDashboardSkeleton showHeader={false} />}
+        {requestQuery.isLoading && <TeacherDashboardSkeleton showHeader={false} label={t('common:a11y.loadingPage')} />}
         {/* Refused with nothing on screen: an offer that lapsed or went to
             someone else, opened from an old notification or a saved link.
             That is no failure, and it says so, with the way back (#670). */}

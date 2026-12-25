@@ -63,6 +63,9 @@ const LIT_PER_CLUSTER: Record<string, number> = {
   'math-angles-area': 2,
   'math-quantities': 3,
   'math-linear-equations': 2,
+  // Every star before the demo knowledge point, which comes last there and is the recommendation (`KEPT`):
+  // the next step is the first star not lit, as the route is walked (#879).
+  'math-circles-similarity-trig': 4,
   'physics-motion-energy': 3,
   'physics-forces': 2,
   // Up to light's propagation, which Refraction (the demo sky's bridge star) builds on.

@@ -10,6 +10,7 @@
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -44,7 +45,7 @@ vi.mock('@/hooks/parent/useChildLearningSummaryQuery', () => ({
   useChildLearningSummaryQuery: () => state.summary,
 }))
 // The child's voice question switch (#697) has its own test (voiceQuestion697).
-vi.mock('@/components/parent/ChildVoiceQuestionsCard', () => ({ ChildVoiceQuestionsCard: () => null }))
+vi.mock('@/components/parent/ChildVoiceQuestionsCard', () => ({ ChildVoiceQuestionsCard: () => <div data-testid="voice-questions" /> }))
 vi.mock('@/hooks/parent/useChildLearningProfileQuery', () => ({
   useChildLearningProfileQuery: () => ({ isLoading: false, isError: false, data: undefined }),
 }))
@@ -179,6 +180,60 @@ describe('the child page splits right answers by whether AI was asked', () => {
     state.summary = { isLoading: false, isError: false, data: { ...SUMMARY, starAnswers: [] } }
     renderChild()
     expect(screen.getByText(deParent.summary.starAnswersNone)).toBeInTheDocument()
+  })
+
+  const stars = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({ unitId: `u-${index}`, title: `Star ${index}`, independent: index % 40, askedAi: 0 }))
+  const listed = () =>
+    Array.from(document.querySelectorAll('[data-child-star-answers] [data-row]')).map((row) => /Star \d+/.exec(row.textContent ?? '')?.[0])
+
+  for (const [language, parent] of Object.entries(LANGUAGES)) {
+    it(`lists the five answered most, the rest on request, in ${language}`, async () => {
+      await i18n.changeLanguage(language)
+      const sent = stars(120)
+      const before = structuredClone(sent)
+      state.summary = { isLoading: false, isError: false, data: { ...SUMMARY, starAnswers: sent } }
+      renderChild()
+      // 39 three times, then 38: equal ones in the order sent.
+      const five = ['Star 39', 'Star 79', 'Star 119', 'Star 38', 'Star 78']
+      expect(listed()).toEqual(five)
+      const button = screen.getByRole('button', { name: fill(parent.summary.starAnswersShowAll, 120) })
+      expect(button).toHaveAttribute('aria-expanded', 'false')
+
+      await userEvent.click(button)
+      expect(listed()).toHaveLength(120)
+      expect(listed().slice(0, 5)).toEqual(five)
+      expect(button).toHaveAttribute('aria-expanded', 'true')
+      expect(button).toHaveTextContent(parent.summary.starAnswersShowFewer)
+      expect(document.getElementById(button.getAttribute('aria-controls')!)?.querySelectorAll('[data-row]')).toHaveLength(120)
+
+      await userEvent.click(button)
+      expect(listed()).toEqual(five)
+      expect(sent).toEqual(before)
+    })
+  }
+
+  it('has no button with five or fewer', async () => {
+    await i18n.changeLanguage('en')
+    state.summary = { isLoading: false, isError: false, data: { ...SUMMARY, starAnswers: stars(5) } }
+    renderChild()
+    expect(listed()).toHaveLength(5)
+    expect(document.querySelector('[data-child-star-answers] button')).toBeNull()
+  })
+
+  it('comes after the weak topics and the recent activity, before the voice switch', async () => {
+    await i18n.changeLanguage('en')
+    state.summary = { isLoading: false, isError: false, data: { ...SUMMARY, weakTopics: ['Angles'], starAnswers: stars(6) } }
+    renderChild()
+    const order = [
+      screen.getByRole('heading', { name: enParent.summary.weakTopics }),
+      screen.getByRole('heading', { name: enParent.summary.recentActivity }),
+      screen.getByRole('heading', { name: enParent.summary.starAnswers }),
+      screen.getByTestId('voice-questions'),
+    ]
+    for (let index = 1; index < order.length; index += 1) {
+      expect(order[index - 1].compareDocumentPosition(order[index]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
   })
 
   it('draws the page without the card when the backend sends no starAnswers', async () => {
