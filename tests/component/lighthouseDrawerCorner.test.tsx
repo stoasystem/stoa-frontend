@@ -156,6 +156,26 @@ describe('the corner buttons and the phone’s lighthouse drawer', () => {
     expect(seen).toEqual([''])
   })
 
+  it.each([['on a phone', PHONE], ['on a wide screen', WIDE]])('do not wait for the still copy that sees itself out across their corner (%s)', async (_, stage) => {
+    STAGE = stage
+    await draw()
+    const before = place()
+    const lane = zoom().getBoundingClientRect()
+    open()
+    // One put aside before it has moved at all leaves no copy.
+    await waitFor(() => expect(guide()).not.toHaveAttribute('data-motion-moving'), { timeout: 3000 })
+    fireEvent.click($('[data-lighthouse-later]')!)
+    // The copy comes a moment after the close, and the corner is measured again with it there.
+    await act(async () => {})
+    const copy = $('[data-lighthouse-guide][data-motion-copy]')!
+    expect(copy).toBeInTheDocument()
+    const box = copy.getBoundingClientRect()
+    expect(box.right).toBeGreaterThan(lane.left)
+    expect(box.top).toBeLessThan(lane.bottom)
+    expect(box.bottom).toBeGreaterThan(lane.top)
+    expect(place()).toEqual(before)
+  })
+
   it('keep their place beside the folded chat', async () => {
     await draw()
     const before = place()
