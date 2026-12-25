@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { REGIONS_137 } from '@/features/starmap/constellation/constellationSky.data'
+import { regionById } from '@/features/starmap/constellation/regions'
 import { foldTree } from '@/features/starmap/fold/foldTree'
 import { ORBIT, orbitLayout, type OrbitNode, type OrbitStage } from '@/features/starmap/fold/orbitLayout'
+import { routesOf, tableNeeds } from '@/features/starmap/routes/subjectRoutes'
 
 const node = (id: string, from: string | null = null, extra: Partial<OrbitNode> = {}): OrbitNode => ({
   id,
-  x: 0,
-  y: 0,
   from,
   band: 'view',
   r: 24,
@@ -16,60 +15,57 @@ const node = (id: string, from: string | null = null, extra: Partial<OrbitNode> 
 const stage = (extra: Partial<OrbitStage> = {}): OrbitStage => ({ width: 1000, height: 600, left: 76, right: 78, station: null, ...extra })
 const boxOf = (n: OrbitNode, at: { x: number; y: number }) => ({ left: at.x - n.name.width / 2, right: at.x + n.name.width / 2, top: at.y - n.r, bottom: at.y + n.r + ORBIT.nameGap + n.name.height })
 
+/** Which of the two is read first: the lower one, or on the same orbit the one further left. */
+const isBefore = (a: { x: number; y: number }, b: { x: number; y: number }, orbit: (p: { x: number; y: number }) => number) => orbit(a) < orbit(b) || (orbit(a) === orbit(b) && a.x < b.x)
+/** Which of the drawn orbits a planet stands on, from the ground up. */
+const orbitOf = (orbits: readonly string[], width: number) => (p: { x: number; y: number }) => {
+  const heights = orbits.map((d) => {
+    const points = d.slice(1).split('L').map((pair) => pair.split(' ').map(Number))
+    const at = (p.x / width) * (points.length - 1)
+    const [a, b] = [points[Math.floor(at)], points[Math.ceil(at)]]
+    return a[1] + (b[1] - a[1]) * (at - Math.floor(at))
+  })
+  return heights.reduce((best, y, i) => (Math.abs(y - p.y) < Math.abs(heights[best] - p.y) ? i : best), 0)
+}
+
 describe('the orbits over a subject', () => {
-  it('puts what builds on a planet on a higher orbit, the fog over all in view, the horizon over everything', () => {
-    const nodes = [node('a'), node('b', 'a'), node('c', 'b'), node('fog', null, { band: 'fog' }), node('beyond', null, { band: 'horizon' })]
-    const { at } = orbitLayout(nodes, stage())
-    const up = (id: string) => -at.get(id)!.y
-    expect(up('b')).toBeGreaterThan(up('a'))
-    expect(up('c')).toBeGreaterThan(up('b'))
-    expect(up('fog')).toBeGreaterThan(up('c'))
-    expect(up('beyond')).toBeGreaterThan(up('fog'))
+  it('climbs in the order given, and puts what builds on a planet on a higher orbit, the horizon over everything', () => {
+    const nodes = [node('a'), node('b', 'a'), node('fog', null, { band: 'fog' }), node('c', 'b'), node('beyond', null, { band: 'horizon' })]
+    const { at, orbits } = orbitLayout(nodes, stage())
+    const on = orbitOf(orbits, 1000)
+    // `fog` builds on nothing: beside `b`, to its right. The school year moves nothing.
+    expect(['a', 'b', 'fog', 'c', 'beyond'].map((id) => on(at.get(id)!))).toEqual([0, 1, 1, 2, 3])
+    expect(at.get('fog')!.x).toBeGreaterThan(at.get('b')!.x)
   })
 
   it('stands over everything it builds on, not only what it hangs from', () => {
-    // `late` hangs from `a` but also builds on `c`, two orbits up; it is given before `c`.
-    const nodes = [node('a'), node('late', 'a', { needs: ['a', 'c'] }), node('b', 'a'), node('c', 'b')]
+    const nodes = [node('a'), node('b'), node('late', 'a', { needs: ['a', 'b'] })]
     const { at } = orbitLayout(nodes, stage())
-    expect(at.get('late')!.y).toBeLessThan(at.get('c')!.y)
+    expect(at.get('late')!.y).toBeLessThan(at.get('a')!.y)
+    expect(at.get('late')!.y).toBeLessThan(at.get('b')!.y)
   })
 
-  it.each(['math', 'physics', 'german', 'english'])('%s, as the courses stand: every prerequisite is on a lower orbit', (subjectId) => {
-    const regions = REGIONS_137.filter((region) => region.subjectId === subjectId)
-    const needs = new Map(regions.map((region) => [region.regionId, [...(region.parent ? [region.parent] : []), ...region.also].filter((id) => regions.some((r) => r.regionId === id))]))
-    const buildsOn = (id: string, other: string, seen = new Set<string>()): boolean =>
-      needs.get(id)!.some((need) => need === other || (!seen.has(need) && buildsOn(need, other, seen.add(need))))
-    const tree = foldTree(regions.map((region) => ({ id: region.regionId, parent: region.parent })), () => 'view', false)
-    const { at } = orbitLayout(tree.nodes.map((n) => node(n.id, n.from, { x: n.x, y: n.y, needs: needs.get(n.id) })), stage({ width: 1280 }))
-    let checked = 0
-    for (const [id, own] of needs) {
-      for (const need of own) {
-        // Two that build on each other cannot both be lower.
-        if (buildsOn(need, id)) continue
-        checked += 1
-        expect(at.get(id)!.y, `${need} under ${id}`).toBeLessThan(at.get(need)!.y)
-      }
-    }
-    expect(checked).toBeGreaterThan(0)
-  })
+  it.each(['math', 'physics', 'german', 'english'].flatMap((subjectId) => routesOf(subjectId).flatMap((route) => [1280, 390].map((width) => [route.id, width, route] as const))))(
+    '%s, %i wide: is read in the order it is learnt, and every prerequisite is on a lower orbit',
+    (_, width, route) => {
+      const needs = (id: string) => tableNeeds(regionById(id)!).filter((need) => route.regionIds.includes(need))
+      const tree = foldTree(route.regionIds.map((id) => ({ id, parent: needs(id)[0] ?? null })), () => 'view', false)
+      const { at, orbits } = orbitLayout(tree.nodes.map((n) => node(n.id, n.from, { needs: needs(n.id) })), stage({ width, ...(width < 768 ? { left: 10, right: 62 } : {}) }))
+      const on = orbitOf(orbits, width)
+      route.regionIds.forEach((id, i) => {
+        for (const later of route.regionIds.slice(i + 1)) expect(isBefore(at.get(id)!, at.get(later)!, on), `${id} before ${later}`).toBe(true)
+        for (const need of needs(id)) expect(at.get(id)!.y, `${need} under ${id}`).toBeLessThan(at.get(need)!.y)
+      })
+    },
+  )
 
-  it('keeps what a planet hangs from under it when two build on each other, and settles the rest by the order given', () => {
-    const nodes = [node('a', null, { needs: ['b'] }), node('b', 'a'), node('c', null, { needs: ['d'] }), node('d', null, { needs: ['c'] })]
-    const { at } = orbitLayout(nodes, stage())
-    expect(at.get('b')!.y).toBeLessThan(at.get('a')!.y)
-    expect(at.get('c')!.y).toBeLessThan(at.get('d')!.y)
-  })
-
-  it('leaves a planet in view under the fog when only a side prerequisite is in it, and lifts it over the fog when it hangs from it', () => {
-    const fog = node('fog', null, { band: 'fog' })
-    const side = orbitLayout([node('a'), fog, node('b', 'a', { needs: ['fog'] })], stage())
-    expect(side.at.get('b')!.y).toBeGreaterThan(side.at.get('fog')!.y)
-    const hung = orbitLayout([node('a'), fog, node('b', 'fog')], stage())
-    expect(hung.at.get('b')!.y).toBeLessThan(hung.at.get('fog')!.y)
+  it('keeps a short route together in the middle', () => {
+    const { at } = orbitLayout([node('a'), node('b', 'a')], stage({ width: 1440 }))
+    expect(at.get('b')!.x - at.get('a')!.x).toBe(ORBIT.step)
   })
 
   it.each([1360, 900, 375])('keeps every planet and name apart and inside a stage %i wide, higher when it must', (width) => {
-    const nodes = Array.from({ length: 14 }, (_, i) => node(`n${i}`, i % 3 === 2 ? `n${i - 1}` : null, { x: i }))
+    const nodes = Array.from({ length: 14 }, (_, i) => node(`n${i}`, i % 3 === 2 ? `n${i - 1}` : null))
     const s = stage({ width, height: 420, ...(width < 768 ? { left: 10, right: 62 } : {}) })
     const { at, height, orbits } = orbitLayout(nodes, s)
     expect(height).toBeGreaterThanOrEqual(420)
@@ -87,10 +83,10 @@ describe('the orbits over a subject', () => {
     }
   })
 
-  it('keeps a horizon chapter over what it builds on also where the stage is low, and lets it join the fog where it can (#870)', () => {
-    const nodes = (zone: string) => [node('a'), node('b', 'a'), node('fog', null, { band: 'fog' }), node('beyond', null, { band: 'horizon', x: 1, needs: [zone] })]
+  it('keeps a horizon chapter over what it builds on also where the stage is low, and lets it join the highest orbit where it can (#870)', () => {
+    const nodes = (zone: string) => [node('a'), node('b', 'a'), node('c', 'b'), node('beyond', null, { band: 'horizon', needs: [zone] })]
     const low = stage({ height: 260 })
-    expect(orbitLayout(nodes('fog'), low).orbits).toHaveLength(4)
+    expect(orbitLayout(nodes('c'), low).orbits).toHaveLength(4)
     expect(orbitLayout(nodes('b'), low).orbits).toHaveLength(3)
   })
 })

@@ -14,6 +14,7 @@ import { regionOfUnit, SUBJECT_CYCLE, subjectRegionProgress } from '@/features/s
 import { MapExtrasValue } from '@/features/starmap/fold/mapExtras'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import i18n from '@/i18n'
+import { showRouteOf } from './starmapTreeRoutes'
 
 beforeAll(async () => {
   await i18n.changeLanguage('en')
@@ -36,6 +37,7 @@ function draw(response: Response, subject: string) {
 
 /** Picks a constellation: the two numbers on its card, and the knowledge points under them. */
 function cardOf(regionId: string) {
+  showRouteOf(regionId)
   fireEvent.click(document.querySelector(`[data-tree-node="${regionId}"]`)!)
   const card = document.querySelector<HTMLElement>(`[data-tree-card="${regionId}"]`)!
   const [lit, total] = card.querySelector('[data-tree-open] > .t-meta')!.textContent!.split('/').map(Number)

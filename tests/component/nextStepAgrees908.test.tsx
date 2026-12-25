@@ -19,6 +19,7 @@ import { orderedStars, type Star, type StarMap } from '@/features/starmap/model/
 import { startHereOf } from '@/features/starmap/onboarding/StartHere'
 import type { SceneData } from '@/features/starmap/render/types'
 import i18n from '@/i18n'
+import { onEveryRoute } from './starmapTreeRoutes'
 import { lightFirst, sky137, unitsOf, type StarPatch } from '../fakes/constellationSky137'
 import { fakeClock, recordingRenderer, THEME } from './starmapHarness'
 
@@ -61,7 +62,7 @@ function treeOf(map: StarMap): { next: string | null; bands: Map<string, string>
   )
   const ships = container.querySelectorAll('[data-tree-ship]').length
   const next = container.querySelector('[aria-current="step"]')?.getAttribute('data-tree-node') ?? null
-  const bands = new Map([...container.querySelectorAll('li[data-tree-band]')].map((li) => [li.querySelector('[data-tree-node]')!.getAttribute('data-tree-node')!, li.getAttribute('data-tree-band')!]))
+  const bands = new Map(onEveryRoute(() => [...container.querySelectorAll('li[data-tree-band]')].map((li) => [li.querySelector('[data-tree-node]')!.getAttribute('data-tree-node')!, li.getAttribute('data-tree-band')!] as const), container).flat())
   expect(ships).toBe(next === null ? 0 : 1)
   unmount()
   return { next, bands }
