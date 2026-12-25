@@ -14,6 +14,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { withoutStar } from '@/features/starmap/components/RegionShell'
 import { FLARE_MS, FLARE_PEAK_MS } from '@/features/starmap/lighting/flare'
 import { subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
@@ -41,7 +42,7 @@ export type FirstReveal = {
 
 export function useFirstReveal(map: StarMap, target: LayerTarget, reveal: (unitId: string) => void): FirstReveal {
   const navigate = useNavigate()
-  const { search } = useLocation()
+  const search = withoutStar(useLocation().search)
   const reducedMotion = usePrefersReducedMotion()
   const [revealing, setRevealing] = useState<{ subjectId: string; lit: string; next: string | null } | null>(null)
   const [dismissed, setDismissed] = useState(false)
