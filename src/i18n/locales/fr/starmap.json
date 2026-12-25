@@ -549,5 +549,28 @@
     "retry": "Réessayer",
     "saveFailed": "Le phare n’a pas été enregistré. Réessaie.",
     "unknownTarget": "Cet endroit ne peut plus être un phare. Demande-en un autre à Murmi."
+  },
+  "junior": {
+    "path": "Ton chemin : {{subject}}",
+    "starsLeft_one": "Encore {{count}} étoile sur cette planète.",
+    "starsLeft_many": "Encore {{count}} étoiles sur cette planète.",
+    "starsLeft_other": "Encore {{count}} étoiles sur cette planète.",
+    "tricky": "C’était difficile. Essaie encore une fois !",
+    "allLit": "Toutes les étoiles brillent ici !",
+    "lookAround": "Regarde tout le ciel.",
+    "wholeSky": "Voir tout le ciel",
+    "myPath": "Mon chemin",
+    "backToPath": "Retour à mon chemin",
+    "learnedOf_one": "Planètes apprises : {{done}} sur {{count}}",
+    "learnedOf_many": "Planètes apprises : {{done}} sur {{count}}",
+    "learnedOf_other": "Planètes apprises : {{done}} sur {{count}}",
+    "learned": "{{name}} : appris",
+    "current": "{{name}} : tu es ici, étoiles allumées : {{lit}} sur {{total}}",
+    "started": "{{name}} : commencé, étoiles allumées : {{lit}} sur {{total}}",
+    "again": "{{name}} : à refaire",
+    "ahead": "{{name}} : à venir",
+    "review_one": "{{count}} carte à revoir",
+    "review_many": "{{count}} cartes à revoir",
+    "review_other": "{{count}} cartes à revoir"
   }
 }

@@ -456,7 +456,8 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
   // The sky beside the chapter (#501): what the map says of the demo knowledge point and its
   // small stars, at the page's star count. Loaded when asked: nothing of the app before interception.
   // `mapYears=1`: with each star's school year (stoa-backend#760), for the map's fold, fog and lighthouses
-  // (`demo/mapYears.ts`); `mapYear=9` the demo student's year, `mapGaps=1` gaps in the roots, `mapLit=<id>,...` lit constellations.
+  // (`demo/mapYears.ts`); `mapYear=9` the demo student's year, `mapGaps=1` gaps in the roots, `mapLit=<id>,...` lit constellations,
+  // `mapNext=<id>` the constellation of the next step, `mapFresh=1` nothing begun (#904).
   ['GET', '/practice/knowledge-map', async ({ query }) => {
     const sky = (await import('@/dev/preview/lighting')).demoKnowledgeMap(pageStarCount(), query.get('view') === 'skeleton' ? 'skeleton' : 'full')
     const page = new URLSearchParams(window.location.search)
@@ -468,6 +469,8 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
     return withDemoYears(asked === 'primary' ? primarySky(sky) : sky, schoolYearOf(demoProfileNow().grade), {
       gaps: page.get('mapGaps') === '1',
       lit: (page.get('mapLit') ?? '').split(',').filter(Boolean),
+      fresh: page.get('mapFresh') === '1',
+      next: page.get('mapNext') ?? '',
     })
   }],
   // Murmi's lighthouse chat (#834; stoa-backend#756 not merged): the keyword stand-in in `demo/lighthouseChat.ts`,
