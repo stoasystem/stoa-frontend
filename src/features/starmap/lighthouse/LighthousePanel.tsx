@@ -16,7 +16,7 @@
  * as HTML. A failed or over-quota turn says so in the chat and never blocks
  * anything else.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Murmi } from '@/components/brand/Murmi'
@@ -99,8 +99,31 @@ type Props = {
 /**
  * Where the star map's corner buttons stand, and how they look. `place` puts them where they are clear of what
  * covers their corner: the panel's state is not the map's, so the panel says when it came, went or changed its height.
+ * `ceiling` is how high the panel may reach (viewport px) and still leave them room.
  */
-export type CornerSlot = { host: HTMLElement | null; buttonClass: string; place: () => void }
+export type CornerSlot = { host: HTMLElement | null; buttonClass: string; place: () => void; ceiling: () => number | null }
+
+/**
+ * The phone's drawer grows with the chat only as far as leaves the corner buttons room over it; the chat scrolls in
+ * what there is. Where that would leave less than the chat's own least height (a very low stage) it takes all the
+ * room it has, and the buttons step aside. Any other panel has no cap, and its ceiling is not measured.
+ */
+function fitDrawer(drawer: HTMLElement, log: HTMLElement | null, measure: CornerSlot['ceiling'] | undefined) {
+  const ceiling = drawer.hasAttribute('data-lighthouse-drawer') ? (measure?.() ?? null) : null
+  const form = drawer.querySelector('form')
+  const room = drawer.parentElement
+  let cap = ''
+  if (ceiling !== null && log && form && room) {
+    const most = Math.floor(room.getBoundingClientRect().bottom - ceiling)
+    const look = getComputedStyle(drawer)
+    // From the layout, not as painted: the same while the drawer is still coming up.
+    const least =
+      form.offsetTop + form.offsetHeight + (parseFloat(look.paddingBottom) || 0) + (drawer.offsetHeight - drawer.clientHeight) -
+      log.offsetHeight + (parseFloat(getComputedStyle(log).minHeight) || 0)
+    if (most >= least && most < room.clientHeight) cap = `${most}px`
+  }
+  if (drawer.style.maxHeight !== cap) drawer.style.maxHeight = cap
+}
 
 /** How long the folded chat stays on a phone once a lighthouse is set: the scroll to it, then four seconds. */
 export const TUCK_MS = 4600
@@ -129,6 +152,25 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
   const panel = useRef<HTMLElement>(null)
   /** Opened with its button; the time it opens by itself it is simply there. */
   const [asked, setAsked] = useState(false)
+  const log = useRef<HTMLDivElement>(null)
+  /** Where the chat is scrolled to at its newest line; null once the student scrolled up from there. */
+  const end = useRef<number | null>(null)
+  const toEnd = useCallback(() => {
+    const element = log.current
+    if (!element) return
+    element.scrollTop = element.scrollHeight
+    end.current = element.scrollTop
+  }, [])
+  // Before the motion, which measures how high the drawer is to come up. After every render: a note or a lighthouse takes from the chat.
+  const ceiling = corner?.ceiling
+  const fit = useCallback(() => {
+    const element = panel.current
+    if (!element) return
+    fitDrawer(element, log.current, ceiling)
+    // A lower drawer takes from the chat's end: it stays at its newest line, unless the student is reading further up.
+    if (element.hasAttribute('data-lighthouse-drawer') && end.current !== null) toEnd()
+  }, [ceiling, toEnd])
+  useLayoutEffect(fit)
   // Out of its button, or on a phone up from the bottom, and back. Closed, it is gone at once: focus is on the
   // button while a copy goes home. Folded to its line, it only goes.
   const motion = useMotionSurface({
@@ -141,7 +183,6 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
     onClose: () => {},
   })
   const panelRef = useBothRefs<HTMLElement>(motion.surfaceRef, panel)
-  const log = useRef<HTMLDivElement>(null)
   const focusInput = useRef(false)
 
   const add = (entry: NewEntry) => {
@@ -166,10 +207,8 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
     input.current?.focus({ preventScroll: true })
   }, [open])
 
-  useEffect(() => {
-    const element = log.current
-    if (element) element.scrollTop = element.scrollHeight
-  }, [entries, busy])
+  // Said, opened or unfolded: at the newest line.
+  useLayoutEffect(toEnd, [toEnd, entries, busy, open, peek])
 
   useEffect(() => () => pending.current?.abort(), [])
 
@@ -196,6 +235,7 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
     if (!place || wide) return
     const element = panel.current
     const settle = () => {
+      fit()
       place()
       // No room left over a tall drawer, and the button that had the focus is hidden: the chat takes it.
       const held = document.activeElement
@@ -205,8 +245,10 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
     if (!element || typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(settle)
     observer.observe(element)
+    // The tree's box: a turned phone or a taller composer moves the drawer's room, not always its height.
+    if (element.parentElement) observer.observe(element.parentElement)
     return () => observer.disconnect()
-  }, [place, open, peek, tucked, wide])
+  }, [place, fit, open, peek, tucked, wide])
 
   const history = (list: Entry[]): ChatLine[] =>
     list
@@ -458,6 +500,11 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
                 aria-live="polite"
                 aria-label={t('lighthouse.log')}
                 data-lighthouse-log
+                onScroll={({ currentTarget: { scrollTop, scrollHeight, clientHeight } }) => {
+                  if (scrollHeight - clientHeight - scrollTop < 2) end.current = scrollTop
+                  // Short of the end but no further up: the room got lower, nobody scrolled.
+                  else if (end.current !== null && scrollTop < end.current) end.current = null
+                }}
                 className="flex min-h-24 flex-auto flex-col gap-2 overflow-y-auto overscroll-contain pr-0.5"
               >
                 {shown.map((entry) => {

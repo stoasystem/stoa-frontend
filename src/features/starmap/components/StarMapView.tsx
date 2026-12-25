@@ -346,13 +346,28 @@ export function placeCornerControl(stage: HTMLElement, pair: HTMLElement | null,
   if (floor > 0 && origin.height - bottom - lane.height < topLine) pair.style.visibility = 'hidden'
 }
 
+/**
+ * How high a floor under the zoom pair may reach (viewport px) and still leave it, and the column beside it
+ * (`stackOverCorner`), room under the top line, whichever is taller: over this `placeCornerControl` hides them.
+ * The pair goes up in whole pixels, so the pixel its `ceil` may take is left too. Null with no pair laid out.
+ */
+export function cornerCeiling(stage: HTMLElement, pair: HTMLElement | null, column: HTMLElement | null): number | null {
+  const own = pair?.getBoundingClientRect().height ?? 0
+  if (!(own > 0)) return null
+  const tall = Math.max(own, column?.getBoundingClientRect().height ?? 0)
+  const origin = stage.getBoundingClientRect()
+  const topLine = parseFloat(getComputedStyle(stage).getPropertyValue('--starmap-top-line')) || 0
+  return origin.bottom + ZOOM_FLOOR_GAP - Math.floor(origin.height - tall - topLine)
+}
+
 /** 角上叠放的按钮（星座树的「一次看一座」在缩放这一对之上）彼此隔这么远，CSS px。 */
 export const CORNER_STACK_GAP = 10
 
 /**
  * 卡 140：星座树的「一次看一座」按钮叠在缩放这一对正上方，同一条竖道，隔 `CORNER_STACK_GAP`。
  * 缩放那一对先由 `placeCornerControl` 摆好（地平线、底部的卡与面板），这里跟着它走；它让开时这个也让开。
- * 正上方会盖住 `avoid` 里的东西（窄手机上树最右下的那一座）时，改放在那一对左边、与它顶边对齐。
+ * 正上方会盖住 `avoid` 里的东西（窄手机上树最右下的那一座）时，改放在那一对左边、与它顶边对齐；
+ * 比那一对高时改为底边对齐：那一对底下的面板，它也不伸进去。
  */
 export function stackOverCorner(stage: HTMLElement, control: HTMLElement | null, under: HTMLElement | null, avoid = '[data-tree-node]') {
   if (!control) return
@@ -375,7 +390,7 @@ export function stackOverCorner(stage: HTMLElement, control: HTMLElement | null,
   })
   const topLine = parseFloat(getComputedStyle(stage).getPropertyValue('--starmap-top-line')) || 0
   if (covers || box.top - origin.top < topLine) {
-    control.style.bottom = `${Math.ceil(origin.bottom - below.top - box.height)}px`
+    control.style.bottom = `${Math.ceil(origin.bottom - Math.min(below.top + box.height, below.bottom))}px`
     control.style.right = `${Math.ceil(origin.right - below.left + CORNER_STACK_GAP)}px`
   }
 }
@@ -765,6 +780,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     }
     engine.setKeepOut(boxes)
   }, [guideRoom, wide, stageSize.bottomInset, topLine])
+  const ceiling = useCallback(() => (stageRef.current ? cornerCeiling(stageRef.current, zoomPairRef.current, viewToggleRef.current) : null), [])
   useLayoutEffect(() => {
     const stage = stageRef.current
     if (!stage) return
@@ -1934,7 +1950,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             onOpen={(id) => {
               if (!openCluster(id)) engineRef.current?.focusRegion(id)
             }}
-            corner={{ host: cornerSlot, buttonClass: statusButton, place: placeOverlays }}
+            corner={{ host: cornerSlot, buttonClass: statusButton, place: placeOverlays, ceiling }}
             pick={treePick}
             onPickTaken={onTreePicked}
             onAcross={onTreeAcross}
