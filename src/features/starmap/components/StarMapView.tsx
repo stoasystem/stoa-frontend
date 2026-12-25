@@ -261,12 +261,14 @@ export function zoneBand(stage: HTMLElement, wide: boolean, headBottom: number):
 /**
  * The two bottom corners' controls, the help star bottom left and the zoom pair bottom right
  * (card 136 follow-ups), and what can cover their corners: the phone's carousel card (full
- * width), the constellation bar of a close-up and the phone's star sheet. Whichever of
+ * width), the constellation bar of a close-up, the phone's star sheet and its open lighthouse
+ * drawer (not the wide panel, which grows out of those very buttons; put aside, the drawer is gone
+ * at once for them too, as focus goes back to its button: its copy on the way out is no floor). Whichever of
  * them reaches into a control's lane, the control stands 8 px over the highest; none does, it
  * keeps its place over the docked composer. Set on the element, not in state: it follows the
  * sheet and the card as they move, measured with the canvas keep-outs.
  */
-const ZOOM_FLOORS = '[data-carousel-card], [data-constellation-nav], [data-star-sheet], [data-star-sheet] > *, [data-starmap-overlay] > [data-motion-copy]'
+const ZOOM_FLOORS = '[data-carousel-card], [data-constellation-nav], [data-star-sheet], [data-star-sheet] > *, [data-starmap-overlay] > [data-motion-copy]:not([data-lighthouse-guide]), [data-lighthouse-drawer]:not([data-motion-copy])'
 const ZOOM_FLOOR_GAP = 8
 /** The onboarding cards over the map, and the stage width under which one reaches the pair's lane (`CARD_BAND`). */
 const ONBOARDING_CARDS = '[data-about-you], [data-first-question]'
@@ -702,35 +704,37 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   }, [])
 
   // 卡 137：盖在画布上的面板（侧栏、提示、公告），量出来交给画布，名字避开它们。
-  useLayoutEffect(() => {
+  const placeOverlays = useCallback(() => {
     const stage = stageRef.current
     const engine = engineRef.current
     if (!stage || !engine) return
-    const measure = () => {
-      // 第 1 级（全景）画着行星地平线：两个角上的按钮停在它之上。
-      const horizon = engine.zoom.level === 1
-      placeCornerControl(stage, zoomPairRef.current, horizon)
-      if (helpCornerRef.current?.hasAttribute('data-help-up')) helpCornerRef.current.removeAttribute('style')
-      else placeCornerControl(stage, helpCornerRef.current, horizon)
-      stackOverCorner(stage, viewToggleRef.current, zoomPairRef.current)
-      // The help dialog opens over the star, wherever it stands (`--starmap-help-top`, its top over the stage's bottom).
-      const star = helpCornerRef.current?.getBoundingClientRect()
-      if (star && star.height > 0) stage.style.setProperty('--starmap-help-top', `${Math.round(stage.getBoundingClientRect().bottom - star.top)}px`)
-      const origin = stage.getBoundingClientRect()
-      const pad = KEEP_OUT_PAD
-      const boxes = [...stage.querySelectorAll<HTMLElement>('[data-canvas-keepout]')]
-        .map((element) => element.getBoundingClientRect())
-        .filter((rect) => rect.width > 0 && rect.height > 0)
-        .map((rect) => ({ x0: rect.left - origin.left - pad, y0: rect.top - origin.top - pad, x1: rect.right - origin.left + pad, y1: rect.bottom - origin.top + pad }))
-      engine.setKeepOut(boxes)
-    }
-    measure()
+    // 第 1 级（全景）画着行星地平线：两个角上的按钮停在它之上。
+    const horizon = engine.zoom.level === 1
+    placeCornerControl(stage, zoomPairRef.current, horizon)
+    if (helpCornerRef.current?.hasAttribute('data-help-up')) helpCornerRef.current.removeAttribute('style')
+    else placeCornerControl(stage, helpCornerRef.current, horizon)
+    stackOverCorner(stage, viewToggleRef.current, zoomPairRef.current)
+    // The help dialog opens over the star, wherever it stands (`--starmap-help-top`, its top over the stage's bottom).
+    const star = helpCornerRef.current?.getBoundingClientRect()
+    if (star && star.height > 0) stage.style.setProperty('--starmap-help-top', `${Math.round(stage.getBoundingClientRect().bottom - star.top)}px`)
+    const origin = stage.getBoundingClientRect()
+    const pad = KEEP_OUT_PAD
+    const boxes = [...stage.querySelectorAll<HTMLElement>('[data-canvas-keepout]')]
+      .map((element) => element.getBoundingClientRect())
+      .filter((rect) => rect.width > 0 && rect.height > 0)
+      .map((rect) => ({ x0: rect.left - origin.left - pad, y0: rect.top - origin.top - pad, x1: rect.right - origin.left + pad, y1: rect.bottom - origin.top + pad }))
+    engine.setKeepOut(boxes)
+  }, [])
+  useLayoutEffect(() => {
+    const stage = stageRef.current
+    if (!stage) return
+    placeOverlays()
     // 面板滑入、淡入结束时再量一次：动画中途量到的是过渡位置。
-    stage.addEventListener('animationend', measure)
-    stage.addEventListener('transitionend', measure)
+    stage.addEventListener('animationend', placeOverlays)
+    stage.addEventListener('transitionend', placeOverlays)
     return () => {
-      stage.removeEventListener('animationend', measure)
-      stage.removeEventListener('transitionend', measure)
+      stage.removeEventListener('animationend', placeOverlays)
+      stage.removeEventListener('transitionend', placeOverlays)
     }
   })
 
@@ -1878,7 +1882,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             onOpen={(id) => {
               if (!openCluster(id)) engineRef.current?.focusRegion(id)
             }}
-            corner={{ host: cornerSlot, buttonClass: statusButton }}
+            corner={{ host: cornerSlot, buttonClass: statusButton, place: placeOverlays }}
             pick={treePick}
             onPickTaken={onTreePicked}
             onAcross={onTreeAcross}

@@ -16,7 +16,7 @@
  * as HTML. A failed or over-quota turn says so in the chat and never blocks
  * anything else.
  */
-import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Murmi } from '@/components/brand/Murmi'
@@ -96,8 +96,11 @@ type Props = {
   corner?: CornerSlot
 }
 
-/** Where the star map's corner buttons stand, and how they look. */
-export type CornerSlot = { host: HTMLElement | null; buttonClass: string }
+/**
+ * Where the star map's corner buttons stand, and how they look. `place` puts them where they are clear of what
+ * covers their corner: the panel's state is not the map's, so the panel says when it came, went or changed its height.
+ */
+export type CornerSlot = { host: HTMLElement | null; buttonClass: string; place: () => void }
 
 /** How long the folded chat stays on a phone once a lighthouse is set: the scroll to it, then four seconds. */
 export const TUCK_MS = 4600
@@ -186,6 +189,24 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
       setTucked(false)
     }
   }, [open, peek, wide, reducedMotion])
+
+  // On a phone the open drawer reaches across the map's corner buttons: they stand over it, wherever its top is.
+  const place = corner?.place
+  useLayoutEffect(() => {
+    if (!place || wide) return
+    const element = panel.current
+    const settle = () => {
+      place()
+      // No room left over a tall drawer, and the button that had the focus is hidden: the chat takes it.
+      const held = document.activeElement
+      if (held?.closest('[data-starmap-overlay]') && getComputedStyle(held).visibility === 'hidden') input.current?.focus({ preventScroll: true })
+    }
+    settle()
+    if (!element || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(settle)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [place, open, peek, tucked, wide])
 
   const history = (list: Entry[]): ChatLine[] =>
     list
@@ -345,6 +366,7 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
           ref={panelRef}
           id="starmap-lighthouse-guide"
           data-lighthouse-guide
+          data-lighthouse-drawer={(!wide && !peek) || undefined}
           data-peek={peek || undefined}
           data-tucked={tucked || undefined}
           aria-labelledby="starmap-lighthouse-title"
