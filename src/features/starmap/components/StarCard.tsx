@@ -11,7 +11,7 @@
  */
 import { ChevronRight, RotateCcw, Sparkles } from 'lucide-react'
 import type { ReactNode, RefObject } from 'react'
-import { useId, useLayoutEffect } from 'react'
+import { useCallback, useId, useLayoutEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import type { ChapterFrom } from '@/features/chapter/chapterFrom'
@@ -30,7 +30,7 @@ import { pathForTarget } from '@/features/starmap/view/layers'
 import type { ReviewReturnState } from '@/features/starmap/view/reviewReturn'
 import { starLook, subjectOfNebula, type Nebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { cn } from '@/lib/utils'
-import { MotionSwap, useFollowingHeight } from '@/motion'
+import { MotionSwap, useFollowingHeight, useMotionSurface } from '@/motion'
 
 export type StarCardProps = {
   map: StarMap
@@ -485,16 +485,38 @@ export function useFocusStays(card: RefObject<HTMLElement | null>, unitId: strin
   }, [card, unitId])
 }
 
-/** The star's card on a wide screen: beside the map, every detail at once. */
-export function StarCard({ map, demo = false, star, reducedMotion }: StarCardProps) {
-  const { action, chapter } = useStarCardAction(map, star, demo)
-  // Another star: the same card, with something else written on it.
-  const card = useFollowingHeight<HTMLElement>({ id: star.unitId, role: 'card' })
-  useFocusStays(card, star.unitId)
+/** The stars of a star's constellation in the order they are learned: which way what a card says goes when another is chosen. */
+export function useStarOrder(map: StarMap, star: Star | null): readonly string[] | undefined {
+  const nebulaId = star?.nebulaId
+  return useMemo(() => (nebulaId === undefined ? undefined : regionMembers(map, nebulaId).map((each) => each.unitId)), [map, nebulaId])
+}
 
+/**
+ * The star's card on a wide screen: beside the map, every detail at once. With
+ * no star there is no card, but it is to be kept mounted: it sees itself out.
+ */
+export function StarCard({ map, demo = false, star, reducedMotion }: Omit<StarCardProps, 'star' | 'nebula'> & { star: Star | null; nebula?: Nebula }) {
+  // Another star: the same card, with something else written on it.
+  const card = useFollowingHeight<HTMLElement>({ id: star?.unitId ?? '', role: 'card' })
+  useFocusStays(card, star?.unitId ?? '')
+  const order = useStarOrder(map, star)
+  // There from the start (a link, a window made wider): it did not come from anywhere.
+  const [fromStart, setFromStart] = useState(star !== null)
+  if (fromStart && !star) setFromStart(false)
+  // It takes the place of what stands at the top right, so it unfolds from its own top edge there: the star's name is where the heading was.
+  const { surfaceRef } = useMotionSurface({ role: 'surface', open: star !== null, origin: 'top', entrance: !fromStart, linger: 'copy', onClose: () => {} })
+  const both = useCallback(
+    (element: HTMLElement | null) => {
+      surfaceRef(element)
+      card.current = element
+    },
+    [surfaceRef, card],
+  )
+
+  if (!star) return null
   return (
     <article
-      ref={card}
+      ref={both}
       aria-labelledby={STAR_TITLE_ID}
       // Focusable from code: a star asked for from Ask opens with its card focused (#487).
       tabIndex={-1}
@@ -502,45 +524,54 @@ export function StarCard({ map, demo = false, star, reducedMotion }: StarCardPro
       data-canvas-keepout
       // Hangs from under the top line, as tall as its content, at most down to over Ask
       // (the band's height, said outright). Taller content scrolls the card itself.
-      className="starmap-flat pointer-events-auto absolute h-fit w-[var(--starmap-card-width)] overflow-y-auto overscroll-contain rounded-[var(--corner-card)] text-on-sky"
+      className="starmap-flat pointer-events-auto absolute h-fit w-[var(--starmap-card-width)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[var(--corner-card)] text-on-sky"
       style={{
         right: STAR_CARD_PLACE.right,
         top: STAR_CARD_PLACE.top,
         maxHeight: `calc(100% - ${STAR_CARD_PLACE.top} - ${STAR_CARD_PLACE.bottom})`,
       }}
     >
-      <MotionSwap id={star.unitId} role="card" className="flex flex-col gap-3 p-5">
-        <div data-star-card-head className="flex shrink-0 flex-col gap-3">
-          <div className="flex items-start gap-3">
-            <div className="shrink-0 pt-1">
-              <StarGlyph
-                state={starLook(star)}
-                size={40}
-                progress={star.progress}
-                recommended={Boolean(star.recommendation)}
-                reviewDue={star.reviewDue > 0}
-                breathe={!reducedMotion && Boolean(star.recommendation)}
-              />
-            </div>
-            <div className="flex min-w-0 flex-col gap-1">
-              <StarCardEyebrow map={map} star={star} />
-              <h1 id={STAR_TITLE_ID} className="m-0 t-title-1 t-name">
-                {star.name}
-              </h1>
-            </div>
-          </div>
-
-          <StarCardProgress star={star} demo={demo} />
-        </div>
-
-        {action && (
-          <div data-star-card-action className="shrink-0">
-            <StarCardPrimary star={star} action={action} chapter={chapter} />
-          </div>
-        )}
-
-        <StarCardDetails map={map} demo={demo} star={star} />
+      <MotionSwap id={star.unitId} role="card" order={order} className="flex flex-col gap-3 p-5">
+        <StarCardBody map={map} demo={demo} star={star} reducedMotion={reducedMotion} />
       </MotionSwap>
     </article>
+  )
+}
+
+function StarCardBody({ map, demo, star, reducedMotion }: Pick<StarCardProps, 'map' | 'star' | 'reducedMotion'> & { demo: boolean }) {
+  const { action, chapter } = useStarCardAction(map, star, demo)
+  return (
+    <>
+      <div data-star-card-head className="flex shrink-0 flex-col gap-3">
+        <div className="flex items-start gap-3">
+          <div className="shrink-0 pt-1">
+            <StarGlyph
+              state={starLook(star)}
+              size={40}
+              progress={star.progress}
+              recommended={Boolean(star.recommendation)}
+              reviewDue={star.reviewDue > 0}
+              breathe={!reducedMotion && Boolean(star.recommendation)}
+            />
+          </div>
+          <div className="flex min-w-0 flex-col gap-1">
+            <StarCardEyebrow map={map} star={star} />
+            <h1 id={STAR_TITLE_ID} className="m-0 t-title-1 t-name">
+              {star.name}
+            </h1>
+          </div>
+        </div>
+
+        <StarCardProgress star={star} demo={demo} />
+      </div>
+
+      {action && (
+        <div data-star-card-action className="shrink-0">
+          <StarCardPrimary star={star} action={action} chapter={chapter} />
+        </div>
+      )}
+
+      <StarCardDetails map={map} demo={demo} star={star} />
+    </>
   )
 }

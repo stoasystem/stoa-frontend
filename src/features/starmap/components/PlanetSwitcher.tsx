@@ -24,6 +24,7 @@ import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import type { PlanetBody } from '@/features/solarSystem/planetArt'
 import { planetOrMoon } from '@/features/solarSystem/subjectPlanet'
 import { cn } from '@/lib/utils'
+import { MotionGlide } from '@/motion'
 
 /** The planet a subject is drawn as; a subject without one is the moon. */
 export function subjectPlanet(subjectId: string, name: string): PlanetBody {
@@ -58,6 +59,7 @@ export function SubjectFold({
   room,
   drop = false,
   keepOut = false,
+  beside = '',
   children,
 }: {
   label: string
@@ -70,6 +72,8 @@ export function SubjectFold({
   drop?: boolean
   /** It stands over the open constellation: the canvas keeps stars and names off it. */
   keepOut?: boolean
+  /** What the block beside the planet is about: as that changes, and its width with it, the planet goes to its new place. */
+  beside?: string
   children?: ReactNode
 }) {
   const [open, setOpen] = useState(false)
@@ -119,7 +123,11 @@ export function SubjectFold({
   if (!current || others.length === 0) {
     return (
       <div data-subject-fold data-canvas-keepout={keepOut ? '' : undefined} className="flex min-w-0 items-center gap-3">
-        {!whole && glyph}
+        {!whole && (
+          <MotionGlide id={beside} role="heading" className="flex shrink-0">
+            {glyph}
+          </MotionGlide>
+        )}
         {children}
       </div>
     )
@@ -173,10 +181,12 @@ export function SubjectFold({
         </button>
       )}
       {!drop && !whole && (
-        <button {...trigger} className={cn(FOLD_TRIGGER, 'inline-flex shrink-0 items-center gap-1 rounded-[var(--corner-pill)] p-1 pr-2')}>
-          {glyph}
-          {chevron}
-        </button>
+        <MotionGlide id={beside} role="heading" className="flex shrink-0">
+          <button {...trigger} className={cn(FOLD_TRIGGER, 'inline-flex shrink-0 items-center gap-1 rounded-[var(--corner-pill)] p-1 pr-2')}>
+            {glyph}
+            {chevron}
+          </button>
+        </MotionGlide>
       )}
       {children}
       {!drop && whole && (

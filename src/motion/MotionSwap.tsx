@@ -1,27 +1,41 @@
 import { memo, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useMediaQuery } from '@/hooks/layout/useMediaQuery'
+import { BeforeChange } from './BeforeChange'
 import { reducedMs } from './paint'
 import { createProgress } from './progress'
 import { SWAP_ROLES, type SwapRole } from './roles'
+import { carry } from './settledBox'
 import { whenCopied } from './settle'
-import { smoothstep } from './shape'
+import { mix } from './shape'
+import { seen, shown, UNSEEN } from './words'
 
 /** What is on its way out stays as it was last. */
 const Kept = memo(function Kept({ children }: { live: boolean; children: ReactNode }) {
   return children
 }, (_, next) => !next.live)
 
-/** The new words only come up once the old ones are nearly gone: never two texts to read at once. */
-const UNSEEN = 0.3
-const seen = (value: number) => (value === 1 ? '' : String(smoothstep(UNSEEN, 1, value)))
+/** Which way it all goes: -1 on to the next, so to the left; 1 back; 0 not known. */
+type Way = -1 | 0 | 1
 
-function Layer({ live, first, role, onGone, className, children }: { live: boolean; first: boolean; role: SwapRole; onGone: () => void; className?: string; children: ReactNode }) {
+/** Kept in its own box, a line must not find itself a hair too long for it (px). */
+const HAIR = 0.1
+
+/** An id twice on a page is no id: what leaves keeps only those its own drawings use. */
+const NAMED = '[id]:not(svg *)'
+
+function Layer({ live, first, way, role, onGone, onElement, className, children }: { live: boolean; first: boolean; way: Way; role: SwapRole; onGone: () => void; onElement: (element: HTMLElement | null) => void; className?: string; children: ReactNode }) {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const element = useRef<HTMLDivElement>(null)
   const gone = useRef(onGone)
+  /** Where it is (px from its place), and the way it is on, over what is seen of the progress. */
+  const path = useRef({ x: 0, from: 0, to: 0, since: 0, until: 1 })
   const [progress] = useState(() => {
     const paint = () => {
+      const { from, to, since, until } = path.current
+      const at = since === until ? 1 : (shown(progress.value) - since) / (until - since)
+      path.current.x = mix(from, to, at)
       element.current?.style.setProperty('opacity', seen(progress.value))
+      carry(element.current, path.current.x, 0)
     }
     const progress = createProgress({
       onFrame: paint,
@@ -33,23 +47,42 @@ function Layer({ live, first, role, onGone, className, children }: { live: boole
     if (!first) progress.hold(0)
     return progress
   })
+  const latestWay = useRef(way)
   useLayoutEffect(() => {
     gone.current = onGone
+    latestWay.current = way
   })
+  // What leaves leaves its ids to what comes; back again, it has them back.
+  useLayoutEffect(() => {
+    const root = element.current
+    if (live || !root) return
+    const named = Array.from(root.querySelectorAll(NAMED), (each) => [each, each.id] as const)
+    for (const [each] of named) each.removeAttribute('id')
+    return () => {
+      for (const [each, id] of named) each.id = id
+    }
+  }, [live])
   useLayoutEffect(() => {
     const goal = live ? 1 : 0
-    const { words } = SWAP_ROLES[role]
+    const { words, shift } = SWAP_ROLES[role]
     if (progress.value === goal && !progress.running) return
-    element.current?.style.setProperty('opacity', seen(progress.value))
     // With no layout there is nothing to see: there at once.
     const laidOut = (element.current?.parentElement?.getBoundingClientRect().width ?? 0) > 0
     // Nor of one sent away again before it was ever seen: changed many times in a row, they do not pile up.
     if (!laidOut || (!live && progress.value <= UNSEEN)) {
       progress.hold(goal)
       element.current?.style.setProperty('opacity', live ? '' : '0')
+      carry(element.current, 0, 0)
       if (!live) gone.current()
       return
     }
+    const by = reducedMotion ? 0 : latestWay.current * shift
+    const since = shown(progress.value)
+    // Not seen yet, it comes from the other side; else on from where it is.
+    const from = live && since === 0 ? -by : path.current.x
+    path.current = { x: from, from, to: live ? 0 : by, since, until: goal }
+    element.current?.style.setProperty('opacity', seen(progress.value))
+    carry(element.current, from, 0)
     progress.to(goal, reducedMotion ? { linear: reducedMs() } : live ? words.come : words.go)
     return () => progress.halt()
   }, [live, progress, role, reducedMotion])
@@ -61,32 +94,100 @@ function Layer({ live, first, role, onGone, className, children }: { live: boole
         () => {
           progress.hold(live ? 1 : 0)
           element.current?.style.setProperty('opacity', live ? '' : '0')
+          carry(element.current, 0, 0)
           if (!live) gone.current()
         },
       ),
     [live, progress],
   )
   return (
-    <div ref={element} data-motion-swap={live ? 'in' : 'out'} className={className} inert={!live} aria-hidden={live ? undefined : true} style={live ? { position: 'relative' } : { position: 'absolute', inset: '0 0 auto', pointerEvents: 'none' }}>
+    <div
+      ref={(node) => {
+        element.current = node
+        onElement(node)
+      }}
+      data-motion-swap={live ? 'in' : 'out'}
+      className={className}
+      inert={!live}
+      aria-hidden={live ? undefined : true}
+      style={live ? { position: 'relative' } : { position: 'absolute', inset: '0 0 auto', pointerEvents: 'none' }}
+    >
       <Kept live={live}>{children}</Kept>
     </div>
   )
 }
 
+/** What leaves stays where it was on screen and as wide, however the place it stood in is laid out for what comes. */
+function keepInPlace(element: HTMLElement, was: DOMRect) {
+  const now = element.getBoundingClientRect()
+  if (!(was.width > 0) || !(now.width > 0)) return
+  const { style } = element
+  if (Math.abs(now.width - was.width) > 0.5) {
+    style.width = `${was.width + HAIR}px`
+    style.right = 'auto'
+  }
+  const { left, top } = element.getBoundingClientRect()
+  if (Math.abs(was.left - left) > 0.5) style.left = `${(Number.parseFloat(style.left) || 0) + was.left - left}px`
+  if (Math.abs(was.top - top) > 0.5) style.top = `${(Number.parseFloat(style.top) || 0) + was.top - top}px`
+}
+
 /**
  * Its content, changed for another in the same place: with another `id` the new
- * one comes as the old one goes, neither moved or stretched. The old one is out
- * of everyone's reach at once and takes no room; asked for again on its way
- * out, it comes back from there. The same `id` is the same content, updated.
+ * one comes as the old one goes, nothing stretched. The old one is out of
+ * everyone's reach at once and takes no room; asked for again on its way out,
+ * it comes back from there. The same `id` is the same content, updated.
+ *
+ * `order`: the ids as they follow one another from left to right. On to a later
+ * one the old goes a little to the left and the new comes from the right; back,
+ * the other way. One that is not in it only fades. Its parent has to be positioned.
  */
-export function MotionSwap({ id, role = 'companion', className, children }: { id: string; role?: SwapRole; className?: string; children: ReactNode }) {
+export function MotionSwap({ id, role = 'companion', order, className, children }: { id: string; role?: SwapRole; order?: readonly string[]; className?: string; children: ReactNode }) {
   // The one there now first, then those on their way out.
-  const [ids, setIds] = useState([id])
+  const [{ ids, way }, setNow] = useState<{ ids: string[]; way: Way }>({ ids: [id], way: 0 })
   const [first] = useState(id)
-  if (ids[0] !== id) setIds([id, ...ids.filter((each) => each !== id)])
-  return ids.map((each) => (
-    <Layer key={each} live={each === id} first={each === first && ids.length === 1} role={role} className={className} onGone={() => setIds((now) => now.filter((one) => one !== each || one === now[0]))}>
-      {children}
-    </Layer>
-  ))
+  if (ids[0] !== id) {
+    const from = order?.indexOf(ids[0]) ?? -1
+    const to = order?.indexOf(id) ?? -1
+    setNow({ ids: [id, ...ids.filter((each) => each !== id)], way: from < 0 || to < 0 ? 0 : to > from ? -1 : 1 })
+  }
+  const elements = useRef(new Map<string, HTMLElement>())
+  const live = useRef(id)
+  const were = useRef<[string, DOMRect][]>([])
+  useLayoutEffect(() => {
+    if (live.current === id) return
+    live.current = id
+    for (const [each, was] of were.current) {
+      const element = elements.current.get(each)
+      if (element && each !== id) keepInPlace(element, was)
+      // Back in the flow, as wide as that makes it.
+      else element?.style.removeProperty('width')
+    }
+    were.current = []
+  }, [id])
+  return (
+    <>
+      <BeforeChange
+        take={() => {
+          if (live.current !== id) were.current = Array.from(elements.current, ([each, element]) => [each, element.getBoundingClientRect()])
+        }}
+      />
+      {ids.map((each) => (
+        <Layer
+          key={each}
+          live={each === id}
+          first={each === first && ids.length === 1}
+          way={way}
+          role={role}
+          className={className}
+          onGone={() => setNow((now) => ({ ...now, ids: now.ids.filter((one) => one !== each || one === now.ids[0]) }))}
+          onElement={(element) => {
+            if (element) elements.current.set(each, element)
+            else elements.current.delete(each)
+          }}
+        >
+          {children}
+        </Layer>
+      ))}
+    </>
+  )
 }

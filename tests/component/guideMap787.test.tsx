@@ -329,7 +329,7 @@ describe('the steps', () => {
     await settle()
     press('data-guide-back')
     await at('map.light')
-    expect(q('[data-star-primary]')).toBeNull()
+    expect(q('[data-star-card]:not([data-motion-copy])')).toBeNull()
     await settle()
     press('data-guide-back')
     await at('map.card')

@@ -19,6 +19,8 @@ export const smoothstep = (from: number, to: number, value: number) => {
 
 /** With no origin to use, it fades and comes up by this much (px). */
 export const DRIFT = 24
+/** One that unfolds from its own top edge has this much of it there from the first (px): about its title. */
+export const HEAD = 72
 /** Room for the surface's own shadow around the clip as it arrives (px). */
 const BLEED = 40
 /** Room around the origin's twin for its focus ring (px). */

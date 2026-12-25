@@ -6,7 +6,7 @@ import { dismisses, DRAG_SLOP, offsetFor, pullFor, releaseSpeed, settleLevel, tr
 import { lastInputWasKey } from './input'
 import { createProgress } from './progress'
 import { MOTION_ROLES, type MotionRole, type MotionRoleSpec, type Spring } from './roles'
-import { clamp, DRIFT, growthAt, growthFrom, partsAt, presence, smoothstep, type Growth } from './shape'
+import { clamp, HEAD, DRIFT, growthAt, growthFrom, partsAt, presence, smoothstep, type Growth } from './shape'
 
 /** An element, by ref or looked up when it is needed. */
 export type MotionTarget = RefObject<HTMLElement | null> | (() => HTMLElement | null)
@@ -31,7 +31,7 @@ export type EngineOptions = {
   role: MotionRole
   open: boolean
   surface: MotionTarget
-  origin?: MotionTarget | 'bottom'
+  origin?: MotionTarget | 'bottom' | 'top'
   anchor?: string
   lead?: 'corner'
   backdrop?: MotionTarget | readonly MotionTarget[]
@@ -158,6 +158,8 @@ export function createSurfaceEngine(
   const spec = (): MotionRoleSpec => MOTION_ROLES[options().role]
   /** It grows out of its own bottom edge, by its height. */
   const rises = () => options().origin === 'bottom' && !options().reducedMotion
+  /** Its own top edge is there from the first: no line to carry along the clip. */
+  const topStays = () => options().lead === 'corner' || options().origin === 'top'
   /** As high as it is when open, or on its way between its levels. */
   const fullHeight = () => {
     const { levels } = options()
@@ -179,16 +181,17 @@ export function createSurfaceEngine(
     receded.clear()
     const box = root.getBoundingClientRect()
     if (!(box.width > 0) || !(box.height > 0)) return null
-    const from = origin === 'bottom' ? null : find(origin)
-    const home = from?.isConnected ? from.getBoundingClientRect() : null
+    const from = typeof origin === 'string' ? null : find(origin)
     const look = getComputedStyle(root)
+    const unfolds = origin === 'top'
+    const home = unfolds ? { left: box.left, right: box.right, top: box.top, bottom: box.top + HEAD, width: box.width, height: HEAD } : from?.isConnected ? from.getBoundingClientRect() : null
     const growth = growthFrom({
       surface: box,
       origin: home,
       viewport: { width: window.innerWidth, height: window.innerHeight },
       grows: spec().grows,
       radius: Number.parseFloat(look.borderTopLeftRadius) || 0,
-      originRadius: from ? Number.parseFloat(getComputedStyle(from).borderTopLeftRadius) || 0 : 0,
+      originRadius: unfolds || from ? Number.parseFloat((from ? getComputedStyle(from) : look).borderTopLeftRadius) || 0 : 0,
       corner: options().lead === 'corner',
     })
     const parts = (name: string) => Array.from(root.querySelectorAll<HTMLElement>(`[data-motion-part="${name}"]`))
@@ -252,8 +255,8 @@ export function createSurfaceEngine(
       if (come) progress.hold(1 - (1 - come) ** 3)
       animation.cancel()
     }
-    root.setAttribute('data-motion-moving', rises() ? 'height' : (options().lead ?? spec().grows))
-    if (scene.growth && !options().lead) hairline = carryHairline(root, scene.growth.inset.top)
+    root.setAttribute('data-motion-moving', rises() ? 'height' : topStays() ? 'corner' : spec().grows)
+    if (scene.growth && !topStays()) hairline = carryHairline(root, scene.growth.inset.top)
     return true
   }
 
@@ -276,7 +279,7 @@ export function createSurfaceEngine(
     }
     scene = next
     dropHairline()
-    if (next.growth && !options().lead) hairline = carryHairline(root, next.growth.inset.top)
+    if (next.growth && !topStays()) hairline = carryHairline(root, next.growth.inset.top)
     paint()
   }
 

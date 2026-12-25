@@ -40,6 +40,7 @@ const motion = useMotionSurface({ role: 'surface', open, surface, origin, backdr
 - **内容跟着哪里走**：默认浮层停在原位、从离来源最近的地方揭开。有标题、从上往下读的 `surface` 加 `lead: 'corner'`：内容随左上角一起移动，标题从头就在，右边和下边逐渐揭开。
 - **放在 portal 里**也行，浮层元素可以晚一次渲染才出现；途中换成另一个元素（换了 `key`）时，新的从同样的进度接着走。
 - **没有来源的底部弹层**（来源是画布上的一颗星）：`origin: 'bottom'`，从自己的下边沿长高，下边不动。浮层要固定在底部、`overflow: hidden`，高度由类名给（`h-full`），不要写行内 `height`。
+- **占了别的东西的位置**（星卡接替右上角那一叠）：`origin: 'top'`，从自己的上沿往下展开；让位的那一叠见「边上的文字换了」。
 - **由别的库摆位置**（Radix 菜单的 popper）：`placedLate`，等它摆好、第一次绘制之前再测量。
 - **拖动**：把 `motion.dragHandle` 展开到把手上，仅 `sheet` 有效。`detent` 让它先停在较低的一档，父组件再按那一档排版。`levels` 是能上下来回拖的两档：`low` / `high` 两个高度、现在在哪一档 `at`、松手后停哪档 `onSettle`；`at` 改变时高度自己过渡，从低档再往下拖就关闭。有 `levels` 的把手上可以有按钮，轻点仍是点击，拖完那一下不算点击。例：`src/features/starmap/components/StarSheet.tsx`，外层元素给出停稳后的高度，里层元素才是会动的那个。
 - **浮层里有和来源一样的东西**（Ask 的输入框）：`anchor` 给它的选择器，两者全程对齐；其中逐个对应的小件标 `data-motion-twin`。
@@ -94,6 +95,26 @@ const card = useFollowingHeight<HTMLElement>({ id: star.unitId, role: 'card' })
 - `takeCopy` 会先让正在换的内容到位，副本里不会有半透明的字。
 
 例子：`src/features/starmap/components/StarCard.tsx`、`StarSheet.tsx`（高度归 `sheet` 管，只用 `MotionSwap`）。
+
+## 边上的文字换了
+
+标题、标签、路径这类短文字说的是「你在哪」。换成别的内容时不要一帧切掉，也不要在组件里另写过渡，用下面几样（角色 `heading`）：
+
+```tsx
+<div className="relative">
+  <MotionSwap id={region} role="heading" order={regionsLeftToRight}>…标题一整块…</MotionSwap>
+</div>
+<MotionGlide id={region} role="heading">…旁边或下面的控件…</MotionGlide>
+<MotionAside away={cardOpen} role="aside">…给卡片让位的一叠…</MotionAside>
+```
+
+- **`MotionSwap` 的 `order`**：这些 `id` 从左到右的次序。换到后面的一个，旧字往左退一小段、新字从右边进来；换到前面的，反过来。次序要和画面走的方向一致（星座按画布上的次序，星按学习次序）。任何一个不在 `order` 里就只淡，不移动。距离是角色的 `shift`。外面一层要有定位（`relative`）：退场的那份钉在原来的位置和宽度上，新内容更宽更窄都不拉动它。退场的那份没有 `id`，页面上不会有重复的 `id`。
+- **`MotionGlide`**：文字的宽高变了，旁边的东西会被排到别处。`id` 和文字用同一个，它就从原来画着的地方滑过去；别的原因引起的移动（窗口改大小）不滑。
+- **`MotionAside`**：给别的浮层让位的一块。`away` 时当场 `hidden`（不卸载，状态还在），淡出的是一份副本；回来时当场就在，等让位的对象快没了才显出来。子元素可以和 `away` 在同一次渲染里一起去掉。
+- **给控件让位、摆取景的，用 `settledBox(element)` 量**，不用 `getBoundingClientRect`：它给的是排好的位置，不含还在走的那段；退场的旧字和副本给 `null`，不占地方。查找元素的选择器自己排除 `[data-motion-copy]`。
+- 接管这块地方的浮层用 `useMotionSurface({ role: 'surface', origin: 'top' })`：从自己的上沿往下展开，关闭时收回上沿，标题从头就在，里面什么都不移动。
+
+例子：`src/features/starmap/components/StarMapView.tsx`（星座页头、右上角一叠、路径）、`ConstellationNav.tsx`（两边的名字和箭头）、`StarCard.tsx`（`origin: 'top'`，换星时带 `order`）。
 
 ## 选中的标记沿路线走
 
