@@ -101,6 +101,7 @@ npm run dev -- --host 127.0.0.1 --port 5173
 - `lang=en|de|fr|it`；`progress=fresh|start|middle|done`：没学过 / 学完第一处、第二处在学 / 学到一半 / 全部学完。
 - `size=1440x900`：画布大小，宽度不到 768 用手机排法；`select=<n>` 选中第 n 处，`0` 不选。
 - `bare=1` 不显示台架自己的控件（截图用）；`card=0` 不显示页头、卡片和提问栏的占位。
+- `landing=1` 先播降落动画，「Land again」重播；再加 `at=<毫秒>` 停在那一刻，例如 `landing=1&at=1200`。系统关了动画时浏览器报告减弱动效，直接显示完成画面。
 
 排布规则由 `tests/component/planetSurface*859*` 对全部星座、四种语言、五种画布逐一检查；改了 `geometry/` 先跑它，再看四张缩略图页。
 

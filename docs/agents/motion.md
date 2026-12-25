@@ -141,6 +141,19 @@ igniteWords('star', now - at) // 旁边那句话的不透明度
 
 例子：`src/features/starmap/render/ignition.ts`（画），`src/features/starmap/engine/starMapEngine.ts` 的 `ignite`（计时），`src/features/starmap/lighting/LightingOverlay.tsx`（何时开始、旁边那句话）。画面上只有星座的行星、看不到那颗星时（学科星座树、小学档的路），光从行星背后亮起：`usePlanetGlow`（`src/features/starmap/lighting/usePlanetGlow.ts`）加类名 `.planet-glow`，行星的进度环在 `peak` 那一刻收进这颗星。
 
+## 自己拼起来的一幅画
+
+一幅画第一次出现时分几拍拼成（降落到星球）：页面照常画出完成的样子，把元素借给 `playSequence('landing', cast, onEnd)`（`src/motion/sequence.ts`）从起点动到原位。每一拍的时间、曲线和关键帧都在 `roles.ts` 的 `SEQUENCE_ROLES`；`cast` 按拍名给元素，同一拍有好几个时按给出的顺序一个接一个。
+
+- **播完或 `cancel()` 后什么都不留**，元素就是页面画的样子。`onEnd` 只在播完时调一次；跳过由组件自己决定，调 `cancel()`。
+- 由浏览器播放，不逐帧跑脚本。会动的东西各自是一张独立的图（一个 `<svg>`），只动 `transform` 和 `opacity`；画线（`strokeDashoffset`）会重绘，只用在小图上。
+- 在 `useLayoutEffect` 里开始，否则会先闪一下完成的画面。`canPlay()` 为假（jsdom、后台标签）或减弱动效时不要播，直接算完成。
+- 要停在某一刻截图：`getAnimations()` 里 `id` 是角色名的，全部 `pause()` 再设同一个 `currentTime`。
+
+之后还轻轻动着的小东西（交通工具起伏）用 `keepMoving('bob', elements)`，参数在 `IDLE_ROLES`；页面隐藏时它自己停，减弱动效时不要调用。它是常驻动效，占 `ATTN_MAX_LIVE` 的一个名额。
+
+例子：`src/features/starmap/surface/useLanding.ts`（计时、跳过）、`LandingScene.tsx`（分开的图）。
+
 ## 什么时候不加
 
 高频操作（换题、切标签、勾选）、键盘触发的切换、练习里的对错反馈前后：立即生效，或只用按压反馈。动效要说明「从哪来、到哪去」；说明不了的就不加。边打字边变的结果列表也不加：只有面板本身开、关时动。

@@ -283,3 +283,31 @@
   position: absolute;
   pointer-events: none;
 }
+
+/* The landing (`LandingScene.tsx`). Its timing is in `src/motion`. */
+.planet-landing {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.planet-landing__piece {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+}
+
+.planet-landing__piece[width='1'] {
+  overflow: visible;
+}
+
+/* A place comes up out of its foot, Murmi comes down onto its feet. */
+.planet-surface[data-landing] .planet-surface__place {
+  transform-origin: 50% 68%;
+}
+
+.planet-surface[data-landing] .planet-surface__murmi {
+  transform-origin: 50% 100%;
+}
