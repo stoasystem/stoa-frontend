@@ -99,8 +99,30 @@ type Props = {
 /**
  * Where the star map's corner buttons stand, and how they look. `place` puts them where they are clear of what
  * covers their corner: the panel's state is not the map's, so the panel says when it came, went or changed its height.
+ * `ceiling` is how high the panel may reach (viewport px) and still leave them room.
  */
-export type CornerSlot = { host: HTMLElement | null; buttonClass: string; place: () => void }
+export type CornerSlot = { host: HTMLElement | null; buttonClass: string; place: () => void; ceiling: () => number | null }
+
+/**
+ * The phone's drawer grows with the chat only as far as leaves the corner buttons room over it; the chat scrolls in
+ * what there is. Where that would leave less than the chat's own least height (a very low stage) it takes all the
+ * room it has, and the buttons step aside.
+ */
+function fitDrawer(drawer: HTMLElement, log: HTMLElement | null, ceiling: number | null) {
+  const form = drawer.querySelector('form')
+  const room = drawer.parentElement
+  let cap = ''
+  if (ceiling !== null && log && form && room && drawer.hasAttribute('data-lighthouse-drawer')) {
+    const most = Math.floor(room.getBoundingClientRect().bottom - ceiling)
+    const look = getComputedStyle(drawer)
+    // From the layout, not as painted: the same while the drawer is still coming up.
+    const least =
+      form.offsetTop + form.offsetHeight + (parseFloat(look.paddingBottom) || 0) + (drawer.offsetHeight - drawer.clientHeight) -
+      log.offsetHeight + (parseFloat(getComputedStyle(log).minHeight) || 0)
+    if (most >= least && most < room.clientHeight) cap = `${most}px`
+  }
+  if (drawer.style.maxHeight !== cap) drawer.style.maxHeight = cap
+}
 
 /** How long the folded chat stays on a phone once a lighthouse is set: the scroll to it, then four seconds. */
 export const TUCK_MS = 4600
@@ -129,6 +151,12 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
   const panel = useRef<HTMLElement>(null)
   /** Opened with its button; the time it opens by itself it is simply there. */
   const [asked, setAsked] = useState(false)
+  const log = useRef<HTMLDivElement>(null)
+  // Before the motion, which measures how high the drawer is to come up. After every render: a note or a lighthouse takes from the chat.
+  const ceiling = corner?.ceiling
+  useLayoutEffect(() => {
+    if (panel.current) fitDrawer(panel.current, log.current, ceiling?.() ?? null)
+  })
   // Out of its button, or on a phone up from the bottom, and back. Closed, it is gone at once: focus is on the
   // button while a copy goes home. Folded to its line, it only goes.
   const motion = useMotionSurface({
@@ -141,7 +169,6 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
     onClose: () => {},
   })
   const panelRef = useBothRefs<HTMLElement>(motion.surfaceRef, panel)
-  const log = useRef<HTMLDivElement>(null)
   const focusInput = useRef(false)
 
   const add = (entry: NewEntry) => {
@@ -196,6 +223,7 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
     if (!place || wide) return
     const element = panel.current
     const settle = () => {
+      if (element) fitDrawer(element, log.current, ceiling?.() ?? null)
       place()
       // No room left over a tall drawer, and the button that had the focus is hidden: the chat takes it.
       const held = document.activeElement
@@ -205,8 +233,10 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
     if (!element || typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(settle)
     observer.observe(element)
+    // The tree's box: a turned phone or a taller composer moves the drawer's room, not always its height.
+    if (element.parentElement) observer.observe(element.parentElement)
     return () => observer.disconnect()
-  }, [place, open, peek, tucked, wide])
+  }, [place, ceiling, open, peek, tucked, wide])
 
   const history = (list: Entry[]): ChatLine[] =>
     list

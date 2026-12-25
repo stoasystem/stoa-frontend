@@ -346,6 +346,19 @@ export function placeCornerControl(stage: HTMLElement, pair: HTMLElement | null,
   if (floor > 0 && origin.height - bottom - lane.height < topLine) pair.style.visibility = 'hidden'
 }
 
+/**
+ * How high a floor under the zoom pair may reach (viewport px) and still leave it, and the column beside it
+ * (`stackOverCorner`, tops level), room under the top line: over this `placeCornerControl` hides them. The
+ * pair goes up in whole pixels, so the pixel its `ceil` may take is left too. Null with no pair laid out.
+ */
+export function cornerCeiling(stage: HTMLElement, pair: HTMLElement | null): number | null {
+  const tall = pair?.getBoundingClientRect().height ?? 0
+  if (!(tall > 0)) return null
+  const origin = stage.getBoundingClientRect()
+  const topLine = parseFloat(getComputedStyle(stage).getPropertyValue('--starmap-top-line')) || 0
+  return origin.bottom + ZOOM_FLOOR_GAP - Math.floor(origin.height - tall - topLine)
+}
+
 /** 角上叠放的按钮（星座树的「一次看一座」在缩放这一对之上）彼此隔这么远，CSS px。 */
 export const CORNER_STACK_GAP = 10
 
@@ -765,6 +778,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     }
     engine.setKeepOut(boxes)
   }, [guideRoom, wide, stageSize.bottomInset, topLine])
+  const ceiling = useCallback(() => (stageRef.current ? cornerCeiling(stageRef.current, zoomPairRef.current) : null), [])
   useLayoutEffect(() => {
     const stage = stageRef.current
     if (!stage) return
@@ -1934,7 +1948,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             onOpen={(id) => {
               if (!openCluster(id)) engineRef.current?.focusRegion(id)
             }}
-            corner={{ host: cornerSlot, buttonClass: statusButton, place: placeOverlays }}
+            corner={{ host: cornerSlot, buttonClass: statusButton, place: placeOverlays, ceiling }}
             pick={treePick}
             onPickTaken={onTreePicked}
             onAcross={onTreeAcross}
