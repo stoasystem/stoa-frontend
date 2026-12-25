@@ -1,0 +1,285 @@
+/*
+ * The colours of the planets' grounds (stoa-frontend#859), the same flat
+ * palette as the solar-system home: what the home already has a token for is
+ * that token, the rest are its steps in between. The drawings under `art/` and
+ * the ground use the names, so one drawing serves whichever planet it stands on.
+ */
+.planet-surface {
+  --ground-shade: var(--planet-shade);
+  --ground-paper: #FFFDF6;
+  --ground-moon: var(--planet-moon-base);
+  --ground-moon-spot: var(--planet-moon-band);
+
+  /* Learned: a landform's gold from the foot up, each with its shaded side. */
+  --ground-gold-foot: #DE9F38;
+  --ground-gold-foot-shade: #B87826;
+  --ground-gold-mid: #EFC055;
+  --ground-gold-mid-shade: #CD9138;
+  --ground-gold-top: #F8DE97;
+  --ground-gold-top-shade: #E2BB5E;
+  --ground-gold-far: #D8A548;
+  --ground-gold-far-shade: #BC8433;
+  --ground-gold-pale: #FFF3CF;
+  --ground-gold-road: #F0BE4A;
+  --ground-gold-stem: #7A5A1E;
+
+  --ground-flag: var(--planet-mars-base);
+  --ground-pole: #3B2F1C;
+  --ground-trunk: #5B4630;
+  --ground-leaf: var(--planet-earth-spot);
+  --ground-leaf-light: #5C9869;
+  --ground-pine: #3F7550;
+  --ground-stone: #A9A79C;
+  --ground-stone-shade: #85847B;
+  --ground-crystal: #C4DCFF;
+  --ground-crystal-shade: #8FA6D6;
+  --ground-craft: #9AA3CF;
+  --ground-craft-shade: #6C76A8;
+  --ground-wood: #A5633F;
+  --ground-metal: var(--planet-ice);
+  --ground-panel: #4C6FA5;
+  --ground-axle: #3A2A2E;
+  --ground-hub: var(--planet-moon-base);
+  --ground-water: #8FC0EC;
+  --ground-lava: #E8743B;
+  --ground-bolt: #FFF3B8;
+  --ground-snow: #E8EEF9;
+  --ground-snow-shade: #B7C4E0;
+  --ground-moss: #82BA8B;
+
+  position: relative;
+  overflow: hidden;
+  background: var(--sky);
+  color: var(--on-sky-text);
+}
+
+/* Slate rock on a green land in a blue sea. */
+.planet-surface[data-planet='earth'] {
+  --ground-rock-foot: #3B4464;
+  --ground-rock-foot-shade: #2A3150;
+  --ground-rock-mid: #566189;
+  --ground-rock-mid-shade: #3F4869;
+  --ground-rock-top: #7D8AB4;
+  --ground-rock-top-shade: #5B678F;
+  --ground-cloud: var(--planet-ice);
+  --ground-cloud-shade: #D3DCE6;
+  --ground-ridge-far: #2A4672;
+  --ground-ridge-near: #3A6295;
+  --ground-sea: var(--planet-earth-base);
+  --ground-wave: #7FA6D6;
+  --ground-band-edge: var(--planet-earth-dark);
+  --ground-band-rim: var(--planet-ice);
+  --ground-band: #4474AD;
+  --ground-shelf: #7BA6D3;
+  --ground-shelf-far: #5A89C0;
+  --ground-cliff: #3C6E4B;
+  --ground-beach: var(--planet-venus-light);
+  --ground-top: var(--planet-earth-band);
+  --ground-mid: #78B282;
+  --ground-up: #86BE8F;
+  --ground-peak: #97C99D;
+  --ground-tuft: var(--planet-earth-spot);
+  --ground-hill: #5C9869;
+  --ground-road: #2C5138;
+  --ground-dot: var(--planet-earth-dark);
+}
+
+/* Ice crystals on pale rings of sand. */
+.planet-surface[data-planet='saturn'] {
+  --ground-rock-foot: #474C7C;
+  --ground-rock-foot-shade: #353962;
+  --ground-rock-mid: #686DA6;
+  --ground-rock-mid-shade: #50558A;
+  --ground-rock-top: #9A9FD0;
+  --ground-rock-top-shade: #787DB4;
+  --ground-cloud: var(--planet-ice);
+  --ground-cloud-shade: #D9D6CB;
+  --ground-ridge-far: #7D6844;
+  --ground-ridge-near: #957C50;
+  --ground-sea: var(--planet-saturn-band);
+  --ground-wave: #DCC799;
+  --ground-band-edge: var(--planet-saturn-dark);
+  --ground-band-rim: var(--planet-saturn-light);
+  --ground-band: #B89C6C;
+  --ground-shelf: #D9C393;
+  --ground-shelf-far: #CDB483;
+  --ground-cliff: #8F7850;
+  --ground-beach: #F8EFD6;
+  --ground-top: #E6D5AC;
+  --ground-mid: #EEE1BF;
+  --ground-up: #F4E9CD;
+  --ground-peak: #F9F1DC;
+  --ground-tuft: #D3BC8A;
+  --ground-hill: #D0B27C;
+  --ground-hill-shade: #A98A58;
+  --ground-crater: var(--planet-saturn-base);
+  --ground-road: #6B5735;
+  --ground-dot: #8F7850;
+  --ground-ring: #4A4536;
+  --ground-ring-inner: #35322A;
+}
+
+/* Rust. */
+.planet-surface[data-planet='mars'] {
+  --ground-rock-foot: #5A2F35;
+  --ground-rock-foot-shade: #43222A;
+  --ground-rock-mid: #7F454C;
+  --ground-rock-mid-shade: #62333A;
+  --ground-rock-top: #AB6963;
+  --ground-rock-top-shade: #884D4C;
+  --ground-cloud: #EFCDB6;
+  --ground-cloud-shade: #DBA98B;
+  --ground-ridge-far: #5E2C22;
+  --ground-ridge-near: var(--planet-mars-dark);
+  --ground-sea: var(--planet-mars-band);
+  --ground-wave: #BE7152;
+  --ground-band-edge: var(--planet-mars-dark);
+  --ground-band-rim: var(--planet-mars-cap);
+  --ground-band: #964B33;
+  --ground-shelf: #B46344;
+  --ground-shelf-far: #A95A3E;
+  --ground-cliff: #743626;
+  --ground-beach: #F3D2BB;
+  --ground-top: #D98F6C;
+  --ground-mid: #DF9A78;
+  --ground-up: #E8AC8B;
+  --ground-peak: #F1C0A2;
+  --ground-tuft: #C97B59;
+  --ground-hill: var(--planet-mars-base);
+  --ground-hill-shade: #97492F;
+  --ground-crater: #B9603F;
+  --ground-road: #5E2A1E;
+  --ground-dot: #5E2A1E;
+}
+
+/* Land is cloud, over bands of storm. */
+.planet-surface[data-planet='jupiter'] {
+  --ground-rock-foot: #4A3550;
+  --ground-rock-foot-shade: #36263C;
+  --ground-rock-mid: #6C4E70;
+  --ground-rock-mid-shade: #533B57;
+  --ground-rock-top: #9A7A98;
+  --ground-rock-top-shade: #7A5D79;
+  --ground-cloud: #FBF3E6;
+  --ground-cloud-shade: #E3C6A6;
+  --ground-ridge-far: #8A5C3E;
+  --ground-ridge-near: var(--planet-jupiter-band);
+  --ground-sea: var(--planet-jupiter-base);
+  --ground-wave: var(--planet-jupiter-light);
+  --ground-band-edge: var(--planet-jupiter-dark);
+  --ground-band-rim: var(--planet-jupiter-light);
+  --ground-band: var(--planet-jupiter-band);
+  --ground-shelf: #D7AE88;
+  --ground-shelf-far: #C8976C;
+  --ground-cliff: #A97449;
+  --ground-under: #EBD3B6;
+  --ground-beach: #FDF7EC;
+  --ground-top: #FBF3E6;
+  --ground-mid: #F7EBD9;
+  --ground-up: #F2E0C8;
+  --ground-peak: #F7EBD9;
+  --ground-tuft: #E3C6A6;
+  --ground-hill: #DDBD98;
+  --ground-road: #7E5236;
+  --ground-dot: #7E5236;
+  --ground-moon-io: #E0C45C;
+  --ground-moon-io-spot: #B8863A;
+  --ground-moon-europa: #E6E2D6;
+  --ground-moon-europa-spot: #B98A6A;
+  --ground-moon-callisto: #A89A8A;
+  --ground-moon-callisto-spot: #7C6F62;
+}
+
+/* An archipelago's shallow water. */
+.planet-surface[data-archipelago] {
+  --ground-lagoon: #6FA6DA;
+  --ground-lagoon-shelf: #8DBCE6;
+}
+.planet-surface[data-archipelago][data-planet='saturn'] {
+  --ground-lagoon: #D6C194;
+  --ground-lagoon-shelf: #E3D2A9;
+}
+.planet-surface[data-archipelago][data-planet='mars'] {
+  --ground-lagoon: #B9684A;
+  --ground-lagoon-shelf: #C87B5B;
+}
+.planet-surface[data-archipelago][data-planet='jupiter'] {
+  --ground-lagoon: #DDB994;
+  --ground-lagoon-shelf: #E6C8A8;
+}
+
+.planet-surface__scroll {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.planet-surface__sky,
+.planet-surface__ground {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: block;
+}
+
+.planet-surface__places {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.planet-surface__place {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-card);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* The site's own ring, in ink: gold would not show on sand, nor on what is learned. */
+.planet-surface__place:focus-visible {
+  outline-color: var(--planet-shade);
+}
+
+.planet-surface__place > svg {
+  position: absolute;
+  inset: 0 auto auto 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.planet-surface__selected {
+  opacity: 0;
+}
+
+.planet-surface__place[aria-pressed='true'] .planet-surface__selected {
+  opacity: 1;
+}
+
+.planet-surface__name {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  border-radius: 14px;
+  background: var(--sky-card);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--planet-shade) 28%, transparent);
+  font-family: var(--font-system);
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.planet-surface__place[aria-pressed='true'] .planet-surface__name {
+  background: var(--ground-paper);
+  color: var(--on-sky-button-text);
+}
+
+.planet-surface__murmi {
+  position: absolute;
+  pointer-events: none;
+}
