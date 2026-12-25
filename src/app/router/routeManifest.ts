@@ -702,9 +702,40 @@ export function teacherPathForLegacyAddress(pathname: string | undefined): strin
 
 const toTeacher = ({ pathname }: LegacyRedirectInput) => teacherPathForLegacyAddress(pathname)
 
+/*
+ * The weekly report email links `/parent/children/<id>/reports/<week>`
+ * (stoa-backend `_parent_portal_link`), an address no page ever answered; the
+ * report page names the week in its query. The emails already sent keep their
+ * link, so it forwards. The week is its Monday, `YYYY-MM-DD`.
+ */
+const REPORT_WEEK = /^\d{4}-\d{2}-\d{2}$/
+
+/** A day the calendar has: `2026-02-31` has the shape, but no report. */
+function isCalendarDay(value: string): boolean {
+  if (!REPORT_WEEK.test(value)) return false
+  const day = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(value)
+}
+
+/**
+ * A child's weekly report, `/parent/children/<id>/report?week=<Monday>`; the
+ * latest one when the week is not a day, and the parent's home when there is
+ * no id. A child's id has a conversation id's shape.
+ */
+export function childReportPathFor(childId: unknown, week?: unknown): string {
+  const id = typeof childId === 'string' ? childId.trim() : ''
+  if (!CONVERSATION_ID.test(id)) return roleHomePaths.parent
+  const day = typeof week === 'string' ? week.trim() : ''
+  const report = `/parent/children/${encodeURIComponent(id)}/report`
+  return isCalendarDay(day) ? `${report}?week=${encodeURIComponent(day)}` : report
+}
+
+const toChildReport = ({ params }: LegacyRedirectInput) => childReportPathFor(params.childId, params.week)
+
 export const legacyRedirects: readonly LegacyRedirect[] = [
   { from: '/planet/*', to: toMap, access: STUDENT, carryContext: true, decision: '#72 §8' },
   { from: `${LEGACY_TEACHER_HOME}/*`, to: toTeacher, access: TEACHER, carryContext: true, decision: '#69 §1' },
+  { from: '/parent/children/:childId/reports/:week', to: toChildReport, access: PARENT, decision: '#790' },
   { from: '/learn/*', to: '/', access: STUDENT, decision: '#13 §2' },
   { from: '/dashboard', to: '/', access: STUDENT, decision: '#13 §2' },
   { from: '/practice/*', to: '/', access: STUDENT, decision: '#13 §2' },
