@@ -19,6 +19,8 @@ import { clamp, DRIFT, mix, smoothstep, type Rect } from './shape'
 /** Nearer than this (px) and slower than this (px/ms) it is there. */
 const NEAR = 0.1
 const SLOW = 0.004
+/** Less of it than this is not seen. */
+const UNSEEN = 0.02
 /** Room for the surface's own shadow around the cut (px), back over the last of the way. */
 const BLEED = 40
 
@@ -150,7 +152,8 @@ export function createTraveller(options: () => TravelOptions) {
       Object.assign(shown, stepTowards(shown.value, shown.velocity, shown.goal, pace, dt))
       if (Math.abs(shown.goal - shown.value) > 0.01) there = false
     }
-    if (there) {
+    // Home once nothing of it is seen any more, not after the last of the spring.
+    if (there || (phase === 'home' && opacity() < UNSEEN)) {
       arrive()
       return
     }

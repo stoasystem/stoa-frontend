@@ -374,6 +374,8 @@ for (const { name, size } of [
     await expect(page.locator('[data-guide-layer]')).toHaveCount(0)
     const star = (await page.locator('[data-starmap-help-button]').boundingBox())!
     const last = ((await page.evaluate('window.bubbleFrames')) as Frame[]).at(-1)!
-    expect(Math.hypot(last.x - star.x, last.y - star.y)).toBeLessThan(60)
+    // All the way in, and faded there: not taken off the page on its way. With room for a slow machine's last frame or two (48 ms each).
+    expect(last.opacity, 'faded into the star').toBeLessThan(0.25)
+    expect(Math.hypot(last.x - star.x, last.y - star.y), 'at the star').toBeLessThan(24)
   })
 }

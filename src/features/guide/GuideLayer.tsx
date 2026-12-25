@@ -63,13 +63,6 @@ function covered(overAsk: boolean): boolean {
   return drawnAll(DIALOGS).some((dialog) => !dialog.closest('[data-guide-layer]') && !(overAsk && dialog.closest('[data-ask-surface]')))
 }
 
-/** The star takes the bubble in. */
-function starTakesIt() {
-  const star = document.querySelector('[data-starmap-help-star]')
-  star?.classList.add('attn-pop')
-  star?.addEventListener('animationend', () => star.classList.remove('attn-pop'), { once: true })
-}
-
 /** Marks what is ringed; the one before fades as the new one comes (`askGuide.css`). */
 function createRing() {
   let ringed: readonly HTMLElement[] = []
@@ -165,6 +158,8 @@ function Bubble({ says, live, onGone }: { says: GuideBubbleProps; live: boolean;
     let timer = 0
     let frame = 0
     let open = false
+    /** On its way off the page: it is gone once it is there, not when next looked at. */
+    let leaving = false
     let resized = false
     let goneAt: number | null = null
     let last: { stage: string; left: number; bottom: number } | null = null
@@ -182,12 +177,13 @@ function Bubble({ says, live, onGone }: { says: GuideBubbleProps; live: boolean;
       stepAside([])
       if (!open) return
       open = false
+      leaving = true
       last = null
       setPlaced(null)
       setUp(false)
       const focused = bubble!.contains(document.activeElement)
       traveller.home(into, () => {
-        if (into && !latest.current.reducedMotion) starTakesIt()
+        leaving = false
         if (!latest.current.live) latest.current.onGone()
       })
       if (into instanceof HTMLElement && focused) into.focus({ preventScroll: true })
@@ -203,7 +199,7 @@ function Bubble({ says, live, onGone }: { says: GuideBubbleProps; live: boolean;
         if (running && open && now - goneAt < HAND_OVER_MS) return true
         const was = open
         leave(running ? null : document.querySelector(STAR))
-        if (!was) latest.current.onGone()
+        if (!was && !leaving) latest.current.onGone()
         return false
       }
       goneAt = null
@@ -309,6 +305,7 @@ function Bubble({ says, live, onGone }: { says: GuideBubbleProps; live: boolean;
       const under = { left: place.left, top: place.top + size.height, width: size.width, height: ROOM_TO_GROW }
       const up = stands ? dock !== 'header' : under.top + under.height > window.innerHeight || !standsClear(under, at, clear, way)
       traveller.to(place, { origin, up })
+      leaving = false
       arrived()
       open = true
       step.placed = !pushed
