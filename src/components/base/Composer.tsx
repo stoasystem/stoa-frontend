@@ -7,6 +7,7 @@ import { IconButton } from '@/components/base/IconButton'
 import { cursorOf, type ComposerCursor } from '@/components/base/composerCursor'
 import { COMPOSER } from '@/components/base/sizes'
 import * as Menu from '@radix-ui/react-dropdown-menu'
+import { DropdownMenu, DropdownMenuPanel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useVoiceRecording, type VoiceInput } from '@/components/base/useVoiceRecording'
 import { dictationPlatform } from '@/lib/dictationPlatform'
 import { clockOf, insertAtCursor, MAX_RECORDING_SECONDS } from '@/lib/voiceRecording'
@@ -352,14 +353,15 @@ export function Composer({
     />
   )
   const add = choices && actions.length === 1 ? addButton : actions.length > 0 && (
-    <Menu.Root modal={false}>
-      <Menu.Trigger asChild disabled={disabled}>
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild disabled={disabled}>
         {addButton}
-      </Menu.Trigger>
+      </DropdownMenuTrigger>
       {/* Not in a portal: in the composer's own surface, so it takes the
         * panel's colours (on the sky, dark) rather than the page's. The sky's
         * surface is glass; laid over the ground, it hides what is under it. */}
-      <Menu.Content
+      <DropdownMenuPanel
+        portal={false}
         side="top"
         align="start"
         sideOffset={8}
@@ -377,8 +379,8 @@ export function Composer({
             <span className="min-w-0">{action.label}</span>
           </Menu.Item>
         ))}
-      </Menu.Content>
-    </Menu.Root>
+      </DropdownMenuPanel>
+    </DropdownMenu>
   )
   const send = (
     <IconButton

@@ -17,6 +17,8 @@ type PageHeaderProps = {
  * Every page built before the redesign takes its title from here, so this
  * restyles their headers in one place -- the public pages (support, terms,
  * privacy, onboarding) included, so the title takes no per-page classes.
+ * On a phone it is 28 and hyphenated: at 34 "Datenschutzerklärung" (346 px)
+ * is wider than a 375 screen leaves it.
  */
 export function PageHeader({
   title,
@@ -37,8 +39,8 @@ export function PageHeader({
           </p>
         )}
         <h1
-          className="m-0 break-words text-ink"
-          style={{ font: 'var(--t-large)', letterSpacing: 'var(--t-large-tracking)' }}
+          className="m-0 break-words hyphens-auto text-ink [font:var(--t-large)] max-sm:text-[28px] max-sm:leading-[1.2]"
+          style={{ letterSpacing: 'var(--t-large-tracking)' }}
         >
           {title}
         </h1>

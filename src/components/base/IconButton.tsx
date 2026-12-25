@@ -18,10 +18,10 @@ export type IconButtonVariant = 'plain' | 'tinted' | 'filled' | 'gray'
 export type IconButtonSize = keyof typeof ICON_BUTTON_SIZES
 
 const variantClasses: Record<IconButtonVariant, string> = {
-  plain: 'bg-transparent text-caption group-hover:bg-fill',
-  tinted: 'bg-accent-tint text-accent group-hover:bg-[color-mix(in_srgb,var(--accent-tint),black_8%)]',
-  filled: 'bg-accent text-on-accent group-hover:bg-accent-pressed',
-  gray: 'bg-fill text-caption group-hover:bg-[color-mix(in_srgb,var(--fill),black_8%)]',
+  plain: 'bg-transparent text-caption group-hover:bg-fill group-active:bg-fill',
+  tinted: 'bg-accent-tint text-accent group-hover:bg-[color-mix(in_srgb,var(--accent-tint),black_8%)] group-active:bg-[color-mix(in_srgb,var(--accent-tint),black_8%)]',
+  filled: 'bg-accent text-on-accent group-hover:bg-accent-pressed group-active:bg-accent-pressed',
+  gray: 'bg-fill text-caption group-hover:bg-[color-mix(in_srgb,var(--fill),black_8%)] group-active:bg-[color-mix(in_srgb,var(--fill),black_8%)]',
 }
 
 export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
@@ -55,7 +55,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       className={cn(
         // The ring goes on the drawn face, not on a larger hit box around it.
         'group relative inline-flex shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 focus-visible:outline-none',
-        'disabled:pointer-events-none disabled:opacity-[var(--disabled-opacity)]',
+        'disabled:pointer-events-none disabled:opacity-[var(--disabled-opacity)] aria-disabled:opacity-[var(--disabled-opacity)]',
         className,
       )}
       style={{ width: hit, height: hit, ...style }}

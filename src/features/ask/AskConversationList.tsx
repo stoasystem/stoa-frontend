@@ -126,6 +126,7 @@ export function AskEmptyState({
             <Button
               variant="tinted"
               size="small"
+              reach
               // A long example (German on a phone) wraps rather than lose its end: it is the question sent.
               className="max-w-full whitespace-normal text-center leading-snug"
               style={{ height: 'auto', minHeight: BUTTON_SIZES.small.height, paddingBlock: 7 }}

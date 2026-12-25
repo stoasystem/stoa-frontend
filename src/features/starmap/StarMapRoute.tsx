@@ -27,14 +27,12 @@ import { FindStarBubble } from '@/features/starmap/findStar/FindStarBubble'
 import { useFindStar } from '@/features/starmap/findStar/useFindStar'
 import { chapterPath } from '@/features/chapter/useChapter'
 import { CarouselLandingBubble, jumpFromCarousel } from '@/features/starmap/onboarding/CarouselLanding'
-import { ClusterHintBubble, useClusterHint } from '@/features/starmap/onboarding/ClusterHint'
 import { isNewcomer } from '@/features/starmap/onboarding/firstLanding'
 import { FirstLandingBubble } from '@/features/starmap/onboarding/FirstLandingBubble'
 import { findOwnExamples } from '@/features/starmap/onboarding/findOwnStar'
 import { useFirstRunGate, type FirstRunReturn } from '@/features/starmap/onboarding/firstRunGate'
 import { useFirstLanding } from '@/features/starmap/onboarding/useFirstLanding'
 import { useFirstReveal } from '@/features/starmap/onboarding/useFirstReveal'
-import { useZoomHint } from '@/features/starmap/onboarding/ZoomHint'
 import { ContextTipBubble, useContextTip } from '@/features/starmap/onboarding/ContextTips'
 import { starRelations } from '@/features/starmap/components/StarCard'
 import { resetTips } from '@/features/starmap/onboarding/shownOnce'
@@ -120,7 +118,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const offerExamples = useAskStore((state) => state.offerExamples)
   // Reviews due: Murmi whistles in a corner, and a tap flies to the star with the most cards due (#593).
   const reminder = useReviewReminder(map, ownerId, student, { hold: provisional })
-  // A lighting moment on the map: the clusters' hint waits for it (#747).
+  // A lighting moment on the map: the contextual tips and the start-here line wait for it.
   const [lightingBusy, setLightingBusy] = useState(false)
   // A star picked -- by a tap, a link, a hint, a card from Ask -- loads its small stars if it has none yet;
   // with none picked, the stars around where the student last practised in the galaxy in focus (#503).
@@ -139,36 +137,24 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const landedAt = useRef(location.pathname)
   const onFirstFrame = useCallback(() => markLoginFirstScreenReady(landedAt.current), [])
 
-  // The zoom hint (#756): each of its lines goes once the student has done what it says.
-  const zoomHint = useZoomHint(ownerId)
-  const zoomChose = zoomHint.chose
   // A nebula or star lives under its own galaxy's route: one sky, so it may be another subject's.
   const onNavigate = useCallback(
     (next: LayerTarget) => {
-      zoomChose(next, routeTarget)
       navigate({ pathname: pathForTarget(next.layer === 'map' ? map.subject.subjectId : subjectOfNebula(map, next.nebulaId), next), search: location.search })
     },
-    [navigate, map, location.search, zoomChose, routeTarget],
+    [navigate, map, location.search],
   )
   // A star cluster chosen on the whole view (#747): its route scene, over the map; the sky stays the step back.
-  // The clusters' hint has done its job then.
-  const hintOpened = useRef<() => void>(() => {})
-  // A newcomer's landing on a sky of clusters (#769) stands in for the hint: once it is over, so is the hint.
-  const hintDone = useRef<() => void>(() => {})
-  const zoomWentIn = zoomHint.wentIn
   const landingCluster = first.cluster
   const openLandingCluster = first.openCluster
   // `star`: opened on that star (the carousel's primary button), its card open.
   // A newcomer's "Start" there goes straight into that star's chapter instead, the landing over.
   const onOpenCluster = useCallback(
     (id: string, star?: string) => {
-      hintOpened.current()
-      zoomWentIn()
       const starting = star ? map.stars.find((s) => s.unitId === star) : undefined
       // In the design preview only the demo knowledge point has a chapter, as on the star's card.
       const intoChapter = starting !== undefined && isNewcomer(map) && !(demo && starting.chapter.lessonCount === 0)
       if (landingCluster) {
-        hintDone.current()
         // The recommended star's cluster opens on that star, its card open.
         if (openLandingCluster(id, star, intoChapter)) return
       }
@@ -181,13 +167,8 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
       if (star) query.set('star', star)
       navigate({ pathname: clusterPath(subjectOfNebula(map, id), id), search: star ? `?${query}` : location.search }, { state })
     },
-    [navigate, map, demo, location.search, zoomWentIn, landingCluster, openLandingCluster],
+    [navigate, map, demo, location.search, landingCluster, openLandingCluster],
   )
-  const firstDismiss = first.dismiss
-  const dismissLanding = useCallback(() => {
-    hintDone.current()
-    firstDismiss()
-  }, [firstDismiss])
   // Back from a scene, focus goes back to the cluster it opened, when nothing else has it.
   const openedCluster = useRef<string | null>(null)
   useEffect(() => {
@@ -216,19 +197,9 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   // One Murmi bubble on the map at a time: the reminder gives way to the first landing and to finding a star.
   const firstLandingUp = Boolean((first.cluster && !findStar.path) || (firstReveal.star && firstReveal.next))
   const findStarUp = Boolean(findStar.star && findStar.first && !firstReveal.target)
-  // The star clusters' hint (#747): once per account, on the whole view, after every first-run screen and Murmi above.
-  const hint = useClusterHint(map, ownerId, {
-    hold: provisional,
-    blocked: routeTarget.layer !== 'map' || firstLandingUp || findStarUp || lightingBusy || Boolean(firstReveal.target),
-  })
-  const hintUp = hint.clusterId !== null
-  useEffect(() => {
-    hintOpened.current = hintUp ? hint.opened : () => {}
-    hintDone.current = hint.dismiss
-  }, [hintUp, hint.opened, hint.dismiss])
-  const reminderBubble = !firstLandingUp && !findStarUp && !hintUp ? reminder.star : null
+  const reminderBubble = !firstLandingUp && !findStarUp ? reminder.star : null
   // Not with a star chosen either: its card or sheet has that side of the map.
-  const reminderCorner = !firstLandingUp && !findStarUp && !hintUp && !reminder.star && routeTarget.layer !== 'star' ? reminder.mood : null
+  const reminderCorner = !firstLandingUp && !findStarUp && !reminder.star && routeTarget.layer !== 'star' ? reminder.mood : null
   // 卡 137：一个学科一颗都没开始时，首次进全景提示从哪个星座的哪颗星开始；首次落地与 Murmi 在时让路。
   // 卡 138 A：跳到一个星座区（搜索、星座列表）。只给区：回到那一科的第 1 级，转盘转到它；带星：拉近到那座并选中那颗星。
   // 卡 139：从首页行星进来时带着推荐起点那座星座，转盘先停在它。
@@ -264,7 +235,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
     [navigate, jumpSearch],
   )
   const startHere = useStartHere(map, ownerId, {
-    blocked: provisional || sceneUp || routeTarget.layer !== 'map' || firstLandingUp || findStarUp || hintUp || Boolean(reminderBubble) || lightingBusy || Boolean(firstReveal.target),
+    blocked: provisional || sceneUp || routeTarget.layer !== 'map' || firstLandingUp || findStarUp || Boolean(reminderBubble) || lightingBusy || Boolean(firstReveal.target),
   })
   // The first star lit, back on the whole view: the carousel turns to the next star's constellation, Murmi beside that star.
   const revealRegion = canvasLevel === 1 && firstReveal.star && firstReveal.next ? firstReveal.star.nebulaId : null
@@ -285,7 +256,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const prerequisitesTip = useContextTip('prerequisitesTip', ownerId)
   const reviewTip = useContextTip('reviewTip', ownerId)
   const tipsHeld =
-    !student || provisional || firstLandingUp || findStarUp || hintUp || Boolean(reminderBubble) || lightingBusy || Boolean(firstReveal.target) || Boolean(startHere.pick)
+    !student || provisional || firstLandingUp || findStarUp || Boolean(reminderBubble) || lightingBusy || Boolean(firstReveal.target) || Boolean(startHere.pick)
   // The level the map shows: a star chosen is level 3, a region asked for at least level 2 while the camera flies there.
   const viewLevel = routeTarget.layer === 'star' ? 3 : routeTarget.layer === 'nebula' ? Math.max(2, canvasLevel) : canvasLevel
   const tipStar = routeTarget.layer === 'star' ? map.stars.find((star) => star.unitId === routeTarget.unitId) : undefined
@@ -303,9 +274,6 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
     if (contextTip === 'reviewTip') reviewTipDone()
     openReview()
   }, [contextTip, reviewTipDone, openReview])
-  // The zoom hint's line (#756) waits for every first-run screen, Murmi bubble, tip and lighting moment above.
-  // Nor on a sky not confirmed yet (#757): nothing guiding shows on the last sky kept.
-  const zoomGuide = provisional || sceneUp || firstLandingUp || findStarUp || hintUp || reminderBubble || lightingBusy || firstReveal.target || contextTip ? null : zoomHint.guide
 
   if (status === 'pending') return <StarMapLoading />
   if (status === 'error') return <StarMapError onRetry={retry} />
@@ -317,7 +285,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   }
 
   const sky = (
-    <StarMapView demo={demo} map={stage.map} target={firstReveal.target ?? findStar.target ?? (reminderBubble ? reminder.target : null) ?? stage.target} path={findStar.path} marked={reminderBubble?.unitId ?? null} markCluster={landingRegion} treeAside={revealRegion !== null} onNavigate={onNavigate} land={stage.land} onFirstFrame={onFirstFrame} onCentreGalaxy={onCentreGalaxy} onOpenCluster={onOpenCluster} guide={zoomGuide} onEnterNebula={zoomWentIn} foveate={search.has('foveation') ? foveationFrom(search) : false}
+    <StarMapView demo={demo} map={stage.map} target={firstReveal.target ?? findStar.target ?? (reminderBubble ? reminder.target : null) ?? stage.target} path={findStar.path} marked={reminderBubble?.unitId ?? null} markCluster={landingRegion} treeAside={revealRegion !== null} onNavigate={onNavigate} land={stage.land} onFirstFrame={onFirstFrame} onCentreGalaxy={onCentreGalaxy} onOpenCluster={onOpenCluster} foveate={search.has('foveation') ? foveationFrom(search) : false}
       focusRegionId={viewRegionId} onZoomLevelChange={setCanvasLevel} aimRegionId={landingRegion ?? landedRegion ?? startHere.pick?.region.regionId ?? null} onJump={onJump} turnTo={turnTo}
       // Not while a moment is on: the flare stays with its star, the next one's turn comes after it.
       waitingRegionId={lightingBusy ? null : stage.waitingNebulaId}
@@ -332,14 +300,13 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
       overlay={(locate, watch, ignite) => (
         <>
           <LightingOverlay map={map} locate={locate} watch={watch} ignite={ignite} onReveal={firstReveal.onReveal} onBusy={setLightingBusy} />
-          {hint.clusterId && canvasLevel === 1 && <ClusterHintBubble key={hint.clusterId} clusterId={hint.clusterId} changed={hint.changed} onDismiss={hint.dismiss} subjectHint={false} />}
           {first.cluster && !findStar.path && (
             <CarouselLandingBubble
               key={first.cluster.clusterId}
               clusterId={first.cluster.clusterId}
               onFindOwn={() => offerExamples(ownerId, findOwnExamples(t, map.subject.subjectId))}
               watch={watch}
-              onDismiss={dismissLanding}
+              onDismiss={first.dismiss}
             />
           )}
           {firstReveal.star && firstReveal.next && (
