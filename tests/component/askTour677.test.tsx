@@ -104,7 +104,7 @@ async function askFirstQuestion() {
   server.seed({ newConversationIds: ['typed-1'] })
   answeredOnCreate()
   const opened = await openAsk()
-  const field = within(opened.ask).getByRole('textbox', { name: 'Your question' })
+  const field = await within(opened.ask).findByRole('textbox', { name: 'Your question' })
   await userEvent.type(field, 'What is sine?{Enter}')
   await waitFor(() => expect(bubble()?.dataset.askTourBubble).toBe('teacher'))
   return { ...opened, field }

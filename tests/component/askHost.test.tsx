@@ -275,7 +275,7 @@ describe('Ask says how to dictate, behind a microphone (#515, #553)', () => {
   it("in Ask's own composer, with no line over it any more", async () => {
     show({ width: 1280, direct: null })
     const panel = screen.getByRole('dialog', { name: 'Ask' })
-    const field = within(panel).getByRole('textbox', { name: 'Your question' })
+    const field = await within(panel).findByRole('textbox', { name: 'Your question' })
     await userEvent.click(field)
     expect(dictation()).toBeNull()
     await userEvent.click(within(panel).getByRole('button', { name: 'Ask by voice' }))
@@ -666,7 +666,7 @@ describe('beside the map, after a star was followed from Ask (#660)', () => {
     show({ width: 1280 })
     const panel = screen.getByRole('complementary', { name: 'Ask' })
 
-    await userEvent.type(within(panel).getByRole('textbox', { name: 'Your question' }), 'And then?{Enter}')
+    await userEvent.type(await within(panel).findByRole('textbox', { name: 'Your question' }), 'And then?{Enter}')
 
     await vi.waitFor(() => expect(server.stream.streamConversationMessage).toHaveBeenCalledTimes(1))
     expect(screen.getByRole('complementary', { name: 'Ask' })).toBe(panel)

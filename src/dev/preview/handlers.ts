@@ -8,6 +8,7 @@
  * lesson, so the chapter moves on, and Ask's conversations and messages with
  * their answers, so the thread read back holds them.
  */
+import { DEMO_SECTIONS_CONVERSATION_ID, demoConversationsFor } from '@/dev/demo/data/conversations'
 import { checkDemoGridAnswer, DEMO_GRID_LESSON_ID, demoGridLesson, demoGridLessonResult } from '@/dev/demo/data/gridDrawing'
 import {
   checkDemoAnswer,
@@ -597,6 +598,17 @@ export function demoQuickRepliesFor(content: string): string[] {
   return first
 }
 
+/**
+ * "1/3 + 1/4" asked anew is answered in its sections, as the demo's fraction
+ * conversation has it: the simple tier goes through such an answer one step at
+ * a time only when it has just come (#905).
+ */
+function demoStepsFor(content: string) {
+  if (!content.includes('1/3')) return null
+  const conversation = demoConversationsFor(demoLanguage()).find((item) => item.id === DEMO_SECTIONS_CONVERSATION_ID)
+  return conversation?.messages.find((message) => message.role === 'assistant') ?? null
+}
+
 /** A question and its answer as the backend stores them, with the ids it derives from the command. */
 async function exchange(
   conversationId: string,
@@ -614,12 +626,12 @@ async function exchange(
       id: assistantMessageId,
       conversationId,
       role: 'assistant',
-      content: replyTo(content),
+      content: demoStepsFor(content)?.content ?? replyTo(content),
       createdAt: now(),
       status: 'completed',
       targetUnit,
       // A follow-up in plain words, with what to say next (#682).
-      structured: { kind: 'followUp', quickReplies: demoQuickRepliesFor(content) },
+      structured: demoStepsFor(content)?.structured ?? { kind: 'followUp', quickReplies: demoQuickRepliesFor(content) },
     },
   ]
 }

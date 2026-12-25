@@ -76,7 +76,7 @@ function openAsk(conversationId: string | null = 'c1') {
 type Ask = ReturnType<typeof openAsk>
 
 const thread = (panel: Ask) => within(panel.getByRole('log', { name: i18n.t('chat:ask.thread.label') }))
-const composer = (panel: Ask) => panel.getByRole('textbox', { name: i18n.t('chat:ask.composerLabel') })
+const composer = (panel: Ask) => panel.findByRole('textbox', { name: i18n.t('chat:ask.composerLabel') })
 const sendAgain = (panel: Ask) => panel.queryByRole('button', { name: i18n.t('chat:ask.thread.sendAgain') })
 
 async function advance(ms: number) {
@@ -92,7 +92,7 @@ async function ask(panel: Ask, question: string) {
 
 /** From the list, where there is no conversation to wait for. */
 async function send(panel: Ask, question: string) {
-  await userEvent.type(composer(panel), `${question}{Enter}`)
+  await userEvent.type(await composer(panel), `${question}{Enter}`)
   await advance(1100)
 }
 
@@ -188,12 +188,12 @@ describe('in an open conversation', () => {
 
     // Sunday 23:30 in Zurich.
     vi.setSystemTime(new Date('2026-11-08T22:30:00Z'))
-    await userEvent.type(composer(panel), 'x')
+    await userEvent.type(await composer(panel), 'x')
     expect(sendAgain(panel)).not.toBeInTheDocument()
 
     // Monday 00:10 in Zurich; the server's UTC day is still Sunday.
     vi.setSystemTime(new Date('2026-11-08T23:10:00Z'))
-    await userEvent.type(composer(panel), 'y')
+    await userEvent.type(await composer(panel), 'y')
     await userEvent.click(await panel.findByRole('button', { name: 'Send again' }))
 
     await waitFor(() => expect(streamMock).toHaveBeenCalledTimes(2))
@@ -222,7 +222,7 @@ describe('the first question of a new conversation', () => {
     await send(panel, 'Why subtract 3 first?')
     expect(await panel.findByRole('alert')).toHaveTextContent(ALLOWANCE_WORDS.en)
     // The refused question is back in the composer.
-    expect(composer(panel)).toHaveValue('Why subtract 3 first?')
+    expect(await composer(panel)).toHaveValue('Why subtract 3 first?')
 
     // Next week: the conversation the server made is there, and the question goes into it.
     vi.setSystemTime(new Date('2026-11-09T08:00:00Z'))

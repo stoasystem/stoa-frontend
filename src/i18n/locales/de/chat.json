@@ -129,6 +129,16 @@
       "weeklyAllowance": "Dein KI-Kontingent für diese Woche ist aufgebraucht. Es ist nächsten Montag (Zürcher Zeit) wieder da. Frag eine Lehrperson, wenn du jetzt Hilfe brauchst.",
       "unreadablePlaceholder": "Lade die Unterhaltung neu, um weiterzufragen"
     },
+    "junior": {
+      "step": "Schritt {{n}} von {{total}}",
+      "gotIt": "Verstanden!",
+      "again": "Nochmal erklären",
+      "backToStep": "Zurück zu Schritt {{n}}",
+      "showMistake": "Was oft schiefgeht",
+      "nextMistake": "Noch ein Fehler",
+      "more": "Du kannst mir auch ein Foto schicken.",
+      "moreVoice": "Du kannst mir auch ein Foto schicken oder mit mir sprechen."
+    },
     "answer": {
       "steps": "Schritte",
       "answer": "Antwort",
