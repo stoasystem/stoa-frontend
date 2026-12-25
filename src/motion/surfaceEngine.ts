@@ -1,10 +1,10 @@
 import { flushSync } from 'react-dom'
 import type { PointerEvent, RefObject, SyntheticEvent } from 'react'
+import { createPaint, reducedMs } from './paint'
 import { takeCopy, type Copy } from './copy'
 import { dismisses, DRAG_SLOP, offsetFor, pullFor, releaseSpeed, settleLevel, trackSample, type DragSample } from './drag'
 import { lastInputWasKey } from './input'
 import { createProgress } from './progress'
-import { createPaint, reducedMs } from './paint'
 import { MOTION_ROLES, type MotionRole, type MotionRoleSpec, type Spring } from './roles'
 import { clamp, DRIFT, growthAt, growthFrom, partsAt, presence, smoothstep, type Growth } from './shape'
 

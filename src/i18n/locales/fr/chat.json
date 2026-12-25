@@ -129,6 +129,16 @@
       "weeklyAllowance": "Ton quota d’IA pour cette semaine est épuisé. Il revient lundi prochain (heure de Zurich). Demande à un enseignant si tu as besoin d’aide maintenant.",
       "unreadablePlaceholder": "Recharge la conversation pour continuer à poser des questions"
     },
+    "junior": {
+      "step": "Étape {{n}} sur {{total}}",
+      "gotIt": "J’ai compris !",
+      "again": "Explique encore",
+      "backToStep": "Retour à l’étape {{n}}",
+      "showMistake": "Les pièges",
+      "nextMistake": "Encore un piège",
+      "more": "Tu peux aussi m’envoyer une photo.",
+      "moreVoice": "Tu peux aussi m’envoyer une photo ou me parler."
+    },
     "answer": {
       "steps": "Étapes",
       "answer": "Réponse",

@@ -36,6 +36,7 @@
  */
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { withoutStar } from '@/features/starmap/components/RegionShell'
 import { isCelebrated, useLightingEventSource, type LightingEventSource } from '@/features/starmap/lighting/lightingEvents'
 import { unlockedBy } from '@/features/starmap/lighting/unlocked'
 import { subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
@@ -195,7 +196,7 @@ export function useLightingStage(map: StarMap, target: LayerTarget, { hold = fal
     setLanding(arriving())
   }
   const navigate = useNavigate()
-  const { search } = useLocation()
+  const search = withoutStar(useLocation().search)
   const landed = landing !== null && (sameTarget(landing.target, target) || (target.layer === 'star' && target.unitId === landing.from))
   useEffect(() => {
     if (!landing) return

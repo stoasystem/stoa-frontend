@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TOUCH_REACH } from '@/components/base/Button'
 import { MathRenderer } from '@/components/ui/MathRenderer'
+import { cn } from '@/lib/utils'
 import type { CommonMistake, KnowledgePoint, MessageQuote, StructuredAnswer } from '@/types/chat'
 
 /** A step's place in its answer, as a quote names it (stoa-backend#132). */
@@ -199,18 +200,21 @@ export function AskAnswerSections({
  * keyboard stays on the button -- until the last one, when the button goes and
  * the keyboard moves onto what it opened instead of being dropped.
  */
-function RevealOneByOne({
+export function RevealOneByOne({
   section,
   items,
   label,
   first,
   next,
+  large = false,
 }: {
-  section: 'hints' | 'similarExercises'
+  section: 'hints' | 'similarExercises' | 'commonMistakes'
   items: string[]
   label: string
   first: string
   next: string
+  /** The simple tier's (#905): 17 text and a 48 button. */
+  large?: boolean
 }) {
   const [shown, setShown] = useState(0)
   const listId = useId()
@@ -238,7 +242,7 @@ function RevealOneByOne({
             ref={index === shown - 1 ? lastShown : undefined}
             tabIndex={-1}
             className="whitespace-pre-wrap break-words rounded-[12px] bg-fill"
-            style={{ padding: '8px 12px', fontSize: 14, lineHeight: 1.45 }}
+            style={large ? { padding: '12px 14px', fontSize: 17, lineHeight: 1.5 } : { padding: '8px 12px', fontSize: 14, lineHeight: 1.45 }}
           >
             <MathRenderer>{item}</MathRenderer>
           </li>
@@ -250,7 +254,10 @@ function RevealOneByOne({
           aria-controls={listId}
           onClick={open}
           // The reach starts inside the 1 px border, so 7 makes 32 a 44.
-          className={`${TOUCH_REACH} [--touch-reach:7px] inline-flex min-h-[32px] cursor-pointer items-center rounded-full border border-[color:var(--card-border)] px-3 text-[13px] font-semibold text-accent hover:bg-accent-tint`}
+          className={cn(
+            'inline-flex cursor-pointer items-center rounded-full border border-[color:var(--card-border)] font-semibold text-accent hover:bg-accent-tint',
+            large ? 'min-h-[48px] px-5 text-left text-[17px]' : `${TOUCH_REACH} [--touch-reach:7px] min-h-[32px] px-3 text-[13px]`,
+          )}
         >
           {shown === 0 ? first : next}
           <span aria-hidden="true" className="ml-1.5 font-normal text-caption">

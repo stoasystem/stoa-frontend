@@ -10,13 +10,13 @@
  * of small dotted tags.
  */
 import { ChevronRight, RotateCcw, Sparkles } from 'lucide-react'
-import type { MouseEvent, ReactNode, RefObject } from 'react'
-import { useId, useRef } from 'react'
+import type { ReactNode } from 'react'
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import type { JumpState } from '@/features/chapter/jump'
-import { skillPath } from '@/features/chapter/useChapter'
-import { starQuizPath } from '@/features/chapter/useChapter'
+import { Link, useLocation } from 'react-router-dom'
+import type { ChapterFrom } from '@/features/chapter/chapterFrom'
+import { useChapterAhead, useStarFlight } from '@/features/chapter/flight/useStarFlight'
+import { chapterPath, skillPath, starQuizPath } from '@/features/chapter/useChapter'
 import { formatRetryAt } from '@/features/chapter/useStarQuizRun'
 import { Button } from '@/components/base'
 import { ExtensionTag, SkillDot } from '@/features/starmap/components/SkillHints'
@@ -43,37 +43,32 @@ export type StarCardProps = {
 export const STAR_TITLE_ID = 'starmap-star-title'
 
 /**
- * What a star's card says and where its main action leads: the chapter, by
- * the jump from `glyph` (#50 point 5), or nothing for the preview's
+ * What a star's card says and the link its main action is: into the chapter,
+ * by the flight from its star on the map, or nothing for the preview's
  * placeholder stars. A star with prerequisites not lit yet opens all the same
  * (ADR 0004).
  */
-export function useStarCardAction(star: Star, demo: boolean, glyph: RefObject<HTMLElement | null>) {
+export function useStarCardAction(map: StarMap, star: Star, demo: boolean) {
   const { t } = useTranslation('starmap')
-  const navigate = useNavigate()
-  const chapterTo = `/chapter/${encodeURIComponent(star.unitId)}`
-
-  // Into the chapter by the jump (#50 point 5): it starts at this star.
-  // A click that opens a new tab or window stays the link's own.
-  function jump(event: MouseEvent<HTMLAnchorElement>) {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    const rect = glyph.current?.getBoundingClientRect()
-    if (!rect) return
-    event.preventDefault()
-    const state: JumpState = { jump: { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } }
-    navigate(chapterTo, { state })
-  }
+  const { pathname, search } = useLocation()
+  const mapPath = useMapPath()
+  const flight = useStarFlight()
+  const chapterTo = chapterPath(star.unitId)
+  const available = !(demo && star.chapter.lessonCount === 0)
+  useChapterAhead(available ? star.unitId : null)
+  const constellation = mapPath(pathForTarget(subjectOfNebula(map, star.nebulaId), { layer: 'nebula', nebulaId: star.nebulaId }))
+  const from: ChapterFrom = { chapterFrom: { star: pathname + search, constellation, lit: star.state === 'lit' } }
 
   const action =
     // In the design preview only the demo knowledge point has a chapter; a placeholder star has none.
-    demo && star.chapter.lessonCount === 0
+    !available
       ? null
       : star.state === 'lit'
         ? t('shell137.practiseAgain')
         : star.state === 'in_progress'
           ? t('star.continue')
           : t('star.start')
-  return { action, chapterTo, jump }
+  return { action, chapter: { to: chapterTo, state: from, onClick: flight(star.unitId) } }
 }
 
 /**
@@ -148,14 +143,12 @@ export function primaryLook(star: Pick<Star, 'state'>): string {
 export function StarCardPrimary({
   star,
   action,
-  chapterTo,
-  jump,
+  chapter,
   compact = false,
 }: {
   star: Star
   action: string
-  chapterTo: string
-  jump: (event: MouseEvent<HTMLAnchorElement>) => void
+  chapter: ReturnType<typeof useStarCardAction>['chapter']
   compact?: boolean
 }) {
   const { t } = useTranslation('starmap')
@@ -172,7 +165,7 @@ export function StarCardPrimary({
       style={compact ? undefined : { height: 'auto', paddingInline: 'var(--space-20)', paddingBlock: 'var(--space-12)' }}
     >
       {/* Named by the action; the next lesson describes it. */}
-      <Link to={chapterTo} onClick={jump} data-star-primary={primaryLook(star) === 'starmap-outline' ? 'outline' : 'gold'} aria-describedby={next ? noteId : undefined}>
+      <Link {...chapter} data-star-primary={primaryLook(star) === 'starmap-outline' ? 'outline' : 'gold'} aria-describedby={next ? noteId : undefined}>
         {compact ? (
           action
         ) : (
@@ -483,8 +476,7 @@ export const STAR_CARD_PLACE = {
 
 /** The star's card on a wide screen: beside the map, every detail at once. */
 export function StarCard({ map, demo = false, star, reducedMotion }: StarCardProps) {
-  const glyph = useRef<HTMLDivElement>(null)
-  const { action, chapterTo, jump } = useStarCardAction(star, demo, glyph)
+  const { action, chapter } = useStarCardAction(map, star, demo)
 
   return (
     <article
@@ -504,7 +496,7 @@ export function StarCard({ map, demo = false, star, reducedMotion }: StarCardPro
     >
       <div data-star-card-head className="flex shrink-0 flex-col gap-3">
         <div className="flex items-start gap-3">
-          <div ref={glyph} className="shrink-0 pt-1">
+          <div className="shrink-0 pt-1">
             <StarGlyph
               state={starLook(star)}
               size={40}
@@ -527,7 +519,7 @@ export function StarCard({ map, demo = false, star, reducedMotion }: StarCardPro
 
       {action && (
         <div data-star-card-action className="shrink-0">
-          <StarCardPrimary star={star} action={action} chapterTo={chapterTo} jump={jump} />
+          <StarCardPrimary star={star} action={action} chapter={chapter} />
         </div>
       )}
 
