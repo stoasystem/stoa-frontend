@@ -1,22 +1,24 @@
 /*
  * 星座近景（第 2 级）底部的导航：上一座、下一座的名字，中间一座一个圆点（2026-12-22 产品负责人：提示还有别的星座可换）。
- * 只在本学科里换，按学习顺序；圆点与转盘卡上的同一画法（`dotLook`）。宽屏的圆点可以点，悬停写名字；
+ * 只在本学科里换，一条航线接一条，按编号的次序（#859）；圆点按航线分组，圆点与转盘卡上的同一画法（`dotLook`）。宽屏的圆点可以点，悬停写名字；
  * 手机上圆点太小点不准，只看位置。不画底框：它只说「旁边还有」，不和星抢。
  */
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
-import { subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
+import type { RegionProgress } from '@/features/starmap/constellation/regions'
 import { shortNameOf, subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { cn } from '@/lib/utils'
-import { dotLook, groupBySector } from '@/features/starmap/components/constellationDots'
+import { dotLook } from '@/features/starmap/components/constellationDots'
+import { routeProgress } from '@/features/starmap/routes/subjectRoutes'
 
 /** 一行排得下圆点（数学 28 座）与两边名字的最小舞台宽。 */
 const ONE_ROW_PX = 1120
 
 export function ConstellationNav({ map, regionId, wide, stageWidth, onGo }: { map: StarMap; regionId: string; wide: boolean; stageWidth: number; onGo: (regionId: string) => void }) {
   const { t } = useTranslation('starmap')
-  const all = subjectRegionProgress(map, subjectOfNebula(map, regionId)).filter((p) => p.total > 0)
+  const routes = routeProgress(map, subjectOfNebula(map, regionId))
+  const all = routes.flatMap(({ rows }) => rows)
   const index = all.findIndex((p) => p.region.regionId === regionId)
   if (index < 0 || all.length < 2) return null
   // 名字与圆点排得进一行时一行，否则圆点一行、名字一行（手机、平板）。
@@ -53,10 +55,10 @@ export function ConstellationNav({ map, regionId, wide, stageWidth, onGo }: { ma
   }
   const dots = (
     <div data-constellation-dots data-canvas-keepout={row ? '' : undefined} aria-hidden={wide ? undefined : true} className="pointer-events-auto flex shrink-0 items-center justify-center">
-      {groupBySector(all).map((group, g) => (
-        <Fragment key={group[0].region.regionId}>
+      {routes.map(({ route, rows }, g) => (
+        <Fragment key={route.id}>
           {g > 0 && <span aria-hidden="true" className={wide ? 'w-2' : 'w-1'} />}
-          {group.map((p) => {
+          {rows.map((p) => {
             const here = p.region.regionId === regionId
             const dot = <span aria-hidden="true" data-here={here || undefined} className={cn('block shrink-0 rounded-full', here ? 'size-3' : wide ? 'size-2' : 'size-1.5')} style={dotLook(p, here)} />
             if (!wide) return <span key={p.region.regionId} className="flex w-2.5 justify-center">{dot}</span>

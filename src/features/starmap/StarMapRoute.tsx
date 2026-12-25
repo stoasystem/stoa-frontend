@@ -270,6 +270,8 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
     const wish = (location.state as Partial<CarouselWish> | null)?.carouselTo
     return typeof wish === 'string' ? { regionId: wish, at: 0 } : null
   })
+  // From one subject's constellation tree to what it is tied to in another (#868), or from the search: that subject's tree, with it picked if it is one.
+  const [treePick, setTreePick] = useState<{ id: string | null; at: number } | null>(null)
   const onJump = useCallback(
     (jump: JumpTarget) => {
       const { regionId } = jump
@@ -283,11 +285,10 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
         navigate({ pathname: pathForTarget(subject, { layer: 'map' }), search: kept })
       }
       setTurnTo({ regionId, at: Date.now() })
+      if (tier === 'full') setTreePick({ id: regionId, at: Date.now() })
     },
-    [map, navigate, kept, clusterId, topicId],
+    [map, navigate, kept, clusterId, topicId, tier],
   )
-  // From one subject's constellation tree to what it is tied to in another (#868): that subject's tree, with it picked if it is one.
-  const [treePick, setTreePick] = useState<{ id: string | null; at: number } | null>(null)
   const onTreePicked = useCallback(() => setTreePick(null), [])
   const onTreeAcross = useCallback(
     (subject: string, id?: string) => {

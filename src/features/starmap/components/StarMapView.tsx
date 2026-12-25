@@ -1953,6 +1953,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             corner={{ host: cornerSlot, buttonClass: statusButton, place: placeOverlays, ceiling }}
             pick={treePick}
             onPickTaken={onTreePicked}
+            standing={carousel?.regionId}
             onAcross={onTreeAcross}
             moments={treeMoments}
             onMoved={onTreeMoved}

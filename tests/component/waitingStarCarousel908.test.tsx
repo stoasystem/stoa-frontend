@@ -133,8 +133,11 @@ describe('a star waits for its lighting moment, the recommendation is elsewhere'
 
   it('a constellation asked for wins', async () => {
     const map = open({ state: { carouselTo: THIRD } })
-    await waitFor(() => expect(map.ship()).toBe(NEXT))
+    // Its route is shown (#859); the ship is on another one, whose button says so.
+    await waitFor(() => expect(map.container.querySelector('[data-route="math-geometry"]')).toHaveAttribute('aria-pressed', 'true'))
     await settle()
+    expect(map.ship()).toBeUndefined()
+    expect(map.container.querySelector('[data-route="math-numbers"]')).toHaveAccessibleName('Numbers and operations. Your next step is here')
     expect(map.standsOn()).toBe(THIRD)
   })
 
