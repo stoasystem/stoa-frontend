@@ -1,0 +1,62 @@
+/**
+ * What is left to see of a surface that is off the page already: a still copy,
+ * out of reach of the pointer, the keyboard and a screen reader. The surface
+ * itself is gone for everyone, so focus, Escape and what was chosen in it wait
+ * for nothing. What is drawn on a `<canvas>` is not copied.
+ */
+export type Copy = { surface: HTMLElement; dims: HTMLElement[]; place: (into?: HTMLElement) => boolean; remove: () => void }
+
+type Still = { element: HTMLElement; box: DOMRect; layer: string }
+
+function still(source: HTMLElement): Still {
+  const element = source.cloneNode(true) as HTMLElement
+  for (const part of [element, ...element.querySelectorAll('[id]')]) part.removeAttribute('id')
+  element.removeAttribute('role')
+  element.setAttribute('aria-hidden', 'true')
+  element.setAttribute('data-motion-copy', '')
+  element.inert = true
+  return { element, box: source.getBoundingClientRect(), layer: getComputedStyle(source).zIndex }
+}
+
+/** Takes it while `surface` is still on the page, where it lies and without the motion's own styles. Null with no layout. */
+export function takeCopy(surface: HTMLElement, dims: readonly HTMLElement[]): Copy | null {
+  const top = still(surface)
+  if (!(top.box.width > 0) || !(top.box.height > 0)) return null
+  const all = [...dims.map(still), top]
+  const scrolled = [surface, ...surface.querySelectorAll<HTMLElement>('*')].map((element) => element.scrollTop)
+  const above: HTMLElement[] = []
+  for (let parent = surface.parentElement; parent; parent = parent.parentElement) above.push(parent)
+
+  return {
+    surface: top.element,
+    dims: all.slice(0, -1).map((one) => one.element),
+    /**
+     * Puts it in the nearest place that is still there, for the styles it takes from around it. False if the surface never left.
+     * Given a place (`into`), it goes there, whether or not the surface has left yet.
+     */
+    place(into) {
+      const home = into ?? above.find((element) => element.isConnected)
+      if (!home || (!into && surface.isConnected)) return false
+      for (const { element, box, layer } of all) {
+        home.append(element)
+        const { style } = element
+        Object.assign(style, {
+          position: 'fixed', boxSizing: 'border-box', margin: '0', transform: 'none', pointerEvents: 'none',
+          inset: 'auto', left: `${box.left}px`, bottom: `${window.innerHeight - box.bottom}px`, width: `${box.width}px`, height: `${box.height}px`,
+          minWidth: '0', minHeight: '0', maxWidth: 'none', maxHeight: 'none', zIndex: layer,
+        })
+        // Not fixed to the screen after all, inside something transformed or blurred.
+        const now = element.getBoundingClientRect()
+        if (now.left !== box.left) style.left = `${2 * box.left - now.left}px`
+        if (now.bottom !== box.bottom) style.bottom = `${window.innerHeight - 2 * box.bottom + now.bottom}px`
+      }
+      ;[top.element, ...top.element.querySelectorAll<HTMLElement>('*')].forEach((element, index) => {
+        if (scrolled[index]) element.scrollTop = scrolled[index]
+      })
+      return true
+    },
+    remove() {
+      for (const { element } of all) element.remove()
+    },
+  }
+}

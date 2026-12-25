@@ -3,8 +3,9 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { LoadingState } from '@/components/common/LoadingState'
 import { PageContainer } from '@/components/common/PageContainer'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { AssignmentExplanationCard, assignmentLink } from '@/features/assignments/AssignmentExplanationCard'
+import { AssignmentExplanationCard, assignmentLink, type AssignmentLinkPending } from '@/features/assignments/AssignmentExplanationCard'
 import { useMyAssignmentsQuery } from '@/hooks/learning/useLearningOperationsQueries'
 import { useCurriculumCatalogQuery } from '@/hooks/practice/useCurriculumCatalogQuery'
 import { toUserFacingError } from '@/lib/userFacingText'
@@ -19,7 +20,6 @@ import { AppLayout } from '@/layouts/AppLayout'
  * shadow, the inner boxes without their outlines.
  */
 const flatCards = [
-  '[&_.stoa-card]:rounded-[var(--corner-card)]',
   '[&_.stoa-card]:shadow-[var(--shadow-hard)]',
   '[&_.stoa-card_.rounded-md.border]:border-transparent',
   '[&_.stoa-card_.rounded-md.border]:bg-fill',
@@ -30,7 +30,18 @@ export function StudentAssignmentsPage() {
   const assignmentsQuery = useMyAssignmentsQuery()
   const assignments = assignmentsQuery.data?.items ?? []
   // The chapter's own catalog read: opening one finds it already loaded.
-  const catalog = useCurriculumCatalogQuery().data
+  const catalogQuery = useCurriculumCatalogQuery()
+  const catalog = catalogQuery.data
+  // Until the catalog is here a card cannot say where its work is: it says it
+  // is looking, or that it could not, rather than showing no way in (#788).
+  const { refetch: refetchCatalog } = catalogQuery
+  const linkPending: AssignmentLinkPending | undefined = catalog
+    ? undefined
+    : catalogQuery.isError
+      ? { kind: 'failed', retry: () => void refetchCatalog() }
+      : catalogQuery.isPending
+        ? { kind: 'loading' }
+        : undefined
 
   return (
     <AppLayout surface="sky">
@@ -48,6 +59,11 @@ export function StudentAssignmentsPage() {
             <ErrorState
               title={t('assignments.failed')}
               message={toUserFacingError(assignmentsQuery.error, t('assignments.failedBody'))}
+              action={
+                <Button type="button" variant="onSkyPlain" onClick={() => void assignmentsQuery.refetch()}>
+                  {t('starmap:skyError.retry')}
+                </Button>
+              }
             />
           )}
           {assignments.length === 0 && assignmentsQuery.isSuccess && (
@@ -63,6 +79,7 @@ export function StudentAssignmentsPage() {
                 key={assignment.assignmentId}
                 assignment={assignment}
                 link={assignmentLink(assignment, catalog)}
+                linkPending={linkPending}
               />
             ))}
           </div>

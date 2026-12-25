@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 import { forgetCachedSkies } from '@/lib/skyCache'
+import { forgetTiers } from '@/lib/tierMemory'
 
 // src/lib/env.ts reads runtime config at import time, so anything importing
 // the API layer needs a config registered before the first module evaluates.
@@ -61,8 +62,11 @@ vi.mock('@/i18n/resources', async (importOriginal) => {
 afterEach(() => {
   cleanup()
   // The star map keeps the last sky it read in localStorage (#757), which lasts for the whole
-  // test file: a sky one test read must not be drawn, and decided on, in the next.
-  if (typeof localStorage !== 'undefined') forgetCachedSkies()
+  // test file: a sky one test read must not be drawn, and decided on, in the next. Nor the interface tier (#903).
+  if (typeof localStorage !== 'undefined') {
+    forgetCachedSkies()
+    forgetTiers()
+  }
 })
 
 // findBy* and waitFor give up after 3 s, not Testing Library's 1 s (#440). A
@@ -89,6 +93,23 @@ if (dom) {
     const storage = dom[name]
     Object.defineProperty(globalThis, name, { configurable: true, enumerable: true, get: () => storage, set: undefined })
   }
+}
+
+// jsdom counts animation frame timestamps from the moment its window was made;
+// the global performance.now() is Node's, which started earlier: 1.5 s earlier
+// in a file run alone, more on a busy machine. A browser has one clock, and
+// starMapEngine counts on it: it starts a transition at performance.now() and
+// moves it on with frame timestamps, so here each one lasted the gap longer.
+// Add the gap back. The frames are still jsdom's: one timestamp for all the
+// callbacks of a frame, and handles cancelAnimationFrame knows. Fake timers and
+// stubs replace this function like any other.
+if (dom) {
+  const requestFrame = dom.requestAnimationFrame.bind(dom)
+  const gap = dom.performance.timeOrigin - performance.timeOrigin
+  const onPerformanceClock: typeof requestAnimationFrame = (callback) =>
+    requestFrame((timestamp) => callback(timestamp + gap))
+  dom.requestAnimationFrame = onPerformanceClock
+  globalThis.requestAnimationFrame = onPerformanceClock
 }
 
 // jsdom implements neither, and Radix/scroll-area primitives touch both.

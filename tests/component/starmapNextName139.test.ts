@@ -1,6 +1,6 @@
 /*
- * 卡 139 补：第 1 级（转盘正中那座）与第 2 级（对准的星座）里，该去的那颗星（restingNext）的名字一定写，只写这一次；
- * 卡 143：名字套金色描边胶囊，胶囊后跟「Next」小字。点这行字和点星一样，打开那颗星的星卡。
+ * 卡 139 补：第 1 级（转盘正中那座）与第 2 级（对准的星座）里，该去的那颗星（nextStarOf）的名字一定写，只写这一次，
+ * 名字旁不加字（2026-12-22：先学哪颗由光晕说）。点这行字和点星一样，打开那颗星的星卡。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
@@ -16,10 +16,7 @@ beforeEach(() => vi.stubGlobal('Path2D', class {}))
 afterEach(() => vi.unstubAllGlobals())
 
 const TEXT: CanvasText = {
-  startHere: 'Start here',
   collected: 'Collected',
-  locked: 'Locked',
-  next: 'Next',
 }
 
 function sky(width = 1280, height = 800) {
@@ -58,16 +55,16 @@ function expectNextLabel(s: ReturnType<typeof sky>) {
   const [box] = boxes
   const name = starLabel(s.stars[box.star])
   const texts = s.counter.texts!
-  // The short name (in its pill) and the "Next" tag after it, inside the label's box.
+  // The short name alone, inside the label's box: no word beside it.
   const inBox = (t: { x: number; y: number }) => t.x >= box.x0 - 1 && t.x <= box.x1 + 1 && t.y >= box.y0 - 1 && t.y <= box.y1 + 1
-  expect(texts.some((t) => t.text === 'Next' && inBox(t))).toBe(true)
+  expect(texts.filter((t) => /next|start here/i.test(t.text))).toEqual([])
   expect(texts.some((t) => t.text.trim().length > 0 && name.startsWith(t.text.trim().replace(/…$/, '')) && inBox(t))).toBe(true)
   // Never named a second time elsewhere.
   expect((s.real.stats.starNames ?? []).filter((each) => each.star === box.star)).toHaveLength(1)
   return box
 }
 
-describe('<name> Next beside the breathing star (card 139 follow-up, card 143 pill)', () => {
+describe("the breathing star's name (card 139 follow-up)", () => {
   it('at level 1 names the next star of the constellation in the middle of the carousel', () => {
     const s = sky()
     expect(s.engine.zoomLevel).toBe(1)
@@ -98,14 +95,6 @@ describe('<name> Next beside the breathing star (card 139 follow-up, card 143 pi
     s.engine.pointerDown(1, x, y)
     s.engine.pointerUp(1, x, y)
     expect(s.requested[s.requested.length - 1]).toEqual({ layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId })
-    s.engine.destroy()
-  })
-
-  it('without a word for it, no prefix is drawn', () => {
-    const s = sky()
-    s.engine.setCanvasText({ ...TEXT, next: undefined })
-    s.settle()
-    expect(nextBoxes(s)).toHaveLength(0)
     s.engine.destroy()
   })
 })

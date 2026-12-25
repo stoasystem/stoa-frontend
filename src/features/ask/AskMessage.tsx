@@ -6,6 +6,7 @@ import { ICON } from '@/components/base/sizes'
 import { AskTargetCard } from '@/features/ask/AskTargetCard'
 import { MathRenderer } from '@/components/ui/MathRenderer'
 import { AskAnswerSections, hasSections, quoteCaption, type AnswerStep } from '@/features/ask/AskAnswerSections'
+import { AskJuniorStep, AskJuniorWhole, JUNIOR_TEXT, WHOLE_FORMULAS } from '@/features/ask/AskJuniorAnswer'
 import { TeacherReplyImages } from '@/features/ask/TeacherReplyImages'
 import { cn } from '@/lib/utils'
 import type { ChatAttachment, ChatMessage, KnowledgePoint } from '@/types/chat'
@@ -30,6 +31,9 @@ export const AskMessage = memo(function AskMessage({
   onAskAboutStep,
   onKnowledgePoint,
   after,
+  simple = false,
+  stepAt,
+  onStep,
 }: {
   message: ChatMessage
   /** Who is helping, from the help request; the API does not name a message's author. */
@@ -41,8 +45,19 @@ export const AskMessage = memo(function AskMessage({
   onKnowledgePoint?: (point: KnowledgePoint & { unitId: string }) => void
   /** Shown under the message: the request for a teacher, under the latest answer. */
   after?: ReactNode
+  /**
+   * The simple tier (ADR 0009, #905): larger, and an answer with steps one
+   * step at a time. Left out everywhere but the student's own Ask: the
+   * classroom and the teacher's side read the answer as it always was.
+   */
+  simple?: boolean
+  /** Simple tier: the step that is up, from 0; left out, the answer is shown whole. */
+  stepAt?: number
+  /** Simple tier: on to a step, or `null` for the whole answer. */
+  onStep?: (messageId: string, step: number | null) => void
 }) {
   const { t } = useTranslation('chat')
+  const text = simple ? JUNIOR_TEXT : TEXT
 
   if (message.role === 'system') {
     return (
@@ -59,7 +74,7 @@ export const AskMessage = memo(function AskMessage({
         <p className="sr-only">{t('ask.thread.you')}</p>
         <div
           className="flex flex-col gap-2 whitespace-pre-wrap break-words bg-accent text-on-accent"
-          style={{ padding: '10px 14px', borderRadius: 18, borderBottomRightRadius: 6, fontSize: 15, lineHeight: 1.45 }}
+          style={{ padding: '10px 14px', borderRadius: 18, borderBottomRightRadius: 6, ...text }}
         >
           {message.quote && (
             <figure
@@ -67,7 +82,7 @@ export const AskMessage = memo(function AskMessage({
               className="m-0 flex flex-col gap-1 border-l-2 border-[color:color-mix(in_srgb,var(--on-accent)_45%,transparent)] pl-2.5 text-left"
             >
               <figcaption className="text-[12px] font-semibold opacity-80">{quoteCaption(message.quote, t)}</figcaption>
-              <blockquote className="m-0 text-[14px] leading-[1.4] opacity-90">
+              <blockquote className={cn('m-0', simple ? 'text-[16px]' : 'text-[14px]', 'leading-[1.4] opacity-90', simple && WHOLE_FORMULAS)}>
                 <MathRenderer plain>{message.quote.text}</MathRenderer>
               </blockquote>
             </figure>
@@ -80,7 +95,7 @@ export const AskMessage = memo(function AskMessage({
           <div className="flex items-center gap-3 text-[13px]">
             <span className="text-red">{t('ask.thread.notSent')}</span>
             {onRetry && (
-              <Button variant="plain" size="small" onClick={() => onRetry(message.id)}>
+              <Button variant="plain" size="small" reach onClick={() => onRetry(message.id)}>
                 {t('ask.thread.sendAgain')}
               </Button>
             )}
@@ -107,7 +122,7 @@ export const AskMessage = memo(function AskMessage({
         </div>
         <div
           className="whitespace-pre-wrap break-words bg-[color:color-mix(in_srgb,var(--green)_26%,var(--sky))] text-ink"
-          style={{ padding: '10px 14px', borderRadius: 18, borderTopLeftRadius: 6, fontSize: 15, lineHeight: 1.45 }}
+          style={{ padding: '10px 14px', borderRadius: 18, borderTopLeftRadius: 6, ...text }}
         >
           <MathRenderer plain>{message.content}</MathRenderer>
         </div>
@@ -121,6 +136,35 @@ export const AskMessage = memo(function AskMessage({
   // Laid out in its sections once it is whole (#506); while it is written,
   // and for a follow-up or an answer from before the sections, the text.
   const sections = !streaming && !failed && hasSections(message.structured) ? message.structured : null
+  if (simple && sections) {
+    const steps = sections.steps ?? []
+    const stepping = stepAt !== undefined && stepAt < steps.length
+    return (
+      <div data-message-role="assistant" className="flex w-full flex-col items-start gap-3 self-start">
+        <p className="sr-only">{t('ask.thread.assistant')}</p>
+        {stepping ? (
+          <AskJuniorStep
+            messageId={message.id}
+            text={steps[stepAt]}
+            at={stepAt}
+            total={steps.length}
+            onNext={() => onStep?.(message.id, stepAt + 1 < steps.length ? stepAt + 1 : null)}
+            onAskAboutStep={onAskAboutStep}
+          />
+        ) : (
+          <AskJuniorWhole messageId={message.id} structured={sections} onAskAboutStep={onAskAboutStep}>
+            <MessageAttachments attachments={message.attachments} />
+          </AskJuniorWhole>
+        )}
+        {message.targetUnit && <AskTargetCard unitId={message.targetUnit.unitId} />}
+        {after}
+      </div>
+    )
+  }
+  // The simple tier waits for the whole answer: what is written so far is the
+  // joined text, every step and the answer in it, which would be read out of
+  // order and then taken away again.
+  const written = simple && streaming ? '' : message.content
   return (
     <div data-message-role="assistant" className="flex w-full flex-col items-start gap-2 self-start">
       <p className="sr-only">{t('ask.thread.assistant')}</p>
@@ -134,7 +178,7 @@ export const AskMessage = memo(function AskMessage({
           failed ? 'text-red' : 'text-ink',
         )}
         // A flat raised card with Ask's hard cast (card 136); --shadow-float is that cast on Ask's surfaces.
-        style={{ padding: '11px 15px', borderRadius: 18, borderTopLeftRadius: 4, fontSize: 15, lineHeight: 1.45, boxShadow: 'var(--shadow-float)' }}
+        style={{ padding: '11px 15px', borderRadius: 18, borderTopLeftRadius: 4, ...text, boxShadow: 'var(--shadow-float)' }}
       >
         {sections ? (
           <AskAnswerSections
@@ -143,10 +187,10 @@ export const AskMessage = memo(function AskMessage({
             onAskAboutStep={onAskAboutStep}
             onKnowledgePoint={onKnowledgePoint}
           />
-        ) : message.content ? (
+        ) : written ? (
           // A failed answer too: what it had written before it failed is
           // typeset like any answer, never shown as raw Markdown or LaTeX (#637).
-          <MathRenderer>{message.content}</MathRenderer>
+          <MathRenderer>{written}</MathRenderer>
         ) : streaming ? (
           <span className="text-caption">{t('ask.thread.thinking')}</span>
         ) : null}
@@ -159,6 +203,9 @@ export const AskMessage = memo(function AskMessage({
     </div>
   )
 })
+
+/** A message's text (Home · conversation open). */
+const TEXT = { fontSize: 15, lineHeight: 1.45 } as const
 
 /**
  * The files a message carries (#125). The server names each one and no more;

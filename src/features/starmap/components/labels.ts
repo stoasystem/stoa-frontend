@@ -8,7 +8,7 @@
 import type { TFunction } from 'i18next'
 import { nebulaCounts, starLook, type Nebula, type Recommendation, type Star } from '@/features/starmap/model/starMap'
 
-export function starLabel(t: TFunction<'starmap'>, star: Star, step?: { step: number; total: number }): string {
+export function starLabel(t: TFunction<'starmap'>, star: Star, step?: { step: number; total: number }, next = false): string {
   const parts = [
     // On a found path's main chain (#489): which step it is, as the badge beside it numbers it.
     step ? t('findStar.step', { step: step.step, total: step.total, name: star.name }) : star.name,
@@ -16,6 +16,7 @@ export function starLabel(t: TFunction<'starmap'>, star: Star, step?: { step: nu
     t('star.progress', { percent: Math.round(Math.max(0, Math.min(1, star.progress)) * 100) }),
   ]
   if (star.recommendation) parts.push(t('marker.recommended'))
+  else if (next) parts.push(t('marker.next'))
   if (starLook(star) === 'waiting') parts.push(t('legend.waiting'))
   if (star.reviewDue > 0) parts.push(t('marker.reviewDue', { count: star.reviewDue }))
   return parts.join(', ')

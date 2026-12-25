@@ -33,6 +33,15 @@
       "empty": "Scrivi prima la tua domanda, poi invia.",
       "busy": "È ancora in invio. Riprova tra un attimo."
     },
+    "choices": {
+      "photo": "Foto",
+      "talk": "Parla",
+      "write": "Scrivi",
+      "stop": "Stop",
+      "stopHint": "Finito? Premi «Stop». Dopo 20 secondi la registrazione si ferma da sola.",
+      "draftWaiting": "il tuo testo è ancora qui",
+      "back": "Torna alla scelta"
+    },
     "dictation": {
       "label": "Fai la domanda a voce",
       "windows": "Preferisci parlare? Premi Win + H e di’ la tua domanda.",
@@ -85,7 +94,7 @@
     "contactInfo": "Contatto",
     "copyright": "© 2026 STOA. Tutti i diritti riservati.",
     "description": "Una piattaforma di apprendimento chiara per fare domande, ricevere spiegazioni, seguire i progressi e ottenere supporto da un insegnante qualificato.",
-    "email": "Email",
+    "email": "E-mail",
     "legal": "Link legali",
     "phone": "Telefono",
     "platform": "Piattaforma"
@@ -161,8 +170,12 @@
       "open": "Elimina il mio account",
       "consequences": "L’eliminazione del tuo account è definitiva. Il tuo storico di apprendimento, i tuoi progressi e le tue conversazioni vengono eliminati insieme all’account.",
       "consequences_formal": "L’eliminazione del tuo account è definitiva. Il tuo storico di apprendimento, i tuoi progressi e le tue conversazioni vengono eliminati insieme all’account.",
-      "parentLinks": "Anche i collegamenti con i tuoi figli vengono rimossi.",
-      "parentLinks_formal": "Anche i collegamenti con i tuoi figli vengono rimossi.",
+      "consequencesParent": "L’eliminazione del tuo account è definitiva. I report settimanali creati per te vengono eliminati insieme all’account.",
+      "consequencesParent_formal": "L’eliminazione del tuo account è definitiva. I report settimanali creati per te vengono eliminati insieme all’account.",
+      "consequencesTeacher": "L’eliminazione del tuo account è definitiva. Il tuo profilo viene eliminato, con le tue materie e fasce orarie. Le richieste di aiuto aperte che hai accettato tornano in attesa di un altro insegnante. Le risposte che hai inviato restano, con il tuo nome, nelle conversazioni degli studenti.",
+      "consequencesTeacher_formal": "L’eliminazione del tuo account è definitiva. Il tuo profilo viene eliminato, con le tue materie e fasce orarie. Le richieste di aiuto aperte che hai accettato tornano in attesa di un altro insegnante. Le risposte che hai inviato restano, con il tuo nome, nelle conversazioni degli studenti.",
+      "parentLinks": "Anche i collegamenti con i tuoi figli vengono rimossi. I loro account e i loro progressi restano.",
+      "parentLinks_formal": "Anche i collegamenti con i tuoi figli vengono rimossi. I loro account e i loro progressi restano.",
       "confirmLabel": "Per confermare, digita {{word}}",
       "confirmLabel_formal": "Per confermare, digita {{word}}",
       "fallbackWord": "elimina",
@@ -255,32 +268,32 @@
     "empty": "Ancora nessuna notifica.",
     "events": {
       "helpExpired": {
-        "summary": "La tua richiesta di aiuto a un/a docente è scaduta.",
-        "title": "Nessun/a docente disponibile"
+        "summary": "La tua richiesta di aiuto a un insegnante è scaduta.",
+        "title": "Nessun insegnante disponibile"
       },
       "helpExpiredReturned": {
-        "summary": "La tua richiesta di aiuto a un/a docente è scaduta. L’aiuto di questa settimana ti è stato restituito.",
-        "title": "Nessun/a docente disponibile"
+        "summary": "La tua richiesta di aiuto a un insegnante è scaduta. L’aiuto di questa settimana ti è stato restituito.",
+        "title": "Nessun insegnante disponibile"
       },
       "replyConversation": {
-        "summary": "Il/la tuo/a docente ha risposto nella tua conversazione.",
-        "title": "Il/la tuo/a docente ha risposto"
+        "summary": "Il tuo insegnante ha risposto nella tua conversazione.",
+        "title": "Il tuo insegnante ha risposto"
       },
       "replyQuestion": {
-        "summary": "Il/la tuo/a docente ha risposto alla tua domanda.",
-        "title": "Risposta dal/la tuo/a docente"
+        "summary": "Il tuo insegnante ha risposto alla tua domanda.",
+        "title": "Risposta del tuo insegnante"
       },
       "takeoverConversation": {
-        "summary": "Un/a docente si sta occupando della tua richiesta.",
-        "title": "Un/a docente si è unito/a alla tua conversazione"
+        "summary": "Un insegnante si sta occupando della tua richiesta.",
+        "title": "Un insegnante si è unito alla tua conversazione"
       },
       "takeoverConversationClassroom": {
         "title": "Un insegnante si è unito alla tua conversazione",
         "summary": "Un insegnante ha accettato la tua richiesta. Entra ora in classe."
       },
       "takeoverQuestion": {
-        "summary": "Un/a docente sta lavorando alla tua domanda.",
-        "title": "Un/a docente ha preso la tua domanda"
+        "summary": "Un insegnante sta lavorando alla tua domanda.",
+        "title": "Un insegnante ha preso la tua domanda"
       }
     },
     "itemStatus": {
@@ -296,7 +309,9 @@
       "withdrawn": "Ritirata dallo studente"
     },
     "openLabel": "Notifiche",
-    "openLabelUnread": "Notifiche, {{count}} da leggere",
+    "openLabelUnread_one": "Notifiche, {{count}} da leggere",
+    "openLabelUnread_many": "Notifiche, {{count}} da leggere",
+    "openLabelUnread_other": "Notifiche, {{count}} da leggere",
     "subtitle": "Novità sulle tue domande, sugli esercizi e sulle richieste agli insegnanti.",
     "subtitleByRole": {
       "admin": "Messaggi operativi e novità sull’account.",
@@ -308,7 +323,9 @@
     },
     "title": "Notifiche",
     "unavailable": "Le notifiche non sono disponibili.",
-    "unread": "{{count}} da leggere"
+    "unread_one": "{{count}} da leggere",
+    "unread_many": "{{count}} da leggere",
+    "unread_other": "{{count}} da leggere"
   },
   "organizationHome": {
     "description": "L’apprendimento nella tua organizzazione e gli esercizi assegnati.",
@@ -342,10 +359,10 @@
       "title": "Cambia la password"
     },
     "childHistory": {
-      "title": "Cronologia di apprendimento del figlio"
+      "title": "Storico di apprendimento"
     },
     "childProgress": {
-      "title": "Spiegazioni delle assegnazioni"
+      "title": "Esercizi"
     },
     "childReport": {
       "title": "Report settimanale"
@@ -378,7 +395,7 @@
       "title": "Per iniziare con STOA"
     },
     "parentAccountOperations": {
-      "title": "Stato dell’account famiglia"
+      "title": "Account e famiglia"
     },
     "privacy": {
       "title": "Informativa sulla privacy"
@@ -504,7 +521,7 @@
       "title": "Capitolo"
     },
     "cluster": {
-      "title": "Percorso di apprendimento"
+      "title": "Costellazione"
     },
     "home": {
       "title": "La tua mappa stellare"
@@ -562,10 +579,11 @@
     }
   },
   "usagePeriod": {
-    "paused": "Il tuo periodo di utilizzo è terminato: fare domande e chiedere a un docente sono in pausa. La cronologia e gli esercizi restano disponibili.",
+    "paused": "Il tuo periodo di utilizzo è terminato: fare domande e chiedere a un insegnante sono in pausa. La cronologia e gli esercizi restano disponibili.",
     "renewal": {
       "parent": "Chiedi a un genitore di rinnovarlo.",
-      "contact": "Per rinnovarlo, scrivi a STOA: <email>{{email}}</email>"
+      "contact": "Per rinnovarlo, scrivi a STOA: <email>{{email}}</email>",
+      "contactNoEmail": "Per rinnovarlo, contatta STOA."
     }
   },
   "usagePeriodBanner": {

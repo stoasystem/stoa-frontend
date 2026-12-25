@@ -99,8 +99,12 @@
             "description": "Add your grade in your profile so STOA explains things at the right level."
           },
           {
-            "title": "Learn on the star map",
-            "description": "The star map shows all your subjects. Pick a star, work through the lessons in its chapter, and it lights up."
+            "title": "Your galaxy",
+            "description": "Your home is your galaxy. Each planet is one of your subjects: choose one to open it."
+          },
+          {
+            "title": "Constellations and stars",
+            "description": "On a planet, each constellation is a chapter and each star is one thing to learn. Do a star’s lessons and it lights up. Light every star in a constellation to add it to your collection."
           },
           {
             "title": "Ask when you are stuck",

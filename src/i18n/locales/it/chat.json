@@ -124,9 +124,20 @@
       "stop": "Smetti di aspettare",
       "starting": "Avvio della conversazione…",
       "startFailed": "Non è stato possibile avviare la conversazione. Riprova.",
-      "answerFailed": "Al momento non è stato possibile preparare la spiegazione. Riprova o chiedi a un docente.",
-      "dailyLimit": "Hai usato tutti i tuoi messaggi di oggi. Torna domani, oppure chiedi a un docente se hai bisogno di aiuto adesso.",
-      "weeklyAllowance": "La tua quota di IA per questa settimana è esaurita. Torna lunedì prossimo (ora di Zurigo). Chiedi a un docente se hai bisogno di aiuto adesso."
+      "answerFailed": "Al momento non è stato possibile preparare la spiegazione. Riprova o chiedi a un insegnante.",
+      "dailyLimit": "Hai usato tutti i tuoi messaggi di oggi. Torna domani, oppure chiedi a un insegnante se hai bisogno di aiuto adesso.",
+      "weeklyAllowance": "La tua quota di IA per questa settimana è esaurita. Torna lunedì prossimo (ora di Zurigo). Chiedi a un insegnante se hai bisogno di aiuto adesso.",
+      "unreadablePlaceholder": "Ricarica la conversazione per continuare a fare domande"
+    },
+    "junior": {
+      "step": "Passaggio {{n}} di {{total}}",
+      "gotIt": "Ho capito!",
+      "again": "Spiega ancora",
+      "backToStep": "Torna al passaggio {{n}}",
+      "showMistake": "Dove si sbaglia spesso",
+      "nextMistake": "Un altro errore",
+      "more": "Puoi anche mandarmi una foto.",
+      "moreVoice": "Puoi anche mandarmi una foto o parlarmi."
     },
     "answer": {
       "steps": "Passaggi",
@@ -208,7 +219,7 @@
         "status": "Richiesta",
         "body": "Le risposte di un insegnante appaiono in questa conversazione."
       },
-      "usagePeriodPaused": "Il tuo periodo di utilizzo è terminato, quindi per ora non puoi chiedere a un docente.",
+      "usagePeriodPaused": "Il tuo periodo di utilizzo è terminato, quindi per ora non puoi chiedere a un insegnante.",
       "mode": {
         "choose": "Come deve aiutarti l’insegnante?",
         "text": "Risposta scritta",
@@ -241,7 +252,10 @@
           "continue": "Continua",
           "withoutMic": "Entra senza microfono",
           "cancel": "Non ora"
-        }
+        },
+        "offline": "La tua richiesta resta aperta. Appena un insegnante torna e la accetta, puoi entrare da qui nella classe online.",
+        "assignedTitle": "La tua richiesta è stata inviata a {{name}}",
+        "assigned": "Appena {{name}} la accetta, puoi entrare da qui nella classe online."
       },
       "remainingByMode": {
         "line": "Questa settimana: {{list}}",
@@ -250,6 +264,7 @@
         "upgrade": "{{mode}}: con l’opzione Classe online",
         "left_many": "{{mode}}: ancora {{count}}"
       },
+      "offlineTitle": "Al momento nessun insegnante è online",
       "waitingNote": "Ti avvisiamo appena un insegnante prende la tua richiesta – nel frattempo puoi continuare a lavorare."
     },
     "practice": {
@@ -318,10 +333,12 @@
       "failed": "La foto non è arrivata. Crea un nuovo codice e riprova.",
       "expired": "Questo codice è scaduto. Creane uno nuovo.",
       "newCode": "Nuovo codice",
-      "tryAgain": "Riprova"
+      "tryAgain": "Riprova",
+      "noRoom": "Non c’è più posto per questa foto: una domanda prende al massimo {{count}} file. Togline uno qui sotto, poi aggiungi la foto.",
+      "lost": "Al momento non si riesce a controllare se il tuo telefono ha inviato la foto. Controlla la connessione a internet, poi riprova."
     },
     "teacherImages": {
-      "label": "Immagini del docente",
+      "label": "Immagini dell’insegnante",
       "alt": "Immagine di {{teacher}}: {{name}}",
       "open": "Ingrandisci immagine: {{name}}",
       "loading": "Caricamento immagine…",

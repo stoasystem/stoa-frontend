@@ -78,6 +78,17 @@ export type ExerciseFigures = {
 }
 
 /**
+ * The reading text an exercise asks about (stoa-backend#807), in the language
+ * it was written in whatever the reader's. The exercises of a set carry the
+ * same one, on the lesson, the quizzes and the review alike. Paragraphs are
+ * separated by blank lines; one that opens with `[3]` starts section 3.
+ */
+export type ExercisePassage = {
+  title: string
+  text: string
+}
+
+/**
  * A labelled point on a coordinate grid (stoa-backend#594): a coordinate is a
  * multiple of the grid's step, so a whole number or a half.
  */
@@ -144,6 +155,8 @@ export type PracticeChallenge = ExerciseFigures & {
   topic: string
   type: PracticeChallengeType
   prompt: string
+  /** Absent or null when the exercise is not about a reading text. */
+  passage?: ExercisePassage | null
   options?: string[]
   /** Only for a `grid_drawing` exercise: the grid it is drawn on (stoa-backend#594). */
   grid?: GridSpec | null
@@ -441,17 +454,6 @@ export type CurriculumCatalog = {
   source: string
 }
 
-export type CurriculumProgressSummary = {
-  studentId: string
-  subjectId?: string | null
-  completedLessons: number
-  completedLessonIds: string[]
-  mistakeCount: number
-  studyStreak: number
-  practisedToday: boolean
-  source: string
-}
-
 export type PracticeTeacherHelpRequest = {
   subjectId: string
   gradeLevel?: string
@@ -515,6 +517,7 @@ export type ReviewCard = ExerciseFigures & {
   subjectId: string
   topicId: string
   prompt: string
+  passage?: ExercisePassage | null
   options: string[]
   type: string
   /** Only for a `grid_drawing` card: the grid it is drawn on (stoa-backend#594). */

@@ -10,13 +10,13 @@
  * of small dotted tags.
  */
 import { ChevronRight, RotateCcw, Sparkles } from 'lucide-react'
-import type { MouseEvent, ReactNode, RefObject } from 'react'
-import { useId, useRef } from 'react'
+import type { ReactNode } from 'react'
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import type { JumpState } from '@/features/chapter/jump'
-import { skillPath } from '@/features/chapter/useChapter'
-import { starQuizPath } from '@/features/chapter/useChapter'
+import { Link, useLocation } from 'react-router-dom'
+import type { ChapterFrom } from '@/features/chapter/chapterFrom'
+import { useChapterAhead, useStarFlight } from '@/features/chapter/flight/useStarFlight'
+import { chapterPath, skillPath, starQuizPath } from '@/features/chapter/useChapter'
 import { formatRetryAt } from '@/features/chapter/useStarQuizRun'
 import { Button } from '@/components/base'
 import { ExtensionTag, SkillDot } from '@/features/starmap/components/SkillHints'
@@ -43,37 +43,32 @@ export type StarCardProps = {
 export const STAR_TITLE_ID = 'starmap-star-title'
 
 /**
- * What a star's card says and where its main action leads: the chapter, by
- * the jump from `glyph` (#50 point 5), or nothing for the preview's
+ * What a star's card says and the link its main action is: into the chapter,
+ * by the flight from its star on the map, or nothing for the preview's
  * placeholder stars. A star with prerequisites not lit yet opens all the same
  * (ADR 0004).
  */
-export function useStarCardAction(star: Star, demo: boolean, glyph: RefObject<HTMLElement | null>) {
+export function useStarCardAction(map: StarMap, star: Star, demo: boolean) {
   const { t } = useTranslation('starmap')
-  const navigate = useNavigate()
-  const chapterTo = `/chapter/${encodeURIComponent(star.unitId)}`
-
-  // Into the chapter by the jump (#50 point 5): it starts at this star.
-  // A click that opens a new tab or window stays the link's own.
-  function jump(event: MouseEvent<HTMLAnchorElement>) {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    const rect = glyph.current?.getBoundingClientRect()
-    if (!rect) return
-    event.preventDefault()
-    const state: JumpState = { jump: { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } }
-    navigate(chapterTo, { state })
-  }
+  const { pathname, search } = useLocation()
+  const mapPath = useMapPath()
+  const flight = useStarFlight()
+  const chapterTo = chapterPath(star.unitId)
+  const available = !(demo && star.chapter.lessonCount === 0)
+  useChapterAhead(available ? star.unitId : null)
+  const constellation = mapPath(pathForTarget(subjectOfNebula(map, star.nebulaId), { layer: 'nebula', nebulaId: star.nebulaId }))
+  const from: ChapterFrom = { chapterFrom: { star: pathname + search, constellation, lit: star.state === 'lit' } }
 
   const action =
     // In the design preview only the demo knowledge point has a chapter; a placeholder star has none.
-    demo && star.chapter.lessonCount === 0
+    !available
       ? null
       : star.state === 'lit'
         ? t('shell137.practiseAgain')
         : star.state === 'in_progress'
           ? t('star.continue')
           : t('star.start')
-  return { action, chapterTo, jump }
+  return { action, chapter: { to: chapterTo, state: from, onClick: flight(star.unitId) } }
 }
 
 /**
@@ -87,23 +82,14 @@ function useMapPath() {
   return (path: string) => path + kept
 }
 
-/** 卡 137 星卡眉题：区里第几颗，进行中与已点亮为金色；卡 140：只写序号，状态给读屏。 */
+/** 星卡标题前给读屏的一句：区里第几颗、什么状态。眼睛看星的画法与它在路线上的位置，卡上不写序号。 */
 export function StarCardEyebrow({ map, star }: { map: StarMap; star: Star }) {
   const { t } = useTranslation('starmap')
   const index = regionMembers(map, star.nebulaId).findIndex((s) => s.unitId === star.unitId) + 1
   const state = star.recommendation && star.state === 'ready' ? t('marker.recommended') : t(`state.${star.state}`)
-  const warm = star.state === 'lit' || star.state === 'in_progress'
   return (
-    <p data-star-eyebrow={star.state} className={cn('m-0 t-eyebrow', warm ? 'text-type-gold' : 'text-type-secondary')}>
-      {/* 卡 140：眉题只写序号，状态看星的画法。 */}
-      {index > 0 ? (
-        <>
-          <span aria-hidden="true">{String(index).padStart(2, '0')}</span>
-          <span className="sr-only">{t('shell137.starEyebrow', { n: String(index).padStart(2, '0'), state })}</span>
-        </>
-      ) : (
-        state
-      )}
+    <p data-star-eyebrow={star.state} className="sr-only">
+      {index > 0 ? t('shell137.starEyebrow', { n: index, state }) : state}
     </p>
   )
 }
@@ -157,14 +143,12 @@ export function primaryLook(star: Pick<Star, 'state'>): string {
 export function StarCardPrimary({
   star,
   action,
-  chapterTo,
-  jump,
+  chapter,
   compact = false,
 }: {
   star: Star
   action: string
-  chapterTo: string
-  jump: (event: MouseEvent<HTMLAnchorElement>) => void
+  chapter: ReturnType<typeof useStarCardAction>['chapter']
   compact?: boolean
 }) {
   const { t } = useTranslation('starmap')
@@ -181,7 +165,7 @@ export function StarCardPrimary({
       style={compact ? undefined : { height: 'auto', paddingInline: 'var(--space-20)', paddingBlock: 'var(--space-12)' }}
     >
       {/* Named by the action; the next lesson describes it. */}
-      <Link to={chapterTo} onClick={jump} data-star-primary={primaryLook(star) === 'starmap-outline' ? 'outline' : 'gold'} aria-describedby={next ? noteId : undefined}>
+      <Link {...chapter} data-star-primary={primaryLook(star) === 'starmap-outline' ? 'outline' : 'gold'} aria-describedby={next ? noteId : undefined}>
         {compact ? (
           action
         ) : (
@@ -312,7 +296,7 @@ export function StarCardDetails({ map, demo = false, star }: { map: StarMap; dem
           <button
             type="button"
             onClick={retrySkills}
-            className="inline-flex min-h-11 items-center bg-transparent p-0 font-semibold text-[color:var(--on-sky-plain)] underline decoration-white/40 underline-offset-2 hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex min-h-11 cursor-pointer items-center bg-transparent p-0 font-semibold text-[color:var(--on-sky-plain)] underline decoration-white/40 underline-offset-2 hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t('star.skillsRetry')}
           </button>
@@ -415,7 +399,7 @@ export function StarCardRelations({ map, star }: { map: StarMap; star: Star }) {
       })}
     </ul>
   )
-  // 卡 140：只列还没点亮的先学；全都点亮或只有「学完解锁」时不占地方，去向看学习顺序条。
+  // 卡 140：只列还没点亮的先学；全都点亮或只有「学完解锁」时不占地方，去向看路线。
   const waiting = before.filter((s) => s.state !== 'lit')
   if (waiting.length === 0) return null
   return (
@@ -478,9 +462,8 @@ function StarQuizEntry({ star }: { star: Star }) {
  * (`--page-bottom-inset`). It hangs from the top of that band, as tall as its content (card 136 follow-up: while it is
  * open the top right's stack folds away, so the band is the whole right
  * column); taller than it, the card scrolls as one, no scroll inside it. The card is open
- * only on a wide constellation page, where card 142 keeps the "− Level +" control at the
- * top as the only zoom (the corner pair folds away there): the card keeps the stage's own
- * 24 px margin on the right.
+ * only on a wide constellation page, which has no zoom buttons (#873): the card keeps the
+ * stage's own 24 px margin on the right.
  */
 /** The zoom pair's lane: 48 wide and 12 to spare, `--starmap-zoom-lane` in the tokens. */
 export const ZOOM_LANE = 60
@@ -493,8 +476,7 @@ export const STAR_CARD_PLACE = {
 
 /** The star's card on a wide screen: beside the map, every detail at once. */
 export function StarCard({ map, demo = false, star, reducedMotion }: StarCardProps) {
-  const glyph = useRef<HTMLDivElement>(null)
-  const { action, chapterTo, jump } = useStarCardAction(star, demo, glyph)
+  const { action, chapter } = useStarCardAction(map, star, demo)
 
   return (
     <article
@@ -514,7 +496,7 @@ export function StarCard({ map, demo = false, star, reducedMotion }: StarCardPro
     >
       <div data-star-card-head className="flex shrink-0 flex-col gap-3">
         <div className="flex items-start gap-3">
-          <div ref={glyph} className="shrink-0 pt-1">
+          <div className="shrink-0 pt-1">
             <StarGlyph
               state={starLook(star)}
               size={40}
@@ -537,7 +519,7 @@ export function StarCard({ map, demo = false, star, reducedMotion }: StarCardPro
 
       {action && (
         <div data-star-card-action className="shrink-0">
-          <StarCardPrimary star={star} action={action} chapterTo={chapterTo} jump={jump} />
+          <StarCardPrimary star={star} action={action} chapter={chapter} />
         </div>
       )}
 

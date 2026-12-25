@@ -22,6 +22,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
+import { focusFieldAt } from '@/components/base/composerCursor'
 import { Murmi } from '@/components/brand/Murmi'
 import {
   askTourProgress,
@@ -271,7 +272,7 @@ export function AskTourBubble({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
-      if (document.querySelector('[data-composer-menu], [data-composer-dictation], [data-composer-voice]')) return
+      if (document.querySelector('[data-composer-menu]:not([data-motion-copy]), [data-composer-dictation], [data-composer-voice]')) return
       event.preventDefault()
       event.stopPropagation()
       skipRef.current()
@@ -286,7 +287,10 @@ export function AskTourBubble({
     const panel = root.current
     return () => {
       if (bubble && bubble.contains(document.activeElement)) {
-        panel?.querySelector<HTMLElement>('[data-ask-composer-area] [data-composer-field]')?.focus({ preventScroll: true })
+        const field = panel?.querySelector<HTMLTextAreaElement>('[data-ask-composer-area] [data-composer-field]')
+        // Behind the simple tier's three ways to ask the field takes no focus (#905).
+        if (field?.closest('[inert]')) focusFieldAt(field, null)
+        else field?.focus({ preventScroll: true })
       }
     }
   }, [root])

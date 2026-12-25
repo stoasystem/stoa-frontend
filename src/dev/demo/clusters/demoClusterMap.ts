@@ -19,6 +19,7 @@ import { clustersOf } from '@/features/starmap/route/clusters'
 import type { Galaxy, Nebula, Prerequisite, Sky, SkyNebula, Star, StarMap } from '@/features/starmap/model/starMap'
 import type { SupportedLanguage } from '@/i18n/languages'
 import { KNOWLEDGE_BASE, KNOWLEDGE_BASE_TOPICS, type KnowledgeBaseStar, type KnowledgeBaseSubject } from '@/dev/demo/clusters/knowledgeBase'
+import { KNOWLEDGE_BASE_CROSS_SUBJECT } from '@/dev/demo/clusters/crossSubject'
 import { DEMO_BRIDGE_STAR, DEMO_KNOWLEDGE_POINT } from '@/dev/demo/sky/demoSky'
 
 type Names = Record<SupportedLanguage, string>
@@ -58,9 +59,13 @@ const LIT_PER_CLUSTER: Record<string, number> = {
   'math-counting-to-1000': 7,
   'math-times-divide': 2,
   'math-fractions-decimals': 2,
-  'math-plane-shapes': 5,
+  'math-plane-shapes': 3,
+  'math-angles-area': 2,
   'math-quantities': 3,
   'math-linear-equations': 2,
+  // Every star before the demo knowledge point, which comes last there and is the recommendation (`KEPT`):
+  // the next step is the first star not lit, as the route is walked (#879).
+  'math-circles-similarity-trig': 4,
   'physics-motion-energy': 3,
   'physics-forces': 2,
   // Up to light's propagation, which Refraction (the demo sky's bridge star) builds on.
@@ -226,10 +231,16 @@ export function withKnowledgeBase(sky: Sky, language: SupportedLanguage): Sky {
     return { subject, base, stars, prerequisites, lit: stars.filter((star) => star.state === 'lit').length }
   })
 
-  const madeStars = subjects.flatMap((s) => s.stars)
+  // The mathematics a physics star builds on (stoa-backend#759): an edge like any other, and named among its unlit ones.
+  const litHere = new Set(subjects.flatMap((s) => s.stars.filter((star) => star.state === 'lit').map((star) => star.unitId)))
+  const madeStars = subjects.flatMap((s) => s.stars).map((star) => {
+    const missing = star.state === 'lit' ? [] : KNOWLEDGE_BASE_CROSS_SUBJECT.filter((edge) => edge.to === star.unitId && !litHere.has(edge.from)).map((edge) => edge.from)
+    return missing.length > 0 ? { ...star, unlitPrerequisiteIds: [...star.unlitPrerequisiteIds, ...missing] } : star
+  })
   const keptHere = new Set([...others.map((star) => star.unitId), ...[...keptIds].filter((id) => madeStars.some((star) => star.unitId === id))])
   const prerequisites = [
     ...subjects.flatMap((s) => s.prerequisites),
+    ...KNOWLEDGE_BASE_CROSS_SUBJECT,
     // The demo sky's own lines among what is left of it: chemistry, and the two stars kept (Refraction needs the point).
     ...sky.prerequisites.filter((edge) => keptHere.has(edge.from) && keptHere.has(edge.to)),
   ]

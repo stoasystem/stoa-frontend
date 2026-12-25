@@ -36,7 +36,7 @@ const LIMIT_WORDS = {
   de: 'Deine Nachrichten für heute sind aufgebraucht. Komm morgen wieder, oder frag eine Lehrperson, wenn du jetzt Hilfe brauchst.',
   en: 'You have used all your messages for today. Come back tomorrow, or ask a teacher if you need help now.',
   fr: 'Tu as utilisé tous tes messages pour aujourd’hui. Reviens demain, ou demande à un enseignant si tu as besoin d’aide maintenant.',
-  it: 'Hai usato tutti i tuoi messaggi di oggi. Torna domani, oppure chiedi a un docente se hai bisogno di aiuto adesso.',
+  it: 'Hai usato tutti i tuoi messaggi di oggi. Torna domani, oppure chiedi a un insegnante se hai bisogno di aiuto adesso.',
 } as const
 
 const GENERAL_FAILURE = 'The explanation could not be prepared right now. Please try again or ask a teacher.'
@@ -52,14 +52,14 @@ function conversation(): Conversation {
   }
 }
 
-function openAsk() {
+function openAsk(conversationId: string | null = 'c1') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={['/ask/c1']}>
+        <MemoryRouter initialEntries={[conversationId ? `/ask/${conversationId}` : '/ask']}>
           <AskServerProvider value={server}>
-            <AskHost route={{ conversationId: 'c1' }} />
+            <AskHost route={{ conversationId }} />
           </AskServerProvider>
         </MemoryRouter>
       </QueryClientProvider>
@@ -204,4 +204,22 @@ describe('any other failure', () => {
     await userEvent.click(panel.getByRole('button', { name: 'Send again' }))
     await waitFor(() => expect(streamMock).toHaveBeenCalledTimes(2))
   })
+})
+
+describe('the first question of a new conversation (#788)', () => {
+  it.each(Object.keys(LIMIT_WORDS) as Array<keyof typeof LIMIT_WORDS>)(
+    'says the day is used up in %s, not that the conversation could not be started',
+    async (language) => {
+      await i18n.changeLanguage(language)
+      server.refuseNextWith(dailyLimit(), 'createConversation')
+      const panel = openAsk(null)
+
+      await userEvent.type(await panel.findByRole('textbox', { name: i18n.t('chat:ask.composerLabel') }), 'Why both sides?{Enter}')
+      await advance(1100)
+
+      expect(await panel.findByRole('alert')).toHaveTextContent(LIMIT_WORDS[language])
+      expect(panel.queryByText(i18n.t('chat:ask.thread.startFailed'))).not.toBeInTheDocument()
+      expect(streamMock).not.toHaveBeenCalled()
+    },
+  )
 })

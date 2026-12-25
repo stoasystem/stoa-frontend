@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StarMapEngine, type CarouselState } from '@/features/starmap/engine/starMapEngine'
 import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
 import { wrapWholeWords, wrapWords } from '@/features/starmap/render/labels'
-import { REGION_LOCKED, REGION_UNTOUCHED, type SceneData, type SceneFrame, type StarMapRenderer } from '@/features/starmap/render/types'
+import { REGION_UNTOUCHED, type SceneData, type SceneFrame, type StarMapRenderer } from '@/features/starmap/render/types'
 import { regionById, regionProgress } from '@/features/starmap/constellation/regions'
 import { orderedStars } from '@/features/starmap/model/starMap'
 import { regionMembers } from '@/features/starmap/components/RegionShell'
@@ -95,9 +95,10 @@ describe('引擎的三级', () => {
     s.engine.destroy()
   })
 
-  it('最多放大到星座区铺满的 4 倍，之后是第 3 级', () => {
+  // 两颗、三颗、六颗：短路线很扁，光标在画面正中时离它的星有一段距离，也要一路放大到头。
+  it.each(['math-solids', 'math-plane-shapes', 'math-linear-equations'])('%s 最多放大到星座区铺满的 4 倍，之后是第 3 级', (regionId) => {
     const s = sky()
-    s.engine.focusRegion('math-plane-shapes')
+    s.engine.focusRegion(regionId)
     s.settle()
     for (let i = 0; i < 40; i += 1) {
       s.engine.wheelBy(-100, 720, 450)
@@ -139,7 +140,7 @@ describe('引擎的三级', () => {
 })
 
 describe('画布上的星座区数据', () => {
-  it('起点与锁定照 regionProgress；序号与星卡的第 n 颗同序', () => {
+  it('状态与起点照 regionProgress；序号与星卡的第 n 颗同序', () => {
     const s = sky()
     const scene = s.scene()
     const ordered = orderedStars(s.map)
@@ -149,12 +150,9 @@ describe('画布上的星座区数据', () => {
       if (!regionById(nebula.topicId)) return
       const progress = regionProgress(s.map, nebula.topicId)
       if (progress.state !== 'untouched') return
-      if (progress.startUnitId === null && progress.startBlockedBy !== null) expect(scene.regionState[n]).toBe(REGION_LOCKED)
-      else {
-        untouched += 1
-        expect(scene.regionState[n]).toBe(REGION_UNTOUCHED)
-        expect(ordered[scene.regionStart![n]]?.unitId).toBe(progress.startUnitId)
-      }
+      untouched += 1
+      expect(scene.regionState[n]).toBe(REGION_UNTOUCHED)
+      expect(ordered[scene.regionStart![n]]?.unitId).toBe(progress.nextUnitId)
     })
     expect(untouched).toBeGreaterThan(0)
     // 卡 137 I：与学习顺序条、星卡同一个次序（regionMembers：重组表星序），不是 unit.order。

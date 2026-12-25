@@ -150,6 +150,33 @@ describe('what was said goes in at the cursor', () => {
   })
 })
 
+describe('the bubble told to the host (#789)', () => {
+  it('says when the recording’s bubble opens and goes, so a popup of the host’s gives way', async () => {
+    const onBubbleChange = vi.fn()
+    const transcribe = vi.fn(async () => 'Sinus')
+    function Host() {
+      const [value, setValue] = useState('')
+      return (
+        <I18nextProvider i18n={i18n}>
+          <Composer value={value} onChange={setValue} onSubmit={vi.fn()} label="Ask" dictation voice={voiceWith(transcribe)} onBubbleChange={onBubbleChange} />
+        </I18nextProvider>
+      )
+    }
+    render(<Host />)
+    expect(onBubbleChange).toHaveBeenLastCalledWith(false)
+
+    await userEvent.click(screen.getByRole('button', { name: startName() }))
+    await waitFor(() => expect(voiceBubble()).toHaveAttribute('data-composer-voice', 'listening'))
+    expect(onBubbleChange).toHaveBeenLastCalledWith(true)
+
+    act(() => capture().hear(1))
+    await userEvent.click(screen.getByRole('button', { name: stopName() }))
+    await waitFor(() => expect(field().value).toBe('Sinus'))
+    await waitFor(() => expect(voiceBubble()).toBeNull())
+    expect(onBubbleChange).toHaveBeenLastCalledWith(false)
+  })
+})
+
 describe('recording a voice question (#697)', () => {
   it('records, sends the recording itself, and puts the text in the field without sending it', async () => {
     const transcribe = vi.fn(async () => 'Wie rechne ich den Sinus aus?')
@@ -729,10 +756,13 @@ describe("the parent's switch for one child", () => {
     expect(changed).toHaveTextContent(before.trim())
     expect(changed).toHaveTextContent(after.trim())
     expect(changed).toHaveTextContent(/10/)
-    expect(document.querySelector('[data-child-voice-questions]')).toHaveTextContent(i18n.t('voiceQuestions.off', { ns: 'parent' }))
+    // On, the card says what on means, not "off by default" (#790).
+    expect(document.querySelector('[data-child-voice-questions-state]')).toHaveTextContent(i18n.t('voiceQuestions.on', { ns: 'parent' }))
+    expect(document.querySelector('[data-child-voice-questions]')).not.toHaveTextContent(i18n.t('voiceQuestions.off', { ns: 'parent' }))
     await userEvent.click(toggle)
     await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'false'))
     expect(put).toHaveBeenCalledWith('/parents/me/children/child-1/voice-questions', { allowed: false })
+    expect(document.querySelector('[data-child-voice-questions-state]')).toHaveTextContent(i18n.t('voiceQuestions.off', { ns: 'parent' }))
   })
 
   it('a failed change leaves the switch where it was and says so', async () => {

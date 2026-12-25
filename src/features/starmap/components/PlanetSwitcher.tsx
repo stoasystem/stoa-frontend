@@ -57,6 +57,7 @@ export function SubjectFold({
   whole,
   room,
   drop = false,
+  keepOut = false,
   children,
 }: {
   label: string
@@ -67,6 +68,8 @@ export function SubjectFold({
   room?: () => number | null
   /** On a phone: the trigger is a pill (planet, name, ▾) and the subjects drop down under it. */
   drop?: boolean
+  /** It stands over the open constellation: the canvas keeps stars and names off it. */
+  keepOut?: boolean
   children?: ReactNode
 }) {
   const [open, setOpen] = useState(false)
@@ -115,7 +118,7 @@ export function SubjectFold({
   // One subject (or none): the block alone, nothing to open.
   if (!current || others.length === 0) {
     return (
-      <div data-subject-fold className="flex min-w-0 items-center gap-3">
+      <div data-subject-fold data-canvas-keepout={keepOut ? '' : undefined} className="flex min-w-0 items-center gap-3">
         {!whole && glyph}
         {children}
       </div>
@@ -151,6 +154,7 @@ export function SubjectFold({
     <div
       ref={frameRef}
       data-subject-fold
+      data-canvas-keepout={keepOut ? '' : undefined}
       data-planet-switcher-frame
       data-planet-folding={open ? 'open' : 'folded'}
       className="group/fold relative flex min-w-0 items-center gap-3"

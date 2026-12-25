@@ -3,6 +3,7 @@
  * constellations in fog and the student's lighthouses (2026-12-17: the
  * card-140 map extended in place of the learning-network page).
  */
+import { directNeeds } from '@/features/starmap/fold/dependencies'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
@@ -33,6 +34,18 @@ function mapFor(year: number, options: { gaps?: boolean; lit?: string[] } = {}) 
   return projectStarMap(withDemoYears(demoKnowledgeMap(1000), year, options), { subjectId: 'math', language: 'en' })
 }
 
+/** `map` with the last star of multiplying and dividing (below year 9) not lit: a foundation left unfinished, without evidence of a gap. */
+function withUnfinishedTimes(map: StarMap): StarMap {
+  const last = regionById('math-times-divide')!.units.slice(-1)[0]
+  return { ...map, stars: map.stars.map((star) => (star.unitId === last ? { ...star, state: 'ready', progress: 0 } : star)) }
+}
+
+/** What a constellation needs by the table: what it hangs from, and the others. */
+const needsOf = (id: string): readonly string[] => {
+  const region = regionById(id)
+  return region ? [...(region.parent ? [region.parent] : []), ...region.also] : []
+}
+
 function draw({
   year = 9,
   extras,
@@ -42,7 +55,6 @@ function draw({
   wide = true,
   map,
   width,
-  homeId = null,
   height,
 }: {
   year?: number
@@ -53,7 +65,6 @@ function draw({
   wide?: boolean
   map?: StarMap
   width?: number
-  homeId?: string | null
   height?: number
 } = {}) {
   const tree = (
@@ -61,7 +72,6 @@ function draw({
       map={map ?? mapFor(year, { gaps })}
       subjectId="math"
       subjectName="Mathematics"
-      homeId={homeId}
       wide={wide}
       width={width ?? (wide ? 1280 : 375)}
       top={0}
@@ -99,7 +109,7 @@ describe('the folded constellation tree', () => {
     expect(foundations).toHaveAttribute('aria-expanded', 'true')
     expect(drawn('folded')).toHaveLength(count)
     expect(bandOf('math-counting-to-1000')).toBe('folded')
-    expect(screen.getByRole('button', { name: /^Numbers to 1000: place value, adding and subtracting, below your school year/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Numbers to 1000, below your school year/ })).toBeInTheDocument()
   })
 
   it('folds more for a year-11 student and leaves less in the fog', () => {
@@ -121,21 +131,26 @@ describe('the folded constellation tree', () => {
     expect(gap).toHaveAccessibleName(/gap in the foundations/)
   })
 
-  it('draws a fogged constellation dim and unnamed; picking it names it, offers to open it, and draws its paths', async () => {
+  it('draws a fogged constellation dim and named; picking it offers to open it, and keeps what it needs bright', async () => {
     const { onOpen } = draw({ year: 9, extras: { lighthouses: ['math-vectors'] } })
     expect(bandOf('math-calculus')).toBe('fog')
     const fogged = document.querySelector('[data-tree-node="math-calculus"]')!.closest('li')!
-    expect(fogged.querySelector('.starmap-tree-name')).toBeNull()
-    expect(screen.getByRole('button', { name: /^Far ahead, in the fog: Analysing functions and derivatives/ })).toBeInTheDocument()
-    // A constellation in view keeps its name on wide screens.
+    expect(fogged.querySelector('.starmap-tree-name')).toHaveTextContent(/^Derivatives$/) // card 143: the short name
+    expect(Number(within(fogged).getByRole('button').style.opacity)).toBeLessThan(1)
+    expect(screen.getByRole('button', { name: /^Far ahead, in the fog: Derivatives/ })).toBeInTheDocument()
     expect(bandOf('math-rational-powers')).toBe('view')
     expect(document.querySelector('[data-tree-node="math-rational-powers"]')!.closest('li')!.querySelector('.starmap-tree-name')).not.toBeNull()
 
-    const alsoBefore = document.querySelectorAll('.starmap-tree-also').length
     await userEvent.click(within(fogged).getByRole('button'))
     expect(onOpen).not.toHaveBeenCalled()
-    expect(fogged.querySelector('.starmap-tree-name')).toHaveTextContent(/^Derivatives$/) // card 143: the short name
-    expect(document.querySelectorAll('.starmap-tree-also').length).toBeGreaterThan(alsoBefore)
+    // What it builds on stays bright, each with a route to it and a line in the card.
+    const needs = directNeeds('math-calculus', needsOf).filter((id) => document.querySelector(`[data-tree-node="${id}"]`))
+    expect(needs.length).toBeGreaterThan(1)
+    const inCard = [...document.querySelectorAll('[data-tree-needs]')].map((e) => e.getAttribute('data-tree-needs'))
+    const comeIn = [...document.querySelectorAll('[data-tree-branch="math-calculus"]')].map((g) => g.getAttribute('data-tree-from'))
+    expect(inCard).toEqual(expect.arrayContaining(needs))
+    expect(comeIn).toEqual(inCard)
+    for (const id of needs) expect(document.querySelector(`[data-tree-node="${id}"]`)!.closest('li')).not.toHaveAttribute('data-tree-faded')
     await userEvent.click(document.querySelector('[data-tree-open="math-calculus"]')!)
     expect(onOpen).toHaveBeenCalledWith('math-calculus')
   })
@@ -191,7 +206,7 @@ describe('lighthouses on the tree', () => {
     expect(bandOf('math-calculus')).toBe('fog')
     const mark = document.querySelector('[data-tree-node="math-calculus"]')!
     expect(mark.querySelector('[data-tree-lighthouse]')).not.toBeNull()
-    expect(mark).toHaveAccessibleName(/Lighthouse: Analysing functions and derivatives/)
+    expect(mark).toHaveAccessibleName(/Lighthouse: Derivatives/)
     expect(mark.closest('li')!.querySelector('.starmap-tree-name')).toHaveTextContent(/^Derivatives$/)
     const route = document.querySelector('[data-lighthouse-route]')!.getAttribute('data-lighthouse-route')!.split(' ')
     expect(route).toEqual(expect.arrayContaining(['math-calculus', 'horizon-math-linear-algebra', 'math-vectors']))
@@ -215,6 +230,82 @@ describe('lighthouses on the tree', () => {
     expect(window.localStorage.getItem(GUIDE_SEEN_KEY)).toBe('1')
   })
 
+  it('goes through the real prerequisites one by one, gold where they are lit, each of them named', () => {
+    draw({ year: 9, map: mapFor(9, { gaps: true, lit: ['math-triangles-proof'] }), extras: { lighthouses: ['math-trig-functions'] } })
+    const steps = [...document.querySelectorAll('[data-lighthouse-step]')].map((g) => {
+      const branch = g.closest('[data-tree-branch]')!
+      return [branch.getAttribute('data-tree-from'), branch.getAttribute('data-tree-branch'), g.getAttribute('data-lighthouse-step')]
+    })
+    expect(steps).toEqual([
+      ['@foundations', 'math-triangles-proof', 'walked'],
+      ['math-triangles-proof', 'math-circles-similarity-trig', 'ahead'],
+      ['math-circles-similarity-trig', 'math-trig-functions', 'ahead'],
+    ])
+    for (const [, id] of steps) expect(document.querySelector(`[data-tree-name="${id}"]`)).toHaveTextContent(/\w/)
+  })
+
+  it('picked on a lighthouse’s route: dotted in, whole with an arrowhead out, the rest of the routes dashed (#867)', async () => {
+    draw({ year: 9, gaps: true, extras: { lighthouses: ['math-trig-functions', 'math-vectors'] } })
+    const dashed = (id: string) => document.querySelector(`[data-tree-branch="${id}"] path`)!.classList.contains('starmap-tree-route-lighthouse')
+    const line = (selector: string) => document.querySelector(`${selector} path`)!.getAttribute('d')
+    expect(['math-circles-similarity-trig', 'math-trig-functions', 'math-vectors'].map(dashed)).toEqual([true, true, true])
+    const before = line('[data-tree-branch="math-trig-functions"]')
+    await userEvent.click(document.querySelector('[data-tree-node="math-circles-similarity-trig"]')!)
+    expect(dashed('math-circles-similarity-trig')).toBe(false)
+    expect(document.querySelector('[data-tree-branch="math-trig-functions"]')).toBeNull()
+    expect(document.querySelector('[data-tree-out="math-trig-functions"] [data-tree-way-out]')).not.toBeNull()
+    expect(['math-triangles-proof', 'math-vectors'].map(dashed)).toEqual([true, true])
+    // Where it was a lighthouse's step, only how it is drawn changes, not where it goes.
+    expect(line('[data-tree-out="math-trig-functions"]')).toBe(before)
+  })
+
+  it('draws what two lighthouses’ routes share once', () => {
+    draw({ year: 9, gaps: true, extras: { lighthouses: ['math-trig-functions', 'math-vectors'] } })
+    const drawnSteps = [...document.querySelectorAll('[data-lighthouse-step]')].map((g) => g.closest('[data-tree-branch]')!).map((g) => `${g.getAttribute('data-tree-from')}>${g.getAttribute('data-tree-branch')}`)
+    expect(drawnSteps.sort()).toEqual(
+      ['@foundations>math-triangles-proof', 'math-triangles-proof>math-circles-similarity-trig', 'math-circles-similarity-trig>math-trig-functions', 'math-triangles-proof>math-vectors'].sort(),
+    )
+  })
+
+  it.each([
+    ['wide', { wide: true, width: 1280, height: 482 }],
+    ['a phone', { wide: false, width: 375, height: 468 }],
+  ])('scrolls the lighthouse just set into sight on %s, and folds the chat out of its way', async (_, size) => {
+    draw({ year: 9, gaps: true, ...size })
+    const scroller = document.querySelector<HTMLElement>('[data-tree-scroll]')!
+    const guide = await screen.findByRole('region', { name: 'Find a lighthouse with Murmi' })
+    await userEvent.type(within(guide).getByLabelText('Tell Murmi what you like'), 'I like music and sound')
+    await userEvent.click(within(guide).getByRole('button', { name: 'Send' }))
+    const set = await within(guide).findByRole('button', { name: /^Set as lighthouse: / })
+    const node = document.querySelector<HTMLElement>(`[data-tree-node="${set.closest('[data-lighthouse-card]')!.getAttribute('data-lighthouse-card')}"]`)!.closest('li')!
+    const top = parseFloat(node.style.top)
+    expect(top + parseFloat(node.style.width)).toBeLessThan(scroller.scrollTop) // above what is seen, before
+    await userEvent.click(set)
+    await waitFor(() => expect(scroller.scrollTop).toBeLessThanOrEqual(top))
+    expect(top + parseFloat(node.style.width)).toBeLessThan(scroller.scrollTop + size.height)
+    await waitFor(() => expect(guide).toHaveAttribute('data-peek'))
+    // What was picked before lets go: the tree goes to the lighthouse.
+    expect(document.querySelector('[data-tree-card]')).toBeNull()
+    // Less motion: on a phone it is Murmi alone at once; a tap opens the chat again.
+    if (size.wide) {
+      expect(guide).not.toHaveAttribute('data-tucked')
+      return
+    }
+    const murmi = await within(guide).findByRole('button', { name: 'Keep chatting' })
+    await waitFor(() => expect(murmi).toHaveAttribute('data-lighthouse-tucked'))
+    await waitFor(() => expect(murmi).toHaveFocus())
+    // It makes room for the card of one that is picked.
+    const other = document.querySelector('[data-tree-node="math-circles-similarity-trig"]')!
+    await userEvent.click(other)
+    expect(document.querySelector('[data-tree-card]')).not.toBeNull()
+    expect(guide).toHaveClass('invisible')
+    await userEvent.keyboard('{Escape}')
+    expect(document.querySelector('[data-tree-card]')).toBeNull()
+    expect(guide).not.toHaveClass('invisible')
+    await userEvent.click(murmi)
+    expect(within(guide).getByLabelText('Tell Murmi what you like')).toBeInTheDocument()
+  })
+
   it('does not open by itself once put aside, and opens from its button', async () => {
     window.localStorage.setItem(GUIDE_SEEN_KEY, '1')
     draw({ year: 9 })
@@ -235,59 +326,165 @@ describe('a prerequisite far above (ADR 0008 point 4)', () => {
     expect(prerequisiteFarAhead(8, undefined)).toBe(false)
   })
 
-  it('keeps the branch from such a prerequisite, dashed; the other branches stay solid', () => {
+  it('keeps the branch from such a prerequisite, dash and dot; no other branch is drawn so', () => {
     const base = mapFor(5)
+    const [parentId, childId] = ['math-quadratics', 'math-functions-basics']
+    const point = () => fireEvent.focus(document.querySelector(`[data-tree-node="${childId}"]`)!)
     draw({ year: 5, map: base })
-    const solid = [...document.querySelectorAll('[data-tree-branch]')]
-    expect(solid.length).toBeGreaterThan(0)
+    point()
+    expect(document.querySelector(`[data-tree-branch="${childId}"][data-tree-from="${parentId}"]`)).not.toBeNull()
     expect(document.querySelectorAll('[data-tree-far]')).toHaveLength(0)
-    const pair = solid.map((g) => ({ child: g.getAttribute('data-tree-branch')!, parent: g.getAttribute('data-tree-from') })).find((e) => e.parent)
-    expect(pair).toBeDefined()
     cleanup()
 
     // The prerequisite three years above the constellation that needs it.
-    const parent = regionById(pair!.parent!)!
-    const child = regionById(pair!.child)!
+    const parent = regionById(parentId)!
+    const child = regionById(childId)!
     const map: StarMap = {
       ...base,
       stars: base.stars.map((star) => (inRegion(star, parent) ? { ...star, schoolYear: 9 } : inRegion(star, child) ? { ...star, schoolYear: 6 } : star)),
     }
     draw({ year: 5, map })
+    point()
     const far = [...document.querySelectorAll('[data-tree-far]')]
-    expect(far.map((g) => g.getAttribute('data-tree-branch'))).toEqual([pair!.child])
-    expect(far[0].querySelector('g')!.getAttribute('stroke-dasharray')).toBe('6 6')
-    expect(document.querySelectorAll('g[stroke-dasharray="6 6"]')).toHaveLength(1)
+    expect(far.map((g) => g.getAttribute('data-tree-branch'))).toEqual([childId])
+    expect(far[0].getAttribute('data-tree-from')).toBe(parentId)
+    expect(document.querySelectorAll('.starmap-tree-route-far')).toHaveLength(1)
   })
 })
 
-describe('the bar of the one picked', () => {
-  it('names under the bar make way while it is open, and come back when the pick goes', async () => {
-    // 1024 wide, as the preview's 1211-px window gives the tree: fractions and decimals, the next step, is named in the corner the bar takes.
+describe('planets and space routes over the subject (the user, 2026-12-22)', () => {
+  const named = () => [...document.querySelectorAll('[data-tree-name]')].map((e) => e.getAttribute('data-tree-name'))
+  const nodes = () => [...document.querySelectorAll('[data-tree-node]')].map((e) => e.getAttribute('data-tree-node'))
+  const box = (id: string) => {
+    const li = document.querySelector<HTMLElement>(`[data-tree-node="${id}"]`)!.closest('li')!
+    const size = parseFloat(li.style.width)
+    return { x: parseFloat(li.style.left) + size / 2, y: parseFloat(li.style.top) + size / 2, size }
+  }
+
+  it.each([
+    ['wide', { wide: true, width: 1280, height: 600 }],
+    ['a small laptop', { wide: true, width: 1024, height: 510 }],
+    ['a phone', { wide: false, width: 375, height: 468 }],
+  ])('names every planet on %s, folded and opened, inside the stage', async (_, size) => {
+    draw({ year: 9, gaps: true, ...size })
+    for (const open of [false, true]) {
+      if (open) await userEvent.click(document.querySelector('[data-tree-foundations]')!)
+      expect(nodes().length).toBeGreaterThan(10)
+      expect(named()).toEqual(nodes())
+      const tall = Number(document.querySelector('[data-tree-scroll] svg')!.getAttribute('height'))
+      expect(Number(document.querySelector('[data-tree-scroll] svg')!.getAttribute('width'))).toBe(size.width)
+      for (const id of nodes()) {
+        const at = box(id!)
+        expect(at.x - at.size / 2).toBeGreaterThanOrEqual(0)
+        // The map's corner buttons stand on the last 70px of a wide screen, 62px of a phone.
+        expect(at.x + at.size / 2).toBeLessThanOrEqual(size.width - (size.wide ? 70 : 54))
+        expect(at.y - at.size / 2).toBeGreaterThanOrEqual(0)
+        expect(at.y + at.size / 2).toBeLessThan(tall)
+      }
+    }
+  })
+
+  const drawnRoutes = () => [...document.querySelectorAll('[data-tree-branch]')].map((g) => g.getAttribute('data-tree-branch'))
+
+  it('at rest draws only the route to the next one, with the ship; pointing at a planet draws the way to it', () => {
+    draw({ year: 9 })
+    const next = document.querySelector('[aria-current="step"]')!.getAttribute('data-tree-node')
+    expect(drawnRoutes()).toEqual([next])
+    expect(document.querySelectorAll('[data-tree-ship]')).toHaveLength(1)
+    const derivatives = document.querySelector('[data-tree-node="math-calculus"]')!
+    fireEvent.focus(derivatives)
+    // Every direct prerequisite has a route in; the way further back is only hinted at.
+    const comeIn = [...document.querySelectorAll('[data-tree-branch="math-calculus"]')].map((g) => g.getAttribute('data-tree-from'))
+    expect(comeIn).toEqual(directNeeds('math-calculus', needsOf))
+    expect(document.querySelector('[data-tree-branch="math-functions-basics"]')).toHaveAttribute('data-tree-back')
+    expect(document.querySelector('[data-tree-branch="math-calculus"]')).not.toHaveAttribute('data-tree-back')
+    fireEvent.blur(derivatives)
+    expect(drawnRoutes()).toEqual([next])
+  })
+
+  it('keeps every name while one is picked; the bar to enter it stands by its planet', async () => {
     draw({ year: 9, width: 1024 })
-    const names = () => [...document.querySelectorAll('[data-tree-name]')].map((e) => e.getAttribute('data-tree-name'))
-    const before = names()
-    expect(before).toContain('math-fractions-decimals')
+    const before = named()
     await userEvent.click(document.querySelector('[data-tree-node="math-statistics"]')!)
-    expect(document.querySelector('[data-tree-open="math-statistics"]')).not.toBeNull()
-    expect(names()).not.toContain('math-fractions-decimals')
-    expect(names()).toContain('math-statistics')
-    fireEvent.keyDown(window, { key: 'Escape' })
-    // The constellation keeps its name while it holds the focus; once the focus moves on, the names are as before.
-    act(() => (document.activeElement as HTMLElement).blur())
-    expect(names()).toEqual(before)
+    const bar = document.querySelector<HTMLElement>('[data-tree-card="math-statistics"]')!
+    expect(named()).toEqual(before)
+    const at = box('math-statistics')
+    const [left, top, width] = [parseFloat(bar.style.left), parseFloat(bar.style.top), parseFloat(bar.style.width)]
+    expect(left).toBeGreaterThanOrEqual(0)
+    expect(left + width).toBeLessThanOrEqual(1024)
+    // It names what the constellation holds, and stands by its planet without covering it.
+    expect([...bar.querySelectorAll('[data-tree-holds]')].map((e) => e.getAttribute('data-tree-holds'))).toEqual(regionById('math-statistics')!.units)
+    const [right, bottom] = [left + width, top + parseFloat(bar.style.height)]
+    const [dx, dy] = [Math.max(left - at.x, 0, at.x - right), Math.max(top - at.y, 0, at.y - bottom)]
+    expect(Math.hypot(dx, dy)).toBeGreaterThan(at.size / 2 - 12)
+    expect(Math.hypot(dx, dy)).toBeLessThan(140)
+  })
+})
+
+describe('one picked that is folded away', () => {
+  const stars = mapFor(9).stars
+  const holder = stars.find((star) => star.recommendation && star.state !== 'lit')!.nebulaId
+  /** Year 9's map with the recommendation on a star of this constellation instead. */
+  const recommending = (id: string): StarMap => {
+    const map = withUnfinishedTimes(mapFor(9))
+    const unit = map.stars.find((star) => star.nebulaId === id && star.state !== 'lit')!.unitId
+    return { ...map, stars: map.stars.map((star) => ({ ...star, recommendation: star.unitId === unit ? { source: 'system' as const } : null })) }
+  }
+  const tree = (map: StarMap) => (
+    <I18nextProvider i18n={i18n}>
+      <MapExtrasValue value={{ studentYear: 9, lighthouses: [], horizonChapters: [], provided: false }}>
+        <ConstellationTree map={map} subjectId="math" subjectName="Mathematics" wide width={1280} top={0} bottom={600} reducedMotion onOpen={vi.fn()} />
+      </MapExtrasValue>
+    </I18nextProvider>
+  )
+  const cards = () => document.querySelectorAll('[data-tree-card], [data-tree-faded]').length
+
+  it('lets go when the recommendation that kept it drawn moves on', async () => {
+    const { rerender } = render(tree(recommending('math-times-divide')))
+    await userEvent.click(document.querySelector('[data-tree-node="math-times-divide"]')!)
+    expect(document.querySelector('[data-tree-card="math-times-divide"]')).not.toBeNull()
+    expect(document.querySelector('[data-tree-faded]')).not.toBeNull()
+
+    rerender(tree(recommending(holder)))
+    expect(document.querySelector('[data-tree-node="math-times-divide"]')).toBeNull()
+    expect(cards()).toBe(0)
+  })
+
+  it('lets go when Foundations is closed over it', async () => {
+    render(tree(recommending(holder)))
+    await userEvent.click(document.querySelector('[data-tree-foundations]')!)
+    await userEvent.click(document.querySelector('[data-tree-node="math-times-divide"]')!)
+    expect(cards()).toBeGreaterThan(1)
+
+    await userEvent.click(document.querySelector('[data-tree-foundations]')!)
+    expect(document.querySelector('[data-tree-node="math-times-divide"]')).toBeNull()
+    expect(cards()).toBe(0)
   })
 })
 
 describe('the next one on a phone', () => {
-  // The preview's phone: the tree 375 × 468, the page's home (numbers to 1000) folded into Foundations at year 9.
-  const phone = { year: 9, wide: false, width: 375, height: 468, homeId: 'math-counting-to-1000' }
+  // The preview's phone: the tree 375 × 468. At year 9 multiplying and dividing is folded into Foundations.
+  const phone = { year: 9, wide: false, width: 375, height: 468 }
 
-  it('is picked among the constellations drawn when the page\u2019s home is folded away', () => {
-    draw(phone)
-    expect(document.querySelector('[data-tree-node="math-counting-to-1000"]')).toBeNull()
-    const next = document.querySelector('[aria-current="step"]')
-    expect(next).not.toBeNull()
-    expect(['view', 'gap']).toContain(next!.closest('li')!.getAttribute('data-tree-band'))
+  it('is the one holding the recommendation, drawn whatever its year', () => {
+    const map = mapFor(9)
+    const recommended = map.stars.find((star) => star.recommendation && star.state !== 'lit')!
+    draw({ ...phone, map })
+    const next = document.querySelector('[aria-current="step"]')!
+    expect(next.getAttribute('data-tree-node')).toBe(recommended.nebulaId)
+    expect(next.closest('li')).toHaveAttribute('data-tree-band', 'view')
+  })
+
+  it('without a recommendation is the first unfinished one: no ship while it is folded away, there once Foundations is opened', async () => {
+    const map = withUnfinishedTimes(mapFor(9))
+    draw({ ...phone, map: { ...map, stars: map.stars.map((star) => ({ ...star, recommendation: null })) } })
+    expect(document.querySelector('[data-tree-node="math-times-divide"]')).toBeNull()
+    expect(document.querySelector('[data-tree-ship]')).toBeNull()
+    expect(document.querySelector('[aria-current="step"]')).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: /Show the foundations/ }))
+    expect(document.querySelectorAll('[data-tree-ship]')).toHaveLength(1)
+    expect(document.querySelector('[aria-current="step"]')).toHaveAttribute('data-tree-node', 'math-times-divide')
   })
 
   it('is always named, though the column is too narrow for the names around it', () => {

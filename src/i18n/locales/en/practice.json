@@ -44,44 +44,12 @@
     "automationExplanation": {
       "teacherApproved": "Teacher-approved practice was assigned for {{topic}} based on recent learning signals.",
       "reviewed": "Reviewed practice was prepared for {{topic}} based on recent learning signals."
-    }
+    },
+    "linkLoading": "Finding where this is…",
+    "linkFailed": "The way to this practice could not be loaded.",
+    "linkRetry": "Try again"
   },
   "correct": "Correct",
-  "curriculumRollout": {
-    "title": "Curriculum rollout",
-    "description": "Active curriculum coverage, lesson bank depth, and progress signals.",
-    "teacherTitle": "Curriculum context",
-    "teacherDescription": "Teacher-visible curriculum coverage for the current request subject.",
-    "teacherContext": "Teacher preview",
-    "studentContext": "Curriculum",
-    "loading": "Loading curriculum coverage...",
-    "error": "Curriculum coverage is unavailable right now.",
-    "refreshFailed": "Curriculum coverage could not be refreshed. Showing what was loaded before.",
-    "heading": "Math, physics, German, and English rollout",
-    "subheading": "Active content is shown in normal student flows. Draft, reviewed, and archived content remains hidden unless an authorized teacher or admin previews it.",
-    "units": "Units",
-    "lessons": "Lessons",
-    "exercises": "Exercises",
-    "rolloutSubjects": "Rollout subjects",
-    "allActiveGrades": "All active grades",
-    "progressSignals": "Progress signals",
-    "completedLessons": "Completed lessons",
-    "weakAreas": "Weak curriculum areas",
-    "noWeakAreaEvidence": "No weak area evidence yet.",
-    "lessonBankSample": "Lesson bank sample",
-    "exerciseCount_one": "{{count}} exercise",
-    "exerciseCount_other": "{{count}} exercises",
-    "source": {
-      "practice_backfill": "From the practice bank"
-    },
-    "rolloutState": {
-      "seed": "Seed",
-      "draft": "Draft",
-      "reviewed": "Reviewed",
-      "active": "Active",
-      "archived": "Archived"
-    }
-  },
   "dashboard": {
     "planTitle": "What your plan allows",
     "familyAccess": "Family access",
@@ -101,21 +69,20 @@
     "description": "Account, family, billing, and learning context used to keep STOA support accurate.",
     "loadFailed": "Failed to load profile.",
     "notProvided": "Not provided",
-    "weakTopicEvidence": "Weak topic evidence",
-    "noWeakTopics": "No weak topics have enough evidence yet.",
-    "signals_one": "{{count}} signal",
-    "signals_other": "{{count}} signals",
-    "freshness": "Profile freshness",
-    "freshnessBody": "Updated {{date}} from questions, teacher escalation, and practice evidence.",
-    "feedback": "Feedback",
+    "signals_one": "Came up once",
+    "signals_other": "Came up {{count}} times",
     "email": "Email",
-    "loadingSignals": "Loading learning signals...",
-    "signalsUnavailable": "Learning signals are unavailable right now.",
-    "signalsRefreshFailed": "Learning signals could not be refreshed. Showing what was loaded before.",
-    "rolloutCore": "Core subject support",
-    "rolloutFoundation": "Foundation profile support",
+    "loadingSignals": "Loading subjects...",
+    "signalsUnavailable": "Subjects can’t be shown right now.",
+    "signalsRefreshFailed": "This could not be refreshed. Showing what was loaded before.",
     "noScore": "No score",
-    "questionsAsked": "Questions asked"
+    "asOf": "As of {{date}}",
+    "noActivity": "Nothing asked yet",
+    "feedbackScore": "Answers rated {{score}}",
+    "questionCount_one": "{{count}} question asked",
+    "questionCount_other": "{{count}} questions asked",
+    "teacherHelpCount_one": "Teacher helped once",
+    "teacherHelpCount_other": "Teacher helped {{count}} times"
   },
   "progress": {
     "subjectActive": "Active",
@@ -233,9 +200,7 @@
   "title": "Practice",
   "tryAgain": "Try again",
   "ui": {
-    "activeSubjects": "Active subjects",
-    "chatMessages": "Chat messages",
-    "teacherHelp": "Teacher help"
+    "chatMessages": "Chat messages"
   },
   "review136": {
     "dueOfTotal": "This round: {{shown}} of {{total}} due questions",

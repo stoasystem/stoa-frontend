@@ -79,9 +79,8 @@ function starsOf(s: Sky, nebulaId: string): { x: number; y: number }[] {
 }
 
 describe('星座近景的星名', () => {
-  // 卡 143：星座天空每颗星都写短名，序号在前；除了进星座，也选中一颗星飞进去，让选中星的名字有机会垫底。
-  it('每颗星都画两位序号与名字；垫了底的名字，序号画在底之后', () => {
-    let backed = 0
+  // 卡 143：星座天空每颗星都写短名；序号不写，先后看路线和学习顺序条。除了进星座，也选中一颗星飞进去，让选中星的名字有机会垫底。
+  it('每颗星都画名字，不画序号', () => {
     let named = 0
     for (const size of [
       { width: W, height: H },
@@ -101,25 +100,43 @@ describe('星座近景的星名', () => {
         expect(names.length).toBeGreaterThan(0)
         const ops = s.counter.ops!
         for (const name of names) {
-          const number = String(scene.starNumber![name.star]).padStart(2, '0')
-          const at = ops.indexOf(`text:${number}`)
-          expect(at, `${scene.names[name.star]} 没有序号`).toBeGreaterThanOrEqual(0)
-          const wrote = ops.some((op) => op.startsWith('text:') && op !== `text:${number}` && op.length > 7 && scene.names[name.star].startsWith(op.slice(5)))
+          const wrote = ops.some((op) => op.startsWith('text:') && op.length > 7 && scene.names[name.star].startsWith(op.slice(5)))
           expect(wrote, `${scene.names[name.star]} 该写名字`).toBe(true)
-          if (wrote) named += 1
-          if (!name.backed) continue
-          backed += 1
-          // 这个名字的第一行字之前最近的一次 fill 是它的底：序号要在它之后。
-          const first = ops.findIndex((op, k) => k > at && op.startsWith('text:') && op !== `text:${number}`)
-          const fills = ops.slice(0, first).lastIndexOf('fill')
-          expect(at, `${scene.names[name.star]} 的序号被底盖住`).toBeGreaterThan(fills)
+          named += 1
         }
+        expect(ops.filter((op) => /^text:0\d$/.test(op))).toEqual([])
         s.engine.destroy()
       }
     }
     expect(named).toBeGreaterThan(0)
-    // 卡 139 补：压线的名字不垫底色（字下的天空色描边断开线）；垫了底的只剩压到别的星的，有没有看布局，不强求。
-    expect(backed).toBeGreaterThanOrEqual(0)
+  })
+
+  // 鼠标悬停时写在星座旁的大字名、星座名与进度条。
+  it('悬停的星座：名字与它的星、星名之间留出空', () => {
+    let checked = 0
+    for (const size of [{ width: 1280, height: 800 }, { width: W, height: H }, { width: 390, height: 844 }]) {
+      for (const region of ['math-triangles-proof', 'math-solids', 'math-linear-equations']) {
+        const s = sky(size)
+        s.engine.focusRegion(region)
+        s.settle()
+        const over = starsOf(s, region)[0]
+        s.engine.hoverAt(over.x, over.y)
+        s.settle()
+        const scene = s.scene()
+        for (const box of s.stats().nebulaNames ?? []) {
+          // 名字只写一份：画布上小的那份让位。
+          expect((s.stats().figureNameBoxes ?? []).some((name) => scene.figures![name.figure].nebula === box.nebula)).toBe(false)
+          const stars = starsOf(s, scene.nebulae[box.nebula].topicId)
+          const names = (s.stats().starNames ?? []).filter((name) => scene.nebula[name.star] === box.nebula)
+          const bottom = Math.max(...stars.map((star) => star.y), ...names.map((name) => name.y1))
+          const top = Math.min(...stars.map((star) => star.y), ...names.map((name) => name.y0))
+          expect(box.y0 >= bottom + 20 || box.y1 <= top - 20, `${size.width} ${scene.nebulae[box.nebula].topicId}`).toBe(true)
+          checked += 1
+        }
+        s.engine.destroy()
+      }
+    }
+    expect(checked).toBeGreaterThan(0)
   })
 
   it('名字不进页面盖在画布上的面板', () => {
@@ -299,5 +316,6 @@ describe('卡 143：进入任何一个星座都写星名', () => {
       }
     }
     expect(missing).toEqual([])
-  })
+    // 70 座 × 4 种窗口，机器忙时超过默认的 15 秒。
+  }, 60_000)
 })

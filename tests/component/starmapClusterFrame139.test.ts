@@ -56,10 +56,10 @@ const regions = SUBJECTS.flatMap((subjectId) => {
 })
 
 describe.each(SIZES)('星座近景取景 %s', (size) => {
-  it('覆盖 2~12 星以上的星座区', () => {
+  it('覆盖 2~8 星的星座区', () => {
     const counts = regions.map((r) => r.stars.length)
     expect(Math.min(...counts)).toBeLessThanOrEqual(2)
-    expect(Math.max(...counts)).toBeGreaterThanOrEqual(12)
+    expect(Math.max(...counts)).toBe(8)
   })
 
   it.each(regions.map((r) => [`${r.regionId}（${r.stars.length} 星）`, r] as const))('第 2 级：%s 整座在面板之外', (_name, region) => {

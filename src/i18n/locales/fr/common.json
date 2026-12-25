@@ -33,6 +33,15 @@
       "empty": "Écris d’abord ta question, puis envoie-la.",
       "busy": "C’est encore en cours d’envoi. Réessaie dans un instant."
     },
+    "choices": {
+      "photo": "Photo",
+      "talk": "Parler",
+      "write": "Écrire",
+      "stop": "Stop",
+      "stopHint": "Fini ? Appuie sur « Stop ». L’enregistrement s’arrête tout seul après 20 secondes.",
+      "draftWaiting": "ton texte est toujours là",
+      "back": "Retour aux choix"
+    },
     "dictation": {
       "label": "Poser ta question à voix haute",
       "windows": "Tu préfères parler ? Appuie sur Win + H et dis ta question.",
@@ -161,8 +170,12 @@
       "open": "Supprimer mon compte",
       "consequences": "La suppression de ton compte est définitive. Ton historique d’apprentissage, ta progression et tes conversations sont supprimés avec lui.",
       "consequences_formal": "La suppression de votre compte est définitive. Votre historique d’apprentissage, votre progression et vos conversations sont supprimés avec lui.",
-      "parentLinks": "Les liens avec tes enfants prennent fin eux aussi.",
-      "parentLinks_formal": "Les liens avec vos enfants prennent fin eux aussi.",
+      "consequencesParent": "La suppression de ton compte est définitive. Les rapports hebdomadaires créés pour toi sont supprimés avec lui.",
+      "consequencesParent_formal": "La suppression de votre compte est définitive. Les rapports hebdomadaires créés pour vous sont supprimés avec lui.",
+      "consequencesTeacher": "La suppression de ton compte est définitive. Ton profil est supprimé, avec tes matières et tes créneaux. Les demandes d’aide ouvertes que tu as acceptées attendent alors un autre enseignant. Les réponses que tu as envoyées restent, avec ton nom, dans les conversations des élèves.",
+      "consequencesTeacher_formal": "La suppression de votre compte est définitive. Votre profil est supprimé, avec vos matières et vos créneaux. Les demandes d’aide ouvertes que vous avez acceptées attendent alors un autre enseignant. Les réponses que vous avez envoyées restent, avec votre nom, dans les conversations des élèves.",
+      "parentLinks": "Les liens avec tes enfants prennent fin eux aussi. Leurs comptes et leurs progrès sont conservés.",
+      "parentLinks_formal": "Les liens avec vos enfants prennent fin eux aussi. Leurs comptes et leurs progrès sont conservés.",
       "confirmLabel": "Pour confirmer, saisis {{word}}",
       "confirmLabel_formal": "Pour confirmer, saisissez {{word}}",
       "fallbackWord": "supprimer",
@@ -296,7 +309,9 @@
       "withdrawn": "Retirée par l’élève"
     },
     "openLabel": "Notifications",
-    "openLabelUnread": "Notifications, {{count}} non lue(s)",
+    "openLabelUnread_one": "Notifications, {{count}} non lue",
+    "openLabelUnread_many": "Notifications, {{count}} non lues",
+    "openLabelUnread_other": "Notifications, {{count}} non lues",
     "subtitle": "Les nouveautés sur tes questions, tes entraînements et tes demandes d’enseignant.",
     "subtitleByRole": {
       "admin": "Les messages d’exploitation et les nouveautés de votre compte.",
@@ -308,7 +323,9 @@
     },
     "title": "Notifications",
     "unavailable": "Les notifications ne sont pas disponibles.",
-    "unread": "{{count}} non lue(s)"
+    "unread_one": "{{count}} non lue",
+    "unread_many": "{{count}} non lues",
+    "unread_other": "{{count}} non lues"
   },
   "organizationHome": {
     "description": "L’apprentissage dans votre organisation et les exercices qui lui sont attribués.",
@@ -342,10 +359,10 @@
       "title": "Changer le mot de passe"
     },
     "childHistory": {
-      "title": "Historique d’apprentissage de l’enfant"
+      "title": "Historique d’apprentissage"
     },
     "childProgress": {
-      "title": "Explications des activités"
+      "title": "Exercices"
     },
     "childReport": {
       "title": "Rapport hebdomadaire"
@@ -378,7 +395,7 @@
       "title": "Premiers pas avec STOA"
     },
     "parentAccountOperations": {
-      "title": "Statut du compte famille"
+      "title": "Compte et famille"
     },
     "privacy": {
       "title": "Politique de confidentialité"
@@ -504,7 +521,7 @@
       "title": "Chapitre"
     },
     "cluster": {
-      "title": "Parcours d'apprentissage"
+      "title": "Constellation"
     },
     "home": {
       "title": "Ta carte du ciel"
@@ -530,7 +547,7 @@
       "title": "Test de l’étoile"
     },
     "unit": {
-      "title": "Point de connaissance"
+      "title": "Notion"
     }
   },
   "duration": {
@@ -565,7 +582,8 @@
     "paused": "Ta période d’utilisation est terminée : poser des questions et demander à un enseignant sont en pause. L’historique et les exercices restent disponibles.",
     "renewal": {
       "parent": "Demande à un parent de la renouveler.",
-      "contact": "Pour la renouveler, écris à STOA : <email>{{email}}</email>"
+      "contact": "Pour la renouveler, écris à STOA : <email>{{email}}</email>",
+      "contactNoEmail": "Pour la renouveler, contacte STOA."
     }
   },
   "usagePeriodBanner": {

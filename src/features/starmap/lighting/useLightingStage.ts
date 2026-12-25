@@ -11,6 +11,8 @@
  *     state changes; the map the overlay reads keeps the truth, so it still
  *     knows the point is lit. A point never celebrated on this map keeps
  *     the look until it is.
+ *     It keeps the progress it had, too: the ring runs full from there
+ *     (`progressBefore`).
  *   - The recommendation with it (C11): a point that was its subject's
  *     recommendation when it was lit (the event says so, `recommended`)
  *     keeps the marker until that same moment; the star the map recommends
@@ -34,9 +36,11 @@
  */
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { withoutStar } from '@/features/starmap/components/RegionShell'
 import { isCelebrated, useLightingEventSource, type LightingEventSource } from '@/features/starmap/lighting/lightingEvents'
 import { unlockedBy } from '@/features/starmap/lighting/unlocked'
 import { subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
+import { useAuthStore } from '@/store/authStore'
 import { pathForTarget, sameTarget, type LayerTarget } from '@/features/starmap/view/layers'
 
 export type LightingStage = {
@@ -48,6 +52,8 @@ export type LightingStage = {
   reveal: (unitId: string) => void
   /** Where a choice made on the map lands, decided before it flies: a waiting point's star, its nebula seen whole. */
   land: (next: LayerTarget) => LayerTarget
+  /** The nebula of the point whose moment comes next in the subject in focus: the carousel stands on it, or the moment never plays. */
+  waitingNebulaId: string | null
 }
 
 const NOTHING_WAITS = ''
@@ -65,6 +71,19 @@ function waitingKey(source: LightingEventSource): string {
     .join('\n')
 }
 
+/** How far each star not lit yet was on the last map this page drew, by account and star. */
+const lastProgress = new Map<string, number>()
+
+/**
+ * How far a star just lit was before: as this page last drew it, if it did. Else what the map says, when that is
+ * short of full (its star quiz passed, lessons left); a full one was lit by its last lesson, so all but that one.
+ */
+export function progressBefore(star: Pick<Star, 'progress' | 'chapter'>, drawn?: number): number {
+  if (drawn !== undefined) return drawn
+  if (star.progress < 1) return star.progress
+  return star.chapter.lessonCount > 1 ? 1 - 1 / star.chapter.lessonCount : 0
+}
+
 /**
  * `map` with the `held` points that are lit drawn in progress, and not yet
  * counted lit (the header's and the switcher's counts); the same map when
@@ -74,7 +93,7 @@ function waitingKey(source: LightingEventSource): string {
  * stars a held point unlocks (`unlockedBy`) still wait on it until it is
  * revealed: they light up after it, the map's unlock moment (card 137).
  */
-export function presentHeld(map: StarMap, held: ReadonlySet<string>, recommended: ReadonlySet<string> = new Set()): StarMap {
+export function presentHeld(map: StarMap, held: ReadonlySet<string>, recommended: ReadonlySet<string> = new Set(), before: (star: Star) => number = (star) => progressBefore(star)): StarMap {
   const waiting = map.stars.filter((star) => held.has(star.unitId) && star.state === 'lit')
   if (waiting.length === 0) return map
   const subjectOf = new Map(map.nebulae.map((nebula) => [nebula.topicId, nebula.subjectId ?? map.subject.subjectId]))
@@ -104,7 +123,7 @@ export function presentHeld(map: StarMap, held: ReadonlySet<string>, recommended
     ...map,
     stars: map.stars.map((star) => {
       const recommendation = holder.size > 0 ? recommendationOf(star) : star.recommendation
-      if (waiting.includes(star)) return { ...star, state: 'in_progress' as const, recommendation }
+      if (waiting.includes(star)) return { ...star, state: 'in_progress' as const, progress: before(star), recommendation }
       const by = unlocks.get(star.unitId)
       if (by !== undefined) return { ...star, recommendation, unlitPrerequisiteIds: [by] }
       return recommendation === star.recommendation ? star : { ...star, recommendation }
@@ -144,7 +163,23 @@ export function useLightingStage(map: StarMap, target: LayerTarget, { hold = fal
     const waiting = (some: string[]) => new Set(some.map((entry) => entry.replace(WAS_RECOMMENDED, '')).filter((id) => !revealed.has(id)))
     return { held: waiting(entries), recommended: waiting(entries.filter((entry) => entry.endsWith(WAS_RECOMMENDED))) }
   }, [key, revealed])
-  const shown = useMemo(() => presentHeld(map, held, recommended), [map, held, recommended])
+  // In the source's order, as the overlay takes them.
+  const waitingNebulaId = useMemo(() => {
+    for (const { unitId } of held.size > 0 ? (source.known?.() ?? []) : []) {
+      const star = held.has(unitId) ? map.stars.find((other) => other.unitId === unitId && other.state === 'lit') : undefined
+      if (star && subjectOfNebula(map, star.nebulaId) === map.subject.subjectId) return star.nebulaId
+    }
+    return null
+  }, [source, held, map])
+  const owner = useAuthStore((state) => state.user?.id) ?? ''
+  const shown = useMemo(
+    () => presentHeld(map, held, recommended, (star) => progressBefore(star, lastProgress.get(`${owner}/${star.unitId}`))),
+    [map, held, recommended, owner],
+  )
+  // Only stars not lit are written down, so the map that says one is lit still finds what it was before.
+  useEffect(() => {
+    for (const star of map.stars) if (star.state !== 'lit') lastProgress.set(`${owner}/${star.unitId}`, star.progress)
+  }, [map, owner])
 
   // On arrival: the route's star waits to be celebrated, so its nebula seen whole instead.
   // Arrival is the first render with a sky: after a refresh or from a link the
@@ -161,7 +196,7 @@ export function useLightingStage(map: StarMap, target: LayerTarget, { hold = fal
     setLanding(arriving())
   }
   const navigate = useNavigate()
-  const { search } = useLocation()
+  const search = withoutStar(useLocation().search)
   const landed = landing !== null && (sameTarget(landing.target, target) || (target.layer === 'star' && target.unitId === landing.from))
   useEffect(() => {
     if (!landing) return
@@ -194,5 +229,5 @@ export function useLightingStage(map: StarMap, target: LayerTarget, { hold = fal
     [map, held, target],
   )
 
-  return { map: shown, target: landed ? landing.target : target, reveal, land }
+  return { map: shown, target: landed ? landing.target : target, reveal, land, waitingNebulaId }
 }

@@ -7,6 +7,7 @@
  * frame if the phones in #44 miss the budget (degrade order: breathing, then
  * glow, then WebGL).
  */
+import type { LightFlow } from '@/motion'
 import type { Viewport } from '@/features/starmap/view/camera'
 import type { Rgb } from '@/features/starmap/view/semanticZoom'
 
@@ -18,20 +19,15 @@ export const STATE_IN_PROGRESS = 1
 export const STATE_READY = 2
 export const STATE_WAITING = 3
 
-/** 卡 137：星座的状态，按 regions.ts 的 RegionState；locked 是一颗都没动且起点卡在别的星座上。 */
+/** 卡 137：星座的状态，按 regions.ts 的 RegionState。 */
 export const REGION_DONE = 0
 export const REGION_ACTIVE = 1
 export const REGION_STARTED = 2
 export const REGION_UNTOUCHED = 3
-export const REGION_LOCKED = 4
 
 /** 卡 137：画布上的文字，四语，由页面从 starmap:canvas137 传入。 */
 export type CanvasText = {
-  startHere: string
   collected: string
-  locked: string
-  /** 卡 143：推荐星（与卡 139 补的下一步那颗）名字胶囊后的小字「Next」。 */
-  next?: string
 }
 
 /** The connection lines' inks (#121), from the `--starmap-link-*` and `--starmap-bridge` sky tokens. */
@@ -105,6 +101,8 @@ export type FlatInk = {
   lineReady: string
   lineLocked: string
   lineHalo: string
+  /** 沿学习路线走的光（光头，冷白）；它的尾巴用 --starmap-ice。经过金线也不变色：金色只说学过（#872）。 */
+  flow: string
   /** 每个学科的行星色：base, light, dark, band。 */
   planets: Record<string, { base: string; light: string; dark: string; band: string }>
 }
@@ -188,11 +186,11 @@ export type SceneData = {
   figures?: readonly SceneFigure[]
   /** 卡 137：每个天区的星座状态（REGION_*）。 */
   regionState?: Uint8Array
-  /** 卡 137：每个天区的起点星下标；没有起点或起点卡在别的星座上为 -1。 */
+  /** 卡 137：每个天区的下一颗的下标，还没开始的星座在第 1 级用它作起点信标；没有为 -1。 */
   regionStart?: Int32Array
   /** 卡 137：每颗星在所属星座里的星序，从 1 起，即学习顺序；没有为 0。不画出来，只给描金定方向。 */
   starNumber?: Uint16Array
-  /** 卡 137 补：每个天区眼下该去的那颗星的下标（regions.ts 的 restingNext）；没有为 -1。对准它时只有这颗呼吸。 */
+  /** 卡 137 补：每个天区眼下该去的那颗星的下标（regions.ts 的 nextStarOf）；没有为 -1。对准它时只有这颗呼吸。 */
   regionNext?: Int32Array
 }
 
@@ -311,7 +309,7 @@ export type SceneFrame = {
   /** The star picked out (keyboard focus, the star layer), or -1. */
   focusStar: number
   /**
-   * 卡 139 补：第 1 级（转盘正中的星座）与第 2 级（对准的星座）里眼下该去的那颗星（regions.ts 的 restingNext），
+   * 卡 139 补：第 1 级（转盘正中的星座）与第 2 级（对准的星座）里眼下该去的那颗星（regions.ts 的 nextStarOf），
    * 名字写成「下一步：名字」，以及它有多显；没有为 undefined。
    */
   nextName?: { star: number; alpha: number }
@@ -404,10 +402,10 @@ export type SceneFrame = {
   attention?: {
     time: number
     still: boolean
-    /** 刚点亮的星：白闪与光芒，t 为 0..1 的进度。 */
-    flashes: readonly { star: number; t: number }[]
-    /** 天区连线描金：collect 为星座收集完成，按星序逐段；t 为开始后的毫秒数。 */
-    draws: readonly { nebula: number; ms: number; collect: boolean }[]
+    /** 正在点亮的星（render/ignition.ts）：ms 为开始后的毫秒数（还没开始为负），from 是点亮前的真实进度，started：点亮前画成学习中（通到它的线可能已有一截金色）。 */
+    ignitions?: readonly { star: number; ms: number; from: number; started?: boolean }[]
+    /** 星座收集完成，连线按星序逐段描金；ms 为开始后的毫秒数（等那颗星点亮完，之前为负）。 */
+    draws: readonly { nebula: number; ms: number }[]
     /**
      * 卡 137 补：点亮一颗星后解锁的星：from 是点亮的那颗（没有为 -1），star 是解锁的那颗，ms 为开始后的毫秒数。
      * 时间轴见 ATTN.unlock：亮起来之前它照旧画成等待中。
@@ -415,11 +413,15 @@ export type SceneFrame = {
     unlocks?: readonly { from: number; star: number; ms: number }[]
     /** 卡 137 补：慢慢呼吸的那一颗（对准的星座眼下该去的星）；没有为 -1。 */
     breathe?: number
+    /** 呼吸的光晕此刻亮几成（0..1），不给为 1：点亮时它从刚点亮的星让给下一颗，不是跳过去。 */
+    breatheShare?: number
+    /** #872：学习路线上的光，按天区下标；画线时把路线交给它（lay），画完星再画它。focus 是对准的那座，没有为 -1。 */
+    flow?: { focus: number; lights: ReadonlyMap<number, LightFlow> }
     /** 卡 137：这一帧在动的常驻动效种类（constellation137.ts 的 liveKinds，限额 ATTN_MAX_LIVE）；其余画成静态。 */
-    live?: readonly ('breathe' | 'guide' | 'mark')[]
+    live?: readonly ('breathe' | 'flow' | 'guide' | 'mark')[]
   }
   text?: CanvasText
-  /** 卡 137：页面盖在画布上的面板（侧栏、学习顺序条、提示），CSS px；名字不进这些框。 */
+  /** 卡 137：页面盖在画布上的面板（星座导航、提示），CSS px；名字不进这些框。 */
   keepOut?: readonly { x0: number; y0: number; x1: number; y1: number }[]
   /**
    * 卡 138 A：第 1 级转盘，按天区下标。shown 为 1 的天区不走常规画法（引擎已把它的星的 starAlpha 置 0），
@@ -470,8 +472,6 @@ export type RenderStats = {
   figureNames?: number
   /** 卡 136：上一帧每个星座名的框与它所属星座的序号，CSS px。 */
   figureNameBoxes?: readonly { figure: number; x0: number; y0: number; x1: number; y1: number }[]
-  /** 卡 137：「从这里开始」排在哪：起点星下标与框。 */
-  startLabels?: readonly { star: number; x0: number; y0: number; x1: number; y1: number }[]
   horizon?: string | null
   /** Galaxy names drawn in the last frame (#137; one sky, far out). */
   galaxyNames?: number

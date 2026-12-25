@@ -18,12 +18,10 @@ const ON_SKY = { text: '#EDE9DE', textBody: 'rgba(255, 255, 255, 0.75)', textCap
 
 describe('the label type tokens', () => {
   it('sets the sizes, weights and line height of every canvas label in one place', () => {
-    // 卡 143：推荐、在学、选中的星名与其余同号，只加粗；序号圆片与「Next」小字 11px。
+    // 卡 143：推荐、在学、选中的星名与其余同号，只加粗；「Next」小字 11px。
     expect(LABEL_TYPE.strong).toEqual({ px: 13, weight: 700 })
     expect(LABEL_TYPE.name).toEqual({ px: 13, weight: 500 })
     expect(LABEL_TYPE.edge).toEqual({ px: 13, weight: 500 })
-    expect(LABEL_TYPE.next).toEqual({ px: 11, weight: 600 })
-    expect(LABEL_TYPE.number).toEqual({ px: 11, weight: 500 })
     expect(LABEL_TYPE.lineHeight).toBe(1.35)
     expect(LABEL_TYPE.halo).toEqual({ widthPx: 4, alpha: 1 })
     expect(LABEL_TYPE.gapPx).toBe(10)
@@ -32,7 +30,7 @@ describe('the label type tokens', () => {
     expect(labelLineHeight(LABEL_TYPE.name)).toBe(18)
   })
 
-  it('never goes below 11 px (card 143: the number badge and the "Next" tag)', () => {
+  it('never goes below 11 px (card 143: the "Next" tag)', () => {
     expect(labelFont({ px: 10, weight: 500 }, 'Nunito')).toBe('500 11px Nunito')
   })
 

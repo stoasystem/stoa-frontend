@@ -151,7 +151,7 @@ describe('a child’s learning signals read again (#457)', () => {
   function signals(props: { profile?: LearningProfile; isError: boolean }) {
     render(
       <I18nextProvider i18n={i18n}>
-        <LearningProfileSignals title="Subject profile" description="" isLoading={false} {...props} />
+        <LearningProfileSignals isLoading={false} {...props} />
       </I18nextProvider>,
     )
   }
@@ -160,8 +160,7 @@ describe('a child’s learning signals read again (#457)', () => {
     signals({ profile: PROFILE, isError: true })
 
     expect(screen.getByRole('alert')).toHaveTextContent(enPractice.profile.signalsRefreshFailed)
-    expect(screen.getByText('14')).toBeInTheDocument()
-    expect(screen.getAllByText(enPractice.profile.questionsAsked).length).toBeGreaterThan(0)
+    expect(screen.getByText(/^14 questions asked/)).toBeInTheDocument()
     expect(screen.queryByText(enPractice.profile.signalsUnavailable)).toBeNull()
   })
 
@@ -169,6 +168,6 @@ describe('a child’s learning signals read again (#457)', () => {
     signals({ isError: true })
 
     expect(screen.getByRole('alert')).toHaveTextContent(enPractice.profile.signalsUnavailable)
-    expect(screen.queryByText(enPractice.profile.questionsAsked)).toBeNull()
+    expect(screen.queryByText(/questions asked/)).toBeNull()
   })
 })

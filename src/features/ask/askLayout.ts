@@ -1,3 +1,5 @@
+import { MOTION_ROLES } from '@/motion'
+
 /**
  * Where Ask sits, from the canvas (https://claude.ai/artifact/XTHszGBU78LNmon3uJjMNk):
  * Placement, rows "Planet: composer" and "Ask panel"; Motion and states, rows
@@ -33,9 +35,7 @@ export const ASK_SHEET = {
   grabber: { width: 36, height: 5 },
   radius: 20,
   /** Motion: "From the bottom; dim 25%". */
-  dim: 0.25,
-  /** Dragged further than this share of its height, the sheet closes. */
-  dismissFraction: 0.25,
+  dim: MOTION_ROLES.sheet.dim,
 } as const
 
 export const DOCKED_COMPOSER = {
@@ -57,8 +57,9 @@ export const DOCKED_COMPOSER = {
  * The 420 panel beside the map (`ASK_PANEL`) is where Ask goes once the student
  * follows a star from it, so map and conversation are read side by side.
  *
- * Motion: grows up from the composer's height and fades in; under reduced
- * motion the same crossfade as the panel and the sheet.
+ * Motion: opens out of the docked composer and goes back into it when closed
+ * (`src/motion`, a `surface`); under reduced motion the same crossfade as the
+ * panel and the sheet.
  */
 export const ASK_RISE = {
   width: DOCKED_COMPOSER.desktop.width,
@@ -69,7 +70,7 @@ export const ASK_RISE = {
   inset: 24,
   radius: 20,
   /** Heavier than the phone sheet's dim: the map is not being read now. */
-  dim: 0.35,
+  dim: MOTION_ROLES.surface.dim,
 } as const
 
 /**
@@ -82,6 +83,8 @@ export const ASK_RISE = {
  * Beside the map (#660) there is no full screen: its expand button raises Ask.
  */
 export const ASK_FULL_SCREEN = {
+  /** On a phone, how much lower the sheet's top stands at 72%: a share of the full height. */
+  lowered: 1 - Number.parseFloat(ASK_SHEET.planetHeight) / 100,
   /** Over the top bar (z-30) and its dim. */
   zIndex: 40,
   /**

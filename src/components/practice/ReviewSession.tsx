@@ -26,7 +26,7 @@
  * `check:contrast` rates is what the screen shows.
  */
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ArrowRight, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/base'
@@ -35,10 +35,11 @@ import { Numerals } from '@/components/common/Numerals'
 import { answerFilled } from '@/components/practice/practiceLessonReducer'
 import { AnswerInput, BankText, bodyOnSky, drawnOnGrid, FeedbackCard, figureChoices, glass, StandardDrawing, type AnswerValue } from '@/features/chapter/answerControls'
 import { ExerciseFigure } from '@/features/chapter/ExerciseFigure'
+import { ExercisePassage } from '@/features/chapter/ExercisePassage'
 import { MathRenderer } from '@/components/ui/MathRenderer'
-import { submitChallengeAnswer } from '@/services/practice/practiceApi'
 import { practiceQueryKeys } from '@/services/practice/practiceQueryKeys'
 import { useDueReviewQuery } from '@/hooks/practice/useReviewQueries'
+import { useSubmitChallengeAnswerMutation } from '@/hooks/practice/useSubmitChallengeAnswerMutation'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { cn } from '@/lib/utils'
 import type { PracticeAnswerResult, ReviewCard, ReviewReason } from '@/types/practice'
@@ -190,6 +191,7 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
           <ReviewQuestion
             key={card.challengeId}
             card={card}
+            unitId={unitId}
             hidden={card !== current}
             onAnswer={onAnswer}
             onVerdict={onVerdict}
@@ -318,12 +320,15 @@ function QueueItem({
 
 function ReviewQuestion({
   card,
+  unitId,
   hidden,
   onAnswer,
   onVerdict,
   next,
 }: {
   card: ReviewCard
+  /** The point under review; a card does not name its own. */
+  unitId?: string
   hidden: boolean
   onAnswer: () => void
   onVerdict: (challengeId: string, verdict: Verdict) => void
@@ -331,7 +336,6 @@ function ReviewQuestion({
 }) {
   const { t } = useTranslation('practice')
   const { t: tStage } = useTranslation('chapter')
-  const queryClient = useQueryClient()
   const promptId = useId()
   const [answerValue, setAnswerValue] = useState<AnswerValue>(() => emptyAnswer(card.type))
   const [result, setResult] = useState<PracticeAnswerResult | null>(null)
@@ -355,20 +359,21 @@ function ReviewQuestion({
     }
   }, [result])
 
-  const answer = useMutation({
-    mutationFn: (value: AnswerValue) => submitChallengeAnswer(card.challengeId, { answer: value }),
+  const answer = useSubmitChallengeAnswerMutation({ unitId, inReview: true })
+  const check = (value: AnswerValue) => {
     // Counted when it is sent, not when it lands: a student who leaves before
     // the reply still moved the schedule.
-    onMutate: onAnswer,
-    onSuccess: (data) => {
-      setResult(data)
-      onVerdict(card.challengeId, data.correct ? 'right' : 'wrong')
-      // The schedule moved, so what is due moved with it: the totals, and the
-      // "Review N" on the star, which reads from the sky.
-      void queryClient.invalidateQueries({ queryKey: practiceQueryKeys.reviewSummary() })
-      void queryClient.invalidateQueries({ queryKey: [...practiceQueryKeys.all, 'knowledge-map'] })
-    },
-  })
+    onAnswer()
+    answer.mutate(
+      { challengeId: card.challengeId, payload: { answer: value } },
+      {
+        onSuccess: (data) => {
+          setResult(data)
+          onVerdict(card.challengeId, data.correct ? 'right' : 'wrong')
+        },
+      },
+    )
+  }
 
   const options = card.options ?? []
   // A question that is answered by picking, but that arrived with nothing to
@@ -396,6 +401,7 @@ function ReviewQuestion({
       className="flex flex-col gap-4 rounded-[var(--corner-card)] border px-[18px] py-5 text-on-sky shadow-[var(--shadow-hard)]"
       style={glass}
     >
+      {card.passage && <ExercisePassage passage={card.passage} subjectId={card.subjectId} />}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p id={promptId} className="m-0 min-w-0 flex-1 text-[17px] font-semibold leading-[1.4] text-on-sky">
           <BankText>{card.prompt}</BankText>
@@ -474,7 +480,7 @@ function ReviewQuestion({
                 variant="onSky"
                 className="self-start"
                 disabled={!answerFilled(answerValue) || answer.isPending}
-                onClick={() => answerFilled(answerValue) && answer.mutate(answerValue)}
+                onClick={() => answerFilled(answerValue) && check(answerValue)}
               >
                 {answer.isPending ? tStage('stage.checking') : tStage('stage.check')}
               </Button>

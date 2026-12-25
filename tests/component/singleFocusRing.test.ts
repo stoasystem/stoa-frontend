@@ -130,6 +130,8 @@ const OUTLINE_OFF_SITES: Record<string, { why: ('moved' | 'programmatic')[]; mar
   'features/ask/AskPanel.tsx': { why: ['programmatic'] },
   // Ask's list, focused by code on the way back from a conversation not in it (#408).
   'features/ask/AskConversationList.tsx': { why: ['programmatic'] },
+  // The simple tier's step, whole answer and answer block, focused by code as "Got it" brings them (#905).
+  'features/ask/AskJuniorAnswer.tsx': { why: ['programmatic', 'programmatic', 'programmatic'] },
   // The exercise prompt, the quiz's "Not yet", the lesson-done heading, the
   // heading of a refused quiz, the heading of a star quiz's end (#486) and
   // the explanation cards' heading when they are opened again (#788): each is

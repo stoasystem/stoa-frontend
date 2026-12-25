@@ -2,7 +2,7 @@
  * 卡 137 补：星图不再写学习顺序的序号，也没有底部的学习顺序条；先后由动效说。
  *
  *   - 点亮一颗星后，它解锁的星（先修因此全部点亮）随后亮起来，金线从它描过去；每次点亮只播一次。
- *   - 平时对准一个星座时，只有眼下该去的那一颗慢慢呼吸：学习中的在先，否则推荐的，否则起点。
+ *   - 平时对准一个星座时，只有眼下该去的那一颗慢慢呼吸：推荐的在先，否则学习中的，否则第一颗没点亮的。
  *   - 减少动态效果：不播，呼吸画成静态的环。
  *   - 星卡眉题、「先学 / 学完解锁」的行里都不写序号。
  */
@@ -19,7 +19,7 @@ import { orderedStars, type Star, type StarMap } from '@/features/starmap/model/
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { regionMembers } from '@/features/starmap/components/RegionShell'
-import { restingNext } from '@/features/starmap/constellation/regions'
+import { nextStarOf } from '@/features/starmap/constellation/regions'
 import { unlockedBy } from '@/features/starmap/lighting/unlocked'
 import { presentHeld } from '@/features/starmap/lighting/useLightingStage'
 import { StarCardEyebrow, StarCardRelations } from '@/features/starmap/components/StarCard'
@@ -127,6 +127,22 @@ describe('the unlock moment on the canvas', () => {
     s.engine.destroy()
   })
 
+  it('the light along the route waits while a star lights up, and goes on after it (#872)', () => {
+    const { from, before, after } = lightingPair(mathMap())
+    const s = engineOn(before, false)
+    s.engine.focusRegion(after.stars.find((st) => st.unitId === from)!.nebulaId)
+    s.settle()
+    expect(s.frame().attention?.live).toContain('flow')
+    s.engine.setData(after, { layer: 'map' })
+    s.clock.advance(16)
+    s.clock.advance(16)
+    expect(s.frame().attention?.ignitions?.length).toBeGreaterThan(0)
+    expect(s.frame().attention?.live).not.toContain('flow')
+    s.settle()
+    expect(s.frame().attention?.live).toContain('flow')
+    s.engine.destroy()
+  })
+
   it('times the moment from ATTN.unlock: line, then ignite', () => {
     expect(unlockPhase(0, true)).toEqual({ line: 0, ignite: -1 })
     expect(unlockPhase(ATTN.unlock.delay + ATTN.unlock.draw / 2, true).line).toBeCloseTo(0.5)
@@ -135,14 +151,14 @@ describe('the unlock moment on the canvas', () => {
     expect(unlockMs(true)).toBe(ATTN.unlock.delay + ATTN.unlock.draw + ATTN.unlock.ignite)
   })
 
-  it('with reduced motion plays nothing: no flash, no unlock, and the star is simply ready', () => {
+  it('with reduced motion plays nothing: no star lighting up, no unlock, and the star is simply ready', () => {
     const { to, before, after } = lightingPair(mathMap())
     const s = engineOn(before, true)
     s.engine.setData(after, { layer: 'map' })
     s.clock.advance(16)
     expect(s.frame().attention?.still).toBe(true)
     expect(s.frame().attention?.unlocks ?? []).toEqual([])
-    expect(s.frame().attention?.flashes ?? []).toEqual([])
+    expect(s.frame().attention?.ignitions ?? []).toEqual([])
     expect(unlockLooks(s.frame()).get(indexOf(after, to))).toBeUndefined()
     s.engine.destroy()
   })
@@ -157,17 +173,16 @@ describe('the one star that breathes', () => {
     ...over,
   })
 
-  it('in progress first, else the recommended one, else the first that can start', () => {
+  it('the recommended one, else the one in progress, else the first not lit, whatever it waits on', () => {
     const lit = star({ unitId: 'a', state: 'lit' })
     const waiting = star({ unitId: 'b', unlitPrerequisiteIds: ['a0'] })
     const ready = star({ unitId: 'c' })
     const recommended = star({ unitId: 'd', recommendation: { source: 'system' } })
     const going = star({ unitId: 'e', state: 'in_progress' })
-    expect(restingNext([lit, waiting, ready, recommended, going])?.unitId).toBe('e')
-    expect(restingNext([lit, waiting, ready, recommended])?.unitId).toBe('d')
-    expect(restingNext([lit, waiting, ready])?.unitId).toBe('c')
-    expect(restingNext([lit, waiting])).toBeNull()
-    expect(restingNext([lit])).toBeNull()
+    expect(nextStarOf([lit, waiting, ready, recommended, going])?.unitId).toBe('d')
+    expect(nextStarOf([lit, waiting, ready, going])?.unitId).toBe('e')
+    expect(nextStarOf([lit, waiting, ready])?.unitId).toBe('b')
+    expect(nextStarOf([lit])).toBeNull()
   })
 
   it('only that star of the region in focus breathes; on the whole view none does', () => {
@@ -177,7 +192,7 @@ describe('the one star that breathes', () => {
     const region = map.stars.find((st) => st.recommendation && st.nebulaId.startsWith('math-'))!.nebulaId
     s.engine.focusRegion(region)
     s.settle()
-    const next = restingNext(regionMembers(map, region))!
+    const next = nextStarOf(regionMembers(map, region))!
     expect(s.frame().attention?.breathe).toBe(indexOf(map, next.unitId))
     expect(s.frame().attention?.live).toContain('breathe')
     s.engine.destroy()
@@ -190,12 +205,12 @@ describe('the one star that breathes', () => {
     s.engine.focusRegion(region)
     s.settle()
     expect(s.frame().attention?.still).toBe(true)
-    expect(s.frame().attention?.breathe).toBe(indexOf(map, restingNext(regionMembers(map, region))!.unitId))
+    expect(s.frame().attention?.breathe).toBe(indexOf(map, nextStarOf(regionMembers(map, region))!.unitId))
     s.engine.destroy()
   })
 
   it('a star unlocked and not lit up yet is drawn waiting', () => {
-    const looks = unlockLooks({ attention: { time: 0, still: false, flashes: [], draws: [], unlocks: [{ from: 1, star: 2, ms: 10 }] } })
+    const looks = unlockLooks({ attention: { time: 0, still: false, draws: [], unlocks: [{ from: 1, star: 2, ms: 10 }] } })
     expect(looks.get(2)?.waiting).toBe(true)
     expect(STATE_WAITING).toBe(3)
   })
@@ -210,15 +225,14 @@ describe('no ordinals in the star card', () => {
     )
   }
 
-  // 卡 140：眉题只写两位序号，状态给读屏（取代卡 137 补的「只写状态」）。
-  it('the eyebrow shows the step number only; the state is for a screen reader', () => {
+  it('the card writes no step number: which star of the constellation, and its state, are for a screen reader', () => {
     const map = mathMap()
     const going = map.stars.find((s) => s.state === 'in_progress') ?? map.stars[0]
     const { container } = inRouter(<StarCardEyebrow map={map} star={going} />)
     const eyebrow = container.querySelector('[data-star-eyebrow]')!
-    const shown = eyebrow.querySelector('[aria-hidden="true"]')!
-    expect(shown.textContent).toMatch(/^\d{2}$/)
-    expect(eyebrow.querySelector('.sr-only')!.textContent).toContain(i18n.t(`starmap:state.${going.state}`))
+    expect(eyebrow).toHaveClass('sr-only')
+    expect(eyebrow.textContent).toMatch(/\d/)
+    expect(eyebrow.textContent).toContain(i18n.t(`starmap:state.${going.state}`))
   })
 
   it('"Best learned first" and "Unlocks next" rows carry no number; another constellation keeps its name', () => {
@@ -249,13 +263,33 @@ describe('the unlock line only between two stars on screen', () => {
         return true
       },
     }) as unknown as CanvasRenderingContext2D
-    const frame = { x: Float32Array.from(x), y: Float32Array.from(y), attention: { time: 0, still: false, flashes: [], draws: [], unlocks: [{ from: 0, star: 1, ms: ATTN.unlock.delay + ATTN.unlock.draw / 2 }] } } as unknown as SceneFrame
-    drawUnlockLines(ctx, frame, { lit: '#fc0' } as never, 2, () => 4, { width: 800, height: 600 })
+    const frame = { x: Float32Array.from(x), y: Float32Array.from(y), attention: { time: 0, still: false, draws: [], unlocks: [{ from: 0, star: 1, ms: ATTN.unlock.delay + ATTN.unlock.draw / 2 }] } } as unknown as SceneFrame
+    drawUnlockLines(ctx, {}, frame, { lit: '#fc0' } as never, 2, () => 4, { width: 800, height: 600 })
     return count
   }
   it('draws it when both ends are on screen, and not when the unlocked star is off it', () => {
     expect(strokes([100, 300], [100, 300])).toBe(1)
     expect(strokes([100, 1400], [100, 300])).toBe(0)
     expect(strokes([-20, 300], [100, 300])).toBe(0)
+  })
+})
+
+describe('a new layout of the same size (#873)', () => {
+  it('leaves the canvas its picture: setting the size, even to the same, would clear it', () => {
+    const counter: CanvasCounter = { drawImage: 0, filterSets: 0, texts: [] }
+    const canvas = fakeCanvas(counter)
+    const set: string[] = []
+    const size = { width: 1, height: 1 }
+    for (const side of ['width', 'height'] as const)
+      Object.defineProperty(canvas, side, { get: () => size[side], set: (value: number) => void (set.push(side), (size[side] = value)) })
+    const renderer = createCanvas2DRenderer(canvas, { createCanvas: (w, h) => fakeCanvas(counter, w, h) })!
+    const viewport = { width: 375, height: 768 }
+    renderer.resize(viewport, 2)
+    expect(size).toEqual({ width: 750, height: 1536 })
+    set.length = 0
+    renderer.resize({ ...viewport }, 2)
+    expect(set).toEqual([])
+    renderer.resize({ ...viewport, height: 600 }, 2)
+    expect(set).toEqual(['height'])
   })
 })

@@ -258,7 +258,8 @@ describe('T9: focus and labels', () => {
     expect(screen.getByRole('button', { name: de.detail.accept.button })).toBeDisabled()
     await act(async () => finish({ requestId: 'r1', status: 'in_progress' }))
     await waitFor(() => expect(document.activeElement).toHaveAttribute('tabindex', '-1'))
-    expect(document.activeElement).toHaveTextContent('Lea')
+    // The request's card, which opens with where the request stands (the name is the page's title).
+    expect(document.activeElement).toHaveTextContent(de.detail.requestSummary)
   })
 })
 

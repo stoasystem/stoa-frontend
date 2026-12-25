@@ -19,8 +19,8 @@
     "logOut": "Abmelden",
     "saving": "Speichern...",
     "sending": "Senden...",
-    "signIn": "Einloggen",
-    "signingIn": "Einloggen...",
+    "signIn": "Anmelden",
+    "signingIn": "Wird angemeldet...",
     "tryAgain": "Erneut versuchen"
   },
   "composer": {
@@ -32,6 +32,15 @@
     "sendBlocked": {
       "empty": "Schreib zuerst deine Frage, dann senden.",
       "busy": "Das wird noch gesendet. Versuch es gleich noch einmal."
+    },
+    "choices": {
+      "photo": "Foto",
+      "talk": "Sprechen",
+      "write": "Schreiben",
+      "stop": "Stopp",
+      "stopHint": "Fertig? Drück auf «Stopp». Nach 20 Sekunden hört die Aufnahme von selbst auf.",
+      "draftWaiting": "dein Text wartet noch",
+      "back": "Zurück zur Auswahl"
     },
     "dictation": {
       "label": "Mit der Stimme fragen",
@@ -161,8 +170,12 @@
       "open": "Mein Konto löschen",
       "consequences": "Das Löschen deines Kontos lässt sich nicht rückgängig machen. Dein Lernverlauf, dein Fortschritt und deine Gespräche werden mit ihm gelöscht.",
       "consequences_formal": "Das Löschen Ihres Kontos lässt sich nicht rückgängig machen. Ihr Lernverlauf, Ihr Fortschritt und Ihre Gespräche werden mit ihm gelöscht.",
-      "parentLinks": "Auch die Verknüpfungen mit deinen Kindern werden aufgehoben.",
-      "parentLinks_formal": "Auch die Verknüpfungen mit Ihren Kindern werden aufgehoben.",
+      "consequencesParent": "Das Löschen deines Kontos lässt sich nicht rückgängig machen. Die für dich erstellten Wochenberichte werden mit ihm gelöscht.",
+      "consequencesParent_formal": "Das Löschen Ihres Kontos lässt sich nicht rückgängig machen. Die für Sie erstellten Wochenberichte werden mit ihm gelöscht.",
+      "consequencesTeacher": "Das Löschen deines Kontos lässt sich nicht rückgängig machen. Dein Profil wird gelöscht, mit deinen Fächern und Zeitfenstern. Offene Hilfeanfragen, die du angenommen hast, warten danach auf eine andere Lehrperson. Deine gesendeten Antworten bleiben mit deinem Namen in den Gesprächen der Lernenden.",
+      "consequencesTeacher_formal": "Das Löschen Ihres Kontos lässt sich nicht rückgängig machen. Ihr Profil wird gelöscht, mit Ihren Fächern und Zeitfenstern. Offene Hilfeanfragen, die Sie angenommen haben, warten danach auf eine andere Lehrperson. Ihre gesendeten Antworten bleiben mit Ihrem Namen in den Gesprächen der Lernenden.",
+      "parentLinks": "Auch die Verknüpfungen mit deinen Kindern werden aufgehoben. Deren Konten und deren Lernfortschritt bleiben bestehen.",
+      "parentLinks_formal": "Auch die Verknüpfungen mit Ihren Kindern werden aufgehoben. Deren Konten und deren Lernfortschritt bleiben bestehen.",
       "confirmLabel": "Gib zur Bestätigung {{word}} ein",
       "confirmLabel_formal": "Geben Sie zur Bestätigung {{word}} ein",
       "fallbackWord": "löschen",
@@ -210,7 +223,7 @@
     "learn": "Lernen",
     "learningActivity": "Lernaktivität",
     "learningHistory": "Lernverlauf",
-    "login": "Login",
+    "login": "Anmelden",
     "logoHome": "STOA-Startseite",
     "mobilePrimary": "Hauptnavigation mobil",
     "more": "Mehr",
@@ -296,7 +309,8 @@
       "withdrawn": "Von der lernenden Person zurückgezogen"
     },
     "openLabel": "Mitteilungen",
-    "openLabelUnread": "Mitteilungen, {{count}} ungelesen",
+    "openLabelUnread_one": "Mitteilungen, {{count}} ungelesen",
+    "openLabelUnread_other": "Mitteilungen, {{count}} ungelesen",
     "subtitle": "Neues zu deinen Fragen, Übungen und Anfragen an Lehrpersonen.",
     "subtitleByRole": {
       "admin": "Betriebsmeldungen und Neues zu Ihrem Konto.",
@@ -308,7 +322,8 @@
     },
     "title": "Mitteilungen",
     "unavailable": "Mitteilungen sind nicht verfügbar.",
-    "unread": "{{count}} ungelesen"
+    "unread_one": "{{count}} ungelesen",
+    "unread_other": "{{count}} ungelesen"
   },
   "organizationHome": {
     "description": "Das Lernen in Ihrer Organisation und die dafür zugewiesene Übung.",
@@ -342,10 +357,10 @@
       "title": "Passwort ändern"
     },
     "childHistory": {
-      "title": "Lernverlauf des Kindes"
+      "title": "Lernverlauf"
     },
     "childProgress": {
-      "title": "Erklärungen zu Aufgaben"
+      "title": "Übungen"
     },
     "childReport": {
       "title": "Wochenbericht"
@@ -378,7 +393,7 @@
       "title": "Erste Schritte mit STOA"
     },
     "parentAccountOperations": {
-      "title": "Status des Familienkontos"
+      "title": "Konto und Familie"
     },
     "privacy": {
       "title": "Datenschutzerklärung"
@@ -504,7 +519,7 @@
       "title": "Kapitel"
     },
     "cluster": {
-      "title": "Lernweg"
+      "title": "Sternbild"
     },
     "home": {
       "title": "Deine Sternkarte"
@@ -562,7 +577,8 @@
     "paused": "Deine Nutzungsdauer ist abgelaufen: Fragen stellen und eine Lehrperson fragen sind pausiert. Verlauf und Üben gehen wie gewohnt weiter.",
     "renewal": {
       "parent": "Bitte deine Eltern, sie zu verlängern.",
-      "contact": "Zum Verlängern schreib STOA: <email>{{email}}</email>"
+      "contact": "Zum Verlängern schreib STOA: <email>{{email}}</email>",
+      "contactNoEmail": "Zum Verlängern wende dich an STOA."
     }
   },
   "usagePeriodBanner": {

@@ -488,6 +488,8 @@
    */
   --starmap-rim: rgb(168, 150, 255);
   --starmap-ice: rgb(196, 220, 255);
+  /* The light that runs along a learning route (#872): its head; the tail is --starmap-ice. */
+  --starmap-flow: rgb(238, 245, 255);
 
   /*
    * The connection lines by tier (#121; render/links.ts keeps the same values
@@ -567,11 +569,8 @@
   --starmap-switch-fade: 120ms;
   /* 星座页头的点亮分段条宽度（原学习顺序条的 2.4 步，条子去掉后单独留下）。 */
   --starmap-segments-width: 125px;
-  /* 卡 137 / 卡 140：星座近景底部的学习顺序条；卡 143 每格带短名，放宽到 1120。 */
-  --starmap-order-width: 1120px;
-  --starmap-order-step: 52px;
-  /* 卡 143：手机学习顺序条每格带短名，比只有序号时宽 */
-  --starmap-order-label: 96px;
+  /* 星座近景底部的星座导航占的高度，缩放提示站到它上面。 */
+  --starmap-nav-step: 52px;
   --starmap-card-width: 360px;
   --starmap-top-line-fallback: 76px;
   /*
@@ -605,7 +604,7 @@
   --starmap-carousel-meta: 340px;
   --starmap-carousel-progress-min: 96px;
   /* 卡 136 补：右下角缩放按钮（两颗画 40、触屏点击区 44 叠起来，加托板内边距 2 与边框 1）的宽度，以及它占的那条竖道（留到 60）：
-     宽屏星卡与学习顺序条、缩放提示都让出它。与 StarCard.tsx 的 ZOOM_LANE 是同一个数。 */
+     宽屏星卡与缩放提示都让出它。与 StarCard.tsx 的 ZOOM_LANE 是同一个数。 */
   --starmap-zoom-width: 46px;
   --starmap-zoom-lane: 60px;
 

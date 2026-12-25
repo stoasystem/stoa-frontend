@@ -1,8 +1,9 @@
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import { Check, ChevronDown, Languages } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { TOUCH_REACH } from '@/components/base/Button'
 import { ICON, TOUCH_TARGET } from '@/components/base/sizes'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuPanel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { languageNameKeys, useChangeLanguage } from '@/hooks/i18n/useChangeLanguage'
 import { languageOptions, supportedLanguages, type SupportedLanguage } from '@/i18n/languages'
 import { cn } from '@/lib/utils'
@@ -73,7 +74,9 @@ export function LanguageSwitcher({ compact = false, className, variant = 'select
           <button
             type="button"
             className={cn(
-              'inline-flex h-8 w-14 items-center justify-between rounded-md border border-[hsl(var(--stoa-brand-border))] bg-[linear-gradient(180deg,hsl(var(--stoa-brand-card)/0.96),hsl(var(--stoa-brand-paper)/0.86))] px-2 text-xs font-semibold uppercase tracking-[0.02em] text-[hsl(var(--stoa-brand-ink))] shadow-[inset_0_1px_0_hsl(42_35%_98%/0.75),0_8px_18px_hsl(var(--stoa-brand-charcoal)/0.06)] transition-colors hover:border-[hsl(var(--stoa-brand-burgundy)/0.42)] hover:bg-[hsl(var(--stoa-brand-card))]',
+              TOUCH_REACH,
+              // 32 drawn; the reach starts inside the 1 px border, so 7 makes it 44.
+              '[--touch-reach:7px] inline-flex h-8 w-14 cursor-pointer items-center justify-between rounded-md border border-[hsl(var(--stoa-brand-border))] bg-[linear-gradient(180deg,hsl(var(--stoa-brand-card)/0.96),hsl(var(--stoa-brand-paper)/0.86))] px-2 text-xs font-semibold uppercase tracking-[0.02em] text-[hsl(var(--stoa-brand-ink))] shadow-[inset_0_1px_0_hsl(42_35%_98%/0.75),0_8px_18px_hsl(var(--stoa-brand-charcoal)/0.06)] transition-colors hover:border-[hsl(var(--stoa-brand-burgundy)/0.42)] hover:bg-[hsl(var(--stoa-brand-card))]',
               className,
             )}
             // As on the sky menu: the name carries what the button shows, "EN",
@@ -100,7 +103,7 @@ export function LanguageSwitcher({ compact = false, className, variant = 'select
                 value={language.code}
                 lang={language.code}
                 className={cn(
-                  'flex h-8 cursor-pointer items-center justify-between rounded-md px-2.5 text-sm font-semibold uppercase tracking-[0.02em]',
+                  'flex h-8 cursor-pointer pointer-coarse:h-11 items-center justify-between rounded-md px-2.5 text-sm font-semibold uppercase tracking-[0.02em]',
                   'text-muted-foreground hover:bg-[hsl(var(--stoa-brand-warm-grey)/0.65)] hover:text-foreground focus:bg-[hsl(var(--stoa-brand-warm-grey)/0.65)]',
                   'data-[state=checked]:bg-[hsl(var(--stoa-brand-burgundy-soft))] data-[state=checked]:text-[hsl(var(--stoa-brand-ink))]',
                 )}
@@ -160,7 +163,7 @@ export function LanguageSwitcher({ compact = false, className, variant = 'select
 const SKY_MENU_PANEL =
   'z-50 flex min-w-[180px] flex-col rounded-[12px] border border-[color:var(--float-border)] bg-[rgba(255,255,255,0.96)] p-1.5 text-ink shadow-[var(--shadow-float)] backdrop-blur-[20px] outline-none'
 const SKY_MENU_ITEM =
-  'flex h-[34px] w-full cursor-pointer select-none items-center gap-2.5 rounded-[7px] border-0 bg-transparent px-2.5 text-left text-[14px] text-ink data-[highlighted]:bg-fill'
+  'flex h-[34px] pointer-coarse:h-11 w-full cursor-pointer select-none items-center gap-2.5 rounded-[7px] border-0 bg-transparent px-2.5 text-left text-[14px] text-ink data-[highlighted]:bg-fill'
 
 function SkyLanguageMenu({ className }: { className?: string }) {
   const { t } = useTranslation('common')
@@ -168,8 +171,8 @@ function SkyLanguageMenu({ className }: { className?: string }) {
   const currentLanguage = languageOptions.find((language) => language.code === current) ?? languageOptions[0]
 
   return (
-    <Menu.Root>
-      <Menu.Trigger
+    <DropdownMenu>
+      <DropdownMenuTrigger
         className={cn(
           'inline-flex cursor-pointer items-center justify-center gap-1 border-0 bg-transparent px-2 text-[15px] font-semibold text-[color:var(--on-sky-plain)] transition-opacity duration-[var(--motion-press)] ease-out hover:opacity-70',
           className,
@@ -184,27 +187,25 @@ function SkyLanguageMenu({ className }: { className?: string }) {
       >
         <span translate="no" className="notranslate">{currentLanguage.shortLabel}</span>
         <ChevronDown aria-hidden="true" size={16} strokeWidth={ICON.stroke} />
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Content align="end" sideOffset={6} collisionPadding={8} className={SKY_MENU_PANEL}>
-          <Menu.RadioGroup value={current}>
-            {supportedLanguages.map((code) => (
-              <Menu.RadioItem
-                key={code}
-                value={code}
-                lang={code}
-                onSelect={() => changeLanguage(code)}
-                className={SKY_MENU_ITEM}
-              >
-                <span className="flex-1">{t(languageNameKeys[code])}</span>
-                <Menu.ItemIndicator>
-                  <Check aria-hidden="true" size={16} strokeWidth={ICON.stroke} className="text-accent" />
-                </Menu.ItemIndicator>
-              </Menu.RadioItem>
-            ))}
-          </Menu.RadioGroup>
-        </Menu.Content>
-      </Menu.Portal>
-    </Menu.Root>
+      </DropdownMenuTrigger>
+      <DropdownMenuPanel align="end" sideOffset={6} collisionPadding={8} className={SKY_MENU_PANEL}>
+        <Menu.RadioGroup value={current}>
+          {supportedLanguages.map((code) => (
+            <Menu.RadioItem
+              key={code}
+              value={code}
+              lang={code}
+              onSelect={() => changeLanguage(code)}
+              className={SKY_MENU_ITEM}
+            >
+              <span className="flex-1">{t(languageNameKeys[code])}</span>
+              <Menu.ItemIndicator>
+                <Check aria-hidden="true" size={16} strokeWidth={ICON.stroke} className="text-accent" />
+              </Menu.ItemIndicator>
+            </Menu.RadioItem>
+          ))}
+        </Menu.RadioGroup>
+      </DropdownMenuPanel>
+    </DropdownMenu>
   )
 }

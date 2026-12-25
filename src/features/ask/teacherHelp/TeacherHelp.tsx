@@ -104,15 +104,30 @@ export function TeacherHelpStatusCard({
     setConfirming(next)
   }
   const name = request.teacherName?.trim() || t('ask.thread.teacherFallback')
-  const title = status ? t(`ask.help.title.${status}`, { name }) : t('ask.help.fallback.title')
   const pill = status ? t(`ask.help.status.${status}`) : t('ask.help.fallback.status')
   const classroom = helpModeOf(request) === 'classroom'
   const classroomReady = classroom && status === 'in_progress'
-  const body =
-    status === 'pending' && teachersOnline === false
-      ? t('ask.help.offline')
-      : classroomReady
-        ? t('ask.help.classroom.ready')
+  // Title and body say the same thing (#789). Still unassigned with no teacher
+  // online, it is not "Finding a teacher for you" over "no teacher is online";
+  // a classroom request a teacher was given but has not accepted is not
+  // "will join this conversation" over "once a teacher accepts, enter the
+  // classroom", and with no teacher online it is not "they will reply here".
+  const offline = status === 'pending' && teachersOnline === false
+  const title = offline
+    ? t('ask.help.offlineTitle')
+    : classroom && status === 'assigned'
+      ? t('ask.help.classroom.assignedTitle', { name })
+      : status
+        ? t(`ask.help.title.${status}`, { name })
+        : t('ask.help.fallback.title')
+  const body = offline
+    ? classroom
+      ? t('ask.help.classroom.offline')
+      : t('ask.help.offline')
+    : classroomReady
+      ? t('ask.help.classroom.ready')
+      : classroom && status === 'assigned'
+        ? t('ask.help.classroom.assigned', { name })
         : classroom && !ended && status
           ? t('ask.help.classroom.waiting')
           : status
@@ -161,20 +176,21 @@ export function TeacherHelpStatusCard({
                 ref={confirmButton}
                 variant="tinted"
                 size="small"
+                reach
                 onClick={withdraw.onWithdraw}
                 disabled={withdraw.withdrawing}
                 aria-busy={withdraw.withdrawing || undefined}
               >
                 {withdraw.withdrawing ? t('ask.help.withdraw.withdrawing') : t('ask.help.withdraw.yes')}
               </Button>
-              <Button variant="plain" size="small" onClick={() => ask(false)} disabled={withdraw.withdrawing}>
+              <Button variant="plain" size="small" reach onClick={() => ask(false)} disabled={withdraw.withdrawing}>
                 {t('ask.help.withdraw.keep')}
               </Button>
             </div>
           </div>
         ) : (
           <div>
-            <Button ref={askButton} variant="plain" size="small" onClick={() => ask(true)}>
+            <Button ref={askButton} variant="plain" size="small" reach onClick={() => ask(true)}>
               {t('ask.help.withdraw.action')}
             </Button>
           </div>
@@ -187,7 +203,7 @@ export function TeacherHelpStatusCard({
       )}
       {ended && onNewConversation && (
         <div>
-          <Button variant="plain" size="small" onClick={onNewConversation}>
+          <Button variant="plain" size="small" reach onClick={onNewConversation}>
             {t('ask.help.newConversation')}
           </Button>
         </div>
@@ -269,7 +285,7 @@ function ClassroomEntry({ onEnter }: { onEnter: () => void }) {
           </p>
           <div className="flex flex-wrap gap-2">
             {step === 'denied' ? (
-              <Button ref={firstButton} variant="tinted" size="small" onClick={onEnter} data-enter-without-mic>
+              <Button ref={firstButton} variant="tinted" size="small" reach onClick={onEnter} data-enter-without-mic>
                 {t('ask.help.classroom.mic.withoutMic')}
               </Button>
             ) : (
@@ -277,6 +293,7 @@ function ClassroomEntry({ onEnter }: { onEnter: () => void }) {
                 ref={firstButton}
                 variant="tinted"
                 size="small"
+                reach
                 onClick={() => void askThenEnter()}
                 disabled={step === 'asking'}
                 aria-busy={step === 'asking' || undefined}
@@ -285,7 +302,7 @@ function ClassroomEntry({ onEnter }: { onEnter: () => void }) {
                 {t('ask.help.classroom.mic.continue')}
               </Button>
             )}
-            <Button variant="plain" size="small" onClick={putAway} disabled={step === 'asking'}>
+            <Button variant="plain" size="small" reach onClick={putAway} disabled={step === 'asking'}>
               {t('ask.help.classroom.mic.cancel')}
             </Button>
           </div>
@@ -385,6 +402,7 @@ export function TeacherHelpAction({
   suggested = false,
   blockedKey,
   errorKey,
+  large = false,
 }: {
   onRequest: (mode: HelpMode) => void
   requesting: boolean
@@ -401,6 +419,12 @@ export function TeacherHelpAction({
   blockedKey?: string | null
   /** Why the last request was refused (`chat` key). */
   errorKey?: string | null
+  /**
+   * The simple tier's (#905): a larger button in the middle of a row that is
+   * always in sight, so a suggested teacher takes no card and no line of
+   * counts there: the two ways say theirs once it is pressed.
+   */
+  large?: boolean
 }) {
   const { t } = useTranslation('chat')
   const blocked = Boolean(blockedKey)
@@ -429,7 +453,8 @@ export function TeacherHelpAction({
     setChoosing(false)
     onRequest(mode)
   }
-  const remaining = !blockedNote && suggested && support ? remainingLine(t, support) : null
+  const card = suggested && !large
+  const remaining = !blockedNote && card && support ? remainingLine(t, support) : null
 
   return (
     <div
@@ -437,11 +462,12 @@ export function TeacherHelpAction({
       data-help-suggested={suggested || undefined}
       data-help-blocked={blocked || undefined}
       className={cn(
-        'flex flex-col items-start gap-1',
-        suggested && 'gap-2 self-stretch border border-[color:var(--card-border)] bg-surface',
+        'flex flex-col gap-1',
+        large && !choosing ? 'items-center text-center' : 'items-start',
+        card && 'gap-2 self-stretch border border-[color:var(--card-border)] bg-surface',
         choosing && 'self-stretch',
       )}
-      style={suggested ? { padding: '10px 12px', borderRadius: ROW.groupRadius } : undefined}
+      style={card ? { padding: '10px 12px', borderRadius: ROW.groupRadius } : undefined}
     >
       {suggested && <p className="text-[14px] font-semibold leading-[1.35] text-ink">{t('ask.help.suggested')}</p>}
       {choosing ? (
@@ -472,7 +498,7 @@ export function TeacherHelpAction({
                   }}
                   className={cn(
                     'flex min-h-[44px] items-start gap-2.5 border border-[color:var(--card-border)] text-left transition-colors',
-                    available ? 'bg-surface hover:bg-fill' : 'cursor-not-allowed bg-fill',
+                    available ? 'cursor-pointer bg-surface hover:bg-fill' : 'cursor-not-allowed bg-fill',
                   )}
                   style={{ padding: '10px 12px', borderRadius: ROW.tileRadius }}
                 >
@@ -500,7 +526,7 @@ export function TeacherHelpAction({
             })}
           </div>
           <div>
-            <Button variant="plain" size="small" onClick={() => open(false)}>
+            <Button variant="plain" size="small" reach onClick={() => open(false)}>
               {t('ask.help.mode.cancel')}
             </Button>
           </div>
@@ -509,7 +535,8 @@ export function TeacherHelpAction({
         <Button
           ref={askButton}
           variant={suggested ? 'tinted' : 'plain'}
-          size="small"
+          size={large ? 'regular' : 'small'}
+          style={large ? { height: 44, fontSize: 17 } : undefined}
           onClick={() => open(true)}
           disabled={requesting || blocked}
           aria-busy={requesting || undefined}

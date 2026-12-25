@@ -20,11 +20,9 @@
  * a tap on the map that is not a drag.
  */
 import { X } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Murmi } from '@/components/brand/Murmi'
 import { cn } from '@/lib/utils'
-import type { JumpState } from '@/features/chapter/jump'
 import { animationFrameScheduler, type FrameScheduler, type StarOnScreen } from '@/features/starmap/engine/starMapEngine'
 import { placeBesideStar, type LabelSide, type Rect } from '@/features/starmap/lighting/labelPlace'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
@@ -216,8 +214,6 @@ export type MurmiBubbleWays = {
   leave: () => void
   /** Docked across the map (a phone): ways on stack. */
   docked: boolean
-  /** A link's click that goes to `to` by the jump from where `unitId` is drawn (#50 point 5), as the star's card does. */
-  jumpFrom: (unitId: string, to: string) => (event: MouseEvent<HTMLAnchorElement>) => void
 }
 
 export type MurmiBubbleProps = {
@@ -280,7 +276,6 @@ export function MurmiBubble({
   onDismiss,
   scheduler = animationFrameScheduler,
 }: MurmiBubbleProps) {
-  const navigate = useNavigate()
   const titleId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
   const boxRef = useRef<HTMLElement>(null)
@@ -372,17 +367,6 @@ export function MurmiBubble({
     }
   }, [unitId, avoidKey, locate, place, watch, scheduler])
 
-  // Into a chapter by the jump, from where a star is drawn (#50 point 5), as the star's card does.
-  const jumpFrom = (from: string, to: string) => (event: MouseEvent<HTMLAnchorElement>) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    const spot = locate(from)
-    const rect = rootRef.current?.getBoundingClientRect()
-    if (!spot || !rect) return
-    event.preventDefault()
-    const state: JumpState = { jump: { x: rect.left + spot.x, y: rect.top + spot.y } }
-    navigate(to, { state })
-  }
-
   // Waved away: a short fade, then gone.
   const dismissRef = useRef(onDismiss)
   useEffect(() => {
@@ -409,7 +393,8 @@ export function MurmiBubble({
   // Escape sends Murmi away wherever focus is on the map -- the bubble does not take focus -- and
   // only Murmi: the map's own Escape waits for the next press. Not while a dialog (Ask's sheet,
   // the help) is open over the map: that Escape is the dialog's.
-  useEffect(() => {
+  // A layout effect: heard from the moment it shows, or an Escape in between would go to what is under it.
+  useLayoutEffect(() => {
     if (!placed || leaving) return
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
@@ -490,7 +475,7 @@ export function MurmiBubble({
             data-bubble-ways={stackDocked && docked ? 'stacked' : 'row'}
             className={cn('flex gap-2 pt-0.5', stackDocked && docked ? 'flex-col items-stretch' : 'flex-wrap items-center')}
           >
-            {ways({ leave, docked, jumpFrom })}
+            {ways({ leave, docked })}
           </div>
         </div>
       </aside>

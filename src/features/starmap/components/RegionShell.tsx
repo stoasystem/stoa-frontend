@@ -1,15 +1,13 @@
 /*
- * 卡 137 星座近景（第 2、3 级）的 DOM 部分：页头、底部学习顺序条、缩放级别控件（卡 142：宽屏星座页唯一的缩放）与「先学 <星座>」胶囊（左右「从哪里来 / 学完通往」
+ * 卡 137 星座近景（第 2、3 级）的 DOM 部分：页头与「先学 <星座>」胶囊（左右「从哪里来 / 学完通往」
  * 侧栏已去掉，卡 139 补 / 卡 140）。画布上的星、连线与序号是 Z 包画的。
  * 第 2 级 = 对准一个星座区（nebula 层），第 3 级 = 选中其中一颗星（star 层，星卡打开）。
  */
-import { Minus, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Fraction } from '@/components/common/Numerals'
 import { regionById, regionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
-import { shortNameOf, starLook, type Star, type StarMap } from '@/features/starmap/model/starMap'
-import { StarGlyph } from '@/features/starmap/components/StarGlyph'
+import type { Star, StarMap } from '@/features/starmap/model/starMap'
 import { cn } from '@/lib/utils'
 import '@/features/starmap/components/shell137.css'
 
@@ -62,11 +60,13 @@ export function RegionHeading({
   const members = regionMembers(map, nebulaId)
   const lit = members.filter((s) => s.state === 'lit').length
   const progress = regionProgressOf(map, nebulaId)
-  const blockedBy = progress?.startBlockedBy && progress.lit === 0 ? progress.startBlockedBy : null
-  const blockedName = blockedBy ? (map.nebulae.find((n) => n.topicId === blockedBy)?.name ?? t(regionById(blockedBy)?.nameKey ?? blockedBy)) : null
+  const blockedBy = progress && progress.lit === 0 ? progress.learnFirst : null
+  const blockedFull = blockedBy ? (map.nebulae.find((n) => n.topicId === blockedBy)?.name ?? t(regionById(blockedBy)?.nameKey ?? blockedBy)) : null
+  // 同标题：写短名，悬停与读屏给全名。全名在窄手机上要折成三行。
+  const blockedName = blockedBy ? (map.nebulae.find((n) => n.topicId === blockedBy)?.shortName ?? blockedFull) : null
   const constellationKey = regionById(nebulaId)?.constellationNameKey
   return (
-    <div data-region-heading={nebulaId} className="flex min-w-0 flex-col gap-1">
+    <div data-region-heading={nebulaId} data-canvas-keepout={wide ? undefined : ''} className={cn('flex min-w-0 flex-col gap-1', !wide && 'w-fit max-w-full')}>
       {constellationKey && (
         // 卡 143：真实星座名作眉题，冰蓝小字，前面一个小连线图标。
         <p data-region-constellation className="m-0 inline-flex items-center gap-2 t-label text-[color:var(--starmap-ice)]">
@@ -86,8 +86,10 @@ export function RegionHeading({
           {name}
         </h1>,
       )}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span data-starmap-lit className="inline-flex items-baseline gap-1.5">
+      {/* 最窄的手机上「先学」胶囊和点亮数同一行：另起一行要吃掉路线近一半的高。 */}
+      {/* 手机横放（宽屏布局、画布很矮）时路线排在标题左边：胶囊另起一行，标题块不把路线挤没。 */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 max-[359px]:flex-nowrap [@media(min-width:768px)_and_(max-height:495px)]:max-w-60">
+        <span data-starmap-lit className="inline-flex shrink-0 items-baseline gap-1.5">
           <span className="sr-only">{t('summary.lit', { lit, total: members.length })}</span>
           <span aria-hidden="true" className="inline-flex items-baseline gap-1.5">
             <Fraction done={lit} total={members.length} />
@@ -104,120 +106,16 @@ export function RegionHeading({
           <button
             type="button"
             data-learn-first={blockedBy}
+            title={blockedFull ?? undefined}
+            aria-label={t('shell137.learnFirst', { region: blockedFull })}
             onClick={() => onGo(blockedBy)}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--corner-pill)] border border-dashed border-[color:var(--shell136-line-strong)] bg-[color:var(--shell136-panel)] px-3 t-label text-type-primary hover:border-[color:var(--shell136-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 rounded-[var(--corner-pill)] border border-dashed border-[color:var(--shell136-line-strong)] bg-[color:var(--shell136-panel)] px-3 t-label text-type-primary hover:border-[color:var(--shell136-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            <span aria-hidden="true" className="size-2 rounded-full bg-[color:var(--shell136-gold)]" />
+            <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-[color:var(--shell136-gold)]" />
             {t('shell137.learnFirst', { region: blockedName })}
           </button>
         )}
       </div>
     </div>
-  )
-}
-
-/** 缩放级别控件（卡 142：宽屏星座页只留它，右下那一对收起）：− 第 N 级 +。− 退一级；第 2 级的 + 选中该接着学的星，第 3 级的 + 放大画布。 */
-export function ZoomLevelControl({
-  level,
-  onOut,
-  onIn,
-  inDisabled,
-}: {
-  level: 2 | 3
-  onOut: () => void
-  onIn: () => void
-  inDisabled: boolean
-}) {
-  const { t } = useTranslation('starmap')
-  const button =
-    'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-on-sky hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent'
-  return (
-    <div role="group" aria-label={t('shell137.level', { level })} data-zoom-level={level} className="starmap-flat flex h-12 items-center rounded-[var(--corner-pill)] px-0.5">
-      <button type="button" aria-label={t('zoom.out')} title={t('zoom.out')} onClick={onOut} className={button}>
-        <Minus size={18} strokeWidth={1.8} aria-hidden="true" />
-      </button>
-      <span className="px-1.5 t-label whitespace-nowrap text-type-primary">{t('shell137.level', { level })}</span>
-      <button type="button" aria-label={t('zoom.in')} title={t('zoom.in')} onClick={onIn} disabled={inDisabled} className={button}>
-        <Plus size={18} strokeWidth={1.8} aria-hidden="true" />
-      </button>
-    </div>
-  )
-}
-
-/** 底部学习顺序条：区内的星按序，已点亮的之间连金线；点一颗选中它。手机上横向滑动。 */
-export function LearningOrder({
-  stars,
-  current,
-  wide,
-  beside = false,
-  reducedMotion,
-  onPick,
-}: {
-  stars: readonly Star[]
-  current: string | null
-  wide: boolean
-  /** 宽屏第 3 级：星卡在右边，条子靠左，到星卡前止。 */
-  beside?: boolean
-  reducedMotion: boolean
-  onPick: (star: Star) => void
-}) {
-  const { t } = useTranslation('starmap')
-  if (stars.length === 0) return null
-  const items = (
-    <ol data-learning-order-list className={cn('m-0 flex list-none items-start p-0', !wide && 'min-w-max')}>
-      {stars.map((star, i) => {
-        const n = String(i + 1).padStart(2, '0')
-        const look = starLook(star)
-        const here = star.unitId === current
-        return (
-          <li key={star.unitId} className={cn('relative flex justify-center', wide ? 'min-w-[var(--starmap-order-label)] flex-1' : 'w-[var(--starmap-order-label)] shrink-0')}>
-            {i > 0 && <span aria-hidden="true" className="starmap-order-line" data-walked={star.state === 'lit' && stars[i - 1].state === 'lit' ? '' : undefined} />}
-            <button
-              type="button"
-              data-order-unit={star.unitId}
-              data-order-state={star.recommendation ? 'recommended' : look}
-              aria-current={here ? 'step' : undefined}
-              aria-label={t('shell137.orderItem', { n: i + 1, name: star.name, state: t(`state.${star.state}`) })}
-              onClick={() => onPick(star)}
-              className="relative flex min-h-11 min-w-11 cursor-pointer flex-col items-center gap-0.5 border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              <span className="relative inline-flex size-11 items-center justify-center rounded-full" style={here ? { background: 'var(--shell136-chip)' } : undefined}>
-                {star.state === 'in_progress' && (
-                  // 进行中：呼吸环动内层，按钮本身不动
-                  <span aria-hidden="true" data-order-breathe className={cn('absolute inset-2 rounded-full border-2 border-solid border-[color:var(--lit)]', !reducedMotion && 'attn-breathe')} />
-                )}
-                <StarGlyph state={look} size={22} progress={star.progress} recommended={Boolean(star.recommendation)} reviewDue={star.reviewDue > 0} />
-              </span>
-              <span aria-hidden="true" className={cn('t-number', here || star.state === 'in_progress' ? 'text-type-primary' : 'text-type-dim')}>
-                {n}
-              </span>
-              {/* 卡 143：序号下写短名，最多两行；颜色随状态。 */}
-              <span aria-hidden="true" data-order-name className={cn('starmap-order-name t-clamp-2', `starmap-order-name-${star.state === 'lit' ? 'lit' : star.state === 'in_progress' || here ? 'on' : star.state === 'ready' ? 'ready' : 'waiting'}`)}>
-                {shortNameOf(star)}
-              </span>
-            </button>
-          </li>
-        )
-      })}
-    </ol>
-  )
-  return (
-    <nav
-      data-starmap-overlay
-      data-canvas-keepout
-      data-learning-order
-      aria-label={t('shell137.order')}
-      className={cn(
-        'starmap-flat pointer-events-auto absolute flex items-center gap-3.5',
-        wide && beside
-          ? 'right-[calc(var(--space-24)+var(--starmap-card-width)+var(--space-16))] bottom-[calc(var(--space-12)+var(--page-bottom-inset,0px))] left-6 rounded-[var(--corner-card)] px-5 py-2'
-          : wide
-          ? 'bottom-[calc(var(--space-12)+var(--page-bottom-inset,0px))] left-1/2 w-[min(var(--starmap-order-width),calc(100%-var(--space-48)*2))] -translate-x-1/2 rounded-[var(--corner-card)] px-5 py-2'
-          : 'inset-x-0 bottom-[calc(var(--space-8)+var(--page-bottom-inset,0px))] rounded-none border-x-0 px-4 py-1.5',
-      )}
-    >
-      {/* 卡 143：每项至少一个标签宽，单词不拆；放不下就横向滚动 */}
-      <div className="min-w-0 flex-1 touch-pan-x overflow-x-auto [scrollbar-width:none]">{items}</div>
-    </nav>
   )
 }

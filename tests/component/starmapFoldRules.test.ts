@@ -7,7 +7,10 @@ import { foldConstellation, mainSchoolYear, type ConstellationBand, type FoldSta
 import { FOUNDATIONS, foldTree } from '@/features/starmap/fold/foldTree'
 import { schoolYearOf } from '@/features/starmap/fold/schoolYear'
 import { horizonChaptersOf } from '@/features/starmap/lighthouse/horizonChapters'
-import { lighthouseSteps, PLANET, routeToRegion } from '@/features/starmap/lighthouse/treeRoute'
+import { REGIONS_137 } from '@/features/starmap/constellation/constellationSky.data'
+import { lighthouseRoute, lighthouseScroll, type Course } from '@/features/starmap/lighthouse/lighthouseRoute'
+import { PLANET, type RouteStep } from '@/features/starmap/lighthouse/treeRoute'
+import network from '../fixtures/learningNetwork828.json'
 
 const star = (year: number | null, extra: Partial<FoldStar> = {}): FoldStar => ({ unitId: `u${Math.random()}`, state: 'ready', schoolYear: year, ...extra })
 
@@ -39,6 +42,15 @@ describe('a constellation’s band', () => {
     expect(foldConstellation('a', [star(12)], 9).band).toBe('fog')
   })
 
+  it('keeps the constellation holding the recommendation in view, whatever its year; a gap stays a gap (#908)', () => {
+    const recommendation = { source: 'system' }
+    expect(foldConstellation('a', [star(5), star(5, { recommendation })], 9).band).toBe('view')
+    expect(foldConstellation('a', [star(12, { recommendation })], 9).band).toBe('view')
+    expect(foldConstellation('a', [star(5, { recommendation, wrongAnswers: 1 })], 9).band).toBe('gap')
+    // On a lit star it says nothing.
+    expect(foldConstellation('a', [star(5, { recommendation, state: 'lit' })], 9).band).toBe('folded')
+  })
+
   it('leaves the map as it was without years (a backend before stoa-backend#760) or without the student’s year', () => {
     expect(foldConstellation('a', [star(null)], 9).band).toBe('view')
     expect(foldConstellation('a', [star(3)], null).band).toBe('view')
@@ -66,7 +78,7 @@ describe('the folded tree', () => {
     expect(folded.folded).toBe(2)
     expect(folded.nodes.map((node) => node.id)).toEqual(['kid', 'far'])
     expect(folded.nodes.find((node) => node.id === 'kid')).toMatchObject({ from: FOUNDATIONS, y: 0 })
-    expect(folded.nodes.find((node) => node.id === 'far')).toMatchObject({ from: FOUNDATIONS, y: 1, band: 'fog' })
+    expect(folded.nodes.find((node) => node.id === 'far')).toMatchObject({ from: FOUNDATIONS, y: 0, band: 'fog' })
   })
 
   it('draws the whole tree as it was once opened', () => {
@@ -75,8 +87,16 @@ describe('the folded tree', () => {
       ['root', 0, null],
       ['old', 1, 'root'],
       ['kid', 2, 'old'],
-      ['far', 3, 'root'],
+      ['far', 1, 'root'],
     ])
+  })
+
+  it('gives each leaf a line of its own and a parent the middle of its children', () => {
+    const open = foldTree(tree, band, true)
+    const x = (id: string) => open.nodes.find((node) => node.id === id)!.x
+    expect(x('kid')).not.toBe(x('far'))
+    expect(x('old')).toBe(x('kid'))
+    expect(x('root')).toBe((x('old') + x('far')) / 2)
   })
 
   it('puts horizon chapters on a row past the furthest constellation, a column apart', () => {
@@ -87,44 +107,90 @@ describe('the folded tree', () => {
     ])
     const horizons = placed.nodes.filter((node) => node.band === 'horizon')
     expect(horizons.map((node) => [node.id, node.x, node.y])).toEqual([
-      ['horizon-a', 1, 4],
-      ['horizon-b', 2, 4],
+      ['horizon-a', 1, 3],
+      ['horizon-b', 2, 3],
     ])
   })
 })
 
 describe('a lighthouse’s route', () => {
-  const parentOf = new Map<string, string | null>([
-    ['root', null],
-    ['mid', 'root'],
-    ['top', 'mid'],
-    ['side', 'root'],
-  ])
+  const none = () => false
+  const stops = (steps: readonly RouteStep[]) => [...steps.map((step) => step.from), ...steps.slice(-1).map((step) => step.to)]
+  const courseOf = (needs: Record<string, string[]>, parents: Record<string, string | null>): Course => ({
+    needs: (id) => needs[id] ?? [],
+    parentOf: (id) => parents[id] ?? null,
+  })
+  // The real course: the prerequisites of the knowledge map's own response, the tree of the region table.
+  const parents = new Map(REGIONS_137.map((region) => [region.regionId, region.parent]))
+  const realCourse = (dependencies: readonly { from: string; to: string }[]): Course => ({
+    needs: (id) => dependencies.filter((one) => one.to === id).map((one) => one.from),
+    parentOf: (id) => parents.get(id) ?? null,
+  })
+  const real = realCourse(network.zoneDependencies)
 
-  it('runs from the nearest constellation the student reached', () => {
-    expect(routeToRegion('top', parentOf, (id) => id === 'root')).toEqual([
-      { from: 'root', to: 'mid' },
-      { from: 'mid', to: 'top' },
+  it('passes every constellation on the way to the sine and cosine one, circles and trigonometry last', () => {
+    expect(stops(lighthouseRoute('math-trig-functions', real, none))).toEqual([
+      PLANET,
+      'math-counting-to-1000',
+      'math-plane-shapes',
+      'math-angles-area',
+      'math-symmetry',
+      'math-triangles-proof',
+      'math-circles-similarity-trig',
+      'math-trig-functions',
     ])
   })
 
-  it('starts at the planet when nothing on the way was reached', () => {
-    expect(routeToRegion('mid', parentOf, () => false)).toEqual([
-      { from: PLANET, to: 'root' },
-      { from: 'root', to: 'mid' },
-    ])
-    expect(routeToRegion('unknown', parentOf, () => false)).toEqual([])
+  it('goes only from one real prerequisite to the next, once through each, whatever order the data comes in', () => {
+    const pairs = new Set(network.zoneDependencies.map((one) => `${one.from}>${one.to}`))
+    const turned = realCourse([...network.zoneDependencies].reverse())
+    for (const { zoneId } of network.zones) {
+      const steps = lighthouseRoute(zoneId, real, none)
+      expect(steps[0].from).toBe(PLANET)
+      expect(steps[steps.length - 1].to).toBe(zoneId)
+      for (const step of steps.slice(1)) expect(pairs, `${step.from}>${step.to}`).toContain(`${step.from}>${step.to}`)
+      expect(new Set(stops(steps)).size).toBe(steps.length + 1)
+      expect(lighthouseRoute(zoneId, turned, none)).toEqual(steps)
+    }
   })
 
-  it('reaches a horizon chapter through each constellation it builds on', () => {
-    const steps = lighthouseSteps('horizon-x', parentOf, (id) => id === 'root', new Map([['horizon-x', ['top', 'side']]]))
-    expect(steps).toEqual([
+  it('starts at the last one folded into the Foundations', () => {
+    const folded = new Set(['math-counting-to-1000', 'math-plane-shapes', 'math-angles-area', 'math-symmetry'])
+    expect(stops(lighthouseRoute('math-trig-functions', real, (id) => folded.has(id)))).toEqual([
+      'math-symmetry',
+      'math-triangles-proof',
+      'math-circles-similarity-trig',
+      'math-trig-functions',
+    ])
+  })
+
+  it('ends where constellations need each other in a round: only what one hangs from is followed', () => {
+    // a and b need each other; b hangs from a. c, d and e need each other, and hang from nothing.
+    const course = courseOf({ a: ['b'], b: ['a'], c: ['e'], d: ['c'], e: ['d'], top: ['b', 'c'] }, { b: 'a', top: 'b' })
+    expect(stops(lighthouseRoute('a', course, none))).toEqual([PLANET, 'a'])
+    expect(stops(lighthouseRoute('b', course, none))).toEqual([PLANET, 'a', 'b'])
+    expect(stops(lighthouseRoute('c', course, none))).toEqual([PLANET, 'c'])
+    expect(stops(lighthouseRoute('top', course, none))).toEqual([PLANET, 'a', 'b', 'top'])
+    // Even a tree that hangs in a round ends.
+    expect(stops(lighthouseRoute('a', courseOf({ a: ['b'], b: ['a'] }, { a: 'b', b: 'a' }), none))).toEqual([PLANET, 'b', 'a'])
+  })
+
+  it('reaches a horizon chapter through each constellation it builds on, what they share drawn once', () => {
+    const course = courseOf({ mid: ['root'], top: ['mid'], side: ['root'], 'horizon-x': ['top', 'side', 'mid'] }, { mid: 'root', top: 'mid', side: 'root' })
+    expect(lighthouseRoute('horizon-x', course, (id) => id === 'root', true)).toEqual([
       { from: 'root', to: 'mid' },
       { from: 'mid', to: 'top' },
       { from: 'top', to: 'horizon-x' },
       { from: 'root', to: 'side' },
       { from: 'side', to: 'horizon-x' },
     ])
+  })
+
+  it('scrolls a lighthouse to the top of what is seen, and never past the ends of the tree', () => {
+    expect(lighthouseScroll(200, 480, 850)).toBe(200)
+    expect(lighthouseScroll(-20, 480, 850)).toBe(0)
+    expect(lighthouseScroll(700, 480, 850)).toBe(370)
+    expect(lighthouseScroll(100, 600, 600)).toBe(0)
   })
 })
 

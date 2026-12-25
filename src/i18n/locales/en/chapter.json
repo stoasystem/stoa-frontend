@@ -99,6 +99,10 @@
     "missing": "This lesson could not be found.",
     "next": "Next question",
     "notQuite": "Not quite",
+    "passage": {
+      "hide": "Hide text",
+      "show": "Show text"
+    },
     "order": {
       "available": "Tap them in the right order",
       "chosen": "Your order",

@@ -26,6 +26,7 @@ export const FLAT_INK: FlatInk = {
   lineReady: 'rgb(141, 147, 168)',
   lineLocked: 'rgb(95, 101, 120)',
   lineHalo: 'rgb(11, 14, 23)',
+  flow: 'rgb(238, 245, 255)',
   planets: {
     saturn: { base: 'rgb(214, 190, 142)', light: 'rgb(234, 219, 182)', dark: 'rgb(172, 146, 100)', band: 'rgb(196, 169, 122)' },
     jupiter: { base: 'rgb(207, 160, 119)', light: 'rgb(230, 205, 175)', dark: 'rgb(156, 110, 74)', band: 'rgb(184, 132, 88)' },
@@ -57,6 +58,7 @@ export const FLAT_TOKENS: Record<Exclude<keyof FlatInk, 'planets'>, string> = {
   lineReady: '--line-ready',
   lineLocked: '--line-locked',
   lineHalo: '--line-halo',
+  flow: '--starmap-flow',
 }
 
 /** 从 sky 面上的元素读墨色，读不到的用 FLAT_INK。 */
@@ -87,3 +89,22 @@ export function fontsOf(element: unknown, fallback: string): { heading: string; 
   return { heading: read('--font-heading') || fallback, body: read('--font-body') || fallback, number: read('--font-number') || fallback }
 }
 
+/** `#RRGGBB`, `#RGB`, `rgb()` or `rgba()` with its alpha multiplied by `alpha`. */
+export function withAlpha(color: string, alpha: number): string {
+  const value = color.trim()
+  let r = 255
+  let g = 255
+  let b = 255
+  let a = 1
+  if (value.startsWith('#')) {
+    const hex = value.length === 4 ? value.replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3') : value
+    r = parseInt(hex.slice(1, 3), 16)
+    g = parseInt(hex.slice(3, 5), 16)
+    b = parseInt(hex.slice(5, 7), 16)
+  } else {
+    const parts = value.match(/[\d.]+/g)?.map(Number) ?? []
+    if (parts.length >= 3) [r, g, b] = parts
+    if (parts.length >= 4) a = parts[3]
+  }
+  return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, a * alpha))})`
+}

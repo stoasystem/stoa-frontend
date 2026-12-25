@@ -109,12 +109,14 @@ export const LEVELS = {
   wheelSnap: { nearPx: 24 },
   /** 选中一颗星飞到的倍率：第 3 级，比门槛多留一点回差。 */
   star: 1.6,
+  /** 放大停下时有星被浮层或画布边遮住一部分，就把画面挪开至多 most px 让出来；按 step px 试，星外再留 pad px。 */
+  clear: { most: 160, step: 8, pad: 4 },
 } as const
 
 export type ZoomLevel = 1 | 2 | 3
 
 /**
- * 卡 139：星座近景（第 2、3 级）的取景。可用区域扣掉页头、两侧栏或星卡、学习顺序条与输入框，
+ * 卡 139：星座近景（第 2、3 级）的取景。可用区域扣掉页头、两侧栏或星卡、星座导航与输入框，
  * 再向里留出星名、星座名的余量；整座星座按外接框等比缩放，居中在可用区域里。单位 CSS px。
  */
 export const CLUSTER_FRAME = {
@@ -123,23 +125,41 @@ export const CLUSTER_FRAME = {
     padX: 96,
     padTop: 28,
     padBottom: 56,
-    /** 学习顺序条连同它上方的缩放提示，不含页面底部的输入框。 */
-    orderPx: 134,
+    /** 星座导航连同它上方的缩放提示，不含页面底部的输入框。 */
+    navPx: 134,
     /** 侧栏、星卡与星座之间再空出的距离。 */
     sideGapPx: 16,
   },
   phone: {
     /** 含选中星的锁定环。 */
     padX: 40,
+    /** 星名离画面左右边至少这么远，同页头与底部控件的边距。 */
+    edgePx: 16,
     padTop: 20,
     padBottom: 40,
-    orderPx: 134,
+    navPx: 134,
     /** 顶部控件下的路径行，第 2 级再加星座页头。 */
     crumbPx: 36,
     headingPx: 80,
+    /** #873：量到页头下沿时，第一行的星在它下面这么远，星名写在星上方也不碰页头。 */
+    headPadPx: 44,
+    /** #873：路线占满页头与星座导航之间，行距最多拉到这么高，两行的路线才还读得出是一条。 */
+    rowPx: 240,
+    /**
+     * 页头与底部之间只剩 tight[0] px 时，上下只留 tightTop、tightBottom（名字改写在星的另一侧）；到 tight[1] px 留足 headPadPx 与 padBottom。
+     */
+    tight: [180, 280] as Ramp,
+    tightTop: 30,
+    tightBottom: 42,
+    /** 高不够时行距最多压到布局的这一份，不靠缩窄整座来省高：横向窄了名字更没处放。 */
+    leastRow: 0.7,
+    /** 画布比这矮：三行排不开，改成两行、每行最多四颗（`compactConstellationSky`）。 */
+    compactBelowPx: 640,
   },
   /** 星座最长边在屏上最多 basePx + perStarPx × 星数：两三颗星的小星座也读得出是星座，不是几个散点。 */
   span: { basePx: 260, perStarPx: 48 },
+  /** #873：舞台比这矮（手机横放）就用页头旁边那一块，四边各让出 pad。 */
+  aside: { belowPx: 440, padX: 48, padTop: 32, padBottom: 24 },
   /** 可用区域再挤也至少留这么宽、高。 */
   leastPx: 120,
 } as const
@@ -477,10 +497,6 @@ export const SHEET = {
   clearancePx: 16,
   /** Expanded: at most this share of the stage's height. */
   expandedMax: 0.55,
-  /** A press on the sheet's head that moves less than this is a tap (it toggles), not a drag. */
-  tapSlopPx: 6,
-  /** Let go faster than this (px/ms) up or down, the sheet follows the flick; slower, it settles at the nearer state. */
-  flickSpeed: 0.4,
 } as const
 
 /**

@@ -1,9 +1,13 @@
-import { ArrowUp, Camera, Image as ImageGlyph, LoaderCircle, Mic, Plus, Smartphone, Square, type LucideIcon } from 'lucide-react'
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { ArrowUp, Camera, Image as ImageGlyph, LoaderCircle, Mic, Pencil, Plus, Smartphone, Square, type LucideIcon } from 'lucide-react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { ChoiceButton, ComposerChoices } from '@/components/base/ComposerChoices'
 import { IconButton } from '@/components/base/IconButton'
+import { cursorOf, type ComposerCursor } from '@/components/base/composerCursor'
 import { COMPOSER } from '@/components/base/sizes'
 import * as Menu from '@radix-ui/react-dropdown-menu'
+import { DropdownMenu, DropdownMenuPanel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useVoiceRecording, type VoiceInput } from '@/components/base/useVoiceRecording'
 import { dictationPlatform } from '@/lib/dictationPlatform'
 import { clockOf, insertAtCursor, MAX_RECORDING_SECONDS } from '@/lib/voiceRecording'
@@ -31,7 +35,7 @@ export interface ComposerProps {
    * where there is no camera to open.
    */
   onPhone?: () => void
-  /** A press on the field itself, by pointer: not focus, which a script or Tab also gives. */
+  /** A press on the field itself, by pointer, or with `choices` on "Write", which opens it: not focus, which a script or Tab also gives. */
   onFieldClick?: () => void
   /** Keys on the field, before the composer's own; `preventDefault` keeps them from it. */
   onFieldKeyDown?: (event: KeyboardEvent<HTMLTextAreaElement>) => void
@@ -67,6 +71,27 @@ export interface ComposerProps {
    * microphone, the microphone says how to dictate (`dictation`).
    */
   voice?: VoiceInput
+  /**
+   * The microphone's bubble over the field -- how to dictate, or where a
+   * voice question stands -- has opened or gone. A host that stands its own
+   * popup in the same place (Ask's latest conversations, #789) keeps the two
+   * from lying on top of each other.
+   */
+  onBubbleChange?: (open: boolean) => void
+  /**
+   * Where this composer leaves its cursor when it goes, for another that takes
+   * its place (`focusFieldAt`); null if the cursor was never in it.
+   */
+  cursor?: RefObject<ComposerCursor | null>
+  /**
+   * The primary tier's way in (#902): until the child writes, the composer is
+   * the ways to ask as big named buttons -- a photo (where there is a way to
+   * add one), talking (with `voice` only), writing. "Write" opens the field,
+   * with a way back beside it. It is the same composer: the same menu, the
+   * same recording, the same draft. With text in it, it opens on the field,
+   * and once the host has taken the text (sent) it is the buttons again.
+   */
+  choices?: boolean
   className?: string
 }
 
@@ -118,6 +143,9 @@ export function Composer({
   onCompositionEnd,
   dictation = false,
   voice,
+  onBubbleChange,
+  cursor,
+  choices = false,
   className,
 }: ComposerProps) {
   const { t } = useTranslation('common')
@@ -131,6 +159,28 @@ export function Composer({
   const [dictationOpen, setDictationOpen] = useState(false)
   const mic = useRef<HTMLButtonElement>(null)
   const bubble = useRef<HTMLDivElement>(null)
+  const visited = useRef(false)
+  const talk = useRef<HTMLButtonElement>(null)
+  const write = useRef<HTMLButtonElement>(null)
+  /** With `choices`: the field is up rather than the buttons, and it opened out of one rather than came with a draft. */
+  const [writing, setWriting] = useState(value.trim() !== '')
+  const [openedHere, setOpenedHere] = useState(false)
+  // Text the host put in is shown, and text it took away (sent) brings the
+  // buttons back; what is typed or deleted here changes neither.
+  const [seen, setSeen] = useState(value)
+  if (choices && value !== seen) {
+    setSeen(value)
+    setWriting(value.trim() !== '')
+    setOpenedHere(false)
+  }
+  const choosing = choices && !writing
+  // In the layout phase the field is still on the page as this goes.
+  useLayoutEffect(
+    () => () => {
+      if (cursor) cursor.current = visited.current && field.current ? cursorOf(field.current) : null
+    },
+    [cursor],
+  )
   const valueNow = useRef(value)
   useEffect(() => {
     valueNow.current = value
@@ -145,6 +195,9 @@ export function Composer({
     const { value: next, cursor } = insertAtCursor(valueNow.current, node?.selectionStart, node?.selectionEnd, text)
     valueNow.current = next
     setBlocked(null)
+    setSeen(next)
+    setOpenedHere(true)
+    setWriting(true)
     onChange(next)
     window.requestAnimationFrame(() => {
       const now = field.current
@@ -183,11 +236,11 @@ export function Composer({
     function onKey(event: globalThis.KeyboardEvent) {
       if (event.key !== 'Escape') return
       setDictationOpen(false)
-      mic.current?.focus()
+      ;(choosing ? talk : mic).current?.focus()
     }
     function onPress(event: PointerEvent) {
       const target = event.target as Node
-      if (bubble.current?.contains(target) || mic.current?.contains(target)) return
+      if (bubble.current?.contains(target) || mic.current?.contains(target) || talk.current?.contains(target)) return
       setDictationOpen(false)
     }
     document.addEventListener('keydown', onKey)
@@ -196,7 +249,7 @@ export function Composer({
       document.removeEventListener('keydown', onKey)
       document.removeEventListener('pointerdown', onPress)
     }
-  }, [dictationOpen])
+  }, [dictationOpen, choosing])
 
   // Esc puts a recording, its transcription or its failure away; the field keeps what it had.
   const dismissVoice = recording.dismiss
@@ -205,11 +258,11 @@ export function Composer({
     function onKey(event: globalThis.KeyboardEvent) {
       if (event.key !== 'Escape') return
       dismissVoice()
-      mic.current?.focus()
+      ;(choosing ? talk : mic).current?.focus()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [voiceOpen, dismissVoice])
+  }, [voiceOpen, dismissVoice, choosing])
 
   // Switched off mid-recording (a quiz started, the period ended): nothing of it is kept.
   useEffect(() => {
@@ -223,6 +276,7 @@ export function Composer({
 
   function change(next: string) {
     setBlocked(null)
+    setSeen(next)
     onChange(next)
   }
 
@@ -240,6 +294,17 @@ export function Composer({
     }
     setBlocked(null)
     onSubmit(value)
+  }
+
+  /** The field, opened out of the buttons if they are up. In the press itself: a phone raises its keyboard only then. */
+  function openField() {
+    if (choosing) {
+      flushSync(() => {
+        setOpenedHere(true)
+        setWriting(true)
+      })
+    }
+    field.current?.focus()
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -266,7 +331,16 @@ export function Composer({
     onAttach && { key: 'attach', icon: ImageGlyph, label: t('composer.attach'), run: onAttach },
     onPhone && { key: 'phone', icon: Smartphone, label: t('composer.phone'), run: onPhone },
   ].filter(Boolean) as AddAction[]
-  const addButton = (
+  const addButton = choices ? (
+    <ChoiceButton
+      icon={Camera}
+      label={t('composer.choices.photo')}
+      disabled={disabled}
+      // One way to add a picture needs no menu.
+      onClick={actions.length === 1 ? actions[0].run : undefined}
+      data-composer-choice="photo"
+    />
+  ) : (
     <IconButton
       label={t('composer.add')}
       icon={Plus}
@@ -275,17 +349,19 @@ export function Composer({
       variant="tinted"
       disabled={disabled}
       data-composer-add
+      data-motion-twin="add"
     />
   )
-  const add = actions.length > 0 && (
-    <Menu.Root modal={false}>
-      <Menu.Trigger asChild disabled={disabled}>
+  const add = choices && actions.length === 1 ? addButton : actions.length > 0 && (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild disabled={disabled}>
         {addButton}
-      </Menu.Trigger>
+      </DropdownMenuTrigger>
       {/* Not in a portal: in the composer's own surface, so it takes the
         * panel's colours (on the sky, dark) rather than the page's. The sky's
         * surface is glass; laid over the ground, it hides what is under it. */}
-      <Menu.Content
+      <DropdownMenuPanel
+        portal={false}
         side="top"
         align="start"
         sideOffset={8}
@@ -303,8 +379,8 @@ export function Composer({
             <span className="min-w-0">{action.label}</span>
           </Menu.Item>
         ))}
-      </Menu.Content>
-    </Menu.Root>
+      </DropdownMenuPanel>
+    </DropdownMenu>
   )
   const send = (
     <IconButton
@@ -313,6 +389,7 @@ export function Composer({
       icon={ArrowUp}
       size={spec.send}
       glyph={spec.sendGlyph}
+      data-motion-twin="send"
       variant="filled"
       disabled={disabled}
       aria-disabled={canSend ? undefined : true}
@@ -364,6 +441,20 @@ export function Composer({
   const micLabel = records
     ? t(listening ? 'composer.voice.stop' : 'composer.voice.start')
     : t('composer.dictation.label')
+  const talkButton = voice && (
+    <ChoiceButton
+      ref={talk}
+      icon={listening ? Square : Mic}
+      label={t(listening ? 'composer.choices.stop' : 'composer.choices.talk')}
+      aria-expanded={records ? undefined : dictationOpen}
+      aria-controls={records ? (voiceOpen ? voiceId : undefined) : dictationOpen ? dictationId : undefined}
+      aria-disabled={records && working ? true : undefined}
+      onClick={pressMic}
+      disabled={disabled}
+      data-composer-choice="talk"
+      data-composer-mic-phase={records ? voiceState.phase : undefined}
+    />
+  )
   const micButton = (platform || voice) && (
     <IconButton
       ref={mic}
@@ -378,12 +469,22 @@ export function Composer({
       aria-disabled={records && working ? true : undefined}
       onClick={pressMic}
       disabled={disabled}
+      data-motion-twin="mic"
       data-composer-mic={records ? 'voice' : 'dictation'}
       data-composer-mic-phase={records ? voiceState.phase : undefined}
     />
   )
   /** Why the microphone says how to dictate, when it would have recorded. */
   const blockedNote = voice && micBlocked ? t('composer.voice.failed.micBlocked') : null
+  // Told to the host as it opens and goes, so its own popup over the field gives way (#789).
+  const bubbleOpen = Boolean(voiceOpen || (!records && dictationOpen && (platform || blockedNote)))
+  const bubbleChange = useRef(onBubbleChange)
+  useEffect(() => {
+    bubbleChange.current = onBubbleChange
+  })
+  useEffect(() => {
+    bubbleChange.current?.(bubbleOpen)
+  }, [bubbleOpen])
   const dictationBubble = !records && dictationOpen && (platform || blockedNote) && (
     <div
       ref={bubble}
@@ -407,7 +508,7 @@ export function Composer({
    */
   function typeInstead() {
     recording.dismiss()
-    field.current?.focus()
+    openField()
   }
   const voiceSaid =
     voiceState.phase === 'listening'
@@ -434,7 +535,7 @@ export function Composer({
               {clockOf(voiceState.seconds)} / {clockOf(MAX_RECORDING_SECONDS)}
             </span>
           </p>
-          <p className="m-0 text-[13px] text-caption">{t('composer.voice.stopHint')}</p>
+          <p className="m-0 text-[13px] text-caption">{t(choosing ? 'composer.choices.stopHint' : 'composer.voice.stopHint')}</p>
           <p className="m-0 text-[13px] text-caption">{t('composer.voice.privacy')}</p>
         </>
       )}
@@ -486,6 +587,9 @@ export function Composer({
     </p>
   )
   const fieldDescribedBy = [describedBy, blocked ? hintId : undefined].filter(Boolean).join(' ') || undefined
+  // Beside the way back the row is short on a phone: a question that needs a
+  // second line gets one, rather than half of the first cut off.
+  const grows = choices && variant === 'docked'
   const fieldParts = (
     <>
       <label htmlFor={fieldId} className="sr-only">
@@ -495,6 +599,10 @@ export function Composer({
         id={fieldId}
         ref={field}
         data-composer-field
+        data-motion-twin="field"
+        onFocus={() => {
+          visited.current = true
+        }}
         rows={variant === 'docked' ? 1 : 3}
         value={value}
         placeholder={shownPlaceholder}
@@ -515,48 +623,101 @@ export function Composer({
           variant === 'docked'
             ? 'flex-1 text-[16px] leading-[1.4] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
             : 'text-[17px] leading-[1.45]',
+          grows && 'max-h-[78px] min-h-8 field-sizing-content',
         )}
-        style={{ height: spec.textarea, padding: variant === 'docked' ? '6px 4px' : '2px 4px' }}
+        style={{ height: grows ? undefined : spec.textarea, padding: variant === 'docked' ? '6px 4px' : '2px 4px' }}
       />
     </>
   )
 
+  const notices = (
+    <>
+      {hint}
+      {voiceStatus}
+      {dictationBubble}
+      {voiceBubble}
+    </>
+  )
+  // Beside the ways to ask, the lines and bubbles stand over them, and a picture is added from there.
+  const formNotices = choices ? null : notices
+  const formAdd = choices ? null : add
+  const withChoices = (form: ReactNode) =>
+    choices ? (
+      <ComposerChoices
+        writing={writing}
+        entrance={openedHere}
+        label={label}
+        describedBy={describedBy}
+        disabled={disabled}
+        notices={notices}
+        buttons={
+          <>
+            {add}
+            {talkButton}
+            <ChoiceButton
+              ref={write}
+              icon={Pencil}
+              label={t('composer.choices.write')}
+              note={empty ? undefined : t('composer.choices.draftWaiting')}
+              disabled={disabled}
+              onClick={() => {
+                openField()
+                onFieldClick?.()
+              }}
+              data-composer-choice="write"
+            />
+          </>
+        }
+        writeButton={write}
+        field={field}
+        backLabel={t('composer.choices.back')}
+        onBack={() => {
+          setBlocked(null)
+          setWriting(false)
+        }}
+        className={className}
+      >
+        {form}
+      </ComposerChoices>
+    ) : (
+      form
+    )
+  const formClass = choices ? undefined : className
+
   if (variant === 'docked') {
-    return (
+    return withChoices(
       <form
-        data-composer="docked"
+        data-composer={choosing ? undefined : 'docked'}
         data-composer-disabled={disabled || undefined}
         onSubmit={submit}
         className={cn(
           'relative flex w-full items-center gap-2 border border-[color:var(--float-border)]',
           surface,
-          className,
+          formClass,
         )}
         style={{
-          height: COMPOSER.docked.height,
+          height: grows ? undefined : COMPOSER.docked.height,
+          minHeight: grows ? COMPOSER.docked.height : undefined,
           borderRadius: COMPOSER.docked.radius,
           padding: '6px 6px 6px 8px',
           boxShadow: shadow,
         }}
       >
-        {hint}
-        {voiceStatus}
-        {dictationBubble}
-        {voiceBubble}
-        {add}
+        {formNotices}
+        {formAdd}
         {fieldParts}
         {micButton}
         {send}
-      </form>
+      </form>,
     )
   }
 
-  return (
+  return withChoices(
     <form
-      data-composer="full"
+      data-composer={choosing ? undefined : 'full'}
       data-composer-disabled={disabled || undefined}
       onSubmit={submit}
-      className={cn('relative flex w-full flex-col gap-3 border border-[color:var(--float-border)]', surface, className)}
+      className={cn('relative flex w-full flex-col gap-3 border border-[color:var(--float-border)]', surface, formClass)}
       style={{
         minHeight: COMPOSER.full.minHeight,
         borderRadius: COMPOSER.full.radius,
@@ -564,18 +725,15 @@ export function Composer({
         boxShadow: shadow,
       }}
     >
-      {hint}
-      {voiceStatus}
-      {dictationBubble}
-      {voiceBubble}
+      {formNotices}
       {fieldParts}
       <div data-composer-footer className="flex items-center gap-1.5" style={{ height: COMPOSER.full.footer }}>
-        {add}
+        {formAdd}
         {footerStart}
         <div className="flex-1" />
         {micButton}
         {send}
       </div>
-    </form>
+    </form>,
   )
 }

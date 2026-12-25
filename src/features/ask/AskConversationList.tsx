@@ -34,11 +34,14 @@ export function AskConversationList({
   onSelect,
   selectedId = null,
   grouped = false,
+  large = false,
 }: {
   conversations: readonly ConversationSummary[]
   onSelect: (conversationId: string) => void
   selectedId?: string | null
   grouped?: boolean
+  /** The simple tier's text (#905). */
+  large?: boolean
 }) {
   const { t, i18n } = useTranslation('chat')
   const groups: { name: string; items: ConversationSummary[] }[] = []
@@ -77,11 +80,11 @@ export function AskConversationList({
                     style={{ padding: '10px 12px', borderRadius: 10, minHeight: 44 }}
                   >
                     <span className="flex w-full items-baseline gap-2">
-                      <span className={cn('min-w-0 flex-1 truncate text-[14px] text-ink', selected ? 'font-bold' : 'font-medium')}>{title}</span>
+                      <span className={cn('min-w-0 flex-1 truncate text-ink', large ? 'text-[17px]' : 'text-[14px]', selected ? 'font-bold' : 'font-medium')}>{title}</span>
                       <span className="shrink-0 text-[12px] text-caption">{when(conversation.updatedAt)}</span>
                     </span>
                     {conversation.lastMessagePreview && (
-                      <span className="line-clamp-2 text-[13px] leading-[1.35] text-caption">
+                      <span className={cn('line-clamp-2', large ? 'text-[15px]' : 'text-[13px]', 'leading-[1.35] text-caption')}>
                         {/* Mostly the start of an answer, so read as an answer is: formulas and emphasis (#183). */}
                         <MathRenderer>{conversation.lastMessagePreview}</MathRenderer>
                       </span>
@@ -108,27 +111,31 @@ export function AskEmptyState({
   voice,
   onAsk,
   disabled,
+  simple = false,
 }: {
   suggestions: readonly string[]
   /** The microphone records voice questions for this student (#697); off, it is not mentioned. */
   voice: boolean
   onAsk: (question: string) => void
   disabled?: boolean
+  /** The simple tier (#905): larger, and no word of the + and the microphone, which are named buttons there. */
+  simple?: boolean
 }) {
   const { t } = useTranslation('chat')
 
   return (
     <div data-ask-empty className="flex flex-1 flex-col items-center justify-center gap-4 px-2 text-center">
-      <p className="text-[17px] font-semibold tracking-[-0.2px] text-ink">{t('ask.empty.title')}</p>
+      <p className={cn('font-semibold tracking-[-0.2px] text-ink', simple ? 'text-[22px]' : 'text-[17px]')}>{t('ask.empty.title')}</p>
       <ul aria-label={t('ask.empty.suggestionsLabel')} className="flex max-w-full flex-col items-center gap-2">
         {suggestions.map((suggestion) => (
           <li key={suggestion} className="max-w-full">
             <Button
               variant="tinted"
-              size="small"
+              size={simple ? 'regular' : 'small'}
+              reach
               // A long example (German on a phone) wraps rather than lose its end: it is the question sent.
               className="max-w-full whitespace-normal text-center leading-snug"
-              style={{ height: 'auto', minHeight: BUTTON_SIZES.small.height, paddingBlock: 7 }}
+              style={{ height: 'auto', ...(simple ? { minHeight: 48, fontSize: 17, paddingBlock: 10 } : { minHeight: BUTTON_SIZES.small.height, paddingBlock: 7 }) }}
               disabled={disabled}
               onClick={() => onAsk(suggestion)}
             >
@@ -137,8 +144,10 @@ export function AskEmptyState({
           </li>
         ))}
       </ul>
-      <p data-ask-empty-more className="m-0 max-w-[320px] text-[13px] leading-[1.4] text-caption">
-        {voice ? t('ask.empty.moreVoice') : t('ask.empty.more')}
+      <p data-ask-empty-more className={cn('m-0 max-w-[320px]', simple ? 'text-[16px]' : 'text-[13px]', 'leading-[1.4] text-caption')}>
+        {simple
+          ? t(voice ? 'ask.junior.moreVoice' : 'ask.junior.more')
+          : voice ? t('ask.empty.moreVoice') : t('ask.empty.more')}
       </p>
     </div>
   )

@@ -67,6 +67,18 @@ export interface RowProps {
    * about -- a student's question in the teacher's queue (#78 review).
    */
   subtitleLines?: 1 | 2
+  /**
+   * On a phone or a tablet the trailing part goes on its own line under the text, where
+   * it wraps: for a row whose pills would leave its title no room (the
+   * teacher's queue). From `lg` up it stands on the right as on any row.
+   */
+  stackTrailing?: boolean
+  /**
+   * The trailing part is text of any length (an email address): it gives way and
+   * is cut with an ellipsis, and the title keeps its place. Off for a pill or a
+   * toggle, which must not shrink.
+   */
+  shrinkTrailing?: boolean
   className?: string
 }
 
@@ -96,7 +108,7 @@ function Leading({ leading }: { leading: RowLeading }) {
   )
 }
 
-export function Row({ title, subtitle, leading, trailing, to, onSelect, compact, subtitleLines = 1, className }: RowProps) {
+export function Row({ title, subtitle, leading, trailing, to, onSelect, compact, subtitleLines = 1, stackTrailing = false, shrinkTrailing = false, className }: RowProps) {
   const navigates = Boolean(to || onSelect)
   const style: CSSProperties = {
     minHeight: rowHeight({ leading, subtitle, compact }),
@@ -104,23 +116,41 @@ export function Row({ title, subtitle, leading, trailing, to, onSelect, compact,
     paddingInline: ROW.paddingX,
     gap: ROW.gap,
   }
+  const text = (
+    <span className={cn('flex flex-col gap-0.5 text-left', shrinkTrailing ? 'shrink-0' : 'min-w-0 flex-1')}>
+      <span className="truncate text-[15px] leading-[1.35] font-medium text-ink">{title}</span>
+      {subtitle && (
+        <span
+          data-row-subtitle
+          className={cn('text-[13px] leading-[1.35] text-caption', subtitleLines === 2 ? 'line-clamp-2' : 'truncate')}
+        >
+          {subtitle}
+        </span>
+      )}
+    </span>
+  )
+  const stacked = stackTrailing && Boolean(trailing)
   const body = (
     <>
       {leading && <Leading leading={leading} />}
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
-        <span className="truncate text-[15px] leading-[1.35] font-medium text-ink">{title}</span>
-        {subtitle && (
-          <span
-            data-row-subtitle
-            className={cn('text-[13px] leading-[1.35] text-caption', subtitleLines === 2 ? 'line-clamp-2' : 'truncate')}
-          >
-            {subtitle}
+      {stacked ? (
+        <span className="flex min-w-0 flex-1 flex-col gap-1.5 lg:flex-row lg:items-center" style={{ columnGap: ROW.gap }}>
+          {text}
+          <span className="flex flex-wrap items-center gap-1.5 text-[15px] text-caption lg:shrink-0 lg:flex-nowrap lg:gap-2.5">
+            {trailing}
           </span>
-        )}
-      </span>
-      {(trailing || navigates) && (
-        <span className="flex shrink-0 items-center gap-2.5 text-[15px] text-caption">
-          {trailing}
+        </span>
+      ) : (
+        text
+      )}
+      {((trailing && !stacked) || navigates) && (
+        <span
+          className={cn(
+            'flex items-center gap-2.5 text-[15px] text-caption',
+            shrinkTrailing ? 'ml-auto min-w-0' : 'shrink-0',
+          )}
+        >
+          {!stacked && trailing}
           {navigates && (
             <ChevronRight aria-hidden="true" data-chevron size={ICON.rowLeading} strokeWidth={1.8} className="text-tertiary" />
           )}

@@ -14,7 +14,7 @@ import { fakeCanvas, fakeClock, THEME, type CanvasCounter } from './starmapHarne
 beforeEach(() => vi.stubGlobal('Path2D', class {}))
 afterEach(() => vi.unstubAllGlobals())
 
-const TEXT: CanvasText = { startHere: 'Start here', collected: 'Collected', locked: 'Locked', next: 'Next' }
+const TEXT: CanvasText = { collected: 'Collected' }
 
 function sky(width: number, height: number) {
   const counter: CanvasCounter = { drawImage: 0, filterSets: 0, texts: [] }
@@ -80,6 +80,9 @@ describe('the carousel title and the canvas never both name the constellation in
 
   it('past level 1 (the page drops the title) the canvas names the constellation again', () => {
     const s = sky(1280, 800)
+    // One with enough stars to be drawn past FIGURE_NAMES: a short route is hardly larger at level 2 than on the carousel.
+    s.engine.carouselTo('math-linear-equations')
+    s.settle()
     const n = s.centre()
     s.engine.focusRegion(s.scene().nebulae[n].topicId)
     s.settle()

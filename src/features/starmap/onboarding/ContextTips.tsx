@@ -3,8 +3,6 @@
  * Murmi says in one or two sentences how to read what is there. Each comes
  * once per account (`shownOnce.ts`) and goes on "Got it" or Escape.
  *
- *   - `orderTip`: a constellation close up (level 2), beside the learning
- *     order bar: left comes first (back with card 140's step numbers).
  *   - `prerequisitesTip`: a star's card with stars under "Best learned first"
  *     (`StarCardRelations`), beside those columns; on a phone once the sheet
  *     is pulled up, where they are.
@@ -36,7 +34,7 @@ import { markShown, shownBefore, useTipsReset } from '@/features/starmap/onboard
 import { cn } from '@/lib/utils'
 import '@/features/ask/askGuide.css'
 
-export type ContextTipName = 'orderTip' | 'prerequisitesTip' | 'reviewTip'
+export type ContextTipName = 'prerequisitesTip' | 'reviewTip'
 
 /**
  * Whether this account still has the tip to see, and the way to remember it seen.
@@ -341,7 +339,8 @@ export function ContextTipBubble({ tip, anchor, around = [], sides, say, reveal 
   }, [leaving, reducedMotion, anchor])
 
   // Escape sends the tip away wherever focus is -- it takes none -- and only the tip. Not under a dialog.
-  useEffect(() => {
+  // A layout effect: heard from the moment the tip shows, or an Escape in between would go to the map.
+  useLayoutEffect(() => {
     if (!placed || leaving) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return

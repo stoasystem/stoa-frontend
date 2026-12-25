@@ -102,18 +102,21 @@ export function toStreamPayload(pending: PendingMessage): StreamMessagePayload {
  * conversation, opened meanwhile, waits for their answer instead of sending
  * the same message a second time. In memory only: a reload has no request
  * left, and sends again what is still unconfirmed.
+ *
+ * Each settles with the error the send ended in, `null` when the server took
+ * the message, and never rejects: whoever waits on it says why (#921).
  */
-const inFlight = new Map<string, Promise<void>>()
+const inFlight = new Map<string, Promise<unknown>>()
 
 /** Keep `sending` as the send of this message on its way, until it settles. */
-export function trackSending(idempotencyKey: string, sending: Promise<void>): Promise<void> {
+export function trackSending(idempotencyKey: string, sending: Promise<unknown>): Promise<unknown> {
   const tracked = sending.finally(() => inFlight.delete(idempotencyKey))
   inFlight.set(idempotencyKey, tracked)
   return tracked
 }
 
 /** The send of this message still on its way in this tab, if there is one. */
-export function sendingFor(idempotencyKey: string): Promise<void> | undefined {
+export function sendingFor(idempotencyKey: string): Promise<unknown> | undefined {
   return inFlight.get(idempotencyKey)
 }
 

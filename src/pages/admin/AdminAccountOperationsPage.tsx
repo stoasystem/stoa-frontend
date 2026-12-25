@@ -663,7 +663,7 @@ function BillingRecoveryDetail({
               disabled={rechecking}
               onClick={onRecheck}
             >
-              <RefreshCw className={`mr-2 h-4 w-4 ${rechecking ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <RefreshCw className={`mr-2 h-4 w-4 ${rechecking ? 'motion-safe:animate-spin' : ''}`} aria-hidden="true" />
               {rechecking ? t('accountOperations.recovery.rechecking') : t('accountOperations.recovery.recheck')}
             </Button>
           </div>
@@ -931,7 +931,7 @@ function AdminAccountOperationsDetail({ data }: { data: AdminAccountOperations }
         <FactCard title={t('accountOperations.facts.usageRows')} value={String(data.usage.length)} detail={data.usage.some((item) => item.unreconciled) ? t('accountOperations.facts.reconciliationPending') : t('accountOperations.facts.usageMatched')} />
       </div>
 
-      <VerificationRecoveryEvidence parent={data.parent} children={data.children} admin />
+      <VerificationRecoveryEvidence parent={data.parent} children={data.children} />
 
       <BillingEvidence data={data} />
 

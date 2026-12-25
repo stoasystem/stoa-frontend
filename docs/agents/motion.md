@@ -1,0 +1,128 @@
+# 动效：`src/motion`
+
+浮层从哪里来，就收回哪里去；途中随时能接住、能反向。这些能力在 `src/motion/`，组件只用一个 hook：`useMotionSurface`。只从 `@/motion` 导入，不要引里面的文件，也不要在组件里另写弹簧、毫秒数或进退场关键帧。
+
+## 选哪个角色
+
+| 角色 | 用在 | 行为 |
+| --- | --- | --- |
+| `sheet` | 手机底部弹层 | 从下方的来源元素向上长开，能往下拖着关，背后页面略退、压暗 25% |
+| `surface` | 从触发元素长出的浮层（对话框、盖在页面上的面板） | 四边一起展开，压暗 35%，不能拖 |
+| `menu` | 高频的小浮层（下拉菜单、星图搜索） | 同 `surface`，快一倍，不压暗页面；用键盘打开、选择或关闭时立即出现、消失 |
+
+参数全在 `src/motion/roles.ts`，要调手感只改那里。弹簧没有固定时长；`--motion-*`（`brand-tokens.css`）仍管普通的 CSS 过渡，减弱动效的时长也取自那里的 `--motion-reduced`。
+
+## 接入
+
+**对话框不用接。** `src/components/ui/dialog.tsx` 已经接好：用 `Dialog` / `DialogTrigger` / `DialogContent`，就从触发按钮（没有 `DialogTrigger` 时是打开那一刻有焦点的元素）长出、收回，使用处照旧只管 `open`。它退场时继续显示最后一次打开的内容，父组件可以立刻清空状态；退场没走完又打开，算一个新的对话框，里面的表单从头来。
+
+**菜单也不用接。** 用 `src/components/ui/dropdown-menu.tsx` 的 `DropdownMenu` / `DropdownMenuTrigger`，加 `DropdownMenuContent`（带样式）或 `DropdownMenuPanel`（不带样式，自己给类名）；里面的菜单项可以直接用 Radix 的。不要再直接用 Radix 的 `Root` / `Content`。二级菜单不加动效。
+
+自己做的浮层：
+
+```tsx
+const motion = useMotionSurface({ role: 'surface', open, surface, origin, backdrop, onClose: () => setOpen(false) })
+
+{motion.present && (
+  <>
+    <div ref={backdrop} onClick={motion.requestClose} />
+    <section ref={surface} {...motion.surfaceProps}>…</section>
+  </>
+)}
+```
+
+- **关闭有两种。** 自己能决定何时关：调 `requestClose()`，走完动画才调一次 `onClose`，途中浮层仍是开着的。开关由父组件的 `open` 控制：加 `linger`，`open` 变 `false` 后浮层靠 `present` 多留一会儿自己走完。不加 `linger` 时，父组件关闭立即生效。只由父组件关的浮层，`onClose` 不会被调用，给空函数即可。
+- **关闭要立刻生效、又要看得到退场**：`linger: 'copy'`。`open` 一变 `false`，浮层就照常卸载，焦点归还、跳转、选中的动作都不等动画；退场的是一份不能点、读屏看不到的副本（`data-motion-copy`），再打开时从它的进度接着走。渲染条件就是 `open`，浮层上用返回的 `surfaceRef`（不传 `surface`）；有遮罩时，遮罩和浮层放在同一个一起卸载的父元素里。副本里没有 `<canvas>` 画的内容。非模态的面板、菜单、Radix 自己管理挂载的浮层用这种。
+- **`linger` 只留住浮层，不留住内容。** 父组件关闭时常把内容一起清空，退场就成了空面板：要自己存着最后一次打开时的内容（例：`dialog.tsx` 的 `lastOpen`）。
+- **退场中浮层仍在页面上**，但 `surfaceProps` 让它不收点击、回车和提交。模态浮层还占着焦点、对读屏隐藏着页面，这两样要自己先放开（例：`dialog.tsx` 的 `useLetGoOfThePage`）。
+- **遮罩**（`backdrop`）由组件自己画到最终深浅（`MOTION_ROLES[role].dim`），动效层只改它的透明度；不要加 `backdrop-blur`，逐帧重算会卡。
+- **来源**（`origin`）给 ref 或函数，每次开、关时现查，所以关闭时可以返回 `null`；可以没有；找不到、滚出屏幕或够不着时自动改为淡入加 24px 位移。打开后会卸载的来源，要留一个同样位置的占位（例：`ComposerPlace`），并在 `motion.closing` 时把真的放回去。
+- **内容跟着哪里走**：默认浮层停在原位、从离来源最近的地方揭开。有标题、从上往下读的 `surface` 加 `lead: 'corner'`：内容随左上角一起移动，标题从头就在，右边和下边逐渐揭开。
+- **放在 portal 里**也行，浮层元素可以晚一次渲染才出现；途中换成另一个元素（换了 `key`）时，新的从同样的进度接着走。
+- **没有来源的底部弹层**（来源是画布上的一颗星）：`origin: 'bottom'`，从自己的下边沿长高，下边不动。浮层要固定在底部、`overflow: hidden`，高度由类名给（`h-full`），不要写行内 `height`。
+- **由别的库摆位置**（Radix 菜单的 popper）：`placedLate`，等它摆好、第一次绘制之前再测量。
+- **拖动**：把 `motion.dragHandle` 展开到把手上，仅 `sheet` 有效。`detent` 让它先停在较低的一档，父组件再按那一档排版。`levels` 是能上下来回拖的两档：`low` / `high` 两个高度、现在在哪一档 `at`、松手后停哪档 `onSettle`；`at` 改变时高度自己过渡，从低档再往下拖就关闭。有 `levels` 的把手上可以有按钮，轻点仍是点击，拖完那一下不算点击。例：`src/features/starmap/components/StarSheet.tsx`，外层元素给出停稳后的高度，里层元素才是会动的那个。
+- **浮层里有和来源一样的东西**（Ask 的输入框）：`anchor` 给它的选择器，两者全程对齐；其中逐个对应的小件标 `data-motion-twin`。
+- **`sheet` 的内容**用 `data-motion-part` 标明怎么跟着走：`edge` 标题栏随上沿走；`end` 贴着底部、被逐渐揭开；`start` 从顶部排起；`anchor` 与来源对齐的那一块。
+- **背后页面很重时**（星图），给 `behind` 那个元素常驻 `backfaceVisibility: 'hidden'`：否则开关时它临时升成独立图层，整页重绘一次，会卡约 100ms。
+- 打开时就该在那儿的浮层（链接直接进入、页面一来就开着），传 `entrance: false`：直接出现，只有退场归动效层。浮层自己不要再有 CSS 进场动画；一定要保留时也传它，动效层不碰那段动画。运动中浮层带 `clip-path`，静止后全部清除。
+
+例子：`src/components/ui/dialog.tsx`（受控、portal、无 `anchor`）、`src/features/ask/AskHost.tsx`、`src/features/chapter/StageAsk.tsx`；副本退场的面板 `src/components/notifications/NotificationCenter.tsx`；紧贴来源、从它背后升起的列表，且要给别的东西让位时撤掉副本（`linger` 改回 `false`）`src/features/ask/AskRecent.tsx`；最小的受控浮层在 `tests/component/motionSurface.test.tsx`；手感在 `/src/dev/components.html` 的 Motion 一节。
+
+## 沿路线走的光
+
+画布上一条有先后的路线，用光从一站递到下一站，说明先学哪个：`createLightFlow('guide')`（`src/motion/lightFlow.ts`）。组件只选角色名、给出路线；快慢、停留、光的大小都在 `roles.ts` 的 `LIGHT_ROLES`。
+
+```ts
+const light = createLightFlow('guide')
+// 每帧：
+const more = light.step(now, wanted)     // wanted：这会儿该不该走；返回还要不要下一帧
+light.lay({ legs, current, stops })      // 这一帧路线画在哪
+light.draw(ctx, { ink, scale })          // 画完各站之后
+```
+
+- `legs[i]` 是第 i 站到第 i+1 站画出来的线，一串点；弯线先取成点。`current` 是正在学的那一站，没有给 -1。`stops` 可以不给，光照样走，只是没有「接住」。
+- **它自己决定走哪段**：先完整走一遍，再隔几秒从上一站往 `current` 递一次；没有 `current` 就走完一遍停下（`finished`）。
+- **打断**：把 `wanted` 传成 `false`，它带着现有速度收到最近一站，不要自己隐藏或重置它。路线要离开画面时第三个参数传 `true`，边收边淡。再传 `true` 就接着走；隔了 `away` 才从头走。
+- **页面隐藏**时不会再有帧，要自己调一次 `step(now, false)`，它才知道离开了多久。
+- 它是常驻动效，占 `ATTN_MAX_LIVE` 的一个名额：同一画面上别超出。
+- **减弱动效**时不要 `step`，改画 `drawRouteArrows(ctx, legs, colourOf)`：每段正中一个小箭头。
+- 颜色用 `--starmap-flow`（光头）与 `--starmap-ice`（尾巴、余辉）；不要用金色，金色只表示学过。
+
+例子：`src/features/starmap/engine/starMapEngine.ts` 的 `stepLights`，`src/features/starmap/render/constellations.ts` 里的 `lay`。
+
+## 从一页到另一页（From page to page）
+
+两个路由页面之间共用一段进度：0 是离开的页面，1 是去的页面，途中随时能反向。`PassageHost`（`src/motion/PassageHost.tsx`）常驻在路由之上，拿着进度和两层画面，页面卸载、重挂都不影响它；同一时刻只有一段。
+
+**跳转不等它。** 链接照常是链接，地址、焦点、后退键在点击时就生效；转场只是盖在上面的画面，两层都不收点击、读屏看不到。不要写「动画结束再 navigate」。
+
+```tsx
+const passage = usePassage()
+<Link to={to} onClick={() => passage?.start((controls) => myScene(controls))}>…</Link>
+
+// 两端的页面各说一声自己在：名字随场景自己定
+usePassagePage('chapter', rootRef)
+```
+
+- **场景（`PassageScene`）由功能自己写**，放在 `features` 里，只负责「进度是 p 时画成什么样」：`frame(p, presence)`。出发时返回 `null` 就是没有可演的，页面直接出现。例：`src/features/chapter/flight/flight.ts`。
+- **`endAt(path)`** 说一个地址是哪一端；`'aside'` 是两端之外、但还会回来的页面（章节里的某一课）；`null` 就此作废。浏览器的后退、前进靠它反向，不用另接。
+- **目的页面还没好**：`reach` 返回现在能走到哪儿，先飞到那里停着，不耗帧；页面每次渲染（`usePassagePage`）会再问一次。`patience` 是最多等多久，超过就淡出、露出真页面；要一直等到页面自己开口，返回 `Infinity`。
+- **离开的页面**在卸载前会收到 `leaving`，这时用 `takeCopy` 留一份静止副本；画布的内容副本里没有，要自己拷位图，只在出发时拷一次。
+- **真元素上的样式**一律经 `createPaint()` 写，`rest` / `drop` 时 `clear()`，页面就和没演过一样。
+- **到了一端**，1 那头留着返回要用的东西，0 那头整段作废。返回时 `wake` 说还能不能演：窗口变了、东西变了，就返回 `false`。
+- 切到后台、窗口改变大小、去了别的页面：立即结束。减弱动效：`frame` 只会收到两端的进度，`presence` 先到 0 再回 1，总共 200 ms；途中改设置也对。
+- 页面到达时自己要播的东西（星图的点亮）等 `usePassageTo(0)` 变成 `false`（参数是这一页在哪一端）。
+
+参数在 `roles.ts` 的 `PASSAGE_ROLES`。测试：`tests/component/motionPassage.test.tsx`（进度）、`tests/e2e-dist/starFlight.spec.ts`（真布局，动画时钟由测试拨动）。
+
+## 进度环变成完成的标记
+
+一个画成进度环的东西学完了，就在原位变过去：环从真实进度走满，收进圆芯，圆芯长成新形状，通到它的线随后描上色。`igniteAt('star', ms, from)`（`src/motion/ignite.ts`）是时间的纯函数，同一毫秒总得到同一个画面，调用方只需记住从何时开始；各段的窗口都在 `roles.ts` 的 `IGNITE_ROLES`。
+
+```ts
+const look = igniteAt('star', now - at, from) // from：点亮前的真实进度 0..1；at 可以在将来
+look.ring   // 环走到哪   look.fold  // 环收进圆芯多少   look.core  // 圆芯多大
+look.shape  // 圆芯长成新形状多少   look.glow // 背后暖光多亮   look.line  // 通到它的线描了多少
+igniteWords('star', now - at) // 旁边那句话的不透明度
+```
+
+- **只画一层**：播放时用它代替原来那颗星，不要叠在上面。开头等于「学习中」的画法，结尾等于「已点亮」的画法。
+- **在 `peak` 那一刻换数据**：计数、名字变金都在这时；画面照旧按同一个 `at` 往下走，不要重新开始。
+- 线、名字与它的距离用 `ignitionReach`，跟着形状变，不要按状态一下子换。
+- 播放时别让 `createLightFlow` 走（`wanted` 传 `false`），两束光不同时出现。
+- **减弱动效**时不调用，直接画完成的样子。
+
+例子：`src/features/starmap/render/ignition.ts`（画），`src/features/starmap/engine/starMapEngine.ts` 的 `ignite`（计时），`src/features/starmap/lighting/LightingOverlay.tsx`（何时开始、旁边那句话）。
+
+## 什么时候不加
+
+高频操作（换题、切标签、勾选）、键盘触发的切换、练习里的对错反馈前后：立即生效，或只用按压反馈。动效要说明「从哪来、到哪去」；说明不了的就不加。边打字边变的结果列表也不加：只有面板本身开、关时动。
+
+## 减弱动效
+
+由 hook 统一处理，组件不用判断：开关都是 200ms 线性淡入淡出，没有位移、缩放和背后后退；拖动仍然跟手。没有布局（jsdom）或标签页在后台时立即完成。测试里要看过程，用 `tests/fakes/layout.ts`。这台 Windows 若关了系统动画，浏览器会报告减弱动效，截图时显式指定 `reducedMotion: 'no-preference'`。
+
+## 守卫
+
+`tests/component/motionGuard.test.ts`（随 `npm test` 进两道门禁）和 `npm run check:motion` 跑 `scripts/check-motion.mjs`，在 `src/`（除 `src/motion`、`src/dev`）里拦新增的：写死的动画时长、自定义 `cubic-bezier`、`@keyframes`、浮层自写的进退场、绕过 `@/motion` 的导入、`element.animate()`。已有的记在 `scripts/motion-baseline.json`，按文件和内容记，只减不增；改掉一处后跑 `node scripts/check-motion.mjs --prune`。内容动画（角色、提醒、星星呼吸）在脚本的 `CONTENT_ANIMATIONS` 里写名字和理由；单个误报在那一行写 `motion-ok: <理由>`。

@@ -28,6 +28,7 @@ import { newRandomId } from '@/lib/randomId'
 import { signInOf } from '@/lib/signIn'
 import { forgetCachedSkies } from '@/lib/skyCache'
 import { isHeldTestRole } from '@/lib/testRoles'
+import { forgetTiers } from '@/lib/tierMemory'
 import { revokeSignIn, type DroppedSignIn } from '@/services/auth/revokeSignIn'
 import { replaceRefreshToken, storedRefreshToken } from '@/services/auth/sessionRefresh'
 
@@ -360,8 +361,9 @@ export function signInTab(
     ...(account && asAccount(account) ? { account: asAccount(account) } : {}),
   }
   bindTab(signIn)
-  // Another account's last sky is not this one's to draw (#757).
+  // Another account's last sky is not this one's to draw (#757), nor its interface tier (#903).
   forgetCachedSkies(account?.id)
+  forgetTiers(account?.id)
   if (!writeBrowserSignIn(signIn)) {
     // Storage refused the record (blocked, or full). This tab keeps working
     // on its own copy, as a tab with no id does; the previous sign-in is
@@ -433,6 +435,7 @@ export function signOutTab(ending: TabSignOut = { reason: 'signed-out' }): void 
   if (signIn && tabToken() && tabHolds(signIn)) removeBrowserSignIn()
   // Signing out leaves no sky behind for whoever signs in next (#757).
   forgetCachedSkies()
+  forgetTiers()
   try {
     sessionStorage.clear()
   } catch {

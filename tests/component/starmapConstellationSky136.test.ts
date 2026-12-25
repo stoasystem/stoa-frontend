@@ -2,6 +2,7 @@
  * 卡 136：学科星图按真实星座布局（constellation/layoutConstellationSky.ts）。
  * 卡 137：天区换成 41 个星座区（#753 起 48 个，数学 23 座），知识点按星序落在连线星上；原「主题占星座、按学习顺序借暗星」
  * 与「天区圆互不相交」两条断言按新分组改写（理由见各条）。
+ * 2026-12-22：知识点改排成学习路线，真实星座只留名字（图形在收藏册的徽章里）。
  */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -22,10 +23,10 @@ import type { Star, StarMap } from '@/features/starmap/model/starMap'
 const subjects = ['math', 'physics', 'german', 'english'] as const
 
 describe('星座数据', () => {
-  it('48 个星座区各占一个星座，四语名齐全，德语不写 ß', () => {
-    expect(REGIONS_137).toHaveLength(48)
-    expect(new Set(REGIONS_137.map((r) => r.constellation)).size).toBe(48)
-    expect(CONSTELLATIONS).toHaveLength(48)
+  it('70 个星座区各占一个星座，四语名齐全，德语不写 ß', () => {
+    expect(REGIONS_137).toHaveLength(70)
+    expect(new Set(REGIONS_137.map((r) => r.constellation)).size).toBe(70)
+    expect(CONSTELLATIONS).toHaveLength(70)
     for (const c of CONSTELLATIONS) {
       for (const lang of ['de', 'en', 'fr', 'it'] as const) expect(c.names[lang]).toBeTruthy()
       expect(c.names.de).not.toMatch(/ß/)
@@ -61,43 +62,35 @@ describe.each(subjects)('layoutConstellationSky：%s', (subject) => {
     }
   })
 
-  it('星座保持真实形状：只等比缩放平移', () => {
-    for (const figure of sky.figures) {
-      const data = constellationOf(figure.topicId)
-      if (!data) continue
-      const lines = figure.points.filter((p) => p.kind === 'line')
-      expect(lines).toHaveLength(data.mag.length)
-      const k = (lines[1].x - lines[0].x) / (data.stars[2] - data.stars[0]) || (lines[1].y - lines[0].y) / (data.stars[3] - data.stars[1])
-      lines.forEach((p, i) => {
-        expect(p.x - lines[0].x).toBeCloseTo((data.stars[i * 2] - data.stars[0]) * k, 9)
-        expect(p.y - lines[0].y).toBeCloseTo((data.stars[i * 2 + 1] - data.stars[1]) * k, 9)
-      })
-    }
-  })
-
-  // 卡 140：第 i 个知识点占方案指定的连线星 star[i]，其余连线星是装饰星；star[i] 为 -1 的是孤星，落在界内暗星上不连线。
-  // 原「第 i 个知识点占第 i 颗连线星」随星座重组改写。
-  it('知识点落在方案指定的连线星上，其余是装饰星，孤星不连线；连线依次是推荐路线、图形、装饰', () => {
-    const present = new Set(map.stars.map((s) => s.unitId))
+  // 2026-12-22 产品负责人：星座里先学哪颗看不出来。知识点不再占真实星座的连线星，也没有装饰星；
+  // 原「保持真实形状」「占方案指定的连线星」两条随之改写。
+  it('一座星座就是一条学习路线：只有知识点，按学习顺序相连，每一行都从左到右（#872）', () => {
+    const { route } = CONSTELLATION_SKY
     for (const figure of sky.figures) {
       const region = REGIONS_137.find((r) => r.regionId === figure.nebulaId)!
-      const lines = figure.points.filter((p) => p.kind === 'line')
-      const expected: (string | null)[] = Array.from({ length: CONSTELLATIONS.find((c) => c.id === region.constellation)!.mag.length }, () => null)
-      region.units.forEach((unitId, i) => {
-        if (region.star[i] >= 0 && present.has(unitId)) expected[region.star[i]] = unitId
+      const own = sky.stars.filter((s) => s.nebulaId === figure.nebulaId)
+      const listed = region.units.filter((unitId) => own.some((s) => s.unitId === unitId))
+      const units = figure.points.map((p) => p.unitId)
+      expect(units.slice(0, listed.length), figure.nebulaId).toEqual(listed)
+      expect([...units].sort(), figure.nebulaId).toEqual(own.map((s) => s.unitId).sort())
+      expect(figure.segments, figure.nebulaId).toEqual(units.slice(1).map((_, i) => [i, i + 1]))
+      expect(figure.kinds?.every((kind) => kind === 0) ?? true).toBe(true)
+      expect(figure.tethers).toEqual([])
+      const unit = sky.unit
+      figure.points.forEach((p, i) => {
+        const next = figure.points[i + 1]
+        if (!next) return
+        // 同一行向右走一步，或者回到左端起下一行。
+        const dx = (next.x - p.x) / unit
+        const dy = (next.y - p.y) / unit
+        if (dx > 0) {
+          expect(dx, figure.nebulaId).toBeCloseTo(route.stepX, 6)
+          expect(Math.abs(dy), figure.nebulaId).toBeCloseTo(route.wave, 6)
+        } else {
+          expect(next.x, figure.nebulaId).toBeCloseTo(figure.points[0].x, 6)
+          expect(dy, figure.nebulaId).toBeGreaterThan(route.stepY - route.wave - 1e-6)
+        }
       })
-      expect(lines.map((p) => p.unitId), figure.nebulaId).toEqual(expected)
-      const lone = region.units.filter((unitId, i) => region.star[i] < 0 && present.has(unitId))
-      const others = figure.points.filter((p) => p.kind !== 'line')
-      expect(others.map((p) => p.unitId), figure.nebulaId).toEqual(lone)
-      expect(others.every((p) => p.kind === 'field')).toBe(true)
-      const pairs = (flat: readonly number[]) => Array.from({ length: flat.length / 2 }, (_, k) => [flat[2 * k], flat[2 * k + 1]])
-      const groups = [region.seq, region.shape, region.deco]
-      expect(figure.segments, figure.nebulaId).toEqual(groups.flatMap(pairs))
-      expect(figure.kinds, figure.nebulaId).toEqual(groups.flatMap((flat, kind) => pairs(flat).map(() => kind)))
-      // 推荐路线从先学的指向后学的。
-      const rank = new Map(region.star.map((k, i) => [k, i]))
-      for (const [a, b] of pairs(region.seq)) if (rank.has(a) && rank.has(b)) expect(rank.get(a)!, `${figure.nebulaId} ${a}->${b}`).toBeLessThan(rank.get(b)!)
       expect(figure.sector).toBe(region.sector)
       expect(figure.sectorName).toBeTruthy()
     }
@@ -145,11 +138,10 @@ describe('兜底', () => {
     const fresh = sky.figures.find((f) => f.topicId === 'neues-thema')!
     expect(fresh.constellationId).toBeNull()
     expect(fresh.segments).toEqual([])
-    // 表外的知识点没有先修：归主题的第一个星座区（brueche -> math-fractions-decimals），先借暗星再排在下方。
+    // 表外的知识点没有先修：归主题的第一个星座区（brueche -> math-fractions-decimals），接在路线最后。
     const lep = sky.figures.find((f) => f.nebulaId === 'math-fractions-decimals')!
     expect(lep.constellationId).toBe(REGIONS_137.find((r) => r.regionId === 'math-fractions-decimals')!.constellation)
-    expect(lep.points.some((p) => p.kind === 'field' && p.unitId)).toBe(true)
-    expect(lep.points.some((p) => p.kind === 'loose' && p.unitId)).toBe(true)
+    expect(lep.points.slice(-30).every((p) => p.unitId?.startsWith('mehr-'))).toBe(true)
     const region = REGIONS_137.find((r) => r.regionId === 'math-fractions-decimals')!
     expect(lep.points.filter((p) => p.unitId)).toHaveLength(map.stars.filter((s) => region.units.includes(s.unitId)).length + 30)
   })

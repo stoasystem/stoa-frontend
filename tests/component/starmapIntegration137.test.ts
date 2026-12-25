@@ -18,10 +18,7 @@ beforeEach(() => vi.stubGlobal('Path2D', class {}))
 afterEach(() => vi.unstubAllGlobals())
 
 const TEXT: CanvasText = {
-  startHere: 'Start here',
-  next: 'Next',
   collected: 'Collected',
-  locked: 'Locked',
 }
 
 function sky({ width = 1440, height = 900, reducedMotion = true, map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' }) }: { width?: number; height?: number; reducedMotion?: boolean; map?: StarMap } = {}) {
@@ -135,9 +132,9 @@ describe('第 3 级：星名下不写状态', () => {
 describe('常驻动效限额', () => {
   it('按优先级最多留 ATTN_MAX_LIVE 类：学习中、推荐与起点在先', () => {
     expect(ATTN_MAX_LIVE).toBe(2)
-    expect(liveKinds({ breathe: true, guide: true, mark: true })).toEqual(['breathe', 'guide'])
-    expect(liveKinds({ breathe: false, guide: true, mark: true })).toEqual(['guide', 'mark'])
-    expect(liveKinds({ breathe: true, guide: false, mark: false })).toEqual(['breathe'])
+    expect(liveKinds({ breathe: true, flow: true, guide: true, mark: true })).toEqual(['breathe', 'flow'])
+    expect(liveKinds({ breathe: false, flow: false, guide: true, mark: true })).toEqual(['guide', 'mark'])
+    expect(liveKinds({ breathe: true, flow: false, guide: false, mark: false })).toEqual(['breathe'])
     for (const mask of [0, 1, 2, 3, 4, 5, 6, 7]) {
       const present = Object.fromEntries(LIVE_KINDS.map((kind, k) => [kind, Boolean(mask & (1 << k))])) as Record<(typeof LIVE_KINDS)[number], boolean>
       expect(liveKinds(present).length).toBeLessThanOrEqual(ATTN_MAX_LIVE)

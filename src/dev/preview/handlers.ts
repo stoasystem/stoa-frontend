@@ -8,6 +8,7 @@
  * lesson, so the chapter moves on, and Ask's conversations and messages with
  * their answers, so the thread read back holds them.
  */
+import { DEMO_SECTIONS_CONVERSATION_ID, demoConversationsFor } from '@/dev/demo/data/conversations'
 import { checkDemoGridAnswer, DEMO_GRID_LESSON_ID, demoGridLesson, demoGridLessonResult } from '@/dev/demo/data/gridDrawing'
 import {
   checkDemoAnswer,
@@ -46,11 +47,9 @@ import {
   saveDemoOwnAvailability,
   TEACHER_JOINS_AFTER_MS,
 } from '@/dev/preview/classroom'
+import { demoTeacherProfile, demoTeacherRequest, demoTeacherRequests, demoTeacherStats } from '@/dev/preview/teacher'
 import {
-  demoChildLearningProfile,
-  demoChildSummary,
   demoChildVoiceQuestions,
-  demoParentChildren,
   demoParentNow,
   demoStudentVoiceQuestions,
   demoTranscription,
@@ -58,6 +57,17 @@ import {
   setDemoChildVoiceQuestions,
   setDemoStudentVoiceQuestions,
 } from '@/dev/preview/voice'
+import {
+  demoChildHistory,
+  demoChildProgress,
+  demoChildReport,
+  demoChildReportForWeek,
+  demoChildLearningProfile,
+  demoChildSummary,
+  demoParentAccountOperations,
+  demoParentChildren,
+  demoParentReadFails,
+} from '@/dev/preview/parent'
 import { DEMO_TEACHER_NAME } from '@/dev/demo/data'
 import { DEMO_BRIDGE_STAR, DEMO_KNOWLEDGE_POINT } from '@/dev/demo/data'
 import { DEMO_ANSWER_STYLE_CODES, DEMO_GRADE_CODES } from '@/dev/demo/data/student'
@@ -65,7 +75,7 @@ import { isSupportedLanguage } from '@/i18n/languages'
 import { commandMessageIds } from '@/services/chat/commandMessageIds'
 import type { ChatMessage, ConversationSummary, MessageQuote } from '@/types/chat'
 import type { NotificationPreferenceMatrix } from '@/types/notification'
-import type { PracticeAnswer } from '@/types/practice'
+import type { KnowledgeMapResponse, PracticeAnswer } from '@/types/practice'
 import type { StudentEntitlement } from '@/types/student'
 import type { TeacherHelpRequestNote } from '@/types/teacher'
 
@@ -87,7 +97,34 @@ type Handler = (request: PreviewRequest) => unknown
 const REFUSAL = Symbol('refusal')
 type Refusal = { [REFUSAL]: number; data: unknown }
 const refuse = (status: number, code: string, message: string): Refusal => ({ [REFUSAL]: status, data: { detail: { code, message } } })
+const unavailable = () => refuse(503, 'service_unavailable', 'The demo backend failed this read once (parentFails).')
 const isRefusal = (data: unknown): data is Refusal => typeof data === 'object' && data !== null && REFUSAL in data
+
+/*
+ * The sky as `?sky=` asks (#903): `one`, mathematics alone; `done`, every star
+ * lit, so nothing comes next; `fails`, not read until something is pressed (the
+ * page's "Try again").
+ */
+let pressedOnce = false
+if (new URLSearchParams(window.location.search).get('sky') === 'fails') window.addEventListener('pointerdown', () => { pressedOnce = true }, { once: true, capture: true })
+/** `primary`: the subjects of production, a primary student's three ticked (with `mapYear=6`; the stars carry their years). */
+function primarySky(sky: KnowledgeMapResponse): KnowledgeMapResponse {
+  const ticked = ['math', 'german', 'english']
+  const galaxies = sky.galaxies.filter((galaxy) => [...ticked, 'physics'].includes(galaxy.subjectId))
+  return { ...sky, galaxies: galaxies.map((galaxy) => ({ ...galaxy, enrolled: ticked.includes(galaxy.subjectId) })) }
+}
+function skyAsked(sky: KnowledgeMapResponse, asked: 'one' | 'done'): KnowledgeMapResponse {
+  if (asked === 'done') {
+    return {
+      ...sky,
+      galaxies: sky.galaxies.map((galaxy) => ({ ...galaxy, lit: galaxy.total })),
+      stars: sky.stars.map((star) => ({ ...star, state: 'lit' as const, recommendation: null, reviewDue: 0, unlitPrerequisiteIds: [] })),
+    }
+  }
+  const nebulae = sky.nebulae.filter((nebula) => nebula.subjectId === 'math')
+  const ids = new Set(nebulae.map((nebula) => nebula.topicId))
+  return { ...sky, galaxies: sky.galaxies.filter((galaxy) => galaxy.subjectId === 'math'), nebulae, stars: sky.stars.filter((star) => ids.has(star.nebulaId)) }
+}
 
 const now = () => new Date().toISOString()
 /** The page's star count (`?points=`), which sizes the sky the demo backend answers with. */
@@ -269,8 +306,14 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
     const said = await demoTranscription(body)
     return Array.isArray(said) ? refuse(said[0], said[1], 'Refused by the demo backend.') : said
   }],
-  ['GET', '/parents/me/children', () => demoParentChildren()],
-  ['GET', '/parents/me/children/:id/summary', ({ params }) => demoChildSummary(params.id)],
+  ['GET', '/parents/me/children', () => (demoParentReadFails('children') ? unavailable() : demoParentChildren())],
+  ['GET', '/parents/me/children/:id/summary', ({ params }) => (demoParentReadFails('summary') ? unavailable() : demoChildSummary(params.id))],
+  // The parent's other pages (#790, see `parent.ts`); `?parentFails=<page>` fails one read.
+  ['GET', '/parents/me/account-operations', () => (demoParentReadFails('account') ? unavailable() : demoParentAccountOperations())],
+  ['GET', '/parents/me/children/:id/report', ({ params }) => (demoParentReadFails('report') ? unavailable() : demoChildReport(params.id))],
+  ['GET', '/parents/me/children/:id/reports/:week', ({ params }) => (demoParentReadFails('report') ? unavailable() : demoChildReportForWeek(params.id, params.week))],
+  ['GET', '/parents/me/children/:id/history', ({ params }) => (demoParentReadFails('history') ? unavailable() : demoChildHistory(params.id))],
+  ['GET', '/adaptive/parents/me/children/:id/progress', ({ params }) => (demoParentReadFails('progress') ? unavailable() : demoChildProgress(params.id))],
   ['GET', '/parents/me/children/:id/learning-profile', ({ params }) => demoChildLearningProfile(params.id)],
   ['GET', '/parents/me/children/:id/voice-questions', ({ params }) => demoChildVoiceQuestions(params.id)],
   ['PUT', '/parents/me/children/:id/voice-questions', ({ params, body }) => {
@@ -381,7 +424,11 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
   // The teacher's own subjects, hours and status (#768, `?teacherDispatch=`).
   ['GET', '/teachers/me/availability', () => demoOwnAvailability()],
   ['PATCH', '/teachers/me/availability', ({ body }) => saveDemoOwnAvailability(body)],
-  ['GET', '/teachers/me/help-requests/:id', ({ params }) => demoTeacherRequestDetail(params.id)],
+  // Their list, numbers and profile (`teacher.ts`).
+  ['GET', '/teachers/me/help-requests', () => demoTeacherRequests()],
+  ['GET', '/teachers/me/stats', () => demoTeacherStats()],
+  ['GET', '/teachers/me/profile', () => demoTeacherProfile()],
+  ['GET', '/teachers/me/help-requests/:id', ({ params }) => demoTeacherRequest(params.id)],
   // Accepting it, then replying (#705, stoa-backend#479): a reply to a request
   // only offered is refused as the backend refuses it.
   ['PATCH', '/teachers/me/help-requests/:id', ({ params, body }) => {
@@ -390,7 +437,7 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
     const detail = changed && demoTeacherRequestDetail(params.id)
     return detail && {
       requestId: detail.requestId, conversationId: detail.conversationId, studentName: detail.student.name,
-      subject: detail.subject, grade: 'Grade 9', status: detail.status, createdAt: now(),
+      subject: detail.subject, grade: detail.student.grade, status: detail.status, createdAt: now(),
     }
   }],
   ['POST', '/teachers/me/help-requests/:id/notes', ({ params, body }) => {
@@ -410,15 +457,21 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
   // The sky beside the chapter (#501): what the map says of the demo knowledge point and its
   // small stars, at the page's star count. Loaded when asked: nothing of the app before interception.
   // `mapYears=1`: with each star's school year (stoa-backend#760), for the map's fold, fog and lighthouses
-  // (`demo/mapYears.ts`); `mapYear=9` the demo student's year, `mapGaps=1` gaps in the roots, `mapLit=<id>,...` lit constellations.
+  // (`demo/mapYears.ts`); `mapYear=9` the demo student's year, `mapGaps=1` gaps in the roots, `mapLit=<id>,...` lit constellations,
+  // `mapNext=<id>` the constellation of the next step, `mapFresh=1` nothing begun (#904).
   ['GET', '/practice/knowledge-map', async ({ query }) => {
     const sky = (await import('@/dev/preview/lighting')).demoKnowledgeMap(pageStarCount(), query.get('view') === 'skeleton' ? 'skeleton' : 'full')
     const page = new URLSearchParams(window.location.search)
-    if (page.get('mapYears') !== '1') return sky
+    const asked = page.get('sky')
+    if (asked === 'fails' && !pressedOnce) return unavailable()
+    if (asked === 'one' || asked === 'done') return skyAsked(sky, asked)
+    if (page.get('mapYears') !== '1' && asked !== 'primary') return sky
     const [{ withDemoYears }, { schoolYearOf }] = await Promise.all([import('@/dev/demo/mapYears'), import('@/features/starmap/fold/schoolYear')])
-    return withDemoYears(sky, schoolYearOf(demoProfileNow().grade), {
+    return withDemoYears(asked === 'primary' ? primarySky(sky) : sky, schoolYearOf(demoProfileNow().grade), {
       gaps: page.get('mapGaps') === '1',
       lit: (page.get('mapLit') ?? '').split(',').filter(Boolean),
+      fresh: page.get('mapFresh') === '1',
+      next: page.get('mapNext') ?? '',
     })
   }],
   // Murmi's lighthouse chat (#834; stoa-backend#756 not merged): the keyword stand-in in `demo/lighthouseChat.ts`,
@@ -577,6 +630,17 @@ export function demoQuickRepliesFor(content: string): string[] {
   return first
 }
 
+/**
+ * "1/3 + 1/4" asked anew is answered in its sections, as the demo's fraction
+ * conversation has it: the simple tier goes through such an answer one step at
+ * a time only when it has just come (#905).
+ */
+function demoStepsFor(content: string) {
+  if (!content.includes('1/3')) return null
+  const conversation = demoConversationsFor(demoLanguage()).find((item) => item.id === DEMO_SECTIONS_CONVERSATION_ID)
+  return conversation?.messages.find((message) => message.role === 'assistant') ?? null
+}
+
 /** A question and its answer as the backend stores them, with the ids it derives from the command. */
 async function exchange(
   conversationId: string,
@@ -594,12 +658,12 @@ async function exchange(
       id: assistantMessageId,
       conversationId,
       role: 'assistant',
-      content: replyTo(content),
+      content: demoStepsFor(content)?.content ?? replyTo(content),
       createdAt: now(),
       status: 'completed',
       targetUnit,
       // A follow-up in plain words, with what to say next (#682).
-      structured: { kind: 'followUp', quickReplies: demoQuickRepliesFor(content) },
+      structured: demoStepsFor(content)?.structured ?? { kind: 'followUp', quickReplies: demoQuickRepliesFor(content) },
     },
   ]
 }

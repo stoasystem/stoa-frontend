@@ -1,27 +1,34 @@
 import { ChevronLeft, History, Maximize2, Minimize2, Plus, X } from 'lucide-react'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type HTMLAttributes } from 'react'
+import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { classroomPathFor } from '@/app/router/routeManifest'
 import { Button, Composer, IconButton, PresenceDot } from '@/components/base'
+import { focusFieldAt, openFieldToWrite } from '@/components/base/composerCursor'
+import { COMPOSER } from '@/components/base/sizes'
 import { conversationDisplayTitle, subjectDisplayLabel } from '@/components/chat/conversationTitle'
 import { MathRenderer } from '@/components/ui/MathRenderer'
 import { UsagePeriodPausedNotice } from '@/components/usagePeriod/UsagePeriodRenewal'
 import { GRADE_SECTION_ID } from '@/features/account/GradeGroup'
 import { AskConversationList, AskEmptyState } from '@/features/ask/AskConversationList'
 import { hasSections, quoteCaption, sectionsSpokenText, type AnswerStep } from '@/features/ask/AskAnswerSections'
+import { AskJuniorBack } from '@/features/ask/AskJuniorAnswer'
 import { AskLitCard } from '@/features/ask/AskLitCard'
 import { AskMessage } from '@/features/ask/AskMessage'
 import { AskQuickReplies, quickRepliesPlace } from '@/features/ask/AskQuickReplies'
 import { AskTourBubble, AskTourStatus, useAskTour } from '@/features/ask/AskTour'
 import { askExamples } from '@/features/ask/askExamples'
-import { ASK_PANEL } from '@/features/ask/askLayout'
+import { ASK_PANEL, DOCKED_COMPOSER } from '@/features/ask/askLayout'
+import { leftAtStep, stepUp } from '@/features/ask/juniorSteps'
+import { NO_PLACES, noteWaiting, setStepPlace, stepPlaces, useStepPlaces } from '@/features/ask/stepsSeen'
 import { TeacherHelpAction, TeacherHelpStatusCard } from '@/features/ask/teacherHelp/TeacherHelp'
 import { useTeacherHelp } from '@/features/ask/teacherHelp/useTeacherHelp'
 import type { AskController } from '@/features/ask/useAskController'
 import { useAskConversation } from '@/features/ask/useAskConversation'
 import { useAskUsagePeriod } from '@/features/ask/useAskUsagePeriod'
 import { useAskQuestion } from '@/features/ask/question/useAskQuestion'
+import { useLatestFirst } from '@/features/ask/latestFirst'
 import {
   makeQuote,
   quoteBelongs,
@@ -34,6 +41,7 @@ import { useAttachments, type AttachmentBatch } from '@/features/uploads/useAtta
 import { useConversationsQuery } from '@/hooks/chat/useConversationsQuery'
 import { askRefusalWords, refusedForNow } from '@/hooks/chat/useStreamingChat'
 import { useTeacherAvailabilityQuery } from '@/hooks/chat/useTeacherAvailabilityQuery'
+import { useInterfaceTier, type InterfaceTier } from '@/features/interfaceTier/interfaceTier'
 import { useRecommendationsQuery } from '@/hooks/learning/useWeakTopicsQuery'
 import { useStudentProfileQuery } from '@/hooks/student/useStudentProfileQuery'
 import { conversationGrade } from '@/lib/conversationGrade'
@@ -80,6 +88,7 @@ export function AskPanel({
   subjectId,
   browsingSubjectId,
   headerHandle,
+  cursor,
   practice,
   onExpand,
   fullScreen,
@@ -101,6 +110,8 @@ export function AskPanel({
   browsingSubjectId?: string
   /** Pointer handlers that make the header the sheet's drag handle. */
   headerHandle?: HTMLAttributes<HTMLElement>
+  /** Shared with the docked composer Ask opens from, so the cursor goes with the text. */
+  cursor?: ComponentProps<typeof Composer>['cursor']
   /**
    * Beside the practice stage: the exercise on screen, whose ids go out with
    * the question as `practiceContext` (#56). Nothing of its wording does.
@@ -141,6 +152,16 @@ export function AskPanel({
   const ask = useAskConversation(conversationId)
   const { sendStreamingMessage, isStreaming, conversation } = ask
   const phone = layout === 'sheet'
+  // The simple tier's Ask (ADR 0009, #905); the classroom keeps the full one.
+  // Until it is known which, neither is drawn: no composer, and the thread and
+  // the list say they are loading. Only a student already typing, whose first
+  // key in the docked composer opened Ask, keeps the field they are typing in,
+  // so no letter is lost; with text in it the simple tier shows a field too.
+  const readTier = useInterfaceTier()
+  const tier = pinned ? 'full' : readTier
+  const simple = tier === 'simple'
+  const reading = tier === 'reading'
+  const [cameTyping] = useState(draft.trim() !== '')
   // Beside the practice stage (card 136) Ask opens on the conversation at hand,
   // or a fresh one; the list of earlier ones is behind a button in the header
   // rather than standing in the panel.
@@ -169,6 +190,11 @@ export function AskPanel({
   // readable and an answer being written finishes, but nothing new is asked.
   const usagePeriod = useAskUsagePeriod()
   const paused = usagePeriod.paused
+  // The open conversation could not be read at all (offline, gone, not this
+  // student's): the thread says so with "Try again", and nothing is sent into
+  // what could not be read (#788). A read again that fails over messages
+  // already on screen keeps the composer: those are still there to answer.
+  const unreadable = conversationId !== null && ask.conversationQuery.isError && !ask.conversationQuery.data
 
   // Whether this panel is still on screen when the conversation comes back,
   // and still on the list rather than in a conversation the student opened
@@ -223,12 +249,33 @@ export function AskPanel({
   const { readDraft } = controller
   const askAboutStep = useCallback(
     ({ messageId, index, text }: AnswerStep) => {
-      setQuote(makeQuote(text, { kind: 'message', id: messageId, part: { section: 'steps', index } }, conversationId))
-      if (!readDraft().trim()) setDraft(t('ask.answer.stepQuestion'))
-      composerArea.current?.querySelector('textarea')?.focus()
+      const write = () => {
+        setQuote(makeQuote(text, { kind: 'message', id: messageId, part: { section: 'steps', index } }, conversationId))
+        if (!readDraft().trim()) setDraft(t('ask.answer.stepQuestion'))
+      }
+      if (!simple) {
+        write()
+        composerArea.current?.querySelector('textarea')?.focus()
+        return
+      }
+      // The question is what opens the field from under the three ways to ask,
+      // and it takes no focus before that; a draft already waiting there does
+      // not open it, so "Write" is pressed for it (#905).
+      flushSync(write)
+      const field = composerArea.current?.querySelector('textarea')
+      if (field) openFieldToWrite(field)
     },
-    [conversationId, readDraft, setDraft, setQuote, t],
+    [conversationId, readDraft, setDraft, setQuote, simple, t],
   )
+  // Ask opened before the tier was known: the field was not there yet for the
+  // keyboard `AskHost` puts in it on opening, or has just been replaced.
+  const waitedForTier = useRef(reading)
+  useEffect(() => {
+    if (reading || !waitedForTier.current) return
+    waitedForTier.current = false
+    const field = composerArea.current?.querySelector('textarea')
+    if (field && (!document.activeElement || document.activeElement === document.body)) focusFieldAt(field, cursor?.current ?? null)
+  }, [cursor, reading])
   // The files chosen for the next question, uploaded as they are picked
   // (#125): from the chooser, the camera (#509) or a phone by QR (#514).
   const attachments = useAttachments({ camera: true, phone: conversationId })
@@ -273,7 +320,7 @@ export function AskPanel({
 
   function submit(value: string) {
     const content = value.trim()
-    if (!content || paused) return
+    if (!content || paused || unreadable) return
     // Pressing send while a file is still going up is held by the composer's
     // `busy`, which says so; `take()` is the second lock, so a question can
     // never leave without the file it was written for. A file that waited past
@@ -305,7 +352,8 @@ export function AskPanel({
     quickReply.current = (reply, keyboard) => {
       if (paused || !question.canAsk()) return
       void question.ask({ content: reply, files: NO_FILES, practice })
-      if (keyboard) composerArea.current?.querySelector('textarea')?.focus()
+      const field = composerArea.current?.querySelector('textarea')
+      if (keyboard && field) focusFieldAt(field, null)
     }
   })
   const onQuickReply = useCallback((reply: string, keyboard: boolean) => quickReply.current(reply, keyboard), [])
@@ -343,6 +391,7 @@ export function AskPanel({
       voice={voice !== undefined}
       onAsk={askRecommended}
       disabled={question.starting || paused}
+      simple={simple}
     />
   )
 
@@ -367,11 +416,13 @@ export function AskPanel({
           selectedId={conversationId}
           onSelect={pick}
           onNew={() => select(null)}
+          large={simple}
         />
       )}
       <div data-ask-main className="relative flex min-w-0 flex-1 flex-col">
       <header
         {...headerHandle}
+        data-motion-part="edge"
         className={cn('flex shrink-0 items-center gap-2.5 border-b border-separator', phone && 'touch-none')}
         style={
           phone
@@ -390,7 +441,11 @@ export function AskPanel({
           />
         )}
         <div className="flex min-w-0 flex-1 flex-col">
-          <h2 ref={heading} tabIndex={-1} className="truncate text-[15px] font-semibold leading-[1.3] text-ink outline-none">
+          <h2
+            ref={heading}
+            tabIndex={-1}
+            className={cn('truncate', simple ? 'text-[18px]' : 'text-[15px]', 'font-semibold leading-[1.3] text-ink outline-none', reading && 'opacity-0')}
+          >
             {title}
           </h2>
           {subtitle && <p className="truncate text-[12px] leading-[1.3] text-caption">{subtitle}</p>}
@@ -444,16 +499,19 @@ export function AskPanel({
           conversationId={conversationId}
           ask={ask}
           paused={paused}
+          tier={tier}
           layout={layout}
           column={column}
           room={tourRoom}
-          onAskAboutStep={askAboutStep}
+          // Nothing can be asked while the simple tier's composer is shut: no "Show me again" that leads nowhere.
+          onAskAboutStep={simple && (paused || unreadable) ? undefined : askAboutStep}
           onQuickReply={onQuickReply}
           onNewConversation={() => select(null)}
         />
       ) : (
         <div
           ref={listArea}
+          data-motion-part="start"
           className="flex min-h-0 flex-1 flex-col overflow-y-auto"
           style={{
             ...(phone
@@ -474,7 +532,7 @@ export function AskPanel({
               </Button>
             </div>
           )}
-          {conversationsQuery.isLoading ? (
+          {conversationsQuery.isLoading || reading ? (
             <p className="px-3 py-4 text-[13px] text-caption">{t('ask.list.loading')}</p>
           ) : conversationsQuery.isError && !conversationsQuery.data ? (
             <div className="flex flex-col items-start gap-2 px-3 py-4">
@@ -497,7 +555,7 @@ export function AskPanel({
                   </Button>
                 </div>
               )}
-              <AskConversationList conversations={conversationsQuery.data?.items ?? []} onSelect={pick} />
+              <AskConversationList conversations={conversationsQuery.data?.items ?? []} onSelect={pick} large={simple} />
             </>
           ) : (
             startState
@@ -519,8 +577,12 @@ export function AskPanel({
       <div
         ref={composerArea}
         data-ask-composer-area
+        data-motion-part="anchor"
         className="shrink-0"
-        style={phone ? { padding: '0 12px 34px' } : columnPadding(column, 0, 14, 16)}
+        // On a phone, as high off the bottom as the docked composer it opens
+        // from (`DOCKED_COMPOSER.phone`): Ask's composer stands where that one
+        // stood (src/motion). A safe-area bottom (#789) has to move both at once.
+        style={phone ? { paddingTop: 0, paddingLeft: DOCKED_COMPOSER.phone.inset, paddingRight: DOCKED_COMPOSER.phone.inset, paddingBottom: DOCKED_COMPOSER.phone.bottom } : columnPadding(column, 0, 14, 16)}
       >
         {isStreaming && (
           <div className="flex justify-end pb-1">
@@ -550,7 +612,12 @@ export function AskPanel({
         )}
         {quote && <PendingQuote quote={quote} onRemove={clearQuote} />}
         <Attachments view={attachments.view} />
+        {reading && !cameTyping ? <div data-ask-composer-room aria-hidden="true" style={{ height: COMPOSER.docked.height }} /> : (
         <Composer
+          // Another composer for the simple tier: the one it takes over from says where its cursor was.
+          key={simple ? 'simple' : 'full'}
+          choices={simple}
+          cursor={cursor}
           value={draft}
           onChange={setDraft}
           onSubmit={submit}
@@ -562,8 +629,8 @@ export function AskPanel({
           label={t('ask.composerLabel')}
           placeholder={practice ? t('ask.practice.placeholder') : t('ask.placeholder')}
           busy={isStreaming || question.starting || attachments.busy}
-          disabled={paused}
-          disabledPlaceholder={paused ? t('ask.pausedPlaceholder') : undefined}
+          disabled={paused || unreadable}
+          disabledPlaceholder={paused ? t('ask.pausedPlaceholder') : unreadable ? t('ask.thread.unreadablePlaceholder') : undefined}
           describedBy={
             [
               paused && usagePeriod.entitlement ? USAGE_PERIOD_NOTICE_ID : null,
@@ -573,6 +640,7 @@ export function AskPanel({
               .join(' ') || undefined
           }
         />
+        )}
       </div>
       </div>
       <AskTourStatus step={tour.step} />
@@ -610,11 +678,13 @@ function AskSidebar({
   selectedId,
   onSelect,
   onNew,
+  large,
 }: {
   conversations: readonly ConversationSummary[]
   selectedId: string | null
   onSelect: (conversationId: string) => void
   onNew: () => void
+  large: boolean
 }) {
   const { t } = useTranslation('chat')
   return (
@@ -627,7 +697,7 @@ function AskSidebar({
         <Plus size={18} aria-hidden="true" />
         {t('ask136.newConversation')}
       </Button>
-      <AskConversationList conversations={conversations} onSelect={onSelect} selectedId={selectedId} grouped />
+      <AskConversationList conversations={conversations} onSelect={onSelect} selectedId={selectedId} grouped large={large} />
     </div>
   )
 }
@@ -680,23 +750,26 @@ function StartEmptyState({
   voice,
   onAsk,
   disabled,
+  simple,
 }: {
   subject: string
   exercise: boolean
   voice: boolean
   onAsk: (question: string) => void
   disabled: boolean
+  simple: boolean
 }) {
   const { t } = useTranslation('chat')
   const { recommendations } = useRecommendationsQuery(subject)
   const suggestions = askExamples(t, { exercise, subject, recommendedPoint: recommendations[0]?.label })
-  return <AskEmptyState suggestions={suggestions} voice={voice} onAsk={onAsk} disabled={disabled} />
+  return <AskEmptyState suggestions={suggestions} voice={voice} onAsk={onAsk} disabled={disabled} simple={simple} />
 }
 
 function AskThread({
   conversationId,
   ask,
   paused,
+  tier,
   layout,
   column,
   room,
@@ -708,12 +781,14 @@ function AskThread({
   ask: ReturnType<typeof useAskConversation>
   /** The usage period has ended (#615): nothing is sent again either. */
   paused: boolean
+  /** Which interface the student has (ADR 0009); nothing of the thread is drawn while it is being read. */
+  tier: InterfaceTier | 'reading'
   layout: AskLayout
   /** The centred column of wide full screen (#676), as `AskPanel`'s. */
   column?: number
   /** Kept at the thread's end while Ask's tour stands over it (#677), so its newest answer scrolls clear of it. */
   room: number
-  onAskAboutStep: (step: AnswerStep) => void
+  onAskAboutStep?: (step: AnswerStep) => void
   /** A quick reply under the latest answer pressed (#682), from the keyboard or not. */
   onQuickReply: (reply: string, keyboard: boolean) => void
   /** Back to the list, where the next question starts a new conversation. */
@@ -729,6 +804,20 @@ function AskThread({
   const { view, request, withdraw } = help
 
   const ownerId = useAuthStore((state) => state.user?.id)
+  // The simple tier's answers, one step at a time (#905): which step each is
+  // on. One is entered while this browser waits for it, before the paint, so
+  // it is on its first step from the frame it is whole.
+  const simple = tier === 'simple'
+  const reading = tier === 'reading'
+  const heldPlaces = useStepPlaces(ownerId)
+  const places = simple ? heldPlaces : NO_PLACES
+  const { localMessages } = ask
+  useLayoutEffect(() => {
+    if (tier === 'full' || !ownerId) return
+    for (const message of localMessages) {
+      if (message.role === 'assistant' && message.status === 'streaming') noteWaiting(ownerId, message.id)
+    }
+  }, [localMessages, ownerId, tier])
   // Only the moments of this conversation's subject that lit while it was open, or before it began (#267).
   const moments = litMomentsFor(useLitMoments(ownerId), {
     id: conversationId,
@@ -754,9 +843,10 @@ function AskThread({
           suggested={suggested}
           blockedKey={blockedKey}
           errorKey={errorKey}
+          large={simple}
         />
       ) : undefined,
-    [blockedKey, errorKey, offered, request, requesting, suggested, support, teachersOnline],
+    [blockedKey, errorKey, offered, request, requesting, simple, suggested, support, teachersOnline],
   )
   const card = 'card' in view ? view.card : null
 
@@ -774,9 +864,9 @@ function AskThread({
   const quickAction = useMemo(
     () =>
       replyWords ? (
-        <AskQuickReplies replies={JSON.parse(replyWords) as string[]} disabled={sending} onReply={onQuickReply} />
+        <AskQuickReplies replies={JSON.parse(replyWords) as string[]} disabled={sending} onReply={onQuickReply} large={simple} />
       ) : null,
-    [onQuickReply, replyWords, sending],
+    [onQuickReply, replyWords, sending, simple],
   )
   // The same element under the same answer from one render to the next
   // (#416), and the replies in the same place in it whether "Ask a teacher"
@@ -793,7 +883,43 @@ function AskThread({
       ) : null,
     [helpBeside, quickAction],
   )
+  // Simple tier: "Ask a teacher" stands over the composer, always in sight,
+  // and the replies wait until the answer has been gone through to its end.
+  // Back to the step a "Show me again" was about, under what it brought.
+  const left = useMemo(() => (simple ? leftAtStep(messages, places) : null), [messages, places, simple])
+  const showStep = useRef<string | null>(null)
+  const [shows, setShows] = useState(0)
+  const onStep = useCallback(
+    (messageId: string, step: number | null) => {
+      if (!ownerId) return
+      showStep.current = messageId
+      setStepPlace(ownerId, messageId, step)
+    },
+    [ownerId],
+  )
+  const [announcement, setAnnouncement] = useState('')
+  const leftWords = left?.text
+  const onBack = useCallback((messageId: string) => {
+    showStep.current = messageId
+    setAnnouncement(leftWords ?? '')
+    setShows((count) => count + 1)
+  }, [leftWords])
+  const leftId = left?.messageId
+  const leftAt = left?.at
+  const repliesWait = messages.some((message) => message.id === repliesUnder && stepUp(message, places) !== null)
+  // The same element from one render to the next, as above (#416).
+  const simpleUnder = useMemo(
+    () => (
+      <>
+        {leftId !== undefined && leftAt !== undefined && <AskJuniorBack at={leftAt} onBack={() => onBack(leftId)} />}
+        {!repliesWait && quickAction}
+      </>
+    ),
+    [leftAt, leftId, onBack, quickAction, repliesWait],
+  )
+  const simpleUnderId = left?.underMessageId ?? repliesUnder
   const under = (id: string) => {
+    if (simple) return id === simpleUnderId ? simpleUnder : undefined
     if (underReplies && id === repliesUnder) return underReplies
     return id === helpUnder ? helpAction : undefined
   }
@@ -804,15 +930,56 @@ function AskThread({
   const atBottom = useRef(true)
   useLayoutEffect(() => {
     const node = scroller.current
-    if (node && atBottom.current) node.scrollTop = node.scrollHeight
-  }, [messages, offered, quickAction, room])
+    if (!node) return
+    // A step the student went on to, or back to (#905): the thread moves only
+    // as far as it takes to have it in view, and the keyboard goes onto it.
+    const id = showStep.current
+    showStep.current = null
+    const answer = id ? answerIn(node, id) : null
+    if (answer) {
+      const target = answer.querySelector<HTMLElement>('[data-junior-focus]') ?? answer
+      if (!bringIntoView(node, answer)) bringIntoView(node, target)
+      target.focus({ preventScroll: true })
+      atBottom.current = nearBottom(node)
+      return
+    }
+    if (!atBottom.current) return
+    node.scrollTop = node.scrollHeight
+    // A step longer than the thread is read from its start.
+    const stepping = Array.from(node.querySelectorAll<HTMLElement>('[data-junior-answer="stepping"]')).pop()
+    if (stepping && !stepping.closest('[data-message-role]')?.nextElementSibling) bringIntoView(node, stepping, 'start')
+    // `reading`: the thread is drawn only once the tier is known, often after its messages came.
+  }, [messages, offered, places, quickAction, reading, room, shows])
   const onScroll = () => {
     const node = scroller.current
-    if (node) atBottom.current = node.scrollHeight - node.scrollTop - node.clientHeight < STICK_TO_BOTTOM_PX
+    if (node) atBottom.current = nearBottom(node)
   }
-  const announcement = useFinishedReplyAnnouncement(messages, conversationQuery.isSuccess, {
+  // Opened again on a long conversation: the latest entries first, the
+  // earlier ones once Ask has opened (`useLatestFirst`). After the effect
+  // above, so it starts from the thread's end.
+  const latest = useLatestFirst(scroller, entries.length)
+  // The answer "back to step 2" leads to is there from the start, too.
+  const leftIndex = left ? entries.findIndex((entry) => entry.kind === 'message' && entry.message.id === left.messageId) : -1
+  const start = leftIndex < 0 ? latest : Math.min(latest, leftIndex)
+  useFinishedReplyAnnouncement(messages, conversationQuery.isSuccess, {
     teacher: help.teacherName?.trim() || t('ask.thread.teacherFallback'),
+    // Simple tier: only the step that is up, not the steps and the answer still to come.
+    stepOf: (message) => {
+      const up = simple ? stepUp(message, stepPlaces(ownerId)) : null
+      return up && `${t('ask.junior.step', { n: up.at + 1, total: up.total })}: ${up.text}`
+    },
+    announce: setAnnouncement,
   })
+  // The next step's words are read as it takes the last one's place, and the
+  // answer's after the last: the focus on them says only which step it is.
+  const announceStep = useCallback(
+    (messageId: string, step: number | null) => {
+      const structured = messages.find((message) => message.id === messageId)?.structured
+      setAnnouncement((step === null ? structured?.answer?.trim() : structured?.steps?.[step]) ?? '')
+      onStep(messageId, step)
+    },
+    [messages, onStep],
+  )
 
   return (
     <>
@@ -829,6 +996,7 @@ function AskThread({
       )}
       <div
         ref={scroller}
+        data-motion-part="end"
         role="log"
         aria-label={t('ask.thread.label')}
         // An answer is written a few words at a time; read out whole, once
@@ -850,7 +1018,7 @@ function AskThread({
         }}
       >
         <div className="flex-1" />
-        {conversationQuery.isLoading ? (
+        {conversationQuery.isLoading || reading ? (
           <p className="text-[13px] text-caption">{t('ask.thread.loading')}</p>
         ) : conversationQuery.isError ? (
           <div className="flex flex-col items-start gap-2">
@@ -862,7 +1030,7 @@ function AskThread({
             </Button>
           </div>
         ) : null}
-        {entries.map((entry) => entry.kind === 'lit' ? (
+        {!reading && entries.slice(start).map((entry) => entry.kind === 'lit' ? (
           <AskLitCard key={`lit:${entry.moment.unitId}`} moment={entry.moment} />
         ) : (
           <AskMessage
@@ -872,9 +1040,22 @@ function AskThread({
             onRetry={paused || refusedForNow(entry.message) ? undefined : retryMessage}
             onAskAboutStep={onAskAboutStep}
             after={under(entry.message.id)}
+            simple={simple}
+            stepAt={simple ? stepUp(entry.message, places)?.at : undefined}
+            onStep={simple ? announceStep : undefined}
           />
         ))}
       </div>
+      {simple && !card && (
+        // Its row is kept while an answer is on its way, so nothing over it moves when it comes back.
+        <div
+          data-ask-help-row
+          className="flex max-h-[60%] min-h-[52px] shrink-0 flex-col justify-center overflow-y-auto"
+          style={layout === 'sheet' ? { padding: '8px 14px 10px' } : columnPadding(column, 8, 18, 10)}
+        >
+          {helpAction}
+        </div>
+      )}
       <p className="sr-only" aria-live="polite" data-ask-announcer>
         {announcement}
       </p>
@@ -884,6 +1065,31 @@ function AskThread({
 
 /** How near the bottom still counts as reading the latest message. */
 const STICK_TO_BOTTOM_PX = 48
+const nearBottom = (node: HTMLElement) => node.scrollHeight - node.scrollTop - node.clientHeight < STICK_TO_BOTTOM_PX
+
+/** Room left over or under what is brought into view. */
+const VIEW_GAP = 8
+
+/** An answer of the simple tier in the thread, by its message (#905). */
+function answerIn(node: HTMLElement, messageId: string): HTMLElement | null {
+  const bubble = Array.from(node.querySelectorAll<HTMLElement>('[data-quote-id]')).find((one) => one.dataset.quoteId === messageId)
+  return bubble?.closest<HTMLElement>('[data-junior-answer]') ?? null
+}
+
+/**
+ * Scrolls the thread, and only the thread, no further than it takes to have
+ * `target` in view; one taller than the thread from its start. `false` when it
+ * does not fit. `'start'`: moves only what would otherwise be cut at the top.
+ */
+function bringIntoView(node: HTMLElement, target: HTMLElement, only?: 'start'): boolean {
+  const view = node.getBoundingClientRect()
+  const box = target.getBoundingClientRect()
+  const over = box.top - view.top - VIEW_GAP
+  const under = box.bottom - view.bottom + VIEW_GAP
+  if (over < 0 || box.height > view.height) node.scrollTop += over
+  else if (under > 0 && !only) node.scrollTop += Math.min(under, over)
+  return box.height <= view.height
+}
 
 /**
  * The reply to read out: an answer or a teacher's message once it is whole.
@@ -892,9 +1098,17 @@ const STICK_TO_BOTTOM_PX = 48
 function useFinishedReplyAnnouncement(
   messages: readonly ChatMessage[],
   loaded: boolean,
-  names: { teacher: string },
+  { teacher, stepOf, announce }: {
+    teacher: string
+    /** What an answer up on one of its steps reads as (#905); `null` for any other. */
+    stepOf: (message: ChatMessage) => string | null
+    announce: (words: string) => void
+  },
 ) {
-  const [announcement, setAnnouncement] = useState('')
+  const stepWords = useRef(stepOf)
+  useEffect(() => {
+    stepWords.current = stepOf
+  })
   const seen = useRef<Set<string> | null>(null)
   useEffect(() => {
     if (!loaded) return
@@ -915,16 +1129,14 @@ function useFinishedReplyAnnouncement(
     // A teacher's reply says who it is from; an answer is the assistant's, read
     // as it is shown: in sections, its steps and answer, not the hint (#506).
     if (latest) {
-      setAnnouncement(
+      announce(
         latest.role === 'teacher'
-          ? `${names.teacher}: ${latest.content}`
-          : hasSections(latest.structured)
-            ? sectionsSpokenText(latest.structured)
-            : latest.content,
+          ? `${teacher}: ${latest.content}`
+          : stepWords.current(latest) ??
+              (hasSections(latest.structured) ? sectionsSpokenText(latest.structured) : latest.content),
       )
     }
-  }, [loaded, messages, names.teacher])
-  return announcement
+  }, [announce, loaded, messages, teacher])
 }
 
 type ThreadEntry = { kind: 'message'; message: ChatMessage } | { kind: 'lit'; moment: LitMoment }

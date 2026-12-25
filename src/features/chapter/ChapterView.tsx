@@ -6,8 +6,8 @@
  * on the planet"), and is the route flown to the star (card 136): the lessons
  * are stops on the way, the star is the end of it, and the one lit button
  * sits on the stop to go on from. Murmi says in one line what is left; the
- * subject's planet hangs far off behind. Opened from a star, the jump plays
- * first.
+ * subject's planet hangs far off behind. Opened from a star, that star flies
+ * in and becomes the route's end, or the star in the heading (`flight/`).
  *
  * A lesson open to the student and not done yet also offers 「跳过这一课」
  * beside its row: the short quiz that tests out of it (`quiz.ts`); a lesson
@@ -25,16 +25,18 @@
  * A small star the point does not have, or one with no practice sets of its
  * own (a ZAP skill), leaves the whole chapter.
  */
-import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Murmi } from '@/components/brand/Murmi'
 import { Fraction } from '@/components/common/Numerals'
 import { Button } from '@/components/base'
 import { CARD_BUTTON, CARD_BUTTON_CSS, CARD_BUTTON_VARS, cardButtonWidth, ICON, M3_COMMON_BUTTON, OPTICAL_PAD_TOP } from '@/components/base/sizes'
-import { ConstellationPath, type ChapterIntro } from '@/features/chapter/ConstellationPath'
-import { JumpTransition } from '@/features/chapter/JumpTransition'
+import { CLIMB_MAX_STOPS, ConstellationPath, type ChapterIntro } from '@/features/chapter/ConstellationPath'
+import { backToCard } from '@/features/chapter/chapterFrom'
+import { ChapterStar } from '@/features/chapter/ChapterStar'
+import { CHAPTER_PAGE } from '@/features/chapter/flight/flight'
 import { chapterPath, isOpenLesson, nextLessonOf, SKILL_PARAM, useChapter, type Chapter } from '@/features/chapter/useChapter'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import { planetOf } from '@/features/solarSystem/subjectPlanet'
@@ -47,6 +49,7 @@ import { CLUSTER_TABLE, clusterIdOf } from '@/features/starmap/route/clusters'
 import { regionOfUnit } from '@/features/starmap/constellation/regions'
 import { markShown, shownBefore } from '@/features/starmap/onboarding/shownOnce'
 import { isSupportedLanguage } from '@/i18n/languages'
+import { usePassage, usePassagePage } from '@/motion'
 import { AppLayout } from '@/layouts/AppLayout'
 import { useAuthStore } from '@/store/authStore'
 
@@ -206,12 +209,25 @@ export function wayBackOf(
   return null
 }
 
-function WayBack({ chapter }: { chapter?: Pick<Chapter, 'unitId' | 'subjectId' | 'topicId'> }) {
+/**
+ * From a star's card, back is that card, open (`chapterFrom`); a star lit
+ * since goes to its constellation, where the lighting plays. The same link
+ * either way, and named the same: the constellation is where both are.
+ */
+function WayBack({ chapter }: { chapter?: Pick<Chapter, 'unitId' | 'subjectId' | 'topicId' | 'star'> }) {
   const { t, i18n } = useTranslation('chapter')
+  const passage = usePassage()
+  const { state } = useLocation()
   const sky = useKnowledgeMapQuery().data
   const back = chapter ? wayBackOf(chapter, sky, i18n.resolvedLanguage ?? i18n.language) : null
+  const to = backToCard(state, chapter?.star?.state === 'lit') ?? back?.to ?? '/'
+  // Off at the click, not once the map's page is there. A new tab is the link's own.
+  const turnBack = (event: MouseEvent) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    if (passage?.endAt(to) === 0) passage.turn(0)
+  }
   return (
-    <Link to={back?.to ?? '/'} className={plainOnSky} data-chapter-back>
+    <Link to={to} onClick={turnBack} className={plainOnSky} data-chapter-back>
       <ChevronLeft size={18} strokeWidth={ICON.stroke} aria-hidden="true" className="shrink-0" />
       <span className="t-clamp-1 min-w-0" title={back?.name}>
         {back?.name ?? t('chapter.backToMap')}
@@ -229,12 +245,18 @@ export function ChapterView({ unitId }: { unitId: string | undefined }) {
     query.status === 'ready' && skillId
       ? query.chapter.skills.find((candidate) => candidate.skillId === skillId && isQuestionType(candidate, query.chapter.unitId))
       : undefined
+  const page = useRef<HTMLDivElement>(null)
+  usePassagePage(CHAPTER_PAGE, page)
 
   return (
     <AppLayout surface="sky">
-      <JumpTransition>
+      <div className="flex min-h-0 flex-1 flex-col">
         {/* Its blocks a section apart, 24 on a phone and 32 wide (`.chapter-page`, flightPath.css). */}
-        <div className="chapter-page relative isolate mx-auto flex w-full max-w-[var(--constellation-page)] flex-col">
+        <div
+          ref={page}
+          data-chapter-state={query.status === 'ready' && skillId ? 'skill' : query.status}
+          className="chapter-page relative isolate mx-auto flex w-full max-w-[var(--constellation-page)] flex-col"
+        >
           {query.status !== 'ready' ? (
             <ChapterState query={query} />
           ) : skill && query.chapter.lessons.some((lesson) => isPracticeSetOf(lesson.id, skill.skillId, query.chapter.practiceSets)) ? (
@@ -243,7 +265,7 @@ export function ChapterView({ unitId }: { unitId: string | undefined }) {
             <ChapterBody chapter={query.chapter} />
           )}
         </div>
-      </JumpTransition>
+      </div>
     </AppLayout>
   )
 }
@@ -317,6 +339,8 @@ function ChapterBody({ chapter }: { chapter: Chapter }) {
       ? { to: chapterPath(chapter.unitId, first.id), label: t('chapter.again'), short: t('chapter.again') }
       : null
   const percent = chapter.total > 0 ? Math.round((chapter.done / chapter.total) * 100) : 0
+  const progress = chapter.total ? chapter.done / chapter.total : 0
+  const climbs = chapter.lessons.length > 0 && chapter.lessons.length <= CLIMB_MAX_STOPS
   const lessonsLabel = t('chapter.lessons', { done: chapter.done, total: chapter.total })
   const remaining = Math.max(0, chapter.total - chapter.done)
   const star = chapter.star
@@ -341,7 +365,9 @@ function ChapterBody({ chapter }: { chapter: Chapter }) {
       {/* The way back and the heading: one group, tight inside (`.chapter-head`). */}
       <div className="chapter-head">
         <WayBack chapter={chapter} />
-        <header>
+        {/* The star stands in the heading wherever it is not at the top of a climb below. */}
+        <header className="chapter-title" data-chapter-title={climbs ? 'climb' : 'column'}>
+          <ChapterStar progress={progress} lit={lit} className="chapter-title-star" data-chapter-star />
           <RouteHeader
             title={chapter.title}
             count={<RouteCount done={chapter.done} total={chapter.total} unit={t('chapter.listLabel')} caption={lessonsLabel} />}
@@ -401,7 +427,7 @@ function ChapterBody({ chapter }: { chapter: Chapter }) {
           lessons={chapter.lessons}
           nextLessonId={chapter.nextLessonId}
           intro={intro ?? undefined}
-          destination={{ title: chapter.title, progress: chapter.total ? chapter.done / chapter.total : 0, lit }}
+          destination={{ title: chapter.title, progress, lit }}
           primary={
             primary && (
               <GoOn to={primary.to} label={primary.label}>
