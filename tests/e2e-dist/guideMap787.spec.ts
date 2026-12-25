@@ -301,6 +301,7 @@ test('the student’s own taps move the guide on, and Back leads back the same w
 const WATCH_BUBBLE = `(() => {
   const frames = (window.bubbleFrames = [])
   const starRings = (window.starRings = [])
+  const helpStar = (window.helpStar = [])
   let known = null
   let elements = 0
   const look = (at) => {
@@ -317,6 +318,8 @@ const WATCH_BUBBLE = `(() => {
       const box = ringed.getBoundingClientRect()
       starRings.push({ x: box.x + box.width / 2, y: box.y + box.height / 2 })
     } else if (starRings.length > 0) starRings.push(null)
+    const help = document.querySelector('[data-starmap-help-button]')?.getBoundingClientRect()
+    if (help && help.height > 0 && helpStar.at(-1) !== help.y) helpStar.push(help.y)
     requestAnimationFrame(look)
   }
   requestAnimationFrame(look)
@@ -369,7 +372,7 @@ for (const { name, size } of [
     // And home, into the star.
     await page.keyboard.press('Escape')
     await expectClear(page, 'talk.later')
-    await page.evaluate('window.bubbleFrames.length = 0')
+    await page.evaluate('window.bubbleFrames.length = window.helpStar.length = 0')
     await page.locator('[data-guide-ok]').click()
     await expect(page.locator('[data-guide-layer]')).toHaveCount(0)
     const star = (await page.locator('[data-starmap-help-button]').boundingBox())!
@@ -377,5 +380,9 @@ for (const { name, size } of [
     // All the way in, and faded there: not taken off the page on its way. With room for a slow machine's last frame or two (48 ms each).
     expect(last.opacity, 'faded into the star').toBeLessThan(0.25)
     expect(Math.hypot(last.x - star.x, last.y - star.y), 'at the star').toBeLessThan(24)
+    // The carousel comes back and turns to where to begin: the star makes room for its card once, and does not hop with each it passes.
+    await page.waitForTimeout(1200)
+    const heights = (await page.evaluate('window.helpStar')) as number[]
+    expect(heights.length, `the star stays put: ${heights.join(', ')}`).toBeLessThanOrEqual(3)
   })
 }

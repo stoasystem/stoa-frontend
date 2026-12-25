@@ -1324,15 +1324,21 @@ export class StarMapEngine {
     // 卡 139：正飞向转盘（从星座近景回学科第 1 级）时框变了：改飞到新框，否则落在旧倍率上、停在第 2 级。
     const flight = this.transition?.kind === 'zoom' ? this.transition : null
     const toCarousel = Boolean(flight && this.map && this.carouselStep > 0 && this.target.layer === 'map' && !this.target.frame && Math.abs(flight.flight(1).k / this.carouselK() - 1) < 1e-6)
+    // #787：转到一半框变了（手机上公告一出来，框就小一截）：眼前的倍率按同一比例跟着变。不然它一时比新框大出许多，
+    // 被当成拉近到第 2 级，页面收起信息卡和公告，框又变回去，两级来回闪。
+    const onCarousel = Boolean(this.map && this.drewFirstFrame && this.carouselStep > 0 && this.target.layer === 'map' && this.level === 1)
+    const was = onCarousel ? this.carouselK() : 0
+    const fading = onCarousel && this.transition?.kind === 'crossfade' && Math.abs(this.view.k / was - 1) < 1e-6
     change()
     // 卡 139：星座近景的倍率不低于转盘，转盘框变了一并重算。
     this.fitCache.clear()
     this.chosenFit = null
-    if (settled) {
+    if (settled || fading) {
       const n = this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion()
       if (n >= 0) this.view = this.carouselView(n)
       this.positionsStale = true
     } else if (toCarousel && flight) {
+      if (onCarousel && was > 0) this.view = { ...this.view, k: (this.view.k * this.carouselK()) / was }
       const n = this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion(flight.flight(1))
       if (n >= 0) {
         const left = Math.max(1, flight.startedAt + flight.durationMs - this.now())
