@@ -37,7 +37,7 @@ export const SurfaceSky = memo(function SurfaceSky({ planet, width, height, phon
         <circle key={i} cx={star.x} cy={star.y} r={star.r} opacity={star.opacity} fill="var(--planet-glint)" />
       ))}
       {planet === 'saturn' ? (
-        <g transform={`rotate(${phone ? -16 : -9} ${width / 2} ${bottom})`}>
+        <g data-part="rings" transform={`rotate(${phone ? -16 : -9} ${width / 2} ${bottom})`}>
           <ellipse cx={width / 2} cy={bottom + (bottom - top) * 0.2} rx={width * 0.66} ry={phone ? 88 : 176 * across} stroke={tone('ring')} strokeWidth={phone ? 15 : 26} opacity={phone ? 0.6 : 1} />
           <ellipse cx={width / 2} cy={bottom + (bottom - top) * 0.2} rx={width * 0.61} ry={phone ? 74 : 150 * across} stroke={tone('ring-inner')} strokeWidth={phone ? 5 : 8} opacity={phone ? 0.7 : 1} />
         </g>
