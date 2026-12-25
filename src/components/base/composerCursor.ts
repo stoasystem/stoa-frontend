@@ -16,13 +16,13 @@ export function cursorOf(field: HTMLTextAreaElement): ComposerCursor {
  * one, or else after the text. Behind the three ways to ask (#902) the field
  * takes no focus: "Write" does, which opens it.
  */
-export function focusFieldAt(field: HTMLTextAreaElement, cursor: ComposerCursor | null) {
+export function focusFieldAt(field: HTMLTextAreaElement, cursor: ComposerCursor | null, options?: FocusOptions) {
   const write = field.closest('[data-composer-choices="choosing"]')?.querySelector<HTMLElement>('[data-composer-choice="write"]')
   if (write) {
-    write.focus()
+    write.focus(options)
     return
   }
-  field.focus()
+  field.focus(options)
   const end = field.value.length
   if (cursor && cursor.value === field.value) field.setSelectionRange(cursor.start, cursor.end, cursor.direction)
   else field.setSelectionRange(end, end)

@@ -34,7 +34,7 @@ function draw(subjectId: string, language: Language, lighthouses: string[] = [])
     <I18nextProvider i18n={i18n}>
       <MapExtrasValue value={{ studentYear: null, lighthouses, horizonChapters: DEMO_HORIZON_CHAPTERS, provided: true }}>
         <LighthouseServerProvider value={server}>
-          <ConstellationTree map={map} subjectId={subjectId} subjectName={subjectId} homeId={null} wide width={1440} top={0} bottom={582} reducedMotion onOpen={vi.fn()} />
+          <ConstellationTree map={map} subjectId={subjectId} subjectName={subjectId} wide width={1440} top={0} bottom={582} reducedMotion onOpen={vi.fn()} />
         </LighthouseServerProvider>
       </MapExtrasValue>
     </I18nextProvider>,
