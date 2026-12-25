@@ -21,6 +21,7 @@ import { formatRetryAt } from '@/features/chapter/useStarQuizRun'
 import { Button } from '@/components/base'
 import { ExtensionTag, SkillDot } from '@/features/starmap/components/SkillHints'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
+import { startsAnywhere } from '@/features/starmap/regionSurface/regionPlaces'
 import { regionMembers, withoutStar } from '@/features/starmap/components/RegionShell'
 import '@/features/starmap/components/shell137.css'
 import { recommendationReason } from '@/features/starmap/components/labels'
@@ -262,6 +263,13 @@ export function StarCardDetails({ map, demo = false, star }: { map: StarMap; dem
 
   return (
     <>
+      {/* Order is only ever a suggestion (ADR 0004); where not even a prerequisite speaks for one, the card says so. */}
+      {startsAnywhere(map, star.nebulaId) && (
+        <p data-starts-anywhere className="m-0 t-label text-[color:var(--on-sky-text-body)]">
+          {t('ground.anywhere')}
+        </p>
+      )}
+
       <StarCardMoves map={map} demo={demo} star={star} />
 
       {star.state === 'lit' && star.litAtSource === 'quiz' && (

@@ -255,7 +255,7 @@ describe('the steps', () => {
     expect(bubble.contains(document.activeElement)).toBe(true)
   })
 
-  it('answers a press at once, before the screen it leads to is there; one pressed on the way is done on arrival', async () => {
+  it('answers a press at once; Back from a constellation’s ground is on the tree at once (#859), and Next from there goes in again', async () => {
     mount()
     await walkTo('map.light')
     await settle()
@@ -271,7 +271,7 @@ describe('the steps', () => {
     const been: number[] = []
     const stop = useGuideStore.subscribe(({ run }) => run?.phase === 'step' && been[been.length - 1] !== run.index && been.push(run.index))
     press('data-guide-next')
-    await waitFor(() => expect(been).toEqual([3, 2, 3]), { timeout: 8000 })
+    await waitFor(() => expect(been).toEqual([2, 3]), { timeout: 8000 })
     stop()
     watch.disconnect()
     expect(bare).toEqual([])

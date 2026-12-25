@@ -605,8 +605,8 @@
           "bodyNeedsLeads": "«{{needs}}» è utile da sapere prima, «{{leads}}» mostra dove ti porta. Ora aprilo."
         },
         "light": {
-          "title": "Segui la luce",
-          "body": "Da sinistra a destra. Tocca una stella."
+          "title": "Segui la strada",
+          "body": "Vai da un luogo all’altro. Toccane uno per aprirlo."
         },
         "star": {
           "title": "Qui si impara",
@@ -724,5 +724,16 @@
     "review_one": "{{count}} scheda da ripassare",
     "review_many": "{{count}} schede da ripassare",
     "review_other": "{{count}} schede da ripassare"
+  },
+  "ground": {
+    "anywhere": "Questi argomenti non dipendono l’uno dall’altro. Comincia da dove vuoi.",
+    "legend": {
+      "places": "Ogni luogo è un argomento. Murmi sta dove puoi continuare.",
+      "gold": "L’oro è ciò che hai imparato: strato per strato, lezione per lezione.",
+      "road": "Una strada sulla terra: il luogo seguente si basa su questo.",
+      "sea": "Punti sull’acqua: un nuovo argomento. L’ordine è solo un suggerimento.",
+      "free": "Puoi aprire qualsiasi luogo, quando vuoi.",
+      "keys": "Tasti: Tab e le frecce vanno da un luogo all’altro, Invio lo apre."
+    }
   }
 }

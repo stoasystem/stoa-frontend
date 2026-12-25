@@ -21,7 +21,8 @@ export type Piece = { canvas: HTMLCanvasElement; x: number; y: number; width: nu
 
 /** What moves on its own is cut out of the picture as it was drawn: the star's name, and the planet it all stands over. */
 export type MapPicture = {
-  canvas: HTMLCanvasElement
+  /** Of a constellation's ground, a copy of it instead (`regionSurface/RegionSurface.tsx`). */
+  canvas: HTMLElement
   star: StarDrawn
   name: Piece | null
   planet: Piece | null
