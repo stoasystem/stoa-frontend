@@ -110,22 +110,47 @@ export const TRAVEL_ROLES = {
 export type TravelRole = keyof typeof TRAVEL_ROLES
 
 /**
- * Content changed for other content in the same place (`MotionSwap`), and the
- * height of the box it stands in going after it (`useFollowingHeight`).
+ * Content changed for other content in the same place (`MotionSwap`), and what
+ * goes after it: the height of the box it stands in (`useFollowingHeight`), the
+ * place of what stands beside it (`MotionGlide`).
  */
-export type SwapRoleSpec = { words: TravelRoleSpec['words']; height: Pick<Spring, 'pace'> }
+export type SwapRoleSpec = {
+  words: TravelRoleSpec['words']
+  height: Pick<Spring, 'pace'>
+  /** How far the old goes and the new comes (px), where one follows the other in some order. */
+  shift: number
+  /** The new shows only from this share of its way on, not as soon as the old words would be gone: what it comes back after takes longer. */
+  after?: number
+}
 
 export const SWAP_ROLES = {
   /** In the bubble that travels: its own words and pace. */
-  companion: { words: TRAVEL_ROLES.companion.words, height: TRAVEL_ROLES.companion.travel },
+  companion: { words: TRAVEL_ROLES.companion.words, height: TRAVEL_ROLES.companion.travel, shift: 0 },
   /** A card that stays where it is and is about something else now: a little quicker, for the reader asked for it. */
   card: {
     words: { come: { pace: 0.021, tail: 0.012 }, go: { pace: 0.042, tail: 0.05 } },
     height: { pace: 0.0185 },
+    shift: 14,
+  },
+  /** A heading or a label, a line or three, that says where the reader is: quick, and there with what it names. */
+  heading: {
+    words: { come: { pace: 0.019, tail: 0.012 }, go: { pace: 0.042, tail: 0.05 } },
+    // Out of the way before the new words can be read: a much longer line comes where it stood.
+    height: { pace: 0.042 },
+    shift: 12,
+  },
+  /** What makes way for a `surface` that opens in its place (`MotionAside`): gone before that can be read, back once it is all but gone. */
+  aside: {
+    words: { come: { pace: 0.019, tail: 0.012 }, go: { pace: 0.042, tail: 0.05 } },
+    height: { pace: 0.0185 },
+    shift: 0,
+    after: 0.7,
   },
 } as const satisfies Record<string, SwapRoleSpec>
 
 export type SwapRole = keyof typeof SWAP_ROLES
+
+export const swapRole = (role: SwapRole): SwapRoleSpec => SWAP_ROLES[role]
 
 /**
  * How light runs along a route from stop to stop, to say what comes first

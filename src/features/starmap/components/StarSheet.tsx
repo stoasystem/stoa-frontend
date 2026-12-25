@@ -30,7 +30,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/base'
 import { cn } from '@/lib/utils'
-import { primaryLook, STAR_TITLE_ID, StarCardDetails, StarCardProgress, useFocusStays, useStarCardAction, type StarCardProps } from '@/features/starmap/components/StarCard'
+import { primaryLook, STAR_TITLE_ID, StarCardDetails, StarCardProgress, useFocusStays, useStarCardAction, useStarOrder, type StarCardProps } from '@/features/starmap/components/StarCard'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
 import { starLook } from '@/features/starmap/model/starMap'
 import { SHEET } from '@/features/starmap/view/semanticZoom'
@@ -90,6 +90,7 @@ export function StarSheet({ map, demo = false, star, reducedMotion, onClose, onR
 
   const sheet = useRef<HTMLElement>(null)
   useFocusStays(sheet, star?.unitId ?? '')
+  const order = useStarOrder(map, star)
 
   if (!star) return null
   return (
@@ -106,7 +107,7 @@ export function StarSheet({ map, demo = false, star, reducedMotion, onClose, onR
     >
       {/* Its own corners and ink: the copy that sees itself out has no article around it. */}
       <div ref={motion.surfaceRef} className="starmap-flat absolute inset-x-0 bottom-0 flex h-full flex-col overflow-hidden rounded-[var(--corner-card)] text-on-sky">
-        <MotionSwap id={star.unitId} role="card" className="flex h-full w-full flex-col">
+        <MotionSwap id={star.unitId} role="card" order={order} className="flex h-full w-full flex-col">
           <StarSheetBody
             map={map}
             demo={demo}
