@@ -11,6 +11,8 @@
  *                         `summary`, `children`
  *   ?parentEmpty=1        a child who has not started: no grade, no figures,
  *                         empty lists, no report yet
+ *   ?parentStars=few      two stars with answers instead of the 128 of a child
+ *                         who has been at it for a while
  *   ?parentAccount=<how>  `unverified`: the parent's own email still has to be
  *                         verified; `checking`: a usage count STOA is still
  *                         checking, which raises nothing for the parent
@@ -22,7 +24,7 @@ import { DEMO_STUDENT_ID } from '@/dev/demo/data/student'
 import { demo, demoLanguage } from '@/dev/preview/demoSource'
 import type { LearningProfile } from '@/types/learningProfile'
 import type { ParentProgressResponse } from '@/types/learningOperations'
-import type { ChildLearningHistoryResponse, ChildLearningSummary, ParentChild, ParentChildActivity } from '@/types/parent'
+import type { ChildLearningHistoryResponse, ChildLearningSummary, ChildStarAnswers, ParentChild, ParentChildActivity } from '@/types/parent'
 import type { ParentAccountOperations } from '@/types/parentAccountOperations'
 import type { ParentChildReportDetail, ParentChildReportState } from '@/types/parentReport'
 
@@ -113,10 +115,23 @@ export function demoChildSummary(childId: string): ChildLearningSummary | null {
     starAnswers: empty
       ? []
       : [
+          ...(setting('parentStars') === 'few' ? [] : manyStarAnswers()),
           { unitId: 'demo-star-fractions', title: TOPICS.fractions(), independent: 6, askedAi: 3 },
           { unitId: 'demo-star-equations', title: TOPICS.equations(), independent: 4, askedAi: 0 },
         ],
   }
+}
+
+/** Stars of the demo sky, in its order as the backend sends the catalogue's, with a few answers each. */
+function manyStarAnswers(): ChildStarAnswers[] {
+  return demo()
+    .demoSky.stars.slice(0, 126)
+    .map((star, index) => ({
+      unitId: star.unitId,
+      title: star.name,
+      independent: (index * 7) % 5,
+      askedAi: 1 + (index % 3),
+    }))
 }
 
 /** `GET /parents/me/children/:id/learning-profile`: the four subjects, as every profile lists them. */
