@@ -82,6 +82,34 @@ export const MOTION_ROLES = {
 export type MotionRole = keyof typeof MOTION_ROLES
 
 /**
+ * A small surface that stays up and goes from place to place with what it talks
+ * about (`travel.ts`). Its box itself is on springs, so `tail` has no part here:
+ * a move caught, turned or sent elsewhere goes on at the speed it has.
+ */
+export type TravelRoleSpec = {
+  /** Out of what it came from. */
+  open: Pick<Spring, 'pace'>
+  /** From one place to the next, its height changing on the way. */
+  travel: Pick<Spring, 'pace'>
+  /** Back into where it lives. */
+  close: Pick<Spring, 'pace'>
+  /** What it says, changing where it stands: the old goes quickly, the new comes as it does. */
+  words: { come: Spring; go: Spring }
+}
+
+export const TRAVEL_ROLES = {
+  /** Murmi's bubble on a walk through the page: one bubble, from the first thing it shows to the last. */
+  companion: {
+    open: { pace: 0.0168 },
+    travel: { pace: 0.0135 },
+    close: { pace: 0.0168 },
+    words: { come: { pace: 0.0168, tail: 0.012 }, go: { pace: 0.034, tail: 0.05 } },
+  },
+} as const satisfies Record<string, TravelRoleSpec>
+
+export type TravelRole = keyof typeof TRAVEL_ROLES
+
+/**
  * How light runs along a route from stop to stop, to say what comes first
  * (`lightFlow.ts`). On springs too: on each leg it sets off, gathers speed and
  * slows into the next stop, which takes it in and lets it go again.

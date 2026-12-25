@@ -439,6 +439,9 @@
     },
     "classroom": {
       "title": "Classroom"
+    },
+    "classroomDemo": {
+      "title": "Demo classroom"
     }
   },
   "state": {

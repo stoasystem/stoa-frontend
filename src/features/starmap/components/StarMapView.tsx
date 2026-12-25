@@ -180,10 +180,16 @@ export type StarMapViewProps = {
   /** The constellation of a star waiting for its lighting moment: the carousel stands on it, unless `turnTo` asks for another. */
   waitingRegionId?: string | null
   /** The constellation tree picks this one, come over from another subject (#868). */
-  treePick?: { id: string; at: number } | null
+  treePick?: { id: string | null; at: number } | null
   onTreePicked?: () => void
   /** From the tree to a constellation or horizon chapter of another subject. */
   onTreeAcross?: (subjectId: string, id?: string) => void
+  /** Which constellation is picked on the tree, its card open. */
+  onTreePickChange?: (id: string | null) => void
+  /** Murmi's guide is up (#787): nothing opens by itself. `tree`: it talks about the tree, which is shown; `room`: what its bubble takes of a phone's constellation. */
+  guided?: { tree: boolean; room?: GuideRoom | null } | null
+  /** The guide's stages, in the help star's panel; `close` shuts it. */
+  guideMenu?: (close: () => void) => ReactNode
   /** The primary tier's way back to its path of five (#904), in place of the way to the galaxy while the whole subject is in view. */
   pathBack?: { to: To; onClick: (event: MouseEvent) => void }
 }
@@ -256,6 +262,27 @@ export function zoneBand(stage: HTMLElement, wide: boolean, headBottom: number):
   // 矮的竖屏上它在右上角（`helpUp`），不占底下。
   const help = Math.max(0, ...boxes('[data-starmap-help-corner]:not([data-help-up])').map((box) => box.height + ZOOM_FLOOR_GAP))
   return { head, nav: Math.ceil(origin.bottom - nav.top + help) }
+}
+
+/** Where Murmi's guide bubble is docked in a phone's constellation (#787), and how tall it is. */
+export type GuideRoom = { at: 'header' | 'composer' | 'sheet' | 'help'; height: number }
+
+/**
+ * #787：引导气泡算页头或底部控件的一份。给出它留下的上沿（从舞台顶量）与下沿（从舞台底量），和它自己占的那一条。
+ */
+export function guideBand(stage: HTMLElement, room: GuideRoom, bottomInset: number, headBottom: number): { guide: { top: number; bottom: number }; own: { y0: number; y1: number } } {
+  const origin = stage.getBoundingClientRect()
+  const gap = CLUSTER_FRAME.phone.guideGapPx
+  const nav = stage.querySelector('[data-constellation-nav]')?.getBoundingClientRect()
+  const sheet = sheetBand(bottomInset) - SHEET.clearancePx
+  const corner = stage.querySelector('[data-starmap-help-corner]:not([data-help-up])')?.getBoundingClientRect()
+  if (room.at === 'header' || (room.at === 'help' && !corner)) {
+    const top = headBottom + gap
+    return { guide: { top: top + room.height, bottom: Math.ceil(nav && nav.height > 0 ? origin.bottom - nav.top : sheet) }, own: { y0: top, y1: top + room.height } }
+  }
+  const under = room.at === 'sheet' ? sheet : room.at === 'help' && corner ? origin.bottom - corner.top : bottomInset
+  const bottom = Math.ceil(under + gap + room.height)
+  return { guide: { top: headBottom, bottom }, own: { y0: origin.height - bottom, y1: origin.height - bottom + room.height } }
 }
 
 /**
@@ -442,7 +469,7 @@ function LegendHow({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
 const OVERLAY_LINK =
   'inline-flex min-h-11 items-center text-on-sky hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
-export function StarMapView({ map, demo = false, target, path, marked, markCluster, treeAside = false, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, foveate, scheduler, createRendererFor, overlay, status, onReplayTips, focusRegionId, onZoomLevelChange, onRegionFocus, aimRegionId, onJump, turnTo, waitingRegionId, treePick, onTreePicked, onTreeAcross, pathBack }: StarMapViewProps) {
+export function StarMapView({ map, demo = false, target, path, marked, markCluster, treeAside = false, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, foveate, scheduler, createRendererFor, overlay, status, onReplayTips, focusRegionId, onZoomLevelChange, onRegionFocus, aimRegionId, onJump, turnTo, waitingRegionId, treePick, onTreePicked, onTreeAcross, onTreePickChange, pathBack, guided = null, guideMenu }: StarMapViewProps) {
   const { t, i18n } = useTranslation('starmap')
   // The map's own links keep the query (`?points=`, the dev switches), as its
   // navigation does: a switch must hand the engine the same sky (#123).
@@ -496,6 +523,11 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     return box && box.width > 0 ? box.right : null
   }, [])
   const [topLine, setTopLine] = useState(0)
+  const guideRoom = guided?.room ?? null
+  const guideRoomNow = useRef(guideRoom)
+  useLayoutEffect(() => {
+    guideRoomNow.current = guideRoom
+  })
   const topLineNow = useRef(0)
   const remeasure = useRef<(() => void) | null>(null)
 
@@ -620,7 +652,11 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       engine.setViewport(Math.round(rect.width), Math.round(rect.height), canvasPixelRatio(), {
         ...controlBands(isWideNow, bottomInset, demo, topLineNow.current),
         sheet: isWideNow ? undefined : sheetBand(bottomInset),
-        panels: { ...clusterPanels(isWideNow, bottomInset, style), ...zoneBand(stage, isWideNow, topLineNow.current) },
+        panels: {
+          ...clusterPanels(isWideNow, bottomInset, style),
+          ...zoneBand(stage, isWideNow, topLineNow.current),
+          ...(guideRoomNow.current && !isWideNow ? { guide: guideBand(stage, guideRoomNow.current, bottomInset, topLineNow.current).guide } : {}),
+        },
       })
       setWide(isWideNow)
       setStageSize({ width: Math.round(rect.width), height: Math.round(rect.height), bottomInset })
@@ -718,10 +754,14 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       if (star && star.height > 0) stage.style.setProperty('--starmap-help-top', `${Math.round(stage.getBoundingClientRect().bottom - star.top)}px`)
       const origin = stage.getBoundingClientRect()
       const pad = KEEP_OUT_PAD
-      const boxes = [...stage.querySelectorAll<HTMLElement>('[data-canvas-keepout]')]
+      const boxes = [...stage.querySelectorAll<HTMLElement>('[data-canvas-keepout]:not([data-tip-cleared])')]
         .map((element) => element.getBoundingClientRect())
         .filter((rect) => rect.width > 0 && rect.height > 0)
         .map((rect) => ({ x0: rect.left - origin.left - pad, y0: rect.top - origin.top - pad, x1: rect.right - origin.left + pad, y1: rect.bottom - origin.top + pad }))
+      if (guideRoom && !wide) {
+        const { own } = guideBand(stage, guideRoom, stageSize.bottomInset, topLine)
+        boxes.push({ x0: 0, y0: own.y0 - pad, x1: origin.width, y1: own.y1 + pad })
+      }
       engine.setKeepOut(boxes)
     }
     measure()
@@ -1160,12 +1200,12 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const zoneId = shellNebula?.topicId
   useLayoutEffect(() => {
     remeasure.current?.()
-  }, [wide, navUp, zoneId, helpShown, helpUp])
+  }, [wide, navUp, zoneId, helpShown, helpUp, guideRoom?.at, guideRoom?.height])
   // 卡 138 A：转盘在第 1 级对准学科时出现；信息卡的高度交给画布，正中星座框让出它。
   const carouselUp = figuredSky && target.layer === 'map' && level === 1 && stars.length > 0 && carousel !== null
   // 卡 140：第 1 级默认是学科星座树，可切回转盘；?view=carousel 直接进转盘。
   const [treeOff, setTreeOff] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') === 'carousel')
-  const treeUp = carouselUp && !treeOff && !markCluster && !treeAside
+  const treeUp = carouselUp && (guided?.tree || (!treeOff && !markCluster && !treeAside))
   // The lighting moment plays once its star is on the canvas, so the carousel stands there, behind the tree too. Only the
   // camera: the next step stays what `nextStepOf` says, and may be another constellation (#908).
   const standOn = !turnTo && target.layer === 'map' && level === 1 ? (waitingRegionId ?? null) : null
@@ -1721,6 +1761,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                     </button>
                   </Dialog.Close>
                 </div>
+                {guideMenu?.(() => setHelpOpen(false))}
                 <h3 className="m-0 text-[13px] font-semibold text-on-sky">{t('legend.label')}</h3>
                 <LegendBody t={t} />
                 {onReplayTips && (
@@ -1882,6 +1923,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             pick={treePick}
             onPickTaken={onTreePicked}
             onAcross={onTreeAcross}
+            onPickChange={onTreePickChange}
+            quiet={guided !== null}
           />
         )}
         {/* 卡 140：从星座树换到转盘（一次看一座）；自成一个角上按钮，叠在缩放这一对之上（`stackOverCorner`）。 */}
@@ -1892,14 +1935,17 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             data-canvas-keepout
             data-starmap-view-toggle
             className={cn(
-              'starmap-flat pointer-events-auto absolute flex w-[var(--starmap-zoom-width)] flex-col items-center rounded-[var(--corner-pill)] p-0.5',
+              'starmap-flat pointer-events-auto absolute flex w-[var(--starmap-zoom-width)] flex-col items-center rounded-[var(--corner-pill)] p-0.5 not-has-[button]:hidden',
               wide ? 'right-6' : 'right-4',
             )}
           >
             <div ref={setCornerSlot} data-starmap-corner-slot className="contents" />
-            <button type="button" data-tree-to-carousel aria-label={t('tree.showCarousel')} title={t('tree.showCarousel')} onClick={() => setTreeOff(true)} className={statusButton}>
-              <GalleryHorizontal size={18} strokeWidth={1.8} aria-hidden="true" />
-            </button>
+            {/* Not while the guide talks about the tree: it stays. */}
+            {!guided?.tree && (
+              <button type="button" data-tree-to-carousel aria-label={t('tree.showCarousel')} title={t('tree.showCarousel')} onClick={() => setTreeOff(true)} className={statusButton}>
+                <GalleryHorizontal size={18} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            )}
           </div>
         )}
         {/*

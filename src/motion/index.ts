@@ -1,5 +1,7 @@
 export { useMotionSurface, type MotionSurfaceOptions } from './useMotionSurface'
-export { IGNITE_ROLES, LIGHT_ROLES, MOTION_ROLES, type IgniteRole, type LightRole, type MotionRole } from './roles'
+export { useTravellingSurface } from './useTravellingSurface'
+export { MotionSwap } from './MotionSwap'
+export { IGNITE_ROLES, LIGHT_ROLES, MOTION_ROLES, TRAVEL_ROLES, type IgniteRole, type LightRole, type MotionRole, type TravelRole } from './roles'
 export { igniteAt, igniteMs, igniteWords, type Ignition } from './ignite'
 export type { MotionTarget } from './surfaceEngine'
 export { createLightFlow, drawRouteArrows, type LightFlow, type LightInk, type LightRoute, type RouteStop } from './lightFlow'
