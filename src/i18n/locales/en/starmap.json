@@ -537,5 +537,25 @@
     "retry": "Try again",
     "saveFailed": "That lighthouse wasn’t saved. Please try again.",
     "unknownTarget": "That place can’t be a lighthouse any more. Ask Murmi for another one."
+  },
+  "junior": {
+    "path": "Your path in {{subject}}",
+    "starsLeft_one": "{{count}} star left on this planet.",
+    "starsLeft_other": "{{count}} stars left on this planet.",
+    "tricky": "This one was tricky. Let’s try it again.",
+    "allLit": "You’ve lit every star here!",
+    "lookAround": "Take a look at the whole sky.",
+    "wholeSky": "See the whole sky",
+    "myPath": "My path",
+    "backToPath": "Back to my path",
+    "learnedOf_one": "{{done}} of {{count}} planet learned",
+    "learnedOf_other": "{{done}} of {{count}} planets learned",
+    "learned": "{{name}}: learned",
+    "current": "{{name}}: you are here, {{lit}} of {{total}} stars lit",
+    "started": "{{name}}: started, {{lit}} of {{total}} stars lit",
+    "again": "{{name}}: practise this again",
+    "ahead": "{{name}}: still to come",
+    "review_one": "Practise {{count}} card",
+    "review_other": "Practise {{count}} cards"
   }
 }

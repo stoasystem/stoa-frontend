@@ -56,4 +56,19 @@ describe('the demo student', () => {
     const fractions = regionById('math-fractions-decimals')!
     expect(foldConstellation(fractions.regionId, membersOf(map, fractions), 9).band).toBe('gap')
   })
+
+  it('goes where `mapNext` says, that constellation half learnt, the other foundations lit', () => {
+    const map = mapOf(withDemoYears(sky(), 11, { next: 'math-fractions-decimals' }))
+    const fractions = regionById('math-fractions-decimals')!
+    expect(nextStepOf(map, 'math')!.region).toBe(fractions)
+    expect(membersOf(map, fractions).some((star) => star.state !== 'lit' && star.progress === 1)).toBe(false)
+    expect(membersOf(map, regionById('math-times-divide')!).every((star) => star.state === 'lit')).toBe(true)
+    expect(map.stars.filter((star) => star.recommendation && star.nebulaId.startsWith('math-'))).toHaveLength(1)
+  })
+
+  it('has nothing lit with `mapFresh`', () => {
+    const fresh = withDemoYears(sky(), 11, { fresh: true })
+    expect(fresh.stars.filter((star) => star.state !== 'ready')).toEqual([])
+    expect(fresh.galaxies.every((galaxy) => galaxy.lit === 0)).toBe(true)
+  })
 })
