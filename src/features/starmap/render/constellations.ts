@@ -286,6 +286,18 @@ export function figurePoint(figure: SceneFigure, k: number, frame: Pick<SceneFra
   return [frame.ox + (figure.mapX[k] + shift) * frame.scale, frame.oy + figure.mapY[k] * frame.scale]
 }
 
+/** 一座星座的连线画在哪，不画：按 `frame` 里的星位与 `box` 的星大小，与 `drawFigures` 收集的一致（排星名用）。 */
+export function figureLines(figure: SceneFigure, frame: Pick<SceneFrame, 'x' | 'y' | 'ox' | 'oy' | 'scale' | 'galaxyShift'>, box: number, reach: (star: number) => number) {
+  const k = lineScale(box)
+  const at = Array.from(figure.star, (_, i) => figurePoint(figure, i, frame))
+  const [px, py] = [at.map(([x]) => x), at.map(([, y]) => y)]
+  const endOf = (i: number) => (figure.star[i] >= 0 ? reach(figure.star[i]) : 0) + LINE_LOOK.gap * k
+  return Array.from({ length: figure.segments.length >> 1 }, (_, s) => {
+    const [a, b] = [figure.segments[s * 2], figure.segments[s * 2 + 1]]
+    return segmentsOf(routeLeg(figure, px, py, a, b, endOf(a), endOf(b), k) ?? [])
+  }).flat()
+}
+
 /** 星座在屏幕上的外框。 */
 export function figureBox(figure: SceneFigure, frame: Pick<SceneFrame, 'ox' | 'oy' | 'scale' | 'galaxyShift'>) {
   const shift = figure.galaxy >= 0 ? (frame.galaxyShift?.[figure.galaxy] ?? 0) : 0

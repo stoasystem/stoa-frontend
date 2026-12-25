@@ -316,6 +316,11 @@ export type SceneFrame = {
    */
   choice?: { marks: readonly RouteMark<number>[]; shares: ReadonlyMap<number, number>; follow: number }
   /**
+   * 一座星座正被拖着、归位或转到旁边一座：`nebula` 是要停的那座，其余是它停下时的画面（星位、比例），星名按那时排好，
+   * 跟着自己的星走。这期间不写区名。没有在转时不给。
+   */
+  travel?: { nebula: number; x: Float32Array; y: Float32Array; ox: number; oy: number; scale: number; glyphSize: number }
+  /**
    * 卡 139 补：第 1 级（转盘正中的星座）与第 2 级（对准的星座）里眼下该去的那颗星（regions.ts 的 nextStarOf），
    * 名字写成「下一步：名字」，以及它有多显；没有为 undefined。
    */

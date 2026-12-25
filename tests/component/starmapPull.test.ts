@@ -6,7 +6,7 @@ import { subjectRegionProgress } from '@/features/starmap/constellation/regions'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { subjectOfNebula } from '@/features/starmap/model/starMap'
 import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
-import type { SceneFrame, StarMapRenderer } from '@/features/starmap/render/types'
+import type { SceneData, SceneFrame, StarMapRenderer } from '@/features/starmap/render/types'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import type { LayerTarget } from '@/features/starmap/view/layers'
 import { LEVELS } from '@/features/starmap/view/semanticZoom'
@@ -29,7 +29,8 @@ function sky({ reducedMotion = false, size = 'wide' as Size, region = REGION, fr
   const counter: CanvasCounter = { drawImage: 0, filterSets: 0, texts: [] }
   const real = createCanvas2DRenderer(fakeCanvas(counter), { createCanvas: (w, h) => fakeCanvas(counter, w, h) })!
   let frame: SceneFrame | null = null
-  const renderer: StarMapRenderer = { ...real, draw: (next) => { frame = next; real.draw(next) } }
+  let scene: SceneData | null = null
+  const renderer: StarMapRenderer = { ...real, setData: (next) => { scene = next; real.setData(next) }, draw: (next) => { frame = next; real.draw(next) } }
   const clock = fakeClock()
   const asked: LayerTarget[] = []
   const engine: StarMapEngine = new StarMapEngine({
@@ -39,7 +40,7 @@ function sky({ reducedMotion = false, size = 'wide' as Size, region = REGION, fr
   })
   const width = size === 'wide' ? 1440 : 390
   if (size === 'wide') engine.setViewport(1440, 900, 1, { top: 76, bottom: 110, panels: { card: 384, inset: 64 } })
-  else engine.setViewport(390, 844, 1, { top: 270, bottom: 170 })
+  else engine.setViewport(390, 844, 1, { top: 270, bottom: 170, sheet: 240 })
   engine.setData(shown, { layer: 'map' })
   const settle = () => { for (let i = 0; i < 40; i += 1) clock.advance(50) }
   settle()
@@ -58,7 +59,11 @@ function sky({ reducedMotion = false, size = 'wide' as Size, region = REGION, fr
     if (rest) clock.advance(300)
     if (up) engine.pointerUp(1, from.x + dx, from.y + dy)
   }
-  return { engine, clock, settle, enter, asked, place, drag, from, width, frame: () => frame! }
+  /** Where each star's name stands from its star, by the star. */
+  const names = () => new Map((real.stats.starNames ?? []).map((box) => [scene!.names[box.star], { dx: box.x0 - frame!.x[box.star], dy: box.y0 - frame!.y[box.star], alpha: box.alpha }]))
+  /** The large names under constellations. */
+  const regions = () => (real.stats.nebulaNames ?? []).filter((box) => box.alpha > 0.001).map((box) => scene!.nebulae[box.nebula].topicId)
+  return { engine, clock, settle, enter, asked, place, drag, from, width, frame: () => frame!, names, regions }
 }
 type Sky = ReturnType<typeof sky>
 const near = (now: { x: number; y: number }[], then: { x: number; y: number }[], digits = 0) =>
@@ -164,6 +169,44 @@ it('caught on its way to the neighbour and pulled back, it is the first one agai
   s.settle()
   expect(s.asked.map((each) => 'nebulaId' in each && each.nebulaId)).toEqual([NEXT, REGION])
   near(s.place(), before, 1)
+})
+
+describe.each(['wide', 'phone'] as const)('names while a constellation goes, %s', (size) => {
+  /** Every frame until it rests: no large name comes in, and no star's name changes its place by its star. */
+  const watch = (s: Sky, go: () => void) => {
+    let last = s.names()
+    const hops: string[] = []
+    const named = new Set<string>()
+    const look = () => {
+      const now = s.names()
+      for (const [star, at] of now) {
+        const was = last.get(star)
+        if (was && was.alpha > 0.05 && at.alpha > 0.05 && Math.hypot(at.dx - was.dx, at.dy - was.dy) > 4) hops.push(`${star} ${Math.round(at.dx - was.dx)},${Math.round(at.dy - was.dy)}`)
+      }
+      for (const id of s.regions()) named.add(id)
+      last = now
+    }
+    go()
+    look()
+    for (let i = 0; i < 120; i += 1) { s.clock.advance(16); look() }
+    return { hops, named: [...named], names: last }
+  }
+  const moves: [string, (s: Sky) => void][] = [
+    ['turned to the next', (s) => s.drag(-s.width * 0.4)],
+    ['turned to the one before', (s) => s.drag(s.width * 0.4)],
+    ['returned', (s) => s.drag(-60)],
+    ['swiped', (s) => { for (let i = 0; i < 4; i += 1) s.engine.swipeBy(60) }],
+    ['caught and pulled back', (s) => { s.drag(-s.width * 0.4); s.clock.advance(60); s.engine.pointerDown(2, 100, s.from.y); for (let i = 1; i <= 10; i += 1) { s.engine.pointerMove(2, 100 + s.width * 0.07 * i, s.from.y); s.clock.advance(16) } s.clock.advance(300); s.engine.pointerUp(2, 100 + s.width * 0.7, s.from.y) }],
+    ['gone to by the pager', (s) => s.engine.setTarget({ layer: 'nebula', nebulaId: NEXT })],
+  ]
+  it.each(moves)('%s: no large name, no name hops', (_, go) => {
+    for (const region of [REGION, ROW[ROW.indexOf(REGION) + 1], ROW[3], ROW[8], ROW[16]]) {
+      const s = sky({ size, region })
+      const seen = watch(s, () => go(s))
+      expect(seen.named, region).toEqual([])
+      expect(seen.hops, region).toEqual([])
+    }
+  })
 })
 
 describe('a sideways swipe on a trackpad', () => {

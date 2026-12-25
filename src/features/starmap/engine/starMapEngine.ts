@@ -579,6 +579,11 @@ export class StarMapEngine {
   /** 整座星座看得全时，被手或触控板拖着、松手后归位或转到旁边一座：偏离取景处多少在 `pull` 里，seat 是取景，region 是要停的那座。 */
   private readonly pull = createPull('neighbour')
   private pullOn: { seat: View; region: number; wheel: boolean } | null = null
+  /** 从一座飞到另一座（底部导航）：要去的那座；飞行一停就不算。 */
+  private passing = -1
+  /** 要停的那座停下时的星位（`SceneFrame.travel`）。 */
+  private seatX = new Float32Array(0)
+  private seatY = new Float32Array(0)
   /** 放大后拖动时，画面里要留住的那座。 */
   private panRegion = -1
   /** 触控板横推：累计 deltaX、上一次的时间、本次手势是否已转过一座。 */
@@ -1062,6 +1067,7 @@ export class StarMapEngine {
       }
       const flightMs = doubleTapped ? LEVELS.flyMs : target.layer === 'map' && target.flightMs ? target.flightMs : ZOOM.flightMs
       this.panTo(aim(), flightMs, aim)
+      if (this.figured && this.level >= 2 && previous.layer !== 'map' && target.layer === 'nebula' && previous.nebulaId !== target.nebulaId) this.passing = this.nebulaIndex.get(target.nebulaId) ?? -1
     }
     this.l3Pending = null
     this.positionsStale = true
@@ -1456,6 +1462,7 @@ export class StarMapEngine {
     this.inertia.stop()
     this.zoomGlide = null
     this.pullOn = null
+    this.passing = -1
     const now = this.now()
     if (!this.drewFirstFrame || this.policy.layerTransition === 'crossfade') {
       if (this.drewFirstFrame) {
@@ -2214,10 +2221,10 @@ export class StarMapEngine {
   }
 
   /** #873：天区 n 此刻该竖向拉开几倍：手机进了星座，几行的路线占满取景区的高，行距不超过 rowPx。 */
-  private stretchGoal(n: number): number {
+  private stretchGoal(n: number, level = this.level): number {
     const box = this.regionBoxes[n]
     const [gap, span] = [this.rowGap[n], this.rowSpan[n]]
-    if (!box || !(gap > 0) || this.level < 2 || !this.phone()) return 1
+    if (!box || !(gap > 0) || level < 2 || !this.phone()) return 1
     const star = this.target.layer === 'star' && this.nebulaIds[n] === this.target.nebulaId
     const room = clusterRoom(this.viewport, star ? 'star' : 'nebula')
     const scale = baseScale(this.viewport, this.bounds) * (star ? this.chosenK() : this.fitK(n))
@@ -3725,6 +3732,31 @@ export class StarMapEngine {
     return { target, missing, edges, amount: this.pathAmount }
   }
 
+  /** 拖着、归位、转到旁边一座时：要停的那座停下时的画面。 */
+  private travelFrame(): SceneFrame['travel'] {
+    const flight = this.transition
+    const passing = this.passing >= 0 && flight?.kind === 'zoom'
+    const nebula = this.pullOn ? this.pullOn.region : passing ? this.passing : -1
+    const scene = this.scene
+    if (nebula < 0 || !scene || !this.figured) return undefined
+    const seat = this.pullOn ? this.pullOn.seat : this.ringSafe((flight as { flight: (t: number) => View }).flight(1))
+    const t = transformOf(seat, this.viewport, this.bounds)
+    const turn = this.wrap > 0 ? nearestCopy(this.regionCx[nebula], seat.cx, this.wrap) - this.regionCx[nebula] : 0
+    const rows = this.stretchGoal(nebula, 2) - 1
+    if (this.seatX.length !== scene.count) {
+      this.seatX = new Float32Array(scene.count)
+      this.seatY = new Float32Array(scene.count)
+    }
+    this.seatX.set(this.x)
+    this.seatY.set(this.y)
+    for (let i = 0; i < scene.count; i += 1) {
+      if (scene.nebula[i] !== nebula) continue
+      this.seatX[i] = t.ox + (scene.mapX[i] + turn) * t.scale
+      this.seatY[i] = t.oy + (scene.mapY[i] + this.rowOff[i] * rows) * t.scale
+    }
+    return { nebula, x: this.seatX, y: this.seatY, ox: t.ox + turn * t.scale, oy: t.oy, scale: t.scale, glyphSize: glyphSizeFor(t.scale, this.spacing) }
+  }
+
   /** What the renderer draws this frame: every reveal a continuous function of the zoom (#134). */
   private frameState(
     t: { scale: number; ox: number; oy: number },
@@ -3806,6 +3838,7 @@ export class StarMapEngine {
       wholeMap: target.layer === 'map',
       focusStar,
       choice: this.figured ? this.choiceFrame(chosenStar >= 0 ? -1 : focusStar) : undefined,
+      travel: this.travelFrame(),
       nextName: this.nextName(),
       titledNebula: this.titledRegion(),
       labelFont: { ready: this.labelFont.ready, epoch: this.labelFont.epoch },
