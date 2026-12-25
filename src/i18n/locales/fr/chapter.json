@@ -102,6 +102,10 @@
     "missing": "Cette leçon est introuvable.",
     "next": "Question suivante",
     "notQuite": "Pas tout à fait",
+    "passage": {
+      "hide": "Masquer le texte",
+      "show": "Afficher le texte"
+    },
     "order": {
       "available": "Touche-les dans le bon ordre",
       "chosen": "Ton ordre",
