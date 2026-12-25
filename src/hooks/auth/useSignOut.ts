@@ -12,6 +12,7 @@ import { forgetCheckoutOperation } from '@/services/billing/billingApi'
 import { loginEmailState } from '@/lib/loginEmailState'
 import { logger } from '@/services/logging/logger'
 import { resetAsk } from '@/store/askStore'
+import { resetGuide } from '@/store/guideStore'
 import { currentSessionToken, trackPendingLogout, useAuthStore } from '@/store/authStore'
 
 // The upload hand-off that carried an attachment into the assistant went with
@@ -121,6 +122,8 @@ export function useSignOut() {
     resetAsk()
     clearPendingMessages()
     clearAskQuote()
+    // Murmi's guide where this person left it (#787); their progress stays in their own key.
+    resetGuide()
     // A checkout started here, and the analytics session, are this person's
     // too (#34).
     forgetCheckoutOperation()

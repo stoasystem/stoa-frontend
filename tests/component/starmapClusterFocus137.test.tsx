@@ -27,6 +27,7 @@ import { getKnowledgeMap } from '@/services/practice/practiceApi'
 import { useAuthStore } from '@/store/authStore'
 import type { KnowledgeMapResponse } from '@/types/practice'
 import { fakeClock, recordingRenderer, THEME } from './starmapHarness'
+import { guideAlreadyOver } from '../fakes/guide'
 
 vi.mock('@/services/analytics/analyticsClient', () => ({ trackEvent: vi.fn() }))
 vi.mock('@/services/practice/practiceApi', async (importOriginal) => ({
@@ -34,7 +35,7 @@ vi.mock('@/services/practice/practiceApi', async (importOriginal) => ({
   getKnowledgeMap: vi.fn(),
 }))
 
-/** The real mathematics knowledge base as the backend sends it: 98 stars in seven topics. */
+/** The real mathematics knowledge base as the backend sends it: 101 stars in seven topics. */
 function knowledgeBaseSky(): KnowledgeMapResponse {
   const map = demoClusterMap('en')
   return {
@@ -51,6 +52,7 @@ const CLUSTERS = CLUSTER_TABLE.filter((d) => d.clusterId.startsWith('math-')).ma
 
 beforeEach(async () => {
   await i18n.changeLanguage('en')
+  guideAlreadyOver('u-1')
 })
 
 afterEach(async () => {
@@ -59,10 +61,10 @@ afterEach(async () => {
 })
 
 describe('the read model places the sky as star clusters', () => {
-  it('gathers mathematics into twenty-three regions, every star in one, named in the language on screen', () => {
+  it('gathers mathematics into thirty regions, every star in one, named in the language on screen', () => {
     const map = projectStarMap(knowledgeBaseSky(), { subjectId: 'math', language: 'en' })
     expect(map.nebulae.map((nebula) => nebula.topicId)).toEqual(CLUSTERS)
-    expect(map.stars).toHaveLength(98)
+    expect(map.stars).toHaveLength(101)
     expect(map.stars.every((star) => CLUSTERS.includes(star.nebulaId))).toBe(true)
     expect(map.nebulae.slice(0, 4).map((nebula) => nebula.name)).toEqual(['Numbers to 1000: place value, adding and subtracting', 'Multiplying, dividing and the rules of arithmetic', 'Patterns, logic and counting', 'Quantities: length, weight, time and money'])
     const de = projectStarMap(knowledgeBaseSky(), { subjectId: 'math', language: 'de' })

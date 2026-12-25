@@ -441,6 +441,9 @@
     },
     "classroom": {
       "title": "Classe"
+    },
+    "classroomDemo": {
+      "title": "Classe dimostrativa"
     }
   },
   "state": {

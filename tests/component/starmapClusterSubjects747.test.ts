@@ -1,6 +1,6 @@
 /*
  * Star clusters for every subject of the knowledge base (#747), since card 137
- * the constellation regions: 70 regions over mathematics, physics, German and
+ * the constellation regions: 71 regions over mathematics, physics, German and
  * English. The table covers the knowledge base unit by unit, every region's
  * route runs in star order as one main line, and is cut into chapters
  * automatically.
@@ -22,11 +22,11 @@ const regionsOf = (subject: DemoClusterSubject) => CLUSTER_TABLE.filter((d) => d
 
 describe('the cluster table', () => {
   it('puts every knowledge point of the knowledge base in exactly one region', () => {
-    expect(CLUSTER_TABLE).toHaveLength(70)
+    expect(CLUSTER_TABLE).toHaveLength(71)
     const listed = CLUSTER_TABLE.flatMap((d) => d.unitIds ?? [])
     expect(new Set(listed).size).toBe(listed.length)
     for (const star of KNOWLEDGE_BASE) expect(CLUSTER_TABLE.filter((d) => d.unitIds?.includes(star.unitId)), star.unitId).toHaveLength(1)
-    expect(listed).toHaveLength(268)
+    expect(listed).toHaveLength(271)
     expect(listed.filter((unitId) => !subjectOfUnit.has(unitId))).toEqual([])
   })
 
@@ -47,8 +47,8 @@ describe('the cluster table', () => {
 
   it('knows the topics of physics, German and English by the backend’s names', () => {
     expect(KNOWLEDGE_BASE_TOPICS.map((t) => t.subjectId).filter((s, i, all) => all.indexOf(s) === i)).toEqual(['english', 'physics', 'german'])
-    expect(SUBJECTS.map((s) => knowledgeBaseOf(s).length)).toEqual([98, 35, 52, 83])
-    expect(SUBJECTS.map((s) => regionsOf(s).length)).toEqual([29, 10, 11, 20])
+    expect(SUBJECTS.map((s) => knowledgeBaseOf(s).length)).toEqual([101, 35, 52, 83])
+    expect(SUBJECTS.map((s) => regionsOf(s).length)).toEqual([30, 10, 11, 20])
   })
 })
 

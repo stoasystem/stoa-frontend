@@ -64,6 +64,11 @@ export type Surface = {
    */
   guide?: 'fresh'
   /**
+   * Murmi's guide (#787): `auto`, never started, so it starts by itself for a newcomer on the star map; or
+   * `<stage>[.<step>]`, started there. Without it the guide counts as started, and stays in the help star.
+   */
+  guideStage?: string
+  /**
    * The demo backend from its opening state on every load, whatever an earlier surface left in
    * this tab (a newcomer's sky and profile with no year group, lessons done): as `fresh=1`.
    */
@@ -253,6 +258,51 @@ export const SURFACES: readonly Surface[] = [
     sky: 'knowledge-base',
     guide: 'fresh',
     readyWhen: '[data-cluster-landing] [data-shown]',
+  },
+  // Murmi's guide (#787), from the start of each of its four parts. The first starts by itself, as for a
+  // newcomer on their first star map; the others as the help star's panel starts them.
+  {
+    id: 'guide-map',
+    label: 'Guide · 1 the star map (newcomer, starts by itself)',
+    path: (points) => withPoints('/map/math', points),
+    signedIn: true,
+    stars: true,
+    demo: 'newcomer',
+    grade: 'grade_9_secondary',
+    sky: 'knowledge-base',
+    guideStage: 'auto',
+    fresh: true,
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  {
+    id: 'guide-ask',
+    label: 'Guide · 2 asking a question',
+    path: (points) => withPoints('/map/math', points),
+    signedIn: true,
+    stars: true,
+    guideStage: 'ask',
+    fresh: true,
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  {
+    id: 'guide-classroom',
+    label: 'Guide · 3 a teacher and the classroom',
+    path: (points) => withPoints('/map/math', points),
+    signedIn: true,
+    stars: true,
+    guideStage: 'classroom',
+    fresh: true,
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  {
+    id: 'guide-advanced',
+    label: 'Guide · 4 whiteboard and reviews',
+    path: (points) => withPoints('/map/math', points),
+    signedIn: true,
+    stars: true,
+    guideStage: 'advanced',
+    fresh: true,
+    readyWhen: '[data-guide-bubble] [data-shown]',
   },
   // A newcomer's first chapter: Murmi on the stop to go on from (2026-12, step 5).
   {

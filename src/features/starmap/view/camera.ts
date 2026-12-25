@@ -26,7 +26,7 @@ export type Viewport = { width: number; height: number; top?: number; bottom?: n
  * 手机第 2 级另有量到的页头下沿（离画布上沿）与星座导航上沿（离画布下沿），路线占满两者之间（#873）；没量到时按 CLUSTER_FRAME.phone 估。
  * aside：矮屏（手机横放）页头底下没有地方，路线改在页头旁边：量到的那一块，离画布左、上、右、下的位置。
  */
-export type ClusterPanels = { card: number; inset: number; head?: number; nav?: number; aside?: { left: number; top: number; right: number; bottom: number } }
+export type ClusterPanels = { card: number; inset: number; head?: number; nav?: number; aside?: { left: number; top: number; right: number; bottom: number }; guide?: { top: number; bottom: number } }
 
 /** The height left for the map between the page's own controls. */
 export function usableHeight({ height, top = 0, bottom = 0 }: Viewport): number {
