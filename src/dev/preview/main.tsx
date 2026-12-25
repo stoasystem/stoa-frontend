@@ -112,6 +112,15 @@ async function start() {
   const reading = i18n.resolvedLanguage ?? i18n.language
   setDemoLanguage(isSupportedLanguage(reading) ? reading : 'en')
   if (fresh) resetDemoServer()
+  {
+    // The demo student's tier as on a return visit, so the preview does not open in the other one until the profile is read (#903).
+    const [{ rememberTier }, { demoProfileNow }, { DEMO_STUDENT_ID }] = await Promise.all([
+      import('@/features/interfaceTier/interfaceTier'),
+      import('@/dev/preview/demoSource'),
+      import('@/dev/demo/data/student'),
+    ])
+    rememberTier(DEMO_STUDENT_ID, demoProfileNow())
+  }
   if (newcomer) startAsNewcomer(fresh)
   if (knowledgeBaseNewcomer) startOnKnowledgeBase()
   // A newcomer whose profile already says the year group (and mathematics): "About you" does not ask.

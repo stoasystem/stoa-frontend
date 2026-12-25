@@ -5,7 +5,7 @@ import { Murmi } from '@/components/brand/Murmi'
 import { cn } from '@/lib/utils'
 
 /** The one thing to do: a way to somewhere, or something done here. */
-export type MurmiSaysAction = { label: string } & ({ to: string; onClick?: () => void } | { to?: undefined; onClick: () => void })
+export type MurmiSaysAction = { label: string } & ({ to: string; /** The router state it goes with. */ state?: unknown; onClick?: () => void } | { to?: undefined; onClick: () => void })
 
 /**
  * Murmi, large, and what it says (#902): a title, a line and the one thing to
@@ -53,7 +53,7 @@ export function MurmiSays({
             className="w-full max-w-full whitespace-normal text-center font-extrabold leading-tight @lg:w-auto"
             style={{ height: 'auto', minHeight: BUTTON_SIZES.huge.height, paddingBlock: `calc(10px + ${OPTICAL_PAD_TOP}) 10px` }}
           >
-            {action.to !== undefined ? <Link to={action.to}>{action.label}</Link> : action.label}
+            {action.to !== undefined ? <Link to={action.to} state={action.state}>{action.label}</Link> : action.label}
           </Button>
         </div>
       </div>
