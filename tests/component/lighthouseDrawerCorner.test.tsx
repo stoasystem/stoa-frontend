@@ -15,7 +15,7 @@ import { withDemoYears } from '@/dev/demo/mapYears'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { StarMapView } from '@/features/starmap/components/StarMapView'
 import { MapExtrasValue } from '@/features/starmap/fold/mapExtras'
-import { GUIDE_SEEN_KEY } from '@/features/starmap/lighthouse/LighthousePanel'
+import { GUIDE_SEEN_KEY, LighthousePanel } from '@/features/starmap/lighthouse/LighthousePanel'
 import { LighthouseServerProvider } from '@/features/starmap/lighthouse/lighthouseServer'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import i18n from '@/i18n'
@@ -40,6 +40,11 @@ let STAGE = PHONE
 /** As high as the chat would have the drawer. */
 let drawerHeight = 220
 let treeBottom = TREE_BOTTOM
+/** The lighthouse's button and "one at a time" over each other. */
+let columnHeight = 86
+/** Everything said so far, and how far down it is scrolled. */
+const CHAT_LENGTH = 900
+let scrolled = new WeakMap<Element, number>()
 let resized: Array<{ callback: () => void; element: Element }> = []
 
 /** A corner control, laid out from its style as the browser would: `bottom` from the stage's bottom edge. */
@@ -57,6 +62,8 @@ beforeEach(async () => {
   STAGE = PHONE
   drawerHeight = 220
   treeBottom = TREE_BOTTOM
+  columnHeight = 86
+  scrolled = new WeakMap()
   resized = []
   vi.stubGlobal(
     'ResizeObserver',
@@ -74,7 +81,7 @@ beforeEach(async () => {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const element = this as HTMLElement
     if (element.matches('[data-starmap-zoom]')) return control(element, 90, 16, 96)
-    if (element.matches('[data-starmap-view-toggle]')) return control(element, 86, 16, 0)
+    if (element.matches('[data-starmap-view-toggle]')) return control(element, columnHeight, 16, 0)
     if (element.matches('[data-lighthouse-guide]')) {
       // Folded, the bar ends before the column; then only Murmi is left.
       if (element.hasAttribute('data-tucked')) return new DOMRect(12, treeBottom - 56, 52, 52)
@@ -97,7 +104,19 @@ beforeEach(async () => {
     return this.matches('[data-lighthouse-guide] form') ? CHROME - 40 + Math.max(CHAT_LEAST, chat(this)) : 0
   })
   vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(function (this: Element) {
+    if (this.matches('[data-lighthouse-log]')) return Math.max(CHAT_LEAST, chat(this as HTMLElement))
     return this.matches('[data-constellation-tree]') ? treeBottom - TREE_TOP : 0
+  })
+  vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (this: Element) {
+    return this.matches('[data-lighthouse-log]') ? CHAT_LENGTH : 0
+  })
+  // Held between the first line and the last, as the browser holds it.
+  const held = (element: Element, top: number) => Math.max(0, Math.min(top, element.scrollHeight - element.clientHeight))
+  vi.spyOn(Element.prototype, 'scrollTop', 'get').mockImplementation(function (this: Element) {
+    return held(this, scrolled.get(this) ?? 0)
+  })
+  vi.spyOn(Element.prototype, 'scrollTop', 'set').mockImplementation(function (this: Element, top: number) {
+    scrolled.set(this, held(this, top))
   })
   // jsdom has no stylesheet: the class's own height.
   const look = window.getComputedStyle.bind(window)
@@ -144,6 +163,19 @@ const grow = (height: number) => {
   drawerHeight = height
   act(() => resized.filter((one) => one.element === guide()).forEach((one) => one.callback()))
 }
+/** The browser's word that the drawer's room changed. */
+const turn = (stage: typeof PHONE, bottom: number) => {
+  STAGE = stage
+  treeBottom = bottom
+  act(() => resized.filter((one) => one.element.matches('[data-constellation-tree]')).forEach((one) => one.callback()))
+}
+const chatLog = () => $('[data-lighthouse-log]')!
+/** How much of the chat is still under what is shown: 0 at its newest line. */
+const below = () => chatLog().scrollHeight - chatLog().clientHeight - chatLog().scrollTop
+const scrollTo = (top: number) => {
+  chatLog().scrollTop = top
+  fireEvent.scroll(chatLog())
+}
 const drawerTop = () => guide()!.getBoundingClientRect().top
 const place = () => [zoom(), column()].map((element) => [element.style.bottom, element.style.right, element.style.visibility])
 
@@ -184,6 +216,21 @@ describe('the corner buttons and the phone’s lighthouse drawer', () => {
     expect(beside.right).toBeLessThan(pair.left)
     expect(beside.bottom).toBeLessThan(drawerTop())
     expect($('[data-lighthouse-log]')).toHaveClass('min-h-24', 'overflow-y-auto')
+  })
+
+  it('have room for the taller of the two: a column higher than the pair stops the drawer sooner, and stays out of it', async () => {
+    await draw()
+    open()
+    grow(610)
+    const most = parseFloat(guide()!.style.maxHeight)
+    columnHeight = 130
+    grow(611)
+    expect(parseFloat(guide()!.style.maxHeight)).toBe(most - 40)
+    const beside = column().getBoundingClientRect()
+    expect(beside.right).toBeLessThan(zoom().getBoundingClientRect().left)
+    expect(beside.top).toBe(STAGE.top + TOP_LINE)
+    expect(drawerTop() - beside.bottom).toBe(8)
+    expect(column().style.visibility).toBe('')
   })
 
   it('are there from the first frame when a long chat is opened again', async () => {
@@ -232,11 +279,6 @@ describe('the corner buttons and the phone’s lighthouse drawer', () => {
     await draw()
     open()
     grow(610)
-    const turn = (stage: typeof PHONE, bottom: number) => {
-      STAGE = stage
-      treeBottom = bottom
-      act(() => resized.filter((one) => one.element.matches('[data-constellation-tree]')).forEach((one) => one.callback()))
-    }
     turn(LOW, LOW_BOTTOM)
     expect(guide()!.style.maxHeight).toBe('')
     expect(zoom().style.visibility).toBe('hidden')
@@ -306,5 +348,83 @@ describe('the corner buttons and the phone’s lighthouse drawer', () => {
     expect(place()).toEqual(before)
     fireEvent.click($('[data-lighthouse-later]')!)
     expect(place()).toEqual(before)
+  })
+})
+
+describe('the chat in the phone’s lighthouse drawer', () => {
+  /** 375 x 667: the drawer stops sooner. */
+  const SHORT = { left: 0, top: 44, width: 375, height: 623 }
+  const SHORT_BOTTOM = 519
+
+  it('is at its newest line when a long one is opened again', async () => {
+    await draw()
+    open()
+    grow(610)
+    scrollTo(0)
+    fireEvent.click($('[data-lighthouse-later]')!)
+    open()
+    expect(below()).toBe(0)
+  })
+
+  it('is at its newest line when it is unfolded', async () => {
+    await draw()
+    open()
+    grow(610)
+    fireEvent.change($('#starmap-lighthouse-input')!, { target: { value: 'music' } })
+    fireEvent.submit($('#starmap-lighthouse-input')!.closest('form')!)
+    await waitFor(() => expect($('[data-lighthouse-card] button')).not.toBeNull())
+    fireEvent.click($('[data-lighthouse-card] button')!)
+    await waitFor(() => expect(guide()).toHaveAttribute('data-peek'))
+    fireEvent.click([...guide()!.querySelectorAll('button')].find((one) => !one.matches('[data-lighthouse-later]'))!)
+    expect(guide()).not.toHaveAttribute('data-peek')
+    expect(below()).toBe(0)
+  })
+
+  it('stays at its newest line as its room gets lower, step by step', async () => {
+    await draw()
+    open()
+    grow(610)
+    expect(below()).toBe(0)
+    turn({ ...PHONE, height: 700 }, 596)
+    expect(below()).toBe(0)
+    // The word of that scroll comes only once the next step has taken more of the chat: nobody scrolled up.
+    STAGE = SHORT
+    treeBottom = SHORT_BOTTOM
+    guide()!.style.maxHeight = '230px'
+    expect(below()).toBeGreaterThan(0)
+    fireEvent.scroll(chatLog())
+    turn(SHORT, SHORT_BOTTOM)
+    expect(below()).toBe(0)
+  })
+
+  it('leaves the student at the older line they scrolled up to, until they are back at the end', async () => {
+    await draw()
+    open()
+    grow(610)
+    scrollTo(120)
+    turn(SHORT, SHORT_BOTTOM)
+    expect(chatLog().scrollTop).toBe(120)
+    fireEvent.change($('#starmap-lighthouse-input')!, { target: { value: 'mu' } })
+    expect(chatLog().scrollTop).toBe(120)
+    turn(PHONE, TREE_BOTTOM)
+    scrollTo(CHAT_LENGTH)
+    turn(SHORT, SHORT_BOTTOM)
+    expect(below()).toBe(0)
+  })
+})
+
+describe('how high the panel may reach', () => {
+  it.each([['is not measured on a wide screen', true], ['is measured for the phone’s drawer', false]])('%s', async (_, wide) => {
+    const ceiling = vi.fn(() => null)
+    const corner = { host: null, buttonClass: '', place: vi.fn(), ceiling }
+    render(
+      <I18nextProvider i18n={i18n}>
+        <LighthouseServerProvider value={fakeLighthouseServer()}>
+          <LighthousePanel targets={new Map()} lighthouses={[]} onSaved={vi.fn()} open onOpenChange={vi.fn()} wide={wide} reducedMotion corner={corner} />
+        </LighthouseServerProvider>
+      </I18nextProvider>,
+    )
+    fireEvent.change($('#starmap-lighthouse-input')!, { target: { value: 'music' } })
+    expect(ceiling.mock.calls.length > 0).toBe(!wide)
   })
 })
