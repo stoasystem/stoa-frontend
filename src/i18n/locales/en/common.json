@@ -309,7 +309,8 @@
       "withdrawn": "Withdrawn by the student"
     },
     "openLabel": "Notifications",
-    "openLabelUnread": "Notifications, {{count}} unread",
+    "openLabelUnread_one": "Notifications, {{count}} unread",
+    "openLabelUnread_other": "Notifications, {{count}} unread",
     "subtitle": "Updates about your questions, practice, and teacher requests.",
     "subtitleByRole": {
       "admin": "Operational messages and updates about your account.",
@@ -321,7 +322,8 @@
     },
     "title": "Notifications",
     "unavailable": "Notifications are unavailable.",
-    "unread": "{{count}} unread"
+    "unread_one": "{{count}} unread",
+    "unread_other": "{{count}} unread"
   },
   "organizationHome": {
     "description": "Learning across your organization, and the practice assigned to it.",
@@ -517,7 +519,7 @@
       "title": "Chapter"
     },
     "cluster": {
-      "title": "Learning route"
+      "title": "Constellation"
     },
     "home": {
       "title": "Your star map"

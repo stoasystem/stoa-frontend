@@ -49,6 +49,7 @@ export const AskQuickReplies = memo(function AskQuickReplies({
           key={`${index}:${reply}`}
           variant="tinted"
           size="small"
+          reach
           disabled={disabled}
           // A click the keyboard made carries no pointer press count.
           onClick={(event) => onReply(reply, event.detail === 0)}

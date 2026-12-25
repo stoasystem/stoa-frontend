@@ -28,7 +28,7 @@ export function TeacherNotificationSettingsCard() {
     <div className="flex flex-col gap-2">
       <Group title={t('profile.notifications.title')}>
         {query.isLoading && <Row compact title={t('profile.notifications.loading')} />}
-        {query.isError && (
+        {query.isError && !query.data && (
           <div className="px-4 py-3">
             <TeacherLoadError message={t('profile.notifications.unavailable')} query={query} />
           </div>

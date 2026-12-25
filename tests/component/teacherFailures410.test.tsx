@@ -140,6 +140,10 @@ describe('a read that fails', () => {
   it('is an alert on the profile', async () => {
     vi.mocked(teacherApi.getTeacherProfile).mockRejectedValue(new ApiError('boom', { status: 500 }))
     renderAt('/teacher/profile', <TeacherProfilePage />)
-    expect(await screen.findByRole('alert')).toHaveTextContent(de.profile.loadFailed)
+    // The notification card under the profile reads on its own and can fail
+    // first, so the profile's alert is looked for among every alert on the page.
+    await waitFor(() =>
+      expect(screen.getAllByRole('alert').map((alert) => alert.textContent).join('\n')).toContain(de.profile.loadFailed),
+    )
   })
 })

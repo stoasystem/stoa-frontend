@@ -31,7 +31,7 @@
     "firstVisit": "Schliess diese Stationen ab, dann leuchtet der Stern."
   },
   "quiz": {
-    "askOff": "Während des Quiz ist Ask ausgeschaltet.",
+    "askOff": "Während des Quiz kannst du keine Fragen stellen.",
     "continue": "Weiter",
     "drawing": "Dein Quiz wird zusammengestellt…",
     "failed": {

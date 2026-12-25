@@ -189,8 +189,6 @@ describe('a region on the map route (card 137: no route scene, the same map flow
       accessToken: 'token',
       isAuthenticated: true,
     })
-    // The clusters' hint (#747) has its own tests (starmapClusterGuide747).
-    localStorage.setItem('stoa.starmap.constellationHint.u-1', '1')
   })
 
   async function openAt(path: string) {
@@ -389,9 +387,9 @@ describe('the shell around the map (card 137)', () => {
       const progress = regionProgress(map, node.dataset.treeNode!)
       expect(node.dataset.state).toBe(progress.state)
       expect(node.querySelector('.starmap-tree-planet')?.getAttribute('data-state')).toBe(progress.state)
-      expect(node).toHaveAccessibleName(new RegExp(`^${map.nebulae.find((n) => n.topicId === node.dataset.treeNode)!.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, `))
+      expect(node).toHaveAccessibleName(new RegExp(`^${SHORT_NAMES[node.dataset.treeNode!]!.en!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, `))
     }
-    // 卡 143：节点下写短名，带学习状态的样子；推荐的那座一定写，全名留在无障碍名里。
+    // 卡 143：节点下写短名，带学习状态的样子；推荐的那座一定写。读屏听到的是同一个名字（#878）。
     const labels = [...tree.querySelectorAll<HTMLElement>('[data-tree-name]')]
     expect(labels.length).toBeGreaterThan(1)
     for (const label of labels) {

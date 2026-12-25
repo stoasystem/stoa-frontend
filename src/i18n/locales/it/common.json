@@ -94,7 +94,7 @@
     "contactInfo": "Contatto",
     "copyright": "© 2026 STOA. Tutti i diritti riservati.",
     "description": "Una piattaforma di apprendimento chiara per fare domande, ricevere spiegazioni, seguire i progressi e ottenere supporto da un insegnante qualificato.",
-    "email": "Email",
+    "email": "E-mail",
     "legal": "Link legali",
     "phone": "Telefono",
     "platform": "Piattaforma"
@@ -268,32 +268,32 @@
     "empty": "Ancora nessuna notifica.",
     "events": {
       "helpExpired": {
-        "summary": "La tua richiesta di aiuto a un/a docente è scaduta.",
-        "title": "Nessun/a docente disponibile"
+        "summary": "La tua richiesta di aiuto a un insegnante è scaduta.",
+        "title": "Nessun insegnante disponibile"
       },
       "helpExpiredReturned": {
-        "summary": "La tua richiesta di aiuto a un/a docente è scaduta. L’aiuto di questa settimana ti è stato restituito.",
-        "title": "Nessun/a docente disponibile"
+        "summary": "La tua richiesta di aiuto a un insegnante è scaduta. L’aiuto di questa settimana ti è stato restituito.",
+        "title": "Nessun insegnante disponibile"
       },
       "replyConversation": {
-        "summary": "Il/la tuo/a docente ha risposto nella tua conversazione.",
-        "title": "Il/la tuo/a docente ha risposto"
+        "summary": "Il tuo insegnante ha risposto nella tua conversazione.",
+        "title": "Il tuo insegnante ha risposto"
       },
       "replyQuestion": {
-        "summary": "Il/la tuo/a docente ha risposto alla tua domanda.",
-        "title": "Risposta dal/la tuo/a docente"
+        "summary": "Il tuo insegnante ha risposto alla tua domanda.",
+        "title": "Risposta del tuo insegnante"
       },
       "takeoverConversation": {
-        "summary": "Un/a docente si sta occupando della tua richiesta.",
-        "title": "Un/a docente si è unito/a alla tua conversazione"
+        "summary": "Un insegnante si sta occupando della tua richiesta.",
+        "title": "Un insegnante si è unito alla tua conversazione"
       },
       "takeoverConversationClassroom": {
         "title": "Un insegnante si è unito alla tua conversazione",
         "summary": "Un insegnante ha accettato la tua richiesta. Entra ora in classe."
       },
       "takeoverQuestion": {
-        "summary": "Un/a docente sta lavorando alla tua domanda.",
-        "title": "Un/a docente ha preso la tua domanda"
+        "summary": "Un insegnante sta lavorando alla tua domanda.",
+        "title": "Un insegnante ha preso la tua domanda"
       }
     },
     "itemStatus": {
@@ -309,7 +309,9 @@
       "withdrawn": "Ritirata dallo studente"
     },
     "openLabel": "Notifiche",
-    "openLabelUnread": "Notifiche, {{count}} da leggere",
+    "openLabelUnread_one": "Notifiche, {{count}} da leggere",
+    "openLabelUnread_many": "Notifiche, {{count}} da leggere",
+    "openLabelUnread_other": "Notifiche, {{count}} da leggere",
     "subtitle": "Novità sulle tue domande, sugli esercizi e sulle richieste agli insegnanti.",
     "subtitleByRole": {
       "admin": "Messaggi operativi e novità sull’account.",
@@ -321,7 +323,9 @@
     },
     "title": "Notifiche",
     "unavailable": "Le notifiche non sono disponibili.",
-    "unread": "{{count}} da leggere"
+    "unread_one": "{{count}} da leggere",
+    "unread_many": "{{count}} da leggere",
+    "unread_other": "{{count}} da leggere"
   },
   "organizationHome": {
     "description": "L’apprendimento nella tua organizzazione e gli esercizi assegnati.",
@@ -517,7 +521,7 @@
       "title": "Capitolo"
     },
     "cluster": {
-      "title": "Percorso di apprendimento"
+      "title": "Costellazione"
     },
     "home": {
       "title": "La tua mappa stellare"
@@ -575,7 +579,7 @@
     }
   },
   "usagePeriod": {
-    "paused": "Il tuo periodo di utilizzo è terminato: fare domande e chiedere a un docente sono in pausa. La cronologia e gli esercizi restano disponibili.",
+    "paused": "Il tuo periodo di utilizzo è terminato: fare domande e chiedere a un insegnante sono in pausa. La cronologia e gli esercizi restano disponibili.",
     "renewal": {
       "parent": "Chiedi a un genitore di rinnovarlo.",
       "contact": "Per rinnovarlo, scrivi a STOA: <email>{{email}}</email>",

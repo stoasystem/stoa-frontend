@@ -383,10 +383,10 @@ export function ConstellationTree({
   const hasFoundations = placed.folded > 0
   const horizonById = new Map(horizons.map((h) => [h.chapterId, h]))
   const nebulaOf = (id: string) => map.nebulae.find((n) => n.topicId === id)
-  const name = (id: string) => horizonById.get(id)?.names[language] ?? nebulaOf(id)?.name ?? t(byId.get(id)?.region.nameKey ?? id)
-  const short = (id: string) => {
+  /** What a place is called everywhere on this map: its name under the planet, what a screen reader hears, the card, the hints and Murmi's lighthouses (#878). */
+  const name = (id: string) => {
     const nebula = nebulaOf(id)
-    return nebula ? shortNameOf(nebula) : name(id)
+    return nebula ? shortNameOf(nebula) : (horizonById.get(id)?.names[language] ?? t(byId.get(id)?.region.nameKey ?? id))
   }
   // 每座是哪颗星球：按这一科里的次序定，折叠、换语言都不变。
   const bodyOf = regionPlanets(progress.map((p) => p.region.regionId), subjectPlanet(subjectId, subjectName))
@@ -398,7 +398,7 @@ export function ConstellationTree({
     return Math.round(bandOf(id) === 'fog' ? r * TREE.fogScale : r)
   }
   const orbitNodes: OrbitNode[] = placed.nodes.map(({ id, x, y, from, band }) => {
-    const { width: nameWidth, height: nameHeight } = nameBox(short(id), c.name, fontFamily)
+    const { width: nameWidth, height: nameHeight } = nameBox(name(id), c.name, fontFamily)
     return { id, x, y, from, band, r: planetR(id) + TREE.orbit + TREE.ring, name: { width: nameWidth, height: nameHeight }, needs: byId.get(id)?.region.also ?? horizonById.get(id)?.zoneIds }
   })
   const maskId = `tree-names-${useId().replace(/:/g, '')}`
@@ -454,7 +454,7 @@ export function ConstellationTree({
   const targets = useMemo(() => {
     const out = new Map<string, LighthouseTarget>()
     for (const n of layout) out.set(n.id, { name: name(n.id), kind: 'zone', subjectName })
-    for (const h of horizons) out.set(h.chapterId, { name: h.names[language], kind: 'horizon', subjectName })
+    for (const h of horizons) out.set(h.chapterId, { name: name(h.chapterId), kind: 'horizon', subjectName })
     return out
   }, [layout, horizons, language, subjectName, map.nebulae])
   // Opens by itself once, for a student with no lighthouse, when the profile (which says whether lighthouses exist) has come.
@@ -593,7 +593,7 @@ export function ConstellationTree({
   const openStars = open ? membersOf(map, open.region) : []
   // The other subject's constellations it is tied to (#868).
   const across = useMemo(() => crossSubjectLinks(map, extras.horizonChapters), [map, extras.horizonChapters])
-  const here = (id: string): TreeLink => ({ id, label: short(id), known: reached(id), horizon: horizonById.has(id) })
+  const here = (id: string): TreeLink => ({ id, label: name(id), known: reached(id), horizon: horizonById.has(id) })
   const acrossLink = (id: string): TreeLink & { subjectId: string } => {
     const region = regionById(id)
     const horizon = extras.horizonChapters.find((h) => h.chapterId === id)
@@ -735,7 +735,7 @@ export function ConstellationTree({
     if (!open || !openAt || !wide) return { left: 0, top: 0, height: phoneHeight }
     const id = open.region.regionId
     const r = planetR(id) + TREE.orbit + TREE.ring + TREE.openBar.gap
-    const nameSize = nameBox(short(id), c.name, fontFamily)
+    const nameSize = nameBox(name(id), c.name, fontFamily)
     const tied = new Set([...directSteps.map((step) => step.from), ...outSteps.map((step) => step.to)])
     // The lines to the other subject's hints come down (or up) beside the planet: the card leaves them room.
     const toHints = firstHints
@@ -818,7 +818,7 @@ export function ConstellationTree({
         className="flex w-full shrink-0 cursor-pointer items-center gap-2 border-0 bg-transparent px-1 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         style={{ height: headHeight }}
       >
-        <span className="min-w-0 flex-1 t-label t-clamp-2 leading-tight text-type-primary">{short(open.region.regionId)}</span>
+        <span className="min-w-0 flex-1 t-label t-clamp-2 leading-tight text-type-primary">{name(open.region.regionId)}</span>
         <span className="t-meta text-type-dim">
           {open.lit} / {open.total}
         </span>
@@ -1010,7 +1010,7 @@ export function ConstellationTree({
                     className={cn('starmap-tree-name starmap-tree-name-under pointer-events-none absolute', `starmap-tree-name-${look}`, look !== 'next' && look !== 'done' && (lighthouse ? 'starmap-tree-name-lighthouse' : onRoute.has(n.id) && 'starmap-tree-name-on-route'))}
                   >
                     <span className="starmap-tree-name-text">
-                      {nameBox(short(n.id), c.name, fontFamily).lines.map((one, i) => (
+                      {nameBox(name(n.id), c.name, fontFamily).lines.map((one, i) => (
                         <span key={i} className="block">
                           {i > 0 && ' '}
                           {one}
