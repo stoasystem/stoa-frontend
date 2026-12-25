@@ -303,7 +303,7 @@ export const REGION_NAMED = 2
 
 /**
  * 卡 139 补：星座近景（第 2 级）只给关键星写名字，每座至多 `REGION_NAMED` 颗：先是下一步那颗
- * （呼吸的那颗，`regionNext`，即 regions.ts 的 restingNext），再是在学的，按星序。其余的悬停、聚焦、
+ * （呼吸的那颗，`regionNext`，即 regions.ts 的 nextStarOf），再是在学的，按星序。其余的悬停、聚焦、
  * 点按或放大到第 3 级才写。
  */
 export function regionKeyStars(

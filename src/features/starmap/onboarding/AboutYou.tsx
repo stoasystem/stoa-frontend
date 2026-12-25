@@ -192,7 +192,7 @@ export function AboutYou({ grades, galaxies, ticked, saving, failed, onSave, onL
                 <Button type="submit" variant="onSky" size="regular" aria-disabled={saving || undefined}>
                   {saving ? t('aboutYou.saving') : t('aboutYou.done')}
                 </Button>
-                <Button type="button" variant="onSkyPlain" size="small" onClick={onLater}>
+                <Button type="button" variant="onSkyPlain" size="small" reach onClick={onLater}>
                   {t('aboutYou.later')}
                 </Button>
               </div>

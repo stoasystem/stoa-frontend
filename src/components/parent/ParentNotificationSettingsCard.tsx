@@ -26,7 +26,7 @@ export function ParentNotificationSettingsCard() {
     <div>
       <Group title={t('notificationSettings.title')}>
         {query.isLoading && <GroupText>{t('notificationSettings.loading')}</GroupText>}
-        {query.isError && <GroupText>{t('notificationSettings.unavailable')}</GroupText>}
+        {query.isError && !query.data && <GroupText>{t('notificationSettings.unavailable')}</GroupText>}
         {query.data && (
           <Row
             title={<Wrapped id={titleId}>{t('notificationSettings.weeklyReportEmail.title')}</Wrapped>}

@@ -22,7 +22,7 @@ export function AppFooter({
   return (
     <footer
       className={cn(
-        'border-t border-[hsl(var(--border)/0.95)] bg-[hsl(35_25%_90%)] shadow-[inset_0_1px_0_hsl(42_35%_98%/0.7)]',
+        'border-t border-[hsl(var(--border)/0.95)] bg-surface',
         className,
       )}
       style={style}
@@ -59,7 +59,7 @@ export function AppFooter({
       </div>
 
       <div
-        className={cn('border-t border-[hsl(var(--border)/0.9)] bg-[hsl(35_22%_86%)]', bottomClassName)}
+        className={cn('border-t border-[hsl(var(--border)/0.9)] bg-[color:var(--sidebar)]', bottomClassName)}
         style={bottomStyle}
       >
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-5 text-xs text-muted-foreground sm:px-6">

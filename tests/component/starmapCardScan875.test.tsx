@@ -36,7 +36,7 @@ function draw(subjectId: string, language: (typeof LANGUAGES)[number], size: key
   return render(
     <I18nextProvider i18n={i18n}>
       <MapExtrasValue value={{ studentYear: 9, lighthouses: [], horizonChapters: DEMO_HORIZON_CHAPTERS, provided: false }}>
-        <ConstellationTree map={map} subjectId={subjectId} subjectName={subjectId} homeId={null} wide={size === 'wide'} width={width} top={0} bottom={height} reducedMotion onOpen={vi.fn()} onAcross={vi.fn()} />
+        <ConstellationTree map={map} subjectId={subjectId} subjectName={subjectId} wide={size === 'wide'} width={width} top={0} bottom={height} reducedMotion onOpen={vi.fn()} onAcross={vi.fn()} />
       </MapExtrasValue>
     </I18nextProvider>,
   ).container

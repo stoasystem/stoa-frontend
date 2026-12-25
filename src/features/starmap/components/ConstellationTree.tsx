@@ -23,7 +23,7 @@ import type { PlanetBody } from '@/features/solarSystem/planetArt'
 import { readTheme } from '@/features/starmap/components/StarMapView'
 import { subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import { EdgeHint, HINT_HEIGHT, HINT_ROOM, HintLines, LinkHeading, LinkLine, WayOut, type TreeHint, type TreeLink } from '@/features/starmap/components/TreeLinks'
-import { inRegion, membersOf, regionById, regionProgress, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
+import { inRegion, membersOf, nextStepOf, regionById, regionProgress, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import { CARD_COST, cardHeight, inSight, placeCard, scrollStops, type Tied } from '@/features/starmap/fold/cardPlace'
 import { foldConstellations, prerequisiteFarAhead, type ConstellationBand } from '@/features/starmap/fold/constellationFold'
 import { dependencyRoutes, directNeeds } from '@/features/starmap/fold/dependencies'
@@ -122,7 +122,7 @@ function treeLook(p: RegionProgress, next: boolean): TreeLook {
   if (next) return 'next'
   if (p.state === 'done') return 'done'
   if (p.state === 'active' || p.state === 'started') return 'active'
-  return p.startBlockedBy ? 'later' : 'open'
+  return p.learnFirst ? 'later' : 'open'
 }
 
 /** 树上的一座：一颗星球，外圈是进度。 */
@@ -292,7 +292,6 @@ export function ConstellationTree({
   map,
   subjectId,
   subjectName,
-  homeId,
   wide,
   width,
   top,
@@ -307,8 +306,6 @@ export function ConstellationTree({
   map: StarMap
   subjectId: string
   subjectName: string
-  /** 推荐接着学的那一座。 */
-  homeId: string | null
   wide: boolean
   width: number
   /** 树占的竖向范围，舞台 CSS px。 */
@@ -369,21 +366,14 @@ export function ConstellationTree({
   const height = Math.max(0, bottom - top)
   const byId = new Map(progress.map((p) => [p.region.regionId, p]))
   const nodeOf = new Map(placed.nodes.map((n) => [n.id, n]))
-  // The page's home may sit in Foundations (below the student's year, folded away): the tree's next one is then
-  // picked among the constellations it draws, the way carouselHome picks -- in progress first, then the one with a
-  // recommended star, then the first with somewhere to start.
-  const home = ((): string | null => {
-    const drawnHere = (id: string) => ['view', 'gap'].includes(nodeOf.get(id)?.band ?? '')
-    if (homeId && drawnHere(homeId)) return homeId
-    const open = progress.filter((p) => drawnHere(p.region.regionId) && p.state !== 'done')
-    const withStart = open.filter((p) => p.startUnitId !== null)
-    const recommended = map.stars.filter((star) => star.recommendation)
-    const pick =
-      open.find((p) => p.state === 'active') ??
-      withStart.find((p) => recommended.some((star) => inRegion(star, p.region))) ??
-      withStart[0]
-    return pick?.region.regionId ?? null
-  })()
+  // Folded away since (Foundations closed, or the recommendation moved on and left it): no longer picked or pointed at.
+  // One still to be unfolded waits in `goingTo`, not here.
+  if (picked !== null && !nodeOf.has(picked)) setPicked(null)
+  if (hover !== null && !nodeOf.has(hover)) setHover(null)
+  // The subject's next step. The one with the recommendation is always drawn (`foldConstellation`); without a
+  // recommendation it may be folded away, and then there is no ship until Foundations is opened.
+  const step = nextStepOf(map, subjectId)?.region?.regionId
+  const home = step && nodeOf.has(step) ? step : null
   const frame = useRef<HTMLDivElement>(null)
   const [theme, setTheme] = useState<StarMapTheme | null>(null)
   useEffect(() => {
@@ -396,10 +386,10 @@ export function ConstellationTree({
   const hasFoundations = placed.folded > 0
   const horizonById = new Map(horizons.map((h) => [h.chapterId, h]))
   const nebulaOf = (id: string) => map.nebulae.find((n) => n.topicId === id)
-  const name = (id: string) => horizonById.get(id)?.names[language] ?? nebulaOf(id)?.name ?? t(byId.get(id)?.region.nameKey ?? id)
-  const short = (id: string) => {
+  /** What a place is called everywhere on this map: its name under the planet, what a screen reader hears, the card, the hints and Murmi's lighthouses (#878). */
+  const name = (id: string) => {
     const nebula = nebulaOf(id)
-    return nebula ? shortNameOf(nebula) : name(id)
+    return nebula ? shortNameOf(nebula) : (horizonById.get(id)?.names[language] ?? t(byId.get(id)?.region.nameKey ?? id))
   }
   // 每座是哪颗星球：按这一科里的次序定，折叠、换语言都不变。
   const ownBody = subjectPlanet(subjectId, subjectName)
@@ -413,7 +403,7 @@ export function ConstellationTree({
     return Math.round(bandOf(id) === 'fog' ? r * TREE.fogScale : r)
   }
   const orbitNodes: OrbitNode[] = placed.nodes.map(({ id, x, y, from, band }) => {
-    const { width: nameWidth, height: nameHeight } = nameBox(short(id), c.name, fontFamily)
+    const { width: nameWidth, height: nameHeight } = nameBox(name(id), c.name, fontFamily)
     return { id, x, y, from, band, r: planetR(id) + TREE.orbit + TREE.ring, name: { width: nameWidth, height: nameHeight }, needs: byId.get(id)?.region.also ?? horizonById.get(id)?.zoneIds }
   })
   const maskId = `tree-names-${useId().replace(/:/g, '')}`
@@ -469,7 +459,7 @@ export function ConstellationTree({
   const targets = useMemo(() => {
     const out = new Map<string, LighthouseTarget>()
     for (const n of layout) out.set(n.id, { name: name(n.id), kind: 'zone', subjectName })
-    for (const h of horizons) out.set(h.chapterId, { name: h.names[language], kind: 'horizon', subjectName })
+    for (const h of horizons) out.set(h.chapterId, { name: name(h.chapterId), kind: 'horizon', subjectName })
     return out
   }, [layout, horizons, language, subjectName, map.nebulae])
   // Opens by itself once, for a student with no lighthouse, when the profile (which says whether lighthouses exist) has come.
@@ -545,14 +535,14 @@ export function ConstellationTree({
   const hintCaption = (kind: 'needs' | 'leads', link: TreeLink) => link.several ? null : [t(kind === 'needs' ? 'tree.buildsOn' : 'tree.leadsTo'), link.subject?.name].filter(Boolean).join(' · ')
   /** What a hint says large: the constellation, or how many of the other subject. */
   const hintName = (kind: 'needs' | 'leads', link: TreeLink) => link.several ? t('tree.acrossSeveral', { relation: t(kind === 'needs' ? 'tree.buildsOn' : 'tree.leadsTo'), subject: link.label, count: link.several.count }) : link.label
-  const homeRoute = home && !done(byId.get(home)) && !drawnSteps.some((step) => step.to === home) ? home : null
+  const homeRoute = home && !drawnSteps.some((step) => step.to === home) ? home : null
   const homeStep = drawnSteps.find((step) => step.to === home)
   const homeFrom = homeRoute === null ? null : (nodeOf.get(homeRoute)?.from ?? PLANET)
   const homePath = useMemo(
     () => (homeRoute === null || homeFrom === null ? undefined : [...flights([{ from: homeFrom, to: homeRoute }], routePaths).values()][0]),
     [routePaths, homeRoute, homeFrom],
   )
-  const shipRoute = homeRoute ? homePath : homeStep && !done(byId.get(home!)) ? flown(homeStep) : undefined
+  const shipRoute = homeRoute ? homePath : homeStep ? flown(homeStep) : undefined
   // 往上滚的树从地面看起；下一座不在画面里时，滚到看得见它。
   const homeY = home ? centre(home).y : sky.height
   const lookAtScroll = useRef<number | null>(null)
@@ -608,7 +598,7 @@ export function ConstellationTree({
   const openStars = open ? membersOf(map, open.region) : []
   // The other subject's constellations it is tied to (#868).
   const across = useMemo(() => crossSubjectLinks(map, extras.horizonChapters), [map, extras.horizonChapters])
-  const here = (id: string): TreeLink => ({ id, label: short(id), known: reached(id), horizon: horizonById.has(id) })
+  const here = (id: string): TreeLink => ({ id, label: name(id), known: reached(id), horizon: horizonById.has(id) })
   const acrossLink = (id: string): TreeLink & { subjectId: string } => {
     const region = regionById(id)
     const horizon = extras.horizonChapters.find((h) => h.chapterId === id)
@@ -750,7 +740,7 @@ export function ConstellationTree({
     if (!open || !openAt || !wide) return { left: 0, top: 0, height: phoneHeight }
     const id = open.region.regionId
     const r = planetR(id) + TREE.orbit + TREE.ring + TREE.openBar.gap
-    const nameSize = nameBox(short(id), c.name, fontFamily)
+    const nameSize = nameBox(name(id), c.name, fontFamily)
     const tied = new Set([...directSteps.map((step) => step.from), ...outSteps.map((step) => step.to)])
     // The lines to the other subject's hints come down (or up) beside the planet: the card leaves them room.
     const toHints = firstHints
@@ -833,7 +823,7 @@ export function ConstellationTree({
         className="flex w-full shrink-0 cursor-pointer items-center gap-2 border-0 bg-transparent px-1 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         style={{ height: headHeight }}
       >
-        <span className="min-w-0 flex-1 t-label t-clamp-2 leading-tight text-type-primary">{short(open.region.regionId)}</span>
+        <span className="min-w-0 flex-1 t-label t-clamp-2 leading-tight text-type-primary">{name(open.region.regionId)}</span>
         <span className="t-meta text-type-dim">
           {open.lit} / {open.total}
         </span>
@@ -1025,7 +1015,7 @@ export function ConstellationTree({
                     className={cn('starmap-tree-name starmap-tree-name-under pointer-events-none absolute', `starmap-tree-name-${look}`, look !== 'next' && look !== 'done' && (lighthouse ? 'starmap-tree-name-lighthouse' : onRoute.has(n.id) && 'starmap-tree-name-on-route'))}
                   >
                     <span className="starmap-tree-name-text">
-                      {nameBox(short(n.id), c.name, fontFamily).lines.map((one, i) => (
+                      {nameBox(name(n.id), c.name, fontFamily).lines.map((one, i) => (
                         <span key={i} className="block">
                           {i > 0 && ' '}
                           {one}

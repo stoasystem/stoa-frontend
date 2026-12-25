@@ -15,6 +15,9 @@
  *   an unlit prerequisite. Then it stays out, where the student sees it.
  * - More than `FOG_YEARS_AHEAD` years above the student's: in the fog, a dim
  *   hint without its name.
+ * - The constellation holding the recommendation is neither folded nor in the
+ *   fog, whatever its year: the next step points there (ADR 0008, fifth
+ *   amendment). One with a gap is still shown as a gap.
  * - Otherwise in view: also a constellation with no main year, and every
  *   constellation when the profile says no year. Unlike the learning network
  *   (which put an unknown year in the fog), the map stays as it was while a
@@ -23,6 +26,7 @@
  * Presumed, not lit: folding never lights a star, and a lit star is never a
  * gap. Pure: nothing here draws or locks anything (ADR 0004).
  */
+import { isRecommended } from '@/features/starmap/constellation/regions'
 import type { LearningState } from '@/features/starmap/model/starMap'
 
 /** How many school years past the student's a constellation may be and still be in view. */
@@ -44,6 +48,7 @@ export type FoldStar = {
   /** A backend from before ADR 0004 may still say `locked`: read as not lit. */
   state: LearningState | 'locked'
   schoolYear?: number | null
+  recommendation?: unknown
   unlitPrerequisiteIds?: readonly string[]
   starQuizRetryAt?: string | null
   /** Questions answered wrong and not right since (stoa-backend#765). */
@@ -90,10 +95,11 @@ export function gapEvidence(star: FoldStar): GapEvidence[] {
 export function foldConstellation(regionId: string, stars: readonly FoldStar[], studentYear: number | null): ConstellationFold {
   const mainYear = mainSchoolYear(stars)
   if (mainYear === null || studentYear === null) return { regionId, mainYear, band: 'view', gaps: [] }
-  if (mainYear > studentYear + FOG_YEARS_AHEAD) return { regionId, mainYear, band: 'fog', gaps: [] }
+  const next = stars.some(isRecommended)
+  if (mainYear > studentYear + FOG_YEARS_AHEAD) return { regionId, mainYear, band: next ? 'view' : 'fog', gaps: [] }
   if (mainYear >= studentYear) return { regionId, mainYear, band: 'view', gaps: [] }
   const gaps = stars.map((star) => ({ unitId: star.unitId, evidence: gapEvidence(star) })).filter((gap) => gap.evidence.length > 0)
-  return { regionId, mainYear, band: gaps.length > 0 ? 'gap' : 'folded', gaps }
+  return { regionId, mainYear, band: gaps.length > 0 ? 'gap' : next ? 'view' : 'folded', gaps }
 }
 
 /** Every constellation's fold, by id. `members`: each constellation's stars on the map. */

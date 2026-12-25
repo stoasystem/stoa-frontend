@@ -180,22 +180,9 @@
     "out": "Zoom out",
     "whole": "Back to the whole constellation"
   },
-  "zoomHint": {
-    "cluster": "Click a constellation to bring it close – or scroll to zoom in.",
-    "clusterTouch": "Tap a constellation to bring it close – or pinch to zoom in.",
-    "far": "Click a constellation to fly into it – or scroll to zoom in.",
-    "farTouch": "Tap a constellation to fly into it – or pinch to zoom in.",
-    "near": "Click any star to open it · scroll out for the whole sky.",
-    "nearTouch": "Tap any star to open it · pinch out for the whole sky."
-  },
   "clusterGuide": {
-    "hintTitle": "Each area is a constellation",
-    "hintTitleChanged": "The star map now shows real constellations",
-    "hintBody": "Each area of the subject is a real constellation. Zoom in with the scroll wheel or two fingers – or tap a constellation to see it up close.",
-    "hintBodyChanged": "Each area of the subject is now a real constellation. Zoom in with the scroll wheel or two fingers – or tap a constellation to see it up close.",
     "gotIt": "Got it",
-    "close": "Close",
-    "more": "More"
+    "close": "Close"
   },
   "shell136": {
     "galaxy": "Galaxy",
@@ -410,7 +397,6 @@
     "left_other": "{{count}} stars to go",
     "light": "Light it up",
     "startAt": "Start at {{star}}",
-    "firstLearn": "First {{name}}",
     "all": "All {{count}} constellations",
     "badge": "{{name}}, {{lit}} of {{total}} stars lit",
     "badgeDone": "{{name}}, collected",
@@ -425,7 +411,6 @@
   },
   "canvas137": {
     "collected": "Collected",
-    "locked": "Locked",
     "state": {
       "lit": "Lit",
       "inProgress": "In progress",

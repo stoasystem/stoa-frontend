@@ -53,20 +53,18 @@ import { ConstellationSearch, FIND_BUTTON } from '@/features/starmap/components/
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { StarSheet } from '@/features/starmap/components/StarSheet'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
-import { glowingNext } from '@/features/starmap/constellation/regions'
+import { nextStarOf } from '@/features/starmap/constellation/regions'
 import { ConstellationNav } from '@/features/starmap/components/ConstellationNav'
-import { RegionHeading, regionMembers, regionProgressOf, withoutStar, type ZoomLevel } from '@/features/starmap/components/RegionShell'
+import { RegionHeading, regionMembers, withoutStar, type ZoomLevel } from '@/features/starmap/components/RegionShell'
 import { subjectStepOf, useSubjectArrows, useSubjectStep } from '@/features/starmap/components/SubjectStep'
 import { Carousel } from '@/features/starmap/components/CarouselCard'
 import { ConstellationTree } from '@/features/starmap/components/ConstellationTree'
-import { carouselHome } from '@/features/starmap/constellation/layoutConstellationSky'
 import { nebulaLabel, starLabel } from '@/features/starmap/components/labels'
 import { chainSteps } from '@/features/starmap/model/missingStars'
 import { nebulaLinks } from '@/features/starmap/model/links'
 import { animationFrameScheduler, StarMapEngine, type CarouselState, type FoundPath, type FrameScheduler, type NebulaDiscOnScreen, type StarOnScreen, type VisibleStar, type ZoomState } from '@/features/starmap/engine/starMapEngine'
 import { LEARNING_STATES, nebulaCounts, orderedNebulae, orderedStars, shortNameOf, subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
-import { ZoomHintText, zoomHintLine, type ZoomGuide } from '@/features/starmap/onboarding/ZoomHint'
 import { createRenderer } from '@/features/starmap/render/createRenderer'
 import { canvasText, horizonReach, horizonReachAt } from '@/features/starmap/render/constellations'
 import { GALAXY_NAME_INK } from '@/features/starmap/render/galaxyNames'
@@ -154,13 +152,6 @@ export type StarMapViewProps = {
    * and stars are chosen as before. Absent, the map flies in at every zoom.
    */
   onOpenCluster?: (clusterId: string, unitId?: string) => void
-  /**
-   * The zoom hint's lines still to give (#756), or null / absent for none: the
-   * map says the one that fits its zoom beside the zoom buttons.
-   */
-  guide?: ZoomGuide | null
-  /** A nebula entered by its own link (the keyboard's way in, a router link rather than `onNavigate`): for the zoom hint (#756). */
-  onEnterNebula?: (nebulaId: string) => void
   /** In the status strip, after the streak and the score (card 136): the review reminder, told whether the stage is wide. */
   status?: (wide: boolean) => ReactNode
   /** "Show the tips again" in the help star's dialog: forgets this account's one-time tips. The dialog closes after it. */
@@ -183,6 +174,8 @@ export type StarMapViewProps = {
   onJump?: (target: JumpTarget) => void
   /** 卡 138 A：转盘转到这个星座区（onJump 的落点）；at 变了就再转一次。 */
   turnTo?: { regionId: string; at: number } | null
+  /** The constellation of a star waiting for its lighting moment: the carousel stands on it, unless `turnTo` asks for another. */
+  waitingRegionId?: string | null
   /** The constellation tree picks this one, come over from another subject (#868). */
   treePick?: { id: string; at: number } | null
   onTreePicked?: () => void
@@ -203,12 +196,12 @@ export function canvasPixelRatio(): number {
 
 /**
  * The bands the page keeps over the canvas for its own controls, CSS px: the
- * trail, the planets and the status strip above; the zoom hint's line and
- * Ask's docked composer below. The whole map fits between them.
+ * trail, the planets and the status strip above; Ask's docked composer
+ * below. The whole map fits between them.
  *
  * Below: 110 on a wide stage and 68 on a phone, kept from #643; the help star
  * (bottom left, 48 tall) and the zoom pair (bottom right, 92, in its 48 px
- * lane) stand there again since card 136's follow-ups, as the zoom hint's line does.
+ * lane) stand there again since card 136's follow-ups.
  *
  * Above, on a wide stage: 76, or 12 px under the top as drawn (`topLine`, its
  * bottom measured from the stage's top, `--starmap-top-line`) when that is
@@ -444,7 +437,7 @@ function LegendHow({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
 const OVERLAY_LINK =
   'inline-flex min-h-11 items-center text-on-sky hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
-export function StarMapView({ map, demo = false, target, path, marked, markCluster, treeAside = false, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, status, onReplayTips, focusRegionId, onZoomLevelChange, onRegionFocus, aimRegionId, onJump, turnTo, treePick, onTreePicked, onTreeAcross }: StarMapViewProps) {
+export function StarMapView({ map, demo = false, target, path, marked, markCluster, treeAside = false, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, foveate, scheduler, createRendererFor, overlay, status, onReplayTips, focusRegionId, onZoomLevelChange, onRegionFocus, aimRegionId, onJump, turnTo, waitingRegionId, treePick, onTreePicked, onTreeAcross }: StarMapViewProps) {
   const { t, i18n } = useTranslation('starmap')
   // The map's own links keep the query (`?points=`, the dev switches), as its
   // navigation does: a switch must hand the engine the same sky (#123).
@@ -482,7 +475,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const [cornerSlot, setCornerSlot] = useState<HTMLDivElement | null>(null)
   // 卡 138 D 补：应用顶部导航那一行留给星图的位置（铃铛左边），搜索放那里。
   const topBarSlot = useTopBarSlot()
-  const zoomLine = zoomHintLine(visible.zoom, target.layer, Boolean(onOpenCluster), guide)
   // A wide stage's top line as drawn: its bottom, CSS px from the stage's top
   // (0 on a phone, or before it is measured). See `controlBands`.
   const topLineRef = useRef<HTMLDivElement>(null)
@@ -987,7 +979,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       watchers.current.delete(listener)
     }
   }, [])
-  // A star, else a nebula by its id: the panorama hint stands beside a star cluster (#747).
+  // A star, else a nebula by its id: what a bubble or tip stands beside.
   const locateStar = useCallback((id: string) => engineRef.current?.starOnScreen(id) ?? engineRef.current?.nebulaOnScreen(id) ?? null, [])
   const focusNebula = useCallback((index: number) => engineRef.current?.setFocusNebula(index), [])
 
@@ -1045,7 +1037,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       for (const nebula of nebulae) {
         const members = regionMembers(map, nebula.topicId)
         members.forEach((star, k) => place.set(star.unitId, k))
-        const glowing = glowingNext(members, regionProgressOf(map, nebula.topicId))
+        const glowing = nextStarOf(members)
         if (glowing) next.add(glowing.unitId)
       }
     }
@@ -1150,6 +1142,12 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // 卡 140：第 1 级默认是学科星座树，可切回转盘；?view=carousel 直接进转盘。
   const [treeOff, setTreeOff] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') === 'carousel')
   const treeUp = carouselUp && !treeOff && !markCluster && !treeAside
+  // The lighting moment plays once its star is on the canvas, so the carousel stands there, behind the tree too. Only the
+  // camera: the next step stays what `nextStepOf` says, and may be another constellation (#908).
+  const standOn = !turnTo && target.layer === 'map' && level === 1 ? (waitingRegionId ?? null) : null
+  useEffect(() => {
+    if (standOn) engineRef.current?.standOnWaiting(standOn, treeUp)
+  }, [standOn, treeUp])
   const treeBand = useMemo(() => {
     const bands = controlBands(wide, stageSize.bottomInset, demo, topLine)
     return { top: bands.top + (wide ? TREE_BAND.wideTop : TREE_BAND.phoneTop), bottom: stageSize.height - bands.bottom + (wide ? TREE_BAND.wideBottom : 0) }
@@ -1735,7 +1733,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                         onClick={(event) => {
                           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
                           if (openCluster(nebula.topicId)) event.preventDefault()
-                          else onEnterNebula?.(nebula.topicId)
                         }}
                         onFocus={(event) => { measureFocusPill(event.currentTarget); focusNebula(nebulaIndex) }}
                         onBlur={() => focusNebula(-1)}
@@ -1836,7 +1833,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             map={map}
             subjectId={map.subject.subjectId}
             subjectName={map.subject.name}
-            homeId={carouselHome(map, map.subject.subjectId)}
             wide={wide}
             width={stageSize.width}
             top={treeBand.top}
@@ -1942,7 +1938,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             wide={wide}
             slotY={slotY}
             onTurn={turn}
-            onTurnTo={(id) => engineRef.current?.carouselTo(id)}
             onZoomIn={(id) => {
               if (!openCluster(id)) engineRef.current?.focusRegion(id)
             }}
@@ -1956,9 +1951,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
 
         {/* 第 2 级底部：换到同一学科的别的星座。 */}
         {shellNebula && navUp && <ConstellationNav map={map} regionId={shellNebula.topicId} wide={wide} stageWidth={stageSize.width} onGo={goRegion} />}
-
-        {/* What a tap does at this zoom (#756): one line along the bottom. */}
-        {stars.length > 0 && !carouselUp && <ZoomHintText line={zoomLine} wide={wide} raised={navUp} />}
 
         <p role="status" aria-live="polite" className="sr-only">
           {announcement}

@@ -32,6 +32,8 @@ import { pathForTarget } from '@/features/starmap/view/layers'
 import type { AskPractice } from '@/features/ask/practiceContext'
 import { AnswerInput, BankText, revealVerdict, bodyOnSky, drawnOnGrid, FeedbackCard, figureChoices, flatCard, HARD_CAST, withoutBreaksAroundDisplayMath } from '@/features/chapter/answerControls'
 import { ExerciseFigure } from '@/features/chapter/ExerciseFigure'
+import { ExercisePassage } from '@/features/chapter/ExercisePassage'
+import type { PassagePlace } from '@/features/chapter/passage'
 import { StageWithAsk, STAGE_SIDE_QUERY } from '@/features/chapter/StageAsk'
 import type { StuckCue } from '@/features/chapter/StageAskTip'
 import { quizTroubleIsRestartable, quizTroubleKey } from '@/features/chapter/quiz'
@@ -461,6 +463,10 @@ function Exercise({
   const promptId = useId()
   const skippedId = useId()
   const mode = run.quiz ? 'quiz' : 'lesson'
+  // Where the reading text was left, for the next question about it (stoa-backend#807).
+  const passagePlace = useRef<PassagePlace | null>(null)
+  const hasPassage = Boolean(challenge.passage)
+  const scroll = useRef<HTMLDivElement>(null)
 
   // A new exercise, the quiz begun, or back from it: the keyboard and the
   // screen reader start on its question. Not on arrival.
@@ -469,8 +475,11 @@ function Exercise({
       arrived.current = false
       return
     }
-    prompt.current?.focus()
-  }, [arrived, challenge.challengeId, mode])
+    // The question of a reading text stands under it: focusing it must not scroll
+    // the text's title away, so the stage starts at its top (stoa-backend#807).
+    prompt.current?.focus({ preventScroll: hasPassage })
+    if (hasPassage && scroll.current) scroll.current.scrollTop = 0
+  }, [arrived, challenge.challengeId, mode, hasPassage])
 
   // "Try again" clears the answer and goes away with its button, which left the
   // focus on the page (app.stoaedu.ch, 2026-10-10): the keyboard goes back to
@@ -494,7 +503,6 @@ function Exercise({
   // so the keyboard was left on the page (#342). With the verdict it goes to
   // the one lit button, which now says what comes next.
   const verdict = run.feedback ? `${challenge.challengeId}:${run.feedback.correct}` : null
-  const scroll = useRef<HTMLDivElement>(null)
   const verdictCard = useRef<HTMLDivElement>(null)
   const reducedMotion = usePrefersReducedMotion()
   // While more of the question is below the cut, the action row takes a hairline edge (chapter.css).
@@ -549,6 +557,11 @@ function Exercise({
               <span id={skippedId} data-stage-skipped-before className="sr-only">
                 {t('stage.skippedBefore')}
               </span>
+            )}
+            {challenge.passage && (
+              <div data-quote-source="exercise">
+                <ExercisePassage passage={challenge.passage} subjectId={challenge.subjectId} place={passagePlace} />
+              </div>
             )}
             <div data-quote-source="exercise" className="flex flex-col gap-2">
               {challenge.topic && <p className={cn('m-0 text-[17px]', bodyOnSky)}>{challenge.topic}</p>}

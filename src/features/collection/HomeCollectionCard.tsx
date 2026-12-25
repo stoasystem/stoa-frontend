@@ -41,8 +41,11 @@ export function HomeCollectionCard({
         <h2 id="home-collection-title" className="t-eyebrow m-0">
           {t('collection137.title')}
         </h2>
-        <span aria-label={t('collection137.count', { done: collection.done, total: collection.total })} data-home-collection-count={collection.done}>
-          <Fraction done={collection.done} total={collection.total} unit={t('collection137.collectedUnit')} className="t-number" />
+        <span data-home-collection-count={collection.done}>
+          <span className="sr-only">{t('collection137.count', { done: collection.done, total: collection.total })}</span>
+          <span aria-hidden="true">
+            <Fraction done={collection.done} total={collection.total} unit={t('collection137.collectedUnit')} className="t-number" />
+          </span>
         </span>
       </div>
       <ul className="m-0 flex list-none justify-between gap-[var(--space-4)] p-0">
@@ -53,7 +56,7 @@ export function HomeCollectionCard({
           return (
             <li key={progress.region.regionId} className="min-w-0">
               <Link
-                to={badgeTarget(sky, progress).to}
+                to={badgeTarget(progress)}
                 aria-label={label}
                 data-home-collection-badge={progress.region.regionId}
                 className="collection-cell min-w-0"

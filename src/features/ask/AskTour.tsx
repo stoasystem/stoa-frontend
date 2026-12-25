@@ -271,7 +271,7 @@ export function AskTourBubble({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
-      if (document.querySelector('[data-composer-menu], [data-composer-dictation], [data-composer-voice]')) return
+      if (document.querySelector('[data-composer-menu]:not([data-motion-copy]), [data-composer-dictation], [data-composer-voice]')) return
       event.preventDefault()
       event.stopPropagation()
       skipRef.current()

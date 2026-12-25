@@ -23,7 +23,9 @@ import { Murmi } from '@/components/brand/Murmi'
 import { HISTORY_MAX, LIGHTHOUSE_MAX, LINE_MAX, STUDENT_TEXT_MAX, type ChatLine, type LighthouseSuggestion } from '@/features/starmap/lighthouse/contract'
 import { useLighthouseServer } from '@/features/starmap/lighthouse/lighthouseServer'
 import { sparklePoints } from '@/features/starmap/components/StarGlyph'
+import { useBothRefs } from '@/components/ui/useBothRefs'
 import { cn } from '@/lib/utils'
+import { useMotionSurface } from '@/motion'
 
 /** Set once the guide was offered and put aside (or a lighthouse was set). */
 export const GUIDE_SEEN_KEY = 'stoa:starmap:lighthouse-guide-seen'
@@ -55,6 +57,18 @@ export function Sparkle({ size = 13 }: { size?: number }) {
     </svg>
   )
 }
+
+/** For a finger a button reaches 44 px up and down (each says by how much), never sideways: its neighbours are close. */
+const REACH_Y = "relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:content-['']"
+
+const TEXT_BUTTON = cn(REACH_Y, 'cursor-pointer text-[13px] font-bold text-[color:var(--on-sky-plain)] hover:bg-[color:var(--on-sky-selected)]')
+
+/** `starmap-gold` takes its edge away when pressed; the button sinks by as much, as base/Button does. */
+const GOLD_BUTTON = cn(
+  REACH_Y,
+  'starmap-gold cursor-pointer rounded-[var(--corner-list)] font-extrabold transition-[background-color,opacity,transform,box-shadow] duration-[var(--motion-press)] ease-out',
+  'active:translate-y-[var(--press-sink)] aria-disabled:pointer-events-none aria-disabled:opacity-[var(--disabled-opacity)]',
+)
 
 type Entry =
   | { key: number; kind: 'murmi'; text: string }
@@ -110,6 +124,20 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
   const toggle = useRef<HTMLButtonElement>(null)
   const expand = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLElement>(null)
+  /** Opened with its button; the time it opens by itself it is simply there. */
+  const [asked, setAsked] = useState(false)
+  // Out of its button, or on a phone up from the bottom, and back. Closed, it is gone at once: focus is on the
+  // button while a copy goes home. Folded to its line, it only goes.
+  const motion = useMotionSurface({
+    role: wide ? 'surface' : 'sheet',
+    lead: wide ? 'corner' : undefined,
+    open,
+    origin: wide ? toggle : 'bottom',
+    entrance: asked,
+    linger: peek ? false : 'copy',
+    onClose: () => {},
+  })
+  const panelRef = useBothRefs<HTMLElement>(motion.surfaceRef, panel)
   const log = useRef<HTMLDivElement>(null)
   const focusInput = useRef(false)
 
@@ -249,6 +277,7 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
   function openPanel() {
     focusInput.current = true
     setPeek(false)
+    setAsked(true)
     onOpenChange(true)
   }
 
@@ -313,7 +342,7 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
 
       {open && (
         <section
-          ref={panel}
+          ref={panelRef}
           id="starmap-lighthouse-guide"
           data-lighthouse-guide
           data-peek={peek || undefined}
@@ -333,7 +362,7 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
                 ? 'bottom-1 left-3 rounded-full!'
                 : peek
                   ? 'right-17 bottom-1 left-3 py-1.5 pr-1.5 pl-3'
-                  : 'inset-x-0 bottom-0 max-h-full rounded-b-none px-3.5 pb-3',
+                  : 'inset-x-0 bottom-0 max-h-full rounded-b-none px-3.5 pb-3 data-[motion-moving]:overflow-hidden',
           )}
         >
           <div className="flex items-center gap-2.5">
@@ -360,7 +389,7 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
                 ref={expand}
                 type="button"
                 onClick={unfold}
-                className="h-8 rounded-[var(--corner-list)] px-2 text-[13px] font-bold whitespace-nowrap text-[color:var(--on-sky-plain)]"
+                className={cn(TEXT_BUTTON, 'h-8 rounded-[var(--corner-list)] px-2 whitespace-nowrap pointer-coarse:before:-inset-y-[6px]')}
               >
                 {t('lighthouse.expand')}
               </button>
@@ -370,7 +399,7 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
                 type="button"
                 data-lighthouse-later
                 onClick={close}
-                className="h-8 rounded-[var(--corner-list)] px-2 text-[13px] font-bold whitespace-nowrap text-[color:var(--on-sky-plain)]"
+                className={cn(TEXT_BUTTON, 'h-8 rounded-[var(--corner-list)] px-2 whitespace-nowrap pointer-coarse:before:-inset-y-[6px]')}
               >
                 {t('lighthouse.later')}
               </button>
@@ -380,7 +409,7 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
           {!peek && (
             <>
               {lighthouses.length > 0 && (
-                <ul aria-label={t('lighthouse.current')} data-lighthouse-current className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+                <ul aria-label={t('lighthouse.current')} data-lighthouse-current className="m-0 flex list-none flex-wrap gap-1.5 p-0 pointer-coarse:gap-y-3">
                   {lighthouses.map((id) => (
                     <li
                       key={id}
@@ -392,7 +421,7 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
                         type="button"
                         onClick={() => void remove(id)}
                         aria-label={t('lighthouse.removeLabel', { name: nameOf(id) })}
-                        className="h-[26px] rounded-full px-2 text-[12px] font-bold text-[color:var(--on-sky-plain)] hover:bg-[color:var(--on-sky-selected)]"
+                        className={cn(TEXT_BUTTON, 'h-[26px] rounded-full px-2 pointer-coarse:before:-inset-y-[9px]')}
                       >
                         {t('lighthouse.remove')}
                       </button>
@@ -416,7 +445,7 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
                         key={entry.key}
                         data-chat={entry.kind}
                         className={[
-                          'm-0 max-w-[88%] rounded-[14px] px-3 py-2 text-[14px] leading-[1.45] break-words whitespace-pre-wrap [overflow-wrap:anywhere]',
+                          'm-0 max-w-[88%] rounded-[14px] px-3 py-2 t-body break-words whitespace-pre-wrap [overflow-wrap:anywhere]',
                           entry.kind === 'murmi'
                             ? 'self-start rounded-bl-[4px] border border-[color:var(--edge-lo)] bg-white/[.06] text-[color:var(--on-sky-text-body)]'
                             : 'self-end rounded-br-[4px] bg-white/15 text-[color:var(--on-sky-text)]',
@@ -431,14 +460,14 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
                       <p
                         key={entry.key}
                         data-chat-notice={entry.notice}
-                        className="m-0 max-w-[88%] self-start rounded-[14px] rounded-bl-[4px] border border-[color:var(--edge-lo)] bg-white/[.06] px-3 py-2 text-[14px] leading-[1.45] text-[color:var(--on-sky-text)]"
+                        className="m-0 max-w-[88%] self-start rounded-[14px] rounded-bl-[4px] border border-[color:var(--edge-lo)] bg-white/[.06] px-3 py-2 t-body text-[color:var(--on-sky-text)]"
                       >
                         <span>{t(entry.notice === 'over_quota' ? 'lighthouse.overQuota' : 'lighthouse.failed')}</span>
                         {entry.notice === 'failed' && (
                           <button
                             type="button"
                             onClick={() => retry(entry.key)}
-                            className="ml-2 h-7 rounded-full border border-[color:var(--on-sky-field-rule)] px-2.5 text-[13px] font-bold"
+                            className={cn(TEXT_BUTTON, 'ml-2 h-7 rounded-full border border-[color:var(--on-sky-field-rule)] px-2.5 text-[color:var(--on-sky-text)] pointer-coarse:before:-inset-y-[8px]')}
                           >
                             {t('lighthouse.retry')}
                           </button>
@@ -456,7 +485,7 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
                         data-lighthouse-card={suggestion.targetId}
                         className="grid grid-cols-[1fr_auto] items-center gap-x-2.5 gap-y-0.5 rounded-xl border border-[color:var(--edge-lo)] bg-white/[.04] px-3 py-2.5"
                       >
-                        <div className="flex items-center gap-1.5 text-[14px] leading-[1.3] font-bold">
+                        <div className="flex items-center gap-1.5 t-label">
                           <Sparkle />
                           <span>{name}</span>
                         </div>
@@ -465,11 +494,11 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
                           onClick={() => void choose(suggestion.targetId)}
                           aria-disabled={isSet || saving}
                           aria-label={t(isSet ? 'lighthouse.isSetLabel' : 'lighthouse.setLabel', { name })}
-                          className="starmap-gold row-span-2 h-9 rounded-[var(--corner-list)] px-3 text-[13px] font-extrabold aria-disabled:opacity-55"
+                          className={cn(GOLD_BUTTON, 'row-span-2 h-9 px-3 text-[13px] pointer-coarse:before:-inset-y-[4px]')}
                         >
                           {t(isSet ? 'lighthouse.isSet' : 'lighthouse.set')}
                         </button>
-                        <div className="text-[12px] leading-[1.3] text-[color:var(--on-sky-text-caption)]">
+                        <div className="t-meta text-[color:var(--on-sky-text-caption)]">
                           {suggestion.kind === 'horizon' || target?.kind === 'horizon' ? t('lighthouse.horizon') : (target?.subjectName ?? '')}
                         </div>
                         {suggestion.why && (
@@ -482,7 +511,7 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
                   })
                 })}
                 {busy && (
-                  <p data-chat-thinking className="m-0 self-start px-3 py-2 text-[14px] text-[color:var(--on-sky-text-caption)]">
+                  <p data-chat-thinking className="m-0 self-start px-3 py-2 t-body text-[color:var(--on-sky-text-caption)]">
                     {t('lighthouse.thinking')}
                   </p>
                 )}
@@ -510,7 +539,7 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
                 <button
                   type="submit"
                   aria-disabled={busy || !draft.trim()}
-                  className="starmap-gold h-10 rounded-[var(--corner-list)] px-4 text-[14px] font-extrabold aria-disabled:opacity-55"
+                  className={cn(GOLD_BUTTON, 'h-10 px-4 text-[14px] pointer-coarse:before:-inset-y-[2px]')}
                 >
                   {t('lighthouse.send')}
                 </button>

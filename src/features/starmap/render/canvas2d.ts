@@ -30,7 +30,6 @@ import {
   STATE_WAITING,
   STATE_READY,
   REGION_DONE,
-  REGION_LOCKED,
   REGION_UNTOUCHED,
   type NebulaNameBox,
   type RenderStats,
@@ -206,8 +205,8 @@ export const NARROW_LINKED_NAMES = 3
 /** 卡 143：星座天空星名按状态区分：学习中的名字下有进度细线。CSS px。 */
 export const STAR_LABEL = { underline: 2, underlineGap: 2 } as const
 
-/** 卡 137：星座天空的星框下限，px；未解锁星座在全景里压暗到的程度。 */
-export const STAR_BOX = { min: 14, lockedDim: 0.55 } as const
+/** 卡 137：星座天空的星框下限，px。 */
+export const STAR_BOX = { min: 14 } as const
 
 type Sprite = { canvas: HTMLCanvasElement; /** Half the sprite's side, in cut units. */ extent: number }
 
@@ -846,8 +845,6 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       // 卡 137：星座天空的星按六种状态画形状，框不小于 STAR_BOX.min。
       const box137 = Math.max(STAR_BOX.min, frame.glyphSize)
       const radiusOf = (i: number) => (figured ? starReach(box137, state[i], isBeacon(i)) : isBeacon(i) ? beaconSize * 0.45 : glyphR)
-      // 未解锁的星座在全景里整座压暗。
-      const lockedDim = (n: number) => (scene.regionState?.[n] === REGION_LOCKED ? 1 - (1 - STAR_BOX.lockedDim) * (1 - (frame.levelAmount ?? 0)) : 1)
       /**
        * The stars whose names insist (#144): the key stars (#138 B2), the star
        * in focus, and while a star is dragged (B8) its linked stars. Their
@@ -987,11 +984,11 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         return { drawn, lines }
       }
       const carousel = figured ? frame.carousel : undefined
-      const aside = carousel ? drawCarousel(carousel, box137, (n) => nebulaDim(n) * lockedDim(n)) : null
+      const aside = carousel ? drawCarousel(carousel, box137, nebulaDim) : null
       stats.carousel = aside?.drawn
       // 卡 138 A：单独画过的与藏起的天区不再画一遍。
       const steady = carousel ? { ...scene, figures: scene.figures!.filter((f) => carousel.shown[f.nebula] !== 1 && carousel.alpha[f.nebula] > 0.005) } : scene
-      stats.figures = drawFigures(ctx, steady, frame, flatInk, figured ? (n) => nebulaDim(n) * lockedDim(n) : nebulaDim, figureSegments, lineLook)
+      stats.figures = drawFigures(ctx, steady, frame, flatInk, nebulaDim, figureSegments, lineLook)
       if (aside) for (const key of Object.keys(aside.lines) as (keyof FigureStats)[]) stats.figures[key] += aside.lines[key]
       // 卡 137：刚点亮的星所在星座、收集完成的星座，金线描一遍。
       if (figured) {
@@ -1098,7 +1095,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         const breathing = breath && breath.index === i
         if (figured) {
           const glow = 1 + FIGURE_HOVER.alpha * glowOf(scene.nebula[i])
-          const alpha = a * focus * lockedDim(scene.nebula[i]) * glow * (i === pressedStar ? PRESS.alpha : 1) * (1 + (HOVER.alpha - 1) * lifted(i))
+          const alpha = a * focus * glow * (i === pressedStar ? PRESS.alpha : 1) * (1 + (HOVER.alpha - 1) * lifted(i))
           const unlock = unlocking?.get(i)
           const drawn = unlock?.waiting ? STATE_WAITING : state[i]
           // 卡 139 补：悬停、选中落在星自己的那一圈上，不另加圆。
@@ -1919,7 +1916,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           setFontFamily(px, 600, fonts.heading)
           const nameWidth = Math.max(...lines.map((line) => ctx.measureText(line).width))
           const regionState = scene.regionState?.[n]
-          const word = regionState === REGION_DONE ? frame.text?.collected : regionState === REGION_LOCKED ? frame.text?.locked : undefined
+          const word = regionState === REGION_DONE ? frame.text?.collected : undefined
           const count = `${nebula.lit} / ${nebula.total}${word ? ` · ${word}` : ''}`
           const constellations = scene.figures!.filter((f) => f.nebula === n && f.name).map((f) => f.name!)
           setFontFamily(R.secondPx, 500, fonts.body)
@@ -1962,7 +1959,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         const paintRegionName = (n: number, at: Box, block: RegionBlock, alpha: number) => {
           const mid = (at.x0 + at.x1) / 2
           const regionState = scene.regionState?.[n]
-          const nameInk = regionState === REGION_DONE ? flatInk.litCore : regionState === REGION_LOCKED ? flatInk.labelDim : colours.text
+          const nameInk = regionState === REGION_DONE ? flatInk.litCore : colours.text
           ctx.textAlign = 'center'
           ctx.globalAlpha = alpha * INK.nebulaName.alpha
           setLetterSpacing('0px')
@@ -1971,7 +1968,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           const top = at.y0 + block.lines.length * block.lineHeight + R.lineGapPx
           setFontFamily(R.secondPx, 500, fonts.body)
           ctx.globalAlpha = alpha
-          outlinedText(block.second, mid, top, regionState === REGION_LOCKED ? flatInk.labelDim : flatInk.constellationName, colours.sky, 3)
+          outlinedText(block.second, mid, top, flatInk.constellationName, colours.sky, 3)
           const barW = Math.max(R.barMinPx, Math.min(R.barMaxPx, block.width - 8))
           const barX = mid - barW / 2
           const barY = top + R.secondLinePx + R.barGapPx
