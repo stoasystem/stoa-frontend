@@ -38,6 +38,7 @@ beforeEach(async () => {
   layout = fakeLayout({
     '[data-star-card]': [900, 90, 360, 400],
     '[data-starmap-top-tools], [data-starmap-top-tools] *': [1000, 16, 250, 120],
+    '[data-starmap-top-where], [data-starmap-top-where] *': [24, 16, 300, 120],
     '[data-starmap-trail], [data-starmap-trail] *': [24, 16, 300, 40],
     '[data-constellation-nav] *': [300, 700, 120, 44],
     '[data-starmap-stage], [data-starmap-stage] canvas': [0, 0, 1280, 800],
