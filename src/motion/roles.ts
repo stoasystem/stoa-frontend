@@ -192,6 +192,32 @@ export const ROUTE_MARK_ROLES = {
 
 export type RouteMarkRole = keyof typeof ROUTE_MARK_ROLES
 
+/**
+ * One out of a row filling the view, pulled sideways (`pull.ts`): back to its
+ * place, or on to the one beside it.
+ */
+export type PullRoleSpec = {
+  back: Pick<Spring, 'pace'>
+  /** A whole view further, so a little slower. */
+  on: Pick<Spring, 'pace'>
+  /** How far it gives where it cannot go (px). */
+  give: { x: number; y: number }
+  /** It goes on once let go this far out (a share of the view, at least so many px), with its speed counted for `throwMs` more. */
+  turn: { share: number; leastPx: number; throwMs: number }
+}
+
+export const PULL_ROLES = {
+  /** One seen whole, the next one just past the edge. */
+  neighbour: {
+    back: { pace: 0.0168 },
+    on: { pace: 0.0135 },
+    give: { x: 96, y: 40 },
+    turn: { share: 0.18, leastPx: 64, throwMs: 180 },
+  },
+} as const satisfies Record<string, PullRoleSpec>
+
+export type PullRole = keyof typeof PULL_ROLES
+
 /** From one page into another and back (`passage.ts`): the progress between the two, 0 the page left and 1 the page gone to. */
 export type PassageRoleSpec = { in: Spring; out: Spring }
 

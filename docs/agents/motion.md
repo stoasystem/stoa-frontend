@@ -116,6 +116,17 @@ mark.share(stop)                // 这一站从别的站里突出多少，退暗
 
 例子：`src/features/starmap/engine/starMapEngine.ts` 的 `stepRing`，`src/features/starmap/render/constellation137.ts` 的 `chosenRings`。
 
+## 一排里的一个，横着拖
+
+一排东西一次只看一个，占满画面，横着拖或横滑换下一个：`createPull('neighbour')`（`src/motion/pull.ts`），参数在 `PULL_ROLES`。它只算偏离原处多少，画面怎么挪由用的人做。
+
+- `grab` / `move`：跟手；`sides` 说哪边有下一个，没有的那边越拖越紧。途中按住就停在手下。
+- `release`：给出 -1、1 或 0。去下一个时，用 `aim` 把偏离换算成离下一个的原处多远，速度接着用。
+- `step`：每帧调用，返回还要不要下一帧。停下时偏离正好是 0。
+- 减弱动效时不调 `step`，松手直接放到位。
+
+例子：`src/features/starmap/engine/starMapEngine.ts` 的 `beginPull`、`endPull`。
+
 ## 沿路线走的光
 
 画布上一条有先后的路线，用光从一站递到下一站，说明先学哪个：`createLightFlow('guide')`（`src/motion/lightFlow.ts`）。组件只选角色名、给出路线；快慢、停留、光的大小都在 `roles.ts` 的 `LIGHT_ROLES`。
