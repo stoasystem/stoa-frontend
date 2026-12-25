@@ -14,6 +14,7 @@ npm run dev -- --host 127.0.0.1 --port 5173
 | 任意路由 | `/src/dev/preview.html?path=/chapter/demo-sine-cosine&lang=de` |
 | 三视口并排（实时） | `/src/dev/preview-compare.html?surface=map&points=1000` |
 | 三视口并排（截图，改前 / 改后） | `/src/dev/preview-compare.html?mode=shots&surface=map&before=<集>&after=<集>` |
+| 星球地面（#859，还没接进页面） | `/src/dev/surface.html?region=english-verbs&progress=start&size=1440x900` |
 
 预览挂的是**真实**的 `AppProviders`、`AuthBootstrap`、`AppRoutes`（由 `routeManifest.ts` 生成，与生产同一份路由与守卫）和 `AppLayout`，只是路由器换成 `MemoryRouter`。所以评审看到的就是会发布的那套页面；在页面里点来点去会改写地址栏的 `path=`，刷新停在原处。
 
@@ -91,6 +92,17 @@ npm run dev -- --host 127.0.0.1 --port 5173
 演示后端的天空（`lighting.tsx` 的 `demoFollowedSky`）里，数学、物理换成真实知识库，德语、英语从知识库加进来（`src/dev/demo/clusters/knowledgeBase.ts`，从后端 `knowledge_base_stars.json` 生成、不手改；数学、物理、英语源自 cn-math-taxonomy，CC BY-NC 4.0，德语为 STOA 自写；`withKnowledgeBase`），按 `src/features/starmap/route/clusters.ts` 的映射表聚成星团：数学「数与运算」「几何」「方程与代数」「数据与概率」四团，物理三团，德语四团，英语四团；四科都算在修，学习状态是造的（每团沿路线点亮前几颗，下一颗进行中、是该科第一团时为推荐，每第六颗点亮的星有到期复习卡）。各科星团按映射表的顺序排（`clustersOf` 和星空的星团列表都按表，不看后端的 topic 顺序），预览和生产一样；演示数据的星云保持后端的 topic 顺序。演示知识点「Sine and cosine」放进知识库的 `geometrie`（排在「Trigonometrie」之后），是数学的推荐，所以「几何」的路线场景打开在它上面，「Continue」进真实的演示章节。其他知识库星没有演示章节，它们的「开始练习」进章节路由后显示章节的「找不到」状态。物理的「Refraction」（演示天空里需要演示知识点的那颗）放进知识库的 `physik-optik-akustik`，排在光的传播之后，仍只差演示知识点这一个前置。化学仍是演示天空，未在修，每个 topic 各成一团（映射表里没有）。
 
 `newcomer=1`（含 `map-newcomer`、`onboarding`）和 `longNames=1` 仍由 `PreviewLighting` 提供星团以前的演示天空（`readDemoStarMap`）；`newcomer=1` 的天空再按生产的方式排成星团（`layoutClusteredSky`，每颗星带上章节），所以首次落点停在全景、Murmi 站在星团旁边（#769），点星团进的是星团场景；`longNames=1` 的不排，星图引擎的全景规则和点星团进场景对它同样生效，只是每个演示 topic 各是一团。星图走生产数据源时 `demo` 为假，所以不显示 Demo 横幅。
+
+### 星球地面（#859）
+
+`src/dev/surface.html`（`surfaceBench.tsx`）单独画出「降落到星球」的地面 `src/features/starmap/surface/`，学生页面还没有用它。星座、顺序、前置和短名都是真实知识库的（`surfaceData.ts`），和其他台架一样先断开后端。
+
+- `region=<星座>`：看哪一座；`overview=math|english|german|physics`：这一科的全部星座缩略图，点开看大图。
+- `lang=en|de|fr|it`；`progress=fresh|start|middle|done`：没学过 / 学完第一处、第二处在学 / 学到一半 / 全部学完。
+- `size=1440x900`：画布大小，宽度不到 768 用手机排法；`select=<n>` 选中第 n 处，`0` 不选。
+- `bare=1` 不显示台架自己的控件（截图用）；`card=0` 不显示页头、卡片和提问栏的占位。
+
+排布规则由 `tests/component/planetSurface*859*` 对全部星座、四种语言、五种画布逐一检查；改了 `geometry/` 先跑它，再看四张缩略图页。
 
 ## 拦截：怎么做到零后端请求
 
