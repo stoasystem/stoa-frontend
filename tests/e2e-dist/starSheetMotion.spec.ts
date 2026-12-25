@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './support/fixtures'
-import { guideAlreadySeen } from './support/guide'
 import { signInAsStudent } from './support/signIn'
 import { StudentWorld } from './support/student'
 
@@ -16,7 +15,6 @@ async function openTheStar(page: Page, world: StudentWorld) {
   await page.setViewportSize({ width: 390, height: 844 })
   world.secondStar = true
   world.install()
-  await guideAlreadySeen(page)
   await signInAsStudent(page)
   await page.goto('/map/math/fractions')
   await page.locator('a[data-unit="reducing"]').press('Enter')

@@ -186,22 +186,9 @@
     "out": "Riduci",
     "whole": "Torna a tutta la costellazione"
   },
-  "zoomHint": {
-    "cluster": "Fai clic su una costellazione per avvicinarla – o scorri per ingrandire.",
-    "clusterTouch": "Tocca una costellazione per avvicinarla – o pizzica per ingrandire.",
-    "far": "Fai clic su una costellazione per volarci dentro – o scorri per ingrandire.",
-    "farTouch": "Tocca una costellazione per volarci dentro – o pizzica per ingrandire.",
-    "near": "Fai clic su una stella per aprirla · scorri indietro per tutto il cielo.",
-    "nearTouch": "Tocca una stella per aprirla · pizzica per tornare a tutto il cielo."
-  },
   "clusterGuide": {
-    "hintTitle": "Ogni ambito è una costellazione",
-    "hintTitleChanged": "La mappa ora mostra vere costellazioni",
-    "hintBody": "Ogni ambito della materia è una vera costellazione. Ingrandisci con la rotellina o con due dita – oppure tocca una costellazione per vederla da vicino.",
-    "hintBodyChanged": "Ogni ambito della materia ora è una vera costellazione. Ingrandisci con la rotellina o con due dita – oppure tocca una costellazione per vederla da vicino.",
     "gotIt": "Capito",
-    "close": "Chiudi",
-    "more": "Altro"
+    "close": "Chiudi"
   },
   "shell136": {
     "galaxy": "Galassia",

@@ -16,7 +16,6 @@ import { subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { StarMapRoute } from '@/features/starmap/StarMapRoute'
 import { HORIZON, horizonReach } from '@/features/starmap/render/constellations'
 import { KnowledgeMapSourceProvider } from '@/features/starmap/readModelSource'
-import { onceKey } from '@/features/starmap/onboarding/shownOnce'
 import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
 import i18n from '@/i18n'
 import { getKnowledgeMap, getReviewSummary } from '@/services/practice/practiceApi'
@@ -89,7 +88,6 @@ function mountNewcomer({ lit, offTable = false }: { lit?: string; offTable?: boo
     prerequisites: map.prerequisites,
     summary: map.summary,
   })
-  localStorage.removeItem(onceKey('clusterHint', OWNER))
   useAuthStore.setState({ user: { id: OWNER, name: 'Ada', email: 'ada@example.com', role: 'student', mustChangePassword: false } as never, accessToken: 'token', isAuthenticated: true })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
   return render(
@@ -135,8 +133,7 @@ describe('the carousel’s primary button during a newcomer’s first landing', 
     expect(landing.getAttribute('data-cluster-landing')).toBe(card.dataset.carouselRegion)
     expect(card.querySelector('[data-carousel-primary="start"]')).not.toBeNull()
     expect(landing.textContent).toContain('Each constellation is a chapter, and its stars are what you’ll learn. Start with the first one.')
-    // One bubble: no clusters' hint, no star card.
-    expect(view.container.querySelector('[data-cluster-hint]')).toBeNull()
+    // One bubble: no star card.
     expect(view.container.querySelector('[data-first-landing]')).toBeNull()
   })
 
@@ -158,13 +155,12 @@ describe('the carousel’s primary button during a newcomer’s first landing', 
     expect(view.container.querySelector('[data-chapter-page]')).not.toBeNull()
     expect(sessionStorage.getItem(`stoa.starmap.firstLanding.dismissed.${OWNER}`)).toBeNull()
 
-    // Back on the sky the landing is over: no Murmi by the card again, nor the clusters' hint.
+    // Back on the sky the landing is over: no Murmi by the card again.
     act(() => seen.back())
     await waitFor(() => expect(seen.path).toBe('/map/math'))
     await treeOf(view.container)
     await act(async () => {})
     expect(view.container.querySelector('[data-cluster-landing]')).toBeNull()
-    expect(view.container.querySelector('[data-cluster-hint]')).toBeNull()
   })
 
   it('still goes into the chapter once Murmi was waved away', async () => {

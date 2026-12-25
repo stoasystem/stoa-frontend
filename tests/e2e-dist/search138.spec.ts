@@ -1,12 +1,10 @@
 import { expect, test } from './support/fixtures'
-import { guideAlreadySeen } from './support/guide'
 import { signInOnTheMap } from './support/signIn'
 import { StudentWorld } from './support/student'
 
 // 卡 138 D：星图搜索。/ 打开，输入知识点名，回车跳过去：页面选中那颗星，搜索关上。
 test('the search opens with /, finds a knowledge point and Enter goes to its star', async ({ page, backend }) => {
   new StudentWorld(backend).install()
-  await guideAlreadySeen(page)
   await signInOnTheMap(page)
 
   const button = page.locator('[data-starmap-search-button]')
@@ -32,7 +30,6 @@ test('the search opens with /, finds a knowledge point and Enter goes to its sta
 // Esc 关上，焦点回到按钮；没有结果时一句话。
 test('the search says when nothing matches, and Escape closes it back onto its button', async ({ page, backend }) => {
   new StudentWorld(backend).install()
-  await guideAlreadySeen(page)
   await signInOnTheMap(page)
 
   const button = page.locator('[data-starmap-search-button]')
@@ -49,7 +46,6 @@ test('the search says when nothing matches, and Escape closes it back onto its b
 test('pressed open and shut, the search grows out of its button and goes back; typing moves nothing', async ({ page, backend }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   new StudentWorld(backend).install()
-  await guideAlreadySeen(page)
   await signInOnTheMap(page)
   await page.evaluate(`
     window.__moving = 0
