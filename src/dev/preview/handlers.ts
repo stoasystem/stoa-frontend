@@ -74,7 +74,7 @@ import { isSupportedLanguage } from '@/i18n/languages'
 import { commandMessageIds } from '@/services/chat/commandMessageIds'
 import type { ChatMessage, ConversationSummary, MessageQuote } from '@/types/chat'
 import type { NotificationPreferenceMatrix } from '@/types/notification'
-import type { PracticeAnswer } from '@/types/practice'
+import type { KnowledgeMapResponse, PracticeAnswer } from '@/types/practice'
 import type { StudentEntitlement } from '@/types/student'
 import type { TeacherHelpRequestNote } from '@/types/teacher'
 
@@ -98,6 +98,32 @@ type Refusal = { [REFUSAL]: number; data: unknown }
 const refuse = (status: number, code: string, message: string): Refusal => ({ [REFUSAL]: status, data: { detail: { code, message } } })
 const unavailable = () => refuse(503, 'service_unavailable', 'The demo backend failed this read once (parentFails).')
 const isRefusal = (data: unknown): data is Refusal => typeof data === 'object' && data !== null && REFUSAL in data
+
+/*
+ * The sky as `?sky=` asks (#903): `one`, mathematics alone; `done`, every star
+ * lit, so nothing comes next; `fails`, not read until something is pressed (the
+ * page's "Try again").
+ */
+let pressedOnce = false
+if (new URLSearchParams(window.location.search).get('sky') === 'fails') window.addEventListener('pointerdown', () => { pressedOnce = true }, { once: true, capture: true })
+/** `primary`: the subjects of production, a primary student's three ticked (with `mapYear=6`; the stars carry their years). */
+function primarySky(sky: KnowledgeMapResponse): KnowledgeMapResponse {
+  const ticked = ['math', 'german', 'english']
+  const galaxies = sky.galaxies.filter((galaxy) => [...ticked, 'physics'].includes(galaxy.subjectId))
+  return { ...sky, galaxies: galaxies.map((galaxy) => ({ ...galaxy, enrolled: ticked.includes(galaxy.subjectId) })) }
+}
+function skyAsked(sky: KnowledgeMapResponse, asked: 'one' | 'done'): KnowledgeMapResponse {
+  if (asked === 'done') {
+    return {
+      ...sky,
+      galaxies: sky.galaxies.map((galaxy) => ({ ...galaxy, lit: galaxy.total })),
+      stars: sky.stars.map((star) => ({ ...star, state: 'lit' as const, recommendation: null, reviewDue: 0, unlitPrerequisiteIds: [] })),
+    }
+  }
+  const nebulae = sky.nebulae.filter((nebula) => nebula.subjectId === 'math')
+  const ids = new Set(nebulae.map((nebula) => nebula.topicId))
+  return { ...sky, galaxies: sky.galaxies.filter((galaxy) => galaxy.subjectId === 'math'), nebulae, stars: sky.stars.filter((star) => ids.has(star.nebulaId)) }
+}
 
 const now = () => new Date().toISOString()
 /** The page's star count (`?points=`), which sizes the sky the demo backend answers with. */
@@ -434,9 +460,12 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
   ['GET', '/practice/knowledge-map', async ({ query }) => {
     const sky = (await import('@/dev/preview/lighting')).demoKnowledgeMap(pageStarCount(), query.get('view') === 'skeleton' ? 'skeleton' : 'full')
     const page = new URLSearchParams(window.location.search)
-    if (page.get('mapYears') !== '1') return sky
+    const asked = page.get('sky')
+    if (asked === 'fails' && !pressedOnce) return unavailable()
+    if (asked === 'one' || asked === 'done') return skyAsked(sky, asked)
+    if (page.get('mapYears') !== '1' && asked !== 'primary') return sky
     const [{ withDemoYears }, { schoolYearOf }] = await Promise.all([import('@/dev/demo/mapYears'), import('@/features/starmap/fold/schoolYear')])
-    return withDemoYears(sky, schoolYearOf(demoProfileNow().grade), {
+    return withDemoYears(asked === 'primary' ? primarySky(sky) : sky, schoolYearOf(demoProfileNow().grade), {
       gaps: page.get('mapGaps') === '1',
       lit: (page.get('mapLit') ?? '').split(',').filter(Boolean),
     })

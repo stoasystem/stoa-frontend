@@ -216,7 +216,31 @@
       "title": "This is your galaxy.",
       "body": "Each planet is a subject; the sun shows how many stars you’ve lit in total."
     },
-    "brighter": "Your galaxy got a little brighter. Next time, pick up from ‘Continue learning’."
+    "brighter": "Your galaxy got a little brighter. Next time, pick up from ‘Continue learning’.",
+    "junior": {
+      "hello": "Hi {{name}}!",
+      "helloNoName": "Hi!",
+      "nextUp": "Next up: {{star}}",
+      "underWay": "You’re working on: {{star}}",
+      "start": "Let’s go",
+      "goOn": "Keep going",
+      "reveal": "Each planet is a subject. Let’s start with {{subject}}.",
+      "brighter": "Your galaxy shines brighter!",
+      "again": "Do you still know this? {{star}}",
+      "repeat": "Practise again",
+      "pick": "Pick a planet.",
+      "look": "Take a look at your constellations.",
+      "album": "Constellations",
+      "retry": "Try again",
+      "failed": {
+        "title": "I can’t see the stars right now.",
+        "line": "Try again in a moment."
+      },
+      "empty": {
+        "title": "There’s nothing here yet.",
+        "line": "Come back later."
+      }
+    }
   },
   "regions137": {
     "regions": {
