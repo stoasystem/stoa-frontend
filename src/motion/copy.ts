@@ -4,7 +4,7 @@
  * itself is gone for everyone, so focus, Escape and what was chosen in it wait
  * for nothing. What is drawn on a `<canvas>` is not copied.
  */
-export type Copy = { surface: HTMLElement; dims: HTMLElement[]; place: () => boolean; remove: () => void }
+export type Copy = { surface: HTMLElement; dims: HTMLElement[]; place: (into?: HTMLElement) => boolean; remove: () => void }
 
 type Still = { element: HTMLElement; box: DOMRect; layer: string }
 
@@ -30,10 +30,13 @@ export function takeCopy(surface: HTMLElement, dims: readonly HTMLElement[]): Co
   return {
     surface: top.element,
     dims: all.slice(0, -1).map((one) => one.element),
-    /** Puts it in the nearest place that is still there, for the styles it takes from around it. False if the surface never left. */
-    place() {
-      const home = above.find((element) => element.isConnected)
-      if (!home || surface.isConnected) return false
+    /**
+     * Puts it in the nearest place that is still there, for the styles it takes from around it. False if the surface never left.
+     * Given a place (`into`), it goes there, whether or not the surface has left yet.
+     */
+    place(into) {
+      const home = into ?? above.find((element) => element.isConnected)
+      if (!home || (!into && surface.isConnected)) return false
       for (const { element, box, layer } of all) {
         home.append(element)
         const { style } = element

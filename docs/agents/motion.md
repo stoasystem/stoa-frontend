@@ -71,6 +71,50 @@ light.draw(ctx, { ink, scale })          // 画完各站之后
 
 例子：`src/features/starmap/engine/starMapEngine.ts` 的 `stepLights`，`src/features/starmap/render/constellations.ts` 里的 `lay`。
 
+## 从一页到另一页（From page to page）
+
+两个路由页面之间共用一段进度：0 是离开的页面，1 是去的页面，途中随时能反向。`PassageHost`（`src/motion/PassageHost.tsx`）常驻在路由之上，拿着进度和两层画面，页面卸载、重挂都不影响它；同一时刻只有一段。
+
+**跳转不等它。** 链接照常是链接，地址、焦点、后退键在点击时就生效；转场只是盖在上面的画面，两层都不收点击、读屏看不到。不要写「动画结束再 navigate」。
+
+```tsx
+const passage = usePassage()
+<Link to={to} onClick={() => passage?.start((controls) => myScene(controls))}>…</Link>
+
+// 两端的页面各说一声自己在：名字随场景自己定
+usePassagePage('chapter', rootRef)
+```
+
+- **场景（`PassageScene`）由功能自己写**，放在 `features` 里，只负责「进度是 p 时画成什么样」：`frame(p, presence)`。出发时返回 `null` 就是没有可演的，页面直接出现。例：`src/features/chapter/flight/flight.ts`。
+- **`endAt(path)`** 说一个地址是哪一端；`'aside'` 是两端之外、但还会回来的页面（章节里的某一课）；`null` 就此作废。浏览器的后退、前进靠它反向，不用另接。
+- **目的页面还没好**：`reach` 返回现在能走到哪儿，先飞到那里停着，不耗帧；页面每次渲染（`usePassagePage`）会再问一次。`patience` 是最多等多久，超过就淡出、露出真页面；要一直等到页面自己开口，返回 `Infinity`。
+- **离开的页面**在卸载前会收到 `leaving`，这时用 `takeCopy` 留一份静止副本；画布的内容副本里没有，要自己拷位图，只在出发时拷一次。
+- **真元素上的样式**一律经 `createPaint()` 写，`rest` / `drop` 时 `clear()`，页面就和没演过一样。
+- **到了一端**，1 那头留着返回要用的东西，0 那头整段作废。返回时 `wake` 说还能不能演：窗口变了、东西变了，就返回 `false`。
+- 切到后台、窗口改变大小、去了别的页面：立即结束。减弱动效：`frame` 只会收到两端的进度，`presence` 先到 0 再回 1，总共 200 ms；途中改设置也对。
+- 页面到达时自己要播的东西（星图的点亮）等 `usePassageTo(0)` 变成 `false`（参数是这一页在哪一端）。
+
+参数在 `roles.ts` 的 `PASSAGE_ROLES`。测试：`tests/component/motionPassage.test.tsx`（进度）、`tests/e2e-dist/starFlight.spec.ts`（真布局，动画时钟由测试拨动）。
+
+## 进度环变成完成的标记
+
+一个画成进度环的东西学完了，就在原位变过去：环从真实进度走满，收进圆芯，圆芯长成新形状，通到它的线随后描上色。`igniteAt('star', ms, from)`（`src/motion/ignite.ts`）是时间的纯函数，同一毫秒总得到同一个画面，调用方只需记住从何时开始；各段的窗口都在 `roles.ts` 的 `IGNITE_ROLES`。
+
+```ts
+const look = igniteAt('star', now - at, from) // from：点亮前的真实进度 0..1；at 可以在将来
+look.ring   // 环走到哪   look.fold  // 环收进圆芯多少   look.core  // 圆芯多大
+look.shape  // 圆芯长成新形状多少   look.glow // 背后暖光多亮   look.line  // 通到它的线描了多少
+igniteWords('star', now - at) // 旁边那句话的不透明度
+```
+
+- **只画一层**：播放时用它代替原来那颗星，不要叠在上面。开头等于「学习中」的画法，结尾等于「已点亮」的画法。
+- **在 `peak` 那一刻换数据**：计数、名字变金都在这时；画面照旧按同一个 `at` 往下走，不要重新开始。
+- 线、名字与它的距离用 `ignitionReach`，跟着形状变，不要按状态一下子换。
+- 播放时别让 `createLightFlow` 走（`wanted` 传 `false`），两束光不同时出现。
+- **减弱动效**时不调用，直接画完成的样子。
+
+例子：`src/features/starmap/render/ignition.ts`（画），`src/features/starmap/engine/starMapEngine.ts` 的 `ignite`（计时），`src/features/starmap/lighting/LightingOverlay.tsx`（何时开始、旁边那句话）。
+
 ## 什么时候不加
 
 高频操作（换题、切标签、勾选）、键盘触发的切换、练习里的对错反馈前后：立即生效，或只用按压反馈。动效要说明「从哪来、到哪去」；说明不了的就不加。边打字边变的结果列表也不加：只有面板本身开、关时动。

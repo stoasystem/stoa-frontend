@@ -23,6 +23,7 @@ import { Link } from 'react-router-dom'
 import { Button } from '@/components/base'
 import { CARD_BUTTON, CARD_BUTTON_CSS, CARD_BUTTON_VARS, ICON } from '@/components/base/sizes'
 import { Murmi } from '@/components/brand/Murmi'
+import { ChapterStar } from '@/features/chapter/ChapterStar'
 import { chapterPath, coreLessonsOf, isOpenLesson, quizPath, type ChapterLesson } from '@/features/chapter/useChapter'
 import { WAY_TEXT } from '@/features/starmap/components/bubbleWays'
 import { ExtensionTag } from '@/features/starmap/components/SkillHints'
@@ -77,12 +78,17 @@ function Leg({ walked }: { walked: boolean }) {
       aria-hidden="true"
       className="flight-leg"
       data-flight-leg={walked ? 'walked' : 'ahead'}
-      style={{
-        background: walked
-          ? 'var(--constellation-walked)'
-          : 'repeating-linear-gradient(var(--flight-dash-angle), var(--constellation-ahead) 0 var(--constellation-dash), transparent 0 calc(var(--constellation-dash) * 2))',
-      }}
-    />
+    >
+      {/* The line inside its window: slid against each other they draw it from one end (`flight/chapterSide.ts`). */}
+      <span
+        className="flight-leg-line"
+        style={{
+          background: walked
+            ? 'var(--constellation-walked)'
+            : 'repeating-linear-gradient(var(--flight-dash-angle), var(--constellation-ahead) 0 var(--constellation-dash), transparent 0 calc(var(--constellation-dash) * 2))',
+        }}
+      />
+    </span>
   )
 }
 
@@ -236,27 +242,10 @@ function TestOut({ unitId, lesson }: { unitId: string; lesson: ChapterLesson }) 
 /** The end of the route: the knowledge point, its ring as full as the route is flown. */
 function Destination({ title, progress, lit, children }: { title: string; progress: number; lit: boolean; children?: ReactNode }) {
   const { t } = useTranslation('chapter')
-  const filled = Math.round(Math.max(0, Math.min(1, progress)) * 100)
   return (
     <div className="flight-destination" data-flight-destination={lit ? 'lit' : 'dark'}>
       <span className="flex justify-center">
-        <svg className="flight-star" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-          <circle cx="50" cy="50" r="46" fill="none" stroke="var(--constellation-ahead)" strokeWidth="5" />
-          <circle
-            cx="50"
-            cy="50"
-            r="46"
-            fill="none"
-            stroke="var(--lit)"
-            strokeWidth="5"
-            strokeLinecap="round"
-            pathLength={100}
-            strokeDasharray={`${filled} 100`}
-            transform="rotate(-90 50 50)"
-            data-flight-star-ring={filled}
-          />
-          <circle cx="50" cy="50" r="22" fill={lit ? 'var(--lit)' : 'var(--sky-2)'} stroke="var(--lit)" strokeWidth="4" />
-        </svg>
+        <ChapterStar progress={progress} lit={lit} className="flight-star" />
       </span>
       <div className="flex min-w-0 flex-col gap-1">
         <span className="t-eyebrow text-type-gold">{t('route136.destination')}</span>
