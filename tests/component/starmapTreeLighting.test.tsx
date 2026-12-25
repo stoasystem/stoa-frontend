@@ -12,6 +12,8 @@ import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
 import { regionById, subjectRegionProgress } from '@/features/starmap/constellation/regions'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { MapExtrasProvider } from '@/features/starmap/fold/mapExtras'
+import { FLARE_END_MS } from '@/features/starmap/lighting/flare'
+import { SETTLE_MS } from '@/features/starmap/lighting/LightingOverlay'
 import { LightingEventsProvider } from '@/features/starmap/lighting/readModelLighting'
 import { onceKey } from '@/features/starmap/onboarding/shownOnce'
 import { KnowledgeMapSourceProvider } from '@/features/starmap/readModelSource'
@@ -174,14 +176,19 @@ describe('a star just lit, on the constellation tree', () => {
   it('left for the carousel before its brightest moment, comes back there and is acknowledged once', async () => {
     await open(NEXT)
     await playing()
+    await wait(200)
+    let seenAt = 0
+    vi.mocked(acknowledgeLitUnits).mockImplementation(() => {
+      seenAt = performance.now()
+      return new Promise(() => {})
+    })
+    const leftAt = performance.now()
     await act(async () => void fireEvent.click($('[data-tree-to-carousel]')!))
     expect($('[data-constellation-tree]')).toBeNull()
-    // From its start again, not from where the tree left it.
-    await wait(2700)
-    expect(acknowledgeLitUnits).not.toHaveBeenCalled()
-    expect(phase()).toBe('playing')
     expect($('[data-lighting]')).not.toHaveClass('z-1')
-    await waitFor(() => expect(acknowledgeLitUnits).toHaveBeenCalledTimes(1), { timeout: 5000 })
+    await waitFor(() => expect(acknowledgeLitUnits).toHaveBeenCalledTimes(1), { timeout: 8000 })
+    // From its start again, not from where the tree left it: the whole of it since then. A slow machine only makes it longer.
+    expect(seenAt - leftAt).toBeGreaterThanOrEqual(SETTLE_MS + FLARE_END_MS - 20)
     await wait(1000)
     expect(phase()).toBe('done')
     expect(acknowledgeLitUnits).toHaveBeenCalledTimes(1)
