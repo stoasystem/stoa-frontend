@@ -63,7 +63,7 @@ for (const r of ALL) bySubject.set(r.subjectId, [...(bySubject.get(r.subjectId) 
 
 const subjectKey = (subjectId: string) => normalSubjectId(subjectId) ?? subjectId
 
-/** 全部 70 个星座区，按重组表顺序。 */
+/** 全部 71 个星座区，按重组表顺序。 */
 export function allRegions(): readonly ConstellationRegion[] {
   return ALL
 }
