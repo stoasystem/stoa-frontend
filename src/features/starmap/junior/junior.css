@@ -1,0 +1,184 @@
+/* The primary tier's subject map (#904, `JuniorMap.tsx`). Gold only for what is learned (ADR 0008). */
+.junior-subject {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+}
+
+[data-junior-map='wide'] .junior-subject {
+  font-size: 28px;
+}
+
+.junior-dot {
+  width: var(--space-12);
+  height: var(--space-12);
+  border: 2px solid var(--on-sky-text-caption);
+  border-radius: var(--corner-pill);
+}
+
+.junior-dot[data-junior-dot='learned'] {
+  border-color: var(--lit);
+  background: var(--lit);
+}
+
+/* Half full: under way, told from the empty ones without its colour. */
+.junior-dot[data-junior-dot='current'] {
+  border-color: var(--lit);
+  background: linear-gradient(90deg, var(--lit) 50%, transparent 50%);
+}
+
+.junior-line {
+  fill: none;
+  stroke: var(--line-lit);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.junior-line[data-junior-line='ahead'] {
+  stroke: var(--line-ready);
+  stroke-width: 5;
+  stroke-dasharray: 0 14;
+}
+
+.junior-stop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: max-content;
+  transform: translateX(-50%);
+  border-radius: var(--corner-card);
+  color: var(--on-sky-text);
+  text-align: center;
+  text-decoration: none;
+}
+
+.junior-stop:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 4px;
+}
+
+.junior-body {
+  display: block;
+}
+
+/* The light behind the planet whose star is lighting up (`useJuniorIgnite.ts`). */
+.junior-glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--lit) 35%, color-mix(in srgb, var(--lit) 42%, transparent) 58%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.junior-stop[data-junior-stop='next'][data-junior-state='untouched'] .junior-body {
+  filter: saturate(0.7) brightness(0.78);
+}
+
+.junior-stop:hover .junior-body {
+  filter: none;
+}
+
+.junior-ring {
+  fill: none;
+  stroke: var(--starmap-progress-track);
+}
+
+.junior-ring-lit {
+  fill: none;
+  stroke: var(--starmap-progress-fill);
+  stroke-linecap: round;
+  transition: stroke-dasharray var(--motion-jump) var(--ease-standard);
+}
+
+.junior-badge {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: var(--space-24);
+  height: var(--space-24);
+  transform: translate(-50%, -50%);
+  border-radius: var(--corner-pill);
+  background: var(--lit);
+  color: var(--on-sky-button-text);
+}
+
+.junior-badge[data-junior-badge='again'] {
+  background: var(--on-sky-text);
+}
+
+.junior-name {
+  width: max-content;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+  hyphens: auto;
+  hyphenate-limit-chars: 12 4 4;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.junior-stop[data-junior-state='done'] .junior-name {
+  color: var(--lit);
+}
+
+.junior-stop[data-junior-stop='next'] .junior-name {
+  color: var(--on-sky-text-body);
+}
+
+.junior-stop[data-junior-stop='current'] .junior-name {
+  font-size: 28px;
+  line-height: 1.15;
+}
+
+.junior-stop:hover .junior-name {
+  color: var(--on-sky-text);
+}
+
+[data-junior-map='phone'] .junior-name {
+  font-size: 15px;
+}
+
+[data-junior-map='phone'] .junior-stop[data-junior-stop='current'] .junior-name {
+  font-size: 21px;
+}
+
+.junior-whole {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-8) var(--space-16);
+  border-radius: var(--corner-pill);
+  color: var(--on-sky-text);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.junior-whole:hover {
+  color: var(--lit);
+}
+
+.junior-whole:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .junior-ring-lit {
+    transition: none;
+  }
+}
+
+/* Even a star's short name may be wider than a phone: its label takes a second line here. */
+.junior-moment [data-lighting-caption],
+.junior-moment [data-lighting-label] {
+  max-width: min(280px, calc(100% - 24px));
+  border-radius: 16px;
+  text-wrap: balance;
+  white-space: normal;
+}

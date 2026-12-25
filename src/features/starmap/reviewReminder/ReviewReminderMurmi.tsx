@@ -38,6 +38,8 @@ export type ReviewReminderCornerProps = {
   onOpen?: () => void
   /** A phone's strip: Murmi and the count, the words for a screen reader. */
   compact?: boolean
+  /** Other words for it than the reminder's own (the primary tier's, shorter). */
+  words?: string
 }
 
 /** What the reminder says: the count due, or when the next review is. */
@@ -51,8 +53,9 @@ export function useReminderWords(mood: ReminderMood, summary: Pick<ReviewSummary
   return t('reviewReminder.next', { when: next.when })
 }
 
-export function ReviewReminderCorner({ mood, summary, ownerId, onOpen, compact = false }: ReviewReminderCornerProps) {
-  const words = useReminderWords(mood, summary)
+export function ReviewReminderCorner({ mood, summary, ownerId, onOpen, compact = false, words: given }: ReviewReminderCornerProps) {
+  const own = useReminderWords(mood, summary)
+  const words = given ?? own
   const { seen } = reminderKeys(ownerId)
   const [today] = useState(() => localDay(new Date()))
   // The first visit of the day, read once: the animation plays through this visit, not the next.

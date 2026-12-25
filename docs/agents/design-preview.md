@@ -23,7 +23,8 @@ npm run dev -- --host 127.0.0.1 --port 5173
 - `points`：演示天空 `src/dev/demo/sky/demoSky.ts` 的星数 `10` / `1000` / `2000`，默认 1000，只影响化学；数学、物理、德语、英语一律是真实知识库（98 / 35 / 52 / 83 点，数学加演示知识点、物理加「Refraction」，#747，见下文「星团」）。
 - 数学与物理之间的跨学科前置（#868）一直都在：`src/dev/demo/clusters/crossSubject.ts` 抄自后端的 28 条。看法：`path=/map/physics&mapYears=1&mapYear=9` 选中「Waves & light」，或 `path=/map/math` 选中「Sine & cosine」。
 - `lang`：`de` / `en` / `fr` / `it`；不给时按浏览器语言。界面文字和演示内容（章节、对话、通知、星名）同一种语言；在 /me 或账号菜单改语言后，后续请求也按新语言作答。
-- `tier=simple` / `tier=full`：演示学生用小学档 / 中学档（ADR 0009，#901）。演示后端把它写成资料里的 `interfaceMode`，和学生自己选的一样，由应用的 `useInterfaceTier` 判定；不给时资料里没有这个字段，用中学档。小学档的首页和停靠在底部的提问按钮已有画面（#903），其余见 #899。
+- `tier=simple` / `tier=full`：演示学生用小学档 / 中学档（ADR 0009，#901）。演示后端把它写成资料里的 `interfaceMode`，和学生自己选的一样，由应用的 `useInterfaceTier` 判定；不给时资料里没有这个字段，用中学档。小学档的首页和停靠在底部的提问按钮（#903）、学科星图（#904）已有画面，其余见 #899。
+- 小学档学科星图的情形（#904，`src/dev/demo/mapYears.ts`）：`mapNext=<星座>` 把这一科的下一步放到那座（前一半点亮，下一颗在学、带推荐），`mapLit=<星座>,…` 把这些座全部点亮，`mapFresh=1` 什么都没学过，`mapGaps=1` 有答错的缺口；都要带 `sky=primary` 或 `mapYears=1`。例：`path=/map/math&tier=simple&sky=primary&mapYear=6&mapNext=math-fractions-decimals&mapLit=math-counting-to-1000,math-times-divide,math-plane-shapes`。复习提醒用 `surface=map-review-due`，点亮时刻加 `unlock=1`。
 - `sky=primary` / `one` / `done` / `fails`（#903）：演示后端的天空换一种情形。`primary` 是生产的四科、小学生勾了三科，每颗星带年级，配 `mapYear=6`（小学四年级）看，物理应当不出现；`one` 只有数学；`done` 全部点亮，没有下一步；`fails` 读取失败，按一下页面（「再试一次」）之后才读得到。例：`path=/&tier=simple&sky=primary&mapYear=6`。
 - `signedIn=0`：以未登录访客打开（`login` 默认如此）。
 - `longNames=1`：（仍是星团以前的演示天空，经预览自己的星图数据源，见下文「星团」）星云用四语里最长的名字（经预览自己的星图覆盖，`withLongNebulaNames`）；全景只画悬停的那团星云名，放大后（#134 按星云屏上大小淡入）才看得到。
