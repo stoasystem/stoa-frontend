@@ -77,13 +77,27 @@ export default async function globalSetup() {
   await writeFile(path.join(work, 'openapi.json'), openapi, 'utf8')
 }
 
-async function fetchOpenApi() {
-  const response = await fetch(OPENAPI_URL)
-  if (!response.ok) {
-    throw new Error(
-      `Could not read the backend OpenAPI document (${response.status} ${OPENAPI_URL}). ` +
-        'Set STOA_OPENAPI_PATH to a local export to run without it.',
-    )
+/** Waits between tries, ms: GitHub's raw host now and then answers 503 for a moment. */
+const RETRY_AFTER_MS = [2_000, 5_000, 10_000, 20_000]
+
+async function fetchOpenApi(): Promise<string> {
+  for (let tries = 0; ; tries += 1) {
+    let problem: string
+    try {
+      const response = await fetch(OPENAPI_URL)
+      if (response.ok) return await response.text()
+      problem = String(response.status)
+      // Not there, or not allowed: asking again does not change that.
+      if (response.status < 500 && response.status !== 429) tries = RETRY_AFTER_MS.length
+    } catch (error) {
+      problem = error instanceof Error ? error.message : String(error)
+    }
+    if (tries >= RETRY_AFTER_MS.length) {
+      throw new Error(
+        `Could not read the backend OpenAPI document (${problem} ${OPENAPI_URL}). ` +
+          'Set STOA_OPENAPI_PATH to a local export to run without it.',
+      )
+    }
+    await new Promise((done) => setTimeout(done, RETRY_AFTER_MS[tries]))
   }
-  return response.text()
 }
