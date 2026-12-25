@@ -102,6 +102,10 @@
     "missing": "Questa lezione non è stata trovata.",
     "next": "Domanda successiva",
     "notQuite": "Non proprio",
+    "passage": {
+      "hide": "Nascondi il testo",
+      "show": "Mostra il testo"
+    },
     "order": {
       "available": "Toccali nell’ordine giusto",
       "chosen": "Il tuo ordine",

@@ -604,6 +604,33 @@ describe('the practice stage', () => {
     expect(screen.getByRole('button', { name: 'Next question' })).toBeEnabled()
   })
 
+  it('keeps a reading text over the questions about it (stoa-backend#807)', async () => {
+    const passage = { title: 'Seven minutes', text: '[1] The clock was slow.\n\n[2] It was slow on purpose.' }
+    vi.mocked(getPracticeLesson).mockResolvedValue({
+      ...lesson,
+      challenges: lesson.challenges.map((item) => ({ ...item, passage })),
+    })
+    vi.mocked(submitChallengeAnswer).mockResolvedValue({ correct: true } as Awaited<ReturnType<typeof submitChallengeAnswer>>)
+    open('/chapter/u-5/l-2')
+
+    const text = await screen.findByRole('region', { name: 'Seven minutes' })
+    const stage = document.querySelector<HTMLElement>('[data-stage-scroll]')!
+    const question = screen.getByRole('heading', { level: 2, name: '3x + 5 = 20' })
+    expect(text.compareDocumentPosition(question) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await userEvent.click(within(text).getByRole('button', { name: 'Hide text' }))
+
+    await userEvent.click(screen.getByRole('radio', { name: /x = 5/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Check answer' }))
+    stage.scrollTop = 300
+    await userEvent.click(await screen.findByRole('button', { name: 'Next question' }))
+    const next = await screen.findByRole('heading', { level: 2, name: 'What is 12 ÷ 4?' })
+    // The keyboard is on the question, the stage at the text's title.
+    expect(next).toHaveFocus()
+    expect(stage.scrollTop).toBe(0)
+    // Folded away for the first question, so for the next one too.
+    expect(screen.getByRole('button', { name: 'Show text' })).toBeInTheDocument()
+  })
+
   it('marks a wrong choice as wrong once checked, never gold with a tick (#180)', async () => {
     open('/chapter/u-5/l-2')
     await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
