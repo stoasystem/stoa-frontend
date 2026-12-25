@@ -367,6 +367,12 @@
     "childReport": {
       "title": "Report settimanale"
     },
+    "childSettings": {
+      "title": "Impostazioni"
+    },
+    "childTopics": {
+      "title": "Argomenti e stelle"
+    },
     "childSummary": {
       "title": "Riepilogo figlio"
     },

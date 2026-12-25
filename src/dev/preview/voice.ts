@@ -14,7 +14,8 @@
  *   ?mic=denied            the browser refuses the microphone
  *   ?mic=real              the device's own microphone, not the stand-in
  *   ?role=parent           signed in as the demo parent: the demo student's
- *                          page, /parent/children/demo-student, holds the switch
+ *                          settings, /parent/children/demo-student/settings,
+ *                          hold the switch
  *
  * The microphone is a stand-in unless `mic=real`: a quiet tone made by the
  * page's own audio, so the real recorder (Web Audio and its worklet, #726)

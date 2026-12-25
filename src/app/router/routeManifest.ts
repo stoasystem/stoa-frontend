@@ -253,6 +253,8 @@ const ParentDashboardPage = lazyPage('ParentDashboardPage', () => import('@/page
 const ParentAccountOperationsPage = lazyPage('ParentAccountOperationsPage', () => import('@/pages/parent/ParentAccountOperationsPage'))
 const ParentReportsPage = lazyPage('ParentReportsPage', () => import('@/pages/parent/ParentReportsPage'))
 const ChildSummaryPage = lazyPage('ChildSummaryPage', () => import('@/pages/parent/ChildSummaryPage'))
+const ChildTopicsPage = lazyPage('ChildTopicsPage', () => import('@/pages/parent/ChildTopicsPage'))
+const ChildSettingsPage = lazyPage('ChildSettingsPage', () => import('@/pages/parent/ChildSettingsPage'))
 const ParentChildProgressPage = lazyPage('ParentChildProgressPage', () => import('@/pages/parent/ParentChildProgressPage'))
 const ChildReportPage = lazyPage('ChildReportPage', () => import('@/pages/parent/ChildReportPage'))
 const ChildLearningHistoryPage = lazyPage('ChildLearningHistoryPage', () => import('@/pages/parent/ChildLearningHistoryPage'))
@@ -420,6 +422,8 @@ export const pageRoutes: readonly PageRoute[] = [
     meta: { module: 'Parent', status: 'core', purpose: 'Parent report hub for weekly and monthly child reports.' },
   },
   { path: '/parent/children/:childId', access: PARENT, page: ChildSummaryPage, titleKey: 'routes.childSummary.title', meta: { module: 'Parent', status: 'core', purpose: 'Child summary detail.' } },
+  { path: '/parent/children/:childId/topics', access: PARENT, page: ChildTopicsPage, titleKey: 'routes.childTopics.title', meta: { module: 'Parent', status: 'core', purpose: 'Weak topics, subjects and right answers by star.' } },
+  { path: '/parent/children/:childId/settings', access: PARENT, page: ChildSettingsPage, titleKey: 'routes.childSettings.title', meta: { module: 'Parent', status: 'core', purpose: 'What a parent decides for the child: asking by voice.' } },
   { path: '/parent/children/:childId/progress', access: PARENT, page: ParentChildProgressPage, titleKey: 'routes.childProgress.title', meta: { module: 'Parent', status: 'core', purpose: 'Child progress.' } },
   { path: '/parent/children/:childId/report', access: PARENT, page: ChildReportPage, titleKey: 'routes.childReport.title', meta: { module: 'Parent', status: 'core', purpose: 'Weekly child report.' } },
   { path: '/parent/children/:childId/history', access: PARENT, page: ChildLearningHistoryPage, titleKey: 'routes.childHistory.title', meta: { module: 'Parent', status: 'core', purpose: 'Child learning history.' } },

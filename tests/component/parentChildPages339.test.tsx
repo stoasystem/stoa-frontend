@@ -35,6 +35,7 @@ import itParent from '@/i18n/locales/it/parent.json'
 import itPractice from '@/i18n/locales/it/practice.json'
 import { ChildLearningHistoryPage } from '@/pages/parent/ChildLearningHistoryPage'
 import { ChildSummaryPage } from '@/pages/parent/ChildSummaryPage'
+import { ChildTopicsPage } from '@/pages/parent/ChildTopicsPage'
 import { ParentChildProgressPage } from '@/pages/parent/ParentChildProgressPage'
 import type { LearningProfile } from '@/types/learningProfile'
 import type { ChildLearningSummary } from '@/types/parent'
@@ -53,8 +54,7 @@ vi.mock('@/layouts/DashboardLayout', () => ({
 vi.mock('@/hooks/parent/useChildLearningSummaryQuery', () => ({
   useChildLearningSummaryQuery: () => state.summary,
 }))
-// The child's voice question switch (#697) has its own test (voiceQuestion697).
-vi.mock('@/components/parent/ChildVoiceQuestionsCard', () => ({ ChildVoiceQuestionsCard: () => null }))
+vi.mock('@/hooks/parent/useChildVoiceQuestions', () => ({ useChildVoiceQuestionsQuery: () => ({ data: undefined }) }))
 vi.mock('@/hooks/parent/useChildLearningProfileQuery', () => ({
   useChildLearningProfileQuery: () => state.profile,
 }))
@@ -143,6 +143,8 @@ const renderHistory = () =>
   at('/parent/children/child-1/history', '/parent/children/:childId/history', <ChildLearningHistoryPage />)
 const renderChild = () =>
   at('/parent/children/child-1', '/parent/children/:childId', <ChildSummaryPage />)
+const renderTopics = () =>
+  at('/parent/children/child-1/topics', '/parent/children/:childId/topics', <ChildTopicsPage />)
 
 beforeEach(async () => {
   await i18n.changeLanguage('en')
@@ -207,7 +209,7 @@ describe('P5: the child page shows no curriculum catalogue', () => {
   })
 })
 
-describe('P6: the child page names weak topics', () => {
+describe('P6: the topics page names weak topics', () => {
   const weakCard = (parent: typeof enParent) =>
     screen.getByText(parent.summary.weakTopics).closest('section') as HTMLElement
 
@@ -219,7 +221,7 @@ describe('P6: the child page names weak topics', () => {
         isError: false,
         data: { ...SUMMARY, weakTopics: ['math', 'linear-equations', 'brueche', 'Lineare Funktionen'] },
       }
-      renderChild()
+      renderTopics()
       const card = within(weakCard(parent))
       expect(card.getByText(chat.subjects.math)).toBeInTheDocument()
       expect(card.getByText('Linear equations')).toBeInTheDocument()
@@ -244,7 +246,7 @@ describe('P6: the child page names weak topics', () => {
         ],
       },
     }
-    renderChild()
+    renderTopics()
     // Listed once: the summary's own list is not drawn beside the profile's (#790).
     expect(screen.getAllByText(deParent.summary.weakTopics)).toHaveLength(1)
     expect(screen.getAllByText('Bruchrechnen')).toHaveLength(1)
@@ -257,7 +259,7 @@ describe('P7: the subject row counts questions asked', () => {
   for (const [language, { practice }] of Object.entries(LANGUAGES)) {
     it(`in ${language}`, async () => {
       await i18n.changeLanguage(language)
-      render(<LearningProfileSignals profile={PROFILE} isLoading={false} isError={false} />)
+      render(<LearningProfileSignals profile={PROFILE} isLoading={false} isError={false} onRetry={() => {}} />)
       expect(screen.getByText(new RegExp(`^${i18n.t('practice:profile.questionCount', { count: 5 })}`))).toBeInTheDocument()
       expect(screen.queryByText(practice.set.metricQuestions)).not.toBeInTheDocument()
     })
@@ -272,7 +274,7 @@ describe('P8: the child pages lead to each other', () => {
       .toHaveAttribute('href', '/parent/children/child-1/progress')
   })
 
-  for (const [name, render] of [['progress', renderProgress], ['history', renderHistory]] as const) {
+  for (const [name, render] of [['progress', renderProgress], ['history', renderHistory], ['topics', renderTopics]] as const) {
     it(`the ${name} page names the child and leads back to the child page`, async () => {
       await i18n.changeLanguage('de')
       render()
