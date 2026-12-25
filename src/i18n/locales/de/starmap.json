@@ -216,7 +216,31 @@
       "title": "Das ist deine Galaxie.",
       "body": "Jeder Planet ist ein Fach; die Sonne zeigt, wie viele Sterne bei dir insgesamt schon leuchten."
     },
-    "brighter": "Deine Galaxie leuchtet jetzt ein bisschen heller. Mach nächstes Mal bei «Weiterlernen» weiter."
+    "brighter": "Deine Galaxie leuchtet jetzt ein bisschen heller. Mach nächstes Mal bei «Weiterlernen» weiter.",
+    "junior": {
+      "hello": "Hallo {{name}}!",
+      "helloNoName": "Hallo!",
+      "nextUp": "Als Nächstes: {{star}}",
+      "underWay": "Du bist gerade bei: {{star}}",
+      "start": "Los geht’s",
+      "goOn": "Weitermachen",
+      "reveal": "Jeder Planet ist ein Fach. Wir fangen mit {{subject}} an.",
+      "brighter": "Deine Galaxie leuchtet heller!",
+      "again": "Weisst du das noch? {{star}}",
+      "repeat": "Wiederholen",
+      "pick": "Such dir einen Planeten aus.",
+      "look": "Schau dir deine Sternbilder an.",
+      "album": "Sternbilder",
+      "retry": "Nochmals",
+      "failed": {
+        "title": "Ich sehe die Sterne gerade nicht.",
+        "line": "Versuch es gleich nochmals."
+      },
+      "empty": {
+        "title": "Hier ist noch nichts.",
+        "line": "Schau später nochmals vorbei."
+      }
+    }
   },
   "regions137": {
     "regions": {

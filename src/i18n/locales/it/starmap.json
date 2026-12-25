@@ -223,7 +223,31 @@
       "title": "Questa è la tua galassia.",
       "body": "Ogni pianeta è una materia; il sole mostra quante stelle hai acceso in tutto."
     },
-    "brighter": "La tua galassia è diventata un po’ più luminosa. La prossima volta riparti da «Continua a imparare»."
+    "brighter": "La tua galassia è diventata un po’ più luminosa. La prossima volta riparti da «Continua a imparare».",
+    "junior": {
+      "hello": "Ciao {{name}}!",
+      "helloNoName": "Ciao!",
+      "nextUp": "Ora tocca a: {{star}}",
+      "underWay": "Stai lavorando su: {{star}}",
+      "start": "Si parte",
+      "goOn": "Continua",
+      "reveal": "Ogni pianeta è una materia. Iniziamo da: {{subject}}.",
+      "brighter": "La tua galassia brilla di più!",
+      "again": "Te lo ricordi? {{star}}",
+      "repeat": "Ripassa",
+      "pick": "Scegli un pianeta.",
+      "look": "Guarda le tue costellazioni.",
+      "album": "Costellazioni",
+      "retry": "Riprova",
+      "failed": {
+        "title": "Non riesco a vedere le stelle.",
+        "line": "Riprova tra un attimo."
+      },
+      "empty": {
+        "title": "Qui non c’è ancora niente.",
+        "line": "Torna più tardi."
+      }
+    }
   },
   "regions137": {
     "regions": {

@@ -1670,7 +1670,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
               data-starmap-help-corner
               data-help-up={helpUp ? '' : undefined}
               className={cn(
-                'starmap-flat pointer-events-auto absolute flex w-[var(--starmap-zoom-width)] justify-center rounded-[var(--corner-pill)] p-0.5',
+                // Over the constellation tree, which reaches down to it under the primary tier's taller dock (#903).
+                'starmap-flat pointer-events-auto absolute z-1 flex w-[var(--starmap-zoom-width)] justify-center rounded-[var(--corner-pill)] p-0.5',
                 helpUp ? 'right-4 top-[calc(0.5rem+var(--starmap-notice-height,0px))]' : wide ? 'left-6 bottom-[calc(1.5rem+var(--page-bottom-inset,0px))]' : 'left-4 bottom-[calc(1rem+var(--page-bottom-inset,0px))]',
               )}
             >

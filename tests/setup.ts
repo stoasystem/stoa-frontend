@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 import { forgetCachedSkies } from '@/lib/skyCache'
+import { forgetTiers } from '@/lib/tierMemory'
 
 // src/lib/env.ts reads runtime config at import time, so anything importing
 // the API layer needs a config registered before the first module evaluates.
@@ -61,8 +62,11 @@ vi.mock('@/i18n/resources', async (importOriginal) => {
 afterEach(() => {
   cleanup()
   // The star map keeps the last sky it read in localStorage (#757), which lasts for the whole
-  // test file: a sky one test read must not be drawn, and decided on, in the next.
-  if (typeof localStorage !== 'undefined') forgetCachedSkies()
+  // test file: a sky one test read must not be drawn, and decided on, in the next. Nor the interface tier (#903).
+  if (typeof localStorage !== 'undefined') {
+    forgetCachedSkies()
+    forgetTiers()
+  }
 })
 
 // findBy* and waitFor give up after 3 s, not Testing Library's 1 s (#440). A
