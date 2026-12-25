@@ -18,10 +18,10 @@ export const ATTN = {
   spark: { period: 6000, flash: 500, ease: EASE_STANDARD },
   /** 上次学到的行星：金环扩散到 2.4 倍后消失。 */
   ripple: { period: 2800, ease: EASE_OUT_FAST, scale: 2.4, opacity: 0.9 },
-  /** 刚点亮的星：白闪加光芒放射，只播一次。 */
+  /** 星座收集完成的描金描完后，亮着退下的那一下（一颗星怎么点亮在 src/motion 的 IGNITE_ROLES）。 */
   flare: { duration: 900, ease: EASE_STANDARD },
   /**
-   * 卡 137 补：点亮一颗星后它解锁的星亮起来：等点亮的白闪过了最亮（delay），金线从点亮的星描向它（draw），
+   * 卡 137 补：点亮一颗星后它解锁的星亮起来：等点亮过了最亮（delay），金线从点亮的星描向它（draw），
    * 到了它亮起来（ignite：从等待的小点放大成它的样子，一圈金环向外散开）。只播一次。
    */
   unlock: { delay: 600, draw: 450, ignite: 900, ease: EASE_STANDARD },
