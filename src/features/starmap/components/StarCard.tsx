@@ -10,8 +10,8 @@
  * of small dotted tags.
  */
 import { ChevronRight, RotateCcw, Sparkles } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { useId } from 'react'
+import type { ReactNode, RefObject } from 'react'
+import { useId, useLayoutEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import type { ChapterFrom } from '@/features/chapter/chapterFrom'
@@ -30,6 +30,7 @@ import { pathForTarget } from '@/features/starmap/view/layers'
 import type { ReviewReturnState } from '@/features/starmap/view/reviewReturn'
 import { starLook, subjectOfNebula, type Nebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { cn } from '@/lib/utils'
+import { MotionSwap, useFollowingHeight } from '@/motion'
 
 export type StarCardProps = {
   map: StarMap
@@ -474,12 +475,26 @@ export const STAR_CARD_PLACE = {
   bottom: 'calc(var(--page-bottom-inset, 0px) + 12px)',
 } as const
 
+/** The focus was in what the card said of another star: it goes to the same button there, else to the card, not to the page. */
+export function useFocusStays(card: RefObject<HTMLElement | null>, unitId: string) {
+  useLayoutEffect(() => {
+    const gone = document.activeElement?.closest('[data-motion-swap="out"]')
+    if (!gone || !card.current?.contains(gone)) return
+    const primary = document.activeElement?.closest('[data-star-primary]') ? card.current.querySelector<HTMLElement>('[data-motion-swap="in"] [data-star-primary]') : null
+    ;(primary ?? card.current).focus({ preventScroll: true })
+  }, [card, unitId])
+}
+
 /** The star's card on a wide screen: beside the map, every detail at once. */
 export function StarCard({ map, demo = false, star, reducedMotion }: StarCardProps) {
   const { action, chapter } = useStarCardAction(map, star, demo)
+  // Another star: the same card, with something else written on it.
+  const card = useFollowingHeight<HTMLElement>({ id: star.unitId, role: 'card' })
+  useFocusStays(card, star.unitId)
 
   return (
     <article
+      ref={card}
       aria-labelledby={STAR_TITLE_ID}
       // Focusable from code: a star asked for from Ask opens with its card focused (#487).
       tabIndex={-1}
@@ -487,43 +502,45 @@ export function StarCard({ map, demo = false, star, reducedMotion }: StarCardPro
       data-canvas-keepout
       // Hangs from under the top line, as tall as its content, at most down to over Ask
       // (the band's height, said outright). Taller content scrolls the card itself.
-      className="starmap-flat pointer-events-auto absolute flex h-fit w-[var(--starmap-card-width)] flex-col gap-3 overflow-y-auto overscroll-contain rounded-[var(--corner-card)] p-5 text-on-sky"
+      className="starmap-flat pointer-events-auto absolute h-fit w-[var(--starmap-card-width)] overflow-y-auto overscroll-contain rounded-[var(--corner-card)] text-on-sky"
       style={{
         right: STAR_CARD_PLACE.right,
         top: STAR_CARD_PLACE.top,
         maxHeight: `calc(100% - ${STAR_CARD_PLACE.top} - ${STAR_CARD_PLACE.bottom})`,
       }}
     >
-      <div data-star-card-head className="flex shrink-0 flex-col gap-3">
-        <div className="flex items-start gap-3">
-          <div className="shrink-0 pt-1">
-            <StarGlyph
-              state={starLook(star)}
-              size={40}
-              progress={star.progress}
-              recommended={Boolean(star.recommendation)}
-              reviewDue={star.reviewDue > 0}
-              breathe={!reducedMotion && Boolean(star.recommendation)}
-            />
+      <MotionSwap id={star.unitId} role="card" className="flex flex-col gap-3 p-5">
+        <div data-star-card-head className="flex shrink-0 flex-col gap-3">
+          <div className="flex items-start gap-3">
+            <div className="shrink-0 pt-1">
+              <StarGlyph
+                state={starLook(star)}
+                size={40}
+                progress={star.progress}
+                recommended={Boolean(star.recommendation)}
+                reviewDue={star.reviewDue > 0}
+                breathe={!reducedMotion && Boolean(star.recommendation)}
+              />
+            </div>
+            <div className="flex min-w-0 flex-col gap-1">
+              <StarCardEyebrow map={map} star={star} />
+              <h1 id={STAR_TITLE_ID} className="m-0 t-title-1 t-name">
+                {star.name}
+              </h1>
+            </div>
           </div>
-          <div className="flex min-w-0 flex-col gap-1">
-            <StarCardEyebrow map={map} star={star} />
-            <h1 id={STAR_TITLE_ID} className="m-0 t-title-1 t-name">
-              {star.name}
-            </h1>
-          </div>
+
+          <StarCardProgress star={star} demo={demo} />
         </div>
 
-        <StarCardProgress star={star} demo={demo} />
-      </div>
+        {action && (
+          <div data-star-card-action className="shrink-0">
+            <StarCardPrimary star={star} action={action} chapter={chapter} />
+          </div>
+        )}
 
-      {action && (
-        <div data-star-card-action className="shrink-0">
-          <StarCardPrimary star={star} action={action} chapter={chapter} />
-        </div>
-      )}
-
-      <StarCardDetails map={map} demo={demo} star={star} />
+        <StarCardDetails map={map} demo={demo} star={star} />
+      </MotionSwap>
     </article>
   )
 }

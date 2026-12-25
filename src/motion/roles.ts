@@ -110,6 +110,24 @@ export const TRAVEL_ROLES = {
 export type TravelRole = keyof typeof TRAVEL_ROLES
 
 /**
+ * Content changed for other content in the same place (`MotionSwap`), and the
+ * height of the box it stands in going after it (`useFollowingHeight`).
+ */
+export type SwapRoleSpec = { words: TravelRoleSpec['words']; height: Pick<Spring, 'pace'> }
+
+export const SWAP_ROLES = {
+  /** In the bubble that travels: its own words and pace. */
+  companion: { words: TRAVEL_ROLES.companion.words, height: TRAVEL_ROLES.companion.travel },
+  /** A card that stays where it is and is about something else now: a little quicker, for the reader asked for it. */
+  card: {
+    words: { come: { pace: 0.021, tail: 0.012 }, go: { pace: 0.042, tail: 0.05 } },
+    height: { pace: 0.0185 },
+  },
+} as const satisfies Record<string, SwapRoleSpec>
+
+export type SwapRole = keyof typeof SWAP_ROLES
+
+/**
  * How light runs along a route from stop to stop, to say what comes first
  * (`lightFlow.ts`). On springs too: on each leg it sets off, gathers speed and
  * slows into the next stop, which takes it in and lets it go again.
@@ -151,6 +169,28 @@ export const LIGHT_ROLES = {
 } as const satisfies Record<string, LightRoleSpec>
 
 export type LightRole = keyof typeof LIGHT_ROLES
+
+/**
+ * The mark of what is chosen, going along a drawn route from the last choice to
+ * the next (`routeMark.ts`). On a spring over the whole way, so near or far it
+ * takes about as long (some 0.4 s), and it stops on the stop.
+ */
+export type RouteMarkRoleSpec = {
+  travel: Spring
+  /** Where no line leads: out where it was, in where it is now. */
+  show: Spring
+  hide: Spring
+}
+
+export const ROUTE_MARK_ROLES = {
+  choice: {
+    travel: { pace: 0.0168, tail: 0.012 },
+    show: { pace: 0.0168, tail: 0.012 },
+    hide: { pace: 0.0262, tail: 0.034 },
+  },
+} as const satisfies Record<string, RouteMarkRoleSpec>
+
+export type RouteMarkRole = keyof typeof ROUTE_MARK_ROLES
 
 /** From one page into another and back (`passage.ts`): the progress between the two, 0 the page left and 1 the page gone to. */
 export type PassageRoleSpec = { in: Spring; out: Spring }

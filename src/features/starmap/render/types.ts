@@ -7,6 +7,7 @@
  * frame if the phones in #44 miss the budget (degrade order: breathing, then
  * glow, then WebGL).
  */
+import type { RouteMark } from '@/motion'
 import type { LightFlow } from '@/motion'
 import type { Viewport } from '@/features/starmap/view/camera'
 import type { Rgb } from '@/features/starmap/view/semanticZoom'
@@ -308,6 +309,12 @@ export type SceneFrame = {
   wholeMap?: boolean
   /** The star picked out (keyboard focus, the star layer), or -1. */
   focusStar: number
+  /**
+   * While `focusStar` is the chosen star (its card open, or just closed): how the choice goes over from the last one,
+   * by star index. `marks`: the ring round it, on its way or at rest; `shares`: how far each star is picked out from the
+   * dimmed ones; `follow`: how much of what is left the names go in this frame. Absent: `focusStar` is picked out whole.
+   */
+  choice?: { marks: readonly RouteMark<number>[]; shares: ReadonlyMap<number, number>; follow: number }
   /**
    * 卡 139 补：第 1 级（转盘正中的星座）与第 2 级（对准的星座）里眼下该去的那颗星（regions.ts 的 nextStarOf），
    * 名字写成「下一步：名字」，以及它有多显；没有为 undefined。

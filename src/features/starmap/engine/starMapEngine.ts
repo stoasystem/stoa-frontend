@@ -56,7 +56,7 @@ import {
 } from '@/features/starmap/render/types'
 import { nextStarOf, regionById, regionProgress, type RegionState } from '@/features/starmap/constellation/regions'
 import { ATTN } from '@/lib/attention'
-import { createLightFlow, IGNITE_ROLES, igniteAt, igniteMs, type LightFlow } from '@/motion'
+import { createLightFlow, createRouteMark, IGNITE_ROLES, igniteAt, igniteMs, type LightFlow, type RouteGeometry } from '@/motion'
 import { liveKinds, starReach, unlockMs, type LiveKind } from '@/features/starmap/render/constellation137'
 import { unlockedBy } from '@/features/starmap/lighting/unlocked'
 import {
@@ -96,7 +96,8 @@ import { shortestDx } from '@/features/starmap/render/links'
 import type { FindStarPath } from '@/features/starmap/model/missingStars'
 import { nebulaShade } from '@/features/starmap/render/galaxy'
 import { watchLabelFont } from '@/features/starmap/render/labelType'
-import { FIGURE_HOVER } from '@/features/starmap/render/constellations'
+import { STAR_BOX } from '@/features/starmap/render/canvas2d'
+import { FIGURE_HOVER, figurePoint, lineScale, routeLeg, routeWay } from '@/features/starmap/render/constellations'
 import { clusterRoom, compactRoutes, constellationView, framedView, hitsNebulaName, interpolateView, sameTarget, shiftClear, starPickRadius, viewForTarget, wholeNebulaView, type LayerTarget } from '@/features/starmap/view/layers'
 import {
   anchorAt,
@@ -466,6 +467,10 @@ export class StarMapEngine {
   /** The star chosen last: while its emphasis eases out after the card closes, it stays the one picked out. */
   private lastChosenStar = -1
   private sharpness = new Float32Array(0)
+  /** The ring round the chosen star: it goes along the drawn route from the last one to the next. By unit id, for a new load numbers the stars anew. */
+  private readonly ring = createRouteMark<string>('choice')
+  /** Each star's constellation and its place in it. */
+  private onFigure = new Map<string, { figure: SceneFigure; point: number }>()
 
   private viewport: Viewport = { width: 0, height: 0 }
   private view: View = { cx: 0.5, cy: 0.5, k: 1, fx: 0.5, fy: 0.5 }
@@ -782,6 +787,8 @@ export class StarMapEngine {
       routeChapter: routeChapterIndices(this.stars),
       figures: sceneFigures(map, this.nebulaIndex, this.nebulaGalaxy, starIndex),
     }
+    this.onFigure = new Map()
+    for (const figure of scene.figures ?? []) figure.star.forEach((i, point) => i >= 0 && this.onFigure.set(this.stars[i].unitId, { figure, point }))
     this.stars.forEach((star, i) => {
       scene.mapX[i] = star.x
       scene.mapY[i] = star.y
@@ -2056,6 +2063,7 @@ export class StarMapEngine {
     const there = (value: number) => value === 0 || value === 1
     return (
       this.drewFirstFrame && !this.transition && !this.zoomGlide && !this.renderer.stats.settling &&
+      !this.ring.moving &&
       [this.chosenAmount, this.starAmount, this.levelAmount, this.detailAmount].every(there) &&
       this.stretch.every((amount, n) => amount === Math.fround(this.stretchGoal(n)))
     )
@@ -2084,6 +2092,8 @@ export class StarMapEngine {
     const star = this.stars[index]
     const name = this.renderer.stats.starNames?.find((box) => box.star === index && box.alpha > 0.5 && !box.leader)
     const now = performance.now()
+    // In a picture the ring is where it was going.
+    if (this.ring.moving) this.ring.jump(this.ring.chosen)
     const t = transformOf(this.view, this.viewport, this.bounds)
     const chosen = this.target.layer === 'map' ? -1 : (this.nebulaIndex.get(this.target.nebulaId) ?? -1)
     const frame = this.frameState(t, 0, chosen, null, now)
@@ -2150,7 +2160,8 @@ export class StarMapEngine {
    */
   private keepStar(to: View, target: Extract<LayerTarget, { layer: 'star' }>): View {
     // #787：引导气泡在时要看得见整条路线。
-    if (this.view.k <= to.k || (this.phone() && this.viewport.panels?.guide)) return to
+    // 拉得近才算：飞行途中倍率差一点点（舍入）不算，否则连着换两颗星，整座会被挪到一边。
+    if (this.view.k <= to.k * 1.001 || (this.phone() && this.viewport.panels?.guide)) return to
     const star = this.figured ? this.map?.stars.find((s) => s.unitId === target.unitId) : undefined
     return star ? { ...to, cx: nearestCopy(star.x, this.view.cx, this.wrap), cy: this.stretchedY(star.unitId, star.y), k: this.view.k } : { ...to, k: this.view.k }
   }
@@ -3120,6 +3131,7 @@ export class StarMapEngine {
       if (this.nebulaLift[n] > 0 && this.nebulaLift[n] < 1) easing = true
     }
     if (easing) keepGoing = true
+    if (this.figured && this.stepRing(dt)) keepGoing = true
 
     // Only the recommended star breathes (#72 point 6), and only when seen sharp.
     let breath: SceneFrame['breath'] = null
@@ -3213,6 +3225,60 @@ export class StarMapEngine {
     if (level > 1 && this.carouselStep > 0 && this.view.k < this.carouselK() * CAROUSEL.levelOut * (this.level >= 2 ? 1 - LEVELS.hysteresis : 1)) level = 1
     if (level < chosen && held) return chosen
     return level
+  }
+
+  /** The ring round the chosen star goes on its way for `dt`; whether it wants another frame. */
+  private stepRing(dt: number): boolean {
+    const chosen = this.target.layer === 'star' ? this.target.unitId : null
+    if (!this.policy.inertia || this.atOnce || !this.drewFirstFrame) {
+      this.ring.jump(chosen)
+      return false
+    }
+    this.ring.to(chosen, this.alongRoute)
+    if (chosen === null && this.starAmount < 0.5) this.ring.forget()
+    return this.ring.step(dt)
+  }
+
+  /** The drawn lines between the stars of one constellation, as they are on screen now. */
+  private readonly alongRoute: RouteGeometry<string> = {
+    way: (from, to) => {
+      const [a, b] = [this.onFigure.get(from), this.onFigure.get(to)]
+      if (!a || !b || a.figure !== b.figure) return null
+      const points = routeWay(a.figure, a.point, b.point)
+      return points && points.map((point) => this.stars[a.figure.star[point]].unitId)
+    },
+    leg: (from, to) => {
+      const [a, b] = [this.onFigure.get(from), this.onFigure.get(to)]
+      if (!a || !b || a.figure !== b.figure) return null
+      const { figure } = a
+      const at = { ...transformOf(this.view, this.viewport, this.bounds), x: this.x, y: this.y, galaxyShift: this.wrap > 0 ? this.galaxyShift : undefined }
+      const points = Array.from(figure.star, (_, k) => figurePoint(figure, k, at))
+      // The same line whichever way it is gone along.
+      const line = routeLeg(figure, points.map(([x]) => x), points.map(([, y]) => y), Math.min(a.point, b.point), Math.max(a.point, b.point), 0, 0, lineScale(this.starBox()))
+      return line && (a.point <= b.point ? line : [...line].reverse())
+    },
+  }
+
+  /** How large a star is drawn in a constellation, CSS px. */
+  private starBox(): number {
+    return Math.max(STAR_BOX.min, this.glyphSize)
+  }
+
+  /** The choice as the renderer draws it, by star index. `focused`: with no star chosen, the one picked out by the keyboard or Murmi, or -1. */
+  private choiceFrame(focused: number): SceneFrame['choice'] {
+    const indexOf = (unitId: string) => this.starIndex.get(unitId) ?? -1
+    const shares = new Map([...this.ring.shares].map(([unitId, share]) => [indexOf(unitId), share]))
+    const marks = this.ring.marks(this.alongRoute).flatMap((mark) => {
+      const goal = indexOf(mark.goal)
+      if (goal < 0) return []
+      const looks = new Map([...mark.looks].flatMap(([unitId, share]) => (indexOf(unitId) >= 0 ? [[indexOf(unitId), share] as const] : [])))
+      return [{ ...mark, goal, looks, homes: new Set([...mark.homes].map(indexOf).filter((i) => i >= 0)) }]
+    })
+    if (focused >= 0) {
+      shares.set(focused, 1)
+      marks.push({ at: null, goal: focused, seen: 1, looks: new Map(), homes: new Set() })
+    }
+    return { marks, shares, follow: this.ring.follow }
   }
 
   /** 卡 137：按倍率与回差更新级别与对准的星座区，变了就告诉页面。 */
@@ -3471,6 +3537,7 @@ export class StarMapEngine {
       chosenNebula: chosen,
       wholeMap: target.layer === 'map',
       focusStar,
+      choice: this.figured ? this.choiceFrame(chosenStar >= 0 ? -1 : focusStar) : undefined,
       nextName: this.nextName(),
       titledNebula: this.titledRegion(),
       labelFont: { ready: this.labelFont.ready, epoch: this.labelFont.epoch },

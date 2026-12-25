@@ -75,6 +75,47 @@ traveller.home(star, done)                   // 收回 star 里；给 null 就�
 - 跨路由也要同一个元素，就把它挂在路由外面，由各页面告诉它说什么（例：`src/features/guide/GuideLayer.tsx`，挂在 `AppProviders`）。
 - `traveller.place` 是它所在或正要去的位置，`traveller.size` 是排好版的大小。
 
+## 原地换内容的卡片
+
+一张停在原处的卡片改说另一样东西（星图里换一颗星，星卡不关）：元素不换，里面用 `MotionSwap role="card"`，卡片自己用 `useFollowingHeight` 跟着变高变矮。
+
+```tsx
+const card = useFollowingHeight<HTMLElement>({ id: star.unitId, role: 'card' })
+<article ref={card} className="absolute 底色、边框、圆角、投影、最大高度、滚动">
+  <MotionSwap id={star.unitId} role="card" className="flex flex-col p-5">…</MotionSwap>
+</article>
+```
+
+- 卡片**当场就是新的高度**，新内容当场能点、能聚焦、能读；在弹簧上的只是垫在它后面的一块底色（`data-motion-ground`）和裁切的下边。所以别处量它（引导、让位的控件）量到的总是排好的样子。
+- 只有 `id` 变了才走；同一份内容变长变短，直接是那么高。
+- 内边距写在 `MotionSwap` 的类名上，不写在卡片上：退场的那份是绝对定位，靠它才对得齐。
+- 连着换很多次也只留「现在的」和「正在退的」两份：还没露面就又被换掉的，直接拿走。
+- 焦点原本在旧内容里时，由组件自己接（例：`StarCard.tsx` 的 `useFocusStays`）。
+- `takeCopy` 会先让正在换的内容到位，副本里不会有半透明的字。
+
+例子：`src/features/starmap/components/StarCard.tsx`、`StarSheet.tsx`（高度归 `sheet` 管，只用 `MotionSwap`）。
+
+## 选中的标记沿路线走
+
+画布上一条路线，选中的那一站有一圈标记；换一站时，这一圈沿画出来的线走过去：`createRouteMark('choice')`（`src/motion/routeMark.ts`），参数在 `ROUTE_MARK_ROLES`。
+
+```ts
+const mark = createRouteMark<string>('choice')
+// 每帧：
+mark.to(chosen, geometry)       // 没有选中传 null
+const more = mark.step(dt)      // 返回还要不要下一帧
+mark.marks(geometry)            // at 为 null：停在 goal 上，画那一站自己的标记；否则画在 at
+mark.share(stop)                // 这一站从别的站里突出多少，退暗、字重跟着它
+```
+
+- `geometry` 由画的人给：`way` 是两站之间经过哪几站，`leg` 是相邻两站画出来的线，从圆心到圆心。它只记走到哪一段的几成，镜头在动也贴着线。
+- 远近用时差不多（约 0.4 秒），不冲过头；途中再换，从当前位置带着速度接着走，回头也不跳。
+- **没有线连着就不编一条路**：在旧的那里淡出，在新的那里淡入。
+- 落地那一帧要和静止的画法一个像素都不差：路上的样子用 `looks` 按比例混，静止时交回那一站自己画。
+- 减弱动效、拍成图片时调 `jump`。
+
+例子：`src/features/starmap/engine/starMapEngine.ts` 的 `stepRing`，`src/features/starmap/render/constellation137.ts` 的 `chosenRings`。
+
 ## 沿路线走的光
 
 画布上一条有先后的路线，用光从一站递到下一站，说明先学哪个：`createLightFlow('guide')`（`src/motion/lightFlow.ts`）。组件只选角色名、给出路线；快慢、停留、光的大小都在 `roles.ts` 的 `LIGHT_ROLES`。

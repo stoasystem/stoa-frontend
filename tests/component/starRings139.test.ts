@@ -61,8 +61,8 @@ describe('one ring per star (card 139 follow-up)', () => {
     const plain = recorder()
     drawStar(plain.ctx, 0, 0, 40, STATE_IN_PROGRESS, false, 1, THEME, FLAT_INK, 0.5)
     for (const mark of [
-      { hover: 0, chosen: true, recommended: false },
-      { hover: 1, chosen: false, recommended: true },
+      { hover: 0, chosen: 1, recommended: false },
+      { hover: 1, chosen: 0, recommended: true },
     ]) {
       const marked = recorder()
       drawStar(marked.ctx, 0, 0, 40, STATE_IN_PROGRESS, false, 1, THEME, FLAT_INK, 0.5, undefined, mark)
@@ -76,14 +76,14 @@ describe('one ring per star (card 139 follow-up)', () => {
     drawStar(plain.ctx, 0, 0, 40, STATE_LIT, false, 1, THEME, FLAT_INK)
     expect(plain.stroked).toHaveLength(0)
     const chosen = recorder()
-    drawStar(chosen.ctx, 0, 0, 40, STATE_LIT, false, 1, THEME, FLAT_INK, 0, undefined, { hover: 0, chosen: true, recommended: false })
+    drawStar(chosen.ctx, 0, 0, 40, STATE_LIT, false, 1, THEME, FLAT_INK, 0, undefined, { hover: 0, chosen: 1, recommended: false })
     expect(rings(chosen.stroked).size).toBe(1)
     expect(chosen.stroked[0].r).toBeGreaterThan(starReach(40, STATE_LIT, false))
   })
 
   it('a recommended star ready to learn: no white ring of its own, the dashed ring is its one ring', () => {
     const { ctx, stroked } = recorder()
-    drawStar(ctx, 0, 0, 40, STATE_READY, false, 1, THEME, FLAT_INK, 0, undefined, { hover: 0, chosen: false, recommended: true })
+    drawStar(ctx, 0, 0, 40, STATE_READY, false, 1, THEME, FLAT_INK, 0, undefined, { hover: 0, chosen: 0, recommended: true })
     expect(stroked).toHaveLength(0)
   })
 

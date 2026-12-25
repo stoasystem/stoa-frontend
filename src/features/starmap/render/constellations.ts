@@ -174,6 +174,27 @@ export function routeLeg(figure: Pick<SceneFigure, 'mapX' | 'segKind'>, px: Arra
   return points
 }
 const CORNER_STEPS = 10
+
+/** 从第 from 个点沿画出来的线走到第 to 个点，经过哪几颗星（含两端，步数最少的一条）；没有连着为 null。装饰线不算路。 */
+export function routeWay(figure: Pick<SceneFigure, 'star' | 'segments' | 'segKind'>, from: number, to: number): number[] | null {
+  const came = new Map<number, number>([[from, from]])
+  const queue = [from]
+  for (const at of queue) {
+    if (at === to) break
+    for (let s = 0; s * 2 + 1 < figure.segments.length; s += 1) {
+      if (figure.segKind?.[s] === 2) continue
+      const [a, b] = [figure.segments[s * 2], figure.segments[s * 2 + 1]]
+      const next = a === at ? b : b === at ? a : -1
+      if (next < 0 || came.has(next) || figure.star[next] < 0) continue
+      came.set(next, at)
+      queue.push(next)
+    }
+  }
+  if (!came.has(to)) return null
+  const way = [to]
+  while (way[0] !== from) way.unshift(came.get(way[0])!)
+  return way
+}
 /** 减少动态效果时的箭头，名字离它的中心至少这么远（× lineScale），CSS px。 */
 const ARROW_KEEP = 8
 

@@ -13,7 +13,7 @@ import { drawIgnition, drawIgnitionGlow, ignitionLooks, ignitionReach } from '@/
 import { drawFigures, drawHorizon, FIGURE_HOVER, figureBox, figureDrawnBox, figureNameAlpha, LINE_LOOK, lineScale, type FigureStats } from '@/features/starmap/render/constellations'
 import { FLAT_INK, flatInkOf, fontsOf, withAlpha } from '@/features/starmap/render/flatInk'
 import { haloInk, LABEL_TYPE, labelFont, labelLineHeight, readableInk, truncateLabel, type LabelFace } from '@/features/starmap/render/labelType'
-import { drawLineDraws, drawLiveMarks, drawStar, drawUnlockIgnites, drawUnlockLines, markAmount, sparklePath, starReach, unlockLooks } from '@/features/starmap/render/constellation137'
+import { chosenLook, chosenRings, drawChosenRings, drawLineDraws, drawLiveMarks, drawStar, drawUnlockIgnites, drawUnlockLines, markAmount, sparklePath, starReach, unlockLooks } from '@/features/starmap/render/constellation137'
 import { aroundDiscWide, wrapWholeWords, backingBox, belongsTo, boxesOverlap, boxHitsCircle, boxHitsSegment, coversAny, keyStars, leaderLine, nearerStars, ownerUnclear, placeInsisting, placeLabel, placeTogether, regionKeyStars, type Box, type Circle, type Segment, type Spot } from '@/features/starmap/render/labels'
 import { CLUSTER_FRAME, DRAG, LANDING_MARK, panoramaDot, panoramaLook, ramp, reachFade, REVEAL, type Ramp } from '@/features/starmap/view/semanticZoom'
 import { createTileCache, nebulaStateKeys, tileKey, tileSizeFor, TILE_REACH, type TileCache } from '@/features/starmap/render/nebulaTiles'
@@ -53,7 +53,12 @@ type LabelFade = {
   form?: number
   /** 手机星座近景里一起排的那一处（`zoneSpots` 的第几个），下一帧优先留在原处。 */
   spot?: number
+  /** 名字画在离它的星多远的地方；换了选中的星、名字挪了一点时，还差多少没挪到（px）。 */
+  drawn?: { x: number; y: number }
+  slide?: { x: number; y: number }
 }
+/** 换了选中的星，名字挪得比这远（换到了星的另一边）就不滑过去，在新的地方淡入，CSS px。 */
+const NAME_SLIDE_MOST = 28
 
 /** 手机星座近景里一颗星的名字可以在的一处：写成哪几行、第几个候选、离星远不远（远的带引线）。 */
 type ZoneSpot = Spot & { lines: readonly string[]; index: number; far: boolean }
@@ -389,6 +394,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
   let lastLightKey = ''
   /** Names on screen and fading, by `s<star>` / `n<nebula>` (#134). */
   const labelFades = new Map<string, LabelFade>()
+  /** 上一帧给谁让的位：换了，各个名字从原来的地方过去。 */
+  let namedFor = -1
   /** 手机星座近景的名字上一次一起排的结果：星、线、面板都没动就不重排（光流让画布每帧都画）。 */
   let zoneLayout: { key: string; spots: Map<number, ZoneSpot> } = { key: '', spots: new Map() }
   /** The stars named first (#138 B2: recommended, in progress, on the gold path), 1 each, per data. */
@@ -859,6 +866,9 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
        */
       const insists = (i: number) => keyStar[i] === 1 || i === frame.focusStar || Boolean(drag && drag.amount > 0.01 && drag.related[i] === 1)
 
+      /** How far star `i` is picked out as the chosen (or focused) one, 0..1: it goes over from the last to the next (`frame.choice`). */
+      const picked = (i: number) => (frame.choice ? (frame.choice.shares.get(i) ?? 0) : i === frame.focusStar ? 1 : 0)
+
       const fadeStep = !(frame.labelFadeMs && frame.labelFadeMs > 0) || frame.time === undefined || lastLabelTime === null
         ? 1
         : Math.max(0, frame.time - lastLabelTime) / frame.labelFadeMs
@@ -1047,7 +1057,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       // Its side branches only for the star in focus, or under the pointer as far as it is lifted.
       stats.path = drawPath(ctx, scene, frame, colours, { segments, chain: chainSegments }, {
         wrap: frame.galaxyShift !== undefined,
-        reveal: (i) => (i >= 0 && i === frame.focusStar ? 1 : hoverFades.get(i) ?? 0),
+        reveal: (i) => (i >= 0 ? Math.max(picked(i), hoverFades.get(i) ?? 0) : 0),
       })
       // Where the edge names went this frame, for the page's own overlays (#145 keeps its labels clear of them).
       stats.edgeLabels = edgeLabels.map(({ text, box, alpha }) => ({ text, x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1, alpha }))
@@ -1070,7 +1080,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       // How much of itself a star keeps: the focus star all, the rest `frame.dim`;
       // while a star is dragged (#136) it and its linked stars all, the rest fade further.
       const dragDim = drag ? 1 - (1 - DRAG.dimStars) * drag.amount : 1
-      const kept = (i: number) => (drag && drag.related[i] === 1 ? 1 : (i === frame.focusStar ? 1 : frame.dim) * dragDim)
+      const kept = (i: number) => (drag && drag.related[i] === 1 ? 1 : (frame.dim + (1 - frame.dim) * picked(i)) * dragDim)
       /** The dragged star grows a little while it is held. */
       const grown = (i: number) => (drag && drag.star === i ? drag.grow : 1)
       const pressedStar = frame.pressedStar ?? -1
@@ -1093,6 +1103,10 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         ctx.restore()
       }
 
+      // 选中的那一圈：停在哪颗星上、在哪条路上。
+      const ringed = chosenRings(frame.choice?.marks ?? [], (i) => chosenLook(box137 * grown(i) * sunk(i) * lift(i), state[i], isBeacon(i), dpr), frame)
+      const chosenShare = (i: number) => (frame.choice ? (ringed.chosen.get(i) ?? 0) : i === frame.focusStar ? 1 : 0)
+
       const dotLooks = [STATE_LIT, STATE_IN_PROGRESS, STATE_READY, STATE_WAITING].map((st) => panoramaDot(DOT[st].lit, look))
       // A dot's box: the engine's, grown toward the glyph box where the map is sparse enough to have room.
       const dotBox = dotBoxFor(frame.dotRadius, frame.glyphSize)
@@ -1114,7 +1128,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           const unlock = unlocking?.get(i)
           const drawn = unlock?.waiting ? STATE_WAITING : state[i]
           // 卡 139 补：悬停、选中落在星自己的那一圈上，不另加圆。
-          const mark = { hover: lifted(i), chosen: i === frame.focusStar, recommended: beacon }
+          const mark = { hover: lifted(i), chosen: chosenShare(i), recommended: beacon }
           const box = box137 * grown(i) * sunk(i) * lift(i) * (unlock?.grow ?? 1)
           const look = igniting.get(i)
           if (look) {
@@ -1173,19 +1187,21 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           const ring = HOVER.ring
           starRing(i, r * ring.gap + ring.pad, ring.width, colours.ice ?? STAR_INK.ice, ring.alpha * up * focus * a)
         }
-        if (i === frame.focusStar && !figured) {
+        if (!figured && chosenShare(i) > 0.01) {
           // A lock-on: four arcs of gold light, and a faint ring inside them (the constellation sky marks the star's own ring instead, card 139 follow-up).
           const ring = CHOSEN.ring
           const radius = r * ring.gap + ring.pad
           const span = (Math.PI * 2) / CHOSEN.arcs
           for (let k = 0; k < CHOSEN.arcs; k += 1) {
             const from = CHOSEN.turn + k * span + CHOSEN.gap / 2
-            starRing(i, radius, ring.width, colours.lit, ring.alpha * a, from, from + span - CHOSEN.gap)
+            starRing(i, radius, ring.width, colours.lit, ring.alpha * a * chosenShare(i), from, from + span - CHOSEN.gap)
           }
-          starRing(i, radius * CHOSEN.inner.at, CHOSEN.inner.width, colours.lit, CHOSEN.inner.alpha * a)
+          starRing(i, radius * CHOSEN.inner.at, CHOSEN.inner.width, colours.lit, CHOSEN.inner.alpha * a * chosenShare(i))
         }
         stats.starDraws += 1
       }
+
+      if (figured) drawChosenRings(ctx, ringed.rings, colours)
 
       // 卡 137：常驻提醒（对准的星座里该去的那一颗呼吸、推荐的虚线环、第 1 级起点信标）与解锁的星亮起来。
       if (figured) {
@@ -1201,7 +1217,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             if (scene.regionState[n] === REGION_UNTOUCHED && shown(i) && !beacons.has(i)) live.beacons.push(i)
           }
         }
-        drawLiveMarks(ctx, frame, colours, live, (i) => box137 * grown(i) * lift(i), (i) => starAlpha[i] * kept(i) * (i === breathing ? frame.attention?.breatheShare ?? 1 : 1), startShare, (i) => markAmount({ hover: lifted(i), chosen: i === frame.focusStar, recommended: true }), (i) => (unlocking?.get(i)?.waiting ? STATE_WAITING : state[i]))
+        drawLiveMarks(ctx, frame, colours, live, (i) => box137 * grown(i) * lift(i), (i) => starAlpha[i] * kept(i) * (i === breathing ? frame.attention?.breatheShare ?? 1 : 1), startShare, (i) => markAmount({ hover: lifted(i), chosen: chosenShare(i), recommended: true }), (i) => (unlocking?.get(i)?.waiting ? STATE_WAITING : state[i]))
         drawUnlockIgnites(ctx, frame, colours, () => box137)
         for (const light of frame.attention?.flow?.lights.values() ?? []) light.draw(ctx, { ink: { core: flatInk.flow, glow: colours.ice ?? STAR_INK.ice }, scale: lineScale(box137) })
       }
@@ -1630,6 +1646,9 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         }
         let placedNames = 0
         const gap = LABEL_TYPE.gapPx
+        const follow = frame.choice && (frame.labelFadeMs ?? 0) > 0 ? frame.choice.follow : 1
+        const choiceMoved = namedFor !== focus
+        namedFor = focus
         for (const { i, base, insist } of candidates) {
           const entry = fadeOf(`s${i}`)
           const face = faceOf(i)
@@ -1758,6 +1777,24 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           const tone = figured
             ? look === 'lit' ? colours.lit : look === 'progress' || look === 'next' ? colours.text : look === 'ready' ? colours.textBody : dim
             : state[i] === STATE_LIT || state[i] === STATE_IN_PROGRESS || look === 'next' ? colours.text : state[i] === STATE_READY ? colours.textBody : colours.textCaption
+          // 选中的换了：名字从原来的地方滑过去，不跳。
+          const [offX, offY] = [at.x0 - x[i], at.y0 - y[i]]
+          if (choiceMoved && follow < 1 && entry.drawn && entry.alpha > 0) {
+            const [dx, dy] = [entry.drawn.x - offX, entry.drawn.y - offY]
+            const far = Math.hypot(dx, dy) > NAME_SLIDE_MOST
+            entry.slide = far ? undefined : { x: dx, y: dy }
+            if (far) {
+              entry.alpha = Math.min(1, fadeStep)
+              settling = true
+            }
+          }
+          if (entry.slide) {
+            entry.slide = { x: entry.slide.x * (1 - follow), y: entry.slide.y * (1 - follow) }
+            if (Math.hypot(entry.slide.x, entry.slide.y) < 0.1) entry.slide = undefined
+            else settling = true
+          }
+          const slide = entry.slide ?? { x: 0, y: 0 }
+          entry.drawn = { x: offX + slide.x, y: offY + slide.y }
           const color = readableInk(tone, colours.sky, kept(i))
           const muted = readableInk(dim, colours.sky, kept(i))
           const alpha = Math.min(1, base * entry.alpha)
@@ -1786,9 +1823,13 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           }
           ctx.globalAlpha = alpha
           // 左齐（名字在星右）、右齐（在星左），在星上下时居中；垂直居中。
-          const midY = (at.y0 + at.y1) / 2
-          const textW = parts.width
-          const startFor = (w: number) => (at.x0 >= x[i] ? at.x0 + 2 : at.x1 <= x[i] ? at.x1 - 2 - w : (at.x0 + at.x1 - w) / 2)
+          const midY = (at.y0 + at.y1) / 2 + slide.y
+          // 选中的字更粗：换的时候一点点变粗、变细（Nunito 是可变字重），排位按变完的算。
+          const plain = lookOf(i) === 'next' || lookOf(i) === 'progress' ? LABEL_TYPE.strong : LABEL_TYPE.name
+          const weight = plain.weight + Math.round(((LABEL_TYPE.strong.weight - plain.weight) * picked(i)) / 20) * 20
+          const drawnFont = weight === face.weight ? font : fontFor({ px: face.px, weight })
+          const textW = drawnFont === font ? parts.width : widthOf(parts.name, drawnFont)
+          const startFor = (w: number) => (at.x0 >= x[i] ? at.x0 + 2 : at.x1 <= x[i] ? at.x1 - 2 - w : (at.x0 + at.x1 - w) / 2) + slide.x
           const startX = startFor(textW)
           ctx.textAlign = 'left'
           const ink = (text: string, tx: number, ty: number, f: string, fill: string) => {
@@ -1810,8 +1851,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             ctx.fillStyle = colours.lit
             ctx.fillRect(startX, uy, parts.width * Math.max(0, Math.min(1, scene.progress[i] ?? 0)), STAR_LABEL.underline)
           }
-          if (lines.length > 1) lines.forEach((line, k) => ink(line, startFor(widthOf(line, font)), midY + (k - (lines.length - 1) / 2) * lineStep, font, color))
-          else ink(parts.name, startX, midY, font, color)
+          if (lines.length > 1) lines.forEach((line, k) => ink(line, startFor(widthOf(line, drawnFont)), midY + (k - (lines.length - 1) / 2) * lineStep, drawnFont, color))
+          else ink(parts.name, startX, midY, drawnFont, color)
           starNameBoxes.push({ star: i, x0: at.x0, y0: at.y0, x1: at.x1, y1: at.y1, alpha, leader: leader !== null, backed: entry.backed, ...(isNext ? { next: true } : {}), ...(parts.name !== fullName ? { cut: true } : {}) })
           names.stars += 1
         }
