@@ -129,6 +129,16 @@
       "weeklyAllowance": "This week’s AI allowance is used up. It comes back next Monday (Zurich time). Ask a teacher if you need help now.",
       "unreadablePlaceholder": "Load the conversation again to keep asking"
     },
+    "junior": {
+      "step": "Step {{n}} of {{total}}",
+      "gotIt": "Got it!",
+      "again": "Show me again",
+      "backToStep": "Back to step {{n}}",
+      "showMistake": "What often goes wrong",
+      "nextMistake": "One more mistake",
+      "more": "You can also send me a photo.",
+      "moreVoice": "You can also send me a photo or talk to me."
+    },
     "answer": {
       "steps": "Steps",
       "answer": "Answer",
