@@ -15,8 +15,12 @@
  * The map's nebulae are constellation regions (卡 137). On the whole view a
  * region chosen opens `/map/:subjectId/cluster/:clusterId`: the same map,
  * flown to that region (`route/clusterFocus.ts`), `?star=` with that star's card.
+ *
+ * In the primary tier (ADR 0009, #904) a subject's address shows one path of
+ * five constellations instead (`junior/JuniorMap.tsx`), and `?whole=1` this
+ * map; a constellation, a star and a path to a star are this map in both tiers.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
 import { GuideMenu } from '@/features/guide/GuideMenu'
@@ -44,6 +48,11 @@ import { starRelations } from '@/features/starmap/components/StarCard'
 import { resetTips } from '@/features/starmap/onboarding/shownOnce'
 import type { StarOnScreen } from '@/features/starmap/engine/starMapEngine'
 import { starBox } from '@/features/starmap/components/MurmiBubble'
+import { useInterfaceTier } from '@/features/interfaceTier/interfaceTier'
+import { JuniorNoSky } from '@/features/solarSystem/JuniorHome'
+import { subjectRegionProgress } from '@/features/starmap/constellation/regions'
+import { JuniorMap } from '@/features/starmap/junior/JuniorMap'
+import { cameFromJuniorPath, wantsWholeSky, withWholeSky } from '@/features/starmap/junior/wholeSky'
 import { ReviewReminderBubble, ReviewReminderCorner } from '@/features/starmap/reviewReminder/ReviewReminderMurmi'
 import { useReviewReminder } from '@/features/starmap/reviewReminder/useReviewReminder'
 import { DEFAULT_SUBJECT_ID, DEMO_STAR_COUNT, fixtureSizeFrom, foveationFrom, useStarMap } from '@/features/starmap/useStarMap'
@@ -106,6 +115,11 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const [canvasLevel, setCanvasLevel] = useState<1 | 2 | 3>(1)
   // The first landing is the whole view's: a region's address is past it.
   const sceneUp = clusterId !== undefined
+  // The primary tier's path of five in place of the subject's whole map; not where the address, or a
+  // path to a star, asks for something on that map. While the tier is not known it is neither.
+  const tier = useInterfaceTier()
+  const wholeSky = wantsWholeSky(location.search)
+  const pathAsked = asked.layer === 'map' && !sceneUp && topicId === undefined && !wholeSky
   // A point waiting for its lighting moment is drawn in progress until it, and its star's route
   // (or a tap on it) opens on its nebula (#140, #145).
   // A sky drawn from this browser's cache (#757) is only a picture: nothing below decides on it
@@ -131,9 +145,11 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   )
   // A lighting moment on the map: the guide, the contextual tips and the start-here line wait for it.
   const [lightingBusy, setLightingBusy] = useState(false)
+  // Not in the primary tier: it is about the tree, and the path there has a Murmi of its own.
+  const guidable = student && tier === 'full'
   const guide = useMapGuide({
     ownerId,
-    student,
+    student: guidable,
     newcomer: isNewcomer(map),
     loaded: status === 'success',
     ready: firstRun === 'clear' && status === 'success' && !provisional && !lightingBusy,
@@ -142,10 +158,15 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const [guideRoom, setGuideRoom] = useState<GuideRoom | null>(null)
   // Its map part walked to the end, there is nothing left for the landing to say.
   const toldAll = guide.progress.done.includes('map')
-  const first = useFirstLanding(map, stage.target, ownerId, { hold: firstRun !== 'clear' || sceneUp || provisional || guide.on || toldAll, subjects: chosenSubject })
-  const firstReveal = useFirstReveal(map, stage.target, stage.reveal)
+  const first = useFirstLanding(map, stage.target, ownerId, { hold: tier !== 'full' || firstRun !== 'clear' || sceneUp || provisional || guide.on || toldAll, subjects: chosenSubject })
+  const revealed = useFirstReveal(map, stage.target, stage.reveal)
+  // In the primary tier the path takes over there: Murmi says what is next on it.
+  const firstReveal = tier === 'simple' ? { ...revealed, target: null, star: null, next: null } : revealed
   // A star found from Ask with stars missing on the way: the path to it, and Murmi beside it (#489).
   const findStar = useFindStar(map)
+  // A subject without constellations has no path to show.
+  const hasPath = useMemo(() => subjectRegionProgress(map, map.subject.subjectId).some(({ total }) => total > 0), [map])
+  const pathUp = tier === 'simple' && pathAsked && hasPath && !findStar.path
   // "Find my own star" (#586): Ask's docked composer offers what to say, from the landing's bubble by the carousel.
   const offerExamples = useAskStore((state) => state.offerExamples)
   // Reviews due: Murmi whistles in a corner, and a tap flies to the star with the most cards due (#593).
@@ -269,7 +290,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
     [navigate, jumpSearch],
   )
   const startHere = useStartHere(map, ownerId, {
-    blocked: guide.on || provisional || sceneUp || routeTarget.layer !== 'map' || firstLandingUp || findStarUp || Boolean(reminderBubble) || lightingBusy || Boolean(revealTarget),
+    blocked: guide.on || pathUp || provisional || sceneUp || routeTarget.layer !== 'map' || firstLandingUp || findStarUp || Boolean(reminderBubble) || lightingBusy || Boolean(revealTarget),
   })
   // The first star lit, back on the whole view: the carousel turns to the next star's constellation, Murmi beside that star.
   const revealRegion = canvasLevel === 1 && revealUp && firstReveal.star ? firstReveal.star.nebulaId : null
@@ -290,7 +311,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   const prerequisitesTip = useContextTip('prerequisitesTip', ownerId)
   const reviewTip = useContextTip('reviewTip', ownerId)
   const tipsHeld =
-    guide.on || !student || provisional || firstLandingUp || findStarUp || Boolean(reminderBubble) || lightingBusy || Boolean(revealTarget) || Boolean(startHere.pick)
+    guide.on || !student || pathUp || provisional || firstLandingUp || findStarUp || Boolean(reminderBubble) || lightingBusy || Boolean(revealTarget) || Boolean(startHere.pick)
   // The level the map shows: a star chosen is level 3, a region asked for at least level 2 while the camera flies there.
   const viewLevel = routeTarget.layer === 'star' ? 3 : routeTarget.layer === 'nebula' ? Math.max(2, canvasLevel) : canvasLevel
   const tipStar = routeTarget.layer === 'star' ? map.stars.find((star) => star.unitId === routeTarget.unitId) : undefined
@@ -330,17 +351,55 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
     if (place.screen !== 'tree') onNavigate({ layer: 'map' })
     setStarting(true)
   }
+  // The path and the map are one page to the router: between them the pressed link is gone, and the focus is
+  // looked after here -- on the way back from where it went, or on the way there again.
+  const wasPath = useRef(pathUp)
+  useEffect(() => {
+    if (wasPath.current === pathUp) return
+    wasPath.current = pathUp
+    // The next frame: the path places its way to the whole map once it knows its size.
+    const handle = requestAnimationFrame(() => {
+      const active = document.activeElement
+      if (active !== null && active !== document.body) return
+      document.querySelector<HTMLElement>(pathUp ? '[data-junior-whole]' : '[data-junior-back], [data-starmap-map-link]')?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(handle)
+  }, [pathUp])
 
   if (status === 'pending') return <StarMapLoading />
-  if (status === 'error') return <StarMapError onRetry={retry} />
-  if (map.subjects.length === 0) return <EmptyStarMap onShown={onFirstFrame} />
+  if (status === 'error') return tier === 'simple' ? <JuniorNoSky /> : <StarMapError onRetry={retry} />
+  if (map.subjects.length === 0) return tier === 'simple' ? <JuniorNoSky /> : <EmptyStarMap onShown={onFirstFrame} />
   if (focus137?.kind === 'redirect') return <Navigate to={focus137.to} replace state={location.state} />
   if (firstRun === 'ask' && location.pathname !== '/') {
     const back: FirstRunReturn = { firstRunFrom: `${location.pathname}${location.search}` }
     return <Navigate to="/" replace state={back} />
   }
 
-  const sky = (
+  if (tier === 'reading' && pathAsked) return <StarMapLoading />
+  const pathBack =
+    tier === 'simple' && wholeSky && hasPath
+      ? {
+          to: { pathname: pathForTarget(map.subject.subjectId, { layer: 'map' }), search: withWholeSky(location.search, false) },
+          // Opened from the path: that is the entry before this one, so going there leaves no loop in the history.
+          onClick: (event: MouseEvent) => {
+            if (!cameFromJuniorPath(location.state) || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+            event.preventDefault()
+            navigate(-1)
+          },
+        }
+      : undefined
+
+  const sky = pathUp ? (
+    <JuniorMap
+      map={map}
+      shown={stage.map}
+      waitingRegionId={stage.waitingNebulaId}
+      ownerId={ownerId}
+      review={reminder.mood === 'calling' && reminder.summary ? { summary: reminder.summary, onOpen: reminder.mostDue ? reminder.open : undefined } : null}
+      onReveal={stage.reveal}
+      onShown={onFirstFrame}
+    />
+  ) : (
     <StarMapView demo={demo} map={stage.map} target={revealTarget ?? findStar.target ?? (reminderBubble ? reminder.target : null) ?? stage.target} path={findStar.path} marked={reminderBubble?.unitId ?? null} markCluster={landingRegion} treeAside={revealRegion !== null} onNavigate={onNavigate} land={stage.land} onFirstFrame={onFirstFrame} onCentreGalaxy={onCentreGalaxy} onOpenCluster={onOpenCluster} foveate={search.has('foveation') ? foveationFrom(search) : false}
       focusRegionId={viewRegionId} onZoomLevelChange={setCanvasLevel} onRegionFocus={setSeenRegion} aimRegionId={landingRegion ?? landedRegion ?? startHere.pick?.region.regionId ?? null} onJump={onJump} turnTo={turnTo}
       // Not while a moment is on: the flare stays with its star, the next one's turn comes after it.
@@ -349,7 +408,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
       onTreePickChange={setPicked}
       guided={guide.on ? { tree: guide.onTree, room: guideRoom } : null}
       guideMenu={
-        student
+        guidable
           ? (close) => (
               <GuideMenu
                 progress={guide.progress}
@@ -365,7 +424,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
             )
           : undefined
       }
-      onReplayTips={() => resetTips(ownerId)}
+      onReplayTips={() => resetTips(ownerId)} pathBack={pathBack}
       // What is due sits in the map's status strip (card 136), not in a corner of its own.
       status={() =>
         reminderCorner && reminder.summary ? (

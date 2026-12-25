@@ -687,5 +687,25 @@
         }
       }
     }
+  },
+  "junior": {
+    "path": "Dein Weg in {{subject}}",
+    "starsLeft_one": "Noch {{count}} Stern auf diesem Planeten.",
+    "starsLeft_other": "Noch {{count}} Sterne auf diesem Planeten.",
+    "tricky": "Das war knifflig. Versuch es nochmals!",
+    "allLit": "Hier leuchten alle Sterne!",
+    "lookAround": "Schau dir den ganzen Himmel an.",
+    "wholeSky": "Ganzer Himmel",
+    "myPath": "Mein Weg",
+    "backToPath": "Zurück zu meinem Weg",
+    "learnedOf_one": "{{done}} von {{count}} Planet gelernt",
+    "learnedOf_other": "{{done}} von {{count}} Planeten gelernt",
+    "learned": "{{name}}: gelernt",
+    "current": "{{name}}: hier bist du, {{lit}} von {{total}} Sternen leuchten",
+    "started": "{{name}}: angefangen, {{lit}} von {{total}} Sternen leuchten",
+    "again": "{{name}}: nochmals üben",
+    "ahead": "{{name}}: kommt noch",
+    "review_one": "{{count}} Karte wiederholen",
+    "review_other": "{{count}} Karten wiederholen"
   }
 }

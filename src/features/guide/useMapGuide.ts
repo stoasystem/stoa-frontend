@@ -9,6 +9,9 @@
  * (`isNewcomer`), when they first stand at a subject's tree with nothing else
  * going on (`ready`). `on` holds every other bubble and tip of the map back,
  * from the first frame of a visit the guide will start in.
+ *
+ * `student`: someone the guide is for, a student in the full tier (ADR 0009);
+ * for anyone else it is never up.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { currentStep, type GuideProgress, type GuideRun, type GuideScreen } from '@/features/guide/guideModel'
@@ -34,7 +37,7 @@ export type MapGuideState = {
 
 export function useMapGuide({ ownerId, student, newcomer, loaded, ready, place }: { ownerId: string; student: boolean; newcomer: boolean; loaded: boolean; ready: boolean; place: MapPlace }): MapGuideState {
   const mine = useGuideStore((state) => state.ownerId === ownerId)
-  const run = useGuideStore((state) => (state.ownerId === ownerId ? state.run : null))
+  const run = useGuideStore((state) => (student && state.ownerId === ownerId ? state.run : null))
   const held = useGuideStore((state) => state.progress)
   // Known from the first render on, so nothing else shows for a frame before the guide does.
   const stored = useMemo(() => readGuideProgress(ownerId), [ownerId])

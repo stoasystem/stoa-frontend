@@ -28,6 +28,7 @@ import { getKnowledgeMap, getReviewSummary } from '@/services/practice/practiceA
 import { useAuthStore } from '@/store/authStore'
 import { resetGuide, useGuideStore } from '@/store/guideStore'
 import type { KnowledgeMapResponse } from '@/types/practice'
+import { studentProfile, withProfileRead } from '../fakes/studentProfile'
 
 vi.mock('@/services/practice/practiceApi', async (original) => ({
   ...(await original<typeof import('@/services/practice/practiceApi')>()),
@@ -89,16 +90,17 @@ function serve(lit: string | null) {
 }
 
 /** The map as the app has it: the tree and a constellation are two routes, the home and a chapter others. */
-function mount({ newcomer = true, lighthouses = true } = {}) {
+function mount({ newcomer = true, lighthouses = true, simple = false, from = '/map/math' } = {}) {
   serve(newcomer ? null : demoClusterMap('en').stars[0].unitId)
   useAuthStore.setState({ user: { id: OWNER, name: 'Ada', email: 'ada@example.com', role: 'student', mustChangePassword: false } as never, accessToken: 'token', isAuthenticated: true })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
+  if (simple) withProfileRead(client, studentProfile({ interfaceMode: 'simple' }))
   return render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={client}>
         <KnowledgeMapSourceProvider>
           <MapExtrasValue value={{ studentYear: 9, lighthouses: [], horizonChapters: [], provided: lighthouses }}>
-          <MemoryRouter initialEntries={['/map/math']}>
+          <MemoryRouter initialEntries={[from]}>
             <Where />
             <Routes>
               <Route path="/map/:subjectId" element={<StarMapRoute />} />
@@ -183,6 +185,24 @@ describe('starting', () => {
     // Left on the first step: the menu continues it.
     fireEvent.click(q('[data-starmap-help-button]')!)
     await waitFor(() => expect(q('[data-guide-continue]')).not.toBeNull())
+  }, 20_000)
+})
+
+describe('the primary tier (ADR 0009)', () => {
+  it('has no guide: not on its path, nor on the whole sky, nor in the star’s menu', async () => {
+    const path = mount({ simple: true })
+    await waitFor(() => expect(q('[data-junior-map]')).not.toBeNull())
+    await settle(400)
+    expect(step()).toBeNull()
+    path.unmount()
+    mount({ simple: true, from: '/map/math?whole=1' })
+    await waitFor(() => expect(q('[data-constellation-tree]')).not.toBeNull())
+    await settle(400)
+    expect(step()).toBeNull()
+    expect(readGuideProgress(OWNER).started).toBe(false)
+    fireEvent.click(q('[data-starmap-help-button]')!)
+    await waitFor(() => expect(q('[role="dialog"]')).not.toBeNull())
+    expect(q('[data-guide-menu]')).toBeNull()
   }, 20_000)
 })
 

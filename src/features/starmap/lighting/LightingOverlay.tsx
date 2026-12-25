@@ -35,7 +35,7 @@ import { animationFrameScheduler, type FrameScheduler, type StarOnScreen } from 
 import { drawFlare, flareBase, FLARE_MS, FLARE_PEAK_MS } from '@/features/starmap/lighting/flare'
 import { placeBesideStar, type LabelSide } from '@/features/starmap/lighting/labelPlace'
 import { isCelebrated, useLightingEventSource, type LitEvent } from '@/features/starmap/lighting/lightingEvents'
-import { subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
+import { shortNameOf, subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { askFor, useAskStore } from '@/store/askStore'
 import { useAuthStore } from '@/store/authStore'
@@ -63,11 +63,13 @@ export type LightingOverlayProps = {
   onReveal?: (unitId: string) => void
   /** Told whether a moment is on (its flare playing, or its still label up): other hints keep away (#747). */
   onBusy?: (busy: boolean) => void
+  /** The label seen beside the star has its short name; what is read out keeps the full one. */
+  shortNames?: boolean
   /** For tests: the frame clock. */
   scheduler?: FrameScheduler
 }
 
-export function LightingOverlay({ map, locate, watch, onReveal, onBusy, scheduler = animationFrameScheduler }: LightingOverlayProps) {
+export function LightingOverlay({ map, locate, watch, onReveal, onBusy, shortNames = false, scheduler = animationFrameScheduler }: LightingOverlayProps) {
   const { t } = useTranslation('starmap')
   const source = useLightingEventSource()
   const reducedMotion = usePrefersReducedMotion()
@@ -202,7 +204,7 @@ export function LightingOverlay({ map, locate, watch, onReveal, onBusy, schedule
         }
         setAnnouncement(t('lighting.announce', { name: star.name }))
         if (reducedMotion) {
-          setStill({ unitId: star.unitId, text: t('lighting.announce', { name: star.name }) })
+          setStill({ unitId: star.unitId, text: t('lighting.announce', { name: shortNames ? shortNameOf(star) : star.name }) })
           return end(true)
         }
         startAt = at + SETTLE_MS
@@ -241,7 +243,7 @@ export function LightingOverlay({ map, locate, watch, onReveal, onBusy, schedule
       // Left before it was shown: not acknowledged, so it comes back.
       if (!finished) handled.current.delete(event.unitId)
     }
-  }, [current, locate, watch, scheduler, reducedMotion, source, ownerId, addMoment, t])
+  }, [current, locate, watch, scheduler, reducedMotion, source, ownerId, addMoment, shortNames, t])
 
   // The still label (reduced motion): beside its star while the star is on screen -- it moves
   // only when the map is moved -- and gone after STILL_LABEL_MS, at once.
@@ -299,7 +301,7 @@ export function LightingOverlay({ map, locate, watch, onReveal, onBusy, schedule
             * celebration. The caption's placement measures this element, so the
             * figure goes inside it rather than beside it. */}
           <Murmi mood="delighted" size={22} />
-          {t('lighting.announce', { name: current.star.name })}
+          {t('lighting.announce', { name: shortNames ? shortNameOf(current.star) : current.star.name })}
         </p>
       )}
       {still && (

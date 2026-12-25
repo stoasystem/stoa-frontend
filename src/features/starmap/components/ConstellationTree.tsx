@@ -25,6 +25,7 @@ import { subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import { EdgeHint, HINT_HEIGHT, HINT_ROOM, HintLines, LinkHeading, LinkLine, WayOut, type TreeHint, type TreeLink } from '@/features/starmap/components/TreeLinks'
 import { inRegion, membersOf, nextStepOf, regionById, regionProgress, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import { CARD_COST, cardHeight, inSight, placeCard, scrollStops, type Tied } from '@/features/starmap/fold/cardPlace'
+import { regionPlanets } from '@/features/starmap/constellation/regionPlanets'
 import { foldConstellations, prerequisiteFarAhead, type ConstellationBand } from '@/features/starmap/fold/constellationFold'
 import { dependencyRoutes, directNeeds } from '@/features/starmap/fold/dependencies'
 import { hintLine, placeHints, type Box, type HintWant } from '@/features/starmap/fold/edgeHints'
@@ -84,10 +85,6 @@ export const TREE = {
   /** 进入条：头一行高 `height`，下面每个知识点一行高 `line`，来路和去路每项一行高 `link`，末尾留 `pad`；画面装不下就在里面滚，手机上露出下一项的 `peek`。 */
   openBar: { width: 236, height: 44, gap: 8, inset: 12, line: 22, pad: 8, peek: 14, link: { wide: 26, phone: 36 } },
 } as const
-
-/** 每座换着用的星球（这一科自己的行星除外）；步长与个数互质，相邻的不重样。 */
-const BODIES: readonly PlanetBody[] = ['venus', 'neptune', 'mars', 'uranus', 'jupiter', 'mercury', 'earth', 'pluto', 'moon', 'saturn']
-const BODY_STEP = 5
 
 let probe: CanvasRenderingContext2D | null | undefined
 /** 一行名字多宽，CSS px，按最粗的写法量；量不了时按字数估。 */
@@ -398,9 +395,7 @@ export function ConstellationTree({
     return nebula ? shortNameOf(nebula) : (horizonById.get(id)?.names[language] ?? t(byId.get(id)?.region.nameKey ?? id))
   }
   // 每座是哪颗星球：按这一科里的次序定，折叠、换语言都不变。
-  const ownBody = subjectPlanet(subjectId, subjectName)
-  const bodies = BODIES.filter((body) => body !== ownBody)
-  const bodyOf = new Map(progress.map((p, i) => [p.region.regionId, bodies[(i * BODY_STEP) % bodies.length]]))
+  const bodyOf = regionPlanets(progress.map((p) => p.region.regionId), subjectPlanet(subjectId, subjectName))
   const planetR = (id: string): number => {
     const p = byId.get(id)
     if (!p) return TREE.horizon
