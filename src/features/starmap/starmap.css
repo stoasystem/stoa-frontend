@@ -251,6 +251,11 @@
   stroke-dasharray: 2.5 2;
 }
 
+/* Under a phone's open lighthouse chat the map's corner buttons come up to where the route buttons are: these step aside until it is folded. What they announce stays. */
+:has([data-lighthouse-drawer]) > [data-route-bar] > div {
+  visibility: hidden;
+}
+
 /* 学科行星上空的轨道。 */
 .starmap-tree-orbit {
   stroke: var(--accent-on-sky);
