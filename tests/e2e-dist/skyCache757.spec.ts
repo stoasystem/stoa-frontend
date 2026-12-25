@@ -1,6 +1,5 @@
 import type { MockBackend } from './support/backend'
 import { expect, test } from './support/fixtures'
-import { guideAlreadySeen } from './support/guide'
 import { signInOnTheMap } from './support/signIn'
 import { StudentWorld } from './support/student'
 
@@ -25,7 +24,6 @@ function holdSkeleton(backend: MockBackend) {
 test('back on the map, the last sky is drawn before the skeleton comes, and the stars around are asked for beside it', async ({ page, backend }) => {
   const world = new StudentWorld(backend)
   world.install()
-  await guideAlreadySeen(page)
   await signInOnTheMap(page)
   await expect(page.locator('[data-starmap-stage]')).toBeVisible()
   // Kept for the account, for next time.
@@ -50,7 +48,6 @@ test('back on the map, the last sky is drawn before the skeleton comes, and the 
 test('on a galaxy’s own address, with nothing kept, the stars around are asked for beside the skeleton', async ({ page, backend }) => {
   const world = new StudentWorld(backend)
   world.install()
-  await guideAlreadySeen(page)
   await signInOnTheMap(page)
   await expect(page.locator('[data-starmap-stage]')).toBeVisible()
   // Nothing kept: as on a first visit.
@@ -77,7 +74,6 @@ test('on a galaxy’s own address, with nothing kept, the stars around are asked
 test('back on the home, it and the composer are drawn while the profile is still on the wire', async ({ page, backend }) => {
   const world = new StudentWorld(backend)
   world.install()
-  await guideAlreadySeen(page)
   await signInOnTheMap(page)
   await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('stoa.starmap.sky.')).length)).toBe(1)
   // Neither with a tier remembered nor, as for every student on the day this ships, without one.
@@ -100,7 +96,6 @@ test('back on the home, it and the composer are drawn while the profile is still
 test('signing out leaves no sky behind', async ({ page, backend }) => {
   const world = new StudentWorld(backend)
   world.install()
-  await guideAlreadySeen(page)
   await signInOnTheMap(page)
   await expect(page.locator('[data-starmap-stage]')).toBeVisible()
   await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('stoa.starmap.sky.')).length)).toBe(1)

@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs'
 import type { Locator, Page } from '@playwright/test'
 import type { MockBackend } from './support/backend'
 import { expect, test } from './support/fixtures'
-import { guideAlreadySeen } from './support/guide'
 import { signInAsStudent, signInOnTheMap } from './support/signIn'
 import { StudentWorld } from './support/student'
 
@@ -550,7 +549,6 @@ for (const viewport of [
     new StudentWorld(backend).install()
     mathTree(backend)
     await page.setViewportSize(viewport)
-    await guideAlreadySeen(page)
     await signInOnTheMap(page)
     await expect(page.locator('[data-constellation-tree]')).toBeVisible()
     await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 10_000 })

@@ -93,7 +93,7 @@ const LOOKS: Record<AttachmentPicturesLook, Look> = {
     countAttribute: 'data-teacher-images',
     list: 'm-0 flex list-none flex-wrap gap-2 p-0',
     tile: 'flex h-24 w-32 flex-col items-center justify-center gap-1 rounded-[12px] border border-[color:var(--card-border)] bg-surface p-2 text-center text-[12px] text-caption',
-    thumbnail: 'block h-24 w-32 overflow-hidden rounded-[12px] border border-[color:var(--card-border)]',
+    thumbnail: 'block cursor-pointer h-24 w-32 overflow-hidden rounded-[12px] border border-[color:var(--card-border)]',
     unavailableIcon: <ImageOff aria-hidden="true" size={ICON.rowLeading} strokeWidth={ICON.stroke} />,
     retry: ({ label, text, onClick }) => (
       <Button variant="plain" size="small" aria-label={label} onClick={onClick}>
@@ -106,7 +106,7 @@ const LOOKS: Record<AttachmentPicturesLook, Look> = {
     list: 'm-0 mt-2 flex list-none flex-wrap gap-2 p-0',
     tile: 'flex min-h-24 w-32 flex-col items-center justify-center gap-1 rounded-md border bg-secondary p-2 text-center text-xs text-muted-foreground',
     // The focus ring is the one in the base layer (#83).
-    thumbnail: 'block h-24 w-32 overflow-hidden rounded-md border',
+    thumbnail: 'block cursor-pointer h-24 w-32 overflow-hidden rounded-md border',
     unavailableIcon: <ImageOff aria-hidden="true" className="size-5 shrink-0" />,
     retry: ({ label, text, onClick }) => (
       <UiButton type="button" size="sm" variant="outline" aria-label={label} onClick={onClick}>

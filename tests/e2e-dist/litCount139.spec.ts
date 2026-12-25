@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
 import type { MockBackend } from './support/backend'
 import { expect, test } from './support/fixtures'
-import { guideAlreadySeen } from './support/guide'
 import { signInOnTheMap } from './support/signIn'
 import { StudentWorld } from './support/student'
 
@@ -64,7 +63,6 @@ test('back on the subject after lighting a star, the counts are the new ones the
   world.install()
   let lastLit = false
   serveSky(backend, () => englishSky(lastLit))
-  await guideAlreadySeen(page)
   await signInOnTheMap(page)
   await page.goto('/map/english')
   // 卡 140：学科页默认是星座树，计数写在节点的读屏名里，收齐看节点的 data-state。
@@ -159,7 +157,6 @@ test('lit in a lesson, then back on the subject in the same tab: the counts are 
     lastLit = true
     lagging = 1
   })
-  await guideAlreadySeen(page)
   await signInOnTheMap(page)
   await page.goto(`/chapter/${LAST}/${LESSON}`)
   await page.getByRole('radio', { name: 'B' }).locator('xpath=ancestor::label').click()

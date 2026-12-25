@@ -204,7 +204,7 @@ export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer
                 setShowAll(false)
               }}
               onKeyDown={onInputKey}
-              className="h-11 min-w-0 flex-1 border-0 bg-transparent t-body text-type-primary outline-none placeholder:text-type-dim"
+              className="h-11 min-w-0 flex-1 border-0 bg-transparent t-body text-type-primary outline-none placeholder:text-type-dim max-sm:text-[16px]"
             />
             <Dialog.Close asChild>
               <button

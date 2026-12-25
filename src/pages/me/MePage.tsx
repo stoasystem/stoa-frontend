@@ -125,8 +125,18 @@ function ProfileGroup({ student }: { student: boolean }) {
   return (
     <div className={cn('flex flex-col gap-2', student && 'pb-3')}>
       <Group title={t('me.profile.heading')}>
-        <Row compact title={t('me.profile.name')} trailing={<span className="truncate">{user.name}</span>} />
-        <Row compact title={t('me.profile.email')} trailing={<span className="truncate">{user.email}</span>} />
+        <Row
+          compact
+          shrinkTrailing
+          title={t('me.profile.name')}
+          trailing={<span className="truncate" title={user.name}>{user.name}</span>}
+        />
+        <Row
+          compact
+          shrinkTrailing
+          title={t('me.profile.email')}
+          trailing={<span className="truncate" title={user.email}>{user.email}</span>}
+        />
       </Group>
       <p className="m-0 px-4 text-[13px] leading-[1.35] text-caption">{t('me.profile.managed', { context })}</p>
     </div>

@@ -10,7 +10,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
 import { regionById } from '@/features/starmap/constellation/regions'
 import { LightingEventsProvider } from '@/features/starmap/lighting/readModelLighting'
-import { onceKey } from '@/features/starmap/onboarding/shownOnce'
 import { KnowledgeMapSourceProvider } from '@/features/starmap/readModelSource'
 import { StarMapRoute } from '@/features/starmap/StarMapRoute'
 import i18n from '@/i18n'
@@ -65,7 +64,6 @@ beforeEach(async () => {
   await i18n.changeLanguage('en')
   localStorage.clear()
   sessionStorage.clear()
-  localStorage.setItem(onceKey('clusterHint', OWNER), '1')
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ x: 0, y: 0, left: 0, top: 0, width: 1280, height: 776, right: 1280, bottom: 776, toJSON: () => ({}) } as DOMRect)
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   vi.mocked(getReviewSummary).mockResolvedValue({ dueCount: 0, scheduledCount: 0, nextDueAt: '' })

@@ -3,6 +3,7 @@ import { Quote } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { TOUCH_REACH } from '@/components/base/Button'
 import { ICON } from '@/components/base/sizes'
 import { makeQuote, type AskQuote } from '@/features/ask/practiceContext'
 
@@ -55,6 +56,26 @@ export function chipTop(rect: Pick<DOMRect, 'top' | 'bottom'>, block: Pick<DOMRe
   return outsideAbove >= EDGE ? outsideAbove : block.bottom + GAP
 }
 
+/**
+ * Whether any of the selection can still be seen: inside the window and every
+ * box around it that scrolls or clips (Ask's thread scrolls on its own).
+ */
+function inSight(rect: DOMRect, from: Element) {
+  let top = Math.max(rect.top, 0)
+  let bottom = Math.min(rect.bottom, window.innerHeight)
+  for (let box: Element | null = from; box && box !== document.body; box = box.parentElement) {
+    const { overflowY, position } = getComputedStyle(box)
+    if (overflowY !== 'visible') {
+      const edges = box.getBoundingClientRect()
+      top = Math.max(top, edges.top)
+      bottom = Math.min(bottom, edges.bottom)
+    }
+    // What is fixed to the window is not cut by the boxes it is written in.
+    if (position === 'fixed') break
+  }
+  return bottom > top
+}
+
 function quotableSelection(scope: HTMLElement | null): Quotable | null {
   if (!scope || typeof window.getSelection !== 'function') return null
   const selection = window.getSelection()
@@ -76,6 +97,8 @@ function quotableSelection(scope: HTMLElement | null): Quotable | null {
   const block = source.getBoundingClientRect()
   const measured = typeof range.getBoundingClientRect === 'function' ? range.getBoundingClientRect() : null
   const rect = measured && (measured.width > 0 || measured.height > 0) ? measured : block
+  // Scrolled away, the passage takes its chip with it; it comes back with the passage.
+  if (rect === measured && !inSight(rect, source)) return null
   return { text, source: kind, sourceId, top: chipTop(rect, block), left: rect.left + rect.width / 2 }
 }
 
@@ -103,15 +126,28 @@ export function QuoteSelection({
 
   useEffect(() => {
     const update = () => setQuotable(quotableSelection(scope.current))
+    // The chip is fixed to the window and the passage is not. Capture hears the
+    // scroll of a box inside the page too; one measurement a frame is enough.
+    let frame = 0
+    const onScroll = () => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        update()
+      })
+    }
     document.addEventListener('selectionchange', update)
     document.addEventListener('pointerup', update)
     document.addEventListener('keyup', update)
     window.addEventListener('resize', update)
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true })
     return () => {
       document.removeEventListener('selectionchange', update)
       document.removeEventListener('pointerup', update)
       document.removeEventListener('keyup', update)
       window.removeEventListener('resize', update)
+      document.removeEventListener('scroll', onScroll, { capture: true })
+      cancelAnimationFrame(frame)
     }
   }, [scope])
 
@@ -142,7 +178,8 @@ export function QuoteSelection({
           window.getSelection()?.removeAllRanges()
           setQuotable(null)
         }}
-        className="inline-flex items-center gap-1.5 border-0 bg-transparent p-0 text-[13px] font-semibold text-accent"
+        // The whole pill presses (34 inside its border), and 44 to a finger.
+        className={`${TOUCH_REACH} [--touch-reach:5px] -mx-3 inline-flex cursor-pointer items-center gap-1.5 self-stretch rounded-full border-0 bg-transparent px-3 py-0 text-[13px] font-semibold text-accent hover:bg-fill`}
       >
         <Quote size={ICON.chip} strokeWidth={ICON.stroke} aria-hidden="true" />
         {t('quote.ask')}
