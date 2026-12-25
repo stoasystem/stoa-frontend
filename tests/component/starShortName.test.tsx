@@ -101,15 +101,15 @@ describe('everything but the canvas keeps the full name', () => {
     return view
   }
 
-  it('the screen reader’s star link says the name, never the short one', () => {
+  // #859: a place on the planet's ground is said as it is written there, by its short name; its whole name heads the card.
+  it('a place on the ground says the short name it is drawn with', () => {
     const { response, short } = sky()
     const map = projectStarMap(response, { subjectId: 'math', language: 'en' })
     const star = map.stars.find((s) => s.unitId === short)!
     const { container } = show(map, { layer: 'nebula', nebulaId: star.nebulaId })
     const link = container.querySelector<HTMLElement>(`[data-unit="${short}"]`)!
     expect(link).not.toBeNull()
-    expect(link.textContent).toContain(star.name)
-    expect(link.textContent).not.toContain(star.shortName!)
+    expect(link.getAttribute('aria-label')).toContain(star.shortName!)
   })
 
   it('the star card says the name, never the short one', () => {
@@ -121,7 +121,7 @@ describe('everything but the canvas keeps the full name', () => {
     expect(card).not.toBeNull()
     expect(card.textContent).toContain(star.name)
     expect(card.textContent).not.toContain(star.shortName!)
-    // Card 143: the card never does, nor anything around it.
-    expect(screen.queryAllByText(star.shortName!)).toHaveLength(0)
+    // Card 143: the card never does; only its place on the ground does (#859).
+    expect(screen.queryAllByText(star.shortName!).filter((el) => !el.closest(`button[data-unit="${short}"]`))).toHaveLength(0)
   })
 })

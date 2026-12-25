@@ -230,19 +230,21 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   )
   // Back from a scene, focus goes back to the cluster it opened, when nothing else has it.
   const openedCluster = useRef<string | null>(null)
+  const openRegion = clusterId ?? (routeTarget.layer === 'map' ? null : routeTarget.nebulaId)
   useEffect(() => {
-    if (clusterId) {
-      openedCluster.current = clusterId
+    if (openRegion) {
+      openedCluster.current = openRegion
       return
     }
     const opened = openedCluster.current
     openedCluster.current = null
     if (!opened) return
-    const link = document.querySelector<HTMLElement>(`[data-nebula-link="${CSS.escape(opened)}"]`)
+    const id = CSS.escape(opened)
+    const link = document.querySelector<HTMLElement>(`[data-tree-node="${id}"]`) ?? document.querySelector<HTMLElement>(`[data-nebula-link="${id}"]`)
     const active = document.activeElement
     // 卡 137：回到全景时焦点可能落在舞台上（点掉的链接已不在了），一样交还给那个星座。
     if (link && (active === null || active === document.body || active.matches('[data-starmap-stage]'))) link.focus({ preventScroll: true })
-  }, [clusterId])
+  }, [openRegion])
 
   // Panned to another galaxy: the route (and with it the header and the switcher) follows, in place.
   const onCentreGalaxy = useCallback(

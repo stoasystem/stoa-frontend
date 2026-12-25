@@ -175,7 +175,8 @@ describe('the star map with a card open says each thing once (card 136 follow-up
     expect(closed.container.querySelector('[data-starmap-zoom], [data-starmap-whole]')).toBeNull()
     // The constellation list opens from the ▾ by the constellation's name in the stack, not from a button in the tools row.
     expect(closed.container.querySelector('[data-starmap-tools-row] [data-starmap-index-button]')).toBeNull()
-    expect(closed.container.querySelector('[data-starmap-top-tools] [data-region-heading] [data-starmap-index-button]')).not.toBeNull()
+    // On the planet's ground (#859) the name stands at the left, over the sky, and stays with a card open.
+    expect(closed.container.querySelector('[data-starmap-top-where] [data-region-heading] [data-starmap-index-button]')).not.toBeNull()
     expect(closed.container.querySelector<HTMLElement>('[data-starmap-top-tools]')!.hidden).toBe(false)
   })
 
@@ -185,8 +186,8 @@ describe('the star map with a card open says each thing once (card 136 follow-up
       const star = map.stars.find((s) => s.nebulaId === 'math-counting-to-1000')!
       const view = show(map, { layer: 'nebula', nebulaId: star.nebulaId }, 1280, 800)
       const tools = view.container.querySelector<HTMLElement>('[data-starmap-top-tools]')!
-      // The constellation's name and its ▾ (the list).
-      const control = tools.querySelector<HTMLElement>('[data-region-heading] [data-starmap-index-button]')!
+      // The planet and its ▾ (the other subjects).
+      const control = tools.querySelector<HTMLElement>('button')!
       expect(control).not.toBeNull()
       act(() => control.focus())
       expect(control).toHaveFocus()

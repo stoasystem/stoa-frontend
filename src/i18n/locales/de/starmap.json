@@ -604,8 +604,8 @@
           "bodyNeedsLeads": "«{{needs}}» hilft dir vorher, «{{leads}}» zeigt, wohin es dich bringt. Öffne es jetzt."
         },
         "light": {
-          "title": "Folge dem Licht",
-          "body": "Von links nach rechts. Tipp auf einen Stern."
+          "title": "Folge dem Weg",
+          "body": "Geh von Ort zu Ort. Tipp auf einen, um ihn zu öffnen."
         },
         "star": {
           "title": "Hier beginnt das Lernen",
@@ -720,5 +720,16 @@
     "ahead": "{{name}}: kommt noch",
     "review_one": "{{count}} Karte wiederholen",
     "review_other": "{{count}} Karten wiederholen"
+  },
+  "ground": {
+    "anywhere": "Diese Themen bauen nicht aufeinander auf. Fang an, wo du willst.",
+    "legend": {
+      "places": "Jeder Ort ist ein Thema. Murmi steht dort, wo es für dich weitergeht.",
+      "gold": "Gold ist, was du gelernt hast: Schicht für Schicht, Lektion für Lektion.",
+      "road": "Eine Strasse an Land: Der nächste Ort baut auf diesem auf.",
+      "sea": "Punkte übers Wasser: ein neues Thema. Die Reihenfolge ist nur ein Vorschlag.",
+      "free": "Du kannst jeden Ort öffnen, wann du willst.",
+      "keys": "Tasten: Mit Tab und den Pfeilen gehst du von Ort zu Ort, Enter öffnet ihn."
+    }
   }
 }

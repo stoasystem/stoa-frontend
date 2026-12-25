@@ -99,7 +99,7 @@ describe('the star that glows', () => {
     expect(nextStarOf(members.map((s) => ({ ...s, state: 'lit' as const })))).toBeNull()
   })
 
-  it('is said as "Next" to a screen reader, once, with the stars listed in learning order', () => {
+  it('is the current step to a screen reader, once, with the places listed in learning order (#859)', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ x: 0, y: 0, left: 0, top: 0, width: 1280, height: 800, right: 1280, bottom: 800, toJSON: () => ({}) } as DOMRect)
     const map = fresh(skyMap())
     const id = 'math-linear-equations'
@@ -119,9 +119,9 @@ describe('the star that glows', () => {
     })
     const members = regionMembers(map, id)
     const ids = members.map((s) => s.unitId)
-    const links = [...container.querySelectorAll<HTMLElement>('a[data-unit]')].filter((a) => ids.includes(a.dataset.unit!))
+    const links = [...container.querySelectorAll<HTMLElement>('button[data-unit]')].filter((a) => ids.includes(a.dataset.unit!))
     expect(links.map((a) => a.dataset.unit)).toEqual(ids)
-    const said = links.filter((a) => a.textContent!.includes(`, ${i18n.t('starmap:marker.next')}`))
+    const said = links.filter((a) => a.getAttribute('aria-current') === 'step')
     expect(said.map((a) => a.dataset.unit)).toEqual([nextStarOf(members)!.unitId])
     fireEvent.click(links[2])
     act(() => clock.advance(50))

@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { StarMapView } from '@/features/starmap/components/StarMapView'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
+import type { LayerTarget } from '@/features/starmap/view/layers'
 import i18n from '@/i18n'
 import de from '@/i18n/locales/de/starmap.json'
 import en from '@/i18n/locales/en/starmap.json'
@@ -20,27 +21,28 @@ afterEach(() => {
 })
 
 describe('外壳的级别', () => {
-  it('全景上滚轮放大进第 2 级以上：外壳换成画布对准的星座，页头与换星座的导航都在，缩放按钮与换学科的两侧按钮收起；「回到整座」飞回去（#873）', () => {
+  it('全景上滚轮放大进第 2 级：打开画布对准的那座星座，落到它的地面（#859），只打开一次', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
       x: 0, y: 0, left: 0, top: 0, width: 1440, height: 900, right: 1440, bottom: 900, toJSON: () => ({}),
     } as DOMRect)
     const clock = fakeClock()
     const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
-    const view = render(
+    const opened = vi.fn()
+    const page = (target: LayerTarget) => (
       <I18nextProvider i18n={i18n}>
         <MemoryRouter>
           <div data-surface="sky" className="flex">
-            <StarMapView map={map} target={{ layer: 'map' }} onNavigate={vi.fn()} scheduler={clock} createRendererFor={() => recordingRenderer()} />
+            <StarMapView map={map} target={target} onNavigate={vi.fn()} onOpenCluster={opened} scheduler={clock} createRendererFor={() => recordingRenderer()} />
           </div>
         </MemoryRouter>
-      </I18nextProvider>,
+      </I18nextProvider>
     )
+    const view = render(page({ layer: 'map' }))
     act(() => {
       for (let i = 0; i < 20; i += 1) clock.advance(50)
     })
     const root = view.container
     expect(root.querySelector('[data-starmap-zoom]')).not.toBeNull()
-    expect(root.querySelector('[data-starmap-whole]')).toBeNull()
     expect(root.querySelector('[data-region-heading]')).toBeNull()
     expect(root.querySelector('[data-subject-heading]')).not.toBeNull()
     const stage = root.querySelector<HTMLElement>('[data-starmap-stage]')!
@@ -51,33 +53,19 @@ describe('外壳的级别', () => {
     act(() => {
       for (let i = 0; i < 40; i += 1) clock.advance(100)
     })
-    // 第 2 级以上：页头换成星座的；右下那一对缩放收起（#873）。
-    expect(root.querySelector('[data-starmap-zoom]')).toBeNull()
+    expect(opened).toHaveBeenCalledTimes(1)
+    const nebulaId = opened.mock.calls[0][0] as string
+    // 页面换了地址：地面、星座的页头与换星座的导航都在，缩放按钮收起（#873），也没有「回到整座」。
+    view.rerender(page({ layer: 'nebula', nebulaId }))
+    act(() => clock.advance(100))
+    expect(root.querySelector(`[data-region-surface="${nebulaId}"]`)).not.toBeNull()
     expect(root.querySelector('[data-region-heading]')).not.toBeNull()
     expect(root.querySelector('[data-constellation-nav]')).not.toBeNull()
-    expect(root.querySelector('[data-subject-heading]')).toBeNull()
-    expect(root.querySelector('[data-subject-edges]')).toBeNull()
-    // 放大过了整座：键盘够得着、有名字的一枚按钮；按下回到整座，它收起，焦点落在星图上而不是页面上。
-    const back = root.querySelector<HTMLButtonElement>('[data-starmap-whole] button')!
-    expect(back).toHaveAccessibleName(en.zoom.whole)
-    expect(back.tabIndex).toBe(0)
-    back.focus()
-    expect(back).toHaveFocus()
-    fireEvent.click(back)
-    act(() => {
-      for (let i = 0; i < 20; i += 1) clock.advance(50)
-    })
-    expect(root.querySelector('[data-starmap-whole]')).toBeNull()
-    expect(root.querySelector('[data-region-heading]')).not.toBeNull()
-    expect(stage).toHaveFocus()
-    // 键盘 + 再放大，它又出来。
-    for (let i = 0; i < 3; i += 1) {
-      fireEvent.keyDown(stage, { key: '+' })
-      act(() => {
-        for (let j = 0; j < 12; j += 1) clock.advance(50)
-      })
-    }
-    expect(root.querySelector('[data-starmap-whole] button')).not.toBeNull()
+    for (const gone of ['[data-starmap-zoom]', '[data-starmap-whole]', '[data-subject-heading]', '[data-subject-edges]']) expect(root.querySelector(gone)).toBeNull()
+    // 地面上滚轮只滚地面，不缩放画布、不再打开别的。
+    fireEvent.wheel(stage, { deltaY: -240, clientX: 720, clientY: 450 })
+    act(() => clock.advance(500))
+    expect(opened).toHaveBeenCalledTimes(1)
   })
 
   it('「回到整座」四种语言都有自己的名字', () => {
