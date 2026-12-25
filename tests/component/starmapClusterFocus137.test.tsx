@@ -16,7 +16,8 @@ import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { CLUSTER_TABLE } from '@/features/starmap/route/clusters'
 import { SHORT_NAMES } from '@/features/starmap/constellation/shortNames.data'
-import { nextSubject, regionById, regionProgress, subjectRegionProgress } from '@/features/starmap/constellation/regions'
+import { nextSubject, regionById, regionProgress } from '@/features/starmap/constellation/regions'
+import { routeProgress } from '@/features/starmap/routes/subjectRoutes'
 import { regionMembers } from '@/features/starmap/components/RegionShell'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { StarMapRoute } from '@/features/starmap/StarMapRoute'
@@ -446,7 +447,7 @@ describe('the shell around the map (card 137)', () => {
     const step = () => container.querySelector<HTMLElement>('[data-carousel-step="next"]')!
     // 从倒数第二座开始，只转一下就到最后一座：一座座转完整科要十秒。用标题里的星座列表跳过去。
     const map = projectStarMap(fourSubjects(), { subjectId: 'math', language: 'en' })
-    const ring = subjectRegionProgress(map, 'math').filter((p) => p.total > 0).map((p) => p.region.regionId)
+    const ring = routeProgress(map, 'math').flatMap(({ rows }) => rows.map((p) => p.region.regionId))
     const [start, last] = ring.slice(-2)
     await user.click(container.querySelector<HTMLElement>('[data-carousel-title] [data-starmap-index-button]')!)
     await user.click(container.querySelector<HTMLElement>(`[data-carousel-title] [data-index-region="${start}"]`)!)
@@ -499,7 +500,7 @@ describe('the shell around the map (card 137)', () => {
     const regionId = card.dataset.carouselRegion!
     const region = regionById(regionId)!
     const map = projectStarMap(fourSubjects(), { subjectId: 'math', language: 'en' })
-    const inSubject = subjectRegionProgress(map, 'math').filter((p) => p.total > 0)
+    const { route } = routeProgress(map, 'math').find(({ route }) => route.regionIds.includes(regionId))!
     const members = regionMembers(map, regionId)
     const lit = members.filter((s) => s.state === 'lit').length
 
@@ -518,11 +519,11 @@ describe('the shell around the map (card 137)', () => {
     expect(card.querySelector('h2, [data-carousel-meta]')).toBeNull()
     expect(card).toHaveAttribute('aria-label', i18n.t(region.nameKey))
 
-    // 分区与第几座还在，但只给读屏。
+    // 航线与它在上面的编号还在，但只给读屏。
     const position = title.querySelector<HTMLElement>('[data-carousel-position]')!
     expect(position).toHaveClass('sr-only')
     expect(position.textContent).toBe(
-      i18n.t('starmap:carousel138.position', { sector: i18n.t(region.sectorNameKey), index: inSubject.findIndex((p) => p.region.regionId === regionId) + 1, count: inSubject.length }),
+      i18n.t('starmap:carousel138.position', { sector: i18n.t(route.nameKey!), index: route.regionIds.indexOf(regionId) + 1, count: route.regionIds.length }),
     )
 
     // 金色状态句去掉了。

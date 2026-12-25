@@ -15,9 +15,10 @@
  *     after the words' own.
  */
 import { SECTORS_137 } from '@/features/starmap/constellation/constellationSky.data'
-import { regionsOf, type ConstellationRegion } from '@/features/starmap/constellation/regions'
+import { regionsOf, subjectRegionProgress, type ConstellationRegion, type RegionProgress } from '@/features/starmap/constellation/regions'
 import { allBefore } from '@/features/starmap/fold/dependencies'
 import type { RouteStep } from '@/features/starmap/lighthouse/treeRoute'
+import type { StarMap } from '@/features/starmap/model/starMap'
 
 export type SubjectRoute = {
   /** The sector's id; the subject's where it is all one route. */
@@ -81,6 +82,20 @@ export function routesFrom(regions: readonly Region[]): SubjectRoute[] {
 /** A subject's routes; none for a subject without constellations. */
 export function routesOf(subjectId: string): SubjectRoute[] {
   return routesFrom(regionsOf(subjectId))
+}
+
+export type RouteProgress = { route: SubjectRoute; rows: RegionProgress[] }
+
+/**
+ * A subject's routes with how far each constellation is, in the order of their numbers, without those the map has
+ * no star of. The carousel, the bar to other constellations and the list of them all go by it, so that one order
+ * is seen everywhere.
+ */
+export function routeProgress(map: Pick<StarMap, 'stars'>, subjectId: string): RouteProgress[] {
+  const rowOf = new Map(subjectRegionProgress(map, subjectId).map((row) => [row.region.regionId, row]))
+  return routesOf(subjectId)
+    .map((route) => ({ route, rows: route.regionIds.map((id) => rowOf.get(id)!).filter((row) => row.total > 0) }))
+    .filter(({ rows }) => rows.length > 0)
 }
 
 /** Every constellation that stands before one it needs on the same route: only where the course has a loop. */
