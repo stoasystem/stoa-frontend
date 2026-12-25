@@ -132,7 +132,7 @@ async function walkTo(id: string) {
   }
 }
 /** Every other thing on the map that would talk, point or call. */
-const OTHERS = '[data-cluster-landing], [data-cluster-hint], [data-context-tip], [data-first-landing], [data-ask-tour], [data-review-reminder="calling"], [data-zoom-hint], [data-start-here]'
+const OTHERS = '[data-cluster-landing], [data-context-tip], [data-first-landing], [data-ask-tour], [data-review-reminder="calling"], [data-start-here]'
 
 describe('starting', () => {
   it('for a student who has started nothing: by itself on the tree, nothing else talking', async () => {

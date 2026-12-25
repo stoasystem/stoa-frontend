@@ -40,7 +40,8 @@ export function VoiceQuestionsGroup() {
   return (
     <div className="flex flex-col gap-2" data-me-voice-questions>
       <Group title={t('me.voiceQuestions.heading')}>
-        {query.isLoading && <Row compact title={t('me.voiceQuestions.loading')} />}
+        {/* The row as it will stand, so the card hardly grows when the switch comes. */}
+        {query.isLoading && <Row title={t('me.voiceQuestions.title')} subtitle={t('me.voiceQuestions.loading')} />}
         {query.isError && !query.data && <Row compact title={t('me.voiceQuestions.unavailable')} />}
         {query.data && (
           <Row

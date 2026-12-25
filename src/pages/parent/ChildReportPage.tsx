@@ -66,7 +66,7 @@ export function ChildReportPage() {
       {shownWeek && (
         <WeekSwitcher week={shownWeek} latestWeek={latestWeek} params={params} />
       )}
-      {reportQuery.isLoading && <PageSkeleton rows={4} />}
+      {reportQuery.isLoading && <PageSkeleton rows={4} header={false} />}
       {reportQuery.isError && (
         <ParentLoadError message={t('loadReportFailed')} onRetry={() => reportQuery.refetch()} />
       )}

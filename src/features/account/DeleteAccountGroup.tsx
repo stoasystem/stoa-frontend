@@ -91,7 +91,7 @@ function DeleteAccountForm({ user, collapsible }: { user: CurrentUser; collapsib
             aria-expanded={open}
             aria-controls="me-delete-account-form"
             onClick={() => setOpen((was) => !was)}
-            className="self-start font-semibold text-red underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="cursor-pointer self-start font-semibold text-red underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             style={{ minHeight: ROW.settings, font: 'var(--t-subhead)', fontWeight: 600 }}
             data-delete-account-open
           >

@@ -169,7 +169,7 @@ async function expectClear(page: Page, id: string, target = true) {
       for (const [what, boxes] of Object.entries(zone)) expect(boxes.filter((other) => meets(box, other)), `${id}: ${what} under the bubble`).toEqual([])
     }
   }
-  await expect(page.locator('[data-cluster-landing], [data-cluster-hint], [data-context-tip], [data-start-here]')).toHaveCount(0)
+  await expect(page.locator('[data-cluster-landing], [data-context-tip], [data-start-here]')).toHaveCount(0)
 }
 
 const next = (page: Page) => page.locator('[data-guide-next]').click()

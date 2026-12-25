@@ -19,8 +19,8 @@
     "logOut": "Abmelden",
     "saving": "Speichern...",
     "sending": "Senden...",
-    "signIn": "Einloggen",
-    "signingIn": "Einloggen...",
+    "signIn": "Anmelden",
+    "signingIn": "Wird angemeldet...",
     "tryAgain": "Erneut versuchen"
   },
   "composer": {
@@ -223,7 +223,7 @@
     "learn": "Lernen",
     "learningActivity": "Lernaktivität",
     "learningHistory": "Lernverlauf",
-    "login": "Login",
+    "login": "Anmelden",
     "logoHome": "STOA-Startseite",
     "mobilePrimary": "Hauptnavigation mobil",
     "more": "Mehr",
@@ -309,7 +309,8 @@
       "withdrawn": "Von der lernenden Person zurückgezogen"
     },
     "openLabel": "Mitteilungen",
-    "openLabelUnread": "Mitteilungen, {{count}} ungelesen",
+    "openLabelUnread_one": "Mitteilungen, {{count}} ungelesen",
+    "openLabelUnread_other": "Mitteilungen, {{count}} ungelesen",
     "subtitle": "Neues zu deinen Fragen, Übungen und Anfragen an Lehrpersonen.",
     "subtitleByRole": {
       "admin": "Betriebsmeldungen und Neues zu Ihrem Konto.",
@@ -321,7 +322,8 @@
     },
     "title": "Mitteilungen",
     "unavailable": "Mitteilungen sind nicht verfügbar.",
-    "unread": "{{count}} ungelesen"
+    "unread_one": "{{count}} ungelesen",
+    "unread_other": "{{count}} ungelesen"
   },
   "organizationHome": {
     "description": "Das Lernen in Ihrer Organisation und die dafür zugewiesene Übung.",
@@ -520,7 +522,7 @@
       "title": "Kapitel"
     },
     "cluster": {
-      "title": "Lernweg"
+      "title": "Sternbild"
     },
     "home": {
       "title": "Deine Sternkarte"

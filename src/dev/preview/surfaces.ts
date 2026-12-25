@@ -58,9 +58,9 @@ export type Surface = {
   /** An account that never stored a language: the language first (#627) asks it before "About you". */
   languageFirst?: true
   /**
-   * `fresh`: the constellations' panorama hint (#747), and the zoom
-   * hint's two lines (#756), not seen yet by the demo account, so they show. Without it all count
-   * as seen, and the other surfaces show the map and the scenes as they are.
+   * `fresh`: the home's galaxy reveal and its "brighter" line, and the map's contextual tips, not
+   * seen yet by the demo account, so they show. Without it they count as seen, and the other
+   * surfaces show the map and the home as they are.
    */
   guide?: 'fresh'
   /**
@@ -394,20 +394,6 @@ export const SURFACES: readonly Surface[] = [
     signedIn: true,
     stars: false,
     readyWhen: '[data-star-card], [data-star-sheet]',
-  },
-  // Guiding a returning student into the star clusters (#747): on the whole view, Murmi beside
-  // the cluster of the recommended star says the map has a new look; once per account.
-  {
-    id: 'map-cluster-hint',
-    label: 'Star map · whole view, the star clusters hint (returning student)',
-    path: (points) => withPoints(`/map/${subjectId}`, points),
-    signedIn: true,
-    stars: true,
-    // A returning student, whatever the tab saw before, with "About you" put off: nothing goes before the hint.
-    fresh: true,
-    aboutYou: 'later',
-    guide: 'fresh',
-    readyWhen: '[data-cluster-hint] [data-shown]',
   },
   { id: 'chapter', label: 'Chapter', path: () => `/chapter/${unitId}`, signedIn: true, stars: false },
   { id: 'lesson', label: 'Practice stage', path: () => `/chapter/${unitId}/${nextLesson.lessonId}`, signedIn: true, stars: false },
