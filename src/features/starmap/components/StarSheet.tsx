@@ -135,11 +135,10 @@ function StarSheetBody({
   dragHandle: ComponentProps<'div'>
 }) {
   const { t } = useTranslation('starmap')
-  const glyph = useRef<HTMLDivElement>(null)
   const details = useRef<HTMLDivElement>(null)
   const detailsId = useId()
   const hintId = useId()
-  const { action, chapterTo, jump } = useStarCardAction(star, demo, glyph)
+  const { action, chapter } = useStarCardAction(map, star, demo)
 
   const measure = useCallback(() => {
     const content = details.current
@@ -186,7 +185,7 @@ function StarSheetBody({
           <span className="block h-[5px] w-9 rounded-[var(--corner-pill)] bg-[color:var(--shell136-line-strong)]" />
         </div>
         <div className="flex min-h-0 flex-1 items-center gap-2.5 px-3 pb-2">
-          <div ref={glyph} className="shrink-0">
+          <div className="shrink-0">
             <StarGlyph
               state={starLook(star)}
               size={36}
@@ -226,7 +225,7 @@ function StarSheetBody({
           </div>
           {action && (
             <Button asChild lift={star.state !== 'lit'} variant="onSky" size="regular" className={cn(primaryLook(star), 'shrink-0')}>
-              <Link to={chapterTo} onClick={jump} data-star-primary={primaryLook(star) === 'starmap-outline' ? 'outline' : 'gold'}>{action}</Link>
+              <Link {...chapter} data-star-primary={primaryLook(star) === 'starmap-outline' ? 'outline' : 'gold'}>{action}</Link>
             </Button>
           )}
         </div>

@@ -402,10 +402,10 @@ export type SceneFrame = {
   attention?: {
     time: number
     still: boolean
-    /** 刚点亮的星：白闪与光芒，t 为 0..1 的进度。 */
-    flashes: readonly { star: number; t: number }[]
-    /** 天区连线描金：collect 为星座收集完成，按星序逐段；t 为开始后的毫秒数。 */
-    draws: readonly { nebula: number; ms: number; collect: boolean }[]
+    /** 正在点亮的星（render/ignition.ts）：ms 为开始后的毫秒数（还没开始为负），from 是点亮前的真实进度，started：点亮前画成学习中（通到它的线可能已有一截金色）。 */
+    ignitions?: readonly { star: number; ms: number; from: number; started?: boolean }[]
+    /** 星座收集完成，连线按星序逐段描金；ms 为开始后的毫秒数（等那颗星点亮完，之前为负）。 */
+    draws: readonly { nebula: number; ms: number }[]
     /**
      * 卡 137 补：点亮一颗星后解锁的星：from 是点亮的那颗（没有为 -1），star 是解锁的那颗，ms 为开始后的毫秒数。
      * 时间轴见 ATTN.unlock：亮起来之前它照旧画成等待中。
@@ -413,6 +413,8 @@ export type SceneFrame = {
     unlocks?: readonly { from: number; star: number; ms: number }[]
     /** 卡 137 补：慢慢呼吸的那一颗（对准的星座眼下该去的星）；没有为 -1。 */
     breathe?: number
+    /** 呼吸的光晕此刻亮几成（0..1），不给为 1：点亮时它从刚点亮的星让给下一颗，不是跳过去。 */
+    breatheShare?: number
     /** #872：学习路线上的光，按天区下标；画线时把路线交给它（lay），画完星再画它。focus 是对准的那座，没有为 -1。 */
     flow?: { focus: number; lights: ReadonlyMap<number, LightFlow> }
     /** 卡 137：这一帧在动的常驻动效种类（constellation137.ts 的 liveKinds，限额 ATTN_MAX_LIVE）；其余画成静态。 */

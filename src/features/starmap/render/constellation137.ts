@@ -6,8 +6,8 @@
  *           学习路线上的光（#872，画法在 src/motion/lightFlow.ts）；第 1 级未开始星座的起点信标。一颗星至多一圈环（卡 139 补）：呼吸与静态的信标是一层淡金的面，不描环。
  *           时长与缓动取 lib/attention.ts 的 ATTN
  *           与 motionPolicy 的 BREATHE。
- *   一次性  刚点亮的星白闪加光芒；它所在星座的金线描一遍；整座收集完成时按星序逐段描金；
- *           它解锁的星随后亮起来，金线从它描过去（卡 137 补，ATTN.unlock）。
+ *   一次性  刚点亮的星在原位从进度环变成四芒星（ignition.ts），通到它的那段线随后描金（constellations.ts）；
+ *           整座收集完成时，等它变完再按星序逐段描金；它解锁的星随后亮起来，金线从它描过去（卡 137 补，ATTN.unlock）。
  *
  * 不画模糊、光晕和渐变。
  */
@@ -27,7 +27,6 @@ export function easeOf(css: string): (t: number) => number {
 }
 
 const beaconEase = easeOf(ATTN.beacon.ease)
-const flareEase = easeOf(ATTN.flare.ease)
 const unlockEase = easeOf(ATTN.unlock.ease)
 
 /** 线宽：按框的比例，不细于 STATE_GLYPH.minStroke。 */
@@ -303,37 +302,6 @@ export function drawLiveMarks(
   ctx.restore()
 }
 
-/** 刚点亮的星：白闪加八道金色光芒，t 为 0..1。 */
-export function drawFlashes(ctx: CanvasRenderingContext2D, frame: SceneFrame, theme: StarMapTheme, boxOf: (i: number) => number) {
-  const flashes = frame.attention?.flashes ?? []
-  if (flashes.length === 0) return
-  ctx.save()
-  ctx.lineCap = 'round'
-  for (const { star, t } of flashes) {
-    const box = boxOf(star)
-    const e = flareEase(t)
-    const px = frame.x[star]
-    const py = frame.y[star]
-    ctx.globalAlpha = Math.max(0, 1 - e) * 0.9
-    ctx.fillStyle = theme.text
-    circle(ctx, px, py, box * (0.25 + 0.45 * e))
-    ctx.fill()
-    ctx.strokeStyle = theme.lit
-    ctx.lineWidth = Math.max(1.2, box * 0.06)
-    ctx.globalAlpha = Math.max(0, 1 - e)
-    for (let k = 0; k < 8; k += 1) {
-      const angle = (k * Math.PI) / 4
-      const inner = box * (0.45 + 0.4 * e)
-      const outer = inner + box * (k % 2 === 0 ? 0.45 : 0.25) * (1 - 0.4 * e)
-      ctx.beginPath()
-      ctx.moveTo(px + Math.cos(angle) * inner, py + Math.sin(angle) * inner)
-      ctx.lineTo(px + Math.cos(angle) * outer, py + Math.sin(angle) * outer)
-      ctx.stroke()
-    }
-  }
-  ctx.restore()
-}
-
 /** 一座星座的点此刻在屏幕上的位置。 */
 function drawnPoints(figure: SceneFigure, frame: SceneFrame) {
   const at = Array.from(figure.star, (_, i) => figurePoint(figure, i, frame))
@@ -347,8 +315,8 @@ function strokePath(ctx: CanvasRenderingContext2D, points: readonly PathPoint[])
 }
 
 /**
- * 星座连线描金：刚点亮一颗星时它所在星座的金线从头描一遍；收集完成时按星序逐段描金
- * （每段 ATTN.collect.step），最后整座加粗一下。画在已有的连线之上。
+ * 星座收集完成：连线按星序逐段描金（每段 ATTN.collect.step），最后整座加粗一下，再淡回平时的样子。
+ * 画在已有的连线之上。
  */
 export function drawLineDraws(
   ctx: CanvasRenderingContext2D,
@@ -385,16 +353,14 @@ export function drawLineDraws(
       const total = segs.length * ATTN.collect.step
       const { px, py } = drawnPoints(figure, frame)
       segs.forEach((seg, j) => {
-        let p: number
-        if (draw.collect) p = Math.max(0, Math.min(1, (draw.ms - j * ATTN.collect.step) / ATTN.collect.step))
-        else p = Math.min(1, draw.ms / (ATTN.flare.duration * 0.7))
+        const p = Math.max(0, Math.min(1, (draw.ms - j * ATTN.collect.step) / ATTN.collect.step))
         if (p <= 0) return
         const leg = routeLeg(figure, px, py, seg.a, seg.b, endOf(figure.star[seg.a]), endOf(figure.star[seg.b]), scale)
         if (!leg) return
-        const fade = draw.collect ? 1 : 1 - Math.max(0, (draw.ms - ATTN.flare.duration * 0.7) / (ATTN.flare.duration * 0.3))
-        // 收集完成的收尾：整座线宽 2 → 3 → 2 一次。
-        const tail = draw.collect && draw.ms > total ? Math.sin(Math.min(1, (draw.ms - total) / ATTN.flare.duration) * Math.PI) : 0
-        ctx.globalAlpha = Math.max(0, fade)
+        // 收尾：整座线宽 2 → 3 → 2 一次，后一半淡去，露出底下平时的线。
+        const end = Math.max(0, Math.min(1, (draw.ms - total) / ATTN.flare.duration))
+        const tail = Math.sin(end * Math.PI)
+        ctx.globalAlpha = Math.min(1, 2 - 2 * end)
         ctx.lineWidth = widthOf(true) * (1 + 0.5 * tail)
         strokePath(ctx, pathShare(leg, p))
       })
