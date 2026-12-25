@@ -297,7 +297,11 @@ test('the student’s own taps move the guide on, and Back leads back the same w
   await expectClear(page, 'talk.later')
 })
 
-/** Every frame of the bubble: which step, where its corners are, how much of it is there. */
+/**
+ * Every frame of the bubble: which step, where its corners are, how much of it is there.
+ * It asks for its frames before the app does, so it looks first in each: `at` is this
+ * frame's time, and the place is the one the motion painted in the frame before.
+ */
 const WATCH_BUBBLE = `(() => {
   const frames = (window.bubbleFrames = [])
   const starRings = (window.starRings = [])
@@ -347,8 +351,9 @@ for (const { name, size } of [
       // The edge that moves less: words of another length move one of the two, where it stands.
       const moved = frames.slice(1).map((f, i) => Math.hypot(f.x - frames[i].x, Math.min(Math.abs(f.y - frames[i].y), Math.abs(f.foot - frames[i].foot))))
       moved.forEach((px, i) => {
-        // At most what the motion's fastest point over the whole window makes in that time.
-        const time = Math.min(50, Math.max(17, frames[i + 1].at - frames[i].at))
+        // At most what the motion's fastest point over the whole window makes in the time it was given for it. That is
+        // the frame before this one (see WATCH_BUBBLE): after a slow frame, the long way comes with the next, short one.
+        const time = Math.min(50, Math.max(17, i > 0 ? frames[i].at - frames[i - 1].at : 0))
         expect(px, `${where}: no jump, ${Math.round(time)} ms`).toBeLessThan(9 * time)
       })
       const moves: string[] = []
