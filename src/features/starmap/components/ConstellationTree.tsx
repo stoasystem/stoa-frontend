@@ -55,6 +55,7 @@ import { GALAXY_COLOURS, type Rgb } from '@/features/starmap/view/semanticZoom'
 import type { SupportedLanguage } from '@/i18n/languages'
 import { normalSubjectId } from '@/lib/subjects'
 import { cn } from '@/lib/utils'
+import { MotionTurn, settledBox } from '@/motion'
 
 /** 布局参数，CSS px。 */
 export const TREE = {
@@ -280,6 +281,8 @@ export type TreeMoments = {
   /** Where that planet is, stage CSS px; `hidden` while it is scrolled away or something lies over it. Null when it is not on the tree. */
   locate: (unitId: string) => StarOnScreen | null
   ignite: (unitId: string, at: number | null) => void
+  /** Whether it is on its way in from another subject. */
+  turning: () => boolean
 }
 /** How soon a planet found under something is looked for again, ms: what lay over it can go without the tree hearing. */
 const COVERED_AGAIN_MS = 500
@@ -347,6 +350,7 @@ export function ConstellationTree({
   onMoved,
   onPickChange,
   quiet = false,
+  order,
 }: {
   map: StarMap
   subjectId: string
@@ -374,6 +378,8 @@ export function ConstellationTree({
   onPickChange?: (id: string | null) => void
   /** Murmi's guide is up (#787): the lighthouse chat does not open by itself, and makes room for it. */
   quiet?: boolean
+  /** The subjects as they stand side by side: which way the tree goes for that of another. */
+  order?: readonly string[]
 }) {
   const { t, i18n } = useTranslation('starmap')
   const language = (['de', 'en', 'fr', 'it'].includes(i18n.language) ? i18n.language : 'en') as SupportedLanguage
@@ -453,6 +459,9 @@ export function ConstellationTree({
   /** How far it was scrolled when the hints at its edge were last placed: again only when what is out of sight changes. */
   const [hintsFrom, setHintsFrom] = useState(0)
   const scroller = useRef<HTMLDivElement>(null)
+  const turning = useRef(false)
+  /** How it scrolls to one picked: on its way in it simply stands there, or it would go two ways at once. */
+  const glide = () => (reducedMotion || turning.current ? 'auto' : 'smooth')
   /** One to pick once it is drawn: it may still be folded away, or its subject's map not here yet. */
   const [goingTo, setGoingTo] = useState<{ id: string; focus: boolean } | null>(null)
   // The same tree is kept from one subject to the next: a pick is only the one's.
@@ -710,7 +719,7 @@ export function ConstellationTree({
   /** Scrolls to where it is well in sight; says how far that is. */
   const scrollTo = (id: string): number => {
     const to = Math.max(0, Math.min(sky.height - height, centre(id).y - height * 0.45))
-    if (scroller.current?.scrollTo) scroller.current.scrollTo({ top: to, behavior: reducedMotion ? 'auto' : 'smooth' })
+    if (scroller.current?.scrollTo) scroller.current.scrollTo({ top: to, behavior: glide() })
     return to
   }
   const focusNode = (id: string) => scroller.current?.querySelector<HTMLElement>(`[data-tree-node="${CSS.escape(id)}"]`)?.focus({ preventScroll: true })
@@ -945,7 +954,7 @@ export function ConstellationTree({
     const worth = (at: number) => inSight(tiedBoxes, at, view) - Math.abs(at - from) / 1000
     const to = [Math.min(from, last), ...scrollStops(sky.height, view)].reduce((best, at) => (worth(at) > worth(best) ? at : best))
     if (to === from) return
-    scroller.current.scrollTo?.({ top: to, behavior: reducedMotion ? 'auto' : 'smooth' })
+    scroller.current.scrollTo?.({ top: to, behavior: glide() })
     setHintsFrom(to)
   }, [picked, wide, view, sky])
   // Where a star's lighting moment plays: its planet, in the tree's own px. Its light ends above the tree's foot, which would cut it off.
@@ -959,6 +968,15 @@ export function ConstellationTree({
     return { id: folded ? FOUNDATIONS : id, ...at, r, size: Math.min(r * 1.2, (sky.height - at.y) / GLOW_REACH) }
   }
   const coveredAgain = useRef<number | undefined>(undefined)
+  // On its way in from another subject no planet is where it belongs yet: whoever waits for one looks again once it is.
+  const moved = useRef(onMoved)
+  useLayoutEffect(() => {
+    moved.current = onMoved
+  })
+  const onTurning = useCallback((now: boolean) => {
+    turning.current = now
+    if (!now) moved.current?.()
+  }, [])
   const locate = (unitId: string): StarOnScreen | null => {
     const at = planetOf(unitId)
     const box = frame.current
@@ -967,7 +985,7 @@ export function ConstellationTree({
     const y = at.y - from
     const away = y - at.r / 2 < 0 || y + at.r / 2 > view
     const covered = !away && coveredAt(box, at.id, at.x, y)
-    if (covered) coveredAgain.current ??= window.setTimeout(() => {
+    if (covered && !turning.current) coveredAgain.current ??= window.setTimeout(() => {
       coveredAgain.current = undefined
       onMoved?.()
     }, COVERED_AGAIN_MS)
@@ -982,12 +1000,11 @@ export function ConstellationTree({
       }),
       ...(station ? [rect(stationBox(station), from)] : []),
       // The map's title and buttons, and what is open on the tree.
-      ...[...stage.querySelectorAll('[data-canvas-keepout], [data-starmap-where], [data-tree-card], [data-lighthouse-guide], [data-route-bar] button')].filter((one) => !one.closest('[data-motion-copy]')).map((one) => {
-        const { left, top: up, width: w, height: h } = one.getBoundingClientRect()
+      ...[...stage.querySelectorAll('[data-canvas-keepout], [data-starmap-where], [data-tree-card], [data-lighthouse-guide], [data-route-bar] button')].map(settledBox).filter((one) => one !== null).map(({ left, top: up, width: w, height: h }) => {
         return rect({ left: left - own.left, top: up - own.top, width: w, height: h }, 0)
       }),
     ]
-    return { x: at.x, y: top + y, size: at.size, hidden: away || covered, keepClear }
+    return { x: at.x, y: top + y, size: at.size, hidden: away || covered || turning.current, keepClear }
   }
   const latest = useRef({ planetOf, locate })
   latest.current = { planetOf, locate }
@@ -996,7 +1013,7 @@ export function ConstellationTree({
     glow,
     useCallback((unitId: string) => latest.current.planetOf(unitId), []),
   )
-  useImperativeHandle(moments, () => ({ locate: (unitId) => latest.current.locate(unitId), ignite }), [ignite])
+  useImperativeHandle(moments, () => ({ locate: (unitId) => latest.current.locate(unitId), ignite, turning: () => turning.current }), [ignite])
   useEffect(() => onMoved?.())
   useEffect(() => () => window.clearTimeout(coveredAgain.current), [])
   const goAcross = (id: string) => onAcross?.(acrossLink(id).subjectId, id)
@@ -1084,9 +1101,12 @@ export function ConstellationTree({
   )
   return (
     <>
+    {/* Another subject: its buttons and its tree go sideways as one, the last one's out the other way. What belongs to neither, the sky behind and Murmi's lighthouses, stays. */}
+    <MotionTurn id={subjectId} role="signs" order={order} className={cn('pointer-events-none absolute inset-0', wide ? 'z-[21]' : 'z-10')} data-tree-turn>
     {barRows.length > 0 && (
       <RouteBar rows={barRows} label={t('tree.routes', { subject: subjectName })} shown={routeId} wide={wide} top={barTop} announce={t('tree.routeShown', { route: routeName(routeId), count: route?.regionIds.length ?? 0 })} subjectId={subjectId} onShow={showRoute} />
     )}
+    </MotionTurn>
     <div
       ref={frame}
       data-starmap-overlay
@@ -1097,6 +1117,7 @@ export function ConstellationTree({
         if (picked && !(event.target as Element).closest('button, a, [role="dialog"], [data-tree-card]')) setPicked(null)
       }}
     >
+      <MotionTurn id={subjectId} role="signs" order={order} onMoving={onTurning} className="absolute inset-0" data-tree-turn>
       <div
         ref={scroller}
         data-tree-scroll
@@ -1321,6 +1342,7 @@ export function ConstellationTree({
           ))}
         </div>
       )}
+      </MotionTurn>
       {extras.provided && (
         <LighthousePanel
           targets={targets}

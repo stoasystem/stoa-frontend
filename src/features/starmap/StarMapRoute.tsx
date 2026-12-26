@@ -240,7 +240,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
     openedCluster.current = null
     if (!opened) return
     const id = CSS.escape(opened)
-    const link = document.querySelector<HTMLElement>(`[data-tree-node="${id}"]`) ?? document.querySelector<HTMLElement>(`[data-nebula-link="${id}"]`)
+    const link = document.querySelector<HTMLElement>(`[data-tree-node="${id}"]:not([data-motion-copy] *)`) ?? document.querySelector<HTMLElement>(`[data-nebula-link="${id}"]`)
     const active = document.activeElement
     // 卡 137：回到全景时焦点可能落在舞台上（点掉的链接已不在了），一样交还给那个星座。
     if (link && (active === null || active === document.body || active.matches('[data-starmap-stage]'))) link.focus({ preventScroll: true })

@@ -593,23 +593,30 @@ export function drawFigures(
   return stats
 }
 
-/** 视口中央是哪个学科（galaxy 下标），没有为 -1。 */
-export function centreGalaxy(scene: SceneData, frame: SceneFrame): number {
+/** 视口中央是哪个学科（galaxy 下标，没有为 -1）；正从它转到隔壁那一科时（中央在两科之间），还有隔壁是哪个、走到了几分（0 到 0.5）。 */
+function centreGalaxies(scene: SceneData, frame: SceneFrame): { g: number; next: number; share: number } {
   const galaxies = scene.galaxies ?? []
   const mid = (frame.viewport.width / 2 - frame.ox) / frame.scale
   let best = -1
   let bestGap = Infinity
+  let next = -1
+  let nextGap = Infinity
   galaxies.forEach((galaxy, g) => {
     const shift = frame.galaxyShift?.[g] ?? 0
     const x0 = galaxy.x0 + shift
     const x1 = galaxy.x1 + shift
     const gap = mid < x0 ? x0 - mid : mid > x1 ? mid - x1 : 0
     if (gap < bestGap) {
+      next = best
+      nextGap = bestGap
       bestGap = gap
       best = g
+    } else if (gap < nextGap) {
+      nextGap = gap
+      next = g
     }
   })
-  return best
+  return { g: best, next, share: next < 0 || bestGap === 0 ? 0 : bestGap / (bestGap + nextGap) }
 }
 
 /** 学科视图底部的行星地平线；返回画的是哪颗行星。 */
@@ -617,8 +624,16 @@ export function drawHorizon(ctx: CanvasRenderingContext2D, scene: SceneData, fra
   if (!scene.figures?.length || frame.pastPanorama === undefined) return null
   const alpha = 1 - ramp(frame.pastPanorama, HORIZON.out)
   if (alpha <= 0.01) return null
-  const g = centreGalaxy(scene, frame)
+  const { g, next, share } = centreGalaxies(scene, frame)
   if (g < 0) return null
+  if (share === 0) return drawPlanet(ctx, scene, frame, ink, g, alpha)
+  // 转到隔壁那一科的路上，两颗行星叠着画，上面那颗按走到几分盖上来或褪掉：颜色不跳。谁在上面一路不变。
+  const [under, over] = g < next ? [g, next] : [next, g]
+  const bodies = [drawPlanet(ctx, scene, frame, ink, under, alpha), drawPlanet(ctx, scene, frame, ink, over, alpha * (over === g ? 1 - share : share))]
+  return bodies[g === under ? 0 : 1]
+}
+
+function drawPlanet(ctx: CanvasRenderingContext2D, scene: SceneData, frame: SceneFrame, ink: FlatInk, g: number, alpha: number): string | null {
   const galaxy = scene.galaxies![g]
   const body = planetOrMoon(galaxy.subjectId, galaxy.name)
   const tone = ink.planets[body]

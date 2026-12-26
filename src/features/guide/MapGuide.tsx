@@ -150,7 +150,7 @@ const SLOW_TIMES = 5
 
 /** What the open card has, as the name of the body that speaks of it; null with none open. */
 function cardVariant(): string | null {
-  const card = document.querySelector('[data-tree-card]')
+  const card = document.querySelector('[data-tree-card]:not([data-motion-copy] *)')
   return card && `${card.querySelector('[data-tree-needs]') ? 'Needs' : ''}${card.querySelector('[data-tree-leads]') ? 'Leads' : ''}`
 }
 /** The one of the last card open: Back goes to it, and says so before it is there. */
