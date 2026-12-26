@@ -28,6 +28,9 @@ const PARTS = {
 } as const
 
 const CONTROL = 'a, button, input, textarea, select, [role="button"]'
+/** Turns of the wheel closer together than this are one gesture, a trackpad's run-out too. */
+const WHEEL_REST_MS = 200
+
 const controlAt = (target: EventTarget | null) => (target instanceof Element ? target.closest(CONTROL) : null)
 
 /**
@@ -80,16 +83,28 @@ export function useLanding(root: RefObject<HTMLElement | null>, landing: boolean
     }
     const onKey = (event: KeyboardEvent) => {
       // The key that opened the page, still held down, is not a wish to skip.
-      if (!event.repeat) land()
+      if (event.repeat) return
+      land()
+      // Here it only skips: it would go on to close the page that is just opening.
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+    }
+    // Nor is the rest of the turn that came closer and so opened it.
+    let turned = performance.now()
+    const onWheel = () => {
+      const rested = performance.now() - turned > WHEEL_REST_MS
+      turned = performance.now()
+      if (rested) land()
     }
     window.addEventListener('pointerdown', onPress, true)
     window.addEventListener('keydown', onKey, true)
-    window.addEventListener('wheel', land, { passive: true })
+    window.addEventListener('wheel', onWheel, { passive: true })
     const unwatch = onPageVisibility(land)
     return () => {
       window.removeEventListener('pointerdown', onPress, true)
       window.removeEventListener('keydown', onKey, true)
-      window.removeEventListener('wheel', land)
+      window.removeEventListener('wheel', onWheel)
       unwatch()
       playing.cancel()
     }

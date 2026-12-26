@@ -287,9 +287,9 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
         navigate({ pathname: pathForTarget(subject, { layer: 'map' }), search: kept })
       }
       setTurnTo({ regionId, at: Date.now() })
-      if (tier === 'full') setTreePick({ id: regionId, at: Date.now() })
+      if (tier === 'full' || wholeSky) setTreePick({ id: regionId, at: Date.now() })
     },
-    [map, navigate, kept, clusterId, topicId, tier],
+    [map, navigate, kept, clusterId, topicId, tier, wholeSky],
   )
   const onTreePicked = useCallback(() => setTreePick(null), [])
   const onTreeAcross = useCallback(

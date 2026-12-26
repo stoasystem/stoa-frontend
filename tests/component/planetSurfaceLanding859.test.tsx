@@ -149,13 +149,42 @@ describe('a skip', () => {
     ['a key', () => fireEvent.keyDown(document.body, { key: 'Tab' })],
     ['the wheel', () => fireEvent.wheel(document.body)],
   ])('by %s shows the finished picture and says so once', (_, skip) => {
+    const start = performance.now()
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(start)
     const { onLanded, flying } = surface()
     turnTo(700)
+    clock.mockReturnValue(start + 700)
     skip()
     expect(flying()).toBe(false)
     expect(live('landing')).toHaveLength(0)
     skip()
     expect(onLanded).toHaveBeenCalledOnce()
+  })
+
+  it('is not made by the rest of the turn of the wheel that opened the page', () => {
+    const start = performance.now()
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(start)
+    const { flying } = surface()
+    for (const at of [40, 160, 320, 500]) {
+      clock.mockReturnValue(start + at)
+      fireEvent.wheel(document.body)
+      expect(flying()).toBe(true)
+    }
+    clock.mockReturnValue(start + 900)
+    fireEvent.wheel(document.body)
+    expect(flying()).toBe(false)
+  })
+
+  it('is all that Escape does then: it closes the page only once landed', () => {
+    const closes = vi.fn()
+    document.addEventListener('keydown', closes)
+    const { flying } = surface()
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(flying()).toBe(false)
+    expect(closes).not.toHaveBeenCalled()
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(closes).toHaveBeenCalledOnce()
+    document.removeEventListener('keydown', closes)
   })
 
   it('is not made by a key still held down from the page before', () => {
