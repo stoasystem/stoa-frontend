@@ -11,9 +11,9 @@ import { StudentWorld } from './support/student'
  * animation clock is held and moved by hand.
  */
 
-const WHOLE = '/map/math'
-const HERE = '/map/math/math-circles-similarity-trig'
-const THERE = '/map/math/math-analytic-geometry'
+const WHOLE = '/map/physics'
+const HERE = '/map/physics/physics-forces'
+const THERE = '/map/physics/physics-motion-energy'
 const STAR = `${HERE}/circles`
 const WIDE = { width: 1440, height: 900 }
 const PHONE = { width: 390, height: 844 }
@@ -40,6 +40,8 @@ const GROUND = '[data-region-surface]'
 
 async function open(page: Page, backend: ConstructorParameters<typeof StudentWorld>[0], size: { width: number; height: number }, path: string, reducedMotion: 'reduce' | 'no-preference' = 'no-preference') {
   const world = new StudentWorld(backend)
+  // Not mathematics: there the ground is the planet's map (#859).
+  world.subject = 'physics'
   world.neighbours = true
   world.install()
   await page.addInitScript({ content: HOLDABLE_CLOCK })
@@ -190,7 +192,7 @@ for (const gap of [80, 120, 200]) {
     await step(page, 1200)
     await expect(page.locator(HEADING)).toHaveCount(1)
     expect((await drawn(page, HEADING))[0].opacity).toBe(1)
-    await expect(page.locator(HEADING)).toHaveAttribute('data-region-heading', 'math-circles-similarity-trig')
+    await expect(page.locator(HEADING)).toHaveAttribute('data-region-heading', 'physics-forces')
   })
 }
 

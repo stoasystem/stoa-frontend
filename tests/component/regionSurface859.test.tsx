@@ -96,7 +96,7 @@ describe('星座页上的地面', () => {
     vi.restoreAllMocks()
   })
 
-  function mount(first: LayerTarget, map: StarMap = math) {
+  function mount(first: LayerTarget, map: StarMap = math, marked: string | null = null) {
     const asked: LayerTarget[] = []
     const scheduler = fakeClock()
     let location: ReturnType<typeof useLocation> | null = null
@@ -114,6 +114,7 @@ describe('星座页上的地面', () => {
               <StarMapView
                 map={map}
                 target={target}
+                marked={target.layer === 'nebula' ? marked : null}
                 onNavigate={(next) => {
                   asked.push(next)
                   setTarget(next)
@@ -163,6 +164,23 @@ describe('星座页上的地面', () => {
     fireEvent.click(places()[2], { detail: 1 })
     const at = `/map/math/${EQUATIONS}`
     expect(state()).toMatchObject({ pathname: `/chapter/${places()[2].dataset.unit}`, state: { chapterFrom: { star: at, constellation: at } } })
+  })
+
+  it('双击一处只打开，不又收起', () => {
+    const { root, places } = mount({ layer: 'nebula', nebulaId: GERMAN }, german)
+    fireEvent.click(places()[2], { detail: 1 })
+    fireEvent.click(places()[2], { detail: 2 })
+    expect(root.querySelector('[data-star-card]')).not.toBeNull()
+  })
+
+  it('Murmi 指着的那处还没打开：点它打开星卡，点空地不离开星座', () => {
+    const unitId = regionMembers(german, GERMAN)[1].unitId
+    const { root, asked, places } = mount({ layer: 'nebula', nebulaId: GERMAN }, german, unitId)
+    expect(places()[1]).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(root.querySelector('.planet-surface__scroll')!, { detail: 1 })
+    expect(asked).toEqual([])
+    fireEvent.click(places()[1], { detail: 1 })
+    expect(asked).toEqual([expect.objectContaining({ layer: 'star', nebulaId: GERMAN, unitId })])
   })
 
   it('还没有课的一处没有章节可进：照旧打开它的星卡', () => {

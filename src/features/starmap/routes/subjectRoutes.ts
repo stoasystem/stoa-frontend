@@ -58,9 +58,12 @@ export function pathGoesOn(steps: readonly RouteStep[], routeId: string, routeOf
   return next ? routeOf(next.to) : null
 }
 
-/** The route its path comes to this one from, where that part is not walked yet: the student goes there first. Null once it is, and where it sets out here. */
+/** The route its path comes to this one from, where that part is not walked yet: the student goes there first. Null once it is, and where what is next on it is here. */
 export function pathComesFrom(steps: readonly RouteStep[], routeId: string, routeOf: (id: string) => string | null, walked: (id: string) => boolean): string | null {
   const stops = new Set(steps.map((step) => step.to))
+  // It may leave a route and come back to it: then this is where to begin.
+  const next = steps.find((step) => !walked(step.to))
+  if (!next || routeOf(next.to) === routeId) return null
   const way = steps.find((step) => stops.has(step.from) && routeOf(step.to) === routeId && routeOf(step.from) !== routeId && !walked(step.from))
   return way ? routeOf(way.from) : null
 }

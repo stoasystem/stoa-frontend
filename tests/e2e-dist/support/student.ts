@@ -325,9 +325,10 @@ export class StudentWorld {
     const own = () =>
       this.starLit ? { ...halfway, state: 'lit', progress: 1, litAt: '2026-09-29T08:00:00Z', litAtSource: 'observed', unmetExercises: 0, recommendation: null, chapter: { lessonCount: 2, lessonsDone: 2, nextLesson: null } } : halfway
     const adding = { ...reducing, unitId: 'adding', name: 'Adding fractions', order: 1, state: 'ready', progress: 0, recommendation: null, x: 0.75 }
+    const math = this.subject === 'math'
     const neighbours = [
-      { topicId: 'math-circles-similarity-trig', name: 'Circles and trigonometry', stars: ['Circles', 'Similarity', 'Sine'] },
-      { topicId: 'math-analytic-geometry', name: 'Line and circle equations', stars: ['Line equations', 'Circle equations'] },
+      { topicId: math ? 'math-circles-similarity-trig' : 'physics-forces', name: 'Circles and trigonometry', stars: ['Circles', 'Similarity', 'Sine'] },
+      { topicId: math ? 'math-analytic-geometry' : 'physics-motion-energy', name: 'Line and circle equations', stars: ['Line equations', 'Circle equations'] },
     ]
     const beside = () => (this.neighbours ? neighbours : [])
     const neighbourStars = () => beside().flatMap(({ topicId, stars }) => stars.map((name, order) => ({ ...adding, unitId: name.toLowerCase().replace(' ', '-'), name, nebulaId: topicId, order })))

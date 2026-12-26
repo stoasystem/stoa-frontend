@@ -11,8 +11,8 @@ import { StudentWorld } from './support/student'
  * of each. The page's animation clock is held and moved by hand.
  */
 
-const HERE = '/map/math/math-circles-similarity-trig'
-const THERE = '/map/math/math-analytic-geometry'
+const HERE = '/map/physics/physics-forces'
+const THERE = '/map/physics/physics-motion-energy'
 const STAR = `${HERE}/circles`
 const NEXT_STAR = `${HERE}/similarity`
 
@@ -40,6 +40,8 @@ const CARD = '[data-star-card]:not([data-motion-copy])'
 
 async function open(page: Page, backend: ConstructorParameters<typeof StudentWorld>[0], size: { width: number; height: number }, path: string, reducedMotion: 'reduce' | 'no-preference' = 'no-preference') {
   const world = new StudentWorld(backend)
+  // Not mathematics: there the ground is the planet's map (#859).
+  world.subject = 'physics'
   world.neighbours = true
   world.install()
   await page.addInitScript({ content: HOLDABLE_CLOCK })
