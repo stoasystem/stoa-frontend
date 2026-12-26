@@ -62,7 +62,7 @@ function useAway(root: RefObject<HTMLElement | null>, currentId: string | null, 
   return away
 }
 
-export function PlanetMap({ subjectId, name, id = name, order, places, progress, selectedId, currentId, onSelect, width, height, layout, reserved, children, landing = false, onLanded, heading, linkOf }: PlanetMapProps) {
+export function PlanetMap({ subjectId, name, id = name, places, progress, selectedId, currentId, onSelect, width, height, layout, reserved, children, landing = false, onLanded, heading, linkOf }: PlanetMapProps) {
   const { t } = useTranslation('starmap')
   const root = useRef<HTMLDivElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
@@ -87,8 +87,8 @@ export function PlanetMap({ subjectId, name, id = name, order, places, progress,
   const lookKey = legs.map(({ to }) => lookOf(at(sites[to].id), sites[to].id === currentId)).join(' ')
   const looks = useMemo(() => (lookKey === '' ? [] : lookKey.split(' ')) as ReturnType<typeof lookOf>[], [lookKey])
   const halo = sites.find((site) => site.id === currentId && site.id !== flying)
-  // On to another constellation one walks there along the horizon, and the planet stays (`MotionSwap`).
-  const walk = { id, order, scroller, pivot: geometry.horizon }
+  // Another one is another planet: no walk along the horizon, the one gives way to the other.
+  const walk = { id, scroller }
   const Arrow = away === 'up' ? ArrowUp : ArrowDown
   return (
     <div ref={root} className="planet-surface planet-map" data-surface="sky" data-planet="saturn" data-layout={layout} data-archipelago={geometry.archipelago || undefined} data-landing={landingNow || undefined} data-flying={flying ?? undefined} style={{ width, height }}>

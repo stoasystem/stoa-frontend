@@ -10,12 +10,12 @@ import { StudentWorld } from './support/student'
  * a sky has no ground, is starmapPull.test's.)
  */
 
-const HERE = '/map/math/math-circles-similarity-trig'
-const THERE = '/map/math/math-analytic-geometry'
+const HERE = '/map/physics/physics-forces'
+const THERE = '/map/physics/physics-motion-energy'
 
 /** Where a star's own place is: the middle, across and down. */
 const place = async (page: Page, star: string) => {
-  const box = (await page.locator('[data-starmap-stage]').getByRole('link', { name: new RegExp(star) }).first().boundingBox())!
+  const box = (await page.locator('[data-starmap-stage]').getByRole('button', { name: new RegExp(star) }).first().boundingBox())!
   return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) }
 }
 const dragBy = async (page: Page, from: { x: number; y: number }, dx: number) => {
@@ -33,6 +33,8 @@ for (const [name, size, from] of [
 ] as const) {
   test(`a constellation dragged aside, ${name}: it stays, and the pager goes to the one beside it`, async ({ page, backend }) => {
     const world = new StudentWorld(backend)
+    // Not mathematics: its maps have no pager (#859).
+    world.subject = 'physics'
     world.neighbours = true
     world.install()
     await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -40,7 +42,7 @@ for (const [name, size, from] of [
     await signInAsStudent(page)
     await page.goto(HERE)
     const title = page.getByRole('heading', { level: 1 })
-    await expect(title).toHaveText(/Circles/)
+    await expect(title).toHaveText(/Forces/)
     await page.waitForTimeout(1500)
     const home = await place(page, 'Similarity')
 
@@ -57,8 +59,8 @@ for (const [name, size, from] of [
 
     await page.locator('[data-constellation-step="next"]').click()
     await expect(page).toHaveURL(new RegExp(`${THERE}$`))
-    await expect(title).toHaveText(/equations/)
-    await expect(page.locator('[data-starmap-stage]').getByRole('link', { name: /Circle equations/ }).first()).toBeVisible()
+    await expect(title).toHaveText(/Motion/)
+    await expect(page.locator('[data-starmap-stage]').getByRole('button', { name: /Circle equations/ }).first()).toBeVisible()
     await page.locator('[data-constellation-step="prev"]').click()
     await expect(page).toHaveURL(new RegExp(`${HERE}$`))
     await still()

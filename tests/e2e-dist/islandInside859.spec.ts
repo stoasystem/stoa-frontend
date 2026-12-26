@@ -46,6 +46,22 @@ test('the last lesson done: every stone is gold, Murmi is at the rocket, and the
   await expect(page).toHaveURL('/map/math/fractions')
 })
 
+for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  test(`the map of a planet is that planet's alone: no constellation's name, no list, no pager; the way back is the subject's page (${size.width} x ${size.height})`, async ({ page, backend }) => {
+    const world = new StudentWorld(backend)
+    world.neighbours = true
+    world.install()
+    await page.setViewportSize(size)
+    await signInAsStudent(page)
+    await page.goto('/map/math/math-circles-similarity-trig')
+    await expect(page.locator('.planet-map__isle')).toHaveCount(3)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Circles & trig')
+    for (const part of ['[data-region-constellation]', '[data-starmap-index-button]', '[data-constellation-nav] [data-constellation-step]']) await expect(page.locator(part)).toHaveCount(0)
+    await page.locator('[data-starmap-map-link]').click()
+    await expect(page).toHaveURL('/map/math')
+  })
+}
+
 test('"More about this" is a sheet on a phone, and gives the focus back', async ({ page, backend }) => {
   await open(page, backend, { width: 390, height: 844 })
   const more = page.locator('[data-island-more]')

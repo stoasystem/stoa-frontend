@@ -2,7 +2,7 @@
  * 星座页换成星球地面（#859）：从星图读出地方、先后、进度和下一步；页面上的选择、键盘、焦点、返回，
  * 群岛那句话，和点亮时哪一刻变金。地面怎么画由 planetSurface859 看着。
  */
-import { act, fireEvent, render, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -138,7 +138,20 @@ describe('星座页上的地面', () => {
     expect(places().map((place) => place.dataset.unit)).toEqual(regionMembers(math, EQUATIONS).map((star) => star.unitId))
     expect(root.querySelectorAll('[data-star-link]')).toHaveLength(0)
     expect(root.querySelector('[data-starmap-zoom]')).toBeNull()
-    expect(root.querySelector('[data-constellation-nav]')).not.toBeNull()
+    expect(root.querySelector('[data-constellation-nav]')).toBeNull()
+  })
+
+  it.each([['宽屏', 1440, 900], ['手机', 390, 844]] as const)('数学的地面是这颗小星球自己的地图：只有标题，没有星座名、列表按钮和换星座的导航；德语都有（%s）', (_, width, height) => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      x: 0, y: 0, left: 0, top: 0, width, height, right: width, bottom: height, toJSON: () => ({}),
+    } as DOMRect)
+    const parts = ['[data-region-constellation]', '[data-starmap-index-button]', '[data-constellation-nav]']
+    for (const [map, nebulaId, there] of [[math, EQUATIONS, false], [german, GERMAN, true]] as const) {
+      const { root } = mount({ layer: 'nebula', nebulaId }, map)
+      expect(root.querySelector(`[data-region-heading="${nebulaId}"] h1`)).not.toBeNull()
+      expect(parts.map((part) => root.querySelector(part) !== null)).toEqual(parts.map(() => there))
+      cleanup()
+    }
   })
 
   it('土星上每座岛是进章节的链接：说清名字、状态、几节课、先学什么；星卡不再先开', () => {
