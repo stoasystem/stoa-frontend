@@ -402,7 +402,18 @@ describe('a screen slow to come', () => {
     vi.useRealTimers()
     act(() => screens.open())
   }
-  afterEach(() => window.history.replaceState(null, '', '/'))
+  /** The student turns to another tab, or back to this one. */
+  const turnAway = (away: boolean) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => away })
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (away ? 'hidden' : 'visible') })
+    act(() => void document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+  }
+  afterEach(() => {
+    window.history.replaceState(null, '', '/')
+    // Back to the document's own.
+    Reflect.deleteProperty(document, 'hidden')
+    Reflect.deleteProperty(document, 'visibilityState')
+  })
 
   it.each([
     { from: 'map.card', way: 'next', to: 'map.light' },
@@ -618,6 +629,72 @@ describe('a screen slow to come', () => {
     expect(step()).toBe('map.back')
     expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: null })
     link.removeEventListener('click', stay, true)
+  }, 40_000)
+
+  it('the address the same, the tab left while the map flies there: the words stay, and are answered once', async () => {
+    await closeOnAFoundPath()
+    const words = said()
+    const { run, draw } = await holdFrames()
+    press('data-guide-next')
+    expect(liveMap()!.moving()).toBe(true)
+    await pass(1000)
+    turnAway(true)
+    await pass(25_000)
+    expect(step()).toBe('map.lighthouse')
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: 6 })
+    turnAway(false)
+    // The flight's clock went on: the first frame back is its last.
+    act(() => draw(26_000))
+    run()
+    await waitFor(() => expect(q('[data-constellation-tree]')).not.toBeNull(), { timeout: 8000 })
+    await waitFor(() => expect(useGuideStore.getState()).toMatchObject({ run: { index: 6 }, coming: null }), { timeout: 8000 })
+    await settle(200)
+    words.stop()
+    expect(words.steps).toEqual(['map.back', 'map.lighthouse'])
+  }, 40_000)
+
+  it('the press led nowhere and the tab left: the words are back soon after the student is, and stay', async () => {
+    await closeOnAFoundPath()
+    const stay = (event: Event) => {
+      event.preventDefault()
+      event.stopPropagation()
+    }
+    const words = said()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+    const link = q('[data-starmap-map-link]')!
+    link.addEventListener('click', stay, true)
+    press('data-guide-next')
+    await pass(1000)
+    turnAway(true)
+    await pass(30_000)
+    expect(step()).toBe('map.lighthouse')
+    turnAway(false)
+    await pass(3500)
+    expect(step()).toBe('map.lighthouse')
+    await pass(1000)
+    expect(step()).toBe('map.back')
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: null })
+    await pass(8000)
+    words.stop()
+    expect(words.steps).toEqual(['map.back', 'map.lighthouse', 'map.back'])
+    link.removeEventListener('click', stay, true)
+  }, 40_000)
+
+  it('a flight that never ends, the tab left on the way: only the time on the page counts, and gives the words back in the end', async () => {
+    await closeOnAFoundPath()
+    const { run } = await holdFrames()
+    press('data-guide-next')
+    // One look at it, and a second towards the next, which starts over.
+    await pass(5000)
+    turnAway(true)
+    await pass(30_000)
+    turnAway(false)
+    await pass(15_500)
+    expect(step()).toBe('map.lighthouse')
+    await pass(1000)
+    expect(step()).toBe('map.back')
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: null })
+    run()
   }, 40_000)
 
   it('a press that led nowhere gives them back soon, drops what was pressed meanwhile, and can be pressed again', async () => {
