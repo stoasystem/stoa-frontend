@@ -58,7 +58,7 @@ export function surfacePlanetOf(subjectId: string): SurfacePlanet {
 }
 
 /** The planets whose places are islands on a map (`planetMap/`), each with its own inside (`chapter/island`). The others keep the old ground. */
-const ISLAND_PLANETS: readonly SurfacePlanet[] = ['saturn']
+const ISLAND_PLANETS: readonly SurfacePlanet[] = SURFACE_PLANETS
 
 export const hasIslands = (subjectId: string) => ISLAND_PLANETS.includes(surfacePlanetOf(subjectId))
 
