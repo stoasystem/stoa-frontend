@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
-import { HOLDABLE_CLOCK } from './support/clock'
 import { expect, test } from './support/fixtures'
 import type { MockBackend } from './support/backend'
 import { signInAsStudent } from './support/signIn'
@@ -141,34 +140,22 @@ test('a newcomer lands on the whole view, Murmi over the carousel card, whose "S
   await expect(page.getByRole('complementary', { name: 'Each area is a constellation' })).toHaveCount(0)
 })
 
-// The star on the carousel is the one that flies (`starFlight.spec.ts`), and Murmi's bubble, which
-// says itself that it is to be seen, is not left standing over the chapter.
-test('on a phone the newcomer’s "Start" flies the star in, and nothing of the map stays over the chapter', async ({ page, backend }) => {
+// Mathematics opens as an island (#859): no star flies there, and nothing of the map is left over it.
+test('on a phone the newcomer’s "Start" opens the island, with no star flown in and nothing of the map over it', async ({ page, backend }) => {
   const world = new StudentWorld(backend)
   world.newcomer = true
   world.install()
   serveSky(backend, () => integersSky(false))
   installFirstChapter(backend)
-  await page.addInitScript({ content: HOLDABLE_CLOCK })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.setViewportSize({ width: 390, height: 844 })
   await signInAsStudent(page)
   await fromTheGalaxy(page)
   await expect(page.getByRole('complementary', { name: LANDING })).toBeVisible()
-  await page.evaluate('__hold()')
   await page.locator(`[data-carousel-card][data-carousel-region="${INTEGERS.regionId}"] [data-carousel-primary]`).click()
-  await expect(page.locator('[data-flight-star]')).toHaveCount(1)
-  await expect(page.locator('[data-chapter-state="ready"]')).toBeAttached()
-  await page.evaluate('__step(80)')
-  await page.evaluate('__step(200)')
-  const left = await page.evaluate(`[...document.querySelectorAll('[data-motion-copy] aside')].map((bubble) => {
-    let seen = getComputedStyle(bubble).visibility === 'visible' ? 1 : 0
-    for (let at = bubble; at; at = at.parentElement) seen *= Number(getComputedStyle(at).opacity)
-    return seen
-  })`)
-  expect(left).toEqual([0])
-  await page.evaluate('__go()')
-  await expect(page.locator('[data-motion-passage]:not([hidden])')).toHaveCount(0)
+  await expect(page.locator('[data-chapter-state="ready"] [data-land]')).toBeVisible()
+  await expect(page.locator('[data-chapter-intro]')).toBeInViewport()
+  await expect(page.locator('[data-flight-star], [data-motion-copy]')).toHaveCount(0)
 })
 
 // The first star lit (2026-12): back on the map, the flare, then the whole view with the carousel on

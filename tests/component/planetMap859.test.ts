@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { CONSTELLATIONS_859, constellationName, placesOf } from '@/dev/surfaceData'
-import { landformsOf } from '@/features/starmap/planetMap/landforms'
+import { landformOf, landformsOf } from '@/features/starmap/planetMap/landforms'
 import { mapLayout, MOST_SEGMENTS } from '@/features/starmap/planetMap/mapLayout'
 import { headerCorner } from '@/features/starmap/planetMap/PlanetMap'
 import { touches, type MapInput, type MapPlace } from '@/features/starmap/planetMap/mapSites'
@@ -105,6 +105,18 @@ describe('土星地图的排版', () => {
       const kinds = landformsOf(placesOf(one, 'en').map(({ id }) => id), one.units.length > 3)
       kinds.slice(1).forEach((kind, i) => expect(kind).not.toBe(kinds[i]))
       expect(kinds.slice(0, -1)).not.toContain('moon')
+    }
+  })
+
+  it('岛里和地图上是同一种地貌，地图少了几颗星也一样', () => {
+    for (const one of MATH) {
+      const kept = [one.units, one.units.filter((_, i) => i !== 1)]
+      for (const units of kept) {
+        const places = placesOf(one, 'en').filter(({ id }) => units.includes(id))
+        const onMap = mapLayout(inputOf(places.map((place) => ({ ...place, lessons: 3 })), CANVASES[0], 'Numbers')).sites.map(({ kind }) => kind)
+        const stars = places.map(({ id }) => ({ unitId: id }))
+        expect(places.map(({ id }) => landformOf(id, stars))).toEqual(onMap)
+      }
     }
   })
 

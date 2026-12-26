@@ -15,7 +15,7 @@
  * An island's own drawing is in units, its middle at (0, 0); `scale` is the
  * pixels to a unit.
  */
-import { landformsOf, type LandformKind } from '@/features/starmap/planetMap/landforms'
+import { landformsOf, SKY_FROM, type LandformKind } from '@/features/starmap/planetMap/landforms'
 import { mapLegs } from '@/features/starmap/planetMap/mapLegs'
 import { REACH, reachOf, touches, type IslandSite, type MapGeometry, type MapInput, type MapPlace } from '@/features/starmap/planetMap/mapSites'
 import { labelLines, textWidth } from '@/features/starmap/surface/geometry/label'
@@ -65,7 +65,7 @@ const ZIGZAG = [[0.287], [0.708]]
 
 /** Rows by turns, for any number of places; the last one alone, in the sky, from four on. */
 function byTurns(count: number, turns: readonly (readonly number[])[], top: number): Plan {
-  const sky = count > 3
+  const sky = count >= SKY_FROM
   const rows: number[][] = []
   for (let left = sky ? count - 1 : count, i = 0; left > 0; i += 1) {
     const row = turns[i % turns.length].slice(0, left)

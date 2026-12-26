@@ -42,6 +42,11 @@ export type Conversation = { id: string; subject: string | null; grade: string; 
 export class StudentWorld {
   /** The map has a second star, "Adding fractions", beside the one it always has. */
   secondStar = false
+  /**
+   * The subject the map's star is of. Mathematics lands on Saturn, whose chapters are islands (#859);
+   * a spec about the route the other subjects keep asks for one of those.
+   */
+  subject: 'math' | 'physics' = 'math'
   /** The map has two constellations of the app's own table as well, side by side. */
   neighbours = false
   readonly conversations = new Map<string, Conversation>()
@@ -332,7 +337,7 @@ export class StudentWorld {
     this.backend.on('GET', '/practice/knowledge-map/stars', () => ({
       status: 200,
       body: {
-        subjectId: 'math',
+        subjectId: this.subject,
         focus: 'reducing',
         stars: [
           { ...own(), relation: 'focus', prerequisiteUnitIds: [], practiceSets: [] },
@@ -349,9 +354,9 @@ export class StudentWorld {
       status: 200,
       body: {
         view: 'skeleton',
-        subjectId: 'math',
-        galaxies: [{ subjectId: 'math', name: 'Mathematics', lit: 0, total: 1, enrolled: true }],
-        nebulae: [{ topicId: 'fractions', name: 'Fractions', order: 0, subjectId: 'math' }, ...beside().map(({ topicId, name }, i) => ({ topicId, name, order: i + 1, subjectId: 'math' }))],
+        subjectId: this.subject,
+        galaxies: [{ subjectId: this.subject, name: this.subject === 'math' ? 'Mathematics' : 'Physics', lit: 0, total: 1, enrolled: true }],
+        nebulae: [{ topicId: 'fractions', name: 'Fractions', order: 0, subjectId: this.subject }, ...beside().map(({ topicId, name }, i) => ({ topicId, name, order: i + 1, subjectId: this.subject }))],
         stars: [graded(), ...(this.secondStar ? [adding] : []), ...neighbourStars()],
         prerequisites: [],
         summary: { lit: this.starLit ? 1 : 0, total: 1, streakDays: 0, score: 0 },
@@ -371,7 +376,7 @@ export class StudentWorld {
       { id: 'adding', title: 'Adding fractions', order: 1 },
     ]
     const lessonsOf = (unitId: string) => [1, 2].map((n) => ({ id: `${unitId}-${n}`, title: `Step ${n}`, order: n, unitId }))
-    const place = { subjectId: 'math', gradeLevel: '8', topicId: 'fractions' }
+    const place = { gradeLevel: '8', topicId: 'fractions', subjectId: this.subject }
     this.backend.on('GET', '/practice/curriculum/catalog', () => ({
       status: 200,
       body: {
@@ -381,7 +386,7 @@ export class StudentWorld {
         lessons: units.flatMap((unit) =>
           lessonsOf(unit.id).map(({ id, title, unitId }) => ({ ...place, id, unitId, title, objective: '', difficulty: 'intro', estimatedMinutes: 5, rolloutState: 'active', exerciseCount: 1, source: 'e2e' })),
         ),
-        rolloutSubjects: ['math'],
+        rolloutSubjects: [this.subject],
         includePreview: false,
         source: 'e2e',
       },
@@ -390,7 +395,7 @@ export class StudentWorld {
       status: 200,
       body: {
         ...place,
-        topic: { id: 'fractions', subjectId: 'math', gradeLevel: '8', title: 'Fractions', description: '', progress: 0 },
+        topic: { id: 'fractions', subjectId: this.subject, gradeLevel: '8', title: 'Fractions', description: '', progress: 0 },
         progress: 0,
         currentLessonId: 'reducing-2',
         units: units.map((unit) => ({

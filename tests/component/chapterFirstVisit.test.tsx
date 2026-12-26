@@ -44,7 +44,7 @@ function chapter(done = 0): Chapter {
   return {
     unitId: 'kp-1',
     title: 'Sine and cosine',
-    subjectId: 'math',
+    subjectId: 'physics',
     topicId: 'trig',
     lessons,
     done,

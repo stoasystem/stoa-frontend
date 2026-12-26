@@ -1,0 +1,507 @@
+/*
+ * The inside of an island (stoa-frontend#859): the colours of the approved
+ * picture, the six lands, and the page's own pieces. Drawings take a colour
+ * by its name here (`ink`, drawings.tsx).
+ */
+.isle {
+  --isle-star: #D9D6E2;
+  --isle-ring: #3A352F;
+  --isle-ring-light: #544B3E;
+  --isle-edge: #B49C6C;
+  --isle-edge-light: #D3BD8C;
+  --isle-ground-1: #A98C5C;
+  --isle-ground-2: #9B7F52;
+  --isle-ground-3: #A48757;
+  --isle-ground-4: #947849;
+  --isle-ground-5: #9D8152;
+  --isle-ground-6: #8D7246;
+  --isle-shadow: #604C30;
+
+  --isle-done-rim: #F6DC9A;
+  --isle-done-side: #9A7230;
+  --isle-done-top: #D8B061;
+  --isle-now-rim: #FFFAF0;
+  --isle-now-side: #A99A80;
+  --isle-now-top: #F2E4C4;
+  --isle-road: #F6DC9A;
+
+  --isle-water-light: #7CC3C2;
+  --isle-water: #3F97A6;
+  --isle-water-deep: #2A7690;
+  --isle-water-line: #A5DAD6;
+  --isle-crystal: #CFE0EA;
+  --isle-crystal-shade: #6F9FBD;
+  --isle-crystal-light: #F4F9FB;
+
+  --isle-hull: #F2EAD8;
+  --isle-hull-shade: #CBBFA8;
+  --isle-fin: #B9562F;
+  --isle-fin-shade: #8F3F22;
+  --isle-nose: #CF6A3C;
+  --isle-window: #2F6D9C;
+  --isle-window-light: #A9C7DA;
+
+  --isle-button: #171C2A;
+  --isle-button-line: #333D57;
+  --isle-button-edge: #07090F;
+  --isle-button-ink: #F3EAD6;
+  --isle-button-quiet: #B9BBC8;
+  --isle-button-done: #8F7748;
+  --isle-gold: #D8B061;
+  --isle-gold-line: #EFD08A;
+  --isle-gold-edge: #7D5F27;
+  --isle-gold-ink: #241A08;
+
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--sky);
+  color: var(--isle-button-ink);
+  font-family: var(--font-system);
+}
+
+.isle[data-land='dunes'] {
+  --isle-rim: #FFDF9F;
+  --isle-top: #E5A852;
+  --isle-wall: #A8622D;
+  --isle-wall-layer: #BF7A3B;
+  --isle-wall-shade: #6E3B1D;
+  --isle-form: #F3C071;
+  --isle-form-shade: #B8702F;
+  --isle-ripple: #F3C071;
+  --isle-road-shade: #9A5A28;
+  --isle-dot: #FFF3D6;
+  --isle-next-rim: #B98A55;
+  --isle-next-side: #7C4A25;
+  --isle-next-top: #A87643;
+  --isle-rock: #CF8746;
+  --isle-rock-shade: #8F4F26;
+  --isle-rock-line: #B8702F;
+  --isle-pool-rim: #F7CF8A;
+  --isle-pool-wall: #8A5526;
+  --isle-shade: #A8622D;
+}
+
+.isle[data-land='ice'] {
+  --isle-rim: #F4F9FB;
+  --isle-top: #CFE0EA;
+  --isle-wall: #8FB3CB;
+  --isle-wall-layer: #A9C7DA;
+  --isle-wall-shade: #4D7A9C;
+  --isle-form: #5F9CC4;
+  --isle-form-shade: #2F6D9C;
+  --isle-ripple: #E9F2F7;
+  --isle-road-shade: #6E93AC;
+  --isle-dot: #5F8FAF;
+  --isle-next-rim: #A3C0D3;
+  --isle-next-side: #56809F;
+  --isle-next-top: #8AAEC6;
+  --isle-rock: #A9C7DA;
+  --isle-rock-shade: #6389A6;
+  --isle-rock-line: #7FA6C0;
+  --isle-pool-rim: #F4F9FB;
+  --isle-pool-wall: #4D7A9C;
+  --isle-crystal: #EAF4F8;
+  --isle-crystal-light: #FFFFFF;
+  --isle-shade: #8FB3CB;
+}
+
+.isle[data-land='sea'] {
+  --isle-rim: #F6E2B4;
+  --isle-top: #E2C48B;
+  --isle-wall: #B98F56;
+  --isle-wall-layer: #CDA66B;
+  --isle-wall-shade: #7D5A34;
+  --isle-ripple: #F0D7A2;
+  --isle-road-shade: #96703F;
+  --isle-dot: #96703F;
+  --isle-next-rim: #C29D66;
+  --isle-next-side: #80602F;
+  --isle-next-top: #AE8850;
+  --isle-rock: #CDA66B;
+  --isle-rock-shade: #8C693A;
+  --isle-rock-line: #B08A50;
+  --isle-pool-rim: #F0D7A2;
+  --isle-pool-wall: #96703F;
+  --isle-shade: #B98F56;
+}
+
+.isle[data-land='storm'] {
+  --isle-rim: #F6E7BD;
+  --isle-top: #DCC28A;
+  --isle-wall: #A98F60;
+  --isle-wall-layer: #BFA673;
+  --isle-wall-shade: #6F5C3C;
+  --isle-form: #D9B563;
+  --isle-form-light: #F3DFA6;
+  --isle-form-shade: #B98D3F;
+  --isle-ripple: #EBD7A6;
+  --isle-road-shade: #8A7448;
+  --isle-dot: #8A7448;
+  --isle-next-rim: #B9A06C;
+  --isle-next-side: #705D38;
+  --isle-next-top: #A08856;
+  --isle-rock: #C2A973;
+  --isle-rock-shade: #7D683F;
+  --isle-rock-line: #A28A58;
+  --isle-pool-rim: #F3DFA6;
+  --isle-pool-wall: #8A7448;
+  --isle-shade: #A98F60;
+}
+
+.isle[data-land='cloud'] {
+  --isle-rim: #F7DCAE;
+  --isle-top: #DBA878;
+  --isle-wall: #A5684A;
+  --isle-wall-layer: #BA7D5A;
+  --isle-wall-shade: #6D4032;
+  --isle-form: #F8EAD0;
+  --isle-form-shade: #D9B48F;
+  --isle-ripple: #EDC79A;
+  --isle-road-shade: #925A42;
+  --isle-dot: #FFF3D6;
+  --isle-next-rim: #BD8560;
+  --isle-next-side: #7A4836;
+  --isle-next-top: #A87052;
+  --isle-rock: #C98B66;
+  --isle-rock-shade: #7F4C3A;
+  --isle-rock-line: #A5684A;
+  --isle-pool-rim: #F7DCAE;
+  --isle-pool-wall: #7F4C3A;
+  --isle-shade: #A5684A;
+}
+
+.isle[data-land='moon'] {
+  --isle-rim: #A8A49F;
+  --isle-top: #7B7875;
+  --isle-wall: #5D5B59;
+  --isle-wall-layer: #6B6966;
+  --isle-wall-shade: #3A3938;
+  --isle-form: #8F8C88;
+  --isle-form-light: #8F8C88;
+  --isle-form-shade: #5D5B59;
+  --isle-ripple: #8F8C88;
+  --isle-road-shade: #4C4A48;
+  --isle-dot: #E8E2D4;
+  --isle-next-rim: #686562;
+  --isle-next-side: #3F3D3C;
+  --isle-next-top: #565351;
+  --isle-rock: #9A9793;
+  --isle-rock-shade: #565452;
+  --isle-rock-line: #7B7875;
+  --isle-pool-rim: #A8A49F;
+  --isle-pool-wall: #4C4A48;
+  --isle-shade: #5D5B59;
+}
+
+.isle-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.isle-picture {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: block;
+  max-width: none;
+  pointer-events: none;
+}
+
+.isle-land {
+  position: absolute;
+  inset: 0;
+}
+
+.isle-stops {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* As tall as Ask's composer stands: what the page keeps free along its bottom. */
+.isle-foot {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  height: var(--page-bottom-inset, 0px);
+  visibility: hidden;
+}
+
+/* A solid edge under a flat face, as the site's buttons have; pressed, the face sinks onto it. */
+.isle-button {
+  --edge: 5px;
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  min-height: 44px;
+  padding: 7px 18px;
+  border: 1.5px solid var(--isle-button-line);
+  border-radius: 14px;
+  background: var(--isle-button);
+  box-shadow: 0 var(--edge) 0 var(--isle-button-edge);
+  color: var(--isle-button-quiet);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-decoration: none;
+  transform: translate(-50%, 0);
+  transition:
+    transform var(--motion-press) var(--ease-out),
+    box-shadow var(--motion-press) var(--ease-out);
+}
+
+.isle-button[data-state='done'] {
+  border-color: var(--isle-button-done);
+  color: var(--isle-button-ink);
+}
+
+.isle-button[data-state='now'] {
+  --edge: 6px;
+  min-height: 52px;
+  border-color: var(--isle-gold-line);
+  background: var(--isle-gold);
+  box-shadow: 0 var(--edge) 0 var(--isle-gold-edge);
+  color: var(--isle-gold-ink);
+  font-size: 19px;
+}
+
+.isle-button:hover {
+  transform: translate(-50%, -2px);
+  box-shadow: 0 calc(var(--edge) + 2px) 0 var(--isle-button-edge);
+}
+
+.isle-button:active {
+  transform: translate(-50%, calc(var(--edge) - 1px));
+  box-shadow: 0 1px 0 var(--isle-button-edge);
+}
+
+.isle-button[data-state='now']:hover {
+  box-shadow: 0 calc(var(--edge) + 2px) 0 var(--isle-gold-edge);
+}
+
+.isle-button[data-state='now']:active {
+  box-shadow: 0 1px 0 var(--isle-gold-edge);
+}
+
+/* White on the button's own dark ring, so it shows on ice as on rock. */
+.isle-button:focus-visible {
+  z-index: 2;
+  outline: 3px solid var(--isle-now-rim);
+  outline-offset: 0;
+  box-shadow: 0 0 0 6px var(--isle-button-edge);
+}
+
+.isle-button > svg {
+  flex: none;
+}
+
+.isle-button__words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  text-wrap: balance;
+}
+
+.isle-button__tag {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--isle-button-quiet);
+}
+
+.isle-button[data-state='now'] .isle-button__tag {
+  color: inherit;
+}
+
+/* The stone is part of its button: one thing to press, one stop for the keyboard. */
+.isle-button__stone {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.isle-murmi {
+  position: absolute;
+  pointer-events: none;
+}
+
+.isle-murmi__figure {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  transform: translateX(-50%);
+}
+
+.isle-murmi__shade {
+  position: absolute;
+  right: 14%;
+  bottom: -3%;
+  left: 20%;
+  height: 11%;
+  border-radius: 50%;
+  background: var(--isle-now-side);
+}
+
+.isle-murmi[data-on='ground'] .isle-murmi__shade {
+  background: var(--isle-shade);
+}
+
+.isle-says {
+  position: absolute;
+  z-index: 1;
+  width: max-content;
+  max-width: 210px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1.5px solid var(--isle-button-line);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--isle-button);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  transform: translateX(-50%);
+}
+
+/* The way back, the name and how far: over the sky, and over the land once that is scrolled up under it. */
+.isle-head {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+}
+
+.isle-head[data-scrolled] .isle-head__words {
+  border-bottom-right-radius: 14px;
+  background: var(--sky);
+}
+
+.isle-head__words {
+  display: flex;
+  width: fit-content;
+  max-width: min(560px, 60%);
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 8px 24px 4px 30px;
+}
+
+.isle-head__words > * {
+  pointer-events: auto;
+}
+
+.isle-head__back,
+.isle-head__more {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--isle-button-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.isle-head__back:hover,
+.isle-head__more:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.isle-head__name {
+  margin: -6px 0 0;
+}
+
+.isle-head__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 20px;
+}
+
+.isle-head__standing {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.isle-status {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  max-width: calc(100% - 32px);
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 22px;
+  border: 1.5px solid var(--isle-button-line);
+  border-radius: 14px;
+  background: var(--isle-button);
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+
+@media (max-width: 699px) {
+  .isle-button {
+    --edge: 3px;
+    gap: 6px;
+    min-height: 36px;
+    padding: 6px 11px;
+    border-radius: 11px;
+    font-size: 13px;
+  }
+
+  .isle-button[data-state='now'] {
+    --edge: 4px;
+    min-height: 40px;
+    font-size: 14px;
+  }
+
+  /* The finger's 44, round the drawn button. */
+  .isle-button::before {
+    position: absolute;
+    inset: -5px 0;
+    content: '';
+  }
+
+  .isle-head__words {
+    width: 100%;
+    max-width: 100%;
+    padding: 0 16px;
+  }
+
+  .isle-head[data-scrolled] .isle-head__words {
+    border-bottom-right-radius: 0;
+  }
+
+  .isle-head__name {
+    font-size: 23px;
+    line-height: 1.2;
+  }
+
+  .isle-head__back,
+  .isle-head__more {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .isle-button {
+    transition: none;
+  }
+}
