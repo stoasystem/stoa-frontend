@@ -30,7 +30,7 @@ type GuideStore = GuideState & {
    * answer the press.
    */
   coming: number | null
-  /** The address that press was made at: a new one since, and the screen is on its way, however slow. */
+  /** The address that press was made at: a new one since, and the screen is on its way, however slow (`MapGuide` has the other signs). */
   comingFrom: string | null
   expect: (index: number | null) => void
   /** Next or Back pressed while that is on its way, and when (`performance.now`): done once there. */

@@ -39,6 +39,7 @@ import {
   getPracticeRoadmap,
   submitChallengeAnswer,
 } from '@/services/practice/practiceApi'
+import { KNOWLEDGE_MAP_KEY } from '@/hooks/practice/useKnowledgeMapQuery'
 import { resetAsk, useAskStore } from '@/store/askStore'
 import { type CurrentUser, useAuthStore } from '@/store/authStore'
 import type { KnowledgeMapResponse, PracticeLesson, PracticeRoadmap, RoadmapLessonStatus } from '@/types/practice'
@@ -104,6 +105,8 @@ const LESSONS = [
   { id: 'l-3', title: 'Equations with brackets', order: 3, exercises: 4 },
 ]
 let completed: Set<string>
+/** The lessons that only deepen the point, as the roadmap marks them. */
+let extensions: string[] = []
 
 function statusOf(id: string): RoadmapLessonStatus {
   if (completed.has(id)) return 'completed'
@@ -136,7 +139,8 @@ function roadmap(): PracticeRoadmap {
           gradeLevel: '8',
           topicId: 'algebra',
           unitId: 'u-5',
-          challengeCount: 3,
+          challengeCount: lesson.exercises,
+          ...(extensions.includes(lesson.id) ? { extension: true as const } : {}),
         })),
       },
     ],
@@ -332,10 +336,15 @@ function Where() {
   )
 }
 
-function open(at: string | { pathname: string; state: unknown }, { width = 1280, reducedMotion = false } = {}) {
+function open(
+  at: string | { pathname: string; state: unknown },
+  { width = 1280, reducedMotion = false, fromMap = false } = {},
+) {
   emulate(width, { reducedMotion })
   // A query that keeps its own retry (the sky's, #368) retries at once.
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } })
+  // Come from the star map, which has read the sky.
+  if (fromMap) client.setQueryData(KNOWLEDGE_MAP_KEY, knowledgeMap())
   render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={client}>
@@ -383,6 +392,7 @@ const originalMatchMedia = window.matchMedia
 beforeEach(async () => {
   await i18n.changeLanguage('en')
   completed = new Set(['l-1'])
+  extensions = []
   star = { state: 'in_progress', unmetExercises: 7 }
   useAuthStore.setState({
     user: { id: 'u-1', name: 'Lina Meier', email: 'lina@example.com', role: 'student' } as CurrentUser,
@@ -474,7 +484,6 @@ describe('the chapter', () => {
     expect(rows.map((row) => row.getAttribute('data-lesson-status'))).toEqual(['completed', 'current', 'available'])
     expect(within(rows[0]).getByText('Done')).toBeInTheDocument()
     expect(within(rows[1]).getByText('Up next')).toBeInTheDocument()
-    // Exercise counts from the catalog, not the roadmap's estimate.
     expect(within(rows[2]).getByText('10 min · 4 exercises')).toBeInTheDocument()
 
     expect(screen.getByText('1 of 3 lessons done')).toBeInTheDocument()
@@ -498,14 +507,10 @@ describe('the chapter', () => {
   })
 
   describe('with a lesson that only deepens the point', () => {
-    const marking = (...ids: string[]) => ({
-      ...catalog,
-      lessons: catalog.lessons.map((lesson) => (ids.includes(lesson.id) ? { ...lesson, extension: true } : lesson)),
-    })
     const stops = () => [...document.querySelectorAll('[data-chapter-lessons] > li')]
 
     it('counts the core lessons only, as the star card does, and marks the extension instead of numbering it', async () => {
-      vi.mocked(getCurriculumCatalog).mockResolvedValue(marking('l-2'))
+      extensions = ['l-2']
       open('/chapter/u-5')
       const bar = await screen.findByRole('progressbar')
       expect(bar).toHaveAttribute('aria-valuetext', '1 of 2 lessons done')
@@ -519,21 +524,21 @@ describe('the chapter', () => {
 
     it('is whole once the core is done, with the extension still open', async () => {
       completed = new Set(['l-1', 'l-2'])
-      vi.mocked(getCurriculumCatalog).mockResolvedValue(marking('l-3'))
+      extensions = ['l-3']
       open('/chapter/u-5')
       expect(await screen.findByRole('progressbar')).toHaveAttribute('aria-valuetext', '2 of 2 lessons done')
       expect(document.querySelector('[data-flight-current]')?.textContent).toContain('Equations with brackets')
     })
 
     it('counts every lesson of a point that has nothing but extensions, which lights from all of them', async () => {
-      vi.mocked(getCurriculumCatalog).mockResolvedValue(marking('l-1', 'l-2', 'l-3'))
+      extensions = ['l-1', 'l-2', 'l-3']
       open('/chapter/u-5')
       expect(await screen.findByRole('progressbar')).toHaveAttribute('aria-valuetext', '1 of 3 lessons done')
       expect(document.querySelector('[data-skill-extension]')).toBeNull()
     })
 
     it('says "Extension" on the stage in place of a number, and does not move the count when done', async () => {
-      vi.mocked(getCurriculumCatalog).mockResolvedValue(marking('l-2'))
+      extensions = ['l-2']
       open('/chapter/u-5/l-2')
       await waitFor(() => expect(document.querySelector('[data-stage-strip]')?.textContent).toMatch(/Extension · Question 1 of 2/i))
       expect(document.querySelector('[data-stage-strip]')?.textContent).not.toMatch(/Lesson \d/)
@@ -1582,6 +1587,34 @@ describe('a lesson read again in the background (#342)', () => {
   })
 })
 
+describe('where the chapter learns its topic (stoa-backend#844)', () => {
+  it('takes it from the sky on hand, without the whole catalog', async () => {
+    open('/chapter/u-5', { fromMap: true })
+
+    expect(await screen.findByText('1 of 3 lessons done')).toBeInTheDocument()
+    expect(getPracticeRoadmap).toHaveBeenCalledTimes(1)
+    expect(getPracticeRoadmap).toHaveBeenCalledWith('math', 'algebra')
+    expect(getCurriculumCatalog).not.toHaveBeenCalled()
+  })
+
+  it('opened on its own, needs only the first of the sky and the catalog to arrive', async () => {
+    vi.mocked(getCurriculumCatalog).mockRejectedValue(new ApiError('upstream', { status: 503 }))
+    open('/chapter/u-5')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Linear equations' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('asks the catalog about a point the sky does not hold', async () => {
+    vi.mocked(getKnowledgeMap).mockImplementation(async () => ({ ...knowledgeMap(), stars: [] }))
+    open('/chapter/u-5')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Linear equations' })).toBeInTheDocument()
+    expect(getCurriculumCatalog).toHaveBeenCalledTimes(1)
+    expect(getPracticeRoadmap).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('a chapter read again in the background (#417)', () => {
   const upstream = () => new ApiError('upstream', { status: 503 })
 
@@ -1623,13 +1656,15 @@ describe('a chapter read again in the background (#417)', () => {
     expect(screen.getByRole('link', { name: 'Next lesson: Equations with brackets' })).toHaveAttribute('href', '/chapter/u-5/l-3')
   })
 
-  it('keeps them when the catalog cannot be read again', async () => {
-    vi.mocked(getCurriculumCatalog).mockResolvedValueOnce(catalog).mockRejectedValue(upstream())
+  it('keeps them, and leaves the catalog alone, when no sky places the point', async () => {
+    vi.mocked(getKnowledgeMap).mockRejectedValue(upstream())
     open('/chapter/u-5/l-2')
 
     await finishLesson()
-    await waitFor(() => expect(getCurriculumCatalog).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(getPracticeRoadmap).toHaveBeenCalledTimes(2))
     await settle()
+    // Finishing a lesson changes nothing in it (stoa-backend#844).
+    expect(getCurriculumCatalog).toHaveBeenCalledTimes(1)
 
     expect(screen.getByText('2 of 3 lessons in Linear equations done')).toBeInTheDocument()
     expect(ringFilled()).toBeCloseTo(2 / 3)
@@ -1667,6 +1702,7 @@ describe('a chapter read again in the background (#417)', () => {
   })
 
   it('keeps the chapter on its page when the catalog cannot be read again', async () => {
+    vi.mocked(getKnowledgeMap).mockRejectedValue(upstream())
     const client = open('/chapter/u-5')
     expect(await screen.findByRole('heading', { level: 1, name: 'Linear equations' })).toBeInTheDocument()
 
@@ -1680,7 +1716,8 @@ describe('a chapter read again in the background (#417)', () => {
     expect(screen.queryByText('The chapter could not be loaded.')).not.toBeInTheDocument()
   })
 
-  it('still says the chapter could not be loaded when the catalog never arrived', async () => {
+  it('still says the chapter could not be loaded when neither the sky nor the catalog arrived', async () => {
+    vi.mocked(getKnowledgeMap).mockRejectedValue(upstream())
     vi.mocked(getCurriculumCatalog).mockRejectedValueOnce(upstream())
     open('/chapter/u-5')
 

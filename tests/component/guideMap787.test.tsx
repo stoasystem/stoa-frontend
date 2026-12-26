@@ -23,6 +23,7 @@ import { GuideLayer } from '@/features/guide/GuideLayer'
 import { readGuideProgress, writeGuideProgress } from '@/features/guide/guideProgress'
 import { regionById } from '@/features/starmap/constellation/regions'
 import { MapExtrasValue } from '@/features/starmap/fold/mapExtras'
+import { liveMap } from '@/features/starmap/liveMap'
 import { KnowledgeMapSourceProvider } from '@/features/starmap/readModelSource'
 import { StarMapRoute } from '@/features/starmap/StarMapRoute'
 import i18n from '@/i18n'
@@ -67,16 +68,16 @@ afterEach(() => {
   useAuthStore.setState({ user: null })
 })
 
-const seen: { path: string; go: (to: string) => void } = { path: '', go: () => {} }
+const seen: { path: string; go: (to: string, state?: unknown) => void } = { path: '', go: () => {} }
 function Where() {
   const location = useLocation()
   const navigate = useNavigate()
   seen.path = location.pathname
-  seen.go = (to) => void navigate(to)
+  seen.go = (to, state) => void navigate(to, { state })
   return null
 }
 
-function serve(lit: string | null) {
+function serve(lit: string | null, needs: { from: string; to: string } | null) {
   const map = demoClusterMap('en')
   vi.mocked(getKnowledgeMap).mockResolvedValue({
     subjectId: 'math',
@@ -85,28 +86,28 @@ function serve(lit: string | null) {
     stars: map.stars.map((star) =>
       star.unitId === lit
         ? { ...star, state: 'lit' as const, progress: 1, recommendation: null, unlitPrerequisiteIds: [] }
-        : { ...star, state: 'ready' as const, progress: 0, unlitPrerequisiteIds: [] },
+        : { ...star, state: 'ready' as const, progress: 0, unlitPrerequisiteIds: needs?.to === star.unitId ? [needs.from] : [] },
     ) as KnowledgeMapResponse['stars'],
     prerequisites: map.prerequisites,
     summary: map.summary,
   })
 }
 
-/** The routes; `hold` keeps the screen there is, as a slow device does: the address is the new one at once, its screen comes with `open`. */
+/** The routes; `hold` keeps the screen there is, as a slow device does: the address is the new one at once, its screen comes with `open`. `own`: never held, and the app's own way of having come there (given a location, the router says POP for each). */
 const screens = { hold: () => {}, open: () => {} }
-function Screens({ children }: { children: ReactNode }) {
+function Screens({ own, children }: { own: boolean; children: ReactNode }) {
   const now = useLocation()
   const [held, setHeld] = useState<Location | null>(null)
   screens.hold = () => setHeld(now)
   screens.open = () => setHeld(null)
-  return <Routes location={held ?? now}>{children}</Routes>
+  return <Routes location={own ? undefined : (held ?? now)}>{children}</Routes>
 }
 
-/** The map as the app has it: the tree and a constellation are two routes, the home and a chapter others. `browser`: its address is the window's too. */
-function mount({ newcomer = true, lighthouses = true, simple = false, from = '/map/math', browser = false } = {}) {
+/** The map as the app has it: the tree and a constellation are two routes, the home and a chapter others. `browser`: its address is the window's too. `find`: a star, and one it needs still missing. */
+function mount({ newcomer = true, lighthouses = true, simple = false, from = '/map/math', browser = false, find = null as { from: string; to: string } | null } = {}) {
   if (browser) window.history.replaceState(null, '', from)
   const Router = browser ? BrowserRouter : ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={[from]}>{children}</MemoryRouter>
-  serve(newcomer ? null : demoClusterMap('en').stars[0].unitId)
+  serve(newcomer ? null : demoClusterMap('en').stars[0].unitId, find)
   useAuthStore.setState({ user: { id: OWNER, name: 'Ada', email: 'ada@example.com', role: 'student', mustChangePassword: false } as never, accessToken: 'token', isAuthenticated: true })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
   if (simple) withProfileRead(client, studentProfile({ interfaceMode: 'simple' }))
@@ -117,7 +118,7 @@ function mount({ newcomer = true, lighthouses = true, simple = false, from = '/m
           <MapExtrasValue value={{ studentYear: 9, lighthouses: [], horizonChapters: [], provided: lighthouses }}>
           <Router>
             <Where />
-            <Screens>
+            <Screens own={find !== null}>
               <Route path="/map/:subjectId" element={<StarMapRoute />} />
               <Route path="/map/:subjectId/cluster/:clusterId" element={<StarMapRoute />} />
               <Route path="/map/:subjectId/:topicId/:unitId" element={<StarMapRoute />} />
@@ -401,7 +402,18 @@ describe('a screen slow to come', () => {
     vi.useRealTimers()
     act(() => screens.open())
   }
-  afterEach(() => window.history.replaceState(null, '', '/'))
+  /** The student turns to another tab, or back to this one; `told`: the page hears of it. */
+  const turnAway = (away: boolean, told = true) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => away })
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (away ? 'hidden' : 'visible') })
+    if (told) act(() => void document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+  }
+  afterEach(() => {
+    window.history.replaceState(null, '', '/')
+    // Back to the document's own.
+    Reflect.deleteProperty(document, 'hidden')
+    Reflect.deleteProperty(document, 'visibilityState')
+  })
 
   it.each([
     { from: 'map.card', way: 'next', to: 'map.light' },
@@ -464,6 +476,274 @@ describe('a screen slow to come', () => {
     expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: null })
     arrive()
     await at('map.lighthouse')
+  }, 40_000)
+
+  /** Sent to a star by Ask while the guide is up, one it needs missing: the path there is on the whole subject. Zoomed in, the student is in a constellation at the subject's own address. */
+  async function closeOnAFoundPath() {
+    const { from, to } = demoClusterMap('en').prerequisites[0]
+    mount({ browser: true, find: { from, to } })
+    await at('map.tree')
+    await settle()
+    act(() => seen.go(`/map/math/${demoClusterMap('en').stars.find((star) => star.unitId === to)!.nebulaId}/${to}`, { findStar: { unitId: to } }))
+    await at('map.lighthouse')
+    await settle(1500)
+    for (let i = 0; i < 12 && step() !== 'map.back'; i += 1) {
+      fireEvent.wheel(q('[data-starmap-stage]')!, { deltaY: -120, ctrlKey: true, clientX: 640, clientY: 388 })
+      await settle(150)
+    }
+    await at('map.back')
+    await settle(1500)
+    expect(window.location.pathname).toBe('/map/math')
+    expect(q('[data-constellation-tree]')).toBeNull()
+  }
+  /** From here on the canvas gets no frame, as on a device too busy for one, until `run`; `draw` gives it one, `late` ms after its time. */
+  async function holdFrames() {
+    const held: FrameRequestCallback[] = []
+    const frames = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => held.push(callback))
+    // One asked for before still comes: let it pass first, or the map flies on with it.
+    await settle()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+    const now = performance.now.bind(performance)
+    let ahead = 0
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now() + ahead)
+    const draw = (late = 0) => {
+      ahead += late
+      held.splice(0).forEach((callback) => callback(performance.now()))
+    }
+    const run = () => {
+      vi.useRealTimers()
+      frames.mockRestore()
+      act(() => draw())
+      clock.mockRestore()
+    }
+    return { run, draw }
+  }
+
+  it('the words answer once and stay where the address does too: the map only flies there, slowly', async () => {
+    await closeOnAFoundPath()
+    const words = said()
+    const { run } = await holdFrames()
+    press('data-guide-next')
+    expect(window.location.pathname).toBe('/map/math')
+    await pass(10_000)
+    run()
+    await waitFor(() => expect(q('[data-constellation-tree]')).not.toBeNull(), { timeout: 8000 })
+    await waitFor(() => expect(useGuideStore.getState()).toMatchObject({ run: { index: 6 }, coming: null }), { timeout: 8000 })
+    await settle(200)
+    words.stop()
+    expect(words.steps).toEqual(['map.back', 'map.lighthouse'])
+  }, 40_000)
+
+  it('Back too, the address the same: the words answer once and stay while the map flies there, slowly', async () => {
+    await closeOnAFoundPath()
+    press('data-guide-back')
+    await at('map.light')
+    await settle()
+    expect(window.location.pathname).toBe('/map/math')
+    const words = said()
+    const { run } = await holdFrames()
+    press('data-guide-back')
+    expect(window.location.pathname).toBe('/map/math')
+    await pass(10_000)
+    expect(q('[data-constellation-tree]')).toBeNull()
+    expect(step()).toBe('map.card')
+    run()
+    await waitFor(() => expect(q('[data-constellation-tree]')).not.toBeNull(), { timeout: 8000 })
+    await waitFor(() => expect(useGuideStore.getState()).toMatchObject({ run: { index: 2 }, coming: null }), { timeout: 8000 })
+    await settle(200)
+    words.stop()
+    expect(words.steps).toEqual(['map.light', 'map.card'])
+  }, 40_000)
+
+  it('the address the same and the map there, the page around it still to come: the words stay', async () => {
+    await closeOnAFoundPath()
+    const words = said()
+    const { run, draw } = await holdFrames()
+    press('data-guide-next')
+    // In one act nothing drawn by React comes before its end, as on a device busy with the page.
+    await act(async () => {
+      draw()
+      draw(10_000)
+      await vi.advanceTimersByTimeAsync(4500)
+      expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: 6 })
+      expect(q('[data-constellation-tree]')).toBeNull()
+    })
+    run()
+    await waitFor(() => expect(q('[data-constellation-tree]')).not.toBeNull(), { timeout: 8000 })
+    await waitFor(() => expect(useGuideStore.getState()).toMatchObject({ run: { index: 6 }, coming: null }), { timeout: 8000 })
+    await settle(200)
+    words.stop()
+    expect(words.steps).toEqual(['map.back', 'map.lighthouse'])
+  }, 40_000)
+
+  it('the address the same, the flight stopped by the student’s hand: the words are back soon, and stay', async () => {
+    await closeOnAFoundPath()
+    const words = said()
+    const { run } = await holdFrames()
+    press('data-guide-next')
+    expect(liveMap()!.moving()).toBe(true)
+    await pass(1000)
+    fireEvent.wheel(q('[data-starmap-stage]')!, { deltaY: -120, ctrlKey: true, clientX: 640, clientY: 388 })
+    await pass(2500)
+    expect(step()).toBe('map.lighthouse')
+    await pass(1000)
+    expect(step()).toBe('map.back')
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: null })
+    await pass(4000)
+    expect(step()).toBe('map.back')
+    expect(liveMap()!.moving()).toBe(false)
+    run()
+    await settle(1000)
+    words.stop()
+    expect(words.steps).toEqual(['map.back', 'map.lighthouse', 'map.back'])
+    expect(window.location.pathname).toBe('/map/math')
+  }, 40_000)
+
+  it('the address the same, a flight that never ends gives the words back in the end', async () => {
+    await closeOnAFoundPath()
+    const { run } = await holdFrames()
+    press('data-guide-next')
+    expect(window.location.pathname).toBe('/map/math')
+    await pass(19_000)
+    expect(step()).toBe('map.lighthouse')
+    await pass(2000)
+    expect(step()).toBe('map.back')
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: null })
+    run()
+  }, 40_000)
+
+  it('the address the same and the map at rest, the press led nowhere: the words are back soon', async () => {
+    await closeOnAFoundPath()
+    const stay = (event: Event) => {
+      event.preventDefault()
+      event.stopPropagation()
+    }
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+    const link = q('[data-starmap-map-link]')!
+    link.addEventListener('click', stay, true)
+    press('data-guide-next')
+    expect(step()).toBe('map.lighthouse')
+    await pass(3500)
+    expect(step()).toBe('map.lighthouse')
+    await pass(1000)
+    expect(step()).toBe('map.back')
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: null })
+    link.removeEventListener('click', stay, true)
+  }, 40_000)
+
+  it('the address the same, the tab left while the map flies there: the words stay, and are answered once', async () => {
+    await closeOnAFoundPath()
+    const words = said()
+    const { run, draw } = await holdFrames()
+    press('data-guide-next')
+    expect(liveMap()!.moving()).toBe(true)
+    await pass(1000)
+    turnAway(true)
+    await pass(25_000)
+    expect(step()).toBe('map.lighthouse')
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: 6 })
+    turnAway(false)
+    // The flight's clock went on: the first frame back is its last.
+    act(() => draw(26_000))
+    run()
+    await waitFor(() => expect(q('[data-constellation-tree]')).not.toBeNull(), { timeout: 8000 })
+    await waitFor(() => expect(useGuideStore.getState()).toMatchObject({ run: { index: 6 }, coming: null }), { timeout: 8000 })
+    await settle(200)
+    words.stop()
+    expect(words.steps).toEqual(['map.back', 'map.lighthouse'])
+  }, 40_000)
+
+  it('the press led nowhere and the tab left: the words are back soon after the student is, and stay', async () => {
+    await closeOnAFoundPath()
+    const stay = (event: Event) => {
+      event.preventDefault()
+      event.stopPropagation()
+    }
+    const words = said()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+    const link = q('[data-starmap-map-link]')!
+    link.addEventListener('click', stay, true)
+    press('data-guide-next')
+    await pass(1000)
+    turnAway(true)
+    await pass(30_000)
+    expect(step()).toBe('map.lighthouse')
+    turnAway(false)
+    await pass(3500)
+    expect(step()).toBe('map.lighthouse')
+    await pass(1000)
+    expect(step()).toBe('map.back')
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: null })
+    await pass(8000)
+    words.stop()
+    expect(words.steps).toEqual(['map.back', 'map.lighthouse', 'map.back'])
+    link.removeEventListener('click', stay, true)
+  }, 40_000)
+
+  it('the press led nowhere and the tab left, the page never told the student is back: the words are back all the same, and stay', async () => {
+    await closeOnAFoundPath()
+    const stay = (event: Event) => {
+      event.preventDefault()
+      event.stopPropagation()
+    }
+    const words = said()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+    const link = q('[data-starmap-map-link]')!
+    link.addEventListener('click', stay, true)
+    press('data-guide-next')
+    await pass(1000)
+    turnAway(true)
+    await pass(30_000)
+    expect(step()).toBe('map.lighthouse')
+    // As a page thawed or out of the back/forward cache may be: visible, and no event for it.
+    turnAway(false, false)
+    await pass(8000)
+    expect(step()).toBe('map.back')
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: null })
+    await pass(8000)
+    words.stop()
+    expect(words.steps).toEqual(['map.back', 'map.lighthouse', 'map.back'])
+    link.removeEventListener('click', stay, true)
+  }, 40_000)
+
+  it('that comes while the tab is left: the words are answered once, and stay when the student is back', async () => {
+    mount({ browser: true })
+    await walkTo('map.back')
+    await settle()
+    const words = said()
+    hold()
+    press('data-guide-next')
+    expect(window.location.pathname).toBe('/map/math')
+    await pass(1000)
+    turnAway(true)
+    await pass(10_000)
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: 6 })
+    arrive()
+    await waitFor(() => expect(useGuideStore.getState()).toMatchObject({ run: { index: 6 }, coming: null }), { timeout: 8000 })
+    vi.useFakeTimers()
+    turnAway(false)
+    await pass(10_000)
+    vi.useRealTimers()
+    words.stop()
+    expect(words.steps).toEqual(['map.back', 'map.lighthouse'])
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 6 }, coming: null })
+  }, 40_000)
+
+  it('a flight that never ends, the tab left on the way: only the time on the page counts, and gives the words back in the end', async () => {
+    await closeOnAFoundPath()
+    const { run } = await holdFrames()
+    press('data-guide-next')
+    // One look at it, and a second towards the next, which starts over.
+    await pass(5000)
+    turnAway(true)
+    await pass(30_000)
+    turnAway(false)
+    await pass(15_500)
+    expect(step()).toBe('map.lighthouse')
+    await pass(1000)
+    expect(step()).toBe('map.back')
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: null })
+    run()
   }, 40_000)
 
   it('a press that led nowhere gives them back soon, drops what was pressed meanwhile, and can be pressed again', async () => {

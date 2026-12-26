@@ -667,6 +667,11 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   useLayoutEffect(() => {
     groundNow.current = groundId
   })
+  // The level the page around the canvas is at, once its effects have run too: whoever waits for the screen knows by then.
+  const levelShown = useRef<ZoomLevel>(1)
+  useEffect(() => {
+    levelShown.current = canvasLevel ?? 1
+  })
 
   usePassagePage(MAP_PAGE, stageRef)
 
@@ -786,6 +791,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         engine.finishReveals()
         return engine.settled
       },
+      // Under a constellation's ground the canvas goes back to the whole view unseen: no way to anywhere.
+      moving: () => groundNow.current === null && (engine.flying || engine.zoomLevel !== levelShown.current),
       where: (id) => whereRef.current(id),
       take: (id) =>
         groundNow.current !== null

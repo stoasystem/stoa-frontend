@@ -319,7 +319,8 @@ describe("B. a newcomer's first landing (#769)", () => {
     expect(last()).toBe(HOME)
     fireEvent.click([...landing(container)!.querySelectorAll('button')].find((button) => button.textContent === 'Look around first')!)
     await waitFor(() => expect(landing(container)).toBeNull())
-    expect(last()).toBeNull()
+    // The canvas is told in an effect, which may run after the bubble has left the page.
+    await waitFor(() => expect(last()).toBeNull())
     unmount()
     // Opened from the bubble: the ring goes with it.
     sessionStorage.removeItem(`stoa.starmap.firstLanding.dismissed.${OWNER}`)
