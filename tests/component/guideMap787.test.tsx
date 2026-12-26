@@ -669,7 +669,8 @@ describe('a screen slow to come', () => {
     await pass(30_000)
     expect(step()).toBe('map.lighthouse')
     turnAway(false)
-    await pass(3500)
+    // The second before counts.
+    await pass(2500)
     expect(step()).toBe('map.lighthouse')
     await pass(1000)
     expect(step()).toBe('map.back')
@@ -733,17 +734,98 @@ describe('a screen slow to come', () => {
     await closeOnAFoundPath()
     const { run } = await holdFrames()
     press('data-guide-next')
-    // One look at it, and a second towards the next, which starts over.
     await pass(5000)
     turnAway(true)
     await pass(30_000)
     turnAway(false)
-    await pass(15_500)
+    await pass(14_500)
     expect(step()).toBe('map.lighthouse')
     await pass(1000)
     expect(step()).toBe('map.back')
     expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: null })
     run()
+  }, 40_000)
+
+  /** The press for the lighthouses leads nowhere: the address the same, the map at rest. The clock is the test's. */
+  async function ledNowhere() {
+    await closeOnAFoundPath()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+    q('[data-starmap-map-link]')!.addEventListener('click', (event) => {
+      event.preventDefault()
+      event.stopPropagation()
+    }, true)
+    press('data-guide-next')
+    expect(step()).toBe('map.lighthouse')
+  }
+
+  it.each([3000, 1000])('the press led nowhere, the tab left for a second after every %i ms: the words are back as soon, and stay', async (stay) => {
+    await ledNowhere()
+    let onPage = 0
+    while (step() === 'map.lighthouse' && onPage < 60_000) {
+      await pass(500)
+      onPage += 500
+      if (onPage % stay > 0) continue
+      turnAway(true)
+      await pass(1000)
+      turnAway(false)
+    }
+    expect(onPage).toBeGreaterThanOrEqual(4000)
+    expect(onPage).toBeLessThanOrEqual(6000)
+    expect(step()).toBe('map.back')
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: null })
+    await pass(8000)
+    expect(step()).toBe('map.back')
+  }, 40_000)
+
+  it('a flight that never ends, the tab left again and again: given up after as long on the page as without', async () => {
+    await closeOnAFoundPath()
+    const { run } = await holdFrames()
+    press('data-guide-next')
+    for (const stay of [5000, 4500, 3000]) {
+      await pass(stay)
+      turnAway(true)
+      await pass(10_000)
+      turnAway(false)
+    }
+    await pass(6500)
+    expect(step()).toBe('map.lighthouse')
+    await pass(1500)
+    expect(step()).toBe('map.back')
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: null })
+    run()
+  }, 40_000)
+
+  it.each([3900, 19_900])('the tab left %i ms into the flight, just before a look: back, the map has time for its first frame, and the words are answered once', async (stay) => {
+    await closeOnAFoundPath()
+    const words = said()
+    const { run, draw } = await holdFrames()
+    press('data-guide-next')
+    await act(() => vi.advanceTimersByTimeAsync(stay))
+    turnAway(true)
+    await pass(30_000)
+    turnAway(false)
+    await pass(1000)
+    expect(step()).toBe('map.lighthouse')
+    act(() => draw(31_000))
+    run()
+    await waitFor(() => expect(q('[data-constellation-tree]')).not.toBeNull(), { timeout: 8000 })
+    await waitFor(() => expect(useGuideStore.getState()).toMatchObject({ run: { index: 6 }, coming: null }), { timeout: 8000 })
+    await settle(200)
+    words.stop()
+    expect(words.steps).toEqual(['map.back', 'map.lighthouse'])
+  }, 40_000)
+
+  it.each([true, false])('the press led nowhere, the tab left for a minute: none of it counts (the page told of the return: %s)', async (told) => {
+    await ledNowhere()
+    await pass(1000)
+    turnAway(true)
+    await pass(60_000)
+    turnAway(false, told)
+    await pass(2500)
+    expect(step()).toBe('map.lighthouse')
+    await pass(1000)
+    expect(step()).toBe('map.back')
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: null })
   }, 40_000)
 
   it('a press that led nowhere gives them back soon, drops what was pressed meanwhile, and can be pressed again', async () => {

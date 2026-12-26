@@ -147,6 +147,10 @@ const FIGURES: Record<string, (found: boolean) => ReactNode> = {
 const LED_NOWHERE_MS = 4000
 /** On its way there, the screen is only slow to come (a slow device takes up to ten seconds): waited for this many times as long, no longer. */
 const SLOW_TIMES = 5
+/** How often it is looked at, ms; what one look adds to the time waited, however long ago the last one was. */
+const LOOK_MS = 500
+/** Back from another tab, the map has at least this long to draw its first frame, which may be the one that arrives, before the press is given up, ms. */
+const BACK_GRACE_MS = 1000
 
 /** What the open card has, as the name of the body that speaks of it; null with none open. */
 function cardVariant(): string | null {
@@ -232,26 +236,38 @@ export function MapGuide({ guide, place, hidden = false, subjectName, nextStar, 
   const on = pending || (step !== null && isOn(step.surface, place.screen))
   useEffect(() => {
     if (!pending) return
-    let times = 0
+    // The time the student has had the page before them; since they were last back; and put off for that, all told.
+    let seen = 0
+    let back = Infinity
+    let putOff = 0
     const look = () => {
       // Behind another tab the map gets no frame and nobody reads the words: that time does not count.
-      if (pageHidden()) return
-      times += 1
+      if (pageHidden()) {
+        back = 0
+        return
+      }
+      // By the look, not by the clock: the first after a tab was asleep adds no more than any other.
+      seen += LOOK_MS
+      back += LOOK_MS
       // The address is new at once; the screen it is for, only when React has it ready. Where the address stays (a path
       // found is on screen, and the student close to its stars), the map flies there first.
       const onItsWay = window.location.pathname !== useGuideStore.getState().comingFrom || liveMap()?.moving()
-      if (onItsWay && times < SLOW_TIMES) return
+      if (seen < (onItsWay ? SLOW_TIMES : 1) * LED_NOWHERE_MS) return
+      // A look may come right after the return: only past the grace has all of it gone by. Leaving again and again does
+      // not put it off for longer than one grace.
+      if (back <= BACK_GRACE_MS && putOff < BACK_GRACE_MS) {
+        putOff += LOOK_MS
+        return
+      }
       // The press led nowhere after all: back to what is so. What was pressed meanwhile was not for that step.
       press(null)
       expect(null)
     }
     // The timer goes on while the student is away: a page thawed or out of the back/forward cache may never hear that
-    // they are back. Where it does, the screen has the whole wait to come in.
-    let timer = window.setInterval(look, LED_NOWHERE_MS)
-    const unwatch = onPageVisibility((away) => {
-      if (away) return
-      window.clearInterval(timer)
-      timer = window.setInterval(look, LED_NOWHERE_MS)
+    // they are back. What it hears only tells of a time away too short for a look.
+    const timer = window.setInterval(look, LOOK_MS)
+    const unwatch = onPageVisibility(() => {
+      back = 0
     })
     return () => {
       unwatch()

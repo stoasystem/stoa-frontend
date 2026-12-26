@@ -28,6 +28,8 @@ function withNext(map: StarMap, id: string, lit: string[] = []): StarMap {
   return { ...map, stars: map.stars.map((star) => ({ ...star, ...(isLit(star) ? { state: 'lit' as const, progress: 1 } : star.unitId === first ? { state: 'ready' as const, progress: 0 } : {}), recommendation: star.unitId === first ? { source: 'system' as const } : null })) }
 }
 
+const untouched = (map: StarMap): StarMap => ({ ...map, stars: map.stars.map((star) => ({ ...star, state: 'ready' as const, progress: 0, recommendation: null })) })
+
 type Props = Partial<Parameters<typeof ConstellationTree>[0]> & { lighthouses?: string[]; year?: number | null }
 function draw(first: Props = {}) {
   const tree = ({ lighthouses = [], year = 9, ...props }: Props) => {
@@ -150,6 +152,8 @@ describe('a lighthouse’s path over several routes', () => {
     expect(on).toHaveAccessibleName('The way to your lighthouse Sine & cosine goes on in Algebra')
     fireEvent.click(on)
     expect(shown()).toBe('math-algebra')
+    // The one pressed goes with the route it was said on.
+    expect(button('math-algebra')).toHaveFocus()
   })
 
   it('on the route it goes on in, says which comes first, until that part is learnt', () => {
@@ -166,6 +170,14 @@ describe('a lighthouse’s path over several routes', () => {
     fireEvent.click(button('math-geometry'))
     fireEvent.click(document.querySelector('[data-route-goes-on]')!)
     expect(shown()).toBe('math-algebra')
+  })
+
+  it('that leaves a route and comes back to it begins there', () => {
+    draw({ lighthouses: ['math-ratio-percent'], standing: 'math-ratio-percent', year: null, map: untouched(mapFor('math')) })
+    expect(shown()).toBe('math-numbers')
+    expect(document.querySelector('[data-route-comes-from]')).toBeNull()
+    fireEvent.click(document.querySelector('[data-route-goes-on="math-algebra"]')!)
+    expect(document.querySelector('[data-route-comes-from="math-numbers"]')).not.toBeNull()
   })
 
   it('is said once for two lighthouses that go on the same way', () => {
