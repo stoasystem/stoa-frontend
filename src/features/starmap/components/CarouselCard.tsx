@@ -7,7 +7,7 @@
  * 画布上不再写区名，名字只在标题里。
  */
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import type { CSSProperties, Ref } from 'react'
+import { useState, type CSSProperties, type Ref } from 'react'
 import { ConstellationIndex } from '@/features/starmap/components/ConstellationIndex'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -21,6 +21,8 @@ import { subjectOfNebula, type Star, type StarMap } from '@/features/starmap/mod
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { clusterPath } from '@/features/starmap/view/layers'
 import { cn } from '@/lib/utils'
+import { MotionSwap, MotionTurn, orderOf } from '@/motion'
+import type { CarouselWay } from '@/features/starmap/engine/starMapEngine'
 import { dotLook } from '@/features/starmap/components/constellationDots'
 import { routeProgress, type RouteProgress } from '@/features/starmap/routes/subjectRoutes'
 
@@ -32,6 +34,8 @@ export type CarouselProps = {
   regionId: string
   prevId: string | null
   nextId: string | null
+  /** 从上一座转到这一座，转盘是往哪边转的：标题与卡跟着它走；0 是直接换过来的。 */
+  way?: CarouselWay
   wide: boolean
   /** 正中星座框的竖向中心，舞台 CSS px：两侧按钮对齐它。 */
   slotY: number
@@ -56,10 +60,12 @@ function cardAction(progress: RegionProgress, members: Star[]) {
   return { kind: progress.state === 'untouched' ? ('start' as const) : ('continue' as const), unitId: progress.nextUnitId }
 }
 
-export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, onZoomIn, onOpen, cardRef, titleTop, titleRef, onJump }: CarouselProps) {
+export function Carousel({ map, regionId, prevId, nextId, way = 0, wide, slotY, onTurn, onZoomIn, onOpen, cardRef, titleTop, titleRef, onJump }: CarouselProps) {
   const { t } = useTranslation('starmap')
   const navigate = useNavigate()
   const { search } = useLocation()
+  const [turned, setTurned] = useState<{ to: string; order: readonly string[] }>({ to: regionId, order: [] })
+  if (turned.to !== regionId) setTurned({ to: regionId, order: orderOf(turned.to, regionId, way) })
   const region = regionById(regionId)
   const subjectId = subjectOfNebula(map, regionId)
   const nebula = map.nebulae.find((n) => n.topicId === regionId)
@@ -125,8 +131,10 @@ export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, o
           <Chevron size={wide ? 22 : 18} strokeWidth={1.8} aria-hidden="true" />
         </span>
         {wide && (
-          <span aria-hidden="true" className="t-meta t-clamp-2 max-w-full text-center text-type-dim">
-            {to.label}
+          <span aria-hidden="true" className="relative w-full t-meta text-center text-type-dim">
+            <MotionSwap id={regionId} role="heading" order={turned.order} className="t-clamp-2">
+              {to.label}
+            </MotionSwap>
           </span>
         )}
       </button>
@@ -141,7 +149,10 @@ export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, o
         卡 138 补：标题在正中星座上方，横向居中。宽屏的框不比信息卡宽，手机两边各留 16。
         名字与 ▾ 是打开星座列表的按钮；星座名、进度格与点亮数在名字下面，与它一起。
       */}
-      <div
+      <MotionTurn
+        id={regionId}
+        role="heading"
+        order={turned.order}
         ref={titleRef}
         data-starmap-overlay
         data-canvas-keepout
@@ -192,15 +203,18 @@ export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, o
             </div>
           }
         />
-      </div>
-      <div
+      </MotionTurn>
+      <MotionTurn
+        id={regionId}
+        role="heading"
+        order={turned.order}
         ref={cardRef}
         data-starmap-overlay
         data-canvas-keepout
         data-carousel-card
         data-carousel-region={regionId}
         aria-label={name}
-        role="group"
+        ariaRole="group"
         className={cn(
           'pointer-events-auto absolute left-1/2 flex w-[min(var(--starmap-carousel-card),calc(100%-var(--space-32)))] -translate-x-1/2 flex-col items-center gap-2 text-center',
           // 停在 Ask 输入框之上，也停在行星地平线正中（最高处，StarMapView 量的 --starmap-horizon）之上 12：
@@ -236,7 +250,7 @@ export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, o
           </Button>
         </div>
         <CarouselDots routes={routes} current={regionId} />
-      </div>
+      </MotionTurn>
     </>
   )
 }

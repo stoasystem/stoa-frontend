@@ -91,7 +91,7 @@ import { routeProgress } from '@/features/starmap/routes/subjectRoutes'
 import { surfacePlanetOf } from '@/features/starmap/surface/themes'
 import { SurfaceLegend } from '@/features/starmap/regionSurface/SurfaceLegend'
 import { groundLayout, groundReserve } from '@/features/starmap/regionSurface/groundReserve'
-import { MotionAside, MotionGlide, MotionSwap, settledBox, usePassagePage } from '@/motion'
+import { MotionAside, MotionGlide, MotionSwap, orderOf, settledBox, usePassagePage } from '@/motion'
 import { compactRoutes, isWide, nebulaFocusSpot, NEBULA_FOCUS_HEIGHT, outerTarget, pathForTarget, sheetBand, starHintSpot, starLinkSize, type LayerTarget, type StarCardFocus } from '@/features/starmap/view/layers'
 import { bubbleKeepout, CAROUSEL, carouselSlot, CHOICE, CLUSTER_FRAME, SHEET, ZOOM } from '@/features/starmap/view/semanticZoom'
 import { ringNeighbour, SKY_WRAP } from '@/features/starmap/view/sky'
@@ -305,12 +305,13 @@ export function guideBand(stage: HTMLElement, room: GuideRoom, bottomInset: numb
  * (card 136 follow-ups), and what can cover their corners: the phone's carousel card (full
  * width), the constellation bar of a close-up, the phone's star sheet and its open lighthouse
  * drawer (not the wide panel, which grows out of those very buttons; put aside, the drawer is gone
- * at once for them too, as focus goes back to its button: its copy on the way out is no floor). Whichever of
+ * at once for them too, as focus goes back to its button: its copy on the way out is no floor; nor is
+ * the tree of the subject just left). Whichever of
  * them reaches into a control's lane, the control stands 8 px over the highest; none does, it
  * keeps its place over the docked composer. Set on the element, not in state: it follows the
  * sheet and the card as they move, measured with the canvas keep-outs.
  */
-const ZOOM_FLOORS = '[data-carousel-card], [data-constellation-nav], [data-star-sheet], [data-star-sheet] > *, [data-starmap-overlay] > [data-motion-copy]:not([data-lighthouse-guide]), [data-lighthouse-drawer]:not([data-motion-copy])'
+const ZOOM_FLOORS = '[data-carousel-card], [data-constellation-nav], [data-star-sheet], [data-star-sheet] > *, [data-starmap-overlay]:not([data-constellation-tree]) > [data-motion-copy]:not([data-lighthouse-guide]), [data-lighthouse-drawer]:not([data-motion-copy])'
 const ZOOM_FLOOR_GAP = 8
 /** The onboarding cards over the map, and the stage width under which one reaches the pair's lane (`CARD_BAND`). */
 const ONBOARDING_CARDS = '[data-about-you], [data-first-question]'
@@ -403,8 +404,9 @@ export function stackOverCorner(stage: HTMLElement, control: HTMLElement | null,
   control.style.bottom = `${Math.ceil(origin.bottom - below.top + CORNER_STACK_GAP)}px`
   const box = control.getBoundingClientRect()
   const covers = [...stage.querySelectorAll<HTMLElement>(avoid)].some((element) => {
-    const other = element.getBoundingClientRect()
-    return other.width > 0 && other.left < box.right && other.right > box.left && other.top < box.bottom && other.bottom > box.top
+    // Where it belongs: on its way in from another subject it only passes, and what leaves covers nothing.
+    const other = settledBox(element)
+    return other !== null && other.width > 0 && other.left < box.right && other.right > box.left && other.top < box.bottom && other.bottom > box.top
   })
   const topLine = parseFloat(getComputedStyle(stage).getPropertyValue('--starmap-top-line')) || 0
   if (covers || box.top - origin.top < topLine) {
@@ -790,10 +792,10 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       settled() {
         if (groundNow.current !== null) return surfaceRef.current !== null
         engine.finishReveals()
-        return engine.settled
+        return engine.settled && !treeMoments.current?.turning()
       },
       // Under a constellation's ground the canvas goes back to the whole view unseen: no way to anywhere.
-      moving: () => groundNow.current === null && (engine.flying || engine.zoomLevel !== levelShown.current),
+      moving: () => groundNow.current === null && (engine.flying || engine.zoomLevel !== levelShown.current || Boolean(treeMoments.current?.turning())),
       where: (id) => whereRef.current(id),
       take: (id) =>
         groundNow.current !== null
@@ -1370,6 +1372,16 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const treeBehind = guided?.tree || (!treeOff && !markCluster && !treeAside)
   const treeDue = overview && treeBehind
   const treeUp = carouselUp && treeDue
+  // The subjects stand side by side, in the order the switcher has them: the tree, the heading and the phone's switch all go
+  // that way together, whichever way the student came (`subjectOrder`, for the motion's `order`). But where the carousel has
+  // turned over into the other subject by itself (the arrow keys, a swipe), and wherever it is to be seen, they go its way.
+  const [turned, setTurned] = useState<{ to: string; order: readonly string[] }>({ to: subjectId, order: [] })
+  if (turned.to !== subjectId) {
+    const byItself = carousel !== null && subjectOfNebula(map, carousel.regionId) === subjectId
+    const way = byItself ? carousel.way : carouselUp && !treeUp ? (engineRef.current?.wayTo(subjectId) ?? null) : null
+    setTurned({ to: subjectId, order: way === null ? map.subjects.map((s) => s.subjectId) : orderOf(turned.to, subjectId, way) })
+  }
+  const subjectOrder = turned.order
   // The whole map's own layers, once it is known which are up: those there from the first have no entrance, later they come and go.
   const [layersKnown, setLayersKnown] = useState(false)
   if (!layersKnown && (!overview || carousel !== null)) setLayersKnown(true)
@@ -1584,7 +1596,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         {!wide && subjects.length <= 1 && (
           <MotionAside away={!phoneWhole} role="heading" className="min-w-0">
             {phoneWhole && (
-              <span key={subjectId} data-step-dir={stepDir ?? undefined} className="starmap-subject-in flex min-w-0 items-baseline gap-x-1.5">
+              <span className="flex min-w-0 items-baseline gap-x-1.5">
                 <h1 className="m-0 min-w-0 truncate t-title-2">{map.subject.name}</h1>
                 {phoneTally}
               </span>
@@ -1626,18 +1638,21 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     ) : (
       h1
     )
-  // The whole map's name, or the constellation's. From one to the other the camera goes in or out, not along a row: the whole map
-  // is in no `order`, so they only fade. On a phone the whole map's is the switch at the top right, a star's the sheet.
+  // The whole map's name, or the constellation's. From one to the other the camera goes in or out, not along a row: no `order`
+  // has the two, so they only fade. From one subject's whole map to another's it is along theirs. On a phone the whole map's is the switch at the top right, a star's the sheet.
   const headed = level > 1 && (wide || level === 2 || surfaceUp) ? shellNebula : undefined
+  const wholeOf = (subject: string) => `whole:${subject}`
+  /** What the block at the top right is about, for what stands beside it. */
+  const besides = shellNebula?.topicId ?? wholeOf(subjectId)
   const heading = (
     <div ref={regionHeadingRef} className="relative min-w-0">
-      <MotionSwap id={headed?.topicId ?? ''} role="heading" order={regionOrder}>
+      <MotionSwap id={headed?.topicId ?? (wide ? wholeOf(subjectId) : '')} role="heading" order={headed ? regionOrder : subjectOrder.map(wholeOf)}>
         {headed ? (
           <div className="pt-1">
             <RegionHeading map={map} nebulaId={headed.topicId} name={shortNameOf(headed)} fullName={headed.name} wide={wide} onGo={goRegion} titleSlot={regionTitle} planet={islands} />
           </div>
         ) : wide ? (
-          <div key={subjectId} data-step-dir={stepDir ?? undefined} data-subject-heading={subjectId} className="starmap-subject-in flex min-w-0 items-center gap-3.5">
+          <div data-subject-heading={subjectId} className="flex min-w-0 items-center gap-3.5">
             <PlanetGlyph body={subjectPlanet(subjectId, map.subject.name)} size="64px" className="shrink-0" />
             <div className="flex min-w-0 flex-col gap-0.5">
               <h1 className="m-0 t-title-1">{map.subject.name}</h1>
@@ -1673,6 +1688,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         changeLabel={(name) => t('subjects.change', { name })}
         whole={false}
         drop
+        order={subjectOrder}
       />
     ) : null
   // Wide (card 136 follow-up): where you are, at the top right, is the subject switch. On the
@@ -1687,7 +1703,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       changeLabel={(name) => t('subjects.change', { name })}
       whole={level === 1 || !shellNebula}
       room={foldRoom}
-      beside={shellNebula?.topicId ?? ''}
+      beside={besides}
     >
       {headingLeft ? null : heading}
     </SubjectFold>
@@ -1831,7 +1847,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         className="pointer-events-auto flex min-w-0 flex-col items-end gap-2"
       >
         {subjectFold}
-        <MotionGlide id={shellNebula?.topicId ?? ''} role="heading" data-starmap-tools-row data-canvas-keepout={inZone ? '' : undefined} className="flex max-w-full flex-wrap items-center justify-end gap-2">
+        <MotionGlide id={besides} role="heading" data-starmap-tools-row data-canvas-keepout={inZone ? '' : undefined} className="flex max-w-full flex-wrap items-center justify-end gap-2">
           {findTools}
           {statusStrip}
         </MotionGlide>
@@ -1854,8 +1870,10 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             {phoneWhole && (
               <>
                 {switcher}
-                <div key={subjectId} data-step-dir={stepDir ?? undefined} className="starmap-subject-in flex items-baseline gap-x-1.5">
-                  {phoneTally}
+                <div className="relative">
+                  <MotionSwap id={subjectId} role="heading" order={subjectOrder} className="flex items-baseline gap-x-1.5 whitespace-nowrap">
+                    {phoneTally}
+                  </MotionSwap>
                 </div>
               </>
             )}
@@ -2210,6 +2228,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 onMoved={onTreeMoved}
                 onPickChange={onTreePickChange}
                 quiet={guided !== null}
+                order={subjectOrder}
               />
             )}
           </MotionAside>
@@ -2312,6 +2331,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 regionId={carousel.regionId}
                 prevId={carousel.prevId}
                 nextId={carousel.nextId}
+                way={carousel.way}
                 wide={wide}
                 slotY={slotY}
                 onTurn={turn}

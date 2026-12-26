@@ -205,7 +205,8 @@ describe('卡 138 补：星座近景，行星换学科、星座名打开列表',
 
     await user.click(planet)
     expect(planet).toHaveAttribute('aria-expanded', 'true')
-    expect(container.querySelector<HTMLElement>('[data-planet-switcher]')).toBeVisible()
+    // 它是淡入的（MotionAside）。
+    await waitFor(() => expect(container.querySelector<HTMLElement>('[data-planet-switcher]')).toBeVisible())
     expect(index).toHaveAttribute('aria-expanded', 'false')
 
     await user.click(index)

@@ -35,13 +35,44 @@ function still(source: HTMLElement): Still {
   return { element, box: source.getBoundingClientRect(), layer: getComputedStyle(source).zIndex }
 }
 
+type Playing = { element: number; pseudo: string | null; name: string; at: CSSNumberish | null }
+
+/** What runs by itself in `surface` by its styles, and how far each of its drawings has run. */
+function playingIn(surface: HTMLElement, all: readonly Element[]): { styles: Playing[]; drawings: (number | null)[] } {
+  const animations = surface.getAnimations?.({ subtree: true }) ?? []
+  const places = new Map(animations.length > 0 ? all.map((element, index) => [element, index]) : [])
+  const styles = animations.flatMap((animation) => {
+    const effect = animation.effect as KeyframeEffect | null
+    const element = effect?.target ? places.get(effect.target) : undefined
+    return animation instanceof CSSAnimation && element !== undefined ? [{ element, pseudo: effect!.pseudoElement, name: animation.animationName, at: animation.currentTime }] : []
+  })
+  return { styles, drawings: Array.from(surface.querySelectorAll('svg'), (svg) => svg.getCurrentTime?.() ?? null) }
+}
+
+/** The copy's own would all begin again as it is put on the page: they go on from where the surface had them, and what was over stays over. */
+function playOn(copy: HTMLElement, all: readonly Element[], { styles, drawings }: ReturnType<typeof playingIn>) {
+  for (const animation of copy.getAnimations?.({ subtree: true }) ?? []) {
+    const effect = animation.effect as KeyframeEffect | null
+    if (!(animation instanceof CSSAnimation) || !effect?.target) continue
+    const was = styles.find((one) => one.name === animation.animationName && one.pseudo === effect.pseudoElement && all[one.element] === effect.target)
+    if (was) animation.currentTime = was.at ?? 0
+    else animation.cancel()
+  }
+  copy.querySelectorAll('svg').forEach((svg, index) => {
+    const at = drawings[index]
+    if (at) svg.setCurrentTime?.(at)
+  })
+}
+
 /** Takes it while `surface` is still on the page, where it lies and without the motion's own styles. Null with no layout. */
 export function takeCopy(surface: HTMLElement, dims: readonly HTMLElement[]): Copy | null {
   settleWithin(surface)
   const top = still(surface)
   if (!(top.box.width > 0) || !(top.box.height > 0)) return null
   const all = [...dims.map(still), top]
-  const scrolled = [surface, ...surface.querySelectorAll<HTMLElement>('*')].map((element) => element.scrollTop)
+  const parts = [surface, ...surface.querySelectorAll<HTMLElement>('*')]
+  const scrolled = parts.map((element) => element.scrollTop)
+  const playing = playingIn(surface, parts)
   const above: HTMLElement[] = []
   for (let parent = surface.parentElement; parent; parent = parent.parentElement) above.push(parent)
 
@@ -68,9 +99,11 @@ export function takeCopy(surface: HTMLElement, dims: readonly HTMLElement[]): Co
         if (now.left !== box.left) style.left = `${2 * box.left - now.left}px`
         if (now.bottom !== box.bottom) style.bottom = `${window.innerHeight - 2 * box.bottom + now.bottom}px`
       }
-      ;[top.element, ...top.element.querySelectorAll<HTMLElement>('*')].forEach((element, index) => {
+      const copied = [top.element, ...top.element.querySelectorAll<HTMLElement>('*')]
+      copied.forEach((element, index) => {
         if (scrolled[index]) element.scrollTop = scrolled[index]
       })
+      playOn(top.element, copied, playing)
       return true
     },
     remove() {

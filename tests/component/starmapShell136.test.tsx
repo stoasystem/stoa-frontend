@@ -100,9 +100,8 @@ describe('the subjects as planets (card 136)', () => {
     expect(switcher.className).toContain('right-full')
     expect(switcher.className).toContain('w-max')
     expect(switcher).not.toHaveAttribute('data-planet-stacked')
-    // Animated, and not under reduced motion.
-    expect(switcher.className).toContain('starting:opacity-0')
-    expect(switcher.className).toContain('motion-reduce:transition-none')
+    // It fades with the motion of the whole site (`MotionAside`), with no timing of its own.
+    expect(switcher.className).not.toMatch(/transition|starting:/)
 
     await user.keyboard('{Escape}')
     expect(toggle).toHaveAttribute('aria-expanded', 'false')

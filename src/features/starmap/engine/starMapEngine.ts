@@ -256,7 +256,14 @@ export type StarMapEngineOptions = {
 }
 
 /** 卡 138 A：转盘的当前座与前后两座（沿带子，首尾相接，可能是别的学科的）。 */
-export type CarouselState = { regionId: string; prevId: string | null; nextId: string | null }
+export type CarouselState = {
+  regionId: string
+  prevId: string | null
+  nextId: string | null
+  /** 从上一座转到这一座是往哪边：1 往右（下一座那边），-1 往左，0 隔得远直接换过来，或还没转过。 */
+  way: CarouselWay
+}
+export type CarouselWay = 1 | -1 | 0
 
 const CAROUSEL_EASE = cubicBezier(CAROUSEL.turnEase)
 
@@ -272,7 +279,7 @@ type Transition =
       /** Where a flight to a route's choice lands, asked again if the page area changes on the way (`setViewport`). */
       aim?: () => View
     }
-  | { kind: 'crossfade'; startedAt: number; durationMs: number; aim?: () => View }
+  | { kind: 'crossfade'; startedAt: number; durationMs: number; aim?: () => View; drawn?: true }
 
 type Pointer = { x: number; y: number }
 
@@ -602,6 +609,8 @@ export class StarMapEngine {
   /** 学生自己转过转盘（换学科时清掉）：之后等着点亮的星不再把它转走。 */
   private carouselTurned = false
   private carouselSent = ''
+  /** 上次告诉页面的是第几座。 */
+  private carouselSentAt = -1
   /** 这一帧的转盘效果（1 = 完整转盘，0 = 没有），以及按天区的样子，交给渲染器。 */
   private carouselAmount = 0
   private carousel = { shown: new Uint8Array(0), scale: new Float32Array(0), alpha: new Float32Array(0), blur: new Float32Array(0), ox: new Float32Array(0), oy: new Float32Array(0) }
@@ -1327,7 +1336,16 @@ export class StarMapEngine {
     const from = this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion()
     if (from < 0) return
     this.carouselTurned = true
-    this.turnTo(ringNeighbour(Array.from(this.regionCx), from, dir))
+    this.turnOver(ringNeighbour(Array.from(this.regionCx), from, dir))
+  }
+
+  /** 学生自己把转盘转到第 n 座：转进了另一科，起步时就告诉页面，页头与星座树和转盘一起走，不等它停下。 */
+  private turnOver(n: number): void {
+    this.turnTo(n)
+    const subjectId = this.turnGoal === n ? this.skyGalaxies[this.nebulaGalaxy[n]]?.subjectId : undefined
+    if (this.target.layer !== 'map' || subjectId === undefined || subjectId === this.centred) return
+    this.centred = subjectId
+    this.options.onCentreGalaxy?.(subjectId)
   }
 
   /** 卡 138 A：转盘转到这个星座区；不在当前天空里不动。在第 2、3 级时一并退回第 1 级。 */
@@ -1443,7 +1461,7 @@ export class StarMapEngine {
     if (index >= 0 && this.carouselOn()) {
       // 卡 138 A：键盘落到一个星座区上，转盘转到它。
       this.carouselTurned = true
-      if (index !== (this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion())) this.turnTo(index)
+      if (index !== (this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion())) this.turnOver(index)
     } else if (index >= 0 && this.scene && this.target.layer !== 'star' && this.viewport.width > 0) {
       const nebula = this.scene.nebulae[index]
       const t = transformOf(this.view, this.viewport, this.bounds)
@@ -2472,6 +2490,23 @@ export class StarMapEngine {
     return first >= 0 ? first : Math.max(0, near)
   }
 
+  /** 从第 m 座转到第 n 座是往哪边：环上近的那边；隔得远直接换（`turnTo` 的 `jumpSlots`），没有方向。 */
+  private wayBetween(m: number, n: number): CarouselWay {
+    if (m < 0 || n < 0 || m === n || m >= this.regionCx.length || this.carouselStep <= 0) return 0
+    const to = this.regionCx[n]
+    const by = to - nearestCopy(this.regionCx[m], to, this.wrap)
+    return Math.abs(by) > CAROUSEL.jumpSlots * this.carouselStep ? 0 : by > 0 ? 1 : -1
+  }
+
+  /** 地址换到这一科时，转盘会往哪边转过去（`setData`）；没有转盘为 null。 */
+  wayTo(subjectId: string): CarouselWay | null {
+    if (!this.map || this.carouselStep <= 0) return null
+    const wish = this.carouselWish
+    const n = this.carouselRegionFor(subjectId)
+    this.carouselWish = wish
+    return this.wayBetween(this.carouselCentre(), n)
+  }
+
   /** 卡 138 A：转到第 n 座。近处 0.5 秒缓出地转过去；隔得远直接换（交叉淡入）；减少动态效果时直接换。 */
   private turnTo(n: number): void {
     if (!this.map || n < 0 || n >= this.nebulaIds.length || this.viewport.width === 0) return
@@ -2481,6 +2516,9 @@ export class StarMapEngine {
     if (!this.drewFirstFrame || !this.policy.inertia) {
       this.view = to
       this.transition = null
+    } else if (this.transition?.kind === 'crossfade' && !this.transition.drawn) {
+      // 同一下里又改去另一座（换到一科，那科有星等着点亮）：还是同一次交叉淡入，只是淡入的是这一座。
+      this.view = to
     } else if (Math.abs(to.cx - this.view.cx) > CAROUSEL.jumpSlots * this.carouselStep) {
       this.renderer.snapshot()
       this.transition = { kind: 'crossfade', startedAt: this.now(), durationMs: this.policy.layerMs }
@@ -2514,7 +2552,7 @@ export class StarMapEngine {
       return
     }
     const near = this.nearestRegion()
-    this.turnTo(near !== from ? near : ringNeighbour(Array.from(this.regionCx), from, offset > 0 ? 1 : -1))
+    this.turnOver(near !== from ? near : ringNeighbour(Array.from(this.regionCx), from, offset > 0 ? 1 : -1))
   }
 
   /** 卡 138 A：转盘正中的那座（页面信息卡、标题写的就是它），没有为 -1。 */
@@ -2544,11 +2582,13 @@ export class StarMapEngine {
             regionId: this.nebulaIds[n],
             prevId: xs.length > 1 ? this.nebulaIds[ringNeighbour(xs, n, -1)] : null,
             nextId: xs.length > 1 ? this.nebulaIds[ringNeighbour(xs, n, 1)] : null,
+            way: this.wayBetween(this.carouselSentAt, n),
           }
         : null
     const key = state ? `${state.regionId}|${state.prevId}|${state.nextId}` : ''
     if (key === this.carouselSent) return
     this.carouselSent = key
+    this.carouselSentAt = n
     listener(state)
   }
 
@@ -3121,7 +3161,7 @@ export class StarMapEngine {
       if (n < 0) return
       const centre = this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion()
       this.carouselTurned = true
-      if (n !== centre) this.turnTo(n)
+      if (n !== centre) this.turnOver(n)
       else if (!this.options.onOpenCluster?.(this.nebulaIds[n])) this.request({ layer: 'nebula', nebulaId: this.nebulaIds[n] }, 'fly')
       return
     }
@@ -3246,6 +3286,7 @@ export class StarMapEngine {
         moving = t < 1
       } else {
         crossfade = 1 - t
+        this.transition.drawn = true
       }
       if (t >= 1) {
         this.transition = null
