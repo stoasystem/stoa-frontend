@@ -233,8 +233,9 @@ export function MapGuide({ guide, place, hidden = false, subjectName, nextStar, 
   useEffect(() => {
     if (!pending) return
     let times = 0
-    let timer: number | undefined
     const look = () => {
+      // Behind another tab the map gets no frame and nobody reads the words: that time does not count.
+      if (pageHidden()) return
       times += 1
       // The address is new at once; the screen it is for, only when React has it ready. Where the address stays (a path
       // found is on screen, and the student close to its stars), the map flies there first.
@@ -244,14 +245,14 @@ export function MapGuide({ guide, place, hidden = false, subjectName, nextStar, 
       press(null)
       expect(null)
     }
-    // Behind another tab the map gets no frame and nobody reads the words: that time does not count, and the student
-    // back, the screen has the whole wait to come in.
-    const wait = (away: boolean) => {
+    // The timer goes on while the student is away: a page thawed or out of the back/forward cache may never hear that
+    // they are back. Where it does, the screen has the whole wait to come in.
+    let timer = window.setInterval(look, LED_NOWHERE_MS)
+    const unwatch = onPageVisibility((away) => {
+      if (away) return
       window.clearInterval(timer)
-      if (!away) timer = window.setInterval(look, LED_NOWHERE_MS)
-    }
-    wait(pageHidden())
-    const unwatch = onPageVisibility(wait)
+      timer = window.setInterval(look, LED_NOWHERE_MS)
+    })
     return () => {
       unwatch()
       window.clearInterval(timer)

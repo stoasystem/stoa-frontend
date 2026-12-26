@@ -402,11 +402,11 @@ describe('a screen slow to come', () => {
     vi.useRealTimers()
     act(() => screens.open())
   }
-  /** The student turns to another tab, or back to this one. */
-  const turnAway = (away: boolean) => {
+  /** The student turns to another tab, or back to this one; `told`: the page hears of it. */
+  const turnAway = (away: boolean, told = true) => {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => away })
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (away ? 'hidden' : 'visible') })
-    act(() => void document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+    if (told) act(() => void document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
   }
   afterEach(() => {
     window.history.replaceState(null, '', '/')
@@ -678,6 +678,55 @@ describe('a screen slow to come', () => {
     words.stop()
     expect(words.steps).toEqual(['map.back', 'map.lighthouse', 'map.back'])
     link.removeEventListener('click', stay, true)
+  }, 40_000)
+
+  it('the press led nowhere and the tab left, the page never told the student is back: the words are back all the same, and stay', async () => {
+    await closeOnAFoundPath()
+    const stay = (event: Event) => {
+      event.preventDefault()
+      event.stopPropagation()
+    }
+    const words = said()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+    const link = q('[data-starmap-map-link]')!
+    link.addEventListener('click', stay, true)
+    press('data-guide-next')
+    await pass(1000)
+    turnAway(true)
+    await pass(30_000)
+    expect(step()).toBe('map.lighthouse')
+    // As a page thawed or out of the back/forward cache may be: visible, and no event for it.
+    turnAway(false, false)
+    await pass(8000)
+    expect(step()).toBe('map.back')
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: null })
+    await pass(8000)
+    words.stop()
+    expect(words.steps).toEqual(['map.back', 'map.lighthouse', 'map.back'])
+    link.removeEventListener('click', stay, true)
+  }, 40_000)
+
+  it('that comes while the tab is left: the words are answered once, and stay when the student is back', async () => {
+    mount({ browser: true })
+    await walkTo('map.back')
+    await settle()
+    const words = said()
+    hold()
+    press('data-guide-next')
+    expect(window.location.pathname).toBe('/map/math')
+    await pass(1000)
+    turnAway(true)
+    await pass(10_000)
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: 6 })
+    arrive()
+    await waitFor(() => expect(useGuideStore.getState()).toMatchObject({ run: { index: 6 }, coming: null }), { timeout: 8000 })
+    vi.useFakeTimers()
+    turnAway(false)
+    await pass(10_000)
+    vi.useRealTimers()
+    words.stop()
+    expect(words.steps).toEqual(['map.back', 'map.lighthouse'])
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 6 }, coming: null })
   }, 40_000)
 
   it('a flight that never ends, the tab left on the way: only the time on the page counts, and gives the words back in the end', async () => {
