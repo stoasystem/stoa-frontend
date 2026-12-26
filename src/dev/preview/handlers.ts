@@ -495,9 +495,13 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
   // The stars around one in full (#503).
   ['GET', '/practice/knowledge-map/stars', async ({ query }) =>
     (await import('@/dev/preview/lighting')).demoKnowledgeStars(pageStarCount(), query.get('around'))],
-  ['GET', '/practice/:subjectId/:topicId/roadmap', ({ params }) => {
+  // Under its own topic, or the one the demo sky has gathered its point into.
+  ['GET', '/practice/:subjectId/:topicId/roadmap', async ({ params }) => {
     const { roadmap } = demoChapterNow()
-    return params.subjectId === roadmap.subjectId && params.topicId === roadmap.topicId ? roadmap : null
+    if (params.subjectId !== roadmap.subjectId) return null
+    if (params.topicId === roadmap.topicId) return roadmap
+    const sky = (await import('@/dev/preview/lighting')).demoKnowledgeMap(pageStarCount(), 'skeleton')
+    return sky.stars.some((star) => star.nebulaId === params.topicId && roadmap.units.some((unit) => unit.id === star.unitId)) ? roadmap : null
   }],
   ['GET', '/practice/lessons/:lessonId', ({ params }) =>
     // The grid drawing samples (#744) are a lesson of their own, outside the chapter.
