@@ -77,3 +77,25 @@ export function routesFrom(regions: readonly Region[]): SubjectRoute[] {
     }
   })
 }
+
+/**
+ * The one way through a whole subject, for what comes next in it: route by route and by the numbers, but what a
+ * constellation needs on another route comes right before it, with what stands before that on its own route. So no
+ * number is skipped on a route, and nothing comes before something it needs.
+ */
+export function needsFirst(regions: readonly Region[]): string[] {
+  const needs = new Map(regions.map((region) => [region.regionId, tableNeeds(region)]))
+  const numbered = routesFrom(regions).map(({ regionIds }) => regionIds)
+  for (const ids of numbered) ids.forEach((id, i) => i > 0 && needs.get(id)!.unshift(ids[i - 1]))
+  const place = new Map(numbered.flat().map((id, i) => [id, i]))
+  const seen = new Set<string>()
+  const out: string[] = []
+  const visit = (id: string) => {
+    if (seen.has(id) || !place.has(id)) return
+    seen.add(id)
+    for (const need of [...needs.get(id)!].sort((a, b) => (place.get(a) ?? 0) - (place.get(b) ?? 0))) visit(need)
+    out.push(id)
+  }
+  numbered.flat().forEach(visit)
+  return out
+}
