@@ -86,15 +86,17 @@ describe('the folded tree', () => {
     expect(open.nodes.map((node) => [node.id, node.from])).toEqual(tree.map((node) => [node.id, node.parent]))
   })
 
-  it('puts the horizon chapters last, those whose constellations are drawn', () => {
-    const placed = foldTree(tree, () => 'view', false, [
+  it('puts the horizon chapters last, those with a constellation drawn here or in view on another route', () => {
+    const placed = foldTree(tree, (id) => (id === 'missing' ? 'folded' : 'view'), false, [
       { id: 'horizon-a', zoneIds: ['far'] },
       { id: 'horizon-b', zoneIds: ['far', 'missing'] },
       { id: 'horizon-none', zoneIds: ['missing'] },
+      { id: 'horizon-c', zoneIds: ['missing', 'elsewhere'] },
     ])
     expect(placed.nodes.slice(tree.length).map((node) => [node.id, node.band])).toEqual([
       ['horizon-a', 'horizon'],
       ['horizon-b', 'horizon'],
+      ['horizon-c', 'horizon'],
     ])
   })
 })

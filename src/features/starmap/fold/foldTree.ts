@@ -9,7 +9,8 @@
  * route is drawn whole, the folded ones marked as presumed.
  *
  * They stay in the order given, the one they are learnt in; the planets are put
- * on their orbits from it (`orbitLayout.ts`). The horizon chapters come last.
+ * on their orbits from it (`orbitLayout.ts`). The horizon chapters come last: each while one of its
+ * constellations is drawn, here or, not being folded, on the route it is on.
  */
 import type { ConstellationBand } from '@/features/starmap/fold/constellationFold'
 
@@ -47,6 +48,6 @@ export function foldTree(
   }
   const nodes: PlacedNode[] = shown.map((node) => ({ id: node.id, from: fromOf(node), band: bandOf(node.id) }))
   const drawnIds = new Set(shown.map((node) => node.id))
-  for (const { id, zoneIds } of horizons) if (zoneIds.some((zone) => drawnIds.has(zone))) nodes.push({ id, from: null, band: 'horizon' })
+  for (const { id, zoneIds } of horizons) if (zoneIds.some((zone) => drawnIds.has(zone) || (!byId.has(zone) && bandOf(zone) !== 'folded'))) nodes.push({ id, from: null, band: 'horizon' })
   return { nodes, folded: folded.length }
 }
