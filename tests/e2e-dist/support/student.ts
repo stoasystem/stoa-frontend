@@ -44,6 +44,10 @@ export class StudentWorld {
   secondStar = false
   /** The map has two constellations of the app's own table as well, side by side. */
   neighbours = false
+  /** Physics (one route) and English (two) are on the map after mathematics; "Sine" is needed for "Oscillations" in physics. */
+  otherSubjects = false
+  /** One of the stars of `neighbours` is lit, by its unit id, and has not lit up on the map yet. */
+  neighbourLit = ''
   readonly conversations = new Map<string, Conversation>()
   readonly commands = new Map<string, Command>()
   /** Answers finish on their own after this many reads of their progress, unless held. */
@@ -324,8 +328,15 @@ export class StudentWorld {
       { topicId: 'math-circles-similarity-trig', name: 'Circles and trigonometry', stars: ['Circles', 'Similarity', 'Sine'] },
       { topicId: 'math-analytic-geometry', name: 'Line and circle equations', stars: ['Line equations', 'Circle equations'] },
     ]
-    const beside = () => (this.neighbours ? neighbours : [])
-    const neighbourStars = () => beside().flatMap(({ topicId, stars }) => stars.map((name, order) => ({ ...adding, unitId: name.toLowerCase().replace(' ', '-'), name, nebulaId: topicId, order })))
+    const others = [
+      { subjectId: 'physics', topicId: 'physics-forces', name: 'Forces', stars: ['Speed', 'Newton'] },
+      { subjectId: 'physics', topicId: 'physics-waves-sound-light', name: 'Waves and light', stars: ['Oscillations', 'Light'] },
+      { subjectId: 'english', topicId: 'english-verbs', name: 'Tenses', stars: ['Present simple', 'Past simple'] },
+      { subjectId: 'english', topicId: 'english-food', name: 'Food', stars: ['Fruit'] },
+    ]
+    const beside = () => [...(this.neighbours ? neighbours.map((one) => ({ subjectId: 'math', ...one })) : []), ...(this.otherSubjects ? others : [])]
+    const galaxies = () => ['physics', 'english'].filter(() => this.otherSubjects).map((subjectId) => ({ subjectId, name: subjectId === 'physics' ? 'Physics' : 'English', lit: 0, total: others.filter((one) => one.subjectId === subjectId).flatMap((one) => one.stars).length, enrolled: true }))
+    const neighbourStars = () => beside().flatMap(({ topicId, stars }) => stars.map((name, order) => ({ ...adding, unitId: name.toLowerCase().replace(' ', '-'), name, nebulaId: topicId, order }))).map((star) => (star.unitId === this.neighbourLit ? { ...star, state: 'lit', progress: 1, litAt: '2026-09-29T08:00:00Z', litAtSource: 'observed', unmetExercises: 0 } : star))
     this.backend.on('GET', '/practice/review/summary', ({ headers }) =>
       headers.authorization === `Bearer ${ACCESS_TOKEN}` ? { status: 200, body: this.reviewSummary } : { status: 401, body: { detail: 'Not authenticated' } },
     )
@@ -350,12 +361,12 @@ export class StudentWorld {
       body: {
         view: 'skeleton',
         subjectId: 'math',
-        galaxies: [{ subjectId: 'math', name: 'Mathematics', lit: 0, total: 1, enrolled: true }],
-        nebulae: [{ topicId: 'fractions', name: 'Fractions', order: 0, subjectId: 'math' }, ...beside().map(({ topicId, name }, i) => ({ topicId, name, order: i + 1, subjectId: 'math' }))],
+        galaxies: [{ subjectId: 'math', name: 'Mathematics', lit: 0, total: 1, enrolled: true }, ...galaxies()],
+        nebulae: [{ topicId: 'fractions', name: 'Fractions', order: 0, subjectId: 'math' }, ...beside().map(({ topicId, name, subjectId }, i) => ({ topicId, name, order: i + 1, subjectId }))],
         stars: [graded(), ...(this.secondStar ? [adding] : []), ...neighbourStars()],
-        prerequisites: [],
+        prerequisites: this.otherSubjects && this.neighbours ? [{ from: 'sine', to: 'oscillations' }] : [],
         summary: { lit: this.starLit ? 1 : 0, total: 1, streakDays: 0, score: 0 },
-        ...(this.starLit && !this.starSeenLit ? { unacknowledgedLit: ['reducing'] } : {}),
+        ...((this.starLit || this.neighbourLit) && !this.starSeenLit ? { unacknowledgedLit: [this.neighbourLit || 'reducing'] } : {}),
       },
     }))
     this.backend.on('POST', '/practice/knowledge-map/acknowledged-lit', ({ body }) => {
