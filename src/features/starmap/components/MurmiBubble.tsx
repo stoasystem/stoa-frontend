@@ -383,7 +383,7 @@ export function MurmiBubble({
       const lost = !active || active === document.body || (root !== null && root.contains(active))
       if (lost && root) {
         const stage = root.parentElement
-        const link = [...(stage?.querySelectorAll<HTMLElement>('[data-unit]:not([data-motion-copy] *)') ?? [])].find((candidate) => candidate.dataset.unit === unitId)
+        const link = [...(stage?.querySelectorAll<HTMLElement>('[data-unit]:not([data-motion-copy] *, [data-motion-swap="out"] *)') ?? [])].find((candidate) => candidate.dataset.unit === unitId)
         ;(link ?? stage)?.focus({ preventScroll: true })
       }
       dismissRef.current()

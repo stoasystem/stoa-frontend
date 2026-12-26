@@ -1899,9 +1899,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         onKeyDown={onKeyDown}
       >
         <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 block h-full w-full" />
-        {/* Under the tree, and under a ground opened from it: the canvas's own constellations are not to be seen between the two. */}
+        {/* Under the tree and under a ground: the canvas's own constellations are not to be seen between one picture and the next. */}
         {layersKnown && (
-          <MotionAside key={settled} away={!treeUp && !(surfaceUp && treeBehind)} role="heading" aria-hidden="true" data-starmap-tree-sky className="starmap-tree pointer-events-none absolute inset-x-0" style={{ top: treeBand.top, height: Math.max(0, treeBand.bottom - treeBand.top) }} />
+          <MotionAside key={settled} away={!treeUp && !surfaceUp} role="cover" aria-hidden="true" data-starmap-tree-sky className="starmap-tree pointer-events-none absolute inset-x-0" style={{ top: treeBand.top, height: Math.max(0, treeBand.bottom - treeBand.top) }} />
         )}
         <MotionAside key={`ground-${settled}`} away={!surfaceUp} role="scene" data-starmap-ground className="absolute inset-0">
           {surfaceUp && shellNebula && (
@@ -1909,6 +1909,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
               handle={surfaceRef}
               map={map}
               nebulaId={groundId}
+              order={regionOrder}
               name={shellNebula.name}
               selectedId={currentStar?.unitId ?? marked ?? null}
               showId={target.layer === 'nebula' ? (target.whole?.star ?? null) : null}

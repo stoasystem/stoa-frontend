@@ -93,6 +93,20 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+describe('on to another constellation after a landing', () => {
+  it('nothing is landed on again, and the vehicles of the new ground bob', () => {
+    const { container, again, onLanded, flying } = surface({ id: 'here' })
+    turnTo(9999)
+    const [vehicle] = live('bob')
+    again({ id: 'there', places: PLACES.map((place) => ({ ...place, id: `${place.id}2` })), currentId: 'b2', selectedId: null })
+    expect(flying()).toBe(false)
+    expect(onLanded).toHaveBeenCalledOnce()
+    expect(container.querySelectorAll('[data-motion-swap="in"] [data-landing-part="craft"]')).toHaveLength(1)
+    expect(live('bob')).toHaveLength(1)
+    expect(live('bob')[0]).not.toBe(vehicle)
+  })
+})
+
 describe('without a landing', () => {
   it('nothing plays, nothing is added and nothing is said', () => {
     const { container, onLanded } = surface({ landing: undefined })

@@ -7,7 +7,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { onPageVisibility } from '@/lib/attention'
-import { canPlay, keepMoving, playSequence, whenCopied } from '@/motion'
+import { canPlay, playSequence, whenCopied } from '@/motion'
 
 const PLACE = '.planet-surface__place'
 
@@ -105,12 +105,6 @@ export function useLanding(root: RefObject<HTMLElement | null>, landing: boolean
     told.current = true
     tell.current?.()
   }, [landing, flying])
-
-  // Landed: the vehicles go on bobbing where they are.
-  useEffect(() => {
-    if (!landing || flying || reduced || !root.current) return
-    return keepMoving('bob', root.current.querySelectorAll('[data-landing-part="craft"]'))
-  }, [landing, flying, reduced, root])
 
   return flying
 }

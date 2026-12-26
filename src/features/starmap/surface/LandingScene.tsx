@@ -5,15 +5,17 @@
  * nothing again; at the end the ground in one piece, ready underneath, is all
  * that is left. What moves when is the `landing` of `src/motion`.
  */
-import { memo, useId, type CSSProperties, type ReactNode } from 'react'
+import { memo, useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import { planetOf } from '@/features/solarSystem/subjectPlanet'
+import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { Cloud, tone } from '@/features/starmap/surface/art/bits'
 import { linePath } from '@/features/starmap/surface/geometry/curve'
 import { randomFrom } from '@/features/starmap/surface/geometry/random'
 import type { LandShape, SurfaceGeometry } from '@/features/starmap/surface/geometry/types'
 import { Craft, Land, SurfaceAloft, SurfaceGround } from '@/features/starmap/surface/SurfaceGround'
 import type { SurfacePlanet } from '@/features/starmap/surface/themes'
+import { keepMoving } from '@/motion'
 
 type Part = 'globe' | 'rays' | 'cloud' | 'space' | 'ground' | 'land' | 'late' | 'craft'
 
@@ -101,9 +103,10 @@ export function LandingGround({ planet, geometry, screen, routes }: GroundProps 
   const { width, height, lands, legs, grain } = geometry
   const whole = { width, height, viewBox: `0 0 ${width} ${height}`, fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, focusable: false } as const
   return (
-    <div className="planet-landing" data-landing-part="ground" aria-hidden="true" style={{ height, transformOrigin: `50% ${screen / 2}px` }}>
+    <div className="planet-landing" data-landing-part="ground" data-archipelago={geometry.archipelago || undefined} aria-hidden="true" style={{ height, transformOrigin: `50% ${screen / 2}px` }}>
       <svg className="planet-landing__piece" {...whole}>
-        <SurfaceGround planet={planet} geometry={geometry} only="sea" />
+        <SurfaceGround planet={planet} geometry={geometry} only="planet" />
+        <SurfaceGround planet={planet} geometry={geometry} only="water" />
       </svg>
       {lands.map((land, i) => (
         <Rising key={i} planet={planet} land={land} geometry={geometry} index={i} />
@@ -129,8 +132,15 @@ export function LandingGround({ planet, geometry, screen, routes }: GroundProps 
 
 /** The vehicles, each a drawing of its own from the start: they go on bobbing after the landing. */
 export const Crafts = memo(function Crafts({ planet, geometry, flying }: GroundProps & { flying: boolean }) {
+  const root = useRef<HTMLDivElement>(null)
+  const reduced = usePrefersReducedMotion()
+  // Landed, they go on bobbing where they are: those of a ground being left too, until it is gone.
+  useEffect(() => {
+    if (flying || reduced || !root.current) return
+    return keepMoving('bob', root.current.querySelectorAll('[data-landing-part="craft"]'))
+  }, [flying, reduced, geometry])
   return (
-    <div className="planet-landing" data-landing-part={flying ? 'late' : undefined} aria-hidden="true" style={{ height: geometry.height }}>
+    <div ref={root} className="planet-landing" data-landing-part={flying ? 'late' : undefined} aria-hidden="true" style={{ height: geometry.height }}>
       {geometry.vehicles.map((vehicle) => (
         <Piece key={`${vehicle.x} ${vehicle.y}`} part="craft" x={Math.round(vehicle.x)} y={Math.round(vehicle.y)}>
           <Craft planet={planet} vehicle={vehicle} />

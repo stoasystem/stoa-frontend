@@ -1,10 +1,10 @@
-import { memo, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { memo, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useMediaQuery } from '@/hooks/layout/useMediaQuery'
 import { BeforeChange } from './BeforeChange'
 import { reducedMs } from './paint'
 import { createProgress } from './progress'
 import { swapRole, type SwapRole } from './roles'
-import { carry } from './settledBox'
+import { carry, type Pivot } from './settledBox'
 import { whenCopied } from './settle'
 import { mix } from './shape'
 import { seen, shown, UNSEEN } from './words'
@@ -28,23 +28,35 @@ type Path = { x: number; from: number; to: number; since: number; until: number 
 /** The one there now, when it came to be that, and what it is told when another takes over from it. */
 type Lead = { at: number; one: { progress: ReturnType<typeof createProgress>; path: { current: Path }; relieved: boolean } | null }
 
-function Layer({ lead, live, first, way, role, onGone, onElement, className, children }: { lead: { current: Lead }; live: boolean; first: boolean; way: Way; role: SwapRole; onGone: () => void; onElement: (element: HTMLElement | null) => void; className?: string; children: ReactNode }) {
+function Layer({ lead, live, first, way, role, pivot, onGone, onElement, className, children }: { lead: { current: Lead }; live: boolean; first: boolean; way: Way; role: SwapRole; pivot?: Pivot; onGone: () => void; onElement: (element: HTMLElement | null) => void; className?: string; children: ReactNode }) {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const element = useRef<HTMLDivElement>(null)
   const gone = useRef(onGone)
   const path = useRef<Path>({ x: 0, from: 0, to: 0, since: 0, until: 1 })
+  const round = useRef(pivot)
+  const leaving = useRef(!live)
+  // The role is the same for good: what follows is worked out once.
+  const { after = UNSEEN, sweep, big } = swapRole(role)
+  /** How far along the way it is: with a `sweep` all of the way, unseen or not, so that the two keep step. */
+  const along = (value: number) => (sweep === undefined ? shown(value, after) : value)
+  const place = (x: number) => carry(element.current, x, 0, round.current)
   const [progress] = useState(() => {
     const paint = () => {
       const { from, to, since, until } = path.current
-      const at = since === until ? 1 : (shown(progress.value) - since) / (until - since)
+      const at = since === until ? 1 : (along(progress.value) - since) / (until - since)
       path.current.x = mix(from, to, at)
-      element.current?.style.setProperty('opacity', seen(progress.value))
-      carry(element.current, path.current.x, 0)
+      element.current?.style.setProperty('opacity', seen(progress.value, after))
+      place(path.current.x)
     }
     const progress = createProgress({
-      onFrame: paint,
+      onFrame: () => {
+        paint()
+        // Not to be seen any more: gone, however far it still has to go.
+        if (leaving.current && progress.value <= after) gone.current()
+      },
       onArrive: () => {
         paint()
+        element.current?.style.removeProperty('will-change')
         if (progress.value === 0) gone.current()
       },
     })
@@ -56,6 +68,8 @@ function Layer({ lead, live, first, way, role, onGone, onElement, className, chi
   useLayoutEffect(() => {
     gone.current = onGone
     latestWay.current = way
+    round.current = pivot
+    leaving.current = !live
   })
   // What leaves leaves its ids to what comes; back again, it has them back.
   useLayoutEffect(() => {
@@ -69,7 +83,7 @@ function Layer({ lead, live, first, way, role, onGone, onElement, className, chi
   }, [live])
   useLayoutEffect(() => {
     const goal = live ? 1 : 0
-    const { words, shift, run = 0 } = swapRole(role)
+    const { words, shift, run = 0, under } = swapRole(role)
     const before = lead.current.one
     let speed = progress.speed
     if (live && before !== own) {
@@ -90,27 +104,30 @@ function Layer({ lead, live, first, way, role, onGone, onElement, className, chi
       gone.current()
       return
     }
+    if (live && under) progress.hold(1)
     if (progress.value === goal && !progress.running) {
-      element.current?.style.setProperty('opacity', seen(goal))
+      element.current?.style.setProperty('opacity', seen(goal, after))
       return
     }
     // With no layout there is nothing to see: there at once.
-    const laidOut = (element.current?.parentElement?.getBoundingClientRect().width ?? 0) > 0
+    const width = element.current?.parentElement?.getBoundingClientRect().width ?? 0
+    const laidOut = width > 0
     // Nor of one sent away again before it was ever seen: changed many times in a row, they do not pile up.
-    if (!laidOut || (!live && progress.value <= UNSEEN)) {
+    if (!laidOut || (!live && progress.value <= after)) {
       progress.hold(goal)
       element.current?.style.setProperty('opacity', live ? '' : '0')
-      carry(element.current, 0, 0)
+      place(0)
       if (!live) gone.current()
       return
     }
-    const by = reducedMotion ? 0 : latestWay.current * shift
-    const since = shown(progress.value)
+    const by = reducedMotion ? 0 : latestWay.current * (sweep === undefined ? shift : sweep * width)
+    const since = along(progress.value)
     // Not seen yet, it comes from the other side; else on from where it is.
     const from = live && since === 0 ? -by : path.current.x
     path.current = { x: from, from, to: live ? 0 : by, since, until: goal }
-    element.current?.style.setProperty('opacity', seen(progress.value))
-    carry(element.current, from, 0)
+    element.current?.style.setProperty('opacity', seen(progress.value, after))
+    if (big) element.current?.style.setProperty('will-change', 'transform, opacity')
+    place(from)
     progress.to(goal, reducedMotion ? { linear: reducedMs() } : live ? words.come : words.go, speed)
     return () => progress.halt()
   }, [live, lead, own, progress, role, reducedMotion])
@@ -122,6 +139,7 @@ function Layer({ lead, live, first, way, role, onGone, onElement, className, chi
         () => {
           progress.hold(live ? 1 : 0)
           element.current?.style.setProperty('opacity', live ? '' : '0')
+          element.current?.style.removeProperty('will-change')
           carry(element.current, 0, 0)
           if (!live) gone.current()
         },
@@ -171,8 +189,11 @@ function keepInPlace(element: HTMLElement, was: DOMRect) {
  *
  * Changed again and again faster than it can be seen (the role's `run`), each
  * takes over from the last where that had got to, and the last is gone at once.
+ *
+ * `pivot`: with a role that has a `sweep`, the way goes round this point.
+ * `scroller`: what scrolls it. Scrolled elsewhere for the new one, the old one stays where it was seen.
  */
-export function MotionSwap({ id, role = 'companion', order, className, children }: { id: string; role?: SwapRole; order?: readonly string[]; className?: string; children: ReactNode }) {
+export function MotionSwap({ id, role = 'companion', order, pivot, scroller, className, children }: { id: string; role?: SwapRole; order?: readonly string[]; pivot?: Pivot; scroller?: RefObject<HTMLElement | null>; className?: string; children: ReactNode }) {
   // The one there now first, then those on their way out.
   const [{ ids, way }, setNow] = useState<{ ids: string[]; way: Way }>({ ids: [id], way: 0 })
   const [first] = useState(id)
@@ -185,21 +206,46 @@ export function MotionSwap({ id, role = 'companion', order, className, children 
   const live = useRef(id)
   const lead = useRef<Lead>({ at: -Infinity, one: null })
   const were = useRef<[string, DOMRect][]>([])
+  /** Where each that leaves was pinned, and how far its scroller had gone then. */
+  const pinned = useRef(new Map<HTMLElement, { top: number; at: number }>())
+  const [hold] = useState(() => () => {
+    const now = scroller?.current?.scrollTop ?? 0
+    for (const [element, { top, at }] of pinned.current) if (now !== at) element.style.top = `${top + now - at}px`
+  })
   // With every render, not only its own change: what leaves stays there too when something else moves the place it stood in.
   useLayoutEffect(() => {
     live.current = id
     for (const [each, was] of were.current) {
       const element = elements.current.get(each)
-      if (element && each !== id) keepInPlace(element, was)
+      if (element && each !== id) {
+        keepInPlace(element, was)
+        if (scroller) pinned.current.set(element, { top: Number.parseFloat(element.style.top) || 0, at: scroller.current?.scrollTop ?? 0 })
+      }
       // Back in the flow, as wide as that makes it.
-      else element?.style.removeProperty('width')
+      else if (element) {
+        element.style.removeProperty('width')
+        pinned.current.delete(element)
+      }
     }
     were.current = []
   })
+  const leaving = ids.length > 1
+  useLayoutEffect(() => {
+    const element = scroller?.current
+    const pins = pinned.current
+    if (!leaving || !element) return
+    // Told before the next frame is drawn.
+    element.addEventListener('scroll', hold, { passive: true })
+    return () => {
+      element.removeEventListener('scroll', hold)
+      pins.clear()
+    }
+  }, [leaving, scroller, hold])
   return (
     <>
       <BeforeChange
         take={() => {
+          hold()
           if (live.current !== id || ids.length > 1) were.current = Array.from(elements.current, ([each, element]) => [each, element.getBoundingClientRect()])
         }}
       />
@@ -211,6 +257,7 @@ export function MotionSwap({ id, role = 'companion', order, className, children 
           first={each === first && ids.length === 1}
           way={way}
           role={role}
+          pivot={pivot}
           className={className}
           onGone={() => setNow((now) => ({ ...now, ids: now.ids.filter((one) => one !== each || one === now.ids[0]) }))}
           onElement={(element) => {

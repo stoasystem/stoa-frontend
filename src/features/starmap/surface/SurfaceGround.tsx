@@ -60,8 +60,14 @@ export const Land = memo(function Land({ planet, land, grain }: { planet: Surfac
   )
 })
 
-/** `only`: one layer of it. While landing the land is between them, on its way up. */
-export const SurfaceGround = memo(function SurfaceGround({ planet, geometry, only }: GroundProps & { only?: 'sea' | 'tufts' | 'night' }) {
+/**
+ * One layer of it, from below: `planet` is the same wherever on it one stands,
+ * and so is the `night` side over all of it; `water`, `land` and `tufts` are
+ * the constellation's own. The first and the last stay while those go by.
+ */
+export type GroundLayer = 'planet' | 'water' | 'land' | 'tufts' | 'night'
+
+export const SurfaceGround = memo(function SurfaceGround({ planet, geometry, only }: GroundProps & { only: GroundLayer }) {
   const clip = `ground-${useId().replace(/\W/g, '')}`
   const { width, height, grain, horizon, water, lands, sandbars, texture } = geometry
   const phone = grain < 1
@@ -70,22 +76,26 @@ export const SurfaceGround = memo(function SurfaceGround({ planet, geometry, onl
   const [lightX, lightY, light] = phone ? [160 * across, 150, 420 * across] : [450 * across, 250, 1010 * across]
   return (
     <g data-part="ground">
-      {only && only !== 'sea' ? null : (
+      {only === 'planet' ? (
         <>
           <path d={horizon.far} fill={tone('ridge-far')} />
           <path d={horizon.near} fill={tone('ridge-near')} />
         </>
-      )}
+      ) : null}
       <clipPath id={clip}>
         <circle cx={horizon.x} cy={horizon.y} r={horizon.r} />
       </clipPath>
       <g clipPath={`url(#${clip})`}>
-        {only && only !== 'sea' ? null : (
+        {only === 'planet' ? (
           <>
             <rect width={width} height={height} fill={tone('sea')} />
             {BANDS[planet].map(([from, wide, colour]) => (
               <circle key={from} cx={horizon.x} cy={horizon.y} r={horizon.r - (from + wide / 2) * grain} stroke={tone(colour)} strokeWidth={wide * grain} />
             ))}
+          </>
+        ) : null}
+        {only === 'water' ? (
+          <>
             {water.lagoon ? (
               <>
                 <path d={water.lagoonFar ?? ''} fill={tone('shelf-far')} />
@@ -103,21 +113,23 @@ export const SurfaceGround = memo(function SurfaceGround({ planet, geometry, onl
             {water.foam ? <path d={water.foam} stroke={tone('paper')} strokeWidth={2.4 * grain} strokeDasharray={`${22 * grain} ${9 * grain} ${6 * grain} ${11 * grain}`} opacity="0.6" /> : null}
             <path d={texture.sea} stroke={tone('wave')} strokeWidth={2.2 * grain} />
           </>
-        )}
-        {only ? null : lands.map((land, i) => (
-          <g key={i} data-part="land">
-            <Land planet={planet} land={land} grain={grain} />
-          </g>
-        ))}
-        {only && only !== 'tufts' ? null : <path d={texture.land} stroke={tone('tuft')} strokeWidth={2 * grain} />}
-        {only && only !== 'night' ? null : (
+        ) : null}
+        {only === 'land'
+          ? lands.map((land, i) => (
+              <g key={i} data-part="land">
+                <Land planet={planet} land={land} grain={grain} />
+              </g>
+            ))
+          : null}
+        {only === 'tufts' ? <path d={texture.land} stroke={tone('tuft')} strokeWidth={2 * grain} /> : null}
+        {only === 'night' ? (
           <path
             d={`M0 0H${width}V${height}H0ZM${lightX - light} ${lightY}a${light} ${light} 0 1 0 ${2 * light} 0a${light} ${light} 0 1 0 ${-2 * light} 0Z`}
             fill={tone('shade')}
             fillRule="evenodd"
             opacity="0.16"
           />
-        )}
+        ) : null}
       </g>
     </g>
   )
