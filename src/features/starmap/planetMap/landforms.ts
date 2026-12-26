@@ -6,10 +6,10 @@
 import { regionOfUnit } from '@/features/starmap/constellation/regions'
 import { hashOf } from '@/features/starmap/surface/geometry/random'
 
-export const GROUND_LANDFORMS = ['ice', 'sea', 'storm', 'dunes', 'cloud'] as const
+export const GROUND_LANDFORMS = ['ice', 'sea', 'volcano', 'dunes', 'cloud'] as const
 export type LandformKind = (typeof GROUND_LANDFORMS)[number] | 'moon'
 
-/** So that the first constellation of mathematics comes out as in the approved picture: ice, sea, storm, dunes, cloud, moon. */
+/** So that the first constellation of mathematics comes out as in the approved picture: ice, sea, volcano, dunes, cloud, moon. */
 const TURN = 4
 
 /** The landform of each island, in learning order: always the same round, begun at another one for each constellation (its first place says which). */

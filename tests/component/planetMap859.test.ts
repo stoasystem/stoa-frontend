@@ -87,7 +87,7 @@ describe('土星地图的排版', () => {
     const one = MATH.find(({ id }) => id === 'math-counting-to-1000')!
     const places = placesOf(one, 'en').map((place) => ({ ...place, lessons: 3 }))
     const wide = mapLayout(inputOf(places, CANVASES[0], 'Numbers'))
-    expect(wide.sites.map(({ kind }) => kind)).toEqual(['ice', 'sea', 'storm', 'dunes', 'cloud', 'moon'])
+    expect(wide.sites.map(({ kind }) => kind)).toEqual(['ice', 'sea', 'volcano', 'dunes', 'cloud', 'moon'])
     expect(wide.sites.map(({ row }) => row)).toEqual([0, 0, 0, 1, 1, 2])
     expect(wide.sites[0].x).toBeLessThan(wide.sites[1].x)
     expect(wide.sites[3].x).toBeGreaterThan(wide.sites[4].x)

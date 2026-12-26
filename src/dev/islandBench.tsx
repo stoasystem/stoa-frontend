@@ -3,7 +3,7 @@
  * lands. Dev server only: /src/dev/island.html, everything by address so that
  * screenshots can be scripted (docs/agents/design-preview.md):
  *
- *   land=ice|sea|storm|dunes|cloud|moon
+ *   land=ice|sea|volcano|dunes|cloud|moon
  *   lessons=<n>   done=<n>
  *   lang=en|de|fr|it
  *   says=1        Murmi's line on a first visit
