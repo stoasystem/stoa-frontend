@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { canvasOf } from '@/dev/surfaceData'
 import { PlanetSurface, type PlanetSurfaceProps } from '@/features/starmap/surface/PlanetSurface'
 import i18n from '@/i18n'
+import { takeCopy } from '@/motion'
 
 const PLACES = [
   { id: 'a', name: 'Adjectives', needs: [] },
@@ -30,6 +31,10 @@ class Played {
   }
   cancel() {
     this.state = 'cancelled'
+  }
+  /** As the browser does it: what is drawn now is written into the element's style. */
+  commitStyles() {
+    ;(this.element as HTMLElement).style.setProperty('opacity', '0.5')
   }
   pause() {
     this.state = 'paused'
@@ -86,6 +91,20 @@ afterEach(() => {
   Reflect.deleteProperty(Element.prototype, 'animate')
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+})
+
+describe('on to another constellation after a landing', () => {
+  it('nothing is landed on again, and the vehicles of the new ground bob', () => {
+    const { container, again, onLanded, flying } = surface({ id: 'here' })
+    turnTo(9999)
+    const [vehicle] = live('bob')
+    again({ id: 'there', places: PLACES.map((place) => ({ ...place, id: `${place.id}2` })), currentId: 'b2', selectedId: null })
+    expect(flying()).toBe(false)
+    expect(onLanded).toHaveBeenCalledOnce()
+    expect(container.querySelectorAll('[data-motion-swap="in"] [data-landing-part="craft"]')).toHaveLength(1)
+    expect(live('bob')).toHaveLength(1)
+    expect(live('bob')[0]).not.toBe(vehicle)
+  })
 })
 
 describe('without a landing', () => {
@@ -241,6 +260,17 @@ describe('where there is nothing to see', () => {
 })
 
 describe('gone halfway', () => {
+  it('a copy of the page taken on the way down is of the landing as far as it had come; once landed nothing of that is left', () => {
+    const { container } = surface()
+    turnTo(1000)
+    const ground = container.querySelector('.planet-surface__ground')!
+    const before = ground.getAttribute('style')
+    takeCopy(container.querySelector<HTMLElement>('[data-landing]')!, [])
+    expect(ground).toHaveStyle({ opacity: '0.5' })
+    turnTo(9000)
+    expect(ground.getAttribute('style')).toBe(before)
+  })
+
   it('it stops, takes its listeners along and never says it has landed', () => {
     const { unmount, onLanded } = surface()
     turnTo(1200)

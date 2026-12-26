@@ -15,6 +15,8 @@ export type Cast<R extends SequenceRole> = Partial<Record<keyof (typeof SEQUENCE
 export type Sequence = {
   /** Whether this element's own beat has begun. One with no part in it has always been there. */
   begun: (element: Element) => boolean
+  /** Every element keeps, in its own style, how it is drawn at this moment, so that a copy of the page (`takeCopy`) is of that. Until `cancel`. */
+  freeze: () => void
   /** Takes everything off, without a word to `onEnd`. */
   cancel: () => void
 }
@@ -43,16 +45,28 @@ export function playSequence<R extends SequenceRole>(role: R, cast: Cast<R>, onE
     })
   }
   const end = last as { animation: Animation } | null
+  const own = new Map<Element, string | null>()
   if (end) end.animation.onfinish = onEnd
   return {
     begun(element) {
       const one = playing.get(element)
       return !one || Number(one.animation.currentTime ?? 0) >= one.from
     },
+    freeze() {
+      for (const [element, { animation }] of playing) {
+        if (!own.has(element)) own.set(element, element.getAttribute('style'))
+        animation.commitStyles()
+      }
+    },
     cancel() {
       if (end) end.animation.onfinish = null
       for (const { animation } of playing.values()) animation.cancel()
       playing.clear()
+      for (const [element, style] of own) {
+        if (style === null) element.removeAttribute('style')
+        else element.setAttribute('style', style)
+      }
+      own.clear()
     },
   }
 }

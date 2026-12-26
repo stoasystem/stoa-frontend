@@ -27,8 +27,8 @@ export type ConstellationIndexProps = {
   title: ReactNode
   /** 标题下面一起的内容（第 1 级的星座名与进度），面板开在它下面。 */
   after?: ReactNode
-  /** 宽屏面板对齐标题的哪边：第 1 级居中，右上角靠右。手机上面板总是全宽，贴着外面那层定位的容器。 */
-  align?: 'center' | 'end'
+  /** 宽屏面板对齐标题的哪边：第 1 级居中，右上角靠右，星球地面上的标题在左上角，靠左。手机上面板总是全宽，贴着外面那层定位的容器。 */
+  align?: 'center' | 'end' | 'start'
   className?: string
   /** 标题一行的排版（对齐、字色）。 */
   rowClassName?: string
@@ -141,7 +141,7 @@ export function ConstellationIndex({ map, subjectId, subjectName, wide, currentR
         className={cn(
           'starmap-flat absolute top-full z-20 mt-2 overflow-y-auto text-left overscroll-contain rounded-[var(--corner-card)] p-2 text-on-sky',
           wide
-            ? cn('w-[var(--starmap-index-width)] max-h-[var(--starmap-index-max-height)]', align === 'center' ? 'left-1/2 -translate-x-1/2' : 'right-0')
+            ? cn('w-[var(--starmap-index-width)] max-h-[var(--starmap-index-max-height)]', align === 'center' ? 'left-1/2 -translate-x-1/2' : align === 'start' ? 'left-0' : 'right-0')
             : 'inset-x-0 max-h-[var(--starmap-index-max-height-phone)]',
         )}
       >
