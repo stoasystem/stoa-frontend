@@ -35,7 +35,7 @@ const drawn = (page: Page, selector: string) =>
 const NAV = '[data-constellation-dots]'
 const HELP = '[data-starmap-help-button]'
 const HEADING = '[data-region-heading]'
-const TOOLS = '[data-starmap-tools-row]'
+const TOOLS = '[data-subject-fold]'
 const GROUND = '[data-region-surface]'
 
 async function open(page: Page, backend: ConstructorParameters<typeof StudentWorld>[0], size: { width: number; height: number }, path: string, reducedMotion: 'reduce' | 'no-preference' = 'no-preference') {
