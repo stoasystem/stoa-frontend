@@ -266,7 +266,8 @@ function Bubble({ says, live, onGone }: { says: GuideBubbleProps; live: boolean;
       if (step.placed && !step.moved && !resized) return step.still < STILL_FRAMES
 
       // A dock is known before what the step is about has come to rest; not with the tree still to be scrolled for it.
-      const onTree = says.reveal === true || document.querySelector('[data-tree-card]:not([data-motion-copy] *)') !== null
+      // A tree on its way out (a copy of it) counts too: what comes in its place has yet to make room, and would move with its ring on.
+      const onTree = says.reveal === true || document.querySelector('[data-tree-card]') !== null
       const known = docked !== null && dock !== 'above' && dock !== 'aboveOrUnder' && !onTree && step.dockStill >= DOCK_FRAMES
       // What has come over the place it has cannot wait.
       const over = open && !step.placed && !step.moved && traveller.place !== null && comeOver(traveller.place, layer)
