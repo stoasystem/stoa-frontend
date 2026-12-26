@@ -1,7 +1,8 @@
 /*
  * The one path of the primary tier's subject map (ADR 0009, #904): at most
  * five constellations of a subject -- two learned, the one being learned, two
- * to come -- in the order of their numbers on the map (`numberedRegions`, #859).
+ * to come -- in the order the next step goes through the subject
+ * (`inStepOrder`, #859): what a constellation needs before it, else by the numbers.
  *
  * What is being learned is the subject's next step (`nextStepOf`, #908), not a
  * second opinion. The other places:
@@ -18,7 +19,7 @@
  * With everything lit it is the last five. Pure: nothing here locks anything
  * (ADR 0004); all the others are on the whole map, one press away.
  */
-import { membersOf, nextStepOf, numberedRegions, regionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
+import { inStepOrder, membersOf, nextStepOf, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import { foldConstellation, type ConstellationBand } from '@/features/starmap/fold/constellationFold'
 import type { StarMap } from '@/features/starmap/model/starMap'
 
@@ -48,8 +49,7 @@ type Candidate = { id: string; index: number; done: boolean; band: Constellation
  * play there. One that would not be takes the place furthest from the current.
  */
 export function juniorPath(map: Pick<StarMap, 'stars' | 'nebulae' | 'subject'>, subjectId: string, studentYear: number | null, keep: string | null = null): JuniorPath {
-  const all = numberedRegions(subjectId)
-    .map((region) => regionProgress(map, region.regionId))
+  const all = inStepOrder(subjectRegionProgress(map, subjectId))
     .filter((progress: RegionProgress) => progress.total > 0)
     .map(({ region, state }, index): Candidate => {
       const { mainYear, band, gaps } = foldConstellation(region.regionId, membersOf(map, region), studentYear)

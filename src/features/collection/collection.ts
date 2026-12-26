@@ -3,8 +3,9 @@
  * 只算在修学科，与首页太阳的总数同一口径（takenOf）。
  * 卡 138：未选修的学科放在 others，收藏册照样列出，但不计入总数。
  */
-import { SUBJECT_CYCLE, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
+import { inStepOrder, SUBJECT_CYCLE, type RegionProgress } from '@/features/starmap/constellation/regions'
 import type { Galaxy, LearningState, StarMap } from '@/features/starmap/model/starMap'
+import { routeProgress } from '@/features/starmap/routes/subjectRoutes'
 import { clusterPath } from '@/features/starmap/view/layers'
 import { homeStartOf, planetsOf, takenOf, type Planet } from '@/features/solarSystem/solarHome'
 
@@ -20,7 +21,7 @@ export type Collection = {
   subjects: SubjectCollection[]
   /** 未选修、但有星座区的学科，按学科循环顺序。 */
   others: SubjectCollection[]
-  /** 全部在修学科的星座区，按学科再按重组表顺序。 */
+  /** 全部在修学科的星座区，按学科，再一条航线接一条、按编号（#859）。 */
   regions: RegionProgress[]
   done: number
   total: number
@@ -33,7 +34,7 @@ function subjectsOf(sky: Sky, planets: readonly Planet[]): SubjectCollection[] {
   return planets
     .map((planet) => {
       // 地图里一颗星都没有的星座区不算，课程里没有它。
-      const regions = subjectRegionProgress(sky, planet.subjectId).filter((r) => r.total > 0)
+      const regions = routeProgress(sky, planet.subjectId).flatMap(({ rows }) => rows)
       return { planet, regions, done: regions.filter((r) => r.state === 'done').length }
     })
     .filter((subject) => subject.regions.length > 0)
@@ -67,14 +68,15 @@ export function nearlyDone(regions: readonly RegionProgress[], count = 3): Regio
     .slice(0, count)
 }
 
-/** 下一个要收的星座：快收集到了的第一个；一个都没动时取第一个没收齐的。 */
+/** 下一个要收的星座：快收集到了的第一个；一个都没动时，取第一个学科里「下一步」会先走到的那座没收齐的。 */
 export function nextToCollect(regions: readonly RegionProgress[]): RegionProgress | null {
-  return nearlyDone(regions, 1)[0] ?? regions.find((r) => r.state !== 'done') ?? null
+  const open = regions.filter((r) => r.state !== 'done')
+  return nearlyDone(regions, 1)[0] ?? inStepOrder(open.filter((r) => r.region.subjectId === open[0].region.subjectId))[0] ?? null
 }
 
 /**
  * 收藏册空着（一个都没收集）时顶部那一个：已动过的星座里还差最少几颗的；
- * 差得一样多时按学习顺序（regions 本来的顺序：学科循环，再按重组表）。一个都没动过时为 null，
+ * 差得一样多时按学习顺序（regions 本来的顺序：学科循环，再按航线与编号）。一个都没动过时为 null，
  * 交给推荐的起点（homeStartOf）。
  */
 export function closestToCollect(regions: readonly RegionProgress[]): RegionProgress | null {

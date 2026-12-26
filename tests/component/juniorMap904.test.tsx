@@ -10,7 +10,7 @@ import { I18nextProvider } from 'react-i18next'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
-import { numberedRegions, regionById } from '@/features/starmap/constellation/regions'
+import { inStepOrder, regionById, subjectRegionProgress } from '@/features/starmap/constellation/regions'
 import { MapExtrasProvider } from '@/features/starmap/fold/mapExtras'
 import { LightingEventsProvider } from '@/features/starmap/lighting/readModelLighting'
 import { onceKey } from '@/features/starmap/onboarding/shownOnce'
@@ -40,7 +40,7 @@ vi.mock('@/services/practice/practiceApi', async (original) => ({
 
 const OWNER = 'student-junior-map'
 const words = en.junior
-const PLACES = numberedRegions('math').map((region) => region.regionId)
+const PLACES = inStepOrder(subjectRegionProgress({ stars: [] }, 'math')).map(({ region }) => region.regionId)
 const LEARNED = PLACES.slice(0, 3)
 const NEXT = PLACES[3]
 /** Not among the five. */
