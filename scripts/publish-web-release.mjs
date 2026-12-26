@@ -213,6 +213,7 @@ export function contentTypeFor(relativePath) {
   if (relativePath.endsWith('.svg')) return 'image/svg+xml'
   if (relativePath.endsWith('.woff2')) return 'font/woff2'
   if (relativePath.endsWith('.png')) return 'image/png'
+  if (relativePath.endsWith('.webp')) return 'image/webp'
   if (relativePath.endsWith('.ico')) return 'image/x-icon'
   return 'application/octet-stream'
 }

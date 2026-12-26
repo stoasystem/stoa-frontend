@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
@@ -12,6 +12,7 @@ import {
   buildRuntimeConfig,
   buildServedRelease,
   canonicalize,
+  contentTypeFor,
   digestCanonical,
   hashFileTree,
   main,
@@ -194,6 +195,21 @@ test('publish uploads hashed assets, then the pointer documents, and refuses an 
     publishWebRelease({ distDir, backendArtifactSha256: sha('4'), runner: unversioned }),
     { code: 'BUCKET_VERSIONING_REQUIRED' },
   )
+})
+
+test('every picture and font the site ships is uploaded under its own type', async () => {
+  assert.equal(contentTypeFor('assets/waving.loop-a1b2c3d4.webp'), 'image/webp')
+
+  // A new format must be added to contentTypeFor, or it goes out as an unknown file.
+  const code = new Set(['.ts', '.tsx', '.css', '.html', '.json', '.md', '.template', ''])
+  const media = []
+  for (const root of ['src', 'public']) {
+    for (const entry of await readdir(path.join(repoRoot, root), { recursive: true, withFileTypes: true })) {
+      if (entry.isFile() && !entry.name.startsWith('.') && !code.has(path.extname(entry.name))) media.push(entry.name)
+    }
+  }
+  assert.ok(media.some((name) => name.endsWith('.webp')))
+  for (const name of media) assert.match(contentTypeFor(name), /^(image|font)\//, name)
 })
 
 test('tree hash is path-stable and ignores templates', () => {
