@@ -8,9 +8,10 @@
  *   - Wide: rows from the bottom up, the way winding through them; the last
  *     place of four or more is the moon in the sky.
  *   - Phone: one by one, from side to side, from the bottom up.
- *   - The islands are as large as the canvas lets them be. Smaller than
- *     `SIZE.wide.least` they never get: then the map is taller than the
- *     canvas, and scrolls.
+ *   - The islands are as large as the canvas lets them be; on a wide one a
+ *     good step smaller, so that there is more planet than island (`AIRY`).
+ *     Smaller than `SIZE.wide.least` they never get: then the map is taller
+ *     than the canvas, and scrolls.
  *
  * An island's own drawing is in units, its middle at (0, 0); `scale` is the
  * pixels to a unit.
@@ -83,6 +84,11 @@ function plansFor(count: number, layout: MapInput['layout']): Plan[] {
 
 /** How far the moon hangs over the planet's edge, in units. */
 const MOON_OVER = 94
+
+/** Wide: the share of the size that would just fit, the share of the width a full row of islands covers at most, and the size under which none of this makes them smaller. */
+const AIRY = { fit: 0.82, row: 0.58, least: 0.56 }
+/** Wide: the help star stands over the map's lower left corner, this far in and up from the foot, px. */
+const HELP = { right: 84, height: 76 }
 
 /** A plan of smaller islands is worth it only if they come out this much larger. */
 const WORTH = 1.2
@@ -213,14 +219,19 @@ function layOut(input: MapInput, extra: ReadonlyMap<number, number>, most = Infi
 
   const settle = (plan: Plan, scale: number) => {
     const { items, tight } = place(plan, scale)
-    const low = Math.max(...items.map((item) => item.box.bottom))
+    const low = Math.max(...items.map((item) => item.box.bottom + (layout === 'wide' && item.box.left < HELP.right ? HELP.height : 0)))
     const stood = items.map((item) => moved(item, foot - low))
     return { plan, scale, items: stood, tight, down: short(stood, plan, scale) }
   }
   const best = (plan: Plan) => {
     for (let scale = Math.min(most, size.most); scale > size.least; scale -= 0.02) {
       const one = settle(plan, scale)
-      if (!one.tight && one.down === 0) return one
+      if (one.tight || one.down > 0) continue
+      if (layout === 'phone') return one
+      const across = Math.max(...plan.rows.map((row) => row.length)) * 2 * REACH.ground.rx
+      const smaller = Math.max(AIRY.least, Math.min(scale * AIRY.fit, (free * AIRY.row) / across))
+      const airy = smaller < scale ? settle(plan, smaller) : one
+      return airy.tight || airy.down > 0 ? one : airy
     }
     return settle(plan, size.least)
   }
@@ -236,7 +247,7 @@ function layOut(input: MapInput, extra: ReadonlyMap<number, number>, most = Infi
     const rows = plan.rows.length
     const spread = (by: number) => items.map((item) => moved(item, -by * item.row))
     let by = 0
-    while (rows > 1 && by < 70 * scale && short(spread(by + 4), plan, scale) === 0) by += 4
+    while (rows > 1 && by < (layout === 'wide' ? 150 : 70) * scale && short(spread(by + 4), plan, scale) === 0) by += 4
     items = spread(by)
     let up = 0
     while (up < height && short(items.map((item) => moved(item, -(up + 4))), plan, scale) === 0) up += 4

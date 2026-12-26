@@ -40,6 +40,7 @@ function faults(input: MapInput): string[] {
     if (label.left < 0 || label.right > width - reserved.right || island.left < 0 || island.right > width - reserved.right) found.push(`${i} 出了边`)
     if (label.bottom > foot + 1 || island.bottom > foot + 1) found.push(`${i} 在导航底下`)
     if (island.top < 0) found.push(`${i} 出了顶`)
+    if (input.layout === 'wide' && label.left < 80 && label.bottom > foot - 70) found.push(`${i} 的名字压着左下角的帮助星`)
     for (const [what, box] of [['页头', header], ['工具', tools]] as const) if (meet(label, box) || touches(site, scale, box)) found.push(`${i} 压着${what}`)
     sites.forEach((other, j) => {
       if (i === j) return
@@ -86,7 +87,7 @@ describe('土星地图的排版', () => {
     const one = MATH.find(({ id }) => id === 'math-counting-to-1000')!
     const places = placesOf(one, 'en').map((place) => ({ ...place, lessons: 3 }))
     const wide = mapLayout(inputOf(places, CANVASES[0], 'Numbers'))
-    expect(wide.sites.map(({ kind }) => kind)).toEqual(['ice', 'sea', 'storm', 'dunes', 'cloud', 'moon'])
+    expect(wide.sites.map(({ kind }) => kind)).toEqual(['ice', 'sea', 'volcano', 'dunes', 'cloud', 'moon'])
     expect(wide.sites.map(({ row }) => row)).toEqual([0, 0, 0, 1, 1, 2])
     expect(wide.sites[0].x).toBeLessThan(wide.sites[1].x)
     expect(wide.sites[3].x).toBeGreaterThan(wide.sites[4].x)
@@ -98,6 +99,17 @@ describe('土星地图的排版', () => {
       expect(Math.sign(site.x - phone.sites[i].x)).toBe(i % 2 ? -1 : 1)
     })
     expect(phone.height).toBeGreaterThan(CANVASES[4].height)
+  })
+
+  it('宽屏不挤：一排岛最多占六成宽，岛与岛之间留得出路', () => {
+    const one = MATH.find(({ id }) => id === 'math-counting-to-1000')!
+    const places = placesOf(one, 'en').map((place) => ({ ...place, lessons: 3 }))
+    for (const [width, height] of [[1440, 844], [1086, 1050], [1920, 1024]]) {
+      const { sites } = mapLayout(inputOf(places, { width, height, layout: 'wide', reserved: { top: 148, right: 12, bottom: 100 } }, 'Numbers'))
+      const row = sites.filter((site) => site.row === 0)
+      expect(row.reduce((sum, { island }) => sum + island.right - island.left, 0) / width).toBeLessThan(0.6)
+      row.slice(1).forEach(({ island }, i) => expect(island.left - row[i].island.right).toBeGreaterThan(90))
+    }
   })
 
   it('一座里相邻两处地貌不同；月亮只在天上', () => {

@@ -128,27 +128,24 @@
   --isle-shade: #B98F56;
 }
 
-.isle[data-land='storm'] {
-  --isle-rim: #F6E7BD;
-  --isle-top: #DCC28A;
-  --isle-wall: #A98F60;
-  --isle-wall-layer: #BFA673;
-  --isle-wall-shade: #6F5C3C;
-  --isle-form: #D9B563;
-  --isle-form-light: #F3DFA6;
-  --isle-form-shade: #B98D3F;
-  --isle-ripple: #EBD7A6;
-  --isle-road-shade: #8A7448;
-  --isle-dot: #8A7448;
-  --isle-next-rim: #B9A06C;
-  --isle-next-side: #705D38;
-  --isle-next-top: #A08856;
-  --isle-rock: #C2A973;
-  --isle-rock-shade: #7D683F;
-  --isle-rock-line: #A28A58;
-  --isle-pool-rim: #F3DFA6;
-  --isle-pool-wall: #8A7448;
-  --isle-shade: #A98F60;
+.isle[data-land='volcano'] {
+  --isle-rim: #EBC9A0;
+  --isle-top: #BE9069;
+  --isle-wall: #80583F;
+  --isle-wall-layer: #976C4E;
+  --isle-wall-shade: #4E3527;
+  --isle-ripple: #D3A881;
+  --isle-road-shade: #7A523A;
+  --isle-dot: #FFF3D6;
+  --isle-next-rim: #A67A58;
+  --isle-next-side: #63432F;
+  --isle-next-top: #8E6548;
+  --isle-rock: #A2714F;
+  --isle-rock-shade: #65432F;
+  --isle-rock-line: #85593F;
+  --isle-pool-rim: #E3BC91;
+  --isle-pool-wall: #6C4732;
+  --isle-shade: #80583F;
 }
 
 .isle[data-land='cloud'] {

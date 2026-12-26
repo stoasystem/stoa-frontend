@@ -4,7 +4,7 @@
  */
 import { surfacePlanetOf } from '@/features/starmap/surface/themes'
 
-export const LANDS = ['ice', 'sea', 'storm', 'dunes', 'cloud', 'moon'] as const
+export const LANDS = ['ice', 'sea', 'volcano', 'dunes', 'cloud', 'moon'] as const
 export type Land = (typeof LANDS)[number]
 
 /** Whether this subject's points are islands: those that land on Saturn. The others keep the route (`ChapterView`). */

@@ -484,8 +484,6 @@ export const IDLE_ROLES = {
   },
   /** Little waves on a small sea. */
   ripple: { period: 6000, ease: 'ease-in-out', frames: [{ transform: 'translateX(0)' }, { offset: 0.5, transform: 'translateX(9px)' }, { transform: 'translateX(0)' }] },
-  /** A storm turning on itself, seen from above. */
-  storm: { period: 40000, ease: 'linear', frames: [{ transform: 'rotate(0deg)' }, { transform: 'rotate(-360deg)' }] },
   /** A bank of cloud. */
   drift: { period: 7000, ease: 'ease-in-out', frames: [{ transform: 'translate(0, 0)' }, { offset: 0.5, transform: 'translate(5px, -5px)' }, { transform: 'translate(0, 0)' }] },
   /** On its way along a line, resting half way. */

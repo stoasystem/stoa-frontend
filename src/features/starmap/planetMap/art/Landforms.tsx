@@ -1,6 +1,6 @@
 /*
- * The six landforms of Saturn's map (stoa-frontend#859), as approved: raised
- * islands in flat fills with crisp edges, lit from the upper left. Each stands
+ * The six landforms of Saturn's map (stoa-frontend#859): raised islands, each
+ * with something on it that anyone knows at a glance, in flat fills with crisp edges, lit from the upper left. Each stands
  * round (0, 0), some 300 units wide. The colours are names (`planetMap.css`),
  * so an island not begun yet is the same drawing in greys.
  *
@@ -8,7 +8,8 @@
  */
 import { memo, useId, type ReactNode } from 'react'
 import { Island, type IslandColours } from '@/features/starmap/islands/Island'
-import { moved, outline, polygon, type Vertex } from '@/features/starmap/islands/shape'
+import { Boat, Cactus, Pine, RainCloud, SnowPeak, Volcano } from '@/features/starmap/islands/scenery'
+import { moved, outline, polygon } from '@/features/starmap/islands/shape'
 import { isle } from '@/features/starmap/planetMap/art/tone'
 import type { LandformKind } from '@/features/starmap/planetMap/landforms'
 
@@ -31,62 +32,29 @@ const once = <T,>(make: () => T) => {
 
 const n = (value: number) => Math.round(value * 10) / 10
 
-/** A closed curve through points. */
-function smooth(points: readonly Vertex[]): string {
-  const at = (i: number) => points[(i + points.length) % points.length]
-  return `M${n(at(0)[0])} ${n(at(0)[1])}${points
-    .map((b, i) => {
-      const [a, c, e] = [at(i - 1), at(i + 1), at(i + 2)]
-      return `C${n(b[0] + (c[0] - a[0]) / 6)} ${n(b[1] + (c[1] - a[1]) / 6)} ${n(c[0] - (e[0] - b[0]) / 6)} ${n(c[1] - (e[1] - b[1]) / 6)} ${n(c[0])} ${n(c[1])}`
-    })
-    .join('')}Z`
-}
-
 function Stroke({ d, colour, width }: { d: string; colour: string; width: number }) {
   return <path d={d} fill="none" stroke={isle(colour)} strokeWidth={width} strokeLinecap="round" />
 }
 
-function Shard({ x, y, h, w, small = false }: { x: number; y: number; h: number; w: number; small?: boolean }) {
-  const far = small ? '-far' : ''
-  return (
-    <>
-      <path d={`M${x - w} ${y}L${x - w * 0.55} ${y - h * 0.72}L${x} ${y - h}L${x} ${y + 4}Z`} fill={isle(`ice-lit${far}`)} />
-      <path d={`M${x} ${y - h}L${x + w * 0.7} ${y - h * 0.62}L${x + w} ${y}L${x} ${y + 4}Z`} fill={isle(`ice-dim${far}`)} />
-      <path d={`M${x - w * 0.55} ${y - h * 0.72}L${x} ${y - h}L${x + w * 0.7} ${y - h * 0.62}L${x + w * 0.05} ${y - h * 0.55}Z`} fill={isle(`ice-tip${far}`)} />
-    </>
-  )
+function At({ x, y, scale, children }: { x: number; y: number; scale: number; children: ReactNode }) {
+  return <g transform={`translate(${x} ${y}) scale(${scale})`}>{children}</g>
 }
 
-const RIFTS = [[-66, 1], [2, 1], [70, 0.9]] as const
-const iceShapes = once(() => {
-  const crack = (x: number, k: number, left: number, right: number) => {
-    const line = ([[-30, -90], [-6, -52], [-26, -14], [10, 24], [-8, 62], [4, 130]] as const).map(([a, b]) => [x + a * k, b] as const)
-    const side = (by: number) => line.map(([a, b], i): Vertex => [a + by * (1 - 0.12 * Math.abs(i - 3)), b])
-    return smooth([...side(-left), ...side(right).reverse()])
-  }
-  return {
-    top: outline(146, 77, [[2, 0.03, 1], [3, 0.035, 0.4], [5, 0.025, 2]]),
-    cracks: RIFTS.map(([x, k]) => [crack(x, k, 11, 11), crack(x, k, 5, 11)] as const),
-  }
-})
+const iceTop = once(() => outline(146, 77, [[2, 0.03, 1], [3, 0.035, 0.4], [5, 0.025, 2]]))
 
+/** Snowy mountains, a few firs before them. */
 function Ice() {
-  const { top, cracks } = iceShapes()
   return (
     <>
-      <Island top={top} depth={DEPTH} colours={coloursOf('ice')} wall={[-62, 4, 72].map((x) => <path key={x} d={`M${x - 13} 0L${x + 9} 0L${x + 6} 200L${x - 9} 200Z`} fill={isle('ice-rift')} />)}>
-        <path d="M-160 20L-60 -90L-160 -90Z" fill={isle('ice-bright')} />
+      <Island top={iceTop()} depth={DEPTH} colours={coloursOf('ice')}>
         <path d="M30 90L160 -10L160 90Z" fill={isle('ice-dusk')} />
-        {cracks.map(([bank, deep]) => (
-          <g key={bank}>
-            <path d={bank} fill={isle('ice-bank')} />
-            <path d={deep} fill={isle('ice-rift')} />
-          </g>
-        ))}
       </Island>
-      <Shard x={-118} y={6} h={44} w={14} />
-      <Shard x={-97} y={20} h={25} w={10} small />
-      <Shard x={114} y={8} h={30} w={12} />
+      <At x={52} y={-18} scale={0.72}><SnowPeak /></At>
+      <At x={-88} y={-4} scale={0.66}><SnowPeak /></At>
+      <At x={-20} y={4} scale={0.98}><SnowPeak /></At>
+      <At x={-104} y={30} scale={0.62}><Pine /></At>
+      <At x={-76} y={42} scale={0.72}><Pine /></At>
+      <At x={24} y={44} scale={0.6}><Pine /></At>
     </>
   )
 }
@@ -109,7 +77,8 @@ function Sea() {
   const id = useId()
   const shape = seaShapes()
   return (
-    <Island top={shape.top} depth={DEPTH} colours={coloursOf('sea')}>
+    <>
+      <Island top={shape.top} depth={DEPTH} colours={coloursOf('sea')}>
       <clipPath id={id}><path d={shape.hole} /></clipPath>
       <path d={shape.beach} fill={isle('sea-beach')} />
       <path d={shape.hole} fill={isle('sea-shore')} />
@@ -126,63 +95,20 @@ function Sea() {
       <path d={shape.islet[0]} fill={isle('sea-shallow')} />
       <path d={shape.islet[1]} fill={isle('sea-shore')} />
       <path d={shape.islet[2]} fill={isle('sea-beach')} />
-    </Island>
+      </Island>
+      <At x={-34} y={16} scale={0.94}><Boat /></At>
+    </>
   )
 }
 
-const stormShapes = once(() => {
-  const hexagon = (r: number): Vertex[] => {
-    const corners = Array.from({ length: 6 }, (_, i): Vertex => [Math.cos((i * Math.PI) / 3) * r, Math.sin((i * Math.PI) / 3) * r * 0.62])
-    return corners.flatMap((p, i) => {
-      const toward = (q: Vertex): Vertex => [p[0] + (q[0] - p[0]) * 0.16, p[1] + (q[1] - p[1]) * 0.16]
-      const [start, end] = [toward(corners[(i + 5) % 6]), toward(corners[(i + 1) % 6])]
-      return Array.from({ length: 7 }, (_, j): Vertex => {
-        const t = j / 6
-        const at = (k: 0 | 1) => (1 - t) ** 2 * start[k] + 2 * t * (1 - t) * p[k] + t * t * end[k]
-        return [at(0), at(1)]
-      })
-    })
-  }
-  const arm = (from: number, wide: number) => {
-    const edge = (further: (t: number) => number) =>
-      Array.from({ length: 27 }, (_, i): Vertex => {
-        const t = i / 26
-        const [r, a] = [18 + 140 * t ** 1.15, from - t * 3.3 + further(t)]
-        return [Math.cos(a) * r, Math.sin(a) * r]
-      })
-    return polygon([...edge(() => 0), ...edge((t) => wide * (0.35 + 0.65 * t)).reverse()])
-  }
-  const turns = [0, 1, 2, 3, 4, 5].map((i) => (i * Math.PI) / 3)
-  return {
-    top: hexagon(150),
-    wall: polygon(hexagon(126)),
-    floor: polygon(moved(hexagon(126), 1, 0, 9)),
-    light: turns.map((turn) => arm(turn, 0.5)),
-    dark: turns.map((turn) => arm(turn + 0.5, 0.16)),
-    eye: polygon(moved(hexagon(40), 1, 0, 4)),
-    deep: polygon(moved(hexagon(26), 1, 0, 5)),
-  }
-})
+const volcanoTop = once(() => outline(148, 78, [[2, 0.03, 2.2], [3, 0.04, 0.8], [4, 0.025, 1.6]]))
 
-function Storm() {
-  const id = useId()
-  const shape = stormShapes()
+function VolcanoIsland() {
   return (
-    <Island top={shape.top} depth={DEPTH} colours={coloursOf('storm')}>
-      <clipPath id={id}><path d={shape.wall} /></clipPath>
-      <path d={shape.wall} fill={isle('storm-pit')} />
-      <g clipPath={`url(#${id})`}>
-        <path d={shape.floor} fill={isle('storm-floor')} />
-        <g transform="scale(1 .62)">
-          <g data-idle="storm">
-            {shape.light.map((d) => <path key={d} d={d} fill={isle('storm-light')} />)}
-            {shape.dark.map((d) => <path key={d} d={d} fill={isle('storm-dark')} />)}
-          </g>
-        </g>
-        <path d={shape.eye} fill={isle('sea-water')} />
-        <path d={shape.deep} fill={isle('sea-deep')} />
-      </g>
-    </Island>
+    <>
+      <Island top={volcanoTop()} depth={DEPTH} colours={coloursOf('volcano')} />
+      <At x={-26} y={14} scale={1.02}><Volcano /></At>
+    </>
   )
 }
 
@@ -213,34 +139,17 @@ function Dunes() {
       <Dune x={-48} y={-28} w={78} h={58} />
       <Dune x={38} y={-22} w={60} h={38} />
       <Dune x={-70} y={14} w={56} h={34} />
+      <At x={8} y={44} scale={0.78}><Cactus /></At>
     </>
   )
 }
 
 const cloudTop = once(() => outline(144, 75, [[2, 0.025, 2.4], [3, 0.035, 0], [5, 0.03, 1]]))
-const PUFFS = (
-  <>
-    {[[-78, -14, 34], [-38, -40, 42], [14, -46, 46], [62, -24, 36], [94, 0, 24], [-104, 4, 22], [30, -6, 34], [-30, 0, 36]].map(([x, y, r]) => (
-      <circle key={`${x} ${y}`} cx={x} cy={y} r={r} />
-    ))}
-    <rect x="-126" y="-8" width="244" height="36" rx="18" />
-  </>
-)
-
 function CloudIsland() {
-  const id = useId()
   return (
     <>
       <Island top={cloudTop()} depth={DEPTH} colours={coloursOf('cloud')} />
-      <g data-idle="drift">
-        <clipPath id={id}>{PUFFS}</clipPath>
-        <g fill={isle('cloud-dim')}>{PUFFS}</g>
-        <g clipPath={`url(#${id})`}>
-          <g fill={isle('cloud-lit')} transform="translate(-9 -11)">{PUFFS}</g>
-          <Stroke d="M-56 -10a19 19 0 1 1 19 19a11 11 0 1 1 9 -17" colour="cloud-dim" width={5} />
-          <Stroke d="M20 -26a17 17 0 1 1 15 17" colour="cloud-dim" width={5} />
-        </g>
-      </g>
+      <At x={-8} y={30} scale={0.88}><RainCloud lit={isle('cloud-lit')} dim={isle('cloud-dim')} idle="drift" /></At>
     </>
   )
 }
@@ -266,7 +175,7 @@ function Moon() {
   )
 }
 
-const DRAWINGS: Record<LandformKind, () => ReactNode> = { ice: Ice, sea: Sea, storm: Storm, dunes: Dunes, cloud: CloudIsland, moon: Moon }
+const DRAWINGS: Record<LandformKind, () => ReactNode> = { ice: Ice, sea: Sea, volcano: VolcanoIsland, dunes: Dunes, cloud: CloudIsland, moon: Moon }
 
 export const Landform = memo(function Landform({ kind }: { kind: LandformKind }) {
   const Drawing = DRAWINGS[kind]

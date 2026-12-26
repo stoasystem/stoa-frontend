@@ -29,9 +29,9 @@ type MapRouteProps = {
 
 export const MapRoute = memo(function MapRoute({ geometry: { width, height, legs, scale }, looks, phone, flying }: MapRouteProps) {
   const id = useId()
-  const wide = phone ? 5 : 8
-  const dots = `.1 ${phone ? 11 : 19}`
-  const arrow = phone ? 13 : 22
+  const wide = phone ? 5 : 6
+  const dots = `.1 ${phone ? 11 : 17}`
+  const arrow = phone ? 13 : 18
   const rocketLeg = legs[looks.indexOf('now')]
   const back = rocketLeg ? rocketLeg.points[rocketLeg.points.length - 1][0] < rocketLeg.points[0][0] : false
   return (
@@ -53,7 +53,7 @@ export const MapRoute = memo(function MapRoute({ geometry: { width, height, legs
                 <path data-landing-part="road" d={path + beyond(points, arrow / 2)} pathLength="1" stroke="#fff" strokeWidth={wide * 5} strokeLinecap="butt" strokeDasharray="1 2" />
               </mask>
             ) : null}
-            <path d={path} stroke={isle('cast')} strokeWidth={wide} strokeDasharray={dash} transform={`translate(0 ${phone ? 2 : 4})`} />
+            <path d={path} stroke={isle('cast')} strokeWidth={wide} strokeDasharray={dash} transform={`translate(0 ${phone ? 2 : 3})`} />
             <path d={path} stroke={isle(COLOURS[look])} strokeWidth={wide} strokeDasharray={dash} markerEnd={`url(#${id}${look})`} />
           </g>
         )

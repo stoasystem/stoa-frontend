@@ -9,15 +9,6 @@
   --isle-ice-wall: #8FB3CB;
   --isle-ice-layer: #A9C7DA;
   --isle-ice-shade: #4D7A9C;
-  --isle-ice-lit: #EAF4F8;
-  --isle-ice-dim: #8DB8D2;
-  --isle-ice-tip: #FFFFFF;
-  --isle-ice-lit-far: #DCEBF2;
-  --isle-ice-dim-far: #7FACCA;
-  --isle-ice-tip-far: #F6FBFD;
-  --isle-ice-rift: #2F6D9C;
-  --isle-ice-bank: #5F9CC4;
-  --isle-ice-bright: #E2EDF3;
   --isle-ice-dusk: #B7CFDE;
 
   --isle-sea-rim: #F6E2B4;
@@ -32,15 +23,11 @@
   --isle-sea-deep: #2A7690;
   --isle-sea-wave: #A5DAD6;
 
-  --isle-storm-rim: #F6E7BD;
-  --isle-storm-top: #DCC28A;
-  --isle-storm-wall: #A98F60;
-  --isle-storm-layer: #BFA673;
-  --isle-storm-shade: #6F5C3C;
-  --isle-storm-pit: #8A7448;
-  --isle-storm-floor: #D9B563;
-  --isle-storm-light: #F3DFA6;
-  --isle-storm-dark: #B98D3F;
+  --isle-volcano-rim: #EBC9A0;
+  --isle-volcano-top: #BE9069;
+  --isle-volcano-wall: #80583F;
+  --isle-volcano-layer: #976C4E;
+  --isle-volcano-shade: #4E3527;
 
   --isle-dunes-rim: #FFDF9F;
   --isle-dunes-top: #E5A852;
@@ -112,15 +99,6 @@
   --isle-ice-wall: #696764;
   --isle-ice-layer: #767370;
   --isle-ice-shade: #454342;
-  --isle-ice-lit: #94918D;
-  --isle-ice-dim: #6A6866;
-  --isle-ice-tip: #9C9995;
-  --isle-ice-lit-far: #8E8B87;
-  --isle-ice-dim-far: #63615F;
-  --isle-ice-tip-far: #999692;
-  --isle-ice-rift: #413F3E;
-  --isle-ice-bank: #575553;
-  --isle-ice-bright: #8F8D89;
   --isle-ice-dusk: #7B7976;
 
   --isle-sea-rim: #908775;
@@ -135,15 +113,11 @@
   --isle-sea-deep: #42413F;
   --isle-sea-wave: #7B7976;
 
-  --isle-storm-rim: #938977;
-  --isle-storm-top: #7C7465;
-  --isle-storm-wall: #5D574B;
-  --isle-storm-layer: #6B6457;
-  --isle-storm-shade: #423E36;
-  --isle-storm-pit: #4B463D;
-  --isle-storm-floor: #706E6B;
-  --isle-storm-light: #888682;
-  --isle-storm-dark: #595755;
+  --isle-volcano-rim: #938977;
+  --isle-volcano-top: #7C7465;
+  --isle-volcano-wall: #5D574B;
+  --isle-volcano-layer: #6B6457;
+  --isle-volcano-shade: #423E36;
 
   --isle-dunes-rim: #8F8674;
   --isle-dunes-top: #70695B;

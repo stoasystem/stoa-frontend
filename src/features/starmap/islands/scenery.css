@@ -1,0 +1,47 @@
+/* What stands on an island (stoa-frontend#859), on the map and inside alike: colours for `scenery.tsx`. Not begun yet, the same things in greys. */
+.planet-map,
+.isle {
+  --isle-peak: #7FA9C6;
+  --isle-peak-shade: #4B7A9E;
+  --isle-snow: #FFFFFF;
+  --isle-snow-shade: #CFE0EA;
+  --isle-pine: #3E7A74;
+  --isle-pine-shade: #2A5A5A;
+  --isle-trunk: #6B4632;
+  --isle-cone: #8A5B45;
+  --isle-cone-shade: #5C3A2E;
+  --isle-vent: #3B2420;
+  --isle-lava: #DE6A35;
+  --isle-lava-light: #FFC36B;
+  --isle-cactus: #5E9468;
+  --isle-cactus-shade: #3F6E50;
+  --isle-sail: #FFF6E2;
+  --isle-sail-shade: #D9C9A8;
+  --isle-boat: #B9562F;
+  --isle-boat-shade: #8F3F22;
+  --isle-bolt: #FFE08A;
+  --isle-rain: #5F9CC4;
+}
+
+.planet-map__isle[data-asleep] {
+  --isle-peak: #767370;
+  --isle-peak-shade: #575553;
+  --isle-snow: #A8A5A0;
+  --isle-snow-shade: #8A8783;
+  --isle-pine: #62605D;
+  --isle-pine-shade: #4C4A48;
+  --isle-trunk: #454342;
+  --isle-cone: #6B6457;
+  --isle-cone-shade: #4B463D;
+  --isle-vent: #34322F;
+  --isle-lava: #8C867A;
+  --isle-lava-light: #A8A294;
+  --isle-cactus: #6A6866;
+  --isle-cactus-shade: #504E4C;
+  --isle-sail: #A8A5A0;
+  --isle-sail-shade: #8A8783;
+  --isle-boat: #62605D;
+  --isle-boat-shade: #4C4A48;
+  --isle-bolt: #B0ACA4;
+  --isle-rain: #6A6866;
+}
