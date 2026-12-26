@@ -23,6 +23,7 @@ import { GuideLayer } from '@/features/guide/GuideLayer'
 import { readGuideProgress, writeGuideProgress } from '@/features/guide/guideProgress'
 import { regionById } from '@/features/starmap/constellation/regions'
 import { MapExtrasValue } from '@/features/starmap/fold/mapExtras'
+import { liveMap } from '@/features/starmap/liveMap'
 import { KnowledgeMapSourceProvider } from '@/features/starmap/readModelSource'
 import { StarMapRoute } from '@/features/starmap/StarMapRoute'
 import i18n from '@/i18n'
@@ -484,22 +485,33 @@ describe('a screen slow to come', () => {
     expect(window.location.pathname).toBe('/map/math')
     expect(q('[data-constellation-tree]')).toBeNull()
   }
-  /** From here on the canvas gets no frame, as on a device too busy for one, until `run`. */
-  function holdFrames() {
+  /** From here on the canvas gets no frame, as on a device too busy for one, until `run`; `draw` gives it one, `late` ms after its time. */
+  async function holdFrames() {
     const held: FrameRequestCallback[] = []
     const frames = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => held.push(callback))
+    // One asked for before still comes: let it pass first, or the map flies on with it.
+    await settle()
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
-    return () => {
+    const now = performance.now.bind(performance)
+    let ahead = 0
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now() + ahead)
+    const draw = (late = 0) => {
+      ahead += late
+      held.splice(0).forEach((callback) => callback(performance.now()))
+    }
+    const run = () => {
       vi.useRealTimers()
       frames.mockRestore()
-      act(() => held.splice(0).forEach((callback) => callback(performance.now())))
+      act(() => draw())
+      clock.mockRestore()
     }
+    return { run, draw }
   }
 
   it('the words answer once and stay where the address does too: the map only flies there, slowly', async () => {
     await closeOnAFoundPath()
     const words = said()
-    const run = holdFrames()
+    const { run } = await holdFrames()
     press('data-guide-next')
     expect(window.location.pathname).toBe('/map/math')
     await pass(10_000)
@@ -511,9 +523,74 @@ describe('a screen slow to come', () => {
     expect(words.steps).toEqual(['map.back', 'map.lighthouse'])
   }, 40_000)
 
+  it('Back too, the address the same: the words answer once and stay while the map flies there, slowly', async () => {
+    await closeOnAFoundPath()
+    press('data-guide-back')
+    await at('map.light')
+    await settle()
+    expect(window.location.pathname).toBe('/map/math')
+    const words = said()
+    const { run } = await holdFrames()
+    press('data-guide-back')
+    expect(window.location.pathname).toBe('/map/math')
+    await pass(10_000)
+    expect(q('[data-constellation-tree]')).toBeNull()
+    expect(step()).toBe('map.card')
+    run()
+    await waitFor(() => expect(q('[data-constellation-tree]')).not.toBeNull(), { timeout: 8000 })
+    await waitFor(() => expect(useGuideStore.getState()).toMatchObject({ run: { index: 2 }, coming: null }), { timeout: 8000 })
+    await settle(200)
+    words.stop()
+    expect(words.steps).toEqual(['map.light', 'map.card'])
+  }, 40_000)
+
+  it('the address the same and the map there, the page around it still to come: the words stay', async () => {
+    await closeOnAFoundPath()
+    const words = said()
+    const { run, draw } = await holdFrames()
+    press('data-guide-next')
+    // In one act nothing drawn by React comes before its end, as on a device busy with the page.
+    await act(async () => {
+      draw()
+      draw(10_000)
+      await vi.advanceTimersByTimeAsync(4500)
+      expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: 6 })
+      expect(q('[data-constellation-tree]')).toBeNull()
+    })
+    run()
+    await waitFor(() => expect(q('[data-constellation-tree]')).not.toBeNull(), { timeout: 8000 })
+    await waitFor(() => expect(useGuideStore.getState()).toMatchObject({ run: { index: 6 }, coming: null }), { timeout: 8000 })
+    await settle(200)
+    words.stop()
+    expect(words.steps).toEqual(['map.back', 'map.lighthouse'])
+  }, 40_000)
+
+  it('the address the same, the flight stopped by the student’s hand: the words are back soon, and stay', async () => {
+    await closeOnAFoundPath()
+    const words = said()
+    const { run } = await holdFrames()
+    press('data-guide-next')
+    expect(liveMap()!.moving()).toBe(true)
+    await pass(1000)
+    fireEvent.wheel(q('[data-starmap-stage]')!, { deltaY: -120, ctrlKey: true, clientX: 640, clientY: 388 })
+    await pass(2500)
+    expect(step()).toBe('map.lighthouse')
+    await pass(1000)
+    expect(step()).toBe('map.back')
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: null })
+    await pass(4000)
+    expect(step()).toBe('map.back')
+    expect(liveMap()!.moving()).toBe(false)
+    run()
+    await settle(1000)
+    words.stop()
+    expect(words.steps).toEqual(['map.back', 'map.lighthouse', 'map.back'])
+    expect(window.location.pathname).toBe('/map/math')
+  }, 40_000)
+
   it('the address the same, a flight that never ends gives the words back in the end', async () => {
     await closeOnAFoundPath()
-    const run = holdFrames()
+    const { run } = await holdFrames()
     press('data-guide-next')
     expect(window.location.pathname).toBe('/map/math')
     await pass(19_000)
