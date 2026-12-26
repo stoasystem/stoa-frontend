@@ -6,6 +6,8 @@ export type LiveMap = {
   stage: HTMLElement
   /** Drawn, and nothing on its way any more. Asked while the map is not to be seen yet, it is brought there without its reveals. */
   settled: () => boolean
+  /** On a flight, or at another level already than the page around it shows. Only asked: unlike `settled`, it hurries nothing. */
+  moving: () => boolean
   where: (unitId: string) => StarOnScreen | null
   /** A picture of it as it is, with everything but this star; null if the star is not to be seen. */
   take: (unitId: string) => MapPicture | null
