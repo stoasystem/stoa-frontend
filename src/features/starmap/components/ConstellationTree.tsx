@@ -443,8 +443,8 @@ export function ConstellationTree({
   const foundationsOpen = (routeId !== null ? unfolded.get(routeId) : undefined) ?? (layout.length > 0 && layout.every((n) => bandOf(n.id) === 'folded'))
   const setFoundationsOpen = (value: boolean) => routeId !== null && setUnfolded((old) => new Map(old).set(routeId, value))
   const placed = useMemo(
-    () => foldTree(layout, (id) => folds.get(id)?.band ?? 'view', foundationsOpen, ownHorizons.map((h) => ({ id: h.chapterId, zoneIds: h.zoneIds }))),
-    [layout, folds, foundationsOpen, ownHorizonsKey],
+    () => foldTree(layout, (id) => folds.get(id)?.band ?? 'view', foundationsOpen, ownHorizons.map((h) => ({ id: h.chapterId, zoneIds: h.zoneIds.filter((id) => treeIds.has(id)) }))),
+    [layout, folds, foundationsOpen, ownHorizonsKey, treeIds],
   )
   const [hover, setHover] = useState<string | null>(null)
   const [picked, setPicked] = useState<string | null>(null)

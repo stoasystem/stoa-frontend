@@ -157,7 +157,11 @@ export function RouteBar({ rows, label, shown, wide, top, subjectId, announce, o
               type="button"
               {...{ [one.from ? 'data-route-comes-from' : 'data-route-goes-on']: one.id }}
               aria-label={t(`${wayKey(one)}Label`, { names: one.lighthouses.join(', '), route: one.name })}
-              onClick={() => onShow(one.id)}
+              onClick={(event) => {
+                // This one goes with the route it is said on: the focus goes to the button of the one now shown.
+                event.currentTarget.closest('[data-route-bar]')?.querySelector<HTMLElement>(`[data-route="${CSS.escape(one.id)}"]`)?.focus({ preventScroll: true })
+                onShow(one.id)
+              }}
               className="starmap-flat pointer-events-auto flex h-11 cursor-pointer items-center gap-1.5 rounded-[var(--corner-pill)] px-3.5 t-meta whitespace-nowrap text-[color:var(--starmap-ice)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {one.from && <ChevronLeft aria-hidden="true" className="size-3.5 shrink-0" />}

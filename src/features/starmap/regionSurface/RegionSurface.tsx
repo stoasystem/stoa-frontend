@@ -158,10 +158,12 @@ export function RegionSurface({ map, nebulaId, name, selectedId, showId = null, 
     return () => scroller?.removeEventListener('scroll', moved)
   }, [])
 
-  // A press by key or by a screen reader has no pointer clicks to count.
+  // A press by key or by a screen reader has no pointer clicks to count; the second of a double click is not a second wish.
   const byKey = useRef(false)
+  const again = useRef(false)
   const onClickCapture = (event: MouseEvent) => {
     byKey.current = event.detail === 0
+    again.current = event.detail > 1
   }
   const onClick = (event: MouseEvent) => {
     if (selectedId && event.target instanceof Element && !event.target.closest('button, a, [data-starmap-overlay]')) onDeselect()
@@ -185,7 +187,10 @@ export function RegionSurface({ map, nebulaId, name, selectedId, showId = null, 
         progress={progress}
         selectedId={selectedId}
         currentId={currentId}
-        onSelect={(unitId) => (unitId === selectedId ? onDeselect() : onSelect(unitId, byKey.current))}
+        onSelect={(unitId) => {
+          if (unitId !== selectedId) onSelect(unitId, byKey.current)
+          else if (!again.current) onDeselect()
+        }}
         width={width}
         height={height}
         layout={layout}

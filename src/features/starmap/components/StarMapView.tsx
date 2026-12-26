@@ -1880,8 +1880,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
             map={map}
             nebulaId={groundId}
             name={shellNebula.name}
-            selectedId={currentStar?.unitId ?? marked ?? null}
-            showId={target.layer === 'nebula' ? (target.whole?.star ?? null) : null}
+            // Murmi pointing at a star (`marked`) opens nothing: a press on it still has to.
+            selectedId={currentStar?.unitId ?? null}
+            showId={target.layer === 'nebula' ? (target.whole?.star ?? marked ?? null) : null}
             width={stageSize.width}
             height={stageSize.height}
             layout={groundLayout(wide, stageSize.width, reserved)}

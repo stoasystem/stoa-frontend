@@ -79,6 +79,14 @@ describe('a lighthouse’s path over several routes', () => {
     expect(pathComesFrom(steps, 'g', routeOf, () => false)).toBeNull()
   })
 
+  it('on a way that leaves a route and comes back to it, begins where what is next is', () => {
+    const steps = chain(PLANET, 'n1', 'a1', 'n2')
+    expect(pathComesFrom(steps, 'n', routeOf, () => false)).toBeNull()
+    expect(pathComesFrom(steps, 'a', routeOf, () => false)).toBe('n')
+    expect(pathComesFrom(steps, 'n', routeOf, (id) => id === 'n1')).toBe('a')
+    expect(pathComesFrom(steps, 'a', routeOf, (id) => id === 'n1')).toBeNull()
+  })
+
   it('does not count the folded one it sets out from', () => {
     expect(pathGoesOn(chain('n1', 'a1', 'a2'), 'n', routeOf, () => false)).toBeNull()
   })
