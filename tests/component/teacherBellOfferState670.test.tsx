@@ -130,7 +130,7 @@ describe('a closed offer in the bell', () => {
     expect(item).not.toHaveAttribute('data-notification-target')
 
     await userEvent.click(item)
-    expect(markRead).toHaveBeenCalledWith('e1')
+    expect(markRead).toHaveBeenCalledWith('e1', expect.objectContaining({ onError: expect.any(Function) }))
     expect(pathname).toBe('/somewhere')
     expect(item).toBeInTheDocument()
   })

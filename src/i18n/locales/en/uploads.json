@@ -16,6 +16,7 @@
     "sending": "Sending your photo…",
     "sent": "Done! Go back to your computer: your photo is waiting there for you to add it.",
     "retry": "Try again",
+    "cancel": "Cancel",
     "stops": {
       "codeInvalid": "This code has expired or has already been used. Make a new one on your computer.",
       "rateLimited": "Too many tries right now. Wait a moment, then try again.",
@@ -25,7 +26,8 @@
       "empty": "This photo is empty. Choose another one.",
       "unreadable": "This photo could not be opened. Try another one, or a screenshot.",
       "retry": "That didn't work. Check your connection and try again.",
-      "newCode": "That didn't work. Make a new code on your computer and try again."
+      "newCode": "That didn't work. Make a new code on your computer and try again.",
+      "cancelled": "Stopped. This code now belongs to this photo: send it again, or make a new code on your computer to send a different one."
     }
   }
 }

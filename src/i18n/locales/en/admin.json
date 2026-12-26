@@ -207,7 +207,7 @@
     "submit": "Activate account",
     "success": "Your account is active. Sign in to get started.",
     "signIn": "Sign in",
-    "missingToken": "This invitation link is missing a token. Open the link from your email.",
+    "missingToken": "This invitation link is incomplete. Open the link again straight from your email.",
     "passwordMismatch": "The two passwords do not match.",
     "dateOfBirthIncomplete": "That date of birth is incomplete. Enter the day, month and year, or clear the field.",
     "failed": "We could not activate this invitation. Please try again.",
