@@ -5,13 +5,13 @@
  * out; what a run does with them stays with the screen.
  */
 import { Check, X } from 'lucide-react'
-import { useId, type ReactNode } from 'react'
+import { useId, type HTMLAttributes, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MathRenderer } from '@/components/ui/MathRenderer'
 import { ExerciseFigure, type FigureChoices } from '@/features/chapter/ExerciseFigure'
-import { GridDrawingInput } from '@/features/chapter/GridDrawingInput'
+import { GridDrawingFigure, GridDrawingInput } from '@/features/chapter/GridDrawingInput'
 import { cn } from '@/lib/utils'
-import type { ExerciseFigures, GridSpec, PracticeAnswer } from '@/types/practice'
+import type { ExerciseFigures, GridDrawing, GridSpec, PracticeAnswer } from '@/types/practice'
 
 /**
  * What is picked or typed. An order is a list of pieces; a set of options
@@ -192,6 +192,27 @@ export function FeedbackCard({
         </p>
       )}
       {children}
+    </div>
+  )
+}
+
+/**
+ * Under a right drawing on a grid, the drawing the exercise keeps as right
+ * (#744), with the note that others can be right too. The same on the lesson
+ * stage and in the review (#788); held back from a wrong answer, as the
+ * explanation is, by whoever shows it.
+ */
+export function StandardDrawing({
+  grid,
+  drawing,
+  ...rest
+}: { grid: GridSpec; drawing: GridDrawing } & HTMLAttributes<HTMLDivElement>) {
+  const { t } = useTranslation('chapter')
+  return (
+    <div {...rest} className="mt-2 flex flex-col gap-1.5">
+      <p className="m-0 text-[13px] font-semibold">{t('stage.grid.standard')}</p>
+      <GridDrawingFigure grid={grid} drawing={drawing} label={t('stage.grid.standard')} />
+      <p className={cn('m-0 text-[13px]', bodyOnSky)}>{t('stage.grid.standardNote')}</p>
     </div>
   )
 }
