@@ -79,7 +79,7 @@ async function intoNebula(page: Page) {
 async function expectTopLineReads(page: Page) {
   const line = (await page.evaluate(`(() => {
     const stage = document.querySelector('[data-starmap-stage]')
-    const overlay = stage.querySelector(':scope > [data-starmap-overlay]')
+    const overlay = stage.querySelector('[data-starmap-map-rows] > [data-starmap-overlay]')
     const where = overlay.querySelector('[data-starmap-top-where]').getBoundingClientRect()
     const tools = overlay.querySelector('[data-starmap-top-tools]')
     const column = tools.getBoundingClientRect()
@@ -139,7 +139,7 @@ const CONTROLS: Record<string, (page: Page) => Locator> = {
   'the zoom pair': (page) => page.locator('[data-starmap-zoom]'),
   "Ask's docked composer": (page) => page.locator('[data-composer=docked]'),
   // The stage's first overlay: the where-you-are line, the subject switcher, the tally.
-  'the top line': (page) => page.locator('[data-starmap-stage] > [data-starmap-overlay]').first().locator('> *'),
+  'the top line': (page) => page.locator('[data-starmap-map-rows] > [data-starmap-overlay]').first().locator('> *'),
 }
 
 type Box = { x: number; y: number; width: number; height: number }

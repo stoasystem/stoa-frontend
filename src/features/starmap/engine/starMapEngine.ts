@@ -1413,6 +1413,11 @@ export class StarMapEngine {
     return this.level
   }
 
+  /** The view is on a flight (or a crossfade in its place): over with the frame that draws its end, however late that comes. */
+  get flying(): boolean {
+    return this.transition !== null
+  }
+
   /** The star drawn as focused: keyboard focus, else the one Murmi points at. */
   private shownFocusStar(): number {
     return this.focusStar >= 0 ? this.focusStar : this.markedStar ? (this.starIndex.get(this.markedStar) ?? -1) : -1

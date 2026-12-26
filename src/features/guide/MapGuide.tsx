@@ -29,6 +29,8 @@ import { GuideTalk } from '@/features/guide/GuideTalk'
 import type { MapGuideState, MapPlace } from '@/features/guide/useMapGuide'
 import type { GuideRoom } from '@/features/starmap/components/StarMapView'
 import type { Box } from '@/features/starmap/fold/edgeHints'
+import { liveMap } from '@/features/starmap/liveMap'
+import { onPageVisibility, pageHidden } from '@/lib/attention'
 import { useGuideStore } from '@/store/guideStore'
 
 const NODE = '[data-tree-node]'
@@ -141,8 +143,10 @@ const FIGURES: Record<string, (found: boolean) => ReactNode> = {
   'advanced.mistakes': () => <ReviewButtonFigure />,
 }
 
-/** A press for a step on another screen has led nowhere after this long, ms. */
+/** A press for a step on another screen has led nowhere after this long with the address still the same and the map at rest, ms. */
 const LED_NOWHERE_MS = 4000
+/** On its way there, the screen is only slow to come (a slow device takes up to ten seconds): waited for this many times as long, no longer. */
+const SLOW_TIMES = 5
 
 /** What the open card has, as the name of the body that speaks of it; null with none open. */
 function cardVariant(): string | null {
@@ -228,10 +232,32 @@ export function MapGuide({ guide, place, hidden = false, subjectName, nextStar, 
   const on = pending || (step !== null && isOn(step.surface, place.screen))
   useEffect(() => {
     if (!pending) return
-    // The press led nowhere after all: back to what is so.
-    const timer = window.setTimeout(() => expect(null), LED_NOWHERE_MS)
-    return () => window.clearTimeout(timer)
-  }, [pending, coming, expect])
+    let times = 0
+    const look = () => {
+      // Behind another tab the map gets no frame and nobody reads the words: that time does not count.
+      if (pageHidden()) return
+      times += 1
+      // The address is new at once; the screen it is for, only when React has it ready. Where the address stays (a path
+      // found is on screen, and the student close to its stars), the map flies there first.
+      const onItsWay = window.location.pathname !== useGuideStore.getState().comingFrom || liveMap()?.moving()
+      if (onItsWay && times < SLOW_TIMES) return
+      // The press led nowhere after all: back to what is so. What was pressed meanwhile was not for that step.
+      press(null)
+      expect(null)
+    }
+    // The timer goes on while the student is away: a page thawed or out of the back/forward cache may never hear that
+    // they are back. Where it does, the screen has the whole wait to come in.
+    let timer = window.setInterval(look, LED_NOWHERE_MS)
+    const unwatch = onPageVisibility((away) => {
+      if (away) return
+      window.clearInterval(timer)
+      timer = window.setInterval(look, LED_NOWHERE_MS)
+    })
+    return () => {
+      unwatch()
+      window.clearInterval(timer)
+    }
+  }, [pending, coming, expect, press])
   const find = () => {
     const target = targetOf(run?.stage ?? '', step?.id ?? '', nextStar, () => (place.star ? starBox(place.star) : null))
     if (!target || place.screen !== 'zone') return target

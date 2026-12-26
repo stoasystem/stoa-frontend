@@ -191,19 +191,19 @@
 }
 
 /* An archipelago's shallow water. */
-.planet-surface[data-archipelago] {
+.planet-surface [data-archipelago] {
   --ground-lagoon: #6FA6DA;
   --ground-lagoon-shelf: #8DBCE6;
 }
-.planet-surface[data-archipelago][data-planet='saturn'] {
+.planet-surface[data-planet='saturn'] [data-archipelago] {
   --ground-lagoon: #D6C194;
   --ground-lagoon-shelf: #E3D2A9;
 }
-.planet-surface[data-archipelago][data-planet='mars'] {
+.planet-surface[data-planet='mars'] [data-archipelago] {
   --ground-lagoon: #B9684A;
   --ground-lagoon-shelf: #C87B5B;
 }
-.planet-surface[data-archipelago][data-planet='jupiter'] {
+.planet-surface[data-planet='jupiter'] [data-archipelago] {
   --ground-lagoon: #DDB994;
   --ground-lagoon-shelf: #E6C8A8;
 }
@@ -216,11 +216,23 @@
   scrollbar-width: none;
 }
 
+/* What is drawn past the ground's edges, or carried there on its way by (`MotionSwap`), makes nothing to scroll to. */
+.planet-surface__reach {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+}
+
 .planet-surface__sky,
 .planet-surface__ground {
   position: absolute;
   inset: 0 auto auto 0;
   display: block;
+}
+
+/* Carried round, a drawing's own edge comes into view: what it has beyond it is drawn too. */
+.planet-surface__reach .planet-surface__ground {
+  overflow: visible;
 }
 
 .planet-surface__places {

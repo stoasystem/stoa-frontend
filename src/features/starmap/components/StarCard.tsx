@@ -57,8 +57,9 @@ export function useStarCardAction(map: StarMap, star: Star, demo: boolean) {
   const flight = useStarFlight()
   const chapterTo = chapterPath(star.unitId)
   const available = !(demo && star.chapter.lessonCount === 0)
-  useChapterAhead(available ? star.unitId : null)
-  const constellation = mapPath(pathForTarget(subjectOfNebula(map, star.nebulaId), { layer: 'nebula', nebulaId: star.nebulaId }))
+  const subjectId = subjectOfNebula(map, star.nebulaId)
+  useChapterAhead(available ? { subjectId, topicId: star.nebulaId } : null)
+  const constellation = mapPath(pathForTarget(subjectId, { layer: 'nebula', nebulaId: star.nebulaId }))
   const from: ChapterFrom = { chapterFrom: { star: pathname + search, constellation, lit: star.state === 'lit' } }
 
   const action =

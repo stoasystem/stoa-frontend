@@ -40,7 +40,10 @@ beforeEach(async () => {
     '[data-starmap-top-tools], [data-starmap-top-tools] *': [1000, 16, 250, 120],
     '[data-starmap-top-where], [data-starmap-top-where] *': [24, 16, 300, 120],
     '[data-starmap-trail], [data-starmap-trail] *': [24, 16, 300, 40],
-    '[data-constellation-nav] *': [300, 700, 120, 44],
+    '[data-constellation-nav], [data-constellation-nav] *': [300, 700, 120, 44],
+    '[data-starmap-help-corner]': [24, 700, 46, 46],
+    '[data-starmap-zoom]': [1210, 660, 46, 90],
+    '[data-starmap-ground], [data-starmap-map-rows], [data-starmap-tree-sky]': [0, 0, 1280, 800],
     '[data-starmap-stage], [data-starmap-stage] canvas': [0, 0, 1280, 800],
     '[data-motion-copy]': [900, 90, 360, 400],
   })
@@ -177,7 +180,7 @@ describe('the star card', () => {
     for (let i = 0; i < 5; i += 1) {
       goTo(i % 2 === 0 ? starAt(0) : zone(HERE))
       await pass(50)
-      expect($$('[data-motion-copy]').length).toBeLessThanOrEqual(1)
+      for (const one of ['[data-region-heading]', '[data-constellation-dots]', '[data-starmap-help-button]']) expect($$(`[data-motion-copy] ${one}`).length).toBeLessThanOrEqual(1)
     }
     expect($$('[data-star-card]')).toHaveLength(1)
     await pass(1000)
@@ -204,5 +207,102 @@ describe('the star card', () => {
     await pass(40)
     fireEvent.keyDown(container.querySelector('[data-starmap-stage]')!, { key: 'Escape' })
     expect(onNavigate).toHaveBeenLastCalledWith(zone(HERE))
+  })
+})
+
+describe('the bottom of the stage, with the stack', () => {
+  const copies = () => $$('[data-motion-copy]')
+
+  it('a star opened: the help star goes as the stack does, the pager stays on the ground (#859); closed, it is there at once and fades in', async () => {
+    const { goTo } = show(zone(HERE))
+    expect(copies()).toHaveLength(0)
+    goTo(starAt(0))
+    // Nothing of them is left on the stage for a finger, a reader, or what makes room for them.
+    for (const gone of ['[data-starmap-help-corner]', '[data-starmap-help-button]:not([data-motion-copy] *)']) expect($(gone)).toBeNull()
+    expect($('[data-constellation-nav]')!.hidden).toBe(false)
+    expect($('[data-motion-copy] [data-constellation-dots]')).toBeNull()
+    expect($('[data-motion-copy] [data-starmap-help-button]')).not.toBeNull()
+    for (const copy of copies()) {
+      expect(copy).toHaveAttribute('aria-hidden', 'true')
+      expect(copy).not.toHaveAttribute('data-canvas-keepout')
+      expect(copy).not.toHaveAttribute('data-starmap-overlay')
+    }
+    await pass(400)
+    expect(copies()).toHaveLength(0)
+    goTo(zone(HERE))
+    const back = $('[data-starmap-help-corner]')!
+    expect(back.hidden).toBe(false)
+    expect(back.style.opacity).toBe('0')
+    await pass(900)
+    expect(back.style.opacity).toBe('')
+  })
+
+  it('opened, closed, opened on the way: one of each at the most, and one help button', async () => {
+    const { goTo } = show(zone(HERE))
+    for (const to of [starAt(0), zone(HERE), starAt(0), zone(HERE)]) {
+      goTo(to)
+      await pass(48)
+      expect($$('[data-constellation-dots]').length).toBeLessThanOrEqual(1)
+    }
+    await pass(900)
+    expect(copies()).toHaveLength(0)
+    expect($$('[data-starmap-help-button]')).toHaveLength(1)
+    expect($$('[data-constellation-nav]')).toHaveLength(1)
+  })
+})
+
+describe('from the whole map into a constellation, and out', () => {
+  const still = () => $$('[data-starmap-overlay], [data-motion-swap]').map((each) => each.style.opacity)
+
+  it('the name, the way back, the planet and the pager are there at once, the old ones only fade; nothing goes sideways', async () => {
+    const { goTo } = show({ layer: 'map' })
+    expect($('[data-motion-copy]')).toBeNull()
+    expect(still().join('')).toBe('')
+    goTo(zone(HERE))
+    const old = $('[data-motion-copy] [data-subject-heading]')!.closest<HTMLElement>('[data-motion-copy]')!
+    const fresh = $('[data-region-heading]')!.closest<HTMLElement>('[data-starmap-ground]')!
+    expect(fresh.style.opacity).toBe('0')
+    expect([fresh.style.transform, old.style.transform]).toEqual(['', 'none'])
+    expect(old).toHaveAttribute('aria-hidden', 'true')
+    expect($$('[data-starmap-map-link]')).toHaveLength(1)
+    expect($$('[data-planet-toggle]:not([data-motion-copy] *)')).toHaveLength(1)
+    expect($('[data-constellation-nav]')!.hidden).toBe(false)
+    expect($('[data-starmap-zoom]')).toBeNull()
+    await pass(900)
+    expect($('[data-motion-copy]')).toBeNull()
+    expect($$('[data-region-heading]')).toHaveLength(1)
+    expect($('[data-subject-heading]')).toBeNull()
+  })
+
+  it('the ground is there at once, and going out it goes as a copy', async () => {
+    const { goTo } = show({ layer: 'map' })
+    goTo(zone(HERE))
+    expect($$('[data-region-surface]')).toHaveLength(1)
+    expect($('[data-motion-copy] [data-region-surface]')).toBeNull()
+    // Between the map that goes and the ground that comes: the sky, not the canvas with its own drawing of it.
+    expect($('[data-starmap-tree-sky]:not([data-motion-copy])')!.hidden).toBe(false)
+    await pass(900)
+    goTo({ layer: 'map' })
+    expect($$('[data-region-surface]')).toHaveLength(1)
+    expect($('[data-region-surface]')!.closest('[data-motion-copy]')).toHaveAttribute('aria-hidden', 'true')
+    await pass(900)
+    expect($('[data-region-surface]')).toBeNull()
+  })
+
+  it('in and out in a hurry: one ground at the most, and none is left', async () => {
+    const { goTo } = show({ layer: 'map' })
+    for (const to of [zone(HERE), { layer: 'map' }, zone(HERE), { layer: 'map' }] as LayerTarget[]) {
+      goTo(to)
+      await pass(40)
+      expect($$('[data-region-surface]').length).toBeLessThanOrEqual(1)
+    }
+    await pass(1200)
+    expect($('[data-motion-copy], [data-region-surface], [data-region-heading]')).toBeNull()
+  })
+
+  it('a constellation opened by its address has no entrance', () => {
+    show(zone(HERE))
+    expect($('[data-motion-copy]')).toBeNull()
+    expect(still().join('')).toBe('')
   })
 })

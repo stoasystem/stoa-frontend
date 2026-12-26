@@ -99,7 +99,8 @@ export function inTheWay(own: Element, els: readonly Element[], stars: readonly 
     if (!seen(box) || (!control.matches(CARDS) && box.width * box.height > window_.width * window_.height * 0.6)) continue
     all.push({ box: grown(box, ROOM), weight: NEVER })
   }
-  const tree = document.querySelector('[data-constellation-tree]')
+  // Not one that is left already, and only fades.
+  const tree = [...document.querySelectorAll('[data-constellation-tree]')].find((one) => !one.closest('[inert]'))
   if (tree) {
     // What is pointed at is on the tree: its neighbours count. Elsewhere, near it matters more.
     const about = els.some((el) => tree.contains(el))
@@ -118,7 +119,7 @@ export function inTheWay(own: Element, els: readonly Element[], stars: readonly 
 
 /** The ways drawn on the tree now -- the ship's, a picked constellation's -- every so far along each, in the window's px. */
 function treeWays(): { points: { x: number; y: number }[]; weight: number }[] {
-  const ways = [...document.querySelectorAll<SVGPathElement>('[data-tree-branch]:not([opacity]) path')]
+  const ways = [...document.querySelectorAll<SVGPathElement>('[data-tree-branch]:not([opacity]) path')].filter((way) => !way.closest('[inert]'))
   return ways.flatMap((way) => {
     const onScreen = way.getScreenCTM?.()
     const length = way.getTotalLength?.() ?? 0

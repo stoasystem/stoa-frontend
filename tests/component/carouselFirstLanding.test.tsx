@@ -114,7 +114,7 @@ function mountNewcomer({ lit, offTable = false }: { lit?: string; offTable?: boo
 const cardOf = (container: HTMLElement) =>
   waitFor(() => {
     container.querySelector<HTMLElement>('[data-tree-to-carousel]')?.click()
-    const found = container.querySelector<HTMLElement>('[data-carousel-card]')
+    const found = container.querySelector<HTMLElement>('[data-carousel-card]:not([data-motion-copy] *)')
     expect(found).not.toBeNull()
     return found!
   })

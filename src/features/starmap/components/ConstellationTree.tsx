@@ -982,7 +982,7 @@ export function ConstellationTree({
       }),
       ...(station ? [rect(stationBox(station), from)] : []),
       // The map's title and buttons, and what is open on the tree.
-      ...[...stage.querySelectorAll('[data-canvas-keepout], [data-starmap-where], [data-tree-card], [data-lighthouse-guide], [data-route-bar] button')].map((one) => {
+      ...[...stage.querySelectorAll('[data-canvas-keepout], [data-starmap-where], [data-tree-card], [data-lighthouse-guide], [data-route-bar] button')].filter((one) => !one.closest('[data-motion-copy]')).map((one) => {
         const { left, top: up, width: w, height: h } = one.getBoundingClientRect()
         return rect({ left: left - own.left, top: up - own.top, width: w, height: h }, 0)
       }),

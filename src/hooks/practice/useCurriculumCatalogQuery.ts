@@ -6,13 +6,16 @@ export function useCurriculumCatalogQuery({
   subjectId,
   gradeLevel,
   includePreview = false,
+  enabled = true,
 }: {
   subjectId?: string
   gradeLevel?: string
   includePreview?: boolean
+  enabled?: boolean
 } = {}) {
   return useQuery({
     queryKey: practiceQueryKeys.curriculumCatalog(subjectId, gradeLevel, includePreview),
     queryFn: () => getCurriculumCatalog({ subjectId, gradeLevel, includePreview }),
+    enabled,
   })
 }

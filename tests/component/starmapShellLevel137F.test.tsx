@@ -61,7 +61,7 @@ describe('外壳的级别', () => {
     expect(root.querySelector(`[data-region-surface="${nebulaId}"]`)).not.toBeNull()
     expect(root.querySelector('[data-region-heading]')).not.toBeNull()
     expect(root.querySelector('[data-constellation-nav]')).not.toBeNull()
-    for (const gone of ['[data-starmap-zoom]', '[data-starmap-whole]', '[data-subject-heading]', '[data-subject-edges]']) expect(root.querySelector(gone)).toBeNull()
+    for (const gone of ['[data-starmap-zoom]', '[data-starmap-whole]', '[data-subject-heading]', '[data-subject-edges]']) expect(root.querySelector(`${gone}:not([data-motion-copy] *)`)).toBeNull()
     // 地面上滚轮只滚地面，不缩放画布、不再打开别的。
     fireEvent.wheel(stage, { deltaY: -240, clientX: 720, clientY: 450 })
     act(() => clock.advance(500))

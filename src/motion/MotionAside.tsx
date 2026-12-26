@@ -1,4 +1,4 @@
-import { useImperativeHandle, useLayoutEffect, useRef, useState, type HTMLAttributes, type Ref } from 'react'
+import { useImperativeHandle, useLayoutEffect, useRef, useState, type AriaRole, type HTMLAttributes, type Ref } from 'react'
 import { useMediaQuery } from '@/hooks/layout/useMediaQuery'
 import { BeforeChange } from './BeforeChange'
 import { takeCopy, type Copy } from './copy'
@@ -14,9 +14,10 @@ import { seen, shown, UNSEEN } from './words'
  * hidden (not unmounted) at once for everyone, and a copy of it fades where it
  * stood; back, it is there at once and fades in. Turned round on the way, it
  * goes on from as much of it as there is to see. Its children may go in the
- * same render as it does: the copy has them.
+ * same render as it does: the copy has them. It has to have a box of its own
+ * (`absolute` itself, not only what is in it).
  */
-export function MotionAside({ away, role, ref, children, ...rest }: { away: boolean; role: SwapRole; ref?: Ref<HTMLDivElement> } & Omit<HTMLAttributes<HTMLDivElement>, 'role' | 'hidden'>) {
+export function MotionAside({ away, role, ariaRole, as: Tag = 'div', ref, children, ...rest }: { away: boolean; role: SwapRole; ariaRole?: AriaRole; as?: 'div' | 'nav'; ref?: Ref<HTMLDivElement> } & Omit<HTMLAttributes<HTMLDivElement>, 'role' | 'hidden'>) {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const element = useRef<HTMLDivElement>(null)
   useImperativeHandle(ref, () => element.current!, [])
@@ -58,7 +59,7 @@ export function MotionAside({ away, role, ref, children, ...rest }: { away: bool
         return
       }
       for (const name of left.surface.getAttributeNames()) if (name.startsWith('data-') && name !== 'data-motion-copy') left.surface.removeAttribute(name)
-      left.place(own.parentElement)
+      left.place(own.parentElement, own)
       progress.hold(mix(UNSEEN, 1, much))
       left.surface.style.setProperty('opacity', seen(progress.value))
     } else {
@@ -98,9 +99,9 @@ export function MotionAside({ away, role, ref, children, ...rest }: { away: bool
           progress.hold(value)
         }}
       />
-      <div {...rest} ref={element} hidden={away}>
+      <Tag {...rest} role={ariaRole} ref={element} hidden={away}>
         {children}
-      </div>
+      </Tag>
     </>
   )
 }

@@ -29,7 +29,7 @@ import {
 } from '@/components/practice/practiceLessonReducer'
 import type { LessonRun, StageFeedback } from '@/features/chapter/useLessonRun'
 import { answerStarQuiz, startStarQuiz } from '@/services/practice/practiceApi'
-import { practiceQueryKeys } from '@/services/practice/practiceQueryKeys'
+import { refreshPractice } from '@/hooks/practice/refreshPractice'
 import type { PracticeAnswer, StarQuizAnswer, StarQuizView } from '@/types/practice'
 
 /** Every refusal the two star quiz endpoints name. */
@@ -116,7 +116,7 @@ export function useStarQuizRun(unitId: string | undefined): StarQuizRun {
   const [checkFailed, setCheckFailed] = useState(false)
 
   /** The sky says the star is lit, or cooling, once the quiz is over. */
-  const readSkyAgain = useCallback(() => void queryClient.invalidateQueries({ queryKey: practiceQueryKeys.all }), [queryClient])
+  const readSkyAgain = useCallback(() => void refreshPractice(queryClient), [queryClient])
 
   const begin = useCallback(async () => {
     if (!unitId) return
