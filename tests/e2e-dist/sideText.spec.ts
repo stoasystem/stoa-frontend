@@ -95,7 +95,7 @@ for (const [name, size] of [
     await expect(page.locator('[data-region-heading]')).toHaveCount(1)
     expect(await drawn(page, IN)).toEqual(home)
     if (planet) expect(await drawn(page, PLANET)).toEqual(planet)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Circles/)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Force/i)
   })
 }
 
