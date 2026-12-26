@@ -141,8 +141,10 @@ const FIGURES: Record<string, (found: boolean) => ReactNode> = {
   'advanced.mistakes': () => <ReviewButtonFigure />,
 }
 
-/** A press for a step on another screen has led nowhere after this long, ms. */
+/** A press for a step on another screen has led nowhere after this long with the address still the same, ms. */
 const LED_NOWHERE_MS = 4000
+/** With a new address the screen is only slow to come (a slow device takes up to ten seconds): waited for this many times as long, no longer. */
+const SLOW_TIMES = 5
 
 /** What the open card has, as the name of the body that speaks of it; null with none open. */
 function cardVariant(): string | null {
@@ -228,10 +230,17 @@ export function MapGuide({ guide, place, hidden = false, subjectName, nextStar, 
   const on = pending || (step !== null && isOn(step.surface, place.screen))
   useEffect(() => {
     if (!pending) return
-    // The press led nowhere after all: back to what is so.
-    const timer = window.setTimeout(() => expect(null), LED_NOWHERE_MS)
-    return () => window.clearTimeout(timer)
-  }, [pending, coming, expect])
+    let times = 0
+    // The address is new at once; the screen it is for, only when React has it ready.
+    const timer = window.setInterval(() => {
+      times += 1
+      if (window.location.pathname !== useGuideStore.getState().comingFrom && times < SLOW_TIMES) return
+      // The press led nowhere after all: back to what is so. What was pressed meanwhile was not for that step.
+      press(null)
+      expect(null)
+    }, LED_NOWHERE_MS)
+    return () => window.clearInterval(timer)
+  }, [pending, coming, expect, press])
   const find = () => {
     const target = targetOf(run?.stage ?? '', step?.id ?? '', nextStar, () => (place.star ? starBox(place.star) : null))
     if (!target || place.screen !== 'zone') return target
