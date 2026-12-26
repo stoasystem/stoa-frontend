@@ -11,7 +11,7 @@ import { StudentWorld } from './support/student'
  * by hand, so what is seen half way does not depend on how fast the machine is.
  */
 
-const STAR = '/map/math/fractions/reducing'
+const STAR = '/map/physics/fractions/reducing'
 const CHAPTER = '/chapter/reducing'
 const NAME = 'Reducing fractions'
 
@@ -21,6 +21,8 @@ const PHONE = { width: 390, height: 844 }
 async function openTheStar(page: Page, backend: MockBackend, { size = WIDE, reduced = false, prepare }: { size?: typeof WIDE; reduced?: boolean; prepare?: (world: StudentWorld) => void } = {}) {
   const world = new StudentWorld(backend)
   world.secondStar = true
+  // Mathematics has islands, and no star flies there (`islandInside859.spec.ts`).
+  world.subject = 'physics'
   world.install()
   prepare?.(world)
   await page.addInitScript({ content: HOLDABLE_CLOCK })
@@ -245,7 +247,7 @@ test('opened from its address or read again, the chapter is just there', async (
   await expect(primary(page)).toBeVisible()
   await page.goto(CHAPTER)
   await expect(page.getByRole('heading', { level: 1, name: NAME })).toBeVisible()
-  await expect(back(page)).toHaveAttribute('href', '/map/math/fractions')
+  await expect(back(page)).toHaveAttribute('href', '/map/physics/fractions')
   expect(await page.evaluate("sessionStorage.getItem('seen')")).toBe('')
 })
 
@@ -272,11 +274,11 @@ test('lit in the chapter: back to the constellation, the card closed, where the 
   await page.getByRole('button', { name: 'Finish lesson' }).click()
   await page.locator(`a[href="${CHAPTER}"]`).last().click()
   await expect(page.locator('[data-star-lit]').first()).toBeAttached()
-  await expect(back(page)).toHaveAttribute('href', '/map/math/fractions')
+  await expect(back(page)).toHaveAttribute('href', '/map/physics/fractions')
 
   await hold(page)
   await back(page).click()
-  await expect(page).toHaveURL('/map/math/fractions')
+  await expect(page).toHaveURL('/map/physics/fractions')
   await expect(flying(page)).toHaveCount(1)
   await step(page, 100)
   // Nothing is celebrated under it.
@@ -309,8 +311,8 @@ test('a long German name wraps in the phone’s heading, beside the star', async
         status: 200,
         body: {
           subjects: [], topics: [],
-          units: [{ id: 'reducing', subjectId: 'math', gradeLevel: '8', topicId: 'fractions', title: long, description: '', rolloutState: 'active', order: 0 }],
-          lessons: [], rolloutSubjects: ['math'], includePreview: false, source: 'e2e',
+          units: [{ id: 'reducing', subjectId: 'physics', gradeLevel: '8', topicId: 'fractions', title: long, description: '', rolloutState: 'active', order: 0 }],
+          lessons: [], rolloutSubjects: ['physics'], includePreview: false, source: 'e2e',
         },
       }))
     },
