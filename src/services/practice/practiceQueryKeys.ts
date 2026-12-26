@@ -21,14 +21,14 @@ export const practiceQueryKeys = {
   lesson: (lessonId: string) => [...practiceQueryKeys.all, 'lessons', lessonId] as const,
   lessonResult: (lessonId: string) => [...practiceQueryKeys.all, 'lessons', lessonId, 'result'] as const,
   mistakes: () => [...practiceQueryKeys.all, 'mistakes'] as const,
+  curriculumCatalogAll: () => [...practiceQueryKeys.all, 'curriculum-catalog'] as const,
   curriculumCatalog: (
     subjectId: string | undefined,
     gradeLevel: string | undefined,
     includePreview: boolean | undefined,
   ) =>
     [
-      ...practiceQueryKeys.all,
-      'curriculum-catalog',
+      ...practiceQueryKeys.curriculumCatalogAll(),
       subjectId ?? 'all',
       gradeLevel ?? 'all',
       includePreview ? 'preview' : 'active',

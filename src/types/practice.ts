@@ -44,6 +44,8 @@ export type PracticeRoadmapLesson = {
   topicId: string
   unitId: string
   challengeCount: number
+  /** Only on a lesson that deepens its unit beside the core, as in the catalog (stoa-backend#844). */
+  extension?: true
 }
 
 export type PracticeRoadmapUnit = {

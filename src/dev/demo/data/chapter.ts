@@ -535,6 +535,7 @@ export function demoRoadmap(completed: readonly string[] = DEMO_COMPLETED_LESSON
           topicId,
           unitId,
           challengeCount: EXERCISES[index].length,
+          ...(DEMO_KNOWLEDGE_POINT.extensionLessons.some((set) => set.lessonId === lesson.lessonId) ? { extension: true as const } : {}),
         })),
       },
     ],

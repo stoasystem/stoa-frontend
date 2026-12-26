@@ -3,7 +3,7 @@ import { QueryClientContext } from '@tanstack/react-query'
 import { useLocation } from 'react-router-dom'
 import { preloadPage } from '@/app/router/preloadPage'
 import { usePassage } from '@/motion'
-import { getCurriculumCatalog, getPracticeRoadmap } from '@/services/practice/practiceApi'
+import { getPracticeRoadmap } from '@/services/practice/practiceApi'
 import { practiceQueryKeys } from '@/services/practice/practiceQueryKeys'
 import { chapterPath } from '@/features/chapter/useChapter'
 import { starFlight } from './flight'
@@ -28,31 +28,22 @@ export function useStarFlight() {
 }
 
 /**
- * The chapter of a star whose card is open is likely next: its code, the
- * catalog (which says the star's topic) and that topic's lessons, under the
- * keys the chapter reads them by (`useChapter`), so it asks for none again
- * while they are fresh.
+ * The chapter of a star whose card is open is likely next: its code and its
+ * topic's lessons, under the key the chapter reads them by (`useChapter`), so
+ * it asks for them no second time while they are fresh. The card says the
+ * topic, so nothing is read to find it: not on a map drawn from the sky kept
+ * on this device either (stoa-backend#844).
  */
-export function useChapterAhead(unitId: string | null) {
+export function useChapterAhead(star: { subjectId: string; topicId: string } | null) {
   const client = useContext(QueryClientContext)
+  const { subjectId, topicId } = star ?? {}
   useEffect(() => {
-    if (!unitId || !client) return
+    if (!subjectId || !topicId || !client) return
     preloadPage('/chapter/:unitId')
-    let over = false
-    void client
-      .fetchQuery({ queryKey: practiceQueryKeys.curriculumCatalog(undefined, undefined, false), queryFn: () => getCurriculumCatalog({ includePreview: false }) })
-      .then((catalog) => {
-        const unit = catalog.units.find((candidate) => candidate.id === unitId)
-        if (!unit || over) return
-        return client.prefetchQuery({
-          queryKey: practiceQueryKeys.roadmap(unit.subjectId, unit.topicId),
-          queryFn: () => getPracticeRoadmap(unit.subjectId, unit.topicId),
-        })
-      })
-      // The chapter asks again itself and says so if it cannot be read.
-      .catch(() => undefined)
-    return () => {
-      over = true
-    }
-  }, [client, unitId])
+    // The chapter asks again itself and says so if it cannot be read.
+    void client.prefetchQuery({
+      queryKey: practiceQueryKeys.roadmap(subjectId, topicId),
+      queryFn: () => getPracticeRoadmap(subjectId, topicId),
+    })
+  }, [client, subjectId, topicId])
 }

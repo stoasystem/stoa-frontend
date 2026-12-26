@@ -184,7 +184,7 @@ test('the chapter can be used while it is still on its way, and has the keyboard
 test('a chapter that takes its time: the star waits near, and then it all comes', async ({ page, backend }) => {
   let answer = () => {}
   const until = new Promise<void>((done) => (answer = done))
-  await openTheStar(page, backend, { prepare: () => backend.holdUntil('GET', '/practice/curriculum/catalog', () => until) })
+  await openTheStar(page, backend, { prepare: () => backend.holdUntil('GET', '/practice/{subject_id}/{topic_id}/roadmap', () => until) })
   await hold(page)
   await primary(page).click()
   await expect(page).toHaveURL(CHAPTER)
@@ -201,7 +201,7 @@ test('a chapter that takes its time: the star waits near, and then it all comes'
 })
 
 test('a chapter that cannot be read shows that it cannot', async ({ page, backend }) => {
-  await openTheStar(page, backend, { prepare: () => backend.on('GET', '/practice/curriculum/catalog', () => ({ status: 503, body: { detail: { code: 'unavailable', message: 'Down.', correlationId: 'e2e-correlation' } } })) })
+  await openTheStar(page, backend, { prepare: () => backend.on('GET', '/practice/{subject_id}/{topic_id}/roadmap', () => ({ status: 503, body: { detail: { code: 'unavailable', message: 'Down.', correlationId: 'e2e-correlation' } } })) })
   await primary(page).click()
   await expect(page).toHaveURL(CHAPTER)
   await expect(page.locator('[data-chapter-state="error"]')).toBeVisible({ timeout: 30_000 })
@@ -294,7 +294,8 @@ test('an open card reads its chapter ahead, once', async ({ page, backend }) => 
   await primary(page).click()
   await expect(page.getByRole('heading', { level: 1, name: NAME })).toBeVisible()
   await over(page)
-  expect(backend.callsTo('GET', '/practice/curriculum/catalog')).toHaveLength(1)
+  // The sky says the topic: the whole catalog is not read for it (stoa-backend#844).
+  expect(backend.callsTo('GET', '/practice/curriculum/catalog')).toHaveLength(0)
   expect(backend.callsTo('GET', '/practice/{subject_id}/{topic_id}/roadmap')).toHaveLength(1)
 })
 
