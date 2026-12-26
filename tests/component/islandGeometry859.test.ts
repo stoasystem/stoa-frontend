@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { buttonSize, type StopState } from '@/features/chapter/island/buttonSize'
-import { islandBoxes, islandGeometry, overlap, PHONE_BELOW, type Box, type IslandInput } from '@/features/chapter/island/geometry'
+import { around, islandGeometry, overlap, PHONE_BELOW, type Box, type IslandGeometry, type IslandInput, type Size, type StopPlace } from '@/features/chapter/island/geometry'
 import type { Vertex } from '@/features/starmap/islands/shape'
 
 const WINDOWS = [[1440, 900], [1280, 720], [1024, 768], [768, 1024], [390, 844], [360, 640]] as const
@@ -28,6 +28,20 @@ function inputFor([width, tall]: readonly [number, number], count: number, title
     stops: Array.from({ length: count }, (_, i) => buttonSize(titles[i % titles.length], { state: state(i), tag: i === count - 1 && count > 2, width })),
     goal: buttonSize('Zurück zur Karte', { state: 'now', width }),
     says: says ? { at: 0, w: 210, h: 66 } : null,
+  }
+}
+
+/** Everything on an island nothing may cover. */
+function islandBoxes(geometry: IslandGeometry, input: IslandInput): { stops: { stone: Box; button: Box }[]; rocket: { stone: Box; button: Box }; murmi: Box[] } {
+  const boxOf = (place: StopPlace, button: Size) => ({
+    stone: { x0: place.x - 62 * place.scale, y0: place.y - 18 * place.scale, x1: place.x + 62 * place.scale, y1: place.y + 46 * place.scale },
+    button: around(place.button.x, place.button.y, button),
+  })
+  const { rocket } = geometry
+  return {
+    stops: geometry.stops.map((place, i) => boxOf(place, input.stops[i])),
+    rocket: { stone: { x0: rocket.x - 42 * rocket.scale, y0: rocket.y - 54 * rocket.scale, x1: rocket.x + 78 * rocket.scale, y1: rocket.y + 81 * rocket.scale }, button: around(rocket.button.x, rocket.button.y, input.goal) },
+    murmi: [...geometry.stops, rocket].map(({ murmi }) => ({ x0: murmi.x - murmi.height * 0.36, y0: murmi.y - murmi.height, x1: murmi.x + murmi.height * 0.36, y1: murmi.y })),
   }
 }
 

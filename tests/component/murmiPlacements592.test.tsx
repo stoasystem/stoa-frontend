@@ -144,6 +144,7 @@ describe('only the big moments move', () => {
       'components/brand/MurmiSays.tsx',
       'features/chapter/ChapterView.tsx',
       'features/chapter/LessonStage.tsx',
+      'features/chapter/island/IslandScene.tsx',
       'features/starmap/components/MurmiBubble.tsx',
       'features/starmap/reviewReminder/ReviewReminderMurmi.tsx',
     ])

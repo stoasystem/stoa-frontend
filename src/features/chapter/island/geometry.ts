@@ -64,7 +64,8 @@ const GAP = 10
 const clamp = (value: number, least: number, most: number) => Math.max(least, Math.min(most, value))
 
 export const overlap = (a: Box, b: Box, gap = 0) => a.x0 < b.x1 + gap && b.x0 < a.x1 + gap && a.y0 < b.y1 + gap && b.y0 < a.y1 + gap
-const around = (x: number, y0: number, { w, h }: Size): Box => ({ x0: x - w / 2, y0, x1: x + w / 2, y1: y0 + h })
+/** A box centred on `x`, from `y0` down. */
+export const around = (x: number, y0: number, { w, h }: Size): Box => ({ x0: x - w / 2, y0, x1: x + w / 2, y1: y0 + h })
 
 function inside(polygon: readonly Vertex[], x: number, y: number): boolean {
   let within = false
@@ -446,18 +447,4 @@ function nearest(wanted: Point, within: number, fits: (at: Point) => boolean): P
     }
   }
   return null
-}
-
-/** Everything on an island nothing may cover, for a test and a dev page to look at. */
-export function islandBoxes(geometry: IslandGeometry, input: IslandInput): { stops: { stone: Box; button: Box }[]; rocket: { stone: Box; button: Box }; murmi: Box[] } {
-  const boxOf = (place: StopPlace, button: Size) => ({
-    stone: { x0: place.x - 62 * place.scale, y0: place.y - 18 * place.scale, x1: place.x + 62 * place.scale, y1: place.y + 46 * place.scale },
-    button: around(place.button.x, place.button.y, button),
-  })
-  const { rocket } = geometry
-  return {
-    stops: geometry.stops.map((place, i) => boxOf(place, input.stops[i])),
-    rocket: { stone: { x0: rocket.x - 42 * rocket.scale, y0: rocket.y - 54 * rocket.scale, x1: rocket.x + 78 * rocket.scale, y1: rocket.y + 81 * rocket.scale }, button: around(rocket.button.x, rocket.button.y, input.goal) },
-    murmi: [...geometry.stops, rocket].map(({ murmi }) => ({ x0: murmi.x - murmi.height * 0.36, y0: murmi.y - murmi.height, x1: murmi.x + murmi.height * 0.36, y1: murmi.y })),
-  }
 }
