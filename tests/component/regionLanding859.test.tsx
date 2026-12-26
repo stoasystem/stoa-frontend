@@ -1,6 +1,6 @@
 /*
  * 什么时候播降落（#859）：从学科图第一次走进一座星座时；星卡等它结束。直接打开、换到另一座、再进来、
- * 那里正等着点亮一颗星，都不播。降落本身由 planetSurfaceLanding859 看着，这里用一块假地面。
+ * 那里正等着点亮一颗星，都不播。数学落在土星的地图上（planetMap/）；降落本身由 planetSurfaceLanding859 看着，这里用一块假地面。
  */
 import { act, render } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
@@ -10,14 +10,14 @@ import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { regionMembers } from '@/features/starmap/components/RegionShell'
 import { StarMapView } from '@/features/starmap/components/StarMapView'
 import { projectStarMap } from '@/features/starmap/readModelSource'
-import type { PlanetSurfaceProps } from '@/features/starmap/surface/PlanetSurface'
+import type { PlanetMapProps } from '@/features/starmap/planetMap/PlanetMap'
 import type { LayerTarget } from '@/features/starmap/view/layers'
 import i18n from '@/i18n'
 import { fakeClock, recordingRenderer } from './starmapHarness'
 
-let ground: PlanetSurfaceProps | null = null
-vi.mock('@/features/starmap/surface/PlanetSurface', () => ({
-  PlanetSurface: (props: PlanetSurfaceProps) => {
+let ground: PlanetMapProps | null = null
+vi.mock('@/features/starmap/planetMap/PlanetMap', () => ({
+  PlanetMap: (props: PlanetMapProps) => {
     ground = props
     return <div className="planet-surface">{props.children}</div>
   },

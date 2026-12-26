@@ -107,11 +107,11 @@ describe('the steps', () => {
     const light = on('map', 'light')
     expect(play([act('pickConstellation')], light)).toBe(light)
     expect(play([act('openLighthouse')], light)).toBe(light)
-    expect(play([act('startStar')], light)).toBe(light)
+    expect(play([act('startStar')], on('map', 'tree'))).toEqual(on('map', 'tree'))
   })
 
-  it('Start pressed on the star’s card: the stage is done, no question', () => {
-    for (const id of ['star', 'back']) {
+  it('Start pressed on the star’s card, or its island gone into (#859): the stage is done, no question', () => {
+    for (const id of ['light', 'star', 'back']) {
       const left = play([act('startStar')], on('map', id))
       expect(left.run, id).toBeNull()
       expect(left.progress, id).toMatchObject({ done: ['map'], resume: null })

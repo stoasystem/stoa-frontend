@@ -88,6 +88,7 @@ import { MAP_PAGE, setLiveMap, takePicture } from '@/features/starmap/liveMap'
 import { hasGround } from '@/features/starmap/regionSurface/regionPlaces'
 import { RegionSurface, type RegionSurfaceHandle } from '@/features/starmap/regionSurface/RegionSurface'
 import { routeProgress } from '@/features/starmap/routes/subjectRoutes'
+import { surfacePlanetOf } from '@/features/starmap/surface/themes'
 import { SurfaceLegend } from '@/features/starmap/regionSurface/SurfaceLegend'
 import { groundLayout, groundReserve } from '@/features/starmap/regionSurface/groundReserve'
 import { MotionAside, MotionGlide, MotionSwap, settledBox, usePassagePage } from '@/motion'
@@ -1344,9 +1345,12 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     observer?.observe(nav)
     return () => observer?.disconnect()
   }, [surfaceUp, navUp, zoneId, stageSize])
+  // On Saturn's map a place leads into its chapter, so a card is there only when an address opened it: without one the map has its column too.
+  const islands = groundId !== null && surfacePlanetOf(subjectOfNebula(map, groundId)) === 'saturn'
+  const cardColumn = islands && target.layer !== 'star' ? 0 : stageSize.card
   const reserved = useMemo(
-    () => groundReserve({ wide, header: topLine, card: stageSize.card, nav: navReach, bottomInset: stageSize.bottomInset, guide: guideRoom }),
-    [wide, topLine, stageSize, navReach, guideRoom],
+    () => groundReserve({ wide, header: topLine, card: cardColumn, nav: navReach, bottomInset: stageSize.bottomInset, guide: guideRoom }),
+    [wide, topLine, cardColumn, stageSize.bottomInset, navReach, guideRoom],
   )
   // 卡 138 A：转盘在第 1 级对准学科时出现；信息卡的高度交给画布，正中星座框让出它。
   const overview = figuredSky && target.layer === 'map' && level === 1
@@ -1990,7 +1994,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 </div>
                 {guideMenu?.(() => setHelpOpen(false))}
                 {!surfaceUp && <h3 className="m-0 text-[13px] font-semibold text-on-sky">{t('legend.label')}</h3>}
-                {surfaceUp ? <SurfaceLegend /> : <LegendBody t={t} />}
+                {surfaceUp ? <SurfaceLegend islands={islands} /> : <LegendBody t={t} />}
                 {onReplayTips && (
                   <button
                     type="button"

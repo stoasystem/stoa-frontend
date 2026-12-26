@@ -2,7 +2,8 @@
  * What a constellation's ground leaves free at its edges (`SurfaceInput.reserved`),
  * from the header, the card's column, the way to the next constellations and
  * Ask's field as they are laid out. The same with a card open and without one:
- * the ground does not move as one opens.
+ * the ground does not move as one opens. Saturn's map has the whole width while
+ * there is no card (`card` 0): there a card opens by address only, not by a tap.
  */
 import type { GuideRoom } from '@/features/starmap/components/StarMapView'
 import type { SurfaceInput } from '@/features/starmap/surface/geometry/types'

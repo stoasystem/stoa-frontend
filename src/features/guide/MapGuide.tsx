@@ -33,8 +33,8 @@ import { liveMap } from '@/features/starmap/liveMap'
 import { useGuideStore } from '@/store/guideStore'
 
 const NODE = '[data-tree-node]'
-/** A star's own ways off to learning, on its card or sheet. */
-const START = '[data-star-primary], [data-star-review], [data-star-quiz-take]'
+/** A star's own ways off to learning: on its card or sheet, or its island on Saturn's map. */
+const START = '[data-star-primary], [data-star-review], [data-star-quiz-take], a[data-island]'
 const BACK = '[data-starmap-map-link]'
 
 /** A planet's name, kept clear of with the planet. */
