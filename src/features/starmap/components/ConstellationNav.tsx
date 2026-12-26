@@ -130,7 +130,8 @@ export function ConstellationNav({ map, regionId, wide, stageWidth, onGo, ground
           ? 'bottom-[max(calc(var(--space-12)+var(--page-bottom-inset,0px)),calc(var(--starmap-horizon,0px)+var(--space-12)))] left-1/2 w-[min(1120px,calc(100%-9rem))] -translate-x-1/2'
           : 'inset-x-2 bottom-[max(calc(var(--space-8)+var(--page-bottom-inset,0px)),calc(var(--starmap-horizon,0px)+var(--space-8)))]',
       )}
-      style={ground && wide ? { left: HELP_LANE_PX, right: ground.right } : undefined}
+      // 名字太长时在自己那格里截短，整条不伸出画布。
+      style={ground && wide ? { left: HELP_LANE_PX, right: ground.right, maxWidth: `calc(100% - ${HELP_LANE_PX + ground.right}px)` } : undefined}
     >
       {row ? (
         <>
