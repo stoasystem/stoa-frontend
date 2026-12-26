@@ -145,11 +145,11 @@ const FIGURES: Record<string, (found: boolean) => ReactNode> = {
 
 /** A press for a step on another screen has led nowhere after this long with the address still the same and the map at rest, ms. */
 const LED_NOWHERE_MS = 4000
-/** On its way there, the screen is only slow to come (a slow device takes up to ten seconds): waited for this many times as long, no longer. */
+/** On its way there, the screen is only slow to come (a slow device takes up to ten seconds): waited for this many times as long, no longer; and put off for the student's returns as many times as long. */
 const SLOW_TIMES = 5
 /** How often it is looked at, ms; what one look adds to the time waited, however long ago the last one was. */
 const LOOK_MS = 500
-/** Back from another tab, the map has at least this long to draw its first frame, which may be the one that arrives, before the press is given up, ms. */
+/** Back from another tab, the map has this long to draw its first frame, which may be the one that arrives, before the press is given up, ms. At rest it has no such frame to come: once, all told. */
 const BACK_GRACE_MS = 1000
 
 /** What the open card has, as the name of the body that speaks of it; null with none open. */
@@ -252,10 +252,12 @@ export function MapGuide({ guide, place, hidden = false, subjectName, nextStar, 
       // The address is new at once; the screen it is for, only when React has it ready. Where the address stays (a path
       // found is on screen, and the student close to its stars), the map flies there first.
       const onItsWay = window.location.pathname !== useGuideStore.getState().comingFrom || liveMap()?.moving()
-      if (seen < (onItsWay ? SLOW_TIMES : 1) * LED_NOWHERE_MS) return
-      // A look may come right after the return: only past the grace has all of it gone by. Leaving again and again does
-      // not put it off for longer than one grace.
-      if (back <= BACK_GRACE_MS && putOff < BACK_GRACE_MS) {
+      const times = onItsWay ? SLOW_TIMES : 1
+      if (seen < times * LED_NOWHERE_MS) return
+      // A look may come right after the return: only past the grace has all of it gone by. On its way, the map needs that
+      // after every return: gone again before a frame, it is no further. But leaving again and again does not put it off
+      // for ever: four seconds on the page and one more at rest, twenty and five more on its way.
+      if (back <= BACK_GRACE_MS && putOff < times * BACK_GRACE_MS) {
         putOff += LOOK_MS
         return
       }
