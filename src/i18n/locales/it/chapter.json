@@ -221,5 +221,12 @@
   },
   "stage136": {
     "halo": "{{right}} domande giuste su {{count}}"
+  },
+  "island859": {
+    "more": "Scopri di più",
+    "backToMap": "Torna alla mappa",
+    "skip": "Conosci già una lezione? Mostralo in un breve quiz.",
+    "stop": "Lezione {{number}}, {{status}}",
+    "stopExtra": "Approfondimento, {{status}}"
   }
 }

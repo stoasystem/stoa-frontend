@@ -409,6 +409,16 @@ export const SEQUENCE_ROLES = {
       ],
     },
   },
+  /** Into an island (#859): the land comes up from slightly smaller, where the map's zoom leaves off. */
+  islandEnter: {
+    land: { at: [0, 520], ease: 'cubic-bezier(.2, .7, .3, 1)', frames: [{ opacity: 0, transform: 'scale(.94)' }, { offset: 0.5, opacity: 1 }, { opacity: 1, transform: 'scale(1)' }] },
+  },
+  /** A lesson done since the island was last seen: its stone turns gold, the road runs on, Murmi walks to the next (from `--from-x`, `--from-y`). */
+  islandStep: {
+    stone: { at: [100, 1000], ease: 'ease-out', frames: [{ opacity: 0 }, { opacity: 1 }] },
+    road: { at: [400, 1900], ease: 'ease-in-out', frames: [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }] },
+    murmi: { at: [400, 1900], ease: 'ease-in-out', frames: [{ transform: 'translate(var(--from-x), var(--from-y))' }, { transform: 'translate(0, 0)' }] },
+  },
 } as const satisfies Record<string, SequenceRoleSpec>
 
 export type SequenceRole = keyof typeof SEQUENCE_ROLES
@@ -427,6 +437,10 @@ export const IDLE_ROLES = {
       { transform: 'translateY(0) rotate(0deg)' },
     ],
   },
+  /** The stone to go on from, and Murmi on it (#859). */
+  afoot: { period: 1800, ease: 'ease-in-out', frames: [{ transform: 'translateY(0)' }, { offset: 0.5, transform: 'translateY(-4px)' }, { transform: 'translateY(0)' }] },
+  /** Ripples on still water (#859). */
+  ripple: { period: 5000, ease: 'ease-in-out', frames: [{ transform: 'translateX(0)' }, { offset: 0.5, transform: 'translateX(9px)' }, { transform: 'translateX(0)' }] },
 } as const satisfies Record<string, { period: number; ease: string; frames: readonly Keyframe[] }>
 
 export type IdleRole = keyof typeof IDLE_ROLES

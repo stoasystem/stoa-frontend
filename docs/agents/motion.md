@@ -225,6 +225,8 @@ igniteWords('star', now - at) // 旁边那句话的不透明度
 
 之后还轻轻动着的小东西（交通工具起伏）用 `keepMoving('bob', elements)`，参数在 `IDLE_ROLES`；页面隐藏时它自己停，减弱动效时不要调用。它是常驻动效，占 `ATTN_MAX_LIVE` 的一个名额。
 
+小岛里（#859）用同一套：进岛 `islandEnter`，学完一课回来 `islandStep`（石头变金、路往前铺、Murmi 走过去，起点由 `--from-x` / `--from-y` 给出），常驻的 `afoot`（当前石头和 Murmi）与 `ripple`（水纹）。调用处是 `src/features/chapter/island/useIslandMotion.ts`。
+
 例子：`src/features/starmap/surface/useLanding.ts`（计时、跳过）、`LandingScene.tsx`（分开的图）。
 
 ## 什么时候不加

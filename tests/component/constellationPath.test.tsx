@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { CARD_BUTTON, CARD_BUTTON_CSS, cardButtonWidth, PHI } from '@/components/base/sizes'
-import { wayBackOf } from '@/features/chapter/ChapterView'
+import { wayBackOf } from '@/features/chapter/wayBack'
 import { ConstellationPath } from '@/features/chapter/ConstellationPath'
 import type { ChapterLesson } from '@/features/chapter/useChapter'
 
