@@ -145,6 +145,8 @@ describe('only the big moments move', () => {
       'features/chapter/ChapterView.tsx',
       'features/chapter/LessonStage.tsx',
       'features/starmap/components/MurmiBubble.tsx',
+      // Only when the rocket has just brought it to the next island (#859).
+      'features/starmap/planetMap/MapIsland.tsx',
       'features/starmap/reviewReminder/ReviewReminderMurmi.tsx',
     ])
   })

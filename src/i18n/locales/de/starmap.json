@@ -730,6 +730,19 @@
       "sea": "Punkte übers Wasser: ein neues Thema. Die Reihenfolge ist nur ein Vorschlag.",
       "free": "Du kannst jeden Ort öffnen, wann du willst.",
       "keys": "Tasten: Mit Tab und den Pfeilen gehst du von Ort zu Ort, Enter öffnet ihn."
+    },
+    "map": {
+      "buildsOn": "baut auf {{name}} auf",
+      "chosen": "Karte offen",
+      "backToMurmi": "Zurück zu Murmi",
+      "legend": {
+        "islands": "Jede Insel ist ein Thema. Der Knopf darunter zeigt für jede Lektion einen Balken.",
+        "learned": "Gold mit Häkchen: Das hast du gelernt. Auch der Weg hinter dir ist golden.",
+        "now": "Beim goldenen Knopf mit dem Pfeil geht es weiter. Dort wartet Murmi.",
+        "ahead": "Graue Inseln und Punkte liegen noch vor dir. Die Reihenfolge ist ein Vorschlag.",
+        "free": "Du kannst auf jede Insel gehen, wann du willst.",
+        "keys": "Tasten: Mit Tab und den Pfeilen gehst du von Insel zu Insel, mit Enter hinein."
+      }
     }
   }
 }
