@@ -23,7 +23,7 @@ const meets = (a: Box, b: Box) => a.x < b.x + b.width && a.x + a.width > b.x && 
 async function groundUnder(page: Page, bubble: Box) {
   const { reach, places } = await page.locator('.planet-surface__scroll').evaluate((scroller) => ({
     reach: scroller.scrollHeight - scroller.clientHeight,
-    places: Array.from(scroller.querySelectorAll<HTMLElement>('button[data-unit]')).map((place) => {
+    places: Array.from(scroller.querySelectorAll<HTMLElement>('[data-unit]')).map((place) => {
       const { x, y, width, height } = place.getBoundingClientRect()
       return { name: place.textContent, box: { x, y: y + scroller.scrollTop, width, height } }
     }),
@@ -250,8 +250,7 @@ test('the student’s own taps move the guide on, and Back leads back the same w
   await expectClear(page, 'map.card')
   await page.locator('[data-tree-open]').click()
   await expectClear(page, 'map.light')
-  const star = (await page.locator('[data-guide-target]').boundingBox())!
-  await page.mouse.click(star.x + star.width / 2, star.y + star.height / 2)
+  await next(page)
   await expectClear(page, 'map.star')
   for (const id of ['map.light', 'map.card', 'map.next', 'map.tree']) {
     await page.locator('[data-guide-back]').click()
@@ -259,6 +258,20 @@ test('the student’s own taps move the guide on, and Back leads back the same w
   }
   await page.keyboard.press('Escape')
   await expectClear(page, 'talk.later')
+})
+
+test('a tap on the ringed island goes inside it, and that is the end of the map’s part', async ({ page, backend }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await toTheMap(page, backend)
+  await expectClear(page, 'map.tree')
+  for (const id of ['map.next', 'map.card', 'map.light']) {
+    await next(page)
+    await expectClear(page, id)
+  }
+  const island = (await page.locator('[data-guide-target]').boundingBox())!
+  await page.mouse.click(island.x + island.width / 2, island.y + island.height / 2)
+  await expect(page).toHaveURL(/\/chapter\//)
+  await expect(page.locator('[data-guide-bubble^="map."]')).toHaveCount(0)
 })
 
 /**

@@ -15,7 +15,7 @@ const THERE = '/map/math/math-analytic-geometry'
 
 /** Where a star's own place is: the middle, across and down. */
 const place = async (page: Page, star: string) => {
-  const box = (await page.locator('[data-starmap-stage]').getByRole('button', { name: new RegExp(star) }).first().boundingBox())!
+  const box = (await page.locator('[data-starmap-stage]').getByRole('link', { name: new RegExp(star) }).first().boundingBox())!
   return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) }
 }
 const dragBy = async (page: Page, from: { x: number; y: number }, dx: number) => {
@@ -58,7 +58,7 @@ for (const [name, size, from] of [
     await page.locator('[data-constellation-step="next"]').click()
     await expect(page).toHaveURL(new RegExp(`${THERE}$`))
     await expect(title).toHaveText(/equations/)
-    await expect(page.locator('[data-starmap-stage]').getByRole('button', { name: /Circle equations/ }).first()).toBeVisible()
+    await expect(page.locator('[data-starmap-stage]').getByRole('link', { name: /Circle equations/ }).first()).toBeVisible()
     await page.locator('[data-constellation-step="prev"]').click()
     await expect(page).toHaveURL(new RegExp(`${HERE}$`))
     await still()
