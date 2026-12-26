@@ -1,1 +1,311 @@
 /* Jupiter. `.planet-map[data-planet='jupiter']`: the map; `.isle[data-planet='jupiter']`: an island from inside, `[data-land='…']` for one land. */
+
+/* What stands on its islands (`scenery.tsx`), on the map and inside alike. */
+.planet-map[data-planet='jupiter'],
+.isle[data-planet='jupiter'] {
+  --isle-twist: #BC5640;
+  --isle-twist-light: #DD8D6C;
+  --isle-twist-pale: #EDBE9C;
+  --isle-twist-shade: #863A2D;
+  --isle-dust: #F0DCC2;
+  --isle-dust-shade: #B98A68;
+  --isle-ice: #EAF3F5;
+  --isle-ice-shade: #93B4C3;
+  --isle-jet: #6DB1D0;
+  --isle-jet-shade: #3E84AC;
+  --isle-foam: #FFFFFF;
+  --isle-gem: #8D86D6;
+  --isle-gem-light: #CFCDF5;
+  --isle-gem-shade: #5550A0;
+  --isle-gem-foot: #75678F;
+  --isle-puff: #FFF8EC;
+  --isle-puff-shade: #D8BFA9;
+  --isle-silk: #2F8088;
+  --isle-silk-pale: #F6E8D0;
+  --isle-silk-dusk: #173F4C;
+  --isle-basket: #A8704A;
+  --isle-basket-shade: #6B412B;
+  --isle-bow-1: #B65443;
+  --isle-bow-2: #DB8F63;
+  --isle-bow-3: #EBD9AE;
+  --isle-bow-4: #7EA584;
+  --isle-bow-5: #5A8DB3;
+  --isle-bow-6: #7C6CA6;
+}
+
+.planet-map[data-planet='jupiter'] {
+  --isle-tornado-rim: #F3DDBF;
+  --isle-tornado-top: #DDB993;
+  --isle-tornado-wall: #965A41;
+  --isle-tornado-layer: #AF7355;
+  --isle-tornado-shade: #5A3226;
+  --isle-tornado-mark: #C99D77;
+
+  --isle-geyser-rim: #F6FAFA;
+  --isle-geyser-top: #D5E2E6;
+  --isle-geyser-wall: #86A9B8;
+  --isle-geyser-layer: #A3C1CC;
+  --isle-geyser-shade: #46697C;
+  --isle-geyser-mark: #B4CCD5;
+
+  --isle-crystals-rim: #DDD2E6;
+  --isle-crystals-top: #A898BC;
+  --isle-crystals-wall: #6B5D85;
+  --isle-crystals-layer: #80729C;
+  --isle-crystals-shade: #403656;
+  --isle-crystals-mark: #BEB0CF;
+
+  --isle-balloon-rim: #FBEAD0;
+  --isle-balloon-top: #E6C9A6;
+  --isle-balloon-wall: #A97355;
+  --isle-balloon-layer: #C08B6A;
+  --isle-balloon-shade: #68402F;
+  --isle-balloon-mark: #F0D9BB;
+
+  --isle-rainbow-rim: #D8E4D2;
+  --isle-rainbow-top: #9FBAA5;
+  --isle-rainbow-wall: #5C7C70;
+  --isle-rainbow-layer: #739488;
+  --isle-rainbow-shade: #374F49;
+  --isle-rainbow-mark: #BACFBB;
+
+  --isle-moon: #B3A596;
+  --isle-moon-patch: #8A7B6D;
+  --isle-moon-crater: #6F6257;
+  --isle-moon-rim: #D6CABB;
+
+  --isle-cast: #4A2E23;
+  --isle-halo: #D9AF8C;
+
+  /* Its bands, from its edge down: cream-brown and rust-brown in turn. */
+  --isle-band-1: #B58562;
+  --isle-band-2: #E4C9A8;
+  --isle-band-3: #A66F50;
+  --isle-band-4: #C69D79;
+  --isle-band-5: #8E5A3F;
+  --isle-band-6: #BA8D6C;
+  --isle-band-7: #84533B;
+  --isle-band-8: #A67758;
+}
+
+/* Not begun yet: the same names in greys. */
+.planet-map[data-planet='jupiter'] .planet-map__isle[data-asleep] {
+  --isle-tornado-rim: #858380;
+  --isle-tornado-top: #73716E;
+  --isle-tornado-wall: #44423F;
+  --isle-tornado-layer: #514F4C;
+  --isle-tornado-shade: #2B2926;
+  --isle-tornado-mark: #656360;
+
+  --isle-geyser-rim: #93918E;
+  --isle-geyser-top: #84827F;
+  --isle-geyser-wall: #62605D;
+  --isle-geyser-layer: #706E6B;
+  --isle-geyser-shade: #3F3D3A;
+  --isle-geyser-mark: #777572;
+
+  --isle-crystals-rim: #817F7C;
+  --isle-crystals-top: #62605D;
+  --isle-crystals-wall: #42403D;
+  --isle-crystals-layer: #4E4C49;
+  --isle-crystals-shade: #2B2926;
+  --isle-crystals-mark: #6F6D6A;
+
+  --isle-balloon-rim: #8C8A87;
+  --isle-balloon-top: #7B7976;
+  --isle-balloon-wall: #504E4B;
+  --isle-balloon-layer: #5D5B58;
+  --isle-balloon-shade: #33312E;
+  --isle-balloon-mark: #83817E;
+
+  --isle-rainbow-rim: #84827F;
+  --isle-rainbow-top: #6B6966;
+  --isle-rainbow-wall: #484643;
+  --isle-rainbow-layer: #555350;
+  --isle-rainbow-shade: #312F2C;
+  --isle-rainbow-mark: #777572;
+
+  --isle-twist: #4F4D4A;
+  --isle-twist-light: #696764;
+  --isle-twist-pale: #7E7C79;
+  --isle-twist-shade: #3C3A37;
+  --isle-dust: #8B8986;
+  --isle-dust-shade: #62605D;
+  --isle-ice: #94928F;
+  --isle-ice-shade: #6E6C69;
+  --isle-jet: #686663;
+  --isle-jet-shade: #4F4D4A;
+  --isle-foam: #9C9A97;
+  --isle-gem: #605E5B;
+  --isle-gem-light: #84827E;
+  --isle-gem-shade: #42403D;
+  --isle-gem-foot: #4D4B48;
+  --isle-puff: #999794;
+  --isle-puff-shade: #7C7A77;
+  --isle-silk: #4A4845;
+  --isle-silk-pale: #908E8B;
+  --isle-silk-dusk: #2D2B28;
+  --isle-basket: #555350;
+  --isle-basket-shade: #393734;
+  --isle-bow-1: #5A5856;
+  --isle-bow-2: #7B7875;
+  --isle-bow-3: #A09D98;
+  --isle-bow-4: #75726F;
+  --isle-bow-5: #5F5D5B;
+  --isle-bow-6: #4A4846;
+
+  --isle-moon: #72706D;
+  --isle-moon-patch: #585653;
+  --isle-moon-crater: #484643;
+  --isle-moon-rim: #888683;
+}
+
+/* From inside: the ground under the island. */
+.isle[data-planet='jupiter'] {
+  --isle-edge: #B58562;
+  --isle-edge-light: #E4C9A8;
+  --isle-ground-1: #A66F50;
+  --isle-ground-2: #C69D79;
+  --isle-ground-3: #8E5A3F;
+  --isle-ground-4: #BA8D6C;
+  --isle-ground-5: #84533B;
+  --isle-ground-6: #A67758;
+  --isle-shadow: #4A2E23;
+}
+
+.isle[data-planet='jupiter'][data-land='tornado'] {
+  --isle-rim: #F3DDBF;
+  --isle-top: #DDB993;
+  --isle-wall: #965A41;
+  --isle-wall-layer: #AF7355;
+  --isle-wall-shade: #5A3226;
+  --isle-form: #F3DDBF;
+  --isle-form-shade: #AF7355;
+  --isle-ripple: #C99D77;
+  --isle-road-shade: #8D543D;
+  --isle-dot: #8A523C;
+  --isle-next-rim: #C19372;
+  --isle-next-side: #784634;
+  --isle-next-top: #B17E60;
+  --isle-rock: #C49876;
+  --isle-rock-shade: #7E4A36;
+  --isle-rock-line: #A87256;
+  --isle-pool-rim: #ECD2B2;
+  --isle-pool-wall: #844E39;
+  --isle-shade: #A1684D;
+}
+
+.isle[data-planet='jupiter'][data-land='geyser'] {
+  --isle-rim: #F6FAFA;
+  --isle-top: #D5E2E6;
+  --isle-wall: #86A9B8;
+  --isle-wall-layer: #A3C1CC;
+  --isle-wall-shade: #46697C;
+  --isle-form: #F6FAFA;
+  --isle-form-shade: #A3C1CC;
+  --isle-ripple: #B4CCD5;
+  --isle-road-shade: #7C9FAF;
+  --isle-dot: #5F8FAF;
+  --isle-next-rim: #B5CBD4;
+  --isle-next-side: #66899A;
+  --isle-next-top: #A4BFC9;
+  --isle-rock: #B9CED6;
+  --isle-rock-shade: #6C8FA0;
+  --isle-rock-line: #9AB7C4;
+  --isle-pool-rim: #ECF3F4;
+  --isle-pool-wall: #7396A6;
+  --isle-shade: #92B2BF;
+}
+
+.isle[data-planet='jupiter'][data-land='crystals'] {
+  --isle-rim: #DDD2E6;
+  --isle-top: #A898BC;
+  --isle-wall: #6B5D85;
+  --isle-wall-layer: #80729C;
+  --isle-wall-shade: #403656;
+  --isle-form: #DDD2E6;
+  --isle-form-shade: #80729C;
+  --isle-ripple: #BEB0CF;
+  --isle-road-shade: #65577E;
+  --isle-dot: #FFF6E2;
+  --isle-next-rim: #9080A6;
+  --isle-next-side: #564A6E;
+  --isle-next-top: #82739A;
+  --isle-rock: #9383A9;
+  --isle-rock-shade: #5A4D72;
+  --isle-rock-line: #7A6C93;
+  --isle-pool-rim: #CDC1D9;
+  --isle-pool-wall: #5E5177;
+  --isle-shade: #74668D;
+  --isle-crystal: #B9B4EC;
+  --isle-crystal-light: #E9E8FC;
+  --isle-crystal-shade: #6F69BC;
+}
+
+.isle[data-planet='jupiter'][data-land='balloon'] {
+  --isle-rim: #FBEAD0;
+  --isle-top: #E6C9A6;
+  --isle-wall: #A97355;
+  --isle-wall-layer: #C08B6A;
+  --isle-wall-shade: #68402F;
+  --isle-form: #FBEAD0;
+  --isle-form-shade: #C08B6A;
+  --isle-ripple: #F0D9BB;
+  --isle-road-shade: #9F6B4F;
+  --isle-dot: #9C694D;
+  --isle-next-rim: #CEA786;
+  --isle-next-side: #885A42;
+  --isle-next-top: #C09474;
+  --isle-rock: #D1AB8A;
+  --isle-rock-shade: #8F5F46;
+  --isle-rock-line: #B88869;
+  --isle-pool-rim: #F5E0C3;
+  --isle-pool-wall: #96644A;
+  --isle-shade: #B28061;
+}
+
+.isle[data-planet='jupiter'][data-land='rainbow'] {
+  --isle-rim: #D8E4D2;
+  --isle-top: #9FBAA5;
+  --isle-wall: #5C7C70;
+  --isle-wall-layer: #739488;
+  --isle-wall-shade: #374F49;
+  --isle-form: #D8E4D2;
+  --isle-form-shade: #739488;
+  --isle-ripple: #BACFBB;
+  --isle-road-shade: #56756A;
+  --isle-dot: #FFF6E2;
+  --isle-next-rim: #84A190;
+  --isle-next-side: #4A665C;
+  --isle-next-top: #759484;
+  --isle-rock: #88A492;
+  --isle-rock-shade: #4D6A60;
+  --isle-rock-line: #6D8C7D;
+  --isle-pool-rim: #C7D7C4;
+  --isle-pool-wall: #516E64;
+  --isle-shade: #668578;
+}
+
+.isle[data-planet='jupiter'][data-land='moon'] {
+  --isle-rim: #CFC3B4;
+  --isle-top: #A19384;
+  --isle-wall: #6F6257;
+  --isle-wall-layer: #807265;
+  --isle-wall-shade: #463D36;
+  --isle-form: #C4B7A8;
+  --isle-form-shade: #5F544A;
+  --isle-form-light: #95877A;
+  --isle-patch: #83756A;
+  --isle-ripple: #B8AB9C;
+  --isle-road-shade: #695C52;
+  --isle-dot: #FFF6E2;
+  --isle-next-rim: #8D7F72;
+  --isle-next-side: #5A5046;
+  --isle-next-top: #827568;
+  --isle-rock: #908274;
+  --isle-rock-shade: #5F534A;
+  --isle-rock-line: #7C6E62;
+  --isle-pool-rim: #C1B5A6;
+  --isle-pool-wall: #63574D;
+  --isle-shade: #76695E;
+}
