@@ -45,6 +45,7 @@ export function RegionHeading({
   wide,
   onGo,
   titleSlot,
+  planet = false,
 }: {
   map: StarMap
   nebulaId: string
@@ -55,6 +56,8 @@ export function RegionHeading({
   onGo: (nebulaId: string) => void
   /** 卡 138 补：把标题包一层（星座名旁的 ▾ 打开星座列表）。 */
   titleSlot?: (title: ReactNode) => ReactNode
+  /** On the map of a planet: the sky's constellation is not named. */
+  planet?: boolean
 }) {
   const { t } = useTranslation('starmap')
   const members = regionMembers(map, nebulaId)
@@ -67,7 +70,7 @@ export function RegionHeading({
   const constellationKey = regionById(nebulaId)?.constellationNameKey
   return (
     <div data-region-heading={nebulaId} data-canvas-keepout={wide ? undefined : ''} className={cn('flex min-w-0 flex-col gap-1', !wide && 'w-fit max-w-full')}>
-      {constellationKey && (
+      {constellationKey && !planet && (
         // 卡 143：真实星座名作眉题，冰蓝小字，前面一个小连线图标。
         <p data-region-constellation className="m-0 inline-flex items-center gap-2 t-label text-[color:var(--starmap-ice)]">
           <svg aria-hidden="true" viewBox="0 0 24 13" className="h-3 w-6 shrink-0">

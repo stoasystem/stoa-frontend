@@ -445,12 +445,12 @@ export const SURFACES: readonly Surface[] = [
     readyWhen: '[data-lighting="done"]',
   },
   {
-    // Card 137 follow-up: the order of a constellation told by motion. Lines, angles, triangles and
-    // circles opens with its first star lit just now (not the student's first star): the flare plays on
-    // it, then the star it unlocks lights up after it, the gold line drawn from one to the other.
+    // Card 137 follow-up: the order of a constellation told by motion. Angles & area opens with its
+    // first star lit just now (not the student's first star): its island gets its tick, and the rocket
+    // takes Murmi on to the next one (#859).
     id: 'lighting-unlock',
     label: 'Lighting moment · a star unlocked',
-    path: (points) => withPoints(`/map/${subjectId}/math-circles-similarity-trig`, points),
+    path: (points) => withPoints(`/map/${subjectId}/math-angles-area`, points),
     signedIn: true,
     stars: true,
     fresh: true,

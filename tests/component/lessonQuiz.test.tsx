@@ -60,7 +60,7 @@ vi.mock('@/services/teacherHelp/teacherHelpApi', () => ({
   createTeacherHelpRequest: vi.fn(),
 }))
 vi.mock('@/services/student/studentApi', () => ({
-  getStudentProfile: vi.fn(async () => ({ grade: '8', primarySubjects: ['math'] })),
+  getStudentProfile: vi.fn(async () => ({ grade: '8', primarySubjects: ['physics'] })),
   // The shell reads the usage period for its reminder (#616); not what this is about: years away.
   getStudentEntitlement: vi.fn(async () => ({
     effectivePlan: 'basic',
@@ -159,7 +159,7 @@ function exerciseBody(challengeId: string, language = 'en') {
     challengeId,
     lessonId,
     unitId: 'u-5',
-    subjectId: 'math',
+    subjectId: 'physics',
     gradeLevel: '8',
     topicId: 'algebra',
     topic: 'Multiply.',
@@ -177,7 +177,7 @@ function lessonBody(lessonId: string, language = 'en') {
   return {
     id: lessonId,
     unitId: 'u-5',
-    subjectId: 'math',
+    subjectId: 'physics',
     gradeLevel: '8',
     topicId: 'algebra',
     title: meta.title,
@@ -216,10 +216,10 @@ function backend() {
       HttpResponse.json({
         subjects: [],
         topics: [],
-        units: [{ id: 'u-5', subjectId: 'math', gradeLevel: '8', topicId: 'algebra', title: 'Linear equations', description: '', rolloutState: 'active', order: 2 }],
+        units: [{ id: 'u-5', subjectId: 'physics', gradeLevel: '8', topicId: 'algebra', title: 'Linear equations', description: '', rolloutState: 'active', order: 2 }],
         lessons: LESSONS.map((lesson) => ({
           id: lesson.id,
-          subjectId: 'math',
+          subjectId: 'physics',
           gradeLevel: '8',
           unitId: 'u-5',
           topicId: 'algebra',
@@ -231,17 +231,17 @@ function backend() {
           exerciseCount: lesson.exercises,
           source: 'test',
         })),
-        rolloutSubjects: ['math'],
+        rolloutSubjects: ['physics'],
         includePreview: false,
         source: 'test',
       }),
     ),
-    http.get(`${API}/practice/math/algebra/roadmap`, () =>
+    http.get(`${API}/practice/physics/algebra/roadmap`, () =>
       HttpResponse.json({
-        subjectId: 'math',
+        subjectId: 'physics',
         topicId: 'algebra',
         gradeLevel: '8',
-        topic: { id: 'algebra', subjectId: 'math', gradeLevel: '8', title: 'Algebra', description: '', progress: 0 },
+        topic: { id: 'algebra', subjectId: 'physics', gradeLevel: '8', title: 'Algebra', description: '', progress: 0 },
         progress: 0,
         units: [
           {
@@ -255,7 +255,7 @@ function backend() {
               order: lesson.order,
               status: statusOf(lesson.id),
               estimatedMinutes: 10,
-              subjectId: 'math',
+              subjectId: 'physics',
               gradeLevel: '8',
               topicId: 'algebra',
               unitId: 'u-5',
@@ -271,7 +271,7 @@ function backend() {
     // The chapter's star, unlit: what the chapter and the stage say about lit and locked is the sky's.
     http.get(`${API}/practice/knowledge-map`, () =>
       HttpResponse.json({
-        subjectId: 'math',
+        subjectId: 'physics',
         galaxies: [],
         nebulae: [],
         stars: [{ unitId: 'u-5', name: 'Multiply', nebulaId: 'algebra', order: 1, state: 'in_progress', progress: 0, unmetExercises: 6, reviewDue: 0, recommendation: null, x: 0, y: 0, skills: [], chapter: { lessonCount: 4, lessonsDone: 1, nextLesson: null } }],
@@ -1123,7 +1123,7 @@ describe('testing out of a lesson from the chapter', () => {
   })
 
   it('starts no quiz while the chapter cannot say the lesson is open: the frontend is the only gate (#96)', async () => {
-    mswServer.use(http.get(`${API}/practice/math/algebra/roadmap`, () => HttpResponse.json({ detail: 'down' }, { status: 500 })))
+    mswServer.use(http.get(`${API}/practice/physics/algebra/roadmap`, () => HttpResponse.json({ detail: 'down' }, { status: 500 })))
     open('/chapter/u-5/l-3?mode=quiz')
     expect(await screen.findByRole('heading', { level: 2, name: /^Exercise \d+:/ })).toBeInTheDocument()
     expect(seen.starts).toEqual([])

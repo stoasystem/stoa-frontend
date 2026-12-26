@@ -103,6 +103,8 @@ npm run dev -- --host 127.0.0.1 --port 5173
 - `bare=1` 不显示台架自己的控件（截图用）；`card=0` 不显示页头、卡片和提问栏的占位。
 - `landing=1` 先播降落动画，「Land again」重播；再加 `at=<毫秒>` 停在那一刻，例如 `landing=1&at=1200`。系统关了动画时浏览器报告减弱动效，直接显示完成画面。
 
+数学（土星）在学生页面上不是这块地面，是「星球地图」`src/features/starmap/planetMap/`，没有单独的台架，在预览页看：`/src/dev/preview.html?path=/map/math/cluster/math-counting-to-1000&sky=primary&mapNext=math-counting-to-1000`；刚学会一处、火箭飞下一段：`/src/dev/preview.html?surface=lighting-unlock`。它的排布由 `tests/component/planetMap859.test.ts` 检查。
+
 排布规则由 `tests/component/planetSurface*859*` 对全部星座、四种语言、五种画布逐一检查；改了 `geometry/` 先跑它，再看四张缩略图页。
 
 ## 拦截：怎么做到零后端请求

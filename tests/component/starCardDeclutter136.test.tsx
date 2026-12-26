@@ -21,6 +21,7 @@ import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
+import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { StarMapView } from '@/features/starmap/components/StarMapView'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { shortNameOf, subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
@@ -45,6 +46,9 @@ function mathSky(): StarMap {
   }
   return projectStarMap(response, { subjectId: 'math', language: 'en' })
 }
+
+/** Another subject: mathematics' ground has no list of constellations and no bar to them (#859). */
+const germanSky = () => projectStarMap(demoKnowledgeMap(1000), { subjectId: 'german', language: 'en' })
 
 function Where() {
   const { pathname } = useLocation()
@@ -96,8 +100,11 @@ afterEach(() => vi.restoreAllMocks())
 describe('the star map with a card open says each thing once (card 136 follow-up)', () => {
   // 2026-12-22：先学哪颗由光晕说，近景里没有学习顺序条；底部只有换星座的导航。
   it('a constellation close up has no learning order strip, only the bar to other constellations', () => {
-    const map = mathSky()
-    const { container } = show(map, { layer: 'nebula', nebulaId: 'math-counting-to-1000' }, 1280, 800)
+    const math = show(mathSky(), { layer: 'nebula', nebulaId: 'math-counting-to-1000' }, 1280, 800)
+    expect(math.container.querySelector('[data-region-heading]')).not.toBeNull()
+    expect(math.container.querySelector('[data-learning-order], [data-constellation-nav]')).toBeNull()
+    math.unmount()
+    const { container } = show(germanSky(), { layer: 'nebula', nebulaId: 'german-reading' }, 1280, 800)
     expect(container.querySelector('[data-learning-order]')).toBeNull()
     expect(container.querySelector('[data-constellation-nav]')).toHaveAttribute('aria-label', en.constellationNav.label)
     for (const locale of [de, en, fr, it_]) {
@@ -157,9 +164,9 @@ describe('the star map with a card open says each thing once (card 136 follow-up
     expect(crumb.closest('[data-starmap-phone-top]')).not.toBeNull()
   })
 
-  it('folds the top right stack away while a wide card is open, and the card scrolls as one', () => {
-    const map = mathSky()
-    const star = map.stars.find((s) => s.nebulaId === 'math-counting-to-1000')!
+  it.each([['math', mathSky, 'math-counting-to-1000'], ['german', germanSky, 'german-reading']] as const)('folds the top right stack away while a wide card is open, and the card scrolls as one (%s)', (subjectId, sky, nebulaId) => {
+    const map = sky()
+    const star = map.stars.find((s) => s.nebulaId === nebulaId)!
     const open = show(map, { layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId }, 1280, 800)
     const tools = open.container.querySelector<HTMLElement>('[data-starmap-top-tools]')!
     expect(tools.hidden).toBe(true)
@@ -176,7 +183,9 @@ describe('the star map with a card open says each thing once (card 136 follow-up
     // The constellation list opens from the ▾ by the constellation's name in the stack, not from a button in the tools row.
     expect(closed.container.querySelector('[data-starmap-tools-row] [data-starmap-index-button]')).toBeNull()
     // On the planet's ground (#859) the name stands at the left, over the sky, and stays with a card open.
-    expect(closed.container.querySelector('[data-starmap-top-where] [data-region-heading] [data-starmap-index-button]')).not.toBeNull()
+    const heading = closed.container.querySelector('[data-starmap-top-where] [data-region-heading]')
+    expect(heading).not.toBeNull()
+    expect(heading!.querySelector('[data-starmap-index-button]') !== null).toBe(subjectId === 'german')
     expect(closed.container.querySelector<HTMLElement>('[data-starmap-top-tools]')!.hidden).toBe(false)
   })
 

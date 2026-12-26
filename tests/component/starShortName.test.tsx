@@ -122,6 +122,6 @@ describe('everything but the canvas keeps the full name', () => {
     expect(card.textContent).toContain(star.name)
     expect(card.textContent).not.toContain(star.shortName!)
     // Card 143: the card never does; only its place on the ground does (#859).
-    expect(screen.queryAllByText(star.shortName!).filter((el) => !el.closest(`button[data-unit="${short}"]`))).toHaveLength(0)
+    expect(screen.queryAllByText(star.shortName!).filter((el) => !el.closest(`.planet-surface__place[data-unit="${short}"]`))).toHaveLength(0)
   })
 })

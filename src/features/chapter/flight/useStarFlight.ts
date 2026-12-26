@@ -1,10 +1,12 @@
 import { useContext, useEffect, type MouseEvent } from 'react'
 import { QueryClientContext } from '@tanstack/react-query'
-import { useLocation } from 'react-router-dom'
+import { matchPath, useLocation } from 'react-router-dom'
 import { preloadPage } from '@/app/router/preloadPage'
 import { usePassage } from '@/motion'
 import { getPracticeRoadmap } from '@/services/practice/practiceApi'
 import { practiceQueryKeys } from '@/services/practice/practiceQueryKeys'
+import { isIsland } from '@/features/chapter/island/lands'
+import { regionOfUnit } from '@/features/starmap/constellation/regions'
 import { chapterPath } from '@/features/chapter/useChapter'
 import { starFlight } from './flight'
 
@@ -20,7 +22,8 @@ export function useStarFlight() {
   const { pathname, search } = useLocation()
   return (unitId: string) => (event?: MouseEvent) => {
     if (event && linksOwn(event)) return
-    if (!passage) return
+    // An island is zoomed into, no star flies there (#859).
+    if (!passage || isIsland(regionOfUnit(unitId)?.subjectId ?? matchPath('/map/:subjectId/*', pathname)?.params.subjectId)) return
     // Still on its way back from there: round again, from where it is.
     if (passage.running && passage.endAt(chapterPath(unitId)) === 1) passage.turn(1)
     else passage.start((controls) => starFlight(unitId, pathname + search, controls))

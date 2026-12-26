@@ -1,6 +1,7 @@
 /*
  * 星图边上的文字换内容时的动效（2026-12-25 产品负责人：「侧边文字的变化呢？也应该有个动效」）：
  * 换星座的页头与导航、开关星卡时右上角那一叠与路径、换星。动效本身在 motionSideText.test.tsx。
+ * 用德语：数学的星球地图上没有换星座的导航和列表（#859）；它的地面来去也在这里看着。
  */
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
@@ -17,9 +18,10 @@ import i18n from '@/i18n'
 import { fakeLayout } from '../fakes/layout'
 import { fakeClock, recordingRenderer } from './starmapHarness'
 
-const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
-const regions = routeProgress(map, 'math').flatMap(({ rows }) => rows.map((p) => p.region.regionId))
-const HERE = 'math-circles-similarity-trig'
+const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'german', language: 'en' })
+const math = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
+const regions = routeProgress(map, 'german').flatMap(({ rows }) => rows.map((p) => p.region.regionId))
+const HERE = 'german-spelling-rules'
 const at = regions.indexOf(HERE)
 const stars = regionMembers(map, HERE)
 const zone = (nebulaId: string): LayerTarget => ({ layer: 'nebula', nebulaId })
@@ -54,14 +56,14 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function show(target: LayerTarget) {
+function show(target: LayerTarget, sky = map) {
   const clock = fakeClock()
   const onNavigate = vi.fn()
   const tree = (t: LayerTarget) => (
     <I18nextProvider i18n={i18n}>
       <MemoryRouter>
         <div data-surface="sky">
-          <StarMapView map={map} target={t} onNavigate={onNavigate} scheduler={clock} createRendererFor={() => recordingRenderer()} />
+          <StarMapView map={sky} target={t} onNavigate={onNavigate} scheduler={clock} createRendererFor={() => recordingRenderer()} />
         </div>
       </MemoryRouter>
     </I18nextProvider>
@@ -274,9 +276,11 @@ describe('from the whole map into a constellation, and out', () => {
     expect($('[data-subject-heading]')).toBeNull()
   })
 
-  it('the ground is there at once, and going out it goes as a copy', async () => {
-    const { goTo } = show({ layer: 'map' })
-    goTo(zone(HERE))
+  const grounds = [['German', map, HERE], ['mathematics', math, 'math-circles-similarity-trig']] as const
+
+  it.each(grounds)('the ground is there at once, and going out it goes as a copy (%s)', async (_, sky, here) => {
+    const { goTo } = show({ layer: 'map' }, sky)
+    goTo(zone(here))
     expect($$('[data-region-surface]')).toHaveLength(1)
     expect($('[data-motion-copy] [data-region-surface]')).toBeNull()
     // Between the map that goes and the ground that comes: the sky, not the canvas with its own drawing of it.
@@ -289,9 +293,9 @@ describe('from the whole map into a constellation, and out', () => {
     expect($('[data-region-surface]')).toBeNull()
   })
 
-  it('in and out in a hurry: one ground at the most, and none is left', async () => {
-    const { goTo } = show({ layer: 'map' })
-    for (const to of [zone(HERE), { layer: 'map' }, zone(HERE), { layer: 'map' }] as LayerTarget[]) {
+  it.each(grounds)('in and out in a hurry: one ground at the most, and none is left (%s)', async (_, sky, here) => {
+    const { goTo } = show({ layer: 'map' }, sky)
+    for (const to of [zone(here), { layer: 'map' }, zone(here), { layer: 'map' }] as LayerTarget[]) {
       goTo(to)
       await pass(40)
       expect($$('[data-region-surface]').length).toBeLessThanOrEqual(1)

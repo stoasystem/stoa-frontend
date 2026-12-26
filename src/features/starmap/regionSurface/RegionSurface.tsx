@@ -1,17 +1,21 @@
 /*
  * A constellation opened on the map (levels 2 and 3), as the surface of its
  * subject's planet (#859): the one place `PlanetSurface` is mounted in the
- * app. It reads the constellation off the map, keeps the chosen place in
+ * app, or on Saturn its map of islands (`planetMap/PlanetMap.tsx`), where a
+ * place is a link into its chapter. It reads the constellation off the map, keeps the chosen place in
  * sight, and answers for the stage what the canvas answers elsewhere: where a
  * star is drawn, its light as it is lit, the focus.
  */
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react'
 import type { StarOnScreen } from '@/features/starmap/engine/starMapEngine'
 import { usePlanetGlow } from '@/features/starmap/lighting/usePlanetGlow'
-import { subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
+import { shortNameOf, subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
+import { PlanetMap } from '@/features/starmap/planetMap/PlanetMap'
+import { useIslandLinks } from '@/features/starmap/planetMap/useIslandLinks'
 import { currentPlace, regionPlaces, regionProgressById } from '@/features/starmap/regionSurface/regionPlaces'
 import type { SurfaceInput } from '@/features/starmap/surface/geometry/types'
-import { PlanetSurface } from '@/features/starmap/surface/PlanetSurface'
+import { PlanetSurface, type PlanetSurfaceProps } from '@/features/starmap/surface/PlanetSurface'
+import { surfacePlanetOf } from '@/features/starmap/surface/themes'
 import { atRest, LEAVING, settleWithin } from '@/motion'
 import '@/features/starmap/regionSurface/regionSurface.css'
 
@@ -20,6 +24,8 @@ const STEPS: Record<string, 1 | -1 | undefined> = { ArrowRight: 1, ArrowDown: 1,
 
 /** The light over a place as it is lit, of the landform's height (`usePlanetGlow` reaches 1.9 of what it is given). */
 const GLOW = 0.75
+/** An island is broader than it is high: less of it. */
+const ISLAND_GLOW = 0.45
 
 export type RegionSurfaceHandle = {
   /** Where a star's landform is on the stage; `hidden` while it is scrolled away or under what lies over the foot. */
@@ -63,8 +69,11 @@ export function RegionSurface({ map, nebulaId, order, name, selectedId, showId =
   const progress = useMemo(() => regionProgressById(map, nebulaId), [map, nebulaId])
   const currentId = useMemo(() => currentPlace(map, nebulaId), [map, nebulaId])
 
+  const subjectId = subjectOfNebula(map, nebulaId)
+  const islands = surfacePlanetOf(subjectId) === 'saturn'
+
   // Not those of the constellation just left, still on their way out.
-  const buttons = useCallback(() => [...(rootRef.current?.querySelectorAll<HTMLButtonElement>('.planet-surface__place') ?? [])].filter((button) => !button.closest(LEAVING)), [])
+  const buttons = useCallback(() => [...(rootRef.current?.querySelectorAll<HTMLElement>('.planet-surface__place') ?? [])].filter((button) => !button.closest(LEAVING)), [])
   const buttonOf = useCallback((unitId: string) => buttons().find((button) => button.dataset.unit === unitId) ?? null, [buttons])
   // The buttons stand in the places' order; the rest of the page finds a star by its id.
   useLayoutEffect(() => {
@@ -105,9 +114,9 @@ export function RegionSurface({ map, nebulaId, order, name, selectedId, showId =
   const glowAt = useCallback(
     (unitId: string) => {
       const spot = locate(unitId)
-      return spot && { x: spot.x, y: spot.y, size: spot.size * GLOW }
+      return spot && { x: spot.x, y: spot.y, size: spot.size * (islands ? ISLAND_GLOW : GLOW) }
     },
-    [locate],
+    [locate, islands],
   )
   const ignite = usePlanetGlow(glowRef, glowAt)
 
@@ -143,6 +152,12 @@ export function RegionSurface({ map, nebulaId, order, name, selectedId, showId =
 
   // The way in shows where to go on, a choice its place, clear of the card and the sheet. Letting go of one moves nothing.
   const shownRegion = useRef<string | null>(null)
+  // Whether where to go on stood clear when last looked: it does so still where something new lies over the foot (on Saturn's map it is low down).
+  const currentClear = useRef(false)
+  const lookAtCurrent = useCallback(() => {
+    const spot = now.current.currentId ? locate(now.current.currentId) : null
+    currentClear.current = spot !== null && !spot.hidden
+  }, [locate])
   const sight = selectedId ?? showId
   useLayoutEffect(() => {
     const scroller = rootRef.current?.querySelector('.planet-surface__scroll')
@@ -150,10 +165,11 @@ export function RegionSurface({ map, nebulaId, order, name, selectedId, showId =
     const arriving = shownRegion.current !== nebulaId
     shownRegion.current = nebulaId
     if (arriving) scroller.scrollTop = 0
-    const id = sight ?? (arriving ? now.current.currentId : null)
+    const id = sight ?? (arriving || (islands && currentClear.current) ? now.current.currentId : null)
     const button = id ? buttonOf(id) : null
-    if (button) atRest(button, () => button.scrollIntoView?.({ block: 'nearest', behavior: arriving || reducedMotion ? 'auto' : 'smooth' }))
-  }, [nebulaId, sight, width, height, reserved.top, reserved.bottom, reducedMotion, buttonOf])
+    if (button) atRest(button, () => button.scrollIntoView?.({ block: 'nearest', behavior: arriving || sight === null || reducedMotion ? 'auto' : 'smooth' }))
+    lookAtCurrent()
+  }, [nebulaId, sight, width, height, reserved.top, reserved.bottom, reducedMotion, buttonOf, islands, lookAtCurrent])
 
   // Bubbles and the lighting moment ask again where their star is whenever the ground moved.
   useEffect(() => {
@@ -161,10 +177,13 @@ export function RegionSurface({ map, nebulaId, order, name, selectedId, showId =
   }, [nebulaId, width, height, reserved.top, reserved.right, reserved.bottom])
   useEffect(() => {
     const scroller = rootRef.current?.querySelector('.planet-surface__scroll')
-    const moved = () => now.current.onMoved?.()
+    const moved = () => {
+      lookAtCurrent()
+      now.current.onMoved?.()
+    }
     scroller?.addEventListener('scroll', moved, { passive: true })
     return () => scroller?.removeEventListener('scroll', moved)
-  }, [])
+  }, [lookAtCurrent])
 
   // A press by key or by a screen reader has no pointer clicks to count; the second of a double click is not a second wish.
   const byKey = useRef(false)
@@ -180,36 +199,38 @@ export function RegionSurface({ map, nebulaId, order, name, selectedId, showId =
     const step = STEPS[event.key]
     if (!step || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     const all = buttons()
-    const from = all.indexOf(event.target as HTMLButtonElement)
+    const from = all.indexOf(event.target as HTMLElement)
     if (from < 0) return
     event.preventDefault()
     all[from + step]?.focus()
   }
 
+  const nebula = map.nebulae.find(({ topicId }) => topicId === nebulaId)
+  const linkOf = useIslandLinks(map, nebulaId, rootRef)
+  const ground: PlanetSurfaceProps = {
+    subjectId,
+    id: nebulaId,
+    order,
+    name,
+    places,
+    progress,
+    selectedId,
+    currentId,
+    onSelect: (unitId) => {
+      if (unitId !== selectedId) onSelect(unitId, byKey.current)
+      else if (!again.current) onDeselect()
+    },
+    width,
+    height,
+    layout,
+    reserved,
+    landing,
+    onLanded,
+    children,
+  }
   return (
     <div ref={rootRef} data-region-surface={nebulaId} className="region-surface" onClickCapture={onClickCapture} onClick={onClick} onKeyDown={onKeyDown}>
-      <PlanetSurface
-        subjectId={subjectOfNebula(map, nebulaId)}
-        id={nebulaId}
-        order={order}
-        name={name}
-        places={places}
-        progress={progress}
-        selectedId={selectedId}
-        currentId={currentId}
-        onSelect={(unitId) => {
-          if (unitId !== selectedId) onSelect(unitId, byKey.current)
-          else if (!again.current) onDeselect()
-        }}
-        width={width}
-        height={height}
-        layout={layout}
-        reserved={reserved}
-        landing={landing}
-        onLanded={onLanded}
-      >
-        {children}
-      </PlanetSurface>
+      {islands ? <PlanetMap {...ground} heading={nebula ? shortNameOf(nebula) : name} linkOf={linkOf} /> : <PlanetSurface {...ground} />}
       <div ref={glowRef} aria-hidden="true" className="planet-glow region-surface__glow" />
     </div>
   )

@@ -745,6 +745,19 @@
       "sea": "Punti sull’acqua: un nuovo argomento. L’ordine è solo un suggerimento.",
       "free": "Puoi aprire qualsiasi luogo, quando vuoi.",
       "keys": "Tasti: Tab e le frecce vanno da un luogo all’altro, Invio lo apre."
+    },
+    "map": {
+      "buildsOn": "si basa su {{name}}",
+      "chosen": "scheda aperta",
+      "backToMurmi": "Torna da Murmi",
+      "legend": {
+        "islands": "Ogni isola è un argomento. Il suo pulsante mostra una barra per ogni lezione.",
+        "learned": "Oro con la spunta: l’hai imparato. Anche la strada dietro di te è d’oro.",
+        "now": "Il pulsante d’oro con la freccia è dove continui. Murmi ti aspetta lì.",
+        "ahead": "Le isole grigie e i puntini sono ancora davanti a te. L’ordine è un suggerimento.",
+        "free": "Puoi entrare in qualsiasi isola, quando vuoi.",
+        "keys": "Tasti: Tab e le frecce vanno da un’isola all’altra, Invio entra."
+      }
     }
   }
 }

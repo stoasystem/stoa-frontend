@@ -21,12 +21,13 @@ afterEach(() => {
 })
 
 describe('外壳的级别', () => {
-  it('全景上滚轮放大进第 2 级：打开画布对准的那座星座，落到它的地面（#859），只打开一次', () => {
+  // 数学的地面是那颗小星球自己的地图：没有换星座的导航（#859）。
+  it.each([['math', false], ['german', true]] as const)('全景上滚轮放大进第 2 级：打开画布对准的那座星座，落到它的地面（#859），只打开一次（%s）', (subjectId, nav) => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
       x: 0, y: 0, left: 0, top: 0, width: 1440, height: 900, right: 1440, bottom: 900, toJSON: () => ({}),
     } as DOMRect)
     const clock = fakeClock()
-    const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
+    const map = projectStarMap(demoKnowledgeMap(1000), { subjectId, language: 'en' })
     const opened = vi.fn()
     const page = (target: LayerTarget) => (
       <I18nextProvider i18n={i18n}>
@@ -55,12 +56,12 @@ describe('外壳的级别', () => {
     })
     expect(opened).toHaveBeenCalledTimes(1)
     const nebulaId = opened.mock.calls[0][0] as string
-    // 页面换了地址：地面、星座的页头与换星座的导航都在，缩放按钮收起（#873），也没有「回到整座」。
+    // 页面换了地址：地面、星座的页头都在，换星座的导航照学科，缩放按钮收起（#873），也没有「回到整座」。
     view.rerender(page({ layer: 'nebula', nebulaId }))
     act(() => clock.advance(100))
     expect(root.querySelector(`[data-region-surface="${nebulaId}"]`)).not.toBeNull()
     expect(root.querySelector('[data-region-heading]')).not.toBeNull()
-    expect(root.querySelector('[data-constellation-nav]')).not.toBeNull()
+    expect(root.querySelector('[data-constellation-nav]') !== null).toBe(nav)
     for (const gone of ['[data-starmap-zoom]', '[data-starmap-whole]', '[data-subject-heading]', '[data-subject-edges]']) expect(root.querySelector(`${gone}:not([data-motion-copy] *)`)).toBeNull()
     // 地面上滚轮只滚地面，不缩放画布、不再打开别的。
     fireEvent.wheel(stage, { deltaY: -240, clientX: 720, clientY: 450 })

@@ -34,8 +34,8 @@ import { onPageVisibility, pageHidden } from '@/lib/attention'
 import { useGuideStore } from '@/store/guideStore'
 
 const NODE = '[data-tree-node]'
-/** A star's own ways off to learning, on its card or sheet. */
-const START = '[data-star-primary], [data-star-review], [data-star-quiz-take]'
+/** A star's own ways off to learning: on its card or sheet, or its island on Saturn's map. */
+const START = '[data-star-primary], [data-star-review], [data-star-quiz-take], a[data-island]'
 const BACK = '[data-starmap-map-link]'
 
 /** A planet's name, kept clear of with the planet. */
@@ -277,8 +277,8 @@ export function MapGuide({ guide, place, hidden = false, subjectName, nextStar, 
   const find = () => {
     const target = targetOf(run?.stage ?? '', step?.id ?? '', nextStar, () => (place.star ? starBox(place.star) : null))
     if (!target || place.screen !== 'zone') return target
-    // A place on a constellation's ground is its own button; on the canvas a link stands in for the star.
-    if (step?.id === 'light' && nextStar && target.els[0].matches('a')) target.at = tapBox(starBox(nextStar), target.els[0])
+    // A place on a constellation's ground is its own button, or its island; on the canvas a link stands in for the star.
+    if (step?.id === 'light' && nextStar && target.els[0].matches('a:not([data-island])')) target.at = tapBox(starBox(nextStar), target.els[0])
     return { ...target, stars: stars.flatMap((unitId) => starBox(unitId) ?? []) }
   }
   const id = run?.phase === 'step' && step && on ? `${run.stage}.${step.id}` : null

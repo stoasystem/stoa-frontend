@@ -24,8 +24,11 @@
  * learned first beside them -- and the sets open all the same (ADR 0004).
  * A small star the point does not have, or one with no practice sets of its
  * own (a ZAP skill), leaves the whole chapter.
+ *
+ * A point whose subject lands on Saturn is an island instead (#859,
+ * `island/IslandPage`); its small stars' pages are still this one.
  */
-import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
@@ -33,25 +36,27 @@ import { Murmi } from '@/components/brand/Murmi'
 import { Fraction } from '@/components/common/Numerals'
 import { Button } from '@/components/base'
 import { CARD_BUTTON, CARD_BUTTON_CSS, CARD_BUTTON_VARS, cardButtonWidth, ICON, M3_COMMON_BUTTON, OPTICAL_PAD_TOP } from '@/components/base/sizes'
-import { CLIMB_MAX_STOPS, ConstellationPath, type ChapterIntro } from '@/features/chapter/ConstellationPath'
+import { CLIMB_MAX_STOPS, ConstellationPath } from '@/features/chapter/ConstellationPath'
 import { backToCard } from '@/features/chapter/chapterFrom'
 import { ChapterStar } from '@/features/chapter/ChapterStar'
 import { CHAPTER_PAGE } from '@/features/chapter/flight/flight'
 import { chapterPath, isOpenLesson, nextLessonOf, SKILL_PARAM, useChapter, type Chapter } from '@/features/chapter/useChapter'
+import { IslandPage } from '@/features/chapter/island/IslandPage'
+import { isIsland } from '@/features/chapter/island/lands'
+import { standingOf } from '@/features/chapter/standing'
+import { useChapterIntro } from '@/features/chapter/useChapterIntro'
+import { wayBackOf } from '@/features/chapter/wayBack'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import { planetOf } from '@/features/solarSystem/subjectPlanet'
 import { ExtensionTag, SkillHints } from '@/features/starmap/components/SkillHints'
 import type { KnowledgeSkill } from '@/features/starmap/model/starMap'
 import { isPracticeSetOf, isQuestionType, prerequisiteHints, stageTitle } from '@/features/starmap/model/skillPractice'
 import { useKnowledgeMapQuery } from '@/hooks/practice/useKnowledgeMapQuery'
+import { placeOfStar } from '@/hooks/practice/useKnowledgeMapStars'
 import { pathForTarget } from '@/features/starmap/view/layers'
-import { CLUSTER_TABLE, clusterIdOf } from '@/features/starmap/route/clusters'
 import { regionOfUnit } from '@/features/starmap/constellation/regions'
-import { markShown, shownBefore } from '@/features/starmap/onboarding/shownOnce'
-import { isSupportedLanguage } from '@/i18n/languages'
 import { usePassage, usePassagePage } from '@/motion'
 import { AppLayout } from '@/layouts/AppLayout'
-import { useAuthStore } from '@/store/authStore'
 
 
 /** The subject's planet, small and dim, far off behind the route. */
@@ -177,39 +182,6 @@ const plainOnSky =
   't-label inline-flex min-h-11 min-w-0 max-w-full items-center gap-1 self-start text-[color:var(--on-sky-plain)] no-underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
 /**
- * The way back, one step up (card 136): the sky region the star sits in, as
- * the map's trail names it, else its subject, else the map.
- */
-export function wayBackOf(
-  chapter: Pick<Chapter, 'unitId' | 'subjectId' | 'topicId'>,
-  sky:
-    | {
-        stars: readonly { unitId: string; nebulaId: string }[]
-        nebulae: readonly { topicId: string; name: string; subjectId: string }[]
-        galaxies?: readonly { subjectId: string; name: string }[]
-      }
-    | undefined,
-  language: string,
-): { to: string; name: string } | null {
-  // 卡 137：知识点按 unitId 归星座区，不按主题取第一个区。
-  const own = regionOfUnit(chapter.unitId)
-  const ownNames = own ? CLUSTER_TABLE.find((definition) => definition.clusterId === own.regionId)?.names : undefined
-  if (own && ownNames) {
-    const name = isSupportedLanguage(language) ? ownNames[language] : ownNames.en
-    return { to: pathForTarget(own.subjectId, { layer: 'nebula', nebulaId: own.regionId }), name }
-  }
-  const topicId = sky?.stars.find((star) => star.unitId === chapter.unitId)?.nebulaId ?? chapter.topicId
-  const nebula = sky?.nebulae.find((candidate) => candidate.topicId === topicId)
-  const subjectId = nebula?.subjectId ?? chapter.subjectId
-  const cluster = CLUSTER_TABLE.find((definition) => definition.topicIds.includes(topicId) || definition.clusterId === topicId)
-  const region = (cluster && isSupportedLanguage(language) ? cluster.names[language] : undefined) ?? nebula?.name ?? cluster?.names.en
-  if (region) return { to: pathForTarget(subjectId, { layer: 'nebula', nebulaId: clusterIdOf(topicId) }), name: region }
-  const subject = sky?.galaxies?.find((galaxy) => galaxy.subjectId === subjectId)?.name
-  if (subject) return { to: pathForTarget(subjectId, { layer: 'map' }), name: subject }
-  return null
-}
-
-/**
  * From a star's card, back is that card, open (`chapterFrom`); a star lit
  * since goes to its constellation, where the lighting plays. The same link
  * either way, and named the same: the constellation is where both are.
@@ -245,8 +217,15 @@ export function ChapterView({ unitId }: { unitId: string | undefined }) {
     query.status === 'ready' && skillId
       ? query.chapter.skills.find((candidate) => candidate.skillId === skillId && isQuestionType(candidate, query.chapter.unitId))
       : undefined
+  const ofSkill = skill && query.status === 'ready' && query.chapter.lessons.some((lesson) => isPracticeSetOf(lesson.id, skill.skillId, query.chapter.practiceSets)) ? skill : null
   const page = useRef<HTMLDivElement>(null)
   usePassagePage(CHAPTER_PAGE, page)
+  const sky = useKnowledgeMapQuery().data
+
+  // Where the subject is known at all: a point nobody knows says so on today's page.
+  const subjectId =
+    query.status === 'ready' ? query.chapter.subjectId : unitId ? (placeOfStar(sky, unitId)?.subjectId ?? regionOfUnit(unitId)?.subjectId) : undefined
+  if (!(query.status === 'ready' ? ofSkill : skillId) && isIsland(subjectId)) return <IslandPage unitId={unitId} query={query} />
 
   return (
     <AppLayout surface="sky">
@@ -259,8 +238,8 @@ export function ChapterView({ unitId }: { unitId: string | undefined }) {
         >
           {query.status !== 'ready' ? (
             <ChapterState query={query} />
-          ) : skill && query.chapter.lessons.some((lesson) => isPracticeSetOf(lesson.id, skill.skillId, query.chapter.practiceSets)) ? (
-            <SkillBody chapter={query.chapter} skill={skill} />
+          ) : ofSkill ? (
+            <SkillBody chapter={query.chapter} skill={ofSkill} />
           ) : (
             <ChapterBody chapter={query.chapter} />
           )}
@@ -304,26 +283,6 @@ function ChapterState({ query }: { query: Exclude<ReturnType<typeof useChapter>,
   )
 }
 
-/**
- * Murmi's line on a student's first chapter: "finish these stops and the star
- * lights up", on the stop to go on from, until the student clicks that stop
- * (remembered per account, `shownOnce.ts`). Only for a student with no star lit
- * anywhere yet, on a chapter not started (`open`): a student who knew the page
- * before is not told it.
- */
-function useChapterIntro(open: boolean): ChapterIntro | null {
-  const { t } = useTranslation('chapter')
-  const ownerId = useAuthStore((state) => (state.user?.role === 'student' ? state.user.id : null))
-  const sky = useKnowledgeMapQuery().data
-  const [done, setDone] = useState(() => ownerId === null || shownBefore('chapterIntro', ownerId))
-  const firstTime = sky !== undefined && sky.stars.length > 0 && sky.stars.every((star) => star.state !== 'lit')
-  const finish = useCallback(() => {
-    if (ownerId !== null) markShown('chapterIntro', ownerId)
-    setDone(true)
-  }, [ownerId])
-  return open && !done && ownerId !== null && firstTime ? { line: t('chapter.firstVisit'), done: finish } : null
-}
-
 function ChapterBody({ chapter }: { chapter: Chapter }) {
   const { t } = useTranslation('chapter')
   const next = chapter.lessons.find((lesson) => lesson.id === chapter.nextLessonId)
@@ -345,13 +304,7 @@ function ChapterBody({ chapter }: { chapter: Chapter }) {
   const remaining = Math.max(0, chapter.total - chapter.done)
   const star = chapter.star
   const lit = star?.state === 'lit'
-  const standing = lit
-    ? t('chapter.lit')
-    : star && star.unmetExercises > 0
-      ? t('chapter.unmet', { count: star.unmetExercises })
-      : remaining > 0
-        ? t('chapter.toGo', { count: remaining })
-        : t('chapter.allDone')
+  const standing = standingOf(t, chapter)
   const firstLearn = star?.unlitPrerequisites ?? []
   // The whole chapter: one of Murmi's big moments (#592).
   const whole = lit || (!star && remaining === 0)
