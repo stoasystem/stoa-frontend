@@ -10,7 +10,7 @@
  */
 import { CONSTELLATIONS, REGIONS_137 } from '@/features/starmap/constellation/constellationSky.data'
 import { subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
-import { needsFirst, routesFrom } from '@/features/starmap/routes/routeOrder'
+import { needsFirst } from '@/features/starmap/routes/routeOrder'
 import { normalSubjectId } from '@/lib/subjects'
 
 /** 一个星座区。名字都是 i18n 键（带命名空间，可直接交给 t）。 */
@@ -142,14 +142,15 @@ export function nextStarOf<S extends Pick<Star, 'state' | 'recommendation'>>(mem
   return members.find(isRecommended) ?? members.find((s) => s.state === 'in_progress') ?? members.find((s) => s.state !== 'lit') ?? null
 }
 
-/** 一个学科的星座区，一条航线接一条，按编号的次序：学生在图上看到的先后。 */
-const byNumber = new Map([...bySubject].map(([key, regions]) => [key, routesFrom(regions).flatMap(({ regionIds }) => regionIds.map((id) => byId.get(id)!))]))
-export function numberedRegions(subjectId: string): readonly ConstellationRegion[] {
-  return byNumber.get(subjectKey(subjectId)) ?? []
-}
-
 /** 「下一步」走的次序：照编号，轮到的那座在别的航线上还有前置时先走前置（`needsFirst`，#859）。 */
 const byNeeds = new Map([...bySubject].map(([key, regions]) => [key, needsFirst(regions).map((id) => byId.get(id)!)]))
+const stepPlace = new Map([...byNeeds.values()].flatMap((regions) => regions.map((region, i) => [region.regionId, i] as const)))
+
+/** 同一学科的几座，按没有推荐标记时「下一步」走的次序：先学前置，其余照编号（#859）。 */
+export function inStepOrder<P extends Pick<RegionProgress, 'region'>>(rows: readonly P[]): P[] {
+  const place = (row: P) => stepPlace.get(row.region.regionId)!
+  return [...rows].sort((a, b) => place(a) - place(b))
+}
 
 /** region 为 null：这颗星不在任何星座区里（没有星座区的学科）。 */
 export type NextStep = { region: ConstellationRegion | null; star: Star }
