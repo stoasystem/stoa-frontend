@@ -1,7 +1,8 @@
 /** Words that say where the reader is, changed for others: which way they go, what stands beside them, what makes way (`MotionSwap` with an `order`, `MotionGlide`, `MotionAside`). */
 import { act, cleanup, render } from '@testing-library/react'
+import { useLayoutEffect, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MotionAside, MotionGlide, MotionSwap, settledBox, SWAP_ROLES, takeCopy } from '@/motion'
+import { MotionAside, MotionGlide, MotionSwap, settledBox, SWAP_ROLES, takeCopy, type SwapRole } from '@/motion'
 import { fakeLayout } from '../fakes/layout'
 
 const ORDER = ['one', 'two', 'three']
@@ -25,14 +26,15 @@ afterEach(() => {
   layout.restore()
 })
 
-function Words({ id, order = ORDER }: { id: string; order?: string[] }) {
+function Words({ id, order = ORDER, role = 'heading', before }: { id: string; order?: string[]; role?: SwapRole; before?: ReactNode }) {
   return (
     <div data-place>
-      <MotionSwap id={id} role="heading" order={order}>
+      {before}
+      <MotionSwap id={id} role={role} order={order}>
         <h1 id="title">{id}</h1>
         <svg><g id={`art-${id}`} /></svg>
       </MotionSwap>
-      <MotionGlide id={id} role="heading" data-beside>
+      <MotionGlide id={id} role={role} data-beside>
         <button type="button">beside</button>
       </MotionGlide>
     </div>
@@ -132,7 +134,7 @@ describe('words changed for the next or the one before', () => {
 
 describe('what stands beside them', () => {
   /** The layout moves it in the commit: the first measuring after it sees the new place. */
-  function turn(rerender: (ui: React.ReactElement) => void, id: string, left: number) {
+  function turn(rerender: (ui: React.ReactElement) => void, id: string, left: number, role: SwapRole = 'heading') {
     const spy = vi.mocked(Element.prototype.getBoundingClientRect)
     const real = spy.getMockImplementation()!
     let before = true
@@ -146,7 +148,7 @@ describe('what stands beside them', () => {
       }
       return new DOMRect(l + at, top, w, h)
     })
-    rerender(<Words id={id} />)
+    rerender(<Words id={id} role={role} />)
     spy.mockImplementation(real)
   }
 
@@ -169,16 +171,24 @@ describe('what stands beside them', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
-  it('sent elsewhere on the way: on from where it is drawn', async () => {
-    const { rerender } = render(<Words id="one" />)
+  it('sent elsewhere on the way, with words that have no run: on from where it is drawn', async () => {
+    const { rerender } = render(<Words id="one" role="companion" />)
     const beside = $('[data-beside]')!
-    turn(rerender, 'two', 10)
+    turn(rerender, 'two', 10, 'companion')
     await pass(80)
     const drawn = 10 + x(beside)
-    turn(rerender, 'three', 90)
+    turn(rerender, 'three', 90, 'companion')
     expect(90 + x(beside)).toBeCloseTo(drawn, 5)
     await pass(900)
     expect(beside.style.transform).toBe('')
+  })
+
+  it('in a run of changes the new words are there at once, and so is it: never behind them', async () => {
+    const { rerender } = render(<Words id="one" />)
+    turn(rerender, 'two', 10)
+    await pass(80)
+    turn(rerender, 'three', 90)
+    expect($('[data-beside]')!.style.transform).toBe('')
   })
 
   it('moved with the same words, it is simply there', async () => {
@@ -274,4 +284,79 @@ it('a copy draws with clips of its own', () => {
   expect(clip.id).not.toBe('round')
   expect(surface.querySelector('g')!.getAttribute('clip-path')).toBe(`url(#${clip.id})`)
   expect(surface.querySelector('p')!.id).toBe('')
+})
+
+describe('changed again and again, faster than it can be seen', () => {
+  const NUMBERS = Array.from({ length: 14 }, (_, n) => `n${n}`)
+  const opacities = () => $$('[data-motion-swap]').map((each) => (each.style.opacity === '' ? 1 : Number(each.style.opacity)))
+
+  it.each([33, 80, 120, 200])('every %i ms: after the first change there is always one to read, and never two', async (gap) => {
+    const { rerender } = render(<Words id="n0" order={NUMBERS} />)
+    let last = 0
+    for (let n = 1; n < NUMBERS.length; n += 1) {
+      rerender(<Words id={NUMBERS[n]} order={NUMBERS} />)
+      // At once the one there now, and on from as much as there was to see of the last.
+      expect(live()).toHaveTextContent(NUMBERS[n])
+      if (n > 1) expect(opacities()[0]).toBeCloseTo(last, 5)
+      for (let t = 0; t < gap; t += 16) {
+        await pass(Math.min(16, gap - t))
+        const seen = opacities()
+        expect(seen.length).toBeLessThanOrEqual(2)
+        expect(seen.filter((each) => each > 0.4).length).toBeLessThanOrEqual(1)
+        if (n > 1) expect(seen[0]).toBeGreaterThanOrEqual(last)
+        last = seen[0]
+      }
+    }
+    expect(last).toBeGreaterThan(0.9)
+    await pass(600)
+    expect($$('[data-motion-swap]')).toHaveLength(1)
+    expect(live()!.getAttribute('style')).toBe('position: relative;')
+    expect($$('[id="title"]')).toHaveLength(1)
+  })
+
+  it('the place it stood in moved by something else on the way: what leaves stays where it was', () => {
+    const place = [100, 20, 200, 40] as [number, number, number, number]
+    const { rerender } = render(<Words id="one" />)
+    rerender(<Words id="two" />)
+    const spy = vi.mocked(Element.prototype.getBoundingClientRect)
+    const real = spy.getMockImplementation()!
+    let after = false
+    spy.mockImplementation(function (this: Element) {
+      if (!this.matches('[data-motion-swap="out"]')) return real.call(this)
+      const top = Number.parseFloat((this as HTMLElement).style.top) || 0
+      return new DOMRect(place[0], place[1] + top + (after ? 24 : 0), place[2], place[3])
+    })
+    // Before the commit it is where it was; the commit moves its place by 24.
+    const Moves = () => {
+      useLayoutEffect(() => {
+        after = true
+      })
+      return null
+    }
+    rerender(<Words id="two" before={<Moves />} />)
+    expect(leaving()!.style.top).toBe('-24px')
+    spy.mockImplementation(real)
+  })
+
+  it('no hurry: every change goes its own way', async () => {
+    const { rerender } = render(<Words id="one" />)
+    for (const id of ['two', 'three']) {
+      rerender(<Words id={id} />)
+      expect(Number(live()!.style.opacity)).toBe(0)
+      await pass(SWAP_ROLES.heading.run + 10)
+    }
+  })
+
+  it('back again in a hurry: the one still on its way out comes back, none is left over', async () => {
+    const { rerender } = render(<Words id="one" />)
+    for (const id of ['two', 'one', 'two', 'one', 'two', 'one']) {
+      rerender(<Words id={id} />)
+      await pass(48)
+      expect(opacities().filter((each) => each > 0.4).length).toBeLessThanOrEqual(1)
+    }
+    await pass(600)
+    expect($$('[data-motion-swap]')).toHaveLength(1)
+    expect(live()).toHaveTextContent('one')
+    expect(live()!.style.opacity).toBe('')
+  })
 })

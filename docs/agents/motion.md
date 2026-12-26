@@ -108,13 +108,14 @@ const card = useFollowingHeight<HTMLElement>({ id: star.unitId, role: 'card' })
 <MotionAside away={cardOpen} role="aside">…给卡片让位的一叠…</MotionAside>
 ```
 
-- **`MotionSwap` 的 `order`**：这些 `id` 从左到右的次序。换到后面的一个，旧字往左退一小段、新字从右边进来；换到前面的，反过来。次序要和画面走的方向一致（星座按画布上的次序，星按学习次序）。任何一个不在 `order` 里就只淡，不移动。距离是角色的 `shift`。外面一层要有定位（`relative`）：退场的那份钉在原来的位置和宽度上，新内容更宽更窄都不拉动它。退场的那份没有 `id`，页面上不会有重复的 `id`。
+- **`MotionSwap` 的 `order`**：这些 `id` 从左到右的次序。换到后面的一个，旧字往左退一小段、新字从右边进来；换到前面的，反过来。次序要和画面走的方向一致（星座按画布上的次序，星按学习次序）。任何一个不在 `order` 里就只淡，不移动：进到里面、退回全貌是远近，不是前后，就这样写（全貌的 `id` 不放进 `order`），镜头已经在推拉，字再横着走会说错方向。距离是角色的 `shift`。外面一层要有定位（`relative`）：退场的那份钉在原来的位置和宽度上，新内容更宽更窄都不拉动它。退场的那份没有 `id`，页面上不会有重复的 `id`。
+- **连着快速地换**：两次相隔不到角色的 `run`（毫秒），算一口气换下来的。新的不从零开始，接着上一个已经显出来的程度往下走，上一个当场拿掉；`MotionGlide` 也当场到位，不落在字后面。所以一直按着也总有一个名字读得到，不会一直空着，也不一闪一闪。`run` 要比新字显出来所需的时间略长，否则稍慢的连按又会闪。
 - **`MotionGlide`**：文字的宽高变了，旁边的东西会被排到别处。`id` 和文字用同一个，它就从原来画着的地方滑过去；别的原因引起的移动（窗口改大小）不滑。
-- **`MotionAside`**：给别的浮层让位的一块。`away` 时当场 `hidden`（不卸载，状态还在），淡出的是一份副本；回来时当场就在，等让位的对象快没了才显出来。子元素可以和 `away` 在同一次渲染里一起去掉。
-- **给控件让位、摆取景的，用 `settledBox(element)` 量**，不用 `getBoundingClientRect`：它给的是排好的位置，不含还在走的那段；退场的旧字和副本给 `null`，不占地方。查找元素的选择器自己排除 `[data-motion-copy]`。
+- **`MotionAside`**：给别的浮层让位的一块。`away` 时当场 `hidden`（不卸载，状态还在），淡出的是一份副本；回来时当场就在，等让位的对象快没了才显出来。子元素可以和 `away` 在同一次渲染里一起去掉。它自己要有框（`absolute` 写在它身上，不能只写在里面那层），不然没有东西可拍。别处按 `data-*` 找它、给它让位的，`away` 时把这些属性也去掉（副本的最外层本来就不带）。要到第一帧之后才知道在不在的，先不挂 `MotionAside`，知道了再挂：第一次出现不该有进场（`StarMapView.tsx` 的 `layersKnown`）。
+- **给控件让位、摆取景的，用 `settledBox(element)` 量**，不用 `getBoundingClientRect`：它给的是排好的位置，不含还在走的那段；退场的旧字和副本给 `null`，不占地方。查找元素的选择器自己排除 `[data-motion-copy]`，也排除在它里面的（`.closest('[data-motion-copy]')`）。
 - 接管这块地方的浮层用 `useMotionSurface({ role: 'surface', origin: 'top' })`：从自己的上沿往下展开，关闭时收回上沿，标题从头就在，里面什么都不移动。
 
-例子：`src/features/starmap/components/StarMapView.tsx`（星座页头、右上角一叠、路径）、`ConstellationNav.tsx`（两边的名字和箭头）、`StarCard.tsx`（`origin: 'top'`，换星时带 `order`）。
+例子：`src/features/starmap/components/StarMapView.tsx`（全貌与星座的页头、右上角一叠、路径、四角的按钮、星座树与转盘整层的来去）、`ConstellationNav.tsx`（两边的名字和箭头）、`StarCard.tsx`（`origin: 'top'`，换星时带 `order`）。
 
 ## 选中的标记沿路线走
 

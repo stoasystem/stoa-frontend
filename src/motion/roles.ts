@@ -121,6 +121,8 @@ export type SwapRoleSpec = {
   shift: number
   /** The new shows only from this share of its way on, not as soon as the old words would be gone: what it comes back after takes longer. */
   after?: number
+  /** Changed again sooner than this (ms), and it is one run: the next takes the place of the last as far as that had come, not from nothing. Shorter than it takes to be seen, and none would be. */
+  run?: number
 }
 
 export const SWAP_ROLES = {
@@ -131,6 +133,7 @@ export const SWAP_ROLES = {
     words: { come: { pace: 0.021, tail: 0.012 }, go: { pace: 0.042, tail: 0.05 } },
     height: { pace: 0.0185 },
     shift: 14,
+    run: 240,
   },
   /** A heading or a label, a line or three, that says where the reader is: quick, and there with what it names. */
   heading: {
@@ -138,6 +141,7 @@ export const SWAP_ROLES = {
     // Out of the way before the new words can be read: a much longer line comes where it stood.
     height: { pace: 0.042 },
     shift: 12,
+    run: 240,
   },
   /** What makes way for a `surface` that opens in its place (`MotionAside`): gone before that can be read, back once it is all but gone. */
   aside: {

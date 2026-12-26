@@ -201,6 +201,8 @@ function controlsOver(root: HTMLElement, own: HTMLElement, skip: string | null =
   for (const control of controls) {
     if (control === own || own.contains(control) || control.contains(own)) continue
     if (skip && control.matches(skip)) continue
+    // What only fades any more is in nobody's way.
+    if (control.closest('[data-motion-copy]')) continue
     const box = control.getBoundingClientRect()
     if (box.width === 0 || box.height === 0) continue
     rects.push({ x0: box.left - origin.left, y0: box.top - origin.top, x1: box.right - origin.left, y1: box.bottom - origin.top })

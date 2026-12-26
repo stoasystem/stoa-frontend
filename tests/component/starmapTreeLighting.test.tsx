@@ -184,7 +184,7 @@ describe('a star just lit, on the constellation tree', () => {
     })
     const leftAt = performance.now()
     await act(async () => void fireEvent.click($('[data-tree-to-carousel]')!))
-    expect($('[data-constellation-tree]')).toBeNull()
+    expect($('[data-constellation-tree]:not([data-motion-copy] *)')).toBeNull()
     expect($('[data-lighting]')).not.toHaveClass('z-1')
     await waitFor(() => expect(acknowledgeLitUnits).toHaveBeenCalledTimes(1), { timeout: 8000 })
     // From its start again, not from where the tree left it: the whole of it since then. A slow machine only makes it longer.

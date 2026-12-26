@@ -49,7 +49,10 @@ export function controlBoxes(page: HTMLElement): Box[] {
     if (box.width > 0 && box.height > 0) boxes.push(box)
     else if (depth < 3) for (const child of element.children) collect(child, depth + 1)
   }
-  for (const control of page.querySelectorAll('[data-starmap-overlay]')) collect(control, 0)
+  for (const control of page.querySelectorAll('[data-starmap-overlay]')) {
+    // What only fades any more takes no room.
+    if (!control.closest('[data-motion-copy]')) collect(control, 0)
+  }
   return boxes
 }
 

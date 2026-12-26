@@ -41,7 +41,8 @@ export function carouselPrimarySpot(regionId: string): CardSpot | null {
   const card = document.querySelector<HTMLElement>(`[data-carousel-card][data-carousel-region="${CSS.escape(regionId)}"]`)
   const button = card?.querySelector<HTMLElement>('[data-carousel-primary]')
   const stage = card?.closest<HTMLElement>('[data-starmap-stage]')
-  if (!card || !stage) return null
+  // Left already, it only fades.
+  if (!card || !stage || card.closest('[data-motion-copy]')) return null
   const origin = stage.getBoundingClientRect()
   const box = card.getBoundingClientRect()
   // A constellation the regions' table does not know has no way in on its card: over the card's middle.

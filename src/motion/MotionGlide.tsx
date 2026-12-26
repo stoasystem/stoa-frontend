@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode 
 import { useMediaQuery } from '@/hooks/layout/useMediaQuery'
 import { BeforeChange } from './BeforeChange'
 import { LONGEST_FRAME, stepTowards } from './progress'
-import { SWAP_ROLES, type SwapRole } from './roles'
+import { SWAP_ROLES, swapRole, type SwapRole } from './roles'
 import { carry } from './settledBox'
 import { whenCopied } from './settle'
 
@@ -87,13 +87,18 @@ export function MotionGlide({ id, role, as: Tag = 'div', children, ...rest }: { 
   const element = useRef<HTMLElement | null>(null)
   const shown = useRef(id)
   const was = useRef<DOMRect | null>(null)
+  const changed = useRef(-Infinity)
   const [glide] = useState(() => createGlide(() => element.current))
   useLayoutEffect(() => {
     const before = was.current
     was.current = null
     if (shown.current === id) return
     shown.current = id
-    if (before && !reducedMotion) glide.from(before, role)
+    const now = performance.now()
+    // In a run of changes the words are there at once (`MotionSwap`): so is this, and out of their way.
+    const hurried = now - changed.current < (swapRole(role).run ?? 0)
+    changed.current = now
+    if (before && !reducedMotion && !hurried) glide.from(before, role)
     else glide.arrive()
   }, [id, role, glide, reducedMotion])
   useLayoutEffect(() => {

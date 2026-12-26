@@ -55,7 +55,7 @@ describe('外壳的级别', () => {
     expect(root.querySelector('[data-starmap-zoom]')).toBeNull()
     expect(root.querySelector('[data-region-heading]')).not.toBeNull()
     expect(root.querySelector('[data-constellation-nav]')).not.toBeNull()
-    expect(root.querySelector('[data-subject-heading]')).toBeNull()
+    expect(root.querySelector('[data-motion-swap="in"] [data-subject-heading]')).toBeNull()
     expect(root.querySelector('[data-subject-edges]')).toBeNull()
     // 放大过了整座：键盘够得着、有名字的一枚按钮；按下回到整座，它收起，焦点落在星图上而不是页面上。
     const back = root.querySelector<HTMLButtonElement>('[data-starmap-whole] button')!
