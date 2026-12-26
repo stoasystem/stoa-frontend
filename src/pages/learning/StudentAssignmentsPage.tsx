@@ -29,7 +29,7 @@ export function StudentAssignmentsPage() {
   const { t } = useTranslation(['practice', 'starmap'])
   const assignmentsQuery = useMyAssignmentsQuery()
   const assignments = assignmentsQuery.data?.items ?? []
-  // The chapter's own catalog read: opening one finds it already loaded.
+  // Which star each assigned lesson belongs to.
   const catalogQuery = useCurriculumCatalogQuery()
   const catalog = catalogQuery.data
   // Until the catalog is here a card cannot say where its work is: it says it
