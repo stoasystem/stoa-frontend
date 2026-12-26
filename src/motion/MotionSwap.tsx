@@ -107,6 +107,8 @@ function Layer({ lead, live, first, way, role, pivot, onGone, onElement, classNa
     if (live && under) progress.hold(1)
     if (progress.value === goal && !progress.running) {
       element.current?.style.setProperty('opacity', seen(goal, after))
+      // Back again on its way out, there at once.
+      element.current?.style.removeProperty('will-change')
       return
     }
     // With no layout there is nothing to see: there at once.

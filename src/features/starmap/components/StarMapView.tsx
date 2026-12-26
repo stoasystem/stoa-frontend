@@ -1608,6 +1608,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         currentRegionId={shellNebula.topicId}
         onJump={onJump}
         name={shellNebula.name}
+        align={surfaceUp ? 'start' : 'end'}
         title={h1}
       />
     ) : (

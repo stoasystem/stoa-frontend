@@ -143,3 +143,11 @@ test('reduced motion: a short fade, in place', async ({ page, backend }) => {
   await expect(page.locator('.planet-surface__places')).toHaveCount(1)
   expect((await now(page)).opacity).toBe(1)
 })
+
+test('the list under the name of a constellation opens inside the page', async ({ page, backend }) => {
+  await open(page, backend, WIDE, HERE)
+  await page.locator('[data-starmap-index-button]').first().click()
+  const list = await page.locator('[data-starmap-index-panel]').first().boundingBox()
+  expect(list!.x).toBeGreaterThanOrEqual(0)
+  expect(list!.x + list!.width).toBeLessThanOrEqual(WIDE.width)
+})

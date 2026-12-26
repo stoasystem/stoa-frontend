@@ -73,6 +73,16 @@ describe('a walk to the next part', () => {
     for (const each of [...all('in'), ...all('out')]) expect(each.style.transform).toBe('')
   })
 
+  it('back again on its way out, what is underneath at once keeps no layer of its own', async () => {
+    const { rerender } = render(<Ground id="two" role="ground" />)
+    rerender(<Ground id="three" role="ground" />)
+    await pass(48)
+    rerender(<Ground id="two" role="ground" />)
+    await pass(900)
+    expect(all('in')).toHaveLength(1)
+    expect(all('in')[0].style.willChange).toBe('')
+  })
+
   it('changed again and again: at the most one that leaves, and from the second on one that is seen', async () => {
     const { rerender } = render(<Ground id="one" />)
     for (const [i, id] of [...ORDER.slice(1), ...ORDER].entries()) {
