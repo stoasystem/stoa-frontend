@@ -1,8 +1,7 @@
 /*
- * A knowledge point of mathematics from inside (stoa-frontend#859): what the
- * page says and where its links lead. Where everything stands is
- * `islandGeometry859.test.ts`; the route the other subjects keep is
- * `chapterStage.test.tsx`.
+ * A knowledge point from inside (stoa-frontend#859): what the page says and
+ * where its links lead. Where everything stands is `islandGeometry859.test.ts`;
+ * the page on what the backend says, and the lessons, `chapterStage.test.tsx`.
  */
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -165,10 +164,10 @@ describe('an island from inside', () => {
     expect(screen.queryByRole('list', { name: 'Lessons' })).toBeNull()
   })
 
-  it('is only for subjects whose planet has islands', () => {
-    open(ready(chapter(['current'], { subjectId: 'physics', unitId: 'optics' })))
-    expect(document.querySelector('[data-land]')).toBeNull()
-    expect(document.querySelector('.chapter-page')).not.toBeNull()
+  it.each([['math', 'saturn'], ['english', 'earth'], ['german', 'mars'], ['physics', 'jupiter'], ['chemistry', 'mars']])('is on its own subject’s planet: %s on %s', (subjectId, planet) => {
+    open(ready(chapter(['current'], { subjectId })))
+    expect(document.querySelector('[data-land]')).toHaveAttribute('data-planet', planet)
+    expect(document.querySelector('.chapter-page')).toBeNull()
   })
 })
 
@@ -219,11 +218,8 @@ describe('the flight of a star into its chapter', () => {
     await press('/map/math/math-counting-to-1000', UNIT)
     cleanup()
     await press('/map/math/fractions', 'not-in-the-table')
-    expect(state.start).not.toHaveBeenCalled()
-  })
-
-  it('flies on everywhere else', async () => {
+    cleanup()
     await press('/map/physics/waves', 'not-in-the-table')
-    expect(state.start).toHaveBeenCalledOnce()
+    expect(state.start).not.toHaveBeenCalled()
   })
 })

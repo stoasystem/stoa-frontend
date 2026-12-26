@@ -1,6 +1,6 @@
 /*
- * 星座页换成星球地面（#859）：从星图读出地方、先后、进度和下一步；页面上的选择、键盘、焦点、返回，
- * 群岛那句话，和点亮时哪一刻变金。地面怎么画由 planetSurface859 看着。
+ * 星座页换成星球地图（#859）：从星图读出地方、先后、进度和下一步；页面上的选择、键盘、焦点、返回，
+ * 群岛那句话，和点亮时哪一刻变金。地图怎么画由 planetMapView859 看着。
  */
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { regionMembers } from '@/features/starmap/components/RegionShell'
 import { StarMapView } from '@/features/starmap/components/StarMapView'
-import { nextStarOf } from '@/features/starmap/constellation/regions'
+import { nextStarOf, regionsOf } from '@/features/starmap/constellation/regions'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { groundLayout, groundReserve } from '@/features/starmap/regionSurface/groundReserve'
@@ -27,8 +27,13 @@ import { fakeClock, recordingRenderer } from './starmapHarness'
 
 const math = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
 const EQUATIONS = 'math-linear-equations'
-const german = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'german', language: 'en' })
-const GERMAN = 'german-reading'
+/** 四科各一座：四颗星球都用群岛地图。 */
+const FOUR = (['math', 'english', 'german', 'physics'] as const).map((subjectId) => {
+  const map = projectStarMap(demoKnowledgeMap(1000), { subjectId, language: 'en' })
+  return [map, regionsOf(subjectId).find(({ regionId }) => hasGround(map, regionId))!.regionId] as const
+})
+/** 还没有课的星座：它的岛没有章节可进，点了开星卡。 */
+const noLessons: StarMap = { ...math, stars: math.stars.map((star) => (star.nebulaId === EQUATIONS ? { ...star, chapter: { ...star.chapter, lessonCount: 0, lessonsDone: 0 } } : star)) }
 const learned = (map: StarMap, id: string): StarMap => ({ ...map, stars: map.stars.map((star) => (star.nebulaId === id ? { ...star, state: 'lit' as const } : star)) })
 
 describe('地面读到的星座', () => {
@@ -141,20 +146,21 @@ describe('星座页上的地面', () => {
     expect(root.querySelector('[data-constellation-nav]')).toBeNull()
   })
 
-  it.each([['宽屏', 1440, 900], ['手机', 390, 844]] as const)('数学的地面是这颗小星球自己的地图：只有标题，没有星座名、列表按钮和换星座的导航；德语都有（%s）', (_, width, height) => {
+  it.each([['宽屏', 1440, 900], ['手机', 390, 844]] as const)('四颗星球都是自己的地图：只有标题，没有星座名、列表按钮和换星座的导航（%s）', (_, width, height) => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
       x: 0, y: 0, left: 0, top: 0, width, height, right: width, bottom: height, toJSON: () => ({}),
     } as DOMRect)
     const parts = ['[data-region-constellation]', '[data-starmap-index-button]', '[data-constellation-nav]']
-    for (const [map, nebulaId, there] of [[math, EQUATIONS, false], [german, GERMAN, true]] as const) {
+    for (const [map, nebulaId] of FOUR) {
       const { root } = mount({ layer: 'nebula', nebulaId }, map)
       expect(root.querySelector(`[data-region-heading="${nebulaId}"] h1`)).not.toBeNull()
-      expect(parts.map((part) => root.querySelector(part) !== null)).toEqual(parts.map(() => there))
+      expect(root.querySelector('.planet-map')).not.toBeNull()
+      expect(parts.map((part) => root.querySelector(part) !== null)).toEqual(parts.map(() => false))
       cleanup()
     }
   })
 
-  it('土星上每座岛是进章节的链接：说清名字、状态、几节课、先学什么；星卡不再先开', () => {
+  it('每座岛是进章节的链接：说清名字、状态、几节课、先学什么；星卡不再先开', () => {
     const { root, asked, places } = mount(region)
     const members = regionMembers(math, EQUATIONS)
     const next = currentPlace(math, EQUATIONS)
@@ -180,29 +186,33 @@ describe('星座页上的地面', () => {
   })
 
   it('双击一处只打开，不又收起', () => {
-    const { root, places } = mount({ layer: 'nebula', nebulaId: GERMAN }, german)
+    const { root, places } = mount(region, noLessons)
     fireEvent.click(places()[2], { detail: 1 })
     fireEvent.click(places()[2], { detail: 2 })
     expect(root.querySelector('[data-star-card]')).not.toBeNull()
   })
 
   it('Murmi 指着的那处还没打开：点它打开星卡，点空地不离开星座', () => {
-    const unitId = regionMembers(german, GERMAN)[1].unitId
-    const { root, asked, places } = mount({ layer: 'nebula', nebulaId: GERMAN }, german, unitId)
-    expect(places()[1]).toHaveAttribute('aria-pressed', 'false')
+    const unitId = regionMembers(math, EQUATIONS)[1].unitId
+    const { root, asked, places } = mount(region, noLessons, unitId)
+    expect(places()[1]).not.toHaveAttribute('data-chosen')
     fireEvent.click(root.querySelector('.planet-surface__scroll')!, { detail: 1 })
     expect(asked).toEqual([])
     fireEvent.click(places()[1], { detail: 1 })
-    expect(asked).toEqual([expect.objectContaining({ layer: 'star', nebulaId: GERMAN, unitId })])
+    expect(asked).toEqual([expect.objectContaining({ layer: 'star', nebulaId: EQUATIONS, unitId })])
   })
 
-  it('还没有课的一处没有章节可进：照旧打开它的星卡', () => {
-    const empty = { ...math, stars: math.stars.map((star) => (star.nebulaId === EQUATIONS ? { ...star, chapter: { ...star.chapter, lessonCount: 0, lessonsDone: 0 } } : star)) }
-    const { root, asked, places } = mount(region, empty)
+  it('还没有课的一处没有章节可进：点它打开星卡，再点一次收起', () => {
+    const { root, asked, places } = mount(region, noLessons)
     expect(places()[1].tagName).toBe('BUTTON')
+    const unitId = places()[1].dataset.unit!
     fireEvent.click(places()[1], { detail: 1 })
-    expect(asked[asked.length - 1]).toMatchObject({ layer: 'star', unitId: places()[1].dataset.unit })
+    expect(asked[asked.length - 1]).toMatchObject({ layer: 'star', nebulaId: EQUATIONS, unitId })
     expect(root.querySelector('[data-star-card]')).not.toBeNull()
+    expect(places()[1]).toHaveAttribute('data-chosen')
+    fireEvent.click(places()[1], { detail: 1 })
+    expect(asked[asked.length - 1]).toMatchObject({ layer: 'nebula', nebulaId: EQUATIONS })
+    expect(root.querySelector('[data-star-card]')).toBeNull()
   })
 
   it('地址里点名的一颗星照旧开星卡，它的岛标出来；收起后整张地图铺回全宽', async () => {
@@ -231,22 +241,9 @@ describe('星座页上的地面', () => {
     expect(places()).toHaveLength(0)
   })
 
-  it('别的星球照旧：点一处打开它的星卡，再点一次收起', () => {
-    const { root, asked, places } = mount({ layer: 'nebula', nebulaId: GERMAN }, german)
-    expect(places()[1].tagName).toBe('BUTTON')
-    const unitId = places()[1].dataset.unit!
-    fireEvent.click(places()[1], { detail: 1 })
-    expect(asked[asked.length - 1]).toMatchObject({ layer: 'star', nebulaId: GERMAN, unitId })
-    expect(root.querySelector('[data-star-card]')).not.toBeNull()
-    expect(places()[1]).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(places()[1], { detail: 1 })
-    expect(asked[asked.length - 1]).toMatchObject({ layer: 'nebula', nebulaId: GERMAN })
-    expect(root.querySelector('[data-star-card]')).toBeNull()
-  })
-
-  it('别的星球照旧：回车进星卡，Esc 回到这一处', async () => {
+  it('还没有课的一处：回车进星卡，Esc 回到这一处', async () => {
     const user = userEvent.setup()
-    const { root, places } = mount({ layer: 'nebula', nebulaId: GERMAN }, german)
+    const { root, places } = mount(region, noLessons)
     act(() => places()[0].focus())
     await user.keyboard('{ArrowRight}{Enter}')
     await waitFor(() => expect(root.querySelector('[data-star-card]')).toHaveFocus())
