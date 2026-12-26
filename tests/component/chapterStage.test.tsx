@@ -71,7 +71,7 @@ vi.mock('@/services/teacherHelp/teacherHelpApi', () => ({
   createTeacherHelpRequest: vi.fn(),
 }))
 vi.mock('@/services/student/studentApi', () => ({
-  getStudentProfile: vi.fn(async () => ({ grade: '8', primarySubjects: ['math'] })),
+  getStudentProfile: vi.fn(async () => ({ grade: '8', primarySubjects: ['physics'] })),
   // The shell reads the usage period for its reminder (#616); not what this is about: years away.
   getStudentEntitlement: vi.fn(async () => ({
     effectivePlan: 'basic',
@@ -118,10 +118,10 @@ function roadmap(): PracticeRoadmap {
   // Served out of order: the chapter puts them in theirs.
   const served = [LESSONS[1], LESSONS[2], LESSONS[0]]
   return {
-    subjectId: 'math',
+    subjectId: 'physics',
     topicId: 'algebra',
     gradeLevel: '8',
-    topic: { id: 'algebra', subjectId: 'math', gradeLevel: '8', title: 'Algebra', description: '', progress: 0 },
+    topic: { id: 'algebra', subjectId: 'physics', gradeLevel: '8', title: 'Algebra', description: '', progress: 0 },
     progress: 0,
     units: [
       {
@@ -135,7 +135,7 @@ function roadmap(): PracticeRoadmap {
           order: lesson.order,
           status: statusOf(lesson.id),
           estimatedMinutes: 10,
-          subjectId: 'math',
+          subjectId: 'physics',
           gradeLevel: '8',
           topicId: 'algebra',
           unitId: 'u-5',
@@ -174,9 +174,9 @@ const FRACTIONS: KnowledgeMapResponse['stars'][number] = {
 
 function knowledgeMap(): KnowledgeMapResponse {
   return {
-    subjectId: 'math',
-    galaxies: [{ subjectId: 'math', name: 'Maths', lit: 0, total: 1, enrolled: true }],
-    nebulae: [{ topicId: 'algebra', name: 'Algebra', order: 1, subjectId: 'math' }],
+    subjectId: 'physics',
+    galaxies: [{ subjectId: 'physics', name: 'Physics', lit: 0, total: 1, enrolled: true }],
+    nebulae: [{ topicId: 'algebra', name: 'Algebra', order: 1, subjectId: 'physics' }],
     stars: [
       {
         unitId: 'u-5',
@@ -203,11 +203,11 @@ const catalog = {
   subjects: [],
   topics: [],
   units: [
-    { id: 'u-5', subjectId: 'math', gradeLevel: '8', topicId: 'algebra', title: 'Linear equations', description: '', rolloutState: 'active' as const, order: 2 },
+    { id: 'u-5', subjectId: 'physics', gradeLevel: '8', topicId: 'algebra', title: 'Linear equations', description: '', rolloutState: 'active' as const, order: 2 },
   ],
   lessons: LESSONS.map((lesson) => ({
     id: lesson.id,
-    subjectId: 'math',
+    subjectId: 'physics',
     gradeLevel: '8',
     unitId: 'u-5',
     topicId: 'algebra',
@@ -219,7 +219,7 @@ const catalog = {
     exerciseCount: lesson.exercises,
     source: 'test',
   })),
-  rolloutSubjects: ['math'],
+  rolloutSubjects: ['physics'],
   includePreview: false,
   source: 'test',
 }
@@ -231,7 +231,7 @@ const challenge = (id: string, rest: Partial<PracticeLesson['challenges'][number
   challengeId: id,
   lessonId: 'l-2',
   unitId: 'u-5',
-  subjectId: 'math',
+  subjectId: 'physics',
   gradeLevel: '8',
   topicId: 'algebra',
   topic: 'Solve for x.',
@@ -248,7 +248,7 @@ const challenge = (id: string, rest: Partial<PracticeLesson['challenges'][number
 const lesson: PracticeLesson = {
   id: 'l-2',
   unitId: 'u-5',
-  subjectId: 'math',
+  subjectId: 'physics',
   gradeLevel: '8',
   topicId: 'algebra',
   title: 'Balancing both sides',
@@ -301,7 +301,7 @@ const emptyThread = (id: string) =>
   ({
     id,
     title: 'Balancing',
-    subject: 'math',
+    subject: 'physics',
     grade: '8',
     updatedAt: '2026-09-28T10:00:00.000Z',
     messages: [],
@@ -474,7 +474,7 @@ describe('the chapter', () => {
     expect(head.querySelector('[data-chapter-back]')).not.toBeNull()
     expect(head.parentElement).toHaveClass('chapter-page')
     expect(document.querySelector('.chapter-page > .chapter-standing')).not.toBeNull()
-    expect(getPracticeRoadmap).toHaveBeenCalledWith('math', 'algebra')
+    expect(getPracticeRoadmap).toHaveBeenCalledWith('physics', 'algebra')
     const rows = within(document.querySelector<HTMLElement>('[data-chapter-lessons]')!).getAllByRole('listitem')
     expect(rows.map((row) => row.textContent)).toEqual([
       expect.stringContaining('What an equation says'),
@@ -757,7 +757,7 @@ describe('the practice stage', () => {
 
   it('on a phone, a press on the docked field is the way back to a conversation, with no round button beside it (#180, #645)', async () => {
     vi.mocked(getConversations).mockResolvedValue({
-      items: [{ id: 'c-old', title: 'Old chat', subject: 'math', grade: '8', updatedAt: '2026-09-28T10:00:00.000Z' }],
+      items: [{ id: 'c-old', title: 'Old chat', subject: 'physics', grade: '8', updatedAt: '2026-09-28T10:00:00.000Z' }],
     } as Awaited<ReturnType<typeof getConversations>>)
     vi.mocked(getConversation).mockResolvedValue(emptyThread('c-old'))
     open('/chapter/u-5/l-2', { width: 375 })
@@ -857,7 +857,7 @@ describe('the practice stage', () => {
 
     expect(await screen.findByText('Every lesson in Linear equations is done.')).toBeInTheDocument()
     // The star's own address: the lighting plays there.
-    expect(screen.getByRole('link', { name: 'See it on the star map' })).toHaveAttribute('href', '/map/math/algebra/u-5')
+    expect(screen.getByRole('link', { name: 'See it on the star map' })).toHaveAttribute('href', '/map/physics/algebra/u-5')
     expect(screen.getByRole('link', { name: 'Back to the chapter' })).toHaveAttribute('href', '/chapter/u-5')
     expect(screen.queryByRole('link', { name: /^Next lesson/ })).not.toBeInTheDocument()
     // The whole chapter: one of Murmi's big moments, cheering and moving (#592).
@@ -1084,7 +1084,7 @@ describe('Ask beside the stage', () => {
     vi.mocked(createConversation).mockResolvedValue({
       id: 'c-new',
       title: 'Balancing',
-      subject: 'math',
+      subject: 'physics',
       grade: '8',
       updatedAt: '2026-09-28T10:00:00.000Z',
       messages: [],
@@ -1092,7 +1092,7 @@ describe('Ask beside the stage', () => {
     vi.mocked(getConversation).mockResolvedValue({
       id: 'c-new',
       title: 'Balancing',
-      subject: 'math',
+      subject: 'physics',
       grade: '8',
       updatedAt: '2026-09-28T10:00:00.000Z',
       messages: [],
@@ -1145,7 +1145,7 @@ describe('Ask beside the stage', () => {
 
   it('keeps earlier conversations behind the history button, not standing in the panel (card 136)', async () => {
     vi.mocked(getConversations).mockResolvedValue({
-      items: [{ id: 'c-old', title: 'Old chat', subject: 'math', grade: '8', updatedAt: '2026-09-28T10:00:00.000Z' }],
+      items: [{ id: 'c-old', title: 'Old chat', subject: 'physics', grade: '8', updatedAt: '2026-09-28T10:00:00.000Z' }],
     } as Awaited<ReturnType<typeof getConversations>>)
     vi.mocked(getConversation).mockResolvedValue(emptyThread('c-old'))
     open('/chapter/u-5/l-2')
@@ -1373,7 +1373,7 @@ describe('「问这段」, ask about this', () => {
     vi.mocked(getConversation).mockResolvedValue({
       id: 'c1',
       title: 'Balancing',
-      subject: 'math',
+      subject: 'physics',
       grade: '8',
       updatedAt: '2026-09-28T10:00:00.000Z',
       messages: [
@@ -1412,7 +1412,7 @@ describe('where 「问这段」 sits', () => {
 })
 
 describe('from a star and back', () => {
-  const card = { chapterFrom: { star: '/map/math/trig/u-5?points=9', constellation: '/map/math/trig?points=9', lit: false } }
+  const card = { chapterFrom: { star: '/map/physics/trig/u-5?points=9', constellation: '/map/physics/trig?points=9', lit: false } }
 
   it('leaves the card with where it is open, and where its constellation is', async () => {
     emulate(1280)
@@ -1593,7 +1593,7 @@ describe('where the chapter learns its topic (stoa-backend#844)', () => {
 
     expect(await screen.findByText('1 of 3 lessons done')).toBeInTheDocument()
     expect(getPracticeRoadmap).toHaveBeenCalledTimes(1)
-    expect(getPracticeRoadmap).toHaveBeenCalledWith('math', 'algebra')
+    expect(getPracticeRoadmap).toHaveBeenCalledWith('physics', 'algebra')
     expect(getCurriculumCatalog).not.toHaveBeenCalled()
   })
 
@@ -1682,7 +1682,7 @@ describe('a chapter read again in the background (#417)', () => {
 
     expect(screen.getByText('Every lesson in Linear equations is done.')).toBeInTheDocument()
     expect(ringFilled()).toBeCloseTo(1)
-    expect(screen.getByRole('link', { name: 'See it on the star map' })).toHaveAttribute('href', '/map/math/algebra/u-5')
+    expect(screen.getByRole('link', { name: 'See it on the star map' })).toHaveAttribute('href', '/map/physics/algebra/u-5')
   })
 
   it('keeps the chapter on its page when the roadmap still cannot be read', async () => {
@@ -1747,7 +1747,7 @@ describe('a knowledge point that builds on points not lit yet (ADR 0004, #484)',
     open('/chapter/u-5')
 
     const first = await screen.findByRole('region', { name: 'Best learned first' })
-    expect(within(first).getByRole('link', { name: 'Fractions' })).toHaveAttribute('href', '/map/math/algebra/u-1')
+    expect(within(first).getByRole('link', { name: 'Fractions' })).toHaveAttribute('href', '/map/physics/algebra/u-1')
     // One capsule, not a loose line of words; its links are underlined and carry a chevron (card 136 review N11).
     expect(first).toHaveClass('chapter-first-learn')
     const link = within(first).getByRole('link', { name: 'Fractions' })

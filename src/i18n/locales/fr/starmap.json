@@ -745,6 +745,19 @@
       "sea": "Des points sur l’eau : un nouveau sujet. L’ordre n’est qu’une suggestion.",
       "free": "Tu peux ouvrir n’importe quel lieu, quand tu veux.",
       "keys": "Clavier : Tab et les flèches vont d’un lieu à l’autre, Entrée l’ouvre."
+    },
+    "map": {
+      "buildsOn": "s’appuie sur {{name}}",
+      "chosen": "fiche ouverte",
+      "backToMurmi": "Retour à Murmi",
+      "legend": {
+        "islands": "Chaque île est un sujet. Son bouton montre une barre par leçon.",
+        "learned": "En or avec une coche : tu l’as appris. Le chemin derrière toi est en or aussi.",
+        "now": "Le bouton doré avec la flèche, c’est là que tu continues. Murmi t’y attend.",
+        "ahead": "Les îles grises et les points sont encore devant toi. L’ordre est une suggestion.",
+        "free": "Tu peux entrer sur n’importe quelle île, quand tu veux.",
+        "keys": "Clavier : Tab et les flèches vont d’une île à l’autre, Entrée y entre."
+      }
     }
   }
 }

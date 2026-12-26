@@ -10,8 +10,8 @@ import { StudentWorld } from './support/student'
  * held and moved by hand.
  */
 
-const HERE = '/map/math/math-circles-similarity-trig'
-const THERE = '/map/math/math-analytic-geometry'
+const HERE = '/map/physics/physics-forces'
+const THERE = '/map/physics/physics-motion-energy'
 const WIDE = { width: 1440, height: 900 }
 const PHONE = { width: 390, height: 664 }
 
@@ -31,6 +31,8 @@ const gone = async (page: Page) => (await sets(page)).find((one) => one.out)
 
 async function open(page: Page, backend: ConstructorParameters<typeof StudentWorld>[0], size: { width: number; height: number }, path: string, reducedMotion: 'reduce' | 'no-preference' = 'no-preference') {
   const world = new StudentWorld(backend)
+  // Not mathematics: there the ground is the planet's map (#859).
+  world.subject = 'physics'
   world.neighbours = true
   world.install()
   await page.addInitScript({ content: HOLDABLE_CLOCK })
@@ -127,7 +129,7 @@ for (const gap of [80, 120, 200]) {
     }
     await step(page, 1200)
     await expect(page.locator('.planet-surface__places')).toHaveCount(1)
-    await expect(page.locator('[data-region-surface]')).toHaveAttribute('data-region-surface', 'math-circles-similarity-trig')
+    await expect(page.locator('[data-region-surface]')).toHaveAttribute('data-region-surface', 'physics-forces')
   })
 }
 

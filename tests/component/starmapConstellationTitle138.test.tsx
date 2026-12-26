@@ -4,7 +4,7 @@
  * - 学科第 1 级（转盘）：正中星座的名字写在它上方，名字下面是星座名、进度格与点亮数；名字连同 ▾ 是按钮，
  *   打开全部星座的列表（当前那座标出），Esc 收起、焦点回到按钮。转盘转一座，标题跟着换。
  * - 工具行里没有单独的「星座」按钮（宽屏、手机都没有）。
- * - 星座近景：右上角的行星（带小 ▾）打开学科切换，星座名连同 ▾ 打开星座列表，两者分开。
+ * - 星座近景：右上角的行星（带小 ▾）打开学科切换，星座名连同 ▾ 打开星座列表，两者分开（数学除外：它的星球地图上没有列表，#859）。
  * - 正中星座框从标题块下面起（carouselSlot 的 titleRoom）。
  * - 底部卡的两个按钮按内容宽并排：主按钮带尾随的 ›，「拉近看全部星」是文字按钮，都是 40 高、触屏够到 44。
  */
@@ -188,9 +188,9 @@ describe('卡 138 补：星座近景，行星换学科、星座名打开列表',
   it('行星（带小 ▾）打开学科切换；星座名连同 ▾ 打开星座列表，两者互不相干', async () => {
     stage(1440, 900)
     const user = userEvent.setup()
-    const { container } = await mount('/map/math/cluster/math-counting-to-1000')
+    const { container } = await mount('/map/german/cluster/german-reading')
     const heading = await waitFor(() => {
-      const found = container.querySelector<HTMLElement>('[data-region-heading="math-counting-to-1000"]')
+      const found = container.querySelector<HTMLElement>('[data-region-heading="german-reading"]')
       expect(found).not.toBeNull()
       return found!
     })
@@ -214,7 +214,7 @@ describe('卡 138 补：星座近景，行星换学科、星座名打开列表',
     expect(planet).toHaveAttribute('aria-expanded', 'false')
     const panel = document.getElementById(index.getAttribute('aria-controls')!)!
     expect(panel).toBeVisible()
-    expect(panel.querySelector('[aria-current="true"]')).toHaveAttribute('data-index-region', 'math-counting-to-1000')
+    expect(panel.querySelector('[aria-current="true"]')).toHaveAttribute('data-index-region', 'german-reading')
     await user.keyboard('{Escape}')
     expect(index).toHaveAttribute('aria-expanded', 'false')
     expect(index).toHaveFocus()

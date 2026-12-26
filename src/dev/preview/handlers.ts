@@ -68,6 +68,7 @@ import {
   demoParentChildren,
   demoParentReadFails,
 } from '@/dev/preview/parent'
+import { checkIslandAnswer, completeIslandLesson, islandLesson, islandRoadmap, withIslandLessons, withIslandsAround } from '@/dev/demo/islandLessons'
 import { DEMO_TEACHER_NAME } from '@/dev/demo/data'
 import { DEMO_BRIDGE_STAR, DEMO_KNOWLEDGE_POINT } from '@/dev/demo/data'
 import { DEMO_ANSWER_STYLE_CODES, DEMO_GRADE_CODES } from '@/dev/demo/data/student'
@@ -211,6 +212,22 @@ const answerFailedOnce = new Set<string>()
 
 /** Teachers asked for on this page, by conversation. */
 const askedForTeacher = new Map<string, { requestId: string; conversationId: string; status: string; createdAt: string; mode: string; teacherName?: string }>()
+
+/** The demo sky as this page's address asks for it. */
+async function skyOf(view: 'skeleton' | 'full'): Promise<KnowledgeMapResponse> {
+  const sky = (await import('@/dev/preview/lighting')).demoKnowledgeMap(pageStarCount(), view)
+  const page = new URLSearchParams(window.location.search)
+  const asked = page.get('sky')
+  if (asked === 'one' || asked === 'done') return skyAsked(sky, asked)
+  if (page.get('mapYears') !== '1' && asked !== 'primary') return sky
+  const [{ withDemoYears }, { schoolYearOf }] = await Promise.all([import('@/dev/demo/mapYears'), import('@/features/starmap/fold/schoolYear')])
+  return withDemoYears(asked === 'primary' ? primarySky(sky) : sky, schoolYearOf(demoProfileNow().grade), {
+    gaps: page.get('mapGaps') === '1',
+    lit: (page.get('mapLit') ?? '').split(',').filter(Boolean),
+    fresh: page.get('mapFresh') === '1',
+    next: page.get('mapNext') ?? '',
+  })
+}
 
 const routes: Array<[method: string, pattern: string, handler: Handler]> = [
   // Account
@@ -461,19 +478,8 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
   // (`demo/mapYears.ts`); `mapYear=9` the demo student's year, `mapGaps=1` gaps in the roots, `mapLit=<id>,...` lit constellations,
   // `mapNext=<id>` the constellation of the next step, `mapFresh=1` nothing begun (#904).
   ['GET', '/practice/knowledge-map', async ({ query }) => {
-    const sky = (await import('@/dev/preview/lighting')).demoKnowledgeMap(pageStarCount(), query.get('view') === 'skeleton' ? 'skeleton' : 'full')
-    const page = new URLSearchParams(window.location.search)
-    const asked = page.get('sky')
-    if (asked === 'fails' && !pressedOnce) return unavailable()
-    if (asked === 'one' || asked === 'done') return skyAsked(sky, asked)
-    if (page.get('mapYears') !== '1' && asked !== 'primary') return sky
-    const [{ withDemoYears }, { schoolYearOf }] = await Promise.all([import('@/dev/demo/mapYears'), import('@/features/starmap/fold/schoolYear')])
-    return withDemoYears(asked === 'primary' ? primarySky(sky) : sky, schoolYearOf(demoProfileNow().grade), {
-      gaps: page.get('mapGaps') === '1',
-      lit: (page.get('mapLit') ?? '').split(',').filter(Boolean),
-      fresh: page.get('mapFresh') === '1',
-      next: page.get('mapNext') ?? '',
-    })
+    if (new URLSearchParams(window.location.search).get('sky') === 'fails' && !pressedOnce) return unavailable()
+    return withIslandLessons(await skyOf(query.get('view') === 'skeleton' ? 'skeleton' : 'full'))
   }],
   // Murmi's lighthouse chat (#834; stoa-backend#756 not merged): the keyword stand-in in `demo/lighthouseChat.ts`,
   // from the candidates the server would build. `lighthouseChat=quota` or `=fail` answers as the server would.
@@ -494,17 +500,22 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
   }],
   // The stars around one in full (#503).
   ['GET', '/practice/knowledge-map/stars', async ({ query }) =>
-    (await import('@/dev/preview/lighting')).demoKnowledgeStars(pageStarCount(), query.get('around'))],
-  ['GET', '/practice/:subjectId/:topicId/roadmap', ({ params }) => {
+    withIslandsAround((await import('@/dev/preview/lighting')).demoKnowledgeStars(pageStarCount(), query.get('around')), withIslandLessons(await skyOf('full')))],
+  // The demo knowledge point's own, also under the topic the demo sky has gathered it into; the other islands' (`islandLessons.ts`).
+  ['GET', '/practice/:subjectId/:topicId/roadmap', async ({ params: { subjectId, topicId } }) => {
     const { roadmap } = demoChapterNow()
-    return params.subjectId === roadmap.subjectId && params.topicId === roadmap.topicId ? roadmap : null
+    if (subjectId !== roadmap.subjectId) return null
+    if (topicId === roadmap.topicId) return roadmap
+    return islandRoadmap(await skyOf('full'), subjectId, topicId, roadmap)
   }],
   ['GET', '/practice/lessons/:lessonId', ({ params }) =>
     // The grid drawing samples (#744) are a lesson of their own, outside the chapter.
     params.lessonId === DEMO_GRID_LESSON_ID
       ? demoGridLesson(demoLanguage())
-      : (demoChapterNow().lessons.find((lesson) => lesson.id === params.lessonId) ?? null)],
+      : (islandLesson(params.lessonId) ?? demoChapterNow().lessons.find((lesson) => lesson.id === params.lessonId) ?? null)],
   ['POST', '/practice/challenges/:challengeId/answer', async ({ params, body }) => {
+    const onIsland = checkIslandAnswer(params.challengeId, field<PracticeAnswer>(body, 'answer'))
+    if (onIsland) return onIsland
     // `?answerFails=once` (#733): each exercise's first check is the backend's
     // 503, the next one is judged; both take a second, so a press made while
     // one is on its way can be tried.
@@ -530,6 +541,8 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
       const lesson = demoGridLesson(demoLanguage())
       return demoGridLessonResult(lesson.challenges.filter((challenge) => answeredRight.has(challenge.challengeId)).length)
     }
+    const onIsland = completeIslandLesson(params.lessonId)
+    if (onIsland) return onIsland
     const lesson = demoChapterNow().lessons.find((candidate) => candidate.id === params.lessonId)
     const right = lesson?.challenges.filter((challenge) => answeredRight.has(challenge.challengeId)).length
     const result = demoLessonResult(params.lessonId, right)

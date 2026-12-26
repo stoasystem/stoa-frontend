@@ -3,11 +3,11 @@
  * sky as a few large clusters, and a tap on the whole view opens a cluster
  * (zoomed in, stars and nebulae are chosen as before).
  * Card 137: the clusters are the constellation regions (23 in mathematics); a region's
- * address is the same map flown to it, with its heading and the bar to other constellations, not a route scene;
+ * address is the same map flown to it, with its heading (and, but for mathematics, the bar to other constellations: #859), not a route scene;
  * an old cluster id redirects to its region.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -218,7 +218,7 @@ describe('a region on the map route (card 137: no route scene, the same map flow
   }
   const where = () => screen.getByTestId('where').textContent
 
-  it('names every cluster on the whole view; a cluster chosen there is the same map flown to it, with its heading and the bar to other constellations', async () => {
+  it('names every cluster on the whole view; a cluster chosen there is the same map flown to it, with its heading', async () => {
     const { container } = await openAt('/map/math')
     expect(container.querySelector('[data-starmap-stage]')).toHaveAttribute('data-whole-view', 'true')
     const links = [...container.querySelectorAll<HTMLAnchorElement>('[data-nebula-link]')].map((link) => link.dataset.nebulaLink)
@@ -231,31 +231,54 @@ describe('a region on the map route (card 137: no route scene, the same map flow
     expect(container.querySelector('[data-cluster-route], [data-cluster-scene]')).toBeNull()
     expect(container.querySelector('[data-starmap-stage]')!.closest('[inert]')).toBeNull()
     expect(screen.getByRole('heading', { level: 1, name: 'Expressions and linear equations' })).toBeInTheDocument()
-    // The bar below stands on it. (Its stars, in learning order: constellationNav.test.tsx, with a canvas.)
+    // Mathematics: the planet's own map, with no bar to other constellations (#859).
+    expect(container.querySelector('[data-constellation-nav]')).toBeNull()
+  })
+
+  it('in another subject the bar to other constellations stands on the one open, goes with a star’s card and with the whole view', async () => {
+    vi.mocked(getKnowledgeMap).mockResolvedValue(demoKnowledgeMap(1000))
+    const user = userEvent.setup()
+    const { container } = await openAt('/map/german')
+    const bar = () => container.querySelector('[data-constellation-nav]')
+    fireEvent.click(container.querySelector('[data-nebula-link="german-reading"]')!)
+    // (Its stars, in learning order: constellationNav.test.tsx, with a canvas.)
     await waitFor(() => expect(container.querySelector('[data-constellation-nav] [data-here]')).not.toBeNull())
+    await user.click(container.querySelector<HTMLElement>('[data-starmap-map-link]')!)
+    await waitFor(() => expect(where()).toBe('/map/german'))
+    expect(bar()).toBeNull()
+    await waitFor(() => expect(container.querySelector('[data-nebula-link="german-reading"]')).toHaveFocus())
+    cleanup()
+
+    const star = await openAt(`/map/german/cluster/german-reading?star=${regionById('german-reading')!.units[1]}`)
+    await waitFor(() => expect(star.container.querySelector('[data-starmap-stage]')).toHaveAttribute('data-layer', 'star'))
+    expect(star.container.querySelector('[data-constellation-nav]')).toBeNull()
+    // Back on the region, the bar to the others is there again.
+    await user.click(star.container.querySelector<HTMLElement>('[data-starmap-crumb-nebula]')!)
+    await waitFor(() => expect(star.container.querySelector('[data-constellation-nav]')).not.toBeNull())
   })
 
   it('goes back to the whole view, focus on the cluster it opened', async () => {
     const user = userEvent.setup()
     const { container } = await openAt('/map/math')
     fireEvent.click(container.querySelector('[data-nebula-link="math-statistics"]')!)
-    await waitFor(() => expect(container.querySelector('[data-constellation-nav]')).not.toBeNull())
+    await waitFor(() => expect(container.querySelector('[data-region-heading="math-statistics"]')).not.toBeNull())
     await user.click(container.querySelector<HTMLElement>('[data-starmap-map-link]')!)
     await waitFor(() => expect(where()).toBe('/map/math'))
-    expect(container.querySelector('[data-constellation-nav]')).toBeNull()
+    await waitFor(() => expect(container.querySelector('[data-region-heading]')).toBeNull())
     await waitFor(() => expect(container.querySelector('[data-nebula-link="math-statistics"]')).toHaveFocus())
   })
 
-  it('opens ?star= on that star, its card open; closed, the region is there with its bar', async () => {
+  it('opens ?star= on that star, its card open; closed, the region is there', async () => {
     const user = userEvent.setup()
     const units = regionById('math-counting-to-1000')!.units
     const { container } = await openAt(`/map/math/cluster/math-counting-to-1000?star=${units[1]}`)
     await waitFor(() => expect(container.querySelector('[data-starmap-stage]')).toHaveAttribute('data-layer', 'star'))
-    expect(container.querySelector('[data-constellation-nav]')).toBeNull()
     expect(screen.getByRole('article')).toBeInTheDocument()
-    // Back on the region, the bar to the others is there again.
     await user.click(container.querySelector<HTMLElement>('[data-starmap-crumb-nebula]')!)
-    await waitFor(() => expect(container.querySelector('[data-constellation-nav]')).not.toBeNull())
+    await waitFor(() => expect(container.querySelector('[data-starmap-stage]')).toHaveAttribute('data-layer', 'nebula'))
+    expect(screen.queryByRole('article')).toBeNull()
+    expect(container.querySelector('[data-region-heading="math-counting-to-1000"]')).not.toBeNull()
+    expect(container.querySelector('[data-constellation-nav]')).toBeNull()
     expect(where()).not.toContain('star=')
   })
 
@@ -533,7 +556,7 @@ describe('the shell around the map (card 137)', () => {
 
   it('has no subject buttons once a region is open', async () => {
     const { container } = await mount('/map/math/cluster/math-linear-equations')
-    await waitFor(() => expect(container.querySelector('[data-constellation-nav]')).not.toBeNull())
+    await waitFor(() => expect(container.querySelector('[data-region-heading="math-linear-equations"]')).not.toBeNull())
     expect(container.querySelector('[data-subject-step]')).toBeNull()
   })
 
@@ -541,7 +564,7 @@ describe('the shell around the map (card 137)', () => {
   it('has no sides of where a region comes from and leads to, even on a wide stage', async () => {
     wideStage()
     const { container } = await mount('/map/math/cluster/math-linear-equations')
-    await waitFor(() => expect(container.querySelector('[data-constellation-nav]')).not.toBeNull())
+    await waitFor(() => expect(container.querySelector('[data-region-heading="math-linear-equations"]')).not.toBeNull())
     expect(container.querySelector('[data-region-ports], [data-region-port-side], [data-region-port]')).toBeNull()
     expect(container.textContent).not.toMatch(/Where it comes from|Leads on to|prerequisites?\b/)
   })

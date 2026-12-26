@@ -88,6 +88,7 @@ import { MAP_PAGE, setLiveMap, takePicture } from '@/features/starmap/liveMap'
 import { hasGround } from '@/features/starmap/regionSurface/regionPlaces'
 import { RegionSurface, type RegionSurfaceHandle } from '@/features/starmap/regionSurface/RegionSurface'
 import { routeProgress } from '@/features/starmap/routes/subjectRoutes'
+import { surfacePlanetOf } from '@/features/starmap/surface/themes'
 import { SurfaceLegend } from '@/features/starmap/regionSurface/SurfaceLegend'
 import { groundLayout, groundReserve } from '@/features/starmap/regionSurface/groundReserve'
 import { MotionAside, MotionGlide, MotionSwap, orderOf, settledBox, usePassagePage } from '@/motion'
@@ -1292,7 +1293,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const currentStar = target.layer === 'star' ? stars.find((s) => s.unitId === target.unitId) : undefined
   // 换星座的导航：近景里一直在；滚轮放得更近、没打开星卡时也留着（手机只在第 2 级）。
   // 落在星球上时宽屏一直在：地面给它留了位置，开不开星卡都不动。
-  const navUp = level === 2 || (wide && level === 3 && (surfaceUp || !currentStar))
+  // Each small planet on the subject's page is a planet of its own, and this is its map: no constellation's name on it, no list or strip of others. Another is chosen back on that page.
+  const islands = groundId !== null && surfacePlanetOf(subjectOfNebula(map, groundId)) === 'saturn'
+  const navUp = !islands && (level === 2 || (wide && level === 3 && (surfaceUp || !currentStar)))
   // Sent to a star from Ask (#487): its card takes the focus as it opens. The
   // card may be swapped once the stage has its size (the phone's sheet for the
   // wide card); the new one takes the focus over, if the old one still held it
@@ -1354,9 +1357,11 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     observer?.observe(nav)
     return () => observer?.disconnect()
   }, [surfaceUp, navUp, zoneId, stageSize])
+  // On Saturn's map a place leads into its chapter, so a card is there only when an address opened it: without one the map has its column too. Not while Murmi shows round: its next step opens the card, and the ringed island stays put.
+  const cardColumn = islands && target.layer !== 'star' && !guided ? 0 : stageSize.card
   const reserved = useMemo(
-    () => groundReserve({ wide, header: topLine, card: stageSize.card, nav: navReach, bottomInset: stageSize.bottomInset, guide: guideRoom }),
-    [wide, topLine, stageSize, navReach, guideRoom],
+    () => groundReserve({ wide, header: topLine, card: cardColumn, nav: islands ? 0 : navReach, bottomInset: stageSize.bottomInset, guide: guideRoom }),
+    [wide, topLine, cardColumn, stageSize.bottomInset, navReach, islands, guideRoom],
   )
   // 卡 138 A：转盘在第 1 级对准学科时出现；信息卡的高度交给画布，正中星座框让出它。
   const overview = figuredSky && target.layer === 'map' && level === 1
@@ -1618,7 +1623,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   )
   // 卡 138 补：星座近景右上角的星座名连同 ▾ 打开星座列表；行星（带它的小 ▾）仍是换学科。
   const regionTitle = (h1: ReactNode) =>
-    stars.length > 0 && shellNebula ? (
+    stars.length > 0 && shellNebula && !islands ? (
       <ConstellationIndex
         map={map}
         subjectId={subjectId}
@@ -1644,7 +1649,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       <MotionSwap id={headed?.topicId ?? (wide ? wholeOf(subjectId) : '')} role="heading" order={headed ? regionOrder : subjectOrder.map(wholeOf)}>
         {headed ? (
           <div className="pt-1">
-            <RegionHeading map={map} nebulaId={headed.topicId} name={shortNameOf(headed)} fullName={headed.name} wide={wide} onGo={goRegion} titleSlot={regionTitle} />
+            <RegionHeading map={map} nebulaId={headed.topicId} name={shortNameOf(headed)} fullName={headed.name} wide={wide} onGo={goRegion} titleSlot={regionTitle} planet={islands} />
           </div>
         ) : wide ? (
           <div data-subject-heading={subjectId} className="flex min-w-0 items-center gap-3.5">
@@ -2054,7 +2059,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 </div>
                 {guideMenu?.(() => setHelpOpen(false))}
                 {!surfaceUp && <h3 className="m-0 text-[13px] font-semibold text-on-sky">{t('legend.label')}</h3>}
-                {surfaceUp ? <SurfaceLegend /> : <LegendBody t={t} />}
+                {surfaceUp ? <SurfaceLegend islands={islands} /> : <LegendBody t={t} />}
                 {onReplayTips && (
                   <button
                     type="button"

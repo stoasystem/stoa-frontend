@@ -730,6 +730,19 @@
       "sea": "Dots across the water: a new topic. The order is only a suggestion.",
       "free": "You can open any place, whenever you like.",
       "keys": "Keys: Tab and the arrows go from place to place, Enter opens one."
+    },
+    "map": {
+      "buildsOn": "builds on {{name}}",
+      "chosen": "card open",
+      "backToMurmi": "Back to Murmi",
+      "legend": {
+        "islands": "Every island is one topic. Its button shows one bar for each lesson.",
+        "learned": "Gold with a tick: you have learned it. The way behind you is gold too.",
+        "now": "The gold button with the arrow is where you go on. Murmi waits there.",
+        "ahead": "Grey islands and dots are still ahead. The order is a suggestion.",
+        "free": "You can go into any island, whenever you like.",
+        "keys": "Keys: Tab and the arrows go from island to island, Enter goes in."
+      }
     }
   }
 }

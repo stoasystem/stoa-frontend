@@ -123,8 +123,11 @@ function withNext({ nebulae }: Pick<KnowledgeMapResponse, 'nebulae'>, stars: Sta
   return stars.map((star) => {
     const i = units.indexOf(star.unitId)
     if (i < 0) return star.recommendation && subjectOf.get(star.nebulaId) === subject ? { ...star, recommendation: null } : star
-    if (i < at) return { ...star, state: 'lit' as const, recommendation: null }
-    return { ...star, state: i === at && !fresh ? ('in_progress' as const) : ('ready' as const), recommendation: i === at ? ({ source: 'system', reason: fresh ? 'grade' : 'in_progress', relatedUnitId: null } as Star['recommendation']) : null }
+    const { lessonCount } = star.chapter
+    if (i < at) return { ...star, state: 'lit' as const, progress: 1, recommendation: null, chapter: { ...star.chapter, lessonsDone: lessonCount } }
+    // As many lessons done as the state says: the island's bars count them (#859).
+    const lessonsDone = i === at && !fresh ? Math.floor(lessonCount / 2) : 0
+    return { ...star, progress: lessonCount > 0 ? lessonsDone / lessonCount : star.progress, chapter: { ...star.chapter, lessonsDone }, state: i === at && !fresh ? ('in_progress' as const) : ('ready' as const), recommendation: i === at ? ({ source: 'system', reason: fresh ? 'grade' : 'in_progress', relatedUnitId: null } as Star['recommendation']) : null }
   })
 }
 

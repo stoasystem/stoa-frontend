@@ -45,7 +45,7 @@ vi.mock('@/services/chat/chatApi', () => ({
   createConversation: vi.fn(),
 }))
 vi.mock('@/services/student/studentApi', () => ({
-  getStudentProfile: vi.fn(async () => ({ grade: '6', primarySubjects: ['math'] })),
+  getStudentProfile: vi.fn(async () => ({ grade: '6', primarySubjects: ['physics'] })),
   // The shell reads the usage period for its reminder (#616); not what this is about: years away.
   getStudentEntitlement: vi.fn(async () => ({
     effectivePlan: 'basic',
@@ -127,15 +127,15 @@ const ZAP_STAR = star({
 })
 
 const MAP: StarMap = {
-  subject: { subjectId: 'math', name: 'Mathematik' },
+  subject: { subjectId: 'physics', name: 'Physik' },
   nebulae: [
-    { topicId: 'zahlen', name: 'Zahlen', order: 1, subjectId: 'math' },
-    { topicId: 'funktionen', name: 'Funktionen', order: 2, subjectId: 'math' },
+    { topicId: 'zahlen', name: 'Zahlen', order: 1, subjectId: 'physics' },
+    { topicId: 'funktionen', name: 'Funktionen', order: 2, subjectId: 'physics' },
   ],
   stars: [KB_STAR, TARGET, ZAP_STAR],
   prerequisites: [],
   summary: { lit: 0, total: 3, streakDays: 0, score: 0 },
-  subjects: [{ subjectId: 'math', name: 'Mathematik', lit: 0, total: 3, enrolled: true }],
+  subjects: [{ subjectId: 'physics', name: 'Physik', lit: 0, total: 3, enrolled: true }],
 }
 
 function statusOf(id: string): RoadmapLessonStatus {
@@ -146,10 +146,10 @@ function statusOf(id: string): RoadmapLessonStatus {
 
 function roadmap(): PracticeRoadmap {
   return {
-    subjectId: 'math',
+    subjectId: 'physics',
     topicId: 'zahlen',
     gradeLevel: '2',
-    topic: { id: 'zahlen', subjectId: 'math', gradeLevel: '2', title: 'Zahlen', description: '', progress: 0 },
+    topic: { id: 'zahlen', subjectId: 'physics', gradeLevel: '2', title: 'Zahlen', description: '', progress: 0 },
     progress: 0,
     units: [
       {
@@ -164,7 +164,7 @@ function roadmap(): PracticeRoadmap {
           order: set.order,
           status: statusOf(set.id),
           estimatedMinutes: 10,
-          subjectId: 'math',
+          subjectId: 'physics',
           gradeLevel: '2',
           topicId: 'zahlen',
           unitId: UNIT,
@@ -177,11 +177,11 @@ function roadmap(): PracticeRoadmap {
 
 function knowledgeMap(): KnowledgeMapResponse {
   return {
-    subjectId: 'math',
-    galaxies: [{ subjectId: 'math', name: 'Mathematik', lit: 0, total: 2, enrolled: true }],
+    subjectId: 'physics',
+    galaxies: [{ subjectId: 'physics', name: 'Physik', lit: 0, total: 2, enrolled: true }],
     nebulae: [
-      { topicId: 'zahlen', name: 'Zahlen', order: 1, subjectId: 'math' },
-      { topicId: 'funktionen', name: 'Funktionen', order: 2, subjectId: 'math' },
+      { topicId: 'zahlen', name: 'Zahlen', order: 1, subjectId: 'physics' },
+      { topicId: 'funktionen', name: 'Funktionen', order: 2, subjectId: 'physics' },
     ],
     stars: [KB_STAR, TARGET],
     prerequisites: [],
@@ -192,10 +192,10 @@ function knowledgeMap(): KnowledgeMapResponse {
 const catalog = {
   subjects: [],
   topics: [],
-  units: [{ id: UNIT, subjectId: 'math', gradeLevel: '2', topicId: 'zahlen', title: 'Addition bis 20', description: '', rolloutState: 'active' as const, order: 1 }],
+  units: [{ id: UNIT, subjectId: 'physics', gradeLevel: '2', topicId: 'zahlen', title: 'Addition bis 20', description: '', rolloutState: 'active' as const, order: 1 }],
   lessons: SETS.map((set) => ({
     id: set.id,
-    subjectId: 'math',
+    subjectId: 'physics',
     gradeLevel: '2',
     unitId: UNIT,
     topicId: 'zahlen',
@@ -207,7 +207,7 @@ const catalog = {
     exerciseCount: 5,
     source: 'test',
   })),
-  rolloutSubjects: ['math'],
+  rolloutSubjects: ['physics'],
   includePreview: false,
   source: 'test',
 }
@@ -259,7 +259,7 @@ describe('the model', () => {
     expect(prerequisiteHints(SKILLS[1], UNIT, MAP)).toEqual({ earlierStages: true, stars: [] })
     expect(prerequisiteHints(SKILLS[2], UNIT, MAP)).toEqual({
       earlierStages: false,
-      stars: [{ unitId: 'funktionen-grundlagen', name: 'Funktionen: Grundlagen', nebulaId: 'funktionen', subjectId: 'math' }],
+      stars: [{ unitId: 'funktionen-grundlagen', name: 'Funktionen: Grundlagen', nebulaId: 'funktionen', subjectId: 'physics' }],
     })
     // A star the sky does not hold is named, with nowhere to fly.
     expect(prerequisiteHints({ missingPrerequisites: [{ unitId: 'gone', name: 'Gone' }] }, UNIT, MAP).stars).toEqual([{ unitId: 'gone', name: 'Gone' }])
@@ -271,7 +271,7 @@ function card(target: Star) {
   const nebula = MAP.nebulae.find((candidate) => candidate.topicId === target.nebulaId)!
   render(
     <I18nextProvider i18n={i18n}>
-      <MemoryRouter initialEntries={[`/map/math/${target.nebulaId}/${target.unitId}`]}>
+      <MemoryRouter initialEntries={[`/map/physics/${target.nebulaId}/${target.unitId}`]}>
         <Routes>
           <Route path="/map/*" element={<StarCard map={MAP} star={target} nebula={nebula} reducedMotion={false} />} />
         </Routes>
@@ -358,7 +358,7 @@ describe("a small star's page", () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Formeln und Schlussfolgern' })).toBeInTheDocument()
     expect(screen.getByText('Erweiterung')).toBeInTheDocument()
     expect(screen.getAllByText(/Fürs Leuchten des Sterns zählt sie nicht/).length).toBeGreaterThan(0)
-    expect(screen.getByRole('link', { name: 'Funktionen: Grundlagen' })).toHaveAttribute('href', '/map/math/funktionen/funktionen-grundlagen')
+    expect(screen.getByRole('link', { name: 'Funktionen: Grundlagen' })).toHaveAttribute('href', '/map/physics/funktionen/funktionen-grundlagen')
     expect(screen.getByText('Üben kannst du sie trotzdem schon jetzt.')).toBeInTheDocument()
     // Not locked: the set is a link, and the way in is offered.
     expect(rows()[0].querySelector('a')).toHaveAttribute('href', `/chapter/${UNIT}/${encodeURIComponent(`${SCHLIESSEN}--1`)}`)

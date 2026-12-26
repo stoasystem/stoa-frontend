@@ -15,3 +15,9 @@ export function backToCard(state: unknown, litNow: boolean): string | null {
   if (!from || !onMap(from.star) || !onMap(from.constellation)) return null
   return litNow && !from.lit ? from.constellation : from.star
 }
+
+/** The planet's map a card's chapter was opened from, for an island (#859): there its card is not opened again. */
+export function backToConstellation(state: unknown): string | null {
+  const from = (state as Partial<ChapterFrom> | null)?.chapterFrom
+  return from && onMap(from.constellation) ? from.constellation : null
+}
