@@ -30,6 +30,8 @@ type GuideStore = GuideState & {
    * answer the press.
    */
   coming: number | null
+  /** The address that press was made at: a new one since, and the screen is on its way, however slow. */
+  comingFrom: string | null
   expect: (index: number | null) => void
   /** Next or Back pressed while that is on its way, and when (`performance.now`): done once there. */
   after: { way: 'next' | 'back'; at: number } | null
@@ -44,8 +46,9 @@ export const useGuideStore = create<GuideStore>((set, get) => ({
   progress: NO_PROGRESS,
   cameFrom: null,
   coming: null,
+  comingFrom: null,
   expect: (index) => {
-    if (get().coming !== index) set({ coming: index })
+    if (get().coming !== index) set({ coming: index, comingFrom: index === null ? null : window.location.pathname })
   },
   after: null,
   press: (way) => {

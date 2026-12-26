@@ -7,13 +7,16 @@
  *   - each step moves on by what the student does and by Next, never by time;
  *     Back; Skip and Escape, then once where to come back;
  *   - Murmi never presses Start; the student pressing it ends the stage;
+ *   - a screen slow to come keeps the words of the step it is for; a press that
+ *     led nowhere gives them back;
  *   - the run stays through the route changes between the tree and a
  *     constellation, and through the map being taken down and put up again.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import { useState, type ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
-import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { BrowserRouter, MemoryRouter, Route, Routes, useLocation, useNavigate, type Location } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
 import { GuideLayer } from '@/features/guide/GuideLayer'
@@ -89,8 +92,20 @@ function serve(lit: string | null) {
   })
 }
 
-/** The map as the app has it: the tree and a constellation are two routes, the home and a chapter others. */
-function mount({ newcomer = true, lighthouses = true, simple = false, from = '/map/math' } = {}) {
+/** The routes; `hold` keeps the screen there is, as a slow device does: the address is the new one at once, its screen comes with `open`. */
+const screens = { hold: () => {}, open: () => {} }
+function Screens({ children }: { children: ReactNode }) {
+  const now = useLocation()
+  const [held, setHeld] = useState<Location | null>(null)
+  screens.hold = () => setHeld(now)
+  screens.open = () => setHeld(null)
+  return <Routes location={held ?? now}>{children}</Routes>
+}
+
+/** The map as the app has it: the tree and a constellation are two routes, the home and a chapter others. `browser`: its address is the window's too. */
+function mount({ newcomer = true, lighthouses = true, simple = false, from = '/map/math', browser = false } = {}) {
+  if (browser) window.history.replaceState(null, '', from)
+  const Router = browser ? BrowserRouter : ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={[from]}>{children}</MemoryRouter>
   serve(newcomer ? null : demoClusterMap('en').stars[0].unitId)
   useAuthStore.setState({ user: { id: OWNER, name: 'Ada', email: 'ada@example.com', role: 'student', mustChangePassword: false } as never, accessToken: 'token', isAuthenticated: true })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
@@ -100,18 +115,18 @@ function mount({ newcomer = true, lighthouses = true, simple = false, from = '/m
       <QueryClientProvider client={client}>
         <KnowledgeMapSourceProvider>
           <MapExtrasValue value={{ studentYear: 9, lighthouses: [], horizonChapters: [], provided: lighthouses }}>
-          <MemoryRouter initialEntries={[from]}>
+          <Router>
             <Where />
-            <Routes>
+            <Screens>
               <Route path="/map/:subjectId" element={<StarMapRoute />} />
               <Route path="/map/:subjectId/cluster/:clusterId" element={<StarMapRoute />} />
               <Route path="/map/:subjectId/:topicId/:unitId" element={<StarMapRoute />} />
               <Route path="/map/:subjectId/:topicId" element={<StarMapRoute />} />
               <Route path="/chapter/:unitId" element={<p data-chapter-page />} />
               <Route path="/elsewhere" element={<p data-elsewhere />} />
-            </Routes>
+            </Screens>
             <GuideLayer />
-          </MemoryRouter>
+          </Router>
           </MapExtrasValue>
         </KnowledgeMapSourceProvider>
       </QueryClientProvider>
@@ -364,6 +379,115 @@ describe('the steps', () => {
     fireEvent.keyDown(document.body, { key: 'Escape' })
     await at('talk.later')
   }, 20_000)
+})
+
+describe('a screen slow to come', () => {
+  /** The steps the words are of, one after the other, from here on. */
+  function said() {
+    const steps = [step()]
+    const watch = new MutationObserver(() => step() !== steps[steps.length - 1] && steps.push(step()))
+    watch.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-guide-bubble'] })
+    return { steps, stop: () => watch.disconnect() }
+  }
+  const pass = async (ms: number) => {
+    for (let gone = 0; gone < ms; gone += 500) await act(() => vi.advanceTimersByTimeAsync(500))
+  }
+  /** From here on screens do not come, until `arrive`; the clock is the test's. */
+  function hold() {
+    act(() => screens.hold())
+    vi.useFakeTimers()
+  }
+  const arrive = () => {
+    vi.useRealTimers()
+    act(() => screens.open())
+  }
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
+  it.each([
+    { from: 'map.card', way: 'next', to: 'map.light' },
+    { from: 'map.light', way: 'next', to: 'map.star' },
+    { from: 'map.light', way: 'back', to: 'map.card' },
+    { from: 'map.back', way: 'next', to: 'map.lighthouse' },
+    { from: 'map.lighthouse', way: 'back', to: 'map.back' },
+  ])('the words answer the press once and stay: $from, $way', async ({ from, way, to }) => {
+    mount({ browser: true })
+    await walkTo(from)
+    await settle()
+    const words = said()
+    const path = window.location.pathname
+    hold()
+    press(`data-guide-${way}`)
+    // The address is the next screen's, the screen is not.
+    expect(window.location.pathname).not.toBe(path)
+    await pass(10_000)
+    arrive()
+    await waitFor(() => expect(useGuideStore.getState().coming).toBeNull(), { timeout: 8000 })
+    await settle(200)
+    words.stop()
+    expect(words.steps).toEqual([from, to])
+  }, 40_000)
+
+  it.each(['next', 'back'])('%s pressed meanwhile neither goes there again nor moves the run', async (way) => {
+    mount({ browser: true })
+    await walkTo('map.back')
+    await settle()
+    const clicks = vi.fn()
+    q('[data-starmap-map-link]')!.addEventListener('click', clicks)
+    const been: number[] = []
+    const stop = useGuideStore.subscribe(({ run }) => run?.phase === 'step' && been[been.length - 1] !== run.index && been.push(run.index))
+    const entries = window.history.length
+    hold()
+    press('data-guide-next')
+    await pass(3000)
+    press(`data-guide-${way}`)
+    // Past where the words used to go back, and the press was done on the step before.
+    await pass(6000)
+    expect(clicks).toHaveBeenCalledTimes(1)
+    expect(window.history.length).toBe(entries + 1)
+    arrive()
+    await waitFor(() => expect(been).toEqual([5, 6]), { timeout: 8000 })
+    await settle(200)
+    stop()
+    // Too long ago to be done now.
+    expect(been).toEqual([5, 6])
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 6 }, coming: null, after: null })
+  }, 40_000)
+
+  it('that never comes gives the words back in the end', async () => {
+    mount({ browser: true })
+    await walkTo('map.back')
+    await settle()
+    hold()
+    press('data-guide-next')
+    await pass(25_000)
+    expect(step()).toBe('map.back')
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: null })
+    arrive()
+    await at('map.lighthouse')
+  }, 40_000)
+
+  it('a press that led nowhere gives them back soon, drops what was pressed meanwhile, and can be pressed again', async () => {
+    mount({ browser: true })
+    await walkTo('map.back')
+    await settle()
+    const clicks = vi.fn((event: Event) => event.preventDefault())
+    const link = q('[data-starmap-map-link]')!
+    link.addEventListener('click', clicks, true)
+    vi.useFakeTimers()
+    press('data-guide-next')
+    expect(step()).toBe('map.lighthouse')
+    await pass(2000)
+    press('data-guide-next')
+    await pass(2500)
+    expect(step()).toBe('map.back')
+    expect(clicks).toHaveBeenCalledTimes(1)
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: null, after: null })
+    vi.useRealTimers()
+    link.removeEventListener('click', clicks, true)
+    press('data-guide-next')
+    await at('map.lighthouse')
+    await waitFor(() => expect(useGuideStore.getState()).toMatchObject({ run: { index: 6 }, coming: null }))
+  }, 40_000)
 })
 
 describe('the run stays', () => {
