@@ -815,6 +815,87 @@ describe('a screen slow to come', () => {
     expect(words.steps).toEqual(['map.back', 'map.lighthouse'])
   }, 40_000)
 
+  it.each([2, 4, 6])('the time for the flight all but over and the tab left %i times, the first just before it is, a moment on the page between: the words are answered once', async (times) => {
+    await closeOnAFoundPath()
+    const words = said()
+    const { run, draw } = await holdFrames()
+    press('data-guide-next')
+    await act(() => vi.advanceTimersByTimeAsync(19_900))
+    for (let left = 1; left <= times; left += 1) {
+      turnAway(true)
+      await pass(5000)
+      turnAway(false)
+      // No frame in it yet: the last time it is on its way.
+      await act(() => vi.advanceTimersByTimeAsync(600))
+    }
+    act(() => draw(60_000))
+    run()
+    await waitFor(() => expect(q('[data-constellation-tree]')).not.toBeNull(), { timeout: 8000 })
+    await waitFor(() => expect(useGuideStore.getState()).toMatchObject({ run: { index: 6 }, coming: null }), { timeout: 8000 })
+    await settle(200)
+    words.stop()
+    expect(words.steps).toEqual(['map.back', 'map.lighthouse'])
+  }, 40_000)
+
+  /** The time on the page until the words are back, the tab left for a second after every `stay` ms of it. */
+  async function onPageUntilBack(stay: number, told: boolean) {
+    let onPage = 0
+    while (step() === 'map.lighthouse' && onPage < 60_000) {
+      await pass(stay)
+      onPage += stay
+      if (step() !== 'map.lighthouse') break
+      turnAway(true, told)
+      await pass(1000)
+      turnAway(false, told)
+    }
+    return onPage
+  }
+
+  it.each([
+    { stay: 500, told: true, frames: true },
+    { stay: 500, told: false, frames: true },
+    { stay: 500, told: false, frames: false },
+    { stay: 1000, told: false, frames: false },
+  ])('the press led nowhere, a second away after every $stay ms (told: $told, frames: $frames): back within five on the page, and stay', async ({ stay, told, frames }) => {
+    await ledNowhere()
+    if (!frames) vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(0)
+    const onPage = await onPageUntilBack(stay, told)
+    expect(onPage).toBeGreaterThanOrEqual(4000)
+    expect(onPage).toBeLessThanOrEqual(5000)
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: null })
+    await pass(8000)
+    expect(step()).toBe('map.back')
+  }, 40_000)
+
+  it('the press led nowhere, the student back and no frame ever after: the words are back within five seconds on the page', async () => {
+    await ledNowhere()
+    vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(0)
+    await act(() => vi.advanceTimersByTimeAsync(3900))
+    turnAway(true)
+    await pass(10_000)
+    turnAway(false)
+    await act(() => vi.advanceTimersByTimeAsync(1100))
+    expect(step()).toBe('map.back')
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: null })
+  }, 40_000)
+
+  it.each([
+    { stay: 500, told: true },
+    { stay: 500, told: false },
+    { stay: 1000, told: true },
+  ])('a flight that never ends, a second away after every $stay ms (told: $told): the words are back within twenty-five on the page, and stay', async ({ stay, told }) => {
+    await closeOnAFoundPath()
+    const { run } = await holdFrames()
+    press('data-guide-next')
+    const onPage = await onPageUntilBack(stay, told)
+    expect(onPage).toBeGreaterThanOrEqual(20_000)
+    expect(onPage).toBeLessThanOrEqual(25_000)
+    expect(useGuideStore.getState()).toMatchObject({ run: { index: 5 }, coming: null })
+    await pass(8000)
+    expect(step()).toBe('map.back')
+    run()
+  }, 40_000)
+
   it.each([true, false])('the press led nowhere, the tab left for a minute: none of it counts (the page told of the return: %s)', async (told) => {
     await ledNowhere()
     await pass(1000)
