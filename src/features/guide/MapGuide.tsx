@@ -30,6 +30,7 @@ import type { MapGuideState, MapPlace } from '@/features/guide/useMapGuide'
 import type { GuideRoom } from '@/features/starmap/components/StarMapView'
 import type { Box } from '@/features/starmap/fold/edgeHints'
 import { liveMap } from '@/features/starmap/liveMap'
+import { onPageVisibility, pageHidden } from '@/lib/attention'
 import { useGuideStore } from '@/store/guideStore'
 
 const NODE = '[data-tree-node]'
@@ -232,7 +233,9 @@ export function MapGuide({ guide, place, hidden = false, subjectName, nextStar, 
   useEffect(() => {
     if (!pending) return
     let times = 0
-    const timer = window.setInterval(() => {
+    const look = () => {
+      // Behind another tab the map gets no frame and nobody reads the words: that time does not count.
+      if (pageHidden()) return
       times += 1
       // The address is new at once; the screen it is for, only when React has it ready. Where the address stays (a path
       // found is on screen, and the student close to its stars), the map flies there first.
@@ -241,8 +244,19 @@ export function MapGuide({ guide, place, hidden = false, subjectName, nextStar, 
       // The press led nowhere after all: back to what is so. What was pressed meanwhile was not for that step.
       press(null)
       expect(null)
-    }, LED_NOWHERE_MS)
-    return () => window.clearInterval(timer)
+    }
+    // The timer goes on while the student is away: a page thawed or out of the back/forward cache may never hear that
+    // they are back. Where it does, the screen has the whole wait to come in.
+    let timer = window.setInterval(look, LED_NOWHERE_MS)
+    const unwatch = onPageVisibility((away) => {
+      if (away) return
+      window.clearInterval(timer)
+      timer = window.setInterval(look, LED_NOWHERE_MS)
+    })
+    return () => {
+      unwatch()
+      window.clearInterval(timer)
+    }
   }, [pending, coming, expect, press])
   const find = () => {
     const target = targetOf(run?.stage ?? '', step?.id ?? '', nextStar, () => (place.star ? starBox(place.star) : null))
