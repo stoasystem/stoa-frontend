@@ -2,22 +2,43 @@ import { useCallback, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Group, Panel, Separator, usePanelRef } from 'react-resizable-panels'
-import { Button } from '@/components/base'
+import { Button, SegmentedFilter } from '@/components/base'
 import { ClassroomTopBar, type ClassroomStatus } from '@/features/classroom/ClassroomTopBar'
 import type { ClassroomPassState } from '@/features/classroom/useClassroomPass'
 import { useClassroomVoice } from '@/features/classroom/useClassroomVoice'
 import { Whiteboard } from '@/features/classroom/Whiteboard'
+import { useMediaQuery } from '@/hooks/layout/useMediaQuery'
 
 /** The sidebar's width as it opens, and its narrowest, in pixels. */
 export const CLASSROOM_SIDEBAR = { width: 400, min: 300, max: '55%' } as const
+
+/**
+ * Board and sidebar side by side from this width (#789). Narrower, the board's
+ * 40 % and the sidebar's 300 px no longer fit (below about 500 px they
+ * overflow the screen), and a board shrunk beside a sidebar is too small to
+ * draw on: a phone shows one at a time, switched with tabs.
+ */
+export const CLASSROOM_SPLIT_QUERY = '(min-width: 768px)'
 
 /**
  * Said in place of the classroom when there is none to enter: not set up yet
  * (503 `classroom_unavailable`), the request over, or a failure -- with the
  * way back to the conversation, which goes on as it was (#696).
  */
-function ClassroomUnavailable({ kind, backTo }: { kind: 'unavailable' | 'refused' | 'failed'; backTo: string }) {
+function ClassroomUnavailable({
+  kind,
+  backTo,
+  retry,
+  retrying,
+}: {
+  kind: 'unavailable' | 'refused' | 'failed'
+  backTo: string
+  retry: () => void
+  retrying: boolean
+}) {
   const { t } = useTranslation('chat')
+  // A refusal stays one however often it is asked; a classroom down or a failure may not (#789).
+  const retryable = kind !== 'refused'
   return (
     <main className="flex min-h-dvh items-center justify-center bg-fill p-6">
       <section
@@ -31,19 +52,30 @@ function ClassroomUnavailable({ kind, backTo }: { kind: 'unavailable' | 'refused
         <p className="text-[15px] leading-[1.45] text-caption">
           {kind === 'refused' ? t('classroom.refused.body') : t('classroom.unavailable.body')}
         </p>
-        <Button asChild variant="filled">
-          <Link to={backTo}>{t('classroom.unavailable.back')}</Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {retryable && (
+            <Button variant="filled" onClick={retry} disabled={retrying} aria-busy={retrying} data-classroom-retry>
+              {retrying ? t('classroom.retrying') : t('classroom.retry')}
+            </Button>
+          )}
+          <Button asChild variant={retryable ? 'gray' : 'filled'}>
+            <Link to={backTo}>{t('classroom.unavailable.back')}</Link>
+          </Button>
+        </div>
       </section>
     </main>
   )
 }
 
+type PhoneTab = 'board' | 'sidebar'
+
 /**
  * The classroom of one help request (#696; the stage-and-sidebar layout after
  * OpenMAIC): the bar on top, the shared whiteboard filling the stage, and the
  * conversation in a sidebar beside it, resizable and collapsible -- collapsed,
- * the board has the whole width. Desktop and tablet only.
+ * the board has the whole width. On a phone (#789) the board and the sidebar
+ * take the whole stage in turn, switched by tabs under the bar; both stay
+ * mounted, so the board does not reload and the conversation keeps its place.
  */
 export function ClassroomShell({
   pass,
@@ -64,8 +96,12 @@ export function ClassroomShell({
   const voice = useClassroomVoice(ready?.voice)
   const sidebarRef = usePanelRef()
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  const split = useMediaQuery(CLASSROOM_SPLIT_QUERY)
+  const [tab, setTab] = useState<PhoneTab>('board')
 
   const collapse = useCallback(() => sidebarRef.current?.collapse(), [sidebarRef])
+  // The sidebar's own close button, on a phone: back to the board.
+  const showBoard = useCallback(() => setTab('board'), [])
   const toggle = useCallback(() => {
     const panel = sidebarRef.current
     if (!panel) return
@@ -74,7 +110,60 @@ export function ClassroomShell({
   }, [sidebarRef])
 
   if (pass.kind === 'unavailable' || pass.kind === 'refused' || pass.kind === 'failed') {
-    return <ClassroomUnavailable kind={pass.kind} backTo={backTo} />
+    return <ClassroomUnavailable kind={pass.kind} backTo={backTo} retry={pass.retry} retrying={pass.retrying} />
+  }
+
+  const board = (
+    <main className="h-full" aria-label={t('classroom.board.title')}>
+      {ready ? (
+        <Whiteboard url={ready.whiteboardUrl} backTo={backTo} />
+      ) : (
+        <p role="status" className="flex h-full items-center justify-center text-[14px] text-caption">
+          {t('classroom.entering')}
+        </p>
+      )}
+    </main>
+  )
+
+  if (!split) {
+    return (
+      <div data-classroom data-classroom-layout="tabs" className="flex h-dvh flex-col overflow-hidden bg-fill">
+        <ClassroomTopBar
+          status={status}
+          voice={voice}
+          whiteboardUrl={ready?.whiteboardUrl}
+          sidebarOpen={tab === 'sidebar'}
+          onToggleSidebar={() => setTab((current) => (current === 'board' ? 'sidebar' : 'board'))}
+          leaveTo={backTo}
+          compact
+        />
+        <div className="shrink-0 border-b border-separator bg-surface px-3 py-1">
+          <SegmentedFilter<PhoneTab>
+            label={t('classroom.tabs.label')}
+            value={tab}
+            onChange={setTab}
+            fullWidth
+            hitHeight={44}
+            options={[
+              { value: 'board', label: t('classroom.board.title') },
+              { value: 'sidebar', label: sidebarLabel },
+            ]}
+          />
+        </div>
+        <div className="min-h-0 flex-1" data-classroom-tab-panel="board" hidden={tab !== 'board'}>
+          {board}
+        </div>
+        <aside
+          aria-label={sidebarLabel}
+          data-classroom-sidebar
+          data-classroom-tab-panel="sidebar"
+          className="min-h-0 min-w-0 flex-1 overflow-hidden"
+          hidden={tab !== 'sidebar'}
+        >
+          {sidebar({ collapse: showBoard })}
+        </aside>
+      </div>
+    )
   }
 
   return (
@@ -89,15 +178,7 @@ export function ClassroomShell({
       />
       <Group orientation="horizontal" className="min-h-0 flex-1">
         <Panel id="board" minSize="40%">
-          <main className="h-full" aria-label={t('classroom.board.title')}>
-            {ready ? (
-              <Whiteboard url={ready.whiteboardUrl} backTo={backTo} />
-            ) : (
-              <p role="status" className="flex h-full items-center justify-center text-[14px] text-caption">
-                {t('classroom.entering')}
-              </p>
-            )}
-          </main>
+          {board}
         </Panel>
         <Separator
           className="w-1.5 bg-separator transition-colors hover:bg-accent-tint data-[separator=active]:bg-accent-tint"
