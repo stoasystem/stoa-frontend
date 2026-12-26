@@ -1,16 +1,18 @@
 /*
  * One order everywhere (stoa-frontend#859): the constellation list, the bar to
- * other constellations and the carousel's sky go route by route, in the order
- * of the numbers on the tree.
+ * other constellations, the carousel's sky, the search and the collection go
+ * route by route, in the order of the numbers on the tree.
  */
 import { describe, expect, it } from 'vitest'
 import { withDemoYears } from '@/dev/demo/mapYears'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
+import { collectionOf, nextToCollect } from '@/features/collection/collection'
 import { carouselConstellationSky } from '@/features/starmap/constellation/layoutConstellationSky'
-import { membersOf, nextStepOf, numberedRegions, regionById, SUBJECT_CYCLE, subjectRegionProgress } from '@/features/starmap/constellation/regions'
+import { membersOf, nextStepOf, regionById, SUBJECT_CYCLE, subjectRegionProgress } from '@/features/starmap/constellation/regions'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { allBefore, tableNeeds } from '@/features/starmap/routes/routeOrder'
 import { routeProgress, routesOf } from '@/features/starmap/routes/subjectRoutes'
+import { buildSearchIndex } from '@/features/starmap/search/searchIndex'
 
 const mapOf = (subjectId: string) => projectStarMap(withDemoYears(demoKnowledgeMap(1000), 9, {}), { subjectId, language: 'en' })
 
@@ -48,11 +50,31 @@ describe('the constellations in the order of their numbers', () => {
       stars = stars.map((star) => (own.has(star.unitId) ? { ...star, state: 'lit' as const } : star))
     }
     const numbered = routeProgress(map, subjectId).map(({ rows }) => rows.map((row) => row.region.regionId))
-    expect(numberedRegions(subjectId).map((region) => region.regionId).filter((id) => walked.includes(id))).toEqual(numbered.flat())
     expect([...walked].sort()).toEqual([...numbered.flat()].sort())
     for (const ids of numbered) expect(walked.filter((id) => ids.includes(id))).toEqual(ids)
     const needsOf = (id: string) => [...allBefore(id, (one) => tableNeeds(regionById(one)!))].filter((need) => walked.includes(need))
     for (const id of walked) for (const need of needsOf(id)) expect(walked.indexOf(need), `${need} before ${id}`).toBeLessThan(walked.indexOf(id))
+  })
+
+  it.each(SUBJECT_CYCLE)('%s: the search and the collection list them in it', (subjectId) => {
+    const map = mapOf(subjectId)
+    const numbered = routeProgress(map, subjectId).flatMap(({ rows }) => rows.map((row) => row.region.regionId))
+    const inOrder = buildSearchIndex(map, (key) => key).filter((entry) => entry.subjectId === subjectId).sort((a, b) => a.order - b.order)
+    expect(inOrder.filter((entry) => entry.kind === 'region').map((entry) => entry.regionId)).toEqual(numbered)
+    expect([...new Set(inOrder.filter((entry) => entry.kind === 'unit').map((entry) => entry.regionId))]).toEqual(numbered)
+
+    const { subjects, others } = collectionOf(map, map.subjects)
+    const own = [...subjects, ...others].find(({ planet }) => planet.subjectId === subjectId)!
+    expect(own.regions.map((row) => row.region.regionId)).toEqual(numbered)
+  })
+
+  it.each(SUBJECT_CYCLE)('%s: with nothing begun, the next to collect is where the next step is', (subjectId) => {
+    const map = mapOf(subjectId)
+    const stars = map.stars.map((star): (typeof map.stars)[number] => ({ ...star, state: 'ready', progress: 0, recommendation: null }))
+    const { subjects, others } = collectionOf({ stars }, map.subjects)
+    const own = [...subjects, ...others].find(({ planet }) => planet.subjectId === subjectId)!
+    expect(nextToCollect(own.regions)?.region.regionId).toBe(nextStepOf({ ...map, stars }, subjectId)!.region!.regionId)
+    expect(nextToCollect([])).toBeNull()
   })
 
   it('goes to another route only for what is needed there, and comes right back', () => {
