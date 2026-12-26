@@ -16,6 +16,7 @@ import { currentPlace, regionPlaces, regionProgressById } from '@/features/starm
 import type { SurfaceInput } from '@/features/starmap/surface/geometry/types'
 import { PlanetSurface, type PlanetSurfaceProps } from '@/features/starmap/surface/PlanetSurface'
 import { surfacePlanetOf } from '@/features/starmap/surface/themes'
+import { atRest, LEAVING, settleWithin } from '@/motion'
 import '@/features/starmap/regionSurface/regionSurface.css'
 
 /** Steps from place to place, by key: the way runs left to right and down. */
@@ -39,6 +40,8 @@ export type RegionSurfaceHandle = {
 export type RegionSurfaceProps = Pick<SurfaceInput, 'width' | 'height' | 'layout' | 'reserved'> & {
   map: StarMap
   nebulaId: string
+  /** The subject's constellations in their order: which way one goes from this one to the next. */
+  order?: readonly string[]
   /** The constellation's name. */
   name: string
   selectedId: string | null
@@ -59,7 +62,7 @@ export type RegionSurfaceProps = Pick<SurfaceInput, 'width' | 'height' | 'layout
   children?: ReactNode
 }
 
-export function RegionSurface({ map, nebulaId, name, selectedId, showId = null, width, height, layout, reserved, reducedMotion, onSelect, onDeselect, onMoved, landing, onLanded, handle, children }: RegionSurfaceProps) {
+export function RegionSurface({ map, nebulaId, order, name, selectedId, showId = null, width, height, layout, reserved, reducedMotion, onSelect, onDeselect, onMoved, landing, onLanded, handle, children }: RegionSurfaceProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const glowRef = useRef<HTMLDivElement>(null)
   const places = useMemo(() => regionPlaces(map, nebulaId), [map, nebulaId])
@@ -69,7 +72,8 @@ export function RegionSurface({ map, nebulaId, name, selectedId, showId = null, 
   const subjectId = subjectOfNebula(map, nebulaId)
   const islands = surfacePlanetOf(subjectId) === 'saturn'
 
-  const buttons = useCallback(() => [...(rootRef.current?.querySelectorAll<HTMLElement>('.planet-surface__place') ?? [])], [])
+  // Not those of the constellation just left, still on their way out.
+  const buttons = useCallback(() => [...(rootRef.current?.querySelectorAll<HTMLElement>('.planet-surface__place') ?? [])].filter((button) => !button.closest(LEAVING)), [])
   const buttonOf = useCallback((unitId: string) => buttons().find((button) => button.dataset.unit === unitId) ?? null, [buttons])
   // The buttons stand in the places' order; the rest of the page finds a star by its id.
   useLayoutEffect(() => {
@@ -86,11 +90,12 @@ export function RegionSurface({ map, nebulaId, name, selectedId, showId = null, 
   const locate = useCallback(
     (unitId: string): StarOnScreen | null => {
       const button = buttonOf(unitId)
-      const foot = button?.querySelector('svg')?.getBoundingClientRect()
-      const label = button?.querySelector('.planet-surface__name')?.getBoundingClientRect()
       const stage = rootRef.current?.getBoundingClientRect()
-      if (!button || !foot || !label || !stage) return null
-      const top = button.getBoundingClientRect().top - stage.top
+      if (!button || !stage) return null
+      // Where it will be, while the ground is still on its way there.
+      const [foot, label, box] = atRest(button, () => [button.querySelector('svg'), button.querySelector('.planet-surface__name'), button].map((part) => part?.getBoundingClientRect()))
+      if (!foot || !label || !box) return null
+      const top = box.top - stage.top
       const tall = Math.max(0, label.top - stage.top - top)
       const y = top + tall / 2
       const name = { x0: label.left - stage.left, y0: label.top - stage.top, x1: label.right - stage.left, y1: label.bottom - stage.top }
@@ -129,10 +134,12 @@ export function RegionSurface({ map, nebulaId, name, selectedId, showId = null, 
         const surface = rootRef.current?.querySelector<HTMLElement>('.planet-surface')
         const scroller = surface?.querySelector<HTMLElement>('.planet-surface__scroll')
         if (!surface || !scroller) return null
+        settleWithin(surface)
         const copy = surface.cloneNode(true) as HTMLElement
         const ground = copy.querySelector<HTMLElement>('.planet-surface__scroll > div')
         if (!ground) return null
-        for (const child of [...ground.children]) if (!child.matches('.planet-surface__ground, .planet-surface__places, .planet-landing, .planet-map__planet, .planet-map__route')) child.remove()
+        for (const child of [...ground.children]) if (!child.matches('.planet-surface__reach, .planet-landing')) child.remove()
+        for (const left of copy.querySelectorAll(LEAVING)) left.remove()
         // Not on the page yet, it cannot be scrolled: moved up by as much.
         ground.style.transform = `translateY(${-scroller.scrollTop}px)`
         copy.setAttribute('aria-hidden', 'true')
@@ -159,7 +166,8 @@ export function RegionSurface({ map, nebulaId, name, selectedId, showId = null, 
     shownRegion.current = nebulaId
     if (arriving) scroller.scrollTop = 0
     const id = sight ?? (arriving || (islands && currentClear.current) ? now.current.currentId : null)
-    if (id) buttonOf(id)?.scrollIntoView?.({ block: 'nearest', behavior: arriving || sight === null || reducedMotion ? 'auto' : 'smooth' })
+    const button = id ? buttonOf(id) : null
+    if (button) atRest(button, () => button.scrollIntoView?.({ block: 'nearest', behavior: arriving || sight === null || reducedMotion ? 'auto' : 'smooth' }))
     lookAtCurrent()
   }, [nebulaId, sight, width, height, reserved.top, reserved.bottom, reducedMotion, buttonOf, islands, lookAtCurrent])
 
@@ -199,6 +207,8 @@ export function RegionSurface({ map, nebulaId, name, selectedId, showId = null, 
   const linkOf = useIslandLinks(map, nebulaId, rootRef)
   const ground: PlanetSurfaceProps = {
     subjectId,
+    id: nebulaId,
+    order,
     name,
     places,
     progress,

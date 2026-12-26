@@ -27,12 +27,12 @@ beforeEach(async () => {
   lineBottom = 64
   observed.length = 0
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-    const bottom = this.matches('[data-starmap-stage] > [data-starmap-overlay]') ? lineBottom : 776
+    const bottom = this.matches('[data-starmap-map-rows] > [data-starmap-overlay]') ? lineBottom : 776
     return { x: 0, y: 0, left: 0, top: 0, width: 840, height: bottom, right: 840, bottom, toJSON: () => ({}) } as DOMRect
   })
   // Laid out: the stage measures only a line that has a height.
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
-    return this.matches('[data-starmap-stage] > [data-starmap-overlay]') ? Math.max(0, lineBottom - 20) : 0
+    return this.matches('[data-starmap-map-rows] > [data-starmap-overlay]') ? Math.max(0, lineBottom - 20) : 0
   })
   vi.stubGlobal(
     'ResizeObserver',
@@ -74,7 +74,7 @@ function showNebula() {
   )
   act(() => clock.advance(20))
   const stage = view.container.querySelector<HTMLElement>('[data-starmap-stage]')!
-  const line = stage.querySelector(':scope > [data-starmap-overlay]')!
+  const line = stage.querySelector('[data-starmap-map-rows] > [data-starmap-overlay]')!
   const lastBands = () => viewport.mock.lastCall?.[3]
   const wrap = (bottom: number) => {
     lineBottom = bottom

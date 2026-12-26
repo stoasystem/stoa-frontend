@@ -7,7 +7,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { onPageVisibility } from '@/lib/attention'
-import { canPlay, keepMoving, playSequence } from '@/motion'
+import { canPlay, playSequence, whenCopied } from '@/motion'
 
 const PLACE = '.planet-surface__place'
 
@@ -86,11 +86,14 @@ export function useLanding(root: RefObject<HTMLElement | null>, landing: boolean
     window.addEventListener('keydown', onKey, true)
     window.addEventListener('wheel', land, { passive: true })
     const unwatch = onPageVisibility(land)
+    // Left on the way down (the browser's own way back): what fades is the landing as far as it had come.
+    const unfreeze = whenCopied(() => root.current, playing.freeze)
     return () => {
       window.removeEventListener('pointerdown', onPress, true)
       window.removeEventListener('keydown', onKey, true)
       window.removeEventListener('wheel', land)
       unwatch()
+      unfreeze()
       playing.cancel()
     }
   }, [flying, root])
@@ -102,12 +105,6 @@ export function useLanding(root: RefObject<HTMLElement | null>, landing: boolean
     told.current = true
     tell.current?.()
   }, [landing, flying])
-
-  // Landed: the vehicles go on bobbing where they are.
-  useEffect(() => {
-    if (!landing || flying || reduced || !root.current) return
-    return keepMoving('bob', root.current.querySelectorAll('[data-landing-part="craft"]'))
-  }, [landing, flying, reduced, root])
 
   return flying
 }

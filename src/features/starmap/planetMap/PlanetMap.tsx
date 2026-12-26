@@ -22,6 +22,7 @@ import { LandingClouds, LandingSpace } from '@/features/starmap/surface/LandingS
 import type { PlanetSurfaceProps } from '@/features/starmap/surface/PlanetSurface'
 import { UNTOUCHED } from '@/features/starmap/surface/progress'
 import { useLanding } from '@/features/starmap/surface/useLanding'
+import { MotionSwap } from '@/motion'
 import '@/features/starmap/surface/surface.css'
 import '@/features/starmap/planetMap/planetMap.css'
 
@@ -46,7 +47,7 @@ function useAway(root: RefObject<HTMLElement | null>, currentId: string | null, 
   const [away, setAway] = useState<'up' | 'down' | null>(null)
   useEffect(() => {
     const scroller = root.current?.querySelector('.planet-surface__scroll')
-    const place = root.current?.querySelector('.planet-surface__place[aria-current]')
+    const place = root.current?.querySelector('[data-motion-swap="in"] .planet-surface__place[aria-current]')
     if (!scroller || !place || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(
       ([entry]) => setAway(entry.isIntersecting ? null : entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0) ? 'up' : 'down'),
@@ -61,9 +62,10 @@ function useAway(root: RefObject<HTMLElement | null>, currentId: string | null, 
   return away
 }
 
-export function PlanetMap({ subjectId, name, places, progress, selectedId, currentId, onSelect, width, height, layout, reserved, children, landing = false, onLanded, heading, linkOf }: PlanetMapProps) {
+export function PlanetMap({ subjectId, name, id = name, order, places, progress, selectedId, currentId, onSelect, width, height, layout, reserved, children, landing = false, onLanded, heading, linkOf }: PlanetMapProps) {
   const { t } = useTranslation('starmap')
   const root = useRef<HTMLDivElement>(null)
+  const scroller = useRef<HTMLDivElement>(null)
   const reduced = usePrefersReducedMotion()
   const landingNow = useLanding(root, landing, onLanded)
   const at = (id: string) => progress[id] ?? UNTOUCHED
@@ -85,41 +87,53 @@ export function PlanetMap({ subjectId, name, places, progress, selectedId, curre
   const lookKey = legs.map(({ to }) => lookOf(at(sites[to].id), sites[to].id === currentId)).join(' ')
   const looks = useMemo(() => (lookKey === '' ? [] : lookKey.split(' ')) as ReturnType<typeof lookOf>[], [lookKey])
   const halo = sites.find((site) => site.id === currentId && site.id !== flying)
+  // On to another constellation one walks there along the horizon, and the planet stays (`MotionSwap`).
+  const walk = { id, order, scroller, pivot: geometry.horizon }
   const Arrow = away === 'up' ? ArrowUp : ArrowDown
   return (
     <div ref={root} className="planet-surface planet-map" data-surface="sky" data-planet="saturn" data-layout={layout} data-archipelago={geometry.archipelago || undefined} data-landing={landingNow || undefined} data-flying={flying ?? undefined} style={{ width, height }}>
       {landingNow ? <LandingSpace subjectId={subjectId} planet="saturn" width={width} height={height} phone={phone} /> : null}
       {/* A place reached by keyboard comes to rest clear of the header and of what lies over the foot. */}
-      <div className="planet-surface__scroll" style={{ scrollPaddingTop: Math.min(reserved.top, 72), scrollPaddingBottom: reserved.bottom }}>
+      <div ref={scroller} className="planet-surface__scroll" style={{ scrollPaddingTop: Math.min(reserved.top, 72), scrollPaddingBottom: reserved.bottom }}>
         <div style={{ position: 'relative', width, height: geometry.height }}>
-          <PlanetSky geometry={geometry} screen={height} phone={phone} />
-          {halo && halo.kind !== 'moon' ? (
-            <svg className="planet-map__planet" data-landing-part={landingNow ? 'late' : undefined} width="1" height="1" overflow="visible" aria-hidden="true" focusable="false">
-              <ellipse data-part="halo" cx={halo.x + 6 * scale} cy={halo.y + 34 * scale} rx={205 * scale} ry={128 * scale} fill={isle('halo')} />
-            </svg>
-          ) : null}
-          <MapRoute geometry={geometry} looks={looks} phone={phone} flying={landingNow} />
+          <div className="planet-surface__reach">
+            <MotionSwap role="ground" {...walk}>
+              <PlanetSky geometry={geometry} screen={height} phone={phone} />
+            </MotionSwap>
+            <MotionSwap role="terrain" {...walk}>
+              {halo && halo.kind !== 'moon' ? (
+                <svg className="planet-map__planet" data-landing-part={landingNow ? 'late' : undefined} width="1" height="1" overflow="visible" aria-hidden="true" focusable="false">
+                  <ellipse data-part="halo" cx={halo.x + 6 * scale} cy={halo.y + 34 * scale} rx={205 * scale} ry={128 * scale} fill={isle('halo')} />
+                </svg>
+              ) : null}
+              <MapRoute geometry={geometry} looks={looks} phone={phone} flying={landingNow} />
+            </MotionSwap>
+          </div>
           {children}
-          <ol className="planet-surface__places" aria-label={name}>
-            {sites.map((site, i) => (
-              <MapIsland
-                key={site.id}
-                site={site}
-                name={places[i].name}
-                buildsOn={legs[i - 1]?.kind === 'builds' ? places[i - 1].name : null}
-                scale={scale}
-                phone={phone}
-                progress={at(site.id)}
-                chosen={site.id === selectedId}
-                current={site.id === currentId}
-                awaited={site.id === flying}
-                learned={site.id === learned}
-                arrived={site.id === arrived}
-                link={linkOf(site.id)}
-                onSelect={onSelect}
-              />
-            ))}
-          </ol>
+          <div className="planet-surface__reach">
+            <MotionSwap role="signs" {...walk}>
+              <ol className="planet-surface__places" aria-label={name}>
+                {sites.map((site, i) => (
+                  <MapIsland
+                    key={site.id}
+                    site={site}
+                    name={places[i].name}
+                    buildsOn={legs[i - 1]?.kind === 'builds' ? places[i - 1].name : null}
+                    scale={scale}
+                    phone={phone}
+                    progress={at(site.id)}
+                    chosen={site.id === selectedId}
+                    current={site.id === currentId}
+                    awaited={site.id === flying}
+                    learned={site.id === learned}
+                    arrived={site.id === arrived}
+                    link={linkOf(site.id)}
+                    onSelect={onSelect}
+                  />
+                ))}
+              </ol>
+            </MotionSwap>
+          </div>
         </div>
       </div>
       {away && !landingNow ? (
@@ -130,7 +144,7 @@ export function PlanetMap({ subjectId, name, places, progress, selectedId, curre
           className="planet-map__back"
           style={{ bottom: reserved.bottom }}
           onClick={() => {
-            const place = root.current?.querySelector<HTMLElement>('.planet-surface__place[aria-current]')
+            const place = root.current?.querySelector<HTMLElement>('[data-motion-swap="in"] .planet-surface__place[aria-current]')
             place?.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' })
             place?.focus({ preventScroll: true })
           }}

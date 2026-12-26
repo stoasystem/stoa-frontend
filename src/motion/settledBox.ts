@@ -1,16 +1,41 @@
-/** How far (px) the motion has each element from where it is laid out, now. */
-const carried = new WeakMap<Element, { x: number; y: number }>()
+/** What it goes round, in its own px, and how far from there its way is measured (`x`, along the curve). */
+export type Pivot = { x: number; y: number; r: number }
 
-/** Draws `element` this far from its place. None: it is there, with nothing of the motion's left on it. */
-export function carry(element: HTMLElement | null, x: number, y: number) {
+/** How far (px) the motion has each element from where it is laid out, now. */
+const carried = new WeakMap<Element, { x: number; y: number; round: boolean }>()
+
+/** Draws `element` this far from its place, round `pivot` if there is one. None: it is there, with nothing of the motion's left on it. */
+export function carry(element: HTMLElement | null, x: number, y: number, pivot?: Pivot) {
   if (!element) return
+  const { style } = element
   if (x === 0 && y === 0) {
     carried.delete(element)
-    element.style.removeProperty('transform')
+    style.removeProperty('transform')
+    style.removeProperty('transform-origin')
     return
   }
-  carried.set(element, { x, y })
-  element.style.setProperty('transform', `translate(${x}px, ${y}px)`)
+  carried.set(element, { x, y, round: pivot !== undefined })
+  if (pivot) {
+    style.setProperty('transform-origin', `${pivot.x}px ${pivot.y}px`)
+    style.setProperty('transform', `rotate(${x / pivot.r}rad)`)
+  } else {
+    style.setProperty('transform', `translate(${x}px, ${y}px)`)
+  }
+}
+
+/** Measures with everything round `element` where it is laid out: `measure` reads the page and changes nothing. */
+export function atRest<T>(element: Element, measure: () => T): T {
+  const held: [HTMLElement, string][] = []
+  for (let one: Element | null = element; one; one = one.parentElement) {
+    if (!carried.has(one)) continue
+    held.push([one as HTMLElement, (one as HTMLElement).style.transform])
+    ;(one as HTMLElement).style.transform = 'none'
+  }
+  try {
+    return measure()
+  } finally {
+    for (const [one, transform] of held) one.style.transform = transform
+  }
 }
 
 /**
@@ -19,15 +44,20 @@ export function carry(element: HTMLElement | null, x: number, y: number) {
  * seen leaving (a copy, old words), which takes no room.
  */
 export function settledBox(element: Element): DOMRect | null {
-  if (element.closest('[data-motion-copy], [data-motion-swap="out"]')) return null
-  const box = element.getBoundingClientRect()
-  let x = box.left
-  let y = box.top
+  if (element.closest(LEAVING)) return null
+  let x = 0
+  let y = 0
   for (let one: Element | null = element; one; one = one.parentElement) {
     const by = carried.get(one)
     if (!by) continue
-    x -= by.x
-    y -= by.y
+    // Turned, its box is another shape.
+    if (by.round) return atRest(element, () => element.getBoundingClientRect())
+    x += by.x
+    y += by.y
   }
-  return x === box.left && y === box.top ? box : new DOMRect(x, y, box.width, box.height)
+  const box = element.getBoundingClientRect()
+  return x === 0 && y === 0 ? box : new DOMRect(box.left - x, box.top - y, box.width, box.height)
 }
+
+/** What is only there to be seen leaving, and all in it. */
+export const LEAVING = '[data-motion-copy], [data-motion-swap="out"]'

@@ -119,9 +119,20 @@ export type SwapRoleSpec = {
   height: Pick<Spring, 'pace'>
   /** How far the old goes and the new comes (px), where one follows the other in some order. */
   shift: number
-  /** The new shows only from this share of its way on, not as soon as the old words would be gone: what it comes back after takes longer. */
+  /** The new shows only from this share of its way on, not as soon as the old words would be gone: what it comes back after takes longer. Under a half, the two are seen at once for a moment. */
   after?: number
+  /** Instead of `shift`, a share of the picture's own width, all the way from one to the other: they go as one thing, both on the same way at the same pace. Along a curve if there is a `pivot`. */
+  sweep?: number
+  /** The new is simply there, underneath, and the old fades off it: for two that are all but the same, so that nothing behind them shows through. */
+  under?: true
+  /** As big as the view: it has a layer of its own while it moves, and moving it paints nothing again. */
+  big?: true
+  /** Changed again sooner than this (ms), and it is one run: the next takes the place of the last as far as that had come, not from nothing. Shorter than it takes to be seen, and none would be. */
+  run?: number
 }
+
+const STEP: Spring = { pace: 0.0135, tail: 0.0105 }
+const WALK = { words: { come: STEP, go: STEP }, height: { pace: 0.0185 }, shift: 0, run: 240, big: true } as const
 
 export const SWAP_ROLES = {
   /** In the bubble that travels: its own words and pace. */
@@ -131,6 +142,7 @@ export const SWAP_ROLES = {
     words: { come: { pace: 0.021, tail: 0.012 }, go: { pace: 0.042, tail: 0.05 } },
     height: { pace: 0.0185 },
     shift: 14,
+    run: 240,
   },
   /** A heading or a label, a line or three, that says where the reader is: quick, and there with what it names. */
   heading: {
@@ -138,6 +150,7 @@ export const SWAP_ROLES = {
     // Out of the way before the new words can be read: a much longer line comes where it stood.
     height: { pace: 0.042 },
     shift: 12,
+    run: 240,
   },
   /** What makes way for a `surface` that opens in its place (`MotionAside`): gone before that can be read, back once it is all but gone. */
   aside: {
@@ -146,6 +159,25 @@ export const SWAP_ROLES = {
     shift: 0,
     after: 0.7,
   },
+  /** A whole picture that makes way for another, or lies down over it (`MotionAside`): it fills the view, so it goes a little slower than words, and the next shows as soon as this one is going. */
+  scene: {
+    words: { come: { pace: 0.019, tail: 0.012 }, go: { pace: 0.028, tail: 0.05 } },
+    height: { pace: 0.0185 },
+    shift: 0,
+    after: 0.15,
+  },
+  /**
+   * A walk over one ground, from one part of it to the next, in four that keep
+   * step. What stands on it goes by, both parts on it seen for a moment; what
+   * is to be read there never two at once; the ground itself stays, and so
+   * does the shade over it.
+   */
+  terrain: { ...WALK, sweep: 0.14, after: 0.05 },
+  signs: { ...WALK, sweep: 0.14, after: 0.42 },
+  ground: { ...WALK, under: true, after: 0 },
+  shade: { ...WALK, after: 0 },
+  /** Laid over what is not to be seen between two pictures: there as fast as the first can go, off only once the other is gone. */
+  cover: { words: { come: { pace: 0.05, tail: 0.05 }, go: { pace: 0.017, tail: 0.012 } }, height: { pace: 0.0185 }, shift: 0, after: 0 },
 } as const satisfies Record<string, SwapRoleSpec>
 
 export type SwapRole = keyof typeof SWAP_ROLES

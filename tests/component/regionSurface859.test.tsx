@@ -128,7 +128,7 @@ describe('星座页上的地面', () => {
     }
     const { container } = render(<Page />)
     act(() => scheduler.advance(100))
-    return { root: container, asked, state: () => location, places: () => [...container.querySelectorAll<HTMLElement>('.planet-surface__place')] }
+    return { root: container, asked, state: () => location, places: () => [...container.querySelectorAll<HTMLElement>('.planet-surface__place:not([data-motion-copy] *)')] }
   }
   const region: LayerTarget = { layer: 'nebula', nebulaId: EQUATIONS }
 

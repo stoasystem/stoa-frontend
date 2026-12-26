@@ -36,7 +36,7 @@ export function islandZoom(root: HTMLElement | null, unitId: string, from: strin
     }
   }
   part(copy.surface)
-  for (const child of ground.querySelectorAll<HTMLElement>('.planet-surface__scroll > div > :not(svg, ol), .planet-map__back')) over.push(child)
+  for (const child of ground.querySelectorAll<HTMLElement>('.planet-surface__scroll > div > :not(.planet-surface__reach), .planet-map__back')) over.push(child)
   const at = { x: island.left - stage.left, y: island.top - stage.top }
   const paint = createPaint()
   let there = false
