@@ -13,7 +13,7 @@ import { subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { islandZoom } from '@/features/starmap/planetMap/islandZoom'
 import type { IslandLink } from '@/features/starmap/planetMap/MapIsland'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
-import { surfacePlanetOf } from '@/features/starmap/surface/themes'
+import { hasIslands } from '@/features/starmap/surface/themes'
 import { pathForTarget } from '@/features/starmap/view/layers'
 import { usePassage } from '@/motion'
 
@@ -25,7 +25,7 @@ export function useIslandLinks(map: StarMap, nebulaId: string, root: RefObject<H
   const passage = usePassage()
   const reduced = usePrefersReducedMotion()
   const subjectId = subjectOfNebula(map, nebulaId)
-  useChapterAhead(surfacePlanetOf(subjectId) === 'saturn' ? { subjectId, topicId: nebulaId } : null)
+  useChapterAhead(hasIslands(subjectId) ? { subjectId, topicId: nebulaId } : null)
   const links = useMemo(() => {
     const here = pathForTarget(subjectId, { layer: 'nebula', nebulaId }) + withoutStar(search)
     return new Map(

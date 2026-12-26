@@ -15,7 +15,7 @@ import { useIslandLinks } from '@/features/starmap/planetMap/useIslandLinks'
 import { currentPlace, regionPlaces, regionProgressById } from '@/features/starmap/regionSurface/regionPlaces'
 import type { SurfaceInput } from '@/features/starmap/surface/geometry/types'
 import { PlanetSurface, type PlanetSurfaceProps } from '@/features/starmap/surface/PlanetSurface'
-import { surfacePlanetOf } from '@/features/starmap/surface/themes'
+import { hasIslands } from '@/features/starmap/surface/themes'
 import { atRest, LEAVING, settleWithin } from '@/motion'
 import '@/features/starmap/regionSurface/regionSurface.css'
 
@@ -70,7 +70,7 @@ export function RegionSurface({ map, nebulaId, order, name, selectedId, showId =
   const currentId = useMemo(() => currentPlace(map, nebulaId), [map, nebulaId])
 
   const subjectId = subjectOfNebula(map, nebulaId)
-  const islands = surfacePlanetOf(subjectId) === 'saturn'
+  const islands = hasIslands(subjectId)
 
   // Not those of the constellation just left, still on their way out.
   const buttons = useCallback(() => [...(rootRef.current?.querySelectorAll<HTMLElement>('.planet-surface__place') ?? [])].filter((button) => !button.closest(LEAVING)), [])

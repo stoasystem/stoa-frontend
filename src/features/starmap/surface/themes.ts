@@ -57,6 +57,11 @@ export function surfacePlanetOf(subjectId: string): SurfacePlanet {
   return SURFACE_PLANETS.find((candidate) => candidate === planet) ?? 'mars'
 }
 
+/** The planets whose places are islands on a map (`planetMap/`), each with its own inside (`chapter/island`). The others keep the old ground. */
+const ISLAND_PLANETS: readonly SurfacePlanet[] = ['saturn']
+
+export const hasIslands = (subjectId: string) => ISLAND_PLANETS.includes(surfacePlanetOf(subjectId))
+
 /** Which of the four each place is. Neighbours differ, along the row and, in rows of two or four, across them. */
 const TURNS = [0, 1, 2, 3, 1, 0, 3, 2]
 

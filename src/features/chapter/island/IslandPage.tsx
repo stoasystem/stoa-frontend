@@ -25,11 +25,15 @@ import { useChapterIntro } from '@/features/chapter/useChapterIntro'
 import { wayBackOf } from '@/features/chapter/wayBack'
 import { regionOfUnit } from '@/features/starmap/constellation/regions'
 import { landformOf } from '@/features/starmap/planetMap/landforms'
+import { surfacePlanetOf } from '@/features/starmap/surface/themes'
 import { useKnowledgeMapQuery } from '@/hooks/practice/useKnowledgeMapQuery'
 import { AppLayout } from '@/layouts/AppLayout'
 import { useAuthStore } from '@/store/authStore'
 
 const NO_STOPS: readonly IslandStop[] = []
+
+/** The planet it is on: its subject's; Saturn's while that is not known. */
+const planetOfUnit = (unitId: string, subjectId = regionOfUnit(unitId)?.subjectId) => (subjectId ? surfacePlanetOf(subjectId) : 'saturn')
 
 /** The same land as the point's island on the map. */
 function useLand(unitId: string) {
@@ -87,7 +91,7 @@ function NoIsland({ unitId, query }: { unitId: string; query: Exclude<ChapterQue
   const back = useWayBack(unitId, null)
   const land = useLand(unitId)
   return (
-    <IslandScene id="" land={land} header={<WayBack {...back} />} stops={NO_STOPS} at={null}>
+    <IslandScene id="" planet={planetOfUnit(unitId)} land={land} header={<WayBack {...back} />} stops={NO_STOPS} at={null}>
       {query.status === 'loading' ? (
         <Notice mood="reading" role="status" words={t('chapter.loading')} />
       ) : query.status === 'error' ? (
@@ -140,6 +144,7 @@ function OwnIsland({ chapter }: { chapter: Chapter }) {
   return (
     <IslandScene
       id={`${ownerId}:${unitId}`}
+      planet={planetOfUnit(unitId, chapter.subjectId)}
       land={land}
       stops={stops}
       at={at}

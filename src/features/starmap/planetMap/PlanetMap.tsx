@@ -23,8 +23,10 @@ import type { PlanetSurfaceProps } from '@/features/starmap/surface/PlanetSurfac
 import { UNTOUCHED } from '@/features/starmap/surface/progress'
 import { useLanding } from '@/features/starmap/surface/useLanding'
 import { MotionSwap } from '@/motion'
+import { surfacePlanetOf } from '@/features/starmap/surface/themes'
 import '@/features/starmap/surface/surface.css'
 import '@/features/starmap/planetMap/planetMap.css'
+import '@/features/starmap/planetMap/planets/colours.css'
 
 export type PlanetMapProps = PlanetSurfaceProps & {
   /** The constellation's name as the header writes it. */
@@ -69,9 +71,11 @@ export function PlanetMap({ subjectId, name, id = name, places, progress, select
   const reduced = usePrefersReducedMotion()
   const landingNow = useLanding(root, landing, onLanded)
   const at = (id: string) => progress[id] ?? UNTOUCHED
+  const planet = surfacePlanetOf(subjectId)
   const phone = layout === 'phone'
   // By value: a parent that builds its places anew on every render does not make the map be worked out again.
   const key = JSON.stringify({
+    planet,
     places: places.map((place) => ({ ...place, lessons: at(place.id).total })),
     width,
     height,
@@ -91,14 +95,14 @@ export function PlanetMap({ subjectId, name, id = name, places, progress, select
   const walk = { id, scroller }
   const Arrow = away === 'up' ? ArrowUp : ArrowDown
   return (
-    <div ref={root} className="planet-surface planet-map" data-surface="sky" data-planet="saturn" data-layout={layout} data-archipelago={geometry.archipelago || undefined} data-landing={landingNow || undefined} data-flying={flying ?? undefined} style={{ width, height }}>
-      {landingNow ? <LandingSpace subjectId={subjectId} planet="saturn" width={width} height={height} phone={phone} /> : null}
+    <div ref={root} className="planet-surface planet-map" data-surface="sky" data-planet={planet} data-layout={layout} data-archipelago={geometry.archipelago || undefined} data-landing={landingNow || undefined} data-flying={flying ?? undefined} style={{ width, height }}>
+      {landingNow ? <LandingSpace subjectId={subjectId} planet={planet} width={width} height={height} phone={phone} /> : null}
       {/* A place reached by keyboard comes to rest clear of the header and of what lies over the foot. */}
       <div ref={scroller} className="planet-surface__scroll" style={{ scrollPaddingTop: Math.min(reserved.top, 72), scrollPaddingBottom: reserved.bottom }}>
         <div style={{ position: 'relative', width, height: geometry.height }}>
           <div className="planet-surface__reach">
             <MotionSwap role="ground" {...walk}>
-              <PlanetSky geometry={geometry} screen={height} phone={phone} />
+              <PlanetSky planet={planet} geometry={geometry} screen={height} phone={phone} />
             </MotionSwap>
             <MotionSwap role="terrain" {...walk}>
               {halo && halo.kind !== 'moon' ? (
@@ -116,6 +120,7 @@ export function PlanetMap({ subjectId, name, id = name, places, progress, select
                 {sites.map((site, i) => (
                   <MapIsland
                     key={site.id}
+                    planet={planet}
                     site={site}
                     name={places[i].name}
                     buildsOn={legs[i - 1]?.kind === 'builds' ? places[i - 1].name : null}

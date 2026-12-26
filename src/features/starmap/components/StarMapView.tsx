@@ -88,7 +88,7 @@ import { MAP_PAGE, setLiveMap, takePicture } from '@/features/starmap/liveMap'
 import { hasGround } from '@/features/starmap/regionSurface/regionPlaces'
 import { RegionSurface, type RegionSurfaceHandle } from '@/features/starmap/regionSurface/RegionSurface'
 import { routeProgress } from '@/features/starmap/routes/subjectRoutes'
-import { surfacePlanetOf } from '@/features/starmap/surface/themes'
+import { hasIslands } from '@/features/starmap/surface/themes'
 import { SurfaceLegend } from '@/features/starmap/regionSurface/SurfaceLegend'
 import { groundLayout, groundReserve } from '@/features/starmap/regionSurface/groundReserve'
 import { MotionAside, MotionGlide, MotionSwap, settledBox, usePassagePage } from '@/motion'
@@ -1292,7 +1292,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // 换星座的导航：近景里一直在；滚轮放得更近、没打开星卡时也留着（手机只在第 2 级）。
   // 落在星球上时宽屏一直在：地面给它留了位置，开不开星卡都不动。
   // Each small planet on the subject's page is a planet of its own, and this is its map: no constellation's name on it, no list or strip of others. Another is chosen back on that page.
-  const islands = groundId !== null && surfacePlanetOf(subjectOfNebula(map, groundId)) === 'saturn'
+  const islands = groundId !== null && hasIslands(subjectOfNebula(map, groundId))
   const navUp = !islands && (level === 2 || (wide && level === 3 && (surfaceUp || !currentStar)))
   // Sent to a star from Ask (#487): its card takes the focus as it opens. The
   // card may be swapped once the stage has its size (the phone's sheet for the

@@ -8,16 +8,18 @@ import { Check, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Murmi } from '@/components/brand/Murmi'
-import { Landform } from '@/features/starmap/planetMap/art/Landforms'
+import { Landform } from '@/features/starmap/planetMap/art/Landform'
 import { isle } from '@/features/starmap/planetMap/art/tone'
 import { MOST_SEGMENTS } from '@/features/starmap/planetMap/mapLayout'
 import type { IslandSite } from '@/features/starmap/planetMap/mapSites'
 import { asleep, lookOf } from '@/features/starmap/planetMap/mapState'
 import type { PlaceProgress } from '@/features/starmap/surface/progress'
+import type { SurfacePlanet } from '@/features/starmap/surface/themes'
 
 export type IslandLink = { to: string; state: unknown; onClick: (event: MouseEvent) => void }
 
 type MapIslandProps = {
+  planet: SurfacePlanet
   site: IslandSite
   name: string
   /** The place before it, where it builds on that one. */
@@ -52,7 +54,7 @@ function Segments({ site, progress: { done, total }, gap }: { site: IslandSite; 
   )
 }
 
-export const MapIsland = memo(function MapIsland({ site, name, buildsOn, scale, phone, progress, chosen, current, awaited, learned, arrived, link, onSelect }: MapIslandProps) {
+export const MapIsland = memo(function MapIsland({ planet, site, name, buildsOn, scale, phone, progress, chosen, current, awaited, learned, arrived, link, onSelect }: MapIslandProps) {
   const { t } = useTranslation('starmap')
   const { label, island, murmi, x, y, kind } = site
   const look = lookOf(progress, current)
@@ -72,7 +74,7 @@ export const MapIsland = memo(function MapIsland({ site, name, buildsOn, scale, 
       <svg className="planet-map__isle" data-asleep={asleep(progress, current && !awaited) || undefined} data-landform={kind} width="1" height="1" fill="none" aria-hidden="true" focusable="false" style={{ left: x - box.left, top: y - box.top }}>
         <g className="planet-map__lift">
           <g transform={`scale(${scale})`}>
-            <Landform kind={kind} />
+            <Landform planet={planet} kind={kind} />
           </g>
         </g>
       </svg>

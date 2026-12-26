@@ -6,7 +6,6 @@
 import { useId, type ReactNode } from 'react'
 import { At, ink } from '@/features/chapter/island/drawings'
 import type { IslandGeometry } from '@/features/chapter/island/geometry'
-import type { Land } from '@/features/chapter/island/lands'
 import { Boat, Cactus, Pine, RainCloud, SnowPeak, Volcano } from '@/features/starmap/islands/scenery'
 import { moved, outline, polygon, type Vertex } from '@/features/starmap/islands/shape'
 
@@ -72,31 +71,40 @@ function Crater({ x, y, w, h }: Spot) {
   )
 }
 
-/** `clip`: the id of the land's own outline, for what comes in over its edge. */
-export function Landforms({ land, geometry, clip }: { land: Land; geometry: IslandGeometry; clip: string }) {
-  const id = useId()
-  const spots = geometry.landforms
-  const { back } = geometry
-  const [first, second, third] = spots
-  const on = (children: ReactNode) => <g clipPath={`url(#${clip})`}>{children}</g>
-  const each = (draw: (spot: Spot, i: number) => ReactNode) => spots.map((spot, i) => <g key={i}>{draw(spot, i)}</g>)
-  switch (land) {
-    case 'dunes':
-      return (
-        <>
-          {each((spot) => <Dune {...spot} />)}
-          <At x={(first.x + second.x) / 2 + first.w * 0.35} y={first.y + first.h * 0.1} scale={first.h / 130}><Cactus /></At>
-        </>
-      )
-    case 'ice':
-      return each((spot) => <Mountain {...spot} />)
-    case 'sea':
-      return on([first, third].filter(Boolean).map((spot, i) => <Bay key={i} spot={spot} top={back.y0} id={`${id}bay${i}`} />))
-    case 'volcano':
-      return [first, third ?? second].map(({ x, y, w, h }, i) => <At key={i} x={x} y={y} scale={Math.min(w / 100, h / 96) * (i ? 0.8 : 1)}><Volcano /></At>)
-    case 'cloud':
-      return each(({ x, y, w, h }) => <At x={x} y={y} scale={Math.min(w / 116, h / 150)}><RainCloud lit={ink('form')} dim={ink('form-shade')} /></At>)
-    case 'moon':
-      return each((spot) => <Crater {...spot} />)
+/** What a land draws along its back. `clip`: the id of the land's own outline, for what comes in over its edge. */
+export type InsideProps = { geometry: IslandGeometry; clip: string }
+
+const each = (draw: (spot: Spot, i: number) => ReactNode) =>
+  function Each({ geometry }: InsideProps) {
+    return geometry.landforms.map((spot, i) => <g key={i}>{draw(spot, i)}</g>)
   }
+
+function Dunes({ geometry: { landforms } }: InsideProps) {
+  const [first, second] = landforms
+  return (
+    <>
+      {landforms.map((spot, i) => <Dune key={i} {...spot} />)}
+      <At x={(first.x + second.x) / 2 + first.w * 0.35} y={first.y + first.h * 0.1} scale={first.h / 130}><Cactus /></At>
+    </>
+  )
+}
+
+function Bays({ geometry: { landforms, back }, clip }: InsideProps) {
+  const id = useId()
+  const [first, , third] = landforms
+  return <g clipPath={`url(#${clip})`}>{[first, third].filter(Boolean).map((spot, i) => <Bay key={i} spot={spot} top={back.y0} id={`${id}bay${i}`} />)}</g>
+}
+
+function Volcanoes({ geometry: { landforms } }: InsideProps) {
+  const [first, second, third] = landforms
+  return [first, third ?? second].map(({ x, y, w, h }, i) => <At key={i} x={x} y={y} scale={Math.min(w / 100, h / 96) * (i ? 0.8 : 1)}><Volcano /></At>)
+}
+
+export const SATURN_INSIDE: Record<string, (props: InsideProps) => ReactNode> = {
+  dunes: Dunes,
+  ice: each((spot) => <Mountain {...spot} />),
+  sea: Bays,
+  volcano: Volcanoes,
+  cloud: each(({ x, y, w, h }) => <At x={x} y={y} scale={Math.min(w / 116, h / 150)}><RainCloud lit={ink('form')} dim={ink('form-shade')} /></At>),
+  moon: each((spot) => <Crater {...spot} />),
 }
