@@ -184,7 +184,7 @@ const passage = usePassage()
 usePassagePage('chapter', rootRef)
 ```
 
-- **场景（`PassageScene`）由功能自己写**，放在 `features` 里，只负责「进度是 p 时画成什么样」：`frame(p, presence)`。出发时返回 `null` 就是没有可演的，页面直接出现。例：`src/features/chapter/flight/flight.ts`。
+- **场景（`PassageScene`）由功能自己写**，放在 `features` 里，只负责「进度是 p 时画成什么样」：`frame(p, presence)`。出发时返回 `null` 就是没有可演的，页面直接出现。例：`src/features/chapter/flight/flight.ts`；没有东西要飞、只是朝一处放大的，看 `src/features/starmap/planetMap/islandZoom.ts`。
 - **`endAt(path)`** 说一个地址是哪一端；`'aside'` 是两端之外、但还会回来的页面（章节里的某一课）；`null` 就此作废。浏览器的后退、前进靠它反向，不用另接。
 - **目的页面还没好**：`reach` 返回现在能走到哪儿，先飞到那里停着，不耗帧；页面每次渲染（`usePassagePage`）会再问一次。`patience` 是最多等多久，超过就淡出、露出真页面；要一直等到页面自己开口，返回 `Infinity`。
 - **离开的页面**在卸载前会收到 `leaving`，这时用 `takeCopy` 留一份静止副本；画布的内容副本里没有，要自己拷位图，只在出发时拷一次。
@@ -223,7 +223,9 @@ igniteWords('star', now - at) // 旁边那句话的不透明度
 - 在 `useLayoutEffect` 里开始，否则会先闪一下完成的画面。`canPlay()` 为假（jsdom、后台标签）或减弱动效时不要播，直接算完成。
 - 要停在某一刻截图：`getAnimations()` 里 `id` 是角色名的，全部 `pause()` 再设同一个 `currentTime`。
 
-之后还轻轻动着的小东西（交通工具起伏）用 `keepMoving('bob', elements)`，参数在 `IDLE_ROLES`；页面隐藏时它自己停，减弱动效时不要调用。它是常驻动效，占 `ATTN_MAX_LIVE` 的一个名额。
+土星地图上刚学会一处时用的是 `hop`（打勾，火箭飞下一段），规矩相同；到站后的事放在 `onEnd` 里（`src/features/starmap/planetMap/useMapMotion.ts`）。
+
+之后还轻轻动着的小东西（交通工具起伏 `bob`，土星地图的海波 `ripple`、风暴 `storm`、云 `drift`、火箭 `hover`）用 `keepMoving('bob', elements)`，参数在 `IDLE_ROLES`；页面隐藏时它自己停，减弱动效时不要调用。它是常驻动效，占 `ATTN_MAX_LIVE` 的一个名额。
 
 例子：`src/features/starmap/surface/useLanding.ts`（计时、跳过）、`LandingScene.tsx`（分开的图）。
 
