@@ -42,6 +42,16 @@ export function subjectOfStar(sky: Pick<KnowledgeMapResponse, 'stars' | 'nebulae
   return (star && sky?.nebulae.find((nebula) => nebula.topicId === star.nebulaId)?.subjectId) || null
 }
 
+/** The subject and topic a star belongs to, which name its chapter's roadmap; null when the sky does not hold it. */
+export function placeOfStar(
+  sky: Pick<KnowledgeMapResponse, 'stars' | 'nebulae'> | undefined,
+  unitId: string,
+): { subjectId: string; topicId: string } | null {
+  const topicId = sky?.stars.find((candidate) => candidate.unitId === unitId)?.nebulaId
+  const subjectId = subjectOfStar(sky, unitId)
+  return topicId && subjectId ? { subjectId, topicId } : null
+}
+
 /**
  * The stars around `around` in `subjectId` (around null: where the student
  * last practised in that subject). Nothing is read without a subject.

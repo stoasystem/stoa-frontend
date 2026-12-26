@@ -2,13 +2,12 @@
  * A knowledge point's chapter: its lessons in order, and how far the student
  * is (#13 point 1, #50).
  *
- * The route carries only the unit id. The curriculum catalog
- * (`GET /practice/curriculum/catalog`) says which subject and topic the unit
- * belongs to, and the topic's roadmap (`GET /practice/:subject/:topic/roadmap`)
- * gives the unit's lessons with this student's status for each. Both calls
- * exist today; nothing here changes their contract. When the star map's read
- * model lands (#48) it may carry the chapter itself, and this can read it
- * from there instead.
+ * The route carries only the unit id. The sky says which subject and topic
+ * the unit belongs to, and the topic's roadmap
+ * (`GET /practice/:subject/:topic/roadmap`) gives the unit's lessons with this
+ * student's status for each. The curriculum catalog says the topic too, but is
+ * about 1 MB: it is asked only while no sky places the point, because the sky
+ * has not arrived, cannot be read or does not hold it (stoa-backend#844).
  *
  * Whether the knowledge point is lit, and which points it builds on are not
  * lit yet, is the star map's to say (`GET /practice/knowledge-map`), not the
@@ -30,7 +29,7 @@ import type { KnowledgeSkill, LearningState } from '@/features/starmap/model/sta
 import { useCurriculumCatalogQuery } from '@/hooks/practice/useCurriculumCatalogQuery'
 import { unlitPrerequisiteIdsOf } from '@/features/starmap/readModelSource'
 import { useKnowledgeMapQuery } from '@/hooks/practice/useKnowledgeMapQuery'
-import { subjectOfStar, useKnowledgeMapStarsQuery } from '@/hooks/practice/useKnowledgeMapStars'
+import { placeOfStar, useKnowledgeMapStarsQuery } from '@/hooks/practice/useKnowledgeMapStars'
 import { usePracticeRoadmapQuery } from '@/hooks/practice/usePracticeRoadmapQuery'
 import type { KnowledgeMapPracticeSet, RoadmapLessonStatus } from '@/types/practice'
 
@@ -118,25 +117,27 @@ export type ChapterOptions = {
 }
 
 export function useChapter(unitId: string | undefined, { waitForSkills = false }: ChapterOptions = {}): ChapterQuery {
-  const catalogQuery = useCurriculumCatalogQuery()
+  const skyQuery = useKnowledgeMapQuery()
+  const sky = skyQuery.data
+  const inSkyAt = unitId ? placeOfStar(sky, unitId) : null
+  const catalogQuery = useCurriculumCatalogQuery({ enabled: Boolean(unitId) && !inSkyAt })
   const catalog = catalogQuery.data
-  const unit = catalog?.units.find((candidate) => candidate.id === unitId)
-  const roadmapQuery = usePracticeRoadmapQuery(unit?.subjectId, unit?.topicId)
+  const place = inSkyAt ?? catalog?.units.find((candidate) => candidate.id === unitId)
+  const subjectId = place?.subjectId
+  const topicId = place?.topicId
+  const roadmapQuery = usePracticeRoadmapQuery(subjectId, topicId)
   const roadmap = roadmapQuery.data
   // The parts each query is read for, not the query objects: those are new
   // on every render, which would rebuild the chapter every time.
   const { isLoading: catalogLoading, isError: catalogFailed, refetch: refetchCatalog } = catalogQuery
   const { isLoading: roadmapLoading, refetch: refetchRoadmap } = roadmapQuery
-  const skyQuery = useKnowledgeMapQuery()
   // Waited for on the first read only: a sky that failed once goes back to
   // pending on every refetch (an answer asks for one), and the stage would
   // take the exercise away each time.
   const skyLoading = skyQuery.isLoading && skyQuery.errorUpdateCount === 0
-  const sky = skyQuery.data
   const skeleton = sky?.view === 'skeleton'
   // In the point's own galaxy: the backend finds `around` only in the subject it is asked about.
-  const subjectId = (unitId && subjectOfStar(sky, unitId)) || unit?.subjectId || null
-  const aroundQuery = useKnowledgeMapStarsQuery(subjectId, unitId ?? null, { enabled: Boolean(unitId) && skeleton })
+  const aroundQuery = useKnowledgeMapStarsQuery(subjectId ?? null, unitId ?? null, { enabled: Boolean(unitId) && skeleton })
   // Waited for once, like the sky, and only when asked to; a refusal leaves the point to the sky.
   const aroundLoading = waitForSkills && aroundQuery.isLoading && aroundQuery.errorUpdateCount === 0
   const full = aroundQuery.data?.stars.find((candidate) => candidate.unitId === unitId)
@@ -159,21 +160,20 @@ export function useChapter(unitId: string | undefined, { waitForSkills = false }
 
   return useMemo<ChapterQuery>(() => {
     if (!unitId) return { status: 'missing' }
-    if (catalogLoading) return { status: 'loading' }
     // A chapter already read stays when a read in the background fails
     // (finishing a lesson reads every practice query again): only a catalog
     // or roadmap that never arrived is an error (#417).
-    if (catalogFailed && !catalog) return { status: 'error', retry: () => void refetchCatalog() }
-    if (!unit) return { status: 'missing' }
+    if (!subjectId || !topicId) {
+      if (catalogLoading || skyLoading) return { status: 'loading' }
+      if (catalogFailed && !catalog) return { status: 'error', retry: () => void refetchCatalog() }
+      return { status: 'missing' }
+    }
     if (roadmapLoading || skyLoading || aroundLoading) return { status: 'loading' }
     if (!roadmap) return { status: 'error', retry: () => void refetchRoadmap() }
     const roadmapUnit = roadmap.units.find((candidate) => candidate.id === unitId)
     if (!roadmapUnit) return { status: 'missing' }
 
-    const inCatalog = new Map(
-      (catalog?.lessons ?? []).filter((lesson) => lesson.unitId === unitId).map((lesson) => [lesson.id, lesson] as const),
-    )
-    const hasCore = roadmapUnit.lessons.some((lesson) => !inCatalog.get(lesson.id)?.extension)
+    const hasCore = roadmapUnit.lessons.some((lesson) => !lesson.extension)
     const lessons = [...roadmapUnit.lessons]
       .sort((a, b) => a.order - b.order)
       .map<ChapterLesson>((lesson) => ({
@@ -182,17 +182,17 @@ export function useChapter(unitId: string | undefined, { waitForSkills = false }
         order: lesson.order,
         status: lesson.status === 'locked' ? 'available' : lesson.status,
         estimatedMinutes: lesson.estimatedMinutes,
-        exerciseCount: inCatalog.get(lesson.id)?.exerciseCount ?? lesson.challengeCount,
-        ...(hasCore && inCatalog.get(lesson.id)?.extension ? { extension: true as const } : {}),
+        exerciseCount: lesson.challengeCount,
+        ...(hasCore && lesson.extension ? { extension: true as const } : {}),
       }))
     const core = coreLessonsOf(lessons)
     return {
       status: 'ready',
       chapter: {
         unitId,
-        title: roadmapUnit.title || unit.title,
-        subjectId: unit.subjectId,
-        topicId: unit.topicId,
+        title: roadmapUnit.title,
+        subjectId,
+        topicId,
         lessons,
         done: core.filter((lesson) => lesson.status === 'completed').length,
         total: core.length,
@@ -202,7 +202,7 @@ export function useChapter(unitId: string | undefined, { waitForSkills = false }
         practiceSets: practiceSets ?? [],
       },
     }
-  }, [unitId, unit, catalog, catalogLoading, catalogFailed, refetchCatalog, roadmap, roadmapLoading, refetchRoadmap, skyLoading, aroundLoading, starState, unmetExercises, unlitPrerequisites, skills, practiceSets])
+  }, [unitId, subjectId, topicId, catalog, catalogLoading, catalogFailed, refetchCatalog, roadmap, roadmapLoading, refetchRoadmap, skyLoading, aroundLoading, starState, unmetExercises, unlitPrerequisites, skills, practiceSets])
 }
 
 /** `/chapter/:unitId` and `/chapter/:unitId/:lessonId`, each segment encoded once. */
