@@ -1,6 +1,6 @@
 /*
  * What moves on Saturn's map (stoa-frontend#859), all of it played by
- * `src/motion`: the sea, the storm, the clouds and the rocket while their
+ * `src/motion`: the sea, the clouds and the rocket while their
  * island is on screen, and the rocket's flight once a place has been learned.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
@@ -9,7 +9,7 @@ import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersRed
 import type { PlaceProgress } from '@/features/starmap/surface/progress'
 import { canPlay, keepMoving, playSequence } from '@/motion'
 
-type Idle = 'ripple' | 'storm' | 'drift' | 'hover'
+type Idle = 'ripple' | 'drift' | 'hover'
 
 /** `shape`: another one, other elements. */
 export function useIdle(root: RefObject<HTMLElement | null>, on: boolean, shape: unknown) {

@@ -234,7 +234,7 @@ igniteWords('star', now - at) // 旁边那句话的不透明度
 
 土星地图上刚学会一处时用的是 `hop`（打勾，火箭飞下一段），规矩相同；到站后的事放在 `onEnd` 里（`src/features/starmap/planetMap/useMapMotion.ts`）。
 
-之后还轻轻动着的小东西（交通工具起伏 `bob`，土星地图的海波 `ripple`、风暴 `storm`、云 `drift`、火箭 `hover`）用 `keepMoving('bob', elements)`，参数在 `IDLE_ROLES`；页面隐藏时它自己停，减弱动效时不要调用。它是常驻动效，占 `ATTN_MAX_LIVE` 的一个名额。
+之后还轻轻动着的小东西（交通工具起伏 `bob`，土星地图的海波 `ripple`、云 `drift`、火箭 `hover`）用 `keepMoving('bob', elements)`，参数在 `IDLE_ROLES`；页面隐藏时它自己停，减弱动效时不要调用。它是常驻动效，占 `ATTN_MAX_LIVE` 的一个名额。
 
 小岛里（#859）用同一套：进岛 `islandEnter`，学完一课回来 `islandStep`（石头变金、路往前铺、Murmi 走过去，起点由 `--from-x` / `--from-y` 给出），常驻的 `afoot`（当前石头和 Murmi）与 `ripple`（水纹）。调用处是 `src/features/chapter/island/useIslandMotion.ts`。
 
