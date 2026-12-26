@@ -41,7 +41,7 @@ test('the last lesson done: every stone is gold, Murmi is at the rocket, and the
   await page.getByRole('button', { name: 'Finish lesson' }).click()
   await page.locator(`a[href="${CHAPTER}"]`).last().click()
   await expect(page.locator('[data-isle-stop][data-state="done"]')).toHaveCount(2)
-  await expect(page.locator('[data-isle-murmi="2"]')).toBeVisible()
+  await expect(page.locator('[data-isle-murmi="2"] .isle-murmi__figure')).toBeVisible()
   await page.locator('[data-isle-goal]').click()
   await expect(page).toHaveURL('/map/math/fractions')
 })

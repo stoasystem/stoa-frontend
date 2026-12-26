@@ -145,6 +145,12 @@ export function RegionSurface({ map, nebulaId, name, selectedId, showId = null, 
 
   // The way in shows where to go on, a choice its place, clear of the card and the sheet. Letting go of one moves nothing.
   const shownRegion = useRef<string | null>(null)
+  // Whether where to go on stood clear when last looked: it does so still where something new lies over the foot (on Saturn's map it is low down).
+  const currentClear = useRef(false)
+  const lookAtCurrent = useCallback(() => {
+    const spot = now.current.currentId ? locate(now.current.currentId) : null
+    currentClear.current = spot !== null && !spot.hidden
+  }, [locate])
   const sight = selectedId ?? showId
   useLayoutEffect(() => {
     const scroller = rootRef.current?.querySelector('.planet-surface__scroll')
@@ -152,9 +158,10 @@ export function RegionSurface({ map, nebulaId, name, selectedId, showId = null, 
     const arriving = shownRegion.current !== nebulaId
     shownRegion.current = nebulaId
     if (arriving) scroller.scrollTop = 0
-    const id = sight ?? (arriving ? now.current.currentId : null)
-    if (id) buttonOf(id)?.scrollIntoView?.({ block: 'nearest', behavior: arriving || reducedMotion ? 'auto' : 'smooth' })
-  }, [nebulaId, sight, width, height, reserved.top, reserved.bottom, reducedMotion, buttonOf])
+    const id = sight ?? (arriving || (islands && currentClear.current) ? now.current.currentId : null)
+    if (id) buttonOf(id)?.scrollIntoView?.({ block: 'nearest', behavior: arriving || sight === null || reducedMotion ? 'auto' : 'smooth' })
+    lookAtCurrent()
+  }, [nebulaId, sight, width, height, reserved.top, reserved.bottom, reducedMotion, buttonOf, islands, lookAtCurrent])
 
   // Bubbles and the lighting moment ask again where their star is whenever the ground moved.
   useEffect(() => {
@@ -162,10 +169,13 @@ export function RegionSurface({ map, nebulaId, name, selectedId, showId = null, 
   }, [nebulaId, width, height, reserved.top, reserved.right, reserved.bottom])
   useEffect(() => {
     const scroller = rootRef.current?.querySelector('.planet-surface__scroll')
-    const moved = () => now.current.onMoved?.()
+    const moved = () => {
+      lookAtCurrent()
+      now.current.onMoved?.()
+    }
     scroller?.addEventListener('scroll', moved, { passive: true })
     return () => scroller?.removeEventListener('scroll', moved)
-  }, [])
+  }, [lookAtCurrent])
 
   // A press by key or by a screen reader has no pointer clicks to count.
   const byKey = useRef(false)

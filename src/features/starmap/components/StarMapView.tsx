@@ -1345,9 +1345,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     observer?.observe(nav)
     return () => observer?.disconnect()
   }, [surfaceUp, navUp, zoneId, stageSize])
-  // On Saturn's map a place leads into its chapter, so a card is there only when an address opened it: without one the map has its column too.
+  // On Saturn's map a place leads into its chapter, so a card is there only when an address opened it: without one the map has its column too. Not while Murmi shows round: its next step opens the card, and the ringed island stays put.
   const islands = groundId !== null && surfacePlanetOf(subjectOfNebula(map, groundId)) === 'saturn'
-  const cardColumn = islands && target.layer !== 'star' ? 0 : stageSize.card
+  const cardColumn = islands && target.layer !== 'star' && !guided ? 0 : stageSize.card
   const reserved = useMemo(
     () => groundReserve({ wide, header: topLine, card: cardColumn, nav: navReach, bottomInset: stageSize.bottomInset, guide: guideRoom }),
     [wide, topLine, cardColumn, stageSize.bottomInset, navReach, guideRoom],
