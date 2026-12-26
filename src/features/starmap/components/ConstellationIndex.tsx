@@ -1,15 +1,15 @@
 /*
  * 卡 138 D：当前学科的星座列表。卡 138 补起没有单独的「星座」按钮：星座名旁的 ▾ 打开它——
  * 学科第 1 级是正中星座上方的标题，星座近景是右上角「你在哪」的标题。星座名连同 ▾ 是一个按钮，
- * 再点、Esc 或点在外面收起（Esc 把焦点还给它）。按分区列出每座的名字、星座名、已点亮/总数与进度条，
+ * 再点、Esc 或点在外面收起（Esc 把焦点还给它）。按航线、按编号的次序（#859）列出每座的名字、星座名、已点亮/总数与进度条，
  * 当前那座高亮；点一项交给 onJump 跳到那座。宽屏是标题下方的面板（居中或靠右），手机是全宽面板。
  */
 import { ChevronDown } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Fraction } from '@/components/common/Numerals'
-import { subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import type { StarMap } from '@/features/starmap/model/starMap'
+import { routeProgress } from '@/features/starmap/routes/subjectRoutes'
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { cn } from '@/lib/utils'
 
@@ -37,23 +37,6 @@ export type ConstellationIndexProps = {
 /** Between the open list's bottom and Ask's docked composer, CSS px (STAR_CARD_PLACE.bottom's 12). */
 export const INDEX_COMPOSER_GAP = 12
 
-type Sector = { sector: string; nameKey: string; rows: RegionProgress[] }
-
-/**
- * 按分区分组，组按首次出现的次序、组内按重组表顺序；没有星的区不列。
- * 一个分区的星座在表里不一定挨着（按依赖排时会交错），所以按分区收拢，不按相邻收拢——否则同一分区出现两次。
- */
-export function indexSectors(map: Pick<StarMap, 'stars'>, subjectId: string): Sector[] {
-  const sectors = new Map<string, Sector>()
-  for (const row of subjectRegionProgress(map, subjectId)) {
-    if (row.total === 0) continue
-    const sector = sectors.get(row.region.sector)
-    if (sector) sector.rows.push(row)
-    else sectors.set(row.region.sector, { sector: row.region.sector, nameKey: row.region.sectorNameKey, rows: [row] })
-  }
-  return [...sectors.values()]
-}
-
 export function ConstellationIndex({ map, subjectId, subjectName, wide, currentRegionId, onJump, name, title, after, align = 'end', className, rowClassName }: ConstellationIndexProps) {
   const { t } = useTranslation('starmap')
   const [open, setOpen] = useState(false)
@@ -64,7 +47,7 @@ export function ConstellationIndex({ map, subjectId, subjectName, wide, currentR
   const [room, setRoom] = useState<number | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
-  const sectors = useMemo(() => indexSectors(map, subjectId), [map, subjectId])
+  const routes = useMemo(() => routeProgress(map, subjectId), [map, subjectId])
 
   useLayoutEffect(() => {
     const panel = panelRef.current
@@ -103,7 +86,7 @@ export function ConstellationIndex({ map, subjectId, subjectName, wide, currentR
     />
   )
   // 没有可列的星座：标题照写，不带 ▾。
-  if (sectors.length === 0)
+  if (routes.length === 0)
     return (
       <div data-starmap-index className={className}>
         <div className={cn('flex min-w-0 max-w-full items-center', rowClassName)}>{title}</div>
@@ -163,13 +146,16 @@ export function ConstellationIndex({ map, subjectId, subjectName, wide, currentR
         )}
       >
         <h2 className="m-0 px-3 pt-2 pb-1 t-title-3">{t('index138.label', { subject: subjectName })}</h2>
-        {sectors.map((sector) => (
-          <section key={sector.sector} aria-label={t(sector.nameKey)} className="pb-1">
-            <h3 aria-hidden="true" className="m-0 px-3 pt-3 pb-1 t-eyebrow">
-              {t(sector.nameKey)}
-            </h3>
+        {/* 只有一条航线的学科（物理）没有航线名，不写小标题。 */}
+        {routes.map(({ route, rows }) => (
+          <section key={route.id} aria-label={route.nameKey ? t(route.nameKey) : subjectName} className="pb-1">
+            {route.nameKey && (
+              <h3 aria-hidden="true" className="m-0 px-3 pt-3 pb-1 t-eyebrow">
+                {t(route.nameKey)}
+              </h3>
+            )}
             <ul className="m-0 flex list-none flex-col p-0">
-              {sector.rows.map((row) => {
+              {rows.map((row) => {
                 const here = row.region.regionId === currentRegionId
                 const name = t(row.region.nameKey)
                 const share = row.total > 0 ? row.lit / row.total : 0

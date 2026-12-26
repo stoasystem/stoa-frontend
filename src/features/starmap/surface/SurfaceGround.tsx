@@ -3,7 +3,7 @@ import { memo, useId } from 'react'
 import { Cloud, Put, tone } from '@/features/starmap/surface/art/bits'
 import { CRAFTS } from '@/features/starmap/surface/art/crafts'
 import { Sandbar, SCENERY } from '@/features/starmap/surface/art/scenery'
-import type { LandShape, SurfaceGeometry } from '@/features/starmap/surface/geometry/types'
+import type { LandShape, SurfaceGeometry, Vehicle } from '@/features/starmap/surface/geometry/types'
 import { cliffOf } from '@/features/starmap/surface/surfaceGeometry'
 import { THEMES, type SurfacePlanet } from '@/features/starmap/surface/themes'
 
@@ -17,7 +17,7 @@ const BANDS: Record<SurfacePlanet, readonly (readonly [from: number, wide: numbe
 
 type GroundProps = { planet: SurfacePlanet; geometry: SurfaceGeometry }
 
-function Land({ planet, land, grain }: { planet: SurfacePlanet; land: LandShape; grain: number }) {
+export const Land = memo(function Land({ planet, land, grain }: { planet: SurfacePlanet; land: LandShape; grain: number }) {
   const cliff = cliffOf(grain)
   const props = land.scenery.map((prop) => (
     <Put key={`${prop.x} ${prop.y}`} x={prop.x} y={prop.y} scale={prop.scale}>
@@ -58,9 +58,10 @@ function Land({ planet, land, grain }: { planet: SurfacePlanet; land: LandShape;
       {props}
     </>
   )
-}
+})
 
-export const SurfaceGround = memo(function SurfaceGround({ planet, geometry }: GroundProps) {
+/** `only`: one layer of it. While landing the land is between them, on its way up. */
+export const SurfaceGround = memo(function SurfaceGround({ planet, geometry, only }: GroundProps & { only?: 'sea' | 'tufts' | 'night' }) {
   const clip = `ground-${useId().replace(/\W/g, '')}`
   const { width, height, grain, horizon, water, lands, sandbars, texture } = geometry
   const phone = grain < 1
@@ -69,58 +70,73 @@ export const SurfaceGround = memo(function SurfaceGround({ planet, geometry }: G
   const [lightX, lightY, light] = phone ? [160 * across, 150, 420 * across] : [450 * across, 250, 1010 * across]
   return (
     <g data-part="ground">
-      <path d={horizon.far} fill={tone('ridge-far')} />
-      <path d={horizon.near} fill={tone('ridge-near')} />
+      {only && only !== 'sea' ? null : (
+        <>
+          <path d={horizon.far} fill={tone('ridge-far')} />
+          <path d={horizon.near} fill={tone('ridge-near')} />
+        </>
+      )}
       <clipPath id={clip}>
         <circle cx={horizon.x} cy={horizon.y} r={horizon.r} />
       </clipPath>
       <g clipPath={`url(#${clip})`}>
-        <rect width={width} height={height} fill={tone('sea')} />
-        {BANDS[planet].map(([from, wide, colour]) => (
-          <circle key={from} cx={horizon.x} cy={horizon.y} r={horizon.r - (from + wide / 2) * grain} stroke={tone(colour)} strokeWidth={wide * grain} />
-        ))}
-        {water.lagoon ? (
+        {only && only !== 'sea' ? null : (
           <>
-            <path d={water.lagoonFar ?? ''} fill={tone('shelf-far')} />
-            <path data-part="lagoon" d={water.lagoon} fill={tone('lagoon')} stroke={tone('paper')} strokeWidth={3 * grain} strokeDasharray={`${34 * grain} ${12 * grain} ${9 * grain} ${18 * grain}`} />
+            <rect width={width} height={height} fill={tone('sea')} />
+            {BANDS[planet].map(([from, wide, colour]) => (
+              <circle key={from} cx={horizon.x} cy={horizon.y} r={horizon.r - (from + wide / 2) * grain} stroke={tone(colour)} strokeWidth={wide * grain} />
+            ))}
+            {water.lagoon ? (
+              <>
+                <path d={water.lagoonFar ?? ''} fill={tone('shelf-far')} />
+                <path data-part="lagoon" d={water.lagoon} fill={tone('lagoon')} stroke={tone('paper')} strokeWidth={3 * grain} strokeDasharray={`${34 * grain} ${12 * grain} ${9 * grain} ${18 * grain}`} />
+              </>
+            ) : (
+              <path d={water.shelfFar} fill={tone('shelf-far')} />
+            )}
+            <path d={water.shelf} fill={tone(water.lagoon ? 'lagoon-shelf' : 'shelf')} />
+            {sandbars.map((bar) => (
+              <Put key={`${bar.x} ${bar.y}`} x={bar.x} y={bar.y} scale={bar.scale}>
+                <Sandbar art={bar.art} planet={planet} />
+              </Put>
+            ))}
+            {water.foam ? <path d={water.foam} stroke={tone('paper')} strokeWidth={2.4 * grain} strokeDasharray={`${22 * grain} ${9 * grain} ${6 * grain} ${11 * grain}`} opacity="0.6" /> : null}
+            <path d={texture.sea} stroke={tone('wave')} strokeWidth={2.2 * grain} />
           </>
-        ) : (
-          <path d={water.shelfFar} fill={tone('shelf-far')} />
         )}
-        <path d={water.shelf} fill={tone(water.lagoon ? 'lagoon-shelf' : 'shelf')} />
-        {sandbars.map((bar) => (
-          <Put key={`${bar.x} ${bar.y}`} x={bar.x} y={bar.y} scale={bar.scale}>
-            <Sandbar art={bar.art} planet={planet} />
-          </Put>
-        ))}
-        {water.foam ? <path d={water.foam} stroke={tone('paper')} strokeWidth={2.4 * grain} strokeDasharray={`${22 * grain} ${9 * grain} ${6 * grain} ${11 * grain}`} opacity="0.6" /> : null}
-        <path d={texture.sea} stroke={tone('wave')} strokeWidth={2.2 * grain} />
-        {lands.map((land, i) => (
+        {only ? null : lands.map((land, i) => (
           <g key={i} data-part="land">
             <Land planet={planet} land={land} grain={grain} />
           </g>
         ))}
-        <path d={texture.land} stroke={tone('tuft')} strokeWidth={2 * grain} />
-        <path
-          d={`M0 0H${width}V${height}H0ZM${lightX - light} ${lightY}a${light} ${light} 0 1 0 ${2 * light} 0a${light} ${light} 0 1 0 ${-2 * light} 0Z`}
-          fill={tone('shade')}
-          fillRule="evenodd"
-          opacity="0.16"
-        />
+        {only && only !== 'tufts' ? null : <path d={texture.land} stroke={tone('tuft')} strokeWidth={2 * grain} />}
+        {only && only !== 'night' ? null : (
+          <path
+            d={`M0 0H${width}V${height}H0ZM${lightX - light} ${lightY}a${light} ${light} 0 1 0 ${2 * light} 0a${light} ${light} 0 1 0 ${-2 * light} 0Z`}
+            fill={tone('shade')}
+            fillRule="evenodd"
+            opacity="0.16"
+          />
+        )}
       </g>
     </g>
   )
 })
 
-/** Over the roads: what crosses the sea, and the clouds. */
-export const SurfaceAloft = memo(function SurfaceAloft({ planet, geometry }: GroundProps) {
+/** What crosses the sea, on its own feet. */
+export function Craft({ planet, vehicle: { x, y, scale, facing } }: { planet: SurfacePlanet; vehicle: Vehicle }) {
+  return (
+    <g data-part="vehicle" transform={`translate(${Math.round(x)} ${Math.round(y)}) scale(${scale * facing} ${scale})`}>
+      {CRAFTS[planet]}
+    </g>
+  )
+}
+
+/** Over the roads: what crosses the sea, unless it is drawn apart, and the clouds. */
+export const SurfaceAloft = memo(function SurfaceAloft({ planet, geometry, crafts = true }: GroundProps & { crafts?: boolean }) {
   return (
     <>
-      {geometry.vehicles.map(({ x, y, scale, facing }) => (
-        <g key={`${x} ${y}`} data-part="vehicle" transform={`translate(${Math.round(x)} ${Math.round(y)}) scale(${scale * facing} ${scale})`}>
-          {CRAFTS[planet]}
-        </g>
-      ))}
+      {crafts ? geometry.vehicles.map((vehicle) => <Craft key={`${vehicle.x} ${vehicle.y}`} planet={planet} vehicle={vehicle} />) : null}
       {geometry.clouds.map((cloud) => (
         <g key={`${cloud.x} ${cloud.y}`}>
           <g opacity="0.2">

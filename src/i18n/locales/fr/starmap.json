@@ -508,6 +508,17 @@
   },
   "tree": {
     "label": "Constellations de {{subject}}",
+    "routes": "Itinéraires en {{subject}}",
+    "routeShown": "Itinéraire : {{route}}, {{count}} constellations",
+    "routeNext": "Ta prochaine étape est ici",
+    "routeLighthouse": "Sur le chemin de ton phare",
+    "number": "numéro {{number}} sur {{count}} de cet itinéraire",
+    "needsFrom": "À voir avant : « {{name}} » ({{route}})",
+    "leadsToIn": "Mène à « {{name}} » ({{route}})",
+    "pathComesFrom": "D’abord : {{route}}",
+    "pathComesFromLabel": "Le chemin vers ton phare {{names}} passe d’abord par {{route}}",
+    "pathGoesOn": "Suite : {{route}}",
+    "pathGoesOnLabel": "Le chemin vers ton phare {{names}} continue dans {{route}}",
     "showCarousel": "Une constellation à la fois",
     "foundations": "Bases ({{count}})",
     "buildsOn": "S’appuie sur",
@@ -605,8 +616,8 @@
           "bodyNeedsLeads": "« {{needs}} » : utile à savoir avant ; « {{leads}} » : là où il te mène. Ouvre-le maintenant."
         },
         "light": {
-          "title": "Suis la lumière",
-          "body": "De gauche à droite. Touche une étoile."
+          "title": "Suis le chemin",
+          "body": "Va d’un lieu à l’autre. Touche-en un pour l’ouvrir."
         },
         "star": {
           "title": "Ici, tu apprends",
@@ -724,5 +735,16 @@
     "review_one": "{{count}} carte à revoir",
     "review_many": "{{count}} cartes à revoir",
     "review_other": "{{count}} cartes à revoir"
+  },
+  "ground": {
+    "anywhere": "Ces sujets ne dépendent pas les uns des autres. Commence où tu veux.",
+    "legend": {
+      "places": "Chaque lieu est un sujet. Murmi se tient là où tu continues.",
+      "gold": "L’or, c’est ce que tu as appris : couche par couche, leçon par leçon.",
+      "road": "Une route sur la terre : le lieu suivant s’appuie sur celui-ci.",
+      "sea": "Des points sur l’eau : un nouveau sujet. L’ordre n’est qu’une suggestion.",
+      "free": "Tu peux ouvrir n’importe quel lieu, quand tu veux.",
+      "keys": "Clavier : Tab et les flèches vont d’un lieu à l’autre, Entrée l’ouvre."
+    }
   }
 }

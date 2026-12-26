@@ -1,0 +1,178 @@
+/*
+ * 星座页换成星球地面（#859）：从星图读出地方、先后、进度和下一步；页面上的选择、键盘、焦点、返回，
+ * 群岛那句话，和点亮时哪一刻变金。地面怎么画由 planetSurface859 看着。
+ */
+import { act, fireEvent, render, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
+import { I18nextProvider } from 'react-i18next'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { demoKnowledgeMap } from '@/dev/preview/lighting'
+import { regionMembers } from '@/features/starmap/components/RegionShell'
+import { StarMapView } from '@/features/starmap/components/StarMapView'
+import { nextStarOf } from '@/features/starmap/constellation/regions'
+import type { StarMap } from '@/features/starmap/model/starMap'
+import { projectStarMap } from '@/features/starmap/readModelSource'
+import { groundLayout, groundReserve } from '@/features/starmap/regionSurface/groundReserve'
+import { currentPlace, hasGround, placeProgress, regionPlaces, startsAnywhere } from '@/features/starmap/regionSurface/regionPlaces'
+import type { LayerTarget } from '@/features/starmap/view/layers'
+import { SHEET } from '@/features/starmap/view/semanticZoom'
+import i18n from '@/i18n'
+import de from '@/i18n/locales/de/starmap.json'
+import en from '@/i18n/locales/en/starmap.json'
+import fr from '@/i18n/locales/fr/starmap.json'
+import it_ from '@/i18n/locales/it/starmap.json'
+import { fakeClock, recordingRenderer } from './starmapHarness'
+
+const math = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
+const EQUATIONS = 'math-linear-equations'
+const learned = (map: StarMap, id: string): StarMap => ({ ...map, stars: map.stars.map((star) => (star.nebulaId === id ? { ...star, state: 'lit' as const } : star)) })
+
+describe('地面读到的星座', () => {
+  it('地方按学习顺序，下一步与别处同一个来源；学完了就没有下一步', () => {
+    const members = regionMembers(math, EQUATIONS)
+    expect(regionPlaces(math, EQUATIONS).map((place) => place.id)).toEqual(members.map((star) => star.unitId))
+    expect(currentPlace(math, EQUATIONS)).toBe(nextStarOf(members)!.unitId)
+    expect(currentPlace(learned(math, EQUATIONS), EQUATIONS)).toBeNull()
+  })
+
+  it('每处要先学的，照星图的先后关系', () => {
+    const places = regionPlaces(math, EQUATIONS)
+    const drawn = places.flatMap((place) => place.needs.map((from) => `${from}>${place.id}`)).sort()
+    const ids = new Set(places.map((place) => place.id))
+    expect(drawn).toEqual(math.prerequisites.filter(({ to }) => ids.has(to)).map(({ from, to }) => `${from}>${to}`).sort())
+    expect(drawn.length).toBeGreaterThan(0)
+  })
+
+  it('只有真星座有地面：没有星座图形的星图、不在表里的星云照旧用画布', () => {
+    expect(hasGround(math, EQUATIONS)).toBe(true)
+    expect(hasGround({ ...math, figures: undefined }, EQUATIONS)).toBe(false)
+    expect(hasGround(math, 'nowhere')).toBe(false)
+  })
+
+  it('等着点亮的星：最后一层先不变金，点亮了才满', () => {
+    const chapter = { lessonCount: 3, lessonsDone: 3 } as StarMap['stars'][number]['chapter']
+    expect(placeProgress({ state: 'in_progress', progress: 0.67, chapter })).toEqual({ state: 'in_progress', done: 2, total: 3 })
+    expect(placeProgress({ state: 'lit', progress: 1, chapter })).toEqual({ state: 'lit', done: 3, total: 3 })
+  })
+
+  it('互不依赖才说从哪里开始都行，学完就不说', () => {
+    expect(startsAnywhere(math, EQUATIONS)).toBe(false)
+    const ids = new Set(regionPlaces(math, EQUATIONS).map((place) => place.id))
+    const apart = { ...math, prerequisites: math.prerequisites.filter(({ from, to }) => !(ids.has(from) && ids.has(to))) }
+    expect(startsAnywhere(apart, EQUATIONS)).toBe(true)
+    expect(startsAnywhere(learned(apart, EQUATIONS), EQUATIONS)).toBe(false)
+  })
+})
+
+describe('地面让出的边', () => {
+  const parts = { header: 150, card: 384, nav: 128, bottomInset: 80, guide: null }
+  it('宽屏让出星卡一列；手机不让右边，底下让出收着的面板', () => {
+    expect(groundReserve({ ...parts, wide: true })).toEqual({ top: 162, right: 396, bottom: 140 })
+    const phone = groundReserve({ ...parts, wide: false, card: 0, nav: 0 })
+    expect(phone.right).toBe(0)
+    expect(phone.bottom).toBeGreaterThanOrEqual(80 + SHEET.clearancePx)
+  })
+  it('星卡旁剩得太窄，就排成手机的两个一行', () => {
+    const reserved = { top: 0, right: 396, bottom: 0 }
+    expect(groundLayout(true, 1440, reserved)).toBe('wide')
+    expect(groundLayout(true, 1024, reserved)).toBe('wide')
+    expect(groundLayout(true, 800, reserved)).toBe('phone')
+    expect(groundLayout(false, 390, { ...reserved, right: 0 })).toBe('phone')
+  })
+})
+
+describe('星座页上的地面', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en')
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      x: 0, y: 0, left: 0, top: 0, width: 1440, height: 900, right: 1440, bottom: 900, toJSON: () => ({}),
+    } as DOMRect)
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  function mount(first: LayerTarget, map: StarMap = math) {
+    const asked: LayerTarget[] = []
+    const scheduler = fakeClock()
+    function Page() {
+      const [target, setTarget] = useState(first)
+      return (
+        <I18nextProvider i18n={i18n}>
+          <MemoryRouter>
+            <div data-surface="sky" className="flex">
+              <StarMapView
+                map={map}
+                target={target}
+                onNavigate={(next) => {
+                  asked.push(next)
+                  setTarget(next)
+                }}
+                scheduler={scheduler}
+                createRendererFor={() => recordingRenderer()}
+              />
+            </div>
+          </MemoryRouter>
+        </I18nextProvider>
+      )
+    }
+    const { container } = render(<Page />)
+    act(() => scheduler.advance(100))
+    return { root: container, asked, places: () => [...container.querySelectorAll<HTMLButtonElement>('.planet-surface__place:not([data-motion-copy] *)')] }
+  }
+  const region: LayerTarget = { layer: 'nebula', nebulaId: EQUATIONS }
+
+  it('每个地方是一枚按钮，按学习顺序；画布的星、缩放按钮都够不着', () => {
+    const { root, places } = mount(region)
+    expect(places().map((place) => place.dataset.unit)).toEqual(regionMembers(math, EQUATIONS).map((star) => star.unitId))
+    expect(root.querySelectorAll('[data-star-link]')).toHaveLength(0)
+    expect(root.querySelector('[data-starmap-zoom]')).toBeNull()
+    expect(root.querySelector('[data-constellation-nav]')).not.toBeNull()
+  })
+
+  it('点一处打开它的星卡，再点一次收起', () => {
+    const { root, asked, places } = mount(region)
+    const unitId = places()[2].dataset.unit!
+    fireEvent.click(places()[2], { detail: 1 })
+    expect(asked[asked.length - 1]).toMatchObject({ layer: 'star', nebulaId: EQUATIONS, unitId })
+    expect(root.querySelector('[data-star-card]')).not.toBeNull()
+    expect(places()[2]).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(places()[2], { detail: 1 })
+    expect(asked[asked.length - 1]).toMatchObject({ layer: 'nebula', nebulaId: EQUATIONS })
+    expect(root.querySelector('[data-star-card]')).toBeNull()
+  })
+
+  it('键盘：方向键走到下一处，回车进星卡，Esc 回到这一处，再 Esc 离开', async () => {
+    const user = userEvent.setup()
+    const { root, asked, places } = mount(region)
+    act(() => places()[0].focus())
+    await user.keyboard('{ArrowRight}')
+    expect(places()[1]).toHaveFocus()
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(root.querySelector('[data-star-card]')).toHaveFocus())
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(places()[1]).toHaveFocus())
+    expect(asked[asked.length - 1]).toMatchObject({ layer: 'nebula' })
+    await user.keyboard('{Escape}')
+    expect(asked[asked.length - 1]).toMatchObject({ layer: 'map' })
+    expect(places()).toHaveLength(0)
+  })
+
+  it('星卡在互不依赖的星座里说一声从哪里开始都行，从不锁', () => {
+    const ids = new Set(regionPlaces(math, EQUATIONS).map((place) => place.id))
+    const apart = { ...math, prerequisites: math.prerequisites.filter(({ from, to }) => !(ids.has(from) && ids.has(to))) }
+    const at: LayerTarget = { layer: 'star', nebulaId: EQUATIONS, unitId: [...ids][3] }
+    const open = mount(at, apart).root
+    expect(open.querySelector('[data-starts-anywhere]')).toHaveTextContent(en.ground.anywhere)
+    expect(open.querySelector('[data-star-primary]')).toBeEnabled()
+    expect(mount(at).root.querySelector('[data-starts-anywhere]')).toBeNull()
+  })
+
+  it('新文案四种语言都有', () => {
+    const all = [de, en, fr, it_].map(({ ground }) => [ground.anywhere, ...Object.values(ground.legend)])
+    for (const words of all) expect(words).toHaveLength(7)
+    expect(new Set(all.flat()).size).toBe(28)
+  })
+})

@@ -6,7 +6,7 @@ import { settleWithin } from './settle'
  * itself is gone for everyone, so focus, Escape and what was chosen in it wait
  * for nothing. What is drawn on a `<canvas>` is not copied.
  */
-export type Copy = { surface: HTMLElement; dims: HTMLElement[]; place: (into?: HTMLElement) => boolean; remove: () => void }
+export type Copy = { surface: HTMLElement; dims: HTMLElement[]; place: (into?: HTMLElement, after?: Element) => boolean; remove: () => void }
 
 type Still = { element: HTMLElement; box: DOMRect; layer: string }
 
@@ -50,13 +50,13 @@ export function takeCopy(surface: HTMLElement, dims: readonly HTMLElement[]): Co
     dims: all.slice(0, -1).map((one) => one.element),
     /**
      * Puts it in the nearest place that is still there, for the styles it takes from around it. False if the surface never left.
-     * Given a place (`into`), it goes there, whether or not the surface has left yet.
+     * Given a place (`into`), it goes there, whether or not the surface has left yet; right after `after`, so that what lies over that lies over it too.
      */
-    place(into) {
+    place(into, after) {
       const home = into ?? above.find((element) => element.isConnected)
       if (!home || (!into && surface.isConnected)) return false
       for (const { element, box, layer } of all) {
-        home.append(element)
+        home.insertBefore(element, after?.parentElement === home ? after.nextSibling : null)
         const { style } = element
         Object.assign(style, {
           position: 'fixed', boxSizing: 'border-box', margin: '0', transform: 'none', pointerEvents: 'none',

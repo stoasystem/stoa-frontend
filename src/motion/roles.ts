@@ -150,6 +150,13 @@ export const SWAP_ROLES = {
     shift: 0,
     after: 0.7,
   },
+  /** A whole picture that makes way for another, or lies down over it (`MotionAside`): it fills the view, so it goes a little slower than words, and the next shows as soon as this one is going. */
+  scene: {
+    words: { come: { pace: 0.019, tail: 0.012 }, go: { pace: 0.028, tail: 0.05 } },
+    height: { pace: 0.0185 },
+    shift: 0,
+    after: 0.15,
+  },
 } as const satisfies Record<string, SwapRoleSpec>
 
 export type SwapRole = keyof typeof SWAP_ROLES
@@ -304,3 +311,133 @@ export const IGNITE_ROLES = {
 } as const satisfies Record<string, IgniteRoleSpec>
 
 export type IgniteRole = keyof typeof IGNITE_ROLES
+
+/**
+ * A picture that puts itself together once (`sequence.ts`): beats on one
+ * clock, each a window (ms) with its own curve from frame to frame. Only `transform`, `opacity` and
+ * the draw of a line, so that nearly all of it runs without the main thread.
+ */
+export type Beat = {
+  at: Window
+  ease: string
+  frames: readonly Keyframe[]
+  /**
+   * Where several share a beat: how long after one the next sets off, and the longest it may take until the last has.
+   * `relay`: each lasts until the next sets off, and the last of them is over `within`.
+   */
+  apart?: { by: number; within: number; relay?: boolean }
+}
+export type SequenceRoleSpec = Record<string, Beat>
+
+const HIDDEN_UNTIL_ITS_END = { ease: 'step-end', frames: [{ opacity: 0 }, { opacity: 1 }] } as const
+
+export const SEQUENCE_ROLES = {
+  /** Down to a planet (#859): it rushes closer, clouds, the land springs up, the roads run out and the places come up along them, Murmi drops in. */
+  landing: {
+    /** Drawn at four times its size at rest, so these are quarters. */
+    globe: {
+      at: [0, 1250],
+      ease: 'cubic-bezier(.5, 0, .75, .4)',
+      frames: [
+        { opacity: 0, transform: 'translateY(40px) scale(.075) rotate(-16deg)' },
+        { offset: 0.26, opacity: 1, transform: 'translateY(0) scale(.265) rotate(3deg)' },
+        { offset: 0.36, transform: 'translateY(0) scale(.25) rotate(0deg)' },
+        { offset: 0.5, opacity: 1, transform: 'translateY(0) scale(.22, .235) rotate(0deg)' },
+        { opacity: 1, transform: 'translateY(0) scale(3) rotate(14deg)' },
+      ],
+    },
+    rays: {
+      at: [560, 1200],
+      ease: 'ease-in',
+      frames: [{ opacity: 0, transform: 'scale(.5)' }, { offset: 0.3, opacity: 1 }, { offset: 0.75, opacity: 1 }, { opacity: 0, transform: 'scale(1.9)' }],
+    },
+    /** Each cloud flies past on its own side: `--past-x`, `--past-y`. */
+    cloud: {
+      at: [750, 1700],
+      ease: 'cubic-bezier(.4, .1, .3, 1)',
+      frames: [
+        { opacity: 0, transform: 'translate(0, 0) scale(.1)' },
+        { offset: 0.06, opacity: 1 },
+        { offset: 0.45, transform: 'translate(0, 0) scale(1.15)' },
+        { opacity: 1, transform: 'translate(var(--past-x), var(--past-y)) scale(1.5)' },
+      ],
+      apart: { by: 25, within: 200 },
+    },
+    /** The sky over the horizon, once the globe hides that it was not there. */
+    sky: { at: [0, 1120], ...HIDDEN_UNTIL_ITS_END },
+    /** The globe and the space round it, behind the ground that takes over. */
+    space: { at: [1200, 1400], ease: 'linear', frames: [{ opacity: 1 }, { opacity: 0 }] },
+    ground: {
+      at: [1120, 2070],
+      ease: 'cubic-bezier(.2, .7, .3, 1)',
+      frames: [
+        { opacity: 0, transform: 'translateY(-6%) scale(1.45)' },
+        { offset: 0.16, opacity: 1 },
+        { offset: 0.62, transform: 'translateY(1%) scale(1.02)' },
+        { opacity: 1, transform: 'translateY(0) scale(1)' },
+      ],
+    },
+    land: {
+      at: [1300, 2050],
+      ease: 'ease-out',
+      frames: [
+        { opacity: 0, transform: 'translateY(46px) scale(.7)' },
+        { offset: 0.35, opacity: 1 },
+        { offset: 0.6, transform: 'translateY(-8px) scale(1.04, 1.03)' },
+        { offset: 0.8, transform: 'translateY(2px) scale(.99)' },
+        { opacity: 1, transform: 'translateY(0) scale(1)' },
+      ],
+      apart: { by: 140, within: 560 },
+    },
+    /** One line from the first place to the last: each stretch sets off where the one before arrives. */
+    road: { at: [1650, 2100], ease: 'linear', frames: [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], apart: { by: 450, within: 900, relay: true } },
+    /** The first with the first road, every other as the road into it arrives. */
+    place: {
+      at: [1600, 2150],
+      ease: 'ease-out',
+      frames: [
+        { opacity: 0, transform: 'scale(0)' },
+        { offset: 0.55, opacity: 1, transform: 'scale(1.18, 1.1)' },
+        { offset: 0.75, transform: 'scale(.94, .98)' },
+        { opacity: 1, transform: 'scale(1)' },
+      ],
+      apart: { by: 450, within: 900 },
+    },
+    /** What drifts over it all, and what grows on the land. */
+    late: { at: [1900, 2400], ease: 'ease-out', frames: [{ opacity: 0 }, { opacity: 1 }] },
+    /** The finished picture, laid out ready under what still moves. */
+    finished: { at: [0, 2200], ...HIDDEN_UNTIL_ITS_END },
+    murmi: {
+      at: [2300, 3100],
+      ease: 'ease-in',
+      frames: [
+        { opacity: 0, transform: 'translateY(-190px) scale(.9, 1.12)' },
+        { offset: 0.25, opacity: 1 },
+        { offset: 0.52, transform: 'translateY(0) scale(1.18, .78)' },
+        { offset: 0.7, transform: 'translateY(-16px) scale(.95, 1.06)' },
+        { offset: 0.86, transform: 'translateY(0) scale(1.06, .93)' },
+        { opacity: 1, transform: 'translateY(0) scale(1)' },
+      ],
+    },
+  },
+} as const satisfies Record<string, SequenceRoleSpec>
+
+export type SequenceRole = keyof typeof SEQUENCE_ROLES
+
+/** A small thing that goes on moving where it stands (`keepMoving`): one round, from rest back to rest. */
+export const IDLE_ROLES = {
+  /** A vehicle afloat. */
+  bob: {
+    period: 5200,
+    ease: 'ease-in-out',
+    frames: [
+      { transform: 'translateY(0) rotate(0deg)' },
+      { offset: 0.25, transform: 'translateY(-3px) rotate(3deg)' },
+      { offset: 0.5, transform: 'translateY(0) rotate(0deg)' },
+      { offset: 0.75, transform: 'translateY(2px) rotate(-3deg)' },
+      { transform: 'translateY(0) rotate(0deg)' },
+    ],
+  },
+} as const satisfies Record<string, { period: number; ease: string; frames: readonly Keyframe[] }>
+
+export type IdleRole = keyof typeof IDLE_ROLES

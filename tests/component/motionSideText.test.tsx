@@ -228,6 +228,20 @@ describe('what makes way', () => {
     expect(copy()).toBeNull()
   })
 
+  it('the copy lies where it lay: over what comes before it, under what comes after', () => {
+    const page = (away: boolean) => (
+      <main>
+        <MotionAside away={away} role="scene" data-stack>
+          <a href="#x">find</a>
+        </MotionAside>
+        <aside data-card />
+      </main>
+    )
+    render(page(false)).rerender(page(true))
+    expect(stack().nextElementSibling).toBe(copy())
+    expect(copy()!.nextElementSibling).toBe($('[data-card]'))
+  })
+
   it('the copy has what went in the same render', () => {
     render(<Stack away={false} />).rerender(<Stack away>{null}</Stack>)
     expect(stack()).toBeEmptyDOMElement()

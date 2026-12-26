@@ -59,7 +59,7 @@ export function MotionAside({ away, role, ariaRole, as: Tag = 'div', ref, childr
         return
       }
       for (const name of left.surface.getAttributeNames()) if (name.startsWith('data-') && name !== 'data-motion-copy') left.surface.removeAttribute(name)
-      left.place(own.parentElement)
+      left.place(own.parentElement, own)
       progress.hold(mix(UNSEEN, 1, much))
       left.surface.style.setProperty('opacity', seen(progress.value))
     } else {

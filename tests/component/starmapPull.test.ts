@@ -2,12 +2,12 @@
  * 一座星座看得全时，拖它、横滑它：要么回到原处，要么转到旁边一座，不停在两座中间（2026-12-25）。放大后随手拖，但它总留一点在画面里。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { subjectRegionProgress } from '@/features/starmap/constellation/regions'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { subjectOfNebula } from '@/features/starmap/model/starMap'
 import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
 import type { SceneData, SceneFrame, StarMapRenderer } from '@/features/starmap/render/types'
 import { projectStarMap } from '@/features/starmap/readModelSource'
+import { routeProgress } from '@/features/starmap/routes/subjectRoutes'
 import type { LayerTarget } from '@/features/starmap/view/layers'
 import { LEVELS } from '@/features/starmap/view/semanticZoom'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
@@ -16,7 +16,7 @@ import { fakeCanvas, fakeClock, THEME, type CanvasCounter } from './starmapHarne
 const REGION = 'math-circles-similarity-trig'
 const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
 /** The order the pager at the foot goes in. */
-const ROW = subjectRegionProgress(map, subjectOfNebula(map, REGION)).filter((each) => each.total > 0).map((each) => each.region.regionId)
+const ROW = routeProgress(map, subjectOfNebula(map, REGION)).flatMap(({ rows }) => rows.map((each) => each.region.regionId))
 const NEXT = ROW[ROW.indexOf(REGION) + 1]
 const PREVIOUS = ROW[ROW.indexOf(REGION) - 1]
 const LAST = ROW[ROW.length - 1]
@@ -74,7 +74,7 @@ const seat = (s: Sky, id: string) => { const other = sky({ size: s.width === 390
 it('has the constellations left to right in the pager’s own order, in every subject', () => {
   for (const subject of ['math', 'physics', 'english', 'german']) {
     const own = projectStarMap(demoKnowledgeMap(1000), { subjectId: subject, language: 'en' })
-    const row = subjectRegionProgress(own, subject).filter((each) => each.total > 0).map((each) => each.region.regionId)
+    const row = routeProgress(own, subject).flatMap(({ rows }) => rows.map((each) => each.region.regionId))
     const s = sky({ from: own, region: row[Math.floor(row.length / 2)] })
     const across = row.map((id) => {
       const xs = own.stars.filter((star) => star.nebulaId === id).map((star) => s.engine.starOnScreen(star.unitId)!.x)

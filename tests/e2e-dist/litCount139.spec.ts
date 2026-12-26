@@ -67,12 +67,16 @@ test('back on the subject after lighting a star, the counts are the new ones the
   await signInOnTheMap(page)
   await page.goto('/map/english')
   // 卡 140：学科页默认是星座树，计数写在节点的读屏名里，收齐看节点的 data-state。
+  // 一次只画一条航线（#859）：先切到它那条。
+  const toItsRoute = () => page.locator('[data-route="english-language"]').click()
+  await toItsRoute()
   const node = page.locator(`[data-tree-node="${ARIES.regionId}"]`)
   await expect(node).toHaveAttribute('aria-label', /3 of 4 lit/)
   await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('stoa.starmap.sky.')).length)).toBe(1)
 
   lastLit = true
   await page.goto('/map/english')
+  await toItsRoute()
   await expect(node).toHaveAttribute('aria-label', /4 of 4 lit/)
   await expect(node).toHaveAttribute('data-state', 'done')
 })

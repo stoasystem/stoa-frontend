@@ -16,8 +16,10 @@ import { EDGE_HINT, placeHints } from '@/features/starmap/fold/edgeHints'
 import { crossSubjectLinks, leadsTo } from '@/features/starmap/fold/leadsTo'
 import { MapExtrasValue } from '@/features/starmap/fold/mapExtras'
 import { crossSubjectPrerequisites, type Sky } from '@/features/starmap/model/starMap'
+import { routesOf } from '@/features/starmap/routes/subjectRoutes'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import i18n from '@/i18n'
+import { onEveryRoute, showRouteOf } from './starmapTreeRoutes'
 
 beforeAll(async () => {
   await i18n.changeLanguage('en')
@@ -51,28 +53,41 @@ function draw({ subject = 'math', wide = true, height = wide ? 482 : 468, ...pro
 
 const all = (selector: string, attribute: string) => [...document.querySelectorAll(selector)].map((e) => e.getAttribute(attribute)!)
 const node = (id: string) => document.querySelector<HTMLElement>(`[data-tree-node="${id}"]`)!
-const pickOne = (id: string) => fireEvent.click(node(id))
+const pickOne = (id: string) => {
+  showRouteOf(id)
+  fireEvent.click(node(id))
+}
 
 describe('what a constellation leads to (#867)', () => {
   // Picks every constellation there is: four runs, each with time to spare on a busy machine.
   it.each([[true, false], [true, true], [false, false], [false, true]])('names every first-hop end of every constellation of mathematics, with one line to it (wide: %s, unfolded: %s)', { timeout: 40_000 }, (wide, unfolded) => {
     draw({ wide })
     // Folded away, a constellation can still be led to; unfolded, every one can be picked.
-    const drawnFolded = new Set(all('[data-tree-node]', 'data-tree-node'))
+    const drawnFolded = new Set(
+      onEveryRoute(() => {
+        const ids = all('[data-tree-node]', 'data-tree-node')
+        if (unfolded) fireEvent.click(document.querySelector('[data-tree-foundations]')!)
+        return ids
+      }).flat(),
+    )
     const ids = [...regionsOf('math').map((r) => r.regionId), ...DEMO_HORIZON_CHAPTERS.map((h) => h.chapterId)]
     let checked = 0
-    if (unfolded) fireEvent.click(document.querySelector('[data-tree-foundations]')!)
     for (const id of regionsOf('math').map((r) => r.regionId)) {
       if (!unfolded && !drawnFolded.has(id)) continue
-      expect(node(id), id).not.toBeNull()
       pickOne(id)
+      expect(node(id), id).not.toBeNull()
       // A phone's card names them all: nothing floats over the sky.
       if (!wide) expect(document.querySelector('[data-tree-hint], [data-tree-hints], [data-tree-hint-line]'), id).toBeNull()
-      const expected = leadsTo(id, ids, needsOf)
-      expect(all('[data-tree-leads]', 'data-tree-leads').filter((lead) => ids.includes(lead)), id).toEqual(expected)
+      // On its route also what it leads to there straight, though another route has a longer way round.
+      const own = routesOf('math').find((route) => route.regionIds.includes(id))!.regionIds
+      const expected = [...new Set([...leadsTo(id, ids, needsOf), ...leadsTo(id, own, (at) => needsOf(at).filter((need) => own.includes(need)))])]
+      // On its own route in the list, on another in a sentence (#859).
+      const elsewhere = all('[data-tree-leads-elsewhere]', 'data-tree-leads-elsewhere')
+      expect([...all('[data-tree-leads]', 'data-tree-leads').filter((lead) => ids.includes(lead)), ...elsewhere].sort(), id).toEqual([...expected].sort())
       for (const lead of expected) {
-        expect(document.querySelector(`[data-tree-leads="${lead}"]`)!.textContent!.trim(), `${id} > ${lead}`).not.toBe('')
+        expect(document.querySelector(`[data-tree-leads="${lead}"], [data-tree-leads-elsewhere="${lead}"]`)!.textContent!.trim(), `${id} > ${lead}`).not.toBe('')
         checked += 1
+        if (elsewhere.includes(lead)) expect(document.querySelector(`[data-tree-out="${lead}"], [data-tree-branch="${lead}"]`), `${id} > ${lead}`).toBeNull()
         if (!node(lead)) continue
         expect(document.querySelector(`[data-tree-name="${lead}"]`)!.textContent!.trim(), `${id} > ${lead}`).not.toBe('')
         expect(node(lead).closest('li')).not.toHaveAttribute('data-tree-faded')
@@ -85,9 +100,9 @@ describe('what a constellation leads to (#867)', () => {
     expect(checked).toBeGreaterThan(unfolded ? 20 : 10)
   })
 
-  it('leads from Circles & trig to Sine & cosine, and from there to the horizon chapter', async () => {
+  it('leads from Exponentials & logs to Sine & cosine, and from there to the horizon chapter', async () => {
     draw()
-    pickOne('math-circles-similarity-trig')
+    pickOne('math-exponentials')
     const list = screen.getByRole('group', { name: 'Leads to' })
     await userEvent.click(within(list).getByRole('button', { name: 'Leads to: Sine & cosine' }))
     expect(document.querySelector('[data-tree-card="math-trig-functions"]')).not.toBeNull()
@@ -126,30 +141,30 @@ describe('what a constellation leads to (#867)', () => {
     const scrollTo = vi.fn()
     Object.defineProperty(HTMLElement.prototype, 'scrollTo', { configurable: true, value: scrollTo })
     try {
-      draw({ height: 300 })
+      draw({ height: 200 })
       const scroller = document.querySelector<HTMLElement>('[data-tree-scroll]')!
       const y = (id: string) => parseFloat(node(id).closest('li')!.style.top)
       scroller.scrollTop = y('math-circles-similarity-trig') - 60
       pickOne('math-circles-similarity-trig')
-      expect(y('math-trig-functions')).toBeLessThan(scroller.scrollTop - 60)
-      const up = document.querySelector<HTMLElement>('[data-tree-hint="math-trig-functions"]')!
-      expect(up).toHaveAccessibleName('Leads to: Sine & cosine')
+      expect(y('math-dot-product')).toBeLessThan(scroller.scrollTop - 60)
+      const up = document.querySelector<HTMLElement>('[data-tree-hint="math-dot-product"]')!
+      expect(up).toHaveAccessibleName('Leads to: Dot product & distances')
       expect(up).toHaveAttribute('data-tree-hint-way', 'up')
-      expect(up).toHaveTextContent('Sine & cosine')
+      expect(up).toHaveTextContent('Dot product & distances')
       fireEvent.click(up)
       expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ behavior: 'auto' }))
-      expect(scrollTo.mock.lastCall![0].top).toBeLessThan(y('math-trig-functions'))
+      expect(scrollTo.mock.lastCall![0].top).toBeLessThan(y('math-dot-product'))
       // In sight now: no hint for it any more.
       scroller.scrollTop = scrollTo.mock.lastCall![0].top
       fireEvent.scroll(scroller)
-      expect(document.querySelector('[data-tree-hint="math-trig-functions"]')).toBeNull()
+      expect(document.querySelector('[data-tree-hint="math-dot-product"]')).toBeNull()
       // Its planet's middle at the very edge, its name whole below: still in sight. Gone past its name: not.
-      scroller.scrollTop = y('math-trig-functions')
+      scroller.scrollTop = y('math-dot-product')
       fireEvent.scroll(scroller)
-      expect(document.querySelector('[data-tree-hint="math-trig-functions"]')).toBeNull()
-      scroller.scrollTop = y('math-trig-functions') + 60
+      expect(document.querySelector('[data-tree-hint="math-dot-product"]')).toBeNull()
+      scroller.scrollTop = y('math-dot-product') + 60
       fireEvent.scroll(scroller)
-      expect(document.querySelector('[data-tree-hint="math-trig-functions"]')).not.toBeNull()
+      expect(document.querySelector('[data-tree-hint="math-dot-product"]')).not.toBeNull()
       expect(document.querySelector('[data-tree-card="math-circles-similarity-trig"]')).not.toBeNull()
     } finally {
       delete (HTMLElement.prototype as { scrollTo?: unknown }).scrollTo
@@ -240,7 +255,7 @@ describe('across subjects (#868)', () => {
   it.each([[true], [false]])('lists what it builds on before what it leads to (wide: %s)', (wide) => {
     draw({ wide })
     pickOne('math-trig-functions')
-    expect(screen.getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(['Builds on', 'Leads to'])
+    expect(within(document.querySelector<HTMLElement>('[data-tree-card]')!).getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(['Builds on', 'Leads to'])
   })
 
   it('picks the one asked for once its subject’s map is up, once; a pick does not follow to another subject', () => {

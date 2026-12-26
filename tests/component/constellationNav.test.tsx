@@ -10,14 +10,15 @@ import { ConstellationNav } from '@/features/starmap/components/ConstellationNav
 import { dotLook } from '@/features/starmap/components/constellationDots'
 import { regionMembers } from '@/features/starmap/components/RegionShell'
 import { StarMapView } from '@/features/starmap/components/StarMapView'
-import { nextStarOf, subjectRegionProgress } from '@/features/starmap/constellation/regions'
+import { nextStarOf } from '@/features/starmap/constellation/regions'
+import { routeProgress } from '@/features/starmap/routes/subjectRoutes'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import i18n from '@/i18n'
 import { fakeClock, recordingRenderer } from './starmapHarness'
 
 const skyMap = () => projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
-const inOrder = (map: StarMap) => subjectRegionProgress(map, 'math').filter((p) => p.total > 0)
+const inOrder = (map: StarMap) => routeProgress(map, 'math').flatMap(({ rows }) => rows)
 
 beforeEach(async () => {
   await i18n.changeLanguage('en')
@@ -98,7 +99,7 @@ describe('the star that glows', () => {
     expect(nextStarOf(members.map((s) => ({ ...s, state: 'lit' as const })))).toBeNull()
   })
 
-  it('is said as "Next" to a screen reader, once, with the stars listed in learning order', () => {
+  it('is the current step to a screen reader, once, with the places listed in learning order (#859)', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ x: 0, y: 0, left: 0, top: 0, width: 1280, height: 800, right: 1280, bottom: 800, toJSON: () => ({}) } as DOMRect)
     const map = fresh(skyMap())
     const id = 'math-linear-equations'
@@ -118,9 +119,9 @@ describe('the star that glows', () => {
     })
     const members = regionMembers(map, id)
     const ids = members.map((s) => s.unitId)
-    const links = [...container.querySelectorAll<HTMLElement>('a[data-unit]')].filter((a) => ids.includes(a.dataset.unit!))
+    const links = [...container.querySelectorAll<HTMLElement>('button[data-unit]')].filter((a) => ids.includes(a.dataset.unit!))
     expect(links.map((a) => a.dataset.unit)).toEqual(ids)
-    const said = links.filter((a) => a.textContent!.includes(`, ${i18n.t('starmap:marker.next')}`))
+    const said = links.filter((a) => a.getAttribute('aria-current') === 'step')
     expect(said.map((a) => a.dataset.unit)).toEqual([nextStarOf(members)!.unitId])
     fireEvent.click(links[2])
     act(() => clock.advance(50))

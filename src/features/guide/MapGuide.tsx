@@ -87,7 +87,7 @@ function targetOf(stage: string, step: string, next: string | null, chosen: () =
       return card ? some(drawnAll('[data-tree-open]').slice(0, 1), boxesOf(node ? [card, node] : [card]).concat(node ? nameOf(node) : [])) : null
     }
     case 'map.light':
-      return next ? some(drawnAll(`[data-starmap-stage] a[data-unit="${CSS.escape(next)}"]`).slice(0, 1)) : null
+      return next ? some(drawnAll(`[data-starmap-stage] [data-unit="${CSS.escape(next)}"]`).slice(0, 1)) : null
     case 'map.star': {
       const star = chosen()
       return some(drawnAll('[data-star-primary]').slice(0, 1), star ? [star] : [])
@@ -235,7 +235,8 @@ export function MapGuide({ guide, place, hidden = false, subjectName, nextStar, 
   const find = () => {
     const target = targetOf(run?.stage ?? '', step?.id ?? '', nextStar, () => (place.star ? starBox(place.star) : null))
     if (!target || place.screen !== 'zone') return target
-    if (step?.id === 'light' && nextStar) target.at = tapBox(starBox(nextStar), target.els[0])
+    // A place on a constellation's ground is its own button; on the canvas a link stands in for the star.
+    if (step?.id === 'light' && nextStar && target.els[0].matches('a')) target.at = tapBox(starBox(nextStar), target.els[0])
     return { ...target, stars: stars.flatMap((unitId) => starBox(unitId) ?? []) }
   }
   const id = run?.phase === 'step' && step && on ? `${run.stage}.${step.id}` : null

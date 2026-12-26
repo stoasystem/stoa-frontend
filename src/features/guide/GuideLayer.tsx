@@ -211,11 +211,13 @@ function Bubble({ says, live, onGone }: { says: GuideBubbleProps; live: boolean;
         step = begin(says.id)
         return false
       }
-      if (says.pending) {
+      // Coming down to a planet (#859) is on the way too: its places are still popping up, and none of them is where it will be.
+      const landing = document.querySelector('[data-landing]:not([data-motion-copy] *)') !== null
+      if (says.pending || landing) {
         if (starRinged) dropRing(ring)
         starRinged = false
         step = begin(says.id)
-        return false
+        return landing
       }
       const target = says.find()
       if (!target) {

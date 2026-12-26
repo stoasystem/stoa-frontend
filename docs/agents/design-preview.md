@@ -14,7 +14,7 @@ npm run dev -- --host 127.0.0.1 --port 5173
 | 任意路由 | `/src/dev/preview.html?path=/chapter/demo-sine-cosine&lang=de` |
 | 三视口并排（实时） | `/src/dev/preview-compare.html?surface=map&points=1000` |
 | 三视口并排（截图，改前 / 改后） | `/src/dev/preview-compare.html?mode=shots&surface=map&before=<集>&after=<集>` |
-| 星球地面（#859，还没接进页面） | `/src/dev/surface.html?region=english-verbs&progress=start&size=1440x900` |
+| 星球地面单独看（#859；页面上的在 `path=/map/math/cluster/math-linear-equations`） | `/src/dev/surface.html?region=english-verbs&progress=start&size=1440x900` |
 
 预览挂的是**真实**的 `AppProviders`、`AuthBootstrap`、`AppRoutes`（由 `routeManifest.ts` 生成，与生产同一份路由与守卫）和 `AppLayout`，只是路由器换成 `MemoryRouter`。所以评审看到的就是会发布的那套页面；在页面里点来点去会改写地址栏的 `path=`，刷新停在原处。
 
@@ -95,12 +95,13 @@ npm run dev -- --host 127.0.0.1 --port 5173
 
 ### 星球地面（#859）
 
-`src/dev/surface.html`（`surfaceBench.tsx`）单独画出「降落到星球」的地面 `src/features/starmap/surface/`，学生页面还没有用它。星座、顺序、前置和短名都是真实知识库的（`surfaceData.ts`），和其他台架一样先断开后端。
+`src/dev/surface.html`（`surfaceBench.tsx`）单独画出「降落到星球」的地面 `src/features/starmap/surface/`；学生页面上由 `src/features/starmap/regionSurface/RegionSurface.tsx` 用它（星座页，第 2、3 级）。星座、顺序、前置和短名都是真实知识库的（`surfaceData.ts`），和其他台架一样先断开后端。
 
 - `region=<星座>`：看哪一座；`overview=math|english|german|physics`：这一科的全部星座缩略图，点开看大图。
 - `lang=en|de|fr|it`；`progress=fresh|start|middle|done`：没学过 / 学完第一处、第二处在学 / 学到一半 / 全部学完。
 - `size=1440x900`：画布大小，宽度不到 768 用手机排法；`select=<n>` 选中第 n 处，`0` 不选。
 - `bare=1` 不显示台架自己的控件（截图用）；`card=0` 不显示页头、卡片和提问栏的占位。
+- `landing=1` 先播降落动画，「Land again」重播；再加 `at=<毫秒>` 停在那一刻，例如 `landing=1&at=1200`。系统关了动画时浏览器报告减弱动效，直接显示完成画面。
 
 排布规则由 `tests/component/planetSurface*859*` 对全部星座、四种语言、五种画布逐一检查；改了 `geometry/` 先跑它，再看四张缩略图页。
 
