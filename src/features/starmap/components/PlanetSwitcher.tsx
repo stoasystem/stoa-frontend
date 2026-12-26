@@ -24,7 +24,7 @@ import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import type { PlanetBody } from '@/features/solarSystem/planetArt'
 import { planetOrMoon } from '@/features/solarSystem/subjectPlanet'
 import { cn } from '@/lib/utils'
-import { MotionGlide } from '@/motion'
+import { MotionAside, MotionGlide } from '@/motion'
 
 /** The planet a subject is drawn as; a subject without one is the moon. */
 export function subjectPlanet(subjectId: string, name: string): PlanetBody {
@@ -123,11 +123,13 @@ export function SubjectFold({
   if (!current || others.length === 0) {
     return (
       <div data-subject-fold data-canvas-keepout={keepOut ? '' : undefined} className="flex min-w-0 items-center gap-3">
-        {!whole && (
-          <MotionGlide id={beside} role="heading" className="flex shrink-0">
-            {glyph}
-          </MotionGlide>
-        )}
+        <MotionAside away={whole} role="heading" className="flex shrink-0">
+          {!whole && (
+            <MotionGlide id={beside} role="heading" className="flex shrink-0">
+              {glyph}
+            </MotionGlide>
+          )}
+        </MotionAside>
         {children}
       </div>
     )
@@ -180,22 +182,26 @@ export function SubjectFold({
           {chevron}
         </button>
       )}
-      {!drop && !whole && (
-        <MotionGlide id={beside} role="heading" className="flex shrink-0">
-          <button {...trigger} className={cn(FOLD_TRIGGER, 'inline-flex shrink-0 items-center gap-1 rounded-[var(--corner-pill)] p-1 pr-2')}>
-            {glyph}
-            {chevron}
-          </button>
-        </MotionGlide>
+      {!drop && (
+        <MotionAside away={whole} role="heading" className="flex shrink-0">
+          {!whole && (
+            <MotionGlide id={beside} role="heading" className="flex shrink-0">
+              <button {...trigger} className={cn(FOLD_TRIGGER, 'inline-flex shrink-0 items-center gap-1 rounded-[var(--corner-pill)] p-1 pr-2')}>
+                {glyph}
+                {chevron}
+              </button>
+            </MotionGlide>
+          )}
+        </MotionAside>
       )}
       {children}
-      {!drop && whole && (
-        <>
-          {chevron}
-          {/* Laid over the block: the planet, the name and the count all open it, and the h1 stays a heading. */}
-          <button {...trigger} className={cn(FOLD_TRIGGER, 'absolute -inset-2 rounded-[var(--corner-card)]')} />
-        </>
+      {!drop && (
+        <MotionAside away={!whole} role="heading" className="flex shrink-0">
+          {whole && chevron}
+        </MotionAside>
       )}
+      {/* Laid over the block: the planet, the name and the count all open it, and the h1 stays a heading. */}
+      {!drop && whole && <button {...trigger} className={cn(FOLD_TRIGGER, 'absolute -inset-2 rounded-[var(--corner-card)]')} />}
       {/* The first row centred on the block (a row is 50 high); short of room the subjects stack downward, over the map. */}
       <nav
         ref={navRef}

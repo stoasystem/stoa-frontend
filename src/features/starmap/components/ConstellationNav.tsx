@@ -23,12 +23,13 @@ const NAMES_PX = 280
 /** 左下角帮助钮那一条（24 边距 + 46 宽 + 12 空）。 */
 const HELP_LANE_PX = 82
 
-export function ConstellationNav({ map, regionId, wide, stageWidth, onGo, ground }: { map: StarMap; regionId: string; wide: boolean; stageWidth: number; onGo: (regionId: string) => void; ground?: { right: number; short: boolean } }) {
+/** `regionId` null: none is open. What is left of the bar fades, and it comes back the same way. */
+export function ConstellationNav({ map, regionId, wide, stageWidth, onGo, ground }: { map: StarMap; regionId: string | null; wide: boolean; stageWidth: number; onGo: (regionId: string) => void; ground?: { right: number; short: boolean } }) {
   const { t } = useTranslation('starmap')
-  const routes = routeProgress(map, subjectOfNebula(map, regionId))
+  const routes = regionId === null ? [] : routeProgress(map, subjectOfNebula(map, regionId))
   const all = routes.flatMap(({ rows }) => rows)
   const index = all.findIndex((p) => p.region.regionId === regionId)
-  if (index < 0 || all.length < 2) return null
+  const up = index >= 0 && all.length > 1
   const order = all.map((p) => p.region.regionId)
   // 名字与圆点排得进一行时一行，否则圆点一行、名字一行（手机、平板）。
   const need = ground ? HELP_LANE_PX + ground.right + all.length * DOT_PX + routes.length * GROUP_GAP_PX + NAMES_PX : ONE_ROW_PX
@@ -78,7 +79,7 @@ export function ConstellationNav({ map, regionId, wide, stageWidth, onGo, ground
       </div>
     )
   }
-  const dots = (
+  const dots = () => (
     <div data-constellation-dots data-canvas-keepout={row ? '' : undefined} aria-hidden={wide ? undefined : true} className={cn('pointer-events-auto flex items-center justify-center', ground && !row ? 'min-w-0' : 'shrink-0')}>
       {routes.map(({ route, rows }, g) => (
         <Fragment key={route.id}>
@@ -111,10 +112,14 @@ export function ConstellationNav({ map, regionId, wide, stageWidth, onGo, ground
     </div>
   )
   return (
-    <nav
-      data-starmap-overlay
-      data-canvas-keepout={row ? undefined : ''}
-      data-constellation-nav
+    <MotionAside
+      as="nav"
+      away={!up}
+      role="aside"
+      // Away, it is nothing on the stage to make room for.
+      data-starmap-overlay={up ? '' : undefined}
+      data-canvas-keepout={up && !row ? '' : undefined}
+      data-constellation-nav={up ? '' : undefined}
       aria-label={t('constellationNav.label')}
       className={cn(
         'absolute flex',
@@ -132,21 +137,21 @@ export function ConstellationNav({ map, regionId, wide, stageWidth, onGo, ground
       )}
       style={ground && wide ? { left: HELP_LANE_PX, right: ground.right } : undefined}
     >
-      {row ? (
+      {!up ? null : row ? (
         <>
           {step('prev')}
-          {!bare && dots}
+          {!bare && dots()}
           {step('next')}
         </>
       ) : (
         <>
-          {dots}
+          {dots()}
           <div className="flex w-full items-center justify-between gap-4">
             {step('prev')}
             {step('next')}
           </div>
         </>
       )}
-    </nav>
+    </MotionAside>
   )
 }
