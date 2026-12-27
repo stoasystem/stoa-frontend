@@ -119,10 +119,15 @@ const card = useFollowingHeight<HTMLElement>({ id: star.unitId, role: 'card' })
   - `scroller`：换的时候外面若把滚动条拨回开头，退场的那份仍留在原来看见的位置。
   - 外面包一层 `overflow: clip`，走出边界的部分不会撑出滚动范围。只动 `transform` 和 `opacity`，走的时候才各占一个图层。
   - 途中要量位置，用 `atRest(element, () => …)`，里面读到的是排好的位置（转过的框不能靠减位移还原，`settledBox` 遇到时也这样量）；`LEAVING` 是退场那份的选择器，数按钮、找元素时排除它。
+- **换成并排的另一个，但组件要留着（换学科：整棵星座树往旁边走）**：用 `MotionTurn`，`id`、`role`、`order` 和 `MotionSwap` 一样。区别在谁留下：`MotionSwap` 换 `id` 会重新挂载里面的东西；`MotionTurn` 里一直是同一个组件，选中了哪个、滚到哪里、焦点回到哪里都由它自己接着管，往外走的是旧画面的一份静态副本。副本点不到、读不到、没有 `id`，最外层的 `data-*` 也去掉；按 `data-*` 在整页里找东西时仍要排除 `[data-motion-copy] *`。
+  - 星座树用 `signs`：两棵都带名字，一棵看不清了另一棵才来。同一幅画的几层（树、路线按钮）各包一个，给同样的 `id` 和 `order`，就是一个动作；不属于哪一科的（夜空、角上的按钮、灯塔面板）留在外面，不动。
+  - 途中排好的位置和画着的位置不同：`onMoving` 说什么时候在路上、什么时候到了，要指着里面某处的（点亮、引导）等它到了再量。
+  - `order` 按学科在切换器里的次序。只知道方向、没有一整排次序时（转盘和方向键从末尾绕回开头），用 `orderOf(from, to, way)`：1 往后，-1 往前，0 只淡。
+  - 副本里正在走的 CSS 动画和 SVG 动画接着走，不从头再来（所有副本都这样）。
 - **不想在两幅画之间露出来的底图**，垫一层角色 `cover` 的 `MotionAside`：盖上比第一幅退得还快，第二幅走完才揭开。
 - 接管这块地方的浮层用 `useMotionSurface({ role: 'surface', origin: 'top' })`：从自己的上沿往下展开，关闭时收回上沿，标题从头就在，里面什么都不移动。
 
-例子：`src/features/starmap/components/StarMapView.tsx`（全貌与星座的页头、右上角一叠、路径、四角的按钮、星座树与转盘整层的来去，进出星球地面）、`planetMap/PlanetMap.tsx`（从一张星球地图换到另一张）、`ConstellationNav.tsx`（两边的名字和箭头）、`StarCard.tsx`（`origin: 'top'`，换星时带 `order`）。
+例子：`src/features/starmap/components/StarMapView.tsx`（全貌与星座的页头、右上角一叠、路径、四角的按钮、星座树与转盘整层的来去，进出星球地面）、`planetMap/PlanetMap.tsx`（从一张星球地图换到另一张）、`ConstellationNav.tsx`（两边的名字和箭头）、`ConstellationTree.tsx`（换学科，`MotionTurn`）、`CarouselCard.tsx`（转盘的标题和卡片，`MotionTurn`）、`StarCard.tsx`（`origin: 'top'`，换星时带 `order`）。
 
 ## 选中的标记沿路线走
 
