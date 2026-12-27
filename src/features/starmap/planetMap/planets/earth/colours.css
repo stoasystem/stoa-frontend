@@ -48,6 +48,15 @@
   --isle-beak: #E07B3E;
 }
 
+/* What only stands there inside: `back.tsx` and `details.tsx`. */
+.isle[data-planet='earth'] {
+  --isle-petal: #DE9AA6;
+  --isle-petal-shade: #B66F80;
+  --isle-frog: #57A04E;
+  --isle-hay: #D9BE82;
+  --isle-hay-shade: #AD8D53;
+}
+
 /* The map: a calm blue sea for its ground. */
 .planet-map[data-planet='earth'] {
   --isle-forest-rim: #A9CC8C;
@@ -97,90 +106,6 @@
   --isle-band-6: #315A82;
   --isle-band-7: #365F88;
   --isle-band-8: #2B5177;
-}
-
-/* Not begun yet: the same names in greys. */
-.planet-map[data-planet='earth'] .planet-map__isle[data-asleep] {
-  --isle-bark: #4B4D50;
-  --isle-fir: #5A5C5F;
-  --isle-fir-shade: #4A4B4E;
-  --isle-leaf: #686A6F;
-  --isle-leaf-shade: #56585B;
-  --isle-log: #67696D;
-  --isle-log-shade: #525457;
-  --isle-roof: #585A5E;
-  --isle-roof-shade: #494B4E;
-  --isle-chimney: #5E5F63;
-  --isle-door: #3E4042;
-  --isle-pane: #898C92;
-  --isle-palm-bark: #5C5E62;
-  --isle-palm-bark-shade: #494B4E;
-  --isle-palm: #606266;
-  --isle-palm-shade: #4E5053;
-  --isle-canvas: #979AA0;
-  --isle-canvas-shade: #878A8F;
-  --isle-stripe: #5F6165;
-  --isle-stripe-shade: #515356;
-  --isle-pole: #515356;
-  --isle-towel: #67696D;
-  --isle-towel-stripe: #96999F;
-  --isle-cliff: #67696E;
-  --isle-cliff-shade: #545659;
-  --isle-cliff-line: #595B5F;
-  --isle-turf: #6C6E72;
-  --isle-bank: #74777C;
-  --isle-stream: #77797E;
-  --isle-stream-shade: #626468;
-  --isle-foam: #9A9EA4;
-  --isle-lagoon: #73757A;
-  --isle-lagoon-deep: #5D5F63;
-  --isle-mill: #91949A;
-  --isle-mill-shade: #7C7F84;
-  --isle-spar: #494B4E;
-  --isle-block: #9DA0A7;
-  --isle-block-shade: #83868B;
-  --isle-block-line: #74767B;
-  --isle-way-in: #48494C;
-  --isle-coat: #3A3C3E;
-  --isle-belly: #9C9FA6;
-  --isle-beak: #696B70;
-  --isle-forest-rim: #7D7F84;
-  --isle-forest-top: #65676B;
-  --isle-forest-wall: #595A5E;
-  --isle-forest-layer: #616367;
-  --isle-forest-shade: #414345;
-  --isle-forest-foot: #585A5D;
-  --isle-forest-path: #74777C;
-  --isle-beach-rim: #95989E;
-  --isle-beach-top: #888B90;
-  --isle-beach-wall: #6D7074;
-  --isle-beach-layer: #777A7F;
-  --isle-beach-shade: #535558;
-  --isle-beach-foot: #75787C;
-  --isle-waterfall-rim: #818489;
-  --isle-waterfall-top: #6D7074;
-  --isle-waterfall-wall: #616366;
-  --isle-waterfall-layer: #6A6C70;
-  --isle-waterfall-shade: #46474A;
-  --isle-waterfall-foot: #5E6064;
-  --isle-windmill-rim: #84878D;
-  --isle-windmill-top: #73767A;
-  --isle-windmill-wall: #5D5F63;
-  --isle-windmill-layer: #66686C;
-  --isle-windmill-shade: #454649;
-  --isle-windmill-foot: #64666A;
-  --isle-windmill-field: #7B7D82;
-  --isle-windmill-path: #83858B;
-  --isle-polar-rim: #9EA2A8;
-  --isle-polar-top: #8A8D93;
-  --isle-polar-wall: #717378;
-  --isle-polar-layer: #7C7E83;
-  --isle-polar-shade: #535558;
-  --isle-polar-foot: #7B7E83;
-  --isle-polar-drift: #91949A;
-  --isle-moon: #83868B;
-  --isle-moon-crater: #6F7176;
-  --isle-moon-rim: #909298;
 }
 
 /* From inside. */
