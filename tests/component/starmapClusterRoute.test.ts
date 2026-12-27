@@ -194,15 +194,15 @@ describe('the real mathematics knowledge base', () => {
   const clusters = clustersOf(map, 'en')
   const byId = new Map(clusters.map((c) => [c.clusterId, c]))
 
-  it('has 98 stars in the sixteen regions of the table, each as the table lists them', () => {
-    expect(knowledgeBaseOf('math')).toHaveLength(98)
+  it('has 101 stars in the thirty regions of the table, each as the table lists them', () => {
+    expect(knowledgeBaseOf('math')).toHaveLength(101)
     expect(clusters.map((c) => c.clusterId)).toEqual(MATH_REGIONS)
     const present = new Set(map.stars.map((s) => s.unitId))
     for (const cluster of clusters) {
       const listed = CLUSTER_TABLE.find((d) => d.clusterId === cluster.clusterId)!.unitIds!.filter((unitId) => present.has(unitId))
       expect(cluster.stars.map((s) => s.unitId)).toEqual(listed)
     }
-    expect(clusters.reduce((sum, c) => sum + c.total, 0)).toBe(98)
+    expect(clusters.reduce((sum, c) => sum + c.total, 0)).toBe(101)
   })
 
   it.each(MATH_REGIONS)('lays out %s within the invariants', (clusterId) => {

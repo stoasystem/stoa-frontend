@@ -39,9 +39,9 @@ describe('the design preview star map (#747)', () => {
   const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
   const clusters = clustersOf(map, 'en')
 
-  it('is mathematics in twenty-three constellation regions', () => {
+  it('is mathematics in thirty constellation regions', () => {
     expect(clusters.map((cluster) => cluster.clusterId)).toEqual(regionsOf('math'))
-    expect(clusters.reduce((sum, cluster) => sum + cluster.total, 0)).toBe(99)
+    expect(clusters.reduce((sum, cluster) => sum + cluster.total, 0)).toBe(102)
   })
 
   it('opens Circles, similarity and trigonometry on the demo knowledge point, which has a chapter', () => {

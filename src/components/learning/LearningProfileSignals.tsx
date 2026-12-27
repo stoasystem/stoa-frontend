@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { Group, Row } from '@/components/base'
+import { ParentLoadError } from '@/components/parent/ParentLoadError'
 import { Caption, GroupText, Wrapped } from '@/components/parent/rowText'
 import { formattingLocale } from '@/i18n/languages'
 import { getTopicLabel } from '@/lib/displayLabels'
@@ -16,20 +17,22 @@ type LearningProfileSignalsProps = {
   profile?: LearningProfile
   isLoading: boolean
   isError: boolean
+  onRetry: () => unknown
   /** Topics to list when the profile has none: the child summary's own, already in words. */
   otherWeakTopics?: string[]
 }
 
 /*
- * What a child has asked about, for their parent: a row per subject, then the
- * weak topics, then how recent it all is (#790). A subject's rollout state is
+ * What a child finds hard and has asked about, for their parent: the weak
+ * topics with how recent they are, then a row per subject (#790). A subject's rollout state is
  * STOA's own planning and is not shown; a rating only where there is one.
  */
-export function LearningProfileSignals({ profile, isLoading, isError, otherWeakTopics = [] }: LearningProfileSignalsProps) {
+export function LearningProfileSignals({ profile, isLoading, isError, onRetry, otherWeakTopics = [] }: LearningProfileSignalsProps) {
   const { t } = useTranslation(['practice', 'parent'])
   const { t: tChat } = useTranslation('chat')
   const activity = profile?.subjectActivity ?? []
-  const weakTopics = (profile?.weakTopics ?? []).slice(0, 6)
+  // Every one the backend sends, its ten heaviest: this is where a parent looks for them.
+  const weakTopics = profile?.weakTopics ?? []
 
   return (
     <>
@@ -40,20 +43,10 @@ export function LearningProfileSignals({ profile, isLoading, isError, otherWeakT
       )}
       {/* What is on screen stays when it cannot be read again (#457). */}
       {isError && (
-        <p role="alert" className="m-0 px-4 text-[15px] text-red">
-          {t(profile ? 'profile.signalsRefreshFailed' : 'profile.signalsUnavailable')}
-        </p>
-      )}
-      {!isLoading && profile && profile.subjects.length > 0 && (
-        <Group title={t('parent:summary.subjects')}>
-          {profile.subjects.map((subject) => (
-            <Row
-              key={subject.id}
-              title={learningSubjectName(subject, tChat)}
-              subtitle={<Wrapped>{subjectLine(activity.find((item) => item.subject === subject.id), t)}</Wrapped>}
-            />
-          ))}
-        </Group>
+        <ParentLoadError
+          message={t(profile ? 'profile.signalsRefreshFailed' : 'profile.signalsUnavailable')}
+          onRetry={onRetry}
+        />
       )}
       {!isLoading && (profile || otherWeakTopics.length > 0) && (
         <div className="space-y-2" data-weak-topics>
@@ -83,6 +76,17 @@ export function LearningProfileSignals({ profile, isLoading, isError, otherWeakT
           {profile && <Caption>{t('profile.asOf', { date: formatDayAndMonth(profile.updatedAt) })}</Caption>}
         </div>
       )}
+      {!isLoading && profile && profile.subjects.length > 0 && (
+        <Group title={t('parent:summary.subjects')}>
+          {profile.subjects.map((subject) => (
+            <Row
+              key={subject.id}
+              title={learningSubjectName(subject, tChat)}
+              subtitle={<Wrapped>{subjectLine(activity.find((item) => item.subject === subject.id), t)}</Wrapped>}
+            />
+          ))}
+        </Group>
+      )}
     </>
   )
 }
@@ -102,7 +106,7 @@ function subjectLine(activity: LearningSubjectActivity | undefined, t: TFunction
 /*
  * A weak topic's name as a parent reads it: its label when that is words, the
  * topic spelled out when the label is an id ("satz-des-pythagoras") or
- * missing. This is the only place the child page lists weak topics
+ * missing. This is the only place a parent's page lists weak topics
  * (#790), so it does what a second card used to (#339).
  */
 function readableWeakTopic(topic: { label?: string | null; topicId: string }, t: TFunction) {

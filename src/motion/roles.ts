@@ -82,6 +82,107 @@ export const MOTION_ROLES = {
 export type MotionRole = keyof typeof MOTION_ROLES
 
 /**
+ * A small surface that stays up and goes from place to place with what it talks
+ * about (`travel.ts`). Its box itself is on springs, so `tail` has no part here:
+ * a move caught, turned or sent elsewhere goes on at the speed it has.
+ */
+export type TravelRoleSpec = {
+  /** Out of what it came from. */
+  open: Pick<Spring, 'pace'>
+  /** From one place to the next, its height changing on the way. */
+  travel: Pick<Spring, 'pace'>
+  /** Back into where it lives. */
+  close: Pick<Spring, 'pace'>
+  /** What it says, changing where it stands: the old goes quickly, the new comes as it does. */
+  words: { come: Spring; go: Spring }
+}
+
+export const TRAVEL_ROLES = {
+  /** Murmi's bubble on a walk through the page: one bubble, from the first thing it shows to the last. */
+  companion: {
+    open: { pace: 0.0168 },
+    travel: { pace: 0.0135 },
+    close: { pace: 0.0168 },
+    words: { come: { pace: 0.0168, tail: 0.012 }, go: { pace: 0.034, tail: 0.05 } },
+  },
+} as const satisfies Record<string, TravelRoleSpec>
+
+export type TravelRole = keyof typeof TRAVEL_ROLES
+
+/**
+ * Content changed for other content in the same place (`MotionSwap`), and what
+ * goes after it: the height of the box it stands in (`useFollowingHeight`), the
+ * place of what stands beside it (`MotionGlide`).
+ */
+export type SwapRoleSpec = {
+  words: TravelRoleSpec['words']
+  height: Pick<Spring, 'pace'>
+  /** How far the old goes and the new comes (px), where one follows the other in some order. */
+  shift: number
+  /** The new shows only from this share of its way on, not as soon as the old words would be gone: what it comes back after takes longer. Under a half, the two are seen at once for a moment. */
+  after?: number
+  /** Instead of `shift`, a share of the picture's own width, all the way from one to the other: they go as one thing, both on the same way at the same pace. Along a curve if there is a `pivot`. */
+  sweep?: number
+  /** The new is simply there, underneath, and the old fades off it: for two that are all but the same, so that nothing behind them shows through. */
+  under?: true
+  /** As big as the view: it has a layer of its own while it moves, and moving it paints nothing again. */
+  big?: true
+  /** Changed again sooner than this (ms), and it is one run: the next takes the place of the last as far as that had come, not from nothing. Shorter than it takes to be seen, and none would be. */
+  run?: number
+}
+
+const STEP: Spring = { pace: 0.0135, tail: 0.0105 }
+const WALK = { words: { come: STEP, go: STEP }, height: { pace: 0.0185 }, shift: 0, run: 240, big: true } as const
+
+export const SWAP_ROLES = {
+  /** In the bubble that travels: its own words and pace. */
+  companion: { words: TRAVEL_ROLES.companion.words, height: TRAVEL_ROLES.companion.travel, shift: 0 },
+  /** A card that stays where it is and is about something else now: a little quicker, for the reader asked for it. */
+  card: {
+    words: { come: { pace: 0.021, tail: 0.012 }, go: { pace: 0.042, tail: 0.05 } },
+    height: { pace: 0.0185 },
+    shift: 14,
+    run: 240,
+  },
+  /** A heading or a label, a line or three, that says where the reader is: quick, and there with what it names. */
+  heading: {
+    words: { come: { pace: 0.019, tail: 0.012 }, go: { pace: 0.042, tail: 0.05 } },
+    // Out of the way before the new words can be read: a much longer line comes where it stood.
+    height: { pace: 0.042 },
+    shift: 12,
+    run: 240,
+  },
+  /** What makes way for a `surface` that opens in its place (`MotionAside`): gone before that can be read, back once it is all but gone. */
+  aside: {
+    words: { come: { pace: 0.019, tail: 0.012 }, go: { pace: 0.042, tail: 0.05 } },
+    height: { pace: 0.0185 },
+    shift: 0,
+    after: 0.7,
+  },
+  /** A whole picture that makes way for another, or lies down over it (`MotionAside`): it fills the view, so it goes a little slower than words, and the next shows as soon as this one is going. */
+  scene: {
+    words: { come: { pace: 0.019, tail: 0.012 }, go: { pace: 0.028, tail: 0.05 } },
+    height: { pace: 0.0185 },
+    shift: 0,
+    after: 0.15,
+  },
+  /**
+   * A walk over one ground, from one part of it to the next, in three that keep
+   * step. What stands on it goes by, both parts on it seen for a moment; what
+   * is to be read there never two at once; the ground itself stays.
+   */
+  terrain: { ...WALK, sweep: 0.14, after: 0.05 },
+  signs: { ...WALK, sweep: 0.14, after: 0.42 },
+  ground: { ...WALK, under: true, after: 0 },
+  /** Laid over what is not to be seen between two pictures: there as fast as the first can go, off only once the other is gone. */
+  cover: { words: { come: { pace: 0.05, tail: 0.05 }, go: { pace: 0.017, tail: 0.012 } }, height: { pace: 0.0185 }, shift: 0, after: 0 },
+} as const satisfies Record<string, SwapRoleSpec>
+
+export type SwapRole = keyof typeof SWAP_ROLES
+
+export const swapRole = (role: SwapRole): SwapRoleSpec => SWAP_ROLES[role]
+
+/**
  * How light runs along a route from stop to stop, to say what comes first
  * (`lightFlow.ts`). On springs too: on each leg it sets off, gathers speed and
  * slows into the next stop, which takes it in and lets it go again.
@@ -123,6 +224,54 @@ export const LIGHT_ROLES = {
 } as const satisfies Record<string, LightRoleSpec>
 
 export type LightRole = keyof typeof LIGHT_ROLES
+
+/**
+ * The mark of what is chosen, going along a drawn route from the last choice to
+ * the next (`routeMark.ts`). On a spring over the whole way, so near or far it
+ * takes about as long (some 0.4 s), and it stops on the stop.
+ */
+export type RouteMarkRoleSpec = {
+  travel: Spring
+  /** Where no line leads: out where it was, in where it is now. */
+  show: Spring
+  hide: Spring
+}
+
+export const ROUTE_MARK_ROLES = {
+  choice: {
+    travel: { pace: 0.0168, tail: 0.012 },
+    show: { pace: 0.0168, tail: 0.012 },
+    hide: { pace: 0.0262, tail: 0.034 },
+  },
+} as const satisfies Record<string, RouteMarkRoleSpec>
+
+export type RouteMarkRole = keyof typeof ROUTE_MARK_ROLES
+
+/**
+ * One out of a row filling the view, pulled sideways (`pull.ts`): back to its
+ * place, or on to the one beside it.
+ */
+export type PullRoleSpec = {
+  back: Pick<Spring, 'pace'>
+  /** A whole view further, so a little slower. */
+  on: Pick<Spring, 'pace'>
+  /** How far it gives where it cannot go (px). */
+  give: { x: number; y: number }
+  /** It goes on once let go this far out (a share of the view, at least so many px), with its speed counted for `throwMs` more. */
+  turn: { share: number; leastPx: number; throwMs: number }
+}
+
+export const PULL_ROLES = {
+  /** One seen whole, the next one just past the edge. */
+  neighbour: {
+    back: { pace: 0.0168 },
+    on: { pace: 0.0135 },
+    give: { x: 96, y: 40 },
+    turn: { share: 0.18, leastPx: 64, throwMs: 180 },
+  },
+} as const satisfies Record<string, PullRoleSpec>
+
+export type PullRole = keyof typeof PULL_ROLES
 
 /** From one page into another and back (`passage.ts`): the progress between the two, 0 the page left and 1 the page gone to. */
 export type PassageRoleSpec = { in: Spring; out: Spring }
@@ -181,3 +330,138 @@ export const IGNITE_ROLES = {
 } as const satisfies Record<string, IgniteRoleSpec>
 
 export type IgniteRole = keyof typeof IGNITE_ROLES
+
+/**
+ * A picture that puts itself together once (`sequence.ts`): beats on one
+ * clock, each a window (ms) with its own curve from frame to frame. Only `transform`, `opacity` and
+ * the draw of a line (or the way along one), so that nearly all of it runs without the main thread.
+ */
+export type Beat = {
+  at: Window
+  ease: string
+  frames: readonly Keyframe[]
+  /**
+   * Where several share a beat: how long after one the next sets off, and the longest it may take until the last has.
+   * `relay`: each lasts until the next sets off, and the last of them is over `within`.
+   */
+  apart?: { by: number; within: number; relay?: boolean }
+}
+export type SequenceRoleSpec = Record<string, Beat>
+
+const HIDDEN_UNTIL_ITS_END = { ease: 'step-end', frames: [{ opacity: 0 }, { opacity: 1 }] } as const
+
+export const SEQUENCE_ROLES = {
+  /** Down to a planet (#859): it rushes closer, clouds, the ground comes up, the roads run out and the places come up along them, Murmi drops in. */
+  landing: {
+    /** Drawn at four times its size at rest, so these are quarters. */
+    globe: {
+      at: [0, 1250],
+      ease: 'cubic-bezier(.5, 0, .75, .4)',
+      frames: [
+        { opacity: 0, transform: 'translateY(40px) scale(.075) rotate(-16deg)' },
+        { offset: 0.26, opacity: 1, transform: 'translateY(0) scale(.265) rotate(3deg)' },
+        { offset: 0.36, transform: 'translateY(0) scale(.25) rotate(0deg)' },
+        { offset: 0.5, opacity: 1, transform: 'translateY(0) scale(.22, .235) rotate(0deg)' },
+        { opacity: 1, transform: 'translateY(0) scale(3) rotate(14deg)' },
+      ],
+    },
+    rays: {
+      at: [560, 1200],
+      ease: 'ease-in',
+      frames: [{ opacity: 0, transform: 'scale(.5)' }, { offset: 0.3, opacity: 1 }, { offset: 0.75, opacity: 1 }, { opacity: 0, transform: 'scale(1.9)' }],
+    },
+    /** Each cloud flies past on its own side: `--past-x`, `--past-y`. */
+    cloud: {
+      at: [750, 1700],
+      ease: 'cubic-bezier(.4, .1, .3, 1)',
+      frames: [
+        { opacity: 0, transform: 'translate(0, 0) scale(.1)' },
+        { offset: 0.06, opacity: 1 },
+        { offset: 0.45, transform: 'translate(0, 0) scale(1.15)' },
+        { opacity: 1, transform: 'translate(var(--past-x), var(--past-y)) scale(1.5)' },
+      ],
+      apart: { by: 25, within: 200 },
+    },
+    /** The sky over the horizon, once the globe hides that it was not there. */
+    sky: { at: [0, 1120], ...HIDDEN_UNTIL_ITS_END },
+    /** The globe and the space round it, behind the ground that takes over. */
+    space: { at: [1200, 1400], ease: 'linear', frames: [{ opacity: 1 }, { opacity: 0 }] },
+    ground: {
+      at: [1120, 2070],
+      ease: 'cubic-bezier(.2, .7, .3, 1)',
+      frames: [
+        { opacity: 0, transform: 'translateY(-6%) scale(1.45)' },
+        { offset: 0.16, opacity: 1 },
+        { offset: 0.62, transform: 'translateY(1%) scale(1.02)' },
+        { opacity: 1, transform: 'translateY(0) scale(1)' },
+      ],
+    },
+    /** One line from the first place to the last: each stretch sets off where the one before arrives. */
+    road: { at: [1650, 2100], ease: 'linear', frames: [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], apart: { by: 450, within: 900, relay: true } },
+    /** The first with the first road, every other as the road into it arrives. */
+    place: {
+      at: [1600, 2150],
+      ease: 'ease-out',
+      frames: [
+        { opacity: 0, transform: 'scale(0)' },
+        { offset: 0.55, opacity: 1, transform: 'scale(1.18, 1.1)' },
+        { offset: 0.75, transform: 'scale(.94, .98)' },
+        { opacity: 1, transform: 'scale(1)' },
+      ],
+      apart: { by: 450, within: 900 },
+    },
+    /** What drifts over it all, and what grows on the land. */
+    late: { at: [1900, 2400], ease: 'ease-out', frames: [{ opacity: 0 }, { opacity: 1 }] },
+    murmi: {
+      at: [2300, 3100],
+      ease: 'ease-in',
+      frames: [
+        { opacity: 0, transform: 'translateY(-190px) scale(.9, 1.12)' },
+        { offset: 0.25, opacity: 1 },
+        { offset: 0.52, transform: 'translateY(0) scale(1.18, .78)' },
+        { offset: 0.7, transform: 'translateY(-16px) scale(.95, 1.06)' },
+        { offset: 0.86, transform: 'translateY(0) scale(1.06, .93)' },
+        { opacity: 1, transform: 'translateY(0) scale(1)' },
+      ],
+    },
+  },
+  /** On to the next stop of a map (#859), once the one before has its light: its tick springs up, then the rocket flies the leg and rests half way, where the page has it. */
+  hop: {
+    tick: {
+      at: [0, 520],
+      ease: 'ease-out',
+      frames: [{ opacity: 0, transform: 'scale(0)' }, { offset: 0.6, opacity: 1, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(1)' }],
+    },
+    rocket: {
+      at: [500, 2500],
+      ease: 'cubic-bezier(.5, 0, .3, 1)',
+      frames: [{ offsetDistance: '0%' }, { offsetDistance: '50%' }],
+    },
+  },
+  /** Into an island (#859): the land comes up from slightly smaller, where the map's zoom leaves off. */
+  islandEnter: {
+    land: { at: [0, 520], ease: 'cubic-bezier(.2, .7, .3, 1)', frames: [{ opacity: 0, transform: 'scale(.94)' }, { offset: 0.5, opacity: 1 }, { opacity: 1, transform: 'scale(1)' }] },
+  },
+  /** A lesson done since the island was last seen: its stone turns gold, the road runs on, Murmi walks to the next (from `--from-x`, `--from-y`). */
+  islandStep: {
+    stone: { at: [100, 1000], ease: 'ease-out', frames: [{ opacity: 0 }, { opacity: 1 }] },
+    road: { at: [400, 1900], ease: 'ease-in-out', frames: [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }] },
+    murmi: { at: [400, 1900], ease: 'ease-in-out', frames: [{ transform: 'translate(var(--from-x), var(--from-y))' }, { transform: 'translate(0, 0)' }] },
+  },
+} as const satisfies Record<string, SequenceRoleSpec>
+
+export type SequenceRole = keyof typeof SEQUENCE_ROLES
+
+/** A small thing that goes on moving where it stands (`keepMoving`): one round, from rest back to rest. */
+export const IDLE_ROLES = {
+  /** Little waves on a small sea. */
+  ripple: { period: 6000, ease: 'ease-in-out', frames: [{ transform: 'translateX(0)' }, { offset: 0.5, transform: 'translateX(9px)' }, { transform: 'translateX(0)' }] },
+  /** A bank of cloud. */
+  drift: { period: 7000, ease: 'ease-in-out', frames: [{ transform: 'translate(0, 0)' }, { offset: 0.5, transform: 'translate(5px, -5px)' }, { transform: 'translate(0, 0)' }] },
+  /** On its way along a line, resting half way. */
+  hover: { period: 3600, ease: 'ease-in-out', frames: [{ offsetDistance: '50%' }, { offset: 0.25, offsetDistance: '53%' }, { offset: 0.75, offsetDistance: '47%' }, { offsetDistance: '50%' }] },
+  /** The stone to go on from, and Murmi on it (#859). */
+  afoot: { period: 1800, ease: 'ease-in-out', frames: [{ transform: 'translateY(0)' }, { offset: 0.5, transform: 'translateY(-4px)' }, { transform: 'translateY(0)' }] },
+} as const satisfies Record<string, { period: number; ease: string; frames: readonly Keyframe[] }>
+
+export type IdleRole = keyof typeof IDLE_ROLES

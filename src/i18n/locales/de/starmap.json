@@ -259,6 +259,7 @@
       "math-calculus": "Ableitung",
       "math-trig-functions": "Trigonometrische Funktionen",
       "math-sequences": "Folgen",
+      "math-integral": "Integralrechnung",
       "math-plane-shapes": "Formen und Lage",
       "math-angles-area": "Winkel und Fläche",
       "math-symmetry": "Symmetrie und Drehung",
@@ -282,7 +283,7 @@
       "english-school": "In der Schule",
       "english-jobs": "Berufe und Pläne",
       "english-me-health": "Ich, Familie und Gesundheit",
-      "english-nature-science": "Tiere und Wetter",
+      "english-nature-science": "Tiere und Bauernhof",
       "english-environment": "Natur schützen",
       "english-space-inventions": "Weltraum und Erfindungen",
       "english-travel": "Unterwegs und Reisen",
@@ -314,24 +315,6 @@
       "physics-magnets": "Magnete und Motoren",
       "physics-ac-radio": "Wechselstrom und Funkwellen",
       "physics-fields-modern": "Elektrische Felder und moderne Physik"
-    },
-    "sectors": {
-      "math-numbers": "Zahlen und Operationen",
-      "math-algebra": "Algebra",
-      "math-geometry": "Geometrie",
-      "math-data": "Daten und Wahrscheinlichkeit",
-      "english-language": "Aussprache und Grammatik",
-      "english-everyday": "Ich und mein Alltag",
-      "english-out": "Freizeit und Reisen",
-      "english-world": "Natur und Welt",
-      "german-words": "Wörter und Formen",
-      "german-sentences-spelling": "Sätze und Rechtschreibung",
-      "german-reading-literature": "Lesen und Literatur",
-      "german-vocabulary": "Wortschatz und Sprache",
-      "physics-mechanics": "Mechanik",
-      "physics-heat": "Wärmelehre",
-      "physics-waves": "Wellen, Schall und Licht",
-      "physics-electricity": "Elektrizität und Magnetismus"
     },
     "constellations": {
       "Gem": "Zwillinge",
@@ -403,7 +386,8 @@
       "Sgr": "Schütze",
       "Mic": "Mikroskop",
       "Pic": "Maler",
-      "Cae": "Grabstichel"
+      "Cae": "Grabstichel",
+      "Col": "Taube"
     }
   },
   "collection137": {
@@ -460,7 +444,7 @@
     "label": "{{subject}}: Sternbilder"
   },
   "carousel138": {
-    "position": "{{sector}} · {{index}} / {{count}}",
+    "position": "{{subject}} · {{index}} / {{count}}",
     "prevRegion": "Vorheriges Sternbild: {{name}}",
     "nextRegion": "Nächstes Sternbild: {{name}}",
     "zoomIn": "Alle Sterne ansehen",
@@ -494,6 +478,7 @@
   },
   "tree": {
     "label": "Sternbilder in {{subject}}",
+    "number": "Nummer {{number}} von {{count}}",
     "showCarousel": "Ein Sternbild nach dem anderen",
     "foundations": "Grundlagen ({{count}})",
     "buildsOn": "Baut auf",
@@ -538,6 +523,156 @@
     "saveFailed": "Der Leuchtturm wurde nicht gespeichert. Versuch es nochmals.",
     "unknownTarget": "Dieser Ort kann kein Leuchtturm mehr sein. Frag Murmi nach einem anderen."
   },
+  "guide": {
+    "next": "Weiter",
+    "back": "Zurück",
+    "skip": "Überspringen",
+    "step": "{{step}} von {{count}}",
+    "announce": "Schritt {{step}} von {{count}}: {{title}}. {{body}}",
+    "tab": "Tipp zuerst auf «{{tab}}».",
+    "openChat": "Öffne zuerst den Chat mit dem Knopf oben.",
+    "ask": {
+      "title": "Weiter mit dem nächsten Teil?",
+      "body": "Als Nächstes: {{stage}}.",
+      "yes": "Ja",
+      "no": "Jetzt nicht"
+    },
+    "later": {
+      "title": "Jederzeit weiter",
+      "body": "Du kannst jederzeit beim Stern unten links weitermachen.",
+      "ok": "OK",
+      "bodyAway": "Du kannst jederzeit beim Stern unten links auf der Sternkarte weitermachen.",
+      "doneTitle": "Du hast den ganzen Rundgang gesehen!",
+      "done": "Jeden Teil kannst du beim Stern unten links auf der Sternkarte nochmals ansehen."
+    },
+    "menu": {
+      "title": "Murmis Rundgang",
+      "continue": "Dort weitermachen, wo ich aufgehört habe",
+      "start": "Starten",
+      "replay": "Nochmals",
+      "done": "erledigt"
+    },
+    "stages": {
+      "map": "Die Sternkarte",
+      "ask": "Eine Frage stellen",
+      "classroom": "Lehrperson und Klassenzimmer",
+      "advanced": "Whiteboard und Wiederholen"
+    },
+    "steps": {
+      "map": {
+        "tree": {
+          "title": "Jeder Planet ist ein Kapitel",
+          "body": "Die nächsten am Boden kommen zuerst."
+        },
+        "next": {
+          "title": "Dein nächstes Kapitel",
+          "body": "Das kleine Schiff fliegt hin. Tipp auf den Planeten."
+        },
+        "card": {
+          "title": "Ein Kapitel aus der Nähe",
+          "body": "Öffne es und schau, was drin ist.",
+          "bodyNeeds": "«{{needs}}»: das hilft dir vorher. Öffne es und schau, was drin ist.",
+          "bodyLeads": "«{{leads}}»: dorthin bringt es dich. Öffne es und schau, was drin ist.",
+          "bodyNeedsLeads": "«{{needs}}» hilft dir vorher, «{{leads}}» zeigt, wohin es dich bringt. Öffne es jetzt."
+        },
+        "light": {
+          "title": "Folge dem Weg",
+          "body": "Geh von Ort zu Ort. Tipp auf einen, um ihn zu öffnen."
+        },
+        "star": {
+          "title": "Hier beginnt das Lernen",
+          "body": "Drück den Knopf, wenn du bereit bist. Oder mach zuerst mit mir weiter."
+        },
+        "back": {
+          "title": "Zurück zur Sternkarte",
+          "body": "«{{subject}}» bringt dich zurück zu allen Kapiteln."
+        },
+        "lighthouse": {
+          "title": "Ein Ziel weit weg",
+          "body": "Such dir etwas weit weg aus, und ich zeichne den Weg dorthin."
+        }
+      },
+      "ask": {
+        "field": {
+          "title": "Stell deine Frage",
+          "body": "Klick hier und schreib deine Frage. Mit dem Pfeil schickst du sie selbst ab.",
+          "bodyTouch": "Tipp hier und schreib deine Frage. Mit dem Pfeil schickst du sie selbst ab."
+        },
+        "mic": {
+          "title": "Frag mit der Stimme",
+          "body": "Drück das Mikrofon und sag deine Frage. Dann steht sie im Feld."
+        },
+        "add": {
+          "title": "Ein Bild anhängen",
+          "body": "Mit + hängst du ein Bild deiner Aufgabe an."
+        },
+        "sources": {
+          "title": "Foto, Datei oder Handy",
+          "body": "Mach ein Foto, wähl eine Datei oder schick eines vom Handy."
+        }
+      },
+      "classroom": {
+        "teacher": {
+          "title": "Lehrperson fragen",
+          "body": "Unter meiner Antwort kannst du eine echte Lehrperson fragen."
+        },
+        "ways": {
+          "title": "Text oder Klassenzimmer",
+          "body": "Die Lehrperson antwortet schriftlich oder trifft dich im Online-Klassenzimmer."
+        },
+        "try": {
+          "title": "Klassenzimmer ausprobieren",
+          "body": "Weiter öffnet ein Demo-Klassenzimmer. Es ist keine Lehrperson da, und nichts wird gesendet."
+        },
+        "chat": {
+          "title": "Schreib der Lehrperson",
+          "body": "Schick irgendeine Nachricht. Die Demo-Lehrperson antwortet."
+        },
+        "board": {
+          "title": "Das Whiteboard",
+          "body": "Hier zeichnet ihr beide. Probier einen Strich."
+        },
+        "leave": {
+          "title": "Klassenzimmer verlassen",
+          "body": "«{{leave}}» bringt dich zurück zur Sternkarte."
+        }
+      },
+      "advanced": {
+        "review": {
+          "title": "Wiederholen",
+          "body": "Steht etwas zum Wiederholen an, sitze ich oben auf der Karte. Tipp mich an."
+        },
+        "mistakes": {
+          "title": "Deine Fehler",
+          "body": "Was falsch war, kommt wieder. Öffne es mit «Wiederholen» auf der Karte eines Sterns."
+        },
+        "open": {
+          "title": "Whiteboard-Werkzeuge",
+          "body": "Weiter öffnet das Demo-Klassenzimmer für die Zeichenwerkzeuge."
+        },
+        "pen": {
+          "title": "Stift und Farbe",
+          "body": "Wähl eine Farbe und zeichne einen Strich."
+        },
+        "eraser": {
+          "title": "Radiergummi",
+          "body": "Wähl den Radiergummi und radier etwas weg."
+        },
+        "clear": {
+          "title": "Tafel leeren",
+          "body": "Das löscht das ganze Whiteboard."
+        },
+        "photo": {
+          "title": "Foto einer Aufgabe",
+          "body": "Leg ein Foto deiner Aufgabe aufs Whiteboard."
+        },
+        "mark": {
+          "title": "Markier es",
+          "body": "Nimm den Stift und kreis ein, wobei du Hilfe brauchst."
+        }
+      }
+    }
+  },
   "junior": {
     "path": "Dein Weg in {{subject}}",
     "starsLeft_one": "Noch {{count}} Stern auf diesem Planeten.",
@@ -557,5 +692,21 @@
     "ahead": "{{name}}: kommt noch",
     "review_one": "{{count}} Karte wiederholen",
     "review_other": "{{count}} Karten wiederholen"
+  },
+  "ground": {
+    "anywhere": "Diese Themen bauen nicht aufeinander auf. Fang an, wo du willst.",
+    "map": {
+      "buildsOn": "baut auf {{name}} auf",
+      "chosen": "Karte offen",
+      "backToMurmi": "Zurück zu Murmi",
+      "legend": {
+        "islands": "Jede Insel ist ein Thema. Der Knopf darunter zeigt für jede Lektion einen Balken.",
+        "learned": "Gold mit Häkchen: Das hast du gelernt. Auch der Weg hinter dir ist golden.",
+        "now": "Beim goldenen Knopf mit dem Pfeil geht es weiter. Dort wartet Murmi.",
+        "ahead": "Graue Inseln und Punkte liegen noch vor dir. Die Reihenfolge ist ein Vorschlag.",
+        "free": "Du kannst auf jede Insel gehen, wann du willst.",
+        "keys": "Tasten: Mit Tab und den Pfeilen gehst du von Insel zu Insel, mit Enter hinein."
+      }
+    }
   }
 }

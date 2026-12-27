@@ -3,11 +3,11 @@
  * 名字旁的 ▾ 与名字一起是按钮，打开全部星座的列表（ConstellationIndex）；名字下面一行是星座名、进度格与点亮数。
  * 转盘转到哪座，标题就写哪座：位置不动（正中星座总在舞台正中），框的高度交给画布，星座让出它。
  * 底部的信息卡只剩一个主按钮和「拉近看全部星」与位置圆点；两侧转动按钮（下面写下一座的名字，转到头写下一科）。
- * 分区与第几座只给读屏（眼睛看圆点）。
+ * 学科与第几座只给读屏（眼睛看圆点）。
  * 画布上不再写区名，名字只在标题里。
  */
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import type { CSSProperties, Ref } from 'react'
+import { useState, type CSSProperties, type Ref } from 'react'
 import { ConstellationIndex } from '@/features/starmap/components/ConstellationIndex'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -15,13 +15,15 @@ import { Button } from '@/components/base'
 import { M3_COMMON_BUTTON } from '@/components/base/sizes'
 import { WAY_FIRST, WAY_TEXT } from '@/features/starmap/components/bubbleWays'
 import { Fraction } from '@/components/common/Numerals'
-import { regionById, regionProgress, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
+import { progressInOrder, regionById, regionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import { regionMembers, withoutStar } from '@/features/starmap/components/RegionShell'
 import { subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { clusterPath } from '@/features/starmap/view/layers'
 import { cn } from '@/lib/utils'
-import { dotLook, groupBySector } from '@/features/starmap/components/constellationDots'
+import { MotionSwap, MotionTurn, orderOf } from '@/motion'
+import type { CarouselWay } from '@/features/starmap/engine/starMapEngine'
+import { dotLook } from '@/features/starmap/components/constellationDots'
 
 
 type Neighbour = { regionId: string; label: string; aria: string; otherSubject: boolean }
@@ -31,6 +33,8 @@ export type CarouselProps = {
   regionId: string
   prevId: string | null
   nextId: string | null
+  /** 从上一座转到这一座，转盘是往哪边转的：标题与卡跟着它走；0 是直接换过来的。 */
+  way?: CarouselWay
   wide: boolean
   /** 正中星座框的竖向中心，舞台 CSS px：两侧按钮对齐它。 */
   slotY: number
@@ -55,19 +59,21 @@ function cardAction(progress: RegionProgress, members: Star[]) {
   return { kind: progress.state === 'untouched' ? ('start' as const) : ('continue' as const), unitId: progress.nextUnitId }
 }
 
-export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, onZoomIn, onOpen, cardRef, titleTop, titleRef, onJump }: CarouselProps) {
+export function Carousel({ map, regionId, prevId, nextId, way = 0, wide, slotY, onTurn, onZoomIn, onOpen, cardRef, titleTop, titleRef, onJump }: CarouselProps) {
   const { t } = useTranslation('starmap')
   const navigate = useNavigate()
   const { search } = useLocation()
+  const [turned, setTurned] = useState<{ to: string; order: readonly string[] }>({ to: regionId, order: [] })
+  if (turned.to !== regionId) setTurned({ to: regionId, order: orderOf(turned.to, regionId, way) })
   const region = regionById(regionId)
   const subjectId = subjectOfNebula(map, regionId)
   const nebula = map.nebulae.find((n) => n.topicId === regionId)
   const members = regionMembers(map, regionId)
   const progress = region ? regionProgress(map, regionId) : null
   const lit = members.filter((s) => s.state === 'lit').length
-  // 位置：本学科在天空里有星的星座区，按学习顺序。
-  const inSubject = subjectRegionProgress(map, subjectId).filter((p) => p.total > 0)
-  const index = inSubject.findIndex((p) => p.region.regionId === regionId)
+  // 位置：它是这一科的第几座，与星座树上的编号同一个数（#859）。
+  const rows = progressInOrder(map, subjectId)
+  const number = rows.findIndex((row) => row.region.regionId === regionId) + 1
   const name = region ? t(region.nameKey) : (nebula?.name ?? regionId)
   const subjectName = (id: string) => map.subjects.find((s) => s.subjectId === id)?.name ?? id
 
@@ -124,8 +130,10 @@ export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, o
           <Chevron size={wide ? 22 : 18} strokeWidth={1.8} aria-hidden="true" />
         </span>
         {wide && (
-          <span aria-hidden="true" className="t-meta t-clamp-2 max-w-full text-center text-type-dim">
-            {to.label}
+          <span aria-hidden="true" className="relative w-full t-meta text-center text-type-dim">
+            <MotionSwap id={regionId} role="heading" order={turned.order} className="t-clamp-2">
+              {to.label}
+            </MotionSwap>
           </span>
         )}
       </button>
@@ -140,7 +148,10 @@ export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, o
         卡 138 补：标题在正中星座上方，横向居中。宽屏的框不比信息卡宽，手机两边各留 16。
         名字与 ▾ 是打开星座列表的按钮；星座名、进度格与点亮数在名字下面，与它一起。
       */}
-      <div
+      <MotionTurn
+        id={regionId}
+        role="heading"
+        order={turned.order}
         ref={titleRef}
         data-starmap-overlay
         data-canvas-keepout
@@ -153,9 +164,9 @@ export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, o
         )}
         style={{ top: titleTop }}
       >
-        {region && index >= 0 && (
+        {number > 0 && (
           <p data-carousel-position className="sr-only">
-            {t('carousel138.position', { sector: t(region.sectorNameKey), index: index + 1, count: inSubject.length })}
+            {t('carousel138.position', { subject: subjectName(subjectId), index: number, count: rows.length })}
           </p>
         )}
         <ConstellationIndex
@@ -191,15 +202,18 @@ export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, o
             </div>
           }
         />
-      </div>
-      <div
+      </MotionTurn>
+      <MotionTurn
+        id={regionId}
+        role="heading"
+        order={turned.order}
         ref={cardRef}
         data-starmap-overlay
         data-canvas-keepout
         data-carousel-card
         data-carousel-region={regionId}
         aria-label={name}
-        role="group"
+        ariaRole="group"
         className={cn(
           'pointer-events-auto absolute left-1/2 flex w-[min(var(--starmap-carousel-card),calc(100%-var(--space-32)))] -translate-x-1/2 flex-col items-center gap-2 text-center',
           // 停在 Ask 输入框之上，也停在行星地平线正中（最高处，StarMapView 量的 --starmap-horizon）之上 12：
@@ -234,8 +248,8 @@ export function Carousel({ map, regionId, prevId, nextId, wide, slotY, onTurn, o
             {t('carousel138.zoomIn')}
           </Button>
         </div>
-        <CarouselDots progress={inSubject} current={regionId} />
-      </div>
+        <CarouselDots rows={rows} current={regionId} />
+      </MotionTurn>
     </>
   )
 }
@@ -246,18 +260,14 @@ function segmentStyle(star: Star): CSSProperties {
   return { background: 'var(--shell136-line-strong)' }
 }
 
-/** 位置圆点：一座一个，按分区分组；正中那座大一号，收集完实心，学了一部分空心金圈。只给眼睛看，位置读屏读卡上的第几座。 */
-function CarouselDots({ progress, current }: { progress: RegionProgress[]; current: string }) {
+/** 位置圆点：一座一个，按编号；正中那座大一号，收集完实心，学了一部分空心金圈。只给眼睛看，位置读屏读卡上的第几座。 */
+function CarouselDots({ rows, current }: { rows: readonly RegionProgress[]; current: string }) {
   return (
-    <div aria-hidden="true" data-carousel-dots className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-      {groupBySector(progress).map((group) => (
-        <span key={group[0].region.regionId} className="flex items-center gap-1.5">
-          {group.map((p) => {
-            const here = p.region.regionId === current
-            return <span key={p.region.regionId} data-dot={p.region.regionId} data-here={here || undefined} className={cn('block rounded-full', here ? 'size-3' : 'size-2')} style={dotLook(p, here)} />
-          })}
-        </span>
-      ))}
+    <div aria-hidden="true" data-carousel-dots className="mt-1 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1">
+      {rows.map((p) => {
+        const here = p.region.regionId === current
+        return <span key={p.region.regionId} data-dot={p.region.regionId} data-here={here || undefined} className={cn('block rounded-full', here ? 'size-3' : 'size-2')} style={dotLook(p, here)} />
+      })}
     </div>
   )
 }

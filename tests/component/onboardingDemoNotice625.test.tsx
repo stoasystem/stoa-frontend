@@ -72,7 +72,7 @@ it('with the Demo line, the stage hands its height down and the cards start unde
     for (const top of bandTops) expect(top, marker).toContain('var(--starmap-notice-height,0px)')
   }
   // The top line moves down by the same height, read from the same place.
-  const topLine = stage.querySelector(':scope > [data-starmap-overlay]')
+  const topLine = stage.querySelector('[data-starmap-map-rows] > [data-starmap-overlay]')
   for (const top of tops(topLine)) expect(top).toContain('var(--starmap-notice-height,0px)')
 })
 

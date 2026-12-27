@@ -4,7 +4,7 @@
  * - 学科第 1 级（转盘）：正中星座的名字写在它上方，名字下面是星座名、进度格与点亮数；名字连同 ▾ 是按钮，
  *   打开全部星座的列表（当前那座标出），Esc 收起、焦点回到按钮。转盘转一座，标题跟着换。
  * - 工具行里没有单独的「星座」按钮（宽屏、手机都没有）。
- * - 星座近景：右上角的行星（带小 ▾）打开学科切换，星座名连同 ▾ 打开星座列表，两者分开。
+ * - 星座近景：右上角的行星（带小 ▾）打开学科切换；星球地图上没有星座列表（#859）。
  * - 正中星座框从标题块下面起（carouselSlot 的 titleRoom）。
  * - 底部卡的两个按钮按内容宽并排：主按钮带尾随的 ›，「拉近看全部星」是文字按钮，都是 40 高、触屏够到 44。
  */
@@ -184,39 +184,27 @@ describe('卡 138 补：学科第 1 级，星座名在正中星座上方', () =>
   })
 })
 
-describe('卡 138 补：星座近景，行星换学科、星座名打开列表', () => {
-  it('行星（带小 ▾）打开学科切换；星座名连同 ▾ 打开星座列表，两者互不相干', async () => {
+describe('卡 138 补：星座近景，行星换学科', () => {
+  it('行星（带小 ▾）打开学科切换，不在标题里；标题只是标题（#859）', async () => {
     stage(1440, 900)
     const user = userEvent.setup()
-    const { container } = await mount('/map/math/cluster/math-counting-to-1000')
+    const { container } = await mount('/map/german/cluster/german-reading')
     const heading = await waitFor(() => {
-      const found = container.querySelector<HTMLElement>('[data-region-heading="math-counting-to-1000"]')
+      const found = container.querySelector<HTMLElement>('[data-region-heading="german-reading"]')
       expect(found).not.toBeNull()
       return found!
     })
-    // 卡 143：标题写短名，全名在它的无障碍名里；星座列表按钮也说全名。
-    const name = screen.getByRole('heading', { level: 1 }).getAttribute('aria-label')!
-    const index = within(heading).getByRole('button', { name: triggerName(name) })
+    // 卡 143：标题写短名，全名在它的无障碍名里。
+    expect(within(heading).getByRole('heading', { level: 1 })).toHaveAttribute('aria-label')
+    expect(container.querySelector('[data-starmap-index-button]')).toBeNull()
     const planet = container.querySelector<HTMLElement>('[data-planet-toggle]')!
     expect(planet).not.toBeNull()
     expect(heading.contains(planet)).toBe(false)
-    expect(index.contains(planet)).toBe(false)
-    expect(container.querySelector('[data-starmap-tools-row] [data-starmap-index-button]')).toBeNull()
 
     await user.click(planet)
     expect(planet).toHaveAttribute('aria-expanded', 'true')
-    expect(container.querySelector<HTMLElement>('[data-planet-switcher]')).toBeVisible()
-    expect(index).toHaveAttribute('aria-expanded', 'false')
-
-    await user.click(index)
-    expect(index).toHaveAttribute('aria-expanded', 'true')
-    expect(planet).toHaveAttribute('aria-expanded', 'false')
-    const panel = document.getElementById(index.getAttribute('aria-controls')!)!
-    expect(panel).toBeVisible()
-    expect(panel.querySelector('[aria-current="true"]')).toHaveAttribute('data-index-region', 'math-counting-to-1000')
-    await user.keyboard('{Escape}')
-    expect(index).toHaveAttribute('aria-expanded', 'false')
-    expect(index).toHaveFocus()
+    // 它是淡入的（MotionAside）。
+    await waitFor(() => expect(container.querySelector<HTMLElement>('[data-planet-switcher]')).toBeVisible())
   })
 })
 

@@ -3,7 +3,7 @@
  * sky as a few large clusters, and a tap on the whole view opens a cluster
  * (zoomed in, stars and nebulae are chosen as before).
  * Card 137: the clusters are the constellation regions (23 in mathematics); a region's
- * address is the same map flown to it, with its heading and the bar to other constellations, not a route scene;
+ * address is the same map flown to it, with its heading (and, but for mathematics, the bar to other constellations: #859), not a route scene;
  * an old cluster id redirects to its region.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -16,7 +16,7 @@ import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { CLUSTER_TABLE } from '@/features/starmap/route/clusters'
 import { SHORT_NAMES } from '@/features/starmap/constellation/shortNames.data'
-import { nextSubject, regionById, regionProgress, subjectRegionProgress } from '@/features/starmap/constellation/regions'
+import { nextSubject, progressInOrder, regionById, regionProgress } from '@/features/starmap/constellation/regions'
 import { regionMembers } from '@/features/starmap/components/RegionShell'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { StarMapRoute } from '@/features/starmap/StarMapRoute'
@@ -27,6 +27,7 @@ import { getKnowledgeMap } from '@/services/practice/practiceApi'
 import { useAuthStore } from '@/store/authStore'
 import type { KnowledgeMapResponse } from '@/types/practice'
 import { fakeClock, recordingRenderer, THEME } from './starmapHarness'
+import { guideAlreadyOver } from '../fakes/guide'
 
 vi.mock('@/services/analytics/analyticsClient', () => ({ trackEvent: vi.fn() }))
 vi.mock('@/services/practice/practiceApi', async (importOriginal) => ({
@@ -34,7 +35,7 @@ vi.mock('@/services/practice/practiceApi', async (importOriginal) => ({
   getKnowledgeMap: vi.fn(),
 }))
 
-/** The real mathematics knowledge base as the backend sends it: 98 stars in seven topics. */
+/** The real mathematics knowledge base as the backend sends it: 101 stars in seven topics. */
 function knowledgeBaseSky(): KnowledgeMapResponse {
   const map = demoClusterMap('en')
   return {
@@ -51,6 +52,7 @@ const CLUSTERS = CLUSTER_TABLE.filter((d) => d.clusterId.startsWith('math-')).ma
 
 beforeEach(async () => {
   await i18n.changeLanguage('en')
+  guideAlreadyOver('u-1')
 })
 
 afterEach(async () => {
@@ -59,10 +61,10 @@ afterEach(async () => {
 })
 
 describe('the read model places the sky as star clusters', () => {
-  it('gathers mathematics into twenty-three regions, every star in one, named in the language on screen', () => {
+  it('gathers mathematics into thirty regions, every star in one, named in the language on screen', () => {
     const map = projectStarMap(knowledgeBaseSky(), { subjectId: 'math', language: 'en' })
     expect(map.nebulae.map((nebula) => nebula.topicId)).toEqual(CLUSTERS)
-    expect(map.stars).toHaveLength(98)
+    expect(map.stars).toHaveLength(101)
     expect(map.stars.every((star) => CLUSTERS.includes(star.nebulaId))).toBe(true)
     expect(map.nebulae.slice(0, 4).map((nebula) => nebula.name)).toEqual(['Numbers to 1000: place value, adding and subtracting', 'Multiplying, dividing and the rules of arithmetic', 'Patterns, logic and counting', 'Quantities: length, weight, time and money'])
     const de = projectStarMap(knowledgeBaseSky(), { subjectId: 'math', language: 'de' })
@@ -135,15 +137,15 @@ describe('a tap on the whole view', () => {
     const { engine, clock, asked, tapStar } = engineOn(opened)
     engine.carouselTo('math-linear-equations')
     clock.advance(600)
-    // 右边紧挨的那座在正中右侧约一格宽处。
-    const centre = engine.starOnScreen(star)!
-    const others = projectStarMap(knowledgeBaseSky(), { subjectId: 'math', language: 'en' }).stars.filter((s) => s.nebulaId !== 'math-linear-equations')
-    const gap = (unitId: string) => {
-      const at = engine.starOnScreen(unitId)!
-      return Math.abs(at.x - 720 - 470) + Math.abs(at.y - centre.y)
-    }
-    const other = others.reduce((best, s) => (gap(s.unitId) < gap(best.unitId) ? s : best))
-    expect(gap(other.unitId), 'a neighbour constellation is on the screen').toBeLessThan(200)
+    // 右边紧挨的那座：编号的下一座。
+    const map = projectStarMap(knowledgeBaseSky(), { subjectId: 'math', language: 'en' })
+    const order = progressInOrder(map, 'math').map((p) => p.region.regionId)
+    const beside = order[order.indexOf('math-linear-equations') + 1]
+    const other = map.stars.filter((s) => s.nebulaId === beside).find((s) => {
+      const at = engine.starOnScreen(s.unitId)!
+      return at.x > 720 && at.x < 1440 && at.y > 120 && at.y < 810
+    })
+    expect(other, 'a neighbour constellation is on the screen').toBeDefined()
     tapStar(other!.unitId)
     clock.advance(600)
     expect(opened).not.toHaveBeenCalled()
@@ -215,7 +217,7 @@ describe('a region on the map route (card 137: no route scene, the same map flow
   }
   const where = () => screen.getByTestId('where').textContent
 
-  it('names every cluster on the whole view; a cluster chosen there is the same map flown to it, with its heading and the bar to other constellations', async () => {
+  it('names every cluster on the whole view; a cluster chosen there is the same map flown to it, with its heading', async () => {
     const { container } = await openAt('/map/math')
     expect(container.querySelector('[data-starmap-stage]')).toHaveAttribute('data-whole-view', 'true')
     const links = [...container.querySelectorAll<HTMLAnchorElement>('[data-nebula-link]')].map((link) => link.dataset.nebulaLink)
@@ -228,31 +230,33 @@ describe('a region on the map route (card 137: no route scene, the same map flow
     expect(container.querySelector('[data-cluster-route], [data-cluster-scene]')).toBeNull()
     expect(container.querySelector('[data-starmap-stage]')!.closest('[inert]')).toBeNull()
     expect(screen.getByRole('heading', { level: 1, name: 'Expressions and linear equations' })).toBeInTheDocument()
-    // The bar below stands on it. (Its stars, in learning order: constellationNav.test.tsx, with a canvas.)
-    await waitFor(() => expect(container.querySelector('[data-constellation-nav] [data-here]')).not.toBeNull())
+    // The planet's own map, with no bar to other constellations (#859).
+    expect(container.querySelector('[data-constellation-nav]')).toBeNull()
   })
 
   it('goes back to the whole view, focus on the cluster it opened', async () => {
     const user = userEvent.setup()
     const { container } = await openAt('/map/math')
     fireEvent.click(container.querySelector('[data-nebula-link="math-statistics"]')!)
-    await waitFor(() => expect(container.querySelector('[data-constellation-nav]')).not.toBeNull())
+    await waitFor(() => expect(container.querySelector('[data-region-heading="math-statistics"]')).not.toBeNull())
     await user.click(container.querySelector<HTMLElement>('[data-starmap-map-link]')!)
     await waitFor(() => expect(where()).toBe('/map/math'))
-    expect(container.querySelector('[data-constellation-nav]')).toBeNull()
-    await waitFor(() => expect(container.querySelector('[data-nebula-link="math-statistics"]')).toHaveFocus())
+    await waitFor(() => expect(container.querySelector('[data-region-heading]')).toBeNull())
+    // The tree is there at once, over the sky's own links (#859): its planet.
+    await waitFor(() => expect(container.querySelector('[data-tree-node="math-statistics"]')).toHaveFocus())
   })
 
-  it('opens ?star= on that star, its card open; closed, the region is there with its bar', async () => {
+  it('opens ?star= on that star, its card open; closed, the region is there', async () => {
     const user = userEvent.setup()
     const units = regionById('math-counting-to-1000')!.units
     const { container } = await openAt(`/map/math/cluster/math-counting-to-1000?star=${units[1]}`)
     await waitFor(() => expect(container.querySelector('[data-starmap-stage]')).toHaveAttribute('data-layer', 'star'))
-    expect(container.querySelector('[data-constellation-nav]')).toBeNull()
     expect(screen.getByRole('article')).toBeInTheDocument()
-    // Back on the region, the bar to the others is there again.
     await user.click(container.querySelector<HTMLElement>('[data-starmap-crumb-nebula]')!)
-    await waitFor(() => expect(container.querySelector('[data-constellation-nav]')).not.toBeNull())
+    await waitFor(() => expect(container.querySelector('[data-starmap-stage]')).toHaveAttribute('data-layer', 'nebula'))
+    expect(screen.queryByRole('article')).toBeNull()
+    expect(container.querySelector('[data-region-heading="math-counting-to-1000"]')).not.toBeNull()
+    expect(container.querySelector('[data-constellation-nav]')).toBeNull()
     expect(where()).not.toContain('star=')
   })
 
@@ -444,7 +448,7 @@ describe('the shell around the map (card 137)', () => {
     const step = () => container.querySelector<HTMLElement>('[data-carousel-step="next"]')!
     // 从倒数第二座开始，只转一下就到最后一座：一座座转完整科要十秒。用标题里的星座列表跳过去。
     const map = projectStarMap(fourSubjects(), { subjectId: 'math', language: 'en' })
-    const ring = subjectRegionProgress(map, 'math').filter((p) => p.total > 0).map((p) => p.region.regionId)
+    const ring = progressInOrder(map, 'math').map((p) => p.region.regionId)
     const [start, last] = ring.slice(-2)
     await user.click(container.querySelector<HTMLElement>('[data-carousel-title] [data-starmap-index-button]')!)
     await user.click(container.querySelector<HTMLElement>(`[data-carousel-title] [data-index-region="${start}"]`)!)
@@ -485,7 +489,7 @@ describe('the shell around the map (card 137)', () => {
     if (kind === 'start' || kind === 'continue') await waitFor(() => expect(where()).toBe(`/map/math/cluster/${regionId}?star=${progress.nextUnitId}`))
   })
 
-  it('卡 138 补：星座区名与「星座名、进度格、点亮数」一行在正中星座上方；底部的卡只剩按钮与圆点。分区与第几座只留给读屏，没有金色状态句', async () => {
+  it('卡 138 补：星座区名与「星座名、进度格、点亮数」一行在正中星座上方；底部的卡只剩按钮与圆点。学科与第几座只留给读屏，没有金色状态句', async () => {
     wideStage()
     const { container } = await mount('/map/math', fourSubjects())
     await toCarousel(container, userEvent.setup())
@@ -497,7 +501,7 @@ describe('the shell around the map (card 137)', () => {
     const regionId = card.dataset.carouselRegion!
     const region = regionById(regionId)!
     const map = projectStarMap(fourSubjects(), { subjectId: 'math', language: 'en' })
-    const inSubject = subjectRegionProgress(map, 'math').filter((p) => p.total > 0)
+    const order = progressInOrder(map, 'math').map((p) => p.region.regionId)
     const members = regionMembers(map, regionId)
     const lit = members.filter((s) => s.state === 'lit').length
 
@@ -516,11 +520,11 @@ describe('the shell around the map (card 137)', () => {
     expect(card.querySelector('h2, [data-carousel-meta]')).toBeNull()
     expect(card).toHaveAttribute('aria-label', i18n.t(region.nameKey))
 
-    // 分区与第几座还在，但只给读屏。
+    // 学科与它的编号还在，但只给读屏。
     const position = title.querySelector<HTMLElement>('[data-carousel-position]')!
     expect(position).toHaveClass('sr-only')
     expect(position.textContent).toBe(
-      i18n.t('starmap:carousel138.position', { sector: i18n.t(region.sectorNameKey), index: inSubject.findIndex((p) => p.region.regionId === regionId) + 1, count: inSubject.length }),
+      i18n.t('starmap:carousel138.position', { subject: map.subject.name, index: order.indexOf(regionId) + 1, count: order.length }),
     )
 
     // 金色状态句去掉了。
@@ -530,7 +534,7 @@ describe('the shell around the map (card 137)', () => {
 
   it('has no subject buttons once a region is open', async () => {
     const { container } = await mount('/map/math/cluster/math-linear-equations')
-    await waitFor(() => expect(container.querySelector('[data-constellation-nav]')).not.toBeNull())
+    await waitFor(() => expect(container.querySelector('[data-region-heading="math-linear-equations"]')).not.toBeNull())
     expect(container.querySelector('[data-subject-step]')).toBeNull()
   })
 
@@ -538,7 +542,7 @@ describe('the shell around the map (card 137)', () => {
   it('has no sides of where a region comes from and leads to, even on a wide stage', async () => {
     wideStage()
     const { container } = await mount('/map/math/cluster/math-linear-equations')
-    await waitFor(() => expect(container.querySelector('[data-constellation-nav]')).not.toBeNull())
+    await waitFor(() => expect(container.querySelector('[data-region-heading="math-linear-equations"]')).not.toBeNull())
     expect(container.querySelector('[data-region-ports], [data-region-port-side], [data-region-port]')).toBeNull()
     expect(container.textContent).not.toMatch(/Where it comes from|Leads on to|prerequisites?\b/)
   })

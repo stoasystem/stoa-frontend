@@ -365,6 +365,12 @@
     "childReport": {
       "title": "Weekly report"
     },
+    "childSettings": {
+      "title": "Settings"
+    },
+    "childTopics": {
+      "title": "Topics and stars"
+    },
     "childSummary": {
       "title": "Child summary"
     },
@@ -439,6 +445,9 @@
     },
     "classroom": {
       "title": "Classroom"
+    },
+    "classroomDemo": {
+      "title": "Demo classroom"
     }
   },
   "state": {

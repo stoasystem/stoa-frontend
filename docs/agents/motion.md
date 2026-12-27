@@ -1,6 +1,6 @@
 # 动效：`src/motion`
 
-浮层从哪里来，就收回哪里去；途中随时能接住、能反向。这些能力在 `src/motion/`，组件只用一个 hook：`useMotionSurface`。只从 `@/motion` 导入，不要引里面的文件，也不要在组件里另写弹簧、毫秒数或进退场关键帧。
+浮层从哪里来，就收回哪里去；途中随时能接住、能反向。这些能力在 `src/motion/`，组件用 `useMotionSurface`；一直开着、从一处走到另一处的浮层用 `useTravellingSurface`。只从 `@/motion` 导入，不要引里面的文件，也不要在组件里另写弹簧、毫秒数或进退场关键帧。
 
 ## 选哪个角色
 
@@ -40,6 +40,7 @@ const motion = useMotionSurface({ role: 'surface', open, surface, origin, backdr
 - **内容跟着哪里走**：默认浮层停在原位、从离来源最近的地方揭开。有标题、从上往下读的 `surface` 加 `lead: 'corner'`：内容随左上角一起移动，标题从头就在，右边和下边逐渐揭开。
 - **放在 portal 里**也行，浮层元素可以晚一次渲染才出现；途中换成另一个元素（换了 `key`）时，新的从同样的进度接着走。
 - **没有来源的底部弹层**（来源是画布上的一颗星）：`origin: 'bottom'`，从自己的下边沿长高，下边不动。浮层要固定在底部、`overflow: hidden`，高度由类名给（`h-full`），不要写行内 `height`。
+- **占了别的东西的位置**（星卡接替右上角那一叠）：`origin: 'top'`，从自己的上沿往下展开；让位的那一叠见「边上的文字换了」。
 - **由别的库摆位置**（Radix 菜单的 popper）：`placedLate`，等它摆好、第一次绘制之前再测量。
 - **拖动**：把 `motion.dragHandle` 展开到把手上，仅 `sheet` 有效。`detent` 让它先停在较低的一档，父组件再按那一档排版。`levels` 是能上下来回拖的两档：`low` / `high` 两个高度、现在在哪一档 `at`、松手后停哪档 `onSettle`；`at` 改变时高度自己过渡，从低档再往下拖就关闭。有 `levels` 的把手上可以有按钮，轻点仍是点击，拖完那一下不算点击。例：`src/features/starmap/components/StarSheet.tsx`，外层元素给出停稳后的高度，里层元素才是会动的那个。
 - **浮层里有和来源一样的东西**（Ask 的输入框）：`anchor` 给它的选择器，两者全程对齐；其中逐个对应的小件标 `data-motion-twin`。
@@ -47,7 +48,118 @@ const motion = useMotionSurface({ role: 'surface', open, surface, origin, backdr
 - **背后页面很重时**（星图），给 `behind` 那个元素常驻 `backfaceVisibility: 'hidden'`：否则开关时它临时升成独立图层，整页重绘一次，会卡约 100ms。
 - 打开时就该在那儿的浮层（链接直接进入、页面一来就开着），传 `entrance: false`：直接出现，只有退场归动效层。浮层自己不要再有 CSS 进场动画；一定要保留时也传它，动效层不碰那段动画。运动中浮层带 `clip-path`，静止后全部清除。
 
-例子：`src/components/ui/dialog.tsx`（受控、portal、无 `anchor`）、`src/features/ask/AskHost.tsx`、`src/features/chapter/StageAsk.tsx`；副本退场的面板 `src/components/notifications/NotificationCenter.tsx`；紧贴来源、从它背后升起的列表，且要给别的东西让位时撤掉副本（`linger` 改回 `false`）`src/features/ask/AskRecent.tsx`；最小的受控浮层在 `tests/component/motionSurface.test.tsx`；手感在 `/src/dev/components.html` 的 Motion 一节。
+例子：`src/components/ui/dialog.tsx`（受控、portal、无 `anchor`）、`src/features/ask/AskHost.tsx`、`src/features/chapter/StageAsk.tsx`；副本退场的面板 `src/components/notifications/NotificationCenter.tsx`；紧贴来源、从它背后升起的列表，且要给别的东西让位时撤掉副本（`linger` 改回 `false`）`src/features/ask/AskRecent.tsx`；最小的受控浮层在 `tests/component/motionSurface.test.tsx`；跟着走的浮层在 `tests/component/motionTravel.test.tsx`；手感在 `/src/dev/components.html` 的 Motion 一节。
+
+## 跟着内容走的浮层
+
+一个浮层要陪着用户看好几处（Murmi 的引导气泡）时，不要每一步换一个新浮层淡入淡出。始终用同一个元素，让它从旧位置走到新位置：`useTravellingSurface({ role: 'companion' })`。参数在 `roles.ts` 的 `TRAVEL_ROLES`。
+
+```tsx
+const { surfaceRef, traveller } = useTravellingSurface({ role: 'companion' })
+traveller.to({ left, top }, { origin, up })  // 窗口坐标；第一次从 origin 长出来，之后就是走过去
+traveller.home(star, done)                   // 收回 star 里；给 null 就淡出
+
+<aside ref={surfaceRef} className="fixed top-0 left-0 w-[360px]">
+  <div data-motion-plate="top" className="底色、边框、圆角、投影" />
+  <div data-motion-plate="end" className="同上" />
+  <div className="relative">
+    <div data-motion-part="words" className="relative"><MotionSwap id={step}>…</MotionSwap></div>
+    <div data-motion-part="end" className="relative">按钮</div>
+  </div>
+</aside>
+```
+
+- **在弹簧上的是看得见的那个框**（左、上、宽、高），不是一段进度。长出、走动、收回途中随时可以再调 `to` 或 `home`：从当前位置、带着当前速度接着走，组件不用管打断。
+- **位置由组件算，一次移动只调一次 `to`。** 目标还在动（镜头在飞、列表在滚、卡片正打开）时先不调，浮层停在原处；停稳了再走。逐帧调就成了追着跑。要一起动的（让位的按钮、圈住目标的环、腾出空间的画面）和 `to` 写在同一刻。
+- **内容马上换**：`MotionSwap` 换 `id` 时，旧的淡出、新的淡入，位置和大小都不变，旧的立刻点不到也读不到。`id` 不变就是同一份内容在更新：每一步都有的按钮不要换 `id`，焦点才留得住。
+- **高度跟着变**：新内容更高时当场长高，`up` 表示下沿不动、往上长；更矮时等下次出发再收。不缩放：底色是两块 `data-motion-plate` 错开，按钮那行（`end`）跟着下沿走。
+- 跨路由也要同一个元素，就把它挂在路由外面，由各页面告诉它说什么（例：`src/features/guide/GuideLayer.tsx`，挂在 `AppProviders`）。
+- `traveller.place` 是它所在或正要去的位置，`traveller.size` 是排好版的大小。
+
+## 原地换内容的卡片
+
+一张停在原处的卡片改说另一样东西（星图里换一颗星，星卡不关）：元素不换，里面用 `MotionSwap role="card"`，卡片自己用 `useFollowingHeight` 跟着变高变矮。
+
+```tsx
+const card = useFollowingHeight<HTMLElement>({ id: star.unitId, role: 'card' })
+<article ref={card} className="absolute 底色、边框、圆角、投影、最大高度、滚动">
+  <MotionSwap id={star.unitId} role="card" className="flex flex-col p-5">…</MotionSwap>
+</article>
+```
+
+- 卡片**当场就是新的高度**，新内容当场能点、能聚焦、能读；在弹簧上的只是垫在它后面的一块底色（`data-motion-ground`）和裁切的下边。所以别处量它（引导、让位的控件）量到的总是排好的样子。
+- 只有 `id` 变了才走；同一份内容变长变短，直接是那么高。
+- 内边距写在 `MotionSwap` 的类名上，不写在卡片上：退场的那份是绝对定位，靠它才对得齐。
+- 连着换很多次也只留「现在的」和「正在退的」两份：还没露面就又被换掉的，直接拿走。
+- 焦点原本在旧内容里时，由组件自己接（例：`StarCard.tsx` 的 `useFocusStays`）。
+- `takeCopy` 会先让正在换的内容到位，副本里不会有半透明的字。
+
+例子：`src/features/starmap/components/StarCard.tsx`、`StarSheet.tsx`（高度归 `sheet` 管，只用 `MotionSwap`）。
+
+## 边上的文字换了
+
+标题、标签、路径这类短文字说的是「你在哪」。换成别的内容时不要一帧切掉，也不要在组件里另写过渡，用下面几样（角色 `heading`）：
+
+```tsx
+<div className="relative">
+  <MotionSwap id={region} role="heading" order={regionsLeftToRight}>…标题一整块…</MotionSwap>
+</div>
+<MotionGlide id={region} role="heading">…旁边或下面的控件…</MotionGlide>
+<MotionAside away={cardOpen} role="aside">…给卡片让位的一叠…</MotionAside>
+```
+
+- **`MotionSwap` 的 `order`**：这些 `id` 从左到右的次序。换到后面的一个，旧字往左退一小段、新字从右边进来；换到前面的，反过来。次序要和画面走的方向一致（星座按画布上的次序，星按学习次序）。任何一个不在 `order` 里就只淡，不移动：进到里面、退回全貌是远近，不是前后，就这样写（全貌的 `id` 不放进 `order`），镜头已经在推拉，字再横着走会说错方向。距离是角色的 `shift`。外面一层要有定位（`relative`）：退场的那份钉在原来的位置和宽度上，新内容更宽更窄都不拉动它。退场的那份没有 `id`，页面上不会有重复的 `id`。
+- **连着快速地换**：两次相隔不到角色的 `run`（毫秒），算一口气换下来的。新的不从零开始，接着上一个已经显出来的程度往下走，上一个当场拿掉；`MotionGlide` 也当场到位，不落在字后面。所以一直按着也总有一个名字读得到，不会一直空着，也不一闪一闪。`run` 要比新字显出来所需的时间略长，否则稍慢的连按又会闪。
+- **`MotionGlide`**：文字的宽高变了，旁边的东西会被排到别处。`id` 和文字用同一个，它就从原来画着的地方滑过去；别的原因引起的移动（窗口改大小）不滑。
+- **`MotionAside`**：给别的浮层让位的一块。`away` 时当场 `hidden`（不卸载，状态还在），淡出的是一份副本；回来时当场就在，等让位的对象快没了才显出来。子元素可以和 `away` 在同一次渲染里一起去掉。它自己要有框（`absolute` 写在它身上，不能只写在里面那层），不然没有东西可拍。别处按 `data-*` 找它、给它让位的，`away` 时把这些属性也去掉（副本的最外层本来就不带）。副本插在它自己后面，上下层次不变：原来压在它上面的，退场时还压着。要到第一帧之后才知道在不在的，先不挂 `MotionAside`，知道了再挂：第一次出现不该有进场（`StarMapView.tsx` 的 `layersKnown`）。
+- **给控件让位、摆取景的，用 `settledBox(element)` 量**，不用 `getBoundingClientRect`：它给的是排好的位置，不含还在走的那段；退场的旧字和副本给 `null`，不占地方。查找元素的选择器自己排除 `[data-motion-copy]`，也排除在它里面的（`.closest('[data-motion-copy]')`）。
+- **整幅画换成另一幅（从全貌落到星球地面，再回去）**：两幅各包一层 `MotionAside`，角色 `scene`：旧的先暗下去，新的才亮起来，都不移动，因为这是远近，不是前后。新画自己有进场（降落）时，`scene` 只管开头的亮起，不碰它的拍子。两幅底下若还有画布，中间垫一层同色的底（`StarMapView.tsx` 的 `data-starmap-tree-sky`，角色 `cover`），否则两幅都半透明时画布上的旧图会闪一下。
+- **在同一片地面上从一处走到下一处**：地面不动，站在上面的东西从旁边走过去（现在的星球地图不走，一张淡出另一张淡入，也用这几层）。按层分开，每层各包一个 `MotionSwap`，同一个 `id`、`order`、`pivot`、`scroller`，它们就是一个动作：`ground`（地面本身，两处几乎一样：新的当场垫在底下，旧的从上面淡掉）、`terrain`（地形、路、车、云，两份会叠着看见一小会儿）、`signs`（有字的，一份看不清了另一份才来，不会有两套名字）。
+  - 距离是角色的 `sweep`，按画面宽度的比例，旧的和新的在同一条路上同速走，始终隔着这么远。给了 `pivot`（圆心和半径）就沿这个圆走，圆形的裁切边不会露出来。
+  - `scroller`：换的时候外面若把滚动条拨回开头，退场的那份仍留在原来看见的位置。
+  - 外面包一层 `overflow: clip`，走出边界的部分不会撑出滚动范围。只动 `transform` 和 `opacity`，走的时候才各占一个图层。
+  - 途中要量位置，用 `atRest(element, () => …)`，里面读到的是排好的位置（转过的框不能靠减位移还原，`settledBox` 遇到时也这样量）；`LEAVING` 是退场那份的选择器，数按钮、找元素时排除它。
+- **换成并排的另一个，但组件要留着（换学科：整棵星座树往旁边走）**：用 `MotionTurn`，`id`、`role`、`order` 和 `MotionSwap` 一样。区别在谁留下：`MotionSwap` 换 `id` 会重新挂载里面的东西；`MotionTurn` 里一直是同一个组件，选中了哪个、滚到哪里、焦点回到哪里都由它自己接着管，往外走的是旧画面的一份静态副本。副本点不到、读不到、没有 `id`，最外层的 `data-*` 也去掉；按 `data-*` 在整页里找东西时仍要排除 `[data-motion-copy] *`。
+  - 星座树用 `signs`：两棵都带名字，一棵看不清了另一棵才来。同一幅画的几层（树、路线按钮）各包一个，给同样的 `id` 和 `order`，就是一个动作；不属于哪一科的（夜空、角上的按钮、灯塔面板）留在外面，不动。
+  - 途中排好的位置和画着的位置不同：`onMoving` 说什么时候在路上、什么时候到了，要指着里面某处的（点亮、引导）等它到了再量。
+  - `order` 按学科在切换器里的次序。只知道方向、没有一整排次序时（转盘和方向键从末尾绕回开头），用 `orderOf(from, to, way)`：1 往后，-1 往前，0 只淡。
+  - 副本里正在走的 CSS 动画和 SVG 动画接着走，不从头再来（所有副本都这样）。
+- **不想在两幅画之间露出来的底图**，垫一层角色 `cover` 的 `MotionAside`：盖上比第一幅退得还快，第二幅走完才揭开。
+- 接管这块地方的浮层用 `useMotionSurface({ role: 'surface', origin: 'top' })`：从自己的上沿往下展开，关闭时收回上沿，标题从头就在，里面什么都不移动。
+
+例子：`src/features/starmap/components/StarMapView.tsx`（全貌与星座的页头、右上角一叠、路径、四角的按钮、星座树与转盘整层的来去，进出星球地面）、`planetMap/PlanetMap.tsx`（从一张星球地图换到另一张）、`ConstellationNav.tsx`（两边的名字和箭头）、`ConstellationTree.tsx`（换学科，`MotionTurn`）、`CarouselCard.tsx`（转盘的标题和卡片，`MotionTurn`）、`StarCard.tsx`（`origin: 'top'`，换星时带 `order`）。
+
+## 选中的标记沿路线走
+
+画布上一条路线，选中的那一站有一圈标记；换一站时，这一圈沿画出来的线走过去：`createRouteMark('choice')`（`src/motion/routeMark.ts`），参数在 `ROUTE_MARK_ROLES`。
+
+```ts
+const mark = createRouteMark<string>('choice')
+// 每帧：
+mark.to(chosen, geometry)       // 没有选中传 null
+const more = mark.step(dt)      // 返回还要不要下一帧
+mark.marks(geometry)            // at 为 null：停在 goal 上，画那一站自己的标记；否则画在 at
+mark.share(stop)                // 这一站从别的站里突出多少，退暗、字重跟着它
+```
+
+- `geometry` 由画的人给：`way` 是两站之间经过哪几站，`leg` 是相邻两站画出来的线，从圆心到圆心。它只记走到哪一段的几成，镜头在动也贴着线。
+- 远近用时差不多（约 0.4 秒），不冲过头；途中再换，从当前位置带着速度接着走，回头也不跳。
+- **没有线连着就不编一条路**：在旧的那里淡出，在新的那里淡入。
+- 落地那一帧要和静止的画法一个像素都不差：路上的样子用 `looks` 按比例混，静止时交回那一站自己画。
+- 减弱动效、拍成图片时调 `jump`。
+
+例子：`src/features/starmap/engine/starMapEngine.ts` 的 `stepRing`，`src/features/starmap/render/constellation137.ts` 的 `chosenRings`。
+
+## 一排里的一个，横着拖
+
+一排东西一次只看一个，占满画面，横着拖或横滑换下一个：`createPull('neighbour')`（`src/motion/pull.ts`），参数在 `PULL_ROLES`。它只算偏离原处多少，画面怎么挪由用的人做。
+
+- `grab` / `move`：跟手；`sides` 说哪边有下一个，没有的那边越拖越紧。途中按住就停在手下。
+- `release`：给出 -1、1 或 0。去下一个时，用 `aim` 把偏离换算成离下一个的原处多远，速度接着用。
+- `step`：每帧调用，返回还要不要下一帧。停下时偏离正好是 0。
+- 减弱动效时不调 `step`，松手直接放到位。
+
+例子：`src/features/starmap/engine/starMapEngine.ts` 的 `beginPull`、`endPull`。
 
 ## 沿路线走的光
 
@@ -85,7 +197,7 @@ const passage = usePassage()
 usePassagePage('chapter', rootRef)
 ```
 
-- **场景（`PassageScene`）由功能自己写**，放在 `features` 里，只负责「进度是 p 时画成什么样」：`frame(p, presence)`。出发时返回 `null` 就是没有可演的，页面直接出现。例：`src/features/chapter/flight/flight.ts`。
+- **场景（`PassageScene`）由功能自己写**，放在 `features` 里，只负责「进度是 p 时画成什么样」：`frame(p, presence)`。出发时返回 `null` 就是没有可演的，页面直接出现。例：`src/features/starmap/planetMap/islandZoom.ts`（朝一座岛放大，进到岛内）。
 - **`endAt(path)`** 说一个地址是哪一端；`'aside'` 是两端之外、但还会回来的页面（章节里的某一课）；`null` 就此作废。浏览器的后退、前进靠它反向，不用另接。
 - **目的页面还没好**：`reach` 返回现在能走到哪儿，先飞到那里停着，不耗帧；页面每次渲染（`usePassagePage`）会再问一次。`patience` 是最多等多久，超过就淡出、露出真页面；要一直等到页面自己开口，返回 `Infinity`。
 - **离开的页面**在卸载前会收到 `leaving`，这时用 `takeCopy` 留一份静止副本；画布的内容副本里没有，要自己拷位图，只在出发时拷一次。
@@ -94,7 +206,7 @@ usePassagePage('chapter', rootRef)
 - 切到后台、窗口改变大小、去了别的页面：立即结束。减弱动效：`frame` 只会收到两端的进度，`presence` 先到 0 再回 1，总共 200 ms；途中改设置也对。
 - 页面到达时自己要播的东西（星图的点亮）等 `usePassageTo(0)` 变成 `false`（参数是这一页在哪一端）。
 
-参数在 `roles.ts` 的 `PASSAGE_ROLES`。测试：`tests/component/motionPassage.test.tsx`（进度）、`tests/e2e-dist/starFlight.spec.ts`（真布局，动画时钟由测试拨动）。
+参数在 `roles.ts` 的 `PASSAGE_ROLES`。测试：`tests/component/motionPassage.test.tsx`（进度）、`tests/component/planetMapView859.test.tsx`（进岛的放大）。
 
 ## 进度环变成完成的标记
 
@@ -113,7 +225,25 @@ igniteWords('star', now - at) // 旁边那句话的不透明度
 - 播放时别让 `createLightFlow` 走（`wanted` 传 `false`），两束光不同时出现。
 - **减弱动效**时不调用，直接画完成的样子。
 
-例子：`src/features/starmap/render/ignition.ts`（画），`src/features/starmap/engine/starMapEngine.ts` 的 `ignite`（计时），`src/features/starmap/lighting/LightingOverlay.tsx`（何时开始、旁边那句话）。
+例子：`src/features/starmap/render/ignition.ts`（画），`src/features/starmap/engine/starMapEngine.ts` 的 `ignite`（计时），`src/features/starmap/lighting/LightingOverlay.tsx`（何时开始、旁边那句话）。画面上只有星座的行星、看不到那颗星时（学科星座树、小学档的路），光从行星背后亮起：`usePlanetGlow`（`src/features/starmap/lighting/usePlanetGlow.ts`）加类名 `.planet-glow`，行星的进度环在 `peak` 那一刻收进这颗星。
+
+## 自己拼起来的一幅画
+
+一幅画第一次出现时分几拍拼成（降落到星球）：页面照常画出完成的样子，把元素借给 `playSequence('landing', cast, onEnd)`（`src/motion/sequence.ts`）从起点动到原位。每一拍的时间、曲线和关键帧都在 `roles.ts` 的 `SEQUENCE_ROLES`；`cast` 按拍名给元素，同一拍有好几个时按给出的顺序一个接一个。
+
+- **播完或 `cancel()` 后什么都不留**，元素就是页面画的样子。`onEnd` 只在播完时调一次；跳过由组件自己决定，调 `cancel()`。
+- 由浏览器播放，不逐帧跑脚本。会动的东西各自是一张独立的图（一个 `<svg>`），只动 `transform` 和 `opacity`；画线（`strokeDashoffset`）会重绘，只用在小图上。
+- 播到一半整页就要走（浏览器后退）：`whenCopied(() => root.current, playing.freeze)`，拍副本前每个元素把此刻的样子写进自己的 `style`，淡出的就是播到那一刻的画；`cancel()` 会把 `style` 还原。
+- 在 `useLayoutEffect` 里开始，否则会先闪一下完成的画面。`canPlay()` 为假（jsdom、后台标签）或减弱动效时不要播，直接算完成。
+- 要停在某一刻截图：`getAnimations()` 里 `id` 是角色名的，全部 `pause()` 再设同一个 `currentTime`。
+
+星球地图上刚学会一处时用的是 `hop`（打勾，火箭飞下一段），规矩相同；到站后的事放在 `onEnd` 里（`src/features/starmap/planetMap/useMapMotion.ts`）。
+
+之后还轻轻动着的小东西（星球地图的海波 `ripple`、云 `drift`、火箭 `hover`）用 `keepMoving('ripple', elements)`，参数在 `IDLE_ROLES`；页面隐藏时它自己停，减弱动效时不要调用。它是常驻动效，占 `ATTN_MAX_LIVE` 的一个名额。
+
+小岛里（#859）用同一套：进岛 `islandEnter`，学完一课回来 `islandStep`（石头变金、路往前铺、Murmi 走过去，起点由 `--from-x` / `--from-y` 给出），常驻的 `afoot`（当前石头和 Murmi）与 `ripple`（水纹）。调用处是 `src/features/chapter/island/useIslandMotion.ts`。
+
+例子：`src/features/starmap/surface/useLanding.ts`（计时、跳过）、`LandingScene.tsx`（分开的图）。
 
 ## 什么时候不加
 
@@ -121,7 +251,7 @@ igniteWords('star', now - at) // 旁边那句话的不透明度
 
 ## 减弱动效
 
-由 hook 统一处理，组件不用判断：开关都是 200ms 线性淡入淡出，没有位移、缩放和背后后退；拖动仍然跟手。没有布局（jsdom）或标签页在后台时立即完成。测试里要看过程，用 `tests/fakes/layout.ts`。这台 Windows 若关了系统动画，浏览器会报告减弱动效，截图时显式指定 `reducedMotion: 'no-preference'`。
+由 hook 统一处理，组件不用判断：`useTravellingSurface` 直接出现在新位置，200ms 淡入；其余开关都是 200ms 线性淡入淡出，没有位移、缩放和背后后退；拖动仍然跟手。没有布局（jsdom）或标签页在后台时立即完成。测试里要看过程，用 `tests/fakes/layout.ts`。这台 Windows 若关了系统动画，浏览器会报告减弱动效，截图时显式指定 `reducedMotion: 'no-preference'`。
 
 ## 守卫
 

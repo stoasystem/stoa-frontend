@@ -358,18 +358,21 @@ export function clusterRoom(viewport: Viewport, chosen: 'nebula' | 'star'): Clea
   }
   if (viewport.sheet !== undefined) {
     const f = CLUSTER_FRAME.phone
-    // 量到的页头下沿：第一行让得远一点，名字写得下。
-    const upper = chosen === 'star' ? top + f.crumbPx : panels.head !== undefined ? panels.head + f.headPadPx - f.padTop : top + f.crumbPx + f.headingPx
-    const lower = height - (chosen === 'star' ? viewport.sheet : (panels.nav ?? panels.inset + f.navPx))
-    if (chosen === 'nebula' && panels.head !== undefined && panels.nav !== undefined) {
-      const spare = lower - panels.head
-      const roomy = Math.max(0, Math.min(1, (spare - f.tight[0]) / (f.tight[1] - f.tight[0])))
+    /** 上沿 head 到下沿 lower 之间：地方紧就少留边。 */
+    const between = (head: number, lower: number): ClearArea => {
+      const roomy = Math.max(0, Math.min(1, (lower - head - f.tight[0]) / (f.tight[1] - f.tight[0])))
       const mix = (from: number, to: number) => from + (to - from) * roomy
-      const [t, b] = [panels.head + mix(f.tightTop, f.headPadPx), lower - mix(f.tightBottom, f.padBottom)]
+      const [t, b] = [head + mix(f.tightTop, f.headPadPx), lower - mix(f.tightBottom, f.padBottom)]
       const sides = fit(f.padX, t, width - f.padX, b)
       // 再挤也不越过页头与底部：leastPx 会把它撑出去。
       return b > t ? { ...sides, top: t, bottom: b } : sides
     }
+    // #787：引导气泡停在页头下或底部控件上，和它们一样占地方，看整座和看一颗星都让开。
+    if (panels.guide) return between(panels.guide.top, height - panels.guide.bottom)
+    // 量到的页头下沿：第一行让得远一点，名字写得下。
+    const upper = chosen === 'star' ? top + f.crumbPx : panels.head !== undefined ? panels.head + f.headPadPx - f.padTop : top + f.crumbPx + f.headingPx
+    const lower = height - (chosen === 'star' ? viewport.sheet : (panels.nav ?? panels.inset + f.navPx))
+    if (chosen === 'nebula' && panels.head !== undefined && panels.nav !== undefined) return between(panels.head, lower)
     return fit(f.padX, upper + f.padTop, width - f.padX, lower - f.padBottom)
   }
   const f = CLUSTER_FRAME.wide

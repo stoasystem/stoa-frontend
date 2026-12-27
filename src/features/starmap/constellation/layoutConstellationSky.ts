@@ -5,8 +5,7 @@
  *     表外的知识点（后端新加的）接在最后；表外的天区没有路线，星排成向日葵点阵。真实星座只留名字，
  *     图形在收藏册的徽章里（2026-12-22）。
  *   - 先用 layoutClusteredSky 得到天区、章节和 nebulaId，这些语义一律不变，只改坐标。
- *   - 同一学科的星座区按重组表的分区（sector）分组，
- *     按阅读顺序排进网格：一个分区放不进本行余下的格子就换行（分区标题卡 138 补起不再画，也不留它的高度）。
+ *   - 同一学科的星座区按重组表的次序一格接一格排进网格，不分组（#859）。画出来的次序是转盘的（`carouselConstellationSky`）。
  *     每格装得下它的天区圆，天区圆互不相交；学科之间照旧沿带子排开。
  *
  * 纯函数，同样的输入得到同样的天空；不看学习状态。
@@ -15,11 +14,11 @@ import { GALAXY_GAP } from '@/features/starmap/layout/layout'
 import type { Nebula, Star, StarMap } from '@/features/starmap/model/starMap'
 import { CLUSTER_TABLE, type ClusterDefinition } from '@/features/starmap/route/clusters'
 import { layoutClusteredSky, type ClusteredSky, type ClusterRegion } from '@/features/starmap/route/clusteredSky'
-import { CONSTELLATIONS, REGIONS_137, SECTORS_137 } from '@/features/starmap/constellation/constellationSky.data'
+import { CONSTELLATIONS, REGIONS_137 } from '@/features/starmap/constellation/constellationSky.data'
 import { SHORT_NAMES } from '@/features/starmap/constellation/shortNames.data'
 import type { ConstellationData, ConstellationFigure, FigurePoint, RegionData } from '@/features/starmap/constellation/constellationTypes'
 import type { SupportedLanguage } from '@/i18n/languages'
-import { nextStepOf, SUBJECT_CYCLE, subjectRegionProgress } from '@/features/starmap/constellation/regions'
+import { nextStepOf, progressInOrder, regionsInOrder, SUBJECT_CYCLE } from '@/features/starmap/constellation/regions'
 import { normalSubjectId } from '@/lib/subjects'
 
 /** 以相邻两颗星的典型间距为 1 的调参。 */
@@ -123,44 +122,12 @@ function layoutFigure(regionId: string, name: string, units: readonly string[] |
 }
 
 /**
- * 按分区排进网格：分区按给定顺序，放不进本行余下的格子就换行（本行为空时照排并折行）。
- * 返回每项的行列与行数。分区标题不再画在画布上（卡 138 补），行上方不再留它的高度。
- */
-export function sectorGrid(sectors: readonly (string | null)[], cols: number): { at: { row: number; col: number }[]; rows: number } {
-  const at: { row: number; col: number }[] = []
-  let row = 0
-  let col = 0
-  let i = 0
-  while (i < sectors.length) {
-    let run = 1
-    while (i + run < sectors.length && sectors[i + run] === sectors[i]) run += 1
-    if (col > 0 && col + run > cols) {
-      row += 1
-      col = 0
-    }
-    for (let j = 0; j < run; j += 1) {
-      if (col === cols) {
-        row += 1
-        col = 0
-      }
-      at.push({ row, col })
-      col += 1
-    }
-    i += run
-  }
-  return { at, rows: sectors.length === 0 ? 0 : row + 1 }
-}
-
-/**
  * 一个学科的网格：格子一样大，宽取最宽的星座，高取最高的星座加标签。
  * 格心相对网格左上角。
  */
 function gridOfFigures(figures: readonly LocalFigure[], cols: number) {
   const c = CONSTELLATION_SKY
-  const { at, rows } = sectorGrid(
-    figures.map((f) => f.region?.sector ?? null),
-    cols,
-  )
+  const rows = Math.ceil(figures.length / cols)
   const cellW = Math.max(0, ...figures.map((f) => f.w))
   const cellH = Math.max(0, ...figures.map((f) => f.h)) + c.labelRoom
   const top: number[] = []
@@ -169,11 +136,9 @@ function gridOfFigures(figures: readonly LocalFigure[], cols: number) {
     top.push(y)
     y += cellH + c.gapY
   }
-  const centres = figures.map((_, i) => ({ x: c.gapX / 2 + at[i].col * (cellW + c.gapX) + cellW / 2, y: c.gapY / 2 + top[at[i].row] + cellH / 2 }))
+  const centres = figures.map((_, i) => ({ x: c.gapX / 2 + (i % cols) * (cellW + c.gapX) + cellW / 2, y: c.gapY / 2 + top[Math.floor(i / cols)] + cellH / 2 }))
   return { centres, w: cols * (cellW + c.gapX), h: y, cellW, cellH }
 }
-
-const columnsFor = (n: number, aspect: number) => Math.max(1, Math.min(n, Math.ceil(Math.sqrt(n * aspect))))
 
 export type ConstellationSky = ClusteredSky & {
   /** 每个星座区的星座图，坐标与星同一套。 */
@@ -210,7 +175,6 @@ export function layoutConstellationSky(
   const gap = GALAXY_GAP * tallest
   const k = 1 / (galaxies.reduce((sum, g) => sum + g.w + gap, 0) || 1)
 
-  const sectorNames = new Map(SECTORS_137.map((s) => [s.id, s.names[language]]))
   const placedAt = new Map<string, Point>()
   const regionMap = new Map<string, ClusterRegion>()
   const figures: ConstellationFigure[] = []
@@ -230,8 +194,6 @@ export function layoutConstellationSky(
       figures.push({
         topicId: figure.regionId,
         nebulaId: figure.regionId,
-        sector: figure.region?.sector ?? null,
-        sectorName: figure.region ? (sectorNames.get(figure.region.sector) ?? null) : null,
         constellationId: figure.data?.id ?? null,
         latin: figure.data?.la ?? null,
         name: figure.data?.names[language] ?? null,
@@ -286,85 +248,9 @@ export function compactConstellationSky<T extends Arrangeable>(map: T): T {
   return { ...map, stars, figures: moved }
 }
 
-/** 横屏时的重排：宽高倾向、格与格之间的留白（占格子宽高的比例，下方含标签）。 */
-export const LANDSCAPE_SKY = { aspect: 2.4, gapX: 0.7, gapY: 1.3, galaxyGap: 0.6 } as const
-
 type Arrangeable = Pick<StarMap, 'nebulae' | 'stars' | 'figures'>
-const arranged = new WeakMap<object, { figures: Arrangeable['figures']; stars: StarMap['stars']; moved: ConstellationFigure[] }>()
-
 /**
- * 横屏的天空：每个星座区连同它的星座整体等比缩放、平移，按更宽的网格与同样的分区规则排开，
- * 让学科全景横向铺满；区内部的图形不变。竖屏用 layoutConstellationSky 的原样。
- * 同一份星数组只算一次，重排后的数组保持同一引用。
- */
-export function landscapeConstellationSky<T extends Arrangeable>(map: T): T {
-  if (!map.figures?.length || map.stars.length === 0) return map
-  const known = arranged.get(map.stars)
-  if (known && known.figures === map.figures) return { ...map, stars: known.stars, figures: known.moved }
-  const subjectOf = new Map(map.nebulae.map((n) => [n.topicId, n.subjectId ?? '']))
-  const sectorOf = new Map(map.figures.map((f) => [f.nebulaId, f.sector ?? null]))
-  type Box = { id: string; subject: string; x0: number; y0: number; x1: number; y1: number }
-  const boxes = new Map<string, Box>()
-  const grow = (id: string, x0: number, y0: number, x1: number, y1: number) => {
-    const box = boxes.get(id) ?? { id, subject: subjectOf.get(id) ?? '', x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }
-    box.x0 = Math.min(box.x0, x0)
-    box.y0 = Math.min(box.y0, y0)
-    box.x1 = Math.max(box.x1, x1)
-    box.y1 = Math.max(box.y1, y1)
-    boxes.set(id, box)
-  }
-  for (const star of map.stars) grow(star.nebulaId, star.x, star.y, star.x, star.y)
-  for (const figure of map.figures) if (boxes.has(figure.nebulaId)) grow(figure.nebulaId, figure.box.x0, figure.box.y0, figure.box.x1, figure.box.y1)
-  // 天区按 nebulae 的顺序，即重组表的顺序。
-  const rank = new Map(map.nebulae.map((n, i) => [n.topicId, i]))
-  const all = [...boxes.values()].sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity))
-  const leftOf = (subject: string) => Math.min(...all.filter((b) => b.subject === subject).map((b) => b.x0))
-  const subjects = [...new Set(all.map((b) => b.subject))].sort((a, b) => leftOf(a) - leftOf(b))
-  const c = LANDSCAPE_SKY
-  // 每个学科：格子取最大的天区，按分区规则排。
-  const galaxies = subjects.map((subject) => {
-    const own = all.filter((b) => b.subject === subject)
-    const cellW = Math.max(1e-6, ...own.map((b) => b.x1 - b.x0))
-    const cellH = Math.max(1e-6, ...own.map((b) => b.y1 - b.y0))
-    const cols = columnsFor(own.length, c.aspect)
-    const { at, rows } = sectorGrid(
-      own.map((b) => sectorOf.get(b.id) ?? null),
-      cols,
-    )
-    const stepX = cellW * (1 + c.gapX)
-    const stepY = cellH * (1 + c.gapY)
-    const w = cols * stepX - cellW * c.gapX
-    const h = rows === 0 ? 0 : (rows - 1) * stepY + cellH
-    const centres = own.map((_, i) => ({ x: at[i].col * stepX + cellW / 2, y: at[i].row * stepY + cellH / 2 }))
-    return { own, centres, w, h }
-  })
-  // 学科之间：至少照旧，也不少于最宽学科的 galaxyGap，全景两侧不露出邻居。
-  const tallest = Math.max(1e-9, ...galaxies.map((g) => g.h))
-  const widest = Math.max(1e-9, ...galaxies.map((g) => g.w))
-  const gap = Math.max(GALAXY_GAP * tallest, c.galaxyGap * widest)
-  const k = 1 / (galaxies.reduce((sum, g) => sum + g.w + gap, 0) || 1)
-  const to = new Map<string, { cx: number; cy: number; nx: number; ny: number }>()
-  let cursor = gap / 2
-  for (const g of galaxies) {
-    g.own.forEach((b, i) => to.set(b.id, { cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, nx: (cursor + g.centres[i].x) * k, ny: 0.5 + (g.centres[i].y - g.h / 2) * k }))
-    cursor += g.w + gap
-  }
-  const move = (id: string, x: number, y: number) => {
-    const t = to.get(id)
-    return t ? { x: t.nx + (x - t.cx) * k, y: t.ny + (y - t.cy) * k } : { x, y }
-  }
-  const stars = map.stars.map((star) => ({ ...star, ...move(star.nebulaId, star.x, star.y) }))
-  const moved = map.figures.map((figure) => {
-    const a = move(figure.nebulaId, figure.box.x0, figure.box.y0)
-    const b = move(figure.nebulaId, figure.box.x1, figure.box.y1)
-    return { ...figure, points: figure.points.map((p) => ({ ...p, ...move(figure.nebulaId, p.x, p.y) })), box: { x0: a.x, y0: a.y, x1: b.x, y1: b.y } }
-  })
-  arranged.set(map.stars, { figures: map.figures, stars, moved })
-  return { ...map, stars, figures: moved }
-}
-
-/**
- * 卡 138 A：转盘的天空。各学科按 SUBJECT_CYCLE 排成一条带子，学科里的星座区按重组表顺序（学习顺序）
+ * 卡 138 A：转盘的天空。各学科按 SUBJECT_CYCLE 排成一条带子，学科里的星座区按编号的次序（#859）
  * 一座一格；每座按自己的外框等比缩放进同样大的格子（宽高比同正中星座框），不再共用最大天区的格子。
  * 相邻两座的格心相距 step 个格宽，学科之间多空 subjectGap 座，首尾相接处也一样，转到头时邻科不露出来。
  */
@@ -390,7 +276,10 @@ export function carouselConstellationSky<T extends Arrangeable>(map: T): T {
   for (const star of map.stars) grow(star.nebulaId, star.x, star.y, star.x, star.y)
   for (const figure of map.figures) if (boxes.has(figure.nebulaId)) grow(figure.nebulaId, figure.box.x0, figure.box.y0, figure.box.x1, figure.box.y1)
   const rank = new Map(map.nebulae.map((n, i) => [n.topicId, i]))
-  const all = [...boxes.values()].sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity))
+  // 没有编号的天区（没有星座区的学科）按原来的次序接在后面。
+  const number = new Map(SUBJECT_CYCLE.flatMap(regionsInOrder).map((region, i) => [region.regionId, i]))
+  const placeOf = (id: string) => number.get(id) ?? number.size + (rank.get(id) ?? rank.size)
+  const all = [...boxes.values()].sort((a, b) => placeOf(a.id) - placeOf(b.id))
   const cycle: readonly string[] = SUBJECT_CYCLE
   const firstSeen = [...new Set(all.map((b) => b.subject))]
   const place = (subject: string) => {
@@ -431,7 +320,7 @@ export function carouselConstellationSky<T extends Arrangeable>(map: T): T {
 export function carouselHome(map: Pick<StarMap, 'stars' | 'nebulae' | 'subject'>, subjectId: string): string | null {
   const step = nextStepOf(map, subjectId)
   if (step) return step.region?.regionId ?? step.star.nebulaId
-  return subjectRegionProgress(map, subjectId).find((p) => p.total > 0)?.region.regionId ?? null
+  return progressInOrder(map, subjectId)[0]?.region.regionId ?? null
 }
 
 /** 卡 143：有这一语的短名才带上 shortName。 */

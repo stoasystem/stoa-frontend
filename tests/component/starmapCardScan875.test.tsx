@@ -79,9 +79,9 @@ describe('the card of a picked constellation covers nothing it is tied to (#875)
   it.each(LANGUAGES.flatMap((language) => SUBJECTS.map((subject) => [language, subject] as const)))('wide, %s, %s', { timeout: 60_000 }, async (language, subject) => {
     await i18n.changeLanguage(language)
     const container = draw(subject, language, 'wide')
-    const drawn = drawnIn(container)
     const bad: string[] = []
     let cards = 0
+    const drawn = drawnIn(container)
     for (const id of drawn.keys()) {
       const node = container.querySelector(`[data-tree-node="${id}"]`)
       if (!node) continue
@@ -109,10 +109,10 @@ describe('the card of a picked constellation covers nothing it is tied to (#875)
     try {
       await i18n.changeLanguage(language)
       const container = draw(subject, language, 'phone')
-      const drawn = drawnIn(container)
       const scroller = container.querySelector<HTMLElement>('[data-tree-scroll]')!
-      const tall = Number(container.querySelector('svg[height]')!.getAttribute('height'))
       let cards = 0
+      const drawn = drawnIn(container)
+      const tall = Number(scroller.querySelector('svg[height]')!.getAttribute('height'))
       for (const id of drawn.keys()) {
         const node = container.querySelector(`[data-tree-node="${id}"]`)
         if (!node) continue
@@ -124,7 +124,7 @@ describe('the card of a picked constellation covers nothing it is tied to (#875)
           expect(card.style.bottom, id).toBe('0px')
           expect(parseFloat(scroller.style.bottom), id).toBe(height)
           expect(parseFloat(card.style.left) + parseFloat(card.style.width), id).toBeLessThanOrEqual(STAGES.phone.width - TREE.phone.right)
-          const view = STAGES.phone.height - height - TREE.openBar.gap
+          const view = parseFloat(container.querySelector<HTMLElement>('[data-constellation-tree]')!.style.height) - height - TREE.openBar.gap
           const [planet, name] = drawn.get(id)!
           expect(planet.top, id).toBeGreaterThanOrEqual(scroller.scrollTop)
           expect(name.bottom, id).toBeLessThanOrEqual(scroller.scrollTop + view)

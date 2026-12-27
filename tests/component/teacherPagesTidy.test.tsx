@@ -144,6 +144,13 @@ describe('a help request', () => {
     expect(before(earlier, practice)).toBe(true)
   })
 
+  it('is not called a dashboard to a screen reader while it loads', () => {
+    vi.mocked(teacherApi.getTeacherHelpRequestDetail).mockReturnValue(new Promise(() => {}))
+    showDetail()
+    expect(screen.getByRole('status', { name: enCommon.a11y.loadingPage })).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent(enCommon.a11y.loadingDashboard)
+  })
+
   it('has no box for replies there are none of', async () => {
     vi.mocked(teacherApi.getTeacherHelpRequestDetail).mockResolvedValue(detail())
     showDetail()
@@ -254,6 +261,12 @@ describe('the profile', () => {
     // An account in use says nothing about it.
     expect(screen.queryByText(en.profile.accountStatus.active)).toBeNull()
     expect(screen.getAllByRole('heading', { level: 2 }).pop()).toHaveTextContent(enCommon.me.deleteAccount.heading)
+  })
+
+  it('wraps the way to change the hours, rather than cutting it on a phone', async () => {
+    vi.mocked(teacherApi.getTeacherProfile).mockResolvedValue({ ...PROFILE, availabilityStatus: 'paused' })
+    show(<TeacherProfilePage />)
+    expect(await screen.findByText(en.profile.changeAvailability)).toHaveClass('whitespace-normal')
   })
 
   it('says when the account is not active, and when the teacher is paused', async () => {

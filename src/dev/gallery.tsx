@@ -31,7 +31,7 @@ async function start() {
   const [, { i18nReady }] = await Promise.all([import('../index.css'), import('@/i18n')])
   await i18nReady
   const base = await import('@/components/base')
-  const { MOTION_ROLES, useMotionSurface } = await import('@/motion')
+  const { MOTION_ROLES, MotionSwap, useMotionSurface, useTravellingSurface } = await import('@/motion')
   const { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } = await import('@/components/ui/dropdown-menu')
   const { AppLayout } = await import('@/layouts/AppLayout')
   const { useAuthStore } = await import('@/store/authStore')
@@ -158,6 +158,45 @@ async function start() {
             <p className="m-0">What goes back into the button is a copy.</p>
           </div>
         )}
+      </div>
+    )
+  }
+
+  // One bubble from place to place, out of the star and back into it. Press faster than it goes.
+  function TravelDemo() {
+    const { surfaceRef, traveller } = useTravellingSurface({ role: 'companion' })
+    const star = useRef<HTMLButtonElement>(null)
+    const [at, setAt] = useState(0)
+    const [up, setUp] = useState(false)
+    const words = ['One bubble goes along.', 'Sent elsewhere on its way, it turns from where it is, at the speed it has. Its height goes with it.', 'It goes back into the star.']
+    const go = (index: number) => {
+      setAt(index)
+      setUp(true)
+      const place = document.querySelector(`[data-travel-stop="${index}"]`)!.getBoundingClientRect()
+      requestAnimationFrame(() => traveller.to({ left: Math.min(place.left, window.innerWidth - 292), top: place.bottom + 8 }, { origin: star.current }))
+    }
+    const home = () => {
+      setUp(false)
+      traveller.home(star.current, () => {})
+    }
+    return (
+      <div className="flex w-full flex-wrap items-center gap-3 pb-32">
+        <button ref={star} type="button" onClick={() => (up ? home() : go(0))} className="size-11 rounded-full border border-separator bg-surface text-ink" aria-label="companion">★</button>
+        {words.map((_, index) => (
+          <button key={index} type="button" data-travel-stop={index} onClick={() => go(index)} className="ml-auto h-10 rounded-[10px] border border-separator bg-surface px-4 text-ink">stop {index + 1}</button>
+        ))}
+        <div ref={surfaceRef} inert={!up} className="fixed top-0 left-0 z-40 w-[280px] text-ink">
+          <div data-motion-plate="top" className="rounded-[16px] border border-separator bg-surface shadow-lg" />
+          <div data-motion-plate="end" className="rounded-[16px] border border-separator bg-surface shadow-lg" />
+          <div className="relative flex flex-col gap-2 p-4">
+            <div data-motion-part="words" className="relative">
+              <MotionSwap id={String(at)}>{words[at]}</MotionSwap>
+            </div>
+            <div data-motion-part="end">
+              <Button variant="tinted" onClick={() => (at === 2 ? home() : go(at + 1))}>{at === 2 ? 'Done' : 'Next'}</Button>
+            </div>
+          </div>
+        </div>
       </div>
     )
   }
@@ -355,6 +394,7 @@ async function start() {
                 </DropdownMenu>
                 <CopyDemo />
                 <LevelsDemo />
+                <TravelDemo />
               </div>
             </Section>
           </div>

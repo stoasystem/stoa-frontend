@@ -10,6 +10,7 @@
  */
 import { CONSTELLATIONS, REGIONS_137 } from '@/features/starmap/constellation/constellationSky.data'
 import { subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
+import { courseOrder } from '@/features/starmap/routes/routeOrder'
 import { normalSubjectId } from '@/lib/subjects'
 
 /** 一个星座区。名字都是 i18n 键（带命名空间，可直接交给 t）。 */
@@ -18,10 +19,6 @@ export type ConstellationRegion = {
   regionId: string
   /** 学科 id：math、english、physics、german。 */
   subjectId: string
-  /** 分区 id：网格按它分组换行，星座列表按它分组。 */
-  sector: string
-  /** 分区名的 i18n 键。 */
-  sectorNameKey: string
   /** IAU 星座缩写，如 Gem。 */
   constellation: string
   /** 星座区名的 i18n 键。 */
@@ -44,8 +41,6 @@ const ALL: readonly ConstellationRegion[] = REGIONS_137.map(
   (r): ConstellationRegion => ({
     regionId: r.regionId,
     subjectId: r.subjectId,
-    sector: r.sector,
-    sectorNameKey: `starmap:regions137.sectors.${r.sector}`,
     constellation: r.constellation,
     nameKey: `starmap:regions137.regions.${r.regionId}`,
     constellationNameKey: `starmap:regions137.constellations.${r.constellation}`,
@@ -63,12 +58,12 @@ for (const r of ALL) bySubject.set(r.subjectId, [...(bySubject.get(r.subjectId) 
 
 const subjectKey = (subjectId: string) => normalSubjectId(subjectId) ?? subjectId
 
-/** 全部 70 个星座区，按重组表顺序。 */
+/** 全部 71 个星座区，按重组表顺序。 */
 export function allRegions(): readonly ConstellationRegion[] {
   return ALL
 }
 
-/** 一个学科的星座区，按重组表顺序（即全景里的阅读顺序）；学科 id 认别名，如 Mathematik。未知学科为空数组。 */
+/** 一个学科的星座区，按重组表顺序（编号的次序见 `regionsInOrder`）；学科 id 认别名，如 Mathematik。未知学科为空数组。 */
 export function regionsOf(subjectId: string): ConstellationRegion[] {
   return [...(bySubject.get(subjectKey(subjectId)) ?? [])]
 }
@@ -141,11 +136,19 @@ export function nextStarOf<S extends Pick<Star, 'state' | 'recommendation'>>(mem
   return members.find(isRecommended) ?? members.find((s) => s.state === 'in_progress') ?? members.find((s) => s.state !== 'lit') ?? null
 }
 
+/** 每科一个次序（#859）：第一座是 1 号。编号、「下一步」、转盘、列表、搜索和收藏册都用它。 */
+const inOrder = new Map([...bySubject].map(([key, regions]) => [key, courseOrder(regions).map((id) => byId.get(id)!)]))
+
+/** 一个学科的星座区，按编号；未知学科为空数组。 */
+export function regionsInOrder(subjectId: string): readonly ConstellationRegion[] {
+  return inOrder.get(subjectKey(subjectId)) ?? []
+}
+
 /** region 为 null：这颗星不在任何星座区里（没有星座区的学科）。 */
 export type NextStep = { region: ConstellationRegion | null; star: Star }
 
 /**
- * 一个学科的下一步：推荐标记所在的那座和它的下一颗；没有推荐标记时是重组表里第一座没学完的。
+ * 一个学科的下一步：推荐标记所在的那座和它的下一颗；没有推荐标记时按编号取第一座没学完的（#859）。
  * 全部点亮为 null。没有星座区的学科，在它全部的星里按同一条规则取。
  */
 export function nextStepOf(map: Pick<StarMap, 'stars' | 'nebulae' | 'subject'>, subjectId: string): NextStep | null {
@@ -156,7 +159,7 @@ export function nextStepOf(map: Pick<StarMap, 'stars' | 'nebulae' | 'subject'>, 
     const region = regionOfStar(recommended)
     return { region, star: (region && nextStarOf(membersOf(map, region))) ?? recommended }
   }
-  for (const region of bySubject.get(key) ?? []) {
+  for (const region of regionsInOrder(key)) {
     const star = nextStarOf(membersOf(map, region))
     if (star) return { region, star }
   }
@@ -187,6 +190,11 @@ export function regionProgress(map: Pick<StarMap, 'stars'>, regionId: string): R
 /** 一个学科全部星座区的进度，按重组表顺序。 */
 export function subjectRegionProgress(map: Pick<StarMap, 'stars'>, subjectId: string): RegionProgress[] {
   return (bySubject.get(subjectKey(subjectId)) ?? []).map((region) => progressOf(map, region))
+}
+
+/** 一个学科在这张地图上有星的星座区的进度，按编号（#859）。 */
+export function progressInOrder(map: Pick<StarMap, 'stars'>, subjectId: string): RegionProgress[] {
+  return regionsInOrder(subjectId).map((region) => progressOf(map, region)).filter((row) => row.total > 0)
 }
 
 /** 学科切换的循环顺序（卡 137 拍板⑤）：首尾相接。 */

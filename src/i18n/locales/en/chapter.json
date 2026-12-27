@@ -1,6 +1,5 @@
 {
   "chapter": {
-    "again": "Practise again",
     "allDone": "Every lesson is done.",
     "backToMap": "Star map",
     "continue": "Continue: {{title}}",
@@ -217,5 +216,12 @@
   },
   "stage136": {
     "halo": "{{right}} of {{count}} questions right"
+  },
+  "island859": {
+    "more": "More about this",
+    "backToMap": "Back to the map",
+    "skip": "Already know a lesson? Show it in a short quiz.",
+    "stop": "Lesson {{number}}, {{status}}",
+    "stopExtra": "Extension, {{status}}"
   }
 }

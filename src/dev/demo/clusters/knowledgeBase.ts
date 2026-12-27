@@ -4,7 +4,7 @@
  * production bundle (#131, docs/agents/design-preview.md).
  *
  * Copied from stoasystem/stoa-backend, src/stoa/services/knowledge_base_stars.json
- * (the stars: 98 mathematics, 35 physics, 52 german, 83 english;
+ * (the stars: 101 mathematics, 35 physics, 52 german, 83 english;
  * descriptions left out; `short_titles` as `shortTitles`, the labels on the
  * map) and knowledge_base_catalog.topics() (the nebula names of physics,
  * German and English; mathematics' nebulae are older than the knowledge base, named in `demoClusterMap.ts`).
@@ -1929,6 +1929,71 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
     ]
   },
   {
+    "unitId": "gleichungen-ableiten-und-optimieren",
+    "subjectId": "mathematics",
+    "topicId": "gleichungen",
+    "order": 26,
+    "titles": {
+      "de": "Ableiten und optimieren",
+      "en": "Differentiating and optimising",
+      "fr": "Dériver et optimiser",
+      "it": "Derivare e ottimizzare"
+    },
+    "shortTitles": {
+      "de": "Optimieren",
+      "en": "Optimising",
+      "fr": "Optimiser",
+      "it": "Ottimizzare"
+    },
+    "prerequisites": [
+      "gleichungen-exponential-und-logarithmusfunktionen",
+      "gleichungen-monotonie-und-extremwerte"
+    ]
+  },
+  {
+    "unitId": "gleichungen-integral-und-stammfunktion",
+    "subjectId": "mathematics",
+    "topicId": "gleichungen",
+    "order": 27,
+    "titles": {
+      "de": "Integral und Stammfunktion",
+      "en": "Integrals and antiderivatives",
+      "fr": "Intégrales et primitives",
+      "it": "Integrali e primitive"
+    },
+    "shortTitles": {
+      "de": "Stammfunktion",
+      "en": "Antiderivatives",
+      "fr": "Primitives",
+      "it": "Primitive"
+    },
+    "prerequisites": [
+      "gleichungen-ableiten-und-optimieren",
+      "gleichungen-trigonometrische-funktionen"
+    ]
+  },
+  {
+    "unitId": "gleichungen-hauptsatz-und-anwendungen",
+    "subjectId": "mathematics",
+    "topicId": "gleichungen",
+    "order": 28,
+    "titles": {
+      "de": "Hauptsatz und Anwendungen",
+      "en": "The fundamental theorem and its uses",
+      "fr": "Le théorème fondamental et ses applications",
+      "it": "Il teorema fondamentale e le sue applicazioni"
+    },
+    "shortTitles": {
+      "de": "Hauptsatz",
+      "en": "Fundamental theorem",
+      "fr": "Théorème fondamental",
+      "it": "Teorema fondamentale"
+    },
+    "prerequisites": [
+      "gleichungen-integral-und-stammfunktion"
+    ]
+  },
+  {
     "unitId": "groessen-gewicht-hohlmasse-und-geld",
     "subjectId": "mathematics",
     "topicId": "groessen",
@@ -2981,8 +3046,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "physik-mechanik-arbeit-leistung-und-einfache-maschinen",
       "physik-mechanik-bewegung-geschwindigkeit-und-beschleunigung",
       "physik-mechanik-kraefte-elastische-kraft-und-reibung",
-      "physik-mechanik-masse-dichte-und-gewichtskraft",
-      "physik-waerme-teilchenmodell-temperatur-und-waerme"
+      "physik-mechanik-masse-dichte-und-gewichtskraft"
     ]
   },
   {
@@ -6040,9 +6104,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeBaseStar[] = [
       "fr": "Les adjectifs",
       "it": "Gli aggettivi"
     },
-    "prerequisites": [
-      "englisch-ich-aussehen-und-koerpersprache"
-    ]
+    "prerequisites": []
   },
   {
     "unitId": "englisch-woerter-praepositionen-adverbien-und-verbindungswoerter",

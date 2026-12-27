@@ -45,7 +45,7 @@ function draw(subjectId: string, language: Language, lighthouses: string[] = [])
 
 /** The name under each planet, by id. */
 const planetNames = (container: HTMLElement) =>
-  new Map([...container.querySelectorAll('[data-tree-name]')].map((node) => [node.getAttribute('data-tree-name')!, node.textContent!]))
+  new Map([...container.querySelectorAll('[data-tree-name]')].map((node) => [node.getAttribute('data-tree-name')!, node.textContent!] as const))
 
 describe('a lighthouse has the name of its planet (#878)', () => {
   describe.each(SUBJECTS)('%s', (subjectId) => {

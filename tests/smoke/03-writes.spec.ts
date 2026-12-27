@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { expect, test, type PlaywrightWorkerArgs, type TestInfo } from '@playwright/test'
+import { expect, test, type Page, type PlaywrightWorkerArgs, type TestInfo } from '@playwright/test'
 import {
   ANSWER_WAIT_LIMIT_MS,
   SmokeApi,
@@ -67,6 +67,22 @@ async function studentLocale(api: SmokeApi): Promise<string> {
 // only for a create made without a question.
 const ASK = '/ask'
 
+/**
+ * Ask for a student with no year group, opened in a fresh tab and settled.
+ * "About you" always comes first there: once both the profile and the star map
+ * are read, `/ask` sends the student to the home for the card (`StarMapRoute`,
+ * `firstRunGate.ts`), and "Later" brings them back. Ask can be on screen before
+ * that, so nothing in it is touched until the card has come and gone.
+ */
+async function openAskPastAboutYou(page: Page): Promise<void> {
+  await page.goto(ASK)
+  const later = page.getByRole('button', { name: anyLanguage('starmap', 'aboutYou.later') })
+  await expect(later, 'the About-you card a blank grade brings').toBeVisible({ timeout: 30_000 })
+  await later.click()
+  await expect(page, '"Later" goes back to Ask').toHaveURL((url) => url.pathname === ASK)
+  await expect(page.locator('[data-ask-surface]'), 'Ask is open again').toBeVisible()
+}
+
 function isCreate(method: string, url: string): boolean {
   return method === 'POST' && isApiUrl(url) && CREATE.test(pathOf(url))
 }
@@ -127,7 +143,7 @@ test.describe('item 5: a student with no year group (#50)', { tag: ['@item5'] },
       await route.abort('blockedbyclient')
     })
     await signIn(page, 'agent')
-    await page.goto(ASK)
+    await openAskPastAboutYou(page)
 
     const composer = page.getByRole('textbox', { name: anyLanguage('chat', 'ask.composerLabel') }).last()
     await composer.fill('[smoke] #50 blank grade')
@@ -161,12 +177,8 @@ test.describe('item 5: a student with no year group (#50)', { tag: ['@item5'] },
   }, async ({ page }) => {
     // Only the hint and where it leads; nothing is saved.
     await signIn(page, 'agent')
-    await page.goto(ASK)
+    await openAskPastAboutYou(page)
     const hint = page.getByRole('link', { name: anyLanguage('chat', 'gradeMissingHint') })
-    // A blank year group also brings the first-run "About you" card over the page; "Later" puts it away for this tab.
-    const later = page.getByRole('button', { name: anyLanguage('starmap', 'aboutYou.later') })
-    await expect(hint.or(later).first(), 'the blank-grade hint or the About-you card').toBeVisible({ timeout: 15_000 })
-    if (await later.isVisible()) await later.click()
     await expect(hint, 'the blank-grade hint').toBeVisible({ timeout: 15_000 })
     await hint.click()
     await expect(page).toHaveURL((url) => url.pathname === '/me' && url.hash === '#me-grade')

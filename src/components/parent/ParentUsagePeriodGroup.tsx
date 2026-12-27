@@ -1,6 +1,7 @@
 import { CalendarDays } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Group, Pill, Row } from '@/components/base'
+import { Wrapped } from '@/components/parent/rowText'
 import { ParentRenewalLine } from '@/components/usagePeriod/ParentRenewalLine'
 import { childDaysLeft, periodNotice, type PeriodNotice } from '@/features/usage-period/usagePeriodNotice'
 import { useParentUsagePeriodQuery } from '@/hooks/parent/useParentUsagePeriodQuery'
@@ -88,7 +89,8 @@ function PeriodRow({
     <Row
       leading={isChild ? { kind: 'avatar', name: title, tone: 'accent' } : { kind: 'icon', icon: CalendarDays }}
       title={title}
-      subtitle={payer ? `${when} · ${payer}` : when}
+      // Wraps on a phone: who pays stands last and was cut off.
+      subtitle={<Wrapped>{payer ? `${when} · ${payer}` : when}</Wrapped>}
       trailing={<NoticePill notice={notice} />}
     />
   )

@@ -253,6 +253,8 @@ const ParentDashboardPage = lazyPage('ParentDashboardPage', () => import('@/page
 const ParentAccountOperationsPage = lazyPage('ParentAccountOperationsPage', () => import('@/pages/parent/ParentAccountOperationsPage'))
 const ParentReportsPage = lazyPage('ParentReportsPage', () => import('@/pages/parent/ParentReportsPage'))
 const ChildSummaryPage = lazyPage('ChildSummaryPage', () => import('@/pages/parent/ChildSummaryPage'))
+const ChildTopicsPage = lazyPage('ChildTopicsPage', () => import('@/pages/parent/ChildTopicsPage'))
+const ChildSettingsPage = lazyPage('ChildSettingsPage', () => import('@/pages/parent/ChildSettingsPage'))
 const ParentChildProgressPage = lazyPage('ParentChildProgressPage', () => import('@/pages/parent/ParentChildProgressPage'))
 const ChildReportPage = lazyPage('ChildReportPage', () => import('@/pages/parent/ChildReportPage'))
 const ChildLearningHistoryPage = lazyPage('ChildLearningHistoryPage', () => import('@/pages/parent/ChildLearningHistoryPage'))
@@ -267,6 +269,7 @@ const TeacherDashboardPage = lazyPage('TeacherDashboardPage', () => import('@/pa
 const TeacherAvailabilityPage = lazyPage('TeacherAvailabilityPage', () => import('@/pages/teacher/TeacherAvailabilityPage'))
 const TeacherProfilePage = lazyPage('TeacherProfilePage', () => import('@/pages/teacher/TeacherProfilePage'))
 const ClassroomPage = lazyPage('ClassroomPage', () => import('@/pages/classroom/ClassroomPage'))
+const DemoClassroomPage = lazyPage('DemoClassroomPage', () => import('@/pages/classroom/DemoClassroomPage'))
 const TeacherHelpRequestDetailPage = lazyPage('TeacherHelpRequestDetailPage', () => import('@/pages/teacher/TeacherHelpRequestDetailPage'))
 
 const AdminDashboardPage = lazyPage('AdminDashboardPage', () => import('@/pages/admin/Dashboard'))
@@ -318,8 +321,13 @@ const VirtualCheckoutPage = lazyPage('VirtualCheckoutPage', () => import('@/page
  * no classroom at all, so there was nothing left to bring back. Old student
  * `/classroom*` links still redirect to `/` (#13). The code is in git history.
  * The virtual classroom of #696 is new, and backed by stoa-backend#467: one
- * help request's whiteboard and voice, at `/classroom/:conversationId` only.
+ * help request's whiteboard and voice, at `/classroom/:conversationId`; and
+ * beside it the demo classroom of #787 at `/classroom/demo`, which has no
+ * backend on purpose and says so on screen.
  */
+
+/** The demo classroom (#787). Open it with `state: { from: location }` so leaving comes back. */
+export const DEMO_CLASSROOM_PATH = '/classroom/demo'
 
 export const pageRoutes: readonly PageRoute[] = [
   // ---- public ------------------------------------------------------------
@@ -414,6 +422,8 @@ export const pageRoutes: readonly PageRoute[] = [
     meta: { module: 'Parent', status: 'core', purpose: 'Parent report hub for weekly and monthly child reports.' },
   },
   { path: '/parent/children/:childId', access: PARENT, page: ChildSummaryPage, titleKey: 'routes.childSummary.title', meta: { module: 'Parent', status: 'core', purpose: 'Child summary detail.' } },
+  { path: '/parent/children/:childId/topics', access: PARENT, page: ChildTopicsPage, titleKey: 'routes.childTopics.title', meta: { module: 'Parent', status: 'core', purpose: 'Weak topics, subjects and right answers by star.' } },
+  { path: '/parent/children/:childId/settings', access: PARENT, page: ChildSettingsPage, titleKey: 'routes.childSettings.title', meta: { module: 'Parent', status: 'core', purpose: 'What a parent decides for the child: asking by voice.' } },
   { path: '/parent/children/:childId/progress', access: PARENT, page: ParentChildProgressPage, titleKey: 'routes.childProgress.title', meta: { module: 'Parent', status: 'core', purpose: 'Child progress.' } },
   { path: '/parent/children/:childId/report', access: PARENT, page: ChildReportPage, titleKey: 'routes.childReport.title', meta: { module: 'Parent', status: 'core', purpose: 'Weekly child report.' } },
   { path: '/parent/children/:childId/history', access: PARENT, page: ChildLearningHistoryPage, titleKey: 'routes.childHistory.title', meta: { module: 'Parent', status: 'core', purpose: 'Child learning history.' } },
@@ -456,6 +466,11 @@ export const pageRoutes: readonly PageRoute[] = [
   { path: '/teacher/learning-automation', access: TEACHER, page: TeacherAssignPracticePage, titleKey: 'routes.teacherPractice.title', meta: { module: 'Teacher', status: 'core', purpose: 'Recommend and assign practice to a student the teacher helped.' } },
   // No `nav`: the profile is the avatar menu's Profile (#13 point 6, #46).
   { path: '/teacher/profile', access: TEACHER, page: TeacherProfilePage, titleKey: 'routes.teacherProfile.title', meta: { module: 'Teacher', status: 'core', purpose: 'Teacher profile, contact, verification, and payout settlement details.' } },
+  // The demo classroom (#787): no teacher, no backend, for the student's guided
+  // tour. A static segment, so the router takes it over `:conversationId` below;
+  // open to the same roles as that one, so a link a teacher may follow there
+  // (loginNextPath) also opens here, where it shows the same demo.
+  { path: DEMO_CLASSROOM_PATH, access: CLASSROOM, page: DemoClassroomPage, titleKey: 'routes.classroomDemo.title', meta: { module: 'Classroom', status: 'demo', purpose: 'A practice classroom with a scripted demo teacher and a whiteboard in the tab; asks the backend for nothing.' } },
   // Student and teacher alike (#696): the student of the conversation, or the teacher who holds its request.
   { path: '/classroom/:conversationId', access: CLASSROOM, page: ClassroomPage, titleKey: 'routes.classroom.title', meta: { module: 'Classroom', status: 'core', purpose: 'The virtual classroom of one help request: whiteboard, voice and the conversation beside it.' } },
   { path: '/teacher/requests/:requestId', access: TEACHER, page: TeacherHelpRequestDetailPage, titleKey: 'routes.helpRequest.title', meta: { module: 'Teacher', status: 'core', purpose: 'Teacher request detail and status update.' } },
@@ -687,9 +702,40 @@ export function teacherPathForLegacyAddress(pathname: string | undefined): strin
 
 const toTeacher = ({ pathname }: LegacyRedirectInput) => teacherPathForLegacyAddress(pathname)
 
+/*
+ * The weekly report email links `/parent/children/<id>/reports/<week>`
+ * (stoa-backend `_parent_portal_link`), an address no page ever answered; the
+ * report page names the week in its query. The emails already sent keep their
+ * link, so it forwards. The week is its Monday, `YYYY-MM-DD`.
+ */
+const REPORT_WEEK = /^\d{4}-\d{2}-\d{2}$/
+
+/** A day the calendar has: `2026-02-31` has the shape, but no report. */
+function isCalendarDay(value: string): boolean {
+  if (!REPORT_WEEK.test(value)) return false
+  const day = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(value)
+}
+
+/**
+ * A child's weekly report, `/parent/children/<id>/report?week=<Monday>`; the
+ * latest one when the week is not a day, and the parent's home when there is
+ * no id. A child's id has a conversation id's shape.
+ */
+export function childReportPathFor(childId: unknown, week?: unknown): string {
+  const id = typeof childId === 'string' ? childId.trim() : ''
+  if (!CONVERSATION_ID.test(id)) return roleHomePaths.parent
+  const day = typeof week === 'string' ? week.trim() : ''
+  const report = `/parent/children/${encodeURIComponent(id)}/report`
+  return isCalendarDay(day) ? `${report}?week=${encodeURIComponent(day)}` : report
+}
+
+const toChildReport = ({ params }: LegacyRedirectInput) => childReportPathFor(params.childId, params.week)
+
 export const legacyRedirects: readonly LegacyRedirect[] = [
   { from: '/planet/*', to: toMap, access: STUDENT, carryContext: true, decision: '#72 §8' },
   { from: `${LEGACY_TEACHER_HOME}/*`, to: toTeacher, access: TEACHER, carryContext: true, decision: '#69 §1' },
+  { from: '/parent/children/:childId/reports/:week', to: toChildReport, access: PARENT, decision: '#790' },
   { from: '/learn/*', to: '/', access: STUDENT, decision: '#13 §2' },
   { from: '/dashboard', to: '/', access: STUDENT, decision: '#13 §2' },
   { from: '/practice/*', to: '/', access: STUDENT, decision: '#13 §2' },

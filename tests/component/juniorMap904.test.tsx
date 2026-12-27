@@ -10,7 +10,7 @@ import { I18nextProvider } from 'react-i18next'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
-import { regionById, subjectRegionProgress } from '@/features/starmap/constellation/regions'
+import { regionById, regionsInOrder } from '@/features/starmap/constellation/regions'
 import { MapExtrasProvider } from '@/features/starmap/fold/mapExtras'
 import { LightingEventsProvider } from '@/features/starmap/lighting/readModelLighting'
 import { onceKey } from '@/features/starmap/onboarding/shownOnce'
@@ -40,7 +40,7 @@ vi.mock('@/services/practice/practiceApi', async (original) => ({
 
 const OWNER = 'student-junior-map'
 const words = en.junior
-const PLACES = subjectRegionProgress({ stars: [] }, 'math').map(({ region }) => region.regionId)
+const PLACES = regionsInOrder('math').map((region) => region.regionId)
 const LEARNED = PLACES.slice(0, 3)
 const NEXT = PLACES[3]
 /** Not among the five. */
@@ -158,10 +158,10 @@ describe('the path', () => {
     // In words, for one who sees no colours or nothing: learned, here, still to come.
     expect(stops().map((stop) => stop.getAttribute('aria-label'))).toEqual([
       'Times & divide: learned',
-      'Patterns & logic: learned',
-      `Quantities: you are here, 0 of ${unitsOf(NEXT).length} stars lit`,
+      'Quantities: learned',
+      `Shapes & position: you are here, 0 of ${unitsOf(NEXT).length} stars lit`,
+      'Patterns & logic: still to come',
       'Fractions: still to come',
-      'Ratios & percent: still to come',
     ])
     expect(stops().map((stop) => stop.getAttribute('aria-current'))).toEqual([null, null, 'step', null, null])
     // And in shapes: a tick, a larger one, a dotted line to those to come.
@@ -181,7 +181,7 @@ describe('the path', () => {
   it('Murmi says what is next, and the button goes into that constellation', async () => {
     const { where } = await open({})
     await waitFor(() => expect(path()).not.toBeNull())
-    expect($('[data-junior-says]')).toHaveTextContent('Next up: Quantities')
+    expect($('[data-junior-says]')).toHaveTextContent('Next up: Shapes & position')
     expect($('[data-junior-says]')!.querySelectorAll('a, button')).toHaveLength(1)
     await press('[data-junior-says] a')
     expect(where()).toBe(`/map/math/cluster/${NEXT}`)

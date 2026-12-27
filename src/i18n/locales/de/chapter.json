@@ -1,6 +1,5 @@
 {
   "chapter": {
-    "again": "Noch einmal üben",
     "allDone": "Alle Lektionen sind erledigt.",
     "backToMap": "Sternkarte",
     "continue": "Weiter: {{title}}",
@@ -217,5 +216,12 @@
   },
   "stage136": {
     "halo": "{{right}} von {{count}} Fragen richtig"
+  },
+  "island859": {
+    "more": "Mehr dazu",
+    "backToMap": "Zurück zur Karte",
+    "skip": "Du kannst eine Lektion schon? Zeig es in einem kurzen Quiz.",
+    "stop": "Lektion {{number}}, {{status}}",
+    "stopExtra": "Erweiterung, {{status}}"
   }
 }

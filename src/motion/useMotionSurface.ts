@@ -14,9 +14,12 @@ export type MotionSurfaceOptions = {
    * What it opens from and goes back into. Gone, off screen or left out: a
    * fade and a small drift instead. `bottom`: out of its own bottom edge, for a
    * sheet that nothing on the page opens; its bottom has to stay put, and what
-   * is in it be cut off, when its height changes.
+   * is in it be cut off, when its height changes. `top`: down from
+   * its own top edge, and back up into it: for one that takes the place of what
+   * stood there. Nothing in it moves: its title is there from the first, and
+   * more and more shows under it.
    */
-  origin?: MotionTarget | 'bottom'
+  origin?: MotionTarget | 'bottom' | 'top'
   /**
    * A selector: the element in the surface that is the origin's twin, held
    * over the origin so the two read as one. What moves is its nearest

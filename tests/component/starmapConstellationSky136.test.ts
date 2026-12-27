@@ -23,10 +23,10 @@ import type { Star, StarMap } from '@/features/starmap/model/starMap'
 const subjects = ['math', 'physics', 'german', 'english'] as const
 
 describe('星座数据', () => {
-  it('70 个星座区各占一个星座，四语名齐全，德语不写 ß', () => {
-    expect(REGIONS_137).toHaveLength(70)
-    expect(new Set(REGIONS_137.map((r) => r.constellation)).size).toBe(70)
-    expect(CONSTELLATIONS).toHaveLength(70)
+  it('71 个星座区各占一个星座，四语名齐全，德语不写 ß', () => {
+    expect(REGIONS_137).toHaveLength(71)
+    expect(new Set(REGIONS_137.map((r) => r.constellation)).size).toBe(71)
+    expect(CONSTELLATIONS).toHaveLength(71)
     for (const c of CONSTELLATIONS) {
       for (const lang of ['de', 'en', 'fr', 'it'] as const) expect(c.names[lang]).toBeTruthy()
       expect(c.names.de).not.toMatch(/ß/)
@@ -91,8 +91,6 @@ describe.each(subjects)('layoutConstellationSky：%s', (subject) => {
           expect(dy, figure.nebulaId).toBeGreaterThan(route.stepY - route.wave - 1e-6)
         }
       })
-      expect(figure.sector).toBe(region.sector)
-      expect(figure.sectorName).toBeTruthy()
     }
     expect(sky.figures.map((f) => f.nebulaId)).toEqual(sky.nebulae.map((n) => n.topicId))
   })

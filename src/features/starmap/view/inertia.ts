@@ -37,6 +37,8 @@ export type Inertia = {
   advance(dtMs: number): [number, number] | null
   /** Px per ms right now. */
   readonly speed: number
+  /** Px per ms each way, as it was let go. */
+  readonly velocity: readonly [number, number]
   readonly moving: boolean
   stop(): void
 }
@@ -74,6 +76,9 @@ export function createInertia(options: InertiaOptions = DEFAULT_INERTIA): Inerti
     },
     get speed() {
       return moving ? Math.hypot(vx, vy) : 0
+    },
+    get velocity(): [number, number] {
+      return moving ? [vx, vy] : [0, 0]
     },
     get moving() {
       return moving

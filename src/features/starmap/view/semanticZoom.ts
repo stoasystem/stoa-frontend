@@ -107,6 +107,10 @@ export const LEVELS = {
   wheelSwipe: { px: 120, quietMs: 260 },
   /** 滚轮放大时光标离最近的星座超过这么多 px，就朝那个星座放大。 */
   wheelSnap: { nearPx: 24 },
+  /** 倍率不超过取景处的这么多倍，就算整座看得全：拖动是换星座或归位，不是平移。 */
+  whole: 1.1,
+  /** 放大后拖动，那座星座至少留在离画面边这么远之内，CSS px。 */
+  keepPx: 48,
   /** 选中一颗星飞到的倍率：第 3 级，比门槛多留一点回差。 */
   star: 1.6,
   /** 放大停下时有星被浮层或画布边遮住一部分，就把画面挪开至多 most px 让出来；按 step px 试，星外再留 pad px。 */
@@ -153,6 +157,8 @@ export const CLUSTER_FRAME = {
     tightBottom: 42,
     /** 高不够时行距最多压到布局的这一份，不靠缩窄整座来省高：横向窄了名字更没处放。 */
     leastRow: 0.7,
+    /** #787：Murmi 的引导气泡停靠时，离页头、星卡或输入框这么远。 */
+    guideGapPx: 10,
     /** 画布比这矮：三行排不开，改成两行、每行最多四颗（`compactConstellationSky`）。 */
     compactBelowPx: 640,
   },

@@ -41,3 +41,14 @@
   border-bottom-right-radius: 0;
   pointer-events: none;
 }
+/*
+ * A surface of `useTravellingSurface`: its ground is two plates, one over the
+ * other. At rest the first is all of it; on its way each shows its half.
+ */
+[data-motion-plate] {
+  position: absolute;
+  inset: 0;
+}
+[data-motion-plate="end"] {
+  visibility: hidden;
+}

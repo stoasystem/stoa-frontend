@@ -13,6 +13,9 @@
  *     reduced motion there is no animation: the star simply is lit,
  *     and a small still label beside it says "<name> is lit" for
  *     `STILL_LABEL_MS`, then goes -- at once, without fading (#140 F3).
+ *     Where only the star's constellation is drawn, as a planet (the primary
+ *     tier's path, the constellation tree), the light comes up behind that
+ *     planet instead (`usePlanetGlow.ts`).
  *     The title and that label sit below the star unless that covers
  *     a name at the screen's edge; then they go where it does not (#145 C14).
  *   - The star counts as lit from the moment's brightest instant, not before
@@ -38,6 +41,7 @@ import { placeBesideStar, type LabelSide } from '@/features/starmap/lighting/lab
 import { isCelebrated, useLightingEventSource, type LitEvent } from '@/features/starmap/lighting/lightingEvents'
 import { shortNameOf, subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
+import { cn } from '@/lib/utils'
 import { igniteWords } from '@/motion'
 import { askFor, useAskStore } from '@/store/askStore'
 import { useAuthStore } from '@/store/authStore'
@@ -72,11 +76,13 @@ export type LightingOverlayProps = {
   onBusy?: (busy: boolean) => void
   /** The label seen beside the star has its short name; what is read out keeps the full one. */
   shortNames?: boolean
+  /** Over the constellation tree, which lies on the canvas. */
+  raised?: boolean
   /** For tests: the frame clock. */
   scheduler?: FrameScheduler
 }
 
-export function LightingOverlay({ map, locate, watch, ignite, onReveal, onBusy, shortNames = false, scheduler = animationFrameScheduler }: LightingOverlayProps) {
+export function LightingOverlay({ map, locate, watch, ignite, onReveal, onBusy, shortNames = false, raised = false, scheduler = animationFrameScheduler }: LightingOverlayProps) {
   const { t } = useTranslation('starmap')
   const source = useLightingEventSource()
   const reducedMotion = usePrefersReducedMotion()
@@ -90,6 +96,8 @@ export function LightingOverlay({ map, locate, watch, ignite, onReveal, onBusy, 
     revealRef.current = onReveal
   }, [onReveal])
   const handled = useRef(new Set<string>())
+  /** The point of the current moment, once it has been shown lit. */
+  const revealedFor = useRef<string | null>(null)
   const [pending, setPending] = useState<LitEvent[]>([])
   const [current, setCurrent] = useState<Moment | null>(null)
   const [playing, setPlaying] = useState(false)
@@ -151,20 +159,24 @@ export function LightingOverlay({ map, locate, watch, ignite, onReveal, onBusy, 
     let handle: number | null = null
     let unwatch: (() => void) | null = null
     let finished = false
-    let revealed = false
+    // Shown lit before the view under it changed (the tree to a constellation, say): seen, so it is not played again.
+    let revealed = revealedFor.current === event.unitId
     let side: LabelSide | undefined
     const reveal = () => {
       if (revealed) return
       revealed = true
+      revealedFor.current = event.unitId
       revealRef.current?.(star.unitId)
     }
+    // Again after a cleanup, with the same moment.
+    handled.current.add(event.unitId)
 
     // Under the phone's Ask sheet the map is `inert` (#49): there, as in a hidden tab, nobody sees a flare (#330 M3).
     const covered = () => document.hidden || layer.closest('[inert]') !== null
     const onScreen = (spot: StarOnScreen | null): spot is StarOnScreen => {
       const width = layer.clientWidth
       const height = layer.clientHeight
-      return spot !== null && !covered() && width > 0 && height > 0 && spot.x >= 0 && spot.x <= width && spot.y >= 0 && spot.y <= height
+      return spot !== null && !spot.hidden && !covered() && width > 0 && height > 0 && spot.x >= 0 && spot.x <= width && spot.y >= 0 && spot.y <= height
     }
 
     const end = (seen: boolean) => {
@@ -184,6 +196,7 @@ export function LightingOverlay({ map, locate, watch, ignite, onReveal, onBusy, 
         ignite?.(event.unitId, null)
         handled.current.delete(event.unitId)
       }
+      revealedFor.current = null
       setPlaying(false)
       setCurrent(null)
     }
@@ -192,6 +205,7 @@ export function LightingOverlay({ map, locate, watch, ignite, onReveal, onBusy, 
       handle = null
       const spot = locate(star.unitId)
       if (startAt === null) {
+        if (revealed) return end(true)
         if (focusRef.current !== subjectId) return end(false)
         if (!onScreen(spot)) {
           // Not on screen yet: look again when the map has moved (or every frame, with nobody to say so).
@@ -213,9 +227,9 @@ export function LightingOverlay({ map, locate, watch, ignite, onReveal, onBusy, 
         ignite?.(event.unitId, startAt)
         setPlaying(true)
       }
-      // Covered mid-flare: before its brightest moment it was not seen, so it
+      // Covered or scrolled away mid-flare: before its brightest moment it was not seen, so it
       // comes back; after it, it was, and nothing more is played underneath.
-      if (covered()) return end(revealed)
+      if (covered() || spot?.hidden) return end(revealed)
       const elapsed = at - startAt
       // Its light at its fullest, the ring all in: from here it is a lit star.
       if (elapsed >= FLARE_PEAK_MS) reveal()
@@ -234,7 +248,9 @@ export function LightingOverlay({ map, locate, watch, ignite, onReveal, onBusy, 
       // Left before it was shown: not acknowledged, so it comes back.
       if (finished) return
       handled.current.delete(event.unitId)
-      if (startAt !== null && !revealed) ignite?.(event.unitId, null)
+      if (startAt === null) return
+      if (!revealed) ignite?.(event.unitId, null)
+      setPlaying(false)
     }
   }, [current, locate, watch, ignite, scheduler, reducedMotion, source, ownerId, addMoment, shortNames, t])
 
@@ -258,7 +274,7 @@ export function LightingOverlay({ map, locate, watch, ignite, onReveal, onBusy, 
       if (label && box) {
         const width = box.clientWidth
         const height = box.clientHeight
-        const inside = spot !== null && spot.x >= 0 && spot.x <= width && spot.y >= 0 && spot.y <= height
+        const inside = spot !== null && !spot.hidden && spot.x >= 0 && spot.x <= width && spot.y >= 0 && spot.y <= height
         label.style.visibility = inside ? 'visible' : 'hidden'
         if (spot && inside) side = place(label, spot, flareBase(spot.size) * 0.6 + 10, width, height, side)
       }
@@ -278,7 +294,7 @@ export function LightingOverlay({ map, locate, watch, ignite, onReveal, onBusy, 
 
   const phase = playing ? 'playing' : shown > 0 ? 'done' : 'idle'
   return (
-    <div ref={layerRef} data-lighting={phase} className="pointer-events-none absolute inset-0">
+    <div ref={layerRef} data-lighting={phase} className={cn('pointer-events-none absolute inset-0', raised && 'z-1')}>
       {playing && current && (
         // Seen, not read: the live region below says it.
         <p

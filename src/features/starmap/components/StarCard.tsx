@@ -10,17 +10,18 @@
  * of small dotted tags.
  */
 import { ChevronRight, RotateCcw, Sparkles } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { useId } from 'react'
+import type { ReactNode, RefObject } from 'react'
+import { useCallback, useId, useLayoutEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import type { ChapterFrom } from '@/features/chapter/chapterFrom'
-import { useChapterAhead, useStarFlight } from '@/features/chapter/flight/useStarFlight'
+import { useChapterAhead } from '@/features/chapter/useChapterAhead'
 import { chapterPath, skillPath, starQuizPath } from '@/features/chapter/useChapter'
 import { formatRetryAt } from '@/features/chapter/useStarQuizRun'
 import { Button } from '@/components/base'
 import { ExtensionTag, SkillDot } from '@/features/starmap/components/SkillHints'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
+import { startsAnywhere } from '@/features/starmap/regionSurface/regionPlaces'
 import { regionMembers, withoutStar } from '@/features/starmap/components/RegionShell'
 import '@/features/starmap/components/shell137.css'
 import { recommendationReason } from '@/features/starmap/components/labels'
@@ -30,6 +31,7 @@ import { pathForTarget } from '@/features/starmap/view/layers'
 import type { ReviewReturnState } from '@/features/starmap/view/reviewReturn'
 import { starLook, subjectOfNebula, type Nebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { cn } from '@/lib/utils'
+import { MotionSwap, useFollowingHeight, useMotionSurface } from '@/motion'
 
 export type StarCardProps = {
   map: StarMap
@@ -44,19 +46,18 @@ export const STAR_TITLE_ID = 'starmap-star-title'
 
 /**
  * What a star's card says and the link its main action is: into the chapter,
- * by the flight from its star on the map, or nothing for the preview's
- * placeholder stars. A star with prerequisites not lit yet opens all the same
+ * or nothing for the preview's placeholder stars. A star with prerequisites not lit yet opens all the same
  * (ADR 0004).
  */
 export function useStarCardAction(map: StarMap, star: Star, demo: boolean) {
   const { t } = useTranslation('starmap')
   const { pathname, search } = useLocation()
   const mapPath = useMapPath()
-  const flight = useStarFlight()
   const chapterTo = chapterPath(star.unitId)
   const available = !(demo && star.chapter.lessonCount === 0)
-  useChapterAhead(available ? star.unitId : null)
-  const constellation = mapPath(pathForTarget(subjectOfNebula(map, star.nebulaId), { layer: 'nebula', nebulaId: star.nebulaId }))
+  const subjectId = subjectOfNebula(map, star.nebulaId)
+  useChapterAhead(available ? { subjectId, topicId: star.nebulaId } : null)
+  const constellation = mapPath(pathForTarget(subjectId, { layer: 'nebula', nebulaId: star.nebulaId }))
   const from: ChapterFrom = { chapterFrom: { star: pathname + search, constellation, lit: star.state === 'lit' } }
 
   const action =
@@ -68,7 +69,7 @@ export function useStarCardAction(map: StarMap, star: Star, demo: boolean) {
         : star.state === 'in_progress'
           ? t('star.continue')
           : t('star.start')
-  return { action, chapter: { to: chapterTo, state: from, onClick: flight(star.unitId) } }
+  return { action, chapter: { to: chapterTo, state: from } }
 }
 
 /**
@@ -262,6 +263,13 @@ export function StarCardDetails({ map, demo = false, star }: { map: StarMap; dem
 
   return (
     <>
+      {/* Order is only ever a suggestion (ADR 0004); where not even a prerequisite speaks for one, the card says so. */}
+      {startsAnywhere(map, star.nebulaId) && (
+        <p data-starts-anywhere className="m-0 t-label text-[color:var(--on-sky-text-body)]">
+          {t('ground.anywhere')}
+        </p>
+      )}
+
       <StarCardMoves map={map} demo={demo} star={star} />
 
       {star.state === 'lit' && star.litAtSource === 'quiz' && (
@@ -474,12 +482,48 @@ export const STAR_CARD_PLACE = {
   bottom: 'calc(var(--page-bottom-inset, 0px) + 12px)',
 } as const
 
-/** The star's card on a wide screen: beside the map, every detail at once. */
-export function StarCard({ map, demo = false, star, reducedMotion }: StarCardProps) {
-  const { action, chapter } = useStarCardAction(map, star, demo)
+/** The focus was in what the card said of another star: it goes to the same button there, else to the card, not to the page. */
+export function useFocusStays(card: RefObject<HTMLElement | null>, unitId: string) {
+  useLayoutEffect(() => {
+    const gone = document.activeElement?.closest('[data-motion-swap="out"]')
+    if (!gone || !card.current?.contains(gone)) return
+    const primary = document.activeElement?.closest('[data-star-primary]') ? card.current.querySelector<HTMLElement>('[data-motion-swap="in"] [data-star-primary]') : null
+    ;(primary ?? card.current).focus({ preventScroll: true })
+  }, [card, unitId])
+}
 
+/** The stars of a star's constellation in the order they are learned: which way what a card says goes when another is chosen. */
+export function useStarOrder(map: StarMap, star: Star | null): readonly string[] | undefined {
+  const nebulaId = star?.nebulaId
+  return useMemo(() => (nebulaId === undefined ? undefined : regionMembers(map, nebulaId).map((each) => each.unitId)), [map, nebulaId])
+}
+
+/**
+ * The star's card on a wide screen: beside the map, every detail at once. With
+ * no star there is no card, but it is to be kept mounted: it sees itself out.
+ */
+export function StarCard({ map, demo = false, star, reducedMotion }: Omit<StarCardProps, 'star' | 'nebula'> & { star: Star | null; nebula?: Nebula }) {
+  // Another star: the same card, with something else written on it.
+  const card = useFollowingHeight<HTMLElement>({ id: star?.unitId ?? '', role: 'card' })
+  useFocusStays(card, star?.unitId ?? '')
+  const order = useStarOrder(map, star)
+  // There from the start (a link, a window made wider): it did not come from anywhere.
+  const [fromStart, setFromStart] = useState(star !== null)
+  if (fromStart && !star) setFromStart(false)
+  // It takes the place of what stands at the top right, so it unfolds from its own top edge there: the star's name is where the heading was.
+  const { surfaceRef } = useMotionSurface({ role: 'surface', open: star !== null, origin: 'top', entrance: !fromStart, linger: 'copy', onClose: () => {} })
+  const both = useCallback(
+    (element: HTMLElement | null) => {
+      surfaceRef(element)
+      card.current = element
+    },
+    [surfaceRef, card],
+  )
+
+  if (!star) return null
   return (
     <article
+      ref={both}
       aria-labelledby={STAR_TITLE_ID}
       // Focusable from code: a star asked for from Ask opens with its card focused (#487).
       tabIndex={-1}
@@ -487,13 +531,24 @@ export function StarCard({ map, demo = false, star, reducedMotion }: StarCardPro
       data-canvas-keepout
       // Hangs from under the top line, as tall as its content, at most down to over Ask
       // (the band's height, said outright). Taller content scrolls the card itself.
-      className="starmap-flat pointer-events-auto absolute flex h-fit w-[var(--starmap-card-width)] flex-col gap-3 overflow-y-auto overscroll-contain rounded-[var(--corner-card)] p-5 text-on-sky"
+      className="starmap-flat pointer-events-auto absolute h-fit w-[var(--starmap-card-width)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[var(--corner-card)] text-on-sky"
       style={{
         right: STAR_CARD_PLACE.right,
         top: STAR_CARD_PLACE.top,
         maxHeight: `calc(100% - ${STAR_CARD_PLACE.top} - ${STAR_CARD_PLACE.bottom})`,
       }}
     >
+      <MotionSwap id={star.unitId} role="card" order={order} className="flex flex-col gap-3 p-5">
+        <StarCardBody map={map} demo={demo} star={star} reducedMotion={reducedMotion} />
+      </MotionSwap>
+    </article>
+  )
+}
+
+function StarCardBody({ map, demo, star, reducedMotion }: Pick<StarCardProps, 'map' | 'star' | 'reducedMotion'> & { demo: boolean }) {
+  const { action, chapter } = useStarCardAction(map, star, demo)
+  return (
+    <>
       <div data-star-card-head className="flex shrink-0 flex-col gap-3">
         <div className="flex items-start gap-3">
           <div className="shrink-0 pt-1">
@@ -524,6 +579,6 @@ export function StarCard({ map, demo = false, star, reducedMotion }: StarCardPro
       )}
 
       <StarCardDetails map={map} demo={demo} star={star} />
-    </article>
+    </>
   )
 }

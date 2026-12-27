@@ -367,6 +367,12 @@
     "childReport": {
       "title": "Rapport hebdomadaire"
     },
+    "childSettings": {
+      "title": "Paramètres"
+    },
+    "childTopics": {
+      "title": "Sujets et étoiles"
+    },
     "childSummary": {
       "title": "Résumé de l’enfant"
     },
@@ -441,6 +447,9 @@
     },
     "classroom": {
       "title": "Classe"
+    },
+    "classroomDemo": {
+      "title": "Classe de démonstration"
     }
   },
   "state": {

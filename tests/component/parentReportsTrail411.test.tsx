@@ -20,7 +20,9 @@ import enParent from '@/i18n/locales/en/parent.json'
 import { DashboardLayout } from '@/layouts/DashboardLayout'
 import { ChildLearningHistoryPage } from '@/pages/parent/ChildLearningHistoryPage'
 import { ChildReportPage } from '@/pages/parent/ChildReportPage'
+import { ChildSettingsPage } from '@/pages/parent/ChildSettingsPage'
 import { ChildSummaryPage } from '@/pages/parent/ChildSummaryPage'
+import { ChildTopicsPage } from '@/pages/parent/ChildTopicsPage'
 import { ParentChildProgressPage } from '@/pages/parent/ParentChildProgressPage'
 import { ParentReportsPage } from '@/pages/parent/ParentReportsPage'
 import { type CurrentUser, useAuthStore } from '@/store/authStore'
@@ -92,6 +94,8 @@ function renderAt(path: string) {
             <Route path="/parent/children/:childId" element={<ChildSummaryPage />} />
             <Route path="/parent/children/:childId/report" element={<ChildReportPage />} />
             <Route path="/parent/children/:childId/progress" element={<ParentChildProgressPage />} />
+            <Route path="/parent/children/:childId/topics" element={<ChildTopicsPage />} />
+            <Route path="/parent/children/:childId/settings" element={<ChildSettingsPage />} />
             <Route path="/parent/children/:childId/history" element={<ChildLearningHistoryPage />} />
           </Routes>
           <Where />
@@ -155,7 +159,7 @@ describe('a child’s page opened from Reports (#411)', () => {
     expect(crumbs().getByRole('link', { name: enParent.reports.title })).toHaveAttribute('href', '/parent/reports')
     expect(back(enParent.reports.title)).toHaveAttribute('href', '/parent/reports')
 
-    for (const page of ['report', 'history', 'progress']) {
+    for (const page of ['report', 'topics', 'history', 'progress', 'settings']) {
       const link = screen.getAllByRole('link').find((candidate) => candidate.getAttribute('href')?.startsWith(`/parent/children/child-1/${page}`))
       expect(link, page).toHaveAttribute('href', `/parent/children/child-1/${page}?from=reports`)
     }
@@ -164,6 +168,13 @@ describe('a child’s page opened from Reports (#411)', () => {
     expect(lit()).toEqual([enCommon.navigation.reports])
     expect(crumbs().getByRole('link', { name: enParent.reports.title })).toHaveAttribute('href', '/parent/reports')
     // The history is reached from the summary only: the child stays in the trail.
+    expect(back(SUMMARY.student.name)).toHaveAttribute('href', '/parent/children/child-1?from=reports')
+  })
+
+  it.each(['topics', 'settings'])('the %s page keeps the trail', (page) => {
+    renderAt(`/parent/children/child-1/${page}?from=reports`)
+    expect(lit()).toEqual([enCommon.navigation.reports])
+    expect(back(enParent.reports.title)).toHaveAttribute('href', '/parent/reports')
     expect(back(SUMMARY.student.name)).toHaveAttribute('href', '/parent/children/child-1?from=reports')
   })
 
@@ -176,7 +187,7 @@ describe('a child’s page opened from Reports (#411)', () => {
 })
 
 describe('a child’s page opened from Overview stays Overview’s', () => {
-  it.each(['report', 'progress'])('the %s page', (page) => {
+  it.each(['report', 'progress', 'topics', 'settings'])('the %s page', (page) => {
     renderAt(`/parent/children/child-1/${page}`)
 
     expect(lit()).toEqual([enCommon.navigation.overview])

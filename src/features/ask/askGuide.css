@@ -77,6 +77,40 @@
   animation: ask-guide-ring 1400ms var(--ease-standard) 1 both;
 }
 
+/* What Murmi's guide points at (`features/guide`): the same ring, still and softer. It goes on with the bubble: the old one fades as the new one comes. */
+[data-guide-ring] {
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+  transition: outline-color var(--motion-panel) var(--ease-standard);
+}
+
+[data-guide-target] {
+  outline: 2px solid color-mix(in srgb, var(--focus-ring) 75%, transparent);
+  outline-offset: 4px;
+}
+
+/* Kept inside what would cut it off: the tree's edge, a card's. */
+[data-tree-node][data-guide-ring],
+[data-tree-open][data-guide-ring] {
+  outline-offset: -2px;
+}
+
+[data-tree-node][data-guide-ring] {
+  border-radius: 50%;
+}
+
+[data-tree-open][data-guide-target],
+[data-starmap-map-link][data-guide-target],
+[data-composer-field][data-guide-target],
+[data-demo-tab][data-guide-target] {
+  border-radius: var(--corner-list);
+}
+
+[data-composer-mic][data-guide-target],
+[data-composer-add][data-guide-target] {
+  border-radius: 50%;
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-ask-guide]:not([data-ask-guide='edge']) :is([data-composer='docked'], [data-composer='choices']),
   [data-ask-guide='edge'] [data-ask-handle] {

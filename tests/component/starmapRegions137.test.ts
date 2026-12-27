@@ -1,11 +1,11 @@
 /*
- * 卡 137：70 个星座区（#753 起数学重分，2026-12-22 拆细）的数据层与公共接口（constellation/regions.ts）。
- * 覆盖 268 个知识点、每个只在一个区、每个知识点占一颗连线星或孤星；四语名与数据一致；星座树；
+ * 卡 137：71 个星座区（#753 起数学重分，2026-12-22 拆细）的数据层与公共接口（constellation/regions.ts）。
+ * 覆盖 271 个知识点、每个只在一个区、每个知识点占一颗连线星或孤星；四语名与数据一致；星座树；
  * 下一颗的规则、区状态、旧星团 id 的重定向、学科切换循环。
  */
 import { describe, expect, it } from 'vitest'
 import { demoClusterMap, knowledgeBaseOf } from '@/dev/demo/clusters/demoClusterMap'
-import { CONSTELLATIONS, REGIONS_137, SECTORS_137 } from '@/features/starmap/constellation/constellationSky.data'
+import { CONSTELLATIONS, REGIONS_137 } from '@/features/starmap/constellation/constellationSky.data'
 import { allRegions, nextSubject, regionById, regionOfUnit, regionProgress, regionsOf, subjectRegionProgress, SUBJECT_CYCLE } from '@/features/starmap/constellation/regions'
 import type { Star } from '@/features/starmap/model/starMap'
 import { CLUSTER_TABLE, clustersOf, LEGACY_CLUSTER_REDIRECT, redirectedClusterId } from '@/features/starmap/route/clusters'
@@ -13,28 +13,29 @@ import de from '@/i18n/locales/de/starmap.json'
 import en from '@/i18n/locales/en/starmap.json'
 import fr from '@/i18n/locales/fr/starmap.json'
 import it_ from '@/i18n/locales/it/starmap.json'
+import network from '../fixtures/learningNetwork828.json'
 
 const LOCALES = { de, en, fr, it: it_ } as const
 
-describe('70 个星座区覆盖全部知识点', () => {
+describe('71 个星座区覆盖全部知识点', () => {
   const units = allRegions().flatMap((r) => r.units)
 
-  it('70 区、268 个知识点，每个只在一个区里', () => {
-    expect(allRegions()).toHaveLength(70)
-    expect(units).toHaveLength(268)
-    expect(new Set(units).size).toBe(268)
+  it('71 区、271 个知识点，每个只在一个区里', () => {
+    expect(allRegions()).toHaveLength(71)
+    expect(units).toHaveLength(271)
+    expect(new Set(units).size).toBe(271)
     for (const unitId of units) expect(regionOfUnit(unitId)?.units).toContain(unitId)
   })
 
-  it('每科的区数：数学 29、英语 20、物理 10、德语 11，CLUSTER_TABLE 与之同序', () => {
-    expect(['math', 'english', 'physics', 'german'].map((s) => regionsOf(s).length)).toEqual([29, 20, 10, 11])
+  it('每科的区数：数学 30、英语 20、物理 10、德语 11，CLUSTER_TABLE 与之同序', () => {
+    expect(['math', 'english', 'physics', 'german'].map((s) => regionsOf(s).length)).toEqual([30, 20, 10, 11])
     expect(CLUSTER_TABLE.map((d) => d.clusterId)).toEqual(allRegions().map((r) => r.regionId))
     expect(regionsOf('chemistry')).toEqual([])
   })
 
   it('每个星座只用一次；知识点各占一颗不同的连线星，放不下的是孤星；装饰星数 = 连线星 − 占用', () => {
     const used = allRegions().map((r) => r.constellation)
-    expect(new Set(used).size).toBe(70)
+    expect(new Set(used).size).toBe(71)
     const lines = new Map(CONSTELLATIONS.map((c) => [c.id, c.mag.length]))
     for (const r of REGIONS_137) {
       const n = lines.get(r.constellation)!
@@ -60,21 +61,28 @@ describe('70 个星座区覆盖全部知识点', () => {
     }
   })
 
-  it('区、分区、星座名四语齐全，与生成数据一致，德语不用 ß', () => {
+  it('每个区的名字、知识点和次序，与后端的区表一致', () => {
+    expect(network.zones.map((z) => z.zoneId).sort()).toEqual(allRegions().map((r) => r.regionId).sort())
+    for (const zone of network.zones) {
+      const region = REGIONS_137.find((r) => r.regionId === zone.zoneId)!
+      expect(region.names, zone.zoneId).toEqual(zone.names)
+      // 样本里没有德语的星，德语的区是空的。
+      if (zone.subjectId !== 'german') expect(region.units, zone.zoneId).toEqual(zone.unitIds)
+    }
+  })
+
+  it('区、星座名四语齐全，与生成数据一致，德语不用 ß', () => {
     for (const [lang, file] of Object.entries(LOCALES)) {
       const names = file.regions137
       for (const r of REGIONS_137) {
         expect(names.regions[r.regionId as keyof typeof names.regions], `${lang} ${r.regionId}`).toBe(r.names[lang as keyof typeof r.names])
         expect(names.constellations[r.constellation as keyof typeof names.constellations], `${lang} ${r.constellation}`).toBeTruthy()
       }
-      for (const s of SECTORS_137) expect(names.sectors[s.id as keyof typeof names.sectors], `${lang} ${s.id}`).toBe(s.names[lang as keyof typeof s.names])
-      expect(Object.keys(names.regions)).toHaveLength(70)
-      expect(Object.keys(names.sectors)).toHaveLength(16)
+      expect(Object.keys(names.regions)).toHaveLength(71)
     }
     expect(JSON.stringify(de.regions137)).not.toContain('ß')
     const region = regionById('math-quantities')!
     expect(region.nameKey).toBe('starmap:regions137.regions.math-quantities')
-    expect(region.sectorNameKey).toBe('starmap:regions137.sectors.math-numbers')
     for (const r of REGIONS_137) expect(regionById(r.regionId)!.constellationNameKey).toBe(`starmap:regions137.constellations.${r.constellation}`)
     expect(de.regions137.regions['math-quantities']).toBe('Grössen: Länge, Gewicht, Zeit und Geld')
   })
@@ -119,6 +127,21 @@ describe('星座区进度：状态与下一颗', () => {
     for (const s of SUBJECT_CYCLE) expect(regionsOf(s).some((r) => r.parent === null), s).toBe(true)
   })
 
+  it('连同次要依赖（also）也没有环：父星座与 also 的层级都比自己低，层级是其中最高的加一（stoa-backend#811）', () => {
+    for (const r of allRegions()) {
+      const before = [...(r.parent ? [r.parent] : []), ...r.also]
+      expect(new Set(before).size, r.regionId).toBe(before.length)
+      expect(r.level, r.regionId).toBe(before.length === 0 ? 0 : 1 + Math.max(...before.map((id) => regionById(id)!.level)))
+    }
+  })
+
+  it('英语和物理的星座树与后端的区间依赖一致：真正需要的都是父星座或 also，also 里没有多出来的', () => {
+    for (const r of [...regionsOf('english'), ...regionsOf('physics')]) {
+      const needs = network.zoneDependencies.filter((d) => d.to === r.regionId && regionById(d.from)!.subjectId === r.subjectId).map((d) => d.from)
+      expect([...r.also].sort(), r.regionId).toEqual(needs.filter((id) => id !== r.parent).sort())
+    }
+  })
+
   it('先修在本区里成环时，下一颗仍是星序第一颗', () => {
     const p = regionProgress({ stars: [star(ELLIPSE, 'ready', [PARABOLA]), star(PARABOLA, 'ready', [ELLIPSE])] }, CONICS)
     expect(p).toMatchObject({ nextUnitId: ELLIPSE, learnFirst: null })
@@ -145,7 +168,7 @@ describe('星座区进度：状态与下一颗', () => {
     const placed = { stars: map.stars.map((s) => ({ ...s, nebulaId: regionOfUnit(s.unitId)!.regionId })) }
     expect(subjectRegionProgress(placed, 'math')).toEqual(subjectRegionProgress(map, 'math'))
     expect(subjectRegionProgress(map, 'math').map((p) => p.region.regionId)).toEqual(regionsOf('math').map((r) => r.regionId))
-    expect(subjectRegionProgress(map, 'math').reduce((sum, p) => sum + p.total, 0)).toBe(98)
+    expect(subjectRegionProgress(map, 'math').reduce((sum, p) => sum + p.total, 0)).toBe(101)
     expect(() => regionProgress(map, 'numbers')).toThrow()
   })
 })

@@ -39,6 +39,7 @@ import i18n from '@/i18n'
 import { getReviewSummary } from '@/services/practice/practiceApi'
 import { useAuthStore } from '@/store/authStore'
 import type { ReviewSummary } from '@/types/practice'
+import { guideAlreadyOver } from '../fakes/guide'
 
 vi.mock('@/services/practice/practiceApi', async (original) => ({
   ...(await original<typeof import('@/services/practice/practiceApi')>()),
@@ -79,6 +80,7 @@ beforeEach(async () => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   useAuthStore.setState({ user: { id: OWNER, role: 'student' } as never })
   summaryFn.mockReset()
+  guideAlreadyOver(OWNER)
 })
 
 afterEach(() => {

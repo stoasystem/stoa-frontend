@@ -8,9 +8,12 @@
  *
  *   ?parentFails=<page>   that page's read fails until "Try again":
  *                         `account`, `report`, `progress`, `history`,
- *                         `summary`, `children`
+ *                         `summary`, `children`, `profile` (weak topics and
+ *                         subjects), `voice`
  *   ?parentEmpty=1        a child who has not started: no grade, no figures,
  *                         empty lists, no report yet
+ *   ?parentStars=few      two stars with answers instead of the 128 of a child
+ *                         who has been at it for a while
  *   ?parentAccount=<how>  `unverified`: the parent's own email still has to be
  *                         verified; `checking`: a usage count STOA is still
  *                         checking, which raises nothing for the parent
@@ -22,7 +25,7 @@ import { DEMO_STUDENT_ID } from '@/dev/demo/data/student'
 import { demo, demoLanguage } from '@/dev/preview/demoSource'
 import type { LearningProfile } from '@/types/learningProfile'
 import type { ParentProgressResponse } from '@/types/learningOperations'
-import type { ChildLearningHistoryResponse, ChildLearningSummary, ParentChild, ParentChildActivity } from '@/types/parent'
+import type { ChildLearningHistoryResponse, ChildLearningSummary, ChildStarAnswers, ParentChild, ParentChildActivity } from '@/types/parent'
 import type { ParentAccountOperations } from '@/types/parentAccountOperations'
 import type { ParentChildReportDetail, ParentChildReportState } from '@/types/parentReport'
 
@@ -40,13 +43,15 @@ const TOPICS = {
 }
 
 /*
- * `?parentFails=<page>`: the first read of that page fails, the next goes
- * through, so the error's "Try again" can be seen working.
+ * `?parentFails=<page>`: that page's read fails twice -- the app reads a failed
+ * one again by itself, once -- and the next goes through, so the error's
+ * "Try again" can be seen working.
  */
-const failedOnce = new Set<string>()
+const failures = new Map<string, number>()
 export function demoParentReadFails(page: string): boolean {
-  if (setting('parentFails') !== page || failedOnce.has(page)) return false
-  failedOnce.add(page)
+  const failed = failures.get(page) ?? 0
+  if (setting('parentFails') !== page || failed >= 2) return false
+  failures.set(page, failed + 1)
   return true
 }
 
@@ -108,15 +113,29 @@ export function demoChildSummary(childId: string): ChildLearningSummary | null {
     aiResolvedThisWeek: empty ? 0 : 7,
     teacherHelpRequestsThisWeek: empty ? 0 : 1,
     practiceLessonsCompletedThisWeek: empty ? 0 : 3,
-    weakTopics: empty ? [] : [TOPICS.fractions()],
+    // The profile's, by name: the backend takes both from one list.
+    weakTopics: empty ? [] : [TOPICS.fractions(), TOPICS.refraction()],
     recentActivity: recentActivity(),
     starAnswers: empty
       ? []
       : [
+          ...(setting('parentStars') === 'few' ? [] : manyStarAnswers()),
           { unitId: 'demo-star-fractions', title: TOPICS.fractions(), independent: 6, askedAi: 3 },
           { unitId: 'demo-star-equations', title: TOPICS.equations(), independent: 4, askedAi: 0 },
         ],
   }
+}
+
+/** Stars of the demo sky, in its order as the backend sends the catalogue's, with a few answers each. */
+function manyStarAnswers(): ChildStarAnswers[] {
+  return demo()
+    .demoSky.stars.slice(0, 126)
+    .map((star, index) => ({
+      unitId: star.unitId,
+      title: star.name,
+      independent: (index * 7) % 5,
+      askedAi: 1 + (index % 3),
+    }))
 }
 
 /** `GET /parents/me/children/:id/learning-profile`: the four subjects, as every profile lists them. */

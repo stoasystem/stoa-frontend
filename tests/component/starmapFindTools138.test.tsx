@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConstellationIndex } from '@/features/starmap/components/ConstellationIndex'
 import { ConstellationSearch, SEARCH_FIRST_SHOWN } from '@/features/starmap/components/ConstellationSearch'
 import { StarMapView } from '@/features/starmap/components/StarMapView'
-import { regionsOf } from '@/features/starmap/constellation/regions'
+import { progressInOrder, regionsOf } from '@/features/starmap/constellation/regions'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import i18n from '@/i18n'
@@ -124,7 +124,7 @@ describe('ConstellationSearch', () => {
 })
 
 describe('ConstellationIndex', () => {
-  it('星座名连同 ▾ 是按钮，展开收起；按分区列出本学科的星座，当前那座标出；点一项跳过去', () => {
+  it('星座名连同 ▾ 是按钮，展开收起；按编号列出本学科的星座，当前那座标出；点一项跳过去', () => {
     const map = mathMap()
     const onJump = vi.fn()
     const regions = regionsOf('math')
@@ -153,9 +153,9 @@ describe('ConstellationIndex', () => {
     expect(within(panel).getByRole('heading', { name: 'Mathematics: constellations' })).toBeInTheDocument()
     const items = [...panel.querySelectorAll<HTMLButtonElement>('[data-index-region]')]
     const listed = items.map((b) => b.dataset.indexRegion)
-    expect(listed.every((id) => id!.startsWith('math-'))).toBe(true)
-    expect(listed[0]).toBe(regions[0].regionId)
-    expect(panel.querySelectorAll('section').length).toBeGreaterThan(1)
+    // One list, in the order of their numbers (#859).
+    expect(listed).toEqual(progressInOrder(map, 'math').map(({ region }) => region.regionId))
+    expect(panel.querySelectorAll('ul')).toHaveLength(1)
     const current = items.find((b) => b.getAttribute('aria-current') === 'true')!
     expect(current.dataset.indexRegion).toBe(regions[1].regionId)
 
