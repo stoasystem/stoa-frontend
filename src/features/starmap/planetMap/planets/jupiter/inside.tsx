@@ -1,11 +1,16 @@
-/* What runs along the back of Jupiter's islands from inside (stoa-frontend#859): the same things as on the map. */
+/*
+ * What runs along the back of Jupiter's islands from inside
+ * (stoa-frontend#859): the one big thing each has on the map, and at the other
+ * places what belongs with it. Nothing stands there twice.
+ */
 import type { ReactNode } from 'react'
 import { At, ink } from '@/features/chapter/island/drawings'
 import type { IslandGeometry } from '@/features/chapter/island/geometry'
 import type { InsideProps } from '@/features/chapter/island/Landforms'
 import { outline, polygon } from '@/features/starmap/islands/shape'
+import { Airship, BentTree, CaveMouth, IceHills, Kite, LeaningShed, MineCart, MoonBase, MoonHills, ResearchHut, RoundTrees, Seal, SlideCloud, SolarPanels, WeatherMast } from '@/features/starmap/planetMap/planets/jupiter/beside'
 import type { JUPITER_KINDS } from '@/features/starmap/planetMap/planets/jupiter/kinds'
-import { Balloon, Cloud, Crystals, Geyser, IceBlock, Rainbow, Tornado } from '@/features/starmap/planetMap/planets/jupiter/scenery'
+import { Balloon, Cloud, Crystals, Geyser, Rainbow, Tornado } from '@/features/starmap/planetMap/planets/jupiter/scenery'
 
 type Spot = IslandGeometry['landforms'][number]
 
@@ -14,95 +19,58 @@ function Stand({ spot: { x, y, h }, tall, high = 1, dx = 0, dy = 0, children }: 
   return <At x={x + dx * h} y={y + dy * h} scale={(h * high) / tall}>{children}</At>
 }
 
-/** The large one, the other one further off, and what is left for small things: a phone has two spots, a wide screen four. */
-function places({ geometry: { landforms } }: InsideProps) {
-  const [first, second, third, fourth] = landforms
-  return { first, other: third ?? second, small: third ? [second, fourth] : [] }
+/** The big thing first, then what stands beside it; a phone has two spots, a wide screen four, the last two of them for `near` and `far`. */
+function back(big: (spot: Spot, phone: boolean) => ReactNode, beside: ReactNode, near: ReactNode, far: ReactNode) {
+  return function Back({ geometry: { landforms } }: InsideProps) {
+    const [first, second, third, fourth] = landforms
+    // Where the rocket has pushed the third one along, there may be no room left for the fourth.
+    const roomy = fourth && Math.abs(fourth.x - third.x) > third.w * 0.6
+    return (
+      <>
+        {third ? <Stand spot={second} tall={100} high={1.05}>{near}</Stand> : null}
+        {roomy ? <Stand spot={fourth} tall={100} high={1.05}>{far}</Stand> : null}
+        <Stand spot={third ?? second} tall={112} high={third ? 1.1 : 1.3}>{beside}</Stand>
+        {big(first, !third)}
+      </>
+    )
+  }
 }
 
-function Tornadoes(props: InsideProps) {
-  const { first, other } = places(props)
+/** Ganymede's largest crater, in dark old ground, seen a little from the front. */
+function Crater({ x, y, w, h }: Spot) {
+  const [rx, ry] = [w * 0.6, Math.min(h * 0.4, w * 0.27)]
   return (
-    <>
-      <Stand spot={other} tall={130} high={1.05}><Tornado /></Stand>
-      <Stand spot={first} tall={130} high={1.36}><Tornado /></Stand>
-    </>
-  )
-}
-
-function Geysers(props: InsideProps) {
-  const { first, other, small } = places(props)
-  return (
-    <>
-      {small.map((spot) => <Stand key={spot.x} spot={spot} tall={40} high={0.7}><IceBlock /></Stand>)}
-      <Stand spot={other} tall={130} high={1.05}><Geyser /></Stand>
-      <Stand spot={first} tall={130} high={1.36}><Geyser /></Stand>
-      <Stand spot={first} tall={40} high={0.36} dx={0.78} dy={0.1}><IceBlock /></Stand>
-    </>
-  )
-}
-
-function CrystalClusters(props: InsideProps) {
-  const { first, other, small } = places(props)
-  return (
-    <>
-      {small.map((spot) => <Stand key={spot.x} spot={spot} tall={130} high={0.95}><Crystals /></Stand>)}
-      <Stand spot={other} tall={130} high={1.1}><Crystals /></Stand>
-      <Stand spot={first} tall={130} high={1.36}><Crystals /></Stand>
-    </>
-  )
-}
-
-function Balloons(props: InsideProps) {
-  const { first, other, small } = places(props)
-  return (
-    <>
-      {small.map((spot) => <Stand key={spot.x} spot={spot} tall={56} high={0.8}><Cloud /></Stand>)}
-      <Stand spot={first} tall={56} high={0.62} dx={-0.72} dy={-0.12}><Cloud /></Stand>
-      <Stand spot={other} tall={56} high={0.6} dx={0.5}><Cloud /></Stand>
-      <Stand spot={other} tall={146} high={1.2}><Balloon /></Stand>
-      <Stand spot={first} tall={146} high={1.44}><Balloon /></Stand>
-      <Stand spot={first} tall={56} high={0.42} dx={-0.42} dy={0.1}><Cloud /></Stand>
-      <Stand spot={first} tall={56} high={0.36} dx={0.62} dy={0.06}><Cloud /></Stand>
-    </>
-  )
-}
-
-function Bow(props: InsideProps) {
-  const { first, other, small } = places(props)
-  return (
-    <>
-      <Stand spot={first} tall={104} high={1.3} dx={0.5}><Rainbow /></Stand>
-      {small.length ? <Stand spot={other} tall={56} high={0.7}><Cloud /></Stand> : null}
-      {small.slice(1).map((spot) => <Stand key={spot.x} spot={spot} tall={56} high={0.8}><Cloud /></Stand>)}
-    </>
-  )
-}
-
-/** Ganymede: dark old ground first, then the craters in it, seen a little from the front. */
-function Craters({ geometry: { landforms } }: InsideProps) {
-  return (
-    <>
-      {landforms.map(({ x, y, w, h }) => <At key={x} x={x} y={y - h * 0.3}><path d={polygon(outline(w * 0.86, h * 0.5, [[2, 0.06, 1], [3, 0.1, 0], [5, 0.04, 2]]))} fill={ink('patch')} /></At>)}
-      {landforms.map(({ x, y, w, h }) => {
-        const [rx, ry] = [w * 0.5, Math.min(h * 0.32, w * 0.23)]
-        return (
-          <At key={x} x={x} y={y - h * 0.3}>
-            <ellipse rx={rx * 1.12} ry={ry * 1.16} fill={ink('form')} />
-            <ellipse cy={ry * 0.04} rx={rx} ry={ry} fill={ink('form-shade')} />
-            <path d={`M${-rx} ${ry * 0.04}a${rx} ${ry} 0 0 0 ${2 * rx} 0a${rx} ${ry * 0.62} 0 0 1 ${-2 * rx} 0Z`} fill={ink('form-light')} />
-          </At>
-        )
-      })}
-    </>
+    <At x={x} y={y - h * 0.3}>
+      <path d={polygon(outline(w * 0.84, h * 0.58, [[2, 0.06, 1], [3, 0.1, 0], [5, 0.04, 2]]))} fill={ink('patch')} />
+      <ellipse rx={rx * 1.12} ry={ry * 1.16} fill={ink('form')} />
+      <ellipse cy={ry * 0.04} rx={rx} ry={ry} fill={ink('form-shade')} />
+      <path d={`M${-rx} ${ry * 0.04}a${rx} ${ry} 0 0 0 ${2 * rx} 0a${rx} ${ry * 0.62} 0 0 1 ${-2 * rx} 0Z`} fill={ink('form-light')} />
+    </At>
   )
 }
 
 export const JUPITER_INSIDE: Record<(typeof JUPITER_KINDS)[number] | 'moon', (props: InsideProps) => ReactNode> = {
-  tornado: Tornadoes,
-  geyser: Geysers,
-  crystals: CrystalClusters,
-  balloon: Balloons,
-  rainbow: Bow,
-  moon: Craters,
+  tornado: back((spot) => <Stand spot={spot} tall={130} high={1.36}><Tornado /></Stand>, <WeatherMast />, <LeaningShed />, <BentTree />),
+  geyser: back(
+    (spot) => <Stand spot={spot} tall={130} high={1.36}><Geyser /></Stand>,
+    <ResearchHut />,
+    <IceHills />,
+    <Seal />,
+  ),
+  crystals: back((spot) => <Stand spot={spot} tall={130} high={1.36}><Crystals /></Stand>, <CaveMouth />, <MineCart />, null),
+  balloon: back(
+    (spot) => (
+      <>
+        <Stand spot={spot} tall={56} high={0.62} dx={-0.72} dy={-0.12}><Cloud /></Stand>
+        <Stand spot={spot} tall={146} high={1.44}><Balloon /></Stand>
+        <Stand spot={spot} tall={56} high={0.42} dx={-0.42} dy={0.1}><Cloud /></Stand>
+        <Stand spot={spot} tall={56} high={0.36} dx={0.62} dy={0.06}><Cloud /></Stand>
+      </>
+    ),
+    <Airship />,
+    <Kite />,
+    <Cloud />,
+  ),
+  rainbow: back((spot, phone) => <Stand spot={spot} tall={104} high={phone ? 1.08 : 1.3} dx={phone ? 0 : 0.35}><Rainbow /></Stand>, <SlideCloud />, null, <RoundTrees />),
+  moon: back((spot) => <Crater {...spot} />, <MoonBase />, <MoonHills />, <SolarPanels />),
 }
