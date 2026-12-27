@@ -4,10 +4,11 @@
  * arrow and the segments as well as by the colour.
  */
 import { memo, type MouseEvent, type ReactNode } from 'react'
-import { Check, ChevronRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Murmi } from '@/components/brand/Murmi'
+import { Coin } from '@/features/starmap/islands/Coin'
 import { Landform } from '@/features/starmap/planetMap/art/Landform'
 import { isle } from '@/features/starmap/planetMap/art/tone'
 import { MOST_SEGMENTS } from '@/features/starmap/planetMap/mapLayout'
@@ -71,7 +72,7 @@ export const MapIsland = memo(function MapIsland({ planet, site, name, buildsOn,
   const icon = phone ? 14 : 18
   const inside: ReactNode = (
     <>
-      <svg className="planet-map__isle" data-asleep={asleep(progress, current && !awaited) || undefined} data-landform={kind} width="1" height="1" fill="none" aria-hidden="true" focusable="false" style={{ left: x - box.left, top: y - box.top }}>
+      <svg className="planet-map__isle" data-asleep={asleep(progress, current && !awaited) || undefined} data-learned={look === 'learned' || undefined} data-landform={kind} width="1" height="1" fill="none" aria-hidden="true" focusable="false" style={{ left: x - box.left, top: y - box.top }}>
         <g className="planet-map__lift">
           <g transform={`scale(${scale})`}>
             <Landform planet={planet} kind={kind} />
@@ -80,7 +81,7 @@ export const MapIsland = memo(function MapIsland({ planet, site, name, buildsOn,
       </svg>
       <span className="planet-map__label" style={{ left: label.left - box.left, top: label.top - box.top, width: label.right - label.left, height: label.bottom - label.top }}>
         <span className="planet-surface__name planet-map__button" data-look={look} style={{ position: 'relative', fontSize: Math.round(label.fontSize * (current ? 1.1 : 1) * 10) / 10, lineHeight: `${label.lineHeight}px`, paddingBlock: label.lines.length > 1 ? 6 : 0 }}>
-          {look === 'learned' ? <Check className="planet-map__tick" size={icon} strokeWidth={3.6} aria-hidden="true" /> : null}
+          {look === 'learned' ? <Coin phone={phone} className="planet-map__tick" /> : null}
           <span>
             {label.lines.map((line) => (
               <span key={line} style={{ display: 'block' }}>
