@@ -4,11 +4,16 @@
  */
 import { describe, expect, it } from 'vitest'
 import { CONSTELLATIONS_859, constellationName, placesOf } from '@/dev/surfaceData'
+import { regionOfUnit } from '@/features/starmap/constellation/regions'
 import { landformOf, landformsOf } from '@/features/starmap/planetMap/landforms'
 import { mapLayout, MOST_SEGMENTS } from '@/features/starmap/planetMap/mapLayout'
 import { headerCorner } from '@/features/starmap/planetMap/PlanetMap'
+import { KINDS } from '@/features/starmap/planetMap/planets/kinds'
 import { touches, type MapInput, type MapPlace } from '@/features/starmap/planetMap/mapSites'
+import { labelLines, textWidth } from '@/features/starmap/surface/geometry/label'
+import { isArchipelago } from '@/features/starmap/surface/geometry/route'
 import type { Box } from '@/features/starmap/surface/geometry/types'
+import { SURFACE_PLANETS, surfacePlanetOf } from '@/features/starmap/surface/themes'
 
 const LANGUAGES = ['de', 'en', 'fr', 'it'] as const
 const MATH = CONSTELLATIONS_859.filter(({ subjectId }) => subjectId === 'math')
@@ -127,7 +132,7 @@ describe('土星地图的排版', () => {
         const places = placesOf(one, 'en').filter(({ id }) => units.includes(id))
         const onMap = mapLayout(inputOf(places.map((place) => ({ ...place, lessons: 3 })), CANVASES[0], 'Numbers')).sites.map(({ kind }) => kind)
         const stars = places.map(({ id }) => ({ unitId: id }))
-        expect(places.map(({ id }) => landformOf(id, stars))).toEqual(onMap)
+        expect(places.map(({ id }) => landformOf(id, 'saturn', stars))).toEqual(onMap)
       }
     }
   })
@@ -147,4 +152,34 @@ describe('土星地图的排版', () => {
     const [long, short] = mapLayout(input).sites
     expect(long.label.segment).toBeGreaterThan(short.label.segment)
   })
+})
+
+describe('每颗星球', () => {
+  it('四科各一颗，别的学科落在其中一颗上', () => {
+    expect(['math', 'english', 'german', 'physics'].map(surfacePlanetOf)).toEqual(['saturn', 'earth', 'mars', 'jupiter'])
+    expect(SURFACE_PLANETS).toContain(surfacePlanetOf('chemistry'))
+  })
+
+  it('不在星座表里的知识点，也是所给那颗星球的地貌', () => {
+    expect(regionOfUnit('optics')).toBeNull()
+    for (const planet of SURFACE_PLANETS) {
+      expect(KINDS[planet]).toContain(landformOf('optics', planet))
+      expect(KINDS[planet]).toContain(landformOf('optics', planet, [{ unitId: 'optics' }]))
+    }
+  })
+})
+
+it('群岛：没有一处需要本座里的另一处；隔着一处的前置也算', () => {
+  const chain = (...needs: string[][]) => needs.map((need, i) => ({ id: `p${i}`, name: `P${i}`, needs: need }))
+  expect(isArchipelago(chain(['elsewhere'], ['elsewhere'], []))).toBe(true)
+  expect(isArchipelago(chain([], [], ['p0']))).toBe(false)
+  expect(CONSTELLATIONS_859.filter((one) => isArchipelago(placesOf(one, 'en')))).toHaveLength(18)
+})
+
+it('长名字排成两行，短的一行', () => {
+  expect(labelLines('Verbs', 8)).toEqual(['Verbs'])
+  const lines = labelLines('Relativity and quanta', 8)
+  expect(lines).toHaveLength(2)
+  expect(lines.join(' ')).toBe('Relativity and quanta')
+  expect(Math.max(...lines.map(textWidth))).toBeLessThan(textWidth('Relativity and quanta'))
 })

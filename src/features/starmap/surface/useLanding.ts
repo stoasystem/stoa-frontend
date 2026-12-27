@@ -1,5 +1,5 @@
 /*
- * The landing played once over the finished ground (stoa-frontend#859). When
+ * The landing played once over the finished map (stoa-frontend#859). When
  * and how each part moves is the `landing` of `src/motion`; this finds the
  * parts, and ends it: at its end, at any press, key or turn of the wheel, or
  * when nobody is looking. Under reduced motion there is none.
@@ -19,11 +19,9 @@ const PARTS = {
   sky: '[data-part="rings"]',
   space: '[data-landing-part="space"]',
   ground: '[data-landing-part="ground"]',
-  land: '[data-landing-part="land"]',
   road: '[data-landing-part="road"]',
   place: PLACE,
   late: '[data-landing-part="late"]',
-  finished: '.planet-surface__ground',
   murmi: '.planet-surface__murmi',
 } as const
 

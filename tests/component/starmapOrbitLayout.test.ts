@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { regionById } from '@/features/starmap/constellation/regions'
+import { regionById, regionsInOrder } from '@/features/starmap/constellation/regions'
 import { foldTree } from '@/features/starmap/fold/foldTree'
 import { ORBIT, orbitLayout, type OrbitNode, type OrbitStage } from '@/features/starmap/fold/orbitLayout'
 import { tableNeeds } from '@/features/starmap/routes/routeOrder'
-import { routesOf } from '@/features/starmap/routes/subjectRoutes'
 
 const node = (id: string, from: string | null = null, extra: Partial<OrbitNode> = {}): OrbitNode => ({
   id,
@@ -46,21 +45,22 @@ describe('the orbits over a subject', () => {
     expect(at.get('late')!.y).toBeLessThan(at.get('b')!.y)
   })
 
-  it.each(['math', 'physics', 'german', 'english'].flatMap((subjectId) => routesOf(subjectId).flatMap((route) => [1280, 390].map((width) => [route.id, width, route] as const))))(
+  it.each(['math', 'physics', 'german', 'english'].flatMap((subjectId) => [1280, 390].map((width) => [subjectId, width] as const)))(
     '%s, %i wide: is read in the order it is learnt, and every prerequisite is on a lower orbit',
-    (_, width, route) => {
-      const needs = (id: string) => tableNeeds(regionById(id)!).filter((need) => route.regionIds.includes(need))
-      const tree = foldTree(route.regionIds.map((id) => ({ id, parent: needs(id)[0] ?? null })), () => 'view', false)
+    (subjectId, width) => {
+      const ids = regionsInOrder(subjectId).map((region) => region.regionId)
+      const needs = (id: string) => tableNeeds(regionById(id)!)
+      const tree = foldTree(ids.map((id) => ({ id, parent: needs(id)[0] ?? null })), () => 'view', false)
       const { at, orbits } = orbitLayout(tree.nodes.map((n) => node(n.id, n.from, { needs: needs(n.id) })), stage({ width, ...(width < 768 ? { left: 10, right: 62 } : {}) }))
       const on = orbitOf(orbits, width)
-      route.regionIds.forEach((id, i) => {
-        for (const later of route.regionIds.slice(i + 1)) expect(isBefore(at.get(id)!, at.get(later)!, on), `${id} before ${later}`).toBe(true)
+      ids.forEach((id, i) => {
+        for (const later of ids.slice(i + 1)) expect(isBefore(at.get(id)!, at.get(later)!, on), `${id} before ${later}`).toBe(true)
         for (const need of needs(id)) expect(at.get(id)!.y, `${need} under ${id}`).toBeLessThan(at.get(need)!.y)
       })
     },
   )
 
-  it('keeps a short route together in the middle', () => {
+  it('keeps a few together in the middle', () => {
     const { at } = orbitLayout([node('a'), node('b', 'a')], stage({ width: 1440 }))
     expect(at.get('b')!.x - at.get('a')!.x).toBe(ORBIT.step)
   })
@@ -89,5 +89,12 @@ describe('the orbits over a subject', () => {
     const low = stage({ height: 260 })
     expect(orbitLayout(nodes('c'), low).orbits).toHaveLength(4)
     expect(orbitLayout(nodes('b'), low).orbits).toHaveLength(3)
+  })
+
+  it('has a place for every planet before the stage is measured: the tree is drawn at once (#859)', () => {
+    const { at, height, orbits } = orbitLayout([node('a'), node('b', 'a'), node('c')], stage({ width: 0, height: 0 }))
+    for (const { x, y } of at.values()) expect([x, y].every(Number.isFinite)).toBe(true)
+    expect(Number.isFinite(height)).toBe(true)
+    expect(orbits.join()).not.toContain('NaN')
   })
 })

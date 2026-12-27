@@ -1,14 +1,13 @@
 /*
- * `/chapter/:unitId` for a subject whose planet has islands (stoa-frontend#859):
- * the knowledge point's own island, seen from inside, with Ask along the
- * bottom as on the map it was entered from. The same chapter as `ChapterView`
- * shows elsewhere, and the same words about it.
+ * `/chapter/:unitId` (stoa-frontend#859): the knowledge point's own island,
+ * seen from inside, with Ask along the bottom as on the map it was entered
+ * from.
  *
  * The way back is the planet's map, not the point's card: tapping an island
  * comes straight here, and what the card said is behind "More about this".
  */
 import { ChevronLeft } from 'lucide-react'
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import { Button } from '@/components/base'
@@ -20,21 +19,26 @@ import type { StopState } from '@/features/chapter/island/buttonSize'
 import { IslandMore } from '@/features/chapter/island/IslandMore'
 import { IslandScene, type IslandStop } from '@/features/chapter/island/IslandScene'
 import { standingOf } from '@/features/chapter/standing'
-import { chapterPath, coreLessonsOf, type Chapter, type ChapterLesson, type ChapterQuery } from '@/features/chapter/useChapter'
+import { CHAPTER_PAGE, chapterPath, coreLessonsOf, type Chapter, type ChapterLesson, type ChapterQuery } from '@/features/chapter/useChapter'
 import { useChapterIntro } from '@/features/chapter/useChapterIntro'
 import { wayBackOf } from '@/features/chapter/wayBack'
 import { regionOfUnit } from '@/features/starmap/constellation/regions'
 import { landformOf } from '@/features/starmap/planetMap/landforms'
+import { surfacePlanetOf, type SurfacePlanet } from '@/features/starmap/surface/themes'
 import { useKnowledgeMapQuery } from '@/hooks/practice/useKnowledgeMapQuery'
 import { AppLayout } from '@/layouts/AppLayout'
+import { usePassagePage } from '@/motion'
 import { useAuthStore } from '@/store/authStore'
 
 const NO_STOPS: readonly IslandStop[] = []
 
+/** The planet it is on: its subject's; Saturn's while that is not known. */
+const planetOfUnit = (unitId: string, subjectId = regionOfUnit(unitId)?.subjectId) => (subjectId ? surfacePlanetOf(subjectId) : 'saturn')
+
 /** The same land as the point's island on the map. */
-function useLand(unitId: string) {
+function useLand(unitId: string, planet: SurfacePlanet) {
   const stars = useKnowledgeMapQuery().data?.stars
-  return useMemo(() => landformOf(unitId, stars), [unitId, stars])
+  return useMemo(() => landformOf(unitId, planet, stars), [unitId, planet, stars])
 }
 
 /** The planet's map this point is on, and its name; before the chapter is here, as far as the point's own id says. */
@@ -58,10 +62,13 @@ function WayBack({ to, name }: { to: string; name: string }) {
 
 export function IslandPage({ unitId = '', query }: { unitId: string | undefined; query: ChapterQuery }) {
   const subjectId = query.status === 'ready' ? query.chapter.subjectId : regionOfUnit(unitId)?.subjectId
+  // The way in from the map (`islandZoom`) waits for this before it shows the land.
+  const page = useRef<HTMLDivElement>(null)
+  usePassagePage(CHAPTER_PAGE, page)
   return (
     <AppLayout bleed surface="sky" seamlessBar>
       <AskHost browsingSubjectId={subjectId}>
-        <div data-chapter-state={query.status} className="absolute inset-0 flex">
+        <div ref={query.status === 'loading' ? undefined : page} data-chapter-state={query.status} className="absolute inset-0 flex">
           {query.status === 'ready' ? <OwnIsland chapter={query.chapter} /> : <NoIsland unitId={unitId} query={query} />}
         </div>
       </AskHost>
@@ -85,9 +92,10 @@ function Notice({ mood, role, words, children }: { mood: MurmiMood; role: 'statu
 function NoIsland({ unitId, query }: { unitId: string; query: Exclude<ChapterQuery, { status: 'ready' }> }) {
   const { t } = useTranslation('chapter')
   const back = useWayBack(unitId, null)
-  const land = useLand(unitId)
+  const planet = planetOfUnit(unitId)
+  const land = useLand(unitId, planet)
   return (
-    <IslandScene id="" land={land} header={<WayBack {...back} />} stops={NO_STOPS} at={null}>
+    <IslandScene id="" planet={planet} land={land} header={<WayBack {...back} />} stops={NO_STOPS} at={null}>
       {query.status === 'loading' ? (
         <Notice mood="reading" role="status" words={t('chapter.loading')} />
       ) : query.status === 'error' ? (
@@ -108,7 +116,8 @@ const LOOK: Record<ChapterLesson['status'], StopState> = { completed: 'done', re
 function OwnIsland({ chapter }: { chapter: Chapter }) {
   const { t } = useTranslation('chapter')
   const back = useWayBack(chapter.unitId, chapter)
-  const land = useLand(chapter.unitId)
+  const planet = planetOfUnit(chapter.unitId, chapter.subjectId)
+  const land = useLand(chapter.unitId, planet)
   const ownerId = useAuthStore((state) => state.user?.id) ?? 'demo'
   const { lessons, done, total, unitId } = chapter
   // An extension left open does not keep Murmi from the rocket: it lights nothing and is not counted.
@@ -140,6 +149,7 @@ function OwnIsland({ chapter }: { chapter: Chapter }) {
   return (
     <IslandScene
       id={`${ownerId}:${unitId}`}
+      planet={planet}
       land={land}
       stops={stops}
       at={at}

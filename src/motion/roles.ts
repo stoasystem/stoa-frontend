@@ -167,15 +167,13 @@ export const SWAP_ROLES = {
     after: 0.15,
   },
   /**
-   * A walk over one ground, from one part of it to the next, in four that keep
+   * A walk over one ground, from one part of it to the next, in three that keep
    * step. What stands on it goes by, both parts on it seen for a moment; what
-   * is to be read there never two at once; the ground itself stays, and so
-   * does the shade over it.
+   * is to be read there never two at once; the ground itself stays.
    */
   terrain: { ...WALK, sweep: 0.14, after: 0.05 },
   signs: { ...WALK, sweep: 0.14, after: 0.42 },
   ground: { ...WALK, under: true, after: 0 },
-  shade: { ...WALK, after: 0 },
   /** Laid over what is not to be seen between two pictures: there as fast as the first can go, off only once the other is gone. */
   cover: { words: { come: { pace: 0.05, tail: 0.05 }, go: { pace: 0.017, tail: 0.012 } }, height: { pace: 0.0185 }, shift: 0, after: 0 },
 } as const satisfies Record<string, SwapRoleSpec>
@@ -248,14 +246,6 @@ export const ROUTE_MARK_ROLES = {
 } as const satisfies Record<string, RouteMarkRoleSpec>
 
 export type RouteMarkRole = keyof typeof ROUTE_MARK_ROLES
-
-/** The ground under what is chosen of several, going from the last to the next (`MotionMark`). */
-export const MARK_ROLES = {
-  /** As one of a row of buttons is pressed: there as what it chose can be read. */
-  choice: { pace: 0.0185 },
-} as const satisfies Record<string, Pick<Spring, 'pace'>>
-
-export type MarkRole = keyof typeof MARK_ROLES
 
 /**
  * One out of a row filling the view, pulled sideways (`pull.ts`): back to its
@@ -361,7 +351,7 @@ export type SequenceRoleSpec = Record<string, Beat>
 const HIDDEN_UNTIL_ITS_END = { ease: 'step-end', frames: [{ opacity: 0 }, { opacity: 1 }] } as const
 
 export const SEQUENCE_ROLES = {
-  /** Down to a planet (#859): it rushes closer, clouds, the land springs up, the roads run out and the places come up along them, Murmi drops in. */
+  /** Down to a planet (#859): it rushes closer, clouds, the ground comes up, the roads run out and the places come up along them, Murmi drops in. */
   landing: {
     /** Drawn at four times its size at rest, so these are quarters. */
     globe: {
@@ -406,18 +396,6 @@ export const SEQUENCE_ROLES = {
         { opacity: 1, transform: 'translateY(0) scale(1)' },
       ],
     },
-    land: {
-      at: [1300, 2050],
-      ease: 'ease-out',
-      frames: [
-        { opacity: 0, transform: 'translateY(46px) scale(.7)' },
-        { offset: 0.35, opacity: 1 },
-        { offset: 0.6, transform: 'translateY(-8px) scale(1.04, 1.03)' },
-        { offset: 0.8, transform: 'translateY(2px) scale(.99)' },
-        { opacity: 1, transform: 'translateY(0) scale(1)' },
-      ],
-      apart: { by: 140, within: 560 },
-    },
     /** One line from the first place to the last: each stretch sets off where the one before arrives. */
     road: { at: [1650, 2100], ease: 'linear', frames: [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], apart: { by: 450, within: 900, relay: true } },
     /** The first with the first road, every other as the road into it arrives. */
@@ -434,8 +412,6 @@ export const SEQUENCE_ROLES = {
     },
     /** What drifts over it all, and what grows on the land. */
     late: { at: [1900, 2400], ease: 'ease-out', frames: [{ opacity: 0 }, { opacity: 1 }] },
-    /** The finished picture, laid out ready under what still moves. */
-    finished: { at: [0, 2200], ...HIDDEN_UNTIL_ITS_END },
     murmi: {
       at: [2300, 3100],
       ease: 'ease-in',
@@ -478,18 +454,6 @@ export type SequenceRole = keyof typeof SEQUENCE_ROLES
 
 /** A small thing that goes on moving where it stands (`keepMoving`): one round, from rest back to rest. */
 export const IDLE_ROLES = {
-  /** A vehicle afloat. */
-  bob: {
-    period: 5200,
-    ease: 'ease-in-out',
-    frames: [
-      { transform: 'translateY(0) rotate(0deg)' },
-      { offset: 0.25, transform: 'translateY(-3px) rotate(3deg)' },
-      { offset: 0.5, transform: 'translateY(0) rotate(0deg)' },
-      { offset: 0.75, transform: 'translateY(2px) rotate(-3deg)' },
-      { transform: 'translateY(0) rotate(0deg)' },
-    ],
-  },
   /** Little waves on a small sea. */
   ripple: { period: 6000, ease: 'ease-in-out', frames: [{ transform: 'translateX(0)' }, { offset: 0.5, transform: 'translateX(9px)' }, { transform: 'translateX(0)' }] },
   /** A bank of cloud. */

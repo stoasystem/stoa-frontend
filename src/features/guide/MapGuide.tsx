@@ -34,7 +34,7 @@ import { onPageVisibility, pageHidden } from '@/lib/attention'
 import { useGuideStore } from '@/store/guideStore'
 
 const NODE = '[data-tree-node]'
-/** A star's own ways off to learning: on its card or sheet, or its island on Saturn's map. */
+/** A star's own ways off to learning: on its card or sheet, or its island on the planet's map. */
 const START = '[data-star-primary], [data-star-review], [data-star-quiz-take], a[data-island]'
 const BACK = '[data-starmap-map-link]'
 

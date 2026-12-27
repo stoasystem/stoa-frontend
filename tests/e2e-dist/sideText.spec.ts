@@ -5,8 +5,8 @@ import { signInAsStudent } from './support/signIn'
 import { StudentWorld } from './support/student'
 
 /**
- * The words beside the sky -- the constellation's heading, the pager's names,
- * the star card and what it takes the place of -- changed for others: something
+ * The words beside the sky -- the heading of a planet's map, the star
+ * card and what it takes the place of -- changed for others: something
  * in between is on screen, the end is exact, and a change on the way leaves one
  * of each. The page's animation clock is held and moved by hand.
  */
@@ -40,7 +40,6 @@ const CARD = '[data-star-card]:not([data-motion-copy])'
 
 async function open(page: Page, backend: ConstructorParameters<typeof StudentWorld>[0], size: { width: number; height: number }, path: string, reducedMotion: 'reduce' | 'no-preference' = 'no-preference') {
   const world = new StudentWorld(backend)
-  // Not mathematics: there the ground is the planet's map (#859).
   world.subject = 'physics'
   world.neighbours = true
   world.install()
@@ -57,12 +56,13 @@ for (const [name, size] of [
   ['wide', { width: 1440, height: 900 }],
   ['on a phone', { width: 390, height: 844 }],
 ] as const) {
-  test(`another constellation, ${name}: the heading and the pager go the way the picture goes`, async ({ page, backend }) => {
+  test(`another constellation, ${name}: the heading goes the way the others lie`, async ({ page, backend }) => {
     await open(page, backend, size, HERE)
     const home = (await drawn(page, IN))!
     const planet = await drawn(page, PLANET)
     await hold(page)
-    await page.locator('[data-constellation-step="next"]').click()
+    await goTo(page, THERE)
+    await expect(page.locator(OUT)).toHaveCount(1)
     await step(page, 20)
     const [old, fresh] = [(await drawn(page, OUT))!, (await drawn(page, IN))!]
     expect(old.x).toBeLessThan(home.x)
@@ -152,7 +152,8 @@ test('reduced motion: a short fade, and nothing travels', async ({ page, backend
   await open(page, backend, { width: 1440, height: 900 }, HERE, 'reduce')
   const home = (await drawn(page, IN))!
   await hold(page)
-  await page.locator('[data-constellation-step="next"]').click()
+  await goTo(page, THERE)
+  await expect(page.locator(OUT)).toHaveCount(1)
   await step(page, 60)
   const planet = await drawn(page, PLANET)
   const fresh = (await drawn(page, IN))!

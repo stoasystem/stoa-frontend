@@ -169,14 +169,13 @@ lists open on the screen and can be tapped where they are drawn (#162: they
 opened at x = -152).
 
 `subjectChange.spec.ts`: another subject on the star map comes in from the side
-it stands on, its tree, route buttons, heading and tally one way, while the
+it stands on, its tree, heading and tally one way, while the
 corner buttons stay: from the switcher, a link, back and forward, the arrow
 keys, changed in a hurry, to a picked constellation, and with reduced motion.
 
-`routeChange.spec.ts`: the same for another route of the subject, with the ground
-under the chosen button on its way there; and the carousel turned to a far
-constellation, by the pixels of its canvas: never two sets of stars and names at
-once, the background stars and the planet below as bright as before.
+`carouselFarJump.spec.ts`: the carousel turned to a far constellation, by the
+pixels of its canvas: never two sets of stars and names at once, the background
+stars and the planet below as bright as before.
 
 `pageChange.spec.ts`: a page opened from the foot of a long one starts at its
 top, with its heading focused under the sticky bar, and Back from it (a long

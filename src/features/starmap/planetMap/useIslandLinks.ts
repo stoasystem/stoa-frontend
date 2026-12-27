@@ -6,14 +6,13 @@
 import { useMemo, type MouseEvent, type RefObject } from 'react'
 import { useLocation } from 'react-router-dom'
 import type { ChapterFrom } from '@/features/chapter/chapterFrom'
-import { useChapterAhead } from '@/features/chapter/flight/useStarFlight'
 import { chapterPath } from '@/features/chapter/useChapter'
+import { useChapterAhead } from '@/features/chapter/useChapterAhead'
 import { regionMembers, withoutStar } from '@/features/starmap/components/RegionShell'
 import { subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { islandZoom } from '@/features/starmap/planetMap/islandZoom'
 import type { IslandLink } from '@/features/starmap/planetMap/MapIsland'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
-import { surfacePlanetOf } from '@/features/starmap/surface/themes'
 import { pathForTarget } from '@/features/starmap/view/layers'
 import { usePassage } from '@/motion'
 
@@ -25,7 +24,7 @@ export function useIslandLinks(map: StarMap, nebulaId: string, root: RefObject<H
   const passage = usePassage()
   const reduced = usePrefersReducedMotion()
   const subjectId = subjectOfNebula(map, nebulaId)
-  useChapterAhead(surfacePlanetOf(subjectId) === 'saturn' ? { subjectId, topicId: nebulaId } : null)
+  useChapterAhead({ subjectId, topicId: nebulaId })
   const links = useMemo(() => {
     const here = pathForTarget(subjectId, { layer: 'nebula', nebulaId }) + withoutStar(search)
     return new Map(

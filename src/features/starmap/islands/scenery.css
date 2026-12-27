@@ -1,4 +1,4 @@
-/* What stands on an island (stoa-frontend#859), on the map and inside alike: colours for `scenery.tsx`. Not begun yet, the same things in greys. */
+/* What stands on an island (stoa-frontend#859), on the map and inside alike: colours for `scenery.tsx`. */
 .planet-map,
 .isle {
   --isle-peak: #7FA9C6;
@@ -23,25 +23,52 @@
   --isle-rain: #5F9CC4;
 }
 
-.planet-map__isle[data-asleep] {
-  --isle-peak: #767370;
-  --isle-peak-shade: #575553;
-  --isle-snow: #A8A5A0;
-  --isle-snow-shade: #8A8783;
-  --isle-pine: #62605D;
-  --isle-pine-shade: #4C4A48;
-  --isle-trunk: #454342;
-  --isle-cone: #6B6457;
-  --isle-cone-shade: #4B463D;
-  --isle-vent: #34322F;
-  --isle-lava: #8C867A;
-  --isle-lava-light: #A8A294;
-  --isle-cactus: #6A6866;
-  --isle-cactus-shade: #504E4C;
-  --isle-sail: #A8A5A0;
-  --isle-sail-shade: #8A8783;
-  --isle-boat: #62605D;
-  --isle-boat-shade: #4C4A48;
-  --isle-bolt: #B0ACA4;
-  --isle-rain: #6A6866;
+/* The ground by night: a planet's own colours, turned down towards its night, so that the islands are what is lit. */
+.planet-map,
+.isle {
+  --isle-dusk: #1B1626;
+  --isle-daylight: 54%;
+
+  /* Learned, on the map and inside alike. */
+  --isle-coin: #D8B061;
+  --isle-coin-rim: #F6E2B4;
+  --isle-coin-under: #7D5F27;
+  --isle-coin-ink: #3A2A08;
+  --isle-learned: #3A2E17;
+  --isle-learned-line: #D8B061;
+  --isle-learned-ink: #F6E2B4;
+
+  /* Not begun: a button that is there, and no more. */
+  --isle-quiet: color-mix(in srgb, var(--sky-card) 80%, transparent);
+  --isle-quiet-line: #7C829A;
+  --isle-quiet-ink: #D5D7E2;
+}
+
+:is(.planet-map, .isle)[data-planet='earth'] {
+  --isle-dusk: #0E1830;
+}
+
+/* The coin on the corner of a learned one's button. */
+.isle-coin {
+  position: absolute;
+  top: -17px;
+  left: -15px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 3px solid var(--isle-coin-rim);
+  border-radius: 50%;
+  background: var(--isle-coin);
+  box-shadow: 0 4px 0 var(--isle-coin-under);
+  color: var(--isle-coin-ink);
+}
+
+.isle-coin[data-phone] {
+  top: -12px;
+  left: -10px;
+  width: 24px;
+  height: 24px;
+  border-width: 2px;
+  box-shadow: 0 2px 0 var(--isle-coin-under);
 }

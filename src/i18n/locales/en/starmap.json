@@ -316,24 +316,6 @@
       "physics-ac-radio": "Alternating current and radio waves",
       "physics-fields-modern": "Electric fields and modern physics"
     },
-    "sectors": {
-      "math-numbers": "Numbers and operations",
-      "math-algebra": "Algebra",
-      "math-geometry": "Geometry",
-      "math-data": "Data and probability",
-      "english-language": "Sounds and grammar",
-      "english-everyday": "Me and my day",
-      "english-out": "Free time and travel",
-      "english-world": "Nature and the world",
-      "german-words": "Words and forms",
-      "german-sentences-spelling": "Sentences and spelling",
-      "german-reading-literature": "Reading and literature",
-      "german-vocabulary": "Vocabulary and language",
-      "physics-mechanics": "Mechanics",
-      "physics-heat": "Heat",
-      "physics-waves": "Waves, sound and light",
-      "physics-electricity": "Electricity and magnetism"
-    },
     "constellations": {
       "Gem": "Gemini",
       "Lep": "Lepus",
@@ -462,7 +444,7 @@
     "label": "{{subject}}: constellations"
   },
   "carousel138": {
-    "position": "{{sector}} · {{index}} / {{count}}",
+    "position": "{{subject}} · {{index}} / {{count}}",
     "prevRegion": "Previous constellation: {{name}}",
     "nextRegion": "Next constellation: {{name}}",
     "zoomIn": "See all stars",
@@ -496,17 +478,7 @@
   },
   "tree": {
     "label": "Constellations of {{subject}}",
-    "routes": "Routes in {{subject}}",
-    "routeShown": "Route: {{route}}, {{count}} constellations",
-    "routeNext": "Your next step is here",
-    "routeLighthouse": "On the way to your lighthouse",
-    "number": "number {{number}} of {{count}} on this route",
-    "needsFrom": "Needs “{{name}}” from {{route}}",
-    "leadsToIn": "Leads to “{{name}}” in {{route}}",
-    "pathComesFrom": "First: {{route}}",
-    "pathComesFromLabel": "The way to your lighthouse {{names}} goes through {{route}} first",
-    "pathGoesOn": "On to {{route}}",
-    "pathGoesOnLabel": "The way to your lighthouse {{names}} goes on in {{route}}",
+    "number": "number {{number}} of {{count}}",
     "showCarousel": "One constellation at a time",
     "foundations": "Foundations ({{count}})",
     "buildsOn": "Builds on",
@@ -723,14 +695,6 @@
   },
   "ground": {
     "anywhere": "These topics don’t build on one another. Start wherever you like.",
-    "legend": {
-      "places": "Every place is one topic. Murmi stands where you go on.",
-      "gold": "Gold is what you have learned: layer by layer, lesson by lesson.",
-      "road": "A road on land: the next place builds on this one.",
-      "sea": "Dots across the water: a new topic. The order is only a suggestion.",
-      "free": "You can open any place, whenever you like.",
-      "keys": "Keys: Tab and the arrows go from place to place, Enter opens one."
-    },
     "map": {
       "buildsOn": "builds on {{name}}",
       "chosen": "card open",

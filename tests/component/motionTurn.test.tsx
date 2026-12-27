@@ -191,29 +191,29 @@ describe('the subjects’ tree', () => {
   const nodes = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>('[data-tree-node]')].map((node) => node.dataset.treeNode!).filter((id) => !id.startsWith('horizon-'))
   const turns = () => [...document.querySelectorAll<HTMLElement>('[data-tree-turn]')]
 
-  it('goes sideways with its route buttons; Murmi’s button and the sky behind it stay', async () => {
+  it('goes sideways; Murmi’s button and the sky behind it stay', async () => {
     const { rerender } = render(tree())
     const button = corner.querySelector('button')
     const frame = $('[data-constellation-tree]')!
     expect(button).not.toBeNull()
     rerender(tree({ subjectId: 'physics' }))
-    expect(turns().map(x)).toEqual([FAR, FAR])
+    expect(turns().map(x)).toEqual([FAR])
     expect(frame.style.transform).toBe('')
     expect(corner.querySelectorAll('button')).toHaveLength(1)
     expect(corner.querySelector('button')).toBe(button)
-    expect(nodes(turns()[1]).every((id) => id.startsWith('physics'))).toBe(true)
+    expect(nodes(turns()[0]).every((id) => id.startsWith('physics'))).toBe(true)
     const copy = copies().find((each) => nodes(each).length > 0)!
     expect(nodes(copy).every((id) => id.startsWith('math'))).toBe(true)
     await pass(900)
     expect(copies()).toHaveLength(0)
     rerender(tree())
-    expect(turns().map(x)).toEqual([-FAR, -FAR])
+    expect(turns().map(x)).toEqual([-FAR])
   })
 
   it('a planet is nowhere to light up while the tree is under way, and is looked for again once it is there', async () => {
     const { rerender } = render(tree())
     rerender(tree({ subjectId: 'physics' }))
-    const star = mapFor('physics').stars.find((one) => nodes(turns()[1]).includes(one.nebulaId))!
+    const star = mapFor('physics').stars.find((one) => nodes(turns()[0]).includes(one.nebulaId))!
     expect(moments.current!.turning()).toBe(true)
     expect(moments.current!.locate(star.unitId)).toMatchObject({ hidden: true })
     onMoved.mockClear()
@@ -227,10 +227,10 @@ describe('the subjects’ tree', () => {
     const old = nodes(document)[0]
     fireEvent.click($(`[data-tree-node="${old}"]`)!)
     expect(onPickChange).toHaveBeenLastCalledWith(old)
-    // On the subject's own map, folded away or on another route of it.
+    // On the subject's own map, folded away.
     const away = 'english-culture'
     rerender(tree({ subjectId: 'english', pick: { id: away, at: 1 } }))
-    expect(turns()[1].querySelector('[data-tree-card]')).toHaveAttribute('data-tree-card', away)
+    expect(turns()[0].querySelector('[data-tree-card]')).toHaveAttribute('data-tree-card', away)
     expect(document.activeElement).toHaveAttribute('data-tree-node', away)
     expect(document.activeElement!.closest('[data-motion-copy]')).toBeNull()
     expect(onPickChange).toHaveBeenLastCalledWith(away)

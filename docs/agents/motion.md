@@ -114,7 +114,7 @@ const card = useFollowingHeight<HTMLElement>({ id: star.unitId, role: 'card' })
 - **`MotionAside`**：给别的浮层让位的一块。`away` 时当场 `hidden`（不卸载，状态还在），淡出的是一份副本；回来时当场就在，等让位的对象快没了才显出来。子元素可以和 `away` 在同一次渲染里一起去掉。它自己要有框（`absolute` 写在它身上，不能只写在里面那层），不然没有东西可拍。别处按 `data-*` 找它、给它让位的，`away` 时把这些属性也去掉（副本的最外层本来就不带）。副本插在它自己后面，上下层次不变：原来压在它上面的，退场时还压着。要到第一帧之后才知道在不在的，先不挂 `MotionAside`，知道了再挂：第一次出现不该有进场（`StarMapView.tsx` 的 `layersKnown`）。
 - **给控件让位、摆取景的，用 `settledBox(element)` 量**，不用 `getBoundingClientRect`：它给的是排好的位置，不含还在走的那段；退场的旧字和副本给 `null`，不占地方。查找元素的选择器自己排除 `[data-motion-copy]`，也排除在它里面的（`.closest('[data-motion-copy]')`）。
 - **整幅画换成另一幅（从全貌落到星球地面，再回去）**：两幅各包一层 `MotionAside`，角色 `scene`：旧的先暗下去，新的才亮起来，都不移动，因为这是远近，不是前后。新画自己有进场（降落）时，`scene` 只管开头的亮起，不碰它的拍子。两幅底下若还有画布，中间垫一层同色的底（`StarMapView.tsx` 的 `data-starmap-tree-sky`，角色 `cover`），否则两幅都半透明时画布上的旧图会闪一下。
-- **在同一片地面上从一处走到下一处**：地面不动，站在上面的东西从旁边走过去。按层分开，每层各包一个 `MotionSwap`，同一个 `id`、`order`、`pivot`、`scroller`，它们就是一个动作：`ground`（地面本身，两处几乎一样：新的当场垫在底下，旧的从上面淡掉）、`terrain`（地形、路、车、云，两份会叠着看见一小会儿）、`signs`（有字的，一份看不清了另一份才来，不会有两套名字）、`shade`（盖在上面的阴影，不动）。
+- **在同一片地面上从一处走到下一处**：地面不动，站在上面的东西从旁边走过去（现在的星球地图不走，一张淡出另一张淡入，也用这几层）。按层分开，每层各包一个 `MotionSwap`，同一个 `id`、`order`、`pivot`、`scroller`，它们就是一个动作：`ground`（地面本身，两处几乎一样：新的当场垫在底下，旧的从上面淡掉）、`terrain`（地形、路、车、云，两份会叠着看见一小会儿）、`signs`（有字的，一份看不清了另一份才来，不会有两套名字）。
   - 距离是角色的 `sweep`，按画面宽度的比例，旧的和新的在同一条路上同速走，始终隔着这么远。给了 `pivot`（圆心和半径）就沿这个圆走，圆形的裁切边不会露出来。
   - `scroller`：换的时候外面若把滚动条拨回开头，退场的那份仍留在原来看见的位置。
   - 外面包一层 `overflow: clip`，走出边界的部分不会撑出滚动范围。只动 `transform` 和 `opacity`，走的时候才各占一个图层。
@@ -123,31 +123,11 @@ const card = useFollowingHeight<HTMLElement>({ id: star.unitId, role: 'card' })
   - 星座树用 `signs`：两棵都带名字，一棵看不清了另一棵才来。同一幅画的几层（树、路线按钮）各包一个，给同样的 `id` 和 `order`，就是一个动作；不属于哪一科的（夜空、角上的按钮、灯塔面板）留在外面，不动。
   - 途中排好的位置和画着的位置不同：`onMoving` 说什么时候在路上、什么时候到了，要指着里面某处的（点亮、引导）等它到了再量。
   - `order` 按学科在切换器里的次序。只知道方向、没有一整排次序时（转盘和方向键从末尾绕回开头），用 `orderOf(from, to, way)`：1 往后，-1 往前，0 只淡。
-  - 换同一科里的另一条路线也是它：次序是路线条上按钮的次序，`id` 是「学科:路线」。路线按钮那层只跟学科走，换路线时留着。学科和路线一起换，只按学科走一次。刚打开、画面第一次落到该在的那条路线时不算换，`id` 不变，直接就在。
   - 副本里正在走的 CSS 动画和 SVG 动画接着走，不从头再来（所有副本都这样）。
 - **不想在两幅画之间露出来的底图**，垫一层角色 `cover` 的 `MotionAside`：盖上比第一幅退得还快，第二幅走完才揭开。
 - 接管这块地方的浮层用 `useMotionSurface({ role: 'surface', origin: 'top' })`：从自己的上沿往下展开，关闭时收回上沿，标题从头就在，里面什么都不移动。
 
-例子：`src/features/starmap/components/StarMapView.tsx`（全貌与星座的页头、右上角一叠、路径、四角的按钮、星座树与转盘整层的来去，进出星球地面）、`PlanetSurface.tsx`（从一个星座的地面走到下一个）、`ConstellationNav.tsx`（两边的名字和箭头）、`ConstellationTree.tsx`（换学科、换路线，`MotionTurn`）、`CarouselCard.tsx`（转盘的标题和卡片，`MotionTurn`）、`StarCard.tsx`（`origin: 'top'`，换星时带 `order`）。
-
-## 一排按钮里选中的底色走过去
-
-几个按钮选一个，选中的那个底下有一块底色；改选另一个时，底色从旧的走到新的，宽高一路变过去，折行时也能走到下一排：`MotionMark`，参数在 `MARK_ROLES`。
-
-```tsx
-<div className="relative …">
-  <MotionMark at={chosen} find={(row) => row.querySelector('[aria-pressed="true"]')} className="rounded-… bg-…" />
-  {buttons.map(…)}   {/* 每个按钮 relative、自己不带底色 */}
-</div>
-```
-
-- 它放在这一排的第一个，字在它上面；父元素要有定位。它读不到、点不到，按钮的 `aria-pressed`、焦点、键盘都不归它管。
-- 只有 `at` 换了才走。排版变了（窗口、语言、字体）直接到位；途中再换，带着速度从当前位置接着走；减弱动效时直接就在。
-- 字的颜色由按钮自己过渡，用 `--motion-press`。选中的字变粗时，先按粗体留好宽度，别的按钮才不会跟着挪（`RouteBar.tsx`）。
-- `MotionGlide` 不适合这里：它只移动，宽窄会一帧跳过去。
-- 整排换成另一排（换学科）时给它一个 `key`，不要从旧的那排走过来。
-
-例子：`src/features/starmap/routes/RouteBar.tsx`。
+例子：`src/features/starmap/components/StarMapView.tsx`（全貌与星座的页头、右上角一叠、路径、四角的按钮、星座树与转盘整层的来去，进出星球地面）、`planetMap/PlanetMap.tsx`（从一张星球地图换到另一张）、`ConstellationNav.tsx`（两边的名字和箭头）、`ConstellationTree.tsx`（换学科，`MotionTurn`）、`CarouselCard.tsx`（转盘的标题和卡片，`MotionTurn`）、`StarCard.tsx`（`origin: 'top'`，换星时带 `order`）。
 
 ## 画布上一幅换成另一幅
 
@@ -236,7 +216,7 @@ const passage = usePassage()
 usePassagePage('chapter', rootRef)
 ```
 
-- **场景（`PassageScene`）由功能自己写**，放在 `features` 里，只负责「进度是 p 时画成什么样」：`frame(p, presence)`。出发时返回 `null` 就是没有可演的，页面直接出现。例：`src/features/chapter/flight/flight.ts`；没有东西要飞、只是朝一处放大的，看 `src/features/starmap/planetMap/islandZoom.ts`。
+- **场景（`PassageScene`）由功能自己写**，放在 `features` 里，只负责「进度是 p 时画成什么样」：`frame(p, presence)`。出发时返回 `null` 就是没有可演的，页面直接出现。例：`src/features/starmap/planetMap/islandZoom.ts`（朝一座岛放大，进到岛内）。
 - **`endAt(path)`** 说一个地址是哪一端；`'aside'` 是两端之外、但还会回来的页面（章节里的某一课）；`null` 就此作废。浏览器的后退、前进靠它反向，不用另接。
 - **目的页面还没好**：`reach` 返回现在能走到哪儿，先飞到那里停着，不耗帧；页面每次渲染（`usePassagePage`）会再问一次。`patience` 是最多等多久，超过就淡出、露出真页面；要一直等到页面自己开口，返回 `Infinity`。
 - **离开的页面**在卸载前会收到 `leaving`，这时用 `takeCopy` 留一份静止副本；画布的内容副本里没有，要自己拷位图，只在出发时拷一次。
@@ -245,7 +225,7 @@ usePassagePage('chapter', rootRef)
 - 切到后台、窗口改变大小、去了别的页面：立即结束。减弱动效：`frame` 只会收到两端的进度，`presence` 先到 0 再回 1，总共 200 ms；途中改设置也对。
 - 页面到达时自己要播的东西（星图的点亮）等 `usePassageTo(0)` 变成 `false`（参数是这一页在哪一端）。
 
-参数在 `roles.ts` 的 `PASSAGE_ROLES`。测试：`tests/component/motionPassage.test.tsx`（进度）、`tests/e2e-dist/starFlight.spec.ts`（真布局，动画时钟由测试拨动）。
+参数在 `roles.ts` 的 `PASSAGE_ROLES`。测试：`tests/component/motionPassage.test.tsx`（进度）、`tests/component/planetMapView859.test.tsx`（进岛的放大）。
 
 ## 进度环变成完成的标记
 
@@ -276,9 +256,9 @@ igniteWords('star', now - at) // 旁边那句话的不透明度
 - 在 `useLayoutEffect` 里开始，否则会先闪一下完成的画面。`canPlay()` 为假（jsdom、后台标签）或减弱动效时不要播，直接算完成。
 - 要停在某一刻截图：`getAnimations()` 里 `id` 是角色名的，全部 `pause()` 再设同一个 `currentTime`。
 
-土星地图上刚学会一处时用的是 `hop`（打勾，火箭飞下一段），规矩相同；到站后的事放在 `onEnd` 里（`src/features/starmap/planetMap/useMapMotion.ts`）。
+星球地图上刚学会一处时用的是 `hop`（打勾，火箭飞下一段），规矩相同；到站后的事放在 `onEnd` 里（`src/features/starmap/planetMap/useMapMotion.ts`）。
 
-之后还轻轻动着的小东西（交通工具起伏 `bob`，土星地图的海波 `ripple`、云 `drift`、火箭 `hover`）用 `keepMoving('bob', elements)`，参数在 `IDLE_ROLES`；页面隐藏时它自己停，减弱动效时不要调用。它是常驻动效，占 `ATTN_MAX_LIVE` 的一个名额。
+之后还轻轻动着的小东西（星球地图的海波 `ripple`、云 `drift`、火箭 `hover`）用 `keepMoving('ripple', elements)`，参数在 `IDLE_ROLES`；页面隐藏时它自己停，减弱动效时不要调用。它是常驻动效，占 `ATTN_MAX_LIVE` 的一个名额。
 
 小岛里（#859）用同一套：进岛 `islandEnter`，学完一课回来 `islandStep`（石头变金、路往前铺、Murmi 走过去，起点由 `--from-x` / `--from-y` 给出），常驻的 `afoot`（当前石头和 Murmi）与 `ripple`（水纹）。调用处是 `src/features/chapter/island/useIslandMotion.ts`。
 

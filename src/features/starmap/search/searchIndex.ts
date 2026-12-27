@@ -3,9 +3,8 @@
  * 匹配不分大小写、不分变音符：Übung、Uebung、ubung 相同，ß 与 ss 相同。
  */
 import { CONSTELLATIONS } from '@/features/starmap/constellation/constellationSky.data'
-import { regionById, regionOfUnit, type ConstellationRegion } from '@/features/starmap/constellation/regions'
+import { progressInOrder, regionById, regionOfUnit, type ConstellationRegion } from '@/features/starmap/constellation/regions'
 import { starLook, subjectOfNebula, type StarLook, type StarMap } from '@/features/starmap/model/starMap'
-import { routeProgress } from '@/features/starmap/routes/subjectRoutes'
 import { clusterPath } from '@/features/starmap/view/layers'
 import { normalSubjectId } from '@/lib/subjects'
 
@@ -29,7 +28,7 @@ export type SearchEntry = {
   ordinal: number | null
   status: SearchStatus
   started: boolean
-  /** 自然顺序：一条航线接一条，按编号（#859）。 */
+  /** 自然顺序：按编号（#859）。 */
   order: number
   /** 折叠后的名字与全部可搜文字。 */
   foldedName: string
@@ -65,7 +64,7 @@ export function buildSearchIndex(map: Pick<StarMap, 'stars' | 'subjects' | 'subj
   const nebulaShort = new Map(map.nebulae.flatMap((n) => (n.shortName ? [[n.topicId, n.shortName] as const] : [])))
   let order = 0
   for (const galaxy of galaxies) {
-    for (const progress of routeProgress(map, galaxy.subjectId).flatMap(({ rows }) => rows)) {
+    for (const progress of progressInOrder(map, galaxy.subjectId)) {
       const { region } = progress
       const name = t(region.nameKey)
       const constellation = t(region.constellationNameKey)

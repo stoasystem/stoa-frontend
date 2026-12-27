@@ -4,8 +4,7 @@
  * copy of the map over whatever is there meanwhile, so it holds nothing up. A
  * press, a key or a turn of the wheel ends it. Back is at once.
  */
-import { CHAPTER_PAGE } from '@/features/chapter/flight/flight'
-import { chapterPath } from '@/features/chapter/useChapter'
+import { CHAPTER_PAGE, chapterPath } from '@/features/chapter/useChapter'
 import { clamp, createPaint, smoothstep, takeCopy, type PassageControls, type PassageScene } from '@/motion'
 
 /** How much closer it comes, as a power of e: some three times. */

@@ -154,7 +154,7 @@ function layOut(input: MapInput, extra: ReadonlyMap<number, number>, most = Infi
 
   const place = (plan: Plan, scale: number) => {
     const ids = places.map(({ id }) => id)
-    const kinds = landformsOf(ids, plan.sky)
+    const kinds = landformsOf(ids, plan.sky, input.planet)
     const labels = places.map((one) => labelOf(one, size, scale, free))
     const items: Item[] = []
     const at = (index: number, share: number, row: number, y: number): Item => {

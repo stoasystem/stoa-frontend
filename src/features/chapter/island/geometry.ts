@@ -36,6 +36,11 @@ export type StopPlace = Point & { scale: number; button: Point; murmi: Point & {
 export type Leg = { d: string; points: Point[] }
 export type Landmark = Point & { kind: 'arch' | 'pool' | 'crystals'; scale: number }
 
+/** Where something stands and how much room it has. */
+export type Place = Point & { w: number; h: number }
+/** Room for something small on the open land. */
+export type Small = Point & { scale: number }
+
 export type IslandGeometry = {
   phone: boolean
   /** Of the whole picture: the window's, or more. */
@@ -48,8 +53,9 @@ export type IslandGeometry = {
   rocket: StopPlace
   says: Point | null
   landmarks: Landmark[]
+  small: Small[]
   /** Along the back; `size` of 1 is as wide as a dune of the approved picture. */
-  landforms: { x: number; y: number; w: number; h: number }[]
+  landforms: Place[]
   ripples: (Point & { scale: number })[]
   /** The land that is not needed for the way: where the landforms may be. */
   back: Box
@@ -327,6 +333,8 @@ const REACH = {
   pool: { x0: -94, y0: -38, x1: 94, y1: 38 },
   crystals: { x0: -54, y0: -106, x1: 78, y1: 20 },
 } as const
+/** A small thing at scale 1, how many a window's worth of land has at the most, and how far apart they stand. */
+const SMALL = { reach: { x0: -34, y0: -58, x1: 34, y1: 12 }, wide: { most: 8, apart: 170, scale: 1.1 }, phone: { most: 5, apart: 92, scale: 0.56 } } as const
 /** Dunes of the approved picture: how far from the middle and under the top of the land, and how big. */
 const LANDFORMS = {
   wide: [[-290, 154, 150, 104], [-105, 104, 110, 62], [220, 136, 140, 88], [350, 98, 90, 48]],
@@ -388,8 +396,33 @@ function build(input: IslandInput, plan: Plan): IslandGeometry {
 
   const turn = plan.mirrored ? -1 : 1
   const spread = phone ? size : plan.half / 668
-  const landforms = LANDFORMS[phone ? 'phone' : 'wide'].map(([x, y, w, h]) => ({ x: centre + x * spread * turn, y: top + y * size, w: w * Math.min(spread, size * 1.1), h: h * size }))
-  const taken = [...boxes, ...legs.flatMap(({ points }) => points.map(({ x, y }) => ({ x0: x - 14, y0: y - 14, x1: x + 14, y1: y + 14 })))]
+  const way = [...boxes, ...legs.flatMap(({ points }) => points.map(({ x, y }) => ({ x0: x - 14, y0: y - 14, x1: x + 14, y1: y + 14 })))]
+  // What would stand behind the rocket or the title goes to the side of it, as far as the land does, and to nobody else's place.
+  const nose = { x0: rocket.x - 34 * rocket.scale, y0: rocket.y - 54 * rocket.scale, x1: rocket.x + 34 * rocket.scale, y1: rocket.y + 81 * rocket.scale }
+  const title = { x0: 0, y0: 0, x1: input.header.w, y1: input.header.h }
+  const boxOf = ({ x, y, w, h }: Place, wide = 0.8): Box => ({ x0: x - w * wide, y0: y - h, x1: x + w * wide, y1: y + 6 })
+  const beside = (spot: Place, i: number, all: readonly Place[]) => {
+    const seen = (at: Place) => !overlap(boxOf(at), nose, 6) && (phone || !overlap(boxOf(at), title, 4))
+    if (seen(spot)) return spot
+    const fits = (at: Place) => seen(at) && boxInside(land, middle, { ...boxOf(at), y0: at.y - 10 }, 0.94) && !way.some((box) => overlap(boxOf(at), box, 4)) && !all.some((other, j) => j !== i && overlap(boxOf(at, 0.6), boxOf(other, 0.6)))
+    // Sideways before down, and no further than it has to.
+    for (let far = 10; far <= 420 * size; far += 10) {
+      for (let down = 0; down <= Math.min(far, 160 * size); down += 10) {
+        for (const x of [spot.x - far + down, spot.x + far - down]) {
+          const at = { ...spot, x, y: spot.y + down }
+          if (fits(at)) return at
+        }
+      }
+    }
+    return spot
+  }
+  const landforms = LANDFORMS[phone ? 'phone' : 'wide']
+    .map(([x, y, w, h]): Place => ({ x: centre + x * spread * turn, y: top + y * size, w: w * Math.min(spread, size * 1.1), h: h * size }))
+  // One after the other: each knows where those before it went.
+  landforms.forEach((spot, i) => {
+    landforms[i] = beside(spot, i, landforms)
+  })
+  const taken = [...way]
   const free = (box: Box) => box.x0 > 4 && box.x1 < width - 4 && !taken.some((other) => overlap(box, other, 4)) && boxInside(land, middle, box, 0.95)
 
   // One of each for about as much land as the approved picture has, near where it stood there.
@@ -413,6 +446,22 @@ function build(input: IslandInput, plan: Plan): IslandGeometry {
     .map(([x, y]) => ({ x: centre + x * spread, y: top + y * (bottom - top), scale: phone ? size * 0.5 : size }))
     .filter(({ x, y, scale }) => free({ x0: x, y0: y - 8 * scale, x1: x + 144 * scale, y1: y + 8 * scale }))
 
+  // What is still open gets small things, spread out: the same places for the same island every time.
+  const sparse = SMALL[phone ? 'phone' : 'wide']
+  const small: Small[] = []
+  taken.push(...ripples.map(({ x, y, scale }) => ({ x0: x, y0: y - 8 * scale, x1: x + 144 * scale, y1: y + 8 * scale })))
+  for (let i = 1; i <= 260 && small.length < sparse.most * sections; i += 1) {
+    const at = { x: Math.round(centre + (halton(i, 2) * 2 - 1) * plan.half * 0.92), y: Math.round(top + (0.16 + halton(i, 3) * 0.8) * (bottom - top)) }
+    // The nearer, the larger.
+    const scale = sparse.scale * size * (0.84 + (0.3 * (at.y - top)) / (bottom - top))
+    const box = { x0: at.x + SMALL.reach.x0 * scale, y0: at.y + SMALL.reach.y0 * scale, x1: at.x + SMALL.reach.x1 * scale, y1: at.y + SMALL.reach.y1 * scale }
+    if (small.some((other) => Math.hypot(other.x - at.x, (other.y - at.y) * 1.6) < sparse.apart * size)) continue
+    if (!free(box) || backs.some((other) => overlap(box, other))) continue
+    taken.push(box)
+    small.push({ ...at, scale })
+  }
+  small.sort((a, b) => a.y - b.y)
+
   const speaking = input.says ? placed[input.says.at] : null
   const says = speaking?.stand.says ? { x: speaking.stand.says.x, y: speaking.stand.says.y + speaking.y } : null
   return {
@@ -425,10 +474,31 @@ function build(input: IslandInput, plan: Plan): IslandGeometry {
     rocket,
     says,
     landmarks,
+    small,
     landforms,
     ripples,
     back: { x0: centre - plan.half, y0: top, x1: centre + plan.half, y1: top + (phone ? 116 : 180) * size },
   }
+}
+
+/** Evenly spread numbers between 0 and 1, never two together. */
+function halton(i: number, base: number): number {
+  let [share, sum] = [1, 0]
+  for (let n = i; n > 0; n = Math.floor(n / base)) {
+    share /= base
+    sum += share * (n % base)
+  }
+  return sum
+}
+
+/** Which of `count` small things stands at each place: the one whose like is furthest away, so that no two alike are neighbours. */
+export function takeTurns(places: readonly Point[], count: number): number[] {
+  const chosen: number[] = []
+  for (const [i, { x, y }] of places.entries()) {
+    const away = Array.from({ length: count }, (_, kind) => Math.min(1e6 + ((i - kind + count) % count === 0 ? 1 : 0), ...chosen.flatMap((other, j) => (other === kind ? [Math.hypot(places[j].x - x, places[j].y - y)] : []))))
+    chosen.push(away.indexOf(Math.max(...away)))
+  }
+  return chosen
 }
 
 function reachOf(kind: Landmark['kind'], { x, y }: Point, scale: number): Box {

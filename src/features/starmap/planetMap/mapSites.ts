@@ -1,6 +1,7 @@
 /* A planet's map in numbers (stoa-frontend#859): what goes in, what comes out, and how much room an island takes. No React, no DOM. */
 import type { LandformKind } from '@/features/starmap/planetMap/landforms'
 import type { Box, Point, SurfacePlace } from '@/features/starmap/surface/geometry/types'
+import type { SurfacePlanet } from '@/features/starmap/surface/themes'
 
 export type MapPlace = SurfacePlace & {
   /** How many lessons it has: a segment each on its button. */
@@ -8,6 +9,8 @@ export type MapPlace = SurfacePlace & {
 }
 
 export type MapInput = {
+  /** Whose landforms; Saturn's where nothing is said. */
+  planet?: SurfacePlanet
   places: readonly MapPlace[]
   width: number
   height: number

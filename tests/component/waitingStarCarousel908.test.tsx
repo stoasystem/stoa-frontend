@@ -133,17 +133,16 @@ describe('a star waits for its lighting moment, the recommendation is elsewhere'
 
   it('a constellation asked for wins', async () => {
     const map = open({ state: { carouselTo: THIRD } })
-    // Its route is shown (#859); the ship is on another one, whose button says so.
-    await waitFor(() => expect(map.container.querySelector('[data-route="math-geometry"]')).toHaveAttribute('aria-pressed', 'true'))
+    await waitFor(() => expect(map.ship()).toBe(NEXT))
     await settle()
-    expect(map.ship()).toBeUndefined()
-    expect(map.container.querySelector('[data-route="math-numbers"]')).toHaveAccessibleName('Numbers and operations. Your next step is here')
     expect(map.standsOn()).toBe(THIRD)
   })
 
   it('a carousel the student sees and has turned is left alone', async () => {
     const map = open({ cached: true })
     await waitFor(() => expect(map.ship()).toBe(THIRD))
+    // The tree is there before the carousel behind it stands anywhere (#859).
+    await settle()
     const from = map.standsOn()
     fireEvent.click(map.container.querySelector<HTMLElement>('[data-carousel-step="next"]')!)
     await waitFor(() => expect(map.standsOn()).not.toBe(from))

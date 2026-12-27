@@ -36,7 +36,7 @@ export function regionProgressOf(map: Pick<StarMap, 'stars'>, nebulaId: string):
   return regionById(nebulaId) ? regionProgress(map, nebulaId) : null
 }
 
-/** 第 2/3 级的页头：星座本名与分区（眉题）、星座区名、点亮进度与分段条、要先去别处时的胶囊。 */
+/** 第 2/3 级的页头：星座本名（眉题）、星座区名、点亮进度与分段条、要先去别处时的胶囊。 */
 export function RegionHeading({
   map,
   nebulaId,

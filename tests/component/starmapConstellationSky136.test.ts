@@ -91,8 +91,6 @@ describe.each(subjects)('layoutConstellationSky：%s', (subject) => {
           expect(dy, figure.nebulaId).toBeGreaterThan(route.stepY - route.wave - 1e-6)
         }
       })
-      expect(figure.sector).toBe(region.sector)
-      expect(figure.sectorName).toBeTruthy()
     }
     expect(sky.figures.map((f) => f.nebulaId)).toEqual(sky.nebulae.map((n) => n.topicId))
   })

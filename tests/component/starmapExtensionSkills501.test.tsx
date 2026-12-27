@@ -15,10 +15,11 @@
  *   the extension small star on its own.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { PHI } from '@/components/base/sizes'
 import { DEMO_KNOWLEDGE_POINT, demoKnowledgePointState, demoPracticeSets, demoSkillsAfter } from '@/dev/demo/data'
 import { StarCard } from '@/features/starmap/components/StarCard'
 import { isPracticeSetOf, isQuestionType, prerequisiteHints, stageTitle } from '@/features/starmap/model/skillPractice'
@@ -352,6 +353,32 @@ describe("a small star's page", () => {
     expect(screen.queryByText(/Kopfrechnen-Trick/)).toBeNull()
   })
 
+  for (const [inner, by, width] of [
+    [400, 'card', 'var(--card-button-width)'],
+    [237, 'content', `min(100%, ${90 * PHI}px)`],
+  ] as const) {
+    it(`sizes its one lit button from its card: ${by} on a card ${inner} wide`, async () => {
+      // jsdom has no layout: the content (label, gap, chevron) is 90 here, the row (the card's inside) `inner`.
+      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.hasAttribute('data-card-button-content') ? 90 : 0
+      })
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.hasAttribute('data-flight-actions') ? inner : 0
+      })
+      open(`/chapter/${UNIT}?skill=${encodeURIComponent(SACH)}`)
+      const goOn = await screen.findByRole('link', { name: 'Weiter: Stufe 2 · Teil 1' })
+      await waitFor(() => expect(goOn).toHaveAttribute('data-card-button', by))
+      expect(goOn.style.width).toBe(width)
+      // Its label and height are shares of the card too (`CARD_BUTTON_CSS`).
+      expect(goOn.style.fontSize).toBe('var(--card-button-label)')
+      expect(goOn.style.height).toBe('var(--card-button-height)')
+      expect(goOn.style.lineHeight).toBe('1.618')
+      expect(goOn.style.getPropertyValue('--card-button-width')).toBe('38.197cqi')
+      expect(goOn.querySelector('[data-card-button-content] svg.lucide-chevron-right')).not.toBeNull()
+      expect(goOn.className).not.toContain('w-full')
+    })
+  }
+
   it('says what to learn first and that it is open all the same', async () => {
     open(`/chapter/${UNIT}?skill=${encodeURIComponent(SCHLIESSEN)}`)
 
@@ -369,7 +396,7 @@ describe("a small star's page", () => {
     open(`/chapter/${UNIT}?skill=brueche-kuerzen`)
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Addition bis 20' })).toBeInTheDocument()
-    expect(rows()).toHaveLength(SETS.length)
+    expect(within(screen.getByRole('list', { name: 'Lektionen' })).getAllByRole('link')).toHaveLength(SETS.length)
   })
 })
 

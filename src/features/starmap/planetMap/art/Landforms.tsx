@@ -6,12 +6,11 @@
  *
  * What moves on its own is marked `data-idle`; what moves it is `src/motion`.
  */
-import { memo, useId, type ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Island, type IslandColours } from '@/features/starmap/islands/Island'
 import { Boat, Cactus, Pine, RainCloud, SnowPeak, Volcano } from '@/features/starmap/islands/scenery'
 import { moved, outline, polygon } from '@/features/starmap/islands/shape'
 import { isle } from '@/features/starmap/planetMap/art/tone'
-import type { LandformKind } from '@/features/starmap/planetMap/landforms'
 
 const DEPTH = 46
 
@@ -175,9 +174,5 @@ function Moon() {
   )
 }
 
-const DRAWINGS: Record<LandformKind, () => ReactNode> = { ice: Ice, sea: Sea, volcano: VolcanoIsland, dunes: Dunes, cloud: CloudIsland, moon: Moon }
+export const SATURN_ON_MAP: Record<string, () => ReactNode> = { ice: Ice, sea: Sea, volcano: VolcanoIsland, dunes: Dunes, cloud: CloudIsland, moon: Moon }
 
-export const Landform = memo(function Landform({ kind }: { kind: LandformKind }) {
-  const Drawing = DRAWINGS[kind]
-  return <Drawing />
-})

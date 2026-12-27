@@ -7,7 +7,7 @@
  * an old cluster id redirects to its region.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -16,8 +16,7 @@ import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { CLUSTER_TABLE } from '@/features/starmap/route/clusters'
 import { SHORT_NAMES } from '@/features/starmap/constellation/shortNames.data'
-import { nextSubject, regionById, regionProgress } from '@/features/starmap/constellation/regions'
-import { routeProgress } from '@/features/starmap/routes/subjectRoutes'
+import { nextSubject, progressInOrder, regionById, regionProgress } from '@/features/starmap/constellation/regions'
 import { regionMembers } from '@/features/starmap/components/RegionShell'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { StarMapRoute } from '@/features/starmap/StarMapRoute'
@@ -138,15 +137,15 @@ describe('a tap on the whole view', () => {
     const { engine, clock, asked, tapStar } = engineOn(opened)
     engine.carouselTo('math-linear-equations')
     clock.advance(600)
-    // 右边紧挨的那座在正中右侧约一格宽处。
-    const centre = engine.starOnScreen(star)!
-    const others = projectStarMap(knowledgeBaseSky(), { subjectId: 'math', language: 'en' }).stars.filter((s) => s.nebulaId !== 'math-linear-equations')
-    const gap = (unitId: string) => {
-      const at = engine.starOnScreen(unitId)!
-      return Math.abs(at.x - 720 - 470) + Math.abs(at.y - centre.y)
-    }
-    const other = others.reduce((best, s) => (gap(s.unitId) < gap(best.unitId) ? s : best))
-    expect(gap(other.unitId), 'a neighbour constellation is on the screen').toBeLessThan(200)
+    // 右边紧挨的那座：编号的下一座。
+    const map = projectStarMap(knowledgeBaseSky(), { subjectId: 'math', language: 'en' })
+    const order = progressInOrder(map, 'math').map((p) => p.region.regionId)
+    const beside = order[order.indexOf('math-linear-equations') + 1]
+    const other = map.stars.filter((s) => s.nebulaId === beside).find((s) => {
+      const at = engine.starOnScreen(s.unitId)!
+      return at.x > 720 && at.x < 1440 && at.y > 120 && at.y < 810
+    })
+    expect(other, 'a neighbour constellation is on the screen').toBeDefined()
     tapStar(other!.unitId)
     clock.advance(600)
     expect(opened).not.toHaveBeenCalled()
@@ -231,30 +230,8 @@ describe('a region on the map route (card 137: no route scene, the same map flow
     expect(container.querySelector('[data-cluster-route], [data-cluster-scene]')).toBeNull()
     expect(container.querySelector('[data-starmap-stage]')!.closest('[inert]')).toBeNull()
     expect(screen.getByRole('heading', { level: 1, name: 'Expressions and linear equations' })).toBeInTheDocument()
-    // Mathematics: the planet's own map, with no bar to other constellations (#859).
+    // The planet's own map, with no bar to other constellations (#859).
     expect(container.querySelector('[data-constellation-nav]')).toBeNull()
-  })
-
-  it('in another subject the bar to other constellations stands on the one open, goes with a star’s card and with the whole view', async () => {
-    vi.mocked(getKnowledgeMap).mockResolvedValue(demoKnowledgeMap(1000))
-    const user = userEvent.setup()
-    const { container } = await openAt('/map/german')
-    const bar = () => container.querySelector('[data-constellation-nav]')
-    fireEvent.click(container.querySelector('[data-nebula-link="german-reading"]')!)
-    // (Its stars, in learning order: constellationNav.test.tsx, with a canvas.)
-    await waitFor(() => expect(container.querySelector('[data-constellation-nav] [data-here]')).not.toBeNull())
-    await user.click(container.querySelector<HTMLElement>('[data-starmap-map-link]')!)
-    await waitFor(() => expect(where()).toBe('/map/german'))
-    expect(bar()).toBeNull()
-    await waitFor(() => expect(container.querySelector('[data-nebula-link="german-reading"]')).toHaveFocus())
-    cleanup()
-
-    const star = await openAt(`/map/german/cluster/german-reading?star=${regionById('german-reading')!.units[1]}`)
-    await waitFor(() => expect(star.container.querySelector('[data-starmap-stage]')).toHaveAttribute('data-layer', 'star'))
-    expect(star.container.querySelector('[data-constellation-nav]')).toBeNull()
-    // Back on the region, the bar to the others is there again.
-    await user.click(star.container.querySelector<HTMLElement>('[data-starmap-crumb-nebula]')!)
-    await waitFor(() => expect(star.container.querySelector('[data-constellation-nav]')).not.toBeNull())
   })
 
   it('goes back to the whole view, focus on the cluster it opened', async () => {
@@ -265,7 +242,8 @@ describe('a region on the map route (card 137: no route scene, the same map flow
     await user.click(container.querySelector<HTMLElement>('[data-starmap-map-link]')!)
     await waitFor(() => expect(where()).toBe('/map/math'))
     await waitFor(() => expect(container.querySelector('[data-region-heading]')).toBeNull())
-    await waitFor(() => expect(container.querySelector('[data-nebula-link="math-statistics"]')).toHaveFocus())
+    // The tree is there at once, over the sky's own links (#859): its planet.
+    await waitFor(() => expect(container.querySelector('[data-tree-node="math-statistics"]')).toHaveFocus())
   })
 
   it('opens ?star= on that star, its card open; closed, the region is there', async () => {
@@ -470,7 +448,7 @@ describe('the shell around the map (card 137)', () => {
     const step = () => container.querySelector<HTMLElement>('[data-carousel-step="next"]')!
     // 从倒数第二座开始，只转一下就到最后一座：一座座转完整科要十秒。用标题里的星座列表跳过去。
     const map = projectStarMap(fourSubjects(), { subjectId: 'math', language: 'en' })
-    const ring = routeProgress(map, 'math').flatMap(({ rows }) => rows.map((p) => p.region.regionId))
+    const ring = progressInOrder(map, 'math').map((p) => p.region.regionId)
     const [start, last] = ring.slice(-2)
     await user.click(container.querySelector<HTMLElement>('[data-carousel-title] [data-starmap-index-button]')!)
     await user.click(container.querySelector<HTMLElement>(`[data-carousel-title] [data-index-region="${start}"]`)!)
@@ -511,7 +489,7 @@ describe('the shell around the map (card 137)', () => {
     if (kind === 'start' || kind === 'continue') await waitFor(() => expect(where()).toBe(`/map/math/cluster/${regionId}?star=${progress.nextUnitId}`))
   })
 
-  it('卡 138 补：星座区名与「星座名、进度格、点亮数」一行在正中星座上方；底部的卡只剩按钮与圆点。分区与第几座只留给读屏，没有金色状态句', async () => {
+  it('卡 138 补：星座区名与「星座名、进度格、点亮数」一行在正中星座上方；底部的卡只剩按钮与圆点。学科与第几座只留给读屏，没有金色状态句', async () => {
     wideStage()
     const { container } = await mount('/map/math', fourSubjects())
     await toCarousel(container, userEvent.setup())
@@ -523,7 +501,7 @@ describe('the shell around the map (card 137)', () => {
     const regionId = card.dataset.carouselRegion!
     const region = regionById(regionId)!
     const map = projectStarMap(fourSubjects(), { subjectId: 'math', language: 'en' })
-    const { route } = routeProgress(map, 'math').find(({ route }) => route.regionIds.includes(regionId))!
+    const order = progressInOrder(map, 'math').map((p) => p.region.regionId)
     const members = regionMembers(map, regionId)
     const lit = members.filter((s) => s.state === 'lit').length
 
@@ -542,11 +520,11 @@ describe('the shell around the map (card 137)', () => {
     expect(card.querySelector('h2, [data-carousel-meta]')).toBeNull()
     expect(card).toHaveAttribute('aria-label', i18n.t(region.nameKey))
 
-    // 航线与它在上面的编号还在，但只给读屏。
+    // 学科与它的编号还在，但只给读屏。
     const position = title.querySelector<HTMLElement>('[data-carousel-position]')!
     expect(position).toHaveClass('sr-only')
     expect(position.textContent).toBe(
-      i18n.t('starmap:carousel138.position', { sector: i18n.t(route.nameKey!), index: route.regionIds.indexOf(regionId) + 1, count: route.regionIds.length }),
+      i18n.t('starmap:carousel138.position', { subject: map.subject.name, index: order.indexOf(regionId) + 1, count: order.length }),
     )
 
     // 金色状态句去掉了。
