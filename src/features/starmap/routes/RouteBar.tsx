@@ -165,7 +165,7 @@ export function RouteBar({ rows, label, shown, wide, top, subjectId, announce, o
                   className={cn(
                     first.lines === 1 && 'before:absolute before:inset-x-0 before:-inset-y-[3px]',
                     'relative flex cursor-pointer items-center justify-center gap-1.5 rounded-[var(--corner-pill)] border-0 bg-transparent px-3.5 t-meta leading-[15px] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring',
-                    'transition-[color,font-weight] duration-[var(--motion-press)] motion-reduce:transition-none',
+                    'transition-colors duration-[var(--motion-press)] motion-reduce:transition-none',
                     here ? 'font-semibold text-type-primary' : 'text-type-secondary hover:text-type-primary',
                   )}
                 >

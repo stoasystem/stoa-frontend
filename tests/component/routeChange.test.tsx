@@ -19,7 +19,7 @@ const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 const $ = (selector: string) => document.querySelector<HTMLElement>(selector)
 const x = (element: HTMLElement) => Number(/translate\((-?[\d.e-]+)px/.exec(element.style.transform)?.[1] ?? 0)
 const mark = () => $('[data-motion-mark]')!
-const sides = () => [mark().style.left, mark().style.top, mark().style.width, mark().style.height].map(parseFloat)
+const sides = () => [...mark().style.transform.matchAll(/-?[\d.]+(?=px)/g)].map(Number).concat(parseFloat(mark().style.width), parseFloat(mark().style.height))
 
 function reduce(reduced: boolean) {
   window.matchMedia = ((query: string) => ({ matches: reduced && query.includes('reduced-motion'), media: query, addEventListener() {}, removeEventListener() {} })) as never

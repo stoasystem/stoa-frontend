@@ -23,8 +23,9 @@ function createMark(element: () => HTMLElement | null, role: MarkRole) {
     if (!mark) return
     mark.style.visibility = place ? '' : 'hidden'
     if (!place) return
-    const [left, top, width, height] = place.map((side, i) => `${side + off[i]}px`)
-    Object.assign(mark.style, { left, top, width, height })
+    // Moved by its transform, laid out only as its size changes: this is every frame.
+    const [x, y, width, height] = place.map((side, i) => side + off[i])
+    Object.assign(mark.style, { transform: `translate(${x}px, ${y}px)`, width: `${width}px`, height: `${height}px` })
   }
   function arrive() {
     if (frame) cancelAnimationFrame(frame)
@@ -114,5 +115,5 @@ export function MotionMark({ at, find, role = 'choice', className }: { at: strin
       mark.arrive()
     }
   }, [mark, place])
-  return <span ref={element} aria-hidden="true" data-motion-mark className={className} style={{ position: 'absolute', pointerEvents: 'none' }} />
+  return <span ref={element} aria-hidden="true" data-motion-mark className={className} style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none' }} />
 }

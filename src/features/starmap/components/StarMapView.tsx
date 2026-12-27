@@ -854,11 +854,15 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     if (!stage) return
     placeOverlays()
     // 面板滑入、淡入结束时再量一次：动画中途量到的是过渡位置。
-    stage.addEventListener('animationend', placeOverlays)
-    stage.addEventListener('transitionend', placeOverlays)
+    // 只是颜色变完的不用：什么都没挪，量一次却要整页重新排版。
+    const ended = (event: Event) => {
+      if (!(event as TransitionEvent).propertyName?.endsWith('color')) placeOverlays()
+    }
+    stage.addEventListener('animationend', ended)
+    stage.addEventListener('transitionend', ended)
     return () => {
-      stage.removeEventListener('animationend', placeOverlays)
-      stage.removeEventListener('transitionend', placeOverlays)
+      stage.removeEventListener('animationend', ended)
+      stage.removeEventListener('transitionend', ended)
     }
   })
 
