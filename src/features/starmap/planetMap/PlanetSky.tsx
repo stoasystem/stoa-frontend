@@ -1,6 +1,6 @@
 /* Behind a planet's map (stoa-frontend#859): space, with Saturn's ring, and the planet's banded edge. They scroll with the islands. */
 import { memo } from 'react'
-import { isle } from '@/features/starmap/planetMap/art/tone'
+import { isle, night } from '@/features/starmap/planetMap/art/tone'
 import type { MapGeometry } from '@/features/starmap/planetMap/mapSites'
 import { randomFrom } from '@/features/starmap/surface/geometry/random'
 import type { SurfacePlanet } from '@/features/starmap/surface/themes'
@@ -32,7 +32,7 @@ export const PlanetSky = memo(function PlanetSky({ planet, geometry: { width, he
       </svg>
       <svg className="planet-map__planet" data-landing-part="ground" style={{ transformOrigin: `50% ${screen / 2}px` }} {...box}>
         {BANDS.map((from, i) => (
-          <circle key={from} cx={x} cy={Math.round(y + r + from * unit)} r={r} fill={isle(`band-${i + 1}`)} />
+          <circle key={from} cx={x} cy={Math.round(y + r + from * unit)} r={r} fill={night(`band-${i + 1}`)} />
         ))}
       </svg>
     </>

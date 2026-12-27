@@ -6,6 +6,7 @@
 import { useId, type ReactNode } from 'react'
 import { At, ink } from '@/features/chapter/island/drawings'
 import type { IslandGeometry } from '@/features/chapter/island/geometry'
+import { Cabin, FairCloud, HotSpring, StiltHut } from '@/features/chapter/island/saturnDetails'
 import { Boat, Cactus, Pine, RainCloud, SnowPeak, Volcano } from '@/features/starmap/islands/scenery'
 import { moved, outline, polygon, type Vertex } from '@/features/starmap/islands/shape'
 
@@ -89,22 +90,58 @@ function Dunes({ geometry: { landforms } }: InsideProps) {
   )
 }
 
-function Bays({ geometry: { landforms, back }, clip }: InsideProps) {
-  const id = useId()
-  const [first, , third] = landforms
-  return <g clipPath={`url(#${clip})`}>{[first, third].filter(Boolean).map((spot, i) => <Bay key={i} spot={spot} top={back.y0} id={`${id}bay${i}`} />)}</g>
+/** One big thing, and at the other places what belongs with it: nothing stands there twice. On a phone there are two places. */
+function Peaks({ geometry: { landforms } }: InsideProps) {
+  const [first, second, third] = landforms
+  return (
+    <>
+      <Mountain {...first} />
+      {third ? <Mountain {...second} /> : null}
+      <Standing at={third ?? second} wide={62} high={86}><Cabin /></Standing>
+    </>
+  )
 }
 
-function Volcanoes({ geometry: { landforms } }: InsideProps) {
+function Standing({ at: { x, y, w, h }, wide, high, children }: { at: Spot; wide: number; high: number; children: ReactNode }) {
+  return <At x={x} y={y} scale={Math.min(w / wide, h / high)}>{children}</At>
+}
+
+function Shore({ geometry: { landforms, back }, clip }: InsideProps) {
+  const id = useId()
   const [first, second, third] = landforms
-  return [first, third ?? second].map(({ x, y, w, h }, i) => <At key={i} x={x} y={y} scale={Math.min(w / 100, h / 96) * (i ? 0.8 : 1)}><Volcano /></At>)
+  return (
+    <>
+      <g clipPath={`url(#${clip})`}><Bay spot={first} top={back.y0} id={`${id}bay`} /></g>
+      <Standing at={third ?? second} wide={62} high={92}><StiltHut /></Standing>
+    </>
+  )
+}
+
+function Fire({ geometry: { landforms } }: InsideProps) {
+  const [first, second, third] = landforms
+  return (
+    <>
+      <Standing at={first} wide={100} high={96}><Volcano /></Standing>
+      <Standing at={third ?? second} wide={96} high={100}><HotSpring /></Standing>
+    </>
+  )
+}
+
+function Weather({ geometry: { landforms } }: InsideProps) {
+  const [first, ...others] = landforms
+  return (
+    <>
+      <Standing at={first} wide={116} high={150}><RainCloud lit={ink('form')} dim={ink('form-shade')} /></Standing>
+      {others.map((spot, i) => <Standing key={i} at={spot} wide={96} high={92}><FairCloud /></Standing>)}
+    </>
+  )
 }
 
 export const SATURN_INSIDE: Record<string, (props: InsideProps) => ReactNode> = {
   dunes: Dunes,
-  ice: each((spot) => <Mountain {...spot} />),
-  sea: Bays,
-  volcano: Volcanoes,
-  cloud: each(({ x, y, w, h }) => <At x={x} y={y} scale={Math.min(w / 116, h / 150)}><RainCloud lit={ink('form')} dim={ink('form-shade')} /></At>),
+  ice: Peaks,
+  sea: Shore,
+  volcano: Fire,
+  cloud: Weather,
   moon: each((spot) => <Crater {...spot} />),
 }

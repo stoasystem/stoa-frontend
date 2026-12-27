@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { buttonSize, type StopState } from '@/features/chapter/island/buttonSize'
-import { around, islandGeometry, overlap, PHONE_BELOW, type Box, type IslandGeometry, type IslandInput, type Size, type StopPlace } from '@/features/chapter/island/geometry'
+import { around, islandGeometry, overlap, PHONE_BELOW, takeTurns, type Box, type IslandGeometry, type IslandInput, type Size, type StopPlace } from '@/features/chapter/island/geometry'
 import type { Vertex } from '@/features/starmap/islands/shape'
 
 const WINDOWS = [[1440, 900], [1280, 720], [1024, 768], [768, 1024], [390, 844], [360, 640]] as const
@@ -143,5 +143,32 @@ describe('where everything on an island is', () => {
       return islandGeometry(input).stops.map(({ x, y }) => [x, y])
     }
     expect(at(2)).toEqual(at(1))
+  })
+})
+
+describe('the small things on the open land', () => {
+  it.each(cases)('cover no stone, button or Murmi, stand on the land and are few: $name', ({ window, titles }) => {
+    for (const count of COUNTS) {
+      const input = inputFor(window, count, TITLES[titles], 1)
+      const geometry = islandGeometry(input)
+      const { stops, rocket } = islandBoxes(geometry, input)
+      const taken = [...stops, rocket].flatMap(({ stone, button }) => [stone, button])
+      expect(geometry.small.length).toBeLessThanOrEqual(8 * Math.ceil(geometry.height / 500))
+      for (const { x, y, scale } of geometry.small) {
+        const box = { x0: x - 34 * scale, y0: y - 58 * scale, x1: x + 34 * scale, y1: y + 12 * scale }
+        expect(taken.filter((other) => overlap(box, other))).toEqual([])
+        expect(within(geometry.island.top, x - geometry.island.x, y - geometry.island.y)).toBe(true)
+      }
+    }
+  })
+
+  it('never have their like for the nearest neighbour', () => {
+    const { small } = islandGeometry(inputFor([1440, 900], 3, TITLES.short, 1))
+    const kinds = takeTurns(small, 3)
+    expect(new Set(kinds).size).toBe(3)
+    small.forEach((one, i) => {
+      const [nearest] = small.map((other, j) => ({ j, away: j === i ? Infinity : Math.hypot(other.x - one.x, other.y - one.y) })).sort((a, b) => a.away - b.away)
+      expect(kinds[nearest.j]).not.toBe(kinds[i])
+    })
   })
 })

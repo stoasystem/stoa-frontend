@@ -6,7 +6,7 @@
 import { useId, useMemo, type ReactNode } from 'react'
 import { band, frontEdge, moved, polygon, type Vertex } from '@/features/starmap/islands/shape'
 
-/** CSS colours, tokens of the planet it stands on. */
+/** CSS colours, tokens of the planet it stands on. `--isle-own-rim` and `--isle-own-layer` go before its rim and layers: gold on a learned one. */
 export type IslandColours = { rim: string; top: string; wall: string; wallLayer: string; wallShade: string; shadow: string }
 
 export type IslandProps = {
@@ -46,11 +46,11 @@ export function Island({ top, depth, colours, wall, children }: IslandProps) {
       <path d={shape.shadow} fill={colours.shadow} />
       <path d={shape.wall} fill={colours.wall} />
       <g clipPath={`url(#${id}wall)`}>
-        {shape.layers.map((layer) => <path key={layer} d={layer} fill={colours.wallLayer} />)}
+        {shape.layers.map((layer) => <path key={layer} d={layer} fill={`var(--isle-own-layer, ${colours.wallLayer})`} />)}
         {wall}
         <path d={shape.shade} fill={colours.wallShade} opacity={0.55} />
       </g>
-      <path d={shape.outline} fill={colours.rim} />
+      <path d={shape.outline} fill={`var(--isle-own-rim, ${colours.rim})`} />
       <g clipPath={`url(#${id}top)`}>
         <path d={shape.inner} fill={colours.top} />
         {children}
