@@ -156,7 +156,7 @@ const card = useFollowingHeight<HTMLElement>({ id: star.unitId, role: 'card' })
 ```ts
 const handover = createHandover('heading')
 handover.change(now)   // 从这一刻起换成另一幅
-handover.step(dt)      // 每帧，running 时要下一帧
+handover.step(dt, now) // 每帧，running 时要下一帧；换之前的那段时间不算
 handover.leaving       // true：还画旧的；false：画新的
 handover.seen          // 画的这一幅显出几分
 handover.under         // 垫在底下、只是变色的东西走到几分，从换的那一刻算起

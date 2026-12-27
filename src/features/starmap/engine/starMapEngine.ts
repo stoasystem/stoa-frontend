@@ -3333,7 +3333,7 @@ export class StarMapEngine {
     // A flight, else the glides after a pan and a zoom.
     let crossfade = 0
     if (this.handover.running) {
-      this.handover.step(dt)
+      this.handover.step(dt, now)
       // 退完了；或者途中被别的动作接了过去，没有要等的了。
       if (this.transition?.kind !== 'jump') {
         this.handover.land()

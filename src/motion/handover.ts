@@ -46,7 +46,9 @@ export function createHandover(role: SwapRole) {
       next = { ...still }
       under = { ...still }
     },
-    step(dt: number) {
+    /** One frame of `dt` ms, at `now`: what of it was before the change does not count (after a long frame the picture would be ahead of the words). */
+    step(dt: number, now: number) {
+      dt = Math.max(0, Math.min(dt, now - changed))
       if (leaving) old = step(old, 0, words.go, dt)
       if (old.value <= after) leaving = false
       next = step(next, 1, words.come, dt)

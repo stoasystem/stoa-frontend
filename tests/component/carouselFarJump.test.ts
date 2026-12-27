@@ -21,7 +21,7 @@ describe('the numbers of one picture for another', () => {
     let gone = 0
     for (let t = 8; one.running; t += 8) {
       const was = one.leaving
-      one.step(8)
+      one.step(8, 1000 + t)
       if (was && !one.leaving) {
         gone = t
         expect(seen).toBeLessThan(0.1)
@@ -36,10 +36,19 @@ describe('the numbers of one picture for another', () => {
     expect([one.seen, one.under]).toEqual([1, 1])
   })
 
+  it('counts from the change: a long frame it came in the middle of puts it no further', () => {
+    const [long, short] = [createHandover('heading'), createHandover('heading')]
+    for (const one of [long, short]) one.change(1000)
+    long.step(64, 1010)
+    short.step(10, 1010)
+    expect(long.seen).toBe(short.seen)
+    expect(long.seen).toBeGreaterThan(0.85)
+  })
+
   it('in a run it is there at once, as far as the last had come', () => {
     const one = createHandover('heading')
     one.change(0)
-    for (let t = 0; t < 160; t += 8) one.step(8)
+    for (let t = 0; t < 160; t += 8) one.step(8, t + 8)
     const seen = one.seen
     expect(seen).toBeGreaterThan(0.4)
     one.change(SWAP_ROLES.heading.run - 80)
