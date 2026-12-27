@@ -1,1 +1,256 @@
-/* Mars. `.planet-map[data-planet='mars']`: the map; `.isle[data-planet='mars']`: an island from inside, `[data-land='…']` for one land. */
+/*
+ * Mars (stoa-frontend#859): rust ground under islands with light rims, and what
+ * stands on them. `.planet-map[data-planet='mars']`: the map; `.isle[data-planet='mars']`:
+ * an island from inside, `[data-land='…']` for one land.
+ */
+/* `scenery.tsx`, on the map and inside alike. */
+.planet-map[data-planet='mars'],
+.isle[data-planet='mars'] {
+  --isle-mount: #BD5138;
+  --isle-mount-shade: #823024;
+  --isle-mount-foot: #A34431;
+  --isle-mount-rim: #E08A66;
+  --isle-mount-hole: #4A1B18;
+  --isle-mist: #FBEFE4;
+  --isle-mist-shade: #E3C4B4;
+  --isle-cliff: #C4573B;
+  --isle-cliff-shade: #8A3527;
+  --isle-cliff-layer: #DB7B58;
+  --isle-cliff-top: #EDAA80;
+  --isle-gorge: #4A1D1A;
+  --isle-gorge-layer: #6B2C25;
+  --isle-plank: #F3DEBD;
+  --isle-plank-shade: #A47B5B;
+  --isle-rope: #FFF1DA;
+  --isle-rope-far: #C9A98C;
+  --isle-post: #6B4632;
+  --isle-dome: #A9D3D6;
+  --isle-dome-shade: #6FA6B4;
+  --isle-dome-glint: #F1FAFA;
+  --isle-soil: #7A4334;
+  --isle-door: #3C6E8C;
+  --isle-leaf: #5E9468;
+  --isle-leaf-shade: #3F6E50;
+  --isle-stalk: #6B4632;
+  --isle-tyre: #3B3436;
+  --isle-tyre-far: #292427;
+  --isle-strut: #8E8478;
+  --isle-track: #8A3C26;
+  --isle-panel: #3C6E9C;
+  --isle-panel-shade: #274E73;
+  --isle-panel-line: #8DB4D0;
+  --isle-lens: #22394F;
+  --isle-bowl: #B9AE9C;
+  --isle-bowl-light: #DDD3C0;
+  --isle-sand: #EBA073;
+  --isle-sand-shade: #B25A38;
+}
+
+.planet-map[data-planet='mars'] {
+  --isle-olympus-rim: #F9DFC6;
+  --isle-olympus-top: #DDA782;
+  --isle-olympus-wall: #AF6A4C;
+  --isle-olympus-layer: #C17F5F;
+  --isle-olympus-shade: #6B3428;
+
+  --isle-canyon-rim: #FBD9BC;
+  --isle-canyon-top: #D58C66;
+  --isle-canyon-wall: #A95C42;
+  --isle-canyon-layer: #BD7154;
+  --isle-canyon-shade: #662E24;
+
+  --isle-domes-rim: #F6DAD0;
+  --isle-domes-top: #C99385;
+  --isle-domes-wall: #99604F;
+  --isle-domes-layer: #AC7463;
+  --isle-domes-shade: #5C3230;
+
+  --isle-rover-rim: #FFD9B8;
+  --isle-rover-top: #D07C55;
+  --isle-rover-wall: #A8512F;
+  --isle-rover-layer: #BC663F;
+  --isle-rover-shade: #66291C;
+
+  --isle-dish-rim: #EFD6D6;
+  --isle-dish-top: #B78A8C;
+  --isle-dish-wall: #87595D;
+  --isle-dish-layer: #9A6C6E;
+  --isle-dish-shade: #4F2F38;
+
+  --isle-moon: #A58672;
+  --isle-moon-dim: #6F5648;
+  --isle-moon-crater: #7A5F50;
+  --isle-moon-rim: #C4A892;
+
+  --isle-cast: #48201B;
+  --isle-halo: #BC7A5E;
+
+  --isle-band-1: #A9583F;
+  --isle-band-2: #CB8262;
+  --isle-band-3: #944C38;
+  --isle-band-4: #844030;
+  --isle-band-5: #8D4835;
+  --isle-band-6: #7B3C2D;
+  --isle-band-7: #84432F;
+  --isle-band-8: #713629;
+}
+
+.isle[data-planet='mars'] {
+  --isle-edge: #A9583F;
+  --isle-edge-light: #CB8262;
+  --isle-ground-1: #944C38;
+  --isle-ground-2: #844030;
+  --isle-ground-3: #8D4835;
+  --isle-ground-4: #7B3C2D;
+  --isle-ground-5: #84432F;
+  --isle-ground-6: #713629;
+  --isle-shadow: #48201B;
+
+  /* Its ponds are ice; `hull-dim` is the map's name for the white things' shade. */
+  --isle-water-light: #D6E8EE;
+  --isle-water: #A9CBDA;
+  --isle-water-deep: #7FAAC2;
+  --isle-water-line: #F4F9FB;
+  --isle-hull-dim: #CBBFA8;
+
+  /* What people brought with them. */
+  --isle-cloth: #4F8E92;
+  --isle-cloth-shade: #336468;
+  --isle-crate: #8C9BA0;
+  --isle-crate-shade: #62727A;
+  --isle-ice: #CFE4EC;
+  --isle-ice-shade: #86AEC3;
+}
+
+.isle[data-planet='mars'][data-land='olympus'] {
+  --isle-rim: #F9DFC6;
+  --isle-top: #DDA782;
+  --isle-wall: #AF6A4C;
+  --isle-wall-layer: #C17F5F;
+  --isle-wall-shade: #6B3428;
+  --isle-form: #EBA073;
+  --isle-form-shade: #B25A38;
+  --isle-ripple: #E8BD9D;
+  --isle-road-shade: #A15F45;
+  --isle-dot: #FFF3D6;
+  --isle-next-rim: #C88C6A;
+  --isle-next-side: #864A36;
+  --isle-next-top: #B67354;
+  --isle-rock: #C4573B;
+  --isle-rock-shade: #8A3527;
+  --isle-rock-line: #A74631;
+  --isle-pool-rim: #F1CEB2;
+  --isle-pool-wall: #94543E;
+  --isle-shade: #AF6A4C;
+}
+
+.isle[data-planet='mars'][data-land='canyon'] {
+  --isle-rim: #FBD9BC;
+  --isle-top: #D58C66;
+  --isle-wall: #A95C42;
+  --isle-wall-layer: #BD7154;
+  --isle-wall-shade: #662E24;
+  --isle-form: #EBA073;
+  --isle-form-shade: #B25A38;
+  --isle-ripple: #E4AB88;
+  --isle-road-shade: #9C533C;
+  --isle-dot: #FFF3D6;
+  --isle-next-rim: #C17656;
+  --isle-next-side: #814030;
+  --isle-next-top: #B06347;
+  --isle-rock: #C4573B;
+  --isle-rock-shade: #8A3527;
+  --isle-rock-line: #A74631;
+  --isle-pool-rim: #F0C2A2;
+  --isle-pool-wall: #8E4A36;
+  --isle-shade: #A95C42;
+}
+
+.isle[data-planet='mars'][data-land='domes'] {
+  --isle-rim: #F6DAD0;
+  --isle-top: #C99385;
+  --isle-wall: #99604F;
+  --isle-wall-layer: #AC7463;
+  --isle-wall-shade: #5C3230;
+  --isle-form: #EBA073;
+  --isle-form-shade: #B25A38;
+  --isle-ripple: #DBAFA3;
+  --isle-road-shade: #8D5749;
+  --isle-dot: #FFF3D6;
+  --isle-next-rim: #B37C6D;
+  --isle-next-side: #74443C;
+  --isle-next-top: #A06857;
+  --isle-rock: #C4573B;
+  --isle-rock-shade: #8A3527;
+  --isle-rock-line: #A74631;
+  --isle-pool-rim: #E8C5BA;
+  --isle-pool-wall: #814E43;
+  --isle-shade: #99604F;
+}
+
+.isle[data-planet='mars'][data-land='rover'] {
+  --isle-rim: #FFD9B8;
+  --isle-top: #D07C55;
+  --isle-wall: #A8512F;
+  --isle-wall-layer: #BC663F;
+  --isle-wall-shade: #66291C;
+  --isle-form: #EBA073;
+  --isle-form-shade: #B25A38;
+  --isle-ripple: #E3A17D;
+  --isle-road-shade: #9B492B;
+  --isle-dot: #FFF3D6;
+  --isle-next-rim: #BE6944;
+  --isle-next-side: #803924;
+  --isle-next-top: #AE5735;
+  --isle-rock: #C4573B;
+  --isle-rock-shade: #8A3527;
+  --isle-rock-line: #A74631;
+  --isle-pool-rim: #F1BD9A;
+  --isle-pool-wall: #8E4127;
+  --isle-shade: #A8512F;
+}
+
+.isle[data-planet='mars'][data-land='dish'] {
+  --isle-rim: #EFD6D6;
+  --isle-top: #B78A8C;
+  --isle-wall: #87595D;
+  --isle-wall-layer: #9A6C6E;
+  --isle-wall-shade: #4F2F38;
+  --isle-form: #EBA073;
+  --isle-form-shade: #B25A38;
+  --isle-ripple: #CDA8AA;
+  --isle-road-shade: #7C5156;
+  --isle-dot: #FFF3D6;
+  --isle-next-rim: #A17477;
+  --isle-next-side: #654047;
+  --isle-next-top: #8E6064;
+  --isle-rock: #C4573B;
+  --isle-rock-shade: #8A3527;
+  --isle-rock-line: #A74631;
+  --isle-pool-rim: #DEBFC0;
+  --isle-pool-wall: #71484E;
+  --isle-shade: #87595D;
+}
+
+.isle[data-planet='mars'][data-land='moon'] {
+  --isle-rim: #C4A892;
+  --isle-top: #8F7362;
+  --isle-wall: #6A5245;
+  --isle-wall-layer: #7A6051;
+  --isle-wall-shade: #40312B;
+  --isle-form: #A58672;
+  --isle-form-shade: #5F493E;
+  --isle-form-light: #B3937E;
+  --isle-ripple: #A48875;
+  --isle-road-shade: #624B40;
+  --isle-dot: #FFF3D6;
+  --isle-next-rim: #7E6455;
+  --isle-next-side: #513E35;
+  --isle-next-top: #705749;
+  --isle-rock: #A58672;
+  --isle-rock-shade: #5F493E;
+  --isle-rock-line: #826858;
+  --isle-pool-rim: #B49884;
+  --isle-pool-wall: #59453B;
+  --isle-shade: #6A5245;
+}
