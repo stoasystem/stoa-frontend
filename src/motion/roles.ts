@@ -249,6 +249,14 @@ export const ROUTE_MARK_ROLES = {
 
 export type RouteMarkRole = keyof typeof ROUTE_MARK_ROLES
 
+/** The ground under what is chosen of several, going from the last to the next (`MotionMark`). */
+export const MARK_ROLES = {
+  /** As one of a row of buttons is pressed: there as what it chose can be read. */
+  choice: { pace: 0.0185 },
+} as const satisfies Record<string, Pick<Spring, 'pace'>>
+
+export type MarkRole = keyof typeof MARK_ROLES
+
 /**
  * One out of a row filling the view, pulled sideways (`pull.ts`): back to its
  * place, or on to the one beside it.

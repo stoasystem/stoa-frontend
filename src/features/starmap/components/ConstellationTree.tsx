@@ -55,7 +55,7 @@ import { GALAXY_COLOURS, type Rgb } from '@/features/starmap/view/semanticZoom'
 import type { SupportedLanguage } from '@/i18n/languages'
 import { normalSubjectId } from '@/lib/subjects'
 import { cn } from '@/lib/utils'
-import { MotionTurn, settledBox } from '@/motion'
+import { MotionTurn, orderOf, settledBox } from '@/motion'
 
 /** 布局参数，CSS px。 */
 export const TREE = {
@@ -426,6 +426,18 @@ export function ConstellationTree({
   }
   const route = allRoutes.find((one) => one.id === shown?.routeId) ?? allRoutes[0] ?? null
   const routeId = route?.id ?? null
+  // What the tree shows, for `MotionTurn`: a subject's routes stand side by side as their buttons do, and so do the subjects.
+  // With both another it goes the subject's way. The first place the view settles on, just come here, is where the tree is: no motion.
+  const [turn, setTurn] = useState<{ id: string; subjectId: string; routeId: string | null; stoodOn: string | null; order: readonly string[] }>({ id: '', subjectId, routeId, stoodOn, order: [] })
+  if ((shown === null || shown.subjectId === subjectId) && (turn.subjectId !== subjectId || turn.routeId !== routeId || turn.stoodOn !== stoodOn)) {
+    const id = `${subjectId}:${routeId ?? ''}`
+    const sameSubject = turn.subjectId === subjectId
+    const settled = sameSubject && (turn.routeId === null || (turn.stoodOn === null && stoodOn !== null && !shown?.chosen))
+    const at = (list: readonly string[] | undefined, one: string | null) => (one === null ? -1 : (list?.indexOf(one) ?? -1))
+    const [from, to] = sameSubject ? [turn.routeId, routeId].map((one) => at(allRoutes.map((each) => each.id), one)) : [turn.subjectId, subjectId].map((one) => at(order, one))
+    const changed = !settled && (!sameSubject || turn.routeId !== routeId)
+    setTurn({ subjectId, routeId, stoodOn, id: changed ? id : turn.id, order: changed ? orderOf(turn.id, id, from < 0 || to < 0 || from === to ? 0 : to > from ? 1 : -1) : turn.order })
+  }
   /** What a constellation straight needs, by the table; of a horizon chapter, its constellations. Also across routes. */
   const needsOf = useCallback(
     (id: string): readonly string[] => {
@@ -968,7 +980,7 @@ export function ConstellationTree({
     return { id: folded ? FOUNDATIONS : id, ...at, r, size: Math.min(r * 1.2, (sky.height - at.y) / GLOW_REACH) }
   }
   const coveredAgain = useRef<number | undefined>(undefined)
-  // On its way in from another subject no planet is where it belongs yet: whoever waits for one looks again once it is.
+  // On its way in from another subject or route no planet is where it belongs yet: whoever waits for one looks again once it is.
   const moved = useRef(onMoved)
   useLayoutEffect(() => {
     moved.current = onMoved
@@ -1101,7 +1113,7 @@ export function ConstellationTree({
   )
   return (
     <>
-    {/* Another subject: its buttons and its tree go sideways as one, the last one's out the other way. What belongs to neither, the sky behind and Murmi's lighthouses, stays. */}
+    {/* Another subject: its buttons and its tree go sideways as one, the last one's out the other way. What belongs to neither, the sky behind and Murmi's lighthouses, stays. For another route of the subject the buttons stay too. */}
     <MotionTurn id={subjectId} role="signs" order={order} className={cn('pointer-events-none absolute inset-0', wide ? 'z-[21]' : 'z-10')} data-tree-turn>
     {barRows.length > 0 && (
       <RouteBar rows={barRows} label={t('tree.routes', { subject: subjectName })} shown={routeId} wide={wide} top={barTop} announce={t('tree.routeShown', { route: routeName(routeId), count: route?.regionIds.length ?? 0 })} subjectId={subjectId} onShow={showRoute} />
@@ -1117,7 +1129,7 @@ export function ConstellationTree({
         if (picked && !(event.target as Element).closest('button, a, [role="dialog"], [data-tree-card]')) setPicked(null)
       }}
     >
-      <MotionTurn id={subjectId} role="signs" order={order} onMoving={onTurning} className="absolute inset-0" data-tree-turn>
+      <MotionTurn id={turn.id} role="signs" order={turn.order} onMoving={onTurning} className="absolute inset-0" data-tree-turn>
       <div
         ref={scroller}
         data-tree-scroll

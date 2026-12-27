@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Sparkle } from '@/features/starmap/lighthouse/LighthousePanel'
 import { cn } from '@/lib/utils'
+import { MotionMark, MotionSwap } from '@/motion'
 
 /** A route as its button has it. */
 export type RouteButton = {
@@ -111,6 +112,29 @@ export function RouteBar({ rows, label, shown, wide, top, subjectId, announce, o
     before.current = { subjectId, shown }
   }, [subjectId, shown, announce])
   const side = wide ? ROUTE_BAR.wide : ROUTE_BAR.phone
+  const first = rows[0]
+  const order = first?.buttons.map((button) => button.id)
+  const routeOn = shown ?? ''
+  const ons = (row: RouteBarRow) =>
+    row.on.map((one) => (
+      <button
+        key={`${one.from}:${one.id}`}
+        type="button"
+        {...{ [one.from ? 'data-route-comes-from' : 'data-route-goes-on']: one.id }}
+        aria-label={t(`${wayKey(one)}Label`, { names: one.lighthouses.join(', '), route: one.name })}
+        onClick={(event) => {
+          // This one goes with the route it is said on: the focus goes to the button of the one now shown.
+          event.currentTarget.closest('[data-route-bar]')?.querySelector<HTMLElement>(`[data-route="${CSS.escape(one.id)}"]`)?.focus({ preventScroll: true })
+          onShow(one.id)
+        }}
+        className="starmap-flat pointer-events-auto flex h-11 cursor-pointer items-center gap-1.5 rounded-[var(--corner-pill)] px-3.5 t-meta whitespace-nowrap text-[color:var(--starmap-ice)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        {one.from && <ChevronLeft aria-hidden="true" className="size-3.5 shrink-0" />}
+        <Sparkle size={12} />
+        {t(wayKey(one), { route: one.name })}
+        {!one.from && <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />}
+      </button>
+    ))
   return (
     <div
       // On wide over the map's header (z-20), whose empty stretch reaches down here and would take the clicks; on a phone under it, for the subjects open down over the buttons.
@@ -121,57 +145,53 @@ export function RouteBar({ rows, label, shown, wide, top, subjectId, announce, o
       className={cn('pointer-events-none absolute flex flex-col', wide ? 'z-[21]' : 'z-10')}
       style={{ top, left: side.left, right: side.right, gap: ROUTE_BAR.under }}
     >
-      {rows.map((row, i) => (
-        <div key={i} className="flex items-center" style={{ height: rowHeight(row), gap: ROUTE_BAR.gap }}>
-          {row.buttons.length > 0 && (
-            <div className={cn('starmap-flat pointer-events-auto p-[3px]', row.lines === 1 ? 'flex rounded-[var(--corner-pill)]' : 'grid grid-cols-2 rounded-[25px]', !wide && 'w-full')}>
-              {row.buttons.map((button) => {
-                const here = button.id === shown
-                const notes = [button.next && t('tree.routeNext'), button.lighthouse && t('tree.routeLighthouse')].filter(Boolean)
-                return (
-                  <button
-                    key={button.id}
-                    type="button"
-                    data-route={button.id}
-                    aria-pressed={here}
-                    aria-label={[button.name, ...notes].join('. ')}
-                    onClick={() => onShow(button.id)}
-                    style={{ height: row.lines === 1 ? ROUTE_BAR.line : ROUTE_BAR.lines }}
-                    className={cn(
-                      row.lines === 1 && 'before:absolute before:inset-x-0 before:-inset-y-[3px]',
-                      'relative flex cursor-pointer items-center justify-center gap-1.5 rounded-[var(--corner-pill)] border-0 bg-transparent px-3.5 t-meta leading-[15px] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring',
-                      here ? 'bg-[color:var(--shell136-chip)] font-semibold text-type-primary' : 'text-type-secondary hover:text-type-primary',
-                    )}
-                  >
-                    {button.next && <NextMark />}
-                    <span className={row.lines === 1 ? 'whitespace-nowrap' : 'text-balance'}>{button.name}</span>
-                    {button.lighthouse && <Sparkle size={12} />}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-          {row.on.map((one) => (
-            <button
-              key={`${one.from}:${one.id}`}
-              type="button"
-              {...{ [one.from ? 'data-route-comes-from' : 'data-route-goes-on']: one.id }}
-              aria-label={t(`${wayKey(one)}Label`, { names: one.lighthouses.join(', '), route: one.name })}
-              onClick={(event) => {
-                // This one goes with the route it is said on: the focus goes to the button of the one now shown.
-                event.currentTarget.closest('[data-route-bar]')?.querySelector<HTMLElement>(`[data-route="${CSS.escape(one.id)}"]`)?.focus({ preventScroll: true })
-                onShow(one.id)
-              }}
-              className="starmap-flat pointer-events-auto flex h-11 cursor-pointer items-center gap-1.5 rounded-[var(--corner-pill)] px-3.5 t-meta whitespace-nowrap text-[color:var(--starmap-ice)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              {one.from && <ChevronLeft aria-hidden="true" className="size-3.5 shrink-0" />}
-              <Sparkle size={12} />
-              {t(wayKey(one), { route: one.name })}
-              {!one.from && <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />}
-            </button>
-          ))}
+      {first && (
+        <div className="flex items-center" style={{ height: rowHeight(first), gap: ROUTE_BAR.gap }}>
+          <div className={cn('starmap-flat pointer-events-auto relative p-[3px]', first.lines === 1 ? 'flex rounded-[var(--corner-pill)]' : 'grid grid-cols-2 rounded-[25px]', !wide && 'w-full')}>
+            {/* Under the one shown: it goes from the last to that. Another subject has another bar. */}
+            <MotionMark key={subjectId} at={shown} find={(bar) => bar.querySelector('[aria-pressed="true"]')} className="rounded-[var(--corner-pill)] bg-[color:var(--shell136-chip)]" />
+            {first.buttons.map((button) => {
+              const here = button.id === shown
+              const notes = [button.next && t('tree.routeNext'), button.lighthouse && t('tree.routeLighthouse')].filter(Boolean)
+              return (
+                <button
+                  key={button.id}
+                  type="button"
+                  data-route={button.id}
+                  aria-pressed={here}
+                  aria-label={[button.name, ...notes].join('. ')}
+                  onClick={() => onShow(button.id)}
+                  style={{ height: first.lines === 1 ? ROUTE_BAR.line : ROUTE_BAR.lines }}
+                  className={cn(
+                    first.lines === 1 && 'before:absolute before:inset-x-0 before:-inset-y-[3px]',
+                    'relative flex cursor-pointer items-center justify-center gap-1.5 rounded-[var(--corner-pill)] border-0 bg-transparent px-3.5 t-meta leading-[15px] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring',
+                    'transition-[color,font-weight] duration-[var(--motion-press)] motion-reduce:transition-none',
+                    here ? 'font-semibold text-type-primary' : 'text-type-secondary hover:text-type-primary',
+                  )}
+                >
+                  {button.next && <NextMark />}
+                  {/* As wide as its bold words from the first: the others do not move as it is chosen. */}
+                  <span data-name={first.lines === 1 ? button.name : undefined} className={first.lines === 1 ? 'grid whitespace-nowrap after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-name)]' : 'text-balance'}>{button.name}</span>
+                  {button.lighthouse && <Sparkle size={12} />}
+                </button>
+              )
+            })}
+          </div>
+          <div className={cn('relative', first.on.length === 0 && '-ml-2')}>
+            <MotionSwap key={subjectId} id={routeOn} role="heading" order={order} className="flex items-center gap-2">{ons(first)}</MotionSwap>
+          </div>
         </div>
-      ))}
+      )}
+      {/* What is said of the route shown goes with it; the buttons stay. */}
+      <div className="relative">
+        <MotionSwap key={subjectId} id={routeOn} role="heading" order={order} className="flex flex-col gap-1.5">
+          {rows.slice(1).map((row, i) => (
+            <div key={i} className="flex items-center" style={{ height: rowHeight(row), gap: ROUTE_BAR.gap }}>
+              {ons(row)}
+            </div>
+          ))}
+        </MotionSwap>
+      </div>
       <p role="status" aria-live="polite" className="sr-only" data-route-announce>
         {said}
       </p>
