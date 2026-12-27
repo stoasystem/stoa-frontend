@@ -10,17 +10,17 @@ import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ChapterView } from '@/features/chapter/ChapterView'
-import { useStarFlight } from '@/features/chapter/flight/useStarFlight'
 import type { Chapter, ChapterLesson, ChapterQuery } from '@/features/chapter/useChapter'
+import { KINDS } from '@/features/starmap/planetMap/planets/kinds'
+import { surfacePlanetOf } from '@/features/starmap/surface/themes'
 import i18n from '@/i18n'
 import { useAuthStore } from '@/store/authStore'
 
-const state = vi.hoisted(() => ({ query: null as unknown, sky: undefined as unknown, start: vi.fn() }))
+const state = vi.hoisted(() => ({ query: null as unknown, sky: undefined as unknown }))
 vi.mock('@/layouts/AppLayout', () => ({ AppLayout: ({ children }: { children: ReactNode }) => <main>{children}</main> }))
 vi.mock('@/features/ask/AskHost', () => ({ AskHost: ({ children }: { children: ReactNode }) => <div data-ask>{children}</div> }))
 vi.mock('@/features/chapter/useChapter', async (original) => ({ ...(await original<object>()), useChapter: () => state.query }))
 vi.mock('@/hooks/practice/useKnowledgeMapQuery', () => ({ useKnowledgeMapQuery: () => ({ data: state.sky }) }))
-vi.mock('@/motion', async (original) => ({ ...(await original<object>()), usePassage: () => ({ running: false, start: state.start, endAt: () => null, turn: vi.fn() }) }))
 
 const UNIT = 'zahlen-zahlenraum-bis-20'
 
@@ -169,6 +169,18 @@ describe('an island from inside', () => {
     expect(document.querySelector('[data-land]')).toHaveAttribute('data-planet', planet)
     expect(document.querySelector('.chapter-page')).toBeNull()
   })
+
+  it('stands on a land of its own subject’s planet, in the table of constellations or not', () => {
+    for (const unitId of [UNIT, 'not-in-the-table']) {
+      for (const subjectId of ['math', 'english', 'german', 'physics']) {
+        open(ready(chapter(['current'], { unitId, subjectId })))
+        const land = document.querySelector<HTMLElement>('[data-land]')!.dataset
+        expect(land.planet).toBe(surfacePlanetOf(subjectId))
+        expect([...KINDS[surfacePlanetOf(subjectId)], 'moon']).toContain(land.land)
+        cleanup()
+      }
+    }
+  })
 })
 
 describe('coming back to an island', () => {
@@ -197,29 +209,5 @@ describe('coming back to an island', () => {
       width.mockRestore()
       Reflect.deleteProperty(Element.prototype, 'animate')
     }
-  })
-})
-
-describe('the flight of a star into its chapter', () => {
-  function Link({ unitId }: { unitId: string }) {
-    const flight = useStarFlight()
-    return <button onClick={flight(unitId)}>go</button>
-  }
-  const press = async (path: string, unitId: string) => {
-    render(
-      <MemoryRouter initialEntries={[path]}>
-        <Link unitId={unitId} />
-      </MemoryRouter>,
-    )
-    await userEvent.click(screen.getByRole('button', { name: 'go' }))
-  }
-
-  it('does not fly to an island, whether the table or only the map knows its subject', async () => {
-    await press('/map/math/math-counting-to-1000', UNIT)
-    cleanup()
-    await press('/map/math/fractions', 'not-in-the-table')
-    cleanup()
-    await press('/map/physics/waves', 'not-in-the-table')
-    expect(state.start).not.toHaveBeenCalled()
   })
 })

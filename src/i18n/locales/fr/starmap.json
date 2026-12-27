@@ -738,14 +738,6 @@
   },
   "ground": {
     "anywhere": "Ces sujets ne dépendent pas les uns des autres. Commence où tu veux.",
-    "legend": {
-      "places": "Chaque lieu est un sujet. Murmi se tient là où tu continues.",
-      "gold": "L’or, c’est ce que tu as appris : couche par couche, leçon par leçon.",
-      "road": "Une route sur la terre : le lieu suivant s’appuie sur celui-ci.",
-      "sea": "Des points sur l’eau : un nouveau sujet. L’ordre n’est qu’une suggestion.",
-      "free": "Tu peux ouvrir n’importe quel lieu, quand tu veux.",
-      "keys": "Clavier : Tab et les flèches vont d’un lieu à l’autre, Entrée l’ouvre."
-    },
     "map": {
       "buildsOn": "s’appuie sur {{name}}",
       "chosen": "fiche ouverte",

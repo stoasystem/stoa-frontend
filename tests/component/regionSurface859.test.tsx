@@ -74,10 +74,10 @@ describe('地面读到的星座', () => {
 })
 
 describe('地面让出的边', () => {
-  const parts = { header: 150, card: 384, nav: 128, bottomInset: 80, guide: null }
+  const parts = { header: 150, card: 384, bottomInset: 80, guide: null }
   it('宽屏让出星卡一列；手机不让右边，底下让出收着的面板', () => {
-    expect(groundReserve({ ...parts, wide: true })).toEqual({ top: 162, right: 396, bottom: 140 })
-    const phone = groundReserve({ ...parts, wide: false, card: 0, nav: 0 })
+    expect(groundReserve({ ...parts, wide: true })).toEqual({ top: 162, right: 396, bottom: 92 })
+    const phone = groundReserve({ ...parts, wide: false, card: 0 })
     expect(phone.right).toBe(0)
     expect(phone.bottom).toBeGreaterThanOrEqual(80 + SHEET.clearancePx)
   })
@@ -262,8 +262,8 @@ describe('星座页上的地面', () => {
   })
 
   it('新文案四种语言都有', () => {
-    const all = [de, en, fr, it_].map(({ ground }) => [ground.anywhere, ...Object.values(ground.legend), ground.map.buildsOn, ground.map.chosen, ground.map.backToMurmi, ...Object.values(ground.map.legend)])
-    for (const words of all) expect(words).toHaveLength(16)
-    expect(new Set(all.flat()).size).toBe(64)
+    const all = [de, en, fr, it_].map(({ ground }) => [ground.anywhere, ground.map.buildsOn, ground.map.chosen, ground.map.backToMurmi, ...Object.values(ground.map.legend)])
+    for (const words of all) expect(words).toHaveLength(10)
+    expect(new Set(all.flat()).size).toBe(40)
   })
 })

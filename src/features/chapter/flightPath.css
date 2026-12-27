@@ -1,5 +1,5 @@
 /*
- * The route a chapter is (card 136): a column of stops on a phone, a climb
+ * The route a small star's practice sets are (card 136): a column of stops on a phone, a climb
  * from stop to stop towards the star on a wide screen.
  */
 .flight {
@@ -205,9 +205,8 @@
 }
 
 /*
- * The chapter page's blocks (the way back and the heading, Murmi's line and
- * the stars to learn first, the route) a section apart: 24 on a phone, 32 on
- * a wide screen. Inside a group it stays tight (8). Fixed tokens, nothing
+ * The page's blocks (the way back and the heading, Murmi's line, the route) a
+ * section apart: 24 on a phone, 32 on a wide screen. Inside a group it stays tight (8). Fixed tokens, nothing
  * from the viewport or the container's width, so no zoom or width closes them.
  */
 .chapter-page {
@@ -222,69 +221,8 @@
 }
 
 .chapter-head {
-  /* As wide as the route, and asked the same question: is there room to climb. */
-  container-type: inline-size;
   display: flex;
   min-width: 0;
   flex-direction: column;
   gap: var(--space-8);
-}
-
-/*
- * The star in the heading: over the route's own column of stops, its middle on
- * the title's first line, the words beside it. A route that climbs ends in the
- * same star, large, so there it is not said twice -- but on a window too low to
- * show that end at once.
- */
-.chapter-title {
-  --chapter-star: 44px;
-  display: grid;
-  grid-template-columns: var(--constellation-gutter) minmax(0, 1fr);
-  column-gap: var(--space-4);
-}
-
-.chapter-title-star {
-  width: var(--chapter-star);
-  height: var(--chapter-star);
-  justify-self: center;
-  margin-top: calc(var(--type-eyebrow-line) + var(--space-8) + (var(--type-display-line) - var(--chapter-star)) / 2);
-}
-
-@container (min-width: 900px) {
-  .chapter-title[data-chapter-title='climb'] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .chapter-title[data-chapter-title='climb'] > .chapter-title-star {
-    display: none;
-  }
-}
-
-@media (max-height: 33rem) {
-  .chapter-title.chapter-title {
-    grid-template-columns: var(--constellation-gutter) minmax(0, 1fr);
-  }
-
-  .chapter-title.chapter-title > .chapter-title-star.chapter-title-star {
-    display: block;
-  }
-}
-
-.chapter-standing {
-  column-gap: var(--space-32);
-  row-gap: var(--chapter-section);
-}
-
-/* Which stars to learn first: one light capsule beside Murmi's line, wrapping on a phone. */
-.chapter-first-learn {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--space-12);
-  max-width: 100%;
-  padding: 0 var(--space-12) 0 var(--space-16);
-  border: var(--constellation-hairline) solid var(--constellation-card-edge);
-  border-radius: var(--r-control);
-  background: var(--sky-2);
-  box-shadow: var(--constellation-cast);
 }

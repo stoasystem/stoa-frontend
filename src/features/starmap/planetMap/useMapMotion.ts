@@ -1,5 +1,5 @@
 /*
- * What moves on Saturn's map (stoa-frontend#859), all of it played by
+ * What moves on a planet's map (stoa-frontend#859), all of it played by
  * `src/motion`: the sea, the clouds and the rocket while their
  * island is on screen, and the rocket's flight once a place has been learned.
  */

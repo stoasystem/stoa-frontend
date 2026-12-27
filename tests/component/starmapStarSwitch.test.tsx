@@ -136,14 +136,6 @@ describe('the ring round the chosen star', () => {
     expect(s.marks()).toEqual([])
   })
 
-  it('in the picture for the way into a chapter it is where it was going', () => {
-    const s = sky()
-    s.choose(2)
-    s.clock.advance(100)
-    s.engine.drawWithout(s.units[2])
-    expect(s.marks()).toMatchObject([{ at: null, goal: s.stops[2], seen: 1 }])
-  })
-
   it('reduced motion: simply there', () => {
     const s = sky({ reducedMotion: true })
     s.choose(3)

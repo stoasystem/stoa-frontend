@@ -142,7 +142,6 @@ describe('only the big moments move', () => {
     const moving = murmis.filter(({ tag }) => /\banimated\b/.test(tag)).map(({ file }) => file)
     expect([...new Set(moving)].sort()).toEqual([
       'components/brand/MurmiSays.tsx',
-      'features/chapter/ChapterView.tsx',
       'features/chapter/LessonStage.tsx',
       'features/chapter/island/IslandScene.tsx',
       'features/starmap/components/MurmiBubble.tsx',

@@ -1,34 +1,17 @@
 /*
  * `/chapter/:unitId`: a knowledge point's chapter, its lessons in order and
- * how far the student is (#13 point 1, #50 point 1).
- *
- * The chapter stays on the sky, like the stage it leads to ("practice stays
- * on the planet"), and is the route flown to the star (card 136): the lessons
- * are stops on the way, the star is the end of it, and the one lit button
- * sits on the stop to go on from. Murmi says in one line what is left; the
- * subject's planet hangs far off behind. Opened from a star, that star flies
- * in and becomes the route's end, or the star in the heading (`flight/`).
- *
- * A lesson open to the student and not done yet also offers 「跳过这一课」
- * beside its row: the short quiz that tests out of it (`quiz.ts`); a lesson
- * done offers none (#81). Nothing is locked (ADR 0004): a point some of whose
- * prerequisites are not lit yet says which to learn first, each a link to its
- * star, and opens like any other.
- *
- * Lit is the star map's word, not the lessons' (#342): every lesson done is
- * not a lit point when some were passed by a quiz, so the card says what the
- * sky says, and only lessons when the sky cannot be read.
+ * how far the student is (#13 point 1, #50 point 1). The chapter is an island
+ * (#859, `island/IslandPage`). Nothing is locked (ADR 0004), and lit is the
+ * star map's word, not the lessons' (#342).
  *
  * `?skill=` opens one small star of the point instead (#501): its practice
- * sets in order, stage by stage, the one to do now lit, what it asks to be
- * learned first beside them -- and the sets open all the same (ADR 0004).
- * A small star the point does not have, or one with no practice sets of its
- * own (a ZAP skill), leaves the whole chapter.
- *
- * A point whose subject lands on Saturn is an island instead (#859,
- * `island/IslandPage`); its small stars' pages are still this one.
+ * sets in order, stage by stage, on the sky as the route flown to it (card
+ * 136), the one to do now lit, what it asks to be learned first beside them
+ * -- and the sets open all the same (ADR 0004). A small star the point does
+ * not have, or one with no practice sets of its own (a ZAP skill), leaves the
+ * whole chapter.
  */
-import { useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
@@ -36,15 +19,10 @@ import { Murmi } from '@/components/brand/Murmi'
 import { Fraction } from '@/components/common/Numerals'
 import { Button } from '@/components/base'
 import { CARD_BUTTON, CARD_BUTTON_CSS, CARD_BUTTON_VARS, cardButtonWidth, ICON, M3_COMMON_BUTTON, OPTICAL_PAD_TOP } from '@/components/base/sizes'
-import { CLIMB_MAX_STOPS, ConstellationPath } from '@/features/chapter/ConstellationPath'
+import { ConstellationPath } from '@/features/chapter/ConstellationPath'
 import { backToCard } from '@/features/chapter/chapterFrom'
-import { ChapterStar } from '@/features/chapter/ChapterStar'
-import { CHAPTER_PAGE } from '@/features/chapter/flight/flight'
-import { chapterPath, isOpenLesson, nextLessonOf, SKILL_PARAM, useChapter, type Chapter } from '@/features/chapter/useChapter'
+import { CHAPTER_PAGE, chapterPath, isOpenLesson, nextLessonOf, SKILL_PARAM, useChapter, type Chapter } from '@/features/chapter/useChapter'
 import { IslandPage } from '@/features/chapter/island/IslandPage'
-import { isIsland } from '@/features/chapter/island/lands'
-import { standingOf } from '@/features/chapter/standing'
-import { useChapterIntro } from '@/features/chapter/useChapterIntro'
 import { wayBackOf } from '@/features/chapter/wayBack'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import { planetOf } from '@/features/solarSystem/subjectPlanet'
@@ -55,7 +33,7 @@ import { useKnowledgeMapQuery } from '@/hooks/practice/useKnowledgeMapQuery'
 import { placeOfStar } from '@/hooks/practice/useKnowledgeMapStars'
 import { pathForTarget } from '@/features/starmap/view/layers'
 import { regionOfUnit } from '@/features/starmap/constellation/regions'
-import { usePassage, usePassagePage } from '@/motion'
+import { usePassagePage } from '@/motion'
 import { AppLayout } from '@/layouts/AppLayout'
 
 
@@ -188,18 +166,12 @@ const plainOnSky =
  */
 function WayBack({ chapter }: { chapter?: Pick<Chapter, 'unitId' | 'subjectId' | 'topicId' | 'star'> }) {
   const { t, i18n } = useTranslation('chapter')
-  const passage = usePassage()
   const { state } = useLocation()
   const sky = useKnowledgeMapQuery().data
   const back = chapter ? wayBackOf(chapter, sky, i18n.resolvedLanguage ?? i18n.language) : null
   const to = backToCard(state, chapter?.star?.state === 'lit') ?? back?.to ?? '/'
-  // Off at the click, not once the map's page is there. A new tab is the link's own.
-  const turnBack = (event: MouseEvent) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    if (passage?.endAt(to) === 0) passage.turn(0)
-  }
   return (
-    <Link to={to} onClick={turnBack} className={plainOnSky} data-chapter-back>
+    <Link to={to} className={plainOnSky} data-chapter-back>
       <ChevronLeft size={18} strokeWidth={ICON.stroke} aria-hidden="true" className="shrink-0" />
       <span className="t-clamp-1 min-w-0" title={back?.name}>
         {back?.name ?? t('chapter.backToMap')}
@@ -222,10 +194,10 @@ export function ChapterView({ unitId }: { unitId: string | undefined }) {
   usePassagePage(CHAPTER_PAGE, page)
   const sky = useKnowledgeMapQuery().data
 
-  // Where the subject is known at all: a point nobody knows says so on today's page.
+  // Where the subject is known at all: a point nobody knows says so on the sky.
   const subjectId =
     query.status === 'ready' ? query.chapter.subjectId : unitId ? (placeOfStar(sky, unitId)?.subjectId ?? regionOfUnit(unitId)?.subjectId) : undefined
-  if (!(query.status === 'ready' ? ofSkill : skillId) && isIsland(subjectId)) return <IslandPage unitId={unitId} query={query} />
+  if (!(query.status === 'ready' ? ofSkill : skillId) && subjectId !== undefined) return <IslandPage unitId={unitId} query={query} />
 
   return (
     <AppLayout surface="sky">
@@ -233,16 +205,10 @@ export function ChapterView({ unitId }: { unitId: string | undefined }) {
         {/* Its blocks a section apart, 24 on a phone and 32 wide (`.chapter-page`, flightPath.css). */}
         <div
           ref={page}
-          data-chapter-state={query.status === 'ready' && skillId ? 'skill' : query.status}
+          data-chapter-state={query.status === 'ready' ? 'skill' : query.status}
           className="chapter-page relative isolate mx-auto flex w-full max-w-[var(--constellation-page)] flex-col"
         >
-          {query.status !== 'ready' ? (
-            <ChapterState query={query} />
-          ) : ofSkill ? (
-            <SkillBody chapter={query.chapter} skill={ofSkill} />
-          ) : (
-            <ChapterBody chapter={query.chapter} />
-          )}
+          {query.status !== 'ready' ? <ChapterState query={query} /> : ofSkill && <SkillBody chapter={query.chapter} skill={ofSkill} />}
         </div>
       </div>
     </AppLayout>
@@ -278,117 +244,6 @@ function ChapterState({ query }: { query: Exclude<ReturnType<typeof useChapter>,
             {t('chapter.missing')}
           </p>
         </div>
-      )}
-    </>
-  )
-}
-
-function ChapterBody({ chapter }: { chapter: Chapter }) {
-  const { t } = useTranslation('chapter')
-  const next = chapter.lessons.find((lesson) => lesson.id === chapter.nextLessonId)
-  const allDone = chapter.total > 0 && chapter.done >= chapter.total
-  const first = chapter.lessons[0]
-  const primary = next
-    ? {
-        to: chapterPath(chapter.unitId, next.id),
-        label: t(chapter.done > 0 ? 'chapter.continue' : 'chapter.start', { title: next.title }),
-        short: t(chapter.done > 0 ? 'route136.continue' : 'route136.start'),
-      }
-    : allDone && first
-      ? { to: chapterPath(chapter.unitId, first.id), label: t('chapter.again'), short: t('chapter.again') }
-      : null
-  const percent = chapter.total > 0 ? Math.round((chapter.done / chapter.total) * 100) : 0
-  const progress = chapter.total ? chapter.done / chapter.total : 0
-  const climbs = chapter.lessons.length > 0 && chapter.lessons.length <= CLIMB_MAX_STOPS
-  const lessonsLabel = t('chapter.lessons', { done: chapter.done, total: chapter.total })
-  const remaining = Math.max(0, chapter.total - chapter.done)
-  const star = chapter.star
-  const lit = star?.state === 'lit'
-  const standing = standingOf(t, chapter)
-  const firstLearn = star?.unlitPrerequisites ?? []
-  // The whole chapter: one of Murmi's big moments (#592).
-  const whole = lit || (!star && remaining === 0)
-  // A student's first chapter: Murmi says its line on the stop to go on from instead.
-  const intro = useChapterIntro(Boolean(next) && !lit && chapter.done === 0)
-
-  return (
-    <>
-      <DistantPlanet subjectId={chapter.subjectId} />
-
-      {/* The way back and the heading: one group, tight inside (`.chapter-head`). */}
-      <div className="chapter-head">
-        <WayBack chapter={chapter} />
-        {/* The star stands in the heading wherever it is not at the top of a climb below. */}
-        <header className="chapter-title" data-chapter-title={climbs ? 'climb' : 'column'}>
-          <ChapterStar progress={progress} lit={lit} className="chapter-title-star" data-chapter-star />
-          <RouteHeader
-            title={chapter.title}
-            count={<RouteCount done={chapter.done} total={chapter.total} unit={t('chapter.listLabel')} caption={lessonsLabel} />}
-          />
-        </header>
-      </div>
-
-      {/* What is left, in Murmi's one line. The bar's semantics stay: a screen
-        * reader still hears a progressbar with its value. */}
-      {/* Murmi's line and the stars to learn first: side by side wide, a section apart stacked. */}
-      <div className="chapter-standing flex flex-wrap items-end">
-        {/* On a first chapter Murmi is on the route (`intro`): one Murmi; the bar stays for a screen reader. */}
-        <div className={intro ? 'sr-only' : 'flex items-end gap-2'}>
-          {!intro && <Murmi mood={whole ? 'cheering' : 'watching'} size={56} animated={whole} />}
-          <p
-            role="progressbar"
-            aria-label={t('chapter.progress')}
-            aria-valuetext={lessonsLabel}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percent}
-            className="t-label flight-bubble mb-6 text-type-gold"
-          >
-            {standing}
-          </p>
-        </div>
-
-        {firstLearn.length > 0 && (
-          // One capsule on the bubble's baseline; its stars are links that look it (flightPath.css).
-          <section aria-labelledby="chapter-first-learn" data-chapter-first-learn className="chapter-first-learn">
-            <h2 id="chapter-first-learn" className="t-meta m-0">
-              {t('chapter.firstLearn')}
-            </h2>
-            <ul className="m-0 flex min-w-0 list-none flex-wrap gap-x-3 p-0">
-              {firstLearn.map((before) => (
-                <li key={before.unitId} className="min-w-0">
-                  <Link
-                    to={pathForTarget(before.subjectId, { layer: 'star', nebulaId: before.nebulaId, unitId: before.unitId })}
-                    data-chapter-first-learn-link
-                    className="t-label inline-flex min-h-11 min-w-0 items-center gap-1 text-[color:var(--on-sky-plain)] underline decoration-1 underline-offset-4 hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                  >
-                    <span className="min-w-0">{before.name}</span>
-                    <ChevronRight size={16} strokeWidth={ICON.stroke} aria-hidden="true" className="shrink-0" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </div>
-
-      {chapter.lessons.length === 0 ? (
-        <p className="t-body m-0">{t('chapter.empty')}</p>
-      ) : (
-        <ConstellationPath
-          unitId={chapter.unitId}
-          lessons={chapter.lessons}
-          nextLessonId={chapter.nextLessonId}
-          intro={intro ?? undefined}
-          destination={{ title: chapter.title, progress, lit }}
-          primary={
-            primary && (
-              <GoOn to={primary.to} label={primary.label}>
-                {primary.short}
-              </GoOn>
-            )
-          }
-        />
       )}
     </>
   )

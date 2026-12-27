@@ -1,5 +1,5 @@
 /*
- * What a planet's ground (`surface/PlanetSurface.tsx`) is told about a
+ * What a planet's map (`planetMap/PlanetMap.tsx`) is told about a
  * constellation, read off the star map: its places in learning order, what
  * each builds on, how far the student is, and where they go next. The order
  * is `regionMembers`' and the next place `nextStarOf`'s, the same as on every
