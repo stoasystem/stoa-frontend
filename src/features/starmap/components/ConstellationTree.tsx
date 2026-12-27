@@ -428,9 +428,11 @@ export function ConstellationTree({
   const routeId = route?.id ?? null
   // What the tree shows, for `MotionTurn`: a subject's routes stand side by side as their buttons do, and so do the subjects.
   // With both another it goes the subject's way. The first place the view settles on, just come here, is where the tree is: no motion.
-  const [turn, setTurn] = useState<{ id: string; subjectId: string; routeId: string | null; stoodOn: string | null; order: readonly string[] }>({ id: '', subjectId, routeId, stoodOn, order: [] })
+  const [turn, setTurn] = useState<{ id: string; subjectId: string; routeId: string | null; stoodOn: string | null; order: readonly string[] }>({ id: `${subjectId}:${routeId ?? ''}`, subjectId, routeId, stoodOn, order: [] })
   if ((shown === null || shown.subjectId === subjectId) && (turn.subjectId !== subjectId || turn.routeId !== routeId || turn.stoodOn !== stoodOn)) {
-    const id = `${subjectId}:${routeId ?? ''}`
+    const plain = `${subjectId}:${routeId ?? ''}`
+    // Settled on a route without a motion, the id is still the one before: back to that is a change as well.
+    const id = plain === turn.id ? `${plain}:again` : plain
     const sameSubject = turn.subjectId === subjectId
     const settled = sameSubject && (turn.routeId === null || (turn.stoodOn === null && stoodOn !== null && !shown?.chosen))
     const at = (list: readonly string[] | undefined, one: string | null) => (one === null ? -1 : (list?.indexOf(one) ?? -1))
