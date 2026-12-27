@@ -7,9 +7,10 @@ import { memo, useId } from 'react'
 import { DETAILS } from '@/features/chapter/island/landDetails'
 import { At, ink, LandmarkDrawing, Rocket, Stone } from '@/features/chapter/island/drawings'
 import type { StopState } from '@/features/chapter/island/buttonSize'
-import type { IslandGeometry } from '@/features/chapter/island/geometry'
+import { takeTurns, type IslandGeometry } from '@/features/chapter/island/geometry'
 import { InsideLand } from '@/features/chapter/island/InsideLand'
 import type { Land } from '@/features/chapter/island/lands'
+import { night } from '@/features/starmap/planetMap/art/tone'
 import { Island } from '@/features/starmap/islands/Island'
 import { polygon } from '@/features/starmap/islands/shape'
 import type { SurfacePlanet } from '@/features/starmap/surface/themes'
@@ -40,17 +41,19 @@ export const IslandSky = memo(function IslandSky({ planet, width, height, horizo
           <path d={ring} stroke={ink('ring-light')} strokeWidth={7 * thick} transform={`translate(0 ${-4 * thick})`} />
         </>
       ) : null}
-      {[...BANDS, ...more].map(([under, colour]) => <circle key={under} cx={width / 2} cy={horizon + far + under * u} r={far} fill={ink(colour)} />)}
+      {[...BANDS, ...more].map(([under, colour]) => <circle key={under} cx={width / 2} cy={horizon + far + under * u} r={far} fill={night(colour)} />)}
     </svg>
   )
 })
 
-const COLOURS = { rim: ink('rim'), top: ink('top'), wall: ink('wall'), wallLayer: ink('wall-layer'), wallShade: ink('wall-shade'), shadow: ink('shadow') }
+const COLOURS = { rim: ink('rim'), top: ink('top'), wall: ink('wall'), wallLayer: ink('wall-layer'), wallShade: ink('wall-shade'), shadow: night('shadow') }
 
 export const IslandLand = memo(function IslandLand({ planet, land, width, geometry, states }: { planet: SurfacePlanet; land: Land; width: number; geometry: IslandGeometry; states: readonly StopState[] }) {
   const id = useId()
   const { island, phone, legs, stops, rocket, landmarks, small, ripples, height } = geometry
   const own = DETAILS[planet][land] ?? {}
+  const things = own.small ?? []
+  const turns = things.length ? takeTurns(small, things.length) : []
   const wide = phone ? 9 : Math.max(11, 16 * (stops[0]?.scale ?? 1.1) / 1.1)
   const drop = phone ? 3 : 5
   return (
@@ -71,16 +74,14 @@ export const IslandLand = memo(function IslandLand({ planet, land, width, geomet
           </At>
         )
       })}
-      {own.small?.length
-        ? small.map(({ x, y, scale, nth }) => {
-            const Small = own.small![nth % own.small!.length]
-            return (
-              <At key={`${x} ${y}`} x={x} y={y} scale={scale}>
-                <Small />
-              </At>
-            )
-          })
-        : null}
+      {turns.map((kind, i) => {
+        const [Small, { x, y, scale }] = [things[kind], small[i]]
+        return (
+          <At key={`${x} ${y}`} x={x} y={y} scale={scale}>
+            <Small />
+          </At>
+        )
+      })}
       <g strokeLinecap="round">
         {legs.map(({ d }, i) => (
           <g key={i} data-isle-leg={states[i] === 'done' ? 'walked' : 'ahead'}>
