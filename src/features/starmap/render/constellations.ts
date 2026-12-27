@@ -17,6 +17,7 @@ import { ramp, type Ramp } from '@/features/starmap/view/semanticZoom'
 import { planetOrMoon } from '@/features/solarSystem/subjectPlanet'
 import { crispWidth } from '@/features/starmap/render/glyph'
 import { withAlpha } from '@/features/starmap/render/flatInk'
+import { parseColour } from '@/features/starmap/render/labelType'
 import { drawRouteArrows, igniteAt, measurePath, pathAt, pathBetween, type PathPoint } from '@/motion'
 
 /** 线宽与点的大小，CSS px；zoom 是星的字形大小（glyphSize）。 */
@@ -619,11 +620,11 @@ function centreGalaxies(scene: SceneData, frame: SceneFrame): { g: number; next:
   return { g: best, next, share: next < 0 || bestGap === 0 ? 0 : bestGap / (bestGap + nextGap) }
 }
 
-/** 地平线上叠着画的行星，自下而上：哪一科的，盖上来几分。 */
+/** 地平线上混着的行星，自下而上：哪一科的，盖上来几分。 */
 export type HorizonPlanets = readonly { g: number; alpha: number }[]
 
 /**
- * 学科视图底部的行星地平线；返回画的是哪颗行星，和叠着画的各颗。
+ * 学科视图底部的行星地平线；返回画的是哪颗行星，和混着的各颗。
  * `before`：隔得远的跳转开始时画着的各颗，新的从它们上面盖过来（`frame.handover`）。
  */
 export function drawHorizon(ctx: CanvasRenderingContext2D, scene: SceneData, frame: SceneFrame, ink: FlatInk, before: HorizonPlanets = []): { body: string | null; planets: HorizonPlanets } {
@@ -638,29 +639,42 @@ export function drawHorizon(ctx: CanvasRenderingContext2D, scene: SceneData, fra
   if (jump && jump.leavingFor >= 0) planets = [{ g: jump.leavingFor, alpha: 1 }]
   else if (share === 0) planets = [{ g, alpha: 1 }]
   else {
-    // 转到隔壁那一科的路上，两颗行星叠着画，上面那颗按走到几分盖上来或褪掉：颜色不跳。谁在上面一路不变。
+    // 转到隔壁那一科的路上，两颗行星的颜色按走到几分混：不跳。谁在上面一路不变。
     const [under, over] = g < next ? [g, next] : [next, g]
     planets = [{ g: under, alpha: 1 }, { g: over, alpha: over === g ? 1 - share : share }]
   }
   if (jump) planets = [...before, ...planets.map((one) => ({ ...one, alpha: one.alpha * jump.under }))]
+  // 每颗行星的圆都一样，只有颜色不同：把几颗的颜色按盖上来几分混好，画一颗。逐颗半透明地叠，一层层圆会比两边都亮。
+  let look: { tone: PlanetTone; dim: number } | null = null
   let body: string | null = null
   for (const one of planets) {
-    if (one.g >= scene.galaxies!.length || one.alpha <= 0) continue
-    const drawn = drawPlanet(ctx, scene, frame, ink, one.g, alpha * one.alpha)
-    if (body === null || one.g === g) body = drawn
+    const galaxy = scene.galaxies![one.g]
+    const own = galaxy && planetOrMoon(galaxy.subjectId, galaxy.name)
+    const tone = own && ink.planets[own]
+    if (!tone || one.alpha <= 0) continue
+    if (body === null || one.g === g) body = own
+    look = look ? { tone: mixTones(look.tone, tone, one.alpha), dim: look.dim + (galaxy.dim - look.dim) * one.alpha } : { tone, dim: galaxy.dim }
   }
+  if (look) drawPlanet(ctx, frame, look.tone, alpha * look.dim)
   return { body, planets }
 }
 
-function drawPlanet(ctx: CanvasRenderingContext2D, scene: SceneData, frame: SceneFrame, ink: FlatInk, g: number, alpha: number): string | null {
-  const galaxy = scene.galaxies![g]
-  const body = planetOrMoon(galaxy.subjectId, galaxy.name)
-  const tone = ink.planets[body]
-  if (!tone) return null
+type PlanetTone = FlatInk['planets'][string]
+
+function mixTones(from: PlanetTone, to: PlanetTone, share: number): PlanetTone {
+  if (share >= 1) return to
+  const mix = (part: keyof PlanetTone) => {
+    const [a, b] = [parseColour(from[part]), parseColour(to[part])]
+    return `rgb(${(['r', 'g', 'b'] as const).map((one) => Math.round(a[one] + (b[one] - a[one]) * share)).join(', ')})`
+  }
+  return { base: mix('base'), light: mix('light'), dark: mix('dark'), band: mix('band') }
+}
+
+function drawPlanet(ctx: CanvasRenderingContext2D, frame: SceneFrame, tone: PlanetTone, alpha: number): void {
   const { width, height } = frame.viewport
   const { cx, cy, r, rise } = horizonCircle(width, height)
   ctx.save()
-  ctx.globalAlpha = alpha * galaxy.dim
+  ctx.globalAlpha = alpha
   const disc = (radius: number, fill: string, drop = 0) => {
     ctx.fillStyle = fill
     ctx.beginPath()
@@ -675,7 +689,6 @@ function drawPlanet(ctx: CanvasRenderingContext2D, scene: SceneData, frame: Scen
   disc(r - rise * 0.62, tone.base, rise * 0.12)
   disc(r - rise * 0.8, tone.dark, rise * 0.12)
   ctx.restore()
-  return body
 }
 
 /** 卡 137：画布上的四语文字，键在 starmap:canvas137。 */
