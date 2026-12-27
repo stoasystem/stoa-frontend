@@ -123,7 +123,7 @@ describe('the star that glows', () => {
     expect(links.map((a) => a.dataset.unit)).toEqual(ids)
     const said = links.filter((a) => a.getAttribute('aria-current') === 'step')
     expect(said.map((a) => a.dataset.unit)).toEqual([nextStarOf(members)!.unitId])
-    // On Saturn's map a place leads right into its chapter.
+    // On the planet's map a place leads right into its chapter.
     expect(links[2]).toHaveAttribute('href', `/chapter/${ids[2]}`)
     expect(onNavigate).not.toHaveBeenCalled()
   })

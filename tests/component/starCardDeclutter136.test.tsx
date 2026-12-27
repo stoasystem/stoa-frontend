@@ -10,10 +10,10 @@
  *    phone's sheet. The trail's constellation crumb, at the top on both, is
  *    the way back (Escape too).
  * 4. On a wide stage the top right's stack (where you are / the subject
- *    switch with the constellation list on its name's ▾, the status chip) folds away while a
+ *    switch, the status chip) folds away while a
  *    card is open, so the card takes the right column; it comes back when the
  *    card closes. The card scrolls as one, no scroll region inside it. A card
- *    opened from inside that stack (a star picked in the constellation list or the search) takes
+ *    opened from inside that stack (a star picked in the search) takes
  *    the focus the hidden control had, and gives it back when it closes.
  */
 import { act, fireEvent, render } from '@testing-library/react'
@@ -47,7 +47,6 @@ function mathSky(): StarMap {
   return projectStarMap(response, { subjectId: 'math', language: 'en' })
 }
 
-/** Another subject: mathematics' ground has no list of constellations and no bar to them (#859). */
 const germanSky = () => projectStarMap(demoKnowledgeMap(1000), { subjectId: 'german', language: 'en' })
 
 function Where() {
@@ -98,15 +97,14 @@ beforeEach(async () => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('the star map with a card open says each thing once (card 136 follow-up)', () => {
-  // 2026-12-22：先学哪颗由光晕说，近景里没有学习顺序条；底部只有换星座的导航。
-  it('a constellation close up has no learning order strip, only the bar to other constellations', () => {
-    const math = show(mathSky(), { layer: 'nebula', nebulaId: 'math-counting-to-1000' }, 1280, 800)
-    expect(math.container.querySelector('[data-region-heading]')).not.toBeNull()
-    expect(math.container.querySelector('[data-learning-order], [data-constellation-nav]')).toBeNull()
-    math.unmount()
-    const { container } = show(germanSky(), { layer: 'nebula', nebulaId: 'german-reading' }, 1280, 800)
-    expect(container.querySelector('[data-learning-order]')).toBeNull()
-    expect(container.querySelector('[data-constellation-nav]')).toHaveAttribute('aria-label', en.constellationNav.label)
+  // 2026-12-22：先学哪颗由光晕说，近景里没有学习顺序条；底部没有换星座的导航（#859）。
+  it('a constellation close up has no learning order strip and no bar to other constellations', () => {
+    for (const [sky, nebulaId] of [[mathSky, 'math-counting-to-1000'], [germanSky, 'german-reading']] as const) {
+      const { container, unmount } = show(sky(), { layer: 'nebula', nebulaId }, 1280, 800)
+      expect(container.querySelector('[data-region-heading]')).not.toBeNull()
+      expect(container.querySelector('[data-learning-order], [data-constellation-nav]')).toBeNull()
+      unmount()
+    }
     for (const locale of [de, en, fr, it_]) {
       expect(locale.shell137).not.toHaveProperty('orderNote')
       expect(locale.shell137).not.toHaveProperty('allLit')
@@ -164,7 +162,7 @@ describe('the star map with a card open says each thing once (card 136 follow-up
     expect(crumb.closest('[data-starmap-phone-top]')).not.toBeNull()
   })
 
-  it.each([['math', mathSky, 'math-counting-to-1000'], ['german', germanSky, 'german-reading']] as const)('folds the top right stack away while a wide card is open, and the card scrolls as one (%s)', (subjectId, sky, nebulaId) => {
+  it.each([['math', mathSky, 'math-counting-to-1000'], ['german', germanSky, 'german-reading']] as const)('folds the top right stack away while a wide card is open, and the card scrolls as one (%s)', (_, sky, nebulaId) => {
     const map = sky()
     const star = map.stars.find((s) => s.nebulaId === nebulaId)!
     const open = show(map, { layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId }, 1280, 800)
@@ -180,12 +178,11 @@ describe('the star map with a card open says each thing once (card 136 follow-up
     expect(closed.container.querySelector('[data-star-card]')).toBeNull()
     // #873: no zoom buttons in a constellation, and no way back while the whole of it is on screen.
     expect(closed.container.querySelector('[data-starmap-zoom], [data-starmap-whole]')).toBeNull()
-    // The constellation list opens from the ▾ by the constellation's name in the stack, not from a button in the tools row.
-    expect(closed.container.querySelector('[data-starmap-tools-row] [data-starmap-index-button]')).toBeNull()
     // On the planet's ground (#859) the name stands at the left, over the sky, and stays with a card open.
     const heading = closed.container.querySelector('[data-starmap-top-where] [data-region-heading]')
     expect(heading).not.toBeNull()
-    expect(heading!.querySelector('[data-starmap-index-button]') !== null).toBe(subjectId === 'german')
+    // No list of constellations on a planet's own map, by the name or in the tools row.
+    expect(closed.container.querySelector('[data-starmap-index-button]')).toBeNull()
     expect(closed.container.querySelector<HTMLElement>('[data-starmap-top-tools]')!.hidden).toBe(false)
   })
 

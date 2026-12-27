@@ -738,14 +738,6 @@
   },
   "ground": {
     "anywhere": "Questi argomenti non dipendono l’uno dall’altro. Comincia da dove vuoi.",
-    "legend": {
-      "places": "Ogni luogo è un argomento. Murmi sta dove puoi continuare.",
-      "gold": "L’oro è ciò che hai imparato: strato per strato, lezione per lezione.",
-      "road": "Una strada sulla terra: il luogo seguente si basa su questo.",
-      "sea": "Punti sull’acqua: un nuovo argomento. L’ordine è solo un suggerimento.",
-      "free": "Puoi aprire qualsiasi luogo, quando vuoi.",
-      "keys": "Tasti: Tab e le frecce vanno da un luogo all’altro, Invio lo apre."
-    },
     "map": {
       "buildsOn": "si basa su {{name}}",
       "chosen": "scheda aperta",

@@ -1,12 +1,11 @@
 /*
  * A student's first chapter (2026-12, step 5 of the onboarding's main path):
- * the chapter page's Murmi line becomes "Finish these stops and the star
- * lights up.", said on the stop to go on from, until the student clicks that
- * stop -- then never again for this account. Not for a student with a star
+ * on the island Murmi says "Finish these stops and the star lights up.", at
+ * the stop to go on from, until the student clicks that stop -- then never again for this account. Not for a student with a star
  * lit already, nor on a chapter started, nor for anyone but a student.
  */
 import type { ReactNode } from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -24,6 +23,7 @@ const state = vi.hoisted(() => ({
 }))
 
 vi.mock('@/layouts/AppLayout', () => ({ AppLayout: ({ children }: { children: ReactNode }) => <>{children}</> }))
+vi.mock('@/features/ask/AskHost', () => ({ AskHost: ({ children }: { children: ReactNode }) => <>{children}</> }))
 vi.mock('@/features/chapter/useChapter', async (original) => ({
   ...(await original<typeof import('@/features/chapter/useChapter')>()),
   useChapter: () => state.query,
@@ -81,6 +81,7 @@ function open({ done = 0, lit = false, role = 'student' }: { done?: number; lit?
 }
 
 const intro = () => document.querySelector('[data-chapter-intro]')
+const stops = () => within(screen.getByRole('list', { name: 'Lessons' })).getAllByRole('link')
 
 beforeEach(async () => {
   await i18n.changeLanguage('en')
@@ -97,8 +98,9 @@ describe("a student's first chapter", () => {
     open()
     const line = intro()
     expect(line?.textContent).toBe('Finish these stops and the star lights up.')
-    // On the current stop, not in the header.
-    expect(line?.closest('[data-flight-current]')).not.toBeNull()
+    // At the current stop, not in the header.
+    expect(line?.closest('li')).toContainElement(stops()[0])
+    expect(stops()[0]).toHaveAttribute('aria-current', 'step')
     expect(document.querySelectorAll('[data-murmi]')).toHaveLength(1)
     // The progress stays for a screen reader.
     expect(screen.getByRole('progressbar', { name: /progress/i })).toBeTruthy()
@@ -106,19 +108,19 @@ describe("a student's first chapter", () => {
 
   it('is done once the current stop is clicked, and never said again for this account', () => {
     const first = open()
-    fireEvent.click(document.querySelector<HTMLElement>('[data-flight-current] .flight-stop-link')!)
+    fireEvent.click(stops()[0])
     expect(localStorage.getItem(onceKey('chapterIntro', OWNER))).toBe('1')
     first.unmount()
     open()
     expect(intro()).toBeNull()
-    // The usual line is back beside Murmi in the header.
-    expect(screen.getByText('3 lessons to go.')).toBeTruthy()
+    // How far along the student is, is said as ever.
+    expect(screen.getByRole('progressbar', { name: /progress/i })).toHaveAttribute('aria-valuetext', '0 of 3 lessons done. 3 lessons to go.')
   })
 
-  it('counts the stop’s button as a click on the stop', () => {
+  it('does not count a click on another stop', () => {
     open()
-    fireEvent.click(document.querySelector<HTMLElement>('[data-flight-current] .flight-action a')!)
-    expect(localStorage.getItem(onceKey('chapterIntro', OWNER))).toBe('1')
+    fireEvent.click(stops()[1])
+    expect(localStorage.getItem(onceKey('chapterIntro', OWNER))).toBeNull()
   })
 
   it('is not said to a student who has a star lit, on a chapter started, nor to anyone but a student', () => {

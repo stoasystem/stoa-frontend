@@ -6,10 +6,16 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { buttonSize } from '@/features/chapter/island/buttonSize'
+import { islandGeometry } from '@/features/chapter/island/geometry'
+import { InsideLand } from '@/features/chapter/island/InsideLand'
+import { Landform } from '@/features/starmap/planetMap/art/Landform'
 import { islandZoom } from '@/features/starmap/planetMap/islandZoom'
 import { asleep, journeyOf } from '@/features/starmap/planetMap/mapState'
 import { PlanetMap, type PlanetMapProps } from '@/features/starmap/planetMap/PlanetMap'
+import { KINDS } from '@/features/starmap/planetMap/planets/kinds'
 import type { PlaceProgress } from '@/features/starmap/surface/progress'
+import { SURFACE_PLANETS } from '@/features/starmap/surface/themes'
 import i18n from '@/i18n'
 
 const IDS = ['a', 'b', 'c', 'd', 'e', 'f']
@@ -190,4 +196,21 @@ describe('点岛时的放大', () => {
     fireEvent.pointerDown(window)
     expect(giveUp).toHaveBeenCalledTimes(2)
   })
+})
+
+it('每颗星球的每种地貌和月亮，地图上、岛里都有图', () => {
+  const size = buttonSize('Place a', { state: 'now', width: 1440 })
+  const geometry = islandGeometry({ width: 1440, height: 844, header: { w: 540, h: 150 }, foot: 68, stops: [size, size, size], goal: size, says: null })
+  for (const planet of SURFACE_PLANETS) {
+    for (const kind of [...KINDS[planet], 'moon']) {
+      const { container, unmount } = render(
+        <svg>
+          <g data-on="map"><Landform planet={planet} kind={kind} /></g>
+          <g data-on="inside"><InsideLand planet={planet} land={kind} geometry={geometry} clip="land" /></g>
+        </svg>,
+      )
+      for (const on of ['map', 'inside']) expect(container.querySelector(`[data-on="${on}"]`)!.childElementCount, `${planet} ${kind} ${on}`).toBeGreaterThan(0)
+      unmount()
+    }
+  }
 })
