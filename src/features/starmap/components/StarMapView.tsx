@@ -1335,7 +1335,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // Before the first frame the tree is not there yet, but no star may light up under it.
   const treeBehind = guided?.tree || (!treeOff && !markCluster && !treeAside)
   const treeDue = overview && treeBehind
-  const treeUp = carouselUp && treeDue
+  const treeUp = treeDue && stars.length > 0
   // The subjects stand side by side, in the order the switcher has them: the tree, the heading and the phone's switch all go
   // that way together, whichever way the student came (`subjectOrder`, for the motion's `order`). But where the carousel has
   // turned over into the other subject by itself (the arrow keys, a swipe), and wherever it is to be seen, they go its way.
@@ -1348,7 +1348,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const subjectOrder = turned.order
   // The whole map's own layers, once it is known which are up: those there from the first have no entrance, later they come and go.
   const [layersKnown, setLayersKnown] = useState(false)
-  if (!layersKnown && (!overview || carousel !== null)) setLayersKnown(true)
+  if (!layersKnown && (!overview || carousel !== null || treeUp)) setLayersKnown(true)
   const treeMoments = useRef<TreeMoments>(null)
   // A star, else a nebula by its id: what a bubble or tip stands beside. Under the tree the canvas is not to be seen:
   // the star is where its planet is. Another view, other functions: a moment on its way starts again in the new one.

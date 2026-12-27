@@ -34,7 +34,7 @@ const ONE_ROUTE: ReadonlySet<string> = new Set(['physics'])
 /** Sectors that are no route of their own, and the one whose route they are on: after its own constellations, and under its name. */
 const JOINS: Readonly<Record<string, string>> = { 'german-vocabulary': 'german-words' }
 
-type Region = Pick<ConstellationRegion, 'regionId' | 'subjectId' | 'sector' | 'sectorNameKey' | 'parent' | 'also'>
+type Region = Pick<ConstellationRegion, 'regionId' | 'subjectId' | 'level' | 'parent' | 'also'>
 
 /** Everything a constellation needs straight, by the table. */
 export function tableNeeds(region: Pick<Region, 'parent' | 'also'>): string[] {
@@ -61,21 +61,14 @@ export function routesFrom(regions: readonly Region[]): SubjectRoute[] {
     const region = byId.get(id)
     return region ? tableNeeds(region) : []
   }
-  const groups = new Map<string, Region[]>()
-  for (const region of regions) {
-    const id = ONE_ROUTE.has(region.subjectId) ? region.subjectId : (JOINS[region.sector] ?? region.sector)
-    groups.set(id, [...(groups.get(id) ?? []), region])
-  }
-  const place = (id: string) => SECTORS_137.findIndex((sector) => sector.id === id)
-  return [...groups].sort(([a], [b]) => place(a) - place(b)).map(([id, all]) => {
-    const joined = (region: Region) => Number(region.sector in JOINS)
-    const own = [...all].sort((a, b) => joined(a) - joined(b))
-    return {
-      id,
-      nameKey: ONE_ROUTE.has(own[0].subjectId) ? null : own[0].sectorNameKey,
-      regionIds: learningOrder(own.map((region) => region.regionId), needs),
-    }
-  })
+  const bySubject = new Map<string, Region[]>()
+  for (const region of regions) bySubject.set(region.subjectId, [...(bySubject.get(region.subjectId) ?? []), region])
+  return [...bySubject].map(([id, own]) => ({
+    id,
+    nameKey: null,
+    // What builds on little first, else as the table has them.
+    regionIds: learningOrder([...own].sort((a, b) => a.level - b.level).map((region) => region.regionId), needs),
+  }))
 }
 
 /**
