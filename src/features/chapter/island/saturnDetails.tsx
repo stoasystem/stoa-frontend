@@ -154,6 +154,14 @@ const Bucket = () => (
     <path d="M17 2L20 -14L30 -12L27 5Q21 8 17 2Z" fill={ink('fin')} />
   </>
 )
+const Ball = () => (
+  <>
+    <Shade />
+    <circle cy="-20" r="24" fill={ink('sail')} />
+    <path d="M0 -44C-22 -36 -26 -14 -14 1A24 24 0 0 1 0 -44ZM0 -44C20 -36 24 -10 10 2A24 24 0 0 0 0 -44Z" fill={ink('fin')} />
+    <path d="M0 -44C8 -30 8 -8 0 4A24 24 0 0 0 10 2C24 -10 20 -36 0 -44Z" fill={ink('water')} />
+  </>
+)
 const Toadstools = () => (
   <>
     <Shade />
@@ -206,7 +214,7 @@ const LittleCrater = () => (
 
 export const SATURN_DETAILS: Partial<Record<string, LandDetails>> = {
   ice: { small: [Firs, Snowman, Boulders] },
-  sea: { landmarks: { arch: Sandcastle, crystals: null }, small: [Crab, Bucket, Boulders] },
+  sea: { landmarks: { arch: Sandcastle, crystals: null }, small: [Crab, Bucket, Ball, Boulders] },
   volcano: { landmarks: { pool: LavaPool }, small: [Vent, LavaStone, Boulders] },
   dunes: { landmarks: { crystals: Tent }, small: [SmallCactus, Boulders] },
   cloud: { landmarks: { arch: Umbrella, crystals: null }, small: [Toadstools, Puddle, Boots] },

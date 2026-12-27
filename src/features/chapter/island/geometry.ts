@@ -394,7 +394,16 @@ function build(input: IslandInput, plan: Plan): IslandGeometry {
 
   const turn = plan.mirrored ? -1 : 1
   const spread = phone ? size : plan.half / 668
-  const landforms = LANDFORMS[phone ? 'phone' : 'wide'].map(([x, y, w, h]) => ({ x: centre + x * spread * turn, y: top + y * size, w: w * Math.min(spread, size * 1.1), h: h * size }))
+  // What would stand behind the rocket goes to the side of it, as far as the land does.
+  const nose = { x0: rocket.x - 34 * rocket.scale, y0: rocket.y - 54 * rocket.scale, x1: rocket.x + 34 * rocket.scale, y1: rocket.y + 81 * rocket.scale }
+  const beside = (spot: IslandGeometry['landforms'][number]) => {
+    const boxAt = (x: number): Box => ({ x0: x - spot.w * 0.8, y0: spot.y - spot.h, x1: x + spot.w * 0.8, y1: spot.y + 6 })
+    for (let by = 0; by <= 260 * size; by += 10) {
+      for (const x of [spot.x - by, spot.x + by]) if (!overlap(boxAt(x), nose, 6) && boxInside(land, middle, { ...boxAt(x), y0: spot.y - 10 }, 0.94)) return { ...spot, x }
+    }
+    return spot
+  }
+  const landforms = LANDFORMS[phone ? 'phone' : 'wide'].map(([x, y, w, h]) => ({ x: centre + x * spread * turn, y: top + y * size, w: w * Math.min(spread, size * 1.1), h: h * size })).map(beside)
   const taken = [...boxes, ...legs.flatMap(({ points }) => points.map(({ x, y }) => ({ x0: x - 14, y0: y - 14, x1: x + 14, y1: y + 14 })))]
   const free = (box: Box) => box.x0 > 4 && box.x1 < width - 4 && !taken.some((other) => overlap(box, other, 4)) && boxInside(land, middle, box, 0.95)
 
