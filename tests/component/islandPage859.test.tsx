@@ -1,27 +1,27 @@
 /*
- * A knowledge point of mathematics from inside (stoa-frontend#859): what the
- * page says and where its links lead. Where everything stands is
- * `islandGeometry859.test.ts`; the route the other subjects keep is
- * `chapterStage.test.tsx`.
+ * A knowledge point from inside (stoa-frontend#859): what the page says and
+ * where its links lead. Where everything stands is `islandGeometry859.test.ts`;
+ * the page on what the backend says, and the lessons, `chapterStage.test.tsx`.
  */
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ChapterView } from '@/features/chapter/ChapterView'
-import { useStarFlight } from '@/features/chapter/flight/useStarFlight'
-import type { Chapter, ChapterLesson, ChapterQuery } from '@/features/chapter/useChapter'
+import { CHAPTER_PAGE, type Chapter, type ChapterLesson, type ChapterQuery } from '@/features/chapter/useChapter'
+import { KINDS } from '@/features/starmap/planetMap/planets/kinds'
+import { surfacePlanetOf } from '@/features/starmap/surface/themes'
 import i18n from '@/i18n'
+import { PassageHost, usePassage, type PassageScene } from '@/motion'
 import { useAuthStore } from '@/store/authStore'
 
-const state = vi.hoisted(() => ({ query: null as unknown, sky: undefined as unknown, start: vi.fn() }))
+const state = vi.hoisted(() => ({ query: null as unknown, sky: undefined as unknown }))
 vi.mock('@/layouts/AppLayout', () => ({ AppLayout: ({ children }: { children: ReactNode }) => <main>{children}</main> }))
 vi.mock('@/features/ask/AskHost', () => ({ AskHost: ({ children }: { children: ReactNode }) => <div data-ask>{children}</div> }))
 vi.mock('@/features/chapter/useChapter', async (original) => ({ ...(await original<object>()), useChapter: () => state.query }))
 vi.mock('@/hooks/practice/useKnowledgeMapQuery', () => ({ useKnowledgeMapQuery: () => ({ data: state.sky }) }))
-vi.mock('@/motion', async (original) => ({ ...(await original<object>()), usePassage: () => ({ running: false, start: state.start, endAt: () => null, turn: vi.fn() }) }))
 
 const UNIT = 'zahlen-zahlenraum-bis-20'
 
@@ -165,10 +165,22 @@ describe('an island from inside', () => {
     expect(screen.queryByRole('list', { name: 'Lessons' })).toBeNull()
   })
 
-  it('is only for subjects whose planet has islands', () => {
-    open(ready(chapter(['current'], { subjectId: 'physics', unitId: 'optics' })))
-    expect(document.querySelector('[data-land]')).toBeNull()
-    expect(document.querySelector('.chapter-page')).not.toBeNull()
+  it.each([['math', 'saturn'], ['english', 'earth'], ['german', 'mars'], ['physics', 'jupiter'], ['chemistry', 'mars']])('is on its own subject’s planet: %s on %s', (subjectId, planet) => {
+    open(ready(chapter(['current'], { subjectId })))
+    expect(document.querySelector('[data-land]')).toHaveAttribute('data-planet', planet)
+    expect(document.querySelector('.chapter-page')).toBeNull()
+  })
+
+  it('stands on a land of its own subject’s planet, in the table of constellations or not', () => {
+    for (const unitId of [UNIT, 'not-in-the-table']) {
+      for (const subjectId of ['math', 'english', 'german', 'physics']) {
+        open(ready(chapter(['current'], { unitId, subjectId })))
+        const land = document.querySelector<HTMLElement>('[data-land]')!.dataset
+        expect(land.planet).toBe(surfacePlanetOf(subjectId))
+        expect([...KINDS[surfacePlanetOf(subjectId)], 'moon']).toContain(land.land)
+        cleanup()
+      }
+    }
   })
 })
 
@@ -201,29 +213,31 @@ describe('coming back to an island', () => {
   })
 })
 
-describe('the flight of a star into its chapter', () => {
-  function Link({ unitId }: { unitId: string }) {
-    const flight = useStarFlight()
-    return <button onClick={flight(unitId)}>go</button>
-  }
-  const press = async (path: string, unitId: string) => {
-    render(
-      <MemoryRouter initialEntries={[path]}>
-        <Link unitId={unitId} />
-      </MemoryRouter>,
+describe('the way in from the map', () => {
+  it('hears that the island is there once it is, or the zoom stands still halfway', () => {
+    const page = vi.fn()
+    const nothing = () => {}
+    const scene = (): PassageScene => ({ endAt: () => 1, reach: () => 0.5, there: () => true, patience: () => Infinity, frame: nothing, fade: nothing, wake: () => false, rest: nothing, aside: nothing, drop: nothing, page, leaving: nothing })
+    function Start() {
+      const passage = usePassage()
+      return <button type="button" onClick={() => passage?.start(scene)}>Go in</button>
+    }
+    const tree = () => (
+      <I18nextProvider i18n={i18n}>
+        <MemoryRouter initialEntries={[`/chapter/${UNIT}`]}>
+          <PassageHost>
+            <Start />
+            <ChapterView unitId={UNIT} />
+          </PassageHost>
+        </MemoryRouter>
+      </I18nextProvider>
     )
-    await userEvent.click(screen.getByRole('button', { name: 'go' }))
-  }
-
-  it('does not fly to an island, whether the table or only the map knows its subject', async () => {
-    await press('/map/math/math-counting-to-1000', UNIT)
-    cleanup()
-    await press('/map/math/fractions', 'not-in-the-table')
-    expect(state.start).not.toHaveBeenCalled()
-  })
-
-  it('flies on everywhere else', async () => {
-    await press('/map/physics/waves', 'not-in-the-table')
-    expect(state.start).toHaveBeenCalledOnce()
+    state.query = { status: 'loading' }
+    const { rerender } = render(tree())
+    fireEvent.click(screen.getByRole('button', { name: 'Go in' }))
+    expect(page).not.toHaveBeenCalled()
+    state.query = ready(chapter(['completed', 'available']))
+    rerender(tree())
+    expect(page).toHaveBeenCalledWith(CHAPTER_PAGE, expect.any(HTMLElement))
   })
 })

@@ -1092,8 +1092,8 @@ describe('losing the quiz', () => {
 
     await user.click(await screen.findByRole('link', { name: 'Back to the chapter' }))
     expect(where()).toBe('/chapter/u-5')
-    const rows = within(await screen.findByRole('list')).getAllByRole('listitem')
-    expect(rows.map((row) => row.getAttribute('data-lesson-status'))).toEqual(['completed', 'current', 'available', 'available'])
+    const stops = within(await screen.findByRole('list', { name: 'Lessons' })).getAllByRole('link')
+    expect(stops.map((stop) => stop.getAttribute('data-state'))).toEqual(['done', 'now', 'next', 'next'])
     expect(seen.completes).toEqual([])
   })
 })
@@ -1101,12 +1101,10 @@ describe('losing the quiz', () => {
 describe('testing out of a lesson from the chapter', () => {
   it('offers 「跳过这一课」 on every lesson not done yet, never on a done one (#96, ADR 0004)', async () => {
     open('/chapter/u-5')
-    const rows = within(await screen.findByRole('list')).getAllByRole('listitem')
-    expect(rows.map((row) => row.getAttribute('data-lesson-status'))).toEqual(['completed', 'current', 'available', 'available'])
-    expect(within(rows[0]).queryByRole('link', { name: /^Skip this lesson/ })).not.toBeInTheDocument()
-    expect(within(rows[1]).getByRole('link', { name: 'Skip this lesson: Balancing both sides' })).toHaveAttribute('href', '/chapter/u-5/l-2?mode=quiz')
-    expect(within(rows[2]).getByRole('link', { name: /^Skip this lesson/ })).toHaveAttribute('href', '/chapter/u-5/l-3?mode=quiz')
-    expect(within(rows[3]).getByRole('link', { name: /^Skip this lesson/ })).toHaveAttribute('href', '/chapter/u-5/l-4?mode=quiz')
+    await user.click(await screen.findByRole('button', { name: 'More about this' }))
+    const skips = screen.getAllByRole('link', { name: /^Skip this lesson/ })
+    expect(skips.map((link) => link.getAttribute('href'))).toEqual(['l-2', 'l-3', 'l-4'].map((id) => `/chapter/u-5/${id}?mode=quiz`))
+    expect(skips[0]).toHaveAccessibleName('Skip this lesson: Balancing both sides')
   })
 
   it('tests out of a lesson further on, before the one up next is done (ADR 0004)', async () => {

@@ -130,7 +130,8 @@ export function orbitLayout(nodes: readonly OrbitNode[], stage: OrbitStage): Orb
   // stage is high.
   const middle = stage.width / 2
   const fall = Math.min(ORBIT.fallMax, stage.width * ORBIT.fall)
-  const sag = (x: number) => fall * ((x - middle) / middle) ** 2
+  // The first drawing comes before the stage is measured: no width, no fall.
+  const sag = (x: number) => (middle > 0 ? fall * ((x - middle) / middle) ** 2 : 0)
   const under = (node: OrbitNode) => node.r + ORBIT.nameGap + node.name.height + ORBIT.above
   const half = (node: OrbitNode) => Math.max(node.name.width / 2, node.r)
   const span = Math.min(hi - lo - 80, ORBIT.step * Math.max(1, near.length - 1))

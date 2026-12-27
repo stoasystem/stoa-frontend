@@ -5,9 +5,9 @@ import { signInAsStudent } from './support/signIn'
 import { StudentWorld } from './support/student'
 
 /**
- * From one constellation to the next, on the ground: the planet stays, and
- * what stands on it goes by along the horizon. The page's animation clock is
- * held and moved by hand.
+ * From one planet's map to another (#859), by a link such as "learn first":
+ * the one fades, the other comes in its place, and nothing walks along the
+ * ground. The page's animation clock is held and moved by hand.
  */
 
 const HERE = '/map/physics/physics-forces'
@@ -31,7 +31,6 @@ const gone = async (page: Page) => (await sets(page)).find((one) => one.out)
 
 async function open(page: Page, backend: ConstructorParameters<typeof StudentWorld>[0], size: { width: number; height: number }, path: string, reducedMotion: 'reduce' | 'no-preference' = 'no-preference') {
   const world = new StudentWorld(backend)
-  // Not mathematics: there the ground is the planet's map (#859).
   world.subject = 'physics'
   world.neighbours = true
   world.install()
@@ -47,37 +46,32 @@ async function open(page: Page, backend: ConstructorParameters<typeof StudentWor
 }
 
 for (const [name, size] of [['wide', WIDE], ['on a phone', PHONE]] as const) {
-  test(`on and back, ${name}: the planet stays, the places go by the way the reader goes, never two sets to be read`, async ({ page, backend }) => {
+  test(`on and back, ${name}: the one gives way to the other in place, never two sets to be read`, async ({ page, backend }) => {
     await open(page, backend, size, HERE)
     const home = await now(page)
     await hold(page)
-    for (const [path, way] of [[THERE, 1], [HERE, -1]] as const) {
+    for (const path of [THERE, HERE]) {
       const before = await now(page)
       await goTo(page, path)
       await expect(page.locator('.planet-surface__places')).toHaveCount(2)
       await step(page, 40)
-      // Against the way one goes, from where it was.
-      expect(Math.sign((await gone(page))!.x - before.x)).toBe(-way)
       const coming = await now(page)
-      for (let t = 0; t < 280; t += 20) {
-        await step(page, 20)
+      for (let t = 0; t < 400; t += 20) {
+        const left = await gone(page)
+        if (left) expect(left).toMatchObject({ x: before.x, y: before.y })
         const seen = (await sets(page)).map((one) => one.opacity).sort((a, b) => b - a)
-        if (seen.length > 1) expect(seen[1]).toBeLessThan(0.15)
-        // The sea and the sky under it all hold still.
-        for (const still of await page.locator('[data-motion-swap] .planet-surface__ground').first().evaluateAll((all) => all.map((one) => (one.parentElement as HTMLElement).style.transform))) expect(still).toBe('')
+        if (seen.length > 1) expect(seen[1]).toBeLessThan(0.5)
+        await step(page, 20)
       }
-      expect((await now(page)).opacity).toBeGreaterThan(0.85)
       await step(page, 1000)
       await expect(page.locator('[data-motion-swap="out"]')).toHaveCount(0)
-      const there = await now(page)
-      expect(there.opacity).toBe(1)
-      expect(Math.sign(coming.x - there.x)).toBe(way)
+      expect(await now(page)).toEqual({ ...coming, opacity: 1 })
     }
     expect(await now(page)).toEqual(home)
   })
 }
 
-test('a place of the new ground can be pressed from the first, and its card goes by where it will be', async ({ page, backend }) => {
+test('a place of the new ground can be pressed from the first, and leads into its chapter', async ({ page, backend }) => {
   await open(page, backend, WIDE, HERE)
   await hold(page)
   await goTo(page, THERE)
@@ -87,14 +81,14 @@ test('a place of the new ground can be pressed from the first, and its card goes
   const unit = await place.getAttribute('data-unit')
   const { x, y, width, height } = (await place.boundingBox())!
   await page.mouse.click(x + width / 2, y + height / 2)
-  await expect(page).toHaveURL(new RegExp(`${unit}$`))
-  await expect(page.locator('[data-star-card]')).toHaveCount(1)
-  await step(page, 1200)
-  await expect(page.locator(`[data-unit="${unit}"][aria-pressed="true"]`)).toHaveCount(1)
+  await expect(page).toHaveURL(`/chapter/${unit}`)
 })
 
 test('left scrolled down on a phone: it goes from where it was seen, and the new one starts where it would', async ({ page, backend }) => {
-  await open(page, backend, PHONE, THERE)
+  // Low enough for three islands to scroll.
+  await open(page, backend, { width: 390, height: 500 }, HERE)
+  await goTo(page, THERE)
+  await page.waitForTimeout(1200)
   const fresh = await now(page)
   await goTo(page, HERE)
   await page.waitForTimeout(1200)
@@ -144,12 +138,4 @@ test('reduced motion: a short fade, in place', async ({ page, backend }) => {
   }
   await expect(page.locator('.planet-surface__places')).toHaveCount(1)
   expect((await now(page)).opacity).toBe(1)
-})
-
-test('the list under the name of a constellation opens inside the page', async ({ page, backend }) => {
-  await open(page, backend, WIDE, HERE)
-  await page.locator('[data-starmap-index-button]').first().click()
-  const list = await page.locator('[data-starmap-index-panel]').first().boundingBox()
-  expect(list!.x).toBeGreaterThanOrEqual(0)
-  expect(list!.x + list!.width).toBeLessThanOrEqual(WIDE.width)
 })

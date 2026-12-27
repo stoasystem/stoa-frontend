@@ -1,9 +1,10 @@
 /*
- * An island from inside (#859), for any number of lessons on any of the six
- * lands. Dev server only: /src/dev/island.html, everything by address so that
+ * An island from inside (#859), for any number of lessons on any land of
+ * any planet. Dev server only: /src/dev/island.html, everything by address so that
  * screenshots can be scripted (docs/agents/design-preview.md):
  *
- *   land=ice|sea|volcano|dunes|cloud|moon
+ *   planet=saturn|earth|mars|jupiter
+ *   land=<one of its kinds, planetMap/planets/kinds.ts>|moon
  *   lessons=<n>   done=<n>
  *   lang=en|de|fr|it
  *   says=1        Murmi's line on a first visit
@@ -34,13 +35,15 @@ async function start() {
   await i18nReady
   const lang = params.get('lang') ?? 'en'
   await i18n.changeLanguage(lang)
-  const [{ MemoryRouter }, { IslandScene }, { LANDS }] = await Promise.all([import('react-router-dom'), import('@/features/chapter/island/IslandScene'), import('@/features/chapter/island/lands')])
+  const [{ MemoryRouter }, { IslandScene }, { KINDS }] = await Promise.all([import('react-router-dom'), import('@/features/chapter/island/IslandScene'), import('@/features/starmap/planetMap/planets/kinds')])
+  const planet = (['earth', 'mars', 'jupiter'] as const).find((one) => one === params.get('planet')) ?? 'saturn'
+  const LANDS = [...KINDS[planet], 'moon']
   const titles = TITLES[lang] ?? TITLES.en
   const count = number('lessons', 3)
   const says = params.get('says') === '1'
 
   function Bench() {
-    const [land, setLand] = useState(LANDS.find((one) => one === params.get('land')) ?? 'dunes')
+    const [land, setLand] = useState(LANDS.find((one) => one === params.get('land')) ?? LANDS[0])
     const [done, setDone] = useState(number('done', 1))
     const stops = useMemo(
       () =>
@@ -71,6 +74,7 @@ async function start() {
         <div className="relative flex min-h-0 flex-1">
           <IslandScene
             id="bench"
+            planet={planet}
             land={land}
             stops={stops}
             at={Math.min(done, count)}

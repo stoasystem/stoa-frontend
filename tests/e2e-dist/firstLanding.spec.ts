@@ -133,15 +133,15 @@ test('a newcomer lands on the whole view, Murmi over the carousel card, whose "S
   await expect(page.locator('[data-chapter-intro]')).toContainText('Finish these stops and the star lights up.')
 
   await page.goBack()
-  // On the way back a still picture of the map is there too (`starFlight.spec.ts`).
+  // Nothing of the way in is left over the map.
   await expect(page.locator('[data-motion-passage]:not([hidden])')).toHaveCount(0)
   await expect(page.locator('[data-starmap-stage]')).toBeVisible()
   await expect(page.getByRole('complementary', { name: LANDING })).toHaveCount(0)
   await expect(page.getByRole('complementary', { name: 'Each area is a constellation' })).toHaveCount(0)
 })
 
-// Mathematics opens as an island (#859): no star flies there, and nothing of the map is left over it.
-test('on a phone the newcomer’s "Start" opens the island, with no star flown in and nothing of the map over it', async ({ page, backend }) => {
+// The chapter opens as an island (#859), and nothing of the map is left over it.
+test('on a phone the newcomer’s "Start" opens the island, with nothing of the map over it', async ({ page, backend }) => {
   const world = new StudentWorld(backend)
   world.newcomer = true
   world.install()
@@ -155,7 +155,7 @@ test('on a phone the newcomer’s "Start" opens the island, with no star flown i
   await page.locator(`[data-carousel-card][data-carousel-region="${INTEGERS.regionId}"] [data-carousel-primary]`).click()
   await expect(page.locator('[data-chapter-state="ready"] [data-land]')).toBeVisible()
   await expect(page.locator('[data-chapter-intro]')).toBeInViewport()
-  await expect(page.locator('[data-flight-star], [data-motion-copy]')).toHaveCount(0)
+  await expect(page.locator('[data-motion-copy]')).toHaveCount(0)
 })
 
 // The first star lit (2026-12): back on the map, the flare, then the whole view with the carousel on

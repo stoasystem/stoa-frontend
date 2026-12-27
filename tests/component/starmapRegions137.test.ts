@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { demoClusterMap, knowledgeBaseOf } from '@/dev/demo/clusters/demoClusterMap'
-import { CONSTELLATIONS, REGIONS_137, SECTORS_137 } from '@/features/starmap/constellation/constellationSky.data'
+import { CONSTELLATIONS, REGIONS_137 } from '@/features/starmap/constellation/constellationSky.data'
 import { allRegions, nextSubject, regionById, regionOfUnit, regionProgress, regionsOf, subjectRegionProgress, SUBJECT_CYCLE } from '@/features/starmap/constellation/regions'
 import type { Star } from '@/features/starmap/model/starMap'
 import { CLUSTER_TABLE, clustersOf, LEGACY_CLUSTER_REDIRECT, redirectedClusterId } from '@/features/starmap/route/clusters'
@@ -71,21 +71,18 @@ describe('71 个星座区覆盖全部知识点', () => {
     }
   })
 
-  it('区、分区、星座名四语齐全，与生成数据一致，德语不用 ß', () => {
+  it('区、星座名四语齐全，与生成数据一致，德语不用 ß', () => {
     for (const [lang, file] of Object.entries(LOCALES)) {
       const names = file.regions137
       for (const r of REGIONS_137) {
         expect(names.regions[r.regionId as keyof typeof names.regions], `${lang} ${r.regionId}`).toBe(r.names[lang as keyof typeof r.names])
         expect(names.constellations[r.constellation as keyof typeof names.constellations], `${lang} ${r.constellation}`).toBeTruthy()
       }
-      for (const s of SECTORS_137) expect(names.sectors[s.id as keyof typeof names.sectors], `${lang} ${s.id}`).toBe(s.names[lang as keyof typeof s.names])
       expect(Object.keys(names.regions)).toHaveLength(71)
-      expect(Object.keys(names.sectors)).toHaveLength(16)
     }
     expect(JSON.stringify(de.regions137)).not.toContain('ß')
     const region = regionById('math-quantities')!
     expect(region.nameKey).toBe('starmap:regions137.regions.math-quantities')
-    expect(region.sectorNameKey).toBe('starmap:regions137.sectors.math-numbers')
     for (const r of REGIONS_137) expect(regionById(r.regionId)!.constellationNameKey).toBe(`starmap:regions137.constellations.${r.constellation}`)
     expect(de.regions137.regions['math-quantities']).toBe('Grössen: Länge, Gewicht, Zeit und Geld')
   })

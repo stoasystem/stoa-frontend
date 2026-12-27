@@ -5,8 +5,8 @@ import { signInAsStudent } from './support/signIn'
 import { StudentWorld } from './support/student'
 
 /**
- * What stands round the sky, where `sideText.spec.ts` leaves off: the pager and
- * the help star with a star's card, the way from the whole map into a
+ * What stands round the sky, where `sideText.spec.ts` leaves off: the help
+ * star with a star's card, the way from the whole map into a
  * constellation and out, and turning faster than a name can come. The page's
  * animation clock is held and moved by hand.
  */
@@ -32,7 +32,6 @@ const drawn = (page: Page, selector: string) =>
     return [{ x, y, opacity, copy: element.closest('[inert]') !== null }]
   })`)
 
-const NAV = '[data-constellation-dots]'
 const HELP = '[data-starmap-help-button]'
 const HEADING = '[data-region-heading]'
 const TOOLS = '[data-subject-fold]'
@@ -40,7 +39,6 @@ const GROUND = '[data-region-surface]'
 
 async function open(page: Page, backend: ConstructorParameters<typeof StudentWorld>[0], size: { width: number; height: number }, path: string, reducedMotion: 'reduce' | 'no-preference' = 'no-preference') {
   const world = new StudentWorld(backend)
-  // Not mathematics: there the ground is the planet's map (#859).
   world.subject = 'physics'
   world.neighbours = true
   world.install()
@@ -53,9 +51,9 @@ async function open(page: Page, backend: ConstructorParameters<typeof StudentWor
   await page.waitForTimeout(1500)
 }
 
-test('a star opened and closed, wide: the help star goes and comes back with the stack; name and pager stay on the ground', async ({ page, backend }) => {
+test('a star opened and closed, wide: the help star goes and comes back with the stack; the name stays on the ground', async ({ page, backend }) => {
   await open(page, backend, WIDE, HERE)
-  const home = Object.fromEntries(await Promise.all([NAV, HELP, HEADING].map(async (each) => [each, await drawn(page, each)])))
+  const home = Object.fromEntries(await Promise.all([HELP, HEADING].map(async (each) => [each, await drawn(page, each)])))
   expect(home[HEADING]).toHaveLength(1)
   await hold(page)
   await goTo(page, STAR)
@@ -72,8 +70,8 @@ test('a star opened and closed, wide: the help star goes and comes back with the
   await expect(page.locator('[data-starmap-help-corner]')).toHaveCount(0)
   await step(page, 400)
   expect(await drawn(page, HELP)).toEqual([])
-  // On the ground the card takes the place of neither (#859).
-  for (const each of [NAV, HEADING]) expect(await drawn(page, each)).toEqual(home[each])
+  // On the ground the card does not take its place (#859).
+  expect(await drawn(page, HEADING)).toEqual(home[HEADING])
 
   await page.keyboard.press('Escape')
   await expect(page.locator('[data-starmap-help-corner]')).toHaveCount(1)
@@ -88,11 +86,11 @@ test('a star opened and closed, wide: the help star goes and comes back with the
   for (const to of [STAR, HERE, STAR, HERE]) {
     await goTo(page, to)
     await step(page, 50)
-    for (const each of [NAV, HELP]) expect((await drawn(page, each)).length).toBeLessThanOrEqual(1)
+    expect((await drawn(page, HELP)).length).toBeLessThanOrEqual(1)
   }
   await step(page, 1200)
   await expect(page.locator('[data-motion-copy]')).toHaveCount(0)
-  for (const each of [NAV, HELP, HEADING]) expect(await drawn(page, each)).toEqual(home[each])
+  for (const each of [HELP, HEADING]) expect(await drawn(page, each)).toEqual(home[each])
 })
 
 for (const [name, size] of [['wide', WIDE], ['on a phone', PHONE]] as const) {
@@ -124,7 +122,6 @@ for (const [name, size] of [['wide', WIDE], ['on a phone', PHONE]] as const) {
     await step(page, 1500)
     await expect(page.locator('[data-motion-copy]')).toHaveCount(0)
     expect((await drawn(page, HEADING))[0]).toEqual({ ...start, opacity: 1 })
-    expect((await drawn(page, NAV))[0].opacity).toBe(1)
 
     // Out, by the way back: the camera goes, and with the whole map in sight its own things come.
     await page.locator('[data-starmap-map-link]').click()
@@ -146,7 +143,7 @@ for (const [name, size] of [['wide', WIDE], ['on a phone', PHONE]] as const) {
     }
     await step(page, 2000)
     await expect(page.locator('[data-motion-copy], [data-motion-swap="out"]')).toHaveCount(0)
-    for (const each of [HEADING, NAV, HELP, '[data-starmap-map-link]']) await expect(page.locator(each)).toHaveCount(1)
+    for (const each of [HEADING, HELP, '[data-starmap-map-link]']) await expect(page.locator(each)).toHaveCount(1)
   })
 }
 

@@ -13,7 +13,7 @@
  *     subject's prerequisites need across is not counted, or "Waves" would
  *     drop "Sine & cosine" for "Throws & orbits" needing it too.
  */
-import { regionById, regionOfUnit, regionsOf } from '@/features/starmap/constellation/regions'
+import { regionById, regionOfUnit, regionsInOrder } from '@/features/starmap/constellation/regions'
 import { directNeeds } from '@/features/starmap/fold/dependencies'
 import type { HorizonChapter } from '@/features/starmap/lighthouse/horizonChapters'
 import type { StarMap } from '@/features/starmap/model/starMap'
@@ -60,8 +60,8 @@ export function crossSubjectLinks(
   const before = new Map<string, string[]>()
   const after = new Map<string, string[]>()
   for (const [to, from] of across) {
-    // In the table's order, whatever order the edges came in.
-    const inOrder = [...new Set([...from].map((id) => regionById(id)!.subjectId))].flatMap((subject) => regionsOf(subject).map((r) => r.regionId).filter((id) => from.has(id)))
+    // In the order of their numbers, whatever order the edges came in.
+    const inOrder = [...new Set([...from].map((id) => regionById(id)!.subjectId))].flatMap((subject) => regionsInOrder(subject).map((r) => r.regionId).filter((id) => from.has(id)))
     const direct = directNeeds(to, (id) => (id === to ? inOrder : tableNeeds(id)))
     before.set(to, direct)
     for (const id of direct) after.set(id, [...(after.get(id) ?? []), to])

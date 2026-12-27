@@ -62,7 +62,7 @@ import { ConstellationSearch, FIND_BUTTON } from '@/features/starmap/components/
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { StarSheet } from '@/features/starmap/components/StarSheet'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
-import { nextStarOf } from '@/features/starmap/constellation/regions'
+import { nextStarOf, progressInOrder } from '@/features/starmap/constellation/regions'
 import { ConstellationNav } from '@/features/starmap/components/ConstellationNav'
 import { RegionHeading, regionMembers, withoutStar, type ZoomLevel } from '@/features/starmap/components/RegionShell'
 import { subjectStepOf, useSubjectArrows, useSubjectStep } from '@/features/starmap/components/SubjectStep'
@@ -73,7 +73,7 @@ import { nebulaLabel, starLabel } from '@/features/starmap/components/labels'
 import { chainSteps } from '@/features/starmap/model/missingStars'
 import { nebulaLinks } from '@/features/starmap/model/links'
 import { animationFrameScheduler, StarMapEngine, type CarouselState, type FoundPath, type FrameScheduler, type NebulaDiscOnScreen, type StarOnScreen, type VisibleStar, type ZoomState } from '@/features/starmap/engine/starMapEngine'
-import { LEARNING_STATES, nebulaCounts, orderedNebulae, orderedStars, shortNameOf, starLook, subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
+import { LEARNING_STATES, nebulaCounts, orderedNebulae, orderedStars, shortNameOf, subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { createRenderer } from '@/features/starmap/render/createRenderer'
 import { canvasText, horizonReach, horizonReachAt } from '@/features/starmap/render/constellations'
@@ -84,14 +84,12 @@ import type { StarMapRenderer, StarMapTheme } from '@/features/starmap/render/ty
 import type { ClusterPanels } from '@/features/starmap/view/camera'
 import { nebulaDiscs } from '@/features/starmap/view/geometry'
 import { arrowDirection, courseNebulae, nearestInDirection } from '@/features/starmap/view/keyboardOrder'
-import { MAP_PAGE, setLiveMap, takePicture } from '@/features/starmap/liveMap'
+import { setLiveMap } from '@/features/starmap/liveMap'
 import { hasGround } from '@/features/starmap/regionSurface/regionPlaces'
 import { RegionSurface, type RegionSurfaceHandle } from '@/features/starmap/regionSurface/RegionSurface'
-import { routeProgress } from '@/features/starmap/routes/subjectRoutes'
-import { surfacePlanetOf } from '@/features/starmap/surface/themes'
 import { SurfaceLegend } from '@/features/starmap/regionSurface/SurfaceLegend'
 import { groundLayout, groundReserve } from '@/features/starmap/regionSurface/groundReserve'
-import { MotionAside, MotionGlide, MotionSwap, orderOf, settledBox, usePassagePage } from '@/motion'
+import { MotionAside, MotionGlide, MotionSwap, orderOf, settledBox } from '@/motion'
 import { compactRoutes, isWide, nebulaFocusSpot, NEBULA_FOCUS_HEIGHT, outerTarget, pathForTarget, sheetBand, starHintSpot, starLinkSize, type LayerTarget, type StarCardFocus } from '@/features/starmap/view/layers'
 import { bubbleKeepout, CAROUSEL, carouselSlot, CHOICE, CLUSTER_FRAME, SHEET, ZOOM } from '@/features/starmap/view/semanticZoom'
 import { ringNeighbour, SKY_WRAP } from '@/features/starmap/view/sky'
@@ -676,8 +674,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     levelShown.current = canvasLevel ?? 1
   })
 
-  usePassagePage(MAP_PAGE, stageRef)
-
   // The engine lives as long as the canvas.
   useEffect(() => {
     const canvas = canvasRef.current
@@ -774,11 +770,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     stage.addEventListener('wheel', onWheel, { passive: false })
 
     // Nothing moves by itself while the map cannot be used: an ancestor is
-    // `inert` (the phone's Ask sheet is open, #49), the tab is hidden, or a
-    // chapter is opening from it (`away`).
-    let away = false
+    // `inert` (the phone's Ask sheet is open, #49), or the tab is hidden.
     const syncPaused = () => {
-      engine.setPaused(away || Boolean(stage.closest('[inert]')) || document.hidden)
+      engine.setPaused(Boolean(stage.closest('[inert]')) || document.hidden)
       for (const listener of [...watchers.current]) listener()
     }
     const inertWatch = new MutationObserver(syncPaused)
@@ -788,23 +782,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     document.addEventListener('visibilitychange', syncPaused)
     syncPaused()
     const release = setLiveMap({
-      stage,
-      settled() {
-        if (groundNow.current !== null) return surfaceRef.current !== null
-        engine.finishReveals()
-        return engine.settled && !treeMoments.current?.turning()
-      },
       // Under a constellation's ground the canvas goes back to the whole view unseen: no way to anywhere.
       moving: () => groundNow.current === null && (engine.flying || engine.zoomLevel !== levelShown.current || Boolean(treeMoments.current?.turning())),
-      where: (id) => whereRef.current(id),
-      take: (id) =>
-        groundNow.current !== null
-          ? takeGroundRef.current(id)
-          : takePicture(canvas, { width: stage.clientWidth, height: stage.clientHeight }, readTheme(stage).sky, engine, id),
-      rest(resting) {
-        away = resting
-        syncPaused()
-      },
     })
 
     return () => {
@@ -1292,10 +1271,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const shellNebula = currentNebula ?? (level > 1 && canvasRegion ? nebulae.find((n) => n.topicId === canvasRegion) : undefined)
   const currentStar = target.layer === 'star' ? stars.find((s) => s.unitId === target.unitId) : undefined
   // 换星座的导航：近景里一直在；滚轮放得更近、没打开星卡时也留着（手机只在第 2 级）。
-  // 落在星球上时宽屏一直在：地面给它留了位置，开不开星卡都不动。
   // Each small planet on the subject's page is a planet of its own, and this is its map: no constellation's name on it, no list or strip of others. Another is chosen back on that page.
-  const islands = groundId !== null && surfacePlanetOf(subjectOfNebula(map, groundId)) === 'saturn'
-  const navUp = !islands && (level === 2 || (wide && level === 3 && (surfaceUp || !currentStar)))
+  const navUp = groundId === null && (level === 2 || (wide && level === 3 && !currentStar))
   // Sent to a star from Ask (#487): its card takes the focus as it opens. The
   // card may be swapped once the stage has its size (the phone's sheet for the
   // wide card); the new one takes the focus over, if the old one still held it
@@ -1327,12 +1304,12 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const inZone = figuredSky && level > 1 && shellNebula !== undefined
   const backToWhole = inZone && !surfaceUp && !currentStar && visible.zoom.beyond
   // 矮的竖屏手机：帮助钮停在导航上方要让整条路线短一截，星座里改放右上角，和「返回」同一行。
-  // 落在星球上时手机一律放右上角：底下是地面与导航。
+  // 落在星球上时手机一律放右上角：底下是地面。
   const helpUp = !wide && inZone && (surfaceUp || stageSize.height >= CLUSTER_FRAME.aside.belowPx && compactRoutes({ ...stageSize, sheet: 0 }))
   // 手机上路线占满页头与底部之间：页头换成星座的、导航出现时重新量一次。
   const zoneId = shellNebula?.topicId
   // The subject's constellations as they stand on the canvas, left to right: which way a heading goes when another is turned to.
-  const regionOrder = useMemo(() => (zoneId === undefined ? [] : routeProgress(map, subjectOfNebula(map, zoneId)).flatMap(({ rows }) => rows.map((p) => p.region.regionId))), [map, zoneId])
+  const regionOrder = useMemo(() => (zoneId === undefined ? [] : progressInOrder(map, subjectOfNebula(map, zoneId)).map((p) => p.region.regionId)), [map, zoneId])
   const crumbOrder = useMemo(() => ['', ...regionOrder], [regionOrder])
   // The focus was on the heading's name (or a pill under it): it goes to the name there now, not to the page.
   useLayoutEffect(() => {
@@ -1343,25 +1320,11 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   useLayoutEffect(() => {
     remeasure.current?.()
   }, [wide, navUp, zoneId, helpShown, helpUp, guideRoom?.at, guideRoom?.height])
-  // The ground keeps clear of what the page lays over it, card or no card, so opening one moves nothing (#859).
-  const [navReach, setNavReach] = useState(0)
-  useLayoutEffect(() => {
-    const stage = stageRef.current
-    const nav = surfaceUp && navUp ? stage?.querySelector<HTMLElement>('[data-constellation-nav]') : null
-    if (!stage || !nav) return
-    const measure = () => {
-      if (nav.offsetHeight > 0) setNavReach(Math.ceil(stage.getBoundingClientRect().bottom - nav.getBoundingClientRect().top))
-    }
-    measure()
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
-    observer?.observe(nav)
-    return () => observer?.disconnect()
-  }, [surfaceUp, navUp, zoneId, stageSize])
-  // On Saturn's map a place leads into its chapter, so a card is there only when an address opened it: without one the map has its column too. Not while Murmi shows round: its next step opens the card, and the ringed island stays put.
-  const cardColumn = islands && target.layer !== 'star' && !guided ? 0 : stageSize.card
+  // The ground keeps clear of what the page lays over it (#859). A place leads into its chapter, so a card is there only when an address opened it: without one the map has its column too. Not while Murmi shows round: its next step opens the card, and the ringed island stays put.
+  const cardColumn = groundId !== null && target.layer !== 'star' && !guided ? 0 : stageSize.card
   const reserved = useMemo(
-    () => groundReserve({ wide, header: topLine, card: cardColumn, nav: islands ? 0 : navReach, bottomInset: stageSize.bottomInset, guide: guideRoom }),
-    [wide, topLine, cardColumn, stageSize.bottomInset, navReach, islands, guideRoom],
+    () => groundReserve({ wide, header: topLine, card: cardColumn, bottomInset: stageSize.bottomInset, guide: guideRoom }),
+    [wide, topLine, cardColumn, stageSize.bottomInset, guideRoom],
   )
   // 卡 138 A：转盘在第 1 级对准学科时出现；信息卡的高度交给画布，正中星座框让出它。
   const overview = figuredSky && target.layer === 'map' && level === 1
@@ -1371,7 +1334,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // Before the first frame the tree is not there yet, but no star may light up under it.
   const treeBehind = guided?.tree || (!treeOff && !markCluster && !treeAside)
   const treeDue = overview && treeBehind
-  const treeUp = carouselUp && treeDue
+  const treeUp = treeDue && stars.length > 0
   // The subjects stand side by side, in the order the switcher has them: the tree, the heading and the phone's switch all go
   // that way together, whichever way the student came (`subjectOrder`, for the motion's `order`). But where the carousel has
   // turned over into the other subject by itself (the arrow keys, a swipe), and wherever it is to be seen, they go its way.
@@ -1384,7 +1347,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const subjectOrder = turned.order
   // The whole map's own layers, once it is known which are up: those there from the first have no entrance, later they come and go.
   const [layersKnown, setLayersKnown] = useState(false)
-  if (!layersKnown && (!overview || carousel !== null)) setLayersKnown(true)
+  if (!layersKnown && (!overview || carousel !== null || treeUp)) setLayersKnown(true)
   const treeMoments = useRef<TreeMoments>(null)
   // A star, else a nebula by its id: what a bubble or tip stands beside. Under the tree the canvas is not to be seen:
   // the star is where its planet is. Another view, other functions: a moment on its way starts again in the new one.
@@ -1401,26 +1364,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     (unitId: string, at: number | null) => (groundId !== null ? surfaceRef.current : treeDue ? treeMoments.current : engineRef.current)?.ignite(unitId, at),
     [treeDue, groundId],
   )
-  // For the way into a chapter (`liveMap`): where a star is, and a picture of the ground with nothing of it left out --
-  // the landform stays, its star sets out from over it.
-  const whereRef = useRef<(unitId: string) => StarOnScreen | null>(() => null)
-  const takeGroundRef = useRef<(unitId: string) => ReturnType<typeof takePicture>>(() => null)
-  useLayoutEffect(() => {
-    whereRef.current = (id) => (groundId !== null ? locateStar(id) : (engineRef.current?.starOnScreen(id) ?? null))
-    takeGroundRef.current = (id) => {
-      const spot = surfaceRef.current?.locate(id)
-      const star = stars.find((one) => one.unitId === id)
-      const canvas = spot && !spot.hidden && star ? surfaceRef.current?.picture() : null
-      if (!spot || !star || !canvas) return null
-      const next = reading.next.has(id)
-      return {
-        canvas,
-        star: { x: spot.x, y: spot.y, size: 26, look: starLook(star), progress: star.progress, recommended: next, reviewDue: star.reviewDue > 0, chosen: true, breathes: false, still: true, horizon: false, name: null },
-        name: null,
-        planet: null,
-      }
-    }
-  })
   // The lighting moment plays once its star is on the canvas, so the carousel stands there, behind the tree too. Only the
   // camera: the next step stays what `nextStepOf` says, and may be another constellation (#908).
   const standOn = !turnTo && target.layer === 'map' && level === 1 ? (waitingRegionId ?? null) : null
@@ -1621,9 +1564,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         </MotionSwap>
       </div>
   )
-  // 卡 138 补：星座近景右上角的星座名连同 ▾ 打开星座列表；行星（带它的小 ▾）仍是换学科。
+  // 卡 138 补：星座近景右上角的星座名连同 ▾ 打开星座列表（只在画布上，落在星球上时没有）；行星（带它的小 ▾）仍是换学科。
   const regionTitle = (h1: ReactNode) =>
-    stars.length > 0 && shellNebula && !islands ? (
+    stars.length > 0 && shellNebula && groundId === null ? (
       <ConstellationIndex
         map={map}
         subjectId={subjectId}
@@ -1632,7 +1575,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         currentRegionId={shellNebula.topicId}
         onJump={onJump}
         name={shellNebula.name}
-        align={surfaceUp ? 'start' : 'end'}
         title={h1}
       />
     ) : (
@@ -1649,7 +1591,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       <MotionSwap id={headed?.topicId ?? (wide ? wholeOf(subjectId) : '')} role="heading" order={headed ? regionOrder : subjectOrder.map(wholeOf)}>
         {headed ? (
           <div className="pt-1">
-            <RegionHeading map={map} nebulaId={headed.topicId} name={shortNameOf(headed)} fullName={headed.name} wide={wide} onGo={goRegion} titleSlot={regionTitle} planet={islands} />
+            <RegionHeading map={map} nebulaId={headed.topicId} name={shortNameOf(headed)} fullName={headed.name} wide={wide} onGo={goRegion} titleSlot={regionTitle} planet={groundId !== null} />
           </div>
         ) : wide ? (
           <div data-subject-heading={subjectId} className="flex min-w-0 items-center gap-3.5">
@@ -1940,7 +1882,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
               handle={surfaceRef}
               map={map}
               nebulaId={groundId}
-              order={regionOrder}
               name={shellNebula.name}
               // Murmi pointing at a star (`marked`) opens nothing: a press on it still has to.
               selectedId={currentStar?.unitId ?? null}
@@ -2059,7 +2000,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 </div>
                 {guideMenu?.(() => setHelpOpen(false))}
                 {!surfaceUp && <h3 className="m-0 text-[13px] font-semibold text-on-sky">{t('legend.label')}</h3>}
-                {surfaceUp ? <SurfaceLegend islands={islands} /> : <LegendBody t={t} />}
+                {surfaceUp ? <SurfaceLegend /> : <LegendBody t={t} />}
                 {onReplayTips && (
                   <button
                     type="button"
@@ -2222,7 +2163,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 corner={{ host: cornerSlot, buttonClass: statusButton, place: placeOverlays, ceiling }}
                 pick={treePick}
                 onPickTaken={onTreePicked}
-                standing={carousel?.regionId}
                 onAcross={onTreeAcross}
                 moments={treeMoments}
                 onMoved={onTreeMoved}
@@ -2348,8 +2288,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           </MotionAside>
         )}
 
-        {/* 第 2 级底部：换到同一学科的别的星座。 */}
-        <ConstellationNav key={`nav-${settled}`} map={map} regionId={navUp ? (shellNebula?.topicId ?? null) : null} wide={wide} stageWidth={stageSize.width} onGo={goRegion} ground={surfaceUp ? { right: reserved.right, short: stageSize.height < CLUSTER_FRAME.aside.belowPx } : undefined} />
+        {/* 第 2 级底部：换到同一学科的别的星座。落在星球上时没有。 */}
+        <ConstellationNav key={`nav-${settled}`} map={map} regionId={navUp ? (shellNebula?.topicId ?? null) : null} wide={wide} stageWidth={stageSize.width} onGo={goRegion} />
 
         <p role="status" aria-live="polite" className="sr-only">
           {announcement}

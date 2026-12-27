@@ -3,7 +3,7 @@
  * ADR 0009), and where they stand: pure functions, no page.
  */
 import { describe, expect, it } from 'vitest'
-import { inStepOrder, subjectRegionProgress } from '@/features/starmap/constellation/regions'
+import { regionsInOrder } from '@/features/starmap/constellation/regions'
 import { JUNIOR_MAP_PHONE_BELOW, nameRooms, planJuniorMap, type LayoutStop } from '@/features/starmap/junior/juniorMapLayout'
 import { juniorPath, type JuniorRole } from '@/features/starmap/junior/juniorPath'
 import { cameFromJuniorPath, wantsWholeSky, withWholeSky } from '@/features/starmap/junior/wholeSky'
@@ -12,7 +12,7 @@ import type { Star, StarMap } from '@/features/starmap/model/starMap'
 type Sky = Pick<StarMap, 'stars' | 'nebulae' | 'subject'>
 type Of = { lit?: 'all' | 'some'; year?: number | null; next?: boolean; over?: Partial<Star> }
 
-const ORDER = inStepOrder(subjectRegionProgress({ stars: [] }, 'math')).map(({ region }) => region)
+const ORDER = regionsInOrder('math')
 const id = (index: number) => ORDER[index].regionId
 
 /** A subject of the first `count` constellations, each star of a constellation alike; `next` puts the recommendation on it. */
@@ -67,11 +67,13 @@ describe('the five', () => {
     expect(shown(sky(3, () => ({ lit: 'all' })))).toEqual(['0 learned', '1 learned', '2 learned'])
   })
 
-  it('stand in the order of the next step: what a constellation needs before it, else by the numbers (#859)', () => {
+  it('stand in the order of the next step: by the numbers, not by the table (#859)', () => {
     const at = (regionId: string) => ORDER.findIndex((region) => region.regionId === regionId)
-    const [powers, equations, shapes, ratio] = ['math-rational-powers', 'math-linear-equations', 'math-plane-shapes', 'math-ratio-percent'].map(at)
-    expect([equations, shapes, ratio]).toEqual([powers + 1, powers + 2, powers + 3])
-    expect(shown(sky(ratio + 1, learnedTo(powers))).slice(-3)).toEqual([`${powers} current`, `${equations} next`, `${shapes} next`])
+    // The table has them the other way round.
+    const [powers, equations, ratio] = ['math-rational-powers', 'math-linear-equations', 'math-ratio-percent'].map(at)
+    expect(powers).toBeLessThan(equations)
+    expect(equations).toBeLessThan(ratio)
+    expect(shown(sky(ratio + 1, learnedTo(powers))).slice(-3)).toEqual([`${powers} current`, `${powers + 1} next`, `${powers + 2} next`])
   })
 
   it('are none in a subject without constellations', () => {

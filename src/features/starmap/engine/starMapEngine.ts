@@ -36,7 +36,7 @@
  * pans; a drag is never a tap.
  */
 import { nebulaLinks, routeChapterIndices, starLinkIndices } from '@/features/starmap/model/links'
-import { orderedNebulae, orderedStars, STAR_LOOKS, starLabel, starLook, subjectOfNebula, type Star, type StarLook, type StarMap } from '@/features/starmap/model/starMap'
+import { orderedNebulae, orderedStars, STAR_LOOKS, starLabel, starLook, subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { BREATHE, breathAt, easeStandard, motionPolicy, type MotionPolicy } from '@/features/starmap/motion/motionPolicy'
 import {
   REGION_ACTIVE,
@@ -54,7 +54,7 @@ import {
   type StarMapRenderer,
   type StarMapTheme,
 } from '@/features/starmap/render/types'
-import { nextStarOf, regionById, regionProgress, subjectRegionProgress, type RegionState } from '@/features/starmap/constellation/regions'
+import { nextStarOf, progressInOrder, regionById, regionProgress, type RegionState } from '@/features/starmap/constellation/regions'
 import { ATTN } from '@/lib/attention'
 import { createLightFlow, createPull, createRouteMark, IGNITE_ROLES, igniteAt, igniteMs, type LightFlow, type PullSides, type RouteGeometry } from '@/motion'
 import { liveKinds, starReach, unlockMs, type LiveKind } from '@/features/starmap/render/constellation137'
@@ -159,26 +159,6 @@ export type StarOnScreen = {
   name?: { x0: number; y0: number; x1: number; y1: number }
   /** There, but not to be seen: its planet on the constellation tree scrolled away, or under a card. */
   hidden?: boolean
-}
-
-/** How a star and its name were drawn (`drawWithout`), CSS px: what draws it from there sets out from the same look. */
-export type StarDrawn = {
-  x: number
-  y: number
-  /** The glyph's box. */
-  size: number
-  look: StarLook
-  progress: number
-  recommended: boolean
-  reviewDue: boolean
-  /** Its card is open: its ring is thicker. */
-  chosen: boolean
-  /** The light breathes round it: it is where to go on. `still`: held as it is. */
-  breathes: boolean
-  still: boolean
-  /** The subject's planet stands at the bottom of the same picture. */
-  horizon: boolean
-  name: { text: string; x0: number; y0: number; x1: number; y1: number; cut: boolean; next: boolean } | null
 }
 
 /**
@@ -489,8 +469,6 @@ export class StarMapEngine {
   private drewFirstFrame = false
   /** The stars' places are those of a frame: false from a new sky (`load`) until the next one. */
   private placed = false
-  /** The next frame brings every reveal to where it is to be, instead of on its way there (`finishReveals`). */
-  private atOnce = false
   private destroyed = false
   private paused = false
 
@@ -938,7 +916,7 @@ export class StarMapEngine {
     return { colour: nebulaShade(owner.colour.base, shift(0), shift(10)), dim: owner.enrolled || this.figured ? 1 : NOT_ENROLLED_DIM }
   }
 
-  /** 卡 137：星座状态、起点、星序与分区，交给渲染器。 */
+  /** 卡 137：星座状态、起点、星序，交给渲染器。 */
   private regionScene(map: StarMap, scene: SceneData, starIndex: ReadonlyMap<string, number>) {
     const count = scene.nebulae.length
     scene.regionState = new Uint8Array(count)
@@ -2146,61 +2124,6 @@ export class StarMapEngine {
     )
   }
 
-  /** For a map nobody sees yet: there at once, with nothing to wait for. */
-  finishReveals(): void {
-    if (this.settled) return
-    this.atOnce = true
-    this.invalidate()
-  }
-
-  /**
-   * Draws the map as it is, but for `unitId`'s star, which someone else draws
-   * from here (the way into its chapter): the star, the light round it and the
-   * light on the route are left out, everything keeps its place. Says how the
-   * star and its name were drawn. Null if it was not to be seen. The caller
-   * takes its picture at once and asks for the map back with `redraw`.
-   */
-  drawWithout(unitId: string): StarDrawn | null {
-    const index = this.drewFirstFrame ? (this.starIndex.get(unitId) ?? -1) : -1
-    if (index < 0 || !this.scene || this.starAlpha[index] < DRAW_THRESHOLD) return null
-    const { width, height } = this.viewport
-    const [x, y] = [this.x[index], this.y[index]]
-    if (x < 0 || y < 0 || x > width || y > height) return null
-    const star = this.stars[index]
-    const name = this.renderer.stats.starNames?.find((box) => box.star === index && box.alpha > 0.5 && !box.leader)
-    const now = performance.now()
-    // In a picture the ring is where it was going.
-    if (this.ring.moving) this.ring.jump(this.ring.chosen)
-    const t = transformOf(this.view, this.viewport, this.bounds)
-    const chosen = this.target.layer === 'map' ? -1 : (this.nebulaIndex.get(this.target.nebulaId) ?? -1)
-    const frame = this.frameState(t, 0, chosen, null, now)
-    // Just seen by the renderer, so its name keeps its place and the others theirs; all but invisible.
-    const starAlpha = Float32Array.from(this.starAlpha)
-    starAlpha[index] = DRAW_THRESHOLD * 1.01
-    const { attention } = frame
-    const flow = attention?.flow && { ...attention.flow, lights: new Map() }
-    this.renderer.draw({ ...frame, starAlpha, attention: attention && { ...attention, breathe: attention.breathe === index ? -1 : attention.breathe, flow } })
-    const recommended = Boolean(this.scene.recommendations?.includes(index))
-    return {
-      x, y,
-      size: this.glyphSize,
-      look: STAR_LOOKS[this.scene.state[index]] ?? star.state,
-      progress: star.progress,
-      recommended,
-      reviewDue: this.scene.reviewDue[index] === 1,
-      chosen: this.target.layer === 'star' && this.target.unitId === unitId,
-      breathes: attention?.breathe === index,
-      still: (attention?.still ?? true) || !attention?.live?.includes('breathe'),
-      horizon: Boolean(this.renderer.stats.horizon),
-      name: name ? { text: star.name, x0: name.x0, y0: name.y0, x1: name.x1, y1: name.y1, cut: Boolean(name.cut), next: Boolean(name.next) } : null,
-    }
-  }
-
-  /** The map whole again, in the next frame. */
-  redraw(): void {
-    this.invalidate()
-  }
-
   /** Whether the engine has a frame on order. */
   get animating(): boolean {
     return this.handle !== null
@@ -2672,7 +2595,7 @@ export class StarMapEngine {
   private neighbour(n: number, dir: -1 | 1): number {
     const id = this.nebulaIds[n]
     if (!this.map || !id) return -1
-    const row = subjectRegionProgress(this.map, subjectOfNebula(this.map, id)).filter((p) => p.total > 0)
+    const row = progressInOrder(this.map, subjectOfNebula(this.map, id))
     const at = row.findIndex((p) => p.region.regionId === id)
     return at < 0 ? -1 : (this.nebulaIndex.get(row[at + dir]?.region.regionId ?? '') ?? -1)
   }
@@ -3341,7 +3264,7 @@ export class StarMapEngine {
     // 卡 137：三级缩放的级别、对准的星座区，以及星名的淡入。
     if (this.figured) {
       this.updateLevel()
-      const labelEase = 1 - Math.exp(-(this.atOnce ? Infinity : dt) / LEVELS.labelMs)
+      const labelEase = 1 - Math.exp(-dt / LEVELS.labelMs)
       const toward = (value: number, to: number) => (Math.abs(to - value) < 0.002 ? to : value + (to - value) * labelEase)
       this.levelAmount = toward(this.levelAmount, this.level >= 2 ? 1 : 0)
       this.detailAmount = toward(this.detailAmount, this.level >= 3 ? 1 : 0)
@@ -3350,7 +3273,7 @@ export class StarMapEngine {
 
     // #873：手机上路线竖向拉开，进出星座、星卡开合时缓过去。
     if (this.figured) {
-      const settle = this.drewFirstFrame && this.policy.inertia ? 1 - Math.exp(-(this.atOnce ? Infinity : dt) / EMPHASIS_MS) : 1
+      const settle = this.drewFirstFrame && this.policy.inertia ? 1 - Math.exp(-dt / EMPHASIS_MS) : 1
       for (let n = 0; n < this.stretch.length; n += 1) {
         const goal = Math.fround(this.stretchGoal(n)) // 与 Float32Array 里的值同精度，才停得下来
         if (this.stretch[n] === goal) continue
@@ -3439,7 +3362,7 @@ export class StarMapEngine {
     }
 
     // Choosing and letting go ease in and out.
-    const ease = this.policy.inertia ? 1 - Math.exp(-(this.atOnce ? Infinity : dt) / EMPHASIS_MS) : 1
+    const ease = this.policy.inertia ? 1 - Math.exp(-dt / EMPHASIS_MS) : 1
     const approach = (value: number, to: number) => (Math.abs(to - value) < 0.002 ? to : value + (to - value) * ease)
     this.chosenAmount = approach(this.chosenAmount, chosen >= 0 ? 1 : 0)
     this.starAmount = approach(this.starAmount, target.layer === 'star' ? 1 : 0)
@@ -3489,7 +3412,6 @@ export class StarMapEngine {
     if (this.stepFigureGlow(dt)) keepGoing = true
 
     this.renderer.draw(this.frameState(t, crossfade, chosen, breath, now))
-    this.atOnce = false
     // A name still fading in or out wants the next frame too.
     if (this.renderer.stats.settling) keepGoing = true
     // 卡 139 补：屏内有去向线的虚线在流动（只在会动、页面看得见时画成流动的）。
@@ -3551,7 +3473,7 @@ export class StarMapEngine {
   /** The ring round the chosen star goes on its way for `dt`; whether it wants another frame. */
   private stepRing(dt: number): boolean {
     const chosen = this.target.layer === 'star' ? this.target.unitId : null
-    if (!this.policy.inertia || this.atOnce || !this.drewFirstFrame) {
+    if (!this.policy.inertia || !this.drewFirstFrame) {
       this.ring.jump(chosen)
       return false
     }
@@ -3907,7 +3829,7 @@ export class StarMapEngine {
       path: this.pathFrame(),
       crossfade,
       time: now,
-      labelFadeMs: this.policy.inertia && !this.atOnce ? REVEAL.labelFadeMs : 0,
+      labelFadeMs: this.policy.inertia ? REVEAL.labelFadeMs : 0,
       ...(figured
         ? {
             level: this.level,

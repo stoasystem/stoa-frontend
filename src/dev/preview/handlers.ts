@@ -504,8 +504,7 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
   // The demo knowledge point's own, also under the topic the demo sky has gathered it into; the other islands' (`islandLessons.ts`).
   ['GET', '/practice/:subjectId/:topicId/roadmap', async ({ params: { subjectId, topicId } }) => {
     const { roadmap } = demoChapterNow()
-    if (subjectId !== roadmap.subjectId) return null
-    if (topicId === roadmap.topicId) return roadmap
+    if (subjectId === roadmap.subjectId && topicId === roadmap.topicId) return roadmap
     return islandRoadmap(await skyOf('full'), subjectId, topicId, roadmap)
   }],
   ['GET', '/practice/lessons/:lessonId', ({ params }) =>

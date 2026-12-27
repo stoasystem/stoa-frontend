@@ -4,7 +4,7 @@
  * and the rocket on the cream leg. An arrow at the end of each says which way.
  */
 import { memo, useId } from 'react'
-import { isle } from '@/features/starmap/planetMap/art/tone'
+import { isle, night } from '@/features/starmap/planetMap/art/tone'
 import { Rocket } from '@/features/starmap/planetMap/art/Rocket'
 import type { MapGeometry } from '@/features/starmap/planetMap/mapSites'
 import type { LegLook } from '@/features/starmap/planetMap/mapState'
@@ -53,7 +53,7 @@ export const MapRoute = memo(function MapRoute({ geometry: { width, height, legs
                 <path data-landing-part="road" d={path + beyond(points, arrow / 2)} pathLength="1" stroke="#fff" strokeWidth={wide * 5} strokeLinecap="butt" strokeDasharray="1 2" />
               </mask>
             ) : null}
-            <path d={path} stroke={isle('cast')} strokeWidth={wide} strokeDasharray={dash} transform={`translate(0 ${phone ? 2 : 3})`} />
+            <path d={path} stroke={night('cast')} strokeWidth={wide} strokeDasharray={dash} transform={`translate(0 ${phone ? 2 : 3})`} />
             <path d={path} stroke={isle(COLOURS[look])} strokeWidth={wide} strokeDasharray={dash} markerEnd={`url(#${id}${look})`} />
           </g>
         )

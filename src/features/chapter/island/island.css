@@ -46,7 +46,6 @@
   --isle-button-edge: #07090F;
   --isle-button-ink: #F3EAD6;
   --isle-button-quiet: #B9BBC8;
-  --isle-button-done: #8F7748;
   --isle-gold: #D8B061;
   --isle-gold-line: #EFD08A;
   --isle-gold-edge: #7D5F27;
@@ -256,8 +255,15 @@
 }
 
 .isle-button[data-state='done'] {
-  border-color: var(--isle-button-done);
-  color: var(--isle-button-ink);
+  border-color: var(--isle-learned-line);
+  background: var(--isle-learned);
+  color: var(--isle-learned-ink);
+}
+
+.isle-button[data-state='next'] {
+  border-style: dashed;
+  border-color: var(--isle-quiet-line);
+  color: var(--isle-quiet-ink);
 }
 
 .isle-button[data-state='now'] {

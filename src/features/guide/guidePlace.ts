@@ -184,8 +184,8 @@ export function steppingAside(bubble: Box, els: readonly Element[]): HTMLElement
 /** The tree fades out over this much at its foot and top, CSS px. */
 const TREE_FADE = 8
 
-/** How far the tree may be scrolled for the bubble, and how far a bubble that is not on Ask's bar may move from its dock, CSS px. */
-const SETTLE = { scroll: 96, nudge: 32, shift: 28, step: 2, cut: 1000, cutPlanet: 100, parted: 40, covered: 0.3, hidden: 5000, moved: 3 } as const
+/** How far the tree may be scrolled for the bubble (`further`: where a name would still be cut), and how far a bubble that is not on Ask's bar may move from its dock, CSS px. */
+const SETTLE = { scroll: 96, further: 256, nudge: 32, shift: 28, step: 2, cut: 1000, cutPlanet: 100, parted: 40, covered: 0.3, hidden: 5000, moved: 3 } as const
 
 /**
  * What keeps a docked bubble from cutting a planet's name in half -- and then
@@ -216,27 +216,29 @@ export function settleTree(bubble: Box, dock: Dock, els: readonly HTMLElement[],
   const away = dock === 'header' ? 1 : -1
   let best = { scroller, by: from, shift: stays ?? 0 }
   let cost = Infinity
-  // The tree has scrolled itself for what an open card is about: no more than a nudge.
-  const reach = card ? SETTLE.nudge : SETTLE.scroll
   const [first, furthest] = stays === undefined ? [0, dock === 'composer' ? 0 : SETTLE.shift] : [Math.abs(stays), Math.abs(stays)]
-  for (let shift = first; shift <= furthest; shift += SETTLE.step) {
-    const stood = { ...bubble, top: bubble.top + away * shift }
-    for (let d = -reach; d <= reach; d += SETTLE.step) {
-      const by = from + d
-      if (by < least || by > most) continue
-      let now = Math.abs(d) + shift * SETTLE.moved
-      if (now >= cost) continue
-      const moved = (box: Box): Box => ({ ...box, top: box.top - by })
-      if (pointed && (meets(grown(stood, card ? 0 : DOCK_GAP), moved(pointed)) || pointed.top - by < view.top || pointed.top + pointed.height - by > floor)) now += SETTLE.hidden
-      for (const { box: other, tied, weight } of others) {
-        const box = moved(other)
-        // What the tree's own edges leave of it.
-        const [top, bottom] = [Math.max(box.top, view.top), Math.min(box.top + box.height, view.top + view.height)]
-        if (bottom <= top || !meets(grown(stood, 2), { ...box, top, height: bottom - top })) continue
-        if (top < stood.top - 1 || bottom > stood.top + stood.height + 1 || box.left < stood.left || box.left + box.width > stood.left + stood.width) now += weight
-        else if (tied) now += weight * SETTLE.covered
+  // The tree has scrolled itself for what an open card is about: no more than a nudge.
+  for (const reach of card ? [SETTLE.nudge] : [SETTLE.scroll, SETTLE.further]) {
+    if (cost < SETTLE.cut) break
+    for (let shift = first; shift <= furthest; shift += SETTLE.step) {
+      const stood = { ...bubble, top: bubble.top + away * shift }
+      for (let d = -reach; d <= reach; d += SETTLE.step) {
+        const by = from + d
+        if (by < least || by > most) continue
+        let now = Math.abs(d) + shift * SETTLE.moved
+        if (now >= cost) continue
+        const moved = (box: Box): Box => ({ ...box, top: box.top - by })
+        if (pointed && (meets(grown(stood, card ? 0 : DOCK_GAP), moved(pointed)) || pointed.top - by < view.top || pointed.top + pointed.height - by > floor)) now += SETTLE.hidden
+        for (const { box: other, tied, weight } of others) {
+          const box = moved(other)
+          // What the tree's own edges leave of it.
+          const [top, bottom] = [Math.max(box.top, view.top), Math.min(box.top + box.height, view.top + view.height)]
+          if (bottom <= top || !meets(grown(stood, 2), { ...box, top, height: bottom - top })) continue
+          if (top < stood.top - 1 || bottom > stood.top + stood.height + 1 || box.left < stood.left || box.left + box.width > stood.left + stood.width) now += weight
+          else if (tied) now += weight * SETTLE.covered
+        }
+        if (now < cost) [best, cost] = [{ scroller, by, shift: away * shift }, now]
       }
-      if (now < cost) [best, cost] = [{ scroller, by, shift: away * shift }, now]
     }
   }
   return best

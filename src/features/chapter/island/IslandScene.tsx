@@ -6,7 +6,7 @@
  *
  * A stone and its button are one link. Nothing is locked (ADR 0004).
  */
-import { Check, ChevronRight, RotateCcw } from 'lucide-react'
+import { ChevronRight, RotateCcw } from 'lucide-react'
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -14,9 +14,12 @@ import { Murmi, type MurmiMood } from '@/components/brand/Murmi'
 import { buttonSize, type StopState } from '@/features/chapter/island/buttonSize'
 import { buttonRoom, islandGeometry, type Size, type StopPlace } from '@/features/chapter/island/geometry'
 import '@/features/chapter/island/island.css'
+import '@/features/starmap/planetMap/planets/colours.css'
 import { IslandLand, IslandSky } from '@/features/chapter/island/IslandGround'
 import type { Land } from '@/features/chapter/island/lands'
+import { Coin } from '@/features/starmap/islands/Coin'
 import { useIslandMotion } from '@/features/chapter/island/useIslandMotion'
+import type { SurfacePlanet } from '@/features/starmap/surface/themes'
 
 export type IslandStop = {
   id: string
@@ -31,6 +34,7 @@ export type IslandStop = {
 export type IslandSceneProps = {
   /** Whose island and which: what has been seen of it is remembered under this. */
   id: string
+  planet: SurfacePlanet
   land: Land
   /** The way back, the name and how far. */
   header: ReactNode
@@ -69,7 +73,7 @@ function hug(button: Element) {
   words.style.width = `${Math.abs(before - wide) < 2.5 ? before : Math.ceil(wide) + 1}px`
 }
 
-export function IslandScene({ id, land, header, stops, at, mood = 'calm', goal, says, children }: IslandSceneProps) {
+export function IslandScene({ id, planet, land, header, stops, at, mood = 'calm', goal, says, children }: IslandSceneProps) {
   const { t } = useTranslation('chapter')
   const { t: sky } = useTranslation('starmap')
   const root = useRef<HTMLDivElement>(null)
@@ -140,7 +144,7 @@ export function IslandScene({ id, land, header, stops, at, mood = 'calm', goal, 
 
   const headHeight = measured?.header.h ?? 0
   return (
-    <div ref={root} className="isle" data-land={land} data-isle-size={geometry.phone ? 'phone' : 'wide'}>
+    <div ref={root} className="isle" data-planet={planet} data-land={land} data-isle-size={geometry.phone ? 'phone' : 'wide'}>
       <div className="isle-head" data-scrolled={scrolled ? '' : undefined}>
         <div className="isle-head__words" data-isle-head>
           {header}
@@ -153,9 +157,9 @@ export function IslandScene({ id, land, header, stops, at, mood = 'calm', goal, 
         onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 4)}
       >
         <div style={{ position: 'relative', height: geometry.height }}>
-          <IslandSky width={width} height={geometry.height} horizon={geometry.horizon} />
+          <IslandSky planet={planet} width={width} height={geometry.height} horizon={geometry.horizon} />
           <div className="isle-land" data-isle-land style={{ transformOrigin: `50% ${middle + height / 2}px` }}>
-            <IslandLand land={land} width={width} geometry={geometry} states={states} />
+            <IslandLand planet={planet} land={land} width={width} geometry={geometry} states={states} />
             {stops.length > 0 && (
               <ol className="isle-stops" aria-label={t('chapter.listLabel')}>
                 {stops.map((stop, i) => {
@@ -187,7 +191,7 @@ export function IslandScene({ id, land, header, stops, at, mood = 'calm', goal, 
                             height: 64 * place.scale,
                           }}
                         />
-                        {stop.state === 'done' && <Check size={geometry.phone ? 14 : 18} strokeWidth={3} color="var(--isle-gold)" aria-hidden="true" />}
+                        {stop.state === 'done' && <Coin phone={geometry.phone} />}
                         {stop.state === 'review' && <RotateCcw size={geometry.phone ? 13 : 17} strokeWidth={2.4} aria-hidden="true" />}
                         <span className="isle-button__words">
                           {stop.title}
