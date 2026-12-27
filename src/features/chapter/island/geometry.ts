@@ -36,6 +36,8 @@ export type StopPlace = Point & { scale: number; button: Point; murmi: Point & {
 export type Leg = { d: string; points: Point[] }
 export type Landmark = Point & { kind: 'arch' | 'pool' | 'crystals'; scale: number }
 
+/** Where something stands and how much room it has. */
+export type Place = Point & { w: number; h: number }
 /** Room for something small on the open land. */
 export type Small = Point & { scale: number }
 
@@ -53,7 +55,7 @@ export type IslandGeometry = {
   landmarks: Landmark[]
   small: Small[]
   /** Along the back; `size` of 1 is as wide as a dune of the approved picture. */
-  landforms: { x: number; y: number; w: number; h: number }[]
+  landforms: Place[]
   ripples: (Point & { scale: number })[]
   /** The land that is not needed for the way: where the landforms may be. */
   back: Box
@@ -394,17 +396,33 @@ function build(input: IslandInput, plan: Plan): IslandGeometry {
 
   const turn = plan.mirrored ? -1 : 1
   const spread = phone ? size : plan.half / 668
-  // What would stand behind the rocket goes to the side of it, as far as the land does.
+  const way = [...boxes, ...legs.flatMap(({ points }) => points.map(({ x, y }) => ({ x0: x - 14, y0: y - 14, x1: x + 14, y1: y + 14 })))]
+  // What would stand behind the rocket or the title goes to the side of it, as far as the land does, and to nobody else's place.
   const nose = { x0: rocket.x - 34 * rocket.scale, y0: rocket.y - 54 * rocket.scale, x1: rocket.x + 34 * rocket.scale, y1: rocket.y + 81 * rocket.scale }
-  const beside = (spot: IslandGeometry['landforms'][number]) => {
-    const boxAt = (x: number): Box => ({ x0: x - spot.w * 0.8, y0: spot.y - spot.h, x1: x + spot.w * 0.8, y1: spot.y + 6 })
-    for (let by = 0; by <= 260 * size; by += 10) {
-      for (const x of [spot.x - by, spot.x + by]) if (!overlap(boxAt(x), nose, 6) && boxInside(land, middle, { ...boxAt(x), y0: spot.y - 10 }, 0.94)) return { ...spot, x }
+  const title = { x0: 0, y0: 0, x1: input.header.w, y1: input.header.h }
+  const boxOf = ({ x, y, w, h }: Place, wide = 0.8): Box => ({ x0: x - w * wide, y0: y - h, x1: x + w * wide, y1: y + 6 })
+  const beside = (spot: Place, i: number, all: readonly Place[]) => {
+    const seen = (at: Place) => !overlap(boxOf(at), nose, 6) && (phone || !overlap(boxOf(at), title, 4))
+    if (seen(spot)) return spot
+    const fits = (at: Place) => seen(at) && boxInside(land, middle, { ...boxOf(at), y0: at.y - 10 }, 0.94) && !way.some((box) => overlap(boxOf(at), box, 4)) && !all.some((other, j) => j !== i && overlap(boxOf(at, 0.6), boxOf(other, 0.6)))
+    // Sideways before down, and no further than it has to.
+    for (let far = 10; far <= 420 * size; far += 10) {
+      for (let down = 0; down <= Math.min(far, 160 * size); down += 10) {
+        for (const x of [spot.x - far + down, spot.x + far - down]) {
+          const at = { ...spot, x, y: spot.y + down }
+          if (fits(at)) return at
+        }
+      }
     }
     return spot
   }
-  const landforms = LANDFORMS[phone ? 'phone' : 'wide'].map(([x, y, w, h]) => ({ x: centre + x * spread * turn, y: top + y * size, w: w * Math.min(spread, size * 1.1), h: h * size })).map(beside)
-  const taken = [...boxes, ...legs.flatMap(({ points }) => points.map(({ x, y }) => ({ x0: x - 14, y0: y - 14, x1: x + 14, y1: y + 14 })))]
+  const landforms = LANDFORMS[phone ? 'phone' : 'wide']
+    .map(([x, y, w, h]): Place => ({ x: centre + x * spread * turn, y: top + y * size, w: w * Math.min(spread, size * 1.1), h: h * size }))
+  // One after the other: each knows where those before it went.
+  landforms.forEach((spot, i) => {
+    landforms[i] = beside(spot, i, landforms)
+  })
+  const taken = [...way]
   const free = (box: Box) => box.x0 > 4 && box.x1 < width - 4 && !taken.some((other) => overlap(box, other, 4)) && boxInside(land, middle, box, 0.95)
 
   // One of each for about as much land as the approved picture has, near where it stood there.

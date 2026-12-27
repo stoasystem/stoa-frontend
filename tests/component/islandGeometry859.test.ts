@@ -172,3 +172,18 @@ describe('the small things on the open land', () => {
     })
   })
 })
+
+describe('the big things along the back', () => {
+  it.each([[1440, 900], [1280, 800], [1280, 720]] as const)('are not behind the rocket or the title: %i x %i', (...window) => {
+    for (const count of [3, 4, 5, 6, 8]) {
+      const input = { ...inputFor(window, count, TITLES.short, 1), header: { w: 330, h: 100 } }
+      const { landforms, rocket } = islandGeometry(input)
+      for (const { x, y, w, h } of landforms.slice(0, 3)) {
+        const box = { x0: x - w * 0.7, y0: y - h, x1: x + w * 0.7, y1: y }
+        const nose = { x0: rocket.x - 30 * rocket.scale, y0: rocket.y - 54 * rocket.scale, x1: rocket.x + 30 * rocket.scale, y1: rocket.y + 60 * rocket.scale }
+        expect(overlap(box, nose), `${count} lessons, rocket`).toBe(false)
+        expect(overlap(box, { x0: 0, y0: 0, x1: input.header.w, y1: input.header.h }), `${count} lessons, title`).toBe(false)
+      }
+    }
+  })
+})
