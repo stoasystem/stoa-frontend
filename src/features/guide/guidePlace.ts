@@ -185,7 +185,7 @@ export function steppingAside(bubble: Box, els: readonly Element[]): HTMLElement
 const TREE_FADE = 8
 
 /** How far the tree may be scrolled for the bubble, and how far a bubble that is not on Ask's bar may move from its dock, CSS px. */
-const SETTLE = { scroll: 96, nudge: 32, shift: 28, step: 2, cut: 1000, cutPlanet: 100, parted: 40, covered: 0.3, hidden: 5000, moved: 3 } as const
+const SETTLE = { scroll: 160, nudge: 32, shift: 28, step: 2, cut: 1000, cutPlanet: 100, parted: 40, covered: 0.3, hidden: 5000, moved: 3 } as const
 
 /**
  * What keeps a docked bubble from cutting a planet's name in half -- and then

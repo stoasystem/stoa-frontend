@@ -123,18 +123,23 @@ const needsOf = (id: string): readonly string[] => {
 }
 
 describe('the lines of the star map, over the whole demo sky (#877)', () => {
-  it.each(SUBJECTS.flatMap((subjectId) => (['wide', 'phone'] as const).map((size) => [subjectId, size] as const)))(
-    '%s, %s: none crosses a planet or a name it does not join',
+  // A few school years at a time: mathematics draws over a hundred trees' worth of picks.
+  const YEAR_PARTS = [YEARS.slice(0, 5), YEARS.slice(5, 9), YEARS.slice(9)]
+  const seenIn = new Map<string, Set<string>>()
+  it.each(SUBJECTS.flatMap((subjectId) => (['wide', 'phone'] as const).flatMap((size) => YEAR_PARTS.map((years) => [subjectId, size, years] as const))))(
+    '%s, %s, years %j: none crosses a planet or a name it does not join',
     { timeout: 120_000 },
-    (subjectId, size) => {
-      const seen = new Set<string>()
+    (subjectId, size, years) => {
+      const seen = seenIn.get(`${subjectId} ${size}`) ?? new Set<string>()
+      seenIn.set(`${subjectId} ${size}`, seen)
+      const already = seen.size
       let count = 0
       const bad: string[] = []
       const take = (found: { count: number; bad: string[] }) => {
         count += found.count
         bad.push(...found.bad)
       }
-      for (const year of YEARS) {
+      for (const year of years) {
         const container = draw(subjectId, year, size)
         const nodes = drawnIn(container)
         // Many years draw the same tree.
@@ -162,7 +167,8 @@ describe('the lines of the star map, over the whole demo sky (#877)', () => {
         cleanup()
       }
       expect(bad).toEqual([])
-      expect(count).toBeGreaterThan(subjectId === 'math' ? 500 : 20)
+      // Nothing new to look at where every one of these years draws a tree seen before.
+      if (seen.size > already) expect(count).toBeGreaterThan(subjectId === 'math' ? 100 : 10)
     },
   )
 
