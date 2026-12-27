@@ -123,11 +123,50 @@ const card = useFollowingHeight<HTMLElement>({ id: star.unitId, role: 'card' })
   - 星座树用 `signs`：两棵都带名字，一棵看不清了另一棵才来。同一幅画的几层（树、路线按钮）各包一个，给同样的 `id` 和 `order`，就是一个动作；不属于哪一科的（夜空、角上的按钮、灯塔面板）留在外面，不动。
   - 途中排好的位置和画着的位置不同：`onMoving` 说什么时候在路上、什么时候到了，要指着里面某处的（点亮、引导）等它到了再量。
   - `order` 按学科在切换器里的次序。只知道方向、没有一整排次序时（转盘和方向键从末尾绕回开头），用 `orderOf(from, to, way)`：1 往后，-1 往前，0 只淡。
+  - 换同一科里的另一条路线也是它：次序是路线条上按钮的次序，`id` 是「学科:路线」。路线按钮那层只跟学科走，换路线时留着。学科和路线一起换，只按学科走一次。刚打开、画面第一次落到该在的那条路线时不算换，`id` 不变，直接就在。
   - 副本里正在走的 CSS 动画和 SVG 动画接着走，不从头再来（所有副本都这样）。
 - **不想在两幅画之间露出来的底图**，垫一层角色 `cover` 的 `MotionAside`：盖上比第一幅退得还快，第二幅走完才揭开。
 - 接管这块地方的浮层用 `useMotionSurface({ role: 'surface', origin: 'top' })`：从自己的上沿往下展开，关闭时收回上沿，标题从头就在，里面什么都不移动。
 
-例子：`src/features/starmap/components/StarMapView.tsx`（全貌与星座的页头、右上角一叠、路径、四角的按钮、星座树与转盘整层的来去，进出星球地面）、`PlanetSurface.tsx`（从一个星座的地面走到下一个）、`ConstellationNav.tsx`（两边的名字和箭头）、`ConstellationTree.tsx`（换学科，`MotionTurn`）、`CarouselCard.tsx`（转盘的标题和卡片，`MotionTurn`）、`StarCard.tsx`（`origin: 'top'`，换星时带 `order`）。
+例子：`src/features/starmap/components/StarMapView.tsx`（全貌与星座的页头、右上角一叠、路径、四角的按钮、星座树与转盘整层的来去，进出星球地面）、`PlanetSurface.tsx`（从一个星座的地面走到下一个）、`ConstellationNav.tsx`（两边的名字和箭头）、`ConstellationTree.tsx`（换学科、换路线，`MotionTurn`）、`CarouselCard.tsx`（转盘的标题和卡片，`MotionTurn`）、`StarCard.tsx`（`origin: 'top'`，换星时带 `order`）。
+
+## 一排按钮里选中的底色走过去
+
+几个按钮选一个，选中的那个底下有一块底色；改选另一个时，底色从旧的走到新的，宽高一路变过去，折行时也能走到下一排：`MotionMark`，参数在 `MARK_ROLES`。
+
+```tsx
+<div className="relative …">
+  <MotionMark at={chosen} find={(row) => row.querySelector('[aria-pressed="true"]')} className="rounded-… bg-…" />
+  {buttons.map(…)}   {/* 每个按钮 relative、自己不带底色 */}
+</div>
+```
+
+- 它放在这一排的第一个，字在它上面；父元素要有定位。它读不到、点不到，按钮的 `aria-pressed`、焦点、键盘都不归它管。
+- 只有 `at` 换了才走。排版变了（窗口、语言、字体）直接到位；途中再换，带着速度从当前位置接着走；减弱动效时直接就在。
+- 字的颜色由按钮自己过渡，用 `--motion-press`。选中的字变粗时，先按粗体留好宽度，别的按钮才不会跟着挪（`RouteBar.tsx`）。
+- `MotionGlide` 不适合这里：它只移动，宽窄会一帧跳过去。
+- 整排换成另一排（换学科）时给它一个 `key`，不要从旧的那排走过来。
+
+例子：`src/features/starmap/routes/RouteBar.tsx`。
+
+## 画布上一幅换成另一幅
+
+画布里没有元素可以包 `MotionSwap` 时，用 `createHandover(role)` 拿同一个角色的数：旧的先退，看不清了才画新的，和上面的标题、卡片同一拍。
+
+```ts
+const handover = createHandover('heading')
+handover.change(now)   // 从这一刻起换成另一幅
+handover.step(dt)      // 每帧，running 时要下一帧
+handover.leaving       // true：还画旧的；false：画新的
+handover.seen          // 画的这一幅显出几分
+handover.under         // 垫在底下、只是变色的东西走到几分，从换的那一刻算起
+```
+
+- 同一刻只画一幅，不会有两套字叠着。
+- 底下不该变暗的（底色、背景星、地平线）单独画一份，按 `1 - seen` 盖回画上，见 `canvas2d.ts` 的 `floorCanvas`。
+- 等旧的退完的时候又有别的动作：`land()`，新的当场接上旧的那点亮度。相隔不到角色的 `run` 再换，也是当场换，不从零开始。
+
+例子：`src/features/starmap/engine/starMapEngine.ts` 的 `turnTo`（转盘隔得远的跳转）。
 
 ## 选中的标记沿路线走
 
