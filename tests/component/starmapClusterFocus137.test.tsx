@@ -7,7 +7,7 @@
  * an old cluster id redirects to its region.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -231,30 +231,8 @@ describe('a region on the map route (card 137: no route scene, the same map flow
     expect(container.querySelector('[data-cluster-route], [data-cluster-scene]')).toBeNull()
     expect(container.querySelector('[data-starmap-stage]')!.closest('[inert]')).toBeNull()
     expect(screen.getByRole('heading', { level: 1, name: 'Expressions and linear equations' })).toBeInTheDocument()
-    // Mathematics: the planet's own map, with no bar to other constellations (#859).
+    // The planet's own map, with no bar to other constellations (#859).
     expect(container.querySelector('[data-constellation-nav]')).toBeNull()
-  })
-
-  it('in another subject the bar to other constellations stands on the one open, goes with a star’s card and with the whole view', async () => {
-    vi.mocked(getKnowledgeMap).mockResolvedValue(demoKnowledgeMap(1000))
-    const user = userEvent.setup()
-    const { container } = await openAt('/map/german')
-    const bar = () => container.querySelector('[data-constellation-nav]')
-    fireEvent.click(container.querySelector('[data-nebula-link="german-reading"]')!)
-    // (Its stars, in learning order: constellationNav.test.tsx, with a canvas.)
-    await waitFor(() => expect(container.querySelector('[data-constellation-nav] [data-here]')).not.toBeNull())
-    await user.click(container.querySelector<HTMLElement>('[data-starmap-map-link]')!)
-    await waitFor(() => expect(where()).toBe('/map/german'))
-    expect(bar()).toBeNull()
-    await waitFor(() => expect(container.querySelector('[data-nebula-link="german-reading"]')).toHaveFocus())
-    cleanup()
-
-    const star = await openAt(`/map/german/cluster/german-reading?star=${regionById('german-reading')!.units[1]}`)
-    await waitFor(() => expect(star.container.querySelector('[data-starmap-stage]')).toHaveAttribute('data-layer', 'star'))
-    expect(star.container.querySelector('[data-constellation-nav]')).toBeNull()
-    // Back on the region, the bar to the others is there again.
-    await user.click(star.container.querySelector<HTMLElement>('[data-starmap-crumb-nebula]')!)
-    await waitFor(() => expect(star.container.querySelector('[data-constellation-nav]')).not.toBeNull())
   })
 
   it('goes back to the whole view, focus on the cluster it opened', async () => {

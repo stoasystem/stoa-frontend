@@ -1,5 +1,5 @@
 /*
- * One place on Saturn's map (stoa-frontend#859): its island and, under it, its
+ * One place on a planet's map (stoa-frontend#859): its island and, under it, its
  * button -- one link, inside the place. The state is said by the tick, the
  * arrow and the segments as well as by the colour.
  */

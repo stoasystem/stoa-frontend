@@ -1,9 +1,11 @@
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ChapterIntro } from '@/features/chapter/ConstellationPath'
 import { markShown, shownBefore } from '@/features/starmap/onboarding/shownOnce'
 import { useKnowledgeMapQuery } from '@/hooks/practice/useKnowledgeMapQuery'
 import { useAuthStore } from '@/store/authStore'
+
+/** Murmi's line, and what remembers that it was heeded. */
+export type ChapterIntro = { line: string; done: () => void }
 
 /**
  * Murmi's line on a student's first chapter: "finish these stops and the star

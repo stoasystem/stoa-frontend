@@ -6,7 +6,7 @@
 import { regionOfUnit } from '@/features/starmap/constellation/regions'
 import { KINDS } from '@/features/starmap/planetMap/planets/kinds'
 import { hashOf } from '@/features/starmap/surface/geometry/random'
-import { surfacePlanetOf, type SurfacePlanet } from '@/features/starmap/surface/themes'
+import type { SurfacePlanet } from '@/features/starmap/surface/themes'
 
 /** One of its planet's (`planets/kinds.ts`), or `moon`. */
 export type LandformKind = string
@@ -25,14 +25,13 @@ export function landformsOf(ids: readonly string[], sky: boolean, planet: Surfac
 export const SKY_FROM = 4
 
 /**
- * The land of one place, as its map shows it: for the page inside
+ * The land of one place of `planet`, as its map shows it: for the page inside
  * (`features/chapter/island`). `stars`: the sky's, for the places the map has;
  * until it is here, all that the constellation is meant to have.
  */
-export function landformOf(unitId: string, stars?: readonly { unitId: string }[]): LandformKind {
-  const region = regionOfUnit(unitId)
-  const units = region?.units ?? [unitId]
+export function landformOf(unitId: string, planet: SurfacePlanet, stars?: readonly { unitId: string }[]): LandformKind {
+  const units = regionOfUnit(unitId)?.units ?? [unitId]
   const there = stars && new Set(stars.map((star) => star.unitId))
   const ids = there?.has(unitId) ? units.filter((id) => there.has(id)) : units
-  return landformsOf(ids, ids.length >= SKY_FROM, region ? surfacePlanetOf(region.subjectId) : undefined)[ids.indexOf(unitId)]
+  return landformsOf(ids, ids.length >= SKY_FROM, planet)[ids.indexOf(unitId)]
 }

@@ -15,7 +15,7 @@ import { useCallback, useId, useLayoutEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import type { ChapterFrom } from '@/features/chapter/chapterFrom'
-import { useChapterAhead, useStarFlight } from '@/features/chapter/flight/useStarFlight'
+import { useChapterAhead } from '@/features/chapter/useChapterAhead'
 import { chapterPath, skillPath, starQuizPath } from '@/features/chapter/useChapter'
 import { formatRetryAt } from '@/features/chapter/useStarQuizRun'
 import { Button } from '@/components/base'
@@ -46,15 +46,13 @@ export const STAR_TITLE_ID = 'starmap-star-title'
 
 /**
  * What a star's card says and the link its main action is: into the chapter,
- * by the flight from its star on the map, or nothing for the preview's
- * placeholder stars. A star with prerequisites not lit yet opens all the same
+ * or nothing for the preview's placeholder stars. A star with prerequisites not lit yet opens all the same
  * (ADR 0004).
  */
 export function useStarCardAction(map: StarMap, star: Star, demo: boolean) {
   const { t } = useTranslation('starmap')
   const { pathname, search } = useLocation()
   const mapPath = useMapPath()
-  const flight = useStarFlight()
   const chapterTo = chapterPath(star.unitId)
   const available = !(demo && star.chapter.lessonCount === 0)
   const subjectId = subjectOfNebula(map, star.nebulaId)
@@ -71,7 +69,7 @@ export function useStarCardAction(map: StarMap, star: Star, demo: boolean) {
         : star.state === 'in_progress'
           ? t('star.continue')
           : t('star.start')
-  return { action, chapter: { to: chapterTo, state: from, onClick: flight(star.unitId) } }
+  return { action, chapter: { to: chapterTo, state: from } }
 }
 
 /**

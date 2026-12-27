@@ -205,6 +205,9 @@ export function useChapter(unitId: string | undefined, { waitForSkills = false }
   }, [unitId, subjectId, topicId, catalog, catalogLoading, catalogFailed, refetchCatalog, roadmap, roadmapLoading, refetchRoadmap, skyLoading, aroundLoading, starState, unmetExercises, unlitPrerequisites, skills, practiceSets])
 }
 
+/** The chapter's page, by the name a passage knows it (`usePassagePage`). */
+export const CHAPTER_PAGE = 'chapter'
+
 /** `/chapter/:unitId` and `/chapter/:unitId/:lessonId`, each segment encoded once. */
 export function chapterPath(unitId: string, lessonId?: string) {
   const base = `/chapter/${encodeURIComponent(unitId)}`

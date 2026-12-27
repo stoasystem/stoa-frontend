@@ -50,7 +50,7 @@ export type GuideAction =
   | 'pickConstellation'
   /** A star chosen in a constellation: its card opens. */
   | 'pickStar'
-  /** A star's Start, Practise or Review on its card, or its island on Saturn's map: the student leaves to learn. */
+  /** A star's Start, Practise or Review on its card, or its island on the planet's map: the student leaves to learn. */
   | 'startStar'
   /** Murmi's lighthouse chat opened from its button. */
   | 'openLighthouse'
@@ -107,7 +107,7 @@ export const GUIDE_STAGES: readonly GuideStageDef[] = [
       { id: 'next', surface: 'tree', advanceOn: ['pickConstellation'], nextPerforms: 'pickConstellation' },
       // Done once the constellation is open (`at` zone).
       { id: 'card', surface: 'tree', nextPerforms: 'openConstellation', onCard: true },
-      // On Saturn's map a tap goes right into the island, so it ends the stage; Next opens the card there as well.
+      // On a planet's map a tap goes right into the island, so it ends the stage; Next opens the card there as well.
       { id: 'light', surface: 'zone', advanceOn: ['pickStar'], endsOn: ['startStar'], nextPerforms: 'pickStar' },
       // Murmi stops at the card: its button is the student's to press, and pressing it ends the stage.
       { id: 'star', surface: 'zone', endsOn: ['startStar'], leavesOn: true, onCard: true },

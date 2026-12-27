@@ -1,7 +1,7 @@
 /*
  * 星图边上的文字换内容时的动效（2026-12-25 产品负责人：「侧边文字的变化呢？也应该有个动效」）：
- * 换星座的页头与导航、开关星卡时右上角那一叠与路径、换星。动效本身在 motionSideText.test.tsx。
- * 用德语：数学的星球地图上没有换星座的导航和列表（#859）；它的地面来去也在这里看着。
+ * 换星座的页头、开关星卡时右上角那一叠与路径、换星。动效本身在 motionSideText.test.tsx。
+ * 星球地图上没有换星座的导航（#859）：它只在画布上，这里单独看着。
  */
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
@@ -9,6 +9,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { regionMembers } from '@/features/starmap/components/RegionShell'
+import { ConstellationNav } from '@/features/starmap/components/ConstellationNav'
 import { STAR_TITLE_ID } from '@/features/starmap/components/StarCard'
 import { StarMapView } from '@/features/starmap/components/StarMapView'
 import { projectStarMap } from '@/features/starmap/readModelSource'
@@ -81,13 +82,12 @@ function show(target: LayerTarget, sky = map) {
 }
 
 describe('another constellation', () => {
-  it('the next one: heading and both names go left, as the picture does; back, right', async () => {
+  it('the next one: the heading goes left, as the picture does; back, right', async () => {
     const { goTo } = show(zone(HERE))
     expect(at).toBeGreaterThan(0)
     goTo(zone(regions[at + 1]))
     expect(layer('[data-region-heading]', 'in')!.querySelector('[data-region-heading]')).toHaveAttribute('data-region-heading', regions[at + 1])
     expect(x(layer('[data-region-heading]', 'in'))).toBeGreaterThan(0)
-    for (const side of ['prev', 'next']) expect(x($(`[data-constellation-step="${side}"] [data-motion-swap="in"]`))).toBeGreaterThan(0)
     await pass(48)
     expect(x(layer('[data-region-heading]', 'out'))).toBeLessThan(0)
     await pass(800)
@@ -108,20 +108,21 @@ describe('another constellation', () => {
     expect($$('[data-region-heading]').map((each) => each.dataset.regionHeading)).toEqual([regions[at + 3]])
   })
 
-  it('the focus on its name stays on the name', () => {
-    const { goTo } = show(zone(HERE))
-    act(() => $('[data-starmap-index-button]')!.focus())
-    goTo(zone(regions[at + 1]))
-    expect(layer('[data-starmap-index-button]', 'in')).toContainElement(document.activeElement as HTMLElement)
-  })
-
-  it('a pager button keeps the focus while its name changes, and fades at the end of the row', async () => {
-    const { goTo } = show(zone(regions[regions.length - 2]))
+  it('the pager on the canvas: both names go left with it, a button keeps the focus while its name changes, and fades at the end of the row', async () => {
+    const pager = (regionId: string) => (
+      <I18nextProvider i18n={i18n}>
+        <ConstellationNav map={map} regionId={regionId} wide stageWidth={1280} onGo={vi.fn()} />
+      </I18nextProvider>
+    )
+    const { rerender } = render(pager(regions[regions.length - 3]))
     const next = $('[data-constellation-step="next"]')!
-    goTo(zone(regions[regions.length - 3]))
+    act(() => next.focus())
+    rerender(pager(regions[regions.length - 2]))
+    for (const side of ['prev', 'next']) expect(x($(`[data-constellation-step="${side}"] [data-motion-swap="in"]`))).toBeGreaterThan(0)
     expect($('[data-constellation-step="next"]')).toBe(next)
+    expect(next).toHaveFocus()
     await pass(800)
-    goTo(zone(regions[regions.length - 1]))
+    rerender(pager(regions[regions.length - 1]))
     expect($('[data-constellation-step="next"]:not([data-motion-copy] *)')).toBeNull()
     expect($('[data-motion-copy] [data-constellation-step="next"]')).not.toBeNull()
     await pass(600)
@@ -182,7 +183,7 @@ describe('the star card', () => {
     for (let i = 0; i < 5; i += 1) {
       goTo(i % 2 === 0 ? starAt(0) : zone(HERE))
       await pass(50)
-      for (const one of ['[data-region-heading]', '[data-constellation-dots]', '[data-starmap-help-button]']) expect($$(`[data-motion-copy] ${one}`).length).toBeLessThanOrEqual(1)
+      for (const one of ['[data-region-heading]', '[data-starmap-help-button]']) expect($$(`[data-motion-copy] ${one}`).length).toBeLessThanOrEqual(1)
     }
     expect($$('[data-star-card]')).toHaveLength(1)
     await pass(1000)
@@ -215,14 +216,12 @@ describe('the star card', () => {
 describe('the bottom of the stage, with the stack', () => {
   const copies = () => $$('[data-motion-copy]')
 
-  it('a star opened: the help star goes as the stack does, the pager stays on the ground (#859); closed, it is there at once and fades in', async () => {
+  it('a star opened: the help star goes as the stack does; closed, it is there at once and fades in', async () => {
     const { goTo } = show(zone(HERE))
     expect(copies()).toHaveLength(0)
     goTo(starAt(0))
     // Nothing of them is left on the stage for a finger, a reader, or what makes room for them.
     for (const gone of ['[data-starmap-help-corner]', '[data-starmap-help-button]:not([data-motion-copy] *)']) expect($(gone)).toBeNull()
-    expect($('[data-constellation-nav]')!.hidden).toBe(false)
-    expect($('[data-motion-copy] [data-constellation-dots]')).toBeNull()
     expect($('[data-motion-copy] [data-starmap-help-button]')).not.toBeNull()
     for (const copy of copies()) {
       expect(copy).toHaveAttribute('aria-hidden', 'true')
@@ -239,24 +238,23 @@ describe('the bottom of the stage, with the stack', () => {
     expect(back.style.opacity).toBe('')
   })
 
-  it('opened, closed, opened on the way: one of each at the most, and one help button', async () => {
+  it('opened, closed, opened on the way: one copy at the most, and one help button', async () => {
     const { goTo } = show(zone(HERE))
     for (const to of [starAt(0), zone(HERE), starAt(0), zone(HERE)]) {
       goTo(to)
       await pass(48)
-      expect($$('[data-constellation-dots]').length).toBeLessThanOrEqual(1)
+      expect($$('[data-motion-copy] [data-starmap-help-button]').length).toBeLessThanOrEqual(1)
     }
     await pass(900)
     expect(copies()).toHaveLength(0)
     expect($$('[data-starmap-help-button]')).toHaveLength(1)
-    expect($$('[data-constellation-nav]')).toHaveLength(1)
   })
 })
 
 describe('from the whole map into a constellation, and out', () => {
   const still = () => $$('[data-starmap-overlay], [data-motion-swap]').map((each) => each.style.opacity)
 
-  it('the name, the way back, the planet and the pager are there at once, the old ones only fade; nothing goes sideways', async () => {
+  it('the name, the way back and the planet are there at once, the old ones only fade; nothing goes sideways', async () => {
     const { goTo } = show({ layer: 'map' })
     expect($('[data-motion-copy]')).toBeNull()
     expect(still().join('')).toBe('')
@@ -268,7 +266,7 @@ describe('from the whole map into a constellation, and out', () => {
     expect(old).toHaveAttribute('aria-hidden', 'true')
     expect($$('[data-starmap-map-link]')).toHaveLength(1)
     expect($$('[data-planet-toggle]:not([data-motion-copy] *)')).toHaveLength(1)
-    expect($('[data-constellation-nav]')!.hidden).toBe(false)
+    expect($('[data-constellation-nav]')).toBeNull()
     expect($('[data-starmap-zoom]')).toBeNull()
     await pass(900)
     expect($('[data-motion-copy]')).toBeNull()
