@@ -95,86 +95,6 @@
   --isle-band-8: #713629;
 }
 
-/* Not begun yet: the same names in greys. */
-.planet-map[data-planet='mars'] .planet-map__isle[data-asleep] {
-  --isle-olympus-rim: #9A9590;
-  --isle-olympus-top: #7B7772;
-  --isle-olympus-wall: #575451;
-  --isle-olympus-layer: #64605D;
-  --isle-olympus-shade: #33312F;
-
-  --isle-canyon-rim: #98938D;
-  --isle-canyon-top: #6D6966;
-  --isle-canyon-wall: #504D4A;
-  --isle-canyon-layer: #5D5A57;
-  --isle-canyon-shade: #2F2E2C;
-
-  --isle-domes-rim: #99938E;
-  --isle-domes-top: #706C68;
-  --isle-domes-wall: #4F4D4A;
-  --isle-domes-layer: #5C5956;
-  --isle-domes-shade: #302E2D;
-
-  --isle-rover-rim: #98938E;
-  --isle-rover-top: #65615E;
-  --isle-rover-wall: #4A4845;
-  --isle-rover-layer: #575451;
-  --isle-rover-shade: #2D2B2A;
-
-  --isle-dish-rim: #96918C;
-  --isle-dish-top: #696662;
-  --isle-dish-wall: #4A4845;
-  --isle-dish-layer: #565350;
-  --isle-dish-shade: #2D2B2A;
-
-  --isle-mount: #4F4C49;
-  --isle-mount-shade: #363432;
-  --isle-mount-foot: #444240;
-  --isle-mount-rim: #6F6B67;
-  --isle-mount-hole: #2C2B29;
-  --isle-mist: #A39D98;
-  --isle-mist-shade: #8B8681;
-  --isle-cliff: #53504D;
-  --isle-cliff-shade: #393735;
-  --isle-cliff-layer: #676360;
-  --isle-cliff-top: #7F7B76;
-  --isle-gorge: #2C2B29;
-  --isle-gorge-layer: #302E2C;
-  --isle-plank: #98938E;
-  --isle-plank-shade: #5C5956;
-  --isle-rope: #A49E99;
-  --isle-rope-far: #797470;
-  --isle-post: #3B3836;
-  --isle-dome: #88837E;
-  --isle-dome-shade: #696562;
-  --isle-dome-glint: #A6A19B;
-  --isle-soil: #3C3A38;
-  --isle-door: #474542;
-  --isle-leaf: #595653;
-  --isle-leaf-shade: #43413F;
-  --isle-stalk: #3B3836;
-  --isle-tyre: #2C2B29;
-  --isle-tyre-far: #2C2B29;
-  --isle-strut: #5E5A57;
-  --isle-track: #3C3A38;
-  --isle-panel: #484643;
-  --isle-panel-shade: #353331;
-  --isle-panel-line: #76726E;
-  --isle-lens: #2C2B29;
-  --isle-bowl: #787470;
-  --isle-bowl-light: #908B86;
-  --isle-sand: #7A7672;
-  --isle-sand-shade: #504D4B;
-  --isle-hull: #A8A5A0;
-  --isle-hull-dim: #7D7A76;
-  --isle-fin: #6A6866;
-
-  --isle-moon: #625F5C;
-  --isle-moon-dim: #43413E;
-  --isle-moon-crater: #494644;
-  --isle-moon-rim: #78736F;
-}
-
 .isle[data-planet='mars'] {
   --isle-edge: #A9583F;
   --isle-edge-light: #CB8262;
@@ -192,6 +112,14 @@
   --isle-water-deep: #7FAAC2;
   --isle-water-line: #F4F9FB;
   --isle-hull-dim: #CBBFA8;
+
+  /* What people brought with them. */
+  --isle-cloth: #4F8E92;
+  --isle-cloth-shade: #336468;
+  --isle-crate: #8C9BA0;
+  --isle-crate-shade: #62727A;
+  --isle-ice: #CFE4EC;
+  --isle-ice-shade: #86AEC3;
 }
 
 .isle[data-planet='mars'][data-land='olympus'] {
