@@ -6,7 +6,7 @@ import { StudentWorld } from './support/student'
 
 /**
  * Another subject on the star map: the subjects stand side by side, so its
- * tree, its route buttons and what names it all come from the one side as the
+ * tree and what names it all come from the one side as the
  * last one's go to the other, and nothing round them moves. The page's
  * animation clock is held and moved by hand.
  */

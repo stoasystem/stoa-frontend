@@ -54,7 +54,7 @@ import {
   type StarMapRenderer,
   type StarMapTheme,
 } from '@/features/starmap/render/types'
-import { nextStarOf, regionById, regionProgress, subjectRegionProgress, type RegionState } from '@/features/starmap/constellation/regions'
+import { nextStarOf, progressInOrder, regionById, regionProgress, type RegionState } from '@/features/starmap/constellation/regions'
 import { ATTN } from '@/lib/attention'
 import { createLightFlow, createPull, createRouteMark, IGNITE_ROLES, igniteAt, igniteMs, type LightFlow, type PullSides, type RouteGeometry } from '@/motion'
 import { liveKinds, starReach, unlockMs, type LiveKind } from '@/features/starmap/render/constellation137'
@@ -916,7 +916,7 @@ export class StarMapEngine {
     return { colour: nebulaShade(owner.colour.base, shift(0), shift(10)), dim: owner.enrolled || this.figured ? 1 : NOT_ENROLLED_DIM }
   }
 
-  /** 卡 137：星座状态、起点、星序与分区，交给渲染器。 */
+  /** 卡 137：星座状态、起点、星序，交给渲染器。 */
   private regionScene(map: StarMap, scene: SceneData, starIndex: ReadonlyMap<string, number>) {
     const count = scene.nebulae.length
     scene.regionState = new Uint8Array(count)
@@ -2595,7 +2595,7 @@ export class StarMapEngine {
   private neighbour(n: number, dir: -1 | 1): number {
     const id = this.nebulaIds[n]
     if (!this.map || !id) return -1
-    const row = subjectRegionProgress(this.map, subjectOfNebula(this.map, id)).filter((p) => p.total > 0)
+    const row = progressInOrder(this.map, subjectOfNebula(this.map, id))
     const at = row.findIndex((p) => p.region.regionId === id)
     return at < 0 ? -1 : (this.nebulaIndex.get(row[at + dir]?.region.regionId ?? '') ?? -1)
   }

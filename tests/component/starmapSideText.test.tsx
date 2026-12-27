@@ -13,7 +13,7 @@ import { ConstellationNav } from '@/features/starmap/components/ConstellationNav
 import { STAR_TITLE_ID } from '@/features/starmap/components/StarCard'
 import { StarMapView } from '@/features/starmap/components/StarMapView'
 import { projectStarMap } from '@/features/starmap/readModelSource'
-import { routeProgress } from '@/features/starmap/routes/subjectRoutes'
+import { progressInOrder } from '@/features/starmap/constellation/regions'
 import type { LayerTarget } from '@/features/starmap/view/layers'
 import i18n from '@/i18n'
 import { fakeLayout } from '../fakes/layout'
@@ -21,7 +21,7 @@ import { fakeClock, recordingRenderer } from './starmapHarness'
 
 const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'german', language: 'en' })
 const math = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
-const regions = routeProgress(map, 'german').flatMap(({ rows }) => rows.map((p) => p.region.regionId))
+const regions = progressInOrder(map, 'german').map((p) => p.region.regionId)
 const HERE = 'german-spelling-rules'
 const at = regions.indexOf(HERE)
 const stars = regionMembers(map, HERE)

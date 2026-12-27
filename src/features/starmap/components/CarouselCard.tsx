@@ -3,7 +3,7 @@
  * 名字旁的 ▾ 与名字一起是按钮，打开全部星座的列表（ConstellationIndex）；名字下面一行是星座名、进度格与点亮数。
  * 转盘转到哪座，标题就写哪座：位置不动（正中星座总在舞台正中），框的高度交给画布，星座让出它。
  * 底部的信息卡只剩一个主按钮和「拉近看全部星」与位置圆点；两侧转动按钮（下面写下一座的名字，转到头写下一科）。
- * 分区与第几座只给读屏（眼睛看圆点）。
+ * 学科与第几座只给读屏（眼睛看圆点）。
  * 画布上不再写区名，名字只在标题里。
  */
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -15,7 +15,7 @@ import { Button } from '@/components/base'
 import { M3_COMMON_BUTTON } from '@/components/base/sizes'
 import { WAY_FIRST, WAY_TEXT } from '@/features/starmap/components/bubbleWays'
 import { Fraction } from '@/components/common/Numerals'
-import { regionById, regionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
+import { progressInOrder, regionById, regionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import { regionMembers, withoutStar } from '@/features/starmap/components/RegionShell'
 import { subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
@@ -24,7 +24,6 @@ import { cn } from '@/lib/utils'
 import { MotionSwap, MotionTurn, orderOf } from '@/motion'
 import type { CarouselWay } from '@/features/starmap/engine/starMapEngine'
 import { dotLook } from '@/features/starmap/components/constellationDots'
-import { routeProgress, type RouteProgress } from '@/features/starmap/routes/subjectRoutes'
 
 
 type Neighbour = { regionId: string; label: string; aria: string; otherSubject: boolean }
@@ -72,9 +71,9 @@ export function Carousel({ map, regionId, prevId, nextId, way = 0, wide, slotY, 
   const members = regionMembers(map, regionId)
   const progress = region ? regionProgress(map, regionId) : null
   const lit = members.filter((s) => s.state === 'lit').length
-  // 位置：它在哪条航线、是那条上的第几座，与星座树上的编号同一个数（#859）。
-  const routes = routeProgress(map, subjectId)
-  const own = routes.find(({ route }) => route.regionIds.includes(regionId))
+  // 位置：它是这一科的第几座，与星座树上的编号同一个数（#859）。
+  const rows = progressInOrder(map, subjectId)
+  const number = rows.findIndex((row) => row.region.regionId === regionId) + 1
   const name = region ? t(region.nameKey) : (nebula?.name ?? regionId)
   const subjectName = (id: string) => map.subjects.find((s) => s.subjectId === id)?.name ?? id
 
@@ -165,9 +164,9 @@ export function Carousel({ map, regionId, prevId, nextId, way = 0, wide, slotY, 
         )}
         style={{ top: titleTop }}
       >
-        {region && own && (
+        {number > 0 && (
           <p data-carousel-position className="sr-only">
-            {t('carousel138.position', { sector: own.route.nameKey ? t(own.route.nameKey) : subjectName(subjectId), index: own.route.regionIds.indexOf(regionId) + 1, count: own.route.regionIds.length })}
+            {t('carousel138.position', { subject: subjectName(subjectId), index: number, count: rows.length })}
           </p>
         )}
         <ConstellationIndex
@@ -249,7 +248,7 @@ export function Carousel({ map, regionId, prevId, nextId, way = 0, wide, slotY, 
             {t('carousel138.zoomIn')}
           </Button>
         </div>
-        <CarouselDots routes={routes} current={regionId} />
+        <CarouselDots rows={rows} current={regionId} />
       </MotionTurn>
     </>
   )
@@ -261,18 +260,14 @@ function segmentStyle(star: Star): CSSProperties {
   return { background: 'var(--shell136-line-strong)' }
 }
 
-/** 位置圆点：一座一个，按航线分组；正中那座大一号，收集完实心，学了一部分空心金圈。只给眼睛看，位置读屏读卡上的第几座。 */
-function CarouselDots({ routes, current }: { routes: RouteProgress[]; current: string }) {
+/** 位置圆点：一座一个，按编号；正中那座大一号，收集完实心，学了一部分空心金圈。只给眼睛看，位置读屏读卡上的第几座。 */
+function CarouselDots({ rows, current }: { rows: readonly RegionProgress[]; current: string }) {
   return (
-    <div aria-hidden="true" data-carousel-dots className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-      {routes.map(({ route, rows }) => (
-        <span key={route.id} className="flex items-center gap-1.5">
-          {rows.map((p) => {
-            const here = p.region.regionId === current
-            return <span key={p.region.regionId} data-dot={p.region.regionId} data-here={here || undefined} className={cn('block rounded-full', here ? 'size-3' : 'size-2')} style={dotLook(p, here)} />
-          })}
-        </span>
-      ))}
+    <div aria-hidden="true" data-carousel-dots className="mt-1 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1">
+      {rows.map((p) => {
+        const here = p.region.regionId === current
+        return <span key={p.region.regionId} data-dot={p.region.regionId} data-here={here || undefined} className={cn('block rounded-full', here ? 'size-3' : 'size-2')} style={dotLook(p, here)} />
+      })}
     </div>
   )
 }

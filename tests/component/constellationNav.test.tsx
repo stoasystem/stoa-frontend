@@ -10,15 +10,14 @@ import { ConstellationNav } from '@/features/starmap/components/ConstellationNav
 import { dotLook } from '@/features/starmap/components/constellationDots'
 import { regionMembers } from '@/features/starmap/components/RegionShell'
 import { StarMapView } from '@/features/starmap/components/StarMapView'
-import { nextStarOf } from '@/features/starmap/constellation/regions'
-import { routeProgress } from '@/features/starmap/routes/subjectRoutes'
+import { nextStarOf, progressInOrder } from '@/features/starmap/constellation/regions'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import i18n from '@/i18n'
 import { fakeClock, recordingRenderer } from './starmapHarness'
 
 const skyMap = () => projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
-const inOrder = (map: StarMap) => routeProgress(map, 'math').flatMap(({ rows }) => rows)
+const inOrder = (map: StarMap) => progressInOrder(map, 'math')
 
 beforeEach(async () => {
   await i18n.changeLanguage('en')

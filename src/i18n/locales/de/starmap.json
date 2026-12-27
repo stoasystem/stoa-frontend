@@ -316,24 +316,6 @@
       "physics-ac-radio": "Wechselstrom und Funkwellen",
       "physics-fields-modern": "Elektrische Felder und moderne Physik"
     },
-    "sectors": {
-      "math-numbers": "Zahlen und Operationen",
-      "math-algebra": "Algebra",
-      "math-geometry": "Geometrie",
-      "math-data": "Daten und Wahrscheinlichkeit",
-      "english-language": "Aussprache und Grammatik",
-      "english-everyday": "Ich und mein Alltag",
-      "english-out": "Freizeit und Reisen",
-      "english-world": "Natur und Welt",
-      "german-words": "Wörter und Formen",
-      "german-sentences-spelling": "Sätze und Rechtschreibung",
-      "german-reading-literature": "Lesen und Literatur",
-      "german-vocabulary": "Wortschatz und Sprache",
-      "physics-mechanics": "Mechanik",
-      "physics-heat": "Wärmelehre",
-      "physics-waves": "Wellen, Schall und Licht",
-      "physics-electricity": "Elektrizität und Magnetismus"
-    },
     "constellations": {
       "Gem": "Zwillinge",
       "Lep": "Hase",
@@ -462,7 +444,7 @@
     "label": "{{subject}}: Sternbilder"
   },
   "carousel138": {
-    "position": "{{sector}} · {{index}} / {{count}}",
+    "position": "{{subject}} · {{index}} / {{count}}",
     "prevRegion": "Vorheriges Sternbild: {{name}}",
     "nextRegion": "Nächstes Sternbild: {{name}}",
     "zoomIn": "Alle Sterne ansehen",
@@ -496,17 +478,7 @@
   },
   "tree": {
     "label": "Sternbilder in {{subject}}",
-    "routes": "Routen in {{subject}}",
-    "routeShown": "Route: {{route}}, {{count}} Sternbilder",
-    "routeNext": "Hier geht es für dich weiter",
-    "routeLighthouse": "Auf dem Weg zu deinem Leuchtturm",
-    "number": "Nummer {{number}} von {{count}} auf dieser Route",
-    "needsFrom": "Braucht «{{name}}» aus {{route}}",
-    "leadsToIn": "Führt zu «{{name}}» in {{route}}",
-    "pathComesFrom": "Zuerst: {{route}}",
-    "pathComesFromLabel": "Der Weg zu deinem Leuchtturm {{names}} führt zuerst durch {{route}}",
-    "pathGoesOn": "Weiter in {{route}}",
-    "pathGoesOnLabel": "Der Weg zu deinem Leuchtturm {{names}} geht in {{route}} weiter",
+    "number": "Nummer {{number}} von {{count}}",
     "showCarousel": "Ein Sternbild nach dem anderen",
     "foundations": "Grundlagen ({{count}})",
     "buildsOn": "Baut auf",

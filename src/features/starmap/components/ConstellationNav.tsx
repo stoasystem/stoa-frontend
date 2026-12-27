@@ -1,17 +1,15 @@
 /*
  * 星座近景（第 2 级）底部的导航：上一座、下一座的名字，中间一座一个圆点（2026-12-22 产品负责人：提示还有别的星座可换）。
- * 只在本学科里换，一条航线接一条，按编号的次序（#859）；圆点按航线分组，圆点与转盘卡上的同一画法（`dotLook`）。宽屏的圆点可以点，悬停写名字；
+ * 只在本学科里换，按编号的次序（#859）；圆点与转盘卡上的同一画法（`dotLook`）。宽屏的圆点可以点，悬停写名字；
  * 手机上圆点太小点不准，只看位置。不画底框：它只说「旁边还有」，不和星抢。
  * 落在星球上时没有它（#859）。
  */
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { RegionProgress } from '@/features/starmap/constellation/regions'
+import { progressInOrder, type RegionProgress } from '@/features/starmap/constellation/regions'
 import { shortNameOf, subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { cn } from '@/lib/utils'
 import { dotLook } from '@/features/starmap/components/constellationDots'
-import { routeProgress } from '@/features/starmap/routes/subjectRoutes'
 import { MotionAside, MotionGlide, MotionSwap } from '@/motion'
 
 /** 一行排得下圆点（数学 28 座）与两边名字的最小舞台宽。 */
@@ -20,8 +18,7 @@ const ONE_ROW_PX = 1120
 /** `regionId` null: none is open. What is left of the bar fades, and it comes back the same way. */
 export function ConstellationNav({ map, regionId, wide, stageWidth, onGo }: { map: StarMap; regionId: string | null; wide: boolean; stageWidth: number; onGo: (regionId: string) => void }) {
   const { t } = useTranslation('starmap')
-  const routes = regionId === null ? [] : routeProgress(map, subjectOfNebula(map, regionId))
-  const all = routes.flatMap(({ rows }) => rows)
+  const all = regionId === null ? [] : progressInOrder(map, subjectOfNebula(map, regionId))
   const index = all.findIndex((p) => p.region.regionId === regionId)
   const up = index >= 0 && all.length > 1
   const order = all.map((p) => p.region.regionId)
@@ -72,33 +69,28 @@ export function ConstellationNav({ map, regionId, wide, stageWidth, onGo }: { ma
   }
   const dots = () => (
     <div data-constellation-dots data-canvas-keepout={row ? '' : undefined} aria-hidden={wide ? undefined : true} className="pointer-events-auto flex shrink-0 items-center justify-center">
-      {routes.map(({ route, rows }, g) => (
-        <Fragment key={route.id}>
-          {g > 0 && <span aria-hidden="true" className={wide ? 'w-2' : 'w-1'} />}
-          {rows.map((p) => {
-            const here = p.region.regionId === regionId
-            const dot = <span aria-hidden="true" data-here={here || undefined} className={cn('block shrink-0 rounded-full', here ? 'size-3' : wide ? 'size-2' : 'size-1.5')} style={dotLook(p, here)} />
-            if (!wide) return <span key={p.region.regionId} className="flex w-2.5 justify-center">{dot}</span>
-            return (
-              <button
-                key={p.region.regionId}
-                type="button"
-                data-constellation-dot={p.region.regionId}
-                aria-label={t(p.region.nameKey)}
-                aria-current={here ? 'true' : undefined}
-                title={shortOf(p)}
-                onClick={() => !here && onGo(p.region.regionId)}
-                className={cn(
-                  'flex h-11 w-5 min-w-0 items-center justify-center rounded-full border-0 bg-transparent p-0 transition-transform focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none',
-                  here ? 'cursor-default' : 'cursor-pointer hover:scale-150',
-                )}
-              >
-                {dot}
-              </button>
-            )
-          })}
-        </Fragment>
-      ))}
+      {all.map((p) => {
+        const here = p.region.regionId === regionId
+        const dot = <span aria-hidden="true" data-here={here || undefined} className={cn('block shrink-0 rounded-full', here ? 'size-3' : wide ? 'size-2' : 'size-1.5')} style={dotLook(p, here)} />
+        if (!wide) return <span key={p.region.regionId} className="flex w-2.5 justify-center">{dot}</span>
+        return (
+          <button
+            key={p.region.regionId}
+            type="button"
+            data-constellation-dot={p.region.regionId}
+            aria-label={t(p.region.nameKey)}
+            aria-current={here ? 'true' : undefined}
+            title={shortOf(p)}
+            onClick={() => !here && onGo(p.region.regionId)}
+            className={cn(
+              'flex h-11 w-5 min-w-0 items-center justify-center rounded-full border-0 bg-transparent p-0 transition-transform focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none',
+              here ? 'cursor-default' : 'cursor-pointer hover:scale-150',
+            )}
+          >
+            {dot}
+          </button>
+        )
+      })}
     </div>
   )
   return (

@@ -169,7 +169,7 @@ lists open on the screen and can be tapped where they are drawn (#162: they
 opened at x = -152).
 
 `subjectChange.spec.ts`: another subject on the star map comes in from the side
-it stands on, its tree, route buttons, heading and tally one way, while the
+it stands on, its tree, heading and tally one way, while the
 corner buttons stay: from the switcher, a link, back and forward, the arrow
 keys, changed in a hurry, to a picked constellation, and with reduced motion.
 

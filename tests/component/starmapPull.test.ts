@@ -7,7 +7,7 @@ import { subjectOfNebula } from '@/features/starmap/model/starMap'
 import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
 import type { SceneData, SceneFrame, StarMapRenderer } from '@/features/starmap/render/types'
 import { projectStarMap } from '@/features/starmap/readModelSource'
-import { routeProgress } from '@/features/starmap/routes/subjectRoutes'
+import { progressInOrder } from '@/features/starmap/constellation/regions'
 import type { LayerTarget } from '@/features/starmap/view/layers'
 import { LEVELS } from '@/features/starmap/view/semanticZoom'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
@@ -16,7 +16,7 @@ import { fakeCanvas, fakeClock, THEME, type CanvasCounter } from './starmapHarne
 const REGION = 'math-circles-similarity-trig'
 const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
 /** The order the pager at the foot goes in. */
-const ROW = routeProgress(map, subjectOfNebula(map, REGION)).flatMap(({ rows }) => rows.map((each) => each.region.regionId))
+const ROW = progressInOrder(map, subjectOfNebula(map, REGION)).map((each) => each.region.regionId)
 const NEXT = ROW[ROW.indexOf(REGION) + 1]
 const PREVIOUS = ROW[ROW.indexOf(REGION) - 1]
 const LAST = ROW[ROW.length - 1]
@@ -74,7 +74,7 @@ const seat = (s: Sky, id: string) => { const other = sky({ size: s.width === 390
 it('has the constellations left to right in the pager’s own order, in every subject', () => {
   for (const subject of ['math', 'physics', 'english', 'german']) {
     const own = projectStarMap(demoKnowledgeMap(1000), { subjectId: subject, language: 'en' })
-    const row = routeProgress(own, subject).flatMap(({ rows }) => rows.map((each) => each.region.regionId))
+    const row = progressInOrder(own, subject).map((each) => each.region.regionId)
     const s = sky({ from: own, region: row[Math.floor(row.length / 2)] })
     const across = row.map((id) => {
       const xs = own.stars.filter((star) => star.nebulaId === id).map((star) => s.engine.starOnScreen(star.unitId)!.x)

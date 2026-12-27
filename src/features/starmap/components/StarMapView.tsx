@@ -62,7 +62,7 @@ import { ConstellationSearch, FIND_BUTTON } from '@/features/starmap/components/
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { StarSheet } from '@/features/starmap/components/StarSheet'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
-import { nextStarOf } from '@/features/starmap/constellation/regions'
+import { nextStarOf, progressInOrder } from '@/features/starmap/constellation/regions'
 import { ConstellationNav } from '@/features/starmap/components/ConstellationNav'
 import { RegionHeading, regionMembers, withoutStar, type ZoomLevel } from '@/features/starmap/components/RegionShell'
 import { subjectStepOf, useSubjectArrows, useSubjectStep } from '@/features/starmap/components/SubjectStep'
@@ -87,7 +87,6 @@ import { arrowDirection, courseNebulae, nearestInDirection } from '@/features/st
 import { setLiveMap } from '@/features/starmap/liveMap'
 import { hasGround } from '@/features/starmap/regionSurface/regionPlaces'
 import { RegionSurface, type RegionSurfaceHandle } from '@/features/starmap/regionSurface/RegionSurface'
-import { routeProgress } from '@/features/starmap/routes/subjectRoutes'
 import { SurfaceLegend } from '@/features/starmap/regionSurface/SurfaceLegend'
 import { groundLayout, groundReserve } from '@/features/starmap/regionSurface/groundReserve'
 import { MotionAside, MotionGlide, MotionSwap, orderOf, settledBox } from '@/motion'
@@ -1310,7 +1309,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // 手机上路线占满页头与底部之间：页头换成星座的、导航出现时重新量一次。
   const zoneId = shellNebula?.topicId
   // The subject's constellations as they stand on the canvas, left to right: which way a heading goes when another is turned to.
-  const regionOrder = useMemo(() => (zoneId === undefined ? [] : routeProgress(map, subjectOfNebula(map, zoneId)).flatMap(({ rows }) => rows.map((p) => p.region.regionId))), [map, zoneId])
+  const regionOrder = useMemo(() => (zoneId === undefined ? [] : progressInOrder(map, subjectOfNebula(map, zoneId)).map((p) => p.region.regionId)), [map, zoneId])
   const crumbOrder = useMemo(() => ['', ...regionOrder], [regionOrder])
   // The focus was on the heading's name (or a pill under it): it goes to the name there now, not to the page.
   useLayoutEffect(() => {
@@ -2164,7 +2163,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 corner={{ host: cornerSlot, buttonClass: statusButton, place: placeOverlays, ceiling }}
                 pick={treePick}
                 onPickTaken={onTreePicked}
-                standing={carousel?.regionId}
                 onAcross={onTreeAcross}
                 moments={treeMoments}
                 onMoved={onTreeMoved}
