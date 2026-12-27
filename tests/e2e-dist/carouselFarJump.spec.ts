@@ -78,12 +78,19 @@ for (const [name, size] of [['wide', WIDE], ['on a phone', PHONE]] as const) {
     }
     await step(page, 1500)
     const b = await picture(page)
+    // The light round the star to go on with breathes all the while: what it changes says nothing of the picture having come.
+    const breaths: Uint8Array[] = []
+    for (let i = 0; i < 6; i += 1) {
+      await step(page, 350)
+      breaths.push((await picture(page)).light)
+    }
+    const steady = (i: number) => breaths.every((light) => Math.abs(light[i] - b.light[i]) < 4)
     expect(await region()).not.toBe(from)
     // Over the planet, clear of its edge.
     const sky = Array.from({ length: Math.floor(a.height * 0.75) * a.width }, (_, i) => i)
     const dark = Math.min(...sky.slice(0, 5000).map((i) => a.light[i]))
     const onlyA = sky.filter((i) => a.light[i] > dark + 70 && b.light[i] < dark + 12)
-    const onlyB = sky.filter((i) => b.light[i] > dark + 70 && a.light[i] < dark + 12)
+    const onlyB = sky.filter((i) => b.light[i] > dark + 70 && a.light[i] < dark + 12 && steady(i))
     const both = sky.filter((i) => a.light[i] > dark + 25 && Math.abs(a.light[i] - b.light[i]) < 3)
     expect(onlyA.length).toBeGreaterThan(30)
     expect(onlyB.length).toBeGreaterThan(30)
