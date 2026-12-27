@@ -36,8 +36,8 @@ export type StopPlace = Point & { scale: number; button: Point; murmi: Point & {
 export type Leg = { d: string; points: Point[] }
 export type Landmark = Point & { kind: 'arch' | 'pool' | 'crystals'; scale: number }
 
-/** Something small on the open land; `nth` says which of the land's own small things. */
-export type Small = Point & { scale: number; nth: number }
+/** Room for something small on the open land. */
+export type Small = Point & { scale: number }
 
 export type IslandGeometry = {
   phone: boolean
@@ -431,7 +431,7 @@ function build(input: IslandInput, plan: Plan): IslandGeometry {
     if (small.some((other) => Math.hypot(other.x - at.x, (other.y - at.y) * 1.6) < sparse.apart * size)) continue
     if (!free(box) || backs.some((other) => overlap(box, other))) continue
     taken.push(box)
-    small.push({ ...at, scale, nth: small.length })
+    small.push({ ...at, scale })
   }
   small.sort((a, b) => a.y - b.y)
 
@@ -462,6 +462,16 @@ function halton(i: number, base: number): number {
     sum += share * (n % base)
   }
   return sum
+}
+
+/** Which of `count` small things stands at each place: the one whose like is furthest away, so that no two alike are neighbours. */
+export function takeTurns(places: readonly Point[], count: number): number[] {
+  const chosen: number[] = []
+  for (const [i, { x, y }] of places.entries()) {
+    const away = Array.from({ length: count }, (_, kind) => Math.min(1e6 + ((i - kind + count) % count === 0 ? 1 : 0), ...chosen.flatMap((other, j) => (other === kind ? [Math.hypot(places[j].x - x, places[j].y - y)] : []))))
+    chosen.push(away.indexOf(Math.max(...away)))
+  }
+  return chosen
 }
 
 function reachOf(kind: Landmark['kind'], { x, y }: Point, scale: number): Box {

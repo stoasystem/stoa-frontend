@@ -6,7 +6,7 @@
  *
  * A stone and its button are one link. Nothing is locked (ADR 0004).
  */
-import { Check, ChevronRight, RotateCcw } from 'lucide-react'
+import { ChevronRight, RotateCcw } from 'lucide-react'
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -17,6 +17,7 @@ import '@/features/chapter/island/island.css'
 import '@/features/starmap/planetMap/planets/colours.css'
 import { IslandLand, IslandSky } from '@/features/chapter/island/IslandGround'
 import type { Land } from '@/features/chapter/island/lands'
+import { Coin } from '@/features/starmap/islands/Coin'
 import { useIslandMotion } from '@/features/chapter/island/useIslandMotion'
 import type { SurfacePlanet } from '@/features/starmap/surface/themes'
 
@@ -190,7 +191,7 @@ export function IslandScene({ id, planet, land, header, stops, at, mood = 'calm'
                             height: 64 * place.scale,
                           }}
                         />
-                        {stop.state === 'done' && <Check size={geometry.phone ? 14 : 18} strokeWidth={3} color="var(--isle-gold)" aria-hidden="true" />}
+                        {stop.state === 'done' && <Coin phone={geometry.phone} />}
                         {stop.state === 'review' && <RotateCcw size={geometry.phone ? 13 : 17} strokeWidth={2.4} aria-hidden="true" />}
                         <span className="isle-button__words">
                           {stop.title}
