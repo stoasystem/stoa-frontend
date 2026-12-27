@@ -619,18 +619,37 @@ function centreGalaxies(scene: SceneData, frame: SceneFrame): { g: number; next:
   return { g: best, next, share: next < 0 || bestGap === 0 ? 0 : bestGap / (bestGap + nextGap) }
 }
 
-/** 学科视图底部的行星地平线；返回画的是哪颗行星。 */
-export function drawHorizon(ctx: CanvasRenderingContext2D, scene: SceneData, frame: SceneFrame, ink: FlatInk): string | null {
-  if (!scene.figures?.length || frame.pastPanorama === undefined) return null
+/** 地平线上叠着画的行星，自下而上：哪一科的，盖上来几分。 */
+export type HorizonPlanets = readonly { g: number; alpha: number }[]
+
+/**
+ * 学科视图底部的行星地平线；返回画的是哪颗行星，和叠着画的各颗。
+ * `before`：隔得远的跳转开始时画着的各颗，新的从它们上面盖过来（`frame.handover`）。
+ */
+export function drawHorizon(ctx: CanvasRenderingContext2D, scene: SceneData, frame: SceneFrame, ink: FlatInk, before: HorizonPlanets = []): { body: string | null; planets: HorizonPlanets } {
+  const none = { body: null, planets: [] }
+  if (!scene.figures?.length || frame.pastPanorama === undefined) return none
   const alpha = 1 - ramp(frame.pastPanorama, HORIZON.out)
-  if (alpha <= 0.01) return null
+  if (alpha <= 0.01) return none
   const { g, next, share } = centreGalaxies(scene, frame)
-  if (g < 0) return null
-  if (share === 0) return drawPlanet(ctx, scene, frame, ink, g, alpha)
-  // 转到隔壁那一科的路上，两颗行星叠着画，上面那颗按走到几分盖上来或褪掉：颜色不跳。谁在上面一路不变。
-  const [under, over] = g < next ? [g, next] : [next, g]
-  const bodies = [drawPlanet(ctx, scene, frame, ink, under, alpha), drawPlanet(ctx, scene, frame, ink, over, alpha * (over === g ? 1 - share : share))]
-  return bodies[g === under ? 0 : 1]
+  if (g < 0) return none
+  const jump = frame.handover
+  let planets: { g: number; alpha: number }[]
+  if (jump && jump.leavingFor >= 0) planets = [{ g: jump.leavingFor, alpha: 1 }]
+  else if (share === 0) planets = [{ g, alpha: 1 }]
+  else {
+    // 转到隔壁那一科的路上，两颗行星叠着画，上面那颗按走到几分盖上来或褪掉：颜色不跳。谁在上面一路不变。
+    const [under, over] = g < next ? [g, next] : [next, g]
+    planets = [{ g: under, alpha: 1 }, { g: over, alpha: over === g ? 1 - share : share }]
+  }
+  if (jump) planets = [...before, ...planets.map((one) => ({ ...one, alpha: one.alpha * jump.under }))]
+  let body: string | null = null
+  for (const one of planets) {
+    if (one.g >= scene.galaxies!.length || one.alpha <= 0) continue
+    const drawn = drawPlanet(ctx, scene, frame, ink, one.g, alpha * one.alpha)
+    if (body === null || one.g === g) body = drawn
+  }
+  return { body, planets }
 }
 
 function drawPlanet(ctx: CanvasRenderingContext2D, scene: SceneData, frame: SceneFrame, ink: FlatInk, g: number, alpha: number): string | null {

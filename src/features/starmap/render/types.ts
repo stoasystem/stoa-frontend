@@ -406,6 +406,11 @@ export type SceneFrame = {
   labelFadeMs?: number
   /** Alpha of the frame before a crossfade, laid over this one; 0 = none. */
   crossfade: number
+  /**
+   * 转盘隔得远的跳转，一幅换另一幅：这一幅（底色、背景星与地平线除外）显出几分；地平线的行星从上一刻的样子往这一幅的变了几分，
+   * `leavingFor` 是还没换过去时要去的那科（galaxy 下标，换过去了为 -1）；`turn` 变了就是又一次。
+   */
+  handover?: { seen: number; under: number; turn: number; leavingFor: number }
   /** 卡 137：缩放级别；星名与序号的显出量（第 2 级起），细看的显出量（第 3 级）。 */
   level?: 1 | 2 | 3
   levelAmount?: number
