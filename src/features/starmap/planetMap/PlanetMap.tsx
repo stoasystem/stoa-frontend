@@ -1,11 +1,11 @@
 /*
- * A constellation of mathematics as a map of Saturn (stoa-frontend#859): each
+ * A constellation as a map of its subject's planet (stoa-frontend#859): each
  * knowledge point is a raised island, joined in learning order. Where things
- * stand is `mapLayout.ts`'s, what they look like `art/`'s. It takes the place
- * of `surface/PlanetSurface.tsx` on this planet and keeps its class names for
- * what the rest of the page looks for: the places, their names, the scroller.
+ * stand is `mapLayout.ts`'s, what they look like `art/`'s and `planets/`'s.
+ * The rest of the page finds the places, their names and the scroller by
+ * their `planet-surface` classes.
  */
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { isle } from '@/features/starmap/planetMap/art/tone'
@@ -18,9 +18,9 @@ import { PlanetSky } from '@/features/starmap/planetMap/PlanetSky'
 import { useIdle, useJourney } from '@/features/starmap/planetMap/useMapMotion'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { textWidth } from '@/features/starmap/surface/geometry/label'
+import type { SurfaceInput } from '@/features/starmap/surface/geometry/types'
 import { LandingClouds, LandingSpace } from '@/features/starmap/surface/LandingScene'
-import type { PlanetSurfaceProps } from '@/features/starmap/surface/PlanetSurface'
-import { UNTOUCHED } from '@/features/starmap/surface/progress'
+import { UNTOUCHED, type PlaceProgress } from '@/features/starmap/surface/progress'
 import { useLanding } from '@/features/starmap/surface/useLanding'
 import { MotionSwap } from '@/motion'
 import { surfacePlanetOf } from '@/features/starmap/surface/themes'
@@ -28,7 +28,24 @@ import '@/features/starmap/surface/surface.css'
 import '@/features/starmap/planetMap/planetMap.css'
 import '@/features/starmap/planetMap/planets/colours.css'
 
-export type PlanetMapProps = PlanetSurfaceProps & {
+export type PlanetMapProps = SurfaceInput & {
+  subjectId: string
+  /** Which constellation it is (its name, if not said): another one is another planet, and takes its place. */
+  id?: string
+  /** The constellation's name: what the list of places is called. */
+  name: string
+  /** By place id; a place without any is untouched. */
+  progress: Readonly<Record<string, PlaceProgress>>
+  selectedId: string | null
+  /** Where the student is: Murmi stands there. */
+  currentId: string | null
+  onSelect: (id: string) => void
+  /** Over the sky, and scrolls away with the map: the header. */
+  children?: ReactNode
+  /** Comes down to the planet first, about three seconds; read when it mounts. Any press, key or turn of the wheel skips the rest. */
+  landing?: boolean
+  /** Once, when the landing is over: at its end, at a skip, or at once where there is none to see (reduced motion, a page in the background). */
+  onLanded?: () => void
   /** The constellation's name as the header writes it. */
   heading: string
   /** The way into a place, by its id; null: there is none yet, and its card says so. */
@@ -91,7 +108,7 @@ export function PlanetMap({ subjectId, name, id = name, places, progress, select
   const lookKey = legs.map(({ to }) => lookOf(at(sites[to].id), sites[to].id === currentId)).join(' ')
   const looks = useMemo(() => (lookKey === '' ? [] : lookKey.split(' ')) as ReturnType<typeof lookOf>[], [lookKey])
   const halo = sites.find((site) => site.id === currentId && site.id !== flying)
-  // Another one is another planet: no walk along the horizon, the one gives way to the other.
+  // Without an order: the one gives way to the other, and nothing walks along the horizon.
   const walk = { id, scroller }
   const Arrow = away === 'up' ? ArrowUp : ArrowDown
   return (

@@ -36,7 +36,6 @@ import { useLightingStage } from '@/features/starmap/lighting/useLightingStage'
 import { FindStarBubble } from '@/features/starmap/findStar/FindStarBubble'
 import { useFindStar } from '@/features/starmap/findStar/useFindStar'
 import { chapterPath } from '@/features/chapter/useChapter'
-import { useStarFlight } from '@/features/chapter/flight/useStarFlight'
 import { usePassageTo } from '@/motion'
 import { CarouselLandingBubble } from '@/features/starmap/onboarding/CarouselLanding'
 import { isNewcomer } from '@/features/starmap/onboarding/firstLanding'
@@ -76,7 +75,6 @@ export type ClusterSceneState = { fromSky: true }
 
 export function StarMapRoute({ relations = false, longNames = false }: { relations?: boolean; longNames?: boolean } = {}) {
   const { t, i18n } = useTranslation('starmap')
-  const flight = useStarFlight()
   // On the way back from a chapter: what the map plays on arrival waits until it is there.
   const arriving = usePassageTo(0)
   const params = useParams()
@@ -217,7 +215,6 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
         if (openLandingCluster(id, star, intoChapter)) return
       }
       if (intoChapter) {
-        flight(starting.unitId)()
         navigate(chapterPath(starting.unitId))
         return
       }
@@ -226,7 +223,7 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
       if (star) query.set('star', star)
       navigate({ pathname: clusterPath(subjectOfNebula(map, id), id), search: star ? `?${query}` : kept }, { state })
     },
-    [navigate, map, demo, kept, landingCluster, openLandingCluster, flight],
+    [navigate, map, demo, kept, landingCluster, openLandingCluster],
   )
   // Back from a scene, focus goes back to the cluster it opened, when nothing else has it.
   const openedCluster = useRef<string | null>(null)

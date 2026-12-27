@@ -3,8 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { canvasOf } from '@/dev/surfaceData'
-import { PlanetSurface, type PlanetSurfaceProps } from '@/features/starmap/surface/PlanetSurface'
+import { PlanetMap, type PlanetMapProps } from '@/features/starmap/planetMap/PlanetMap'
 import i18n from '@/i18n'
 import { takeCopy } from '@/motion'
 
@@ -57,20 +56,20 @@ function turnTo(ms: number) {
 let reduced = false
 let hidden = false
 
-function surface(props: Partial<PlanetSurfaceProps> = {}) {
+function surface(props: Partial<PlanetMapProps> = {}) {
   const onLanded = vi.fn()
   const onSelect = vi.fn()
-  const page = (more: Partial<PlanetSurfaceProps> = {}) => (
+  const page = (more: Partial<PlanetMapProps> = {}) => (
     <StrictMode>
       <I18nextProvider i18n={i18n}>
-        <PlanetSurface subjectId="german" name="Word classes" places={PLACES} progress={{}} selectedId="b" currentId="b" onSelect={onSelect} landing onLanded={onLanded} {...canvasOf(390, 844)} {...props} {...more} />
+        <PlanetMap subjectId="german" name="Word classes" heading="Word classes" places={PLACES} progress={{}} selectedId="b" currentId="b" linkOf={() => null} onSelect={onSelect} landing onLanded={onLanded} width={390} height={844} layout="phone" reserved={{ top: 132, right: 0, bottom: 168 }} {...props} {...more} />
       </I18nextProvider>
     </StrictMode>
   )
   const view = render(page())
   const places = within(screen.getByRole('list', { name: 'Word classes' })).getAllByRole('button')
   const flying = () => view.container.querySelector('[data-landing]') !== null
-  return { ...view, onLanded, onSelect, places, flying, again: (more: Partial<PlanetSurfaceProps>) => view.rerender(page(more)) }
+  return { ...view, onLanded, onSelect, places, flying, again: (more: Partial<PlanetMapProps>) => view.rerender(page(more)) }
 }
 
 beforeEach(async () => {
@@ -94,16 +93,13 @@ afterEach(() => {
 })
 
 describe('on to another constellation after a landing', () => {
-  it('nothing is landed on again, and the vehicles of the new ground bob', () => {
-    const { container, again, onLanded, flying } = surface({ id: 'here' })
+  it('nothing is landed on again', () => {
+    const { again, onLanded, flying } = surface({ id: 'here' })
     turnTo(9999)
-    const [vehicle] = live('bob')
     again({ id: 'there', places: PLACES.map((place) => ({ ...place, id: `${place.id}2` })), currentId: 'b2', selectedId: null })
     expect(flying()).toBe(false)
     expect(onLanded).toHaveBeenCalledOnce()
-    expect(container.querySelectorAll('[data-motion-swap="in"] [data-landing-part="craft"]')).toHaveLength(1)
-    expect(live('bob')).toHaveLength(1)
-    expect(live('bob')[0]).not.toBe(vehicle)
+    expect(live('landing')).toHaveLength(0)
   })
 })
 
@@ -144,13 +140,12 @@ describe('the landing', () => {
     expect(new Set(begins).size).toBe(places.length)
   })
 
-  it('shows the finished ground at the end, and the vehicle bobbing on it', () => {
+  it('shows the finished map at the end', () => {
     const { container } = surface()
     turnTo(9999)
     expect(live('landing')).toHaveLength(0)
-    expect(container.querySelectorAll('[data-landing-part]:not([data-landing-part="craft"])')).toHaveLength(0)
-    expect(container.querySelectorAll('[data-part="vehicle"]')).toHaveLength(1)
-    expect(live('bob')).toHaveLength(1)
+    expect(container.querySelector('.planet-landing')).toBeNull()
+    expect([...container.querySelectorAll<HTMLElement>('[data-landing-part]')].map((part) => part.dataset.landingPart)).toEqual(['ground'])
   })
 
   it('does not start again when the page draws it anew', () => {
@@ -218,7 +213,6 @@ describe('a skip', () => {
     fireEvent(document, new Event('visibilitychange'))
     expect(flying()).toBe(false)
     expect(onLanded).toHaveBeenCalledOnce()
-    expect(live('bob').map((one) => one.state)).toEqual(['paused'])
   })
 })
 
@@ -284,7 +278,6 @@ describe('where there is nothing to see', () => {
     expect(flying()).toBe(false)
     expect(onLanded).toHaveBeenCalledOnce()
     expect(live('landing')).toHaveLength(0)
-    if (reduced) expect(live('bob')).toHaveLength(0)
   })
 })
 
@@ -292,7 +285,7 @@ describe('gone halfway', () => {
   it('a copy of the page taken on the way down is of the landing as far as it had come; once landed nothing of that is left', () => {
     const { container } = surface()
     turnTo(1000)
-    const ground = container.querySelector('.planet-surface__ground')!
+    const ground = container.querySelector('[data-landing-part="ground"]')!
     const before = ground.getAttribute('style')
     takeCopy(container.querySelector<HTMLElement>('[data-landing]')!, [])
     expect(ground).toHaveStyle({ opacity: '0.5' })

@@ -4,6 +4,7 @@
  * stones' buttons and Murmi.
  */
 import { memo, useId } from 'react'
+import { DETAILS } from '@/features/chapter/island/landDetails'
 import { At, ink, LandmarkDrawing, Rocket, Stone } from '@/features/chapter/island/drawings'
 import type { StopState } from '@/features/chapter/island/buttonSize'
 import type { IslandGeometry } from '@/features/chapter/island/geometry'
@@ -48,7 +49,8 @@ const COLOURS = { rim: ink('rim'), top: ink('top'), wall: ink('wall'), wallLayer
 
 export const IslandLand = memo(function IslandLand({ planet, land, width, geometry, states }: { planet: SurfacePlanet; land: Land; width: number; geometry: IslandGeometry; states: readonly StopState[] }) {
   const id = useId()
-  const { island, phone, legs, stops, rocket, landmarks, ripples, height } = geometry
+  const { island, phone, legs, stops, rocket, landmarks, small, ripples, height } = geometry
+  const own = DETAILS[planet][land] ?? {}
   const wide = phone ? 9 : Math.max(11, 16 * (stops[0]?.scale ?? 1.1) / 1.1)
   const drop = phone ? 3 : 5
   return (
@@ -61,11 +63,24 @@ export const IslandLand = memo(function IslandLand({ planet, land, width, geomet
       {ripples.map(({ x, y, scale }) => (
         <path key={`${x} ${y}`} d={`M${x} ${y}q${40 * scale} ${-14 * scale} ${80 * scale} 0t${80 * scale} 0`} stroke={ink('ripple')} strokeWidth={phone ? 3 : 5} strokeLinecap="round" />
       ))}
-      {landmarks.map(({ kind, x, y, scale }) => (
-        <At key={`${x} ${y}`} x={x} y={y} scale={scale}>
-          <LandmarkDrawing kind={kind} />
-        </At>
-      ))}
+      {landmarks.map(({ kind, x, y, scale }) => {
+        const Own = own.landmarks?.[kind]
+        return Own === null ? null : (
+          <At key={`${x} ${y}`} x={x} y={y} scale={scale}>
+            {Own ? <Own /> : <LandmarkDrawing kind={kind} />}
+          </At>
+        )
+      })}
+      {own.small?.length
+        ? small.map(({ x, y, scale, nth }) => {
+            const Small = own.small![nth % own.small!.length]
+            return (
+              <At key={`${x} ${y}`} x={x} y={y} scale={scale}>
+                <Small />
+              </At>
+            )
+          })
+        : null}
       <g strokeLinecap="round">
         {legs.map(({ d }, i) => (
           <g key={i} data-isle-leg={states[i] === 'done' ? 'walked' : 'ahead'}>

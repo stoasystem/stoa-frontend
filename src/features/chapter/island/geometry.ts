@@ -36,6 +36,9 @@ export type StopPlace = Point & { scale: number; button: Point; murmi: Point & {
 export type Leg = { d: string; points: Point[] }
 export type Landmark = Point & { kind: 'arch' | 'pool' | 'crystals'; scale: number }
 
+/** Something small on the open land; `nth` says which of the land's own small things. */
+export type Small = Point & { scale: number; nth: number }
+
 export type IslandGeometry = {
   phone: boolean
   /** Of the whole picture: the window's, or more. */
@@ -48,6 +51,7 @@ export type IslandGeometry = {
   rocket: StopPlace
   says: Point | null
   landmarks: Landmark[]
+  small: Small[]
   /** Along the back; `size` of 1 is as wide as a dune of the approved picture. */
   landforms: { x: number; y: number; w: number; h: number }[]
   ripples: (Point & { scale: number })[]
@@ -327,6 +331,8 @@ const REACH = {
   pool: { x0: -94, y0: -38, x1: 94, y1: 38 },
   crystals: { x0: -54, y0: -106, x1: 78, y1: 20 },
 } as const
+/** A small thing at scale 1, how many a window's worth of land has at the most, and how far apart they stand. */
+const SMALL = { reach: { x0: -34, y0: -58, x1: 34, y1: 12 }, wide: { most: 8, apart: 170, scale: 1.1 }, phone: { most: 5, apart: 92, scale: 0.56 } } as const
 /** Dunes of the approved picture: how far from the middle and under the top of the land, and how big. */
 const LANDFORMS = {
   wide: [[-290, 154, 150, 104], [-105, 104, 110, 62], [220, 136, 140, 88], [350, 98, 90, 48]],
@@ -413,6 +419,22 @@ function build(input: IslandInput, plan: Plan): IslandGeometry {
     .map(([x, y]) => ({ x: centre + x * spread, y: top + y * (bottom - top), scale: phone ? size * 0.5 : size }))
     .filter(({ x, y, scale }) => free({ x0: x, y0: y - 8 * scale, x1: x + 144 * scale, y1: y + 8 * scale }))
 
+  // What is still open gets small things, spread out: the same places for the same island every time.
+  const sparse = SMALL[phone ? 'phone' : 'wide']
+  const small: Small[] = []
+  taken.push(...ripples.map(({ x, y, scale }) => ({ x0: x, y0: y - 8 * scale, x1: x + 144 * scale, y1: y + 8 * scale })))
+  for (let i = 1; i <= 260 && small.length < sparse.most * sections; i += 1) {
+    const at = { x: Math.round(centre + (halton(i, 2) * 2 - 1) * plan.half * 0.92), y: Math.round(top + (0.16 + halton(i, 3) * 0.8) * (bottom - top)) }
+    // The nearer, the larger.
+    const scale = sparse.scale * size * (0.84 + (0.3 * (at.y - top)) / (bottom - top))
+    const box = { x0: at.x + SMALL.reach.x0 * scale, y0: at.y + SMALL.reach.y0 * scale, x1: at.x + SMALL.reach.x1 * scale, y1: at.y + SMALL.reach.y1 * scale }
+    if (small.some((other) => Math.hypot(other.x - at.x, (other.y - at.y) * 1.6) < sparse.apart * size)) continue
+    if (!free(box) || backs.some((other) => overlap(box, other))) continue
+    taken.push(box)
+    small.push({ ...at, scale, nth: small.length })
+  }
+  small.sort((a, b) => a.y - b.y)
+
   const speaking = input.says ? placed[input.says.at] : null
   const says = speaking?.stand.says ? { x: speaking.stand.says.x, y: speaking.stand.says.y + speaking.y } : null
   return {
@@ -425,10 +447,21 @@ function build(input: IslandInput, plan: Plan): IslandGeometry {
     rocket,
     says,
     landmarks,
+    small,
     landforms,
     ripples,
     back: { x0: centre - plan.half, y0: top, x1: centre + plan.half, y1: top + (phone ? 116 : 180) * size },
   }
+}
+
+/** Evenly spread numbers between 0 and 1, never two together. */
+function halton(i: number, base: number): number {
+  let [share, sum] = [1, 0]
+  for (let n = i; n > 0; n = Math.floor(n / base)) {
+    share /= base
+    sum += share * (n % base)
+  }
+  return sum
 }
 
 function reachOf(kind: Landmark['kind'], { x, y }: Point, scale: number): Box {

@@ -43,10 +43,11 @@ export class StudentWorld {
   /** The map has a second star, "Adding fractions", beside the one it always has. */
   secondStar = false
   /**
-   * The subject the map's star is of. Mathematics lands on Saturn, whose chapters are islands (#859);
-   * a spec about the route the other subjects keep asks for one of those.
+   * The subject the map's star is of: each lands on a planet of its own (#859).
    */
   subject: 'math' | 'physics' = 'math'
+  /** What the chapter of the map's star is called. */
+  chapterName = 'Reducing fractions'
   /** The map has two constellations of the app's own table as well, side by side. */
   neighbours = false
   readonly conversations = new Map<string, Conversation>()
@@ -373,7 +374,7 @@ export class StudentWorld {
   /** The chapters behind the stars: a star's open card reads them ahead, so every world has them. */
   private installChapter() {
     const units = [
-      { id: 'reducing', title: 'Reducing fractions', order: 0 },
+      { id: 'reducing', title: this.chapterName, order: 0 },
       { id: 'adding', title: 'Adding fractions', order: 1 },
     ]
     const lessonsOf = (unitId: string) => [1, 2].map((n) => ({ id: `${unitId}-${n}`, title: `Step ${n}`, order: n, unitId }))
