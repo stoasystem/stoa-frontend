@@ -7,7 +7,7 @@
  * comes straight here, and what the card said is behind "More about this".
  */
 import { ChevronLeft } from 'lucide-react'
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import { Button } from '@/components/base'
@@ -19,7 +19,7 @@ import type { StopState } from '@/features/chapter/island/buttonSize'
 import { IslandMore } from '@/features/chapter/island/IslandMore'
 import { IslandScene, type IslandStop } from '@/features/chapter/island/IslandScene'
 import { standingOf } from '@/features/chapter/standing'
-import { chapterPath, coreLessonsOf, type Chapter, type ChapterLesson, type ChapterQuery } from '@/features/chapter/useChapter'
+import { CHAPTER_PAGE, chapterPath, coreLessonsOf, type Chapter, type ChapterLesson, type ChapterQuery } from '@/features/chapter/useChapter'
 import { useChapterIntro } from '@/features/chapter/useChapterIntro'
 import { wayBackOf } from '@/features/chapter/wayBack'
 import { regionOfUnit } from '@/features/starmap/constellation/regions'
@@ -27,6 +27,7 @@ import { landformOf } from '@/features/starmap/planetMap/landforms'
 import { surfacePlanetOf, type SurfacePlanet } from '@/features/starmap/surface/themes'
 import { useKnowledgeMapQuery } from '@/hooks/practice/useKnowledgeMapQuery'
 import { AppLayout } from '@/layouts/AppLayout'
+import { usePassagePage } from '@/motion'
 import { useAuthStore } from '@/store/authStore'
 
 const NO_STOPS: readonly IslandStop[] = []
@@ -61,10 +62,13 @@ function WayBack({ to, name }: { to: string; name: string }) {
 
 export function IslandPage({ unitId = '', query }: { unitId: string | undefined; query: ChapterQuery }) {
   const subjectId = query.status === 'ready' ? query.chapter.subjectId : regionOfUnit(unitId)?.subjectId
+  // The way in from the map (`islandZoom`) waits for this before it shows the land.
+  const page = useRef<HTMLDivElement>(null)
+  usePassagePage(CHAPTER_PAGE, page)
   return (
     <AppLayout bleed surface="sky" seamlessBar>
       <AskHost browsingSubjectId={subjectId}>
-        <div data-chapter-state={query.status} className="absolute inset-0 flex">
+        <div ref={query.status === 'loading' ? undefined : page} data-chapter-state={query.status} className="absolute inset-0 flex">
           {query.status === 'ready' ? <OwnIsland chapter={query.chapter} /> : <NoIsland unitId={unitId} query={query} />}
         </div>
       </AskHost>

@@ -3,17 +3,18 @@
  * where its links lead. Where everything stands is `islandGeometry859.test.ts`;
  * the page on what the backend says, and the lessons, `chapterStage.test.tsx`.
  */
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ChapterView } from '@/features/chapter/ChapterView'
-import type { Chapter, ChapterLesson, ChapterQuery } from '@/features/chapter/useChapter'
+import { CHAPTER_PAGE, type Chapter, type ChapterLesson, type ChapterQuery } from '@/features/chapter/useChapter'
 import { KINDS } from '@/features/starmap/planetMap/planets/kinds'
 import { surfacePlanetOf } from '@/features/starmap/surface/themes'
 import i18n from '@/i18n'
+import { PassageHost, usePassage, type PassageScene } from '@/motion'
 import { useAuthStore } from '@/store/authStore'
 
 const state = vi.hoisted(() => ({ query: null as unknown, sky: undefined as unknown }))
@@ -209,5 +210,34 @@ describe('coming back to an island', () => {
       width.mockRestore()
       Reflect.deleteProperty(Element.prototype, 'animate')
     }
+  })
+})
+
+describe('the way in from the map', () => {
+  it('hears that the island is there once it is, or the zoom stands still halfway', () => {
+    const page = vi.fn()
+    const nothing = () => {}
+    const scene = (): PassageScene => ({ endAt: () => 1, reach: () => 0.5, there: () => true, patience: () => Infinity, frame: nothing, fade: nothing, wake: () => false, rest: nothing, aside: nothing, drop: nothing, page, leaving: nothing })
+    function Start() {
+      const passage = usePassage()
+      return <button type="button" onClick={() => passage?.start(scene)}>Go in</button>
+    }
+    const tree = () => (
+      <I18nextProvider i18n={i18n}>
+        <MemoryRouter initialEntries={[`/chapter/${UNIT}`]}>
+          <PassageHost>
+            <Start />
+            <ChapterView unitId={UNIT} />
+          </PassageHost>
+        </MemoryRouter>
+      </I18nextProvider>
+    )
+    state.query = { status: 'loading' }
+    const { rerender } = render(tree())
+    fireEvent.click(screen.getByRole('button', { name: 'Go in' }))
+    expect(page).not.toHaveBeenCalled()
+    state.query = ready(chapter(['completed', 'available']))
+    rerender(tree())
+    expect(page).toHaveBeenCalledWith(CHAPTER_PAGE, expect.any(HTMLElement))
   })
 })
