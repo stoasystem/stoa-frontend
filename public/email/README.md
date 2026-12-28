@@ -18,6 +18,17 @@ proxy) fetch it whenever someone opens one. So:
 
   and expect `200` with `Content-Type: image/png`.
 
+The letters to parents (stoa-backend `services/email_letter.py`: trial invitation and
+welcome) use the files below, under the backend's `email_assets_base_url`:
+
+- `stoa-logo-white.png`: the white logo on the letters' black header.
+- `qr-app.png`: a QR code holding `https://app.stoaedu.ch/`.
+- `qr-trial-form-<de|en|fr|it>.png`: the website's trial form in that language
+  (`https://stoaedu.ch/lernplattform-kontakt.html`, `/en/…`, `/fr/…`, `/it/…`).
+
+A QR code holds the same address as the button beside it. When an address changes,
+replace the image with it.
+
 `stoa-logo.png` is the colour logo from the website (`stoaedu.ch/img/logo/logo2.png`),
 359×195 PNG. This README is not uploaded (`SKIP_NAMES` in
 `scripts/publish-web-release.mjs`). Ticket: #624.

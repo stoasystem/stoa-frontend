@@ -1002,6 +1002,13 @@
       "days": "Giorni"
     },
     "paymentReferenceLabel": "Riferimento del pagamento (obbligatorio)",
+    "packageLabel": "Pacchetto acquistato (obbligatorio)",
+    "packageChoose": "Scegli un pacchetto",
+    "packageHint": "È il primo pagamento di questi genitori: riceveranno poi automaticamente l'e-mail di benvenuto con il pacchetto scelto.",
+    "welcomeEmail": {
+      "sent": "L'e-mail di benvenuto è stata inviata.",
+      "failed": "Non è stato possibile inviare l'e-mail di benvenuto. Dai tu il benvenuto ai genitori."
+    },
     "noteLabel": "Nota (facoltativa)",
     "paidHint": "Un prolungamento pagato si conta in mesi interi e indica il pagamento fuori piattaforma: il riferimento del bonifico o il numero della ricevuta.",
     "giftedHint": "Un regalo può essere di giorni o mesi, fino a {{max}}, e non indica alcun pagamento.",
@@ -1017,6 +1024,7 @@
       "paidInMonths": "Un prolungamento pagato si conta in mesi.",
       "paymentReference": "Inserisci il riferimento del pagamento.",
       "paymentReferenceTooLong": "Il riferimento del pagamento può avere al massimo 200 caratteri.",
+      "package": "Scegli il pacchetto acquistato.",
       "noteTooLong": "La nota può avere al massimo 1000 caratteri."
     },
     "correctionHint": "Una data di scadenza scelta viene registrata come correzione e richiede un motivo. Può essere prima o dopo la scadenza attuale. Per registrare un pagamento o un regalo, aggiungi invece del tempo.",
