@@ -14,6 +14,11 @@ let copies = 0
 
 function still(source: HTMLElement): Still {
   const element = source.cloneNode(true) as HTMLElement
+  // What was chosen is not in its markup.
+  const chosen = source.querySelectorAll('select')
+  element.querySelectorAll('select').forEach((select, index) => {
+    select.selectedIndex = chosen[index].selectedIndex
+  })
   const drawn = Array.from(element.querySelectorAll('svg [id]'))
   for (const part of [element, ...element.querySelectorAll('[id]:not(svg *)')]) part.removeAttribute('id')
   // A drawing goes on using its own clips and gradients: under names of its own, the original may be hidden by now.

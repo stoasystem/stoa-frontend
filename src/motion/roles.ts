@@ -93,6 +93,8 @@ export type TravelRoleSpec = {
   travel: Pick<Spring, 'pace'>
   /** Back into where it lives. */
   close: Pick<Spring, 'pace'>
+  /** What it stands by goes out of sight, or is there again: so does it, where it is. */
+  away: Pick<Spring, 'pace'>
   /** What it says, changing where it stands: the old goes quickly, the new comes as it does. */
   words: { come: Spring; go: Spring }
 }
@@ -103,6 +105,7 @@ export const TRAVEL_ROLES = {
     open: { pace: 0.0168 },
     travel: { pace: 0.0135 },
     close: { pace: 0.0168 },
+    away: { pace: 0.034 },
     words: { come: { pace: 0.0168, tail: 0.012 }, go: { pace: 0.034, tail: 0.05 } },
   },
 } as const satisfies Record<string, TravelRoleSpec>
@@ -137,6 +140,8 @@ const WALK = { words: { come: STEP, go: STEP }, height: { pace: 0.0185 }, shift:
 export const SWAP_ROLES = {
   /** In the bubble that travels: its own words and pace. */
   companion: { words: TRAVEL_ROLES.companion.words, height: TRAVEL_ROLES.companion.travel, shift: 0 },
+  /** What moves aside for the travelling bubble and back as it goes: with it, on its own way out and home. */
+  room: { words: TRAVEL_ROLES.companion.words, height: TRAVEL_ROLES.companion.open, shift: 0 },
   /** A card that stays where it is and is about something else now: a little quicker, for the reader asked for it. */
   card: {
     words: { come: { pace: 0.021, tail: 0.012 }, go: { pace: 0.042, tail: 0.05 } },

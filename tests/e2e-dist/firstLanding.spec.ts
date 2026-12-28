@@ -1,64 +1,12 @@
-import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { expect, test } from './support/fixtures'
 import type { MockBackend } from './support/backend'
+import { FIRST, INTEGERS, integersSky, NAMES, SECOND, serveSky, TOPIC } from './support/newcomerSky'
 import { signInAsStudent } from './support/signIn'
 import { StudentWorld } from './support/student'
 
 /** Murmi's line over the carousel's card on the first landing (2026-12). */
 const LANDING = 'Each constellation is a chapter, and its stars are what you’ll learn. Start with the first one.'
-
-type Region = { regionId: string; subjectId: string; topics: string[]; units: string[] }
-
-// A constellation of the real regions' table, so the carousel's card has its "Start" (card 138 A).
-const data = readFileSync(new URL('../../src/features/starmap/constellation/constellationSky.data.ts', import.meta.url), 'utf8')
-const REGIONS = JSON.parse(/export const REGIONS_137[^=]*=\s*(\[.*?\])\s*$/ms.exec(data)![1]) as Region[]
-const INTEGERS = REGIONS.find((region) => region.regionId === 'math-counting-to-1000')!
-const TOPIC = INTEGERS.topics[0]
-const [FIRST, SECOND] = INTEGERS.units
-const NAMES: Record<string, string> = { [FIRST]: 'Numbers to 20', [SECOND]: 'Adding to 10' }
-
-/** That constellation's stars for a newcomer: nothing started, the first recommended; or (`firstLit`) the first just lit, the second next. */
-function integersSky(firstLit: boolean) {
-  const stars = INTEGERS.units.map((unitId, order) => {
-    const lit = firstLit && unitId === FIRST
-    const recommended = firstLit ? unitId === SECOND : unitId === FIRST
-    return {
-      unitId,
-      name: NAMES[unitId] ?? unitId,
-      nebulaId: TOPIC,
-      order,
-      state: lit ? 'lit' : 'ready',
-      progress: lit ? 1 : 0,
-      unmetExercises: 0,
-      reviewDue: 0,
-      recommendation: recommended ? (firstLit ? { source: 'system', reason: 'after_lit', relatedUnitId: FIRST } : { source: 'system', reason: 'start', relatedUnitId: null }) : null,
-      x: 0.5,
-      y: 0.5,
-      skills: [],
-      chapter: { lessonCount: 2, lessonsDone: lit ? 2 : 0, nextLesson: null },
-      ...(lit ? { litAt: '2026-12-10T10:00:00Z', litAtSource: 'observed' } : {}),
-    }
-  })
-  const lit = firstLit ? 1 : 0
-  return {
-    view: 'skeleton',
-    subjectId: 'math',
-    galaxies: [{ subjectId: 'math', name: 'Mathematics', lit, total: stars.length, enrolled: true }],
-    nebulae: [{ topicId: TOPIC, name: 'Numbers', order: 0, subjectId: 'math' }],
-    stars,
-    prerequisites: [],
-    summary: { lit, total: stars.length, streakDays: 0, score: 0 },
-  }
-}
-
-function serveSky(backend: MockBackend, sky: () => ReturnType<typeof integersSky> & { unacknowledgedLit?: string[] }) {
-  backend.on('GET', '/practice/knowledge-map', () => ({ status: 200, body: sky() }))
-  backend.on('GET', '/practice/knowledge-map/stars', () => ({
-    status: 200,
-    body: { subjectId: 'math', focus: FIRST, stars: [{ ...sky().stars[0], relation: 'focus', prerequisiteUnitIds: [], practiceSets: [] }] },
-  }))
-}
 
 /** The first star's chapter, as the catalog and its topic's roadmap say it: two lessons, none done. */
 function installFirstChapter(backend: MockBackend) {

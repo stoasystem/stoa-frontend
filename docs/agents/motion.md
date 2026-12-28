@@ -56,7 +56,7 @@ const motion = useMotionSurface({ role: 'surface', open, surface, origin, backdr
 
 ```tsx
 const { surfaceRef, traveller } = useTravellingSurface({ role: 'companion' })
-traveller.to({ left, top }, { origin, up })  // 窗口坐标；第一次从 origin 长出来，之后就是走过去
+traveller.to({ left, top }, { origin, up })  // 从它自己排版的位置算起；第一次从 origin 长出来，之后就是走过去
 traveller.home(star, done)                   // 收回 star 里；给 null 就淡出
 
 <aside ref={surfaceRef} className="fixed top-0 left-0 w-[360px]">
@@ -74,7 +74,25 @@ traveller.home(star, done)                   // 收回 star 里；给 null 就�
 - **内容马上换**：`MotionSwap` 换 `id` 时，旧的淡出、新的淡入，位置和大小都不变，旧的立刻点不到也读不到。`id` 不变就是同一份内容在更新：每一步都有的按钮不要换 `id`，焦点才留得住。
 - **高度跟着变**：新内容更高时当场长高，`up` 表示下沿不动、往上长；更矮时等下次出发再收。不缩放：底色是两块 `data-motion-plate` 错开，按钮那行（`end`）跟着下沿走。
 - 跨路由也要同一个元素，就把它挂在路由外面，由各页面告诉它说什么（例：`src/features/guide/GuideLayer.tsx`，挂在 `AppProviders`）。
-- `traveller.place` 是它所在或正要去的位置，`traveller.size` 是排好版的大小。
+- `traveller.place` 是它所在或正要去的位置，`traveller.size` 是排好版的大小。别处要量它，用 `settledBox`：走动途中得到的是要去的位置，正在离开的得到 null。
+
+### 站在某样东西旁边的气泡
+
+Murmi 的小气泡（星旁、按钮旁、输入框上方）也是它，role 同样是 `companion`。例：`src/features/starmap/components/MurmiBubble.tsx`。
+
+```tsx
+traveller.to(place, { origin: star })          // 长出来；星画在画布上，就给一个 { left, top, width, height, radius }
+traveller.follow(place, { by: moved })         // 星被手指带着走了 moved px：一对一跟着
+traveller.vanish()                             // 星出了屏幕：原地很快淡出
+traveller.to(place, { back: true })            // 星回来了：原地很快淡入
+traveller.home(star, onDismiss)                // 挥走：收回星里，然后才告诉父组件
+```
+
+- **坐标**从浮层自己排版的位置算起。放在一层的左上角，就是那一层的坐标；位置由 CSS 定（`bottom: 100%`、居中、排在一行里），就在 hook 里写 `from: () => 来源`，一上来就从那里长到自己的位置，不用调 `to`（例：`src/features/chapter/StageAskTip.tsx`）。来源给元素时不用换算。
+- **跟手用 `follow`，不用 `to`。** `by` 是它依靠的东西这一帧移动了多少：位置移得不比这更远，就是跟着走，没有弹簧，出场途中也一样；更远就是换了一处（换到星的另一边、换了停靠边），自动走过去。已经在回家路上时，用 `shift` 把整段路一起平移。
+- **说的东西不见了用 `vanish`，不用 `home`。** 没有地方可收，又可能马上回来。
+- **父组件一下子拿掉它**（换了状态、点了链接）：写 `linger: 'copy'`，留一份点不到、读不到的副本收回来源；来源也没了就淡出。整页都换掉时没有副本，跳转不等它。装着它的浮层自己有副本时，也不会多出一份。
+- **站在内容中间的**（手机星卡里的提示）：外面包一个 `<div data-motion-room className="relative">`，浮层 `absolute` 放在它左上角。这块地方的高度跟着浮层一起张开、合上，下面的内容平着让开，不跳。父级有 `gap` 时给它同样大的负 margin（`-mb-3`），合上时就一点不占。
 
 ## 原地换内容的卡片
 
@@ -147,6 +165,19 @@ handover.under         // 垫在底下、只是变色的东西走到几分，从
 - 等旧的退完的时候又有别的动作：`land()`，新的当场接上旧的那点亮度。相隔不到角色的 `run` 再换，也是当场换，不从零开始。
 
 例子：`src/features/starmap/engine/starMapEngine.ts` 的 `turnTo`（转盘隔得远的跳转）。
+
+同样，画布里要挪开的东西用 `createSlide(role, near)`，就是没有元素的 `MotionGlide`：数据当场是新的位置和大小，画的时候加上它还差多少。
+
+```ts
+const slide = createSlide('room', { y: 0.25 })   // near：差得比这少就算到了
+slide.from({ y: was.y - now.y })   // 换了位置：从眼前画着的地方、带着现有的速度继续
+slide.step(dt)                     // 每帧，running 时要下一帧
+slide.at.y                         // 画的时候离新位置还差多少
+```
+
+**给会走动的气泡让地方**用角色 `room`，和气泡出来、回家同一个速度：画布用 `createSlide('room', …)`，旁边的元素用 `<MotionGlide role="room">`，`id` 写气泡占着哪一段（没有就空着）。例：手机转盘的星座、标题、箭头（`starMapEngine.ts` 的 `slotMove`、`CarouselCard.tsx`）。
+
+滚动区末尾给气泡留的一块也这样：内边距当场就是新的，里面的内容整个包一层 `MotionGlide`，`id` 是留了多高；要自己把滚动条拨到底的写在 `settle` 里，它在排好之后、量之前调用。学生自己往上翻过的，内容没有挪，就不动。例：`AskPanel.tsx` 的对话。气泡要收回去的按钮在里面时不用另外处理：`home` 和副本去的是那个按钮最后停的地方，不是途中画着的地方。
 
 ## 选中的标记沿路线走
 

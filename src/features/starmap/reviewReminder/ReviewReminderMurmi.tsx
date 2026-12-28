@@ -129,7 +129,7 @@ export function ReviewReminderBubble({ star, map, locate, watch, onDismiss, onWa
   const reviewFrom: ReviewReturnState = {
     star: pathForTarget(subjectOfNebula(map, star.nebulaId), { layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId }) + search,
   }
-  // "Got it" goes with the same fade as the ✕, and only then for the day.
+  // "Got it" goes the same way as the ✕, and only then for the day.
   const waving = useRef(false)
   return (
     <MurmiBubble
