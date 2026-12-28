@@ -173,6 +173,10 @@ it stands on, its tree, heading and tally one way, while the
 corner buttons stay: from the switcher, a link, back and forward, the arrow
 keys, changed in a hurry, to a picked constellation, and with reduced motion.
 
+`carouselFarJump.spec.ts`: the carousel turned to a far constellation, by the
+pixels of its canvas: never two sets of stars and names at once, the background
+stars and the planet below as bright as before.
+
 `pageChange.spec.ts`: a page opened from the foot of a long one starts at its
 top, with its heading focused under the sticky bar, and Back from it (a long
 page too) gives the first one back where it was read; the star map, a

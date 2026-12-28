@@ -129,6 +129,25 @@ const card = useFollowingHeight<HTMLElement>({ id: star.unitId, role: 'card' })
 
 例子：`src/features/starmap/components/StarMapView.tsx`（全貌与星座的页头、右上角一叠、路径、四角的按钮、星座树与转盘整层的来去，进出星球地面）、`planetMap/PlanetMap.tsx`（从一张星球地图换到另一张）、`ConstellationNav.tsx`（两边的名字和箭头）、`ConstellationTree.tsx`（换学科，`MotionTurn`）、`CarouselCard.tsx`（转盘的标题和卡片，`MotionTurn`）、`StarCard.tsx`（`origin: 'top'`，换星时带 `order`）。
 
+## 画布上一幅换成另一幅
+
+画布里没有元素可以包 `MotionSwap` 时，用 `createHandover(role)` 拿同一个角色的数：旧的先退，看不清了才画新的，和上面的标题、卡片同一拍。
+
+```ts
+const handover = createHandover('heading')
+handover.change(now)   // 从这一刻起换成另一幅
+handover.step(dt, now) // 每帧，running 时要下一帧；换之前的那段时间不算
+handover.leaving       // true：还画旧的；false：画新的
+handover.seen          // 画的这一幅显出几分
+handover.under         // 垫在底下、只是变色的东西走到几分，从换的那一刻算起
+```
+
+- 同一刻只画一幅，不会有两套字叠着。
+- 底下不该变暗的（底色、背景星、地平线）单独画一份，按 `1 - seen` 盖回画上，见 `canvas2d.ts` 的 `floorCanvas`。
+- 等旧的退完的时候又有别的动作：`land()`，新的当场接上旧的那点亮度。相隔不到角色的 `run` 再换，也是当场换，不从零开始。
+
+例子：`src/features/starmap/engine/starMapEngine.ts` 的 `turnTo`（转盘隔得远的跳转）。
+
 ## 选中的标记沿路线走
 
 画布上一条路线，选中的那一站有一圈标记；换一站时，这一圈沿画出来的线走过去：`createRouteMark('choice')`（`src/motion/routeMark.ts`），参数在 `ROUTE_MARK_ROLES`。

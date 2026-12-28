@@ -10,7 +10,7 @@
  */
 import { CHOSEN, crispWidth, DOT_CUT, dotBoxFor, FLAT_DOT, FLAT_GLYPH, GLYPH_LARGE, GLYPH_SMALL, HOVER, STAR_INK, WAITING_RING_ALPHA, PRESS, SMALL_CUT_BELOW, STATE_GLYPH, type DotCut, type GlyphCut } from '@/features/starmap/render/glyph'
 import { drawIgnition, drawIgnitionGlow, ignitionLooks, ignitionReach } from '@/features/starmap/render/ignition'
-import { drawFigures, figureLines, drawHorizon, FIGURE_HOVER, figureBox, figureDrawnBox, figureNameAlpha, LINE_LOOK, lineScale, type FigureStats } from '@/features/starmap/render/constellations'
+import { drawFigures, figureLines, drawHorizon, FIGURE_HOVER, figureBox, figureDrawnBox, figureNameAlpha, LINE_LOOK, lineScale, type FigureStats, type HorizonPlanets } from '@/features/starmap/render/constellations'
 import { FLAT_INK, flatInkOf, fontsOf, withAlpha } from '@/features/starmap/render/flatInk'
 import { haloInk, LABEL_TYPE, labelFont, labelLineHeight, readableInk, truncateLabel, type LabelFace } from '@/features/starmap/render/labelType'
 import { chosenLook, chosenRings, drawChosenRings, drawLineDraws, drawLiveMarks, drawStar, drawUnlockIgnites, drawUnlockLines, markAmount, sparklePath, starReach, unlockLooks } from '@/features/starmap/render/constellation137'
@@ -380,6 +380,11 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
   let data: SceneData | null = null
   let sprites: { small: Sprite[]; large: Sprite[]; dots: HTMLCanvasElement[]; quietDots: HTMLCanvasElement[]; dotGlows: HTMLCanvasElement[] } | null = null
   let snapshotCanvas: HTMLCanvasElement | null = null
+  /** 底色、背景星与地平线，单独一份：一幅换另一幅时盖在画上，画淡，它们不淡（`frame.handover`）。 */
+  let floorCanvas: HTMLCanvasElement | null = null
+  let planets: HorizonPlanets = []
+  let planetsBefore: HorizonPlanets = []
+  let handoverTurn = -1
   let skyCanvas: HTMLCanvasElement | null = null
   /** One sky: each galaxy's haze, painted once per sky and theme. */
   let galaxyHazes: HTMLCanvasElement[] = []
@@ -803,7 +808,13 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       stats.tilePaints = tiles.paints
 
       // 卡 136：学科视图底部的行星地平线。
-      stats.horizon = drawHorizon(ctx, scene, frame, flatInk)
+      if (frame.handover && frame.handover.turn !== handoverTurn) {
+        handoverTurn = frame.handover.turn
+        planetsBefore = planets
+      }
+      const horizon = drawHorizon(ctx, scene, frame, flatInk, planetsBefore)
+      stats.horizon = horizon.body
+      planets = horizon.planets
 
       // The nebula whose link has keyboard focus: a ring in the focus colour.
       if (frame.highlightNebula >= 0 && frame.highlightNebula < nebulaCount) {
@@ -2198,6 +2209,25 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       // into render/links.ts; the names were placed by `drawLinks` above.
       if (labelsReady) drawEdgeLabels(ctx, edgeLabels, colours)
 
+      // One picture making way for another: what lies under it, laid over it by as much as it is not seen, so that alone does not dim.
+      if (frame.handover && frame.handover.seen < 1) {
+        floorCanvas ??= makeCanvas(canvas.width, canvas.height)
+        if (floorCanvas.width !== canvas.width) floorCanvas.width = canvas.width
+        if (floorCanvas.height !== canvas.height) floorCanvas.height = canvas.height
+        const floor = floorCanvas.getContext('2d')
+        if (floor) {
+          floor.setTransform(dpr, 0, 0, dpr, 0, 0)
+          floor.globalAlpha = 1
+          floor.fillStyle = colours.sky
+          floor.fillRect(0, 0, width, height)
+          if (skyCanvas) floor.drawImage(skyCanvas, 0, 0, width, height)
+          drawHorizon(floor, scene, frame, flatInk, planetsBefore)
+          ctx.setTransform(1, 0, 0, 1, 0, 0)
+          ctx.globalAlpha = 1 - frame.handover.seen
+          ctx.drawImage(floorCanvas, 0, 0)
+        }
+      } else if (!frame.handover) floorCanvas = null
+
       // The frame before a layer change, fading out over this one.
       if (frame.crossfade > 0 && snapshotCanvas) {
         ctx.setTransform(1, 0, 0, 1, 0, 0)
@@ -2210,6 +2240,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
     destroy() {
       sprites = null
       snapshotCanvas = null
+      floorCanvas = null
       skyCanvas = null
       galaxyHazes = []
       lightCache.canvas = null
