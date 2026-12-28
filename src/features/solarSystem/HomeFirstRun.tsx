@@ -6,19 +6,18 @@
  * and the line is for a student past the bubble.
  */
 import { X } from 'lucide-react'
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
 import { Murmi } from '@/components/brand/Murmi'
 import { WAY_FIRST } from '@/features/starmap/components/bubbleWays'
 import type { Galaxy } from '@/features/starmap/model/starMap'
-import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { AboutYou } from '@/features/starmap/onboarding/AboutYou'
-import { BUBBLE_EXIT_MS, REDUCED_EXIT_MS } from '@/features/starmap/onboarding/FirstLandingBubble'
 import { LanguageFirst } from '@/features/starmap/onboarding/LanguageFirst'
 import type { HomeFirstRun } from '@/features/solarSystem/useHomeFirstRun'
 import { cn } from '@/lib/utils'
-// The cards and the bubble are drawn as on the map (`.starmap-first-landing`, `.starmap-flat-bubble`).
+import { useTravellingSurface } from '@/motion'
+// The cards and the bubble are drawn as on the map (`.starmap-flat-bubble`).
 import '@/features/starmap/starmap.css'
 
 /** Steps 1 and 2: the language, then "About you", as they were on the map. */
@@ -41,25 +40,28 @@ export function HomeCards({ run, galaxies }: { run: HomeFirstRun; galaxies: read
   return null
 }
 
+const sun = () => document.querySelector('[data-solar-sun]')
+
 /**
  * Step 3: Murmi says what the galaxy is. Not a modal, and it takes no focus:
- * the planets are there to be chosen. "Got it", ✕ or Escape send it away,
- * fading out first; read out once as it comes.
+ * the planets are there to be chosen. It comes out of the galaxy's sun; "Got
+ * it", ✕ or Escape send it back into it; read out once as it comes.
  */
 export function GalaxyRevealBubble({ onDismiss }: { onDismiss: () => void }) {
   const { t } = useTranslation('starmap')
   const titleId = useId()
-  const reducedMotion = usePrefersReducedMotion()
+  const { surfaceRef, traveller } = useTravellingSurface({ role: 'companion', linger: 'copy', from: sun })
   const [leaving, setLeaving] = useState(false)
   const dismissRef = useRef(onDismiss)
-  useEffect(() => {
+  useLayoutEffect(() => {
     dismissRef.current = onDismiss
   }, [onDismiss])
-  useEffect(() => {
-    if (!leaving) return
-    const timer = window.setTimeout(() => dismissRef.current(), reducedMotion ? REDUCED_EXIT_MS : BUBBLE_EXIT_MS)
-    return () => window.clearTimeout(timer)
-  }, [leaving, reducedMotion])
+  const going = useRef(false)
+  useLayoutEffect(() => {
+    if (!leaving || going.current) return
+    going.current = true
+    traveller.home(sun(), () => dismissRef.current())
+  }, [leaving, traveller])
   // A layout effect: heard from the moment it shows, or an Escape in between would go to what is under it.
   useLayoutEffect(() => {
     if (leaving) return
@@ -80,8 +82,10 @@ export function GalaxyRevealBubble({ onDismiss }: { onDismiss: () => void }) {
       <p role="status" className="sr-only">
         {leaving ? '' : `${title} ${body}`}
       </p>
-      <aside aria-labelledby={titleId} className={cn('solar-reveal-bubble', leaving ? 'pointer-events-none' : 'pointer-events-auto')}>
-        <div className="starmap-first-landing starmap-flat-bubble px-4 py-3 text-on-sky" data-shown data-leaving={leaving || undefined}>
+      <aside ref={surfaceRef} aria-labelledby={titleId} className={cn('solar-reveal-bubble', leaving ? 'pointer-events-none' : 'pointer-events-auto')}>
+        <div data-motion-plate="top" className="starmap-flat-bubble" />
+        <div data-motion-plate="end" className="starmap-flat-bubble" />
+        <div className="relative px-4 py-3 text-on-sky" data-shown data-leaving={leaving || undefined}>
           <div className="flex items-start gap-3">
             <Murmi mood="pointing" size={36} />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -113,12 +117,14 @@ export function GalaxyRevealBubble({ onDismiss }: { onDismiss: () => void }) {
 
 /**
  * Step 8: one line over "Continue learning", after the first star lit. Gone on
- * a click (on it or its card) or after `BRIGHTER_MS`; read out as it comes.
+ * a click (on it or its card) or after `BRIGHTER_MS`; read out as it comes. It
+ * rises out of its card and sinks back into it, holding nothing up.
  */
 export function BrighterLine({ onDismiss }: { onDismiss: () => void }) {
   const { t } = useTranslation('starmap')
+  const { surfaceRef } = useTravellingSurface({ role: 'companion', linger: 'copy', from: () => document.querySelector('[data-solar-continue]') })
   return (
-    <button type="button" data-galaxy-brighter onClick={onDismiss} className="solar-brighter starmap-first-landing starmap-flat-bubble" data-shown>
+    <button ref={surfaceRef} type="button" data-galaxy-brighter onClick={onDismiss} className="solar-brighter starmap-flat-bubble" data-shown>
       <span aria-hidden="true" className="solar-brighter-dot" />
       <span role="status">{t('solarSystem.brighter')}</span>
     </button>

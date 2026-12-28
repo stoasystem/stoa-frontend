@@ -25,7 +25,7 @@ import { demoStarMap } from '@/dev/demo/sky/demoStarMap'
 import { DEMO_KNOWLEDGE_POINT } from '@/dev/demo/sky/demoSky'
 import { asNewcomer } from '@/dev/demo/sky/newcomer'
 import { firstLandingFor, isFirstLit, isNewcomer, startableSubjects } from '@/features/starmap/onboarding/firstLanding'
-import { BUBBLE_EXIT_MS, dockedPlace, FirstLandingBubble } from '@/features/starmap/onboarding/FirstLandingBubble'
+import { dockedPlace, FirstLandingBubble } from '@/features/starmap/onboarding/FirstLandingBubble'
 import { CarouselLandingBubble, carouselPrimarySpot, placeOverCard } from '@/features/starmap/onboarding/CarouselLanding'
 import { useFirstLanding, type FirstLanding } from '@/features/starmap/onboarding/useFirstLanding'
 import { REVEAL_FLIGHT_MS, REVEAL_HOLD_MS, useFirstReveal, type FirstReveal } from '@/features/starmap/onboarding/useFirstReveal'
@@ -37,6 +37,9 @@ import { resolveTarget, type LayerTarget } from '@/features/starmap/view/layers'
 import i18n from '@/i18n'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { fakeClock, recordingRenderer, THEME } from './starmapHarness'
+
+/** A bubble's way home is a spring's (`src/motion`): it is over well within this. */
+const BUBBLE_HOME_MS = 500
 
 const KP = DEMO_KNOWLEDGE_POINT.unitId
 const TOPIC = DEMO_KNOWLEDGE_POINT.topicId
@@ -485,7 +488,7 @@ describe('the first-lit bubble', () => {
     fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(layer.querySelector('[data-leaving]')).not.toBeNull()
     act(() => {
-      vi.advanceTimersByTime(BUBBLE_EXIT_MS)
+      vi.advanceTimersByTime(BUBBLE_HOME_MS)
     })
     expect(dismissed).toBe(1)
     expect(document.activeElement?.getAttribute('data-unit')).toBe(star.unitId)
@@ -590,7 +593,7 @@ describe("the landing's bubble over the carousel's card (2026-12)", () => {
     vi.useFakeTimers()
     fireEvent.click(screen.getByRole('button', { name: 'Look around first' }))
     act(() => {
-      vi.advanceTimersByTime(BUBBLE_EXIT_MS)
+      vi.advanceTimersByTime(BUBBLE_HOME_MS)
     })
     expect(dismissed).toBe(1)
     vi.useRealTimers()

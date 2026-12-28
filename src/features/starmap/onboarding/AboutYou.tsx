@@ -22,6 +22,7 @@ import { Murmi } from '@/components/brand/Murmi'
 import type { Galaxy } from '@/features/starmap/model/starMap'
 import { CARD_BAND, CARD_FRAME } from '@/features/starmap/onboarding/cardBand'
 import type { AboutYouAnswer } from '@/features/starmap/onboarding/useAboutYou'
+import { useTravellingSurface } from '@/motion'
 import type { ProfileChoice } from '@/types/student'
 
 export type AboutYouProps = {
@@ -63,6 +64,7 @@ export function AboutYou({ grades, galaxies, ticked, saving, failed, onSave, onL
   const { t } = useTranslation('starmap')
   const titleId = useId()
   const gradeRef = useRef<HTMLSelectElement>(null)
+  const { surfaceRef } = useTravellingSurface({ role: 'companion', linger: 'copy', from: () => null })
   useEffect(() => {
     gradeRef.current?.focus({ preventScroll: true })
   }, [])
@@ -105,10 +107,11 @@ export function AboutYou({ grades, galaxies, ticked, saving, failed, onSave, onL
     <div data-about-you className={CARD_FRAME}>
       <div className={CARD_BAND}>
         <section
+          ref={surfaceRef}
           data-starmap-overlay
           aria-labelledby={titleId}
           onKeyDown={onKeyDown}
-          className="starmap-first-landing pointer-events-auto max-h-full w-[min(400px,100%)] overflow-y-auto overscroll-contain starmap-flat-bubble px-5 py-4 text-on-sky"
+          className="pointer-events-auto max-h-full w-[min(400px,100%)] overflow-y-auto overscroll-contain starmap-flat-bubble px-5 py-4 text-on-sky"
           data-shown
         >
           <form className="flex flex-col gap-4" onSubmit={submit} noValidate>

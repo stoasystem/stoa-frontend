@@ -16,8 +16,8 @@
  *   tall as the bubble, so its newest answer and that answer's "Ask a teacher"
  *   scroll clear of it (`onRoom`).
  * - Read out once as it arrives (`role="status"`, always there). The bubble
- *   fades in; "Ask a teacher" is ringed once (`askGuide.css`); with reduced
- *   motion, only fades.
+ *   comes out of "Ask a teacher" and goes back into it (`src/motion`, role
+ *   `companion`), which is ringed once (`askGuide.css`).
  */
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -31,6 +31,7 @@ import {
   type AskTourProgress,
   type AskTourStep,
 } from '@/features/ask/askGuide'
+import { MotionSwap, useTravellingSurface } from '@/motion'
 import '@/features/ask/askGuide.css'
 
 /** Where the step's control is, inside Ask's panel. */
@@ -165,6 +166,9 @@ const EDGE = 8
 /** How far the bubble's pointer reaches out of it. */
 const POINTER = 6
 
+/** Its ground. Solid, as the add menu is: over the thread, what is under it must not show through. */
+const PLATE = 'rounded-[var(--corner-card)] border border-solid border-[color:var(--float-border)] [background:linear-gradient(var(--surface),var(--surface)),var(--ground)]'
+
 type Place = { left: number; top: number; pointer: number; side: 'above' | 'below' }
 
 /**
@@ -223,7 +227,15 @@ export function AskTourBubble({
   const { t } = useTranslation('chat')
   const line = useLine(step)
   const lineId = useId()
-  const own = useRef<HTMLDivElement>(null)
+  const own = useRef<HTMLDivElement | null>(null)
+  const { surfaceRef, traveller } = useTravellingSurface({ role: 'companion', linger: 'copy' })
+  const attach = useCallback(
+    (element: HTMLDivElement | null) => {
+      own.current = element
+      surfaceRef(element)
+    },
+    [surfaceRef],
+  )
   const [place, setPlace] = useState<Place | null>(null)
   const roomRef = useRef(onRoom)
   useLayoutEffect(() => {
@@ -238,10 +250,21 @@ export function AskTourBubble({
     if (!panel || !bubble || !target) return
     // Under an answer the control may be out of the thread's view: brought into it, without the focus.
     target.scrollIntoView?.({ block: 'nearest' })
+    let last: { left: number; top: number; side: Place['side'] } | null = null
     const measure = () => {
       roomRef.current(roomFor(bubble.offsetHeight))
       const now = panel.querySelector<HTMLElement>(ASK_TOUR_TARGETS[step])
-      if (now) setPlace(placeFor(panel, now, bubble))
+      if (!now) return
+      const next = placeFor(panel, now, bubble)
+      const [spot, box] = [now.getBoundingClientRect(), panel.getBoundingClientRect()]
+      const at = { left: spot.left - box.left, top: spot.top - box.top, side: next.side }
+      const up = next.side === 'above'
+      if (!traveller.place) traveller.to(next, { origin: now, up })
+      // With the answer as it is scrolled, one to one; over to its other side, or on to another step's control, it goes.
+      else if (last?.side === next.side) traveller.follow(next, { by: Math.hypot(at.left - last.left, at.top - last.top), up })
+      else traveller.to(next, { up })
+      last = at
+      setPlace(next)
     }
     measure()
     const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
@@ -260,7 +283,7 @@ export function AskTourBubble({
       window.visualViewport?.removeEventListener('resize', measure)
       window.visualViewport?.removeEventListener('scroll', measure)
     }
-  }, [root, step])
+  }, [root, step, traveller])
 
   // Escape ends the tour wherever focus is -- the bubble does not take it --
   // and only the tour: Ask's own Escape waits for the next press. Not while
@@ -297,23 +320,16 @@ export function AskTourBubble({
 
   return (
     <div
-      ref={own}
+      ref={attach}
       role="group"
       aria-label={t('ask.tour.label')}
       aria-describedby={lineId}
       data-ask-tour-bubble={step}
       data-ask-tour-side={place?.side}
-      data-ask-guide-in
-      // Solid, as the add menu is: over the thread, what is under it must not show through.
-      className="absolute z-20 flex w-[min(320px,calc(100%-16px))] flex-col gap-2 rounded-[var(--corner-card)] border border-solid border-[color:var(--float-border)] px-3 py-2.5 text-on-sky [background:linear-gradient(var(--surface),var(--surface)),var(--ground)]"
-      style={{
-        left: place?.left ?? EDGE,
-        top: place?.top ?? EDGE,
-        // Measured before it is seen, so it never shows where it does not belong.
-        visibility: place ? undefined : 'hidden',
-        boxShadow: 'var(--shadow-float)',
-      }}
+      className="absolute left-0 top-0 z-20 w-[min(320px,calc(100%-16px))] text-on-sky"
     >
+      <div data-motion-plate="top" className={PLATE} style={{ boxShadow: 'var(--shadow-float)' }} />
+      <div data-motion-plate="end" className={PLATE} style={{ boxShadow: 'var(--shadow-float)' }} />
       {place && (
         <span
           aria-hidden="true"
@@ -327,16 +343,22 @@ export function AskTourBubble({
           }}
         />
       )}
-      <div className="flex items-center gap-2">
-        <Murmi mood="guiding" size={32} facing={place && place.pointer < 80 ? 'left' : 'right'} />
-        <p id={lineId} className="m-0 min-w-0 flex-1 text-[14px] leading-5 text-[color:var(--on-sky-text)]">
-          {line}
-        </p>
-      </div>
-      <div className="flex justify-end">
-        <Button variant="onSky" size="small" onClick={onDismiss} data-ask-tour-done>
-          {t('ask.tour.done')}
-        </Button>
+      <div className="relative flex flex-col gap-2 border border-solid border-transparent px-3 py-2.5">
+        <div className="flex items-center gap-2">
+          <Murmi mood="guiding" size={32} facing={place && place.pointer < 80 ? 'left' : 'right'} />
+          <div data-motion-part="words" className="relative min-w-0 flex-1">
+            <MotionSwap id={step}>
+              <p id={lineId} className="m-0 text-[14px] leading-5 text-[color:var(--on-sky-text)]">
+                {line}
+              </p>
+            </MotionSwap>
+          </div>
+        </div>
+        <div data-motion-part="end" className="relative flex justify-end">
+          <Button variant="onSky" size="small" onClick={onDismiss} data-ask-tour-done>
+            {t('ask.tour.done')}
+          </Button>
+        </div>
       </div>
     </div>
   )

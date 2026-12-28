@@ -1,19 +1,7 @@
 {
   "note": "动效守卫的基线（scripts/check-motion.mjs，docs/agents/motion.md）：2026-12-23 守卫上线时已经存在的零散动效。按规则、文件和那一行（CSS 是整条声明）的内容记，不按行号。只许减少：改掉一处后运行 node scripts/check-motion.mjs --prune。不要手工往里加；内容动画加到 CONTENT_ANIMATIONS，单个例外在那一行写 motion-ok: <理由>。",
-  "count": 21,
+  "count": 14,
   "entries": [
-    {
-      "rule": "keyframes",
-      "file": "src/features/ask/askGuide.css",
-      "text": "@keyframes ask-guide-fade-in",
-      "count": 1
-    },
-    {
-      "rule": "keyframes",
-      "file": "src/features/ask/askGuide.css",
-      "text": "@keyframes ask-guide-in",
-      "count": 1
-    },
     {
       "rule": "animate",
       "file": "src/features/ask/useAskFullScreen.ts",
@@ -24,36 +12,6 @@
       "rule": "animate",
       "file": "src/features/ask/useAskFullScreen.ts",
       "text": "const shrinking = element.animate([{ clipPath: WHOLE }, { clipPath: to }], { ...timing(), fill: 'forwards' })",
-      "count": 1
-    },
-    {
-      "rule": "duration",
-      "file": "src/features/starmap/starmap.css",
-      "text": "animation: starmap-first-landing-out 160ms var(--ease-out) both",
-      "count": 1
-    },
-    {
-      "rule": "keyframes",
-      "file": "src/features/starmap/starmap.css",
-      "text": "@keyframes starmap-first-landing-fade",
-      "count": 1
-    },
-    {
-      "rule": "keyframes",
-      "file": "src/features/starmap/starmap.css",
-      "text": "@keyframes starmap-first-landing-fade-out",
-      "count": 1
-    },
-    {
-      "rule": "keyframes",
-      "file": "src/features/starmap/starmap.css",
-      "text": "@keyframes starmap-first-landing-in",
-      "count": 1
-    },
-    {
-      "rule": "keyframes",
-      "file": "src/features/starmap/starmap.css",
-      "text": "@keyframes starmap-first-landing-out",
       "count": 1
     },
     {

@@ -10,7 +10,8 @@
  *
  * It stands by the card, not by a star: `locate` reads where the primary
  * button is drawn, and the bubble sits just above the card, centred on the
- * button; on a phone it spans the map just above the card. The page hands
+ * button; on a phone it spans the map just above the card. It comes out of
+ * that button and goes back into it. The page hands
  * the bubble's band to the canvas, so the constellation in the middle makes
  * room for it (`StarMapView`, `setCarouselBubble`). Turned to another
  * constellation, the card names another star: the bubble waits, hidden,
@@ -96,6 +97,7 @@ export function CarouselLandingBubble({ clusterId, onFindOwn, onDismiss, watch, 
       title={t('firstLanding.carousel')}
       locate={locate ?? carouselPrimarySpot}
       place={placeOverCard}
+      from={() => document.querySelector(`[data-carousel-card][data-carousel-region="${CSS.escape(clusterId)}"] [data-carousel-primary]`)}
       watch={watch}
       onDismiss={onDismiss}
       scheduler={scheduler}
