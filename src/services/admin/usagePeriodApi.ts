@@ -20,6 +20,10 @@ export type UsagePeriodUnit = 'months' | 'days'
 export type UsagePeriodSource = 'paid' | 'gifted'
 export type UsagePeriodRecordKind = 'extend' | 'set'
 
+/** The packages a family can buy, the backend's `PurchasablePlanId`. */
+export const PACKAGE_IDS = ['student', 'teacher_supported', 'online_classroom'] as const
+export type PackageId = (typeof PACKAGE_IDS)[number]
+
 export type UsagePeriodRecord = {
   recordId: string
   /** UTC ISO timestamp with microseconds. */
@@ -39,6 +43,8 @@ export type UsagePeriodRecord = {
   /** A changed end date's reason. */
   reason: string | null
   subscriptionTier: string | null
+  /** The package a payment was for, as it was named then; it is not the student's plan. */
+  packageId?: PackageId | null
 }
 
 /** A student's period in force: their own or a current parent's, whichever ends later. */
@@ -62,12 +68,21 @@ export type UsagePeriodAccount = {
 export type UsagePeriodRead = UsagePeriodAccount & {
   /** A student's period in force; null for a parent. */
   effective: EffectiveUsagePeriod | null
+  /**
+   * The next paid extension is this parent's first payment: it must name its
+   * package, and the backend then mails the welcome letter. Absent from a
+   * backend that does not know packages yet, and refuses the field.
+   */
+  packageRequired?: boolean
   /** Newest first. */
   records: UsagePeriodRecord[]
   nextPageToken: string | null
 }
 
-export type UsagePeriodChange = UsagePeriodAccount & { record: UsagePeriodRecord }
+/** What became of the welcome letter after a first payment; null when none was due. */
+export type WelcomeEmail = 'sent' | 'failed' | null
+
+export type UsagePeriodChange = UsagePeriodAccount & { record: UsagePeriodRecord; welcomeEmail?: WelcomeEmail }
 
 export type EndingChild = { userId: string; accountNumber: string; name: string }
 
@@ -108,6 +123,8 @@ export type UsagePeriodExtension = {
   source: UsagePeriodSource
   /** Required when paid: the bank transfer's reference or the receipt number. */
   paymentReference?: string
+  /** Only on a parent's first payment (`packageRequired`). */
+  packageId?: PackageId
   note?: string
   expectedVersion: number
 }
@@ -121,6 +138,7 @@ export async function extendUsagePeriod(input: UsagePeriodExtension) {
       source: input.source,
       // The route refuses fields it does not know, and a gift names no payment.
       paymentReference: input.source === 'paid' ? input.paymentReference : undefined,
+      packageId: input.source === 'paid' ? input.packageId : undefined,
       note: input.note || undefined,
       expectedVersion: input.expectedVersion,
     },
