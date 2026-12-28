@@ -200,19 +200,51 @@ describe('MotionPlace', () => {
     </MotionPlace>
   )
   const place = () => document.querySelector<HTMLElement>('[data-place]')!
-  it('gives back little by little what the next one does not need; longer, or with reduced motion, it is that high at once', async () => {
+  /** A page in a window 500 high, with 200 more above the place, that cannot be scrolled past its end. */
+  function page(at: number) {
+    const high = () => 200 + Math.max(Number.parseFloat(place()?.style.minHeight) || 0, place()?.dataset.place === 'long' ? 600 : 200)
+    let top = at
+    const fake = {
+      get scrollHeight() {
+        return Math.max(500, high())
+      },
+      clientHeight: 500,
+      get scrollTop() {
+        return (top = Math.min(top, this.scrollHeight - 500))
+      },
+      scrollTo: (to: { top: number }) => (top = to.top),
+    }
+    Object.defineProperty(document, 'scrollingElement', { configurable: true, value: fake })
+    return fake
+  }
+  afterEach(() => {
+    delete (document as { scrollingElement?: unknown }).scrollingElement
+  })
+  beforeEach(() => {
     layout.boxes['[data-place="long"]'] = [0, 0, 400, 600]
     layout.boxes['[data-place="short"]'] = [0, 0, 400, 200]
+  })
+
+  it('a page that would be too short for where it is scrolled goes back little by little', async () => {
     const { rerender } = render(<Place id="long" />)
+    const scrolled = page(250)
     rerender(<Place id="short" />)
-    expect(place().style.minHeight).toBe('600px')
+    expect(scrolled.scrollTop).toBe(250)
+    expect(place().style.minHeight).toBe('550px')
     await pass(60)
-    const high = Number.parseFloat(place().style.minHeight)
-    expect(high).toBeGreaterThan(200)
-    expect(high).toBeLessThan(600)
+    expect(scrolled.scrollTop).toBeGreaterThan(0)
+    expect(scrolled.scrollTop).toBeLessThan(250)
     await pass(900)
+    expect(scrolled.scrollTop).toBe(0)
     expect(styleOf(place())).toBe('')
     rerender(<Place id="long" />)
+    expect(styleOf(place())).toBe('')
+  })
+
+  it('a page that stays where it is needs none of it', () => {
+    const { rerender } = render(<Place id="long" />)
+    page(0)
+    rerender(<Place id="short" />)
     expect(styleOf(place())).toBe('')
   })
 })

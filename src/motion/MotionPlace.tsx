@@ -7,15 +7,15 @@ import { swapRole, type SwapRole } from './roles'
 import { whenCopied } from './settle'
 
 /**
- * Where `MotionTurn` stands in a page that scrolls. What comes may be shorter:
- * with another `id` the place gives the rest back little by little, or a page
- * read to its end would jump as it gets shorter. Longer, it is that at once.
+ * Where `MotionTurn` stands in a page that scrolls. What comes may be shorter,
+ * and a page read to its end would jump back: with another `id` the place
+ * keeps as much height as holds the page where it is, and gives that back
+ * little by little. If the page would stay where it is anyway, so does this.
  */
 export function MotionPlace({ id, role, children, ...rest }: { id: string; role: SwapRole } & Omit<HTMLAttributes<HTMLDivElement>, 'id' | 'role'>) {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const place = useRef<HTMLDivElement>(null)
   const was = useRef(id)
-  const before = useRef(0)
   const [ease] = useState(() => {
     const painted = createPaint()
     let from = 0
@@ -27,16 +27,26 @@ export function MotionPlace({ id, role, children, ...rest }: { id: string; role:
       onArrive: () => painted.clear(),
     })
     return {
-      start(high: number) {
+      /** Just before the change: from here on the page is never laid out shorter, or it would have scrolled by then. */
+      keep() {
         progress.halt()
+        from = place.current?.getBoundingClientRect().height ?? 0
+        if (place.current && from > 0) painted.set(place.current, 'min-height', `${from}px`)
+      },
+      start() {
+        const page = document.scrollingElement
+        const at = page?.scrollTop ?? 0
+        const spare = page ? page.scrollHeight - page.clientHeight - at : 0
         painted.clear()
-        const element = place.current
-        const now = element?.getBoundingClientRect().height ?? 0
-        if (!element || !(now > 0) || high - now < 1) return
-        from = high
-        to = now
+        // Read as short as it is now, the page scrolls back by itself: by so much it would have jumped.
+        const lost = at - (page?.scrollTop ?? 0)
+        if (!page || !place.current || !(from > 0) || lost < 1) return
+        // Only the height that holds the page there is given back slowly; the rest nobody sees go.
+        from -= spare
+        to = from - lost
         progress.hold(1)
-        painted.set(element, 'min-height', `${high}px`)
+        painted.set(place.current, 'min-height', `${from}px`)
+        page.scrollTo({ top: at, behavior: 'instant' })
         progress.to(0, swapRole(role).words.come)
       },
       settle() {
@@ -49,7 +59,7 @@ export function MotionPlace({ id, role, children, ...rest }: { id: string; role:
     if (was.current === id) return
     was.current = id
     if (reducedMotion) ease.settle()
-    else ease.start(before.current)
+    else ease.start()
   }, [id, ease, reducedMotion])
   useLayoutEffect(() => {
     const forget = whenCopied(() => place.current, ease.settle)
@@ -62,7 +72,7 @@ export function MotionPlace({ id, role, children, ...rest }: { id: string; role:
     <>
       <BeforeChange
         take={() => {
-          if (was.current !== id) before.current = place.current?.getBoundingClientRect().height ?? 0
+          if (was.current !== id && !reducedMotion) ease.keep()
         }}
       />
       <div {...rest} ref={place}>
