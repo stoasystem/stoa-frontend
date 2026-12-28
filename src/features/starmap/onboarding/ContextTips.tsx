@@ -243,6 +243,8 @@ export function ContextTipBubble({ tip, anchor, around = [], sides, say, reveal 
       if (ringed || !(target instanceof HTMLElement)) return
       ringed = target
       target.dataset.tipRing = ''
+      // Stays on once the tip has gone: pointed at, it has no more to call for (`attn-blink3`).
+      target.dataset.tipPointed = ''
     }
     const comeBack = () => {
       for (const control of cleared) delete control.dataset.tipCleared

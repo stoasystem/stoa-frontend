@@ -5,6 +5,8 @@
  * per account, gone for good on "Got it", and never while another Murmi bubble
  * or first-run screen is up.
  */
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
@@ -329,6 +331,29 @@ describe('3. the first review due', () => {
     await screen.findByRole('button', { name: '3 cards due for review' })
     await act(async () => {})
     expect(tip('reviewTip')).toBeNull()
+  })
+
+  it('its chip blinks only until the tip has pointed at it: not again as the tip goes home into it', async () => {
+    const css = ['styles/attention.css', 'features/ask/askGuide.css'].map((file) => readFileSync(path.resolve(__dirname, '../../src', file), 'utf8'))
+    const sheet = document.head.appendChild(document.createElement('style'))
+    sheet.textContent = css.join('\n')
+    try {
+      summaryFn.mockResolvedValue(due(3))
+      mountRoute('/map/math')
+      await waitFor(() => expect(shown('reviewTip')).not.toBeNull())
+      const chip = document.querySelector<HTMLElement>('[data-review-reminder-open]')!
+      expect(chip).toHaveClass('attn-blink3')
+      const animation = () => getComputedStyle(chip).animation
+      expect(animation()).toContain('ask-guide-ring')
+      fireEvent.click(gotIt('reviewTip'))
+      await waitFor(() => expect(chip.hasAttribute('data-tip-ring')).toBe(false), { timeout: BUBBLE_HOME_MS + 1000 })
+      expect(animation()).toBe('none')
+      // With no tip, its own three blinks are as they were.
+      delete chip.dataset.tipPointed
+      expect(animation()).toContain('attn-blink')
+    } finally {
+      sheet.remove()
+    }
   })
 
   it('comes back at once with "Show the tips again" in the help', async () => {
