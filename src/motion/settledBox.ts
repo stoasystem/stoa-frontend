@@ -11,6 +11,12 @@ export function travels(element: Element, from: () => { x: number; y: number } |
   travelled.set(element, from)
 }
 
+/** Says that `element` is drawn this far from its place by other means; none: it is there. */
+export function carriedTo(element: Element, x: number, y: number) {
+  if (x === 0 && y === 0) carried.delete(element)
+  else carried.set(element, { x, y, round: false })
+}
+
 /** Draws `element` this far from its place, round `pivot` if there is one. None: it is there, with nothing of the motion's left on it. */
 export function carry(element: HTMLElement | null, x: number, y: number, pivot?: Pivot) {
   if (!element) return

@@ -22,6 +22,11 @@
 [data-motion-moving="edge"] > [data-motion-part="edge"] {
   box-shadow: 0 -2px 0 var(--motion-ground), 0 1px 0 var(--motion-ground);
 }
+/* On its way from one place to another (`place`): rows of its own go over the words, which go another way. */
+[data-motion-placing] [data-motion-live] {
+  z-index: 1;
+  background: var(--motion-ground);
+}
 /*
  * The surface's own border along the edge the clip has brought down, so it is
  * never seen cut open at the top (`carryHairline`). One led by its corner

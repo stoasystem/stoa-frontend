@@ -188,6 +188,21 @@ export type SwapRole = keyof typeof SWAP_ROLES
 export const swapRole = (role: SwapRole): SwapRoleSpec => SWAP_ROLES[role]
 
 /**
+ * One surface laid out in another place (`place` of `useMotionSurface`), and what
+ * makes room for it there (`MotionRoom`): one pace, so they go as one.
+ */
+export type PlaceRoleSpec = {
+  travel: Pick<Spring, 'pace'>
+  /** What made room has it back: the surface goes home, which is quicker. */
+  back: Pick<Spring, 'pace'>
+}
+
+export const PLACE_ROLES = {
+  /** A large surface over the page, over the whole window, or beside the page: as quick as a `surface` opens. */
+  window: { travel: { pace: 0.0168 }, back: { pace: 0.0262 } },
+} as const satisfies Record<string, PlaceRoleSpec>
+
+/**
  * How light runs along a route from stop to stop, to say what comes first
  * (`lightFlow.ts`). On springs too: on each leg it sets off, gathers speed and
  * slows into the next stop, which takes it in and lets it go again.
