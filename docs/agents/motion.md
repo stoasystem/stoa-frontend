@@ -164,6 +164,8 @@ handover.under         // 垫在底下、只是变色的东西走到几分，从
 - 底下不该变暗的（底色、背景星、地平线）单独画一份，按 `1 - seen` 盖回画上，见 `canvas2d.ts` 的 `floorCanvas`。
 - 等旧的退完的时候又有别的动作：`land()`，新的当场接上旧的那点亮度。相隔不到角色的 `run` 再换，也是当场换，不从零开始。
 
+例子：`src/features/starmap/engine/starMapEngine.ts` 的 `turnTo`（转盘隔得远的跳转）。
+
 同样，画布里要挪开的东西用 `createSlide(role, near)`，就是没有元素的 `MotionGlide`：数据当场是新的位置和大小，画的时候加上它还差多少。
 
 ```ts
@@ -176,8 +178,6 @@ slide.at.y                         // 画的时候离新位置还差多少
 **给会走动的气泡让地方**用角色 `room`，和气泡出来、回家同一个速度：画布用 `createSlide('room', …)`，旁边的元素用 `<MotionGlide role="room">`，`id` 写气泡占着哪一段（没有就空着）。例：手机转盘的星座、标题、箭头（`starMapEngine.ts` 的 `slotMove`、`CarouselCard.tsx`）。
 
 滚动区末尾给气泡留的一块也这样：内边距当场就是新的，里面的内容整个包一层 `MotionGlide`，`id` 是留了多高；要自己把滚动条拨到底的写在 `settle` 里，它在排好之后、量之前调用。学生自己往上翻过的，内容没有挪，就不动。例：`AskPanel.tsx` 的对话。气泡要收回去的按钮在里面时不用另外处理：`home` 和副本去的是那个按钮最后停的地方，不是途中画着的地方。
-
-例子：`src/features/starmap/engine/starMapEngine.ts` 的 `turnTo`（转盘隔得远的跳转）。
 
 ## 选中的标记沿路线走
 
