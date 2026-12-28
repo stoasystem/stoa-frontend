@@ -312,7 +312,7 @@ export function createTraveller(options: () => TravelOptions) {
     shown.goal = 0
     linear = reducedMotion ? reducedMs() : 0
     if (at) {
-      endRadius = at.radius
+      endRadius = Math.min(at.radius, at.height / 2)
       const size = { width: Math.min(at.width, layout.width), height: Math.min(at.height, layout.height) }
       x.goal = at.left + (at.width - size.width) / 2
       // What stands under its room comes up as that shuts.

@@ -108,6 +108,17 @@ describe('coming and going', () => {
     expect(bubble().style.visibility).toBe('hidden')
   })
 
+  it('going home into a pill (its radius as good as endless), its corners never swell past half of that', async () => {
+    ;(star() as HTMLElement).style.borderTopLeftRadius = '9999px'
+    await standing()
+    act(() => travel.home(star(), () => {}))
+    for (let ms = 0; ms < 160; ms += 16) {
+      await pass(16)
+      const [, round] = /round ([\d.]+)px/.exec(bubble().style.clipPath) ?? []
+      if (round) expect(Number(round)).toBeLessThanOrEqual(22 + 40)
+    }
+  })
+
   it('with nothing to go into it fades where it is, a little lower', async () => {
     await standing(300, 200)
     act(() => travel.home(null, () => {}))
