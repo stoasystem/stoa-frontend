@@ -37,6 +37,10 @@ export const STAGE_SIDE_QUERY = '(min-width: 1024px)'
 /** The docked composer, or the place kept for it while the sheet is open. */
 const DOCKED = '[data-composer-place], [data-ask-docked] [data-composer]'
 
+/** The tab on the stage's edge, or its place while the panel is open; about as high as the tab is. */
+const EDGE = '[data-ask-handle], [data-ask-edge-place]'
+const EDGE_HEIGHT = 112
+
 const NOT_STUCK: StuckCue = { wrong: false, waiting: null }
 
 /**
@@ -194,17 +198,28 @@ export function StageWithAsk({
     [conversationId],
   )
   // As on the star map: the student's own ways of closing the sheet take it
-  // back into the docked composer first.
+  // back into the docked composer first. The panel beside the exercise comes
+  // out of the tab on the edge and goes back into it; closed, it is gone at
+  // once, and a copy of it goes.
   const motion = useMotionSurface({
-    role: 'sheet',
-    open: sheet,
+    role: side ? 'surface' : 'sheet',
+    open,
     surface,
-    origin: () => page.current?.querySelector<HTMLElement>(DOCKED) ?? null,
-    anchor: '[data-composer]',
+    origin: () => (side ? host.current?.querySelector<HTMLElement>(EDGE) : page.current?.querySelector<HTMLElement>(DOCKED)) ?? null,
+    anchor: side ? undefined : '[data-composer]',
+    linger: side ? 'copy' : false,
     backdrop: [backdrop, () => document.querySelector<HTMLElement>('[data-top-bar-dim]')],
     behind: page,
     onClose: close,
   })
+  const { surfaceRef } = motion
+  const attach = useCallback(
+    (element: HTMLElement | null) => {
+      surfaceRef(element)
+      surface.current = element
+    },
+    [surfaceRef],
+  )
   const leave = sheet ? motion.requestClose : close
   const panelController = useMemo(() => ({ ...controller, close: leave }), [controller, leave])
   const onKeyDown = useAskKeyboard(surface, { trap: sheet, active: open, onEscape: leave })
@@ -338,6 +353,9 @@ export function StageWithAsk({
         </div>
       )}
 
+      {/* Where that tab stands, for the panel to come out of. */}
+      {side && open && <span data-ask-edge-place aria-hidden="true" className="pointer-events-none absolute top-1/2 right-0 -translate-y-1/2" style={{ width: ASK_REOPEN.size, height: EDGE_HEIGHT }} />}
+
       {sheet && (
         <div
           ref={backdrop}
@@ -352,12 +370,11 @@ export function StageWithAsk({
       {open &&
         (side ? (
           <aside
-            ref={surface}
+            ref={attach}
             aria-label={t('ask.title')}
             data-ask-surface="panel"
             data-ask-entry="stage"
             data-ask-conversation={controller.conversationId ?? ''}
-            data-ask-motion="panel"
             onKeyDown={onKeyDown}
             data-surface="sky"
             className="relative shrink-0 border-l border-[color:var(--float-border)] text-ink"
@@ -370,7 +387,7 @@ export function StageWithAsk({
           </aside>
         ) : (
           <section
-            ref={surface}
+            ref={attach}
             role="dialog"
             aria-modal
             aria-label={t('ask.title')}
