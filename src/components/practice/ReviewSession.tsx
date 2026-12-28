@@ -33,7 +33,7 @@ import { Button } from '@/components/base'
 import { EmptyState } from '@/components/common/EmptyState'
 import { Numerals } from '@/components/common/Numerals'
 import { answerFilled } from '@/components/practice/practiceLessonReducer'
-import { AnswerInput, BankText, bodyOnSky, drawnOnGrid, FeedbackCard, figureChoices, glass, type AnswerValue } from '@/features/chapter/answerControls'
+import { AnswerInput, answerChecked, BankText, bodyOnSky, drawnOnGrid, FeedbackCard, figureChoices, glass, type AnswerValue } from '@/features/chapter/answerControls'
 import { ExerciseFigure } from '@/features/chapter/ExerciseFigure'
 import { ExercisePassage } from '@/features/chapter/ExercisePassage'
 import { GridDrawingFigure } from '@/features/chapter/GridDrawingInput'
@@ -43,6 +43,7 @@ import { useDueReviewQuery } from '@/hooks/practice/useReviewQueries'
 import { useSubmitChallengeAnswerMutation } from '@/hooks/practice/useSubmitChallengeAnswerMutation'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { cn } from '@/lib/utils'
+import { asItOpens, MotionLabel, MotionPlace, MotionTurn, MotionUnfold, useOnward } from '@/motion'
 import type { PracticeAnswerResult, ReviewCard, ReviewReason } from '@/types/practice'
 
 /** The kinds that are answered by picking from what the card carries. */
@@ -56,13 +57,18 @@ type Verdict = 'right' | 'wrong'
  */
 export function revealAnswered(card: HTMLElement | null, start: HTMLElement | null, reducedMotion: boolean) {
   if (!card || !start) return
-  const gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--space-16')) || 0
-  const below = card.getBoundingClientRect().bottom + gap - window.innerHeight
-  if (below <= 0) return
-  const bar = document.querySelector('[data-top-bar]')?.getBoundingClientRect().bottom ?? 0
-  const delta = Math.min(below, start.getBoundingClientRect().top - bar - gap)
-  if (delta <= 0) return
-  window.scrollBy?.({ top: delta, behavior: reducedMotion ? 'auto' : 'smooth' })
+  const reveal = (share: number, behavior: ScrollBehavior) => {
+    const gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--space-16')) || 0
+    const below = card.getBoundingClientRect().bottom + gap - window.innerHeight
+    if (below <= 0) return
+    const bar = document.querySelector('[data-top-bar]')?.getBoundingClientRect().bottom ?? 0
+    const delta = Math.min(below, start.getBoundingClientRect().top - bar - gap) * share
+    if (delta <= 0) return
+    window.scrollBy?.({ top: delta, behavior })
+  }
+  // 反馈还在张开：腾出多少地方就滚多少，和它是同一个动作
+  if (asItOpens(start, (share) => reveal(share, 'auto'))) return
+  reveal(1, reducedMotion ? 'auto' : 'smooth')
 }
 
 /** Nothing picked yet: an empty order, an empty set of options (stoa-backend#593), or no text. */
@@ -88,6 +94,8 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
     answered.current = true
   }, [])
   const [currentId, setCurrentId] = useState<string | null>(null)
+  // How the question on screen was come to: with Next it follows the last one, whatever its number; picked, it lies where the queue has it.
+  const [came, setCame] = useState<'next' | 'picked'>('picked')
   const [verdicts, setVerdicts] = useState<Record<string, Verdict>>({})
   const onVerdict = useCallback((challengeId: string, verdict: Verdict) => {
     setVerdicts((known) => (known[challengeId] === verdict ? known : { ...known, [challengeId]: verdict }))
@@ -152,7 +160,10 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
   const nextIndex = [...cards.keys()]
     .map((offset) => (currentIndex + 1 + offset) % cards.length)
     .find((index) => index !== currentIndex && !verdicts[cards[index].challengeId])
-  const goTo = (index: number) => setCurrentId(cards[index].challengeId)
+  const goTo = (index: number, how: 'next' | 'picked') => {
+    setCurrentId(cards[index].challengeId)
+    setCame(how)
+  }
 
   // A queue of one is only the question: it is drawn alone.
   const queued = cards.length > 1
@@ -177,7 +188,7 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
                   index={index}
                   current={index === currentIndex}
                   verdict={verdicts[card.challengeId]}
-                  onPick={() => goTo(index)}
+                  onPick={() => goTo(index, 'picked')}
                 />
               </li>
             ))}
@@ -188,12 +199,14 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
       )}
       <div className={cn('flex min-w-0 flex-col gap-4', queued && 'lg:col-span-2')}>
         {refreshFailed}
+        <CardTurn id={current.challengeId} index={currentIndex} next={came === 'next'}>
         {cards.map((card) => (
           <ReviewQuestion
             key={card.challengeId}
             card={card}
             unitId={unitId}
             hidden={card !== current}
+            takesKeyboard={came === 'next'}
             onAnswer={onAnswer}
             onVerdict={onVerdict}
             next={
@@ -203,7 +216,7 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
                   variant={verdicts[card.challengeId] === 'right' ? 'onSky' : 'onSkyPlain'}
                   data-review-next
                   className="self-start"
-                  onClick={() => goTo(nextIndex)}
+                  onClick={() => goTo(nextIndex, 'next')}
                 >
                   {t('review136.next')}
                   <ArrowRight size={16} aria-hidden="true" />
@@ -212,8 +225,25 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
             }
           />
         ))}
+        </CardTurn>
       </div>
     </div>
+  )
+}
+
+/** One question for another, as on the lesson stage: the last goes off, this one follows; picked further up the queue, it comes from the other side. */
+function CardTurn({ id, index, next, children }: { id: string; index: number; next: boolean; children: ReactNode }) {
+  const [at, setAt] = useState({ index, way: 1 as 1 | -1 })
+  const way = at.index === index ? at.way : next || index > at.index ? 1 : -1
+  if (at.index !== index) setAt({ index, way })
+  const order = useOnward(id, way)
+  return (
+    // What is on its way out may be longer: that is not for the page to scroll to.
+    <MotionPlace id={id} role="step" className="relative min-w-0 [contain:layout]">
+      <MotionTurn id={id} role="step" order={order}>
+        {children}
+      </MotionTurn>
+    </MotionPlace>
   )
 }
 
@@ -323,6 +353,7 @@ function ReviewQuestion({
   card,
   unitId,
   hidden,
+  takesKeyboard,
   onAnswer,
   onVerdict,
   next,
@@ -331,6 +362,8 @@ function ReviewQuestion({
   /** The point under review; a card does not name its own. */
   unitId?: string
   hidden: boolean
+  /** Shown, it was gone on to with Next, whose button is off the page: the keyboard goes to its question. */
+  takesKeyboard: boolean
   onAnswer: () => void
   onVerdict: (challengeId: string, verdict: Verdict) => void
   next: ReactNode
@@ -359,6 +392,19 @@ function ReviewQuestion({
       answerArea.current?.querySelector<HTMLElement>('input:not([disabled]), textarea:not([disabled]), button:not([disabled])')?.focus()
     }
   }, [result])
+
+  const prompt = useRef<HTMLParagraphElement>(null)
+  const wasHidden = useRef(hidden)
+  useEffect(() => {
+    const shown = wasHidden.current && !hidden
+    wasHidden.current = hidden
+    if (!shown || !takesKeyboard) return
+    prompt.current?.focus({ preventScroll: true })
+    // Next stood at the foot of the last one: a long one was read further down than this one begins.
+    const bar = document.querySelector('[data-top-bar]')?.getBoundingClientRect().bottom ?? 0
+    const above = (cardRef.current?.getBoundingClientRect().top ?? 0) - bar - 16
+    if (above < 0) window.scrollBy?.({ top: above, behavior: reducedMotion ? 'auto' : 'smooth' })
+  }, [hidden, takesKeyboard, reducedMotion])
 
   const answer = useSubmitChallengeAnswerMutation({ unitId, inReview: true })
   const check = (value: AnswerValue) => {
@@ -404,7 +450,7 @@ function ReviewQuestion({
     >
       {card.passage && <ExercisePassage passage={card.passage} subjectId={card.subjectId} />}
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <p id={promptId} className="m-0 min-w-0 flex-1 text-[17px] font-semibold leading-[1.4] text-on-sky">
+        <p ref={prompt} id={promptId} tabIndex={-1} className="m-0 min-w-0 flex-1 text-[17px] font-semibold leading-[1.4] text-on-sky outline-none">
           <BankText>{card.prompt}</BankText>
         </p>
         {card.lapses > 0 ? (
@@ -425,11 +471,12 @@ function ReviewQuestion({
         <p className={cn('m-0 text-[15px]', bodyOnSky)}>{t('review.answerInLesson')}</p>
       ) : (
         <>
-          <div ref={answerArea} className="contents">
+          <div ref={answerArea} data-answer-area className="contents">
             <AnswerInput {...answering} />
           </div>
 
-          <div ref={feedbackStart} className="flex flex-col">
+          {/* The verdict comes out of the answer, and what is under it moves down for it. */}
+          <MotionUnfold ref={feedbackStart} open={result !== null} role="reply" gone origin={answerChecked}>
             {/* Here before the verdict, so a wrong one is read when it arrives,
                 while the focus goes on to Try again (#408). */}
             <div
@@ -462,39 +509,37 @@ function ReviewQuestion({
                 </FeedbackCard>
               </div>
             )}
-            {result ? (
-              !result.correct && (
-                <Button
-                  ref={tryAgain}
-                  lift
-                  variant="onSky"
-                  className="mt-3 self-start"
-                  onClick={() => {
-                    retried.current = true
-                    setResult(null)
-                    setAnswerValue(emptyAnswer(card.type))
-                  }}
-                >
-                  <RotateCcw size={16} aria-hidden="true" />
-                  {tStage('stage.tryAgain')}
-                </Button>
-              )
-            ) : (
+          </MotionUnfold>
+          {/* One button, for what there is to do: check, or after a wrong answer try again. */}
+          <MotionUnfold open={!result?.correct} role="control" gone>
+            {!result?.correct && (
               <Button
+                ref={tryAgain}
                 lift
                 variant="onSky"
                 className="self-start"
-                disabled={!answerFilled(answerValue) || answer.isPending}
-                onClick={() => answerFilled(answerValue) && check(answerValue)}
+                disabled={!result && (!answerFilled(answerValue) || answer.isPending)}
+                onClick={() => {
+                  if (result) {
+                    retried.current = true
+                    setResult(null)
+                    setAnswerValue(emptyAnswer(card.type))
+                  } else if (answerFilled(answerValue)) check(answerValue)
+                }}
               >
-                {answer.isPending ? tStage('stage.checking') : tStage('stage.check')}
+                <MotionLabel id={result ? 'again' : answer.isPending ? 'checking' : 'check'} row className="items-center gap-1.5">
+                  {result && <RotateCcw size={16} aria-hidden="true" />}
+                  {result ? tStage('stage.tryAgain') : answer.isPending ? tStage('stage.checking') : tStage('stage.check')}
+                </MotionLabel>
               </Button>
             )}
-          </div>
+          </MotionUnfold>
         </>
       )}
 
-      {next}
+      <MotionUnfold open={Boolean(next)} role="control" gone>
+        {next}
+      </MotionUnfold>
 
       {answer.isError ? (
         <p role="alert" className={cn('m-0 text-[13px]', bodyOnSky)}>{t('review.answerFailed')}</p>
