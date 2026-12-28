@@ -31,7 +31,7 @@ import {
   type AskTourProgress,
   type AskTourStep,
 } from '@/features/ask/askGuide'
-import { MotionSwap, useTravellingSurface } from '@/motion'
+import { MotionSwap, settledBox, useTravellingSurface } from '@/motion'
 import '@/features/ask/askGuide.css'
 
 /** Where the step's control is, inside Ask's panel. */
@@ -178,7 +178,8 @@ type Place = { left: number; top: number; pointer: number; side: 'above' | 'belo
  */
 function placeFor(root: HTMLElement, target: HTMLElement, bubble: HTMLElement): Place {
   const box = root.getBoundingClientRect()
-  const spot = target.getBoundingClientRect()
+  // Where the thread, making room, has it in the end.
+  const spot = settledBox(target) ?? target.getBoundingClientRect()
   const width = bubble.offsetWidth
   const height = bubble.offsetHeight
   const viewport = window.visualViewport
@@ -217,11 +218,14 @@ export function AskTourBubble({
   root,
   step,
   onDismiss,
+  room,
   onRoom,
 }: {
   root: RefObject<HTMLElement | null>
   step: AskTourStep
   onDismiss: () => void
+  /** The room it has been given. */
+  room?: number
   onRoom: (room: number) => void
 }) {
   const { t } = useTranslation('chat')
@@ -237,6 +241,7 @@ export function AskTourBubble({
     [surfaceRef],
   )
   const [place, setPlace] = useState<Place | null>(null)
+  const placeAgain = useRef<(() => void) | null>(null)
   const roomRef = useRef(onRoom)
   useLayoutEffect(() => {
     roomRef.current = onRoom
@@ -256,6 +261,7 @@ export function AskTourBubble({
       const now = panel.querySelector<HTMLElement>(ASK_TOUR_TARGETS[step])
       if (!now) return
       const next = placeFor(panel, now, bubble)
+      // As it is seen: the thread may still be on its way to where it has room.
       const [spot, box] = [now.getBoundingClientRect(), panel.getBoundingClientRect()]
       const at = { left: spot.left - box.left, top: spot.top - box.top, side: next.side }
       const up = next.side === 'above'
@@ -267,6 +273,7 @@ export function AskTourBubble({
       setPlace(next)
     }
     measure()
+    placeAgain.current = measure
     const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
     size?.observe(panel)
     size?.observe(bubble)
@@ -277,6 +284,7 @@ export function AskTourBubble({
     window.visualViewport?.addEventListener('resize', measure)
     window.visualViewport?.addEventListener('scroll', measure)
     return () => {
+      placeAgain.current = null
       size?.disconnect()
       panel.removeEventListener('scroll', measure, true)
       window.removeEventListener('resize', measure)
@@ -284,6 +292,8 @@ export function AskTourBubble({
       window.visualViewport?.removeEventListener('scroll', measure)
     }
   }, [root, step, traveller])
+  // The thread, given its room, has moved the control, whether it scrolled for it or not.
+  useLayoutEffect(() => placeAgain.current?.(), [room])
 
   // Escape ends the tour wherever focus is -- the bubble does not take it --
   // and only the tour: Ask's own Escape waits for the next press. Not while

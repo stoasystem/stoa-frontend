@@ -5,7 +5,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
-import { MotionSwap, settledBox, useTravellingSurface } from '@/motion'
+import { MotionGlide, MotionSwap, settledBox, useTravellingSurface } from '@/motion'
 import { fakeLayout } from '../fakes/layout'
 
 let layout: ReturnType<typeof fakeLayout>
@@ -106,6 +106,22 @@ describe('coming and going', () => {
     expect(done).toHaveBeenCalledTimes(1)
     expect(at()).toEqual({ x: 10, y: 700 })
     expect(bubble().style.visibility).toBe('hidden')
+  })
+
+  it('goes home to where what it goes into will be, if that is on its way elsewhere itself', async () => {
+    await standing(300, 200)
+    // Scrolled by hand for the new `id`, before it is measured: laid out at 700, seen at 640 a moment longer.
+    const place = (id: string) => <MotionGlide id={id} role="room" data-goal settle={id === 'on' ? () => { layout.boxes['[data-goal]'] = [10, 700, 44, 44] } : undefined}>here</MotionGlide>
+    layout.boxes['[data-goal]'] = [10, 640, 44, 44]
+    const { rerender, container } = render(place('off'))
+    rerender(place('on'))
+    const goal = container.querySelector<HTMLElement>('[data-goal]')!
+    expect(goal.style.transform).toBe('translate(0px, -60px)')
+    // This page's layout knows no transform; a browser's box is where it is seen.
+    layout.boxes['[data-goal]'] = [10, 640, 44, 44]
+    act(() => travel.home(goal, vi.fn()))
+    await pass(900)
+    expect(at()).toEqual({ x: 10, y: 700 })
   })
 
   it('going home into a pill (its radius as good as endless), its corners never swell past half of that', async () => {

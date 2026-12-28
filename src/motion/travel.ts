@@ -2,7 +2,7 @@ import { takeCopy } from './copy'
 import { createPaint, reducedMs } from './paint'
 import { LONGEST_FRAME, stepTowards } from './progress'
 import { TRAVEL_ROLES, type TravelRole } from './roles'
-import { travels } from './settledBox'
+import { settledBox, travels } from './settledBox'
 import { clamp, DRIFT, mix, smoothstep, type Rect } from './shape'
 
 /**
@@ -58,9 +58,9 @@ function radiusOf(element: Element, height: number) {
 }
 
 /** Where an element is, unless there is nothing of it on the screen. */
-function boxOnScreen(element: Element | null): Rect | null {
+function boxOnScreen(element: Element | null, settled = false): Rect | null {
   if (!element?.isConnected) return null
-  const { left, top, width, height } = element.getBoundingClientRect()
+  const { left, top, width, height } = (settled && settledBox(element)) || element.getBoundingClientRect()
   const seen = width > 0 && height > 0 && left < window.innerWidth && top < window.innerHeight && left + width > 0 && top + height > 0
   return seen ? { left, top, width, height } : null
 }
@@ -113,9 +113,10 @@ export function createTraveller(options: () => TravelOptions) {
     }
   }
 
-  function boxOf(origin: Origin): Spot | null {
+  /** `settled`: where that is going, if it is on its way itself (`MotionGlide`), not where it is seen. */
+  function boxOf(origin: Origin, settled = false): Spot | null {
     if (!(origin instanceof Element)) return origin
-    const seen = boxOnScreen(origin)
+    const seen = boxOnScreen(origin, settled)
     if (!seen) return null
     const own = ground()
     return { ...seen, left: seen.left - own.left, top: seen.top - own.top, radius: radiusOf(origin, seen.height) }
@@ -308,7 +309,7 @@ export function createTraveller(options: () => TravelOptions) {
   function goHome(into: Origin) {
     const { reducedMotion } = options()
     phase = 'home'
-    const at = reducedMotion ? null : boxOf(into)
+    const at = reducedMotion ? null : boxOf(into, true)
     shown.goal = 0
     linear = reducedMotion ? reducedMs() : 0
     if (at) {
@@ -400,6 +401,8 @@ export function createTraveller(options: () => TravelOptions) {
       measure()
       const { reducedMotion } = options()
       const was = phase
+      // Sent on before it was seen to set out: still on its way out.
+      const starting = was === 'gone' || (was === 'open' && setOut !== null && last === null)
       const same = Math.abs(x.goal - place.left) < 1 && Math.abs(y.goal - place.top) < 1
       phase = 'open'
       onHome = null
@@ -431,7 +434,7 @@ export function createTraveller(options: () => TravelOptions) {
         // There at once, and seen to be somewhere else by coming up there.
         if (was === 'open' && !same) shown.value = 0
       }
-      run(back ? spec().away.pace : was === 'gone' ? spec().open.pace : spec().travel.pace)
+      run(back ? spec().away.pace : starting ? spec().open.pace : spec().travel.pace)
     },
     /**
      * What it stands by has moved `by` px under a finger, and its place with it: it goes along one to one, whatever else it is
