@@ -157,6 +157,14 @@ export const SWAP_ROLES = {
     shift: 12,
     run: 240,
   },
+  /** The next of several to work through, on a page of its own: the one done goes off, the next comes after it, one movement. A little further than words go, for all of the page does. */
+  step: {
+    words: { come: { pace: 0.0185, tail: 0.012 }, go: { pace: 0.03, tail: 0.05 } },
+    height: { pace: 0.0185 },
+    shift: 36,
+    after: 0.2,
+    run: 240,
+  },
   /** What makes way for a `surface` that opens in its place (`MotionAside`): gone before that can be read, back once it is all but gone. */
   aside: {
     words: { come: { pace: 0.019, tail: 0.012 }, go: { pace: 0.042, tail: 0.05 } },
@@ -186,6 +194,30 @@ export const SWAP_ROLES = {
 export type SwapRole = keyof typeof SWAP_ROLES
 
 export const swapRole = (role: SwapRole): SwapRoleSpec => SWAP_ROLES[role]
+
+/** Something more in the middle of a page, for which room is made (`MotionUnfold`). */
+export type UnfoldRoleSpec = {
+  open: Spring
+  close: Spring
+  /** The corners of what is in it, where it comes out of something (px). */
+  radius: number
+  /** Seen only as it comes, not merely uncovered. */
+  fade: boolean
+}
+
+export const UNFOLD_ROLES = {
+  /** What is said to what was just done, out of it: a verdict, a hint. */
+  reply: { open: { pace: 0.0185, tail: 0.012 }, close: { pace: 0.0262, tail: 0.034 }, radius: 16, fade: true },
+  /** A text folded away and opened again. */
+  text: { open: { pace: 0.0185, tail: 0.012 }, close: { pace: 0.021, tail: 0.012 }, radius: 0, fade: false },
+  /** A control that comes and goes among others. */
+  control: { open: { pace: 0.0185, tail: 0.012 }, close: { pace: 0.0262, tail: 0.034 }, radius: 0, fade: true },
+} as const satisfies Record<string, UnfoldRoleSpec>
+
+export type UnfoldRole = keyof typeof UNFOLD_ROLES
+
+/** A measure of something done, gone up since it was last seen (`useRising`): slow enough to be watched. */
+export const RISE: Spring = { pace: 0.0085, tail: 0.012 }
 
 /**
  * How light runs along a route from stop to stop, to say what comes first
