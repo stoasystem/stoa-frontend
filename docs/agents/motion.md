@@ -50,6 +50,27 @@ const motion = useMotionSurface({ role: 'surface', open, surface, origin, backdr
 
 例子：`src/components/ui/dialog.tsx`（受控、portal、无 `anchor`）、`src/features/ask/AskHost.tsx`、`src/features/chapter/StageAsk.tsx`；副本退场的面板 `src/components/notifications/NotificationCenter.tsx`；紧贴来源、从它背后升起的列表，且要给别的东西让位时撤掉副本（`linger` 改回 `false`）`src/features/ask/AskRecent.tsx`；最小的受控浮层在 `tests/component/motionSurface.test.tsx`；跟着走的浮层在 `tests/component/motionTravel.test.tsx`；手感在 `/src/dev/components.html` 的 Motion 一节。
 
+## 同一个浮层，换个地方摆
+
+一直是同一个元素，一会儿盖在页面上，一会儿占满窗口，一会儿站到页面旁边：给 `useMotionSurface` 加 `place`，写它现在摆在哪种位置。`place` 一变，父组件照常当场排到新位置，画面从原来看得见的地方走过去；途中再按、改去第三处、按 Esc 关掉，都从当时的位置和速度接着走。
+
+```tsx
+const motion = useMotionSurface({ role: 'surface', open, surface, origin, place: full ? 'full' : beside ? 'beside' : 'over', onClose })
+
+<MotionRoom id={beside ? 'beside' : 'whole'} back={!open} ref={page} parts={['[data-star-card]']}>…页面…</MotionRoom>
+{motion.beforePlace}
+{open && <section ref={surface} {...motion.surfaceProps}><div data-motion-inner>…</div></section>}
+```
+
+- **`beforePlace` 要渲染出来**，放在浮层前面：它在排版变化前的一刻看一眼原来的样子。
+- **里面怎么标**。浮层唯一的子元素标 `data-motion-inner`：内容只按新位置排一次，不跟着边框逐帧换行。一行里没几样东西的（标题栏、输入框）标 `data-motion-live="名字"`，从原处走到新处。换了宽度就会重新换行的（对话、列表）标 `data-motion-fade="名字"`，旧的淡出、新的淡入，两份走同一条路。没有 `data-motion-inner` 的只动高度（手机弹层的 72% 和全屏）。
+- **页面让位用 `MotionRoom`**，它就是页面那个元素。`id` 一变，新宽度当场排好，只排这一次，星图这样重的画布也只重画一次；画面从原来的中心滑到新的中心，底下垫一张旧画面（连画布一起拷）。靠边站的东西（左上角的路径、右边的卡片）写进 `parts`，各自从原处走到新处，否则途中会看见两份。关闭时加 `back`，和浮层收回一样快。不要用 CSS 过渡页面的 `right` 或 `width`：星图每帧重画一次，一帧约 100 毫秒。
+- **两个页面里的同一个浮层**（在 `/ask` 点了一颗星，到星图上 Ask 已在旁边）：两边写同一个 `passes`，前一个随页面卸载，后一个在同一刻出现，就接着走。
+- **浮层本身就是一页**（手机上的 `/ask`）：离开时调 `motion.seeOut()`，再照常跳转；一份副本自己落下去，跳转不等它。
+- **减弱动效**：当场到位；换到别处去的（盖在页面上和站在旁边之间）短短淡入一次。
+
+例子：`src/features/ask/AskHost.tsx`；测试 `tests/component/motionPlaces.test.tsx`、`tests/e2e-dist/askRoomMotion.spec.ts`。
+
 ## 跟着内容走的浮层
 
 一个浮层要陪着用户看好几处（Murmi 的引导气泡）时，不要每一步换一个新浮层淡入淡出。始终用同一个元素，让它从旧位置走到新位置：`useTravellingSurface({ role: 'companion' })`。参数在 `roles.ts` 的 `TRAVEL_ROLES`。

@@ -177,6 +177,12 @@ keys, changed in a hurry, to a picked constellation, and with reduced motion.
 pixels of its canvas: never two sets of stars and names at once, the background
 stars and the planet below as bright as before.
 
+`askRoomMotion.spec.ts`: Ask on a wide screen goes between its three places
+(over the map, the whole window, beside the map) as one surface, sampled every
+10 ms on the held clock: first and last frame, longest step, turned round and
+closed midway, the map laid out once each way, nothing left behind, reduced
+motion, and a star followed at `/ask`.
+
 `murmiBubbles.spec.ts`: each of Murmi's small bubbles (by a star, by the
 carousel's card, the map's tips, the home's, Ask's tour, the stage's), wide and
 on a phone, comes out of what it is about and goes back into it without a jump,
