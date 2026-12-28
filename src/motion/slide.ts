@@ -17,6 +17,8 @@ export function createSlide<K extends string>(role: SwapRole, near: Record<K, nu
   let at = none()
   let speed = none()
   let running = false
+  /** No frame yet since it set out: whoever draws may have rested, or taken long over the last one, before that. */
+  let fresh = false
   const settle = () => {
     at = none()
     speed = none()
@@ -25,13 +27,16 @@ export function createSlide<K extends string>(role: SwapRole, near: Record<K, nu
   return {
     from(off: Record<K, number>) {
       for (const key of keys) at[key] += off[key]
+      fresh ||= !running
       running = true
     },
     step(dt: number) {
       if (!running) return
       const { pace } = swapRole(role).height
+      dt = Math.min(fresh ? 16 : LONGEST_FRAME, dt)
+      fresh = false
       for (const key of keys) {
-        const next = stepTowards(at[key], speed[key], 0, pace, Math.min(LONGEST_FRAME, dt))
+        const next = stepTowards(at[key], speed[key], 0, pace, dt)
         at[key] = next.value
         speed[key] = next.velocity
       }
