@@ -17,6 +17,7 @@ import { ICON } from '@/components/base/sizes'
 import { bodyOnSky, flatCard } from '@/features/chapter/answerControls'
 import { passageLanguage, passageParagraphs, type PassagePlace } from '@/features/chapter/passage'
 import { cn } from '@/lib/utils'
+import { MotionLabel, MotionUnfold } from '@/motion'
 import type { ExercisePassage as Passage } from '@/types/practice'
 import '@/features/chapter/passage.css'
 
@@ -86,42 +87,45 @@ export function ExercisePassage({
             bodyOnSky,
           )}
         >
-          {open ? t('stage.passage.hide') : t('stage.passage.show')}
+          <MotionLabel id={String(open)}>{open ? t('stage.passage.hide') : t('stage.passage.show')}</MotionLabel>
           <ChevronDown
             aria-hidden="true"
             size={ICON.chip}
             strokeWidth={ICON.stroke}
-            className={open ? 'rotate-180' : undefined}
+            className={cn('transition-transform duration-[var(--motion-panel)] ease-[var(--ease-standard)] motion-reduce:transition-none', open && 'rotate-180')}
           />
         </button>
       </div>
-      {/* Reached with Tab, so the arrow keys scroll it without a mouse. */}
-      <div
-        ref={box}
-        id={textId}
-        hidden={!open}
-        role="group"
-        aria-labelledby={titleId}
-        tabIndex={0}
-        lang={language}
-        data-passage-text
-        onScroll={(event) => {
-          keep({ top: event.currentTarget.scrollTop })
-          markMore()
-        }}
-        className={cn('flex flex-col gap-3 overflow-y-auto border-t border-[color:var(--sky-glass-border)] py-3 pr-4 pl-4', bodyOnSky)}
-      >
-        {passageParagraphs(passage.text).map(({ section, body }, index) => (
-          <p key={index} className="m-0 text-[16px] leading-[1.6] whitespace-pre-line">
-            {section && (
-              <strong data-passage-section={section} className="mr-2 text-on-sky">
-                {section}
-              </strong>
-            )}
-            {body}
-          </p>
-        ))}
-      </div>
+      {/* The card's lower edge goes down over the text and up again; what is under it follows. */}
+      <MotionUnfold open={open} role="text">
+        {/* Reached with Tab, so the arrow keys scroll it without a mouse. */}
+        <div
+          ref={box}
+          id={textId}
+          hidden={!open}
+          role="group"
+          aria-labelledby={titleId}
+          tabIndex={0}
+          lang={language}
+          data-passage-text
+          onScroll={(event) => {
+            keep({ top: event.currentTarget.scrollTop })
+            markMore()
+          }}
+          className={cn('flex flex-col gap-3 overflow-y-auto border-t border-[color:var(--sky-glass-border)] py-3 pr-4 pl-4', bodyOnSky)}
+        >
+          {passageParagraphs(passage.text).map(({ section, body }, index) => (
+            <p key={index} className="m-0 text-[16px] leading-[1.6] whitespace-pre-line">
+              {section && (
+                <strong data-passage-section={section} className="mr-2 text-on-sky">
+                  {section}
+                </strong>
+              )}
+              {body}
+            </p>
+          ))}
+        </div>
+      </MotionUnfold>
     </section>
   )
 }

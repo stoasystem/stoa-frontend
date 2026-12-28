@@ -11,6 +11,7 @@ import { MathRenderer } from '@/components/ui/MathRenderer'
 import { ExerciseFigure, type FigureChoices } from '@/features/chapter/ExerciseFigure'
 import { GridDrawingInput } from '@/features/chapter/GridDrawingInput'
 import { cn } from '@/lib/utils'
+import { asItOpens } from '@/motion'
 import type { ExerciseFigures, GridSpec, PracticeAnswer } from '@/types/practice'
 
 /**
@@ -458,12 +459,30 @@ export function AnswerInput({
  */
 export function revealVerdict(scroller: HTMLElement | null, card: HTMLElement | null, reducedMotion: boolean) {
   if (!scroller || !card) return
-  const box = scroller.getBoundingClientRect()
-  const target = card.getBoundingClientRect()
-  const gap = parseFloat(getComputedStyle(scroller).scrollPaddingBottom) || 0
-  const below = target.bottom + gap - box.bottom
-  if (below <= 0) return
-  const delta = Math.min(below, target.top - box.top)
-  if (delta <= 0) return
-  scroller.scrollTo?.({ top: scroller.scrollTop + delta, behavior: reducedMotion ? 'auto' : 'smooth' })
+  const reveal = (place: HTMLElement, share: number, behavior: ScrollBehavior) => {
+    const box = scroller.getBoundingClientRect()
+    const target = place.getBoundingClientRect()
+    const gap = parseFloat(getComputedStyle(scroller).scrollPaddingBottom) || 0
+    const below = target.bottom + gap - box.bottom
+    if (below <= 0) return
+    const delta = Math.min(below, target.top - box.top) * share
+    if (delta <= 0) return
+    scroller.scrollTo?.({ top: scroller.scrollTop + delta, behavior })
+  }
+  // Still on its way out of the answer: scrolled as the room for it opens, one movement with it.
+  if (asItOpens(card, (share, room) => reveal(room, share, 'auto'))) return
+  reveal(card, 1, reducedMotion ? 'auto' : 'smooth')
+}
+
+/**
+ * What a verdict (`MotionUnfold` at `room`) comes out of: the option picked or
+ * the field typed in, or all of the answer where there is no single one. Looked
+ * for in the exercise the verdict stands in, under `data-answer-area`.
+ */
+export function answerChecked(room: HTMLElement): Element | null {
+  let area: Element | null = null
+  for (let around = room.parentElement; around && !area; around = around.parentElement) area = around.querySelector('[data-answer-area]')
+  if (!area) return null
+  const picked = area.querySelectorAll('[data-answer-option]')
+  return picked.length === 1 ? picked[0] : (area.querySelector('input[type="text"], textarea') ?? area.firstElementChild)
 }
