@@ -1,5 +1,6 @@
 export { useMotionSurface, type MotionSurfaceOptions } from './useMotionSurface'
 export { useTravellingSurface } from './useTravellingSurface'
+export type { Origin, Spot, Traveller } from './travel'
 export { MotionSwap } from './MotionSwap'
 export { MotionGlide } from './MotionGlide'
 export { MotionAside } from './MotionAside'

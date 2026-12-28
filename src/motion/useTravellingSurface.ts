@@ -11,17 +11,23 @@ import './motion.css'
  * docs/agents/motion.md says how it is put together.
  *
  * Where it stands is the caller's to work out, once for each move: `to(place,
- * { origin })`, in the window's px, with `size` its full size. `home(into, done)`
+ * { origin })`, with `size` its full size. `home(into, done)`
  * takes it off the page. Until the first `to` and after `home` it is laid out
- * but not seen. Its position is the motion's: put it at the window's top left.
+ * but not seen. Its transform is the motion's; a place is counted from where it
+ * is laid out: put it at the top left of its layer, or, put in its place by
+ * CSS, send it to 0, 0.
+ *
+ * `linger: 'copy'`: taken off the page while it is up, by a parent that waits
+ * for nothing, a still copy goes back into what it came out of, or fades if
+ * that is gone too. With the whole page it is simply gone.
  */
-export function useTravellingSurface({ role }: { role: TravelRole }) {
+export function useTravellingSurface({ role, linger }: { role: TravelRole; linger?: 'copy' }) {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
-  const latest = useRef<TravelOptions>({ role, reducedMotion })
+  const latest = useRef<TravelOptions>({ role, reducedMotion, linger })
   const [traveller] = useState(() => createTraveller(() => latest.current))
   // Before paint, whatever this render changed in it.
   useLayoutEffect(() => {
-    latest.current = { role, reducedMotion }
+    latest.current = { role, reducedMotion, linger }
     traveller.refresh()
   })
   const surfaceRef = useCallback((element: HTMLElement | null) => traveller.attach(element), [traveller])
