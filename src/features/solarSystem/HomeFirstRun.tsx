@@ -85,7 +85,7 @@ export function GalaxyRevealBubble({ onDismiss }: { onDismiss: () => void }) {
       <aside ref={surfaceRef} aria-labelledby={titleId} className={cn('solar-reveal-bubble', leaving ? 'pointer-events-none' : 'pointer-events-auto')}>
         <div data-motion-plate="top" className="starmap-flat-bubble" />
         <div data-motion-plate="end" className="starmap-flat-bubble" />
-        <div className="relative px-4 py-3 text-on-sky" data-shown data-leaving={leaving || undefined}>
+        <div className="relative border border-transparent px-4 py-3 text-on-sky" data-shown data-leaving={leaving || undefined}>
           <div className="flex items-start gap-3">
             <Murmi mood="pointing" size={36} />
             <div className="flex min-w-0 flex-1 flex-col gap-1">

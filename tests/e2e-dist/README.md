@@ -177,6 +177,12 @@ keys, changed in a hurry, to a picked constellation, and with reduced motion.
 pixels of its canvas: never two sets of stars and names at once, the background
 stars and the planet below as bright as before.
 
+`murmiBubbles.spec.ts`: each of Murmi's small bubbles (by a star, by the
+carousel's card, the map's tips, the home's, Ask's tour, the stage's), wide and
+on a phone, comes out of what it is about and goes back into it without a jump,
+on a clock held still (`support/clock.ts`); Escape on the way in, the map
+pulled under one, the tip in a phone's card, and reduced motion.
+
 `pageChange.spec.ts`: a page opened from the foot of a long one starts at its
 top, with its heading focused under the sticky bar, and Back from it (a long
 page too) gives the first one back where it was read; the star map, a

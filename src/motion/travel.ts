@@ -29,6 +29,8 @@ const SLOW = 0.004
 const UNSEEN = 0.02
 /** Room for the surface's own shadow around the cut (px), back over the last of the way. */
 const BLEED = 40
+/** Sizes nearer than this (px) are the same one, measured under another transform. */
+const SAME = 0.5
 /** Its place is rounded to whole px, and what it stands by is not. */
 const ROUNDED = 2
 
@@ -89,6 +91,8 @@ export function createTraveller(options: () => TravelOptions) {
   let last: number | null = null
   let onHome: (() => void) | null = null
   let cameFrom: Origin = null
+  /** Puts it where it comes from. */
+  let setOut: (() => void) | null = null
   const number = String((numbers += 1))
 
   const spec = () => TRAVEL_ROLES[options().role]
@@ -251,9 +255,18 @@ export function createTraveller(options: () => TravelOptions) {
     if (!surface) return
     const before = layout
     measure()
+    const wider = Math.abs(layout.width - before.width) > SAME
+    const taller = Math.abs(layout.height - before.height) > SAME
+    if (!wider && !taller) layout = before
     if (phase !== 'open') return
-    if (layout.width !== before.width) jump(width, layout.width)
-    if (layout.height === before.height) return
+    if (setOut && last === null && frame) {
+      // Laid out once more before its first frame: it sets out from where that has it.
+      setOut()
+      paint()
+      return
+    }
+    if (wider) jump(width, layout.width)
+    if (!taller) return
     if (layout.height > full.goal || room()) {
       // Longer words need the room now, not when it next sets out.
       if (grows === 'up') y.goal -= layout.height - full.goal
@@ -277,6 +290,7 @@ export function createTraveller(options: () => TravelOptions) {
   /** All of it, and where it is going, this much further. */
   function shift(across: number, down: number) {
     if (phase === 'gone' || (across === 0 && down === 0)) return
+    setOut = null
     for (const [each, by] of [[x, across], [y, down]] as const) {
       each.value += by
       each.goal += by
@@ -391,18 +405,23 @@ export function createTraveller(options: () => TravelOptions) {
       onHome = null
       grows = up ? 'up' : 'down'
       surface.style.visibility = 'visible'
+      setOut = null
       if (was === 'gone') {
         cameFrom = origin ?? cameFrom
-        const from = reducedMotion || back ? null : boxOf(origin)
-        const size = { width: Math.min(from?.width ?? layout.width, layout.width), height: Math.min(from?.height ?? layout.height, layout.height) }
-        jump(x, from ? from.left + (from.width - size.width) / 2 : place.left)
-        jump(y, from ? from.top + (from.height - size.height) / 2 : place.top + (reducedMotion || back ? 0 : DRIFT))
-        jump(width, size.width)
-        jump(height, size.height)
-        jump(full, layout.height)
-        jump(shown, 0)
-        fades = from === null
-        endRadius = from ? Math.min(from.radius, size.height / 2) : ownRadius
+        setOut = () => {
+          const from = reducedMotion || back ? null : boxOf(origin)
+          const size = { width: Math.min(from?.width ?? layout.width, layout.width), height: Math.min(from?.height ?? layout.height, layout.height) }
+          jump(x, from ? from.left + (from.width - size.width) / 2 : place.left)
+          jump(y, from ? from.top + (from.height - size.height) / 2 : place.top + (reducedMotion || back ? 0 : DRIFT))
+          jump(width, size.width)
+          jump(height, size.height)
+          jump(full, layout.height)
+          jump(shown, 0)
+          fades = from === null
+          endRadius = from ? Math.min(from.radius, size.height / 2) : ownRadius
+          aim(place)
+        }
+        setOut()
       }
       aim(place)
       linear = reducedMotion ? reducedMs() : 0

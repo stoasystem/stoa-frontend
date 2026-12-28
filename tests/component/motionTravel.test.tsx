@@ -80,6 +80,16 @@ describe('coming and going', () => {
     expect(bubble()).not.toHaveAttribute('data-motion-travelling')
   })
 
+  it('laid out once more before its first frame, it still sets out from its origin', async () => {
+    act(() => travel.to({ left: 300, top: 200 }, { origin: star() }))
+    layout.boxes['[data-testid=bubble]'] = [0, 0, 300, 150]
+    act(() => travel.refresh())
+    expect(at()).toEqual({ x: 10, y: 700 })
+    expect(bubble().style.clipPath).toMatch(/^inset\(0px 256px 106px 0px/)
+    await pass(900)
+    expect(at()).toEqual({ x: 300, y: 200 })
+  })
+
   it('goes home into the star, and says so once; called back on the way, it turns round and never says so', async () => {
     await standing(300, 200)
     const done = vi.fn()

@@ -409,7 +409,7 @@ export function MurmiBubble({
     going.current = true
     const { locate, from } = latest.current
     const spot = locate(unitId)
-    traveller.home(from ? from() : spot && starSpot(spot), () => {
+    traveller.home((spot && from?.()) ?? (spot && starSpot(spot)), () => {
       // Focus was on the bubble, or nowhere: hand it to the star the bubble pointed at, or the map.
       const root = rootRef.current
       const active = document.activeElement
@@ -482,7 +482,7 @@ export function MurmiBubble({
         <div data-motion-plate="top" className="starmap-flat-bubble" />
         <div data-motion-plate="end" className="starmap-flat-bubble" />
         <div
-          className="relative space-y-2 px-4 py-3 text-on-sky"
+          className="relative space-y-2 border border-transparent px-4 py-3 text-on-sky"
           data-shown={placed || undefined}
           data-leaving={leaving || undefined}
         >

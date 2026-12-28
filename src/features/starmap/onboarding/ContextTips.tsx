@@ -62,6 +62,8 @@ const EDGE = 12
 const GAP = 12
 /** Frames the anchor must stay put after it arrives before the tip stops following it frame by frame. */
 const STILL_FRAMES = 12
+/** Frames the anchor must stay put in a phone's sheet before the tip comes at all. */
+const SETTLE_FRAMES = 4
 /** How often a tip whose anchor is not on screen yet looks for it again, ms. */
 const LOOK_AGAIN_MS = 250
 
@@ -129,9 +131,9 @@ function relative(element: Element, origin: DOMRect): Rect {
   return { x0: box.left - origin.left, y0: box.top - origin.top, x1: box.right - origin.left, y1: box.bottom - origin.top }
 }
 
-/** What of `target` the tip comes out of and goes back into, and that has the focus after it: the control itself, or the first in it. */
+/** What of `target` the tip comes out of and goes back into, and that has the focus after it: the control itself, or the first in it that is not the tip's own (on a phone it stands in there). */
 function controlIn(target: Element | null | undefined): HTMLElement | null {
-  const control = target?.matches('button, a[href]') ? target : target?.querySelector('button, a[href]')
+  const control = target?.matches('button, a[href]') ? target : [...(target?.querySelectorAll('button, a[href]') ?? [])].find((each) => !each.closest('[data-context-tip-bubble]'))
   return control instanceof HTMLElement ? control : null
 }
 
@@ -227,7 +229,11 @@ export function ContextTipBubble({ tip, anchor, around = [], sides, say, reveal 
     let still = 0
     let last: Rect | null = null
     let came = false
+    let settled = 0
+    let settledAt = Number.NaN
     let revealed = !reveal
+    /** Kept in view while the tip's room opens, unless the student scrolls the card meanwhile. */
+    let kept = reveal
     let observed: Element | null = null
     let ringed: HTMLElement | null = null
     const cleared = new Set<HTMLElement>()
@@ -293,11 +299,20 @@ export function ContextTipBubble({ tip, anchor, around = [], sides, say, reveal 
         return true
       }
       if (inCard) {
-        // In the card, right above what it points at: nothing to place.
+        // In the card, right above what it points at: nothing to place. Not while the sheet is still being pulled up.
+        if (!came) {
+          const { top } = target.getBoundingClientRect()
+          settled = top === settledAt ? settled + 1 : 0
+          settledAt = top
+          if (settled < SETTLE_FRAMES) return true
+        }
         if (!traveller.place) come({ left: 0, top: 0 }, target, false)
         ring(target)
         setPlaced(true)
-        still += 1
+        // Its room opens over some frames, and the card goes with it: what it points at stays in view under it.
+        if (kept) target.scrollIntoView?.({ block: 'nearest' })
+        still = box.hasAttribute('data-motion-travelling') ? 0 : still + 1
+        if (still > 0) kept = false
         return true
       }
       // On a phone, what steps aside for it does, before it is placed: it is not in the way then.
@@ -350,7 +365,12 @@ export function ContextTipBubble({ tip, anchor, around = [], sides, say, reveal 
       still = 0
       if (handle === null) handle = request(frame)
     }
+    const taken = () => {
+      kept = false
+    }
     follow()
+    stage.addEventListener('wheel', taken, { capture: true, passive: true })
+    stage.addEventListener('pointerdown', taken, true)
     stage.addEventListener('scroll', follow, true)
     window.addEventListener('resize', follow)
     const unwatch = watch?.(follow)
@@ -359,6 +379,8 @@ export function ContextTipBubble({ tip, anchor, around = [], sides, say, reveal 
       if (waiting !== null) window.clearTimeout(waiting)
       size?.disconnect()
       letGo.current()
+      stage.removeEventListener('wheel', taken, true)
+      stage.removeEventListener('pointerdown', taken, true)
       stage.removeEventListener('scroll', follow, true)
       window.removeEventListener('resize', follow)
       unwatch?.()
@@ -416,7 +438,7 @@ export function ContextTipBubble({ tip, anchor, around = [], sides, say, reveal 
       >
         <div data-motion-plate="top" className="starmap-flat-bubble" />
         <div data-motion-plate="end" className="starmap-flat-bubble" />
-        <div className="relative space-y-2 px-4 py-3 text-on-sky" data-shown={placed || undefined} data-leaving={leaving || undefined}>
+        <div className="relative space-y-2 border border-transparent px-4 py-3 text-on-sky" data-shown={placed || undefined} data-leaving={leaving || undefined}>
           <div className="flex items-start gap-2">
             {/* Pointing at what it explains, whichever side of it the tip is on; still: a tip is no big moment (#592). */}
             <Murmi mood="pointing" size={32} facing={facing} />
