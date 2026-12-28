@@ -140,6 +140,8 @@ const WALK = { words: { come: STEP, go: STEP }, height: { pace: 0.0185 }, shift:
 export const SWAP_ROLES = {
   /** In the bubble that travels: its own words and pace. */
   companion: { words: TRAVEL_ROLES.companion.words, height: TRAVEL_ROLES.companion.travel, shift: 0 },
+  /** What moves aside for the travelling bubble and back as it goes: with it, on its own way out and home. */
+  room: { words: TRAVEL_ROLES.companion.words, height: TRAVEL_ROLES.companion.open, shift: 0 },
   /** A card that stays where it is and is about something else now: a little quicker, for the reader asked for it. */
   card: {
     words: { come: { pace: 0.021, tail: 0.012 }, go: { pace: 0.042, tail: 0.05 } },

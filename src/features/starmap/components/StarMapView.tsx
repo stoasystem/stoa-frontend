@@ -2275,6 +2275,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 way={carousel.way}
                 wide={wide}
                 slotY={slotY}
+                roomFor={landingBand ? `${landingBand.y0}:${landingBand.y1}` : ''}
                 onTurn={turn}
                 onZoomIn={(id) => {
                   if (!openCluster(id)) engineRef.current?.focusRegion(id)

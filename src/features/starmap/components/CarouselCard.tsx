@@ -21,7 +21,7 @@ import { subjectOfNebula, type Star, type StarMap } from '@/features/starmap/mod
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { clusterPath } from '@/features/starmap/view/layers'
 import { cn } from '@/lib/utils'
-import { MotionSwap, MotionTurn, orderOf } from '@/motion'
+import { MotionGlide, MotionSwap, MotionTurn, orderOf } from '@/motion'
 import type { CarouselWay } from '@/features/starmap/engine/starMapEngine'
 import { dotLook } from '@/features/starmap/components/constellationDots'
 
@@ -38,6 +38,8 @@ export type CarouselProps = {
   wide: boolean
   /** 正中星座框的竖向中心，舞台 CSS px：两侧按钮对齐它。 */
   slotY: number
+  /** 贴边的气泡占着哪一段（没有为空）：它变了，标题和两侧箭头跟着星座一起滑到新的位置；别的原因引起的移动不滑。 */
+  roomFor?: string
   onTurn: (dir: 1 | -1) => void
   onZoomIn: (regionId: string) => void
   /**
@@ -59,7 +61,7 @@ function cardAction(progress: RegionProgress, members: Star[]) {
   return { kind: progress.state === 'untouched' ? ('start' as const) : ('continue' as const), unitId: progress.nextUnitId }
 }
 
-export function Carousel({ map, regionId, prevId, nextId, way = 0, wide, slotY, onTurn, onZoomIn, onOpen, cardRef, titleTop, titleRef, onJump }: CarouselProps) {
+export function Carousel({ map, regionId, prevId, nextId, way = 0, wide, slotY, roomFor = '', onTurn, onZoomIn, onOpen, cardRef, titleTop, titleRef, onJump }: CarouselProps) {
   const { t } = useTranslation('starmap')
   const navigate = useNavigate()
   const { search } = useLocation()
@@ -119,7 +121,6 @@ export function Carousel({ map, regionId, prevId, nextId, way = 0, wide, slotY, 
           side === 'prev' ? 'left-[var(--space-4)]' : 'right-[var(--space-4)]',
           wide ? 'w-[var(--starmap-carousel-label)]' : 'w-11',
         )}
-        style={{ top: slotY }}
       >
         <span
           className={cn(
@@ -142,67 +143,70 @@ export function Carousel({ map, regionId, prevId, nextId, way = 0, wide, slotY, 
 
   return (
     <>
-      {arrow('prev', prev)}
-      {arrow('next', next)}
+      <MotionGlide id={roomFor} role="room" className="absolute inset-x-0" style={{ top: slotY }}>
+        {arrow('prev', prev)}
+        {arrow('next', next)}
+      </MotionGlide>
       {/*
         卡 138 补：标题在正中星座上方，横向居中。宽屏的框不比信息卡宽，手机两边各留 16。
         名字与 ▾ 是打开星座列表的按钮；星座名、进度格与点亮数在名字下面，与它一起。
       */}
-      <MotionTurn
-        id={regionId}
-        role="heading"
-        order={turned.order}
-        ref={titleRef}
-        data-starmap-overlay
-        data-canvas-keepout
-        data-carousel-title
-        data-carousel-region={regionId}
-        className={cn(
-          // Over the card and the arrows: the list opens down across them.
-          'pointer-events-auto absolute z-10 flex flex-col items-center text-center',
-          wide ? 'left-1/2 w-[min(var(--starmap-carousel-card),calc(100%-var(--space-32)))] -translate-x-1/2' : 'inset-x-4',
-        )}
-        style={{ top: titleTop }}
-      >
-        {number > 0 && (
-          <p data-carousel-position className="sr-only">
-            {t('carousel138.position', { subject: subjectName(subjectId), index: number, count: rows.length })}
-          </p>
-        )}
-        <ConstellationIndex
-          map={map}
-          subjectId={subjectId}
-          subjectName={subjectName(subjectId)}
-          wide={wide}
-          currentRegionId={regionId}
-          onJump={onJump}
-          name={name}
-          align="center"
-          className="flex w-full flex-col items-center gap-1.5"
-          rowClassName="justify-center"
-          title={<h2 className={cn('m-0 min-w-0 t-name t-clamp-2', wide ? 't-title-1' : 't-title-2')}>{name}</h2>}
-          after={
-            // 第二行：星座名在左（太长就省略号），进度格吃掉中间，点亮数在右，手机上也不换行。
-            <div data-carousel-meta className="flex w-[min(var(--starmap-carousel-meta),100%)] items-center gap-2 t-meta text-type-secondary">
-              {region && <span className="min-w-0 truncate">{t(region.constellationNameKey)}</span>}
-              <span className="sr-only">{t('summary.lit', { lit, total: members.length })}</span>
-              <div aria-hidden="true" data-carousel-progress className="flex min-w-[var(--starmap-carousel-progress-min)] flex-1 gap-[var(--space-4)]">
-                {members.map((star) => (
-                  <span
-                    key={star.unitId}
-                    data-segment={star.state}
-                    className="h-[var(--space-4)] flex-1 rounded-[var(--corner-pill)]"
-                    style={segmentStyle(star)}
-                  />
-                ))}
+      {/* Over the card and the arrows: the list opens down across them. */}
+      <MotionGlide id={roomFor} role="room" className="absolute inset-x-0 z-10" style={{ top: titleTop }}>
+        <MotionTurn
+          id={regionId}
+          role="heading"
+          order={turned.order}
+          ref={titleRef}
+          data-starmap-overlay
+          data-canvas-keepout
+          data-carousel-title
+          data-carousel-region={regionId}
+          className={cn(
+            'pointer-events-auto absolute flex flex-col items-center text-center',
+            wide ? 'left-1/2 w-[min(var(--starmap-carousel-card),calc(100%-var(--space-32)))] -translate-x-1/2' : 'inset-x-4',
+          )}
+        >
+          {number > 0 && (
+            <p data-carousel-position className="sr-only">
+              {t('carousel138.position', { subject: subjectName(subjectId), index: number, count: rows.length })}
+            </p>
+          )}
+          <ConstellationIndex
+            map={map}
+            subjectId={subjectId}
+            subjectName={subjectName(subjectId)}
+            wide={wide}
+            currentRegionId={regionId}
+            onJump={onJump}
+            name={name}
+            align="center"
+            className="flex w-full flex-col items-center gap-1.5"
+            rowClassName="justify-center"
+            title={<h2 className={cn('m-0 min-w-0 t-name t-clamp-2', wide ? 't-title-1' : 't-title-2')}>{name}</h2>}
+            after={
+              // 第二行：星座名在左（太长就省略号），进度格吃掉中间，点亮数在右，手机上也不换行。
+              <div data-carousel-meta className="flex w-[min(var(--starmap-carousel-meta),100%)] items-center gap-2 t-meta text-type-secondary">
+                {region && <span className="min-w-0 truncate">{t(region.constellationNameKey)}</span>}
+                <span className="sr-only">{t('summary.lit', { lit, total: members.length })}</span>
+                <div aria-hidden="true" data-carousel-progress className="flex min-w-[var(--starmap-carousel-progress-min)] flex-1 gap-[var(--space-4)]">
+                  {members.map((star) => (
+                    <span
+                      key={star.unitId}
+                      data-segment={star.state}
+                      className="h-[var(--space-4)] flex-1 rounded-[var(--corner-pill)]"
+                      style={segmentStyle(star)}
+                    />
+                  ))}
+                </div>
+                <span aria-hidden="true" className="shrink-0">
+                  <Fraction done={lit} total={members.length} />
+                </span>
               </div>
-              <span aria-hidden="true" className="shrink-0">
-                <Fraction done={lit} total={members.length} />
-              </span>
-            </div>
-          }
-        />
-      </MotionTurn>
+            }
+          />
+        </MotionTurn>
+      </MotionGlide>
       <MotionTurn
         id={regionId}
         role="heading"

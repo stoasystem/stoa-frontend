@@ -216,3 +216,158 @@ describe("B. the bubble over the carousel's card keeps clear of the constellatio
     view.engine.destroy()
   })
 })
+
+describe('C. the constellation makes room with the docked bubble, and takes it back, without a jump', () => {
+  const FRAME = 1000 / 60
+  const BUBBLE = { y0: 300, y1: 470 }
+  const TOP = { y0: 116, y1: 236 }
+  const MID = 'math-counting-to-1000'
+
+  function phoneSky({ reducedMotion = false } = {}) {
+    const view = wholeView(375, 812, { reducedMotion })
+    view.engine.setCarouselTitle(76)
+    view.engine.setCarouselRoom(330)
+    view.engine.carouselTo(MID)
+    view.clock.advance(1500)
+    return view
+  }
+  /** How large the constellation in the middle is drawn (a zoom is even in its logarithm), and how high it stands. */
+  function drawn(view: ReturnType<typeof wholeView>, clusterId = MID) {
+    const { y0, y1 } = starsOf(view, clusterId)
+    return { scale: Math.log(view.frames[view.frames.length - 1].scale), y: (y0 + y1) / 2 }
+  }
+  type Drawn = ReturnType<typeof drawn>
+  /** Frame by frame for `ms`. */
+  function film(view: ReturnType<typeof wholeView>, ms: number, clusterId = MID) {
+    const seen: Drawn[] = []
+    for (let at = 0; at < ms; at += FRAME) {
+      view.clock.advance(FRAME)
+      seen.push(drawn(view, clusterId))
+    }
+    return seen
+  }
+  /** What the settled engine draws with this bubble: reduced motion is there at once. */
+  function settledWith(bubble: { y0: number; y1: number } | null) {
+    const still = phoneSky({ reducedMotion: true })
+    still.engine.setCarouselBubble(bubble)
+    still.clock.advance(FRAME)
+    const at = drawn(still)
+    still.engine.destroy()
+    return at
+  }
+  function expectSmooth(from: Drawn, way: Drawn[], to: Drawn) {
+    const whole = { scale: Math.abs(to.scale - from.scale), y: Math.abs(to.y - from.y) }
+    let last = from
+    way.forEach((now, i) => {
+      // The longest frame of a spring this quick is a tenth of its way.
+      expect(Math.abs(now.scale - last.scale), `frame ${i}: size`).toBeLessThan(whole.scale * 0.15 + 1e-6)
+      expect(Math.abs(now.y - last.y), `frame ${i}: place`).toBeLessThan(whole.y * 0.15 + 0.5)
+      last = now
+    })
+    expect(last.scale).toBeCloseTo(to.scale, 6)
+    expect(last.y).toBeCloseTo(to.y, 2)
+  }
+
+  it.each([['above the card', BUBBLE], ['at the top', TOP]])('%s: goes there evenly, and back, to where it always stood', (_, bubble) => {
+    const view = phoneSky()
+    const [without, withIt] = [settledWith(null), settledWith(bubble)]
+    expect(withIt.scale).toBeLessThan(without.scale - 0.1)
+    expect(drawn(view)).toEqual({ scale: expect.closeTo(without.scale, 6), y: expect.closeTo(without.y, 2) })
+
+    view.engine.setCarouselBubble(bubble)
+    expectSmooth(without, film(view, 900), withIt)
+    // At rest it asks for nothing more of this than any still map.
+    expect(view.engine.settled).toBe(true)
+    view.engine.setCarouselBubble(null)
+    expectSmooth(withIt, film(view, 900), without)
+    view.engine.destroy()
+  })
+
+  it('sent back on its way, it turns round where it is', () => {
+    const view = phoneSky()
+    const without = drawn(view)
+    const withIt = settledWith(BUBBLE)
+    view.engine.setCarouselBubble(BUBBLE)
+    film(view, 100)
+    const caught = drawn(view)
+    expect(caught.scale).toBeLessThan(without.scale - 0.01)
+    expect(caught.scale).toBeGreaterThan(withIt.scale + 0.01)
+    view.engine.setCarouselBubble(null)
+    const back = film(view, 900)
+    expect(Math.abs(back[0].scale - caught.scale)).toBeLessThan(Math.abs(without.scale - withIt.scale) * 0.12)
+    expect(back[back.length - 1].scale).toBeCloseTo(without.scale, 6)
+    expect(back[back.length - 1].y).toBeCloseTo(without.y, 2)
+    view.engine.destroy()
+  })
+
+  it('reduced motion turned on half way: there at once', () => {
+    const view = phoneSky()
+    view.engine.setCarouselBubble(BUBBLE)
+    film(view, 60)
+    view.engine.setReducedMotion(true)
+    view.clock.advance(FRAME)
+    expect(drawn(view).scale).toBeCloseTo(settledWith(BUBBLE).scale, 6)
+    view.engine.destroy()
+  })
+
+  it('there before anything was seen: the first frame is the settled one', () => {
+    const renders: number[] = []
+    const clock = fakeClock()
+    const real = createCanvas2DRenderer({ width: 1, height: 1, getContext: () => context([]) } as unknown as HTMLCanvasElement, {
+      createCanvas: (w: number, h: number) => ({ width: w, height: h, getContext: () => context([]) }) as unknown as HTMLCanvasElement,
+    })!
+    const engine = new StarMapEngine({
+      renderer: { ...real, draw: (next) => { renders.push(next.scale); real.draw(next) } },
+      theme: THEME, reducedMotion: false, scheduler: clock, now: clock.now, foveate: false, galaxy: true,
+    })
+    engine.setViewport(375, 812, 1, { top: 112, bottom: 68, sheet: sheetBand(0) })
+    engine.setData(MAP(), { layer: 'map' })
+    engine.setCarouselBubble(BUBBLE)
+    clock.advance(1000)
+    expect(renders.length).toBeGreaterThan(0)
+    expect(renders[0]).toBeCloseTo(renders[renders.length - 1], 6)
+    engine.destroy()
+  })
+
+  it('in the middle of a turn: neither jumps, and the one turned to ends in its room', () => {
+    const view = phoneSky()
+    const without = drawn(view)
+    const withIt = settledWith(BUBBLE)
+    const regions = view.map.nebulae.map((nebula) => nebula.topicId)
+    view.engine.carouselTo(regions[regions.indexOf(MID) + 1])
+    view.clock.advance(1500)
+    view.engine.carouselTo(MID)
+    view.clock.advance(100)
+    const scale = () => Math.log(view.frames[view.frames.length - 1].scale)
+    let last = scale()
+    view.engine.setCarouselBubble(BUBBLE)
+    for (let at = 0; at < 1200; at += FRAME) {
+      view.clock.advance(FRAME)
+      const now = scale()
+      expect(Math.abs(now - last)).toBeLessThan((without.scale - withIt.scale) * 0.15)
+      last = now
+    }
+    expect(drawn(view).scale).toBeCloseTo(withIt.scale, 6)
+    expect(drawn(view).y).toBeCloseTo(withIt.y, 2)
+    view.engine.destroy()
+  })
+
+  it('in a far jump: the one leaving stays as it is, the next comes in its room', () => {
+    const view = phoneSky()
+    const withIt = settledWith(BUBBLE)
+    const regions = view.map.nebulae.filter((nebula) => subjectOfNebula(view.map, nebula.topicId) === 'math').map((nebula) => nebula.topicId)
+    view.engine.carouselTo(regions[(regions.indexOf(MID) + 12) % regions.length])
+    view.clock.advance(1500)
+    const before = view.frames[view.frames.length - 1].scale
+    view.engine.carouselTo(MID)
+    view.engine.setCarouselBubble(BUBBLE)
+    view.clock.advance(FRAME)
+    const first = view.frames[view.frames.length - 1]
+    expect(first.handover).toBeDefined()
+    expect(first.scale).toBeCloseTo(before, 6)
+    view.clock.advance(1500)
+    expect(drawn(view).scale).toBeCloseTo(withIt.scale, 6)
+    expect(drawn(view).y).toBeCloseTo(withIt.y, 2)
+    view.engine.destroy()
+  })
+})
