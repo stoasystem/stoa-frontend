@@ -98,6 +98,19 @@ describe('the first screen of a production build', () => {
       expect(linked(chunk('App')!.fileName)).toBe(true)
     })
 
+    // The release check's two small requests come after these, and its time
+    // limit runs meanwhile (bootstrap.ts): the code asked for ahead gives way.
+    it('asks for the start-up code ahead at low priority, never the entry or the font', () => {
+      const tag = (fileName: string) => html().match(new RegExp(`<[^>]*"/${fileName}"[^>]*>`))?.[0] ?? ''
+      expect(tag(chunk('App')!.fileName)).toContain('fetchpriority="low"')
+      const ahead = html().match(/<link rel="(?:modulepreload|preload" as="style)"[^>]*>/g) ?? []
+      const vitesOwn = ahead.filter((link) => !link.includes('fetchpriority="low"'))
+      // Vite's own: the entry's static imports, which the entry needs to run at all.
+      expect(ahead.length).toBeGreaterThan(vitesOwn.length)
+      expect(html()).not.toMatch(/<script[^>]*fetchpriority/)
+      expect(html()).not.toMatch(/as="font"[^>]*fetchpriority/)
+    })
+
     it('leaves the other languages and later pages to be asked for when needed', () => {
       for (const name of ['de', 'fr', 'it', 'EntryPage', 'katexLoader']) {
         expect(linked(chunk(name)!.fileName), name).toBe(false)

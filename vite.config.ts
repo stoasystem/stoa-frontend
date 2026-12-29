@@ -96,6 +96,11 @@ export function devOnlyCodeStaysOut(): Plugin {
  * `preload`. Both only download: nothing runs, and no stylesheet applies,
  * before main.tsx imports it, so the order of the start stays as it is.
  * Languages other than English stay on demand (i18n imports them itself).
+ *
+ * They are asked for at low priority: the release check's two small requests
+ * come after them, and on a slow line served behind about 300 kB of code they
+ * ran past the check's time limit (bootstrap.ts). A browser serves a request
+ * of higher priority first where the server lets it.
  */
 export function preloadApplication(): Plugin {
   return {
@@ -123,12 +128,12 @@ export function preloadApplication(): Plugin {
           tags: [
             ...scripts.map((fileName) => ({
               tag: 'link',
-              attrs: { rel: 'modulepreload', crossorigin: true, href: `/${fileName}` },
+              attrs: { rel: 'modulepreload', crossorigin: true, href: `/${fileName}`, fetchpriority: 'low' },
               injectTo: 'head' as const,
             })),
             ...[...stylesheets].map((fileName) => ({
               tag: 'link',
-              attrs: { rel: 'preload', as: 'style', crossorigin: true, href: `/${fileName}` },
+              attrs: { rel: 'preload', as: 'style', crossorigin: true, href: `/${fileName}`, fetchpriority: 'low' },
               injectTo: 'head' as const,
             })),
           ],
