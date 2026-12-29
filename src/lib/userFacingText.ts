@@ -97,13 +97,10 @@ export type BackendMessageTranslator = (code: string) => string
  * In order: issues the server marked with a code, the error's own code, both
  * through `translate`; then the error's message, but only in an English
  * interface and only when it is neither the transport's nor internal; and
- * otherwise `fallback`, which callers pass already translated.
+ * otherwise `fallback`, which callers pass already translated. It has no
+ * default: an English sentence here reached every language (#993).
  */
-export function toUserFacingError(
-  error: unknown,
-  fallback = 'We could not complete this action right now. Please try again.',
-  translate?: BackendMessageTranslator,
-) {
+export function toUserFacingError(error: unknown, fallback: string, translate?: BackendMessageTranslator) {
   const detail = error && typeof error === 'object' && 'detail' in error ? (error as { detail?: unknown }).detail : undefined
   const detailMessage = fromValidationDetail(detail, translate)
   if (detailMessage && isSafeMessage(detailMessage)) return detailMessage
