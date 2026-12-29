@@ -15,7 +15,7 @@
  * 每一项都能点过去。宽屏上，滚出画面的去路、滚出画面又画在它上方的前置（#870）、另一学科的前置与去路（#868）在画面边缘有带名字的指向（`fold/edgeHints.ts`）；
  * 手机上卡片一直贴着底边、已经全列出来，不再画指向。卡片摆在哪、多高：`fold/cardPlace.ts`（#875）。
  *
- * 2026-12-25（#859，降落到星球）：星座按学习顺序编号，从左下往右上排（`constellation/regions.ts` 的 `progressInOrder`）。
+ * 2026-12-25（#859，降落到星球）：星座按学习顺序编号，从下往上、每圈从左到右排（`constellation/regions.ts` 的 `progressInOrder`）。
  * 2026-12-27（产品负责人）：不把一个学科再分成几条航线。每科一条路，编号从 1 到 n，前置与去路都画成线。
  */
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
