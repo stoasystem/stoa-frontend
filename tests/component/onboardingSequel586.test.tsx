@@ -292,7 +292,8 @@ describe('3. the practice stage’s "stuck?" tip', () => {
     const tip = await screen.findByRole('complementary', { name: TIP })
     expect(tip).toHaveAttribute('data-stage-ask-tip', 'edge')
     const tab = screen.getByRole('button', { name: /^Ask: / })
-    expect(tab.parentElement!.contains(tip)).toBe(true)
+    // In one row: the tab in a box of its own there, which fades as Ask comes out of it.
+    expect(tab.parentElement!.parentElement!.contains(tip)).toBe(true)
     expect(tip.closest('[data-ask-docked]')).toBeNull()
     expect(document.querySelector('[data-stage-host][data-ask-guide="edge"] [data-ask-handle]')).not.toBeNull()
   })
