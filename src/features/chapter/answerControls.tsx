@@ -110,9 +110,9 @@ export const flatCard = {
   boxShadow: HARD_CAST,
 } as const
 
-/** The ground of a control not chosen: a shade raised off the sky, flat. */
 /** The answer just checked takes on its verdict in a moment, as the card opens below it; picking one is at once. */
 const judged = 'transition-colors duration-[var(--motion-panel)] ease-[var(--ease-standard)] motion-reduce:transition-none'
+/** The ground of a control not chosen: a shade raised off the sky, flat. */
 const restingGround = 'bg-[color:var(--node-fill)]'
 
 /**
