@@ -30,7 +30,7 @@ import { Numerals } from '@/components/common/Numerals'
 import { MathRenderer } from '@/components/ui/MathRenderer'
 import { pathForTarget } from '@/features/starmap/view/layers'
 import type { AskPractice } from '@/features/ask/practiceContext'
-import { AnswerInput, answerChecked, BankText, revealVerdict, bodyOnSky, drawnOnGrid, FeedbackCard, figureChoices, flatCard, HARD_CAST, withoutBreaksAroundDisplayMath } from '@/features/chapter/answerControls'
+import { AnswerInput, BankText, revealVerdict, bodyOnSky, drawnOnGrid, FeedbackCard, figureChoices, flatCard, HARD_CAST, withoutBreaksAroundDisplayMath } from '@/features/chapter/answerControls'
 import { ExerciseFigure } from '@/features/chapter/ExerciseFigure'
 import { ExercisePassage } from '@/features/chapter/ExercisePassage'
 import type { PassagePlace } from '@/features/chapter/passage'
@@ -462,7 +462,7 @@ function HintButton({ run }: { run: LessonRun }) {
   const { t } = useTranslation('chapter')
   return (
     <MotionFade name="hint">
-      <Button variant="onSkyPlain" data-stage-hint-button onClick={run.askHint} disabled={run.hinting} aria-busy={run.hinting || undefined}>
+      <Button variant="onSkyPlain" onClick={run.askHint} disabled={run.hinting} aria-busy={run.hinting || undefined}>
         <Lightbulb size={18} strokeWidth={ICON.stroke} aria-hidden="true" />
         {t('stage.hint')}
       </Button>
@@ -644,7 +644,6 @@ function Exercise({
             </div>
 
             <form
-              data-answer-area
               onSubmit={(event) => {
                 event.preventDefault()
                 if (!run.feedback) run.check()
@@ -688,19 +687,15 @@ function Nudge({ children }: { children: ReactNode }) {
   )
 }
 
-/** What a hint comes out of: the button, wherever the stage has it. */
-const hintButton = () => Array.from(document.querySelectorAll('[data-stage-hint-button]')).find((button) => !button.closest('[data-motion-copy]')) ?? null
-
 /**
  * What Hint brought, in a region that is there before it, so the hint is read
  * when it arrives (#408). Empty, it is lifted out of the column so it adds no
- * gap there (`gone`); it stays in the accessibility tree all the same. It comes
- * out of the button that was pressed, in the strip or in the row.
+ * gap there (`gone`); it stays in the accessibility tree all the same.
  */
 function Hint({ run }: { run: LessonRun }) {
   const { t } = useTranslation('chapter')
   return (
-    <MotionUnfold open={Boolean(run.hint) || run.hintFailed} role="reply" gone origin={hintButton}>
+    <MotionUnfold open={Boolean(run.hint) || run.hintFailed} role="reply" gone>
       <div role="status" aria-live="polite" data-stage-hint>
         {run.hint && <Nudge>{run.hint.hint ?? t('stage.noHint')}</Nudge>}
         {run.hintFailed && !run.hint && (
@@ -718,7 +713,7 @@ function Feedback({ run, anchor }: { run: LessonRun; anchor?: Ref<HTMLDivElement
   const feedback = run.feedback
   const said = Boolean(feedback) || run.checkFailed || Boolean(run.trouble && !run.trouble.inQuiz)
   return (
-    <MotionUnfold open={said} role="reply" origin={answerChecked}>
+    <MotionUnfold open={said} role="reply">
     <div ref={anchor} role="status" aria-live="polite" data-stage-feedback={feedback ? (feedback.correct ? 'correct' : 'wrong') : undefined}>
       {feedback && (
         <FeedbackCard correct={feedback.correct} feedback={feedback.feedback} explanation={feedback.explanation}>

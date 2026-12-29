@@ -2,7 +2,7 @@ import type { Copy } from './copy'
 import { createPaint, reducedMs } from './paint'
 import { createProgress } from './progress'
 import { UNFOLD_ROLES, type UnfoldRole, type UnfoldRoleSpec } from './roles'
-import { clamp, growthAt, growthFrom, presence, smoothstep } from './shape'
+import { clamp, smoothstep } from './shape'
 
 /** Room for a focus ring and a hard shadow beside what is uncovered, and under it once it is all but there (px). */
 const RIM = 40
@@ -40,9 +40,7 @@ function unfollow(room: HTMLElement) {
   for (const by of ['wheel', 'touchmove'] as const) window.removeEventListener(by, letGo)
 }
 
-export type UnfoldOptions = { role: UnfoldRole; gone: boolean; origin?: (room: HTMLElement) => Element | null; reducedMotion: boolean }
-
-const radiusOf = (element: Element) => Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0
+export type UnfoldOptions = { role: UnfoldRole; gone: boolean; reducedMotion: boolean }
 
 /** One room's motion, outside React (`MotionUnfold`). `content` is what is in it; a copy of that sees itself out. */
 export function createUnfold(parts: () => { room: HTMLElement | null; content: HTMLElement | null }, options: () => UnfoldOptions) {
@@ -50,8 +48,6 @@ export function createUnfold(parts: () => { room: HTMLElement | null; content: H
   const progress = createProgress({ onFrame: () => paint(), onArrive: () => rest() })
   let open = false
   let copy: Copy | null = null
-  /** What it comes out of, and goes back into though it may be asked for no more. */
-  let from: { element: Element; radius: number } | null = null
   let gap = 0
   let fading = false
   /** As far as it had come at the last step. */
@@ -96,31 +92,17 @@ export function createUnfold(parts: () => { room: HTMLElement | null; content: H
       painted.set(face, 'opacity', String(value))
       return
     }
-    // All that is read comes first: the page is laid out once a frame.
     const height = heightOf(face)
-    const box = room.getBoundingClientRect()
-    const origin = from?.element.isConnected ? from.element.getBoundingClientRect() : null
-    const { radius, fade } = spec()
-    const growth = growthFrom({
-      surface: { left: box.left, top: box.top, width: box.width, height },
-      origin,
-      viewport: { width: window.innerWidth, height: window.innerHeight },
-      grows: 'rect',
-      radius,
-      originRadius: from?.radius ?? 0,
-    })
+    const { slide, fade } = spec()
+    // It comes down from behind the top edge of its room, where what stands above it ends: cut there, it lies on nothing.
+    const up = (1 - value) * slide
+    const near = FOOT * smoothstep(0.9, 1, value)
+    const above = up > 0 ? up : -RIM
     painted.set(room, 'height', `${value * height}px`)
     if (options().gone) painted.set(room, 'margin-top', `${-(1 - value) * gap}px`)
-    if (growth) {
-      const { clipPath, carry } = growthAt(growth, value)
-      painted.set(face, 'clip-path', clipPath)
-      painted.set(face, 'transform', `translate(${carry.x}px, ${carry.y}px)`)
-      painted.set(face, 'opacity', String(presence(value, { anchored: false, homeward: !open })))
-    } else {
-      painted.set(face, 'clip-path', `inset(-${RIM}px -${RIM}px ${(1 - value) * height - FOOT * smoothstep(0.9, 1, value)}px)`)
-      painted.set(face, 'transform', 'none')
-      painted.set(face, 'opacity', fade ? String(smoothstep(0.15, 0.9, value)) : '1')
-    }
+    painted.set(face, 'clip-path', `inset(${above}px -${RIM}px ${(1 - value) * height - up - near}px)`)
+    painted.set(face, 'transform', up > 0 ? `translateY(${-up}px)` : 'none')
+    painted.set(face, 'opacity', fade ? String(smoothstep(0.15, 0.9, value)) : '1')
     if (open) tell(room)
   }
 
@@ -128,11 +110,6 @@ export function createUnfold(parts: () => { room: HTMLElement | null; content: H
     // What is not uncovered yet, and the copy, take no part in how far the page scrolls.
     painted.set(room, 'contain', 'layout')
     painted.set(room, 'position', 'relative')
-    // On its way out of something it passes under what lies between, never over it.
-    if (from && room.parentElement) {
-      painted.set(room.parentElement, 'isolation', 'isolate')
-      painted.set(room, 'z-index', '-1')
-    }
     gap = options().gone && room.parentElement ? Number.parseFloat(getComputedStyle(room.parentElement).rowGap) || 0 : 0
   }
 
@@ -150,7 +127,7 @@ export function createUnfold(parts: () => { room: HTMLElement | null; content: H
     /** `left`: the copy taken of what was in it, when it shuts. */
     change(now: boolean, left: Copy | null) {
       const { room, content } = parts()
-      const { origin, reducedMotion } = options()
+      const { reducedMotion } = options()
       const { value, speed } = progress
       const drawn = value * heightOf(copy?.surface ?? content)
       open = now
@@ -173,8 +150,6 @@ export function createUnfold(parts: () => { room: HTMLElement | null; content: H
           progress.to(1, { linear: reducedMs() })
           return
         }
-        const source = origin?.(room) ?? null
-        from = source && { element: source, radius: radiusOf(source) }
         // Shut only half way: from as high as it still is.
         const at = clamp(drawn / height)
         progress.hold(at)

@@ -16,7 +16,6 @@ const styleOf = (element: Element | null | undefined) => element?.getAttribute('
 function start(reduced = false) {
   reduce(reduced)
   layout = fakeLayout({
-    '#answer': [100, 100, 400, 50],
     '[data-motion-unfold]': [100, 300, 400, 0],
     '[data-motion-unfold] > div': [100, 300, 400, 120],
     '[data-motion-copy]': [100, 300, 400, 120],
@@ -29,11 +28,11 @@ afterEach(() => {
 })
 
 describe('MotionUnfold', () => {
-  function Page({ open, origin = false }: { open: boolean; origin?: boolean }) {
+  function Page({ open }: { open: boolean }) {
     return (
       <div style={{ rowGap: '24px' }}>
-        <button type="button" id="answer">answer</button>
-        <MotionUnfold open={open} role="reply" gone origin={origin ? () => document.querySelector('#answer') : undefined}>
+        <button type="button">answer</button>
+        <MotionUnfold open={open} role="reply" gone>
           <div role="status">{open && 'Right'}</div>
         </MotionUnfold>
       </div>
@@ -63,12 +62,20 @@ describe('MotionUnfold', () => {
     expect(styleOf(face())).toBe('')
   })
 
-  it('comes out of what it answers, and goes back into it as a copy nobody can reach', async () => {
-    const { rerender } = render(<Page open={false} origin />)
-    rerender(<Page open origin />)
-    expect(face().style.transform).toBe('translate(0px, -200px)')
+  it('comes down from behind its own top edge, cut there all the way, and goes back as a copy nobody can reach', async () => {
+    const { rerender } = render(<Page open={false} />)
+    // How far it is drawn above its place, and how much of its top is cut.
+    const drawn = (element: HTMLElement) => ({ up: -Number.parseFloat(element.style.transform.slice('translateY('.length)), cut: Number.parseFloat(element.style.clipPath.slice('inset('.length)) })
+    rerender(<Page open />)
+    expect(drawn(face())).toEqual({ up: 20, cut: 20 })
+    for (let i = 0; i < 8; i += 1) {
+      await pass(16)
+      const { up, cut } = drawn(face())
+      expect(up).toBeGreaterThan(0)
+      expect(cut).toBe(up)
+    }
     await pass(900)
-    rerender(<Page open={false} origin />)
+    rerender(<Page open={false} />)
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
     expect(copies()).toHaveLength(1)
     const copy = copies()[0] as HTMLElement
@@ -77,7 +84,7 @@ describe('MotionUnfold', () => {
     // Not in the region that is read out.
     expect(copy.closest('[role="status"]')).toBeNull()
     await pass(60)
-    expect(copy.style.transform).toMatch(/translate\(0px, -\d/)
+    expect(drawn(copy).cut).toBe(drawn(copy).up)
     await pass(900)
     expect(copies()).toHaveLength(0)
     expect(styleOf(room())).toBe('position: absolute;')

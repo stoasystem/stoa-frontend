@@ -15,13 +15,13 @@ type Path = { from: number; to: number; since: number; until: number }
 
 /** One of the two on its way: all there is of it follows from the progress. */
 function createWay(element: () => HTMLElement | null, role: SwapRole, onOver: (value: number) => void) {
-  const { after = UNSEEN, sweep, big } = swapRole(role)
+  const { after = UNSEEN, whole, sweep, big } = swapRole(role)
   const along = (value: number) => (sweep === undefined ? shown(value, after) : value)
   let path: Path = { from: 0, to: 0, since: 0, until: 1 }
   let goal = 1
   const x = () => mix(path.from, path.to, path.since === path.until ? 1 : (along(progress.value) - path.since) / (path.until - path.since))
   const paint = () => {
-    element()?.style.setProperty('opacity', seen(progress.value, after))
+    element()?.style.setProperty('opacity', seen(progress.value, after, whole))
     carry(element(), x(), 0)
   }
   const progress = createProgress({
@@ -67,9 +67,10 @@ function createWay(element: () => HTMLElement | null, role: SwapRole, onOver: (v
  * is always one to read and never a third. There from the start, it is simply there.
  *
  * It has to have a box of its own (`absolute`), in a parent that is positioned.
- * `onMoving`: told as it sets out, and once it is in its place.
+ * `shows`: where most of what is in it is hidden, the part to be seen, as a
+ * selector; only that is copied. `onMoving`: told as it sets out, and once it is in its place.
  */
-export function MotionTurn({ id, role, order, onMoving, ariaRole, ref, children, ...rest }: { id: string; role: SwapRole; order?: readonly string[]; onMoving?: (moving: boolean) => void; ariaRole?: AriaRole; ref?: Ref<HTMLDivElement> } & Omit<HTMLAttributes<HTMLDivElement>, 'id' | 'role'>) {
+export function MotionTurn({ id, role, order, shows, onMoving, ariaRole, ref, children, ...rest }: { id: string; role: SwapRole; order?: readonly string[]; shows?: string; onMoving?: (moving: boolean) => void; ariaRole?: AriaRole; ref?: Ref<HTMLDivElement> } & Omit<HTMLAttributes<HTMLDivElement>, 'id' | 'role'>) {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const element = useRef<HTMLDivElement>(null)
   useImperativeHandle(ref, () => element.current!, [])
@@ -133,9 +134,9 @@ export function MotionTurn({ id, role, order, onMoving, ariaRole, ref, children,
       return
     }
     const { copy, value, x } = before
-    const { sweep, shift, after = UNSEEN } = swapRole(role)
+    const { sweep, most = Infinity, shift, after = UNSEEN } = swapRole(role)
     const width = parent.getBoundingClientRect().width
-    const by = reducedMotion || from < 0 || to < 0 ? 0 : (to > from ? -1 : 1) * (sweep === undefined ? shift : sweep * width)
+    const by = reducedMotion || from < 0 || to < 0 ? 0 : (to > from ? -1 : 1) * (sweep === undefined ? shift : Math.min(most, sweep * width))
     if (value > after) {
       for (const name of copy.surface.getAttributeNames()) if (name.startsWith('data-') && name !== 'data-motion-copy') copy.surface.removeAttribute(name)
       copy.place(parent, element.current!)
@@ -176,7 +177,7 @@ export function MotionTurn({ id, role, order, onMoving, ariaRole, ref, children,
           }
           // `takeCopy` brings it to its end, and what is in it; how far it had come is what the copy goes on from.
           const { value, x } = own.way.state
-          taken.current = { copy: takeCopy(element.current, []), value, x }
+          taken.current = { copy: takeCopy((shows === undefined ? null : element.current.querySelector<HTMLElement>(shows)) ?? element.current, []), value, x }
         }}
       />
       <div {...rest} role={ariaRole} ref={element}>

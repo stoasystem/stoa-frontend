@@ -9,25 +9,25 @@ import { createUnfold, type UnfoldOptions } from './unfold'
 
 /**
  * Something more in the middle of a page: opened, room is made for it, so that
- * all round it moves aside, and it is uncovered from its top, never squashed;
+ * all round it moves aside, and it is uncovered from its top, never squashed
+ * and never over or behind what stands round it;
  * shut, the same back. `open` and what is in it change in the same render: what
  * comes is there at once for everyone, what goes is gone at once, and a still
  * copy folds away. Turned round on the way it goes on from where it is.
  *
- * `origin`: what it comes out of, looked up as it opens; it goes back there.
  * `gone`: shut, it takes no room at all, not even its parent's gap.
  */
-export function MotionUnfold({ open, role, gone = false, origin, ref, className, children, ...rest }: { open: boolean; role: UnfoldRole; gone?: boolean; origin?: UnfoldOptions['origin']; ref?: Ref<HTMLDivElement> } & Omit<HTMLAttributes<HTMLDivElement>, 'role'>) {
+export function MotionUnfold({ open, role, gone = false, ref, className, children, ...rest }: { open: boolean; role: UnfoldRole; gone?: boolean; ref?: Ref<HTMLDivElement> } & Omit<HTMLAttributes<HTMLDivElement>, 'role'>) {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const room = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLDivElement>(null)
   useImperativeHandle(ref, () => room.current!, [])
-  const options = useRef<UnfoldOptions>({ role, gone, origin, reducedMotion })
+  const options = useRef<UnfoldOptions>({ role, gone, reducedMotion })
   const taken = useRef<Copy | null>(null)
   const [unfold] = useState(() => createUnfold(() => ({ room: room.current, content: content.current }), () => options.current))
   const known = useRef(false)
   useLayoutEffect(() => {
-    options.current = { role, gone, origin, reducedMotion }
+    options.current = { role, gone, reducedMotion }
   })
   useLayoutEffect(() => {
     if (!known.current) {

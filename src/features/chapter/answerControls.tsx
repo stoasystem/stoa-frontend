@@ -111,6 +111,8 @@ export const flatCard = {
 } as const
 
 /** The ground of a control not chosen: a shade raised off the sky, flat. */
+/** The answer just checked takes on its verdict in a moment, as the card opens below it; picking one is at once. */
+const judged = 'transition-colors duration-[var(--motion-panel)] ease-[var(--ease-standard)] motion-reduce:transition-none'
 const restingGround = 'bg-[color:var(--node-fill)]'
 
 /**
@@ -249,6 +251,7 @@ export function AnswerInput({
                   className={cn(
                     'inline-flex size-[30px] shrink-0 items-center justify-center rounded-full text-[13px] font-semibold',
                     chosen && verdict !== 'wrong' ? 'bg-lit text-[color:var(--on-sky-button-text)]' : 'bg-[color:var(--on-sky-selected)] text-[color:var(--on-sky-text-body)]',
+                    chosen && verdict && judged,
                   )}
                 >
                   {letter ?? String.fromCharCode(65 + index)}
@@ -269,6 +272,7 @@ export function AnswerInput({
                   'relative flex cursor-pointer gap-3.5 rounded-[14px] border px-[18px] py-3.5 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ring',
                   figure ? 'min-w-0 flex-col' : 'items-center',
                   !chosen ? `${restingRule} ${restingGround}` : verdict === 'wrong' ? `border-[color:var(--red)] bg-[color:var(--state-error-surface)]` : 'border-lit bg-lit/16',
+                  chosen && verdict && judged,
                   disabled && 'cursor-default',
                 )}
               >
@@ -333,6 +337,7 @@ export function AnswerInput({
                   className={cn(
                     'inline-flex size-[30px] shrink-0 items-center justify-center rounded-[8px] text-[13px] font-semibold',
                     chosen && verdict !== 'wrong' ? 'bg-lit text-[color:var(--on-sky-button-text)]' : 'bg-[color:var(--on-sky-selected)] text-[color:var(--on-sky-text-body)]',
+                    chosen && verdict && judged,
                   )}
                 >
                   {letter ?? String.fromCharCode(65 + index)}
@@ -354,6 +359,7 @@ export function AnswerInput({
                   figure ? 'min-w-0 flex-col' : 'items-center',
                   lettersOnly && 'justify-center gap-2 px-3',
                   !chosen ? `${restingRule} ${restingGround}` : verdict === 'wrong' ? `border-[color:var(--red)] bg-[color:var(--state-error-surface)]` : 'border-lit bg-lit/16',
+                  chosen && verdict && judged,
                   disabled && 'cursor-default',
                 )}
               >
@@ -472,17 +478,4 @@ export function revealVerdict(scroller: HTMLElement | null, card: HTMLElement | 
   // Still on its way out of the answer: scrolled as the room for it opens, one movement with it.
   if (asItOpens(card, (share, room) => reveal(room, share, 'auto'))) return
   reveal(card, 1, reducedMotion ? 'auto' : 'smooth')
-}
-
-/**
- * What a verdict (`MotionUnfold` at `room`) comes out of: the option picked or
- * the field typed in, or all of the answer where there is no single one. Looked
- * for in the exercise the verdict stands in, under `data-answer-area`.
- */
-export function answerChecked(room: HTMLElement): Element | null {
-  let area: Element | null = null
-  for (let around = room.parentElement; around && !area; around = around.parentElement) area = around.querySelector('[data-answer-area]')
-  if (!area) return null
-  const picked = area.querySelectorAll('[data-answer-option]')
-  return picked.length === 1 ? picked[0] : (area.querySelector('input[type="text"], textarea') ?? area.firstElementChild)
 }

@@ -33,7 +33,7 @@ import { Button } from '@/components/base'
 import { EmptyState } from '@/components/common/EmptyState'
 import { Numerals } from '@/components/common/Numerals'
 import { answerFilled } from '@/components/practice/practiceLessonReducer'
-import { AnswerInput, answerChecked, BankText, bodyOnSky, drawnOnGrid, FeedbackCard, figureChoices, glass, type AnswerValue } from '@/features/chapter/answerControls'
+import { AnswerInput, BankText, bodyOnSky, drawnOnGrid, FeedbackCard, figureChoices, glass, type AnswerValue } from '@/features/chapter/answerControls'
 import { ExerciseFigure } from '@/features/chapter/ExerciseFigure'
 import { ExercisePassage } from '@/features/chapter/ExercisePassage'
 import { GridDrawingFigure } from '@/features/chapter/GridDrawingInput'
@@ -238,14 +238,17 @@ function CardTurn({ id, index, next, children }: { id: string; index: number; ne
   if (at.index !== index) setAt({ index, way })
   const order = useOnward(id, way)
   return (
-    // What is on its way out may be longer: that is not for the page to scroll to.
-    <MotionPlace id={id} role="step" className="relative min-w-0 [contain:layout]">
-      <MotionTurn id={id} role="step" order={order}>
+    // What is on its way out may be longer: that is not for the page to scroll to. Cut a little beside the card, short of the queue.
+    <MotionPlace id={id} role="step" className="relative -mx-4 min-w-0 overflow-x-clip px-4 [contain:layout] lg:has-[>[data-motion-copy]]:[mask:var(--review-card-mask)]" style={{ '--review-card-mask': CARD_MASK } as CSSProperties}>
+      <MotionTurn id={id} role="step" order={order} shows="[data-review-card]:not([hidden])">
         {children}
       </MotionTurn>
     </MotionPlace>
   )
 }
+
+/** Beside the queue a card on its way fades out over the gap instead of ending at a line; at rest the card is clear of it. The last card may be longer than the place: not cut below. */
+const CARD_MASK = 'linear-gradient(to right, transparent, #000 var(--space-16), #000 calc(100% - var(--space-16)), transparent) repeat-y border-box no-clip'
 
 const FADE = 'var(--space-32)'
 
@@ -471,12 +474,12 @@ function ReviewQuestion({
         <p className={cn('m-0 text-[15px]', bodyOnSky)}>{t('review.answerInLesson')}</p>
       ) : (
         <>
-          <div ref={answerArea} data-answer-area className="contents">
+          <div ref={answerArea} className="contents">
             <AnswerInput {...answering} />
           </div>
 
-          {/* The verdict comes out of the answer, and what is under it moves down for it. */}
-          <MotionUnfold ref={feedbackStart} open={result !== null} role="reply" gone origin={answerChecked}>
+          {/* The verdict opens under the answer, and what is under it moves down for it. */}
+          <MotionUnfold ref={feedbackStart} open={result !== null} role="reply" gone>
             {/* Here before the verdict, so a wrong one is read when it arrives,
                 while the focus goes on to Try again (#408). */}
             <div
