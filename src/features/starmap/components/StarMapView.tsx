@@ -1422,7 +1422,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     let last = ''
     const measure = () => {
       const box = watched
-      const shown = box && box.style.visibility !== 'hidden' && box.offsetHeight > 0 ? box.getBoundingClientRect() : null
+      // Where it is going to stand; on its way out, the constellation has its place back already.
+      const shown = box && box.offsetHeight > 0 ? settledBox(box) : null
       const top = stage.getBoundingClientRect().top
       const band = shown ? { y0: Math.round(shown.top - top), y1: Math.round(shown.bottom - top) } : null
       const key = band ? `${band.y0}:${band.y1}` : ''
@@ -2274,6 +2275,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 way={carousel.way}
                 wide={wide}
                 slotY={slotY}
+                roomFor={landingBand ? `${landingBand.y0}:${landingBand.y1}` : ''}
                 onTurn={turn}
                 onZoomIn={(id) => {
                   if (!openCluster(id)) engineRef.current?.focusRegion(id)

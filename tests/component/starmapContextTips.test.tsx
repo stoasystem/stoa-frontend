@@ -5,6 +5,8 @@
  * per account, gone for good on "Got it", and never while another Murmi bubble
  * or first-run screen is up.
  */
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
@@ -14,7 +16,6 @@ import de from '@/i18n/locales/de/starmap.json'
 import en from '@/i18n/locales/en/starmap.json'
 import fr from '@/i18n/locales/fr/starmap.json'
 import it_ from '@/i18n/locales/it/starmap.json'
-import { BUBBLE_EXIT_MS } from '@/features/starmap/components/MurmiBubble'
 import { starRelations } from '@/features/starmap/components/StarCard'
 import { subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { placeTip, useContextTip } from '@/features/starmap/onboarding/ContextTips'
@@ -29,6 +30,9 @@ import i18n from '@/i18n'
 import { getReviewSummary } from '@/services/practice/practiceApi'
 import { useAuthStore } from '@/store/authStore'
 import type { ReviewSummary } from '@/types/practice'
+
+/** A bubble's way home is a spring's (`src/motion`): it is over well within this. */
+const BUBBLE_HOME_MS = 500
 
 vi.mock('@/services/practice/practiceApi', async (original) => ({
   ...(await original<typeof import('@/services/practice/practiceApi')>()),
@@ -267,7 +271,7 @@ describe('2. a star with stars to learn first', () => {
     if (next) expect(document.querySelector('[data-star-relations]')).toHaveTextContent('Unlocks next')
     else expect(tip('prerequisitesTip')).not.toHaveTextContent('Unlocks next')
     fireEvent.click(gotIt('prerequisitesTip'))
-    await waitFor(() => expect(tip('prerequisitesTip')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    await waitFor(() => expect(tip('prerequisitesTip')).toBeNull(), { timeout: BUBBLE_HOME_MS + 1000 })
     expect(localStorage.getItem(onceKey('prerequisitesTip', OWNER))).toBe('1')
     view.unmount()
 
@@ -302,7 +306,7 @@ describe('2. a star with stars to learn first', () => {
     await openSheet()
     await waitFor(() => expect(shown('prerequisitesTip')).not.toBeNull())
     fireEvent.keyDown(window, { key: 'Escape' })
-    await waitFor(() => expect(tip('prerequisitesTip')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    await waitFor(() => expect(tip('prerequisitesTip')).toBeNull(), { timeout: BUBBLE_HOME_MS + 1000 })
     expect(localStorage.getItem(onceKey('prerequisitesTip', OWNER))).toBe('1')
   })
 })
@@ -318,7 +322,7 @@ describe('3. the first review due', () => {
     // Ringed once, so "here" is plain.
     expect(document.querySelector('[data-review-reminder-open]')!.hasAttribute('data-tip-ring')).toBe(true)
     fireEvent.click(gotIt('reviewTip'))
-    await waitFor(() => expect(tip('reviewTip')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    await waitFor(() => expect(tip('reviewTip')).toBeNull(), { timeout: BUBBLE_HOME_MS + 1000 })
     expect(document.querySelector('[data-review-reminder-open]')!.hasAttribute('data-tip-ring')).toBe(false)
     expect(localStorage.getItem(onceKey('reviewTip', OWNER))).toBe('1')
     view.unmount()
@@ -329,12 +333,35 @@ describe('3. the first review due', () => {
     expect(tip('reviewTip')).toBeNull()
   })
 
+  it('its chip blinks only until the tip has pointed at it: not again as the tip goes home into it', async () => {
+    const css = ['styles/attention.css', 'features/ask/askGuide.css'].map((file) => readFileSync(path.resolve(__dirname, '../../src', file), 'utf8'))
+    const sheet = document.head.appendChild(document.createElement('style'))
+    sheet.textContent = css.join('\n')
+    try {
+      summaryFn.mockResolvedValue(due(3))
+      mountRoute('/map/math')
+      await waitFor(() => expect(shown('reviewTip')).not.toBeNull())
+      const chip = document.querySelector<HTMLElement>('[data-review-reminder-open]')!
+      expect(chip).toHaveClass('attn-blink3')
+      const animation = () => getComputedStyle(chip).animation
+      expect(animation()).toContain('ask-guide-ring')
+      fireEvent.click(gotIt('reviewTip'))
+      await waitFor(() => expect(chip.hasAttribute('data-tip-ring')).toBe(false), { timeout: BUBBLE_HOME_MS + 1000 })
+      expect(animation()).toBe('none')
+      // With no tip, its own three blinks are as they were.
+      delete chip.dataset.tipPointed
+      expect(animation()).toContain('attn-blink')
+    } finally {
+      sheet.remove()
+    }
+  })
+
   it('comes back at once with "Show the tips again" in the help', async () => {
     summaryFn.mockResolvedValue(due(3))
     mountRoute('/map/math')
     await waitFor(() => expect(shown('reviewTip')).not.toBeNull())
     fireEvent.click(gotIt('reviewTip'))
-    await waitFor(() => expect(tip('reviewTip')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    await waitFor(() => expect(tip('reviewTip')).toBeNull(), { timeout: BUBBLE_HOME_MS + 1000 })
     fireEvent.click(document.querySelector('[data-starmap-help-button]')!)
     fireEvent.click(await waitFor(() => document.querySelector<HTMLButtonElement>('[data-starmap-replay-tips]')!))
     expect(localStorage.getItem(onceKey('reviewTip', OWNER))).toBeNull()
@@ -368,7 +395,7 @@ describe('3. the first review due', () => {
     await act(async () => {})
     expect(anyTip()).toBeNull()
     fireEvent.click(document.querySelector('[data-find-star] button[aria-label="Close"]')!)
-    await waitFor(() => expect(document.querySelector('[data-find-star]')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    await waitFor(() => expect(document.querySelector('[data-find-star]')).toBeNull(), { timeout: BUBBLE_HOME_MS + 1000 })
     await waitFor(() => expect(shown('reviewTip')).not.toBeNull())
   })
 })

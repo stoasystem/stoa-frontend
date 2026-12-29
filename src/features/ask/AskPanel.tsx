@@ -47,6 +47,7 @@ import { useStudentProfileQuery } from '@/hooks/student/useStudentProfileQuery'
 import { conversationGrade } from '@/lib/conversationGrade'
 import { toUserFacingError } from '@/lib/userFacingText'
 import { cn } from '@/lib/utils'
+import { MotionGlide } from '@/motion'
 import { askFor, useAskStore } from '@/store/askStore'
 import { useAuthStore } from '@/store/authStore'
 import { useVoiceQuestionInput } from '@/hooks/student/useVoiceQuestionInput'
@@ -647,7 +648,7 @@ export function AskPanel({
       </div>
       </div>
       <AskTourStatus step={tour.step} />
-      {tour.step && <AskTourBubble root={root} step={tour.step} onDismiss={tour.dismiss} onRoom={setBubbleRoom} />}
+      {tour.step && <AskTourBubble root={root} step={tour.step} onDismiss={tour.dismiss} room={tourRoom} onRoom={setBubbleRoom} />}
     </div>
   )
 }
@@ -931,6 +932,14 @@ function AskThread({
   // has scrolled up to read something earlier. "Ask a teacher" coming under
   // the answer, and room made for the tour's bubble, are the thread growing too.
   const atBottom = useRef(true)
+  const keepAtEnd = () => {
+    const node = scroller.current
+    if (!node || !atBottom.current) return
+    node.scrollTop = node.scrollHeight
+    // A step longer than the thread is read from its start.
+    const stepping = Array.from(node.querySelectorAll<HTMLElement>('[data-junior-answer="stepping"]')).pop()
+    if (stepping && !stepping.closest('[data-message-role]')?.nextElementSibling) bringIntoView(node, stepping, 'start')
+  }
   useLayoutEffect(() => {
     const node = scroller.current
     if (!node) return
@@ -946,11 +955,7 @@ function AskThread({
       atBottom.current = nearBottom(node)
       return
     }
-    if (!atBottom.current) return
-    node.scrollTop = node.scrollHeight
-    // A step longer than the thread is read from its start.
-    const stepping = Array.from(node.querySelectorAll<HTMLElement>('[data-junior-answer="stepping"]')).pop()
-    if (stepping && !stepping.closest('[data-message-role]')?.nextElementSibling) bringIntoView(node, stepping, 'start')
+    keepAtEnd()
     // `reading`: the thread is drawn only once the tier is known, often after its messages came.
   }, [messages, offered, places, quickAction, reading, room, shows])
   const onScroll = () => {
@@ -1021,33 +1026,36 @@ function AskThread({
         }}
       >
         <div className="flex-1" />
-        {conversationQuery.isLoading || reading ? (
-          <p className="text-[13px] text-caption">{t('ask.thread.loading')}</p>
-        ) : conversationQuery.isError ? (
-          <div className="flex flex-col items-start gap-2">
-            <p role="alert" className="text-[13px] text-caption">
-              {t('ask.thread.failed')}
-            </p>
-            <Button variant="plain" size="small" onClick={() => void conversationQuery.refetch()}>
-              {t('ask.thread.retry')}
-            </Button>
-          </div>
-        ) : null}
-        {!reading && entries.slice(start).map((entry) => entry.kind === 'lit' ? (
-          <AskLitCard key={`lit:${entry.moment.unitId}`} moment={entry.moment} />
-        ) : (
-          <AskMessage
-            key={entry.message.id}
-            message={entry.message}
-            teacherName={help.teacherName}
-            onRetry={paused || refusedForNow(entry.message) ? undefined : retryMessage}
-            onAskAboutStep={onAskAboutStep}
-            after={under(entry.message.id)}
-            simple={simple}
-            stepAt={simple ? stepUp(entry.message, places)?.at : undefined}
-            onStep={simple ? announceStep : undefined}
-          />
-        ))}
+        {/* Room made at its end for Murmi's bubble, and taken back: the thread goes there with the bubble. */}
+        <MotionGlide id={String(room)} role="room" settle={keepAtEnd} className="flex shrink-0 flex-col" style={{ gap: layout === 'sheet' ? 10 : 12 }}>
+          {conversationQuery.isLoading || reading ? (
+            <p className="text-[13px] text-caption">{t('ask.thread.loading')}</p>
+          ) : conversationQuery.isError ? (
+            <div className="flex flex-col items-start gap-2">
+              <p role="alert" className="text-[13px] text-caption">
+                {t('ask.thread.failed')}
+              </p>
+              <Button variant="plain" size="small" onClick={() => void conversationQuery.refetch()}>
+                {t('ask.thread.retry')}
+              </Button>
+            </div>
+          ) : null}
+          {!reading && entries.slice(start).map((entry) => entry.kind === 'lit' ? (
+            <AskLitCard key={`lit:${entry.moment.unitId}`} moment={entry.moment} />
+          ) : (
+            <AskMessage
+              key={entry.message.id}
+              message={entry.message}
+              teacherName={help.teacherName}
+              onRetry={paused || refusedForNow(entry.message) ? undefined : retryMessage}
+              onAskAboutStep={onAskAboutStep}
+              after={under(entry.message.id)}
+              simple={simple}
+              stepAt={simple ? stepUp(entry.message, places)?.at : undefined}
+              onStep={simple ? announceStep : undefined}
+            />
+          ))}
+        </MotionGlide>
       </div>
       {simple && !card && (
         // Its row is kept while an answer is on its way, so nothing over it moves when it comes back.

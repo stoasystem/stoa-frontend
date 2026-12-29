@@ -35,34 +35,10 @@
   }
 }
 
-@keyframes ask-guide-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes ask-guide-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 [data-ask-guide]:not([data-ask-guide='edge']) :is([data-composer='docked'], [data-composer='choices']),
 [data-ask-guide='edge'] [data-ask-handle] {
   outline: 2px solid transparent;
   animation: ask-guide-ring 1400ms var(--ease-standard) 1 both;
-}
-
-[data-ask-guide-in] {
-  animation: ask-guide-in var(--motion-panel) var(--ease-standard) both;
 }
 
 /* Ask's first-time tour (#677): "Ask a teacher", ringed once as Murmi points at it. */
@@ -115,10 +91,6 @@
   [data-ask-guide]:not([data-ask-guide='edge']) :is([data-composer='docked'], [data-composer='choices']),
   [data-ask-guide='edge'] [data-ask-handle] {
     animation: ask-guide-ring-fade 1600ms linear 1 both;
-  }
-
-  [data-ask-guide-in] {
-    animation: ask-guide-fade-in var(--motion-reduced) linear both;
   }
 
   [data-ask-tour='teacher'] [data-help-action] button {

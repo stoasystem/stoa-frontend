@@ -129,8 +129,10 @@ if (!window.matchMedia) {
     matches: false,
     media: query,
     onchange: null,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
+    // Not `vi.fn`: it would remember every listener, and with it every component
+    // there ever was. A long scan of the star map ran out of memory on that.
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
   }))
 }

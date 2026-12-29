@@ -123,8 +123,9 @@ const OUTLINE_OFF_SITES: Record<string, { why: ('moved' | 'programmatic')[]; mar
   // The usage period banner's close button (#616): drawn in the strip's own colours, light or sky.
   'components/shell/UsagePeriodBanner.tsx': { why: ['moved'], marker: /group-focus-visible:outline-2/ },
   'components/common/LanguageSwitcher.tsx': { why: ['programmatic'] },
-  // A review's verdict, focused by code when a right answer takes Check's place (#342).
-  'components/practice/ReviewSession.tsx': { why: ['programmatic'] },
+  // A review's question, focused by code when Next goes on to it, and its
+  // verdict, when a right answer takes Check's place (#342).
+  'components/practice/ReviewSession.tsx': { why: ['programmatic', 'programmatic'] },
   // Ask's title, focused by code when a conversation opens, or when the way
   // back finds no row and no list (#408).
   'features/ask/AskPanel.tsx': { why: ['programmatic'] },

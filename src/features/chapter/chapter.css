@@ -8,13 +8,13 @@
   }
 }
 
-/* A new exercise on the stage fades in; held still under reduced motion. */
-[data-stage-exercise] {
+/* The stage fades in on arrival; from then on one thing on it follows another (`src/motion`). */
+[data-stage-show] {
   animation: chapter-fade-in var(--motion-panel) var(--ease-standard);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-stage-exercise] {
+  [data-stage-show] {
     animation: chapter-fade-in var(--motion-reduced) linear;
   }
 }
@@ -185,8 +185,22 @@
   stroke: var(--constellation-ahead);
 }
 
-[data-star-quiz-halo] circle[data-arc='lit'] {
+[data-star-quiz-halo] circle[data-arc-gold] {
   stroke: var(--lit);
+  opacity: 0;
+  transition:
+    stroke-dasharray var(--motion-panel) var(--ease-standard),
+    opacity var(--motion-press) linear;
+}
+
+[data-star-quiz-halo] circle[data-arc-gold='full'] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-star-quiz-halo] circle[data-arc-gold] {
+    transition: none;
+  }
 }
 
 [data-star-quiz-halo] circle[data-arc='now'] {
@@ -202,7 +216,8 @@
   padding: var(--space-12) var(--stage-gutter) 0;
 }
 
-[data-stage-page]:has([data-stage-more-below]) [data-stage-action-bar] {
+/* What is asked of the stage here is asked of what is on it, not of a copy on its way out (`src/motion`). */
+[data-stage-page]:has([data-stage-more-below]:not([data-motion-copy] *)) [data-stage-action-bar] {
   box-shadow: inset 0 var(--constellation-hairline) 0 var(--constellation-card-edge);
 }
 
@@ -213,8 +228,8 @@
 }
 
 /* Under the action row the composer keeps clear of the lit button's pressed edge. */
-[data-stage-page]:has([data-stage-action-bar]) [data-ask-dock-room],
-[data-stage-page]:has([data-stage-action-bar]) [data-ask-docked] {
+[data-stage-page]:has([data-stage-action-bar]:not([data-motion-copy] *)) [data-ask-dock-room],
+[data-stage-page]:has([data-stage-action-bar]:not([data-motion-copy] *)) [data-ask-docked] {
   padding-top: calc(var(--space-16) + var(--press-depth));
 }
 

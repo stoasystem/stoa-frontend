@@ -3,11 +3,34 @@
  * 译文不动，只把其中的数字段包进 t-number；样式见 index.css 的 t-* 类，只在天空里有值。
  */
 import type { ReactNode } from 'react'
+import { MotionLabel } from '@/motion'
 
 const DIGITS = /(\d+)/
 
-export function Numerals({ children, numberClassName = 't-number text-type-primary' }: { children: string; numberClassName?: string }) {
+/** 一句话里变的那几段各自换：至少留这么多段，多出来的一段是从无到有地张开。 */
+const PLACES = 9
+
+/** `moving`：这句话会变（第几题）。数字滚到新的数，多出或少掉的几个字张开、收拢，别处不动。 */
+export function Numerals({ children, numberClassName = 't-number text-type-primary', moving = false }: { children: string; numberClassName?: string; moving?: boolean }) {
   const parts = children.split(DIGITS)
+  if (moving) {
+    return (
+      <>
+        <span className="sr-only">{children}</span>
+        <span aria-hidden="true">
+          {Array.from({ length: Math.max(PLACES, parts.length) }, (_, index) => {
+            const part = parts[index] ?? ''
+            const number = index % 2 === 1
+            return (
+              <MotionLabel key={index} id={part} count={number} align="start" className={number ? numberClassName : undefined}>
+                {part}
+              </MotionLabel>
+            )
+          })}
+        </span>
+      </>
+    )
+  }
   const out: ReactNode[] = parts.map((part, index) =>
     index % 2 === 1 ? (
       <span key={index} className={numberClassName} data-numeral>

@@ -93,6 +93,8 @@ export type TravelRoleSpec = {
   travel: Pick<Spring, 'pace'>
   /** Back into where it lives. */
   close: Pick<Spring, 'pace'>
+  /** What it stands by goes out of sight, or is there again: so does it, where it is. */
+  away: Pick<Spring, 'pace'>
   /** What it says, changing where it stands: the old goes quickly, the new comes as it does. */
   words: { come: Spring; go: Spring }
 }
@@ -103,6 +105,7 @@ export const TRAVEL_ROLES = {
     open: { pace: 0.0168 },
     travel: { pace: 0.0135 },
     close: { pace: 0.0168 },
+    away: { pace: 0.034 },
     words: { come: { pace: 0.0168, tail: 0.012 }, go: { pace: 0.034, tail: 0.05 } },
   },
 } as const satisfies Record<string, TravelRoleSpec>
@@ -121,8 +124,12 @@ export type SwapRoleSpec = {
   shift: number
   /** The new shows only from this share of its way on, not as soon as the old words would be gone: what it comes back after takes longer. Under a half, the two are seen at once for a moment. */
   after?: number
+  /** All there from this share of its way on, not only at the end of it: for what is to be read while it goes. */
+  whole?: number
   /** Instead of `shift`, a share of the picture's own width, all the way from one to the other: they go as one thing, both on the same way at the same pace. Along a curve if there is a `pivot`. */
   sweep?: number
+  /** With a `sweep`, never further apart than this (px): enough for the two to be clear of each other. */
+  most?: number
   /** The new is simply there, underneath, and the old fades off it: for two that are all but the same, so that nothing behind them shows through. */
   under?: true
   /** As big as the view: it has a layer of its own while it moves, and moving it paints nothing again. */
@@ -132,11 +139,14 @@ export type SwapRoleSpec = {
 }
 
 const STEP: Spring = { pace: 0.0135, tail: 0.0105 }
+const PAGE: Spring = { pace: 0.018, tail: 0.02 }
 const WALK = { words: { come: STEP, go: STEP }, height: { pace: 0.0185 }, shift: 0, run: 240, big: true } as const
 
 export const SWAP_ROLES = {
   /** In the bubble that travels: its own words and pace. */
   companion: { words: TRAVEL_ROLES.companion.words, height: TRAVEL_ROLES.companion.travel, shift: 0 },
+  /** What moves aside for the travelling bubble and back as it goes: with it, on its own way out and home. */
+  room: { words: TRAVEL_ROLES.companion.words, height: TRAVEL_ROLES.companion.open, shift: 0 },
   /** A card that stays where it is and is about something else now: a little quicker, for the reader asked for it. */
   card: {
     words: { come: { pace: 0.021, tail: 0.012 }, go: { pace: 0.042, tail: 0.05 } },
@@ -151,6 +161,22 @@ export const SWAP_ROLES = {
     height: { pace: 0.042 },
     shift: 12,
     run: 240,
+  },
+  /**
+   * The next of several to work through, on a page of its own: the one done
+   * goes off, and the next comes right after it, a column's width behind. So
+   * each can be read all the while it is there, and neither ever lies on the other.
+   */
+  step: {
+    words: { come: PAGE, go: PAGE },
+    height: { pace: 0.018 },
+    shift: 0,
+    sweep: 1,
+    most: 760,
+    after: 0.15,
+    whole: 0.45,
+    run: 240,
+    big: true,
   },
   /** What makes way for a `surface` that opens in its place (`MotionAside`): gone before that can be read, back once it is all but gone. */
   aside: {
@@ -181,6 +207,30 @@ export const SWAP_ROLES = {
 export type SwapRole = keyof typeof SWAP_ROLES
 
 export const swapRole = (role: SwapRole): SwapRoleSpec => SWAP_ROLES[role]
+
+/** Something more in the middle of a page, for which room is made (`MotionUnfold`). */
+export type UnfoldRoleSpec = {
+  open: Spring
+  close: Spring
+  /** How far it comes down (px) from behind the top edge of its room. */
+  slide: number
+  /** Seen only as it comes, not merely uncovered. */
+  fade: boolean
+}
+
+export const UNFOLD_ROLES = {
+  /** What is said to what was just done: a verdict, a hint. */
+  reply: { open: { pace: 0.0185, tail: 0.012 }, close: { pace: 0.0262, tail: 0.034 }, slide: 20, fade: true },
+  /** A text folded away and opened again. */
+  text: { open: { pace: 0.0185, tail: 0.012 }, close: { pace: 0.021, tail: 0.012 }, slide: 0, fade: false },
+  /** A control that comes and goes among others. */
+  control: { open: { pace: 0.0185, tail: 0.012 }, close: { pace: 0.0262, tail: 0.034 }, slide: 0, fade: true },
+} as const satisfies Record<string, UnfoldRoleSpec>
+
+export type UnfoldRole = keyof typeof UNFOLD_ROLES
+
+/** A measure of something done, gone up since it was last seen (`useRising`): slow enough to be watched. */
+export const RISE: Spring = { pace: 0.0085, tail: 0.012 }
 
 /**
  * How light runs along a route from stop to stop, to say what comes first

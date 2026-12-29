@@ -24,7 +24,6 @@ import fr from '@/i18n/locales/fr/starmap.json'
 import it_ from '@/i18n/locales/it/starmap.json'
 import { AskTargetCard } from '@/features/ask/AskTargetCard'
 import { StarMapView } from '@/features/starmap/components/StarMapView'
-import { BUBBLE_EXIT_MS } from '@/features/starmap/components/MurmiBubble'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { FindStarBubble } from '@/features/starmap/findStar/FindStarBubble'
 import { useFindStar, type FindStar, type FindStarArrival } from '@/features/starmap/findStar/useFindStar'
@@ -43,6 +42,9 @@ import { DEMO_KNOWLEDGE_POINT } from '@/dev/demo/sky/demoSky'
 import i18n from '@/i18n'
 import { useAuthStore } from '@/store/authStore'
 import { fakeCanvas, fakeClock, recordingRenderer, skyMap, THEME, type CanvasCounter } from './starmapHarness'
+
+/** A bubble's way home is a spring's (`src/motion`): it is over well within this. */
+const BUBBLE_HOME_MS = 500
 
 /** The demo sky as the map route reads it (1000 stars, no edges: the stars name their unlit prerequisites). */
 const sky = () => readDemoStarMap({ subjectId: 'math', size: 1000, t: i18n.getFixedT('en', 'starmap'), language: 'en', relations: false, longNames: false })
@@ -336,7 +338,7 @@ describe('Murmi beside the star', () => {
     vi.useFakeTimers()
     fireEvent.click(screen.getByRole('button', { name: i18n.t('starmap:help.close') }))
     expect(layer.querySelector('[data-leaving]')).not.toBeNull()
-    act(() => vi.advanceTimersByTime(BUBBLE_EXIT_MS))
+    act(() => vi.advanceTimersByTime(BUBBLE_HOME_MS))
     expect(dismissed).toBe(1)
   })
 
@@ -345,7 +347,7 @@ describe('Murmi beside the star', () => {
     mountBubble(1024, () => (dismissed += 1))
     vi.useFakeTimers()
     fireEvent.keyDown(document.body, { key: 'Escape' })
-    act(() => vi.advanceTimersByTime(BUBBLE_EXIT_MS))
+    act(() => vi.advanceTimersByTime(BUBBLE_HOME_MS))
     expect(dismissed).toBe(1)
   })
 
@@ -355,11 +357,11 @@ describe('Murmi beside the star', () => {
     vi.useFakeTimers()
     fireEvent.pointerDown(stage, { pointerId: 1, clientX: 500, clientY: 300 })
     fireEvent.pointerUp(stage, { pointerId: 1, clientX: 560, clientY: 340 })
-    act(() => vi.advanceTimersByTime(BUBBLE_EXIT_MS))
+    act(() => vi.advanceTimersByTime(BUBBLE_HOME_MS))
     expect(dismissed).toBe(0)
     fireEvent.pointerDown(stage, { pointerId: 2, clientX: 500, clientY: 300 })
     fireEvent.pointerUp(stage, { pointerId: 2, clientX: 501, clientY: 301 })
-    act(() => vi.advanceTimersByTime(BUBBLE_EXIT_MS))
+    act(() => vi.advanceTimersByTime(BUBBLE_HOME_MS))
     expect(dismissed).toBe(1)
   })
 })

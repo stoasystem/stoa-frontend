@@ -20,7 +20,7 @@
  * knowledge point, which a newcomer has a path to.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -39,7 +39,6 @@ import { edgeTipPlace, EDGE_TIP, STUCK_AFTER_MS, type StuckCue } from '@/feature
 import { findStarPath } from '@/features/starmap/model/missingStars'
 import { exampleGroupFor, findOwnExamples } from '@/features/starmap/onboarding/findOwnStar'
 import { CarouselLandingBubble } from '@/features/starmap/onboarding/CarouselLanding'
-import { BUBBLE_EXIT_MS } from '@/features/starmap/onboarding/FirstLandingBubble'
 import { resetTips } from '@/features/starmap/onboarding/shownOnce'
 import { dockedPlace, placeAvoiding, starBox } from '@/features/starmap/components/MurmiBubble'
 import { FindStarBubble } from '@/features/starmap/findStar/FindStarBubble'
@@ -48,7 +47,11 @@ import { resetAsk, useAskStore } from '@/store/askStore'
 import { type CurrentUser, useAuthStore } from '@/store/authStore'
 import type { ConversationSummary } from '@/types/chat'
 import { createFakeAskServer, type FakeAskServer } from '../fakes/askServer'
+import { fakeLayout } from '../fakes/layout'
 import { fakeClock } from './starmapHarness'
+
+/** A bubble's way home is a spring's (`src/motion`): it is over well within this. */
+const BUBBLE_HOME_MS = 500
 
 const OWNER = 'u-1'
 const KP = DEMO_KNOWLEDGE_POINT.unitId
@@ -109,30 +112,39 @@ describe('1. the first landing offers two ways on', () => {
     const clock = fakeClock()
     const findOwn = vi.fn()
     const dismissed = vi.fn()
-    render(
-      <I18nextProvider i18n={i18n}>
-        <MemoryRouter>
-          <CarouselLandingBubble clusterId="numbers" onFindOwn={findOwn} locate={() => ({ x: 500, y: 560, size: 0 })} onDismiss={dismissed} scheduler={clock} />
-        </MemoryRouter>
-      </I18nextProvider>,
-    )
-    const layer = document.querySelector<HTMLElement>('[data-cluster-landing]')!
-    Object.defineProperty(layer, 'clientWidth', { value: 1024 })
-    Object.defineProperty(layer, 'clientHeight', { value: 700 })
+    const renderBubble = () => {
+      render(
+        <I18nextProvider i18n={i18n}>
+          <MemoryRouter>
+            <CarouselLandingBubble clusterId="numbers" onFindOwn={findOwn} locate={() => ({ x: 500, y: 560, size: 0 })} onDismiss={dismissed} scheduler={clock} />
+          </MemoryRouter>
+        </I18nextProvider>,
+      )
+      const layer = document.querySelector<HTMLElement>('[data-cluster-landing]')!
+      Object.defineProperty(layer, 'clientWidth', { value: 1024 })
+      Object.defineProperty(layer, 'clientHeight', { value: 700 })
+      return layer
+    }
+    const layer = renderBubble()
     act(() => clock.advance(500))
     expect(screen.getByRole('heading', { name: 'Each constellation is a chapter, and its stars are what you’ll learn. Start with the first one.' })).toBeTruthy()
     expect(layer.querySelector('a')).toBeNull()
     expect([...layer.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['Find my own star', 'Look around first'])
 
-    vi.useFakeTimers()
+    // With a layout, Murmi has a way to go.
+    cleanup()
+    dismissed.mockClear()
+    const layout = fakeLayout({ '[data-cluster-landing] > aside': [0, 0, 320, 150] })
+    renderBubble()
+    act(() => clock.advance(500))
     fireEvent.click(screen.getByRole('button', { name: 'Find my own star' }))
     expect(findOwn).toHaveBeenCalledTimes(1)
     expect(dismissed).not.toHaveBeenCalled()
     act(() => {
-      vi.advanceTimersByTime(BUBBLE_EXIT_MS)
+      vi.advanceTimersByTime(BUBBLE_HOME_MS)
     })
     expect(dismissed).toHaveBeenCalledTimes(1)
-    vi.useRealTimers()
+    layout.restore()
   })
 })
 

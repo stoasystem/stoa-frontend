@@ -28,7 +28,6 @@ import { planetsOf, startSubjectOf } from '@/features/solarSystem/solarHome'
 import { BRIGHTER_MS } from '@/features/solarSystem/useHomeFirstRun'
 import { subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { AboutYou } from '@/features/starmap/onboarding/AboutYou'
-import { BUBBLE_EXIT_MS } from '@/features/starmap/onboarding/FirstLandingBubble'
 import { firstRunAsks, firstRunFrom } from '@/features/starmap/onboarding/firstRunGate'
 import { markShown, shownBefore } from '@/features/starmap/onboarding/shownOnce'
 import { putAboutYouOff } from '@/features/starmap/onboarding/useAboutYou'
@@ -45,6 +44,9 @@ import { useAuthStore } from '@/store/authStore'
 import { useStarMapStore } from '@/store/starMapStore'
 import type { StudentProfile } from '@/types/student'
 import { GRADES } from '../fakes/profileChoices'
+
+/** A bubble's way home is a spring's (`src/motion`): it is over well within this. */
+const BUBBLE_HOME_MS = 500
 
 vi.mock('@/services/analytics/analyticsClient', () => ({ trackEvent: vi.fn() }))
 vi.mock('@/components/notifications/NotificationCenter', () => ({ NotificationCenter: () => null }))
@@ -256,7 +258,7 @@ describe('step 3: the galaxy shown', () => {
     vi.useFakeTimers()
     open(newcomerMap(), profile())
     fireEvent.click(screen.getByRole('button', { name: en.clusterGuide.gotIt }))
-    act(() => vi.advanceTimersByTime(BUBBLE_EXIT_MS))
+    act(() => vi.advanceTimersByTime(BUBBLE_HOME_MS))
     expect(document.querySelector('[data-galaxy-reveal]')).toBeNull()
     expect(document.querySelector('[data-solar-beacon]')).toBeNull()
     // No subject opened yet: there was no "last time here".
@@ -269,7 +271,7 @@ describe('step 3: the galaxy shown', () => {
     vi.useFakeTimers()
     open(newcomerMap(), profile())
     fireEvent.keyDown(window, { key: 'Escape' })
-    act(() => vi.advanceTimersByTime(BUBBLE_EXIT_MS))
+    act(() => vi.advanceTimersByTime(BUBBLE_HOME_MS))
     expect(document.querySelector('[data-galaxy-reveal]')).toBeNull()
   })
 

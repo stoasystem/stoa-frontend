@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Composer } from '@/components/base'
 import { focusFieldAt, type ComposerCursor } from '@/components/base/composerCursor'
@@ -30,7 +30,7 @@ import { useAskUsagePeriod } from '@/features/ask/useAskUsagePeriod'
 import { useInterfaceTier } from '@/features/interfaceTier/interfaceTier'
 import { WIDE_QUERY, useMediaQuery } from '@/hooks/layout/useMediaQuery'
 import { useCoverShell } from '@/layouts/shellCover'
-import { useMotionSurface } from '@/motion'
+import { useMotionSurface, useTravellingSurface } from '@/motion'
 import { ChooserInputs } from '@/features/uploads/Attachments'
 import { useOfferedSources } from '@/features/uploads/useAttachments'
 import { askFor, useAskStore, type AddedFromDock } from '@/store/askStore'
@@ -387,12 +387,7 @@ export function AskHost({
                 {offering && !micBubble && (
                   // Out of the flow, so the dock's box stays the composer's; the
                   // band itself lets taps through to the map, its examples take them.
-                  <div
-                    ref={examplesArea}
-                    data-ask-examples
-                    data-ask-guide-in
-                    className="pointer-events-none absolute inset-x-0 bottom-full mb-2 flex flex-col items-center gap-1.5"
-                  >
+                  <ExamplesBand area={examplesArea}>
                     {/*
                       Murmi beside what the box is for, its paw down at the composer; then the examples.
                       On the sky's glass (as Murmi's bubbles are), so the constellation lines do not
@@ -430,7 +425,7 @@ export function AskHost({
                         </li>
                       ))}
                     </ul>
-                  </div>
+                  </ExamplesBand>
                 )}
                 <AskRecent open={recentShown} id={recentId} field={dockedField} onSelect={openRecent} onClose={closeRecent} />
                 {paused && usagePeriod.entitlement && (
@@ -617,5 +612,22 @@ export function AskHost({
           ))}
       </div>
     </AskMakeWayContext.Provider>
+  )
+}
+
+/** The band of examples: it comes out of the composer it stands over, and goes back into it. */
+function ExamplesBand({ area, children }: { area: RefObject<HTMLDivElement | null>; children: ReactNode }) {
+  const { surfaceRef } = useTravellingSurface({ role: 'companion', linger: 'copy', from: () => document.querySelector('[data-ask-docked] [data-composer]') })
+  const attach = useCallback(
+    (element: HTMLDivElement | null) => {
+      area.current = element
+      surfaceRef(element)
+    },
+    [area, surfaceRef],
+  )
+  return (
+    <div ref={attach} data-ask-examples className="pointer-events-none absolute inset-x-0 bottom-full mb-2 flex flex-col items-center gap-1.5">
+      {children}
+    </div>
   )
 }

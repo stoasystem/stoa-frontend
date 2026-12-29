@@ -18,7 +18,7 @@ import { MurmiBubble } from '@/features/starmap/components/MurmiBubble'
 import type { FrameScheduler, StarOnScreen } from '@/features/starmap/engine/starMapEngine'
 import type { Star } from '@/features/starmap/model/starMap'
 
-export { BUBBLE_EXIT_MS, dockedPlace, REDUCED_EXIT_MS } from '@/features/starmap/components/MurmiBubble'
+export { dockedPlace } from '@/features/starmap/components/MurmiBubble'
 
 export type FirstLandingBubbleProps = {
   /** The star recommended next, which Murmi stands beside. */

@@ -985,6 +985,13 @@
       "days": "Days"
     },
     "paymentReferenceLabel": "Payment reference (required)",
+    "packageLabel": "Package bought (required)",
+    "packageChoose": "Choose a package",
+    "packageHint": "This is these parents' first payment: they then automatically receive the welcome email naming the package chosen.",
+    "welcomeEmail": {
+      "sent": "The welcome email was sent.",
+      "failed": "The welcome email could not be sent. Please welcome the parents yourself."
+    },
     "noteLabel": "Note (optional)",
     "paidHint": "A paid extension is counted in whole months and names the offline payment: the bank transfer reference or the receipt number.",
     "giftedHint": "A gift may be days or months, up to {{max}}, and names no payment.",
@@ -1000,6 +1007,7 @@
       "paidInMonths": "A paid extension is counted in months.",
       "paymentReference": "Enter the payment reference.",
       "paymentReferenceTooLong": "The payment reference can be at most 200 characters.",
+      "package": "Choose the package bought.",
       "noteTooLong": "The note can be at most 1000 characters."
     },
     "correctionHint": "A chosen end date is recorded as a correction and needs a reason. It may be earlier or later than the current end. To record a payment or a gift, add time instead.",

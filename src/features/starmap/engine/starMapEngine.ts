@@ -56,7 +56,7 @@ import {
 } from '@/features/starmap/render/types'
 import { nextStarOf, progressInOrder, regionById, regionProgress, type RegionState } from '@/features/starmap/constellation/regions'
 import { ATTN } from '@/lib/attention'
-import { createLightFlow, createPull, createRouteMark, IGNITE_ROLES, igniteAt, igniteMs, type LightFlow, type PullSides, type RouteGeometry } from '@/motion'
+import { createHandover, createLightFlow, createPull, createRouteMark, createSlide, IGNITE_ROLES, igniteAt, igniteMs, type LightFlow, type PullSides, type RouteGeometry } from '@/motion'
 import { liveKinds, starReach, unlockMs, type LiveKind } from '@/features/starmap/render/constellation137'
 import { unlockedBy } from '@/features/starmap/lighting/unlocked'
 import {
@@ -259,7 +259,9 @@ type Transition =
       /** Where a flight to a route's choice lands, asked again if the page area changes on the way (`setViewport`). */
       aim?: () => View
     }
-  | { kind: 'crossfade'; startedAt: number; durationMs: number; aim?: () => View; drawn?: true }
+  | { kind: 'crossfade'; startedAt: number; durationMs: number; aim?: () => View }
+  /** 转盘隔得远的跳转：眼前这一幅还在退，退完（`handover.leaving` 过去）就换到 `to`。 */
+  | { kind: 'jump'; to: View }
 
 type Pointer = { x: number; y: number }
 
@@ -469,6 +471,8 @@ export class StarMapEngine {
   private drewFirstFrame = false
   /** The stars' places are those of a frame: false from a new sky (`load`) until the next one. */
   private placed = false
+  /** The next frame brings every reveal to where it is to be, instead of on its way there: a far jump of the carousel (`landJump`) shows the new picture whole. */
+  private atOnce = false
   private destroyed = false
   private paused = false
 
@@ -580,9 +584,13 @@ export class StarMapEngine {
   private carouselRoom: number = CAROUSEL.cardPx
   private carouselKeepout = { top: 0, bottom: 0 }
   private carouselTitle = 0
+  /** 跳转还没换过去时变了的框，换过去的那一刻才用（`resettleCarousel`）。 */
+  private heldFrame = new Map<'room' | 'title' | 'bubble', () => void>()
   /** 卡 139 L：各座星的外接圆（落地金圈按它画）上下离格心最远多少，地图单位里取最大的一座。 */
   private carouselReach = 0
   private turnGoal = -1
+  /** 隔得远的跳转，一幅换另一幅：和页面上标题、信息卡同一个角色，同一套节奏。 */
+  private handover = createHandover('heading')
   private carouselWish: string | null = null
   /** 学生自己转过转盘（换学科时清掉）：之后等着点亮的星不再把它转走。 */
   private carouselTurned = false
@@ -598,6 +606,11 @@ export class StarMapEngine {
   private ignitions: { unitId: string; at: number; from: number; started: boolean; breathed: string | null }[] = []
   /** 点亮途中页头变矮（「先学」胶囊收起），正中星座框跟着挪：离新位置还差多少 px，从何时起滑过去。 */
   private slotSlide: { dy: number; at: number } | null = null
+  /**
+   * 贴边的气泡来了、走了，正中星座框变小、变回：镜头当场就是新的，画的时候离它还差多少（倍率取对数，其余 px），
+   * 和页面上的标题、两侧箭头（`MotionGlide`）同一个角色，跟着气泡一起到。
+   */
+  private slotMove = createSlide('room', { k: 0.0005, fy: 0.25, cy: 0.25, h: 0.25 })
   /** 卡 137 补：刚点亮的星解锁的星：from 点亮的那颗（没有为 -1），star 解锁的那颗，开始的时间。 */
   private unlocks: { from: number; star: number; at: number }[] = []
   private draws: { nebula: number; at: number }[] = []
@@ -711,6 +724,7 @@ export class StarMapEngine {
     this.starIndex = new Map(this.stars.map((star, index) => [star.unitId, index]))
     const nebulae = orderedNebulae(map).filter((nebula) => map.stars.some((star) => star.nebulaId === nebula.topicId))
     const idsBefore = this.nebulaIds
+    const goalBefore = idsBefore[this.turnGoal] ?? ''
     this.nebulaIds = nebulae.map((nebula) => nebula.topicId)
     this.nebulaIndex = new Map(this.nebulaIds.map((id, index) => [id, index]))
     this.discs = nebulaDiscs(map)
@@ -890,7 +904,9 @@ export class StarMapEngine {
       ox: new Float32Array(nebulaCount),
       oy: new Float32Array(nebulaCount),
     }
-    this.turnGoal = -1
+    // 跳转途中来了新数据（换到的那一科刚读到）：还是去那一座。
+    const jump = keepTransition && this.transition?.kind === 'jump' ? this.transition : null
+    this.turnGoal = jump ? (this.nebulaIndex.get(goalBefore) ?? -1) : -1
     this.carouselSent = ''
 
     this.target = target
@@ -899,6 +915,7 @@ export class StarMapEngine {
       this.view = this.viewFor(target)
     }
     if (!keepTransition) this.transition = null
+    if (jump && this.turnGoal >= 0) jump.to = this.carouselView(this.turnGoal)
     this.invalidate()
     if (this.pendingAim) this.aimRegion(this.pendingAim)
   }
@@ -1121,6 +1138,7 @@ export class StarMapEngine {
     if (changed && this.map && flight?.kind === 'crossfade' && flight.aim) {
       this.view = flight.aim()
     }
+    if (changed && flight?.kind === 'jump' && this.turnGoal >= 0) flight.to = this.carouselView(this.turnGoal)
     if (changed && this.pullOn && !this.transition) this.reseat(this.pull.x !== 0)
     else if (stood && !this.transition) this.view = this.viewFor(this.target)
     else if (changed && this.map && !this.transition) {
@@ -1131,7 +1149,7 @@ export class StarMapEngine {
       if (seated >= 0 && this.phone()) this.focusRegion(this.nebulaIds[seated] ?? null)
     }
     // #787：引导气泡来了、换了地方或走了：整座星座滑到剩下的地方里，不跳。
-    if (guided && this.map && this.drewFirstFrame && this.phone() && this.target.layer !== 'map' && !this.transition?.aim) {
+    if (guided && this.map && this.drewFirstFrame && this.phone() && this.target.layer !== 'map' && (this.transition?.kind === 'jump' || !this.transition?.aim)) {
       const target = this.target
       const aim = () => (target.layer === 'star' ? this.limit(this.keepStar(this.viewFor(target), target)) : this.viewFor(target))
       this.panTo(aim(), ZOOM.flightMs, aim)
@@ -1155,6 +1173,11 @@ export class StarMapEngine {
         this.pullOn = null
         this.positionsStale = true
       }
+    }
+    if (reduced) {
+      this.landJump()
+      this.handover.settle()
+      this.slotMove.settle()
     }
     if (this.transition?.kind === 'zoom' && reduced) {
       this.view = this.ringSafe(this.transition.flight(1))
@@ -1348,12 +1371,17 @@ export class StarMapEngine {
   /** 卡 138 A：信息卡顶到舞台底的高度，CSS px：正中星座框让出它。 */
   setCarouselRoom(px: number): void {
     const room = Math.max(0, Math.round(px))
-    if (room === this.carouselRoom) return
-    this.resettleCarousel(() => (this.carouselRoom = room))
+    if (room === this.carouselRoom && !this.heldFrame.has('room')) return
+    this.resettleCarousel('room', () => (this.carouselRoom = room))
   }
 
   /** 正中星座框要变：停着的转盘直接对到新框里；停没停按变之前的框算。 */
-  private resettleCarousel(change: () => void): void {
+  private resettleCarousel(what: 'room' | 'title' | 'bubble', change: () => void): void {
+    // 隔得远的跳转，标题和卡片已经是新那座的，画布上还是旧的在退：框等它退完再变，旧的不跟着挪。
+    if (this.transition?.kind === 'jump') {
+      this.heldFrame.set(what, change)
+      return
+    }
     const settled = this.map && this.drewFirstFrame && !this.transition && this.carouselOn() && this.carouselAmountNow() > 0.999
     // 卡 139：正飞向转盘（从星座近景回学科第 1 级）时框变了：改飞到新框，否则落在旧倍率上、停在第 2 级。
     const flight = this.transition?.kind === 'zoom' ? this.transition : null
@@ -1363,6 +1391,7 @@ export class StarMapEngine {
     const onCarousel = Boolean(this.map && this.drewFirstFrame && this.carouselStep > 0 && this.target.layer === 'map' && this.level === 1)
     const was = onCarousel ? this.carouselK() : 0
     const fading = onCarousel && this.transition?.kind === 'crossfade' && Math.abs(this.view.k / was - 1) < 1e-6
+    const before = what === 'bubble' && this.policy.inertia && (settled || toCarousel) ? { view: this.view, slot: this.slot() } : null
     change()
     // 卡 139：星座近景的倍率不低于转盘，转盘框变了一并重算。
     this.fitCache.clear()
@@ -1380,21 +1409,26 @@ export class StarMapEngine {
         this.transition = { ...flight, startedAt: this.now(), durationMs: left, flight: path }
       }
     }
+    if (before) {
+      const slot = this.slot()
+      this.slotMove.from({ k: Math.log(before.view.k / this.view.k), fy: (before.view.fy - this.view.fy) * this.viewport.height, cy: before.slot.cy - slot.cy, h: before.slot.h - slot.h })
+    }
     this.invalidate()
   }
 
   /** 卡 138 补：正中星座上方标题块的高度，CSS px：正中星座框从它下面起。 */
   setCarouselTitle(px: number): void {
     const room = Math.max(0, Math.round(px))
-    if (room === this.carouselTitle) return
-    this.resettleCarousel(() => (this.carouselTitle = room))
+    if (room === this.carouselTitle && !this.heldFrame.has('title')) return
+    this.resettleCarousel('title', () => (this.carouselTitle = room))
   }
 
   /** 卡 139 L：贴边的气泡（首次落地的公告）在舞台上的上下边，CSS px；正中星座框让出它，null 时收回。 */
   setCarouselBubble(bubble: { y0: number; y1: number } | null): void {
-    const next = bubbleKeepout(this.viewport, this.carouselRoom, bubble && { y0: Math.round(bubble.y0), y1: Math.round(bubble.y1) })
-    if (next.top === this.carouselKeepout.top && next.bottom === this.carouselKeepout.bottom) return
-    this.resettleCarousel(() => (this.carouselKeepout = next))
+    const keepout = () => bubbleKeepout(this.viewport, this.carouselRoom, bubble && { y0: Math.round(bubble.y0), y1: Math.round(bubble.y1) })
+    const next = keepout()
+    if (next.top === this.carouselKeepout.top && next.bottom === this.carouselKeepout.bottom && !this.heldFrame.has('bubble')) return
+    this.resettleCarousel('bubble', () => (this.carouselKeepout = keepout()))
   }
 
   /** 卡 138 A：转盘当前停的（或正转向的）星座区；不是转盘为 null。 */
@@ -1411,7 +1445,7 @@ export class StarMapEngine {
 
   /** The view is on a flight (or a crossfade in its place): over with the frame that draws its end, however late that comes. */
   get flying(): boolean {
-    return this.transition !== null
+    return this.transition !== null || this.handover.running
   }
 
   /** The star drawn as focused: keyboard focus, else the one Murmi points at. */
@@ -1460,6 +1494,7 @@ export class StarMapEngine {
 
   /** Move the view: a short flight, or a crossfade under reduced motion. */
   private panTo(to: View, flightMs = this.policy.layerMs, aim?: () => View): void {
+    this.landJump()
     this.inertia.stop()
     this.zoomGlide = null
     this.pullOn = null
@@ -1525,6 +1560,7 @@ export class StarMapEngine {
       this.press = null
       this.dragging = null
       this.zoomGlide = null
+      this.landJump()
       if (this.transition?.kind === 'zoom') this.transition = null
       const [a, b] = [...this.pointers.values()]
       const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
@@ -1602,6 +1638,8 @@ export class StarMapEngine {
       }
     }
     if (!this.press.moved && Math.hypot(x - this.press.x, y - this.press.y) < TAP_SLOP) return
+    // 跳转换过去之前的几帧先等一等，换好了从按下的地方拖起。
+    if (this.transition?.kind === 'jump') return
     if (!this.press.moved) {
       this.press.moved = true
       // The map pans at every zoom, a chosen star's too (#132): its card
@@ -2034,6 +2072,7 @@ export class StarMapEngine {
    */
   zoomBy(log: number, x: number, y: number): void {
     if (!this.map || this.viewport.width === 0 || !log) return
+    this.landJump()
     if (this.transition?.kind === 'zoom') this.transition = null
     this.pullOn = null
     if (!this.policy.inertia) {
@@ -2117,7 +2156,7 @@ export class StarMapEngine {
   get settled(): boolean {
     const there = (value: number) => value === 0 || value === 1
     return (
-      this.drewFirstFrame && !this.transition && !this.zoomGlide && !this.pullOn && !this.renderer.stats.settling &&
+      this.drewFirstFrame && !this.flying && !this.slotMove.running && !this.zoomGlide && !this.pullOn && !this.renderer.stats.settling &&
       !this.ring.moving &&
       [this.chosenAmount, this.starAmount, this.levelAmount, this.detailAmount].every(there) &&
       this.stretch.every((amount, n) => amount === Math.fround(this.stretchGoal(n)))
@@ -2371,10 +2410,17 @@ export class StarMapEngine {
     return carouselSlot(this.viewport, this.carouselRoom, this.carouselKeepout, this.carouselTitle)
   }
 
+  /** 这一帧画的镜头：跟着气泡变的框还没走完的那一段（`slotMove`）算在里面。 */
+  private drawnView(): View {
+    if (!this.slotMove.running) return this.view
+    const { k, fy } = this.slotMove.at
+    return { ...this.view, k: this.view.k * Math.exp(k), fy: this.view.fy + fy / this.viewport.height }
+  }
+
   /** 正中星座框此刻画在哪（中心的 y），含还没滑完的那一段。 */
   private slotCy(): number {
     const slide = this.slotSlide
-    return this.slot().cy + (slide ? slide.dy * (1 - easeStandard(Math.min(1, (this.now() - slide.at) / LEVELS.flyMs))) : 0)
+    return this.slot().cy + this.slotMove.at.cy + (slide ? slide.dy * (1 - easeStandard(Math.min(1, (this.now() - slide.at) / LEVELS.flyMs))) : 0)
   }
 
   /** 卡 138 A：转盘的倍率：一格（每座适配进的格子）正好放进正中星座框。 */
@@ -2413,6 +2459,12 @@ export class StarMapEngine {
     return first >= 0 ? first : Math.max(0, near)
   }
 
+  /** 一幅换另一幅的这一刻：眼前这幅显出几分，地平线的行星往哪一科变、变了几分。 */
+  private handoverFrame(): NonNullable<SceneFrame['handover']> {
+    const { seen, under, turn, leaving } = this.handover
+    return { seen, under, turn, leavingFor: leaving && this.turnGoal >= 0 ? this.nebulaGalaxy[this.turnGoal] : -1 }
+  }
+
   /** 从第 m 座转到第 n 座是往哪边：环上近的那边；隔得远直接换（`turnTo` 的 `jumpSlots`），没有方向。 */
   private wayBetween(m: number, n: number): CarouselWay {
     if (m < 0 || n < 0 || m === n || m >= this.regionCx.length || this.carouselStep <= 0) return 0
@@ -2430,7 +2482,30 @@ export class StarMapEngine {
     return this.wayBetween(this.carouselCentre(), n)
   }
 
-  /** 卡 138 A：转到第 n 座。近处 0.5 秒缓出地转过去；隔得远直接换（交叉淡入）；减少动态效果时直接换。 */
+  /** 跳转途中变了、等着的框（`resettleCarousel`）现在用上；返回有没有。 */
+  private takeHeldFrame(): boolean {
+    if (this.heldFrame.size === 0) return false
+    for (const change of this.heldFrame.values()) change()
+    this.heldFrame.clear()
+    this.fitCache.clear()
+    this.chosenFit = null
+    return true
+  }
+
+  /** 跳转不再等眼前这一幅退完，当场换到要去的那座；显出多少接着原来的。 */
+  private landJump(there = false): void {
+    if (this.transition?.kind !== 'jump') return
+    const held = this.takeHeldFrame()
+    this.view = held && this.turnGoal >= 0 ? this.carouselView(this.turnGoal) : this.transition.to
+    this.transition = null
+    this.turnGoal = -1
+    this.handover.land()
+    this.positionsStale = true
+    // 停在那座上（不是接着飞往别处）：名字和它的星座一起显出来，不再各自淡入。
+    if (there) this.atOnce = true
+  }
+
+  /** 卡 138 A：转到第 n 座。近处 0.5 秒缓出地转过去；隔得远一幅退完另一幅再来（`handover`）；减少动态效果时直接换。 */
   private turnTo(n: number): void {
     if (!this.map || n < 0 || n >= this.nebulaIds.length || this.viewport.width === 0) return
     this.cancelGestures()
@@ -2439,13 +2514,14 @@ export class StarMapEngine {
     if (!this.drewFirstFrame || !this.policy.inertia) {
       this.view = to
       this.transition = null
-    } else if (this.transition?.kind === 'crossfade' && !this.transition.drawn) {
-      // 同一下里又改去另一座（换到一科，那科有星等着点亮）：还是同一次交叉淡入，只是淡入的是这一座。
-      this.view = to
+    } else if (this.transition?.kind === 'jump') {
+      // 眼前这一幅还在退，又改去另一座（连着跳，或换到的那科有星等着点亮）：接着退，来的是这一座。
+      this.handover.change(this.now())
+      this.transition.to = to
     } else if (Math.abs(to.cx - this.view.cx) > CAROUSEL.jumpSlots * this.carouselStep) {
-      this.renderer.snapshot()
-      this.transition = { kind: 'crossfade', startedAt: this.now(), durationMs: this.policy.layerMs }
-      this.view = to
+      this.handover.change(this.now())
+      this.transition = { kind: 'jump', to }
+      if (!this.handover.leaving) this.landJump(true)
     } else if (Math.abs(Math.log(to.k / this.view.k)) > 0.02) {
       this.panTo(to, ZOOM.flightMs)
     } else {
@@ -2490,7 +2566,8 @@ export class StarMapEngine {
    */
   private titledRegion(): number {
     if (this.level !== 1 || this.target.layer !== 'map' || !this.figured) return -1
-    return this.carouselCentre()
+    // 隔得远的跳转，画布上还在退的是原来那座：它的星名跟着它退，不当场拿掉。
+    return this.transition?.kind === 'jump' ? this.nearestRegion() : this.carouselCentre()
   }
 
   /** 卡 138 A：转盘的状态变了就告诉页面。 */
@@ -2526,7 +2603,8 @@ export class StarMapEngine {
     car.shown.fill(0)
     if (w <= 0.001 || this.carouselStep <= 0) return
     const scene = this.scene!
-    const slot = { ...this.slot(), cy: this.slotCy() }
+    const settled = this.slot()
+    const slot = { ...settled, cy: this.slotCy(), h: settled.h + this.slotMove.at.h }
     const phone = this.phone()
     const count = scene.nebulae.length
     const px = new Float32Array(count)
@@ -3198,7 +3276,17 @@ export class StarMapEngine {
 
     // A flight, else the glides after a pan and a zoom.
     let crossfade = 0
-    if (this.transition) {
+    if (this.handover.running) {
+      this.handover.step(dt, now)
+      // 退完了；或者途中被别的动作接了过去，没有要等的了。
+      if (this.transition?.kind !== 'jump') {
+        this.handover.land()
+        this.takeHeldFrame()
+      }
+      else if (!this.handover.leaving) this.landJump(true)
+      keepGoing = true
+    }
+    if (this.transition && this.transition.kind !== 'jump') {
       const t = Math.min(1, (now - this.transition.startedAt) / this.transition.durationMs)
       if (this.transition.kind === 'zoom') {
         // A long flight pulls back, but never so far that the ring shows a galaxy twice.
@@ -3209,7 +3297,6 @@ export class StarMapEngine {
         moving = t < 1
       } else {
         crossfade = 1 - t
-        this.transition.drawn = true
       }
       if (t >= 1) {
         this.transition = null
@@ -3260,11 +3347,18 @@ export class StarMapEngine {
       moving ||= sliding
       keepGoing ||= sliding
     }
+    if (this.slotMove.running) {
+      this.slotMove.step(dt)
+      this.positionsStale = true
+      // The frame that has it there is a frame at rest, like a flight's last.
+      moving ||= this.slotMove.running
+      keepGoing ||= this.slotMove.running
+    }
 
     // 卡 137：三级缩放的级别、对准的星座区，以及星名的淡入。
     if (this.figured) {
       this.updateLevel()
-      const labelEase = 1 - Math.exp(-dt / LEVELS.labelMs)
+      const labelEase = 1 - Math.exp(-(this.atOnce ? Infinity : dt) / LEVELS.labelMs)
       const toward = (value: number, to: number) => (Math.abs(to - value) < 0.002 ? to : value + (to - value) * labelEase)
       this.levelAmount = toward(this.levelAmount, this.level >= 2 ? 1 : 0)
       this.detailAmount = toward(this.detailAmount, this.level >= 3 ? 1 : 0)
@@ -3273,7 +3367,7 @@ export class StarMapEngine {
 
     // #873：手机上路线竖向拉开，进出星座、星卡开合时缓过去。
     if (this.figured) {
-      const settle = this.drewFirstFrame && this.policy.inertia ? 1 - Math.exp(-dt / EMPHASIS_MS) : 1
+      const settle = this.drewFirstFrame && this.policy.inertia ? 1 - Math.exp(-(this.atOnce ? Infinity : dt) / EMPHASIS_MS) : 1
       for (let n = 0; n < this.stretch.length; n += 1) {
         const goal = Math.fround(this.stretchGoal(n)) // 与 Float32Array 里的值同精度，才停得下来
         if (this.stretch[n] === goal) continue
@@ -3290,7 +3384,7 @@ export class StarMapEngine {
     }
 
     // Where everything is on screen, and what is in focus.
-    const t = transformOf(this.view, this.viewport, this.bounds)
+    const t = transformOf(this.drawnView(), this.viewport, this.bounds)
     const scene = this.scene
     const { width, height } = this.viewport
     const focusX = width * this.view.fx
@@ -3362,7 +3456,7 @@ export class StarMapEngine {
     }
 
     // Choosing and letting go ease in and out.
-    const ease = this.policy.inertia ? 1 - Math.exp(-dt / EMPHASIS_MS) : 1
+    const ease = this.policy.inertia ? 1 - Math.exp(-(this.atOnce ? Infinity : dt) / EMPHASIS_MS) : 1
     const approach = (value: number, to: number) => (Math.abs(to - value) < 0.002 ? to : value + (to - value) * ease)
     this.chosenAmount = approach(this.chosenAmount, chosen >= 0 ? 1 : 0)
     this.starAmount = approach(this.starAmount, target.layer === 'star' ? 1 : 0)
@@ -3412,6 +3506,7 @@ export class StarMapEngine {
     if (this.stepFigureGlow(dt)) keepGoing = true
 
     this.renderer.draw(this.frameState(t, crossfade, chosen, breath, now))
+    this.atOnce = false
     // A name still fading in or out wants the next frame too.
     if (this.renderer.stats.settling) keepGoing = true
     // 卡 139 补：屏内有去向线的虚线在流动（只在会动、页面看得见时画成流动的）。
@@ -3423,7 +3518,7 @@ export class StarMapEngine {
       this.options.onFirstFrame?.()
     }
     this.emitVisible(moving)
-    const atRest = !moving && !this.transition && !this.zoomGlide && !(this.inertia.moving && this.policy.inertia && !this.paused)
+    const atRest = !moving && !this.flying && !this.zoomGlide && !(this.inertia.moving && this.policy.inertia && !this.paused)
     // 卡 138 A：转盘停下时正好停在一座上（拉远回来、拖到一半时归位）；状态变了告诉页面。
     if (atRest && this.pointers.size === 0 && this.carouselOn() && this.carouselAmount > 0.999) {
       const n = this.nearestRegion()
@@ -3494,7 +3589,7 @@ export class StarMapEngine {
       const [a, b] = [this.onFigure.get(from), this.onFigure.get(to)]
       if (!a || !b || a.figure !== b.figure) return null
       const { figure } = a
-      const at = { ...transformOf(this.view, this.viewport, this.bounds), x: this.x, y: this.y, galaxyShift: this.wrap > 0 ? this.galaxyShift : undefined }
+      const at = { ...transformOf(this.drawnView(), this.viewport, this.bounds), x: this.x, y: this.y, galaxyShift: this.wrap > 0 ? this.galaxyShift : undefined }
       const points = Array.from(figure.star, (_, k) => figurePoint(figure, k, at))
       // The same line whichever way it is gone along.
       const line = routeLeg(figure, points.map(([x]) => x), points.map(([, y]) => y), Math.min(a.point, b.point), Math.max(a.point, b.point), 0, 0, lineScale(this.starBox()))
@@ -3828,8 +3923,9 @@ export class StarMapEngine {
       showSkills: skillAlpha(starPx),
       path: this.pathFrame(),
       crossfade,
+      ...(this.handover.running ? { handover: this.handoverFrame() } : {}),
       time: now,
-      labelFadeMs: this.policy.inertia ? REVEAL.labelFadeMs : 0,
+      labelFadeMs: this.policy.inertia && !this.atOnce ? REVEAL.labelFadeMs : 0,
       ...(figured
         ? {
             level: this.level,

@@ -81,14 +81,20 @@ function createGlide(element: () => HTMLElement | null) {
  * (`MotionSwap`), and is laid out elsewhere for it: with another `id` it goes
  * to its new place instead of jumping there. It is laid out in the new place at
  * once; moved for any other reason, it is simply there.
+ *
+ * `settle`: what it is in is scrolled by hand for the new `id`; called once it is laid out, before it is measured.
  */
-export function MotionGlide({ id, role, as: Tag = 'div', children, ...rest }: { id: string; role: SwapRole; as?: 'div' | 'span'; children: ReactNode } & Omit<HTMLAttributes<HTMLElement>, 'id' | 'role'>) {
+export function MotionGlide({ id, role, as: Tag = 'div', settle, children, ...rest }: { id: string; role: SwapRole; as?: 'div' | 'span'; settle?: () => void; children: ReactNode } & Omit<HTMLAttributes<HTMLElement>, 'id' | 'role'>) {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const element = useRef<HTMLElement | null>(null)
   const shown = useRef(id)
   const was = useRef<DOMRect | null>(null)
   const changed = useRef(-Infinity)
   const [glide] = useState(() => createGlide(() => element.current))
+  const settling = useRef(settle)
+  useLayoutEffect(() => {
+    settling.current = settle
+  })
   useLayoutEffect(() => {
     const before = was.current
     was.current = null
@@ -98,6 +104,7 @@ export function MotionGlide({ id, role, as: Tag = 'div', children, ...rest }: { 
     // In a run of changes the words are there at once (`MotionSwap`): so is this, and out of their way.
     const hurried = now - changed.current < (swapRole(role).run ?? 0)
     changed.current = now
+    settling.current?.()
     if (before && !reducedMotion && !hurried) glide.from(before, role)
     else glide.arrive()
   }, [id, role, glide, reducedMotion])
