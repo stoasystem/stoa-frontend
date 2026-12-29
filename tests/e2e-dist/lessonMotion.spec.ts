@@ -139,7 +139,9 @@ for (const size of Object.keys(SIZES) as Size[]) {
       await expect(page.locator(CARD)).toHaveCount(1)
       expect(await lying(page)).toEqual([])
       const come = await walk(page, [CARD, prompt], 600, 10, async () => expect(await lying(page), 'over or behind nothing').toEqual([]))
-      expect(come.longest[0], 'the longest step of the card').toBeLessThan(smooth(come.last[0]! - come.first[0]! + (come.first[1]! - come.last[1]!)))
+      // Its way is what it opens by, or, where the page scrolls it into view with the question (a phone, #979), all it travels.
+      const opened = come.last[0]! - come.first[0]! + (come.first[1]! - come.last[1]!)
+      expect(come.longest[0], 'the longest step of the card').toBeLessThan(smooth(Math.max(Math.abs(opened), Math.abs(come.last[0]! - come.first[0]!))))
       expect(come.longest[1], 'the longest step of the question').toBeLessThan(smooth(come.last[1]! - promptAtFirst!))
       await step(page, SETTLED)
       // All of it can be seen: above the row, below the strip.
