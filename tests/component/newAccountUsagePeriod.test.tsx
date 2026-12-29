@@ -39,6 +39,8 @@ let extensions: Extension[] = []
 let reads: string[] = []
 let invitations: Record<string, unknown>[] = []
 let extensionAnswer: (body: Extension) => Response
+// What the backend says of the account's next payment; undefined is a backend without packages.
+let packageRequired: boolean | undefined
 
 function fill(text: string, values: Record<string, string | number>) {
   return Object.entries(values).reduce((out, [key, value]) => out.replace(`{{${key}}}`, String(value)), text)
@@ -64,6 +66,7 @@ beforeEach(async () => {
   extensions = []
   reads = []
   invitations = []
+  packageRequired = undefined
   extensionAnswer = (body) =>
     HttpResponse.json({
       userId: 'student-new',
@@ -104,6 +107,7 @@ beforeEach(async () => {
         state: 'none',
         version: 2,
         effective: null,
+        packageRequired,
         records: [],
         nextPageToken: null,
       })
@@ -202,6 +206,30 @@ describe('a new account’s usage period', () => {
     await screen.findByText(/Usage period of S26-0042 set: 3 months \(Paid\)/)
     expect(extensions).toEqual([
       { unit: 'months', amount: 3, source: 'paid', paymentReference: 'RF18 5390', expectedVersion: 2 },
+    ])
+  })
+
+  it.each([
+    { backend: 'asks for it', required: true, sent: { packageId: 'online_classroom' } },
+    { backend: 'does not know it yet', required: undefined, sent: {} },
+  ])('names a new parent’s package when the backend $backend', async ({ required, sent }) => {
+    packageRequired = required
+    const user = userEvent.setup()
+    renderPage()
+    const card = createCard()
+    await user.selectOptions(within(card).getByLabelText(new RegExp(accounts.roleLabel)), 'parent')
+    await user.selectOptions(within(card).getByLabelText(new RegExp(copy.sourceLabel)), 'paid')
+    await typeEmail(user, card, 'pia@example.ch')
+    await user.type(within(card).getByLabelText(new RegExp('Payment reference')), 'RF18 5390')
+    const invite = within(card).getByRole('button', { name: accounts.invite })
+    expect(invite).toBeDisabled()
+
+    await user.selectOptions(within(card).getByLabelText(/Package bought/), 'online_classroom')
+    await user.click(invite)
+
+    await screen.findByText(/Usage period of P26-0042 set: 3 months \(Paid\)/)
+    expect(extensions).toEqual([
+      { unit: 'months', amount: 3, source: 'paid', paymentReference: 'RF18 5390', ...sent, expectedVersion: 2 },
     ])
   })
 

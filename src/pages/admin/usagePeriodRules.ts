@@ -1,4 +1,5 @@
 import type {
+  PackageId,
   UsagePeriodSource,
   UsagePeriodState,
   UsagePeriodUnit,
@@ -59,10 +60,12 @@ export type ExtensionDraft = {
   amount: string
   source: UsagePeriodSource
   paymentReference: string
+  /** The package paid for; asked on a parent's first payment only. */
+  packageId?: PackageId | ''
   note: string
 }
 
-export type ExtensionIssue = 'amount' | 'paidInMonths' | 'paymentReference' | 'paymentReferenceTooLong' | 'noteTooLong'
+export type ExtensionIssue = 'amount' | 'paidInMonths' | 'paymentReference' | 'paymentReferenceTooLong' | 'package' | 'noteTooLong'
 
 /** The roles that hold a usage period (#614, the backend's `PERIOD_ROLES`); a teacher or an administrator has none. */
 export function holdsUsagePeriod(role: string): boolean {
@@ -96,15 +99,17 @@ export function extensionAmount(draft: ExtensionDraft): number | null {
 /**
  * What stops the extension from being sent. The rules the user approved: a
  * paid extension is whole months and names its offline payment; a gift may be
- * days or months and names none.
+ * days or months and names none. With `packageRequired` (a parent's first
+ * payment) a paid one also names the package bought.
  */
-export function extensionIssues(draft: ExtensionDraft): ExtensionIssue[] {
+export function extensionIssues(draft: ExtensionDraft, packageRequired = false): ExtensionIssue[] {
   const issues: ExtensionIssue[] = []
   if (extensionAmount(draft) === null) issues.push('amount')
   if (draft.source === 'paid') {
     if (draft.unit !== 'months') issues.push('paidInMonths')
     if (!draft.paymentReference.trim()) issues.push('paymentReference')
     else if (draft.paymentReference.trim().length > PAYMENT_REFERENCE_MAX_LENGTH) issues.push('paymentReferenceTooLong')
+    if (packageRequired && !draft.packageId) issues.push('package')
   }
   if (draft.note.trim().length > NOTE_MAX_LENGTH) issues.push('noteTooLong')
   return issues

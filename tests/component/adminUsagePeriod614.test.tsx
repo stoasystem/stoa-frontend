@@ -257,6 +257,34 @@ describe('#614 one account’s period', () => {
     expect(await screen.findByText(fill(copy.extended, { date: day('2027-03-15') }))).toBeInTheDocument()
   })
 
+  it('asks a parent’s first payment for its package, and says the welcome email went out', async () => {
+    const user = userEvent.setup()
+    const parent = { userId: 'par-1', role: 'parent', effective: null, version: 2 }
+    mockedRead.mockResolvedValue(period({ ...parent, packageRequired: true }))
+    mockedExtend.mockResolvedValue({ ...period({ ...parent, endsOn: '2027-01-15' }), record: record(), welcomeEmail: 'sent' })
+    wrap(<UsagePeriodPanel userId="par-1" accounts={ACCOUNTS} />)
+
+    await user.type(await screen.findByLabelText(copy.amountLabel), '1')
+    await user.type(screen.getByLabelText(copy.paymentReferenceLabel), 'RF18 1')
+    await user.click(screen.getByRole('button', { name: copy.addSubmit }))
+    expect(mockedExtend).not.toHaveBeenCalled()
+    expect(screen.getByText(new RegExp(copy.extensionIssues.package))).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText(copy.packageLabel), 'teacher_supported')
+    await user.click(screen.getByRole('button', { name: copy.addSubmit }))
+
+    await waitFor(() => expect(mockedExtend.mock.calls[0]?.[0]).toMatchObject({ packageId: 'teacher_supported' }))
+    expect(await screen.findByText(new RegExp(copy.welcomeEmail.sent))).toBeInTheDocument()
+  })
+
+  it('asks for no package on a later payment', async () => {
+    mockedRead.mockResolvedValue(period({ userId: 'par-1', role: 'parent', effective: null, packageRequired: false }))
+    wrap(<UsagePeriodPanel userId="par-1" />)
+
+    expect(await screen.findByLabelText(copy.paymentReferenceLabel)).toBeInTheDocument()
+    expect(screen.queryByLabelText(copy.packageLabel)).not.toBeInTheDocument()
+  })
+
   it('lets a gift be counted in days, from today when the period has run out', async () => {
     const user = userEvent.setup()
     mockedRead.mockResolvedValue(period({ endsOn: '2026-10-01', state: 'expired', version: 0 }))
