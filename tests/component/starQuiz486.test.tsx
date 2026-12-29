@@ -476,6 +476,22 @@ describe('which question it is, while a verdict is on screen (#788)', () => {
     await answer(right('sq-e3'))
     expect(screen.getByRole('button', { name: 'Finish the quiz' })).toBeInTheDocument()
   })
+
+  it("lights the halo's arc with the verdict, and a wrong answer takes none away", async () => {
+    const lit = () => document.querySelector('[data-star-quiz-halo]')!.getAttribute('data-lit')
+    open('/star-quiz/u-5')
+    await onScreen()
+    expect(lit()).toBe('0')
+    await answer(right('sq-e1'))
+    expect(lit()).toBe('1')
+    await user.click(screen.getByRole('button', { name: 'Next question' }))
+    await onScreen()
+    await answer('0')
+    expect(lit()).toBe('1')
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    await onScreen()
+    expect(lit()).toBe('1')
+  })
 })
 
 describe('a star quiz with nothing to ask (#788)', () => {
