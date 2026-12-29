@@ -431,7 +431,7 @@ describe('the first reveal on a constellation sky (2026-12)', () => {
       en: ['Your first star is lit!', `When every star on a planet is lit, the planet goes into your collection. Next: ${next.name}`],
       de: ['Dein erster Stern leuchtet!', `Wenn alle Sterne eines Planeten leuchten, kommt er in deine Sammlung. Als Nächstes: ${next.name}`],
       fr: ['Ta première étoile brille !', `Quand toutes les étoiles d’une planète brillent, elle rejoint ta collection. Ensuite : ${next.name}`],
-      it: ['La tua prima stella è accesa!', `Quando tutte le stelle di un pianeta sono accese, il pianeta entra nella tua collezione. Prossima: ${next.name}`],
+      it: ['La tua prima stella è accesa!', `Quando tutte le stelle di un pianeta sono accese, il pianeta entra nella tua collezione. Poi: ${next.name}`],
     } as const
     for (const [lang, [title, body]] of Object.entries(expected)) {
       await i18n.changeLanguage(lang)
