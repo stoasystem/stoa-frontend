@@ -236,8 +236,8 @@ export function AskHost({
     open,
     surface,
     origin: pageSheet ? 'bottom' : () => page.current?.querySelector<HTMLElement>(DOCKED) ?? null,
-    // The composer beside the map is narrower than the docked one: they do not match.
-    anchor: stoodBeside ? undefined : '[data-composer]',
+    // From beside the map it is narrower, and widens on its way to the docked one.
+    anchor: '[data-composer]',
     // One element in all of its places (#660, #676), so it goes from one to the other.
     place: fullScreen ? 'full' : beside ? 'beside' : 'over',
     // A star followed at /ask leads to the map with Ask beside it: another page's Ask, but to the student the same one.

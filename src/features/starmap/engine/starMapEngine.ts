@@ -221,6 +221,8 @@ export type StarMapEngineOptions = {
   onVisibleChange?: (stars: VisibleStar[], glyphSize: number, nebulae: NebulaDiscOnScreen[], zoom: ZoomState) => void
   /** The first frame with the map on it has been drawn. */
   onFirstFrame?: () => void
+  /** After each frame drawn, still before it is seen: what goes with the map is put where it is now. */
+  onDrawn?: () => void
   /**
    * A star cluster chosen on the whole view (#747, ADR 0007): a tap on a
    * cluster, its name or a star in it. True when the page opened it (its
@@ -1106,6 +1108,8 @@ export class StarMapEngine {
     const seated = changed && this.drewFirstFrame && !this.transition && this.phone() && this.level === 2 && this.focusRegionIndex >= 0 && Math.abs(this.percentOf() - 1) < 0.02 ? this.focusRegionIndex : -1
     // 宽屏直接打开一座：先按没量出来的页头放好，量出来了跟着重新取景；画面大小变了、放大过或拖开了不动。
     const stood = changed && this.drewFirstFrame && !this.transition && !this.pullOn && !this.phone() && this.target.layer === 'nebula' && width === this.viewport.width && height === this.viewport.height && this.atSeat()
+    // 选中一颗星、停在取景处时，宽屏的页面区域变宽变窄（Ask 站到旁边、收回去）：当场按新的区域取景，不留在旧位置，也不慢慢挪过去。
+    const starSeated = changed && this.drewFirstFrame && !this.transition && !this.pullOn && !this.phone() && this.target.layer === 'star' && width !== this.viewport.width && this.atSeat()
     const slotBefore = this.ignitions.length > 0 && this.carouselStep > 0 && width === this.viewport.width && height === this.viewport.height ? this.slotCy() : null
     this.viewport = { width, height, top: bands.top, bottom: bands.bottom, sheet: bands.sheet, panels: bands.panels }
     this.renderer.resize(this.viewport, dpr)
@@ -1140,7 +1144,7 @@ export class StarMapEngine {
     }
     if (changed && flight?.kind === 'jump' && this.turnGoal >= 0) flight.to = this.carouselView(this.turnGoal)
     if (changed && this.pullOn && !this.transition) this.reseat(this.pull.x !== 0)
-    else if (stood && !this.transition) this.view = this.viewFor(this.target)
+    else if ((stood || starSeated) && !this.transition) this.view = this.viewFor(this.target)
     else if (changed && this.map && !this.transition) {
       const carousel = this.drewFirstFrame && this.carouselStep > 0 && this.target.layer === 'map' && this.level === 1
       const n = carousel ? (this.turnGoal >= 0 ? this.turnGoal : this.nearestRegion()) : -1
@@ -2137,6 +2141,11 @@ export class StarMapEngine {
     return index < 0 ? null : { x: this.x[index], y: this.y[index], size: this.glyphSize, keepClear: this.renderer.stats.edgeLabels }
   }
 
+  /** Every star where it was drawn in the last frame, off the screen too; none before one. */
+  starsOnScreen(): Map<string, { x: number; y: number }> {
+    return new Map(this.placed ? Array.from(this.starIndex, ([unitId, i]) => [unitId, { x: this.x[i], y: this.y[i] }]) : [])
+  }
+
   /** Where `topicId`'s nebula (a star cluster, #747) was drawn in the last frame, its disc as the size; null before one or for none. */
   nebulaOnScreen(topicId: string): StarOnScreen | null {
     const index = this.placed ? (this.nebulaIndex.get(topicId) ?? -1) : -1
@@ -2145,6 +2154,16 @@ export class StarMapEngine {
     const drawn = (this.renderer.stats.nebulaNames ?? []).find((box) => box.nebula === index && box.alpha > 0.05)
     const name = drawn ? { x0: drawn.x0, y0: drawn.y0, x1: drawn.x1, y1: drawn.y1 } : undefined
     return { x: this.nebulaX[index], y: this.nebulaY[index], size: 2 * this.nebulaR[index], keepClear: this.renderer.stats.edgeLabels, name }
+  }
+
+  /** The star chosen. */
+  get chosenStar(): string | null {
+    return this.target.layer === 'star' ? this.target.unitId : null
+  }
+
+  /** As wide as the page area it draws for. */
+  get width(): number {
+    return this.viewport.width
   }
 
   /** With a star chosen, where it was drawn in the last frame (it may be panned off screen, #132); else null. */
@@ -3517,6 +3536,7 @@ export class StarMapEngine {
       this.drewFirstFrame = true
       this.options.onFirstFrame?.()
     }
+    this.options.onDrawn?.()
     this.emitVisible(moving)
     const atRest = !moving && !this.flying && !this.zoomGlide && !(this.inertia.moving && this.policy.inertia && !this.paused)
     // 卡 138 A：转盘停下时正好停在一座上（拉远回来、拖到一半时归位）；状态变了告诉页面。
