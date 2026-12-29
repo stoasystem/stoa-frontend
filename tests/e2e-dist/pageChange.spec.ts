@@ -100,3 +100,24 @@ test('the sign-in page at / names itself in the tab, and says so on arriving fro
   // A check only: the sign-in page is short, so the browser puts it at the top by itself.
   expect(await scrollY(page)).toBe(0)
 })
+
+// #984: the map's engine loads on demand, so a planet opened before it is in
+// shows a dot inside the page, with no heading for the arrival to focus. Focus
+// waits on <main> and goes on to the map's heading once the map is drawn.
+test('a planet opened while the map engine is on the wire gives its heading focus once drawn', async ({ page, backend }) => {
+  new StudentWorld(backend).install()
+  let release = () => {}
+  const released = new Promise<void>((resolve) => (release = resolve))
+  await page.route(/\/assets\/StarMapRoute-[\w-]+\.js$/, async (route) => {
+    await released
+    return route.fallback()
+  })
+  await signInAsStudent(page)
+  await page.getByRole('link', { name: /^Mathematics, / }).click()
+
+  await expect(page.locator('[data-solar-loading]')).toBeVisible()
+  await expect(page.getByRole('main')).toBeFocused()
+
+  release()
+  await expect(page.getByRole('heading', { name: 'Mathematics', level: 1 })).toBeFocused()
+})

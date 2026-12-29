@@ -1,5 +1,6 @@
-import { Suspense, type ReactNode } from 'react'
+import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
+import { useHeadingAfterLoading } from '@/app/router/RouteArrival'
 import { AskHost } from '@/features/ask/AskHost'
 import type { AskRoute } from '@/features/ask/useAskController'
 import { MapExtrasProvider } from '@/features/starmap/fold/mapExtras'
@@ -20,12 +21,32 @@ export function PlanetScreen({ ask, children }: { ask?: AskRoute; children?: Rea
       <AskHost route={ask} browsingSubjectId={subjectId}>
         {children ?? (
           <MapExtrasProvider>
-            <Suspense fallback={<SolarHomeLoading />}>
-              <StarMapRouteChunk />
-            </Suspense>
+            <StarMapOnceLoaded />
           </MapExtrasProvider>
         )}
       </AskHost>
     </AppLayout>
   )
+}
+
+/**
+ * The map's route behind its chunk. A reader who came while it was on the wire
+ * found no heading, so the arrival put focus on <main> (RouteArrival); once
+ * the map is drawn, focus goes on to its heading, as when it was there at once.
+ */
+function StarMapOnceLoaded() {
+  const [loaded, setLoaded] = useState(false)
+  useHeadingAfterLoading(!loaded)
+  return (
+    <Suspense fallback={<SolarHomeLoading />}>
+      <StarMapRouteChunk />
+      <Drawn onDrawn={setLoaded} />
+    </Suspense>
+  )
+}
+
+/** Says when the content of its Suspense boundary is in the document. */
+function Drawn({ onDrawn }: { onDrawn: (drawn: true) => void }) {
+  useEffect(() => onDrawn(true), [onDrawn])
+  return null
 }
