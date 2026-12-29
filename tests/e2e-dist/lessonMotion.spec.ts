@@ -88,8 +88,8 @@ for (const size of Object.keys(SIZES) as Size[]) {
       await press(page)
       await expect(page.locator(`${LIVE} input`)).toHaveCount(1)
       // One question for everyone, focused; the other cannot be reached.
-      // By its heading: a question with a formula is also written out in words for a screen reader (#973).
-      await expect(page.getByRole('heading', { name: /Which fraction equals/ })).toHaveCount(1)
+      // Counted by its heading: a question with a formula is also written out in words for a screen reader (#973).
+      await expect(page.locator('[data-stage-exercise] h2', { hasText: 'Which fraction equals' })).toHaveCount(1)
       const copy = page.locator('[data-stage-show] [data-motion-copy]:has([data-stage-exercise])')
       await expect(copy).toHaveCount(1)
       expect(await copy.evaluate((element) => [(element as HTMLElement).inert, element.getAttribute('aria-hidden')])).toEqual([true, 'true'])
