@@ -16,6 +16,8 @@ import { createUnfold, type UnfoldOptions } from './unfold'
  * copy folds away. Turned round on the way it goes on from where it is.
  *
  * `gone`: shut, it takes no room at all, not even its parent's gap.
+ *
+ * Inside something `hidden` (a review card off screen) it changes at once.
  */
 export function MotionUnfold({ open, role, gone = false, ref, className, children, ...rest }: { open: boolean; role: UnfoldRole; gone?: boolean; ref?: Ref<HTMLDivElement> } & Omit<HTMLAttributes<HTMLDivElement>, 'role'>) {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
@@ -38,6 +40,14 @@ export function MotionUnfold({ open, role, gone = false, ref, className, childre
     if (unfold.open === open) return
     const left = taken.current
     taken.current = null
+    // Inside something hidden there is nothing to see: as it is now at once, with nothing
+    // measured and no copy put on the page, which made a page lay itself out again (#969).
+    if (room.current?.closest('[hidden]')) {
+      left?.remove()
+      unfold.drop()
+      unfold.start(open)
+      return
+    }
     unfold.change(open, left)
   }, [open, unfold])
   useLayoutEffect(() => {

@@ -565,12 +565,14 @@ describe('a queue on the left, one question on the right (card 136)', () => {
   it('lists every due question and shows one at a time', async () => {
     threeDue()
     renderSession()
-    await waitFor(() => expect(document.querySelectorAll('[data-review-card]')).toHaveLength(3))
+    await waitFor(() => expect(screen.getByRole('navigation', { name: 'Questions due' }).querySelectorAll('button')).toHaveLength(3))
 
     expect(queueItems()).toHaveLength(3)
     expect(queueItems()[0]).toHaveAttribute('aria-current', 'step')
     expect(visibleCards()).toHaveLength(1)
     expect(visibleCards()[0]).toHaveTextContent('Erste Frage')
+    // #969: only the card shown and the one Next will show are built, so Next costs one card.
+    expect(document.querySelectorAll('[data-review-card]')).toHaveLength(2)
   })
 
   it('marks an answer in the queue, offers the next one, and keeps the verdict on the way back', async () => {
@@ -578,7 +580,7 @@ describe('a queue on the left, one question on the right (card 136)', () => {
     mockedAnswer.mockResolvedValue({ challengeId: 'q1', correct: true, feedback: 'Richtig! Gut gemacht.', attemptsRemaining: 2 })
     const user = userEvent.setup()
     renderSession()
-    await waitFor(() => expect(document.querySelectorAll('[data-review-card]')).toHaveLength(3))
+    await waitFor(() => expect(screen.getByRole('navigation', { name: 'Questions due' }).querySelectorAll('button')).toHaveLength(3))
 
     await user.click(screen.getByRole('radio', { name: '3/4' }))
     await user.click(screen.getByRole('button', { name: 'Check answer' }))
@@ -604,14 +606,14 @@ describe('a queue on the left, one question on the right (card 136)', () => {
       generatedAt: '',
     })
     renderSession()
-    await waitFor(() => expect(document.querySelectorAll('[data-review-card]')).toHaveLength(20))
+    await waitFor(() => expect(screen.getByRole('navigation', { name: 'Questions due' }).querySelectorAll('button')).toHaveLength(20))
     expect(document.querySelector('[data-review-due]')).toHaveTextContent('This round: 20 of 26 due questions')
   })
 
   it('says only the count when the round holds every due question', async () => {
     threeDue()
     renderSession()
-    await waitFor(() => expect(document.querySelectorAll('[data-review-card]')).toHaveLength(3))
+    await waitFor(() => expect(screen.getByRole('navigation', { name: 'Questions due' }).querySelectorAll('button')).toHaveLength(3))
     expect(document.querySelector('[data-review-due]')).toHaveTextContent('3 questions are due')
   })
 
@@ -892,8 +894,13 @@ describe('why a question is due now (#684)', () => {
     mockedDue.mockResolvedValue({ items, dueCount: items.length, generatedAt: '2026-03-02T09:00:00+00:00' })
   }
 
-  const reasonOf = (index: number) =>
-    document.querySelectorAll<HTMLElement>('[data-review-card]')[index].querySelector('[data-review-reason]')
+  // Only the card shown and the next are built (#969): open the one asked for from the queue first.
+  const reasonOf = async (index: number) => {
+    const queue = screen.queryByRole('navigation', { name: 'Questions due' })
+    if (queue) await userEvent.click(within(queue).getAllByRole('button')[index])
+    const shown = [...document.querySelectorAll<HTMLElement>('[data-review-card]')].find((node) => !node.hidden)
+    return shown?.querySelector('[data-review-reason]') ?? null
+  }
 
   it('names each band in words, with the days it has waited, and never a percentage', async () => {
     due([
@@ -902,20 +909,21 @@ describe('why a question is due now (#684)', () => {
       card({ challengeId: 'c', reason: reason({ band: 'forgotten', daysOverdue: 12, retrievability: 0.31 }) }),
     ])
     renderSession()
-    await waitFor(() => expect(document.querySelectorAll('[data-review-card]')).toHaveLength(3))
+    await waitFor(() => expect(screen.getByRole('navigation', { name: 'Questions due' }).querySelectorAll('button')).toHaveLength(3))
 
-    expect(reasonOf(0)).toHaveTextContent(/^Getting fuzzy$/)
-    expect(reasonOf(1)).toHaveTextContent(/^Almost forgotten · 1 day overdue$/)
-    expect(reasonOf(2)).toHaveTextContent(/^Probably forgotten · 12 days overdue$/)
-    for (const node of document.querySelectorAll('[data-review-reason]')) {
-      expect(node.textContent).not.toMatch(/%|\d\.\d/)
+    const said = [await reasonOf(0), await reasonOf(1), await reasonOf(2)]
+    expect(said[0]).toHaveTextContent(/^Getting fuzzy$/)
+    expect(said[1]).toHaveTextContent(/^Almost forgotten · 1 day overdue$/)
+    expect(said[2]).toHaveTextContent(/^Probably forgotten · 12 days overdue$/)
+    for (const node of said) {
+      expect(node?.textContent).not.toMatch(/%|\d\.\d/)
     }
   })
 
   it('says a fresh card missed last time is back because it was wrong', async () => {
     due([card({ reason: reason({ band: 'fresh', latestWrong: true, retrievability: 0.99 }) })])
     renderSession()
-    await waitFor(() => expect(reasonOf(0)).toHaveTextContent(/^Wrong last time$/))
+    await waitFor(async () => expect(await reasonOf(0)).toHaveTextContent(/^Wrong last time$/))
   })
 
   it('shows nothing for a card with no reason, or with no band, and still answers it', async () => {
@@ -925,7 +933,7 @@ describe('why a question is due now (#684)', () => {
       card({ challengeId: 'unanswered', reason: reason({ band: null, bandLabel: null, retrievability: null }) }),
     ])
     renderSession()
-    await waitFor(() => expect(document.querySelectorAll('[data-review-card]')).toHaveLength(3))
+    await waitFor(() => expect(screen.getByRole('navigation', { name: 'Questions due' }).querySelectorAll('button')).toHaveLength(3))
     expect(document.querySelector('[data-review-reason]')).toBeNull()
     // One question at a time (card 136): each, opened from the queue, has its Check.
     const user = userEvent.setup()
@@ -933,14 +941,14 @@ describe('why a question is due now (#684)', () => {
     for (const [index] of ['old', 'null', 'unanswered'].entries()) {
       await user.click(queue.getAllByRole('button')[index])
       expect(screen.getAllByRole('button', { name: 'Check answer' })).toHaveLength(1)
-      expect(document.querySelectorAll('[data-review-card]')[index]).not.toHaveAttribute('hidden')
+      expect([...document.querySelectorAll<HTMLElement>('[data-review-card]')].filter((node) => !node.hidden)).toHaveLength(1)
     }
   })
 
   it('falls back to the server’s label for a band this build does not know', async () => {
     due([card({ reason: reason({ band: 'vanished', bandLabel: 'Ganz weg', daysOverdue: 2 }) })])
     renderSession()
-    await waitFor(() => expect(reasonOf(0)).toHaveTextContent(/^Ganz weg · 2 days overdue$/))
+    await waitFor(async () => expect(await reasonOf(0)).toHaveTextContent(/^Ganz weg · 2 days overdue$/))
   })
 })
 
