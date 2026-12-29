@@ -644,6 +644,15 @@ describe('a queue on the left, one question on the right (card 136)', () => {
     await user.click(queueItems()[2])
     await user.click(queueItems()[0])
     expect(visibleCards()[0]).toBe(first)
+
+    // Answered, and not right: still where it was read to (#969 second review).
+    mockedAnswer.mockResolvedValue({ challengeId: 'q1', correct: false, feedback: 'Nicht ganz.', attemptsRemaining: 0 })
+    await user.click(screen.getByRole('radio', { name: '2/6' }))
+    await user.click(screen.getByRole('button', { name: 'Check answer' }))
+    await waitFor(() => expect(mockedAnswer).toHaveBeenCalled())
+    await user.click(queueItems()[2])
+    await user.click(queueItems()[0])
+    expect(visibleCards()[0]).toBe(first)
   })
 
   it('says how many of the star’s due questions this round holds when the server cut the page', async () => {
