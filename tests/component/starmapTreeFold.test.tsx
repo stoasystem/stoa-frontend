@@ -480,6 +480,16 @@ describe('the next one on a phone', () => {
     expect(next.closest('li')).toHaveAttribute('data-tree-band', 'view')
   })
 
+  it('says the suggested star on its own button: the sky\'s links under the tree are gone (#976)', () => {
+    const map = mapFor(9)
+    const recommended = map.stars.find((star) => star.recommendation && star.state !== 'lit')!
+    draw({ ...phone, map })
+    const next = document.querySelector('[aria-current="step"]')!
+    expect(next).toHaveAccessibleName(new RegExp(`, Suggested next: ${recommended.name}$`))
+    // Said once: the others do not say it.
+    expect([...document.querySelectorAll('[data-tree-node]')].filter((node) => node.getAttribute('aria-label')?.includes('Suggested next'))).toHaveLength(1)
+  })
+
   it('without a recommendation is the first unfinished one: no ship while it is folded away, there once Foundations is opened', async () => {
     const map = withUnfinishedTimes(mapFor(9))
     draw({ ...phone, map: { ...map, stars: map.stars.map((star) => ({ ...star, recommendation: null })) } })
