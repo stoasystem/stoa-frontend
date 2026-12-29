@@ -129,6 +129,11 @@ the window, the "Abgeglichen" badge is whole, and the queue's truncated case id
 keeps its full value in a title. `STOA_E2E_SHOTS=<dir>` also saves a full-page
 screenshot of each.
 
+`meWidth978.spec.ts`: a student's `/me` in each language at 320, 360, 390 and
+1280 px, with the answer styles named as the backend names them and the longest
+one chosen (#978). The page is no wider than the window and the dropdown stays
+in its card. `STOA_E2E_SHOTS=<dir>` saves each.
+
 `exerciseFigures.spec.ts`: an exercise with a question's figure and a drawing
 per option, on the practice stage at 1280 and 375 px (#504). The figures are
 drawn (an svg with a size, under the question, named by it), the student

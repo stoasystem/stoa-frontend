@@ -26,6 +26,33 @@ export const ANSWER_STYLES: { code: string; label: string }[] = [
   { code: 'vivid', label: 'With comparisons and examples' },
 ]
 
+/**
+ * `choices.answerStyle` in each language, as the backend's `message_catalog` names them
+ * (`choice.answer_style.*`, the demo's copy in `src/dev/demo/data/student.ts`). The longest
+ * name sets how wide the closed dropdown wants to be (#978).
+ */
+export const ANSWER_STYLES_BY_LOCALE: Record<'en' | 'de' | 'fr' | 'it', { code: string; label: string }[]> = {
+  en: ANSWER_STYLES,
+  de: [
+    { code: 'standard', label: 'Ausgewogen' },
+    { code: 'concise', label: 'Kurz und genau' },
+    { code: 'encouraging', label: 'Geduldig und ermutigend' },
+    { code: 'vivid', label: 'Mit Vergleichen und Beispielen' },
+  ],
+  fr: [
+    { code: 'standard', label: 'Équilibré' },
+    { code: 'concise', label: 'Court et précis' },
+    { code: 'encouraging', label: 'Patient et encourageant' },
+    { code: 'vivid', label: 'Avec des comparaisons et des exemples' },
+  ],
+  it: [
+    { code: 'standard', label: 'Equilibrato' },
+    { code: 'concise', label: 'Breve e preciso' },
+    { code: 'encouraging', label: 'Paziente e incoraggiante' },
+    { code: 'vivid', label: 'Con paragoni ed esempi' },
+  ],
+}
+
 /** `choices.interfaceMode` as the backend sends it in English (stoa-backend#803), in its order. */
 export const INTERFACE_MODES: { code: string; label: string }[] = [
   { code: 'auto', label: 'Automatic, by year group' },

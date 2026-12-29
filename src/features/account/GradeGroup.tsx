@@ -77,7 +77,8 @@ export function GradeGroup() {
         {profile.isError && !profile.data ? (
           <p className="m-0 text-[15px] leading-[1.45] text-caption">{t('me.grade.unavailable')}</p>
         ) : (
-          <form className="grid max-w-md gap-4" onSubmit={submit} noValidate>
+          // One column that may shrink, as the answer style's (#978): a long year group must not widen the page.
+          <form className="grid max-w-md grid-cols-[minmax(0,1fr)] gap-4" onSubmit={submit} noValidate>
             <ChoiceSelect
               ref={field}
               id="me-grade-field"
