@@ -127,7 +127,7 @@ describe('1. the first landing offers two ways on', () => {
     }
     const layer = renderBubble()
     act(() => clock.advance(500))
-    expect(screen.getByRole('heading', { name: 'Each constellation is a chapter, and its stars are what you’ll learn. Start with the first one.' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Every planet has islands. Do an island’s lessons and its star lights up. Start with the first planet.' })).toBeTruthy()
     expect(layer.querySelector('a')).toBeNull()
     expect([...layer.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['Find my own star', 'Look around first'])
 

@@ -521,7 +521,7 @@
   },
   "studentRoutes": {
     "album": {
-      "title": "Collezione di costellazioni"
+      "title": "Collezione di pianeti"
     },
     "ask": {
       "title": "Domanda"
@@ -530,7 +530,7 @@
       "title": "Capitolo"
     },
     "cluster": {
-      "title": "Costellazione"
+      "title": "Pianeta"
     },
     "home": {
       "title": "La tua mappa stellare"
@@ -546,7 +546,7 @@
       "title_formal": "Il tuo account"
     },
     "nebula": {
-      "title": "Nebulosa"
+      "title": "Pianeta"
     },
     "placeholder": {
       "body": "Questa schermata è in fase di rifacimento. Il link funziona già e resterà lo stesso.",

@@ -519,7 +519,7 @@
   },
   "studentRoutes": {
     "album": {
-      "title": "Sternbild-Sammlung"
+      "title": "Planeten-Sammlung"
     },
     "ask": {
       "title": "Fragen"
@@ -528,7 +528,7 @@
       "title": "Kapitel"
     },
     "cluster": {
-      "title": "Sternbild"
+      "title": "Planet"
     },
     "home": {
       "title": "Deine Sternkarte"
@@ -544,7 +544,7 @@
       "title_formal": "Ihr Konto"
     },
     "nebula": {
-      "title": "Nebel"
+      "title": "Planet"
     },
     "placeholder": {
       "body": "Diese Ansicht wird gerade neu gebaut. Der Link funktioniert schon und bleibt gleich.",

@@ -9,7 +9,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Fraction } from '@/components/common/Numerals'
 import { Button } from '@/components/ui/button'
 import { ConstellationBadge, MiniConstellation } from '@/features/collection/ConstellationBadge'
-import { badgeTarget, collectionOf, firstTargetOf, nearlyDone, starStates, type Collection, type FirstTarget, type SubjectCollection } from '@/features/collection/collection'
+import { badgeTarget, collectionOf, firstTargetOf, nearlyDone, planetNameOf, starStates, type Collection, type FirstTarget, type SubjectCollection } from '@/features/collection/collection'
 import { useNewlyCollected } from '@/features/collection/useNewlyCollected'
 import type { RegionProgress } from '@/features/starmap/constellation/regions'
 import type { StarMap } from '@/features/starmap/model/starMap'
@@ -21,7 +21,7 @@ import { useAuthStore } from '@/store/authStore'
 import { useStarMapStore } from '@/store/starMapStore'
 import '@/features/collection/collection.css'
 
-type Sky = Pick<StarMap, 'stars'>
+type Sky = Pick<StarMap, 'stars' | 'nebulae'>
 
 function Segments({ done, total }: { done: number; total: number }) {
   return (
@@ -59,10 +59,10 @@ function NearCard({ progress, sky, subjectName }: { progress: RegionProgress; sk
         <MiniConstellation constellation={region.constellation} states={starStates(sky, region)} className="collection-mini w-[var(--collection-mini-near)] shrink-0" />
         <div className="flex min-w-0 flex-col gap-[var(--space-4)]">
           <span className="t-eyebrow t-clamp-1">
-            {t(region.constellationNameKey)} · {subjectName}
+            {subjectName}
           </span>
-          <h3 className="t-title-3 t-name t-clamp-2 m-0" title={t(region.nameKey)}>
-            {t(region.nameKey)}
+          <h3 className="t-title-3 t-name t-clamp-2 m-0" title={t(region.nameKey)} aria-label={t(region.nameKey)}>
+            {planetNameOf(sky, progress, t)}
           </h3>
         </div>
       </div>
@@ -101,9 +101,11 @@ function FirstConstellation({ target, sky, subjectName }: { target: FirstTarget;
           <MiniConstellation constellation={region.constellation} states={starStates(sky, region)} className="collection-mini w-[var(--collection-mini-near)] shrink-0" />
           <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-4)]">
             <span className="t-eyebrow t-clamp-1">
-              {t(region.constellationNameKey)} · {subjectName}
+              {subjectName}
             </span>
-            <h3 className="t-title-3 t-name t-clamp-2 m-0">{t(region.nameKey)}</h3>
+            <h3 className="t-title-3 t-name t-clamp-2 m-0" title={t(region.nameKey)} aria-label={t(region.nameKey)}>
+              {planetNameOf(sky, target.progress, t)}
+            </h3>
             <span className="t-body" data-album-to-go={total - lit}>
               {t('emptyStates.album.toGo', { count: total - lit })}
             </span>
@@ -128,20 +130,19 @@ function FirstConstellation({ target, sky, subjectName }: { target: FirstTarget;
 function WallCell({ progress, sky, fresh }: { progress: RegionProgress; sky: Sky; fresh: boolean }) {
   const { t } = useTranslation('starmap')
   const { region, lit, total, state } = progress
-  const name = t(region.constellationNameKey)
+  const name = t(region.nameKey)
   const startName = startNameOf(sky, progress)
   const parts = [
     state === 'done' ? t('collection137.badgeDone', { name }) : t('collection137.badge', { name, lit, total }),
-    t(region.nameKey),
     startName ? t('collection137.startAt', { star: startName }) : null,
   ]
   const tone = state === 'done' ? 'text-type-gold' : lit > 0 ? 'text-type-primary' : 'text-type-dim'
   return (
     <li>
-      <Link to={badgeTarget(progress)} className="collection-cell" aria-label={parts.filter(Boolean).join('. ')} title={t(region.nameKey)} data-collection-cell={region.regionId}>
+      <Link to={badgeTarget(progress)} className="collection-cell" aria-label={parts.filter(Boolean).join('. ')} title={name} data-collection-cell={region.regionId}>
         <ConstellationBadge progress={progress} states={starStates(sky, region)} fresh={fresh} />
         <span className="collection-cell-words">
-          <span className={`t-meta t-clamp-1 max-w-full font-bold ${tone}`}>{name}</span>
+          <span className={`t-meta t-clamp-2 max-w-full font-bold ${tone}`}>{planetNameOf(sky, progress, t)}</span>
           <Fraction done={lit} total={total} />
         </span>
       </Link>

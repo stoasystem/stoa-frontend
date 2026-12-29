@@ -112,12 +112,12 @@ describe('首页的收藏卡', () => {
   it('在右下，写已收集几座、五枚徽章、下一个还差几颗，文字链接打开收藏册', () => {
     home(sky137({ ...all('math-counting-to-1000'), ...lightFirst('math-fractions-decimals', 3), 'physik-praxis-messen-energiesparen-steuern': 'in_progress' }))
     const card = screen.getByRole('complementary', { name: c.title })
-    expect(within(card).getByText('1 of 40 constellations collected')).toBeInTheDocument()
+    expect(within(card).getByText('1 of 40 planets collected')).toBeInTheDocument()
     expect(card.querySelectorAll('[data-collection-badge]')).toHaveLength(5)
     expect(card.querySelector('[data-collection-badge]')).toHaveAttribute('data-state', 'done')
     // 卡 140：「下一个」只给读屏。
     const next = card.querySelector('[data-home-collection-next] .sr-only')
-    expect(next?.textContent).toBe(`Next: ${i18n.t(regionById('math-fractions-decimals')!.constellationNameKey)} · 2 stars to go`)
+    expect(next?.textContent).toBe(`Next: ${i18n.t(regionById('math-fractions-decimals')!.nameKey)} · 2 stars to go`)
     expect(within(card).getByRole('link', { name: c.open })).toHaveAttribute('href', '/me/album')
     // 不加金色实底按钮：全屏金色主按钮只有「继续」那一个。
     expect(card.querySelector('.solar-primary')).toBeNull()

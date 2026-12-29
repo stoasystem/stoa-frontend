@@ -165,7 +165,7 @@ export const NEBULA_NAME_NARROW = { below: 560, px: 12, letterSpacing: '1px', li
 
 /**
  * 卡 136：星座天空的天区名块，CSS px。锚在天区正下方，离星的外缘与星名 gapPx，左右至少留 sidePx；
- * 第二行写星座名与点亮数，再下是进度细条。
+ * 第二行写点亮数，再下是进度细条。
  */
 export const REGION_NAME = {
   gapPx: 20,
@@ -1367,7 +1367,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
       /** The candidate boxes with the side the name had last frame first: a name does not hop sides. */
       const preferring = (boxes: Box[], slot: number) => (slot > 0 && slot < boxes.length ? [boxes[slot], ...boxes.filter((_, k) => k !== slot)] : boxes)
 
-      // 卡 136：进入天区后在每个星座下方写主题名与星座名（与星名一起避让）。
+      // 卡 136：进入天区后在每个星座下方写主题名与点亮数（与星名一起避让）。
       const nameLines = figureSegments.length > 0 ? [...segments, ...figureSegments] : segments
       // 卡 139 补：去向弯线让星名让开；星座名的位置（星座正下方）去向名与弯线已经让开，不再按弯线挪。
       const starLines = leadSegments.length > 0 ? [...nameLines, ...leadSegments] : nameLines
@@ -1411,11 +1411,10 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
             }
             return `${on} / ${all}`
           })()
-          const second = figure.name ? `${figure.name} · ${lit}` : lit
           setFont(13, 700)
           const w1 = ctx.measureText(figure.topicName).width
           setFont(LABEL_TYPE.minPx, 500)
-          const w2 = ctx.measureText(second).width
+          const w2 = ctx.measureText(lit).width
           const w = Math.max(w1, w2) + 4
           const h = 32
           const gap = 10
@@ -1467,7 +1466,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           setFont(13, 700)
           outlinedText(figure.topicName, at.x0 + 2, at.y0, colours.text, colours.sky, 3)
           setFont(LABEL_TYPE.minPx, 500)
-          outlinedText(second, at.x0 + 2, at.y0 + 17, flatInk.constellationName, colours.sky, 3)
+          outlinedText(lit, at.x0 + 2, at.y0 + 17, flatInk.constellationName, colours.sky, 3)
           figureLabels += 1
           figureNameBoxes.push({ figure: f, ...at })
         }
@@ -2027,11 +2026,8 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
           const regionState = scene.regionState?.[n]
           const word = regionState === REGION_DONE ? frame.text?.collected : undefined
           const count = `${nebula.lit} / ${nebula.total}${word ? ` · ${word}` : ''}`
-          const constellations = scene.figures!.filter((f) => f.nebula === n && f.name).map((f) => f.name!)
           setFontFamily(R.secondPx, 500, fonts.body)
-          const fits = (text: string) => ctx.measureText(text).width <= Math.max(max, nameWidth)
-          const joined = constellations.length ? `${constellations.join(', ')} · ${count}` : count
-          const second = fits(joined) ? joined : count
+          const second = count
           const secondWidth = ctx.measureText(second).width
           const blockWidth = Math.max(nameWidth, secondWidth, R.barMinPx) + 8
           const height = lines.length * lineHeight + R.lineGapPx + R.secondLinePx + R.barGapPx + R.barPx
@@ -2089,7 +2085,7 @@ export function createCanvas2DRenderer(canvas: HTMLCanvasElement, options: Canva
         for (const { n, base } of order) {
           const entry = fadeOf(`n${n}`)
           if (figured) {
-            // 卡 136：天区名锚在天区包围盒正下方，下一行写星座名与点亮数，再下是进度细条。
+            // 卡 136：天区名锚在天区包围盒正下方，下一行写点亮数，再下是进度细条。
             const own = regionBoxes[n]
             if (!own) continue
             const block = regionNameBlock(n, own)

@@ -81,12 +81,12 @@ describe('the student’s constellation album (cards 136, 137, 138)', () => {
     const subjects = album.querySelectorAll<HTMLElement>('[data-collection-subject]')
     expect([...subjects].map((node) => node.dataset.collectionSubject)).toEqual(['math', 'physics', 'english', 'german'])
     expect(subjects[0].querySelector('[data-planet]')).toHaveAttribute('data-planet', 'saturn')
-    expect(within(album).getAllByText('Mathematics: 1 of 30 constellations collected').length).toBeGreaterThan(0)
+    expect(within(album).getAllByText('Mathematics: 1 of 30 planets collected').length).toBeGreaterThan(0)
     // The tag only on the two not taken, each in its own subject's block.
     const tagged = [...subjects].filter((node) => within(node).queryByText(enStarmap.collection138.notTaken))
     expect(tagged.map((node) => node.dataset.collectionSubject)).toEqual(['english', 'german'])
     // Math 30 and physics 10: 40, as the home's sun counts, not the 71 of every subject.
-    expect(within(album).getByText('1 of 40 constellations collected')).toBeInTheDocument()
+    expect(within(album).getByText('1 of 40 planets collected')).toBeInTheDocument()
     // 卡 139：「全部」与页头同一口径；未选修的另起一组，不计数。
     expect(within(album).getByRole('heading', { level: 2, name: c.all.replace('{{count}}', '40') })).toBeInTheDocument()
     const others = album.querySelector<HTMLElement>('[data-collection-subjects="others"]')!

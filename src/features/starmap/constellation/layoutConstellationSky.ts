@@ -2,7 +2,7 @@
  * 卡 136/137：学科星图按真实星座布局。
  *
  *   - 天区 = 星座区（route/clusters.ts，来自重组表）：区里的知识点按学习顺序排成一条路线，
- *     表外的知识点（后端新加的）接在最后；表外的天区没有路线，星排成向日葵点阵。真实星座只留名字，
+ *     表外的知识点（后端新加的）接在最后；表外的天区没有路线，星排成向日葵点阵。真实星座的名字和图形都不出现，
  *     图形在收藏册的徽章里（2026-12-22）。
  *   - 先用 layoutClusteredSky 得到天区、章节和 nebulaId，这些语义一律不变，只改坐标。
  *   - 同一学科的星座区按重组表的次序一格接一格排进网格，不分组（#859）。画出来的次序是转盘的（`carouselConstellationSky`）。
@@ -44,11 +44,6 @@ const regionById = new Map(REGIONS_137.map((r) => [r.regionId, r]))
 export function constellationOf(regionId: string): ConstellationData | null {
   const id = regionById.get(regionId)?.constellation
   return id ? (byConstellation.get(id) ?? null) : null
-}
-
-/** 星座在当前语言的名字。 */
-export function constellationName(id: string, language: SupportedLanguage): string | null {
-  return byConstellation.get(id)?.names[language] ?? null
 }
 
 type Point = { x: number; y: number }
@@ -196,7 +191,6 @@ export function layoutConstellationSky(
         nebulaId: figure.regionId,
         constellationId: figure.data?.id ?? null,
         latin: figure.data?.la ?? null,
-        name: figure.data?.names[language] ?? null,
         topicName: SHORT_NAMES[figure.regionId]?.[language] ?? figure.name,
         points,
         segments: figure.segments,

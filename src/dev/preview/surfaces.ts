@@ -127,7 +127,7 @@ const OTHER_SUBJECTS = [
 
 export const SURFACES: readonly Surface[] = [
   { id: 'login', label: 'Login', path: () => '/login', signedIn: false, stars: false },
-  { id: 'map', label: 'Star map · whole view, sixteen constellation regions', path: (points) => withPoints(`/map/${subjectId}`, points), signedIn: true, stars: true },
+  { id: 'map', label: 'Star map · whole view, sixteen planets', path: (points) => withPoints(`/map/${subjectId}`, points), signedIn: true, stars: true },
   {
     id: 'map-nebula',
     label: 'Star map · star cluster Geometry, zoomed in',
@@ -155,7 +155,7 @@ export const SURFACES: readonly Surface[] = [
   },
   {
     id: 'map-focus-star',
-    label: 'Star map · nebula, a star in focus',
+    label: 'Star map · planet, a star in focus',
     path: (points) => withPoints(`/map/${subjectId}/${clusterId}`, points),
     signedIn: true,
     stars: true,

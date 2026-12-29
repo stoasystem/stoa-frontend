@@ -6,7 +6,6 @@ export type ConstellationData = {
   id: string
   /** 拉丁名。 */
   la: string
-  names: Record<SupportedLanguage, string>
   /** 连线星 x,y 交替，按星表顺序，即星序：第 i 个知识点占第 i 颗。 */
   stars: number[]
   mag: number[]
@@ -70,9 +69,8 @@ export type ConstellationFigure = {
   nebulaId: string
   /** 星座缩写；表外的天区为 null。 */
   constellationId: string | null
-  /** 拉丁名与当前语言的星座名。 */
+  /** 拉丁名，界面不写（#871）。 */
   latin: string | null
-  name: string | null
   /** 星座区名。 */
   topicName: string
   points: FigurePoint[]

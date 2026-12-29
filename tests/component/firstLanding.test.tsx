@@ -424,14 +424,14 @@ describe('the first reveal on a constellation sky (2026-12)', () => {
     engine.destroy()
   })
 
-  it('says the first star is lit, what a whole constellation becomes, and which star is next, in all four languages', async () => {
+  it('says the first star is lit, what a whole planet becomes, and which star is next, in all four languages', async () => {
     const map = asRegions(newcomerMap(1000, ALL_LESSONS))
     const next = map.stars.find((star) => star.recommendation && subjectOfNebula(map, star.nebulaId) === 'math')!
     const expected = {
-      en: ['Your first star is lit!', `When a whole constellation is lit, it goes into your collection. Next: ${next.name}`],
-      de: ['Dein erster Stern leuchtet!', `Wenn ein ganzes Sternbild leuchtet, kommt es in deine Sammlung. Als Nächstes: ${next.name}`],
-      fr: ['Ta première étoile brille !', `Quand toute une constellation brille, elle rejoint ta collection. Ensuite : ${next.name}`],
-      it: ['La tua prima stella è accesa!', `Quando un’intera costellazione è accesa, entra nella tua collezione. Prossima: ${next.name}`],
+      en: ['Your first star is lit!', `When every star on a planet is lit, the planet goes into your collection. Next: ${next.name}`],
+      de: ['Dein erster Stern leuchtet!', `Wenn alle Sterne eines Planeten leuchten, kommt er in deine Sammlung. Als Nächstes: ${next.name}`],
+      fr: ['Ta première étoile brille !', `Quand toutes les étoiles d’une planète brillent, elle rejoint ta collection. Ensuite : ${next.name}`],
+      it: ['La tua prima stella è accesa!', `Quando tutte le stelle di un pianeta sono accese, il pianeta entra nella tua collezione. Prossima: ${next.name}`],
     } as const
     for (const [lang, [title, body]] of Object.entries(expected)) {
       await i18n.changeLanguage(lang)
@@ -589,7 +589,7 @@ describe("the landing's bubble over the carousel's card (2026-12)", () => {
     act(() => clock.advance(500))
     expect(layer.querySelector('[data-shown]')).not.toBeNull()
     expect(layer.querySelector<HTMLElement>('aside')!.dataset.side).toBe('above')
-    expect(screen.getByRole('status').textContent).toBe('Each constellation is a chapter, and its stars are what you’ll learn. Start with the first one.')
+    expect(screen.getByRole('status').textContent).toBe('Every planet has islands. Do an island’s lessons and its star lights up. Start with the first planet.')
     vi.useFakeTimers()
     fireEvent.click(screen.getByRole('button', { name: 'Look around first' }))
     act(() => {

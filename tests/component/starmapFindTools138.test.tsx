@@ -93,7 +93,7 @@ describe('ConstellationSearch', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Show all \d+$/ }))
     expect(screen.getAllByRole('option').length).toBeGreaterThan(SEARCH_FIRST_SHOWN)
 
-    fireEvent.change(input, { target: { value: 'gemini' } })
+    fireEvent.change(input, { target: { value: 'fractions' } })
     const region = screen.getAllByRole('option').find((o) => o.getAttribute('data-search-result') === 'region')!
     fireEvent.click(region)
     expect(onJump).toHaveBeenCalledWith({ subjectId: 'math', regionId: region.getAttribute('data-search-id') })
@@ -136,13 +136,13 @@ describe('ConstellationIndex', () => {
         wide
         currentRegionId={regions[1].regionId}
         onJump={onJump}
-        name="Gemini"
-        title={<h2>Gemini</h2>}
+        name="Fractions"
+        title={<h2>Fractions</h2>}
       />,
     )
     // The heading stays a heading; the button laid over it and its ▾ is named after it.
-    expect(screen.getByRole('heading', { name: 'Gemini' })).toBeInTheDocument()
-    const button = screen.getByRole('button', { name: en.index138.trigger.replace('{{name}}', 'Gemini') })
+    expect(screen.getByRole('heading', { name: 'Fractions' })).toBeInTheDocument()
+    const button = screen.getByRole('button', { name: en.index138.trigger.replace('{{name}}', 'Fractions') })
     expect(button.parentElement!.querySelector('[data-starmap-index-chevron]')).not.toBeNull()
     expect(button).toHaveAttribute('aria-expanded', 'false')
     const panel = document.getElementById(button.getAttribute('aria-controls')!)!
@@ -150,7 +150,7 @@ describe('ConstellationIndex', () => {
     fireEvent.click(button)
     expect(button).toHaveAttribute('aria-expanded', 'true')
     expect(panel).toBeVisible()
-    expect(within(panel).getByRole('heading', { name: 'Mathematics: constellations' })).toBeInTheDocument()
+    expect(within(panel).getByRole('heading', { name: 'Mathematics: planets' })).toBeInTheDocument()
     const items = [...panel.querySelectorAll<HTMLButtonElement>('[data-index-region]')]
     const listed = items.map((b) => b.dataset.indexRegion)
     // One list, in the order of their numbers (#859).
@@ -215,8 +215,8 @@ describe('StarMapView 的右上角与读屏列表', () => {
     act(() => {
       fireEvent.click(container.querySelector<HTMLElement>('[data-starmap-search-button]')!)
     })
-    // 卡 140：整数区换成了蛇夫座；#753 后蛇夫座是「数到一千」。
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'ophiuchus' } })
+    // 按星球自己的名字搜（#871）。
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'numbers to 1000' } })
     fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' })
     expect(onJump).toHaveBeenCalledWith({ subjectId: 'math', regionId: 'math-counting-to-1000' })
   })

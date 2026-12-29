@@ -8,7 +8,7 @@ import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Fraction } from '@/components/common/Numerals'
 import { ConstellationBadge } from '@/features/collection/ConstellationBadge'
-import { badgeTarget, badgesOf, nextToCollect, starStates, type Collection } from '@/features/collection/collection'
+import { badgeTarget, badgesOf, nextToCollect, planetNameOf, starStates, type Collection } from '@/features/collection/collection'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { CONSTELLATIONS_PATH } from '@/features/solarSystem/solarHome'
 import '@/features/collection/collection.css'
@@ -22,9 +22,9 @@ export function HomeCollectionCard({
   style,
 }: {
   collection: Collection
-  sky: Pick<StarMap, 'stars'>
+  sky: Pick<StarMap, 'stars' | 'nebulae'>
   fresh: ReadonlySet<string>
-  /** 窄卡：徽章小一号，不写星座名。 */
+  /** 窄卡：徽章小一号，不写星球名。 */
   compact?: boolean
   boxRef?: Ref<HTMLElement>
   style?: CSSProperties
@@ -32,7 +32,7 @@ export function HomeCollectionCard({
   const { t } = useTranslation('starmap')
   const badges = badgesOf(collection.regions, 5)
   const next = nextToCollect(collection.regions)
-  const nextName = next ? t(next.region.constellationNameKey) : null
+  const nextName = next ? t(next.region.nameKey) : null
   const left = next ? next.total - next.lit : 0
   return (
     <aside ref={boxRef} data-home-collection aria-labelledby="home-collection-title" className="collection-scope collection-card px-[var(--space-20)] pt-[var(--space-16)] pb-[var(--space-16)]" style={style}>
@@ -50,7 +50,7 @@ export function HomeCollectionCard({
       </div>
       <ul className="m-0 flex list-none justify-between gap-[var(--space-4)] p-0">
         {badges.map((progress) => {
-          const name = t(progress.region.constellationNameKey)
+          const name = t(progress.region.nameKey)
           // 卡 141：徽章可点，去处与收藏册同一规则（badgeTarget）。
           const label = progress.state === 'done' ? t('collection137.badgeDone', { name }) : t('collection137.badge', { name, lit: progress.lit, total: progress.total })
           return (
@@ -64,7 +64,7 @@ export function HomeCollectionCard({
                 <ConstellationBadge progress={progress} states={starStates(sky, progress.region)} size={compact ? 'phone' : 'home'} fresh={fresh.has(progress.region.regionId)} />
                 {!compact && (
                   <span aria-hidden="true" className={`t-meta t-clamp-1 max-w-full ${progress.state === 'done' ? 'text-type-gold' : progress.lit > 0 ? '' : 'text-type-dim'}`} title={name}>
-                    {name}
+                    {planetNameOf(sky, progress, t)}
                   </span>
                 )}
               </Link>

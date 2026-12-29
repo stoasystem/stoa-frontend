@@ -227,7 +227,7 @@ describe('across subjects (#868)', () => {
     expect(document.querySelectorAll('[data-tree-hint-way="across"]')).toHaveLength(1)
     const hint = document.querySelector<HTMLElement>('[data-tree-hint="leads:physics"]')!
     expect(hint).toHaveTextContent('Leads to · Physics (3)')
-    expect(hint).toHaveAccessibleName('Leads to: 3 constellations in Physics')
+    expect(hint).toHaveAccessibleName('Leads to: 3 planets in Physics')
     // Along the top edge: its first row, or the next where a name is in the way.
     expect([0, 1].map((row) => `${EDGE_HINT.inset + row * (HINT_HEIGHT + EDGE_HINT.gap)}px`)).toContain(hint.style.top)
     expect(document.querySelector('[data-tree-hint-line="leads:physics"] .starmap-tree-way-out')!.getAttribute('d')).toMatch(/^M.+L/)

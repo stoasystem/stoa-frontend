@@ -521,7 +521,7 @@
   },
   "studentRoutes": {
     "album": {
-      "title": "Collection de constellations"
+      "title": "Collection de planètes"
     },
     "ask": {
       "title": "Question"
@@ -530,7 +530,7 @@
       "title": "Chapitre"
     },
     "cluster": {
-      "title": "Constellation"
+      "title": "Planète"
     },
     "home": {
       "title": "Ta carte du ciel"
@@ -546,7 +546,7 @@
       "title_formal": "Votre compte"
     },
     "nebula": {
-      "title": "Nébuleuse"
+      "title": "Planète"
     },
     "placeholder": {
       "body": "Cet écran est en cours de refonte. Le lien fonctionne déjà et restera le même.",
