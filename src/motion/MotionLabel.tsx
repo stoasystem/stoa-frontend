@@ -75,6 +75,8 @@ function createLabel(parts: () => { box: HTMLElement | null; words: HTMLElement 
       painted.set(box, 'display', 'inline-block')
       painted.set(box, 'position', 'relative')
       painted.set(box, 'white-space', 'pre')
+      // The line goes on right after it: what is wider than its place now is cut, or it would lie under the next words.
+      if (!centred) painted.set(box, 'clip-path', 'inset(-1em 0)')
       painted.set(words, 'display', words.dataset.motionWords === 'row' ? 'inline-flex' : 'inline-block')
       if (taken.copy?.place(box, words)) {
         const { surface } = taken.copy
