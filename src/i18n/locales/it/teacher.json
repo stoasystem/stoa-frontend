@@ -210,10 +210,10 @@
         "empty": "Questo file è vuoto. Ne scelga un altro.",
         "expired": "Questa immagine ha impiegato troppo tempo. La scelga di nuovo.",
         "quota": "Al momento non c’è spazio per le immagini.",
-        "unavailable": "Al momento non si possono aggiungere immagini. Riprovi tra un attimo.",
+        "unavailable": "Al momento non si possono aggiungere immagini. Riprova tra un attimo.",
         "unreadable": "Questa foto non si può aprire. Provi con un’altra o con uno screenshot.",
         "blocked": "Questa immagine non si può inviare. Ne scelga un’altra oppure la descriva a parole.",
-        "failed": "Non è stato possibile aggiungere questa immagine. Riprovi."
+        "failed": "Non è stato possibile aggiungere questa immagine. Riprova."
       }
     }
   },

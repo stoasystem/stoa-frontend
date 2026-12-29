@@ -50,7 +50,25 @@ const MARKERS: Record<Lang, Record<Form, RegExp>> = {
 // Italian formal address: Lei and its capitalised possessives. "voi" is the
 // informal plural (auth:register.closed.studentParent speaks to students and
 // parents together), so it is not flagged.
-const ITALIAN_FORMAL = /(?<!\p{L})(Lei|La sua|Le sue|Suo|Sua|Suoi|Sue)(?!\p{L})/u
+//
+// Lower case it hid on the parent's pages, 23 lines of them (#988): "il suo
+// account", "Riprovi", "Pagato da lei". But "suo" is also "his", "her" and
+// "its" ("le sue lezioni", "mantiene il suo numero") and "lei" is also "she",
+// so only what cannot be those is flagged:
+const ITALIAN_FORMAL: RegExp[] = [
+  /(?<!\p{L})(Lei|La sua|Le sue|Suo|Sua|Suoi|Sue)(?!\p{L})/u,
+  // The reader's own children: nobody STOA speaks of has children but the parent reading.
+  /(?<!\p{L})(suo|sua|suoi|sue) (figlio|figlia|figli|figlie)(?!\p{L})/u,
+  // A line that opens on "il suo …" names no one before it whose it could be.
+  /^(Il|La|I|Le|Per il|Per la|Nel|Nella|Del|Della|Al|Alla|Con il|Con la) (suo|sua|suoi|sue)(?!\p{L})/u,
+  // "lei" as a pronoun of its own: "decide lei", "da lei". No line says "she".
+  /(?<!\p{L})lei(?!\p{L})/u,
+  // The formal imperative, in verbs that are nothing else.
+  /(?<!\p{L})(Veda|Indichi|Riprovi|riprovi|Scriva|scriva|Inserisca|inserisca|Attenda|attenda|Chieda|chieda|Clicchi|clicchi|Prema|prema|Verifichi|verifichi|Controlli la|controlli la|rivolga)(?!\p{L})/u,
+  // "contatti" is also "contacts" ("i contatti di un genitore"): only with someone to contact after it.
+  /(?<!\p{L})(Contatti|contatti) (STOA|l’|l'|il|la|lo|ci|un|una)(?!\p{L})/u,
+]
+const isItalianFormal = (text: string) => ITALIAN_FORMAL.some((pattern) => pattern.test(text))
 
 /** Who each namespace speaks to when nothing more specific says otherwise. */
 const NAMESPACE_VOICE: Record<string, Voice | 'frozen'> = {
@@ -179,6 +197,33 @@ describe('the rule itself', () => {
     ])
     expect(mixedLines('practice', 'de', { hint_formal: 'Prüfen Sie Ihre Antwort.' })).toEqual([])
   })
+
+  it('finds the Italian Lei in lower case and in its verbs, not "his", "her" or "contacts" (#988)', () => {
+    for (const formal of [
+      'Veda come procedono i suoi figli.',
+      'Il suo numero di account:',
+      'Che cosa decide lei per suo figlio in STOA.',
+      'Riprovi più tardi.',
+      'Pagato da lei',
+      'Per risolvere, scriva a STOA.',
+      'Per rinnovarlo, contatti STOA.',
+      'Indichi questo numero quando chiede il collegamento.',
+    ]) {
+      expect(isItalianFormal(formal), formal).toBe(true)
+    }
+    for (const informal of [
+      'Guarda come procedono i tuoi figli.',
+      'Il tuo numero di account:',
+      'Che cosa è difficile per tuo figlio, le sue domande e ciò che ha risolto.',
+      "L'account diventa di sola lettura e mantiene il suo numero.",
+      'Fino ad allora, le sue lezioni sono il modo per accenderla.',
+      'Hai 18 anni o più, quindi i contatti di un genitore sono facoltativi.',
+      'Riprova più tardi.',
+      'Faro scelto: Pitagora. Il suo percorso ora appare sulla mappa.',
+    ]) {
+      expect(isItalianFormal(informal), informal).toBe(false)
+    }
+  })
 })
 
 describe('every namespace speaks one form outside its declared groups', () => {
@@ -204,7 +249,7 @@ describe('every namespace speaks one form outside its declared groups', () => {
 
   it.each(NAMESPACES)('it/%s is informal throughout', (ns) => {
     const formal = leaves(bundleOf('it', ns))
-      .filter(([, text]) => ITALIAN_FORMAL.test(text))
+      .filter(([, text]) => isItalianFormal(text))
       .map(([key, text]) => `${key}: ${text}`)
     expect(formal).toEqual([])
   })
