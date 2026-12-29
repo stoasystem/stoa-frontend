@@ -383,34 +383,32 @@ export const CORNER_STACK_GAP = 10
 /**
  * 卡 140：星座树的「一次看一座」按钮叠在缩放这一对正上方，同一条竖道，隔 `CORNER_STACK_GAP`。
  * 缩放那一对先由 `placeCornerControl` 摆好（地平线、底部的卡与面板），这里跟着它走；它让开时这个也让开。
- * 正上方会盖住 `avoid` 里的东西（窄手机上树最右下的那一座）时，改放在那一对左边、与它顶边对齐；
+ * 正上方到了顶栏底下、放不下时（矮手机，或灯塔抽屉把那一对顶得很高），改放在那一对左边、与它顶边对齐；
  * 比那一对高时改为底边对齐：那一对底下的面板，它也不伸进去。
+ *
+ * 回答它在左边时多占了树右侧多宽（在正上方是 0），树的轨道让出这一条（`ConstellationTree` 的 `aside`）：
+ * 树会滚动，哪一座都可能滚到按钮底下，不能只看此刻压没压到。看不出来时（没摆、都让开了）是 null。
  */
-export function stackOverCorner(stage: HTMLElement, control: HTMLElement | null, under: HTMLElement | null, avoid = '[data-tree-node]') {
-  if (!control) return
+export function stackOverCorner(stage: HTMLElement, control: HTMLElement | null, under: HTMLElement | null): number | null {
+  if (!control) return null
   control.style.bottom = ''
   control.style.right = ''
   control.style.visibility = ''
-  if (!under) return
+  if (!under) return null
   if (under.style.visibility === 'hidden') {
     control.style.visibility = 'hidden'
-    return
+    return null
   }
   const below = under.getBoundingClientRect()
-  if (!(below.height > 0)) return
+  if (!(below.height > 0)) return null
   const origin = stage.getBoundingClientRect()
   control.style.bottom = `${Math.ceil(origin.bottom - below.top + CORNER_STACK_GAP)}px`
   const box = control.getBoundingClientRect()
-  const covers = [...stage.querySelectorAll<HTMLElement>(avoid)].some((element) => {
-    // Where it belongs: on its way in from another subject it only passes, and what leaves covers nothing.
-    const other = settledBox(element)
-    return other !== null && other.width > 0 && other.left < box.right && other.right > box.left && other.top < box.bottom && other.bottom > box.top
-  })
   const topLine = parseFloat(getComputedStyle(stage).getPropertyValue('--starmap-top-line')) || 0
-  if (covers || box.top - origin.top < topLine) {
-    control.style.bottom = `${Math.ceil(origin.bottom - Math.min(below.top + box.height, below.bottom))}px`
-    control.style.right = `${Math.ceil(origin.right - below.left + CORNER_STACK_GAP)}px`
-  }
+  if (box.top - origin.top >= topLine) return 0
+  control.style.bottom = `${Math.ceil(origin.bottom - Math.min(below.top + box.height, below.bottom))}px`
+  control.style.right = `${Math.ceil(origin.right - below.left + CORNER_STACK_GAP)}px`
+  return Math.ceil(box.width + CORNER_STACK_GAP)
 }
 
 /** 卡 140 原型：星座树在控件带之内再让出标题与工具栏，CSS px。 */
@@ -560,6 +558,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const zoomPairRef = useRef<HTMLDivElement>(null)
   const helpCornerRef = useRef<HTMLDivElement>(null)
   const viewToggleRef = useRef<HTMLDivElement>(null)
+  /** How much more of the tree's right the view toggle takes, beside the zoom pair (`stackOverCorner`). */
+  const [toggleAside, setToggleAside] = useState(0)
   // Murmi's lighthouse button joins this corner column (the tree portals it in here).
   const [cornerSlot, setCornerSlot] = useState<HTMLDivElement | null>(null)
   // 卡 138 D 补：应用顶部导航那一行留给星图的位置（铃铛左边），搜索放那里。
@@ -831,7 +831,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     const helpCorner = helpCornerRef.current
     if (helpCorner?.hasAttribute('data-help-up')) helpCorner.style.bottom = helpCorner.style.visibility = ''
     else placeCornerControl(stage, helpCornerRef.current, horizon)
-    stackOverCorner(stage, viewToggleRef.current, zoomPairRef.current)
+    const aside = stackOverCorner(stage, viewToggleRef.current, zoomPairRef.current)
+    if (aside !== null) setToggleAside(aside)
     // The help dialog opens over the star, wherever it stands (`--starmap-help-top`, its top over the stage's bottom).
     const star = helpCornerRef.current?.getBoundingClientRect()
     if (star && star.height > 0) stage.style.setProperty('--starmap-help-top', `${Math.round(stage.getBoundingClientRect().bottom - star.top)}px`)
@@ -2177,6 +2178,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 width={stageSize.width}
                 top={treeBand.top}
                 bottom={treeBand.bottom}
+                aside={toggleAside}
                 reducedMotion={reducedMotion}
                 onOpen={(id) => {
                   if (!openCluster(id)) engineRef.current?.focusRegion(id)
