@@ -79,6 +79,7 @@
     "noScore": "Aucune note",
     "asOf": "État au {{date}}",
     "noActivity": "Rien demandé pour l’instant",
+    "generalSubject": "Général",
     "feedbackScore": "Réponses notées {{score}}",
     "questionCount_one": "{{count}} question posée",
     "questionCount_many": "{{count}} questions posées",
