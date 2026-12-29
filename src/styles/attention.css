@@ -179,11 +179,13 @@
   /* 常驻的环：SVG 描边加粗；HTML 元素外加一圈金色描边。一次性的闪与弹入直接停在终态 */
   .attn-breathe,
   .attn-ripple,
-  .attn-beacon {
+  .attn-beacon,
+  svg:is(.attn-ripple, .attn-beacon) > * {
     stroke-width: var(--attn-still-stroke);
   }
 
-  :is(.attn-breathe, .attn-ripple, .attn-beacon):not(svg *) {
+  /* 一张自己成图的环（<svg class="attn-ripple">，#983）也按 SVG 算：描边加粗，不套方框 */
+  :is(.attn-breathe, .attn-ripple, .attn-beacon):not(svg, svg *) {
     outline: var(--attn-still-stroke) solid var(--lit, currentColor);
     outline-offset: var(--attn-still-gap);
   }

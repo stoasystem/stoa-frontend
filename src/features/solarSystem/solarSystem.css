@@ -123,12 +123,12 @@
  * 太阳只有光芒转（#983）：圆面和里面的亮斑都在正中、转起来一样，所以转整张太阳图，
  * 交给显卡合成；转图里面的光芒路径会每帧重新计算样式。
  */
-.solar-sun-link .solar-planet-glyph > svg[data-planet='sun'] {
+.solar-sun-link svg[data-planet='sun'] {
   transform-origin: center;
   animation: attn-spin var(--attn-sun-period) linear infinite;
 }
 
-[data-attn-paused] .solar-sun-link .solar-planet-glyph > svg[data-planet='sun'] {
+[data-attn-paused] .solar-sun-link svg[data-planet='sun'] {
   animation-play-state: paused;
 }
 
@@ -150,7 +150,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .solar-sway,
-  .solar-sun-link .solar-planet-glyph > svg[data-planet='sun'] {
+  .solar-sun-link svg[data-planet='sun'] {
     animation: none;
   }
 
@@ -221,6 +221,15 @@
   position: relative;
   display: block;
   flex-shrink: 0;
+}
+
+/*
+ * The rings that go out grow to more than twice the planet: they are only drawn,
+ * a tap goes through them to whatever is below (#983).
+ */
+.solar-planet-glyph > [data-solar-ripple],
+.solar-planet-glyph > [data-solar-beacon] > svg {
+  pointer-events: none;
 }
 
 .solar-planet-glyph > svg,
