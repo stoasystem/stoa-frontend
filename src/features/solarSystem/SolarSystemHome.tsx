@@ -58,7 +58,7 @@ const CARD_BESIDE_FROM = 1360
 const CARD_WIDTH = 336
 const CARD_WIDE_ABOVE = 440
 /** 卡 137：收藏卡在右下，宽的时候与继续卡对称；放不下这么宽就不放，比这宽才写徽章下的星球名。 */
-const ALBUM = { wide: 420, min: 300, named: 400 }
+const ALBUM = { wide: 440, min: 300, named: 400 }
 /** 「继续」按钮：与星图上的按钮同一 M3 常用按钮，40 高、14/500、两侧 24；触屏点击区伸到 44。 */
 const PRIMARY_SIZE: CSSProperties = {
   height: M3_COMMON_BUTTON.height,

@@ -4,7 +4,7 @@
  * 卡 138：未选修的学科放在 others，收藏册照样列出，但不计入总数。
  */
 import { progressInOrder, SUBJECT_CYCLE, type RegionProgress } from '@/features/starmap/constellation/regions'
-import { shortNameOf, type Galaxy, type LearningState, type StarMap } from '@/features/starmap/model/starMap'
+import { shortNameOf, type Galaxy, type StarMap } from '@/features/starmap/model/starMap'
 import { clusterPath } from '@/features/starmap/view/layers'
 import { homeStartOf, planetsOf, takenOf, type Planet } from '@/features/solarSystem/solarHome'
 
@@ -92,12 +92,6 @@ export function badgesOf(regions: readonly RegionProgress[], count = 5): RegionP
   const near = nearlyDone(regions, regions.length)
   const rest = regions.filter((r) => r.state === 'untouched')
   return [...done.slice(-count), ...near, ...rest].slice(0, count)
-}
-
-/** 一个星座区每颗连线星的状态，按星序；表里有、地图里没有的星当作未开始。 */
-export function starStates(sky: Sky, region: RegionProgress['region']): LearningState[] {
-  const byId = new Map(sky.stars.map((star) => [star.unitId, star.state]))
-  return region.units.map((unitId) => byId.get(unitId) ?? 'ready')
 }
 
 /** 徽章与卡片上写的星球名：图上的短名，没有就写全名（#871）。 */

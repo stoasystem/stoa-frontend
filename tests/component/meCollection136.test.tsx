@@ -80,7 +80,8 @@ describe('the student’s constellation album (cards 136, 137, 138)', () => {
     const album = screen.getByRole('region', { name: c.title })
     const subjects = album.querySelectorAll<HTMLElement>('[data-collection-subject]')
     expect([...subjects].map((node) => node.dataset.collectionSubject)).toEqual(['math', 'physics', 'english', 'german'])
-    expect(subjects[0].querySelector('[data-planet]')).toHaveAttribute('data-planet', 'saturn')
+    // No planet beside a subject: here a planet is what is collected (#871).
+    expect(album.querySelector('[data-planet]')).toBeNull()
     expect(within(album).getAllByText('Mathematics: 1 of 30 planets collected').length).toBeGreaterThan(0)
     // The tag only on the two not taken, each in its own subject's block.
     const tagged = [...subjects].filter((node) => within(node).queryByText(enStarmap.collection138.notTaken))

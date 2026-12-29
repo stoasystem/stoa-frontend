@@ -71,8 +71,6 @@ export const CONTENT_ANIMATIONS = [
   { name: 'solar-sway', file: 'src/features/solarSystem/solarSystem.css', why: '行星的常驻摆动' },
   { name: 'solar-reveal', file: 'src/features/solarSystem/solarSystem.css', why: '太阳系第一次出现的揭幕，是页面内容' },
   { name: 'solar-ring-grow', file: 'src/features/solarSystem/solarSystem.css', why: '太阳系第一次出现时轨道长出' },
-  { name: 'collection-draw', file: 'src/features/collection/collection.css', why: '星座收集完成的描金' },
-  { name: 'collection-flip', file: 'src/features/collection/collection.css', why: '收集卡翻面' },
   { name: 'chapter-fade-in', file: 'src/features/chapter/chapter.css', why: '换题淡入、跳转的减弱动效：内容替换，不是浮层' },
   { name: 'chapter-heart-lost', file: 'src/features/chapter/chapter.css', why: '练习里失去一颗心的反馈' },
   { name: 'constellation-pulse', file: 'src/features/chapter/chapter.css', why: '星座的脉冲提醒' },

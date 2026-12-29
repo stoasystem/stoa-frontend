@@ -7,8 +7,8 @@ import { useTranslation } from 'react-i18next'
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Fraction } from '@/components/common/Numerals'
-import { ConstellationBadge } from '@/features/collection/ConstellationBadge'
-import { badgeTarget, badgesOf, nextToCollect, planetNameOf, starStates, type Collection } from '@/features/collection/collection'
+import { PlanetBadge } from '@/features/collection/PlanetBadge'
+import { badgeTarget, badgesOf, nextToCollect, planetNameOf, type Collection } from '@/features/collection/collection'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { CONSTELLATIONS_PATH } from '@/features/solarSystem/solarHome'
 import '@/features/collection/collection.css'
@@ -48,23 +48,28 @@ export function HomeCollectionCard({
           </span>
         </span>
       </div>
-      <ul className="m-0 flex list-none justify-between gap-[var(--space-4)] p-0">
+      <ul className="-mx-[var(--space-12)] my-0 flex list-none justify-between p-0">
         {badges.map((progress) => {
           const name = t(progress.region.nameKey)
           // 卡 141：徽章可点，去处与收藏册同一规则（badgeTarget）。
           const label = progress.state === 'done' ? t('collection137.badgeDone', { name }) : t('collection137.badge', { name, lit: progress.lit, total: progress.total })
           return (
-            <li key={progress.region.regionId} className="min-w-0">
+            <li key={progress.region.regionId} className="min-w-0 flex-1 basis-0">
               <Link
                 to={badgeTarget(progress)}
                 aria-label={label}
                 data-home-collection-badge={progress.region.regionId}
                 className="collection-cell min-w-0"
               >
-                <ConstellationBadge progress={progress} states={starStates(sky, progress.region)} size={compact ? 'phone' : 'home'} fresh={fresh.has(progress.region.regionId)} />
+                <PlanetBadge progress={progress} size={compact ? 'compact' : 'home'} fresh={fresh.has(progress.region.regionId)} />
                 {!compact && (
-                  <span aria-hidden="true" className={`t-meta t-clamp-1 max-w-full ${progress.state === 'done' ? 'text-type-gold' : progress.lit > 0 ? '' : 'text-type-dim'}`} title={name}>
-                    {planetNameOf(sky, progress, t)}
+                  <span aria-hidden="true" className="collection-cell-words">
+                    <span className="collection-name">
+                      <span className={`t-meta t-clamp-2 max-w-full font-bold ${progress.state === 'done' ? 'text-type-gold' : progress.state !== 'untouched' ? 'text-type-primary' : 'text-type-dim'}`} title={name}>
+                        {planetNameOf(sky, progress, t)}
+                      </span>
+                    </span>
+                    <Fraction done={progress.lit} total={progress.total} />
                   </span>
                 )}
               </Link>

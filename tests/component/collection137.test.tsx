@@ -171,7 +171,7 @@ describe('首页的收藏卡', () => {
   })
 
 
-  it('新收集的徽章翻入只播一次；第一次来只记下不播', () => {
+  it('新收集的徽章只标一次；第一次来只记下不播', () => {
     const before = sky137({ ...all('math-counting-to-1000'), 'physik-praxis-messen-energiesparen-steuern': 'in_progress' })
     const first = home(before)
     expect(document.querySelector('[data-fresh]')).toBeNull()
@@ -180,7 +180,6 @@ describe('首页的收藏卡', () => {
     const second = home(after)
     const fresh = [...document.querySelectorAll('[data-fresh]')].map((node) => node.getAttribute('data-collection-badge'))
     expect(fresh).toEqual(['math-quantities'])
-    expect(document.querySelector('[data-fresh] .collection-draw')).not.toBeNull()
     second.unmount()
     home(after)
     expect(document.querySelector('[data-fresh]')).toBeNull()
