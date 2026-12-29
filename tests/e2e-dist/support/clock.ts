@@ -12,16 +12,16 @@ export const HOLDABLE_CLOCK = `(() => {
   window.requestAnimationFrame = (frame) => {
     const own = ++id
     if (held) waiting.set(own, frame)
-    else live.set(own, raf((time) => {
+    else live.set(own, { frame, native: raf((time) => {
       live.delete(own)
       if (held) waiting.set(own, frame)
       else frame(time - behind)
-    }))
+    }) })
     return own
   }
   window.cancelAnimationFrame = (own) => {
     waiting.delete(own)
-    if (live.has(own)) caf(live.get(own))
+    if (live.has(own)) caf(live.get(own).native)
     live.delete(own)
   }
   const run = () => {
@@ -29,7 +29,16 @@ export const HOLDABLE_CLOCK = `(() => {
     waiting = new Map()
     for (const frame of due) frame(performance.now())
   }
-  window.__hold = () => { at = now() - behind; held = true }
+  window.__hold = () => {
+    at = now() - behind
+    held = true
+    // What was asked for before is stepped too: left to the browser, its frame may come only after the steps.
+    for (const [own, { frame, native }] of live) {
+      caf(native)
+      waiting.set(own, frame)
+    }
+    live.clear()
+  }
   window.__step = async (ms) => {
     for (let left = ms; left > 0; left -= 10) {
       at += Math.min(10, left)

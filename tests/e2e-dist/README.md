@@ -177,6 +177,13 @@ keys, changed in a hurry, to a picked constellation, and with reduced motion.
 pixels of its canvas: never two sets of stars and names at once, the background
 stars and the planet below as bright as before.
 
+`lessonMotion.spec.ts`: from one question to the next, on the page's own clock
+held still, wide and phone: the next question, the verdict coming and going, the
+hint, a passage folding, the lesson's end, both quizzes and their ends, the same
+in a review, reduced motion,
+and pressing, resizing and leaving on the way. The lesson is in
+`support/lessonFlow.ts`.
+
 `murmiBubbles.spec.ts`: each of Murmi's small bubbles (by a star, by the
 carousel's card, the map's tips, the home's, Ask's tour, the stage's), wide and
 on a phone, comes out of what it is about and goes back into it without a jump,

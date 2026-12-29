@@ -20,7 +20,7 @@
  * skip, and Ask and 「问这段」 are off.
  */
 import { ChevronLeft, Heart, Lightbulb, Sparkles } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState, type MutableRefObject, type ReactNode, type Ref } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Murmi } from '@/components/brand/Murmi'
@@ -47,6 +47,7 @@ import { useKnowledgeMapQuery } from '@/hooks/practice/useKnowledgeMapQuery'
 import { subjectOfStar } from '@/hooks/practice/useKnowledgeMapStars'
 import { useLessonQuery } from '@/hooks/practice/useLessonQuery'
 import { useMediaQuery } from '@/hooks/layout/useMediaQuery'
+import { MotionFade, MotionGlide, MotionLabel, MotionTurn, MotionUnfold, useOnward, useRising } from '@/motion'
 import { AppLayout } from '@/layouts/AppLayout'
 import { cn } from '@/lib/utils'
 import type { LessonSection, PracticeExercise, PracticeLesson } from '@/types/practice'
@@ -175,6 +176,8 @@ function LessonRunStage({
   const { t } = useTranslation('chapter')
   const run = useLessonRun(lesson, { testOut })
   const side = useMediaQuery(STAGE_SIDE_QUERY)
+  // How far the chapter was as the lesson began: its star grows from there once it is done.
+  const [doneBefore] = useState(chapter?.done)
   const host = useRef<HTMLDivElement>(null)
   // The first question on arrival keeps the page's focus; every one after it
   // (the next exercise, the quiz, back from the quiz) takes the keyboard.
@@ -211,6 +214,7 @@ function LessonRunStage({
     <div ref={host} className="flex min-h-0 flex-1 flex-col">
       <StageWithAsk practice={practice} subjectId={lesson.subjectId} off={inQuiz ? t('quiz.askOff') : undefined} stuck={stuck}>
         <StageStrip lesson={lesson} unitId={unitId} chapter={chapter} lessonNumber={lessonNumber} run={run} side={side} />
+        <StageShow view={reading ? 'cards' : stageView(run)}>
         {reading ? (
           <LessonCards
             sections={sections}
@@ -223,7 +227,7 @@ function LessonRunStage({
             }}
           />
         ) : run.finished ? (
-          <LessonDone lesson={lesson} unitId={unitId} chapter={chapter} testedOut={run.passedQuiz} />
+          <LessonDone lesson={lesson} unitId={unitId} chapter={chapter} doneBefore={doneBefore} testedOut={run.passedQuiz} />
         ) : run.trouble?.inQuiz ? (
           <QuizTrouble run={run} unitId={unitId} />
         ) : run.failed ? (
@@ -244,7 +248,34 @@ function LessonRunStage({
             <p className={cn('m-0 text-[15px]', bodyOnSky)}>{t('stage.empty')}</p>
           </div>
         )}
+        </StageShow>
       </StageWithAsk>
+    </div>
+  )
+}
+
+/** What has the stage under the strip: told apart, so that the next takes over from the last (`StageShow`). */
+function stageView(run: LessonRun): string {
+  if (run.finished) return 'done'
+  if (run.trouble?.inQuiz) return 'trouble'
+  if (run.failed) return 'failed'
+  if (run.quizPending) return 'drawing'
+  return run.challenge ? 'exercise' : 'empty'
+}
+
+/**
+ * All of the stage under the strip. When something else has it -- the cards
+ * read, a quiz begun, the last question answered -- what was there goes off as
+ * the next arrives, in the movement one question follows another with.
+ * On arrival it fades in (chapter.css), once.
+ */
+function StageShow({ view, children }: { view: string; children: ReactNode }) {
+  const order = useOnward(view)
+  return (
+    <div data-stage-show className="relative flex min-h-0 flex-1 flex-col overflow-x-clip">
+      <MotionTurn id={view} role="step" order={order} className="relative flex min-h-0 flex-1 flex-col">
+        {children}
+      </MotionTurn>
     </div>
   )
 }
@@ -370,7 +401,7 @@ function StageStrip({
           </span>
         )}
         <p className="t-meta m-0 truncate font-semibold">
-          <Numerals>{where}</Numerals>
+          <Numerals moving>{where}</Numerals>
         </p>
       </div>
       <div className="justify-self-end">
@@ -380,21 +411,39 @@ function StageStrip({
   )
 }
 
+/** Where the dots last said "here", of which chapter: on to the next lesson the stage is a new one, and they go on from there. */
+let lastHere: { unitId: string; lessonId: string } | null = null
+
+const DOT_MOVES = 'duration-[var(--motion-panel)] ease-[var(--ease-standard)] motion-reduce:transition-none'
+
 function LessonDots({ chapter, lessonId, width }: { chapter: Chapter; lessonId: string; width: number }) {
+  const { unitId } = chapter
+  const row = useRef<HTMLDivElement>(null)
+  const [hereId, setHereId] = useState(() => (lastHere?.unitId === unitId ? lastHere.lessonId : lessonId))
+  useLayoutEffect(() => {
+    lastHere = { unitId, lessonId }
+    // Laid out as it was, or there would be nothing for the change to go on from.
+    row.current?.getBoundingClientRect()
+    setHereId(lessonId)
+  }, [unitId, lessonId])
   return (
-    <div aria-hidden="true" data-lesson-dots className="flex items-center" style={{ width }}>
+    <div ref={row} aria-hidden="true" data-lesson-dots className="flex items-center" style={{ width }}>
       {chapter.lessons.map((item, index) => {
-        const here = item.id === lessonId
+        const here = item.id === hereId
         const done = item.status === 'completed'
         return (
           <span key={item.id} className="contents">
             {index > 0 && (
-              <span className={cn('flex-1', done || here ? 'h-[var(--constellation-line)] bg-lit' : 'h-0 border-t-2 border-dashed border-[color:var(--constellation-ahead)]')} />
+              <span className="relative flex h-[var(--constellation-line)] flex-1 items-center">
+                <span className={cn('flex-1 border-t-2 border-dashed border-[color:var(--constellation-ahead)] transition-opacity', DOT_MOVES, (done || here) && 'opacity-0')} />
+                <span className={cn('absolute inset-0 origin-left bg-lit transition-transform', DOT_MOVES, !done && !here && 'scale-x-0')} />
+              </span>
             )}
             <span
               data-dot={here ? 'here' : done ? 'done' : 'open'}
               className={cn(
-                'shrink-0 rounded-full',
+                'shrink-0 rounded-full transition-[width,height,background-color,border-color,border-width]',
+                DOT_MOVES,
                 here
                   ? 'size-4 border-[length:var(--constellation-ring)] border-lit bg-[var(--node-fill)]'
                   : done
@@ -412,10 +461,12 @@ function LessonDots({ chapter, lessonId, width }: { chapter: Chapter; lessonId: 
 function HintButton({ run }: { run: LessonRun }) {
   const { t } = useTranslation('chapter')
   return (
-    <Button variant="onSkyPlain" onClick={run.askHint} disabled={run.hinting} aria-busy={run.hinting || undefined}>
-      <Lightbulb size={18} strokeWidth={ICON.stroke} aria-hidden="true" />
-      {t('stage.hint')}
-    </Button>
+    <MotionFade name="hint">
+      <Button variant="onSkyPlain" onClick={run.askHint} disabled={run.hinting} aria-busy={run.hinting || undefined}>
+        <Lightbulb size={18} strokeWidth={ICON.stroke} aria-hidden="true" />
+        {t('stage.hint')}
+      </Button>
+    </MotionFade>
   )
 }
 
@@ -467,6 +518,13 @@ function Exercise({
   const passagePlace = useRef<PassagePlace | null>(null)
   const hasPassage = Boolean(challenge.passage)
   const scroll = useRef<HTMLDivElement>(null)
+  // The next question always comes from the same side: also a skipped one come round again, and the quiz's.
+  const question = `${mode}:${challenge.challengeId}`
+  const order = useOnward(question)
+  // It starts at its top, from the first frame of its way in, wherever the last one was left.
+  useLayoutEffect(() => {
+    if (scroll.current) scroll.current.scrollTop = 0
+  }, [question])
 
   // A new exercise, the quiz begun, or back from it: the keyboard and the
   // screen reader start on its question. Not on arrival.
@@ -540,7 +598,9 @@ function Exercise({
 
   return (
     <>
-      <div ref={scroll} data-stage-scroll className="relative min-h-0 flex-1 overflow-y-auto">
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-x-clip">
+      {/* What goes is a still copy of all that scrolled, as far as it was scrolled; the action row stays. */}
+      <MotionTurn id={question} role="step" order={order} ref={scroll} data-stage-scroll className="relative min-h-0 flex-1 overflow-y-auto">
         {/* The question has the whole stage: "You are here" is in the strip (chapter.css, #735). */}
         <div data-stage-center={side ? 'side' : 'phone'} className="relative flex min-h-full items-center justify-center">
           <div
@@ -598,6 +658,7 @@ function Exercise({
             <Feedback run={run} anchor={verdictCard} />
           </div>
         </div>
+      </MotionTurn>
       </div>
       {/* Docked under the question at every width, above Ask's composer (card 136 review P0-3). */}
       <div data-stage-action-bar={side ? 'side' : 'phone'} className="flex shrink-0 justify-center">
@@ -629,26 +690,30 @@ function Nudge({ children }: { children: ReactNode }) {
 /**
  * What Hint brought, in a region that is there before it, so the hint is read
  * when it arrives (#408). Empty, it is lifted out of the column so it adds no
- * gap there; it stays in the accessibility tree all the same.
+ * gap there (`gone`); it stays in the accessibility tree all the same.
  */
 function Hint({ run }: { run: LessonRun }) {
   const { t } = useTranslation('chapter')
   return (
-    <div role="status" aria-live="polite" data-stage-hint className="empty:absolute">
-      {run.hint && <Nudge>{run.hint.hint ?? t('stage.noHint')}</Nudge>}
-      {run.hintFailed && !run.hint && (
-        <p role="alert" className={cn('m-0 text-[13px]', bodyOnSky)}>
-          {t('stage.hintFailed')}
-        </p>
-      )}
-    </div>
+    <MotionUnfold open={Boolean(run.hint) || run.hintFailed} role="reply" gone>
+      <div role="status" aria-live="polite" data-stage-hint>
+        {run.hint && <Nudge>{run.hint.hint ?? t('stage.noHint')}</Nudge>}
+        {run.hintFailed && !run.hint && (
+          <p role="alert" className={cn('m-0 text-[13px]', bodyOnSky)}>
+            {t('stage.hintFailed')}
+          </p>
+        )}
+      </div>
+    </MotionUnfold>
   )
 }
 
 function Feedback({ run, anchor }: { run: LessonRun; anchor?: Ref<HTMLDivElement> }) {
   const { t } = useTranslation('chapter')
   const feedback = run.feedback
+  const said = Boolean(feedback) || run.checkFailed || Boolean(run.trouble && !run.trouble.inQuiz)
   return (
+    <MotionUnfold open={said} role="reply">
     <div ref={anchor} role="status" aria-live="polite" data-stage-feedback={feedback ? (feedback.correct ? 'correct' : 'wrong') : undefined}>
       {feedback && (
         <FeedbackCard correct={feedback.correct} feedback={feedback.feedback} explanation={feedback.explanation}>
@@ -670,6 +735,7 @@ function Feedback({ run, anchor }: { run: LessonRun; anchor?: Ref<HTMLDivElement
         </p>
       )}
     </div>
+    </MotionUnfold>
   )
 }
 
@@ -697,10 +763,22 @@ function ActionRow({ run, side }: { run: LessonRun; side: boolean }) {
       ? { label: t('quiz.offer.action'), onClick: run.startQuiz, disabled: run.checking, offer: true }
       : { label: t('stage.skip'), onClick: run.skip, disabled: run.checking, offer: false }
 
+  const plain = secondary && (
+    <Button
+      variant="onSkyPlain"
+      onClick={secondary.onClick}
+      disabled={secondary.disabled}
+      aria-describedby={secondary.offer ? 'stage-quiz-offer' : undefined}
+      data-quiz-start={secondary.offer || undefined}
+    >
+      <MotionLabel id={secondary.label}>{secondary.label}</MotionLabel>
+    </Button>
+  )
+
   const row = (
     <div
       data-stage-actions
-      className={cn('flex', side ? 'items-center gap-5' : 'flex-col items-center gap-1')}
+      className={cn('flex', side ? 'items-center gap-5' : 'w-full flex-col items-center gap-1')}
     >
       <Button
         lift
@@ -712,18 +790,15 @@ function ActionRow({ run, side }: { run: LessonRun; side: boolean }) {
         disabled={primary.disabled}
         style={side ? { minWidth: 200 } : undefined}
       >
-        {primary.label}
+        <MotionLabel id={primary.label}>{primary.label}</MotionLabel>
       </Button>
-      {secondary && (
-        <Button
-          variant="onSkyPlain"
-          onClick={secondary.onClick}
-          disabled={secondary.disabled}
-          aria-describedby={secondary.offer ? 'stage-quiz-offer' : undefined}
-          data-quiz-start={secondary.offer || undefined}
-        >
-          {secondary.label}
-        </Button>
+      {/* Beside the lit button it comes and goes in its place; under it, on a phone, room is made, and the lit button moves with it. */}
+      {side ? (
+        plain && <MotionFade name="plain">{plain}</MotionFade>
+      ) : (
+        <MotionUnfold open={Boolean(plain)} role="control" gone>
+          {plain}
+        </MotionUnfold>
       )}
       {side && !feedback && run.hintOffered && (
         <>
@@ -733,12 +808,15 @@ function ActionRow({ run, side }: { run: LessonRun; side: boolean }) {
       )}
     </div>
   )
-  if (!secondary?.offer) return row
   return (
     <div className={cn('flex flex-col gap-2', !side && 'items-center')}>
-      <p id="stage-quiz-offer" data-quiz-offer className={cn('m-0 text-[15px]', bodyOnSky, !side && 'text-center')}>
-        {t('quiz.offer.body')}
-      </p>
+      <MotionUnfold open={Boolean(secondary?.offer)} role="control" gone>
+        {secondary?.offer && (
+          <p id="stage-quiz-offer" data-quiz-offer className={cn('m-0 text-[15px]', bodyOnSky, !side && 'text-center')}>
+            {t('quiz.offer.body')}
+          </p>
+        )}
+      </MotionUnfold>
       {row}
     </div>
   )
@@ -855,11 +933,14 @@ function LessonDone({
   lesson,
   unitId,
   chapter,
+  doneBefore,
   testedOut,
 }: {
   lesson: PracticeLesson
   unitId: string
   chapter: Chapter | null
+  /** Lessons done when this one began, if the chapter was read then. */
+  doneBefore?: number
   testedOut: boolean
 }) {
   const { t } = useTranslation('chapter')
@@ -873,12 +954,14 @@ function LessonDone({
     ? chapter.done + (chapter.lessons.some((item) => item.id === lesson.id && !item.extension && item.status !== 'completed') ? 1 : 0)
     : 0
   const allDone = chapter ? chapter.total > 0 && done >= chapter.total : false
+  const share = chapter?.total ? done / chapter.total : 0
+  const starProgress = useRising(share, chapter?.total && doneBefore !== undefined ? doneBefore / chapter.total : share)
 
   return (
     <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-6">
       <section aria-labelledby="stage-done-title" data-stage-done className="flex max-w-[520px] flex-col items-center gap-4 text-center">
         {chapter && (
-          <StarGlyph state="in_progress" size={96} progress={chapter.total ? done / chapter.total : 0} />
+          <StarGlyph state="in_progress" size={96} progress={starProgress} />
         )}
         {/* Finishing is the fourth of the marmot's moments, and the chapter
           * page already draws exactly this pair a level up: at the telescope
@@ -998,6 +1081,7 @@ export function StarQuizStage({ unitId }: { unitId: string | undefined }) {
       <div className="flex min-h-0 flex-1 flex-col">
         <StageWithAsk subjectId={chapter?.subjectId ?? ''} off={t('quiz.askOff')}>
           <StarQuizStrip run={run} chapter={chapter} starPath={starPath} side={side} />
+          <StageShow view={run.starTrouble ? 'trouble' : stageView(run)}>
           {run.finished ? (
             <StarQuizPassed chapter={chapter} starPath={starPath} mistakes={run.passedMistakes ?? 0} />
           ) : run.starTrouble ? (
@@ -1014,6 +1098,7 @@ export function StarQuizStage({ unitId }: { unitId: string | undefined }) {
           ) : challenge ? (
             <Exercise run={run} challenge={challenge} side={side} arrived={arrived} />
           ) : null}
+          </StageShow>
         </StageWithAsk>
       </div>
     </AppLayout>
@@ -1024,6 +1109,7 @@ export function StarQuizStage({ unitId }: { unitId: string | undefined }) {
 function StarQuizStrip({ run, chapter, starPath, side }: { run: StarQuizRun; chapter: Chapter | null; starPath: string; side: boolean }) {
   const { t } = useTranslation('chapter')
   const title = chapter?.title ?? ''
+  const halo = run.quiz !== null && run.count > 0
   const where = [
     t('starQuiz.label'),
     run.count > 0 && run.quiz ? t('stage.questionOf', { question: run.position, questions: run.count }) : null,
@@ -1040,12 +1126,19 @@ function StarQuizStrip({ run, chapter, starPath, side }: { run: StarQuizRun; cha
           </span>
         )}
       </Link>
-      <div className={cn('flex min-w-0 items-center', side ? 'flex-row gap-3.5' : 'flex-col gap-1')}>
+      {/* As high with the halo as without it: the stage under it does not move as the paper comes or is over. */}
+      <div className={cn('flex min-w-0 items-center justify-center', side ? 'flex-row gap-3.5' : 'flex-col gap-1')} style={{ minHeight: side ? 64 : 48 + 4 + 18 }}>
         <h1 className="sr-only">{t('starQuiz.heading', { star: title })}</h1>
-        {run.quiz && run.count > 0 && <StarQuizHalo run={run} size={side ? 64 : 48} />}
-        <p className="t-meta m-0 truncate font-semibold">
-          <Numerals>{where}</Numerals>
-        </p>
+        {halo && (
+          <MotionFade name="halo" className="flex">
+            <StarQuizHalo run={run} size={side ? 64 : 48} />
+          </MotionFade>
+        )}
+        <MotionGlide id={String(halo)} role="heading" className="min-w-0">
+          <p className="t-meta m-0 truncate font-semibold">
+            <Numerals moving>{where}</Numerals>
+          </p>
+        </MotionGlide>
       </div>
       <div className="justify-self-end">{run.quiz && <Hearts left={run.quiz.hearts} total={run.quiz.total} />}</div>
     </div>
@@ -1094,11 +1187,24 @@ export function StarQuizHalo({ run, size }: { run: StarQuizRun; size: number }) 
             strokeDashoffset={-(index * (round / count) + gap / 2)}
           />
         ))}
+        {/* The gold runs along an arc as it is answered right, over the dark one (chapter.css). */}
+        {Array.from({ length: count }, (_, index) => (
+          <circle
+            key={`gold-${index}`}
+            data-arc-gold={index < right ? 'full' : 'none'}
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            strokeWidth={stroke}
+            strokeDasharray={index < right ? `${arc} ${round - arc}` : `0.01 ${round - 0.01}`}
+            strokeDashoffset={-(index * (round / count) + gap / 2)}
+          />
+        ))}
       </svg>
       {/* The star it lights: dark and ringed in gold until every arc is lit. */}
       <span
         data-star-quiz-star={right >= count && count > 0 ? 'lit' : 'dark'}
-        className="rounded-full border-2 border-solid border-lit"
+        className="rounded-full border-2 border-solid border-lit transition-[background-color] duration-[var(--motion-panel)] motion-reduce:transition-none"
         style={{
           width: Math.round(size * 0.42),
           height: Math.round(size * 0.42),
