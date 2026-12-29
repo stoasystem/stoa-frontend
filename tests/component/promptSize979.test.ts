@@ -63,16 +63,16 @@ describe('three sizes', () => {
     })
   })
 
-  // #979 review: a formula breaks only at a relation or operator of its own; a root or a group in
-  // \left(\right) is one piece. Measured on a 320 px phone (288 px of column): this root is 497 px at
-  // the large size and 327 px between, 248 px at reading size.
-  it('sets a question no larger than its widest unbreakable piece of formula fits on a narrow phone', () => {
+  // #979 review: a formula in a question never breaks (`BankText`, #732), so the whole of it must fit the
+  // column. On the question page at 320 px (288 px of column): this one is 569 px large, about 283 at
+  // reading size; the browser test `tests/e2e-dist/promptSize979.spec.ts` checks the sizes chosen.
+  it('sets a question no larger than its widest formula fits on a narrow phone, a formula being one line', () => {
+    expect(promptSize('Solve $3 \\cdot (2x - 5) + 4 \\cdot (x + 1) = 7 \\cdot x - 2$.')).toBe('long')
+    expect(promptSize('Berechne $(2x - 3)^2 - (x + 1)(x - 1)$.')).toBe('long')
     expect(promptSize('Vereinfache $\\sqrt{x^2 + 2xy + y^2 + 4x + 4y + 4}$.')).toBe('long')
     expect(promptSize('Berechne $\\sqrt{a^2 + b^2 + c^2 + d^2}$.')).toBe('medium')
-    expect(promptSize('Vereinfache $\\left(x^2 + 2xy + y^2 + 4x + 4y + 4\\right)$.')).toBe('long')
-    // Pieces that break: operators at the top, and a fraction set small inline, stay large.
+    // An inline fraction is set small: about half its wider line.
     expect(promptSize('Löse $\\frac{x^2 - 9}{x + 3} = 2x$.')).toBe('short')
-    expect(promptSize('Berechne $(2x - 3)^2 - (x + 1)(x - 1)$.')).toBe('short')
     expect(promptSize('Was ist $\\sqrt{49}$?')).toBe('short')
   })
 

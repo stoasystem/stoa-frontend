@@ -48,18 +48,15 @@ export function visibleLength(prompt: string): number {
 }
 
 /**
- * Up to this many characters of one unbreakable piece of formula, the large
- * size; up to `PIECE_MEDIUM`, the size between. A formula breaks only after a
- * relation or operator of its own, never inside a root, a group or
- * `\left(...\right)`; on a 320 px phone (288 px of column) such a piece is
- * about 29 px a character large, 19 between and 15 at reading size (#979 review).
+ * Up to this many characters of one formula, the large size; up to
+ * `FORMULA_MEDIUM`, the size between. A formula in a question never breaks
+ * (`BankText` keeps it on one line and scrolls it, #732), so the whole of it
+ * must stand in the column. Measured on the question page (#979 review): about
+ * 26 px a character large, 19.5 between and 13 at reading size, against 288 px
+ * of column on a 320 px phone.
  */
-export const PIECE_SHORT = 9
-export const PIECE_MEDIUM = 15
-
-/** Where a formula may break: after these, at its top level. */
-const BREAK_CHARS = new Set(['+', '-', '=', '<', '>'])
-const BREAK_COMMANDS = new Set(['cdot', 'times', 'pm', 'mp', 'div', 'le', 'leq', 'ge', 'geq', 'ne', 'neq', 'lt', 'gt', 'approx', 'to', 'rightarrow'])
+export const FORMULA_SHORT = 10
+export const FORMULA_MEDIUM = 14
 
 /** The group `{...}` starting at `at`, and where it ends; a lone character without braces. */
 function group(tex: string, at: number): [string, number] {
@@ -74,45 +71,17 @@ function group(tex: string, at: number): [string, number] {
   return [tex.slice(at + 1), tex.length]
 }
 
-/** A piece's width in characters: an inline fraction is set small, about half its wider line. */
-function pieceLength(piece: string): number {
-  let length = formulaLength(piece)
+/** How wide a formula is drawn, in characters: an inline fraction is set small, about half its wider line. */
+export function formulaWidth(tex: string): number {
+  let length = formulaLength(tex)
   const frac = /\\[dt]?frac(?![a-zA-Z])/g
-  for (let match = frac.exec(piece); match; match = frac.exec(piece)) {
-    const [top, afterTop] = group(piece, match.index + match[0].length)
-    const [bottom] = group(piece, afterTop)
+  for (let match = frac.exec(tex); match; match = frac.exec(tex)) {
+    const [top, afterTop] = group(tex, match.index + match[0].length)
+    const [bottom] = group(tex, afterTop)
     const [a, b] = [formulaLength(top), formulaLength(bottom)]
     length += Math.max(a, b) * (match[0] === '\\dfrac' ? 1 : 0.5) - a - b
   }
   return length
-}
-
-/** The widest piece of a formula that cannot break across lines, in characters. */
-export function widestPiece(tex: string): number {
-  const pieces: string[] = []
-  let depth = 0
-  let start = 0
-  for (let at = 0; at < tex.length; at += 1) {
-    const char = tex[at]
-    if (char === '\\') {
-      const name = /^[a-zA-Z]+/.exec(tex.slice(at + 1))?.[0] ?? tex[at + 1] ?? ''
-      if (name === 'left') depth += 1
-      else if (name === 'right') depth -= 1
-      const end = at + name.length
-      if (depth === 0 && BREAK_COMMANDS.has(name)) {
-        pieces.push(tex.slice(start, end + 1))
-        start = end + 1
-      }
-      at = end
-    } else if (char === '{') depth += 1
-    else if (char === '}') depth -= 1
-    else if (depth === 0 && BREAK_CHARS.has(char)) {
-      pieces.push(tex.slice(start, at + 1))
-      start = at + 1
-    }
-  }
-  pieces.push(tex.slice(start))
-  return Math.max(0, ...pieces.map(pieceLength))
 }
 
 const STEPS: PromptSize[] = ['short', 'medium', 'long']
@@ -120,9 +89,9 @@ const STEPS: PromptSize[] = ['short', 'medium', 'long']
 export function promptSize(prompt: string): PromptSize {
   const length = visibleLength(prompt.trim())
   const byLength = length <= SHORT_PROMPT ? 0 : length <= MEDIUM_PROMPT ? 1 : 2
-  // A formula does not wrap inside a piece: the question is set no larger than its widest piece fits.
+  // A formula does not wrap: the question is set no larger than its widest formula fits.
   const formulas = parseSegments(prompt).filter((segment) => segment.type !== 'text')
-  const widest = Math.max(0, ...formulas.map((segment) => widestPiece(segment.value)))
-  const byPiece = widest <= PIECE_SHORT ? 0 : widest <= PIECE_MEDIUM ? 1 : 2
-  return STEPS[Math.max(byLength, byPiece)]
+  const widest = Math.max(0, ...formulas.map((segment) => formulaWidth(segment.value)))
+  const byFormula = widest <= FORMULA_SHORT ? 0 : widest <= FORMULA_MEDIUM ? 1 : 2
+  return STEPS[Math.max(byLength, byFormula)]
 }
