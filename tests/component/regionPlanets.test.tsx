@@ -10,6 +10,7 @@ import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { ConstellationTree, TREE } from '@/features/starmap/components/ConstellationTree'
 import { allRegions, regionsInOrder, SUBJECT_CYCLE } from '@/features/starmap/constellation/regions'
 import { projectStarMap } from '@/features/starmap/readModelSource'
+import { bodyShare, ringStroke } from '@/features/starmap/junior/juniorBody'
 import { ENGLISH_PLANETS } from '@/features/starmap/regionPlanet/englishPlanets'
 import { GERMAN_PLANETS } from '@/features/starmap/regionPlanet/germanPlanets'
 import { MATH_PLANETS } from '@/features/starmap/regionPlanet/mathPlanets'
@@ -60,7 +61,7 @@ describe('the constellations’ planets', () => {
     }
   })
 
-  it('keeps free moons clear of the progress ring and the number, and everything in the picture', () => {
+  it('keeps free moons clear of the progress ring, the number and the tick, and everything in the picture', () => {
     // The progress ring's outer edge round the smallest planet, in the picture's units.
     const unit = TREE.phone.planet[0] / 40
     const progress = (TREE.phone.planet[0] + TREE.orbit + TREE.ring / 2) / unit
@@ -74,11 +75,32 @@ describe('the constellations’ planets', () => {
         if (moon.getAttribute('data-planet-moon') !== 'free') continue
         free += 1
         expect(Math.hypot(x, y) - MOON.r, id).toBeGreaterThan(progress)
-        expect(x < 0 && y < 0, `${id}: the number is at the upper left`).toBe(false)
+        // The number at the upper left, as `ConstellationTree` sets it on the smallest planet, in the fog.
+        const r = TREE.phone.planet[0] * TREE.fogScale
+        const [left, top] = [0.05, -0.2].map((over) => (-r - TREE.orbit - TREE.number * over) / (r / 40))
+        expect(Math.hypot(x - left, y - top) - MOON.r, `${id}: the number`).toBeGreaterThan(TREE.number / 2 / (r / 40))
+        // The tick on the upper right of the primary tier's ring, 24 px across, on the smallest learned planet.
+        const least = 20.5
+        const px = (least * bodyShare(id, 'learned', least, true)) / 40
+        expect(Math.hypot(x - (least * Math.SQRT1_2) / px, y + (least * Math.SQRT1_2) / px) - MOON.r, `${id}: the tick`).toBeGreaterThan(12 / px)
       }
       unmount()
     }
     expect(free).toBeGreaterThan(0)
+  })
+
+  it('keeps rings, and a moon that rides one, inside the primary tier’s progress ring', () => {
+    expect(ringReach('physics-throws-orbits')).toBe(63 + MOON.r)
+    // The radii of the learned and the current one, on a wide screen and on a phone.
+    for (const [role, r] of [['learned', 55], ['current', 117], ['learned', 28], ['current', 55]] as const) {
+      for (const id of IDS) {
+        const share = bodyShare(id, role, r, true)
+        if (ringReach(id) > 40) expect((ringReach(id) * r * share) / 40, `${id}, ${role}, ${r}`).toBeLessThanOrEqual(r - ringStroke(role) + 1e-6)
+        else expect(share, id).toBe(bodyShare('math-solids', role, r, true))
+        // Not needlessly small: Saturn's rings took 0.78 before.
+        if (r > 100 && id !== 'physics-throws-orbits') expect(share, id).toBeGreaterThanOrEqual(0.74 * 0.78)
+      }
+    }
   })
 
   it('keeps clip paths apart when two of the same planet share a page', () => {

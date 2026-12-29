@@ -13,11 +13,11 @@ export const PHYSICS_PLANETS: Record<string, RegionPlanetArt> = {
   'physics-forces': {
     base: '#7E9AA0',
     moons: [
-      { angle: 161.6, color: '#E0B878' },
-      { angle: -18.4, color: '#E0B878' },
+      { angle: 172, color: '#E0B878' },
+      { angle: -8, color: '#E0B878' },
     ],
     surface: (
-      <Turn by={-20}>
+      <Turn by={-10}>
         <Band y={-5} h={10} fill="#E3E9E4" />
         <Band y={-26} h={6} fill="#5B777E" />
         <Band y={20} h={6} fill="#5B777E" />

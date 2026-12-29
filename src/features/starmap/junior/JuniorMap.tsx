@@ -27,6 +27,7 @@ import type { PlanetBody } from '@/features/solarSystem/planetArt'
 import { subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import { regionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import { useMapExtras } from '@/features/starmap/fold/mapExtras'
+import { bodyShare, ringStroke } from '@/features/starmap/junior/juniorBody'
 import { JUNIOR_MAP_PHONE_BELOW, nameRooms, planJuniorMap, type NameSize } from '@/features/starmap/junior/juniorMapLayout'
 import { juniorPath, type JuniorStop } from '@/features/starmap/junior/juniorPath'
 import { useJuniorLight } from '@/features/starmap/junior/useJuniorLight'
@@ -36,7 +37,6 @@ import { usePlanetGlow } from '@/features/starmap/lighting/usePlanetGlow'
 import { shortNameOf, subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { HORIZON, horizonCircle } from '@/features/starmap/render/constellations'
-import { ringReach } from '@/features/starmap/regionPlanet/regionPlanetArt'
 import { RegionPlanetGlyph } from '@/features/starmap/regionPlanet/RegionPlanetGlyph'
 import { ReviewReminderCorner } from '@/features/starmap/reviewReminder/ReviewReminderMurmi'
 import { mostDueStar } from '@/features/starmap/reviewReminder/reviewReminder'
@@ -271,16 +271,8 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
 
 const lineOf = (points: readonly { x: number; y: number }[]) => points.map(({ x, y }, i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')
 
-/** The planet across, of its progress ring; with no ring to leave room for, more. */
-const BODY_SHARE = { learned: 0.7, current: 0.74, next: 0.84 } as const
 /** `RegionPlanetGlyph` draws a body of 40 in a box of 144. */
 const GLYPH_OF_BODY = 1.8
-/**
- * A planet's own rings stay inside the progress ring: this far out in its picture, however far they reach,
- * the planet never below `least`. A moon stands outside the progress ring, as on the whole map.
- */
-const RINGED = { within: 49.5, least: 0.78 } as const
-const ringedShare = (regionId: string) => Math.min(1, Math.max(RINGED.least, RINGED.within / ringReach(regionId)))
 
 function Stop({
   stop,
@@ -301,9 +293,9 @@ function Stop({
   const done = state === 'done'
   const { x, y, r } = placed
   const size = 2 * r
-  const glyph = size * BODY_SHARE[role] * GLYPH_OF_BODY * ringedShare(regionId)
-  const stroke = role === 'current' ? 9 : 5
+  const stroke = ringStroke(role)
   const ring = role !== 'next' || lit > 0
+  const glyph = size * bodyShare(regionId, role, r, ring) * GLYPH_OF_BODY
   const said = done ? 'junior.learned' : role === 'current' ? 'junior.current' : gap ? 'junior.again' : lit > 0 ? 'junior.started' : 'junior.ahead'
   return (
     <li className="absolute" style={{ left: x, top: y - r }}>

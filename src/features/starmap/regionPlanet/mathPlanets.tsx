@@ -91,7 +91,7 @@ export const MATH_PLANETS: Record<string, RegionPlanetArt> = {
   // Forests, and a moon.
   'math-angles-area': {
     base: '#8FAA5C',
-    moons: [{ angle: -39.2, color: '#D9D2BE' }],
+    moons: [{ angle: 39.2, color: '#D9D2BE' }],
     surface: (
       <g fill="#4F7341">
         <path d="M-40,-20C-28,-34 -10,-30 -8,-18C-6,-8 -18,-8 -20,2C-22,10 -36,8 -42,0Z" />
