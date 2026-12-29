@@ -13,6 +13,18 @@
  *
  * `readModelSource.tsx` hands its projection over when it is evaluated, so a
  * page or a test that imported it already finds it here at once.
+ *
+ * Every page that draws the map imports `readModelSource.tsx` as well, so a
+ * failure to fetch it is that page's failure too, and lazyPage reloads the tab
+ * once (#447; tests/e2e-dist/chunkFailure.spec.ts). Should a sky still be
+ * shown without its projection, it is a sky that could not be read, and "Try
+ * again" cannot simply import it again: Chromium keeps a failed import for the
+ * rest of the document and answers it without asking the network, and the
+ * projection's chunk imports five more of its own, any of which may be the
+ * one that failed. So "Try again" reloads the tab by chunkReload.ts's rules -
+ * once, online, while the reader is still where they asked - and only where
+ * those rules reload nothing (the document a reload just made, or a failure
+ * Vite did not announce) imports in place again.
  * tests/component/firstScreenChunks415.test.ts holds that the constellation
  * modules stay out of the first screen.
  */
@@ -33,6 +45,7 @@ import { useAuthStore } from '@/store/authStore'
 import type { KnowledgeMapResponse } from '@/types/practice'
 import { activeLanguage } from '@/i18n/languages'
 import { readCachedSky, writeCachedSky } from '@/lib/skyCache'
+import { reloadForFailedPage } from '@/app/chunkReload'
 
 /** `projectStarMap` of `readModelSource.tsx`. */
 export type ProjectStarMap = (
@@ -44,6 +57,8 @@ export type ProjectStarMap = (
 
 let projector: ProjectStarMap | null = null
 let loading: Promise<unknown> | null = null
+/** Why the last load failed, until one succeeds. */
+let lastFailure: unknown = null
 const waiting = new Set<() => void>()
 
 /** Called by `readModelSource.tsx` when it is evaluated. */
@@ -59,12 +74,32 @@ export function provideProjection(project: ProjectStarMap) {
  */
 export function loadProjection(): Promise<unknown> {
   if (projector) return Promise.resolve()
-  loading ??= import('@/features/starmap/readModelSource').catch((error: unknown) => {
-    // A failed chunk is asked for again by the next caller, not remembered.
-    loading = null
-    throw error
-  })
+  loading ??= import('@/features/starmap/readModelSource').then(
+    () => {
+      lastFailure = null
+    },
+    (error: unknown) => {
+      // A failed chunk is asked for again by the next caller, not remembered.
+      loading = null
+      lastFailure = error
+      throw error
+    },
+  )
   return loading
+}
+
+/**
+ * "Try again" after the projection failed: the tab reloads if chunkReload.ts
+ * says a reload may cure it, and the promise then never settles, so the map
+ * keeps waiting for the new document. Otherwise it is loaded again in place.
+ */
+export async function retryProjection(): Promise<unknown> {
+  if (projector) return
+  const failure = lastFailure
+  if (failure !== null && (await reloadForFailedPage(failure, window.location.pathname)) === 'reloading') {
+    return new Promise(() => {})
+  }
+  return loadProjection()
 }
 
 function useProjection(): ProjectStarMap | null {
@@ -219,7 +254,7 @@ function ReadModelSource({ children }: { children: ReactNode }) {
       retry: () => {
         if (!project) {
           setProjectionFailed(false)
-          loadProjection().catch(() => setProjectionFailed(true))
+          retryProjection().catch(() => setProjectionFailed(true))
         }
         void refetch()
       },

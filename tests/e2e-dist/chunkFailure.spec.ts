@@ -420,3 +420,26 @@ test("a browser that wrongly says it is offline shows the page's error after a w
   await expect(page.getByRole('heading', MAP_HEADING)).toBeVisible()
   expect(documents()).toBe(1)
 })
+
+// The constellation layout loads apart from the first screen (#984). Every page
+// that draws the map imports it too, so a failure is the page's failure and
+// reloads the tab once, as above; Chromium would answer the same import from
+// the failed one for the rest of the document (#447). The map's own "Try
+// again", for a sky whose layout failed, reloads by the same rules
+// (readModelSourceProvider.tsx; tests/component/projectionRetry984.test.ts).
+for (const chunk of ['readModelSource', 'layoutConstellationSky']) {
+  test(`a constellation layout whose chunk (${chunk}) failed once comes back after one reload`, async ({ page, backend }) => {
+    new StudentWorld(backend).install()
+    const documents = documentLoads(page)
+    let failures = 1
+    const refused = await refuse(page, chunk, () => failures-- > 0)
+
+    await signInAsStudent(page)
+    await page.getByRole('link', { name: /^Mathematics, / }).click()
+    await expect(page.getByRole('heading', { name: 'Mathematics', level: 1 })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Star map: Mathematics' })).toBeVisible()
+    await expect(page.getByText('Your star map didn’t load')).toHaveCount(0)
+    expect(refused).toHaveLength(1)
+    expect(documents(), 'the sign-in page, then the one reload').toBe(2)
+  })
+}
