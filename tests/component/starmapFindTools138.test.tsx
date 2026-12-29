@@ -200,11 +200,13 @@ describe('StarMapView 的右上角与读屏列表', () => {
 
   it('德语页的读屏星座列表只列德语的星座区', async () => {
     await i18n.changeLanguage('de')
-    const { container, map } = showView('german', 'de')
-    const listed = [...container.querySelectorAll<HTMLElement>('nav li[data-nebula]')].map((li) => li.dataset.nebula!)
+    const { container } = showView('german', 'de')
+    // Over the whole view the tree is the list (#976): the sky's own links are not under it.
+    expect(container.querySelector('nav li[data-nebula]')).toBeNull()
+    const listed = [...container.querySelectorAll<HTMLElement>('[data-tree-node]:not([data-motion-copy] *)')].map((node) => node.dataset.treeNode!)
     expect(listed.length).toBeGreaterThan(0)
-    const subjectOf = new Map(map.nebulae.map((n) => [n.topicId, n.subjectId]))
-    expect(listed.every((id) => subjectOf.get(id) === 'german')).toBe(true)
+    const german = new Set(regionsOf('german').map((region) => region.regionId))
+    expect(listed.every((id) => german.has(id))).toBe(true)
   })
 
   it('搜索选中一项经 StarMapView 的 onJump 交出去', () => {
