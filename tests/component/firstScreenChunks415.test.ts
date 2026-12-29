@@ -20,7 +20,7 @@
  * icons in the UI kit's chunk.
  */
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -80,5 +80,40 @@ describe('the first screen of a production build', () => {
       .filter((candidate) => candidate.notImported.length > 0)
       .map(({ name, notImported }) => ({ chunk: name, notImported }))
     expect(carried).toEqual([])
+  })
+
+  // #985: the start-up code is asked for while the release is checked, and
+  // the page is not blank meanwhile.
+  describe('its index.html', () => {
+    const html = () => readFileSync(path.join(scratch, 'dist', 'index.html'), 'utf8')
+    const linked = (fileName: string) =>
+      new RegExp(`<(?:script type="module" crossorigin src|link rel="modulepreload" crossorigin href)="/${fileName}"`).test(html())
+
+    it('asks for every first-screen chunk at once, the ones the entry imports on demand too', () => {
+      const missing = report
+        .filter((candidate) => candidate.firstScreen && existsSync(path.join(scratch, 'dist', candidate.fileName)))
+        .filter((candidate) => !linked(candidate.fileName))
+        .map((candidate) => candidate.name)
+      expect(missing).toEqual([])
+      expect(linked(chunk('App')!.fileName)).toBe(true)
+    })
+
+    it('leaves the other languages and later pages to be asked for when needed', () => {
+      for (const name of ['de', 'fr', 'it', 'EntryPage', 'katexLoader']) {
+        expect(linked(chunk(name)!.fileName), name).toBe(false)
+      }
+    })
+
+    it('shows a placeholder in #root until the application draws', () => {
+      expect(html()).toMatch(/<div id="root"><div class="stoa-boot" aria-hidden="true">/)
+    })
+
+    it('preloads only the latin subset of Nunito, under a name made from its content', () => {
+      const fonts = [...html().matchAll(/<link rel="preload" href="([^"]+)" as="font"/g)].map(([, href]) => href)
+      expect(fonts).toHaveLength(1)
+      expect(fonts[0]).toMatch(/^\/assets\/nunito-latin-[\w-]{8}\.woff2$/)
+      expect(existsSync(path.join(scratch, 'dist', fonts[0]))).toBe(true)
+      expect(existsSync(path.join(scratch, 'dist', 'fonts'))).toBe(false)
+    })
   })
 })
