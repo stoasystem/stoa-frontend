@@ -67,6 +67,11 @@ const ITALIAN_FORMAL: RegExp[] = [
   /(?<!\p{L})(Veda|Indichi|Riprovi|riprovi|Scriva|scriva|Inserisca|inserisca|Attenda|attenda|Chieda|chieda|Clicchi|clicchi|Prema|prema|Verifichi|verifichi|Controlli la|controlli la|rivolga)(?!\p{L})/u,
   // "contatti" is also "contacts" ("i contatti di un genitore"): only with someone to contact after it.
   /(?<!\p{L})(Contatti|contatti) (STOA|l’|l'|il|la|lo|ci|un|una)(?!\p{L})/u,
+  // More formal imperatives (#988 review): "Aggiunga", "(Ne / La) scelga", "la descriva".
+  /(?<!\p{L})(Aggiunga|aggiunga|Scelga|scelga|Descriva|la descriva|lo descriva)(?!\p{L})/u,
+  // "provi" and "invii" are also the tu present ("se provi", "se invii"), and "Invii" a noun ("Invii
+  // effettuati"): only where they can be nothing else.
+  /(?<!\p{L})(Provi con|Provi a|Provi di nuovo|e poi invii)(?!\p{L})/u,
 ]
 const isItalianFormal = (text: string) => ITALIAN_FORMAL.some((pattern) => pattern.test(text))
 
@@ -208,6 +213,11 @@ describe('the rule itself', () => {
       'Per risolvere, scriva a STOA.',
       'Per rinnovarlo, contatti STOA.',
       'Indichi questo numero quando chiede il collegamento.',
+      'Aggiunga qualche parola.',
+      'Questo file è vuoto. Ne scelga un altro.',
+      'Provi con un’altra o con uno screenshot.',
+      'Ne scelga un’altra oppure la descriva a parole.',
+      'La scelga di nuovo e poi invii ancora.',
     ]) {
       expect(isItalianFormal(formal), formal).toBe(true)
     }
@@ -220,6 +230,10 @@ describe('the rule itself', () => {
       'Hai 18 anni o più, quindi i contatti di un genitore sono facoltativi.',
       'Riprova più tardi.',
       'Faro scelto: Pitagora. Il suo percorso ora appare sulla mappa.',
+      'Se provi di nuovo e invii la foto, arriva al tuo insegnante.',
+      'Scegline un’altra oppure descrivila a parole.',
+      'Invii effettuati',
+      'Sceglila di nuovo e poi invia ancora.',
     ]) {
       expect(isItalianFormal(informal), informal).toBe(false)
     }
