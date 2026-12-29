@@ -23,7 +23,7 @@ import { useAskKeyboard } from '@/features/ask/useAskKeyboard'
 import { useAskUsagePeriod } from '@/features/ask/useAskUsagePeriod'
 import { useMediaQuery } from '@/hooks/layout/useMediaQuery'
 import { useCoverShell } from '@/layouts/shellCover'
-import { useMotionSurface } from '@/motion'
+import { MotionAside, MotionWidth, useMotionSurface } from '@/motion'
 import { useAskStore } from '@/store/askStore'
 import { useVoiceQuestionInput } from '@/hooks/student/useVoiceQuestionInput'
 
@@ -38,7 +38,7 @@ export const STAGE_SIDE_QUERY = '(min-width: 1024px)'
 const DOCKED = '[data-composer-place], [data-ask-docked] [data-composer]'
 
 /** The tab on the stage's edge, or its place while the panel is open; about as high as the tab is. */
-const EDGE = '[data-ask-handle], [data-ask-edge-place]'
+const EDGE = '[data-ask-handle]:not([data-motion-copy] *), [data-ask-edge-place]'
 const EDGE_HEIGHT = 112
 
 const NOT_STUCK: StuckCue = { wrong: false, waiting: null }
@@ -181,8 +181,9 @@ export function StageWithAsk({
     // (not on arrival): into Ask's own. The cursor stays where it was in the text.
     const now = closed ? docked.current : opened ? surface.current : null
     const field = now?.querySelector<HTMLTextAreaElement>('[data-composer-field]')
-    if (field) focusFieldAt(field, cursor.current)
-  }, [open, off])
+    // On a wide screen it is still on its way up from the lower edge: nothing scrolls to meet it.
+    if (field) focusFieldAt(field, cursor.current, side ? { preventScroll: true } : undefined)
+  }, [open, off, side])
 
   const setQuote = useAskQuoteStore((state) => state.setQuote)
   // A quote belongs to where it was taken from (#263): leaving the exercise --
@@ -265,7 +266,13 @@ export function StageWithAsk({
 
   return (
     <div ref={host} data-stage-host data-ask-guide={tipShown ? (side ? 'edge' : 'docked') : undefined} className="relative flex min-h-0 flex-1 overflow-hidden">
-      <div
+      {/* The exercise moves over as the panel comes, laid out anew on the way: one of it, never cut. */}
+      <MotionWidth
+        id={side && open ? 'beside' : 'whole'}
+        back={!open}
+        foot="[data-ask-docked]"
+        over="[data-stage-action-bar]"
+        heavy="[data-stage-center] > *"
         ref={page}
         data-surface="sky"
         data-stage-page
@@ -343,13 +350,15 @@ export function StageWithAsk({
             </div>
           </div>
         )}
-      </div>
+      </MotionWidth>
 
       {/* The way into Ask on a wide screen while it is closed: a tab on the stage's right edge. */}
-      {side && !open && !off && (
+      {side && (
         <div className="absolute top-1/2 right-0 z-10 flex -translate-y-1/2 items-center gap-3">
-          {tipShown && <StageAskTipBubble edge place={tipPlace} onDismiss={tip.dismiss} />}
-          <AskReopen edge onOpen={controller.reopen} resuming={controller.conversationId !== null} />
+          {tipShown && !open && !off && <StageAskTipBubble edge place={tipPlace} onDismiss={tip.dismiss} />}
+          <MotionAside away={open || Boolean(off)} role="aside">
+            {!open && !off && <AskReopen edge onOpen={controller.reopen} resuming={controller.conversationId !== null} />}
+          </MotionAside>
         </div>
       )}
 
