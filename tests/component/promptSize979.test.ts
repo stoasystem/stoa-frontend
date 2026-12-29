@@ -63,6 +63,19 @@ describe('three sizes', () => {
     })
   })
 
+  // #979 review: a formula breaks only at a relation or operator of its own; a root or a group in
+  // \left(\right) is one piece. Measured on a 320 px phone (288 px of column): this root is 497 px at
+  // the large size and 327 px between, 248 px at reading size.
+  it('sets a question no larger than its widest unbreakable piece of formula fits on a narrow phone', () => {
+    expect(promptSize('Vereinfache $\\sqrt{x^2 + 2xy + y^2 + 4x + 4y + 4}$.')).toBe('long')
+    expect(promptSize('Berechne $\\sqrt{a^2 + b^2 + c^2 + d^2}$.')).toBe('medium')
+    expect(promptSize('Vereinfache $\\left(x^2 + 2xy + y^2 + 4x + 4y + 4\\right)$.')).toBe('long')
+    // Pieces that break: operators at the top, and a fraction set small inline, stay large.
+    expect(promptSize('Löse $\\frac{x^2 - 9}{x + 3} = 2x$.')).toBe('short')
+    expect(promptSize('Berechne $(2x - 3)^2 - (x + 1)(x - 1)$.')).toBe('short')
+    expect(promptSize('Was ist $\\sqrt{49}$?')).toBe('short')
+  })
+
   it('has a size between in the stylesheet, about 24 px on a phone', () => {
     const css = fs.readFileSync(path.resolve('src/features/chapter/chapter.css'), 'utf8')
     const rule = css.match(/\[data-stage-prompt='medium'\]\s*\{([^}]*)\}/)?.[1] ?? ''
