@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test'
 import type { MockBackend } from './support/backend'
 import { expect, test } from './support/fixtures'
 import { signInAsStudent } from './support/signIn'
+import { stylesheetHolding } from './support/site'
 import { StudentWorld } from './support/student'
 
 /*
@@ -78,9 +79,10 @@ async function onHelp(page: Page, backend: MockBackend) {
 }
 
 const MAP_HEADING = { name: 'Mathematics' }
-// The map's stylesheet (PlanetScreen-*.css) hides each nebula's link until it
-// has focus and places each star's link; without it both show as stray text.
+// The map's stylesheet hides each nebula's link until it has focus and places
+// each star's link; without it both show as stray text. Found by what it holds.
 const STYLED_NEBULA_LINK = 'inset(50%)'
+const mapStylesheet = () => stylesheetHolding('.starmap-nebula-link')
 
 test('formulas whose KaTeX chunk cannot be fetched stay as written, and the tab is never reloaded for them', async ({
   page,
@@ -316,7 +318,7 @@ test('a stylesheet that failed after the reader went back is put back when the m
   await onHelp(page, backend)
   const documents = documentLoads(page)
   const mark = await markDocument(page)
-  const stylesheet = await holdThenFail(page, '**/assets/PlanetScreen-*.css')
+  const stylesheet = await holdThenFail(page, mapStylesheet().pattern)
 
   await page.getByRole('link', { name: 'STOA home' }).click()
   await stylesheet.askedFor
@@ -345,7 +347,7 @@ test('a stylesheet that failed in the document the reload made is put back for t
   new StudentWorld(backend).install()
   const documents = documentLoads(page)
   let blocked = true
-  await page.route('**/assets/PlanetScreen-*.css', (route) =>
+  await page.route(mapStylesheet().pattern, (route) =>
     blocked ? route.abort('internetdisconnected') : route.fallback(),
   )
 
@@ -372,13 +374,13 @@ test('a stylesheet that fails again holds back no page that never failed on it',
   await onHelp(page, backend)
   const documents = documentLoads(page)
   const mark = await markDocument(page)
-  const stylesheet = await holdThenFail(page, '**/assets/PlanetScreen-*.css', { refuseLater: true })
+  const stylesheet = await holdThenFail(page, mapStylesheet().pattern, { refuseLater: true })
 
   await page.getByRole('link', { name: 'STOA home' }).click()
   await stylesheet.askedFor
   await page.goBack()
   await expect(page).toHaveURL('/support')
-  const failed = page.waitForEvent('requestfailed', (request) => /\/assets\/PlanetScreen-/.test(request.url()))
+  const failed = page.waitForEvent('requestfailed', (request) => new URL(request.url()).pathname === mapStylesheet().path)
   stylesheet.release()
   await failed
 

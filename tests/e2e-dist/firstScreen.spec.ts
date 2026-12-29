@@ -3,6 +3,7 @@ import type { MockBackend } from './support/backend'
 import { expect, test } from './support/fixtures'
 import { WEB_ORIGIN } from './support/origins'
 import { signInOnTheMap } from './support/signIn'
+import { stylesheetHolding } from './support/site'
 import { StudentWorld } from './support/student'
 import { ADMIN, signInAt, StaffWorld, TEACHER } from './support/staff'
 
@@ -23,7 +24,7 @@ const WATCH_SKELETON = `
     if (document.querySelector('[data-route-pages] [role=status][aria-label="Loading page"]')) window.__skeletonShown = true
   }).observe(document, { subtree: true, childList: true })
 `
-// The map's own stylesheet (PlanetScreen-*.css) hides each nebula's link until
+// The map's own stylesheet (found by what it holds) hides each nebula's link until
 // it has focus; without it the link shows as stray text. A string, run in the
 // page: the link's clip-path when it first appeared.
 const WATCH_NEBULA_LINK = `
@@ -172,7 +173,7 @@ test("a stylesheet refused while the map's code is loaded ahead reloads the tab 
   const refused: string[] = []
   let refusedOne = () => {}
   const cssRefused = new Promise<void>((resolve) => (refusedOne = resolve))
-  await page.route('**/assets/PlanetScreen-*.css', async (route) => {
+  await page.route(stylesheetHolding('.starmap-nebula-link').pattern, async (route) => {
     if (refused.length > 0) return route.fallback()
     refused.push(new URL(route.request().url()).pathname)
     refusedOne()
@@ -192,7 +193,7 @@ test("a stylesheet refused while the map's code is loaded ahead reloads the tab 
 
 test('a stylesheet slower than /auth/me is waited for: the map is never shown without it', async ({ page, backend }) => {
   await onTheMap(page, backend)
-  await page.route('**/assets/PlanetScreen-*.css', async (route) => {
+  await page.route(stylesheetHolding('.starmap-nebula-link').pattern, async (route) => {
     await pause(3_000)
     return route.fallback()
   })

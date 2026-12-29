@@ -13,6 +13,7 @@
  * authorisation stays the authority on every request.
  */
 import { lazyPage, type LazyPage } from '@/app/router/lazyPage'
+import { StarMapRouteChunk } from '@/pages/map/starMapRouteChunk'
 import type { OnDemandNamespace } from '@/i18n/namespaces'
 import type { UserRole } from '@/types/user'
 
@@ -239,11 +240,12 @@ const UnsubscribePage = lazyPage('UnsubscribePage', () => import('@/pages/notifi
 // Student: the planet redesign (#13), whose map is a star map since #72.
 const MapHomePage = lazyPage('MapHomePage', () => import('@/pages/map/MapPages'))
 // One page for a subject, a nebula and a star: moving between them keeps the map mounted (#134).
-const MapPage = lazyPage('MapPage', () => import('@/pages/map/MapPages'))
+// The map's own route and engine load beside the page, not after it (#984, starMapRouteChunk.ts).
+const MapPage = lazyPage('MapPage', () => import('@/pages/map/MapPages'), { with: [StarMapRouteChunk] })
 const ChapterPage = lazyPage('ChapterPage', () => import('@/pages/chapter/ChapterPages'))
 const LessonStagePage = lazyPage('LessonStagePage', () => import('@/pages/chapter/ChapterPages'))
 const StarQuizPage = lazyPage('StarQuizPage', () => import('@/pages/chapter/ChapterPages'))
-const AskPage = lazyPage('AskPage', () => import('@/pages/ask/AskPage'))
+const AskPage = lazyPage('AskPage', () => import('@/pages/ask/AskPage'), { with: [StarMapRouteChunk] })
 const MePage = lazyPage('MePage', () => import('@/pages/me/MePage'))
 const MeAlbumPage = lazyPage('MeAlbumPage', () => import('@/pages/me/MeAlbumPage'))
 const StudentAssignmentsPage = lazyPage('StudentAssignmentsPage', () => import('@/pages/learning/StudentAssignmentsPage'))
