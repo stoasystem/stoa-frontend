@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Group, Row } from '@/components/base'
+import { LoadError } from '@/components/common/LoadError'
 import { PageContainer } from '@/components/common/PageContainer'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Badge } from '@/components/ui/badge'
@@ -45,9 +46,7 @@ export function AdminEndingUsagePeriodsPage() {
                 {t('usagePeriod.loading')}
               </p>
             ) : endingQuery.isError && !endingQuery.data ? (
-              <p role="alert" className="text-sm text-destructive">
-                {toUserFacingError(endingQuery.error, t('usagePeriod.endingLoadFailed'))}
-              </p>
+              <LoadError message={toUserFacingError(endingQuery.error, t('usagePeriod.endingLoadFailed'))} query={endingQuery} />
             ) : items.length === 0 ? (
               <p className="text-sm">{t('usagePeriod.endingEmpty')}</p>
             ) : (
