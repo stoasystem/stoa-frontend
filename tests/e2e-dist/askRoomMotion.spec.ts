@@ -3,6 +3,7 @@ import { expect, test } from './support/fixtures'
 import { ASK, openTalk, talkOnTheMap, TALK } from './support/askRoom'
 import { boxOf, letGo, step } from './support/bubbles'
 import { HOLDABLE_CLOCK } from './support/clock'
+import type { StudentWorld } from './support/student'
 
 /**
  * Ask over the map, over the whole window and beside the map is one surface that goes from place to place, on the page's
@@ -54,10 +55,12 @@ async function follow(page: Page, to: Box) {
   expect(await leftovers(page)).toEqual([])
 }
 
+let world: StudentWorld
+
 test.beforeEach(async ({ page, backend }, { title }) => {
   await page.addInitScript({ content: HOLDABLE_CLOCK })
   await page.emulateMedia({ reducedMotion: title.includes('reduced') ? 'reduce' : 'no-preference' })
-  await talkOnTheMap(page, backend)
+  world = await talkOnTheMap(page, backend)
   await openTalk(page)
   await expect.poll(() => leftovers(page)).toEqual([])
   await page.evaluate('__hold()')
@@ -225,4 +228,178 @@ test('a star followed at /ask leads to the map with Ask beside it, on from where
   const [first] = await page.evaluate(() => (window as unknown as { seen: number[] }).seen)
   expect(first).toBeLessThan(before.left + 300)
   await expect.poll(() => leftovers(page)).toEqual([])
+})
+
+type Drawn = { star: { x: number; y: number }; name: { x: number; y: number }; alpha: number }
+/** The chosen star and its name as each drawing of the map shows them, in px of the screen, with how much of that drawing is seen. */
+const drawn = (page: Page) =>
+  page.evaluate<Drawn[]>(() =>
+    Array.from(document.querySelectorAll<HTMLCanvasElement>('[data-ask-page] canvas')).flatMap((canvas) => {
+      const box = canvas.getBoundingClientRect()
+      if (!(canvas.width > 300) || !(box.width > 0)) return []
+      const k = canvas.width / box.width
+      const height = Math.round(canvas.height * 0.7)
+      const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, height)
+      const middle = (is: (r: number, g: number, b: number) => boolean, within?: { x: number; y: number }) => {
+        let [n, x, y] = [0, 0, 0]
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] < 200 || !is(data[i], data[i + 1], data[i + 2])) continue
+          const [px, py] = [(i / 4) % canvas.width, Math.floor(i / 4 / canvas.width)]
+          if (within && (Math.abs(px / k - within.x) > 90 || py / k < within.y + 35 || py / k > within.y + 90)) continue
+          n += 1
+          x += px / k
+          y += py / k
+        }
+        return n > 20 ? { x: x / n, y: y / n } : null
+      }
+      const star = middle((r, g, b) => r > 180 && g > 140 && b < 140)
+      const name = star && middle((r, g, b) => Math.min(r, g, b) > 170, star)
+      if (!star || !name) return []
+      let alpha = 1
+      for (let at: Element | null = canvas; at; at = at.parentElement) alpha *= Number(getComputedStyle(at).opacity)
+      // The picture lies under the page: seen as far as that lets it through.
+      const live = document.querySelector('[data-ask-page]:not([data-motion-copy])')!
+      if (canvas.closest('[data-motion-copy]')) alpha *= 1 - Number(getComputedStyle(live).opacity)
+      const onScreen = (at: { x: number; y: number }) => ({ x: box.left + at.x, y: box.top + at.y })
+      return [{ star: onScreen(star), name: onScreen(name), alpha }]
+    }),
+  )
+
+test('the star and its name are never seen in two places, in, out and closed', async ({ page }) => {
+  test.setTimeout(120_000)
+  let both = 0
+  for (const button of [FOLLOW, RAISE, FOLLOW, CLOSE]) {
+    await press(page, button)
+    for (let at = 0; at < 500; at += 20) {
+      await step(page, 20)
+      const seen = (await drawn(page)).filter(({ alpha }) => alpha > 0.05)
+      if (seen.length < 2) continue
+      both += 1
+      const [one, other] = seen
+      for (const part of ['star', 'name'] as const) {
+        const apart = Math.hypot(one[part].x - other[part].x, one[part].y - other[part].y)
+        expect(apart, `${part}, ${at + 20} ms after ${button}`).toBeLessThan(2.5)
+      }
+    }
+    await step(page, 600)
+    await letGo(page)
+    await page.waitForTimeout(300)
+    await page.evaluate('__hold()')
+  }
+  // It was looked at while both were there.
+  expect(both).toBeGreaterThan(12)
+  await letGo(page)
+})
+
+test('closed from beside the map there is one composer all the way, and the docked one is written in at once', async ({ page }) => {
+  await press(page, FOLLOW)
+  await step(page, 1000)
+  const beside = await boxOf(page, `${ASK} [data-composer]`)
+  await page.locator(CLOSE).focus()
+  await press(page, CLOSE)
+  const LEAVING = '[data-ask-surface][data-motion-copy] [data-composer]'
+  const DOCKED = '[data-ask-docked] [data-composer]'
+  await expect(page.locator(`${DOCKED} [data-composer-field]`)).toBeFocused()
+  /** Each composer that can be seen: its box, and how much of it there is. */
+  const composers = () =>
+    page.evaluate(
+      (each) =>
+        each.flatMap((selector) => {
+          const element = document.querySelector(selector)
+          if (!element) return []
+          let alpha = 1
+          for (let at: Element | null = element; at; at = at.parentElement) alpha *= Number(getComputedStyle(at).opacity)
+          const { left, top, width, height } = element.getBoundingClientRect()
+          return alpha > 0.05 ? [{ left, top, width, height }] : []
+        }),
+      [LEAVING, DOCKED],
+    )
+  let last: Box = beside
+  for (let at = 0; at < 600; at += 10) {
+    const seen = await composers()
+    expect(seen.length, `${at} ms`).toBeGreaterThan(0)
+    // Two only where one lies on the other.
+    if (seen.length > 1) expect(off(seen[0], seen[1]), `${at} ms`).toBeLessThan(6)
+    expect(off(seen[0], last), `${at} ms`).toBeLessThan(95)
+    last = seen[0]
+    await step(page, 10)
+  }
+  expect(off(last, await boxOf(page, DOCKED))).toBeLessThan(1)
+  await expect(page.locator(`${DOCKED} [data-composer-field]`)).toHaveValue('And then')
+  expect(await leftovers(page)).toEqual([])
+
+  // Written in before the other has come to it: that is Ask again, with every letter.
+  await page.keyboard.type('!')
+  await step(page, 1000)
+  await press(page, FOLLOW)
+  await step(page, 1000)
+  await page.locator(CLOSE).focus()
+  await press(page, CLOSE)
+  await step(page, 50)
+  await page.keyboard.type('?')
+  await step(page, 1000)
+  await letGo(page)
+  await expect(page.locator(`${ASK} [data-composer-field]`)).toBeFocused()
+  await expect(page.locator(`${ASK} [data-composer-field]`)).toHaveValue('And then!?')
+  expect(await leftovers(page)).toEqual([])
+})
+
+test('an answer on its way arrives during a move, once, in the same thread', async ({ page }) => {
+  world.autoFinishAfterReads = null
+  await letGo(page)
+  await page.locator(`${ASK} [data-composer-field]`).press('Enter')
+  await expect(page.locator(`${ASK} [role="log"]`)).toContainText('Thinking…')
+  await page.locator(`${ASK} [role="log"]`).evaluate((log) => Object.assign(window, { log }))
+  await page.locator(`${ASK} [data-composer-field]`).fill('A draft')
+  await page.evaluate('__hold()')
+  await press(page, FULL)
+  await step(page, 60)
+  world.autoFinishAfterReads = 1
+  // What is live in the thread, not the picture of how it was.
+  const answer = page.locator(`${ASK} [data-message-role]:not([data-motion-copy] *)`).filter({ hasText: 'Here is ho' })
+  await expect(answer).toHaveCount(1)
+  await step(page, 40)
+  await press(page, FULL)
+  await step(page, 1000)
+  await letGo(page)
+  await expect(answer).toHaveCount(1)
+  expect(await page.locator(`${ASK} [role="log"]`).evaluate((log) => log === (window as unknown as { log: Element }).log)).toBe(true)
+  await expect(page.locator(`${ASK} [data-composer-field]`)).toHaveValue('A draft')
+  await expect.poll(() => page.locator(`${ASK} [role="log"]`).evaluate((log) => log.scrollHeight - log.clientHeight - log.scrollTop)).toBeLessThan(2)
+  expect(await leftovers(page)).toEqual([])
+})
+
+test('on a phone a way to /ask inside the app brings it up from the lower edge', async ({ page, backend }) => {
+  const event = { eventId: 'n-1', recipientRole: 'student', eventType: 'teacher_reply', targetType: 'conversation', targetId: TALK, title: 'Your teacher replied', summary: 'Have a look.', status: 'created', createdAt: '2026-09-29T07:20:00Z', metadata: {} }
+  backend.on('GET', '/notifications', () => ({ status: 200, body: { items: [event], count: 1 } }))
+  backend.on('POST', '/notifications/{event_id}/read', () => ({ status: 200, body: { ...event, status: 'read' } }))
+  await letGo(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/map/math')
+  await page.locator(CLOSE).click()
+  await expect(page.locator('[data-ask-docked]')).toBeVisible()
+  await page.getByRole('button', { name: /^Notifications/ }).first().click()
+  await expect(page.locator('[data-notification-panel]:not([data-motion-moving])')).toBeVisible()
+  await page.evaluate('__hold()')
+  await press(page, '[data-notification-target]')
+  await expect(page.locator(ASK)).toBeAttached()
+  const shown = () => page.locator(ASK).evaluate((element) => {
+    const top = Number(/inset\((-?[\d.]+)px/.exec(getComputedStyle(element).clipPath)?.[1] ?? 0)
+    return element.getBoundingClientRect().top + top
+  })
+  const from = await shown()
+  expect(from).toBeGreaterThan(700)
+  let last = from
+  for (let at = 0; at < 900; at += 20) {
+    await step(page, 20)
+    const now = await shown()
+    expect(now).toBeLessThan(last + 1)
+    expect(last - now).toBeLessThan(200)
+    last = now
+  }
+  // Full screen there is up to the bar.
+  expect(Math.abs(last - (await boxOf(page, ASK)).top)).toBeLessThan(1)
+  expect(last).toBeLessThan(60)
+  await letGo(page)
+  expect(await leftovers(page)).toEqual([])
 })

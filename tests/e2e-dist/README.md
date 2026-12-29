@@ -181,7 +181,13 @@ stars and the planet below as bright as before.
 (over the map, the whole window, beside the map) as one surface, sampled every
 10 ms on the held clock: first and last frame, longest step, turned round and
 closed midway, the map laid out once each way, nothing left behind, reduced
-motion, and a star followed at `/ask`.
+motion, and a star followed at `/ask`. By the pixels of the map: the chosen
+star and its name never in two places. Closed from beside, one composer all the
+way; an answer that arrives during a move; `/ask` from a notification on a phone.
+
+`askStageMotion.spec.ts`: Ask beside an exercise, on the same clock: the
+exercise makes room with the panel, in, out, turned round, again and again and
+with another window size on the way; reduced motion; and where it was read.
 
 `murmiBubbles.spec.ts`: each of Murmi's small bubbles (by a star, by the
 carousel's card, the map's tips, the home's, Ask's tour, the stage's), wide and
