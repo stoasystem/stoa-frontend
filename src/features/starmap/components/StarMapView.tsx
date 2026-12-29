@@ -1364,12 +1364,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const treeBehind = guided?.tree || (!treeOff && !markCluster && !treeAside)
   const treeDue = overview && treeBehind
   const treeUp = treeDue && stars.length > 0
-  // The tree and a constellation's ground are opaque over the canvas: what loops on it is not seen, so it is not drawn (#983).
-  const canvasCovered = treeUp || surfaceUp
-  useEffect(() => {
-    covered.current = canvasCovered
-    syncPausedRef.current?.()
-  }, [canvasCovered])
   // The subjects stand side by side, in the order the switcher has them: the tree, the heading and the phone's switch all go
   // that way together, whichever way the student came (`subjectOrder`, for the motion's `order`). But where the carousel has
   // turned over into the other subject by itself (the arrow keys, a swipe), and wherever it is to be seen, they go its way.
@@ -1380,6 +1374,12 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     setTurned({ to: subjectId, order: way === null ? map.subjects.map((s) => s.subjectId) : orderOf(turned.to, subjectId, way) })
   }
   const subjectOrder = turned.order
+  // The tree and a constellation's ground are opaque over the canvas: what loops on it is not seen, so it is not drawn (#983).
+  const canvasCovered = treeUp || surfaceUp
+  useEffect(() => {
+    covered.current = canvasCovered
+    syncPausedRef.current?.()
+  }, [canvasCovered])
   // The whole map's own layers, once it is known which are up: those there from the first have no entrance, later they come and go.
   const [layersKnown, setLayersKnown] = useState(false)
   if (!layersKnown && (!overview || carousel !== null || treeUp)) setLayersKnown(true)
