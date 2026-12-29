@@ -180,7 +180,7 @@
   .attn-breathe,
   .attn-ripple,
   .attn-beacon,
-  svg:is(.attn-ripple, .attn-beacon) > * {
+  svg:is(.attn-ripple, .attn-beacon) > circle {
     stroke-width: var(--attn-still-stroke);
   }
 
