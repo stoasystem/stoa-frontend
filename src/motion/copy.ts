@@ -4,9 +4,10 @@ import { settleWithin } from './settle'
  * What is left to see of a surface that is off the page already: a still copy,
  * out of reach of the pointer, the keyboard and a screen reader. The surface
  * itself is gone for everyone, so focus, Escape and what was chosen in it wait
- * for nothing. What is drawn on a `<canvas>` is not copied.
+ * for nothing. What is drawn on a `<canvas>` is copied only with
+ * `pictures`.
  */
-export type Copy = { surface: HTMLElement; dims: HTMLElement[]; place: (into?: HTMLElement, after?: Element) => boolean; remove: () => void }
+export type Copy = { surface: HTMLElement; dims: HTMLElement[]; place: (into?: HTMLElement, after?: Element, under?: Element) => boolean; remove: () => void }
 
 type Still = { element: HTMLElement; box: DOMRect; layer: string }
 
@@ -69,11 +70,23 @@ function playOn(copy: HTMLElement, all: readonly Element[], { styles, drawings }
   })
 }
 
+/** What each canvas in `source` shows now, on the one in its copy. */
+function drawPictures(source: HTMLElement, copy: HTMLElement) {
+  const own = source.querySelectorAll('canvas')
+  copy.querySelectorAll('canvas').forEach((canvas, index) => {
+    const { width, height } = own[index]
+    if (!(width > 0) || !(height > 0)) return
+    Object.assign(canvas, { width, height })
+    canvas.getContext('2d')?.drawImage(own[index], 0, 0)
+  })
+}
+
 /** Takes it while `surface` is still on the page, where it lies and without the motion's own styles. Null with no layout. */
-export function takeCopy(surface: HTMLElement, dims: readonly HTMLElement[]): Copy | null {
+export function takeCopy(surface: HTMLElement, dims: readonly HTMLElement[], { pictures = false } = {}): Copy | null {
   settleWithin(surface)
   const top = still(surface)
   if (!(top.box.width > 0) || !(top.box.height > 0)) return null
+  if (pictures) drawPictures(surface, top.element)
   const all = [...dims.map(still), top]
   const parts = [surface, ...surface.querySelectorAll<HTMLElement>('*')]
   const scrolled = parts.map((element) => element.scrollTop)
@@ -86,13 +99,13 @@ export function takeCopy(surface: HTMLElement, dims: readonly HTMLElement[]): Co
     dims: all.slice(0, -1).map((one) => one.element),
     /**
      * Puts it in the nearest place that is still there, for the styles it takes from around it. False if the surface never left.
-     * Given a place (`into`), it goes there, whether or not the surface has left yet; right after `after`, so that what lies over that lies over it too.
+     * Given a place (`into`), it goes there, whether or not the surface has left yet; right after `after`, so that what lies over that lies over it too, or right under `under`.
      */
-    place(into, after) {
+    place(into, after, under) {
       const home = into ?? above.find((element) => element.isConnected)
       if (!home || (!into && surface.isConnected)) return false
       for (const { element, box, layer } of all) {
-        home.insertBefore(element, after?.parentElement === home ? after.nextSibling : null)
+        home.insertBefore(element, under?.parentElement === home ? under : after?.parentElement === home ? after.nextSibling : null)
         const { style } = element
         Object.assign(style, {
           position: 'fixed', boxSizing: 'border-box', margin: '0', transform: 'none', pointerEvents: 'none',

@@ -89,7 +89,7 @@ import { hasGround } from '@/features/starmap/regionSurface/regionPlaces'
 import { RegionSurface, type RegionSurfaceHandle } from '@/features/starmap/regionSurface/RegionSurface'
 import { SurfaceLegend } from '@/features/starmap/regionSurface/SurfaceLegend'
 import { groundLayout, groundReserve } from '@/features/starmap/regionSurface/groundReserve'
-import { MotionAside, MotionGlide, MotionSwap, orderOf, settledBox } from '@/motion'
+import { MotionAside, MotionGlide, MotionSwap, orderOf, settledBox, useRoomMark, type RoomMark } from '@/motion'
 import { compactRoutes, isWide, nebulaFocusSpot, NEBULA_FOCUS_HEIGHT, outerTarget, pathForTarget, sheetBand, starHintSpot, starLinkSize, type LayerTarget, type StarCardFocus } from '@/features/starmap/view/layers'
 import { bubbleKeepout, CAROUSEL, carouselSlot, CHOICE, CLUSTER_FRAME, SHEET, ZOOM } from '@/features/starmap/view/semanticZoom'
 import { ringNeighbour, SKY_WRAP } from '@/features/starmap/view/sky'
@@ -520,6 +520,25 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const watchers = useRef(new Set<() => void>())
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engineRef = useRef<StarMapEngine | null>(null)
+  // Ask comes beside the map or leaves: the page area and the picture of how it was meet on the chosen star.
+  const drawnRef = useRef<(() => void) | null>(null)
+  const [mark] = useState<RoomMark>(() => ({
+    over: () => stageRef.current,
+    all: () => engineRef.current?.starsOnScreen() ?? new Map(),
+    chosen: () => {
+      const engine = engineRef.current
+      // Still drawn for the width it had: not where it will be.
+      return engine && engine.width === stageRef.current?.clientWidth ? engine.chosenStar : null
+    },
+    at: (unitId) => engineRef.current?.starOnScreen(unitId) ?? null,
+    watch: (drawn) => {
+      drawnRef.current = drawn
+      return () => {
+        if (drawnRef.current === drawn) drawnRef.current = null
+      }
+    },
+  }))
+  useRoomMark(mark)
   const [visible, setVisible] = useState<{ stars: VisibleStar[]; glyph: number; nebulae: NebulaDiscOnScreen[]; focus: StarOnScreen | null; zoom: ZoomState }>({
     stars: [],
     glyph: 12,
@@ -694,6 +713,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         for (const listener of [...watchers.current]) listener()
       },
       onFirstFrame: () => firstFrameRef.current?.(),
+      onDrawn: () => drawnRef.current?.(),
       onCentreGalaxy: (id) => centreRef.current?.(id),
       onOpenCluster: openCluster,
       onZoomLevelChange: (level) => {

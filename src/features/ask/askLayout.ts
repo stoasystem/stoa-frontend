@@ -23,8 +23,6 @@ export const ASK_PANEL = {
   /** Placement: "right, 420 wide, over the sky". */
   width: 420,
   headerHeight: 56,
-  /** Motion: slides 40 px from the right and fades. */
-  slideFrom: 40,
 } as const
 
 export const ASK_SHEET = {

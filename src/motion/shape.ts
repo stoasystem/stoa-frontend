@@ -49,6 +49,7 @@ export function growthFrom({
   radius,
   originRadius,
   corner = false,
+  whole = false,
 }: {
   surface: Rect
   origin: Rect | null
@@ -58,12 +59,14 @@ export function growthFrom({
   originRadius: number
   /** Its top left corner sets out from the origin's. */
   corner?: boolean
+  /** An origin wider than it is met at its whole width. */
+  whole?: boolean
 }): Growth | null {
   if (!origin || !(origin.width > 0) || !(origin.height > 0)) return null
   const seen =
     origin.left < viewport.width && origin.top < viewport.height && origin.left + origin.width > 0 && origin.top + origin.height > 0
   if (!seen) return null
-  const width = Math.min(origin.width, surface.width)
+  const width = whole ? origin.width : Math.min(origin.width, surface.width)
   const height = Math.min(origin.height, surface.height)
   // The place in the surface nearest to the origin; the rest of the way it is carried.
   const left = corner ? surface.left : clamp(origin.left + (origin.width - width) / 2, surface.left, surface.left + surface.width - width)

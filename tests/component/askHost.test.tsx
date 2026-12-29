@@ -183,7 +183,7 @@ describe('Ask from the planet', () => {
     expect(risen).toHaveAttribute('aria-modal', 'true')
     expect(risen).toHaveAttribute('data-ask-surface', 'rise')
     // Its motion is `src/motion`'s (`askMotion.test.tsx`), not an animation of its own.
-    expect(risen).not.toHaveAttribute('data-ask-motion')
+    expect(risen.style.animation).toBe('')
     // The composer's width and line: 640 at most, centred, its bottom where the composer stood.
     expect(risen.style.maxWidth).toBe('640px')
     expect(risen.style.marginLeft).toBe('auto')
@@ -527,19 +527,12 @@ describe('typing with an input method', () => {
   })
 })
 
-describe('reduced motion', () => {
-  it('lets the dragged sheet go back without the spring', async () => {
-    show({ width: 375, reducedMotion: true })
+describe('motion', () => {
+  it.each([true, false])('has no transition of its own; both heights and the drag are the motion layer’s (reduced: %s)', async (reducedMotion) => {
+    show({ width: 375, reducedMotion })
     await userEvent.type(dockedField(), 'W')
 
-    expect(screen.getByRole('dialog', { name: 'Ask' }).style.transition).toBe('none')
-  })
-
-  it('eases between its two heights otherwise; the drag back is the motion layer’s spring', async () => {
-    show({ width: 375 })
-    await userEvent.type(dockedField(), 'W')
-
-    expect(screen.getByRole('dialog', { name: 'Ask' }).style.transition).toContain('height')
+    expect(screen.getByRole('dialog', { name: 'Ask' }).style.transition).toBe('')
   })
 })
 
@@ -649,7 +642,6 @@ describe('beside the map, after a star was followed from Ask (#660)', () => {
 
     const panel = screen.getByRole('complementary', { name: 'Ask' })
     expect(panel).toHaveAttribute('data-ask-surface', 'panel')
-    expect(panel).toHaveAttribute('data-ask-motion', 'panel')
     expect(panel).toHaveAttribute('data-ask-conversation', 'c1')
     expect(panel.style.width).toBe('420px')
     // The page area is what is left beside the panel, so the map re-centres there.
@@ -839,7 +831,6 @@ describe('full screen (#676)', () => {
 
     expect(sheet.style.height).toBe('100%')
     expect(sheet.style.borderRadius).toBe('0px')
-    expect(sheet.style.transition).toContain('height')
     expect(toggle(sheet, 'Leave full screen')).toHaveFocus()
 
     await userEvent.click(toggle(sheet, 'Leave full screen'))
@@ -848,7 +839,7 @@ describe('full screen (#676)', () => {
     expect(toggle(sheet, 'Full screen')).toHaveFocus()
   })
 
-  it('eases nothing on the phone under reduced motion', async () => {
+  it('is at its other height at once on the phone under reduced motion', async () => {
     show({ width: 375, reducedMotion: true })
     await userEvent.type(dockedField(), 'W')
     const sheet = screen.getByRole('dialog', { name: 'Ask' })
@@ -856,7 +847,7 @@ describe('full screen (#676)', () => {
     await userEvent.click(toggle(sheet, 'Full screen'))
 
     expect(sheet.style.height).toBe('100%')
-    expect(sheet.style.transition).toBe('none')
+    expect(sheet).not.toHaveAttribute('data-motion-placing')
   })
 
   it('goes back to 72% on a drag down from full screen, and closes on a second', async () => {

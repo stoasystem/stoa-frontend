@@ -23,7 +23,7 @@ import { useAskKeyboard } from '@/features/ask/useAskKeyboard'
 import { useAskUsagePeriod } from '@/features/ask/useAskUsagePeriod'
 import { useMediaQuery } from '@/hooks/layout/useMediaQuery'
 import { useCoverShell } from '@/layouts/shellCover'
-import { useMotionSurface } from '@/motion'
+import { MotionAside, MotionWidth, useMotionSurface } from '@/motion'
 import { useAskStore } from '@/store/askStore'
 import { useVoiceQuestionInput } from '@/hooks/student/useVoiceQuestionInput'
 
@@ -36,6 +36,10 @@ export const STAGE_SIDE_QUERY = '(min-width: 1024px)'
 
 /** The docked composer, or the place kept for it while the sheet is open. */
 const DOCKED = '[data-composer-place], [data-ask-docked] [data-composer]'
+
+/** The tab on the stage's edge, or its place while the panel is open; about as high as the tab is. */
+const EDGE = '[data-ask-handle]:not([data-motion-copy] *), [data-ask-edge-place]'
+const EDGE_HEIGHT = 112
 
 const NOT_STUCK: StuckCue = { wrong: false, waiting: null }
 
@@ -177,8 +181,9 @@ export function StageWithAsk({
     // (not on arrival): into Ask's own. The cursor stays where it was in the text.
     const now = closed ? docked.current : opened ? surface.current : null
     const field = now?.querySelector<HTMLTextAreaElement>('[data-composer-field]')
-    if (field) focusFieldAt(field, cursor.current)
-  }, [open, off])
+    // On a wide screen it is still on its way up from the lower edge: nothing scrolls to meet it.
+    if (field) focusFieldAt(field, cursor.current, side ? { preventScroll: true } : undefined)
+  }, [open, off, side])
 
   const setQuote = useAskQuoteStore((state) => state.setQuote)
   // A quote belongs to where it was taken from (#263): leaving the exercise --
@@ -194,17 +199,28 @@ export function StageWithAsk({
     [conversationId],
   )
   // As on the star map: the student's own ways of closing the sheet take it
-  // back into the docked composer first.
+  // back into the docked composer first. The panel beside the exercise comes
+  // out of the tab on the edge and goes back into it; closed, it is gone at
+  // once, and a copy of it goes.
   const motion = useMotionSurface({
-    role: 'sheet',
-    open: sheet,
+    role: side ? 'surface' : 'sheet',
+    open,
     surface,
-    origin: () => page.current?.querySelector<HTMLElement>(DOCKED) ?? null,
-    anchor: '[data-composer]',
+    origin: () => (side ? host.current?.querySelector<HTMLElement>(EDGE) : page.current?.querySelector<HTMLElement>(DOCKED)) ?? null,
+    anchor: side ? undefined : '[data-composer]',
+    linger: side ? 'copy' : false,
     backdrop: [backdrop, () => document.querySelector<HTMLElement>('[data-top-bar-dim]')],
     behind: page,
     onClose: close,
   })
+  const { surfaceRef } = motion
+  const attach = useCallback(
+    (element: HTMLElement | null) => {
+      surfaceRef(element)
+      surface.current = element
+    },
+    [surfaceRef],
+  )
   const leave = sheet ? motion.requestClose : close
   const panelController = useMemo(() => ({ ...controller, close: leave }), [controller, leave])
   const onKeyDown = useAskKeyboard(surface, { trap: sheet, active: open, onEscape: leave })
@@ -250,7 +266,13 @@ export function StageWithAsk({
 
   return (
     <div ref={host} data-stage-host data-ask-guide={tipShown ? (side ? 'edge' : 'docked') : undefined} className="relative flex min-h-0 flex-1 overflow-hidden">
-      <div
+      {/* The exercise moves over as the panel comes, laid out anew on the way: one of it, never cut. */}
+      <MotionWidth
+        id={side && open ? 'beside' : 'whole'}
+        back={!open}
+        foot="[data-ask-docked]"
+        over="[data-stage-action-bar]"
+        heavy="[data-stage-center] > *"
         ref={page}
         data-surface="sky"
         data-stage-page
@@ -328,15 +350,20 @@ export function StageWithAsk({
             </div>
           </div>
         )}
-      </div>
+      </MotionWidth>
 
       {/* The way into Ask on a wide screen while it is closed: a tab on the stage's right edge. */}
-      {side && !open && !off && (
+      {side && (
         <div className="absolute top-1/2 right-0 z-10 flex -translate-y-1/2 items-center gap-3">
-          {tipShown && <StageAskTipBubble edge place={tipPlace} onDismiss={tip.dismiss} />}
-          <AskReopen edge onOpen={controller.reopen} resuming={controller.conversationId !== null} />
+          {tipShown && !open && !off && <StageAskTipBubble edge place={tipPlace} onDismiss={tip.dismiss} />}
+          <MotionAside away={open || Boolean(off)} role="aside">
+            {!open && !off && <AskReopen edge onOpen={controller.reopen} resuming={controller.conversationId !== null} />}
+          </MotionAside>
         </div>
       )}
+
+      {/* Where that tab stands, for the panel to come out of. */}
+      {side && open && <span data-ask-edge-place aria-hidden="true" className="pointer-events-none absolute top-1/2 right-0 -translate-y-1/2" style={{ width: ASK_REOPEN.size, height: EDGE_HEIGHT }} />}
 
       {sheet && (
         <div
@@ -352,12 +379,11 @@ export function StageWithAsk({
       {open &&
         (side ? (
           <aside
-            ref={surface}
+            ref={attach}
             aria-label={t('ask.title')}
             data-ask-surface="panel"
             data-ask-entry="stage"
             data-ask-conversation={controller.conversationId ?? ''}
-            data-ask-motion="panel"
             onKeyDown={onKeyDown}
             data-surface="sky"
             className="relative shrink-0 border-l border-[color:var(--float-border)] text-ink"
@@ -370,7 +396,7 @@ export function StageWithAsk({
           </aside>
         ) : (
           <section
-            ref={surface}
+            ref={attach}
             role="dialog"
             aria-modal
             aria-label={t('ask.title')}
