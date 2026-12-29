@@ -29,7 +29,7 @@ export class MockBackend {
   readonly problems: string[] = []
   readonly calls: Call[] = []
   private readonly handlers = new Map<string, Handler>()
-  private readonly contract: Contract
+  readonly contract: Contract
   private gate: ((method: string, template: string) => Reply | null) | null = null
 
   constructor(contract: Contract) {

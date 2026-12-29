@@ -11,6 +11,7 @@ import { MathRenderer } from '@/components/ui/MathRenderer'
 import { ExerciseFigure, type FigureChoices } from '@/features/chapter/ExerciseFigure'
 import { GridDrawingInput } from '@/features/chapter/GridDrawingInput'
 import { cn } from '@/lib/utils'
+import { asItOpens } from '@/motion'
 import type { ExerciseFigures, GridSpec, PracticeAnswer } from '@/types/practice'
 
 /**
@@ -109,6 +110,8 @@ export const flatCard = {
   boxShadow: HARD_CAST,
 } as const
 
+/** The answer just checked takes on its verdict in a moment, as the card opens below it; picking one is at once. */
+const judged = 'transition-colors duration-[var(--motion-panel)] ease-[var(--ease-standard)] motion-reduce:transition-none'
 /** The ground of a control not chosen: a shade raised off the sky, flat. */
 const restingGround = 'bg-[color:var(--node-fill)]'
 
@@ -248,6 +251,7 @@ export function AnswerInput({
                   className={cn(
                     'inline-flex size-[30px] shrink-0 items-center justify-center rounded-full text-[13px] font-semibold',
                     chosen && verdict !== 'wrong' ? 'bg-lit text-[color:var(--on-sky-button-text)]' : 'bg-[color:var(--on-sky-selected)] text-[color:var(--on-sky-text-body)]',
+                    chosen && verdict && judged,
                   )}
                 >
                   {letter ?? String.fromCharCode(65 + index)}
@@ -268,6 +272,7 @@ export function AnswerInput({
                   'relative flex cursor-pointer gap-3.5 rounded-[14px] border px-[18px] py-3.5 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ring',
                   figure ? 'min-w-0 flex-col' : 'items-center',
                   !chosen ? `${restingRule} ${restingGround}` : verdict === 'wrong' ? `border-[color:var(--red)] bg-[color:var(--state-error-surface)]` : 'border-lit bg-lit/16',
+                  chosen && verdict && judged,
                   disabled && 'cursor-default',
                 )}
               >
@@ -332,6 +337,7 @@ export function AnswerInput({
                   className={cn(
                     'inline-flex size-[30px] shrink-0 items-center justify-center rounded-[8px] text-[13px] font-semibold',
                     chosen && verdict !== 'wrong' ? 'bg-lit text-[color:var(--on-sky-button-text)]' : 'bg-[color:var(--on-sky-selected)] text-[color:var(--on-sky-text-body)]',
+                    chosen && verdict && judged,
                   )}
                 >
                   {letter ?? String.fromCharCode(65 + index)}
@@ -353,6 +359,7 @@ export function AnswerInput({
                   figure ? 'min-w-0 flex-col' : 'items-center',
                   lettersOnly && 'justify-center gap-2 px-3',
                   !chosen ? `${restingRule} ${restingGround}` : verdict === 'wrong' ? `border-[color:var(--red)] bg-[color:var(--state-error-surface)]` : 'border-lit bg-lit/16',
+                  chosen && verdict && judged,
                   disabled && 'cursor-default',
                 )}
               >
@@ -458,12 +465,17 @@ export function AnswerInput({
  */
 export function revealVerdict(scroller: HTMLElement | null, card: HTMLElement | null, reducedMotion: boolean) {
   if (!scroller || !card) return
-  const box = scroller.getBoundingClientRect()
-  const target = card.getBoundingClientRect()
-  const gap = parseFloat(getComputedStyle(scroller).scrollPaddingBottom) || 0
-  const below = target.bottom + gap - box.bottom
-  if (below <= 0) return
-  const delta = Math.min(below, target.top - box.top)
-  if (delta <= 0) return
-  scroller.scrollTo?.({ top: scroller.scrollTop + delta, behavior: reducedMotion ? 'auto' : 'smooth' })
+  const reveal = (place: HTMLElement, share: number, behavior: ScrollBehavior) => {
+    const box = scroller.getBoundingClientRect()
+    const target = place.getBoundingClientRect()
+    const gap = parseFloat(getComputedStyle(scroller).scrollPaddingBottom) || 0
+    const below = target.bottom + gap - box.bottom
+    if (below <= 0) return
+    const delta = Math.min(below, target.top - box.top) * share
+    if (delta <= 0) return
+    scroller.scrollTo?.({ top: scroller.scrollTop + delta, behavior })
+  }
+  // Still on its way out of the answer: scrolled as the room for it opens, one movement with it.
+  if (asItOpens(card, (share, room) => reveal(room, share, 'auto'))) return
+  reveal(card, 1, reducedMotion ? 'auto' : 'smooth')
 }

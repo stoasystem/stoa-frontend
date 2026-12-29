@@ -27,12 +27,12 @@ beforeEach(async () => {
   lineBottom = 64
   observed.length = 0
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-    const bottom = this.matches('[data-starmap-stage] > [data-starmap-overlay]') ? lineBottom : 776
+    const bottom = this.matches('[data-starmap-map-rows] > [data-starmap-overlay]') ? lineBottom : 776
     return { x: 0, y: 0, left: 0, top: 0, width: 840, height: bottom, right: 840, bottom, toJSON: () => ({}) } as DOMRect
   })
   // Laid out: the stage measures only a line that has a height.
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
-    return this.matches('[data-starmap-stage] > [data-starmap-overlay]') ? Math.max(0, lineBottom - 20) : 0
+    return this.matches('[data-starmap-map-rows] > [data-starmap-overlay]') ? Math.max(0, lineBottom - 20) : 0
   })
   vi.stubGlobal(
     'ResizeObserver',
@@ -74,7 +74,7 @@ function showNebula() {
   )
   act(() => clock.advance(20))
   const stage = view.container.querySelector<HTMLElement>('[data-starmap-stage]')!
-  const line = stage.querySelector(':scope > [data-starmap-overlay]')!
+  const line = stage.querySelector('[data-starmap-map-rows] > [data-starmap-overlay]')!
   const lastBands = () => viewport.mock.lastCall?.[3]
   const wrap = (bottom: number) => {
     lineBottom = bottom
@@ -109,6 +109,22 @@ it('the cards\' wide band starts under the measured line too, never above 76', (
   const wideTop = (band?.getAttribute('class') ?? '').split(/\s+/).find((name) => name.startsWith('@min-[768px]:top-['))
   expect(wideTop).toBe('@min-[768px]:top-[max(calc(76px+var(--starmap-notice-height,0px)),calc(var(--starmap-top-line,0px)+12px))]')
   expect(TOP_LINE_GAP).toBe(12)
+})
+
+it('the tools row wraps before it squeezes where you are (the review chip spilled the title under it at 1147)', () => {
+  const { line } = showNebula()
+  const classes = (el: Element | null) => (el?.getAttribute('class') ?? '').split(/\s+/)
+  // Room goes to the right column's narrowest first, then to where you are up to its natural width (at most half), then the rest to the tools.
+  expect(classes(line)).toEqual(expect.arrayContaining(['grid', 'grid-cols-[fit-content(50%)_minmax(min-content,1fr)]']))
+  const where = line.querySelector('[data-starmap-top-where]')
+  const tools = line.querySelector('[data-starmap-top-tools]')
+  expect(where?.contains(line.querySelector('[data-starmap-where]')!)).toBe(true)
+  expect(classes(tools)).not.toContain('shrink-0')
+  // The row wraps right-aligned, in order; the tally stacks before the strip leaves its column.
+  const row = line.querySelector('[data-starmap-tools-row]')
+  expect(classes(row)).toEqual(expect.arrayContaining(['flex-wrap', 'justify-end', 'max-w-full']))
+  expect(row?.querySelector('[data-starmap-status]')).not.toBeNull()
+  expect(classes(line.querySelector('[data-starmap-tally]'))).toContain('flex-wrap')
 })
 
 it('a line not laid out (no height) moves nothing', () => {

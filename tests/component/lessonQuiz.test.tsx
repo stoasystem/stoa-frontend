@@ -60,7 +60,7 @@ vi.mock('@/services/teacherHelp/teacherHelpApi', () => ({
   createTeacherHelpRequest: vi.fn(),
 }))
 vi.mock('@/services/student/studentApi', () => ({
-  getStudentProfile: vi.fn(async () => ({ grade: '8', primarySubjects: ['math'] })),
+  getStudentProfile: vi.fn(async () => ({ grade: '8', primarySubjects: ['physics'] })),
   // The shell reads the usage period for its reminder (#616); not what this is about: years away.
   getStudentEntitlement: vi.fn(async () => ({
     effectivePlan: 'basic',
@@ -159,7 +159,7 @@ function exerciseBody(challengeId: string, language = 'en') {
     challengeId,
     lessonId,
     unitId: 'u-5',
-    subjectId: 'math',
+    subjectId: 'physics',
     gradeLevel: '8',
     topicId: 'algebra',
     topic: 'Multiply.',
@@ -177,7 +177,7 @@ function lessonBody(lessonId: string, language = 'en') {
   return {
     id: lessonId,
     unitId: 'u-5',
-    subjectId: 'math',
+    subjectId: 'physics',
     gradeLevel: '8',
     topicId: 'algebra',
     title: meta.title,
@@ -216,10 +216,10 @@ function backend() {
       HttpResponse.json({
         subjects: [],
         topics: [],
-        units: [{ id: 'u-5', subjectId: 'math', gradeLevel: '8', topicId: 'algebra', title: 'Linear equations', description: '', rolloutState: 'active', order: 2 }],
+        units: [{ id: 'u-5', subjectId: 'physics', gradeLevel: '8', topicId: 'algebra', title: 'Linear equations', description: '', rolloutState: 'active', order: 2 }],
         lessons: LESSONS.map((lesson) => ({
           id: lesson.id,
-          subjectId: 'math',
+          subjectId: 'physics',
           gradeLevel: '8',
           unitId: 'u-5',
           topicId: 'algebra',
@@ -231,17 +231,17 @@ function backend() {
           exerciseCount: lesson.exercises,
           source: 'test',
         })),
-        rolloutSubjects: ['math'],
+        rolloutSubjects: ['physics'],
         includePreview: false,
         source: 'test',
       }),
     ),
-    http.get(`${API}/practice/math/algebra/roadmap`, () =>
+    http.get(`${API}/practice/physics/algebra/roadmap`, () =>
       HttpResponse.json({
-        subjectId: 'math',
+        subjectId: 'physics',
         topicId: 'algebra',
         gradeLevel: '8',
-        topic: { id: 'algebra', subjectId: 'math', gradeLevel: '8', title: 'Algebra', description: '', progress: 0 },
+        topic: { id: 'algebra', subjectId: 'physics', gradeLevel: '8', title: 'Algebra', description: '', progress: 0 },
         progress: 0,
         units: [
           {
@@ -255,7 +255,7 @@ function backend() {
               order: lesson.order,
               status: statusOf(lesson.id),
               estimatedMinutes: 10,
-              subjectId: 'math',
+              subjectId: 'physics',
               gradeLevel: '8',
               topicId: 'algebra',
               unitId: 'u-5',
@@ -271,7 +271,7 @@ function backend() {
     // The chapter's star, unlit: what the chapter and the stage say about lit and locked is the sky's.
     http.get(`${API}/practice/knowledge-map`, () =>
       HttpResponse.json({
-        subjectId: 'math',
+        subjectId: 'physics',
         galaxies: [],
         nebulae: [],
         stars: [{ unitId: 'u-5', name: 'Multiply', nebulaId: 'algebra', order: 1, state: 'in_progress', progress: 0, unmetExercises: 6, reviewDue: 0, recommendation: null, x: 0, y: 0, skills: [], chapter: { lessonCount: 4, lessonsDone: 1, nextLesson: null } }],
@@ -1092,8 +1092,8 @@ describe('losing the quiz', () => {
 
     await user.click(await screen.findByRole('link', { name: 'Back to the chapter' }))
     expect(where()).toBe('/chapter/u-5')
-    const rows = within(await screen.findByRole('list')).getAllByRole('listitem')
-    expect(rows.map((row) => row.getAttribute('data-lesson-status'))).toEqual(['completed', 'current', 'available', 'available'])
+    const stops = within(await screen.findByRole('list', { name: 'Lessons' })).getAllByRole('link')
+    expect(stops.map((stop) => stop.getAttribute('data-state'))).toEqual(['done', 'now', 'next', 'next'])
     expect(seen.completes).toEqual([])
   })
 })
@@ -1101,12 +1101,10 @@ describe('losing the quiz', () => {
 describe('testing out of a lesson from the chapter', () => {
   it('offers 「跳过这一课」 on every lesson not done yet, never on a done one (#96, ADR 0004)', async () => {
     open('/chapter/u-5')
-    const rows = within(await screen.findByRole('list')).getAllByRole('listitem')
-    expect(rows.map((row) => row.getAttribute('data-lesson-status'))).toEqual(['completed', 'current', 'available', 'available'])
-    expect(within(rows[0]).queryByRole('link', { name: /^Skip this lesson/ })).not.toBeInTheDocument()
-    expect(within(rows[1]).getByRole('link', { name: 'Skip this lesson: Balancing both sides' })).toHaveAttribute('href', '/chapter/u-5/l-2?mode=quiz')
-    expect(within(rows[2]).getByRole('link', { name: /^Skip this lesson/ })).toHaveAttribute('href', '/chapter/u-5/l-3?mode=quiz')
-    expect(within(rows[3]).getByRole('link', { name: /^Skip this lesson/ })).toHaveAttribute('href', '/chapter/u-5/l-4?mode=quiz')
+    await user.click(await screen.findByRole('button', { name: 'More about this' }))
+    const skips = screen.getAllByRole('link', { name: /^Skip this lesson/ })
+    expect(skips.map((link) => link.getAttribute('href'))).toEqual(['l-2', 'l-3', 'l-4'].map((id) => `/chapter/u-5/${id}?mode=quiz`))
+    expect(skips[0]).toHaveAccessibleName('Skip this lesson: Balancing both sides')
   })
 
   it('tests out of a lesson further on, before the one up next is done (ADR 0004)', async () => {
@@ -1123,7 +1121,7 @@ describe('testing out of a lesson from the chapter', () => {
   })
 
   it('starts no quiz while the chapter cannot say the lesson is open: the frontend is the only gate (#96)', async () => {
-    mswServer.use(http.get(`${API}/practice/math/algebra/roadmap`, () => HttpResponse.json({ detail: 'down' }, { status: 500 })))
+    mswServer.use(http.get(`${API}/practice/physics/algebra/roadmap`, () => HttpResponse.json({ detail: 'down' }, { status: 500 })))
     open('/chapter/u-5/l-3?mode=quiz')
     expect(await screen.findByRole('heading', { level: 2, name: /^Exercise \d+:/ })).toBeInTheDocument()
     expect(seen.starts).toEqual([])

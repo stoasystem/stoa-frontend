@@ -107,14 +107,20 @@ export const LEVELS = {
   wheelSwipe: { px: 120, quietMs: 260 },
   /** 滚轮放大时光标离最近的星座超过这么多 px，就朝那个星座放大。 */
   wheelSnap: { nearPx: 24 },
+  /** 倍率不超过取景处的这么多倍，就算整座看得全：拖动是换星座或归位，不是平移。 */
+  whole: 1.1,
+  /** 放大后拖动，那座星座至少留在离画面边这么远之内，CSS px。 */
+  keepPx: 48,
   /** 选中一颗星飞到的倍率：第 3 级，比门槛多留一点回差。 */
   star: 1.6,
+  /** 放大停下时有星被浮层或画布边遮住一部分，就把画面挪开至多 most px 让出来；按 step px 试，星外再留 pad px。 */
+  clear: { most: 160, step: 8, pad: 4 },
 } as const
 
 export type ZoomLevel = 1 | 2 | 3
 
 /**
- * 卡 139：星座近景（第 2、3 级）的取景。可用区域扣掉页头、两侧栏或星卡、学习顺序条与输入框，
+ * 卡 139：星座近景（第 2、3 级）的取景。可用区域扣掉页头、两侧栏或星卡、星座导航与输入框，
  * 再向里留出星名、星座名的余量；整座星座按外接框等比缩放，居中在可用区域里。单位 CSS px。
  */
 export const CLUSTER_FRAME = {
@@ -123,23 +129,43 @@ export const CLUSTER_FRAME = {
     padX: 96,
     padTop: 28,
     padBottom: 56,
-    /** 学习顺序条连同它上方的缩放提示，不含页面底部的输入框。 */
-    orderPx: 134,
+    /** 星座导航连同它上方的缩放提示，不含页面底部的输入框。 */
+    navPx: 134,
     /** 侧栏、星卡与星座之间再空出的距离。 */
     sideGapPx: 16,
   },
   phone: {
     /** 含选中星的锁定环。 */
     padX: 40,
+    /** 星名离画面左右边至少这么远，同页头与底部控件的边距。 */
+    edgePx: 16,
     padTop: 20,
     padBottom: 40,
-    orderPx: 134,
+    navPx: 134,
     /** 顶部控件下的路径行，第 2 级再加星座页头。 */
     crumbPx: 36,
     headingPx: 80,
+    /** #873：量到页头下沿时，第一行的星在它下面这么远，星名写在星上方也不碰页头。 */
+    headPadPx: 44,
+    /** #873：路线占满页头与星座导航之间，行距最多拉到这么高，两行的路线才还读得出是一条。 */
+    rowPx: 240,
+    /**
+     * 页头与底部之间只剩 tight[0] px 时，上下只留 tightTop、tightBottom（名字改写在星的另一侧）；到 tight[1] px 留足 headPadPx 与 padBottom。
+     */
+    tight: [180, 280] as Ramp,
+    tightTop: 30,
+    tightBottom: 42,
+    /** 高不够时行距最多压到布局的这一份，不靠缩窄整座来省高：横向窄了名字更没处放。 */
+    leastRow: 0.7,
+    /** #787：Murmi 的引导气泡停靠时，离页头、星卡或输入框这么远。 */
+    guideGapPx: 10,
+    /** 画布比这矮：三行排不开，改成两行、每行最多四颗（`compactConstellationSky`）。 */
+    compactBelowPx: 640,
   },
   /** 星座最长边在屏上最多 basePx + perStarPx × 星数：两三颗星的小星座也读得出是星座，不是几个散点。 */
   span: { basePx: 260, perStarPx: 48 },
+  /** #873：舞台比这矮（手机横放）就用页头旁边那一块，四边各让出 pad。 */
+  aside: { belowPx: 440, padX: 48, padTop: 32, padBottom: 24 },
   /** 可用区域再挤也至少留这么宽、高。 */
   leastPx: 120,
 } as const
@@ -171,7 +197,8 @@ export const CAROUSEL = {
   dragShare: 0.15,
 } as const
 
-export type CarouselSlot = { cx: number; cy: number; w: number; h: number }
+/** titleTop：正中星座上方标题块的顶边（卡 138 补：标题从信息卡挪到星座上方），舞台 CSS px。 */
+export type CarouselSlot = { cx: number; cy: number; w: number; h: number; titleTop: number }
 
 /** 卡 139 L：贴边的气泡要让出的上下两段，舞台 CSS px；top 是气泡底边，bottom 是气泡顶到舞台底。 */
 export type CarouselKeepout = { top: number; bottom: number }
@@ -183,15 +210,19 @@ export function bubbleKeepout(viewport: Viewport, cardRoom: number, bubble: { y0
   return (bubble.y0 + bubble.y1) / 2 < slot.cy ? { top: bubble.y1, bottom: 0 } : { top: 0, bottom: viewport.height - bubble.y0 }
 }
 
-/** 卡 138 A：正中星座的框，舞台 CSS px。cardRoom 是信息卡顶到舞台底的高度；keepout 是贴边气泡要让出的两段（卡 139 L）。 */
-export function carouselSlot(viewport: Viewport, cardRoom: number = CAROUSEL.cardPx, keepout: CarouselKeepout = { top: 0, bottom: 0 }): CarouselSlot {
+/**
+ * 卡 138 A：正中星座的框，舞台 CSS px。cardRoom 是信息卡顶到舞台底的高度；keepout 是贴边气泡要让出的两段（卡 139 L）；
+ * titleRoom 是星座上方标题块（星座区名、星座名与进度）的高度：标题块从顶栏（或贴在上边的气泡）下沿起，框从它下面起。
+ */
+export function carouselSlot(viewport: Viewport, cardRoom: number = CAROUSEL.cardPx, keepout: CarouselKeepout = { top: 0, bottom: 0 }, titleRoom = 0): CarouselSlot {
   const phone = viewport.sheet !== undefined
   const fit = phone ? CAROUSEL.phone : CAROUSEL.wide
-  const top = Math.max(viewport.top ?? 0, keepout.top) + CAROUSEL.gapPx
+  const titleTop = Math.max(viewport.top ?? 0, keepout.top)
+  const top = titleTop + Math.max(0, titleRoom) + CAROUSEL.gapPx
   cardRoom = Math.max(cardRoom, keepout.bottom)
   const bottom = Math.max(top + 80, viewport.height - cardRoom - CAROUSEL.gapPx)
   const w = Math.min(fit.maxWidth, viewport.width * fit.widthShare)
-  return { cx: viewport.width / 2, cy: (top + bottom) / 2, w, h: bottom - top }
+  return { cx: viewport.width / 2, cy: (top + bottom) / 2, w, h: bottom - top, titleTop }
 }
 
 /** 卡 138 A：离正中 s 座（可带小数、正负）时的位移、缩放、透明度与虚化，位移已换成 CSS px。 */
@@ -346,21 +377,17 @@ export const REVEAL = {
    * `backingPadPx` px of it round the text, so a line under the name breaks
    * off at it.
    *
-   * A star name wider than `lineWidthPx` (or the screen's width less
-   * `sideMarginPx`) is broken between words into up to `lines` lines,
-   * `lineHeightPx` apart (#755), and placed as the box of all its lines; a
-   * single word may run to `maxWidthPx`. Only what still does not fit is cut
-   * with an ellipsis, so the longest of four languages reads whole (#76).
+   * 卡 139 补：星名只写一行（字型见 render/labelType.ts）；放不下时截到 22 个字符加省略号，
+   * 悬停、聚焦时写全。
    *
    * Every star's name tries the eight spots beside its star, then the same
-   * eight `farGap` px further out (#755). A spot beside the star that could
+   * eight further out (#755), past `labelType`'s `leaderBeyondPx` by `farGap`. A spot beside the star that could
    * be read as another star's (`nameLeader.nearRatio`) costs `unclearCost`,
    * more than any spot on the far ring, so a free one there wins -- and a
    * name on the far ring always has its leader.
    *
-   * On a narrow stage (a phone: the viewport has a `sheet` band) names wrap
-   * at `narrowLineWidthPx` into up to `narrowLines` lines, so they take less
-   * of the width; and with `narrowRestInsist` every star's name, not only a
+   * On a narrow stage (a phone: the viewport has a `sheet` band), with
+   * `narrowRestInsist` every star's name, not only a
    * key star's, may sit over other stars or lines on the backing when no spot
    * is free -- never over another name or a key star.
    */
@@ -375,13 +402,6 @@ export const REVEAL = {
     backingRadiusPx: 6,
     farGap: 14,
     unclearCost: 8,
-    lineWidthPx: 180,
-    lines: 2,
-    lineHeightPx: 15,
-    maxWidthPx: 240,
-    sideMarginPx: 48,
-    narrowLineWidthPx: 130,
-    narrowLines: 3,
     narrowRestInsist: false,
   },
   /**
@@ -483,10 +503,6 @@ export const SHEET = {
   clearancePx: 16,
   /** Expanded: at most this share of the stage's height. */
   expandedMax: 0.55,
-  /** A press on the sheet's head that moves less than this is a tap (it toggles), not a drag. */
-  tapSlopPx: 6,
-  /** Let go faster than this (px/ms) up or down, the sheet follows the flick; slower, it settles at the nearer state. */
-  flickSpeed: 0.4,
 } as const
 
 /**

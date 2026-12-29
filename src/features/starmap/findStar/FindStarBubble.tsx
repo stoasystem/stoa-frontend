@@ -9,6 +9,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/base'
+import { WAY_FIRST, WAY_TEXT } from '@/features/starmap/components/bubbleWays'
 import { chapterPath, starQuizPath } from '@/features/chapter/useChapter'
 import { MurmiBubble } from '@/features/starmap/components/MurmiBubble'
 import type { FrameScheduler, StarOnScreen } from '@/features/starmap/engine/starMapEngine'
@@ -49,16 +50,16 @@ export function FindStarBubble({ star, first, path = [], startable = () => true,
       watch={watch}
       onDismiss={onDismiss}
       scheduler={scheduler}
-      ways={({ jumpFrom }) => (
+      ways={() => (
         <>
           {startable(first) && (
             <>
-              <Button asChild lift variant="onSky" size="small">
-                <Link to={firstChapter} onClick={jumpFrom(first.unitId, firstChapter)} data-find-star-way="start">
+              <Button asChild {...WAY_FIRST}>
+                <Link to={firstChapter} data-find-star-way="start">
                   {t('findStar.start', { name: first.name })}
                 </Link>
               </Button>
-              <Button asChild variant="onSkyPlain" size="small">
+              <Button asChild {...WAY_TEXT}>
                 <Link to={starQuizPath(first.unitId)} data-find-star-way="quiz">
                   {t('findStar.quiz', { name: first.name })}
                 </Link>
@@ -66,8 +67,8 @@ export function FindStarBubble({ star, first, path = [], startable = () => true,
             </>
           )}
           {startable(star) && (
-            <Button asChild variant="onSkyPlain" size="small">
-              <Link to={starChapter} onClick={jumpFrom(star.unitId, starChapter)} data-find-star-way="direct">
+            <Button asChild {...WAY_TEXT}>
+              <Link to={starChapter} data-find-star-way="direct">
                 {t('findStar.direct', { name: star.name })}
               </Link>
             </Button>

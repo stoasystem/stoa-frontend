@@ -6,7 +6,7 @@
  * is cut.
  */
 import { describe, expect, it } from 'vitest'
-import { backingBox, cutToWidth, leaderLine, nearerStars, ownerUnclear, wrapName, type Box, type Circle } from '@/features/starmap/render/labels'
+import { backingBox, cutToWidth, leaderLine, nearerStars, ownerUnclear, type Box, type Circle } from '@/features/starmap/render/labels'
 import { REVEAL } from '@/features/starmap/view/semanticZoom'
 
 /** Text at 7 px a character, as the other label tests measure it. */
@@ -76,7 +76,7 @@ describe('#755: “Ideales Gas und kinetische Gastheorie” between two rings (p
   const own: Circle = { x: 847, y: 554, r: 11 }
   const left: Circle = { x: 763, y: 553, r: 11 }
   const width = 153
-  const height = 17 + REVEAL.keyName.lineHeightPx
+  const height = 17 + 15
   const { gapPx, minLengthPx, nearRatio } = REVEAL.nameLeader
   const above = (gap: number): Box => ({ x0: own.x - width / 2, y0: own.y - own.r - gap - height, x1: own.x + width / 2, y1: own.y - own.r - gap })
 
@@ -105,43 +105,8 @@ describe('#755: “Ideales Gas und kinetische Gastheorie” between two rings (p
   })
 })
 
-describe('#755: a long name breaks into two lines before it is cut', () => {
-  const { lineWidthPx, lines, maxWidthPx } = REVEAL.keyName
-
-  it('a name that fits stays on one line', () => {
-    expect(wrapName('Druck und Auftrieb', measure, lineWidthPx, lines, maxWidthPx)).toEqual(['Druck und Auftrieb'])
-  })
-
-  it('the longest German name of the physics sky reads in full over two lines, none wider than a line', () => {
-    const name = 'Messen, Energie sparen und Steuern in der Praxis'
-    const set = wrapName(name, measure, lineWidthPx, lines, maxWidthPx)
-    expect(set).toHaveLength(2)
-    expect(set.join(' ')).toBe(name)
-    for (const line of set) expect(measure(line)).toBeLessThanOrEqual(lineWidthPx)
-  })
-
-  it('on a phone’s narrow stage the same name reads in full over three narrower lines', () => {
-    const { narrowLineWidthPx, narrowLines } = REVEAL.keyName
-    const name = 'Messen, Energie sparen und Steuern in der Praxis'
-    const set = wrapName(name, measure, narrowLineWidthPx, narrowLines, maxWidthPx)
-    expect(set).toHaveLength(3)
-    expect(set.join(' ')).toBe(name)
-    for (const line of set) expect(measure(line)).toBeLessThanOrEqual(narrowLineWidthPx)
-  })
-
-  it('only a name too long for two lines is cut, at the end of the second', () => {
-    const name = 'Kräfte zusammensetzen, zerlegen und im Gleichgewicht halten an schiefen Ebenen'
-    const set = wrapName(name, measure, lineWidthPx, lines, maxWidthPx)
-    expect(set).toHaveLength(2)
-    expect(set[0].endsWith('…')).toBe(false)
-    expect(set[1].endsWith('…')).toBe(true)
-    for (const line of set) expect(measure(line)).toBeLessThanOrEqual(lineWidthPx)
-    expect(name.startsWith(`${set[0]} ${set[1].slice(0, -1)}`.trimEnd())).toBe(true)
-  })
-
-  it('a single word wider than a line keeps a line of its own, up to the widest a word may run', () => {
-    const word = 'Zustandsänderungsgleichungen' // 28 characters, 196 px: wider than a line
-    expect(wrapName(`${word} idealer Gase`, measure, lineWidthPx, lines, maxWidthPx)).toEqual([word, 'idealer Gase'])
-    expect(cutToWidth('x'.repeat(60), measure, maxWidthPx).endsWith('…')).toBe(true)
+describe('#755: a name too wide is cut with an ellipsis', () => {
+  it('cuts at the width it may run to', () => {
+    expect(cutToWidth('x'.repeat(60), measure, 240).endsWith('…')).toBe(true)
   })
 })

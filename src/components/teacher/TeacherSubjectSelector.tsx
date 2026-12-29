@@ -18,12 +18,12 @@ export function TeacherSubjectSelector({
   const { t } = useTranslation('teacher')
   const options = [...TEACHER_SUBJECT_IDS, ...extraSubjects.filter((subject) => !(TEACHER_SUBJECT_IDS as readonly string[]).includes(subject))]
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-x-4 sm:grid-cols-2 md:grid-cols-3">
       {options.map((subject) => (
-        <label key={subject} className="flex items-center gap-3 rounded-md border p-3 text-sm">
+        <label key={subject} className="flex min-h-11 items-center gap-3 text-sm">
           <input
             type="checkbox"
-            className="h-4 w-4 rounded border"
+            className="h-5 w-5 shrink-0 rounded border"
             checked={selectedSubjects.includes(subject)}
             onChange={(event) => {
               onChange(

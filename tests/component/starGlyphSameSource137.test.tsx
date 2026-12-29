@@ -94,6 +94,10 @@ describe('图例与画布同源', () => {
     const ring = svg.querySelector('[data-glyph-part="recommended"]')!
     expect(Number(ring.getAttribute('r'))).toBeCloseTo(STATE_GLYPH.recommended.ring * 40)
     expect(ring.getAttribute('stroke-dasharray')).toBe(`${Math.max(2, STATE_GLYPH.recommended.dash[0] * 40)} ${Math.max(2, STATE_GLYPH.recommended.dash[1] * 40)}`)
-    expect(svg.querySelectorAll('[data-glyph-part]')).toHaveLength(2)
+    // 卡 139 补：一颗星至多一圈环：虚线环之外只有实心底（不描边）与金芯。
+    expect([...svg.querySelectorAll('[data-glyph-part]')].map((node) => node.getAttribute('data-glyph-part'))).toEqual(['recommended', 'ring', 'core'])
+    expect(svg.querySelector('[data-glyph-part="ring"]')!.getAttribute('stroke-width')).toBeNull()
+    // 学习中的星不加虚线环：它的那一圈是进度环。
+    expect(glyphShapes('in_progress', 40, { recommended: true }).some((shape) => shape.part === 'recommended')).toBe(false)
   })
 })

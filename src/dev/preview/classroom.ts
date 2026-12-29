@@ -47,15 +47,18 @@ export const classroomUnavailable = () => setting('classroom') === 'unavailable'
 /** How long the demo teacher takes to take a request asked for on this page. */
 export const TEACHER_JOINS_AFTER_MS = 8_000
 
+// The language of the link: signing in takes the account's own, which would undo `lang=de`.
+const teacherLanguage = setting('lang') ?? 'en'
+
 /** The demo teacher, signed in with `?role=teacher`. */
 export const demoTeacher: User = {
   id: 'demo-teacher-1',
   name: DEMO_TEACHER_NAME,
   email: 'anna.brunner@example.com',
   role: 'teacher',
-  preferredLanguage: 'en',
-  preferredLocale: 'en',
-  effectiveLocale: 'en',
+  preferredLanguage: teacherLanguage,
+  preferredLocale: teacherLanguage,
+  effectiveLocale: teacherLanguage,
   supportedLocales: ['de', 'en', 'fr', 'it'],
   emailVerificationStatus: 'verified',
   emailVerificationRequired: false,
@@ -87,12 +90,27 @@ export function demoClassroomPass(board: string): ClassroomPass {
  */
 let demoRequest: { status: TeacherHelpStatus; notes: TeacherHelpRequestNote[] } | null = null
 
+/** `teacherReplies=several`: three replies in the order of their random ids, as the backend sends them. */
+function earlierReplies(): TeacherHelpRequestNote[] {
+  const today = (hours: number, minutes: number, seconds = 0) => {
+    const at = new Date()
+    at.setHours(hours, minutes, seconds, 0)
+    return at.toISOString()
+  }
+  const teacher = { id: demoTeacher.id, name: demoTeacher.name }
+  return [
+    { id: 'demo-reply-1c', note: 'Second: now read the height of the point off the circle.', createdAt: today(9, 35, 40), teacher, richContent: null },
+    { id: 'demo-reply-7e', note: 'Third: does it work for 60 degrees too? Tell me what you get.', createdAt: today(12, 48), teacher, richContent: null },
+    { id: 'demo-reply-b2', note: 'First: draw the unit circle and mark the angle.', createdAt: today(9, 35, 5), teacher, richContent: null },
+  ]
+}
+
 function demoRequestState() {
   if (!demoRequest) {
     const asked = setting('teacherRequest')
     const status: TeacherHelpStatus =
       asked === 'offered' ? 'pending' : asked === 'withdrawn' || asked === 'expired' ? asked : 'in_progress'
-    demoRequest = { status, notes: [] }
+    demoRequest = { status, notes: setting('teacherReplies') === 'several' ? earlierReplies() : [] }
   }
   return demoRequest
 }
@@ -141,7 +159,7 @@ export function demoTeacherRequestDetail(requestId: string): TeacherHelpRequestD
   return {
     requestId,
     conversationId: DEMO_HELP_CONVERSATION_ID,
-    student: { id: student.id, name: student.name, grade: 'Grade 9' },
+    student: { id: student.id, name: student.name, grade: 'grade_9_secondary' },
     // `helpSubject=none`: a request with no subject, which reader endpoints send as null (stoa-backend#637, #745).
     subject: setting('helpSubject') === 'none' ? null : 'math',
     status: state.status,
@@ -211,7 +229,13 @@ export function demoOwnAvailability(): TeacherWeeklyAvailability {
     const asked = setting('teacherDispatch')
     ownAvailability = {
       subjects: ['math', 'physics'],
-      weeklyAvailability: [{ dayOfWeek: 'saturday', startTime: '10:00', endTime: '12:00' }],
+      // As they were added, not in week order: the pages put them in it.
+      weeklyAvailability: [
+        { dayOfWeek: 'friday', startTime: '16:00', endTime: '18:00' },
+        { dayOfWeek: 'saturday', startTime: '10:00', endTime: '12:00' },
+        { dayOfWeek: 'thursday', startTime: '17:30', endTime: '19:00' },
+        { dayOfWeek: 'thursday', startTime: '09:00', endTime: '11:00' },
+      ],
       status: asked === 'paused' ? 'paused' : asked === 'unset' ? null : 'available',
     }
   }

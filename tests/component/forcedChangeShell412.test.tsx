@@ -172,7 +172,9 @@ describe('the account menu under a forced change', () => {
   it.each(ROLES)('still offers a %s nobody reset Profile and Language', async (role) => {
     const menu = await openMenu(role, false)
 
-    expect(itemNames(menu)).toEqual(expect.arrayContaining(['navigation.profile', 'accountMenu.help', 'actions.logOut']))
+    // A parent's Profile item is called "Account and family", its page's title (#790).
+    const profile = role === 'parent' ? 'routes.parentAccountOperations.title' : 'navigation.profile'
+    expect(itemNames(menu)).toEqual(expect.arrayContaining([profile, 'accountMenu.help', 'actions.logOut']))
     // Teachers and parents keep a menu item for it; the rest change it on /me.
     expect(itemNames(menu).includes('actions.changePassword')).toBe(role === 'teacher' || role === 'parent')
     expect(within(menu).getByText('language.label')).toBeInTheDocument()

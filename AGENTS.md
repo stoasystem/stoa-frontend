@@ -86,6 +86,7 @@ src/pages      路由页面
 src/layouts    布局骨架
 src/features   按领域切分的功能模块（uploads 等）
 src/components 跨页复用组件
+src/motion     浮层的进退场与拖动，全站共用；用法见 docs/agents/motion.md
 src/hooks      按领域分组的 hooks
 src/services   API 客户端与外部服务
 src/store      Zustand store —— 只有这一个，写新状态放这里

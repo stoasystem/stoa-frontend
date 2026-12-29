@@ -8,6 +8,10 @@ name: Redesign Branch Gate
 # never builds a release for anyone, holds no secrets and talks to no cloud
 # account. redesign/planet was merged back and deleted in October 2026, and
 # its preview workflow (app-planet, #28) went with it.
+#
+# The checks run in parallel jobs and the last job, Redesign gate, sums them
+# up. A new job must be added to that job's `needs`, or its failure stops
+# nothing; tests/release/verify-release.test.mjs checks that it is there.
 
 on:
   pull_request:
@@ -27,10 +31,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  gate:
-    name: Redesign gate
+  checks:
+    name: Static checks and release tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - name: Check out frontend
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -75,9 +79,6 @@ jobs:
       - name: Contrast guard
         run: npm run check:contrast
 
-      - name: Unit tests
-        run: npm test
-
       - name: Release contract tests
         run: npm run test:release
 
@@ -88,6 +89,56 @@ jobs:
 
       - name: Publisher tests
         run: node --test tests/release/publish-web-release.test.mjs
+
+  unit:
+    name: Unit tests (${{ matrix.shard }}/2)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - name: Check out frontend
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund --include=dev --package-lock=true
+
+      - name: Unit tests
+        run: npm test -- --shard=${{ matrix.shard }}/2
+
+  # Each shard builds its own dist: a build takes under a minute.
+  e2e:
+    name: Dist e2e (${{ matrix.shard }}/2)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - name: Check out frontend
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund --include=dev --package-lock=true
 
       - name: Build
         run: npm run build
@@ -101,4 +152,28 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Dist e2e
-        run: npm run test:e2e:dist
+        run: npm run test:e2e:dist -- --shard=${{ matrix.shard }}/2
+
+  # main's branch protection requires a check with exactly this name, so do
+  # not rename it. GitHub counts a skipped required check as passed, and a job
+  # is skipped when one it needs fails; hence `always()`, which also holds when
+  # the run is cancelled. Anything but success in every job fails this one.
+  gate:
+    name: Redesign gate
+    if: always()
+    needs: [checks, unit, e2e]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Runs on the runner's own Node, with nothing checked out.
+      - name: Require success from every job
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        shell: node {0}
+        run: |
+          const results = Object.entries(JSON.parse(process.env.NEEDS))
+          for (const [job, { result }] of results) console.log(job + ': ' + result)
+          if (results.length === 0 || results.some(([, { result }]) => result !== 'success')) {
+            console.error('Redesign gate: not every job succeeded')
+            process.exitCode = 1
+          }

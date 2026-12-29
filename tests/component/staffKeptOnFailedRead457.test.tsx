@@ -1,8 +1,6 @@
 /**
  * #457: what staff have on screen stays when a read behind it fails.
  *
- * - The curriculum coverage on a teacher's request (CurriculumRolloutPanel):
- *   a catalog read again and failed hid the catalog behind "unavailable".
  * - The SLA figures on the admin system page: a stats read again and failed
  *   replaced figures already read with "unavailable". #262 hid invented
  *   zeros; figures that were read are not invented.
@@ -19,17 +17,14 @@ import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AdminTeacherSlaCard } from '@/components/admin/AdminTeacherSlaCard'
-import { CurriculumRolloutPanel } from '@/components/practice/CurriculumRolloutPanel'
 import i18n from '@/i18n'
 import deAdmin from '@/i18n/locales/de/admin.json'
 import enAdmin from '@/i18n/locales/en/admin.json'
-import enPractice from '@/i18n/locales/en/practice.json'
 import { AdminCurriculumPage } from '@/pages/admin/AdminCurriculumPage'
 import { AdminTeacherApplicationsPage } from '@/pages/admin/AdminTeacherApplicationsPage'
 import type { AdminTeacherSlaStats } from '@/services/admin/adminApi'
 import { getCurriculumWorklist } from '@/services/admin/curriculumApi'
 import { ApiError } from '@/services/api/httpClient'
-import type { CurriculumCatalog } from '@/types/practice'
 
 const state = vi.hoisted(() => ({
   applications: [] as Array<Record<string, unknown>>,
@@ -82,44 +77,6 @@ beforeEach(async () => {
 
 afterAll(async () => {
   await i18n.changeLanguage('en')
-})
-
-describe('the curriculum coverage on a teacher’s request (#457)', () => {
-  const CATALOG: CurriculumCatalog = {
-    subjects: [
-      {
-        id: 'math',
-        name: 'Mathematik',
-        description: '',
-        gradeLevels: [],
-        language: 'de',
-        rolloutState: 'active',
-        order: 1,
-      },
-    ],
-    topics: [],
-    units: [],
-    lessons: [],
-    rolloutSubjects: ['math'],
-    includePreview: false,
-    source: 'practice_backfill',
-  }
-
-  it('keeps the catalog it has and says it could not be refreshed', () => {
-    show(<CurriculumRolloutPanel catalog={CATALOG} isLoading={false} isError />)
-
-    expect(screen.getByRole('alert')).toHaveTextContent(enPractice.curriculumRollout.refreshFailed)
-    expect(screen.getByText(enPractice.curriculumRollout.heading)).toBeInTheDocument()
-    expect(screen.getByText('Mathematik')).toBeInTheDocument()
-    expect(screen.queryByText(enPractice.curriculumRollout.error)).toBeNull()
-  })
-
-  it('still says the coverage is unavailable when no catalog was read, as an alert', () => {
-    show(<CurriculumRolloutPanel isLoading={false} isError />)
-
-    expect(screen.getByRole('alert')).toHaveTextContent(enPractice.curriculumRollout.error)
-    expect(screen.queryByText(enPractice.curriculumRollout.heading)).toBeNull()
-  })
 })
 
 describe('the SLA figures on the system page (#457)', () => {

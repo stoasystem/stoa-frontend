@@ -12,7 +12,6 @@ import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEMO_KNOWLEDGE_POINT } from '@/dev/demo/sky/demoSky'
-import { settleSheet } from '@/features/starmap/components/StarSheet'
 import { StarMapView } from '@/features/starmap/components/StarMapView'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { orderedStars, type StarMap } from '@/features/starmap/model/starMap'
@@ -21,6 +20,8 @@ import { sheetBand, starFrameY, viewForTarget, type LayerTarget } from '@/featur
 import { CHOICE, SHEET } from '@/features/starmap/view/semanticZoom'
 import { nebulaDiscs } from '@/features/starmap/view/geometry'
 import i18n from '@/i18n'
+import { MOTION_ROLES } from '@/motion'
+import { settleLevel } from '@/motion/drag'
 import { fakeClock, recordingRenderer, skyMap, THEME } from './starmapHarness'
 
 const POINT = DEMO_KNOWLEDGE_POINT.unitId
@@ -74,13 +75,13 @@ describe('where a phone frames a chosen star (#139)', () => {
 })
 
 describe('where a let-go pull settles (#139)', () => {
-  const [low, high] = [SHEET.collapsedPx, SHEET.collapsedPx + DETAILS_PX]
+  const { flick } = MOTION_ROLES.sheet.drag
   it('follows a flick, else settles at the nearer state', () => {
-    expect(settleSheet(low + 10, SHEET.flickSpeed + 0.1, low, high)).toBe('expanded')
-    expect(settleSheet(high - 10, -SHEET.flickSpeed - 0.1, low, high)).toBe('collapsed')
-    expect(settleSheet(low + DETAILS_PX * 0.4, 0, low, high)).toBe('collapsed')
-    expect(settleSheet(low + DETAILS_PX * 0.6, 0, low, high)).toBe('expanded')
-    expect(settleSheet(low + DETAILS_PX * 0.6, -0.1, low, high)).toBe('expanded')
+    expect(settleLevel(10, DETAILS_PX, -flick - 0.1, flick)).toBe('high')
+    expect(settleLevel(DETAILS_PX - 10, DETAILS_PX, flick + 0.1, flick)).toBe('low')
+    expect(settleLevel(DETAILS_PX * 0.4, DETAILS_PX, 0, flick)).toBe('low')
+    expect(settleLevel(DETAILS_PX * 0.6, DETAILS_PX, 0, flick)).toBe('high')
+    expect(settleLevel(DETAILS_PX * 0.6, DETAILS_PX, 0.1, flick)).toBe('high')
   })
 })
 
@@ -161,7 +162,9 @@ describe('the star sheet on a phone (#139)', () => {
     expect(go).toHaveAttribute('href', `/chapter/${POINT}`)
     expect(details).not.toContainElement(go)
     // Every detail of the wide card is in the sheet, behind the row.
-    expect(within(details).getByRole('link', { name: 'Back to Trigonometry' })).toHaveAttribute('href', `/map/math/${NEBULA}`)
+    // No way back of its own (card 136 follow-up): the trail's constellation crumb, above the sheet, is that.
+    expect(within(card).queryByRole('link', { name: /^Back to/ })).toBeNull()
+    expect(document.querySelector('[data-starmap-phone-top] [data-starmap-crumb-nebula]')).toHaveAttribute('href', `/map/math/${NEBULA}`)
     expect(within(details).getByRole('progressbar')).toBeInTheDocument()
     expect(within(details).getByRole('heading', { name: 'Skills' })).toBeInTheDocument()
   })
@@ -169,7 +172,8 @@ describe('the star sheet on a phone (#139)', () => {
   it('keeps a focus order that follows the screen: the name, the action, then the details', () => {
     const { sheet } = show(pointTarget)
     const focusable = [...sheet()!.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')]
-    expect(focusable.slice(0, 3).map((element) => element.textContent?.trim())).toEqual([expect.stringContaining('Sine'), 'Continue', 'Back to Trigonometry'])
+    expect(focusable.slice(0, 2).map((element) => element.textContent?.trim())).toEqual([expect.stringContaining('Sine'), 'Continue'])
+    expect(sheet()!.querySelector('[data-star-sheet-details]')!.contains(focusable[2])).toBe(true)
   })
 
   it('opens and closes on a tap of the name or of the head, and opens when focus moves into the details', () => {
@@ -187,7 +191,7 @@ describe('the star sheet on a phone (#139)', () => {
     fireEvent.click(head().firstElementChild!)
     expect(sheet()!.dataset.starSheet).toBe('collapsed')
     // Tab into the details: they open, so nothing focused is clipped away.
-    act(() => screen.getByRole('link', { name: 'Back to Trigonometry' }).focus())
+    act(() => sheet()!.querySelector<HTMLElement>('[data-star-sheet-details] a[href], [data-star-sheet-details] button')!.focus())
     expect(sheet()!.dataset.starSheet).toBe('expanded')
   })
 
@@ -198,9 +202,10 @@ describe('the star sheet on a phone (#139)', () => {
       for (let k = 1; k <= 5; k += 1) fireEvent.pointerMove(head(), { pointerId: 7, clientY: from + ((to - from) * k) / 5, pointerType: 'touch' })
     }
     pull(780, 700)
-    // Mid-pull the sheet is as tall as the finger has it, with no easing.
-    expect(sheet()!.style.height).toBe(`${SHEET.collapsedPx + 80}px`)
-    expect(sheet()!.style.transition).toBe('none')
+    // Mid-pull the sheet as drawn is as tall as the finger has it, with no easing.
+    const drawn = sheet()!.firstElementChild as HTMLElement
+    expect(drawn.style.height).toBe(`${SHEET.collapsedPx + 80}px`)
+    expect(drawn.style.transition).toBe('')
     fireEvent.pointerUp(head(), { pointerId: 7, clientY: 700, pointerType: 'touch' })
     fireEvent.click(head())
     expect(sheet()!.dataset.starSheet).toBe('expanded')
@@ -214,8 +219,8 @@ describe('the star sheet on a phone (#139)', () => {
     expect(sheet()!.style.height).toBe(`${SHEET.collapsedPx}px`)
     // A small wobble is a tap, not a drag; and nothing reached the map.
     fireEvent.pointerDown(head(), { pointerId: 8, clientY: 780, button: 0, pointerType: 'touch' })
-    fireEvent.pointerMove(head(), { pointerId: 8, clientY: 780 - SHEET.tapSlopPx + 2, pointerType: 'touch' })
-    fireEvent.pointerUp(head(), { pointerId: 8, clientY: 780 - SHEET.tapSlopPx + 2, pointerType: 'touch' })
+    fireEvent.pointerMove(head(), { pointerId: 8, clientY: 780 - MOTION_ROLES.sheet.drag.tapSlop + 2, pointerType: 'touch' })
+    fireEvent.pointerUp(head(), { pointerId: 8, clientY: 780 - MOTION_ROLES.sheet.drag.tapSlop + 2, pointerType: 'touch' })
     expect(sheet()!.style.height).toBe(`${SHEET.collapsedPx}px`)
     expect(navigate).not.toHaveBeenCalled()
   })
@@ -241,9 +246,10 @@ describe('the star sheet on a phone (#139)', () => {
     }
     {
       const { sheet, navigate, clock } = show(pointTarget)
-      // The zoom buttons fold into the status strip (card 136): open them first.
-      fireEvent.click(screen.getByRole('button', { name: 'Zoom buttons' }))
-      const out = screen.getByRole('button', { name: 'Zoom out' })
+      // The zoom pair, bottom right, always there (card 136, follow-up). By its attribute: jsdom's
+      // boxes may leave no room over the sheet, and the pair then steps aside from the accessible tree.
+      const out = document.querySelector<HTMLButtonElement>('[data-starmap-zoom-step="out"]')!
+      expect(out).toHaveAttribute('aria-label', 'Zoom out')
       for (let k = 0; k < 8 && sheet(); k += 1) {
         fireEvent.click(out)
         act(() => clock.advance(500))

@@ -183,12 +183,17 @@ describe('the student’s banner', () => {
     expect(within(shown).getByRole('link', { name: 'info@stoaedu.ch' })).toHaveAttribute('href', 'mailto:info@stoaedu.ch')
   })
 
-  it('once expired, says the period ended and when', async () => {
+  // 卡 141：期满后横幅是学生唯一看得见的那条，写明停了什么、什么照常、找谁续期，能叉掉。
+  it('once expired, says what is paused, what still works and whom to ask, and can be closed', async () => {
     signIn('student')
     mockedEntitlement.mockResolvedValue(entitlement({ endsAt: '2026-11-05', state: 'expired', daysLeft: 0, paidBy: 'parent' }))
     renderWithQuery(<UsagePeriodBanner />)
     const shown = await screen.findByRole('complementary', { name: 'Usage period' })
-    expect(shown).toHaveTextContent(`Your usage period ended on ${formatDate('2026-11-05')}.`)
+    expect(shown).toHaveTextContent(
+      'Your usage period has ended: asking questions and asking a teacher are paused. Your history and practice work as usual.',
+    )
+    expect(shown).toHaveTextContent('Ask a parent to renew it.')
+    expect(within(shown).getByRole('button', { name: 'Hide until next time' })).toBeInTheDocument()
     expect(shown).toHaveAttribute('data-usage-period-banner', 'expired')
     expect(murmiIn(shown)).toBe('letter')
   })
@@ -221,7 +226,7 @@ describe('the student’s banner', () => {
     mockedEntitlement.mockResolvedValue(entitlement({ endsAt: '2026-11-12', state: 'expired', daysLeft: 0, paidBy: 'parent' }))
     renderWithQuery(<UsagePeriodBanner />)
     const again = await screen.findByRole('complementary', { name: 'Usage period' })
-    expect(again).toHaveTextContent('Your usage period ended on')
+    expect(again).toHaveTextContent('Your usage period has ended')
     expect(murmiIn(again)).toBe('letter')
   })
 

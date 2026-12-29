@@ -141,6 +141,16 @@ const legacyGradeSpellings: LabelMap = {
 }
 
 /**
+ * The year group code a stored grade stands for, the two older spellings
+ * included, or null when none was said or it is other old free text.
+ */
+export function gradeCodeOf(grade: string | null | undefined): string | null {
+  const value = (grade ?? '').trim()
+  if (gradeCodes.has(value)) return value
+  return legacyGradeSpellings[value.toLowerCase().split(/\s+/).join(' ')] ?? null
+}
+
+/**
  * A student's year group in the reader's language, or null when none was
  * said. Other old free text ("14") is what the student typed, and is shown as
  * typed rather than guessed at.
@@ -148,7 +158,7 @@ const legacyGradeSpellings: LabelMap = {
 export function getGradeLabel(grade: string | null | undefined, t: TFunction): string | null {
   const value = (grade ?? '').trim()
   if (!value) return null
-  const code = gradeCodes.has(value) ? value : legacyGradeSpellings[value.toLowerCase().split(/\s+/).join(' ')]
+  const code = gradeCodeOf(value)
   return code ? t(`common:grades.${code}`) : value
 }
 

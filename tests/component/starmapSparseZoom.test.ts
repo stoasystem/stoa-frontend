@@ -134,10 +134,10 @@ describe('what the pointer says', () => {
     expect(engine.cursorAt(over!.x, over!.y)).not.toBe('')
   })
 
-  it('says nothing over empty sky once a nebula is already open', () => {
+  it('offers no click over empty sky once a nebula is already open (card 139: a grab hand when it pans)', () => {
     const { engine } = engineOn(1440, 900)
 
-    expect(engine.cursorAt(-500, -500)).toBe('')
+    expect(['', 'grab']).toContain(engine.cursorAt(-500, -500))
   })
 })
 

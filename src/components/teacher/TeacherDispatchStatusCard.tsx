@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { TEACHER_SURFACE } from '@/components/teacher/surface'
 import { useUpdateTeacherDispatchStatusMutation } from '@/hooks/teacher/useUpdateTeacherDispatchStatusMutation'
 import { dispatchStatusKey } from '@/lib/dispatchStatus'
 import { cn } from '@/lib/utils'
@@ -25,7 +26,8 @@ export function TeacherDispatchStatusCard({ status }: { status: TeacherDispatchS
       aria-labelledby="dispatch-status-title"
       data-dispatch-status={key}
       className={cn(
-        'space-y-3 rounded-lg border bg-card p-5',
+        TEACHER_SURFACE,
+        'space-y-3 sm:p-5',
         status === 'available' && 'border-2 border-[color:var(--green)]',
         // Paused stands out: a teacher sent here by the bell must see it at once.
         status === 'paused' && 'border-2 border-[color:var(--accent)] bg-[color:var(--accent-tint)]',
@@ -61,8 +63,7 @@ export function TeacherDispatchStatusCard({ status }: { status: TeacherDispatchS
         </Button>
       </div>
       <p className="text-sm leading-6 text-muted-foreground">{t(`availability.dispatch.explain.${key}`)}</p>
-      <p className="text-sm leading-6 text-muted-foreground">{t('availability.dispatch.online')}</p>
-      <p className="text-sm leading-6 text-muted-foreground">{t('availability.dispatch.hoursAreNotStatus')}</p>
+      <p className="text-sm leading-6 text-muted-foreground">{t('availability.dispatch.rules')}</p>
       {mutation.isError && (
         <p role="alert" className="text-sm text-destructive">{t('availability.dispatch.saveFailed')}</p>
       )}

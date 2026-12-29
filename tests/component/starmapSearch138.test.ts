@@ -81,15 +81,15 @@ describe('searchEntries', () => {
   })
 
   it('findet ein Sternbild am Namen des Bereichs, am deutschen und am lateinischen Sternbildnamen', () => {
-    for (const query of ['Zahlen, Rechnen', 'zwillinge', 'Gemini']) {
-      expect(searchEntries(entries, query, 'german').filter((e) => e.kind === 'region').map((e) => e.id)).toContain('math-integers')
+    for (const query of ['Zahlen bis 1000', 'schlangentrager', 'Ophiuchus']) {
+      expect(searchEntries(entries, query, 'german').filter((e) => e.kind === 'region').map((e) => e.id)).toContain('math-counting-to-1000')
     }
     // Ein Wissenspunkt wird nur an seinem eigenen Namen gefunden, nicht am Sternbild.
-    expect(searchEntries(entries, 'gemini', 'german').some((e) => e.kind === 'unit')).toBe(false)
+    expect(searchEntries(entries, 'ophiuchus', 'german').some((e) => e.kind === 'unit')).toBe(false)
   })
 
   it('jedes Wort muss vorkommen; leere Suche ergibt nichts', () => {
-    expect(searchEntries(entries, 'minus 10', 'german').map((e) => e.id)).toEqual(['zahlen-plus-und-minus-bis-10'])
+    expect(searchEntries(entries, 'minus 10', 'german').map((e) => e.id)).toEqual(['math-counting-to-1000', 'zahlen-plus-und-minus-bis-10'])
     expect(searchEntries(entries, 'minus 30', 'german')).toEqual([])
     expect(searchEntries(entries, '   ', 'german')).toEqual([])
   })
@@ -97,13 +97,15 @@ describe('searchEntries', () => {
   it('Zustand, Stern-Nummer und Sprungziel', () => {
     const verb = entries.find((e) => e.id === 'deutsch-woerter-verb')!
     expect(verb.status).toEqual({ kind: 'look', look: 'in_progress' })
-    expect(verb.ordinal).toBe(2)
+    // 卡 140：星座内按推荐学习顺序编号，动词排第 5。
+    expect(verb.ordinal).toBe(5)
     expect(verb.constellation).toBe(de('regions137.constellations.CrB'))
-    expect(entries.find((e) => e.id === 'brueche-u1')!.status).toEqual({ kind: 'look', look: 'waiting' })
+    // 卡 140：先修只是推荐，不再有等待态。
+    expect(entries.find((e) => e.id === 'brueche-u1')!.status).toEqual({ kind: 'look', look: 'ready' })
     expect(jumpTargetOf(verb)).toEqual({ subjectId: 'german', regionId: 'german-word-classes', unitId: 'deutsch-woerter-verb' })
-    const region = entries.find((e) => e.id === 'math-integers')!
+    const region = entries.find((e) => e.id === 'math-counting-to-1000')!
     expect(region.status).toEqual({ kind: 'count', lit: 1, total: 2 })
-    expect(jumpTargetOf(region)).toEqual({ subjectId: 'math', regionId: 'math-integers' })
+    expect(jumpTargetOf(region)).toEqual({ subjectId: 'math', regionId: 'math-counting-to-1000' })
   })
 
   it('重组表之外的知识点也能搜到，跳到它所在的天区', () => {

@@ -99,8 +99,12 @@
             "description": "Indique ton niveau scolaire dans ton profil pour que STOA t’explique les choses au bon niveau."
           },
           {
-            "title": "Apprendre sur la carte du ciel",
-            "description": "La carte du ciel montre toutes tes matières. Choisis une étoile, fais les leçons de son chapitre, et elle s’allume."
+            "title": "Ta galaxie",
+            "description": "Ton accueil, c’est ta galaxie. Chaque planète est une de tes matières : choisis-en une pour l’ouvrir."
+          },
+          {
+            "title": "Constellations et étoiles",
+            "description": "Sur une planète, chaque constellation est un chapitre et chaque étoile une chose à apprendre. Fais les leçons d’une étoile, et elle s’allume. Allume toutes les étoiles d’une constellation pour l’ajouter à ta collection."
           },
           {
             "title": "Poser tes questions",

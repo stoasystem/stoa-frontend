@@ -5,9 +5,8 @@
   "markResolved": "Als gelöst markieren",
   "notes": "Notizen der Lehrperson",
   "availability": {
-    "eyebrow": "Lehrpersonen-Bereich",
     "title": "Verfügbarkeit",
-    "description": "Legen Sie Verfügbarkeit und Fächer fest, damit Anfragen klar zugewiesen werden können.",
+    "description": "Schalten Sie Hilfeanfragen ein oder aus, und legen Sie Ihre Fächer und wöchentlichen Zeitfenster fest.",
     "loadFailed": "Ihre Verfügbarkeit konnte nicht geladen werden.",
     "dispatch": {
       "title": "Hilfeanfragen annehmen",
@@ -19,10 +18,9 @@
       "explain": {
         "unset": "Starten Sie jetzt, oder speichern Sie unten Ihre Fächer und Zeitfenster: Damit starten Sie ebenfalls.",
         "available": "Solange Sie online sind, sehen Lernende Sie, und Ihnen können neue Hilfeanfragen zugewiesen werden.",
-        "paused": "Lernende sehen Sie nicht, und Ihnen werden keine neuen Hilfeanfragen zugewiesen. STOA pausiert Sie auch dann, wenn Sie eine Ihnen zugewiesene Hilfeanfrage nicht rechtzeitig annehmen."
+        "paused": "Lernende sehen Sie nicht, und Sie erhalten keine neuen Hilfeanfragen. STOA pausiert Sie auch, wenn Sie eine Anfrage nicht rechtzeitig annehmen."
       },
-      "online": "Online sind Sie nur, solange STOA in Ihrem Browser geöffnet ist. Etwa 5 Minuten nach dem Schliessen sehen Lernende Sie nicht mehr.",
-      "hoursAreNotStatus": "Die wöchentlichen Zeitfenster unten schalten das nicht ein oder aus.",
+      "rules": "Online sind Sie nur, solange STOA geöffnet ist; etwa 5 Minuten nach dem Schliessen sehen Lernende Sie nicht mehr. Die wöchentlichen Zeitfenster unten ändern daran nichts.",
       "action": {
         "start": "Anfragen annehmen",
         "resume": "Wieder Anfragen annehmen",
@@ -53,25 +51,11 @@
         "biology": "Biologie",
         "german": "Deutsch"
       }
-    },
-    "summary": {
-      "title": "Aktuelle Verfügbarkeit",
-      "subjects": "Fächer: {{subjects}}",
-      "noSubjects": "keine ausgewählt",
-      "status": "Status: {{status}}",
-      "statusName": {
-        "unset": "noch nicht gestartet",
-        "available": "nimmt Anfragen an",
-        "paused": "pausiert"
-      }
     }
   },
   "detail": {
     "title": "Hilfeanfrage",
-    "description": "Prüfen Sie den Kontext der Lernenden und halten Sie die Nachbetreuung fest.",
     "backLabel": "Anfragen",
-    "breadcrumbRoot": "Lehrperson",
-    "breadcrumbFallback": "Anfragedetails",
     "loadFailed": "Anfrage konnte nicht geladen werden.",
     "outOfReach": {
       "title": "Diese Anfrage ist für Sie nicht mehr offen",
@@ -81,7 +65,8 @@
     "updateFailed": "Status konnte nicht aktualisiert werden.",
     "changedElsewhere": "Diese Anfrage hat inzwischen eine andere Lehrperson übernommen, oder sie hat sich geändert. Die Ansicht wurde neu geladen – bitte prüfen Sie den aktuellen Stand.",
     "replyTitle": "Antwort der Lehrperson",
-    "replyDescription": "Halten Sie die Massnahme, den nächsten Schritt oder die Nachbetreuung fest, die die Lernenden brauchen.",
+    "replyDescription": "Die lernende Person liest Ihre Antwort in ihrem Gespräch.",
+    "earlierReplies": "Bisherige Antworten",
     "requestSummary": "Die Anfrage",
     "conversation_one": "Ganzes Gespräch ({{count}} Nachricht)",
     "conversation_other": "Ganzes Gespräch ({{count}} Nachrichten)",
@@ -94,7 +79,6 @@
     "reportContent": "Inhalt melden",
     "reportStudentContent": "Beitrag der lernenden Person melden",
     "reportContext": "Diesen Anfragekontext an die interne Moderation senden.",
-    "noNotes": "Noch keine Notizen der Lehrperson.",
     "replyPaused": "Die Anfrage konnte gerade nicht neu geladen werden. Ihr Entwurf bleibt erhalten; Sie können ihn senden, sobald die Verbindung wieder steht.",
     "attachments": {
       "label": "Anhänge",
@@ -126,33 +110,21 @@
     }
   },
   "profile": {
-    "eyebrow": "Lehrpersonen-Konto",
     "title": "Lehrpersonen-Profil",
-    "description": "Ihre Kontodaten und die Unterrichtsabdeckung, nach der Lernende zugeordnet werden.",
+    "description": "Ihr Konto, Ihr Unterricht und Ihre Mitteilungen.",
     "loadFailed": "Lehrpersonen-Profil konnte nicht geladen werden.",
-    "email": "E-Mail",
-    "teacherId": "Lehrpersonen-ID",
-    "statusTitle": "Kontostatus",
-    "statusDescription": "Betriebszustand und letzte Profilaktualisierung.",
-    "statusLabel": "Status",
-    "lastUpdated": "Zuletzt aktualisiert",
-    "notProvided": "Nicht angegeben",
-    "coverageTitle": "Unterrichtsabdeckung",
-    "coverageDescription": "Wofür Lernende zu Ihnen geleitet werden und wann.",
+    "accountTitle": "Konto",
+    "teachingTitle": "Unterricht",
     "subjects": "Fächer",
     "noSubjects": "Noch keine Fächer festgelegt, daher können keine Lernenden zu Ihnen geleitet werden.",
     "weeklyAvailability": "Wöchentliche Verfügbarkeit",
     "noWeeklyHours": "Keine Wochenzeiten festgelegt.",
+    "changeAvailability": "Fächer und Zeiten ändern",
+    "paused": "Pausiert",
     "accountStatus": {
       "active": "Aktiv",
       "paused": "Pausiert",
       "pending_review": "Prüfung ausstehend"
-    },
-    "availabilityStatus": {
-      "available": "Verfügbar für Lernende",
-      "busy": "Zurzeit ausgelastet",
-      "unavailable": "Nimmt keine Lernenden an",
-      "paused": "Pausiert"
     },
     "notifications": {
       "title": "Mitteilungen",
@@ -181,12 +153,10 @@
       "within_target": "Im Zeitrahmen",
       "at_risk": "Gefährdet",
       "breached": "Überfällig",
-      "unknown": "Keine Reaktionszeit erfasst",
       "elapsed": "{{elapsed}} (Ziel: {{target}})",
       "target": "Ziel {{target}}"
     },
     "firstAction": "Erste Aktion der Lehrperson: {{time}}",
-    "firstActionNone": "Erste Aktion der Lehrperson: noch nicht erfasst",
     "statsLoadFailed": "Die Kennzahlen konnten nicht geladen werden."
   },
   "prep": {
@@ -248,7 +218,7 @@
     "source": "Quelle: {{source}}",
     "library": "Übungsbibliothek",
     "path": "Lernpfad",
-    "title": "Die Lernenden haben nach dem Üben dieses Schritts um Unterstützung gebeten.",
+    "title": "Die Übung dazu",
     "topic": "Thema",
     "attempts": "Versuche",
     "answer": "Antwort der Lernenden",
@@ -256,8 +226,7 @@
     "hint": "Tipp angesehen",
     "yes": "Ja",
     "no": "Nein",
-    "question": "Frage",
-    "help": "Der Lernkontext zeigt Ihnen, wo die Lernenden hängen geblieben sind, bevor Sie die Anfrage übernehmen."
+    "question": "Frage"
   },
   "moderationReport": {
     "title": "Inhalt melden",
@@ -360,7 +329,6 @@
     }
   },
   "assignPractice": {
-    "eyebrow": "Übung",
     "title": "Übungen empfehlen",
     "description": "Wählen Sie eine Schülerin oder einen Schüler, der Sie geholfen haben, und was geübt werden soll. Haken Sie die gewünschten Übungen an und weisen Sie sie zu: Sie erscheinen unter den Aufgaben der Person.",
     "entry": {
@@ -378,7 +346,6 @@
       "hint": "Personen, deren Hilfeanfrage Sie bearbeiten oder in den letzten 14 Tagen abgeschlossen haben.",
       "loading": "Ihre Schülerinnen und Schüler werden geladen …",
       "failed": "Ihre Schülerinnen und Schüler konnten nicht geladen werden",
-      "failedBody": "Bitte laden Sie die Seite gleich neu.",
       "none": "Sobald Sie eine Hilfeanfrage übernehmen, können Sie dieser Person hier Übungen empfehlen.",
       "fromRequest": "Die Person aus Ihrer Hilfeanfrage"
     },

@@ -15,7 +15,7 @@
 import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query'
 import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -26,9 +26,9 @@ import { DEMO_KNOWLEDGE_POINT } from '@/dev/demo/sky/demoSky'
 import { asNewcomer } from '@/dev/demo/sky/newcomer'
 import { AskServerProvider } from '@/features/ask/server/askServer'
 import { recommendationReason } from '@/features/starmap/components/labels'
-import type { StarMap } from '@/features/starmap/model/starMap'
+import { layoutConstellationSky } from '@/features/starmap/constellation/layoutConstellationSky'
+import { subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { AboutYou } from '@/features/starmap/onboarding/AboutYou'
-import { FirstLandingBubble } from '@/features/starmap/onboarding/FirstLandingBubble'
 import { asksAboutYou, hasReadableGrade, useAboutYou } from '@/features/starmap/onboarding/useAboutYou'
 import { useFirstLanding, type FirstLanding } from '@/features/starmap/onboarding/useFirstLanding'
 import { resolveTarget, type LayerTarget } from '@/features/starmap/view/layers'
@@ -39,7 +39,6 @@ import { updateStudentProfile } from '@/services/student/studentApi'
 import type { StudentProfile } from '@/types/student'
 import { createFakeAskServer, type FakeAskServer } from '../fakes/askServer'
 import { GRADES } from '../fakes/profileChoices'
-import { fakeClock } from './starmapHarness'
 
 vi.mock('@/services/student/studentApi', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/student/studentApi')>()),
@@ -48,7 +47,6 @@ vi.mock('@/services/student/studentApi', async (importOriginal) => ({
 
 const copy = enStarmap.aboutYou
 const KP = DEMO_KNOWLEDGE_POINT.unitId
-const KP_TOPIC = DEMO_KNOWLEDGE_POINT.topicId
 /** Where a newcomer starts without a year group: mathematics' first star, "Integers". */
 const START = 'numbers-1'
 
@@ -299,11 +297,19 @@ describe('the screen', () => {
   })
 })
 
+/** The sky as production lays out every sky (卡 136/137): constellation regions. */
+const asRegions = (map: StarMap): StarMap => {
+  const sky = layoutConstellationSky(map, 'en', { seed: 116 })
+  return { ...map, nebulae: sky.nebulae, stars: sky.stars, figures: sky.figures }
+}
+
 function Probe({ map, hold, subjects, out }: { map: StarMap; hold?: boolean; subjects?: readonly string[] | null; out: { current: FirstLanding | null; path: string } }) {
   const location = useLocation()
-  const [, , , topicId, unitId] = location.pathname.split('/')
-  const target: LayerTarget = resolveTarget(map, topicId, unitId)
-  out.current = useFirstLanding(map, target, 'student-1', { hold, subjects })
+  const [, , subjectId, topicId, unitId] = location.pathname.split('/')
+  // The galaxy in focus follows the route, as the page's map does.
+  const shown = useMemo(() => asRegions({ ...map, subject: { subjectId, name: subjectId } }), [map, subjectId])
+  const target: LayerTarget = resolveTarget(shown, topicId, unitId)
+  out.current = useFirstLanding(shown, target, 'student-1', { hold, subjects })
   out.path = location.pathname
   return null
 }
@@ -317,7 +323,7 @@ describe('the landing after it', () => {
       </MemoryRouter>,
     )
     expect(out.path).toBe('/map/math')
-    expect(out.current?.target).toEqual({ layer: 'map' })
+    expect(out.current?.cluster).toBeNull()
     expect(out.current?.asking).toBeNull()
 
     // Saved, and the sky read again: the year group's star, and no question, as the profile names subjects now.
@@ -327,9 +333,9 @@ describe('the landing after it', () => {
       </MemoryRouter>,
     )
     expect(out.current?.asking).toBeNull()
-    expect(out.path).toBe(`/map/math/${KP_TOPIC}`)
-    expect(out.current?.star?.unitId).toBe(KP)
-    expect(out.current?.star?.recommendation?.reason).toBe('grade')
+    expect(out.path).toBe('/map/math')
+    expect(out.current?.cluster?.star.unitId).toBe(KP)
+    expect(out.current?.cluster?.star.recommendation?.reason).toBe('grade')
   })
 
   it('after "Later", asks plan B\'s question as before and starts where the course starts', () => {
@@ -342,7 +348,7 @@ describe('the landing after it', () => {
     )
     expect(out.current?.asking?.map((galaxy) => galaxy.subjectId)).toEqual(['math', 'physics'])
     act(() => out.current?.choose('math'))
-    expect(out.current?.target).toEqual({ layer: 'nebula', nebulaId: 'numbers', whole: { star: START } })
+    expect(out.current?.cluster?.star.unitId).toBe(START)
   })
 
   it('does not ask which subject when the profile names one, and goes to the first it names', () => {
@@ -354,29 +360,13 @@ describe('the landing after it', () => {
     )
     expect(out.current?.asking).toBeNull()
     // Chemistry has nowhere to start (not taken): physics is the first named that has.
-    expect(out.path.startsWith('/map/physics/')).toBe(true)
+    expect(out.path).toBe('/map/physics')
+    expect(subjectOfNebula(asRegions(newcomerMap()), out.current!.cluster!.star.nebulaId)).toBe('physics')
   })
 })
 
+// Murmi's landing line by the carousel is one line for every newcomer (2026-12): the year group is said on the star's card.
 describe('a star recommended for the year group', () => {
-  it('has Murmi say so', () => {
-    const star = newcomerMap('grade_9_secondary').stars.find((candidate) => candidate.unitId === KP)!
-    const clock = fakeClock()
-    render(
-      <I18nextProvider i18n={i18n}>
-        <MemoryRouter>
-          <FirstLandingBubble star={star} locate={() => ({ x: 100, y: 100, size: 20 })} onDismiss={() => {}} scheduler={clock} />
-        </MemoryRouter>
-      </I18nextProvider>,
-    )
-    // jsdom lays nothing out: give the layer a size, and let the bubble find its star.
-    const layer = document.querySelector<HTMLElement>('[data-first-landing]')!
-    Object.defineProperty(layer, 'clientWidth', { value: 1024 })
-    Object.defineProperty(layer, 'clientHeight', { value: 700 })
-    act(() => clock.advance(500))
-    expect(screen.getByRole('heading', { name: enStarmap.firstLanding.titleGrade.replace('{{name}}', star.name) })).toBeInTheDocument()
-  })
-
   it('says why on its card', () => {
     const t = i18n.getFixedT('en', 'starmap')
     expect(recommendationReason(t, [], { source: 'system', reason: 'grade', relatedUnitId: null })).toBe(enStarmap.marker.reason.grade)

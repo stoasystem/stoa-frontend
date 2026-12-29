@@ -77,7 +77,7 @@ test('records the microphone as a 16 kHz mono WAV and puts what was said in the 
   await page.getByRole('button', { name: 'Ask by voice' }).click()
   const stop = page.getByRole('button', { name: 'Stop recording' })
   await expect(stop).toBeVisible()
-  await expect(page.locator('[data-composer-voice-clock]')).toHaveText(/^0:02 \/ 1:00$/, { timeout: 10_000 })
+  await expect(page.locator('[data-composer-voice-clock]')).toHaveText(/^0:02 \/ 0:20$/, { timeout: 10_000 })
   await stop.click()
 
   await expect(field).toHaveValue('How do I work out the sine of 30 degrees?')

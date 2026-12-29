@@ -34,6 +34,11 @@ vi.mock('@/services/teacher/teacherApi', async (orig) => ({
   updateTeacherHelpRequestStatus: vi.fn(),
   addTeacherHelpRequestNote: vi.fn(),
 }))
+// The profile page reads these on its own and has an alert of its own for them: left waiting, so only the profile's shows.
+vi.mock('@/services/notifications/notificationApi', async (orig) => ({
+  ...(await orig<typeof import('@/services/notifications/notificationApi')>()),
+  getNotificationPreferences: () => new Promise(() => {}),
+}))
 vi.mock('@/hooks/practice/useCurriculumCatalogQuery', () => ({
   useCurriculumCatalogQuery: () => ({ data: undefined, isLoading: false, isError: false }),
 }))
@@ -110,7 +115,8 @@ describe('a status change that fails', () => {
     await act(async () => finish({ requestId: 'r1', status: 'in_progress' }))
 
     await waitFor(() => expect(document.activeElement).toHaveAttribute('tabindex', '-1'))
-    expect(document.activeElement).toHaveTextContent('Lea')
+    // The request's card, which opens with where the request stands (the name is the page's title).
+    expect(document.activeElement).toHaveTextContent(de.detail.requestSummary)
     expect(screen.queryByRole('alert')).toBeNull()
   })
 })
@@ -134,6 +140,10 @@ describe('a read that fails', () => {
   it('is an alert on the profile', async () => {
     vi.mocked(teacherApi.getTeacherProfile).mockRejectedValue(new ApiError('boom', { status: 500 }))
     renderAt('/teacher/profile', <TeacherProfilePage />)
-    expect(await screen.findByRole('alert')).toHaveTextContent(de.profile.loadFailed)
+    // The notification card under the profile reads on its own and can fail
+    // first, so the profile's alert is looked for among every alert on the page.
+    await waitFor(() =>
+      expect(screen.getAllByRole('alert').map((alert) => alert.textContent).join('\n')).toContain(de.profile.loadFailed),
+    )
   })
 })

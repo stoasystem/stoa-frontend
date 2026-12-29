@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes } from 'react'
+import { TOUCH_REACH } from '@/components/base/Button'
 import { TOGGLE } from '@/components/base/sizes'
 import { cn } from '@/lib/utils'
 
@@ -32,7 +33,10 @@ export function Toggle({ checked, onCheckedChange, label, className, style, disa
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        'relative inline-flex shrink-0 cursor-pointer items-center border-0 p-0',
+        // 26 drawn, 44 to a finger: up and down only, the width is 44 already.
+        TOUCH_REACH,
+        '[--touch-reach:9px] pointer-coarse:before:inset-x-0',
+        'inline-flex shrink-0 cursor-pointer items-center border-0 p-0',
         'transition-colors duration-[var(--motion-press)] ease-out disabled:pointer-events-none disabled:opacity-40',
         checked ? 'bg-accent' : 'bg-[var(--toggle-track-off)]',
         className,
@@ -43,7 +47,7 @@ export function Toggle({ checked, onCheckedChange, label, className, style, disa
       <span
         aria-hidden="true"
         data-knob
-        className="absolute rounded-full bg-surface shadow-[0_2px_6px_rgba(0,0,0,0.18)] transition-[left] duration-[var(--motion-press)] ease-out"
+        className="absolute rounded-full bg-surface shadow-[0_2px_6px_rgba(0,0,0,0.18)] transition-[left] duration-[var(--motion-press)] ease-out motion-reduce:transition-none"
         style={{
           width: TOGGLE.knob,
           height: TOGGLE.knob,

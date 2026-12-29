@@ -13,6 +13,7 @@ import { formatDate, formatDateTime } from '@/lib/formatDateTime'
 import { toUserFacingError } from '@/lib/userFacingText'
 import { accountLabel } from '@/pages/admin/AccountActionDialog'
 import { BlockedReason } from '@/pages/admin/AccountFormFields'
+import { PackageSelect } from '@/pages/admin/PackageSelect'
 import {
   type ExtensionDraft,
   MAX_EXTENSION_AMOUNT,
@@ -147,7 +148,8 @@ export function UsagePeriodPanel({
   const adding = method === 'add'
 
   // ---- extend ---------------------------------------------------------------
-  const issues = extensionIssues(extension)
+  const packageRequired = period.packageRequired === true
+  const issues = extensionIssues(extension, packageRequired)
   const amount = extensionAmount(extension)
   const preview =
     amount === null || extension.source === 'paid' && extension.unit !== 'months'
@@ -172,6 +174,7 @@ export function UsagePeriodPanel({
         amount,
         source: extension.source,
         paymentReference: extension.paymentReference.trim(),
+        packageId: (packageRequired && extension.packageId) || undefined,
         note: extension.note.trim(),
         expectedVersion: period.version,
       },
@@ -179,7 +182,14 @@ export function UsagePeriodPanel({
         onSuccess: (result) => {
           setExtension(EMPTY_EXTENSION)
           setExtensionTouched(false)
-          setNotice(t('usagePeriod.extended', { date: periodDay(result.endsOn) }))
+          setNotice(
+            [
+              t('usagePeriod.extended', { date: periodDay(result.endsOn) }),
+              result.welcomeEmail ? t(`usagePeriod.welcomeEmail.${result.welcomeEmail}`) : '',
+            ]
+              .filter(Boolean)
+              .join(' '),
+          )
         },
         onError: (error) => refused(error, t('usagePeriod.extendFailed')),
       },
@@ -333,6 +343,16 @@ export function UsagePeriodPanel({
                   />
                 </label>
               ) : null}
+              {extension.source === 'paid' && packageRequired ? (
+                <label className="flex flex-col gap-1 text-sm">
+                  {t('usagePeriod.packageLabel')}
+                  <PackageSelect
+                    value={extension.packageId ?? ''}
+                    onChange={(packageId) => changeExtension({ packageId })}
+                    onBlur={() => setExtensionTouched(true)}
+                  />
+                </label>
+              ) : null}
               <label className="flex flex-col gap-1 text-sm">
                 {t('usagePeriod.noteLabel')}
                 <Input
@@ -370,7 +390,7 @@ export function UsagePeriodPanel({
           {!adding
             ? t('usagePeriod.correctionHint')
             : extension.source === 'paid'
-              ? t('usagePeriod.paidHint')
+              ? `${t('usagePeriod.paidHint')}${packageRequired ? ` ${t('usagePeriod.packageHint')}` : ''}`
               : t('usagePeriod.giftedHint', { max: MAX_EXTENSION_AMOUNT })}
         </p>
         <p className="text-sm" data-testid="usage-period-preview">

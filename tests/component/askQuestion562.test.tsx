@@ -84,7 +84,7 @@ function behindAsk(server: MemoryServer): AskServer {
   }
 }
 
-type Props = { subject: string; grade: string; conversationId: string | null; isStreaming: boolean }
+type Props = { subject: string | null; grade: string; conversationId: string | null; isStreaming: boolean }
 
 function mount(server: MemoryServer, initial: Partial<Props> = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
@@ -151,6 +151,14 @@ describe('the first question from the list', () => {
 
     expect(server.createConversation.mock.calls[0][0]).not.toHaveProperty('practiceContext')
     expect(readPendingMessage('c1')).not.toHaveProperty('practiceContext')
+  })
+
+  it('kept to no subject carries no subject key, so any subject is answered (stoa-backend#729)', async () => {
+    const server = memoryServer()
+    const { ask } = mount(server, { subject: null })
+    await ask({ content: 'What is a prime?' })
+
+    expect(server.createConversation).toHaveBeenCalledWith({ grade: '8', initialMessage: 'What is a prime?' })
   })
 })
 

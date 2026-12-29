@@ -44,7 +44,7 @@ const PAUSED = {
   de: 'Deine Nutzungsdauer ist abgelaufen: Fragen stellen und eine Lehrperson fragen sind pausiert. Verlauf und Üben gehen wie gewohnt weiter.',
   en: 'Your usage period has ended: asking questions and asking a teacher are paused. Your history and practice work as usual.',
   fr: 'Ta période d’utilisation est terminée : poser des questions et demander à un enseignant sont en pause. L’historique et les exercices restent disponibles.',
-  it: 'Il tuo periodo di utilizzo è terminato: fare domande e chiedere a un docente sono in pausa. La cronologia e gli esercizi restano disponibili.',
+  it: 'Il tuo periodo di utilizzo è terminato: fare domande e chiedere a un insegnante sono in pausa. La cronologia e gli esercizi restano disponibili.',
 } as const
 type Language = keyof typeof PAUSED
 const languages = Object.keys(PAUSED) as Language[]
@@ -286,6 +286,8 @@ describe('a period that has ended', () => {
 
     await waitFor(() => expect(docked).toBeDisabled())
     expect(docked).toHaveAccessibleDescription(`${PAUSED.en} ${ASK_PARENT.en}`)
+    // The field is shut: the round button beside it is the way to the old conversations.
+    expect(document.querySelector('[data-ask-docked] [data-ask-reopen]')).not.toBeNull()
   })
 
   it.each(['planet', 'stage'] as const)('leaves the docked composer on the %s alone while the period runs', async (where) => {
@@ -294,6 +296,8 @@ describe('a period that has ended', () => {
     await waitFor(() => expect(server.student.getStudentEntitlement).toHaveBeenCalled())
     expect(docked).toBeEnabled()
     expect(screen.queryByText(PAUSED.en)).not.toBeInTheDocument()
+    // The field itself is the way back (`AskRecent`), so no button beside it.
+    expect(document.querySelector('[data-ask-reopen]')).toBeNull()
   })
 
   it('writes German the Swiss way', () => {

@@ -83,6 +83,16 @@ describe('the bell panel (#273 item 4)', () => {
     expect(bell).toHaveFocus()
   })
 
+  it('keeps Escape to itself: the page behind does not act on the same key', async () => {
+    const page = vi.fn((event: KeyboardEvent) => event.defaultPrevented)
+    document.addEventListener('keydown', page)
+    await userEvent.click(renderBell())
+    await userEvent.keyboard('{Escape}')
+    document.removeEventListener('keydown', page)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(page).toHaveReturnedWith(true)
+  })
+
   it('gives focus back to the bell on a click outside that lands nowhere focusable', async () => {
     const bell = renderBell()
     await userEvent.click(bell)

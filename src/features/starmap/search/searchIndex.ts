@@ -3,7 +3,7 @@
  * 匹配不分大小写、不分变音符：Übung、Uebung、ubung 相同，ß 与 ss 相同。
  */
 import { CONSTELLATIONS } from '@/features/starmap/constellation/constellationSky.data'
-import { regionById, regionOfUnit, subjectRegionProgress, type ConstellationRegion } from '@/features/starmap/constellation/regions'
+import { progressInOrder, regionById, regionOfUnit, type ConstellationRegion } from '@/features/starmap/constellation/regions'
 import { starLook, subjectOfNebula, type StarLook, type StarMap } from '@/features/starmap/model/starMap'
 import { clusterPath } from '@/features/starmap/view/layers'
 import { normalSubjectId } from '@/lib/subjects'
@@ -28,7 +28,7 @@ export type SearchEntry = {
   ordinal: number | null
   status: SearchStatus
   started: boolean
-  /** 自然顺序：重组表里的先后。 */
+  /** 自然顺序：按编号（#859）。 */
   order: number
   /** 折叠后的名字与全部可搜文字。 */
   foldedName: string
@@ -60,10 +60,11 @@ export function buildSearchIndex(map: Pick<StarMap, 'stars' | 'subjects' | 'subj
   const galaxyOf = new Map(galaxies.map((g) => [subjectKey(g.subjectId), g]))
   const entries: SearchEntry[] = []
   const regionInfo = new Map<string, { region: ConstellationRegion; constellation: string; subjectId: string; subjectName: string }>()
+  // 卡 143：短名也能搜到。
+  const nebulaShort = new Map(map.nebulae.flatMap((n) => (n.shortName ? [[n.topicId, n.shortName] as const] : [])))
   let order = 0
   for (const galaxy of galaxies) {
-    for (const progress of subjectRegionProgress(map, galaxy.subjectId)) {
-      if (progress.total === 0) continue
+    for (const progress of progressInOrder(map, galaxy.subjectId)) {
       const { region } = progress
       const name = t(region.nameKey)
       const constellation = t(region.constellationNameKey)
@@ -82,7 +83,7 @@ export function buildSearchIndex(map: Pick<StarMap, 'stars' | 'subjects' | 'subj
         started: progress.state !== 'untouched',
         order: order++,
         foldedName: foldText(name),
-        haystack: foldText([name, constellation, latin].join(' ')),
+        haystack: foldText([name, nebulaShort.get(region.regionId) ?? '', constellation, latin].join(' ')),
       })
     }
   }
@@ -113,7 +114,7 @@ export function buildSearchIndex(map: Pick<StarMap, 'stars' | 'subjects' | 'subj
       started: look === 'lit' || look === 'in_progress',
       order: 0,
       foldedName: foldText(star.name),
-      haystack: foldText(star.name),
+      haystack: foldText([star.name, star.shortName ?? ''].join(' ')),
     })
   }
   // 知识点的自然顺序：所在星座区的先后，再按星序。
@@ -170,4 +171,22 @@ export function jumpRoute(map: Pick<StarMap, 'subjects' | 'nebulae' | 'subject'>
   rest.delete('star')
   const query = rest.toString()
   return { to: clusterPath(subject, regionId, unitId) + (query ? `${unitId ? '&' : '?'}${query}` : ''), state: { fromSky: true } }
+}
+
+/**
+ * 搜索框空着时给的两个例子（空状态，不是导览）：当前学科的一个星座、一个知识点，都取真实数据。
+ * 星座取已开始的第一个，没有就取第一个；知识点取另一个星座里的第一颗（学习中的优先），
+ * 没有别的星座时就取同一个星座里的。当前学科没有星座时为空数组。
+ */
+export function searchExamples(entries: readonly SearchEntry[], currentSubjectId: string): SearchEntry[] {
+  const current = subjectKey(currentSubjectId)
+  const own = entries.filter((entry) => subjectKey(entry.subjectId) === current).sort((a, b) => a.order - b.order)
+  const regions = own.filter((entry) => entry.kind === 'region')
+  const region = regions.find((entry) => entry.started) ?? regions[0]
+  if (!region) return []
+  const units = own.filter((entry) => entry.kind === 'unit')
+  const elsewhere = units.filter((entry) => entry.regionId !== region.regionId)
+  const pool = elsewhere.length > 0 ? elsewhere : units
+  const unit = pool.find((entry) => entry.status.kind === 'look' && entry.status.look === 'in_progress') ?? pool[0]
+  return unit ? [region, unit] : [region]
 }

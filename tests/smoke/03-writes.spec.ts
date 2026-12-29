@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { expect, test, type PlaywrightWorkerArgs, type TestInfo } from '@playwright/test'
+import { expect, test, type Page, type PlaywrightWorkerArgs, type TestInfo } from '@playwright/test'
 import {
   ANSWER_WAIT_LIMIT_MS,
   SmokeApi,
@@ -67,6 +67,22 @@ async function studentLocale(api: SmokeApi): Promise<string> {
 // only for a create made without a question.
 const ASK = '/ask'
 
+/**
+ * Ask for a student with no year group, opened in a fresh tab and settled.
+ * "About you" always comes first there: once both the profile and the star map
+ * are read, `/ask` sends the student to the home for the card (`StarMapRoute`,
+ * `firstRunGate.ts`), and "Later" brings them back. Ask can be on screen before
+ * that, so nothing in it is touched until the card has come and gone.
+ */
+async function openAskPastAboutYou(page: Page): Promise<void> {
+  await page.goto(ASK)
+  const later = page.getByRole('button', { name: anyLanguage('starmap', 'aboutYou.later') })
+  await expect(later, 'the About-you card a blank grade brings').toBeVisible({ timeout: 30_000 })
+  await later.click()
+  await expect(page, '"Later" goes back to Ask').toHaveURL((url) => url.pathname === ASK)
+  await expect(page.locator('[data-ask-surface]'), 'Ask is open again').toBeVisible()
+}
+
 function isCreate(method: string, url: string): boolean {
   return method === 'POST' && isApiUrl(url) && CREATE.test(pathOf(url))
 }
@@ -127,7 +143,7 @@ test.describe('item 5: a student with no year group (#50)', { tag: ['@item5'] },
       await route.abort('blockedbyclient')
     })
     await signIn(page, 'agent')
-    await page.goto(ASK)
+    await openAskPastAboutYou(page)
 
     const composer = page.getByRole('textbox', { name: anyLanguage('chat', 'ask.composerLabel') }).last()
     await composer.fill('[smoke] #50 blank grade')
@@ -161,7 +177,7 @@ test.describe('item 5: a student with no year group (#50)', { tag: ['@item5'] },
   }, async ({ page }) => {
     // Only the hint and where it leads; nothing is saved.
     await signIn(page, 'agent')
-    await page.goto(ASK)
+    await openAskPastAboutYou(page)
     const hint = page.getByRole('link', { name: anyLanguage('chat', 'gradeMissingHint') })
     await expect(hint, 'the blank-grade hint').toBeVisible({ timeout: 15_000 })
     await hint.click()
@@ -505,7 +521,8 @@ test.describe('answers', { tag: ['@generation'] }, () => {
     }
     expect(creates, 'the page sent the question once').toBe(1)
     expect(sends, 'nothing was sent after the question').toBe(0)
-    expect.soft(seen.subject, 'Ask opened the conversation in maths').toBe('math')
+    // #818: a new conversation from Ask is not tied to the subject on screen.
+    expect.soft(seen.subject ?? null, 'Ask opened the conversation with no subject').toBeNull()
     expect.soft(seen.acceptLanguage?.slice(0, 2).toLowerCase(), 'student@ reads the app in its account language')
       .toBe(accountLanguage.slice(0, 2).toLowerCase())
     expect.soft(problems, 'keyword screen (a person still reads the answer)').toEqual([])

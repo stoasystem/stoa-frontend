@@ -1,6 +1,5 @@
 {
   "chapter": {
-    "again": "Practise again",
     "allDone": "Every lesson is done.",
     "backToMap": "Star map",
     "continue": "Continue: {{title}}",
@@ -27,7 +26,8 @@
       "completed": "Done",
       "current": "Up next",
       "review": "Review"
-    }
+    },
+    "firstVisit": "Finish these stops and the star lights up."
   },
   "quiz": {
     "askOff": "Ask is off during the quiz.",
@@ -96,6 +96,10 @@
     "missing": "This lesson could not be found.",
     "next": "Next question",
     "notQuite": "Not quite",
+    "passage": {
+      "hide": "Hide text",
+      "show": "Show text"
+    },
     "order": {
       "available": "Tap them in the right order",
       "chosen": "Your order",
@@ -210,5 +214,12 @@
   },
   "stage136": {
     "halo": "{{right}} of {{count}} questions right"
+  },
+  "island859": {
+    "more": "More about this",
+    "backToMap": "Back to the map",
+    "skip": "Already know a lesson? Show it in a short quiz.",
+    "stop": "Lesson {{number}}, {{status}}",
+    "stopExtra": "Extension, {{status}}"
   }
 }

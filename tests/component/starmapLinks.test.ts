@@ -228,7 +228,8 @@ describe('a chosen nebula and a chosen star', () => {
     s.engine.destroy()
   })
 
-  it('the recommended star’s prerequisites are tier 1 and its locked successors tier 4 (the demo sky has both)', () => {
+  // 卡 140：先修只是推荐，不再锁星：先修没点亮的后继也画成可学，不再是 waiting。
+  it('the recommended star’s prerequisites are lit and its successors ready, not locked (the demo sky has both)', () => {
     const s = sky(2000, 1440, 900)
     const stars = orderedStars(s.map)
     const kp = stars.findIndex((star) => star.unitId === 'demo-sine-cosine')
@@ -239,7 +240,8 @@ describe('a chosen nebula and a chosen star', () => {
     expect(into.length).toBeGreaterThan(0)
     for (const l of into) expect(scene.state[l.from]).toBe(STATE_LIT)
     expect(out.length).toBeGreaterThan(0)
-    for (const l of out) expect(scene.state[l.to]).toBe(STATE_WAITING)
+    for (const l of out) expect(scene.state[l.to]).toBe(STATE_READY)
+    expect([...scene.state].filter((state) => state === STATE_WAITING)).toEqual([])
     s.engine.destroy()
   })
 })

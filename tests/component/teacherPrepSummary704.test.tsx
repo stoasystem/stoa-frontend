@@ -133,8 +133,8 @@ describe('the preparation table (#704)', () => {
   it('asks the backend for no generated summary and no AI tools', async () => {
     openDetail(detail())
     await prepTable()
-    // The client is watched: the page's other read goes through it.
-    await waitFor(() => expect(sent).toContain('/practice/curriculum/catalog'))
+    // The client is watched: the student's uploads are read through it.
+    await waitFor(() => expect(sent.some((url) => url.includes('/attachments/att-2/content'))).toBe(true))
     expect(sent.some((url) => url.includes('assistance-summary'))).toBe(false)
     expect(sent.some((url) => url.includes('ai-tools'))).toBe(false)
     expect(screen.queryByRole('button', { name: /Entwurf/ })).toBeNull()

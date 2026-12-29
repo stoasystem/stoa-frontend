@@ -12,7 +12,7 @@
  *     tab;
  *   - the card: four languages by their own names, the chosen one checked
  *     and focused, no "Later";
- *   - on the map, "About you" waits for it and follows in the language chosen;
+ *   - on the home, "About you" waits for it and follows in the language chosen;
  *   - its words in four languages.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -26,7 +26,7 @@ import { readDemoStarMap } from '@/dev/demo/sky/source'
 import { AskServerProvider } from '@/features/ask/server/askServer'
 import { LanguageFirst } from '@/features/starmap/onboarding/LanguageFirst'
 import { asksLanguage, useLanguageFirst } from '@/features/starmap/onboarding/useLanguageFirst'
-import { StarMapRoute } from '@/features/starmap/StarMapRoute'
+import { SolarSystemHome } from '@/features/solarSystem/SolarSystemHome'
 import { StarMapSourceContext, type StarMapSource } from '@/features/starmap/starMapSource'
 import i18n from '@/i18n'
 import { browserLanguage, type SupportedLanguage } from '@/i18n/languages'
@@ -291,7 +291,7 @@ describe('the card', () => {
   })
 })
 
-describe('on the map', () => {
+describe('on the home', () => {
   const source: StarMapSource = { read: readDemoStarMap, demo: false }
 
   beforeAll(async () => {
@@ -308,9 +308,9 @@ describe('on the map', () => {
       <I18nextProvider i18n={i18n}>
         <Wrapper>
           <StarMapSourceContext.Provider value={source}>
-            <MemoryRouter initialEntries={['/map/math']}>
+            <MemoryRouter initialEntries={['/']}>
               <Routes>
-                <Route path="/map/:subjectId" element={<StarMapRoute />} />
+                <Route path="/" element={<SolarSystemHome />} />
               </Routes>
             </MemoryRouter>
           </StarMapSourceContext.Provider>
