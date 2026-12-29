@@ -284,7 +284,8 @@ describe('a question that has come back', () => {
     const user = userEvent.setup()
     const { container } = renderSession()
 
-    await screen.findByText(/Wie lang ist die Kathete/)
+    // Drawn, and said in words beside it for a screen reader (#973).
+    await screen.findAllByText(/Wie lang ist die Kathete/)
     await user.type(screen.getByLabelText('Your answer'), '8')
     await user.click(screen.getByRole('button', { name: 'Check answer' }))
 

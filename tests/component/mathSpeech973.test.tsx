@@ -1,0 +1,169 @@
+/**
+ * #973: a formula that names something is named in words. KaTeX's boxes,
+ * flattened into a name, made 1/2 "1 2", x² and x₂ both "x 2" and √2 "2"; a
+ * question that was only a formula had a heading with no name at all.
+ */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, render, screen, within } from '@testing-library/react'
+import { useState } from 'react'
+import { I18nextProvider } from 'react-i18next'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+
+vi.mock('@/services/practice/practiceApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/practice/practiceApi')>()),
+  getDueReview: vi.fn(),
+  getReviewSummary: vi.fn(),
+  submitChallengeAnswer: vi.fn(),
+}))
+
+import { ReviewSession } from '@/components/practice/ReviewSession'
+import { hasFormula, mathTextToSpeech, speechLanguage, texToSpeech } from '@/components/ui/mathSpeech'
+import { AnswerInput, BankText, type AnswerValue } from '@/features/chapter/answerControls'
+import i18n from '@/i18n'
+import { getDueReview } from '@/services/practice/practiceApi'
+
+beforeAll(async () => {
+  await import('@/components/ui/katexLoader')
+})
+
+afterEach(async () => {
+  cleanup()
+  vi.clearAllMocks()
+  await i18n.changeLanguage('en')
+})
+
+describe('texToSpeech', () => {
+  const said = {
+    en: { half: '1 over 2', squared: 'x squared', sub: 'x sub 2', root: 'square root of 2', cubeRoot: 'root 3 of x plus 1 end root', unit: '5 centimetres', le: 'a is less than or equal to b', neq: 'x is not equal to 3', angle: '30 degrees', percent: '50 percent' },
+    de: { half: '1 durch 2', squared: 'x Quadrat', sub: 'x Index 2', root: 'Wurzel aus 2', cubeRoot: '3-te Wurzel aus x plus 1 Ende Wurzel', unit: '5 Zentimeter', le: 'a kleiner gleich b', neq: 'x ungleich 3', angle: '30 Grad', percent: '50 Prozent' },
+    fr: { half: '1 sur 2', squared: 'x au carré', sub: 'x indice 2', root: 'racine carrée de 2', cubeRoot: 'racine 3-ième de x plus 1 fin de racine', unit: '5 centimètres', le: 'a inférieur ou égal à b', neq: 'x différent de 3', angle: '30 degrés', percent: '50 pour cent' },
+    it: { half: '1 fratto 2', squared: 'x al quadrato', sub: 'x pedice 2', root: 'radice quadrata di 2', cubeRoot: 'radice 3-esima di x più 1 fine radice', unit: '5 centimetri', le: 'a minore o uguale a b', neq: 'x diverso da 3', angle: '30 gradi', percent: '50 per cento' },
+  } as const
+
+  for (const [language, words] of Object.entries(said)) {
+    describe(language, () => {
+      it('says a fraction, written either way, unlike the two numbers side by side', () => {
+        expect(texToSpeech('\\frac{1}{2}', language)).toBe(words.half)
+        expect(texToSpeech('1/2', language)).toBe(words.half)
+        expect(texToSpeech('\\frac{1}{2}', language)).not.toBe(texToSpeech('1 2', language))
+      })
+
+      it('tells a power from a subscript', () => {
+        expect(texToSpeech('x^2', language)).toBe(words.squared)
+        expect(texToSpeech('x_2', language)).toBe(words.sub)
+        expect(texToSpeech('x^2', language)).not.toBe(texToSpeech('x_2', language))
+      })
+
+      it('says roots, units, comparisons, degrees and percent', () => {
+        expect(texToSpeech('\\sqrt{2}', language)).toBe(words.root)
+        expect(texToSpeech('\\sqrt[3]{x+1}', language)).toBe(words.cubeRoot)
+        expect(texToSpeech('5\\,\\text{cm}', language)).toBe(words.unit)
+        expect(texToSpeech('a \\leq b', language)).toBe(words.le)
+        expect(texToSpeech('x \\neq 3', language)).toBe(words.neq)
+        expect(texToSpeech('30^\\circ', language)).toBe(words.angle)
+        expect(texToSpeech('50\\%', language)).toBe(words.percent)
+      })
+    })
+  }
+
+  it('marks where a fraction with more than one term in it begins and ends', () => {
+    expect(texToSpeech('\\frac{a+b}{c}', 'en')).toBe('fraction a plus b over c end fraction')
+    expect(texToSpeech('x^{n+1}', 'en')).toBe('x to the power of n plus 1 end power')
+  })
+
+  it('reads a command it does not know as its name, without the backslash', () => {
+    expect(texToSpeech('\\foo{x}', 'en')).toBe('foo x')
+    expect(texToSpeech('\\vec{v}', 'de')).toBe('Vektor v')
+  })
+
+  it('takes a regional tag by its language, and anything else in English', () => {
+    expect(speechLanguage('de-CH')).toBe('de')
+    expect(speechLanguage('fr')).toBe('fr')
+    expect(speechLanguage('es')).toBe('en')
+    expect(speechLanguage(undefined)).toBe('en')
+  })
+
+  it('says the formulas in a text and leaves the rest as it is', () => {
+    expect(mathTextToSpeech('What is $\\sin\\alpha$ in a **right** triangle?', 'en')).toBe('What is sine alpha in a right triangle?')
+    expect(hasFormula('costs $5 today')).toBe(false)
+    expect(hasFormula('$x^2$')).toBe(true)
+  })
+})
+
+function Options({ options }: { options: string[] }) {
+  const [value, setValue] = useState<AnswerValue>('')
+  return (
+    <I18nextProvider i18n={i18n}>
+      <AnswerInput challenge={{ challengeId: 'q', type: 'multiple_choice', options }} value={value} onChange={setValue} disabled={false} />
+    </I18nextProvider>
+  )
+}
+
+describe('names on the practice stage', () => {
+  it('names the options so that 1/2 is not "1 2", nor x² x₂, in every language', async () => {
+    for (const language of ['de', 'en', 'fr', 'it']) {
+      await i18n.changeLanguage(language)
+      render(<Options options={['$\\frac{1}{2}$', '1 2', '$x^2$', '$x_2$', '$\\sqrt{2}$']} />)
+      // getByRole finds exactly one: no two options share a name.
+      expect(screen.getByRole('radio', { name: texToSpeech('\\frac{1}{2}', language) })).toBeInTheDocument()
+      expect(screen.getByRole('radio', { name: '1 2' })).toBeInTheDocument()
+      expect(screen.getByRole('radio', { name: texToSpeech('x^2', language) })).toBeInTheDocument()
+      expect(screen.getByRole('radio', { name: texToSpeech('x_2', language) })).toBeInTheDocument()
+      cleanup()
+    }
+  })
+
+  it('gives a question that is only a formula a heading with a name', () => {
+    render(
+      <I18nextProvider i18n={i18n}>
+        <h2>
+          <BankText spoken>{'$x^2 = 16$'}</BankText>
+        </h2>
+      </I18nextProvider>,
+    )
+    expect(screen.getByRole('heading', { name: 'x squared equals 16' })).toBeInTheDocument()
+  })
+
+  it('keeps the words round a formula in a heading', () => {
+    render(
+      <I18nextProvider i18n={i18n}>
+        <h2>
+          <BankText spoken>{'Solve $\\frac{x}{2} = 3$ for x.'}</BankText>
+        </h2>
+      </I18nextProvider>,
+    )
+    expect(screen.getByRole('heading', { name: 'Solve x over 2 equals 3 for x.' })).toBeInTheDocument()
+  })
+})
+
+describe('names in the review queue', () => {
+  it('names a question that is only a formula by the formula, said', async () => {
+    const item = (challengeId: string, prompt: string) => ({
+      challengeId,
+      lessonId: 'l',
+      subjectId: 'math',
+      topicId: 't',
+      prompt,
+      options: ['1', '2'],
+      type: 'multiple_choice',
+      dueAt: '2026-11-28T09:00:00+00:00',
+      lapses: 0,
+      reps: 1,
+    })
+    vi.mocked(getDueReview).mockResolvedValue({
+      items: [item('a', 'Pick one.'), item('b', '$\\sqrt{x} = 3$')],
+      dueCount: 2,
+      generatedAt: '2026-11-28T09:00:00+00:00',
+    })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <I18nextProvider i18n={i18n}>
+        <QueryClientProvider client={client}>
+          <ReviewSession />
+        </QueryClientProvider>
+      </I18nextProvider>,
+    )
+    const queue = await screen.findByRole('navigation')
+    expect(within(queue).getByRole('button', { name: /square root of x equals 3/ })).toBeInTheDocument()
+  })
+})

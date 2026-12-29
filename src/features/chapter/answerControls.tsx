@@ -8,6 +8,7 @@ import { Check, X } from 'lucide-react'
 import { useId, type HTMLAttributes, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MathRenderer } from '@/components/ui/MathRenderer'
+import { hasFormula, mathTextToSpeech } from '@/components/ui/mathSpeech'
 import { ExerciseFigure, type FigureChoices } from '@/features/chapter/ExerciseFigure'
 import { GridDrawingFigure, GridDrawingInput } from '@/features/chapter/GridDrawingInput'
 import { cn } from '@/lib/utils'
@@ -131,11 +132,31 @@ export function withoutBreaksAroundDisplayMath(body: string) {
  * wider than the column scrolls inside it rather than wrapping at an operator.
  * The same in the lesson, its quizzes and the review.
  */
-export function BankText({ children }: { children: string }) {
+export function BankText({ children, spoken = false }: { children: string; spoken?: boolean }) {
   return (
     <span data-bank-text className="block overflow-x-auto overflow-y-hidden whitespace-pre-line [&_.katex]:whitespace-nowrap">
-      <MathRenderer>{withoutBreaksAroundDisplayMath(children)}</MathRenderer>
+      {spoken ? <SpokenMath>{withoutBreaksAroundDisplayMath(children)}</SpokenMath> : <MathRenderer>{withoutBreaksAroundDisplayMath(children)}</MathRenderer>}
     </span>
+  )
+}
+
+/**
+ * Text that names something -- an option, a question's heading, a queue entry
+ * -- drawn with its formulas typeset and named with them in words (#973). A
+ * name made from KaTeX's boxes is flattened: 1/2 reads "1 2", x² and x₂ both
+ * "x 2". Text with no formula is drawn as it is.
+ */
+export function SpokenMath({ children, plain = false }: { children: string; plain?: boolean }) {
+  const { i18n } = useTranslation()
+  if (!hasFormula(children)) return <MathRenderer plain={plain}>{children}</MathRenderer>
+  return (
+    <>
+      <span aria-hidden="true">
+        <MathRenderer plain={plain}>{children}</MathRenderer>
+      </span>
+      {/* Not selected with the formula it says: a quote is what is seen. */}
+      <span className="sr-only select-none">{mathTextToSpeech(children, i18n.resolvedLanguage ?? i18n.language)}</span>
+    </>
   )
 }
 
@@ -278,7 +299,7 @@ export function AnswerInput({
                   {letter ?? String.fromCharCode(65 + index)}
                 </span>
                 <span id={`${optionId}-${index}`} className={letter ? 'sr-only' : 'flex-1 text-[17px] font-medium text-on-sky'}>
-                  <MathRenderer>{option}</MathRenderer>
+                  <SpokenMath>{option}</SpokenMath>
                 </span>
                 {letter && <span className="flex-1" />}
                 {chosen && verdict === 'right' && <Check size={20} strokeWidth={2} aria-hidden="true" className="text-lit" />}
@@ -364,7 +385,7 @@ export function AnswerInput({
                   {letter ?? String.fromCharCode(65 + index)}
                 </span>
                 <span id={`${optionId}-${index}`} className={letter ? 'sr-only' : 'flex-1 text-[17px] font-medium text-on-sky'}>
-                  <MathRenderer>{option}</MathRenderer>
+                  <SpokenMath>{option}</SpokenMath>
                 </span>
                 {letter && !lettersOnly && <span className="flex-1" />}
                 {chosen && verdict === 'right' && <Check size={20} strokeWidth={2} aria-hidden="true" className="text-lit" />}

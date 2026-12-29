@@ -699,7 +699,7 @@ function Exercise({
                 className="m-0 text-on-sky outline-none"
                 // Sized by its column, long or short (chapter.css).
               >
-                <BankText>{challenge.prompt}</BankText>
+                <BankText spoken>{challenge.prompt}</BankText>
               </h2>
               {/* A drawing on a grid shows its grid in the answer instead (#744). */}
               {challenge.figure && !drawnOnGrid(challenge) && (

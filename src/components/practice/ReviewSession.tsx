@@ -33,10 +33,9 @@ import { Button } from '@/components/base'
 import { EmptyState } from '@/components/common/EmptyState'
 import { Numerals } from '@/components/common/Numerals'
 import { answerFilled } from '@/components/practice/practiceLessonReducer'
-import { AnswerInput, BankText, bodyOnSky, drawnOnGrid, FeedbackCard, figureChoices, glass, StandardDrawing, type AnswerValue } from '@/features/chapter/answerControls'
+import { AnswerInput, BankText, bodyOnSky, drawnOnGrid, FeedbackCard, figureChoices, glass, SpokenMath, StandardDrawing, type AnswerValue } from '@/features/chapter/answerControls'
 import { ExerciseFigure } from '@/features/chapter/ExerciseFigure'
 import { ExercisePassage } from '@/features/chapter/ExercisePassage'
-import { MathRenderer } from '@/components/ui/MathRenderer'
 import { practiceQueryKeys } from '@/services/practice/practiceQueryKeys'
 import { useDueReviewQuery } from '@/hooks/practice/useReviewQueries'
 import { useSubmitChallengeAnswerMutation } from '@/hooks/practice/useSubmitChallengeAnswerMutation'
@@ -342,7 +341,7 @@ function QueueItem({
       </span>
       <span className="sr-only">{t('review136.position', { number: index + 1 })}</span>
       <span className="sr-only lg:not-sr-only lg:min-w-0 lg:flex-1 lg:truncate lg:text-[15px] lg:font-semibold">
-        <MathRenderer plain>{firstLine}</MathRenderer>
+        <SpokenMath plain>{firstLine}</SpokenMath>
       </span>
       <span className="sr-only">
         {t(verdict === 'right' ? 'review136.right' : verdict === 'wrong' ? 'review136.wrong' : 'review136.open')}
@@ -453,7 +452,7 @@ function ReviewQuestion({
       {card.passage && <ExercisePassage passage={card.passage} subjectId={card.subjectId} />}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p ref={prompt} id={promptId} tabIndex={-1} className="m-0 min-w-0 flex-1 text-[17px] font-semibold leading-[1.4] text-on-sky outline-none">
-          <BankText>{card.prompt}</BankText>
+          <BankText spoken>{card.prompt}</BankText>
         </p>
         {card.lapses > 0 ? (
           <span className="whitespace-nowrap rounded-full bg-accent-tint px-2 py-1 text-xs font-medium text-primary">

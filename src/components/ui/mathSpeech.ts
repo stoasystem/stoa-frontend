@@ -1,0 +1,607 @@
+/**
+ * Formulas as words, for a screen reader (#973).
+ *
+ * KaTeX draws a formula as nested boxes and adds MathML beside them. A control
+ * named after one with `aria-labelledby` gets the boxes' text flattened: 1/2
+ * becomes "1 2", x² and x₂ both "𝑥 2", √2 just "2". So where a formula names
+ * something (an answer option, a question's heading, a queue entry), the name
+ * is this text instead: "1 over 2", "x squared", "x sub 2", "square root of 2".
+ *
+ * Fractions, powers, roots, subscripts, units and comparisons are said in
+ * German, English, French and Italian; any other command is read as its name
+ * without the backslash. Shared: Ask's answers use it too (#974).
+ */
+import { parseSegments } from './MathRenderer'
+
+type Words = {
+  over: string
+  fraction: string
+  endFraction: string
+  squared: string
+  cubed: string
+  power: string
+  endPower: string
+  sub: string
+  sqrt: string
+  root: (index: string) => string
+  endRoot: string
+  degrees: string
+  percent: string
+  ops: Record<string, string>
+  names: Record<string, string>
+  units: Record<string, string>
+}
+
+/** Operators and relations, by the character or command that writes them. */
+type Ops = Record<'=' | '≠' | '<' | '>' | '≤' | '≥' | '≈' | '+' | '-' | '±' | '·' | '÷' | '→' | '…' | '∞' | '∈', string>
+
+const WORDS: Record<'de' | 'en' | 'fr' | 'it', Words> = {
+  en: {
+    over: 'over',
+    fraction: 'fraction',
+    endFraction: 'end fraction',
+    squared: 'squared',
+    cubed: 'cubed',
+    power: 'to the power of',
+    endPower: 'end power',
+    sub: 'sub',
+    sqrt: 'square root of',
+    root: (index) => `root ${index} of`,
+    endRoot: 'end root',
+    degrees: 'degrees',
+    percent: 'percent',
+    ops: {
+      '=': 'equals',
+      '≠': 'is not equal to',
+      '<': 'is less than',
+      '>': 'is greater than',
+      '≤': 'is less than or equal to',
+      '≥': 'is greater than or equal to',
+      '≈': 'is approximately',
+      '+': 'plus',
+      '-': 'minus',
+      '±': 'plus or minus',
+      '·': 'times',
+      '÷': 'divided by',
+      '→': 'to',
+      '…': 'and so on',
+      '∞': 'infinity',
+      '∈': 'in',
+    } satisfies Ops,
+    names: { sin: 'sine', cos: 'cosine', tan: 'tangent', log: 'log', ln: 'natural log', vec: 'vector', angle: 'angle', triangle: 'triangle' },
+    units: {
+      mm: 'millimetres',
+      cm: 'centimetres',
+      dm: 'decimetres',
+      m: 'metres',
+      km: 'kilometres',
+      g: 'grams',
+      kg: 'kilograms',
+      s: 'seconds',
+      min: 'minutes',
+      h: 'hours',
+      l: 'litres',
+      ml: 'millilitres',
+      N: 'newtons',
+      J: 'joules',
+      W: 'watts',
+      V: 'volts',
+      A: 'amperes',
+    },
+  },
+  de: {
+    over: 'durch',
+    fraction: 'Bruch',
+    endFraction: 'Ende Bruch',
+    squared: 'Quadrat',
+    cubed: 'hoch 3',
+    power: 'hoch',
+    endPower: 'Ende Exponent',
+    sub: 'Index',
+    sqrt: 'Wurzel aus',
+    root: (index) => `${index}-te Wurzel aus`,
+    endRoot: 'Ende Wurzel',
+    degrees: 'Grad',
+    percent: 'Prozent',
+    ops: {
+      '=': 'gleich',
+      '≠': 'ungleich',
+      '<': 'kleiner als',
+      '>': 'größer als',
+      '≤': 'kleiner gleich',
+      '≥': 'größer gleich',
+      '≈': 'ungefähr gleich',
+      '+': 'plus',
+      '-': 'minus',
+      '±': 'plus minus',
+      '·': 'mal',
+      '÷': 'geteilt durch',
+      '→': 'gegen',
+      '…': 'und so weiter',
+      '∞': 'unendlich',
+      '∈': 'Element von',
+    } satisfies Ops,
+    names: { sin: 'Sinus', cos: 'Kosinus', tan: 'Tangens', log: 'Logarithmus', ln: 'natürlicher Logarithmus', vec: 'Vektor', angle: 'Winkel', triangle: 'Dreieck' },
+    units: {
+      mm: 'Millimeter',
+      cm: 'Zentimeter',
+      dm: 'Dezimeter',
+      m: 'Meter',
+      km: 'Kilometer',
+      g: 'Gramm',
+      kg: 'Kilogramm',
+      s: 'Sekunden',
+      min: 'Minuten',
+      h: 'Stunden',
+      l: 'Liter',
+      ml: 'Milliliter',
+      N: 'Newton',
+      J: 'Joule',
+      W: 'Watt',
+      V: 'Volt',
+      A: 'Ampere',
+    },
+  },
+  fr: {
+    over: 'sur',
+    fraction: 'fraction',
+    endFraction: 'fin de fraction',
+    squared: 'au carré',
+    cubed: 'au cube',
+    power: 'puissance',
+    endPower: 'fin de puissance',
+    sub: 'indice',
+    sqrt: 'racine carrée de',
+    root: (index) => `racine ${index}-ième de`,
+    endRoot: 'fin de racine',
+    degrees: 'degrés',
+    percent: 'pour cent',
+    ops: {
+      '=': 'égale',
+      '≠': 'différent de',
+      '<': 'inférieur à',
+      '>': 'supérieur à',
+      '≤': 'inférieur ou égal à',
+      '≥': 'supérieur ou égal à',
+      '≈': 'environ égal à',
+      '+': 'plus',
+      '-': 'moins',
+      '±': 'plus ou moins',
+      '·': 'fois',
+      '÷': 'divisé par',
+      '→': 'tend vers',
+      '…': 'et ainsi de suite',
+      '∞': 'infini',
+      '∈': 'appartient à',
+    } satisfies Ops,
+    names: { sin: 'sinus', cos: 'cosinus', tan: 'tangente', log: 'logarithme', ln: 'logarithme népérien', vec: 'vecteur', angle: 'angle', triangle: 'triangle' },
+    units: {
+      mm: 'millimètres',
+      cm: 'centimètres',
+      dm: 'décimètres',
+      m: 'mètres',
+      km: 'kilomètres',
+      g: 'grammes',
+      kg: 'kilogrammes',
+      s: 'secondes',
+      min: 'minutes',
+      h: 'heures',
+      l: 'litres',
+      ml: 'millilitres',
+      N: 'newtons',
+      J: 'joules',
+      W: 'watts',
+      V: 'volts',
+      A: 'ampères',
+    },
+  },
+  it: {
+    over: 'fratto',
+    fraction: 'frazione',
+    endFraction: 'fine frazione',
+    squared: 'al quadrato',
+    cubed: 'al cubo',
+    power: 'elevato a',
+    endPower: 'fine esponente',
+    sub: 'pedice',
+    sqrt: 'radice quadrata di',
+    root: (index) => `radice ${index}-esima di`,
+    endRoot: 'fine radice',
+    degrees: 'gradi',
+    percent: 'per cento',
+    ops: {
+      '=': 'uguale a',
+      '≠': 'diverso da',
+      '<': 'minore di',
+      '>': 'maggiore di',
+      '≤': 'minore o uguale a',
+      '≥': 'maggiore o uguale a',
+      '≈': 'circa uguale a',
+      '+': 'più',
+      '-': 'meno',
+      '±': 'più o meno',
+      '·': 'per',
+      '÷': 'diviso',
+      '→': 'tende a',
+      '…': 'e così via',
+      '∞': 'infinito',
+      '∈': 'appartiene a',
+    } satisfies Ops,
+    names: { sin: 'seno', cos: 'coseno', tan: 'tangente', log: 'logaritmo', ln: 'logaritmo naturale', vec: 'vettore', angle: 'angolo', triangle: 'triangolo' },
+    units: {
+      mm: 'millimetri',
+      cm: 'centimetri',
+      dm: 'decimetri',
+      m: 'metri',
+      km: 'chilometri',
+      g: 'grammi',
+      kg: 'chilogrammi',
+      s: 'secondi',
+      min: 'minuti',
+      h: 'ore',
+      l: 'litri',
+      ml: 'millilitri',
+      N: 'newton',
+      J: 'joule',
+      W: 'watt',
+      V: 'volt',
+      A: 'ampere',
+    },
+  },
+}
+
+/** Commands that write an operator or relation, by the character they stand for. */
+const OP_COMMANDS: Record<string, keyof Ops> = {
+  neq: '≠',
+  ne: '≠',
+  lt: '<',
+  gt: '>',
+  le: '≤',
+  leq: '≤',
+  leqslant: '≤',
+  ge: '≥',
+  geq: '≥',
+  geqslant: '≥',
+  approx: '≈',
+  pm: '±',
+  cdot: '·',
+  times: '·',
+  div: '÷',
+  to: '→',
+  rightarrow: '→',
+  ldots: '…',
+  dots: '…',
+  cdots: '…',
+  infty: '∞',
+  in: '∈',
+}
+const OP_CHARS: Record<string, keyof Ops> = {
+  '=': '=',
+  '≠': '≠',
+  '<': '<',
+  '>': '>',
+  '≤': '≤',
+  '≥': '≥',
+  '≈': '≈',
+  '+': '+',
+  '-': '-',
+  '−': '-',
+  '±': '±',
+  '·': '·',
+  '×': '·',
+  '*': '·',
+  '÷': '÷',
+  ':': '÷',
+}
+
+const GREEK = new Set([
+  'alpha', 'beta', 'gamma', 'delta', 'epsilon', 'varepsilon', 'zeta', 'eta', 'theta', 'vartheta', 'iota', 'kappa', 'lambda', 'mu', 'nu',
+  'xi', 'pi', 'rho', 'sigma', 'tau', 'upsilon', 'phi', 'varphi', 'chi', 'psi', 'omega',
+  'Gamma', 'Delta', 'Theta', 'Lambda', 'Xi', 'Pi', 'Sigma', 'Phi', 'Psi', 'Omega',
+])
+
+/** Commands that only space, size or style what follows: said as nothing. */
+const SILENT = new Set([
+  'left', 'right', 'big', 'Big', 'bigg', 'Bigg', 'displaystyle', 'textstyle', 'quad', 'qquad', 'limits', 'nolimits',
+  'mathrm', 'mathit', 'mathbf', 'mathsf', 'mathbb', 'mathcal', 'boldsymbol', 'operatorname', 'text', 'textrm', 'textit', 'textbf', 'mbox',
+])
+
+export type SpeechLanguage = keyof typeof WORDS
+
+/** The table for a language tag such as `de-CH`; English for any other. */
+export function speechLanguage(language: string | undefined): SpeechLanguage {
+  const short = (language ?? '').slice(0, 2).toLowerCase()
+  return short in WORDS ? (short as SpeechLanguage) : 'en'
+}
+
+type Token = { kind: 'command'; name: string } | { kind: 'char'; value: string }
+
+function tokenize(tex: string): Token[] {
+  const tokens: Token[] = []
+  for (let at = 0; at < tex.length; ) {
+    const char = tex[at]
+    if (char === '\\') {
+      const name = /^[a-zA-Z]+/.exec(tex.slice(at + 1))?.[0]
+      if (name) {
+        tokens.push({ kind: 'command', name })
+        at += 1 + name.length
+      } else {
+        // \, \; \! \\ \{ \% and the like: one character.
+        tokens.push({ kind: 'command', name: tex[at + 1] ?? '' })
+        at += 2
+      }
+      continue
+    }
+    tokens.push({ kind: 'char', value: char })
+    at += 1
+  }
+  return tokens
+}
+
+/** Reads a token list into words; one per formula. */
+class Reader {
+  private at = 0
+  constructor(
+    private readonly tokens: Token[],
+    private readonly words: Words,
+  ) {}
+
+  /** Everything up to the end, or to the `}` that closes the group being read. */
+  sequence(): string[] {
+    const out: string[] = []
+    while (this.at < this.tokens.length) {
+      const token = this.tokens[this.at]
+      if (token.kind === 'char' && token.value === '}') break
+      out.push(...this.item(out))
+    }
+    return out
+  }
+
+  /** Passes over a `}` that closes nothing; whether there was one. */
+  skipStray(): boolean {
+    if (!this.peekChar('}')) return false
+    this.at += 1
+    return true
+  }
+
+  /** One group `{...}` or one token, as words, with the raw text it was written as. */
+  private argument(): { words: string[]; raw: string } {
+    while (this.peekChar(' ')) this.at += 1
+    const token = this.tokens[this.at]
+    if (!token) return { words: [], raw: '' }
+    if (token.kind === 'char' && token.value === '{') {
+      const start = this.at
+      this.at += 1
+      const inner = this.sequence()
+      if (this.peekChar('}')) this.at += 1
+      return { words: inner, raw: this.rawBetween(start + 1, this.at - 1) }
+    }
+    const start = this.at
+    const words = this.item([])
+    return { words, raw: this.rawBetween(start, this.at) }
+  }
+
+  private rawBetween(from: number, to: number): string {
+    return this.tokens
+      .slice(from, to)
+      .map((token) => (token.kind === 'char' ? token.value : `\\${token.name}`))
+      .join('')
+  }
+
+  private peekChar(value: string): boolean {
+    const token = this.tokens[this.at]
+    return token?.kind === 'char' && token.value === value
+  }
+
+  /** Whether a run of words is one term: said without "fraction … end fraction". */
+  private static simple(words: string[]): boolean {
+    return words.length <= 1
+  }
+
+  private item(before: string[]): string[] {
+    const w = this.words
+    const token = this.tokens[this.at]
+    this.at += 1
+    if (token.kind === 'char') {
+      const { value } = token
+      if (value === '{') {
+        const inner = this.sequence()
+        if (this.peekChar('}')) this.at += 1
+        return inner
+      }
+      if (value === '^') return this.power()
+      if (value === '_') {
+        const { words } = this.argument()
+        return [w.sub, ...words]
+      }
+      if (value === '/') return [w.over]
+      if (value === '%') return [w.percent]
+      if (value === '°') return [w.degrees]
+      if (value === '²') return [w.squared]
+      if (value === '³') return [w.cubed]
+      if (value === '√') {
+        const { words } = this.argument()
+        return [w.sqrt, ...words]
+      }
+      if (value === '~' || /\s/.test(value)) return []
+      const op = OP_CHARS[value]
+      if (op) {
+        // A minus with nothing before it is a sign, still "minus".
+        return [w.ops[op]]
+      }
+      if (/\d/.test(value)) return [this.number(value)]
+      // A unit after a number: "5 cm".
+      if (/\p{L}/u.test(value)) return [this.letters(value, before)]
+      return [value]
+    }
+
+    const { name } = token
+    switch (name) {
+      case 'frac':
+      case 'dfrac':
+      case 'tfrac': {
+        const top = this.argument().words
+        const bottom = this.argument().words
+        if (Reader.simple(top) && Reader.simple(bottom)) return [...top, w.over, ...bottom]
+        return [w.fraction, ...top, w.over, ...bottom, w.endFraction]
+      }
+      case 'sqrt': {
+        let index: string | null = null
+        if (this.peekChar('[')) {
+          this.at += 1
+          const start = this.at
+          while (this.at < this.tokens.length && !this.peekChar(']')) this.at += 1
+          index = this.rawBetween(start, this.at)
+          this.at += 1
+        }
+        const radicand = this.argument().words
+        const head = index && index !== '2' ? w.root(index) : w.sqrt
+        return Reader.simple(radicand) ? [head, ...radicand] : [head, ...radicand, w.endRoot]
+      }
+      case 'text':
+      case 'textrm':
+      case 'mathrm':
+      case 'mbox':
+      case 'operatorname': {
+        const { raw } = this.argument()
+        const plain = raw.trim()
+        return plain ? [w.units[plain] ?? w.names[plain] ?? plain] : []
+      }
+      case 'circ':
+      case 'degree':
+        return [w.degrees]
+      case '%':
+        return [w.percent]
+      case ',':
+      case ';':
+      case ':':
+      case '!':
+      case ' ':
+        return []
+      case '\\':
+        return [',']
+      case '{':
+      case '}':
+        return []
+      default:
+        break
+    }
+    if (name in OP_COMMANDS) return [w.ops[OP_COMMANDS[name]]]
+    if (name in w.names) {
+      const said = w.names[name]
+      // \vec{v}: "vector v".
+      if (name === 'vec') return [said, ...this.argument().words]
+      return [said]
+    }
+    if (GREEK.has(name)) return [name.replace(/^var/, '').toLowerCase()]
+    if (SILENT.has(name)) return []
+    // Not known: its name, as written, and its argument if it has one.
+    return [name]
+  }
+
+  /** `^`: squared, cubed, degrees, or "to the power of". */
+  private power(): string[] {
+    const w = this.words
+    const { words, raw } = this.argument()
+    const plain = raw.replace(/\s+/g, '')
+    if (plain === '2') return [w.squared]
+    if (plain === '3') return [w.cubed]
+    if (plain === '\\circ' || plain === '{\\circ}') return [w.degrees]
+    return Reader.simple(words) ? [w.power, ...words] : [w.power, ...words, w.endPower]
+  }
+
+  /** Digits run together, with a decimal point or comma (`{,}`) between them. */
+  private number(first: string): string {
+    let text = first
+    while (this.at < this.tokens.length) {
+      const token = this.tokens[this.at]
+      if (token.kind !== 'char') break
+      if (/\d/.test(token.value)) {
+        text += token.value
+        this.at += 1
+        continue
+      }
+      // 3.5, 3,5 and 3{,}5.
+      const next = this.tokens[this.at + 1]
+      if ((token.value === '.' || token.value === ',') && next?.kind === 'char' && /\d/.test(next.value)) {
+        text += token.value
+        this.at += 1
+        continue
+      }
+      const close = this.tokens[this.at + 2]
+      if (token.value === '{' && next?.kind === 'char' && next.value === ',' && close?.kind === 'char' && close.value === '}') {
+        text += ','
+        this.at += 3
+        continue
+      }
+      break
+    }
+    return text
+  }
+
+  /**
+   * A letter, or a run of them. After a number a run that is a unit is said as
+   * one ("5 cm" is five centimetres); anything else is letters, each its own
+   * variable ("ab" is a times b, "a b").
+   */
+  private letters(first: string, before: string[]): string {
+    let run = first
+    while (this.at < this.tokens.length) {
+      const token = this.tokens[this.at]
+      if (token.kind !== 'char' || !/\p{L}/u.test(token.value)) break
+      run += token.value
+      this.at += 1
+    }
+    const afterNumber = before.length > 0 && /\d$/.test(before[before.length - 1])
+    if (afterNumber && this.words.units[run]) return this.words.units[run]
+    return run.split('').join(' ')
+  }
+}
+
+function tidy(words: string[]): string {
+  return words
+    .join(' ')
+    .replace(/\s+,/g, ',')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** One TeX formula, without its dollars, as words in `language`. */
+export function texToSpeech(tex: string, language?: string): string {
+  const words = WORDS[speechLanguage(language)]
+  try {
+    const reader = new Reader(tokenize(tex), words)
+    const said: string[] = []
+    // A stray `}` ends a group that was never opened: passed over.
+    for (;;) {
+      said.push(...reader.sequence())
+      if (!reader.skipStray()) break
+    }
+    const text = tidy(said)
+    if (text) return text
+  } catch {
+    // Fall through to the source.
+  }
+  return fallback(tex)
+}
+
+/** The source with its backslashes and braces taken out: what is left of a formula not read. */
+function fallback(tex: string): string {
+  return tex.replace(/\\([a-zA-Z]+)/g, ' $1 ').replace(/[\\{}]/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
+/** Text with `$...$` formulas in it, each said as words; the rest as it is. */
+export function mathTextToSpeech(text: string, language?: string): string {
+  return parseSegments(text)
+    .map((segment) => (segment.type === 'text' ? segment.value : ` ${texToSpeech(segment.value, language)} `))
+    .join('')
+    .replace(/\*\*(\S(?:.*?\S)?)\*\*/g, '$1')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/ ?\n ?/g, '\n')
+    .trim()
+}
+
+/** Whether a text holds a formula, and so is named by `mathTextToSpeech` rather than as written. */
+export function hasFormula(text: string): boolean {
+  return parseSegments(text).some((segment) => segment.type !== 'text')
+}
