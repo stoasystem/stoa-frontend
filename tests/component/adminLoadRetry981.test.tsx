@@ -30,6 +30,14 @@ import { getAnalyticsOverview, type AnalyticsOverview } from '@/services/admin/a
 import { getSystemFeature, getSystemHealth, type FeatureHealth } from '@/services/admin/systemHealthApi'
 import { listEndingUsagePeriods } from '@/services/admin/usagePeriodApi'
 import { ApiError } from '@/services/api/httpClient'
+import {
+  getCurriculumAnalyticsDashboard,
+  getStudentAssignments,
+  getWarehouseExportSummary,
+  getWarehouseReadiness,
+} from '@/services/learning/learningOperationsApi'
+import { LearningAutomationConsolePage } from '@/pages/learning/LearningAutomationConsolePage'
+import { LearningOperationsDashboardPage } from '@/pages/learning/LearningOperationsDashboardPage'
 import { listTeacherApplications } from '@/services/teacher/teacherApplicationApi'
 
 vi.mock('@/layouts/DashboardLayout', () => ({
@@ -46,6 +54,13 @@ vi.mock('@/services/admin/systemHealthApi', async (actual) => ({
   getSystemFeature: vi.fn(),
 }))
 vi.mock('@/services/admin/usagePeriodApi', async (actual) => ({ ...(await actual<object>()), listEndingUsagePeriods: vi.fn() }))
+vi.mock('@/services/learning/learningOperationsApi', async (actual) => ({
+  ...(await actual<object>()),
+  getCurriculumAnalyticsDashboard: vi.fn(),
+  getWarehouseReadiness: vi.fn(),
+  getWarehouseExportSummary: vi.fn(),
+  getStudentAssignments: vi.fn(),
+}))
 vi.mock('@/services/teacher/teacherApplicationApi', async (actual) => ({
   ...(await actual<object>()),
   listTeacherApplications: vi.fn(),
@@ -221,5 +236,107 @@ describe('#981 an administrator tries a failed read again', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: enCommon.actions.tryAgain })).not.toBeInTheDocument())
     expect(container.querySelector('[data-load-error]')).toBeNull()
     expect(container.querySelector('[data-murmi]')).toBeNull()
+  })
+})
+
+/*
+ * The learning operations dashboard (/admin and /organization) reads three
+ * things, each in its own card, and the automation console reads a student's
+ * history. Each failed read says what failed with "Try again", no Murmi and no
+ * comfort, as the other administrators' pages.
+ */
+const LEARNING_OPS = [
+  {
+    name: 'curriculum analytics',
+    read: vi.mocked(getCurriculumAnalyticsDashboard),
+    answer: {
+      generatedAt: '2026-11-25T08:00:00Z',
+      filters: {},
+      sampleSize: 0,
+      sampled: false,
+      summary: {},
+      sequencingCoverage: {},
+      qualityHotspots: [],
+      interventions: [],
+      privacy: {},
+    },
+  },
+  {
+    name: 'warehouse readiness',
+    read: vi.mocked(getWarehouseReadiness),
+    answer: {
+      state: 'ready',
+      exportAllowed: true,
+      liveWarehouseConfigured: true,
+      schemaVersion: '1',
+      sources: [],
+      sourceSchemas: {},
+      blockers: [],
+      warnings: [],
+      privacy: {},
+    },
+  },
+  {
+    name: 'warehouse export',
+    read: vi.mocked(getWarehouseExportSummary),
+    answer: { permissionDenied: false, summary: { schemaVersion: '1', count: 0, filters: {}, window: {}, privacy: {} } },
+  },
+] as const
+
+const opsCase = (route: string, page: ReactNode): Case => ({
+  name: route,
+  read: vi.fn(),
+  answer: null,
+  path: route,
+  route,
+  page,
+  wholePage: false,
+})
+
+describe('#981 the learning operations pages try a failed read again', () => {
+  beforeEach(() => {
+    for (const { read } of LEARNING_OPS) read.mockReset()
+    vi.mocked(getStudentAssignments).mockReset()
+  })
+
+  it.each(LEARNING_OPS.map((item) => item.name))('%s: "Try again" reads it again', async (name) => {
+    for (const item of LEARNING_OPS) {
+      const read = item.read as Mock
+      if (item.name === name) read.mockRejectedValueOnce(upstream()).mockResolvedValue(item.answer)
+      else read.mockResolvedValue(item.answer)
+    }
+    const failing = LEARNING_OPS.find((item) => item.name === name)!.read as Mock
+    const { container } = renderAt(opsCase('/admin/learning-operations', <LearningOperationsDashboardPage />))
+
+    const again = await screen.findByRole('button', { name: enCommon.actions.tryAgain })
+    expect(container.querySelector('[data-murmi]')).toBeNull()
+    expect(container.textContent).not.toContain(enCommon.state.notYourFault)
+    expect(failing).toHaveBeenCalledTimes(1)
+
+    await userEvent.click(again)
+
+    await waitFor(() => expect(failing).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.queryByRole('button', { name: enCommon.actions.tryAgain })).not.toBeInTheDocument())
+    expect(container.querySelector('[data-murmi]')).toBeNull()
+  })
+
+  it("the automation console: a student's history that failed is read again", async () => {
+    const read = vi.mocked(getStudentAssignments)
+    // The query asks once more by itself before it gives up (a 404 aside), so it fails twice.
+    read.mockRejectedValueOnce(upstream()).mockRejectedValueOnce(upstream()).mockResolvedValue({ items: [], count: 0 })
+    const { container } = renderAt({
+      ...opsCase('/admin/learning-automation', <LearningAutomationConsolePage />),
+      path: '/admin/learning-automation?studentId=student-1',
+    })
+
+    const again = await screen.findByRole('button', { name: enCommon.actions.tryAgain }, { timeout: 4000 })
+    expect(container.querySelector('[data-murmi]')).toBeNull()
+    expect(container.textContent).not.toContain(enCommon.state.notYourFault)
+    expect(read).toHaveBeenCalledTimes(2)
+
+    await userEvent.click(again)
+
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(3))
+    await waitFor(() => expect(screen.queryByRole('button', { name: enCommon.actions.tryAgain })).not.toBeInTheDocument())
   })
 })
