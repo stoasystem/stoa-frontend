@@ -15,6 +15,7 @@ import { MapExtrasProvider } from '@/features/starmap/fold/mapExtras'
 import { LightingEventsProvider } from '@/features/starmap/lighting/readModelLighting'
 import { onceKey } from '@/features/starmap/onboarding/shownOnce'
 import { KnowledgeMapSourceProvider } from '@/features/starmap/readModelSource'
+import { ringReach } from '@/features/starmap/regionPlanet/regionPlanetArt'
 import { StarMapRoute } from '@/features/starmap/StarMapRoute'
 import i18n from '@/i18n'
 import en from '@/i18n/locales/en/starmap.json'
@@ -169,6 +170,18 @@ describe('the path', () => {
     expect([...document.querySelectorAll('[data-junior-line]')].map((line) => line.getAttribute('data-junior-line'))).toEqual(['walked', 'walked', 'walked', 'ahead', 'ahead', 'ahead'])
     expect([...document.querySelectorAll('[data-junior-dot]')].map((dot) => dot.getAttribute('data-junior-dot'))).toEqual(['learned', 'learned', 'current', 'next', 'next'])
     expect(screen.getByText('2 of 5 planets learned')).toBeInTheDocument()
+    // Each as on the whole map (`regionPlanets.test.tsx`): the planet of its own id.
+    expect(stops().map((stop) => stop.querySelector('.junior-body svg')?.getAttribute('data-region-planet'))).toEqual(stops().map((stop) => stop.dataset.nebulaLink))
+  })
+
+  it('keeps a planet’s own rings inside the progress ring, and draws one without rings whole', async () => {
+    // The fifth of the subject has a ring, the sixth has none; both still to come, so of one size.
+    await open({})
+    await waitFor(() => expect(stops()).toHaveLength(5))
+    const [ringed, plain] = [PLACES[4], PLACES[5]].map((id) => Number.parseFloat($(`[data-nebula-link="${id}"] .junior-body svg`)!.getAttribute('width')!))
+    expect(ringReach(PLACES[4])).toBeGreaterThan(ringReach(PLACES[5]))
+    expect(ringed * ringReach(PLACES[4])).toBeLessThan(plain * 50)
+    expect(ringed).toBeGreaterThan(plain * 0.75)
   })
 
   it('has nothing of the whole map’s tools, and no gold on what is not begun', async () => {
