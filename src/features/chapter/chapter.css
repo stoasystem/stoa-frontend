@@ -290,6 +290,11 @@
   pointer-events: auto;
 }
 
+/* The lesson done: room under its last line for the Ask button over the page's foot, scrolled to the end. */
+[data-stage-page][data-ask-compact-room] [data-stage-done-page] {
+  padding-bottom: calc(var(--space-12) + (var(--control-h-large) - 44px) / 2 + 44px + var(--space-12));
+}
+
 /* Skip under the lit button: level with Skip (a regular button, 40 px), clear of the lit button above. */
 [data-stage-page]:has([data-stage-actions='stacked']) [data-ask-compact] {
   bottom: calc(var(--space-12) + (40px - 44px) / 2);
@@ -357,6 +362,10 @@
 
   [data-stage-page][data-ask-compact-room] [data-stage-cards-action] {
     padding-right: var(--space-16);
+  }
+
+  [data-stage-page][data-ask-compact-room] [data-stage-done-page] {
+    padding-bottom: calc(var(--space-12) * 2);
   }
 
   [data-stage-page][data-ask-compact-room] [data-stage-action-bar='phone'] [data-stage-actions='stacked'] > :not([data-stage-primary]) {

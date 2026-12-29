@@ -849,22 +849,41 @@ function ActionRow({ run, side }: { run: LessonRun; side: boolean }) {
       : { label: t('stage.skip'), onClick: run.skip, disabled: run.checking, offer: false }
 
   // Beside each other only where both labels fit, in this language, beside Ask's button; else Skip goes under (#975).
+  // By the longest label the lit button has while Skip is there, so Check turning to "Checking…" does not move it.
   const rowRef = useRef<HTMLDivElement>(null)
   const [cramped, setCramped] = useState(false)
   const inline = side || (short && !cramped)
   const tight = !side && short
+  const lit = (secondary ? [t('stage.check'), t('stage.checking'), t('stage.tryAgain')] : [primary.label]).join('\n')
   useLayoutEffect(() => {
     const row = rowRef.current
     if (side || !short || !row) {
       setCramped(false)
       return
     }
-    const measure = () => setCramped(!rowFits(row, primary.label, secondary?.label ?? null))
-    measure()
-    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
-    watch?.observe(row)
-    return () => watch?.disconnect()
-  }, [side, short, primary.label, secondary?.label])
+    const measure = () => setCramped(!rowFits(row, lit.split('\n'), secondary?.label ?? null))
+    // Measured again as the Ask button comes back (its panel closed, perhaps on a phone turned meanwhile).
+    const page = row.closest('[data-stage-page]')
+    const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    let ask: Element | null = null
+    const follow = () => {
+      const now = page?.querySelector('[data-ask-compact] button') ?? null
+      if (now !== ask) {
+        if (ask) sizes?.unobserve(ask)
+        if (now) sizes?.observe(now)
+        ask = now
+      }
+      measure()
+    }
+    follow()
+    sizes?.observe(row)
+    const comes = page && typeof MutationObserver !== 'undefined' ? new MutationObserver(follow) : null
+    if (page) comes?.observe(page, { childList: true })
+    return () => {
+      sizes?.disconnect()
+      comes?.disconnect()
+    }
+  }, [side, short, lit, secondary?.label])
 
   const plain = secondary && (
     <Button
@@ -939,18 +958,19 @@ const ROW_GAP = 12
  * their labels whole: measured from the labels in the buttons' own font, not
  * from where they stand now, so it does not flip as the row changes.
  */
-function rowFits(row: HTMLElement, primary: string, secondary: string | null): boolean {
+function rowFits(row: HTMLElement, primaries: string[], secondary: string | null): boolean {
   const lit = row.querySelector<HTMLElement>('[data-stage-primary]')
   // Not laid out (a test's page): nothing to measure by.
   if (!lit || row.clientWidth === 0) return true
   const other = row.querySelector<HTMLElement>('button:not([data-stage-primary])') ?? lit
+  // Out of the row: there the stacked row's rules would pad it (chapter.css), and stacked it would stay.
   const width = (text: string, of: HTMLElement) => {
     const probe = document.createElement('span')
+    const style = getComputedStyle(of)
     probe.textContent = text
-    probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;pointer-events:none'
-    probe.style.font = getComputedStyle(of).font
-    probe.style.letterSpacing = getComputedStyle(of).letterSpacing
-    row.append(probe)
+    probe.style.cssText = 'position:absolute;top:0;left:0;visibility:hidden;white-space:nowrap;pointer-events:none;padding:0'
+    for (const key of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontStretch', 'letterSpacing'] as const) probe.style[key] = style[key]
+    document.body.append(probe)
     const measured = probe.getBoundingClientRect().width
     probe.remove()
     return measured
@@ -960,7 +980,7 @@ function rowFits(row: HTMLElement, primary: string, secondary: string | null): b
   const ask = row.closest('[data-stage-page]')?.querySelector<HTMLElement>('[data-ask-compact] button')
   const beside = ask && getComputedStyle(ask.closest('[data-ask-compact]')!).position === 'absolute' ? ask.offsetWidth + ROW_GAP : 0
   const room = row.clientWidth - (parseFloat(getComputedStyle(row).paddingLeft) || 0) - beside
-  const need = width(primary, lit) + 2 * ROW_PADDING + (secondary ? ROW_GAP + width(secondary, other) : 0)
+  const need = Math.max(...primaries.map((label) => width(label, lit))) + 2 * ROW_PADDING + (secondary ? ROW_GAP + width(secondary, other) : 0)
   return need <= room
 }
 
@@ -1100,7 +1120,7 @@ function LessonDone({
   const starProgress = useRising(share, chapter?.total && doneBefore !== undefined ? doneBefore / chapter.total : share)
 
   return (
-    <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-6">
+    <div data-stage-done-page className="relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-6">
       <section aria-labelledby="stage-done-title" data-stage-done className="flex max-w-[520px] flex-col items-center gap-4 text-center">
         {chapter && (
           <StarGlyph state="in_progress" size={96} progress={starProgress} />
