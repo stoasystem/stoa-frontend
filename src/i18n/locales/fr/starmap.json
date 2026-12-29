@@ -207,7 +207,6 @@
     "startHere": "Commence ici : {{region}} · {{star}}",
     "close": "Fermer",
     "practiseAgain": "S’entraîner encore",
-    "unlocks": "Débloque ensuite",
     "starEyebrow": "Étoile {{n}} · {{state}}"
   },
   "solarSystem": {
@@ -466,8 +465,7 @@
   },
   "contextTips": {
     "prerequisites": "Les étoiles sous « {{first}} » te préparent à celle-ci.",
-    "prerequisitesNext": "Les étoiles sous « {{first}} » te préparent à celle-ci. « {{next}} » montre où elle mène.",
-    "review": "Les étoiles apprises ont besoin d’une petite révision de temps en temps. Touche ici pour quelques questions, et elles restent allumées.",
+    "review": "Les étoiles apprises ont besoin d’une petite révision de temps en temps. Touche ici pour quelques questions, et tu garderas ce que tu as appris.",
     "gotIt": "Compris"
   },
   "emptyStates": {
