@@ -34,7 +34,7 @@ import { AnswerInput, BankText, revealVerdict, bodyOnSky, drawnOnGrid, FeedbackC
 import { ExerciseFigure } from '@/features/chapter/ExerciseFigure'
 import { ExercisePassage } from '@/features/chapter/ExercisePassage'
 import type { PassagePlace } from '@/features/chapter/passage'
-import { StageWithAsk, STAGE_SHORT_QUERY, STAGE_SIDE_QUERY } from '@/features/chapter/StageAsk'
+import { StageWithAsk, STAGE_PAGE_QUERY, STAGE_SHORT_QUERY, STAGE_SIDE_QUERY } from '@/features/chapter/StageAsk'
 import type { StuckCue } from '@/features/chapter/StageAskTip'
 import { quizTroubleIsRestartable, quizTroubleKey } from '@/features/chapter/quiz'
 import { chapterPath, coreLessonsOf, isOpenLesson, lessonAfter, QUIZ_MODE, useChapter, type Chapter } from '@/features/chapter/useChapter'
@@ -383,7 +383,11 @@ function LessonCards({
           </section>
         </div>
       </div>
-      {!side && <div className="shrink-0 px-4 pt-2.5">{button}</div>}
+      {!side && (
+        <div data-stage-cards-action className="shrink-0 px-4 pt-2.5">
+          {button}
+        </div>
+      )}
     </>
   )
 }
@@ -583,12 +587,16 @@ function Exercise({
   const passagePlace = useRef<PassagePlace | null>(null)
   const hasPassage = Boolean(challenge.passage)
   const scroll = useRef<HTMLDivElement>(null)
+  // Under about 500 px the page scrolls as one, not the exercise alone (#975): what is scrolled is that.
+  const pageScrolls = useMediaQuery(STAGE_PAGE_QUERY)
+  const scroller = () => (pageScrolls ? (scroll.current?.closest<HTMLElement>('[data-stage-page]') ?? scroll.current) : scroll.current)
   // The next question always comes from the same side: also a skipped one come round again, and the quiz's.
   const question = `${mode}:${challenge.challengeId}`
   const order = useOnward(question)
   // It starts at its top, from the first frame of its way in, wherever the last one was left.
   useLayoutEffect(() => {
-    if (scroll.current) scroll.current.scrollTop = 0
+    const box = scroller()
+    if (box) box.scrollTop = 0
   }, [question])
 
   // A new exercise, the quiz begun, or back from it: the keyboard and the
@@ -601,7 +609,8 @@ function Exercise({
     // The question of a reading text stands under it: focusing it must not scroll
     // the text's title away, so the stage starts at its top (stoa-backend#807).
     prompt.current?.focus({ preventScroll: hasPassage })
-    if (hasPassage && scroll.current) scroll.current.scrollTop = 0
+    const box = scroller()
+    if (hasPassage && box) box.scrollTop = 0
   }, [arrived, challenge.challengeId, mode, hasPassage])
 
   // "Try again" clears the answer and goes away with its button, which left the
@@ -647,7 +656,10 @@ function Exercise({
     if (!verdict) return
     document.querySelector<HTMLElement>('[data-stage-primary]')?.focus({ preventScroll: true })
     // The verdict is brought up over the docked action bar, never past the question's top.
-    revealVerdict(scroll.current, verdictCard.current, reducedMotion)
+    // Where the page scrolls the bar is not docked but follows the verdict: it comes up too (#975).
+    const box = scroller()
+    const bar = pageScrolls ? box?.querySelector<HTMLElement>('[data-stage-action-bar]:not([data-motion-copy] *)') : null
+    revealVerdict(box, verdictCard.current, reducedMotion, bar)
   }, [verdict, reducedMotion])
 
   const long = challenge.prompt.length > 48
@@ -820,7 +832,6 @@ function ActionRow({ run, side }: { run: LessonRun; side: boolean }) {
   const { t } = useTranslation('chapter')
   // A short window has no height for Skip under Check (#975): on a phone it goes beside it.
   const short = useMediaQuery(STAGE_SHORT_QUERY)
-  const inline = side || short
   const feedback = run.feedback
   const quiz = run.quiz
   const finishLabel = quiz ? t('quiz.finish') : t('stage.finish')
@@ -837,6 +848,24 @@ function ActionRow({ run, side }: { run: LessonRun; side: boolean }) {
       ? { label: t('quiz.offer.action'), onClick: run.startQuiz, disabled: run.checking, offer: true }
       : { label: t('stage.skip'), onClick: run.skip, disabled: run.checking, offer: false }
 
+  // Beside each other only where both labels fit, in this language, beside Ask's button; else Skip goes under (#975).
+  const rowRef = useRef<HTMLDivElement>(null)
+  const [cramped, setCramped] = useState(false)
+  const inline = side || (short && !cramped)
+  const tight = !side && short
+  useLayoutEffect(() => {
+    const row = rowRef.current
+    if (side || !short || !row) {
+      setCramped(false)
+      return
+    }
+    const measure = () => setCramped(!rowFits(row, primary.label, secondary?.label ?? null))
+    measure()
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    watch?.observe(row)
+    return () => watch?.disconnect()
+  }, [side, short, primary.label, secondary?.label])
+
   const plain = secondary && (
     <Button
       variant="onSkyPlain"
@@ -851,7 +880,9 @@ function ActionRow({ run, side }: { run: LessonRun; side: boolean }) {
 
   const row = (
     <div
-      data-stage-actions
+      ref={rowRef}
+      // Stacked in a short window, the Ask button stands beside Skip only, not the lit button (chapter.css).
+      data-stage-actions={!side && short && cramped ? 'stacked' : 'row'}
       className={cn('flex', side ? 'items-center gap-5' : inline ? 'w-full items-center gap-3' : 'w-full flex-col items-center gap-1')}
     >
       <Button
@@ -864,7 +895,7 @@ function ActionRow({ run, side }: { run: LessonRun; side: boolean }) {
         className={!side && inline ? 'min-w-0 flex-1' : undefined}
         onClick={primary.onClick}
         disabled={primary.disabled}
-        style={side ? { minWidth: 200 } : undefined}
+        style={side ? { minWidth: 200 } : tight ? { paddingInline: ROW_PADDING } : undefined}
       >
         <MotionLabel id={primary.label}>{primary.label}</MotionLabel>
       </Button>
@@ -896,6 +927,41 @@ function ActionRow({ run, side }: { run: LessonRun; side: boolean }) {
       {row}
     </div>
   )
+}
+
+/** The lit button's side padding beside Skip in a short window: half its own, for the label's room (#975). */
+const ROW_PADDING = 16
+/** Between the lit button and Skip beside it (`gap-3`). */
+const ROW_GAP = 12
+
+/**
+ * Whether the lit button and Skip fit side by side in the action row, with
+ * their labels whole: measured from the labels in the buttons' own font, not
+ * from where they stand now, so it does not flip as the row changes.
+ */
+function rowFits(row: HTMLElement, primary: string, secondary: string | null): boolean {
+  const lit = row.querySelector<HTMLElement>('[data-stage-primary]')
+  // Not laid out (a test's page): nothing to measure by.
+  if (!lit || row.clientWidth === 0) return true
+  const other = row.querySelector<HTMLElement>('button:not([data-stage-primary])') ?? lit
+  const width = (text: string, of: HTMLElement) => {
+    const probe = document.createElement('span')
+    probe.textContent = text
+    probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;pointer-events:none'
+    probe.style.font = getComputedStyle(of).font
+    probe.style.letterSpacing = getComputedStyle(of).letterSpacing
+    row.append(probe)
+    const measured = probe.getBoundingClientRect().width
+    probe.remove()
+    return measured
+  }
+  // The Ask button where it stands over the row's end (a short phone, StageAsk), and its gap: not the
+  // row's own padding, which the stacked row gives up (chapter.css), so the answer does not flip.
+  const ask = row.closest('[data-stage-page]')?.querySelector<HTMLElement>('[data-ask-compact] button')
+  const beside = ask && getComputedStyle(ask.closest('[data-ask-compact]')!).position === 'absolute' ? ask.offsetWidth + ROW_GAP : 0
+  const room = row.clientWidth - (parseFloat(getComputedStyle(row).paddingLeft) || 0) - beside
+  const need = width(primary, lit) + 2 * ROW_PADDING + (secondary ? ROW_GAP + width(secondary, other) : 0)
+  return need <= room
 }
 
 /**

@@ -925,6 +925,29 @@ describe('the lit button and the verdict stay in view (card 136 review)', () => 
     expect(screen.getByRole('button', { name: 'Next question' })).toHaveFocus()
   })
 
+  // #975 review: under about 500 px the page scrolls, not the exercise: the verdict and the lit button are brought up there.
+  it('scrolls the page in a window under 500 px tall, the lit button in view with the verdict', async () => {
+    const rect = HTMLElement.prototype.getBoundingClientRect as unknown as ReturnType<typeof vi.fn>
+    rect.mockImplementation(function (this: HTMLElement) {
+      const [top, bottom] = this.hasAttribute('data-stage-page')
+        ? [0, 390]
+        : this.hasAttribute('data-stage-feedback')
+          ? [300, 360]
+          : this.hasAttribute('data-stage-action-bar')
+            ? [370, 440]
+            : [0, 0]
+      return { top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON: () => ({}) } as DOMRect
+    })
+    open('/chapter/u-5/l-2', { width: 844, height: 390 })
+    await userEvent.click(await screen.findByRole('radio', { name: /x = 5/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Check answer' }))
+    expect(await screen.findByText('Correct')).toBeInTheDocument()
+    expect(scrollTo).toHaveBeenCalledTimes(1)
+    expect(scrollTo.mock.contexts[0]).toBe(stage())
+    // Down to the lit button's row, which stands after the verdict here.
+    expect(scrollTo.mock.calls[0][0]).toEqual({ top: 50, behavior: 'smooth' })
+  })
+
   it('jumps instead of gliding under reduced motion', async () => {
     open('/chapter/u-5/l-2', { reducedMotion: true })
     await userEvent.click(await screen.findByRole('radio', { name: /x = 5/ }))
@@ -1208,6 +1231,28 @@ describe('Ask beside the stage', () => {
       await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
       expect(document.querySelector('[data-ask-docked]')).toBeNull()
       expect(screen.getByRole('button', { name: /^Ask: / })).toBeInTheDocument()
+    })
+
+    it('starts the next question at the top of the page that scrolls under 500 px', async () => {
+      open('/chapter/u-5/l-2', { width: 844, height: 390 })
+      await userEvent.click(await screen.findByRole('radio', { name: /x = 5/ }))
+      await userEvent.click(screen.getByRole('button', { name: 'Check answer' }))
+      const next = await screen.findByRole('button', { name: 'Next question' })
+      stage().scrollTop = 240
+      await userEvent.click(next)
+      await screen.findByRole('heading', { level: 2, name: 'What is 12 ÷ 4?' })
+      expect(stage().scrollTop).toBe(0)
+    })
+
+    it('keeps room for the Ask button as wide as it is, beside the action row and the cards’ button', async () => {
+      const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.closest('[data-ask-compact]') ? 125 : 0
+      })
+      open('/chapter/u-5/l-2', { width: 375, height: 667 })
+      await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+      expect(stage()).toHaveAttribute('data-ask-compact-room')
+      expect(stage().closest<HTMLElement>('[data-stage-host]')!.style.getPropertyValue('--ask-compact-width')).toBe('125px')
+      width.mockRestore()
     })
 
     it('is not short at full height: the composer stays docked', async () => {

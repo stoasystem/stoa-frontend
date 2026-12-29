@@ -253,9 +253,29 @@
   padding-bottom: var(--space-12);
 }
 
-/* Room at the row's end for the Ask button, which stands over it. */
-[data-stage-page][data-stage-short] [data-stage-action-bar='phone'] [data-stage-actions] {
-  padding-right: calc(88px + var(--space-12));
+/*
+ * Room at the row's end for the Ask button, which stands over it, as wide as
+ * the button is in this language (StageAsk sets the width); the explanation
+ * cards' button too. None where there is no button (the quiz).
+ */
+[data-stage-page][data-ask-compact-room] [data-stage-action-bar='phone'] [data-stage-actions],
+[data-stage-page][data-ask-compact-room] [data-stage-cards-action] {
+  padding-right: calc(var(--ask-compact-width, 104px) + var(--space-12));
+}
+
+/* Its own gutter as well: the button's room ends where the action row's does. */
+[data-stage-page][data-ask-compact-room] [data-stage-cards-action] {
+  padding-right: calc(var(--ask-compact-width, 104px) + var(--space-12) + var(--space-16));
+  padding-bottom: var(--space-12);
+}
+
+/* Skip under the lit button (no room beside it): the Ask button stands beside Skip, the lit button has the row. */
+[data-stage-page][data-ask-compact-room] [data-stage-action-bar='phone'] [data-stage-actions='stacked'] {
+  padding-right: 0;
+}
+
+[data-stage-page][data-ask-compact-room] [data-stage-action-bar='phone'] [data-stage-actions='stacked'] > :not([data-stage-primary]) {
+  padding-right: calc(var(--ask-compact-width, 104px) + var(--space-12));
 }
 
 [data-stage-page] [data-ask-compact] {
@@ -268,6 +288,33 @@
 
 [data-stage-page] [data-ask-compact] button {
   pointer-events: auto;
+}
+
+/* Skip under the lit button: level with Skip (a regular button, 40 px), clear of the lit button above. */
+[data-stage-page]:has([data-stage-actions='stacked']) [data-ask-compact] {
+  bottom: calc(var(--space-12) + (40px - 44px) / 2);
+}
+
+/*
+ * On the narrowest phones the word does not fit beside the cards' button or
+ * the lit one in every language (French: 125 px of 288): the icon alone, a
+ * 44 px circle; the word stays its name.
+ */
+@media (max-width: 359px) {
+  [data-stage-page] [data-ask-compact] button {
+    width: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  [data-stage-page] [data-ask-compact-label] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 @media (max-height: 740px) {
@@ -303,7 +350,16 @@
     padding-block: 0 var(--space-12);
   }
 
-  [data-stage-page][data-stage-short] [data-stage-action-bar='phone'] [data-stage-actions] {
+  /* The Ask button is under the row here, not beside it. */
+  [data-stage-page][data-ask-compact-room] [data-stage-action-bar='phone'] [data-stage-actions] {
+    padding-right: 0;
+  }
+
+  [data-stage-page][data-ask-compact-room] [data-stage-cards-action] {
+    padding-right: var(--space-16);
+  }
+
+  [data-stage-page][data-ask-compact-room] [data-stage-action-bar='phone'] [data-stage-actions='stacked'] > :not([data-stage-primary]) {
     padding-right: 0;
   }
 }

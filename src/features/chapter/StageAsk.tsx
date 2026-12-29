@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { MessageCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Composer } from '@/components/base'
@@ -44,6 +44,9 @@ export const STAGE_SIDE_QUERY = '(min-width: 1024px)'
  * (chapter.css).
  */
 export const STAGE_SHORT_QUERY = '(max-height: 740px)'
+
+/** Lower still the page scrolls as one, not the exercise alone: the same line as chapter.css's. */
+export const STAGE_PAGE_QUERY = '(max-height: 500px)'
 
 /** The docked composer, or the place kept for it while the sheet is open, or the button it is in a short window. */
 const DOCKED = '[data-composer-place], [data-ask-docked] [data-composer], [data-ask-compact] button'
@@ -175,7 +178,10 @@ export function StageWithAsk({
   const wasOff = useRef(off)
   const composing = useRef(false)
   useCoverShell(sheet)
-  const tip = useStageAskTip({ off: Boolean(off), open, cue: stuck })
+  // A short phone has no docked composer for Murmi to point at: the tip waits for a taller window,
+  // neither drawn, read out nor spent (#975).
+  const compactRoom = short && !side && !off
+  const tip = useStageAskTip({ off: Boolean(off) || (short && !side), open, cue: stuck })
   const tipShown = tip.shown
   // By the edge tab, clear of the exercise's column (its answers stay pressable).
   const tipPlace = useEdgeTipPlace(host, tipShown && side)
@@ -227,6 +233,20 @@ export function StageWithAsk({
     behind: page,
     onClose: close,
   })
+  // The Ask button of a short phone stands over the action row's end: the row keeps room for it, as wide as
+  // it is in this language (chapter.css).
+  const compact = useRef<HTMLButtonElement>(null)
+  const compactShown = compactRoom && (!open || motion.closing)
+  useLayoutEffect(() => {
+    const button = compact.current
+    const stage = host.current
+    if (!compactShown || !button || !stage) return
+    const keep = () => stage.style.setProperty('--ask-compact-width', `${button.offsetWidth}px`)
+    keep()
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(keep)
+    watch?.observe(button)
+    return () => watch?.disconnect()
+  }, [compactShown])
   const { surfaceRef } = motion
   const attach = useCallback(
     (element: HTMLElement | null) => {
@@ -292,6 +312,7 @@ export function StageWithAsk({
         data-stage-page
         data-stage-layout={side ? 'side' : 'phone'}
         data-stage-short={short || undefined}
+        data-ask-compact-room={compactRoom || undefined}
         inert={sheet || undefined}
         className="relative flex min-w-0 flex-1 flex-col bg-sky text-on-sky"
         // Always a layer of its own on a phone, where it steps back behind the
@@ -310,10 +331,11 @@ export function StageWithAsk({
           </div>
         )}
         {/* A short window: one button for the composer, beside the action row; none on a wide screen, which has the tab (#975). */}
-        {short && (!open || motion.closing) && !side && !off && (
+        {compactShown && (
           <div ref={docked} data-ask-docked data-ask-compact data-surface="sky" className="flex justify-center">
             <div data-stage-column className="flex w-full max-w-[var(--stage-column)] justify-end">
               <button
+                ref={compact}
                 type="button"
                 title={t('ask.practice.placeholder')}
                 // With the usage period paused the field is shut: this finds the old conversations (#615).
@@ -322,7 +344,8 @@ export function StageWithAsk({
                 style={{ height: ASK_REOPEN.size }}
               >
                 <MessageCircle size={20} strokeWidth={2} aria-hidden="true" className="text-[color:var(--accent-on-sky)]" />
-                {t('ask136.handle')}
+                {/* Under 360 px wide only the icon shows; the word is still its name (chapter.css). */}
+                <span data-ask-compact-label>{t('ask136.handle')}</span>
               </button>
             </div>
           </div>
