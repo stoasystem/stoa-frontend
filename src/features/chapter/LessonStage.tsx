@@ -34,7 +34,7 @@ import { AnswerInput, BankText, revealVerdict, bodyOnSky, drawnOnGrid, FeedbackC
 import { ExerciseFigure } from '@/features/chapter/ExerciseFigure'
 import { ExercisePassage } from '@/features/chapter/ExercisePassage'
 import type { PassagePlace } from '@/features/chapter/passage'
-import { StageWithAsk, STAGE_SIDE_QUERY } from '@/features/chapter/StageAsk'
+import { StageWithAsk, STAGE_SHORT_QUERY, STAGE_SIDE_QUERY } from '@/features/chapter/StageAsk'
 import type { StuckCue } from '@/features/chapter/StageAskTip'
 import { quizTroubleIsRestartable, quizTroubleKey } from '@/features/chapter/quiz'
 import { chapterPath, coreLessonsOf, isOpenLesson, lessonAfter, QUIZ_MODE, useChapter, type Chapter } from '@/features/chapter/useChapter'
@@ -294,8 +294,8 @@ function stageView(run: LessonRun): string {
 function StageShow({ view, children }: { view: string; children: ReactNode }) {
   const order = useOnward(view)
   return (
-    <div data-stage-show className="relative flex min-h-0 flex-1 flex-col overflow-x-clip">
-      <MotionTurn id={view} role="step" order={order} className="relative flex min-h-0 flex-1 flex-col">
+    <div data-stage-show data-stage-fill className="relative flex min-h-0 flex-1 flex-col overflow-x-clip">
+      <MotionTurn id={view} role="step" order={order} data-stage-fill className="relative flex min-h-0 flex-1 flex-col">
         {children}
       </MotionTurn>
     </div>
@@ -341,7 +341,7 @@ function LessonCards({
   )
   return (
     <>
-      <div className="relative min-h-0 flex-1 overflow-y-auto">
+      <div data-stage-fill className="relative min-h-0 flex-1 overflow-y-auto">
         <div className="relative flex min-h-full justify-center" style={{ padding: side ? '40px 48px' : '22px 16px 16px' }}>
           <section
             aria-labelledby="stage-cards-title"
@@ -663,9 +663,9 @@ function Exercise({
 
   return (
     <>
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-x-clip">
+      <div data-stage-fill className="relative flex min-h-0 flex-1 flex-col overflow-x-clip">
       {/* What goes is a still copy of all that scrolled, as far as it was scrolled; the action row stays. */}
-      <MotionTurn id={question} role="step" order={order} ref={scroll} data-stage-scroll className="relative min-h-0 flex-1 overflow-y-auto">
+      <MotionTurn id={question} role="step" order={order} ref={scroll} data-stage-scroll data-stage-fill className="relative min-h-0 flex-1 overflow-y-auto">
         {/* The question has the whole stage: "You are here" is in the strip (chapter.css, #735). */}
         <div data-stage-center={side ? 'side' : 'phone'} className="relative flex min-h-full items-center justify-center">
           <div
@@ -818,6 +818,9 @@ function Feedback({ run, challenge, anchor }: { run: LessonRun; challenge: Pract
  */
 function ActionRow({ run, side }: { run: LessonRun; side: boolean }) {
   const { t } = useTranslation('chapter')
+  // A short window has no height for Skip under Check (#975): on a phone it goes beside it.
+  const short = useMediaQuery(STAGE_SHORT_QUERY)
+  const inline = side || short
   const feedback = run.feedback
   const quiz = run.quiz
   const finishLabel = quiz ? t('quiz.finish') : t('stage.finish')
@@ -849,14 +852,16 @@ function ActionRow({ run, side }: { run: LessonRun; side: boolean }) {
   const row = (
     <div
       data-stage-actions
-      className={cn('flex', side ? 'items-center gap-5' : 'w-full flex-col items-center gap-1')}
+      className={cn('flex', side ? 'items-center gap-5' : inline ? 'w-full items-center gap-3' : 'w-full flex-col items-center gap-1')}
     >
       <Button
         lift
         data-stage-primary
         variant="onSky"
         size="large"
-        fullWidth={!side}
+        fullWidth={!inline}
+        // Beside Skip on a short phone it takes what Skip leaves (#975).
+        className={!side && inline ? 'min-w-0 flex-1' : undefined}
         onClick={primary.onClick}
         disabled={primary.disabled}
         style={side ? { minWidth: 200 } : undefined}
@@ -864,7 +869,7 @@ function ActionRow({ run, side }: { run: LessonRun; side: boolean }) {
         <MotionLabel id={primary.label}>{primary.label}</MotionLabel>
       </Button>
       {/* Beside the lit button it comes and goes in its place; under it, on a phone, room is made, and the lit button moves with it. */}
-      {side ? (
+      {inline ? (
         plain && <MotionFade name="plain">{plain}</MotionFade>
       ) : (
         <MotionUnfold open={Boolean(plain)} role="control" gone>
@@ -880,7 +885,7 @@ function ActionRow({ run, side }: { run: LessonRun; side: boolean }) {
     </div>
   )
   return (
-    <div className={cn('flex flex-col gap-2', !side && 'items-center')}>
+    <div className={cn('flex flex-col gap-2', !inline && 'items-center')}>
       <MotionUnfold open={Boolean(secondary?.offer)} role="control" gone>
         {secondary?.offer && (
           <p id="stage-quiz-offer" data-quiz-offer className={cn('m-0 text-[15px]', bodyOnSky, !side && 'text-center')}>

@@ -59,7 +59,8 @@ let server: FakeAskServer
 
 function emulate({ wide = true, reducedMotion = false } = {}) {
   window.matchMedia = ((query: string) => ({
-    matches: /reduce/.test(query) ? reducedMotion : wide,
+    // A window of full height: not a short one (#975).
+    matches: /reduce/.test(query) ? reducedMotion : /max-height/.test(query) ? false : wide,
     media: query,
     onchange: null,
     addEventListener() {},

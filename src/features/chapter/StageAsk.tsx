@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { MessageCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Composer } from '@/components/base'
 import { focusFieldAt, type ComposerCursor } from '@/components/base/composerCursor'
@@ -34,8 +35,18 @@ import { useVoiceQuestionInput } from '@/hooks/student/useVoiceQuestionInput'
  */
 export const STAGE_SIDE_QUERY = '(min-width: 1024px)'
 
-/** The docked composer, or the place kept for it while the sheet is open. */
-const DOCKED = '[data-composer-place], [data-ask-docked] [data-composer]'
+/**
+ * A short window (#975): a small phone, a phone turned on its side, a page
+ * zoomed in. The question needs the height the docked rows take: Skip goes
+ * beside Check, and the docked composer becomes one button -- beside the
+ * action row on a phone; on a wide screen there is the tab on the edge. Under
+ * about 500 px the page scrolls as one, the docked rows after the answer
+ * (chapter.css).
+ */
+export const STAGE_SHORT_QUERY = '(max-height: 740px)'
+
+/** The docked composer, or the place kept for it while the sheet is open, or the button it is in a short window. */
+const DOCKED = '[data-composer-place], [data-ask-docked] [data-composer], [data-ask-compact] button'
 
 /** The tab on the stage's edge, or its place while the panel is open; about as high as the tab is. */
 const EDGE = '[data-ask-handle]:not([data-motion-copy] *), [data-ask-edge-place]'
@@ -144,6 +155,7 @@ export function StageWithAsk({
 }) {
   const { t } = useTranslation('chat')
   const side = useMediaQuery(STAGE_SIDE_QUERY)
+  const short = useMediaQuery(STAGE_SHORT_QUERY)
   const controller = useStageAskController(side, Boolean(off))
   const { open, close } = controller
   const voice = useVoiceQuestionInput()
@@ -183,6 +195,8 @@ export function StageWithAsk({
     const field = now?.querySelector<HTMLTextAreaElement>('[data-composer-field]')
     // On a wide screen it is still on its way up from the lower edge: nothing scrolls to meet it.
     if (field) focusFieldAt(field, cursor.current, side ? { preventScroll: true } : undefined)
+    // In a short window the composer it was opened from is a button (#975).
+    else if (closed) docked.current?.querySelector<HTMLElement>('[data-ask-compact] button')?.focus()
   }, [open, off, side])
 
   const setQuote = useAskQuoteStore((state) => state.setQuote)
@@ -277,6 +291,7 @@ export function StageWithAsk({
         data-surface="sky"
         data-stage-page
         data-stage-layout={side ? 'side' : 'phone'}
+        data-stage-short={short || undefined}
         inert={sheet || undefined}
         className="relative flex min-w-0 flex-1 flex-col bg-sky text-on-sky"
         // Always a layer of its own on a phone, where it steps back behind the
@@ -284,17 +299,35 @@ export function StageWithAsk({
         // holding the frame the sheet opens in (as the star map's, `AskHost`).
         style={side ? undefined : { backfaceVisibility: 'hidden' }}
       >
-        <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+        <div data-stage-fill className="flex min-h-0 flex-1 flex-col">{children}</div>
         <StageAskTipStatus shown={tipShown} />
         {/* The docked composer's room while the sheet is open, so the exercise behind it does not move. */}
-        {sheet && !motion.closing && (
+        {sheet && !motion.closing && !short && (
           <div data-ask-dock-room className="flex shrink-0 justify-center pb-[34px] sm:pb-[22px]">
             <div data-stage-column className="flex w-full max-w-[var(--stage-column)]">
               <ComposerPlace className="min-w-0 flex-1" style={{ marginRight: paused ? ASK_REOPEN.size + ASK_REOPEN.gap : undefined }} />
             </div>
           </div>
         )}
-        {(!open || motion.closing) && (
+        {/* A short window: one button for the composer, beside the action row; none on a wide screen, which has the tab (#975). */}
+        {short && (!open || motion.closing) && !side && !off && (
+          <div ref={docked} data-ask-docked data-ask-compact data-surface="sky" className="flex justify-center">
+            <div data-stage-column className="flex w-full max-w-[var(--stage-column)] justify-end">
+              <button
+                type="button"
+                title={t('ask.practice.placeholder')}
+                // With the usage period paused the field is shut: this finds the old conversations (#615).
+                onClick={() => (paused ? controller.reopen() : controller.openWithDraft(controller.draft))}
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-solid border-[color:var(--accent-on-sky)] bg-[color:var(--sky-2)] px-3.5 text-[15px] font-semibold text-[color:var(--on-sky-text)] hover:bg-[color:var(--node-fill)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                style={{ height: ASK_REOPEN.size }}
+              >
+                <MessageCircle size={20} strokeWidth={2} aria-hidden="true" className="text-[color:var(--accent-on-sky)]" />
+                {t('ask136.handle')}
+              </button>
+            </div>
+          </div>
+        )}
+        {!short && (!open || motion.closing) && (
           <div ref={docked} data-ask-docked data-surface="sky" className="flex shrink-0 justify-center pb-[34px] sm:pb-[22px]">
             {/* Same column and gutter as the question and its action row (chapter.css). */}
             <div data-stage-column className="flex w-full max-w-[var(--stage-column)] flex-col gap-1.5">

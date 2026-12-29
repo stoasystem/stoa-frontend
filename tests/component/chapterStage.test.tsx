@@ -311,11 +311,13 @@ const emptyThread = (id: string) =>
 // Harness
 // ---------------------------------------------------------------------------
 
-function emulate(width: number, { reducedMotion = false } = {}) {
+function emulate(width: number, { reducedMotion = false, height = 900 } = {}) {
   window.matchMedia = ((query: string) => {
     const min = query.match(/min-width:\s*(\d+)px/)
+    // A short window (#975) is asked by its height.
+    const maxHeight = query.match(/max-height:\s*(\d+)px/)
     return {
-      matches: query.includes('prefers-reduced-motion') ? reducedMotion : !min || width >= Number(min[1]),
+      matches: query.includes('prefers-reduced-motion') ? reducedMotion : maxHeight ? height <= Number(maxHeight[1]) : !min || width >= Number(min[1]),
       media: query,
       onchange: null,
       addEventListener: () => {},
@@ -338,9 +340,9 @@ function Where() {
 
 function open(
   at: string | { pathname: string; state: unknown },
-  { width = 1280, reducedMotion = false, fromMap = false } = {},
+  { width = 1280, reducedMotion = false, fromMap = false, height = 900 } = {},
 ) {
-  emulate(width, { reducedMotion })
+  emulate(width, { reducedMotion, height })
   // A query that keeps its own retry (the sky's, #368) retries at once.
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } })
   // Come from the star map, which has read the sky.
@@ -1171,6 +1173,49 @@ describe('Ask beside the stage', () => {
     expect(screen.queryByRole('dialog', { name: 'Ask' })).not.toBeInTheDocument()
     expect(stage()).not.toHaveAttribute('inert')
     expect(dockedField()).toHaveFocus()
+  })
+
+  describe('in a short window (#975)', () => {
+    it('on a phone, makes the docked composer one button that opens the sheet and takes the keyboard back', async () => {
+      vi.mocked(createConversation).mockImplementation(() => new Promise(() => {}))
+      open('/chapter/u-5/l-2', { width: 375, height: 667 })
+      await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+      const docked = document.querySelector<HTMLElement>('[data-ask-docked]')!
+      expect(docked).toHaveAttribute('data-ask-compact')
+      expect(within(docked).queryByRole('textbox')).not.toBeInTheDocument()
+      expect(stage()).toHaveAttribute('data-stage-short')
+
+      const button = within(docked).getByRole('button', { name: 'Ask' })
+      await userEvent.click(button)
+      const sheet = screen.getByRole('dialog', { name: 'Ask' })
+      expect(within(sheet).getByRole('textbox', { name: 'Your question' })).toHaveFocus()
+
+      await userEvent.keyboard('{Escape}')
+      expect(screen.queryByRole('dialog', { name: 'Ask' })).not.toBeInTheDocument()
+      expect(within(document.querySelector<HTMLElement>('[data-ask-docked]')!).getByRole('button', { name: 'Ask' })).toHaveFocus()
+    })
+
+    it('on a phone, keeps Skip beside Check rather than under it', async () => {
+      open('/chapter/u-5/l-2', { width: 375, height: 667 })
+      await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+      const row = document.querySelector<HTMLElement>('[data-stage-actions]')!
+      expect(row.className).not.toMatch(/flex-col/)
+      expect(within(row).getByRole('button', { name: 'Skip' })).toBeInTheDocument()
+    })
+
+    it('on a wide screen, leaves the tab on the edge as the way into Ask, with no composer docked', async () => {
+      open('/chapter/u-5/l-2', { width: 1280, height: 700 })
+      await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+      expect(document.querySelector('[data-ask-docked]')).toBeNull()
+      expect(screen.getByRole('button', { name: /^Ask: / })).toBeInTheDocument()
+    })
+
+    it('is not short at full height: the composer stays docked', async () => {
+      open('/chapter/u-5/l-2', { width: 375, height: 812 })
+      await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+      expect(dockedField()).toBeInTheDocument()
+      expect(stage()).not.toHaveAttribute('data-stage-short')
+    })
   })
 
   describe('in a conversation already open', () => {

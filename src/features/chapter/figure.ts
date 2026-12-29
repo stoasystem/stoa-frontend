@@ -147,11 +147,16 @@ export function cleanFigure(source: string, idPrefix: string): CleanFigure | nul
   if (/\bnone\b/.test(svg.getAttribute('preserveAspectRatio') ?? '')) svg.setAttribute('preserveAspectRatio', 'xMidYMid meet')
   svg.style.display = 'block'
   svg.style.height = 'auto'
-  svg.style.maxHeight = FIGURE_MAX_HEIGHT
+  // A short window asks less of it (`--figure-max-height`, chapter.css, #975).
+  svg.style.maxHeight = `var(--figure-max-height, ${FIGURE_MAX_HEIGHT})`
   // What the paper sizes it by (hotspots.css), and what a minimum width may
   // not go past (chapter.css, #735).
   if (natural) svg.style.setProperty('--figure-width', `${natural}px`)
-  if (ratio) svg.style.aspectRatio = `${ratio.width} / ${ratio.height}`
+  if (ratio) {
+    svg.style.aspectRatio = `${ratio.width} / ${ratio.height}`
+    // How wide it may be at a height, where a short window caps that (chapter.css, #975).
+    svg.style.setProperty('--figure-ratio', `${ratio.width} / ${ratio.height}`)
+  }
 
   const named = Boolean(svg.getAttribute('aria-label')?.trim() || svg.querySelector(':scope > title')?.textContent?.trim())
   if (named) svg.setAttribute('role', 'img')

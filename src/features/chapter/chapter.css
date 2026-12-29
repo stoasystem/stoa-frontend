@@ -241,3 +241,69 @@
 [data-stage-page]:not(:has([data-ask-docked], [data-ask-dock-room])) [data-stage-action-bar='phone'] {
   padding-bottom: var(--space-16);
 }
+
+/*
+ * A short window (#975, `STAGE_SHORT_QUERY`): a small phone, a phone on its
+ * side, a page zoomed in. The docked rows took most of it -- 82 px of question
+ * at 844 x 390, none at 320 x 256. Skip stands beside Check (LessonStage), the
+ * docked composer is one button at the end of the action row (StageAsk), and
+ * the question's drawing gives up height before the options do.
+ */
+[data-stage-page][data-stage-short] [data-stage-action-bar='phone'] {
+  padding-bottom: var(--space-12);
+}
+
+/* Room at the row's end for the Ask button, which stands over it. */
+[data-stage-page][data-stage-short] [data-stage-action-bar='phone'] [data-stage-actions] {
+  padding-right: calc(88px + var(--space-12));
+}
+
+[data-stage-page] [data-ask-compact] {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--space-12) + (var(--control-h-large) - 44px) / 2);
+  padding: 0 var(--stage-gutter);
+  pointer-events: none;
+}
+
+[data-stage-page] [data-ask-compact] button {
+  pointer-events: auto;
+}
+
+@media (max-height: 740px) {
+  /* Lower, and narrower with it so that it keeps its shape (figure.ts); not held to 280 px wide then. */
+  [data-exercise-figure='question'] > svg {
+    --figure-max-height: 22vh;
+    min-width: 0;
+    /* The width the question's drawing has (hotspots.css), or what keeps it that low: the paper hugs it. */
+    width: min(max(var(--figure-width, 360px), 360px), calc(var(--figure-width, 180px) * 2), calc(22vh * var(--figure-ratio, 2)));
+  }
+}
+
+/*
+ * Under about 500 px nothing stays docked: the stage scrolls as one, strip,
+ * question, action row and Ask's button in that order, so whichever option has
+ * the keyboard can be scrolled to (WCAG 1.4.10, 2.4.11).
+ */
+@media (max-height: 500px) {
+  /* An option's control is a pixel at its top: scrolled to, the option below it shows whole. */
+  [data-stage-page] {
+    overflow-y: auto;
+    scroll-padding-bottom: 72px;
+  }
+
+  [data-stage-page] [data-stage-fill] {
+    flex: none;
+    min-height: auto;
+    overflow-y: visible;
+  }
+
+  [data-stage-page] [data-ask-compact] {
+    position: static;
+    padding-block: 0 var(--space-12);
+  }
+
+  [data-stage-page][data-stage-short] [data-stage-action-bar='phone'] [data-stage-actions] {
+    padding-right: 0;
+  }
+}

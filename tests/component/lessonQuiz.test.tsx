@@ -402,11 +402,13 @@ function backend() {
 // Harness
 // ---------------------------------------------------------------------------
 
-function emulate(width: number, { reducedMotion = false } = {}) {
+function emulate(width: number, { reducedMotion = false, height = 900 } = {}) {
   window.matchMedia = ((query: string) => {
     const min = query.match(/min-width:\s*(\d+)px/)
+    // A short window (#975) is asked by its height.
+    const maxHeight = query.match(/max-height:\s*(\d+)px/)
     return {
-      matches: query.includes('prefers-reduced-motion') ? reducedMotion : !min || width >= Number(min[1]),
+      matches: query.includes('prefers-reduced-motion') ? reducedMotion : maxHeight ? height <= Number(maxHeight[1]) : !min || width >= Number(min[1]),
       media: query,
       onchange: null,
       addEventListener: () => {},
