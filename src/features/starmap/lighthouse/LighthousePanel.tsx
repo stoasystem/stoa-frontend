@@ -127,6 +127,8 @@ function fitDrawer(drawer: HTMLElement, log: HTMLElement | null, measure: Corner
 
 /** How long the folded chat stays on a phone once a lighthouse is set: the scroll to it, then four seconds. */
 export const TUCK_MS = 4600
+/** With less motion there is no scroll to wait for, but the line is still there to be read (#992, ADR 0008). */
+export const TUCK_READ_MS = 4000
 
 export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenChange, wide, reducedMotion, aside = false, corner }: Props) {
   const { t } = useTranslation('starmap')
@@ -221,13 +223,42 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
         setTucked(true)
         if (held) window.setTimeout(() => expand.current?.focus({ preventScroll: true }), 0)
       },
-      reducedMotion ? 0 : TUCK_MS,
+      reducedMotion ? TUCK_READ_MS : TUCK_MS,
     )
     return () => {
       window.clearTimeout(timer)
       setTucked(false)
     }
   }, [open, peek, wide, reducedMotion])
+
+  // On a phone the open drawer covers the lower part of the tree: a planet Tab goes to may be under it (#834). Tab onto
+  // a planet puts the chat aside, as "Maybe later" does, and the focus stays on the planet. A tap is seen where it is.
+  useEffect(() => {
+    if (!open || wide || peek) return
+    let byKey = false
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Tab') byKey = true
+    }
+    const onPointer = () => {
+      byKey = false
+    }
+    const onFocus = (event: FocusEvent) => {
+      if (!byKey || !(event.target instanceof Element) || !event.target.closest('[data-tree-node]')) return
+      pending.current?.abort()
+      pending.current = null
+      setBusy(false)
+      markGuideSeen()
+      onOpenChange(false)
+    }
+    document.addEventListener('keydown', onKey, true)
+    document.addEventListener('pointerdown', onPointer, true)
+    document.addEventListener('focusin', onFocus)
+    return () => {
+      document.removeEventListener('keydown', onKey, true)
+      document.removeEventListener('pointerdown', onPointer, true)
+      document.removeEventListener('focusin', onFocus)
+    }
+  }, [open, wide, peek, onOpenChange])
 
   // On a phone the open drawer reaches across the map's corner buttons: they stand over it, wherever its top is.
   const place = corner?.place
