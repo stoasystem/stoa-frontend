@@ -193,6 +193,18 @@ describe('on a phone', () => {
     expect(window.localStorage.getItem(GUIDE_SEEN_KEY)).toBe('1')
   })
 
+  it('Tab onto the foundations puts the drawer aside too: it is a stop of the tree like a planet', async () => {
+    draw({ size: PHONE })
+    await screen.findByRole('region', { name: TITLE })
+    const user = userEvent.setup()
+    document.body.focus()
+    for (let i = 0; i < 40 && !document.activeElement?.matches('[data-tree-foundations]'); i += 1) await user.tab()
+    const foundations = document.activeElement as HTMLElement
+    expect(foundations).toHaveAttribute('data-tree-foundations')
+    expect(guide()).toBeNull()
+    expect(foundations).toHaveFocus()
+  })
+
   it('a planet tapped leaves the drawer where it is', async () => {
     draw({ size: PHONE })
     await screen.findByRole('region', { name: TITLE })

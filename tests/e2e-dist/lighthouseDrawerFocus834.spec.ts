@@ -9,11 +9,11 @@ import { StudentWorld } from './support/student'
  * puts the drawer aside, and the planet with the focus is seen.
  */
 
-/** Whether the element with the focus is a planet, and what is on top at its middle. */
+/** Whether the element with the focus is a stop of the tree (a planet or the foundations), and what is on top at its middle. */
 const focused = (page: import('@playwright/test').Page) =>
   page.evaluate<{ planet: boolean; seen: boolean; on: string }>(`(() => {
     const el = document.activeElement
-    const planet = Boolean(el && el.matches('[data-tree-node]'))
+    const planet = Boolean(el && el.matches('[data-tree-node], [data-tree-foundations]'))
     if (!el || !planet) return { planet, seen: true, on: '' }
     const box = el.getBoundingClientRect()
     const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)

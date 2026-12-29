@@ -130,6 +130,9 @@ export const TUCK_MS = 4600
 /** With less motion there is no scroll to wait for, but the line is still there to be read (#992, ADR 0008). */
 export const TUCK_READ_MS = 4000
 
+/** What Tab stops at on the tree. */
+const TREE_STOP = '[data-tree-node], [data-tree-foundations]'
+
 export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenChange, wide, reducedMotion, aside = false, corner }: Props) {
   const { t } = useTranslation('starmap')
   const server = useLighthouseServer()
@@ -231,8 +234,8 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
     }
   }, [open, peek, wide, reducedMotion])
 
-  // On a phone the open drawer covers the lower part of the tree: a planet Tab goes to may be under it (#834). Tab onto
-  // a planet puts the chat aside, as "Maybe later" does, and the focus stays on the planet. A tap is seen where it is.
+  // On a phone the open drawer covers the lower part of the tree: a stop Tab goes to (a planet, or the foundations) may be
+  // under it (#834). Tab onto one puts the chat aside, as "Maybe later" does, and the focus stays there. A tap is seen where it is.
   useEffect(() => {
     if (!open || wide || peek) return
     let byKey = false
@@ -243,7 +246,7 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
       byKey = false
     }
     const onFocus = (event: FocusEvent) => {
-      if (!byKey || !(event.target instanceof Element) || !event.target.closest('[data-tree-node]')) return
+      if (!byKey || !(event.target instanceof Element) || !event.target.closest(TREE_STOP)) return
       pending.current?.abort()
       pending.current = null
       setBusy(false)
