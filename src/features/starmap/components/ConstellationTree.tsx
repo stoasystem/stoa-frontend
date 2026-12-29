@@ -632,10 +632,15 @@ export function ConstellationTree({
   )
   const shipRoute = homeRoute ? homePath : homeStep ? flown(homeStep) : undefined
   // What keeps moving on the tree takes its places from the screen's budget (#982, `ATTN_MAX_LIVE`): the ship first,
-  // then the light along the routes, then the next one's turning ring. What gets no place stands still.
+  // then the light along the routes, then the next one's turning ring. What gets no place stands still where it is.
+  // The light walks the lighthouses' routes and the picked one's: a planet only pointed at leaves it going where it was.
+  const lightSteps = [...routeSteps, ...pickedRoutes.map((step) => ({ ...step, owner: picked }))].filter(
+    (step, i, all) => nodeOf.has(step.to) && !all.slice(i + 1).some((other) => other.from === step.from && other.to === step.to),
+  )
   const lightOwners = new Map<string, string[]>()
-  for (const step of walkOrder(drawnSteps.filter((step) => !('out' in step)))) {
-    const own = step.owner === picked || step.owner === related
+  for (const step of walkOrder(lightSteps)) {
+    if (step.owner !== picked && !lighthouses.includes(step.owner!)) continue
+    const own = step.owner === picked
     const back = own && step.to !== step.owner && !lighthouses.includes(step.owner!)
     if (reached(step.to) || back || (picked && !own)) continue
     const d = flown(step)
@@ -1175,7 +1180,7 @@ export function ConstellationTree({
                     )}
                     style={{ width: side, height: side, opacity: faded(n.id) && related !== n.id ? TREE.pickFade : quiet && related !== n.id && !lighthouse ? TREE.fogOpacity : undefined }}
                   >
-                    {next && <span aria-hidden="true" className={cn('starmap-tree-next absolute', turnLive && 'starmap-tree-next-live')} style={{ inset: ringInset }} />}
+                    {next && <span aria-hidden="true" className={cn('starmap-tree-next absolute', !reducedMotion && 'starmap-tree-next-live')} data-tree-turn-held={(!reducedMotion && !turnLive) || undefined} style={{ inset: ringInset }} />}
                     {n.band === 'gap' && <span aria-hidden="true" data-tree-gap className="starmap-tree-gap absolute" style={{ inset: ringInset }} />}
                     {p ? <TreePlanet p={p} r={r} body={bodyOf.get(n.id) ?? 'moon'} /> : <HorizonGlyph size={side} r={r} />}
                     {p && (

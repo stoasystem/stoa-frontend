@@ -255,6 +255,11 @@
   animation: attn-spin var(--attn-turn-period, 12s) linear infinite;
 }
 
+/* 没分到动的名额（#982）：停在转到的地方，不回到起点 */
+.starmap-tree-next-live[data-tree-turn-held] {
+  animation-play-state: paused;
+}
+
 .starmap-tree-node:focus-visible,
 .starmap-tree-node-chosen {
   outline: var(--tree-ring) solid var(--accent-on-sky);

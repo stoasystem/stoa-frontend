@@ -6,7 +6,7 @@
  * and the ring. A newcomer: "start here" pulses, the ship flies, the ring is
  * still. A route has one light walking it, not one on every step.
  */
-import { act, cleanup, render, renderHook } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
@@ -58,7 +58,7 @@ function live() {
   const kinds = {
     ship: document.querySelector('[data-tree-ship] animateMotion') !== null,
     flow: document.querySelector('[data-tree-route-light] animateMotion') !== null,
-    turn: document.querySelector('.starmap-tree-next-live') !== null,
+    turn: document.querySelector('.starmap-tree-next-live:not([data-tree-turn-held])') !== null,
     beacon: document.querySelector('.attn-beacon') !== null,
   }
   return { ...kinds, count: Object.values(kinds).filter(Boolean).length }
@@ -124,6 +124,34 @@ describe('on the constellation tree', () => {
     act(() => {
       document.querySelector<HTMLElement>('[data-tree-node="math-exponentials"]')!.click()
     })
+    expect(live().count).toBeLessThanOrEqual(ATTN_MAX_LIVE)
+  })
+
+  it('a ring with no place stands where it is, turned as far as it got, not back at its start', () => {
+    draw({ lighthouses: ['math-calculus', 'math-vectors'] })
+    // Paused, not taken off: taking the turning off would put it back to where it began.
+    const ring = document.querySelector('.starmap-tree-next')!
+    expect(ring).toHaveClass('starmap-tree-next-live')
+    expect(ring).toHaveAttribute('data-tree-turn-held')
+  })
+
+  it('a planet on a route pointed at: the light walking the routes goes on where it was', () => {
+    draw({ lighthouses: ['math-calculus', 'math-vectors'] })
+    const walks = () => [...document.querySelectorAll('[data-tree-route-light] animateMotion')].map((motion) => `${motion.getAttribute('path')} ${motion.getAttribute('dur')}`)
+    const before = walks()
+    expect(before.length).toBeGreaterThan(0)
+    const onRoute = [...document.querySelectorAll('[data-lighthouse-step="ahead"]')].map((step) => step.closest('[data-tree-branch]')!.getAttribute('data-tree-branch')!)
+    for (const id of new Set(onRoute)) {
+      const node = document.querySelector<HTMLElement>(`[data-tree-node="${id}"]`)
+      if (!node) continue
+      act(() => {
+        fireEvent.pointerMove(node, { pointerType: 'mouse' })
+      })
+      expect(walks(), `pointing at ${id}`).toEqual(before)
+      act(() => {
+        fireEvent.pointerLeave(node)
+      })
+    }
     expect(live().count).toBeLessThanOrEqual(ATTN_MAX_LIVE)
   })
 
