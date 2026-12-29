@@ -36,6 +36,18 @@ export function carry(element: HTMLElement | null, x: number, y: number, pivot?:
   }
 }
 
+/** How far it is drawn from where it is laid out, now, by what carries it and what is round it. */
+export function carriedBy(element: Element): { x: number; y: number } {
+  const sum = { x: 0, y: 0 }
+  for (let one: Element | null = element; one; one = one.parentElement) {
+    const by = carried.get(one)
+    if (!by || by.round) continue
+    sum.x += by.x
+    sum.y += by.y
+  }
+  return sum
+}
+
 /** Measures with everything round `element` where it is laid out: `measure` reads the page and changes nothing. */
 export function atRest<T>(element: Element, measure: () => T): T {
   const held: [HTMLElement, string][] = []

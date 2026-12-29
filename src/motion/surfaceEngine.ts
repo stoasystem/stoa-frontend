@@ -4,10 +4,11 @@ import { createPaint, reducedMs } from './paint'
 import { takeCopy, type Copy } from './copy'
 import { dismisses, DRAG_SLOP, offsetFor, pullFor, releaseSpeed, settleLevel, trackSample, type DragSample } from './drag'
 import { lastInputWasKey } from './input'
+import { carriedBy } from './settledBox'
 import { createPlaces } from './places'
 import { createProgress } from './progress'
 import { MOTION_ROLES, type MotionRole, type MotionRoleSpec, type Spring } from './roles'
-import { clamp, HEAD, DRIFT, growthAt, growthFrom, partsAt, presence, smoothstep, type Growth } from './shape'
+import { clamp, HEAD, DRIFT, growthAt, growthFrom, mix, partsAt, presence, smoothstep, type Growth } from './shape'
 
 /** An element, by ref or looked up when it is needed. */
 export type MotionTarget = RefObject<HTMLElement | null> | (() => HTMLElement | null)
@@ -68,6 +69,12 @@ type Scene = {
   hairline: string
   anchor: HTMLElement | null
   anchorBy: { x: number; y: number }
+  /** The matched part is as wide as the origin there and as itself here; none, they are as wide. */
+  widens: { element: HTMLElement; from: number; to: number } | null
+  /** The origin, where that may still be on its way to its own place. */
+  late: HTMLElement | null
+  /** The origin, not seen while a copy of its twin is on its way to it. */
+  hidden: HTMLElement | null
   /** Parts of the origin's twin: how far from their own places they start, or null for those the origin has not. */
   twins: { element: HTMLElement; by: number | null }[]
   edges: HTMLElement[]
@@ -146,6 +153,9 @@ export function createSurfaceEngine(
   let levelGoal: number | null = null
   let levelSpan = 0
   let hairline: Animation | null = null
+  /** The origin was used while its copy was on the way to it. */
+  let gaveWay = false
+  let using: AbortController | null = null
   /** From one place it is laid out in to another, under whatever else it is doing. */
   const places = createPlaces(() => ({ surface: surfaceNow(), dims: primaryDim() ? dimsOf(options().backdrop) : [], reducedMotion: options().reducedMotion }), { frame: placing, arrived: placed })
   /** What is seen of it as it is about to be laid out so. */
@@ -226,6 +236,19 @@ export function createSurfaceEngine(
     if (next.growth && !topStays()) hairline = carryHairline(next.root, next.growth.inset.top)
   }
 
+  const widen = (element: HTMLElement, width: number) => {
+    moving.set(element, 'box-sizing', 'border-box')
+    moving.set(element, 'flex', 'none')
+    moving.set(element, 'max-width', 'none')
+    moving.set(element, 'width', `${width}px`)
+  }
+
+  /** The origin is used before the copy has come to it: it is there at once, and the copy goes on without its twin. */
+  function giveWay() {
+    gaveWay = true
+    paint()
+  }
+
   function measure(): Scene | null {
     const { origin, anchor: match, behind } = options()
     const root = surfaceNow()
@@ -237,7 +260,11 @@ export function createSurfaceEngine(
     const from = typeof origin === 'string' ? null : find(origin)
     const look = getComputedStyle(root)
     const unfolds = origin === 'top'
-    const home = unfolds ? { left: box.left, right: box.right, top: box.top, bottom: box.top + HEAD, width: box.width, height: HEAD } : from?.isConnected ? from.getBoundingClientRect() : null
+    // A copy goes to where that will be: it may be on its way there itself, with a page that has its room back.
+    const late = copy && from?.isConnected ? carriedBy(from) : null
+    const met = from?.isConnected ? from.getBoundingClientRect() : null
+    const home = unfolds ? { left: box.left, right: box.right, top: box.top, bottom: box.top + HEAD, width: box.width, height: HEAD } : met && late ? new DOMRect(met.left - late.x, met.top - late.y, met.width, met.height) : met
+    const matched = match ? root.querySelector<HTMLElement>(match) : null
     const growth = growthFrom({
       surface: box,
       origin: home,
@@ -246,9 +273,13 @@ export function createSurfaceEngine(
       radius: Number.parseFloat(look.borderTopLeftRadius) || 0,
       originRadius: unfolds || from ? Number.parseFloat((from ? getComputedStyle(from) : look).borderTopLeftRadius) || 0 : 0,
       corner: options().lead === 'corner',
+      whole: matched !== null,
     })
     const parts = (name: string) => Array.from(root.querySelectorAll<HTMLElement>(`[data-motion-part="${name}"]`))
-    const matched = match ? root.querySelector<HTMLElement>(match) : null
+    const narrow = matched?.getBoundingClientRect()
+    const widens = matched && growth && home && narrow && narrow.width > 0 && home.width - box.width > 1 ? { element: matched, from: home.width, to: narrow.width } : null
+    // Matched as it is there, at the origin's width.
+    if (widens) widen(widens.element, widens.from)
     const own = matched?.getBoundingClientRect()
     const edges = parts('edge')
     const anchorBy =
@@ -261,11 +292,15 @@ export function createSurfaceEngine(
     const twins = Array.from((growth && matched?.querySelectorAll<HTMLElement>('[data-motion-twin]')) || []).map((element) => {
       const other = from?.querySelector(`[data-motion-twin="${element.dataset.motionTwin}"]`)
       if (!growth || !other) return { element, by: null }
-      return { element, by: other.getBoundingClientRect().left - element.getBoundingClientRect().left - anchorBy.x - growth.carry.x }
+      return { element, by: other.getBoundingClientRect().left - (late?.x ?? 0) - element.getBoundingClientRect().left - anchorBy.x - growth.carry.x }
     })
+    if (widens) moving.clear()
     recede(spec(), find(behind))
     return {
       root,
+      widens,
+      late: late && from ? from : null,
+      hidden: copy && matched && growth ? (from ?? null) : null,
       width: box.width,
       height: box.height,
       growth,
@@ -310,6 +345,10 @@ export function createSurfaceEngine(
     }
     mark(root)
     if (scene.growth && !topStays()) hairline = carryHairline(root, scene.growth.inset.top)
+    if (scene.hidden) {
+      using = new AbortController()
+      for (const type of ['input', 'pointerdown']) scene.hidden.addEventListener(type, giveWay, { signal: using.signal, capture: true })
+    }
     return true
   }
 
@@ -382,9 +421,21 @@ export function createSurfaceEngine(
       const at = growthAt(growth, p, anchored)
       moving.set(root, 'will-change', 'clip-path, opacity, transform')
       moving.set(root, 'clip-path', at.clipPath)
-      moving.set(root, 'opacity', String(presence(p, { anchored, homeward: closing })))
-      if (growth.carry.x !== 0 || growth.carry.y !== 0) {
-        moving.set(root, 'transform', `translate(${at.carry.x}px, ${at.carry.y}px) ${base}`)
+      // Nothing of the origin is seen before its copy is right over it.
+      moving.set(root, 'opacity', scene.hidden && !gaveWay ? '1' : String(presence(p, { anchored: anchored && !gaveWay, homeward: closing })))
+      if (scene.hidden) moving.set(scene.hidden, 'opacity', gaveWay ? '' : '0')
+      if (gaveWay) moving.set(scene.anchor, 'opacity', '0')
+      if (scene.widens) {
+        const { element, from, to } = scene.widens
+        widen(element, mix(from, to, at.wide))
+        // Its own ground goes as far as the clip does.
+        moving.set(root, 'border-left-color', 'transparent')
+        moving.set(root, 'box-shadow', `${Math.min(0, growth.inset.left) * (1 - at.wide)}px 0 0 ${scene.ground}`)
+      }
+      const late = scene.late ? carriedBy(scene.late) : { x: 0, y: 0 }
+      if (growth.carry.x !== 0 || growth.carry.y !== 0 || scene.late) {
+        const left = 1 - at.wide
+        moving.set(root, 'transform', `translate(${at.carry.x + late.x * left}px, ${at.carry.y + late.y * left}px) ${base}`)
       }
       move(scene.anchor, scene.anchorBy.x * (1 - at.wide), scene.anchorBy.y * (1 - at.wide))
       for (const { element, by } of scene.twins) {
@@ -456,6 +507,9 @@ export function createSurfaceEngine(
     size?.disconnect()
     size = null
     dropHairline()
+    using?.abort()
+    using = null
+    gaveWay = false
     scene = null
   }
 
