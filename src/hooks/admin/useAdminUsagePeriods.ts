@@ -85,7 +85,12 @@ export function useFirstUsagePeriodMutation() {
   return useMutation({
     mutationFn: async (input: Omit<UsagePeriodExtension, 'expectedVersion'>) => {
       const current = await readUsagePeriod(input.userId)
-      return extendUsagePeriod({ ...input, expectedVersion: current.version })
+      return extendUsagePeriod({
+        ...input,
+        // A backend that does not ask for the package refuses the field.
+        packageId: current.packageRequired ? input.packageId : undefined,
+        expectedVersion: current.version,
+      })
     },
     onSuccess: (result) => afterWrite(queryClient, result),
   })
