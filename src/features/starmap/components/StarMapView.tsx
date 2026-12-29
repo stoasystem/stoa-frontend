@@ -693,6 +693,10 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     levelShown.current = canvasLevel ?? 1
   })
 
+  // Under the constellation tree or a constellation's ground (#983): set below, once it is known.
+  const covered = useRef(false)
+  const syncPausedRef = useRef<(() => void) | null>(null)
+
   // The engine lives as long as the canvas.
   useEffect(() => {
     const canvas = canvasRef.current
@@ -790,11 +794,15 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     stage.addEventListener('wheel', onWheel, { passive: false })
 
     // Nothing moves by itself while the map cannot be used: an ancestor is
-    // `inert` (the phone's Ask sheet is open, #49), or the tab is hidden.
+    // `inert` (the phone's Ask sheet is open, #49), the tab is hidden, or the
+    // constellation tree or a constellation's ground covers the canvas (#983).
+    // Paused, a flight, a zoom and a lighting still play out; what loops
+    // (the breath, the flowing lines, the light along a route) waits.
     const syncPaused = () => {
-      engine.setPaused(Boolean(stage.closest('[inert]')) || document.hidden)
+      engine.setPaused(Boolean(stage.closest('[inert]')) || document.hidden || covered.current)
       for (const listener of [...watchers.current]) listener()
     }
+    syncPausedRef.current = syncPaused
     const inertWatch = new MutationObserver(syncPaused)
     for (let node: Element | null = stage; node; node = node.parentElement) {
       inertWatch.observe(node, { attributes: true, attributeFilter: ['inert'] })
@@ -807,6 +815,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     })
 
     return () => {
+      syncPausedRef.current = null
       release()
       ratioQuery?.removeEventListener?.('change', onRatio)
       document.removeEventListener('visibilitychange', syncPaused)
@@ -1355,6 +1364,12 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const treeBehind = guided?.tree || (!treeOff && !markCluster && !treeAside)
   const treeDue = overview && treeBehind
   const treeUp = treeDue && stars.length > 0
+  // The tree and a constellation's ground are opaque over the canvas: what loops on it is not seen, so it is not drawn (#983).
+  const canvasCovered = treeUp || surfaceUp
+  useEffect(() => {
+    covered.current = canvasCovered
+    syncPausedRef.current?.()
+  }, [canvasCovered])
   // The subjects stand side by side, in the order the switcher has them: the tree, the heading and the phone's switch all go
   // that way together, whichever way the student came (`subjectOrder`, for the motion's `order`). But where the carousel has
   // turned over into the other subject by itself (the arrow keys, a swipe), and wherever it is to be seen, they go its way.

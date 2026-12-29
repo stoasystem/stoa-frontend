@@ -278,6 +278,22 @@ describe('the map lighting a star up', () => {
     s.engine.destroy()
   })
 
+  it('plays a lighting through while paused (the tree covers the canvas, #983), and then holds still', () => {
+    const { nebulaId, unit, before } = sky()
+    const s = engineOn(before, nebulaId)
+    s.engine.setPaused(true)
+    s.engine.ignite(unit, s.clock.now())
+    s.clock.advance(SPEC.peak)
+    expect(s.attention().ignitions).toHaveLength(1)
+    expect(s.attention().ignitions![0].ms).toBeGreaterThan(0)
+    s.clock.advance(igniteMs('star'))
+    expect(s.attention().ignitions ?? []).toEqual([])
+    const count = s.renderer.frames.length
+    s.clock.advance(3000)
+    expect(s.renderer.frames.length).toBe(count)
+    s.engine.destroy()
+  })
+
   it('called off, the star is as it was; a star already lit, or reduced motion, plays nothing', () => {
     const { nebulaId, own, unit, before, make } = sky()
     const s = engineOn(before, nebulaId)
