@@ -113,6 +113,9 @@ test('beside the map and raised again: one surface, the map laid out anew once e
     Object.assign(window, { widths })
     new ResizeObserver(() => widths.push(canvas.clientWidth)).observe(canvas)
   })
+  const widths = () => page.evaluate(() => (window as unknown as { widths: number[] }).widths)
+  // The width it starts from comes with the browser's next frame: pressed before that, it would never be told.
+  await expect.poll(widths).toEqual([1280])
   const atEnd = () => page.locator(`${ASK} [role="log"]`).evaluate((log) => log.scrollHeight - log.clientHeight - log.scrollTop)
   for (const [button, to, right] of [[FOLLOW, BESIDE, '420px'], [RAISE, RISEN, '0px']] as const) {
     const before = await boxes(page)
@@ -124,8 +127,7 @@ test('beside the map and raised again: one surface, the map laid out anew once e
   }
   await letGo(page)
   await expect(page.locator(`${ASK} [data-composer-field]`)).toHaveValue('And then')
-  const widths = await page.evaluate(() => (window as unknown as { widths: number[] }).widths)
-  expect(widths).toEqual([1280, 860, 1280])
+  expect(await widths()).toEqual([1280, 860, 1280])
 })
 
 test('read further up, the thread stays at the message that was being read', async ({ page }) => {

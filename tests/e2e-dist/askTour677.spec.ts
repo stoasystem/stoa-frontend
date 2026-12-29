@@ -85,6 +85,11 @@ test('the tour leaves the year-group line readable and its link free to press (p
   const world = new StudentWorld(backend)
   world.grade = ''
   world.install()
+  // Read by the profile, where the last press goes.
+  backend.on('GET', '/notifications/preferences', () => ({
+    status: 200,
+    body: { userId: 'student', preferences: {}, dispatchEmail: true, weeklyReportEmail: true, supportedCategories: [], supportedChannels: [], updatedAt: null },
+  }))
   await signInAsStudent(page)
 
   await page.getByRole('textbox', { name: 'Your question' }).fill('Why is the sum of the angles in a triangle 180 degrees?')
