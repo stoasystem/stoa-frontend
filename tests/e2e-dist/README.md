@@ -179,7 +179,8 @@ stars and the planet below as bright as before.
 
 `lessonMotion.spec.ts`: from one question to the next, on the page's own clock
 held still, wide and phone: the next question, the verdict coming and going, the
-hint, a passage folding, the lesson's end, the same in a review, reduced motion,
+hint, a passage folding, the lesson's end, both quizzes and their ends, the same
+in a review, reduced motion,
 and pressing, resizing and leaving on the way. The lesson is in
 `support/lessonFlow.ts`.
 

@@ -9,6 +9,8 @@ import { StudentWorld } from './student'
 const UNIT = 'reducing'
 const LESSON = 'reducing-2'
 export const LESSON_PATH = `/chapter/${UNIT}/${LESSON}`
+export const STAR_QUIZ_PATH = `/star-quiz/${UNIT}`
+export const LESSON_QUIZ_PATH = `${LESSON_PATH}?mode=quiz`
 
 const PASSAGE = Array.from({ length: 7 }, (_, index) => `[${index + 1}] The mill stood by the river for a hundred years, and paragraph ${index + 1} tells what became of it, of the people who lived there and of the road to the town.`).join('\n\n')
 const LONG = Array.from({ length: 9 }, (_, index) => `${index + 1}. A train leaves the station and travels for some time at a speed of $${40 + index}\\,\\mathrm{km/h}$ before it stops again.`).join('\n')
@@ -92,6 +94,61 @@ export function installFlow(backend: MockBackend, exercises: number[] = [1, 2, 3
       body: { lessonId: LESSON, subjectId: 'math', gradeLevel: '8', topicId: 'fractions', correctCount: exercises.length, totalCount: exercises.length, progressPoints: 10, studyStreak: 1, timeSpentSeconds: 60, mistakes: [] },
     }
   })
+  // The quiz out of the lesson: these exercises once each, one heart to lose.
+  let quizAt = 0
+  let quizWrong = 0
+  const quiz = () => {
+    const status = quizWrong > 0 ? 'failed' : quizAt >= exercises.length ? 'passed' : 'inProgress'
+    return {
+      quizId: 'q1',
+      lessonId: LESSON,
+      kind: 'testOut',
+      status,
+      heartsLeft: 1 - quizWrong,
+      mistakesAllowed: 0,
+      remaining: exercises.length - quizAt,
+      expiresAt: '2099-01-01T00:00:00Z',
+      exercise: status === 'inProgress' ? EXERCISES[exercises[quizAt] - 1] : null,
+    }
+  }
+  backend.on('POST', '/practice/lessons/{lesson_id}/quiz', () => {
+    quizAt = quizWrong = 0
+    return { status: 200, body: quiz() }
+  })
+  backend.on('POST', '/practice/lessons/{lesson_id}/quiz/{quiz_id}/answer', ({ body }) => {
+    const correct = (body as { answer?: unknown }).answer === RIGHT[exercises[quizAt] - 1]
+    quizAt += 1
+    if (!correct) quizWrong += 1
+    return { status: 200, body: { ...quiz(), correct, credential: null, credentialExpiresAt: null } }
+  })
+  // The quiz of the whole star: two hearts.
+  let starAt = 0
+  let starWrong = 0
+  const star = () => {
+    const status = starWrong > 1 ? 'failed' : starAt >= exercises.length ? 'passed' : 'inProgress'
+    return {
+      quizId: 's1',
+      unitId: UNIT,
+      status,
+      total: exercises.length,
+      answered: starAt,
+      mistakes: starWrong,
+      mistakesAllowed: 1,
+      expiresAt: '2099-01-01T00:00:00Z',
+      exercise: status === 'inProgress' ? EXERCISES[exercises[starAt] - 1] : null,
+      retryAt: status === 'failed' ? '2099-11-01T22:10:00Z' : null,
+    }
+  }
+  backend.on('POST', '/practice/knowledge-map/stars/{unit_id}/quiz', () => {
+    starAt = starWrong = 0
+    return { status: 200, body: star() }
+  })
+  backend.on('POST', '/practice/knowledge-map/stars/{unit_id}/quiz/{quiz_id}/answer', ({ body }) => {
+    const correct = (body as { answer?: unknown }).answer === RIGHT[exercises[starAt] - 1]
+    starAt += 1
+    if (!correct) starWrong += 1
+    return { status: 200, body: { ...star(), correct } }
+  })
   // The same exercises, come back for review.
   backend.on('GET', '/practice/review/due', () => ({
     status: 200,
@@ -105,11 +162,11 @@ export function installFlow(backend: MockBackend, exercises: number[] = [1, 2, 3
   }))
 }
 
-export async function openFlow(page: Page, size: { width: number; height: number }, reducedMotion: 'reduce' | 'no-preference' = 'no-preference') {
+export async function openFlow(page: Page, size: { width: number; height: number }, reducedMotion: 'reduce' | 'no-preference' = 'no-preference', path = LESSON_PATH) {
   await page.addInitScript({ content: HOLDABLE_CLOCK })
   await page.emulateMedia({ reducedMotion })
   await page.setViewportSize(size)
   await signInAsStudent(page)
-  await page.goto(LESSON_PATH)
+  await page.goto(path)
   await page.locator('[data-stage-exercise]').waitFor()
 }

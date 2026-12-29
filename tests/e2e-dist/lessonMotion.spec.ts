@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { SIZES, letGo, step, type Size } from './support/bubbles'
 import { expect, test } from './support/fixtures'
-import { installFlow, openFlow } from './support/lessonFlow'
+import { installFlow, LESSON_QUIZ_PATH, openFlow, STAR_QUIZ_PATH } from './support/lessonFlow'
 
 /**
  * From one question to the next, on the page's own clock held still: every step is a known number of ms, and what is
@@ -36,8 +36,27 @@ async function expectNoTrace(page: Page) {
   expect(styled).toEqual([])
 }
 
+/** What of the question a card opening or closing in it lies on now, by as much of the card as is to be seen. */
+const lying = (page: Page) =>
+  page.evaluate((live) => {
+    const exercise = document.querySelector(live)!
+    const parts = Array.from(exercise.querySelectorAll<HTMLElement>('[data-stage-prompt], [data-answer-option], label, [data-stage-hint] > *, [data-stage-feedback] > *')).filter((part) => !part.closest('[data-motion-copy]'))
+    return Array.from(exercise.querySelectorAll<HTMLElement>('[data-motion-unfold] > *')).flatMap((face) => {
+      const cut = /inset\(([^)]*)\)/.exec(face.style.clipPath)?.[1].split(' ').map(Number.parseFloat)
+      if (!cut) return []
+      const box = face.getBoundingClientRect()
+      const top = box.top + Math.max(0, cut[0])
+      const bottom = box.bottom - Math.max(0, cut[2])
+      return parts
+        .filter((part) => !face.contains(part))
+        .map((part) => ({ part: (part.textContent ?? '').slice(0, 30), box: part.getBoundingClientRect() }))
+        .filter((one) => one.box.height > 0 && Math.min(bottom, one.box.bottom) - Math.max(top, one.box.top) > 1)
+        .map((one) => one.part)
+    })
+  }, LIVE)
+
 /** Steps through a motion, and says how far each of `selectors` went in the longest step, and in all. */
-async function walk(page: Page, selectors: string[], ms = 600, each = 10) {
+async function walk(page: Page, selectors: string[], ms = 600, each = 10, look?: () => Promise<void>) {
   const longest = selectors.map(() => 0)
   const first = await tops(page, selectors)
   let last = first
@@ -49,6 +68,7 @@ async function walk(page: Page, selectors: string[], ms = 600, each = 10) {
       if (value !== null && before !== null) longest[index] = Math.max(longest[index], Math.abs(value - before))
     })
     last = now
+    await look?.()
   }
   return { first, last, longest }
 }
@@ -57,7 +77,7 @@ const smooth = (way: number) => Math.max(6, Math.abs(way) * 0.16)
 
 for (const size of Object.keys(SIZES) as Size[]) {
   test.describe(size, () => {
-    test('next question: the new one is live at once and comes a little from the right, the old one is a still copy', async ({ page, backend }) => {
+    test('next question: the new one is live at once and comes in from the right, clear of the old one, the old one is a still copy', async ({ page, backend }) => {
       installFlow(backend)
       await openFlow(page, SIZES[size])
       await pick(page, '1/2')
@@ -74,20 +94,30 @@ for (const size of Object.keys(SIZES) as Size[]) {
       expect(await copy.evaluate((element) => [(element as HTMLElement).inert, element.getAttribute('aria-hidden')])).toEqual([true, 'true'])
       expect(await page.evaluate((live) => document.querySelector(live)!.contains(document.activeElement), LIVE)).toBe(true)
       const across = () => page.evaluate((live) => [document.querySelector(live)!.getBoundingClientRect().left, document.querySelector('[data-stage-show] [data-motion-copy] [data-stage-exercise]')?.getBoundingClientRect().left ?? null], LIVE)
+      const clear = () =>
+        page.evaluate((live) => {
+          const now = document.querySelector<HTMLElement>(live)!
+          const old = document.querySelector<HTMLElement>('[data-stage-show] [data-motion-copy] [data-stage-exercise]')
+          const seen = (element: HTMLElement | null) => Number(element?.closest<HTMLElement>('[style*="opacity"]')?.style.opacity || (element ? 1 : 0))
+          return { apart: old ? now.getBoundingClientRect().left - old.getBoundingClientRect().right : 0, most: Math.max(seen(now), seen(old)) }
+        }, LIVE)
       const from = await across()
       let last = from
       let farthest = 0
       for (let at = 0; at < 500; at += 10) {
         await step(page, 10)
         const now = await across()
+        const { apart, most } = await clear()
+        expect(apart, 'neither lies on the other').toBeGreaterThanOrEqual(0)
+        expect(most, 'there is always one to read').toBeGreaterThan(0.95)
         expect(now[0]!, 'the new one only comes nearer').toBeLessThanOrEqual(last[0]! + 0.5)
         if (now[1] !== null && last[1] !== null) expect(now[1], 'the old one only goes on').toBeLessThanOrEqual(last[1] + 0.5)
         farthest = Math.max(farthest, last[0]! - now[0]!)
         last = now
       }
-      expect(from[0]! - last[0]!).toBeGreaterThan(20)
-      expect(from[0]! - last[0]!).toBeLessThan(60)
-      expect(farthest).toBeLessThan(8)
+      const way = from[0]! - last[0]!
+      expect(way, 'a column over').toBeGreaterThan(size === 'wide' ? 680 : 340)
+      expect(farthest).toBeLessThan(smooth(way))
       // What is typed while it comes is in it.
       await page.locator(`${LIVE} input`).fill('1')
       await step(page, SETTLED)
@@ -97,20 +127,18 @@ for (const size of Object.keys(SIZES) as Size[]) {
       await expectNoTrace(page)
     })
 
-    test('verdict: out of the answer checked, the rest makes room; Try again folds it back; one step after the other', async ({ page, backend }) => {
+    test('verdict: it opens under what stands above it, over and behind nothing; Try again folds it back', async ({ page, backend }) => {
       installFlow(backend)
       await openFlow(page, SIZES[size])
       await pick(page, '1/3')
       await page.waitForTimeout(400)
-      const chosen = `${LIVE} label:has(input:checked)`
       const prompt = `${LIVE} [data-stage-prompt]`
       const promptAtFirst = await top(page, prompt)
       await hold(page)
       await press(page)
       await expect(page.locator(CARD)).toHaveCount(1)
-      const [card, answer] = await tops(page, [CARD, chosen])
-      expect(Math.abs(card! - answer!), 'starts on the answer').toBeLessThan(4)
-      const come = await walk(page, [CARD, prompt])
+      expect(await lying(page)).toEqual([])
+      const come = await walk(page, [CARD, prompt], 600, 10, async () => expect(await lying(page), 'over or behind nothing').toEqual([]))
       expect(come.longest[0], 'the longest step of the card').toBeLessThan(smooth(come.last[0]! - come.first[0]! + (come.first[1]! - come.last[1]!)))
       expect(come.longest[1], 'the longest step of the question').toBeLessThan(smooth(come.last[1]! - promptAtFirst!))
       await step(page, SETTLED)
@@ -124,7 +152,7 @@ for (const size of Object.keys(SIZES) as Size[]) {
       await expect(page.locator(CARD)).toHaveCount(0)
       // What folds away is not in the region that is read out.
       await expect(page.locator('[role="status"] [data-motion-copy]')).toHaveCount(0)
-      const go = await walk(page, [prompt])
+      const go = await walk(page, [prompt], 600, 10, async () => expect(await lying(page), 'over or behind nothing').toEqual([]))
       expect(go.longest[0]).toBeLessThan(smooth(go.last[0]! - before!))
       await step(page, SETTLED)
       await letGo(page)
@@ -132,18 +160,15 @@ for (const size of Object.keys(SIZES) as Size[]) {
       await expectNoTrace(page)
     })
 
-    test('hint: out of its button to its place, the question making room', async ({ page, backend }) => {
+    test('hint: it opens in its place, over and behind nothing, the question making room', async ({ page, backend }) => {
       installFlow(backend)
       await openFlow(page, SIZES[size])
       await page.waitForTimeout(400)
       await hold(page)
-      const button = await page.locator('[data-stage-hint-button]').boundingBox()
-      await page.locator('[data-stage-hint-button]').click({ noWaitAfter: true })
+      await page.getByRole('button', { name: 'Hint', exact: true }).click({ noWaitAfter: true })
       await expect(page.locator(HINT)).toHaveCount(1)
-      const [first] = await tops(page, [HINT])
-      expect(Math.abs(first! - button!.y)).toBeLessThan(30)
-      const come = await walk(page, [HINT, `${LIVE} [data-stage-prompt]`])
-      expect(come.longest[0]).toBeLessThan(smooth(come.last[0]! - come.first[0]!))
+      const come = await walk(page, [HINT, `${LIVE} [data-stage-prompt]`], 600, 10, async () => expect(await lying(page), 'over or behind nothing').toEqual([]))
+      expect(come.longest[0]).toBeLessThan(6)
       expect(come.longest[1]).toBeLessThan(6)
       await step(page, SETTLED)
       await letGo(page)
@@ -189,7 +214,7 @@ test('pressed as fast as it goes, turned and resized on the way, left in the mid
   await skip(page)
   await skip(page)
   await expect(page.getByText('What stood by the river?')).toBeVisible()
-  expect(await page.locator('[data-stage-show] [data-motion-copy]').count()).toBeLessThanOrEqual(1)
+  expect(await page.locator('[data-stage-show] [data-motion-copy]:has([data-stage-exercise])').count()).toBeLessThanOrEqual(1)
   await page.setViewportSize(SIZES.phone)
   await page.waitForTimeout(900)
   await expectNoTrace(page)
@@ -217,12 +242,78 @@ test('lesson done: the last question goes as the result comes, and its star fill
   await expect(page.locator('[data-motion-copy]')).toHaveCount(0)
 })
 
+for (const size of Object.keys(SIZES) as Size[]) {
+  test(`star quiz, ${size}: an arc for each right answer, the next question, and its two ends`, async ({ page, backend }) => {
+    installFlow(backend, [1, 2, 5])
+    await openFlow(page, SIZES[size], 'no-preference', STAR_QUIZ_PATH)
+    const gold = page.locator('[data-arc-gold="full"]')
+    await pick(page, '1/2')
+    await expect(gold).toHaveCount(0)
+    await press(page)
+    await expect(gold).toHaveCount(1)
+    await page.waitForTimeout(400)
+    await hold(page)
+    await press(page)
+    await expect(page.locator(`${LIVE} input`)).toHaveCount(1)
+    await expect(page.locator('[data-stage-show] [data-motion-copy]:has([data-stage-exercise])')).toHaveCount(1)
+    await step(page, SETTLED)
+    await letGo(page)
+    await page.locator(`${LIVE} input`).fill('9')
+    await press(page)
+    await expect(page.locator(PRIMARY)).toHaveText('Continue')
+    await press(page)
+    await pick(page, 'One half')
+    await press(page)
+    await expect(gold).toHaveCount(2)
+    await press(page)
+    await expect(page.locator('[data-star-quiz-end="passed"] h2')).toBeFocused()
+    await page.waitForTimeout(700)
+    await expect(page.locator('[data-motion-copy]')).toHaveCount(0)
+
+    await page.reload()
+    await pick(page, '1/3')
+    await press(page)
+    await expect(page.locator(PRIMARY)).toHaveText('Continue')
+    await press(page)
+    await page.locator(`${LIVE} input`).fill('9')
+    await press(page)
+    await expect(page.locator(PRIMARY)).toHaveText('Continue')
+    await press(page)
+    await expect(page.locator('[data-star-quiz-end="failed"] h2')).toBeFocused()
+    await page.waitForTimeout(700)
+    await expect(page.locator('[data-motion-copy]')).toHaveCount(0)
+  })
+
+  test(`quiz failed, ${size}: it comes as the last question goes, and the strip's words never lie on each other`, async ({ page, backend }) => {
+    installFlow(backend, [1, 5])
+    await openFlow(page, SIZES[size], 'no-preference', LESSON_QUIZ_PATH)
+    await pick(page, '1/3')
+    await press(page)
+    await expect(page.locator(PRIMARY)).toHaveText('Continue')
+    await page.waitForTimeout(500)
+    await hold(page)
+    await press(page)
+    await expect(page.getByRole('heading', { name: 'Not yet' })).toBeFocused()
+    await expect(page.locator('[data-motion-copy]:has([data-stage-exercise])')).toHaveCount(1)
+    for (let ms = 0; ms < 400; ms += 10) {
+      await step(page, 10)
+      // Each part of the line is cut at its own end, and the next begins there.
+      const open = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>('[data-motion-label]')).filter((label) => label.querySelector('[data-motion-copy]') && !label.style.clipPath).length)
+      expect(open).toBe(0)
+    }
+    await step(page, SETTLED)
+    await letGo(page)
+    await page.waitForTimeout(400)
+    await expect(page.locator('[data-motion-copy]')).toHaveCount(0)
+  })
+}
+
 test('reduced motion: nothing travels, and everything is in its place in the first frame', async ({ page, backend }) => {
   installFlow(backend)
   await openFlow(page, SIZES.wide, 'reduce')
   await page.waitForTimeout(400)
   await hold(page)
-  await page.locator('[data-stage-hint-button]').click({ noWaitAfter: true })
+  await page.getByRole('button', { name: 'Hint', exact: true }).click({ noWaitAfter: true })
   await expect(page.locator(HINT)).toHaveCount(1)
   const hint = await walk(page, [HINT, `${LIVE} [data-stage-prompt]`], 300, 20)
   expect(Math.max(...hint.longest)).toBeLessThan(0.5)
@@ -260,7 +351,9 @@ test('review: the same moments in the same way', async ({ page, backend }) => {
   await page.locator('[data-review-next]').hover()
   const headingAt = await top(page, 'main h1')
   await page.locator('[data-review-next]').click({ noWaitAfter: true })
-  await expect(page.locator('[data-motion-copy] [data-review-card]').first()).toBeAttached()
+  // The one that was seen is copied, not the whole queue.
+  await expect(page.locator('[data-motion-copy]:has(label)')).toHaveCount(1)
+  await expect(page.locator('[data-motion-copy] [hidden]')).toHaveCount(0)
   // The next card is shorter, and the page with it: what stands above does not jump.
   expect(Math.abs((await top(page, 'main h1'))! - headingAt!)).toBeLessThan(3)
   const heading = await walk(page, ['main h1'], 600)
