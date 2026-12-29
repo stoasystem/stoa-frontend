@@ -15,9 +15,10 @@
  *
  * Card 136: a queue on the left and one question on the right; on a phone
  * the queue folds into a row across the top. Only the question on screen and
- * the next one are on the page (and one whose answer is on its way); the
- * others keep what was answered and checked here, and come back with it
- * (#969: twenty cards on the page made every Next slow on a slow phone).
+ * the next one are on the page, and any card holding what cannot be kept
+ * off it (an answer on its way or not recorded, a reading text or drawing
+ * begun); the others keep what was answered and checked here, and come back
+ * with it (#969: twenty cards on the page made every Next slow on a slow phone).
  *
  * Colour: nothing here names one. The page puts `data-surface="sky"` and
  * `data-review-surface` round this subtree, and the one remap in
@@ -103,10 +104,11 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
   const onKeep = useCallback((challengeId: string, state: Kept) => {
     kept.current.set(challengeId, state)
   }, [])
-  // A card whose answer is on its way stays on the page until it lands, so the verdict is not lost.
-  const [sending, setSending] = useState<ReadonlySet<string>>(() => new Set())
-  const onSending = useCallback((challengeId: string, now: boolean) => {
-    setSending((known) => {
+  // A card holding what `kept` cannot stays on the page (#969 review): an answer on its way (its
+  // verdict), one that could not be recorded (its message), a reading text or drawing begun (their own state).
+  const [holding, setHolding] = useState<ReadonlySet<string>>(() => new Set())
+  const onHolding = useCallback((challengeId: string, now: boolean) => {
+    setHolding((known) => {
       if (known.has(challengeId) === now) return known
       const next = new Set(known)
       if (now) next.add(challengeId)
@@ -218,8 +220,8 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
         {refreshFailed}
         <CardTurn id={current.challengeId} index={currentIndex} next={came === 'next'}>
         {cards.map((card, index) => (
-          // On the page: the one on screen, the next (Next shows it at once), and one still being checked.
-          index === currentIndex || index === nextIndex || sending.has(card.challengeId) ? (
+          // On the page: the one on screen, the next (Next shows it at once), and any holding what `kept` cannot.
+          index === currentIndex || index === nextIndex || holding.has(card.challengeId) ? (
           <ReviewQuestion
             key={card.challengeId}
             card={card}
@@ -228,7 +230,7 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
             takesKeyboard={came === 'next'}
             kept={kept.current.get(card.challengeId)}
             onKeep={onKeep}
-            onSending={onSending}
+            onHolding={onHolding}
             onAnswer={onAnswer}
             onVerdict={onVerdict}
             next={
@@ -385,7 +387,7 @@ function ReviewQuestion({
   takesKeyboard,
   kept,
   onKeep,
-  onSending,
+  onHolding,
   onAnswer,
   onVerdict,
   next,
@@ -399,8 +401,8 @@ function ReviewQuestion({
   /** What it had when it was last on the page. */
   kept?: Kept
   onKeep: (challengeId: string, kept: Kept) => void
-  /** Whether its answer is on its way. */
-  onSending: (challengeId: string, sending: boolean) => void
+  /** Whether it holds what `kept` cannot, and so must stay on the page. */
+  onHolding: (challengeId: string, holding: boolean) => void
   onAnswer: () => void
   onVerdict: (challengeId: string, verdict: Verdict) => void
   next: ReactNode
@@ -453,7 +455,12 @@ function ReviewQuestion({
   // Kept for when it leaves the page, before it may be let go once its answer has landed.
   const { challengeId } = card
   useEffect(() => onKeep(challengeId, { value: answerValue, result }), [challengeId, answerValue, result, onKeep])
-  useEffect(() => onSending(challengeId, answer.isPending), [challengeId, answer.isPending, onSending])
+  // A reading text keeps where it was read to and a drawing its tools: once seen, until judged.
+  const [seen, setSeen] = useState(!hidden)
+  if (!hidden && !seen) setSeen(true)
+  const ownState = Boolean(card.passage) || drawnOnGrid(card)
+  const holding = answer.isPending || answer.isError || (seen && ownState && result === null)
+  useEffect(() => onHolding(challengeId, holding), [challengeId, holding, onHolding])
   const check = (value: AnswerValue) => {
     // Counted when it is sent, not when it lands: a student who leaves before
     // the reply still moved the schedule.

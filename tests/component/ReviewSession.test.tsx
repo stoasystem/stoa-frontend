@@ -599,6 +599,53 @@ describe('a queue on the left, one question on the right (card 136)', () => {
     expect(mockedAnswer).toHaveBeenCalledTimes(1)
   })
 
+  // #969 review: a card left with what `kept` cannot hold stays on the page, so it is there on the way back.
+  // Four, so that the first is not the one after the third, which is on the page anyway.
+  function fourDue() {
+    mockedDue.mockResolvedValue({
+      items: ['Erste', 'Zweite', 'Dritte', 'Vierte'].map((word, index) => card({ challengeId: `q${index + 1}`, prompt: `${word} Frage` })),
+      dueCount: 4,
+      generatedAt: '',
+    })
+  }
+
+  it('keeps a card whose answer could not be recorded, its message with it, while another is open', async () => {
+    fourDue()
+    mockedAnswer.mockRejectedValue(new Error('offline'))
+    const user = userEvent.setup()
+    renderSession()
+    await waitFor(() => expect(queueItems()).toHaveLength(4))
+    await user.click(screen.getByRole('radio', { name: '3/4' }))
+    await user.click(screen.getByRole('button', { name: 'Check answer' }))
+    expect(await screen.findByText('That answer could not be recorded. Try again.')).toBeInTheDocument()
+
+    await user.click(queueItems()[2])
+    expect(visibleCards()[0]).toHaveTextContent('Dritte Frage')
+    await user.click(queueItems()[0])
+    expect(visibleCards()[0]).toHaveTextContent('That answer could not be recorded. Try again.')
+    expect(screen.getByRole('radio', { name: '3/4' })).toBeChecked()
+  })
+
+  it('keeps a card with a reading text once seen, with what it holds of its own, while another is open', async () => {
+    mockedDue.mockResolvedValue({
+      items: [
+        card({ challengeId: 'q1', prompt: 'Erste Frage', passage: { title: 'Die Mühle', text: 'Am Fluss stand eine Mühle.' } }),
+        card({ challengeId: 'q2', prompt: 'Zweite Frage' }),
+        card({ challengeId: 'q3', prompt: 'Dritte Frage' }),
+        card({ challengeId: 'q4', prompt: 'Vierte Frage' }),
+      ],
+      dueCount: 4,
+      generatedAt: '',
+    })
+    const user = userEvent.setup()
+    renderSession()
+    await waitFor(() => expect(queueItems()).toHaveLength(4))
+    const first = visibleCards()[0]
+    await user.click(queueItems()[2])
+    await user.click(queueItems()[0])
+    expect(visibleCards()[0]).toBe(first)
+  })
+
   it('says how many of the star’s due questions this round holds when the server cut the page', async () => {
     mockedDue.mockResolvedValue({
       items: Array.from({ length: 20 }, (_, index) => card({ challengeId: `q${index}`, prompt: `Frage ${index}` })),
