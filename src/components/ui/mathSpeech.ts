@@ -22,6 +22,9 @@ type Words = {
   power: string
   endPower: string
   sub: string
+  endSub: string
+  /** Between the whole number and the fraction of a mixed number: "2 and 1 over 2". */
+  and: string
   sqrt: string
   root: (index: string) => string
   endRoot: string
@@ -45,6 +48,8 @@ const WORDS: Record<'de' | 'en' | 'fr' | 'it', Words> = {
     power: 'to the power of',
     endPower: 'end power',
     sub: 'sub',
+    endSub: 'end sub',
+    and: 'and',
     sqrt: 'square root of',
     root: (index) => `root ${index} of`,
     endRoot: 'end root',
@@ -98,6 +103,8 @@ const WORDS: Record<'de' | 'en' | 'fr' | 'it', Words> = {
     power: 'hoch',
     endPower: 'Ende Exponent',
     sub: 'Index',
+    endSub: 'Ende Index',
+    and: 'und',
     sqrt: 'Wurzel aus',
     root: (index) => `${index}-te Wurzel aus`,
     endRoot: 'Ende Wurzel',
@@ -151,6 +158,8 @@ const WORDS: Record<'de' | 'en' | 'fr' | 'it', Words> = {
     power: 'puissance',
     endPower: 'fin de puissance',
     sub: 'indice',
+    endSub: "fin d'indice",
+    and: 'et',
     sqrt: 'racine carrée de',
     root: (index) => `racine ${index}-ième de`,
     endRoot: 'fin de racine',
@@ -204,6 +213,8 @@ const WORDS: Record<'de' | 'en' | 'fr' | 'it', Words> = {
     power: 'elevato a',
     endPower: 'fine esponente',
     sub: 'pedice',
+    endSub: 'fine pedice',
+    and: 'e',
     sqrt: 'radice quadrata di',
     root: (index) => `radice ${index}-esima di`,
     endRoot: 'fine radice',
@@ -349,10 +360,15 @@ class Reader {
   /** Everything up to the end, or to the `}` that closes the group being read. */
   sequence(): string[] {
     const out: string[] = []
+    // Whether the last thing said at this level was a number: a unit or a mixed number may follow.
+    let afterNumber = false
     while (this.at < this.tokens.length) {
       const token = this.tokens[this.at]
       if (token.kind === 'char' && token.value === '}') break
-      out.push(...this.item(out))
+      const said = this.item(afterNumber)
+      out.push(...said)
+      if (token.kind === 'char' && /\d/.test(token.value)) afterNumber = true
+      else if (said.length > 0) afterNumber = false
     }
     return out
   }
@@ -376,8 +392,13 @@ class Reader {
       if (this.peekChar('}')) this.at += 1
       return { words: inner, raw: this.rawBetween(start + 1, this.at - 1) }
     }
+    // Without braces TeX takes one character: \frac12 is 1 over 2, x^23 is x squared then 3.
+    if (token.kind === 'char' && /[\d\p{L}]/u.test(token.value)) {
+      this.at += 1
+      return { words: [token.value], raw: token.value }
+    }
     const start = this.at
-    const words = this.item([])
+    const words = this.item(false)
     return { words, raw: this.rawBetween(start, this.at) }
   }
 
@@ -398,7 +419,7 @@ class Reader {
     return words.length <= 1
   }
 
-  private item(before: string[]): string[] {
+  private item(afterNumber: boolean): string[] {
     const w = this.words
     const token = this.tokens[this.at]
     this.at += 1
@@ -412,7 +433,7 @@ class Reader {
       if (value === '^') return this.power()
       if (value === '_') {
         const { words } = this.argument()
-        return [w.sub, ...words]
+        return Reader.simple(words) ? [w.sub, ...words] : [w.sub, ...words, w.endSub]
       }
       if (value === '/') return [w.over]
       if (value === '%') return [w.percent]
@@ -430,8 +451,7 @@ class Reader {
         return [w.ops[op]]
       }
       if (/\d/.test(value)) return [this.number(value)]
-      // A unit after a number: "5 cm".
-      if (/\p{L}/u.test(value)) return [this.letters(value, before)]
+      if (/\p{L}/u.test(value)) return this.letters(value, afterNumber)
       return [value]
     }
 
@@ -440,10 +460,12 @@ class Reader {
       case 'frac':
       case 'dfrac':
       case 'tfrac': {
-        const top = this.argument().words
-        const bottom = this.argument().words
-        if (Reader.simple(top) && Reader.simple(bottom)) return [...top, w.over, ...bottom]
-        return [w.fraction, ...top, w.over, ...bottom, w.endFraction]
+        const top = this.argument()
+        const bottom = this.argument()
+        // A whole number written right before a fraction of numbers: a mixed number, 2 and 1 over 2.
+        const mixed = afterNumber && /^\d+$/.test(top.raw.trim()) && /^\d+$/.test(bottom.raw.trim()) ? [w.and] : []
+        if (Reader.simple(top.words) && Reader.simple(bottom.words)) return [...mixed, ...top.words, w.over, ...bottom.words]
+        return [...mixed, w.fraction, ...top.words, w.over, ...bottom.words, w.endFraction]
       }
       case 'sqrt': {
         let index: string | null = null
@@ -465,7 +487,10 @@ class Reader {
       case 'operatorname': {
         const { raw } = this.argument()
         const plain = raw.trim()
-        return plain ? [w.units[plain] ?? w.names[plain] ?? plain] : []
+        if (!plain) return []
+        // A unit only right after a number, 5 kg; F_{\text{N}} and P(\text{A}) are names.
+        if (afterNumber && w.units[plain]) return [w.units[plain]]
+        return [w.names[plain] ?? plain]
       }
       case 'circ':
       case 'degree':
@@ -540,11 +565,12 @@ class Reader {
   }
 
   /**
-   * A letter, or a run of them. After a number a run that is a unit is said as
-   * one ("5 cm" is five centimetres); anything else is letters, each its own
-   * variable ("ab" is a times b, "a b").
+   * A letter, or a run of them. Right after a number a run of two or more that
+   * is a unit is said as one ("5 cm" is five centimetres); anything else, a
+   * single letter too ("3m" is 3 m), is letters, each its own variable.
+   * A unit of one letter is a unit only written as one: 3\,\text{m}.
    */
-  private letters(first: string, before: string[]): string {
+  private letters(first: string, afterNumber: boolean): string[] {
     let run = first
     while (this.at < this.tokens.length) {
       const token = this.tokens[this.at]
@@ -552,9 +578,9 @@ class Reader {
       run += token.value
       this.at += 1
     }
-    const afterNumber = before.length > 0 && /\d$/.test(before[before.length - 1])
-    if (afterNumber && this.words.units[run]) return this.words.units[run]
-    return run.split('').join(' ')
+    const unit = this.words.units[run]
+    if (afterNumber && run.length > 1 && unit) return [unit]
+    return run.split('')
   }
 }
 

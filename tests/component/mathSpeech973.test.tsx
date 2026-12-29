@@ -71,6 +71,58 @@ describe('texToSpeech', () => {
     expect(texToSpeech('x^{n+1}', 'en')).toBe('x to the power of n plus 1 end power')
   })
 
+  describe('review of the first version', () => {
+    const units = { en: 'metres', de: 'Meter', fr: 'mètres', it: 'metri' } as const
+    const newtons = { en: 'newtons', de: 'Newton', fr: 'newtons', it: 'newton' } as const
+    const amperes = { en: 'amperes', de: 'Ampere', fr: 'ampères', it: 'ampere' } as const
+    const grams = { en: 'grams', de: 'Gramm', fr: 'grammes', it: 'grammi' } as const
+
+    for (const language of ['en', 'de', 'fr', 'it'] as const) {
+      it(`${language}: says a letter after a number as a variable, and a unit only when it is written as one`, () => {
+        expect(texToSpeech('3m + 2 = 11', language)).not.toContain(units[language])
+        expect(texToSpeech('\\frac{1}{2}g', language)).not.toContain(grams[language])
+        expect(texToSpeech('x_2 m', language)).not.toContain(units[language])
+        expect(texToSpeech('3\\,\\text{m}', language)).toContain(units[language])
+        expect(texToSpeech('5\\,\\mathrm{kg}', language)).toMatch(/^5 /)
+        expect(texToSpeech('12 cm', language)).not.toBe(texToSpeech('12 c m', language))
+      })
+
+      it(`${language}: says a text with no number before it as written, not as a unit`, () => {
+        expect(texToSpeech('F_{\\text{N}}', language)).not.toContain(newtons[language])
+        expect(texToSpeech('P(\\text{A})', language)).not.toContain(amperes[language])
+      })
+
+      it(`${language}: tells a subscript of several terms from one term and what follows`, () => {
+        expect(texToSpeech('a_{n+1}', language)).not.toBe(texToSpeech('a_n+1', language))
+      })
+
+      it(`${language}: tells a run of letters inside a root, fraction or power from one letter and what follows`, () => {
+        expect(texToSpeech('\\sqrt{ab}', language)).not.toBe(texToSpeech('\\sqrt{a}b', language))
+        expect(texToSpeech('\\frac{1}{ab}', language)).not.toBe(texToSpeech('\\frac{1}{a}b', language))
+        expect(texToSpeech('x^{ab}', language)).not.toBe(texToSpeech('x^{a}b', language))
+      })
+
+      it(`${language}: joins a whole number to the fraction of a mixed number`, () => {
+        expect(texToSpeech('2\\frac{1}{2}', language)).not.toBe(texToSpeech('2 \\cdot \\frac{1}{2}', language))
+        expect(texToSpeech('2\\frac{1}{2}', language).split(' ')).toHaveLength(5)
+      })
+    }
+
+    it('takes one digit or letter as an argument without braces, as TeX does', () => {
+      expect(texToSpeech('\\frac12', 'en')).toBe('1 over 2')
+      expect(texToSpeech('x^23', 'en')).toBe('x squared 3')
+      expect(texToSpeech('\\sqrt2x', 'en')).toBe('square root of 2 x')
+    })
+
+    it('says the new endings in English', () => {
+      expect(texToSpeech('a_{n+1}', 'en')).toBe('a sub n plus 1 end sub')
+      expect(texToSpeech('\\sqrt{ab}', 'en')).toBe('square root of a b end root')
+      expect(texToSpeech('2\\frac{1}{2}', 'en')).toBe('2 and 1 over 2')
+      expect(texToSpeech('3m + 2 = 11', 'en')).toBe('3 m plus 2 equals 11')
+      expect(texToSpeech('F_{\\text{N}}', 'en')).toBe('F sub N')
+    })
+  })
+
   it('reads a command it does not know as its name, without the backslash', () => {
     expect(texToSpeech('\\foo{x}', 'en')).toBe('foo x')
     expect(texToSpeech('\\vec{v}', 'de')).toBe('Vektor v')
