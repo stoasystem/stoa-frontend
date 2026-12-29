@@ -189,6 +189,13 @@ way; an answer that arrives during a move; `/ask` from a notification on a phone
 exercise makes room with the panel, in, out, turned round, again and again and
 with another window size on the way; reduced motion; and where it was read.
 
+`lessonMotion.spec.ts`: from one question to the next, on the page's own clock
+held still, wide and phone: the next question, the verdict coming and going, the
+hint, a passage folding, the lesson's end, both quizzes and their ends, the same
+in a review, reduced motion,
+and pressing, resizing and leaving on the way. The lesson is in
+`support/lessonFlow.ts`.
+
 `murmiBubbles.spec.ts`: each of Murmi's small bubbles (by a star, by the
 carousel's card, the map's tips, the home's, Ask's tour, the stage's), wide and
 on a phone, comes out of what it is about and goes back into it without a jump,

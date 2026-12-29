@@ -46,7 +46,7 @@ describe('the stage in a narrow column (chapter.css)', () => {
     // The action row and Ask's composer share that gutter, at least 16 px apart (card 136 review N10).
     expect(rule('[data-stage-action-bar]')).toContain('var(--stage-gutter)')
     expect(rule('[data-stage-page] [data-ask-docked]')).toContain('padding-inline: var(--stage-gutter);')
-    expect(rule('[data-stage-page]:has([data-stage-action-bar]) [data-ask-docked]')).toContain('padding-top: calc(var(--space-16) + var(--press-depth));')
+    expect(rule('[data-stage-page]:has([data-stage-action-bar]:not([data-motion-copy] *)) [data-ask-docked]')).toContain('padding-top: calc(var(--space-16) + var(--press-depth));')
     expect(css).not.toContain('360px')
     expect(css).not.toContain('[data-stage-you-are-here] {')
   })
