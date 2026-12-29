@@ -53,6 +53,21 @@
   letter-spacing: var(--t-question-tracking);
 }
 
+/*
+ * Between the two (#979): a question a little past the short size was set at
+ * reading size, 32 px in one language and 17 px in the next. About 24 px on a
+ * phone, in the question's face, coming down with its column as the others do.
+ */
+[data-stage-prompt='medium'] {
+  font: var(--t-question);
+  font-size: clamp(24px, calc(8px + 4.6cqi), 32px);
+  letter-spacing: var(--t-question-tracking);
+}
+
+[data-stage-prompt='medium'] .katex {
+  font-size: 1.1em;
+}
+
 /* A word longer than the column wraps inside it rather than running under Ask ("Standardnormalverteilung"). */
 [data-stage-prompt] {
   overflow-wrap: break-word;

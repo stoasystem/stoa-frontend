@@ -1,0 +1,71 @@
+/**
+ * #979: a question's size on the stage is judged by what is seen of it, with
+ * a size between short and long. Counted on the source, LaTeX and all, the
+ * same question was 32 px in German and English and 17 px in French and
+ * Italian at 375 px.
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { demoLessons } from '@/dev/demo/data/chapter'
+import { MEDIUM_PROMPT, promptSize, SHORT_PROMPT, visibleLength, type PromptSize } from '@/features/chapter/promptSize'
+
+const STEP: Record<PromptSize, number> = { short: 0, medium: 1, long: 2 }
+
+describe('what is seen of a question', () => {
+  it('counts a formula as drawn, not as written', () => {
+    expect(visibleLength('$\\frac{\\sqrt{3}}{2}$')).toBe(2)
+    expect(visibleLength('What is $\\sin\\alpha$?')).toBe('What is sinα?'.length)
+    expect(visibleLength('$x^{2} + 1 = 5$')).toBe('x2+1=5'.length)
+  })
+
+  it('does not count emphasis marks, and a line break is one gap', () => {
+    expect(visibleLength('**Solve**\nfor x.')).toBe('Solve for x.'.length)
+  })
+
+  it('keeps a long formula written in TeX large, where its source would have made it small', () => {
+    const prompt = 'Simplify $\\frac{\\sqrt{3}}{2} \\cdot \\frac{2}{\\sqrt{3}} + \\left(\\frac{1}{2}\\right)^{2}$.'
+    expect(prompt.length).toBeGreaterThan(SHORT_PROMPT)
+    expect(promptSize(prompt)).toBe('short')
+  })
+})
+
+describe('three sizes', () => {
+  it('sets short questions large, those a little longer between, long ones at reading size', () => {
+    expect(promptSize('x'.repeat(SHORT_PROMPT))).toBe('short')
+    expect(promptSize('x'.repeat(SHORT_PROMPT + 1))).toBe('medium')
+    expect(promptSize('x'.repeat(MEDIUM_PROMPT))).toBe('medium')
+    expect(promptSize('x'.repeat(MEDIUM_PROMPT + 1))).toBe('long')
+  })
+
+  it('moves one step at most for a translation a little longer (the case in the ticket)', () => {
+    const question = {
+      de: 'Ein Zug fährt 120 km in 1,5 h. Wie schnell ist er?',
+      en: 'A train covers 120 km in 1.5 h. How fast is it?',
+      fr: 'Un train parcourt 120 km en 1,5 h. Quelle est sa vitesse ?',
+      it: 'Un treno percorre 120 km in 1,5 h. Qual è la sua velocità?',
+    }
+    const steps = Object.values(question).map((prompt) => STEP[promptSize(prompt)])
+    expect(Math.max(...steps) - Math.min(...steps)).toBeLessThanOrEqual(1)
+    // Past the short size in French and Italian, as in the ticket: between, not at reading size.
+    expect(promptSize(question.fr)).toBe('medium')
+    expect(promptSize(question.it)).toBe('medium')
+  })
+
+  it('sets each demo question at most one step apart across the four languages', () => {
+    const byLanguage = (['de', 'en', 'fr', 'it'] as const).map((language) =>
+      demoLessons(language).flatMap((lesson) => lesson.challenges.map((challenge) => promptSize(challenge.prompt))),
+    )
+    expect(byLanguage[0].length).toBeGreaterThan(0)
+    byLanguage[0].forEach((_, index) => {
+      const steps = byLanguage.map((sizes) => STEP[sizes[index]])
+      expect(Math.max(...steps) - Math.min(...steps)).toBeLessThanOrEqual(1)
+    })
+  })
+
+  it('has a size between in the stylesheet, about 24 px on a phone', () => {
+    const css = fs.readFileSync(path.resolve('src/features/chapter/chapter.css'), 'utf8')
+    const rule = css.match(/\[data-stage-prompt='medium'\]\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(rule).toContain('font-size: clamp(24px, calc(8px + 4.6cqi), 32px)')
+  })
+})
