@@ -161,8 +161,14 @@ export function useEdgeTipPlace(host: RefObject<HTMLElement | null>, active: boo
     const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
     size?.observe(node)
     window.addEventListener('resize', measure)
+    // Ask leaving gives the exercise its width back little by little: where it is once it has it.
+    const arrived = ({ target }: Event) => {
+      if ((target as Element).matches('[data-stage-page]')) measure()
+    }
+    node.addEventListener('transitionend', arrived)
     return () => {
       size?.disconnect()
+      node.removeEventListener('transitionend', arrived)
       window.removeEventListener('resize', measure)
     }
   }, [host, active])

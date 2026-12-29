@@ -11,6 +11,12 @@ export function travels(element: Element, from: () => { x: number; y: number } |
   travelled.set(element, from)
 }
 
+/** Says that `element` is drawn this far from its place by other means; none: it is there. */
+export function carriedTo(element: Element, x: number, y: number) {
+  if (x === 0 && y === 0) carried.delete(element)
+  else carried.set(element, { x, y, round: false })
+}
+
 /** Draws `element` this far from its place, round `pivot` if there is one. None: it is there, with nothing of the motion's left on it. */
 export function carry(element: HTMLElement | null, x: number, y: number, pivot?: Pivot) {
   if (!element) return
@@ -28,6 +34,18 @@ export function carry(element: HTMLElement | null, x: number, y: number, pivot?:
   } else {
     style.setProperty('transform', `translate(${x}px, ${y}px)`)
   }
+}
+
+/** How far it is drawn from where it is laid out, now, by what carries it and what is round it. */
+export function carriedBy(element: Element): { x: number; y: number } {
+  const sum = { x: 0, y: 0 }
+  for (let one: Element | null = element; one; one = one.parentElement) {
+    const by = carried.get(one)
+    if (!by || by.round) continue
+    sum.x += by.x
+    sum.y += by.y
+  }
+  return sum
 }
 
 /** Measures with everything round `element` where it is laid out: `measure` reads the page and changes nothing. */

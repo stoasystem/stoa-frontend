@@ -47,7 +47,7 @@ import { useStudentProfileQuery } from '@/hooks/student/useStudentProfileQuery'
 import { conversationGrade } from '@/lib/conversationGrade'
 import { toUserFacingError } from '@/lib/userFacingText'
 import { cn } from '@/lib/utils'
-import { MotionGlide } from '@/motion'
+import { BeforeChange, MotionGlide } from '@/motion'
 import { askFor, useAskStore } from '@/store/askStore'
 import { useAuthStore } from '@/store/authStore'
 import { useVoiceQuestionInput } from '@/hooks/student/useVoiceQuestionInput'
@@ -95,6 +95,7 @@ export function AskPanel({
   onExpand,
   fullScreen,
   column,
+  place,
   pinned = false,
 }: {
   controller: AskController
@@ -136,6 +137,8 @@ export function AskPanel({
    * left edge. The panel's sky still fills the window.
    */
   column?: number
+  /** Which of its places Ask is laid out in: in another, the thread is read on from the same line. */
+  place?: string
   /**
    * Held to the one conversation it opened on: the classroom's (#696), where
    * leaving for the list would leave the classroom. No back arrow.
@@ -413,7 +416,7 @@ export function AskPanel({
       : t('ask.listSubtitle')
 
   return (
-    <div ref={root} data-ask-tour={tour.step ?? undefined} className="relative flex h-full min-h-0">
+    <div ref={root} data-ask-tour={tour.step ?? undefined} data-motion-inner className="relative flex h-full min-h-0">
       {sidebar && (
         <AskSidebar
           conversations={conversationsQuery.data?.items ?? []}
@@ -427,6 +430,7 @@ export function AskPanel({
       <header
         {...headerHandle}
         data-motion-part="edge"
+        data-motion-live="header"
         className={cn('flex shrink-0 items-center gap-2.5 border-b border-separator', phone && 'touch-none')}
         style={
           phone
@@ -506,6 +510,7 @@ export function AskPanel({
           tier={tier}
           layout={layout}
           column={column}
+          place={place}
           room={tourRoom}
           // Nothing can be asked while the simple tier's composer is shut: no "Show me again" that leads nowhere.
           onAskAboutStep={simple && (paused || unreadable) ? undefined : askAboutStep}
@@ -516,6 +521,7 @@ export function AskPanel({
         <div
           ref={listArea}
           data-motion-part="start"
+          data-motion-fade="words"
           className="flex min-h-0 flex-1 flex-col overflow-y-auto"
           style={{
             ...(phone
@@ -582,6 +588,7 @@ export function AskPanel({
         ref={composerArea}
         data-ask-composer-area
         data-motion-part="anchor"
+        data-motion-live="composer"
         className="shrink-0"
         // On a phone, as high off the bottom as the docked composer it opens
         // from (`DOCKED_COMPOSER.phone`): Ask's composer stands where that one
@@ -694,6 +701,7 @@ function AskSidebar({
   return (
     <div
       data-ask-sidebar
+      data-motion-fade="sidebar"
       className="flex shrink-0 flex-col gap-1 overflow-y-auto border-r border-separator bg-[color:var(--ground)]"
       style={{ width: ASK_SIDEBAR_WIDTH, padding: '20px 16px' }}
     >
@@ -776,6 +784,7 @@ function AskThread({
   tier,
   layout,
   column,
+  place,
   room,
   onAskAboutStep,
   onQuickReply,
@@ -790,6 +799,7 @@ function AskThread({
   layout: AskLayout
   /** The centred column of wide full screen (#676), as `AskPanel`'s. */
   column?: number
+  place?: string
   /** Kept at the thread's end while Ask's tour stands over it (#677), so its newest answer scrolls clear of it. */
   room: number
   onAskAboutStep?: (step: AnswerStep) => void
@@ -962,6 +972,40 @@ function AskThread({
     const node = scroller.current
     if (node) atBottom.current = nearBottom(node)
   }
+  // Ask laid out elsewhere, wider or narrower (full screen, beside the map):
+  // the lines break elsewhere, and what is read stays the first in view.
+  const lineRead = useRef<{ entry: Element; from: number } | null>(null)
+  const laidOut = useRef(place)
+  useLayoutEffect(() => {
+    if (laidOut.current === place) return
+    laidOut.current = place
+    const node = scroller.current
+    const read = lineRead.current
+    lineRead.current = null
+    if (!node) return
+    if (atBottom.current) keepAtEnd()
+    else if (read?.entry.isConnected) node.scrollTop += read.entry.getBoundingClientRect().top - node.getBoundingClientRect().top - read.from
+  }, [place])
+  const beforePlace = () => {
+    const node = scroller.current
+    if (!node || laidOut.current === place || atBottom.current) return
+    const { top } = node.getBoundingClientRect()
+    const entry = Array.from(node.querySelectorAll('[data-message-role]')).find((one) => one.getBoundingClientRect().bottom > top)
+    lineRead.current = entry ? { entry, from: entry.getBoundingClientRect().top - top } : null
+  }
+  // Higher or lower with the sheet it is in, or a keyboard: still at its end.
+  useEffect(() => {
+    const node = scroller.current
+    if (!node || typeof ResizeObserver === 'undefined') return
+    let height = node.clientHeight
+    const observer = new ResizeObserver(() => {
+      if (node.clientHeight === height) return
+      height = node.clientHeight
+      if (atBottom.current) node.scrollTop = node.scrollHeight
+    })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
   // Opened again on a long conversation: the latest entries first, the
   // earlier ones once Ask has opened (`useLatestFirst`). After the effect
   // above, so it starts from the thread's end.
@@ -991,8 +1035,9 @@ function AskThread({
 
   return (
     <>
+      <BeforeChange take={beforePlace} />
       {card && (
-        <div className="shrink-0" style={layout === 'sheet' ? { padding: '10px 14px 0' } : columnPadding(column, 12, 18, 0)}>
+        <div data-motion-live="card" className="shrink-0" style={layout === 'sheet' ? { padding: '10px 14px 0' } : columnPadding(column, 12, 18, 0)}>
           <TeacherHelpStatusCard
             request={card.request}
             teachersOnline={card.teachersOnline}
@@ -1005,6 +1050,7 @@ function AskThread({
       <div
         ref={scroller}
         data-motion-part="end"
+        data-motion-fade="words"
         role="log"
         aria-label={t('ask.thread.label')}
         // An answer is written a few words at a time; read out whole, once
@@ -1061,6 +1107,7 @@ function AskThread({
         // Its row is kept while an answer is on its way, so nothing over it moves when it comes back.
         <div
           data-ask-help-row
+          data-motion-live="help"
           className="flex max-h-[60%] min-h-[52px] shrink-0 flex-col justify-center overflow-y-auto"
           style={layout === 'sheet' ? { padding: '8px 14px 10px' } : columnPadding(column, 8, 18, 10)}
         >

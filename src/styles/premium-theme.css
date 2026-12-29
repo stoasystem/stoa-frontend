@@ -55,31 +55,8 @@
   }
 }
 
-.premium-reveal {
-  animation: premium-reveal 620ms ease both;
-}
-
-.premium-reveal-delay {
-  animation: premium-reveal 720ms ease 120ms both;
-}
-
-@keyframes premium-reveal {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .premium-button-lift,
-  .premium-reveal,
-  .premium-reveal-delay {
-    animation: none;
+  .premium-button-lift {
     transition: none;
   }
 
