@@ -693,6 +693,10 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     levelShown.current = canvasLevel ?? 1
   })
 
+  // Under the constellation tree or a constellation's ground (#983): set below, once it is known.
+  const covered = useRef(false)
+  const syncPausedRef = useRef<(() => void) | null>(null)
+
   // The engine lives as long as the canvas.
   useEffect(() => {
     const canvas = canvasRef.current
@@ -790,11 +794,15 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     stage.addEventListener('wheel', onWheel, { passive: false })
 
     // Nothing moves by itself while the map cannot be used: an ancestor is
-    // `inert` (the phone's Ask sheet is open, #49), or the tab is hidden.
+    // `inert` (the phone's Ask sheet is open, #49), the tab is hidden, or the
+    // constellation tree or a constellation's ground covers the canvas (#983).
+    // Paused, a flight, a zoom and a lighting still play out; what loops
+    // (the breath, the flowing lines, the light along a route) waits.
     const syncPaused = () => {
-      engine.setPaused(Boolean(stage.closest('[inert]')) || document.hidden)
+      engine.setPaused(Boolean(stage.closest('[inert]')) || document.hidden || covered.current)
       for (const listener of [...watchers.current]) listener()
     }
+    syncPausedRef.current = syncPaused
     const inertWatch = new MutationObserver(syncPaused)
     for (let node: Element | null = stage; node; node = node.parentElement) {
       inertWatch.observe(node, { attributes: true, attributeFilter: ['inert'] })
@@ -807,6 +815,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     })
 
     return () => {
+      syncPausedRef.current = null
       release()
       ratioQuery?.removeEventListener?.('change', onRatio)
       document.removeEventListener('visibilitychange', syncPaused)
@@ -1367,6 +1376,12 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     setTurned({ to: subjectId, order: way === null ? map.subjects.map((s) => s.subjectId) : orderOf(turned.to, subjectId, way) })
   }
   const subjectOrder = turned.order
+  // The tree and a constellation's ground are opaque over the canvas: what loops on it is not seen, so it is not drawn (#983).
+  const canvasCovered = treeUp || surfaceUp
+  useEffect(() => {
+    covered.current = canvasCovered
+    syncPausedRef.current?.()
+  }, [canvasCovered])
   // The whole map's own layers, once it is known which are up: those there from the first have no entrance, later they come and go.
   const [layersKnown, setLayersKnown] = useState(false)
   if (!layersKnown && (!overview || carousel !== null || treeUp)) setLayersKnown(true)
