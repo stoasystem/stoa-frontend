@@ -108,6 +108,34 @@ describe('texToSpeech', () => {
       })
     }
 
+    // Second review (#973).
+    const hours = { en: 'hours', de: 'Stunden', fr: 'heures', it: 'ore' } as const
+    const metres = { en: 'metres', de: 'Meter', fr: 'mètres', it: 'metri' } as const
+    const km = { en: 'kilometres', de: 'Kilometer', fr: 'kilomètres', it: 'chilometri' } as const
+    for (const language of ['en', 'de', 'fr', 'it'] as const) {
+      it(`${language}: tells a fraction over a number from a number over a fraction`, () => {
+        expect(texToSpeech('\\frac{\\frac{1}{2}}{3}', language)).not.toBe(texToSpeech('\\frac{1}{\\frac{2}{3}}', language))
+      })
+
+      it(`${language}: says a unit after a fraction, a power or another unit as a unit`, () => {
+        expect(texToSpeech('\\frac{3}{4}\\,\\text{h}', language)).toContain(hours[language])
+        expect(texToSpeech('3\\cdot10^8\\,\\mathrm{m}', language)).toContain(metres[language])
+        const speed = texToSpeech('72\\,\\mathrm{km}/\\mathrm{h}', language)
+        expect(speed).toContain(km[language])
+        expect(speed).toContain(hours[language])
+      })
+    }
+
+    it('says nested fractions with both their ends', () => {
+      expect(texToSpeech('\\frac{\\frac{1}{2}}{3}', 'en')).toBe('fraction fraction 1 over 2 end fraction over 3 end fraction')
+      expect(texToSpeech('\\frac{1}{\\frac{2}{3}}', 'en')).toBe('fraction 1 over fraction 2 over 3 end fraction end fraction')
+    })
+
+    it('reads the root sign written as a character over the whole number after it', () => {
+      expect(texToSpeech('√12', 'en')).toBe('square root of 12')
+      expect(texToSpeech('\\sqrt12', 'en')).toBe('square root of 1 2')
+    })
+
     it('takes one digit or letter as an argument without braces, as TeX does', () => {
       expect(texToSpeech('\\frac12', 'en')).toBe('1 over 2')
       expect(texToSpeech('x^23', 'en')).toBe('x squared 3')

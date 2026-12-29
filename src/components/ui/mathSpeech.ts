@@ -360,17 +360,28 @@ class Reader {
   /** Everything up to the end, or to the `}` that closes the group being read. */
   sequence(): string[] {
     const out: string[] = []
-    // Whether the last thing said at this level was a number: a unit or a mixed number may follow.
-    let afterNumber = false
+    // What was last said at this level: a number (a mixed number may follow), or any amount, a
+    // fraction, a power of one or a unit (a unit may follow: 3/4 h, 10^8 m, km/h).
+    let after: After = 'none'
     while (this.at < this.tokens.length) {
       const token = this.tokens[this.at]
       if (token.kind === 'char' && token.value === '}') break
-      const said = this.item(afterNumber)
+      const said = this.item(after)
       out.push(...said)
-      if (token.kind === 'char' && /\d/.test(token.value)) afterNumber = true
-      else if (said.length > 0) afterNumber = false
+      after = this.next(after, token, said)
     }
     return out
+  }
+
+  private next(after: After, token: Token, said: string[]): After {
+    if (said.length === 0) return after
+    if (token.kind === 'char') {
+      if (/\d/.test(token.value)) return 'digit'
+      // A power of an amount, and "per" after a unit, keep it an amount.
+      if (['^', '²', '³', '/'].includes(token.value)) return after === 'none' ? 'none' : 'amount'
+    } else if (['frac', 'dfrac', 'tfrac'].includes(token.name)) return 'amount'
+    if (said.length === 1 && Object.values(this.words.units).includes(said[0])) return 'amount'
+    return 'none'
   }
 
   /** Passes over a `}` that closes nothing; whether there was one. */
@@ -398,7 +409,7 @@ class Reader {
       return { words: [token.value], raw: token.value }
     }
     const start = this.at
-    const words = this.item(false)
+    const words = this.item('none')
     return { words, raw: this.rawBetween(start, this.at) }
   }
 
@@ -414,12 +425,15 @@ class Reader {
     return token?.kind === 'char' && token.value === value
   }
 
+  /** How many fractions are being read into: inside one a fraction is said with both its ends. */
+  private fractions = 0
+
   /** Whether a run of words is one term: said without "fraction … end fraction". */
   private static simple(words: string[]): boolean {
     return words.length <= 1
   }
 
-  private item(afterNumber: boolean): string[] {
+  private item(after: After): string[] {
     const w = this.words
     const token = this.tokens[this.at]
     this.at += 1
@@ -441,6 +455,13 @@ class Reader {
       if (value === '²') return [w.squared]
       if (value === '³') return [w.cubed]
       if (value === '√') {
+        // The sign written as a character: over the whole number after it, √12; \sqrt12 is TeX's one digit.
+        while (this.peekChar(' ')) this.at += 1
+        const next = this.tokens[this.at]
+        if (next?.kind === 'char' && /\d/.test(next.value)) {
+          this.at += 1
+          return [w.sqrt, this.number(next.value)]
+        }
         const { words } = this.argument()
         return [w.sqrt, ...words]
       }
@@ -451,7 +472,7 @@ class Reader {
         return [w.ops[op]]
       }
       if (/\d/.test(value)) return [this.number(value)]
-      if (/\p{L}/u.test(value)) return this.letters(value, afterNumber)
+      if (/\p{L}/u.test(value)) return this.letters(value, after !== 'none')
       return [value]
     }
 
@@ -460,11 +481,14 @@ class Reader {
       case 'frac':
       case 'dfrac':
       case 'tfrac': {
+        this.fractions += 1
         const top = this.argument()
         const bottom = this.argument()
+        this.fractions -= 1
         // A whole number written right before a fraction of numbers: a mixed number, 2 and 1 over 2.
-        const mixed = afterNumber && /^\d+$/.test(top.raw.trim()) && /^\d+$/.test(bottom.raw.trim()) ? [w.and] : []
-        if (Reader.simple(top.words) && Reader.simple(bottom.words)) return [...mixed, ...top.words, w.over, ...bottom.words]
+        const mixed = after === 'digit' && /^\d+$/.test(top.raw.trim()) && /^\d+$/.test(bottom.raw.trim()) ? [w.and] : []
+        // Inside another fraction "1 over 2 over 3" could be either way round: there it has its ends.
+        if (this.fractions === 0 && Reader.simple(top.words) && Reader.simple(bottom.words)) return [...mixed, ...top.words, w.over, ...bottom.words]
         return [...mixed, w.fraction, ...top.words, w.over, ...bottom.words, w.endFraction]
       }
       case 'sqrt': {
@@ -488,8 +512,8 @@ class Reader {
         const { raw } = this.argument()
         const plain = raw.trim()
         if (!plain) return []
-        // A unit only right after a number, 5 kg; F_{\text{N}} and P(\text{A}) are names.
-        if (afterNumber && w.units[plain]) return [w.units[plain]]
+        // A unit only right after an amount, 5 kg, 3/4 h, km/h; F_{\text{N}} and P(\text{A}) are names.
+        if (after !== 'none' && w.units[plain]) return [w.units[plain]]
         return [w.names[plain] ?? plain]
       }
       case 'circ':
@@ -583,6 +607,9 @@ class Reader {
     return run.split('')
   }
 }
+
+/** What was last said: nothing a unit can follow, a number, or another amount (a fraction, a power of one, a unit). */
+type After = 'none' | 'digit' | 'amount'
 
 function tidy(words: string[]): string {
   return words
