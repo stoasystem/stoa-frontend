@@ -275,8 +275,8 @@
   [data-exercise-figure='question'] > svg {
     --figure-max-height: 22vh;
     min-width: 0;
-    /* The width the question's drawing has (hotspots.css), or what keeps it that low: the paper hugs it. */
-    width: min(max(var(--figure-width, 360px), 360px), calc(var(--figure-width, 180px) * 2), calc(22vh * var(--figure-ratio, 2)));
+    /* The width the question’s drawing has (hotspots.css; 22.5rem is its 360 px), or what keeps it that low: the paper hugs it. */
+    width: min(max(var(--figure-width, 22.5rem), 22.5rem), calc(var(--figure-width, 180px) * 2), calc(22vh * var(--figure-ratio, 2)));
   }
 }
 
