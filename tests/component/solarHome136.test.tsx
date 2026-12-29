@@ -463,7 +463,9 @@ describe('卡 137：首页动效与提醒', () => {
     lastMath()
     withSky(demoMap(), <SolarSystemHome />)
     const math = document.querySelector('[data-solar-planet="math"]')!
-    expect(math.querySelector('[data-solar-last-ring="ripple"] .attn-ripple')).not.toBeNull()
+    expect(math.querySelector('[data-solar-last-ring="ripple"]')).not.toBeNull()
+    // The ring going out is a picture of its own, moved by the graphics card (#983).
+    expect(math.querySelector('.solar-planet-glyph > svg.attn-ripple[data-solar-ripple]')).not.toBeNull()
     expect(document.querySelectorAll('[data-solar-last-ring]')).toHaveLength(1)
     expect(document.querySelectorAll('[data-solar-orbit-last]')).toHaveLength(1)
   })
