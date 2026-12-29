@@ -379,7 +379,8 @@ export function ConstellationTree({
   const byId = new Map(progress.map((p) => [p.region.regionId, p]))
   // The subject's next step. The one with the recommendation is always drawn (`foldConstellation`); without a
   // recommendation it may be folded away, and then there is no ship until Foundations is opened.
-  const step = nextStepOf(map, subjectId)?.region?.regionId ?? null
+  const nextStep = nextStepOf(map, subjectId)
+  const step = nextStep?.region?.regionId ?? null
   /** What a constellation straight needs, by the table; of a horizon chapter, its constellations. */
   const needsOf = useCallback(
     (id: string): readonly string[] => {
@@ -1109,7 +1110,9 @@ export function ConstellationTree({
                     : n.band === 'folded'
                       ? `${t('tree.presumed', { name: label })}, ${lit}`
                       : `${label}, ${lit}`
-              const aria = p ? `${said}, ${t('tree.number', { number, count: layout.length })}` : said
+              // The suggested star is said on the tree's own button (#976): the old links under the tree are gone.
+              const suggested = next && nextStep ? `, ${t(nextStep.star.recommendation ? 'marker.recommended' : 'marker.next')}: ${nextStep.star.name}` : ''
+              const aria = p ? `${said}, ${t('tree.number', { number, count: layout.length })}${suggested}` : said
               return (
                 <li
                   key={n.id}

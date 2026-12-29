@@ -1355,6 +1355,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const treeBehind = guided?.tree || (!treeOff && !markCluster && !treeAside)
   const treeDue = overview && treeBehind
   const treeUp = treeDue && stars.length > 0
+  // The tree has a planet to Tab to: then the sky's own links under it go (#976). A sky with none of the table's constellations keeps them.
+  const treeHasPlanets = useMemo(() => progressInOrder(map, map.subject.subjectId).length > 0, [map])
   // The subjects stand side by side, in the order the switcher has them: the tree, the heading and the phone's switch all go
   // that way together, whichever way the student came (`subjectOrder`, for the motion's `order`). But where the carousel has
   // turned over into the other subject by itself (the arrow keys, a swipe), and wherever it is to be seen, they go its way.
@@ -2041,8 +2043,11 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           )}
         </Dialog.Root>
 
-        {/* The parallel DOM: one link per star on screen, blurred or not. */}
-        {!parallelDomGone && !surfaceUp && (
+        {/*
+          The parallel DOM: one link per star on screen, blurred or not. Not under the constellation
+          tree (#976): it covers the sky, and every Tab stop and every constellation is the tree's then.
+        */}
+        {!parallelDomGone && !surfaceUp && !(treeUp && treeHasPlanets) && (
           <nav aria-label={t('stage.label', { subject: map.subject.name })} className="pointer-events-none absolute inset-0">
             <h2 className="sr-only">{t('stage.nebulae')}</h2>
             <ul className="m-0 list-none p-0">
