@@ -15,7 +15,7 @@
  * 每一项都能点过去。宽屏上，滚出画面的去路、滚出画面又画在它上方的前置（#870）、另一学科的前置与去路（#868）在画面边缘有带名字的指向（`fold/edgeHints.ts`）；
  * 手机上卡片一直贴着底边、已经全列出来，不再画指向。卡片摆在哪、多高：`fold/cardPlace.ts`（#875）。
  *
- * 2026-12-25（#859，降落到星球）：星座按学习顺序编号，从左下往右上排（`constellation/regions.ts` 的 `progressInOrder`）。
+ * 2026-12-25（#859，降落到星球）：星座按学习顺序编号，从下往上、每圈从左到右排（`constellation/regions.ts` 的 `progressInOrder`）。
  * 2026-12-27（产品负责人）：不把一个学科再分成几条航线。每科一条路，编号从 1 到 n，前置与去路都画成线。
  */
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
@@ -319,6 +319,7 @@ export function ConstellationTree({
   width,
   top,
   bottom,
+  aside = 0,
   reducedMotion,
   onOpen,
   corner,
@@ -339,6 +340,8 @@ export function ConstellationTree({
   /** 树占的竖向范围，舞台 CSS px。 */
   top: number
   bottom: number
+  /** Kept free of planets at the right besides the zoom pair's lane: the view toggle stands there where there is no room over the pair. */
+  aside?: number
   reducedMotion: boolean
   onOpen: (regionId: string) => void
   /** The map's corner column, for Murmi's lighthouse button. */
@@ -481,13 +484,13 @@ export function ConstellationTree({
   const station = hasFoundations
     ? { up: TREE.station.up + TREE.station.r, r: TREE.station.r, left: TREE.station.r, right: TREE.station.r + TREE.name.padX + textWidth(foundationsName, fontFamily) }
     : null
-  const layoutKey = JSON.stringify([orbitNodes, width, height, wide, station])
+  const layoutKey = JSON.stringify([orbitNodes, width, height, wide, aside, station])
   // 挑航线要比对每一座的位置；只在排法真的变了时重算（指到、选中不算）。
   const sky = useMemo(
-    () => orbitLayout(orbitNodes, { width, height, left: c.left, right: c.right, station }),
+    () => orbitLayout(orbitNodes, { width, height, left: c.left, right: c.right + aside, station }),
     [layoutKey],
   )
-  const flights = useMemo(() => flightPaths(orbitNodes, sky.at, { width, height: sky.height, left: c.left, right: c.right, station }), [sky])
+  const flights = useMemo(() => flightPaths(orbitNodes, sky.at, { width, height: sky.height, left: c.left, right: c.right + aside, station }), [sky])
   const centre = (id: string): Point => sky.at.get(id) ?? { x: 0, y: 0 }
   const stationAt: Point = { x: width / 2, y: sky.height - TREE.station.up }
 
@@ -612,10 +615,28 @@ export function ConstellationTree({
     lookAt !== null && lighthouses.includes(lookAt) && nodeOf.has(lookAt)
       ? lighthouseScroll(centre(lookAt).y - planetR(lookAt) - TREE.orbit - TREE.ring - TREE.lighthouseTop, height, sky.height)
       : null
+  const stood = useRef({ sky, aside, subjectId })
   useLayoutEffect(() => {
+    const before = stood.current
+    const element = scroller.current
+    // The orbits gave way to the view toggle, or took its room back: the next one, or else what was at the top of the
+    // view, stays where it was. A glide to a lighthouse just set goes on to where that is now.
+    if (element && before.aside !== aside && before.subjectId === subjectId) {
+      const from = element.scrollTop
+      const off = (id: string) => Math.abs(before.sky.at.get(id)!.y - from - TREE.hit)
+      const both = [...before.sky.at.keys()].filter((id) => sky.at.has(id))
+      const seen = home !== null && both.includes(home) && off(home) < height - TREE.hit
+      const kept = seen ? home : both.sort((a, b) => off(a) - off(b))[0]
+      if (kept) element.scrollTop = Math.max(0, Math.min(sky.height - height, from + sky.at.get(kept)!.y - before.sky.at.get(kept)!.y))
+      if (lookAtScroll.current !== null) element.scrollTo?.({ top: lookAtScroll.current, behavior: glide() })
+      return
+    }
     // Once a lighthouse is set, it is what the tree keeps in sight when the stage changes size.
-    if (scroller.current) scroller.current.scrollTop = lookAtScroll.current ?? Math.min(sky.height - height, Math.max(0, homeY - height * 0.4))
-  }, [subjectId, sky.height, height, homeY])
+    if (element) element.scrollTop = lookAtScroll.current ?? Math.min(sky.height - height, Math.max(0, homeY - height * 0.4))
+  }, [subjectId, sky.height, height, homeY, aside])
+  useLayoutEffect(() => {
+    stood.current = { sky, aside, subjectId }
+  })
   // Just set: the tree scrolls to it, with as much of the way there as fits below.
   useEffect(() => {
     const element = scroller.current

@@ -6,7 +6,7 @@ import { PageContainer } from '@/components/common/PageContainer'
 import { PageHeader } from '@/components/common/PageHeader'
 import { HelpRequestList } from '@/components/teacher/HelpRequestList'
 import { TeacherDashboardSkeleton } from '@/components/teacher/TeacherDashboardSkeleton'
-import { TeacherLoadError } from '@/components/teacher/TeacherLoadError'
+import { LoadError } from '@/components/common/LoadError'
 import { TeacherStatsCards } from '@/components/teacher/TeacherStatsCards'
 import { TEACHER_PAGE } from '@/components/teacher/surface'
 import { TEACHER_PRACTICE_PATH } from '@/features/assignPractice/practicePath'
@@ -49,7 +49,7 @@ export function TeacherDashboardPage() {
           description={t('dashboardDescription')}
         />
         {requestsQuery.isLoading && <TeacherDashboardSkeleton showHeader={false} />}
-        {requestsQuery.isError && <TeacherLoadError message={t('loadRequestsFailed')} query={requestsQuery} />}
+        {requestsQuery.isError && <LoadError message={t('loadRequestsFailed')} query={requestsQuery} />}
         {requestsQuery.data && (
           <div className="flex flex-col gap-[22px]">
             {/* Card 020: the classroom queue is withdrawn until it has a backend.

@@ -5,7 +5,7 @@ import { Group, Pill, Row } from '@/components/base'
 import { PageContainer } from '@/components/common/PageContainer'
 import { PageHeader } from '@/components/common/PageHeader'
 import { PageSkeleton } from '@/components/common/PageSkeleton'
-import { TeacherLoadError } from '@/components/teacher/TeacherLoadError'
+import { LoadError } from '@/components/common/LoadError'
 import { TeacherNotificationSettingsCard } from '@/components/teacher/TeacherNotificationSettingsCard'
 import { TEACHER_PAGE } from '@/components/teacher/surface'
 import { DeleteAccountGroup } from '@/features/account/DeleteAccountGroup'
@@ -33,7 +33,7 @@ export function TeacherProfilePage() {
       <PageContainer className={cn(TEACHER_PAGE, 'space-y-7')}>
         <PageHeader title={t('profile.title')} description={t('profile.description')} />
         {profileQuery.isLoading && <PageSkeleton rows={4} header={false} />}
-        {profileQuery.isError && <TeacherLoadError message={t('profile.loadFailed')} query={profileQuery} />}
+        {profileQuery.isError && <LoadError message={t('profile.loadFailed')} query={profileQuery} />}
         {profile && (
           <>
             <Group title={t('profile.accountTitle')}>
