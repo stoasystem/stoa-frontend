@@ -136,7 +136,8 @@ test('reduced motion: the room is there in one step', async ({ page, backend }) 
 test('read further down, the exercise stays at the line that was being read', async ({ page, backend }) => {
   await atTheExercise(page, backend)
   await page.setViewportSize({ width: 1280, height: 480 })
-  const scroll = page.locator('[data-stage-scroll]')
+  // This low, the whole page scrolls rather than the exercise alone (#975).
+  const scroll = page.locator('[data-stage-page]')
   await scroll.evaluate((element) => void (element.scrollTop = 60))
   expect(await scroll.evaluate((element) => element.scrollTop)).toBe(60)
   for (const button of [OPEN, CLOSE]) {
