@@ -19,9 +19,13 @@ const PROMPTS = [
   'Vereinfache $\\sqrt{x^2 + 2xy + y^2 + 4x + 4y + 4}$.',
   'Which fraction equals $\\frac{2}{4}$ in lowest terms?',
   'What is $\\sin\\alpha$ in a right triangle?',
+  // Second review: root signs, a run of small fractions, fractions in a display formula.
+  'Calculate $\\sqrt{48} \\div \\sqrt{3} - \\sqrt{\\frac{1}{2}} \\times \\sqrt{8} + (-3)^{0}$.',
+  'Berechne $\\frac{1}{2} + \\frac{1}{3} + \\frac{1}{4} + \\frac{1}{5} + \\frac{1}{6} + \\frac{1}{7}$.',
+  'Berechne:\n$$\\frac{3}{4} + \\frac{5}{6} - \\frac{7}{12} + \\frac{1}{3} = ?$$',
 ]
 
-for (const width of [320, 375]) {
+for (const width of [320, 360, 375]) {
   test(`${width} px wide: no question's formula is wider than the column at the size chosen for it`, async ({ page, backend }) => {
     test.setTimeout(120_000)
     let prompt = PROMPTS[0]
@@ -36,7 +40,12 @@ for (const width of [320, 375]) {
       }
       const text = page.locator('[data-stage-prompt] [data-bank-text]')
       await text.locator('.katex').first().waitFor()
-      const [scroll, client, size] = await text.evaluate((element) => [element.scrollWidth, element.clientWidth, element.closest('[data-stage-prompt]')!.getAttribute('data-stage-prompt')])
+      // The text's own scroll, and each formula's drawn width (a display formula is a block of its own).
+      const [scroll, client, size] = await text.evaluate((element) => [
+        Math.max(element.scrollWidth, ...Array.from(element.querySelectorAll('.katex-html'), (html) => html.scrollWidth)),
+        element.clientWidth,
+        element.closest('[data-stage-prompt]')!.getAttribute('data-stage-prompt'),
+      ])
       if (Number(scroll) > Number(client) + 1) wide.push(`${next} (${size}: ${scroll} of ${client} px)`)
     }
     expect(wide).toEqual([])

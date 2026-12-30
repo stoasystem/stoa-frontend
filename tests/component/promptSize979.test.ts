@@ -14,7 +14,8 @@ const STEP: Record<PromptSize, number> = { short: 0, medium: 1, long: 2 }
 
 describe('what is seen of a question', () => {
   it('counts a formula as drawn, not as written', () => {
-    expect(visibleLength('$\\frac{\\sqrt{3}}{2}$')).toBe(2)
+    // √3 over 2: the root sign is drawn too (#979 second review).
+    expect(visibleLength('$\\frac{\\sqrt{3}}{2}$')).toBe(3)
     expect(visibleLength('What is $\\sin\\alpha$?')).toBe('What is sinα?'.length)
     expect(visibleLength('$x^{2} + 1 = 5$')).toBe('x2+1=5'.length)
   })
@@ -74,6 +75,15 @@ describe('three sizes', () => {
     // An inline fraction is set small: about half its wider line.
     expect(promptSize('Löse $\\frac{x^2 - 9}{x + 3} = 2x$.')).toBe('short')
     expect(promptSize('Was ist $\\sqrt{49}$?')).toBe('short')
+  })
+
+  // Second review, measured on the question page: 336 px between at 360 px (328 of column); 365 px large;
+  // 327 px large in a 288 px column.
+  it('counts root signs, the room round each small fraction, and fractions in a display formula at full size', () => {
+    expect(promptSize('Calculate $\\sqrt{48} \\div \\sqrt{3} - \\sqrt{\\frac{1}{2}} \\times \\sqrt{8} + (-3)^{0}$.')).toBe('long')
+    expect(promptSize('Berechne $\\frac{1}{2} + \\frac{1}{3} + \\frac{1}{4} + \\frac{1}{5} + \\frac{1}{6} + \\frac{1}{7}$.')).not.toBe('short')
+    expect(promptSize('Berechne:\n$$\\frac{3}{4} + \\frac{5}{6} - \\frac{7}{12} + \\frac{1}{3} = ?$$')).not.toBe('short')
+    expect(promptSize('Was ist $\\frac{1}{2} + \\frac{1}{4}$?')).toBe('short')
   })
 
   it('has a size between in the stylesheet, about 24 px on a phone', () => {

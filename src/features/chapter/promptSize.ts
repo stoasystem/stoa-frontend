@@ -32,6 +32,8 @@ function formulaLength(tex: string): number {
   const rest = tex.replace(commands, (_, name: string) => {
     // A named function (sin, log) is its letters; a symbol (alpha, leq) one; spacing and structure none.
     if (/^(sin|cos|tan|log|ln|exp|lim|max|min)$/.test(name)) length += name.length
+    // A root sign is about a character of its own (set small with the rest in a small fraction).
+    else if (name === 'sqrt') length += 1
     else if (/^[a-zA-Z]+$/.test(name) && !SILENT.has(name)) length += 1
     return ''
   })
@@ -71,15 +73,24 @@ function group(tex: string, at: number): [string, number] {
   return [tex.slice(at + 1), tex.length]
 }
 
-/** How wide a formula is drawn, in characters: an inline fraction is set small, about half its wider line. */
-export function formulaWidth(tex: string): number {
+/**
+ * How wide a formula is drawn, in characters. An inline fraction is set small,
+ * about half its wider line, and most of a character more for the room either
+ * side of its bar; in a display formula (`$$…$$`) it is set full size.
+ * Measured on the question page (#979 second review): six inline halves
+ * summed, 365 px large; four roots, 336 px between; two fractions with roots
+ * in them and a half squared, 234 px large.
+ */
+const FRACTION_ROOM = 0.75
+
+export function formulaWidth(tex: string, display = false): number {
   let length = formulaLength(tex)
   const frac = /\\[dt]?frac(?![a-zA-Z])/g
   for (let match = frac.exec(tex); match; match = frac.exec(tex)) {
     const [top, afterTop] = group(tex, match.index + match[0].length)
     const [bottom] = group(tex, afterTop)
     const [a, b] = [formulaLength(top), formulaLength(bottom)]
-    length += Math.max(a, b) * (match[0] === '\\dfrac' ? 1 : 0.5) - a - b
+    length += Math.max(a, b) * (display || match[0] === '\\dfrac' ? 1 : 0.5) + FRACTION_ROOM - a - b
   }
   return length
 }
@@ -91,7 +102,7 @@ export function promptSize(prompt: string): PromptSize {
   const byLength = length <= SHORT_PROMPT ? 0 : length <= MEDIUM_PROMPT ? 1 : 2
   // A formula does not wrap: the question is set no larger than its widest formula fits.
   const formulas = parseSegments(prompt).filter((segment) => segment.type !== 'text')
-  const widest = Math.max(0, ...formulas.map((segment) => formulaWidth(segment.value)))
+  const widest = Math.max(0, ...formulas.map((segment) => formulaWidth(segment.value, segment.type === 'block')))
   const byFormula = widest <= FORMULA_SHORT ? 0 : widest <= FORMULA_MEDIUM ? 1 : 2
   return STEPS[Math.max(byLength, byFormula)]
 }
