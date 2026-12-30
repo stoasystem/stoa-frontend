@@ -80,12 +80,15 @@ export const LINE = {
   /** One that ends at a name sooner than this is only a stub, px; what that costs. */
   stub: 80,
   stubbed: 4,
+  /** One that ends at a name so near to another planet, px from its edge, seems to go there; what that costs. */
+  astray: 26,
+  strayed: 6,
   /** How far two lines keep apart where they run side by side, px. */
   gap: 8,
   /** What a string costs for every radian it turns. */
   turning: 2.1,
   /** What each radian over a gentle double bend costs besides, and its sharpest corner. */
-  winding: 7,
+  winding: 10,
   sharp: 5,
   /** How near it passes a planet or a name it does not join, px. */
   beside: 3,
@@ -227,7 +230,7 @@ export function lineFinder(field: Field, edges: readonly Ends[]) {
   const weighed = (k: number, at: readonly number[], xs: Float64Array, ys: Float64Array, plain: number, enough: number, beside: number = LINE.beside, ownName = 3.5): Curve | null => {
     const { from, to, direct } = edges[k]
     const around = near[k]
-    let [cost, blocked, named] = [plain, false, false]
+    let [cost, blocked, named, tip] = [plain, false, false, 0]
     const box = boxOf(xs, ys)
     if (box.left < 5 || box.right > stage.width - 5 || box.top < 5 || box.bottom > stage.height) [cost, blocked] = [cost + 2 * LINE.hit, true]
     else if (box.left < stage.left - 14 || box.right > stage.width - stage.right + 6) cost += LINE.out
@@ -246,6 +249,7 @@ export function lineFinder(field: Field, edges: readonly Ends[]) {
         if (ox > wide || oy > below[i] + 8 || oy < -2 * r[i]) continue
         if (ox < nameHalf[i] + keep && oy > foot[i] - keep && oy < below[i] + keep) {
           hit = LINE.hit
+          tip = p
           break
         }
         if (i === to) continue
@@ -266,6 +270,7 @@ export function lineFinder(field: Field, edges: readonly Ends[]) {
         blocked ||= hit === LINE.hit
       }
     }
+    if (named && around.some((i) => i !== to && i !== from && Math.hypot(xs[tip] - at[i], ys[tip] - yAt(i, at[i])) < r[i] + LINE.astray)) cost += LINE.strayed
     if (cost >= enough) return null
     // Which way it leaves and comes in: some way out, so that a turn right at the planet counts.
     const heading = (i: number, first: number, by: 1 | -1) => {

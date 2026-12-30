@@ -181,33 +181,33 @@ describe('a pick whose places are not known yet', () => {
   it('on a phone, whose card is under the tree, they go', () => {
     drawPickTree('math', 390)
     const home = stands()
-    pick(FUNCTIONS)
+    pick(EXPONENTIALS)
     wait(100)
-    answer(FUNCTIONS)
+    answer(EXPONENTIALS)
     expect(stands()).not.toEqual(home)
   })
 
   it('known too late, they stay put for this pick, and go for the next', () => {
     drawPickTree('math', 390)
     const home = stands()
-    pick(FUNCTIONS)
+    pick(EXPONENTIALS)
     wait(600)
-    answer(FUNCTIONS)
+    answer(EXPONENTIALS)
     expect(stands()).toEqual(home)
     letGo()
-    pick(FUNCTIONS)
+    pick(EXPONENTIALS)
     expect(stands()).not.toEqual(home)
   })
 
   it('known after it was let go, or another picked: nothing moves', () => {
     drawPickTree('math', 390)
     const home = stands()
-    pick(FUNCTIONS)
+    pick(EXPONENTIALS)
     letGo()
-    answer(FUNCTIONS)
+    answer(EXPONENTIALS)
     expect(stands()).toEqual(home)
     pick(STATISTICS)
-    pick(EXPONENTIALS)
+    pick(FUNCTIONS)
     answer(STATISTICS)
     expect(stands()).toEqual(home)
   })
@@ -217,8 +217,8 @@ describe('a pick whose places are not known yet', () => {
     ['another subject', 'physics', 390],
   ] as const)('an answer for the tree before it was %s is not heard', (_, subjectId, width) => {
     const { again } = drawPickTree('math', 390)
-    pick(FUNCTIONS)
-    const asked = worker().open.find(({ job }) => job.picked === FUNCTIONS)!
+    pick(EXPONENTIALS)
+    const asked = worker().open.find(({ job }) => job.picked === EXPONENTIALS)!
     again(subjectId, width)
     const home = stands()
     expect(worker().dropped).toBe(1)
@@ -228,21 +228,21 @@ describe('a pick whose places are not known yet', () => {
 
   it('laid out anew, what was known is asked for again', () => {
     const { again } = drawPickTree('math', 390)
-    ready(FUNCTIONS)
+    ready(EXPONENTIALS)
     const asked = worker().ever.length
     // As with longer names in another language: the same planets, elsewhere.
     again('math', 390, { aside: 12 })
-    fireEvent.pointerDown(button(FUNCTIONS))
+    fireEvent.pointerDown(button(EXPONENTIALS))
     expect(worker().ever.length).toBe(asked + 1)
   })
 
   it('is given up when the worker breaks down', () => {
     drawPickTree('math', 390)
     const home = stands()
-    pick(FUNCTIONS)
+    pick(EXPONENTIALS)
     act(() => worker().onerror!())
     letGo()
-    pick(FUNCTIONS)
+    pick(EXPONENTIALS)
     expect(stands()).toEqual(home)
     expect(document.querySelector('[data-tree-card]')).not.toBeNull()
   })

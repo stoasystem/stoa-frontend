@@ -53,7 +53,7 @@ export const PICK = {
   worth: 0.1,
   well: 0.2,
   /** From how many seeds it is looked for, and how well one reads that is good enough to stop at. */
-  tries: 6,
+  tries: 8,
   good: 0.8,
   /** What the faded lines count for. */
   faint: 0.4,

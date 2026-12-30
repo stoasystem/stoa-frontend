@@ -14,6 +14,8 @@ export type Reading = {
   turning: number
   /** Lines that turn or go round so much that the eye loses them, or are only a stub. */
   hooks: number
+  /** By how much those turn more than that: a line that winds to and fro is worse than one that goes round once. */
+  winding: number
   /** Arrows of ways out that end under the name of their planet or behind it; the same of any line. */
   hiddenArrows: number
   hidden: number
@@ -28,7 +30,7 @@ const HOOK = { turning: 1.75, longer: 1.3, stub: 60 } as const
 
 /** How badly it reads, in one number: two direct lines that cross are the worst, then an arrow lost, a hook, a way round. */
 export const badness = (read: Reading) =>
-  read.directCrossings * 4 + (read.hiddenArrows + read.roundabout + read.hooks) * 2 + read.hidden * 0.7 + read.crossings + read.turning * 0.4
+  read.directCrossings * 4 + (read.hiddenArrows + read.roundabout + read.hooks) * 2 + read.hidden * 0.7 + read.crossings + read.turning * 0.4 + read.winding * 1.5
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
@@ -63,7 +65,7 @@ export function readingOf(steps: readonly RouteStep[], lines: ReadonlyMap<string
     const d = lines.get(stepKey(step))
     return d && d.length > 4 ? [{ ...step, direct: step.from === picked || step.to === picked, points: thinned(d) }] : []
   })
-  const read: Reading = { length: 0, turning: 0, hooks: 0, hiddenArrows: 0, hidden: 0, roundabout: 0, crossings: 0, directCrossings: 0 }
+  const read: Reading = { length: 0, turning: 0, hooks: 0, winding: 0, hiddenArrows: 0, hidden: 0, roundabout: 0, crossings: 0, directCrossings: 0 }
   all.forEach(({ from, to, direct, points }, i) => {
     const { length, turning } = shapeOf(points)
     const longer = length / Math.max(1, distance(points[0], points[points.length - 1]))
@@ -76,6 +78,7 @@ export function readingOf(steps: readonly RouteStep[], lines: ReadonlyMap<string
     read.length += length
     read.turning += turning
     if (turning > HOOK.turning || longer > HOOK.longer || (atName && length < HOOK.stub)) read.hooks += 1
+    read.winding += Math.max(0, turning - HOOK.turning)
     if (atName || behind) read.hidden += 1
     if ((atName || behind) && from === picked) read.hiddenArrows += 1
     if (direct && longer > HOOK.longer) read.roundabout += 1
