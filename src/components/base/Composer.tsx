@@ -252,16 +252,23 @@ export function Composer({
   }, [dictationOpen, choosing])
 
   // Esc puts a recording, its transcription or its failure away; the field keeps what it had.
+  // That Esc is the recording's alone (#968): heard first, on the way down,
+  // and kept from whatever holds the composer, so Ask around it stays open.
+  // Ask listens on the element (desktop, full screen, beside an exercise) or
+  // on the document (the phone's modal sheet); both come after this. The
+  // next Esc, with the recording gone, is Ask's again.
   const dismissVoice = recording.dismiss
   useEffect(() => {
     if (!voiceOpen) return
     function onKey(event: globalThis.KeyboardEvent) {
-      if (event.key !== 'Escape') return
+      if (event.key !== 'Escape' || event.isComposing) return
+      event.preventDefault()
+      event.stopPropagation()
       dismissVoice()
       ;(choosing ? talk : mic).current?.focus()
     }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
   }, [voiceOpen, dismissVoice, choosing])
 
   // Switched off mid-recording (a quiz started, the period ended): nothing of it is kept.
