@@ -1,12 +1,12 @@
 import { UsersRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Group, Pill, Row } from '@/components/base'
-import { PageContainer } from '@/components/common/PageContainer'
-import { PageHeader } from '@/components/common/PageHeader'
 import { NoLinkedChildrenNotice } from '@/components/parent/NoLinkedChildrenNotice'
+import { ParentLoadError } from '@/components/parent/ParentLoadError'
 import { ParentDashboardSkeleton } from '@/components/parent/ParentDashboardSkeleton'
+import { ParentPage } from '@/components/parent/ParentPage'
 import { ParentUsagePeriodGroup } from '@/components/parent/ParentUsagePeriodGroup'
-import { ParentValueCard } from '@/components/parent/ParentValueCard'
+import { parentSupportState } from '@/components/parent/accountOperationsView'
 // Card 007: payments and billing are frozen; the upgrade prompt and the
 // subscription operations card are withdrawn. Both components are kept.
 // import { UpgradePromptCard } from '@/components/parent/UpgradePromptCard'
@@ -14,7 +14,6 @@ import { ParentValueCard } from '@/components/parent/ParentValueCard'
 import { useParentAccountOperationsQuery } from '@/hooks/parent/useParentAccountOperationsQuery'
 import { useParentChildrenQuery } from '@/hooks/parent/useParentChildrenQuery'
 import { getGradeLabel, getSubjectLabel } from '@/lib/displayLabels'
-import { DashboardLayout } from '@/layouts/DashboardLayout'
 import type { ParentChild } from '@/types/parent'
 
 /*
@@ -31,28 +30,26 @@ export function ParentDashboardPage() {
   const children = childrenQuery.data?.items ?? []
 
   return (
-    <DashboardLayout>
-      <PageContainer className="max-w-[880px] space-y-6 p-0">
-        <PageHeader title={t('dashboardTitle')} description={t('dashboardDescription')} />
-        {childrenQuery.isLoading && <ParentDashboardSkeleton showHeader={false} />}
-        {childrenQuery.isError && <p role="alert" className="text-sm text-red">{t('loadChildrenFailed')}</p>}
-        {childrenQuery.data && children.length === 0 && (
-          <NoLinkedChildrenNotice headline={t('noChildren')} />
-        )}
-        {children.length > 0 && (
-          <Group title={t('overview.children')}>
-            {children.map((child) => (
-              <ChildRow key={child.id} child={child} />
-            ))}
-          </Group>
-        )}
-        <ParentUsagePeriodGroup />
-        <Group title={t('overview.more')}>
-          <AccountRow />
+    <ParentPage title={t('dashboardTitle')} description={t('dashboardDescription')}>
+      {childrenQuery.isLoading && <ParentDashboardSkeleton showHeader={false} />}
+      {childrenQuery.isError && (
+        <ParentLoadError message={t('loadChildrenFailed')} onRetry={() => childrenQuery.refetch()} />
+      )}
+      {childrenQuery.data && children.length === 0 && (
+        <NoLinkedChildrenNotice headline={t('noChildren')} />
+      )}
+      {children.length > 0 && (
+        <Group title={t('overview.children')}>
+          {children.map((child) => (
+            <ChildRow key={child.id} child={child} />
+          ))}
         </Group>
-        <ParentValueCard />
-      </PageContainer>
-    </DashboardLayout>
+      )}
+      <ParentUsagePeriodGroup />
+      <Group title={t('overview.more')}>
+        <AccountRow />
+      </Group>
+    </ParentPage>
   )
 }
 
@@ -79,14 +76,14 @@ function ChildRow({ child }: { child: ParentChild }) {
 /*
  * The account and family: what the summary card used to say, as one row --
  * the account's state (ready, needs attention, blocked) and, when it is not
- * ready, the first thing to fix. Billing codes are not named (card 007: billing
+ * ready, the first thing to fix. A count STOA is still checking itself is not
+ * among them (`parentSupportState`, #790). Billing codes are not named (card 007: billing
  * is frozen and named nowhere a family can read).
  */
 const ISSUE_KEYS = [
   'parent_email_unverified',
   'no_linked_children',
   'child_email_unverified',
-  'usage_unreconciled',
 ] as const
 
 function issueKey(code: string) {
@@ -98,7 +95,7 @@ function AccountRow() {
   const { t } = useTranslation('parent')
   const query = useParentAccountOperationsQuery()
   const data = query.data
-  const state = data?.supportState
+  const state = data ? parentSupportState(data.supportState) : undefined
   const codes = [...(state?.blockers ?? []), ...(state?.warnings ?? [])]
   const firstKey = codes.map(issueKey).find((key) => key !== null)
   const issue = firstKey ? t(`overview.issues.${firstKey}`) : t('overview.accountSeeDetails')
@@ -123,7 +120,7 @@ function AccountRow() {
   } else if (state.state === 'blocked') {
     kind = 'blocked'
     subtitle = t('overview.accountBlocked', { count, issue })
-  } else if (state.state === 'attention' || codes.length > 0) {
+  } else if (state.state === 'attention') {
     kind = 'attention'
     subtitle = t('overview.accountAttention', { count, issue })
   } else {

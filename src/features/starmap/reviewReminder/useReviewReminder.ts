@@ -11,9 +11,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { useReviewSummaryQuery } from '@/hooks/practice/useReviewQueries'
 import { subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
-import { ZOOM_MS } from '@/features/starmap/motion/motionPolicy'
-import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
-import { REVEAL_FLIGHT_MS } from '@/features/starmap/onboarding/useFirstReveal'
 import { localDay, mostDueStar, readDay, reminderKeys, reminderMood, writeDay, type ReminderMood } from '@/features/starmap/reviewReminder/reviewReminder'
 import { pathForTarget, type LayerTarget } from '@/features/starmap/view/layers'
 import type { ReviewSummary } from '@/types/practice'
@@ -36,10 +33,12 @@ export type ReviewReminder = {
   wave: () => void
 }
 
-/** The camera on the star: a choice's flight in the galaxy in view, the first reveal's slow one from another. */
-export function reminderTarget(map: Pick<StarMap, 'nebulae' | 'subject'>, star: Star, reducedMotion: boolean): LayerTarget {
-  const home = subjectOfNebula(map, star.nebulaId) === map.subject.subjectId
-  return { layer: 'map', fly: true, frame: [star.unitId], flightMs: reducedMotion ? undefined : home ? ZOOM_MS : REVEAL_FLIGHT_MS }
+/**
+ * 卡 141：镜头进到那颗星所在的星座，整座可见、星在画面里。学科根是星座树，不画星，
+ * 气泡在那里没有可依附的星。
+ */
+export function reminderTarget(star: Star): LayerTarget {
+  return { layer: 'nebula', nebulaId: star.nebulaId, whole: { star: star.unitId } }
 }
 
 /** Router state: the tap asked to fly to this star. From `/` the galaxy's route is another page, mounted afresh, which takes it over from here. */
@@ -58,7 +57,6 @@ export function useReviewReminder(map: StarMap, ownerId: string, enabled: boolea
   const location = useLocation()
   const navigate = useNavigate()
   const navigationType = useNavigationType()
-  const reducedMotion = usePrefersReducedMotion()
   const { data: summary } = useReviewSummaryQuery({ enabled })
   const keys = reminderKeys(ownerId)
   const [today] = useState(() => localDay(new Date()))
@@ -85,9 +83,9 @@ export function useReviewReminder(map: StarMap, ownerId: string, enabled: boolea
   const open = useCallback(() => {
     if (!mostDue) return
     // The star's galaxy, the tap carried in the state (taken over just above, on this page or the next).
-    const galaxy = pathForTarget(subjectOfNebula(map, mostDue.nebulaId), { layer: 'map' })
+    const constellation = pathForTarget(subjectOfNebula(map, mostDue.nebulaId), { layer: 'nebula', nebulaId: mostDue.nebulaId })
     const state: ReminderArrival = { reviewReminder: mostDue.unitId }
-    void navigate({ pathname: galaxy, search }, { replace: true, state })
+    void navigate({ pathname: constellation, search }, { replace: true, state })
   }, [mostDue, map, search, navigate])
   const close = useCallback(() => setGuide(null), [])
   const wave = useCallback(() => {
@@ -97,7 +95,7 @@ export function useReviewReminder(map: StarMap, ownerId: string, enabled: boolea
   }, [keys.waved, today])
 
   const star = following ? (map.stars.find((candidate) => candidate.unitId === guide.unitId) ?? null) : null
-  const target = useMemo(() => (star ? reminderTarget(map, star, reducedMotion) : null), [map, star, reducedMotion])
+  const target = useMemo(() => (star ? reminderTarget(star) : null), [star])
   const mood = enabled && !hold && !waved ? reminderMood(summary) : null
   return { mood, summary, mostDue, target, star, open, close, wave }
 }

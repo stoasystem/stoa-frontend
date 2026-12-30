@@ -1,39 +1,41 @@
 /*
- * Guiding a student into the star clusters (#747), on the real map route
- * read through the real source:
+ * Guiding a student into the constellations (#747, #769), on the real map
+ * route read through the real source (the old panorama hint went with the
+ * new onboarding):
  *
- *   A. the panorama hint: Murmi beside the cluster of the recommended star,
- *      once per account, "a new look" for a student who knew the old map,
- *      gone on ✕ or the first cluster opened, never over another first-run
- *      screen;
+ *   A. a returning student's whole view: a sky of regions, drawn once
+ *      "About you" is answered or put off;
  *   B. a newcomer's first landing (#769) stays on the whole view of the
- *      chosen subject, Murmi beside the recommended star's cluster in place
- *      of the hint; a tap on it flies the map to that star (卡 137: no route
- *      scene any more), its card open, Murmi there; back is the whole view,
- *      with neither the landing nor the hint again;
+ *      chosen subject, the carousel on the recommended star's constellation
+ *      and Murmi over its card; a tap on that constellation flies the map to
+ *      that star (卡 137: no route scene any more), its card open; back is the
+ *      whole view, without the landing again;
  *   and storage that throws breaks none of it.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { openOnTree } from './openOnTree'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
-import { SURFACES } from '@/dev/preview/surfaces'
 import { AskServerProvider } from '@/features/ask/server/askServer'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
-import { hintCluster, isClusterSky, useClusterHint } from '@/features/starmap/onboarding/ClusterHint'
+import { isClusterSky } from '@/features/starmap/onboarding/firstLanding'
 import { markShown, onceKey, shownBefore } from '@/features/starmap/onboarding/shownOnce'
+import { putAboutYouOff } from '@/features/starmap/onboarding/useAboutYou'
 import { StarMapRoute } from '@/features/starmap/StarMapRoute'
 import { KnowledgeMapSourceProvider, projectStarMap } from '@/features/starmap/readModelSource'
 import i18n from '@/i18n'
 import { getKnowledgeMap } from '@/services/practice/practiceApi'
+import { askFor, useAskStore } from '@/store/askStore'
 import { useAuthStore } from '@/store/authStore'
 import type { KnowledgeMapResponse } from '@/types/practice'
 import type { StudentProfile } from '@/types/student'
 import { createFakeAskServer, type FakeAskServer } from '../fakes/askServer'
 import { GRADES } from '../fakes/profileChoices'
+import { guideAlreadyOver } from '../fakes/guide'
 
 vi.mock('@/services/analytics/analyticsClient', () => ({ trackEvent: vi.fn() }))
 vi.mock('@/services/practice/practiceApi', async (importOriginal) => ({
@@ -80,6 +82,9 @@ function newcomerSky(): KnowledgeMapResponse {
   }
 }
 
+/** The constellation that holds `START`; card 140 moved it out of math-shapes. */
+const HOME = projectStarMap(newcomerSky(), { subjectId: 'math', language: 'en' }).stars.find((star) => star.unitId === START)!.nebulaId
+
 /** Physics' recommended star in the two-subject sky. */
 function physicsStart() {
   const physics = demoClusterMap('en', 'physics')
@@ -121,7 +126,7 @@ const where = () => screen.getByTestId('where').textContent
  * server here it was the real request, to a host that does not exist, that had to fail first. That
  * took as long as the machine's name lookup did: once over 3 s in the gate, with the landing still held.
  */
-async function openAt(path: string, sky: KnowledgeMapResponse = knowledgeBaseSky(), server: FakeAskServer = createFakeAskServer()) {
+async function openAt(path: string, sky: KnowledgeMapResponse = knowledgeBaseSky(), server: FakeAskServer = createFakeAskServer(), drawn = true) {
   vi.mocked(getKnowledgeMap).mockResolvedValue(sky)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
   const routes = (
@@ -144,7 +149,7 @@ async function openAt(path: string, sky: KnowledgeMapResponse = knowledgeBaseSky
       </QueryClientProvider>
     </I18nextProvider>,
   )
-  await waitFor(() => expect(view.container.querySelector('[data-starmap-stage], [data-cluster-route]')).not.toBeNull())
+  if (drawn) await waitFor(() => expect(view.container.querySelector('[data-starmap-stage], [data-cluster-route]')).not.toBeNull())
   return view
 }
 
@@ -160,6 +165,7 @@ beforeEach(async () => {
     accessToken: 'token',
     isAuthenticated: true,
   })
+  guideAlreadyOver(OWNER)
 })
 
 afterEach(() => {
@@ -170,172 +176,115 @@ afterEach(() => {
 
 describe('shown once, per account', () => {
   it('remembers a hint per account, and treats storage that throws as not shown yet', () => {
-    expect(shownBefore('clusterHint', OWNER)).toBe(false)
-    markShown('clusterHint', OWNER)
-    expect(localStorage.getItem(onceKey('clusterHint', OWNER))).toBe('1')
-    expect(shownBefore('clusterHint', OWNER)).toBe(true)
-    expect(shownBefore('clusterHint', 'someone-else')).toBe(false)
+    expect(shownBefore('prerequisitesTip', OWNER)).toBe(false)
+    markShown('prerequisitesTip', OWNER)
+    expect(localStorage.getItem(onceKey('prerequisitesTip', OWNER))).toBe('1')
+    expect(shownBefore('prerequisitesTip', OWNER)).toBe(true)
+    expect(shownBefore('prerequisitesTip', 'someone-else')).toBe(false)
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('blocked')
     })
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('blocked')
     })
-    expect(shownBefore('zoomHintFar', OWNER)).toBe(false)
-    expect(() => markShown('zoomHintFar', OWNER)).not.toThrow()
+    expect(shownBefore('prerequisitesTip', OWNER)).toBe(false)
+    expect(() => markShown('prerequisitesTip', OWNER)).not.toThrow()
   })
 })
 
-describe('A. the panorama hint', () => {
-  const sky = () => projectStarMap(knowledgeBaseSky(), { subjectId: 'math', language: 'en' })
-
-  it('stands by the cluster of the recommended star, on a sky of clusters only', () => {
-    const map = sky()
+describe('A. the whole view of a returning student', () => {
+  it('is a sky of regions only where the stars have their route chapters', () => {
+    const map = projectStarMap(knowledgeBaseSky(), { subjectId: 'math', language: 'en' })
     expect(isClusterSky(map)).toBe(true)
-    const recommended = map.stars.find((star) => star.recommendation)!
-    expect(hintCluster(map)).toBe(recommended.nebulaId)
     expect(isClusterSky({ stars: map.stars.map((star) => ({ ...star, routeChapterId: undefined })) })).toBe(false)
   })
 
-  it('never shows while another first-run screen or Murmi is up, nor once shown', () => {
-    const map = sky()
-    const blocked = renderHook(() => useClusterHint(map, OWNER, { blocked: true }))
-    expect(blocked.result.current.clusterId).toBeNull()
-    const free = renderHook(() => useClusterHint(map, OWNER, { blocked: false }))
-    expect(free.result.current.clusterId).toBe(hintCluster(map))
-    expect(free.result.current.changed).toBe(true)
-    act(() => free.result.current.dismiss())
-    expect(free.result.current.clusterId).toBeNull()
-    expect(renderHook(() => useClusterHint(map, OWNER, { blocked: false })).result.current.clusterId).toBeNull()
-  })
-
-  it('tells a returning student the map has a new look; ✕ sends it away for good', async () => {
-    const first = await openAt('/map/math')
-    const hint = await waitFor(() => {
-      const found = first.container.querySelector('[data-cluster-hint]')
-      expect(found).not.toBeNull()
-      return found!
-    })
-    expect(hint.textContent).toContain('The star map now shows real constellations')
-    fireEvent.click(first.container.querySelector('[data-cluster-hint] button[aria-label="Close"]')!)
-    await waitFor(() => expect(first.container.querySelector('[data-cluster-hint]')).toBeNull())
-    expect(shownBefore('clusterHint', OWNER)).toBe(true)
-    first.unmount()
-    const again = await openAt('/map/math')
-    expect(again.container.querySelector('[data-cluster-hint]')).toBeNull()
-  })
-
-  it('waits for "About you" on the real route, and comes once it is put off', async () => {
-    // A profile with no year group: "About you" asks first (#591), through the real hooks.
+  it('waits for "About you": the map sends the student home for it, and is drawn once it is put off', async () => {
+    // A profile with no year group: "About you" asks first (#591), on the home now.
     const server = createFakeAskServer()
     server.profile = {
       id: 'p-1', userId: OWNER, name: 'Ada', email: 'ada@example.com', grade: '', primarySubjects: [], preferredAnswerLanguage: 'en',
       guardianStatus: 'not_linked', createdAt: '2026-09-01T09:00:00Z', updatedAt: '2026-09-01T09:00:00Z', choices: { grade: GRADES },
     } as StudentProfile
-    const user = userEvent.setup()
+    const first = await openAt('/map/math', knowledgeBaseSky(), server, false)
+    await waitFor(() => expect(where()).toBe('/'))
+    expect(first.container.querySelector('[data-about-you]')).toBeNull()
+    first.unmount()
+    // "Later" on the home, in this tab: the map is drawn.
+    putAboutYouOff(OWNER)
     const { container } = await openAt('/map/math', knowledgeBaseSky(), server)
-    await waitFor(() => expect(container.querySelector('[data-about-you]')).not.toBeNull())
-    expect(container.querySelector('[data-cluster-hint]')).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Later' }))
-    await waitFor(() => expect(container.querySelector('[data-about-you]')).toBeNull())
-    await waitFor(() => expect(container.querySelector('[data-cluster-hint]')).not.toBeNull())
-  })
-
-  it("the preview's surfaces for it start from nothing that goes first", () => {
-    for (const id of ['map-cluster-hint']) {
-      const surface = SURFACES.find((candidate) => candidate.id === id)!
-      expect(surface, id).toMatchObject({ guide: 'fresh', aboutYou: 'later', fresh: true, signedIn: true })
-      expect(surface.demo, id).toBeUndefined()
-    }
-  })
-
-  it('goes, remembered, with the first cluster opened', async () => {
-    const { container } = await openAt('/map/math')
-    await waitFor(() => expect(container.querySelector('[data-cluster-hint]')).not.toBeNull())
-    fireEvent.click(container.querySelector('[data-nebula-link="math-equations"]')!)
-    expect(where()).toBe('/map/math/cluster/math-equations')
-    expect(shownBefore('clusterHint', OWNER)).toBe(true)
-  })
-
-  it('still shows, and goes, when storage throws', async () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('blocked')
-    })
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('blocked')
-    })
-    const { container } = await openAt('/map/math')
-    await waitFor(() => expect(container.querySelector('[data-cluster-hint]')).not.toBeNull())
-    fireEvent.click(container.querySelector('[data-cluster-hint] button[aria-label="Close"]')!)
-    await waitFor(() => expect(container.querySelector('[data-cluster-hint]')).toBeNull())
+    expect(where()).toBe('/map/math')
+    expect(container.querySelector('[data-about-you]')).toBeNull()
   })
 })
 
 describe("B. a newcomer's first landing (#769)", () => {
   const landing = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-cluster-landing]')
 
-  it('lands on the whole view, Murmi beside the cluster of the recommended star, saying a tap brings it close; no clusters’ hint', async () => {
+  it('lands on the whole view, Murmi over the carousel’s card on the recommended star’s constellation, and nothing else', async () => {
     const { container } = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(container)).not.toBeNull())
     expect(where()).toBe('/map/math')
-    expect(landing(container)!.getAttribute('data-cluster-landing')).toBe('math-shapes')
-    expect(landing(container)!.textContent).toContain('Start in this constellation')
-    expect(landing(container)!.textContent).toContain('Your first star, Plane shapes and polygons, is here. Tap the constellation to bring it close.')
-    // One bubble: neither the clusters' hint nor a scene.
-    expect(container.querySelector('[data-cluster-hint]')).toBeNull()
+    expect(landing(container)!.getAttribute('data-cluster-landing')).toBe(HOME)
+    expect(landing(container)!.textContent).toContain('Every planet has islands. Do an island’s lessons and its star lights up. Start with the first planet.')
     expect(container.querySelector('[data-cluster-scene]')).toBeNull()
     expect(container.querySelector('[data-first-landing]')).toBeNull()
   })
 
-  it('a tap on that cluster flies the map to the recommended star, its card open, Murmi there', async () => {
+  it('a tap on that cluster flies the map to the recommended star, its card open, no Murmi over it', async () => {
     const { container } = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(container)).not.toBeNull())
-    fireEvent.click(container.querySelector('[data-nebula-link="math-shapes"]')!)
-    await waitFor(() => expect(where()).toBe(`/map/math/cluster/math-shapes?star=${START}`))
-    await waitFor(() => expect(container.querySelector('[data-first-landing]')).not.toBeNull())
-    expect(container.querySelector('[data-first-landing]')!.textContent).toContain('Start here: Plane shapes and polygons')
+    fireEvent.click(container.querySelector(`[data-nebula-link="${HOME}"]`)!)
+    await waitFor(() => expect(where()).toBe(`/map/math/cluster/${HOME}?star=${START}`))
+    await waitFor(() => expect(container.querySelector('[data-star-card], [data-star-sheet]')).not.toBeNull())
     expect(container.querySelector('[data-starmap-stage]')!.getAttribute('data-layer')).toBe('star')
-    expect(container.querySelector('[data-star-card], [data-star-sheet]')).not.toBeNull()
-    expect(container.querySelector('[data-cluster-hint]')).toBeNull()
+    // The scene's own "Start here" is gone: the star's card covered it (2026-12).
+    expect(container.querySelector('[data-first-landing]')).toBeNull()
     expect(landing(container)).toBeNull()
   })
 
-  it('back from the scene is the whole view: no landing decided again, and the clusters’ hint not shown a second time', async () => {
+  it('back from the scene is the whole view: no landing decided again; in another tab it is decided afresh', async () => {
     const user = userEvent.setup()
     const { container, unmount } = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(container)).not.toBeNull())
-    fireEvent.click(container.querySelector('[data-nebula-link="math-shapes"]')!)
-    await waitFor(() => expect(container.querySelector('[data-first-landing]')).not.toBeNull())
+    fireEvent.click(container.querySelector(`[data-nebula-link="${HOME}"]`)!)
+    await waitFor(() => expect(where()).toBe(`/map/math/cluster/${HOME}?star=${START}`))
     await user.click(container.querySelector<HTMLElement>('[data-starmap-map-link]')!)
     await waitFor(() => expect(where()).toBe('/map/math'))
     await act(async () => {})
     expect(landing(container)).toBeNull()
-    expect(container.querySelector('[data-cluster-hint]')).toBeNull()
     expect(where()).toBe('/map/math')
-    // The landing stood in for the hint: remembered for this account, in another tab too.
-    expect(shownBefore('clusterHint', OWNER)).toBe(true)
     unmount()
     sessionStorage.clear()
     const elsewhere = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(elsewhere.container)).not.toBeNull())
-    expect(elsewhere.container.querySelector('[data-cluster-hint]')).toBeNull()
+  })
+
+  it('"Find my own star" on the constellation\u2019s landing offers the examples over Ask\u2019s docked composer, nothing covering it (#788)', async () => {
+    const { container } = await openAt('/map/math', newcomerSky())
+    await waitFor(() => expect(landing(container)).not.toBeNull())
+    // Since card 140 the choice stands on the landing itself: a tap on the
+    // constellation flies to its star with the card open and no Murmi over it.
+    fireEvent.click([...landing(container)!.querySelectorAll('button')].find((button) => button.textContent === 'Find my own star')!)
+    // The close-up is the star map itself (card 137), not a scene laid over the page.
+    expect(container.querySelector('[data-cluster-scene]')).toBeNull()
+    expect(askFor(useAskStore.getState(), OWNER).examples?.length).toBeGreaterThan(0)
   })
 
   it('another cluster tapped opens as any cluster does, and ends the landing', async () => {
     const user = userEvent.setup()
     const { container } = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(container)).not.toBeNull())
-    fireEvent.click(container.querySelector('[data-nebula-link="math-equations"]')!)
-    await waitFor(() => expect(where()).toBe('/map/math/cluster/math-equations'))
+    fireEvent.click(container.querySelector('[data-nebula-link="math-linear-equations"]')!)
+    await waitFor(() => expect(where()).toBe('/map/math/cluster/math-linear-equations'))
     expect(container.querySelector('[data-first-landing]')).toBeNull()
     await user.click(container.querySelector<HTMLElement>('[data-starmap-map-link]')!)
     await waitFor(() => expect(where()).toBe('/map/math'))
     await act(async () => {})
     expect(landing(container)).toBeNull()
-    expect(container.querySelector('[data-cluster-hint]')).toBeNull()
   })
 
-  it('"Look around first" sends Murmi away for this tab, the whole view staying, and no hint follows it', async () => {
+  it('"Look around first" sends Murmi away for this tab, the whole view staying', async () => {
     const { container, unmount } = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(container)).not.toBeNull())
     // The bubble is laid out but kept hidden in jsdom, which places nothing.
@@ -343,11 +292,10 @@ describe("B. a newcomer's first landing (#769)", () => {
     await waitFor(() => expect(landing(container)).toBeNull())
     await act(async () => {})
     expect(where()).toBe('/map/math')
-    expect(container.querySelector('[data-cluster-hint]')).toBeNull()
     expect(sessionStorage.getItem(`stoa.starmap.firstLanding.dismissed.${OWNER}`)).toBe('1')
     // The recommended cluster now opens as any other.
-    fireEvent.click(container.querySelector('[data-nebula-link="math-shapes"]')!)
-    await waitFor(() => expect(where()).toBe('/map/math/cluster/math-shapes'))
+    await openOnTree(container, HOME)
+    await waitFor(() => expect(where()).toBe(`/map/math/cluster/${HOME}`))
     unmount()
     const again = await openAt('/map/math', newcomerSky())
     await act(async () => {})
@@ -362,7 +310,6 @@ describe("B. a newcomer's first landing (#769)", () => {
     const projected = projectStarMap(twoSubjectNewcomerSky(), { subjectId: 'physics', language: 'en' })
     const cluster = projected.stars.find((star) => star.unitId === physicsStart().unitId)!.nebulaId
     expect(landing(container)!.getAttribute('data-cluster-landing')).toBe(cluster)
-    expect(landing(container)!.textContent).toContain(`Your first star, ${physicsStart().name}, is here.`)
   })
 
   it('rings the recommended cluster on the canvas only while Murmi’s bubble is up', async () => {
@@ -370,19 +317,20 @@ describe("B. a newcomer's first landing (#769)", () => {
     const last = () => mark.mock.lastCall?.[0] ?? null
     const { container, unmount } = await openAt('/map/math', newcomerSky())
     await waitFor(() => expect(landing(container)).not.toBeNull())
-    expect(last()).toBe('math-shapes')
+    expect(last()).toBe(HOME)
     fireEvent.click([...landing(container)!.querySelectorAll('button')].find((button) => button.textContent === 'Look around first')!)
     await waitFor(() => expect(landing(container)).toBeNull())
-    expect(last()).toBeNull()
+    // The canvas is told in an effect, which may run after the bubble has left the page.
+    await waitFor(() => expect(last()).toBeNull())
     unmount()
     // Opened from the bubble: the ring goes with it.
     sessionStorage.removeItem(`stoa.starmap.firstLanding.dismissed.${OWNER}`)
     mark.mockClear()
     const again = await openAt('/map/math', newcomerSky())
-    await waitFor(() => expect(last()).toBe('math-shapes'))
-    fireEvent.click(again.container.querySelector('[data-nebula-link="math-shapes"]')!)
-    await waitFor(() => expect(again.container.querySelector('[data-first-landing]')).not.toBeNull())
-    expect(last()).toBeNull()
+    await waitFor(() => expect(last()).toBe(HOME))
+    fireEvent.click(again.container.querySelector(`[data-nebula-link="${HOME}"]`)!)
+    await waitFor(() => expect(where()).toBe(`/map/math/cluster/${HOME}?star=${START}`))
+    await waitFor(() => expect(last()).toBeNull())
     again.unmount()
     // A returning student: never a ring.
     mark.mockClear()
@@ -391,10 +339,10 @@ describe("B. a newcomer's first landing (#769)", () => {
     expect(mark.mock.calls.filter(([id]) => id !== null)).toEqual([])
   })
 
-  it('a student who has started something opens on the whole view as before, with the hint', async () => {
+  it('a student who has started something opens on the whole view as before, with no landing', async () => {
     const { container } = await openAt('/map/math')
     expect(where()).toBe('/map/math')
-    await waitFor(() => expect(container.querySelector('[data-cluster-hint]')).not.toBeNull())
+    await act(async () => {})
     expect(landing(container)).toBeNull()
   })
 })

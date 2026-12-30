@@ -15,6 +15,8 @@ test('on a phone, the notification panel opens inside the screen', async ({ page
 
   await page.getByRole('button', { name: /^Notifications/ }).first().click()
 
+  // At rest: on its way there it is carried out of the bell.
+  await expect(page.locator('[data-notification-panel]:not([data-motion-moving])')).toBeVisible()
   const box = await page.locator('[data-notification-panel]').boundingBox()
   expect(box, 'the panel is laid out').not.toBeNull()
   expect(box!.x, 'its left edge').toBeGreaterThanOrEqual(16)
@@ -29,6 +31,8 @@ test('on a desktop, the notification panel still hangs from the bell', async ({ 
   const bell = page.getByRole('button', { name: /^Notifications/ }).first()
   await bell.click()
 
+  // At rest: on its way there it is carried out of the bell.
+  await expect(page.locator('[data-notification-panel]:not([data-motion-moving])')).toBeVisible()
   const panel = await page.locator('[data-notification-panel]').boundingBox()
   const anchor = await bell.boundingBox()
   expect(Math.abs(panel!.x + panel!.width - (anchor!.x + anchor!.width)), 'right edges line up').toBeLessThanOrEqual(1)

@@ -152,6 +152,7 @@ function getErrorMessage(error: unknown) {
  * and refuses in the same way (#581).
  */
 export function askRefusalWords(code: string): string {
+  if (code === DAILY_LIMIT) return i18n.t('chat:ask.thread.dailyLimit')
   if (code === ALLOWANCE_EXHAUSTED) return i18n.t('chat:ask.thread.weeklyAllowance')
   if (code === USAGE_PERIOD_ENDED) return i18n.t('common:usagePeriod.paused')
   return ''
@@ -371,7 +372,7 @@ export function useStreamingChat(conversationId: string | null) {
    *
    * `sending` is a send of it still on its way from elsewhere in the tab
    * (`useAskQuestion`): until it is done, not finding the message on the server
-   * means not stored yet.
+   * means not stored yet. The error it ends in is this attempt's own (#921).
    */
   const runAttempt = useCallback(
     async (
@@ -380,7 +381,7 @@ export function useStreamingChat(conversationId: string | null) {
         send,
         sending,
         replaces,
-      }: { send: boolean; sending?: Promise<void>; replaces?: LocalChatMessage },
+      }: { send: boolean; sending?: Promise<unknown>; replaces?: LocalChatMessage },
     ): Promise<boolean> => {
       if (!conversationId) return false
 
@@ -480,10 +481,12 @@ export function useStreamingChat(conversationId: string | null) {
           },
         })
 
-        void sending?.then(() => watcher.markRequestDone())
-
         let outcome: GenerationOutcome | null = null
         let requestError: unknown = null
+        void sending?.then((error) => {
+          requestError = error
+          watcher.markRequestDone()
+        })
         if (send) {
           // The request is let go once the command has ended without it, or
           // once it has run past the gateway's limit: the student is not left

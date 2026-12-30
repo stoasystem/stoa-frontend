@@ -1,0 +1,10 @@
+/* A constellation's ground on the map's stage (`RegionSurface.tsx`). */
+.region-surface {
+  position: absolute;
+  inset: 0;
+}
+
+/* Softer than behind a planet (`planetGlow.css`): it lies over the place, which turns gold under it. */
+.region-surface__glow {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--lit-core) 85%, transparent), color-mix(in srgb, var(--lit) 45%, transparent) 45%, transparent);
+}

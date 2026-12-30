@@ -34,7 +34,22 @@ export type Surface = {
    */
   focus?: string
   /** The demo backend's state to start from, when it is not #116's opening state. */
-  demo?: 'demo-point-finished' | 'review-due' | 'review-scheduled' | 'newcomer'
+  demo?: 'demo-point-finished' | 'review-due' | 'review-scheduled' | 'newcomer' | 'first-lit'
+  /**
+   * A newcomer whose profile already holds this year group, with mathematics ticked: "About you"
+   * does not ask, and a secondary year lands on the demo knowledge point, which has a chapter.
+   */
+  grade?: string
+  /**
+   * `knowledge-base`: a newcomer's sky on the knowledge base's own constellations (`&newcomer=kb`),
+   * where the carousel's cards say "Start", instead of the demo sky laid out by the preview.
+   */
+  sky?: 'knowledge-base'
+  /**
+   * The newcomer's first star lit (the demo knowledge point's lessons done), the galaxy already
+   * shown to them on the home and its "brighter" line not yet: step 8 of the home's first run.
+   */
+  firstStarLit?: true
   /**
    * `later`: "About you" (#591) already put off in this tab, for a newcomer's
    * surface that shows what comes after it.
@@ -43,16 +58,31 @@ export type Surface = {
   /** An account that never stored a language: the language first (#627) asks it before "About you". */
   languageFirst?: true
   /**
-   * `fresh`: the constellations' panorama hint (#747), and the zoom
-   * hint's two lines (#756), not seen yet by the demo account, so they show. Without it all count
-   * as seen, and the other surfaces show the map and the scenes as they are.
+   * `fresh`: the home's galaxy reveal and its "brighter" line, and the map's contextual tips, not
+   * seen yet by the demo account, so they show. Without it they count as seen, and the other
+   * surfaces show the map and the home as they are.
    */
   guide?: 'fresh'
+  /**
+   * Murmi's guide (#787): `auto`, never started, so it starts by itself for a newcomer on the star map; or
+   * `<stage>[.<step>]`, started there. Without it the guide counts as started, and stays in the help star.
+   */
+  guideStage?: string
   /**
    * The demo backend from its opening state on every load, whatever an earlier surface left in
    * this tab (a newcomer's sky and profile with no year group, lessons done): as `fresh=1`.
    */
   fresh?: true
+  /**
+   * Card 137 follow-up: a star that is not the student's first, lit just now and not celebrated yet,
+   * whose lighting unlocks the next star of its constellation (`&unlock=1`, `lighting.tsx`).
+   */
+  unlock?: true
+  /**
+   * Seconds an exercise waits unanswered before the practice stage's "stuck?"
+   * tip comes (`?stuckAfter=`, the minute shortened for screenshots).
+   */
+  stuckAfter?: number
   /** What must be on the page before it counts as ready, for the screenshot. */
   readyWhen?: string
   /** Why the surface cannot be shown yet, if it cannot. */
@@ -63,10 +93,11 @@ const { subjectId, unitId } = DEMO_KNOWLEDGE_POINT
 /**
  * The star cluster the demo knowledge point is in (#747): the demo backend
  * puts it in the knowledge base's Geometry (`withKnowledgeBase`), which
- * `route/clusters.ts` gathers into the region `math-plane-geometry` (card 137).
+ * `route/clusters.ts` gathers into the region `math-circles-similarity-trig`
+ * (card 137; the mathematics re-cut of stoa-backend#753).
  * Spelled out: no application module loads before the preview's interception.
  */
-const clusterId = 'math-plane-geometry'
+const clusterId = 'math-circles-similarity-trig'
 const [firstLesson] = DEMO_KNOWLEDGE_POINT.lessons
 /** The lesson the chapter goes on with: the first one not done when the preview opens. */
 const nextLesson = DEMO_KNOWLEDGE_POINT.lessons[DEMO_KNOWLEDGE_POINT.lessonsDone] ?? firstLesson
@@ -89,14 +120,14 @@ const withPoints = (path: string, points: StarCount) => `${path}?points=${points
 
 /** Physics, German and English: the knowledge base's other subjects, and the cluster each opens as an example. */
 const OTHER_SUBJECTS = [
-  { subject: 'physics', name: 'Physics', cluster: 'physics-motion-energy', clusterName: 'Motion, work and energy' },
-  { subject: 'german', name: 'German', cluster: 'german-sentences', clusterName: 'Sentences and the language system' },
+  { subject: 'physics', name: 'Physics', cluster: 'physics-motion-energy', clusterName: 'Motion and Newton' },
+  { subject: 'german', name: 'German', cluster: 'german-sentences', clusterName: 'Sentences and commas' },
   { subject: 'english', name: 'English', cluster: 'english-me-health', clusterName: 'Me, family and health' },
 ] as const
 
 export const SURFACES: readonly Surface[] = [
   { id: 'login', label: 'Login', path: () => '/login', signedIn: false, stars: false },
-  { id: 'map', label: 'Star map · whole view, sixteen constellation regions', path: (points) => withPoints(`/map/${subjectId}`, points), signedIn: true, stars: true },
+  { id: 'map', label: 'Star map · whole view, sixteen planets', path: (points) => withPoints(`/map/${subjectId}`, points), signedIn: true, stars: true },
   {
     id: 'map-nebula',
     label: 'Star map · star cluster Geometry, zoomed in',
@@ -124,7 +155,7 @@ export const SURFACES: readonly Surface[] = [
   },
   {
     id: 'map-focus-star',
-    label: 'Star map · nebula, a star in focus',
+    label: 'Star map · planet, a star in focus',
     path: (points) => withPoints(`/map/${subjectId}/${clusterId}`, points),
     signedIn: true,
     stars: true,
@@ -144,42 +175,160 @@ export const SURFACES: readonly Surface[] = [
     signedIn: true,
     stars: true,
   },
-  // #627: before "About you", a newcomer whose account never stored a language picks one.
+  // #627: on the home, before "About you", a newcomer whose account never stored a language picks one.
+  // The planets wait behind the card; the galaxy is shown once the cards are done.
   {
     id: 'language-first',
-    label: 'Star map · newcomer, language first',
+    label: 'Home · newcomer, language first',
     path: (points) => withPoints('/', points),
     signedIn: true,
     stars: true,
     demo: 'newcomer',
     languageFirst: true,
+    guide: 'fresh',
+    fresh: true,
     readyWhen: '[data-language-first] [data-shown]',
   },
-  // #591: before the first landing, a newcomer with no year group on the profile is asked it
-  // and the subjects school is on. A secondary year (lower or upper) lands on the demo knowledge point.
+  // #591: on the home, a newcomer with no year group on the profile is asked it, the subjects
+  // school is on and, with two or more ticked, which one to start with. Then the galaxy.
   {
     id: 'about-you',
-    label: 'Star map · newcomer, About you',
+    label: 'Home · newcomer, About you',
     path: (points) => withPoints('/', points),
     signedIn: true,
     stars: true,
     demo: 'newcomer',
+    guide: 'fresh',
+    fresh: true,
     readyWhen: '[data-about-you] [data-shown]',
   },
-  // The first landing (plan A): a student who has not started anything lands on the whole
-  // view of the sky of clusters, Murmi beside the cluster that holds the recommended star
-  // (#769). A tap on that cluster opens its route scene on the star, its card open and Murmi
-  // there. "About you" put off, so it lands where the course starts.
+  // The home after the first cards: the planets fade in, Murmi says what the galaxy is, and the
+  // planet to start with calls with the start beacon. A planet opens its star map, the first landing there.
   {
-    id: 'map-newcomer',
-    label: 'Star map · newcomer, first landing beside the cluster to start in',
+    id: 'home-reveal',
+    label: 'Home · newcomer, the galaxy shown',
     path: (points) => withPoints('/', points),
     signedIn: true,
     stars: true,
     demo: 'newcomer',
     aboutYou: 'later',
     guide: 'fresh',
+    fresh: true,
+    readyWhen: '[data-galaxy-reveal] [data-shown]',
+  },
+  // Back on the home after the first star lit: the sun's count grows once, and one line over
+  // "Continue learning" (gone on a click or after 8 s).
+  {
+    id: 'home-brighter',
+    label: 'Home · back after the first star lit',
+    path: (points) => withPoints('/', points),
+    signedIn: true,
+    stars: true,
+    demo: 'newcomer',
+    firstStarLit: true,
+    aboutYou: 'later',
+    fresh: true,
+    readyWhen: '[data-galaxy-brighter]',
+  },
+  // The first landing (plan A): a student who has not started anything lands on the whole
+  // view, the carousel resting on the constellation that holds the recommended star, Murmi over
+  // the card's "Start" (2026-12). "About you" put off, so it lands where the course starts:
+  // "Integers", a placeholder with no chapter, whose "Start" opens its constellation instead.
+  {
+    id: 'map-newcomer',
+    label: 'Star map · newcomer, first landing over the carousel card',
+    path: (points) => withPoints('/map/math', points),
+    signedIn: true,
+    stars: true,
+    demo: 'newcomer',
+    aboutYou: 'later',
+    guide: 'fresh',
     readyWhen: '[data-cluster-landing] [data-shown]',
+  },
+  // The same landing for a newcomer whose year group starts on the demo knowledge point, which has
+  // a chapter: the card's "Start" goes straight into it (2026-12, step 4 to step 5).
+  {
+    id: 'map-newcomer-start',
+    label: 'Star map · newcomer, first landing whose "Start" opens the chapter',
+    path: (points) => withPoints('/map/math', points),
+    signedIn: true,
+    stars: true,
+    demo: 'newcomer',
+    grade: 'grade_9_secondary',
+    sky: 'knowledge-base',
+    guide: 'fresh',
+    readyWhen: '[data-cluster-landing] [data-shown]',
+  },
+  // Murmi's guide (#787), from the start of each of its four parts. The first starts by itself, as for a
+  // newcomer on their first star map; the others as the help star's panel starts them.
+  {
+    id: 'guide-map',
+    label: 'Guide · 1 the star map (newcomer, starts by itself)',
+    path: (points) => withPoints('/map/math', points),
+    signedIn: true,
+    stars: true,
+    demo: 'newcomer',
+    grade: 'grade_9_secondary',
+    sky: 'knowledge-base',
+    guideStage: 'auto',
+    fresh: true,
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  {
+    id: 'guide-ask',
+    label: 'Guide · 2 asking a question',
+    path: (points) => withPoints('/map/math', points),
+    signedIn: true,
+    stars: true,
+    guideStage: 'ask',
+    fresh: true,
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  {
+    id: 'guide-classroom',
+    label: 'Guide · 3 a teacher and the classroom',
+    path: (points) => withPoints('/map/math', points),
+    signedIn: true,
+    stars: true,
+    guideStage: 'classroom',
+    fresh: true,
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  {
+    id: 'guide-advanced',
+    label: 'Guide · 4 whiteboard and reviews',
+    path: (points) => withPoints('/map/math', points),
+    signedIn: true,
+    stars: true,
+    guideStage: 'advanced',
+    fresh: true,
+    readyWhen: '[data-guide-bubble] [data-shown]',
+  },
+  // A newcomer's first chapter: Murmi on the stop to go on from (2026-12, step 5).
+  {
+    id: 'chapter-first',
+    label: 'Chapter · first visit, Murmi on the current stop',
+    path: () => `/chapter/${unitId}`,
+    signedIn: true,
+    stars: false,
+    demo: 'newcomer',
+    grade: 'grade_9_secondary',
+    sky: 'knowledge-base',
+    guide: 'fresh',
+    readyWhen: '[data-chapter-intro]',
+  },
+  // The first star lit: back on the map from its last lesson, the flare, then the pull-back and
+  // Murmi beside the next star (2026-12, step 7).
+  {
+    id: 'first-reveal',
+    label: 'Star map · first star lit, Murmi beside the next one',
+    path: (points) => withPoints(`/map/${subjectId}/${clusterId}/${unitId}`, points),
+    signedIn: true,
+    stars: true,
+    demo: 'first-lit',
+    grade: 'grade_9_secondary',
+    sky: 'knowledge-base',
+    readyWhen: '[data-first-landing] [data-shown]',
   },
   // The whole first sign-in (docs/research/user-onboarding-design.md): the invitation link,
   // signing in, which subject school is on, and the first landing on "Integers", where the
@@ -217,14 +366,14 @@ export const SURFACES: readonly Surface[] = [
     readyWhen: '[data-review-reminder="sleeping"]',
   },
   // A constellation region's close-up (card 137): the same map flown to the region, its heading,
-  // learning order and where it comes from and leads to; Fractions on a star asked for.
+  // and where it comes from and leads to; Fractions on a star asked for.
   {
     id: 'map-cluster',
     label: 'Star map · close-up of Geometry',
     path: () => `/map/${subjectId}/cluster/${clusterId}`,
     signedIn: true,
     stars: false,
-    readyWhen: '[data-learning-order]',
+    readyWhen: '[data-region-heading]',
   },
   // The other subjects of the knowledge base (#747): the whole view of each, and one region's close-up.
   ...OTHER_SUBJECTS.flatMap(({ subject, name, cluster, clusterName }): Surface[] => [
@@ -235,30 +384,16 @@ export const SURFACES: readonly Surface[] = [
       path: () => `/map/${subject}/cluster/${cluster}`,
       signedIn: true,
       stars: false,
-      readyWhen: '[data-learning-order]',
+      readyWhen: '[data-region-heading]',
     },
   ]),
   {
     id: 'map-cluster-star',
     label: 'Star map · close-up of Fractions, decimals and percentages, a star asked for',
-    path: () => `/map/${subjectId}/cluster/math-fractions?star=brueche-brueche-kuerzen-addieren-und-subtrahieren`,
+    path: () => `/map/${subjectId}/cluster/math-fractions-decimals?star=brueche-brueche-kuerzen-addieren-und-subtrahieren`,
     signedIn: true,
     stars: false,
     readyWhen: '[data-star-card], [data-star-sheet]',
-  },
-  // Guiding a returning student into the star clusters (#747): on the whole view, Murmi beside
-  // the cluster of the recommended star says the map has a new look; once per account.
-  {
-    id: 'map-cluster-hint',
-    label: 'Star map · whole view, the star clusters hint (returning student)',
-    path: (points) => withPoints(`/map/${subjectId}`, points),
-    signedIn: true,
-    stars: true,
-    // A returning student, whatever the tab saw before, with "About you" put off: nothing goes before the hint.
-    fresh: true,
-    aboutYou: 'later',
-    guide: 'fresh',
-    readyWhen: '[data-cluster-hint] [data-shown]',
   },
   { id: 'chapter', label: 'Chapter', path: () => `/chapter/${unitId}`, signedIn: true, stars: false },
   { id: 'lesson', label: 'Practice stage', path: () => `/chapter/${unitId}/${nextLesson.lessonId}`, signedIn: true, stars: false },
@@ -271,14 +406,16 @@ export const SURFACES: readonly Surface[] = [
     stars: false,
     readyWhen: '[data-grid-drawing]',
   },
-  // #586: a student new to Ask on the practice stage for the first time: Murmi points at Ask.
+  // #586: a student new to Ask on the practice stage, seemingly stuck: Murmi points at Ask.
+  // Not on arrival; after a wrong answer or a minute without one (here 3 seconds).
   {
     id: 'lesson-first',
-    label: 'Practice stage · first time, new to Ask',
+    label: 'Practice stage · stuck, new to Ask',
     path: () => `/chapter/${unitId}/${firstLesson.lessonId}`,
     signedIn: true,
     stars: false,
     demo: 'newcomer',
+    stuckAfter: 3,
     readyWhen: '[data-stage-ask-tip]',
   },
   // #501: a small star's own page -- a core one in two stages, and the
@@ -305,6 +442,19 @@ export const SURFACES: readonly Surface[] = [
     signedIn: true,
     stars: true,
     demo: 'demo-point-finished',
+    readyWhen: '[data-lighting="done"]',
+  },
+  {
+    // Card 137 follow-up: the order of a constellation told by motion. Angles & area opens with its
+    // first star lit just now (not the student's first star): its island gets its tick, and the rocket
+    // takes Murmi on to the next one (#859).
+    id: 'lighting-unlock',
+    label: 'Lighting moment · a star unlocked',
+    path: (points) => withPoints(`/map/${subjectId}/math-angles-area`, points),
+    signedIn: true,
+    stars: true,
+    fresh: true,
+    unlock: true,
     readyWhen: '[data-lighting="done"]',
   },
 ]

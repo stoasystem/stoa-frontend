@@ -156,7 +156,7 @@ export function galaxyView(galaxy: SkyGalaxy, galaxies: readonly SkyGalaxy[], bo
   const lift = figured ? FIGURED_PANORAMA.labelPx / 2 : 0
   const fy = viewport.height > 0 ? ((viewport.top ?? 0) + usableHeight(viewport) / 2 - lift) / viewport.height : 0.5
   const k = panoramaZoom(galaxies, bounds, viewport, figured)
-  // 卡 137：竖屏的星座天空比屏幕高时顶端对齐，从第一个分区看起。
+  // 卡 137：竖屏的星座天空比屏幕高时顶端对齐，从第一行看起。
   const tall = (galaxy.y1 - galaxy.y0) * baseScale(viewport, bounds) * k
   if (figured && viewport.height > viewport.width && tall > usableHeight(viewport) - FIGURED_PANORAMA.labelPx && viewport.height > 0) {
     const top = (viewport.top ?? 0) + FIGURED_PANORAMA.topPx

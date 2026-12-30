@@ -1,0 +1,325 @@
+/*
+ * A planet's map (stoa-frontend#859; the colours are Saturn's, the others' in `planets/colours.css`): the approved drawings' colours, and the
+ * islands, buttons and way on it. The ground is turned down to its night
+ * (`islands/scenery.css`); an island not begun yet is faint, a learned one gold.
+ */
+.planet-map {
+  --isle-ice-rim: #F4F9FB;
+  --isle-ice-top: #CFE0EA;
+  --isle-ice-wall: #8FB3CB;
+  --isle-ice-layer: #A9C7DA;
+  --isle-ice-shade: #4D7A9C;
+  --isle-ice-dusk: #B7CFDE;
+
+  --isle-sea-rim: #F6E2B4;
+  --isle-sea-top: #E2C48B;
+  --isle-sea-wall: #B98F56;
+  --isle-sea-layer: #CDA66B;
+  --isle-sea-shade: #7D5A34;
+  --isle-sea-beach: #F0D7A2;
+  --isle-sea-shore: #96703F;
+  --isle-sea-shallow: #7CC3C2;
+  --isle-sea-water: #3F97A6;
+  --isle-sea-deep: #2A7690;
+  --isle-sea-wave: #A5DAD6;
+
+  --isle-volcano-rim: #EBC9A0;
+  --isle-volcano-top: #BE9069;
+  --isle-volcano-wall: #80583F;
+  --isle-volcano-layer: #976C4E;
+  --isle-volcano-shade: #4E3527;
+
+  --isle-dunes-rim: #FFDF9F;
+  --isle-dunes-top: #E5A852;
+  --isle-dunes-wall: #A8622D;
+  --isle-dunes-layer: #BF7A3B;
+  --isle-dunes-shade: #6E3B1D;
+  --isle-dunes-lit: #F3C071;
+  --isle-dunes-dim: #B8702F;
+
+  --isle-cloud-rim: #F7DCAE;
+  --isle-cloud-top: #DBA878;
+  --isle-cloud-wall: #A5684A;
+  --isle-cloud-layer: #BA7D5A;
+  --isle-cloud-shade: #6D4032;
+  --isle-cloud-dim: #D9B48F;
+  --isle-cloud-lit: #F8EAD0;
+
+  --isle-moon: #D8CFBD;
+  --isle-moon-crater: #B3A78F;
+  --isle-moon-rim: #EFE7D6;
+
+  --isle-cast: #604C30;
+  --isle-night: var(--planet-shade);
+  --isle-halo: #C2A56C;
+
+  --isle-flame: #D8B061;
+  --isle-flame-core: #F6E2B4;
+  --isle-fin: #B9562F;
+  --isle-fin-dim: #8F3F22;
+  --isle-hull: #F2EAD8;
+  --isle-hull-dim: #CBBFA8;
+  --isle-nose: #CF6A3C;
+  --isle-glass: #2F6D9C;
+  --isle-glass-glint: #A9C7DA;
+
+  /* The planet's bands, from its edge down, and the ring behind it. */
+  --isle-band-1: #B49C6C;
+  --isle-band-2: #D3BD8C;
+  --isle-band-3: #A98C5C;
+  --isle-band-4: #9B7F52;
+  --isle-band-5: #A48757;
+  --isle-band-6: #947849;
+  --isle-band-7: #9D8152;
+  --isle-band-8: #8D7246;
+  --isle-ring: #3A352F;
+  --isle-ring-light: #544B3E;
+  --isle-star: #D9D6E2;
+
+  --isle-gold: #D8B061;
+  --isle-gold-edge: #EFD08A;
+  --isle-gold-under: #7D5F27;
+  --isle-gold-ink: #241A08;
+  --isle-now: #FFF6E2;
+  --isle-ahead: #E2D2A8;
+  --isle-button: var(--sky-card);
+  --isle-button-edge: #333D57;
+  --isle-button-under: #07090F;
+  --isle-button-ink: #F3EAD6;
+  --isle-segment: #4A5472;
+  --isle-segment-now: #A5813B;
+  --isle-segment-now-done: #2F220A;
+}
+
+/* Not begun: its own colours, sunk into the ground it stands on. */
+.planet-map__isle[data-asleep] > .planet-map__lift > g {
+  opacity: 0.36;
+}
+
+/* Learned: gold round the edge and along the wall. */
+.planet-map__isle[data-learned] {
+  --isle-own-rim: #EFD08A;
+  --isle-own-layer: var(--isle-gold);
+}
+
+.planet-map__planet,
+.planet-map__route {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: block;
+  pointer-events: none;
+}
+
+/*
+ * One island: a link (or a button) as large as the island and its button
+ * together, for the focus ring; only the two themselves take a press.
+ */
+.planet-map .planet-map__place {
+  pointer-events: none;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.planet-map .planet-map__place:focus-visible {
+  outline: 3px solid var(--on-sky-text);
+  outline-offset: 2px;
+}
+
+.planet-map__isle > g {
+  pointer-events: auto;
+}
+
+.planet-map__isle [data-idle] {
+  pointer-events: none;
+}
+
+/* It wakes. */
+.planet-map__isle > .planet-map__lift > g {
+  transition: opacity var(--motion-jump) var(--ease-standard);
+}
+
+.planet-map__isle > .planet-map__lift {
+  transition: transform var(--motion-press) var(--ease-out);
+}
+
+.planet-map__place:active .planet-map__lift {
+  transform: translateY(5px);
+}
+
+.planet-map__label {
+  position: absolute;
+  display: grid;
+  place-items: center;
+}
+
+.planet-map .planet-map__button {
+  --under: 5px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1.5px solid var(--isle-button-edge);
+  border-radius: 14px;
+  background: var(--isle-button);
+  box-shadow: 0 var(--under) 0 var(--isle-button-under);
+  color: var(--isle-button-ink);
+  pointer-events: auto;
+  transition: transform var(--motion-press) var(--ease-out), box-shadow var(--motion-press) var(--ease-out);
+}
+
+.planet-map__place:active .planet-map__button {
+  transform: translateY(4px);
+  box-shadow: 0 calc(var(--under) - 4px) 0 var(--under-colour, var(--isle-button-under));
+}
+
+@media (hover: hover) {
+  .planet-map__place:hover:not(:active) .planet-map__lift {
+    transform: translateY(-7px);
+  }
+
+  .planet-map__place:hover:not(:active) .planet-map__button {
+    transform: translateY(-2px);
+    box-shadow: 0 calc(var(--under) + 2px) 0 var(--under-colour, var(--isle-button-under));
+  }
+}
+
+.planet-map .planet-map__button[data-look='learned'] {
+  border-color: var(--isle-learned-line);
+  background: var(--isle-learned);
+  color: var(--isle-learned-ink);
+}
+
+.planet-map .planet-map__button[data-look='ahead'] {
+  border: 1.5px dashed var(--isle-quiet-line);
+  background: var(--isle-quiet);
+  box-shadow: none;
+  color: var(--isle-quiet-ink);
+}
+
+.planet-map .planet-map__button[data-look='now'] {
+  --under: 6px;
+  --under-colour: var(--isle-gold-under);
+  min-height: 52px;
+  border-color: var(--isle-gold-edge);
+  background: var(--isle-gold);
+  box-shadow: 0 var(--under) 0 var(--isle-gold-under);
+  color: var(--isle-gold-ink);
+}
+
+/* Its card is open beside it. */
+.planet-map .planet-map__place[data-chosen] .planet-map__button {
+  outline: 3px solid var(--on-sky-text);
+  outline-offset: 3px;
+}
+
+.planet-map__button > svg {
+  flex: none;
+}
+
+.planet-map__segments {
+  display: flex;
+  flex: none;
+}
+
+.planet-map__segments > span {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--isle-segment);
+}
+
+.planet-map__segments > span > span {
+  display: block;
+  height: 100%;
+  background: var(--isle-gold);
+}
+
+.planet-map__button[data-look='now'] .planet-map__segments > span {
+  background: var(--isle-segment-now);
+}
+
+.planet-map__button[data-look='now'] .planet-map__segments > span > span {
+  background: var(--isle-segment-now-done);
+}
+
+.planet-map[data-layout='phone'] .planet-map__button {
+  --under: 3px;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 11px;
+  border-radius: 11px;
+}
+
+.planet-map[data-layout='phone'] .planet-map__button[data-look='now'] {
+  --under: 4px;
+  min-height: 38px;
+}
+
+.planet-map[data-layout='phone'] .planet-map__segments > span {
+  height: 5px;
+}
+
+/* A finger gets its 44 px. */
+.planet-map[data-layout='phone'] .planet-map__button::before {
+  position: absolute;
+  inset: -6px -2px;
+  content: '';
+}
+
+.planet-map__murmi {
+  pointer-events: none;
+}
+
+.planet-map__murmi > svg {
+  position: relative;
+  display: block;
+}
+
+.planet-map__murmi::before {
+  position: absolute;
+  right: -4%;
+  bottom: -3%;
+  left: 12%;
+  height: 12%;
+  border-radius: 50%;
+  background: var(--stands-on);
+  content: '';
+}
+
+/* Rests half way along the leg into where the student is; it hovers there, and flies the leg, by `src/motion`. */
+.planet-map__rocket {
+  offset-distance: 50%;
+  offset-rotate: auto;
+}
+
+.planet-map__back {
+  position: absolute;
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  transform: translateX(-50%);
+  border: 1.5px solid var(--isle-button-edge);
+  border-radius: 14px;
+  background: var(--isle-button);
+  box-shadow: 0 4px 0 var(--isle-button-under);
+  color: var(--isle-button-ink);
+  font-family: var(--font-system);
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planet-map__isle > .planet-map__lift > g,
+  .planet-map__isle > .planet-map__lift,
+  .planet-map .planet-map__button {
+    transition: none;
+  }
+}

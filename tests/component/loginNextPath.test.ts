@@ -87,6 +87,8 @@ describe('the paths the other roles may be returned to', () => {
     ['teacher', '/teacher/requests/r-1'],
     ['teacher', '/teacher-activate'],
     ['parent', '/parent/children/c-1/report'],
+    // The weekly report email's link, which forwards to the page above.
+    ['parent', '/parent/children/c-1/reports/2026-12-14'],
     ['parent', '/support'],
     ['admin', '/admin'],
   ] as const)('%s may return to %s', (role, path) => {

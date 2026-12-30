@@ -43,6 +43,7 @@ vi.mock('@/hooks/parent/useParentAccountOperationsQuery', () => ({
 }))
 vi.mock('@/hooks/parent/useChildReportQuery', () => ({
   useChildReportQuery: () => state.report,
+  useChildReportForWeekQuery: () => ({ isLoading: false, isError: false, data: undefined }),
 }))
 vi.mock('@/hooks/parent/useChildLearningSummaryQuery', () => ({
   useChildLearningSummaryQuery: () => ({ data: undefined, isLoading: false, isError: false }),
@@ -111,7 +112,7 @@ describe('P3: each usage card names its child', () => {
       at('/parent/account', '/parent/account', <ParentAccountOperationsPage />)
 
       const section = screen.getByText(parent.accountOps.usageSummary).closest('section') as HTMLElement
-      const cards = Array.from(section.querySelectorAll('.stoa-card'))
+      const cards = Array.from(section.querySelectorAll('[data-usage-row]'))
       expect(cards).toHaveLength(3)
       expect(cards[0]).toHaveTextContent('Nina Vogt')
       expect(cards[1]).toHaveTextContent('Luca Vogt')

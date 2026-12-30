@@ -10,6 +10,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TeacherAvailabilityEditor } from '@/components/teacher/TeacherAvailabilityEditor'
 import i18n from '@/i18n'
@@ -38,7 +39,9 @@ const update = vi.mocked(availabilityApi.updateTeacherWeeklyAvailability)
 function renderWith(children: ReactNode, client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   render(
     <I18nextProvider i18n={i18n}>
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      <QueryClientProvider client={client}>
+        <MemoryRouter>{children}</MemoryRouter>
+      </QueryClientProvider>
     </I18nextProvider>,
   )
   return client
@@ -121,6 +124,51 @@ describe('weekly slots', () => {
   })
 })
 
+describe('the order of the week', () => {
+  const friday = { dayOfWeek: 'friday' as const, startTime: '16:00', endTime: '18:00' }
+  const saturday = { dayOfWeek: 'saturday' as const, startTime: '10:00', endTime: '12:00' }
+  const thursdayLate = { dayOfWeek: 'thursday' as const, startTime: '17:30', endTime: '19:00' }
+  const asAdded = [friday, saturday, thursdayLate, thursday]
+  const days = () => screen.getAllByLabelText('Tag').map((day) => (day as HTMLSelectElement).value)
+
+  it('is put right once as the editor loads, and a slot stays where it is while it is edited', async () => {
+    const stored = [...asAdded]
+    renderEditor({ subjects: [], weeklyAvailability: stored })
+    expect(days()).toEqual(['thursday', 'thursday', 'friday', 'saturday'])
+    expect(screen.getAllByLabelText('Beginn').map((start) => (start as HTMLInputElement).value)).toEqual(['09:00', '17:30', '16:00', '10:00'])
+    expect(stored).toEqual(asAdded)
+
+    fireEvent.change(screen.getAllByLabelText('Tag')[3], { target: { value: 'monday' } })
+    fireEvent.change(screen.getAllByLabelText('Beginn')[1], { target: { value: '08:00' } })
+    expect(days()).toEqual(['thursday', 'thursday', 'friday', 'monday'])
+    expect(screen.getAllByLabelText('Beginn')[1]).toHaveValue('08:00')
+    // Opening the form saves nothing and complains of nothing.
+    expect(update).not.toHaveBeenCalled()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('is Monday to Sunday on the profile, older day numbers and unpadded times included', async () => {
+    vi.mocked(teacherApi.getTeacherProfile).mockResolvedValue({
+      id: 't', userId: 't', name: 'Frau Muster', email: 'm@x.ch', accountStatus: 'active',
+      availabilityStatus: 'available', subjects: [],
+      // 0 is a Sunday, 1 a Monday.
+      weeklyAvailability: [{ dayOfWeek: 0, startTime: '10:00', endTime: '11:00' }, ...asAdded, { dayOfWeek: 1, startTime: '16:00', endTime: '17:00' }, { dayOfWeek: 'monday', startTime: '9:00', endTime: '10:00' }],
+      createdAt: '2026-01-01', updatedAt: '2026-01-02',
+    } as never)
+    renderWith(<TeacherProfilePage />)
+    const first = await screen.findByText('Montag · 9:00–10:00')
+    expect(Array.from(first.closest('ul')!.querySelectorAll('li')).map((slot) => slot.textContent)).toEqual([
+      'Montag · 9:00–10:00',
+      'Montag · 16:00–17:00',
+      'Donnerstag · 09:00–11:00',
+      'Donnerstag · 17:30–19:00',
+      'Freitag · 16:00–18:00',
+      'Samstag · 10:00–12:00',
+      'Sonntag · 10:00–11:00',
+    ])
+  })
+})
+
 describe('saving', () => {
   it('says so in the page when the save fails', async () => {
     update.mockRejectedValueOnce(new ApiError('boom', { status: 500 }))
@@ -183,7 +231,7 @@ describe('the new keys exist in all four languages', () => {
       'availability.editor.endBeforeStart',
       'availability.editor.saveFailed',
       'availability.editor.subjectNames.german',
-      'profile.availabilityStatus.paused',
+      'profile.paused',
     ]) {
       // Read from the language itself, so the English fallback can't answer for it.
       expect(i18n.getResource(language, 'teacher', key), `${language} ${key}`).toEqual(expect.any(String))

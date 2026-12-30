@@ -166,6 +166,24 @@ describe('where the quick replies are', () => {
   })
 })
 
+describe('a formula in one (#788)', () => {
+  it('is typeset, as in the answer above it, and goes out as written', async () => {
+    const reply = 'Why is $x^2$ never negative?'
+    readBack([message('s1', 'student', 'Solve 3x + 5 = 20.'), answer('a1', { ...SECTIONS, quickReplies: [reply] })])
+    const ask = openAsk()
+
+    await ask.findByRole('button', { name: 'Ask a teacher' })
+    const [group] = groups(ask)
+    const button = within(group).getByRole('button')
+    await waitFor(() => expect(button.querySelector('.katex')).not.toBeNull())
+    expect(button.textContent).not.toContain('$')
+
+    await userEvent.click(button)
+    await waitFor(() => expect(streamMock).toHaveBeenCalledTimes(1))
+    expect(streamMock.mock.calls[0][0].payload.content).toBe(reply)
+  })
+})
+
 describe('pressing one', () => {
   it('sends its words as they are, once, without the passage put aside, and leaves the composer alone', async () => {
     readBack([message('s1', 'student', 'Solve 3x + 5 = 20.'), answer('a1', { ...SECTIONS, quickReplies: FIRST })])

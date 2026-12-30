@@ -126,6 +126,13 @@ describe('which moments a conversation shows', () => {
     expect(litMomentsFor([moment('c-1', 'german')], { ...thread, subject: 'Physik' })).toEqual([])
   })
 
+  it('a conversation of no subject shows the moments it lit itself, whatever their subject (stoa-backend#729)', () => {
+    const none = { id: 'c-1', subject: null, startedAt: '2026-10-18T10:00:00.000Z' }
+    expect(litMomentsFor([moment('c-1', 'physics'), moment('c-1', 'math')], none)).toHaveLength(2)
+    // Lit elsewhere before it began: another conversation's, not this one's.
+    expect(litMomentsFor([moment(null), moment('c-2')], none)).toEqual([])
+  })
+
   it('shows none while the conversation is still loading', () => {
     expect(litMomentsFor([moment('c-1')], { id: 'c-1', subject: undefined, startedAt: undefined })).toEqual([])
   })

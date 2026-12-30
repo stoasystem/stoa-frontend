@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigationType } from 'react-router-dom'
 import { Button, Composer } from '@/components/base'
+import { focusFieldAt, type ComposerCursor } from '@/components/base/composerCursor'
+import { ComposerPlace } from '@/components/base/ComposerPlace'
 import { Murmi } from '@/components/brand/Murmi'
 import { COMPOSER } from '@/components/base/sizes'
 import { UsagePeriodPausedNotice } from '@/components/usagePeriod/UsagePeriodRenewal'
 import { AskPanel } from '@/features/ask/AskPanel'
-import { AskRecent, recentFieldKeys } from '@/features/ask/AskRecent'
+import { ASK_RECENT_STAND, AskRecent, recentFieldKeys } from '@/features/ask/AskRecent'
 import { AskReopen } from '@/features/ask/AskReopen'
 import { useClearOfControls } from '@/features/ask/clearOfControls'
 import { AskMakeWayContext } from '@/features/ask/askMakeWay'
@@ -25,15 +28,22 @@ import { useAskController, type AskRoute } from '@/features/ask/useAskController
 import { useAskFullScreen } from '@/features/ask/useAskFullScreen'
 import { useAskKeyboard } from '@/features/ask/useAskKeyboard'
 import { useAskUsagePeriod } from '@/features/ask/useAskUsagePeriod'
-import { useSheetDrag } from '@/features/ask/useSheetDrag'
+import { useInterfaceTier } from '@/features/interfaceTier/interfaceTier'
 import { WIDE_QUERY, useMediaQuery } from '@/hooks/layout/useMediaQuery'
 import { useCoverShell } from '@/layouts/shellCover'
+import { MotionRoom, useMotionSurface, useTravellingSurface } from '@/motion'
 import { ChooserInputs } from '@/features/uploads/Attachments'
 import { useOfferedSources } from '@/features/uploads/useAttachments'
 import { askFor, useAskStore, type AddedFromDock } from '@/store/askStore'
 import { useAuthStore } from '@/store/authStore'
 import { useVoiceQuestionInput } from '@/hooks/student/useVoiceQuestionInput'
 import '@/features/ask/askGuide.css'
+
+/** On the map, what keeps to an edge as Ask comes beside it: where the student is, the tools, the star's card. */
+const KEEP_TO_AN_EDGE = ['[data-starmap-top-where]', '[data-starmap-top-tools]', '[data-star-card]']
+
+/** The docked composer, or the place kept for it while Ask is over the map. */
+const DOCKED = '[data-composer-place], [data-ask-docked] [data-composer]'
 
 /**
  * The planet with Ask on it (#12 points 1 and 6; #13 point 1).
@@ -47,6 +57,9 @@ import '@/features/ask/askGuide.css'
  *   the focus is back in the docked composer.
  * - phone: a sheet rises to 72%; the planet behind it dims and is inert; drag
  *   the sheet down, tap the dim or press Esc to close it.
+ *
+ * Either way it opens out of the docked composer and goes back into it
+ * (`src/motion`); Ask is open until it is there.
  *
  * On a desktop, a star followed from Ask (`AskMakeWayContext`) moves Ask into
  * a 420 panel on the right instead (#660): the map flies to the star in what
@@ -96,23 +109,38 @@ import '@/features/ask/askGuide.css'
  * over the composer without taking the page's own controls from under it:
  * narrowed to the room between the map's "?" and zoom pair, wrapping, and
  * only the examples themselves take a tap (#598).
+ *
+ * In the primary tier (ADR 0009, #903) the docked composer is the three ways to
+ * ask as big buttons (`Composer`'s `choices`), taller than the field: the page
+ * keeps that much clear. "Write" is the press on the field there: it opens the
+ * field with the latest conversations over it, and is what takes the focus
+ * where the field would. While the tier is read the dock is its place alone,
+ * unseen, so one composer is not drawn and then the other.
  */
 export function AskHost({
   children,
   route,
-  subjectId,
+  browsingSubjectId,
 }: {
   children?: ReactNode
   route?: AskRoute
-  /** The planet's subject, for a conversation started from it. */
-  subjectId?: string
+  /**
+   * The galaxy on screen: only what the questions offered on an empty list
+   * are about. A conversation started here is for any subject, not kept to
+   * the galaxy's (stoa-backend#729).
+   */
+  browsingSubjectId?: string
 }) {
   const { t } = useTranslation('chat')
   const wide = useMediaQuery(WIDE_QUERY)
+  const tier = useInterfaceTier()
+  const choices = tier === 'simple'
   const controller = useAskController(route)
   const { open, entry, close } = controller
   const surface = useRef<HTMLElement>(null)
+  const backdrop = useRef<HTMLDivElement>(null)
   const docked = useRef<HTMLDivElement>(null)
+  const cursor = useRef<ComposerCursor | null>(null)
   const wasOpen = useRef(open)
   const layout = wide ? 'panel' : 'sheet'
   const sheet = open && !wide
@@ -125,7 +153,6 @@ export function AskHost({
   // the full-screen sheet is the page itself, so the bar stays usable. Risen
   // over the map on a desktop, Ask is a modal however it was opened (#660).
   const modal = (sheet && entry === 'planet') || rise
-  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const composing = useRef(false)
   useCoverShell(modal)
 
@@ -145,13 +172,16 @@ export function AskHost({
   const examplesLabel = useId()
   const page = useRef<HTMLDivElement>(null)
   const examplesArea = useRef<HTMLDivElement>(null)
-  useClearOfControls(examplesArea, page, offering)
+  // The microphone's bubble over the docked field (#789): the examples wait under it.
+  const [micBubble, setMicBubble] = useState(false)
+  useClearOfControls(examplesArea, page, offering && !micBubble)
   useEffect(() => {
     if (open) endExamples()
   }, [open, endExamples])
   useEffect(() => () => useAskStore.getState().endExamples(), [])
   useEffect(() => {
-    if (offering) docked.current?.querySelector<HTMLElement>('[data-composer-field]')?.focus({ preventScroll: true })
+    const field = offering && docked.current?.querySelector<HTMLTextAreaElement>('[data-composer-field]')
+    if (field) focusFieldAt(field, null, { preventScroll: true })
   }, [offering])
   const onDockedKeyDown = (event: KeyboardEvent) => {
     if (offering && event.key === 'Escape') endExamples()
@@ -159,14 +189,17 @@ export function AskHost({
 
   // Closed again: the focus goes back to where Ask was opened from -- unless
   // closing it sent the student somewhere that took the focus itself (a star's
-  // card, from a card in Ask, #487).
+  // card, from a card in Ask, #487). To the student it is one field, so the
+  // cursor is where it was in Ask's.
   useEffect(() => {
     const lost = !document.activeElement || document.activeElement === document.body
-    if (wasOpen.current && !open && lost) docked.current?.querySelector<HTMLElement>('[data-composer-field]')?.focus()
+    const field = docked.current?.querySelector<HTMLTextAreaElement>('[data-composer-field]')
+    if (wasOpen.current && !open && lost && field) focusFieldAt(field, cursor.current)
     wasOpen.current = open
   }, [open])
 
-  // Opened: the cursor is in Ask's own composer, after what was typed -- and
+  // Opened: the cursor is in Ask's own composer, where it was in the docked one
+  // -- after what was typed, mostly -- and
   // after a picture chosen from the docked +, where the question comes next.
   // Raised again from beside the map (#660), the same: the expand button is
   // gone. Moved beside the map, it is the star's card that takes the focus.
@@ -174,23 +207,65 @@ export function AskHost({
     if (!open || beside) return
     const field = surface.current?.querySelector<HTMLTextAreaElement>('[data-composer-field]')
     if (!field || surface.current?.contains(document.activeElement)) return
-    field.focus()
-    const end = field.value.length
-    field.setSelectionRange?.(end, end)
+    focusFieldAt(field, cursor.current)
   }, [open, layout, beside])
 
   // Full screen (#676): risen, or the sheet from the planet; ended by closing
   // Ask, and by a move beside the map, so it comes back at the normal size.
   const fullScreenOffered = rise || (sheet && entry === 'planet')
-  const fullScreenState = useAskFullScreen({ surface, reset: !open || beside, wide, reducedMotion })
+  const fullScreenState = useAskFullScreen({ reset: !open || beside })
   const fullScreen = fullScreenOffered && fullScreenState.full
   const fullScreenToggle = fullScreenOffered
     ? { on: fullScreen, onToggle: fullScreenState.toggle }
     : undefined
 
-  const onKeyDown = useAskKeyboard(surface, { trap: modal, active: open, onEscape: close })
-  // Dragged down from full screen, the sheet goes back to 72% first.
-  const drag = useSheetDrag(surface, fullScreen ? fullScreenState.leave : close)
+  // On a phone at /ask the sheet is a page: up from the bottom when a link in
+  // the app leads there, simply there from an address, and down again as it is
+  // left, over the page that is there already.
+  const pageSheet = sheet && entry === 'direct'
+  const [followed] = useState(useNavigationType() === 'PUSH')
+  const [fromStart] = useState(open)
+  // Where it stands, or stood last: closed from beside the map, Ask is gone at
+  // once, and a copy of it goes back into the docked composer.
+  const [stoodBeside, setStoodBeside] = useState(beside)
+  if (open && stoodBeside !== beside) setStoodBeside(beside)
+  // Over the map, the student's own ways of closing Ask (the dim, the close
+  // button, Esc, a drag) take it back into the docked composer first.
+  const motion = useMotionSurface({
+    role: wide ? 'surface' : 'sheet',
+    open,
+    surface,
+    origin: pageSheet ? 'bottom' : () => page.current?.querySelector<HTMLElement>(DOCKED) ?? null,
+    // From beside the map it is narrower, and widens on its way to the docked one.
+    anchor: '[data-composer]',
+    // One element in all of its places (#660, #676), so it goes from one to the other.
+    place: fullScreen ? 'full' : beside ? 'beside' : 'over',
+    // A star followed at /ask leads to the map with Ask beside it: another page's Ask, but to the student the same one.
+    passes: route || beside ? 'ask' : undefined,
+    linger: stoodBeside ? 'copy' : false,
+    backdrop: [backdrop, () => document.querySelector<HTMLElement>('[data-top-bar-dim]')],
+    behind: pageSheet ? undefined : page,
+    entrance: entry === 'direct' ? followed : !(beside && fromStart),
+    // Dragged down from full screen, the sheet goes back to 72% first.
+    detent: sheet && fullScreen ? { fraction: ASK_FULL_SCREEN.lowered, onReach: fullScreenState.leave } : undefined,
+    // Gone from /ask meanwhile: closing would leave the page it went to.
+    onClose: (reason) => (reason === 'unmounted' && entry === 'direct' ? undefined : close()),
+  })
+  const { requestClose, seeOut, surfaceRef } = motion
+  const leavePage = useCallback(() => {
+    seeOut()
+    close()
+  }, [seeOut, close])
+  const leave = modal ? requestClose : pageSheet ? leavePage : close
+  const attach = useCallback(
+    (element: HTMLElement | null) => {
+      surfaceRef(element)
+      surface.current = element
+    },
+    [surfaceRef],
+  )
+  const panelController = useMemo(() => ({ ...controller, close: leave }), [controller, leave])
+  const onKeyDown = useAskKeyboard(surface, { trap: modal, active: open, onEscape: leave })
   // A press on the docked field: the latest conversations, and the way to all
   // of them (`AskRecent`). Not on focus alone: the examples (#586) put the
   // cursor there by script, and Tab passes through.
@@ -212,8 +287,16 @@ export function AskHost({
     },
     [dockedField],
   )
+  // The microphone's bubble stands over the field where the latest
+  // conversations and the examples do (#789): one at a time. The microphone
+  // pressed puts the conversations away; while its bubble is up, a press on
+  // the field does not bring them, and the examples wait under it.
+  const onMicBubble = useCallback((shown: boolean) => {
+    setMicBubble(shown)
+    if (shown) setRecentOpen(false)
+  }, [])
   // Gone with Ask open, or with the period paused (the field is shut then).
-  const recentShown = recentOpen && !open && !paused
+  const recentShown = recentOpen && !open && !paused && !micBubble
 
   // An input method (Chinese, Japanese, a dead key for an accent) is still
   // composing while its first characters arrive; opening Ask then would move
@@ -262,7 +345,10 @@ export function AskHost({
   return (
     <AskMakeWayContext.Provider value={makeWay}>
       <div data-ask-host className="relative min-h-0 flex-1 overflow-hidden">
-        <div
+        <MotionRoom
+          id={beside ? 'beside' : 'whole'}
+          back={!open}
+          parts={KEEP_TO_AN_EDGE}
           ref={page}
           data-surface="sky"
           data-ask-page
@@ -275,11 +361,29 @@ export function AskHost({
           // beside the map narrows it (#660); risen, Ask stands over it.
           style={{
             right: beside ? ASK_PANEL.width : 0,
-            '--page-bottom-inset': `${(wide ? DOCKED_COMPOSER.desktop.bottom : DOCKED_COMPOSER.phone.bottom) + COMPOSER.docked.height}px`,
+            // Always a layer of its own on a phone, where it steps back behind the
+            // sheet: becoming one then paints the whole map anew, a 100 ms stall.
+            backfaceVisibility: wide ? undefined : 'hidden',
+            '--page-bottom-inset': `${(wide ? DOCKED_COMPOSER.desktop.bottom : DOCKED_COMPOSER.phone.bottom) + (choices ? COMPOSER.choices : COMPOSER.docked).height}px`,
           } as CSSProperties}
         >
           {children}
-          {!open && (
+          {/* Where the docked composer stands, for Ask to open from and go back to. */}
+          {((modal && !motion.closing) || (!open && tier === 'reading')) && (
+            <ComposerPlace
+              adds
+              choices={choices ? (controller.draft.trim() ? 'writing' : 'choosing') : undefined}
+              className="absolute mx-auto"
+              style={{
+                left: (wide ? ASK_RISE.inset : DOCKED_COMPOSER.phone.inset) + (paused && wide ? reopenRoom : 0),
+                right: (wide ? ASK_RISE.inset : DOCKED_COMPOSER.phone.inset) + (paused ? reopenRoom : 0),
+                bottom: wide ? DOCKED_COMPOSER.desktop.bottom : DOCKED_COMPOSER.phone.bottom,
+                maxWidth: wide ? DOCKED_COMPOSER.desktop.width : undefined,
+              }}
+            />
+          )}
+          {/* Back under Ask while it goes home, so its last frame and the page after it are one picture. */}
+          {(!open || motion.closing) && tier !== 'reading' && (
             <div
               ref={docked}
               data-ask-docked
@@ -309,19 +413,14 @@ export function AskHost({
               }
             >
               <div
-                className={wide ? 'relative col-start-2 min-w-0' : 'relative min-w-0 flex-1'}
+                className={`relative min-w-0 ${wide ? 'col-start-2' : 'flex-1'} ${ASK_RECENT_STAND}`}
                 data-ask-guide={offering || undefined}
                 onKeyDown={onDockedKeyDown}
               >
-                {offering && (
+                {offering && !micBubble && (
                   // Out of the flow, so the dock's box stays the composer's; the
                   // band itself lets taps through to the map, its examples take them.
-                  <div
-                    ref={examplesArea}
-                    data-ask-examples
-                    data-ask-guide-in
-                    className="pointer-events-none absolute inset-x-0 bottom-full mb-2 flex flex-col items-center gap-1.5"
-                  >
+                  <ExamplesBand area={examplesArea}>
                     {/*
                       Murmi beside what the box is for, its paw down at the composer; then the examples.
                       On the sky's glass (as Murmi's bubbles are), so the constellation lines do not
@@ -359,24 +458,18 @@ export function AskHost({
                         </li>
                       ))}
                     </ul>
-                  </div>
+                  </ExamplesBand>
                 )}
-                {recentShown && (
-                  <AskRecent id={recentId} field={dockedField} onSelect={openRecent} onClose={closeRecent} />
-                )}
+                <AskRecent open={recentShown} id={recentId} field={dockedField} onSelect={openRecent} onClose={closeRecent} />
                 {paused && usagePeriod.entitlement && (
-                  // Out of the flow, as the examples are, so the dock's box stays the composer's.
-                  // On a phone its lines rise into the page's bottom-left corner, where the
-                  // star map's help star stands (left 16, 32 wide): starting 44 px in from the
-                  // dock's 12 keeps the notice 8 px clear of it -- the room the zoom pair keeps
-                  // on the right over Ask's way back -- and off the star's taps (#686).
                   <UsagePeriodPausedNotice
                     id={pausedNoticeId}
                     entitlement={usagePeriod.entitlement}
-                    className={`absolute ${wide ? 'left-0' : 'left-11'} right-0 bottom-full m-0 mb-2 text-center text-[13px] text-[color:var(--on-sky-text-body)] [&_a]:text-[color:var(--on-sky-plain)]`}
                   />
                 )}
                 <Composer
+                  choices={choices}
+                  cursor={cursor}
                   disabled={paused}
                   disabledPlaceholder={paused ? t('ask.pausedPlaceholder') : undefined}
                   describedBy={paused ? pausedNoticeId : undefined}
@@ -388,7 +481,7 @@ export function AskHost({
                   onCompositionEnd={onDockedCompositionEnd}
                   onSubmit={(value) => controller.openWithDraft(value)}
                   onFieldClick={() => {
-                    if (!offering) setRecentOpen(true)
+                    if (!offering && !micBubble) setRecentOpen(true)
                   }}
                   onFieldKeyDown={(event) => {
                     if (recentShown) recentFieldKeys(event, recentId, () => setRecentOpen(false))
@@ -399,6 +492,7 @@ export function AskHost({
                   onPhone={offered.phone ? () => handOver({ kind: 'phone' }) : undefined}
                   dictation
                   voice={voice}
+                  onBubbleChange={onMicBubble}
                   label={t('ask.composerLabel')}
                   placeholder={
                     offering
@@ -423,14 +517,15 @@ export function AskHost({
               )}
             </div>
           )}
-        </div>
+        </MotionRoom>
+        {motion.beforePlace}
 
         {modal && (
           <div
+            ref={backdrop}
             data-ask-backdrop
-            data-ask-motion="dim"
             aria-hidden="true"
-            onClick={close}
+            onClick={leave}
             className="absolute inset-0"
             style={{ background: askDim(rise ? ASK_RISE.dim : ASK_SHEET.dim) }}
           />
@@ -442,15 +537,15 @@ export function AskHost({
             // between them keeps the conversation as it is: what is being
             // typed, a picture still going up, where it was scrolled to.
             <section
-              ref={surface}
+              ref={attach}
               role={rise ? 'dialog' : 'complementary'}
               aria-modal={rise || undefined}
               aria-label={t('ask.title')}
               data-ask-surface={rise ? 'rise' : 'panel'}
               data-ask-entry={entry}
               data-ask-conversation={controller.conversationId ?? ''}
-              data-ask-motion={rise ? 'rise' : 'panel'}
               data-ask-full-screen={fullScreen || undefined}
+              {...motion.surfaceProps}
               onKeyDown={onKeyDown}
               data-surface="sky"
               className={
@@ -491,25 +586,27 @@ export function AskHost({
               }
             >
               <AskPanel
-                controller={controller}
+                controller={panelController}
+                cursor={cursor}
                 layout="panel"
-                subjectId={subjectId}
+                browsingSubjectId={browsingSubjectId}
                 onExpand={beside ? expand : undefined}
+                place={fullScreen ? 'full' : beside ? 'beside' : 'over'}
                 fullScreen={fullScreenToggle}
                 column={fullScreen ? ASK_FULL_SCREEN.column : undefined}
               />
             </section>
           ) : (
             <section
-              ref={surface}
+              ref={attach}
               role={modal ? 'dialog' : undefined}
               aria-modal={modal || undefined}
               aria-label={t('ask.title')}
               data-ask-surface="sheet"
               data-ask-entry={entry}
               data-ask-conversation={controller.conversationId ?? ''}
-              data-ask-motion="sheet"
               data-ask-full-screen={fullScreen || undefined}
+              {...motion.surfaceProps}
               onKeyDown={onKeyDown}
               data-surface="sky"
               className="absolute inset-x-0 bottom-0 flex flex-col overflow-hidden border-t border-[color:var(--float-border)] text-ink"
@@ -517,16 +614,10 @@ export function AskHost({
                 background: ASK_SURFACE_BACKGROUND.sheet,
                 height: sheetHeightFor(entry, fullScreen),
                 borderRadius: entry === 'direct' || fullScreen ? 0 : `${ASK_SHEET.radius}px ${ASK_SHEET.radius}px 0 0`,
-                transform: drag.offset ? `translateY(${drag.offset}px)` : undefined,
-                // It springs back from a drag, and eases between 72% and full screen (#676).
-                transition:
-                  drag.dragging || reducedMotion
-                    ? 'none'
-                    : 'transform var(--motion-sheet) var(--ease-standard), height var(--motion-sheet) var(--ease-standard), border-radius var(--motion-sheet) var(--ease-standard)',
               } as CSSProperties}
             >
               {entry === 'planet' && (
-                <div {...drag.handle} className="flex shrink-0 touch-none justify-center pt-2">
+                <div {...motion.dragHandle} data-motion-part="edge" className="flex shrink-0 touch-none justify-center pt-2">
                   <span
                     aria-hidden="true"
                     title={t('ask.grabber')}
@@ -537,10 +628,12 @@ export function AskHost({
               )}
               <div className="min-h-0 flex-1">
                 <AskPanel
-                  controller={controller}
+                  controller={panelController}
+                  cursor={cursor}
                   layout="sheet"
-                  subjectId={subjectId}
-                  headerHandle={entry === 'planet' ? drag.handle : undefined}
+                  browsingSubjectId={browsingSubjectId}
+                  headerHandle={entry === 'planet' ? motion.dragHandle : undefined}
+                  place={fullScreen ? 'full' : 'over'}
                   fullScreen={fullScreenToggle}
                 />
               </div>
@@ -548,5 +641,22 @@ export function AskHost({
           ))}
       </div>
     </AskMakeWayContext.Provider>
+  )
+}
+
+/** The band of examples: it comes out of the composer it stands over, and goes back into it. */
+function ExamplesBand({ area, children }: { area: RefObject<HTMLDivElement | null>; children: ReactNode }) {
+  const { surfaceRef } = useTravellingSurface({ role: 'companion', linger: 'copy', from: () => document.querySelector('[data-ask-docked] [data-composer]') })
+  const attach = useCallback(
+    (element: HTMLDivElement | null) => {
+      area.current = element
+      surfaceRef(element)
+    },
+    [area, surfaceRef],
+  )
+  return (
+    <div ref={attach} data-ask-examples className="pointer-events-none absolute inset-x-0 bottom-full mb-2 flex flex-col items-center gap-1.5">
+      {children}
+    </div>
   )
 }

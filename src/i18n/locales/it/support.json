@@ -99,8 +99,12 @@
             "description": "Indica la tua classe nel profilo, così STOA spiega al livello giusto."
           },
           {
-            "title": "Impara sulla mappa stellare",
-            "description": "La mappa stellare mostra tutte le tue materie. Scegli una stella, svolgi le lezioni del suo capitolo e si accende."
+            "title": "La tua galassia",
+            "description": "La tua home è la tua galassia. Scegli una delle tue materie per aprirla."
+          },
+          {
+            "title": "Pianeti e stelle",
+            "description": "Ogni materia ha i suoi pianeti e ogni pianeta ha le sue isole. Svolgi le lezioni di un’isola e la sua stella si accende. Accendi tutte le stelle di un pianeta per aggiungerlo alla tua collezione."
           },
           {
             "title": "Fai le tue domande",

@@ -197,10 +197,10 @@ describe('the Canvas 2D renderer: sprites for the focus, tiles for the rest', ()
     expect(renderer.stats.frames).toBeGreaterThan(100)
     expect(renderer.stats.tilePaints).toBe(nebulaCount)
 
-    // Ready → waiting keeps the lit fraction but changes the tile's actual dots.
+    // Ready → in progress keeps the lit fraction but changes the tile's actual dots.
+    // 卡 140：先修不再锁星，ready → waiting 已不改画法，换成 ready → in_progress。
     const ready = map500.stars.find((s) => s.state === 'ready' && s.unlitPrerequisiteIds.length === 0)!
-    const waitingOn = map500.stars.find((s) => s.state !== 'lit' && s !== ready)!.unitId
-    const shuffled: StarMap = { ...map500, stars: map500.stars.map((s) => (s === ready ? { ...s, unlitPrerequisiteIds: [waitingOn] } : s)) }
+    const shuffled: StarMap = { ...map500, stars: map500.stars.map((s) => (s === ready ? { ...s, state: 'in_progress' as const } : s)) }
     engine.setData(shuffled, { layer: 'map' })
     clock.advance(20)
     expect(renderer.stats.tilePaints).toBe(nebulaCount + 1)

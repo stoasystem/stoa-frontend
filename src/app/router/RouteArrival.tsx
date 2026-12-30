@@ -81,6 +81,27 @@ function takeFocus(target: HTMLElement) {
   return false
 }
 
+/**
+ * For a page that arrives as a skeleton: the arrival could only put focus on
+ * its <main>. Once what was `loading` is drawn, focus goes on to the heading,
+ * if it is still where the arrival left it.
+ */
+export function useHeadingAfterLoading(loading: boolean) {
+  const waited = useRef(loading)
+  useEffect(() => {
+    if (loading) {
+      waited.current = true
+      return
+    }
+    if (!waited.current) return
+    waited.current = false
+    const main = document.activeElement
+    if (!main?.matches('main[data-route-focus]')) return
+    const heading = main.querySelector('h1')
+    if (heading) takeFocus(heading)
+  }, [loading])
+}
+
 /** The page's heading, any heading, or its <main>: inside the pages, never a portal or a dev panel. */
 function arrivalTargets(root: HTMLElement | null): HTMLElement[] {
   if (!root) return []

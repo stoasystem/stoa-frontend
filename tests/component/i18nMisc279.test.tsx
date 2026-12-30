@@ -71,10 +71,10 @@ describe('a status the locales do not know', () => {
 
 describe('counted sentences', () => {
   const cases: Record<(typeof LANGUAGES)[number], { saved: [string, string]; signals: [string, string] }> = {
-    en: { saved: ['Saved: 1 case a week.', 'Saved: 3 cases a week.'], signals: ['1 signal', '3 signals'] },
-    de: { saved: ['Gespeichert: 1 Fall pro Woche.', 'Gespeichert: 3 Fälle pro Woche.'], signals: ['1 Signal', '3 Signale'] },
-    fr: { saved: ['Enregistré : 1 cas par semaine.', 'Enregistré : 3 cas par semaine.'], signals: ['1 signal', '3 signaux'] },
-    it: { saved: ['Salvato: 1 caso a settimana.', 'Salvato: 3 casi a settimana.'], signals: ['1 segnale', '3 segnali'] },
+    en: { saved: ['Saved: 1 case a week.', 'Saved: 3 cases a week.'], signals: ['Came up once', 'Came up 3 times'] },
+    de: { saved: ['Gespeichert: 1 Fall pro Woche.', 'Gespeichert: 3 Fälle pro Woche.'], signals: ['1-mal aufgefallen', '3-mal aufgefallen'] },
+    fr: { saved: ['Enregistré : 1 cas par semaine.', 'Enregistré : 3 cas par semaine.'], signals: ['Apparu 1 fois', 'Apparu 3 fois'] },
+    it: { saved: ['Salvato: 1 caso a settimana.', 'Salvato: 3 casi a settimana.'], signals: ['Emerso 1 volta', 'Emerso 3 volte'] },
   }
   for (const language of LANGUAGES) {
     it(`agree with the count in ${language}`, () => {

@@ -1,14 +1,16 @@
 /*
- * "About you" (#591, `useAboutYou`): one screen before a student's first
- * landing, over the map. Murmi and a title, then the year group from the
+ * "About you" (#591, `useAboutYou`): one card on the home, before the galaxy
+ * is shown (`HomeFirstRun`). Murmi and a title, then the year group from the
  * backend's list (`ChoiceSelect`, the same dropdown as on /me), and the
  * subjects school is on this term, ticked from the sky's galaxies -- the ones
- * the profile already names, else the ones the student takes. "Done" saves
- * both; "Later" (or Escape) goes on to the map, the start then the very first
- * star. The card says no more than that (#644: the line on why it asks and
- * the note under the buttons made it too busy).
+ * the profile already names, else the ones the student takes. With two ticked
+ * or more, one more row: which one to start with (it took the place of plan
+ * B's separate question), saved as the first of the subjects. "Done" saves;
+ * "Later" (or Escape) goes on, the start then the first subject taken. The
+ * card says no more than that (#644: the line on why it asks and the note
+ * under the buttons made it too busy).
  *
- * Not a modal, as plan B's question is not: the map behind it still moves.
+ * Not a modal: nothing behind it is shut off.
  * The year group takes the focus when it opens. A save that fails says so
  * under the buttons and leaves both ways open.
  */
@@ -20,6 +22,7 @@ import { Murmi } from '@/components/brand/Murmi'
 import type { Galaxy } from '@/features/starmap/model/starMap'
 import { CARD_BAND, CARD_FRAME } from '@/features/starmap/onboarding/cardBand'
 import type { AboutYouAnswer } from '@/features/starmap/onboarding/useAboutYou'
+import { useTravellingSurface } from '@/motion'
 import type { ProfileChoice } from '@/types/student'
 
 export type AboutYouProps = {
@@ -61,6 +64,7 @@ export function AboutYou({ grades, galaxies, ticked, saving, failed, onSave, onL
   const { t } = useTranslation('starmap')
   const titleId = useId()
   const gradeRef = useRef<HTMLSelectElement>(null)
+  const { surfaceRef } = useTravellingSurface({ role: 'companion', linger: 'copy', from: () => null })
   useEffect(() => {
     gradeRef.current?.focus({ preventScroll: true })
   }, [])
@@ -72,6 +76,14 @@ export function AboutYou({ grades, galaxies, ticked, saving, failed, onSave, onL
     return (named.length > 0 ? named : galaxies.filter((galaxy) => galaxy.enrolled)).map((galaxy) => galaxy.subjectId)
   })
 
+  // "Which one do you want to start with?": asked once two subjects or more are ticked, the first
+  // ticked (in the sky's order) chosen to begin with. Saved first among the subjects: the home points
+  // to it (`startSubjectOf`).
+  const startName = useId()
+  const [start, setStart] = useState<string | null>(null)
+  const tickedInOrder = galaxies.filter((galaxy) => subjects.includes(galaxy.subjectId))
+  const startWith = start !== null && subjects.includes(start) ? start : (tickedInOrder[0]?.subjectId ?? null)
+
   function submit(event: FormEvent) {
     event.preventDefault()
     if (saving) return
@@ -80,7 +92,8 @@ export function AboutYou({ grades, galaxies, ticked, saving, failed, onSave, onL
       gradeRef.current?.focus()
       return
     }
-    onSave({ grade, subjects })
+    const first = tickedInOrder.length > 1 ? startWith : null
+    onSave({ grade, subjects: first ? [first, ...subjects.filter((id) => id !== first)] : subjects })
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -94,10 +107,11 @@ export function AboutYou({ grades, galaxies, ticked, saving, failed, onSave, onL
     <div data-about-you className={CARD_FRAME}>
       <div className={CARD_BAND}>
         <section
+          ref={surfaceRef}
           data-starmap-overlay
           aria-labelledby={titleId}
           onKeyDown={onKeyDown}
-          className="starmap-first-landing pointer-events-auto max-h-full w-[min(400px,100%)] overflow-y-auto overscroll-contain starmap-flat-bubble px-5 py-4 text-on-sky"
+          className="pointer-events-auto max-h-full w-[min(400px,100%)] overflow-y-auto overscroll-contain starmap-flat-bubble px-5 py-4 text-on-sky"
           data-shown
         >
           <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
@@ -148,13 +162,40 @@ export function AboutYou({ grades, galaxies, ticked, saving, failed, onSave, onL
                 </ul>
               </fieldset>
             )}
+            {tickedInOrder.length > 1 && (
+              <fieldset data-start-with className="m-0 min-w-0 border-0 p-0">
+                <legend className="mb-2 p-0 text-[14px] leading-snug text-[color:var(--on-sky-text-body)]">{t('aboutYou.startWith')}</legend>
+                <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+                  {tickedInOrder.map((galaxy) => {
+                    const checked = galaxy.subjectId === startWith
+                    return (
+                      <li key={galaxy.subjectId}>
+                        <label data-start-subject={galaxy.subjectId} data-checked={checked || undefined} className={CHIP}>
+                          {/* One choice of the ticked subjects: a radio over the whole pill, as the chips above. */}
+                          <input
+                            type="radio"
+                            name={startName}
+                            value={galaxy.subjectId}
+                            className="absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-full opacity-0"
+                            checked={checked}
+                            onChange={() => setStart(galaxy.subjectId)}
+                          />
+                          <ChipMark checked={checked} />
+                          {galaxy.name}
+                        </label>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </fieldset>
+            )}
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 {/* White and flat (#644): still the sky's one filled button, without the press edge that sat heavy on the card. */}
                 <Button type="submit" variant="onSky" size="regular" aria-disabled={saving || undefined}>
                   {saving ? t('aboutYou.saving') : t('aboutYou.done')}
                 </Button>
-                <Button type="button" variant="onSkyPlain" size="small" onClick={onLater}>
+                <Button type="button" variant="onSkyPlain" size="small" reach onClick={onLater}>
                   {t('aboutYou.later')}
                 </Button>
               </div>

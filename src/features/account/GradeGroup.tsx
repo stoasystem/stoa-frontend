@@ -93,7 +93,8 @@ export function GradeGroup() {
               }}
             />
             <div className="flex flex-wrap items-center gap-4">
-              <Button type="submit" disabled={!profile.data || unchanged || save.isPending}>
+              {/* The student's /me is on the sky: its filled button is the gold one (#990). */}
+              <Button type="submit" variant="onSky" disabled={!profile.data || unchanged || save.isPending}>
                 {save.isPending ? t('actions.saving') : t('me.grade.save')}
               </Button>
               {/* Always mounted, only its text changes: a live region added

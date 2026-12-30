@@ -1,16 +1,19 @@
 /*
- * 卡 137 上线后修复：外壳的级别跟画布走；公告卡里写怎么换学科。
+ * 卡 137 上线后修复：外壳的级别跟画布走。（公告卡已随新手引导删除。）
  */
 import { act, fireEvent, render } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { StarMapView } from '@/features/starmap/components/StarMapView'
-import { ClusterHintBubble } from '@/features/starmap/onboarding/ClusterHint'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
+import type { LayerTarget } from '@/features/starmap/view/layers'
 import i18n from '@/i18n'
+import de from '@/i18n/locales/de/starmap.json'
 import en from '@/i18n/locales/en/starmap.json'
+import fr from '@/i18n/locales/fr/starmap.json'
+import it_ from '@/i18n/locales/it/starmap.json'
 import { fakeClock, recordingRenderer } from './starmapHarness'
 
 afterEach(() => {
@@ -18,26 +21,28 @@ afterEach(() => {
 })
 
 describe('外壳的级别', () => {
-  it('全景上滚轮放大进第 2 级以上：外壳换成画布对准的星座，页头、级别与学习顺序条都在，换学科的两侧按钮收起', () => {
+  it.each(['math', 'german'])('全景上滚轮放大进第 2 级：打开画布对准的那座星座，落到它的地面（#859），只打开一次（%s）', (subjectId) => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
       x: 0, y: 0, left: 0, top: 0, width: 1440, height: 900, right: 1440, bottom: 900, toJSON: () => ({}),
     } as DOMRect)
     const clock = fakeClock()
-    const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
-    const view = render(
+    const map = projectStarMap(demoKnowledgeMap(1000), { subjectId, language: 'en' })
+    const opened = vi.fn()
+    const page = (target: LayerTarget) => (
       <I18nextProvider i18n={i18n}>
         <MemoryRouter>
           <div data-surface="sky" className="flex">
-            <StarMapView map={map} target={{ layer: 'map' }} onNavigate={vi.fn()} scheduler={clock} createRendererFor={() => recordingRenderer()} />
+            <StarMapView map={map} target={target} onNavigate={vi.fn()} onOpenCluster={opened} scheduler={clock} createRendererFor={() => recordingRenderer()} />
           </div>
         </MemoryRouter>
-      </I18nextProvider>,
+      </I18nextProvider>
     )
+    const view = render(page({ layer: 'map' }))
     act(() => {
       for (let i = 0; i < 20; i += 1) clock.advance(50)
     })
     const root = view.container
-    expect(root.querySelector('[data-zoom-level]')).toBeNull()
+    expect(root.querySelector('[data-starmap-zoom]')).not.toBeNull()
     expect(root.querySelector('[data-region-heading]')).toBeNull()
     expect(root.querySelector('[data-subject-heading]')).not.toBeNull()
     const stage = root.querySelector<HTMLElement>('[data-starmap-stage]')!
@@ -48,37 +53,24 @@ describe('外壳的级别', () => {
     act(() => {
       for (let i = 0; i < 40; i += 1) clock.advance(100)
     })
-    const level = root.querySelector('[data-zoom-level]')
-    expect(level).not.toBeNull()
-    expect(Number(level!.getAttribute('data-zoom-level'))).toBeGreaterThanOrEqual(2)
+    expect(opened).toHaveBeenCalledTimes(1)
+    const nebulaId = opened.mock.calls[0][0] as string
+    // 页面换了地址：地面、星座的页头都在，没有换星座的导航（#859），缩放按钮收起（#873），也没有「回到整座」。
+    view.rerender(page({ layer: 'nebula', nebulaId }))
+    act(() => clock.advance(100))
+    expect(root.querySelector(`[data-region-surface="${nebulaId}"]`)).not.toBeNull()
     expect(root.querySelector('[data-region-heading]')).not.toBeNull()
-    expect(root.querySelector('[data-learning-order]')).not.toBeNull()
-    expect(root.querySelector('[data-subject-heading]')).toBeNull()
-    expect(root.querySelector('[data-subject-edges]')).toBeNull()
+    expect(root.querySelector('[data-constellation-nav]')).toBeNull()
+    for (const gone of ['[data-starmap-zoom]', '[data-starmap-whole]', '[data-subject-heading]', '[data-subject-edges]']) expect(root.querySelector(`${gone}:not([data-motion-copy] *)`)).toBeNull()
+    // 地面上滚轮只滚地面，不缩放画布、不再打开别的。
+    fireEvent.wheel(stage, { deltaY: -240, clientX: 720, clientY: 450 })
+    act(() => clock.advance(500))
+    expect(opened).toHaveBeenCalledTimes(1)
   })
-})
 
-describe('公告卡', () => {
-  it('讲滚轮、双指放大与点星座进近景，不再讲学习路线；有别的学科时，怎么换写在卡里', () => {
-    for (const body of [en.clusterGuide.hintBody, en.clusterGuide.hintBodyChanged]) {
-      expect(body).not.toMatch(/route/i)
-      expect(body).toMatch(/scroll wheel|two fingers/)
-    }
-    const view = render(
-      <I18nextProvider i18n={i18n}>
-        <ClusterHintBubble clusterId="algebra" changed onDismiss={vi.fn()} subjectHint />
-      </I18nextProvider>,
-    )
-    const aside = view.container.querySelector<HTMLElement>('[data-cluster-hint] aside')!
-    const subjects = aside.querySelector<HTMLElement>('[data-hint-subjects]')
-    expect(subjects).not.toBeNull()
-    expect(subjects!.textContent).toContain(en.shell137.keysHint)
-    expect(subjects!.textContent).toContain(en.shell137.swipeHint)
-    const alone = render(
-      <I18nextProvider i18n={i18n}>
-        <ClusterHintBubble clusterId="algebra" changed onDismiss={vi.fn()} />
-      </I18nextProvider>,
-    )
-    expect(alone.container.querySelector('[data-hint-subjects]')).toBeNull()
+  it('「回到整座」四种语言都有自己的名字', () => {
+    const names = [de, en, fr, it_].map((locale) => locale.zoom.whole)
+    expect(new Set(names).size).toBe(4)
+    for (const name of names) expect(name.trim()).not.toBe('')
   })
 })

@@ -40,7 +40,7 @@ test('a student whose own period is over reads that it ended and where to renew'
   await signInAsStudent(page)
 
   const banner = page.getByRole('complementary', { name: 'Usage period' })
-  await expect(banner).toContainText('Your usage period ended on')
+  await expect(banner).toContainText('Your usage period has ended: asking questions and asking a teacher are paused.')
   await expect(banner).toContainText('To renew it, contact STOA: info@stoaedu.ch')
 })
 

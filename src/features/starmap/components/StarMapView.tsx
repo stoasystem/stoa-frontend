@@ -24,43 +24,59 @@
  * direction (`view/keyboardOrder.ts`).
  *
  * What the glyphs mean and how to move (#141 B7, E5): a small pale-gold star
- * button opens them in a dialog (#146, #643). Since card 136 it stands in one
- * status strip, top right, with the streak, what is due and the zoom; the
- * top left is the trail back (galaxy, subject, nebula), and the subjects are
- * planets beside the strip.
+ * button opens them in a dialog (#146, #643). Since card 136's follow-ups it
+ * stands bottom left, the zoom pair's mirror, and no key stays on the map; the
+ * status strip top right keeps the streak and what is due, the top left is the
+ * trail back (galaxy, subject, nebula), and the subjects are planets beside it.
  *
  * The zoom is continuous (#134): the wheel and trackpad scroll by how far
- * they scroll, the + / - keys and the strip's folded buttons by ×1.5, a pinch
- * and a double tap in the engine. The route follows what is chosen, never the zoom.
+ * they scroll, the + / - keys and the overview's bottom right buttons by ×1.5, a pinch
+ * and a double tap in the engine. In a constellation (#873) there are no zoom
+ * buttons: once zoomed in past the whole of it, one button goes back to it.
+ * The route follows what is chosen, never the zoom.
+ *
+ * A constellation opened (levels 2 and 3) is not the canvas come closer but
+ * the ground of its planet (#859, `regionSurface/RegionSurface.tsx`), laid
+ * over it. The canvas rests on the whole view underneath, so the way out finds
+ * the map as it was; zoomed in on a constellation, that one's ground opens.
+ * The first time in from the map it is landed on (`landing`), and the star's
+ * card and Murmi's bubbles wait for that.
+ * Only a sky without constellations (a fixture's, a bench's) still comes closer
+ * on the canvas.
  */
 import * as Dialog from '@radix-ui/react-dialog'
-import { ArrowUp, ChevronLeft, Diff, Minus, Plus, RotateCcw, X } from 'lucide-react'
-import { useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { ArrowUp, ChevronLeft, Flame, GalleryHorizontal, Minimize2, Minus, Plus, RotateCcw, Sparkles, X } from 'lucide-react'
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { useTranslation, type UseTranslationResponse } from 'react-i18next'
-import { Link, useLocation } from 'react-router-dom'
+import { createPortal } from 'react-dom'
+import { Link, useLocation, type To } from 'react-router-dom'
+import { TOUCH_REACH } from '@/components/base/Button'
 import { formattingLocale } from '@/i18n/languages'
+import { useTopBarSlot } from '@/layouts/topBarSlot'
 import { Fraction } from '@/components/common/Numerals'
-import { subjectRegionProgress } from '@/features/starmap/constellation/regions'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
-import { PlanetSwitcher, subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
+import { SubjectFold, subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import { STAR_CARD_PLACE, StarCard } from '@/features/starmap/components/StarCard'
 import { ConstellationIndex } from '@/features/starmap/components/ConstellationIndex'
 import { ConstellationSearch, FIND_BUTTON } from '@/features/starmap/components/ConstellationSearch'
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { StarSheet } from '@/features/starmap/components/StarSheet'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
-import { LearningOrder, RegionHeading, RegionPorts, regionMembers, regionProgressOf, withoutStar, ZoomLevelControl, type ZoomLevel } from '@/features/starmap/components/RegionShell'
+import { nextStarOf, progressInOrder } from '@/features/starmap/constellation/regions'
+import { ConstellationNav } from '@/features/starmap/components/ConstellationNav'
+import { RegionHeading, regionMembers, withoutStar, type ZoomLevel } from '@/features/starmap/components/RegionShell'
 import { subjectStepOf, useSubjectArrows, useSubjectStep } from '@/features/starmap/components/SubjectStep'
 import { Carousel } from '@/features/starmap/components/CarouselCard'
+import { ConstellationTree, type TreeMoments } from '@/features/starmap/components/ConstellationTree'
+import { withWholeSky } from '@/features/starmap/junior/wholeSky'
 import { nebulaLabel, starLabel } from '@/features/starmap/components/labels'
 import { chainSteps } from '@/features/starmap/model/missingStars'
 import { nebulaLinks } from '@/features/starmap/model/links'
 import { animationFrameScheduler, StarMapEngine, type CarouselState, type FoundPath, type FrameScheduler, type NebulaDiscOnScreen, type StarOnScreen, type VisibleStar, type ZoomState } from '@/features/starmap/engine/starMapEngine'
-import { LEARNING_STATES, nebulaCounts, orderedNebulae, orderedStars, subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
+import { LEARNING_STATES, nebulaCounts, orderedNebulae, orderedStars, shortNameOf, subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
-import { ZoomHintText, zoomHintLine, type ZoomGuide } from '@/features/starmap/onboarding/ZoomHint'
 import { createRenderer } from '@/features/starmap/render/createRenderer'
-import { canvasText } from '@/features/starmap/render/constellations'
+import { canvasText, horizonReach, horizonReachAt } from '@/features/starmap/render/constellations'
 import { GALAXY_NAME_INK } from '@/features/starmap/render/galaxyNames'
 import { STAR_INK } from '@/features/starmap/render/glyph'
 import { LINK_INK } from '@/features/starmap/render/links'
@@ -68,8 +84,14 @@ import type { StarMapRenderer, StarMapTheme } from '@/features/starmap/render/ty
 import type { ClusterPanels } from '@/features/starmap/view/camera'
 import { nebulaDiscs } from '@/features/starmap/view/geometry'
 import { arrowDirection, courseNebulae, nearestInDirection } from '@/features/starmap/view/keyboardOrder'
-import { isWide, nebulaFocusSpot, NEBULA_FOCUS_HEIGHT, outerTarget, pathForTarget, sheetBand, starHintSpot, starLinkSize, type LayerTarget, type StarCardFocus } from '@/features/starmap/view/layers'
-import { bubbleKeepout, CAROUSEL, carouselSlot, CHOICE, SHEET, ZOOM } from '@/features/starmap/view/semanticZoom'
+import { setLiveMap } from '@/features/starmap/liveMap'
+import { hasGround } from '@/features/starmap/regionSurface/regionPlaces'
+import { RegionSurface, type RegionSurfaceHandle } from '@/features/starmap/regionSurface/RegionSurface'
+import { SurfaceLegend } from '@/features/starmap/regionSurface/SurfaceLegend'
+import { groundLayout, groundReserve } from '@/features/starmap/regionSurface/groundReserve'
+import { MotionAside, MotionGlide, MotionSwap, orderOf, settledBox, useRoomMark, type RoomMark } from '@/motion'
+import { compactRoutes, isWide, nebulaFocusSpot, NEBULA_FOCUS_HEIGHT, outerTarget, pathForTarget, sheetBand, starHintSpot, starLinkSize, type LayerTarget, type StarCardFocus } from '@/features/starmap/view/layers'
+import { bubbleKeepout, CAROUSEL, carouselSlot, CHOICE, CLUSTER_FRAME, SHEET, ZOOM } from '@/features/starmap/view/semanticZoom'
 import { ringNeighbour, SKY_WRAP } from '@/features/starmap/view/sky'
 import { cn } from '@/lib/utils'
 import '@/features/starmap/starmap.css'
@@ -87,7 +109,7 @@ const THEME_FALLBACK: StarMapTheme = {
 }
 
 /** The sky tokens as the canvas needs them, read where `data-surface="sky"` defines them. */
-function readTheme(element: Element): StarMapTheme {
+export function readTheme(element: Element): StarMapTheme {
   const style = getComputedStyle(element)
   const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback
   return {
@@ -98,6 +120,7 @@ function readTheme(element: Element): StarMapTheme {
     text: read('--on-sky-text', THEME_FALLBACK.text),
     textBody: read('--on-sky-text-body', THEME_FALLBACK.textBody),
     textCaption: read('--on-sky-text-caption', THEME_FALLBACK.textCaption),
+    textMuted: read('--on-sky-text-muted', THEME_FALLBACK.textCaption),
     fontFamily: read('--font-system', THEME_FALLBACK.fontFamily),
     galaxyName: read('--starmap-galaxy-name', GALAXY_NAME_INK),
     rim: read('--starmap-rim', STAR_INK.rim),
@@ -123,6 +146,8 @@ export type StarMapViewProps = {
   marked?: string | null
   /** The cluster a newcomer's first landing points at (#769): ringed while Murmi's bubble is up; null or absent: none. */
   markCluster?: string | null
+  /** A bubble stands beside a star of the carousel: the constellation tree, which would cover both, steps aside. */
+  treeAside?: boolean
   /** Go to another layer's route. */
   onNavigate: (target: LayerTarget) => void
   /** Where a choice made on the map lands, asked before its flight takes off (#145 C6: a star waiting for its lighting, its nebula seen whole). */
@@ -143,19 +168,12 @@ export type StarMapViewProps = {
    * and stars are chosen as before. Absent, the map flies in at every zoom.
    */
   onOpenCluster?: (clusterId: string, unitId?: string) => void
-  /**
-   * The zoom hint's lines still to give (#756), or null / absent for none: the
-   * map says the one that fits its zoom beside the zoom buttons.
-   */
-  guide?: ZoomGuide | null
-  /** A nebula entered by its own link (the keyboard's way in, a router link rather than `onNavigate`): for the zoom hint (#756). */
-  onEnterNebula?: (nebulaId: string) => void
-  /** In the status strip, before the help and zoom (card 136): the review reminder, told whether the stage is wide. */
+  /** In the status strip, after the streak and the score (card 136): the review reminder, told whether the stage is wide. */
   status?: (wide: boolean) => ReactNode
   /** "Show the tips again" in the help star's dialog: forgets this account's one-time tips. The dialog closes after it. */
   onReplayTips?: () => void
-  /** Drawn above the canvas, below the controls: the lighting layer (#51), told where a star -- or, by its id, a nebula -- is drawn. */
-  overlay?: (locate: (unitId: string) => StarOnScreen | null, watch: (listener: () => void) => () => void) => ReactNode
+  /** Drawn above the canvas, below the controls: the lighting layer (#51), told where a star -- or, by its id, a nebula -- is drawn, and the way to have a star light up in its place (the engine's `ignite`). With the constellation tree over the canvas (`treeUp`), a star's place is its planet's there. */
+  overlay?: (locate: (unitId: string) => StarOnScreen | null, watch: (listener: () => void) => () => void, ignite: (unitId: string, at: number | null) => void, treeUp: boolean) => ReactNode
   /** 卡 137：非空时镜头飞到这个星座区的第 2 级。 */
   focusRegionId?: string | null
   /** 卡 137：缩放级别变了（1 全景、2 星座、3 细看）。 */
@@ -172,6 +190,21 @@ export type StarMapViewProps = {
   onJump?: (target: JumpTarget) => void
   /** 卡 138 A：转盘转到这个星座区（onJump 的落点）；at 变了就再转一次。 */
   turnTo?: { regionId: string; at: number } | null
+  /** The constellation of a star waiting for its lighting moment: the carousel stands on it, unless `turnTo` asks for another. */
+  waitingRegionId?: string | null
+  /** The constellation tree picks this one, come over from another subject (#868). */
+  treePick?: { id: string | null; at: number } | null
+  onTreePicked?: () => void
+  /** From the tree to a constellation or horizon chapter of another subject. */
+  onTreeAcross?: (subjectId: string, id?: string) => void
+  /** Which constellation is picked on the tree, its card open. */
+  onTreePickChange?: (id: string | null) => void
+  /** Murmi's guide is up (#787): nothing opens by itself. `tree`: it talks about the tree, which is shown; `room`: what its bubble takes of a phone's constellation. */
+  guided?: { tree: boolean; room?: GuideRoom | null } | null
+  /** The guide's stages, in the help star's panel; `close` shuts it. */
+  guideMenu?: (close: () => void) => ReactNode
+  /** The primary tier's way back to its path of five (#904), in place of the way to the galaxy while the whole subject is in view. */
+  pathBack?: { to: To; onClick: (event: MouseEvent) => void }
 }
 
 /**
@@ -187,11 +220,12 @@ export function canvasPixelRatio(): number {
 
 /**
  * The bands the page keeps over the canvas for its own controls, CSS px: the
- * trail, the planets and the status strip above; the zoom hint's line and
- * Ask's docked composer below. The whole map fits between them.
+ * trail, the planets and the status strip above; Ask's docked composer
+ * below. The whole map fits between them.
  *
- * Below: 110 on a wide stage and 68 on a phone, kept from when the help star
- * and the zoom pair stood there (#643); the zoom hint's line still does.
+ * Below: 110 on a wide stage and 68 on a phone, kept from #643; the help star
+ * (bottom left, 48 tall) and the zoom pair (bottom right, 92, in its 48 px
+ * lane) stand there again since card 136's follow-ups.
  *
  * Above, on a wide stage: 76, or 12 px under the top as drawn (`topLine`, its
  * bottom measured from the stage's top, `--starmap-top-line`) when that is
@@ -207,24 +241,191 @@ export function controlBands(wide: boolean, bottomInset = 0, demo = false, topLi
 }
 
 /**
- * 卡 139：星座近景的侧栏、星卡与底部输入框占的地方，交给画布取景（`clusterRoom`）。
- * 宽度来自样式变量 --starmap-port-width、--starmap-card-width 与 --space-24，和面板本身同一套。
+ * 卡 139：星座近景的星卡与底部输入框占的地方，交给画布取景（`clusterRoom`）。
+ * 宽度来自样式变量 --starmap-card-width，和星卡本身同一套。第 2 级两侧原有的侧栏已去掉（卡 139 补），星座用满宽。
  */
-export function clusterPanels(wide: boolean, width: number, bottomInset: number, style: Pick<CSSStyleDeclaration, 'getPropertyValue'>): ClusterPanels {
+export function clusterPanels(wide: boolean, bottomInset: number, style: Pick<CSSStyleDeclaration, 'getPropertyValue'>): ClusterPanels {
   const px = (name: string) => parseFloat(style.getPropertyValue(name)) || 0
-  const port = wide && width >= PORTS_MIN_WIDTH ? px('--space-24') + px('--starmap-port-width') : 0
   const card = wide ? STAR_CARD_PLACE.right + px('--starmap-card-width') : 0
-  return { port: Math.round(port), card: Math.round(card), inset: Math.round(bottomInset) }
+  return { card: Math.round(card), inset: Math.round(bottomInset) }
 }
+
+/**
+ * #873：手机第 2 级的路线占满页头与底部之间，两边都从画出来的量：页头连同「先学」胶囊的下沿，
+ * 星座导航与它上面那枚帮助钮的上沿（`ClusterPanels.head`、`nav`）。还没排版（jsdom、页头还是第 1 级的）时不给。
+ * 舞台很矮（手机横放）时页头底下没有地方：给出页头旁边、第一行控件与导航之间的那一块（`aside`），宽屏的布局也一样。
+ */
+export function zoneBand(stage: HTMLElement, wide: boolean, headBottom: number): Pick<ClusterPanels, 'head' | 'nav' | 'aside'> {
+  const origin = stage.getBoundingClientRect()
+  const nav = stage.querySelector('[data-constellation-nav]')?.getBoundingClientRect()
+  // 左边：宽屏是路径，手机是星座页头；右边：宽屏是右上那一叠，手机到画布边。
+  const boxes = (selector: string) => [...stage.querySelectorAll(selector)].map(settledBox).filter((box): box is DOMRect => box !== null && box.width > 0 && box.height > 0)
+  const before = boxes(wide ? '[data-starmap-top-where] [data-starmap-where]' : '[data-starmap-phone-top] [data-region-heading]')
+  const after = wide ? boxes('[data-starmap-top-tools] > *') : []
+  if (origin.height < CLUSTER_FRAME.aside.belowPx && nav && nav.height > 0 && before.length > 0) {
+    const left = Math.max(...before.map((box) => box.right)) - origin.left
+    const right = Math.min(origin.right, ...after.map((box) => box.left)) - origin.left
+    return { aside: { left: Math.round(left), right: Math.round(right), top: 0, bottom: Math.round(nav.top - origin.top) } }
+  }
+  if (wide) return {}
+  const head = headBottom > 0 && before.length > 0 ? headBottom : undefined
+  if (!nav) return { head }
+  if (nav.height === 0) return { head }
+  // 帮助圆钮停在导航上方；星卡收起时它还在往下落，所以按停稳的位置算，不量它这一刻在哪。
+  // 矮的竖屏上它在右上角（`helpUp`），不占底下。
+  const help = Math.max(0, ...boxes('[data-starmap-help-corner]:not([data-help-up])').map((box) => box.height + ZOOM_FLOOR_GAP))
+  return { head, nav: Math.ceil(origin.bottom - nav.top + help) }
+}
+
+/** Where Murmi's guide bubble is docked in a phone's constellation (#787), and how tall it is. */
+export type GuideRoom = { at: 'header' | 'composer' | 'sheet' | 'help'; height: number }
+
+/**
+ * #787：引导气泡算页头或底部控件的一份。给出它留下的上沿（从舞台顶量）与下沿（从舞台底量），和它自己占的那一条。
+ */
+export function guideBand(stage: HTMLElement, room: GuideRoom, bottomInset: number, headBottom: number): { guide: { top: number; bottom: number }; own: { y0: number; y1: number } } {
+  const origin = stage.getBoundingClientRect()
+  const gap = CLUSTER_FRAME.phone.guideGapPx
+  const nav = stage.querySelector('[data-constellation-nav]')?.getBoundingClientRect()
+  const sheet = sheetBand(bottomInset) - SHEET.clearancePx
+  const corner = stage.querySelector('[data-starmap-help-corner]:not([data-help-up])')?.getBoundingClientRect()
+  if (room.at === 'header' || (room.at === 'help' && !corner)) {
+    const top = headBottom + gap
+    return { guide: { top: top + room.height, bottom: Math.ceil(nav && nav.height > 0 ? origin.bottom - nav.top : sheet) }, own: { y0: top, y1: top + room.height } }
+  }
+  const under = room.at === 'sheet' ? sheet : room.at === 'help' && corner ? origin.bottom - corner.top : bottomInset
+  const bottom = Math.ceil(under + gap + room.height)
+  return { guide: { top: headBottom, bottom }, own: { y0: origin.height - bottom, y1: origin.height - bottom + room.height } }
+}
+
+/**
+ * The two bottom corners' controls, the help star bottom left and the zoom pair bottom right
+ * (card 136 follow-ups), and what can cover their corners: the phone's carousel card (full
+ * width), the constellation bar of a close-up, the phone's star sheet and its open lighthouse
+ * drawer (not the wide panel, which grows out of those very buttons; put aside, the drawer is gone
+ * at once for them too, as focus goes back to its button: its copy on the way out is no floor; nor is
+ * the tree of the subject just left). Whichever of
+ * them reaches into a control's lane, the control stands 8 px over the highest; none does, it
+ * keeps its place over the docked composer. Set on the element, not in state: it follows the
+ * sheet and the card as they move, measured with the canvas keep-outs.
+ */
+const ZOOM_FLOORS = '[data-carousel-card], [data-constellation-nav], [data-star-sheet], [data-star-sheet] > *, [data-starmap-overlay]:not([data-constellation-tree]) > [data-motion-copy]:not([data-lighthouse-guide]), [data-lighthouse-drawer]:not([data-motion-copy])'
+const ZOOM_FLOOR_GAP = 8
+/** The onboarding cards over the map, and the stage width under which one reaches the pair's lane (`CARD_BAND`). */
+const ONBOARDING_CARDS = '[data-about-you], [data-first-question]'
+const CARD_REACHES_CORNER = 560
+
+/** 卡 139 补：角上按钮、底部轮播卡离行星地平线（它们底下那段弧）至少这么远，CSS px；轮播卡用同值的 --space-12。 */
+export const HORIZON_GAP = 12
+
+/**
+ * `horizon`：画布上画着行星地平线（全景，第 1 级）时为真，按钮还要停在它们正下方那段弧之上 `HORIZON_GAP`。
+ * 弧正中最高、往两边低：量按钮靠舞台中间那一边底下的弧高（`horizonReachAt`，与画地平线同一个圆）。
+ */
+export function placeCornerControl(stage: HTMLElement, pair: HTMLElement | null, horizon = false) {
+  if (!pair) return
+  pair.style.bottom = ''
+  pair.style.visibility = ''
+  const origin = stage.getBoundingClientRect()
+  const lane = pair.getBoundingClientRect()
+  if (!(lane.width > 0)) return
+  // An onboarding card on a narrow stage reaches across the corner (`CARD_BAND`): the control steps
+  // aside while it is up rather than squeeze the card into the room over it (a pinch still zooms).
+  if (origin.width < CARD_REACHES_CORNER && stage.querySelector(ONBOARDING_CARDS)) {
+    pair.style.visibility = 'hidden'
+    return
+  }
+  let floor = 0
+  for (const element of stage.querySelectorAll<HTMLElement>(ZOOM_FLOORS)) {
+    // In what only fades any more (the carousel, left): no floor. The sheet's copy, straight in its overlay, still is.
+    const copy = element.closest('[data-motion-copy]')
+    if (copy && !copy.parentElement?.matches('[data-starmap-overlay]')) continue
+    const box = element.getBoundingClientRect()
+    // A floor rises from the bottom: one that reaches the stage's top is not one (nor are boxes not laid out).
+    if (box.top <= origin.top) continue
+    if (box.width > 0 && box.height > 0 && box.left < lane.right && box.right > lane.left && box.bottom > lane.top) floor = Math.max(floor, origin.bottom - box.top)
+  }
+  // 卡 139 补：地平线上面那条线，按钮底下的弧最高处之上 HORIZON_GAP。
+  const over = horizon
+    ? Math.max(
+        horizonReachAt(lane.left - origin.left, origin.width, origin.height),
+        horizonReachAt(lane.right - origin.left, origin.width, origin.height),
+      ) + HORIZON_GAP
+    : 0
+  const need = Math.max(floor > 0 ? floor + ZOOM_FLOOR_GAP : 0, over)
+  // Where the CSS puts it (over the composer) is high enough: it stays there.
+  if (need <= origin.bottom - lane.bottom) return
+  const bottom = Math.ceil(need)
+  pair.style.bottom = `${bottom}px`
+  // No room left under the top line (a sheet pulled all the way up): out of the way until it settles.
+  const topLine = parseFloat(getComputedStyle(stage).getPropertyValue('--starmap-top-line')) || 0
+  // (Only a floor pushes it that far: the horizon lifts it a few px at most.)
+  if (floor > 0 && origin.height - bottom - lane.height < topLine) pair.style.visibility = 'hidden'
+}
+
+/**
+ * How high a floor under the zoom pair may reach (viewport px) and still leave it, and the column beside it
+ * (`stackOverCorner`), room under the top line, whichever is taller: over this `placeCornerControl` hides them.
+ * The pair goes up in whole pixels, so the pixel its `ceil` may take is left too. Null with no pair laid out.
+ */
+export function cornerCeiling(stage: HTMLElement, pair: HTMLElement | null, column: HTMLElement | null): number | null {
+  const own = pair?.getBoundingClientRect().height ?? 0
+  if (!(own > 0)) return null
+  const tall = Math.max(own, column?.getBoundingClientRect().height ?? 0)
+  const origin = stage.getBoundingClientRect()
+  const topLine = parseFloat(getComputedStyle(stage).getPropertyValue('--starmap-top-line')) || 0
+  return origin.bottom + ZOOM_FLOOR_GAP - Math.floor(origin.height - tall - topLine)
+}
+
+/** 角上叠放的按钮（星座树的「一次看一座」在缩放这一对之上）彼此隔这么远，CSS px。 */
+export const CORNER_STACK_GAP = 10
+
+/**
+ * 卡 140：星座树的「一次看一座」按钮叠在缩放这一对正上方，同一条竖道，隔 `CORNER_STACK_GAP`。
+ * 缩放那一对先由 `placeCornerControl` 摆好（地平线、底部的卡与面板），这里跟着它走；它让开时这个也让开。
+ * 正上方到了顶栏底下、放不下时（矮手机，或灯塔抽屉把那一对顶得很高），改放在那一对左边、与它顶边对齐；
+ * 比那一对高时改为底边对齐：那一对底下的面板，它也不伸进去。
+ *
+ * 回答它在左边时多占了树右侧多宽（在正上方是 0），树的轨道让出这一条（`ConstellationTree` 的 `aside`）：
+ * 树会滚动，哪一座都可能滚到按钮底下，不能只看此刻压没压到。看不出来时（没摆、都让开了）是 null。
+ */
+export function stackOverCorner(stage: HTMLElement, control: HTMLElement | null, under: HTMLElement | null): number | null {
+  if (!control) return null
+  control.style.bottom = ''
+  control.style.right = ''
+  control.style.visibility = ''
+  if (!under) return null
+  if (under.style.visibility === 'hidden') {
+    control.style.visibility = 'hidden'
+    return null
+  }
+  const below = under.getBoundingClientRect()
+  if (!(below.height > 0)) return null
+  const origin = stage.getBoundingClientRect()
+  control.style.bottom = `${Math.ceil(origin.bottom - below.top + CORNER_STACK_GAP)}px`
+  const box = control.getBoundingClientRect()
+  const topLine = parseFloat(getComputedStyle(stage).getPropertyValue('--starmap-top-line')) || 0
+  if (box.top - origin.top >= topLine) return 0
+  control.style.bottom = `${Math.ceil(origin.bottom - Math.min(below.top + box.height, below.bottom))}px`
+  control.style.right = `${Math.ceil(origin.right - below.left + CORNER_STACK_GAP)}px`
+  return Math.ceil(box.width + CORNER_STACK_GAP)
+}
+
+/** 卡 140 原型：星座树在控件带之内再让出标题与工具栏，CSS px。 */
+const TREE_BAND = { wideTop: -16, phoneTop: 8, wideBottom: 40 } as const
 
 /** 卡 139：手机顶栏三行（返回与工具、学科切换、点亮数）下沿再留一点，CSS px。 */
 export const PHONE_TOP_BAND = 144
 
+/**
+ * 星图舞台上的层（同在 Ask 页面那个 isolate 的层叠上下文里）：画布之上的浮层——星座名与进度、轮播卡、
+ * 角上按钮、入门卡片——在 z-10；顶栏（返回、学科切换、工具）在 z-20，学科菜单展开时盖在它们上面；
+ * 帮助对话框也在 z-20，排在 DOM 后面所以盖过顶栏；搜索在 z-30。
+ */
+export const TOP_LINE_LAYER = 'z-20'
+
 /** 卡 137：画布上的名字离盖在上面的面板至少这么远，CSS px。 */
 export const KEEP_OUT_PAD = 6
-
-/** 卡 137：宽屏第 2 级两侧的侧栏要这么宽的舞台才放得下，CSS px。 */
-export const PORTS_MIN_WIDTH = 1100
 
 /** The room under a wide stage's top line, CSS px: the map and the onboarding cards (`onboarding/cardBand.ts`) start this far under it. */
 export const TOP_LINE_GAP = 12
@@ -237,6 +438,9 @@ export const TOP_LINE_GAP = 12
  * measured bottom as `--starmap-top-line` too (see `controlBands`).
  */
 export const DEMO_NOTICE_HEIGHT = 32
+
+/** What the canvas is asked for while a constellation's ground lies over it. */
+const WHOLE_VIEW: LayerTarget = { layer: 'map' }
 
 /** Whether `target` is in an element inside `stage` that has more to scroll than it shows. */
 function scrollsInStage(target: EventTarget | null, stage: Element): boolean {
@@ -274,10 +478,6 @@ function LegendKey({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
           </li>
         ))}
         <li className="inline-flex items-center gap-1.5 text-[13px] text-[color:var(--on-sky-text-body)]">
-          <StarGlyph state="waiting" size={18} />
-          {t('legend.waiting')}
-        </li>
-        <li className="inline-flex items-center gap-1.5 text-[13px] text-[color:var(--on-sky-text-body)]">
           <StarGlyph state="ready" size={18} recommended />
           {t('marker.recommended')}
         </li>
@@ -287,38 +487,6 @@ function LegendKey({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
         </li>
       </ul>
     </>
-  )
-}
-
-/**
- * The stars a sky is drawn with, bottom left on a wide stage (card 136):
- * lit, in progress, ready, not yet, and the dashed ring round the star
- * recommended next. The same glyphs as the map and the route.
- * A phone has them in the help dialog only.
- */
-const MAP_KEY_LOOKS = [
-  { look: 'lit', label: 'state.lit' },
-  { look: 'in_progress', label: 'state.in_progress' },
-  { look: 'ready', label: 'shell136.keyReady' },
-  { look: 'waiting', label: 'shell136.keyWaiting' },
-  { look: 'recommended', label: 'shell136.keyRecommended' },
-  { look: 'reviewDue', label: 'legend.reviewDue' },
-] as const
-
-function MapKey({ t }: { t: UseTranslationResponse<'starmap', undefined>['t'] }) {
-  return (
-    <div data-starmap-overlay data-canvas-keepout className="pointer-events-none absolute bottom-[calc(1.5rem+var(--page-bottom-inset,0px))] left-6">
-      <ul data-starmap-key aria-label={t('legend.label')} className="m-0 flex list-none flex-col gap-0.5 p-0">
-        {MAP_KEY_LOOKS.map(({ look, label }) => (
-          <li key={look} data-key-look={look} className="inline-flex items-center gap-2 text-[12px] leading-5 text-[color:var(--on-sky-text-body)]">
-            <span className="inline-flex size-5 shrink-0 items-center justify-center">
-              {look === 'recommended' ? <StarGlyph state="ready" size={20} recommended /> : look === 'reviewDue' ? <StarGlyph state="lit" size={20} reviewDue /> : <StarGlyph state={look} size={20} />}
-            </span>
-            {t(label)}
-          </li>
-        ))}
-      </ul>
-    </div>
   )
 }
 
@@ -337,7 +505,7 @@ function LegendHow({ t }: { t: UseTranslationResponse<'starmap', undefined>['t']
 const OVERLAY_LINK =
   'inline-flex min-h-11 items-center text-on-sky hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
-export function StarMapView({ map, demo = false, target, path, marked, markCluster, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, guide, onEnterNebula, foveate, scheduler, createRendererFor, overlay, status, onReplayTips, focusRegionId, onZoomLevelChange, onRegionFocus, aimRegionId, onJump, turnTo }: StarMapViewProps) {
+export function StarMapView({ map, demo = false, target, path, marked, markCluster, treeAside = false, onNavigate, land, onFirstFrame, onCentreGalaxy, onOpenCluster, foveate, scheduler, createRendererFor, overlay, status, onReplayTips, focusRegionId, onZoomLevelChange, onRegionFocus, aimRegionId, onJump, turnTo, waitingRegionId, treePick, onTreePicked, onTreeAcross, onTreePickChange, pathBack, guided = null, guideMenu }: StarMapViewProps) {
   const { t, i18n } = useTranslation('starmap')
   // The map's own links keep the query (`?points=`, the dev switches), as its
   // navigation does: a switch must hand the engine the same sky (#123).
@@ -350,31 +518,74 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const watchers = useRef(new Set<() => void>())
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engineRef = useRef<StarMapEngine | null>(null)
+  // Ask comes beside the map or leaves: the page area and the picture of how it was meet on the chosen star.
+  const drawnRef = useRef<(() => void) | null>(null)
+  const [mark] = useState<RoomMark>(() => ({
+    over: () => stageRef.current,
+    all: () => engineRef.current?.starsOnScreen() ?? new Map(),
+    chosen: () => {
+      const engine = engineRef.current
+      // Still drawn for the width it had: not where it will be.
+      return engine && engine.width === stageRef.current?.clientWidth ? engine.chosenStar : null
+    },
+    at: (unitId) => engineRef.current?.starOnScreen(unitId) ?? null,
+    watch: (drawn) => {
+      drawnRef.current = drawn
+      return () => {
+        if (drawnRef.current === drawn) drawnRef.current = null
+      }
+    },
+  }))
+  useRoomMark(mark)
   const [visible, setVisible] = useState<{ stars: VisibleStar[]; glyph: number; nebulae: NebulaDiscOnScreen[]; focus: StarOnScreen | null; zoom: ZoomState }>({
     stars: [],
     glyph: 12,
     nebulae: [],
     focus: null,
-    zoom: { starPx: 0, band: 'panorama', atMin: true, atMax: false, pickable: false, wholeView: true, level: 1, percent: 0 },
+    zoom: { starPx: 0, band: 'panorama', atMin: true, atMax: false, pickable: false, wholeView: true, level: 1, percent: 0, beyond: false },
   })
   const cardRef = useRef<HTMLDivElement>(null)
   // The phone's star sheet at rest: how tall (#139). The way back to the star sits above it.
   const [sheetRest, setSheetRest] = useState<number>(SHEET.collapsedPx)
   const [hint, setHint] = useState<ReturnType<typeof starHintSpot>>(null)
-  const [stageSize, setStageSize] = useState({ width: 0, height: 0, bottomInset: 0 })
+  const [stageSize, setStageSize] = useState({ width: 0, height: 0, bottomInset: 0, card: 0 })
   const [wide, setWide] = useState(true)
   const [announcement, setAnnouncement] = useState('')
   const [focusPill, setFocusPill] = useState<{ id: string; width: number; height: number } | null>(null)
   // The phone's help dialog: the legend's words behind the help star (#146).
   const [helpOpen, setHelpOpen] = useState(false)
-  // The zoom buttons, folded into the status strip until asked for (card 136).
-  const [zoomOpen, setZoomOpen] = useState(false)
-  const zoomId = useId()
-  const zoomLine = zoomHintLine(visible.zoom, target.layer, Boolean(onOpenCluster), guide)
+  // The zoom pair bottom right and the help star bottom left: lifted over whatever covers their corner (`placeCornerControl`).
+  const zoomPairRef = useRef<HTMLDivElement>(null)
+  const helpCornerRef = useRef<HTMLDivElement>(null)
+  const viewToggleRef = useRef<HTMLDivElement>(null)
+  /** How much more of the tree's right the view toggle takes, beside the zoom pair (`stackOverCorner`). */
+  const [toggleAside, setToggleAside] = useState(0)
+  // Murmi's lighthouse button joins this corner column (the tree portals it in here).
+  const [cornerSlot, setCornerSlot] = useState<HTMLDivElement | null>(null)
+  // 卡 138 D 补：应用顶部导航那一行留给星图的位置（铃铛左边），搜索放那里。
+  const topBarSlot = useTopBarSlot()
   // A wide stage's top line as drawn: its bottom, CSS px from the stage's top
   // (0 on a phone, or before it is measured). See `controlBands`.
   const topLineRef = useRef<HTMLDivElement>(null)
+  // The wide top right's stack, folded away while a star's card is open (card 136 follow-up).
+  const topToolsRef = useRef<HTMLDivElement>(null)
+  const regionHeadingRef = useRef<HTMLDivElement>(null)
+  // Whether the keyboard was last in that stack (its dialogs, portalled, count: React's focus events follow the tree).
+  const stackFocused = useRef(false)
+  // The control in the stack a card was opened from, for the focus to go back to when the card closes.
+  const stackOpener = useRef<HTMLElement | null>(null)
+  // The wide trail (the way back, and the crumbs in a nebula): the open subject row stops short of it.
+  const trailRef = useRef<HTMLDivElement>(null)
+  const foldRoom = useCallback(() => {
+    const box = trailRef.current?.getBoundingClientRect()
+    return box && box.width > 0 ? box.right : null
+  }, [])
   const [topLine, setTopLine] = useState(0)
+  const guideRoom = guided?.room ?? null
+  const guideRoomNow = useRef(guideRoom)
+  useLayoutEffect(() => {
+    guideRoomNow.current = guideRoom
+  })
   const topLineNow = useRef(0)
   const remeasure = useRef<(() => void) | null>(null)
 
@@ -444,8 +655,47 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const [carousel, setCarousel] = useState<CarouselState | null>(null)
   const carouselCardRef = useRef<HTMLDivElement>(null)
   const [carouselRoom, setCarouselRoom] = useState<number>(CAROUSEL.cardPx)
+  // 卡 138 补：正中星座上方标题块的高度，量到之前 0。
+  const [carouselTitle, setCarouselTitle] = useState(0)
+  const carouselTitleRef = useRef<HTMLDivElement>(null)
   const [landingBand, setLandingBand] = useState<{ y0: number; y1: number } | null>(null)
   const stepDir = subjectStepOf(arrival)
+
+  // A constellation opened stands on its planet's ground (#859): the canvas under it is asked for the whole view only.
+  const groundId = target.layer !== 'map' && hasGround(map, target.nebulaId) ? target.nebulaId : null
+  const canvasTarget = groundId === null ? target : WHOLE_VIEW
+  const surfaceUp = groundId !== null && stageSize.width > 0
+  // Opened by its address, the ground is there as soon as the stage is measured, before the first paint: that is no change to
+  // show, so what comes and goes with it starts afresh then (its `key`) and has no entrance.
+  const [openedOnGround] = useState(groundId !== null)
+  const settled = openedOnGround && stageSize.width === 0 ? 'unmeasured' : 'measured'
+  const surfaceRef = useRef<RegionSurfaceHandle>(null)
+  // The way down is shown once for each constellation, coming in from the map: not on an address opened or read again, not
+  // from one constellation to the next, and not where a star is about to be lit.
+  const [stood, setStood] = useState(groundId)
+  const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set(groundId === null ? [] : [groundId]))
+  const [descent, setDescent] = useState<'none' | 'flying' | 'landed'>('none')
+  if (groundId !== stood) {
+    setStood(groundId)
+    if (groundId !== null && !visited.has(groundId)) setVisited(new Set([...visited, groundId]))
+    const lightsUp = groundId !== null && (waitingRegionId === groundId || (target.layer === 'nebula' && Boolean(target.whole?.star)))
+    if (groundId === null) setDescent('none')
+    else if (stood === null) setDescent(!visited.has(groundId) && !lightsUp ? 'flying' : 'none')
+  }
+  const descending = surfaceUp && descent === 'flying'
+  const groundNow = useRef(groundId)
+  useLayoutEffect(() => {
+    groundNow.current = groundId
+  })
+  // The level the page around the canvas is at, once its effects have run too: whoever waits for the screen knows by then.
+  const levelShown = useRef<ZoomLevel>(1)
+  useEffect(() => {
+    levelShown.current = canvasLevel ?? 1
+  })
+
+  // Under the constellation tree or a constellation's ground (#983): set below, once it is known.
+  const covered = useRef(false)
+  const syncPausedRef = useRef<(() => void) | null>(null)
 
   // The engine lives as long as the canvas.
   useEffect(() => {
@@ -467,6 +717,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         for (const listener of [...watchers.current]) listener()
       },
       onFirstFrame: () => firstFrameRef.current?.(),
+      onDrawn: () => drawnRef.current?.(),
       onCentreGalaxy: (id) => centreRef.current?.(id),
       onOpenCluster: openCluster,
       onZoomLevelChange: (level) => {
@@ -488,14 +739,20 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       const isWideNow = isWide({ width: rect.width, height: rect.height })
       const style = getComputedStyle(stage)
       const bottomInset = parseFloat(style.getPropertyValue('--page-bottom-inset')) || 0
+      // 行星地平线正中的高度，底部的轮播卡停在它之上（CarouselCard）。
+      stage.style.setProperty('--starmap-horizon', `${Math.ceil(horizonReach(Math.round(rect.height)))}px`)
       // On a phone a chosen star is framed above its collapsed sheet (#139).
       engine.setViewport(Math.round(rect.width), Math.round(rect.height), canvasPixelRatio(), {
         ...controlBands(isWideNow, bottomInset, demo, topLineNow.current),
         sheet: isWideNow ? undefined : sheetBand(bottomInset),
-        panels: clusterPanels(isWideNow, rect.width, bottomInset, style),
+        panels: {
+          ...clusterPanels(isWideNow, bottomInset, style),
+          ...zoneBand(stage, isWideNow, topLineNow.current),
+          ...(guideRoomNow.current && !isWideNow ? { guide: guideBand(stage, guideRoomNow.current, bottomInset, topLineNow.current).guide } : {}),
+        },
       })
       setWide(isWideNow)
-      setStageSize({ width: Math.round(rect.width), height: Math.round(rect.height), bottomInset })
+      setStageSize({ width: Math.round(rect.width), height: Math.round(rect.height), bottomInset, card: clusterPanels(isWideNow, bottomInset, style).card })
     }
     measure()
     remeasure.current = measure
@@ -517,6 +774,11 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     watchRatio()
 
     const onWheel = (event: WheelEvent) => {
+      // The ground of a constellation does not zoom, and nor does the page.
+      if (groundNow.current !== null) {
+        if (event.ctrlKey) event.preventDefault()
+        return
+      }
       // Over something on the map that scrolls -- "About you" on a short screen (#625) --
       // the wheel scrolls it; a pinch still zooms.
       if (!event.ctrlKey && scrollsInStage(event.target, stage)) return
@@ -532,19 +794,29 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     stage.addEventListener('wheel', onWheel, { passive: false })
 
     // Nothing moves by itself while the map cannot be used: an ancestor is
-    // `inert` (the phone's Ask sheet is open, #49) or the tab is hidden.
+    // `inert` (the phone's Ask sheet is open, #49), the tab is hidden, or the
+    // constellation tree or a constellation's ground covers the canvas (#983).
+    // Paused, a flight, a zoom and a lighting still play out; what loops
+    // (the breath, the flowing lines, the light along a route) waits.
     const syncPaused = () => {
-      engine.setPaused(Boolean(stage.closest('[inert]')) || document.hidden)
+      engine.setPaused(Boolean(stage.closest('[inert]')) || document.hidden || covered.current)
       for (const listener of [...watchers.current]) listener()
     }
+    syncPausedRef.current = syncPaused
     const inertWatch = new MutationObserver(syncPaused)
     for (let node: Element | null = stage; node; node = node.parentElement) {
       inertWatch.observe(node, { attributes: true, attributeFilter: ['inert'] })
     }
     document.addEventListener('visibilitychange', syncPaused)
     syncPaused()
+    const release = setLiveMap({
+      // Under a constellation's ground the canvas goes back to the whole view unseen: no way to anywhere.
+      moving: () => groundNow.current === null && (engine.flying || engine.zoomLevel !== levelShown.current || Boolean(treeMoments.current?.turning())),
+    })
 
     return () => {
+      syncPausedRef.current = null
+      release()
       ratioQuery?.removeEventListener?.('change', onRatio)
       document.removeEventListener('visibilitychange', syncPaused)
       inertWatch.disconnect()
@@ -557,27 +829,45 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     // The engine is built once per canvas; data, target and motion arrive below.
   }, [])
 
-  // 卡 137：盖在画布上的面板（侧栏、学习顺序条、提示、公告），量出来交给画布，名字避开它们。
-  useLayoutEffect(() => {
+  // 卡 137：盖在画布上的面板（侧栏、提示、公告），量出来交给画布，名字避开它们。
+  const placeOverlays = useCallback(() => {
     const stage = stageRef.current
     const engine = engineRef.current
     if (!stage || !engine) return
-    const measure = () => {
-      const origin = stage.getBoundingClientRect()
-      const pad = KEEP_OUT_PAD
-      const boxes = [...stage.querySelectorAll<HTMLElement>('[data-canvas-keepout]')]
-        .map((element) => element.getBoundingClientRect())
-        .filter((rect) => rect.width > 0 && rect.height > 0)
-        .map((rect) => ({ x0: rect.left - origin.left - pad, y0: rect.top - origin.top - pad, x1: rect.right - origin.left + pad, y1: rect.bottom - origin.top + pad }))
-      engine.setKeepOut(boxes)
+    // 第 1 级（全景）画着行星地平线：两个角上的按钮停在它之上。
+    const horizon = engine.zoom.level === 1
+    placeCornerControl(stage, zoomPairRef.current, horizon)
+    const helpCorner = helpCornerRef.current
+    if (helpCorner?.hasAttribute('data-help-up')) helpCorner.style.bottom = helpCorner.style.visibility = ''
+    else placeCornerControl(stage, helpCornerRef.current, horizon)
+    const aside = stackOverCorner(stage, viewToggleRef.current, zoomPairRef.current)
+    if (aside !== null) setToggleAside(aside)
+    // The help dialog opens over the star, wherever it stands (`--starmap-help-top`, its top over the stage's bottom).
+    const star = helpCornerRef.current?.getBoundingClientRect()
+    if (star && star.height > 0) stage.style.setProperty('--starmap-help-top', `${Math.round(stage.getBoundingClientRect().bottom - star.top)}px`)
+    const origin = stage.getBoundingClientRect()
+    const pad = KEEP_OUT_PAD
+    const boxes = [...stage.querySelectorAll<HTMLElement>('[data-canvas-keepout]:not([data-tip-cleared], [data-motion-copy] *)')]
+      .map(settledBox)
+      .filter((rect): rect is DOMRect => rect !== null && rect.width > 0 && rect.height > 0)
+      .map((rect) => ({ x0: rect.left - origin.left - pad, y0: rect.top - origin.top - pad, x1: rect.right - origin.left + pad, y1: rect.bottom - origin.top + pad }))
+    if (guideRoom && !wide) {
+      const { own } = guideBand(stage, guideRoom, stageSize.bottomInset, topLine)
+      boxes.push({ x0: 0, y0: own.y0 - pad, x1: origin.width, y1: own.y1 + pad })
     }
-    measure()
+    engine.setKeepOut(boxes)
+  }, [guideRoom, wide, stageSize.bottomInset, topLine])
+  const ceiling = useCallback(() => (stageRef.current ? cornerCeiling(stageRef.current, zoomPairRef.current, viewToggleRef.current) : null), [])
+  useLayoutEffect(() => {
+    const stage = stageRef.current
+    if (!stage) return
+    placeOverlays()
     // 面板滑入、淡入结束时再量一次：动画中途量到的是过渡位置。
-    stage.addEventListener('animationend', measure)
-    stage.addEventListener('transitionend', measure)
+    stage.addEventListener('animationend', placeOverlays)
+    stage.addEventListener('transitionend', placeOverlays)
     return () => {
-      stage.removeEventListener('animationend', measure)
-      stage.removeEventListener('transitionend', measure)
+      stage.removeEventListener('animationend', placeOverlays)
+      stage.removeEventListener('transitionend', placeOverlays)
     }
   })
 
@@ -599,24 +889,43 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       return
     }
     // Nothing laid out (jsdom, a hidden stage): no height to keep clear of.
-    const measure = () => settle(line.offsetHeight > 0 ? Math.ceil(line.getBoundingClientRect().bottom - stage.getBoundingClientRect().top) : 0)
+    // On a constellation's ground the line scrolls away with it: where it is before that. And only its left side, with the
+    // name: the tools at the right stand over the card's column and go as the card comes.
+    const where = surfaceUp ? (line.querySelector<HTMLElement>('[data-starmap-top-where]') ?? line) : null
+    const measure = () => settle(line.offsetHeight > 0 ? (where ? line.offsetTop + where.offsetHeight : Math.ceil(line.getBoundingClientRect().bottom - stage.getBoundingClientRect().top)) : 0)
     measure()
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
     observer?.observe(line)
+    if (where && where !== line) observer?.observe(where)
     return () => observer?.disconnect()
-  }, [wide])
+  }, [wide, surfaceUp])
 
   useEffect(() => {
-    engineRef.current?.setData(map, target)
+    engineRef.current?.setData(map, canvasTarget)
     // A new map starts from its own target; later targets animate.
   }, [map])
 
   useEffect(() => {
     const engine = engineRef.current
     // Asked to fly out (the first reveal): letting a choice go would leave the camera where it is.
-    if (target.layer === 'map' && target.fly) engine?.expectTarget(target, 'fly')
-    engine?.setTarget(target)
-  }, [target])
+    if (canvasTarget.layer === 'map' && canvasTarget.fly) engine?.expectTarget(canvasTarget, 'fly')
+    engine?.setTarget(canvasTarget)
+  }, [canvasTarget])
+  // Under the ground the canvas goes back to the whole view, that constellation in the middle: what is there on the way out.
+  useEffect(() => {
+    if (groundId === null) return
+    if (engineRef.current?.zoomLevel !== 1) engineRef.current?.toOverview()
+    engineRef.current?.carouselTo(groundId)
+  }, [groundId])
+  // Come closer to a constellation on the canvas (the wheel, a pinch, + and the zoom pair): its ground opens. Not on a flight
+  // of the page's own, which frames what it is about.
+  const zoomedTo =
+    target.layer === 'map' && !target.frame && !path && !markCluster && !treeAside && canvasLevel !== null && canvasLevel > 1 && canvasRegion && hasGround(map, canvasRegion) ? canvasRegion : null
+  useEffect(() => {
+    if (!zoomedTo) return
+    if (openClusterRef.current) openClusterRef.current(zoomedTo)
+    else navigateRef.current({ layer: 'nebula', nebulaId: zoomedTo })
+  }, [zoomedTo])
 
   /**
    * A choice made on the map (a tap, a star's link): the flight first (#139,
@@ -636,7 +945,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     const current = targetRef.current
     const lettingGo = next.layer === 'map' || (next.layer === 'nebula' && current.layer === 'star' && current.nebulaId === next.nebulaId)
     const engine = engineRef.current
-    if (lettingGo || !engine) {
+    // Onto a planet's ground, or about on it, there is no flight to wait for.
+    if (lettingGo || !engine || hasGround(map, next.nebulaId)) {
       navigateRef.current(next)
       return
     }
@@ -691,7 +1001,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
 
   // 卡 137：星座区对准、画布文字、没有选中时 Esc 回全景。
   useEffect(() => {
-    engineRef.current?.focusRegion(focusRegionId ?? null)
+    if (groundNow.current === null) engineRef.current?.focusRegion(focusRegionId ?? null)
   }, [focusRegionId])
   useEffect(() => {
     engineRef.current?.aimRegion(aimRegionId ?? null)
@@ -759,7 +1069,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   }
   // Controls and the card over the canvas keep their own pointer events.
   const onOverlay = (event: PointerEvent<HTMLDivElement>) =>
-    event.target instanceof Element && Boolean(event.target.closest('[data-starmap-overlay]'))
+    event.target instanceof Element && Boolean(event.target.closest('[data-starmap-overlay], [data-region-surface]'))
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (onOverlay(event) || (event.pointerType === 'mouse' && event.button !== 0)) return
@@ -797,7 +1107,13 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     // + and - zoom from the stage and the map's own links. On the star's card
     // or sheet, or any other control, they are that control's (#368).
     const onMap = event.target === event.currentTarget || (event.target instanceof Element && event.target.matches('a[data-nebula-link], a[data-unit]'))
-    if (onMap && (event.key === '+' || event.key === '=')) {
+    if (surfaceUp && event.target === event.currentTarget && !event.shiftKey && !event.defaultPrevented && arrowDirection(event.key)) {
+      // On the stage itself, an arrow goes in among the places.
+      event.preventDefault()
+      surfaceRef.current?.focus(currentStar?.unitId)
+    } else if (surfaceUp && event.key !== 'Escape') {
+      // The rest is the canvas's.
+    } else if (onMap && (event.key === '+' || event.key === '=')) {
       event.preventDefault()
       engineRef.current?.step('in')
     } else if (onMap && (event.key === '-' || event.key === '_')) {
@@ -833,12 +1149,27 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // chosen nebula's becomes its name, a chosen star's whole parallel DOM goes
   // (#139). Focus fell to the page and the arrows stopped working (#330 M2).
   // It goes to the stage instead, whose keys step from star to star.
+  // On a constellation's ground it goes to a place: the one whose card was just put away, else where the student is.
   const focusWithin = useRef(false)
+  const lastPlace = useRef<string | null>(null)
   useLayoutEffect(() => {
+    if (target.layer === 'star') lastPlace.current = target.unitId
     const stage = stageRef.current
     const active = document.activeElement
     if (!stage || !focusWithin.current || (active && active !== document.body)) return
+    // The card was opened from the stack at the top right: the focus goes back there (below, as the stack returns).
+    if (target.layer !== 'star' && stackOpener.current?.isConnected) return
+    if (surfaceUp && surfaceRef.current?.focus(lastPlace.current)) return
     stage.focus({ preventScroll: true })
+  })
+  // A place taken by key or by a screen reader: the focus goes on to its card.
+  const cardAsked = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    if (target.layer !== 'star' || cardAsked.current !== target.unitId) return
+    const card = cardRef.current?.querySelector<HTMLElement>('article')
+    if (!card) return
+    cardAsked.current = null
+    card.focus({ preventScroll: true })
   })
 
   const focusStar = useCallback((index: number) => engineRef.current?.setFocusStar(index), [])
@@ -849,8 +1180,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       watchers.current.delete(listener)
     }
   }, [])
-  // A star, else a nebula by its id: the panorama hint stands beside a star cluster (#747).
-  const locateStar = useCallback((id: string) => engineRef.current?.starOnScreen(id) ?? engineRef.current?.nebulaOnScreen(id) ?? null, [])
+  const onTreeMoved = useCallback(() => {
+    for (const listener of [...watchers.current]) listener()
+  }, [])
   const focusNebula = useCallback((index: number) => engineRef.current?.setFocusNebula(index), [])
 
   // Tab follows the course: galaxy by galaxy, then nebula by nebula (#141).
@@ -899,6 +1231,20 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // The links, grouped by nebula in keyboard order.
   const size = starLinkSize(visible.glyph)
   const pickable = visible.zoom.pickable
+  // 读屏听不到路线与光晕：星座里的星按学习顺序列，发光的那颗读「下一步」。
+  const reading = useMemo(() => {
+    const place = new Map<string, number>()
+    const next = new Set<string>()
+    if (figuredSky) {
+      for (const nebula of nebulae) {
+        const members = regionMembers(map, nebula.topicId)
+        members.forEach((star, k) => place.set(star.unitId, k))
+        const glowing = nextStarOf(members)
+        if (glowing) next.add(glowing.unitId)
+      }
+    }
+    return { place, next }
+  }, [figuredSky, map, nebulae])
   const visibleByNebula = useMemo(() => {
     const groups = new Map<string, VisibleStar[]>()
     for (const entry of visible.stars) {
@@ -908,8 +1254,10 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       list.push(entry)
       groups.set(star.nebulaId, list)
     }
+    const at = (entry: VisibleStar) => reading.place.get(stars[entry.index].unitId) ?? 0
+    if (reading.place.size > 0) for (const list of groups.values()) list.sort((a, b) => at(a) - at(b))
     return groups
-  }, [visible, stars])
+  }, [visible, stars, reading])
 
   const measureFocusPill = (element: HTMLElement) => {
     if (!element.offsetWidth) return
@@ -926,7 +1274,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // Where the star layer's way back sits: on the edge of the map's clear area
   // (inside the page's controls, beside or above the card) towards its star.
   useLayoutEffect(() => {
-    const spot = target.layer === 'star' ? visible.focus : null
+    const spot = canvasTarget.layer === 'star' ? visible.focus : null
     if (!spot || stageSize.width === 0) {
       setHint(null)
       return
@@ -943,7 +1291,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     let next = starHintSpot(spot, area, 16)
     if (next && !wide && sheetRest > SHEET.collapsedPx) next = starHintSpot(spot, { ...area, bottom: Math.min(area.bottom, sheetTop(sheetRest)) }, 16) ?? next
     setHint((old) => (old && next && old.x === next.x && old.y === next.y && old.angle === next.angle ? old : next))
-  }, [visible, stageSize, wide, demo, topLine, target, sheetRest])
+  }, [visible, stageSize, wide, demo, topLine, canvasTarget, sheetRest])
 
   // The parallel DOM goes when a star is chosen, a render after the card or
   // sheet comes (#139): two short commits during the flight, not one long one.
@@ -952,6 +1300,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // 卡 137：外壳讲的星座：路由选中的，全景上放大到第 2/3 级时是画布对准的那一个。
   const shellNebula = currentNebula ?? (level > 1 && canvasRegion ? nebulae.find((n) => n.topicId === canvasRegion) : undefined)
   const currentStar = target.layer === 'star' ? stars.find((s) => s.unitId === target.unitId) : undefined
+  // 换星座的导航：近景里一直在；滚轮放得更近、没打开星卡时也留着（手机只在第 2 级）。
+  // Each small planet on the subject's page is a planet of its own, and this is its map: no constellation's name on it, no list or strip of others. Another is chosen back on that page.
+  const navUp = groundId === null && (level === 2 || (wide && level === 3 && !currentStar))
   // Sent to a star from Ask (#487): its card takes the focus as it opens. The
   // card may be swapped once the stage has its size (the phone's sheet for the
   // wide card); the new one takes the focus over, if the old one still held it
@@ -979,30 +1330,110 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
 
   // 卡 137：另一个星座区，飞过去（第 2 级）。
   const goRegion = (nebulaId: string) => chooseRef.current({ layer: 'nebula', nebulaId })
-  // 卡 137：学科里收集完的星座区，几个、共几个（有星的才算）。
-  const collected = useMemo(() => {
-    const counted = subjectRegionProgress(map, subjectId).filter((p) => p.total > 0)
-    return { done: counted.filter((p) => p.state === 'done').length, total: counted.length }
-  }, [map, subjectId])
-  const regionStars = useMemo(() => (shellNebula ? regionMembers(map, shellNebula.topicId) : []), [map, shellNebula])
-  // 第 2 级的 + 选中这个区接着学的星；第 3 级的 + 放大画布。− 退一级：第 3 级回到整座星座，第 2 级回全景。
-  const zoomOut = () => {
-    const engine = engineRef.current
-    if (level === 3 && shellNebula) {
-      if (target.layer === 'star') letGo()
-      engine?.focusRegion(shellNebula.topicId)
-      return
-    }
-    if (target.layer === 'map') engine?.toOverview()
-    else letGo()
-  }
+  // #873：星座里没有缩放按钮；放大离开整座、又没开星卡时，右下角给一枚「回到整座」。
+  const inZone = figuredSky && level > 1 && shellNebula !== undefined
+  const backToWhole = inZone && !surfaceUp && !currentStar && visible.zoom.beyond
+  // 矮的竖屏手机：帮助钮停在导航上方要让整条路线短一截，星座里改放右上角，和「返回」同一行。
+  // 落在星球上时手机一律放右上角：底下是地面。
+  const helpUp = !wide && inZone && (surfaceUp || stageSize.height >= CLUSTER_FRAME.aside.belowPx && compactRoutes({ ...stageSize, sheet: 0 }))
+  // 手机上路线占满页头与底部之间：页头换成星座的、导航出现时重新量一次。
+  const zoneId = shellNebula?.topicId
+  // The subject's constellations as they stand on the canvas, left to right: which way a heading goes when another is turned to.
+  const regionOrder = useMemo(() => (zoneId === undefined ? [] : progressInOrder(map, subjectOfNebula(map, zoneId)).map((p) => p.region.regionId)), [map, zoneId])
+  const crumbOrder = useMemo(() => ['', ...regionOrder], [regionOrder])
+  // The focus was on the heading's name (or a pill under it): it goes to the name there now, not to the page.
+  useLayoutEffect(() => {
+    const place = regionHeadingRef.current
+    const gone = document.activeElement?.closest('[data-motion-swap="out"]')
+    if (gone && place?.contains(gone)) place.querySelector<HTMLElement>('[data-motion-swap="in"] [data-starmap-index-button]')?.focus({ preventScroll: true })
+  }, [zoneId])
+  useLayoutEffect(() => {
+    remeasure.current?.()
+  }, [wide, navUp, zoneId, helpShown, helpUp, guideRoom?.at, guideRoom?.height])
+  // The ground keeps clear of what the page lays over it (#859). A place leads into its chapter, so a card is there only when an address opened it: without one the map has its column too. Not while Murmi shows round: its next step opens the card, and the ringed island stays put.
+  const cardColumn = groundId !== null && target.layer !== 'star' && !guided ? 0 : stageSize.card
+  const reserved = useMemo(
+    () => groundReserve({ wide, header: topLine, card: cardColumn, bottomInset: stageSize.bottomInset, guide: guideRoom }),
+    [wide, topLine, cardColumn, stageSize.bottomInset, guideRoom],
+  )
   // 卡 138 A：转盘在第 1 级对准学科时出现；信息卡的高度交给画布，正中星座框让出它。
-  const carouselUp = figuredSky && target.layer === 'map' && level === 1 && stars.length > 0 && carousel !== null
-  const slotY = useMemo(() => {
+  const overview = figuredSky && target.layer === 'map' && level === 1
+  const carouselUp = overview && stars.length > 0 && carousel !== null
+  // 卡 140：第 1 级默认是学科星座树，可切回转盘；?view=carousel 直接进转盘。
+  const [treeOff, setTreeOff] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') === 'carousel')
+  // Before the first frame the tree is not there yet, but no star may light up under it.
+  const treeBehind = guided?.tree || (!treeOff && !markCluster && !treeAside)
+  const treeDue = overview && treeBehind
+  const treeUp = treeDue && stars.length > 0
+  // The tree has a planet to Tab to: then the sky's own links under it go (#976). A sky with none of the table's constellations keeps them.
+  const treeHasPlanets = useMemo(() => progressInOrder(map, map.subject.subjectId).length > 0, [map])
+  // The subjects stand side by side, in the order the switcher has them: the tree, the heading and the phone's switch all go
+  // that way together, whichever way the student came (`subjectOrder`, for the motion's `order`). But where the carousel has
+  // turned over into the other subject by itself (the arrow keys, a swipe), and wherever it is to be seen, they go its way.
+  const [turned, setTurned] = useState<{ to: string; order: readonly string[] }>({ to: subjectId, order: [] })
+  if (turned.to !== subjectId) {
+    const byItself = carousel !== null && subjectOfNebula(map, carousel.regionId) === subjectId
+    const way = byItself ? carousel.way : carouselUp && !treeUp ? (engineRef.current?.wayTo(subjectId) ?? null) : null
+    setTurned({ to: subjectId, order: way === null ? map.subjects.map((s) => s.subjectId) : orderOf(turned.to, subjectId, way) })
+  }
+  const subjectOrder = turned.order
+  // The tree and a constellation's ground are opaque over the canvas: what loops on it is not seen, so it is not drawn (#983).
+  const canvasCovered = treeUp || surfaceUp
+  useEffect(() => {
+    covered.current = canvasCovered
+    syncPausedRef.current?.()
+  }, [canvasCovered])
+  // The whole map's own layers, once it is known which are up: those there from the first have no entrance, later they come and go.
+  const [layersKnown, setLayersKnown] = useState(false)
+  if (!layersKnown && (!overview || carousel !== null || treeUp)) setLayersKnown(true)
+  const treeMoments = useRef<TreeMoments>(null)
+  // A star, else a nebula by its id: what a bubble or tip stands beside. Under the tree the canvas is not to be seen:
+  // the star is where its planet is. Another view, other functions: a moment on its way starts again in the new one.
+  const locateStar = useCallback(
+    (id: string) =>
+      groundId !== null
+        ? descending
+          ? null
+          : (surfaceRef.current?.locate(id) ?? null)
+        : ((treeDue ? treeMoments.current?.locate(id) : engineRef.current?.starOnScreen(id)) ?? engineRef.current?.nebulaOnScreen(id) ?? null),
+    [treeDue, groundId, descending],
+  )
+  const igniteStar = useCallback(
+    (unitId: string, at: number | null) => (groundId !== null ? surfaceRef.current : treeDue ? treeMoments.current : engineRef.current)?.ignite(unitId, at),
+    [treeDue, groundId],
+  )
+  // The lighting moment plays once its star is on the canvas, so the carousel stands there, behind the tree too. Only the
+  // camera: the next step stays what `nextStepOf` says, and may be another constellation (#908).
+  const standOn = !turnTo && target.layer === 'map' && level === 1 ? (waitingRegionId ?? null) : null
+  useEffect(() => {
+    if (standOn) engineRef.current?.standOnWaiting(standOn, treeUp)
+  }, [standOn, treeUp])
+  const treeBand = useMemo(() => {
+    const bands = controlBands(wide, stageSize.bottomInset, demo, topLine)
+    return { top: bands.top + (wide ? TREE_BAND.wideTop : TREE_BAND.phoneTop), bottom: stageSize.height - bands.bottom + (wide ? TREE_BAND.wideBottom : 0) }
+  }, [wide, stageSize, demo, topLine])
+  const carouselPlace = useMemo(() => {
     const bands = controlBands(wide, stageSize.bottomInset, demo, topLine)
     const viewport = { width: stageSize.width, height: stageSize.height, ...bands, sheet: wide ? undefined : sheetBand(stageSize.bottomInset) }
-    return carouselSlot(viewport, carouselRoom, bubbleKeepout(viewport, carouselRoom, landingBand)).cy
-  }, [wide, stageSize, demo, topLine, carouselRoom, landingBand])
+    const slot = carouselSlot(viewport, carouselRoom, bubbleKeepout(viewport, carouselRoom, landingBand), carouselTitle)
+    return { slotY: slot.cy, titleTop: slot.titleTop }
+  }, [wide, stageSize, demo, topLine, carouselRoom, landingBand, carouselTitle])
+  const slotY = carouselPlace.slotY
+  // 卡 138 补：标题块的高度交给画布，正中星座框从它下面起（名字换行、换语言时跟着变）。
+  useLayoutEffect(() => {
+    const title = carouselTitleRef.current
+    if (!carouselUp || !title) return
+    const measure = () => {
+      if (!(title.offsetHeight > 0)) return
+      const room = Math.ceil(title.getBoundingClientRect().height)
+      setCarouselTitle(room)
+      engineRef.current?.setCarouselTitle(room)
+    }
+    measure()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    observer?.observe(title)
+    return () => observer?.disconnect()
+  }, [carouselUp, carousel?.regionId])
   useLayoutEffect(() => {
     const card = carouselCardRef.current
     const stage = stageRef.current
@@ -1029,7 +1460,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     let last = ''
     const measure = () => {
       const box = watched
-      const shown = box && box.style.visibility !== 'hidden' && box.offsetHeight > 0 ? box.getBoundingClientRect() : null
+      // Where it is going to stand; on its way out, the constellation has its place back already.
+      const shown = box && box.offsetHeight > 0 ? settledBox(box) : null
       const top = stage.getBoundingClientRect().top
       const band = shown ? { y0: Math.round(shown.top - top), y1: Math.round(shown.bottom - top) } : null
       const key = band ? `${band.y0}:${band.y1}` : ''
@@ -1065,24 +1497,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     }
   }, [landingDocked])
 
-  const zoomLevel =
-    wide && level > 1 && shellNebula ? (
-      <ZoomLevelControl
-        level={level === 3 ? 3 : 2}
-        onOut={zoomOut}
-        onIn={() => {
-          if (level === 3) {
-            engineRef.current?.step('in')
-            return
-          }
-          const nextId = regionProgressOf(map, shellNebula.topicId)?.nextUnitId
-          const star = regionStars.find((s) => s.unitId === nextId) ?? regionStars.find((s) => s.state !== 'lit') ?? regionStars[0]
-          if (star) chooseRef.current({ layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId })
-        }}
-        inDisabled={level === 3 ? visible.zoom.atMax : regionStars.length === 0}
-      />
-    ) : null
-
   // 卡 138 A：没选修的学科不再整片调暗，只在标题旁写一个小标签。
   const notEnrolled =
     figuredSky && map.subjects.find((subject) => subject.subjectId === subjectId)?.enrolled === false ? (
@@ -1096,9 +1510,21 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       /
     </span>
   )
-  const galaxyLink = (
+  // The primary tier's whole map (#904): the way back is to the path it was opened from.
+  const galaxyLink = pathBack && target.layer === 'map' && level === 1 ? (
     <Link
-      to={here('/')}
+      to={pathBack.to}
+      onClick={pathBack.onClick}
+      aria-label={t('junior.backToPath')}
+      data-junior-back
+      className={cn(OVERLAY_LINK, 'shrink-0 gap-1 whitespace-nowrap text-[15px] font-bold text-[color:var(--on-sky-text-body)]')}
+    >
+      <ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />
+      <span aria-hidden="true">{t('junior.myPath')}</span>
+    </Link>
+  ) : (
+    <Link
+      to={'/' + withWholeSky(search, false)}
       aria-label={t('shell136.backToGalaxy')}
       data-starmap-galaxy-link
       className={cn(OVERLAY_LINK, 'shrink-0 gap-1 whitespace-nowrap text-[15px] font-bold text-[color:var(--on-sky-text-body)]')}
@@ -1107,60 +1533,107 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       <span aria-hidden="true">{t('shell136.galaxy')}</span>
     </Link>
   )
-  // 卡 139：手机第 1 级，学科名写在切换栏的当前行星上，标题只给读屏，下面一行是点亮数。
+  // 卡 139：手机第 1 级，学科名写在右上角切换钮的当前行星上，标题只给读屏，点亮数右对齐在切换钮下面。
   const phoneWhole = !wide && target.layer === 'map' && level === 1
-  const whereYouAre = (
-    <div data-starmap-where className="flex min-w-0 flex-col">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-1.5">
-        {wide && galaxyLink}
-        {(target.layer !== 'map' || level > 1) && (
-          <>
-            {wide && crumbSep}
-            {/* "Star map" never breaks or gives way; the nebula's name gives way last, cut short with its whole name in its title. */}
-            <Link
-              to={mapPath}
-              aria-label={t('nav.backToMap')}
-              data-starmap-map-link
-              className={cn(OVERLAY_LINK, 'shrink-0 whitespace-nowrap text-[15px] font-bold text-[color:var(--on-sky-text-body)]')}
-              // Back to the map flies out to the galaxy's panorama; other ways of letting go keep the zoom.
-              onClick={() => {
-                if (target.layer === 'map') engineRef.current?.toOverview()
-                else engineRef.current?.expectTarget({ layer: 'map' }, 'fly')
-              }}
-            >
-              <span aria-hidden="true">{map.subject.name}</span>
-            </Link>
-          </>
-        )}
-        {phoneWhole && (
-          <span key={subjectId} data-step-dir={stepDir ?? undefined} className="starmap-subject-in flex min-w-0 items-baseline gap-x-1.5">
-            <h1 className={subjects.length > 1 ? 'sr-only' : 'm-0 min-w-0 truncate t-title-2'}>{map.subject.name}</h1>
-            <span className="shrink-0 whitespace-nowrap t-meta">
-              <span className="sr-only">{t('summary.lit', { lit: map.summary.lit, total: map.summary.total })}</span>
-              <span aria-hidden="true" className="inline-flex items-baseline gap-1.5">
-                <Fraction done={map.summary.lit} total={map.summary.total} />
-                <span>{t('shell137.litWord', { count: map.summary.total })}</span>
+  const phoneTally = (
+    <>
+      <span data-phone-tally className="shrink-0 whitespace-nowrap t-meta">
+        <span className="sr-only">{t('summary.lit', { lit: map.summary.lit, total: map.summary.total })}</span>
+        <span aria-hidden="true" className="inline-flex items-baseline gap-1.5">
+          <Fraction done={map.summary.lit} total={map.summary.total} />
+        </span>
+      </span>
+      {notEnrolled}
+    </>
+  )
+  // In the map, not over all of it: the trail has the way back to the whole of it.
+  const inside = target.layer !== 'map' || level > 1
+  // The star card's way back joins the trail from the right, and leaves that way.
+  const starCrumb = target.layer === 'star' ? currentNebula : undefined
+  const trail = (
+      <div data-starmap-trail className={cn('relative flex min-w-0 items-center gap-x-1.5', !surfaceUp && 'flex-wrap')}>
+        {(wide || surfaceUp) && galaxyLink}
+        <MotionAside away={!inside} role="heading" className="flex shrink-0 items-center gap-x-1.5">
+          {inside && (
+            <>
+              {(wide || surfaceUp) && crumbSep}
+              {/* "Star map" never breaks or gives way; the nebula's name gives way last, cut short with its whole name in its title. */}
+              <Link
+                to={mapPath}
+                aria-label={t('nav.backToMap')}
+                data-starmap-map-link
+                className={cn(OVERLAY_LINK, 'shrink-0 whitespace-nowrap text-[15px] font-bold text-[color:var(--on-sky-text-body)]')}
+                // Back to the map flies out to the galaxy's panorama; other ways of letting go keep the zoom.
+                onClick={() => {
+                  if (target.layer === 'map') engineRef.current?.toOverview()
+                  else engineRef.current?.expectTarget({ layer: 'map' }, 'fly')
+                }}
+              >
+                <span aria-hidden="true">{map.subject.name}</span>
+              </Link>
+            </>
+          )}
+        </MotionAside>
+        {phoneWhole && subjects.length > 1 && <h1 className="sr-only">{map.subject.name}</h1>}
+        {!wide && subjects.length <= 1 && (
+          <MotionAside away={!phoneWhole} role="heading" className="min-w-0">
+            {phoneWhole && (
+              <span className="flex min-w-0 items-baseline gap-x-1.5">
+                <h1 className="m-0 min-w-0 truncate t-title-2">{map.subject.name}</h1>
+                {phoneTally}
               </span>
-            </span>
-            {notEnrolled}
-          </span>
+            )}
+          </MotionAside>
         )}
-        {target.layer === 'star' && currentNebula && (
-          <>
-            {crumbSep}
-            <Link
-              to={here(pathForTarget(subjectOfNebula(map, currentNebula.topicId), { layer: 'nebula', nebulaId: currentNebula.topicId }))}
-              title={currentNebula.name}
-              className={cn(OVERLAY_LINK, 'min-w-0 max-w-full text-[15px] font-bold text-[color:var(--on-sky-text-body)]')}
-            >
-              <span className="truncate">{currentNebula.name}</span>
-            </Link>
-          </>
-        )}
+        <MotionSwap id={starCrumb?.topicId ?? ''} role="heading" order={crumbOrder} className="flex min-w-0 max-w-full items-center gap-x-1.5 empty:hidden">
+          {starCrumb && (
+            <>
+              {crumbSep}
+              <Link
+                to={here(pathForTarget(subjectOfNebula(map, starCrumb.topicId), { layer: 'nebula', nebulaId: starCrumb.topicId }))}
+                title={starCrumb.name}
+                // The star card's way back on a wide stage (card 136 follow-up): the card has no back row of its own.
+                data-starmap-crumb-nebula
+                className={cn(OVERLAY_LINK, 'min-w-0 max-w-full text-[15px] font-bold text-[color:var(--on-sky-text-body)]')}
+              >
+                <span className="truncate">{shortNameOf(starCrumb)}</span>
+              </Link>
+            </>
+          )}
+        </MotionSwap>
       </div>
-      {level === 1 || !shellNebula ? (
-        wide && (
-          <div key={subjectId} data-step-dir={stepDir ?? undefined} data-subject-heading={subjectId} className="starmap-subject-in flex min-w-0 items-center gap-3.5">
+  )
+  // 卡 138 补：星座近景右上角的星座名连同 ▾ 打开星座列表（只在画布上，落在星球上时没有）；行星（带它的小 ▾）仍是换学科。
+  const regionTitle = (h1: ReactNode) =>
+    stars.length > 0 && shellNebula && groundId === null ? (
+      <ConstellationIndex
+        map={map}
+        subjectId={subjectId}
+        subjectName={map.subject.name}
+        wide={wide}
+        currentRegionId={shellNebula.topicId}
+        onJump={onJump}
+        name={shellNebula.name}
+        title={h1}
+      />
+    ) : (
+      h1
+    )
+  // The whole map's name, or the constellation's. From one to the other the camera goes in or out, not along a row: no `order`
+  // has the two, so they only fade. From one subject's whole map to another's it is along theirs. On a phone the whole map's is the switch at the top right, a star's the sheet.
+  const headed = level > 1 && (wide || level === 2 || surfaceUp) ? shellNebula : undefined
+  const wholeOf = (subject: string) => `whole:${subject}`
+  /** What the block at the top right is about, for what stands beside it. */
+  const besides = shellNebula?.topicId ?? wholeOf(subjectId)
+  const heading = (
+    <div ref={regionHeadingRef} className="relative min-w-0">
+      <MotionSwap id={headed?.topicId ?? (wide ? wholeOf(subjectId) : '')} role="heading" order={headed ? regionOrder : subjectOrder.map(wholeOf)}>
+        {headed ? (
+          <div className="pt-1">
+            <RegionHeading map={map} nebulaId={headed.topicId} name={shortNameOf(headed)} fullName={headed.name} wide={wide} onGo={goRegion} titleSlot={regionTitle} />
+          </div>
+        ) : wide ? (
+          <div data-subject-heading={subjectId} className="flex min-w-0 items-center gap-3.5">
             <PlanetGlyph body={subjectPlanet(subjectId, map.subject.name)} size="64px" className="shrink-0" />
             <div className="flex min-w-0 flex-col gap-0.5">
               <h1 className="m-0 t-title-1">{map.subject.name}</h1>
@@ -1169,131 +1642,228 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 <span className="sr-only">{t('summary.lit', { lit: map.summary.lit, total: map.summary.total })}</span>
                 <span aria-hidden="true" className="inline-flex items-baseline gap-1.5">
                   <Fraction done={map.summary.lit} total={map.summary.total} />
-                  <span>{t('shell137.litWord', { count: map.summary.total })}</span>
                 </span>
-                {collected.total > 0 && (
-                  <>
-                    <span aria-hidden="true" className="text-type-dim">·</span>
-                    <span data-subject-collected className="inline-flex items-baseline gap-1.5">
-                      <Fraction done={collected.done} total={collected.total} />
-                      <span>{t('shell137.collectedWord', { count: collected.total })}</span>
-                    </span>
-                  </>
-                )}
               </p>
             </div>
           </div>
-        )
-      ) : (
-        (wide || level === 2) && (
-          <div className="mt-1">
-            <RegionHeading map={map} nebulaId={shellNebula.topicId} name={shellNebula.name} wide={wide} onGo={goRegion} />
-          </div>
-        )
-      )}
+        ) : null}
+      </MotionSwap>
     </div>
   )
+  const whereYouAre = (
+    <div data-starmap-where className="flex min-w-0 flex-col">
+      {trail}
+      {heading}
+    </div>
+  )
+  // On a constellation's ground its name stands at the top left, card or no card; the way to another subject at the right by itself.
+  const headingLeft = wide && surfaceUp
 
+  // Phone (level 1): folded like the wide switch, a pill at the top right; the other subjects drop down under it.
   const switcher =
     subjects.length > 1 ? (
-      <PlanetSwitcher
+      <SubjectFold
         label={t('subjects.label')}
         items={subjects.map((subject) => ({ to: here(pathForTarget(subject.subjectId, { layer: 'map' })), label: subject.name, key: subject.subjectId, subjectId: subject.subjectId }))}
         activeIndex={activeSubject}
-        wide={wide}
-        nameActive
+        changeLabel={(name) => t('subjects.change', { name })}
+        whole={false}
+        drop
+        order={subjectOrder}
       />
     ) : null
+  // Wide (card 136 follow-up): where you are, at the top right, is the subject switch. On the
+  // whole map the block (planet, name, count) opens it; in a nebula the block is the nebula's,
+  // so the subject's planet before it does.
+  const subjectFold = (
+    <SubjectFold
+      keepOut={inZone}
+      label={t('subjects.label')}
+      items={subjects.map((subject) => ({ to: here(pathForTarget(subject.subjectId, { layer: 'map' })), label: subject.name, key: subject.subjectId, subjectId: subject.subjectId }))}
+      activeIndex={activeSubject}
+      changeLabel={(name) => t('subjects.change', { name })}
+      whole={level === 1 || !shellNebula}
+      room={foldRoom}
+      beside={besides}
+    >
+      {headingLeft ? null : heading}
+    </SubjectFold>
+  )
 
-  // One status strip (card 136): the streak, what is due, the help and the zoom, in place of four corners.
-  const statusButton =
-    'relative inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-[color:var(--on-sky-plain)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
-  const statusStrip = (
-    <div data-starmap-status className="starmap-flat flex max-w-full items-center gap-1 rounded-[var(--corner-pill)] p-0.5">
-      {/* 0 天不显示，与首页一致（卡 136 三轮）。 */}
-      {wide && (map.summary.streakDays > 0 || map.summary.score > 0) && (
-        <div data-starmap-tally className="flex items-center gap-3 px-3 text-[13px] font-bold">
+  // One status strip (card 136): the streak and the score, and what is due. The help star is bottom
+  // left and the zoom pair bottom right (card 136 follow-ups). Nothing to show, no empty pill.
+  // 40 drawn, 44 to a finger (TOUCH_REACH): the zoom pair and the help star.
+  const statusButton = cn(
+    TOUCH_REACH,
+    '[--touch-reach:2px] inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-[color:var(--on-sky-plain)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+  )
+  const tallyShown = wide && (map.summary.streakDays > 0 || map.summary.score > 0)
+  const cardOpenWide = wide && Boolean(currentStar && currentNebula)
+  const zoomShown = stars.length > 0 && !inZone && !cardOpenWide
+  // A card opened from inside the stack (a star picked from the search; the constellation list on the name's ▾) hides the control the
+  // focus was on: the focus goes to the card, not to the page. Again a frame later, for a dialog that
+  // hands the focus back to its trigger (now hidden) as it closes. The card closed and the stack back,
+  // the focus returns to that control, if nothing else has it.
+  useLayoutEffect(() => {
+    const tools = topToolsRef.current
+    const stage = stageRef.current
+    // What only fades any more (the trail's last name, pressed to close the card) holds no focus either.
+    const nowhere = (active: Element | null) => active === null || active === document.body || active === stage || active.closest('[inert]') !== null
+    if (!cardOpenWide) {
+      const opener = stackOpener.current
+      stackOpener.current = null
+      if (opener?.isConnected && tools?.contains(opener) && nowhere(document.activeElement)) opener.focus({ preventScroll: true })
+      return
+    }
+    const rescue = () => {
+      const card = cardRef.current?.querySelector<HTMLElement>('article')
+      const active = document.activeElement
+      if (!card || !tools) return
+      const inStack = active instanceof HTMLElement && tools.contains(active)
+      if (!inStack && !(stackFocused.current && nowhere(active))) return
+      if (inStack) stackOpener.current = active
+      stackFocused.current = false
+      card.focus({ preventScroll: true })
+    }
+    rescue()
+    if (typeof requestAnimationFrame === 'undefined') return
+    const frame = requestAnimationFrame(rescue)
+    return () => cancelAnimationFrame(frame)
+  }, [cardOpenWide])
+  const statusChip = status?.(wide) ?? null
+  // The tally as an icon and a number (card 139 follow-up); the words in the tooltip and for a screen reader.
+  const streakWords = t('summary.streak', { count: map.summary.streakDays })
+  const scoreWords = t('summary.score', { count: map.summary.score, formatted: numberFormat.format(map.summary.score) })
+  const statusStrip = !tallyShown && !statusChip ? null : (
+    <div data-starmap-status className="starmap-flat flex min-h-10 max-w-full items-center gap-1 rounded-[var(--corner-pill)] p-0">
+      {/* 0 天不显示，与首页一致（卡 136 三轮）。地方不够时连胜和积分上下叠，状态条不出界。 */}
+      {tallyShown && (
+        <div data-starmap-tally className="flex flex-wrap items-center justify-end gap-x-3 px-4 text-[14px] leading-tight font-medium">
           {map.summary.streakDays > 0 && (
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[color:var(--shell136-gold)]">{t('summary.streak', { count: map.summary.streakDays })}</span>
+            <span
+              data-starmap-streak={map.summary.streakDays}
+              title={streakWords}
+              className="inline-flex items-center gap-1 whitespace-nowrap text-[color:var(--shell136-gold)]"
+            >
+              <Flame size={16} strokeWidth={2} aria-hidden="true" className="shrink-0" />
+              <span className="sr-only">{streakWords}</span>
+              <span aria-hidden="true" className="tabular-nums">{map.summary.streakDays}</span>
+            </span>
           )}
           {/* A score only when there is one to show. The read model has no
             * source for it yet (stoa-backend#59), and "0 Punkte" reads as
             * a score the student earned rather than one nobody keeps. */}
           {map.summary.score > 0 ? (
-            <span className="whitespace-nowrap text-[color:var(--on-sky-text-body)]">
-              {t('summary.score', { count: map.summary.score, formatted: numberFormat.format(map.summary.score) })}
+            <span
+              data-starmap-score={map.summary.score}
+              title={scoreWords}
+              className="inline-flex items-center gap-1 whitespace-nowrap text-[color:var(--on-sky-text-body)]"
+            >
+              <Sparkles size={16} strokeWidth={2} aria-hidden="true" className="shrink-0" />
+              <span className="sr-only">{scoreWords}</span>
+              <span aria-hidden="true" className="tabular-nums">{numberFormat.format(map.summary.score)}</span>
             </span>
           ) : null}
         </div>
       )}
-      {status?.(wide)}
-      {helpShown && (
-        <Dialog.Trigger asChild>
-          <button type="button" data-starmap-help-button aria-label={t('help.open')} title={t('help.open')} className={cn(statusButton, 'group text-[color:var(--lit-soft)]')}>
-            <svg data-starmap-help-star aria-hidden="true" viewBox="0 0 24 24" className="size-[21px] opacity-85 group-hover:opacity-100 group-focus-visible:opacity-100">
-              <path
-                d="M12 2.6l2.83 5.95 6.54.86-4.79 4.53 1.21 6.48L12 17.27l-5.79 3.15 1.21-6.48-4.79-4.53 6.54-.86z"
-                fill="currentColor"
-                stroke="currentColor"
-                strokeWidth={1.6}
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-        </Dialog.Trigger>
-      )}
-      {stars.length > 0 && (
-        <>
-          {/* Zoom stays on the wheel, a pinch, a double tap and + / -; the buttons fold away here for one pointer or one finger (WCAG 2.5.1). */}
-          <button
-            type="button"
-            data-starmap-zoom-toggle
-            aria-expanded={zoomOpen}
-            aria-controls={zoomId}
-            aria-label={t('shell136.zoomMenu')}
-            title={t('shell136.zoomMenu')}
-            onClick={() => setZoomOpen((open) => !open)}
-            className={cn(statusButton, zoomOpen && 'bg-[color:var(--shell136-chip)]')}
-          >
-            <Diff size={18} strokeWidth={1.8} aria-hidden="true" />
-          </button>
-          <div id={zoomId} role="group" aria-label={t('zoom.group')} data-starmap-zoom hidden={!zoomOpen} className="flex items-center gap-0.5">
-            {(['in', 'out'] as const).map((direction) => (
-              <button
-                key={direction}
-                type="button"
-                aria-label={t(`zoom.${direction}`)}
-                title={t(`zoom.${direction}`)}
-                disabled={direction === 'in' ? visible.zoom.atMax : visible.zoom.atMin}
-                onClick={() => engineRef.current?.step(direction)}
-                className={cn(statusButton, 'disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent')}
-              >
-                {direction === 'in' ? <Plus size={18} strokeWidth={1.8} aria-hidden="true" /> : <Minus size={18} strokeWidth={1.8} aria-hidden="true" />}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
+      {statusChip}
     </div>
   )
 
-  // 卡 138 D：星座列表与搜索，在状态条左边。
+  // 卡 138 D：星座列表与搜索，在状态条左边。外壳给了顶部导航的位置时，搜索挪到那一行（铃铛左边），
+  // 星图顶栏只留星座列表；状态与面板仍是这一个组件的，面板也仍开在舞台里。
   const findButton = FIND_BUTTON
-  const findTools =
+  const searchTool =
     stars.length > 0 ? (
-      <>
-        <ConstellationIndex
-          map={map}
-          subjectId={subjectId}
-          subjectName={map.subject.name}
-          wide={wide}
-          currentRegionId={shellNebula?.topicId ?? carousel?.regionId ?? focusRegionId ?? aimRegionId ?? null}
-          onJump={onJump}
-          triggerClassName={findButton}
-        />
-        <ConstellationSearch map={map} subjectId={subjectId} wide={wide} onJump={onJump} getContainer={() => stageRef.current} triggerClassName={findButton} />
-      </>
+      <ConstellationSearch
+        map={map}
+        subjectId={subjectId}
+        wide={wide}
+        onJump={onJump}
+        getContainer={() => stageRef.current}
+        triggerClassName={findButton}
+        place={topBarSlot ? 'topBar' : 'stage'}
+      />
     ) : null
+  // 卡 138 补：星座列表不再是工具行里的按钮，在星座名旁的 ▾ 上（转盘标题、星座近景右上角）。
+  const findTools = stars.length > 0 && !topBarSlot ? searchTool : null
+
+  /* Top (card 136): the way back on the left; where you are (the subject switch) at the right, the tools row under it. */
+  const topRows = wide ? (
+    // Two grid columns, room handed out in this order: the right column's
+    // narrowest (the planet switcher, or the widest single tool), then where
+    // you are up to its natural width (at most half the line), then the rest
+    // to the right column. So the tools row never squeezes the title: it
+    // wraps onto more lines, right-aligned and in order (the review chip had
+    // made it ~860 px wide at 1147 and the title spilled under it). Only the
+    // switcher itself can still make where you are wrap, as before. The line
+    // grows taller instead, and `--starmap-top-line` follows it. On a constellation's
+    // ground with a card open the line is its left column alone: the sky beside it is
+    // free, for Murmi's bubble too.
+    <div ref={topLineRef} data-starmap-overlay className={cn('pointer-events-none absolute top-[calc(1rem+var(--starmap-notice-height,0px))]', TOP_LINE_LAYER, surfaceUp && cardOpenWide ? 'left-6 max-w-[50%]' : 'inset-x-6 grid grid-cols-[fit-content(50%)_minmax(min-content,1fr)] items-start gap-4')}>
+      <div data-starmap-top-where className="pointer-events-auto min-w-0">
+        <div ref={trailRef} data-starmap-where data-canvas-keepout={inZone ? '' : undefined} className="flex w-max max-w-full min-w-0 flex-col">
+          {trail}
+          {headingLeft && heading}
+        </div>
+      </div>
+      {/*
+        A star's card open, this stack folds away (card 136 follow-up): the card
+        takes the right column from under the top line down to Ask. Hidden, not
+        unmounted, so the review reminder and the switch keep their state; the
+        top line, measured, shrinks to the trail and the card moves up under it.
+      */}
+      <MotionAside
+        ref={topToolsRef}
+        away={cardOpenWide}
+        role="aside"
+        data-starmap-top-tools
+        onFocus={() => {
+          stackFocused.current = true
+        }}
+        onBlur={(event) => {
+          // Hidden or removed, the focus goes nowhere (no related target): still "in the stack" for the card to catch.
+          if (event.relatedTarget) stackFocused.current = false
+        }}
+        className="pointer-events-auto flex min-w-0 flex-col items-end gap-2"
+      >
+        {subjectFold}
+        <MotionGlide id={besides} role="heading" data-starmap-tools-row data-canvas-keepout={inZone ? '' : undefined} className="flex max-w-full flex-wrap items-center justify-end gap-2">
+          {findTools}
+          {statusStrip}
+        </MotionGlide>
+      </MotionAside>
+    </div>
+  ) : (
+    // 卡 139：手机分行。上面返回银河与工具，第 1 级下面是学科切换与点亮数，进了星座是路径。
+    // 第 1 级的学科切换钮在右边（宽屏行星在右上角），放得下就和返回银河同一行，放不下自成一行，仍靠右；点亮数右对齐在它下面。
+    <div ref={topLineRef} data-starmap-overlay data-starmap-phone-top className={`pointer-events-auto absolute inset-x-4 ${TOP_LINE_LAYER} top-[calc(0.5rem+var(--starmap-notice-height,0px))] flex flex-col gap-1`}>
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-2 gap-y-1">
+        <div className="flex min-h-11 min-w-0 items-center">{surfaceUp ? trail : galaxyLink}</div>
+        {(findTools || statusStrip) && (
+          <div className="ml-auto flex min-h-11 shrink-0 items-center gap-1">
+            {findTools}
+            {statusStrip}
+          </div>
+        )}
+        {switcher && !surfaceUp && (
+          <MotionAside away={!phoneWhole} role="heading" data-phone-subject={phoneWhole ? '' : undefined} className="ml-auto flex max-w-full min-w-0 flex-col items-end gap-1">
+            {phoneWhole && (
+              <>
+                {switcher}
+                <div className="relative">
+                  <MotionSwap id={subjectId} role="heading" order={subjectOrder} className="flex items-baseline gap-x-1.5 whitespace-nowrap">
+                    {phoneTally}
+                  </MotionSwap>
+                </div>
+              </>
+            )}
+          </MotionAside>
+        )}
+      </div>
+      {surfaceUp ? <div data-starmap-where className="flex min-w-0 flex-col">{heading}</div> : whereYouAre}
+    </div>
+  )
 
   return (
     // The map fills its container whatever the container's display: the frame
@@ -1302,9 +1872,12 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     // absolutely inside it, so it is never left at its 320 px minimum. The
     // stage's own size is what the engine measures.
     <div data-starmap-frame className="relative h-full min-h-[320px] w-full flex-1">
+      {/* Out of the stage in React's tree as well: its pointer and key handlers are the map's, not the bar's. */}
+      {topBarSlot && searchTool && createPortal(searchTool, topBarSlot)}
       <div
         ref={stageRef}
-        className="absolute inset-0 touch-none overflow-hidden outline-none select-none [-webkit-touch-callout:none]"
+        // `clip`, not `hidden`: the hidden links of stars past the edge make it wider, and a focus would scroll the whole stage sideways (#869).
+        className="absolute inset-0 touch-none overflow-clip outline-none select-none [-webkit-touch-callout:none]"
         data-starmap-stage
         data-layer={target.layer}
         style={
@@ -1338,7 +1911,39 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         onKeyDown={onKeyDown}
       >
         <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 block h-full w-full" />
-        {overlay?.(locateStar, watchMap)}
+        {/* Under the tree and under a ground: the canvas's own constellations are not to be seen between one picture and the next. */}
+        {layersKnown && (
+          <MotionAside key={settled} away={!treeUp && !surfaceUp} role="cover" aria-hidden="true" data-starmap-tree-sky className="starmap-tree pointer-events-none absolute inset-x-0" style={{ top: treeBand.top, height: Math.max(0, treeBand.bottom - treeBand.top) }} />
+        )}
+        <MotionAside key={`ground-${settled}`} away={!surfaceUp} role="scene" data-starmap-ground className="absolute inset-0">
+          {surfaceUp && shellNebula && (
+            <RegionSurface
+              handle={surfaceRef}
+              map={map}
+              nebulaId={groundId}
+              name={shellNebula.name}
+              // Murmi pointing at a star (`marked`) opens nothing: a press on it still has to.
+              selectedId={currentStar?.unitId ?? null}
+              showId={target.layer === 'nebula' ? (target.whole?.star ?? marked ?? null) : null}
+              width={stageSize.width}
+              height={stageSize.height}
+              layout={groundLayout(wide, stageSize.width, reserved)}
+              reserved={reserved}
+              reducedMotion={reducedMotion}
+              onSelect={(unitId, byKey) => {
+                cardAsked.current = byKey ? unitId : null
+                chooseRef.current({ layer: 'star', nebulaId: groundId, unitId })
+              }}
+              onDeselect={letGo}
+              onMoved={onTreeMoved}
+              landing={descent !== 'none'}
+              onLanded={() => setDescent('landed')}
+            >
+              {topRows}
+            </RegionSurface>
+          )}
+        </MotionAside>
+        {overlay?.(locateStar, watchMap, igniteStar, treeUp || surfaceUp)}
 
         {demo && (
           // A line of text on the sky, no rule under it: bar, notice and subject row are one sky (#649).
@@ -1350,41 +1955,61 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
         {/* Top: where you are, the subject switcher (#72 point 7), and the tally.
           * The lit count is the where-you-are line's alone: it follows the view
           * (the whole map or a nebula), and the tally said the same number again. */}
-        {/* Top (card 136): where you are on the left; the planets and the status strip on the right. */}
         <Dialog.Root open={helpOpen} onOpenChange={setHelpOpen}>
-          {wide ? (
-            <div ref={topLineRef} data-starmap-overlay className="pointer-events-none absolute inset-x-6 top-[calc(1rem+var(--starmap-notice-height,0px))] flex items-start justify-between gap-4">
-              <div className="pointer-events-auto min-w-0">{whereYouAre}</div>
-              <div className="pointer-events-auto flex shrink-0 flex-col items-end gap-2">
-                {switcher}
-                <div className="flex items-center gap-2">
-                  {zoomLevel}
-                  {findTools}
-                  {statusStrip}
-                </div>
-              </div>
-            </div>
-          ) : (
-            // 卡 139：手机分行。上面返回银河与工具，第 1 级下面是学科切换与点亮数，进了星座是路径。
-            <div ref={topLineRef} data-starmap-overlay data-starmap-phone-top className="absolute inset-x-4 top-[calc(0.5rem+var(--starmap-notice-height,0px))] flex flex-col gap-1">
-              <div className="flex min-w-0 items-center justify-between gap-2">
-                {galaxyLink}
-                <div className="flex shrink-0 items-center gap-1">
-                  {findTools}
-                  {statusStrip}
-                </div>
-              </div>
-              {phoneWhole && switcher}
-              {whereYouAre}
-            </div>
-          )}
+          <MotionAside key={settled} away={surfaceUp} role="heading" data-starmap-map-rows className="pointer-events-none absolute inset-0">
+            {!surfaceUp && topRows}
+          </MotionAside>
+          {/*
+            The help star, bottom left (card 136 follow-up), the zoom pair's mirror
+            bottom right: the same 44 button on the same flat pill, the same offset
+            over Ask's docked composer, lifted the same way over what covers the corner.
+          */}
+          {(['low', 'overNav', 'up'] as const).map((place) => {
+            // One star, in one of these places: from one to another it goes here and comes there, with what changes around it.
+            const here = helpShown && place === (helpUp ? 'up' : !wide && navUp ? 'overNav' : 'low')
+            const up = place === 'up'
+            return (
+              <MotionAside
+                key={`${place}-${settled}`}
+                away={!here}
+                role="aside"
+                ref={here ? helpCornerRef : undefined}
+                data-starmap-overlay={here ? '' : undefined}
+                data-canvas-keepout={here ? '' : undefined}
+                data-starmap-help-corner={here ? '' : undefined}
+                data-help-up={here && up ? '' : undefined}
+                className={cn(
+                  // Over the constellation tree, which reaches down to it under the primary tier's taller dock (#903).
+                  'starmap-flat pointer-events-auto absolute z-1 flex w-[var(--starmap-zoom-width)] justify-center rounded-[var(--corner-pill)] p-0.5',
+                  up ? 'right-4 top-[calc(0.5rem+var(--starmap-notice-height,0px))]' : wide ? 'left-6 bottom-[calc(1.5rem+var(--page-bottom-inset,0px))]' : 'left-4 bottom-[calc(1rem+var(--page-bottom-inset,0px))]',
+                )}
+              >
+                {here && (
+                  <Dialog.Trigger asChild>
+                    <button type="button" data-starmap-help-button aria-label={t('help.open')} title={t('help.open')} className={cn(statusButton, 'group text-[color:var(--lit-soft)]')}>
+                      <svg data-starmap-help-star aria-hidden="true" viewBox="0 0 24 24" className="size-[21px] opacity-85 group-hover:opacity-100 group-focus-visible:opacity-100">
+                        <path
+                          d="M12 2.6l2.83 5.95 6.54.86-4.79 4.53 1.21 6.48L12 17.27l-5.79 3.15 1.21-6.48-4.79-4.53 6.54-.86z"
+                          fill="currentColor"
+                          stroke="currentColor"
+                          strokeWidth={1.6}
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
+                  </Dialog.Trigger>
+                )}
+              </MotionAside>
+            )
+          })}
           {/*
             What the glyphs mean and how to move (#146, #643), behind the help
-            star in the status strip. A modal dialog: focus stays in it, Escape
-            or the close button or a tap outside closes it, and focus goes back
-            to the star. On a phone a sheet along the bottom; on a wide stage a
-            panel under the strip. In the stage, not portalled: the sky's tokens
-            and the stage's size hold inside it.
+            star bottom left. A modal dialog: focus stays in it, Escape or the
+            close button or a tap outside closes it, and focus goes back to the
+            star. On a phone a sheet along the bottom; on a wide stage a panel
+            that opens over the star, as high as the room under the top line,
+            scrolling inside. In the stage, not portalled: the sky's tokens and
+            the stage's size hold inside it.
           */}
           {helpShown && (
             <div data-starmap-overlay data-starmap-help>
@@ -1395,7 +2020,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 className={cn(
                   'starmap-flat absolute z-20 flex touch-pan-y flex-col gap-2.5 overflow-y-auto overscroll-contain rounded-[var(--corner-card)] px-4 pt-2 pb-4 text-on-sky focus-visible:outline-none',
                   wide
-                    ? 'top-[calc(var(--starmap-top-line,76px)+12px)] right-6 w-[min(460px,calc(100%-48px))] max-h-[calc(100%-var(--starmap-top-line,76px)-24px-var(--page-bottom-inset,0px))]'
+                    ? 'left-6 bottom-[calc(var(--starmap-help-top,calc(1.5rem+48px+var(--page-bottom-inset,0px)))+8px)] w-[min(460px,calc(100%-48px))] max-h-[calc(100%-var(--starmap-top-line,76px)-20px-var(--starmap-help-top,calc(1.5rem+48px+var(--page-bottom-inset,0px))))]'
                     : 'inset-x-3 bottom-[calc(12px+var(--page-bottom-inset,0px))] max-h-[calc(100%-24px-var(--page-bottom-inset,0px))]',
                 )}
               >
@@ -1412,8 +2037,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                     </button>
                   </Dialog.Close>
                 </div>
-                <h3 className="m-0 text-[13px] font-semibold text-on-sky">{t('legend.label')}</h3>
-                <LegendBody t={t} />
+                {guideMenu?.(() => setHelpOpen(false))}
+                {!surfaceUp && <h3 className="m-0 text-[13px] font-semibold text-on-sky">{t('legend.label')}</h3>}
+                {surfaceUp ? <SurfaceLegend /> : <LegendBody t={t} />}
                 {onReplayTips && (
                   <button
                     type="button"
@@ -1433,8 +2059,11 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           )}
         </Dialog.Root>
 
-        {/* The parallel DOM: one link per star on screen, blurred or not. */}
-        {!parallelDomGone && (
+        {/*
+          The parallel DOM: one link per star on screen, blurred or not. Not under the constellation
+          tree (#976): it covers the sky, and every Tab stop and every constellation is the tree's then.
+        */}
+        {!parallelDomGone && !surfaceUp && !(treeUp && treeHasPlanets) && (
           <nav aria-label={t('stage.label', { subject: map.subject.name })} className="pointer-events-none absolute inset-0">
             <h2 className="sr-only">{t('stage.nebulae')}</h2>
             <ul className="m-0 list-none p-0">
@@ -1461,7 +2090,6 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                         onClick={(event) => {
                           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
                           if (openCluster(nebula.topicId)) event.preventDefault()
-                          else onEnterNebula?.(nebula.topicId)
                         }}
                         onFocus={(event) => { measureFocusPill(event.currentTarget); focusNebula(nebulaIndex) }}
                         onBlur={() => focusNebula(-1)}
@@ -1505,7 +2133,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                                 onBlur={() => focusStar(-1)}
                                 onKeyDown={stepStar}
                               >
-                                <span className="sr-only">{starLabel(t, star, pathSteps.get(star.unitId))}</span>
+                                <span className="sr-only">{starLabel(t, star, pathSteps.get(star.unitId), reading.next.has(star.unitId))}</span>
                               </a>
                             </li>
                           )
@@ -1525,16 +2153,18 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           </p>
         )}
 
-        {currentStar && currentNebula && (
-          <div data-starmap-overlay ref={cardRef}>
-            {wide ? (
-              <StarCard demo={demo} map={map} star={currentStar} nebula={currentNebula} reducedMotion={reducedMotion} />
-            ) : (
-              // Each star opens its sheet collapsed (#139).
-              <StarSheet key={currentStar.unitId} demo={demo} map={map} star={currentStar} nebula={currentNebula} reducedMotion={reducedMotion} onRest={setSheetRest} />
-            )}
-          </div>
-        )}
+        {/* On a constellation's ground the top line is at the left alone: the card has its side from the top. */}
+        <div data-starmap-overlay ref={cardRef} style={surfaceUp ? ({ '--starmap-top-line': '0px' } as CSSProperties) : undefined}>
+          {/* There with no star too, to see itself out. */}
+          {!wide ? (
+            <StarSheet demo={demo} map={map} star={currentNebula && currentStar && !descending ? currentStar : null} reducedMotion={reducedMotion} onClose={letGo} onRest={setSheetRest} />
+          ) : (
+            // Its copy on the way out is no floor for the corner controls (`ZOOM_FLOORS`): not straight in the overlay.
+            <div className="contents">
+              <StarCard demo={demo} map={map} star={currentNebula && currentStar && !descending ? currentStar : null} reducedMotion={reducedMotion} />
+            </div>
+          )}
+        </div>
 
         {/* Panned away from the star layer's star: a way back, pointing at it (#132). */}
         {currentStar && hint && (
@@ -1555,42 +2185,155 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           </div>
         )}
 
-        {wide && stars.length > 0 && level === 1 && <MapKey t={t} />}
 
         {/* 卡 138 A：第 1 级转盘：两侧转动按钮、正中星座的信息卡与位置圆点。 */}
-        {carouselUp && carousel && (
-          <Carousel
-            map={map}
-            regionId={carousel.regionId}
-            prevId={carousel.prevId}
-            nextId={carousel.nextId}
-            wide={wide}
-            slotY={slotY}
-            onTurn={turn}
-            onTurnTo={(id) => engineRef.current?.carouselTo(id)}
-            onZoomIn={(id) => {
-              if (!openCluster(id)) engineRef.current?.focusRegion(id)
-            }}
-            onOpen={openCluster}
-            cardRef={carouselCardRef}
-          />
+        {layersKnown && (
+          <MotionAside away={!treeUp} role="heading" className="pointer-events-none absolute inset-0">
+            {treeUp && (
+              <ConstellationTree
+                map={map}
+                subjectId={map.subject.subjectId}
+                subjectName={map.subject.name}
+                wide={wide}
+                width={stageSize.width}
+                top={treeBand.top}
+                bottom={treeBand.bottom}
+                aside={toggleAside}
+                reducedMotion={reducedMotion}
+                onOpen={(id) => {
+                  if (!openCluster(id)) engineRef.current?.focusRegion(id)
+                }}
+                corner={{ host: cornerSlot, buttonClass: statusButton, place: placeOverlays, ceiling }}
+                pick={treePick}
+                onPickTaken={onTreePicked}
+                onAcross={onTreeAcross}
+                moments={treeMoments}
+                onMoved={onTreeMoved}
+                onPickChange={onTreePickChange}
+                quiet={guided !== null}
+                order={subjectOrder}
+              />
+            )}
+          </MotionAside>
+        )}
+        {/* 卡 140：从星座树换到转盘（一次看一座）；自成一个角上按钮，叠在缩放这一对之上（`stackOverCorner`）。 */}
+        {layersKnown && (
+          <MotionAside
+            away={!treeUp}
+            role="aside"
+            ref={treeUp ? viewToggleRef : undefined}
+            data-starmap-overlay={treeUp ? '' : undefined}
+            data-canvas-keepout={treeUp ? '' : undefined}
+            data-starmap-view-toggle={treeUp ? '' : undefined}
+            className={cn(
+              'starmap-flat pointer-events-auto absolute flex w-[var(--starmap-zoom-width)] flex-col items-center rounded-[var(--corner-pill)] p-0.5 not-has-[button]:hidden',
+              wide ? 'right-6' : 'right-4',
+            )}
+          >
+            {treeUp && <div ref={setCornerSlot} data-starmap-corner-slot className="contents" />}
+            {/* Not while the guide talks about the tree: it stays. */}
+            {treeUp && !guided?.tree && (
+              <button type="button" data-tree-to-carousel aria-label={t('tree.showCarousel')} title={t('tree.showCarousel')} onClick={() => setTreeOff(true)} className={statusButton}>
+                <GalleryHorizontal size={18} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            )}
+          </MotionAside>
+        )}
+        {/*
+          The zoom pair, bottom right. The wheel, a pinch, a double
+          tap and + / - zoom too; these two are the way with one pointer or one
+          finger and no gesture (WCAG 2.5.1). Disabled at either end of the zoom.
+          After the constellation tree in the DOM: the tree's box reaches the corner and would cover it.
+          Not in a constellation (#873), nor beside an open card: it fits the screen as it is, and the way back once zoomed in is below.
+        */}
+        <MotionAside
+          away={!zoomShown}
+          role="aside"
+          ariaRole="group"
+          aria-label={t('zoom.group')}
+          ref={zoomShown ? zoomPairRef : undefined}
+          data-starmap-overlay={zoomShown ? '' : undefined}
+          data-canvas-keepout={zoomShown ? '' : undefined}
+          data-starmap-zoom={zoomShown ? '' : undefined}
+          className={cn(
+            'starmap-flat pointer-events-auto absolute flex w-[var(--starmap-zoom-width)] flex-col items-center gap-1 rounded-[var(--corner-pill)] p-0.5',
+            wide ? 'right-6 bottom-[calc(1.5rem+var(--page-bottom-inset,0px))]' : 'right-4 bottom-[calc(1rem+var(--page-bottom-inset,0px))]',
+          )}
+        >
+          {zoomShown &&
+            (['in', 'out'] as const).map((direction) => (
+              <button
+                key={direction}
+                type="button"
+                data-starmap-zoom-step={direction}
+                aria-label={t(`zoom.${direction}`)}
+                title={t(`zoom.${direction}`)}
+                disabled={direction === 'in' ? visible.zoom.atMax : visible.zoom.atMin}
+                onClick={() => engineRef.current?.step(direction)}
+                className={cn(statusButton, 'disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent')}
+              >
+                {direction === 'in' ? <Plus size={18} strokeWidth={1.8} aria-hidden="true" /> : <Minus size={18} strokeWidth={1.8} aria-hidden="true" />}
+              </button>
+            ))}
+        </MotionAside>
+
+        <MotionAside
+          away={!backToWhole}
+          role="aside"
+          ref={backToWhole ? zoomPairRef : undefined}
+          data-starmap-overlay={backToWhole ? '' : undefined}
+          data-canvas-keepout={backToWhole ? '' : undefined}
+          data-starmap-whole={backToWhole ? '' : undefined}
+          className={cn(
+            'starmap-flat pointer-events-auto absolute flex w-[var(--starmap-zoom-width)] justify-center rounded-[var(--corner-pill)] p-0.5',
+            wide ? 'right-6 bottom-[calc(1.5rem+var(--page-bottom-inset,0px))]' : 'right-4 bottom-[calc(1rem+var(--page-bottom-inset,0px))]',
+          )}
+        >
+          {backToWhole && (
+            <button
+              type="button"
+              aria-label={t('zoom.whole')}
+              title={t('zoom.whole')}
+              onClick={() => {
+                engineRef.current?.focusRegion(shellNebula.topicId)
+                // It goes once the whole constellation is back: the focus waits on the map, not on the page.
+                stageRef.current?.focus({ preventScroll: true })
+              }}
+              className={statusButton}
+            >
+              <Minimize2 size={18} strokeWidth={1.8} aria-hidden="true" />
+            </button>
+          )}
+        </MotionAside>
+
+        {layersKnown && (
+          <MotionAside away={!carouselUp || treeUp} role="heading" className="pointer-events-none absolute inset-0">
+            {carouselUp && !treeUp && carousel && (
+              <Carousel
+                map={map}
+                regionId={carousel.regionId}
+                prevId={carousel.prevId}
+                nextId={carousel.nextId}
+                way={carousel.way}
+                wide={wide}
+                slotY={slotY}
+                roomFor={landingBand ? `${landingBand.y0}:${landingBand.y1}` : ''}
+                onTurn={turn}
+                onZoomIn={(id) => {
+                  if (!openCluster(id)) engineRef.current?.focusRegion(id)
+                }}
+                onOpen={openCluster}
+                cardRef={carouselCardRef}
+                titleTop={carouselPlace.titleTop}
+                titleRef={carouselTitleRef}
+                onJump={onJump}
+              />
+            )}
+          </MotionAside>
         )}
 
-        {/* 卡 137：第 2/3 级底部学习顺序条，宽屏第 2 级两侧是从哪里来、学完通往。 */}
-        {shellNebula && (wide || level === 2) && (
-          <LearningOrder
-            stars={regionStars}
-            current={currentStar?.unitId ?? null}
-            wide={wide}
-            beside={level === 3 && Boolean(currentStar)}
-            reducedMotion={reducedMotion}
-            onPick={(star) => chooseRef.current({ layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId })}
-          />
-        )}
-        {shellNebula && wide && level === 2 && stageSize.width >= PORTS_MIN_WIDTH && <RegionPorts map={map} nebulaId={shellNebula.topicId} onGo={goRegion} />}
-
-        {/* What a tap does at this zoom (#756): one line along the bottom; up close above the learning order. */}
-        {stars.length > 0 && !carouselUp && <ZoomHintText line={zoomLine} wide={wide} raised={level > 1} />}
+        {/* 第 2 级底部：换到同一学科的别的星座。落在星球上时没有。 */}
+        <ConstellationNav key={`nav-${settled}`} map={map} regionId={navUp ? (shellNebula?.topicId ?? null) : null} wide={wide} stageWidth={stageSize.width} onGo={goRegion} />
 
         <p role="status" aria-live="polite" className="sr-only">
           {announcement}

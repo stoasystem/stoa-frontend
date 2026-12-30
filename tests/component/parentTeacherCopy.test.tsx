@@ -56,7 +56,7 @@ const BACKEND_STATE_CODES = [
 
 const EVIDENCE_LABELS = [
   'title', 'parent', 'child', 'status', 'activation', 'recovery', 'resend',
-  'resendCount', 'updated', 'lastResend', 'policy', 'requested',
+  'resendCount', 'lastResend', 'policy', 'requested',
   'resendAllowed', 'resendNotAvailable', 'noDate',
 ]
 
@@ -123,29 +123,14 @@ describe('the parent account page names a backend code in the reader language', 
 })
 
 describe('the parent reports page', () => {
-  // Both of these are read off the source rather than off a render: the page
-  // is behind DashboardLayout, whose shell, notifications and account reads
-  // one render test already mocks (roleShellPages), and duplicating that here
-  // would guard the mocks rather than the page.
-  const page = source('pages/parent/ParentReportsPage.tsx')
+  it('opens with the reports, not with a figure or a line about them (#790)', () => {
+    // "Ready" once stood where a figure goes, then "1 Children" alone, above
+    // "Open the report that matches the time horizon you want".
+    const page = source('pages/parent/ParentReportsPage.tsx')
 
-  it('puts no word where a figure goes', () => {
-    // `Stats` is a row of figures. "Ready" stood in one of them, reading as a
-    // broken value next to "0 / Children".
-    const live = page
-      .split('\n')
-      .filter((line) => !line.trim().startsWith('//') && !line.trim().startsWith('*'))
-      .join('\n')
-
-    expect(live).not.toContain("value: t('reports.weeklyReportsValue')")
-    expect(live).toContain("value: children.length")
-  })
-
-  it('does not tell a parent to open a report it has just said does not exist', () => {
-    // With no linked child the page read "Open the report that matches the
-    // time horizon you want" directly above "No linked student accounts are
-    // available yet."
-    expect(page).toMatch(/children\.length > 0 && \(\s*\n\s*<p[^>]*>\{t\('reports\.studentReportsDescription'\)\}/)
+    expect(page).not.toContain('Stats')
+    expect(page).not.toContain('studentReportsDescription')
+    expect(page).not.toContain('eyebrow')
   })
 })
 

@@ -11,7 +11,6 @@ export function useCurriculumCatalogQuery({
   subjectId?: string
   gradeLevel?: string
   includePreview?: boolean
-  /** False until what the filters depend on is known, so the catalog is not read twice (#416). */
   enabled?: boolean
 } = {}) {
   return useQuery({

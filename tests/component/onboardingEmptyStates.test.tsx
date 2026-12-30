@@ -16,7 +16,7 @@ import { StarMapView } from '@/features/starmap/components/StarMapView'
 import { regionsOf } from '@/features/starmap/constellation/regions'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { ONCE_HINTS, markShown, onceKey, resetTips, shownBefore } from '@/features/starmap/onboarding/shownOnce'
-import { useZoomHint } from '@/features/starmap/onboarding/ZoomHint'
+import { useContextTip } from '@/features/starmap/onboarding/ContextTips'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { StarMapSourceContext, type StarMapSource } from '@/features/starmap/starMapSource'
 import { clusterPath } from '@/features/starmap/view/layers'
@@ -73,25 +73,25 @@ afterEach(() => {
 
 describe('the album with nothing collected yet', () => {
   it('shows the constellation closest to collected; a tie goes by learning order, not by share', async () => {
-    // Patterns and sequences 3 of 5 (2 to go, 60 %) comes before Measures 7 of 9 (2 to go, 78 %).
-    // Expressions 1 of 13 is further off.
-    openAlbum(sky137({ ...lightFirst('math-sequences', 3), ...lightFirst('math-measures', 7), ...lightFirst('math-equations', 1) }))
+    // Quantities 1 of 3 (2 to go, 33 %) comes before Triangles 3 of 5 (2 to go, 60 %).
+    // Linear equations 1 of 6 is further off.
+    openAlbum(sky137({ ...lightFirst('math-triangles-proof', 3), ...lightFirst('math-quantities', 1), ...lightFirst('math-linear-equations', 1) }))
     const section = document.querySelector('[data-album-empty]')!
     expect(section.getAttribute('data-album-empty')).toBe('closest')
-    expect(within(section as HTMLElement).getByRole('heading', { name: album.closest })).toBeInTheDocument()
+    expect(within(section as HTMLElement).getByRole('heading', { name: album.closest }).className).toBe('sr-only')
     const card = section.querySelector('[data-album-first]') as HTMLElement
-    expect(card.getAttribute('data-album-first')).toBe('math-sequences')
+    expect(card.getAttribute('data-album-first')).toBe('math-quantities')
     expect(card).toHaveTextContent('2 stars to go')
     // The "almost collected" row it replaces is gone: the empty state is the one guide.
     expect(screen.queryByRole('heading', { name: en.collection137.nearly })).toBeNull()
 
     await userEvent.setup().click(card)
-    const next = unitsOf('math-sequences')[3]
-    expect(screen.getByTestId('where')).toHaveTextContent(clusterPath('math', 'math-sequences', next))
+    const next = unitsOf('math-quantities')[1]
+    expect(screen.getByTestId('where')).toHaveTextContent(clusterPath('math', 'math-quantities', next))
   })
 
   it('says one star or several, in each language', async () => {
-    openAlbum(sky137(lightFirst('math-sequences', 4)))
+    openAlbum(sky137(lightFirst('math-quantities', 2)))
     expect(document.querySelector('[data-album-first]')).toHaveTextContent('1 star to go')
     expect(document.querySelector('[data-album-first]')).not.toHaveTextContent('stars to go')
     await act(() => i18n.changeLanguage('de'))
@@ -104,21 +104,21 @@ describe('the album with nothing collected yet', () => {
   })
 
   it('with nothing started at all, points at the recommended start and its star', async () => {
-    const star = unitsOf('math-equations')[0]
+    const star = unitsOf('math-linear-equations')[0]
     openAlbum(sky137({ [star]: { recommendation: { source: 'system', reason: 'start' } } }))
     const section = document.querySelector('[data-album-empty]')!
     expect(section.getAttribute('data-album-empty')).toBe('start')
     expect(within(section as HTMLElement).getByRole('heading', { name: album.start })).toBeInTheDocument()
     const card = section.querySelector('[data-album-first]') as HTMLElement
-    expect(card.getAttribute('data-album-first')).toBe('math-equations')
+    expect(card.getAttribute('data-album-first')).toBe('math-linear-equations')
     expect(card).toHaveTextContent(`Start with Star ${star}`)
-    expect(card).toHaveTextContent(`${unitsOf('math-equations').length} stars to go`)
+    expect(card).toHaveTextContent(`${unitsOf('math-linear-equations').length} stars to go`)
     await userEvent.setup().click(card)
-    expect(screen.getByTestId('where')).toHaveTextContent(clusterPath('math', 'math-equations', star))
+    expect(screen.getByTestId('where')).toHaveTextContent(clusterPath('math', 'math-linear-equations', star))
   })
 
   it('once one constellation is collected, the album keeps its usual "almost collected" row', () => {
-    openAlbum(sky137({ ...lightFirst('math-integers', unitsOf('math-integers').length), ...lightFirst('math-fractions', 2) }))
+    openAlbum(sky137({ ...lightFirst('math-counting-to-1000', unitsOf('math-counting-to-1000').length), ...lightFirst('math-fractions-decimals', 2) }))
     expect(document.querySelector('[data-album-empty]')).toBeNull()
     expect(screen.getByRole('heading', { name: en.collection137.nearly })).toBeInTheDocument()
   })
@@ -145,7 +145,13 @@ describe('the search, open and empty', () => {
     const buttons = within(examples).getAllByRole('button')
     expect(buttons.map((b) => b.getAttribute('data-search-example'))).toEqual(['region', 'unit'])
     const mathRegions = regionsOf('math').map((r) => r.regionId)
-    expect(mathRegions).toContain(buttons[0].getAttribute('data-search-id'))
+    const regionId = buttons[0].getAttribute('data-search-id')!
+    expect(mathRegions).toContain(regionId)
+    // The planet's own drawing before its name, a star before a star's (#871).
+    expect(buttons[0].querySelector(`[data-region-planet="${regionId}"]`)).not.toBeNull()
+    expect(buttons[0].querySelector('.lucide')).toBeNull()
+    expect(buttons[1].querySelector('.lucide-star')).not.toBeNull()
+    expect(buttons[1].querySelector('[data-region-planet]')).toBeNull()
     const star = map.stars.find((s) => s.unitId === buttons[1].getAttribute('data-search-id'))!
     expect(star).toBeTruthy()
     expect(buttons[1]).toHaveAccessibleName(`Search for ${star.name}`)
@@ -165,7 +171,9 @@ describe('the search, open and empty', () => {
 
 describe('"Show the tips again"', () => {
   it('clears exactly this account’s one-time tips', () => {
-    expect(ONCE_HINTS).toEqual(expect.arrayContaining(['clusterHint', 'zoomHintFar', 'zoomHintNear']))
+    expect(ONCE_HINTS).toEqual(expect.arrayContaining(['prerequisitesTip', 'reviewTip', 'chapterIntro', 'galaxyReveal', 'galaxyBrighter']))
+    // The old cluster and zoom hints are gone (cleanup card): nothing of theirs is reset any more.
+    expect((ONCE_HINTS as string[]).filter((hint) => /cluster|zoom/i.test(hint))).toEqual([])
     for (const hint of ONCE_HINTS) {
       markShown(hint, 'u-1')
       markShown(hint, 'u-2')
@@ -183,14 +191,13 @@ describe('"Show the tips again"', () => {
   })
 
   it('brings a tip on screen back without a reload', () => {
-    markShown('zoomHintFar', 'u-1')
-    markShown('zoomHintNear', 'u-1')
-    const { result } = renderHook(() => useZoomHint('u-1'))
-    expect(result.current.guide).toBeNull()
+    markShown('prerequisitesTip', 'u-1')
+    const { result } = renderHook(() => useContextTip('prerequisitesTip', 'u-1'))
+    expect(result.current.pending).toBe(false)
     act(() => resetTips('u-2'))
-    expect(result.current.guide).toBeNull()
+    expect(result.current.pending).toBe(false)
     act(() => resetTips('u-1'))
-    expect(result.current.guide).toEqual({ far: true, near: true })
+    expect(result.current.pending).toBe(true)
   })
 
   it('is a quiet button in the help star’s dialog that resets and closes it', async () => {

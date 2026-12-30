@@ -99,8 +99,12 @@
             "description": "Trag in deinem Profil deine Klassenstufe ein, damit STOA auf dem richtigen Niveau erklärt."
           },
           {
-            "title": "Auf der Sternkarte lernen",
-            "description": "Die Sternkarte zeigt alle deine Fächer. Wähl einen Stern, arbeite die Lektionen seines Kapitels durch, und er leuchtet."
+            "title": "Deine Galaxie",
+            "description": "Dein Start ist deine Galaxie. Wähl eines deiner Fächer, um es zu öffnen."
+          },
+          {
+            "title": "Planeten und Sterne",
+            "description": "Jedes Fach hat Planeten, und jeder Planet hat Inseln. Mach die Lektionen einer Insel, und ihr Stern leuchtet. Leuchten alle Sterne eines Planeten, kommt er in deine Sammlung."
           },
           {
             "title": "Unter «Fragen» nachfragen",

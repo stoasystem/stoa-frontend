@@ -17,6 +17,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
+import { withoutStar } from '@/features/starmap/components/RegionShell'
 import { findStarPath, type FindStarPath } from '@/features/starmap/model/missingStars'
 import { subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { ZOOM_MS } from '@/features/starmap/motion/motionPolicy'
@@ -79,7 +80,8 @@ export function useFindStar(map: StarMap): FindStar {
   }, [map])
   // Arrived with a star to find and stars missing: the path starts, and the entry is replaced by
   // the galaxy's, without the state. With nothing missing the star's route is left as it is.
-  const { key, search } = location
+  const { key } = location
+  const search = withoutStar(location.search)
   useEffect(() => {
     if (!asked) return
     const now = mapRef.current

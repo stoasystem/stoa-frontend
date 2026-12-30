@@ -68,7 +68,7 @@ describe('searchEntries', () => {
     expect(searchEntries(entries, 'straßen', 'german').map((e) => e.id)).toEqual(['deutsch-woerter-nomen'])
   })
 
-  it('Sternbilder vor Wissenspunkten, das aktuelle Fach zuerst, Begonnenes vor Unberührtem', () => {
+  it('Planeten vor Wissenspunkten, das aktuelle Fach zuerst, Begonnenes vor Unberührtem', () => {
     const hits = searchEntries(entries, 'n', 'german')
     const kinds = hits.map((e) => e.kind)
     expect(kinds.indexOf('unit')).toBeGreaterThan(kinds.lastIndexOf('region'))
@@ -80,16 +80,16 @@ describe('searchEntries', () => {
     expect(regions[0].subjectId).toBe('german')
   })
 
-  it('findet ein Sternbild am Namen des Bereichs, am deutschen und am lateinischen Sternbildnamen', () => {
-    for (const query of ['Zahlen, Rechnen', 'zwillinge', 'Gemini']) {
-      expect(searchEntries(entries, query, 'german').filter((e) => e.kind === 'region').map((e) => e.id)).toContain('math-integers')
-    }
-    // Ein Wissenspunkt wird nur an seinem eigenen Namen gefunden, nicht am Sternbild.
-    expect(searchEntries(entries, 'gemini', 'german').some((e) => e.kind === 'unit')).toBe(false)
+  it('findet einen Planeten an seinem Namen, nicht am Sternbild, dem er früher gehörte (#871)', () => {
+    const hits = searchEntries(entries, 'Zahlen bis 1000', 'german')
+    expect(hits.filter((e) => e.kind === 'region').map((e) => e.id)).toContain('math-counting-to-1000')
+    // Ein Wissenspunkt wird nur an seinem eigenen Namen gefunden, nicht am Planeten.
+    expect(hits.some((e) => e.kind === 'unit')).toBe(false)
+    for (const query of ['schlangentrager', 'Ophiuchus']) expect(searchEntries(entries, query, 'german')).toEqual([])
   })
 
   it('jedes Wort muss vorkommen; leere Suche ergibt nichts', () => {
-    expect(searchEntries(entries, 'minus 10', 'german').map((e) => e.id)).toEqual(['zahlen-plus-und-minus-bis-10'])
+    expect(searchEntries(entries, 'minus 10', 'german').map((e) => e.id)).toEqual(['math-counting-to-1000', 'zahlen-plus-und-minus-bis-10'])
     expect(searchEntries(entries, 'minus 30', 'german')).toEqual([])
     expect(searchEntries(entries, '   ', 'german')).toEqual([])
   })
@@ -97,13 +97,17 @@ describe('searchEntries', () => {
   it('Zustand, Stern-Nummer und Sprungziel', () => {
     const verb = entries.find((e) => e.id === 'deutsch-woerter-verb')!
     expect(verb.status).toEqual({ kind: 'look', look: 'in_progress' })
-    expect(verb.ordinal).toBe(2)
-    expect(verb.constellation).toBe(de('regions137.constellations.CrB'))
-    expect(entries.find((e) => e.id === 'brueche-u1')!.status).toEqual({ kind: 'look', look: 'waiting' })
+    // 卡 140：星座内按推荐学习顺序编号，动词排第 5。
+    expect(verb.ordinal).toBe(5)
+    // Beim Wissenspunkt steht sein Planet, beim Planeten selbst nur das Fach.
+    expect(verb.constellation).toBe(de('regions137.regions.german-word-classes'))
+    expect(entries.find((e) => e.id === 'german-word-classes')!.constellation).toBe('')
+    // 卡 140：先修只是推荐，不再有等待态。
+    expect(entries.find((e) => e.id === 'brueche-u1')!.status).toEqual({ kind: 'look', look: 'ready' })
     expect(jumpTargetOf(verb)).toEqual({ subjectId: 'german', regionId: 'german-word-classes', unitId: 'deutsch-woerter-verb' })
-    const region = entries.find((e) => e.id === 'math-integers')!
+    const region = entries.find((e) => e.id === 'math-counting-to-1000')!
     expect(region.status).toEqual({ kind: 'count', lit: 1, total: 2 })
-    expect(jumpTargetOf(region)).toEqual({ subjectId: 'math', regionId: 'math-integers' })
+    expect(jumpTargetOf(region)).toEqual({ subjectId: 'math', regionId: 'math-counting-to-1000' })
   })
 
   it('重组表之外的知识点也能搜到，跳到它所在的天区', () => {

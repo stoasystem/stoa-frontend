@@ -1,6 +1,5 @@
 {
   "chapter": {
-    "again": "Noch einmal üben",
     "allDone": "Alle Lektionen sind erledigt.",
     "backToMap": "Sternkarte",
     "continue": "Weiter: {{title}}",
@@ -12,12 +11,12 @@
     "lessonNumber": "Lektion {{number}}",
     "lessons": "{{done}} von {{total}} Lektionen erledigt",
     "listLabel": "Lektionen",
-    "lit": "Dieser Wissenspunkt leuchtet.",
+    "lit": "Dieser Stern leuchtet.",
     "loading": "Das Kapitel wird geladen…",
     "missing": "Dieses Kapitel wurde nicht gefunden.",
     "progress": "Fortschritt im Kapitel",
-    "unmet_one": "Noch {{count}} Aufgabe richtig beantworten, bis dieser Punkt leuchtet.",
-    "unmet_other": "Noch {{count}} Aufgaben richtig beantworten, bis dieser Punkt leuchtet.",
+    "unmet_one": "Noch {{count}} Aufgabe richtig beantworten, bis dieser Stern leuchtet.",
+    "unmet_other": "Noch {{count}} Aufgaben richtig beantworten, bis dieser Stern leuchtet.",
     "toGo_one": "Noch {{count}} Lektion.",
     "toGo_other": "Noch {{count}} Lektionen.",
     "retry": "Erneut versuchen",
@@ -27,10 +26,11 @@
       "completed": "Erledigt",
       "current": "Als Nächstes",
       "review": "Wiederholen"
-    }
+    },
+    "firstVisit": "Schliess diese Stationen ab, dann leuchtet der Stern."
   },
   "quiz": {
-    "askOff": "Während des Quiz ist Ask ausgeschaltet.",
+    "askOff": "Während des Quiz kannst du keine Fragen stellen.",
     "continue": "Weiter",
     "drawing": "Dein Quiz wird zusammengestellt…",
     "failed": {
@@ -64,6 +64,8 @@
     "backToChapter": "Zurück zu {{chapter}}",
     "backToLessons": "Zurück zum Kapitel",
     "cards": {
+      "back": "Zurück zu den Aufgaben",
+      "review": "Erklärung nochmal lesen",
       "start": "Zu den Aufgaben",
       "title": "Erklärung"
     },
@@ -96,6 +98,10 @@
     "missing": "Diese Lektion wurde nicht gefunden.",
     "next": "Nächste Aufgabe",
     "notQuite": "Noch nicht ganz",
+    "passage": {
+      "hide": "Text einklappen",
+      "show": "Text anzeigen"
+    },
     "order": {
       "available": "Tippe sie in der richtigen Reihenfolge an",
       "chosen": "Deine Reihenfolge",
@@ -210,5 +216,12 @@
   },
   "stage136": {
     "halo": "{{right}} von {{count}} Fragen richtig"
+  },
+  "island859": {
+    "more": "Mehr dazu",
+    "backToMap": "Zurück zur Karte",
+    "skip": "Du kannst eine Lektion schon? Zeig es in einem kurzen Quiz.",
+    "stop": "Lektion {{number}}, {{status}}",
+    "stopExtra": "Erweiterung, {{status}}"
   }
 }

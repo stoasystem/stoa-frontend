@@ -2,12 +2,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getChildVoiceQuestions, setChildVoiceQuestions } from '@/services/parent/parentApi'
 import { parentQueryKeys } from '@/services/parent/parentQueryKeys'
 
-/** Whether this child may ask by voice (#697): off until the child or a linked parent turns it on. */
-export function useChildVoiceQuestionsQuery(childId: string | undefined) {
+/**
+ * Whether this child may ask by voice (#697): off until the child or a linked
+ * parent turns it on. With `enabled: false` it reads nothing and answers only
+ * what is already known.
+ */
+export function useChildVoiceQuestionsQuery(childId: string | undefined, { enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: parentQueryKeys.childVoiceQuestions(childId ?? ''),
     queryFn: () => getChildVoiceQuestions(childId ?? ''),
-    enabled: Boolean(childId),
+    enabled: enabled && Boolean(childId),
   })
 }
 

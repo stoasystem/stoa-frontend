@@ -131,10 +131,12 @@ export function cleanFigure(source: string, idPrefix: string): CleanFigure | nul
     }
   }
 
-  // As wide as it was drawn, never wider than the column, scaled by its
-  // viewBox: no sideways scroll on a phone. Never taller than most of the
-  // screen either: a figure squeezed by that keeps its shape (`meet`), with
-  // room around it, rather than running the page on for ever.
+  // Scaled by its viewBox, at a width the paper's CSS picks from the width it
+  // was drawn at (`--figure-width`, hotspots.css): as drawn for an option, a
+  // little larger for the question, never wider than the column, so no
+  // sideways scroll on a phone. Never taller than most of the screen either:
+  // a figure squeezed by that keeps its shape (`meet`), with room around it,
+  // rather than running the page on for ever.
   const box = svg.getAttribute('viewBox')?.trim().split(/[\s,]+/).map(Number)
   const boxSize = box?.length === 4 && box[2] > 0 && box[3] > 0 ? { width: box[2], height: box[3] } : null
   const width = pixels(svg.getAttribute('width'))
@@ -144,15 +146,17 @@ export function cleanFigure(source: string, idPrefix: string): CleanFigure | nul
   const natural = width ?? boxSize?.width ?? null
   if (/\bnone\b/.test(svg.getAttribute('preserveAspectRatio') ?? '')) svg.setAttribute('preserveAspectRatio', 'xMidYMid meet')
   svg.style.display = 'block'
-  svg.style.width = '100%'
   svg.style.height = 'auto'
-  svg.style.maxHeight = FIGURE_MAX_HEIGHT
-  if (natural) {
-    svg.style.maxWidth = `${natural}px`
-    // What a minimum width may not go past (chapter.css, #735).
-    svg.style.setProperty('--figure-width', `${natural}px`)
+  // A short window asks less of it (`--figure-max-height`, chapter.css, #975).
+  svg.style.maxHeight = `var(--figure-max-height, ${FIGURE_MAX_HEIGHT})`
+  // What the paper sizes it by (hotspots.css), and what a minimum width may
+  // not go past (chapter.css, #735).
+  if (natural) svg.style.setProperty('--figure-width', `${natural}px`)
+  if (ratio) {
+    svg.style.aspectRatio = `${ratio.width} / ${ratio.height}`
+    // How wide it may be at a height, where a short window caps that (chapter.css, #975).
+    svg.style.setProperty('--figure-ratio', `${ratio.width} / ${ratio.height}`)
   }
-  if (ratio) svg.style.aspectRatio = `${ratio.width} / ${ratio.height}`
 
   const named = Boolean(svg.getAttribute('aria-label')?.trim() || svg.querySelector(':scope > title')?.textContent?.trim())
   if (named) svg.setAttribute('role', 'img')

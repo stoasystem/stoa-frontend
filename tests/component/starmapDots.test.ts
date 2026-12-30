@@ -301,24 +301,19 @@ describe('D5: the locked web is hinted only where nothing else reaches it', () =
     expect(WAITING_WEB).toBeLessThan(1)
   })
 
-  it('on the real map it puts lines on the panorama that nothing drew before', () => {
+  // 卡 140：先修只是推荐，starLook 不再给出 waiting，真实地图上没有锁住的星，
+  // 原「提示网在全景上多画出线」改为：没有 waiting 的星，提示网一条线也不添。
+  it('on the real map no star is locked, so the hint adds no lines', () => {
     const s = panorama()
     const frame = s.frame()
-    expect(frame.lineReveal.bridges).toBe(0) // A sparse map's farthest zoom is already past the bridges.
+    expect(frame.lineReveal.bridges).toBe(0)
     expect(frame.dotBlend).toBe(1)
-    expect(frame.focusStar).toBe(-1) // Nothing in focus: the only rule that drew tier 4 before.
-    const waiting = s.map.prerequisites.filter(({ from, to }) => {
-      const lookOf = (id: string) => {
-        const star = s.map.stars.find((candidate) => candidate.unitId === id)
-        return star && starLook(star)
-      }
-      return lookOf(from) === 'waiting' || lookOf(to) === 'waiting'
-    })
-    expect(waiting.length, 'the fixture has prerequisites into waiting stars to draw').toBeGreaterThan(0)
-    const withWeb = s.real.stats.links!.lines
-    // The same frame with the dots gone is the same frame without the hint.
+    expect(frame.focusStar).toBe(-1)
+    expect(s.map.prerequisites.length).toBeGreaterThan(0)
+    expect(s.map.stars.filter((star) => starLook(star) === 'waiting')).toEqual([])
+    const withHint = s.real.stats.links!.lines
     s.real.draw({ ...frame, dotBlend: 0 })
-    expect(withWeb).toBeGreaterThan(s.real.stats.links!.lines)
+    expect(withHint).toBe(s.real.stats.links!.lines)
   })
 })
 

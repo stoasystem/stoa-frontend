@@ -255,6 +255,28 @@ describe('the QR', () => {
     expect(ask.queryByRole('img', { name: 'QR code to send a photo from your phone' })).toBeNull()
   })
 
+  it('says when it cannot ask the server, with no countdown, and asks again on "Try again" (#788)', async () => {
+    readMock.mockRejectedValue(new ApiError('Service Unavailable', { status: 503 }))
+    const ask = openAsk()
+    await ask.findByText('Linear equations')
+    await choosePhone(ask)
+
+    const card = await ask.findByRole('region', { name: 'Photo from your phone' })
+    expect(await within(card).findByRole('alert')).toHaveTextContent(
+      'We can’t check right now whether your phone has sent the photo. Check your internet connection, then try again.',
+    )
+    expect(card.querySelector('[data-phone-countdown]')).toBeNull()
+    expect(within(card).queryByRole('img', { name: 'QR code to send a photo from your phone' })).toBeNull()
+
+    // Back in touch: the QR again, and its time.
+    readMock.mockResolvedValue({ codeId: CODE_ID, status: 'waiting', expiresAt: minutesFromNow(10), redeemedAt: null, uploadId: null })
+    const calls = readMock.mock.calls.length
+    await userEvent.click(within(card).getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(readMock.mock.calls.length).toBe(calls + 1))
+    expect(await within(card).findByRole('img', { name: 'QR code to send a photo from your phone' })).toBeInTheDocument()
+    expect(card.querySelector('[data-phone-countdown]')).not.toBeNull()
+  })
+
   it('says when the photo did not arrive', async () => {
     readMock.mockResolvedValue({ codeId: CODE_ID, status: 'failed', expiresAt: minutesFromNow(9), redeemedAt: new Date().toISOString(), uploadId: null })
     const ask = openAsk()

@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
 import { Murmi } from '@/components/brand/Murmi'
 import { languageOptions, type SupportedLanguage } from '@/i18n/languages'
+import { useTravellingSurface } from '@/motion'
 
 /** De, fr, it, then en: the country's languages first. */
 const ORDER: readonly SupportedLanguage[] = ['de', 'fr', 'it', 'en']
@@ -31,6 +32,7 @@ export function LanguageFirst({ chosen, saving, onPick, onConfirm }: LanguageFir
   const titleId = useId()
   const name = useId()
   const listRef = useRef<HTMLUListElement>(null)
+  const { surfaceRef } = useTravellingSurface({ role: 'companion', linger: 'copy', from: () => null })
   useEffect(() => {
     listRef.current?.querySelector<HTMLInputElement>('input:checked')?.focus({ preventScroll: true })
   }, [])
@@ -44,9 +46,10 @@ export function LanguageFirst({ chosen, saving, onPick, onConfirm }: LanguageFir
     // A phone keeps the right edge for Ask's button (`data-ask-reopen`), the card beside it.
     <div data-language-first className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center overflow-y-auto p-4 max-[559px]:pr-[72px]">
       <section
+        ref={surfaceRef}
         data-starmap-overlay
         aria-labelledby={titleId}
-        className="starmap-first-landing pointer-events-auto w-[min(400px,100%)] starmap-flat-bubble px-5 py-4 text-on-sky"
+        className="pointer-events-auto w-[min(400px,100%)] starmap-flat-bubble px-5 py-4 text-on-sky"
         data-shown
       >
         <form className="flex flex-col gap-4" onSubmit={submit} noValidate>

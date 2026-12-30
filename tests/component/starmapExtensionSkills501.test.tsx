@@ -15,10 +15,11 @@
  *   the extension small star on its own.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { PHI } from '@/components/base/sizes'
 import { DEMO_KNOWLEDGE_POINT, demoKnowledgePointState, demoPracticeSets, demoSkillsAfter } from '@/dev/demo/data'
 import { StarCard } from '@/features/starmap/components/StarCard'
 import { isPracticeSetOf, isQuestionType, prerequisiteHints, stageTitle } from '@/features/starmap/model/skillPractice'
@@ -45,7 +46,7 @@ vi.mock('@/services/chat/chatApi', () => ({
   createConversation: vi.fn(),
 }))
 vi.mock('@/services/student/studentApi', () => ({
-  getStudentProfile: vi.fn(async () => ({ grade: '6', primarySubjects: ['math'] })),
+  getStudentProfile: vi.fn(async () => ({ grade: '6', primarySubjects: ['physics'] })),
   // The shell reads the usage period for its reminder (#616); not what this is about: years away.
   getStudentEntitlement: vi.fn(async () => ({
     effectivePlan: 'basic',
@@ -127,15 +128,15 @@ const ZAP_STAR = star({
 })
 
 const MAP: StarMap = {
-  subject: { subjectId: 'math', name: 'Mathematik' },
+  subject: { subjectId: 'physics', name: 'Physik' },
   nebulae: [
-    { topicId: 'zahlen', name: 'Zahlen', order: 1, subjectId: 'math' },
-    { topicId: 'funktionen', name: 'Funktionen', order: 2, subjectId: 'math' },
+    { topicId: 'zahlen', name: 'Zahlen', order: 1, subjectId: 'physics' },
+    { topicId: 'funktionen', name: 'Funktionen', order: 2, subjectId: 'physics' },
   ],
   stars: [KB_STAR, TARGET, ZAP_STAR],
   prerequisites: [],
   summary: { lit: 0, total: 3, streakDays: 0, score: 0 },
-  subjects: [{ subjectId: 'math', name: 'Mathematik', lit: 0, total: 3, enrolled: true }],
+  subjects: [{ subjectId: 'physics', name: 'Physik', lit: 0, total: 3, enrolled: true }],
 }
 
 function statusOf(id: string): RoadmapLessonStatus {
@@ -146,10 +147,10 @@ function statusOf(id: string): RoadmapLessonStatus {
 
 function roadmap(): PracticeRoadmap {
   return {
-    subjectId: 'math',
+    subjectId: 'physics',
     topicId: 'zahlen',
     gradeLevel: '2',
-    topic: { id: 'zahlen', subjectId: 'math', gradeLevel: '2', title: 'Zahlen', description: '', progress: 0 },
+    topic: { id: 'zahlen', subjectId: 'physics', gradeLevel: '2', title: 'Zahlen', description: '', progress: 0 },
     progress: 0,
     units: [
       {
@@ -164,7 +165,7 @@ function roadmap(): PracticeRoadmap {
           order: set.order,
           status: statusOf(set.id),
           estimatedMinutes: 10,
-          subjectId: 'math',
+          subjectId: 'physics',
           gradeLevel: '2',
           topicId: 'zahlen',
           unitId: UNIT,
@@ -177,11 +178,11 @@ function roadmap(): PracticeRoadmap {
 
 function knowledgeMap(): KnowledgeMapResponse {
   return {
-    subjectId: 'math',
-    galaxies: [{ subjectId: 'math', name: 'Mathematik', lit: 0, total: 2, enrolled: true }],
+    subjectId: 'physics',
+    galaxies: [{ subjectId: 'physics', name: 'Physik', lit: 0, total: 2, enrolled: true }],
     nebulae: [
-      { topicId: 'zahlen', name: 'Zahlen', order: 1, subjectId: 'math' },
-      { topicId: 'funktionen', name: 'Funktionen', order: 2, subjectId: 'math' },
+      { topicId: 'zahlen', name: 'Zahlen', order: 1, subjectId: 'physics' },
+      { topicId: 'funktionen', name: 'Funktionen', order: 2, subjectId: 'physics' },
     ],
     stars: [KB_STAR, TARGET],
     prerequisites: [],
@@ -192,10 +193,10 @@ function knowledgeMap(): KnowledgeMapResponse {
 const catalog = {
   subjects: [],
   topics: [],
-  units: [{ id: UNIT, subjectId: 'math', gradeLevel: '2', topicId: 'zahlen', title: 'Addition bis 20', description: '', rolloutState: 'active' as const, order: 1 }],
+  units: [{ id: UNIT, subjectId: 'physics', gradeLevel: '2', topicId: 'zahlen', title: 'Addition bis 20', description: '', rolloutState: 'active' as const, order: 1 }],
   lessons: SETS.map((set) => ({
     id: set.id,
-    subjectId: 'math',
+    subjectId: 'physics',
     gradeLevel: '2',
     unitId: UNIT,
     topicId: 'zahlen',
@@ -207,7 +208,7 @@ const catalog = {
     exerciseCount: 5,
     source: 'test',
   })),
-  rolloutSubjects: ['math'],
+  rolloutSubjects: ['physics'],
   includePreview: false,
   source: 'test',
 }
@@ -259,7 +260,7 @@ describe('the model', () => {
     expect(prerequisiteHints(SKILLS[1], UNIT, MAP)).toEqual({ earlierStages: true, stars: [] })
     expect(prerequisiteHints(SKILLS[2], UNIT, MAP)).toEqual({
       earlierStages: false,
-      stars: [{ unitId: 'funktionen-grundlagen', name: 'Funktionen: Grundlagen', nebulaId: 'funktionen', subjectId: 'math' }],
+      stars: [{ unitId: 'funktionen-grundlagen', name: 'Funktionen: Grundlagen', nebulaId: 'funktionen', subjectId: 'physics' }],
     })
     // A star the sky does not hold is named, with nowhere to fly.
     expect(prerequisiteHints({ missingPrerequisites: [{ unitId: 'gone', name: 'Gone' }] }, UNIT, MAP).stars).toEqual([{ unitId: 'gone', name: 'Gone' }])
@@ -271,7 +272,7 @@ function card(target: Star) {
   const nebula = MAP.nebulae.find((candidate) => candidate.topicId === target.nebulaId)!
   render(
     <I18nextProvider i18n={i18n}>
-      <MemoryRouter initialEntries={[`/map/math/${target.nebulaId}/${target.unitId}`]}>
+      <MemoryRouter initialEntries={[`/map/physics/${target.nebulaId}/${target.unitId}`]}>
         <Routes>
           <Route path="/map/*" element={<StarCard map={MAP} star={target} nebula={nebula} reducedMotion={false} />} />
         </Routes>
@@ -293,16 +294,11 @@ describe("the star's card", () => {
     expect(document.querySelector('[data-skill-legend]')).toHaveTextContent('Fürs Leuchten des Sterns zählt sie nicht')
   })
 
-  it('names the star to light first and links to it there, without locking the small star', () => {
+  it('keeps a way into each small star, hints or not, without locking it', () => {
+    // Card 140: the hints under each small star are gone from the card; what to learn first is the card's own list.
     card(KB_STAR)
-    const hint = item(SCHLIESSEN).querySelector('[data-skill-hint="light-first"]')!
-    expect(hint).toHaveTextContent('Zuerst zum Leuchten bringen: Funktionen: Grundlagen')
-    expect(within(hint as HTMLElement).getByRole('link', { name: 'Funktionen: Grundlagen' })).toHaveAttribute(
-      'href',
-      '/map/math/funktionen/funktionen-grundlagen',
-    )
-    expect(item(SACH).querySelector('[data-skill-hint="earlier-stages"]')).toHaveTextContent('früheren Stufen dieses Sterns')
-    // Still a way in, hint or not.
+    expect(document.querySelector('[data-skill-hints]')).toBeNull()
+    expect(document.querySelector('[data-skill-hint]')).toBeNull()
     expect(within(item(SCHLIESSEN)).getByRole('link', { name: 'Formeln und Schlussfolgern üben' })).toHaveAttribute(
       'href',
       `/chapter/${UNIT}?skill=${encodeURIComponent(SCHLIESSEN)}`,
@@ -357,13 +353,39 @@ describe("a small star's page", () => {
     expect(screen.queryByText(/Kopfrechnen-Trick/)).toBeNull()
   })
 
+  for (const [inner, by, width] of [
+    [400, 'card', 'var(--card-button-width)'],
+    [237, 'content', `min(100%, ${90 * PHI}px)`],
+  ] as const) {
+    it(`sizes its one lit button from its card: ${by} on a card ${inner} wide`, async () => {
+      // jsdom has no layout: the content (label, gap, chevron) is 90 here, the row (the card's inside) `inner`.
+      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.hasAttribute('data-card-button-content') ? 90 : 0
+      })
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.hasAttribute('data-flight-actions') ? inner : 0
+      })
+      open(`/chapter/${UNIT}?skill=${encodeURIComponent(SACH)}`)
+      const goOn = await screen.findByRole('link', { name: 'Weiter: Stufe 2 · Teil 1' })
+      await waitFor(() => expect(goOn).toHaveAttribute('data-card-button', by))
+      expect(goOn.style.width).toBe(width)
+      // Its label and height are shares of the card too (`CARD_BUTTON_CSS`).
+      expect(goOn.style.fontSize).toBe('var(--card-button-label)')
+      expect(goOn.style.height).toBe('var(--card-button-height)')
+      expect(goOn.style.lineHeight).toBe('1.618')
+      expect(goOn.style.getPropertyValue('--card-button-width')).toBe('38.197cqi')
+      expect(goOn.querySelector('[data-card-button-content] svg.lucide-chevron-right')).not.toBeNull()
+      expect(goOn.className).not.toContain('w-full')
+    })
+  }
+
   it('says what to learn first and that it is open all the same', async () => {
     open(`/chapter/${UNIT}?skill=${encodeURIComponent(SCHLIESSEN)}`)
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Formeln und Schlussfolgern' })).toBeInTheDocument()
     expect(screen.getByText('Erweiterung')).toBeInTheDocument()
     expect(screen.getAllByText(/Fürs Leuchten des Sterns zählt sie nicht/).length).toBeGreaterThan(0)
-    expect(screen.getByRole('link', { name: 'Funktionen: Grundlagen' })).toHaveAttribute('href', '/map/math/funktionen/funktionen-grundlagen')
+    expect(screen.getByRole('link', { name: 'Funktionen: Grundlagen' })).toHaveAttribute('href', '/map/physics/funktionen/funktionen-grundlagen')
     expect(screen.getByText('Üben kannst du sie trotzdem schon jetzt.')).toBeInTheDocument()
     // Not locked: the set is a link, and the way in is offered.
     expect(rows()[0].querySelector('a')).toHaveAttribute('href', `/chapter/${UNIT}/${encodeURIComponent(`${SCHLIESSEN}--1`)}`)
@@ -374,7 +396,7 @@ describe("a small star's page", () => {
     open(`/chapter/${UNIT}?skill=brueche-kuerzen`)
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Addition bis 20' })).toBeInTheDocument()
-    expect(rows()).toHaveLength(SETS.length)
+    expect(within(screen.getByRole('list', { name: 'Lektionen' })).getAllByRole('link')).toHaveLength(SETS.length)
   })
 })
 

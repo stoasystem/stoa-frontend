@@ -40,11 +40,7 @@ vi.mock('@/layouts/DashboardLayout', () => ({
 vi.mock('@/hooks/parent/useChildLearningSummaryQuery', () => ({
   useChildLearningSummaryQuery: () => ({ data: fixtures.summary, isLoading: false, isError: false }),
 }))
-// The child's voice question switch (#697) has its own test (voiceQuestion697).
-vi.mock('@/components/parent/ChildVoiceQuestionsCard', () => ({ ChildVoiceQuestionsCard: () => null }))
-vi.mock('@/hooks/parent/useChildLearningProfileQuery', () => ({
-  useChildLearningProfileQuery: () => ({ data: undefined, isLoading: false, isError: false }),
-}))
+vi.mock('@/hooks/parent/useChildVoiceQuestions', () => ({ useChildVoiceQuestionsQuery: () => ({ data: undefined }) }))
 vi.mock('@/hooks/practice/useCurriculumCatalogQuery', () => ({
   useCurriculumCatalogQuery: () => ({ data: undefined, isLoading: false, isError: false }),
 }))
@@ -174,14 +170,14 @@ describe('every code the backend sends has a name in every language', () => {
 })
 
 describe('the child page', () => {
-  it('names its two buttons in German', () => {
+  it('names its ways on in German', () => {
     renderChildPage()
 
-    expect(screen.getByRole('link', { name: deParent.summary.weeklyReportLink })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: deParent.weeklyReport })).toHaveAttribute(
       'href',
       '/parent/children/child-1/report',
     )
-    expect(screen.getByRole('link', { name: deParent.summary.learningHistoryLink })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: new RegExp(`^${deParent.history.title}`) })).toHaveAttribute(
       'href',
       '/parent/children/child-1/history',
     )
@@ -189,29 +185,12 @@ describe('the child page', () => {
     expect(screen.queryByText('Learning history')).toBeNull()
   })
 
-  it('names activity types and subjects in German, and an unknown type generically', () => {
-    renderChildPage()
-
-    expect(screen.getByText(deParent.activityTypes.practice_mistake)).toBeInTheDocument()
-    expect(screen.getByText(deParent.activityTypes.teacher_help)).toBeInTheDocument()
-    expect(screen.getByText(deParent.activityTypes.unknown)).toBeInTheDocument()
-    expect(screen.getByText('Mathematik')).toBeInTheDocument()
-    expect(screen.getByText('Physik')).toBeInTheDocument()
-    expectNoCode('practice_mistake')
-    expectNoCode('teacher_help')
-    expectNoCode('brand_new_kind')
-    expect(screen.queryByText('math')).toBeNull()
-  })
-
-  it('names its buttons and activity in French too', async () => {
+  it('names them in French too', async () => {
     await i18n.changeLanguage('fr')
     renderChildPage()
 
-    expect(screen.getByRole('link', { name: frParent.summary.weeklyReportLink })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: frParent.summary.learningHistoryLink })).toBeInTheDocument()
-    expect(screen.getByText(frParent.activityTypes.practice_mistake)).toBeInTheDocument()
-    expect(screen.getByText('Mathématiques')).toBeInTheDocument()
-    expectNoCode('practice_mistake')
+    expect(screen.getByRole('link', { name: frParent.weeklyReport })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: new RegExp(`^${frParent.history.title}`) })).toBeInTheDocument()
   })
 })
 
@@ -219,15 +198,23 @@ describe('the child learning history', () => {
   it('names activity types and subjects in German', () => {
     render(
       <ChildLearningHistoryList
-        items={[activity('h1', 'practice_mistake', 'math'), activity('h2', 'brand_new_kind', 'physics')]}
+        items={[
+          activity('h1', 'practice_mistake', 'math'),
+          activity('h2', 'brand_new_kind', 'physics'),
+          activity('h3', 'teacher_help', null),
+          activity('h4', 'report', null),
+        ]}
       />,
     )
 
     expect(screen.getByText(deParent.activityTypes.practice_mistake)).toBeInTheDocument()
     expect(screen.getByText(deParent.activityTypes.unknown)).toBeInTheDocument()
+    expect(screen.getByText(deParent.activityTypes.teacher_help)).toBeInTheDocument()
+    expect(screen.getByText(deParent.activityTypes.report)).toBeInTheDocument()
     expect(screen.getByText('Mathematik')).toBeInTheDocument()
     expect(screen.getByText('Physik')).toBeInTheDocument()
     expectNoCode('practice_mistake')
+    expectNoCode('teacher_help')
     expectNoCode('brand_new_kind')
     expect(screen.queryByText('math')).toBeNull()
   })
@@ -240,9 +227,7 @@ describe('the usage cards on the parent account page', () => {
     expect(screen.getByText(deParent.accountOps.usageActions.question_submission)).toBeInTheDocument()
     expect(screen.getByText('Tageslimit für den 18.10.2026')).toBeInTheDocument()
     expect(
-      screen.getByText(
-        deParent.accountOps.support.replace('{{action}}', deParent.accountOps.usageSupportActions.review_stale_counter),
-      ),
+      screen.getByText(deParent.accountOps.usageSupportActions.review_stale_counter),
     ).toBeInTheDocument()
     expectNoCode('question_submission')
     expectNoCode('review_stale_counter')
@@ -255,9 +240,7 @@ describe('the usage cards on the parent account page', () => {
     expect(screen.getByText(deParent.accountOps.usageActions.unknown)).toBeInTheDocument()
     expect(screen.getByText(deParent.accountOps.quotaPeriodUnknown)).toBeInTheDocument()
     expect(
-      screen.getByText(
-        deParent.accountOps.support.replace('{{action}}', deParent.accountOps.usageSupportActions.unknown),
-      ),
+      screen.getByText(deParent.accountOps.usageSupportActions.unknown),
     ).toBeInTheDocument()
     expectNoCode('something_new')
     expectNoCode('escalate_somewhere')
@@ -271,9 +254,7 @@ describe('the usage cards on the parent account page', () => {
     expect(screen.getByText(itParent.accountOps.usageActions.question_submission)).toBeInTheDocument()
     expect(screen.getByText('Limite giornaliero del 18 ott 2026')).toBeInTheDocument()
     expect(
-      screen.getByText(
-        itParent.accountOps.support.replace('{{action}}', itParent.accountOps.usageSupportActions.review_stale_counter),
-      ),
+      screen.getByText(itParent.accountOps.usageSupportActions.review_stale_counter),
     ).toBeInTheDocument()
     expectNoCode('question_submission')
   })
@@ -289,5 +270,13 @@ describe('the quota period', () => {
       if (zone === undefined) delete process.env.TZ
       else process.env.TZ = zone
     }
+  })
+
+  it('names an activity in French too', async () => {
+    await i18n.changeLanguage('fr')
+    render(<ChildLearningHistoryList items={[activity('h1', 'practice_mistake', 'math')]} />)
+    expect(screen.getByText(frParent.activityTypes.practice_mistake)).toBeInTheDocument()
+    expect(screen.getByText('Mathématiques')).toBeInTheDocument()
+    expectNoCode('practice_mistake')
   })
 })

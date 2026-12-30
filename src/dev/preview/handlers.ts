@@ -8,6 +8,7 @@
  * lesson, so the chapter moves on, and Ask's conversations and messages with
  * their answers, so the thread read back holds them.
  */
+import { DEMO_SECTIONS_CONVERSATION_ID, demoConversationsFor } from '@/dev/demo/data/conversations'
 import { checkDemoGridAnswer, DEMO_GRID_LESSON_ID, demoGridLesson, demoGridLessonResult } from '@/dev/demo/data/gridDrawing'
 import {
   checkDemoAnswer,
@@ -46,11 +47,9 @@ import {
   saveDemoOwnAvailability,
   TEACHER_JOINS_AFTER_MS,
 } from '@/dev/preview/classroom'
+import { demoTeacherProfile, demoTeacherRequest, demoTeacherRequests, demoTeacherStats } from '@/dev/preview/teacher'
 import {
-  demoChildLearningProfile,
-  demoChildSummary,
   demoChildVoiceQuestions,
-  demoParentChildren,
   demoParentNow,
   demoStudentVoiceQuestions,
   demoTranscription,
@@ -58,6 +57,18 @@ import {
   setDemoChildVoiceQuestions,
   setDemoStudentVoiceQuestions,
 } from '@/dev/preview/voice'
+import {
+  demoChildHistory,
+  demoChildProgress,
+  demoChildReport,
+  demoChildReportForWeek,
+  demoChildLearningProfile,
+  demoChildSummary,
+  demoParentAccountOperations,
+  demoParentChildren,
+  demoParentReadFails,
+} from '@/dev/preview/parent'
+import { checkIslandAnswer, completeIslandLesson, islandLesson, islandRoadmap, withIslandLessons, withIslandsAround } from '@/dev/demo/islandLessons'
 import { DEMO_TEACHER_NAME } from '@/dev/demo/data'
 import { DEMO_BRIDGE_STAR, DEMO_KNOWLEDGE_POINT } from '@/dev/demo/data'
 import { DEMO_ANSWER_STYLE_CODES, DEMO_GRADE_CODES } from '@/dev/demo/data/student'
@@ -65,7 +76,7 @@ import { isSupportedLanguage } from '@/i18n/languages'
 import { commandMessageIds } from '@/services/chat/commandMessageIds'
 import type { ChatMessage, ConversationSummary, MessageQuote } from '@/types/chat'
 import type { NotificationPreferenceMatrix } from '@/types/notification'
-import type { PracticeAnswer } from '@/types/practice'
+import type { KnowledgeMapResponse, PracticeAnswer } from '@/types/practice'
 import type { StudentEntitlement } from '@/types/student'
 import type { TeacherHelpRequestNote } from '@/types/teacher'
 
@@ -87,7 +98,34 @@ type Handler = (request: PreviewRequest) => unknown
 const REFUSAL = Symbol('refusal')
 type Refusal = { [REFUSAL]: number; data: unknown }
 const refuse = (status: number, code: string, message: string): Refusal => ({ [REFUSAL]: status, data: { detail: { code, message } } })
+const unavailable = () => refuse(503, 'service_unavailable', 'The demo backend failed this read once (parentFails).')
 const isRefusal = (data: unknown): data is Refusal => typeof data === 'object' && data !== null && REFUSAL in data
+
+/*
+ * The sky as `?sky=` asks (#903): `one`, mathematics alone; `done`, every star
+ * lit, so nothing comes next; `fails`, not read until something is pressed (the
+ * page's "Try again").
+ */
+let pressedOnce = false
+if (new URLSearchParams(window.location.search).get('sky') === 'fails') window.addEventListener('pointerdown', () => { pressedOnce = true }, { once: true, capture: true })
+/** `primary`: the subjects of production, a primary student's three ticked (with `mapYear=6`; the stars carry their years). */
+function primarySky(sky: KnowledgeMapResponse): KnowledgeMapResponse {
+  const ticked = ['math', 'german', 'english']
+  const galaxies = sky.galaxies.filter((galaxy) => [...ticked, 'physics'].includes(galaxy.subjectId))
+  return { ...sky, galaxies: galaxies.map((galaxy) => ({ ...galaxy, enrolled: ticked.includes(galaxy.subjectId) })) }
+}
+function skyAsked(sky: KnowledgeMapResponse, asked: 'one' | 'done'): KnowledgeMapResponse {
+  if (asked === 'done') {
+    return {
+      ...sky,
+      galaxies: sky.galaxies.map((galaxy) => ({ ...galaxy, lit: galaxy.total })),
+      stars: sky.stars.map((star) => ({ ...star, state: 'lit' as const, recommendation: null, reviewDue: 0, unlitPrerequisiteIds: [] })),
+    }
+  }
+  const nebulae = sky.nebulae.filter((nebula) => nebula.subjectId === 'math')
+  const ids = new Set(nebulae.map((nebula) => nebula.topicId))
+  return { ...sky, galaxies: sky.galaxies.filter((galaxy) => galaxy.subjectId === 'math'), nebulae, stars: sky.stars.filter((star) => ids.has(star.nebulaId)) }
+}
 
 const now = () => new Date().toISOString()
 /** The page's star count (`?points=`), which sizes the sky the demo backend answers with. */
@@ -112,6 +150,7 @@ function demoPeriod(): DemoPeriod & { paidBy: 'self' | 'parent' } {
     case 'soon': return { endsAt: zurichDayFromToday(3), state: 'active', daysLeft: 3, paidBy: 'parent' }
     case 'today': return { endsAt: zurichDayFromToday(0), state: 'active', daysLeft: 0, paidBy: 'parent' }
     case 'expired': return { endsAt: zurichDayFromToday(-2), state: 'expired', daysLeft: 0, paidBy: 'self' }
+    case 'own': return { endsAt: zurichDayFromToday(120), state: 'active', daysLeft: 120, paidBy: 'self' }
     default: return { endsAt: zurichDayFromToday(120), state: 'active', daysLeft: 120, paidBy: 'parent' }
   }
 }
@@ -174,6 +213,22 @@ const answerFailedOnce = new Set<string>()
 /** Teachers asked for on this page, by conversation. */
 const askedForTeacher = new Map<string, { requestId: string; conversationId: string; status: string; createdAt: string; mode: string; teacherName?: string }>()
 
+/** The demo sky as this page's address asks for it. */
+async function skyOf(view: 'skeleton' | 'full'): Promise<KnowledgeMapResponse> {
+  const sky = (await import('@/dev/preview/lighting')).demoKnowledgeMap(pageStarCount(), view)
+  const page = new URLSearchParams(window.location.search)
+  const asked = page.get('sky')
+  if (asked === 'one' || asked === 'done') return skyAsked(sky, asked)
+  if (page.get('mapYears') !== '1' && asked !== 'primary') return sky
+  const [{ withDemoYears }, { schoolYearOf }] = await Promise.all([import('@/dev/demo/mapYears'), import('@/features/starmap/fold/schoolYear')])
+  return withDemoYears(asked === 'primary' ? primarySky(sky) : sky, schoolYearOf(demoProfileNow().grade), {
+    gaps: page.get('mapGaps') === '1',
+    lit: (page.get('mapLit') ?? '').split(',').filter(Boolean),
+    fresh: page.get('mapFresh') === '1',
+    next: page.get('mapNext') ?? '',
+  })
+}
+
 const routes: Array<[method: string, pattern: string, handler: Handler]> = [
   // Account
   ['GET', '/auth/me', () => (previewAsTeacher() ? demoTeacher : previewAsParent() ? demoParentNow() : demo().demoStudent)],
@@ -206,12 +261,13 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
     const { preferredLocale, effectiveLocale, supportedLocales } = demo().demoStudent
     return { preferredLocale, effectiveLocale, supportedLocales, updatedAt: now() }
   }],
-  ['GET', '/students/me/profile', () => demoProfileNow()],
+  // With the lighthouses kept in `demo/lighthouseChat.ts` (stoa-backend#757 not merged).
+  ['GET', '/students/me/profile', async () => ({ ...demoProfileNow(), lighthouses: (await import('@/dev/demo/lighthouseChat')).demoLighthouses() })],
   // Kept, so the year group saved on /me or in "About you" is the one read back (#184, #591). As the
   // backend (stoa-backend#310): a year group is one of `choices.grade`, or "" for not said. The answer
   // style (stoa-backend#314, #597) is one of `choices.answerStyle`, "" saves `standard`. Any unknown
   // code refuses the whole request.
-  ['PATCH', '/students/me/profile', ({ body }) => {
+  ['PATCH', '/students/me/profile', async ({ body }) => {
     const grade = field<string>(body, 'grade')
     if (typeof grade === 'string' && grade.trim() !== '' && !DEMO_GRADE_CODES.includes(grade.trim())) {
       return refuse(422, 'profile_choice_unknown', 'Choose a year group from the list.')
@@ -221,12 +277,19 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
       return refuse(422, 'profile_choice_unknown', 'Choose an answer style from the list.')
     }
     const primarySubjects = field<string[]>(body, 'primarySubjects')
+    // As stoa-backend#757: the whole list, at most two.
+    const lighthouses = field<string[]>(body, 'lighthouses')
+    if (Array.isArray(lighthouses) && lighthouses.length > 2) return refuse(422, 'lighthouse_limit_exceeded', 'At most two lighthouses.')
+    if (Array.isArray(lighthouses)) {
+      const { saveDemoLighthouses } = await import('@/dev/demo/lighthouseChat')
+      saveDemoLighthouses(lighthouses.filter((id) => typeof id === 'string'))
+    }
     saveDemoProfile({
       answerStyle: typeof answerStyle === 'string' ? answerStyle || 'standard' : undefined,
       grade: typeof grade === 'string' ? grade.trim() : undefined,
       primarySubjects: Array.isArray(primarySubjects) ? primarySubjects.filter((id) => typeof id === 'string') : undefined,
     })
-    return demoProfileNow()
+    return { ...demoProfileNow(), lighthouses: (await import('@/dev/demo/lighthouseChat')).demoLighthouses() }
   }],
   // The plan and the usage period (stoa-backend#343): every page reads it for the reminder (#616),
   // and Ask takes questions only while it runs (#615). `?period=expired` shows both.
@@ -245,7 +308,7 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
     const student = demo().demoStudent
     return {
       own: { endsAt: zurichDayFromToday(120), state: 'active', daysLeft: 120 },
-      children: [{ studentId: student.id, name: student.name, endsAt, state, paidBy: daysLeft >= 120 ? 'you' : 'other_parent' }],
+      children: [{ studentId: student.id, name: student.name, endsAt, state, paidBy: demoPeriodSetting() === 'own' ? 'self' : daysLeft >= 120 ? 'you' : 'other_parent' }],
       renewalContactEmail: RENEWAL_CONTACT_EMAIL,
     }
   }],
@@ -261,10 +324,16 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
     const said = await demoTranscription(body)
     return Array.isArray(said) ? refuse(said[0], said[1], 'Refused by the demo backend.') : said
   }],
-  ['GET', '/parents/me/children', () => demoParentChildren()],
-  ['GET', '/parents/me/children/:id/summary', ({ params }) => demoChildSummary(params.id)],
-  ['GET', '/parents/me/children/:id/learning-profile', ({ params }) => demoChildLearningProfile(params.id)],
-  ['GET', '/parents/me/children/:id/voice-questions', ({ params }) => demoChildVoiceQuestions(params.id)],
+  ['GET', '/parents/me/children', () => (demoParentReadFails('children') ? unavailable() : demoParentChildren())],
+  ['GET', '/parents/me/children/:id/summary', ({ params }) => (demoParentReadFails('summary') ? unavailable() : demoChildSummary(params.id))],
+  // The parent's other pages (#790, see `parent.ts`); `?parentFails=<page>` fails one read.
+  ['GET', '/parents/me/account-operations', () => (demoParentReadFails('account') ? unavailable() : demoParentAccountOperations())],
+  ['GET', '/parents/me/children/:id/report', ({ params }) => (demoParentReadFails('report') ? unavailable() : demoChildReport(params.id))],
+  ['GET', '/parents/me/children/:id/reports/:week', ({ params }) => (demoParentReadFails('report') ? unavailable() : demoChildReportForWeek(params.id, params.week))],
+  ['GET', '/parents/me/children/:id/history', ({ params }) => (demoParentReadFails('history') ? unavailable() : demoChildHistory(params.id))],
+  ['GET', '/adaptive/parents/me/children/:id/progress', ({ params }) => (demoParentReadFails('progress') ? unavailable() : demoChildProgress(params.id))],
+  ['GET', '/parents/me/children/:id/learning-profile', ({ params }) => (demoParentReadFails('profile') ? unavailable() : demoChildLearningProfile(params.id))],
+  ['GET', '/parents/me/children/:id/voice-questions', ({ params }) => (demoParentReadFails('voice') ? unavailable() : demoChildVoiceQuestions(params.id))],
   ['PUT', '/parents/me/children/:id/voice-questions', ({ params, body }) => {
     const saved = setDemoChildVoiceQuestions(params.id, body)
     return saved === 'invalid' ? refuse(422, 'validation_error', 'allowed must be true or false') : saved
@@ -306,7 +375,8 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
     const summary: ConversationSummary = {
       id: `demo-conversation-${Date.now()}`,
       title: initialMessage ? titleOf(initialMessage) : '…',
-      subject: field<string>(body, 'subject') ?? 'math',
+      // No subject sent: a conversation for any subject, as the backend keeps it (stoa-backend#729).
+      subject: field<string>(body, 'subject') ?? null,
       grade: field<string>(body, 'grade') ?? demoProfileNow().grade,
       updatedAt: now(),
     }
@@ -372,7 +442,11 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
   // The teacher's own subjects, hours and status (#768, `?teacherDispatch=`).
   ['GET', '/teachers/me/availability', () => demoOwnAvailability()],
   ['PATCH', '/teachers/me/availability', ({ body }) => saveDemoOwnAvailability(body)],
-  ['GET', '/teachers/me/help-requests/:id', ({ params }) => demoTeacherRequestDetail(params.id)],
+  // Their list, numbers and profile (`teacher.ts`).
+  ['GET', '/teachers/me/help-requests', () => demoTeacherRequests()],
+  ['GET', '/teachers/me/stats', () => demoTeacherStats()],
+  ['GET', '/teachers/me/profile', () => demoTeacherProfile()],
+  ['GET', '/teachers/me/help-requests/:id', ({ params }) => demoTeacherRequest(params.id)],
   // Accepting it, then replying (#705, stoa-backend#479): a reply to a request
   // only offered is refused as the backend refuses it.
   ['PATCH', '/teachers/me/help-requests/:id', ({ params, body }) => {
@@ -381,7 +455,7 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
     const detail = changed && demoTeacherRequestDetail(params.id)
     return detail && {
       requestId: detail.requestId, conversationId: detail.conversationId, studentName: detail.student.name,
-      subject: detail.subject, grade: 'Grade 9', status: detail.status, createdAt: now(),
+      subject: detail.subject, grade: detail.student.grade, status: detail.status, createdAt: now(),
     }
   }],
   ['POST', '/teachers/me/help-requests/:id/notes', ({ params, body }) => {
@@ -400,21 +474,47 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
   ['GET', '/practice/curriculum/catalog', () => demo().demoChapter.catalog],
   // The sky beside the chapter (#501): what the map says of the demo knowledge point and its
   // small stars, at the page's star count. Loaded when asked: nothing of the app before interception.
-  ['GET', '/practice/knowledge-map', async ({ query }) =>
-    (await import('@/dev/preview/lighting')).demoKnowledgeMap(pageStarCount(), query.get('view') === 'skeleton' ? 'skeleton' : 'full')],
+  // `mapYears=1`: with each star's school year (stoa-backend#760), for the map's fold, fog and lighthouses
+  // (`demo/mapYears.ts`); `mapYear=9` the demo student's year, `mapGaps=1` gaps in the roots, `mapLit=<id>,...` lit constellations,
+  // `mapNext=<id>` the constellation of the next step, `mapFresh=1` nothing begun (#904).
+  ['GET', '/practice/knowledge-map', async ({ query }) => {
+    if (new URLSearchParams(window.location.search).get('sky') === 'fails' && !pressedOnce) return unavailable()
+    return withIslandLessons(await skyOf(query.get('view') === 'skeleton' ? 'skeleton' : 'full'))
+  }],
+  // Murmi's lighthouse chat (#834; stoa-backend#756 not merged): the keyword stand-in in `demo/lighthouseChat.ts`,
+  // from the candidates the server would build. `lighthouseChat=quota` or `=fail` answers as the server would.
+  ['POST', '/students/me/lighthouse-chat', async ({ body }) => {
+    const mode = new URLSearchParams(window.location.search).get('lighthouseChat')
+    if (mode === 'quota') return refuse(429, 'lighthouse_chat_daily_limit', 'Murmi has chatted enough for today.')
+    if (mode === 'fail') return refuse(503, 'lighthouse_chat_unavailable', 'The model did not answer.')
+    const [chat, lighting, years, { schoolYearOf }] = await Promise.all([
+      import('@/dev/demo/lighthouseChat'),
+      import('@/dev/preview/lighting'),
+      import('@/dev/demo/mapYears'),
+      import('@/features/starmap/fold/schoolYear'),
+    ])
+    const studentYear = schoolYearOf(demoProfileNow().grade)
+    const sky = years.withDemoYears(lighting.demoKnowledgeMap(pageStarCount(), 'full'), studentYear)
+    const candidates = await years.demoLighthouseCandidates(sky, studentYear, chat.demoLighthouses())
+    return chat.murmiReply(body as Parameters<typeof chat.murmiReply>[0], candidates)
+  }],
   // The stars around one in full (#503).
   ['GET', '/practice/knowledge-map/stars', async ({ query }) =>
-    (await import('@/dev/preview/lighting')).demoKnowledgeStars(pageStarCount(), query.get('around'))],
-  ['GET', '/practice/:subjectId/:topicId/roadmap', ({ params }) => {
+    withIslandsAround((await import('@/dev/preview/lighting')).demoKnowledgeStars(pageStarCount(), query.get('around')), withIslandLessons(await skyOf('full')))],
+  // The demo knowledge point's own, also under the topic the demo sky has gathered it into; the other islands' (`islandLessons.ts`).
+  ['GET', '/practice/:subjectId/:topicId/roadmap', async ({ params: { subjectId, topicId } }) => {
     const { roadmap } = demoChapterNow()
-    return params.subjectId === roadmap.subjectId && params.topicId === roadmap.topicId ? roadmap : null
+    if (subjectId === roadmap.subjectId && topicId === roadmap.topicId) return roadmap
+    return islandRoadmap(await skyOf('full'), subjectId, topicId, roadmap)
   }],
   ['GET', '/practice/lessons/:lessonId', ({ params }) =>
     // The grid drawing samples (#744) are a lesson of their own, outside the chapter.
     params.lessonId === DEMO_GRID_LESSON_ID
       ? demoGridLesson(demoLanguage())
-      : (demoChapterNow().lessons.find((lesson) => lesson.id === params.lessonId) ?? null)],
+      : (islandLesson(params.lessonId) ?? demoChapterNow().lessons.find((lesson) => lesson.id === params.lessonId) ?? null)],
   ['POST', '/practice/challenges/:challengeId/answer', async ({ params, body }) => {
+    const onIsland = checkIslandAnswer(params.challengeId, field<PracticeAnswer>(body, 'answer'))
+    if (onIsland) return onIsland
     // `?answerFails=once` (#733): each exercise's first check is the backend's
     // 503, the next one is judged; both take a second, so a press made while
     // one is on its way can be tried.
@@ -440,6 +540,8 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
       const lesson = demoGridLesson(demoLanguage())
       return demoGridLessonResult(lesson.challenges.filter((challenge) => answeredRight.has(challenge.challengeId)).length)
     }
+    const onIsland = completeIslandLesson(params.lessonId)
+    if (onIsland) return onIsland
     const lesson = demoChapterNow().lessons.find((candidate) => candidate.id === params.lessonId)
     const right = lesson?.challenges.filter((challenge) => answeredRight.has(challenge.challengeId)).length
     const result = demoLessonResult(params.lessonId, right)
@@ -541,6 +643,17 @@ export function demoQuickRepliesFor(content: string): string[] {
   return first
 }
 
+/**
+ * "1/3 + 1/4" asked anew is answered in its sections, as the demo's fraction
+ * conversation has it: the simple tier goes through such an answer one step at
+ * a time only when it has just come (#905).
+ */
+function demoStepsFor(content: string) {
+  if (!content.includes('1/3')) return null
+  const conversation = demoConversationsFor(demoLanguage()).find((item) => item.id === DEMO_SECTIONS_CONVERSATION_ID)
+  return conversation?.messages.find((message) => message.role === 'assistant') ?? null
+}
+
 /** A question and its answer as the backend stores them, with the ids it derives from the command. */
 async function exchange(
   conversationId: string,
@@ -558,12 +671,12 @@ async function exchange(
       id: assistantMessageId,
       conversationId,
       role: 'assistant',
-      content: replyTo(content),
+      content: demoStepsFor(content)?.content ?? replyTo(content),
       createdAt: now(),
       status: 'completed',
       targetUnit,
       // A follow-up in plain words, with what to say next (#682).
-      structured: { kind: 'followUp', quickReplies: demoQuickRepliesFor(content) },
+      structured: demoStepsFor(content)?.structured ?? { kind: 'followUp', quickReplies: demoQuickRepliesFor(content) },
     },
   ]
 }

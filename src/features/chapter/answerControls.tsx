@@ -5,13 +5,15 @@
  * out; what a run does with them stays with the screen.
  */
 import { Check, X } from 'lucide-react'
-import { useId, type ReactNode } from 'react'
+import { useId, type HTMLAttributes, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MathRenderer } from '@/components/ui/MathRenderer'
+import { hasFormula, speakable } from '@/components/ui/mathSpeech'
 import { ExerciseFigure, type FigureChoices } from '@/features/chapter/ExerciseFigure'
-import { GridDrawingInput } from '@/features/chapter/GridDrawingInput'
+import { GridDrawingFigure, GridDrawingInput } from '@/features/chapter/GridDrawingInput'
 import { cn } from '@/lib/utils'
-import type { ExerciseFigures, GridSpec, PracticeAnswer } from '@/types/practice'
+import { asItOpens } from '@/motion'
+import type { ExerciseFigures, GridDrawing, GridSpec, PracticeAnswer } from '@/types/practice'
 
 /**
  * What is picked or typed. An order is a list of pieces; a set of options
@@ -109,6 +111,8 @@ export const flatCard = {
   boxShadow: HARD_CAST,
 } as const
 
+/** The answer just checked takes on its verdict in a moment, as the card opens below it; picking one is at once. */
+const judged = 'transition-colors duration-[var(--motion-panel)] ease-[var(--ease-standard)] motion-reduce:transition-none'
 /** The ground of a control not chosen: a shade raised off the sky, flat. */
 const restingGround = 'bg-[color:var(--node-fill)]'
 
@@ -128,11 +132,33 @@ export function withoutBreaksAroundDisplayMath(body: string) {
  * wider than the column scrolls inside it rather than wrapping at an operator.
  * The same in the lesson, its quizzes and the review.
  */
-export function BankText({ children }: { children: string }) {
+export function BankText({ children, spoken = false }: { children: string; spoken?: boolean }) {
   return (
     <span data-bank-text className="block overflow-x-auto overflow-y-hidden whitespace-pre-line [&_.katex]:whitespace-nowrap">
-      <MathRenderer>{withoutBreaksAroundDisplayMath(children)}</MathRenderer>
+      {spoken ? <SpokenMath>{withoutBreaksAroundDisplayMath(children)}</SpokenMath> : <MathRenderer>{withoutBreaksAroundDisplayMath(children)}</MathRenderer>}
     </span>
+  )
+}
+
+/**
+ * Text that names something -- an option, a question's heading, a queue entry
+ * -- drawn with its formulas typeset and named with them in words (#973). A
+ * name made from KaTeX's boxes is flattened: 1/2 reads "1 2", x² and x₂ both
+ * "x 2". Text with no formula is drawn as it is.
+ */
+export function SpokenMath({ children, plain = false }: { children: string; plain?: boolean }) {
+  const { i18n } = useTranslation()
+  // A formula with a command the words do not know is left to KaTeX's own reading, as before.
+  const spoken = hasFormula(children) ? speakable(children, i18n.resolvedLanguage ?? i18n.language) : null
+  if (spoken === null) return <MathRenderer plain={plain}>{children}</MathRenderer>
+  return (
+    <>
+      <span aria-hidden="true">
+        <MathRenderer plain={plain}>{children}</MathRenderer>
+      </span>
+      {/* Not selected with the formula it says: a quote is what is seen. */}
+      <span className="sr-only select-none">{spoken}</span>
+    </>
   )
 }
 
@@ -197,6 +223,27 @@ export function FeedbackCard({
 }
 
 /**
+ * Under a right drawing on a grid, the drawing the exercise keeps as right
+ * (#744), with the note that others can be right too. The same on the lesson
+ * stage and in the review (#788); held back from a wrong answer, as the
+ * explanation is, by whoever shows it.
+ */
+export function StandardDrawing({
+  grid,
+  drawing,
+  ...rest
+}: { grid: GridSpec; drawing: GridDrawing } & HTMLAttributes<HTMLDivElement>) {
+  const { t } = useTranslation('chapter')
+  return (
+    <div {...rest} className="mt-2 flex flex-col gap-1.5">
+      <p className="m-0 text-[13px] font-semibold">{t('stage.grid.standard')}</p>
+      <GridDrawingFigure grid={grid} drawing={drawing} label={t('stage.grid.standard')} />
+      <p className={cn('m-0 text-[13px]', bodyOnSky)}>{t('stage.grid.standardNote')}</p>
+    </div>
+  )
+}
+
+/**
  * The control an exercise of this kind is answered with. A kind this does not
  * know is typed, which is what the backend itself falls back to.
  */
@@ -248,12 +295,13 @@ export function AnswerInput({
                   className={cn(
                     'inline-flex size-[30px] shrink-0 items-center justify-center rounded-full text-[13px] font-semibold',
                     chosen && verdict !== 'wrong' ? 'bg-lit text-[color:var(--on-sky-button-text)]' : 'bg-[color:var(--on-sky-selected)] text-[color:var(--on-sky-text-body)]',
+                    chosen && verdict && judged,
                   )}
                 >
                   {letter ?? String.fromCharCode(65 + index)}
                 </span>
                 <span id={`${optionId}-${index}`} className={letter ? 'sr-only' : 'flex-1 text-[17px] font-medium text-on-sky'}>
-                  <MathRenderer>{option}</MathRenderer>
+                  <SpokenMath>{option}</SpokenMath>
                 </span>
                 {letter && <span className="flex-1" />}
                 {chosen && verdict === 'right' && <Check size={20} strokeWidth={2} aria-hidden="true" className="text-lit" />}
@@ -268,6 +316,7 @@ export function AnswerInput({
                   'relative flex cursor-pointer gap-3.5 rounded-[14px] border px-[18px] py-3.5 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ring',
                   figure ? 'min-w-0 flex-col' : 'items-center',
                   !chosen ? `${restingRule} ${restingGround}` : verdict === 'wrong' ? `border-[color:var(--red)] bg-[color:var(--state-error-surface)]` : 'border-lit bg-lit/16',
+                  chosen && verdict && judged,
                   disabled && 'cursor-default',
                 )}
               >
@@ -332,12 +381,13 @@ export function AnswerInput({
                   className={cn(
                     'inline-flex size-[30px] shrink-0 items-center justify-center rounded-[8px] text-[13px] font-semibold',
                     chosen && verdict !== 'wrong' ? 'bg-lit text-[color:var(--on-sky-button-text)]' : 'bg-[color:var(--on-sky-selected)] text-[color:var(--on-sky-text-body)]',
+                    chosen && verdict && judged,
                   )}
                 >
                   {letter ?? String.fromCharCode(65 + index)}
                 </span>
                 <span id={`${optionId}-${index}`} className={letter ? 'sr-only' : 'flex-1 text-[17px] font-medium text-on-sky'}>
-                  <MathRenderer>{option}</MathRenderer>
+                  <SpokenMath>{option}</SpokenMath>
                 </span>
                 {letter && !lettersOnly && <span className="flex-1" />}
                 {chosen && verdict === 'right' && <Check size={20} strokeWidth={2} aria-hidden="true" className="text-lit" />}
@@ -353,6 +403,7 @@ export function AnswerInput({
                   figure ? 'min-w-0 flex-col' : 'items-center',
                   lettersOnly && 'justify-center gap-2 px-3',
                   !chosen ? `${restingRule} ${restingGround}` : verdict === 'wrong' ? `border-[color:var(--red)] bg-[color:var(--state-error-surface)]` : 'border-lit bg-lit/16',
+                  chosen && verdict && judged,
                   disabled && 'cursor-default',
                 )}
               >
@@ -455,15 +506,23 @@ export function AnswerInput({
 /**
  * Scrolls the stage just enough that the verdict card is whole in it; one
  * taller than the stage starts at its top. Instant under reduced motion.
+ * `also`: what must come into view with it, below it (the action row where
+ * the page scrolls as one, #975), as far as the card's top allows.
  */
-export function revealVerdict(scroller: HTMLElement | null, card: HTMLElement | null, reducedMotion: boolean) {
+export function revealVerdict(scroller: HTMLElement | null, card: HTMLElement | null, reducedMotion: boolean, also?: HTMLElement | null) {
   if (!scroller || !card) return
-  const box = scroller.getBoundingClientRect()
-  const target = card.getBoundingClientRect()
-  const gap = parseFloat(getComputedStyle(scroller).scrollPaddingBottom) || 0
-  const below = target.bottom + gap - box.bottom
-  if (below <= 0) return
-  const delta = Math.min(below, target.top - box.top)
-  if (delta <= 0) return
-  scroller.scrollTo?.({ top: scroller.scrollTop + delta, behavior: reducedMotion ? 'auto' : 'smooth' })
+  const reveal = (place: HTMLElement, share: number, behavior: ScrollBehavior) => {
+    const box = scroller.getBoundingClientRect()
+    const target = place.getBoundingClientRect()
+    const gap = parseFloat(getComputedStyle(scroller).scrollPaddingBottom) || 0
+    const end = Math.max(target.bottom, also?.getBoundingClientRect().bottom ?? -Infinity)
+    const below = end + gap - box.bottom
+    if (below <= 0) return
+    const delta = Math.min(below, target.top - box.top) * share
+    if (delta <= 0) return
+    scroller.scrollTo?.({ top: scroller.scrollTop + delta, behavior })
+  }
+  // Still on its way out of the answer: scrolled as the room for it opens, one movement with it.
+  if (asItOpens(card, (share, room) => reveal(room, share, 'auto'))) return
+  reveal(card, 1, reducedMotion ? 'auto' : 'smooth')
 }

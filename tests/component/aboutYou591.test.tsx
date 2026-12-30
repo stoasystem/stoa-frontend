@@ -29,7 +29,6 @@ import { recommendationReason } from '@/features/starmap/components/labels'
 import { layoutConstellationSky } from '@/features/starmap/constellation/layoutConstellationSky'
 import { subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { AboutYou } from '@/features/starmap/onboarding/AboutYou'
-import { FirstLandingBubble } from '@/features/starmap/onboarding/FirstLandingBubble'
 import { asksAboutYou, hasReadableGrade, useAboutYou } from '@/features/starmap/onboarding/useAboutYou'
 import { useFirstLanding, type FirstLanding } from '@/features/starmap/onboarding/useFirstLanding'
 import { resolveTarget, type LayerTarget } from '@/features/starmap/view/layers'
@@ -40,7 +39,6 @@ import { updateStudentProfile } from '@/services/student/studentApi'
 import type { StudentProfile } from '@/types/student'
 import { createFakeAskServer, type FakeAskServer } from '../fakes/askServer'
 import { GRADES } from '../fakes/profileChoices'
-import { fakeClock } from './starmapHarness'
 
 vi.mock('@/services/student/studentApi', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/student/studentApi')>()),
@@ -367,25 +365,8 @@ describe('the landing after it', () => {
   })
 })
 
+// Murmi's landing line by the carousel is one line for every newcomer (2026-12): the year group is said on the star's card.
 describe('a star recommended for the year group', () => {
-  it('has Murmi say so', () => {
-    const star = newcomerMap('grade_9_secondary').stars.find((candidate) => candidate.unitId === KP)!
-    const clock = fakeClock()
-    render(
-      <I18nextProvider i18n={i18n}>
-        <MemoryRouter>
-          <FirstLandingBubble star={star} locate={() => ({ x: 100, y: 100, size: 20 })} onDismiss={() => {}} scheduler={clock} />
-        </MemoryRouter>
-      </I18nextProvider>,
-    )
-    // jsdom lays nothing out: give the layer a size, and let the bubble find its star.
-    const layer = document.querySelector<HTMLElement>('[data-first-landing]')!
-    Object.defineProperty(layer, 'clientWidth', { value: 1024 })
-    Object.defineProperty(layer, 'clientHeight', { value: 700 })
-    act(() => clock.advance(500))
-    expect(screen.getByRole('heading', { name: enStarmap.firstLanding.titleGrade.replace('{{name}}', star.name) })).toBeInTheDocument()
-  })
-
   it('says why on its card', () => {
     const t = i18n.getFixedT('en', 'starmap')
     expect(recommendationReason(t, [], { source: 'system', reason: 'grade', relatedUnitId: null })).toBe(enStarmap.marker.reason.grade)

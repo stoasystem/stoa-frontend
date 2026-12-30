@@ -87,6 +87,12 @@ conversation" opens it on that message, focused and in view, at 1280 and 375
 px with nothing running off the side (#704). `STOA_E2E_SHOTS=<dir>` saves the
 page before and after.
 
+`askMotion.spec.ts`: Ask's phone sheet on the star map opens out of the docked
+composer, comes back from a short drag and goes home on a long one; closed, the
+docked composer has the draft and the cursor. A desktop's risen Ask goes back
+into the composer too. Typing goes on where the cursor was, after closing and
+during it.
+
 `attachments.spec.ts`: a photo chosen in Ask is shrunk to a JPEG in the
 browser, goes up by intent, part URL, a PUT straight to S3 (answered in
 `support/uploads.ts`, which refuses a part whose SHA-256 is not the one signed
@@ -137,13 +143,20 @@ policy violations and the test fails.
 the shell, reloads it, changes the password, and "Continue" opens `/ask`; the
 backend is asked for nothing it would refuse during the reset but the sky (#412).
 
-`aboutYouLayout.spec.ts`: "About you" and the first subject question, at
-375 x 812, 375 x 667, 840 x 760, 1280 x 800 and 1280 x 640, in English and
-German, with four subjects: no part of the card is drawn over the map key, the
-"?", Ask's button or docked composer, the zoom pair or the top line; the
-buttons keep 12 px under the subjects; a card taller than its room scrolls
-under the wheel; "Done" is what is at its own centre; nothing scrolls sideways
-(#625). `StudentWorld.locale` signs the student in German.
+`aboutYouLayout.spec.ts`: "About you" on the home (with its "which one to
+start with" row), at 375 x 812, 375 x 667, 390 x 844, 360 x 640, 840 x 760,
+1280 x 800 and 1280 x 640, in all four languages, with four subjects: centred,
+no part of the card drawn over Ask's docked composer; the buttons keep 12 px
+under the chips; a card taller than its room scrolls under the wheel; "Done" is
+what is at its own centre; nothing scrolls sideways (#625). On the map at the
+same sizes, the "?" and the zoom stand in the status strip, and a nebula's top
+line reads whole. `StudentWorld.locale` signs the student in that language.
+
+`firstLanding.spec.ts`: a newcomer signs in to the home, where "About you" is
+asked and the galaxy is shown (Murmi's bubble, the start planet's beacon);
+choosing the planet opens its star map and the first landing there; a star
+map opened before "About you" is answered sends the student home for it and
+back to that map after.
 
 `helpStarPausedNotice686.spec.ts`: at 375 x 812 and 390 x 844, with the usage
 period ended and cards due for review, the paused notice over the docked
@@ -154,6 +167,45 @@ notice's third line, which also took its taps).
 `accountMenu.spec.ts`: at 375 px, the account menu's language and switch-account
 lists open on the screen and can be tapped where they are drawn (#162: they
 opened at x = -152).
+
+`subjectChange.spec.ts`: another subject on the star map comes in from the side
+it stands on, its tree, heading and tally one way, while the
+corner buttons stay: from the switcher, a link, back and forward, the arrow
+keys, changed in a hurry, to a picked constellation, and with reduced motion.
+
+`pickLayout.spec.ts`: a planet picked on a subject's map moves the others along
+their orbits, by the worker the build really ships, under the production content
+security policy; let go, all are back to the pixel; one that has moved is picked
+where it is seen.
+
+`carouselFarJump.spec.ts`: the carousel turned to a far constellation, by the
+pixels of its canvas: never two sets of stars and names at once, the background
+stars and the planet below as bright as before.
+
+`askRoomMotion.spec.ts`: Ask on a wide screen goes between its three places
+(over the map, the whole window, beside the map) as one surface, sampled every
+10 ms on the held clock: first and last frame, longest step, turned round and
+closed midway, the map laid out once each way, nothing left behind, reduced
+motion, and a star followed at `/ask`. By the pixels of the map: the chosen
+star and its name never in two places. Closed from beside, one composer all the
+way; an answer that arrives during a move; `/ask` from a notification on a phone.
+
+`askStageMotion.spec.ts`: Ask beside an exercise, on the same clock: the
+exercise makes room with the panel, in, out, turned round, again and again and
+with another window size on the way; reduced motion; and where it was read.
+
+`lessonMotion.spec.ts`: from one question to the next, on the page's own clock
+held still, wide and phone: the next question, the verdict coming and going, the
+hint, a passage folding, the lesson's end, both quizzes and their ends, the same
+in a review, reduced motion,
+and pressing, resizing and leaving on the way. The lesson is in
+`support/lessonFlow.ts`.
+
+`murmiBubbles.spec.ts`: each of Murmi's small bubbles (by a star, by the
+carousel's card, the map's tips, the home's, Ask's tour, the stage's), wide and
+on a phone, comes out of what it is about and goes back into it without a jump,
+on a clock held still (`support/clock.ts`); Escape on the way in, the map
+pulled under one, the tip in a phone's card, and reduced motion.
 
 `pageChange.spec.ts`: a page opened from the foot of a long one starts at its
 top, with its heading focused under the sticky bar, and Back from it (a long

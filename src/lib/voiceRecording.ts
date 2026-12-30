@@ -6,14 +6,18 @@
  * The speech model (Voxtral on Bedrock) takes only mp3 and wav
  * (stoa-backend#542), and MediaRecorder makes neither: Chrome records WebM,
  * Safari MP4. So the page records PCM itself with Web Audio and writes a
- * 16 kHz mono 16-bit WAV (#726, `wav.ts`), at most 2 MiB and 60 seconds. A
+ * 16 kHz mono 16-bit WAV (#726, `wav.ts`), at most 2 MiB and 20 seconds. A
  * browser without an audio worklet gets the device's own dictation instead
  * (#515), as before.
  */
 
-/** The longest recording the backend takes; the recording stops itself here. */
-export const MAX_RECORDING_SECONDS = 60
-/** The largest recording the backend takes (`MAX_BYTES`); a full minute of WAV is 1.92 MB. */
+/**
+ * The longest recording the backend takes; the recording stops itself here.
+ * Amazon Transcribe, which replaces Voxtral (stoa-backend#732), takes about as
+ * long as the recording, and the request has under 30 seconds.
+ */
+export const MAX_RECORDING_SECONDS = 20
+/** The largest recording the backend takes (`MAX_BYTES`); 20 seconds of WAV are 0.64 MB. */
 export const MAX_RECORDING_BYTES = 2 * 1024 * 1024
 /** What a recording is declared as (`Content-Type`). */
 export const RECORDING_TYPE = 'audio/wav'

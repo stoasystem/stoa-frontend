@@ -38,7 +38,6 @@ const KEYS: Array<[keyof typeof FILES, string]> = [
   ['admin', 'accounts.refreshFailed'],
   ['admin', 'accounts.loadMoreFailed'],
   ['admin', 'accounts.teacherSupport.refreshFailed'],
-  ['practice', 'curriculumRollout.refreshFailed'],
   ['common', 'me.grade.refreshFailed'],
   ['chat', 'ask.list.refreshFailed'],
   ['parent', 'overview.accountRefreshFailed'],
