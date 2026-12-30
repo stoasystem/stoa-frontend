@@ -11,8 +11,15 @@ import { carriedTo } from './settledBox'
 const NEAR = 0.25
 const SLOW = 0.004
 
-/** `end`: where what is over the foot ends. `down`: how far the foot is off the lower edge, of its `height`; null, there is none. */
-type Seen = { width: number; end: number | null; down: number | null; copy: Copy | null; view: string }
+/** Where a `heavy` part is seen, from the page's left edge, and how wide. */
+type Box = { left: number; width: number }
+
+/**
+ * `end`: where what is over the foot ends. `down`: how far the foot is off the
+ * lower edge, of its `height`; null, there is none. `heavy`: where each heavy
+ * part is seen.
+ */
+type Seen = { width: number; end: number | null; down: number | null; copy: Copy | null; view: string; heavy: Box[] }
 
 const viewNow = () => `${window.innerWidth} ${window.innerHeight}`
 
@@ -27,8 +34,14 @@ const viewNow = () => `${window.innerWidth} ${window.innerHeight}`
  * beside what it stands. `foot`: the last thing in the column, there with one
  * `id` and not with another. It goes down off the lower edge or comes up from
  * there, and `over`, what ends right over it, has its room little by little.
- * `heavy`: what is long to paint (a page of formulas) and mostly only carried
- * along as the width changes: on a layer of its own while it moves.
+ * `heavy`: what is long to paint and to lay out (a page of formulas), centred
+ * in the page: on a layer of its own while it moves. When the page's new
+ * width gives it another width too (#970: a window of 1024-1195 px, where the
+ * 680 column is squeezed beside the panel), it is laid out once, at the width
+ * it ends at, and only carried along the way: its left edge goes from where
+ * it was seen to where it ends, so it is never cut on the left and there is
+ * only one of it. Laid out anew in every frame, nine lines of formulas took
+ * longer than a frame. As wide as before, it is carried as it always was.
  */
 export function MotionWidth({
   id,
@@ -98,6 +111,9 @@ function createWidth(element: () => HTMLElement | null) {
   let pace = 0
   let frame = 0
   let last: number | null = null
+  /** The heavy parts held at the width they end at, with where each was seen and ends; `wide` as it started. */
+  let held: { element: HTMLElement; width: number; from: number; to: number }[] = []
+  let wideAtStart = 0
 
   function clear() {
     if (frame) cancelAnimationFrame(frame)
@@ -106,6 +122,7 @@ function createWidth(element: () => HTMLElement | null) {
     painted.clear()
     if (foot?.live) carriedTo(foot.element, 0, 0)
     foot = null
+    held = []
     copy?.remove()
     copy = null
     window.removeEventListener('resize', arrive)
@@ -127,8 +144,17 @@ function createWidth(element: () => HTMLElement | null) {
     if (!own) return
     // Nothing under its lower edge is to be scrolled to.
     painted.set(own, 'overflow', 'clip')
-    painted.set(own, 'margin-right', `${-Math.round(wide.value)}px`)
-    painted.set(partOf(parts.heavy), 'will-change', 'transform')
+    const room = Math.round(wide.value)
+    painted.set(own, 'margin-right', `${-room}px`)
+    for (const part of partsOf(parts.heavy)) painted.set(part, 'will-change', 'transform')
+    for (const part of held) {
+      // Centred in the page as wide as it is now, it would stand `room / 2` from where it ends; its left edge goes from where it was to there instead.
+      const goes = Math.abs(wideAtStart) < 1 ? 0 : (part.from - part.to) * (wide.value / wideAtStart)
+      painted.set(part.element, 'width', `${part.width}px`)
+      painted.set(part.element, 'max-width', 'none')
+      painted.set(part.element, 'flex', 'none')
+      painted.set(part.element, 'translate', `${Math.round(goes - room / 2)}px 0`)
+    }
     painted.set(partOf(parts.over), 'margin-bottom', `${up.value}px`)
     if (!foot) return
     if (foot.live) {
@@ -150,6 +176,15 @@ function createWidth(element: () => HTMLElement | null) {
   }
 
   const partOf = (selector: string | undefined) => (selector ? (element()?.querySelector<HTMLElement>(selector) ?? null) : null)
+  const partsOf = (selector: string | undefined) => (selector ? Array.from(element()?.querySelectorAll<HTMLElement>(selector) ?? []) : [])
+  /** Each heavy part, where it is seen from the page's left edge. */
+  function boxesOf(selector: string | undefined, own: HTMLElement): Box[] {
+    const edge = own.getBoundingClientRect().left
+    return partsOf(selector).map((part) => {
+      const { left, width } = part.getBoundingClientRect()
+      return { left: left - edge, width }
+    })
+  }
   /** Where its content ends: its own room below that comes and goes with the foot. */
   function endOf(selector: string | undefined) {
     const over = partOf(selector)
@@ -164,7 +199,7 @@ function createWidth(element: () => HTMLElement | null) {
       const { width = 0 } = own?.getBoundingClientRect() ?? {}
       if (!own || !(width > 0)) return null
       const there = partOf(now.foot)
-      const seen = { width, end: endOf(now.over), down: foot ? down.value : there ? 0 : null, view: viewNow() }
+      const seen = { width, end: endOf(now.over), down: foot ? down.value : there ? 0 : null, view: viewNow(), heavy: boxesOf(now.heavy, own) }
       if (!there) return { ...seen, copy: null }
       // Taken where it is at rest; its room inside is what the page gave it, and it is about to be out of that.
       there.style.removeProperty('translate')
@@ -197,6 +232,14 @@ function createWidth(element: () => HTMLElement | null) {
       }
       const height = foot?.element.offsetHeight ?? 0
       wide.value = before.width - laid
+      wideAtStart = wide.value
+      // The heavy parts given another width by the new one: held at the width they end at (#970).
+      const ends = boxesOf(now.heavy, own)
+      const heavyParts = partsOf(now.heavy)
+      if (ends.length === before.heavy.length)
+        held = ends.flatMap((end, index) =>
+          Math.abs(end.width - before.heavy[index].width) < 0.5 ? [] : [{ element: heavyParts[index], width: end.width, from: before.heavy[index].left, to: end.left }],
+        )
       up.value = end === null || before.end === null ? 0 : end - before.end
       down.value = before.down ?? height
       down.goal = foot && !foot.live ? height : 0
