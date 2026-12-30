@@ -146,6 +146,8 @@ const OUTLINE_OFF_SITES: Record<string, { why: ('moved' | 'programmatic')[]; mar
   'features/starmap/components/ConstellationSearch.tsx': { why: ['programmatic', 'moved'], marker: /focus-within:outline-2/ },
   // 卡 137 换学科的圆按钮：焦点环画在按钮里的圆上。
   'features/starmap/components/SubjectStep.tsx': { why: ['moved'], marker: /group-focus-visible:outline-2/ },
+  // Why the phone upload stopped, focused by code when Cancel has spent the code (#791).
+  'pages/upload/PhoneUploadPage.tsx': { why: ['programmatic'] },
 }
 
 describe('no stop without an indicator (#102)', () => {
