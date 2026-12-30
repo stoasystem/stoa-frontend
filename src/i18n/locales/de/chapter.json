@@ -11,7 +11,7 @@
     "lessonNumber": "Lektion {{number}}",
     "lessons": "{{done}} von {{total}} Lektionen erledigt",
     "listLabel": "Lektionen",
-    "lit": "Dieser Wissenspunkt leuchtet.",
+    "lit": "Dieser Stern leuchtet.",
     "loading": "Das Kapitel wird geladen…",
     "missing": "Dieses Kapitel wurde nicht gefunden.",
     "progress": "Fortschritt im Kapitel",
