@@ -133,10 +133,10 @@ export function withoutBreaksAroundDisplayMath(body: string) {
  * wider than the column scrolls inside it rather than wrapping at an operator.
  * The same in the lesson, its quizzes and the review.
  */
-export function BankText({ children, spoken = false }: { children: string; spoken?: boolean }) {
+export function BankText({ children, spoken = false }: { children: string; spoken?: boolean | 'live' }) {
   return (
     <span data-bank-text className="block overflow-x-auto overflow-y-hidden whitespace-pre-line [&_.katex]:whitespace-nowrap">
-      {spoken ? <SpokenMath>{withoutBreaksAroundDisplayMath(children)}</SpokenMath> : <MathRenderer>{withoutBreaksAroundDisplayMath(children)}</MathRenderer>}
+      {spoken ? <SpokenMath live={spoken === 'live'}>{withoutBreaksAroundDisplayMath(children)}</SpokenMath> : <MathRenderer>{withoutBreaksAroundDisplayMath(children)}</MathRenderer>}
     </span>
   )
 }
@@ -147,10 +147,15 @@ export function BankText({ children, spoken = false }: { children: string; spoke
  * name made from KaTeX's boxes is flattened: 1/2 reads "1 2", x² and x₂ both
  * "x 2". Text with no formula is drawn as it is.
  */
-export function SpokenMath({ children, plain = false }: { children: string; plain?: boolean }) {
+export function SpokenMath({ children, plain = false, live = false }: { children: string; plain?: boolean; live?: boolean }) {
   const { i18n } = useTranslation()
+  const language = i18n.resolvedLanguage ?? i18n.language
   // A formula with a command the words do not know is left to KaTeX's own reading, as before.
-  const spoken = hasFormula(children) ? speakable(children, i18n.resolvedLanguage ?? i18n.language) : null
+  // In a live region it never is (#974): until KaTeX has loaded the formula is
+  // drawn as its source, which would be read out, and read again once it is
+  // typeset. There the words are always said, an unknown command by its name,
+  // and the drawing, hidden, can change without a word.
+  const spoken = !hasFormula(children) ? null : live ? announcementText(children, language) : speakable(children, language)
   if (spoken === null) return <MathRenderer plain={plain}>{children}</MathRenderer>
   return (
     <>
@@ -170,30 +175,12 @@ function repeatsVerdict(text: string, verdict: string) {
 }
 
 /**
- * What `FeedbackCard` says, as one live region announces it (#974): the
- * verdict, the backend's feedback when it says more, the working once the
- * answer is right, and whatever the screen adds (`extra`), with formulas in
- * words and no Markdown marks. Read from here, not from the card: the card's
- * formulas are set once KaTeX has loaded, and a live region around it would
- * read the source first and the typeset formula again after.
- */
-export function feedbackSpokenText(
-  { correct, feedback, explanation }: { correct: boolean; feedback?: string | null; explanation?: string | null },
-  t: (key: string) => string,
-  language: string | undefined,
-  extra: readonly string[] = [],
-): string {
-  const verdict = correct ? t('stage.correct') : t('stage.notQuite')
-  return [verdict, feedback && !repeatsVerdict(feedback, verdict) ? feedback : '', correct && explanation ? explanation : '', ...extra]
-    .filter(Boolean)
-    .map((part) => announcementText(part, language))
-    .join('\n')
-}
-
-/**
  * The checked answer, told: right or not quite, the backend's feedback when it
  * says more than that, and the working once the answer is right (it states the
  * answer, so a wrong one does not get it). Formulas come as $...$ (#180).
+ * It is read out where it arrives (a live region, on the lesson stage and in
+ * the review), so its formulas are said in words and their drawing, set when
+ * KaTeX arrives, is hidden from the reading: told once (#974).
  */
 export function FeedbackCard({
   correct,
@@ -231,12 +218,12 @@ export function FeedbackCard({
       </p>
       {feedback && !repeatsVerdict(feedback, verdict) && (
         <p className={cn('m-0 text-[15px]', bodyOnSky)}>
-          <BankText>{feedback}</BankText>
+          <BankText spoken="live">{feedback}</BankText>
         </p>
       )}
       {correct && explanation && (
         <p className="m-0 text-[15px]">
-          <BankText>{explanation}</BankText>
+          <BankText spoken="live">{explanation}</BankText>
         </p>
       )}
       {children}
