@@ -1,6 +1,7 @@
 import { GraduationCap, Lock, MessageSquareText, Mic, MicOff, Presentation } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useInRouterContext, useMatch } from 'react-router-dom'
 import { Button, Pill, type PillTone } from '@/components/base'
 import { ICON, ROW } from '@/components/base/sizes'
 import { cn } from '@/lib/utils'
@@ -220,8 +221,21 @@ export function TeacherHelpStatusCard({
  * is said again (#696). A browser that refuses it already is shown where it
  * is turned on, and the student may go in without it, to the whiteboard and
  * the chat. Allowed before: straight in.
+ *
+ * Inside the classroom itself (its sidebar is Ask) there is nothing to enter,
+ * and no computer to go to: neither the button nor that line is shown.
  */
 function ClassroomEntry({ onEnter }: { onEnter: () => void }) {
+  // The card is also drawn on its own, outside any router.
+  return useInRouterContext() ? <RoutedClassroomEntry onEnter={onEnter} /> : <ClassroomEntryOffer onEnter={onEnter} />
+}
+
+function RoutedClassroomEntry({ onEnter }: { onEnter: () => void }) {
+  const inClassroom = useMatch('/classroom/:conversationId') !== null
+  return inClassroom ? null : <ClassroomEntryOffer onEnter={onEnter} />
+}
+
+function ClassroomEntryOffer({ onEnter }: { onEnter: () => void }) {
   const { t } = useTranslation('chat')
   const [step, setStep] = useState<'idle' | 'checking' | 'prompt' | 'asking' | 'denied'>('idle')
   const explainId = useId()

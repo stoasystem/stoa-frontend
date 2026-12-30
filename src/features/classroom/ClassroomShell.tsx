@@ -8,6 +8,7 @@ import type { ClassroomPassState } from '@/features/classroom/useClassroomPass'
 import { useClassroomVoice } from '@/features/classroom/useClassroomVoice'
 import { Whiteboard } from '@/features/classroom/Whiteboard'
 import { useMediaQuery } from '@/hooks/layout/useMediaQuery'
+import '@/features/classroom/classroom.css'
 
 /** The sidebar's width as it opens, and its narrowest, in pixels. */
 export const CLASSROOM_SIDEBAR = { width: 400, min: 300, max: '55%' } as const
@@ -125,18 +126,19 @@ export function ClassroomShell({
     </main>
   )
 
-  if (!split) {
-    return (
-      <div data-classroom data-classroom-layout="tabs" className="flex h-dvh flex-col overflow-hidden bg-fill">
-        <ClassroomTopBar
-          status={status}
-          voice={voice}
-          whiteboardUrl={ready?.whiteboardUrl}
-          sidebarOpen={tab === 'sidebar'}
-          onToggleSidebar={() => setTab((current) => (current === 'board' ? 'sidebar' : 'board'))}
-          leaveTo={backTo}
-          compact
-        />
+  const tabs = !split
+  return (
+    <div data-classroom data-classroom-layout={tabs ? 'tabs' : 'split'} className="flex h-dvh flex-col overflow-hidden bg-fill">
+      <ClassroomTopBar
+        status={status}
+        voice={voice}
+        whiteboardUrl={ready?.whiteboardUrl}
+        sidebarOpen={tabs ? tab === 'sidebar' : sidebarOpen}
+        onToggleSidebar={tabs ? () => setTab((current) => (current === 'board' ? 'sidebar' : 'board')) : toggle}
+        leaveTo={backTo}
+        compact={tabs}
+      />
+      {tabs && (
         <div className="shrink-0 border-b border-separator bg-surface px-3 py-1">
           <SegmentedFilter<PhoneTab>
             label={t('classroom.tabs.label')}
@@ -150,40 +152,18 @@ export function ClassroomShell({
             ]}
           />
         </div>
-        <div className="min-h-0 flex-1" data-classroom-tab-panel="board" hidden={tab !== 'board'}>
-          {board}
-        </div>
-        <aside
-          aria-label={sidebarLabel}
-          data-classroom-sidebar
-          data-classroom-tab-panel="sidebar"
-          className="min-h-0 min-w-0 flex-1 overflow-hidden"
-          hidden={tab !== 'sidebar'}
-        >
-          {sidebar({ collapse: showBoard })}
-        </aside>
-      </div>
-    )
-  }
-
-  return (
-    <div data-classroom className="flex h-dvh flex-col overflow-hidden bg-fill">
-      <ClassroomTopBar
-        status={status}
-        voice={voice}
-        whiteboardUrl={ready?.whiteboardUrl}
-        sidebarOpen={sidebarOpen}
-        onToggleSidebar={toggle}
-        leaveTo={backTo}
-      />
-      <Group orientation="horizontal" className="min-h-0 flex-1">
-        <Panel id="board" minSize="40%">
+      )}
+      {/* One tree for both layouts (classroom.css): the board and the sidebar stay mounted across 768 px. */}
+      <Group orientation="horizontal" className="min-h-0 flex-1" data-classroom-stage disabled={tabs}>
+        <Panel id="board" minSize="40%" data-classroom-tab-panel="board" hidden={tabs && tab !== 'board'}>
           {board}
         </Panel>
-        <Separator
-          className="w-1.5 bg-separator transition-colors hover:bg-accent-tint data-[separator=active]:bg-accent-tint"
-          aria-label={t('classroom.sidebar.resize')}
-        />
+        {!tabs && (
+          <Separator
+            className="w-1.5 bg-separator transition-colors hover:bg-accent-tint data-[separator=active]:bg-accent-tint"
+            aria-label={t('classroom.sidebar.resize')}
+          />
+        )}
         <Panel
           id="sidebar"
           panelRef={sidebarRef}
@@ -192,10 +172,20 @@ export function ClassroomShell({
           defaultSize={CLASSROOM_SIDEBAR.width}
           minSize={CLASSROOM_SIDEBAR.min}
           maxSize={CLASSROOM_SIDEBAR.max}
-          onResize={(size) => setSidebarOpen(size.inPixels > 0)}
+          onResize={(size) => {
+            // Laid out one at a time, a hidden panel measures 0: that is not the student closing it.
+            if (!tabs) setSidebarOpen(size.inPixels > 0)
+          }}
+          hidden={tabs && tab !== 'sidebar'}
         >
-          <aside aria-label={sidebarLabel} data-classroom-sidebar className="h-full min-w-0 overflow-hidden" hidden={!sidebarOpen}>
-            {sidebar({ collapse })}
+          <aside
+            aria-label={sidebarLabel}
+            data-classroom-sidebar
+            data-classroom-tab-panel="sidebar"
+            className="h-full min-w-0 overflow-hidden"
+            hidden={tabs ? tab !== 'sidebar' : !sidebarOpen}
+          >
+            {sidebar({ collapse: tabs ? showBoard : collapse })}
           </aside>
         </Panel>
       </Group>

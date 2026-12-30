@@ -29,7 +29,8 @@ function looksLikePermission(error: unknown) {
 
 /**
  * The classroom's voice, joined as soon as there is a seat and left with the
- * page (#696). Audio only; the microphone starts on.
+ * page (#696). Audio only; the microphone starts on, and stays off through
+ * joining again once the student has switched it off.
  */
 export function useClassroomVoice(voice: ClassroomPass['voice'] | undefined): ClassroomVoice {
   const connect = useVoiceConnector()
@@ -38,6 +39,8 @@ export function useClassroomVoice(voice: ClassroomPass['voice'] | undefined): Cl
   const [remoteName, setRemoteName] = useState<string | null>(null)
   const [remoteSpeaking, setRemoteSpeaking] = useState(false)
   const link = useRef<VoiceLink | null>(null)
+  // The student's own choice; a refused microphone is not one.
+  const muted = useRef(false)
   // Bumped by `retry`: the room is joined again with the same pass.
   const [attempt, setAttempt] = useState(0)
   const roomUrl = voice?.roomUrl
@@ -48,7 +51,8 @@ export function useClassroomVoice(voice: ClassroomPass['voice'] | undefined): Cl
     let live = true
     let joined: VoiceLink | null = null
     setStatus('connecting')
-    setMicOn(true)
+    const micWanted = !muted.current
+    setMicOn(micWanted)
     connect(
       { roomUrl, token },
       {
@@ -61,6 +65,7 @@ export function useClassroomVoice(voice: ClassroomPass['voice'] | undefined): Cl
         },
         onFailed: () => live && setStatus('failed'),
       },
+      { micOn: micWanted },
     ).then(
       (made) => {
         joined = made
@@ -93,6 +98,7 @@ export function useClassroomVoice(voice: ClassroomPass['voice'] | undefined): Cl
   const toggleMic = useCallback(() => {
     if (status !== 'connected') return
     link.current?.setMic(!micOn)
+    muted.current = micOn
     setMicOn(!micOn)
   }, [micOn, status])
 

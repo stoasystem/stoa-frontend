@@ -174,6 +174,20 @@ describe('on a phone', () => {
     expect(boardPanel).not.toHaveAttribute('hidden')
   })
 
+  // Inside the classroom, Ask told the student to open the classroom on a
+  // computer, and offered to enter it (review of #793).
+  it('does not offer to enter the classroom from inside it, nor send the student to a computer', async () => {
+    open()
+    const tabs = await screen.findByRole('group', { name: tr('classroom.tabs.label') })
+    await userEvent.click(within(tabs).getByRole('button', { name: tr('ask.title') }))
+    const sidebar = document.querySelector<HTMLElement>('[data-classroom-sidebar]')!
+    expect(await within(sidebar).findByText('Divide both by 6: 3/4.')).toBeInTheDocument()
+    expect(await within(sidebar).findByText(tr('ask.help.classroom.ready'))).toBeInTheDocument()
+
+    expect(within(sidebar).queryByText(tr('ask.help.classroom.biggerScreen'))).toBeNull()
+    expect(within(sidebar).queryByRole('button', { name: tr('ask.help.classroom.enter') })).toBeNull()
+  })
+
   it('keeps the bar to what fits: no sidebar switch, leaving still named', async () => {
     open()
     const header = await bar()
@@ -215,6 +229,68 @@ describe('on a phone', () => {
   })
 })
 
+/** A window whose width can change while the page is open, telling the media queries that listen. */
+function resizableScreen(width: number) {
+  const listeners = new Set<{ query: string; onChange: () => void }>()
+  let current = width
+  const matches = (query: string) => {
+    const min = query.match(/min-width:\s*(\d+)px/)
+    return !min || current >= Number(min[1])
+  }
+  window.matchMedia = ((query: string) => ({
+    get matches() {
+      return matches(query)
+    },
+    media: query,
+    onchange: null,
+    addEventListener: (_type: string, onChange: () => void) => listeners.add({ query, onChange }),
+    removeEventListener: (_type: string, onChange: () => void) => {
+      for (const entry of listeners) if (entry.onChange === onChange) listeners.delete(entry)
+    },
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia
+  return (next: number) => {
+    current = next
+    act(() => {
+      for (const entry of [...listeners]) entry.onChange()
+    })
+  }
+}
+
+// Turning a phone (or a tablet) across 768 px swapped one layout's tree for the
+// other's: the board loaded again, and the sidebar lost what was attached and
+// typed, and aborted its uploads (review of #793).
+describe('across 768 px', () => {
+  it.each([
+    [1280, 375],
+    [375, 1280],
+  ])('keeps the board and the sidebar mounted from %i to %i px', async (from, to) => {
+    const resize = resizableScreen(from)
+    open()
+    const board = await screen.findByTitle(tr('classroom.board.title'))
+    const sidebar = document.querySelector<HTMLElement>('[data-classroom-sidebar]')!
+    if (from < 768) await userEvent.click(screen.getByRole('button', { name: tr('ask.title') }))
+    const field = await within(sidebar).findByRole('textbox')
+    // jsdom lays everything out at 0 x 0, so a click lands on the resize handle: focus the field instead.
+    act(() => field.focus())
+    await userEvent.keyboard('Is 3/4 right?')
+    expect(field).toHaveValue('Is 3/4 right?')
+    const picker = sidebar.querySelector<HTMLInputElement>('input[type="file"]:not([data-ask-camera])')!
+    await userEvent.upload(picker, new File([new Uint8Array(2048)], 'exercise.png', { type: 'image/png' }))
+    const attached = await within(sidebar).findByText('exercise.png')
+
+    resize(to)
+
+    expect(screen.getByTitle(tr('classroom.board.title'))).toBe(board)
+    expect(document.querySelector('[data-classroom-sidebar]')).toBe(sidebar)
+    expect(within(sidebar).getByRole('textbox', { hidden: true })).toBe(field)
+    expect(field).toHaveValue('Is 3/4 right?')
+    expect(attached).toBeInTheDocument()
+  })
+})
+
 describe('on a wide screen', () => {
   it('keeps the board and the sidebar side by side', async () => {
     open()
@@ -251,6 +327,22 @@ describe('where the request stands', () => {
     open()
     const header = await bar()
     await waitFor(() => expect(within(header).getByText(tr('classroom.status.unknown'))).toBeInTheDocument())
+    expect(within(header).queryByText(tr('classroom.status.waiting'))).toBeNull()
+  })
+
+  // TanStack Query puts a query with no data back to "pending" while it reads
+  // again: every 4 s poll turned the bar back to the gold "finding a teacher".
+  it('keeps saying it could not be read while it reads again', async () => {
+    server.teacherHelp.getTeacherHelpRequest.mockRejectedValueOnce(new ApiError('down', { status: 500 }))
+    const client = open()
+    const header = await bar()
+    await waitFor(() => expect(within(header).getByText(tr('classroom.status.unknown'))).toBeInTheDocument())
+
+    server.teacherHelp.getTeacherHelpRequest.mockReturnValueOnce(new Promise(() => {}))
+    void client.refetchQueries()
+    await waitFor(() => expect(client.isFetching()).toBeGreaterThan(0))
+
+    expect(within(header).getByText(tr('classroom.status.unknown'))).toBeInTheDocument()
     expect(within(header).queryByText(tr('classroom.status.waiting'))).toBeNull()
   })
 
