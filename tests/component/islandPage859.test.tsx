@@ -94,7 +94,7 @@ describe('an island from inside', () => {
     open(ready(chapter(['completed', 'current', 'available'], { star: { state: 'in_progress', unmetExercises: 5, unlitPrerequisites: [] } })))
     const bar = screen.getByRole('progressbar', { name: 'Chapter progress' })
     expect(bar).toHaveAttribute('aria-valuenow', '33')
-    expect(bar).toHaveAttribute('aria-valuetext', '1 of 3 lessons done. 5 more exercises to answer right before this point lights.')
+    expect(bar).toHaveAttribute('aria-valuetext', '1 of 3 lessons done. 5 more exercises to answer right before this star lights up.')
     expect(document.querySelector('.isle-head__standing')).toBeNull()
   })
 
@@ -141,7 +141,7 @@ describe('an island from inside', () => {
     expect(document.querySelector('[data-test-out]')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'More about this' }))
     const panel = within(await screen.findByRole('dialog', { name: 'Numbers to 20' }))
-    expect(panel.getByText('5 more exercises to answer right before this point lights.')).toBeInTheDocument()
+    expect(panel.getByText('5 more exercises to answer right before this star lights up.')).toBeInTheDocument()
     expect(panel.getByRole('link', { name: 'Counting' })).toHaveAttribute('href', '/map/math/zahlen/u-1')
     expect(panel.getAllByRole('link', { name: /^Skip/ }).map((link) => link.getAttribute('href'))).toEqual([`/chapter/${UNIT}/l-2?mode=quiz`, `/chapter/${UNIT}/l-3?mode=quiz`])
   })

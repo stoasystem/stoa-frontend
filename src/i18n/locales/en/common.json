@@ -519,7 +519,7 @@
   },
   "studentRoutes": {
     "album": {
-      "title": "Constellation collection"
+      "title": "Planet collection"
     },
     "ask": {
       "title": "Ask"
@@ -528,7 +528,7 @@
       "title": "Chapter"
     },
     "cluster": {
-      "title": "Constellation"
+      "title": "Planet"
     },
     "home": {
       "title": "Your star map"
@@ -544,7 +544,7 @@
       "title_formal": "Your account"
     },
     "nebula": {
-      "title": "Nebula"
+      "title": "Planet"
     },
     "placeholder": {
       "body": "This screen is being rebuilt. The link already works and will stay the same.",

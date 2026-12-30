@@ -136,10 +136,10 @@ const ASK_BACK: Words = {
   it: 'Raccontami un po’ di più: che cosa ti piace fare nel tempo libero?',
 }
 const FOUND: Words = {
-  de: 'Ah, du magst {topic}! Weit draussen im Nebel gibt es dazu diese Leuchttürme:',
-  en: 'Oh, you like {topic}! Far out in the nebula, these lighthouses go with it:',
-  fr: 'Ah, tu aimes {topic} ! Loin dans la nébuleuse, ces phares vont avec :',
-  it: 'Ah, ti piace {topic}! Lontano nella nebulosa ci sono questi fari:',
+  de: 'Ah, du magst {topic}! Weit draussen im All gibt es dazu diese Leuchttürme:',
+  en: 'Oh, you like {topic}! Far out in space, these lighthouses go with it:',
+  fr: 'Ah, tu aimes {topic} ! Loin dans l’espace, ces phares vont avec :',
+  it: 'Ah, ti piace {topic}! Lontano nello spazio ci sono questi fari:',
 }
 const ANYWAY: Words = {
   de: 'Ich bin noch nicht ganz sicher – schau dir mal diese an:',

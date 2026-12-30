@@ -819,7 +819,6 @@
   --attn-ripple-opacity: 0.9;
   --attn-flare-duration: 900ms;
   --attn-flare-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --attn-collect-step: 120ms;
   --attn-blink-duration: 600ms;
   --attn-blink-count: 3;
   --attn-blink-dim: 0.15;
@@ -844,23 +843,25 @@
 }
 
 /*
- * ---- 星座收藏册（卡 137）-------------------------------------------------
- * 徽章尺寸、星座小图与新收集徽章的翻入。类在 src/features/collection/collection.css。
+ * ---- 星球收藏册（卡 137）-------------------------------------------------
+ * 徽章尺寸与进度条。类在 src/features/collection/collection.css。
  */
 :root {
-  --collection-badge-home: 62px;
-  --collection-badge-phone: 50px;
-  --collection-badge-wall: 64px;
-  --collection-badge-cell: 78px;
-  --collection-mini-near: 88px;
-  --collection-mini-share: 0.66;
-  --collection-ring-width: 2.5px;
-  --collection-untouched-opacity: 0.75;
-  --collection-flip-duration: 600ms;
-  --collection-flip-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --collection-badge-home: 68px;
+  --collection-badge-compact: 54px;
+  --collection-badge-wall: 74px;
+  --collection-badge-near: 88px;
+  --collection-badge-cell: 92px;
   --collection-bar-h: 4px;
   --collection-bar-gap: 3px;
   --collection-album-max: 1120px;
+}
+
+@media (max-width: 639px) {
+  :root {
+    --collection-badge-wall: 60px;
+    --collection-badge-near: 76px;
+  }
 }
 
 /*
@@ -885,5 +886,4 @@
 :root {
   --me-page-max: 1312px;
   --me-tabs-h: 40px;
-  --collection-subject-planet: 26px;
 }

@@ -1630,7 +1630,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       <MotionSwap id={headed?.topicId ?? (wide ? wholeOf(subjectId) : '')} role="heading" order={headed ? regionOrder : subjectOrder.map(wholeOf)}>
         {headed ? (
           <div className="pt-1">
-            <RegionHeading map={map} nebulaId={headed.topicId} name={shortNameOf(headed)} fullName={headed.name} wide={wide} onGo={goRegion} titleSlot={regionTitle} planet={groundId !== null} />
+            <RegionHeading map={map} nebulaId={headed.topicId} name={shortNameOf(headed)} fullName={headed.name} wide={wide} onGo={goRegion} titleSlot={regionTitle} />
           </div>
         ) : wide ? (
           <div data-subject-heading={subjectId} className="flex min-w-0 items-center gap-3.5">

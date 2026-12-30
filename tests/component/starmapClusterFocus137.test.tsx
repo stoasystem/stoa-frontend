@@ -508,16 +508,14 @@ describe('the shell around the map (card 137)', () => {
     const members = regionMembers(map, regionId)
     const lit = members.filter((s) => s.state === 'lit').length
 
-    // 标题块：同一座，标题一行，下面一个容器装星座名、进度格、分数。
+    // 标题块：同一座，标题一行，下面一个容器装进度格、分数（不写星座名，#871）。
     const title = container.querySelector<HTMLElement>('[data-carousel-title]')!
     expect(title.dataset.carouselRegion).toBe(regionId)
     expect(title.querySelector('h2')!.textContent).toBe(i18n.t(region.nameKey))
     const meta = title.querySelector<HTMLElement>('[data-carousel-meta]')!
     expect(meta.querySelector('[data-carousel-progress]')).not.toBeNull()
     expect(meta.querySelectorAll('[data-segment]')).toHaveLength(members.length)
-    expect(meta.firstElementChild!.textContent).toBe(i18n.t(region.constellationNameKey))
-    expect(meta.firstElementChild!.className).toContain('truncate')
-    expect(meta.textContent).toContain(i18n.t('starmap:summary.lit', { lit, total: members.length }))
+    expect(meta.firstElementChild!.textContent).toBe(i18n.t('starmap:summary.lit', { lit, total: members.length }))
 
     // 底部的卡不再重复名字与进度：只有按钮与位置圆点，名字只给读屏（卡的组名）。
     expect(card.querySelector('h2, [data-carousel-meta]')).toBeNull()

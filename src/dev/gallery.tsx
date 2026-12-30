@@ -80,7 +80,7 @@ async function start() {
       <Composer
         variant={variant}
         label="Ask"
-        placeholder={variant === 'docked' ? 'Ask about anything on the planet…' : 'Ask anything about your schoolwork…'}
+        placeholder={variant === 'docked' ? 'Ask about anything on the star map…' : 'Ask anything about your schoolwork…'}
         disabled={disabled}
         disabledPlaceholder="Asking is paused"
         value={value}

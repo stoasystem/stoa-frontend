@@ -159,7 +159,7 @@ describe('gold on the learning route (2026-12-24)', () => {
     const figure = {
       nebula: 0, galaxy: 0, mapX, mapY, star: Int32Array.from({ length: n }, (_, i) => i), mag: new Float32Array(n), kind: new Uint8Array(n),
       segments: Uint16Array.from(Array.from({ length: n - 1 }, (_, i) => [i, i + 1]).flat()), segKind: new Uint8Array(n - 1), tethers: new Uint16Array(0),
-      topicName: '', name: '', latin: '', x0: 100, y0: 100, x1: 100 + (n - 1) * 200, y1: 100,
+      topicName: '', latin: '', x0: 100, y0: 100, x1: 100 + (n - 1) * 200, y1: 100,
     }
     const scene = { count: n, state: Uint8Array.from(state), progress: Float32Array.from(state, (s) => (s === STATE_IN_PROGRESS ? 0.5 : 0)), nebula: new Int16Array(n), figures: [figure], nebulae: [{}] } as unknown as SceneData
     const frame = {

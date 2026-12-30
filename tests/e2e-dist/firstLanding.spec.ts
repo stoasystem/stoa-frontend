@@ -6,7 +6,7 @@ import { signInAsStudent } from './support/signIn'
 import { StudentWorld } from './support/student'
 
 /** Murmi's line over the carousel's card on the first landing (2026-12). */
-const LANDING = 'Each constellation is a chapter, and its stars are what you’ll learn. Start with the first one.'
+const LANDING = 'Every planet has islands. Do an island’s lessons and its star lights up. Start with the first planet.'
 
 /** The first star's chapter, as the catalog and its topic's roadmap say it: two lessons, none done. */
 function installFirstChapter(backend: MockBackend) {
@@ -45,7 +45,7 @@ async function fromTheGalaxy(page: Page) {
   await expect(page).toHaveURL('/')
   const reveal = page.getByRole('complementary', { name: 'This is your galaxy.' })
   await expect(reveal).toBeVisible()
-  await expect(reveal).toContainText('Each planet is a subject; the sun shows how many stars you’ve lit in total.')
+  await expect(reveal).toContainText('Your subjects circle the sun. It shows how many stars you’ve lit in total.')
   const math = page.locator('[data-solar-planet="math"]')
   await expect(math).toHaveAttribute('data-solar-recommended', 'true')
   await math.click()
@@ -124,7 +124,7 @@ test('the first star lit: Murmi beside the next star, on the whole view', async 
 
   const reveal = page.getByRole('complementary', { name: 'Your first star is lit!' })
   await expect(reveal).toBeVisible({ timeout: 15000 })
-  await expect(reveal).toContainText(`When a whole constellation is lit, it goes into your collection. Next: ${NAMES[SECOND]}`)
+  await expect(reveal).toContainText(`When every star on a planet is lit, the planet goes into your collection. Next: ${NAMES[SECOND]}`)
   await expect(reveal.getByRole('link', { name: 'Show me the next star' })).toBeVisible()
   // The constellation tree steps aside for it: nothing lies over the bubble.
   await expect(page.locator('[data-constellation-tree]')).toHaveCount(0)

@@ -226,7 +226,7 @@ describe("B. a newcomer's first landing (#769)", () => {
     await waitFor(() => expect(landing(container)).not.toBeNull())
     expect(where()).toBe('/map/math')
     expect(landing(container)!.getAttribute('data-cluster-landing')).toBe(HOME)
-    expect(landing(container)!.textContent).toContain('Each constellation is a chapter, and its stars are what you’ll learn. Start with the first one.')
+    expect(landing(container)!.textContent).toContain('Every planet has islands. Do an island’s lessons and its star lights up. Start with the first planet.')
     expect(container.querySelector('[data-cluster-scene]')).toBeNull()
     expect(container.querySelector('[data-first-landing]')).toBeNull()
   })

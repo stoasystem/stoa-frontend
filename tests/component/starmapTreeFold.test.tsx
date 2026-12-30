@@ -99,7 +99,7 @@ const drawn = (band: string) => [...document.querySelectorAll(`li[data-tree-band
 describe('the folded constellation tree', () => {
   it('folds the constellations below a year-9 student into Foundations, and opens them back on tap', async () => {
     draw({ year: 9, extras: { lighthouses: ['math-vectors'] } })
-    const foundations = screen.getByRole('button', { name: /Show the foundations: \d+ constellations below your school year/ })
+    const foundations = screen.getByRole('button', { name: /Show the foundations: \d+ planets below your school year/ })
     const count = Number(foundations.getAttribute('data-tree-foundations'))
     expect(count).toBeGreaterThan(0)
     expect(drawn('folded')).toEqual([])
@@ -214,7 +214,7 @@ describe('lighthouses on the tree', () => {
     expect(document.querySelectorAll('[data-lighthouse-step]').length).toBeGreaterThan(0)
     // The horizon chapter is drawn past the tree, in the fog band.
     expect(bandOf('horizon-math-linear-algebra')).toBe('horizon')
-    expect(screen.getByRole('button', { name: /^Horizon chapter: Linear algebra/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Faraway planet: Linear algebra/ })).toBeInTheDocument()
   })
 
   it('Murmi opens by itself for a student with no lighthouse; a suggestion set becomes a lighthouse on the tree', async () => {

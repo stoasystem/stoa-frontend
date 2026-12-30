@@ -468,7 +468,7 @@ describe('the chapter', () => {
     const progress = screen.getByRole('progressbar', { name: 'Chapter progress' })
     // What the point still needs, as the star map counts it (#342): exercises
     // answered right, not lessons.
-    expect(progress).toHaveAttribute('aria-valuetext', '1 of 3 lessons done. 7 more exercises to answer right before this point lights.')
+    expect(progress).toHaveAttribute('aria-valuetext', '1 of 3 lessons done. 7 more exercises to answer right before this star lights up.')
     expect(progress).toHaveAttribute('aria-valuenow', '33')
     // A lesson open to the student can be tested out of; a done one cannot (#96).
     const more = await openMore()
@@ -1521,8 +1521,8 @@ describe('lit is the star map\'s word (#342)', () => {
     star = { state: 'in_progress', unmetExercises: 2 }
     open('/chapter/u-5')
 
-    expect(await screen.findByRole('progressbar', { name: 'Chapter progress' })).toHaveAttribute('aria-valuetext', '3 of 3 lessons done. 2 more exercises to answer right before this point lights.')
-    expect(screen.getByText('2 more exercises to answer right before this point lights.')).toBeVisible()
+    expect(await screen.findByRole('progressbar', { name: 'Chapter progress' })).toHaveAttribute('aria-valuetext', '3 of 3 lessons done. 2 more exercises to answer right before this star lights up.')
+    expect(screen.getByText('2 more exercises to answer right before this star lights up.')).toBeVisible()
     expect(screen.queryByText('This knowledge point is lit.')).not.toBeInTheDocument()
   })
 
