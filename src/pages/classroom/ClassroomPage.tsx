@@ -62,7 +62,11 @@ function StudentClassroom({ conversationId }: { conversationId: string }) {
     },
     refetchIntervalInBackground: false,
   })
-  const status = studentStatus(help.data, help.isError, t('ask.thread.teacherFallback'))
+  // With no data, TanStack Query sets a query back to "pending" each time it
+  // reads again, so `isError` blinked off at every poll and the bar went back
+  // to the gold "finding a teacher": a failure counts until a read succeeds.
+  const readFailed = help.data === undefined && help.errorUpdateCount > 0
+  const status = studentStatus(help.data, readFailed, t('ask.thread.teacherFallback'))
   return (
     <ClassroomShell
       pass={pass}
