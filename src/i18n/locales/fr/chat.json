@@ -227,7 +227,7 @@
         "cancel": "Annuler",
         "about": {
           "text": "L’enseignant répond ici, dans la conversation.",
-          "classroom": "Tableau blanc et appel vocal, sur ordinateur ou tablette."
+          "classroom": "Tableau blanc et appel vocal."
         },
         "left_one": "Encore {{count}} cette semaine",
         "left_other": "Encore {{count}} cette semaine",
@@ -241,7 +241,6 @@
         "waiting": "Tu as choisi la classe en ligne. Dès qu’un enseignant accepte ta demande, tu pourras y entrer ici.",
         "ready": "Ton enseignant t’attend dans la classe.",
         "enter": "Entrer dans la classe",
-        "biggerScreen": "La classe fonctionne sur ordinateur ou tablette. Ouvre-la là-bas.",
         "notIncluded": "La classe en ligne vient avec l’option Classe en ligne, qui n’est pas encore activée pour toi. Tu peux demander une réponse écrite à la place.",
         "usedUp": "Les classes en ligne de cette semaine sont épuisées. Tu peux demander une réponse écrite à la place.",
         "mic": {

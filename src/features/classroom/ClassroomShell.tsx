@@ -55,7 +55,16 @@ function ClassroomUnavailable({
         </p>
         <div className="flex flex-wrap gap-2">
           {retryable && (
-            <Button variant="filled" onClick={retry} disabled={retrying} aria-busy={retrying} data-classroom-retry>
+            // Not `disabled` while it runs: a disabled button drops the focus the click put there.
+            <Button
+              variant="filled"
+              onClick={() => {
+                if (!retrying) retry()
+              }}
+              aria-disabled={retrying || undefined}
+              aria-busy={retrying}
+              data-classroom-retry
+            >
               {retrying ? t('classroom.retrying') : t('classroom.retry')}
             </Button>
           )}

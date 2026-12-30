@@ -225,7 +225,7 @@
         "cancel": "Cancel",
         "about": {
           "text": "The teacher replies here in the conversation.",
-          "classroom": "Whiteboard and voice call, on a computer or tablet."
+          "classroom": "Whiteboard and voice call."
         },
         "left_one": "{{count}} left this week",
         "left_other": "{{count}} left this week",
@@ -238,7 +238,6 @@
         "waiting": "You chose the online classroom. Once a teacher accepts your request, you can enter it here.",
         "ready": "Your teacher is waiting for you in the classroom.",
         "enter": "Enter classroom",
-        "biggerScreen": "The classroom works on a computer or tablet. Open it there.",
         "notIncluded": "The online classroom comes with the Online classroom option, which is not switched on for you yet. You can ask for a text answer instead.",
         "usedUp": "This week’s online classrooms are used up. You can ask for a text answer instead.",
         "mic": {

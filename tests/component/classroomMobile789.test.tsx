@@ -176,16 +176,18 @@ describe('on a phone', () => {
 
   // Inside the classroom, Ask told the student to open the classroom on a
   // computer, and offered to enter it (review of #793).
-  it('does not offer to enter the classroom from inside it, nor send the student to a computer', async () => {
+  it('does not offer to enter the classroom from inside it, nor say the teacher waits there', async () => {
     open()
     const tabs = await screen.findByRole('group', { name: tr('classroom.tabs.label') })
     await userEvent.click(within(tabs).getByRole('button', { name: tr('ask.title') }))
     const sidebar = document.querySelector<HTMLElement>('[data-classroom-sidebar]')!
     expect(await within(sidebar).findByText('Divide both by 6: 3/4.')).toBeInTheDocument()
-    expect(await within(sidebar).findByText(tr('ask.help.classroom.ready'))).toBeInTheDocument()
+    expect(await within(sidebar).findByRole('region', { name: tr('ask.help.cardLabel') })).toBeInTheDocument()
 
-    expect(within(sidebar).queryByText(tr('ask.help.classroom.biggerScreen'))).toBeNull()
+    expect(within(sidebar).queryByText(/computer or tablet/)).toBeNull()
     expect(within(sidebar).queryByRole('button', { name: tr('ask.help.classroom.enter') })).toBeNull()
+    // Nor that the teacher is waiting in the classroom: the student is in it.
+    expect(within(sidebar).queryByText(tr('ask.help.classroom.ready'))).toBeNull()
   })
 
   it('keeps the bar to what fits: no sidebar switch, leaving still named', async () => {
@@ -363,6 +365,39 @@ describe('a classroom that did not open', () => {
     await userEvent.click(within(alert).getByRole('button', { name: tr('classroom.retry') }))
     expect(await screen.findByTitle(tr('classroom.board.title'))).toHaveAttribute('src', PASS.whiteboardUrl)
     expect(enterStudent).toHaveBeenCalledTimes(2)
+  })
+
+  // Asking again put the query back to loading: the card went, with the
+  // focus on its button, until the answer came (review of #793).
+  it('keeps the card, saying it tries again, with the focus on it, until the classroom opens', async () => {
+    let open_: (pass: typeof PASS) => void = () => {}
+    enterStudent
+      .mockRejectedValueOnce(new ApiError('down', { status: 503, code: 'classroom_unavailable' }))
+      .mockReturnValueOnce(new Promise((resolve) => (open_ = resolve)))
+    open()
+    const alert = await screen.findByRole('alert')
+    await userEvent.click(within(alert).getByRole('button', { name: tr('classroom.retry') }))
+
+    const busy = await within(alert).findByRole('button', { name: tr('classroom.retrying') })
+    expect(alert).toBeInTheDocument()
+    expect(busy).toHaveAttribute('aria-busy', 'true')
+    expect(busy).toHaveFocus()
+    expect(screen.queryByTitle(tr('classroom.board.title'))).toBeNull()
+
+    act(() => open_(PASS))
+    expect(await screen.findByTitle(tr('classroom.board.title'))).toHaveAttribute('src', PASS.whiteboardUrl)
+  })
+
+  it('keeps the card and the focus when asking again fails too', async () => {
+    enterStudent.mockRejectedValue(new ApiError('down', { status: 503, code: 'classroom_unavailable' }))
+    open()
+    const alert = await screen.findByRole('alert')
+    await userEvent.click(within(alert).getByRole('button', { name: tr('classroom.retry') }))
+    await waitFor(() => expect(enterStudent).toHaveBeenCalledTimes(2))
+
+    const again = await within(alert).findByRole('button', { name: tr('classroom.retry') })
+    expect(screen.getByRole('alert')).toBe(alert)
+    expect(again).toHaveFocus()
   })
 
   it('offers to try again after a failure of another kind', async () => {

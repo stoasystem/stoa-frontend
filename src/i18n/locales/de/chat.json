@@ -225,7 +225,7 @@
         "cancel": "Abbrechen",
         "about": {
           "text": "Die Lehrperson antwortet hier in der Unterhaltung.",
-          "classroom": "Whiteboard und Sprachanruf, am Computer oder Tablet."
+          "classroom": "Whiteboard und Sprachanruf."
         },
         "left_one": "Diese Woche noch {{count}}",
         "left_other": "Diese Woche noch {{count}}",
@@ -238,7 +238,6 @@
         "waiting": "Du hast das Online-Klassenzimmer gewählt. Sobald eine Lehrperson deine Anfrage annimmt, kannst du hier eintreten.",
         "ready": "Deine Lehrperson wartet im Klassenzimmer auf dich.",
         "enter": "Klassenzimmer betreten",
-        "biggerScreen": "Das Klassenzimmer funktioniert am Computer oder Tablet. Öffne es dort.",
         "notIncluded": "Das Online-Klassenzimmer gibt es mit der Option Online-Klassenzimmer, die für dich noch nicht freigeschaltet ist. Du kannst stattdessen eine Textantwort anfragen.",
         "usedUp": "Die Online-Klassenzimmer für diese Woche sind aufgebraucht. Du kannst stattdessen eine Textantwort anfragen.",
         "mic": {

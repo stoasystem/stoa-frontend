@@ -227,7 +227,7 @@
         "cancel": "Annulla",
         "about": {
           "text": "L’insegnante risponde qui nella conversazione.",
-          "classroom": "Lavagna e chiamata vocale, al computer o sul tablet."
+          "classroom": "Lavagna e chiamata vocale."
         },
         "left_one": "Ancora {{count}} questa settimana",
         "left_other": "Ancora {{count}} questa settimana",
@@ -241,7 +241,6 @@
         "waiting": "Hai scelto la classe online. Appena un insegnante accetta la tua richiesta, puoi entrare da qui.",
         "ready": "Il tuo insegnante ti aspetta in classe.",
         "enter": "Entra in classe",
-        "biggerScreen": "La classe funziona al computer o sul tablet. Aprila lì.",
         "notIncluded": "La classe online è compresa nell’opzione Classe online, che per te non è ancora attiva. Puoi chiedere invece una risposta scritta.",
         "usedUp": "Le classi online di questa settimana sono esaurite. Puoi chiedere invece una risposta scritta.",
         "mic": {
