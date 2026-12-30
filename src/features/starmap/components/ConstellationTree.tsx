@@ -21,14 +21,11 @@
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronRight } from 'lucide-react'
-import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
-import type { PlanetBody } from '@/features/solarSystem/planetArt'
 import { readTheme } from '@/features/starmap/components/StarMapView'
 import { subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import { EdgeHint, HINT_HEIGHT, HINT_ROOM, HintLines, LinkHeading, LinkLine, WayOut, type TreeHint, type TreeLink } from '@/features/starmap/components/TreeLinks'
-import { inRegion, membersOf, nextStepOf, progressInOrder, regionById, regionProgress, regionsOf, type RegionProgress } from '@/features/starmap/constellation/regions'
+import { inRegion, membersOf, nextStepOf, progressInOrder, regionById, regionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import { CARD_COST, cardHeight, inSight, placeCard, scrollStops, type Tied } from '@/features/starmap/fold/cardPlace'
-import { regionPlanets } from '@/features/starmap/constellation/regionPlanets'
 import { foldConstellations, prerequisiteFarAhead, type ConstellationBand } from '@/features/starmap/fold/constellationFold'
 import { dependencyRoutes, directNeeds } from '@/features/starmap/fold/dependencies'
 import { hintLine, placeHints, type Box, type HintWant } from '@/features/starmap/fold/edgeHints'
@@ -44,6 +41,7 @@ import { allBefore, tableNeeds } from '@/features/starmap/routes/routeOrder'
 import type { StarOnScreen } from '@/features/starmap/engine/starMapEngine'
 import { GLOW_REACH, usePlanetGlow } from '@/features/starmap/lighting/usePlanetGlow'
 import { shortNameOf, type StarMap } from '@/features/starmap/model/starMap'
+import { RegionPlanetGlyph } from '@/features/starmap/regionPlanet/RegionPlanetGlyph'
 import { CLOUD_REACH, paintNebulaCloud } from '@/features/starmap/render/galaxy'
 import { watchLabelFont } from '@/features/starmap/render/labelType'
 import type { SceneData, StarMapTheme } from '@/features/starmap/render/types'
@@ -65,7 +63,7 @@ export const TREE = {
   /** 进度圈在星球外多远，圈外再留多少。 */
   orbit: 4,
   ring: 2.5,
-  /** `PlanetGlyph` 的画框是星球半径的几倍。 */
+  /** `RegionPlanetGlyph` 的画框是星球半径的几倍。 */
   art: 3.6,
   /** 根基那座小站：半径、离地多高。 */
   station: { r: 17, up: 28 },
@@ -132,7 +130,7 @@ function treeLook(p: RegionProgress, next: boolean): TreeLook {
 }
 
 /** 树上的一座：一颗星球，外圈是进度。 */
-function TreePlanet({ p, r, body }: { p: RegionProgress; r: number; body: PlanetBody }) {
+function TreePlanet({ p, r }: { p: RegionProgress; r: number }) {
   const orbit = r + TREE.orbit
   const side = 2 * (orbit + TREE.ring)
   const len = 2 * Math.PI * orbit
@@ -145,7 +143,7 @@ function TreePlanet({ p, r, body }: { p: RegionProgress; r: number; body: Planet
         {share > 0 && <circle r={orbit} className="starmap-tree-planet-fill" strokeDasharray={`${len * share} ${len}`} transform="rotate(-90)" />}
       </svg>
       <span className="starmap-tree-planet-body absolute top-1/2 left-1/2 block -translate-x-1/2 -translate-y-1/2" style={{ width: r * TREE.art, height: r * TREE.art }}>
-        <PlanetGlyph body={body} size={`${r * TREE.art}px`} />
+        <RegionPlanetGlyph regionId={p.region.regionId} size={`${r * TREE.art}px`} />
       </span>
     </span>
   )
@@ -466,8 +464,6 @@ export function ConstellationTree({
   }))
   const onRoute = new Set(ways.flatMap((way) => way.steps.map((step) => step.to)))
   const height = Math.max(0, bottom - top)
-  // 每座是哪颗星球：按重组表里的次序定（小学档也是），折叠、换语言都不变。
-  const bodyOf = regionPlanets(regionsOf(subjectId).map((region) => region.regionId).filter((id) => treeIds.has(id)), subjectPlanet(subjectId, subjectName))
   const planetR = (id: string): number => {
     const p = byId.get(id)
     if (!p) return TREE.horizon
@@ -1143,7 +1139,7 @@ export function ConstellationTree({
                   >
                     {next && <span aria-hidden="true" className={cn('starmap-tree-next absolute', !reducedMotion && 'starmap-tree-next-live')} style={{ inset: ringInset }} />}
                     {n.band === 'gap' && <span aria-hidden="true" data-tree-gap className="starmap-tree-gap absolute" style={{ inset: ringInset }} />}
-                    {p ? <TreePlanet p={p} r={r} body={bodyOf.get(n.id) ?? 'moon'} /> : <HorizonGlyph size={side} r={r} />}
+                    {p ? <TreePlanet p={p} r={r} /> : <HorizonGlyph size={side} r={r} />}
                     {p && (
                       <span aria-hidden="true" data-tree-number={number} className="starmap-tree-number absolute grid place-items-center" style={{ width: TREE.number, height: TREE.number, left: side / 2 - r - TREE.orbit - TREE.number * 0.55, top: side / 2 - r - TREE.orbit - TREE.number * 0.3 }}>
                         {number}
