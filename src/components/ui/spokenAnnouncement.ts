@@ -16,7 +16,8 @@
  * formula is left, also of one MathRenderer leaves as typed (`\(...\)`,
  * `\[...\]`, a `$` never closed, read as far as the formula goes): they are
  * read as formulas too. A price ("$5") is words and stays, and so do the
- * backslashes of words that are not maths (a teacher's path, code).
+ * backslashes of words that are not maths (a teacher's path). Code, in
+ * backticks or a fence, is split off first and read as typed, formulas or not.
  */
 import { parseSegments } from './MathRenderer'
 import { texToSpeech } from './mathSpeech'
@@ -30,37 +31,70 @@ const ITALIC = /\*{2,}|\*(?=[^\s*])([^*\n]*?[^\s*])\*(?!\*)/g
 
 const withoutEmphasis = (text: string) => text.replace(BOLD, '$1').replace(ITALIC, (whole, inner: string | undefined) => inner ?? whole)
 
-/** One formula in words, with nothing of its source left: a matrix by its entries, a command the reading passes on as written by its name. */
-function said(tex: string, language: string | undefined): string {
-  return texToSpeech(tex.replace(/\\(?:begin|end)\{[^{}]*\}/g, ' ').replace(/&/g, ' '), language)
-    .replace(/\\([a-zA-Z]+)/g, ' $1 ')
-    .replace(/[\\{}$]/g, ' ')
+/** Environments laid out in rows and columns: their entries are said apart, a comma between them, a semicolon at the end of a row. */
+const GRIDS = new Set(['matrix', 'pmatrix', 'bmatrix', 'Bmatrix', 'vmatrix', 'Vmatrix', 'smallmatrix', 'array', 'cases', 'dcases', 'rcases'])
+/** Stands in for an escaped `\&` while the ampersands that part entries are found. */
+const AMPERSAND = '\u0001'
+const ENVIRONMENT = /\\begin\{([a-zA-Z]+\*?)\}([\s\S]*?)\\end\{\1\}/
+
+/** TeX with no environment in words, nothing of its source left: a command the reading passes on as written is said by its name, `\&` as "&". */
+function read(tex: string, language: string | undefined): string {
+  return tex
+    .split(AMPERSAND)
+    .map((part) =>
+      texToSpeech(part.replace(/\\(?:begin|end)\{[^{}]*\}/g, ' ').replace(/&/g, ' '), language)
+        .replace(/\\([a-zA-Z]+)/g, ' $1 ')
+        .replace(/[\\{}$&]/g, ' '),
+    )
+    .join(' & ')
 }
 
 /**
- * What a `$` never closed opens: commands, groups in braces or brackets,
- * digits and operators, as far as they go -- not the words after them.
+ * One formula in words. A matrix, an array or cases by its entries, a comma
+ * between them and a semicolon at the end of a row (an array's columns are
+ * not said); an aligned equation row by row, its `&` silent.
  */
-const OPEN_FORMULA = /\$(?=\s*\\)((?:\\[a-zA-Z]+|\{(?:[^{}\n]|\{[^{}\n]*\})*\}|\[[^\]\n]*\]|[0-9^_+\-=*/()<>.,|!']|\s(?=[\\0-9^_+\-=*/(){}]))+)/g
+function said(tex: string, language: string | undefined): string {
+  // `\\` is matched first, so the `&` after a row's end still parts entries.
+  const pieces = tex.replace(/\\\\|\\&/g, (sign) => (sign === '\\&' ? AMPERSAND : sign)).split(ENVIRONMENT)
+  return pieces
+    .map((piece, index) => {
+      if (index % 3 === 0) return read(piece, language)
+      if (index % 3 === 1) return ''
+      const name = pieces[index - 1]
+      const body = name === 'array' ? piece.replace(/^\s*\{[^{}]*\}/, '') : piece
+      const rows = body.split(/\\\\/).filter((row) => row.trim())
+      const cells = (row: string) => (GRIDS.has(name) ? row.split('&').map((cell) => read(cell, language)).join(', ') : read(row, language))
+      return ` ${rows.map(cells).join('; ')} `
+    })
+    .join('')
+}
+
+/**
+ * What a `$` never closed opens: commands, escaped signs, groups in braces
+ * (three deep) or brackets, digits, operators and a matrix's `&`, as far as
+ * they go -- not the words after them.
+ */
+const OPEN_FORMULA =
+  /\$(?=\s*\\)((?:\\[a-zA-Z]+\*?|\\[,;:!%#&\\ ]|\{(?:[^{}\n]|\{(?:[^{}\n]|\{[^{}\n]*\})*\})*\}|\[[^\]\n]*\]|[0-9^_+\-=*/()<>.,|!'&]|\s(?=[\\0-9^_+\-=*/(){}&]))+)/g
 
 /**
  * What MathRenderer leaves as typed but is a formula all the same: `\(...\)`,
- * `\[...\]`, a `$` before TeX never closed. Outside `plain` text and code
- * spans, a stray command is said by its name; a teacher's `C:\new` and code
- * keep their backslashes, which are not maths.
+ * `\[...\]`, a `$` before TeX never closed. Outside `plain` text a stray
+ * command is said by its name; a teacher's `C:\new` keeps its backslashes,
+ * which are not maths.
  */
 function strayFormulas(text: string, language: string | undefined, plain: boolean): string {
   const formulas = text
     .replace(/\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]/g, (_, inline?: string, block?: string) => ` ${said(inline ?? block ?? '', language)} `)
     .replace(OPEN_FORMULA, (_, tex: string) => ` ${said(tex, language)} `)
-  if (plain) return formulas
-  return formulas
-    .split(/(`[^`\n]*`)/)
-    .map((part) => (part.startsWith('`') ? part : part.replace(/\\([a-zA-Z]+)/g, '$1').replace(/\\/g, ' ')))
-    .join('')
+  return plain ? formulas : formulas.replace(/\\([a-zA-Z]+)/g, '$1').replace(/\\/g, ' ')
 }
 
-export function announcementText(text: string, language?: string, { plain = false }: { plain?: boolean } = {}): string {
+/** Code, in backticks or a fence: read as typed, formulas or not. */
+const CODE = /(```[\s\S]*?```|`[^`\n]*`)/
+
+function prose(text: string, language: string | undefined, plain: boolean): string {
   const formulas: string[] = []
   const joined = parseSegments(text)
     .map((segment) => {
@@ -76,5 +110,12 @@ export function announcementText(text: string, language?: string, { plain = fals
     .replace(/[ \t]+/g, ' ')
     .replace(/ ?\n ?/g, '\n')
     .replace(/ +([,.;:!?])/g, '$1')
+}
+
+export function announcementText(text: string, language?: string, { plain = false }: { plain?: boolean } = {}): string {
+  return text
+    .split(CODE)
+    .map((part, index) => (index % 2 ? part : prose(part, language, plain)))
+    .join('')
     .trim()
 }

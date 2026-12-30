@@ -193,10 +193,32 @@ describe('announcementText', () => {
     expect(announcementText('half is $\\frac{1}{2} is the answer', 'en', { plain: true })).toBe('half is 1 over 2 is the answer')
   })
 
-  it('says a matrix by its entries, not its environment', () => {
-    const said = announcementText('$\\begin{pmatrix}1 & 2\\\\3 & 4\\end{pmatrix}$', 'en')
-    expect(said).not.toMatch(/begin|end|p m a|&/)
-    expect(said).toMatch(/1.*2.*3.*4/)
+  it('says a matrix by its entries: a comma between them, a semicolon at the end of a row', () => {
+    const matrix = '$\\begin{pmatrix}1 & -2\\\\3 & 4\\end{pmatrix}$'
+    expect(announcementText(matrix, 'en')).toBe('1, minus 2; 3, 4')
+    expect(announcementText(matrix, 'de')).toBe('1, minus 2; 3, 4')
+    expect(announcementText('$\\begin{bmatrix}-1 & 0\\\\0 & -1\\end{bmatrix}$', 'en')).toBe('minus 1, 0; 0, minus 1')
+    expect(announcementText('$f(x) = \\begin{cases}-x & x < 0\\\\x & x \\geq 0\\end{cases}$', 'en')).toMatch(/^f of x equals minus x, x is less than 0; x, x is greater than or equal to 0$/)
+  })
+
+  it('drops the columns of an array and keeps an escaped ampersand', () => {
+    expect(announcementText('$\\begin{array}{rcl}1 & -2\\\\3 & 4\\end{array}$', 'en')).toBe('1, minus 2; 3, 4')
+    expect(announcementText('$A \\& B$', 'en')).toBe('A & B')
+  })
+
+  it('says an aligned equation without a sound for its ampersands', () => {
+    expect(announcementText('$\\begin{aligned}x &= -2\\\\y &= 3\\end{aligned}$', 'en')).toBe('x equals minus 2; y equals 3')
+  })
+
+  it('reads code as typed, formulas or not', () => {
+    expect(announcementText('Match `\\(\\d+\\)` and `$\\alpha`', 'en')).toBe('Match `\\(\\d+\\)` and `$\\alpha`')
+    expect(announcementText('Run\n```\nprint("\\(x\\)")\n```', 'en')).toBe('Run\n```\nprint("\\(x\\)")\n```')
+  })
+
+  it('reads a matrix, deeper braces and escaped signs after a $ never closed', () => {
+    expect(announcementText('so $\\begin{pmatrix}1 & -2\\\\3 & 4\\end{pmatrix}', 'en')).toBe('so 1, minus 2; 3, 4')
+    expect(announcementText('so $\\frac{1}{2^{n}} here', 'en')).not.toMatch(/[$\\{}]/)
+    expect(announcementText('so $5\\%$ and $\\sqrt{x^{2}}\\,dx', 'en')).not.toMatch(/[$\\{}]/)
   })
 
   it("keeps the backslashes of a teacher's words and of code, which are not formulas", () => {
