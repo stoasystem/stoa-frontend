@@ -140,6 +140,19 @@ function centred(orbits: readonly OrbitNode[][], lo: number, hi: number): Map<st
   return x
 }
 
+/** What a planet takes with its name, standing at `at`. */
+export function boxOfNode(node: OrbitNode, at: Point): { left: number; top: number; width: number; height: number } {
+  const half = Math.max(node.r, node.name.width / 2)
+  return { left: at.x - half, top: at.y - node.r, width: 2 * half, height: 2 * node.r + ORBIT.nameGap + node.name.height }
+}
+
+/** How far an orbit has fallen from its middle at `x`. */
+export function sagAt(x: number, width: number): number {
+  const middle = width / 2
+  // The first drawing comes before the stage is measured: no width, no fall.
+  return middle > 0 ? Math.min(ORBIT.fallMax, width * ORBIT.fall) * ((x - middle) / middle) ** 2 : 0
+}
+
 export function orbitLayout(nodes: readonly OrbitNode[], stage: OrbitStage): OrbitLayout {
   const lo = stage.left
   const hi = stage.width - stage.right
@@ -160,9 +173,7 @@ export function orbitLayout(nodes: readonly OrbitNode[], stage: OrbitStage): Orb
   // How high each orbit stands over the ground: enough that no name comes down on a planet below it, more when the
   // stage is high.
   const middle = stage.width / 2
-  const fall = Math.min(ORBIT.fallMax, stage.width * ORBIT.fall)
-  // The first drawing comes before the stage is measured: no width, no fall.
-  const sag = (x: number) => (middle > 0 ? fall * ((x - middle) / middle) ** 2 : 0)
+  const sag = (x: number) => sagAt(x, stage.width)
   const under = (node: OrbitNode) => node.r + ORBIT.nameGap + node.name.height + ORBIT.above
   const half = (node: OrbitNode) => Math.max(node.name.width / 2, node.r)
   const stack = (all: readonly OrbitNode[][]) => {
