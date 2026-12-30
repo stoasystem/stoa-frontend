@@ -287,8 +287,8 @@ export function LearningAutomationConsolePage() {
                   </div>
                 )}
                 <Button className="w-full" type="submit" disabled={previewMutation.isPending || executeMutation.isPending}>
-                  {previewMutation.isPending ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-                  {t('automationConsole.preview')}
+                  {previewMutation.isPending ? <RefreshCw className="h-4 w-4 motion-safe:animate-spin" /> : <Search className="h-4 w-4" />}
+                  {previewMutation.isPending ? t('automationConsole.previewing') : t('automationConsole.preview')}
                 </Button>
               </form>
             </CardContent>
@@ -352,8 +352,12 @@ export function LearningAutomationConsolePage() {
                   )}
                   {preview && preview.selected.length > 0 && (
                     <Button className="mt-4" onClick={handleExecute} disabled={executeMutation.isPending || executedPreview}>
-                      {executeMutation.isPending ? <RefreshCw className="h-4 w-4 animate-spin" /> : executedPreview ? <CheckCircle2 className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                      {executedPreview ? t('automationConsole.executeDone') : t('automationConsole.execute')}
+                      {executeMutation.isPending ? <RefreshCw className="h-4 w-4 motion-safe:animate-spin" /> : executedPreview ? <CheckCircle2 className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                      {executedPreview
+                        ? t('automationConsole.executeDone')
+                        : executeMutation.isPending
+                          ? t('automationConsole.executing')
+                          : t('automationConsole.execute')}
                     </Button>
                   )}
                   {executedPreview && (

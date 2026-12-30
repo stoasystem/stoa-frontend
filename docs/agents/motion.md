@@ -347,4 +347,4 @@ igniteWords('star', now - at) // 旁边那句话的不透明度
 
 ## 守卫
 
-`tests/component/motionGuard.test.ts`（随 `npm test` 进两道门禁）和 `npm run check:motion` 跑 `scripts/check-motion.mjs`，在 `src/`（除 `src/motion`、`src/dev`）里拦新增的：写死的动画时长、自定义 `cubic-bezier`、`@keyframes`、浮层自写的进退场、绕过 `@/motion` 的导入、`element.animate()`。已有的记在 `scripts/motion-baseline.json`，按文件和内容记，只减不增；改掉一处后跑 `node scripts/check-motion.mjs --prune`。内容动画（角色、提醒、星星呼吸）在脚本的 `CONTENT_ANIMATIONS` 里写名字和理由；单个误报在那一行写 `motion-ok: <理由>`。
+`tests/component/motionGuard.test.ts`（随 `npm test` 进两道门禁）和 `npm run check:motion` 跑 `scripts/check-motion.mjs`，在 `src/`（除 `src/motion`、`src/dev`）里拦新增的：写死的动画时长、自定义 `cubic-bezier`、`@keyframes`、浮层自写的进退场、绕过 `@/motion` 的导入、`element.animate()`，以及没有减弱版本的循环（#971）：Tailwind 的 `animate-spin|pulse|ping|bounce` 要写成 `motion-safe:animate-spin`（旁边得有文字说明状态，减弱动效时图标静止），CSS 里 `infinite` 的动画要在同一文件的 `@media (prefers-reduced-motion: reduce)` 里用同一个选择器停下，内容动画也一样。已有的记在 `scripts/motion-baseline.json`，按文件和内容记，只减不增；改掉一处后跑 `node scripts/check-motion.mjs --prune`。内容动画（角色、提醒、星星呼吸）在脚本的 `CONTENT_ANIMATIONS` 里写名字和理由；单个误报在那一行写 `motion-ok: <理由>`。

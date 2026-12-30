@@ -32,7 +32,7 @@ function SpeakingBars({ on }: { on: boolean }) {
       {[0, 1, 2].map((bar) => (
         <span
           key={bar}
-          className={cn('w-[3px] rounded-full bg-green', on ? 'animate-pulse' : 'opacity-40')}
+          className={cn('w-[3px] rounded-full bg-green', on ? 'motion-safe:animate-pulse' : 'opacity-40')}
           style={{ height: on ? [8, 14, 10][bar] : 4, animationDelay: `${bar * 120}ms` }}
         />
       ))}
@@ -136,7 +136,7 @@ export function ClassroomTopBar({
         >
           <span
             aria-hidden="true"
-            className={cn('h-2.5 w-2.5 shrink-0 rounded-full', DOT[status.kind], status.kind === 'waiting' && 'animate-pulse')}
+            className={cn('h-2.5 w-2.5 shrink-0 rounded-full', DOT[status.kind], status.kind === 'waiting' && 'motion-safe:animate-pulse')}
           />
           <p className={cn('truncate font-semibold', compact ? 'text-[14px]' : 'text-[15px]')}>{statusText}</p>
         </div>
