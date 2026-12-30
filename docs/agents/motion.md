@@ -348,3 +348,5 @@ igniteWords('star', now - at) // 旁边那句话的不透明度
 ## 守卫
 
 `tests/component/motionGuard.test.ts`（随 `npm test` 进两道门禁）和 `npm run check:motion` 跑 `scripts/check-motion.mjs`，在 `src/`（除 `src/motion`、`src/dev`）里拦新增的：写死的动画时长、自定义 `cubic-bezier`、`@keyframes`、浮层自写的进退场、绕过 `@/motion` 的导入、`element.animate()`。已有的记在 `scripts/motion-baseline.json`，按文件和内容记，只减不增；改掉一处后跑 `node scripts/check-motion.mjs --prune`。内容动画（角色、提醒、星星呼吸）在脚本的 `CONTENT_ANIMATIONS` 里写名字和理由；单个误报在那一行写 `motion-ok: <理由>`。
+
+另外两种（#992）：内联样式的值是表达式时（`open ? 'opacity 300ms' : undefined`）逐个字符串查时长；SVG 的 `<animate…>` 写 `repeatCount="indefinite"` 时，SMIL 不听 `prefers-reduced-motion`，所在文件必须自己读减弱动效（`usePrefersReducedMotion`），减弱时不渲染它。`src/lib/attention.ts` 是 `--attn-*` 令牌的源头，和 `brand-tokens.css` 一样可以写曲线。基线已经清零，以后只能一直是空的。

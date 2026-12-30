@@ -5,6 +5,9 @@
  *
  * It reads `src/` (minus `src/motion`, `src/dev` and tests) and reports:
  *
+ *   smil          an SVG `<animate…>` with `repeatCount="indefinite"` in a file
+ *                 that never asks about reduced motion: SMIL does not follow
+ *                 `prefers-reduced-motion`, so the component has to (#992);
  *   duration      a literal time (`200ms`, `.3s`) in a transition or animation
  *                 -- CSS, an inline style, a Tailwind `duration-200` /
  *                 `delay-[80ms]` -- instead of a `--motion-*` token;
@@ -28,6 +31,10 @@
  *   - `var(--x, 3s)`: a token with a fallback is a token;
  *   - the token file itself (`src/styles/brand-tokens.css`) defines the
  *     `--motion-*` and `--ease-*` values, so durations and curves there pass;
+ *     so does `src/lib/attention.ts`, the source the `--attn-*` tokens are
+ *     generated from and the canvas reads (TOKEN_SOURCES);
+ *   - an inline style whose value is an expression (`open ? '…' : undefined`)
+ *     is read string by string, so a condition hides no literal time (#992);
  *   - JS numbers (`setTimeout(…, 300)`, a canvas engine's easing function):
  *     too many are not motion, and the star map's engine is all of this;
  *   - `transition` on an overlay that uses tokens: a hover or a chevron would
@@ -48,6 +55,8 @@ import { stripComments } from './contrast-guard.mjs'
 export const DOC = 'docs/agents/motion.md'
 export const BASELINE_FILE = 'scripts/motion-baseline.json'
 export const TOKEN_FILE = 'src/styles/brand-tokens.css'
+/** Where curves and times are defined rather than used: the token file, and the attention catalogue that feeds its `--attn-*` part. */
+export const TOKEN_SOURCES = [TOKEN_FILE, 'src/lib/attention.ts']
 
 export const EXCLUDE = [
   /^src\/motion\//,
@@ -67,13 +76,11 @@ export const CONTENT_ANIMATIONS = [
   { name: /^attn-/, file: 'src/styles/attention.css', why: '提醒动效目录（卡 137），时长在 --attn-*' },
   { name: 'starmap-breathe', file: 'src/features/starmap/starmap.css', why: '星星呼吸' },
   { name: 'sky-breathe', file: 'src/index.css', why: '星空呼吸' },
-  { name: 'blink', file: 'src/index.css', why: '流式回答的光标闪烁' },
   { name: 'solar-sway', file: 'src/features/solarSystem/solarSystem.css', why: '行星的常驻摆动' },
   { name: 'solar-reveal', file: 'src/features/solarSystem/solarSystem.css', why: '太阳系第一次出现的揭幕，是页面内容' },
   { name: 'solar-ring-grow', file: 'src/features/solarSystem/solarSystem.css', why: '太阳系第一次出现时轨道长出' },
   { name: 'chapter-fade-in', file: 'src/features/chapter/chapter.css', why: '换题淡入、跳转的减弱动效：内容替换，不是浮层' },
   { name: 'chapter-heart-lost', file: 'src/features/chapter/chapter.css', why: '练习里失去一颗心的反馈' },
-  { name: 'constellation-pulse', file: 'src/features/chapter/chapter.css', why: '星座的脉冲提醒' },
   { name: /^ask-guide-ring/, file: 'src/features/ask/askGuide.css', why: '引导时圈出按钮的提醒' },
   { name: /^starmap-subject-/, file: 'src/features/starmap/components/shell137.css', why: '星图换学科：页面内容切换' },
   { name: 'starmap-tree-name-in', file: 'src/features/starmap/starmap.css', why: '星图里名字的淡入' },
@@ -94,6 +101,7 @@ const BEZIER = /cubic-bezier\s*\(/
 const MOTION_OK = /motion-ok:\s*[^\s*/]/
 
 const ADVICE = {
+  smil: 'SVG 的无限循环（repeatCount="indefinite"）不听 prefers-reduced-motion。组件里读减弱动效（usePrefersReducedMotion），减弱时不渲染这个 <animate…>。',
   duration: '写死的时长。改用 --motion-* 令牌（brand-tokens.css），例如 var(--motion-press)；浮层进退场用 useMotionSurface。',
   bezier: '自定义缓动曲线。改用 --ease-* 令牌（var(--ease-standard) / var(--ease-out) / var(--ease-jump)）。',
   keyframes: '新增 @keyframes。浮层进退场用 @/motion 的 useMotionSurface；确属内容动画（角色、提醒、星星），在 scripts/check-motion.mjs 的 CONTENT_ANIMATIONS 里写名字和理由。',
@@ -206,7 +214,7 @@ function scanCss(file, original) {
     const contentOnly = isAnimation && names.length > 0 && names.every(isContentAnimation)
     if (contentOnly) continue
     const snippet = `${prop}: ${value}`
-    if (file !== TOKEN_FILE) {
+    if (!TOKEN_SOURCES.includes(file)) {
       if (/^(transition|animation)(-duration|-delay)?$/.test(prop)) {
         const times = literalTimes(value)
         if (times.length) add('duration', index, times.join(' '), snippet)
@@ -228,6 +236,29 @@ function resolvesIntoMotion(file, specifier) {
   return target.startsWith('src/motion/') && !/^src\/motion\/index(\.tsx?)?$/.test(target)
 }
 
+/**
+ * The string literals of the expression that starts at `from`, up to the
+ * comma, brace, bracket, parenthesis or semicolon that ends it at its own depth.
+ */
+function stringsOf(text, from) {
+  const strings = []
+  let depth = 0
+  for (let i = from; i < text.length; i += 1) {
+    const ch = text[i]
+    if (ch === "'" || ch === '"' || ch === '`') {
+      let j = i + 1
+      while (j < text.length && text[j] !== ch) j += text[j] === '\\' ? 2 : 1
+      strings.push(text.slice(i + 1, j))
+      i = j
+    } else if ('([{'.includes(ch)) depth += 1
+    else if (')]}'.includes(ch)) {
+      if (depth === 0) break
+      depth -= 1
+    } else if ((ch === ',' || ch === ';') && depth === 0) break
+  }
+  return strings
+}
+
 function scanScript(file, original) {
   const extension = file.endsWith('.tsx') ? '.tsx' : '.ts'
   const text = stripComments(original, extension)
@@ -242,7 +273,7 @@ function scanScript(file, original) {
     if (resolvesIntoMotion(file, match[2])) add('motion-import', match.index, match[2])
   }
 
-  if (BEZIER.test(text)) {
+  if (BEZIER.test(text) && !TOKEN_SOURCES.includes(file)) {
     for (const match of text.matchAll(/cubic-bezier\s*\(/g)) add('bezier', match.index, 'cubic-bezier')
   }
 
@@ -255,6 +286,19 @@ function scanScript(file, original) {
   for (const match of text.matchAll(styleValue)) {
     const times = literalTimes(match[5])
     if (times.length) add('duration', match.index, times.join(' '))
+  }
+  // The same, when the value is an expression: `transition: open ? 'opacity 300ms' : undefined` (#992).
+  const styleExpression = new RegExp(`(?:['"]?\\b${timingProp}['"]?\\s*:|\\.style\\.${timingProp}\\s*=)\\s*(?=[^\\s'"\`])`, 'g')
+  for (const match of text.matchAll(styleExpression)) {
+    const times = stringsOf(text, match.index + match[0].length).flatMap(literalTimes)
+    if (times.length) add('duration', match.index, times.join(' '))
+  }
+
+  // SVG's own animation loops for ever and never hears of reduced motion (#992).
+  if (!/reducedMotion|ReducedMotion|prefers-reduced-motion/.test(text)) {
+    for (const match of text.matchAll(/\brepeatCount\s*=\s*(?:(['"])indefinite\1|\{\s*(['"`])indefinite\2\s*\})/g)) {
+      add('smil', match.index, 'repeatCount="indefinite"')
+    }
   }
 
   // Tailwind: duration-200, delay-75, duration-[250ms], animate-[fade_200ms_ease].
