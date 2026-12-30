@@ -188,6 +188,22 @@ describe('announcementText', () => {
     expect(announcementText('half is $\\frac{1}{2}', 'en')).toBe('half is 1 over 2')
   })
 
+  it('reads a $ never closed only as far as its formula goes, the rest as words', () => {
+    expect(announcementText('half is $\\frac{1}{2} is the answer', 'en')).toBe('half is 1 over 2 is the answer')
+    expect(announcementText('half is $\\frac{1}{2} is the answer', 'en', { plain: true })).toBe('half is 1 over 2 is the answer')
+  })
+
+  it('says a matrix by its entries, not its environment', () => {
+    const said = announcementText('$\\begin{pmatrix}1 & 2\\\\3 & 4\\end{pmatrix}$', 'en')
+    expect(said).not.toMatch(/begin|end|p m a|&/)
+    expect(said).toMatch(/1.*2.*3.*4/)
+  })
+
+  it("keeps the backslashes of a teacher's words and of code, which are not formulas", () => {
+    expect(announcementText('Open C:\\new\\table, then type \\n', 'en', { plain: true })).toBe('Open C:\\new\\table, then type \\n')
+    expect(announcementText('Type `C:\\new\\table` and `\\n`', 'en')).toBe('Type `C:\\new\\table` and `\\n`')
+  })
+
   it('says formulas in the language given', () => {
     expect(announcementText('$\\frac{1}{2}$', 'de')).not.toBe(announcementText('$\\frac{1}{2}$', 'en'))
   })
