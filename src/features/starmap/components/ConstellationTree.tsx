@@ -17,6 +17,8 @@
  *
  * 2026-12-25（#859，降落到星球）：星座按学习顺序编号，从下往上、每圈从左到右排（`constellation/regions.ts` 的 `progressInOrder`）。
  * 2026-12-27（产品负责人）：不把一个学科再分成几条航线。每科一条路，编号从 1 到 n，前置与去路都画成线。
+ * 2026-12-30（产品负责人）：选中后，路线上的星球沿各自的轨道让一让，路线图好读；放开就都回去。选中的那颗不动。
+ *   排法 `fold/pickLayout.ts`，提前算好 `usePickLayout.ts`，滑过去 `useOrbitSlide.ts`。
  */
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -25,14 +27,16 @@ import { readTheme } from '@/features/starmap/components/StarMapView'
 import { subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import { EdgeHint, HINT_HEIGHT, HINT_ROOM, HintLines, LinkHeading, LinkLine, WayOut, type TreeHint, type TreeLink } from '@/features/starmap/components/TreeLinks'
 import { inRegion, membersOf, nextStepOf, progressInOrder, regionById, regionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
-import { CARD_COST, cardHeight, inSight, placeCard, scrollStops, type Tied } from '@/features/starmap/fold/cardPlace'
+import { useOrbitSlide } from '@/features/starmap/components/useOrbitSlide'
+import { usePickLayout } from '@/features/starmap/components/usePickLayout'
+import { CARD_COST, cardHeight, inSight, isClear, placeCard, scrollStops, type CardRoom, type Tied } from '@/features/starmap/fold/cardPlace'
 import { foldConstellations, prerequisiteFarAhead, type ConstellationBand } from '@/features/starmap/fold/constellationFold'
 import { dependencyRoutes, directNeeds } from '@/features/starmap/fold/dependencies'
 import { hintLine, placeHints, type Box, type HintWant } from '@/features/starmap/fold/edgeHints'
-import { flightPaths, stepKey } from '@/features/starmap/fold/flightPaths'
+import { stepKey } from '@/features/starmap/fold/flightPaths'
 import { FOUNDATIONS, foldTree } from '@/features/starmap/fold/foldTree'
 import { crossSubjectLinks, leadsTo } from '@/features/starmap/fold/leadsTo'
-import { ORBIT, orbitLayout, type OrbitNode, type Point } from '@/features/starmap/fold/orbitLayout'
+import { boxOfNode, ORBIT, orbitLayout, type OrbitNode, type OrbitStage, type Point } from '@/features/starmap/fold/orbitLayout'
 import { useMapExtras } from '@/features/starmap/fold/mapExtras'
 import { guideSeen, LighthousePanel, Sparkle, type CornerSlot, type LighthouseTarget } from '@/features/starmap/lighthouse/LighthousePanel'
 import { lighthouseRoute, lighthouseScroll } from '@/features/starmap/lighthouse/lighthouseRoute'
@@ -159,8 +163,8 @@ function SpaceRoute({ d, gold, dim, far }: { d: string; gold: boolean; dim?: boo
       // A prerequisite far above (ADR 0008 point 4): the dependency stays, dash and dot.
       strokeDasharray={far ? TREE.farDash : gold ? undefined : dim ? TREE.fogDash : TREE.aheadDash}
     >
-      {gold && <path d={d} fill="none" className="starmap-tree-branch-glow" />}
-      <path d={d} fill="none" strokeWidth={TREE.branchWidth} />
+      {gold && <path data-orbit-path d={d} fill="none" className="starmap-tree-branch-glow" />}
+      <path data-orbit-path d={d} fill="none" strokeWidth={TREE.branchWidth} />
     </g>
   )
 }
@@ -190,7 +194,7 @@ function Ship({ d, still }: { d: string; still: boolean }) {
 function RouteStepLine({ d, walked, flow, far, lighthouse }: { d: string; walked: boolean; flow: boolean; far?: boolean; lighthouse?: boolean }) {
   return (
     <g data-lighthouse-step={walked ? 'walked' : 'ahead'} strokeLinecap="round">
-      <path d={d} fill="none" className={cn(walked ? 'starmap-tree-route-walked' : 'starmap-tree-route', lighthouse && !walked && 'starmap-tree-route-lighthouse', far && 'starmap-tree-route-far')} />
+      <path data-orbit-path d={d} fill="none" className={cn(walked ? 'starmap-tree-route-walked' : 'starmap-tree-route', lighthouse && !walked && 'starmap-tree-route-lighthouse', far && 'starmap-tree-route-far')} />
       {!walked && flow && (
         <circle r={TREE.branchWidth * 1.7} className="starmap-tree-route-flow">
           <animateMotion dur={`${TREE.flowSeconds}s`} repeatCount="indefinite" path={d} />
@@ -490,8 +494,9 @@ export function ConstellationTree({
     () => orbitLayout(orbitNodes, { width, height, left: c.left, right: c.right + aside, station }),
     [layoutKey],
   )
-  const flights = useMemo(() => flightPaths(orbitNodes, sky.at, { width, height: sky.height, left: c.left, right: c.right + aside, station }), [sky])
-  const centre = (id: string): Point => sky.at.get(id) ?? { x: 0, y: 0 }
+  const orbitStage: OrbitStage = { width, height: sky.height, left: c.left, right: c.right + aside, station }
+  /** Where it stands with nothing picked. */
+  const rest = (id: string): Point => sky.at.get(id) ?? { x: 0, y: 0 }
   const stationAt: Point = { x: width / 2, y: sky.height - TREE.station.up }
 
   // Picked or pointed at: a route from each thing it builds on here, followed back to what is already reached.
@@ -501,12 +506,68 @@ export function ConstellationTree({
   const relatedRoutes: RouteStep[] = related ? dependencyRoutes(related, needsOf, upOf, reached, hidden) : []
   const pickedRoutes: RouteStep[] = picked === related ? relatedRoutes : picked ? dependencyRoutes(picked, needsOf, upOf, reached, hidden) : []
   // The first hop on from the picked one: a line out to each, unless the line in already joins the two.
-  const pickedLeads = picked ? leadsTo(picked, [...layout.map((n) => n.id), ...horizons.map((h) => h.chapterId)], needsOf) : []
-  const outSteps: RouteStep[] = picked
-    ? [...new Set(pickedLeads.map((id) => (hidden(id) ? FOUNDATIONS : id)))]
-        .map((to) => ({ from: picked, to }))
-        .filter((step) => !pickedRoutes.some((other) => other.from === step.to && other.to === picked))
-    : []
+  const leadsOf = (id: string) => leadsTo(id, [...layout.map((n) => n.id), ...horizons.map((h) => h.chapterId)], needsOf)
+  const outStepsOf = (id: string, leads: readonly string[], ways: readonly RouteStep[]): RouteStep[] =>
+    [...new Set(leads.map((to) => (hidden(to) ? FOUNDATIONS : to)))].map((to) => ({ from: id, to })).filter((step) => !ways.some((other) => other.from === step.to && other.to === id))
+  const pickedLeads = picked ? leadsOf(picked) : []
+  const outSteps = picked ? outStepsOf(picked, pickedLeads, pickedRoutes) : []
+  /** One out to the Foundations glyph flies the way in from it, the other way round. */
+  const fromFoundations = (step: RouteStep): RouteStep => (step.to === FOUNDATIONS ? { from: FOUNDATIONS, to: step.from } : step)
+  const routeSteps = ways.flatMap((way) => way.steps.map((step) => ({ ...step, from: hidden(step.from) && step.from !== PLANET ? FOUNDATIONS : step.from, owner: way.id })))
+  const keysOf = (steps: readonly RouteStep[]) => steps.map(stepKey).join(' ')
+  // The other subject's constellations it is tied to (#868).
+  const across = useMemo(() => crossSubjectLinks(map, extras.horizonChapters), [map, extras.horizonChapters])
+  const openWidth = wide ? Math.min(TREE.openBar.width, width - 2 * TREE.openBar.inset) : width - c.left - c.right
+  const { height: headHeight, line: lineHeight, pad: cardPad } = TREE.openBar
+  const linkHeight = wide ? TREE.openBar.link.wide : TREE.openBar.link.phone
+  /** How tall the card is that holds so many stars, and so many links each way. */
+  // A phone's card has the two side by side, so both are seen at once; what the constellation holds is one tap further.
+  const cardTall = (stars: number, before: number, after: number) => !wide
+    ? headHeight + (before + after > 0 ? lineHeight + Math.max(before, after) * linkHeight + cardPad : 0)
+    : headHeight +
+    stars * lineHeight +
+    [before, after].reduce((sum, count) => sum + (count > 0 ? lineHeight + count * linkHeight : 0), 0) +
+    (stars + before + after > 0 ? cardPad : 0)
+  const cardMost = Math.round(height * (wide ? 0.9 : 0.4))
+  /** The whole card of one on a wide screen, and what is seen of the tree with it in the middle: its drawing leaves it room there. */
+  const cardRoomOf = (id: string, leads: readonly string[]): CardRoom | null => {
+    const region = byId.get(id)?.region
+    if (!wide || !region) return null
+    const needs = directNeeds(id, needsOf)
+    const before = needs.filter((need) => !hidden(need)).length + (needs.some(hidden) ? 1 : 0) + (across.before.get(id)?.length ?? 0)
+    const tall = Math.min(cardMost, cardTall(membersOf(map, region).length, before, leads.length + (across.after.get(id)?.length ?? 0)))
+    const from = Math.max(0, Math.min(sky.height - height, rest(id).y - height * 0.45))
+    return { width: openWidth, height: tall, room: { left: TREE.openBar.inset, right: width - c.right, top: from + TREE.openBar.inset * 2, bottom: from + height } }
+  }
+  const homeStepAtRest: RouteStep | null = home ? { from: nodeOf.get(home)?.from ?? PLANET, to: home } : null
+  // One picked: the others go along their orbits to where its routes read best. Pointing at one moves nothing.
+  const pose = usePickLayout({
+    nodes: orbitNodes,
+    sky,
+    stage: orbitStage,
+    picked,
+    hover,
+    about: (id) => {
+      const leads = leadsOf(id)
+      const ways = dependencyRoutes(id, needsOf, upOf, reached, hidden)
+      const routes = [...ways, ...outStepsOf(id, leads, ways).map(fromFoundations)]
+      const own = new Set(routes.map(stepKey))
+      const faint = new Map([...routeSteps, ...(homeStepAtRest ? [homeStepAtRest] : [])].map(({ from, to }) => [stepKey({ from, to }), { from, to }]))
+      return { wide, drawing: { routes, faint: [...faint].filter(([key]) => !own.has(key)).map(([, step]) => step) }, card: cardRoomOf(id, leads) }
+    },
+    ahead: () => {
+      const from = scroller.current?.scrollTop ?? 0
+      const off = (id: string) => Math.abs(centre(id).y - from - height / 2)
+      const near = placed.nodes.map((n) => n.id).filter((id) => off(id) < height / 2 + TREE.hit).sort((a, b) => off(a) - off(b))
+      const tied = [...pickedRoutes, ...outSteps].filter((step) => step.from === picked || step.to === picked).flatMap((step) => [step.to, step.from])
+      return [...tied, ...(home ? [home] : []), ...lighthouses, ...near]
+    },
+    fits: ({ at, lines }) => cardStays.current(at, lines),
+  })
+  const { flights } = pose
+  const centre = (id: string): Point => pose.at.get(id) ?? { x: 0, y: 0 }
+  /** Whether the card can stay where it is with the planets there; a phone's always can. */
+  const cardStays = useRef<(at: ReadonlyMap<string, Point>, lines: ReadonlyMap<string, string> | null) => boolean>(() => true)
   // What stays bright while one is picked: it, the way there and what it leads to. The rest fades.
   const onPicked = picked ? new Set<string>([picked, ...[...pickedRoutes, ...outSteps].flatMap((step) => [step.from, step.to])]) : null
   const faded = (id: string) => onPicked !== null && !onPicked.has(id)
@@ -532,7 +593,7 @@ export function ConstellationTree({
     if (quiet) setPanelOpen(false)
   }, [quiet])
 
-  const fogPoints = placed.nodes.filter((n) => n.band === 'fog' || n.band === 'horizon').map((n) => centre(n.id))
+  const fogPoints = placed.nodes.filter((n) => n.band === 'fog' || n.band === 'horizon').map((n) => rest(n.id))
   const fog = useFog(fogPoints, subjectId, theme)
 
   // First click picks (names it, draws its route, offers to enter); a second click on it enters.
@@ -566,17 +627,15 @@ export function ConstellationTree({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [picked])
-  const routeSteps = ways.flatMap((way) => way.steps.map((step) => ({ ...step, from: hidden(step.from) && step.from !== PLANET ? FOUNDATIONS : step.from, owner: way.id })))
   // 两座灯塔共用的段只算一条；排法和路线没变就不重算（指到、选中不算）。
-  const keysOf = (steps: readonly RouteStep[]) => steps.map(stepKey).join(' ')
   const routePaths = useMemo(() => flights(routeSteps), [flights, keysOf(routeSteps)])
   // The ways in and out keep off the lighthouses' lines, and those out off those in: so pointing at one and picking it
-  // draw the same ways in. One out to the Foundations glyph flies the way in from it, the other way round.
+  // draw the same ways in.
   const unflown = (steps: readonly RouteStep[]) => steps.filter((step) => !routePaths.has(stepKey(step)))
   const [relatedSteps, pickedSteps] = [unflown(relatedRoutes), unflown(pickedRoutes)]
   const relatedPaths = useMemo(() => flights(relatedSteps, routePaths), [routePaths, keysOf(relatedSteps)])
   const pickedPaths = useMemo(() => (picked === related ? relatedPaths : flights(pickedSteps, routePaths)), [routePaths, relatedPaths, picked === related, keysOf(pickedSteps)])
-  const leadSteps = unflown(outSteps).map((step) => (step.to === FOUNDATIONS ? { from: FOUNDATIONS, to: step.from } : step))
+  const leadSteps = unflown(outSteps).map(fromFoundations)
   const leadPaths = useMemo(() => flights(leadSteps, new Map([...routePaths, ...pickedPaths])), [routePaths, pickedPaths, keysOf(leadSteps)])
   // 平时只画通往下一座的航线；指到或选中一座时，另画它所依赖的每一座连过来的航线。
   const drawnSteps = [
@@ -609,11 +668,11 @@ export function ConstellationTree({
   )
   const shipRoute = homeRoute ? homePath : homeStep ? flown(homeStep) : undefined
   // 往上滚的树从地面看起；下一座不在画面里时，滚到看得见它。
-  const homeY = home ? centre(home).y : sky.height
+  const homeY = home ? rest(home).y : sky.height
   const lookAtScroll = useRef<number | null>(null)
   lookAtScroll.current =
     lookAt !== null && lighthouses.includes(lookAt) && nodeOf.has(lookAt)
-      ? lighthouseScroll(centre(lookAt).y - planetR(lookAt) - TREE.orbit - TREE.ring - TREE.lighthouseTop, height, sky.height)
+      ? lighthouseScroll(rest(lookAt).y - planetR(lookAt) - TREE.orbit - TREE.ring - TREE.lighthouseTop, height, sky.height)
       : null
   const stood = useRef({ sky, aside, subjectId })
   useLayoutEffect(() => {
@@ -679,13 +738,10 @@ export function ConstellationTree({
     if (goingTo.focus) focusNode(goingTo.id)
     setGoingTo(null)
   }, [goingTo, sky])
-  const openAt = openId ? centre(openId) : null
-  const openWidth = wide ? Math.min(TREE.openBar.width, width - 2 * TREE.openBar.inset) : width - c.left - c.right
   // What it holds, by name, so its short name never has to say it all (the user, 2026-12-22).
   // The same stars its fraction counts (#874).
+  const openAt = openId ? centre(openId) : null
   const openStars = open ? membersOf(map, open.region) : []
-  // The other subject's constellations it is tied to (#868).
-  const across = useMemo(() => crossSubjectLinks(map, extras.horizonChapters), [map, extras.horizonChapters])
   const here = (id: string): TreeLink => ({ id, label: name(id), known: reached(id), horizon: horizonById.has(id) })
   const acrossLink = (id: string): TreeLink & { subjectId: string } => {
     const region = regionById(id)
@@ -720,29 +776,18 @@ export function ConstellationTree({
   const openNext = open ? pickedLeads.map(here) : []
   const beforeCount = openFirst.length + acrossBefore.length
   const afterCount = openNext.length + acrossAfter.length
-  const { height: headHeight, line: lineHeight, pad: cardPad } = TREE.openBar
-  const linkHeight = wide ? TREE.openBar.link.wide : TREE.openBar.link.phone
-  // A phone's card has the two side by side, so both are seen at once; what the constellation holds is one tap further.
-  const openFull = !wide
-    ? headHeight + (beforeCount + afterCount > 0 ? lineHeight + Math.max(beforeCount, afterCount) * linkHeight + cardPad : 0)
-    : headHeight +
-    openStars.length * lineHeight +
-    [beforeCount, afterCount].reduce((sum, count) => sum + (count > 0 ? lineHeight + count * linkHeight : 0), 0) +
-    (openStars.length + beforeCount + afterCount > 0 ? cardPad : 0)
+  const openFull = cardTall(openStars.length, beforeCount, afterCount)
   /** What a planet takes with its name, and the Foundations station with its. */
-  const boxOf = (node: OrbitNode): Box => {
-    const at = centre(node.id)
-    const half = Math.max(node.r, node.name.width / 2)
-    return { left: at.x - half, top: at.y - node.r, width: 2 * half, height: 2 * node.r + ORBIT.nameGap + node.name.height }
-  }
+  const boxOf = (node: OrbitNode): Box => boxOfNode(node, centre(node.id))
   const stationBox = (one: { left: number; right: number }): Box => ({ left: stationAt.x - one.left, top: stationAt.y - TREE.station.r, width: one.left + one.right, height: 2 * TREE.station.r })
-  const openMost = Math.min(openFull, Math.round(height * (wide ? 0.9 : 0.4)))
+  const openMost = Math.min(openFull, cardMost)
   // What the picked one is tied to straight, as drawn: on a phone what it leads to counts for more.
   const directSteps = pickedRoutes.filter((step) => step.to === picked)
   const tiedBox = (id: string): Box | null => {
     if (id === FOUNDATIONS) return station && stationBox(station)
     const node = orbitNodes.find((n) => n.id === id)
-    return node ? boxOf(node) : null
+    // On a phone it is told from where they stand at rest how far the tree scrolls: the same whenever the planets go.
+    return node ? boxOfNode(node, rest(id)) : null
   }
   const tiedBoxes: Tied[] = picked
     ? [
@@ -813,12 +858,12 @@ export function ConstellationTree({
   }
   const hintsKey = JSON.stringify([picked, width, view, sky.height, language, fontFamily, foundationsOpen, acrossBefore, acrossAfter, pickedLeads])
   // The card gives way to the hints as they are when one is picked; as the tree scrolls, they give way to it.
-  const firstHints = useMemo(() => hintsAt(seenFrom, null), [hintsKey, seenFrom, sky])
+  const firstHints = useMemo(() => hintsAt(seenFrom, null), [hintsKey, seenFrom, pose.placed])
   // The card stands in what is seen, as near its planet as it can without hiding it, its name, or what comes in to it.
   const straightLines = [...directSteps, ...outSteps].map((step) => pointsOf(flown(step)))
   /** What a line to a hint had better not cross: the planets, and the names. */
   const hintOver = orbitNodes.map((node) => ({ box: node.id === picked ? { ...boxOf(node), top: centre(node.id).y + node.r, height: ORBIT.nameGap + node.name.height } : boxOf(node), weight: onPicked?.has(node.id) ? 10 : 2 }))
-  const placeKey = JSON.stringify([hintsKey, seenFrom, openMost, beforeCount, afterCount])
+  const placeKey = JSON.stringify([hintsKey, seenFrom, openMost, beforeCount, afterCount, keysOf([...routeSteps, ...pickedRoutes])])
   const openPlace = useMemo((): { left: number; top: number; height: number } => {
     if (!openId || !openAt || !wide) return { left: 0, top: 0, height: phoneHeight }
     const id = openId
@@ -848,9 +893,18 @@ export function ConstellationTree({
         ...pickedRoutes.filter((step) => step.to !== id).map((step) => ({ points: pointsOf(flown(step)), weight: CARD_COST.back })),
       ],
     })
-  }, [placeKey, sky, pickedPaths, leadPaths])
+  // Planets that go late (`pose.placed`) leave the card, and the hints, where they are.
+  }, [placeKey, pose.placed])
   const openHeight = openPlace.height
-  const hints = useMemo(() => hintsAt(hintsFrom, openId && wide ? openPlace : null), [hintsKey, hintsFrom, sky, openPlace.left, openPlace.top, openHeight])
+  useLayoutEffect(() => {
+    cardStays.current = (at, lines) => {
+      if (!wide || !openId) return true
+      const tied = [picked!, ...[...pickedRoutes, ...outSteps].flatMap((step) => [step.from, step.to])]
+      const boxes = orbitNodes.filter((node) => tied.includes(node.id)).map((node) => boxOfNode(node, at.get(node.id)!))
+      return isClear({ ...openPlace, width: openWidth }, boxes, [...directSteps, ...outSteps].flatMap((step) => pointsOf(lines?.get(stepKey(fromFoundations(step))) ?? '')))
+    }
+  })
+  const hints = useMemo(() => hintsAt(hintsFrom, openId && wide ? openPlace : null), [hintsKey, hintsFrom, pose.placed, openPlace.left, openPlace.top, openHeight])
   // On a phone the card stands under the tree: the tree scrolls to where the one just picked is clear of it, with
   // as many of those it is tied to in sight as fit, what it leads to first; no further than that takes.
   useLayoutEffect(() => {
@@ -884,6 +938,7 @@ export function ConstellationTree({
     turning.current = now
     if (!now) moved.current?.()
   }, [])
+  useOrbitSlide(scroller, { sky, at: pose.at, width, reducedMotion, onDone: onMoved })
   const locate = (unitId: string): StarOnScreen | null => {
     const at = planetOf(unitId)
     const box = frame.current
@@ -1006,6 +1061,7 @@ export function ConstellationTree({
         data-tree-scroll
         onScroll={(event) => {
           onMoved?.()
+          pose.look()
           const from = event.currentTarget.scrollTop
           if (picked && outKey(from) !== outKey(hintsFrom)) setHintsFrom(from)
         }}
@@ -1034,7 +1090,7 @@ export function ConstellationTree({
               {orbitNodes.map((n) => {
                 const at = centre(n.id)
                 const inner = n.name.width - TREE.name.padX / 2
-                return <rect key={n.id} x={at.x - inner / 2} y={at.y + n.r + ORBIT.nameGap} width={inner} height={n.name.height} rx={6} fill="black" />
+                return <rect key={n.id} data-orbit-id={n.id} x={at.x - inner / 2} y={at.y + n.r + ORBIT.nameGap} width={inner} height={n.name.height} rx={6} fill="black" />
               })}
             </mask>
             <g mask={`url(#${maskId})`}>
@@ -1050,7 +1106,7 @@ export function ConstellationTree({
               const gold = (p?.lit ?? 0) > 0 && parentLit
               const far = parent !== undefined && farStep({ from: parent.id, to: n.id })
               return (
-                <g key={n.id} opacity={picked ? TREE.pickFade : undefined} data-tree-branch={n.id} data-tree-from={n.from ?? undefined} data-tree-far={far || undefined}>
+                <g key={n.id} opacity={picked ? TREE.pickFade : undefined} data-orbit-line={d} data-orbit-from={homeFrom ?? undefined} data-orbit-to={n.id} data-tree-branch={n.id} data-tree-from={n.from ?? undefined} data-tree-far={far || undefined}>
                   <SpaceRoute d={d} gold={gold} far={far} />
                 </g>
               )
@@ -1060,24 +1116,26 @@ export function ConstellationTree({
               const own = step.owner === picked || step.owner === related
               // What comes straight before it is bright; the way further back is only hinted at.
               const back = own && step.to !== step.owner && !lighthouses.includes(step.owner!)
+              const d = flown(step)
+              const line = { 'data-orbit-line': d, 'data-orbit-from': step.from, 'data-orbit-to': step.to }
               // Further back than what comes straight before it, a lighthouse's route stays dashed.
               const onLighthouse = lighthouses.includes(step.owner!) || (back && routePaths.has(stepKey(step)))
               if ('out' in step) {
                 return (
-                  <g key={`${step.from}>${step.to}`} data-tree-out={step.to} data-tree-from={step.from} data-tree-far={far || undefined}>
-                    <WayOut d={flown(step)} far={far} />
+                  <g key={`${step.from}>${step.to}`} {...line} data-tree-out={step.to} data-tree-from={step.from} data-tree-far={far || undefined}>
+                    <WayOut d={d} far={far} />
                   </g>
                 )
               }
               return (
-                <g key={`${step.from}>${step.to}`} opacity={picked && !own ? TREE.pickFade : back ? TREE.backFade : undefined} data-tree-back={back || undefined} data-tree-branch={step.to} data-tree-from={step.from} data-tree-far={far || undefined}>
-                  <RouteStepLine d={flown(step)} walked={reached(step.to)} flow={!reducedMotion && !back} far={far} lighthouse={onLighthouse} />
+                <g key={`${step.from}>${step.to}`} opacity={picked && !own ? TREE.pickFade : back ? TREE.backFade : undefined} data-tree-back={back || undefined} {...line} data-tree-branch={step.to} data-tree-from={step.from} data-tree-far={far || undefined}>
+                  <RouteStepLine d={d} walked={reached(step.to)} flow={!reducedMotion && !back} far={far} lighthouse={onLighthouse} />
                 </g>
               )
             })}
             </g>
             {home && shipRoute && (
-              <g opacity={faded(home) ? TREE.pickFade : undefined}>
+              <g opacity={faded(home) ? TREE.pickFade : undefined} data-orbit-line={shipRoute} data-orbit-from={homeRoute ? (homeFrom ?? undefined) : homeStep?.from} data-orbit-to={home}>
                 <Ship d={shipRoute} still={reducedMotion} />
               </g>
             )}
@@ -1133,6 +1191,7 @@ export function ConstellationTree({
               return (
                 <li
                   key={n.id}
+                  data-orbit-id={n.id}
                   data-tree-band={n.band}
                   data-tree-faded={(faded(n.id) && related !== n.id) || undefined}
                   className="absolute z-10"
@@ -1148,6 +1207,7 @@ export function ConstellationTree({
                     onClick={() => choose(n.id)}
                     // Moved onto, not scrolled under a pointer that stands still (the tree scrolls to a lighthouse just set).
                     onPointerMove={(event) => event.pointerType === 'mouse' && setHover(n.id)}
+                    onPointerDown={() => pose.soon(n.id)}
                     onPointerLeave={() => setHover(null)}
                     onFocus={() => wide && setHover(n.id)}
                     onBlur={() => setHover(null)}

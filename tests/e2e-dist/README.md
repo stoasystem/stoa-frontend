@@ -173,6 +173,11 @@ it stands on, its tree, heading and tally one way, while the
 corner buttons stay: from the switcher, a link, back and forward, the arrow
 keys, changed in a hurry, to a picked constellation, and with reduced motion.
 
+`pickLayout.spec.ts`: a planet picked on a subject's map moves the others along
+their orbits, by the worker the build really ships, under the production content
+security policy; let go, all are back to the pixel; one that has moved is picked
+where it is seen.
+
 `carouselFarJump.spec.ts`: the carousel turned to a far constellation, by the
 pixels of its canvas: never two sets of stars and names at once, the background
 stars and the planet below as bright as before.
