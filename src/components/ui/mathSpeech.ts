@@ -31,6 +31,13 @@ type Words = {
   degrees: string
   percent: string
   ops: Record<string, string>
+  /** \int, \sum, \prod, \lim and their limits: "integral from 0 to 2 of", "limit as x to 0 of". */
+  big: { integral: string; sum: string; product: string; limit: string; from: string; to: string; as: string; of: string; limitOf: string }
+  /** f \circ g. */
+  composed: string
+  /** \overline{AB}; over digits, a repeating decimal. */
+  segment: string
+  repeating: string
   names: Record<string, string>
   units: Record<string, string>
 }
@@ -73,7 +80,11 @@ const WORDS: Record<'de' | 'en' | 'fr' | 'it', Words> = {
       '∞': 'infinity',
       '∈': 'in',
     } satisfies Ops,
-    names: { sin: 'sine', cos: 'cosine', tan: 'tangent', log: 'log', ln: 'natural log', vec: 'vector', angle: 'angle', triangle: 'triangle' },
+    big: { integral: 'integral', sum: 'sum', product: 'product', limit: 'limit', from: 'from', to: 'to', as: 'as', of: 'of', limitOf: 'of' },
+    composed: 'composed with',
+    segment: 'segment',
+    repeating: 'repeating',
+    names: { sin: 'sine', cos: 'cosine', tan: 'tangent', log: 'log', ln: 'natural log', vec: 'vector', angle: 'angle', triangle: 'triangle', cap: 'intersection', cup: 'union', perp: 'is perpendicular to', parallel: 'is parallel to' },
     units: {
       mm: 'millimetres',
       cm: 'centimetres',
@@ -128,7 +139,11 @@ const WORDS: Record<'de' | 'en' | 'fr' | 'it', Words> = {
       '∞': 'unendlich',
       '∈': 'Element von',
     } satisfies Ops,
-    names: { sin: 'Sinus', cos: 'Kosinus', tan: 'Tangens', log: 'Logarithmus', ln: 'natürlicher Logarithmus', vec: 'Vektor', angle: 'Winkel', triangle: 'Dreieck' },
+    big: { integral: 'Integral', sum: 'Summe', product: 'Produkt', limit: 'Limes', from: 'von', to: 'bis', as: 'für', of: 'über', limitOf: 'von' },
+    composed: 'verkettet mit',
+    segment: 'Strecke',
+    repeating: 'Periode',
+    names: { sin: 'Sinus', cos: 'Kosinus', tan: 'Tangens', log: 'Logarithmus', ln: 'natürlicher Logarithmus', vec: 'Vektor', angle: 'Winkel', triangle: 'Dreieck', cap: 'geschnitten', cup: 'vereinigt', perp: 'steht senkrecht auf', parallel: 'ist parallel zu' },
     units: {
       mm: 'Millimeter',
       cm: 'Zentimeter',
@@ -183,7 +198,11 @@ const WORDS: Record<'de' | 'en' | 'fr' | 'it', Words> = {
       '∞': 'infini',
       '∈': 'appartient à',
     } satisfies Ops,
-    names: { sin: 'sinus', cos: 'cosinus', tan: 'tangente', log: 'logarithme', ln: 'logarithme népérien', vec: 'vecteur', angle: 'angle', triangle: 'triangle' },
+    big: { integral: 'intégrale', sum: 'somme', product: 'produit', limit: 'limite', from: 'de', to: 'à', as: 'quand', of: 'de', limitOf: 'de' },
+    composed: 'rond',
+    segment: 'segment',
+    repeating: 'période',
+    names: { sin: 'sinus', cos: 'cosinus', tan: 'tangente', log: 'logarithme', ln: 'logarithme népérien', vec: 'vecteur', angle: 'angle', triangle: 'triangle', cap: 'inter', cup: 'union', perp: 'est perpendiculaire à', parallel: 'est parallèle à' },
     units: {
       mm: 'millimètres',
       cm: 'centimètres',
@@ -238,7 +257,11 @@ const WORDS: Record<'de' | 'en' | 'fr' | 'it', Words> = {
       '∞': 'infinito',
       '∈': 'appartiene a',
     } satisfies Ops,
-    names: { sin: 'seno', cos: 'coseno', tan: 'tangente', log: 'logaritmo', ln: 'logaritmo naturale', vec: 'vettore', angle: 'angolo', triangle: 'triangolo' },
+    big: { integral: 'integrale', sum: 'somma', product: 'prodotto', limit: 'limite', from: 'da', to: 'a', as: 'per', of: 'di', limitOf: 'di' },
+    composed: 'composto',
+    segment: 'segmento',
+    repeating: 'periodo',
+    names: { sin: 'seno', cos: 'coseno', tan: 'tangente', log: 'logaritmo', ln: 'logaritmo naturale', vec: 'vettore', angle: 'angolo', triangle: 'triangolo', cap: 'intersezione', cup: 'unione', perp: 'è perpendicolare a', parallel: 'è parallela a' },
     units: {
       mm: 'millimetri',
       cm: 'centimetri',
@@ -425,6 +448,9 @@ class Reader {
     return token?.kind === 'char' && token.value === value
   }
 
+  /** Commands this reader does not know: a formula with one is left to KaTeX's own reading (`speakable`). */
+  readonly unknown = new Set<string>()
+
   /** How many fractions are being read into: inside one a fraction is said with both its ends. */
   private fractions = 0
 
@@ -449,7 +475,10 @@ class Reader {
         const { words } = this.argument()
         return Reader.simple(words) ? [w.sub, ...words] : [w.sub, ...words, w.endSub]
       }
-      if (value === '/') return [w.over]
+      // Inside a fraction a slash is "divided by": \frac{1/2}{3} and \frac{1}{2/3} differ.
+      if (value === '/') return [this.fractions > 0 ? w.ops['÷'] : w.over]
+      // E: 2x + y = 3 names a line; a colon is "divided by" only after an amount, 6 : 3.
+      if (value === ':' && after === 'none') return [',']
       if (value === '%') return [w.percent]
       if (value === '°') return [w.degrees]
       if (value === '²') return [w.squared]
@@ -517,8 +546,26 @@ class Reader {
         return [w.names[plain] ?? plain]
       }
       case 'circ':
+        // 30\circ is degrees; f \circ g is f composed with g.
+        return [after === 'none' ? w.composed : w.degrees]
       case 'degree':
         return [w.degrees]
+      case 'int':
+      case 'iint':
+      case 'oint':
+      case 'sum':
+      case 'prod':
+      case 'lim': {
+        const { lower, upper } = this.limits()
+        const big = w.big
+        if (name === 'lim') return [big.limit, ...(lower.length ? [big.as, ...lower] : []), big.limitOf]
+        const head = name === 'sum' ? big.sum : name === 'prod' ? big.product : big.integral
+        return [head, ...(lower.length ? [big.from, ...lower] : []), ...(upper.length ? [big.to, ...upper] : []), big.of]
+      }
+      case 'overline': {
+        const { words, raw } = this.argument()
+        return [/^[\d\s]+$/.test(raw) ? w.repeating : w.segment, ...words]
+      }
       case '%':
         return [w.percent]
       case ',':
@@ -544,8 +591,28 @@ class Reader {
     }
     if (GREEK.has(name)) return [name.replace(/^var/, '').toLowerCase()]
     if (SILENT.has(name)) return []
-    // Not known: its name, as written, and its argument if it has one.
+    // Not known: its name, as written, and the formula is marked to be left to KaTeX (`speakable`).
+    this.unknown.add(name)
     return [name]
+  }
+
+  /** A big operator's limits, `_{…}` and `^{…}` in either order. */
+  private limits(): { lower: string[]; upper: string[] } {
+    let lower: string[] = []
+    let upper: string[] = []
+    for (;;) {
+      while (this.peekChar(' ')) this.at += 1
+      const token = this.tokens[this.at]
+      if (token?.kind === 'command' && (token.name === 'limits' || token.name === 'nolimits')) {
+        this.at += 1
+      } else if (this.peekChar('_') && lower.length === 0) {
+        this.at += 1
+        lower = this.argument().words
+      } else if (this.peekChar('^') && upper.length === 0) {
+        this.at += 1
+        upper = this.argument().words
+      } else return { lower, upper }
+    }
   }
 
   /** `^`: squared, cubed, degrees, or "to the power of". */
@@ -619,8 +686,8 @@ function tidy(words: string[]): string {
     .trim()
 }
 
-/** One TeX formula, without its dollars, as words in `language`. */
-export function texToSpeech(tex: string, language?: string): string {
+/** One formula read: its words, and the commands not known on the way (`null`: it could not be read). */
+function read(tex: string, language?: string): { text: string; unknown: string[] | null } {
   const words = WORDS[speechLanguage(language)]
   try {
     const reader = new Reader(tokenize(tex), words)
@@ -631,11 +698,21 @@ export function texToSpeech(tex: string, language?: string): string {
       if (!reader.skipStray()) break
     }
     const text = tidy(said)
-    if (text) return text
+    if (text) return { text, unknown: [...reader.unknown] }
   } catch {
     // Fall through to the source.
   }
-  return fallback(tex)
+  return { text: fallback(tex), unknown: null }
+}
+
+/** One TeX formula, without its dollars, as words in `language`. */
+export function texToSpeech(tex: string, language?: string): string {
+  return read(tex, language).text
+}
+
+/** The commands in a formula this reading does not know; `null` when it cannot be read at all. */
+export function unknownCommands(tex: string): string[] | null {
+  return read(tex).unknown
 }
 
 /** The source with its backslashes and braces taken out: what is left of a formula not read. */
@@ -652,6 +729,20 @@ export function mathTextToSpeech(text: string, language?: string): string {
     .replace(/[ \t]+/g, ' ')
     .replace(/ ?\n ?/g, '\n')
     .trim()
+}
+
+/**
+ * `mathTextToSpeech`, or `null` when a formula in it holds a command this
+ * reading does not know (or cannot be read): the text is then left to KaTeX's
+ * own reading, as it was before (#973 review), never read worse than that.
+ */
+export function speakable(text: string, language?: string): string | null {
+  const known = parseSegments(text).every((segment) => {
+    if (segment.type === 'text') return true
+    const unknown = read(segment.value, language).unknown
+    return unknown !== null && unknown.length === 0
+  })
+  return known ? mathTextToSpeech(text, language) : null
 }
 
 /** Whether a text holds a formula, and so is named by `mathTextToSpeech` rather than as written. */

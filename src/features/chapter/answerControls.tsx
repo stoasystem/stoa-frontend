@@ -8,7 +8,7 @@ import { Check, X } from 'lucide-react'
 import { useId, type HTMLAttributes, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MathRenderer } from '@/components/ui/MathRenderer'
-import { hasFormula, mathTextToSpeech } from '@/components/ui/mathSpeech'
+import { hasFormula, speakable } from '@/components/ui/mathSpeech'
 import { ExerciseFigure, type FigureChoices } from '@/features/chapter/ExerciseFigure'
 import { GridDrawingFigure, GridDrawingInput } from '@/features/chapter/GridDrawingInput'
 import { cn } from '@/lib/utils'
@@ -148,14 +148,16 @@ export function BankText({ children, spoken = false }: { children: string; spoke
  */
 export function SpokenMath({ children, plain = false }: { children: string; plain?: boolean }) {
   const { i18n } = useTranslation()
-  if (!hasFormula(children)) return <MathRenderer plain={plain}>{children}</MathRenderer>
+  // A formula with a command the words do not know is left to KaTeX's own reading, as before.
+  const spoken = hasFormula(children) ? speakable(children, i18n.resolvedLanguage ?? i18n.language) : null
+  if (spoken === null) return <MathRenderer plain={plain}>{children}</MathRenderer>
   return (
     <>
       <span aria-hidden="true">
         <MathRenderer plain={plain}>{children}</MathRenderer>
       </span>
       {/* Not selected with the formula it says: a quote is what is seen. */}
-      <span className="sr-only select-none">{mathTextToSpeech(children, i18n.resolvedLanguage ?? i18n.language)}</span>
+      <span className="sr-only select-none">{spoken}</span>
     </>
   )
 }

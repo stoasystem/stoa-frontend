@@ -4,7 +4,7 @@
  * question that was only a formula had a heading with no name at all.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -17,7 +17,9 @@ vi.mock('@/services/practice/practiceApi', async (importOriginal) => ({
 }))
 
 import { ReviewSession } from '@/components/practice/ReviewSession'
-import { hasFormula, mathTextToSpeech, speechLanguage, texToSpeech } from '@/components/ui/mathSpeech'
+import { hasFormula, mathTextToSpeech, speakable, speechLanguage, texToSpeech, unknownCommands } from '@/components/ui/mathSpeech'
+import { parseSegments } from '@/components/ui/MathRenderer'
+import { demoLessons } from '@/dev/demo/data/chapter'
 import { AnswerInput, BankText, type AnswerValue } from '@/features/chapter/answerControls'
 import i18n from '@/i18n'
 import { getDueReview } from '@/services/practice/practiceApi'
@@ -245,5 +247,76 @@ describe('names in the review queue', () => {
     )
     const queue = await screen.findByRole('navigation')
     expect(within(queue).getByRole('button', { name: /square root of x equals 3/ })).toBeInTheDocument()
+  })
+})
+
+// Third review (#973): the words take the place of KaTeX's own reading, so a command they do not know must not be lost.
+describe('commands of the bank, and those the words do not know', () => {
+  const powers = { en: ['squared', 'cubed'], de: ['Quadrat', 'hoch 3'], fr: ['au carré', 'au cube'], it: ['al quadrato', 'al cubo'] } as const
+  for (const language of ['en', 'de', 'fr', 'it'] as const) {
+    it(`${language}: says an integral's and a sum's limits as limits, not as powers`, () => {
+      for (const tex of ['\\int_{0}^{2} 3x\\,dx', '\\int_{1}^{3}(3x-2)\\,dx', '\\sum_{i=1}^{3} i']) {
+        const said = texToSpeech(tex, language)
+        for (const word of powers[language]) expect(said).not.toContain(word)
+        // Nor the limits as subscripts, the command's name before them.
+        expect(said).not.toContain(` ${texToSpeech('x_1', language).split(' ')[1]} `)
+      }
+    })
+
+    it(`${language}: says intersection and union, perpendicular and a segment in words`, () => {
+      const cap = texToSpeech('A \\cap B', language)
+      const cup = texToSpeech('A \\cup B', language)
+      expect(cap).not.toBe(cup)
+      for (const said of [cap, cup, texToSpeech('g \\perp h', language), texToSpeech('\\overline{AB}', language)]) expect(said).not.toMatch(/\b(cap|cup|perp|overline)\b/)
+    })
+  }
+
+  it('says them so, in English', () => {
+    expect(texToSpeech('\\int_{0}^{2} 3x^{2}\\,dx', 'en')).toBe('integral from 0 to 2 of 3 x squared d x')
+    expect(texToSpeech('\\sum_{i=1}^{n} i', 'en')).toBe('sum from i equals 1 to n of i')
+    expect(texToSpeech('\\lim_{x\\to 0} x', 'en')).toBe('limit as x to 0 of x')
+    expect(texToSpeech('A \\cap B', 'en')).toBe('A intersection B')
+    expect(texToSpeech('\\overline{AB}', 'en')).toBe('segment A B')
+    expect(texToSpeech('f\\circ g', 'en')).toBe('f composed with g')
+    expect(texToSpeech('E: 2x+y=3', 'en')).toBe('E, 2 x plus y equals 3')
+    expect(texToSpeech('\\frac{1/2}{3}', 'en')).not.toBe(texToSpeech('\\frac{1}{2/3}', 'en'))
+  })
+
+  it('leaves a formula with a command it does not know to KaTeX, as before: never read worse than that', async () => {
+    expect(unknownCommands('a \\boxtimes b')).toEqual(['boxtimes'])
+    expect(speakable('Is $a \\boxtimes b$ true?', 'en')).toBeNull()
+    expect(speakable('Is $a + b$ true?', 'en')).toBe('Is a plus b true?')
+    const { container } = render(
+      <I18nextProvider i18n={i18n}>
+        <h2>
+          <BankText spoken>{'Is $a \\boxtimes b$ true?'}</BankText>
+        </h2>
+      </I18nextProvider>,
+    )
+    await waitFor(() => expect(container.querySelector('.katex-mathml')).not.toBeNull())
+    const mathml = container.querySelector('.katex-mathml')
+    expect(mathml!.closest('[aria-hidden="true"]')).toBeNull()
+    expect(container.querySelector('.sr-only')).toBeNull()
+  })
+
+  it('knows every command in the questions and options on hand (the demo lessons), in all four languages', () => {
+    const unknown = new Set<string>()
+    let formulas = 0
+    for (const language of ['de', 'en', 'fr', 'it'] as const) {
+      for (const lesson of demoLessons(language)) {
+        for (const challenge of lesson.challenges ?? []) {
+          for (const text of [challenge.prompt, ...(challenge.options ?? [])]) {
+            for (const segment of parseSegments(String(text ?? ''))) {
+              if (segment.type === 'text') continue
+              formulas += 1
+              for (const name of unknownCommands(segment.value) ?? ['(not readable)']) unknown.add(name)
+            }
+          }
+        }
+      }
+    }
+    expect(formulas).toBeGreaterThan(0)
+    // Any here is read by KaTeX instead of in words: name it in the words, or accept that.
+    expect([...unknown]).toEqual([])
   })
 })
