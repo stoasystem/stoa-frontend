@@ -12,7 +12,7 @@
     "lessonNumber": "Leçon {{number}}",
     "lessons": "Leçons terminées : {{done}} sur {{total}}",
     "listLabel": "Leçons",
-    "lit": "Cette notion est allumée.",
+    "lit": "Cette étoile est allumée.",
     "loading": "Chargement du chapitre…",
     "missing": "Ce chapitre est introuvable.",
     "progress": "Progression du chapitre",

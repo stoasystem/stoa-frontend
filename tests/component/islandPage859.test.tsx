@@ -101,7 +101,7 @@ describe('an island from inside', () => {
   it('all done: Murmi is at the rocket, whose button leads back to the map', () => {
     open(ready(chapter(['completed', 'completed'], { star: { state: 'lit', unmetExercises: 0, unlitPrerequisites: [] } })))
     expect(document.querySelector('[data-isle-murmi]')).toHaveAttribute('data-isle-murmi', '2')
-    expect(screen.getByText('This knowledge point is lit.')).toBeVisible()
+    expect(screen.getByText('This star is lit.')).toBeVisible()
     expect(screen.getByRole('link', { name: 'Back to the map' })).toHaveAttribute('href', '/map/math/math-counting-to-1000')
     expect(stops()).toHaveLength(2)
   })

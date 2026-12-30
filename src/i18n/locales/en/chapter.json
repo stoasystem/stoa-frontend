@@ -11,7 +11,7 @@
     "lessonNumber": "Lesson {{number}}",
     "lessons": "{{done}} of {{total}} lessons done",
     "listLabel": "Lessons",
-    "lit": "This knowledge point is lit.",
+    "lit": "This star is lit.",
     "loading": "Loading the chapter…",
     "missing": "This chapter could not be found.",
     "progress": "Chapter progress",
