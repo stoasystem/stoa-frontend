@@ -22,6 +22,15 @@ const skip = (page: Page) => page.getByRole('button', { name: 'Skip', exact: tru
 const top = (page: Page, selector: string) => page.evaluate((of) => document.querySelector(of)?.getBoundingClientRect().top ?? null, selector)
 /** The tops of these in one frame; null, it is not there. */
 const tops = (page: Page, selectors: string[]) => page.evaluate((all) => all.map((of) => document.querySelector(of)?.getBoundingClientRect().top ?? null), selectors)
+/** The same, where they stand in what the stage scrolls: the stage's own scrolling taken out (#979 review). */
+const inStage = (page: Page, selectors: string[]) =>
+  page.evaluate((all) => {
+    const scroller = document.querySelector('[data-stage-scroll]:not([data-motion-copy] *)')
+    return all.map((of) => {
+      const top = document.querySelector(of)?.getBoundingClientRect().top
+      return top === undefined ? null : top + (scroller?.scrollTop ?? 0)
+    })
+  }, selectors)
 
 /** Nothing of a motion is left on the page: no copy, no style of its own. */
 async function expectNoTrace(page: Page) {
@@ -56,13 +65,13 @@ const lying = (page: Page) =>
   }, LIVE)
 
 /** Steps through a motion, and says how far each of `selectors` went in the longest step, and in all. */
-async function walk(page: Page, selectors: string[], ms = 600, each = 10, look?: () => Promise<void>) {
-  const longest = selectors.map(() => 0)
-  const first = await tops(page, selectors)
+async function walk(page: Page, selectors: string[], ms = 600, each = 10, look?: () => Promise<void>, where = tops) {
+  const first = await where(page, selectors)
+  const longest = first.map(() => 0)
   let last = first
   for (let at = 0; at < ms; at += each) {
     await step(page, each)
-    const now = await tops(page, selectors)
+    const now = await where(page, selectors)
     now.forEach((value, index) => {
       const before = last[index]
       if (value !== null && before !== null) longest[index] = Math.max(longest[index], Math.abs(value - before))
@@ -88,7 +97,8 @@ for (const size of Object.keys(SIZES) as Size[]) {
       await press(page)
       await expect(page.locator(`${LIVE} input`)).toHaveCount(1)
       // One question for everyone, focused; the other cannot be reached.
-      await expect(page.getByText('Which fraction equals')).toHaveCount(1)
+      // Counted by its heading: a question with a formula is also written out in words for a screen reader (#973).
+      await expect(page.locator('[data-stage-exercise] h2', { hasText: 'Which fraction equals' })).toHaveCount(1)
       const copy = page.locator('[data-stage-show] [data-motion-copy]:has([data-stage-exercise])')
       await expect(copy).toHaveCount(1)
       expect(await copy.evaluate((element) => [(element as HTMLElement).inert, element.getAttribute('aria-hidden')])).toEqual([true, 'true'])
@@ -138,9 +148,15 @@ for (const size of Object.keys(SIZES) as Size[]) {
       await press(page)
       await expect(page.locator(CARD)).toHaveCount(1)
       expect(await lying(page)).toEqual([])
-      const come = await walk(page, [CARD, prompt], 600, 10, async () => expect(await lying(page), 'over or behind nothing').toEqual([]))
-      expect(come.longest[0], 'the longest step of the card').toBeLessThan(smooth(come.last[0]! - come.first[0]! + (come.first[1]! - come.last[1]!)))
-      expect(come.longest[1], 'the longest step of the question').toBeLessThan(smooth(come.last[1]! - promptAtFirst!))
+      // On screen, and where they stand in what the stage scrolls: a phone scrolls the verdict into view
+      // with the question (#979), and the card's own steps are measured with that scrolling taken out.
+      const both = async (on: Page, selectors: string[]) => [...(await tops(on, selectors)), ...(await inStage(on, selectors))]
+      const come = await walk(page, [CARD, prompt], 600, 10, async () => expect(await lying(page), 'over or behind nothing').toEqual([]), both)
+      const [card, question, cardInStage, questionInStage] = [0, 1, 2, 3]
+      const opened = come.last[cardInStage]! - come.first[cardInStage]! + (come.first[questionInStage]! - come.last[questionInStage]!)
+      expect(come.longest[cardInStage], 'the longest step of the card').toBeLessThan(smooth(opened))
+      expect(come.longest[question], 'the longest step of the question').toBeLessThan(smooth(come.last[question]! - promptAtFirst!))
+      expect(come.longest[card], 'the longest step of the card on screen, scrolling and all').toBeLessThan(smooth(come.last[card]! - come.first[card]!))
       await step(page, SETTLED)
       // All of it can be seen: above the row, below the strip.
       const [bottom, row] = await page.evaluate(([of, bar]) => [document.querySelector(of)!.getBoundingClientRect().bottom, document.querySelector(bar)!.getBoundingClientRect().top], [CARD, '[data-stage-action-bar]:not([data-motion-copy] *)'])

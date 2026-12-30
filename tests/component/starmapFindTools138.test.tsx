@@ -88,10 +88,22 @@ describe('ConstellationSearch', () => {
     fireEvent.change(input, { target: { value: 'a' } })
     const options = screen.getAllByRole('option')
     expect(options).toHaveLength(SEARCH_FIRST_SHOWN)
+    // 星球前面是它自己的画，知识点前面是一颗星（#871）。
+    const drawn = (list: HTMLElement[]) => {
+      for (const option of list) {
+        const id = option.getAttribute('data-search-id')
+        const region = option.getAttribute('data-search-result') === 'region'
+        expect(option.querySelector('[data-region-planet]')?.getAttribute('data-region-planet') ?? null, id!).toBe(region ? id : null)
+        expect(option.querySelectorAll('.lucide-star'), id!).toHaveLength(region ? 0 : 1)
+      }
+    }
+    drawn(options)
     const count = document.querySelector('[data-starmap-search-count]')!
     expect(count.textContent).toMatch(new RegExp(`^${SEARCH_FIRST_SHOWN} of \\d+ shown$`))
     fireEvent.click(screen.getByRole('button', { name: /^Show all \d+$/ }))
     expect(screen.getAllByRole('option').length).toBeGreaterThan(SEARCH_FIRST_SHOWN)
+    drawn(screen.getAllByRole('option'))
+    expect(new Set(screen.getAllByRole('option').map((o) => o.getAttribute('data-search-result')))).toEqual(new Set(['region', 'unit']))
 
     fireEvent.change(input, { target: { value: 'fractions' } })
     const region = screen.getAllByRole('option').find((o) => o.getAttribute('data-search-result') === 'region')!

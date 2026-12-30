@@ -12,7 +12,7 @@
     "lessonNumber": "Lezione {{number}}",
     "lessons": "Lezioni completate: {{done}} su {{total}}",
     "listLabel": "Lezioni",
-    "lit": "Questo punto di conoscenza è acceso.",
+    "lit": "Questa stella è accesa.",
     "loading": "Caricamento del capitolo…",
     "missing": "Questo capitolo non è stato trovato.",
     "progress": "Avanzamento del capitolo",

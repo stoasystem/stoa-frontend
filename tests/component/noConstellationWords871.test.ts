@@ -28,7 +28,14 @@ function texts(value: unknown, key = ''): [string, string][] {
 
 const forbiddenIn = (text: string) => [...Object.values(FORBIDDEN), LATIN].some((pattern) => pattern.test(text))
 
+const SOURCES = import.meta.glob<string>('/src/**/*.{ts,tsx}', { eager: true, import: 'default', query: '?raw' })
+
 describe('文案里没有星座（#871）', () => {
+  it('源码里不用 Waypoints 图标：点连着线，看着就是星座', () => {
+    expect(Object.keys(SOURCES).length).toBeGreaterThan(500)
+    expect(Object.keys(SOURCES).filter((path) => /\bWaypoints\b/.test(SOURCES[path]))).toEqual([])
+  })
+
   it.each(Object.keys(FORBIDDEN))('%s 的每个文案文件', (language) => {
     const own = Object.entries(FILES).filter(([path]) => path.includes(`/locales/${language}/`))
     expect(own.length).toBeGreaterThanOrEqual(14)

@@ -1523,7 +1523,7 @@ describe('lit is the star map\'s word (#342)', () => {
 
     expect(await screen.findByRole('progressbar', { name: 'Chapter progress' })).toHaveAttribute('aria-valuetext', '3 of 3 lessons done. 2 more exercises to answer right before this star lights up.')
     expect(screen.getByText('2 more exercises to answer right before this star lights up.')).toBeVisible()
-    expect(screen.queryByText('This knowledge point is lit.')).not.toBeInTheDocument()
+    expect(screen.queryByText('This star is lit.')).not.toBeInTheDocument()
   })
 
   it('calls it lit when the sky does', async () => {
@@ -1531,7 +1531,7 @@ describe('lit is the star map\'s word (#342)', () => {
     star = { state: 'lit', unmetExercises: 0 }
     open('/chapter/u-5')
 
-    expect(await screen.findByText('This knowledge point is lit.')).toBeInTheDocument()
+    expect(await screen.findByText('This star is lit.')).toBeInTheDocument()
     // The whole chapter: cheering, and moving (#592).
     const murmi = document.querySelector('[data-isle-murmi] [data-murmi]')
     expect(murmi).toHaveAttribute('data-murmi', 'cheering')

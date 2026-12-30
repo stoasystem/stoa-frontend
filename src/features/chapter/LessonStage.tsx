@@ -34,6 +34,7 @@ import { AnswerInput, BankText, revealVerdict, bodyOnSky, drawnOnGrid, FeedbackC
 import { ExerciseFigure } from '@/features/chapter/ExerciseFigure'
 import { ExercisePassage } from '@/features/chapter/ExercisePassage'
 import type { PassagePlace } from '@/features/chapter/passage'
+import { promptSize } from '@/features/chapter/promptSize'
 import { StageWithAsk, STAGE_PAGE_QUERY, STAGE_SHORT_QUERY, STAGE_SIDE_QUERY } from '@/features/chapter/StageAsk'
 import type { StuckCue } from '@/features/chapter/StageAskTip'
 import { quizTroubleIsRestartable, quizTroubleKey } from '@/features/chapter/quiz'
@@ -662,7 +663,8 @@ function Exercise({
     revealVerdict(box, verdictCard.current, reducedMotion, bar)
   }, [verdict, reducedMotion])
 
-  const long = challenge.prompt.length > 48
+  // Large, between, or at reading size, by what is seen of it (#979, chapter.css).
+  const size = promptSize(challenge.prompt)
   // Keep the checked answer with its result; another attempt starts with Try again.
   const locked = Boolean(run.feedback) || run.checking
   const answering = {
@@ -707,11 +709,11 @@ function Exercise({
                 id={promptId}
                 tabIndex={-1}
                 aria-describedby={run.skippedBefore ? skippedId : undefined}
-                data-stage-prompt={long ? 'long' : 'short'}
+                data-stage-prompt={size}
                 className="m-0 text-on-sky outline-none"
                 // Sized by its column, long or short (chapter.css).
               >
-                <BankText>{challenge.prompt}</BankText>
+                <BankText spoken>{challenge.prompt}</BankText>
               </h2>
               {/* A drawing on a grid shows its grid in the answer instead (#744). */}
               {challenge.figure && !drawnOnGrid(challenge) && (
