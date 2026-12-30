@@ -38,6 +38,25 @@ type Words = {
   /** \overline{AB}; over digits, a repeating decimal. */
   segment: string
   repeating: string
+  /** f', f'', f''': a word each, not the apostrophes a screen reader skips. */
+  primes: [string, string, string]
+  /**
+   * Brackets, `!`, `|`: screen readers leave these signs out at their usual
+   * punctuation level, so (x+3)^2 would sound like x+3^2. Said in words.
+   */
+  open: string
+  close: string
+  openSquare: string
+  closeSquare: string
+  /** f(x), P(A): "f of x" when the brackets hold one value. */
+  of: string
+  factorial: string
+  /** P(A|B). */
+  given: string
+  absOpen: string
+  absClose: string
+  /** \log_2 8: "log base 2 of 8". */
+  logBase: string
   names: Record<string, string>
   units: Record<string, string>
 }
@@ -84,6 +103,17 @@ const WORDS: Record<'de' | 'en' | 'fr' | 'it', Words> = {
     composed: 'composed with',
     segment: 'segment',
     repeating: 'repeating',
+    primes: ['prime', 'double prime', 'triple prime'],
+    open: 'open bracket',
+    close: 'close bracket',
+    openSquare: 'open square bracket',
+    closeSquare: 'close square bracket',
+    of: 'of',
+    factorial: 'factorial',
+    given: 'given',
+    absOpen: 'absolute value of',
+    absClose: 'end absolute value',
+    logBase: 'base',
     names: { sin: 'sine', cos: 'cosine', tan: 'tangent', log: 'log', ln: 'natural log', vec: 'vector', angle: 'angle', triangle: 'triangle', cap: 'intersection', cup: 'union', perp: 'is perpendicular to', parallel: 'is parallel to' },
     units: {
       mm: 'millimetres',
@@ -143,6 +173,17 @@ const WORDS: Record<'de' | 'en' | 'fr' | 'it', Words> = {
     composed: 'verkettet mit',
     segment: 'Strecke',
     repeating: 'Periode',
+    primes: ['Strich', 'zwei Strich', 'drei Strich'],
+    open: 'Klammer auf',
+    close: 'Klammer zu',
+    openSquare: 'eckige Klammer auf',
+    closeSquare: 'eckige Klammer zu',
+    of: 'von',
+    factorial: 'Fakultät',
+    given: 'unter der Bedingung',
+    absOpen: 'Betrag von',
+    absClose: 'Ende Betrag',
+    logBase: 'zur Basis',
     names: { sin: 'Sinus', cos: 'Kosinus', tan: 'Tangens', log: 'Logarithmus', ln: 'natürlicher Logarithmus', vec: 'Vektor', angle: 'Winkel', triangle: 'Dreieck', cap: 'geschnitten', cup: 'vereinigt', perp: 'steht senkrecht auf', parallel: 'ist parallel zu' },
     units: {
       mm: 'Millimeter',
@@ -202,6 +243,17 @@ const WORDS: Record<'de' | 'en' | 'fr' | 'it', Words> = {
     composed: 'rond',
     segment: 'segment',
     repeating: 'période',
+    primes: ['prime', 'seconde', 'tierce'],
+    open: 'parenthèse ouvrante',
+    close: 'parenthèse fermante',
+    openSquare: 'crochet ouvrant',
+    closeSquare: 'crochet fermant',
+    of: 'de',
+    factorial: 'factorielle',
+    given: 'sachant',
+    absOpen: 'valeur absolue de',
+    absClose: 'fin de valeur absolue',
+    logBase: 'en base',
     names: { sin: 'sinus', cos: 'cosinus', tan: 'tangente', log: 'logarithme', ln: 'logarithme népérien', vec: 'vecteur', angle: 'angle', triangle: 'triangle', cap: 'inter', cup: 'union', perp: 'est perpendiculaire à', parallel: 'est parallèle à' },
     units: {
       mm: 'millimètres',
@@ -261,6 +313,17 @@ const WORDS: Record<'de' | 'en' | 'fr' | 'it', Words> = {
     composed: 'composto',
     segment: 'segmento',
     repeating: 'periodo',
+    primes: ['primo', 'secondo', 'terzo'],
+    open: 'aperta parentesi',
+    close: 'chiusa parentesi',
+    openSquare: 'aperta parentesi quadra',
+    closeSquare: 'chiusa parentesi quadra',
+    of: 'di',
+    factorial: 'fattoriale',
+    given: 'dato',
+    absOpen: 'valore assoluto di',
+    absClose: 'fine valore assoluto',
+    logBase: 'in base',
     names: { sin: 'seno', cos: 'coseno', tan: 'tangente', log: 'logaritmo', ln: 'logaritmo naturale', vec: 'vettore', angle: 'angolo', triangle: 'triangolo', cap: 'intersezione', cup: 'unione', perp: 'è perpendicolare a', parallel: 'è parallela a' },
     units: {
       mm: 'millimetri',
@@ -378,7 +441,16 @@ class Reader {
   constructor(
     private readonly tokens: Token[],
     private readonly words: Words,
-  ) {}
+  ) {
+    this.label = labelColon(tokens)
+    this.bars = barRoles(tokens)
+  }
+
+  /** What each `|` is, by token index: an absolute value's ends, "given", a point's separator. */
+  private readonly bars: Map<number, 'open' | 'close' | 'given' | 'separator' | 'unknown'>
+
+  /** Where the colon of a label stands, E: 2x + y = 3; any other colon is "divided by". */
+  private readonly label: number
 
   /** Everything up to the end, or to the `}` that closes the group being read. */
   sequence(): string[] {
@@ -470,15 +542,44 @@ class Reader {
         if (this.peekChar('}')) this.at += 1
         return inner
       }
+      // Bounds on a bracket, [x^3]_0^2, or written before a symbol, {}^{238}_{92}U: left to KaTeX.
+      if ((value === '^' || value === '_') && this.closedBracket(this.at - 1)) this.unknown.add('bounds')
+      if ((value === '^' || value === '_') && this.emptyBefore(this.at - 1)) this.unknown.add('prescript')
       if (value === '^') return this.power()
       if (value === '_') {
-        const { words } = this.argument()
+        const { words, raw } = this.argument()
+        // A_{\perp}: a mark, not "is perpendicular to"; not guessed.
+        if (/^\s*\\(perp|parallel)\s*$/.test(raw)) this.unknown.add('mark')
         return Reader.simple(words) ? [w.sub, ...words] : [w.sub, ...words, w.endSub]
       }
       // Inside a fraction a slash is "divided by": \frac{1/2}{3} and \frac{1}{2/3} differ.
       if (value === '/') return [this.fractions > 0 ? w.ops['÷'] : w.over]
-      // E: 2x + y = 3 names a line; a colon is "divided by" only after an amount, 6 : 3.
-      if (value === ':' && after === 'none') return [',']
+      // E: 2x + y = 3 names a line: a pause. Any other colon is a division or a ratio, 2^7 : 2^4.
+      if (value === ':' && this.at - 1 === this.label) return [',']
+      if (value === "'") {
+        let count = 1
+        while (this.peekChar("'")) {
+          count += 1
+          this.at += 1
+        }
+        if (count > 3) this.unknown.add('primes')
+        return [w.primes[Math.min(count, 3) - 1]]
+      }
+      if (value === '(') {
+        const said = this.point() ?? this.call()
+        if (said) return said
+        return [w.open]
+      }
+      if (value === ')') return [w.close]
+      if (value === '[') return [w.openSquare]
+      if (value === ']') return [w.closeSquare]
+      if (value === '!') return [w.factorial]
+      if (value === ';') return [',']
+      if (value === '|') {
+        const role = this.bars.get(this.at - 1) ?? 'unknown'
+        if (role === 'unknown') this.unknown.add('|')
+        return role === 'open' ? [w.absOpen] : role === 'close' ? [w.absClose] : role === 'given' ? [w.given] : [',']
+      }
       if (value === '%') return [w.percent]
       if (value === '°') return [w.degrees]
       if (value === '²') return [w.squared]
@@ -564,8 +665,13 @@ class Reader {
       }
       case 'overline': {
         const { words, raw } = this.argument()
-        return [/^[\d\s]+$/.test(raw) ? w.repeating : w.segment, ...words]
+        if (/^[\d\s]+$/.test(raw)) return [w.repeating, ...words]
+        // A segment is two points, AB; anything else under a bar (a complement, a mean) is not guessed.
+        if (!/^\s*[A-Z]\s*[A-Z]\s*$/.test(raw)) this.unknown.add('overline')
+        return [w.segment, ...words]
       }
+      case 'prime':
+        return [w.primes[0]]
       case '%':
         return [w.percent]
       case ',':
@@ -578,11 +684,18 @@ class Reader {
         return [',']
       case '{':
       case '}':
+        // Set braces: without them {1,2} is the decimal 1,2. Not guessed.
+        this.unknown.add('braces')
         return []
       default:
         break
     }
     if (name in OP_COMMANDS) return [w.ops[OP_COMMANDS[name]]]
+    // \log_2 8: log base 2 of 8.
+    if (name === 'log' && this.peekChar('_')) {
+      this.at += 1
+      return [w.names.log, w.logBase, ...this.argument().words, w.big.limitOf]
+    }
     if (name in w.names) {
       const said = w.names[name]
       // \vec{v}: "vector v".
@@ -594,6 +707,80 @@ class Reader {
     // Not known: its name, as written, and the formula is marked to be left to KaTeX (`speakable`).
     this.unknown.add(name)
     return [name]
+  }
+
+  /** Whether the token at `at` is preceded by a closing bracket, `]` or `\right|`. */
+  private closedBracket(at: number): boolean {
+    let before = at - 1
+    while (before >= 0 && this.tokens[before].kind === 'char' && (this.tokens[before] as { value: string }).value === ' ') before -= 1
+    const token = this.tokens[before]
+    if (token?.kind !== 'char') return false
+    if (token.value === ']') return true
+    const right = this.tokens[before - 1]
+    return token.value === '|' && right?.kind === 'command' && right.name === 'right'
+  }
+
+  /**
+   * A point written A(3/2), the Swiss way: two numbers alone in brackets after
+   * a capital, a slash between. Its two values, not one over the other.
+   * `this.at` is just past the `(`.
+   */
+  private point(): string[] | null {
+    // After a capital (and its primes, P'(-1|4)); with a bar, (3 | 2), it is a point anyway.
+    let at = this.at - 2
+    while (this.tokens[at]?.kind === 'char' && (this.tokens[at] as { value: string }).value === "'") at -= 1
+    const before = this.tokens[at]
+    const named = before?.kind === 'char' && /^[A-Z]$/.test(before.value)
+    let end = this.at
+    while (end < this.tokens.length && !(this.tokens[end].kind === 'char' && (this.tokens[end] as { value: string }).value === ')')) end += 1
+    if (end >= this.tokens.length) return null
+    const match = /^\s*(-?)\s*(\d+(?:\.\d+)?)\s*[/|]\s*(-?)\s*(\d+(?:\.\d+)?)\s*$/.exec(this.rawBetween(this.at, end))
+    if (!match || (!named && !this.rawBetween(this.at, end).includes('|'))) return null
+    this.at = end + 1
+    const minus = (sign: string) => (sign ? [this.words.ops['-']] : [])
+    return [this.words.open, ...minus(match[1]), match[2], ',', ...minus(match[3]), match[4], this.words.close]
+  }
+
+  /**
+   * f(x), P(A), f'(2): a letter and brackets holding one value, said "f of x".
+   * Anything more in them keeps its brackets. `this.at` is just past the `(`.
+   */
+  private call(): string[] | null {
+    let before = this.at - 2
+    const char = (at: number) => (this.tokens[at]?.kind === 'char' ? (this.tokens[at] as { value: string }).value : null)
+    while (char(before) === "'") before -= 1
+    // f^{\prime}(x): the marks written as a power.
+    if (char(before) === '}') {
+      let open = before - 1
+      while (this.tokens[open]?.kind === 'command' && (this.tokens[open] as { name: string }).name === 'prime') open -= 1
+      if (open < before - 1 && char(open) === '{' && char(open - 1) === '^') before = open - 2
+    }
+    const name = this.tokens[before]
+    if (name?.kind !== 'char' || !/^\p{L}$/u.test(name.value)) return null
+    let end = this.at
+    while (end < this.tokens.length && !(this.tokens[end].kind === 'char' && (this.tokens[end] as { value: string }).value === ')')) end += 1
+    if (end >= this.tokens.length) return null
+    const match = /^\s*(-?)\s*(\d+(?:\.\d+)?|\p{L}|\\pi)\s*$/u.exec(this.rawBetween(this.at, end))
+    if (!match) return null
+    this.at = end + 1
+    return [this.words.of, ...(match[1] ? [this.words.ops['-']] : []), match[2] === '\\pi' ? 'pi' : match[2]]
+  }
+
+  /** Whether the reading stands inside round brackets. */
+  private inBrackets(): boolean {
+    let depth = 0
+    for (const token of this.tokens.slice(0, this.at)) {
+      if (token.kind === 'char' && token.value === '(') depth += 1
+      else if (token.kind === 'char' && token.value === ')') depth -= 1
+    }
+    return depth > 0
+  }
+
+  /** Whether the token at `at` follows an empty group `{}`. */
+  private emptyBefore(at: number): boolean {
+    const close = this.tokens[at - 1]
+    const open = this.tokens[at - 2]
+    return close?.kind === 'char' && close.value === '}' && open?.kind === 'char' && open.value === '{'
   }
 
   /** A big operator's limits, `_{…}` and `^{…}` in either order. */
@@ -620,6 +807,9 @@ class Reader {
     const w = this.words
     const { words, raw } = this.argument()
     const plain = raw.replace(/\s+/g, '')
+    // f^{\prime}, f^{\prime\prime}: marks, not a power.
+    const primes = /^(?:\\prime)+$/.test(plain) ? plain.length / 6 : 0
+    if (primes >= 1 && primes <= 3) return [w.primes[primes - 1]]
     if (plain === '2') return [w.squared]
     if (plain === '3') return [w.cubed]
     if (plain === '\\circ' || plain === '{\\circ}') return [w.degrees]
@@ -637,9 +827,11 @@ class Reader {
         this.at += 1
         continue
       }
-      // 3.5, 3,5 and 3{,}5.
+      // 3.5 and 3{,}5. A bare comma between digits is a separator in brackets, C(6,2), (2,-1,2); elsewhere it
+      // could be a decimal comma or a list: not guessed.
       const next = this.tokens[this.at + 1]
-      if ((token.value === '.' || token.value === ',') && next?.kind === 'char' && /\d/.test(next.value)) {
+      if (token.value === ',' && next?.kind === 'char' && /\d/.test(next.value) && !this.inBrackets()) this.unknown.add('comma')
+      if (token.value === '.' && next?.kind === 'char' && /\d/.test(next.value)) {
         text += token.value
         this.at += 1
         continue
@@ -673,6 +865,53 @@ class Reader {
     if (afterNumber && run.length > 1 && unit) return [unit]
     return run.split('')
   }
+}
+
+/**
+ * The token index of a label's colon: one letter at the very start of the
+ * formula, then the colon, then something with a relation in it (E: 2x + y = 3).
+ * -1 when there is none.
+ */
+function labelColon(tokens: Token[]): number {
+  const at = tokens.findIndex((token) => !(token.kind === 'char' && token.value === ' '))
+  if (at < 0 || tokens[at].kind !== 'char' || !/^\p{L}$/u.test((tokens[at] as { value: string }).value)) return -1
+  let colon = at + 1
+  while (tokens[colon]?.kind === 'char' && (tokens[colon] as { value: string }).value === ' ') colon += 1
+  if (!(tokens[colon]?.kind === 'char' && (tokens[colon] as { value: string }).value === ':')) return -1
+  const relation = tokens.slice(colon + 1).some((token) =>
+    token.kind === 'char' ? '=<>≤≥≠≈'.includes(token.value) : ['neq', 'ne', 'le', 'leq', 'ge', 'geq', 'lt', 'gt', 'approx', 'leqslant', 'geqslant'].includes(token.name),
+  )
+  return relation ? colon : -1
+}
+
+/**
+ * What each `|` is: in P(…) with one bar, "given"; between two numbers alone in
+ * brackets, a point's separator; otherwise the ends of absolute values, taken
+ * in pairs at each level of brackets. An odd one out is not guessed.
+ */
+function barRoles(tokens: Token[]): Map<number, 'open' | 'close' | 'given' | 'separator' | 'unknown'> {
+  const roles = new Map<number, 'open' | 'close' | 'given' | 'separator' | 'unknown'>()
+  const char = (at: number) => (tokens[at]?.kind === 'char' ? (tokens[at] as { value: string }).value : null)
+  type Group = { start: number; bars: number[] }
+  const settle = (group: Group, end: number) => {
+    const before = char(group.start - 1)
+    if (group.bars.length === 1 && group.start >= 0) {
+      const inside = tokens.slice(group.start + 1, end).map((token) => (token.kind === 'char' ? token.value : `\\${token.name}`)).join('')
+      if (before === 'P') return void roles.set(group.bars[0], 'given')
+      if (/^\s*-?\s*\d+(?:\.\d+)?\s*\|\s*-?\s*\d+(?:\.\d+)?\s*$/.test(inside)) return void roles.set(group.bars[0], 'separator')
+    }
+    if (group.bars.length % 2 === 1) return group.bars.forEach((at) => roles.set(at, 'unknown'))
+    group.bars.forEach((at, index) => roles.set(at, index % 2 === 0 ? 'open' : 'close'))
+  }
+  const stack: Group[] = [{ start: -1, bars: [] }]
+  tokens.forEach((token, at) => {
+    if (token.kind !== 'char') return
+    if (token.value === '(') stack.push({ start: at, bars: [] })
+    else if (token.value === ')' && stack.length > 1) settle(stack.pop()!, at)
+    else if (token.value === '|') stack[stack.length - 1].bars.push(at)
+  })
+  while (stack.length > 0) settle(stack.pop()!, tokens.length)
+  return roles
 }
 
 /** What was last said: nothing a unit can follow, a number, or another amount (a fraction, a power of one, a unit). */

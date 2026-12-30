@@ -320,3 +320,60 @@ describe('commands of the bank, and those the words do not know', () => {
     expect([...unknown]).toEqual([])
   })
 })
+
+describe('the bank read through: what was read wrong, and what is left to KaTeX', () => {
+  const en = (tex: string) => texToSpeech(tex, 'en')
+  const fallsBack = (tex: string) => speakable('$' + tex + '$', 'en') === null
+
+  it('takes a colon for a division unless it labels a line: one letter at the start, then a relation', () => {
+    expect(en('2^{7}{:}2^{4}')).toBe('2 to the power of 7 divided by 2 to the power of 4')
+    expect(en('n_{1}{:}n_{2} = 10{:}1')).toBe('n sub 1 divided by n sub 2 equals 10 divided by 1')
+    expect(en('(12+4):4')).toBe('open bracket 12 plus 4 close bracket divided by 4')
+    expect(en('x^2:x')).toBe('x squared divided by x')
+    expect(en('\\left(1 - \\frac{1}{x+1}\\right) : \\left(\\frac{x}{x^{2}-1}\\right)')).toContain('close bracket divided by open bracket')
+    expect(en('E: 2x+y=3')).toBe('E, 2 x plus y equals 3')
+  })
+
+  it('says derivative marks in words in every language', () => {
+    expect(en("f''(x)=6x")).toBe('f double prime of x equals 6 x')
+    expect(texToSpeech("f''(x)", 'de')).toBe('f zwei Strich von x')
+    expect(texToSpeech("f''(x)", 'fr')).toBe('f seconde de x')
+    expect(texToSpeech("f''(x)", 'it')).toBe('f secondo di x')
+    expect(en("f'(2)")).toBe('f prime of 2')
+    expect(en('f^{\\prime}(x)')).toBe('f prime of x')
+    for (const language of ['en', 'de', 'fr', 'it'] as const) expect(texToSpeech("f'''(x)", language)).not.toContain("'")
+  })
+
+  it("separates a point's two values, and keeps P(A)=1/2 a fraction", () => {
+    expect(en('A(3/2)')).toBe('A open bracket 3, 2 close bracket')
+    expect(en('P(4 | 3)')).toBe('P open bracket 4, 3 close bracket')
+    expect(en("P'(-1 | 4)")).toBe('P prime open bracket minus 1, 4 close bracket')
+    expect(en('P(A)=1/2')).toBe('P of A equals 1 over 2')
+    expect(en('P(A|B)')).toBe('P open bracket A given B close bracket')
+    expect(en('C(6,2)')).toBe('C open bracket 6, 2 close bracket')
+  })
+
+  it('says brackets, absolute values and the factorial, which a screen reader leaves out', () => {
+    expect(en('(x+3)^{2}=49')).toBe('open bracket x plus 3 close bracket squared equals 49')
+    expect(en('|-7|')).toBe('absolute value of minus 7 end absolute value')
+    expect(en('6!/(6 - 2)!')).toBe('6 factorial over open bracket 6 minus 2 close bracket factorial')
+    expect(texToSpeech('6!', 'de')).toBe('6 Fakultät')
+    expect(en('\\log_{2}8')).toBe('log base 2 of 8')
+    expect(texToSpeech('\\log_{2}8', 'de')).toBe('Logarithmus zur Basis 2 von 8')
+  })
+
+  it('leaves to KaTeX what it would have to guess', () => {
+    expect(fallsBack('\\overline{A}')).toBe(true)
+    expect(fallsBack('\\overline{ABC}')).toBe(true)
+    expect(fallsBack('\\overline{AB}')).toBe(false)
+    expect(fallsBack('\\{1,2\\}')).toBe(true)
+    expect(fallsBack('x\\in\\{-1, 2\\}')).toBe(true)
+    expect(fallsBack('\\left[x^3\\right]_0^2')).toBe(true)
+    expect(fallsBack('A_{\\perp}')).toBe(true)
+    expect(fallsBack('{}^{238}_{92}U')).toBe(true)
+    // A bare comma between digits outside brackets: a decimal comma or a list?
+    expect(fallsBack('3,5')).toBe(true)
+    expect(fallsBack('3{,}5')).toBe(false)
+    expect(fallsBack('|a|+|b')).toBe(true)
+  })
+})
