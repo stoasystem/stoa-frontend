@@ -23,8 +23,10 @@ import type { PickAnswer, PickAsk } from '@/features/starmap/fold/pickLayout.wor
 
 /** How late an answer may come for the planets to go still, ms: after that the student reads. */
 const LATE = 350
-/** How long the tree stands before anything is worked out ahead, ms. */
-const SETTLED = 250
+/** How long the tree stands before anything is worked out ahead, ms: laid out anew, or while the planets go. */
+const SETTLED = { drawn: 250, picked: 700 } as const
+/** Between one ahead and the next, ms. */
+const BREATH = 40
 /** How many are worked out ahead at most: for a tree with none picked, and after every pick. */
 const MOST = { rest: 30, picked: 8 } as const
 
@@ -74,7 +76,10 @@ export function usePickLayout({ nodes, sky, stage, picked, hover, about, ahead, 
     return { key, job: { ...about, nodes: now.nodes, sky, stage: now.stage, picked: id, now: moved ? from : null } }
   }, [sky])
 
-  const [trip, setTrip] = useState<Trip | null>(null)
+  /** Kept by hand: as a state, every pick would draw the whole tree twice. */
+  const kept = useRef<Trip | null>(null)
+  const [, drawAgain] = useState(0)
+  const trip = kept.current
   let current = trip
   if (picked === null || !sky.at.has(picked)) current = null
   else if (trip?.picked !== picked || trip.sky !== sky) {
@@ -82,7 +87,6 @@ export function usePickLayout({ nodes, sky, stage, picked, hover, about, ahead, 
     const known = desk.current?.known(sky, jobOf(picked, from, { nodes, stage, about, ahead, fits }).key) ?? null
     current = { picked, sky, from, layout: known, late: false, since: performance.now() }
   }
-  if (current !== trip) setTrip(current)
   const layout = current?.layout ?? null
   const at = layout?.at ?? current?.from ?? sky.at
   const lines = layout?.lines ?? null
@@ -104,6 +108,7 @@ export function usePickLayout({ nodes, sky, stage, picked, hover, about, ahead, 
   useLayoutEffect(() => {
     latest.current = { nodes, stage, about, ahead, fits }
     shown.current = { sky, at }
+    kept.current = current
   })
   const ready = stage.width > 0 && nodes.length > 1
   useEffect(() => {
@@ -112,17 +117,18 @@ export function usePickLayout({ nodes, sky, stage, picked, hover, about, ahead, 
     const own = desk.current
     // Laid out anew: what was asked of the old one is of no use.
     own.clear(sky)
-    const timer = window.setTimeout(() => own.look(), SETTLED)
-    return () => window.clearTimeout(timer)
+    own.look(SETTLED.drawn)
   }, [sky, ready])
   useEffect(() => {
     const own = desk.current
     if (!own || !ready) return
     let count = 0
+    const done = new Set<string>()
     own.ahead = () => {
       if (document.hidden || count >= (picked === null ? MOST.rest : MOST.picked)) return null
       for (const id of latest.current.ahead()) {
-        if (id === picked || !sky.at.has(id)) continue
+        if (id === picked || done.has(id) || !sky.at.has(id)) continue
+        done.add(id)
         const one = jobOf(id, shown.current.at)
         if (own.known(sky, one.key)) continue
         count += 1
@@ -134,14 +140,14 @@ export function usePickLayout({ nodes, sky, stage, picked, hover, about, ahead, 
       if (!layout) {
         const { key, job } = jobOf(picked, at)
         own.ask(key, job, (answer) => {
-          setTrip((now) => {
-            if (!now || now.picked !== picked || now.sky !== sky || now.layout || performance.now() - now.since > LATE || !latest.current.fits(answer)) return now
-            return { ...now, layout: answer, late: true }
-          })
+          const now = kept.current
+          if (now?.picked !== picked || now.sky !== sky || now.layout || performance.now() - now.since > LATE || !latest.current.fits(answer)) return
+          kept.current = { ...now, layout: answer, late: true }
+          drawAgain((n) => n + 1)
         })
       }
-      own.look()
     }
+    own.look(picked === null ? 0 : SETTLED.picked)
   }, [sky, picked, ready, layout === null])
   const soon = useCallback((id: string) => {
     if (!desk.current || !shown.current.at.has(id) || shown.current.sky !== sky) return
@@ -174,7 +180,10 @@ function pickDesk() {
   let last = 0
   let worker: Worker | null = null
   const send = (ask: PickAsk) => worker?.postMessage(ask)
+  let timer = 0
+  let quietUntil = 0
   const stop = () => {
+    window.clearTimeout(timer)
     worker?.terminate()
     worker = null
     asked = new Map()
@@ -220,10 +229,15 @@ function pickDesk() {
       asked.set(last, { key, job, tell })
       send({ id: last, job, waited: tell !== undefined })
     },
-    look() {
-      if (!worker || asked.size > 0) return
-      const next = own.ahead?.()
-      if (next) own.ask(next.key, next.job)
+    /** Looks for something to work out ahead, once the page has had `quiet` ms to itself. */
+    look(quiet = 0) {
+      quietUntil = Math.max(quietUntil, performance.now() + quiet)
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        if (!worker || asked.size > 0) return
+        const next = own.ahead?.()
+        if (next) own.ask(next.key, next.job)
+      }, Math.max(BREATH, quietUntil - performance.now()))
     },
     close: stop,
   }

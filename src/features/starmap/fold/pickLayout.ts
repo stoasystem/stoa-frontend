@@ -88,12 +88,15 @@ function cardFits({ nodes, picked, drawing, card }: PickJob, at: ReadonlyMap<str
 /** Works it out bit by bit; what it yields is the best so far, null until there is one. */
 export function* pickLayoutSteps(job: PickJob): Generator<PickLayout | null, PickLayout> {
   const { nodes, sky, picked, drawing, now } = job
-  const costOf = (at: ReadonlyMap<string, Point>, lines: ReadonlyMap<string, string>) =>
-    badness(readingOf(drawing.routes, lines, picked, nodes, at)) +
+  const readsAt = (at: ReadonlyMap<string, Point>, lines: ReadonlyMap<string, string>) => badness(readingOf(drawing.routes, lines, picked, nodes, at))
+  /** What its drawing costs besides: the faded lines, and the room for the card. */
+  const besides = (at: ReadonlyMap<string, Point>, lines: ReadonlyMap<string, string>) =>
     PICK.faint * badness(readingOf(drawing.faint, lines, picked, nodes, at)) +
     (cardFits(job, at, lines) ? 0 : PICK.lowCard)
   const stands: PickLayout = { at: now ?? sky.at, lines: null }
-  const before = costOf(stands.at, allLines(job, stands.at, new Map()))
+  const standing = allLines(job, stands.at, new Map())
+  const reads = readsAt(stands.at, standing)
+  const before = reads + besides(stands.at, standing)
   if (before < PICK.well) return stands
   let best = stands
   let least = before - PICK.worth
@@ -103,8 +106,10 @@ export function* pickLayoutSteps(job: PickJob): Generator<PickLayout | null, Pic
     for (; !got.done; got = looking.next()) yield best === stands ? null : best
     const { at, lines: found, unclear } = got.value
     const lines = allLines(job, at, found)
-    const cost = costOf(at, lines) + unclear * PICK.unclear
-    if (cost < least) [best, least] = [{ at, lines }, cost]
+    const read = readsAt(at, lines)
+    const cost = read + besides(at, lines) + unclear * PICK.unclear
+    // Its own routes never read worse for it, whatever else that would bring.
+    if (read <= reads && cost < least) [best, least] = [{ at, lines }, cost]
   }
   return best
 }
