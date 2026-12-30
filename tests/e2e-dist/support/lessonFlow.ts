@@ -25,8 +25,8 @@ const EXERCISES = [
 ]
 const RIGHT = ['1/2', '1', 'One', 'A mill', 'One half']
 
-/** `exercises`: which of the five, counted from 1. */
-export function installFlow(backend: MockBackend, exercises: number[] = [1, 2, 3, 4, 5]) {
+/** `exercises`: which of the five, counted from 1. `prompt`: what the first one asks instead, read at each request (#979). */
+export function installFlow(backend: MockBackend, exercises: number[] = [1, 2, 3, 4, 5], prompt?: () => string) {
   const lessons = [1, 2, 3].map((n) => ({ id: `reducing-${n}`, title: `Part ${n}`, subjectId: 'math', gradeLevel: '8', unitId: UNIT, topicId: 'fractions', estimatedMinutes: 5 }))
   let done = 1
   Object.assign(new StudentWorld(backend), { locale: flowLocale }).install()
@@ -64,7 +64,13 @@ export function installFlow(backend: MockBackend, exercises: number[] = [1, 2, 3
   }))
   backend.on('GET', '/practice/lessons/{lesson_id}', () => ({
     status: 200,
-    body: { ...lessons[1], topic: 'Reducing fractions', difficulty: 'intro', status: 'available', challenges: exercises.map((n) => EXERCISES[n - 1]) },
+    body: {
+      ...lessons[1],
+      topic: 'Reducing fractions',
+      difficulty: 'intro',
+      status: 'available',
+      challenges: exercises.map((n, index) => (index === 0 && prompt ? { ...EXERCISES[n - 1], prompt: prompt() } : EXERCISES[n - 1])),
+    },
   }))
   backend.on('POST', '/practice/challenges/{challenge_id}/answer', ({ body, pathname }) => {
     const index = EXERCISES.findIndex((exercise) => pathname.includes(`/${exercise.challengeId}/`))
