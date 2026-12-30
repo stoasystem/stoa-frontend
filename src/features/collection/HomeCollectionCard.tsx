@@ -1,6 +1,6 @@
 /*
- * 卡 137：首页的星座收藏卡（只在宽屏，卡 139 补），像游戏的成就进度。已收集几座、最近几枚徽章、
- * 下一个还差几颗，文字链接打开 /me 的收藏册。与「继续学习」卡同一风格，不放金色实底按钮。
+ * 卡 137：首页的星球收藏卡（只在宽屏，卡 139 补），像游戏的成就进度。已收集几颗、最近几枚徽章、
+ * 下一颗星球的进度条，文字链接打开 /me 的收藏册。与「继续学习」卡同一风格，不放金色实底按钮。
  */
 import type { CSSProperties, Ref } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -24,7 +24,7 @@ export function HomeCollectionCard({
   collection: Collection
   sky: Pick<StarMap, 'stars' | 'nebulae'>
   fresh: ReadonlySet<string>
-  /** 窄卡：徽章小一号，不写星球名。 */
+  /** 窄卡：徽章小一号，不写星球名；改在进度条上方写一句下一颗是谁、还差几颗星（#871）。 */
   compact?: boolean
   boxRef?: Ref<HTMLElement>
   style?: CSSProperties
@@ -48,7 +48,8 @@ export function HomeCollectionCard({
           </span>
         </span>
       </div>
-      <ul className="-mx-[var(--space-12)] my-0 flex list-none justify-between p-0">
+      {/* 宽卡两边各放宽一点，名字才写得下。 */}
+      <ul className={`${compact ? 'mx-0' : '-mx-[var(--space-12)]'} my-0 flex list-none justify-between p-0`}>
         {badges.map((progress) => {
           const name = t(progress.region.nameKey)
           // 卡 141：徽章可点，去处与收藏册同一规则（badgeTarget）。
@@ -79,9 +80,13 @@ export function HomeCollectionCard({
       </ul>
       <div className="mt-auto flex flex-wrap items-center gap-x-[var(--space-12)]">
         {next && nextName && (
-          <span className="t-meta min-w-0 shrink" data-home-collection-next={next.region.regionId}>
-            {/* 卡 140：下一座还差几颗只给读屏，进度条已说。 */}
-            <span className="sr-only">{t('collection137.next', { name: nextName, count: left })}</span>
+          // 窄卡看得见，占一整行，是进度条的说明，写短名；宽卡徽章下已有名字和数字，这句只给读屏（卡 140）。不截断，免得丢了还差几颗。
+          <span
+            className={compact ? 't-meta t-name basis-full' : 't-meta min-w-0 shrink'}
+            title={compact ? nextName : undefined}
+            data-home-collection-next={next.region.regionId}
+          >
+            <span className={compact ? undefined : 'sr-only'}>{t('collection137.next', { name: compact ? planetNameOf(sky, next, t) : nextName, count: left })}</span>
           </span>
         )}
         {next && (
