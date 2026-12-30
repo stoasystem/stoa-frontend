@@ -413,6 +413,52 @@ describe('cancelling a photo on its way (#791)', () => {
     expect(sent.filter((call) => call.url === '/upload-codes/complete')[0].body.uploadToken).toBe(TOKEN)
   })
 
+  // Cancelled while `redeem` was on its way, and `redeem` then failed: the
+  // page said "You can choose another photo" whatever the failure, though the
+  // code could not take one (review of #794).
+  it.each([
+    [
+      'the code expired or was used',
+      () => apiErrorFromBody({ detail: { code: 'upload_code_invalid', message: 'The code is not valid.' } }, { status: 404, fallback: 'x' }),
+      'This code has expired or has already been used. Make a new one on your computer.',
+    ],
+    [
+      'the account is over its quota',
+      () => apiErrorFromBody({ detail: { code: 'storage_quota_exceeded', message: 'Full.' } }, { status: 409, fallback: 'x' }),
+      "That didn't work. Make a new code on your computer and try again.",
+    ],
+  ])('says so when, after Cancel, the redemption fails because %s', async (_why, error, sentence) => {
+    const open = gate('/upload-codes/redeem')
+    refuse('/upload-codes/redeem', error())
+    openPage()
+    await user().upload(picker(), photo())
+    await waitFor(() => expect(redemptions()).toHaveLength(1))
+    await user().click(cancelButton()!)
+
+    open()
+
+    const message = await screen.findByRole('alert')
+    expect(message).toHaveTextContent(sentence)
+    expect(screen.queryByText('Stopped. You can choose another photo.')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Take a photo' })).toBeNull()
+  })
+
+  it('promises nothing of the code when, after Cancel, the connection dropped during the redemption', async () => {
+    const open = gate('/upload-codes/redeem')
+    refuse('/upload-codes/redeem', new ApiError('Network Error'))
+    openPage()
+    await user().upload(picker(), photo())
+    await waitFor(() => expect(redemptions()).toHaveLength(1))
+    await user().click(cancelButton()!)
+
+    open()
+
+    const message = await screen.findByRole('alert')
+    expect(message).toHaveTextContent("Stopped. We can't tell whether your code was used.")
+    expect(screen.queryByText('Stopped. You can choose another photo.')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+
   // Once the bytes are sent and `complete` is asked for, the photo arrives
   // whatever the phone does: Cancel said "Stopped" and Try again then failed.
   it('offers no Cancel once the photo is finishing, and says it is finishing', async () => {

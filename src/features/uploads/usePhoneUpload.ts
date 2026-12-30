@@ -17,6 +17,9 @@ import type { UploadCodeRedemption } from '@/types/file'
  * - `newCode`: the code is spent and its upload cannot finish.
  * - `cancelled`: the student stopped a photo the code was already spent on;
  *   only that photo can still go, by trying again.
+ * - `unsure`: the student stopped while the code was being spent, and the
+ *   line dropped before the answer: whether the code was spent is not known,
+ *   so nothing is promised of it; trying again asks once more.
  */
 export type PhoneUploadStop =
   | 'codeInvalid'
@@ -29,6 +32,7 @@ export type PhoneUploadStop =
   | 'retry'
   | 'newCode'
   | 'cancelled'
+  | 'unsure'
 
 /** What the student can do next: choose another photo, try again, or nothing here. */
 export type PhoneUploadNext = 'choose' | 'retry' | 'none'
@@ -80,6 +84,19 @@ function stopFor(error: unknown, redeemed: boolean): { stop: PhoneUploadStop; ne
 }
 
 /**
+ * Cancelled while `redeem` was on its way, and `redeem` then failed (review
+ * of #794). Only a photo the backend refused before spending the code leaves
+ * the code free for another one; a code refused, expired or over quota is
+ * said as such; a dropped line leaves it unknown whether the code was spent.
+ */
+function stopAfterFailedRedeem(error: unknown): PhoneUploadPhase {
+  const after = stopFor(error, false)
+  if (after.next === 'choose') return { step: 'choose' }
+  if (after.stop === 'retry') return { step: 'stopped', stop: 'unsure', next: 'retry' }
+  return { step: 'stopped', ...after }
+}
+
+/**
  * The phone's side of a photo sent by QR (#514): choose or take one photo,
  * prepare it like any other (#508), spend the code on it, send it.
  *
@@ -128,7 +145,7 @@ export function usePhoneUpload(code: string) {
     } catch (error) {
       const stopped = stopAfterRedeem.current
       stopAfterRedeem.current = false
-      if (stopped && !redemption.current) setPhase({ step: 'choose' })
+      if (stopped && !redemption.current) setPhase(stopAfterFailedRedeem(error))
       else if (!signal.aborted) setPhase({ step: 'stopped', ...stopFor(error, redemption.current !== null) })
     } finally {
       // A cancel already let go of this run; a new one may have started since.

@@ -30,7 +30,8 @@
       "unreadable": "Questa foto non si può aprire. Prova con un’altra o con uno screenshot.",
       "retry": "Non ha funzionato. Controlla la connessione e riprova.",
       "newCode": "Non ha funzionato. Crea un nuovo codice sul computer e riprova.",
-      "cancelled": "Invio annullato. Questo codice ora è legato a questa foto: inviala di nuovo, oppure crea un nuovo codice sul computer per mandarne un’altra."
+      "cancelled": "Invio annullato. Questo codice ora è legato a questa foto: inviala di nuovo, oppure crea un nuovo codice sul computer per mandarne un’altra.",
+      "unsure": "Invio annullato. Non sappiamo se il codice è già stato usato. Riprova; se risulta scaduto, creane uno nuovo sul computer."
     }
   }
 }

@@ -30,7 +30,8 @@
       "unreadable": "Dieses Foto lässt sich nicht öffnen. Versuch ein anderes oder einen Screenshot.",
       "retry": "Das hat nicht geklappt. Prüf deine Verbindung und versuch es noch einmal.",
       "newCode": "Das hat nicht geklappt. Erstell auf deinem Computer einen neuen Code und versuch es noch einmal.",
-      "cancelled": "Abgebrochen. Dieser Code gehört jetzt zu diesem Foto: Sende es noch einmal, oder erstell auf deinem Computer einen neuen Code für ein anderes Foto."
+      "cancelled": "Abgebrochen. Dieser Code gehört jetzt zu diesem Foto: Sende es noch einmal, oder erstell auf deinem Computer einen neuen Code für ein anderes Foto.",
+      "unsure": "Abgebrochen. Wir wissen nicht, ob dein Code schon benutzt wurde. Versuch es noch einmal; wenn es heisst, der Code sei abgelaufen, erstell auf deinem Computer einen neuen."
     }
   }
 }
