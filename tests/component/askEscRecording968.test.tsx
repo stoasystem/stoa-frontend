@@ -12,13 +12,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AskHost } from '@/features/ask/AskHost'
 import { AskServerProvider } from '@/features/ask/server/askServer'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { StageWithAsk } from '@/features/chapter/StageAsk'
+import { getMyVoiceQuestions } from '@/services/student/voiceQuestionsApi'
 import i18n from '@/i18n'
 import { resetAsk, useAskStore } from '@/store/askStore'
 import { type CurrentUser, useAuthStore } from '@/store/authStore'
@@ -199,5 +201,66 @@ describe('Esc while recording puts only the recording away; the next Esc closes 
     await escTwice(() => sheet)
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+/** A dialog of the app's opened over Ask while it records (an enlarged picture, a menu), from outside it. */
+let openOver: (open: boolean) => void = () => {}
+function Over() {
+  const [open, setOpen] = useState(false)
+  openOver = setOpen
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent>
+        <DialogTitle>Over Ask</DialogTitle>
+        <button type="button">inside</button>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+describe('an Esc that is not the recording\'s (#968 review)', () => {
+  it('goes to a dialog opened over Ask: it closes, the recording goes on', async () => {
+    mount(
+      1280,
+      <>
+        {planet}
+        <Over />
+      </>,
+    )
+    await userEvent.type(dockedField(), 'W')
+    const risen = screen.getByRole('dialog', { name: 'Ask' })
+    await userEvent.click(await within(risen).findByRole('button', { name: 'Ask by voice' }))
+    await within(risen).findByRole('button', { name: 'Stop recording' })
+
+    act(() => openOver(true))
+    const over = await screen.findByRole('dialog', { name: 'Over Ask' })
+    expect(over.contains(document.activeElement)).toBe(true)
+    await userEvent.keyboard('{Escape}')
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Over Ask' })).not.toBeInTheDocument())
+    expect(voiceBubble()).not.toBeNull()
+    expect(trackStopped).not.toHaveBeenCalled()
+    expect(surface()).not.toBeNull()
+  })
+})
+
+describe('the dictation help, where the microphone only says how to dictate (#968 review)', () => {
+  it('goes on the first Esc, and Ask on the second', async () => {
+    vi.mocked(getMyVoiceQuestions).mockImplementation(async () => ({ allowed: false }))
+    mount(1280, planet)
+    await userEvent.type(dockedField(), 'W')
+    const risen = screen.getByRole('dialog', { name: 'Ask' })
+    await userEvent.click(await within(risen).findByRole('button', { name: 'Ask by voice' }))
+    expect(document.querySelector('[data-composer-dictation]')).not.toBeNull()
+
+    await userEvent.keyboard('{Escape}')
+
+    expect(document.querySelector('[data-composer-dictation]')).toBeNull()
+    expect(surface()).not.toBeNull()
+    expect(within(risen).getByRole('button', { name: 'Ask by voice' })).toHaveFocus()
+
+    await userEvent.keyboard('{Escape}')
+    expect(surface()).toBeNull()
   })
 })
