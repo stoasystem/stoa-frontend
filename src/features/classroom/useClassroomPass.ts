@@ -1,4 +1,5 @@
 import { useQuery, type QueryClient } from '@tanstack/react-query'
+import { useRef } from 'react'
 import { ApiError } from '@/services/api/httpClient'
 import { enterStudentClassroom, enterTeacherClassroom } from '@/services/classroom/classroomApi'
 import { classroomQueryKeys } from '@/services/classroom/classroomQueryKeys'
@@ -89,7 +90,13 @@ export function useClassroomPass(seat: ClassroomSeat | null): ClassroomPassState
     ...options(seat ?? { role: 'student', conversationId: '' }),
     enabled: seat !== null,
   })
+  // Asking again clears the error (a query with no data goes back to pending):
+  // the failure is kept, and said as retrying, until the answer comes.
+  const lastError = useRef<unknown>(null)
+  if (query.error) lastError.current = query.error
   if (query.data) return { kind: 'ready', pass: query.data }
-  if (query.isError) return { kind: stateOf(query.error), retry: () => void query.refetch(), retrying: query.isFetching }
+  if (query.isError || (query.errorUpdateCount > 0 && lastError.current !== null)) {
+    return { kind: stateOf(query.error ?? lastError.current), retry: () => void query.refetch(), retrying: query.isFetching }
+  }
   return { kind: 'loading' }
 }
