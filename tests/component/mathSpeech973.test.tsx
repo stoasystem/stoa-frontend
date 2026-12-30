@@ -332,6 +332,24 @@ describe('the bank read through: what was read wrong, and what is left to KaTeX'
     expect(en('x^2:x')).toBe('x squared divided by x')
     expect(en('\\left(1 - \\frac{1}{x+1}\\right) : \\left(\\frac{x}{x^{2}-1}\\right)')).toContain('close bracket divided by open bracket')
     expect(en('E: 2x+y=3')).toBe('E, 2 x plus y equals 3')
+    expect(en('x:4=7')).toBe('x divided by 4 equals 7')
+    expect(texToSpeech('x : 4 = 7', 'de')).toBe('x geteilt durch 4 gleich 7')
+    expect(en('a:b=2:3')).toBe('a divided by b equals 2 divided by 3')
+    expect(en('x : 5 > 3')).toBe('x divided by 5 is greater than 3')
+    expect(en('g: y=2x+1')).toBe('g, y equals 2 x plus 1')
+    // a:b=c could be either: left to KaTeX.
+    expect(fallsBack('a:b=c')).toBe(true)
+  })
+
+  it('says \\Omega as ohm, unless it names a set', () => {
+    expect(en('1.5\\,\\Omega')).toBe('1.5 ohms')
+    expect(en('R \\text{ in } \\Omega')).toBe('R in ohm')
+    expect(texToSpeech('2\\,\\Omega', 'de')).toBe('2 Ohm')
+    expect(texToSpeech('\\Omega', 'fr')).toBe('ohm')
+    expect(texToSpeech('\\Omega', 'it')).toBe('ohm')
+    expect(en('\\Omega')).not.toBe(en('\\omega'))
+    expect(fallsBack('P(\\Omega)=1')).toBe(true)
+    expect(fallsBack('A \\subseteq \\Omega')).toBe(true)
   })
 
   it('says derivative marks in words in every language', () => {

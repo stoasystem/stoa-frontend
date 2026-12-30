@@ -57,6 +57,8 @@ type Words = {
   absClose: string
   /** \log_2 8: "log base 2 of 8". */
   logBase: string
+  /** \Omega on its own; after an amount it is the unit `Ω`. */
+  ohm: string
   names: Record<string, string>
   units: Record<string, string>
 }
@@ -114,6 +116,7 @@ const WORDS: Record<'de' | 'en' | 'fr' | 'it', Words> = {
     absOpen: 'absolute value of',
     absClose: 'end absolute value',
     logBase: 'base',
+    ohm: 'ohm',
     names: { sin: 'sine', cos: 'cosine', tan: 'tangent', log: 'log', ln: 'natural log', vec: 'vector', angle: 'angle', triangle: 'triangle', cap: 'intersection', cup: 'union', perp: 'is perpendicular to', parallel: 'is parallel to' },
     units: {
       mm: 'millimetres',
@@ -133,6 +136,7 @@ const WORDS: Record<'de' | 'en' | 'fr' | 'it', Words> = {
       W: 'watts',
       V: 'volts',
       A: 'amperes',
+      Ω: 'ohms',
     },
   },
   de: {
@@ -184,6 +188,7 @@ const WORDS: Record<'de' | 'en' | 'fr' | 'it', Words> = {
     absOpen: 'Betrag von',
     absClose: 'Ende Betrag',
     logBase: 'zur Basis',
+    ohm: 'Ohm',
     names: { sin: 'Sinus', cos: 'Kosinus', tan: 'Tangens', log: 'Logarithmus', ln: 'natürlicher Logarithmus', vec: 'Vektor', angle: 'Winkel', triangle: 'Dreieck', cap: 'geschnitten', cup: 'vereinigt', perp: 'steht senkrecht auf', parallel: 'ist parallel zu' },
     units: {
       mm: 'Millimeter',
@@ -203,6 +208,7 @@ const WORDS: Record<'de' | 'en' | 'fr' | 'it', Words> = {
       W: 'Watt',
       V: 'Volt',
       A: 'Ampere',
+      Ω: 'Ohm',
     },
   },
   fr: {
@@ -254,6 +260,7 @@ const WORDS: Record<'de' | 'en' | 'fr' | 'it', Words> = {
     absOpen: 'valeur absolue de',
     absClose: 'fin de valeur absolue',
     logBase: 'en base',
+    ohm: 'ohm',
     names: { sin: 'sinus', cos: 'cosinus', tan: 'tangente', log: 'logarithme', ln: 'logarithme népérien', vec: 'vecteur', angle: 'angle', triangle: 'triangle', cap: 'inter', cup: 'union', perp: 'est perpendiculaire à', parallel: 'est parallèle à' },
     units: {
       mm: 'millimètres',
@@ -273,6 +280,7 @@ const WORDS: Record<'de' | 'en' | 'fr' | 'it', Words> = {
       W: 'watts',
       V: 'volts',
       A: 'ampères',
+      Ω: 'ohms',
     },
   },
   it: {
@@ -324,6 +332,7 @@ const WORDS: Record<'de' | 'en' | 'fr' | 'it', Words> = {
     absOpen: 'valore assoluto di',
     absClose: 'fine valore assoluto',
     logBase: 'in base',
+    ohm: 'ohm',
     names: { sin: 'seno', cos: 'coseno', tan: 'tangente', log: 'logaritmo', ln: 'logaritmo naturale', vec: 'vettore', angle: 'angolo', triangle: 'triangolo', cap: 'intersezione', cup: 'unione', perp: 'è perpendicolare a', parallel: 'è parallela a' },
     units: {
       mm: 'millimetri',
@@ -343,6 +352,7 @@ const WORDS: Record<'de' | 'en' | 'fr' | 'it', Words> = {
       W: 'watt',
       V: 'volt',
       A: 'ampere',
+      Ω: 'ohm',
     },
   },
 }
@@ -442,9 +452,19 @@ class Reader {
     private readonly tokens: Token[],
     private readonly words: Words,
   ) {
-    this.label = labelColon(tokens)
+    const colon = labelColon(tokens)
+    this.label = colon.at
+    if (colon.unsure) this.unknown.add(':')
     this.bars = barRoles(tokens)
+    this.sets = tokens.some((token, at) =>
+      token.kind === 'command'
+        ? SET_COMMANDS.has(token.name)
+        : token.value === 'P' && tokens[at + 1]?.kind === 'char' && (tokens[at + 1] as { value: string }).value === '(',
+    )
   }
+
+  /** Whether the formula speaks of sets, where \Omega is a sample space, not ohms. */
+  private readonly sets: boolean
 
   /** What each `|` is, by token index: an absolute value's ends, "given", a point's separator. */
   private readonly bars: Map<number, 'open' | 'close' | 'given' | 'separator' | 'unknown'>
@@ -702,6 +722,10 @@ class Reader {
       if (name === 'vec') return [said, ...this.argument().words]
       return [said]
     }
+    if (name === 'Omega') {
+      if (this.sets) this.unknown.add('Omega')
+      return [after !== 'none' ? w.units['Ω'] : w.ohm]
+    }
     if (GREEK.has(name)) return [name.replace(/^var/, '').toLowerCase()]
     if (SILENT.has(name)) return []
     // Not known: its name, as written, and the formula is marked to be left to KaTeX (`speakable`).
@@ -872,17 +896,40 @@ class Reader {
  * formula, then the colon, then something with a relation in it (E: 2x + y = 3).
  * -1 when there is none.
  */
-function labelColon(tokens: Token[]): number {
-  const at = tokens.findIndex((token) => !(token.kind === 'char' && token.value === ' '))
-  if (at < 0 || tokens[at].kind !== 'char' || !/^\p{L}$/u.test((tokens[at] as { value: string }).value)) return -1
+function labelColon(tokens: Token[]): { at: number; unsure: boolean } {
+  const none = { at: -1, unsure: false }
+  const char = (at: number) => (tokens[at]?.kind === 'char' ? (tokens[at] as { value: string }).value : null)
+  const blank = (at: number) => char(at) === ' '
+  const relational = (token: Token) =>
+    token.kind === 'char' ? '=<>≤≥≠≈'.includes(token.value) : RELATION_COMMANDS.has(token.name)
+  const at = tokens.findIndex((_, index) => !blank(index))
+  const letter = char(at)
+  if (letter === null || !/^\p{L}$/u.test(letter)) return none
   let colon = at + 1
-  while (tokens[colon]?.kind === 'char' && (tokens[colon] as { value: string }).value === ' ') colon += 1
-  if (!(tokens[colon]?.kind === 'char' && (tokens[colon] as { value: string }).value === ':')) return -1
-  const relation = tokens.slice(colon + 1).some((token) =>
-    token.kind === 'char' ? '=<>≤≥≠≈'.includes(token.value) : ['neq', 'ne', 'le', 'leq', 'ge', 'geq', 'lt', 'gt', 'approx', 'leqslant', 'geqslant'].includes(token.name),
-  )
-  return relation ? colon : -1
+  while (blank(colon)) colon += 1
+  if (char(colon) !== ':') return none
+  const relation = tokens.findIndex((token, index) => index > colon && relational(token))
+  if (relation < 0) return none
+  // E: 2x+y=3, a capital naming a line or a plane.
+  if (/^\p{Lu}$/u.test(letter)) return { at: colon, unsure: false }
+  const plain = (from: number, to: number) => tokens.slice(from, to).filter((token) => !(token.kind === 'char' && token.value === ' '))
+  const between = plain(colon + 1, relation)
+  // x:4=7, x : 5 > 3: a division.
+  if (between.length > 0 && between.every((token) => token.kind === 'char' && /^[\d.]$/.test(token.value))) return none
+  if (between.length === 1 && between[0].kind === 'char' && /^\p{L}$/u.test(between[0].value)) {
+    // g: y=2x+1 names a line by an expression in another letter; a:b=2:3 is a ratio; a:b=c is not told.
+    const rest = plain(relation + 1, tokens.length)
+    const letters = rest.filter((token) => token.kind === 'char' && /^\p{L}$/u.test(token.value))
+    if (letters.length === 0) return none
+    if (rest.length === 1) return { at: -1, unsure: true }
+    return { at: colon, unsure: false }
+  }
+  // g: 2x+y=3: more than one plain number or letter before the relation.
+  return { at: colon, unsure: false }
 }
+
+const RELATION_COMMANDS = new Set(['neq', 'ne', 'le', 'leq', 'ge', 'geq', 'lt', 'gt', 'approx', 'leqslant', 'geqslant'])
+const SET_COMMANDS = new Set(['{', 'in', 'notin', 'subset', 'subseteq', 'supset', 'supseteq', 'cap', 'cup', 'setminus', 'emptyset', 'varnothing'])
 
 /**
  * What each `|` is: in P(…) with one bar, "given"; between two numbers alone in
