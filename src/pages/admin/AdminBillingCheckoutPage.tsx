@@ -131,7 +131,8 @@ export function AdminBillingCheckoutPage() {
                 ) : (
                   <RefreshCw className="h-4 w-4 mr-2" />
                 )}
-                Recheck
+                {/* In words too: with reduced motion the spinner stands still. */}
+                {recheck.isPending ? 'Rechecking…' : 'Recheck'}
               </Button>
             </CardHeader>
             <CardContent className="space-y-3">

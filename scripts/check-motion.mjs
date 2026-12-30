@@ -20,12 +20,19 @@
  *   motion-import an import of a file inside `src/motion` instead of `@/motion`;
  *   animate       `element.animate(...)`, the Web Animations API;
  *   loop          a loop with no reduced-motion version (#971): Tailwind's
- *                 `animate-spin|pulse|ping|bounce` without `motion-safe:` (or a
- *                 `motion-reduce:animate-none` on the same line), and a CSS
- *                 `animation … infinite` whose selector is not stopped again
- *                 under `@media (prefers-reduced-motion: reduce)` in the same
+ *                 `animate-spin|pulse|ping|bounce`, or an `animate-[…]` whose
+ *                 value says `infinite`, without `motion-safe:` anywhere in its
+ *                 variants (or a `motion-reduce:animate-none` on the same
+ *                 line); an inline style whose `animation` or
+ *                 `animationIterationCount` is a string saying `infinite`; and
+ *                 a CSS `animation … infinite` that is neither inside
+ *                 `@media (prefers-reduced-motion: no-preference)` nor stopped
+ *                 again, by the same selector, under
+ *                 `@media (prefers-reduced-motion: reduce)` in the same
  *                 stylesheet. Content animation is held to this too: a star
- *                 that breathes still stops breathing.
+ *                 that breathes still stops breathing. Not seen: an inline
+ *                 value built at run time (a variable, a template with `${}`,
+ *                 a condition), and a loop set from JS outside a style object.
  *
  * What passes, and why:
  *   - content animation, by name, in CONTENT_ANIMATIONS: Murmi, the attention
@@ -100,6 +107,10 @@ const TIME = /(?<![\w.$-])(?:\d+\.?\d*|\.\d+)m?s\b/g
 const BEZIER = /cubic-bezier\s*\(/
 const MOTION_OK = /motion-ok:\s*[^\s*/]/
 const REDUCED_MEDIA = /prefers-reduced-motion\s*:\s*reduce/
+const MOTION_WANTED_MEDIA = /prefers-reduced-motion\s*:\s*no-preference/
+/** A variant chain (`md:motion-safe:`, `motion-safe:md:`) that plays only when motion is wanted. */
+const MOTION_SAFE = /(^|:)motion-safe:/
+const ARBITRARY_LOOP = /(?<![\w-])((?:[\w-]+(?:\[[^\]\s]*\])?:)*)animate-\[([^\]\s]*(?<![A-Za-z0-9-])infinite(?![A-Za-z0-9-])[^\]\s]*)\]/g
 const LOOP_CLASS = /(?<![\w-])((?:[\w-]+(?:\[[^\]\s]*\])?:)*)animate-(spin|pulse|ping|bounce)(?![\w-])/g
 
 /** A rule's selector list, each selector with its whitespace collapsed. */
@@ -173,7 +184,8 @@ function cssDeclarations(text) {
       const inKeyframes = stack.some((prelude) => /^@(-\w+-)?keyframes\b/.test(prelude))
       const selector = [...stack].reverse().find((prelude) => !prelude.startsWith('@')) ?? ''
       const reduced = stack.some((prelude) => /^@media\b/.test(prelude) && REDUCED_MEDIA.test(prelude))
-      out.push({ prop: match[1].toLowerCase(), value: match[2].trim(), index: offset, selector, inKeyframes, reduced })
+      const motionWanted = stack.some((prelude) => /^@media\b/.test(prelude) && MOTION_WANTED_MEDIA.test(prelude))
+      out.push({ prop: match[1].toLowerCase(), value: match[2].trim(), index: offset, selector, inKeyframes, reduced, motionWanted })
     }
   }
   for (let i = 0; i < text.length; i += 1) {
@@ -226,6 +238,7 @@ function scanCss(file, original) {
     if (
       (isAnimation || prop === 'animation-iteration-count') &&
       !declaration.reduced &&
+      !declaration.motionWanted &&
       /\binfinite\b/.test(value) &&
       !selectorParts(selector).every((part) => stoppedWhenReduced.has(part))
     ) {
@@ -302,10 +315,15 @@ function scanScript(file, original) {
 
   // Tailwind's built-in loops, which keep going under reduced motion unless told (#971).
   const lines = text.split('\n')
-  for (const match of text.matchAll(LOOP_CLASS)) {
-    if (/(^|:)motion-safe:$/.test(match[1])) continue
-    if (/(?<![\w-])motion-reduce:animate-none(?![\w-])/.test(lines[lineAt(text, match.index) - 1] ?? '')) continue
+  const stoppedOnLine = (index) => /(?<![\w-])motion-reduce:animate-none(?![\w-])/.test(lines[lineAt(text, index) - 1] ?? '')
+  for (const match of [...text.matchAll(LOOP_CLASS), ...text.matchAll(ARBITRARY_LOOP)]) {
+    if (MOTION_SAFE.test(match[1]) || stoppedOnLine(match.index)) continue
     add('loop', match.index, match[0])
+  }
+  // Inline: a string literal straight after the property; a value built at run time is not read.
+  for (const match of text.matchAll(/['"]?\b(animation|animationIterationCount|animation-iteration-count)['"]?\s*:\s*(['"`])((?:\\.|(?!\2)[^\\])*)\2/g)) {
+    if (match[2] === '`' && match[3].includes('${')) continue
+    if (/\binfinite\b/.test(match[3])) add('loop', match.index, `${match[1]}: ${match[3]}`)
   }
 
   // An overlay component animating its own way in and out.

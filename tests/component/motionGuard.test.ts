@@ -135,6 +135,10 @@ describe('loops have a reduced-motion version', () => {
       'src/features/x/x.css',
       '.dot { animation: attn-spin var(--attn-sun-period) linear infinite; }\n@media (prefers-reduced-motion: reduce) { .ring { animation: none } }',
     ],
+    // Review of #1023: an arbitrary Tailwind animation and an inline style loop too.
+    ['an infinite arbitrary Tailwind animation', 'src/pages/x.tsx', '<i className="animate-[attn-spin_var(--attn-sun-period)_linear_infinite]" />'],
+    ['an infinite inline animation', 'src/pages/x.tsx', "<i style={{ animation: 'attn-spin var(--attn-sun-period) linear infinite' }} />"],
+    ['an inline iteration count of infinite', 'src/pages/x.tsx', "<i style={{ animationIterationCount: 'infinite' }} />"],
   ])('stops %s', (_form, file, source) => {
     expect(rules(file, source)).toEqual(['loop'])
   })
@@ -151,6 +155,15 @@ describe('loops have a reduced-motion version', () => {
     ],
     ['a CSS animation that ends', 'src/features/x/x.css', '.dot { animation: attn-pop var(--attn-pop-period) both; }'],
     ['an excused loop', 'src/pages/x.tsx', '// motion-ok: the recording light must blink\n<i className="animate-pulse" />'],
+    // Review of #1023: other ways of saying "only when motion is wanted".
+    ['motion-safe before another variant', 'src/pages/x.tsx', '<i className="motion-safe:md:animate-spin" />'],
+    [
+      'an infinite CSS animation only under no-preference',
+      'src/features/x/x.css',
+      '@media (prefers-reduced-motion: no-preference) {\n  .dot { animation: attn-spin var(--attn-sun-period) linear infinite; }\n}',
+    ],
+    ['a motion-safe arbitrary Tailwind animation', 'src/pages/x.tsx', '<i className="motion-safe:animate-[attn-spin_var(--attn-sun-period)_linear_infinite]" />'],
+    ['an inline animation that ends', 'src/pages/x.tsx', "<i style={{ animation: 'attn-pop var(--attn-pop-period) both' }} />"],
   ])('passes %s', (_form, file, source) => {
     expect(scanSource(file, source)).toEqual([])
   })
