@@ -640,5 +640,8 @@
   "me136": {
     "loading": "Dein Himmel wird geladen ...",
     "failed": "Deine Sternkarte konnte nicht geladen werden, darum fehlt deine Sammlung."
+  },
+  "toasts": {
+    "regionLabel": "Meldungen"
   }
 }

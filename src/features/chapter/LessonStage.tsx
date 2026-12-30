@@ -23,6 +23,7 @@ import { BookOpen, ChevronLeft, Heart, Lightbulb, Sparkles } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
+import { usePageName } from '@/app/router/RouteArrival'
 import { Murmi } from '@/components/brand/Murmi'
 import { Button } from '@/components/base'
 import { BUTTON_SIZES, ICON } from '@/components/base/sizes'
@@ -98,6 +99,8 @@ export function LessonStage({ unitId, lessonId }: { unitId: string | undefined; 
         : chapterQuery.status === 'loading'
           ? 'loading'
           : null
+  // The tab and the arrival say the lesson's name, not "Lesson" (#994).
+  usePageName(notice === 'loading' ? undefined : notice === null && lesson ? lesson.title : null)
   // Keyed by lesson and mode: the next lesson, or the quiz, starts a fresh run.
   return (
     <AppLayout bleed surface="sky">
